@@ -62,11 +62,23 @@ use crate::theme::Skin;
 
 actions!(
     gp_refs,
-    [RowUp, RowDown, RowLeft, RowRight, Activate, ToggleSection]
+    [
+        RowUp,
+        RowDown,
+        RowLeft,
+        RowRight,
+        Activate,
+        ToggleSection,
+        FilterApply,
+        FilterCancel
+    ]
 );
 
 /// Key context of the rows; the Filter box sits outside it so typing a letter there stays typing.
 const CONTEXT: &str = "GpRefs";
+
+/// Key context of the Filter box: its Enter and Esc win over the one-line input's own.
+const FILTER_CONTEXT: &str = "GpRefsFilter > Input";
 
 /// Only the keys that move around: the arrows and `h`/`j`/`k`/`l`, Enter, and Space for a section. The
 /// commands (solo, clear solo, show all hidden, hide, expand all, collapse all) have no binding here:
@@ -84,6 +96,10 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("l", RowRight, Some(CONTEXT)),
         KeyBinding::new("enter", Activate, Some(CONTEXT)),
         KeyBinding::new("space", ToggleSection, Some(CONTEXT)),
+        // The terminal UI's `FilteringRefs`: Enter applies the typed filter, Esc drops it; both hand the
+        // keyboard back to the rows.
+        KeyBinding::new("enter", FilterApply, Some(FILTER_CONTEXT)),
+        KeyBinding::new("escape", FilterCancel, Some(FILTER_CONTEXT)),
     ]);
 }
 
@@ -244,10 +260,12 @@ impl RefsPanel {
         let filter =
             cx.new(|cx| InputState::new(window, cx).placeholder(msg::sidebar::FILTER_HINT.get()));
         crate::hints::follow(&filter, || msg::sidebar::FILTER_HINT.get().to_string(), cx);
+        // As in the terminal UI the rows follow the filter once it is applied (Enter), not while it is typed;
+        // leaving the box another way (a click elsewhere) applies it too, as the terminal UI's outside click.
         let subs = vec![cx.subscribe(&filter, |this, input, ev: &InputEvent, cx| {
-            if matches!(ev, InputEvent::Change) {
-                this.query = input.read(cx).value().to_string();
-                this.rebuild(cx);
+            if matches!(ev, InputEvent::Blur) {
+                let typed = input.read(cx).value().to_string();
+                this.apply_query(typed, cx);
             }
         })];
         let root = backend.repo_root();
@@ -614,14 +632,22 @@ impl Render for RefsPanel {
                             .child(
                                 div()
                                     .debug_selector(|| "refs-filter-field".into())
+                                    .key_context("GpRefsFilter")
                                     .flex_1()
                                     .min_w_0()
+                                    .on_action(cx.listener(|this, _: &FilterApply, window, cx| {
+                                        this.apply_filter(window, cx)
+                                    }))
+                                    .on_action(cx.listener(|this, _: &FilterCancel, window, cx| {
+                                        this.cancel_filter(window, cx)
+                                    }))
+                                    // No clear button: the terminal UI's box has none (Esc in the pane
+                                    // clears the filter).
                                     .child(
                                         Input::new(&self.filter)
                                             .small()
                                             .appearance(false)
-                                            .bordered(false)
-                                            .cleanable(true),
+                                            .bordered(false),
                                     ),
                             ),
                     )

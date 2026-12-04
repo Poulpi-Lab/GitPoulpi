@@ -27,14 +27,55 @@ impl RefsPanel {
         self.set_filter("", window, cx);
     }
 
-    /// Types `text` into the Filter box, as a person does (the filter follows).
+    /// Puts `text` in the Filter box and applies it, as typing it and pressing Enter does.
     pub fn set_filter(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
         let value = text.to_string();
         self.filter
             .update(cx, |f, cx| f.set_value(value, window, cx));
-        // Setting the value from code does not send the change a keystroke does.
-        self.query = text.to_string();
+        self.apply_query(text.to_string(), cx);
+    }
+
+    /// What the Filter box holds, applied or still being typed.
+    pub fn filter_text(&self, cx: &App) -> String {
+        self.filter.read(cx).value().to_string()
+    }
+
+    /// Whether the Filter box has the keyboard.
+    pub fn filter_focused(&self, window: &Window, cx: &App) -> bool {
+        self.filter.read(cx).focus_handle(cx).is_focused(window)
+    }
+
+    /// Whether the rows have the keyboard.
+    pub fn rows_focused(&self, window: &Window) -> bool {
+        self.focus.is_focused(window)
+    }
+
+    /// Filters the rows by `query` (nothing to do when it is already the one applied).
+    pub(super) fn apply_query(&mut self, query: String, cx: &mut Context<Self>) {
+        if query == self.query {
+            return;
+        }
+        self.query = query;
         self.rebuild(cx);
+    }
+
+    /// Enter in the Filter box (the terminal UI's `FilteringRefs`): the typed text becomes the filter and
+    /// the rows get the keyboard back.
+    pub(super) fn apply_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let typed = self.filter_text(cx);
+        self.apply_query(typed, cx);
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    /// Esc in the Filter box: what was typed is dropped (the filter applied before stays) and the rows get
+    /// the keyboard back.
+    pub(super) fn cancel_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let applied = self.query.clone();
+        self.filter
+            .update(cx, |f, cx| f.set_value(applied, window, cx));
+        self.focus.focus(window, cx);
+        cx.notify();
     }
 
     /// Whether the branch names are split into folders on `/`.

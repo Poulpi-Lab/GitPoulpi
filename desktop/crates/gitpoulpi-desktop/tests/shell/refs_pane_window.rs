@@ -199,3 +199,58 @@ fn clear_filter_empties_the_filter_box(cx: &mut TestAppContext) {
     run(cx, window, "palette.clear_refs_filter");
     assert!(locals(cx, &ws).len() > 1);
 }
+
+fn filter_state(
+    cx: &mut TestAppContext,
+    window: gpui_kit::AnyWindowHandle,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+) -> (String, String, bool, bool) {
+    cx.update_window(window, |_, w, cx| {
+        let r = ws.read(cx).refs.read(cx);
+        (
+            r.query().to_string(),
+            r.filter_text(cx),
+            r.filter_focused(w, cx),
+            r.rows_focused(w),
+        )
+    })
+    .unwrap()
+}
+
+/// The terminal UI's `FilteringRefs`: typing in the Filter box does not filter the rows yet; Enter applies
+/// the typed text and hands the keyboard back to the rows; Esc in the box drops what was typed (the filter
+/// applied before stays) and also goes back to the rows; Esc in the pane then clears the filter.
+#[gpui_kit::test]
+fn the_filter_applies_on_enter_and_esc_drops_the_typed_text(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    let all = locals(cx, &ws);
+    run(cx, window, "refs.filter");
+    cx.simulate_input(window, "topic");
+    cx.run_until_parked();
+    let (query, typed, in_box, _) = filter_state(cx, window, &ws);
+    assert_eq!((query.as_str(), typed.as_str(), in_box), ("", "topic", true));
+    assert_eq!(locals(cx, &ws), all, "typing does not filter yet");
+
+    press(cx, window, "enter");
+    let (query, _, in_box, on_rows) = filter_state(cx, window, &ws);
+    assert_eq!(query, "topic");
+    assert!(!in_box && on_rows, "Enter leaves the box for the rows");
+    assert_eq!(locals(cx, &ws), vec!["topic".to_string()]);
+
+    // Back in the box: what is typed then dropped by Esc leaves the applied filter alone.
+    run(cx, window, "refs.filter");
+    cx.simulate_input(window, "zzz");
+    cx.run_until_parked();
+    press(cx, window, "escape");
+    let (query, typed, in_box, on_rows) = filter_state(cx, window, &ws);
+    assert_eq!((query.as_str(), typed.as_str()), ("topic", "topic"));
+    assert!(!in_box && on_rows, "Esc leaves the box for the rows");
+    assert_eq!(locals(cx, &ws), vec!["topic".to_string()]);
+
+    // Esc in the pane clears the filter.
+    press(cx, window, "escape");
+    let (query, typed, _, _) = filter_state(cx, window, &ws);
+    assert_eq!((query.as_str(), typed.as_str()), ("", ""));
+    assert_eq!(locals(cx, &ws), all);
+}

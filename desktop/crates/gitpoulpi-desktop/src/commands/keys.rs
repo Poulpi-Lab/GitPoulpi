@@ -533,6 +533,26 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         cx.stop_propagation();
         return;
     }
+    // `Esc` in the Refs pane clears an applied filter (the terminal UI's key).
+    if pane == Ctx::Refs
+        && chord.key == Key::Esc
+        && !chord.mods.ctrl
+        && !chord.mods.alt
+        && crate::app::workspace_of(cx).is_some_and(|ws| {
+            ws.update(cx, |ws, cx| {
+                ws.refs.update(cx, |r, cx| {
+                    let filtered = !r.query().is_empty();
+                    if filtered {
+                        r.clear_filter(window, cx);
+                    }
+                    filtered
+                })
+            })
+        })
+    {
+        cx.stop_propagation();
+        return;
+    }
     // The Log's `+N` popup: the Refs keys that mark a drop source and drop the marked ref act on its
     // selected row (`m` is the Log's own file-mode key otherwise).
     if event

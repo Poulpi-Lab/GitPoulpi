@@ -397,6 +397,13 @@ mod tests {
     use gitpoulpi_core::domain::{BlobSource, Oid, RepoRef};
     use gitpoulpi_testkit::FixtureRepoBuilder;
 
+    /// The pool is process-wide and `stop_all` stops every slot: the tests
+    /// that start kept processes run one at a time.
+    fn serial() -> std::sync::MutexGuard<'static, ()> {
+        static SERIAL: Mutex<()> = Mutex::new(());
+        SERIAL.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     fn fixture() -> (gitpoulpi_testkit::FixtureRepo, RepoRef, Oid) {
         let fixture = FixtureRepoBuilder::new()
             .unwrap()
@@ -414,6 +421,7 @@ mod tests {
     /// second read is 2 (the one-off `cat-file -s` and `cat-file blob`).
     #[test]
     fn one_kept_process_answers_many_reads_and_stops_on_demand() {
+        let _serial = serial();
         if !crate::process::git_at_least(BATCH_COMMAND.0, BATCH_COMMAND.1) {
             return; // an old git: the one-off path, covered everywhere else
         }
@@ -457,6 +465,7 @@ mod tests {
     /// A kept process that died is replaced on the next request.
     #[test]
     fn a_dead_kept_process_is_started_again() {
+        let _serial = serial();
         if !crate::process::git_at_least(BATCH_COMMAND.0, BATCH_COMMAND.1) {
             return;
         }
@@ -485,6 +494,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_kept_reader_runs_through_the_current_runner() {
+        let _serial = serial();
         if !crate::process::git_at_least(BATCH_COMMAND.0, BATCH_COMMAND.1) {
             return;
         }

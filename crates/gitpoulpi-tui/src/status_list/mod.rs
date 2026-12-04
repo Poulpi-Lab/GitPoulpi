@@ -392,5 +392,35 @@ pub(crate) fn selected_conflicted_path(
     conflicts.iter().any(|c| c.path == path).then_some(path)
 }
 
+/// The height of a folded sub-pane: its header row and its bottom border.
+pub(crate) const FOLDED_SECTION_HEIGHT: u16 = 2;
+
+/// What the composer and the LFS strip leave the two sub-panes at least:
+/// each its header, one row and its bottom border.
+pub(crate) const SECTIONS_MIN_HEIGHT: u16 = 2 * (FOLDED_SECTION_HEIGHT + 1);
+
+/// The heights of the `Unstaged Files` and `Staged Files` sub-panes in a band
+/// `avail` rows tall, `expanded` in [`StatusSection::ORDER`]'s order.
+///
+/// Two open sub-panes share the band equally whatever their row counts (the
+/// odd row goes to the lower one), so the `Staged Files` header stays where
+/// it is while files come and go; each scrolls inside. A folded sub-pane
+/// keeps only its header and the other takes the rest. In a band too short
+/// for two halves the upper one keeps its header first, so both headers stay
+/// on screen down to `2 * FOLDED_SECTION_HEIGHT` rows.
+pub(crate) fn section_heights(avail: u16, expanded: [bool; 2]) -> [u16; 2] {
+    let folded = FOLDED_SECTION_HEIGHT;
+    if avail < 2 * folded {
+        let top = avail.min(folded);
+        return [top, avail - top];
+    }
+    match expanded {
+        [true, true] => [avail / 2, avail - avail / 2],
+        [true, false] => [avail - folded, folded],
+        [false, true] => [folded, avail - folded],
+        [false, false] => [folded, folded],
+    }
+}
+
 #[cfg(test)]
 mod tests;

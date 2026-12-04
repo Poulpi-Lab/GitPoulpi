@@ -24,16 +24,16 @@ Bu anahtarların adları, değerleri ve anlamları `tui.toml` dosyasındakilerle
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (yalnızca `row_tint` ile). |
 | `ui.toolbar_position` | `"bottom"` | `top`, `bottom`, `left`, `right`. `left` ve `right` bir sütun çizer. |
 | `ui.toolbar_align` | `"start"` | `start`, `center`, `end`: düğmelerin araç çubuğu boyunca nerede durduğu. |
-| `ui.toolbar_pr_pinned` | `true` | Pull request düğmesi araç çubuğunun en ucuna sabitlenir; `false` onu diğer düğmelerle birlikte akmaya bırakır. |
+| `ui.toolbar_pr_pinned` | `true` | Pull request düğmesi araç çubuğunun en ucuna sabitlenir; `false` onu diğer düğmelerle birlikte akıtır. |
 | `ui.statusbar_position` | `"bottom"` | `top` (depo sekmelerinin üstünde) ya da `bottom`. |
 | `ui.tabs_position` | `"top"` | `top`, `bottom` ya da `left` (sol kenarda bir sütun). |
-| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: taşıdığınız ya da boyutunu değiştirdiğiniz bir iletişim kutusu yerini GitPoulpi kapanana kadar (varsayılan), bir sonraki açılış için diskte ya da hiç korumaz. |
+| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: taşıdığınız ya da boyutunu değiştirdiğiniz bir iletişim kutusu yerini GitPoulpi kapanana kadar (varsayılan) ya da bir sonraki açılış için diskte korur, veya hiç korumaz. |
 | `ui.graph_show_stashes` | `true` | Log'da her stash için bir satır. |
 | `ui.ref_connector` | `true` | Bir ref etiketinden commit'ine ince bir çizgi. |
 | `ui.column_resize` | `"line"` | Log'da, Radar'da ve commit sütununda bir sütun sınırının nasıl tutulduğu: `line` (bir çizgi sınırı tüm yükseklik boyunca işaretler ve çizginin herhangi bir yerinden sürüklemek genişliği değiştirir) ya da `header` (yalnızca başlıktan sürükleme). |
 | `ui.ref_tree` | `true` | Refs kenar çubuğunda dalları ve tag'leri `/` ile klasörlere gruplar. |
 | `ui.tree_folders_first` | `true` | Dosya panellerinin ağaç görünümünde bir klasör alt klasörlerini dosyalarından önce listeler; `false` düz yol sırasını korur. |
-| `ui.graph_ghost_ref` | `true` | Log'un Ref sütunu, işaretçinin altındaki commit'in ait olduğu dalı soluk bir etiketle gösterir; bu commit'in kendi ref'i yoksa. |
+| `ui.graph_ghost_ref` | `true` | İşaretçinin altındaki commit'in kendi ref'i yoksa, Log'un Ref sütunu bu commit'in ait olduğu dalı soluk bir etiketle gösterir. |
 | `ui.reveal_on_ref_click` | `true` | Refs panelindeki bir ref'e tek tıklama Log'u onun commit'ine kaydırır ve satırı yanıp söndürür; seçim yerinden oynamaz. |
 | `ui.log_wip_counts_in_message` | `true` | Değişiklikler sütunu gizliyken WIP mesajında WIP değişiklik sayaçları. |
 | `ui.log_columns_layout` | `"fit"` | `fit`: her görünür sütun panele sığar ve yalnızca `message` esner. `scroll`: sütunlar genişliklerini korur ve tablo panelden genişse yana kayar. |
@@ -65,7 +65,7 @@ GitHub/GitLab hesabınıza sorar)
 | `ui.minimap` | `false` | Diff'in ve düzenleyicinin kaydırma çubuğunun yanında bir mini harita. |
 | `ui.input_color` | `"theme"` | Metin alanlarının arka planı: `theme`, `gray`, `blue`, `slate`, `dark`, `custom`. |
 | `ui.input_color_custom` | `"#2a2a2a"` | `custom` rengi, `#rrggbb`. |
-| `ui.composer_files` | `"expanded"` | Yapay zekâ commit oluşturucusu her önerinin dosyaları `expanded` ya da `collapsed` olarak açılır. |
+| `ui.composer_files` | `"expanded"` | YZ commit composer'ı her önerinin dosyalarıyla `expanded` ya da `collapsed` olarak açılır. |
 | `ui.blame_side` | `"right"` | Blame görünümünde açıklama sütununun hangi tarafta durduğu: `right` ya da `left`. |
 | `ui.pr_terminology` | `"auto"` | `auto` (GitHub'da pull request, GitLab'da merge request), `pull_request`, `merge_request`. |
 | `ui.hide_finished_pr_chip` | `true` | Checkout edilmiş dalın en son isteği kapatıldığında ya da birleştirildiğinde araç çubuğundaki chip'ini gizler; bunun yerine soluk "+ PR" chip'i görünür. |
@@ -96,7 +96,7 @@ varsayılan, ya da `"english"`) dil ne olursa olsun ay ve gün adlarını İngil
 | `ui.image_view_sync` | `true` | Önceki ve sonraki paneller aynı yakınlaştırmayı ve kaydırma konumunu paylaşır. |
 
 **Korunur ama masaüstü penceresi okumaz**: `ui.graph_colorization` (yüklenirken kabul
-edilir, hiçbir şey okumaz) ve `ui.tab_dir_follow` (sekmenin klasörünü izlemek
+edilir, onu hiçbir şey okumaz) ve `ui.tab_dir_follow` (sekmenin klasörünü izlemek
 GitPoulpi'nin çevresinde bir kabuk gerektirir, masaüstü penceresinde ise bu yoktur).
 
 ## Yalnızca masaüstüne özgü anahtarlar
@@ -153,7 +153,7 @@ sınırlarla), yani deponun kendi Log sütun genişlikleri. Bunlar yoksa depo
 
 Masaüstü penceresinin kendi kısayolları; Ayarlar > Klavye ve fare (**Tuş atamaları**
 sekmesi) bunları düzenler. Sözdizimi ve kurallar `tui.toml` ile aynıdır:
-`[keybindings.<bağlam>] <eylem> = "<kısayol>"`, alternatifler için bir liste, atamayı
+`[keybindings.<context>] <action> = "<chord>"`, alternatifler için bir liste, atamayı
 kaldırmak için `[]`; bir satırı silmek varsayılanları geri getirir.
 
 ```toml

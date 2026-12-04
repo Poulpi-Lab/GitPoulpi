@@ -153,7 +153,7 @@ o repositório usa `ui.column_widths_px`. Não acessível através de `gitpoulpi
 
 Os atalhos próprios da janela de ambiente de trabalho; Definições > Teclado e rato (o
 separador **Atalhos de teclado**) edita-os. A sintaxe e as regras são as de `tui.toml`:
-`[keybindings.<contexto>] <ação> = "<combinação>"`, uma lista para alternativas, `[]`
+`[keybindings.<context>] <action> = "<chord>"`, uma lista para alternativas, `[]`
 para remover a atribuição, e remover uma linha repõe as predefinições.
 
 ```toml

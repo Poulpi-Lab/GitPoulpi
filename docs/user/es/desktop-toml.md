@@ -17,7 +17,7 @@ Estas claves tienen los mismos nombres, valores y significado que en `tui.toml`,
 
 | Clave | Por defecto | Valores y efecto |
 |---|---|---|
-| `ui.theme` | `"system"` | El tema de color: un slug integrado (`gitpoulpi theme list` los lista todos), el slug de un archivo de `<config>/themes/`, o `system` (GitPoulpi Dark o Light según la apariencia del sistema, que sigue al instante). Ver [Temas](themes.md). |
+| `ui.theme` | `"system"` | El tema de color: un slug integrado (`gitpoulpi theme list` los lista todos), el slug de un archivo de `<config>/themes/`, o `system` (GitPoulpi Dark o Light según la apariencia del sistema, seguida en vivo). Ver [Temas](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Paleta de carriles: `theme` (seguir el tema) o cualquier nombre de paleta de carriles. |
 | `ui.graph_lane_background` | `"off"` | `off` o `row_tint` (una franja tenue del color del carril detrás del grafo, más una barra en su borde). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (solo con `row_tint`). |
@@ -152,7 +152,7 @@ el repositorio usa `ui.column_widths_px`. No accesible con `gitpoulpi config get
 
 Los atajos propios de la ventana de escritorio; Ajustes > Teclado y ratón (su pestaña
 **Atajos de teclado**) los edita. La sintaxis y las reglas son las de `tui.toml`:
-`[keybindings.<contexto>] <acción> = "<combinación>"`, una lista para alternativas, `[]`
+`[keybindings.<contexto>] <acción> = "<atajo>"`, una lista para alternativas, `[]`
 para desasignar, y quitar una línea restaura los valores por defecto.
 
 ```toml

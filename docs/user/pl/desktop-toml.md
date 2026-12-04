@@ -153,7 +153,7 @@ repozytorium używa `ui.column_widths_px`. Niedostępne przez `gitpoulpi config 
 
 Własne skróty okna desktopowego; edytuje je Ustawienia > Klawiatura i mysz (karta
 **Skróty klawiszowe**). Składnia i zasady są takie same jak w `tui.toml`:
-`[keybindings.<kontekst>] <akcja> = "<skrót>"`, lista dla alternatyw, `[]` usuwa
+`[keybindings.<context>] <action> = "<chord>"`, lista dla alternatyw, `[]` usuwa
 przypisanie, a usunięcie wiersza przywraca wartości domyślne.
 
 ```toml

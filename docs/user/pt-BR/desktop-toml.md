@@ -24,7 +24,7 @@ Estas chaves têm os mesmos nomes, valores e significado que no `tui.toml`, e os
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (só com `row_tint`). |
 | `ui.toolbar_position` | `"bottom"` | `top`, `bottom`, `left`, `right`. `left` e `right` desenham uma coluna. |
 | `ui.toolbar_align` | `"start"` | `start`, `center`, `end`: onde os botões ficam ao longo da barra de ferramentas. |
-| `ui.toolbar_pr_pinned` | `true` | O botão de pull request fica fixo na ponta da barra de ferramentas; `false` deixa-o seguir os outros botões. |
+| `ui.toolbar_pr_pinned` | `true` | O botão de pull request fica fixo na ponta da barra de ferramentas; `false` o deixa seguir os outros botões. |
 | `ui.statusbar_position` | `"bottom"` | `top` (acima das abas de repositório) ou `bottom`. |
 | `ui.tabs_position` | `"top"` | `top`, `bottom` ou `left` (uma coluna na borda esquerda). |
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: um diálogo que você moveu ou redimensionou mantém o lugar até o GitPoulpi fechar (padrão), em disco para a próxima abertura, ou nunca. |
@@ -153,7 +153,7 @@ repositório usa `ui.column_widths_px`. Não acessível pelo `gitpoulpi config g
 
 Os atalhos próprios da janela desktop; Configurações > Teclado e mouse (a aba **Atalhos
 de teclado**) os edita. A sintaxe e as regras são as do `tui.toml`:
-`[keybindings.<contexto>] <ação> = "<combinação>"`, uma lista para alternativas, `[]`
+`[keybindings.<context>] <action> = "<chord>"`, uma lista para alternativas, `[]`
 para desatribuir, e remover uma linha restaura os padrões.
 
 ```toml

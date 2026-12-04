@@ -95,7 +95,7 @@ diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
 | `ui.image_view_sync` | `true` | 변경 전과 변경 후 창이 배율과 스크롤 위치를 공유합니다. |
 
 **보관되지만 데스크톱 창은 읽지 않음**: `ui.graph_colorization`(불러올 때 받아들이지만
-아무것도 읽지 않음)과 `ui.tab_dir_follow`(탭의 폴더를 따라가려면 GitPoulpi를 둘러싼
+이 값을 읽는 곳은 없음)과 `ui.tab_dir_follow`(탭의 폴더를 따라가려면 GitPoulpi를 둘러싼
 셸이 필요한데, 데스크톱 창에는 셸이 없음).
 
 ## 데스크톱 전용 키
@@ -150,7 +150,7 @@ diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
 ## `[keybindings]`
 
 데스크톱 창 고유의 단축키입니다. 설정 > 키보드 및 마우스(**단축키** 탭)에서 편집합니다.
-문법과 규칙은 `tui.toml`과 같습니다: `[keybindings.<컨텍스트>] <동작> = "<키>"`, 대체
+문법과 규칙은 `tui.toml`과 같습니다: `[keybindings.<context>] <action> = "<chord>"`, 대체
 키는 목록으로, `[]`는 할당 해제이며, 줄을 지우면 기본값으로 돌아갑니다.
 
 ```toml

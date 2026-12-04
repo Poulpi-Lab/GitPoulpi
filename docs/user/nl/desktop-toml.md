@@ -17,7 +17,7 @@ Deze sleutels hebben dezelfde namen, waarden en betekenis als in `tui.toml`, en 
 
 | Sleutel | Standaard | Waarden en effect |
 |---|---|---|
-| `ui.theme` | `"system"` | Het kleurthema: een ingebouwde slug (`gitpoulpi theme list` toont ze allemaal), de slug van een bestand in `<config>/themes/`, of `system` (GitPoulpi Dark of Light, net als de weergave van het systeem, live gevolgd). Zie [Thema's](themes.md). |
+| `ui.theme` | `"system"` | Het kleurthema: een ingebouwde slug (`gitpoulpi theme list` toont ze allemaal), de slug van een bestand in `<config>/themes/`, of `system` (GitPoulpi Dark of Light volgens de weergave van het systeem, live gevolgd). Zie [Thema's](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Baanpalet: `theme` (het thema volgen) of de naam van een willekeurig baanpalet. |
 | `ui.graph_lane_background` | `"off"` | `off` of `row_tint` (een vage band in de baankleur achter de grafiek, plus een balk aan de rand). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (alleen met `row_tint`). |
@@ -26,7 +26,7 @@ Deze sleutels hebben dezelfde namen, waarden en betekenis als in `tui.toml`, en 
 | `ui.toolbar_pr_pinned` | `true` | De pull-requestknop staat vast aan het uiteinde van de werkbalk; `false` laat hem meelopen met de andere knoppen. |
 | `ui.statusbar_position` | `"bottom"` | `top` (boven de repositorytabbladen) of `bottom`. |
 | `ui.tabs_position` | `"top"` | `top`, `bottom` of `left` (een kolom aan de linkerrand). |
-| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: een dialoog die je hebt verplaatst of van grootte veranderd houdt zijn plek tot GitPoulpi sluit (standaard), op schijf voor de volgende start, of helemaal niet. |
+| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: een dialoog die je hebt verplaatst of waarvan je de grootte hebt veranderd, houdt zijn plek tot GitPoulpi sluit (standaard), op schijf voor de volgende start, of helemaal niet. |
 | `ui.graph_show_stashes` | `true` | Een rij per stash in de Log. |
 | `ui.ref_connector` | `true` | Een dunne lijn van een ref-label naar zijn commit. |
 | `ui.column_resize` | `"line"` | Hoe je een kolomgrens pakt in de Log, de Radar en de commit-kolom: `line` (een lijn markeert de grens over de hele hoogte en slepen waar dan ook langs die lijn verandert de breedte) of `header` (slepen alleen vanuit de kop). |
@@ -75,7 +75,7 @@ De diff-schakelaars die je in een diff verandert, worden hier meteen opgeslagen.
 `ui.date_time_format` (`"YYYY-MM-DD HH:mm"`, de kolom Datum van de Log) en
 `ui.date_verbose_format` (`"D MMMM YYYY HH:mm"`, de commitdetails). De tokens zijn die
 van [`tui.toml`](tui-toml.md#ui-in-tuitoml). `ui.date_locale` (`"system"`, de standaard,
-of `"english"`) houdt de namen van maanden en weekdagen Engels, welke taal ook.
+of `"english"`) houdt de namen van maanden en weekdagen Engels, ongeacht de taal.
 
 **Agents en vensters**
 
@@ -91,7 +91,7 @@ of `"english"`) houdt de namen van maanden en weekdagen Engels, welke taal ook.
 | `ui.image_view` | `true` | Een binair bestand dat een afbeelding is als afbeelding tonen in de Diff-weergave en de Bestandsweergave. |
 | `ui.image_view_max_mib` | `32` | Grotere afbeeldingen (MiB, 1 tot 1024) worden niet gedecodeerd; er verschijnt een infokaart in plaats daarvan. |
 | `ui.image_view_max_unit` | `"auto"` | De eenheid waarin Instellingen de limiet toont: `mib`, `gib` of `auto`. Alleen weergave. |
-| `ui.image_view_pixelated_from` | `"2x"` | Zoom vanaf welke vergroten vierkante pixels toont in plaats van te verzachten: `1x`, `2x`, `never`. |
+| `ui.image_view_pixelated_from` | `"2x"` | Zoomniveau vanaf waar een vergroting vierkante pixels toont in plaats van een vloeiend beeld: `1x`, `2x`, `never`. |
 | `ui.image_view_sync` | `true` | De panelen voor en na delen één zoom en scrollpositie. |
 
 **Bewaard maar niet gelezen door het desktopvenster**: `ui.graph_colorization`
@@ -152,7 +152,7 @@ de repository `ui.column_widths_px`. Niet bereikbaar via `gitpoulpi config get|s
 
 De eigen sneltoetsen van het desktopvenster; Instellingen > Toetsenbord & muis (het
 tabblad **Sneltoetsen**) bewerkt ze. Syntaxis en regels zijn die van `tui.toml`:
-`[keybindings.<context>] <actie> = "<toetscombinatie>"`, een lijst voor alternatieven,
+`[keybindings.<context>] <action> = "<chord>"`, een lijst voor alternatieven,
 `[]` om los te koppelen, en een regel verwijderen herstelt de standaardwaarden.
 
 ```toml

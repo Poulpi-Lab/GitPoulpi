@@ -154,7 +154,7 @@ esse il repository usa `ui.column_widths_px`. Non raggiungibile da `gitpoulpi co
 
 Le scorciatoie proprie della finestra desktop; Impostazioni > Tastiera e mouse (la sua
 scheda **Scorciatoie da tastiera**) le modifica. Sintassi e regole sono quelle di
-`tui.toml`: `[keybindings.<contesto>] <azione> = "<combinazione>"`, una lista per le
+`tui.toml`: `[keybindings.<context>] <action> = "<chord>"`, una lista per le
 alternative, `[]` per togliere l'assegnazione, e rimuovere una riga ripristina i
 predefiniti.
 

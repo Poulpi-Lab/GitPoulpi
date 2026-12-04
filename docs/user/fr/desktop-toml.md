@@ -38,7 +38,7 @@ Ces clés ont les mêmes noms, valeurs et sens que dans `tui.toml`, et les même
 | `ui.log_wip_counts_in_message` | `true` | Compteurs de modifications WIP dans le message WIP tant que la colonne Modifs est masquée. |
 | `ui.log_columns_layout` | `"fit"` | `fit` : chaque colonne visible tient dans le volet et seule `message` s'adapte. `scroll` : les colonnes gardent leur largeur et le tableau défile latéralement quand il est plus large que le volet. |
 | `ui.log_columns_hidden`, `ui.log_columns_order` | vide | Les colonnes du Log (`ref`, `graph`, `message`, `author`, `date`, `sha`, `changes`) affichées et leur ordre, écrits quand vous masquez ou glissez une colonne. `message` ne peut pas être masquée. Leurs largeurs sont dans [`ui.column_widths_px`](#colonnes-du-log-et-colonne-des-commits). |
-| `ui.commit_column_columns_visible`, `ui.commit_column_columns_order` | vide | Les parties de la [colonne des commits](interface-tour.md#la-colonne-des-commits) à côté d'un diff, à part de celles du Log : les parties affichées par nom (vide, ce sont les voies, le message, l'auteur et la date) et leur ordre. `message` ne peut pas être masquée. Leurs largeurs sont dans [`ui.commit_column_widths_px`](#colonnes-du-log-et-colonne-des-commits). |
+| `ui.commit_column_columns_visible`, `ui.commit_column_columns_order` | vide | Les parties de la [colonne des commits](interface-tour.md#la-colonne-des-commits) à côté d'un diff, distinctes de celles du Log : les parties affichées par nom (vide : les voies, le message, l'auteur et la date) et leur ordre. `message` ne peut pas être masquée. Leurs largeurs sont dans [`ui.commit_column_widths_px`](#colonnes-du-log-et-colonne-des-commits). |
 | `ui.sidebar_sections_hidden` | vide | Les sections du volet gauche que vous avez masquées (`local`, `remote`, `worktrees`, `stashes`, `tags`, `pull_requests`, `issues`, `submodules`). La valeur par défaut d'un dépôt qui n'a pas fait son propre choix. |
 | `ui.sidebar_sections_scope` | `"repository"` | `repository` (chaque dépôt garde son choix) ou `global` (tous les dépôts affichent `ui.sidebar_sections_hidden`). |
 | `ui.language` | `"auto"` | La langue de l'interface : `auto` (la locale du système, sinon l'anglais), `en`, `fr`, `es`, `pt-BR`, `pt-PT`, `it`, `de`, `zh-CN`, `ja`, `ko`, `ru`, `uk`, `pl`, `cs`, `nl`, `sv`, `tr`. **Direct.** `GITPOULPI_LANG` et `--lang` l'emportent. |
@@ -59,7 +59,7 @@ interroge votre compte GitHub/GitLab connecté)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` ou `split`. |
 | `ui.diff_hunks_only` | `true` | `false` montre tout le fichier avec les modifications en place. |
-| `ui.diff_show_whitespace` | `true` | Montrer les modifications d'espaces seuls. |
+| `ui.diff_show_whitespace` | `true` | Montre les modifications qui ne portent que sur des espaces. |
 | `ui.diff_word_wrap` | `false` | Replie les longues lignes du diff. |
 | `ui.diff_intraline` | `true` | Peint les mots modifiés d'une ligne modifiée avec un fond plus marqué. |
 | `ui.minimap` | `false` | Une minimap à côté de la barre de défilement du diff et de l'éditeur. |

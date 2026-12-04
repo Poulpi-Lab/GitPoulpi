@@ -26,7 +26,7 @@ Tyto klíče mají stejné názvy, hodnoty a význam jako v `tui.toml` a stejné
 | `ui.toolbar_pr_pinned` | `true` | Tlačítko pull requestu je připnuté na konec panelu nástrojů; `false` ho nechá plynout s ostatními tlačítky. |
 | `ui.statusbar_position` | `"bottom"` | `top` (nad kartami repozitářů) nebo `bottom`. |
 | `ui.tabs_position` | `"top"` | `top`, `bottom` nebo `left` (sloupec u levého okraje). |
-| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: dialog, který jste přesunuli nebo kterému jste změnili velikost, si drží své místo do zavření GitPoulpi (výchozí), na disku pro další spuštění, nebo vůbec. |
+| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: dialog, který jste přesunuli nebo kterému jste změnili velikost, si drží své místo do zavření GitPoulpi (výchozí), na disku pro další spuštění, nebo vůbec ne. |
 | `ui.graph_show_stashes` | `true` | Řádek pro každý stash v Logu. |
 | `ui.ref_connector` | `true` | Tenká čára od štítku refu k jeho commitu. |
 | `ui.column_resize` | `"line"` | Jak se v Logu, v Radaru a ve sloupci commitů uchopí hranice sloupce: `line` (čára označí hranici po celé výšce a tažením kdekoli podél ní se mění šířka) nebo `header` (tažení jen ze záhlaví). |
@@ -101,7 +101,7 @@ kolem GitPoulpi, který desktopové okno nemá).
 ## Klíče jen pro desktop
 
 Tyto klíče `[ui]` existují jen v `desktop.toml`. Velikosti a pozice jsou v logických
-pixelech (škálují se s přiblížením). Hodnota mimo rozsah se při čtení vrátí do svého
+pixelech (škálují se s přiblížením). Hodnota mimo rozsah v souboru se při čtení vrátí do svého
 rozsahu; `gitpoulpi config set desktop.ui.<klíč>` ji naopak odmítne.
 
 ### Panel nabídek a přiblížení
@@ -151,7 +151,7 @@ mezemi), tedy vlastní šířky sloupců Logu daného repozitáře. Bez nich rep
 
 Vlastní klávesové zkratky desktopového okna; upravuje je Nastavení > Klávesnice a myš
 (karta **Klávesové zkratky**). Syntaxe a pravidla jsou stejná jako v `tui.toml`:
-`[keybindings.<kontext>] <akce> = "<zkratka>"`, seznam pro alternativy, `[]` zruší
+`[keybindings.<context>] <action> = "<chord>"`, seznam pro alternativy, `[]` zruší
 přiřazení a odstranění řádku obnoví výchozí hodnoty.
 
 ```toml

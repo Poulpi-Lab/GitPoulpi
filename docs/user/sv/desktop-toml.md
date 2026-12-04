@@ -102,7 +102,7 @@ skal runt GitPoulpi, vilket ett skrivbordsfönster inte har).
 
 De här `[ui]`-nycklarna finns bara i `desktop.toml`. Storlekar och positioner anges i
 logiska pixlar (de skalas med zoomen). Ett värde utanför intervallet i filen dras in i
-sitt intervall när det läses; `gitpoulpi config set desktop.ui.<nyckel>` vägrar i stället.
+sitt intervall när det läses; `gitpoulpi config set desktop.ui.<nyckel>` avvisar det i stället.
 
 ### Menyrad och zoom
 
@@ -118,7 +118,7 @@ Skrivs när du flyttar, ändrar storlek på eller maximerar fönstret, eller dra
 | Nyckel | Standard | Värden och effekt |
 |---|---|---|
 | `ui.window_width`, `ui.window_height` | `1500`, `900` | Fönstrets storlek, från 900 x 560 upp till 16000 x 16000. **Omstart.** |
-| `ui.window_x`, `ui.window_y` | saknas | Fönstrets övre vänstra hörn, -32000 till 32000. Saknas de placerar fönsterhanteraren fönstret. **Omstart.** |
+| `ui.window_x`, `ui.window_y` | saknas | Fönstrets övre vänstra hörn, -32000 till 32000. Saknas de, placerar fönsterhanteraren fönstret. **Omstart.** |
 | `ui.window_maximized` | `false` | Fönstret öppnas maximerat. **Omstart.** |
 | `ui.left_pane_visible`, `ui.right_pane_visible` | `true`, `true` | Om Refs-sidofältet och den högra panelen visas. |
 | `ui.left_pane_width` | `260` | Refs-sidofältets bredd, 180 till 520. |
@@ -151,7 +151,7 @@ samma gränser), repositoryts egna kolumnbredder i loggen. Utan dem använder re
 
 Skrivbordsfönstrets egna kortkommandon; Inställningar > Tangentbord & mus (fliken
 **Tangentbindningar**) redigerar dem. Syntax och regler är desamma som i `tui.toml`:
-`[keybindings.<kontext>] <åtgärd> = "<tangentkombination>"`, en lista för alternativ,
+`[keybindings.<context>] <action> = "<chord>"`, en lista för alternativ,
 `[]` för att ta bort bindningen, och att ta bort en rad återställer standardvärdena.
 
 ```toml

@@ -104,7 +104,7 @@ folgen braucht eine Shell um GitPoulpi herum, die ein Desktop-Fenster nicht hat)
 
 Diese `[ui]`-Schlüssel gibt es nur in der `desktop.toml`. Größen und Positionen sind in
 logischen Pixeln angegeben (sie skalieren mit dem Zoom). Ein Wert außerhalb seines
-Bereichs wird beim Lesen in den Bereich zurückgeholt; `gitpoulpi config set desktop.ui.<schlüssel>`
+Bereichs in der Datei wird beim Lesen in den Bereich zurückgeholt; `gitpoulpi config set desktop.ui.<schlüssel>`
 lehnt ihn dagegen ab.
 
 ### Menüleiste und Zoom
@@ -154,7 +154,7 @@ das Repository `ui.column_widths_px`. Über `gitpoulpi config get|set` nicht err
 
 Die eigenen Tastenkürzel des Desktop-Fensters; Einstellungen > Tastatur & Maus (der Tab
 **Tastenbelegung**) bearbeitet sie. Syntax und Regeln sind die der `tui.toml`:
-`[keybindings.<kontext>] <aktion> = "<tastenkombination>"`, eine Liste für Alternativen,
+`[keybindings.<Kontext>] <Aktion> = "<Tastenfolge>"`, eine Liste für Alternativen,
 `[]` hebt die Belegung auf, und das Entfernen einer Zeile stellt die Standardwerte wieder her.
 
 ```toml

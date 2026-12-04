@@ -345,8 +345,8 @@ log_git_timings = "Git-tijden tonen in het activiteitenlogboek"
 log_git_timings_help = "Toont elke git-aanroep met de backend die hem uitvoerde (libgit2 of Systeem-git), elk git-proces met zijn argumenten, de bewerking waar hij bij hoort en hoe lang hij duurde, en de tijd van het antwoord op een actie tot de weergave. Elke aanroep komt ook in het applicatielogboek."
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Totaal aantal {$commits} tellen met"
-# context: help of the setting above; mentions antivirus software
-commit_count_help = "Hoe de statusbalk het totaal in geladen / totaal bepaalt. System git start één git-proces (normaal het snelst). libgit2 telt binnen GitPoulpi en start geen proces: kies dit als antivirussoftware elke opdracht scant en git traag maakt. Uit toont alleen de geladen {$commits}. Geldt direct."
+# context: help of the setting above
+commit_count_help = "Hoe de statusbalk het totaal in geladen / totaal bepaalt. System git start één git-proces (normaal het snelst). libgit2 telt binnen GitPoulpi en start geen proces: kies dit waar het starten van een proces traag is. Uit toont alleen de geladen {$commits}. Geldt direct."
 auto_stash = "Auto-{$stash} voor checkout, {$pull}, {$merge} of {$rebase}"
 auto_stash_help = { git = "Wat te doen als een checkout, pull, merge of rebase door lokale wijzigingen wordt geblokkeerd. ask: een dialoogvenster biedt aan ze te stashen, de bewerking uit te voeren en de stash weer te poppen; always: dat doen zonder te vragen; never: weigeren, zoals git.", local = "Wat te doen als een checkout, pull, samenvoeging of rebase door lokale wijzigingen wordt geblokkeerd. ask: een dialoogvenster biedt aan ze in berging te zetten, de bewerking uit te voeren en de berging weer terug te zetten; always: dat doen zonder te vragen; never: weigeren, zoals git." }
 include_untracked_in_autostash = { git = "Niet-gevolgde bestanden opnemen in auto-stash", local = "Niet-gevolgde bestanden opnemen in auto-berging" }

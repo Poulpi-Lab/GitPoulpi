@@ -345,8 +345,8 @@ log_git_timings = "アクティビティログに git の所要時間を表示"
 log_git_timings_help = "git の呼び出しごとに、実行したバックエンド（libgit2 またはシステムの git）、引数付きの各 git プロセス、属する操作と所要時間、および操作の応答から再描画までの時間を一覧表示します。各呼び出しはアプリケーションログにも書き込まれます。"
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = { git = "{$commits}の総数の数え方", local = "コミットの総数の数え方" }
-# context: help of the setting above; mentions antivirus software
-commit_count_help = { git = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。System git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。ウイルス対策ソフトがコマンドごとにスキャンして git が遅くなる場合に選んでください。オフにすると、読み込み済みの{$commits}だけを表示します。すぐに反映されます。", local = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。System git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。ウイルス対策ソフトがコマンドごとにスキャンして git が遅くなる場合に選んでください。オフにすると、読み込み済みのコミットだけを表示します。すぐに反映されます。" }
+# context: help of the setting above
+commit_count_help = { git = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。System git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。プロセスの起動が遅い環境で選んでください。オフにすると、読み込み済みの{$commits}だけを表示します。すぐに反映されます。", local = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。System git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。プロセスの起動が遅い環境で選んでください。オフにすると、読み込み済みのコミットだけを表示します。すぐに反映されます。" }
 auto_stash = { git = "checkout・{$pull}・{$merge}・{$rebase}前に自動{$stash}", local = "チェックアウト・{$pull}・{$merge}・{$rebase}前に自動{$stash}" }
 auto_stash_help = { git = "チェックアウト、{$pull}、{$merge}、{$rebase}がローカルの変更で妨げられたときの動作です。ask：{$stash}して操作を実行し、{$stash}を戻すかをダイアログで確認。always：確認せずにそのまま実行。never：git と同様に拒否します。", local = "チェックアウト、プル、マージ、リベースがローカルの変更で妨げられたときの動作です。ask：スタッシュして操作を実行し、スタッシュを戻すかをダイアログで確認。always：確認せずにそのまま実行。never：git と同様に拒否します。" }
 include_untracked_in_autostash = { git = "自動{$stash}に未追跡ファイルを含める", local = "自動スタッシュに未追跡ファイルを含める" }

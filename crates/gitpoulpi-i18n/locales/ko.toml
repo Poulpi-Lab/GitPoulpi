@@ -345,8 +345,8 @@ log_git_timings = "활동 로그에 git 소요 시간 표시"
 log_git_timings_help = "각 git 호출을 실행한 백엔드(libgit2 또는 시스템 git), 인수가 포함된 각 git 프로세스, 속한 작업과 소요 시간, 그리고 작업의 응답부터 다시 그리기까지의 시간을 나열합니다. 모든 호출은 애플리케이션 로그에도 기록됩니다."
 # context: setting: how the status bar counts the total commits (the dropdown choices are in settings_value)
 commit_count = "전체 {$commits} 수를 세는 방법"
-# context: help of the setting above; mentions antivirus software
-commit_count_help = "상태 표시줄의 '불러온 수 / 전체'에서 전체 수를 구하는 방법입니다. 시스템 git은 git 프로세스를 하나 실행합니다(보통 가장 빠름). libgit2는 GitPoulpi 안에서 세며 프로세스를 시작하지 않습니다. 바이러스 백신 소프트웨어가 모든 명령을 검사해 git이 느려질 때 선택하세요. 끔은 불러온 {$commits}만 표시합니다. 즉시 적용됩니다."
+# context: help of the setting above
+commit_count_help = "상태 표시줄의 '불러온 수 / 전체'에서 전체 수를 구하는 방법입니다. 시스템 git은 git 프로세스를 하나 실행합니다(보통 가장 빠름). libgit2는 GitPoulpi 안에서 세며 프로세스를 시작하지 않습니다. 프로세스 시작이 느린 환경에서 선택하세요. 끔은 불러온 {$commits}만 표시합니다. 즉시 적용됩니다."
 auto_stash = "체크아웃, {$pull}, {$merge}, {$rebase} 전 자동 {$stash}"
 auto_stash_help = { git = "체크아웃, {$pull}, {$merge}, {$rebase} 중 하나가 로컬 변경 사항 때문에 막혔을 때의 동작입니다. ask: 대화상자에서 변경 사항을 {$stash}한 뒤 작업을 실행하고 다시 pop할지 묻습니다. always: 묻지 않고 그렇게 합니다. never: git처럼 거부합니다.", local = "체크아웃, {$pull}, {$merge}, {$rebase} 중 하나가 로컬 변경 사항 때문에 막혔을 때의 동작입니다. ask: 대화상자에서 변경 사항을 {$stash}한 뒤 작업을 실행하고 다시 꺼내기할지 묻습니다. always: 묻지 않고 그렇게 합니다. never: git처럼 거부합니다." }
 include_untracked_in_autostash = "자동 {$stash}에 추적되지 않는 파일 포함"

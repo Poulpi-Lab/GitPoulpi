@@ -345,8 +345,8 @@ log_git_timings = "在活动日志中显示 git 耗时"
 log_git_timings_help = "列出每次 git 调用及执行它的后端（libgit2 或系统 git）、每个 git 进程及其参数、所属操作及耗时，以及从操作应答到重绘的时间。每次调用也会写入应用程序日志。"
 # context: setting: how the status bar counts the total commits (the dropdown choices are in settings_value)
 commit_count = { git = "{$commits} 总数的统计方式", local = "{$commits}总数的统计方式" }
-# context: help of the setting above; mentions antivirus software
-commit_count_help = { git = "状态栏中“已加载 / 总数”的总数是如何得出的。System git：启动一个 git 进程（通常最快）。libgit2：在 GitPoulpi 内部统计，不启动进程；杀毒软件会扫描每条命令而使 git 变慢时请选它。关闭：只显示已加载的 {$commits}。立即生效。", local = "状态栏中“已加载 / 总数”的总数是如何得出的。System git：启动一个 git 进程（通常最快）。libgit2：在 GitPoulpi 内部统计，不启动进程；杀毒软件会扫描每条命令而使 git 变慢时请选它。关闭：只显示已加载的{$commits}。立即生效。" }
+# context: help of the setting above
+commit_count_help = { git = "状态栏中“已加载 / 总数”的总数是如何得出的。System git：启动一个 git 进程（通常最快）。libgit2：在 GitPoulpi 内部统计，不启动进程；在启动进程较慢的环境中请选它。关闭：只显示已加载的 {$commits}。立即生效。", local = "状态栏中“已加载 / 总数”的总数是如何得出的。System git：启动一个 git 进程（通常最快）。libgit2：在 GitPoulpi 内部统计，不启动进程；在启动进程较慢的环境中请选它。关闭：只显示已加载的{$commits}。立即生效。" }
 auto_stash = { git = "checkout、{$pull}、{$merge} 或 {$rebase} 前自动 {$stash}", local = "检出、{$pull}、{$merge}或{$rebase}前自动{$stash}" }
 auto_stash_help = { git = "当 checkout、{$pull}、{$merge} 或 {$rebase} 被本地更改阻止时的处理方式。ask：弹出对话框，提供 {$stash} 更改、执行操作、再 pop {$stash}；always：不询问直接这样做；never：像 git 一样直接拒绝。", local = "当检出、{$pull}、{$merge}或{$rebase}被本地更改阻止时的处理方式。ask：弹出对话框，提供{$stash}更改、执行操作、再弹出{$stash}；always：不询问直接这样做；never：像 git 一样直接拒绝。" }
 include_untracked_in_autostash = { git = "自动 {$stash} 包含未跟踪文件", local = "自动{$stash}包含未跟踪文件" }

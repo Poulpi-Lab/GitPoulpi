@@ -11,7 +11,7 @@ remplace la fenêtre tant qu'il est ouvert. Fermez-le avec le `✕` en haut à d
 Les changements sont enregistrés aussitôt : les paramètres d'interface (thème, disposition,
 colonnes, affichage des diffs et des images, raccourcis...) dans `tui.toml`, tout le reste
 dans `config.toml`, tous deux dans votre dossier de configuration
-([pourquoi deux fichiers](config-reference.md#deux-fichiers--configtoml-et-tuitoml)). La
+([pourquoi deux fichiers](config-reference.md#deux-fichiers-configtoml-et-tuitoml)). La
 [référence de configuration](config-reference.md) décrit chaque clé, sa valeur
 par défaut et sa variable d'environnement. Cette page décrit l'écran des
 Paramètres.

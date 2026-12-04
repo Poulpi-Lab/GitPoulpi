@@ -132,7 +132,7 @@ pub enum CommitCountMethod {
     #[serde(rename = "system-git")]
     SystemGit,
     /// An in-process libgit2 revwalk: spawns nothing, for machines where
-    /// every process start is scanned by antivirus software.
+    /// starting a process is slow.
     #[serde(rename = "libgit2")]
     Libgit2,
     /// No count at all: the status bar shows only the loaded commits.

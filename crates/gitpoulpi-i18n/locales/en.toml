@@ -557,8 +557,8 @@ log_git_timings = "Show git timings in the Activity Log"
 log_git_timings_help = "Lists every git call with the backend that ran it (libgit2 or system git), each git process with its arguments, the operation it belongs to and how long it took, and the time from an action's answer to the repaint. Every call is also written to the application log."
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Count the total {$commits} with"
-# context: help of the setting above; mentions antivirus software
-commit_count_help = "How the status line learns the total in loaded / total. System git runs one git process (fastest normally). libgit2 counts inside GitPoulpi and starts no process: choose it when antivirus software scans every command and makes git slow. Off shows only the loaded {$commits}. Applies at once."
+# context: help of the setting above
+commit_count_help = "How the status line learns the total in loaded / total. System git runs one git process (fastest normally). libgit2 counts inside GitPoulpi and starts no process: choose it where starting a process is slow. Off shows only the loaded {$commits}. Applies at once."
 auto_stash = "Auto-stash before checkout, pull, merge or rebase"
 auto_stash_help = "What to do when a checkout, pull, merge or rebase is blocked by local changes. ask: a dialog offers to stash them, run the operation and pop the stash again; always: do that without asking; never: refuse, as git does."
 include_untracked_in_autostash = "Include untracked files in auto-stash"

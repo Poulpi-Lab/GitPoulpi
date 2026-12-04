@@ -345,8 +345,8 @@ log_git_timings = "Zobrazovat časy gitu v protokolu aktivity"
 log_git_timings_help = "Vypíše každé volání gitu s backendem, který ho provedl (libgit2 nebo systémový git), každý proces gitu s jeho argumenty, operaci, ke které patří, a jak dlouho trval, a také čas od odpovědi na akci po překreslení. Každé volání se zapíše i do protokolu aplikace."
 # context: setting: how the status bar counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Celkem {$commits} zjišťovat pomocí"
-# context: help of the setting above; mentions antivirus software
-commit_count_help = "Jak stavový řádek zjistí celkový počet v údaji načteno / celkem. Systémový git spustí jeden proces git (obvykle nejrychlejší). libgit2 počítá uvnitř GitPoulpi a žádný proces nespouští: zvolte ho, když antivirový program kontroluje každý příkaz a git tím zpomaluje. Vypnuto: zobrazí se jen načtené {$commits}. Platí okamžitě."
+# context: help of the setting above
+commit_count_help = "Jak stavový řádek zjistí celkový počet v údaji načteno / celkem. Systémový git spustí jeden proces git (obvykle nejrychlejší). libgit2 počítá uvnitř GitPoulpi a žádný proces nespouští: zvolte ho tam, kde je spouštění procesu pomalé. Vypnuto: zobrazí se jen načtené {$commits}. Platí okamžitě."
 auto_stash = { git = "Auto-stash před checkoutem, pull, merge nebo rebase", local = "Automaticky odložit před checkoutem, stažením, sloučením nebo rebase" }
 auto_stash_help = { git = "Co dělat, když checkout, pull, merge nebo rebase blokují místní změny. zeptat se: dialog nabídne stash, provedení operace a opětovný pop; vždy: provede se bez ptaní; nikdy: odmítne se, jako v gitu.", local = "Co dělat, když checkout, stažení, sloučení nebo rebase blokují místní změny. zeptat se: dialog nabídne odložení změn, provedení operace a jejich opětovné obnovení; vždy: provede se bez ptaní; nikdy: odmítne se, jako v gitu." }
 include_untracked_in_autostash = { git = "Zahrnout nesledované soubory do auto-stash", local = "Zahrnout nesledované soubory do automatického odložení" }

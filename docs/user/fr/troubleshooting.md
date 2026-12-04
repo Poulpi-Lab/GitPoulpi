@@ -221,7 +221,7 @@ communs) et `tui.toml` (les paramètres d'interface de l'interface terminal : t
 disposition, colonnes, raccourcis...), qui sont dans le même dossier. `gitpoulpi config get <key>`
 dit dans lequel des deux se trouve une clé. L'état par dépôt est dans
 `.gitpoulpi/repo-state.toml` à l'intérieur du dépôt. Voir
-[Deux fichiers](config-reference.md#deux-fichiers--configtoml-et-tuitoml).
+[Deux fichiers](config-reference.md#deux-fichiers-configtoml-et-tuitoml).
 
 **Je suis revenu à un GitPoulpi plus ancien et mes paramètres d'interface ont changé (ou le
 plus récent ignore ce que j'ai réglé dans l'ancien).** GitPoulpi garde les paramètres

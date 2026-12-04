@@ -345,8 +345,8 @@ log_git_timings = "Mostrar os tempos do git no registo de atividade"
 log_git_timings_help = "Lista cada chamada git com o backend que a executou (libgit2 ou git do sistema), cada processo git com os seus argumentos, a operação a que pertence e a sua duração, e o tempo desde a resposta de uma ação até ao redesenho. Cada chamada é também escrita no registo da aplicação."
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Contar o total de {$commits} com"
-# context: help of the setting above; mentions antivirus software
-commit_count_help = "Como a barra de estado obtém o total em carregados / total. O git do sistema executa um processo git (normalmente o mais rápido). O libgit2 conta dentro do GitPoulpi e não inicia nenhum processo: escolha-o quando um antivírus analisa cada comando e deixa o git lento. Desativado, mostra só os {$commits} carregados. Aplica-se de imediato."
+# context: help of the setting above
+commit_count_help = "Como a barra de estado obtém o total em carregados / total. O git do sistema executa um processo git (normalmente o mais rápido). O libgit2 conta dentro do GitPoulpi e não inicia nenhum processo: escolha-o onde iniciar um processo é lento. Desativado, mostra só os {$commits} carregados. Aplica-se de imediato."
 auto_stash = { git = "Auto-{$stash} antes de checkout, {$pull}, {$merge} ou {$rebase}", local = "Auto-{$stash} antes de checkout, puxada, integração ou {$rebase}" }
 auto_stash_help = { git = "O que fazer quando um checkout, {$pull}, {$merge} ou {$rebase} é bloqueado por alterações locais. perguntar: uma caixa de diálogo oferece fazer stash delas, executar a operação e restaurá-las; sempre: faz isso sem perguntar; nunca: recusa, como o git faz.", local = "O que fazer quando um checkout, puxada, integração ou {$rebase} é bloqueado por alterações locais. perguntar: uma caixa de diálogo oferece guardá-las, executar a operação e restaurá-las; sempre: faz isso sem perguntar; nunca: recusa, como o git faz." }
 include_untracked_in_autostash = "Incluir ficheiros não acompanhados no auto-stash"

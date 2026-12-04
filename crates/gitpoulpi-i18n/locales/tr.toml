@@ -346,8 +346,8 @@ log_git_timings = "Git sürelerini etkinlik günlüğünde göster"
 log_git_timings_help = "Her git çağrısını onu çalıştıran arka uçla (libgit2 veya sistem git'i), her git sürecini argümanlarıyla, ait olduğu işlemi ve süresini, ayrıca bir eylemin yanıtından yeniden çizime kadar geçen süreyi listeler. Her çağrı uygulama günlüğüne de yazılır."
 # context: setting: how the status bar counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Toplam {$commit} sayısını şununla hesapla"
-# context: help of the setting above; mentions antivirus software
-commit_count_help = "Durum çubuğunun yüklenen / toplam gösterimindeki toplamı nasıl öğrendiği. Sistem git'i tek bir git süreci çalıştırır (normalde en hızlısı). libgit2 sayımı GitPoulpi içinde yapar ve süreç başlatmaz: virüsten koruma yazılımı her komutu tarıyor ve git'i yavaşlatıyorsa bunu seçin. Kapalıyken yalnızca yüklenen {$commits} gösterilir. Hemen uygulanır."
+# context: help of the setting above
+commit_count_help = "Durum çubuğunun yüklenen / toplam gösterimindeki toplamı nasıl öğrendiği. Sistem git'i tek bir git süreci çalıştırır (normalde en hızlısı). libgit2 sayımı GitPoulpi içinde yapar ve süreç başlatmaz: süreç başlatmanın yavaş olduğu yerlerde bunu seçin. Kapalıyken yalnızca yüklenen {$commits} gösterilir. Hemen uygulanır."
 auto_stash = "Checkout, {$pull}, {$merge} veya {$rebase} öncesi otomatik {$stash}"
 auto_stash_help = { git = "Bir checkout, pull, merge veya rebase yerel değişikliklerce engellendiğinde ne yapılacağı. ask: bir iletişim kutusu bunları stash'lemeyi, işlemi çalıştırmayı ve stash'i geri almayı önerir; always: sormadan yapar; never: git gibi reddeder.", local = "Bir checkout, çekme, birleştirme veya rebase yerel değişikliklerce engellendiğinde ne yapılacağı. ask: bir iletişim kutusu bunları saklamayı, işlemi çalıştırmayı ve saklamayı geri yüklemeyi önerir; always: sormadan yapar; never: git gibi reddeder." }
 include_untracked_in_autostash = { git = "Otomatik stash'e izlenmeyen dosyaları da kat", local = "Otomatik saklamaya izlenmeyen dosyaları da kat" }

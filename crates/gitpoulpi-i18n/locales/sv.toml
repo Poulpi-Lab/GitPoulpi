@@ -347,8 +347,8 @@ log_git_timings = "Visa git-tider i aktivitetsloggen"
 log_git_timings_help = "Listar varje git-anrop med den backend som körde det (libgit2 eller System-git), varje git-process med dess argument, den åtgärd det hör till och hur lång tid det tog, samt tiden från en åtgärds svar till omritningen. Varje anrop skrivs också till programloggen."
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Räkna det totala antalet {$commits} med"
-# context: help of the setting above; mentions antivirus software
-commit_count_help = "Hur statusraden får fram totalen i inlästa / totalt. System git kör en git-process (normalt snabbast). libgit2 räknar inuti GitPoulpi och startar ingen process: välj det när ett antivirusprogram skannar varje kommando och gör git långsamt. Av visar bara de inlästa {$commits}. Gäller direkt."
+# context: help of the setting above
+commit_count_help = "Hur statusraden får fram totalen i inlästa / totalt. System git kör en git-process (normalt snabbast). libgit2 räknar inuti GitPoulpi och startar ingen process: välj det där det går långsamt att starta en process. Av visar bara de inlästa {$commits}. Gäller direkt."
 auto_stash = "Auto-{$stash} före checkout, {$pull}, {$merge} eller {$rebase}"
 auto_stash_help = { git = "Vad som görs när en checkout, pull, merge eller rebase blockeras av lokala ändringar. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör.", local = "Vad som görs när en checkout, pull, sammanslagning eller rebase blockeras av lokala ändringar. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör." }
 include_untracked_in_autostash = "Ta med ospårade filer i auto-stash"

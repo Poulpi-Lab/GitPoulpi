@@ -345,8 +345,8 @@ log_git_timings = "Mostrar os tempos do git no registro de atividades"
 log_git_timings_help = "Lista cada chamada git com o backend que a executou (libgit2 ou Git do sistema), cada processo git com seus argumentos, a operação a que pertence e sua duração, e o tempo da resposta de uma ação até o redesenho. Cada chamada também é gravada no log do aplicativo."
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Contar o total de {$commits} com"
-# context: help of the setting above; mentions antivirus software
-commit_count_help = "Como a linha de status descobre o total em carregados / total. O git do sistema executa um processo git (normalmente o mais rápido). O libgit2 conta dentro do GitPoulpi e não inicia processo: escolha-o quando um antivírus examina cada comando e deixa o git lento. Desativado, mostra só os {$commits} carregados. Aplicado imediatamente."
+# context: help of the setting above
+commit_count_help = "Como a linha de status descobre o total em carregados / total. O git do sistema executa um processo git (normalmente o mais rápido). O libgit2 conta dentro do GitPoulpi e não inicia processo: escolha-o onde iniciar um processo é lento. Desativado, mostra só os {$commits} carregados. Aplicado imediatamente."
 auto_stash = { git = "Auto-{$stash} antes de checkout, {$pull}, {$merge} ou {$rebase}", local = "Auto-{$stash} antes de checkout, {$pull}, mesclar ou {$rebase}" }
 auto_stash_help = { git = "O que fazer quando um checkout, {$pull}, {$merge} ou {$rebase} é bloqueado por alterações locais. perguntar: um diálogo oferece fazer stash delas, executar a operação e restaurá-las; sempre: faz isso sem perguntar; nunca: recusa, como o git faz.", local = "O que fazer quando um checkout, {$pull}, mesclar ou {$rebase} é bloqueado por alterações locais. perguntar: um diálogo oferece guardá-las, executar a operação e restaurá-las; sempre: faz isso sem perguntar; nunca: recusa, como o git faz." }
 include_untracked_in_autostash = "Incluir arquivos não rastreados no auto-stash"

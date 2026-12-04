@@ -345,8 +345,8 @@ log_git_timings = "Pokazuj czasy git w dzienniku aktywności"
 log_git_timings_help = "Wyświetla każde wywołanie git z backendem, który je wykonał (libgit2 lub systemowy git), każdy proces git z jego argumentami, operację, do której należy, i czas trwania, a także czas od odpowiedzi na akcję do odrysowania. Każde wywołanie trafia też do dziennika aplikacji."
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Metoda liczenia: {$commits}"
-# context: help of the setting above; mentions antivirus software
-commit_count_help = "Jak pasek stanu ustala łączną liczbę w „wczytane / łącznie”. System git uruchamia jeden proces git (zwykle najszybciej). libgit2 liczy wewnątrz GitPoulpi i nie uruchamia żadnego procesu: wybierz je, gdy oprogramowanie antywirusowe skanuje każde polecenie i spowalnia git. Wyłączone pokazuje tylko wczytane {$commits}. Działa od razu."
+# context: help of the setting above
+commit_count_help = "Jak pasek stanu ustala łączną liczbę w „wczytane / łącznie”. System git uruchamia jeden proces git (zwykle najszybciej). libgit2 liczy wewnątrz GitPoulpi i nie uruchamia żadnego procesu: wybierz je tam, gdzie uruchamianie procesu trwa długo. Wyłączone pokazuje tylko wczytane {$commits}. Działa od razu."
 auto_stash = { git = "Auto-stash przed checkout, pull, merge lub rebase", local = "Automatyczny schowek przed checkoutem, ściągnięciem, scaleniem lub rebase" }
 auto_stash_help = { git = "Co zrobić, gdy checkout, pull, merge lub rebase blokują lokalne zmiany. pytaj: okno proponuje zrobić stash, wykonać operację i zrobić pop; zawsze: robi to bez pytania; nigdy: odmawia, tak jak git.", local = "Co zrobić, gdy checkout, ściągnięcie, scalenie lub rebase blokują lokalne zmiany. pytaj: okno proponuje schować zmiany, wykonać operację i przywrócić je; zawsze: robi to bez pytania; nigdy: odmawia, tak jak git." }
 include_untracked_in_autostash = { git = "Uwzględnij nieśledzone pliki w auto-stash", local = "Uwzględnij nieśledzone pliki w automatycznym schowku" }

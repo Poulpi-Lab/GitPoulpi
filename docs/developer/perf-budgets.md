@@ -126,7 +126,7 @@ Guards: `one_repositorys_lists_are_asked_together` (peak 3 for one repository, f
 
 ## History rewrite content engine (`xtask perf --rewrite`, `crates/gitpoulpi-git2-backend/tests/rewrite_content_perf.rs`)
 
-Release build, Linux, SSD, warm cache. The fixture is `import_content_history`: a linear history whose every commit adds two text files holding a fake token (twice as many unique text blobs as commits) and rewrites a key file under `secrets/`, plus 20 branches and 20 tags. Targets are the plan's table (Windows, Defender on); the test asserts the preview times, other sizes are interpolated from the 10k column.
+Release build, Linux, SSD, warm cache. The fixture is `import_content_history`: a linear history whose every commit adds two text files holding a fake token (twice as many unique text blobs as commits) and rewrites a key file under `secrets/`, plus 20 branches and 20 tags. Targets are the plan's table (Windows, real-time antivirus scanning on); the test asserts the preview times, other sizes are interpolated from the 10k column.
 
 | run (preview; apply in brackets) | 10k commits | target | 100k commits | target |
 |---|---|---|---|---|

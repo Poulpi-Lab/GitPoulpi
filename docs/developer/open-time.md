@@ -80,7 +80,7 @@ were already off it). Two real causes:
 1. **9-12 s before the first frame, on the input thread**: the "Open in"
    detection (`tab_dir::detected`) asked `on_path` about ~40 programs, each
    probing every `PATH` directory x every `PATHEXT` extension -- tens of
-   thousands of file checks, slow under Defender. Now `repo_menu::path_lookup`
+   thousands of file checks, slow under real-time antivirus scanning. Now `repo_menu::path_lookup`
    lists each `PATH` directory once and answers from a set. First frame:
    ~0.2 s.
 2. **Any mutation during a fetch froze every pane for the whole fetch**: a

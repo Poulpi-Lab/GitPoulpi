@@ -170,7 +170,7 @@ portable-pty = "0.9"
 # duplicating the crate, because they are the same major. 0.15 depends
 # on unicode-width 0.1, a different major, so it coexists. Revisit when
 # ratatui relaxes that `=` pin.
-vt100 = "0.15"
+vt100 = "0.18"
 # Syntax highlighting for the built-in editor, with the
 # Sublime grammars and themes syntect ships compiled in. `regex-fancy` is
 # the pure-Rust regex engine: the default `regex-onig` links the Oniguruma

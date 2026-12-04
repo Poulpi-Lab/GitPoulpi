@@ -18,6 +18,8 @@ verdad, las demás páginas llevan una breve nota **Desktop** que enlaza aquí.
 
 ## Lo que añade a la interfaz de terminal
 
+![La ventana de escritorio con un repositorio: la barra lateral Refs, el grafo de commits y los cambios de trabajo con el formulario de commit](../images/desktop-main.png)
+
 La ventana conserva la disposición de la interfaz de terminal (pestañas, barra
 de herramientas, barra lateral Refs, Log, panel derecho, barra de estado) y
 todos sus comandos, y añade las convenciones de una aplicación de escritorio:
@@ -52,8 +54,12 @@ todos sus comandos, y añade las convenciones de una aplicación de escritorio:
 - **Imágenes dibujadas por la ventana**: el grafo de commits, los avatares de
   autor y la vista de imagen no necesitan ningún protocolo gráfico de terminal.
 
+![La barra de menús mostrada con F10, con el menú Git abierto: cada elemento con su atajo y los que no se pueden ejecutar ahora atenuados](../images/desktop-menu-bar.png)
+
 Se mantiene el mismo diseño centrado en el teclado: `?` lista todas las teclas,
 `Ctrl+P` encuentra todos los comandos y `Ctrl+,` abre los Ajustes.
+
+![La paleta de comandos filtrada por «stage»](../images/desktop-palette.png)
 
 ## Cómo obtenerla
 
@@ -175,6 +181,8 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
 - **Zoom (%)** (Ajustes > Apariencia): el zoom de toda la ventana, de 50 a 300.
   Clave: [`ui.zoom_percent`](desktop-toml.md#barra-de-menús-y-zoom).
 
+![Ajustes > Apariencia en la ventana de escritorio, con las filas Barra de menús y Zoom (%)](../images/desktop-settings.png)
+
 La ventana también recuerda, en `[ui]` de `desktop.toml`, lo que ajustas
 arrastrando: el
 [tamaño y la posición de la ventana, si está maximizada, y si la barra lateral Refs y el panel derecho se muestran y con qué anchura](desktop-toml.md#ventana-y-paneles),
@@ -231,6 +239,8 @@ de escritorio, ni en sus menús ni en su paleta:
 Todo lo demás, desde hacer stage de líneas sueltas hasta el editor de
 reescritura del historial, el editor de merge, las revisiones, el Radar y la
 ayuda de IA, está en ambas.
+
+![El diff de un archivo sin preparar, con los botones Stage hunk y Descartar hunk](../images/desktop-diff.png)
 
 ## Gestos que difieren
 

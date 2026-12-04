@@ -15,6 +15,8 @@ UI, CLI, AI 에이전트(MCP) 중 어디에서 바꾼 내용이든 나머지에 
 
 ## 터미널 UI에 더해지는 것
 
+![저장소를 연 데스크톱 창: Refs 사이드바, commit 그래프, commit 양식이 있는 작업 중인 변경](../images/desktop-main.png)
+
 창은 터미널 UI의 레이아웃(탭, 도구 모음, Refs 사이드바, Log, 오른쪽 창, 상태
 표시줄)과 모든 명령을 그대로 유지하면서 데스크톱 애플리케이션의 관례를 더합니다.
 
@@ -43,8 +45,12 @@ UI, CLI, AI 에이전트(MCP) 중 어디에서 바꾼 내용이든 나머지에 
 - **창이 직접 그리는 그림**: commit 그래프, 작성자 아바타, 이미지 보기에 터미널
   그래픽 프로토콜이 필요 없습니다.
 
+![F10으로 표시한 메뉴 막대와 열린 Git 메뉴: 각 항목과 그 단축키, 지금 실행할 수 없는 항목은 흐리게 표시](../images/desktop-menu-bar.png)
+
 키보드 중심 설계는 그대로입니다. `?`는 모든 키를 보여 주고, `Ctrl+P`는 모든 명령을
 찾고, `Ctrl+,`는 설정을 엽니다.
+
+!["stage"로 필터링한 명령 팔레트](../images/desktop-palette.png)
 
 ## 구하는 방법
 
@@ -149,6 +155,8 @@ CLI나 MCP 서버는 같은 세션에 참여하므로, 에이전트가 하는 �
 - **확대/축소 (%)**(설정 > 모양): 창 전체의 확대/축소로, 50에서 300까지입니다.
   키: [`ui.zoom_percent`](desktop-toml.md#메뉴-막대와-확대축소).
 
+![데스크톱 창의 설정 > 모양과 메뉴 막대, 확대/축소 (%) 행](../images/desktop-settings.png)
+
 창은 드래그로 정한 내용도 `desktop.toml`의 `[ui]`에 기억합니다.
 [창 크기와 위치, 최대화 여부, Refs 사이드바와 오른쪽 창의 표시 여부와 너비](desktop-toml.md#창과-패널),
 [Log 열 너비와 diff 옆의 commit 열](desktop-toml.md#log-열과-commit-열)입니다.
@@ -196,6 +204,8 @@ Log 열 너비는 [저장소마다](desktop-toml.md#repospath) 따로 저장할 
 
 그 밖의 모든 것, 즉 한 줄 단위 스테이징부터 기록 다시 쓰기 워크벤치, merge 편집기, 리뷰,
 Radar, AI 도움까지는 양쪽에 모두 있습니다.
+
+![Unstaged 파일의 diff와 Hunk 스테이징, Hunk 버리기 버튼](../images/desktop-diff.png)
 
 ## 다른 동작
 

@@ -19,6 +19,8 @@ ligação para aqui.
 
 ## O que acrescenta à UI de terminal
 
+![A janela de ambiente de trabalho num repositório: a barra lateral Refs, o grafo de commits e as alterações de trabalho com o formulário de commit](../images/desktop-main.png)
+
 A janela mantém a disposição da UI de terminal (separadores, barra de
 ferramentas, barra lateral Refs, Log, painel direito, barra de estado) e todos
 os comandos, e acrescenta as convenções de uma aplicação de ambiente de
@@ -55,8 +57,12 @@ trabalho:
   autores e a vista de imagens não precisam de nenhum protocolo gráfico de
   terminal.
 
+![A barra de menus mostrada com F10, com o menu Git aberto: cada item com o seu atalho, os itens que não podem ser executados agora esbatidos](../images/desktop-menu-bar.png)
+
 Mantém-se o mesmo desenho centrado no teclado: `?` lista todas as teclas,
 `Ctrl+P` encontra qualquer comando, `Ctrl+,` abre as Definições.
+
+![A paleta de comandos filtrada por «stage»](../images/desktop-palette.png)
 
 ## Como obter
 
@@ -176,6 +182,8 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
 - **Zoom (%)** (Definições > Aspeto): o zoom de toda a janela, de 50 a 300.
   Chave: [`ui.zoom_percent`](desktop-toml.md#barra-de-menus-e-zoom).
 
+![Definições > Aspeto na janela de ambiente de trabalho, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)
+
 A janela também memoriza, em `[ui]` de `desktop.toml`, o que define ao
 arrastar: o [tamanho e a posição da janela, se está maximizada e se a barra
 lateral Refs e o painel direito estão visíveis e com que largura](desktop-toml.md#janela-e-painéis),
@@ -230,6 +238,8 @@ ambiente de trabalho, nos seus menus nem na sua paleta:
 Tudo o resto, do stage de linhas individuais ao painel de reescrita do
 histórico, o editor de merge, as revisões, o Radar e a ajuda da IA, existe nas
 duas.
+
+![O diff de um ficheiro fora do stage, com os botões Stage hunk e Descartar hunk](../images/desktop-diff.png)
 
 ## Gestos que diferem
 

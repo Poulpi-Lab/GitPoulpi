@@ -18,6 +18,8 @@ verwijst.
 
 ## Wat het toevoegt aan de terminal-UI
 
+![Het desktopvenster op een repository: de Refs-zijbalk, de commitgraaf en de werkwijzigingen met het commitformulier](../images/desktop-main.png)
+
 Het venster houdt de indeling van de terminal-UI (tabbladen, werkbalk,
 Refs-zijbalk, Log, rechterpaneel, statusbalk) en elke opdracht, en voegt de
 conventies van een desktoptoepassing toe:
@@ -54,8 +56,12 @@ conventies van een desktoptoepassing toe:
   van auteurs en de afbeeldingsweergave hebben geen grafisch terminalprotocol
   nodig.
 
+![De menubalk getoond met F10, met het Git-menu open: elk item met zijn sneltoets, de items die nu niet kunnen worden uitgevoerd gedimd](../images/desktop-menu-bar.png)
+
 Het toetsenbordgerichte ontwerp blijft: `?` toont elke toets, `Ctrl+P` vindt
 elke opdracht, `Ctrl+,` opent de Instellingen.
+
+![Het opdrachtpalet gefilterd op "stage"](../images/desktop-palette.png)
 
 ## GitPoulpi Desktop verkrijgen
 
@@ -174,6 +180,8 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
 - **Zoom (%)** (Instellingen > Weergave): de zoom van het hele venster, van 50
   tot 300. Sleutel: [`ui.zoom_percent`](desktop-toml.md#menubalk-en-zoom).
 
+![Instellingen > Weergave in het desktopvenster, met de rijen Menubalk en Zoom (%)](../images/desktop-settings.png)
+
 Het venster onthoudt ook, in `[ui]` van `desktop.toml`, wat je door slepen
 instelt: de
 [grootte en positie van het venster, of het gemaximaliseerd is, en of de Refs-zijbalk en het rechterpaneel zichtbaar zijn en hoe breed](desktop-toml.md#venster-en-panelen),
@@ -229,6 +237,8 @@ desktopvenster, de menu's en het palet:
 Al het andere, van het stagen van losse regels tot de werkbank voor het
 herschrijven van de geschiedenis, de merge-editor, reviews, de Radar en
 AI-hulp, zit in allebei.
+
+![De diff van een niet-gestaged bestand, met de knoppen Hunk stagen en Hunk verwerpen](../images/desktop-diff.png)
 
 ## Gebaren die verschillen
 

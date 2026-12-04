@@ -18,6 +18,8 @@ altre pagine riportano una breve nota **Desktop** che rimanda qui.
 
 ## Cosa aggiunge all'interfaccia del terminale
 
+![La finestra desktop su un repository: la barra laterale Refs, il grafo dei commit e le modifiche di lavoro con il modulo di commit](../images/desktop-main.png)
+
 La finestra mantiene il layout dell'interfaccia del terminale (schede, barra
 degli strumenti, barra laterale Refs, Log, pannello destro, barra di stato) e
 ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
@@ -55,8 +57,12 @@ ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
   autori e la vista immagine non hanno bisogno di alcun protocollo grafico del
   terminale.
 
+![La barra dei menu mostrata con F10, con il menu Git aperto: ogni voce con la sua scorciatoia, le voci che ora non si possono eseguire in grigio](../images/desktop-menu-bar.png)
+
 Resta la stessa impostazione incentrata sulla tastiera: `?` elenca ogni tasto,
 `Ctrl+P` trova ogni comando, `Ctrl+,` apre le Impostazioni.
+
+![La palette dei comandi filtrata su «stage»](../images/desktop-palette.png)
 
 ## Come ottenerla
 
@@ -177,6 +183,8 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
 - **Zoom (%)** (Impostazioni > Aspetto): lo zoom dell'intera finestra, da 50 a
   300. Chiave: [`ui.zoom_percent`](desktop-toml.md#barra-dei-menu-e-zoom).
 
+![Impostazioni > Aspetto nella finestra desktop, con le righe Barra dei menu e Zoom (%)](../images/desktop-settings.png)
+
 La finestra ricorda anche, in `[ui]` di `desktop.toml`, ciò che imposti
 trascinando: la
 [dimensione e la posizione della finestra, se è ingrandita, e se la barra laterale Refs e il pannello destro sono visibili e quanto sono larghi](desktop-toml.md#finestra-e-pannelli),
@@ -233,6 +241,8 @@ desktop, nei suoi menu e nella sua palette:
 Tutto il resto, dallo stage di singole righe al pannello di riscrittura della
 cronologia, all'editor di merge, alle revisioni, al Radar e all'aiuto IA, c'è in
 entrambe.
+
+![Il diff di un file non in stage, con i pulsanti Stage dell'hunk e Scarta l'hunk](../images/desktop-diff.png)
 
 ## Gesti diversi
 

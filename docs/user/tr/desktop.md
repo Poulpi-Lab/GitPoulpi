@@ -17,6 +17,8 @@ diğer sayfalarda buraya bağlantı veren kısa bir **Desktop** notu bulunur.
 
 ## Terminal arayüzüne ne ekler
 
+![Bir depo açıkken masaüstü penceresi: Refs kenar çubuğu, commit grafiği ve commit formuyla birlikte çalışma değişiklikleri](../images/desktop-main.png)
+
 Pencere terminal arayüzünün düzenini (sekmeler, araç çubuğu, Refs kenar çubuğu,
 Log, sağ panel, durum çubuğu) ve her komutu korur, bir masaüstü uygulamasının
 alışkanlıklarını da ekler:
@@ -51,8 +53,12 @@ alışkanlıklarını da ekler:
 - **Pencerenin çizdiği görseller**: commit grafiği, yazar avatarları ve görsel
   görünümü hiçbir terminal grafik protokolüne ihtiyaç duymaz.
 
+![F10 ile gösterilen menü çubuğu, Git menüsü açık: her öğe kısayoluyla birlikte, şu anda çalıştırılamayan öğeler soluk](../images/desktop-menu-bar.png)
+
 Aynı klavye öncelikli tasarım korunur: `?` her tuşu listeler, `Ctrl+P` her
 komutu bulur, `Ctrl+,` Ayarlar'ı açar.
+
+!["stage" ile süzülmüş komut paleti](../images/desktop-palette.png)
 
 ## Nasıl edinilir
 
@@ -172,6 +178,8 @@ temasını değiştirmez, tersi de geçerlidir. Her anahtarın sınıflandırmas
   ile 300 arası. Anahtar:
   [`ui.zoom_percent`](desktop-toml.md#menü-çubuğu-ve-yakınlaştırma).
 
+![Masaüstü penceresinde Ayarlar > Görünüm, Menü çubuğu ve Yakınlaştırma (%) satırlarıyla](../images/desktop-settings.png)
+
 Pencere, sürükleyerek ayarladıklarınızı da `desktop.toml` dosyasının `[ui]`
 tablosunda hatırlar: [pencere boyutu ve konumu, ekranı kaplayıp kaplamadığı,
 Refs kenar çubuğunun ve sağ panelin gösterilip gösterilmediği ve
@@ -225,6 +233,8 @@ menülerinde ve paletinde yoktur:
 Tek tek satırları stage'lemekten geçmişi yeniden yazma ekranına, merge
 düzenleyiciye, incelemelere, Radar'a ve YZ yardımına kadar geri kalan her şey
 ikisinde de vardır.
+
+![Stage edilmemiş bir dosyanın diff'i, Hunk'ı Stage'le ve Hunk'ı At düğmeleriyle](../images/desktop-diff.png)
 
 ## Farklı olan hareketler
 

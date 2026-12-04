@@ -17,6 +17,8 @@ strony mają krótką notkę **Desktop** z odnośnikiem tutaj.
 
 ## Co dodaje do terminalowego UI
 
+![Okno desktopowe z repozytorium: panel boczny Refs, graf commitów i zmiany robocze z formularzem commita](../images/desktop-main.png)
+
 Okno zachowuje układ terminalowego UI (karty, pasek narzędzi, panel boczny Refs,
 Log, prawy panel, pasek stanu) i każde polecenie, a dodaje konwencje aplikacji
 desktopowej:
@@ -50,8 +52,12 @@ desktopowej:
 - **Obrazy rysowane przez okno**: graf commitów, awatary autorów i podgląd
   obrazów nie potrzebują żadnego protokołu grafiki terminala.
 
+![Pasek menu pokazany klawiszem F10 z otwartym menu Git: każda pozycja ze skrótem, pozycje, których nie można teraz uruchomić, wyszarzone](../images/desktop-menu-bar.png)
+
 Zostaje to samo podejście „najpierw klawiatura”: `?` pokazuje każdy klawisz,
 `Ctrl+P` znajduje każde polecenie, `Ctrl+,` otwiera Ustawienia.
+
+![Paleta poleceń przefiltrowana na „stage”](../images/desktop-palette.png)
 
 ## Jak je zdobyć
 
@@ -168,6 +174,8 @@ w `crates/gitpoulpi-config/src/split.rs`.
 - **Powiększenie (%)** (Ustawienia > Wygląd): powiększenie całego okna, od 50
   do 300. Klucz: [`ui.zoom_percent`](desktop-toml.md#pasek-menu-i-powiększenie).
 
+![Ustawienia > Wygląd w oknie desktopowym, z wierszami Pasek menu i Powiększenie (%)](../images/desktop-settings.png)
+
 Okno zapamiętuje też, w `[ui]` pliku `desktop.toml`, to, co ustawiasz
 przeciąganiem: [rozmiar i położenie okna, czy jest zmaksymalizowane oraz czy
 panel boczny Refs i prawy panel są widoczne i jak są szerokie](desktop-toml.md#okno-i-panele),
@@ -220,6 +228,8 @@ menu ani palecie:
 
 Cała reszta, od stage'owania pojedynczych linii po warsztat przepisywania
 historii, edytor merge, recenzje, Radar i pomoc AI, jest w obu.
+
+![Diff pliku spoza indeksu z przyciskami Stage hunk i Odrzuć hunk](../images/desktop-diff.png)
 
 ## Gesty, które się różnią
 

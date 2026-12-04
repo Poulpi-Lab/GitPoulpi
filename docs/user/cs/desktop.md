@@ -17,6 +17,8 @@ krátkou poznámku **Desktop** s odkazem sem.
 
 ## Co přidává k terminálovému UI
 
+![Desktopové okno nad repozitářem: postranní panel Refs, graf commitů a pracovní změny s formulářem commitu](../images/desktop-main.png)
+
 Okno zachovává rozvržení terminálového UI (karty, panel nástrojů, postranní
 panel Refs, Log, pravý panel, stavový řádek) a všechny příkazy a přidává
 konvence desktopové aplikace:
@@ -47,8 +49,12 @@ konvence desktopové aplikace:
 - **Obrázky kreslené oknem**: graf commitů, avatary autorů a zobrazení obrázků
   nepotřebují žádný grafický protokol terminálu.
 
+![Panel nabídek zobrazený klávesou F10 s otevřenou nabídkou Git: každá položka se svou zkratkou, položky, které teď nelze spustit, jsou ztlumené](../images/desktop-menu-bar.png)
+
 Zůstává stejný důraz na klávesnici: `?` vypíše všechny klávesy, `Ctrl+P` najde
 každý příkaz, `Ctrl+,` otevře Nastavení.
+
+![Paleta příkazů filtrovaná na „stage“](../images/desktop-palette.png)
 
 ## Jak ho získat
 
@@ -163,6 +169,8 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
 - **Přiblížení (%)** (Nastavení > Vzhled): přiblížení celého okna, od 50 do
   300. Klíč: [`ui.zoom_percent`](desktop-toml.md#panel-nabídek-a-přiblížení).
 
+![Nastavení > Vzhled v desktopovém okně s řádky Panel nabídek a Přiblížení (%)](../images/desktop-settings.png)
+
 Okno si také v `[ui]` souboru `desktop.toml` pamatuje, co nastavíte tažením:
 [velikost a polohu okna, zda je maximalizované a zda jsou postranní panel Refs a pravý panel zobrazené a jak jsou široké](desktop-toml.md#okno-a-panely),
 [šířky sloupců Logu a sloupec commitů vedle diffu](desktop-toml.md#sloupce-logu-a-sloupec-commitů).
@@ -214,6 +222,8 @@ nabídkách ani paletě nejsou:
 
 Všechno ostatní, od stagování jednotlivých řádků přes nástroj pro přepis
 historie, editor merge, kontroly, Radar až po pomoc AI, je v obou.
+
+![Diff souboru mimo index s tlačítky Stage hunk a Zahodit hunk](../images/desktop-diff.png)
 
 ## Gesta, která se liší
 

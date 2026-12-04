@@ -17,6 +17,8 @@ trazem uma nota curta **Desktop** com um link para cá.
 
 ## O que ela acrescenta à interface de terminal
 
+![A janela desktop em um repositório: a barra lateral Refs, o grafo de commits e as alterações de trabalho com o formulário de commit](../images/desktop-main.png)
+
 A janela mantém o layout da interface de terminal (abas, barra de ferramentas,
 barra lateral Refs, Log, painel da direita, linha de status) e todos os
 comandos, e acrescenta as convenções de um aplicativo desktop:
@@ -52,8 +54,12 @@ comandos, e acrescenta as convenções de um aplicativo desktop:
   autores e a visualização de imagens não precisam de nenhum protocolo gráfico
   de terminal.
 
+![A barra de menus mostrada com F10, com o menu Git aberto: cada item com seu atalho, os itens que não podem ser executados agora esmaecidos](../images/desktop-menu-bar.png)
+
 O mesmo design centrado no teclado continua: `?` lista todas as teclas,
 `Ctrl+P` encontra qualquer comando, `Ctrl+,` abre as Configurações.
+
+![A paleta de comandos filtrada por "stage"](../images/desktop-palette.png)
 
 ## Como obter
 
@@ -171,6 +177,8 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
 - **Zoom (%)** (Configurações > Aparência): o zoom da janela inteira, de 50 a
   300. Chave: [`ui.zoom_percent`](desktop-toml.md#barra-de-menus-e-zoom).
 
+![Configurações > Aparência na janela desktop, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)
+
 A janela também lembra, em `[ui]` do `desktop.toml`, o que você define
 arrastando: o [tamanho e a posição da janela, se ela está maximizada e se a
 barra lateral Refs e o painel da direita estão visíveis e com que largura](desktop-toml.md#janela-e-painéis),
@@ -224,6 +232,8 @@ desktop, nos menus dela nem na paleta dela:
 Todo o resto, do stage de linhas individuais ao painel de reescrita do
 histórico, o editor de merge, as revisões, o Radar e a ajuda da IA, está nas
 duas.
+
+![O diff de um arquivo fora do stage, com os botões Stage hunk e Descartar hunk](../images/desktop-diff.png)
 
 ## Gestos que diferem
 

@@ -8,6 +8,8 @@ GitPoulpi Desktop 是运行在自己原生窗口中的 GitPoulpi，适合比起�
 
 ## 它在终端界面之上增加了什么
 
+![打开仓库的桌面窗口：引用侧栏、commit 图，以及带 commit 表单的工作区改动](../images/desktop-main.png)
+
 窗口保留了终端界面的布局（标签页、工具栏、引用侧栏、Log、右侧窗格、状态栏）和每一条命令，并增加了桌面应用的惯例：
 
 - **菜单栏**：文件、编辑、视图、仓库、分支、Git、托管、工具和帮助。每个菜单项都是一条命令面板中的命令，并显示其快捷键；当前无法运行的菜单项会变暗并给出原因。菜单栏默认隐藏，按 `Alt` 或 `F10` 时才显示；`Alt` + 带下划线的字母可直接打开对应菜单。**设置 > 外观 > 菜单栏** 可让它始终可见。
@@ -19,7 +21,11 @@ GitPoulpi Desktop 是运行在自己原生窗口中的 GitPoulpi，适合比起�
 - **自带字体**：界面字体和等宽字体内置在程序中，因此图标不需要 Nerd Font 或 emoji 字体。
 - **由窗口绘制的图片**：commit 图、作者头像和图像视图都不需要任何终端图形协议。
 
+![按 F10 显示的菜单栏，打开了“Git”菜单：每一项都带有快捷键，当前无法运行的项显示为灰色](../images/desktop-menu-bar.png)
+
 同样的键盘优先设计保持不变：`?` 列出所有按键，`Ctrl+P` 查找任意命令，`Ctrl+,` 打开设置。
+
+![按“stage”筛选的命令面板](../images/desktop-palette.png)
 
 ## 获取方式
 
@@ -76,6 +82,8 @@ gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--
 - **菜单栏**（设置 > 外观）：默认隐藏，按 `Alt` 或 `F10` 时显示，也可以设为始终可见。键：[`ui.menu_bar`](desktop-toml.md#菜单栏与缩放)。
 - **缩放（%）**（设置 > 外观）：整个窗口的缩放比例，从 50 到 300。键：[`ui.zoom_percent`](desktop-toml.md#菜单栏与缩放)。
 
+![桌面窗口中的“设置 > 外观”，带有“菜单栏”和“缩放（%）”两行](../images/desktop-settings.png)
+
 窗口还会在 `desktop.toml` 的 `[ui]` 中记住你通过拖动设置的内容：[窗口的大小和位置、是否最大化，以及引用侧栏和右侧窗格是否显示、宽度多少](desktop-toml.md#窗口与窗格)，[Log 的列宽以及 diff 旁的 commit 列](desktop-toml.md#log-列与-commit-列)。Log 的列宽也可以[按仓库](desktop-toml.md#repospath)分别保存。文件中超出范围的值会被拉回到范围内。每个键、其默认值和范围：[`desktop.toml` 参考](desktop-toml.md)。
 
 ### 桌面窗口不显示的设置
@@ -104,6 +112,8 @@ gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--
 - 上面列出的终端设置（色深、键盘协议、鼠标事件上报、图像协议和图片的文字替代、文本光标形状、启动器打开的终端）。
 
 其余一切，从 stage 单独的行到历史重写工作台、merge 编辑器、评审、Radar 和 AI 帮助，两者都有。
+
+![一个未 stage 文件的 diff，带有“stage Hunk”和“丢弃 Hunk”按钮](../images/desktop-diff.png)
 
 ## 不同的手势
 

@@ -17,6 +17,8 @@ skiljer sig har de andra sidorna en kort **Desktop**-notis som länkar hit.
 
 ## Vad det lägger till terminalgränssnittet
 
+![Skrivbordsfönstret med ett repository: Refs-sidofältet, commit-grafen och arbetsändringarna med commit-formuläret](../images/desktop-main.png)
+
 Fönstret behåller terminalgränssnittets layout (flikar, verktygsfält,
 Refs-sidofältet, Log, högerpanelen, statusraden) och alla kommandon, och lägger
 till konventionerna för ett skrivbordsprogram:
@@ -51,8 +53,12 @@ till konventionerna för ett skrivbordsprogram:
 - **Bilder som ritas av fönstret**: commit-grafen, författaravatarerna och
   bildvyn behöver inget grafikprotokoll för terminalen.
 
+![Menyraden visad med F10, med Git-menyn öppen: varje post med sitt kortkommando, de poster som inte kan köras just nu nedtonade](../images/desktop-menu-bar.png)
+
 Samma tangentbordsfokuserade design finns kvar: `?` listar alla tangenter,
 `Ctrl+P` hittar alla kommandon, `Ctrl+,` öppnar Inställningar.
+
+![Kommandopaletten filtrerad på ”stage”](../images/desktop-palette.png)
 
 ## Så får du det
 
@@ -169,6 +175,8 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
 - **Zoom (%)** (Inställningar > Utseende): zoomen för hela fönstret, från 50
   till 300. Nyckel: [`ui.zoom_percent`](desktop-toml.md#menyrad-och-zoom).
 
+![Inställningar > Utseende i skrivbordsfönstret, med raderna Menyrad och Zoom (%)](../images/desktop-settings.png)
+
 Fönstret kommer också ihåg, i `[ui]` i `desktop.toml`, det du ställer in genom
 att dra: [fönstrets storlek och position, om det är maximerat och om
 Refs-sidofältet och högerpanelen visas och hur breda de är](desktop-toml.md#fönster-och-paneler),
@@ -220,6 +228,8 @@ skrivbordsfönstret, dess menyer och dess palett:
   form, terminalen som startaren öppnar).
 
 Allt annat, från att stage:a enskilda rader till omskrivningsvyn, merge-redigeraren, granskningar, Radar och AI-hjälpen, finns i båda.
+
+![Diffen för en fil som inte är stagad, med knapparna Stage hunk och Förkasta hunk](../images/desktop-diff.png)
 
 ## Gester som skiljer sig
 

@@ -19,6 +19,8 @@ renvoie ici.
 
 ## Ce qu'elle ajoute à l'interface terminal
 
+![La fenêtre de bureau sur un dépôt : le volet Refs, le graphe des commits et les modifications en cours avec le formulaire de commit](../images/desktop-main.png)
+
 La fenêtre garde la disposition de l'interface terminal (onglets, barre
 d'outils, volet Refs, Log, volet de droite, ligne d'état) et toutes ses
 commandes, et y ajoute les conventions d'une application de bureau :
@@ -56,8 +58,12 @@ commandes, et y ajoute les conventions d'une application de bureau :
   des auteurs et la vue d'image n'ont besoin d'aucun protocole graphique de
   terminal.
 
+![La barre de menus affichée par F10, menu Git ouvert : chaque élément avec son raccourci, ceux qui ne peuvent pas s'exécuter maintenant grisés](../images/desktop-menu-bar.png)
+
 La même conception centrée sur le clavier demeure : `?` liste toutes les
 touches, `Ctrl+P` trouve toutes les commandes, `Ctrl+,` ouvre les Paramètres.
+
+![La palette de commandes filtrée sur « stage »](../images/desktop-palette.png)
 
 ## Comment l'obtenir
 
@@ -181,6 +187,8 @@ chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
 - **Zoom (%)** (Paramètres > Apparence) : le zoom de toute la fenêtre, de 50 à
   300. Clé : [`ui.zoom_percent`](desktop-toml.md#barre-de-menus-et-zoom).
 
+![Paramètres > Apparence dans la fenêtre de bureau, avec les lignes Barre de menus et Zoom (%)](../images/desktop-settings.png)
+
 La fenêtre retient aussi, dans `[ui]` de `desktop.toml`, ce que vous réglez en
 faisant glisser : la
 [taille et la position de la fenêtre, si elle est agrandie, et si le volet Refs et le volet de droite sont affichés et avec quelle largeur](desktop-toml.md#fenêtre-et-volets),
@@ -236,6 +244,8 @@ fenêtre de bureau, de ses menus et de sa palette :
 Tout le reste, du stage de lignes isolées à l'atelier de réécriture de
 l'historique, en passant par l'éditeur de merge, les relectures, le Radar et
 l'aide IA, est présent dans les deux.
+
+![Le diff d'un fichier non indexé, avec les boutons Stage du hunk et Abandonner le hunk](../images/desktop-diff.png)
 
 ## Gestes qui diffèrent
 

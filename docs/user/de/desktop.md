@@ -18,6 +18,8 @@ wirklich unterscheidet, tragen die anderen Seiten einen kurzen Hinweis
 
 ## Was es der Terminal-UI hinzufügt
 
+![Das Desktop-Fenster mit einem Repository: die Refs-Seitenleiste, der Commit-Graph und die Arbeitsänderungen mit dem Commit-Formular](../images/desktop-main.png)
+
 Das Fenster behält das Layout der Terminal-UI (Tabs, Symbolleiste,
 Refs-Seitenleiste, Log, rechter Bereich, Statuszeile) und jeden Befehl und
 ergänzt die Konventionen einer Desktop-Anwendung:
@@ -54,8 +56,12 @@ ergänzt die Konventionen einer Desktop-Anwendung:
 - **Vom Fenster gezeichnete Bilder**: Der Commit-Graph, die Autoren-Avatare
   und die Bildansicht brauchen kein Terminal-Grafikprotokoll.
 
+![Die mit F10 eingeblendete Menüleiste mit geöffnetem Git-Menü: jeder Eintrag mit seinem Tastenkürzel, die Einträge, die gerade nicht ausführbar sind, abgeblendet](../images/desktop-menu-bar.png)
+
 Das tastaturorientierte Design bleibt: `?` listet jede Taste auf, `Ctrl+P`
 findet jeden Befehl, `Ctrl+,` öffnet die Einstellungen.
+
+![Die Befehlspalette, gefiltert auf „stage“](../images/desktop-palette.png)
 
 ## GitPoulpi Desktop beziehen
 
@@ -176,6 +182,8 @@ der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
   von 50 bis 300. Schlüssel:
   [`ui.zoom_percent`](desktop-toml.md#menüleiste-und-zoom).
 
+![Einstellungen > Darstellung im Desktop-Fenster, mit den Zeilen Menüleiste und Zoom (%)](../images/desktop-settings.png)
+
 Das Fenster merkt sich außerdem in `[ui]` der `desktop.toml`, was Sie durch
 Ziehen einstellen: die
 [Fenstergröße und -position, ob es maximiert ist und ob die Refs-Seitenleiste und der rechte Bereich angezeigt werden und wie breit sie sind](desktop-toml.md#fenster-und-bereiche),
@@ -231,6 +239,8 @@ Desktop-Fenster, in seinen Menüs und in seiner Palette:
 Alles andere, vom Stagen einzelner Zeilen über die Werkbank zum Umschreiben
 des Verlaufs, den Merge-Editor, Reviews und das Radar bis zur KI-Hilfe, gibt
 es in beiden.
+
+![Der Diff einer nicht gestagten Datei, mit den Schaltflächen Hunk stagen und Hunk verwerfen](../images/desktop-diff.png)
 
 ## Abweichende Gesten
 

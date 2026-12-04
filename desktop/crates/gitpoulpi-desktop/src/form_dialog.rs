@@ -756,6 +756,14 @@ impl FormView {
             .collect()
     }
 
+    /// The label of the highlighted row of combo `ix`, while its list is open (tests).
+    pub fn combo_highlight(&self, ix: usize, cx: &App) -> Option<String> {
+        let c = self.combos.get(ix)?.as_ref().filter(|c| c.open)?;
+        let listed = c.listed(&self.inputs[ix].value(cx));
+        let at = *listed.get(c.hi.min(listed.len().checked_sub(1)?))?;
+        Some(c.options[at].label.clone())
+    }
+
     /// Picks row `option` (an index of the field's options) of combo `ix`: its label goes in the box, the
     /// list closes and the field keeps the keyboard.
     pub fn pick_combo(
@@ -809,8 +817,13 @@ impl FormView {
                 if c.open {
                     c.hi = (c.hi + 1).min(listed.len().saturating_sub(1));
                 } else {
+                    // The terminal UI's `Combo::open`: the highlight starts on the choice in the box.
                     c.open = true;
-                    c.hi = 0;
+                    let t = text.trim();
+                    c.hi = listed
+                        .iter()
+                        .position(|&i| c.options[i].label == t)
+                        .unwrap_or(0);
                 }
             }
             "up" if c.open => c.hi = c.hi.saturating_sub(1),
@@ -819,6 +832,14 @@ impl FormView {
                 let option = listed[c.hi.min(listed.len() - 1)];
                 self.pick_combo(ix, option, window, cx);
                 return true;
+            }
+            // Nothing matches (the terminal UI's `pick_row` past the rows): a combo that takes typed text
+            // keeps it as the choice and closes, another stays open; neither submits the form.
+            "enter" if c.open => {
+                if c.custom && !text.trim().is_empty() {
+                    c.picked = Some(text.trim().to_string());
+                    c.open = false;
+                }
             }
             _ => return false,
         }

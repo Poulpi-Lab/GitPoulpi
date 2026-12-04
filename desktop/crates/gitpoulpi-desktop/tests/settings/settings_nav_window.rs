@@ -315,6 +315,18 @@ fn a_long_dropdown_has_a_search_line_that_narrows_it_and_enter_picks_the_first_m
         on_view(cx, window, |v, _, _| v.dropdown().unwrap().shown().len()),
         0
     );
+    // Enter with nothing listed keeps the list open and the theme as it was (the terminal UI's combobox:
+    // the entry highlighted before the filter is not picked).
+    let slug_before = cx.update(|cx| gitpoulpi_desktop::prefs::PrefsStore::get(cx).theme_slug());
+    press(cx, window, "enter");
+    assert!(
+        on_view(cx, window, |v, _, _| v.dropdown().is_some()),
+        "still open"
+    );
+    assert_eq!(
+        cx.update(|cx| gitpoulpi_desktop::prefs::PrefsStore::get(cx).theme_slug()),
+        slug_before
+    );
     for _ in 0..5 {
         press(cx, window, "backspace");
     }

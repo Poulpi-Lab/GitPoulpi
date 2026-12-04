@@ -262,7 +262,16 @@ impl SettingsView {
     }
 
     /// Keeps the highlighted entry (the stored theme is replaced by the previewed one by the write).
+    /// With nothing left by the filter the list stays open, as the terminal UI's combobox (`pick_row` past
+    /// the rows): the entry highlighted before the filter is not kept.
     pub fn dropdown_commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(d) = self.dropdown.as_ref() else {
+            return;
+        };
+        let custom = d.highlight == d.custom_at() && d.custom_row().is_some();
+        if !custom && !d.shown().contains(&d.highlight) {
+            return;
+        }
         let Some(d) = self.dropdown.take() else {
             return;
         };

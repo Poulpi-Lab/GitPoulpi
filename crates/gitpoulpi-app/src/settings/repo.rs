@@ -456,6 +456,11 @@ pub fn git_rows(cx: &RepoCtx) -> Vec<Row> {
 /// one-line hint above them when the repository is large and one of them is
 /// off. The monitor row says why it cannot be turned on with a git that has
 /// no built-in monitor (it is kept, so a key set by hand still shows).
+/// Whether the large-repository hint suggests the file system monitor and
+/// untracked cache. Not on Windows: measured there, both made a plain status
+/// slower, so the rows stay but nothing points to them.
+pub const SUGGESTS_TUNING: bool = !cfg!(windows);
+
 fn tuning_rows(cx: &RepoCtx) -> Vec<Row> {
     use gitpoulpi_core::repo_config::{CORE_FSMONITOR, CORE_UNTRACKED_CACHE};
     let value = |key: &str| cx.repo_config.get(key).and_then(|v| v.as_deref());
@@ -468,7 +473,7 @@ fn tuning_rows(cx: &RepoCtx) -> Vec<Row> {
         msg::settings_backend::OP_STATUS.get(),
     );
     let mut rows = Vec::new();
-    if let Some(t) = cx.tuning.filter(|t| t.is_large()) {
+    if let Some(t) = cx.tuning.filter(|t| SUGGESTS_TUNING && t.is_large()) {
         if (builtin && !fsmonitor) || !untracked {
             rows.push(Row::plain(
                 &msg::settings_git::tuning_hint(t.index_entries.unwrap_or(0)),

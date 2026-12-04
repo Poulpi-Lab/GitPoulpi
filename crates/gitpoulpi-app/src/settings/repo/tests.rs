@@ -306,6 +306,11 @@ fn a_large_repository_with_a_tuning_option_off_gets_the_hint() {
             .map(|r| r.label)
             .collect::<Vec<_>>()
     };
+    if !super::SUGGESTS_TUNING {
+        // Windows: the hint never shows, even for a large repository.
+        assert!(!labels(&values, &tuning(50_000, true)).contains(&hint));
+        return;
+    }
     assert!(labels(&values, &tuning(50_000, true)).contains(&hint));
     // Small: no hint.
     assert!(!labels(&values, &tuning(9_000, true))

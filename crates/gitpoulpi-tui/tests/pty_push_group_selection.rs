@@ -117,11 +117,16 @@ fn unticking_a_remote_pushes_to_the_others_only_and_changes_no_config() {
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.send_keys("Enter").unwrap();
+    // The plan's own Run button too: the title is drawn first, and a
+    // screen read while the frame was still arriving had the plan's title
+    // over the selection's rows (no Run, a Next) - the one failure seen.
     let plan = term
         .wait_for("the plan of the two ticked remotes", STEP, |s| {
             s.contains("Push feature to 2 remotes")
                 && s.contains("backup")
                 && !s.contains("Asking the remotes")
+                && !s.find_all("Run").is_empty()
+                && !s.contains("Next")
         })
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     assert!(!plan.contains("Then: push to 3 remotes"), "{}", plan.text());

@@ -11,6 +11,12 @@ pub const TIME_SCALE_ENV: &str = "GITPOULPI_PTY_TIME_SCALE";
 /// Windows (see `Terminal::after_frame_settled`).
 const FRAME_QUIET: Duration = Duration::from_millis(120);
 
+/// Unix: how long the output must have been quiet for a match to be taken
+/// as a whole frame, and the most a match waits for that (see
+/// `after_frame_settled`).
+const UNIX_QUIET: Duration = Duration::from_millis(15);
+const UNIX_SETTLE_CAP: Duration = Duration::from_millis(300);
+
 /// `Terminal::screen` on Windows: how long the grid must hold still, and the
 /// most it waits for that.
 const SETTLE_QUIET: Duration = Duration::from_millis(80);
@@ -217,14 +223,31 @@ impl Terminal {
     /// match is confirmed after the grid has been quiet for
     /// [`FRAME_QUIET`]. If the settled screen no longer matches (the match
     /// was a transient one), the matching screen is returned as before.
-    /// A no-op elsewhere: a unix pty hands over what the child wrote.
+    ///
+    /// Elsewhere a unix pty hands over what the child wrote, but one frame
+    /// can still arrive in several reads (a large diff is several writes):
+    /// a match taken while bytes were still coming in may be the top of the
+    /// next frame over the bottom of the last one (a dialog's new title over
+    /// its old rows). So a match made less than [`UNIX_QUIET`] after the
+    /// last bytes waits until the output has been quiet that long (at most
+    /// [`UNIX_SETTLE_CAP`]); a match on an idle screen costs nothing.
     fn after_frame_settled(
         &self,
         matched: Screen,
         predicate: &mut dyn FnMut(&Screen) -> bool,
     ) -> Screen {
         if !cfg!(windows) {
-            return matched;
+            let cap = Instant::now() + UNIX_SETTLE_CAP;
+            let mut waited = false;
+            while self.output_age() < UNIX_QUIET && Instant::now() < cap {
+                waited = true;
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            if !waited {
+                return matched;
+            }
+            let now = self.screen_now();
+            return if predicate(&now) { now } else { matched };
         }
         let cap = Instant::now() + Duration::from_millis(1500);
         let mut last = matched.text();

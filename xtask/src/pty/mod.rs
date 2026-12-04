@@ -645,6 +645,11 @@ impl Terminal {
 
     /// An owned snapshot of the screen as it stands right now (the waits
     /// poll this one).
+    /// How long ago the child last wrote anything.
+    fn output_age(&self) -> std::time::Duration {
+        self.lock().last_output.elapsed()
+    }
+
     fn screen_now(&self) -> Screen {
         let inner = self.lock();
         snapshot(inner.parser.screen(), self.cols, self.rows)

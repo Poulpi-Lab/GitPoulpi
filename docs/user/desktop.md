@@ -1,3 +1,5 @@
+**English** · [Čeština](cs/desktop.md) · [Deutsch](de/desktop.md) · [Español](es/desktop.md) · [Français](fr/desktop.md) · [Italiano](it/desktop.md) · [日本語](ja/desktop.md) · [한국어](ko/desktop.md) · [Nederlands](nl/desktop.md) · [Polski](pl/desktop.md) · [Português (Brasil)](pt-BR/desktop.md) · [Português (Portugal)](pt-PT/desktop.md) · [Русский](ru/desktop.md) · [Svenska](sv/desktop.md) · [Türkçe](tr/desktop.md) · [Українська](uk/desktop.md) · [简体中文](zh-CN/desktop.md)
+
 # GitPoulpi Desktop
 
 GitPoulpi Desktop is GitPoulpi in its own native window, for those who prefer a

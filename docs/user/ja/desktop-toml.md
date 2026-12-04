@@ -2,7 +2,7 @@
 
 # `desktop.toml` リファレンス
 
-`desktop.toml` のすべてのキーについて、既定値と働きを説明します。[GitPoulpi Desktop](../desktop.md) のインターフェース設定です。ファイルの場所と値の決まり方は[設定リファレンス](config-reference.md)を参照してください。共通の設定は [`config.toml`](config-toml.md) にあります。ターミナル UI はインターフェース設定の独自のコピーを [`tui.toml`](tui-toml.md) に持っています。
+`desktop.toml` のすべてのキーについて、既定値と働きを説明します。[GitPoulpi Desktop](desktop.md) のインターフェース設定です。ファイルの場所と値の決まり方は[設定リファレンス](config-reference.md)を参照してください。共通の設定は [`config.toml`](config-toml.md) にあります。ターミナル UI はインターフェース設定の独自のコピーを [`tui.toml`](tui-toml.md) に持っています。
 
 このファイルを書き込むのはデスクトップのウィンドウだけです。ファイルがないとき、ウィンドウは組み込みの既定値で起動します。`tui.toml` からコピーされることはありません。CLI ではキーを `desktop.ui.<キー>` と書き（`gitpoulpi config set desktop.ui.theme nord`）、`gitpoulpi config path` はファイルを `desktop_file` として表示し、変数 `GITPOULPI_DESKTOP_UI_<KEY>` は 1 回の起動のあいだだけキーを上書きします。外部（テキストエディター、CLI）からの変更は 1 秒以内に反映されます。
 

@@ -2,7 +2,7 @@
 
 # Naslag van `desktop.toml`
 
-Elke sleutel van `desktop.toml`, zijn standaardwaarde en wat hij doet: de interface-instellingen van [GitPoulpi Desktop](../desktop.md). Waar het bestand staat en hoe een waarde wordt gekozen: [Configuratienaslag](config-reference.md). De gemeenschappelijke instellingen staan in [`config.toml`](config-toml.md); de terminal-UI houdt een eigen kopie van de interface-instellingen bij in [`tui.toml`](tui-toml.md).
+Elke sleutel van `desktop.toml`, zijn standaardwaarde en wat hij doet: de interface-instellingen van [GitPoulpi Desktop](desktop.md). Waar het bestand staat en hoe een waarde wordt gekozen: [Configuratienaslag](config-reference.md). De gemeenschappelijke instellingen staan in [`config.toml`](config-toml.md); de terminal-UI houdt een eigen kopie van de interface-instellingen bij in [`tui.toml`](tui-toml.md).
 
 Alleen het desktopvenster schrijft dit bestand. Zonder het bestand start het venster met de ingebouwde standaardwaarden: het wordt nooit uit `tui.toml` gekopieerd. Vanuit de CLI heten de sleutels `desktop.ui.<sleutel>` (`gitpoulpi config set desktop.ui.theme nord`), `gitpoulpi config path` toont het bestand als `desktop_file`, en de variabele `GITPOULPI_DESKTOP_UI_<SLEUTEL>` overschrijft een sleutel voor één keer starten. Een wijziging van buitenaf (een teksteditor, de CLI) geldt binnen een seconde.
 

@@ -1,0 +1,261 @@
+[English](../desktop.md) · [Čeština](../cs/desktop.md) · [Deutsch](../de/desktop.md) · **Español** · [Français](../fr/desktop.md) · [Italiano](../it/desktop.md) · [日本語](../ja/desktop.md) · [한국어](../ko/desktop.md) · [Nederlands](../nl/desktop.md) · [Polski](../pl/desktop.md) · [Português (Brasil)](../pt-BR/desktop.md) · [Português (Portugal)](../pt-PT/desktop.md) · [Русский](../ru/desktop.md) · [Svenska](../sv/desktop.md) · [Türkçe](../tr/desktop.md) · [Українська](../uk/desktop.md) · [简体中文](../zh-CN/desktop.md)
+
+# GitPoulpi Desktop
+
+GitPoulpi Desktop es GitPoulpi en su propia ventana nativa, para quienes
+prefieren un entorno de escritorio a un terminal. No es un producto aparte:
+tiene las mismas funciones, los mismos nombres, la misma paleta de comandos y
+los mismos atajos que la interfaz de terminal, y habla con el mismo proceso en
+segundo plano por sesión, así que un cambio hecho desde la ventana de
+escritorio, la interfaz de terminal, la CLI o un agente de IA (MCP) aparece al
+instante en los demás.
+
+Todo lo demás de esta documentación se aplica también a la ventana de
+escritorio. Esta página solo recoge lo que le es propio: cómo obtenerla, dónde
+están sus ajustes, las convenciones de escritorio que añade y las pocas
+funciones del terminal que deja fuera. Donde un gesto o una pantalla difiere de
+verdad, las demás páginas llevan una breve nota **Desktop** que enlaza aquí.
+
+## Lo que añade a la interfaz de terminal
+
+La ventana conserva la disposición de la interfaz de terminal (pestañas, barra
+de herramientas, barra lateral Refs, Log, panel derecho, barra de estado) y
+todos sus comandos, y añade las convenciones de una aplicación de escritorio:
+
+- **Una barra de menús**: Archivo, Editar, Ver, Repositorio, Rama, Git,
+  Alojamiento, Herramientas y Ayuda. Cada elemento es un comando de la paleta,
+  con su atajo a la vista, y un elemento que no se puede ejecutar en ese momento
+  aparece atenuado con el motivo. Por defecto la barra está oculta hasta que
+  pulsas `Alt` o `F10`; `Alt` + la letra subrayada abre un menú directamente.
+  **Ajustes > Apariencia > Barra de menús** la mantiene siempre visible.
+- **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` y `Ctrl+0` (también en el teclado
+  numérico) escalan el texto de toda la ventana; el menú Ver y la paleta tienen
+  las mismas filas. **Ajustes > Apariencia > Zoom (%)** lo fija entre 50 y 300.
+- **El ratón en todas partes**, con las formas de puntero del sistema: una mano
+  sobre los controles, una barra en I donde arrastrar selecciona texto, formas
+  de cambio de tamaño sobre los divisores y los bordes de columna. Nada depende
+  del soporte de un terminal.
+- **Arrastrar y soltar**: refs sobre refs, archivos entre las listas Unstaged y
+  Staged, filas del plan de rebase y de las listas de Ajustes, tarjetas del
+  tablero entre columnas.
+- **Diálogos que se mueven y redimensionan**: arrastra un diálogo por su barra
+  de título y redimensiona los más grandes por sus bordes y esquinas
+  inferiores. El equivalente de teclado es el mismo que en la interfaz de
+  terminal (`Ctrl+N` y luego `m`). Consulta
+  [Mover y redimensionar diálogos](mouse-and-gestures.md#mover-y-redimensionar-diálogos).
+- **Selección de texto** con el ratón en el diff, en el mensaje de commit de
+  los detalles del commit y en el editor, copiada al portapapeles del sistema
+  con `Ctrl+C` (o `y` en el diff).
+- **Sus propias fuentes**: las fuentes de la interfaz y monoespaciada vienen
+  integradas en el programa, así que no hace falta ninguna Nerd Font ni fuente
+  de emoji para los iconos.
+- **Imágenes dibujadas por la ventana**: el grafo de commits, los avatares de
+  autor y la vista de imagen no necesitan ningún protocolo gráfico de terminal.
+
+Se mantiene el mismo diseño centrado en el teclado: `?` lista todas las teclas,
+`Ctrl+P` encuentra todos los comandos y `Ctrl+,` abre los Ajustes.
+
+## Cómo obtenerla
+
+Todavía no hay paquete, instalador ni archivo de release para el escritorio:
+los archivos de release, los instaladores y los gestores de paquetes que
+aparecen en [Instalación](installation.md) solo instalan la interfaz de
+terminal, la CLI y el servidor MCP. La ventana de escritorio se compila desde
+el código fuente.
+
+Necesitas lo mismo que la interfaz de terminal (un `git` del sistema 2.34 o
+más reciente, consulta [Qué necesitas](installation.md#qué-necesitas)), salvo
+el terminal y la Nerd Font, y una toolchain de Rust estable y reciente. Luego,
+desde un clon del repositorio:
+
+```
+cd desktop
+cargo build --release
+```
+
+El programa es `desktop/target/release/gitpoulpi-desktop` (`.exe` en Windows).
+La primera compilación compila el toolkit de la interfaz gráfica y tarda varios
+minutos. El código de escritorio tiene su propio workspace de Cargo en
+`desktop/`, así que no forma parte de la compilación de la carpeta raíz. Un
+build compilado desde el código fuente no se actualiza solo (consulta
+[Actualizaciones](updates.md)).
+
+## Primer arranque
+
+```
+gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+```
+
+- `REPO` es un repositorio o una carpeta dentro de uno; sin él, la carpeta
+  actual. La pestaña que se abre sigue las mismas reglas que en la interfaz de
+  terminal (los ajustes **Pestaña de arranque** de
+  [Ajustes > General](settings.md#general)).
+- Un segundo arranque con una carpeta abre esa carpeta como pestaña de la
+  ventana de GitPoulpi que ya está abierta y la trae al frente, salvo que
+  **Mostrar la ventana abierta al hacer clic**
+  ([`ui.reuse_window`](desktop-toml.md#ui-en-desktoptoml)) esté desactivado.
+- `--session NAME` se une a otra sesión con nombre, igual que `--session` en la
+  CLI (consulta la [Referencia de la CLI](cli-reference.md)).
+- `--theme`, `--lane-theme` y `--lang` sustituyen el tema, la paleta de colores
+  del grafo y el idioma solo para esa ejecución.
+
+La ventana de escritorio no necesita ningún otro programa de GitPoulpi: arranca
+ella misma el proceso en segundo plano de la sesión cuando no hay ninguno en
+marcha. Una CLI `gitpoulpi` o un servidor MCP instalado en la misma máquina se
+une a la misma sesión, así que lo que hace un agente aparece en la ventana.
+
+## La entrada del lanzador
+
+**Ajustes > Lanzador** funciona como en la interfaz de terminal (consulta
+[Ajustes](settings.md#lanzador)), con una diferencia: los accesos directos
+creados desde la ventana de escritorio arrancan la ventana de escritorio.
+**Lanzador: Crear acceso directo** y **Lanzador: Crear acceso directo del
+escritorio** escriben la entrada propia del programa de escritorio, con el
+nombre de la instalación más ` Desktop` (por ejemplo `GitPoulpi Desktop`), en
+el lanzador de aplicaciones o el menú Inicio y en el Escritorio. La entrada
+ejecuta `gitpoulpi-desktop --launcher` directamente, sin terminal, así que se le
+aplica **Pestaña de arranque desde el lanzador**. Sus archivos tienen nombres
+propios, de modo que los accesos directos de la interfaz de terminal nunca se
+tocan. En Linux la entrada lleva la clase de la ventana (`gitpoulpi-desktop`),
+así que un dock agrupa la ventana bajo ella. Igual que la de la interfaz de
+terminal, la entrada sigue por sí sola a un programa movido o a un nuevo color
+del pulpo, en cada arranque.
+
+Los alias de comando, la entrada del PATH y el menú **Abrir en GitPoulpi** del
+gestor de archivos son propios de la instalación y arrancan la interfaz de
+terminal, igual que desde los Ajustes de la interfaz de terminal.
+
+## Ajustes: un archivo compartido y un archivo por interfaz
+
+La ventana de escritorio abre la misma pantalla de Ajustes que la interfaz de
+terminal (mismas páginas, nombres, búsqueda y filas de la paleta) y escribe en
+tres archivos de la misma carpeta de configuración:
+
+| Archivo | Contiene | Lo escribe |
+|---|---|---|
+| `config.toml` | Todo lo común: repositorios, cuentas e integraciones, comportamiento de git, IA, MCP, actualizaciones, instalaciones, herramientas externas. | Las dos interfaces, la CLI. |
+| `tui.toml` | Los ajustes de interfaz de la interfaz de terminal y sus `[keybindings]`. | Solo la interfaz de terminal. |
+| [`desktop.toml`](desktop-toml.md) | Los ajustes de interfaz de la ventana de escritorio y sus `[keybindings]`. | Solo la ventana de escritorio. |
+
+Un ajuste de interfaz (idioma, tema, colores del grafo, disposición, columnas,
+visualización de diffs e imágenes, fechas, atajos de teclado...) tiene por
+tanto **un valor por interfaz**: cambiar el tema en la ventana de escritorio no
+cambia el de la interfaz de terminal, y viceversa. La clasificación de cada
+clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
+
+- **Un primer arranque usa los valores por defecto integrados.** `desktop.toml`
+  no se copia de `tui.toml`: sin el archivo, la ventana arranca con el idioma
+  **Auto** y el tema **sistema** (`DesktopUiConfig::default()` en
+  `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, que toma cada valor por
+  defecto compartido de `UiConfig::default()` en
+  `crates/gitpoulpi-config/src/schema/ui.rs`). Un valor por defecto difiere del
+  de la interfaz de terminal: **Avatares de autor**
+  ([`ui.avatars`](desktop-toml.md#ui-en-desktoptoml)) vale **grafo** (en la
+  interfaz de terminal está desactivado). Un valor explícito en el archivo
+  manda.
+- **Los cambios hechos desde otro sitio se aplican en menos de un segundo**:
+  un editor de texto, la CLI u otra ventana.
+- **Desde la CLI**, las claves de escritorio son `desktop.ui.<clave>`:
+  `gitpoulpi config set desktop.ui.theme nord` escribe `desktop.toml`, y
+  `gitpoulpi config path` muestra su ruta como `desktop_file`. La variable
+  `GITPOULPI_DESKTOP_UI_<KEY>` sustituye una clave durante una ejecución, como
+  `GITPOULPI_UI_<KEY>` para la interfaz de terminal.
+- **Atajos de teclado**: **Ajustes > Teclado y ratón** edita la tabla
+  [`[keybindings]`](desktop-toml.md#keybindings) de `desktop.toml`, con la misma
+  sintaxis y las mismas reglas que la de la interfaz de terminal (consulta
+  [Atajos de teclado](keybindings.md#reasignar-atajos)).
+- `GITPOULPI_CONFIG_DIR` apunta la ventana a otra carpeta de configuración,
+  como para cualquier programa de GitPoulpi.
+
+### Ajustes que solo tiene la ventana de escritorio
+
+- **Barra de menús** (Ajustes > Apariencia): oculta hasta `Alt` o `F10` por
+  defecto, o siempre visible. Clave:
+  [`ui.menu_bar`](desktop-toml.md#barra-de-menús-y-zoom).
+- **Zoom (%)** (Ajustes > Apariencia): el zoom de toda la ventana, de 50 a 300.
+  Clave: [`ui.zoom_percent`](desktop-toml.md#barra-de-menús-y-zoom).
+
+La ventana también recuerda, en `[ui]` de `desktop.toml`, lo que ajustas
+arrastrando: el
+[tamaño y la posición de la ventana, si está maximizada, y si la barra lateral Refs y el panel derecho se muestran y con qué anchura](desktop-toml.md#ventana-y-paneles),
+y las
+[anchuras de las columnas del Log y la columna de commits junto a un diff](desktop-toml.md#columnas-del-log-y-columna-de-commits).
+Las anchuras de las columnas del Log también pueden guardarse
+[por repositorio](desktop-toml.md#repospath). Un valor fuera de rango en el
+archivo se devuelve a su rango. Cada clave, su valor por defecto y su rango:
+[Referencia de `desktop.toml`](desktop-toml.md).
+
+### Ajustes que la ventana de escritorio no muestra
+
+Estos ajustes solo existen por lo que es un terminal, así que los Ajustes de
+escritorio los dejan fuera (`offered_to()` en
+`crates/gitpoulpi-app/src/settings/rows.rs`, a partir de
+`TERMINAL_ONLY_SETTINGS` en `crates/gitpoulpi-app/src/surface.rs` y de las
+claves exclusivas de `tui.toml` de `KEY_HOME`). [Ajustes](settings.md) marca
+cada uno de ellos con *(solo interfaz de terminal)*.
+
+| Página | Ajustes |
+|---|---|
+| Lanzador | Terminal de los accesos directos, Reabrir en ese terminal con doble clic |
+| Agentes y MCP | Abrir una ventana para agentes, Comando de lanzamiento (custom) |
+| Apariencia | Cursor de texto, Profundidad de color |
+| Log y grafo | Renderizador del grafo, Protocolo de imagen |
+| Diff y editor | Ancho de las anotaciones del blame, Editor de merge: lado a lado desde (columnas) |
+| Abrir en | Seguir la carpeta de la pestaña activa |
+| Imágenes | Sin protocolo de imagen |
+| Teclado y ratón | Protocolo de teclado de Kitty, Ratón activado, Líneas de la rueda del ratón |
+
+Como todas las filas de la pestaña **General** de **Teclado y ratón** son
+ajustes de terminal, esa página se abre en su pestaña **Atajos de teclado** en
+la ventana de escritorio.
+
+## Lo que se queda en la interfaz de terminal
+
+Unos pocos comandos solo tienen sentido en un terminal y no están en la ventana
+de escritorio, ni en sus menús ni en su paleta:
+
+- **Desplazar un panel lateralmente** (`Alt+Left` / `Alt+Right` en la barra
+  lateral Refs, los detalles del commit, los archivos cambiados y los cambios de
+  trabajo, y **Ver: Desplazar el panel a la izquierda/derecha**): los paneles de
+  escritorio acortan los nombres largos con puntos suspensivos y, en su lugar,
+  se redimensionan arrastrando su divisor.
+- **Pestaña: Salir y cd aquí** y **Seguir la carpeta de la pestaña activa**:
+  dejan tu shell en la carpeta del repositorio cuando GitPoulpi se cierra, y una
+  ventana de escritorio no tiene ningún shell alrededor. Consulta
+  [Seguir la carpeta de la pestaña activa](following-the-tab-folder.md).
+- Los ajustes de terminal de la lista anterior (profundidad de color, protocolo
+  de teclado, notificación del ratón, protocolos de imagen y el sustituto en
+  texto de las imágenes, forma del cursor de texto, el terminal que abre el
+  lanzador).
+
+Todo lo demás, desde hacer stage de líneas sueltas hasta el editor de
+reescritura del historial, el editor de merge, las revisiones, el Radar y la
+ayuda de IA, está en ambas.
+
+## Gestos que cambian
+
+Las reglas del ratón de [Ratón y gestos](mouse-and-gestures.md) se mantienen,
+con estas diferencias:
+
+- **Las listas desplegables de Ajustes eligen con un solo clic**: un clic en
+  una entrada la elige y cierra la lista, también en las listas desplegables
+  que tienen un campo de búsqueda.
+- **El puntero siempre cambia de forma**: no hace falta soporte del terminal
+  (las formas de puntero de la interfaz de terminal dependen del terminal,
+  consulta
+  [Forma del puntero del ratón](mouse-and-gestures.md#forma-del-puntero-del-ratón)).
+- **Copiar va directamente al portapapeles del sistema**; la secuencia de
+  portapapeles del terminal (OSC 52) y sus límites por SSH no se aplican.
+- **Los nombres largos se acortan, no se desplazan**: donde la interfaz de
+  terminal desplaza un panel lateralmente, arrastra el divisor del panel para
+  ver más.
+- **La escritura pasa por la entrada de texto del sistema**, así que las teclas
+  muertas y la composición de los métodos de entrada funcionan en el editor.
+- **`Alt` y `F10`** muestran la barra de menús mientras está oculta; `Esc`
+  cierra un menú abierto.
+
+## Desarrolladores
+
+Cómo se compila, ejecuta y prueba la ventana de escritorio está en
+[`desktop/README.md`](../../../desktop/README.md); la decisión de diseño es el
+[ADR 0011](../../architecture/decisions/0011-a-second-native-desktop-frontend.md).

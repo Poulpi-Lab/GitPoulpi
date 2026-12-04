@@ -2,7 +2,7 @@
 
 # Référence de `desktop.toml`
 
-Chaque clé de `desktop.toml`, sa valeur par défaut et ce qu'elle fait : les paramètres d'interface de [GitPoulpi Desktop](../desktop.md). Où se trouve le fichier et comment une valeur est choisie : [Référence de configuration](config-reference.md). Les paramètres communs sont dans [`config.toml`](config-toml.md) ; l'interface terminal garde sa propre copie des paramètres d'interface dans [`tui.toml`](tui-toml.md).
+Chaque clé de `desktop.toml`, sa valeur par défaut et ce qu'elle fait : les paramètres d'interface de [GitPoulpi Desktop](desktop.md). Où se trouve le fichier et comment une valeur est choisie : [Référence de configuration](config-reference.md). Les paramètres communs sont dans [`config.toml`](config-toml.md) ; l'interface terminal garde sa propre copie des paramètres d'interface dans [`tui.toml`](tui-toml.md).
 
 Seule la fenêtre de bureau écrit ce fichier. Sans lui, la fenêtre démarre avec les valeurs par défaut intégrées : le fichier n'est jamais copié depuis `tui.toml`. Depuis la CLI, les clés s'écrivent `desktop.ui.<clé>` (`gitpoulpi config set desktop.ui.theme nord`), `gitpoulpi config path` affiche le fichier sous `desktop_file`, et la variable `GITPOULPI_DESKTOP_UI_<CLÉ>` remplace une clé le temps d'un lancement. Une modification faite de l'extérieur (un éditeur de texte, la CLI) s'applique en moins d'une seconde.
 

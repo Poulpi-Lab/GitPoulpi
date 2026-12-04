@@ -1,0 +1,261 @@
+[English](../desktop.md) · [Čeština](../cs/desktop.md) · **Deutsch** · [Español](../es/desktop.md) · [Français](../fr/desktop.md) · [Italiano](../it/desktop.md) · [日本語](../ja/desktop.md) · [한국어](../ko/desktop.md) · [Nederlands](../nl/desktop.md) · [Polski](../pl/desktop.md) · [Português (Brasil)](../pt-BR/desktop.md) · [Português (Portugal)](../pt-PT/desktop.md) · [Русский](../ru/desktop.md) · [Svenska](../sv/desktop.md) · [Türkçe](../tr/desktop.md) · [Українська](../uk/desktop.md) · [简体中文](../zh-CN/desktop.md)
+
+# GitPoulpi Desktop
+
+GitPoulpi Desktop ist GitPoulpi in einem eigenen nativen Fenster, für alle, die
+eine Desktop-Umgebung einem Terminal vorziehen. Es ist kein eigenes Produkt: Es
+hat dieselben Funktionen, dieselben Namen, dieselbe Befehlspalette und dieselben
+Tastenkürzel wie die Terminal-UI und spricht mit demselben Hintergrundprozess
+pro Sitzung. Eine Änderung im Desktop-Fenster, in der Terminal-UI, in der CLI
+oder durch einen KI-Agenten (MCP) erscheint daher sofort in den anderen.
+
+Alles andere in dieser Dokumentation gilt auch für das Desktop-Fenster. Diese
+Seite nennt nur, was ihm eigen ist: wie Sie es bekommen, wo seine Einstellungen
+liegen, welche Desktop-Konventionen es hinzufügt und welche wenigen
+Terminal-Funktionen es weglässt. Wo sich eine Geste oder ein Bildschirm
+wirklich unterscheidet, tragen die anderen Seiten einen kurzen Hinweis
+**Desktop**, der hierher verweist.
+
+## Was es der Terminal-UI hinzufügt
+
+Das Fenster behält das Layout der Terminal-UI (Tabs, Symbolleiste,
+Refs-Seitenleiste, Log, rechter Bereich, Statuszeile) und jeden Befehl und
+ergänzt die Konventionen einer Desktop-Anwendung:
+
+- **Eine Menüleiste**: Datei, Bearbeiten, Ansicht, Repository, Branch, Git,
+  Hosting, Werkzeuge und Hilfe. Jeder Eintrag ist ein Befehl der Palette, mit
+  angezeigtem Tastenkürzel, und ein Eintrag, der gerade nicht ausführbar ist,
+  ist abgeblendet und nennt den Grund. Standardmäßig ist die Leiste
+  ausgeblendet, bis Sie `Alt` oder `F10` drücken; `Alt` + der unterstrichene
+  Buchstabe öffnet ein Menü direkt. **Einstellungen > Darstellung >
+  Menüleiste** hält sie immer sichtbar.
+- **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` und `Ctrl+0` (auch auf dem Ziffernblock)
+  skalieren den Text des ganzen Fensters; das Menü Ansicht und die Palette
+  haben dieselben Zeilen. **Einstellungen > Darstellung > Zoom (%)** stellt ihn
+  zwischen 50 und 300 ein.
+- **Die Maus überall**, mit den Zeigerformen des Systems: eine Hand über
+  Bedienelementen, ein I-Balken überall, wo Ziehen Text markiert,
+  Größenänderungszeiger auf Trennlinien und Spaltenrändern. Nichts hängt von
+  der Unterstützung eines Terminals ab.
+- **Drag & Drop**: Refs auf Refs, Dateien zwischen den Listen Unstaged und
+  Staged, Zeilen des Rebase-Plans und der Listen in den Einstellungen,
+  Board-Karten zwischen Spalten.
+- **Verschiebbare und größenveränderbare Dialoge**: Ziehen Sie einen Dialog an
+  seiner Titelleiste, ändern Sie die Größe der größeren an ihren Rändern und
+  unteren Ecken. Die Tastatur-Entsprechung ist dieselbe wie in der Terminal-UI
+  (`Ctrl+N`, dann `m`). Siehe
+  [Dialoge verschieben und in der Größe ändern](mouse-and-gestures.md#dialoge-verschieben-und-in-der-größe-ändern).
+- **Textauswahl** mit der Maus im Diff, in der Commit-Nachricht der
+  Commit-Details und im Editor, mit `Ctrl+C` (oder `y` im Diff) in die
+  System-Zwischenablage kopiert.
+- **Eigene Schriften**: Die Oberflächen- und die Monospace-Schrift sind in das
+  Programm eingebaut, sodass für die Symbole weder eine Nerd Font noch eine
+  Emoji-Schrift nötig ist.
+- **Vom Fenster gezeichnete Bilder**: Der Commit-Graph, die Autoren-Avatare
+  und die Bildansicht brauchen kein Terminal-Grafikprotokoll.
+
+Das tastaturorientierte Design bleibt: `?` listet jede Taste auf, `Ctrl+P`
+findet jeden Befehl, `Ctrl+,` öffnet die Einstellungen.
+
+## So bekommen Sie es
+
+Es gibt noch kein Desktop-Paket, keinen Installer und kein Release-Archiv: Die
+Release-Archive, die Installer und die Paketmanager aus
+[Installation](installation.md) installieren nur die Terminal-UI, die CLI und
+den MCP-Server. Das Desktop-Fenster wird aus dem Quellcode gebaut.
+
+Sie brauchen, was die Terminal-UI braucht (ein System-`git` 2.34 oder neuer,
+siehe [Voraussetzungen](installation.md#voraussetzungen)), außer dem Terminal
+und der Nerd Font, sowie eine aktuelle stabile Rust-Toolchain. Dann, in einem
+Klon des Repositorys:
+
+```
+cd desktop
+cargo build --release
+```
+
+Das Programm ist `desktop/target/release/gitpoulpi-desktop` (`.exe` unter
+Windows). Der erste Build kompiliert das UI-Toolkit und dauert einige Minuten.
+Der Desktop-Code hat einen eigenen Cargo-Workspace in `desktop/` und gehört
+daher nicht zum Build des Stammordners. Ein aus dem Quellcode gebauter Build
+aktualisiert sich nicht selbst (siehe [Updates](updates.md)).
+
+## Erster Start
+
+```
+gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+```
+
+- `REPO` ist ein Repository oder ein Ordner darin; ohne Angabe der aktuelle
+  Ordner. Welcher Tab sich öffnet, folgt denselben Regeln wie in der
+  Terminal-UI (die Einstellungen **Start-Tab** unter
+  [Einstellungen > Allgemein](settings.md#allgemein)).
+- Ein zweiter Start mit einem Ordner öffnet diesen Ordner als Tab des bereits
+  offenen GitPoulpi-Fensters und holt es nach vorn, es sei denn,
+  **Geöffnetes Fenster beim Klick anzeigen**
+  ([`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml)) ist aus.
+- `--session NAME` tritt einer anderen benannten Sitzung bei, wie `--session`
+  bei der CLI (siehe die [CLI-Referenz](cli-reference.md)).
+- `--theme`, `--lane-theme` und `--lang` überschreiben das Theme, die
+  Farbpalette des Graphen und die Sprache nur für diesen Lauf.
+
+Das Desktop-Fenster braucht kein anderes GitPoulpi-Programm: Es startet den
+Hintergrundprozess der Sitzung selbst, wenn keiner läuft. Eine
+`gitpoulpi`-CLI oder ein MCP-Server auf demselben Rechner tritt derselben
+Sitzung bei, sodass das, was ein Agent tut, im Fenster erscheint.
+
+## Der Starter-Eintrag
+
+**Einstellungen > Starter** funktioniert wie in der Terminal-UI (siehe
+[Einstellungen](settings.md#starter)), mit einem Unterschied: Die aus dem
+Desktop-Fenster erstellten Verknüpfungen starten das Desktop-Fenster.
+**Starter: Verknüpfung erstellen** und **Starter: Desktop-Verknüpfung
+erstellen** schreiben den eigenen Eintrag des Desktop-Programms, benannt nach
+der Installation mit angehängtem ` Desktop` (zum Beispiel
+`GitPoulpi Desktop`), in den App-Starter oder das Startmenü und auf den
+Desktop. Der Eintrag führt `gitpoulpi-desktop --launcher` direkt aus, ohne
+Terminal, daher gilt **Start-Tab über den Starter** für ihn. Seine Dateien
+haben eigene Namen, die Verknüpfungen der Terminal-UI werden also nie
+angetastet. Unter Linux trägt der Eintrag die Fensterklasse
+(`gitpoulpi-desktop`), sodass ein Dock das Fenster darunter gruppiert. Wie der
+der Terminal-UI folgt der Eintrag bei jedem Start von selbst einem
+verschobenen Programm oder einer neuen Oktopus-Farbe.
+
+Die Befehlsaliase, der PATH-Eintrag und das Dateimanager-Menü
+**In GitPoulpi öffnen** gehören der Installation und starten die Terminal-UI,
+genau wie aus den Einstellungen der Terminal-UI.
+
+## Einstellungen: eine gemeinsame Datei, eine Datei pro Oberfläche
+
+Das Desktop-Fenster öffnet denselben Einstellungsbildschirm wie die
+Terminal-UI (dieselben Seiten, Namen, Suche und Palettenzeilen) und schreibt in
+drei Dateien desselben Konfigurationsordners:
+
+| Datei | Enthält | Geschrieben von |
+|---|---|---|
+| `config.toml` | Alles Gemeinsame: Repositorys, Konten und Integrationen, Git-Verhalten, KI, MCP, Updates, Installationen, externe Werkzeuge. | Beiden Oberflächen, der CLI. |
+| `tui.toml` | Die Oberflächeneinstellungen der Terminal-UI und ihre `[keybindings]`. | Nur der Terminal-UI. |
+| [`desktop.toml`](desktop-toml.md) | Die Oberflächeneinstellungen des Desktop-Fensters und seine `[keybindings]`. | Nur dem Desktop-Fenster. |
+
+Eine Oberflächeneinstellung (Sprache, Theme, Graphfarben, Layout, Spalten,
+Diff- und Bildanzeige, Datumsangaben, Tastenbelegung...) hat daher **einen Wert
+pro Oberfläche**: Wenn Sie das Theme im Desktop-Fenster ändern, ändert sich das
+der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
+`KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
+
+- **Ein erster Start verwendet die eingebauten Standardwerte.** Die
+  `desktop.toml` wird nicht aus der `tui.toml` kopiert: Ohne die Datei startet
+  das Fenster mit der Sprache **Auto** und dem Theme **System**
+  (`DesktopUiConfig::default()` in
+  `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, das jeden gemeinsamen
+  Standardwert aus `UiConfig::default()` in
+  `crates/gitpoulpi-config/src/schema/ui.rs` übernimmt). Ein Standardwert
+  weicht von dem der Terminal-UI ab: **Autoren-Avatare**
+  ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml)) ist **Graph** (in der
+  Terminal-UI aus). Ein ausdrücklicher Wert in der Datei hat Vorrang.
+- **Änderungen von anderer Stelle gelten innerhalb einer Sekunde**: aus einem
+  Texteditor, der CLI oder einem anderen Fenster.
+- **In der CLI** heißen die Desktop-Schlüssel `desktop.ui.<schlüssel>`:
+  `gitpoulpi config set desktop.ui.theme nord` schreibt die `desktop.toml`, und
+  `gitpoulpi config path` gibt ihren Pfad als `desktop_file` aus. Die Variable
+  `GITPOULPI_DESKTOP_UI_<KEY>` überschreibt einen Schlüssel für einen Lauf, wie
+  `GITPOULPI_UI_<KEY>` für die Terminal-UI.
+- **Tastenbelegung**: **Einstellungen > Tastatur & Maus** bearbeitet die
+  Tabelle [`[keybindings]`](desktop-toml.md#keybindings) der `desktop.toml`,
+  mit derselben Syntax und denselben Regeln wie die der Terminal-UI (siehe
+  [Tastenkürzel](keybindings.md#neu-belegen)).
+- `GITPOULPI_CONFIG_DIR` richtet das Fenster auf einen anderen
+  Konfigurationsordner, wie bei jedem GitPoulpi-Programm.
+
+### Einstellungen, die nur das Desktop-Fenster hat
+
+- **Menüleiste** (Einstellungen > Darstellung): standardmäßig ausgeblendet bis
+  `Alt` oder `F10`, oder immer sichtbar. Schlüssel:
+  [`ui.menu_bar`](desktop-toml.md#menüleiste-und-zoom).
+- **Zoom (%)** (Einstellungen > Darstellung): der Zoom des ganzen Fensters,
+  von 50 bis 300. Schlüssel:
+  [`ui.zoom_percent`](desktop-toml.md#menüleiste-und-zoom).
+
+Das Fenster merkt sich außerdem in `[ui]` der `desktop.toml`, was Sie durch
+Ziehen einstellen: die
+[Fenstergröße und -position, ob es maximiert ist und ob die Refs-Seitenleiste und der rechte Bereich angezeigt werden und wie breit sie sind](desktop-toml.md#fenster-und-bereiche),
+die
+[Breiten der Log-Spalten und die Commit-Spalte neben einem Diff](desktop-toml.md#log-spalten-und-commit-spalte).
+Die Breiten der Log-Spalten lassen sich auch
+[pro Repository](desktop-toml.md#repospath) speichern. Ein Wert außerhalb des
+zulässigen Bereichs wird in seinen Bereich zurückgeholt. Jeder Schlüssel, sein
+Standardwert und sein Bereich: [Referenz der `desktop.toml`](desktop-toml.md).
+
+### Einstellungen, die das Desktop-Fenster nicht zeigt
+
+Diese Einstellungen gibt es nur wegen der Eigenheiten eines Terminals, daher
+lassen die Desktop-Einstellungen sie weg (`offered_to()` in
+`crates/gitpoulpi-app/src/settings/rows.rs`, aus `TERMINAL_ONLY_SETTINGS` in
+`crates/gitpoulpi-app/src/surface.rs` und den nur in `tui.toml` vorkommenden
+Schlüsseln von `KEY_HOME`). [Einstellungen](settings.md) kennzeichnet jede von
+ihnen mit *(nur Terminal-UI)*.
+
+| Seite | Einstellungen |
+|---|---|
+| Starter | Terminal für Verknüpfungen, Per Doppelklick in diesem Terminal neu öffnen |
+| Agenten & MCP | Fenster für Agenten öffnen, Startbefehl (custom) |
+| Darstellung | Textcursor, Farbtiefe |
+| Verlauf & Graph | Graph-Darstellung, Bildprotokoll |
+| Diff & Editor | Breite der Blame-Annotationen, Merge-Editor: nebeneinander ab (Spalten) |
+| Öffnen in | Dem Ordner des aktiven Tabs folgen |
+| Bilder | Ohne Bildprotokoll |
+| Tastatur & Maus | Kitty-Tastaturprotokoll, Maus aktiviert, Zeilen pro Mausrad-Raste |
+
+Da jede Zeile des Tabs **Allgemein** von **Tastatur & Maus** eine
+Terminal-Einstellung ist, öffnet sich diese Seite im Desktop-Fenster auf ihrem
+Tab **Tastenbelegung**.
+
+## Was in der Terminal-UI bleibt
+
+Einige Befehle ergeben nur in einem Terminal Sinn und fehlen im
+Desktop-Fenster, in seinen Menüs und in seiner Palette:
+
+- **Einen Bereich seitlich scrollen** (`Alt+Left` / `Alt+Right` in der
+  Refs-Seitenleiste, den Commit-Details, den geänderten Dateien und den
+  Arbeitsänderungen, sowie **Ansicht: Bereich nach links/rechts scrollen**):
+  Desktop-Bereiche kürzen lange Namen mit Auslassungspunkten und werden
+  stattdessen durch Ziehen ihrer Trennlinie in der Größe verändert.
+- **Tab: Beenden und cd hierher** und **Dem Ordner des aktiven Tabs folgen**:
+  Sie lassen Ihre Shell im Ordner des Repositorys, wenn GitPoulpi beendet wird,
+  und ein Desktop-Fenster hat keine Shell um sich herum. Siehe
+  [Dem Ordner des aktiven Tabs folgen](following-the-tab-folder.md).
+- Die oben aufgeführten Terminal-Einstellungen (Farbtiefe, Tastaturprotokoll,
+  Mausmeldung, Bildprotokolle und der Textersatz für Bilder, Form des
+  Textcursors, das Terminal, das der Starter öffnet).
+
+Alles andere, vom Stagen einzelner Zeilen über die Werkbank zum Umschreiben
+des Verlaufs, den Merge-Editor, Reviews und das Radar bis zur KI-Hilfe, gibt
+es in beiden.
+
+## Abweichende Gesten
+
+Die Mausregeln aus [Maus und Gesten](mouse-and-gestures.md) gelten, mit diesen
+Unterschieden:
+
+- **Auswahllisten in den Einstellungen wählen mit einem einzigen Klick**: Ein
+  Klick auf einen Eintrag wählt ihn und schließt die Liste, auch in
+  Auswahllisten mit Suchfeld.
+- **Der Zeiger ändert immer seine Form**: Es ist keine Terminal-Unterstützung
+  nötig (die Zeigerformen der Terminal-UI hängen vom Terminal ab, siehe
+  [Form des Mauszeigers](mouse-and-gestures.md#form-des-mauszeigers)).
+- **Kopieren geht direkt in die System-Zwischenablage**; die
+  Zwischenablage-Sequenz des Terminals (OSC 52) und ihre Grenzen über SSH
+  gelten nicht.
+- **Lange Namen werden gekürzt, nicht gescrollt**: Wo die Terminal-UI einen
+  Bereich seitlich scrollt, ziehen Sie die Trennlinie des Bereichs, um mehr zu
+  sehen.
+- **Tippen läuft über die Texteingabe des Systems**, sodass Tottasten und die
+  Komposition von Eingabemethoden im Editor funktionieren.
+- **`Alt` und `F10`** zeigen die Menüleiste, solange sie ausgeblendet ist;
+  `Esc` schließt ein offenes Menü.
+
+## Entwickler
+
+Wie das Desktop-Fenster gebaut, gestartet und getestet wird, steht in
+[`desktop/README.md`](../../../desktop/README.md); die Designentscheidung ist
+[ADR 0011](../../architecture/decisions/0011-a-second-native-desktop-frontend.md).

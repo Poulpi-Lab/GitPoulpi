@@ -26,6 +26,10 @@ je ze nodig hebt.
 3. **[Rondleiding door de interface](interface-tour.md)**: de naam van elk deel
    van het venster, met afbeeldingen.
 
+Voor wie een desktopomgeving verkiest, is **[GitPoulpi Desktop](desktop.md)**
+dezelfde GitPoulpi in een eigen native venster: wat het toevoegt, hoe je het bouwt,
+waar de instellingen staan en welke paar terminalfuncties het weglaat.
+
 ## Een functie vinden
 
 | Ik wil... | Pagina | Hoe kom je er in de app |

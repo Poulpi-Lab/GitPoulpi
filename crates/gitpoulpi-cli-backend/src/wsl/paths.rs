@@ -183,7 +183,8 @@ impl PathMap {
     /// Every argument, leaving a commit message (the value after `-m` or
     /// `--message`) alone; the value of a `-c key=value` has the paths in it
     /// mapped as in a command ([`Self::map_command`]: a credential helper, an
-    /// ssh command).
+    /// ssh command), except a `url.<base>.insteadOf` value: the remote URL as
+    /// the repository's config spells it, which must stay as it is to match.
     pub fn map_args(&self, args: &[String]) -> Result<Vec<String>, String> {
         let mut out = Vec::with_capacity(args.len());
         let mut message_next = false;
@@ -197,7 +198,13 @@ impl PathMap {
             if config_next {
                 config_next = false;
                 if let Some((key, value)) = arg.split_once('=') {
-                    out.push(format!("{key}={}", self.map_command(value)));
+                    let lower = key.to_ascii_lowercase();
+                    let url_match = lower.starts_with("url.") && lower.ends_with("insteadof");
+                    if url_match {
+                        out.push(arg.clone());
+                    } else {
+                        out.push(format!("{key}={}", self.map_command(value)));
+                    }
                     continue;
                 }
             }
@@ -469,6 +476,13 @@ mod tests {
             m.map_args(&args).unwrap()[1],
             r#"credential.helper=!"/mnt/c/h.exe""#
         );
+        // A URL rewrite keeps the config's spelling to match it.
+        let rewrite = r"url./mnt/c/r.git.insteadOf=C:\r.git";
+        let args: Vec<String> = ["-c", rewrite, "push"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(m.map_args(&args).unwrap()[1], rewrite);
         assert_eq!(
             m.map_env_value(r#"ssh -i "C:/k""#).unwrap(),
             r#"ssh -i "/mnt/c/k""#

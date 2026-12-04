@@ -33,6 +33,7 @@ mod stash;
 mod stuck;
 mod submodule;
 mod tag_move;
+mod tuning;
 mod ui_control;
 mod undo;
 mod worktree;
@@ -155,6 +156,7 @@ pub use stash::{Stash, StashId};
 pub use stuck::{AmOutcome, IndexLock, STALE_INDEX_LOCK_SECS};
 pub use submodule::{Submodule, SubmoduleState, SubmoduleUpdateOptions};
 pub use tag_move::retarget_tag_object;
+pub use tuning::{CommitGraphOutcome, CommitGraphState, RepoTuning, LARGE_REPO_INDEX_ENTRIES};
 pub use ui_control::UiControl;
 pub use undo::{
     short, short_opt, Direction, EntrySource, EntryState, EntrySummary, FileHash, HeadState,

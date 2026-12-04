@@ -67,6 +67,13 @@ pub const SUBMODULES_SCOPE: ChangeScope = ChangeScope::WORKTREES
     .union(ChangeScope::REFS)
     .union(ChangeScope::WORKTREE);
 
+/// What can change the status (the working tree and index): a scope outside
+/// it (a branch delete, a tag, a remote, a config key) does not re-read it.
+/// A checkout or a reset carries the default scope, which has all of it.
+pub const STATUS_SCOPE: ChangeScope = ChangeScope::INDEX
+    .union(ChangeScope::WORKTREE)
+    .union(ChangeScope::CONFLICTS);
+
 /// What follows the first paint, as a second outcome.
 pub const FIRST_LOAD_LATER: ChangeScope = ChangeScope::WORKTREES.union(ChangeScope::LFS);
 
@@ -179,7 +186,10 @@ pub(super) async fn collect_refresh(
     // One snapshot for the whole refresh: the Log below is read under it and
     // the outcome says which generation that was.
     let (log_filter_gen, hidden) = log_filter.snapshot();
-    let status_fut = conn.call::<WorkingTree>(OperationKind::Status, serde_json::json!({}));
+    let status_fut = gated(
+        scope.intersects(STATUS_SCOPE),
+        conn.call::<WorkingTree>(OperationKind::Status, serde_json::json!({})),
+    );
     let log_limit = refresh_limit(log_depth);
     let log_ms = std::sync::atomic::AtomicU64::new(0);
     let log_inner = gated_hashed(
@@ -281,6 +291,13 @@ pub(super) async fn collect_refresh(
             serde_json::json!({}),
         ),
     );
+    let repo_tuning_fut = gated(
+        scope.intersects(ChangeScope::CONFIG),
+        conn.call::<gitpoulpi_core::domain::RepoTuning>(
+            OperationKind::RepoTuning,
+            serde_json::json!({}),
+        ),
+    );
     // One read for every operation kind: the rebase banner's state and the
     // merge / cherry-pick / revert banner's come out of it.
     let operation_state_fut = gated(
@@ -365,6 +382,7 @@ pub(super) async fn collect_refresh(
         ssh_command_result,
         sparse_result,
         repo_config_result,
+        repo_tuning_result,
         operation_state_result,
         index_lock_result,
         lfs,
@@ -380,6 +398,7 @@ pub(super) async fn collect_refresh(
         ssh_command_fut,
         sparse_fut,
         repo_config_fut,
+        repo_tuning_fut,
         operation_state_fut,
         index_lock_fut,
         lfs_fut
@@ -422,7 +441,9 @@ pub(super) async fn collect_refresh(
         stashes: stashes_hash,
         lfs: lfs.as_ref().map(|_| debug_hash(&lfs)),
     };
-    let status_hash = json_hash(&status_result);
+    let status_hash = scope
+        .intersects(STATUS_SCOPE)
+        .then(|| json_hash(&status_result));
     let parts = PartHashes {
         status: status_hash,
         head: refs_hash.map(|_| head_hash(&refs_result)),
@@ -444,6 +465,7 @@ pub(super) async fn collect_refresh(
             json_hash(&ssh_command_result),
             json_hash(&sparse_result),
             json_hash(&repo_config_result),
+            json_hash(&repo_tuning_result),
         ])),
     };
     let fingerprint = fingerprint(scope, &parts, [log_hash, refs_hash, stashes_hash]);
@@ -467,6 +489,7 @@ pub(super) async fn collect_refresh(
         ssh_command_result,
         sparse_result,
         repo_config_result,
+        repo_tuning_result,
         rebase_state_result,
         operation_state_result,
         index_lock_result,

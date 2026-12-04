@@ -162,6 +162,7 @@ impl Refresher {
     /// for the status that rolls the optimistic rows back.
     pub(super) fn action_finished(&mut self, op: u64, ok: bool) {
         self.activity.end(op);
+        self.activity.pending_finished(op, ok);
         if !ok {
             let rollback = ChangeScope::INDEX | ChangeScope::WORKTREE;
             self.queued = Some(self.queued.map_or(rollback, |queued| queued | rollback));

@@ -36,6 +36,8 @@ local_mode = [
   "settings_general.external_merge_tool_help",
   "settings_general.external_merge_tool_placeholder",
   "settings_general.pr_terminology_help",
+  "settings_git.commit_graph_maintenance",
+  "settings_git.commit_graph_maintenance_help",
   "settings_value.merge_request",
   "settings_value.pull_request",
   "typed_error.needs_autostash",

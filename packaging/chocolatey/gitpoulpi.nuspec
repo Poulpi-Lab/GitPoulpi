@@ -16,6 +16,7 @@
     <title>GitPoulpi</title>
     <authors>GitPoulpi contributors</authors>
     <owners>@CHOCOLATEY_USER@</owners>
+    <copyright>Copyright (c) 2026 Poulpi-Lab</copyright>
     <projectUrl>https://github.com/Poulpi-Lab/GitPoulpi</projectUrl>
     <projectSourceUrl>https://github.com/Poulpi-Lab/GitPoulpi/tree/main/crates</projectSourceUrl>
     <bugTrackerUrl>https://github.com/Poulpi-Lab/GitPoulpi/issues</bugTrackerUrl>

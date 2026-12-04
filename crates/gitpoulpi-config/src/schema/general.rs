@@ -236,6 +236,11 @@ pub struct GeneralConfig {
     /// off for itself (`RepoPreferences::conflict_detection`); this is the
     /// global switch. Default on.
     pub conflict_detection: bool,
+    /// Live: "Show ref changes before they finish" - a branch delete,
+    /// rename, create or fast-forward and a tag create, move or delete show
+    /// their expected result at once, marked as pending, until the real
+    /// refs arrive (a failure puts them back and says so). Default off.
+    pub optimistic_display: bool,
     /// Developer mode, never shown in Settings. Absent = automatic: on when
     /// the running exe sits in `<root>/target/<profile>/` of a GitPoulpi
     /// checkout. `true` / `false` wins. See [`crate::dev_mode`].
@@ -294,6 +299,7 @@ impl Default for GeneralConfig {
             undo_enabled: true,
             journal_outside: true,
             conflict_detection: true,
+            optimistic_display: false,
             dev_mode: None,
         }
     }

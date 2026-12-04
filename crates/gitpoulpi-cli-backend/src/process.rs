@@ -138,25 +138,68 @@ fn count_spawn(args: &[&str], runner: Option<&dyn GitRunner>) {
     let kind = runner.map_or(SPAWN_KIND, |r| r.kind());
     let recorded = SPAWN_LOG.with(|log| match log.borrow_mut().as_mut() {
         Some(lines) => {
-            lines.push((spawn_line(args), kind, std::time::Instant::now()));
+            lines.push(Logged::spawn(spawn_line(args), kind));
             true
         }
         None => false,
     });
     if !recorded {
         let _ = TASK_SPAWN_LOG.try_with(|log| {
-            log.lock().unwrap_or_else(|e| e.into_inner()).push((
-                spawn_line(args),
-                kind,
-                std::time::Instant::now(),
-            ));
+            log.lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(Logged::spawn(spawn_line(args), kind));
         });
     }
 }
 
 /// What a recording started on this thread or task: each command line with
 /// the kind of git that ran it and when it was built.
-type SpawnLog = Vec<(String, &'static str, std::time::Instant)>;
+type SpawnLog = Vec<Logged>;
+
+/// One line of a recording: a process started, or a request answered by a
+/// kept process (`kept.rs`), which knows its own duration.
+#[derive(Debug, Clone)]
+struct Logged {
+    args: String,
+    at: std::time::Instant,
+    kind: &'static str,
+    took: Option<std::time::Duration>,
+}
+
+impl Logged {
+    fn spawn(args: String, kind: &'static str) -> Self {
+        Self {
+            args,
+            at: std::time::Instant::now(),
+            kind,
+            took: None,
+        }
+    }
+}
+
+/// Records a request a kept process answered (`kept.rs`) in the recording
+/// running on this thread or task, if any. Not a spawn: no count moves.
+pub(crate) fn record_kept(args: String, took: std::time::Duration, kind: &'static str) {
+    let now = std::time::Instant::now();
+    let entry = Logged {
+        args,
+        at: now.checked_sub(took).unwrap_or(now),
+        kind,
+        took: Some(took),
+    };
+    let recorded = SPAWN_LOG.with(|log| match log.borrow_mut().as_mut() {
+        Some(lines) => {
+            lines.push(entry.clone());
+            true
+        }
+        None => false,
+    });
+    if !recorded {
+        let _ = TASK_SPAWN_LOG.try_with(|log| {
+            log.lock().unwrap_or_else(|e| e.into_inner()).push(entry);
+        });
+    }
+}
 
 tokio::task_local! {
     /// [`recording_spawns_async`]'s log: the network operations run on
@@ -169,27 +212,31 @@ tokio::task_local! {
 pub const SPAWN_KIND: &str = "system git";
 
 /// One process a recording saw: its command line, the kind of git that ran
-/// it ([`SPAWN_KIND`] or a runner's kind) and the time from its start to the
-/// next one's (or to the end of the recording).
+/// it and the time from its start to the next one's (or to the end of the
+/// recording).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecordedSpawn {
     pub args: String,
-    pub kind: &'static str,
     pub took: std::time::Duration,
+    /// [`SPAWN_KIND`] for a process started, a runner's kind (`wsl`) for one
+    /// it started, `KEPT_KIND` for a request a kept process answered.
+    pub kind: &'static str,
 }
 
 fn durations(log: SpawnLog, end: std::time::Instant) -> Vec<RecordedSpawn> {
-    let starts: Vec<std::time::Instant> = log.iter().map(|(_, _, at)| *at).collect();
+    let starts: Vec<std::time::Instant> = log.iter().map(|l| l.at).collect();
     log.into_iter()
         .enumerate()
-        .map(|(i, (args, kind, at))| RecordedSpawn {
-            args,
-            kind,
-            took: starts
-                .get(i + 1)
-                .copied()
-                .unwrap_or(end)
-                .saturating_duration_since(at),
+        .map(|(i, l)| RecordedSpawn {
+            args: l.args,
+            kind: l.kind,
+            took: l.took.unwrap_or_else(|| {
+                starts
+                    .get(i + 1)
+                    .copied()
+                    .unwrap_or(end)
+                    .saturating_duration_since(l.at)
+            }),
         })
         .collect()
 }

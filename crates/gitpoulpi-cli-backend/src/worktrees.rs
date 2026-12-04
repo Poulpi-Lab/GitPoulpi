@@ -8,6 +8,10 @@ use gitpoulpi_core::{Error, Result};
 
 use crate::process::run;
 
+/// Global options that keep git's file system monitor off for one command
+/// (see `worktree_remove`).
+const NO_FSMONITOR: [&str; 2] = ["-c", "core.fsmonitor=false"];
+
 pub use crate::worktree_list::worktrees;
 
 /// `git worktree add`, in the one of its four shapes `opts` asks for:
@@ -165,7 +169,16 @@ pub fn worktree_remove(
             operation: "remove worktree",
         });
     }
+    // A file system monitor daemon of this checkout would outlive its folder
+    // (and an older git's held it on Windows): stopped first, and every git
+    // below runs without the monitor so none starts it again (`git worktree
+    // remove` runs a status in the worktree).
+    crate::tuning::stop_fsmonitor(path);
     crate::worktree_folder::ensure_not_in_use(path)?;
+    let run_quiet = |dir: &Path, args: &[&str]| -> Result<String> {
+        let all: Vec<&str> = NO_FSMONITOR.iter().chain(args).copied().collect();
+        run(dir, &all)
+    };
     let mut commit = None;
     let mut stashed = false;
     if dirty && !opts.force {
@@ -179,14 +192,14 @@ pub fn worktree_remove(
                         "the worktree is detached: name a branch for the commit".to_string(),
                     ));
                 };
-                run(path, &["switch", "-c", branch])?;
+                run_quiet(path, &["switch", "-c", branch])?;
             }
-            run(path, &["add", "--all"])?;
-            run(path, &["commit", "-m", c.message.as_str()])?;
-            let head = run(path, &["rev-parse", "HEAD"])?;
+            run_quiet(path, &["add", "--all"])?;
+            run_quiet(path, &["commit", "-m", c.message.as_str()])?;
+            let head = run_quiet(path, &["rev-parse", "HEAD"])?;
             commit = gitpoulpi_core::domain::Oid::from_hex(head.trim());
         } else if let Some(message) = &opts.stash {
-            run(
+            run_quiet(
                 path,
                 &[
                     "stash",
@@ -205,7 +218,7 @@ pub fn worktree_remove(
         args.push("--force");
     }
     args.push(path_arg.as_str());
-    if let Err(e) = run(&repo.root, &args) {
+    if let Err(e) = run_quiet(&repo.root, &args) {
         let still_listed = ensure_listed(repo, path).is_ok();
         if !crate::worktree_folder::finish(repo, path, still_listed)? {
             return Err(e);

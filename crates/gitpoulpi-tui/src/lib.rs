@@ -222,6 +222,7 @@ mod scrollbar;
 mod scrollbar_guard_tests;
 mod scrollbar_repeat;
 pub(crate) use gitpoulpi_app::sections_scope;
+mod pending_refs;
 mod sequence_run;
 mod session_store;
 mod sidebar_layout;

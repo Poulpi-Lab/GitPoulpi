@@ -294,6 +294,8 @@ journal_outside = "Zapisuj zmiany wykonane poza GitPoulpi"
 journal_outside_help = { git = "Włączone: to, co powłoka lub agent AI zrobi z gałęziami, tagami, stashami i HEAD, pojawia się w historii cofania, oznaczone jako zewnętrzne, a Ctrl+Z może to cofnąć. Zmiany plików w drzewie roboczym nigdy nie są przechwytywane. Wymaga włączonego cofania.", local = "Włączone: to, co powłoka lub agent AI zrobi z gałęziami, znacznikami, schowkami i HEAD, pojawia się w historii cofania, oznaczone jako zewnętrzne, a Ctrl+Z może to cofnąć. Zmiany plików w drzewie roboczym nigdy nie są przechwytywane. Wymaga włączonego cofania." }
 remember_tabs = "Pamiętaj karty"
 remember_tabs_help = "Włączone: karty otwarte przy ostatnim zamknięciu sesji są otwierane przy następnym uruchomieniu. Wyłączone: uruchomienie zaczyna od jednej karty - repozytorium, na które wskazano. Czytane raz przy starcie; wymaga restartu."
+optimistic_display = "Pokazuj zmiany refów od razu"
+optimistic_display_help = "Usunięcie, zmiana nazwy, utworzenie lub przewinięcie (fast-forward) gałęzi oraz utworzenie, przeniesienie lub usunięcie {$tags} pokazuje wynik przed zakończeniem, oznaczony jako oczekujący (kursywą), aż nadejdzie prawdziwy wynik. Jeśli akcja się nie powiedzie, widok wraca do rzeczywistego stanu, a pasek stanu o tym informuje. W tym czasie akcja na oczekującym refie jest odrzucana z podaniem powodu."
 radar_enabled = "Włącz Radar"
 radar_enabled_help = "Wyłączone: karta Radar, jej polecenia i skrót są ukryte, a w tle nic dla niej nie jest pobierane. Działa od razu."
 startup_tab_in_repo = "Karta startowa w repozytorium"
@@ -653,6 +655,15 @@ push_group_preflight_help = { git = "Przed pushem gałęzi, która ma dodatkowe 
 default_push_targets = { git = "Dodatkowe cele push dla nowych gałęzi", local = "Dodatkowe cele wypychania dla nowych gałęzi" }
 default_push_targets_help = { git = "Tylko to repozytorium. Zaznacz zdalne, do których nowa gałąź robi też push, poza swoim upstreamem. Trafiają do gałęzi, gdy po raz pierwszy dostaje upstream (pierwszy push, który go ustawia, albo gałąź utworzona z gałęzi zdalnej). Istniejące gałęzie się nie zmieniają: zmień je w oknie Zdalne gałęzi.", local = "Tylko to repozytorium. Zaznacz zdalne, do których nowa gałąź wypycha też, poza swoim upstreamem. Trafiają do gałęzi, gdy po raz pierwszy dostaje upstream (pierwsze wypchnięcie, które go ustawia, albo gałąź utworzona z gałęzi zdalnej). Istniejące gałęzie się nie zmieniają: zmień je w oknie Zdalne gałęzi." }
 default_push_targets_none = "(brak skonfigurowanego zdalnego)"
+commit_graph_maintenance = "Aktualizuj plik commit-graph"
+commit_graph_maintenance_help = "Zapisuje plik commit-graph gita (objects/info/commit-graph) każdego otwartego repozytorium, gdy go brakuje lub jest w tyle za gałęziami, także po {$fetch_noun}: w tle, kilka sekund po odczytaniu repozytorium przez GitPoulpi, z niskim priorytetem, po jednym repozytorium naraz. Graf, łączna liczba {$commits} i historia pliku w dużym repozytorium czytają go wtedy zamiast każdego {$commit}. Repozytorium z core.commitGraph = false pozostaje nietknięte. Wyłączone: GitPoulpi nigdy nie zapisuje tego pliku (gc gita nadal może)."
+fsmonitor = "Monitor systemu plików (core.fsmonitor)"
+fsmonitor_help = "Zapisywane w konfiguracji git tego repozytorium: core.fsmonitor = true uruchamia wbudowany w git monitor systemu plików, mały proces w tle, który mówi gitowi, które pliki się zmieniły, więc status nie przeszukuje całego drzewa roboczego. Warto w dużym repozytorium. Wyłączone: klucz zostaje usunięty (znów obowiązuje globalna konfiguracja git). GitPoulpi zatrzymuje monitor przed usunięciem worktree. Można cofnąć. libgit2 z tego nie korzysta: pomaga tam, gdzie status uruchamia system git ({page} > {operation})."
+fsmonitor_unavailable = "(niedostępne z tym gitem)"
+fsmonitor_unavailable_help = "Ten git nie ma wbudowanego monitora systemu plików: potrzebny jest git 2.36 lub nowszy w systemach Windows i macOS albo kompilacja dla Linuksa, która go zawiera (git version --build-options pokazuje feature: fsmonitor--daemon)."
+untracked_cache = "Pamięć podręczna nieśledzonych plików (core.untrackedCache)"
+untracked_cache_help = "Zapisywane w konfiguracji git tego repozytorium: core.untrackedCache = true pozwala statusowi zapamiętać, w których folderach nie było nowych plików, aby nie przeszukiwać ich ponownie. Działa z monitorem systemu plików lub bez niego. Wyłączone: klucz zostaje usunięty (znów obowiązuje globalna konfiguracja git). Można cofnąć. libgit2 z tego nie korzysta: pomaga tam, gdzie status uruchamia system git ({page} > {operation})."
+tuning_hint = { one = "To repozytorium śledzi {n} plik: monitor systemu plików i pamięć podręczna nieśledzonych plików poniżej mogą przyspieszyć status.", few = "To repozytorium śledzi {n} pliki: monitor systemu plików i pamięć podręczna nieśledzonych plików poniżej mogą przyspieszyć status.", many = "To repozytorium śledzi {n} plików: monitor systemu plików i pamięć podręczna nieśledzonych plików poniżej mogą przyspieszyć status.", other = "To repozytorium śledzi {n} pliku: monitor systemu plików i pamięć podręczna nieśledzonych plików poniżej mogą przyspieszyć status." }
 
 [settings_screen]
 title = "Ustawienia - Tab: sekcje/ustawienia │ Enter: zmień"
@@ -5538,6 +5549,8 @@ connecting = "łączenie z demonem sesji..."
 reconnecting = "ponowne łączenie z demonem sesji..."
 link_lost = "błąd: utracono połączenie z demonem sesji: {reason} - naciśnij r, by spróbować ponownie"
 error_line = "błąd: {error}"
+optimistic_wait = "Nie wysłano: {name} jest pokazywany z wyprzedzeniem, dopóki trwa {action}. Spróbuj ponownie, gdy się zakończy."
+optimistic_rolled_back = "{action} nie powiodło się; zmiana pokazana z wyprzedzeniem została cofnięta. {error}"
 folder_left_in_place = "Folder {path} pozostawiono na miejscu: jest używany przez inny program"
 unsaved_changes = "niezapisane zmiany w {path} - najpierw je zapisz lub odrzuć"
 auto_fetching = "auto-fetch każdego zdalnego..."
@@ -6468,6 +6481,8 @@ git_call_libgit2 = "libgit2 {ms} ms"
 git_call_in_process = "w procesie ({backend}) {ms} ms"
 git_call_process = "{kind}: git {args} {ms} ms"
 git_call_cache = "pamięć podręczna demona"
+git_call_log_kept = "Log przechowywany przez demona, bez zmian"
+git_call_log_prepended = { one = "Log przechowywany przez demona; nowe {$commits} na górze: {n}", few = "Log przechowywany przez demona; nowe {$commits} na górze: {n}", many = "Log przechowywany przez demona; nowe {$commits} na górze: {n}", other = "Log przechowywany przez demona; nowe {$commits} na górze: {n}" }
 git_call_unknown = "demon tego nie podał"
 op_fetch = "{$Fetch}"
 op_pull = "{$Pull}"

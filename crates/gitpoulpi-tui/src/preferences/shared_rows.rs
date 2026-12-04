@@ -249,6 +249,7 @@ impl PreferencesState {
             ),
             summary_typing: typing,
             workflow_patterns: workflow,
+            tuning: self.repo_tuning.as_ref(),
         };
         build(&cx).into_iter().map(Field::from).collect()
     }

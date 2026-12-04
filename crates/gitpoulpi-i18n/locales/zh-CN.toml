@@ -294,6 +294,8 @@ journal_outside = "记录在 GitPoulpi 之外所做的更改"
 journal_outside_help = { git = "开启时，shell 或 AI 代理对分支、{$tag}、{$stash} 和 HEAD 所做的操作会出现在撤销历史中，并标为“外部”，Ctrl+Z 可以撤回。工作区中文件的修改绝不会被记录。需要启用撤销。", local = "开启时，shell 或 AI 代理对分支、{$tag}、{$stash}和 HEAD 所做的操作会出现在撤销历史中，并标为“外部”，Ctrl+Z 可以撤回。工作区中文件的修改绝不会被记录。需要启用撤销。" }
 remember_tabs = "记住标签页"
 remember_tabs_help = "开启时，上次退出会话时打开的标签页会在下次启动时重新打开。关闭时，启动后只有一个标签页 - 即启动时指向的仓库。仅在启动时读取；需重启生效。"
+optimistic_display = "立即显示引用的变化"
+optimistic_display_help = "删除、重命名、创建或快进 (fast-forward) 分支，以及创建、移动或删除{$tags}时，在完成之前就显示结果，并标记为待定 (斜体)，直到真实结果到达。如果操作失败，显示会回到真实状态，状态栏会说明。在此期间，对待定引用的操作会被拒绝并说明原因。"
 radar_enabled = "启用 Radar"
 radar_enabled_help = "关闭后，Radar 标签页、相关命令和快捷键都会隐藏，也不再在后台为它获取数据。立即生效。"
 startup_tab_in_repo = "在仓库内启动时的标签页"
@@ -653,6 +655,15 @@ push_group_preflight_help = { git = "在 {$push} 带有额外 {$push} 目标的�
 default_push_targets = { git = "新分支的额外 {$push} 目标", local = "新分支的额外{$push}目标" }
 default_push_targets_help = { git = "仅限此仓库。勾选新分支除其 upstream 之外还要 {$push} 到的远程。它们会在分支首次获得 upstream 时复制到该分支（首次设置 upstream 的 {$push}，或从远程分支创建的分支）。已存在的分支不会改变：请在该分支的“远程”对话框中修改。", local = "仅限此仓库。勾选新分支除其上游之外还要{$push}到的远程。它们会在分支首次获得上游时复制到该分支（首次设置上游的{$push}，或从远程分支创建的分支）。已存在的分支不会改变：请在该分支的“远程”对话框中修改。" }
 default_push_targets_none = "（未配置远程）"
+commit_graph_maintenance = "保持 commit-graph 文件最新"
+commit_graph_maintenance_help = "当每个已打开仓库的 git commit-graph 文件（objects/info/commit-graph）缺失或落后于其分支时（包括{$fetch_noun}之后）写入它：在后台进行，在 GitPoulpi 读取仓库几秒后开始，低优先级，一次只处理一个仓库。之后，大型仓库的图、{$commit}总数和文件历史会读取它，而不必逐个读取{$commit}。设置了 core.commitGraph = false 的仓库不受影响。关闭：GitPoulpi 从不写入该文件（git 自身的 gc 仍可能写入）。"
+fsmonitor = "文件系统监视器（core.fsmonitor）"
+fsmonitor_help = "写入此仓库的 git 配置：core.fsmonitor = true 会启动 git 内置的文件系统监视器，这是一个小型后台进程，会告诉 git 哪些文件发生了变化，这样 status 就不必扫描整个工作区。在大型仓库中值得开启。关闭：移除该键（重新使用你的全局 git 配置）。GitPoulpi 在移除工作树前会先停止监视器。可撤销。libgit2 不使用此设置：仅在由 system git 执行 status 时有帮助（{page} > {operation}）。"
+fsmonitor_unavailable = "（此 git 不支持）"
+fsmonitor_unavailable_help = "此 git 没有内置的文件系统监视器：在 Windows 和 macOS 上需要 git 2.36 或更高版本，在 Linux 上需要包含它的构建（git version --build-options 会列出 feature: fsmonitor--daemon）。"
+untracked_cache = "未跟踪文件缓存（core.untrackedCache）"
+untracked_cache_help = "写入此仓库的 git 配置：core.untrackedCache = true 让 status 记住哪些文件夹没有新文件，从而不再重复扫描它们。无论是否启用文件系统监视器都有效。关闭：移除该键（重新使用你的全局 git 配置）。可撤销。libgit2 不使用此设置：仅在由 system git 执行 status 时有帮助（{page} > {operation}）。"
+tuning_hint = { one = "此仓库跟踪 {n} 个文件：下方的文件系统监视器和未跟踪文件缓存可以加快 status。", other = "此仓库跟踪 {n} 个文件：下方的文件系统监视器和未跟踪文件缓存可以加快 status。" }
 
 [settings_screen]
 title = "设置 - Tab：分区/设置 │ Enter：更改"
@@ -5536,6 +5547,8 @@ connecting = "正在连接到会话守护进程…"
 reconnecting = "正在重新连接到会话守护进程…"
 link_lost = "错误：与会话守护进程的连接已断开：{reason} - 按 r 重试"
 error_line = "错误：{error}"
+optimistic_wait = "未发送：{action} 进行期间，{name} 是预先显示的。请在完成后重试。"
+optimistic_rolled_back = "{action} 失败；预先显示的更改已撤回。{error}"
 folder_left_in_place = "文件夹 {path} 已保留：正被其他程序占用"
 unsaved_changes = "{path} 有未保存的更改 - 请先保存或放弃"
 auto_fetching = { git = "正在自动 {$fetch} 所有远程…", local = "正在自动{$fetch}所有远程…" }
@@ -6479,6 +6492,8 @@ git_call_libgit2 = "libgit2 {ms} ms"
 git_call_in_process = "进程内（{backend}）{ms} ms"
 git_call_process = "{kind}：git {args} {ms} ms"
 git_call_cache = "守护进程缓存"
+git_call_log_kept = "守护进程保存的日志，未变化"
+git_call_log_prepended = { one = "守护进程保存的日志，顶部新增 {n} 个{$commits}", other = "守护进程保存的日志，顶部新增 {n} 个{$commits}" }
 git_call_unknown = "守护进程未报告"
 op_fetch = "{$Fetch}"
 op_pull = "{$Pull}"

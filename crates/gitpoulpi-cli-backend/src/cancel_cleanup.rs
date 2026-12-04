@@ -202,6 +202,11 @@ impl Drop for CloneCleanup {
         if !self.armed {
             return;
         }
+        // A global `core.fsmonitor = true` may have started a monitor daemon
+        // for the half-made checkout: stopped before its folder goes.
+        if self.dest.join(".git").exists() {
+            crate::tuning::stop_fsmonitor(&self.dest);
+        }
         match self.before {
             Before::Missing => {
                 retry(|| std::fs::remove_dir_all(&self.dest));

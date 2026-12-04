@@ -21,6 +21,7 @@ mod repo;
 mod reword;
 mod snapshot_ops;
 mod staging;
+pub mod walk_inputs;
 
 use std::path::{Path, PathBuf};
 
@@ -183,15 +184,35 @@ impl GitBackend for Git2Backend {
             self.fallback.log(repo, opts)
         }
     }
+    fn commit_nodes(
+        &self,
+        repo: &RepoRef,
+        ids: &[Oid],
+        use_mailmap: bool,
+    ) -> Result<Vec<CommitNode>> {
+        reads::commit_nodes(repo, ids, use_mailmap)
+    }
     fn count_commits(&self, repo: &RepoRef, opts: &LogOptions) -> Result<u64> {
         // System git by default (`log.commit_count`; the daemon calls
         // `count_commits_in_process` for "libgit2"): `rev-list --count` over 50,000 commits takes
         // about 12 ms where a libgit2 revwalk (oids only, no commit object
         // loaded by us, still parsed by libgit2 to follow parents) takes
-        // about 210 ms, because git reads the commit-graph file when there
-        // is one and libgit2 does not. One spawn, off the request path.
+        // about 210 ms. With the commit-graph file the daemon keeps, git
+        // counts 50,000 commits in about 20 ms; libgit2 1.9 has a reader for
+        // the single file in its revision walk but measured no faster with it
+        // ("Repository tuning" in docs/developer/perf-budgets.md). One spawn,
+        // off the request path.
         // Path filters need history simplification, which git does too.
         self.fallback.count_commits(repo, opts)
+    }
+    /// System git writes the file (libgit2 1.9 can write a commit-graph but
+    /// not the changed-path filters `git log -- <path>` uses); libgit2 reads
+    /// the single file it leaves in its revision walk.
+    fn maintain_commit_graph(&self, repo: &RepoRef) -> Result<CommitGraphOutcome> {
+        self.fallback.maintain_commit_graph(repo)
+    }
+    fn repo_tuning(&self, repo: &RepoRef) -> Result<RepoTuning> {
+        self.fallback.repo_tuning(repo)
     }
     /// Working-tree and index diffs go to the system git in an LFS
     /// repository (same reason as `status`); commit-to-commit diffs

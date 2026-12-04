@@ -185,25 +185,10 @@ pub(super) fn dispatch_plain(backend: &dyn GitBackend, request: &Request) -> Dis
                 .flatten();
             match key {
                 Some(key) => to_json!(backend.repo_config(&repo, &key)),
-                // Every key, in one read (`repo_configs`): part of every
-                // refresh that can see a config change.
-                None => {
-                    let keys: Vec<&str> = gitpoulpi_core::repo_config::REPO_CONFIG_KEYS
-                        .iter()
-                        .map(|(key, _)| *key)
-                        .collect();
-                    match backend.repo_configs(&repo, &keys) {
-                        Ok(values) => Ok(serde_json::Value::Object(
-                            keys.iter()
-                                .zip(values)
-                                .map(|(key, v)| ((*key).to_string(), serde_json::json!(v)))
-                                .collect(),
-                        )),
-                        Err(e) => Err((e.to_string(), e.typed(), e.detail().cloned())),
-                    }
-                }
+                None => to_json!(crate::repo_config_all::read(backend, &repo)),
             }
         }
+        OperationKind::RepoTuning => to_json!(backend.repo_tuning(&repo)),
         OperationKind::Stashes => to_json!(backend.stashes(&repo)),
         OperationKind::Worktrees => to_json!(backend.worktrees(&repo)),
         OperationKind::Submodules => to_json!(backend.submodules(&repo)),

@@ -54,6 +54,9 @@ zip_sha=$(sha "$win.zip")
 
 fill "$here/chocolatey/gitpoulpi.nuspec" "$out/chocolatey/gitpoulpi.nuspec" "CHOCOLATEY_USER=$choco_user" "COMMIT=$commit"
 fill "$here/chocolatey/tools/chocolateyinstall.ps1" "$out/chocolatey/tools/chocolateyinstall.ps1" "SHA256_WINDOWS_SETUP=$setup_sha"
+# The published install script carries no template notes (the first lines, up to the first blank comment).
+sed -i '1,/^#$/{/^#$/!d}' "$out/chocolatey/tools/chocolateyinstall.ps1"
+sed -i '1{/^#$/d}' "$out/chocolatey/tools/chocolateyinstall.ps1"
 
 for f in GitPoulpi.GitPoulpi.yaml GitPoulpi.GitPoulpi.locale.en-US.yaml GitPoulpi.GitPoulpi.installer.yaml; do
     fill "$here/winget/$f" "$out/winget/$f" "SHA256_WINDOWS_SETUP=$setup_sha"

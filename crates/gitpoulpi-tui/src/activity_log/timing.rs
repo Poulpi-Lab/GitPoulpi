@@ -76,6 +76,8 @@ pub(crate) fn git_call_line(step: &crate::daemon_link::TraceStep) -> String {
             CallPart::InProcess { backend, ms } => msg::git_call_in_process(backend, ms),
             CallPart::Process { kind, args, ms } => msg::git_call_process(kind, args, ms),
             CallPart::Cache => msg::GIT_CALL_CACHE.get().to_string(),
+            CallPart::HeldLog { added: 0 } => msg::GIT_CALL_LOG_KEPT.get().to_string(),
+            CallPart::HeldLog { added } => msg::git_call_log_prepended(u64::from(added)),
             CallPart::Unknown => msg::GIT_CALL_UNKNOWN.get().to_string(),
         })
         .collect();
@@ -373,6 +375,7 @@ mod tests {
                     us: 11_000,
                 }],
                 cached: false,
+                targeted: None,
             }),
         };
         let trace = RefreshTrace {

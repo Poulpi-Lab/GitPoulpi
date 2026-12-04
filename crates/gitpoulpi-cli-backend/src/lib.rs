@@ -23,6 +23,7 @@ mod history;
 mod history_ops;
 mod index_scan;
 mod journal_ops;
+pub mod kept;
 #[cfg(feature = "lfs")]
 mod lfs;
 #[cfg(not(feature = "lfs"))]
@@ -77,6 +78,7 @@ mod tags;
 mod tools;
 mod tree_kill;
 mod tree_warnings;
+pub mod tuning;
 #[cfg(feature = "worktree")]
 mod worktree_folder;
 mod worktree_list;
@@ -230,6 +232,23 @@ impl GitBackend for SystemGitBackend {
     fn count_commits(&self, repo: &RepoRef, opts: &LogOptions) -> Result<u64> {
         let _runner = self.enter();
         count::count_commits(repo, opts)
+    }
+    fn maintain_commit_graph(&self, repo: &RepoRef) -> Result<CommitGraphOutcome> {
+        let _runner = self.enter();
+        tuning::maintain(repo)
+    }
+    fn repo_tuning(&self, repo: &RepoRef) -> Result<RepoTuning> {
+        let _runner = self.enter();
+        tuning::tuning(repo)
+    }
+    fn commit_nodes(
+        &self,
+        repo: &RepoRef,
+        ids: &[Oid],
+        use_mailmap: bool,
+    ) -> Result<Vec<CommitNode>> {
+        let _runner = self.enter();
+        log::commit_nodes(repo, ids, use_mailmap)
     }
     fn ref_snapshot(&self, repo: &RepoRef, scope: &RefScope) -> Result<RefSnapshot> {
         let _runner = self.enter();

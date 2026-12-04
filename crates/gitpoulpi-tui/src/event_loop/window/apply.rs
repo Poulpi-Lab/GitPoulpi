@@ -332,6 +332,12 @@ impl WindowState {
             self.last_message = Some(gitpoulpi_i18n::msg::window::RECONNECTING.get().to_string());
         }
 
+        // Ref actions shown in advance (`general.optimistic_display`):
+        // rebuilt whenever the link's pending set moved.
+        if self.link.pending_refs_generation() != self.pending_refs_seen {
+            self.reapply_pending_refs();
+        }
+
         // Optimistic staging: move the rows now, before the daemon has
         // answered; the scoped refresh that follows its answer replaces
         // this copy, and an error puts `optimistic_backup` back.
@@ -359,6 +365,32 @@ impl WindowState {
                 }
             }
         }
+    }
+
+    /// Rebuilds the shown refs from the real ones and the ref actions the
+    /// link shows in advance, and marks the pending refs for the pills.
+    pub(in crate::event_loop) fn reapply_pending_refs(&mut self) {
+        self.pending_refs_seen = self.link.pending_refs_generation();
+        let real = self
+            .refs_real
+            .take()
+            .unwrap_or_else(|| std::mem::replace(&mut self.refs_result, Ok(Vec::new())));
+        let view = real
+            .as_ref()
+            .ok()
+            .and_then(|refs| self.link.pending_refs_view(refs));
+        match view {
+            Some((shown, keys)) => {
+                crate::pending_refs::set(keys);
+                self.refs_result = Ok(shown);
+                self.refs_real = Some(real);
+            }
+            None => {
+                crate::pending_refs::set(Vec::new());
+                self.refs_result = real;
+            }
+        }
+        self.refs_gen += 1;
     }
 
     /// Returns whether a refresh outcome landed.
@@ -390,7 +422,12 @@ impl WindowState {
             // has since submitted would undo the optimistic rows: it is
             // kept out, and the refresh that follows the mutation brings
             // the real one (a status we do not have yet is still taken).
-            if outcome.generation == self.link.generation() || self.status_result.is_err() {
+            // A scope that cannot change the status (a branch delete, a tag)
+            // did not read it: the held one stays.
+            let status_read = scope.intersects(crate::daemon_link::STATUS_SCOPE);
+            if status_read
+                && (outcome.generation == self.link.generation() || self.status_result.is_err())
+            {
                 self.status_result = outcome.status_result;
                 crate::sequence_run::note_status_refresh();
                 if let Ok(tree) = &self.status_result {
@@ -426,14 +463,26 @@ impl WindowState {
                             Some(gitpoulpi_i18n::msg::window::refs_refresh_failed(&why));
                     }
                     super::refs_update::RefsUpdate::Replace(result) => {
-                        self.refs_result = result;
-                        self.refs_gen += 1;
+                        // While ref actions are shown in advance the real
+                        // refs are kept aside and the shown ones rebuilt.
+                        if self.refs_real.is_some() {
+                            self.refs_real = Some(result);
+                            self.reapply_pending_refs();
+                        } else {
+                            self.refs_result = result;
+                            self.refs_gen += 1;
+                        }
                     }
                 }
             }
             if changed.stashes {
                 self.stashes_result = outcome.stashes_result;
                 self.stashes_gen += 1;
+            }
+            // The real refs of a refresh started at this generation: the
+            // ref actions answered before it are shown for real now.
+            if scope.intersects(gitpoulpi_ipc::ChangeScope::REFS) {
+                self.link.confirm_pending_refs(outcome.generation);
             }
             if scope.intersects(gitpoulpi_ipc::ChangeScope::WORKTREES) {
                 self.worktrees_result = outcome.worktrees_result;
@@ -500,6 +549,9 @@ impl WindowState {
             if let Ok(values) = outcome.repo_config_result {
                 self.repo_config = values;
                 self.repo_config_version += 1;
+            }
+            if let Ok(tuning) = outcome.repo_tuning_result {
+                self.repo_tuning = Some(tuning);
             }
             if scope.intersects(gitpoulpi_ipc::ChangeScope::REFS) {
                 if let Ok(refs) = &self.refs_result {

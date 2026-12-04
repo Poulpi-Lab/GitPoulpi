@@ -100,15 +100,7 @@ pub(crate) fn run_with_head_fallback(
 }
 
 pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
-    // `%aN`/`%aE` are `%an`/`%ae` through the `.mailmap` (`log.use_mailmap`).
-    let (name, email) = if opts.use_mailmap {
-        ("%aN", "%aE")
-    } else {
-        ("%an", "%ae")
-    };
-    let format = format!(
-        "%H{FIELD_SEP}%P{FIELD_SEP}%s{FIELD_SEP}{name}{FIELD_SEP}{email}{FIELD_SEP}%at{FIELD_SEP}%B{RECORD_SEP}"
-    );
+    let format = log_format(opts.use_mailmap);
 
     // `--topo-order`: `git log` alone only guarantees reverse-chronological
     // order, so on diverged branches a parent could surface before its
@@ -182,14 +174,57 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
         Err(_) => return Ok(CommitGraph::default()),
     };
 
+    Ok(CommitGraph {
+        nodes: parse_nodes(&raw),
+    })
+}
+
+/// The `--format` of a Log read: `%aN`/`%aE` are `%an`/`%ae` through the
+/// `.mailmap` (`log.use_mailmap`).
+fn log_format(use_mailmap: bool) -> String {
+    let (name, email) = if use_mailmap {
+        ("%aN", "%aE")
+    } else {
+        ("%an", "%ae")
+    };
+    format!(
+        "%H{FIELD_SEP}%P{FIELD_SEP}%s{FIELD_SEP}{name}{FIELD_SEP}{email}{FIELD_SEP}%at{FIELD_SEP}%B{RECORD_SEP}"
+    )
+}
+
+/// See `GitBackend::commit_nodes`: `git log --no-walk=unsorted`, the ids on
+/// stdin, so git prints exactly those commits in that order, formatted as
+/// [`log`] formats them.
+pub fn commit_nodes(repo: &RepoRef, ids: &[Oid], use_mailmap: bool) -> Result<Vec<CommitNode>> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let format = format!("--format={}", log_format(use_mailmap));
+    let raw = run_bytes_with_stdin(
+        &repo.root,
+        &["log", "--no-walk=unsorted", &format, "--stdin"],
+        &tips_stdin(ids),
+    )?;
+    let nodes = parse_nodes(&raw);
+    if nodes.len() != ids.len() {
+        return Err(gitpoulpi_core::Error::Backend(format!(
+            "git log --no-walk: {} of {} commits",
+            nodes.len(),
+            ids.len()
+        )));
+    }
+    Ok(nodes)
+}
+
+/// The commits of a `log_format` output.
+fn parse_nodes(raw: &[u8]) -> Vec<CommitNode> {
     // Bytes, not a `String`: a commit message need not be UTF-8. git has
     // already converted commits that declare an `encoding` header to UTF-8;
     // what is left that is not UTF-8 is read with the fallback encoding
     // (`git.default_encoding`), field by field -- both separators are ASCII
     // control bytes no multi-byte encoding produces inside a character.
     let text = |bytes: &[u8]| decode_commit_text(bytes, None).into_owned();
-    let nodes = raw
-        .split(|b| *b == RECORD_SEP as u8)
+    raw.split(|b| *b == RECORD_SEP as u8)
         .map(<[u8]>::trim_ascii)
         .filter(|record| !record.is_empty())
         .filter_map(|record| {
@@ -220,9 +255,7 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
                 refs: Vec::new(),
             })
         })
-        .collect();
-
-    Ok(CommitGraph { nodes })
+        .collect()
 }
 
 #[cfg(test)]

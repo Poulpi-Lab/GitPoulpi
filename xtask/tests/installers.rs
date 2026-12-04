@@ -931,6 +931,12 @@ fn filling_the_templates_leaves_no_placeholder_and_pins_the_commit() {
     let filled = std::fs::read_to_string(dir.join("out/chocolatey/gitpoulpi.nuspec")).unwrap();
     assert!(filled.contains(&format!("GitPoulpi@{sha}/assets/logo/gitpoulpi-512.png")));
     assert!(!filled.contains("@COMMIT@"));
+    assert!(filled.contains("<copyright>Copyright (c) 2026 Poulpi-Lab</copyright>"));
+    let script =
+        std::fs::read_to_string(dir.join("out/chocolatey/tools/chocolateyinstall.ps1")).unwrap();
+    assert!(!script.contains("TEMPLATE, NOT PUBLISHED"), "{script}");
+    assert!(!script.contains("@SHA256_WINDOWS_SETUP@"), "{script}");
+    assert!(script.starts_with("# Chocolatey runs elevated"), "{script}");
     // A COMMIT that is not a full sha fails clearly.
     let bad = run("main");
     assert!(!bad.status.success());

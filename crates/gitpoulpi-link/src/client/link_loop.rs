@@ -362,6 +362,7 @@ pub(super) async fn link_loop_with_port(
                     !action.is_network(),
                     action.runs_as_job(),
                 );
+                activity.pending_started(&action, op);
                 if action.is_network() {
                     // Fetch/pull/push can take a while (real network I/O);
                     // spawned rather than awaited inline so a slow one

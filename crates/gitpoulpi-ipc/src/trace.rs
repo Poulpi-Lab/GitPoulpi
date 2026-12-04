@@ -34,6 +34,10 @@ pub struct ReadTrace {
     /// Answered from the daemon's read cache, nothing computed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cached: bool,
+    /// A `Log` answered from the Log the daemon held (the targeted refresh):
+    /// `Some(0)` unchanged, `Some(n)` with `n` new commits put in front.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub targeted: Option<u32>,
 }
 
 /// One process a traced request started.

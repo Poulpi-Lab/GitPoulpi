@@ -295,7 +295,7 @@ journal_outside_help = "Activé, ce qu'un terminal ou un agent IA fait aux branc
 remember_tabs = "Mémoriser les onglets"
 remember_tabs_help = "Activé, les onglets ouverts à la dernière fermeture d'une session sont rouverts au lancement suivant. Désactivé, un lancement démarre sur un seul onglet : le dépôt visé. Lu une seule fois au démarrage ; nécessite un redémarrage."
 optimistic_display = "Afficher tout de suite les changements de refs"
-optimistic_display_help = "Supprimer, renommer, créer ou avancer (fast-forward) une branche, et créer, déplacer ou supprimer des {$tags}, affiche le résultat avant la fin, marqué en attente (italique) jusqu'à l'arrivée du vrai résultat. Si l'action échoue, l'affichage revient à l'état réel et la ligne d'état le signale. D'ici là, une action sur une ref en attente est refusée avec la raison."
+optimistic_display_help = "Supprimer, renommer, créer ou avancer (fast-forward) une branche, et créer, déplacer ou supprimer des {$tags}, affiche le résultat avant la fin de l'action, marqué comme en attente (en italique) jusqu'à l'arrivée du vrai résultat. Si l'action échoue, l'affichage revient à l'état réel et la ligne d'état le signale. D'ici là, une action sur une ref en attente est refusée, avec le motif."
 radar_enabled = "Activer le Radar"
 radar_enabled_help = "Désactivé, l'onglet Radar, ses commandes et son raccourci sont masqués et rien n'est récupéré pour lui en arrière-plan. S'applique immédiatement."
 startup_tab_in_repo = "Onglet de démarrage dans un dépôt"
@@ -342,7 +342,7 @@ log_timings_help = "Ajoute la durée en millisecondes à chaque opération du jo
 log_extended = "Journalisation étendue"
 log_extended_help = { git = "Liste aussi les opérations en arrière-plan (auto-{$fetch}, actualisation, suivi de l'état) avec leur durée.", local = "Liste aussi les opérations en arrière-plan (récupération automatique, actualisation, suivi de l'état) avec leur durée." }
 log_git_timings = "Afficher les durées git dans le journal d'activité"
-log_git_timings_help = "Liste chaque appel git avec le backend qui l'a exécuté (libgit2 ou git du système), chaque processus git avec ses arguments, l'opération dont il fait partie et sa durée, ainsi que le temps entre la réponse d'une action et l'affichage. Chaque appel est aussi écrit dans le journal de l'application."
+log_git_timings_help = "Liste chaque appel git avec le backend qui l'a exécuté (libgit2 ou Git système), chaque processus git avec ses arguments, l'opération dont il fait partie et sa durée, ainsi que le temps entre la réponse d'une action et l'affichage. Chaque appel est aussi écrit dans le journal de l'application."
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Compter le total des {$commits} avec"
 # context: help of the setting above; mentions antivirus software
@@ -656,14 +656,14 @@ default_push_targets = "Cibles de {$push} supplémentaires pour les nouvelles br
 default_push_targets_help = "Ce dépôt seulement. Cochez les distants vers lesquels une nouvelle branche fait aussi un {$push}, en plus de son amont. Ils sont copiés dans la branche quand elle reçoit son premier amont (un premier {$push} qui le définit, ou une branche créée depuis une branche distante). Les branches existantes ne changent pas : utilisez leur dialogue Distants de la branche..."
 default_push_targets_none = "(aucun distant configuré)"
 commit_graph_maintenance = "Tenir à jour le fichier commit-graph"
-commit_graph_maintenance_help = "Écrit le fichier commit-graph de git (objects/info/commit-graph) de chaque dépôt ouvert quand il manque ou est en retard sur ses branches, y compris après un {$fetch_noun} : en arrière-plan, quelques secondes après que GitPoulpi a lu le dépôt, en priorité basse, un dépôt à la fois. Le graphe, le total des {$commits} et l'historique d'un fichier d'un grand dépôt le lisent alors au lieu de chaque {$commit}. Un dépôt avec core.commitGraph = false n'est pas touché. Désactivé : GitPoulpi n'écrit jamais ce fichier (le gc de git peut encore le faire)."
+commit_graph_maintenance_help = "Écrit le fichier commit-graph de git (objects/info/commit-graph) de chaque dépôt ouvert quand il manque ou est en retard sur ses branches, y compris après un {$fetch_noun} : en arrière-plan, quelques secondes après que GitPoulpi a lu le dépôt, en priorité basse, un dépôt à la fois. Le graphe, le total des {$commits} et l'historique d'un fichier d'un grand dépôt lisent alors ce fichier au lieu de chaque {$commit}. Un dépôt avec core.commitGraph = false n'est pas touché. Désactivé : GitPoulpi n'écrit jamais ce fichier (le gc de git peut encore le faire)."
 fsmonitor = "Surveillance du système de fichiers (core.fsmonitor)"
-fsmonitor_help = "Écrit dans la config git de ce dépôt : core.fsmonitor = true démarre la surveillance du système de fichiers intégrée à git, un petit processus en arrière-plan qui indique à git quels fichiers ont changé, pour qu'un status ne parcoure pas tout l'arbre de travail. Utile dans un grand dépôt. Désactivé : la clé est retirée (votre config git globale s'applique de nouveau). GitPoulpi arrête la surveillance avant de supprimer un worktree. Annulable. libgit2 ne s'en sert pas : il aide là où system git exécute le status ({page} > {operation})."
+fsmonitor_help = "Écrit dans la config git de ce dépôt : core.fsmonitor = true démarre la surveillance du système de fichiers intégrée à git, un petit processus en arrière-plan qui indique à git quels fichiers ont changé, pour que git status n'ait pas à parcourir tout l'arbre de travail. Utile dans un grand dépôt. Désactivé : la clé est retirée (votre config git globale s'applique de nouveau). GitPoulpi arrête la surveillance avant de supprimer un worktree. Annulable. libgit2 ne s'en sert pas : elle n'aide que là où Git système lit l'état ({page} > {operation})."
 fsmonitor_unavailable = "(non disponible avec ce git)"
 fsmonitor_unavailable_help = "Ce git n'a pas de surveillance du système de fichiers intégrée : il faut git 2.36 ou plus récent sous Windows et macOS, ou une version Linux qui l'inclut (git version --build-options affiche feature: fsmonitor--daemon)."
 untracked_cache = "Cache des fichiers non suivis (core.untrackedCache)"
-untracked_cache_help = "Écrit dans la config git de ce dépôt : core.untrackedCache = true permet à un status de se souvenir des dossiers sans nouveaux fichiers, pour ne pas les parcourir de nouveau. Fonctionne avec ou sans la surveillance du système de fichiers. Désactivé : la clé est retirée (votre config git globale s'applique de nouveau). Annulable. libgit2 ne s'en sert pas : il aide là où system git exécute le status ({page} > {operation})."
-tuning_hint = { one = "Ce dépôt suit {n} fichier : la surveillance du système de fichiers et le cache des fichiers non suivis ci-dessous peuvent accélérer un status.", other = "Ce dépôt suit {n} fichiers : la surveillance du système de fichiers et le cache des fichiers non suivis ci-dessous peuvent accélérer un status." }
+untracked_cache_help = "Écrit dans la config git de ce dépôt : core.untrackedCache = true permet à git status de se souvenir des dossiers sans nouveau fichier, pour ne pas les parcourir de nouveau. Fonctionne avec ou sans la surveillance du système de fichiers. Désactivé : la clé est retirée (votre config git globale s'applique de nouveau). Annulable. libgit2 ne s'en sert pas : il n'aide que là où Git système lit l'état ({page} > {operation})."
+tuning_hint = { one = "Ce dépôt suit {n} fichier : la surveillance du système de fichiers et le cache des fichiers non suivis ci-dessous peuvent accélérer git status.", other = "Ce dépôt suit {n} fichiers : la surveillance du système de fichiers et le cache des fichiers non suivis ci-dessous peuvent accélérer git status." }
 
 [settings_screen]
 title = "Paramètres - Tab : sections/paramètres │ Enter : modifier"
@@ -5559,8 +5559,8 @@ connecting = "connexion au démon de la session..."
 reconnecting = "reconnexion au démon de la session..."
 link_lost = "erreur : connexion au démon de la session perdue : {reason} - appuyez sur r pour réessayer"
 error_line = "erreur : {error}"
-optimistic_wait = "Non envoyé : {name} est affiché par avance pendant que {action} s'exécute. Réessayez une fois l'action terminée."
-optimistic_rolled_back = "{action} a échoué ; le changement affiché par avance a été annulé. {error}"
+optimistic_wait = "Non envoyé : {name} est affiché à l'avance pendant que {action} s'exécute. Réessayez une fois l'action terminée."
+optimistic_rolled_back = "{action} a échoué ; le changement affiché à l'avance a été annulé. {error}"
 folder_left_in_place = "Dossier {path} laissé en place : utilisé par un autre programme"
 unsaved_changes = "modifications non enregistrées dans {path} - enregistrez-les ou abandonnez-les d'abord"
 auto_fetching = { git = "fetch automatique de chaque distant...", local = "récupération automatique de chaque distant..." }

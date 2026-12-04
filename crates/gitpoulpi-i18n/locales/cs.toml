@@ -294,8 +294,8 @@ journal_outside = "Zaznamenávat změny provedené mimo GitPoulpi"
 journal_outside_help = { git = "Zapnuto: co shell nebo AI agent udělá s větvemi, tagy, stashi a HEADem, se objeví v historii vrácení jako provedené mimo GitPoulpi a Ctrl+Z to může vzít zpět. Úpravy souborů v pracovním stromu se nikdy nezachycují. Vyžaduje povolené Zpět.", local = "Zapnuto: co shell nebo AI agent udělá s větvemi, značkami, odloženými změnami a HEADem, se objeví v historii vrácení jako provedené mimo GitPoulpi a Ctrl+Z to může vzít zpět. Úpravy souborů v pracovním stromu se nikdy nezachycují. Vyžaduje povolené Zpět." }
 remember_tabs = "Pamatovat si karty"
 remember_tabs_help = "Zapnuto: karty otevřené při posledním ukončení relace se znovu otevřou při dalším spuštění. Vypnuto: spuštění začne na jedné kartě - repozitáři, na který bylo namířeno. Čte se jednou při startu; změna vyžaduje restart."
-optimistic_display = "Zobrazit změny refů hned"
-optimistic_display_help = "Smazání, přejmenování, vytvoření nebo posun (fast-forward) větve a vytvoření, přesun nebo smazání {$tags} ukáže výsledek dřív, než skončí, označený jako čekající (kurzívou), dokud nepřijde skutečný výsledek. Pokud akce selže, zobrazení se vrátí ke skutečnému stavu a stavový řádek to oznámí. Mezitím se akce na čekajícím refu odmítne s uvedením důvodu."
+optimistic_display = "Zobrazovat změny refů okamžitě"
+optimistic_display_help = { git = "Smazání, přejmenování, vytvoření nebo posun (fast-forward) větve a vytvoření, přesun nebo smazání tagů ukáže výsledek dřív, než akce skončí, označený jako čekající (kurzívou), dokud nepřijde skutečný výsledek. Pokud akce selže, zobrazení se vrátí ke skutečnému stavu a stavový řádek to oznámí. Mezitím se akce na čekajícím refu odmítne s uvedením důvodu.", local = "Smazání, přejmenování, vytvoření nebo posun (fast-forward) větve a vytvoření, přesun nebo smazání značek ukáže výsledek dřív, než akce skončí, označený jako čekající (kurzívou), dokud nepřijde skutečný výsledek. Pokud akce selže, zobrazení se vrátí ke skutečnému stavu a stavový řádek to oznámí. Mezitím se akce na čekajícím refu odmítne s uvedením důvodu." }
 radar_enabled = "Povolit Radar"
 radar_enabled_help = "Vypnuto: karta Radar, její příkazy i zkratka jsou skryté a na pozadí se pro ni nic nenačítá. Platí okamžitě."
 startup_tab_in_repo = "Karta při spuštění v repozitáři"
@@ -656,14 +656,14 @@ default_push_targets = "Další cíle {$push_noun} pro nové větve"
 default_push_targets_help = { git = "Jen tento repozitář. Zaškrtněte remote, na které nová větev kromě svého upstreamu také pushuje. Zkopírují se do větve, až poprvé dostane upstream (první push, který ho nastaví, nebo větev vytvořená ze vzdálené větve). Už existující větve se nemění: upravíte je v dialogu Remote dané větve.", local = "Jen tento repozitář. Zaškrtněte remote, na která se nová větev kromě svého upstreamu také odesílá. Zkopírují se do větve, až poprvé dostane upstream (první odeslání, které ho nastaví, nebo větev vytvořená ze vzdálené větve). Už existující větve se nemění: upravíte je v dialogu Remote dané větve." }
 default_push_targets_none = "(žádný remote není nastaven)"
 commit_graph_maintenance = "Udržovat soubor commit-graph aktuální"
-commit_graph_maintenance_help = "Zapisuje soubor commit-graph gitu (objects/info/commit-graph) každého otevřeného repozitáře, když chybí nebo zaostává za jeho větvemi, i po {$fetch_noun}: na pozadí, několik sekund poté, co GitPoulpi repozitář přečte, s nízkou prioritou, vždy jen jeden repozitář. Graf, celkový počet {$commits} a historie souboru velkého repozitáře ho pak čtou místo každého {$commit}. Repozitáře s core.commitGraph = false se to netýká. Vypnuto: GitPoulpi soubor nikdy nezapisuje (gc gitu to stále může udělat)."
+commit_graph_maintenance_help = "Zapisuje soubor commit-graph gitu (objects/info/commit-graph) každého otevřeného repozitáře, když chybí nebo zaostává za jeho větvemi, i po {$fetch_noun}: na pozadí, několik sekund poté, co GitPoulpi repozitář přečte, s nízkou prioritou, vždy jen jeden repozitář. Graf, celkový počet {$commit}ů a historie souboru velkého repozitáře pak čtou tento soubor místo procházení všech {$commit}ů. Repozitáře s core.commitGraph = false se to netýká. Vypnuto: GitPoulpi soubor nikdy nezapisuje (gc gitu to stále může udělat)."
 fsmonitor = "Sledování souborového systému (core.fsmonitor)"
-fsmonitor_help = "Zapisuje se do konfigurace gitu tohoto repozitáře: core.fsmonitor = true spustí sledování souborového systému vestavěné v gitu, malý proces na pozadí, který gitu říká, které soubory se změnily, takže status neprochází celý pracovní strom. Vyplatí se ve velkém repozitáři. Vypnuto: klíč se odstraní (znovu platí vaše globální konfigurace gitu). GitPoulpi sledování zastaví, než odstraní worktree. Lze vrátit zpět. libgit2 tuto volbu nepoužívá: pomáhá tam, kde status spouští system git ({page} > {operation})."
+fsmonitor_help = "Zapisuje se do konfigurace gitu tohoto repozitáře: core.fsmonitor = true spustí sledování souborového systému vestavěné v gitu, malý proces na pozadí, který gitu říká, které soubory se změnily, takže git status nemusí procházet celý pracovní strom. Vyplatí se ve velkém repozitáři. Vypnuto: klíč se odstraní (znovu platí vaše globální konfigurace gitu). GitPoulpi sledování zastaví, než odstraní worktree. Lze vrátit zpět. libgit2 tuto volbu nepoužívá: pomáhá jen tam, kde se stav načítá systémovým gitem ({page} > {operation})."
 fsmonitor_unavailable = "(s tímto gitem není k dispozici)"
 fsmonitor_unavailable_help = "Tento git nemá vestavěné sledování souborového systému: je potřeba git 2.36 nebo novější ve Windows a macOS, nebo sestavení pro Linux, které ho obsahuje (git version --build-options vypíše feature: fsmonitor--daemon)."
 untracked_cache = "Mezipaměť nesledovaných souborů (core.untrackedCache)"
-untracked_cache_help = "Zapisuje se do konfigurace gitu tohoto repozitáře: core.untrackedCache = true umožní statusu zapamatovat si, které složky neobsahovaly nové soubory, aby je znovu neprocházel. Funguje se sledováním souborového systému i bez něj. Vypnuto: klíč se odstraní (znovu platí vaše globální konfigurace gitu). Lze vrátit zpět. libgit2 tuto volbu nepoužívá: pomáhá tam, kde status spouští system git ({page} > {operation})."
-tuning_hint = { one = "Tento repozitář sleduje {n} soubor: sledování souborového systému a mezipaměť nesledovaných souborů níže mohou zrychlit status.", few = "Tento repozitář sleduje {n} soubory: sledování souborového systému a mezipaměť nesledovaných souborů níže mohou zrychlit status.", other = "Tento repozitář sleduje {n} souborů: sledování souborového systému a mezipaměť nesledovaných souborů níže mohou zrychlit status." }
+untracked_cache_help = "Zapisuje se do konfigurace gitu tohoto repozitáře: core.untrackedCache = true umožní git status zapamatovat si, které složky neobsahovaly nové soubory, aby je znovu neprocházel. Funguje se sledováním souborového systému i bez něj. Vypnuto: klíč se odstraní (znovu platí vaše globální konfigurace gitu). Lze vrátit zpět. libgit2 tuto volbu nepoužívá: pomáhá jen tam, kde se stav načítá systémovým gitem ({page} > {operation})."
+tuning_hint = { one = "Tento repozitář sleduje {n} soubor: sledování souborového systému a mezipaměť nesledovaných souborů níže mohou zrychlit git status.", few = "Tento repozitář sleduje {n} soubory: sledování souborového systému a mezipaměť nesledovaných souborů níže mohou zrychlit git status.", other = "Tento repozitář sleduje {n} souborů: sledování souborového systému a mezipaměť nesledovaných souborů níže mohou zrychlit git status." }
 
 [settings_screen]
 title = "Nastavení - Tab: sekce/nastavení │ Enter: změnit"
@@ -6482,14 +6482,14 @@ op_graph = "Načíst graf commitů"
 op_refresh = "Obnovit"
 op_refresh_after = "Obnovení po akci"
 refresh_after_detail = "{action}: od odpovědi po překreslení (čekání {wait} ms, čtení {reads} ms, použití a vykreslení {draw} ms)"
-op_git_calls = "Volání git: {action}"
+op_git_calls = "Volání gitu: {action}"
 git_call_line = "{operation} (backend {backend}): {ms} ms, {how}"
 git_call_libgit2 = "libgit2 {ms} ms"
 git_call_in_process = "v procesu ({backend}) {ms} ms"
 git_call_process = "{kind}: git {args} {ms} ms"
 git_call_cache = "mezipaměť daemonu"
-git_call_log_kept = "Log držený démonem, beze změny"
-git_call_log_prepended = { one = "Log držený démonem; nové {$commits} nahoře: {n}", few = "Log držený démonem; nové {$commits} nahoře: {n}", other = "Log držený démonem; nové {$commits} nahoře: {n}" }
+git_call_log_kept = "Log držený daemonem, beze změny"
+git_call_log_prepended = { one = "Log držený daemonem, {n} nový {$commit} navrchu", few = "Log držený daemonem, {n} nové {$commits} navrchu", other = "Log držený daemonem, {n} nových {$commit}ů navrchu" }
 git_call_unknown = "daemon neuvedl"
 op_fetch = "{$Fetch}"
 op_pull = "{$Pull}"

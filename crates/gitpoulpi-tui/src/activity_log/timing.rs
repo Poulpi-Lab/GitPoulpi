@@ -57,36 +57,10 @@ pub(crate) fn git_timings_on() -> bool {
     crate::daemon_link::git_timings_on()
 }
 
-/// How a backend's name reads in a line (`git2` is libgit2 with the system
-/// git behind it for what libgit2 cannot do).
-fn backend_text(step: &crate::daemon_link::TraceStep) -> String {
-    step.backend().unwrap_or("?").to_string()
-}
-
 /// One git call as a line: the operation, the backend, the round trip, and
-/// how it was answered (in process, each process with its arguments and
-/// duration, or the daemon's cache).
+/// how it was answered (shared with the desktop: `refresh_trace::call_line`).
 pub(crate) fn git_call_line(step: &crate::daemon_link::TraceStep) -> String {
-    use crate::daemon_link::CallPart;
-    let how: Vec<String> = step
-        .parts()
-        .into_iter()
-        .map(|part| match part {
-            CallPart::InProcess { backend, ms } if backend == "git2" => msg::git_call_libgit2(ms),
-            CallPart::InProcess { backend, ms } => msg::git_call_in_process(backend, ms),
-            CallPart::Process { kind, args, ms } => msg::git_call_process(kind, args, ms),
-            CallPart::Cache => msg::GIT_CALL_CACHE.get().to_string(),
-            CallPart::HeldLog { added: 0 } => msg::GIT_CALL_LOG_KEPT.get().to_string(),
-            CallPart::HeldLog { added } => msg::git_call_log_prepended(u64::from(added)),
-            CallPart::Unknown => msg::GIT_CALL_UNKNOWN.get().to_string(),
-        })
-        .collect();
-    msg::git_call_line(
-        format!("{:?}", step.command),
-        backend_text(step),
-        step.ms,
-        how.join("; "),
-    )
+    crate::daemon_link::refresh_trace::call_line(step)
 }
 
 /// Git timings: one git call answered. Every call goes to the application
@@ -129,14 +103,8 @@ pub(crate) fn refresh_trace(
     applied_at: std::time::Instant,
     drawn_at: std::time::Instant,
 ) {
-    use crate::daemon_link::refresh_trace::ms_between;
-    let total = ms_between(trace.answered_at, drawn_at);
-    let detail = msg::refresh_after_detail(
-        &trace.action,
-        trace.wait_ms(),
-        trace.reads_ms(),
-        ms_between(trace.read_at, drawn_at).max(ms_between(applied_at, drawn_at)),
-    );
+    let (total, detail) =
+        crate::daemon_link::refresh_trace::after_detail(trace, applied_at, drawn_at);
     let title = msg::OP_REFRESH_AFTER.get().to_string();
     let repo_text = super::repo_text(repo);
     tracing::info!(target: "git", repo = repo_text.as_str(), "{title} - {total} ms - {detail}");

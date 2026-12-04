@@ -163,14 +163,7 @@ portable-pty = "0.9"
 # A pty hands you a byte stream, not a screen. vt100 turns that stream
 # into a cell grid that carries colors and attributes, which is what
 # lets a test assert on styling and not just on characters.
-#
-# Pinned to 0.15, not the current 0.16: 0.16 requires `unicode-width
-# ^0.2.1` while ratatui 0.29 pins `unicode-width =0.2.0`, and cargo
-# cannot satisfy both -- the resolver fails outright rather than
-# duplicating the crate, because they are the same major. 0.15 depends
-# on unicode-width 0.1, a different major, so it coexists. Revisit when
-# ratatui relaxes that `=` pin.
-vt100 = "0.15"
+vt100 = "0.18"
 # Syntax highlighting for the built-in editor, with the
 # Sublime grammars and themes syntect ships compiled in. `regex-fancy` is
 # the pure-Rust regex engine: the default `regex-onig` links the Oniguruma

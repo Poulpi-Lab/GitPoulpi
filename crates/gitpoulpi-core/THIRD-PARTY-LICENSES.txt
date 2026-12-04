@@ -14,7 +14,7 @@ GitKraken is a trademark of its respective owner. GitPoulpi is an independent
 project, not affiliated with, endorsed or sponsored by it; the name is
 mentioned only to describe compatibility and inspiration.
 
-Cargo.lock sha256: f35013a0950f59d7f63f80df1a17d66ab896557a1477044186e0dd67f50bc5ee
+Cargo.lock sha256: bd1b76e3078f262db4cb4ca98b687b0b84b7db4907f1d1fe1baaa0d63d84c35c
 
 
 
@@ -1705,7 +1705,7 @@ option-ext 0.2.0 - Mozilla Public License 2.0
 3. RUST CRATES
 ############################################################################################
 
-508 crates, one per line: name version (license).
+506 crates, one per line: name version (license).
 
 adler2 2.0.1 (0BSD OR MIT OR Apache-2.0)
 aead 0.6.1 (MIT OR Apache-2.0)
@@ -2132,7 +2132,6 @@ unicode-ident 1.0.24 ((MIT OR Apache-2.0) AND Unicode-3.0)
 unicode-normalization 0.1.26 ((MIT OR Apache-2.0) AND Unicode-3.0)
 unicode-segmentation 1.13.3 (MIT OR Apache-2.0)
 unicode-truncate 2.0.1 (MIT OR Apache-2.0)
-unicode-width 0.1.14 (MIT OR Apache-2.0)
 unicode-width 0.2.3 (MIT OR Apache-2.0)
 universal-hash 0.6.1 (MIT OR Apache-2.0)
 untrusted 0.9.0 (ISC)
@@ -2141,9 +2140,8 @@ utf8_iter 1.0.4 (Apache-2.0 OR MIT)
 utf8parse 0.2.2 (Apache-2.0 OR MIT)
 uuid 1.26.1 (Apache-2.0 OR MIT)
 version_check 0.9.5 (MIT/Apache-2.0)
-vt100 0.15.2 (MIT)
-vte 0.11.1 (Apache-2.0 OR MIT)
-vte_generate_state_changes 0.1.2 (Apache-2.0 OR MIT)
+vt100 0.18.1 (MIT)
+vte 0.15.0 (Apache-2.0 OR MIT)
 vtparse 0.6.2 (MIT)
 walkdir 2.5.0 (Unlicense/MIT)
 want 0.3.1 (MIT)
@@ -2859,7 +2857,7 @@ ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, ryu 1.0.23, semver 1
 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.30.0, serde_json
 1.0.154, serde_urlencoded 0.7.1, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror
 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, typeid 1.0.3,
-unicode-ident 1.0.24, utf8parse 0.2.2, vte 0.11.1, vte_generate_state_changes 0.1.2
+unicode-ident 1.0.24, utf8parse 0.2.2, vte 0.15.0
 --------------------------------------------------------------------------------------------
 Apache License
                         Version 2.0, January 2004
@@ -3754,15 +3752,15 @@ scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys 2.17.0, share
 0.1.9, signal-hook 0.3.18, signal-hook-mio 0.2.5, signal-hook-registry 1.4.8, smallvec
 1.16.1, socket2 0.6.5, stable_deref_trait 1.2.1, stacker 0.1.25, syn 1.0.109, tar 0.4.46,
 tempfile 3.27.0, ucd-trie 0.1.7, unicase 2.10.0, unicode-normalization 0.1.26,
-unicode-segmentation 1.13.3, unicode-truncate 2.0.1, unicode-width 0.1.14, unicode-width
-0.2.3, url 2.5.9, uuid 1.26.1, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1,
-wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.128, wasm-bindgen-futures 0.4.78,
-wasm-bindgen-macro 0.2.128, wasm-bindgen-macro-support 0.2.128, wasm-bindgen-shared 0.2.128,
-web-sys 0.3.105, weezl 0.1.12, wit-bindgen 0.57.1, wl-clipboard-rs 0.9.3, x509-parser
-0.18.1, yasna 0.6.0, asn1-rs-impl 0.2.0 (its package has no license file: the same license's
-standard text), winapi-i686-pc-windows-gnu 0.4.0 (its package has no license file: the same
-license's standard text), winapi-x86_64-pc-windows-gnu 0.4.0 (its package has no license
-file: the same license's standard text)
+unicode-segmentation 1.13.3, unicode-truncate 2.0.1, unicode-width 0.2.3, url 2.5.9, uuid
+1.26.1, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12,
+wasm-bindgen 0.2.128, wasm-bindgen-futures 0.4.78, wasm-bindgen-macro 0.2.128,
+wasm-bindgen-macro-support 0.2.128, wasm-bindgen-shared 0.2.128, web-sys 0.3.105, weezl
+0.1.12, wit-bindgen 0.57.1, wl-clipboard-rs 0.9.3, x509-parser 0.18.1, yasna 0.6.0,
+asn1-rs-impl 0.2.0 (its package has no license file: the same license's standard text),
+winapi-i686-pc-windows-gnu 0.4.0 (its package has no license file: the same license's
+standard text), winapi-x86_64-pc-windows-gnu 0.4.0 (its package has no license file: the
+same license's standard text)
 --------------------------------------------------------------------------------------------
 Apache License
                         Version 2.0, January 2004
@@ -4277,7 +4275,7 @@ DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
 Used by: bit-vec 0.6.3, heck 0.5.0, unicode-normalization 0.1.26, unicode-segmentation
-1.13.3, unicode-width 0.1.14, unicode-width 0.2.3
+1.13.3, unicode-width 0.2.3
 --------------------------------------------------------------------------------------------
 Copyright (c) 2015 The Rust Project Developers
 
@@ -18047,7 +18045,7 @@ SOFTWARE.
 
 ============================================================================================
 Used by: unicode-normalization 0.1.26, unicode-segmentation 1.13.3, unicode-truncate 2.0.1,
-unicode-width 0.1.14, unicode-width 0.2.3
+unicode-width 0.2.3
 --------------------------------------------------------------------------------------------
 Licensed under the Apache License, Version 2.0
 <LICENSE-APACHE or
@@ -18180,7 +18178,7 @@ licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 <LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
 
 ============================================================================================
-Used by: utf8parse 0.2.2, vte 0.11.1, vte_generate_state_changes 0.1.2
+Used by: utf8parse 0.2.2, vte 0.15.0
 --------------------------------------------------------------------------------------------
 Copyright (c) 2016 Joe Wilm
 
@@ -18262,7 +18260,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: vt100 0.15.2
+Used by: vt100 0.18.1
 --------------------------------------------------------------------------------------------
 The MIT License (MIT)
 

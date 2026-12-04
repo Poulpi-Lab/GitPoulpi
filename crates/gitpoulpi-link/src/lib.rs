@@ -140,6 +140,7 @@ pub mod no_repository;
 pub mod oid_text;
 pub mod op_warnings;
 pub mod open_in;
+pub mod optimistic_refs;
 pub mod path_lookup;
 #[cfg(feature = "hosting")]
 pub mod pr_seed;
@@ -277,6 +278,7 @@ pub use client::{
     WorkingDiffOutcome,
     FIRST_LOAD_LATER,
     HISTORY_PAGE,
+    STATUS_SCOPE,
     SUBMODULES_SCOPE,
 };
 #[cfg(feature = "test-support")]

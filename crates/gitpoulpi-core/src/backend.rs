@@ -29,6 +29,18 @@ pub trait GitBackend: Send + Sync {
     /// Short implementation name (`"git2"` or `"system"`), for diagnostics.
     fn name(&self) -> &'static str;
 
+    /// Which implementation walks an all-refs, unfiltered-by-path [`log`]
+    /// in `repo` (`"git2"` or `"system"`): the two order commits of equal
+    /// dates differently, so a Log derived from an earlier one must know
+    /// whose ordering it extends. A router answers for the backend the Log
+    /// is routed to.
+    ///
+    /// [`log`]: GitBackend::log
+    fn log_engine(&self, repo: &RepoRef) -> &'static str {
+        let _ = repo;
+        self.name()
+    }
+
     // -- read --
     /// Finds the repository enclosing `path` and describes it.
     ///
@@ -73,6 +85,17 @@ pub trait GitBackend: Send + Sync {
     /// commit's text, so it stays cheap on a very large history. An unborn
     /// repository is `0`. Read-only; nothing to journal.
     fn count_commits(&self, repo: &RepoRef, opts: &LogOptions) -> Result<u64>;
+
+    /// The commits `ids`, each exactly as [`log`](GitBackend::log) gives it
+    /// (with `use_mailmap` as `LogOptions::use_mailmap`), in the order asked,
+    /// without walking history: what the targeted Log refresh puts on top of
+    /// the Log it holds. An id that is no commit is an error.
+    fn commit_nodes(
+        &self,
+        repo: &RepoRef,
+        ids: &[crate::domain::Oid],
+        use_mailmap: bool,
+    ) -> Result<Vec<crate::domain::CommitNode>>;
     fn diff(&self, repo: &RepoRef, target: DiffTarget) -> Result<Vec<FileDiff>>;
     /// The files [`diff`](Self::diff) lists for the same `target` - same
     /// paths, same statuses, same order - as cheaply as the backend can

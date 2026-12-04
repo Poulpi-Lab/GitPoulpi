@@ -338,6 +338,7 @@ pub(crate) fn apply_live_settings(
             live_settings::install_date_patterns(&config.ui);
             live_settings::install_auto_prune(config.general.auto_prune);
             live_settings::install_auto_prune_tags(config.general.auto_prune_tags);
+            gitpoulpi_link::optimistic_refs::set_enabled(config.general.optimistic_display);
             crate::build_features::install_radar_enabled(config.general.radar_enabled);
             live_settings::install_minimap(config.ui.minimap);
             live_settings::install_diff_intraline(config.ui.diff_intraline);

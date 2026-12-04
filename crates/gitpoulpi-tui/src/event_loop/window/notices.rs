@@ -96,6 +96,7 @@ impl WindowState {
                 };
             }
             let line = gitpoulpi_i18n::msg::window::error_line(&err);
+            self.last_action_error = Some((err.clone(), std::time::Instant::now()));
             // A reported failure: this line is clickable (its entry).
             self.last_message = Some(crate::activity_log::status_error::claim(line));
             // The split editor waits for the answer: a refusal keeps it open
@@ -351,5 +352,36 @@ impl WindowState {
             _ => None,
         };
         self.remote_ui.reap_ticket(confirming);
+        self.say_rolled_back_refs();
+    }
+
+    /// A ref action shown in advance failed: the refs are already shown as
+    /// they are again (the link dropped it); the status line says so, with
+    /// the error. The error reaches the window on its own channel, possibly a
+    /// frame later than the rollback: the line waits for it (a moment at
+    /// most), so the error line does not replace it.
+    fn say_rolled_back_refs(&mut self) {
+        if let Some(label) = self.link.take_rolled_back_refs().pop() {
+            self.rolled_back_ref = Some((label, std::time::Instant::now()));
+        }
+        let Some((label, at)) = &self.rolled_back_ref else {
+            return;
+        };
+        // An error from before this rollback belongs to another action.
+        let error = self
+            .last_action_error
+            .as_ref()
+            .filter(|(_, when)| when.elapsed() < Duration::from_secs(5))
+            .map(|(e, _)| e.clone());
+        if error.is_none() && at.elapsed() < Duration::from_secs(2) {
+            return;
+        }
+        self.last_action_error = None;
+        let error = error.unwrap_or_default();
+        self.last_message = Some(gitpoulpi_i18n::msg::window::optimistic_rolled_back(
+            label.trim_end_matches('\u{2026}').trim_end_matches("..."),
+            error,
+        ));
+        self.rolled_back_ref = None;
     }
 }

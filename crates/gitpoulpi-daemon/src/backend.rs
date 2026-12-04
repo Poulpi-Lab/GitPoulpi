@@ -386,6 +386,10 @@ impl GitBackend for RoutedBackend {
     fn name(&self) -> &'static str {
         self.slot(self.main()).name()
     }
+    fn log_engine(&self, repo: &RepoRef) -> &'static str {
+        self.slot(self.kind_for(Some(repo), OperationFamily::Log))
+            .log_engine(repo)
+    }
     fn discover(&self, path: &Path) -> Result<DiscoveredRepo> {
         self.route(None, OperationFamily::Repository).discover(path)
     }
@@ -406,6 +410,7 @@ impl GitBackend for RoutedBackend {
         // Both implementations count with system git; the in-process count
         // is `log.commit_count`'s, answered by the daemon itself.
         Log => fn count_commits(&self, repo: &RepoRef, opts: &LogOptions) -> Result<u64>;
+        Log => fn commit_nodes(&self, repo: &RepoRef, ids: &[Oid], use_mailmap: bool) -> Result<Vec<CommitNode>>;
         Log => fn commit_stats(&self, repo: &RepoRef, ids: &[Oid]) -> Result<Vec<CommitStat>>;
         Log => fn commit_messages(&self, repo: &RepoRef, query: &CommitMessagesQuery) -> Result<CommitMessages>;
         Log => fn reflog(&self, repo: &RepoRef, refname: &str, skip: usize, limit: usize) -> Result<ReflogPage>;

@@ -103,6 +103,9 @@ pub struct Activity {
     /// The rename pairs of the latest status (`rename_pairs`): which paths a
     /// staging or discard of one row must bring along.
     rename_pairs: Mutex<crate::rename_pairs::RenamePairs>,
+    /// Ref actions shown in advance (`optimistic_refs`, the
+    /// `general.optimistic_display` setting).
+    pending_refs: Mutex<crate::optimistic_refs::PendingRefs>,
     inner: Mutex<Inner>,
 }
 
@@ -333,6 +336,58 @@ impl Activity {
         if crate::client::is_optimistic(action) {
             self.lock().optimistic.push(action.clone());
         }
+        self.pending_refs()
+            .submitted(action, action.activity_label());
+    }
+
+    fn pending_refs(&self) -> std::sync::MutexGuard<'_, crate::optimistic_refs::PendingRefs> {
+        self.pending_refs.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Why `action` cannot be sent now: it names a ref still shown in
+    /// advance. The text says which ref and which action it waits for.
+    pub fn pending_refusal(&self, action: &Action) -> Option<String> {
+        self.pending_refs()
+            .refusal(action)
+            .map(|(name, label)| gitpoulpi_i18n::msg::window::optimistic_wait(name, label))
+    }
+
+    /// The link started operation `op` for `action`.
+    pub fn pending_started(&self, action: &Action, op: u64) {
+        self.pending_refs().started(action, op);
+    }
+
+    /// Operation `op` was answered (after [`Self::end`]).
+    pub fn pending_finished(&self, op: u64, ok: bool) {
+        let generation = self.generation();
+        self.pending_refs().finished(op, ok, generation);
+        crate::redraw::poke();
+    }
+
+    /// A refresh started at `generation` brought the real refs.
+    pub fn pending_confirm(&self, generation: u64) {
+        self.pending_refs().confirm(generation);
+    }
+
+    /// Moves whenever what the refs view shows in advance changes.
+    pub fn pending_generation(&self) -> u64 {
+        self.pending_refs().generation()
+    }
+
+    /// `real` as shown with the pending ref actions, and the pending refs.
+    pub fn pending_view(
+        &self,
+        real: &[gitpoulpi_core::domain::Ref],
+    ) -> Option<(
+        Vec<gitpoulpi_core::domain::Ref>,
+        Vec<crate::optimistic_refs::RefKey>,
+    )> {
+        self.pending_refs().view(real)
+    }
+
+    /// The labels of the ref actions taken back since the last call.
+    pub fn take_rolled_back(&self) -> Vec<String> {
+        self.pending_refs().take_rolled_back()
     }
 
     /// Registers a transfer (push, pull, fetch, LFS transfer) about to be

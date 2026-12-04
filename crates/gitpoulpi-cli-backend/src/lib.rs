@@ -22,6 +22,7 @@ mod history;
 mod history_ops;
 mod index_scan;
 mod journal_ops;
+pub mod kept;
 #[cfg(feature = "lfs")]
 mod lfs;
 #[cfg(not(feature = "lfs"))]
@@ -196,6 +197,14 @@ impl GitBackend for SystemGitBackend {
     }
     fn count_commits(&self, repo: &RepoRef, opts: &LogOptions) -> Result<u64> {
         count::count_commits(repo, opts)
+    }
+    fn commit_nodes(
+        &self,
+        repo: &RepoRef,
+        ids: &[Oid],
+        use_mailmap: bool,
+    ) -> Result<Vec<CommitNode>> {
+        log::commit_nodes(repo, ids, use_mailmap)
     }
     fn ref_snapshot(&self, repo: &RepoRef, scope: &RefScope) -> Result<RefSnapshot> {
         journal_ops::ref_snapshot(repo, scope)

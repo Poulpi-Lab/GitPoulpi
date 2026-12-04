@@ -21,6 +21,7 @@ mod repo;
 mod reword;
 mod snapshot_ops;
 mod staging;
+pub mod walk_inputs;
 
 use std::path::{Path, PathBuf};
 
@@ -182,6 +183,14 @@ impl GitBackend for Git2Backend {
         } else {
             self.fallback.log(repo, opts)
         }
+    }
+    fn commit_nodes(
+        &self,
+        repo: &RepoRef,
+        ids: &[Oid],
+        use_mailmap: bool,
+    ) -> Result<Vec<CommitNode>> {
+        reads::commit_nodes(repo, ids, use_mailmap)
     }
     fn count_commits(&self, repo: &RepoRef, opts: &LogOptions) -> Result<u64> {
         // System git by default (`log.commit_count`; the daemon calls

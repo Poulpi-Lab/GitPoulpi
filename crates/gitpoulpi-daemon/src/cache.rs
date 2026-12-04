@@ -72,6 +72,10 @@ pub struct ReadCache {
     stats: Mutex<HashMap<(RepoId, Oid), CommitStat>>,
     /// The workspace search's per-repository indexes (`search.rs`).
     pub(crate) search: crate::search::SearchIndexes,
+    /// The Logs held for the targeted Log refresh (`log_carry`). Not
+    /// dropped by [`ReadCache::invalidate`]: each answer is checked against
+    /// the refs themselves.
+    pub(crate) log_carry: crate::log_carry::LogCarry,
 }
 
 /// Commit stats kept in all (~40 bytes each); the map is cleared past this.
@@ -92,6 +96,7 @@ impl ReadCache {
             misses: AtomicU64::new(0),
             stats: Mutex::new(HashMap::new()),
             search: crate::search::SearchIndexes::default(),
+            log_carry: crate::log_carry::LogCarry::default(),
         }
     }
 
@@ -152,6 +157,26 @@ impl ReadCache {
         if_none_match: Option<u64>,
         compute: impl FnOnce() -> Result<Value, E>,
     ) -> Result<Cached, E> {
+        self.get_or_compute_json_if_none_match(repo, key, if_none_match, || {
+            // A `Value` always serializes; `null` is the unreachable fallback.
+            compute().map(|value| {
+                serde_json::to_vec(&value)
+                    .unwrap_or_else(|_| b"null".to_vec())
+                    .into()
+            })
+        })
+    }
+
+    /// [`Self::get_or_compute_if_none_match`] for a `compute` that hands
+    /// the serialized answer over itself (the targeted Log, `log_carry`,
+    /// can answer with bytes it already holds).
+    pub fn get_or_compute_json_if_none_match<E>(
+        &self,
+        repo: &RepoId,
+        key: ReadKey,
+        if_none_match: Option<u64>,
+        compute: impl FnOnce() -> Result<Arc<[u8]>, E>,
+    ) -> Result<Cached, E> {
         let fingerprint = fingerprint(Path::new(&repo.0), self.racy_window);
         let key = (repo.clone(), key);
         if let Some(fp) = fingerprint {
@@ -166,11 +191,7 @@ impl ReadCache {
             }
         }
         self.misses.fetch_add(1, Ordering::Relaxed);
-        let value = compute()?;
-        // A `Value` always serializes; `null` is the unreachable fallback.
-        let json: Arc<[u8]> = serde_json::to_vec(&value)
-            .unwrap_or_else(|_| b"null".to_vec())
-            .into();
+        let json = compute()?;
         let etag = gitpoulpi_ipc::etag::of(&json);
         if let Some(fp) = fingerprint {
             let mut entries = self.entries.lock().unwrap();

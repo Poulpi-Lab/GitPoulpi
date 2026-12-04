@@ -122,12 +122,13 @@ fn read_trace(
         calls: spawns
             .into_iter()
             .map(|s| gitpoulpi_ipc::trace::GitCall {
-                kind: gitpoulpi_cli_backend::SPAWN_KIND.to_string(),
+                kind: s.kind.to_string(),
                 args: s.args,
                 us: micros(s.took),
             })
             .collect(),
         cached: false,
+        targeted: None,
     }
 }
 
@@ -153,6 +154,10 @@ pub async fn run(
 ) -> Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
     let port = listener.local_addr()?.port();
+    // Object reads of the system backend go to a `git cat-file` kept running
+    // per repository (`gitpoulpi_cli_backend::kept`): this daemon stops them
+    // around every mutation and transfer, and at shutdown.
+    gitpoulpi_cli_backend::kept::enable();
     let _ = port_tx.send(port);
     // Where a credential helper of this daemon's grants finds it, published
     // or not (ADR-0010, decision 21); gone when this function returns.
@@ -226,6 +231,7 @@ async fn drain(
     drop(inflight_tx);
     let _ = tokio::time::timeout(DRAIN_TIMEOUT, inflight_rx.recv()).await;
     crate::journal::flush_pending();
+    gitpoulpi_cli_backend::kept::stop_all();
 }
 
 /// What a connection needs for the daemon-control requests (`Hello`,
@@ -488,7 +494,15 @@ async fn handle_connection(
         stop,
     ));
 
+    // The repositories this connection asked about: their kept `cat-file`
+    // stops when it closes (a tab or window closed; another one restarts it).
+    let mut touched: std::collections::HashSet<RepoId> = std::collections::HashSet::new();
     while let Some(Work { mut request, job }) = work_rx.recv().await {
+        if let Some(repo) = &request.repo {
+            if !touched.contains(repo) {
+                touched.insert(repo.clone());
+            }
+        }
         // The session name a transfer's credential grant is served under is
         // this daemon's own, never one the client wrote: a client could name
         // another session's daemon, and the helper's lookup trusts it.
@@ -617,6 +631,13 @@ async fn handle_connection(
             };
             let admitted = received.elapsed();
             let started = std::time::Instant::now();
+            // No kept `cat-file` while a mutation runs: it holds pack files
+            // open, which a repack (`gc --auto` after a commit or a fetch)
+            // could not delete on Windows.
+            let _kept = repo
+                .as_ref()
+                .filter(|_| acquired.is_some())
+                .map(|r| gitpoulpi_cli_backend::kept::hold(std::path::Path::new(&r.0)));
             let dispatched = if acquired.is_none() {
                 Ok(canceled_dispatch(
                     job.as_ref(),
@@ -804,6 +825,9 @@ async fn handle_connection(
 
     reader.abort();
     writer_task.abort();
+    for repo in touched {
+        gitpoulpi_cli_backend::kept::stop(std::path::Path::new(&repo.0));
+    }
 
     // Windows this connection attached stay known for a short grace, so a
     // TUI restarting into another tab keeps the intents it had not answered.
@@ -877,7 +901,10 @@ fn run_admitted(
                 });
                 let result = tokio::task::spawn_blocking(move || {
                     let name = backend.name();
-                    traced_work(traced, name, || {
+                    // How a Log read was answered (`log_carry`), from this
+                    // thread, for the trace.
+                    let _ = crate::log_carry::take_last();
+                    let (reply, mut read_trace) = traced_work(traced, name, || {
                         if request.command == OperationKind::Search {
                             return crate::search::reply(&cache, &backend, &request);
                         }
@@ -887,7 +914,19 @@ fn run_admitted(
                             ));
                         }
                         dispatch_cached_reply(&cache, backend.as_ref(), &request)
-                    })
+                    });
+                    if let (Some(t), Some(answer)) =
+                        (&mut read_trace, crate::log_carry::take_last())
+                    {
+                        t.targeted = match answer {
+                            crate::log_carry::Answer::Same => Some(0),
+                            crate::log_carry::Answer::Prepended(n) => {
+                                Some(u32::try_from(n).unwrap_or(u32::MAX))
+                            }
+                            crate::log_carry::Answer::Full => None,
+                        };
+                    }
+                    (reply, read_trace)
                 })
                 .await
                 .map(|(reply, mut read_trace)| {
@@ -920,6 +959,11 @@ fn run_admitted(
                     None => Some(lock.lock_owned().await),
                 };
                 let started = std::time::Instant::now();
+                // A fetch can repack: no kept `cat-file` meanwhile (see the
+                // exclusive path).
+                let _kept = held
+                    .as_ref()
+                    .map(|_| gitpoulpi_cli_backend::kept::hold(std::path::Path::new(&repo.0)));
                 let mut result = if held.is_some() {
                     if let Some(job) = &job {
                         job.running();
@@ -1421,6 +1465,7 @@ mod tests {
                 us: 1000,
             }],
             cached: false,
+            targeted: None,
         };
         for trace in [None, Some(traced)] {
             let mut raw = Vec::new();

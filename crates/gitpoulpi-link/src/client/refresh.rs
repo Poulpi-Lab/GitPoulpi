@@ -67,6 +67,13 @@ pub const SUBMODULES_SCOPE: ChangeScope = ChangeScope::WORKTREES
     .union(ChangeScope::REFS)
     .union(ChangeScope::WORKTREE);
 
+/// What can change the status (the working tree and index): a scope outside
+/// it (a branch delete, a tag, a remote, a config key) does not re-read it.
+/// A checkout or a reset carries the default scope, which has all of it.
+pub const STATUS_SCOPE: ChangeScope = ChangeScope::INDEX
+    .union(ChangeScope::WORKTREE)
+    .union(ChangeScope::CONFLICTS);
+
 /// What follows the first paint, as a second outcome.
 pub const FIRST_LOAD_LATER: ChangeScope = ChangeScope::WORKTREES.union(ChangeScope::LFS);
 
@@ -179,7 +186,10 @@ pub(super) async fn collect_refresh(
     // One snapshot for the whole refresh: the Log below is read under it and
     // the outcome says which generation that was.
     let (log_filter_gen, hidden) = log_filter.snapshot();
-    let status_fut = conn.call::<WorkingTree>(OperationKind::Status, serde_json::json!({}));
+    let status_fut = gated(
+        scope.intersects(STATUS_SCOPE),
+        conn.call::<WorkingTree>(OperationKind::Status, serde_json::json!({})),
+    );
     let log_limit = refresh_limit(log_depth);
     let log_ms = std::sync::atomic::AtomicU64::new(0);
     let log_inner = gated_hashed(
@@ -422,7 +432,9 @@ pub(super) async fn collect_refresh(
         stashes: stashes_hash,
         lfs: lfs.as_ref().map(|_| debug_hash(&lfs)),
     };
-    let status_hash = json_hash(&status_result);
+    let status_hash = scope
+        .intersects(STATUS_SCOPE)
+        .then(|| json_hash(&status_result));
     let parts = PartHashes {
         status: status_hash,
         head: refs_hash.map(|_| head_hash(&refs_result)),

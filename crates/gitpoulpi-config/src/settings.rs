@@ -77,6 +77,7 @@ pub const LIVE_KEYS: &[&str] = &[
     "general.undo_enabled",
     "general.journal_outside",
     "general.conflict_detection",
+    "general.optimistic_display",
     "conflict_prevention.default_list",
     "general.dev_mode",
     "general.auto_stash",

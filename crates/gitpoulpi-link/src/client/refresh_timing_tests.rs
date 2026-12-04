@@ -246,6 +246,130 @@ async fn a_network_action_costs_one_refresh() {
     t.link.stop().await;
 }
 
+/// A change that cannot touch the working tree or the index (a branch
+/// delete: `RepoChanged` with the refs and the log) refreshes without a
+/// status read; one that can (a stage) still reads it. A fake daemon counts
+/// the `Status` requests and answers every mutation with the scope the real
+/// one gives. Falsified by sending the status read whatever the scope
+/// (`collect_refresh`): the branch delete's refresh reads it.
+#[tokio::test]
+async fn a_ref_only_change_reads_no_status() {
+    let fixture = gitpoulpi_testkit::FixtureRepoBuilder::new()
+        .unwrap()
+        .commit("initial")
+        .unwrap()
+        .build();
+    let repo = fixture.repo_ref();
+    let repo_id = repo.id.clone();
+    let statuses = Arc::new(AtomicUsize::new(0));
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let port = listener.local_addr().unwrap().port();
+    {
+        let statuses = Arc::clone(&statuses);
+        tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let (mut read_half, write_half) = stream.into_split();
+            let write_half = Arc::new(AsyncMutex::new(write_half));
+            while let Ok(Some(request)) = read_message::<_, Request>(&mut read_half).await {
+                let write_half = Arc::clone(&write_half);
+                let statuses = Arc::clone(&statuses);
+                let repo_id = repo_id.clone();
+                tokio::spawn(async move {
+                    let scope = match request.command {
+                        OperationKind::BranchDelete => {
+                            Some(OperationKind::BranchDelete.traits().scope)
+                        }
+                        OperationKind::StageAll => Some(OperationKind::StageAll.traits().scope),
+                        _ => None,
+                    };
+                    let result = match request.command {
+                        OperationKind::Hello | OperationKind::LfsStatus => {
+                            Err(gitpoulpi_ipc::ResponseError {
+                                message: "not in this fake".into(),
+                                unsupported: true,
+                                kind: None,
+                                detail: None,
+                                context: None,
+                                auth_required: false,
+                            })
+                        }
+                        OperationKind::Status => {
+                            statuses.fetch_add(1, Ordering::SeqCst);
+                            Ok(serde_json::to_value(WorkingTree::default()).unwrap())
+                        }
+                        OperationKind::Log => {
+                            Ok(serde_json::to_value(CommitGraph::default()).unwrap())
+                        }
+                        OperationKind::BranchDelete | OperationKind::StageAll => {
+                            Ok(serde_json::Value::Null)
+                        }
+                        OperationKind::SshCommand
+                        | OperationKind::RebaseState
+                        | OperationKind::OperationState
+                        | OperationKind::IndexLock => Ok(serde_json::Value::Null),
+                        OperationKind::RepoConfig => Ok(serde_json::json!({})),
+                        OperationKind::JournalState => Ok(serde_json::to_value(
+                            gitpoulpi_core::domain::JournalState::default(),
+                        )
+                        .unwrap()),
+                        _ => Ok(serde_json::json!([])),
+                    };
+                    let mut write = write_half.lock().await;
+                    let reply = ServerMessage::Response(Response {
+                        request_id: request.id,
+                        result,
+                        warnings: Vec::new(),
+                        trace: None,
+                    });
+                    write_message(&mut *write, &reply).await.unwrap();
+                    if let Some(scope) = scope {
+                        let event = ServerMessage::Event(Event::RepoChanged {
+                            repo: repo_id,
+                            scope,
+                        });
+                        write_message(&mut *write, &event).await.unwrap();
+                    }
+                });
+            }
+        });
+    }
+    let t = start_link_polling(
+        gitpoulpi_ipc::Endpoint::new(port, None),
+        "status-scope-test",
+        repo,
+        Duration::from_secs(3600),
+    );
+    // The first load's two outcomes.
+    for _ in 0..2 {
+        assert!(recv_within(&t.outcome_rx, Duration::from_secs(30))
+            .await
+            .is_some());
+    }
+    let after = |action: Action| {
+        let statuses = Arc::clone(&statuses);
+        let t = &t;
+        async move {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            while t.outcome_rx.try_recv().is_ok() {}
+            let before = statuses.load(Ordering::SeqCst);
+            t.action_tx.send((None, action)).unwrap();
+            let outcome = recv_within(&t.outcome_rx, Duration::from_secs(30))
+                .await
+                .expect("the refresh after the action");
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            (outcome.scope, statuses.load(Ordering::SeqCst) - before)
+        }
+    };
+    let (scope, reads) = after(Action::BranchDelete("old".into())).await;
+    assert!(!scope.intersects(STATUS_SCOPE), "{scope:?}");
+    assert_eq!(reads, 0, "a branch delete read the status");
+    let (_, reads) = after(Action::StageAll).await;
+    assert_eq!(reads, 1, "a stage must read the status");
+    t.link.stop().await;
+}
+
 // ---------------------------------------------------------------------------
 // The bench
 // ---------------------------------------------------------------------------
@@ -374,6 +498,8 @@ fn timing_len() -> u64 {
 
 struct Scenario {
     name: &'static str,
+    /// Run just before the action is sent (a commit stages a file first).
+    prepare: Option<Box<dyn Fn()>>,
     action: Action,
     /// Whether a delivered outcome shows the action's result.
     done: Box<dyn Fn(&RefreshOutcome) -> bool>,
@@ -398,12 +524,37 @@ fn scenarios(work: &Path) -> Vec<Scenario> {
     };
     vec![
         Scenario {
+            // On `main`, which `ahead` and `behind` grow from: the new commit
+            // is not on top of the Log, so it is a full read (proof fails).
+            name: "commit under other branches",
+            prepare: Some(Box::new({
+                let work = work.to_path_buf();
+                move || {
+                    std::fs::write(work.join("bench-commit.txt"), "bench\n").unwrap();
+                    git(&work, &["add", "bench-commit.txt"]);
+                }
+            })),
+            action: Action::Commit {
+                message: "bench commit".into(),
+                amend: false,
+                no_verify: true,
+                push: false,
+            },
+            done: Box::new(|o| {
+                o.log_result
+                    .as_ref()
+                    .is_ok_and(|g| g.nodes.first().is_some_and(|n| n.summary == "bench commit"))
+            }),
+        },
+        Scenario {
             name: "delete local branch",
+            prepare: None,
             action: Action::BranchDelete("topic-250".into()),
             done: Box::new(|o| has_ref(o, local("topic-250")) == Some(false)),
         },
         Scenario {
             name: "delete remote branch (network)",
+            prepare: None,
             action: Action::BranchDeleteRemote {
                 remote: "origin".into(),
                 name: "topic-500".into(),
@@ -413,6 +564,7 @@ fn scenarios(work: &Path) -> Vec<Scenario> {
         },
         Scenario {
             name: "push (network)",
+            prepare: None,
             action: Action::Push {
                 remote: "origin".into(),
                 opts: PushOptions {
@@ -424,6 +576,7 @@ fn scenarios(work: &Path) -> Vec<Scenario> {
         },
         Scenario {
             name: "fast-forward",
+            prepare: None,
             action: Action::FastForward {
                 branch: "behind".into(),
                 target: behind_target,
@@ -432,6 +585,35 @@ fn scenarios(work: &Path) -> Vec<Scenario> {
                 commits: 1,
             },
             done: Box::new(ff),
+        },
+        Scenario {
+            // On a branch whose tip is the newest commit: the usual case,
+            // the new commit is put on top of the held Log.
+            name: "commit on the newest tip",
+            prepare: Some(Box::new({
+                let work = work.to_path_buf();
+                move || {
+                    git(&work, &["checkout", "-q", "-b", "fresh", "main"]);
+                    git(
+                        &work,
+                        &["commit", "-q", "--allow-empty", "-m", "fresh base"],
+                    );
+                    std::thread::sleep(Duration::from_millis(1100));
+                    std::fs::write(work.join("fresh.txt"), "fresh\n").unwrap();
+                    git(&work, &["add", "fresh.txt"]);
+                }
+            })),
+            action: Action::Commit {
+                message: "fresh commit".into(),
+                amend: false,
+                no_verify: true,
+                push: false,
+            },
+            done: Box::new(|o| {
+                o.log_result
+                    .as_ref()
+                    .is_ok_and(|g| g.nodes.first().is_some_and(|n| n.summary == "fresh commit"))
+            }),
         },
     ]
 }
@@ -456,8 +638,15 @@ async fn bench_one(backend: Arc<dyn GitBackend>, label: &str, commits: usize) {
         if !scenario.name.contains(only.as_str()) {
             continue;
         }
+        if let Some(prepare) = &scenario.prepare {
+            prepare();
+            // The poll that sees the staged file, out of the window.
+            tokio::time::sleep(Duration::from_millis(2500)).await;
+            while t.outcome_rx.try_recv().is_ok() {}
+        }
         // Right after a poll, so the 2 s poll does not land in the window.
         let mark = timing_len();
+        let spawns_before = gitpoulpi_cli_backend::total_spawn_count();
         let sent = Instant::now();
         t.action_tx.send((None, scenario.action.clone())).unwrap();
         let mut delivered = 0;
@@ -488,6 +677,7 @@ async fn bench_one(backend: Arc<dyn GitBackend>, label: &str, commits: usize) {
         }
         // Anything else the action caused (a second refresh) shows up here.
         tokio::time::sleep(Duration::from_millis(400)).await;
+        let spawned = gitpoulpi_cli_backend::total_spawn_count() - spawns_before;
         let lines = timing_since(mark);
         let refreshes = lines
             .iter()
@@ -505,13 +695,14 @@ async fn bench_one(backend: Arc<dyn GitBackend>, label: &str, commits: usize) {
             .unwrap_or(0.0);
         let shown_ms = shown.map(|d| d.as_secs_f64() * 1000.0);
         println!(
-            "{label:7} {:32} submit->shown {:>8} | daemon op {:>7.1} ms | completion->shown {:>8} | refreshes run {} | outcomes {}",
+            "{label:7} {:32} submit->shown {:>8} | daemon op {:>7.1} ms | completion->shown {:>8} | refreshes run {} | outcomes {} | git processes {}",
             scenario.name,
             shown_ms.map_or("never".into(), |ms| format!("{ms:.1} ms")),
             ran_ms,
             shown_ms.map_or("-".into(), |ms| format!("{:.1} ms", ms - ran_ms)),
             refreshes,
             delivered + std::iter::from_fn(|| t.outcome_rx.try_recv().ok()).count(),
+            spawned,
         );
         for line in lines
             .iter()

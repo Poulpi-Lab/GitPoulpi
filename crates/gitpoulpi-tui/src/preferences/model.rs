@@ -112,6 +112,8 @@ pub(super) enum PrefAction {
     RepoPage(RpButton),
     /// A button of the SSH & credentials page.
     RepoAuth(super::repo_auth_page::RaButton),
+    /// A button of the Git backend page.
+    GitBackend(gitpoulpi_app::settings::git_backend::GbButton),
 }
 
 /// A painted chip: (field, chip, line in the field, column, width).

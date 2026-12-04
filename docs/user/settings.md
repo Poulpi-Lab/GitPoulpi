@@ -611,6 +611,25 @@ chips `${file}` `${dir}` `${name}` `${repo}` and **Test with a sample image**;
 resets the list. Until you edit it, the list holds the editors installed on
 this machine and the system's default app. Every change applies at once.
 
+### Git backend
+
+Which implementation does the git work (`gitpoulpi ui show settings git-backend`;
+`[git_backend]` in `config.toml`). Every change applies to the next operation:
+there is no daemon to restart.
+
+| Option | What it does |
+|---|---|
+| **Main backend** | **libgit2** (the default) works inside GitPoulpi and starts no process for most reads; it still hands what it cannot do exactly like git to system git. **System git** runs the `git` program installed on your computer. **Reset to default** goes back to libgit2 (and clears the older `general.default_backend`). |
+| **Total commit count** | Read-only: how the status line counts the commits, chosen on [Log & graph](#log--graph) (**Count the total commits with**). |
+| **Operations both backends can do** | One row per family: open and create repositories, status, log and graph, diff, blame, file contents and trees, branch/tag/remote lists, conflict lists and prediction, stage and unstage, commit, branches, tags, reset, reword and amend, repository settings and remote URLs, undo snapshots. Each is **Inherit main** (the default), **libgit2** or **System git**; picking **Inherit main** resets the row. The note under a row says when libgit2 still hands the work to system git because it would get it wrong (an LFS repository, commit hooks, finishing a merge, a file filter, hunk staging, mixed and hard reset...): that stays true whatever you choose. **Reset all operations** puts every row back on Inherit main. |
+| **Operations only system git can do** | Listed grayed, **System git only**, each with the reason: network (fetch, pull, push, clone), checkout, merge, rebase, cherry-pick and revert, stash, worktrees, submodules, history rewrite and commit split, Git LFS, patches and partial discards, file history, patch-id equivalence, adding/renaming/removing remotes, resolving conflicts, sparse checkout, ignore/attributes/line endings, interrupted operations and recovery. |
+
+A repository can choose its own main backend on its
+[Git & encoding](#repo-specific-git--encoding) page. `gitpoulpi config set
+git_backend.main system-git` and `gitpoulpi config set
+git_backend.operations.status libgit2` do the same from the command line (and
+from an agent, through the MCP `config_set` tool).
+
 ### Conflict prevention
 
 The global part of proactive conflict detection (`gitpoulpi ui show settings conflict-prevention-global`); a repository's own page is
@@ -630,7 +649,7 @@ The global part of proactive conflict detection (`gitpoulpi ui show settings con
 
 | Option | What it does |
 |---|---|
-| **Git backend** | `git2` (libgit2, the default) or `system` (your installed `git`). Global. It applies to daemons started after the change. |
+| **Git backend** | This repository's own main Git backend: **(inherited)** (the main backend of [Git backend](#git-backend)), **libgit2** or **System git**. It also wins over the operations chosen on the Git backend page; what only system git can do, and what libgit2 would get wrong, still use system git. Applies to the next operation (`[preferences.git_backend]` in `repo-state.toml`). |
 | **Pull button** | What the Pull button does: merge (fast-forward if possible), fast-forward only, or rebase. Global. The `▾` items do not change it. |
 | **Push button** | **direct** pushes at once; **ask** shows the remote menu first. Global. |
 | **Check every remote before a push** | On by default (`git.push_group_preflight`). Before a push of a branch that has extra push targets, looks at every remote first (a quick query, plus a download from that remote only when it differs), so a problem on the third remote shows before the first push starts. Off: pushes to each remote in turn and reports what happened. Global. |

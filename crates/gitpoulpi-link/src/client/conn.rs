@@ -320,7 +320,7 @@ async fn ensure_daemon_unlocked(
         gitpoulpi_config::update_lock::now_secs(),
     )?;
 
-    // `general.default_backend` (plus the `GITPOULPI_*` env layer), resolved
+    // The Git backend settings (`git_backend.*`, read live per request), built
     // through the same `gitpoulpi_daemon` factory the CLI uses: otherwise
     // which backend served a repo would depend on whether a TUI or a CLI
     // started its daemon first. The fallback is defensive only: `run`

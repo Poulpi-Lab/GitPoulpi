@@ -12,7 +12,7 @@ use super::*;
 #[cfg(test)]
 pub(super) use gitpoulpi_app::settings::pages::tables;
 pub(super) use gitpoulpi_app::settings::pages::{
-    Entry as Row, AGENTS, APPEARANCE, CONFLICT_GLOBAL, DIFF_EDITOR, GENERAL, IMAGES,
+    Entry as Row, AGENTS, APPEARANCE, CONFLICT_GLOBAL, DIFF_EDITOR, GENERAL, GIT_BACKEND, IMAGES,
     IMAGES_EDITORS_ONLY, INTEGRATIONS, KEYBOARD, LAUNCHER, LOG_GRAPH, OPEN_IN, SYNC, SYNC_REWRITE,
 };
 
@@ -23,6 +23,7 @@ impl PreferencesState {
         let mut pool = self.general_rows();
         pool.extend(self.ui_rows());
         pool.extend(self.editor_rows());
+        pool.extend(self.git_backend_rows());
         pool.extend(self.installation_rows());
         pool.extend(self.launcher_rows());
         #[cfg(feature = "mcp")]
@@ -92,6 +93,21 @@ impl PreferencesState {
             fields.splice(at + 1..at + 1, self.conflict_global_fields());
         }
         fields
+    }
+
+    /// The Git backend page: the choice rows of its table, with the reset
+    /// buttons, the notes and the families only system git implements placed
+    /// by the shared `git_backend::assemble`.
+    pub(super) fn git_backend_fields(&self) -> Vec<Field> {
+        gitpoulpi_app::settings::git_backend::assemble(
+            self.picked(GIT_BACKEND),
+            &self.config,
+            |f| match f.target {
+                Target::Global(key) => Some(key),
+                _ => None,
+            },
+            Field::from,
+        )
     }
 
     pub(super) fn sync_fields(&self) -> Vec<Field> {

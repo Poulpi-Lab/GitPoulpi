@@ -91,14 +91,19 @@ pub fn native_path_hashes(repo: &RepoRef, paths: &[String]) -> Result<Vec<PathHa
 }
 
 pub struct Git2Backend {
-    fallback: SystemGitBackend,
+    fallback: std::sync::Arc<SystemGitBackend>,
 }
 
 impl Git2Backend {
     pub fn new() -> Self {
-        Self {
-            fallback: SystemGitBackend::new(),
-        }
+        Self::with_system(std::sync::Arc::new(SystemGitBackend::new()))
+    }
+
+    /// A backend whose fallback is `system`: the daemon's per-operation
+    /// routing hands system git's share of the requests to that same
+    /// instance, so both paths share its probes.
+    pub fn with_system(system: std::sync::Arc<SystemGitBackend>) -> Self {
+        Self { fallback: system }
     }
 }
 
@@ -115,9 +120,7 @@ impl Git2Backend {
     /// A backend that behaves as if `git-lfs` is not installed (see
     /// `SystemGitBackend::without_lfs`).
     pub fn without_lfs() -> Self {
-        Self {
-            fallback: SystemGitBackend::without_lfs(),
-        }
+        Self::with_system(std::sync::Arc::new(SystemGitBackend::without_lfs()))
     }
 }
 
@@ -756,7 +759,7 @@ impl GitBackend for Git2Backend {
             .await
     }
     async fn clone(&self, url: &str, dest: &Path, opts: &CloneOptions) -> Result<RepoRef> {
-        self.fallback.clone(url, dest, opts).await
+        GitBackend::clone(&*self.fallback, url, dest, opts).await
     }
     /// Forwarded rather than reimplemented on libgit2's own
     /// `RemoteCallbacks::transfer_progress`: `clone` is already

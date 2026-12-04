@@ -31,6 +31,23 @@ pub const ENV_PREFIX: &str = "GITPOULPI_";
 /// remember to update a doc.
 pub const LIVE_KEYS: &[&str] = &[
     "general.default_backend",
+    "git_backend.main",
+    "git_backend.operations.repository",
+    "git_backend.operations.status",
+    "git_backend.operations.log",
+    "git_backend.operations.diff",
+    "git_backend.operations.blame",
+    "git_backend.operations.files",
+    "git_backend.operations.refs",
+    "git_backend.operations.conflicts",
+    "git_backend.operations.stage",
+    "git_backend.operations.commit",
+    "git_backend.operations.branches",
+    "git_backend.operations.tags",
+    "git_backend.operations.reset",
+    "git_backend.operations.reword",
+    "git_backend.operations.config",
+    "git_backend.operations.snapshots",
     "general.initial_commits_in_graph",
     "general.lazy_load_commits_in_graph",
     "general.commits_per_lazy_page",
@@ -382,6 +399,19 @@ impl Settings {
                 .insert("general.default_backend".to_string(), Source::Flag);
         }
 
+        // The older key, set by the environment or `--backend`, outranks a
+        // `git_backend.main` that only the file sets: a higher layer wins
+        // whichever of the two names it uses.
+        let legacy = settings.source_of("general.default_backend");
+        let main = settings.source_of("git_backend.main");
+        let higher = |s: Source| matches!(s, Source::Env | Source::Flag);
+        if higher(legacy) && !higher(main) {
+            settings.config.git_backend.main = Some(settings.config.general.default_backend.into());
+            settings
+                .overridden
+                .insert("git_backend.main".to_string(), legacy);
+        }
+
         Ok(settings)
     }
 
@@ -701,3 +731,7 @@ mod tests {
         assert_eq!(settings.source_of("ui.mouse_enabled"), Source::Env);
     }
 }
+
+#[cfg(test)]
+#[path = "settings_git_backend_tests.rs"]
+mod git_backend_tests;

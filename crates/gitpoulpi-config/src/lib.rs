@@ -61,25 +61,20 @@ pub use repo_data::{
     repo_data_file_with, user_data_folder_name, RepoDataLocation, DEFAULT_REPO_DATA_LOCATION,
     LEGACY_DIR_NAME,
 };
-pub use schema::{default_clone_root, home_dir, CLONE_START_LAST, CLONE_START_URL};
 pub use schema::{
-    pixel_range, CommitColumnMode, CommitColumnPref, DesktopColumn, DesktopColumnWidths,
-    DesktopConfig, DesktopRepoConfig, DesktopUiConfig, MenuBarPref, COMMIT_COLUMN_PART_NAMES,
-    COMMIT_COLUMN_PART_PX, DESKTOP_ONLY_KEYS,
-};
-pub use schema::{
-    read_quantity, AutoCrlf, AutoStashMode, AvatarFallback, AvatarPlacement, AvatarSources,
-    BaseList, BaseOrigin, BlameSide, ColorDepth, ColumnResize, CommitCountMethod, ComposerFiles,
-    ConflictPreventionConfig, CredentialsConfig, DefaultBackend, DialogGeometry, DiffLayout,
-    DisplayUnit, EditorConfig, EditorEol, EolMode, GeneralConfig, GitConfig, GraphColorization,
-    GraphLaneBackground, GraphRenderer, GraphRowTintStrength, HostingInstance, HttpsMode,
-    ImagePixelatedFrom, ImageProtocol, ImageTextFallback, InstallationConfig, InstallationEntry,
-    Kind, KittyKeyboard, LauncherBuild, LegacyDiffViewMode, LogColumnsLayout, LogConfig, LogLevel,
-    McpConfig, McpTls, MergeConfig, PrTerminology, PrivacyConfig, Profile, PullButtonMode,
-    PushBehavior, ReposConfig, ResolvedBases, RetentionUnit, RewriteConfig, SearchConfig,
-    SessionConfig, SidebarSectionsScope, SshConfig, StartupTab, StatusbarPosition, TabDirFollow,
-    TabsPosition, TextCursor, ToolbarAlign, ToolbarPosition, UiBefore, UiConfig, UiLanguage,
-    UpdateChannel, UpdateMode, UpdatesConfig, BASE_SOURCE_DEFAULT, BASE_SOURCE_LIST,
+    backend_kind_for, read_quantity, AutoCrlf, AutoStashMode, AvatarFallback, AvatarPlacement,
+    AvatarSources, BackendKind, BaseList, BaseOrigin, BlameSide, ColorDepth, ColumnResize,
+    CommitCountMethod, ComposerFiles, ConflictPreventionConfig, CredentialsConfig, DefaultBackend,
+    DialogGeometry, DiffLayout, DisplayUnit, EditorConfig, EditorEol, EolMode, GeneralConfig,
+    GitBackendConfig, GitConfig, GraphColorization, GraphLaneBackground, GraphRenderer,
+    GraphRowTintStrength, HostingInstance, HttpsMode, ImagePixelatedFrom, ImageProtocol,
+    ImageTextFallback, InstallationConfig, InstallationEntry, Kind, KittyKeyboard, LauncherBuild,
+    LegacyDiffViewMode, LogColumnsLayout, LogConfig, LogLevel, McpConfig, McpTls, MergeConfig,
+    OperationBackend, OperationBackends, OperationFamily, PrTerminology, PrivacyConfig, Profile,
+    PullButtonMode, PushBehavior, ReposConfig, ResolvedBases, RetentionUnit, RewriteConfig,
+    SearchConfig, SessionConfig, SidebarSectionsScope, SshConfig, StartupTab, StatusbarPosition,
+    TabDirFollow, TabsPosition, TextCursor, ToolbarAlign, ToolbarPosition, UiBefore, UiConfig,
+    UiLanguage, UpdateChannel, UpdateMode, UpdatesConfig, BASE_SOURCE_DEFAULT, BASE_SOURCE_LIST,
     BASE_SOURCE_OWN, DEFAULT_BLAME_WIDTH, DEFAULT_COMMITS_PER_LAZY_PAGE, DEFAULT_EDITOR_TAB_SIZE,
     DEFAULT_HOSTING_REFRESH_MINUTES, DEFAULT_INITIAL_COMMITS_IN_GRAPH, DEFAULT_LOG_RETENTION_DAYS,
     DEFAULT_MAX_COMMITS_IN_GRAPH, DEFAULT_MERGE_SIDE_BY_SIDE_MIN_WIDTH, DEFAULT_MOUSE_SCROLL_LINES,
@@ -91,6 +86,12 @@ pub use schema::{
     MINUTES_OR_HOURS, MIN_BLAME_WIDTH, MIN_COMMITS_PER_LAZY_PAGE, MIN_EDITOR_TAB_SIZE,
     MIN_INITIAL_COMMITS_IN_GRAPH, MIN_MERGE_SIDE_BY_SIDE_MIN_WIDTH, MIN_MOUSE_SCROLL_LINES,
     SCRIPT_TIMEOUT_UNITS, SCRIPT_TOTAL_TIMEOUT_UNITS, THEME_SYSTEM,
+};
+pub use schema::{default_clone_root, home_dir, CLONE_START_LAST, CLONE_START_URL};
+pub use schema::{
+    pixel_range, CommitColumnMode, CommitColumnPref, DesktopColumn, DesktopColumnWidths,
+    DesktopConfig, DesktopRepoConfig, DesktopUiConfig, MenuBarPref, COMMIT_COLUMN_PART_NAMES,
+    COMMIT_COLUMN_PART_PX, DESKTOP_ONLY_KEYS,
 };
 pub use session_name::{
     default_session_name, default_session_name_from_root, list_session_port_files,
@@ -145,6 +146,11 @@ pub struct Config {
     pub integrations: Vec<Integration>,
     #[serde(default)]
     pub git: GitConfig,
+    /// Which implementation answers each family of operations:
+    /// `git_backend.main`, `[git_backend.operations]`. See
+    /// [`GitBackendConfig`].
+    #[serde(default)]
+    pub git_backend: GitBackendConfig,
     #[serde(default)]
     pub hosting: Vec<HostingInstance>,
     #[serde(default)]
@@ -288,6 +294,34 @@ impl Config {
     /// caller's to say (the TUI passes its active workspace; the CLI and MCP
     /// take `--workspace`/`GITPOULPI_WORKSPACE` and never guess from
     /// membership, since a repository can be in several workspaces).
+    /// The main Git backend in force: `git_backend.main`, else the older
+    /// `general.default_backend` (still read, so a file written before the
+    /// Git backend page keeps its choice), else libgit2. `Settings` folds an
+    /// environment variable or `--backend` for the older key into
+    /// `git_backend.main`, so this is the whole ladder.
+    pub fn git_backend_main(&self) -> BackendKind {
+        self.git_backend
+            .main
+            .unwrap_or_else(|| self.general.default_backend.into())
+    }
+
+    /// Which kind answers `family` for a repository whose own override is
+    /// `repo` (`None` outside a repository), with `pin` (a `--backend` the
+    /// daemon was started with) in place of the main backend.
+    pub fn git_backend_for(
+        &self,
+        family: OperationFamily,
+        repo: Option<&GitBackendConfig>,
+        pin: Option<BackendKind>,
+    ) -> BackendKind {
+        backend_kind_for(
+            family,
+            pin.unwrap_or_else(|| self.git_backend_main()),
+            &self.git_backend.operations,
+            repo,
+        )
+    }
+
     pub fn profile_for(&self, workspace: Option<WorkspaceDefault<'_>>) -> Option<&Profile> {
         workspace
             .filter(|w| w.repo_is_member)
@@ -511,6 +545,31 @@ pub fn set_in_file(path: &Path, key: &str, value: &str) -> Result<serde_json::Va
         },
     )?;
     config.get(key)
+}
+
+/// Removes the dotted key `key` from the `config.toml` document at `path`
+/// (and any table it leaves empty), leaving every other key as the file had
+/// it: "back to the default" for a setting whose default is "not in the
+/// file" (`git_backend.main`, a `[git_backend.operations]` choice). A key the
+/// file does not hold is not an error. The edited document is validated
+/// before anything is written, like [`set_in_file`].
+pub fn unset_in_file(path: &Path, key: &str) -> Result<()> {
+    // Refuse a key the schema does not know, as `set_in_file` does.
+    Config::default().get(key)?;
+    split::edit_config_document(
+        path,
+        key,
+        |document| {
+            remove_dotted(document, key);
+            Ok(())
+        },
+        |err| Error::BadValue {
+            key: key.to_string(),
+            value: "<unset>".to_string(),
+            expected: err.to_string(),
+        },
+    )
+    .map(|_| ())
 }
 
 /// Replaces a whole array-of-tables section (`[[profiles]]`,

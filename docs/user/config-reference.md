@@ -46,7 +46,7 @@ The sections below say which file each one is in. Examples that show a table
 | Another folder | `GITPOULPI_CONFIG_DIR=<dir>` moves the whole config folder (the files, `sessions/`, the daemon port files): a portable install, a test, or an agent kept away from your own settings. |
 | Precedence | built-in default, then `config.toml` (`tui.toml` for the keys it owns), then the `GITPOULPI_*` variable, then a command-line flag. Highest wins. A wrong value (a misspelled choice in the file, a bad variable) is an error, never silently ignored. |
 | Variables | Uppercase the key and turn dots into underscores: `general.auto_prune` is `GITPOULPI_GENERAL_AUTO_PRUNE`. Only for keys GitPoulpi actually reads (not the ones marked *not used* below, nor lists such as `ui.log_columns_hidden`). |
-| Flags | `--backend git2\|system` overrides `general.default_backend` for a daemon that command starts. |
+| Flags | `--backend git2\|system` sets the main Git backend (`git_backend.main`) of a daemon that command starts, whatever the files say. |
 | Tokens and keys | Never in this file. Hosting tokens and AI API keys go to your system credential helper (Git Credential Manager, libsecret / `pass`, Keychain); the file only holds a reference (`token_ref`). Without a helper, saving a token fails with a message and the token lasts for the session only. |
 
 ```
@@ -68,7 +68,7 @@ applies at once (or at the next refresh, fetch or Settings close).
 
 | Key | Default | Values and effect |
 |---|---|---|
-| `general.default_backend` | `"git2"` | `git2` (libgit2, falling back to the `git` program for staging, merge, rebase, stash and network) or `system` (the installed `git` only). A running daemon keeps its backend: **restart** it (`gitpoulpi daemon restart`). |
+| `general.default_backend` | `"git2"` | The older spelling of the main Git backend: `git2` or `system`. Still read when `git_backend.main` is not set (and its variable or `--backend` still win over a `git_backend.main` in the file). Settings writes `git_backend.main` and removes this key. See [`[git_backend]`](#git_backend-which-implementation-does-the-git-work). |
 | `general.auto_stash` | `"ask"` | When local changes block a checkout, pull, merge or rebase: `ask` (a dialog in the TUI; the CLI and MCP fail and name `--autostash`), `always` (stash, run, pop) or `never` (refuse). See [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | The auto-stash also takes untracked files. |
 | `general.initial_commits_in_graph` | `5000` | Commits the Log loads first (at least 500). Higher costs memory and drawing time on huge repositories. |
@@ -336,6 +336,53 @@ The merge conflict editor ([Resolving merge conflicts](merge-conflicts.md)). Set
 | `credentials.https_mode` | `"credential_helper"` | HTTPS authentication for fetch, pull, push, clone: `credential_helper` (git's), `prompt` (ignore helpers; git asks on a terminal, so it fails in the background daemon), `none` (public remotes only). Old `encrypted_file` values read as `credential_helper`. |
 | `ssh.key_type` | `"ed25519"` | Type made by *Generate key pair*: `ed25519`, `rsa` (4096 bits), `ecdsa` (NIST P-256); the file is `gitpoulpi_<type>`. SSH itself always uses your ssh-agent and ssh config. |
 | `ssh.private_key_path`, `ssh.public_key_path` | unset | Recorded by *Generate key pair*. When `ssh.private_key_path` is set, fetch, pull, push and clone run git with `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes`; `ssh.public_key_path` does the same (ssh picks the matching agent key) when the private path is empty. A `GIT_SSH_COMMAND`/`GIT_SSH` in the environment or a `core.sshCommand` in git config (the per-repository pin, `gitpoulpi ssh-command set --key`) wins. Read before each transfer, so changes apply to the next one. |
+
+## `[git_backend]` (which implementation does the git work)
+
+Settings > **Git backend**. Live: the daemon reads these with every request, so a
+change applies to the next operation without a restart (a `--backend` flag the
+daemon was started with still wins for the main backend).
+
+```toml
+[git_backend]
+main = "system-git"           # absent: general.default_backend, else libgit2
+
+[git_backend.operations]
+status = "libgit2"            # absent or "inherit": the main backend
+```
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `git_backend.main` | unset (libgit2) | `libgit2` (in process, no process for most reads; it still hands what it cannot do exactly like git to the `git` program) or `system-git` (the installed `git`). The older words `git2` and `system` are accepted. |
+| `git_backend.operations.repository` | `"inherit"` | Opening and creating repositories (no repository yet, so a repository's own choice does not apply). |
+| `git_backend.operations.status` | `"inherit"` | Status and the rebase state. libgit2 still uses `git` in an LFS repository and while a rebase is in progress. |
+| `git_backend.operations.log` | `"inherit"` | The Log, commit messages and stats, reflog, mailmap names. libgit2 still uses `git` for a path-filtered log. The total commit count is `log.commit_count`. |
+| `git_backend.operations.diff` | `"inherit"` | Diffs. libgit2 still uses `git` for working-tree and index diffs in an LFS repository. |
+| `git_backend.operations.blame` | `"inherit"` | Blame. |
+| `git_backend.operations.files` | `"inherit"` | File contents, tree listings, tree search, LFS pointer lists. |
+| `git_backend.operations.refs` | `"inherit"` | Branch, tag, remote, stash, worktree and submodule lists; revision lookup, merge bases, ahead/behind. |
+| `git_backend.operations.conflicts` | `"inherit"` | Conflict lists and stages, conflict prediction. Once there are conflicts, listing them and the 3-way merge of a file use `git`. |
+| `git_backend.operations.stage` | `"inherit"` | Stage, unstage, discard. Hunks and lines, and everything in an LFS repository, use `git`. |
+| `git_backend.operations.commit` | `"inherit"` | Commit. With commit hooks, or when finishing a merge, cherry-pick or revert, libgit2 hands the commit to `git`. |
+| `git_backend.operations.branches` | `"inherit"` | Create, rename, delete, set upstream, fast-forward. Fast-forwarding the checked-out branch, and everything in an LFS repository, use `git`. |
+| `git_backend.operations.tags` | `"inherit"` | Create, delete, annotate, move tags. |
+| `git_backend.operations.reset` | `"inherit"` | Reset: only `soft` is done by libgit2; `mixed` and `hard` always use `git`. |
+| `git_backend.operations.reword` | `"inherit"` | Reword and amend. |
+| `git_backend.operations.config` | `"inherit"` | The repository's git config, its SSH command, remote URLs (a remote with no URL yet uses `git`). |
+| `git_backend.operations.snapshots` | `"inherit"` | The undo history's snapshots; the undo history itself tries libgit2 first whatever is chosen. |
+
+Each `git_backend.operations.*` key takes `inherit`, `libgit2` or `system-git`.
+Network operations, checkout, merge, rebase, cherry-pick and revert, stash,
+worktrees, submodules, history rewrite, Git LFS, patches, file history, patch-id
+equivalence, adding/renaming/removing remotes, conflict resolution, sparse
+checkout, ignore/attribute edits and recovery have no key: only `git` does them
+(Settings lists them grayed, with the reason). The words are an enum, not a
+switch, so another implementation can be added later without changing what an
+existing file means.
+
+A repository overrides these in its `repo-state.toml` (`[preferences.git_backend]`,
+same shape). Strongest first: the repository's choice for the operation, the
+repository's `main`, the global choice for the operation, the global `main`.
 
 ## `[[integrations]]` (hosting and issue trackers)
 
@@ -721,6 +768,7 @@ it never shows as a change. Written by the TUI and the CLI; you rarely edit it.
 |---|---|---|
 | `[preferences] encoding` | Overrides `git.default_encoding` here | Settings > Git & encoding |
 | `[preferences] lfs_enabled` | Overrides `git.lfs_enabled` here | Settings > Git & encoding |
+| `[preferences.git_backend]` | `main` and `[preferences.git_backend.operations]`: this repository's own Git backend choices, the shape of [`[git_backend]`](#git_backend-which-implementation-does-the-git-work); they win over the global ones | Settings > Git & encoding (**Git backend**, the main one) |
 | `[preferences] profile` | The `[[profiles]]` id that signs commits here; absent means `general.active_profile` | the toolbar's profile combobox, **Repository: Change Profile...** |
 | `[preferences] autocrlf`, `eol` | *Not used yet* | Settings > Git & encoding |
 | `[preferences] push_after_commit` | Push the branch to its upstream after each commit (off when absent) | Settings > Repo-specific settings > Commit |

@@ -227,8 +227,8 @@ fn real_main() {
 
 const TUI_BACKEND_FLAG_HELP: &str =
     "--backend applies to gitpoulpi's subcommands, not to the TUI. Set \
-     general.default_backend in config.toml (`gitpoulpi config set general.default_backend \
-     git2`) or export GITPOULPI_GENERAL_DEFAULT_BACKEND.";
+     git_backend.main in config.toml (`gitpoulpi config set git_backend.main \
+     libgit2`, or Settings > Git backend) or export GITPOULPI_GIT_BACKEND_MAIN.";
 
 /// Runs the whole precedence ladder (built-in defaults -> config.toml ->
 /// `GITPOULPI_*` -> command-line flags) and hands back the one piece the
@@ -239,7 +239,7 @@ const TUI_BACKEND_FLAG_HELP: &str =
 /// without saying so, would be a silent bug.
 fn resolve_backend(overrides: &Overrides) -> DefaultBackend {
     match Settings::resolve(ConfigPaths::discover().as_ref(), overrides) {
-        Ok(settings) => settings.config().general.default_backend,
+        Ok(settings) => settings.config().git_backend_main().legacy(),
         Err(err) => {
             eprintln!("gitpoulpi: {err}");
             std::process::exit(1);
@@ -392,7 +392,7 @@ fn run_daemon_command(
             // Built through `gitpoulpi_daemon::backend_for` rather than
             // named here, so this long-lived daemon and the short-lived
             // ones the CLI and TUI embed can never disagree about which
-            // implementation `general.default_backend` selects.
+            // main backend `git_backend.main` (or `--backend`) selects.
             let backend = gitpoulpi_daemon::backend_for(selection);
             let daemon = gitpoulpi_daemon::Daemon::new(session);
             // Its log lines go to the same day file the window reads.

@@ -143,6 +143,24 @@ push_behavior = "direct"
 push_group_preflight = true
 merge_fast_forward = "never"
 
+[git_backend.operations]
+repository = "inherit"
+status = "inherit"
+log = "inherit"
+diff = "inherit"
+blame = "inherit"
+files = "inherit"
+refs = "inherit"
+conflicts = "inherit"
+stage = "inherit"
+commit = "inherit"
+branches = "inherit"
+tags = "inherit"
+reset = "inherit"
+reword = "inherit"
+config = "inherit"
+snapshots = "inherit"
+
 [mcp]
 enabled = true
 bind = "127.0.0.1:8808"

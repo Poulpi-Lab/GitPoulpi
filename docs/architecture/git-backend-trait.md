@@ -11,6 +11,23 @@ default methods, so it is explicit and in one file. Nothing reads this
 document at runtime; `GitBackend::name()` (`"git2"` / `"system"`) replaced the
 old `CapabilitySet`. Update the matrix when a dispatch changes.
 
+**Routing per operation family (Settings > Git backend).** A daemon does not
+serve from one implementation: `gitpoulpi_daemon::backend::RoutedBackend`
+holds a `Git2Backend` and the `SystemGitBackend` it decorates (one shared
+instance) and sends each method to one of them by its `OperationFamily`
+(`gitpoulpi_config::schema::git_backend`), as chosen by `[git_backend]` in
+`config.toml` and a repository's `[preferences.git_backend]`, re-read when
+their file changes (`RECHECK`, a `stat` each). The method-to-family table is
+the `routed!` block in `crates/gitpoulpi-daemon/src/backend.rs`. Routing never
+bypasses the matrix below: a family routed to libgit2 reaches `Git2Backend`,
+whose correctness fallbacks (LFS, hooks, sequencer commits, path filters)
+still hand those cases to system git; the families libgit2 does not implement
+(`OperationFamily::LOCKED`) always go to system git. A new trait method needs a
+family in the `routed!` block (the impl does not compile without it), and a
+new libgit2-native operation a family that is not locked. The contract suite
+also runs against a router with half the families forced the other way
+(`crates/gitpoulpi-daemon/tests/contract_routed.rs`).
+
 ## Capability matrix (`Git2Backend`)
 
 | Operation | Dispatch | Why |

@@ -24,6 +24,7 @@ pub fn page_of(page: SettingsPage) -> Page {
         P::DiffEditor | P::Editor => Page::DiffEditor,
         P::OpenIn => Page::OpenIn,
         P::Images => Page::Images,
+        P::GitBackend => Page::GitBackend,
         P::KeyboardMouse | P::KeyboardShortcuts => Page::Keybindings,
         P::Sequences => Page::Sequences,
         P::GitEncoding => Page::GitAndEncoding,

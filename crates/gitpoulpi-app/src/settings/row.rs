@@ -46,6 +46,8 @@ pub enum Action {
     RepoAuth(super::repo_auth::RaButton),
     /// A button of the Workflow page ([`super::workflow`]).
     Workflow(super::workflow::WfButton),
+    /// A button of the Git backend page ([`super::git_backend`]).
+    GitBackend(super::git_backend::GbButton),
     /// A page-level button of the Open in or Images editor list
     /// ([`super::lists::editors`]).
     Editor(

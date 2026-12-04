@@ -26,6 +26,10 @@ impl PreferencesState {
         if let Some(field) = key.strip_prefix("installation.") {
             return self.write_installation(field, value);
         }
+        // The Git backend page removes a key for Inherit (`git_backend_page`).
+        if key.starts_with("git_backend.") {
+            return self.write_git_backend(key, value);
+        }
         // `mcp.port` is not a stored key: it is the port of `mcp.bind`.
         let bind;
         let (key, value) = if key == "mcp.port" {
@@ -317,6 +321,15 @@ impl PreferencesState {
             Target::Sequence(t) => self.seq_commit_choice(t, next),
             Target::RepoPage(t) => self.conflict_commit_choice(t, next),
             Target::RepoAuth(t) => self.ra_commit_choice(t, next),
+            Target::Repo(RepoField::GitBackend) => {
+                // Index 0 is "(inherited)"; the daemon reads it with the next
+                // request.
+                gitpoulpi_app::settings::git_backend::set_repo_choice(
+                    &mut self.repo_state.preferences,
+                    next,
+                );
+                self.write_repo_state();
+            }
             Target::Repo(field) => {
                 // Index 0 is "(inherited)", i.e. clear the override.
                 // `core.autocrlf` / `core.eol` are git's own repository

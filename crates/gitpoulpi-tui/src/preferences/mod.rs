@@ -69,6 +69,7 @@ mod editor_close;
 mod field_layout;
 mod fields;
 mod fields_ui;
+mod git_backend_page;
 pub(crate) use fields_ui::{language_choices, language_options};
 pub(crate) use launcher_alias::ToolsButton;
 #[cfg(test)]
@@ -939,6 +940,7 @@ impl PreferencesState {
             PrefSection::LogGraph => self.log_graph_fields(),
             PrefSection::DiffEditor => self.diff_editor_fields(),
             PrefSection::OpenIn | PrefSection::Images => Vec::new(),
+            PrefSection::GitBackend => self.git_backend_fields(),
             PrefSection::GitAndEncoding => self.git_fields(),
             PrefSection::RepoAi => self.repo_ai_fields(),
             PrefSection::Workflow => Vec::new(),

@@ -312,8 +312,8 @@ pub(crate) fn open_lfs_install_page() -> String {
 /// the window's own flags (`ui.ref_tree`, `ui.graph_show_stashes`,
 /// `ui.ref_connector`, `ui.avatars`) go through the `&mut` parameters.
 ///
-/// `general.default_backend` is deliberately not here: a live daemon's
-/// backend cannot be swapped under its subscribed clients.
+/// The Git backend settings (`git_backend.*`) are not here: the daemon
+/// reads them itself with every request (`gitpoulpi_daemon::backend`).
 /// `ui.mouse_enabled` is not either: capture mode is entered once, outside
 /// the loop. Both say so in their field's help text.
 #[allow(clippy::too_many_arguments)]

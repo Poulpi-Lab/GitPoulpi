@@ -14,8 +14,8 @@
 
 use super::{Action, Btn, Control, Row, Target};
 use gitpoulpi_config::{
-    BaseList, BaseOrigin, Config, ConflictPreventionConfig, DefaultBackend, PullButtonMode,
-    PushBehavior, BASE_SOURCE_DEFAULT, BASE_SOURCE_LIST, BASE_SOURCE_OWN,
+    BaseList, BaseOrigin, Config, ConflictPreventionConfig, PullButtonMode, PushBehavior,
+    BASE_SOURCE_DEFAULT, BASE_SOURCE_LIST, BASE_SOURCE_OWN,
 };
 use gitpoulpi_core::domain::conflict_prevention::parse_base_globs;
 use gitpoulpi_core::domain::{normalize_sparse_dirs, LfsRepoStatus, MergeFastForward, SparseState};
@@ -58,6 +58,10 @@ pub enum RepoField {
     /// Git page: the remote at this index of the repository's remotes is an
     /// extra push target of new branches (`default_push_targets`).
     PushTarget(usize),
+    /// Git page: this repository's own main Git backend
+    /// (`git_backend.main` of `[preferences.git_backend]`; see
+    /// [`super::git_backend::repo_row`]).
+    GitBackend,
 }
 
 impl RepoField {
@@ -248,19 +252,7 @@ pub fn git_rows(cx: &RepoCtx) -> Vec<Row> {
     let prefs = cx.prefs;
     let git = &cx.config.git;
     let mut rows = vec![
-        Row::global(
-            msg::settings_git::DEFAULT_BACKEND.get(),
-            "general.default_backend",
-            Control::Choice {
-                options: vec!["git2".into(), "system".into()],
-                index: match cx.config.general.default_backend {
-                    DefaultBackend::Git2 => 0,
-                    DefaultBackend::System => 1,
-                },
-            },
-        )
-        .with_help(msg::settings_git::DEFAULT_BACKEND_HELP.get())
-        .with_warning(msg::settings_git::DEFAULT_BACKEND_WARNING.get()),
+        super::git_backend::repo_row(prefs),
         Row::global(
             msg::settings_git::PULL_MODE.get(),
             "git.pull_mode",

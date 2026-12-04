@@ -132,6 +132,12 @@ pub struct RepoPreferences {
     /// `None` fields inherit the global ones.
     #[serde(skip_serializing_if = "gitpoulpi_config::RepoAiHostingReply::is_empty")]
     pub ai_hosting_reply: gitpoulpi_config::RepoAiHostingReply,
+    /// Git & encoding page: this repository's own Git backend choices
+    /// (`[preferences.git_backend]`: `main`, `[...operations]`), the shape of
+    /// `config.toml`'s `[git_backend]`. Empty follows the global ones; the
+    /// daemon resolves them with `gitpoulpi_config::backend_kind_for`.
+    #[serde(skip_serializing_if = "gitpoulpi_config::GitBackendConfig::is_empty")]
+    pub git_backend: gitpoulpi_config::GitBackendConfig,
     /// Read-only legacy key: the preset id chosen per action before the
     /// 2026-10-01 AI redesign. [`Self::migrate_ai`] turns it into
     /// `ai_overrides`; it is never written back.

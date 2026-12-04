@@ -124,6 +124,7 @@ impl From<shared::Row> for Field {
             Action::Sequence(button) => PrefAction::Sequence(button),
             Action::Workflow(button) => PrefAction::Workflow(button),
             Action::RepoAuth(button) => PrefAction::RepoAuth(button),
+            Action::GitBackend(button) => PrefAction::GitBackend(button),
             Action::Ai(button) => PrefAction::Ai(super::ai_page::button_of(button)),
             Action::Host(name) => {
                 unreachable!("the terminal UI builds the `{name}` row itself")
@@ -194,6 +195,11 @@ impl PreferencesState {
     /// The Diff & editor page's rows, unplaced.
     pub(super) fn editor_rows(&self) -> Vec<Field> {
         self.shared_fields(&self.config, shared::editor_rows)
+    }
+
+    /// The Git backend page's choice rows (main backend, families), unplaced.
+    pub(super) fn git_backend_rows(&self) -> Vec<Field> {
+        self.shared_fields(&self.config, shared::git_backend::pool_rows)
     }
 
     /// The MCP switch and port, unplaced, then the suggest-port button.

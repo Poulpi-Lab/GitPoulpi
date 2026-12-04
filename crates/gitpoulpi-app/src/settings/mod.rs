@@ -29,6 +29,7 @@ pub mod ai;
 pub mod choice_labels;
 mod ctx;
 pub mod desktop_only;
+pub mod git_backend;
 pub mod host;
 pub mod installation_edit;
 pub mod integrations;
@@ -89,6 +90,7 @@ pub fn pool(cx: &PoolCtx) -> Vec<Row> {
     let mut pool = general_rows(cx);
     pool.extend(ui_rows(cx));
     pool.extend(editor_rows(cx));
+    pool.extend(git_backend::pool_rows(cx));
     pool.extend(host::installation_rows(cx));
     pool.extend(host::launcher_rows(cx));
     #[cfg(feature = "mcp")]

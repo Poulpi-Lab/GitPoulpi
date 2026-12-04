@@ -75,6 +75,8 @@
 
 ![“保存并标记为已解决”之后：横幅显示“merge 进行中，1 个冲突文件”，orbit.rs 移到了 Staged Files，logo.bin 是 Unstaged Files 下唯一剩下的文件，标有红色 !](../images/conflict-file-resolved.png)
 
+merge 停止期间（因冲突停下，或执行 `git merge --no-commit` 之后），commit 消息框中会填入 git 的 merge 消息，例如 `Merge branch 'feature'`，可直接编辑。只有在消息框为空时才会填入：你输入的消息会保留。中止 merge 时，如果你没有改动过这条消息，它会被清除。
+
 当没有文件剩下时，横幅会提供 **commit merge**（cherry-pick、revert 或 rebase 则为 **继续**）和 **中止 merge**，后者会先询问：它会把 HEAD、索引和工作区恢复到原来的状态。
 
 ![所有文件都已解决后的横幅：“merge 进行中，所有冲突已解决”，带有 commit merge 和中止 merge 按钮，已解决的文件位于 Staged Files 下](../images/conflict-commit-merge.png)

@@ -29,7 +29,7 @@
 | 另一个文件夹 | `GITPOULPI_CONFIG_DIR=<dir>` 会移动整个配置文件夹（这些文件、`sessions/`、守护进程的端口文件）：用于便携安装、测试，或让代理远离你自己的设置。 |
 | 优先级 | 内置默认值，然后是 `config.toml`（它所拥有的键则是 `tui.toml`），然后是 `GITPOULPI_*` 变量，然后是命令行标志。优先级最高者生效。错误的值（文件中拼错的选项、错误的变量）会报错，绝不会被悄悄忽略。 |
 | 变量 | 将键名转为大写并把点号换成下划线：`general.auto_prune` 对应 `GITPOULPI_GENERAL_AUTO_PRUNE`。仅适用于 GitPoulpi 实际读取的键（不包括下文标注为*未使用*的键，也不包括 `ui.log_columns_hidden` 之类的列表）。 |
-| 标志 | `--backend git2\|system` 会覆盖该命令所启动的守护进程的 `general.default_backend`。 |
+| 标志 | `--backend git2\|system` 会设置该命令所启动的守护进程的主 Git 后端（`git_backend.main`），不论文件中写的是什么。 |
 | 令牌和密钥 | 绝不在此文件中。托管平台令牌和 AI API 密钥会交给你系统的凭据助手（Git Credential Manager、libsecret / `pass`、钥匙串）；文件中只保存一个引用（`token_ref`）。没有凭据助手时，保存令牌会失败并给出提示，令牌仅在本次会话中有效。 |
 
 ```
@@ -47,7 +47,7 @@ gitpoulpi config set general.auto_stash always # checked against the schema, the
 
 | 键 | 默认值 | 取值与作用 |
 |---|---|---|
-| `general.default_backend` | `"git2"` | `git2`（libgit2，在 stage、merge、rebase、stash 和网络操作上回退到 `git` 程序）或 `system`（仅使用已安装的 `git`）。正在运行的守护进程会保留它的后端：请**重启**它（`gitpoulpi daemon restart`）。 |
+| `general.default_backend` | `"git2"` | 主 Git 后端的旧写法：`git2` 或 `system`。未设置 `git_backend.main` 时仍会读取（并且它的环境变量或 `--backend` 仍优先于文件中的 `git_backend.main`）。设置会写入 `git_backend.main` 并移除此键。见 [`[git_backend]`](#git_backend由哪种实现完成-git-的工作)。 |
 | `general.auto_stash` | `"ask"` | 当本地更改妨碍 checkout、pull、merge 或 rebase 时：`ask`（TUI 中弹出对话框；CLI 和 MCP 会失败并提示 `--autostash`）、`always`（stash、执行、pop）或 `never`（拒绝）。参见[自动 stash](log-and-history.md#自动-stash)。 |
 | `general.include_untracked_in_autostash` | `false` | 自动 stash 也会包含未跟踪的文件。 |
 | `general.initial_commits_in_graph` | `5000` | Log 首先加载的 commit 数（至少 500）。设得更高会在超大仓库上消耗更多内存和绘制时间。 |
@@ -65,6 +65,7 @@ gitpoulpi config set general.auto_stash always # checked against the schema, the
 | `general.keep_submodules_up_to_date` | `false` | 在 checkout 或 pull 之后，如果某个子模块不同步，则执行 `git submodule update --init --recursive`。参见[子模块](submodules.md)。 |
 | `general.default_branch_name` | `"main"` | 通过初始化创建的仓库的第一个分支；留空则由 git 决定。不会重命名任何分支。 |
 | `general.delete_orig_files_after_merge` | `false` | merge 成功完成后，删除 `*.orig` 备份文件。 |
+| `general.optimistic_display` | `false` | “立即显示引用的变化”：删除、重命名、创建或快进分支，以及创建、移动或删除标签，会立即显示预期结果（标签消失、移动或新增，以斜体表示待定），直到真正的引用到来；失败的操作会被撤回，状态栏会说明。在此之前，针对待定引用的操作会被拒绝并说明原因。立即生效。 |
 | `general.remember_tabs` | `true` | 重新打开上次会话的标签页；关闭时，在仓库内启动只打开该仓库，在仓库外启动只打开主页。**重启。** |
 | `general.radar_enabled` | `true` | [Radar](radar.md)：它的标签页、命令面板命令、`Alt+R` 以及后台获取。关闭后这些全部隐藏，也不会再为它获取任何数据。立即生效；不含 `radar` 功能的构建不显示此项。 |
 | `general.startup_tab_in_repo` | `"current-repo"` | 启动所在的文件夹位于仓库内时，打开哪个标签页：`"current-repo"`（该仓库的标签页，必要时打开）、`"last"`（上次退出时处于活动状态的标签页）、`"home"` 或 `"radar"`。用 `--repo` 指定的仓库总是打开自己的标签页。`"last"`：`remember_tabs` 关闭或没有记住任何标签页时为主页；`"radar"`：Radar 关闭或构建中没有时为主页。仅在启动时读取；需重启生效。 |
@@ -290,14 +291,59 @@ merge 冲突编辑器（[解决 merge 冲突](merge-conflicts.md)）。设置 > 
 | `git.pull_mode` | `"merge"` | Pull（按钮、`Ctrl+G p`、`Git：Pull`）的行为：`merge`（可能时快进）、`ff_only`、`rebase`。始终显式传给 git。旧的 `fetch_all` 按 `merge` 读取。 |
 | `git.push_behavior` | `"direct"` | `direct` push 到默认远程；`ask` 会先显示远程菜单。 |
 | `git.push_group_preflight` | `true` | 把分支 push 到多个远程之前，先检查每个目标（`ls-remote`，仅当该远程有差异时才再 fetch 它），这样后面某个远程上的问题会在第一次 push 之前就被发现。 |
+| `git.commit_graph_maintenance` | `true` | 让每个已打开仓库的 git commit-graph 文件（`objects/info/commit-graph`，也是 libgit2 读取的唯一文件）保持最新：当该文件缺失或某个分支的末端不在其中时（有新 commit、fetch 之后），守护进程会用 `git commit-graph write --reachable --changed-paths` 写入它，时间在对该仓库的请求几秒之后，以低优先级，一次只写一个，绝不越过其他写入者的锁。遵守 `core.commitGraph = false`。`false`：GitPoulpi 从不写入。默认开启，因为 git 自己默认也会维护这个文件（`gc.writeCommitGraph`），而且它是缓存而不是设置：你的配置不会有任何改变。立即生效。 |
 | `git.merge_fast_forward` | `"never"` | 当分支本可 fast-forward 时，你发起的 merge（分支菜单、拖放、命令面板、`gitpoulpi merge`）怎么做：`never` 始终生成 merge commit（`--no-ff`），`allowed` 可能时 fast-forward（git 的默认行为，`merge.ff` 生效），`only` 只 fast-forward，否则拒绝。仓库自己的选择（设置 > Merge 选项，其 `repo-state.toml` 中的 `merge_fast_forward`）优先；CLI 的 `--ff`、`--no-ff` 和 `--ff-only` 优先于两者。实时生效。 |
 | `git.default_encoding` | `"utf-8"` | **不是**有效 UTF-8 的文本（文件内容、blame、diff、没有 `encoding` 头的 commit 消息）所用的编码：任何 WHATWG 标签（`windows-1252`、`shift_jis` 等）。仅用于显示；stage 时绝不会重新编码。仓库可以覆盖它。 |
 | `git.lfs_enabled` | `true` | 显示并驱动 Git LFS。仓库可以覆盖它。参见 [Git LFS](lfs.md)。 |
 | `git.lfs_autofix_filters` | `true` | 在对使用 LFS 的仓库执行 pull 或 push 之前，如果缺少 LFS 过滤器 / pre-push 钩子，则安装它们（`git lfs install --local`，仅限此仓库）。参见 [Git LFS](lfs.md)。 |
-| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *未使用*：仓库的 `core.autocrlf` / `core.eol` 是 git 自己的设置，在设置 > Git 与编码（或 `gitpoulpi repo-config`）中编辑。 |
+| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *未使用*：仓库的 `core.autocrlf` / `core.eol` 是 git 自己的设置，在设置 > Git 与编码（或 `gitpoulpi repo-config`）中编辑。 `core.fsmonitor` 和 `core.untrackedCache` 同理（该页面的开关会写入 `true` 或移除该键）。 |
 | `credentials.https_mode` | `"credential_helper"` | fetch、pull、push、clone 的 HTTPS 认证：`credential_helper`（git 的）、`prompt`（忽略凭据助手；git 在终端中询问，因此在后台守护进程中会失败）、`none`（仅限公开远程）。旧的 `encrypted_file` 值按 `credential_helper` 读取。 |
 | `ssh.key_type` | `"ed25519"` | *生成密钥对*所生成的类型：`ed25519`、`rsa`（4096 位）、`ecdsa`（NIST P-256）；文件名为 `gitpoulpi_<type>`。SSH 本身始终使用你的 ssh-agent 和 ssh 配置。 |
 | `ssh.private_key_path`, `ssh.public_key_path` | 未设置 | 由*生成密钥对*记录。设置了 `ssh.private_key_path` 时，fetch、pull、push 和 clone 会以 `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes` 运行 git；私钥路径为空时，`ssh.public_key_path` 起同样的作用（ssh 会选取匹配的 agent 密钥）。环境中的 `GIT_SSH_COMMAND`/`GIT_SSH`，或 git 配置中的 `core.sshCommand`（按仓库固定，`gitpoulpi ssh-command set --key`）优先。每次传输之前都会读取，所以更改会应用于下一次传输。 |
+
+## `[git_backend]`（由哪种实现完成 git 的工作）
+
+设置 > **Git 后端**。立即生效：守护进程在每次请求时都会读取这些键，所以更改会从
+下一个操作起生效，无需重启（守护进程启动时带的 `--backend` 标志对主后端仍然优先）。
+
+```toml
+[git_backend]
+main = "system-git"           # 未设置：general.default_backend，否则 libgit2
+
+[git_backend.operations]
+status = "libgit2"            # 未设置或 "inherit"：主后端
+```
+
+| 键 | 默认值 | 取值与作用 |
+|---|---|---|
+| `git_backend.main` | 未设置（libgit2） | `libgit2`（在进程内，大多数读取不启动进程；它无法做得与 git 完全一致的工作，仍会交给 `git` 程序）或 `system-git`（已安装的 `git`）。也接受旧的写法 `git2` 和 `system`。 |
+| `git_backend.operations.repository` | `"inherit"` | 打开和创建仓库（此时还没有仓库，所以仓库自己的选择不适用）。 |
+| `git_backend.operations.status` | `"inherit"` | 状态和 rebase 状态。在 LFS 仓库中以及 rebase 进行期间，libgit2 仍会使用 `git`。 |
+| `git_backend.operations.log` | `"inherit"` | Log、commit 消息和统计、reflog、mailmap 名字。带路径筛选的日志，libgit2 仍会使用 `git`。commit 总数由 `log.commit_count` 决定。 |
+| `git_backend.operations.diff` | `"inherit"` | Diff。LFS 仓库中工作区和索引的 diff，libgit2 仍会使用 `git`。 |
+| `git_backend.operations.blame` | `"inherit"` | Blame。 |
+| `git_backend.operations.files` | `"inherit"` | 文件内容、树列表、树内搜索、LFS 指针列表。 |
+| `git_backend.operations.refs` | `"inherit"` | 分支、标签、远程、stash、worktree 和子模块列表；版本查找、merge base、ahead/behind。 |
+| `git_backend.operations.conflicts` | `"inherit"` | 冲突列表和阶段、冲突预测。一旦出现冲突，列出冲突和文件的三方 merge 都使用 `git`。 |
+| `git_backend.operations.stage` | `"inherit"` | Stage、unstage、丢弃。hunk 和行，以及 LFS 仓库中的一切，都使用 `git`。 |
+| `git_backend.operations.commit` | `"inherit"` | Commit。有 commit 钩子时，或完成 merge、cherry-pick、revert 时，libgit2 会把 commit 交给 `git`。 |
+| `git_backend.operations.branches` | `"inherit"` | 创建、重命名、删除、设置上游、快进。快进已检出的分支，以及 LFS 仓库中的一切，都使用 `git`。 |
+| `git_backend.operations.tags` | `"inherit"` | 创建、删除、附注、移动标签。 |
+| `git_backend.operations.reset` | `"inherit"` | Reset：libgit2 只做 `soft`；`mixed` 和 `hard` 始终使用 `git`。 |
+| `git_backend.operations.reword` | `"inherit"` | Reword 和 amend。 |
+| `git_backend.operations.config` | `"inherit"` | 仓库的 git 配置、它的 SSH 命令、远程 URL（还没有 URL 的远程使用 `git`）。 |
+| `git_backend.operations.snapshots` | `"inherit"` | 撤销历史的快照；无论选择什么，撤销历史本身都会先尝试 libgit2。 |
+
+每个 `git_backend.operations.*` 键接受 `inherit`、`libgit2` 或 `system-git`。
+网络操作、checkout、merge、rebase、cherry-pick 和 revert、stash、worktree、
+子模块、历史改写、Git LFS、补丁、文件历史、patch-id 等价、添加/重命名/移除远程、
+解决冲突、稀疏检出、忽略与属性的编辑以及恢复都没有键：它们只由 `git` 完成
+（设置中以灰色列出，并附原因）。这些取值是枚举而不是开关，所以以后可以加入另一种
+实现，而不会改变现有文件的含义。
+
+仓库可以在自己的 `repo-state.toml` 中覆盖这些值（`[preferences.git_backend]`，结构
+相同）。从强到弱：仓库针对该操作的选择、仓库的 `main`、全局针对该操作的选择、
+全局的 `main`。
 
 ## `[[integrations]]`（托管平台与议题跟踪器）
 
@@ -479,7 +525,8 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | `log.max_file_unit` | `"auto"` | 设置中显示该大小所用的单位：`mib`、`gib`（1024 MiB）或 `auto`。仅影响显示：大小始终是 `max_file_mb` MiB，范围 1 到 1024。 |
 | `log.timings` | `true` | 活动日志的“Git 操作”标签页显示每个操作花了多长时间（`Push - 123 ms`：打开仓库、刷新、fetch、pull、push、commit、checkout、merge、rebase、stash、clone）。耗时由窗口测量，从发出请求到守护进程应答，因此包含 IPC 往返。关闭后会隐藏耗时以及成功操作的条目。失败始终会列出。 |
 | `log.extended` | `false` | “扩展日志”：“Git 操作”标签页还会列出后台操作（轮询状态的定期刷新、自动 fetch）及其耗时。它们始终以 `debug` 级别写入应用程序日志。 |
-| `log.commit_count` | `"system-git"` | 状态栏的 `已加载 / 总数` 如何得出总数。`"system-git"` 运行 `git rev-list --count`（一个进程，在普通机器上最快：git 会读取 commit-graph 文件）。`"libgit2"` 在进程内用 libgit2 的 revwalk 统计，不启动任何进程：当每个命令行进程启动都很慢时选它，典型原因是开启实时扫描的杀毒软件会检查每一个进程；对 50,000 个 commit，它在后台大约需要 200 毫秒，而不是 12 毫秒，但不会启动进程。`"off"` 从不统计：状态栏只显示已加载的 commit。立即生效。带路径筛选的统计始终使用 system git。 |
+| `log.git_timings` | `false` | “在活动日志中显示 git 耗时”：窗口的每一次 git 调用都会被列出，连同执行它的后端（`git2`：libgit2，libgit2 不做的部分由其背后的系统 git 完成；`system`：系统 git）、每个 git 进程及其参数和耗时、进程内耗时、它所属的操作以及往返时间。每次调用是应用程序日志中的一行（活动日志的“应用程序”标签页）；“Git 操作”标签页为每个操作记一条（它的调用），并为操作后的每次刷新记一条（从操作应答到重绘的时间，拆分为等待、读取和绘制，然后是每次读取）。一个进程的耗时计到下一个进程开始为止，因此包括读取其输出的时间。立即生效。 |
+| `log.commit_count` | `"system-git"` | 状态栏的 `已加载 / 总数` 如何得出总数。`"system-git"` 运行 `git rev-list --count`（一个进程，在普通机器上最快：git 会读取 commit-graph 文件）。`"libgit2"` 在进程内用 libgit2 的 revwalk 统计，不启动任何进程：在启动进程很慢的地方选它；对 50,000 个 commit，它在后台大约需要 200 毫秒，而不是 12 毫秒，但不会启动进程。`"off"` 从不统计：状态栏只显示已加载的 commit。立即生效。带路径筛选的统计始终使用 system git。 |
 | `log.use_mailmap` | `true` | 在 Log、blame 和文件历史中，按仓库的 `.mailmap`（以及 `mailmap.file`）所指定的名字显示每位作者：守护进程向 git 请求 `%aN`/`%aE`（system 后端），或自行应用同样的文件（libgit2 后端），因此两者结果一致。已存储的 commit 不会改变，也不会重写任何内容。按作者搜索 Log 时匹配的是显示出来的名字。立即生效；Log 会在 2 秒的轮询内重新读取。 |
 
 文件是操作系统状态文件夹中的 `gitpoulpi-YYYY-MM-DD.log`（Linux 上是 `~/.local/state/gitpoulpi/logs`；Windows 和 macOS 上是 `<cache>\logs`；使用 `GITPOULPI_CONFIG_DIR` 时是 `<config>/cache/logs`）。令牌、密码和 `Authorization` 头在写入任何内容之前都会被隐去。
@@ -610,6 +657,7 @@ stage_file = "z"
 |---|---|---|
 | `[preferences] encoding` | 在此仓库中覆盖 `git.default_encoding` | 设置 > Git 与编码 |
 | `[preferences] lfs_enabled` | 在此仓库中覆盖 `git.lfs_enabled` | 设置 > Git 与编码 |
+| `[preferences.git_backend]` | `main` 和 `[preferences.git_backend.operations]`：此仓库自己的 Git 后端选择，结构同 [`[git_backend]`](#git_backend由哪种实现完成-git-的工作)；优先于全局选择 | 设置 > Git 与编码（**Git 后端**，即主后端） |
 | `[preferences] profile` | 在此仓库中为 commit 署名的 `[[profiles]]` id；不存在表示使用 `general.active_profile` | 工具栏的配置下拉框，**仓库：更改配置文件…** |
 | `[preferences] autocrlf`, `eol` | *尚未使用* | 设置 > Git 与编码 |
 | `[preferences] push_after_commit` | 每次 commit 后把分支 push 到它的上游（不存在时为关闭） | 设置 > 仓库专属设置 > Commit |

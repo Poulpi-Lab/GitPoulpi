@@ -194,7 +194,7 @@ till `tui.toml`). [Inställningar](settings.md) märker var och en av dem med
 | Utseende | Textmarkör, Färgdjup |
 | Log & graf | Grafritare, Bildprotokoll |
 | Diff & redigerare | Bredd på blame-annoteringar, Merge-redigerare: sida vid sida från (kolumner) |
-| Öppna i | Följ aktiv flikens mapp |
+| Öppna i | Följ aktiva flikens mapp |
 | Bilder | Utan bildprotokoll |
 | Tangentbord & mus | Kitty-tangentbordsprotokoll, Mus aktiverad, Rader per musskroll |
 
@@ -211,7 +211,7 @@ skrivbordsfönstret, dess menyer och dess palett:
   commit-detaljerna, de ändrade filerna och arbetsändringarna, samt **Vy: Rulla
   panelen åt vänster/höger**): skrivbordspanelerna förkortar långa namn med en
   ellips, och deras storlek ändras i stället genom att du drar avdelaren.
-- **Flik: Avsluta och cd hit** och **Följ aktiv flikens mapp**: de lämnar ditt
+- **Flik: Avsluta och cd hit** och **Följ aktiva flikens mapp**: de lämnar ditt
   skal i repositoryts mapp när GitPoulpi avslutas, och ett skrivbordsfönster har
   inget skal runt sig. Se
   [Följa den aktiva flikens mapp](following-the-tab-folder.md).

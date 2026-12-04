@@ -60,9 +60,9 @@ inbyggda aliaset `gp` (`Get-ItemProperty`) och ett alias som pekar på
 Varje `gitpoulpi`-kommando accepterar `--cwd-file`, men bara TUI:n skriver
 filen.
 
-## Inställning: Följ aktiv fliks mapp
+## Inställning: Följ aktiva flikens mapp
 
-Inställningar > Öppna i > **Följ aktiv fliks mapp** (`ui.tab_dir_follow`):
+Inställningar > Öppna i > **Följ aktiva flikens mapp** (`ui.tab_dir_follow`):
 
 | Värde | Beteende |
 |---|---|

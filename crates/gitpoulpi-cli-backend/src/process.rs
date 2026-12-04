@@ -636,6 +636,9 @@ pub(crate) fn git(repo_root: &Path, args: &[&str]) -> GitCommand {
     let runner = runner::current();
     count_spawn(args, runner.as_deref());
     if let Some(runner) = runner {
+        if needs_fresh_index(args) {
+            refresh_index(&runner, repo_root);
+        }
         let request = remote_request(repo_root, full_args(args), args);
         return GitCommand::Remote(RemoteCommand::new(runner, request));
     }
@@ -671,15 +674,77 @@ impl AsyncGit {
     }
 }
 
+/// Commands that trust the index's file details without refreshing them
+/// first (`reset --keep`/`--merge` and `read-tree -m -u` refuse an entry
+/// whose details changed: "not uptodate"). Under a runner the index may
+/// hold the details another git recorded (Git for Windows and git in WSL
+/// see different ones for the same file), so it is refreshed before them.
+fn needs_fresh_index(args: &[&str]) -> bool {
+    matches!(args.first().copied(), Some("reset" | "read-tree"))
+}
+
+/// `git update-index -q --refresh` through `runner`: records the file
+/// details this git sees for the files whose contents did not change. Its
+/// outcome is not needed (the command after it reports what is wrong).
+fn refresh_index(runner: &std::sync::Arc<dyn GitRunner>, repo_root: &Path) {
+    let args = ["update-index", "-q", "--refresh"];
+    count_spawn(&args, Some(runner.as_ref()));
+    let request = remote_request(repo_root, full_args(&args), &args);
+    let _ = GitCommand::Remote(RemoteCommand::new(std::sync::Arc::clone(runner), request)).output();
+}
+
+/// `-c url.<git path>.insteadOf=<Windows path>` for each remote URL of the
+/// repository that is a Windows path: git under a runner would read `C:\x`
+/// as the ssh host `C`. Arguments are mapped by the runner, the
+/// configuration is not.
+fn windows_remote_urls(runner: &std::sync::Arc<dyn GitRunner>, repo_root: &Path) -> Vec<String> {
+    let args = [
+        "config",
+        "--null",
+        "--get-regexp",
+        r"^remote\..*\.(push)?url$",
+    ];
+    count_spawn(&args, Some(runner.as_ref()));
+    let request = remote_request(repo_root, full_args(&args), &args);
+    let Ok(output) =
+        GitCommand::Remote(RemoteCommand::new(std::sync::Arc::clone(runner), request)).output()
+    else {
+        return Vec::new();
+    };
+    let text = String::from_utf8_lossy(&output.stdout);
+    let mut out: Vec<String> = Vec::new();
+    for entry in text.split('\0') {
+        let Some((_, url)) = entry.split_once('\n') else {
+            continue;
+        };
+        if !crate::wsl::paths::is_windows_absolute(url) {
+            continue;
+        }
+        let Ok(mapped) = runner.to_git_path(Path::new(url)) else {
+            continue;
+        };
+        let pair = format!("url.{mapped}.insteadOf={url}");
+        if !out.contains(&pair) {
+            out.push(pair);
+        }
+    }
+    out.into_iter()
+        .flat_map(|pair| ["-c".to_string(), pair])
+        .collect()
+}
+
 /// The network form of [`git`] for a runner: credentials as
-/// [`apply_network_auth`] says.
+/// [`apply_network_auth`] says, and remotes that are Windows paths
+/// translated ([`windows_remote_urls`]).
 fn remote_network(
     runner: std::sync::Arc<dyn runner::GitRunner>,
     repo_root: &Path,
     args: &[&str],
 ) -> RemoteCommand {
+    let urls = windows_remote_urls(&runner, repo_root);
     let mut remote = RemoteCommand::new(runner, remote_request(repo_root, Vec::new(), args));
-    let network_args = apply_network_auth(&mut remote, repo_root);
+    let mut network_args = apply_network_auth(&mut remote, repo_root);
+    network_args.extend(urls);
     remote.request.args = full_args_with(&network_args, args);
     remote
 }

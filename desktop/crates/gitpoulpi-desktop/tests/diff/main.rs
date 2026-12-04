@@ -12,6 +12,8 @@ mod locale_common;
 mod refs_ops_common;
 #[path = "../repo_ops_common/mod.rs"]
 mod repo_ops_common;
+#[path = "../select_common/mod.rs"]
+mod select_common;
 
 mod blame_window;
 mod commit_pane_menu_window;
@@ -33,5 +35,6 @@ mod merge_layout_window;
 mod merge_window;
 mod repo_files_window;
 mod staging_window;
+mod text_select_file_window;
 mod wip_menus_window;
 mod wip_parity_window;

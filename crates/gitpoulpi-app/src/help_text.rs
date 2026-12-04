@@ -559,6 +559,13 @@ const TEXT_COL: usize = 18;
 /// only when at least this much room is left for the description there.
 const MIN_FIRST_LINE: usize = 32;
 
+/// The blanks between a row's keys and its description when both sit on one row: up to the text column,
+/// at least two. The same for a nested row (its indent and its text column move together). A frontend
+/// that lays the columns out itself copies a row with this spacing, as the terminal shows it.
+pub fn key_gap(keys: &str) -> usize {
+    TEXT_COL.saturating_sub(2 + display_width(keys)).max(2)
+}
+
 /// Replaces every `{ctx.action}` in `s` with the action's effective label
 /// under `km` (`{*..}` lists every binding, ` / `-separated). Anything else
 /// in braces is left alone.
@@ -833,11 +840,7 @@ fn layout_row(out: &mut Vec<String>, keys: &str, text: &str, nested: usize, widt
         }
         return;
     }
-    let gap = if indent + key_w + 2 <= col {
-        " ".repeat(col - indent - key_w)
-    } else {
-        "  ".to_string()
-    };
+    let gap = " ".repeat(key_gap(keys));
     for (i, l) in wrap(text, head_w, rest_w).into_iter().enumerate() {
         out.push(if i == 0 {
             format!("{pad}{keys}{gap}{l}")

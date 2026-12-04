@@ -1,5 +1,6 @@
 //! Colours and small helpers the file views share.
 
+use std::ops::Range;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -85,8 +86,15 @@ pub fn syntax_for(path: &Path, lines: &[String]) -> Option<Arc<Syntax>> {
     Syntax::new(path, Vec::new(), lines.to_vec()).map(Arc::new)
 }
 
-/// One code line as text with its syntax colours (`runs` over the line's bytes) on `bg`.
-pub fn code_text(text: &str, runs: Option<&[Run]>, bg: Hsla, fg: Hsla) -> StyledText {
+/// One code line as text with its syntax colours (`runs` over the line's bytes) on `bg`, and the bytes
+/// `selected` covers on the text selection colour.
+pub fn code_text(
+    text: &str,
+    runs: Option<&[Run]>,
+    bg: Hsla,
+    fg: Hsla,
+    selected: Option<(Range<usize>, Hsla)>,
+) -> StyledText {
     let shown = SharedString::from(if text.is_empty() { " " } else { text }.to_string());
     let mut highlights = Vec::new();
     if let Some(runs) = runs {
@@ -99,7 +107,48 @@ pub fn code_text(text: &str, runs: Option<&[Run]>, bg: Hsla, fg: Hsla) -> Styled
             at = end;
         }
     }
+    let highlights = match selected {
+        Some((range, color)) => with_selection(highlights, range, color, shown.len()),
+        None => highlights,
+    };
     StyledText::new(shown).with_highlights(highlights)
+}
+
+/// `highlights` (in order, not overlapping) with `range` laid on `color` as well.
+fn with_selection(
+    highlights: Vec<(Range<usize>, HighlightStyle)>,
+    range: Range<usize>,
+    color: Hsla,
+    len: usize,
+) -> Vec<(Range<usize>, HighlightStyle)> {
+    let mut out = Vec::new();
+    let mut emit = |r: Range<usize>, style: Option<HighlightStyle>| {
+        let cuts = [
+            (r.start, r.end.min(range.start), false),
+            (r.start.max(range.start), r.end.min(range.end), true),
+            (r.start.max(range.end), r.end, false),
+        ];
+        for (a, b, lit) in cuts {
+            if a >= b {
+                continue;
+            }
+            if lit {
+                let mut s = style.unwrap_or_default();
+                s.background_color = Some(color);
+                out.push((a..b, s));
+            } else if let Some(s) = style {
+                out.push((a..b, s));
+            }
+        }
+    };
+    let mut at = 0;
+    for (r, style) in highlights {
+        emit(at..r.start, None);
+        at = r.end;
+        emit(r, Some(style));
+    }
+    emit(at..len, None);
+    out
 }
 
 fn highlight(style: &SyntaxStyle, bg: Hsla, fg: Hsla) -> HighlightStyle {

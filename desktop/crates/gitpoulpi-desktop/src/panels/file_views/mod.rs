@@ -6,6 +6,7 @@
 //! |---------------|------|
 //! | `history.rs`  | the commits that touched a file (follows renames), the diff, file or blame of the selection, on `gitpoulpi_link::history_model` |
 //! | `insight.rs`  | the File View and Blame: lines, syntax colours, the annotation column |
+//! | `insight_select.rs` | the File View and Blame's text selection and copy |
 //! | `blame.rs`    | the Blame state: runs with their age heat, author colours, hunk navigation |
 //! | `image.rs`    | the picture of a file or the before / after of an image diff, zoom and scroll on `gitpoulpi_app::image_view` |
 //! | `text.rs`     | the strings no catalog key words |
@@ -21,6 +22,7 @@ pub mod image_edit;
 mod image_paint;
 pub mod insight;
 mod insight_paint;
+mod insight_select;
 pub mod look;
 
 use std::path::PathBuf;

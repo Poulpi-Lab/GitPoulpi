@@ -261,6 +261,18 @@ fn the_mouse_selects_text_in_the_diff_and_the_keyboard_copies(cx: &mut TestAppCo
     vcx.simulate_mouse_up(to, MouseButton::Left, Modifiers::default());
     let selected = pane.read_with(cx, |p, _| p.selected_text());
     assert_eq!(selected.as_deref(), Some("let t"));
+    // The selection is painted in the theme's text selection colour (`ui.text_selection_bg`), not in the
+    // row selection's.
+    frames(cx, window, 3);
+    let (text_bg, row_bg) = cx.update(|cx| {
+        let skin = cx.global::<gitpoulpi_desktop::theme::Skin>();
+        (skin.text_selection, skin.selection)
+    });
+    assert_ne!(text_bg, row_bg, "two distinct colours");
+    assert_eq!(
+        gitpoulpi_desktop::util::select_text::lit_colour("diff"),
+        Some(text_bg)
+    );
     // `y` copies the selection (the diff's own key, through the shared keymap).
     press(cx, window, "y");
     let copied = cx.read_from_clipboard().and_then(|c| c.text());

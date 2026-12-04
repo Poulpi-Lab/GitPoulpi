@@ -131,10 +131,28 @@ fn keep<E: gpui_kit::InteractiveElement + gpui_kit::ParentElement>(el: E, talk: 
         if ev.button != MouseButton::Left {
             return;
         }
+        // No double-click word (or triple-click line) selection in rich text: the terminal UI has it only
+        // in the file-content views. The window's selection layer reads this latch in its bubble (its own
+        // capture, which cleared it, ran first); the rich text's own multi-click never reads it, so what it
+        // selected is dropped in the bubble below. The press still propagates: a double click on the
+        // commit message opens Amend.
+        if ev.click_count >= 2 {
+            GlobalState::suppress_text_selection(cx);
+        }
         IN_CONVERSATION.set(talk);
         let before = window.focused(cx);
         KEPT.with_borrow_mut(|k| *k = before);
         window.defer(cx, restore);
+    })
+    // The rich text's own double-click word selection ran in its bubble, before this one: dropped.
+    .on_any_mouse_down(|ev, window, cx| {
+        if ev.button == MouseButton::Left
+            && ev.click_count >= 2
+            && TextSelection::has_selection(window, cx)
+        {
+            TextSelection::clear(window, cx);
+            cx.refresh_windows();
+        }
     })
     // The text view takes the focus again when the press grows into a drag: given back on every move
     // and at the release, wherever the pointer is by then.
@@ -165,6 +183,22 @@ thread_local! {
     static KEPT: RefCell<Option<gpui_kit::FocusHandle>> = const { RefCell::new(None) };
     /// The last press on selectable text was on a conversation's (it names the copy).
     static IN_CONVERSATION: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+thread_local! {
+    /// The colour each surface with a selection model of its own (the diff, the File View) last painted
+    /// a selection in, by surface.
+    static LIT: RefCell<HashMap<&'static str, Hsla>> = RefCell::new(HashMap::new());
+}
+
+/// `surface` (a view that keeps its own text selection) painted a selection in `color` (tests read it).
+pub fn note_lit(surface: &'static str, color: Hsla) {
+    LIT.with_borrow_mut(|l| l.insert(surface, color));
+}
+
+/// The colour `surface` last painted a selection in (tests).
+pub fn lit_colour(surface: &str) -> Option<Hsla> {
+    LIT.with_borrow(|l| l.get(surface).copied())
 }
 
 /// What a [`SelectLine`] painted in its last frame (tests read it).
@@ -239,6 +273,18 @@ pub struct SelectLine {
     styled: StyledText,
     order: u64,
     color: Option<Hsla>,
+    row: Option<RowPart>,
+}
+
+/// A run that shares its visual row with another (a key column and its description): a selection over
+/// both copies them on one line, joined by the blanks the terminal UI shows between them, not by the line
+/// break that joins two runs.
+#[derive(Clone)]
+enum RowPart {
+    /// The first cell of the row; the next one is the run `next`, `gap` blanks after it.
+    Head { next: String, gap: usize },
+    /// A later cell; the run `head` starts the row.
+    Tail { head: String },
 }
 
 /// A selectable run `text`; `id` must be stable and unique in the window.
@@ -252,7 +298,13 @@ pub fn line(id: impl Into<SharedString>, text: impl Into<SharedString>) -> Selec
         text,
         order: 0,
         color: None,
+        row: None,
     }
+}
+
+/// What the run `id` showed as selected in its last paint (empty when nothing).
+fn painted_selection(id: &str) -> String {
+    PAINTED.with_borrow(|p| p.get(id).map(|t| t.selected.clone()).unwrap_or_default())
 }
 
 impl SelectLine {
@@ -269,6 +321,22 @@ impl SelectLine {
         highlights: impl IntoIterator<Item = (Range<usize>, HighlightStyle)>,
     ) -> Self {
         self.styled = StyledText::new(self.text.clone()).with_highlights(highlights);
+        self
+    }
+
+    /// The run starts a visual row whose next cell is the run `next`, `gap` blanks further: a selection
+    /// over both copies `<this><gap blanks><next>` (the terminal UI's row), not two lines.
+    pub fn row_head(mut self, next: impl Into<String>, gap: usize) -> Self {
+        self.row = Some(RowPart::Head {
+            next: next.into(),
+            gap,
+        });
+        self
+    }
+
+    /// The run continues the visual row the run `head` starts (see [`Self::row_head`]).
+    pub fn row_tail(mut self, head: impl Into<String>) -> Self {
+        self.row = Some(RowPart::Tail { head: head.into() });
         self
     }
 
@@ -363,6 +431,34 @@ impl Element for SelectLine {
                 });
                 kept.handle
                     .set_fallback_copy_text(self.text.to_string(), cx);
+                // The cells of one visual row copy as one line: the head brings the rest of the row (when
+                // the selection reaches it), and a later cell gives nothing of its own then.
+                let me = self.key.clone();
+                match self.row.clone() {
+                    Some(RowPart::Head { next, gap }) => kept.handle.copy_with(
+                        move |_| {
+                            let own = painted_selection(&me);
+                            let rest = painted_selection(&next);
+                            if own.is_empty() || rest.is_empty() {
+                                own
+                            } else {
+                                format!("{own}{}{rest}", " ".repeat(gap))
+                            }
+                        },
+                        cx,
+                    ),
+                    Some(RowPart::Tail { head }) => kept.handle.copy_with(
+                        move |_| {
+                            if painted_selection(&head).is_empty() {
+                                painted_selection(&me)
+                            } else {
+                                String::new()
+                            }
+                        },
+                        cx,
+                    ),
+                    None => {}
+                }
                 (kept.handle.clone(), kept)
             },
         );

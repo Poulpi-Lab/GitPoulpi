@@ -223,10 +223,14 @@ impl Paint {
                 None
             }
         });
+        let selection_bg = self.skin.text_selection;
+        if selected.is_some() {
+            crate::util::select_text::note_lit("diff", selection_bg);
+        }
         let text = styled_text(
             &pieces_of(&spans, &self.colors, self.skin.bg),
             selected,
-            self.skin.text_selection,
+            selection_bg,
         );
         h_flex()
             .items_start()

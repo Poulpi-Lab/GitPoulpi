@@ -90,6 +90,24 @@ fn a_drag_over_the_help_selects_it_ctrl_c_copies_it_and_esc_drops_it(cx: &mut Te
     key(cx, window, copy_key());
     assert_eq!(clipboard(cx).as_deref(), Some(word.as_str()));
 
+    // Across the key column into the description: one row, as the terminal UI's (the keys, the blanks up
+    // to its text column, the words), not two lines.
+    let from = point_in(cx, window, &keys_id, 0);
+    let next = point_in(cx, window, &text_id, word.len());
+    drag(
+        cx,
+        window,
+        from,
+        gpui_kit::Point::new(next.x - gpui_kit::px(2.0), next.y),
+    );
+    let row = format!(
+        "{keys}{}{word}",
+        " ".repeat(gitpoulpi_app::help_text::key_gap(&keys))
+    );
+    assert_eq!(selected(cx, window).trim_end(), row);
+    key(cx, window, copy_key());
+    assert_eq!(clipboard(cx).as_deref(), Some(row.as_str()));
+
     // Esc drops the selection first; the popup stays.
     key(cx, window, "escape");
     assert!(

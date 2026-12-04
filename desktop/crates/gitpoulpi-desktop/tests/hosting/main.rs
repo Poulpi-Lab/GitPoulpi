@@ -49,5 +49,6 @@ mod review_link_window;
 mod review_patchset_window;
 mod review_window;
 mod text_select_activity_window;
+mod text_select_item_window;
 mod text_select_review_window;
 mod toolbar_chip_window;

@@ -45,6 +45,9 @@ pub(super) struct Rows {
     pub(super) selected_hunk: Option<usize>,
     /// The border of the annotation column is under the pointer or held.
     pub(super) handle_lit: bool,
+    /// The text selection, painted under the code.
+    pub(super) text_sel: Option<crate::panels::diff::TextSel>,
+    pub(super) painted: super::insight_select::Painted,
     pub(super) me: WeakEntity<InsightPanel>,
 }
 
@@ -70,6 +73,17 @@ impl Rows {
             .text_right()
             .text_color(skin.muted)
             .child(format!("{}", ix + 1));
+        let lit = self
+            .text_sel
+            .filter(|s| !s.is_empty())
+            .and_then(|s| s.byte_range_in_row(ix, text))
+            .map(|r| (r, skin.text_selection));
+        if lit.is_some() {
+            crate::util::select_text::note_lit("file-view", skin.text_selection);
+        }
+        let styled = code_text(text, runs.as_deref(), skin.bg, skin.text, lit);
+        let (shown, painted) = (styled.layout().clone(), self.painted.clone());
+        let shown_layout = shown.clone();
         let code = div()
             .debug_selector(|| format!("blame-code-{ix}"))
             .flex_1()
@@ -85,8 +99,24 @@ impl Rows {
             .child(
                 div()
                     .debug_selector(|| format!("blame-text-{ix}"))
-                    .child(code_text(text, runs.as_deref(), skin.bg, skin.text)),
+                    .child(styled)
+                    // Where the row's code was laid out, once it is (a test's mouse aims with it).
+                    .child(
+                        gpui_kit::canvas(
+                            |_, _, _| {},
+                            move |_, _, _, _| {
+                                painted.borrow_mut().insert(ix, shown.clone());
+                            },
+                        )
+                        .absolute()
+                        .size_0(),
+                    ),
             );
+        let layout = shown_layout;
+        let line = text.to_string();
+        let cols = move |x: gpui_kit::Pixels| super::insight_select::cols_at(&layout, &line, x);
+        let (cols_down, cols_drag) = (cols.clone(), cols);
+        let (drag, up) = (self.me.clone(), self.me.clone());
         let me = self.me.clone();
         let row = h_flex()
             .id(("frow", ix))
@@ -106,11 +136,26 @@ impl Rows {
                 |d| d.bg(skin.warning.opacity(0.18)),
             )
             .when(selected, |d| d.bg(skin.selection))
-            .on_click(move |_, window, cx| {
+            // The press picks the row, as the terminal UI's does, and starts a text selection: a drag sweeps
+            // the code (from the gutter: whole lines), a double click takes the word under the pointer. The
+            // release is no click of its own, so a drag never acts like one.
+            .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
+                let (col, under) = cols_down(ev.position.x);
+                let double = ev.click_count >= 2;
                 let _ = me.update(cx, |p, cx| {
                     p.select(ix, cx);
                     p.focus.focus(window, cx);
+                    p.press_text(ix, col, under, double, cx);
                 });
+            })
+            .on_mouse_move(move |ev, _, cx| {
+                if ev.dragging() {
+                    let (col, under) = cols_drag(ev.position.x);
+                    let _ = drag.update(cx, |p, cx| p.drag_text(ix, col, under, cx));
+                }
+            })
+            .on_mouse_up(MouseButton::Left, move |_, _, cx| {
+                let _ = up.update(cx, |p, cx| p.release_text(cx));
             });
         let row = match self.blame.as_ref() {
             None => row.child(number).child(code),

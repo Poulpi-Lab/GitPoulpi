@@ -75,6 +75,32 @@ fn a_drag_over_the_commit_message_selects_it_and_ctrl_c_copies_it(cx: &mut TestA
         "a click on the message keeps the Log's keyboard"
     );
 
+    // A double click selects no word: the terminal UI has word selection only in the file views.
+    let mut v = VisualTestContext::from_window(window, cx);
+    let word_at = Point::new(b.left() + gpui_kit::px(6.0), y);
+    v.simulate_mouse_move(word_at, None, gpui_kit::Modifiers::default());
+    for count in [1, 2] {
+        v.simulate_event(gpui_kit::MouseDownEvent {
+            position: word_at,
+            modifiers: gpui_kit::Modifiers::default(),
+            button: gpui_kit::MouseButton::Left,
+            click_count: count,
+            first_mouse: false,
+        });
+        v.simulate_event(gpui_kit::MouseUpEvent {
+            position: word_at,
+            modifiers: gpui_kit::Modifiers::default(),
+            button: gpui_kit::MouseButton::Left,
+            click_count: count,
+        });
+    }
+    frames(cx, window);
+    assert!(
+        selected(cx, window).is_empty(),
+        "a double click selected a word: {:?}",
+        selected(cx, window)
+    );
+
     // The message's rich text paints its selection in the theme's text selection colour.
     let painted_in = cx.update(|cx| gpui_kit::component::ActiveTheme::theme(cx).selection);
     assert_eq!(painted_in, selection_colour(cx));

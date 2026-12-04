@@ -98,6 +98,13 @@ pub struct InsightPanel {
     pub(super) _hover_task: Option<gpui_kit::Task<()>>,
     /// How many times the file was asked of the link (a view handed over to a History is not read again).
     pub(super) reads: usize,
+    /// The text selection (row, char column of the code), and a press is sweeping it.
+    pub(super) text_sel: Option<crate::panels::diff::TextSel>,
+    pub(super) selecting: bool,
+    /// The char the press that started the selection was on (row, column).
+    pub(super) press_at: (usize, usize),
+    /// The layouts of the code painted last, by row.
+    pub(super) painted: super::insight_select::Painted,
 }
 
 impl EventEmitter<ViewEvent> for InsightPanel {}
@@ -141,6 +148,10 @@ impl InsightPanel {
             hover_card: None,
             _hover_task: None,
             reads: 0,
+            text_sel: None,
+            selecting: false,
+            press_at: (0, 0),
+            painted: Default::default(),
         };
         this.load(cx);
         this
@@ -220,6 +231,8 @@ impl InsightPanel {
         }
         self.asked = None;
         self.cursor = 0;
+        self.text_sel = None;
+        self.selecting = false;
         let path = self.target.path.clone();
         self.body = match outcome.result {
             Err(e) => Body::Notice(e.to_string()),
@@ -291,20 +304,6 @@ impl InsightPanel {
 
     pub fn last_row(&mut self, cx: &mut Context<Self>) {
         self.select(self.rows().saturating_sub(1), cx);
-    }
-
-    /// Copies the cursor line.
-    pub fn copy_row(&mut self, cx: &mut Context<Self>) {
-        match self.line_text(self.cursor) {
-            Some(text) => {
-                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
-                cx.emit(ViewEvent::Say(gitpoulpi_i18n::msg::input::copied(
-                    gitpoulpi_i18n::msg::diff_view::WHAT_LINE.get(),
-                    text.chars().take(60).collect::<String>(),
-                )));
-            }
-            None => cx.emit(ViewEvent::Say(fv::NO_TEXT_HERE.get().to_string())),
-        }
     }
 
     // -- blame operations --------------------------------------------------------------------------------
@@ -582,8 +581,11 @@ impl InsightPanel {
                 .is_some_and(|g| g.read(cx).focus_handle(cx).contains_focused(window, cx))
     }
 
-    /// Esc: closes the prompt, the card, then the view.
+    /// Esc: drops the text selection, closes the prompt, the card, then the view.
     pub fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.clear_text_selection(cx) {
+            return;
+        }
         if self.goto.is_some() {
             return self.close_goto(window, cx);
         }
@@ -772,6 +774,8 @@ impl Render for InsightPanel {
                     hover_hunk: self.hover_hunk,
                     selected_hunk: self.blame().and_then(|b| b.hunk_index(self.cursor)),
                     handle_lit: self.dragging_handle || self.handle_hot,
+                    text_sel: self.text_sel,
+                    painted: self.painted.clone(),
                     me: cx.weak_entity(),
                 };
                 let items = list(self.list.clone(), move |ix, _w, cx| rows.row(ix, cx)).size_full();
@@ -805,7 +809,11 @@ impl Render for InsightPanel {
                                 window.on_mouse_event(
                                     move |_: &gpui_kit::MouseUpEvent, phase, _, cx| {
                                         if phase.bubble() {
-                                            let _ = me.update(cx, |p, cx| p.end_handle_drag(cx));
+                                            let _ = me.update(cx, |p, cx| {
+                                                p.end_handle_drag(cx);
+                                                // A release anywhere ends a text drag.
+                                                p.release_text(cx);
+                                            });
                                         }
                                     },
                                 );

@@ -230,16 +230,24 @@ impl HelpView {
     }
 
     /// Row `ix` of the body. Its words are selectable (a drag, then `Ctrl+C`, as in the terminal UI's
-    /// popup): each column is one run, in reading order.
+    /// popup): each column is one run, in reading order, and a key with its description copies as the
+    /// terminal UI's one row (the keys, the blanks up to the text column, the description).
     fn render_line(ix: usize, line: &Line, skin: &Skin) -> gpui_kit::AnyElement {
-        let run = |col: u64, text: &str| {
-            let id = format!("help-text-{ix}-{col}");
+        let id_of = |col: u64| format!("help-text-{ix}-{col}");
+        let cell = |id: String, run: select_text::SelectLine| {
             div()
                 .debug_selector({
                     let id = id.clone();
                     move || id
                 })
-                .child(select_text::line(id, text.to_string()).order(ix as u64 * 2 + col))
+                .child(run)
+        };
+        let run = |col: u64, text: &str| {
+            let id = id_of(col);
+            cell(
+                id.clone(),
+                select_text::line(id, text.to_string()).order(ix as u64 * 2 + col),
+            )
         };
         match line {
             Line::Gap => div().h(zpx(10.0)).into_any_element(),
@@ -265,9 +273,21 @@ impl HelpView {
                     div()
                         .flex_none()
                         .w(zpx(if *nested { 150.0 } else { 166.0 }))
-                        .child(run(0, keys)),
+                        .child(cell(
+                            id_of(0),
+                            select_text::line(id_of(0), keys.clone())
+                                .order(ix as u64 * 2)
+                                .row_head(id_of(1), gitpoulpi_app::help_text::key_gap(keys)),
+                        )),
                 )
-                .child(div().flex_1().min_w_0().child(run(1, text)))
+                .child(
+                    div().flex_1().min_w_0().child(cell(
+                        id_of(1),
+                        select_text::line(id_of(1), text.clone())
+                            .order(ix as u64 * 2 + 1)
+                            .row_tail(id_of(0)),
+                    )),
+                )
                 .into_any_element(),
             Line::GuideTitle(t) => div()
                 .pl(zpx(8.0))

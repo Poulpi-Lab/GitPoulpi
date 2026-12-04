@@ -915,6 +915,18 @@ without the fix; keep it that way.
   back on each move and at the release. `Ctrl+C` and `Esc` are served from the window selection in
   `commands::keys` before anything else, so they need no focus. A click handler on a selectable surface
   asks `select_text::dragged` first: a drag ends with a mouse-up the toolkit reports as a click.
+- The window copies the runs a selection covers joined by line breaks, so cells of one visual row (the
+  help's key and description) chain with `SelectLine::row_head` / `row_tail`: the head copies the row with
+  the terminal UI's blanks (`help_text::key_gap`). A `TextView` runs its own double-click word selection in
+  a bubble handler that never reads `GlobalState::suppress_text_selection`; `keep` sets the latch in its
+  capture (for the window layer) and clears the window selection in its own bubble, after the text's. It
+  must not stop the press: a double click on the commit message opens Amend (headless tests never saw
+  that word selection, with or without the guard).
+- The diff and the File View / Blame (and so the File History) keep a selection of their own in the text
+  (`panels::diff::TextSel`, row and char column), not the window's: it survives a scroll, never takes a
+  line number or the blame annotation, and a double click selects a word. Their copy is the view's own
+  `Ctrl+C` / `y` key; `Esc` in the view drops it first. `select_text::note_lit` records the colour they
+  painted it in for tests.
 
 ### A view handed over is not read again
 

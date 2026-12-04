@@ -399,7 +399,9 @@ impl HomeView {
     }
 
     pub fn copy_path(&mut self, path: &Path, cx: &mut Context<Self>) {
-        let text = path.to_string_lossy().into_owned();
+        // As the user would type it: this platform's separators only (the system backend names a repository
+        // `D:/src/repo` on Windows).
+        let text = gitpoulpi_core::paths::native_separators(path);
         cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
         self.say(
             msg::input::copied(msg::tabs::REPOSITORY_PATH.get(), text),

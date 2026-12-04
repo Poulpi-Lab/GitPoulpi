@@ -254,6 +254,23 @@ pub fn binary_row(item: &Item) -> Option<BinaryRow> {
     }
 }
 
+/// What Copy path (`root` = `None`: git's repository-relative form, `/` separators) and Copy full path put on
+/// the clipboard for the repository paths `rel`, one line each. A full path is spelled with this platform's
+/// separators only (`Path::join` gave `D:\src\repo\src/a.txt` on Windows).
+pub fn copied_paths(root: Option<&Path>, rel: &[String]) -> Vec<String> {
+    copied_paths_with(root, rel, std::path::MAIN_SEPARATOR)
+}
+
+fn copied_paths_with(root: Option<&Path>, rel: &[String], sep: char) -> Vec<String> {
+    match root {
+        None => rel.to_vec(),
+        Some(root) => rel
+            .iter()
+            .map(|p| gitpoulpi_core::paths::full_path_with(&root.to_string_lossy(), p, sep))
+            .collect(),
+    }
+}
+
 /// The folder as the `.gitignore` line `dir/`, with forward slashes.
 pub fn folder_ignore_pattern(folder: &str) -> String {
     format!("{}/", folder.replace('\\', "/"))
@@ -549,6 +566,29 @@ fn file_items(input: &PaneMenuInput<'_>) -> Vec<Item> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn copy_full_path_uses_one_kind_of_separator() {
+        let rel = vec!["src/a.txt".to_string()];
+        assert_eq!(
+            copied_paths_with(Some(Path::new(r"D:\src\repo")), &rel, '\\'),
+            vec![r"D:\src\repo\src\a.txt".to_string()]
+        );
+        assert_eq!(
+            copied_paths_with(Some(Path::new("D:/src/repo")), &["src".to_string()], '\\'),
+            vec![r"D:\src\repo\src".to_string()]
+        );
+        assert_eq!(
+            copied_paths_with(None, &rel, '\\'),
+            rel,
+            "Copy path keeps git's form"
+        );
+        assert_eq!(
+            copied_paths_with(Some(Path::new("/srv/repo")), &rel, '/'),
+            vec!["/srv/repo/src/a.txt".to_string()]
+        );
+    }
+
     use crate::ref_target::FileSide;
     use crate::repo_menu::{file_items, FileMenuInput};
     use gitpoulpi_core::domain::FileStatus;

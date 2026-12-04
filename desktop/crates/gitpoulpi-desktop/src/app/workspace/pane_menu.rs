@@ -368,17 +368,10 @@ impl Workspace {
                 );
             }
             PaneOp::CopyPaths | PaneOp::CopyFullPaths => {
-                let lines: Vec<String> = t
-                    .paths
-                    .iter()
-                    .map(|p| {
-                        if op == PaneOp::CopyFullPaths {
-                            root.join(p).to_string_lossy().into_owned()
-                        } else {
-                            p.clone()
-                        }
-                    })
-                    .collect();
+                let lines = crate::pane_menu::copied_paths(
+                    (op == PaneOp::CopyFullPaths).then_some(root.as_path()),
+                    &t.paths,
+                );
                 cx.write_to_clipboard(ClipboardItem::new_string(lines.join("\n")));
                 self.say(msg::pane_menu::copied_paths(lines.len() as u64), cx);
             }
@@ -787,11 +780,11 @@ impl Workspace {
                 } else {
                     first.clone()
                 };
-                let line = if op == PaneOp::CopyFullPath {
-                    root.join(&line).to_string_lossy().into_owned()
-                } else {
-                    line
-                };
+                let line = crate::pane_menu::copied_paths(
+                    (op == PaneOp::CopyFullPath).then_some(root.as_path()),
+                    &[line],
+                )
+                .remove(0);
                 cx.write_to_clipboard(ClipboardItem::new_string(line.clone()));
                 self.say(msg::commit_files::copied_path(&line), cx);
             }

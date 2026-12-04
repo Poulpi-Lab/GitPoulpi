@@ -2,7 +2,7 @@
 
 # Opis `desktop.toml`
 
-Każdy klucz pliku `desktop.toml`, jego wartość domyślna i działanie: ustawienia interfejsu [GitPoulpi Desktop](../desktop.md). Gdzie jest plik i jak wybierana jest wartość: [Opis konfiguracji](config-reference.md). Ustawienia wspólne są w [`config.toml`](config-toml.md); terminalowe UI trzyma własną kopię ustawień interfejsu w [`tui.toml`](tui-toml.md).
+Każdy klucz pliku `desktop.toml`, jego wartość domyślna i działanie: ustawienia interfejsu [GitPoulpi Desktop](desktop.md). Gdzie jest plik i jak wybierana jest wartość: [Opis konfiguracji](config-reference.md). Ustawienia wspólne są w [`config.toml`](config-toml.md); terminalowe UI trzyma własną kopię ustawień interfejsu w [`tui.toml`](tui-toml.md).
 
 Ten plik zapisuje wyłącznie okno desktopowe. Bez niego okno startuje z wbudowanymi wartościami domyślnymi: plik nigdy nie jest kopiowany z `tui.toml`. W CLI klucze mają postać `desktop.ui.<klucz>` (`gitpoulpi config set desktop.ui.theme nord`), `gitpoulpi config path` pokazuje plik jako `desktop_file`, a zmienna `GITPOULPI_DESKTOP_UI_<KLUCZ>` nadpisuje klucz na jedno uruchomienie. Zmiana wprowadzona z zewnątrz (w edytorze tekstu, przez CLI) działa w ciągu sekundy.
 

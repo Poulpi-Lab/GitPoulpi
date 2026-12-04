@@ -1,0 +1,252 @@
+[English](../desktop.md) · [Čeština](../cs/desktop.md) · [Deutsch](../de/desktop.md) · [Español](../es/desktop.md) · [Français](../fr/desktop.md) · [Italiano](../it/desktop.md) · [日本語](../ja/desktop.md) · [한국어](../ko/desktop.md) · [Nederlands](../nl/desktop.md) · [Polski](../pl/desktop.md) · [Português (Brasil)](../pt-BR/desktop.md) · [Português (Portugal)](../pt-PT/desktop.md) · [Русский](../ru/desktop.md) · [Svenska](../sv/desktop.md) · **Türkçe** · [Українська](../uk/desktop.md) · [简体中文](../zh-CN/desktop.md)
+
+# GitPoulpi Desktop
+
+GitPoulpi Desktop, terminal yerine masaüstü ortamını tercih edenler için kendi
+yerel penceresinde çalışan GitPoulpi'dir. Ayrı bir ürün değildir: terminal
+arayüzüyle aynı özelliklere, aynı adlara, aynı komut paletine ve aynı
+kısayollara sahiptir ve oturumun aynı arka plan süreciyle konuşur; bu yüzden
+masaüstü penceresinden, terminal arayüzünden, CLI'dan veya bir yapay zekâ
+ajanından (MCP) yapılan bir değişiklik diğerlerinde hemen görünür.
+
+Bu belgelerin geri kalanı masaüstü penceresi için de geçerlidir. Bu sayfa
+yalnızca ona özgü olanları listeler: nasıl edinileceği, ayarlarının nerede
+durduğu, eklediği masaüstü alışkanlıkları ve dışarıda bıraktığı birkaç terminal
+özelliği. Bir hareketin veya bir ekranın gerçekten farklı olduğu yerlerde,
+diğer sayfalarda buraya bağlantı veren kısa bir **Desktop** notu bulunur.
+
+## Terminal arayüzüne ne ekler
+
+Pencere terminal arayüzünün düzenini (sekmeler, araç çubuğu, Refs kenar çubuğu,
+Log, sağ panel, durum çubuğu) ve her komutu korur, bir masaüstü uygulamasının
+alışkanlıklarını da ekler:
+
+- **Bir menü çubuğu**: Dosya, Düzenle, Görünüm, Depo, Dal, Git, Barındırma,
+  Araçlar ve Yardım. Her öğe, kısayolu gösterilen bir palet komutudur; şu anda
+  çalıştırılamayan bir öğe soluk görünür ve nedenini belirtir. Varsayılan olarak
+  çubuk, `Alt` veya `F10` tuşuna basana kadar gizlidir; `Alt` + altı çizili harf
+  bir menüyü doğrudan açar. **Ayarlar > Görünüm > Menü çubuğu** onu her zaman
+  görünür tutar.
+- **Yakınlaştırma**: `Ctrl+Plus`, `Ctrl+Minus` ve `Ctrl+0` (sayısal tuş
+  takımında da) tüm pencerenin metnini ölçekler; Görünüm menüsünde ve palette
+  aynı satırlar vardır. **Ayarlar > Görünüm > Yakınlaştırma (%)** değeri 50 ile
+  300 arasında ayarlar.
+- **Her yerde fare**, sistemin imleç şekilleriyle: denetimlerin üzerinde el,
+  sürüklemenin metin seçtiği her yerde metin imleci, ayırıcılarda ve sütun
+  kenarlarında boyutlandırma şekilleri. Hiçbir şey bir terminalin desteğine
+  bağlı değildir.
+- **Sürükle ve bırak**: ref'leri ref'lerin üzerine, dosyaları Unstaged ve Staged
+  kutuları arasında, rebase planının ve Ayarlar listelerinin satırlarını, pano
+  kartlarını sütunlar arasında.
+- **Taşınabilir ve boyutlandırılabilir iletişim kutuları**: bir iletişim
+  kutusunu başlık çubuğundan sürükleyin, büyük olanları kenarlarından ve alt
+  köşelerinden boyutlandırın. Klavye karşılığı terminal arayüzündekiyle aynıdır
+  (`Ctrl+N`, ardından `m`). Bkz.
+  [Pencereleri taşımak ve boyutlandırmak](mouse-and-gestures.md#pencereleri-taşımak-ve-boyutlandırmak).
+- Diff'te, commit ayrıntılarındaki commit mesajında ve düzenleyicide fareyle
+  **metin seçimi**; `Ctrl+C` ile (diff'te `y` ile de) sistem panosuna
+  kopyalanır.
+- **Kendi yazı tipleri**: arayüz ve eş aralıklı yazı tipleri programın içine
+  gömülüdür, bu yüzden simgeler için Nerd Font veya emoji yazı tipi gerekmez.
+- **Pencerenin çizdiği görseller**: commit grafiği, yazar avatarları ve görsel
+  görünümü hiçbir terminal grafik protokolüne ihtiyaç duymaz.
+
+Aynı klavye öncelikli tasarım korunur: `?` her tuşu listeler, `Ctrl+P` her
+komutu bulur, `Ctrl+,` Ayarlar'ı açar.
+
+## Nasıl edinilir
+
+Henüz bir masaüstü paketi, yükleyicisi veya sürüm arşivi yoktur:
+[Kurulum](installation.md) sayfasında listelenen sürüm arşivleri, yükleyiciler
+ve paket yöneticileri yalnızca terminal arayüzünü, CLI'ı ve MCP sunucusunu
+kurar. Masaüstü penceresi kaynak koddan derlenir.
+
+Terminal arayüzünün ihtiyaç duyduklarına (2.34 veya daha yeni bir sistem
+`git`'i, bkz. [Nelere ihtiyacınız var](installation.md#nelere-ihtiyacınız-var))
+terminal ve Nerd Font hariç, ayrıca güncel bir kararlı Rust araç zincirine
+ihtiyacınız vardır. Ardından deponun bir klonunda:
+
+```
+cd desktop
+cargo build --release
+```
+
+Program `desktop/target/release/gitpoulpi-desktop` dosyasıdır (Windows'ta
+`.exe`). İlk derleme kullanıcı arayüzü araç takımını da derler ve birkaç dakika
+sürer. Masaüstü kodunun `desktop/` içinde kendi Cargo çalışma alanı vardır, bu
+yüzden kök klasörün derlemesine dahil değildir. Kaynak koddan yapılan bir
+derleme kendini güncellemez (bkz. [Güncellemeler](updates.md)).
+
+## İlk başlatma
+
+```
+gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+```
+
+- `REPO` bir depo veya bir deponun içindeki bir klasördür; verilmezse geçerli
+  klasör kullanılır. Hangi sekmenin açılacağı terminal arayüzündeki kurallara
+  uyar ([Ayarlar > Genel](settings.md#genel) sayfasındaki **Başlangıç sekmesi**
+  ayarları).
+- Bir klasörle ikinci kez başlatmak, o klasörü zaten açık olan GitPoulpi
+  penceresinde bir sekme olarak açar ve pencereyi öne getirir; **Tıklamada açık
+  pencereyi göster** ([`ui.reuse_window`](desktop-toml.md#desktoptoml-içinde-ui))
+  kapalıysa bu olmaz.
+- `--session NAME`, CLI'daki `--session` gibi başka bir adlandırılmış oturuma
+  katılır (bkz. [CLI başvurusu](cli-reference.md)).
+- `--theme`, `--lane-theme` ve `--lang`, temayı, grafiğin renk paletini ve dili
+  yalnızca bu çalıştırma için geçersiz kılar.
+
+Masaüstü penceresinin başka bir GitPoulpi programına ihtiyacı yoktur: çalışan
+bir arka plan süreci yoksa oturumun sürecini kendisi başlatır. Aynı makinede
+kurulu bir `gitpoulpi` CLI'ı veya MCP sunucusu aynı oturuma katılır, böylece bir
+ajanın yaptıkları pencerede görünür.
+
+## Başlatıcı girdisi
+
+**Ayarlar > Başlatıcı** terminal arayüzündeki gibi çalışır (bkz.
+[Ayarlar](settings.md#başlatıcı)), tek bir farkla: masaüstü penceresinden
+oluşturulan kısayollar masaüstü penceresini başlatır. **Başlatıcı: Kısayol
+Oluştur** ve **Başlatıcı: Masaüstü Kısayolu Oluştur**, masaüstü programının
+kendi girdisini, kurulumun adına ` Desktop` eklenerek adlandırılmış biçimde
+(örneğin `GitPoulpi Desktop`), uygulama başlatıcısına veya Başlat menüsüne ve
+Masaüstü'ne yazar. Girdi `gitpoulpi-desktop --launcher` komutunu terminal
+olmadan doğrudan çalıştırır, bu yüzden **Başlatıcıdan başlangıç sekmesi** ona
+uygulanır. Dosyalarının kendi adları vardır, bu yüzden terminal arayüzünün
+kısayollarına hiç dokunulmaz. Linux'ta girdi pencerenin sınıfını
+(`gitpoulpi-desktop`) taşır, böylece bir dock pencereyi onun altında gruplar.
+Terminal arayüzününki gibi girdi de her başlatmada taşınan bir programı veya
+ahtapotun yeni rengini kendiliğinden izler.
+
+Komut takma adları, PATH girdisi ve dosya yöneticisinin **GitPoulpi'de aç**
+menüsü kurulumun kendisine aittir ve terminal arayüzünün Ayarlar'ından olduğu
+gibi terminal arayüzünü başlatır.
+
+## Ayarlar: bir ortak dosya, her arayüz için bir dosya
+
+Masaüstü penceresi terminal arayüzüyle aynı Ayarlar ekranını açar (aynı
+sayfalar, adlar, arama ve palet satırları) ve aynı yapılandırma klasöründeki üç
+dosyaya yazar:
+
+| Dosya | İçerdiği | Yazan |
+|---|---|---|
+| `config.toml` | Ortak olan her şey: depolar, hesaplar ve entegrasyonlar, git davranışı, YZ, MCP, güncellemeler, kurulumlar, harici araçlar. | İki arayüz de, CLI. |
+| `tui.toml` | Terminal arayüzünün arayüz ayarları ve `[keybindings]` tablosu. | Yalnızca terminal arayüzü. |
+| [`desktop.toml`](desktop-toml.md) | Masaüstü penceresinin arayüz ayarları ve `[keybindings]` tablosu. | Yalnızca masaüstü penceresi. |
+
+Bu yüzden bir arayüz ayarının (dil, tema, grafik renkleri, düzen, sütunlar,
+diff ve görsel gösterimi, tarihler, tuş atamaları...) **her arayüz için bir
+değeri** vardır: masaüstü penceresinde temayı değiştirmek terminal arayüzünün
+temasını değiştirmez, tersi de geçerlidir. Her anahtarın sınıflandırması
+`crates/gitpoulpi-config/src/split.rs` içindeki `KEY_HOME`'dur.
+
+- **İlk başlatma yerleşik varsayılanları kullanır.** `desktop.toml`,
+  `tui.toml` dosyasından kopyalanmaz: dosya yoksa pencere **Otomatik** dil ve
+  **Sistem** temasıyla açılır (`crates/gitpoulpi-config/src/schema/desktop_ui.rs`
+  içindeki `DesktopUiConfig::default()`; her ortak varsayılanı
+  `crates/gitpoulpi-config/src/schema/ui.rs` içindeki `UiConfig::default()`
+  değerinden alır). Bir varsayılan terminal arayüzününkinden farklıdır: **Yazar
+  avatarları** ([`ui.avatars`](desktop-toml.md#desktoptoml-içinde-ui)) **graph**
+  değerindedir (terminal arayüzünde kapalıdır). Dosyadaki açık bir değer her
+  zaman kazanır.
+- **Başka yerde yapılan düzenlemeler bir saniye içinde uygulanır**: bir metin
+  düzenleyici, CLI veya başka bir pencere.
+- **CLI'dan** masaüstü anahtarları `desktop.ui.<anahtar>` biçimindedir:
+  `gitpoulpi config set desktop.ui.theme nord` `desktop.toml` dosyasına yazar ve
+  `gitpoulpi config path` onun yolunu `desktop_file` olarak gösterir.
+  `GITPOULPI_DESKTOP_UI_<ANAHTAR>` değişkeni, terminal arayüzü için
+  `GITPOULPI_UI_<ANAHTAR>` gibi, bir anahtarı tek bir çalıştırma için geçersiz
+  kılar.
+- **Tuş atamaları**: **Ayarlar > Klavye ve fare**, `desktop.toml` dosyasının
+  [`[keybindings]`](desktop-toml.md#keybindings) tablosunu terminal
+  arayüzündekiyle aynı sözdizimi ve kurallarla düzenler (bkz.
+  [Klavye kısayolları](keybindings.md#yeniden-atama)).
+- `GITPOULPI_CONFIG_DIR`, her GitPoulpi programında olduğu gibi pencereyi başka
+  bir yapılandırma klasörüne yönlendirir.
+
+### Yalnızca masaüstü penceresinde olan ayarlar
+
+- **Menü çubuğu** (Ayarlar > Görünüm): varsayılan olarak `Alt` veya `F10`
+  tuşuna kadar gizli ya da her zaman görünür. Anahtar:
+  [`ui.menu_bar`](desktop-toml.md#menü-çubuğu-ve-yakınlaştırma).
+- **Yakınlaştırma (%)** (Ayarlar > Görünüm): tüm pencerenin yakınlaştırması, 50
+  ile 300 arası. Anahtar:
+  [`ui.zoom_percent`](desktop-toml.md#menü-çubuğu-ve-yakınlaştırma).
+
+Pencere, sürükleyerek ayarladıklarınızı da `desktop.toml` dosyasının `[ui]`
+tablosunda hatırlar: [pencere boyutu ve konumu, ekranı kaplayıp kaplamadığı,
+Refs kenar çubuğunun ve sağ panelin gösterilip gösterilmediği ve
+genişlikleri](desktop-toml.md#pencere-ve-paneller),
+[Log sütun genişlikleri ve bir diff'in yanındaki commit sütunu](desktop-toml.md#log-sütunları-ve-commit-sütunu).
+Log sütun genişlikleri [depo başına](desktop-toml.md#repospath) da tutulabilir.
+Dosyadaki aralık dışı bir değer aralığına geri çekilir. Her anahtar,
+varsayılanı ve aralığı: [`desktop.toml` başvurusu](desktop-toml.md).
+
+### Masaüstü penceresinin göstermediği ayarlar
+
+Bu ayarlar yalnızca terminalin doğası gereği vardır, bu yüzden masaüstü
+Ayarlar'ı onları dışarıda bırakır (`crates/gitpoulpi-app/src/settings/rows.rs`
+içindeki `offered_to()`; `crates/gitpoulpi-app/src/surface.rs` içindeki
+`TERMINAL_ONLY_SETTINGS` ile `KEY_HOME`'un yalnızca `tui.toml`'a ait
+anahtarlarından). [Ayarlar](settings.md) her birini *(yalnızca terminal
+arayüzü)* olarak işaretler.
+
+| Sayfa | Ayarlar |
+|---|---|
+| Başlatıcı | Kısayollar için terminal, Çift tıklamada bu terminalde yeniden aç |
+| Ajanlar ve MCP | Ajanlar için pencere aç, Başlatma komutu (custom) |
+| Görünüm | Metin imleci, Renk derinliği |
+| Log ve grafik | Grafik çizici, Görüntü protokolü |
+| Diff ve düzenleyici | Blame açıklama genişliği, Merge düzenleyici: yan yana (sütun) |
+| Şurada aç | Etkin sekmenin klasörünü izle |
+| Görseller | Görsel protokolü yokken |
+| Klavye ve fare | Kitty klavye protokolü, Fare açık, Tekerlek başına satır |
+
+**Klavye ve fare** sayfasının **Genel** sekmesindeki her satır bir terminal
+ayarı olduğundan, masaüstü penceresinde bu sayfa **Tuş atamaları** sekmesinde
+açılır.
+
+## Terminal arayüzünde kalanlar
+
+Birkaç komut yalnızca bir terminalde anlamlıdır ve masaüstü penceresinde,
+menülerinde ve paletinde yoktur:
+
+- **Bir paneli yana kaydırmak** (Refs kenar çubuğunda, commit ayrıntılarında,
+  değişen dosyalarda ve çalışma değişikliklerinde `Alt+Left` / `Alt+Right` ile
+  **Görünüm: Paneli Sola/Sağa Kaydır**): masaüstü panelleri uzun adları üç
+  noktayla kısaltır ve bunun yerine ayırıcıları sürüklenerek boyutlandırılır.
+- **Sekme: Çık ve cd Yap** ve **Etkin sekmenin klasörünü izle**: GitPoulpi
+  kapandığında kabuğunuzu deponun klasöründe bırakırlar, oysa bir masaüstü
+  penceresinin etrafında kabuk yoktur. Bkz.
+  [Etkin sekmenin klasörünü izlemek](following-the-tab-folder.md).
+- Yukarıda listelenen terminal ayarları (renk derinliği, klavye protokolü, fare
+  raporlama, görsel protokolleri ve görseller için metin yedeği, metin imleci
+  şekli, başlatıcının açtığı terminal).
+
+Tek tek satırları stage'lemekten geçmişi yeniden yazma tezgâhına, merge
+düzenleyiciye, incelemelere, Radar'a ve YZ yardımına kadar geri kalan her şey
+ikisinde de vardır.
+
+## Farklı olan hareketler
+
+[Fare ve hareketler](mouse-and-gestures.md) sayfasındaki fare kuralları şu
+farklarla geçerlidir:
+
+- **Ayarlar'daki açılır listeler tek tıklamayla seçer**: bir girdiye tıklamak
+  onu seçer ve listeyi kapatır; arama alanı olan açılır listelerde de böyledir.
+- **İmleç her zaman şekil değiştirir**: terminal desteği gerekmez (terminal
+  arayüzünün imleç şekilleri terminale bağlıdır, bkz.
+  [Fare imleci şekli](mouse-and-gestures.md#fare-imleci-şekli)).
+- **Kopyalama doğrudan sistem panosuna gider**; terminalin pano dizisi (OSC 52)
+  ve onun SSH üzerindeki sınırları geçerli değildir.
+- **Uzun adlar kaydırılmaz, kısaltılır**: terminal arayüzünün bir paneli yana
+  kaydırdığı yerde daha fazlasını görmek için panelin ayırıcısını sürükleyin.
+- **Yazma, sistemin metin girişinden geçer**, bu yüzden ölü tuşlar ve giriş
+  yöntemi bileşimi düzenleyicide çalışır.
+- **`Alt` ve `F10`** gizliyken menü çubuğunu gösterir; `Esc` açık bir menüyü
+  kapatır.
+
+## Geliştiriciler
+
+Masaüstü penceresinin nasıl derlendiği, çalıştırıldığı ve test edildiği
+[`desktop/README.md`](../../../desktop/README.md) dosyasındadır; tasarım kararı
+[ADR 0011](../../architecture/decisions/0011-a-second-native-desktop-frontend.md)'dir.

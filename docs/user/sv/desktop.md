@@ -1,0 +1,249 @@
+[English](../desktop.md) · [Čeština](../cs/desktop.md) · [Deutsch](../de/desktop.md) · [Español](../es/desktop.md) · [Français](../fr/desktop.md) · [Italiano](../it/desktop.md) · [日本語](../ja/desktop.md) · [한국어](../ko/desktop.md) · [Nederlands](../nl/desktop.md) · [Polski](../pl/desktop.md) · [Português (Brasil)](../pt-BR/desktop.md) · [Português (Portugal)](../pt-PT/desktop.md) · [Русский](../ru/desktop.md) · **Svenska** · [Türkçe](../tr/desktop.md) · [Українська](../uk/desktop.md) · [简体中文](../zh-CN/desktop.md)
+
+# GitPoulpi Desktop
+
+GitPoulpi Desktop är GitPoulpi i ett eget inbyggt fönster, för den som föredrar
+en skrivbordsmiljö framför en terminal. Det är ingen separat produkt: den har
+samma funktioner, samma namn, samma kommandopalett och samma kortkommandon som
+terminalgränssnittet, och den pratar med samma bakgrundsprocess för sessionen,
+så en ändring som görs i skrivbordsfönstret, i terminalgränssnittet, i CLI:t
+eller av en AI-agent (MCP) syns direkt i de andra.
+
+Allt annat i den här dokumentationen gäller även skrivbordsfönstret. Den här
+sidan tar bara upp det som är specifikt för det: hur du får tag på det, var dess
+inställningar finns, vilka skrivbordskonventioner det lägger till och de få
+terminalfunktioner som det utelämnar. Där en gest eller en skärm verkligen
+skiljer sig har de andra sidorna en kort **Desktop**-notis som länkar hit.
+
+## Vad det lägger till terminalgränssnittet
+
+Fönstret behåller terminalgränssnittets layout (flikar, verktygsfält,
+Refs-sidofältet, Log, högerpanelen, statusraden) och alla kommandon, och lägger
+till konventionerna för ett skrivbordsprogram:
+
+- **En menyrad**: Arkiv, Redigera, Visa, Repository, Gren, Git, Hosting, Verktyg
+  och Hjälp. Varje post är ett kommando i paletten, med sitt kortkommando
+  utskrivet, och en post som inte kan köras just nu är nedtonad med orsaken.
+  Som standard är raden dold tills du trycker `Alt` eller `F10`; `Alt` + den
+  understrukna bokstaven öppnar en meny direkt. **Inställningar > Utseende >
+  Menyrad** gör den alltid synlig.
+- **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` och `Ctrl+0` (även på det numeriska
+  tangentbordet) skalar texten i hela fönstret; menyn Visa och paletten har
+  samma rader. **Inställningar > Utseende > Zoom (%)** ställer in den från 50
+  till 300.
+- **Musen överallt**, med systemets pekarformer: en hand över kontroller, en
+  textmarkör överallt där en dragning markerar text, storleksformer på
+  avdelare och kolumnkanter. Inget beror på terminalens stöd.
+- **Dra och släpp**: refs på refs, filer mellan listorna Unstaged och Staged,
+  rader i rebase-planen och i listorna i Inställningar, kort på tavlan mellan
+  kolumner.
+- **Flyttbara dialogrutor med ändringsbar storlek**: dra en dialogruta i
+  namnlisten, ändra storlek på de större i kanterna och de nedre hörnen.
+  Tangentbordsmotsvarigheten är densamma som i terminalgränssnittet (`Ctrl+N`
+  och sedan `m`). Se
+  [Flytta och ändra storlek på dialogrutor](mouse-and-gestures.md#flytta-och-ändra-storlek-på-dialogrutor).
+- **Textmarkering** med musen i diffen, i commit-meddelandet i commit-detaljerna
+  och i redigeraren, som kopieras till systemets urklipp med `Ctrl+C` (eller `y`
+  i diffen).
+- **Egna typsnitt**: gränssnittets typsnitt och det monospacade typsnittet är
+  inbyggda i programmet, så varken Nerd Font eller ett emojitypsnitt behövs för
+  ikonerna.
+- **Bilder som ritas av fönstret**: commit-grafen, författaravatarerna och
+  bildvyn behöver inget grafikprotokoll för terminalen.
+
+Samma tangentbordsfokuserade design finns kvar: `?` listar alla tangenter,
+`Ctrl+P` hittar alla kommandon, `Ctrl+,` öppnar Inställningar.
+
+## Så får du det
+
+Det finns ännu inget skrivbordspaket, ingen installerare och inget
+releasearkiv: releasearkiven, installerarna och pakethanterarna som anges i
+[Installation](installation.md) installerar bara terminalgränssnittet, CLI:t och
+MCP-servern. Skrivbordsfönstret byggs från källkoden.
+
+Du behöver samma saker som terminalgränssnittet (ett systemets `git` 2.34 eller
+senare, se [Vad du behöver](installation.md#vad-du-behöver)), utom terminalen och
+Nerd Font, samt en aktuell stabil Rust-verktygskedja. Sedan, från en klon av
+repositoryt:
+
+```
+cd desktop
+cargo build --release
+```
+
+Programmet är `desktop/target/release/gitpoulpi-desktop` (`.exe` på Windows).
+Det första bygget kompilerar verktygslådan för användargränssnittet och tar
+flera minuter. Skrivbordskoden har en egen Cargo-workspace i `desktop/`, så den
+ingår inte i bygget av rotmappen. Ett bygge från källkoden uppdaterar inte sig
+självt (se [Uppdateringar](updates.md)).
+
+## Första start
+
+```
+gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+```
+
+- `REPO` är ett repository eller en mapp inuti ett; utan det används den
+  aktuella mappen. Vilken flik som öppnas följer samma regler som i
+  terminalgränssnittet (inställningarna för **Startflik** under
+  [Inställningar > Allmänt](settings.md#allmänt)).
+- En andra start med en mapp öppnar den mappen som en flik i det
+  GitPoulpi-fönster som redan är öppet och tar fram det, om inte **Visa det
+  öppna fönstret vid klick** ([`ui.reuse_window`](desktop-toml.md#ui-i-desktoptoml))
+  är avstängt.
+- `--session NAME` ansluter till en annan namngiven session, som `--session` gör
+  för CLI:t (se [CLI-referens](cli-reference.md)).
+- `--theme`, `--lane-theme` och `--lang` åsidosätter temat, grafens färgpalett
+  och språket bara för den här körningen.
+
+Skrivbordsfönstret behöver inget annat GitPoulpi-program: det startar själv
+sessionens bakgrundsprocess när ingen körs. Ett `gitpoulpi`-CLI eller en
+MCP-server som är installerad på samma dator ansluter till samma session, så det
+som en agent gör syns i fönstret.
+
+## Startarens post
+
+**Inställningar > Startare** fungerar som i terminalgränssnittet (se
+[Inställningar](settings.md#startare)), med en skillnad: genvägarna som skapas
+från skrivbordsfönstret startar skrivbordsfönstret. **Startare: Skapa genväg**
+och **Startare: Skapa skrivbordsgenväg** skriver skrivbordsprogrammets egen
+post, döpt efter installationen med ` Desktop` tillagt (till exempel
+`GitPoulpi Desktop`), i programstartaren eller Start-menyn och på skrivbordet.
+Posten kör `gitpoulpi-desktop --launcher` direkt, utan terminal, så
+**Startflik från startaren** gäller för den. Dess filer har egna namn, så
+terminalgränssnittets genvägar rörs aldrig. På Linux bär posten fönstrets klass
+(`gitpoulpi-desktop`), så en docka grupperar fönstret under den. Precis som
+terminalgränssnittets post följer den av sig själv, vid varje start, ett flyttat
+program eller en ny bläckfiskfärg.
+
+Kommandoaliasen, PATH-posten och filhanterarens meny **Öppna i GitPoulpi** hör
+till själva installationen och startar terminalgränssnittet, precis som från
+terminalgränssnittets Inställningar.
+
+## Inställningar: en gemensam fil, en fil per gränssnitt
+
+Skrivbordsfönstret öppnar samma inställningsskärm som terminalgränssnittet
+(samma sidor, namn, sökning och palettrader) och skriver till tre filer i samma
+konfigurationsmapp:
+
+| Fil | Innehåller | Skrivs av |
+|---|---|---|
+| `config.toml` | Allt gemensamt: repositoryn, konton och integrationer, git-beteende, AI, MCP, uppdateringar, installationer, externa verktyg. | Båda gränssnitten, CLI:t. |
+| `tui.toml` | Terminalgränssnittets gränssnittsinställningar och dess `[keybindings]`. | Bara terminalgränssnittet. |
+| [`desktop.toml`](desktop-toml.md) | Skrivbordsfönstrets gränssnittsinställningar och dess `[keybindings]`. | Bara skrivbordsfönstret. |
+
+En gränssnittsinställning (språk, tema, grafens färger, layout, kolumner, visning
+av diff och bilder, datum, tangentbindningar...) har därför **ett värde per
+gränssnitt**: att byta tema i skrivbordsfönstret ändrar inte
+terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
+`KEY_HOME` i `crates/gitpoulpi-config/src/split.rs`.
+
+- **En första start använder de inbyggda standardvärdena.** `desktop.toml`
+  kopieras inte från `tui.toml`: utan filen startar fönstret med språket
+  **Auto** och temat **System** (`DesktopUiConfig::default()` i
+  `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, som hämtar varje gemensamt
+  standardvärde från `UiConfig::default()` i
+  `crates/gitpoulpi-config/src/schema/ui.rs`). Ett standardvärde skiljer sig från
+  terminalgränssnittets: **Författaravatarer**
+  ([`ui.avatars`](desktop-toml.md#ui-i-desktoptoml)) är **graph**
+  (terminalgränssnittets är avstängt). Ett uttryckligt värde i filen vinner.
+- **Ändringar som görs någon annanstans gäller inom en sekund**: i en
+  textredigerare, via CLI:t eller i ett annat fönster.
+- **Från CLI:t** heter skrivbordsnycklarna `desktop.ui.<nyckel>`:
+  `gitpoulpi config set desktop.ui.theme nord` skriver `desktop.toml`, och
+  `gitpoulpi config path` skriver ut dess sökväg som `desktop_file`. Variabeln
+  `GITPOULPI_DESKTOP_UI_<NYCKEL>` åsidosätter en nyckel för en körning, som
+  `GITPOULPI_UI_<NYCKEL>` för terminalgränssnittet.
+- **Tangentbindningar**: **Inställningar > Tangentbord & mus** redigerar
+  tabellen [`[keybindings]`](desktop-toml.md#keybindings) i `desktop.toml`, med
+  samma syntax och regler som terminalgränssnittets (se
+  [Kortkommandon](keybindings.md#binda-om)).
+- `GITPOULPI_CONFIG_DIR` pekar fönstret mot en annan konfigurationsmapp, som för
+  alla GitPoulpi-program.
+
+### Inställningar som bara skrivbordsfönstret har
+
+- **Menyrad** (Inställningar > Utseende): dold tills `Alt` eller `F10` som
+  standard, eller alltid synlig. Nyckel:
+  [`ui.menu_bar`](desktop-toml.md#menyrad-och-zoom).
+- **Zoom (%)** (Inställningar > Utseende): zoomen för hela fönstret, från 50
+  till 300. Nyckel: [`ui.zoom_percent`](desktop-toml.md#menyrad-och-zoom).
+
+Fönstret kommer också ihåg, i `[ui]` i `desktop.toml`, det du ställer in genom
+att dra: [fönstrets storlek och position, om det är maximerat och om
+Refs-sidofältet och högerpanelen visas och hur breda de är](desktop-toml.md#fönster-och-paneler),
+[Log-kolumnernas bredder och commit-kolumnen bredvid en diff](desktop-toml.md#log-kolumner-och-commit-kolumnen).
+Log-kolumnernas bredder kan också sparas
+[per repository](desktop-toml.md#repospath). Ett värde utanför intervallet i
+filen dras tillbaka in i intervallet. Varje nyckel, dess standardvärde och dess
+intervall: [Referens för `desktop.toml`](desktop-toml.md).
+
+### Inställningar som skrivbordsfönstret inte visar
+
+De här inställningarna finns bara på grund av vad en terminal är, så
+skrivbordets Inställningar utelämnar dem (`offered_to()` i
+`crates/gitpoulpi-app/src/settings/rows.rs`, utifrån `TERMINAL_ONLY_SETTINGS` i
+`crates/gitpoulpi-app/src/surface.rs` och de nycklar i `KEY_HOME` som bara hör
+till `tui.toml`). [Inställningar](settings.md) märker var och en av dem med
+*(bara terminalgränssnittet)*.
+
+| Sida | Inställningar |
+|---|---|
+| Startare | Terminal för genvägar, Öppna igen i den terminalen vid dubbelklick |
+| Agenter & MCP | Öppna ett fönster för agenter, Startkommando (custom) |
+| Utseende | Textmarkör, Färgdjup |
+| Log & graf | Grafritare, Bildprotokoll |
+| Diff & redigerare | Bredd på blame-annoteringar, Merge-redigerare: sida vid sida från (kolumner) |
+| Öppna i | Följ aktiv flikens mapp |
+| Bilder | Utan bildprotokoll |
+| Tangentbord & mus | Kitty-tangentbordsprotokoll, Mus aktiverad, Rader per musskroll |
+
+Eftersom varje rad på fliken **Allmänt** under **Tangentbord & mus** är en
+terminalinställning öppnas den sidan på fliken **Tangentbindningar** i
+skrivbordsfönstret.
+
+## Det som stannar i terminalgränssnittet
+
+Några kommandon är bara meningsfulla i en terminal och saknas i
+skrivbordsfönstret, dess menyer och dess palett:
+
+- **Rulla en panel i sidled** (`Alt+Left` / `Alt+Right` i Refs-sidofältet,
+  commit-detaljerna, de ändrade filerna och arbetsändringarna, samt **Vy: Rulla
+  panelen åt vänster/höger**): skrivbordspanelerna förkortar långa namn med en
+  ellips och ändrar storlek genom att du drar deras avdelare i stället.
+- **Flik: Avsluta och cd hit** och **Följ aktiv flikens mapp**: de lämnar ditt
+  skal i repositoryts mapp när GitPoulpi avslutas, och ett skrivbordsfönster har
+  inget skal runt sig. Se
+  [Följa den aktiva flikens mapp](following-the-tab-folder.md).
+- Terminalinställningarna som anges ovan (färgdjup, tangentbordsprotokoll,
+  musrapportering, bildprotokoll och textersättningen för bilder, textmarkörens
+  form, terminalen som startaren öppnar).
+
+Allt annat, från att stage:a enskilda rader till verkstaden för att skriva om
+historiken, merge-redigeraren, granskningar, Radar och AI-hjälpen, finns i båda.
+
+## Gester som skiljer sig
+
+Musreglerna i [Mus och gester](mouse-and-gestures.md) gäller, med dessa
+skillnader:
+
+- **Rullgardinslistor i Inställningar väljer med ett enda klick**: ett klick på
+  en post väljer den och stänger listan, även i rullgardinslistor som har ett
+  sökfält.
+- **Pekaren byter alltid form**: inget terminalstöd behövs (pekarformerna i
+  terminalgränssnittet beror på terminalen, se
+  [Muspekarens form](mouse-and-gestures.md#muspekarens-form)).
+- **Kopiering går direkt till systemets urklipp**; terminalens
+  urklippssekvens (OSC 52) och dess begränsningar över SSH gäller inte.
+- **Långa namn förkortas, de rullas inte**: där terminalgränssnittet rullar en
+  panel i sidled drar du panelens avdelare för att se mer.
+- **Inmatning går via systemets textinmatning**, så döda tangenter och
+  inmatningsmetodens teckensammansättning fungerar i redigeraren.
+- **`Alt` och `F10`** visar menyraden medan den är dold; `Esc` stänger en öppen
+  meny.
+
+## Utvecklare
+
+Hur skrivbordsfönstret byggs, körs och testas står i
+[`desktop/README.md`](../../../desktop/README.md); designbeslutet är
+[ADR 0011](../../architecture/decisions/0011-a-second-native-desktop-frontend.md).

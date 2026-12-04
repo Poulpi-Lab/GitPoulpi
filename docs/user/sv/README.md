@@ -25,6 +25,10 @@ läsordning: börja överst och hoppa till referenssidorna när du behöver dem.
 3. **[Rundtur i gränssnittet](interface-tour.md)**: namnet på varje område i
    fönstret, med bilder.
 
+För den som föredrar en skrivbordsmiljö är **[GitPoulpi Desktop](desktop.md)**
+samma GitPoulpi i ett eget inbyggt fönster: vad det lägger till, hur du bygger det, var dess
+inställningar finns och de få terminalfunktioner som det utelämnar.
+
 ## Hitta en funktion
 
 | Jag vill... | Sida | Så når du den i appen |

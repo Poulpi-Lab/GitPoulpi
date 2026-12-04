@@ -2,7 +2,7 @@
 
 # Referens för `desktop.toml`
 
-Varje nyckel i `desktop.toml`, dess standardvärde och vad den gör: gränssnittsinställningarna för [GitPoulpi Desktop](../desktop.md). Var filen finns och hur ett värde väljs: [Konfigurationsreferens](config-reference.md). De gemensamma inställningarna finns i [`config.toml`](config-toml.md); terminalgränssnittet har en egen kopia av gränssnittsinställningarna i [`tui.toml`](tui-toml.md).
+Varje nyckel i `desktop.toml`, dess standardvärde och vad den gör: gränssnittsinställningarna för [GitPoulpi Desktop](desktop.md). Var filen finns och hur ett värde väljs: [Konfigurationsreferens](config-reference.md). De gemensamma inställningarna finns i [`config.toml`](config-toml.md); terminalgränssnittet har en egen kopia av gränssnittsinställningarna i [`tui.toml`](tui-toml.md).
 
 Bara skrivbordsfönstret skriver den här filen. Utan den startar fönstret med de inbyggda standardvärdena: filen kopieras aldrig från `tui.toml`. Från CLI:t heter nycklarna `desktop.ui.<nyckel>` (`gitpoulpi config set desktop.ui.theme nord`), `gitpoulpi config path` visar filen som `desktop_file`, och variabeln `GITPOULPI_DESKTOP_UI_<NYCKEL>` ersätter en nyckel för en körning. En ändring som görs utifrån (en textredigerare, CLI:t) gäller inom en sekund.
 

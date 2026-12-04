@@ -1,0 +1,121 @@
+[English](../desktop.md) · [Čeština](../cs/desktop.md) · [Deutsch](../de/desktop.md) · [Español](../es/desktop.md) · [Français](../fr/desktop.md) · [Italiano](../it/desktop.md) · [日本語](../ja/desktop.md) · [한국어](../ko/desktop.md) · [Nederlands](../nl/desktop.md) · [Polski](../pl/desktop.md) · [Português (Brasil)](../pt-BR/desktop.md) · [Português (Portugal)](../pt-PT/desktop.md) · [Русский](../ru/desktop.md) · [Svenska](../sv/desktop.md) · [Türkçe](../tr/desktop.md) · [Українська](../uk/desktop.md) · **简体中文**
+
+# GitPoulpi Desktop
+
+GitPoulpi Desktop 是运行在自己原生窗口中的 GitPoulpi，适合比起终端更喜欢桌面环境的用户。它不是一个独立的产品：它与终端界面拥有相同的功能、相同的名称、相同的命令面板和相同的快捷键，并与同一个会话后台进程通信，因此在桌面窗口、终端界面、CLI 或 AI 代理（MCP）中做出的修改会立即出现在其他界面中。
+
+本文档的其余部分同样适用于桌面窗口。本页只列出它特有的内容：如何获取它、它的设置保存在哪里、它增加了哪些桌面惯例，以及它没有的少数终端功能。在某个手势或界面确实不同的地方，其他页面会附上一条简短的 **Desktop** 说明，并链接到这里。
+
+## 它在终端界面之上增加了什么
+
+窗口保留了终端界面的布局（标签页、工具栏、引用侧栏、Log、右侧窗格、状态栏）和每一条命令，并增加了桌面应用的惯例：
+
+- **菜单栏**：文件、编辑、视图、仓库、分支、Git、托管、工具和帮助。每个菜单项都是一条命令面板中的命令，并显示其快捷键；当前无法运行的菜单项会变暗并给出原因。菜单栏默认隐藏，按 `Alt` 或 `F10` 时才显示；`Alt` + 带下划线的字母可直接打开对应菜单。**设置 > 外观 > 菜单栏** 可让它始终可见。
+- **缩放**：`Ctrl+Plus`、`Ctrl+Minus` 和 `Ctrl+0`（小键盘上的同名键也可以）缩放整个窗口的文字；视图菜单和命令面板中有相同的条目。**设置 > 外观 > 缩放（%）** 可在 50 到 300 之间设置它。
+- **鼠标随处可用**，并使用系统的指针形状：控件上显示手形，凡是拖动可以选择文字的地方显示 I 形光标，分隔条和列边框上显示调整大小的形状。这一切都不依赖终端的支持。
+- **拖放**：把引用拖到引用上，在 Unstaged 和 Staged 列表之间拖动文件，拖动 rebase 计划和设置中各列表的行，在看板的列之间拖动卡片。
+- **可移动、可调整大小的对话框**：拖动对话框的标题栏即可移动它，较大的对话框还可以拖动边框和底部两角来调整大小。键盘操作与终端界面相同（`Ctrl+N` 然后 `m`）。参见[移动对话框和调整对话框大小](mouse-and-gestures.md#移动对话框和调整对话框大小)。
+- **用鼠标选择文字**：可在 diff、commit 详情中的 commit 消息以及编辑器中选择，用 `Ctrl+C`（在 diff 中也可用 `y`）复制到系统剪贴板。
+- **自带字体**：界面字体和等宽字体内置在程序中，因此图标不需要 Nerd Font 或 emoji 字体。
+- **由窗口绘制的图片**：commit 图、作者头像和图像视图都不需要任何终端图形协议。
+
+同样的键盘优先设计保持不变：`?` 列出所有按键，`Ctrl+P` 查找任意命令，`Ctrl+,` 打开设置。
+
+## 获取方式
+
+目前还没有桌面版的软件包、安装程序或发布归档：[安装](installation.md)中列出的发布归档、安装程序和包管理器只安装终端界面、CLI 和 MCP 服务器。桌面窗口需要从源码构建。
+
+你需要终端界面所需的一切（2.34 或更新版本的系统 `git`，见[你需要什么](installation.md#你需要什么)），但不需要终端和 Nerd Font，另外还需要一个较新的稳定版 Rust 工具链。然后在仓库的克隆中运行：
+
+```
+cd desktop
+cargo build --release
+```
+
+程序是 `desktop/target/release/gitpoulpi-desktop`（在 Windows 上为 `.exe`）。第一次构建会编译用户界面工具包，需要几分钟。桌面代码在 `desktop/` 中有自己的 Cargo 工作区，因此不属于根目录的构建。从源码构建的程序不会自动更新（见[更新](updates.md)）。
+
+## 首次启动
+
+```
+gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+```
+
+- `REPO` 是一个仓库或仓库内的某个文件夹；不提供时使用当前文件夹。打开哪个标签页遵循与终端界面相同的规则（[设置 > 常规](settings.md#常规)中的**启动时的标签页**设置）。
+- 带文件夹再次启动时，会把该文件夹作为已打开的 GitPoulpi 窗口中的一个标签页打开，并把窗口带到前台，除非关闭了**点击时显示已打开的窗口**（[`ui.reuse_window`](desktop-toml.md#desktoptoml-中的-ui)）。
+- `--session NAME` 加入另一个具名会话，与 CLI 的 `--session` 相同（见 [CLI 参考](cli-reference.md)）。
+- `--theme`、`--lane-theme` 和 `--lang` 仅在本次运行中覆盖主题、图的配色和语言。
+
+桌面窗口不需要任何其他 GitPoulpi 程序：没有正在运行的会话后台进程时，它会自己启动一个。安装在同一台机器上的 `gitpoulpi` CLI 或 MCP 服务器会加入同一个会话，因此代理所做的操作会显示在窗口中。
+
+## 启动器条目
+
+**设置 > 启动器** 的用法与终端界面相同（见[设置](settings.md#启动器)），只有一点不同：从桌面窗口创建的快捷方式会启动桌面窗口。**启动器：创建快捷方式** 和 **启动器：创建桌面快捷方式** 会写入桌面程序自己的条目，名称为安装名称加上 ` Desktop`（例如 `GitPoulpi Desktop`），位置是应用启动器或开始菜单以及桌面。该条目直接运行 `gitpoulpi-desktop --launcher`，不经过终端，因此**从启动器启动时的标签页**对它生效。它的文件有自己的名称，因此终端界面的快捷方式永远不会被改动。在 Linux 上，该条目带有窗口的类名（`gitpoulpi-desktop`），因此程序坞会把窗口归到它下面。与终端界面的条目一样，它会在每次启动时自动跟上被移动的程序或章鱼的新颜色。
+
+命令别名、PATH 条目和文件管理器中的**在 GitPoulpi 中打开**菜单属于安装本身，它们启动的是终端界面，与在终端界面的设置中创建时一样。
+
+## 设置：一个共享文件，每个界面一个文件
+
+桌面窗口打开与终端界面相同的设置界面（相同的页面、名称、搜索和命令面板条目），并写入同一配置文件夹中的三个文件：
+
+| 文件 | 内容 | 写入者 |
+|---|---|---|
+| `config.toml` | 所有共有内容：仓库、账户与集成、git 行为、AI、MCP、更新、安装、外部工具。 | 两个界面以及 CLI。 |
+| `tui.toml` | 终端界面的界面设置及其 `[keybindings]`。 | 仅终端界面。 |
+| [`desktop.toml`](desktop-toml.md) | 桌面窗口的界面设置及其 `[keybindings]`。 | 仅桌面窗口。 |
+
+因此，界面设置（语言、主题、图的颜色、布局、列、diff 和图像的显示、日期、键位绑定……）**每个界面各有一个值**：在桌面窗口中更改主题不会改变终端界面的主题，反之亦然。每个键的归属由 `crates/gitpoulpi-config/src/split.rs` 中的 `KEY_HOME` 决定。
+
+- **首次启动使用内置默认值。** `desktop.toml` 不会从 `tui.toml` 复制：没有这个文件时，窗口以**自动**语言和**系统**主题启动（`crates/gitpoulpi-config/src/schema/desktop_ui.rs` 中的 `DesktopUiConfig::default()`，它的每个共有默认值都取自 `crates/gitpoulpi-config/src/schema/ui.rs` 中的 `UiConfig::default()`）。有一个默认值与终端界面不同：**作者头像**（[`ui.avatars`](desktop-toml.md#desktoptoml-中的-ui)）为 **graph**（终端界面中为关闭）。文件中的显式值优先。
+- **在别处做的修改会在一秒内生效**：文本编辑器、CLI 或另一个窗口。
+- **在 CLI 中**，桌面键写作 `desktop.ui.<键>`：`gitpoulpi config set desktop.ui.theme nord` 写入 `desktop.toml`，`gitpoulpi config path` 以 `desktop_file` 显示其路径。变量 `GITPOULPI_DESKTOP_UI_<KEY>` 可在一次运行中覆盖某个键，与终端界面的 `GITPOULPI_UI_<KEY>` 相同。
+- **键位绑定**：**设置 > 键盘与鼠标** 编辑 `desktop.toml` 的 [`[keybindings]`](desktop-toml.md#keybindings) 表，语法和规则与终端界面相同（见[键盘快捷键](keybindings.md#重新绑定)）。
+- `GITPOULPI_CONFIG_DIR` 让窗口使用另一个配置文件夹，与所有 GitPoulpi 程序一样。
+
+### 只有桌面窗口才有的设置
+
+- **菜单栏**（设置 > 外观）：默认隐藏，按 `Alt` 或 `F10` 时显示，也可以设为始终可见。键：[`ui.menu_bar`](desktop-toml.md#菜单栏与缩放)。
+- **缩放（%）**（设置 > 外观）：整个窗口的缩放比例，从 50 到 300。键：[`ui.zoom_percent`](desktop-toml.md#菜单栏与缩放)。
+
+窗口还会在 `desktop.toml` 的 `[ui]` 中记住你通过拖动设置的内容：[窗口的大小和位置、是否最大化，以及引用侧栏和右侧窗格是否显示、宽度多少](desktop-toml.md#窗口与窗格)，[Log 的列宽以及 diff 旁的 commit 列](desktop-toml.md#log-列与-commit-列)。Log 的列宽也可以[按仓库](desktop-toml.md#repospath)分别保存。文件中超出范围的值会被拉回到范围内。每个键、其默认值和范围：[`desktop.toml` 参考](desktop-toml.md)。
+
+### 桌面窗口不显示的设置
+
+这些设置只因终端本身的特性而存在，因此桌面版的设置会把它们略去（`crates/gitpoulpi-app/src/settings/rows.rs` 中的 `offered_to()`，依据 `crates/gitpoulpi-app/src/surface.rs` 中的 `TERMINAL_ONLY_SETTINGS` 以及 `KEY_HOME` 中仅属于 `tui.toml` 的键）。[设置](settings.md)把其中每一项都标注为*（仅终端界面）*。
+
+| 页面 | 设置 |
+|---|---|
+| 启动器 | 快捷方式使用的终端，双击时在该终端中重新打开 |
+| 代理与 MCP | 为代理打开窗口，启动命令（自定义） |
+| 外观 | 文本光标，色深 |
+| 日志与图 | 图渲染器，图像协议 |
+| Diff 与编辑器 | Blame 注释宽度，merge 编辑器：并排显示起始宽度（列） |
+| 打开方式 | 跟随活动标签页的文件夹 |
+| 图像 | 无图像协议时 |
+| 键盘与鼠标 | Kitty 键盘协议，启用鼠标，鼠标滚轮行数 |
+
+由于**键盘与鼠标**页面中**常规**标签页的每一行都是终端设置，在桌面窗口中这个页面会直接打开到**键位绑定**标签页。
+
+## 留在终端界面中的功能
+
+有几条命令只在终端中才有意义，因此桌面窗口及其菜单和命令面板中都没有它们：
+
+- **横向滚动窗格**（在引用侧栏、commit 详情、已更改文件和工作区更改中按 `Alt+Left` / `Alt+Right`，以及**视图：将窗格向左/向右滚动**）：桌面窗格会用省略号缩短长名称，并改为通过拖动分隔条来调整大小。
+- **标签页：退出并 cd 到此处** 和 **跟随活动标签页的文件夹**：它们在 GitPoulpi 退出时让你的 shell 停留在仓库的文件夹中，而桌面窗口外面没有 shell。参见[跟随活动标签页的文件夹](following-the-tab-folder.md)。
+- 上面列出的终端设置（色深、键盘协议、鼠标事件上报、图像协议和图片的文字替代、文本光标形状、启动器打开的终端）。
+
+其余一切，从 stage 单独的行到历史重写工作台、merge 编辑器、评审、Radar 和 AI 帮助，两者都有。
+
+## 不同的手势
+
+[鼠标与手势](mouse-and-gestures.md)中的鼠标规则依然适用，但有以下不同：
+
+- **设置中的下拉列表单击即可选择**：点击某个条目会选中它并关闭列表，带搜索框的下拉列表也是如此。
+- **指针总会改变形状**：不需要终端的支持（终端界面的指针形状取决于终端，见[鼠标指针形状](mouse-and-gestures.md#鼠标指针形状)）。
+- **复制直接进入系统剪贴板**；终端剪贴板序列（OSC 52）及其通过 SSH 时的限制在这里不适用。
+- **长名称会被缩短，而不是滚动**：在终端界面横向滚动窗格的地方，拖动窗格的分隔条即可看到更多内容。
+- **输入经过系统的文本输入**，因此死键和输入法组字在编辑器中都能正常工作。
+- **`Alt` 和 `F10`** 在菜单栏隐藏时显示它；`Esc` 关闭已打开的菜单。
+
+## 开发者
+
+桌面窗口如何构建、运行和测试，见 [`desktop/README.md`](../../../desktop/README.md)；设计决策见 [ADR 0011](../../architecture/decisions/0011-a-second-native-desktop-frontend.md)。

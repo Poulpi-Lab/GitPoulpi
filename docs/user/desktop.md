@@ -17,6 +17,8 @@ Where a gesture or a screen really differs, the other pages carry a short
 
 ## What it adds to the terminal UI
 
+![The desktop window on a repository: the Refs sidebar, the commit graph and the working changes with the commit form](images/desktop-main.png)
+
 The window keeps the terminal UI's layout (tabs, toolbar, Refs sidebar, Log,
 right pane, status line) and every command, and adds the conventions of a
 desktop application:
@@ -47,8 +49,12 @@ desktop application:
 - **Pictures drawn by the window**: the commit graph, the author avatars and the
   image view need no terminal graphics protocol.
 
+![The menu bar shown with F10, the Git menu open: each item with its shortcut, the items that cannot run now dimmed](images/desktop-menu-bar.png)
+
 The same keyboard-first design stays: `?` lists every key, `Ctrl+P` finds every
 command, `Ctrl+,` opens the Settings.
+
+![The command palette filtered on "stage"](images/desktop-palette.png)
 
 ## Getting it
 
@@ -158,6 +164,8 @@ terminal UI's, and the other way round. The classification of every key is
 - **Zoom (%)** (Settings > Appearance): the zoom of the whole window, from 50 to
   300. Key: [`ui.zoom_percent`](desktop-toml.md#menu-bar-and-zoom).
 
+![Settings > Appearance in the desktop window, with the Menu bar and Zoom (%) rows](images/desktop-settings.png)
+
 The window also remembers, in `[ui]` of `desktop.toml`, what you set by
 dragging: the [window size and position, whether it is maximized, and whether
 the Refs sidebar and the right pane are shown and how wide](desktop-toml.md#window-and-panes),
@@ -207,6 +215,8 @@ window, its menus and its palette:
 
 Everything else, from staging single lines to the history rewrite workbench,
 the merge editor, reviews, the Radar and AI help, is in both.
+
+![The diff of an unstaged file, with the Stage hunk and Discard hunk buttons](images/desktop-diff.png)
 
 ## Gestures that differ
 

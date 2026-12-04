@@ -236,6 +236,12 @@ pub fn general_rows(cx: &PoolCtx) -> Vec<Row> {
         )
         .with_help(msg::settings_general::USE_MAILMAP_HELP.get()),
         Row::global(
+            msg::settings_general::OPTIMISTIC_DISPLAY.get(),
+            "general.optimistic_display",
+            Control::Toggle(g.optimistic_display),
+        )
+        .with_help(msg::settings_general::OPTIMISTIC_DISPLAY_HELP.get()),
+        Row::global(
             msg::settings_general::REMEMBER_TABS.get(),
             "general.remember_tabs",
             Control::Toggle(g.remember_tabs),

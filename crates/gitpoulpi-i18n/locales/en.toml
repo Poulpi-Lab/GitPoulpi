@@ -494,6 +494,10 @@ journal_outside = "Record changes made outside GitPoulpi"
 journal_outside_help = "On, what a shell or an AI agent does to branches, tags, stashes and HEAD shows up in the Undo history, marked as outside, and Ctrl+Z can take it back. Edits to files in the working tree are never captured. Needs Undo enabled."
 remember_tabs = "Remember tabs"
 remember_tabs_help = "On, the tabs open when a session last quit are reopened on the next launch. Off, a launch starts on one tab - the repository it was pointed at. Read once at startup; needs a restart to take effect."
+# context: setting: show the result of a branch or tag action before the daemon has answered (optimistic display)
+optimistic_display = "Show ref changes at once"
+# context: help of the setting above
+optimistic_display_help = "Deleting, renaming, creating or fast-forwarding a branch, and creating, moving or deleting {$tags}, shows the result before it finishes, marked as pending (italic) until the real result arrives. If the action fails, the view goes back to the real state and the status line says so. Meanwhile, an action on a pending ref is refused with the reason."
 radar_enabled = "Enable the Radar"
 radar_enabled_help = "Off, the Radar tab, its commands and its shortcut are hidden and nothing is fetched for it in the background. Applies immediately."
 startup_tab_in_repo = "Start tab inside a repository"
@@ -6740,6 +6744,10 @@ connecting = "connecting to the session daemon..."
 reconnecting = "reconnecting to the session daemon..."
 link_lost = "error: lost the connection to the session daemon: {reason} - press r to retry"
 error_line = "error: {error}"
+# context: status line: an action was not sent because it names a branch or tag still shown in advance; {name} is the ref, {action} the in-progress label of the action that changes it
+optimistic_wait = "Not sent: {name} is shown in advance while {action} runs. Try again once it is done."
+# context: status line: a branch or tag action shown in advance failed; {action} is its in-progress label, {error} the error
+optimistic_rolled_back = "{action} failed; the change shown in advance was taken back. {error}"
 folder_left_in_place = "Folder {path} left in place: in use by another program"
 unsaved_changes = "unsaved changes in {path} - save or discard them first"
 auto_fetching = "auto-fetching every remote..."
@@ -7954,6 +7962,10 @@ git_call_in_process = "in process ({backend}) {ms} ms"
 # context: {kind} is what ran the process (system git); {args} are git arguments, left untranslated
 git_call_process = "{kind}: git {args} {ms} ms"
 git_call_cache = "daemon cache"
+# context: one git call (git timings): the commit graph answered from the copy the daemon held, unchanged
+git_call_log_kept = "Log held by the daemon, unchanged"
+# context: one git call (git timings): the commit graph answered from the copy the daemon held, with {n} new commits put on top
+git_call_log_prepended = { one = "Log held by the daemon, {n} new {$commit} on top", other = "Log held by the daemon, {n} new {$commits} on top" }
 git_call_unknown = "not reported by the daemon"
 # context: Activity Log timing line: the fetch operation (a git term)
 op_fetch = "{$Fetch}"

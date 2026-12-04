@@ -149,6 +149,7 @@ pub(super) fn init(
     live_settings::install_date_patterns(&settings.config().ui);
     live_settings::install_auto_prune(settings.config().general.auto_prune);
     live_settings::install_auto_prune_tags(settings.config().general.auto_prune_tags);
+    gitpoulpi_link::optimistic_refs::set_enabled(settings.config().general.optimistic_display);
     crate::build_features::install_radar_enabled(settings.config().general.radar_enabled);
     crate::build_features::install_radar_closed(session_store::radar_closed(session));
     crate::build_features::install_workspaces_open(session_store::workspaces_open(session));
@@ -562,6 +563,10 @@ pub(super) fn init(
         // the last real refresh: put back if the daemon refuses the action.
         optimistic_backup: None,
         refs_result,
+        refs_real: None,
+        pending_refs_seen: 0,
+        last_action_error: None,
+        rolled_back_ref: None,
         stashes_result,
         worktrees_result,
         // The SUBMODULES section's rows. A plain list, not a `Result`: a read

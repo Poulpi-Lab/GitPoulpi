@@ -386,6 +386,10 @@ impl GitBackend for RoutedBackend {
     fn name(&self) -> &'static str {
         self.slot(self.main()).name()
     }
+    fn log_engine(&self, repo: &RepoRef) -> &'static str {
+        self.slot(self.kind_for(Some(repo), OperationFamily::Log))
+            .log_engine(repo)
+    }
     fn discover(&self, path: &Path) -> Result<DiscoveredRepo> {
         self.route(None, OperationFamily::Repository).discover(path)
     }
@@ -408,6 +412,7 @@ impl GitBackend for RoutedBackend {
         Log => fn count_commits(&self, repo: &RepoRef, opts: &LogOptions) -> Result<u64>;
         Log => fn maintain_commit_graph(&self, repo: &RepoRef) -> Result<CommitGraphOutcome>;
         Repository => fn repo_tuning(&self, repo: &RepoRef) -> Result<RepoTuning>;
+        Log => fn commit_nodes(&self, repo: &RepoRef, ids: &[Oid], use_mailmap: bool) -> Result<Vec<CommitNode>>;
         Log => fn commit_stats(&self, repo: &RepoRef, ids: &[Oid]) -> Result<Vec<CommitStat>>;
         Log => fn commit_messages(&self, repo: &RepoRef, query: &CommitMessagesQuery) -> Result<CommitMessages>;
         Log => fn reflog(&self, repo: &RepoRef, refname: &str, skip: usize, limit: usize) -> Result<ReflogPage>;

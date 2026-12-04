@@ -339,54 +339,74 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
             }
         }
         let oid = oid.map_err(map_err)?;
-        let commit = git_repo.find_commit(oid).map_err(map_err)?;
-        let author = commit.author();
-        // Display text follows git: the commit's `encoding` header, else
-        // valid UTF-8, else the fallback encoding (`git.default_encoding`).
-        let header = commit.message_encoding().ok().flatten();
-        let message_bytes = commit.message_bytes();
-        let decoded = decode_commit_text(message_bytes, header);
-        let summary = match (&decoded, header) {
-            (std::borrow::Cow::Borrowed(_), None) => commit
-                .summary()
-                .ok()
-                .flatten()
-                .unwrap_or_default()
-                .to_string(),
-            _ => commit_summary(&decoded),
-        };
-        let message = decoded.trim_end().to_string();
-        let mut author_name = decode_commit_text(author.name_bytes(), header).into_owned();
-        let mut author_email = author.email().unwrap_or_default().to_string();
-        if let Some(map) = mailmap.as_ref().filter(|m| !m.is_empty()) {
-            let shown = map.resolve(&gitpoulpi_core::domain::rewrite::Ident::new(
-                &author_name,
-                &author_email,
-            ));
-            author_name = shown.name;
-            author_email = shown.email;
-        }
-        nodes.push(CommitNode {
-            id: to_domain_oid(oid)?,
-            parents: commit
-                .parent_ids()
-                .map(to_domain_oid)
-                .collect::<Result<Vec<_>>>()?,
-            summary,
-            // git2's message() keeps the trailing newline git normalizes
-            // onto stored messages; trimmed to match SystemGitBackend's `%B`
-            // parsing (see cli-backend's log.rs).
-            message,
-            author_name,
-            author_email,
-            // The author date, as SystemGitBackend's `%at` (a rebased or
-            // amended commit keeps it; the committer date is "now").
-            timestamp: commit.author().when().seconds(),
-            refs: Vec::new(),
-        });
+        nodes.push(commit_node(&git_repo, oid, mailmap.as_ref())?);
     }
 
     Ok(CommitGraph { nodes })
+}
+
+/// One commit as [`log`] gives it (`mailmap`: `log.use_mailmap`'s map).
+fn commit_node(
+    git_repo: &git2::Repository,
+    oid: git2::Oid,
+    mailmap: Option<&gitpoulpi_core::domain::rewrite::Mailmap>,
+) -> Result<CommitNode> {
+    let commit = git_repo.find_commit(oid).map_err(map_err)?;
+    let author = commit.author();
+    // Display text follows git: the commit's `encoding` header, else
+    // valid UTF-8, else the fallback encoding (`git.default_encoding`).
+    let header = commit.message_encoding().ok().flatten();
+    let message_bytes = commit.message_bytes();
+    let decoded = decode_commit_text(message_bytes, header);
+    let summary = match (&decoded, header) {
+        (std::borrow::Cow::Borrowed(_), None) => commit
+            .summary()
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+            .to_string(),
+        _ => commit_summary(&decoded),
+    };
+    let message = decoded.trim_end().to_string();
+    let mut author_name = decode_commit_text(author.name_bytes(), header).into_owned();
+    let mut author_email = author.email().unwrap_or_default().to_string();
+    if let Some(map) = mailmap.filter(|m| !m.is_empty()) {
+        let shown = map.resolve(&gitpoulpi_core::domain::rewrite::Ident::new(
+            &author_name,
+            &author_email,
+        ));
+        author_name = shown.name;
+        author_email = shown.email;
+    }
+    let parents = commit
+        .parent_ids()
+        .map(to_domain_oid)
+        .collect::<Result<Vec<_>>>()?;
+    let timestamp = commit.author().when().seconds();
+    Ok(CommitNode {
+        id: to_domain_oid(oid)?,
+        parents,
+        summary,
+        // git2's message() keeps the trailing newline git normalizes
+        // onto stored messages; trimmed to match SystemGitBackend's `%B`
+        // parsing (see cli-backend's log.rs).
+        message,
+        author_name,
+        author_email,
+        // The author date, as SystemGitBackend's `%at` (a rebased or
+        // amended commit keeps it; the committer date is "now").
+        timestamp,
+        refs: Vec::new(),
+    })
+}
+
+/// See `GitBackend::commit_nodes`: each id looked up, nothing walked.
+pub fn commit_nodes(repo: &RepoRef, ids: &[Oid], use_mailmap: bool) -> Result<Vec<CommitNode>> {
+    let git_repo = open(repo)?;
+    let mailmap = use_mailmap.then(|| load_mailmap(&git_repo));
+    ids.iter()
+        .map(|id| commit_node(&git_repo, to_git2_oid(*id)?, mailmap.as_ref()))
+        .collect()
 }
 
 struct DiffBuilder<'r> {

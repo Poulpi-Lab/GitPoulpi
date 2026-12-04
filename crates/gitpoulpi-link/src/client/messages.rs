@@ -65,10 +65,10 @@ pub struct RefreshOutcome {
     /// `lfs_ui::LfsGate` for when that is). `None` means "not re-read,
     /// keep what you have" - not "LFS is off".
     pub lfs: Option<crate::lfs_ui::LfsSnapshot>,
-    /// What this refresh re-read. Status is always re-read; every other
-    /// `*_result` field the scope leaves out holds a placeholder `Err`
-    /// that the receiver must not apply (`ChangeScope::ALL` for the poll,
-    /// a manual refresh and the first load).
+    /// What this refresh re-read. Every `*_result` field the scope leaves
+    /// out holds a placeholder `Err` that the receiver must not apply
+    /// (`ChangeScope::ALL` for the poll, a manual refresh and the first
+    /// load). The status is re-read when the scope meets `STATUS_SCOPE`.
     pub scope: ChangeScope,
     /// The `Activity` generation this refresh started at. The render loop
     /// keeps its own (optimistic) status when a mutation was submitted

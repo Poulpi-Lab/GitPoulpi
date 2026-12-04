@@ -21,6 +21,11 @@ use crate::stream::{stream_lines, Streamed};
 
 /// The raw bytes of blob `oid`.
 pub fn blob_bytes(repo: &RepoRef, oid: Oid) -> Result<Vec<u8>> {
+    if let Some(Some((info, bytes))) = crate::kept::contents(&repo.root, &oid.to_hex()) {
+        if info.kind == "blob" {
+            return Ok(bytes);
+        }
+    }
     run_bytes(&repo.root, &["cat-file", "blob", &oid.to_hex()])
 }
 

@@ -46,6 +46,9 @@ pub enum CallPart {
     Process { kind: String, args: String, ms: u64 },
     /// Served from the daemon's read cache.
     Cache,
+    /// A Log the daemon derived from the one it held: `added` new commits
+    /// put in front (0: unchanged).
+    HeldLog { added: u32 },
     /// The daemon did not say.
     Unknown,
 }
@@ -67,6 +70,9 @@ impl TraceStep {
             return vec![CallPart::Cache];
         }
         let mut parts = Vec::new();
+        if let Some(added) = t.targeted {
+            parts.push(CallPart::HeldLog { added });
+        }
         let in_process = t.in_process_us() / 1000;
         if t.calls.is_empty() || in_process > 0 {
             parts.push(CallPart::InProcess {
@@ -214,6 +220,7 @@ mod tests {
                 us: 40_000,
             }],
             cached: false,
+            targeted: None,
         };
         assert_eq!(
             step(Some(spawned)).parts(),

@@ -258,6 +258,7 @@ pub const GENERAL: &[Entry] = &[
     Key("repos.browse_root"),
     Key("session.per_repo_state_dir"),
     Key("general.default_branch_name"),
+    Key("general.optimistic_display"),
     Heading(|| msg::settings_general::HEADING_UNDO.get()),
     Key("general.undo_enabled"),
     Key("general.undo_depth"),

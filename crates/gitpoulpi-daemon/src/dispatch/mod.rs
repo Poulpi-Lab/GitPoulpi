@@ -711,18 +711,31 @@ pub fn dispatch_cached_reply(
     let mut failure = None;
     let mut pending = (false, None);
     let mut computed = false;
-    let cached = cache.get_or_compute_if_none_match(repo, key, if_none_match, || {
-        computed = true;
-        let dispatched = dispatch(backend, request);
-        pending = (
-            dispatched.pending_auto_stash_changed,
-            dispatched.pending_auto_stash_gone,
-        );
-        match dispatched.response.result {
-            Ok(value) => Ok(value),
-            Err(e) => Err(failure.insert(e).message.clone()),
-        }
-    });
+    let cached = if request.command == OperationKind::Log {
+        // The targeted Log (`log_carry`): from the Log held when that is
+        // provably what a full walk answers, else a full walk.
+        let carry_key = key.1.clone();
+        cache.get_or_compute_json_if_none_match(repo, key, if_none_match, || {
+            computed = true;
+            match log_carried(cache, backend, request, carry_key) {
+                Ok(json) => Ok(json),
+                Err(e) => Err(failure.insert(e).message.clone()),
+            }
+        })
+    } else {
+        cache.get_or_compute_if_none_match(repo, key, if_none_match, || {
+            computed = true;
+            let dispatched = dispatch(backend, request);
+            pending = (
+                dispatched.pending_auto_stash_changed,
+                dispatched.pending_auto_stash_gone,
+            );
+            match dispatched.response.result {
+                Ok(value) => Ok(value),
+                Err(e) => Err(failure.insert(e).message.clone()),
+            }
+        })
+    };
     match cached {
         Ok(crate::cache::Cached::Json(json)) => CachedReply::Json {
             request_id: request.id,
@@ -752,6 +765,40 @@ pub fn dispatch_cached_reply(
             pending_auto_stash_gone: pending.1,
         })),
     }
+}
+
+/// A `Log` read through the targeted Log (`log_carry`), with what
+/// [`dispatch`] does around a read: the undo housekeeping, the fallback
+/// encoding scope.
+fn log_carried(
+    cache: &crate::cache::ReadCache,
+    backend: &dyn GitBackend,
+    request: &Request,
+    key: String,
+) -> Result<Arc<[u8]>, gitpoulpi_ipc::ResponseError> {
+    use gitpoulpi_core::domain::LogOptions;
+    crate::test_hook::maybe_panic(request.command);
+    let fail = |message: String, typed, detail| {
+        err_full(request.id, message, false, typed, detail)
+            .response
+            .result
+            .expect_err("err_full builds an error")
+    };
+    let repo = repo_ref(request).map_err(|m| fail(m, None, None))?;
+    crate::journal::housekeeping(backend, request);
+    let mut opts: LogOptions = match request.args.get("opts") {
+        Some(v) => serde_json::from_value(v.clone())
+            .map_err(|e| fail(format!("invalid `opts`: {e}"), None, None))?,
+        None => LogOptions::default(),
+    };
+    // `log.use_mailmap` is the daemon's to say, not the client's.
+    opts.use_mailmap = crate::mailmap::enabled();
+    let run = || cache.log_carry.answer(backend, &repo, &opts, key);
+    let result = match crate::encoding::for_request(request) {
+        Some(label) => gitpoulpi_core::domain::with_fallback_encoding(Some(&label), run),
+        None => run(),
+    };
+    result.map_err(|e| fail(e.to_string(), e.typed(), e.detail().cloned()))
 }
 
 /// [`dispatch_cached_reply`] as a plain [`Dispatched`] (parses a cached
@@ -883,6 +930,9 @@ pub fn dispatch(backend: &dyn GitBackend, request: &Request) -> Dispatched {
 
 fn dispatch_inner(backend: &dyn GitBackend, request: &Request) -> Dispatched {
     crate::test_hook::maybe_panic(request.command);
+    if let Some(refused) = crate::test_hook::ref_op_gate(request.command) {
+        return err(request.id, refused, false);
+    }
     if let Some(refused) = refuse_unbuilt(request) {
         return refused;
     }

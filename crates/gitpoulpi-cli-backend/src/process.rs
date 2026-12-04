@@ -131,7 +131,7 @@ fn count_spawn(args: &[&str]) {
     TOTAL_SPAWNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let recorded = SPAWN_LOG.with(|log| match log.borrow_mut().as_mut() {
         Some(lines) => {
-            lines.push((spawn_line(args), std::time::Instant::now()));
+            lines.push(Logged::spawn(spawn_line(args)));
             true
         }
         None => false,
@@ -140,14 +140,59 @@ fn count_spawn(args: &[&str]) {
         let _ = TASK_SPAWN_LOG.try_with(|log| {
             log.lock()
                 .unwrap_or_else(|e| e.into_inner())
-                .push((spawn_line(args), std::time::Instant::now()));
+                .push(Logged::spawn(spawn_line(args)));
         });
     }
 }
 
 /// What a recording started on this thread or task: each command line with
 /// when it was built.
-type SpawnLog = Vec<(String, std::time::Instant)>;
+type SpawnLog = Vec<Logged>;
+
+/// One line of a recording: a process started, or a request answered by a
+/// kept process (`kept.rs`), which knows its own duration.
+#[derive(Debug, Clone)]
+struct Logged {
+    args: String,
+    at: std::time::Instant,
+    kind: &'static str,
+    took: Option<std::time::Duration>,
+}
+
+impl Logged {
+    fn spawn(args: String) -> Self {
+        Self {
+            args,
+            at: std::time::Instant::now(),
+            kind: SPAWN_KIND,
+            took: None,
+        }
+    }
+}
+
+/// Records a request a kept process answered (`kept.rs`) in the recording
+/// running on this thread or task, if any. Not a spawn: no count moves.
+pub(crate) fn record_kept(args: String, took: std::time::Duration) {
+    let now = std::time::Instant::now();
+    let entry = Logged {
+        args,
+        at: now.checked_sub(took).unwrap_or(now),
+        kind: crate::kept::KEPT_KIND,
+        took: Some(took),
+    };
+    let recorded = SPAWN_LOG.with(|log| match log.borrow_mut().as_mut() {
+        Some(lines) => {
+            lines.push(entry.clone());
+            true
+        }
+        None => false,
+    });
+    if !recorded {
+        let _ = TASK_SPAWN_LOG.try_with(|log| {
+            log.lock().unwrap_or_else(|e| e.into_inner()).push(entry);
+        });
+    }
+}
 
 tokio::task_local! {
     /// [`recording_spawns_async`]'s log: the network operations run on
@@ -165,19 +210,25 @@ pub const SPAWN_KIND: &str = "system git";
 pub struct RecordedSpawn {
     pub args: String,
     pub took: std::time::Duration,
+    /// [`SPAWN_KIND`] for a process started, `KEPT_KIND` for a request a
+    /// kept process answered.
+    pub kind: &'static str,
 }
 
 fn durations(log: SpawnLog, end: std::time::Instant) -> Vec<RecordedSpawn> {
-    let starts: Vec<std::time::Instant> = log.iter().map(|(_, at)| *at).collect();
+    let starts: Vec<std::time::Instant> = log.iter().map(|l| l.at).collect();
     log.into_iter()
         .enumerate()
-        .map(|(i, (args, at))| RecordedSpawn {
-            args,
-            took: starts
-                .get(i + 1)
-                .copied()
-                .unwrap_or(end)
-                .saturating_duration_since(at),
+        .map(|(i, l)| RecordedSpawn {
+            args: l.args,
+            kind: l.kind,
+            took: l.took.unwrap_or_else(|| {
+                starts
+                    .get(i + 1)
+                    .copied()
+                    .unwrap_or(end)
+                    .saturating_duration_since(l.at)
+            }),
         })
         .collect()
 }

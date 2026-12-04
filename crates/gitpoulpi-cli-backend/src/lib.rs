@@ -22,6 +22,7 @@ mod history;
 mod history_ops;
 mod index_scan;
 mod journal_ops;
+pub mod kept;
 #[cfg(feature = "lfs")]
 mod lfs;
 #[cfg(not(feature = "lfs"))]
@@ -203,6 +204,14 @@ impl GitBackend for SystemGitBackend {
     }
     fn repo_tuning(&self, repo: &RepoRef) -> Result<RepoTuning> {
         tuning::tuning(repo)
+    }
+    fn commit_nodes(
+        &self,
+        repo: &RepoRef,
+        ids: &[Oid],
+        use_mailmap: bool,
+    ) -> Result<Vec<CommitNode>> {
+        log::commit_nodes(repo, ids, use_mailmap)
     }
     fn ref_snapshot(&self, repo: &RepoRef, scope: &RefScope) -> Result<RefSnapshot> {
         journal_ops::ref_snapshot(repo, scope)

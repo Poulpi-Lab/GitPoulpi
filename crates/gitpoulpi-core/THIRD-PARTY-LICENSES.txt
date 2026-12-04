@@ -14,7 +14,7 @@ GitKraken is a trademark of its respective owner. GitPoulpi is an independent
 project, not affiliated with, endorsed or sponsored by it; the name is
 mentioned only to describe compatibility and inspiration.
 
-Cargo.lock sha256: fe82bab029e378193cea9b7baadcb0f6fe057fa7a0e15a99888e87177b238795
+Cargo.lock sha256: f35013a0950f59d7f63f80df1a17d66ab896557a1477044186e0dd67f50bc5ee
 
 
 
@@ -2211,7 +2211,7 @@ zeroize_derive 1.5.0 (Apache-2.0 OR MIT)
 zerotrie 0.2.5 (Unicode-3.0)
 zerovec 0.11.8 (Unicode-3.0)
 zerovec-derive 0.11.6 (Unicode-3.0)
-zip 9.8.2 (MIT)
+zip 9.9.0 (MIT)
 zlib-rs 0.6.8 (Zlib)
 zmij 1.0.23 (MIT)
 zopfli 0.8.3 (Apache-2.0)
@@ -19264,7 +19264,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: zip 9.8.2
+Used by: zip 9.9.0
 --------------------------------------------------------------------------------------------
 The MIT License (MIT)
 

@@ -2,7 +2,7 @@
 
 # Référence de `config.toml`
 
-Chaque clé de `config.toml`, sa valeur par défaut et ce qu'elle fait : les paramètres communs à toutes les façons d'utiliser GitPoulpi. Où se trouve le fichier et comment une valeur est choisie : [Référence de configuration](config-reference.md). Les paramètres d'interface de l'interface terminal sont dans [`tui.toml`](tui-toml.md).
+Chaque clé de `config.toml`, sa valeur par défaut et ce qu'elle fait : les paramètres communs à toutes les façons d'utiliser GitPoulpi. Où se trouve le fichier et comment une valeur est choisie : [Référence de configuration](config-reference.md). Les paramètres de l'interface terminal sont dans [`tui.toml`](tui-toml.md).
 
 Dans les tableaux, **Redémarrage** signifie que la valeur est lue au démarrage ; tout le
 reste s'applique aussitôt (ou à la prochaine actualisation, au prochain fetch ou à la

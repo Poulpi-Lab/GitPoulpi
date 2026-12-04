@@ -2,7 +2,7 @@
 
 # `tui.toml` başvurusu
 
-`tui.toml` dosyasının her anahtarı, varsayılan değeri ve ne yaptığı: terminal arayüzünün arayüz ayarları. Dosyanın nerede olduğu, nasıl oluştuğu ve bir değerin nasıl seçildiği: [Yapılandırma başvurusu](config-reference.md). Ortak ayarlar [`config.toml`](config-toml.md) dosyasındadır.
+`tui.toml` dosyasının her anahtarı, varsayılan değeri ve ne yaptığı: terminal arayüzünün ayarları. Dosyanın nerede olduğu, nasıl oluştuğu ve bir değerin nasıl seçildiği: [Yapılandırma başvurusu](config-reference.md). Ortak ayarlar [`config.toml`](config-toml.md) dosyasındadır.
 
 Tablolarda **Yeniden başlatma**, değerin başlangıçta okunduğu anlamına gelir; geri kalan
 her şey hemen uygulanır (ya da bir sonraki yenilemede, bir sonraki fetch'te ya da

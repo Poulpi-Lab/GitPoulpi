@@ -2,7 +2,7 @@
 
 # Referência do `config.toml`
 
-Cada chave do `config.toml`, seu valor padrão e o que ela faz: as configurações comuns a qualquer forma de usar o GitPoulpi. Onde fica o arquivo e como um valor é escolhido: [Referência de configuração](config-reference.md). As configurações de interface da interface de terminal ficam no [`tui.toml`](tui-toml.md).
+Cada chave do `config.toml`, seu valor padrão e o que ela faz: as configurações comuns a qualquer forma de usar o GitPoulpi. Onde fica o arquivo e como um valor é escolhido: [Referência de configuração](config-reference.md). As configurações da interface de terminal ficam no [`tui.toml`](tui-toml.md).
 
 Nas tabelas, **Reiniciar** significa que o valor é lido na inicialização; todo o
 resto vale na hora (ou na próxima atualização, fetch ou fechamento das

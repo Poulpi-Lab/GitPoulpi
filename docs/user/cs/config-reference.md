@@ -2,7 +2,7 @@
 
 # Referenční příručka konfigurace
 
-Který konfigurační soubor obsahuje co, kde soubory jsou a jak se volí hodnota. Každý klíč, jeho výchozí hodnota a co dělá je na stránce jeho souboru: [`config.toml`](config-toml.md) a [`tui.toml`](tui-toml.md). Soubor je jen
+Který konfigurační soubor obsahuje co, kde soubory jsou a jak se volí hodnota. Každý klíč, jeho výchozí hodnotu a účinek najdete na stránce jeho souboru: [`config.toml`](config-toml.md) a [`tui.toml`](tui-toml.md). Soubor je jen
 zřídka potřeba upravovat ručně: [obrazovka Nastavení](settings.md) (`Ctrl+,`) je
 zapisuje při každé vaší změně a totéž dělá `gitpoulpi config set`.
 
@@ -44,7 +44,7 @@ Desktopové rozhraní má vlastní `desktop.toml`.
 | Soubor | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS) a vedle něj `tui.toml`. `gitpoulpi config path` vypíše oba. |
 | Jiná složka | `GITPOULPI_CONFIG_DIR=<dir>` přesune celou konfigurační složku (soubory, `sessions/`, soubory s porty daemona): přenosná instalace, test nebo agent držený stranou od vašeho nastavení. |
 | Přednost | vestavěná výchozí hodnota, pak `config.toml` (`tui.toml` pro klíče, které vlastní), pak proměnná `GITPOULPI_*`, pak přepínač příkazové řádky. Vyhrává nejvyšší. Chybná hodnota (překlep ve volbě v souboru, špatná proměnná) je chyba, nikdy se tiše neignoruje. |
-| Proměnné | Klíč napište velkými písmeny a tečky změňte na podtržítka: `general.auto_prune` je `GITPOULPI_GENERAL_AUTO_PRUNE`. Jen pro klíče, které GitPoulpi skutečně čte (ne ty označené níže *nepoužívá se*, ani seznamy jako `ui.log_columns_hidden`). |
+| Proměnné | Klíč napište velkými písmeny a tečky změňte na podtržítka: `general.auto_prune` je `GITPOULPI_GENERAL_AUTO_PRUNE`. Jen pro klíče, které GitPoulpi skutečně čte (ne ty označené *nepoužívá se* na stránkách [`config.toml`](config-toml.md) a [`tui.toml`](tui-toml.md), ani seznamy jako `ui.log_columns_hidden`). |
 | Přepínače | `--backend git2\|system` nastaví hlavní backend gitu (`git_backend.main`) daemona, kterého tento příkaz spustí, bez ohledu na to, co říkají soubory. |
 | Tokeny a klíče | Nikdy v tomto souboru. Tokeny hostingu a klíče API AI jdou do systémového credential helperu (Git Credential Manager, libsecret / `pass`, Keychain); soubor obsahuje jen odkaz (`token_ref`). Bez helperu uložení tokenu selže se zprávou a token vydrží jen po dobu relace. |
 

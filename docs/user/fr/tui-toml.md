@@ -2,7 +2,7 @@
 
 # Référence de `tui.toml`
 
-Chaque clé de `tui.toml`, sa valeur par défaut et ce qu'elle fait : les paramètres d'interface de l'interface terminal. Où se trouve le fichier, comment il apparaît et comment une valeur est choisie : [Référence de configuration](config-reference.md). Les paramètres communs sont dans [`config.toml`](config-toml.md).
+Chaque clé de `tui.toml`, sa valeur par défaut et ce qu'elle fait : les paramètres de l'interface terminal. Où se trouve le fichier, comment il apparaît et comment une valeur est choisie : [Référence de configuration](config-reference.md). Les paramètres communs sont dans [`config.toml`](config-toml.md).
 
 Dans les tableaux, **Redémarrage** signifie que la valeur est lue au démarrage ; tout le
 reste s'applique aussitôt (ou à la prochaine actualisation, au prochain fetch ou à la

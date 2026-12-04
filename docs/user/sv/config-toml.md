@@ -2,7 +2,7 @@
 
 # Referens för `config.toml`
 
-Varje nyckel i `config.toml`, dess standardvärde och vad den gör: inställningarna som är gemensamma för varje sätt att använda GitPoulpi. Var filen finns och hur ett värde väljs: [Konfigurationsreferens](config-reference.md). Terminalgränssnittets gränssnittsinställningar finns i [`tui.toml`](tui-toml.md).
+Varje nyckel i `config.toml`, dess standardvärde och vad den gör: inställningarna som är gemensamma för varje sätt att använda GitPoulpi. Var filen finns och hur ett värde väljs: [Konfigurationsreferens](config-reference.md). Terminalgränssnittets inställningar finns i [`tui.toml`](tui-toml.md).
 
 I tabellerna betyder **Omstart** att värdet läses vid start; allt annat gäller direkt
 (eller vid nästa uppdatering, fetch eller när Inställningar stängs).

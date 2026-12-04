@@ -36,7 +36,7 @@ As configurações ficam em dois arquivos da mesma pasta.
   entrada `[installation.settings.<id>]` dela no `config.toml` (veja
   [`[installation]`](config-toml.md#installation-uma-entrada-por-gitpoulpi-nesta-máquina)).
 
-A interface desktop tem o seu próprio `desktop.toml`.
+A interface desktop tem seu próprio `desktop.toml`.
 
 ## Onde fica e como um valor é escolhido
 
@@ -45,7 +45,7 @@ A interface desktop tem o seu próprio `desktop.toml`.
 | Arquivo | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), e `tui.toml` ao lado dele. `gitpoulpi config path` imprime os dois. |
 | Outra pasta | `GITPOULPI_CONFIG_DIR=<dir>` move a pasta de configuração inteira (os arquivos, `sessions/`, os arquivos de porta do daemon): uma instalação portátil, um teste, ou um agente mantido longe das suas próprias configurações. |
 | Precedência | padrão embutido, depois `config.toml` (`tui.toml` para as chaves que ele possui), depois a variável `GITPOULPI_*`, depois uma opção de linha de comando. Vence a mais alta. Um valor errado (uma escolha com erro de digitação no arquivo, uma variável inválida) é um erro, nunca ignorado em silêncio. |
-| Variáveis | Coloque a chave em maiúsculas e troque os pontos por sublinhados: `general.auto_prune` é `GITPOULPI_GENERAL_AUTO_PRUNE`. Só para chaves que o GitPoulpi realmente lê (não as marcadas como *não usadas* abaixo, nem listas como `ui.log_columns_hidden`). |
+| Variáveis | Coloque a chave em maiúsculas e troque os pontos por sublinhados: `general.auto_prune` é `GITPOULPI_GENERAL_AUTO_PRUNE`. Só para chaves que o GitPoulpi realmente lê (não as marcadas como *não usadas* nas páginas do [`config.toml`](config-toml.md) e do [`tui.toml`](tui-toml.md), nem listas como `ui.log_columns_hidden`). |
 | Opções | `--backend git2\|system` define o backend principal do git (`git_backend.main`) de um daemon que esse comando inicia, não importa o que digam os arquivos. |
 | Tokens e chaves | Nunca neste arquivo. Os tokens de hospedagem e as chaves de API de IA vão para o auxiliar de credenciais do seu sistema (Git Credential Manager, libsecret / `pass`, Keychain); o arquivo guarda só uma referência (`token_ref`). Sem um helper, guardar um token falha com uma mensagem e o token dura só a sessão. |
 

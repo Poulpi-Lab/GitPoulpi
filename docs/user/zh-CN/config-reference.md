@@ -28,7 +28,7 @@
 | 文件 | `%APPDATA%\GitPoulpi\config.toml`（Windows）、`~/.config/gitpoulpi/config.toml`（Linux）、`~/Library/Application Support/GitPoulpi/config.toml`（macOS），以及它旁边的 `tui.toml`。`gitpoulpi config path` 会打印这两个文件。 |
 | 另一个文件夹 | `GITPOULPI_CONFIG_DIR=<dir>` 会移动整个配置文件夹（这些文件、`sessions/`、守护进程的端口文件）：用于便携安装、测试，或让代理远离你自己的设置。 |
 | 优先级 | 内置默认值，然后是 `config.toml`（它所拥有的键则是 `tui.toml`），然后是 `GITPOULPI_*` 变量，然后是命令行标志。优先级最高者生效。错误的值（文件中拼错的选项、错误的变量）会报错，绝不会被悄悄忽略。 |
-| 变量 | 将键名转为大写并把点号换成下划线：`general.auto_prune` 对应 `GITPOULPI_GENERAL_AUTO_PRUNE`。仅适用于 GitPoulpi 实际读取的键（不包括下文标注为*未使用*的键，也不包括 `ui.log_columns_hidden` 之类的列表）。 |
+| 变量 | 将键名转为大写并把点号换成下划线：`general.auto_prune` 对应 `GITPOULPI_GENERAL_AUTO_PRUNE`。仅适用于 GitPoulpi 实际读取的键（不包括 [`config.toml`](config-toml.md) 和 [`tui.toml`](tui-toml.md) 页面上标注为*未使用*的键，也不包括 `ui.log_columns_hidden` 之类的列表）。 |
 | 标志 | `--backend git2\|system` 会设置该命令所启动的守护进程的主 Git 后端（`git_backend.main`），不论文件中写的是什么。 |
 | 令牌和密钥 | 绝不在此文件中。托管平台令牌和 AI API 密钥会交给你系统的凭据助手（Git Credential Manager、libsecret / `pass`、钥匙串）；文件中只保存一个引用（`token_ref`）。没有凭据助手时，保存令牌会失败并给出提示，令牌仅在本次会话中有效。 |
 

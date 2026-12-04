@@ -42,7 +42,7 @@
 | 파일 | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), 그리고 그 옆의 `tui.toml`. `gitpoulpi config path`가 둘 다 출력합니다. |
 | 다른 폴더 | `GITPOULPI_CONFIG_DIR=<dir>`은 설정 폴더 전체(파일들, `sessions/`, 데몬 포트 파일)를 옮깁니다. 포터블 설치, 테스트, 또는 에이전트를 자신의 설정과 분리해 두는 용도입니다. |
 | 우선순위 | 내장 기본값, 그다음 `config.toml`(`tui.toml`이 담당하는 키는 `tui.toml`), 그다음 `GITPOULPI_*` 변수, 그다음 명령줄 플래그입니다. 가장 뒤의 것이 이깁니다. 잘못된 값(파일의 철자가 틀린 선택지, 잘못된 변수)은 조용히 무시되지 않고 항상 오류가 됩니다. |
-| 변수 | 키를 대문자로 바꾸고 점을 밑줄로 바꿉니다. `general.auto_prune`은 `GITPOULPI_GENERAL_AUTO_PRUNE`입니다. GitPoulpi가 실제로 읽는 키에만 해당합니다(아래에서 *사용하지 않음*으로 표시된 키나 `ui.log_columns_hidden` 같은 목록은 제외). |
+| 변수 | 키를 대문자로 바꾸고 점을 밑줄로 바꿉니다. `general.auto_prune`은 `GITPOULPI_GENERAL_AUTO_PRUNE`입니다. GitPoulpi가 실제로 읽는 키에만 해당합니다([`config.toml`](config-toml.md)과 [`tui.toml`](tui-toml.md) 페이지에서 *사용하지 않음*으로 표시된 키나 `ui.log_columns_hidden` 같은 목록은 제외). |
 | 플래그 | `--backend git2\|system`은 파일에 무엇이 있든 그 명령이 시작하는 데몬의 기본 Git 백엔드(`git_backend.main`)를 정합니다. |
 | 토큰과 키 | 이 파일에는 절대 저장하지 않습니다. 호스팅 토큰과 AI API 키는 시스템 자격 증명 도우미(Git Credential Manager, libsecret / `pass`, Keychain)로 가며, 파일에는 참조(`token_ref`)만 남습니다. 도우미가 없으면 토큰 저장이 메시지와 함께 실패하고 토큰은 세션 동안만 유지됩니다. |
 

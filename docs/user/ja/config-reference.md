@@ -28,7 +28,7 @@
 | ファイル | `%APPDATA%\GitPoulpi\config.toml`（Windows）、`~/.config/gitpoulpi/config.toml`（Linux）、`~/Library/Application Support/GitPoulpi/config.toml`（macOS）、およびその隣の `tui.toml`。`gitpoulpi config path` で両方を表示できます。 |
 | 別のフォルダー | `GITPOULPI_CONFIG_DIR=<dir>` で設定フォルダー全体（各ファイル、`sessions/`、デーモンのポートファイル）を移せます。ポータブルインストール、テスト、自分の設定に触れさせたくないエージェントに使えます。 |
 | 優先順位 | 組み込みの既定値、次に `config.toml`（そのファイルが持つキーは `tui.toml`）、次に `GITPOULPI_*` 変数、最後にコマンドラインフラグの順で、後のものが優先されます。誤った値（ファイル内の選択肢の綴り間違い、不正な変数）はエラーになり、黙って無視されることはありません。 |
-| 変数 | キーを大文字にし、ドットをアンダースコアに替えます。`general.auto_prune` は `GITPOULPI_GENERAL_AUTO_PRUNE` です。GitPoulpi が実際に読むキーだけが対象です（下で「*未使用*」とされているキーや、`ui.log_columns_hidden` のようなリストは対象外です）。 |
+| 変数 | キーを大文字にし、ドットをアンダースコアに替えます。`general.auto_prune` は `GITPOULPI_GENERAL_AUTO_PRUNE` です。GitPoulpi が実際に読むキーだけが対象です（[`config.toml`](config-toml.md) と [`tui.toml`](tui-toml.md) のページで「*未使用*」とされているキーや、`ui.log_columns_hidden` のようなリストは対象外です）。 |
 | フラグ | `--backend git2\|system` は、ファイルの内容にかかわらず、そのコマンドが起動するデーモンのメインの git バックエンド（`git_backend.main`）を設定します。 |
 | トークンと鍵 | このファイルには決して保存されません。ホスティングのトークンと AI の API キーはシステムの認証情報ヘルパー（Git Credential Manager、libsecret / `pass`、キーチェーン）に保存され、ファイルには参照（`token_ref`）だけが残ります。ヘルパーがない場合、トークンの保存はメッセージとともに失敗し、トークンはそのセッションの間だけ保持されます。 |
 

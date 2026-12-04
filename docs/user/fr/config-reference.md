@@ -2,7 +2,7 @@
 
 # Référence de configuration
 
-Quel fichier de configuration contient quoi, où se trouvent les fichiers et comment une valeur est choisie. Chaque clé, sa valeur par défaut et ce qu'elle fait sont sur la page de son fichier : [`config.toml`](config-toml.md) et [`tui.toml`](tui-toml.md). Vous avez
+Quel fichier de configuration contient quoi, où se trouvent les fichiers et comment une valeur est choisie. Chaque clé, sa valeur par défaut et ce qu'elle fait se trouvent sur la page de son fichier : [`config.toml`](config-toml.md) et [`tui.toml`](tui-toml.md). Vous avez
 rarement besoin de modifier un fichier à la main : l'[écran des Paramètres](settings.md)
 (`Ctrl+,`) les écrit au fur et à mesure de vos changements, et `gitpoulpi config set` aussi.
 
@@ -45,7 +45,7 @@ L'interface de bureau a son propre `desktop.toml`.
 | Fichier | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), et `tui.toml` à côté. `gitpoulpi config path` affiche les deux. |
 | Un autre dossier | `GITPOULPI_CONFIG_DIR=<dir>` déplace tout le dossier de configuration (les fichiers, `sessions/`, les fichiers de port du démon) : une installation portable, un test, ou un agent tenu à l'écart de vos propres paramètres. |
 | Priorité | valeur par défaut intégrée, puis `config.toml` (`tui.toml` pour les clés qu'il possède), puis la variable `GITPOULPI_*`, puis une option de ligne de commande. La plus haute l'emporte. Une valeur erronée (un choix mal orthographié dans le fichier, une variable incorrecte) est une erreur, jamais ignorée en silence. |
-| Variables | Mettez la clé en majuscules et remplacez les points par des tirets bas : `general.auto_prune` devient `GITPOULPI_GENERAL_AUTO_PRUNE`. Seulement pour les clés que GitPoulpi lit réellement (pas celles marquées *non utilisées* plus bas, ni les listes comme `ui.log_columns_hidden`). |
+| Variables | Mettez la clé en majuscules et remplacez les points par des tirets bas : `general.auto_prune` devient `GITPOULPI_GENERAL_AUTO_PRUNE`. Seulement pour les clés que GitPoulpi lit réellement (pas celles marquées *non utilisées* sur les pages [`config.toml`](config-toml.md) et [`tui.toml`](tui-toml.md), ni les listes comme `ui.log_columns_hidden`). |
 | Options | `--backend git2\|system` fixe le moteur Git principal (`git_backend.main`) d'un démon que cette commande démarre, quoi que disent les fichiers. |
 | Jetons et clés | Jamais dans ce fichier. Les jetons d'hébergeurs et les clés d'API de l'IA vont dans l'assistant d'identifiants de votre système (Git Credential Manager, libsecret / `pass`, Keychain) ; le fichier ne contient qu'une référence (`token_ref`). Sans assistant, l'enregistrement d'un jeton échoue avec un message et le jeton ne dure que pour la session. |
 

@@ -2,7 +2,7 @@
 
 # Referência do `tui.toml`
 
-Cada chave do `tui.toml`, seu valor padrão e o que ela faz: as configurações de interface da interface de terminal. Onde fica o arquivo, como ele aparece e como um valor é escolhido: [Referência de configuração](config-reference.md). As configurações comuns ficam no [`config.toml`](config-toml.md).
+Cada chave do `tui.toml`, seu valor padrão e o que ela faz: as configurações da interface de terminal. Onde fica o arquivo, como ele aparece e como um valor é escolhido: [Referência de configuração](config-reference.md). As configurações comuns ficam no [`config.toml`](config-toml.md).
 
 Nas tabelas, **Reiniciar** significa que o valor é lido na inicialização; todo o
 resto vale na hora (ou na próxima atualização, fetch ou fechamento das

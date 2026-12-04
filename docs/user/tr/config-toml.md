@@ -2,7 +2,7 @@
 
 # `config.toml` başvurusu
 
-`config.toml` dosyasının her anahtarı, varsayılan değeri ve ne yaptığı: GitPoulpi'yi kullanmanın her yolunda ortak olan ayarlar. Dosyanın nerede olduğu ve bir değerin nasıl seçildiği: [Yapılandırma başvurusu](config-reference.md). Terminal arayüzünün arayüz ayarları [`tui.toml`](tui-toml.md) dosyasındadır.
+`config.toml` dosyasının her anahtarı, varsayılan değeri ve ne yaptığı: GitPoulpi'yi kullanmanın her yolunda ortak olan ayarlar. Dosyanın nerede olduğu ve bir değerin nasıl seçildiği: [Yapılandırma başvurusu](config-reference.md). Terminal arayüzünün ayarları [`tui.toml`](tui-toml.md) dosyasındadır.
 
 Tablolarda **Yeniden başlatma**, değerin başlangıçta okunduğu anlamına gelir; geri kalan
 her şey hemen uygulanır (ya da bir sonraki yenilemede, bir sonraki fetch'te ya da

@@ -2,7 +2,7 @@
 
 # Configuration reference
 
-Which configuration file holds what, where the files are and how a value is chosen. Every key, its default and what it does is on the page of its file: [`config.toml`](config-toml.md) and [`tui.toml`](tui-toml.md). You rarely
+Which configuration file holds what, where the files are and how a value is chosen. Each key, with its default and what it does, is on the page of its file: [`config.toml`](config-toml.md) and [`tui.toml`](tui-toml.md). You rarely
 need to edit a file by hand: the [Settings screen](settings.md) (`Ctrl+,`) writes
 them as you change things, and `gitpoulpi config set` does too.
 
@@ -44,7 +44,7 @@ The desktop interface has its own `desktop.toml`.
 | File | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), and `tui.toml` next to it. `gitpoulpi config path` prints both. |
 | Another folder | `GITPOULPI_CONFIG_DIR=<dir>` moves the whole config folder (the files, `sessions/`, the daemon port files): a portable install, a test, or an agent kept away from your own settings. |
 | Precedence | built-in default, then `config.toml` (`tui.toml` for the keys it owns), then the `GITPOULPI_*` variable, then a command-line flag. Highest wins. A wrong value (a misspelled choice in the file, a bad variable) is an error, never silently ignored. |
-| Variables | Uppercase the key and turn dots into underscores: `general.auto_prune` is `GITPOULPI_GENERAL_AUTO_PRUNE`. Only for keys GitPoulpi actually reads (not the ones marked *not used* below, nor lists such as `ui.log_columns_hidden`). |
+| Variables | Uppercase the key and turn dots into underscores: `general.auto_prune` is `GITPOULPI_GENERAL_AUTO_PRUNE`. Only for keys GitPoulpi actually reads (not the ones marked *not used* on the [`config.toml`](config-toml.md) and [`tui.toml`](tui-toml.md) pages, nor lists such as `ui.log_columns_hidden`). |
 | Flags | `--backend git2\|system` sets the main Git backend (`git_backend.main`) of a daemon that command starts, whatever the files say. |
 | Tokens and keys | Never in this file. Hosting tokens and AI API keys go to your system credential helper (Git Credential Manager, libsecret / `pass`, Keychain); the file only holds a reference (`token_ref`). Without a helper, saving a token fails with a message and the token lasts for the session only. |
 

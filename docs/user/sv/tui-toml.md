@@ -2,7 +2,7 @@
 
 # Referens för `tui.toml`
 
-Varje nyckel i `tui.toml`, dess standardvärde och vad den gör: terminalgränssnittets gränssnittsinställningar. Var filen finns, hur den skapas och hur ett värde väljs: [Konfigurationsreferens](config-reference.md). De gemensamma inställningarna finns i [`config.toml`](config-toml.md).
+Varje nyckel i `tui.toml`, dess standardvärde och vad den gör: terminalgränssnittets inställningar. Var filen finns, hur den skapas och hur ett värde väljs: [Konfigurationsreferens](config-reference.md). De gemensamma inställningarna finns i [`config.toml`](config-toml.md).
 
 I tabellerna betyder **Omstart** att värdet läses vid start; allt annat gäller direkt
 (eller vid nästa uppdatering, fetch eller när Inställningar stängs).

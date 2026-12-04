@@ -2,7 +2,7 @@
 
 # Referencia de `tui.toml`
 
-Todas las claves de `tui.toml`, su valor por defecto y lo que hacen: los ajustes de interfaz de la interfaz de terminal. Dónde está el archivo, cómo aparece y cómo se elige un valor: [Referencia de configuración](config-reference.md). Los ajustes comunes están en [`config.toml`](config-toml.md).
+Todas las claves de `tui.toml`, su valor por defecto y lo que hacen: los ajustes de la interfaz de terminal. Dónde está el archivo, cómo aparece y cómo se elige un valor: [Referencia de configuración](config-reference.md). Los ajustes comunes están en [`config.toml`](config-toml.md).
 
 En las tablas, **Reinicio** significa que el valor se lee al arrancar; todo lo demás
 se aplica al instante (o en la siguiente actualización, fetch o al cerrar Ajustes).

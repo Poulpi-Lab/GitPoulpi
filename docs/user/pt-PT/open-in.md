@@ -23,7 +23,7 @@ comando.
   `Separador: abrir no predefinido`. Os comandos da paleta funcionam mesmo
   quando a barra de título não tem espaço para o botão. Ambas as teclas podem
   ser reatribuídas; veja [Atalhos de teclado](keybindings.md).
-- **Por etiqueta**: um passo `tab_open_in` de uma [sequência](config-reference.md#sequences) executa a entrada
+- **Por etiqueta**: um passo `tab_open_in` de uma [sequência](config-toml.md#sequences) executa a entrada
   cuja **etiqueta** indicar (`label = "VS Code"`), por isso reordenar a lista nunca muda o que
   executa. Uma etiqueta desconhecida pára o passo com "nenhuma entrada de Abrir em tem a etiqueta ...".
   `Separador: terminal aqui` (paleta) abre o seu terminal na pasta, o antigo botão
@@ -66,7 +66,7 @@ command = "code ${cwd}"
 ```
 
 Raramente a escreve à mão: a página das Definições edita-a. Todas as chaves
-estão na [referência de configuração](config-reference.md).
+estão na [referência de configuração](config-toml.md#ui-em-configtoml).
 
 ### Comandos e variáveis
 

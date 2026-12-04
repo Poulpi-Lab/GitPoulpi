@@ -169,7 +169,7 @@ GitPoulpi hledá token profilu v tomto pořadí:
    pokud stejného hostitele nepoužívá jiný povolený profil.
 
 Každý profil je položka `[[integrations]]` v `config.toml`. Viz
-[referenční příručka konfigurace](config-reference.md#integrations-hosting-a-issue-trackery).
+[referenční příručka konfigurace](config-toml.md#integrations-hosting-a-issue-trackery).
 
 ## Kontrola zabezpečení
 
@@ -334,7 +334,7 @@ s https remotem na tomto hostiteli se místo toho přihlásí tokenem profilu.
 Vlastní nastavení `repo-auth` repozitáře (Nastavení > Repozitář > Ověřování) má
 stále přednost a zaškrtnuté políčko může mít jen jeden profil na hostitele.
 Podrobnosti a pravidla odmítnutí:
-[reference konfigurace](config-reference.md#git_https-use-this-account-for-git-over-https).
+[reference konfigurace](config-toml.md#git_https-použít-tento-účet-pro-git-přes-https).
 
 ## 6. Ochrana větví pro přepis historie
 
@@ -362,7 +362,7 @@ propojený není, a zobrazí se se třemi cestami ven, když hostitel push odmí
 Radar obvykle sleduje repozitáře, které jste naklonovali. Profil může také
 vypsat, co se vás týká na celém hostiteli, naklonované i ne, třemi přepínači v
 tabulce `[integrations.radar]` (všechny ve výchozím stavu vypnuté; viz
-[referenční příručka konfigurace](config-reference.md#integrationsradar-seznamy-za-celý-účet)):
+[referenční příručka konfigurace](config-toml.md#integrationsradar-seznamy-za-celý-účet)):
 
 - **žádosti o kontrolu**: otevřené žádosti, které žádají o vaši kontrolu;
 - **otevřené žádosti**: každá otevřená žádost vašeho vlastního jmenného prostoru a každé organizace nebo

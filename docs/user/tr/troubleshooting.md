@@ -54,7 +54,7 @@ Durum çubuğunun sağ ucundaki **Etkinlik** düğmesi (üzerindeki sayı henüz
 
 Süreleri pencere ölçer (isteğin gönderilmesinden daemon'ın yanıtına, gidiş dönüş dahil), yani CLI veya MCP'nin yaptığı şey zamanlanmaz. `log.timings` (varsayılan olarak açık) süreleri kapatır, `log.extended` (varsayılan olarak kapalı) arka plan işlerini, periyodik yenilemeyi ve otomatik fetch'i de listeler; ikisi de Ayarlar > Genel'de diğer günlük ayarlarının yanındadır ve her işlem zaten uygulama günlüğüne yazılır (istediğiniz şey için `info`, arka plan için `debug`). **Git sürelerini etkinlik günlüğünde göster** (`log.git_timings`, varsayılan olarak kapalı) her git çağrısını listeler: Uygulama sekmesi çağrı başına bir satır alır (işlem, arka uç, gidiş dönüş, ardından libgit2'de ya da süreç içinde geçen süre ve argümanları ve süresiyle her git süreci ya da "daemon önbelleği"), Git işlemleri sekmesi ise her eylem için **Git çağrıları: ...** ve sonucunu gösteren yenileme için **Bir eylemden sonra yenileme** alır (daemon'ın yanıtından Log'un onu gösterdiği âna kadar, bekleme, okumalar ve çizim olarak bölünmüş; her okuma için bir satır görmek üzere açın). Log bir eylemi yavaş takip ettiğinde ya da tek bir makinede libgit2 ve sistem git'i arka uçlarını karşılaştırmak için bu satırlar zamanın nereye gittiğini söyler.
 
-Günlük dosyaları `gitpoulpi-YYYY-MM-DD.log` adındadır, varsayılan olarak bir hafta ve en çok on yıl saklanır (`log.retention_days`, 1 ile 3650 arası), GitPoulpi başlarken budanır ve `log.max_file_mb` (5 MiB) boyutunda döndürülür. Nerede oldukları: [yapılandırma başvurusu](config-reference.md#log-uygulama-günlüğü). Bir betikten, başarısız bir komutun `--json` hatası aynı olguları `detail` altında taşır; bkz. [CLI başvurusu](cli-reference.md).
+Günlük dosyaları `gitpoulpi-YYYY-MM-DD.log` adındadır, varsayılan olarak bir hafta ve en çok on yıl saklanır (`log.retention_days`, 1 ile 3650 arası), GitPoulpi başlarken budanır ve `log.max_file_mb` (5 MiB) boyutunda döndürülür. Nerede oldukları: [yapılandırma başvurusu](config-toml.md#log-uygulama-günlüğü). Bir betikten, başarısız bir komutun `--json` hatası aynı olguları `detail` altında taşır; bkz. [CLI başvurusu](cli-reference.md).
 
 Kırmızı mesaja tıklamak günlüğü *Tüm depolar* üzerinde o girdi açık olarak açar. Git işlemleri listesi oturuma aittir; Uygulama sekmesi programın günlüğünü yeniden başlatmalar boyunca tutar.
 
@@ -308,4 +308,4 @@ GitPoulpi Grafik sütununu ve yazar avatarlarını yalnızca terminalin göstere
 
 tmux, zellij, screen ve herdr içinde nelerin geçtiği ve eklenecek yapılandırma için [Çoklayıcılar](multiplexers.md) sayfasına bakın.
 
-[Yapılandırma başvurusunda](config-reference.md) `ui.graph_renderer` ve `ui.image_protocol` öğelerine bakın.
+[Yapılandırma başvurusunda](tui-toml.md#tuitoml-içinde-ui) `ui.graph_renderer` ve `ui.image_protocol` öğelerine bakın.

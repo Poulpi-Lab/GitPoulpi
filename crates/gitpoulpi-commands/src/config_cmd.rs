@@ -256,7 +256,7 @@ fn not_built_note(key: &str) -> Option<String> {
 }
 
 const UNREAD_NOTE: &str = "nothing reads this key yet - it is stored and read back faithfully, \
-     but no component consults it. See docs/user/config-reference.md.";
+     but no component consults it. See docs/user/config-toml.md and docs/user/tui-toml.md.";
 
 #[cfg(all(test, not(feature = "hosting")))]
 mod not_built_tests {

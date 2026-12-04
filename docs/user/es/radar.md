@@ -99,7 +99,7 @@ cerrada sigue cerrada en esa sesión, también tras reiniciar, hasta que vuelvas
 `Radar: Abrir` o el menú `+`); entonces reaparece justo después de Inicio. Cerrarla no cambia ningún ajuste.
 
 Si nunca lo usas, desactívalo en **Ajustes > General > Radar activado** (`general.radar_enabled`, consulta
-la [referencia de configuración](config-reference.md)). Desactivado, la pestaña, sus comandos de la paleta y
+la [referencia de configuración](config-toml.md#general)). Desactivado, la pestaña, sus comandos de la paleta y
 `Alt+R` desaparecen y GitPoulpi no consulta nada para él. Se aplica al instante, sin reiniciar.
 
 ## Qué cubre: el ámbito
@@ -110,7 +110,7 @@ El combobox **Ámbito** elige qué repositorios se consultan:
   tienen pestaña abierta);
 - **Pestañas abiertas**: los repositorios abiertos como pestañas de esta sesión;
 - **Carpeta de clonado por defecto** y **Carpeta de exploración por defecto**: todos los repositorios que se
-  encuentran en la carpeta definida en los [Ajustes](config-reference.md) (`repos.clone_root`,
+  encuentran en la carpeta definida en los [Ajustes](config-toml.md#repos-session) (`repos.clone_root`,
   `repos.browse_root`), tengan o no una pestaña.
 
 Se abre en el último ámbito que elegiste aquí (guardado en `radar.toml`), mientras siga existiendo; antes de
@@ -342,7 +342,7 @@ Haz clic en **Activar**, pulsa `Enter` en esa línea, pulsa `T`, o ejecuta `Rada
 de toda la cuenta...`: escribe `integrations.radar.review_requests = true` para ese perfil en `config.toml` y
 consulta al host de inmediato. Las demás listas (todas las solicitudes abiertas de tus espacios de nombres, issues asignados a ti,
 borradores, espacios de nombres) se fijan con `gitpoulpi hosting integrations radar` o en los ajustes del perfil; ver
-la [referencia de configuración](config-reference.md) y la [referencia de la CLI](cli-reference.md). Responden GitHub, GitLab,
+la [referencia de configuración](config-toml.md#integrationsradar-listas-de-toda-la-cuenta) y la [referencia de la CLI](cli-reference.md). Responden GitHub, GitLab,
 Gitea, Forgejo, Azure DevOps, Bitbucket Data Center y Gerrit; Bitbucket Cloud no tiene un endpoint de toda la cuenta,
 así que sus solicitudes solo aparecen para los repositorios vinculados del ámbito.
 
@@ -365,7 +365,7 @@ Cómo se colocan las filas:
 **Revisar** (`e`) en una solicitud de los repositorios propios del ámbito abre la pestaña de ese repositorio con la revisión
 dentro. En una solicitud de una fila de toda la cuenta, el camino depende de si se conoce un clon y del ajuste
 **Solicitud de un repositorio no clonado** del perfil (Ajustes > Integraciones, `review_mode`
-en [la referencia de configuración](config-reference.md)):
+en [la referencia de configuración](config-toml.md#integrationsradar-listas-de-toda-la-cuenta)):
 
 | Ajuste | Se conoce un clon | No se conoce ningún clon |
 |---|---|---|

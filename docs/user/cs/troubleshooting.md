@@ -55,7 +55,7 @@ Tlačítko **Aktivita** na pravém konci stavového řádku (číslo na něm po�
 
 Doby měří okno (od požadavku po odpověď daemona, včetně cesty tam a zpět), takže to, co dělá CLI nebo MCP, se neměří. `log.timings` (ve výchozím stavu zapnuto) doby vypne, `log.extended` (ve výchozím stavu vypnuto) vypisuje i práci na pozadí, pravidelné obnovení a auto-fetch; obojí je v Nastavení > Obecné vedle ostatních nastavení protokolu a každá operace se do protokolu aplikace stejně zapisuje (`info` pro to, oč jste požádali, `debug` pro pozadí). **Zobrazovat časy gitu v protokolu aktivity** (`log.git_timings`, ve výchozím stavu vypnuto) vypisuje každé volání gitu: karta Aplikace dostane jeden řádek na volání (operace, backend, cesta tam a zpět, pak čas v libgit2 nebo v procesu a každý proces gitu s argumenty a dobou trvání, nebo „mezipaměť daemonu“) a karta Operace gitu dostane **Volání gitu: ...** pro každou akci a **Obnovení po akci** pro obnovení, které ukáže její výsledek (od odpovědi daemona po chvíli, kdy ho Log zobrazí, rozdělené na čekání, čtení a vykreslení; rozbalte ho a uvidíte jeden řádek na každé čtení). Když Log za akcí zaostává, nebo když chcete porovnat backendy libgit2 a systémový git na jednom počítači, tyto řádky ukážou, kam čas mizí.
 
-Soubory protokolu se jmenují `gitpoulpi-YYYY-MM-DD.log`, uchovávají se ve výchozím stavu týden a nejvýše deset let (`log.retention_days`, 1 až 3650), čistí se při spuštění GitPoulpi a přesouvají se při `log.max_file_mb` (5 MiB). Kde leží: [referenční příručce konfigurace](config-reference.md#log-protokol-aplikace). Ze skriptu nese chyba `--json` neúspěšného příkazu stejná fakta pod `detail`; viz [Reference CLI](cli-reference.md).
+Soubory protokolu se jmenují `gitpoulpi-YYYY-MM-DD.log`, uchovávají se ve výchozím stavu týden a nejvýše deset let (`log.retention_days`, 1 až 3650), čistí se při spuštění GitPoulpi a přesouvají se při `log.max_file_mb` (5 MiB). Kde leží: [referenční příručce konfigurace](config-toml.md#log-protokol-aplikace). Ze skriptu nese chyba `--json` neúspěšného příkazu stejná fakta pod `detail`; viz [Reference CLI](cli-reference.md).
 
 Kliknutí na červenou zprávu otevře protokol na *Všechny repozitáře* se záznamem otevřeným. Seznam Operací gitu patří relaci; karta Aplikace uchovává protokol programu i po restartech.
 
@@ -298,4 +298,4 @@ GitPoulpi kreslí sloupec Graph a avatary autorů jako pixely jen tam, kde si je
 
 Uvnitř tmux, zellij, screen a herdr viz [Multiplexery](multiplexers.md): co projde a jakou konfiguraci přidat.
 
-Viz `ui.graph_renderer` a `ui.image_protocol` v [referenční příručce konfigurace](config-reference.md).
+Viz `ui.graph_renderer` a `ui.image_protocol` v [referenční příručce konfigurace](tui-toml.md#ui-v-tuitoml).

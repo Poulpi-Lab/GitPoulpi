@@ -26,7 +26,7 @@ stage_file = "z"
 ```
 
 The syntax, the conflict rules and the warnings are in
-[Configuration reference](config-reference.md) under `[keybindings]`. In short:
+[Configuration reference](tui-toml.md#keybindings) under `[keybindings]`. In short:
 
 - A mistake is reported on the status line, and the default key stays.
 - Two actions on one chord in the same context are refused.

@@ -14,7 +14,8 @@
 //! **Only the keys in [`LIVE_KEYS`] are actually consulted by any
 //! component.** Everything else in [`crate::Config`] parses, round-trips
 //! and can be read back with `gitpoulpi config get` (which reports that per
-//! key; `docs/user/config-reference.md` marks them), but nothing reads it.
+//! key; `docs/user/config-toml.md` and `tui-toml.md` mark them), but nothing
+//! reads it.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

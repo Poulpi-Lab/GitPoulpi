@@ -25,7 +25,7 @@ stage_file = "z"
 ```
 
 Syntaxe, pravidla konfliktů a varování jsou v
-[Referenční příručce konfigurace](config-reference.md) u `[keybindings]`. Ve zkratce:
+[Referenční příručce konfigurace](tui-toml.md#keybindings) u `[keybindings]`. Ve zkratce:
 
 - Chyba se ohlásí ve stavovém řádku a výchozí klávesa zůstane.
 - Dvě akce na jedné kombinaci ve stejném kontextu se odmítnou.

@@ -96,7 +96,7 @@ configurare.
 `gitpoulpi search <query> [--workspace ID] [--kind K]... [--limit N]` fa lo stesso e
 stampa JSON (vedi il [riferimento della CLI](cli-reference.md#aree-di-lavoro-e-ricerca));
 il server MCP ha uno strumento `search`, così un agente può trovare ciò che trovi tu.
-`search.commit_limit` in [Impostazioni](config-reference.md#search-la-ricerca-nellarea-di-lavoro)
+`search.commit_limit` in [Impostazioni](config-toml.md#search-la-ricerca-nellarea-di-lavoro)
 limita quanti commit di ogni repository vengono indicizzati (`0` disattiva la ricerca
 dei commit).
 

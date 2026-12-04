@@ -2,7 +2,7 @@
 //!
 //! Every field here parses and round-trips, but only the keys listed in
 //! `crate::LIVE_KEYS` are read by any component -- see that constant and
-//! `docs/user/config-reference.md`, which marks the rest. Adding a field
+//! `docs/user/config-toml.md` / `tui-toml.md`, which mark the rest. Adding a field
 //! here is not the same as shipping a setting.
 //!
 //! The Preferences screen in the TUI (`crates/gitpoulpi-tui/src/

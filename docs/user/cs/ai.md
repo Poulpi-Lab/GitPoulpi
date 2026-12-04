@@ -104,7 +104,7 @@ Keychain) pod `ai:<profile id>`, nikdy do `config.toml`. Bez helperu to GitPoulp
 Zapomenout všechna jména a hesla* je odstraní.
 
 Totéž v `config.toml` (vše ostatní je v [referenční příručce
-konfigurace](config-reference.md#ai-vestavěná-ai-ve-výchozím-stavu-vypnuta)):
+konfigurace](config-toml.md#ai-vestavěná-ai-ve-výchozím-stavu-vypnuta)):
 
 ```toml
 [ai]
@@ -524,7 +524,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` nepotřebuje model a funguje i při vypnuté AI. `ai prompt --action code_review` vypíše
 účinný kontext jako `review_context`. Stejná čtyři nastavení jsou `ai.review.*` v
-`config.toml` ([reference](config-reference.md#ai-vestavěná-ai-ve-výchozím-stavu-vypnuta)).
+`config.toml` ([reference](config-toml.md#ai-vestavěná-ai-ve-výchozím-stavu-vypnuta)).
 
 ## Limity vstupu
 

@@ -107,7 +107,7 @@ bunu söyler. *Ayarlar > SSH ve kimlik bilgileri > Tüm Kullanıcı Adlarını v
 Parolaları Unut* bunları kaldırır.
 
 `config.toml` içinde aynısı (geri kalan her şey [yapılandırma
-başvurusunda](config-reference.md#ai-yerleşik-yz-varsayılan-olarak-kapalı)):
+başvurusunda](config-toml.md#ai-yerleşik-yz-varsayılan-olarak-kapalı)):
 
 ```toml
 [ai]
@@ -605,7 +605,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` model gerektirmez ve YZ kapalıyken de çalışır. `ai prompt --action code_review`, etkin
 bağlamı `review_context` olarak yazdırır. Aynı dört ayar `config.toml` içinde `ai.review.*` olarak bulunur
-([başvuru](config-reference.md#ai-yerleşik-yz-varsayılan-olarak-kapalı)).
+([başvuru](config-toml.md#ai-yerleşik-yz-varsayılan-olarak-kapalı)).
 
 ## Girdi sınırları
 

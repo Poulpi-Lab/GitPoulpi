@@ -94,7 +94,7 @@ eller **Tillbaka** återvänder till listan med repositories, och `⌂` gör det
 
 Fliken stängs som en repositoryflik: med sitt **x**, ett mittenklick, `Ctrl+W` medan den visas, eller palettkommandot `Radar: Stäng fliken`. Hem är den enda flik som inte kan stängas. En stängd flik förblir stängd i den sessionen, även efter en omstart, tills du öppnar Radar igen (`Alt+R`, `Radar: Öppna` eller menyn `+`); då kommer den tillbaka direkt efter Hem. Att stänga den ändrar ingen inställning.
 
-Om du aldrig använder den, stäng av den under **Inställningar > Allmänt > Aktivera Radar** (`general.radar_enabled`, se [konfigurationsreferensen](config-reference.md)). Avstängd försvinner fliken, dess palettkommandon och `Alt+R`, och GitPoulpi hämtar inget för den. Det gäller direkt, utan omstart.
+Om du aldrig använder den, stäng av den under **Inställningar > Allmänt > Aktivera Radar** (`general.radar_enabled`, se [konfigurationsreferensen](config-toml.md#general)). Avstängd försvinner fliken, dess palettkommandon och `Alt+R`, och GitPoulpi hämtar inget för den. Det gäller direkt, utan omstart.
 
 ## Vad den täcker: omfånget
 
@@ -103,7 +103,7 @@ Listan **Omfång** väljer vilka repositories som tillfrågas:
 - en **arbetsyta**, med namn (dess repositories, även de utan öppen flik);
 - **Öppna flikar**: repositoriesen som är öppna som flikar i den här sessionen.
 - **Standardmapp för kloning** och **Standardmapp för bläddring**: varje repository som finns i mappen som anges i
-  [Inställningar](config-reference.md) (`repos.clone_root`, `repos.browse_root`), oavsett om det har en flik eller inte.
+  [Inställningar](config-toml.md#repos-session) (`repos.clone_root`, `repos.browse_root`), oavsett om det har en flik eller inte.
 
 Den öppnas på det senaste omfånget du valde här (sparas i `radar.toml`), så länge det
 fortfarande finns; före ditt första val, eller när den arbetsytan togs bort, på sessionens
@@ -329,7 +329,7 @@ Klicka på **Slå på**, tryck `Enter` på raden, tryck `T`, eller kör `Radar: 
 det skriver `integrations.radar.review_requests = true` för den profilen i `config.toml` och
 frågar värden direkt. De andra listorna (alla öppna begäranden i dina namnrymder, ärenden tilldelade dig,
 utkast, namnrymder) ställs in med `gitpoulpi hosting integrations radar` eller i profilens inställningar; se
-[konfigurationsreferensen](config-reference.md) och [CLI-referensen](cli-reference.md). GitHub, GitLab,
+[konfigurationsreferensen](config-toml.md#integrationsradar-kontoövergripande-listor) och [CLI-referensen](cli-reference.md). GitHub, GitLab,
 Gitea, Forgejo, Azure DevOps, Bitbucket Data Center och Gerrit svarar; Bitbucket Cloud har ingen kontoövergripande
 slutpunkt, så dess begäranden visas bara för de länkade repositories i omfånget.
 
@@ -352,7 +352,7 @@ Så placeras raderna:
 **Granska** (`e`) på en begäran i omfångets egna repositories öppnar det repositoryts flik med granskningen
 i. På en begäran från en kontoövergripande rad beror sättet på om en klon är känd och på
 profilens inställning **Begäran från ett repository som inte är klonat** (Inställningar > Integrationer, `review_mode`
-i [konfigurationsreferensen](config-reference.md)):
+i [konfigurationsreferensen](config-toml.md#integrationsradar-kontoövergripande-listor)):
 
 | Inställning | En klon är känd | Ingen klon är känd |
 |---|---|---|

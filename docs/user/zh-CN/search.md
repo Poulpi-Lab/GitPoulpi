@@ -67,7 +67,7 @@
 
 ## 在命令行中
 
-`gitpoulpi search <query> [--workspace ID] [--kind K]... [--limit N]` 做同样的事并输出 JSON（参见 [CLI 参考](cli-reference.md#工作空间与搜索)）；MCP 服务器有一个 `search` 工具，因此 AI 代理能找到你能找到的东西。[设置](config-reference.md#search工作空间搜索)中的 `search.commit_limit` 限定每个仓库索引多少个 commit（`0` 会关闭 commit 搜索）。
+`gitpoulpi search <query> [--workspace ID] [--kind K]... [--limit N]` 做同样的事并输出 JSON（参见 [CLI 参考](cli-reference.md#工作空间与搜索)）；MCP 服务器有一个 `search` 工具，因此 AI 代理能找到你能找到的东西。[设置](config-toml.md#search工作空间搜索)中的 `search.commit_limit` 限定每个仓库索引多少个 commit（`0` 会关闭 commit 搜索）。
 
 ## 更改按键
 

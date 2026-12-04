@@ -175,7 +175,7 @@ GitPoulpi cerca il token di un profilo in quest'ordine:
    l'host, quando nessun altro profilo abilitato usa lo stesso host.
 
 Ogni profilo è una voce `[[integrations]]` in `config.toml`. Vedi il
-[riferimento della configurazione](config-reference.md#integrations-hosting-e-issue-tracker).
+[riferimento della configurazione](config-toml.md#integrations-hosting-e-issue-tracker).
 
 ## Il controllo di sicurezza
 
@@ -338,7 +338,7 @@ in Impostazioni > Integrazioni (oppure esegui `gitpoulpi hosting integrations gi
 --enabled on`) e ogni repository con un remoto https su quell'host accede con il token del
 profilo. L'impostazione `repo-auth` di un repository (Impostazioni > Repository > Autenticazione)
 ha comunque la precedenza, e solo un profilo per host può avere la casella spuntata. Dettagli e
-regole di rifiuto: [riferimento della configurazione](config-reference.md#git_https-usa-questo-account-per-git-su-https).
+regole di rifiuto: [riferimento della configurazione](config-toml.md#git_https-usa-questo-account-per-git-su-https).
 
 ## 6. Protezione dei branch, per una riscrittura della cronologia
 
@@ -367,7 +367,7 @@ l'host rifiuta un push.
 Il Radar di norma osserva i repository che hai clonato. Un profilo può anche elencare ciò che ti riguarda
 sull'intero host, clonato o no, con tre interruttori nella sua tabella `[integrations.radar]` (tutti
 disattivati per impostazione predefinita; vedi il
-[riferimento della configurazione](config-reference.md#integrationsradar-elenchi-a-livello-di-account)):
+[riferimento della configurazione](config-toml.md#integrationsradar-elenchi-a-livello-di-account)):
 
 - **richieste di revisione**: richieste aperte che chiedono la tua revisione;
 - **richieste aperte**: ogni richiesta aperta del tuo namespace e di ogni organizzazione o

@@ -124,7 +124,7 @@ Klon **nikdy neselže kvůli LFS**: když `git-lfs` chybí nebo stahování sel�
 - **Nabídka souboru a paleta.** Klikněte pravým tlačítkem na změněný soubor v panelu Stav: *Sledovat přes LFS: tento soubor* / *tuto příponu* u běžného souboru; *Zamknout soubor (LFS)*, *Odemknout soubor (LFS)* nebo *Vynutit odemknutí (LFS, cizí zámek)* u souboru LFS podle toho, kdo drží jeho zámek. Řádek zamčeného souboru říká `zamkl vy` / `zamkl <jméno>`. Vše je také příkazem palety (`Ctrl+P`, napište `LFS`): inicializovat, sledovat nebo přestat sledovat vzor, fetch, pull nebo push objektů, prune, zobrazit zámky, otevřít stránku instalace.
 - **Neúspěšná akce se vysvětlí sama.** Pokud akce LFS selže, protože `git-lfs` chybí, dialog nese zprávu a tlačítko *Otevřít stránku instalace*.
 - **Nastavení.** *Nastavení > LFS* (pro jednotlivé repozitáře) ukazuje, zda je LFS inicializované, vypisuje sledované vzory a má **Zprovoznit LFS zde**. *Git a kódování* (pro jednotlivé repozitáře) má přepínač **Git LFS**, řádek **Program git-lfs** jen pro čtení a tlačítko **Inicializovat LFS pro tento repozitář**.
-- Vypnutí **Git LFS** (`git.lfs_enabled = false`, viz [referenční příručka konfigurace](config-reference.md)) toto vše skryje. Vlastní filtry LFS gitu se dál spouštějí.
+- Vypnutí **Git LFS** (`git.lfs_enabled = false`, viz [referenční příručka konfigurace](config-toml.md#git-credentials-ssh)) toto vše skryje. Vlastní filtry LFS gitu se dál spouštějí.
 - Stav LFS se čte krátce po otevření repozitáře, po každé změně, při ručním obnovení, při změně `.gitattributes` a každých deset sekund u repozitáře, který LFS používá.
 
 ## Známá omezení

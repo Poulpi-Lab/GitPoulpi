@@ -94,7 +94,7 @@ commit'и з'являються, щойно готові.
 `gitpoulpi search <query> [--workspace ID] [--kind K]... [--limit N]` робить те саме
 й виводить JSON (див. [Довідник CLI](cli-reference.md#робочі-простори-та-пошук));
 сервер MCP має інструмент `search`, тож агент знаходить те саме, що й ви.
-`search.commit_limit` у [Налаштуваннях](config-reference.md#search-пошук-у-робочому-просторі)
+`search.commit_limit` у [Налаштуваннях](config-toml.md#search-пошук-у-робочому-просторі)
 обмежує, скільки commit'ів кожного репозиторію індексується (`0` вимикає пошук
 commit'ів).
 

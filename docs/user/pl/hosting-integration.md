@@ -168,7 +168,7 @@ GitPoulpi szuka tokenu profilu w tej kolejności:
    gdy żaden inny włączony profil nie używa tego samego hosta.
 
 Każdy profil to wpis `[[integrations]]` w `config.toml`. Zob.
-[Opis konfiguracji](config-reference.md#integrations-hosting-i-trackery-zgłoszeń).
+[Opis konfiguracji](config-toml.md#integrations-hosting-i-trackery-zgłoszeń).
 
 ## Kontrola bezpieczeństwa
 
@@ -331,7 +331,7 @@ Ustawienia > Integracje (albo uruchom `gitpoulpi hosting integrations git-https
 loguje się zamiast tego tokenem profilu. Własne ustawienie `repo-auth`
 repozytorium (Ustawienia > Repozytorium > Uwierzytelnianie) nadal wygrywa, a pole
 może być zaznaczone tylko dla jednego profilu na host. Szczegóły i reguły
-odmowy: [opis konfiguracji](config-reference.md#git_https-użyj-tego-konta-dla-gita-przez-https).
+odmowy: [opis konfiguracji](config-toml.md#git_https-użyj-tego-konta-dla-gita-przez-https).
 
 ## 6. Ochrona gałęzi przy przepisywaniu historii
 
@@ -357,7 +357,7 @@ i pokazywana z trzema drogami wyjścia, gdy host odrzuci push.
 Radar zwykle obserwuje sklonowane przez ciebie repozytoria. Profil może też
 wypisać to, co cię dotyczy na całym hoście, sklonowane lub nie, trzema przełącznikami w
 swojej tabeli `[integrations.radar]` (wszystkie domyślnie wyłączone; zob.
-[opis konfiguracji](config-reference.md#integrationsradar-listy-obejmujące-całe-konto)):
+[opis konfiguracji](config-toml.md#integrationsradar-listy-obejmujące-całe-konto)):
 
 - **żądania do przeglądu**: otwarte żądania, które proszą o twój przegląd;
 - **otwarte żądania**: każde otwarte żądanie twojej własnej przestrzeni nazw i każdej organizacji lub

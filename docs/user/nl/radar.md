@@ -90,7 +90,7 @@ keert terug naar de lijst met repositories, en de `⌂` doet hetzelfde.
 
 Het tabblad sluit zoals een repositorytabblad: met zijn **x**, een klik met het middelste muisknopje, `Ctrl+W` terwijl het getoond wordt, of de opdracht van het palet `Radar: Tabblad sluiten`. Start is het enige tabblad dat niet kan sluiten. Een gesloten tabblad blijft voor die sessie gesloten, ook na een herstart, tot je de Radar weer opent (`Alt+R`, `Radar: Openen` of het menu `+`); dan staat het weer direct na Start. Sluiten wijzigt geen instelling.
 
-Gebruik je hem nooit, zet hem dan uit onder **Instellingen > Algemeen > Radar inschakelen** (`general.radar_enabled`, zie de [configuratiereferentie](config-reference.md)). Uit verdwijnen het tabblad, de opdrachten van het palet en `Alt+R`, en haalt GitPoulpi er niets voor op. Het werkt direct, zonder herstart.
+Gebruik je hem nooit, zet hem dan uit onder **Instellingen > Algemeen > Radar inschakelen** (`general.radar_enabled`, zie de [configuratiereferentie](config-toml.md#general)). Uit verdwijnen het tabblad, de opdrachten van het palet en `Alt+R`, en haalt GitPoulpi er niets voor op. Het werkt direct, zonder herstart.
 
 ## Wat hij omvat: het bereik
 
@@ -99,7 +99,7 @@ De keuzelijst **Bereik** bepaalt welke repositories worden bevraagd:
 - een **werkruimte**, bij naam (haar repositories, ook die zonder open tabblad);
 - **Open tabbladen**: de repositories die als tabblad van deze sessie openstaan.
 - **Standaardmap om te klonen** en **Standaardmap om te bladeren**: elke repository die in de map staat die je in
-  de [Instellingen](config-reference.md) hebt ingesteld (`repos.clone_root`, `repos.browse_root`), met of zonder tabblad.
+  de [Instellingen](config-toml.md#repos-session) hebt ingesteld (`repos.clone_root`, `repos.browse_root`), met of zonder tabblad.
 
 Hij opent op het laatste bereik dat je hier koos (bewaard in `radar.toml`), zolang het nog bestaat; vóór
 je eerste keuze, of als die werkruimte is verwijderd, op de actieve werkruimte van de sessie, anders op de open
@@ -287,7 +287,7 @@ Klik op **Inschakelen**, druk op `Enter` op die regel, druk op `T`, of voer `Rad
 inschakelen...` uit: het schrijft `integrations.radar.review_requests = true` voor dat profiel in `config.toml` en
 vraagt de host meteen. De andere lijsten (elk openstaand verzoek van je namespaces, aan jou toegewezen issues,
 concepten, namespaces) stel je in met `gitpoulpi hosting integrations radar` of in de instellingen van het profiel; zie
-de [configuratienaslag](config-reference.md) en de [CLI-naslag](cli-reference.md). GitHub, GitLab,
+de [configuratienaslag](config-toml.md#integrationsradar-accountbrede-lijsten) en de [CLI-naslag](cli-reference.md). GitHub, GitLab,
 Gitea, Forgejo, Azure DevOps, Bitbucket Data Center en Gerrit antwoorden; Bitbucket Cloud heeft geen accountbreed
 eindpunt, dus zijn aanvragen verschijnen alleen voor de gekoppelde repositories van het bereik.
 
@@ -310,7 +310,7 @@ Hoe de rijen worden geplaatst:
 **Reviewen** (`e`) op een aanvraag van de eigen repositories van het bereik opent het tabblad van die repository met de review
 erin. Bij een aanvraag van een accountbrede rij hangt de weg af van of een kloon bekend is en van de
 instelling **Verzoek van een niet-gekloonde repository** van het profiel (Instellingen > Integraties, `review_mode`
-in [de configuratienaslag](config-reference.md)):
+in [de configuratienaslag](config-toml.md#integrationsradar-accountbrede-lijsten)):
 
 | Instelling | Een kloon is bekend | Geen kloon bekend |
 |---|---|---|

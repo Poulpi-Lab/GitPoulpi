@@ -26,7 +26,7 @@ stage_file = "z"
 ```
 
 Syntaxen, konfliktreglerna och varningarna finns i
-[konfigurationsreferensen](config-reference.md) under `[keybindings]`. I korthet:
+[konfigurationsreferensen](tui-toml.md#keybindings) under `[keybindings]`. I korthet:
 
 - Ett fel rapporteras på statusraden, och standardtangenten finns kvar.
 - Två åtgärder på samma kombination i samma kontext nekas.

@@ -26,7 +26,7 @@ stage_file = "z"
 ```
 
 De syntaxis, de conflictregels en de waarschuwingen staan in de
-[Configuratienaslag](config-reference.md) onder `[keybindings]`. Kort samengevat:
+[Configuratienaslag](tui-toml.md#keybindings) onder `[keybindings]`. Kort samengevat:
 
 - Een fout wordt op de statusbalk gemeld en de standaardtoets blijft.
 - Twee acties op één toetscombinatie in dezelfde context worden geweigerd.

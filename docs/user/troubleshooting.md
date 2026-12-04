@@ -51,7 +51,7 @@ The **Activity** button at the right end of the status line (a number on it coun
 
 The durations are measured by the window (the request to the daemon's answer, round trip included), so what the CLI or MCP does is not timed. `log.timings` (default on) turns the durations off, `log.extended` (default off) also lists the background work, the periodic refresh and auto-fetch; both are in Settings > General next to the other log settings, and every operation is written to the application log anyway (`info` for what you asked for, `debug` for the background). **Show git timings in the Activity Log** (`log.git_timings`, off by default) lists every git call: the Application tab gets one line per call (the operation, the backend, the round trip, then the time in libgit2 or in process and each git process with its arguments and duration, or "daemon cache"), and the Git operations tab gets **Git calls: ...** for each action and **Refresh after an action** for the refresh that shows its result (from the daemon's answer to the moment the Log shows it, split into the wait, the reads and the drawing; open it for one line per read). When the Log is slow to follow an action, or to compare the libgit2, system git and git in WSL backends on one machine, those lines say where the time goes.
 
-Log files are `gitpoulpi-YYYY-MM-DD.log`, kept for a week by default and at most ten years (`log.retention_days`, 1 to 3650), pruned when GitPoulpi starts, and rotated at `log.max_file_mb` (5 MiB). Where they are: [configuration reference](config-reference.md#log-the-application-log). From a script, a failed command's `--json` error carries the same facts under `detail`; see the [CLI reference](cli-reference.md).
+Log files are `gitpoulpi-YYYY-MM-DD.log`, kept for a week by default and at most ten years (`log.retention_days`, 1 to 3650), pruned when GitPoulpi starts, and rotated at `log.max_file_mb` (5 MiB). Where they are: [configuration reference](config-toml.md#log-the-application-log). From a script, a failed command's `--json` error carries the same facts under `detail`; see the [CLI reference](cli-reference.md).
 
 A click on the red message opens the log on *All repositories* with that entry open. The Git operations list is the session's; the Application tab keeps the program's log across restarts.
 
@@ -290,4 +290,4 @@ GitPoulpi draws the Graph column and author avatars as pixels only where it is s
 
 Inside tmux, zellij, screen and herdr see [Multiplexers](multiplexers.md) for what passes and the configuration to add.
 
-See `ui.graph_renderer` and `ui.image_protocol` in the [configuration reference](config-reference.md).
+See `ui.graph_renderer` and `ui.image_protocol` in the [configuration reference](tui-toml.md#ui-in-tuitoml).

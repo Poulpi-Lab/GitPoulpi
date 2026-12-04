@@ -103,7 +103,7 @@ mówi o tym wprost, zamiast udawać, że go przechowuje. *Ustawienia > SSH i
 poświadczenia > Zapomnij wszystkie nazwy użytkowników i hasła* je usuwa.
 
 To samo w `config.toml` (reszta jest w [opisie
-konfiguracji](config-reference.md#ai-wbudowane-ai-domyślnie-wyłączone)):
+konfiguracji](config-toml.md#ai-wbudowane-ai-domyślnie-wyłączone)):
 
 ```toml
 [ai]
@@ -625,7 +625,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` nie wymaga modelu i działa przy wyłączonym AI. `ai prompt --action code_review` wypisuje
 efektywny kontekst jako `review_context`. Te same cztery ustawienia to `ai.review.*` w
-`config.toml` ([opis](config-reference.md#ai-wbudowane-ai-domyślnie-wyłączone)).
+`config.toml` ([opis](config-toml.md#ai-wbudowane-ai-domyślnie-wyłączone)).
 
 ## Limity wejścia
 

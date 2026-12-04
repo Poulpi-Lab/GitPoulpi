@@ -56,7 +56,7 @@ De knop **Activiteit** aan het rechteruiteinde van de statusbalk (een getal erop
 
 De duur wordt door het venster gemeten (van het verzoek tot het antwoord van de daemon, heen-en-terugreis inbegrepen), dus wat de CLI of MCP doet wordt niet getimed. `log.timings` (standaard aan) zet de duur uit, `log.extended` (standaard uit) toont ook het achtergrondwerk, het periodieke vernieuwen en auto-fetch; beide staan in Instellingen > Algemeen naast de andere loginstellingen, en elke bewerking wordt hoe dan ook naar het applicatielogboek geschreven (`info` voor wat je vroeg, `debug` voor de achtergrond). **Git-tijden tonen in het activiteitenlogboek** (`log.git_timings`, standaard uit) toont elke git-aanroep: het tabblad Applicatie krijgt één regel per aanroep (de bewerking, de backend, de heen-en-terugreis, dan de tijd in libgit2 of in het proces en elk git-proces met zijn argumenten en duur, of "daemoncache"), en het tabblad Git-bewerkingen krijgt **Git-aanroepen: ...** voor elke actie en **Vernieuwen na een actie** voor de vernieuwing die het resultaat toont (van het antwoord van de daemon tot het moment dat de Log het toont, verdeeld over wachten, lezen en tekenen; open het voor één regel per leesactie). Als de Log een actie traag volgt, of om de backends libgit2 en system git op één machine te vergelijken, laten die regels zien waar de tijd blijft.
 
-Logbestanden heten `gitpoulpi-YYYY-MM-DD.log`, worden standaard een week bewaard en hooguit tien jaar (`log.retention_days`, 1 tot 3650), opgeruimd wanneer GitPoulpi start, en geroteerd bij `log.max_file_mb` (5 MiB). Waar ze staan: [configuratienaslag](config-reference.md#log-het-applicatielogboek). Vanuit een script draagt de `--json`-fout van een mislukte opdracht dezelfde feiten onder `detail`; zie de [CLI-naslag](cli-reference.md).
+Logbestanden heten `gitpoulpi-YYYY-MM-DD.log`, worden standaard een week bewaard en hooguit tien jaar (`log.retention_days`, 1 tot 3650), opgeruimd wanneer GitPoulpi start, en geroteerd bij `log.max_file_mb` (5 MiB). Waar ze staan: [configuratienaslag](config-toml.md#log-het-applicatielogboek). Vanuit een script draagt de `--json`-fout van een mislukte opdracht dezelfde feiten onder `detail`; zie de [CLI-naslag](cli-reference.md).
 
 Een klik op het rode bericht opent het logboek op *Alle repositories* met dat item open. De lijst met Git-bewerkingen is die van de sessie; het tabblad Applicatie bewaart het logboek van het programma over herstarts heen.
 
@@ -305,4 +305,4 @@ GitPoulpi tekent de kolom Grafiek en de avatars van auteurs alleen als pixels wa
 
 Binnen tmux, zellij, screen en herdr zie je [Multiplexers](multiplexers.md) voor wat er doorkomt en de toe te voegen configuratie.
 
-Zie `ui.graph_renderer` en `ui.image_protocol` in de [configuratiereferentie](config-reference.md).
+Zie `ui.graph_renderer` en `ui.image_protocol` in de [configuratiereferentie](tui-toml.md#ui-in-tuitoml).

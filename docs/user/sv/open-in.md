@@ -20,7 +20,7 @@ hårdkodat: varje post är en etikett och ett kommando.
   direkt. Palett (`Ctrl+P`): `Flik: Öppna i...` och `Flik: Öppna i standard`.
   Palettkommandona fungerar även när titelraden inte har plats för knappen.
   Båda tangenterna går att binda om; se [Kortkommandon](keybindings.md).
-- **Via etikett**: ett steg `tab_open_in` i en [sekvens](config-reference.md#sequences) kör posten vars
+- **Via etikett**: ett steg `tab_open_in` i en [sekvens](config-toml.md#sequences) kör posten vars
   **etikett** du anger (`label = "VS Code"`), så att en ändrad ordning i listan aldrig ändrar
   vad som körs. En okänd etikett stoppar steget med ”ingen post för ”Öppna i” heter ...”.
   `Flik: Terminal här` (paletten) öppnar din terminal i mappen, flikradens gamla
@@ -62,7 +62,7 @@ command = "code ${cwd}"
 ```
 
 Du skriver sällan det här för hand: sidan i Inställningar redigerar det. Varje
-nyckel finns i [konfigurationsreferensen](config-reference.md).
+nyckel finns i [konfigurationsreferensen](config-toml.md#ui-i-configtoml).
 
 ### Kommandon och variabler
 

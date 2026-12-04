@@ -26,7 +26,7 @@ stage_file = "z"
 ```
 
 A sintaxe, as regras de conflito e os avisos estão na
-[Referência de configuração](config-reference.md) em `[keybindings]`. Em resumo:
+[Referência de configuração](tui-toml.md#keybindings) em `[keybindings]`. Em resumo:
 
 - Um erro é informado na linha de status, e a tecla padrão permanece.
 - Duas ações no mesmo acorde no mesmo contexto são recusadas.

@@ -50,7 +50,7 @@ GitPoulpi で AI を使う方法は 2 つあります。
 
 **API キー**は、**API キー**行で `Enter` を押して入力し、システムの認証情報ヘルパー（Git Credential Manager、libsecret / `pass`、Keychain）に `ai:<プロファイル ID>` という名前で保存されます。`config.toml` には保存されません。ヘルパーがない場合、GitPoulpi は保存したふりをせず、その旨を表示します。*設定 > SSH と認証情報 > すべてのユーザー名とパスワードを削除*でキーも削除されます。
 
-`config.toml` での同じ設定（それ以外はすべて[設定リファレンス](config-reference.md#ai組み込み-ai既定ではオフ)にあります）：
+`config.toml` での同じ設定（それ以外はすべて[設定リファレンス](config-toml.md#ai組み込み-ai既定ではオフ)にあります）：
 
 ```toml
 [ai]
@@ -362,7 +362,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` はモデルが不要で、AI をオフにしていても使えます。`ai prompt --action code_review` は有効なコンテキストを
 `review_context` として出力します。同じ 4 つの設定は `config.toml` の `ai.review.*` です
-（[リファレンス](config-reference.md#ai組み込み-ai既定ではオフ)）。
+（[リファレンス](config-toml.md#ai組み込み-ai既定ではオフ)）。
 
 ## 入力の上限
 

@@ -21,7 +21,7 @@ komuttur.
   çalıştırır. Palet (`Ctrl+P`): `Sekme: Şurada Aç...` ve `Sekme: Varsayılanda Aç`.
   Başlık çubuğunda düğmeye yer olmasa bile palet komutları çalışır. Her iki tuş da
   yeniden atanabilir; bkz. [Klavye kısayolları](keybindings.md).
-- **Etikete göre**: bir [dizi](config-reference.md#sequences) adımı `tab_open_in`, **etiketini**
+- **Etikete göre**: bir [dizi](config-toml.md#sequences) adımı `tab_open_in`, **etiketini**
   verdiğiniz girişi çalıştırır (`label = "VS Code"`), bu yüzden listeyi yeniden sıralamak
   neyin çalışacağını asla değiştirmez. Bilinmeyen bir etiket adımı "“...” etiketli bir Şurada aç girişi yok"
   iletisiyle durdurur. `Sekme: Burada Terminal` (palet) terminalinizi klasörde açar, sekme
@@ -63,7 +63,7 @@ command = "code ${cwd}"
 ```
 
 Bunu nadiren elle yazarsınız: Ayarlar sayfası düzenler. Her anahtar
-[yapılandırma başvurusunda](config-reference.md) yer alır.
+[yapılandırma başvurusunda](config-toml.md#configtoml-içinde-ui) yer alır.
 
 ### Komutlar ve değişkenler
 

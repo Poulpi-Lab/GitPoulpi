@@ -93,7 +93,7 @@ nebo **Zpět** vrátí na seznam repozitářů a `⌂` dělá totéž.
 
 Karta se zavírá jako karta repozitáře: tlačítkem **x**, prostředním tlačítkem myši, `Ctrl+W`, když je zobrazena, nebo příkazem palety `Radar: Zavřít kartu`. Domů je jediná karta, kterou nelze zavřít. Zavřená karta zůstane pro danou session zavřená i po restartu, dokud Radar znovu neotevřete (`Alt+R`, `Radar: Otevřít` nebo nabídka `+`); pak se vrátí hned za Domů. Zavření nemění žádné nastavení.
 
-Pokud jej nepoužíváte, vypněte jej v **Nastavení > Obecné > Povolit Radar** (`general.radar_enabled`, viz [referenční přehled konfigurace](config-reference.md)). Při vypnutí zmizí karta, její příkazy v paletě a `Alt+R` a GitPoulpi pro něj nic nestahuje. Projeví se hned, bez restartu.
+Pokud jej nepoužíváte, vypněte jej v **Nastavení > Obecné > Povolit Radar** (`general.radar_enabled`, viz [referenční přehled konfigurace](config-toml.md#general)). Při vypnutí zmizí karta, její příkazy v paletě a `Alt+R` a GitPoulpi pro něj nic nestahuje. Projeví se hned, bez restartu.
 
 ## Co pokrývá: rozsah
 
@@ -102,7 +102,7 @@ Combobox **Rozsah** vybírá, které repozitáře se dotazují:
 - **pracovní prostor** podle názvu (jeho repozitáře, i ty bez otevřené karty);
 - **Otevřené karty**: repozitáře otevřené jako karty této relace.
 - **Výchozí složka pro klonování** a **Výchozí složka pro procházení**: každý repozitář nalezený ve složce nastavené v
-  [Nastavení](config-reference.md) (`repos.clone_root`, `repos.browse_root`), ať má kartu, nebo ne.
+  [Nastavení](config-toml.md#repos-session) (`repos.clone_root`, `repos.browse_root`), ať má kartu, nebo ne.
 
 Otevře se na naposledy zvoleném rozsahu (uchovává se v `radar.toml`), pokud ještě existuje;
 před první volbou, nebo když byl ten pracovní prostor smazán, na aktivním pracovním prostoru relace,
@@ -321,7 +321,7 @@ Klikněte na **Zapnout**, stiskněte `Enter` na tom řádku, stiskněte `T`, neb
 za celý účet...`: zapíše `integrations.radar.review_requests = true` pro daný profil do `config.toml` a
 hned se zeptá hostitele. Ostatní seznamy (každá otevřená žádost vašich jmenných prostorů, issues přiřazené vám,
 koncepty, jmenné prostory) se nastavují příkazem `gitpoulpi hosting integrations radar` nebo v nastavení profilu; viz
-[referenční příručku konfigurace](config-reference.md) a [referenční příručku CLI](cli-reference.md). Odpovídají GitHub, GitLab,
+[referenční příručku konfigurace](config-toml.md#integrationsradar-seznamy-za-celý-účet) a [referenční příručku CLI](cli-reference.md). Odpovídají GitHub, GitLab,
 Gitea, Forgejo, Azure DevOps, Bitbucket Data Center a Gerrit; Bitbucket Cloud nemá koncový bod pro celý účet,
 takže se jeho žádosti ukazují jen pro propojené repozitáře rozsahu.
 
@@ -344,7 +344,7 @@ Jak se řádky řadí:
 **Zkontrolovat** (`e`) u žádosti z vlastních repozitářů rozsahu otevře kartu toho repozitáře s kontrolou
 v ní. U žádosti z řádku za celý účet záleží cesta na tom, zda je znám klon, a na nastavení
 profilu **Žádost z nenaklonovaného repozitáře** (Nastavení > Integrace, `review_mode`
-v [referenční příručce konfigurace](config-reference.md)):
+v [referenční příručce konfigurace](config-toml.md#integrationsradar-seznamy-za-celý-účet)):
 
 | Nastavení | Klon je znám | Žádný klon není znám |
 |---|---|---|

@@ -734,7 +734,7 @@ pub struct UiConfig {
     /// The hash is **SHA-256**, not MD5: Gravatar's current documentation
     /// requires SHA-256 of the trimmed, lowercased email (API v3) and says
     /// not to use MD5. See `gitpoulpi_tui::avatar::gravatar` for the URL
-    /// and `docs/user/config-reference.md` for the same warning in prose.
+    /// and `docs/user/tui-toml.md` for the same warning in prose.
     /// When off, when the terminal cannot draw images, or when a fetch
     /// fails, a colored initials badge is shown and no request is made.
     ///

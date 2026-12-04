@@ -172,7 +172,7 @@ GitPoulpi sucht das Token eines Profils in dieser Reihenfolge:
    wenn kein anderes aktiviertes Profil denselben Host nutzt.
 
 Jedes Profil ist ein Eintrag `[[integrations]]` in der `config.toml`. Siehe die
-[Konfigurationsreferenz](config-reference.md#integrations-hosting-und-issue-tracker).
+[Konfigurationsreferenz](config-toml.md#integrations-hosting-und-issue-tracker).
 
 ## Die Sicherheitsprüfung
 
@@ -336,7 +336,7 @@ mit einem https-Remote auf diesem Host meldet sich stattdessen mit dem Token des
 an. Die eigene Einstellung `repo-auth` eines Repositorys (Einstellungen >
 Repository-spezifische Einstellungen > SSH & Zugangsdaten) gewinnt weiterhin, und pro
 Host kann nur ein Profil das Kästchen angekreuzt haben. Einzelheiten und die Regeln
-für Ablehnungen: [Konfigurationsreferenz](config-reference.md#git_https-dieses-konto-für-git-über-https-verwenden).
+für Ablehnungen: [Konfigurationsreferenz](config-toml.md#git_https-dieses-konto-für-git-über-https-verwenden).
 
 ## 6. Branch-Schutz, für ein Umschreiben des Verlaufs
 
@@ -364,7 +364,7 @@ der Host einen Push ablehnt.
 
 Das Radar beobachtet normalerweise die Repositories, die Sie geklont haben. Ein Profil kann auch auflisten, was Sie auf dem
 ganzen Host betrifft, geklont oder nicht, mit drei Schaltern in seiner Tabelle `[integrations.radar]` (alle standardmäßig aus; siehe die
-[Konfigurationsreferenz](config-reference.md#integrationsradar-kontoweite-listen)):
+[Konfigurationsreferenz](config-toml.md#integrationsradar-kontoweite-listen)):
 
 - **review requests**: offene Requests, die um Ihr Review bitten;
 - **open requests**: jeder offene Request Ihres eigenen Namespace und jeder Organisation oder

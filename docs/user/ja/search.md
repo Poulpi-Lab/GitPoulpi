@@ -81,7 +81,7 @@
 
 `gitpoulpi search <query> [--workspace ID] [--kind K]... [--limit N]` は同じ検索を行い、JSON を出力します
 （[CLI リファレンス](cli-reference.md#ワークスペースと検索)を参照）。MCP サーバーには `search` ツールがあり、エージェントもユーザーと同じものを探せます。
-[設定](config-reference.md#searchワークスペース検索)の `search.commit_limit` は、各リポジトリでインデックスに入れる commit の数を制限します
+[設定](config-toml.md#searchワークスペース検索)の `search.commit_limit` は、各リポジトリでインデックスに入れる commit の数を制限します
 （`0` で commit 検索がオフになります）。
 
 ## キーを変更する

@@ -25,7 +25,7 @@ stage_file = "z"
 ```
 
 La syntaxe, les règles de conflit et les avertissements sont dans la
-[Référence de configuration](config-reference.md) sous `[keybindings]`. En bref :
+[Référence de configuration](tui-toml.md#keybindings) sous `[keybindings]`. En bref :
 
 - Une erreur est signalée sur la ligne d'état, et la touche par défaut reste.
 - Deux actions sur un même enchaînement dans le même contexte sont refusées.

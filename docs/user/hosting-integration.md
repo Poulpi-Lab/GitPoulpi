@@ -177,7 +177,7 @@ GitPoulpi looks for the token of a profile in this order:
    host, when no other enabled profile uses the same host.
 
 Each profile is an `[[integrations]]` entry in `config.toml`. See the
-[configuration reference](config-reference.md#integrations-hosting-and-issue-trackers).
+[configuration reference](config-toml.md#integrations-hosting-and-issue-trackers).
 
 ## The security check
 
@@ -354,7 +354,7 @@ git-https <id> --enabled on`) and every repository with an https remote on that
 host signs in with the profile's token instead. A repository's own
 `repo-auth` setting (Settings > Repository > Authentication) still wins, and
 only one profile per host can have the box ticked. Details and the refusal
-rules: [config reference](config-reference.md#git_https-use-this-account-for-git-over-https).
+rules: [config reference](config-toml.md#git_https-use-this-account-for-git-over-https).
 
 ## 6. Branch protection, for a history rewrite
 
@@ -383,7 +383,7 @@ linked, and shown with the three ways out when the host refuses a push.
 The Radar normally watches the repositories you have cloned. A profile can also
 list what concerns you on the whole host, cloned or not, with three switches in
 its `[integrations.radar]` table (all off by default; see the
-[config reference](config-reference.md#integrationsradar-account-wide-lists)):
+[config reference](config-toml.md#integrationsradar-account-wide-lists)):
 
 - **review requests**: open requests that ask for your review;
 - **open requests**: every open request of your own namespace and of each org or

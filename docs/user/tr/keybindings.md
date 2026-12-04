@@ -25,7 +25,7 @@ stage_file = "z"
 ```
 
 Sözdizimi, çakışma kuralları ve uyarılar
-[Yapılandırma başvurusu](config-reference.md) içinde `[keybindings]` başlığı
+[Yapılandırma başvurusu](tui-toml.md#keybindings) içinde `[keybindings]` başlığı
 altındadır. Kısaca:
 
 - Bir hata durum çubuğunda bildirilir ve varsayılan tuş kalır.

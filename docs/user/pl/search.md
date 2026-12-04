@@ -92,7 +92,7 @@ bocznego. Bez powiązanego konta nie ma czego znajdować i niczego nie trzeba ko
 `gitpoulpi search <query> [--workspace ID] [--kind K]... [--limit N]` robi to samo
 i wypisuje JSON (zob. [Opis CLI](cli-reference.md#obszary-robocze-i-wyszukiwanie));
 serwer MCP ma narzędzie `search`, więc agent znajdzie to, co ty.
-`search.commit_limit` w [Ustawieniach](config-reference.md#search-wyszukiwanie-w-obszarze-roboczym)
+`search.commit_limit` w [Ustawieniach](config-toml.md#search-wyszukiwanie-w-obszarze-roboczym)
 ogranicza, ile commitów każdego repozytorium jest indeksowanych (`0` wyłącza wyszukiwanie
 commitów).
 

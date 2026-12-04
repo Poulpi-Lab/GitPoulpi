@@ -124,7 +124,7 @@ Bir klon **asla LFS yüzünden başarısız olmaz**: `git-lfs` eksikse ya da bir
 - **Dosya menüsü ve palet.** Durum panelinde değişen bir dosyaya sağ tıklayın: düz bir dosya için *LFS ile izle: bu dosya* / *bu uzantı*; kilidini kimin tuttuğuna göre bir LFS dosyası için *Dosyayı kilitle (LFS)*, *Dosyanın kilidini aç (LFS)* veya *Kilidi zorla aç (LFS, başkasının kilidi)*. Kilitli bir dosyanın satırı `siz tarafından kilitli` / `<ad> tarafından kilitli` der. Her şey aynı zamanda bir palet komutudur (`Ctrl+P`, `LFS` yazın): başlatma, bir deseni izleme veya izlemeyi bırakma, nesneleri fetch, pull veya push etme, prune, kilitleri gösterme, kurulum sayfasını açma.
 - **Başarısız bir eylem kendini açıklar.** Bir LFS eylemi `git-lfs` eksik olduğu için başarısız olursa bir iletişim kutusu mesajı ve bir *Kurulum sayfasını aç* düğmesini taşır.
 - **Ayarlar.** *Ayarlar > LFS* (depo başına) LFS'nin başlatılıp başlatılmadığını gösterir, izlenen desenleri listeler ve **LFS'yi burada kur** düğmesini içerir. *Git ve Kodlama* (depo başına), **Git LFS** anahtarını, salt okunur bir **git-lfs programı** satırını ve bir **Bu depo için LFS'yi başlat** düğmesini içerir.
-- **Git LFS** kapalıyken (`git.lfs_enabled = false`, bkz. [yapılandırma başvurusu](config-reference.md)) bunların hepsi gizlenir. Git'in kendi LFS filtreleri yine çalışır.
+- **Git LFS** kapalıyken (`git.lfs_enabled = false`, bkz. [yapılandırma başvurusu](config-toml.md#git-credentials-ssh)) bunların hepsi gizlenir. Git'in kendi LFS filtreleri yine çalışır.
 - LFS durumu, depo açıldıktan kısa süre sonra, her değişiklikten sonra, elle yenilemede, `.gitattributes` değiştiğinde ve LFS kullanan bir depo için her on saniyede bir okunur.
 
 ## Bilinen sınırlar

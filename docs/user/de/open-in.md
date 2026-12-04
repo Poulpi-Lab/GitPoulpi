@@ -21,7 +21,7 @@ verdrahtet: Jeder Eintrag besteht aus einer Bezeichnung und einem Befehl.
   `Tab: Im Standardeintrag öffnen`. Die Palettenbefehle funktionieren auch, wenn die
   Titelleiste keinen Platz für die Schaltfläche hat. Beide Tasten lassen sich
   neu belegen; siehe [Tastenkürzel](keybindings.md).
-- **Per Beschriftung**: Ein Schritt `tab_open_in` einer [Sequenz](config-reference.md#sequences) führt den
+- **Per Beschriftung**: Ein Schritt `tab_open_in` einer [Sequenz](config-toml.md#sequences) führt den
   Eintrag aus, dessen **Beschriftung** Sie nennen (`label = "VS Code"`), sodass das Umsortieren der
   Liste nie ändert, was er ausführt. Eine unbekannte Beschriftung stoppt den Schritt mit der Meldung
   `kein Eintrag in „Öffnen in“ heißt ...`. `Tab: Terminal hier` (Palette) öffnet Ihr Terminal im Ordner, die frühere
@@ -63,7 +63,7 @@ command = "code ${cwd}"
 ```
 
 Sie schreiben das selten von Hand: Die Einstellungsseite bearbeitet es. Jeder
-Schlüssel steht in der [Konfigurationsreferenz](config-reference.md).
+Schlüssel steht in der [Konfigurationsreferenz](config-toml.md#ui-in-configtoml).
 
 ### Befehle und Variablen
 

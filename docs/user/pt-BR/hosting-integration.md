@@ -176,7 +176,7 @@ O GitPoulpi procura o token de um perfil nesta ordem:
    host, quando nenhum outro perfil ativado usa o mesmo host.
 
 Cada perfil é uma entrada `[[integrations]]` no `config.toml`. Veja a
-[referência de configuração](config-reference.md#integrations-hospedagem-e-issue-trackers).
+[referência de configuração](config-toml.md#integrations-hospedagem-e-issue-trackers).
 
 ## A verificação de segurança
 
@@ -341,7 +341,7 @@ integrations git-https <id> --enabled on`) e todo repositório com um remoto htt
 nesse host passa a entrar com o token do perfil. A configuração `repo-auth` do
 próprio repositório (Configurações > Repositório > Autenticação) ainda
 prevalece, e só um perfil por host pode ter a caixa marcada. Detalhes e regras de
-recusa: [referência de configuração](config-reference.md#git_https-usar-esta-conta-para-git-por-https).
+recusa: [referência de configuração](config-toml.md#git_https-usar-esta-conta-para-git-por-https).
 
 ## 6. Proteção de branch, para uma reescrita de histórico
 
@@ -369,7 +369,7 @@ um push.
 O Radar normalmente observa os repositórios que você clonou. Um perfil também pode
 listar o que lhe diz respeito em todo o host, clonado ou não, com três chaves na
 sua tabela `[integrations.radar]` (todas desativadas por padrão; veja a
-[referência de configuração](config-reference.md#integrationsradar-listas-de-toda-a-conta)):
+[referência de configuração](config-toml.md#integrationsradar-listas-de-toda-a-conta)):
 
 - **solicitações de revisão**: solicitações abertas que pedem a sua revisão;
 - **solicitações abertas**: todas as solicitações abertas do seu próprio namespace e de cada org ou

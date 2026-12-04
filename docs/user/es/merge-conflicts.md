@@ -103,6 +103,12 @@ revierte el último «marcar como resuelto».
 
 ![Tras Guardar y marcar resuelto: el banner dice «Merge en curso, 1 archivo en conflicto», orbit.rs pasó a Archivos staged y logo.bin es el único archivo que queda en Archivos unstaged, marcado con una ! roja](../images/conflict-file-resolved.png)
 
+Mientras un merge está detenido (por conflictos, o tras `git merge --no-commit`),
+el campo del mensaje de commit contiene el mensaje de merge de git, como
+`Merge branch 'feature'`, listo para editar. Solo se rellena cuando el campo está
+vacío: un mensaje que hayas escrito se conserva. Abortar el merge borra el mensaje si
+no lo tocaste.
+
 Cuando no queda ningún archivo, el banner ofrece
 **Commit merge** (o **Continuar** para un cherry-pick, un revert o un rebase) y **Abortar
 merge**, que pregunta antes: devuelve HEAD, el índice y el árbol de trabajo a como estaban.

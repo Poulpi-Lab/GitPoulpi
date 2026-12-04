@@ -113,6 +113,12 @@ gelöst markieren“ zurück.
 
 ![Nach Speichern & als gelöst markieren: Das Banner lautet „Merge läuft, 1 Datei im Konflikt“, orbit.rs ist zu den Staged Dateien gewandert, und logo.bin ist die einzige Datei unter Unstaged Dateien, mit einem roten ! markiert](../images/conflict-file-resolved.png)
 
+Solange ein Merge angehalten ist (bei Konflikten oder nach `git merge --no-commit`),
+enthält das Feld für die Commit-Nachricht die Merge-Nachricht von Git, etwa
+`Merge branch 'feature'`, bereit zum Bearbeiten. Es wird nur gefüllt, wenn das Feld
+leer ist: Eine Nachricht, die Sie getippt haben, bleibt erhalten. Ein Abbruch des Merge
+leert die Nachricht, wenn Sie sie nicht angerührt haben.
+
 Ist keine Datei mehr übrig, bietet das Banner **Merge
 per Commit abschließen** (oder **Fortsetzen** bei einem Cherry-Pick, Revert oder
 Rebase) und **Merge abbrechen** an, was vorher nachfragt: Es setzt HEAD, den

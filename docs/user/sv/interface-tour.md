@@ -300,7 +300,10 @@ Högerpanelen följer markeringen i Log.
   alla** och **Visa alla filer** (`a`).
 - **Unstaged-filer** och **Staged-filer**, var och en med ett antal och en knapp
   **Stage alla ändringar** eller **Unstage alla ändringar**. Håll pekaren över en
-  rad för dess knapp **Stage fil** eller **Unstage fil**.
+  rad för dess knapp **Stage fil** eller **Unstage fil**. De två rutorna delar
+  höjden lika, vad de än innehåller, så **Staged-filer** stannar på sin plats
+  medan filer kommer och går; var och en rullar för sig. Klicka på en rubrik för att
+  fälla ihop dess ruta: den andra tar platsen.
 - **Commit-formuläret** nederst: **Amend föregående commit**, **Komponera
   commits med AI** (när AI är på), **Sammanfattning** med en teckenräknare och
   `✦`-knappen, **Beskrivning** och knappen **Commita ändringar i N filer**.

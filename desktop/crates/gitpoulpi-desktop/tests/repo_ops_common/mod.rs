@@ -58,10 +58,20 @@ pub fn open_menu(
 }
 
 /// Waits for the form a command opens once it has read what it needs from the daemon.
+/// Waits for an open form. A form that was just answered or cancelled stays alive (and is still
+/// `form_dialog::current`) while the toolkit plays its exit transition, which needs the clock to move: the
+/// window must also have a dialog that is not closing, or a click lands on the old form before the next
+/// one opened (the next one waits for the daemon, later on a slower machine).
 pub fn wait_form(cx: &mut TestAppContext) {
+    use gpui_kit::component::WindowExt as _;
     wait_until(cx, "a form", |cx| {
-        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
-            .is_some()
+        let form = cx
+            .update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some();
+        form && cx.windows().into_iter().any(|w| {
+            cx.update_window(w, |_, window, cx| window.has_active_dialog(cx))
+                .unwrap_or(false)
+        })
     });
 }
 

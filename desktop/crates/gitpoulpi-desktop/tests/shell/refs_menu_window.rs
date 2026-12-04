@@ -179,6 +179,17 @@ fn the_interactive_row_of_a_drop_opens_the_rebase_popup_and_start_replays_the_br
         "topic work"
     );
     assert_ne!(repo.git(&["rev-parse", "topic"]).trim(), topic_before);
+    // The action journals two entries, the checkout then the rebase, and the window learns of each a
+    // moment after git shows it: an Undo pressed while the window's newest entry is still the checkout
+    // names that one, and the daemon refuses it as no longer the latest (a slower machine sees the gap).
+    let mut top = None;
+    wait_until(cx, "the rebase's journal entry", |cx| {
+        top = ws.read_with(cx, |ws, _| {
+            ws.backend()
+                .with_link(|l| l.journal_state().undo.map(|e| e.kind))
+        });
+        top == Some(gitpoulpi_core::domain::OperationKind::RebaseInteractive)
+    });
     undo(cx, window, &ws);
     wait_until(cx, "undo", |_| {
         repo.git(&["rev-parse", "topic"]).trim() == topic_before

@@ -55,7 +55,7 @@ fn a_worktree_folder_in_use_is_offered_again_and_then_removed() {
         _ => None,
     });
     drop(held);
-    assert!(error.contains("in use"), "{error}");
+    assert!(error.contains("a program is using"), "{error}");
     let offer = worktree_retry::take(&repo.repo_ref().root).expect("a Retry is offered");
     assert_eq!(
         offer.action, removal,

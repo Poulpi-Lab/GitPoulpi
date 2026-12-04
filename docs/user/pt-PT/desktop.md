@@ -119,7 +119,7 @@ lançador de aplicações ou no menu Iniciar e no ambiente de trabalho. A entrad
 executa `gitpoulpi-desktop --launcher` diretamente, sem terminal, pelo que
 **Separador inicial pelo lançador** se aplica a ela. Os seus ficheiros têm nomes
 próprios, pelo que os atalhos da UI de terminal nunca são alterados. No Linux, a
-entrada indica a classe da janela (`gitpoulpi-desktop`), pelo que uma dock
+entrada indica a classe da janela (`gitpoulpi-desktop`), pelo que um dock
 agrupa a janela sob ela. Tal como a da UI de terminal, a entrada acompanha
 sozinha, em cada arranque, um programa movido ou uma nova cor do polvo.
 
@@ -147,7 +147,7 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
 
 - **O primeiro arranque usa as predefinições incorporadas.** `desktop.toml` não
   é copiado de `tui.toml`: sem o ficheiro, a janela arranca com o idioma
-  **Automático** e o tema **Sistema** (`DesktopUiConfig::default()` em
+  **Auto** e o tema **Sistema** (`DesktopUiConfig::default()` em
   `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, que vai buscar cada
   predefinição partilhada a `UiConfig::default()` em
   `crates/gitpoulpi-config/src/schema/ui.rs`). Uma predefinição difere da UI de
@@ -227,7 +227,7 @@ ambiente de trabalho, nos seus menus nem na sua paleta:
   teclado, captura do rato, protocolos de imagem e o substituto em texto para
   imagens, forma do cursor de texto, o terminal que o lançador arranca).
 
-Tudo o resto, do stage de linhas individuais à bancada de reescrita do
+Tudo o resto, do stage de linhas individuais ao painel de reescrita do
 histórico, o editor de merge, as revisões, o Radar e a ajuda da IA, existe nas
 duas.
 

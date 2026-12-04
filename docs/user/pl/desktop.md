@@ -100,7 +100,7 @@ uruchamia proces w tle sesji, gdy żaden nie działa. CLI `gitpoulpi` albo serwe
 MCP zainstalowany na tej samej maszynie dołącza do tej samej sesji, więc to, co
 robi agent, widać w oknie.
 
-## Wpis w menu systemu
+## Wpis w menu aplikacji
 
 **Ustawienia > Uruchamianie z systemu** działa jak w terminalowym UI (zobacz
 [Ustawienia](settings.md#uruchamianie-z-systemu)), z jedną różnicą: skróty

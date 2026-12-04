@@ -3,9 +3,9 @@
 # GitPoulpi Desktop
 
 GitPoulpi Desktop är GitPoulpi i ett eget inbyggt fönster, för den som föredrar
-en skrivbordsmiljö framför en terminal. Det är ingen separat produkt: den har
+en skrivbordsmiljö framför en terminal. Det är ingen separat produkt: det har
 samma funktioner, samma namn, samma kommandopalett och samma kortkommandon som
-terminalgränssnittet, och den pratar med samma bakgrundsprocess för sessionen,
+terminalgränssnittet, och det pratar med samma bakgrundsprocess för sessionen,
 så en ändring som görs i skrivbordsfönstret, i terminalgränssnittet, i CLI:t
 eller av en AI-agent (MCP) syns direkt i de andra.
 
@@ -61,7 +61,7 @@ releasearkiv: releasearkiven, installerarna och pakethanterarna som anges i
 [Installation](installation.md) installerar bara terminalgränssnittet, CLI:t och
 MCP-servern. Skrivbordsfönstret byggs från källkoden.
 
-Du behöver samma saker som terminalgränssnittet (ett systemets `git` 2.34 eller
+Du behöver samma saker som terminalgränssnittet (`git` installerat i systemet, 2.34 eller
 senare, se [Vad du behöver](installation.md#vad-du-behöver)), utom terminalen och
 Nerd Font, samt en aktuell stabil Rust-verktygskedja. Sedan, från en klon av
 repositoryt:
@@ -210,7 +210,7 @@ skrivbordsfönstret, dess menyer och dess palett:
 - **Rulla en panel i sidled** (`Alt+Left` / `Alt+Right` i Refs-sidofältet,
   commit-detaljerna, de ändrade filerna och arbetsändringarna, samt **Vy: Rulla
   panelen åt vänster/höger**): skrivbordspanelerna förkortar långa namn med en
-  ellips och ändrar storlek genom att du drar deras avdelare i stället.
+  ellips, och deras storlek ändras i stället genom att du drar avdelaren.
 - **Flik: Avsluta och cd hit** och **Följ aktiv flikens mapp**: de lämnar ditt
   skal i repositoryts mapp när GitPoulpi avslutas, och ett skrivbordsfönster har
   inget skal runt sig. Se
@@ -219,8 +219,7 @@ skrivbordsfönstret, dess menyer och dess palett:
   musrapportering, bildprotokoll och textersättningen för bilder, textmarkörens
   form, terminalen som startaren öppnar).
 
-Allt annat, från att stage:a enskilda rader till verkstaden för att skriva om
-historiken, merge-redigeraren, granskningar, Radar och AI-hjälpen, finns i båda.
+Allt annat, från att stage:a enskilda rader till omskrivningsvyn, merge-redigeraren, granskningar, Radar och AI-hjälpen, finns i båda.
 
 ## Gester som skiljer sig
 

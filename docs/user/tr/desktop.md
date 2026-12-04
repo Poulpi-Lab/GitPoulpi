@@ -61,10 +61,10 @@ Henüz bir masaüstü paketi, yükleyicisi veya sürüm arşivi yoktur:
 ve paket yöneticileri yalnızca terminal arayüzünü, CLI'ı ve MCP sunucusunu
 kurar. Masaüstü penceresi kaynak koddan derlenir.
 
-Terminal arayüzünün ihtiyaç duyduklarına (2.34 veya daha yeni bir sistem
-`git`'i, bkz. [Nelere ihtiyacınız var](installation.md#nelere-ihtiyacınız-var))
-terminal ve Nerd Font hariç, ayrıca güncel bir kararlı Rust araç zincirine
-ihtiyacınız vardır. Ardından deponun bir klonunda:
+Terminal ve Nerd Font dışında terminal arayüzünün ihtiyaç duyduğu her şeye
+(2.34 veya daha yeni bir sistem `git`'i, bkz.
+[Nelere ihtiyacınız var](installation.md#nelere-ihtiyacınız-var)) ve ayrıca
+güncel, kararlı bir Rust araç zincirine ihtiyacınız vardır. Ardından deponun bir klonunda:
 
 ```
 cd desktop
@@ -222,7 +222,7 @@ menülerinde ve paletinde yoktur:
   raporlama, görsel protokolleri ve görseller için metin yedeği, metin imleci
   şekli, başlatıcının açtığı terminal).
 
-Tek tek satırları stage'lemekten geçmişi yeniden yazma tezgâhına, merge
+Tek tek satırları stage'lemekten geçmişi yeniden yazma ekranına, merge
 düzenleyiciye, incelemelere, Radar'a ve YZ yardımına kadar geri kalan her şey
 ikisinde de vardır.
 

@@ -144,6 +144,10 @@ pub(in crate::event_loop) struct WindowState {
     pub(in crate::event_loop) commit_template_applied: bool,
     /// The `SQUASH_MSG` already offered to the composer, by modification time.
     pub(in crate::event_loop) commit_squash_seen: Option<std::time::SystemTime>,
+    /// The merge message already offered to the composer for the merge in
+    /// progress, and what it filled (`None` when the user had typed): an
+    /// untouched fill is cleared when the merge ends.
+    pub(in crate::event_loop) commit_merge_fill: Option<window::MergeFill>,
     /// Proactive conflict detection: the last answer and the request in flight
     /// (`conflict_badge`), and how often Settings was closed (the key's part
     /// that makes a changed switch or Base branches ask again).

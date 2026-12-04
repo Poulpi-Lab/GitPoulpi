@@ -127,6 +127,28 @@ pub fn squash_message(repo_root: &Path) -> Option<(std::time::SystemTime, String
     (!message.is_empty()).then_some((modified, message))
 }
 
+/// The message git keeps for the merge in progress (`MERGE_MSG`, written by a
+/// merge that stopped on conflicts or ran with `--no-commit`), without its
+/// comment lines (the conflict list), or `None` when there is none.
+pub fn merge_message(repo_root: &Path, comment_char: char) -> Option<String> {
+    let git_dir = gitpoulpi_core::paths::git_dir(repo_root)?;
+    let text = std::fs::read_to_string(git_dir.join("MERGE_MSG")).ok()?;
+    let message = gitpoulpi_core::repo_config::strip_comment_lines(&text, comment_char);
+    (!message.is_empty()).then_some(message)
+}
+
+/// git's wording for a merge whose `MERGE_MSG` is gone: `Merge branch
+/// '<theirs>' into <ours>` (`commit` for a bare commit id, no `into` on a
+/// detached HEAD). A commit message, so never translated.
+pub fn default_merge_message(their_label: &str, head_name: Option<&str>) -> String {
+    let is_commit_id = their_label.len() >= 7 && their_label.chars().all(|c| c.is_ascii_hexdigit());
+    let kind = if is_commit_id { "commit" } else { "branch" };
+    match head_name {
+        Some(head) => format!("Merge {kind} '{their_label}' into {head}"),
+        None => format!("Merge {kind} '{their_label}'"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -145,6 +167,38 @@ mod tests {
         assert_eq!(settings(false, '#').prepared(text), text);
         assert_eq!(settings(true, '#').prepared(text), "fix: x\n\nbody");
         assert_eq!(settings(true, ';').prepared(text), text.trim());
+    }
+
+    #[test]
+    fn the_default_merge_message_is_gits_wording() {
+        assert_eq!(
+            default_merge_message("feature", Some("main")),
+            "Merge branch 'feature' into main"
+        );
+        assert_eq!(
+            default_merge_message("abc1234", Some("main")),
+            "Merge commit 'abc1234' into main"
+        );
+        assert_eq!(
+            default_merge_message("feature", None),
+            "Merge branch 'feature'"
+        );
+    }
+
+    #[test]
+    fn the_merge_message_drops_the_conflict_list() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".git")).unwrap();
+        assert_eq!(merge_message(dir.path(), '#'), None);
+        std::fs::write(
+            dir.path().join(".git/MERGE_MSG"),
+            "Merge branch 'feature'\n\n# Conflicts:\n#\tnotes.txt\n",
+        )
+        .unwrap();
+        assert_eq!(
+            merge_message(dir.path(), '#').as_deref(),
+            Some("Merge branch 'feature'")
+        );
     }
 
     #[test]

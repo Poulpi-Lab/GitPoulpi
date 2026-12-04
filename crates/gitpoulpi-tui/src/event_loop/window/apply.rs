@@ -118,6 +118,8 @@ impl WindowState {
         let refreshed = self.apply_refresh_outcome();
         self.flow_tick();
         self.apply_notices();
+        // Before the template: a merge's message wins an empty composer.
+        self.apply_merge_message(refreshed);
         self.apply_commit_settings(refreshed);
         self.apply_merge_replies();
         self.apply_detail_reads(refreshed);

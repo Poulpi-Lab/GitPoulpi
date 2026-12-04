@@ -70,11 +70,14 @@ pub(super) fn draw_wip(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<'_>) {
     );
 
     // The composer grows up to `COMPOSER_MAX_HEIGHT` with the room left once
-    // the toolbar row and a 3-row file list are set aside, and disappears
-    // below `COMPOSER_MIN_HEIGHT`. Computed once here, not inside
+    // the toolbar row and the file list's minimum (both sub-panes with one
+    // row each, folded or not, so folding never moves the composer) are set
+    // aside, and disappears below `COMPOSER_MIN_HEIGHT`. Computed once here, not inside
     // `render_commit_composer`, so the outer `Layout` and the composer's own
     // can never disagree about the band's height.
-    let composer_budget = inner.height.saturating_sub(1 + 3);
+    let composer_budget = inner
+        .height
+        .saturating_sub(1 + crate::status_list::SECTIONS_MIN_HEIGHT);
     let composer_height = composer_height_for(composer_budget);
     // "Git LFS is not installed" strip, only for a repository
     // that uses LFS and only when the pane can spare the rows.
@@ -83,7 +86,13 @@ pub(super) fn draw_wip(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<'_>) {
         .as_ref()
         .map(|text| lfs_ui::banner_rows(text, inner.width))
         .unwrap_or_default();
-    let banner_height = if lfs_ui::banner_height_ok(inner.height) {
+    // Never at the cost of a sub-pane header.
+    let banner_height = if lfs_ui::banner_height_ok(inner.height)
+        && inner
+            .height
+            .saturating_sub(1 + composer_height + banner_rows.len() as u16)
+            >= crate::status_list::SECTIONS_MIN_HEIGHT
+    {
         banner_rows.len() as u16
     } else {
         0
@@ -152,41 +161,11 @@ pub(super) fn draw_wip(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<'_>) {
         })
         .collect();
 
-    let rows_of = |section: StatusSection| -> usize {
-        status_section_lines
-            .iter()
-            .find(|(s, _)| *s == section)
-            .map(|(_, l)| l.len())
-            .unwrap_or(0)
-    };
-    // Natural height, same rule as the sidebar: borders plus
-    // the rows, or borders alone when collapsed.
-    let natural = |section: StatusSection| -> u16 {
-        let expanded = !collapsed_status_sections.contains(&section);
-        2 + if expanded { rows_of(section) as u16 } else { 0 }
-    };
-    let wanted: Vec<u16> = StatusSection::ORDER.iter().map(|&s| natural(s)).collect();
-    let avail = sections_band.height;
-    // If both fit, each gets its natural height. If not, split
-    // proportionally rather than letting the second sub-pane be
-    // clipped out of existence: the sidebar can assume short
-    // lists, a working tree can't.
-    let heights: Vec<u16> = if wanted.iter().sum::<u16>() <= avail {
-        wanted.clone()
-    } else {
-        let total: u16 = wanted.iter().sum::<u16>().max(1);
-        let mut hs: Vec<u16> = wanted
-            .iter()
-            .map(|w| (((*w as u32 * avail as u32) / total as u32) as u16).max(3))
-            .collect();
-        let over = hs.iter().sum::<u16>().saturating_sub(avail);
-        if over > 0 {
-            if let Some(biggest) = hs.iter_mut().max_by_key(|h| **h) {
-                *biggest = biggest.saturating_sub(over).max(3);
-            }
-        }
-        hs
-    };
+    // The two sub-panes share the band equally whatever their row counts,
+    // so the `Staged Files` header is a fixed landmark; a folded one keeps
+    // its header and the other takes the rest (`section_heights`).
+    let expanded = StatusSection::ORDER.map(|s| !collapsed_status_sections.contains(&s));
+    let heights = crate::status_list::section_heights(sections_band.height, expanded);
     let areas = Layout::vertical(
         heights
             .iter()

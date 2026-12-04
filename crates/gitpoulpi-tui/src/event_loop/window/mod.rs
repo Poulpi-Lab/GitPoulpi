@@ -37,6 +37,7 @@ mod sizes;
 mod stage_guard_peek;
 mod tick;
 
+pub(in crate::event_loop) use commit_prefill::{merge_commit_message, MergeFill};
 pub(in crate::event_loop) use follow::HostSnapshot;
 pub(super) use idle::RedrawState;
 pub(super) use tick::{poll_timeout, FrameInputs};

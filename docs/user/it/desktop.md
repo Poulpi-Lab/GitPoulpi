@@ -76,10 +76,10 @@ cargo build --release
 ```
 
 Il programma è `desktop/target/release/gitpoulpi-desktop` (`.exe` su Windows).
-La prima compilazione compila il toolkit dell'interfaccia grafica e richiede
+La prima compilazione costruisce il toolkit dell'interfaccia grafica e richiede
 diversi minuti. Il codice desktop ha un proprio workspace Cargo in `desktop/`,
-quindi non fa parte della compilazione della cartella principale. Una build
-compilata dai sorgenti non si aggiorna da sola (vedi
+quindi non fa parte della compilazione della cartella principale. Un programma
+compilato dai sorgenti non si aggiorna da solo (vedi
 [Aggiornamenti](updates.md)).
 
 ## Primo avvio
@@ -148,12 +148,12 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
 
 - **Un primo avvio usa i valori predefiniti integrati.** `desktop.toml` non
   viene copiato da `tui.toml`: senza il file la finestra parte con la lingua
-  **Auto** e il tema **sistema** (`DesktopUiConfig::default()` in
+  **Auto** e il tema **Sistema** (`DesktopUiConfig::default()` in
   `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, che prende ogni valore
   predefinito condiviso da `UiConfig::default()` in
   `crates/gitpoulpi-config/src/schema/ui.rs`). Un valore predefinito è diverso
   da quello dell'interfaccia del terminale: **Avatar degli autori**
-  ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml)) vale **grafo** (in quella
+  ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml)) vale **grafo** (nell'interfaccia
   del terminale è disattivato). Un valore esplicito nel file ha la precedenza.
 - **Le modifiche fatte altrove si applicano entro un secondo**: da un editor di
   testo, dalla CLI o da un'altra finestra.
@@ -226,7 +226,7 @@ desktop, nei suoi menu e nella sua palette:
   chiude, e una finestra desktop non ha una shell attorno. Vedi
   [Seguire la cartella della scheda attiva](following-the-tab-folder.md).
 - Le impostazioni del terminale elencate sopra (profondità colore, protocollo
-  della tastiera, segnalazione del mouse, protocolli immagini e il sostituto
+  della tastiera, cattura del mouse, protocolli immagini e il sostituto
   testuale delle immagini, forma del cursore di testo, il terminale che avvia il
   launcher).
 

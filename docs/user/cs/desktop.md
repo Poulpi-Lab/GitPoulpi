@@ -69,7 +69,7 @@ cargo build --release
 Program je `desktop/target/release/gitpoulpi-desktop` (ve Windows s `.exe`).
 První sestavení kompiluje toolkit uživatelského rozhraní a trvá několik minut.
 Desktopový kód má vlastní workspace Cargo v `desktop/`, takže není součástí
-sestavení kořenové složky. Build sestavený ze zdrojového kódu se sám
+sestavení kořenové složky. Program sestavený ze zdrojového kódu se sám
 neaktualizuje (viz [Aktualizace](updates.md)).
 
 ## První spuštění
@@ -134,7 +134,7 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
 
 - **První spuštění používá vestavěné výchozí hodnoty.** `desktop.toml` se
   nekopíruje z `tui.toml`: bez souboru se okno spustí s jazykem
-  **Automaticky** a motivem **systémový** (`DesktopUiConfig::default()` v
+  **Automaticky** a motivem **Systém** (`DesktopUiConfig::default()` v
   `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, které přebírá každou
   sdílenou výchozí hodnotu z `UiConfig::default()` v
   `crates/gitpoulpi-config/src/schema/ui.rs`). Jedna výchozí hodnota se od
@@ -167,8 +167,8 @@ Okno si také v `[ui]` souboru `desktop.toml` pamatuje, co nastavíte tažením:
 [velikost a polohu okna, zda je maximalizované a zda jsou postranní panel Refs a pravý panel zobrazené a jak jsou široké](desktop-toml.md#okno-a-panely),
 [šířky sloupců Logu a sloupec commitů vedle diffu](desktop-toml.md#sloupce-logu-a-sloupec-commitů).
 Šířky sloupců Logu lze uchovávat i
-[pro každý repozitář](desktop-toml.md#repospath). Hodnota mimo rozsah se v
-souboru vrátí do svého rozsahu. Každý klíč, jeho výchozí hodnota a rozsah:
+[pro každý repozitář](desktop-toml.md#repospath). Hodnota mimo rozsah v
+souboru se vrátí do svého rozsahu. Každý klíč, jeho výchozí hodnota a rozsah:
 [Referenční příručka `desktop.toml`](desktop-toml.md).
 
 ### Nastavení, která desktopové okno nezobrazuje
@@ -209,7 +209,7 @@ nabídkách ani paletě nejsou:
   žádný shell nemá. Viz
   [Sledování složky aktivní karty](following-the-tab-folder.md).
 - Terminálová nastavení uvedená výše (barevná hloubka, protokol klávesnice,
-  hlášení myši, protokoly obrázků a textová náhrada obrázků, tvar textového
+  zachytávání myši, protokoly obrázků a textová náhrada obrázků, tvar textového
   kurzoru, terminál, který spouštěč otevírá).
 
 Všechno ostatní, od stagování jednotlivých řádků přes nástroj pro přepis

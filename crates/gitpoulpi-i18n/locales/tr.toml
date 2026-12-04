@@ -652,6 +652,15 @@ push_group_preflight_help = "Ek {$push} hedefleri olan bir dalı {$push_noun} ö
 default_push_targets = "Yeni dallar için ek {$push} hedefleri"
 default_push_targets_help = "Yalnızca bu depo için. Yeni bir dalın upstream'inin yanında {$push} yaptığı uzak depoları işaretleyin. Dal ilk kez bir upstream aldığında (bunu ayarlayan ilk {$push_noun} veya bir uzak daldan oluşturulan dal) dala kopyalanırlar. Var olan dallar değişmez: onları dalın Uzak depolar penceresinden değiştirin."
 default_push_targets_none = "(yapılandırılmış uzak depo yok)"
+commit_graph_maintenance = "commit-graph dosyasını güncel tut"
+commit_graph_maintenance_help = "Açık her deponun git commit-graph dosyasını (objects/info/commit-graph) eksik olduğunda veya dallarının gerisinde kaldığında yazar, bir {$fetch_noun} sonrası da dahil: arka planda, GitPoulpi depoyu okuduktan birkaç saniye sonra, düşük öncelikle, her seferinde tek depo. Büyük bir deponun grafiği, {$commit} toplamı ve dosya geçmişi bundan sonra her {$commit} yerine bu dosyayı okur. core.commitGraph = false olan bir depoya dokunulmaz. Kapalı: GitPoulpi dosyayı hiç yazmaz (git gc yine yazabilir)."
+fsmonitor = "Dosya sistemi izleyicisi (core.fsmonitor)"
+fsmonitor_help = "Bu deponun git yapılandırmasına yazılır: core.fsmonitor = true, git'in yerleşik dosya sistemi izleyicisini başlatır; bu küçük arka plan işlemi git'e hangi dosyaların değiştiğini söyler, böylece bir status tüm çalışma ağacını taramaz. Büyük bir depoda değer. Kapalı: anahtar kaldırılır (genel git yapılandırmanız yeniden geçerli olur). GitPoulpi bir worktree'yi kaldırmadan önce izleyiciyi durdurur. Geri alınabilir. libgit2 bunu kullanmaz: status'u system git'in çalıştırdığı yerde işe yarar ({page} > {operation})."
+fsmonitor_unavailable = "(bu git ile kullanılamaz)"
+fsmonitor_unavailable_help = "Bu git'in yerleşik dosya sistemi izleyicisi yok: Windows ve macOS'ta git 2.36 veya üstü ya da bunu içeren bir Linux derlemesi gerekir (git version --build-options çıktısında feature: fsmonitor--daemon görünür)."
+untracked_cache = "İzlenmeyen dosya önbelleği (core.untrackedCache)"
+untracked_cache_help = "Bu deponun git yapılandırmasına yazılır: core.untrackedCache = true, bir status'un hangi klasörlerde yeni dosya olmadığını hatırlamasını sağlar, böylece onları yeniden taramaz. Dosya sistemi izleyicisiyle veya onsuz çalışır. Kapalı: anahtar kaldırılır (genel git yapılandırmanız yeniden geçerli olur). Geri alınabilir. libgit2 bunu kullanmaz: status'u system git'in çalıştırdığı yerde işe yarar ({page} > {operation})."
+tuning_hint = { one = "Bu depo {n} dosyayı izliyor: aşağıdaki dosya sistemi izleyicisi ve izlenmeyen dosya önbelleği bir status'u hızlandırabilir.", other = "Bu depo {n} dosyayı izliyor: aşağıdaki dosya sistemi izleyicisi ve izlenmeyen dosya önbelleği bir status'u hızlandırabilir." }
 
 [settings_screen]
 title = "Ayarlar - Tab: bölümler/ayarlar │ Enter: değiştir"

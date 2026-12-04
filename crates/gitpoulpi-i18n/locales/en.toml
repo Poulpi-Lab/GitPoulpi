@@ -869,6 +869,17 @@ push_group_preflight_help = "Before a {$push} of a branch that has extra {$push}
 default_push_targets = "Extra {$push} targets for new branches"
 default_push_targets_help = "This repository only. Tick the remotes a new branch also {$push}es to, besides its upstream. They are copied into the branch when it first gets an upstream (a first {$push} that sets it, or a branch created from a remote branch). Branches that already exist are not changed: change them in the Remotes dialog of the branch."
 default_push_targets_none = "(no remote configured)"
+commit_graph_maintenance = "Keep the commit-graph file up to date"
+commit_graph_maintenance_help = "Writes git's commit-graph file (objects/info/commit-graph) of each open repository when it is missing or behind its branches, a {$fetch_noun} included: in the background, a few seconds after GitPoulpi reads the repository, at a low priority, one repository at a time. The graph, the {$commit} total and the file history of a large repository then read it instead of every {$commit}. A repository with core.commitGraph = false is left alone. Off: GitPoulpi never writes the file (git's own gc still may)."
+# context: row label on the Git page; core.fsmonitor is git's own setting name, keep it as is
+fsmonitor = "File system monitor (core.fsmonitor)"
+fsmonitor_help = "Written to this repository's git config: core.fsmonitor = true starts git's built-in file system monitor, a small background process that tells git which files changed, so a status does not scan the whole working tree. Worth it in a large repository. Off removes the key (your global git config applies again). GitPoulpi stops the monitor before it removes a worktree. Undoable. libgit2 does not use it: it helps where system git runs the status ({page} > {operation})."
+fsmonitor_unavailable = "(not available with this git)"
+fsmonitor_unavailable_help = "This git has no built-in file system monitor: it needs git 2.36 or later on Windows and macOS, or a Linux build that includes it (git version --build-options lists feature: fsmonitor--daemon)."
+# context: row label on the Git page; core.untrackedCache is git's own setting name, keep it as is
+untracked_cache = "Untracked cache (core.untrackedCache)"
+untracked_cache_help = "Written to this repository's git config: core.untrackedCache = true lets a status remember which folders held no new files, so it does not search them again. Works with or without the file system monitor. Off removes the key (your global git config applies again). Undoable. libgit2 does not use it: it helps where system git runs the status ({page} > {operation})."
+tuning_hint = { one = "This repository tracks {n} file: the file system monitor and the untracked cache below can make a status faster.", other = "This repository tracks {n} files: the file system monitor and the untracked cache below can make a status faster." }
 
 [settings_screen]
 title = "Settings - Tab: sections/settings │ Enter: change"

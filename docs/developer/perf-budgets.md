@@ -100,6 +100,37 @@ Where the time goes: one stat walk of the ref files for the fingerprint, then a 
 
 The window's share (S2, `workspace_search/tests.rs`, `a_keystroke_over_ten_repositories_costs_the_window_a_few_milliseconds`): ten repositories answering forty hits each plus ten hosting caches of 300 items, merged, grouped and painted per keystroke: **3.8 ms in a release build, 12 ms in a dev build**; the test caps it at 60 ms (dev). The path from a keystroke to results is the 60 ms debounce, the daemon's warm query (41-46 ms over ten repositories, sequential in the CLI, concurrent in the window, one request per repository on the shared connection) and this slice, so the first results show well under the 150 ms budget. The hosting caches are read once, on a thread, when the popup opens; nothing on the render thread touches a disk or a socket.
 
+## Repository tuning (`xtask perf --tuning`, `xtask/src/perf_tuning.rs`)
+
+```
+cargo run --release -p xtask -- perf --tuning                  # 50,000 commits, 20,000 files
+cargo run --release -p xtask -- perf --tuning --files 100000   # a larger working tree for the status rows
+```
+
+What git's commit-graph file (kept by the daemon, `git.commit_graph_maintenance`), the file system monitor and the untracked cache (Settings > Git & encoding, `core.fsmonitor` / `core.untrackedCache`) change. Fixture: one `git fast-import`, 50,000 commits on `main` (a merge of a one-commit side branch every 100th), a first commit of 20,000 (or 100,000) files in 200 folders, each later commit editing one, 100 branches. Each backend is called directly (no daemon, so no cache answers a repeat); the states with and without the file take turns sample by sample (the file renamed away and back), as do the three status states, so a load that drifts favours neither. Median of 9, release, 2026-12-04, git 2.56. Linux: load average 11-28 (other builds running). Windows: the local VM (8 cores, `D:` excluded from scanning), git 2.56.0.windows.3. Report only, no budget (machine-dependent). Log rows: all refs; the first page is `general.initial_commits_in_graph` (5,000). Commit count: system column is `count_commits` (`git rev-list --count`, also what the git2 backend runs), git2 column is the in-process libgit2 count (`log.commit_count = "libgit2"`).
+
+| measurement, ms | Linux git2 | Linux system | Windows git2 | Windows system |
+|---|---|---|---|---|
+| log first page (5,000), no commit-graph | 254 | 197 | 368 | 295 |
+| log first page (5,000), commit-graph | 256 | 32 | 371 | 108 |
+| log 200, no commit-graph | 245 | 186 | 349 | 267 |
+| log 200, commit-graph | 244 | 4.7 | 359 | 54 |
+| commit count, no commit-graph | 236 | 170 | 340 | 268 |
+| commit count, commit-graph | 240 | 20 | 343 | 64 |
+| status 20,000 files: plain / untracked cache / cache + monitor | 83 / 62 / 72 | 19.0 / 19.7 / 16.3 | 58 / 58 / 59 | 64 / 66 / 78 |
+| status 100,000 files: plain / untracked cache / cache + monitor | 228 / 301 / 238 | 72 / 64 / 55 | 292 / 292 / 285 | 109 / 134 / 185 |
+| commit-graph write, first (`--changed-paths`), 20,000 / 100,000 files | 1,388 / 2,228 | | 2,038 / 3,263 (8,321 in one run) | |
+| commit-graph write after one commit, 20,000 / 100,000 files | 241 / 270 | | 368 / 693 | |
+| freshness check, nothing to write (in-process, no spawn) | 0.16 | | 0.7-1.6 | |
+
+What it says:
+
+- **The commit-graph is git's gain, and a large one**: the system backend's first log page is 3-6x faster, a 200-commit page 4-40x (`--topo-order` streams with generation numbers instead of walking the whole history first), the commit total 4-8x. Since the git2 backend counts with system git, its status bar total gains as well.
+- **libgit2 1.9.7 does not gain**: it has a reader for the single file (`git_commit_list_parse` takes parents and dates from it, never from a split chain), yet its log and its in-process count measure the same with and without the file (within noise, both systems); its topological sort and the commit objects it still loads dominate. That is why the daemon writes the single file (both read it) rather than relying on `fetch.writeCommitGraph` (split, libgit2 ignores it), and why `count_commits` stays on system git for both backends.
+- **The write is background work**: a first write of 1.4-8 s (the changed-path filters of every commit; low priority, a few seconds after the first request, never on a request's path), then a few hundred ms after new commits (git reuses the filters it has). The check that decides there is nothing to write costs well under 2 ms and no process.
+- **The monitor and the untracked cache are no sure win, which is why they stay an explicit per-repository switch**: libgit2 reads neither (its column moves only with load), so they matter only where System git runs the status (the Status row of Settings > Git backend). On Linux they took the system status of the 100,000-file tree from 72 to 55 ms (-24%) and changed nothing at 20,000 files. On the Windows VM they made it slower in every run (109 to 185 ms at 100,000 files; three runs, the same direction each time): its disk is a virtual one excluded from scanning, where a plain status already costs little and the monitor's round trip shows. They are expected to pay off where reading the working tree is expensive (a physical disk, a scanned folder, several hundred thousand files); that was not measured here. The Settings hint appears from 10,000 tracked files (`LARGE_REPO_INDEX_ENTRIES`) and only says the switches "can" help; revisit the threshold with a measurement on such a machine.
+- **Upkeep never runs in tests or in the other perf rows**: `isolate_process_env` and `xtask perf` / `perf --search` set `GITPOULPI_GIT_COMMIT_GRAPH_MAINTENANCE=false`, so the fixtures keep whatever the rows above were measured with (none: the perf fixture's history is fast-imported and has no commit-graph file, which is what the "no commit-graph" rows are).
+
 ## The Radar scan (`radar::worker`, guards in `radar/worker/tests.rs`, `repo_probe` tests)
 
 A Radar round is dominated by the calls it makes one after the other, so the budgets count calls and overlap; one wall clock guard has a wide margin. Measured with the hosting fake of `radar/worker/tests.rs` (`cargo test -p gitpoulpi-tui --lib radar_scan_timings -- --ignored --nocapture`: every list call waits a timer, a client costs a sleep standing for the credential-helper subprocess that reads the token), 16 GitHub repositories, four asked at a time, 2026-10-27, Linux, debug build, median of 1 (the numbers are timers, not CPU):

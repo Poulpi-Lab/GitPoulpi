@@ -97,6 +97,10 @@ pub struct GitConfig {
     /// (always a merge commit, the default), `allowed` (git's own default)
     /// or `only`. A repository's Merge options page overrides it.
     pub merge_fast_forward: MergeFastForward,
+    /// Live: keep git's commit-graph file of each open repository current
+    /// (written when missing or stale, in the background, at a low priority),
+    /// so the log, the commit total and `git log -- <path>` read it.
+    pub commit_graph_maintenance: bool,
 }
 
 impl Default for GitConfig {
@@ -111,6 +115,7 @@ impl Default for GitConfig {
             push_behavior: PushBehavior::default(),
             push_group_preflight: true,
             merge_fast_forward: MergeFastForward::default(),
+            commit_graph_maintenance: true,
         }
     }
 }

@@ -281,6 +281,7 @@ pub fn operation_label(kind: OperationKind) -> String {
         K::Undo => "Undo",
         K::Redo => "Redo",
         K::RepoConfig => "Read repository settings",
+        K::RepoTuning => "Read repository tuning",
         K::SetRepoConfig => "Change repository setting",
         K::RepoAuthTest => "Test repository sign-in",
         K::WorktreeAdd => "Add worktree",

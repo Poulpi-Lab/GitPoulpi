@@ -651,6 +651,15 @@ push_group_preflight_help = "追加の{$push}先があるブランチを{$push}�
 default_push_targets = "新しいブランチの追加{$push}先"
 default_push_targets_help = "このリポジトリのみ。新しいブランチが、アップストリームに加えて{$push}するリモートにチェックを入れます。ブランチが最初にアップストリームを持つとき（それを設定する最初の{$push}、またはリモートブランチから作成したとき）に、ブランチへコピーされます。既存のブランチは変更されません：ブランチの「リモート」ダイアログで変更してください。"
 default_push_targets_none = "（リモートが設定されていません）"
+commit_graph_maintenance = "commit-graph ファイルを最新に保つ"
+commit_graph_maintenance_help = "開いている各リポジトリの git の commit-graph ファイル（objects/info/commit-graph）が存在しないか、ブランチより古くなっている場合（{$fetch_noun}の後を含む）に書き込みます。バックグラウンドで、GitPoulpi がリポジトリを読み込んでから数秒後に、低い優先度で、一度に 1 つのリポジトリずつ行います。大きなリポジトリのグラフ、{$commit}の総数、ファイルの履歴は、{$commit}を一つずつ読む代わりにこのファイルを読みます。core.commitGraph = false のリポジトリには触れません。オフ：GitPoulpi はこのファイルを書き込みません（git 自身の gc は書き込むことがあります）。"
+fsmonitor = "ファイルシステムモニター（core.fsmonitor）"
+fsmonitor_help = "このリポジトリの git 設定に書き込まれます：core.fsmonitor = true は git 内蔵のファイルシステムモニターを起動します。これはどのファイルが変更されたかを git に伝える小さなバックグラウンドプロセスで、status が作業ツリー全体を走査せずに済みます。大きなリポジトリで効果があります。オフ：キーを削除します（グローバルの git 設定が再び適用されます）。GitPoulpi はワークツリーを削除する前にモニターを停止します。元に戻せます。libgit2 はこれを使いません。system git が status を実行する場合にのみ効果があります（{page} > {operation}）。"
+fsmonitor_unavailable = "（この git では利用できません）"
+fsmonitor_unavailable_help = "この git には内蔵のファイルシステムモニターがありません。Windows と macOS では git 2.36 以降、Linux ではそれを含むビルドが必要です（git version --build-options に feature: fsmonitor--daemon と表示されます）。"
+untracked_cache = "未追跡ファイルのキャッシュ（core.untrackedCache）"
+untracked_cache_help = "このリポジトリの git 設定に書き込まれます：core.untrackedCache = true にすると、status は新しいファイルがなかったフォルダーを記憶し、再び走査しません。ファイルシステムモニターの有無にかかわらず機能します。オフ：キーを削除します（グローバルの git 設定が再び適用されます）。元に戻せます。libgit2 はこれを使いません。system git が status を実行する場合にのみ効果があります（{page} > {operation}）。"
+tuning_hint = { one = "このリポジトリは {n} 個のファイルを追跡しています：下のファイルシステムモニターと未追跡ファイルのキャッシュで status を速くできます。", other = "このリポジトリは {n} 個のファイルを追跡しています：下のファイルシステムモニターと未追跡ファイルのキャッシュで status を速くできます。" }
 
 [settings_screen]
 title = "設定 - Tab：セクション/項目 │ Enter：変更"

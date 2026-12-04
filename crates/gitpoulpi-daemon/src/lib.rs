@@ -6,6 +6,7 @@ mod backend;
 mod branch_sync;
 mod cache;
 mod command_trust;
+mod commit_graph;
 pub mod conflict_prevention;
 mod credentials;
 mod dispatch;
@@ -31,6 +32,7 @@ mod ref_visibility;
 mod remote_group;
 mod remote_keys;
 mod repo_auth;
+mod repo_config_all;
 mod resolved_record;
 mod rewrite_runs;
 mod search;
@@ -51,6 +53,7 @@ pub use backend::{
     backend_for, backend_from_ambient_config, AmbientSource, FixedSource, GlobalChoices,
     RoutedBackend, RoutingSource,
 };
+pub use commit_graph::{commit_graph_counts_for_tests, set_commit_graph_maintenance_for_tests};
 pub use gitpoulpi_ipc::{DaemonInfo, DaemonKind};
 pub use status::{DaemonStatus, SessionDaemonInfo};
 pub use test_hook::{network_auth_for_tests, panic_on_for_tests, Hold};

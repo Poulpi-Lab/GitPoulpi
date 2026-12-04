@@ -498,6 +498,9 @@ impl WindowState {
                 self.repo_config = values;
                 self.repo_config_version += 1;
             }
+            if let Ok(tuning) = outcome.repo_tuning_result {
+                self.repo_tuning = Some(tuning);
+            }
             if scope.intersects(gitpoulpi_ipc::ChangeScope::REFS) {
                 if let Ok(refs) = &self.refs_result {
                     self.hosting

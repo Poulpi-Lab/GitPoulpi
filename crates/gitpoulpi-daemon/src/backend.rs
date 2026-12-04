@@ -406,6 +406,8 @@ impl GitBackend for RoutedBackend {
         // Both implementations count with system git; the in-process count
         // is `log.commit_count`'s, answered by the daemon itself.
         Log => fn count_commits(&self, repo: &RepoRef, opts: &LogOptions) -> Result<u64>;
+        Log => fn maintain_commit_graph(&self, repo: &RepoRef) -> Result<CommitGraphOutcome>;
+        Repository => fn repo_tuning(&self, repo: &RepoRef) -> Result<RepoTuning>;
         Log => fn commit_stats(&self, repo: &RepoRef, ids: &[Oid]) -> Result<Vec<CommitStat>>;
         Log => fn commit_messages(&self, repo: &RepoRef, query: &CommitMessagesQuery) -> Result<CommitMessages>;
         Log => fn reflog(&self, repo: &RepoRef, refname: &str, skip: usize, limit: usize) -> Result<ReflogPage>;

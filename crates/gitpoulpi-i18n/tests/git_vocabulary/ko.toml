@@ -40,6 +40,8 @@ local_mode = [
   "settings_general.external_diff_tool_help",
   "settings_general.external_merge_tool_help",
   "settings_general.external_merge_tool_placeholder",
+  "settings_git.commit_graph_maintenance",
+  "settings_git.commit_graph_maintenance_help",
   "typed_error.needs_autostash",
   "typed_error.pending_autostash",
   "typed_error.undo_stash_changed",

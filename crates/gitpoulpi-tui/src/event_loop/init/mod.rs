@@ -926,6 +926,7 @@ pub(super) fn init(
         remote_ui,
         repo_config: Default::default(),
         repo_config_version: 0,
+        repo_tuning: None,
         sparse: Default::default(),
         hidden_from_graph,
         solo_refs,

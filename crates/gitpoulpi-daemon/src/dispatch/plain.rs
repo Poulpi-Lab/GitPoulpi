@@ -185,27 +185,10 @@ pub(super) fn dispatch_plain(backend: &dyn GitBackend, request: &Request) -> Dis
                 .flatten();
             match key {
                 Some(key) => to_json!(backend.repo_config(&repo, &key)),
-                None => {
-                    let mut all = serde_json::Map::new();
-                    let mut failed = None;
-                    for (key, _) in gitpoulpi_core::repo_config::REPO_CONFIG_KEYS {
-                        match backend.repo_config(&repo, key) {
-                            Ok(v) => {
-                                all.insert((*key).to_string(), serde_json::json!(v));
-                            }
-                            Err(e) => {
-                                failed = Some((e.to_string(), e.typed(), e.detail().cloned()));
-                                break;
-                            }
-                        }
-                    }
-                    match failed {
-                        Some(e) => Err(e),
-                        None => Ok(serde_json::Value::Object(all)),
-                    }
-                }
+                None => to_json!(crate::repo_config_all::read(backend, &repo)),
             }
         }
+        OperationKind::RepoTuning => to_json!(backend.repo_tuning(&repo)),
         OperationKind::Stashes => to_json!(backend.stashes(&repo)),
         OperationKind::Worktrees => to_json!(backend.worktrees(&repo)),
         OperationKind::Submodules => to_json!(backend.submodules(&repo)),

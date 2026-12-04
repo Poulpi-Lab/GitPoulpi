@@ -75,6 +75,7 @@ mod tags;
 mod tools;
 mod tree_kill;
 mod tree_warnings;
+pub mod tuning;
 #[cfg(feature = "worktree")]
 mod worktree_folder;
 mod worktree_list;
@@ -195,6 +196,12 @@ impl GitBackend for SystemGitBackend {
     }
     fn count_commits(&self, repo: &RepoRef, opts: &LogOptions) -> Result<u64> {
         count::count_commits(repo, opts)
+    }
+    fn maintain_commit_graph(&self, repo: &RepoRef) -> Result<CommitGraphOutcome> {
+        tuning::maintain(repo)
+    }
+    fn repo_tuning(&self, repo: &RepoRef) -> Result<RepoTuning> {
+        tuning::tuning(repo)
     }
     fn ref_snapshot(&self, repo: &RepoRef, scope: &RefScope) -> Result<RefSnapshot> {
         journal_ops::ref_snapshot(repo, scope)

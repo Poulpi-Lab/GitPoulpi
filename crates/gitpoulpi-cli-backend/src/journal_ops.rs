@@ -413,7 +413,7 @@ pub fn in_section(section: &str, key: &str) -> bool {
 pub fn is_key_section(section: &str) -> bool {
     gitpoulpi_core::repo_config::REPO_CONFIG_KEYS
         .iter()
-        .any(|(k, _)| *k == section)
+        .any(|(k, _)| k.eq_ignore_ascii_case(section))
 }
 
 pub fn config_section(repo: &RepoRef, section: &str) -> Result<Vec<(String, String)>> {

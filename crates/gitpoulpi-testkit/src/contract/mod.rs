@@ -52,6 +52,7 @@ mod stash;
 mod stuck_states;
 mod tag_differs;
 mod tag_where;
+mod tuning;
 mod workflow;
 
 pub use cancel::*;
@@ -100,6 +101,7 @@ pub use stash::*;
 pub use stuck_states::*;
 pub use tag_differs::*;
 pub use tag_where::*;
+pub use tuning::*;
 pub use workflow::*;
 
 fn head_oid(backend: &dyn GitBackend, repo: &gitpoulpi_core::domain::RepoRef) -> Oid {
@@ -133,6 +135,9 @@ macro_rules! for_each_contract_check {
             check_count_commits_honours_hidden,
             check_empty_filter_is_the_all_refs_walk,
             check_count_commits_matches_the_walk_the_graph_loads,
+            check_commit_graph_is_written_once_and_kept_current,
+            check_commit_graph_respects_core_commit_graph_and_locks,
+            check_repo_tuning_counts_the_index,
             check_head_ref_flag,
             check_tag_target_resolves_to_the_tagged_commit,
             check_refs_survive_a_ref_to_a_missing_object,
@@ -799,6 +804,7 @@ mod meta_tests {
             include_str!("compare.rs"),
             include_str!("rename.rs"),
             include_str!("count.rs"),
+            include_str!("tuning.rs"),
             include_str!("search.rs"),
             include_str!("split.rs"),
             include_str!("mailmap.rs"),

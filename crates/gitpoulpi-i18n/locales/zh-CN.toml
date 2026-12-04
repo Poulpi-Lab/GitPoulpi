@@ -651,6 +651,15 @@ push_group_preflight_help = { git = "在 {$push} 带有额外 {$push} 目标的�
 default_push_targets = { git = "新分支的额外 {$push} 目标", local = "新分支的额外{$push}目标" }
 default_push_targets_help = { git = "仅限此仓库。勾选新分支除其 upstream 之外还要 {$push} 到的远程。它们会在分支首次获得 upstream 时复制到该分支（首次设置 upstream 的 {$push}，或从远程分支创建的分支）。已存在的分支不会改变：请在该分支的“远程”对话框中修改。", local = "仅限此仓库。勾选新分支除其上游之外还要{$push}到的远程。它们会在分支首次获得上游时复制到该分支（首次设置上游的{$push}，或从远程分支创建的分支）。已存在的分支不会改变：请在该分支的“远程”对话框中修改。" }
 default_push_targets_none = "（未配置远程）"
+commit_graph_maintenance = "保持 commit-graph 文件最新"
+commit_graph_maintenance_help = "当每个已打开仓库的 git commit-graph 文件（objects/info/commit-graph）缺失或落后于其分支时（包括{$fetch_noun}之后）写入它：在后台进行，在 GitPoulpi 读取仓库几秒后开始，低优先级，一次只处理一个仓库。之后，大型仓库的图、{$commit}总数和文件历史会读取它，而不必逐个读取{$commit}。设置了 core.commitGraph = false 的仓库不受影响。关闭：GitPoulpi 从不写入该文件（git 自身的 gc 仍可能写入）。"
+fsmonitor = "文件系统监视器（core.fsmonitor）"
+fsmonitor_help = "写入此仓库的 git 配置：core.fsmonitor = true 会启动 git 内置的文件系统监视器，这是一个小型后台进程，会告诉 git 哪些文件发生了变化，这样 status 就不必扫描整个工作区。在大型仓库中值得开启。关闭：移除该键（重新使用你的全局 git 配置）。GitPoulpi 在移除工作树前会先停止监视器。可撤销。libgit2 不使用此设置：仅在由 system git 执行 status 时有帮助（{page} > {operation}）。"
+fsmonitor_unavailable = "（此 git 不支持）"
+fsmonitor_unavailable_help = "此 git 没有内置的文件系统监视器：在 Windows 和 macOS 上需要 git 2.36 或更高版本，在 Linux 上需要包含它的构建（git version --build-options 会列出 feature: fsmonitor--daemon）。"
+untracked_cache = "未跟踪文件缓存（core.untrackedCache）"
+untracked_cache_help = "写入此仓库的 git 配置：core.untrackedCache = true 让 status 记住哪些文件夹没有新文件，从而不再重复扫描它们。无论是否启用文件系统监视器都有效。关闭：移除该键（重新使用你的全局 git 配置）。可撤销。libgit2 不使用此设置：仅在由 system git 执行 status 时有帮助（{page} > {operation}）。"
+tuning_hint = { one = "此仓库跟踪 {n} 个文件：下方的文件系统监视器和未跟踪文件缓存可以加快 status。", other = "此仓库跟踪 {n} 个文件：下方的文件系统监视器和未跟踪文件缓存可以加快 status。" }
 
 [settings_screen]
 title = "设置 - Tab：分区/设置 │ Enter：更改"

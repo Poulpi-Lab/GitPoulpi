@@ -651,6 +651,15 @@ push_group_preflight_help = "Vóór een {$push} van een branch met extra {$push}
 default_push_targets = "Extra {$push}-doelen voor nieuwe branches"
 default_push_targets_help = "Alleen deze repository. Vink de remotes aan waarnaar een nieuwe branch naast zijn upstream ook {$push}t. Ze worden naar de branch gekopieerd zodra die voor het eerst een upstream krijgt (een eerste {$push} die er een instelt, of een branch die is gemaakt vanaf een remote branch). Bestaande branches blijven ongewijzigd: wijzig ze in het dialoogvenster Remotes van de branch."
 default_push_targets_none = "(geen remote geconfigureerd)"
+commit_graph_maintenance = "Het commit-graph-bestand actueel houden"
+commit_graph_maintenance_help = "Schrijft het commit-graph-bestand van git (objects/info/commit-graph) van elke geopende repository als het ontbreekt of achterloopt op de branches, ook na een {$fetch_noun}: op de achtergrond, een paar seconden nadat GitPoulpi de repository heeft gelezen, met lage prioriteit, één repository tegelijk. De graaf, het totaal aantal {$commits} en de bestandsgeschiedenis van een grote repository lezen het dan in plaats van elke {$commit}. Een repository met core.commitGraph = false blijft ongemoeid. Uit: GitPoulpi schrijft het bestand nooit (git gc kan dat nog wel)."
+fsmonitor = "Bestandssysteemmonitor (core.fsmonitor)"
+fsmonitor_help = "Weggeschreven naar de git-configuratie van deze repository: core.fsmonitor = true start de ingebouwde bestandssysteemmonitor van git, een klein achtergrondproces dat git vertelt welke bestanden zijn gewijzigd, zodat een status niet de hele werkmap doorzoekt. De moeite waard in een grote repository. Uit: de sleutel wordt verwijderd (je globale git-configuratie geldt weer). GitPoulpi stopt de monitor voordat het een worktree verwijdert. Ongedaan te maken. libgit2 gebruikt dit niet: het helpt waar system git de status uitvoert ({page} > {operation})."
+fsmonitor_unavailable = "(niet beschikbaar met deze git)"
+fsmonitor_unavailable_help = "Deze git heeft geen ingebouwde bestandssysteemmonitor: daarvoor is git 2.36 of nieuwer nodig op Windows en macOS, of een Linux-build die hem bevat (git version --build-options toont feature: fsmonitor--daemon)."
+untracked_cache = "Cache voor niet-gevolgde bestanden (core.untrackedCache)"
+untracked_cache_help = "Weggeschreven naar de git-configuratie van deze repository: core.untrackedCache = true laat een status onthouden welke mappen geen nieuwe bestanden bevatten, zodat hij ze niet opnieuw doorzoekt. Werkt met of zonder de bestandssysteemmonitor. Uit: de sleutel wordt verwijderd (je globale git-configuratie geldt weer). Ongedaan te maken. libgit2 gebruikt dit niet: het helpt waar system git de status uitvoert ({page} > {operation})."
+tuning_hint = { one = "Deze repository volgt {n} bestand: de bestandssysteemmonitor en de cache voor niet-gevolgde bestanden hieronder kunnen een status versnellen.", other = "Deze repository volgt {n} bestanden: de bestandssysteemmonitor en de cache voor niet-gevolgde bestanden hieronder kunnen een status versnellen." }
 
 [settings_screen]
 title = "Instellingen - Tab: secties/instellingen │ Enter: wijzigen"

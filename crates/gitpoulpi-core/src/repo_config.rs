@@ -27,6 +27,14 @@ pub const USER_EMAIL: &str = "user.email";
 /// git's own merge fast-forward policy (`true`, `false`, `only`). Read to
 /// show it next to GitPoulpi's choice (`git.merge_fast_forward`).
 pub const MERGE_FF: &str = "merge.ff";
+/// git's built-in file system monitor (`core.fsmonitor = true`): `git
+/// status` asks a background watcher what changed instead of scanning the
+/// work tree. GitPoulpi writes only `true` or removes the key (a hook path
+/// typed by hand is left alone: it is read as "not ours").
+pub const CORE_FSMONITOR: &str = "core.fsmonitor";
+/// git's untracked cache (`core.untrackedCache = true`): `git status`
+/// remembers which folders held no new files.
+pub const CORE_UNTRACKED_CACHE: &str = "core.untrackedCache";
 
 /// Every key the repo-config calls accept, with the values each takes.
 /// An empty list means free text (any non-blank, single-line value).
@@ -39,6 +47,8 @@ pub const REPO_CONFIG_KEYS: &[(&str, &[&str])] = &[
     (CORE_COMMENT_CHAR, &[]),
     (COMMIT_GPGSIGN, &["true", "false"]),
     (MERGE_FF, &["true", "false", "only"]),
+    (CORE_FSMONITOR, &["true", "false"]),
+    (CORE_UNTRACKED_CACHE, &["true", "false"]),
 ];
 
 /// The character that starts a comment line, from `core.commentChar`'s value:
@@ -64,9 +74,13 @@ pub fn strip_comment_lines(message: &str, comment: char) -> String {
     kept.join("\n").trim().to_string()
 }
 
-/// `Err` unless `key` is on the allow-list.
+/// `Err` unless `key` is on the allow-list (compared case-blind, as git
+/// compares section and variable names).
 pub fn check_repo_config_key(key: &str) -> Result<()> {
-    if REPO_CONFIG_KEYS.iter().any(|(k, _)| *k == key) {
+    if REPO_CONFIG_KEYS
+        .iter()
+        .any(|(k, _)| k.eq_ignore_ascii_case(key))
+    {
         Ok(())
     } else {
         Err(Error::Backend(format!(
@@ -85,7 +99,7 @@ pub fn check_repo_config_value(key: &str, value: &str) -> Result<()> {
     check_repo_config_key(key)?;
     let allowed = REPO_CONFIG_KEYS
         .iter()
-        .find(|(k, _)| *k == key)
+        .find(|(k, _)| k.eq_ignore_ascii_case(key))
         .map_or(&[][..], |(_, v)| *v);
     if allowed.is_empty() {
         return if value.trim().is_empty() || value.contains(['\n', '\r']) {
@@ -245,6 +259,13 @@ mod tests {
         assert!(check_repo_config_value(USER_NAME, "  ").is_err());
         assert!(check_repo_config_value(USER_EMAIL, "a\nb").is_err());
         assert!(check_repo_config_key("user.signingkey").is_err());
+        assert!(check_repo_config_value(CORE_FSMONITOR, "true").is_ok());
+        assert!(check_repo_config_value(CORE_FSMONITOR, "/hook/path").is_err());
+        assert!(check_repo_config_value(CORE_UNTRACKED_CACHE, "keep").is_err());
+        // git keys are case-blind: the journal restores them as `config --list`
+        // spells them (`core.untrackedcache`).
+        assert!(check_repo_config_value("core.untrackedcache", "true").is_ok());
+        assert!(check_repo_config_key("COMMIT.GPGSIGN").is_ok());
     }
 
     #[test]

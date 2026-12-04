@@ -14,7 +14,7 @@ GitKraken is a trademark of its respective owner. GitPoulpi is an independent
 project, not affiliated with, endorsed or sponsored by it; the name is
 mentioned only to describe compatibility and inspiration.
 
-Cargo.lock sha256: fe82bab029e378193cea9b7baadcb0f6fe057fa7a0e15a99888e87177b238795
+Cargo.lock sha256: 07b38e0f47e02c6032805c6785b1198859feb705bd995dbf10a62dab4d68a3fa
 
 
 

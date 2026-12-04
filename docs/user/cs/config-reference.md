@@ -46,7 +46,7 @@ Níže je u každé části uvedeno, ve kterém je souboru. Příklady s tabulko
 | Jiná složka | `GITPOULPI_CONFIG_DIR=<dir>` přesune celou konfigurační složku (soubory, `sessions/`, soubory s porty daemona): přenosná instalace, test nebo agent držený stranou od vašeho nastavení. |
 | Přednost | vestavěná výchozí hodnota, pak `config.toml` (`tui.toml` pro klíče, které vlastní), pak proměnná `GITPOULPI_*`, pak přepínač příkazové řádky. Vyhrává nejvyšší. Chybná hodnota (překlep ve volbě v souboru, špatná proměnná) je chyba, nikdy se tiše neignoruje. |
 | Proměnné | Klíč napište velkými písmeny a tečky změňte na podtržítka: `general.auto_prune` je `GITPOULPI_GENERAL_AUTO_PRUNE`. Jen pro klíče, které GitPoulpi skutečně čte (ne ty označené níže *nepoužívá se*, ani seznamy jako `ui.log_columns_hidden`). |
-| Přepínače | `--backend git2\|system` přebíjí `general.default_backend` pro daemona, kterého tento příkaz spustí. |
+| Přepínače | `--backend git2\|system` nastaví hlavní backend gitu (`git_backend.main`) daemona, kterého tento příkaz spustí, bez ohledu na to, co říkají soubory. |
 | Tokeny a klíče | Nikdy v tomto souboru. Tokeny hostingu a klíče API AI jdou do systémového credential helperu (Git Credential Manager, libsecret / `pass`, Keychain); soubor obsahuje jen odkaz (`token_ref`). Bez helperu uložení tokenu selže se zprávou a token vydrží jen po dobu relace. |
 
 ```
@@ -69,7 +69,7 @@ projeví okamžitě (nebo při dalším obnovení, fetch či zavření Nastaven�
 
 | Klíč | Výchozí | Hodnoty a účinek |
 |---|---|---|
-| `general.default_backend` | `"git2"` | `git2` (libgit2, pro staging, merge, rebase, stash a síť se vrací k programu `git`) nebo `system` (jen nainstalovaný `git`). Běžící daemon si backend ponechává: **restartujte** ho (`gitpoulpi daemon restart`). |
+| `general.default_backend` | `"git2"` | Starší zápis hlavního backendu gitu: `git2` nebo `system`. Čte se dál, když `git_backend.main` není nastaveno (a jeho proměnná nebo `--backend` mají stále přednost před `git_backend.main` v souboru). Nastavení zapisuje `git_backend.main` a tento klíč odstraní. Viz [`[git_backend]`](#git_backend-která-implementace-dělá-práci-gitu). |
 | `general.auto_stash` | `"ask"` | Když místní změny blokují checkout, pull, merge nebo rebase: `ask` (dialog v TUI; CLI a MCP selžou a uvedou `--autostash`), `always` (stash, provedení, pop) nebo `never` (odmítnutí). Viz [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | Auto-stash bere i nesledované soubory. |
 | `general.initial_commits_in_graph` | `5000` | Commity, které Log načte jako první (alespoň 500). Vyšší hodnota stojí paměť a čas vykreslování u obřích repozitářů. |
@@ -87,6 +87,7 @@ projeví okamžitě (nebo při dalším obnovení, fetch či zavření Nastaven�
 | `general.keep_submodules_up_to_date` | `false` | Po checkoutu nebo pull spustí `git submodule update --init --recursive`, když je submodul mimo synchronizaci. Viz [Submoduly](submodules.md). |
 | `general.default_branch_name` | `"main"` | První větev repozitáře vytvořeného pomocí Init; prázdné nechá rozhodnout git. Nic nepřejmenovává. |
 | `general.delete_orig_files_after_merge` | `false` | Po merge, který se dokončí, smaže záložní soubory `*.orig`. |
+| `general.optimistic_display` | `false` | „Zobrazovat změny refů okamžitě“: smazání, přejmenování, vytvoření nebo fast-forward větve a vytvoření, přesunutí nebo smazání tagu hned ukážou očekávaný výsledek (štítek zmizí, přesune se nebo přibude, kurzívou jako čekající), dokud nedorazí skutečné refs; neúspěšná akce se vezme zpět a stavový řádek to oznámí. Do té doby se akce na čekajícím refu odmítne s uvedením důvodu. Platí živě. |
 | `general.remember_tabs` | `true` | Znovu otevře karty z poslední relace. Když je vypnuto, spuštění uvnitř repozitáře otevře jen tento repozitář a spuštění mimo repozitář otevře jen kartu Domů. **Restart.** |
 | `general.radar_enabled` | `true` | [Radar](radar.md): jeho karta, příkazy palety, `Alt+R` a načítání na pozadí. Vypnuto skryje všechno a nic se pro něj nenačítá. Platí okamžitě; v sestavení bez funkce `radar` se nezobrazuje. |
 | `general.startup_tab_in_repo` | `"current-repo"` | Karta, na které se aplikace otevře, když složka, v níž se spouští, leží uvnitř repozitáře: `"current-repo"` (karta tohoto repozitáře, v případě potřeby otevřená), `"last"` (karta aktivní při posledním ukončení), `"home"` nebo `"radar"`. Repozitář zadaný přes `--repo` vždy otevře vlastní kartu. `"last"` je Domů při vypnutém `remember_tabs` nebo když si nic nepamatuje; `"radar"` je Domů, když je Radar vypnutý nebo není v sestavení. Čte se jednou při startu; vyžaduje restart. |
@@ -331,14 +332,62 @@ Editor konfliktů merge ([Řešení konfliktů merge](merge-conflicts.md)). Zobr
 | `git.pull_mode` | `"merge"` | Co dělá Pull (tlačítko, `Ctrl+G p`, `Git: Pull`): `merge` (fast-forward, je-li to možné), `ff_only`, `rebase`. Gitu se vždy předává výslovně. Starý `fetch_all` se čte jako `merge`. |
 | `git.push_behavior` | `"direct"` | `direct` pushuje do výchozího remote; `ask` nejprve zobrazí nabídku remote. |
 | `git.push_group_preflight` | `true` | Před pushem větve na několik remote nejdřív zkontroluje každý cíl (`ls-remote`, plus fetch toho remote jen tehdy, když se liší), takže problém na pozdějším remote se najde před prvním pushem. |
+| `git.commit_graph_maintenance` | `true` | Udržuje aktuální soubor commit-graph gitu (`objects/info/commit-graph`, jediný soubor, který čte i libgit2) každého otevřeného repozitáře: daemon ho zapíše pomocí `git commit-graph write --reachable --changed-paths`, když chybí nebo v něm není špička některé větve (nové commity, fetch), pár sekund po požadavku na repozitář, s nízkou prioritou, jeden zápis najednou, nikdy přes zámek jiného zapisujícího. Respektuje `core.commitGraph = false`. `false`: GitPoulpi ho nikdy nezapisuje. Ve výchozím stavu zapnuto, protože git sám ve výchozím stavu tento soubor udržuje (`gc.writeCommitGraph`) a jde o mezipaměť, ne nastavení: ve vaší konfiguraci se nic nemění. Okamžitě. |
 | `git.merge_fast_forward` | `"never"` | Co udělá merge, který spustíte (nabídka větve, přetažení, paleta, `gitpoulpi merge`), když lze větev posunout fast-forwardem: `never` vždy vytvoří merge commit (`--no-ff`), `allowed` provede fast-forward, když lze (výchozí chování gitu, platí `merge.ff`), `only` provede fast-forward, nebo odmítne. Vlastní volba repozitáře (Nastavení > Možnosti merge, `merge_fast_forward` v jeho `repo-state.toml`) má přednost; přepínače CLI `--ff`, `--no-ff` a `--ff-only` mají přednost před oběma. Okamžitě. |
 | `git.default_encoding` | `"utf-8"` | Kódování textu, který **není** platné UTF-8 (obsah souborů, blame, diffy, zprávy commitů bez hlavičky `encoding`): libovolný popisek WHATWG (`windows-1252`, `shift_jis`, ...). Jen zobrazení; staging nikdy nepřekóduje. Repozitář ho může přepsat. |
 | `git.lfs_enabled` | `true` | Zobrazí a ovládá Git LFS. Repozitář ho může přepsat. Viz [Git LFS](lfs.md). |
 | `git.lfs_autofix_filters` | `true` | Před pull nebo push repozitáře používajícího LFS nainstaluje jeho filtry LFS / hook pre-push (`git lfs install --local`, jen tento repozitář), pokud chybějí. Viz [Git LFS](lfs.md). |
-| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *Nepoužívá se*: `core.autocrlf` / `core.eol` repozitáře jsou vlastní nastavení gitu, upravují se v Nastavení > Git a kódování (nebo `gitpoulpi repo-config`). |
+| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *Nepoužívá se*: `core.autocrlf` / `core.eol` repozitáře jsou vlastní nastavení gitu, upravují se v Nastavení > Git a kódování (nebo `gitpoulpi repo-config`). Totéž platí pro `core.fsmonitor` a `core.untrackedCache` (přepínače stránky zapisují `true`, nebo klíč odstraní). |
 | `credentials.https_mode` | `"credential_helper"` | Autentizace HTTPS pro fetch, pull, push, clone: `credential_helper` (gitu), `prompt` (helpery se ignorují; git se zeptá v terminálu, takže v daemonu na pozadí selže), `none` (jen veřejné remote). Staré hodnoty `encrypted_file` se čtou jako `credential_helper`. |
 | `ssh.key_type` | `"ed25519"` | Typ vytvářený akcí *Vygenerovat pár klíčů*: `ed25519`, `rsa` (4096 bitů), `ecdsa` (NIST P-256); soubor je `gitpoulpi_<type>`. Samotné SSH vždy používá váš ssh-agent a konfiguraci ssh. |
 | `ssh.private_key_path`, `ssh.public_key_path` | nenastaveno | Zapisuje *Vygenerovat pár klíčů*. Je-li `ssh.private_key_path` nastaveno, fetch, pull, push a clone spouštějí git s `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes`; `ssh.public_key_path` dělá totéž (ssh vybere odpovídající klíč agenta), když je cesta k privátnímu klíči prázdná. Přednost má `GIT_SSH_COMMAND`/`GIT_SSH` v prostředí nebo `core.sshCommand` v git konfiguraci (připnutí pro repozitář, `gitpoulpi ssh-command set --key`). Čte se před každým přenosem, takže se změny uplatní při dalším. |
+
+## `[git_backend]` (která implementace dělá práci gitu)
+
+Nastavení > **Backend gitu**. Živě: daemon tyto klíče čte s každým požadavkem,
+takže změna platí od další operace bez restartu (přepínač `--backend`, se kterým
+byl daemon spuštěn, má pro hlavní backend stále přednost).
+
+```toml
+[git_backend]
+main = "system-git"           # chybí: general.default_backend, jinak libgit2
+
+[git_backend.operations]
+status = "libgit2"            # chybí nebo "inherit": hlavní backend
+```
+
+| Klíč | Výchozí | Hodnoty a účinek |
+|---|---|---|
+| `git_backend.main` | nenastaveno (libgit2) | `libgit2` (v procesu, u většiny čtení bez procesu; co neumí udělat přesně jako git, dál předává programu `git`) nebo `system-git` (nainstalovaný `git`). Přijímají se i starší slova `git2` a `system`. |
+| `git_backend.operations.repository` | `"inherit"` | Otevírání a vytváření repozitářů (repozitář ještě neexistuje, takže jeho vlastní volba neplatí). |
+| `git_backend.operations.status` | `"inherit"` | Stav a stav rebase. libgit2 dál používá `git` v repozitáři s LFS a během rebase. |
+| `git_backend.operations.log` | `"inherit"` | Log, zprávy a statistiky commitů, reflog, jména z mailmap. libgit2 dál používá `git` pro log omezený cestou. Celkový počet commitů určuje `log.commit_count`. |
+| `git_backend.operations.diff` | `"inherit"` | Diffy. libgit2 dál používá `git` pro diffy pracovního stromu a indexu v repozitáři s LFS. |
+| `git_backend.operations.blame` | `"inherit"` | Blame. |
+| `git_backend.operations.files` | `"inherit"` | Obsah souborů, výpisy stromů, hledání ve stromu, seznamy ukazatelů LFS. |
+| `git_backend.operations.refs` | `"inherit"` | Seznamy větví, tagů, remote, stashů, worktree a submodulů; vyhledání revize, báze merge, ahead/behind. |
+| `git_backend.operations.conflicts` | `"inherit"` | Seznamy konfliktů a jejich fáze, předpověď konfliktů. Jakmile konflikty jsou, jejich výpis a třícestný merge souboru používají `git`. |
+| `git_backend.operations.stage` | `"inherit"` | Stage, unstage, zahození změn. Části a řádky a vše v repozitáři s LFS používají `git`. |
+| `git_backend.operations.commit` | `"inherit"` | Commit. S commit hooky nebo při dokončení merge, cherry-picku či revertu předá libgit2 commit gitu. |
+| `git_backend.operations.branches` | `"inherit"` | Vytvoření, přejmenování, smazání, nastavení upstreamu, fast-forward. Fast-forward aktuální větve a vše v repozitáři s LFS používají `git`. |
+| `git_backend.operations.tags` | `"inherit"` | Vytvoření, smazání, anotace a přesun tagů. |
+| `git_backend.operations.reset` | `"inherit"` | Reset: libgit2 dělá jen `soft`; `mixed` a `hard` vždy používají `git`. |
+| `git_backend.operations.reword` | `"inherit"` | Reword a amend. |
+| `git_backend.operations.config` | `"inherit"` | Git konfigurace repozitáře, jeho příkaz SSH, URL remote (remote, který ještě nemá URL, používá `git`). |
+| `git_backend.operations.snapshots` | `"inherit"` | Snímky historie pro vracení zpět; samotná historie vracení zkouší nejdřív libgit2, ať je zvoleno cokoli. |
+
+Každý klíč `git_backend.operations.*` přijímá `inherit`, `libgit2` nebo `system-git`.
+Síťové operace, checkout, merge, rebase, cherry-pick a revert, stash,
+worktree, submoduly, přepis historie, Git LFS, patche, historie souboru, ekvivalence
+patch-id, přidání, přejmenování a odebrání remote, řešení konfliktů, částečný
+checkout, úpravy ignorovaných souborů a atributů a obnova klíč nemají: dělá je
+jen `git` (Nastavení je vypisuje šedě i s důvodem). Slova jsou výčet, ne
+přepínač, takže později lze přidat další implementaci, aniž by se změnil význam
+existujícího souboru.
+
+Repozitář je přepisuje ve svém `repo-state.toml` (`[preferences.git_backend]`,
+stejný tvar). Od nejsilnější: volba repozitáře pro danou operaci, `main`
+repozitáře, globální volba pro operaci, globální `main`.
 
 ## `[[integrations]]` (hosting a issue trackery)
 
@@ -583,7 +632,8 @@ Co zobrazuje karta Aplikace v Protokolu aktivity a co cituje „Kopírovat diagn
 | `log.max_file_unit` | `"auto"` | Jednotka, v níž Nastavení ukazuje velikost: `mib`, `gib` (1024 MiB) nebo `auto`. Jen zobrazení: velikost je vždy `max_file_mb` MiB, 1 až 1024. |
 | `log.timings` | `true` | Karta Operace gitu v Protokolu aktivity ukazuje, jak dlouho každá operace trvala (`Push - 123 ms`: otevření repozitáře, obnovení, fetch, pull, push, commit, checkout, merge, rebase, stash, clone). Doby měří okno, od požadavku po odpověď daemona, takže zahrnují cestu IPC tam a zpět. Vypnuto skryje doby a záznamy úspěšných operací. Selhání se vypisují vždy. |
 | `log.extended` | `false` | „Rozšířené protokolování“: karta Operace gitu vypisuje i operace na pozadí (pravidelné obnovení, které se ptá na stav, auto-fetch) s jejich dobami. Do protokolu aplikace se vždy zapisují na úrovni `debug`. |
-| `log.commit_count` | `"system-git"` | Jak stavový řádek zjistí celkový počet v údaji `načteno / celkem`. `"system-git"` spustí `git rev-list --count` (jeden proces, na běžném počítači nejrychlejší: git čte soubor commit-graph). `"libgit2"` počítá uvnitř procesu průchodem libgit2 a nespouští nic: zvolte ho, když je spuštění každého procesu příkazového řádku pomalé, typicky proto, že každý kontroluje antivirový program s kontrolou v reálném čase; u 50 000 commitů to na pozadí trvá asi 200 ms místo 12 ms, ale žádný proces se nespustí. `"off"` nepočítá nikdy: lišta ukazuje jen načtené commity. Platí živě. Počet omezený cestou vždy používá systémový git. |
+| `log.git_timings` | `false` | „Zobrazovat časy gitu v protokolu aktivity“: každé volání gitu z okna se vypíše s backendem, který ho vykonal (`git2`: libgit2, za nímž stojí systémový git pro to, co libgit2 nedělá; `system`: systémový git), s každým procesem gitu, jeho argumenty a dobou trvání, s časem v procesu, s operací, ke které patří, a s cestou tam a zpět. Každé volání je řádek protokolu aplikace (karta Aplikace v Protokolu aktivity); karta Operace gitu dostane jeden záznam na akci (její volání) a jeden na obnovení po akci (doba od odpovědi na akci po překreslení, rozdělená na čekání, čtení a vykreslení, a pak každé čtení). Doba procesu běží do startu dalšího, takže zahrnuje čtení jeho výstupu. Platí živě. |
+| `log.commit_count` | `"system-git"` | Jak stavový řádek zjistí celkový počet v údaji `načteno / celkem`. `"system-git"` spustí `git rev-list --count` (jeden proces, na běžném počítači nejrychlejší: git čte soubor commit-graph). `"libgit2"` počítá uvnitř procesu průchodem libgit2 a nespouští nic: zvolte ho tam, kde je spouštění procesu pomalé; u 50 000 commitů to na pozadí trvá asi 200 ms místo 12 ms, ale žádný proces se nespustí. `"off"` nepočítá nikdy: lišta ukazuje jen načtené commity. Platí živě. Počet omezený cestou vždy používá systémový git. |
 | `log.use_mailmap` | `true` | Zobrazí každého autora tak, jak ho pojmenovává `.mailmap` repozitáře (a `mailmap.file`), v Logu, v blame i v historii souboru: daemon se zeptá gitu na `%aN`/`%aE` (systémový backend) nebo použije tytéž soubory sám (backend libgit2), takže odpověď je stejná. Uložené commity se nemění a nic se nepřepisuje. Hledání v Logu podle autora odpovídá jménům tak, jak se zobrazují. Platí živě; Log se znovu načte během svého 2s dotazování. |
 
 Soubory se jmenují `gitpoulpi-YYYY-MM-DD.log` a leží ve složce stavu operačního systému (`~/.local/state/gitpoulpi/logs` na Linuxu; `<cache>\logs` ve Windows a macOS; `<config>/cache/logs` s `GITPOULPI_CONFIG_DIR`). Tokeny, hesla a hlavičky `Authorization` se maskují dřív, než se cokoli zapíše.
@@ -724,6 +774,7 @@ zřídka.
 |---|---|---|
 | `[preferences] encoding` | Zde přepíše `git.default_encoding` | Nastavení > Git a kódování |
 | `[preferences] lfs_enabled` | Zde přepíše `git.lfs_enabled` | Nastavení > Git a kódování |
+| `[preferences.git_backend]` | `main` a `[preferences.git_backend.operations]`: vlastní volby backendu gitu tohoto repozitáře, ve tvaru [`[git_backend]`](#git_backend-která-implementace-dělá-práci-gitu); mají přednost před globálními | Nastavení > Git a kódování (**Backend gitu**, ten hlavní) |
 | `[preferences] profile` | Id z `[[profiles]]`, které zde podepisuje commity; chybějící znamená `general.active_profile` | výběr profilu na panelu nástrojů, **Repozitář: Změnit profil...** |
 | `[preferences] autocrlf`, `eol` | *Zatím se nepoužívá* | Nastavení > Git a kódování |
 | `[preferences] push_after_commit` | Po každém commitu poslat větev do jejího upstreamu (bez záznamu vypnuto) | Nastavení > Nastavení repozitáře > Commit |

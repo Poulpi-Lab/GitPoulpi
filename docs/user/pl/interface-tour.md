@@ -296,7 +296,10 @@ Prawy panel podąża za zaznaczeniem w Logu.
   wszystko** i **Wszystkie pliki** (`a`).
 - **Pliki unstaged** i **Pliki staged**, każde z liczbą i przyciskiem **Stage
   wszystkie zmiany** lub **Unstage wszystkie zmiany**. Najedź na wiersz, aby
-  zobaczyć jego przycisk **Stage plik** lub **Unstage plik**.
+  zobaczyć jego przycisk **Stage plik** lub **Unstage plik**. Oba pola dzielą
+  wysokość po równo, niezależnie od zawartości, więc **Pliki staged** zostają
+  na miejscu, gdy pliki przybywają i znikają; każde przewija się osobno.
+  Kliknij tytuł, aby zwinąć jego pole: drugie zajmie miejsce.
 - **Formularz commita** na dole: **Popraw poprzedni commit**, **Skomponuj
   commity przez AI** (gdy AI jest włączone), **Podsumowanie** z licznikiem
   znaków i przyciskiem `✦`, **Opis** oraz przycisk **Commit zmian w N plikach**.

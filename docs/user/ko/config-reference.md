@@ -44,7 +44,7 @@
 | 다른 폴더 | `GITPOULPI_CONFIG_DIR=<dir>`은 설정 폴더 전체(파일들, `sessions/`, 데몬 포트 파일)를 옮깁니다. 포터블 설치, 테스트, 또는 에이전트를 자신의 설정과 분리해 두는 용도입니다. |
 | 우선순위 | 내장 기본값, 그다음 `config.toml`(`tui.toml`이 담당하는 키는 `tui.toml`), 그다음 `GITPOULPI_*` 변수, 그다음 명령줄 플래그입니다. 가장 뒤의 것이 이깁니다. 잘못된 값(파일의 철자가 틀린 선택지, 잘못된 변수)은 조용히 무시되지 않고 항상 오류가 됩니다. |
 | 변수 | 키를 대문자로 바꾸고 점을 밑줄로 바꿉니다. `general.auto_prune`은 `GITPOULPI_GENERAL_AUTO_PRUNE`입니다. GitPoulpi가 실제로 읽는 키에만 해당합니다(아래에서 *사용하지 않음*으로 표시된 키나 `ui.log_columns_hidden` 같은 목록은 제외). |
-| 플래그 | `--backend git2\|system`은 그 명령이 시작하는 데몬에 한해 `general.default_backend`를 재정의합니다. |
+| 플래그 | `--backend git2\|system`은 파일에 무엇이 있든 그 명령이 시작하는 데몬의 기본 Git 백엔드(`git_backend.main`)를 정합니다. |
 | 토큰과 키 | 이 파일에는 절대 저장하지 않습니다. 호스팅 토큰과 AI API 키는 시스템 자격 증명 도우미(Git Credential Manager, libsecret / `pass`, Keychain)로 가며, 파일에는 참조(`token_ref`)만 남습니다. 도우미가 없으면 토큰 저장이 메시지와 함께 실패하고 토큰은 세션 동안만 유지됩니다. |
 
 ```
@@ -66,7 +66,7 @@ gitpoulpi config set general.auto_stash always # checked against the schema, the
 
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
-| `general.default_backend` | `"git2"` | `git2`(libgit2. 스테이징, merge, rebase, stash, 네트워크는 `git` 프로그램으로 대체) 또는 `system`(설치된 `git`만 사용). 실행 중인 데몬은 자신의 백엔드를 유지하므로 **재시작**해야 합니다(`gitpoulpi daemon restart`). |
+| `general.default_backend` | `"git2"` | 기본 Git 백엔드의 예전 표기: `git2` 또는 `system`. `git_backend.main`이 설정되지 않았을 때는 여전히 읽습니다(그리고 이 키의 환경 변수나 `--backend`는 파일의 `git_backend.main`보다 여전히 우선합니다). 설정은 `git_backend.main`을 쓰고 이 키를 제거합니다. [`[git_backend]`](#git_backend-git-작업을-어떤-구현이-하는가)를 참고하세요. |
 | `general.auto_stash` | `"ask"` | 로컬 변경 사항이 체크아웃, pull, merge, rebase를 막을 때: `ask`(TUI에서는 대화상자. CLI와 MCP는 실패하며 `--autostash`를 안내), `always`(stash하고 실행한 뒤 pop), `never`(거부). [자동 stash](log-and-history.md#자동-stash)를 참고하세요. |
 | `general.include_untracked_in_autostash` | `false` | 자동 stash가 추적되지 않는 파일도 포함합니다. |
 | `general.initial_commits_in_graph` | `5000` | Log가 처음 불러오는 commit 수(최소 500). 값이 클수록 큰 저장소에서 메모리와 그리기 시간이 더 듭니다. |
@@ -84,6 +84,7 @@ gitpoulpi config set general.auto_stash always # checked against the schema, the
 | `general.keep_submodules_up_to_date` | `false` | 체크아웃이나 pull 후 서브모듈이 어긋나 있으면 `git submodule update --init --recursive`를 실행합니다. [서브모듈](submodules.md)을 참고하세요. |
 | `general.default_branch_name` | `"main"` | Init으로 만든 저장소의 첫 브랜치. 비워 두면 git이 정합니다. 기존 브랜치의 이름은 바꾸지 않습니다. |
 | `general.delete_orig_files_after_merge` | `false` | merge가 완료된 후 `*.orig` 백업 파일을 삭제합니다. |
+| `general.optimistic_display` | `false` | "ref 변경을 바로 표시": 브랜치 삭제, 이름 변경, 생성, fast-forward와 태그 생성, 이동, 삭제가 실제 ref가 도착할 때까지 예상 결과를 바로 보여 줍니다(필이 사라지거나 옮겨지거나 추가되며, 대기 중으로 기울임꼴). 실패한 작업은 되돌려지고 상태 표시줄이 그렇게 알려 줍니다. 그때까지 대기 중인 ref에 대한 작업은 이유와 함께 거부됩니다. 즉시 적용됩니다. |
 | `general.remember_tabs` | `true` | 지난 세션의 탭을 다시 엽니다. 끄면 시작할 때 해당 저장소만 엽니다(저장소 밖에서는 저장소 탭 없이 홈만). **다시 시작.** |
 | `general.radar_enabled` | `true` | [Radar](radar.md): 탭, 팔레트 명령, `Alt+R`, 백그라운드 가져오기. 끄면 모두 숨겨지고 Radar를 위해 아무것도 가져오지 않습니다. 즉시 적용되며 `radar` 기능이 없는 빌드에는 표시되지 않습니다. |
 | `general.startup_tab_in_repo` | `"current-repo"` | 시작한 폴더가 저장소 안에 있을 때 처음 여는 탭: `"current-repo"` (그 저장소의 탭, 없으면 새로 엽니다), `"last"` (마지막 종료 때 활성이던 탭), `"home"` 또는 `"radar"`. `--repo`로 지정한 저장소는 항상 자기 탭을 엽니다. `"last"`: `remember_tabs`가 꺼져 있거나 기억된 탭이 없으면 홈으로 열립니다. `"radar"`: Radar가 꺼져 있거나 빌드에 없으면 홈으로 열립니다. 시작할 때 한 번 읽으며, 적용하려면 재시작이 필요합니다. |
@@ -321,14 +322,61 @@ merge 충돌 편집기([merge 충돌 해결](merge-conflicts.md))입니다. 설�
 | `git.pull_mode` | `"merge"` | Pull(버튼, `Ctrl+G p`, `Git: Pull`)이 하는 일: `merge`(가능하면 fast-forward), `ff_only`, `rebase`. 항상 git에 명시적으로 전달됩니다. 예전 `fetch_all`은 `merge`로 읽힙니다. |
 | `git.push_behavior` | `"direct"` | `direct`는 기본 리모트로 push합니다. `ask`는 먼저 리모트 메뉴를 표시합니다. |
 | `git.push_group_preflight` | `true` | 브랜치를 여러 리모트로 push하기 전에 모든 대상을 먼저 확인합니다(`ls-remote`, 그리고 해당 리모트와 다를 때만 fetch). 그래서 뒤쪽 리모트의 문제가 첫 push 전에 발견됩니다. |
+| `git.commit_graph_maintenance` | `true` | 열려 있는 각 저장소의 git commit-graph 파일(`objects/info/commit-graph`, libgit2도 읽는 유일한 파일)을 최신으로 유지합니다. 데몬은 파일이 없거나 어떤 브랜치 끝이 그 안에 없을 때(새 commit, fetch) `git commit-graph write --reachable --changed-paths`로 씁니다. 저장소에 대한 요청 몇 초 뒤에, 낮은 우선순위로, 한 번에 하나씩 쓰며, 다른 쓰기 주체의 잠금을 무시하지 않습니다. `core.commitGraph = false`를 따릅니다. `false`: GitPoulpi는 쓰지 않습니다. git 자체도 기본적으로 이 파일을 유지하고(`gc.writeCommitGraph`) 이는 설정이 아니라 캐시이므로 기본값이 켜짐입니다. 구성은 아무것도 바뀌지 않습니다. 즉시 적용됩니다. |
 | `git.merge_fast_forward` | `"never"` | 직접 시작하는 merge(브랜치 메뉴, 드래그 앤 드롭, 팔레트, `gitpoulpi merge`)에서 브랜치를 fast-forward할 수 있을 때의 동작: `never`는 항상 merge commit을 만들고(`--no-ff`), `allowed`는 가능하면 fast-forward하며(git 기본값, `merge.ff`가 적용됨), `only`는 fast-forward하거나 거부합니다. 저장소 자체의 선택(설정 > Merge 옵션, 그 `repo-state.toml`의 `merge_fast_forward`)이 우선하며, CLI의 `--ff`, `--no-ff`, `--ff-only`는 둘 다보다 우선합니다. 즉시 적용됩니다. |
 | `git.default_encoding` | `"utf-8"` | 유효한 UTF-8이 **아닌** 텍스트(파일 내용, blame, diff, `encoding` 헤더가 없는 commit 메시지)의 인코딩: 모든 WHATWG 레이블(`windows-1252`, `shift_jis`, ...). 표시 전용이며 스테이징은 다시 인코딩하지 않습니다. 저장소가 재정의할 수 있습니다. |
 | `git.lfs_enabled` | `true` | Git LFS를 표시하고 제어합니다. 저장소가 재정의할 수 있습니다. [Git LFS](lfs.md)를 참고하세요. |
 | `git.lfs_autofix_filters` | `true` | LFS를 사용하는 저장소를 pull 또는 push하기 전에, 누락된 LFS 필터 / pre-push 훅을 설치합니다(`git lfs install --local`, 이 저장소에만 해당). [Git LFS](lfs.md)를 참고하세요. |
-| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *사용하지 않음*: 저장소의 `core.autocrlf` / `core.eol`은 git 자체 설정이며 설정 > Git 및 인코딩(또는 `gitpoulpi repo-config`)에서 편집합니다. |
+| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *사용하지 않음*: 저장소의 `core.autocrlf` / `core.eol`은 git 자체 설정이며 설정 > Git 및 인코딩(또는 `gitpoulpi repo-config`)에서 편집합니다. `core.fsmonitor`와 `core.untrackedCache`도 마찬가지입니다(이 페이지의 스위치는 `true`를 쓰거나 키를 제거합니다). |
 | `credentials.https_mode` | `"credential_helper"` | fetch, pull, push, clone의 HTTPS 인증: `credential_helper`(git의 것), `prompt`(도우미를 무시. git이 터미널에서 묻기 때문에 백그라운드 데몬에서는 실패함), `none`(공개 리모트만). 예전 `encrypted_file` 값은 `credential_helper`로 읽힙니다. |
 | `ssh.key_type` | `"ed25519"` | *키 쌍 생성*이 만드는 유형: `ed25519`, `rsa`(4096비트), `ecdsa`(NIST P-256). 파일은 `gitpoulpi_<type>`입니다. SSH 자체는 항상 ssh-agent와 ssh 설정을 사용합니다. |
 | `ssh.private_key_path`, `ssh.public_key_path` | 설정 안 됨 | *키 쌍 생성*이 기록합니다. `ssh.private_key_path`가 설정되어 있으면 fetch, pull, push, clone이 `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes`로 git을 실행합니다. 개인 키 경로가 비어 있으면 `ssh.public_key_path`가 같은 일을 합니다(ssh가 일치하는 agent 키를 고름). 환경의 `GIT_SSH_COMMAND`/`GIT_SSH` 또는 git 설정의 `core.sshCommand`(저장소별 고정, `gitpoulpi ssh-command set --key`)가 우선합니다. 전송 직전마다 읽으므로 변경 사항은 다음 전송에 적용됩니다. |
+
+## `[git_backend]` (git 작업을 어떤 구현이 하는가)
+
+설정 > **Git 백엔드**. 즉시 적용: 데몬이 요청마다 이 값을 읽으므로 변경은 다시
+시작하지 않고 다음 작업부터 적용됩니다(데몬을 시작할 때 준 `--backend` 플래그는
+기본 백엔드에 대해 여전히 우선합니다).
+
+```toml
+[git_backend]
+main = "system-git"           # 없음: general.default_backend, 그것도 없으면 libgit2
+
+[git_backend.operations]
+status = "libgit2"            # 없음 또는 "inherit": 기본 백엔드
+```
+
+| 키 | 기본값 | 값과 효과 |
+|---|---|---|
+| `git_backend.main` | 설정 안 됨(libgit2) | `libgit2`(프로세스 안에서 동작하며 대부분의 읽기에서 프로세스를 시작하지 않음. git과 똑같이 할 수 없는 일은 여전히 `git` 프로그램에 넘김) 또는 `system-git`(설치된 `git`). 예전 단어 `git2`와 `system`도 받아들입니다. |
+| `git_backend.operations.repository` | `"inherit"` | 저장소 열기 및 만들기(아직 저장소가 없으므로 저장소 자체의 선택은 적용되지 않음). |
+| `git_backend.operations.status` | `"inherit"` | 상태와 rebase 상태. LFS 저장소에서, 그리고 rebase가 진행 중일 때는 libgit2도 `git`을 씁니다. |
+| `git_backend.operations.log` | `"inherit"` | Log, commit 메시지와 통계, reflog, mailmap 이름. 경로로 거른 로그에는 libgit2도 `git`을 씁니다. 전체 commit 수는 `log.commit_count`입니다. |
+| `git_backend.operations.diff` | `"inherit"` | diff. LFS 저장소의 작업 트리와 인덱스 diff에는 libgit2도 `git`을 씁니다. |
+| `git_backend.operations.blame` | `"inherit"` | blame. |
+| `git_backend.operations.files` | `"inherit"` | 파일 내용, 트리 목록, 트리 검색, LFS 포인터 목록. |
+| `git_backend.operations.refs` | `"inherit"` | 브랜치, 태그, 리모트, stash, worktree, 서브모듈 목록. 리비전 조회, merge base, ahead/behind. |
+| `git_backend.operations.conflicts` | `"inherit"` | 충돌 목록과 단계, 충돌 예측. 충돌이 생긴 뒤의 목록 표시와 파일의 3-way merge에는 `git`을 씁니다. |
+| `git_backend.operations.stage` | `"inherit"` | 스테이징, 스테이징 해제, 폐기. hunk와 줄, 그리고 LFS 저장소의 모든 것에는 `git`을 씁니다. |
+| `git_backend.operations.commit` | `"inherit"` | commit. commit 훅이 있거나 merge, cherry-pick, revert를 마무리할 때는 libgit2가 commit을 `git`에 넘깁니다. |
+| `git_backend.operations.branches` | `"inherit"` | 만들기, 이름 변경, 삭제, upstream 설정, fast-forward. 체크아웃된 브랜치의 fast-forward와 LFS 저장소의 모든 것에는 `git`을 씁니다. |
+| `git_backend.operations.tags` | `"inherit"` | 태그 만들기, 삭제, 주석 달기, 이동. |
+| `git_backend.operations.reset` | `"inherit"` | reset: libgit2는 `soft`만 하며, `mixed`와 `hard`는 항상 `git`을 씁니다. |
+| `git_backend.operations.reword` | `"inherit"` | reword와 amend. |
+| `git_backend.operations.config` | `"inherit"` | 저장소의 git 구성, SSH 명령, 리모트 URL(아직 URL이 없는 리모트는 `git`을 씀). |
+| `git_backend.operations.snapshots` | `"inherit"` | 실행 취소 기록의 스냅숏. 실행 취소 기록 자체는 무엇을 고르든 libgit2를 먼저 시도합니다. |
+
+각 `git_backend.operations.*` 키는 `inherit`, `libgit2`, `system-git` 중 하나를 받습니다.
+네트워크 작업, checkout, merge, rebase, cherry-pick과 revert, stash,
+worktree, 서브모듈, 기록 다시 쓰기, Git LFS, 패치, 파일 기록, patch-id 동등성,
+리모트 추가·이름 변경·제거, 충돌 해결, 스파스 체크아웃, 무시 파일과 속성 편집,
+복구에는 키가 없습니다. 이들은 `git`만 합니다(설정은 이유와 함께 회색으로
+나열합니다). 이 단어들은 스위치가 아니라 열거형이므로, 나중에 기존 파일의 의미를
+바꾸지 않고 다른 구현을 추가할 수 있습니다.
+
+저장소는 자신의 `repo-state.toml`(`[preferences.git_backend]`, 같은 형태)에서 이를
+재정의합니다. 강한 것부터: 작업에 대한 저장소의 선택, 저장소의 `main`, 작업에
+대한 전역 선택, 전역 `main`.
 
 ## `[[integrations]]` (호스팅과 이슈 트래커)
 
@@ -549,7 +597,8 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | `log.max_file_unit` | `"auto"` | 설정이 크기를 표시하는 단위: `mib`, `gib`(1024 MiB), `auto`. 표시 전용이며 크기는 항상 `max_file_mb` MiB(1에서 1024)입니다. |
 | `log.timings` | `true` | 활동 로그의 "Git 작업" 탭에 각 작업이 걸린 시간을 표시합니다(`Push - 123 ms`: 저장소 열기, 새로 고침, fetch, pull, push, commit, checkout, merge, rebase, stash, clone). 시간은 창이 측정하며 요청부터 데몬의 응답까지이므로 IPC 왕복을 포함합니다. 끄면 시간과 성공한 작업의 항목을 숨깁니다. 실패는 항상 표시됩니다. |
 | `log.extended` | `false` | "확장 로깅": "Git 작업" 탭에 백그라운드 작업(상태를 폴링하는 주기적 새로 고침, 자동 fetch)도 소요 시간과 함께 표시합니다. 이 작업들은 항상 애플리케이션 로그에 `debug` 수준으로 기록됩니다. |
-| `log.commit_count` | `"system-git"` | 상태 표시줄의 `불러온 수 / 전체`가 전체 수를 구하는 방법. `"system-git"`은 `git rev-list --count`를 실행합니다(프로세스 하나, 보통의 컴퓨터에서 가장 빠름. git이 commit-graph 파일을 읽습니다). `"libgit2"`는 libgit2 revwalk로 프로세스 안에서 세며 프로세스를 시작하지 않습니다. 실시간 검사를 하는 바이러스 백신 소프트웨어 때문에 모든 명령줄 프로세스의 시작이 느릴 때 고르세요. commit 50,000개에서 12 ms 대신 백그라운드에서 약 200 ms가 걸리지만 프로세스는 시작되지 않습니다. `"off"`는 세지 않으며 바에는 불러온 commit만 표시됩니다. 즉시 적용됩니다. 경로로 걸러서 세는 경우는 항상 시스템 git을 씁니다. |
+| `log.git_timings` | `false` | "활동 로그에 git 소요 시간 표시": 창의 모든 git 호출을, 그것을 실행한 백엔드(`git2`: libgit2, libgit2가 하지 않는 일은 그 뒤의 시스템 git. `system`: 시스템 git), 인수와 소요 시간이 붙은 각 git 프로세스, 프로세스 안에서 쓴 시간, 속한 작업, 왕복 시간과 함께 나열합니다. 각 호출은 애플리케이션 로그의 한 줄입니다(활동 로그의 "애플리케이션" 탭). "Git 작업" 탭에는 작업마다 항목 하나(그 호출들)와 작업 후 새로 고침마다 항목 하나(작업의 응답부터 다시 그리기까지의 시간을 대기, 읽기, 그리기로 나누고, 이어서 각 읽기)가 들어갑니다. 프로세스의 소요 시간은 다음 프로세스가 시작될 때까지이므로 출력을 읽는 시간도 포함합니다. 즉시 적용됩니다. |
+| `log.commit_count` | `"system-git"` | 상태 표시줄의 `불러온 수 / 전체`가 전체 수를 구하는 방법. `"system-git"`은 `git rev-list --count`를 실행합니다(프로세스 하나, 보통의 컴퓨터에서 가장 빠름. git이 commit-graph 파일을 읽습니다). `"libgit2"`는 libgit2 revwalk로 프로세스 안에서 세며 프로세스를 시작하지 않습니다. 프로세스 시작이 느린 곳에서 고르세요. commit 50,000개에서 12 ms 대신 백그라운드에서 약 200 ms가 걸리지만 프로세스는 시작되지 않습니다. `"off"`는 세지 않으며 바에는 불러온 commit만 표시됩니다. 즉시 적용됩니다. 경로로 걸러서 세는 경우는 항상 시스템 git을 씁니다. |
 | `log.use_mailmap` | `true` | Log, blame, 파일 기록에서 각 작성자를 저장소의 `.mailmap`(과 `mailmap.file`)에 적힌 이름으로 표시합니다. 데몬이 git에 `%aN`/`%aE`를 요청하거나(시스템 백엔드) 같은 파일을 직접 적용하므로(libgit2 백엔드) 답은 같습니다. 저장된 commit은 바뀌지 않고 아무것도 다시 쓰이지 않습니다. 작성자로 Log를 검색하면 표시되는 이름에 일치합니다. 즉시 적용되며, Log는 2초 폴링 안에 다시 읽습니다. |
 
 파일은 OS 상태 폴더의 `gitpoulpi-YYYY-MM-DD.log`입니다(Linux는 `~/.local/state/gitpoulpi/logs`, Windows와 macOS는 `<cache>\logs`, `GITPOULPI_CONFIG_DIR`을 쓰면 `<config>/cache/logs`). 토큰, 비밀번호, `Authorization` 헤더는 무엇이든 기록되기 전에 가려집니다.
@@ -687,6 +736,7 @@ stage_file = "z"
 |---|---|---|
 | `[preferences] encoding` | 여기서 `git.default_encoding`을 재정의 | 설정 > Git 및 인코딩 |
 | `[preferences] lfs_enabled` | 여기서 `git.lfs_enabled`를 재정의 | 설정 > Git 및 인코딩 |
+| `[preferences.git_backend]` | `main`과 `[preferences.git_backend.operations]`: 이 저장소 자체의 Git 백엔드 선택이며 [`[git_backend]`](#git_backend-git-작업을-어떤-구현이-하는가)와 같은 형태. 전역 선택보다 우선합니다 | 설정 > Git 및 인코딩(**Git 백엔드**, 기본 백엔드) |
 | `[preferences] profile` | 여기서 commit에 서명하는 `[[profiles]]` ID. 없으면 `general.active_profile` | 도구 모음의 프로필 콤보박스, **저장소: 프로필 변경...** |
 | `[preferences] autocrlf`, `eol` | *아직 사용하지 않음* | 설정 > Git 및 인코딩 |
 | `[preferences] push_after_commit` | 각 commit 뒤에 브랜치를 업스트림으로 push (없으면 꺼짐) | 설정 > 저장소별 설정 > Commit |

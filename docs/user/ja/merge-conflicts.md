@@ -75,6 +75,8 @@ AI をオンにしている場合（設定 > AI。[AI アシスタント](ai.md)
 
 ![「保存して解決済みにする」のあと：バナーには「Mergeの途中 · 競合 1 ファイル」と表示され、orbit.rs はステージ済みのファイルに移り、logo.bin だけが赤い ! 付きで未ステージのファイルに残っている](../images/conflict-file-resolved.png)
 
+merge が止まっている間（競合で止まったとき、または `git merge --no-commit` の後）、commit メッセージ欄には git の merge メッセージ（`Merge branch 'feature'` など）が入っていて、そのまま編集できます。欄が空のときだけ入力されるので、自分で入力したメッセージは保たれます。merge を中止すると、手を付けていなければメッセージは消去されます。
+
 ファイルが残っていなければ、バナーに **Mergeをcommit**（cherry-pick、revert、rebase の場合は **続行**）と **Mergeを中止** が表示されます。後者は先に確認を求め、HEAD、インデックス、作業ツリーを元の状態に戻します。
 
 ![すべてのファイルを解決したあとのバナー：「Mergeの途中 · すべての競合を解決済み」に「Mergeをcommit」と「Mergeを中止」のボタンがあり、解決したファイルはステージ済みのファイルにある](../images/conflict-commit-merge.png)

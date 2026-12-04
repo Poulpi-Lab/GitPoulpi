@@ -104,6 +104,12 @@ cofa ostatnie „oznacz jako rozwiązany”.
 
 ![Po Zapisz i oznacz jako rozwiązany: baner „Trwa merge, 1 plik z konfliktem”, orbit.rs przeniesiony do Plików staged, a logo.bin jest jedynym plikiem zostającym w Plikach unstaged, oznaczonym czerwonym !](../images/conflict-file-resolved.png)
 
+Gdy merge jest zatrzymany (na konfliktach albo po `git merge --no-commit`),
+pole opisu commita zawiera opis merge od gita, na przykład
+`Merge branch 'feature'`, gotowy do edycji. Jest wypełniane tylko wtedy, gdy
+pole jest puste: wpisany przez ciebie opis zostaje zachowany. Przerwanie merge
+czyści opis, jeśli go nie zmieniano.
+
 Gdy nie zostaje żaden plik, baner oferuje
 **Commit merge** (albo **Kontynuuj** dla cherry-pick, revert lub rebase) oraz
 **Przerwij merge**, który pyta najpierw: przywraca HEAD, indeks i drzewo robocze

@@ -293,7 +293,10 @@ Pravý panel sleduje výběr v Logu.
   a **Zobrazit všechny soubory** (`a`).
 - **Soubory unstaged** a **Soubory staged**, každé s počtem a tlačítkem
   **Stage všechny změny** nebo **Unstage všechny změny**. Najetím na řádek
-  zobrazíte tlačítko **Stage soubor** nebo **Unstage soubor**.
+  zobrazíte tlačítko **Stage soubor** nebo **Unstage soubor**. Obě pole si
+  dělí výšku rovným dílem bez ohledu na obsah, takže **Soubory staged** zůstávají
+  na místě, i když soubory přibývají a ubývají; každé se posouvá samostatně.
+  Kliknutím na nadpis pole sbalíte: místo zabere to druhé.
 - **Formulář commitu** dole: **Amend předchozího commitu**, **Sestavit commity
   pomocí AI** (když je AI zapnuté), **Souhrn** s počítadlem znaků
   a tlačítkem `✦`, **Popis** a tlačítko **Commit změn v N souborech**.

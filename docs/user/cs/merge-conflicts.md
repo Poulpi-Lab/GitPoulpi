@@ -104,6 +104,12 @@ tlačítko Zpět) poslední „označení jako vyřešené“ vrátí.
 
 ![Po Uložit a označit jako vyřešené: banner hlásí „Probíhá merge, 1 soubor v konfliktu“, orbit.rs se přesunul do Staged souborů a logo.bin je jediný zbylý soubor v Unstaged souborech, označený červeným !](../images/conflict-file-resolved.png)
 
+Dokud je merge zastavený (na konfliktech nebo po `git merge --no-commit`),
+pole zprávy commitu obsahuje zprávu merge od gitu, například
+`Merge branch 'feature'`, připravenou k úpravě. Vyplní se jen tehdy, když je
+pole prázdné: zprávu, kterou jste napsali, zachová. Přerušení merge zprávu
+vymaže, pokud jste ji nezměnili.
+
 Když nezůstane žádný
 soubor, banner nabídne **Commit merge** (nebo **Pokračovat** u cherry-picku,
 revertu či rebase) a **Přerušit merge**, které se nejdřív zeptá: vrátí HEAD,

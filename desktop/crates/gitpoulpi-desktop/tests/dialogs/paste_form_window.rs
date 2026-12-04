@@ -135,7 +135,8 @@ fn a_form_dropdown_highlights_the_first_match_and_enter_with_no_match_does_not_s
         .unwrap();
         cx.run_until_parked();
     };
-    let hi = |cx: &mut TestAppContext, i: usize| form.read_with(cx, |f, cx| f.combo_highlight(i, cx));
+    let hi =
+        |cx: &mut TestAppContext, i: usize| form.read_with(cx, |f, cx| f.combo_highlight(i, cx));
     let text = |cx: &mut TestAppContext, i: usize| {
         form.read_with(cx, |f, cx| f.values(cx).texts[i].clone())
     };
@@ -161,7 +162,10 @@ fn a_form_dropdown_highlights_the_first_match_and_enter_with_no_match_does_not_s
     cx.simulate_input(w.window, "zzz");
     press(cx, w.window, "enter");
     press(cx, w.window, "enter");
-    assert!(submitted.borrow().is_none(), "no submit with nothing matching");
+    assert!(
+        submitted.borrow().is_none(),
+        "no submit with nothing matching"
+    );
     press(cx, w.window, "ctrl-a");
     cx.simulate_input(w.window, "main");
     press(cx, w.window, "enter");
@@ -172,7 +176,10 @@ fn a_form_dropdown_highlights_the_first_match_and_enter_with_no_match_does_not_s
     press(cx, w.window, "ctrl-a");
     cx.simulate_input(w.window, "mine");
     press(cx, w.window, "enter");
-    assert!(submitted.borrow().is_none(), "the first Enter only closes the list");
+    assert!(
+        submitted.borrow().is_none(),
+        "the first Enter only closes the list"
+    );
     press(cx, w.window, "enter");
     assert_eq!(
         submitted.borrow().clone(),

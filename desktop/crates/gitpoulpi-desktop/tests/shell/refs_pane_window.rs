@@ -229,7 +229,10 @@ fn the_filter_applies_on_enter_and_esc_drops_the_typed_text(cx: &mut TestAppCont
     cx.simulate_input(window, "topic");
     cx.run_until_parked();
     let (query, typed, in_box, _) = filter_state(cx, window, &ws);
-    assert_eq!((query.as_str(), typed.as_str(), in_box), ("", "topic", true));
+    assert_eq!(
+        (query.as_str(), typed.as_str(), in_box),
+        ("", "topic", true)
+    );
     assert_eq!(locals(cx, &ws), all, "typing does not filter yet");
 
     press(cx, window, "enter");

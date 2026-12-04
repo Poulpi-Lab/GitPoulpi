@@ -129,25 +129,45 @@ fn a_double_click_opens_a_folder_and_dotdot_goes_back(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn the_path_field_goes_to_a_typed_folder_and_refuses_a_missing_one(cx: &mut TestAppContext) {
+fn the_path_field_goes_to_a_typed_folder_even_a_missing_one(cx: &mut TestAppContext) {
     let (w, _o) = home(cx);
     let t = tree();
     let p = browse(cx, &w, t.path());
     let at = bounds(cx, w.window, "picker-path").center();
     click_at(cx, w.window, at, gpui_kit::Modifiers::default());
     press(cx, w.window, "ctrl-a");
-    cx.simulate_input(w.window, &format!("{}/nothing-here", t.path().display()));
+    let missing = format!("{}/nothing-here", t.path().display());
+    cx.simulate_input(w.window, &missing);
     press(cx, w.window, "enter");
+    // The terminal UI's `submit_path` goes there all the same; the list says it cannot be opened.
+    wait_until(cx, "the missing folder", |cx| {
+        p.read_with(cx, |p, _| p.loaded() && p.dir().ends_with("nothing-here"))
+    });
+    let note = p
+        .read_with(cx, |p, _| p.listing_note())
+        .expect("cannot open");
+    assert!(
+        note.starts_with(&gitpoulpi_i18n::msg::folder_picker::cannot_open(
+            String::new()
+        )),
+        "{note}"
+    );
     assert_eq!(
         p.read_with(cx, |p, _| p.message().map(str::to_string)),
-        Some("no such folder".into())
+        None
     );
-    press(cx, w.window, "ctrl-a");
+    // The field keeps the keyboard, its whole text selected (the first key replaces it).
+    assert_eq!(zone(cx, &w, &p), Some("path"));
+    let shown = p.read_with(cx, |p, cx| p.path_text(cx));
+    assert_eq!(p.read_with(cx, |p, cx| p.path_selection(cx)), shown);
     cx.simulate_input(w.window, &format!("{}/alpha", t.path().display()));
     press(cx, w.window, "enter");
     wait_until(cx, "alpha", |cx| {
         p.read_with(cx, |p, _| p.loaded() && p.dir().ends_with("alpha"))
     });
+    let shown = p.read_with(cx, |p, cx| p.path_text(cx));
+    assert!(shown.ends_with("alpha"), "{shown}");
+    assert_eq!(p.read_with(cx, |p, cx| p.path_selection(cx)), shown);
     // Alt+Up goes up again.
     press(cx, w.window, "alt-up");
     wait_until(cx, "the parent", |cx| {
@@ -878,4 +898,112 @@ fn a_file_pickers_path_field_chooses_a_typed_file(cx: &mut TestAppContext) {
     cx.simulate_input(w.window, &format!("{}/notes.txt", t.path().display()));
     press(cx, w.window, "enter");
     assert_eq!(chosen.borrow().clone(), Some(t.path().join("notes.txt")));
+}
+
+fn left_selected(cx: &mut TestAppContext, p: &Entity<FolderPicker>) -> Option<String> {
+    p.read_with(cx, |p, _| p.left_selected())
+}
+
+/// The left column's cursor never stops on a heading (the terminal UI's `left_key` walks the selectable
+/// rows only); Right opens the row and keeps the keyboard in the column; Left goes up. In the folder list
+/// Right goes into the highlighted folder and Left goes up.
+#[gpui_kit::test]
+fn the_left_column_skips_its_headings_and_right_and_left_open_and_go_up(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg::folder_picker as m;
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    press(cx, w.window, "ctrl-f");
+    press(cx, w.window, "tab");
+    assert_eq!(zone(cx, &w, &p), Some("left"));
+    let headings = [m::HEADING_QUICK.get(), m::HEADING_FOLDERS.get()];
+    let start = left_selected(cx, &p).expect("on the open folder's node");
+    // Up to the top, then Home and End: never a heading.
+    for _ in 0..40 {
+        press(cx, w.window, "up");
+        let at = left_selected(cx, &p).expect("a row");
+        assert!(!headings.contains(&at.as_str()), "the cursor is on {at:?}");
+    }
+    for key in ["end", "home", "pageup"] {
+        press(cx, w.window, key);
+        let at = left_selected(cx, &p).expect("a row");
+        assert!(!headings.contains(&at.as_str()), "{key}: on {at:?}");
+    }
+    // Back down to the open folder's node, then one more: its first sub-folder (alpha); Right opens it.
+    for _ in 0..80 {
+        if left_selected(cx, &p).as_deref() == Some(start.as_str()) {
+            break;
+        }
+        press(cx, w.window, "down");
+    }
+    press(cx, w.window, "down");
+    assert_eq!(left_selected(cx, &p).as_deref(), Some("alpha"));
+    press(cx, w.window, "right");
+    wait_until(cx, "alpha", |cx| {
+        p.read_with(cx, |p, _| p.loaded() && p.dir().ends_with("alpha"))
+    });
+    assert_eq!(
+        zone(cx, &w, &p),
+        Some("left"),
+        "the column keeps the keyboard"
+    );
+    assert_eq!(
+        left_selected(cx, &p).as_deref(),
+        Some("alpha"),
+        "on the open node"
+    );
+    press(cx, w.window, "left");
+    wait_until(cx, "the parent", |cx| {
+        p.read_with(cx, |p, _| p.loaded() && p.dir() == t.path())
+    });
+    // The folder list: Right into the highlighted folder, Left back up.
+    press(cx, w.window, "tab");
+    assert_eq!(zone(cx, &w, &p), Some("content"));
+    let alpha = names(cx).iter().position(|n| n == "alpha").unwrap();
+    while selected(cx, &p) != Some(alpha) {
+        press(cx, w.window, "down");
+    }
+    press(cx, w.window, "right");
+    wait_until(cx, "alpha from the list", |cx| {
+        p.read_with(cx, |p, _| p.loaded() && p.dir().ends_with("alpha"))
+    });
+    press(cx, w.window, "left");
+    wait_until(cx, "the parent again", |cx| {
+        p.read_with(cx, |p, _| p.loaded() && p.dir() == t.path())
+    });
+}
+
+/// Esc in the new-folder field gives the keyboard back to the zone it was opened from (the terminal UI's
+/// field leaves its zone alone), and Tab onto the path field selects the whole path (its pristine draft).
+#[gpui_kit::test]
+fn esc_in_the_new_folder_field_keeps_the_zone_and_the_path_field_selects_all(
+    cx: &mut TestAppContext,
+) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    press(cx, w.window, "ctrl-f");
+    press(cx, w.window, "shift-tab");
+    assert_eq!(zone(cx, &w, &p), Some("path"));
+    let shown = p.read_with(cx, |p, cx| p.path_text(cx));
+    assert_eq!(
+        p.read_with(cx, |p, cx| p.path_selection(cx)),
+        shown,
+        "Tab onto the path selects it all"
+    );
+    for (to, from) in [
+        ("ctrl-f", "filter"),
+        ("shift-tab", "path"),
+        ("tab tab", "left"),
+    ] {
+        for key in to.split(' ') {
+            press(cx, w.window, Box::leak(key.to_string().into_boxed_str()));
+        }
+        assert_eq!(zone(cx, &w, &p), Some(from));
+        press(cx, w.window, "alt-n");
+        assert_eq!(zone(cx, &w, &p), Some("new"));
+        press(cx, w.window, "escape");
+        assert_eq!(zone(cx, &w, &p), Some(from), "Esc gives {from} back");
+        assert!(!drawn(cx, w.window, "picker-new-field"));
+    }
 }

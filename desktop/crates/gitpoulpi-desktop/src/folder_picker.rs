@@ -5,13 +5,15 @@
 //! new-folder button, the filter, and the footer with the keys and the two buttons.
 //!
 //! Keyboard: `Tab` / `Shift+Tab` go round the zones in the terminal UI's order (path, filter, left column,
-//! folder list); `Up` / `Down` / `Home` / `End` / `PageUp` / `PageDown` in a list; `Enter` opens the
-//! highlighted folder (on the path field it goes to the typed folder, or chooses the folder shown); `Enter`
-//! or `Down` in the filter moves into the list onto the first match, `Up` goes to the path field;
-//! `Backspace` / `Alt+Up` goes up; `Ctrl+S` (or `Ctrl+Enter`) selects; `Alt+N` makes a new folder;
+//! folder list); `Up` / `Down` / `Home` / `End` / `PageUp` / `PageDown` in a list (the left column's cursor
+//! skips its headings); `Enter` or `Right` opens the highlighted folder (on the path field `Enter` goes to the
+//! typed folder, even one that cannot be read, its whole path then selected, or chooses the folder shown);
+//! `Enter` or `Down` in the filter moves into the list onto the first match, `Up` goes to the path field;
+//! `Backspace` / `Left` / `Alt+Up` goes up; `Ctrl+S` (or `Ctrl+Enter`) selects; `Alt+N` makes a new folder;
 //! `Alt+H` shows hidden folders; `Alt+S` shows sibling folders; `Ctrl+F` or `/` goes to the filter; `Esc`
 //! clears the filter (in the filter, an empty one leaves for the list), then closes the path's dropdown,
-//! then cancels. These are the registry's `folder_picker.*` keys, rebindable in `[keybindings]`; while the
+//! then cancels; in the new-folder field it closes the field and gives the keyboard back to the zone it was
+//! opened from. These are the registry's `folder_picker.*` keys, rebindable in `[keybindings]`; while the
 //! new-folder field is open it takes every key, as in the terminal UI. The folders are read off
 //! the UI thread (`gitpoulpi_link::folder_listing::read_folder`), the newest request wins.
 
@@ -262,6 +264,9 @@ pub struct FolderPicker {
     new_in: Entity<InputState>,
     /// The new-folder field is open.
     new_folder: bool,
+    /// The zone that had the keyboard when the new-folder field opened: Esc gives it back (the terminal UI's
+    /// field leaves its `zone` alone).
+    new_from: Option<Zone>,
     show_hidden: bool,
     /// The left tree lists the sub-folders of every level of the path, not only of the open folder.
     show_siblings: bool,
@@ -374,6 +379,7 @@ impl FolderPicker {
             filter_in,
             new_in,
             new_folder: false,
+            new_from: None,
             show_hidden: cx_hidden,
             show_siblings: cx_siblings,
             cache: HashMap::new(),
@@ -786,10 +792,18 @@ impl FolderPicker {
         self.dir = dir.clone();
         self.message = None;
         self.sel = None;
+        self.left_sel = None;
         self.pending_select = None;
         let text = dir.display().to_string();
-        self.path_in
-            .update(cx, |i, cx| i.set_value(text, window, cx));
+        // The terminal UI's pristine draft: all selected while the field has the keyboard, so the first key
+        // typed replaces it.
+        let focused = self.path_in.read(cx).focus_handle(cx).is_focused(window);
+        self.path_in.update(cx, |i, cx| {
+            i.set_value(text, window, cx);
+            if focused {
+                i.select_all(window, cx);
+            }
+        });
         self.filter_in
             .update(cx, |i, cx| i.set_value(String::new(), window, cx));
         self.content_scroll.scroll_to_item(0, ScrollStrategy::Top);
@@ -801,7 +815,8 @@ impl FolderPicker {
 
     /// Enter on the path field (the terminal UI's `submit_path`): the folder shown is chosen (a file picker
     /// chooses a typed file of the listing instead), another typed folder is shown and the field keeps the
-    /// keyboard; a missing one says why.
+    /// keyboard, its whole text selected; a folder that cannot be read is gone to all the same, and the
+    /// listing says why ("cannot open").
     fn go_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed = self.path_in.read(cx).value().trim().to_string();
         if typed.is_empty() {
@@ -830,12 +845,7 @@ impl FolderPicker {
             let dir = self.dir.clone();
             return self.finish(dir, window, cx);
         }
-        if target.is_dir() {
-            self.go(target, window, cx);
-        } else {
-            self.message = Some(msg::folder_picker::NO_SUCH_FOLDER.get().to_string());
-            cx.notify();
-        }
+        self.go(target, window, cx);
     }
 
     pub fn go_up(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -916,7 +926,16 @@ impl FolderPicker {
     /// Gives `zone` the keyboard; the left column starts on the open folder's node.
     fn focus_zone(&mut self, zone: Zone, window: &mut Window, cx: &mut Context<Self>) {
         match zone {
-            Zone::Path => self.path_in.read(cx).focus_handle(cx).focus(window, cx),
+            Zone::Path => {
+                // The terminal UI's `focus(Zone::Path)`: the path not being typed is all selected.
+                let typing = self.typing;
+                self.path_in.update(cx, |i, cx| {
+                    i.focus_handle(cx).focus(window, cx);
+                    if !typing {
+                        i.select_all(window, cx);
+                    }
+                });
+            }
             Zone::Filter => self.focus_filter(window, cx),
             Zone::Left => {
                 if self.left_sel.is_none() {
@@ -996,7 +1015,12 @@ impl FolderPicker {
         if self.new_folder {
             self.new_folder = false;
             self.message = None;
-            self.focus_zone(Zone::Content, window, cx);
+            // Back to the zone it was opened from, as it was (a path keeps its selection).
+            match self.new_from.take().unwrap_or(Zone::Content) {
+                Zone::Path => self.path_in.read(cx).focus_handle(cx).focus(window, cx),
+                zone => self.focus_zone(zone, window, cx),
+            }
+            cx.notify();
         } else if self.zone(window, cx) == Some(Zone::Filter) {
             if filtered {
                 self.clear_filter(window, cx);
@@ -1026,6 +1050,9 @@ impl FolderPicker {
     }
 
     fn open_new_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.new_folder {
+            self.new_from = self.zone(window, cx);
+        }
         self.new_folder = true;
         let handle = self.new_in.read(cx).focus_handle(cx);
         handle.focus(window, cx);
@@ -1119,16 +1146,15 @@ impl FolderPicker {
             return false;
         }
         let key = ks.key.as_str();
-        if key == "backspace" {
+        if key == "backspace" || key == "left" {
             self.go_up(window, cx);
             return true;
         }
+        if left {
+            return self.left_key(key, window, cx);
+        }
         // A folder picker's files are dimmed and never under the cursor, as in the terminal UI.
-        let len = if left {
-            self.left_rows().len()
-        } else {
-            self.selectable(&self.content_rows(cx))
-        };
+        let len = self.selectable(&self.content_rows(cx));
         let step = |cur: Option<usize>, delta: i64| -> Option<usize> {
             if len == 0 {
                 return None;
@@ -1138,7 +1164,7 @@ impl FolderPicker {
                 .unwrap_or(if delta > 0 { -1 } else { len as i64 });
             Some((from + delta).clamp(0, len as i64 - 1) as usize)
         };
-        let cur = if left { self.left_sel } else { self.sel };
+        let cur = self.sel;
         let next = match key {
             "down" => step(cur, 1),
             "up" => step(cur, -1),
@@ -1147,28 +1173,66 @@ impl FolderPicker {
             "home" => step(Some(0), -1),
             "end" => step(Some(len.saturating_sub(1)), 1),
             "enter" => {
-                if left {
-                    self.open_left(window, cx);
-                } else if let Some(i) = self.sel {
+                if let Some(i) = self.sel {
                     self.open_row(i, window, cx);
                 } else {
                     self.choose(window, cx);
                 }
                 return true;
             }
+            // Right goes into the highlighted folder (or up from `..`), never chooses.
+            "right" => {
+                let rows = self.content_rows(cx);
+                if let Some(i) = self
+                    .sel
+                    .filter(|i| !matches!(rows.get(*i), Some(ContentRow::File(_))))
+                {
+                    self.open_row(i, window, cx);
+                }
+                return true;
+            }
             _ => return false,
         };
-        if left {
-            self.left_sel = next;
-            if let Some(n) = next {
-                self.left_scroll.scroll_to_item(n, ScrollStrategy::Nearest);
+        self.sel = next;
+        if let Some(n) = next {
+            self.content_scroll
+                .scroll_to_item(n, ScrollStrategy::Nearest);
+        }
+        cx.notify();
+        true
+    }
+
+    /// The left column's keys (the terminal UI's `left_key`): the cursor walks the places and the tree, never
+    /// a heading; Enter and Right open the row and keep the keyboard here.
+    fn left_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let rows = self.left_rows();
+        let selectable: Vec<usize> = (0..rows.len())
+            .filter(|&i| !matches!(rows[i], LeftRow::Heading(_)))
+            .collect();
+        let at = self
+            .left_sel
+            .and_then(|s| selectable.iter().position(|&i| i == s));
+        let step = |delta: isize| -> Option<usize> {
+            let last = selectable.len().checked_sub(1)? as isize;
+            let from = at.map_or(-1, |a| a as isize);
+            Some(selectable[(from + delta).clamp(0, last) as usize])
+        };
+        let next = match key {
+            "down" => step(1),
+            "up" => step(-1),
+            "pagedown" => step(10),
+            "pageup" => step(-10),
+            "home" => selectable.first().copied(),
+            "end" => selectable.last().copied(),
+            "enter" | "right" => {
+                self.open_left(window, cx);
+                return true;
             }
-        } else {
-            self.sel = next;
-            if let Some(n) = next {
-                self.content_scroll
-                    .scroll_to_item(n, ScrollStrategy::Nearest);
-            }
+            _ => return false,
+        };
+        self.left_sel = next;
+        if let Some(n) = next {
+            self.left_scroll.scroll_to_item(n, ScrollStrategy::Nearest);
         }
         cx.notify();
         true
@@ -1183,6 +1247,8 @@ impl FolderPicker {
         };
         if let Some(path) = target {
             self.go(path, window, cx);
+            // The terminal UI: the keyboard stays in the column, on the open folder's node.
+            self.focus_zone(Zone::Left, window, cx);
         }
     }
 
@@ -1231,6 +1297,33 @@ impl FolderPicker {
     /// What the path field holds (tests).
     pub fn path_text(&self, cx: &App) -> String {
         self.path_in.read(cx).value().to_string()
+    }
+
+    /// The part of the path field's text that is selected (tests).
+    pub fn path_selection(&self, cx: &App) -> String {
+        let input = self.path_in.read(cx);
+        let range = input.selected_range();
+        input
+            .value()
+            .get(range)
+            .map(str::to_string)
+            .unwrap_or_default()
+    }
+
+    /// What the folder list says instead of rows when the folder shown cannot be read (tests).
+    pub fn listing_note(&self) -> Option<String> {
+        let error = self.listing.as_ref()?.error.clone()?;
+        Some(msg::folder_picker::cannot_open(error))
+    }
+
+    /// The left column's row the cursor is on: a place's or a folder's name, or a heading's text (tests).
+    pub fn left_selected(&self) -> Option<String> {
+        let rows = self.left_rows();
+        Some(match rows.get(self.left_sel?)? {
+            LeftRow::Heading(text) => text.clone(),
+            LeftRow::Place(i) => self.places.get(*i)?.label.clone(),
+            LeftRow::Tree { name, .. } => name.clone(),
+        })
     }
 
     /// The row of the folder list the cursor is on.

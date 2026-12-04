@@ -362,7 +362,7 @@ fn a_worktree_folder_in_use_is_refused_with_a_retry() {
     });
     click_text(&mut term, " Remove  ", "the Retry", |s| {
         // (The prompt wraps: match words that stay on one row.)
-        s.contains("is in use by a") && s.contains(" Retry ")
+        s.contains("a program is using") && s.contains(" Retry ")
     });
     drop(held);
     assert!(fx.wt.join("f.txt").exists(), "nothing was removed");

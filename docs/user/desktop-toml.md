@@ -1,0 +1,164 @@
+**English** · [Čeština](cs/desktop-toml.md) · [Deutsch](de/desktop-toml.md) · [Español](es/desktop-toml.md) · [Français](fr/desktop-toml.md) · [Italiano](it/desktop-toml.md) · [日本語](ja/desktop-toml.md) · [한국어](ko/desktop-toml.md) · [Nederlands](nl/desktop-toml.md) · [Polski](pl/desktop-toml.md) · [Português (Brasil)](pt-BR/desktop-toml.md) · [Português (Portugal)](pt-PT/desktop-toml.md) · [Русский](ru/desktop-toml.md) · [Svenska](sv/desktop-toml.md) · [Türkçe](tr/desktop-toml.md) · [Українська](uk/desktop-toml.md) · [简体中文](zh-CN/desktop-toml.md)
+
+# `desktop.toml` reference
+
+Every key of `desktop.toml`, its default and what it does: the interface settings of [GitPoulpi Desktop](desktop.md). Where the file is and how a value is chosen: [Configuration reference](config-reference.md). The common settings are in [`config.toml`](config-toml.md); the terminal UI keeps its own copy of the interface settings in [`tui.toml`](tui-toml.md).
+
+The desktop window alone writes this file. Without it the window starts with the built-in defaults: the file is never copied from `tui.toml`. From the CLI the keys are `desktop.ui.<key>` (`gitpoulpi config set desktop.ui.theme nord`), `gitpoulpi config path` prints the file as `desktop_file`, and the variable `GITPOULPI_DESKTOP_UI_<KEY>` overrides a key for one run. An edit made from outside (a text editor, the CLI) applies within a second.
+
+In the tables, **Restart** means the value is read at start-up; everything else
+applies at once (or at the next refresh, fetch or Settings close).
+
+## `[ui]` in `desktop.toml`
+
+These keys have the same names, values and meaning as in `tui.toml`, and the same defaults except `ui.avatars`. Each interface keeps its own value.
+
+**Log and graph**
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `ui.theme` | `"system"` | The color theme: a built-in slug (`gitpoulpi theme list` lists them all), the slug of a file in `<config>/themes/`, or `system` (GitPoulpi Dark or Light as the system appearance is, followed live). See [Themes](themes.md). |
+| `ui.graph_color_theme` | `"theme"` | Lane palette: `theme` (follow the theme) or any lane palette name. |
+| `ui.graph_lane_background` | `"off"` | `off` or `row_tint` (a faint band of the lane color behind the graph, plus a bar at its edge). |
+| `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (only with `row_tint`). |
+| `ui.toolbar_position` | `"bottom"` | `top`, `bottom`, `left`, `right`. `left` and `right` draw a column. |
+| `ui.toolbar_align` | `"start"` | `start`, `center`, `end`: where the buttons sit along the toolbar. |
+| `ui.toolbar_pr_pinned` | `true` | The pull request button is pinned to the far end of the toolbar; `false` lets it flow with the other buttons. |
+| `ui.statusbar_position` | `"bottom"` | `top` (above the repository tabs) or `bottom`. |
+| `ui.tabs_position` | `"top"` | `top`, `bottom` or `left` (a column at the left edge). |
+| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: whether a dialog you moved or resized keeps its place until GitPoulpi closes (default), on disk for the next launch, or not at all. |
+| `ui.graph_show_stashes` | `true` | A row per stash in the Log. |
+| `ui.ref_connector` | `true` | A thin line from a ref pill to its commit. |
+| `ui.column_resize` | `"line"` | How a column boundary is grabbed in the Log, the Radar and the commit column: `line` (a line marks the boundary over the full height and a drag anywhere along it resizes) or `header` (a drag from the header only). |
+| `ui.ref_tree` | `true` | Group branches and tags on `/` into folders in the Refs sidebar. |
+| `ui.tree_folders_first` | `true` | In the tree view of the file panes a folder lists its sub-folders before its files; `false` keeps the plain path order. |
+| `ui.graph_ghost_ref` | `true` | The Log's Ref column shows a faded pill with the branch a hovered commit belongs to, when the commit has no ref of its own. |
+| `ui.reveal_on_ref_click` | `true` | A single click on a ref in the Refs pane scrolls the Log to its commit and flashes the row; the selection does not move. |
+| `ui.log_wip_counts_in_message` | `true` | WIP change counts in the WIP message while the Changes column is hidden. |
+| `ui.log_columns_layout` | `"fit"` | `fit`: every visible column fits the pane and only `message` flexes. `scroll`: columns keep their widths and the table scrolls sideways when it is wider than the pane. |
+| `ui.log_columns_hidden`, `ui.log_columns_order` | empty | The Log columns (`ref`, `graph`, `message`, `author`, `date`, `sha`, `changes`) shown and their order, written when you hide or drag a column. `message` cannot be hidden. Their widths are in [`ui.column_widths_px`](#log-columns-and-commit-column). |
+| `ui.commit_column_columns_visible`, `ui.commit_column_columns_order` | empty | The parts of the [commit column](interface-tour.md#the-commit-column) beside a diff, apart from the Log's: the shown parts by name (empty is lanes, message, author and date) and their order. `message` cannot be hidden. Their widths are in [`ui.commit_column_widths_px`](#log-columns-and-commit-column). |
+| `ui.sidebar_sections_hidden` | empty | The left-pane sections you hid (`local`, `remote`, `worktrees`, `stashes`, `tags`, `pull_requests`, `issues`, `submodules`). The default for a repository with no choice of its own. |
+| `ui.sidebar_sections_scope` | `"repository"` | `repository` (each repository keeps its own choice) or `global` (every repository shows `ui.sidebar_sections_hidden`). |
+| `ui.language` | `"auto"` | The interface language: `auto` (the system locale, else English), `en`, `fr`, `es`, `pt-BR`, `pt-PT`, `it`, `de`, `zh-CN`, `ja`, `ko`, `ru`, `uk`, `pl`, `cs`, `nl`, `sv`, `tr`. **Live.** `GITPOULPI_LANG` and `--lang` override it. |
+| `ui.translate_git_terms` | `false` | `true`: the chosen language's git vocabulary instead of the English words. **Live.** |
+| `ui.git_terms_english` | `false` | Only ja, ko and zh-CN: the English git words instead of their transcription. No effect while `ui.translate_git_terms` is `true`. **Live.** |
+
+**Avatars** (turning them on sends a SHA-256 hash of author emails to Gravatar,
+and asks your connected GitHub/GitLab account)
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `ui.avatars` | `"graph"` | `graph` (in the commit circle of the graph), `author` (in the Author column), `off`. The desktop default is `graph`; the terminal UI's is `off`. The old `ui.show_avatars` (`true`) reads as `author` while `ui.avatars` is absent. |
+| `ui.avatar_fallback` | `"identicon"` | `identicon` (generated locally) or `initials`. |
+
+**Diff and editor display**
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `ui.diff_layout` | `"inline"` | `inline` or `split`. |
+| `ui.diff_hunks_only` | `true` | `false` shows the whole file with the changes in place. |
+| `ui.diff_show_whitespace` | `true` | Show whitespace-only changes. |
+| `ui.diff_word_wrap` | `false` | Wrap long diff lines. |
+| `ui.diff_intraline` | `true` | Paint the changed words of a changed line with a stronger background. |
+| `ui.minimap` | `false` | A minimap beside the scrollbar of the diff and the editor. |
+| `ui.input_color` | `"theme"` | Text-field background: `theme`, `gray`, `blue`, `slate`, `dark`, `custom`. |
+| `ui.input_color_custom` | `"#2a2a2a"` | The `custom` color, `#rrggbb`. |
+| `ui.composer_files` | `"expanded"` | The AI commit composer opens with each proposal's files `expanded` or `collapsed`. |
+| `ui.blame_side` | `"right"` | Which side of the Blame view holds the annotation column: `right` or `left`. |
+| `ui.pr_terminology` | `"auto"` | `auto` (pull request on GitHub, merge request on GitLab), `pull_request`, `merge_request`. |
+| `ui.hide_finished_pr_chip` | `true` | Hides the toolbar chip of the checked-out branch's latest request once it is closed or merged; the dim "+ PR" chip shows instead. |
+
+The diff toggles you change inside a diff are saved here at once.
+
+**Dates**: `ui.date_format` (`"YYYY-MM-DD"`, the Blame / File History date column),
+`ui.date_time_format` (`"YYYY-MM-DD HH:mm"`, the Log's Date column) and
+`ui.date_verbose_format` (`"D MMMM YYYY HH:mm"`, the commit details). The tokens
+are those of [`tui.toml`](tui-toml.md#ui-in-tuitoml). `ui.date_locale`
+(`"system"`, the default, or `"english"`) keeps month and weekday names English
+whatever the language.
+
+**Agents and windows**
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `ui.allow_agent_view_control` | `true` | The window accepts `ui show` / `ui propose` from agents. See [MCP and agents](mcp-and-agents.md#showing-things-to-the-user). |
+| `ui.reuse_window` | `true` | A second start with a folder opens it as a tab of the window that is already open, and brings that window forward. Off: every start opens a new window. |
+
+**Images**
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `ui.image_view` | `true` | Show a binary file that is an image as a picture in the Diff view and the File View. |
+| `ui.image_view_max_mib` | `32` | Images bigger than this (MiB, 1 to 1024) are not decoded; an info card shows instead. |
+| `ui.image_view_max_unit` | `"auto"` | The unit Settings shows the limit in: `mib`, `gib` or `auto`. Display only. |
+| `ui.image_view_pixelated_from` | `"2x"` | Zoom from which enlarging shows square pixels instead of smoothing: `1x`, `2x`, `never`. |
+| `ui.image_view_sync` | `true` | The before and after panes share one zoom and scroll position. |
+
+**Kept but not read by the desktop window**: `ui.graph_colorization` (accepted on
+load, nothing reads it) and `ui.tab_dir_follow` (following the tab's folder needs
+a shell around GitPoulpi, which a desktop window does not have).
+
+## Desktop-only keys
+
+These `[ui]` keys exist only in `desktop.toml`. Sizes and positions are in
+logical pixels (they scale with the zoom). A value out of range in the file is
+pulled back into its range when it is read; `gitpoulpi config set desktop.ui.<key>`
+refuses it instead.
+
+### Menu bar and zoom
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `ui.menu_bar` | `"auto"` | `auto`: the menu bar is hidden until `Alt` or `F10`. `always`: always visible. Settings > Appearance > **Menu bar**. |
+| `ui.zoom_percent` | `100` | The zoom of the whole window (interface scale and font size), 50 to 300. `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` change it. Settings > Appearance > **Zoom (%)**. |
+
+### Window and panes
+
+Written as you move, resize and maximize the window or drag a divider.
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `ui.window_width`, `ui.window_height` | `1500`, `900` | The window size, from 900 x 560 up to 16000 x 16000. **Restart.** |
+| `ui.window_x`, `ui.window_y` | absent | The window's top-left corner, -32000 to 32000. Absent: the window manager places it. **Restart.** |
+| `ui.window_maximized` | `false` | The window opens maximized. **Restart.** |
+| `ui.left_pane_visible`, `ui.right_pane_visible` | `true`, `true` | Whether the Refs sidebar and the right pane are shown. |
+| `ui.left_pane_width` | `260` | The Refs sidebar's width, 180 to 520. |
+| `ui.right_pane_width` | `380` | The right pane's width, 280 to 760. |
+
+### Log columns and commit column
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `ui.column_widths_px.ref_w` | `190` | The Log's Ref column, 64 to 420. |
+| `ui.column_widths_px.graph_w` | `180` | The Graph column, 48 to 700. |
+| `ui.column_widths_px.author_w` | `130` | The Author column, 72 to 400. |
+| `ui.column_widths_px.date_w` | `132` | The Date column, 124 to 240. |
+| `ui.column_widths_px.sha_w` | `72` | The SHA column, 72 to 160. |
+| `ui.commit_column` | `"auto"` | The commit column beside a diff, file or blame view: `auto` (shown when the window is wide enough), `on`, `off`. |
+| `ui.commit_column_mode` | `"file"` | Which list it shows: `file` (the commits of the open file) or `all` (every commit, with the graph). |
+| `ui.commit_column_widths_px` | empty | The dragged widths of the commit column's parts, by name (`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`), 24 to 800; a part left out is automatic and an unknown name is dropped. |
+
+The Message column takes what the others leave. `ui.column_widths_px` holds the
+widths of a repository with none of its own (see below).
+
+## `[repos."<path>"]`
+
+What the window remembers per repository, under the repository's path:
+`column_widths_px` (the same five keys as [`ui.column_widths_px`](#log-columns-and-commit-column),
+with the same limits), the repository's own Log column widths. Without it the
+repository uses `ui.column_widths_px`. Not reachable from `gitpoulpi config get|set`.
+
+## `[keybindings]`
+
+The desktop window's own shortcuts; Settings > Keyboard & mouse (its
+**Keybindings** tab) edits them. The syntax and rules are those of `tui.toml`:
+`[keybindings.<context>] <action> = "<chord>"`, a list for alternatives, `[]`
+to unbind, and removing a line restores the defaults.
+
+```toml
+[keybindings.global]
+settings = ["Ctrl+,", "F2"]
+```
+
+Contexts, action ids, defaults and conflicts: [Keybindings](keybindings.md#rebinding).

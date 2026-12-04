@@ -11,6 +11,7 @@ mod protocol;
 pub mod rewrite;
 mod scope;
 pub mod timing;
+pub mod trace;
 pub mod transport;
 pub mod ui;
 

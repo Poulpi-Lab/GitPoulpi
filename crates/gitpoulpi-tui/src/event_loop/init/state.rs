@@ -66,6 +66,19 @@ pub(in crate::event_loop) struct WindowState {
         gitpoulpi_core::Result<gitpoulpi_core::domain::WorkingTree>,
     pub(in crate::event_loop) optimistic_backup: Option<gitpoulpi_core::domain::WorkingTree>,
     pub(in crate::event_loop) refs_result: gitpoulpi_core::Result<Vec<gitpoulpi_core::domain::Ref>>,
+    /// The real refs while ref actions are shown in advance
+    /// (`general.optimistic_display`): `refs_result` then holds the expected
+    /// ones. `None` when nothing is pending.
+    pub(in crate::event_loop) refs_real:
+        Option<gitpoulpi_core::Result<Vec<gitpoulpi_core::domain::Ref>>>,
+    /// The link's pending-refs generation the shown refs were built at.
+    pub(in crate::event_loop) pending_refs_seen: u64,
+    /// The last action error the status line showed, for the line that says
+    /// a change shown in advance was taken back.
+    pub(in crate::event_loop) last_action_error: Option<(String, std::time::Instant)>,
+    /// A ref action shown in advance that failed, waiting for its error to
+    /// say both on the status line (`say_rolled_back_refs`).
+    pub(in crate::event_loop) rolled_back_ref: Option<(String, std::time::Instant)>,
     pub(in crate::event_loop) stashes_result:
         gitpoulpi_core::Result<Vec<gitpoulpi_core::domain::Stash>>,
     pub(in crate::event_loop) worktrees_result:
@@ -311,6 +324,9 @@ pub(in crate::event_loop) struct WindowState {
     /// refresh that read them.
     pub(in crate::event_loop) repo_config: std::collections::BTreeMap<String, Option<String>>,
     pub(in crate::event_loop) repo_config_version: u64,
+    /// The tuning facts the daemon read with the config (built-in file
+    /// system monitor, index size, commit-graph state), for Settings > Git.
+    pub(in crate::event_loop) repo_tuning: Option<gitpoulpi_core::domain::RepoTuning>,
     /// Whether the working tree is a sparse checkout (the footer badge); the
     /// Sparse checkout dialog gets the same state through `repo_dialogs`.
     pub(in crate::event_loop) sparse: gitpoulpi_core::domain::SparseState,
@@ -339,6 +355,11 @@ pub(in crate::event_loop) struct WindowState {
     pub(in crate::event_loop) pending_split_proposal:
         Option<(Oid, Vec<gitpoulpi_core::domain::SplitPart>)>,
     pub(in crate::event_loop) pending_split_select: Option<(Oid, Instant, Option<Oid>)>,
+    /// The refresh breakdown of the outcome applied last (`log.extended`),
+    /// with when it was applied: written to the Activity Log once the frame
+    /// that shows it is drawn (`finish_refresh_trace`).
+    pub(in crate::event_loop) refresh_trace:
+        Option<(Box<crate::daemon_link::RefreshTrace>, Instant)>,
     pub(in crate::event_loop) pull_request_seed: Option<PullRequestSeed>,
     /// A drop's "Push and start a pull request" waiting for its push.
     pub(in crate::event_loop) push_then_pr:

@@ -71,3 +71,8 @@ gitpoulpi-tui::pty_dialog_too_small::esc_closes_the_too_small_frame
 # Waits on the file watcher for a commit made outside the TUI; red only in a
 # loaded full gate, never reproduced in 10 alone and 10 loaded runs.
 gitpoulpi-tui::pty_log_cache::a_new_commit_and_a_resize_reach_the_cached_log_and_its_search
+
+# Asks for an intent to apply within 100 ms (GITPOULPI_UI_STALE_MS) and
+# another to be refused after a 400 ms dwell: a loaded machine misses the
+# first window. Green alone (3/3), red in loaded full-tier runs.
+gitpoulpi-tui::pty_ui_intent_look::an_intent_that_waited_too_long_is_refused_as_stale

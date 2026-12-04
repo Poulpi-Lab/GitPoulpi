@@ -21,6 +21,7 @@ pub mod perf_merge;
 pub mod perf_rewrite;
 pub mod perf_search;
 pub mod perf_tui;
+pub mod perf_tuning;
 pub mod pty;
 pub mod run_alone;
 pub mod script;

@@ -2,8 +2,6 @@
 //! another worktree" guards need it even when the `worktree` feature
 //! (management UI/commands) is off.
 
-use std::path::PathBuf;
-
 use gitpoulpi_core::domain::{RepoRef, Worktree};
 use gitpoulpi_core::Result;
 
@@ -41,7 +39,7 @@ fn parse(raw: &str) -> Vec<Worktree> {
                 out.push(done);
             }
             current = Some(Worktree {
-                path: PathBuf::from(path),
+                path: crate::runner::host_path(path),
                 branch: None,
                 // The first record `git worktree list` emits is the main
                 // worktree; every later one is linked.

@@ -33,9 +33,11 @@ mod stash;
 mod stuck;
 mod submodule;
 mod tag_move;
+mod tuning;
 mod ui_control;
 mod undo;
 mod worktree;
+mod wsl;
 
 pub use amend::{parse_git_date, CommitAmend, GitDate, ResolvedAmend};
 pub use branch_sync::{
@@ -154,6 +156,7 @@ pub use stash::{Stash, StashId};
 pub use stuck::{AmOutcome, IndexLock, STALE_INDEX_LOCK_SECS};
 pub use submodule::{Submodule, SubmoduleState, SubmoduleUpdateOptions};
 pub use tag_move::retarget_tag_object;
+pub use tuning::{CommitGraphOutcome, CommitGraphState, RepoTuning, LARGE_REPO_INDEX_ENTRIES};
 pub use ui_control::UiControl;
 pub use undo::{
     short, short_opt, Direction, EntrySource, EntryState, EntrySummary, FileHash, HeadState,
@@ -165,3 +168,4 @@ pub use worktree::{
     is_generated_worktree_name, worktree_generated_name, worktree_id, worktree_name_after_branch,
     worktree_safe, Worktree,
 };
+pub use wsl::{WslStatus, WslUnavailableReason, GIT_MIN_VERSION};

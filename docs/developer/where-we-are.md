@@ -1382,6 +1382,14 @@ touching date patterns).
   backends (`core.autocrlf` otherwise gives the same file two line counts and
   shifts every blame line). Binary and oversized files are successful results
   (`Binary`, `TooLarge`), sized from the object header first.
+- **A daemon routes each `GitBackend` method by operation family**
+  (`RoutedBackend`, `crates/gitpoulpi-daemon/src/backend.rs`; Settings > Git
+  backend, `[git_backend]`). A new trait method gets a line in its `routed!`
+  table; a family both backends implement gets a `git_backend.operations.*`
+  key, a Settings row (label and, when libgit2 still hands some cases to
+  system git, a note) and a docs row; one only system git implements is a
+  locked family with a reason. Never route around `Git2Backend`: its
+  correctness fallbacks are why forcing libgit2 is safe.
 - **git2 must never write a working tree, or compare one with the index, in an
   LFS repository** (no LFS filter: pointer text on checkout, every stat-dirty
   file "Modified"). `Git2Backend` routes those to system git when

@@ -107,6 +107,12 @@ impl Facts for TuiFacts<'_> {
     fn mcp_bind_in_force(&self, _config: &Config) -> String {
         self.0.mcp_bind_in_force()
     }
+
+    /// Never waits: the first call starts a background check and answers
+    /// `None` ("checking"); the rows show the result once it is there.
+    fn wsl_status(&self, distro: &str) -> Option<gitpoulpi_core::domain::WslStatus> {
+        gitpoulpi_cli_backend::wsl::status_cached(distro)
+    }
 }
 
 impl From<shared::Row> for Field {
@@ -124,6 +130,7 @@ impl From<shared::Row> for Field {
             Action::Sequence(button) => PrefAction::Sequence(button),
             Action::Workflow(button) => PrefAction::Workflow(button),
             Action::RepoAuth(button) => PrefAction::RepoAuth(button),
+            Action::GitBackend(button) => PrefAction::GitBackend(button),
             Action::Ai(button) => PrefAction::Ai(super::ai_page::button_of(button)),
             Action::Host(name) => {
                 unreachable!("the terminal UI builds the `{name}` row itself")
@@ -196,6 +203,11 @@ impl PreferencesState {
         self.shared_fields(&self.config, shared::editor_rows)
     }
 
+    /// The Git backend page's choice rows (main backend, families), unplaced.
+    pub(super) fn git_backend_rows(&self) -> Vec<Field> {
+        self.shared_fields(&self.config, shared::git_backend::pool_rows)
+    }
+
     /// The MCP switch and port, unplaced, then the suggest-port button.
     #[cfg(feature = "mcp")]
     pub(super) fn mcp_rows(&self) -> Vec<Field> {
@@ -237,6 +249,7 @@ impl PreferencesState {
             ),
             summary_typing: typing,
             workflow_patterns: workflow,
+            tuning: self.repo_tuning.as_ref(),
         };
         build(&cx).into_iter().map(Field::from).collect()
     }

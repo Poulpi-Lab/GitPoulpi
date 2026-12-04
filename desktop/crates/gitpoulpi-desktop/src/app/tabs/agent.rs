@@ -112,6 +112,7 @@ fn page_of(page: SettingsPage) -> gitpoulpi_app::settings::Page {
         P::DiffEditor | P::Editor => G::DiffEditor,
         P::OpenIn => G::OpenIn,
         P::Images => G::Images,
+        P::GitBackend => G::GitBackend,
         P::KeyboardMouse | P::KeyboardShortcuts => G::Keybindings,
         P::Sequences => G::Sequences,
         P::GitEncoding => G::GitAndEncoding,

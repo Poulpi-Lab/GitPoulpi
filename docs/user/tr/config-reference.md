@@ -46,7 +46,7 @@ Aşağıdaki bölümler her birinin hangi dosyada olduğunu söyler. Bir tabloyu
 | Başka bir klasör | `GITPOULPI_CONFIG_DIR=<dir>` tüm yapılandırma klasörünü (dosyaları, `sessions/` klasörünü, daemon port dosyalarını) taşır: taşınabilir bir kurulum, bir test ya da kendi ayarlarınızdan uzak tutulan bir ajan için. |
 | Öncelik | yerleşik varsayılan, sonra `config.toml` (sahip olduğu anahtarlar için `tui.toml`), sonra `GITPOULPI_*` değişkeni, sonra bir komut satırı bayrağı. En yüksek olan kazanır. Yanlış bir değer (dosyada yanlış yazılmış bir seçenek, hatalı bir değişken) bir hatadır, asla sessizce yok sayılmaz. |
 | Değişkenler | Anahtarı büyük harfe çevirin ve noktaları alt çizgiye dönüştürün: `general.auto_prune` anahtarı `GITPOULPI_GENERAL_AUTO_PRUNE` olur. Yalnızca GitPoulpi'nin gerçekten okuduğu anahtarlar için (aşağıda *kullanılmıyor* olarak işaretlenenler ve `ui.log_columns_hidden` gibi listeler için değil). |
-| Bayraklar | `--backend git2\|system`, o komutun başlattığı bir daemon için `general.default_backend` değerini geçersiz kılar. |
+| Bayraklar | `--backend git2\|system`, o komutun başlattığı bir daemon'ın ana git arka ucunu (`git_backend.main`) dosyalar ne derse desin belirler. |
 | Token'lar ve anahtarlar | Asla bu dosyada değil. Barındırma token'ları ve YZ API anahtarları sisteminizin kimlik bilgisi yardımcısına (Git Credential Manager, libsecret / `pass`, Keychain) gider; dosya yalnızca bir başvuru (`token_ref`) tutar. Yardımcı yoksa bir token'ı kaydetmek bir mesajla başarısız olur ve token yalnızca oturum boyunca kalır. |
 
 ```
@@ -70,7 +70,7 @@ Ayarlar kapandığında).
 
 | Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
-| `general.default_backend` | `"git2"` | `git2` (libgit2; stage, merge, rebase, stash ve ağ için `git` programına geri dönüşle) ya da `system` (yalnızca kurulu `git`). Çalışan bir daemon arka ucunu korur: **yeniden başlatın** (`gitpoulpi daemon restart`). |
+| `general.default_backend` | `"git2"` | Ana git arka ucunun eski yazımı: `git2` ya da `system`. `git_backend.main` ayarlı değilken hâlâ okunur (ve değişkeni ya da `--backend`, dosyadaki bir `git_backend.main` değerine yine üstün gelir). Ayarlar `git_backend.main` yazar ve bu anahtarı kaldırır. Bkz. [`[git_backend]`](#git_backend-git-işini-hangi-uygulama-yapar). |
 | `general.auto_stash` | `"ask"` | Yerel değişiklikler bir checkout, pull, merge ya da rebase işlemini engellediğinde: `ask` (TUI'de bir iletişim kutusu; CLI ve MCP başarısız olur ve `--autostash` seçeneğini belirtir), `always` (stash, çalıştır, pop) ya da `never` (reddet). Bkz. [Otomatik stash](log-and-history.md#otomatik-stash). |
 | `general.include_untracked_in_autostash` | `false` | Otomatik stash izlenmeyen dosyaları da alır. |
 | `general.initial_commits_in_graph` | `5000` | Log'un ilk yüklediği commit sayısı (en az 500). Daha yüksek değer, büyük depolarda bellek ve çizim süresi maliyeti getirir. |
@@ -88,6 +88,7 @@ Ayarlar kapandığında).
 | `general.keep_submodules_up_to_date` | `false` | Bir checkout ya da pull sonrasında, bir alt modül uyumsuzsa `git submodule update --init --recursive`. Bkz. [Alt modüller](submodules.md). |
 | `general.default_branch_name` | `"main"` | Init ile oluşturulan bir deponun ilk dalı; boşsa Git karar verir. Hiçbir şeyi yeniden adlandırmaz. |
 | `general.delete_orig_files_after_merge` | `false` | Tamamlanan bir merge sonrasında `*.orig` yedek dosyalarını siler. |
+| `general.optimistic_display` | `false` | "Ref değişikliklerini hemen göster": bir dalı silmek, yeniden adlandırmak, oluşturmak ya da fast-forward etmek ve bir tag oluşturmak, taşımak ya da silmek, gerçek ref'ler gelene kadar beklenen sonucu hemen gösterir (hap kaybolur, taşınır ya da eklenir, bekleyen olarak italik); başarısız bir eylem geri alınır ve durum çubuğu bunu söyler. O zamana kadar bekleyen bir ref üzerindeki eylem nedeniyle birlikte reddedilir. Hemen uygulanır. |
 | `general.remember_tabs` | `true` | Son oturumun sekmelerini yeniden açar. Kapalıyken bir depo içinde başlatma yalnızca o depoyu, depo dışında başlatma ise yalnızca Ana sekmeyi açar. **Yeniden başlatma.** |
 | `general.radar_enabled` | `true` | [Radar](radar.md): sekmesi, palet komutları, `Alt+R` ve arka planda getirme işi. Kapalıyken bunların hepsi gizlenir ve onun için hiçbir şey getirilmez. Hemen uygulanır; `radar` özelliği olmayan bir derlemede gösterilmez. |
 | `general.startup_tab_in_repo` | `"current-repo"` | Başlatma, içinde başladığı klasör bir deponun içindeyken hangi sekmede açılır: `"current-repo"` (o deponun sekmesi, gerekirse açılır), `"last"` (son çıkışta etkin olan sekme), `"home"` veya `"radar"`. `--repo` ile verilen depo her zaman kendi sekmesini açar. `"last"`, `remember_tabs` kapalıysa ya da hatırlanan bir şey yoksa Ana olur; `"radar"`, Radar kapalıysa veya derlemede yoksa Ana olur. Başlangıçta bir kez okunur; yeniden başlatma gerekir. |
@@ -332,14 +333,62 @@ Merge çakışma düzenleyicisi ([Merge çakışmalarını çözmek](merge-confl
 | `git.pull_mode` | `"merge"` | Pull'un (düğme, `Ctrl+G p`, `Git: Pull`) yaptığı: `merge` (mümkünse fast-forward), `ff_only`, `rebase`. Git'e her zaman açıkça iletilir. Eski `fetch_all`, `merge` olarak okunur. |
 | `git.push_behavior` | `"direct"` | `direct` varsayılan uzak depoya push eder; `ask` önce uzak depo menüsünü gösterir. |
 | `git.push_group_preflight` | `true` | Bir dalı birden çok uzak depoya push etmeden önce her hedefi önce denetler (`ls-remote`, artı o uzak depodan yalnızca farklıysa bir fetch); böylece sonraki bir uzak depodaki sorun ilk push'tan önce bulunur. |
+| `git.commit_graph_maintenance` | `true` | Açık her deponun git commit-graph dosyasını (`objects/info/commit-graph`, libgit2'nin de okuduğu tek dosya) güncel tutar: daemon onu eksik olduğunda ya da bir dal ucu içinde olmadığında (yeni commit'ler, bir fetch) `git commit-graph write --reachable --changed-paths` ile yazar; depo için bir istekten birkaç saniye sonra, düşük öncelikle, bir seferde bir yazma ve asla başka bir yazıcının kilidinin üzerine değil. `core.commitGraph = false` ayarına uyar. `false`: GitPoulpi onu asla yazmaz. Varsayılan olarak açıktır, çünkü git de dosyayı varsayılan olarak günceller (`gc.writeCommitGraph`) ve bu bir ayar değil, bir önbellektir: yapılandırmanızda hiçbir şey değişmez. Hemen uygulanır. |
 | `git.merge_fast_forward` | `"never"` | Başlattığınız bir merge'ün (dal menüsü, sürükle bırak, palet, `gitpoulpi merge`) fast-forward yapılabilecek bir dalda yaptığı: `never` her zaman bir merge commit'i oluşturur (`--no-ff`), `allowed` mümkünse fast-forward yapar (git'in varsayılanı, `merge.ff` geçerlidir), `only` fast-forward yapar ya da reddeder. Deponun kendi seçimi (Ayarlar > Merge seçenekleri, `repo-state.toml` içindeki `merge_fast_forward`) kazanır; CLI'nin `--ff`, `--no-ff` ve `--ff-only` bayrakları ikisini de geçersiz kılar. Anında uygulanır. |
 | `git.default_encoding` | `"utf-8"` | Geçerli UTF-8 **olmayan** metin için kodlama (dosya içerikleri, blame, diff'ler, `encoding` başlığı olmayan commit mesajları): herhangi bir WHATWG etiketi (`windows-1252`, `shift_jis`, ...). Yalnızca gösterim; staging asla yeniden kodlamaz. Bir depo bunu geçersiz kılabilir. |
 | `git.lfs_enabled` | `true` | Git LFS'yi gösterir ve yönetir. Bir depo bunu geçersiz kılabilir. Bkz. [Git LFS](lfs.md). |
 | `git.lfs_autofix_filters` | `true` | LFS kullanan bir depoyu pull ya da push etmeden önce, eksikse LFS filtrelerini / pre-push hook'unu kurar (`git lfs install --local`, yalnızca bu depo). Bkz. [Git LFS](lfs.md). |
-| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *Kullanılmıyor*: bir deponun `core.autocrlf` / `core.eol` değerleri git'in kendi ayarlarıdır, Ayarlar > Git ve Kodlama'da (ya da `gitpoulpi repo-config` ile) düzenlenir. |
+| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *Kullanılmıyor*: bir deponun `core.autocrlf` / `core.eol` değerleri git'in kendi ayarlarıdır, Ayarlar > Git ve Kodlama'da (ya da `gitpoulpi repo-config` ile) düzenlenir. Aynısı `core.fsmonitor` ve `core.untrackedCache` için de geçerlidir (sayfanın anahtarları `true` yazar ya da anahtarı kaldırır). |
 | `credentials.https_mode` | `"credential_helper"` | Fetch, pull, push, clone için HTTPS kimlik doğrulaması: `credential_helper` (git'in), `prompt` (yardımcıları yok sayar; git bir terminalde sorar, bu yüzden arka plan daemon'unda başarısız olur), `none` (yalnızca herkese açık uzak depolar). Eski `encrypted_file` değerleri `credential_helper` olarak okunur. |
 | `ssh.key_type` | `"ed25519"` | *Anahtar çifti oluştur* ile üretilen tür: `ed25519`, `rsa` (4096 bit), `ecdsa` (NIST P-256); dosya `gitpoulpi_<type>` olur. SSH'ın kendisi her zaman ssh-agent'ınızı ve ssh yapılandırmanızı kullanır. |
 | `ssh.private_key_path`, `ssh.public_key_path` | ayarsız | *Anahtar çifti oluştur* tarafından kaydedilir. `ssh.private_key_path` ayarlıysa fetch, pull, push ve clone git'i `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes` ile çalıştırır; özel yol boşken `ssh.public_key_path` aynısını yapar (ssh eşleşen ajan anahtarını seçer). Ortamdaki bir `GIT_SSH_COMMAND`/`GIT_SSH` ya da git yapılandırmasındaki bir `core.sshCommand` (depo başına sabitleme, `gitpoulpi ssh-command set --key`) kazanır. Her aktarımdan önce okunur, bu yüzden değişiklikler bir sonrakine uygulanır. |
+
+## `[git_backend]` (git işini hangi uygulama yapar)
+
+Ayarlar > **Git arka ucu**. Hemen uygulanır: daemon bunları her istekte okur,
+böylece bir değişiklik yeniden başlatmadan bir sonraki işlemden itibaren geçerli
+olur (daemon'ın başlatıldığı bir `--backend` bayrağı ana arka uç için yine üstün gelir).
+
+```toml
+[git_backend]
+main = "system-git"           # yoksa: general.default_backend, o da yoksa libgit2
+
+[git_backend.operations]
+status = "libgit2"            # yoksa ya da "inherit": ana arka uç
+```
+
+| Anahtar | Varsayılan | Değerler ve etkisi |
+|---|---|---|
+| `git_backend.main` | ayarsız (libgit2) | `libgit2` (süreç içinde, okumaların çoğu için süreç yok; tam olarak git gibi yapamadığı işi yine `git` programına devreder) ya da `system-git` (kurulu `git`). Eski `git2` ve `system` sözcükleri de kabul edilir. |
+| `git_backend.operations.repository` | `"inherit"` | Depo açma ve oluşturma (henüz depo yok, bu yüzden deponun kendi seçimi geçerli değildir). |
+| `git_backend.operations.status` | `"inherit"` | Durum ve rebase durumu. libgit2, bir LFS deposunda ve bir rebase sürerken yine `git` kullanır. |
+| `git_backend.operations.log` | `"inherit"` | Log, commit mesajları ve istatistikleri, reflog, mailmap adları. libgit2 yola göre süzülmüş bir log için yine `git` kullanır. Toplam commit sayısını `log.commit_count` belirler. |
+| `git_backend.operations.diff` | `"inherit"` | Diff'ler. libgit2, bir LFS deposunda çalışma ağacı ve indeks diff'leri için yine `git` kullanır. |
+| `git_backend.operations.blame` | `"inherit"` | Blame. |
+| `git_backend.operations.files` | `"inherit"` | Dosya içerikleri, ağaç listeleri, ağaçta arama, LFS işaretçi listeleri. |
+| `git_backend.operations.refs` | `"inherit"` | Dal, tag, uzak depo, stash, worktree ve alt modül listeleri; revizyon arama, merge tabanları, ahead/behind. |
+| `git_backend.operations.conflicts` | `"inherit"` | Çakışma listeleri ve aşamaları, çakışma tahmini. Çakışmalar oluştuğunda onları listelemek ve bir dosyanın 3 yönlü merge'ü `git` kullanır. |
+| `git_backend.operations.stage` | `"inherit"` | Stage, unstage, değişiklik atma. Hunk'lar ve satırlar, ayrıca bir LFS deposundaki her şey `git` kullanır. |
+| `git_backend.operations.commit` | `"inherit"` | Commit. Commit hook'ları varsa ya da bir merge, cherry-pick veya revert bitirilirken libgit2 commit'i `git`'e devreder. |
+| `git_backend.operations.branches` | `"inherit"` | Oluşturma, yeniden adlandırma, silme, upstream ayarlama, fast-forward. Checkout edilmiş dalın fast-forward'ı, ayrıca bir LFS deposundaki her şey `git` kullanır. |
+| `git_backend.operations.tags` | `"inherit"` | Tag oluşturma, silme, açıklama ekleme, taşıma. |
+| `git_backend.operations.reset` | `"inherit"` | Reset: libgit2 yalnızca `soft` yapar; `mixed` ve `hard` her zaman `git` kullanır. |
+| `git_backend.operations.reword` | `"inherit"` | Reword ve amend. |
+| `git_backend.operations.config` | `"inherit"` | Deponun git yapılandırması, SSH komutu, uzak depo URL'leri (henüz URL'si olmayan bir uzak depo `git` kullanır). |
+| `git_backend.operations.snapshots` | `"inherit"` | Geri alma geçmişinin anlık görüntüleri; geri alma geçmişinin kendisi, ne seçilirse seçilsin önce libgit2'yi dener. |
+
+Her `git_backend.operations.*` anahtarı `inherit`, `libgit2` ya da `system-git` alır.
+Ağ işlemleri, checkout, merge, rebase, cherry-pick ve revert, stash,
+worktree'ler, alt modüller, geçmişi yeniden yazma, Git LFS, yamalar, dosya geçmişi,
+patch-id eşdeğerliği, uzak depo ekleme, yeniden adlandırma ve kaldırma, çakışma
+çözme, seyrek checkout, yok sayma ve öznitelik düzenlemeleri ve kurtarma için
+anahtar yoktur: bunları yalnızca `git` yapar (Ayarlar onları nedeniyle birlikte
+gri listeler). Bu sözcükler bir anahtar değil bir numaralandırmadır; böylece
+ileride mevcut bir dosyanın anlamı değişmeden başka bir uygulama eklenebilir.
+
+Bir depo bunları kendi `repo-state.toml` dosyasında geçersiz kılar
+(`[preferences.git_backend]`, aynı yapı). En güçlüden başlayarak: deponun işlem
+için seçimi, deponun `main` değeri, işlem için genel seçim, genel `main`.
 
 ## `[[integrations]]` (barındırma ve issue takipçileri)
 
@@ -577,7 +626,8 @@ Etkinlik Günlüğü'nün "Uygulama" sekmesinin gösterdiği ve "Tanılamayı ko
 | `log.max_file_unit` | `"auto"` | Ayarlar'ın boyutu hangi birimle gösterdiği: `mib`, `gib` (1024 MiB) veya `auto`. Yalnızca görüntüleme içindir: boyut her zaman `max_file_mb` MiB'dir, 1 ile 1024 arası. |
 | `log.timings` | `true` | Etkinlik Günlüğü'nün Git işlemleri sekmesi her işlemin ne kadar sürdüğünü gösterir (`Push - 123 ms`: bir depoyu açma, yenileme, fetch, pull, push, commit, checkout, merge, rebase, stash, clone). Süreleri pencere ölçer, isteğin gönderilmesinden daemon'ın yanıtına kadar, yani IPC gidiş dönüşünü de içerir. Kapalıyken süreleri ve başarılı işlemlerin girdilerini gizler. Başarısızlıklar her zaman listelenir. |
 | `log.extended` | `false` | "Genişletilmiş günlükleme": Git işlemleri sekmesi arka plan işlemlerini de (durumu yoklayan periyodik yenileme, otomatik fetch) süreleriyle listeler. Bunlar her zaman uygulama günlüğüne `debug` düzeyinde yazılır. |
-| `log.commit_count` | `"system-git"` | Durum çubuğunun `yüklenen / toplam` gösterimindeki toplamı nasıl öğrendiği. `"system-git"`, `git rev-list --count` çalıştırır (tek süreç, normal bir makinede en hızlısı: git commit-graph dosyasını okur). `"libgit2"`, süreç içinde bir libgit2 revwalk ile sayar ve hiçbir şey başlatmaz: her komut satırı sürecinin başlaması yavaşsa, genellikle gerçek zamanlı tarama yapan bir virüsten koruma yazılımı her birini incelediği için, bunu seçin; 50.000 commit için arka planda yaklaşık 12 ms yerine 200 ms sürer ama süreç başlatılmaz. `"off"` hiç saymaz: çubuk yalnızca yüklenen commit'leri gösterir. Hemen uygulanır. Yola göre süzülmüş bir sayım her zaman sistem git'ini kullanır. |
+| `log.git_timings` | `false` | "Git sürelerini etkinlik günlüğünde göster": pencerenin her git çağrısı, onu çalıştıran arka uçla (`git2`: libgit2, libgit2'nin yapmadığı işler için arkasında sistem git'i; `system`: sistem git'i), argümanları ve süresiyle her git süreci, süreç içindeki süre, ait olduğu işlem ve gidiş dönüş süresiyle listelenir. Her çağrı uygulama günlüğünde bir satırdır (Etkinlik Günlüğü'nün Uygulama sekmesi); Git işlemleri sekmesi her eylem için bir giriş (çağrıları) ve bir eylemden sonraki her yenileme için bir giriş alır (eylemin yanıtından yeniden çizime kadar geçen süre, bekleme, okumalar ve çizim olarak bölünmüş, ardından her okuma). Bir sürecin süresi bir sonrakinin başlangıcına kadar sayılır, bu yüzden çıktısını okumayı da kapsar. Hemen uygulanır. |
+| `log.commit_count` | `"system-git"` | Durum çubuğunun `yüklenen / toplam` gösterimindeki toplamı nasıl öğrendiği. `"system-git"`, `git rev-list --count` çalıştırır (tek süreç, normal bir makinede en hızlısı: git commit-graph dosyasını okur). `"libgit2"`, süreç içinde bir libgit2 revwalk ile sayar ve hiçbir şey başlatmaz: süreç başlatmanın yavaş olduğu yerlerde bunu seçin; 50.000 commit için arka planda yaklaşık 12 ms yerine 200 ms sürer ama süreç başlatılmaz. `"off"` hiç saymaz: çubuk yalnızca yüklenen commit'leri gösterir. Hemen uygulanır. Yola göre süzülmüş bir sayım her zaman sistem git'ini kullanır. |
 | `log.use_mailmap` | `true` | Her yazarı Log'da, blame'de ve dosya geçmişinde deponun `.mailmap` dosyasının (ve `mailmap.file` değerinin) adlandırdığı gibi gösterir: daemon git'ten `%aN`/`%aE` ister (sistem backend'i) ya da aynı dosyaları kendisi uygular (libgit2 backend'i), böylece yanıt aynıdır. Saklanan commit'ler değişmez ve hiçbir şey yeniden yazılmaz. Log'da yazara göre aramak gösterilen adlarla eşleşir. Hemen uygulanır; Log 2 sn'lik yoklamasında yeniden okur. |
 
 Dosyalar, işletim sisteminin durum klasöründe `gitpoulpi-YYYY-MM-DD.log` adıyla bulunur (Linux'ta `~/.local/state/gitpoulpi/logs`; Windows ve macOS'ta `<cache>\logs`; `GITPOULPI_CONFIG_DIR` altında `<config>/cache/logs`). Token'lar, parolalar ve `Authorization` başlıkları herhangi bir şey yazılmadan önce maskelenir.
@@ -717,6 +767,7 @@ asla bir değişiklik olarak görünmez. TUI ve CLI tarafından yazılır; nadir
 |---|---|---|
 | `[preferences] encoding` | Burada `git.default_encoding` değerini geçersiz kılar | Ayarlar > Git ve Kodlama |
 | `[preferences] lfs_enabled` | Burada `git.lfs_enabled` değerini geçersiz kılar | Ayarlar > Git ve Kodlama |
+| `[preferences.git_backend]` | `main` ve `[preferences.git_backend.operations]`: bu deponun kendi git arka ucu seçimleri, [`[git_backend]`](#git_backend-git-işini-hangi-uygulama-yapar) yapısında; genel olanlara üstün gelir | Ayarlar > Git ve Kodlama (**Git arka ucu**, ana olan) |
 | `[preferences] profile` | Burada commit'leri imzalayan `[[profiles]]` id'si; yoksa `general.active_profile` | araç çubuğunun profil açılır listesi, **Depo: Profili Değiştir...** |
 | `[preferences] autocrlf`, `eol` | *Henüz kullanılmıyor* | Ayarlar > Git ve Kodlama |
 | `[preferences] push_after_commit` | Her commit sonrasında dalı upstream'ine push eder (yokken kapalı) | Ayarlar > Depoya özel ayarlar > Commit |

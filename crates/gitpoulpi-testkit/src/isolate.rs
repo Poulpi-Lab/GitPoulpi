@@ -74,6 +74,11 @@ pub fn isolate_process_env() -> &'static Path {
         // binary on Windows only.
         std::env::set_var("GIT_ATTR_NOSYSTEM", "1");
         std::env::set_var("GITPOULPI_DESKTOP_NO_HOOKS", "1");
+        // The daemon's background commit-graph upkeep would spawn git in
+        // fixtures behind every test's back (exact spawn counts; a fixture
+        // deleted on Windows while a write holds its files). Its own tests
+        // turn it on (`set_commit_graph_maintenance_for_tests`).
+        std::env::set_var("GITPOULPI_GIT_COMMIT_GRAPH_MAINTENANCE", "false");
         #[cfg(unix)]
         {
             extern "C" fn cleanup() {

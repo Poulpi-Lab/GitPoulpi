@@ -209,6 +209,12 @@ pub fn general_rows(cx: &PoolCtx) -> Vec<Row> {
         )
         .with_help(msg::settings_general::LOG_EXTENDED_HELP.get()),
         Row::global(
+            msg::settings_general::LOG_GIT_TIMINGS.get(),
+            "log.git_timings",
+            Control::Toggle(cx.config.log.git_timings),
+        )
+        .with_help(msg::settings_general::LOG_GIT_TIMINGS_HELP.get()),
+        Row::global(
             msg::settings_general::COMMIT_COUNT.get(),
             "log.commit_count",
             Control::Choice {
@@ -229,6 +235,12 @@ pub fn general_rows(cx: &PoolCtx) -> Vec<Row> {
             Control::Toggle(cx.config.log.use_mailmap),
         )
         .with_help(msg::settings_general::USE_MAILMAP_HELP.get()),
+        Row::global(
+            msg::settings_general::OPTIMISTIC_DISPLAY.get(),
+            "general.optimistic_display",
+            Control::Toggle(g.optimistic_display),
+        )
+        .with_help(msg::settings_general::OPTIMISTIC_DISPLAY_HELP.get()),
         Row::global(
             msg::settings_general::REMEMBER_TABS.get(),
             "general.remember_tabs",

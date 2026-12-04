@@ -25,6 +25,8 @@ pub enum Page {
     DiffEditor,
     OpenIn,
     Images,
+    /// Which implementation answers each family of operations.
+    GitBackend,
     ConflictGlobal,
     GitAndEncoding,
     RepoAi,
@@ -71,6 +73,8 @@ impl Page {
         Page::DiffEditor,
         Page::OpenIn,
         Page::Images,
+        // Advanced: which implementation does the git work.
+        Page::GitBackend,
         // Last of the global pages: it is specific.
         Page::ConflictGlobal,
         Page::GitAndEncoding,
@@ -103,6 +107,7 @@ impl Page {
             Page::DiffEditor => screen::SECTION_EDITOR.get(),
             Page::OpenIn => settings_open_in::SECTION_TITLE.get(),
             Page::Images => gitpoulpi_i18n::msg::settings_images::SECTION_TITLE.get(),
+            Page::GitBackend => gitpoulpi_i18n::msg::settings_backend::SECTION.get(),
             Page::GitAndEncoding => screen::SECTION_GIT.get(),
             Page::RepoAi => screen::SECTION_AI.get(),
             Page::Workflow => gitpoulpi_i18n::msg::settings_workflow::SECTION_TITLE.get(),
@@ -134,6 +139,7 @@ impl Page {
             Page::DiffEditor => "diff-editor",
             Page::OpenIn => "open-in",
             Page::Images => "images",
+            Page::GitBackend => "git-backend",
             Page::Keybindings => "keyboard-mouse",
             Page::Sequences => "sequences",
             Page::GitAndEncoding => "git-encoding",
@@ -252,6 +258,7 @@ pub const GENERAL: &[Entry] = &[
     Key("repos.browse_root"),
     Key("session.per_repo_state_dir"),
     Key("general.default_branch_name"),
+    Key("general.optimistic_display"),
     Heading(|| msg::settings_general::HEADING_UNDO.get()),
     Key("general.undo_enabled"),
     Key("general.undo_depth"),
@@ -262,6 +269,7 @@ pub const GENERAL: &[Entry] = &[
     Key("log.max_file_mb"),
     Key("log.timings"),
     Key("log.extended"),
+    Key("log.git_timings"),
 ];
 
 /// The Launcher page: the launcher's own rows; its per-place rows are
@@ -437,9 +445,34 @@ pub const KEYBOARD: &[Entry] = &[
     Key("ui.mouse_scroll_lines"),
 ];
 
+/// The Git backend page's choice rows; its buttons, notes and the families
+/// only system git implements are placed by `git_backend::assemble`.
+pub const GIT_BACKEND: &[Entry] = &[
+    Heading(|| msg::settings_backend::HEADING_MAIN.get()),
+    Key("git_backend.main"),
+    Key("git_backend.wsl_distro"),
+    Heading(|| msg::settings_backend::HEADING_BOTH.get()),
+    Key("git_backend.operations.repository"),
+    Key("git_backend.operations.status"),
+    Key("git_backend.operations.log"),
+    Key("git_backend.operations.diff"),
+    Key("git_backend.operations.blame"),
+    Key("git_backend.operations.files"),
+    Key("git_backend.operations.refs"),
+    Key("git_backend.operations.conflicts"),
+    Key("git_backend.operations.stage"),
+    Key("git_backend.operations.commit"),
+    Key("git_backend.operations.branches"),
+    Key("git_backend.operations.tags"),
+    Key("git_backend.operations.reset"),
+    Key("git_backend.operations.reword"),
+    Key("git_backend.operations.config"),
+    Key("git_backend.operations.snapshots"),
+];
+
 /// Every table with the page it belongs to (a page can have several: the
 /// rewrite limits of Synchronization come after its own rows).
-pub fn tables() -> [(Page, &'static [Entry]); 13] {
+pub fn tables() -> [(Page, &'static [Entry]); 14] {
     [
         (Page::General, GENERAL),
         (Page::Launcher, LAUNCHER),
@@ -453,6 +486,7 @@ pub fn tables() -> [(Page, &'static [Entry]); 13] {
         (Page::DiffEditor, DIFF_EDITOR),
         (Page::OpenIn, OPEN_IN),
         (Page::Images, IMAGES),
+        (Page::GitBackend, GIT_BACKEND),
         (Page::Keybindings, KEYBOARD),
     ]
 }

@@ -126,12 +126,13 @@ impl LogLevel {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CommitCountMethod {
     /// `git rev-list --count`: one process, fastest where spawning is cheap
-    /// (it reads the commit-graph file libgit2 ignores).
+    /// (it uses the commit-graph file the daemon keeps; a libgit2 walk does
+    /// not gain from it).
     #[default]
     #[serde(rename = "system-git")]
     SystemGit,
     /// An in-process libgit2 revwalk: spawns nothing, for machines where
-    /// every process start is scanned by antivirus software.
+    /// starting a process is slow.
     #[serde(rename = "libgit2")]
     Libgit2,
     /// No count at all: the status bar shows only the loaded commits.
@@ -181,6 +182,12 @@ pub struct LogConfig {
     /// (auto-fetch, background refresh, status polling) with their
     /// durations. Default off.
     pub extended: bool,
+    /// Live: "Show git timings in the Activity Log" - every git call of the
+    /// window (each libgit2 operation and each git process with its
+    /// arguments), with the backend that ran it, the operation it belongs to
+    /// and its duration, plus the time from an action's answer to the
+    /// repaint. Default off.
+    pub git_timings: bool,
     /// Live: how the status bar's total commit count is computed
     /// (`system-git`, `libgit2` or `off`). Default `system-git`.
     pub commit_count: CommitCountMethod,
@@ -200,6 +207,7 @@ impl Default for LogConfig {
             max_file_unit: DisplayUnit::default(),
             timings: true,
             extended: false,
+            git_timings: false,
             commit_count: CommitCountMethod::default(),
             use_mailmap: true,
         }

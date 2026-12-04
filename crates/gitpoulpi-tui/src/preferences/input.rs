@@ -648,6 +648,7 @@ impl PreferencesState {
             PrefAction::Sequence(button) => self.seq_button(button),
             PrefAction::RepoPage(button) => self.rp_button(button),
             PrefAction::RepoAuth(button) => self.ra_button(button),
+            PrefAction::GitBackend(button) => self.git_backend_button(button),
             PrefAction::ForgetCredentials => {
                 let refs: Vec<String> = self
                     .config

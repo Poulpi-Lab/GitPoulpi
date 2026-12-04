@@ -19,6 +19,44 @@ pub fn check_status_and_log(backend: &dyn GitBackend) {
     assert_eq!(log.nodes[0].summary, "initial");
 }
 
+/// `commit_nodes` gives each asked commit exactly as `log` gives it, in the
+/// order asked (not the walk's), without the commits around them; an id
+/// that is no commit is an error.
+pub fn check_commit_nodes_match_the_log(backend: &dyn GitBackend) {
+    let repo = TestRepoBuilder::new()
+        .commit("c1")
+        .commit_with_body("c2 summary", "a body\n\nwith two paragraphs")
+        .commit("c3")
+        .build();
+    let repo_ref = repo.repo_ref();
+    for use_mailmap in [false, true] {
+        let whole = backend
+            .log(
+                &repo_ref,
+                &LogOptions {
+                    use_mailmap,
+                    ..LogOptions::default()
+                },
+            )
+            .unwrap();
+        let ids: Vec<Oid> = vec![whole.nodes[2].id, whole.nodes[0].id];
+        let nodes = backend.commit_nodes(&repo_ref, &ids, use_mailmap).unwrap();
+        let got: Vec<String> = nodes.iter().map(|n| format!("{n:?}")).collect();
+        let want: Vec<String> = [&whole.nodes[2], &whole.nodes[0]]
+            .iter()
+            .map(|n| format!("{n:?}"))
+            .collect();
+        assert_eq!(got, want, "mailmap {use_mailmap}");
+        assert!(backend
+            .commit_nodes(&repo_ref, &[], use_mailmap)
+            .unwrap()
+            .is_empty());
+    }
+    assert!(backend
+        .commit_nodes(&repo_ref, &[Oid([7; 20])], false)
+        .is_err());
+}
+
 pub fn check_commit_message_body(backend: &dyn GitBackend) {
     let repo = TestRepoBuilder::new()
         .commit_with_body("summary line", "first paragraph.\n\nsecond paragraph.")

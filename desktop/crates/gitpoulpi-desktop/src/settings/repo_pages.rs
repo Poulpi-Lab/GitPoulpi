@@ -167,6 +167,7 @@ pub fn rows(page: Page, snap: &RepoSnapshot, config: &Config) -> Option<Vec<Row>
         template_external: snap.template_external,
         summary_typing: None,
         workflow_patterns: &[],
+        tuning: None,
     };
     Some(match page {
         Page::GitAndEncoding => shared::git_rows(&cx),

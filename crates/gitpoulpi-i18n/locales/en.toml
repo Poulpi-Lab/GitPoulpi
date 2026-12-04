@@ -494,6 +494,10 @@ journal_outside = "Record changes made outside GitPoulpi"
 journal_outside_help = "On, what a shell or an AI agent does to branches, tags, stashes and HEAD shows up in the Undo history, marked as outside, and Ctrl+Z can take it back. Edits to files in the working tree are never captured. Needs Undo enabled."
 remember_tabs = "Remember tabs"
 remember_tabs_help = "On, the tabs open when a session last quit are reopened on the next launch. Off, a launch starts on one tab - the repository it was pointed at. Read once at startup; needs a restart to take effect."
+# context: setting: show the result of a branch or tag action before the daemon has answered (optimistic display)
+optimistic_display = "Show ref changes at once"
+# context: help of the setting above
+optimistic_display_help = "Deleting, renaming, creating or fast-forwarding a branch, and creating, moving or deleting {$tags}, shows the result before the action finishes, marked as pending (italic) until the real result arrives. If the action fails, the view goes back to the real state and the status line says so. Meanwhile, an action on a pending ref is refused with the reason."
 radar_enabled = "Enable the Radar"
 radar_enabled_help = "Off, the Radar tab, its commands and its shortcut are hidden and nothing is fetched for it in the background. Applies immediately."
 startup_tab_in_repo = "Start tab inside a repository"
@@ -547,10 +551,14 @@ log_timings_help = "Adds the duration in milliseconds to each operation in the A
 log_extended = "Extended logging"
 # context: help of the setting above
 log_extended_help = "Also list the background operations (auto-{$fetch}, refresh, status polling) with their durations."
+# context: setting: list every git call and its duration in the Activity Log
+log_git_timings = "Show git timings in the Activity Log"
+# context: help of the setting above
+log_git_timings_help = "Lists every git call with the backend that ran it (libgit2 or system git), each git process with its arguments, the operation it belongs to and how long it took, and the time from an action's answer to the repaint. Every call is also written to the application log."
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Count the total {$commits} with"
-# context: help of the setting above; mentions antivirus software
-commit_count_help = "How the status line learns the total in loaded / total. System git runs one git process (fastest normally). libgit2 counts inside GitPoulpi and starts no process: choose it when antivirus software scans every command and makes git slow. Off shows only the loaded {$commits}. Applies at once."
+# context: help of the setting above
+commit_count_help = "How the status line learns the total in loaded / total. System git runs one git process (fastest normally). libgit2 counts inside GitPoulpi and starts no process: choose it where starting a process is slow. Off shows only the loaded {$commits}. Applies at once."
 auto_stash = "Auto-stash before checkout, pull, merge or rebase"
 auto_stash_help = "What to do when a checkout, pull, merge or rebase is blocked by local changes. ask: a dialog offers to stash them, run the operation and pop the stash again; always: do that without asking; never: refuse, as git does."
 include_untracked_in_autostash = "Include untracked files in auto-stash"
@@ -843,8 +851,6 @@ zoom_help = "The window zoom level in percent, from 50 to 300 (default 100). Ctr
 
 [settings_git]
 default_backend = "Git backend"
-default_backend_help = "Global. A running daemon keeps the backend it started with."
-default_backend_warning = "Takes effect for daemons started after this change."
 pull_mode = "Pull button"
 default_encoding = "Default encoding"
 default_encoding_help = "Used to show file contents, blame and diffs that are not valid UTF-8 (valid UTF-8 is never re-decoded). A repository can override it below. Display only: staging and patches keep the file's bytes exactly."
@@ -873,6 +879,17 @@ push_group_preflight_help = "Before a {$push} of a branch that has extra {$push}
 default_push_targets = "Extra {$push} targets for new branches"
 default_push_targets_help = "This repository only. Tick the remotes a new branch also {$push}es to, besides its upstream. They are copied into the branch when it first gets an upstream (a first {$push} that sets it, or a branch created from a remote branch). Branches that already exist are not changed: change them in the Remotes dialog of the branch."
 default_push_targets_none = "(no remote configured)"
+commit_graph_maintenance = "Keep the commit-graph file up to date"
+commit_graph_maintenance_help = "Writes git's commit-graph file (objects/info/commit-graph) of each open repository when it is missing or behind its branches, after a {$fetch_noun} too: in the background, a few seconds after GitPoulpi reads the repository, at a low priority, one repository at a time. The graph, the {$commit} total and the file history of a large repository then read this file instead of every {$commit}. A repository with core.commitGraph = false is left alone. Off: GitPoulpi never writes the file (git's own gc still may)."
+# context: row label on the Git page; core.fsmonitor is git's own setting name, keep it as is
+fsmonitor = "File system monitor (core.fsmonitor)"
+fsmonitor_help = "Written to this repository's git config: core.fsmonitor = true starts git's built-in file system monitor, a small background process that tells git which files changed, so git status does not scan the whole working tree. Worth it in a large repository. Off removes the key (your global git config applies again). GitPoulpi stops the monitor before it removes a worktree. Undoable. libgit2 does not use it: it only helps where system git reads the status ({page} > {operation})."
+fsmonitor_unavailable = "(not available with this git)"
+fsmonitor_unavailable_help = "This git has no built-in file system monitor: it needs git 2.36 or later on Windows and macOS, or a Linux build that includes it (git version --build-options lists feature: fsmonitor--daemon)."
+# context: row label on the Git page; core.untrackedCache is git's own setting name, keep it as is
+untracked_cache = "Untracked cache (core.untrackedCache)"
+untracked_cache_help = "Written to this repository's git config: core.untrackedCache = true lets git status remember which folders held no new files, so it does not search them again. Works with or without the file system monitor. Off removes the key (your global git config applies again). Undoable. libgit2 does not use it: it only helps where system git reads the status ({page} > {operation})."
+tuning_hint = { one = "This repository tracks {n} file: the file system monitor and the untracked cache below can make git status faster.", other = "This repository tracks {n} files: the file system monitor and the untracked cache below can make git status faster." }
 
 [settings_screen]
 title = "Settings - Tab: sections/settings │ Enter: change"
@@ -979,6 +996,8 @@ subtle = "Subtle"
 count_system_git = "System git"
 # context: dropdown choice of the commit count setting: count inside the app with the libgit2 library, no process started
 count_libgit2 = "libgit2 (no process)"
+# context: dropdown choice of the Git backend rows: git running inside a WSL (Windows Subsystem for Linux) distribution
+backend_wsl = "Git in WSL"
 # context: dropdown choice of the start tab settings: the tab of the repository the start folder is in
 startup_current_repo = "Current repository"
 # context: dropdown choice of the start tab settings: the tab that was active at the last quit
@@ -6729,6 +6748,10 @@ connecting = "connecting to the session daemon..."
 reconnecting = "reconnecting to the session daemon..."
 link_lost = "error: lost the connection to the session daemon: {reason} - press r to retry"
 error_line = "error: {error}"
+# context: status line: an action was not sent because it names a branch or tag still shown in advance; {name} is the ref, {action} the in-progress label of the action that changes it
+optimistic_wait = "Not sent: {name} is shown in advance while {action} runs. Try again once it is done."
+# context: status line: a branch or tag action shown in advance failed; {action} is its in-progress label, {error} the error
+optimistic_rolled_back = "{action} failed; the change shown in advance was taken back. {error}"
 folder_left_in_place = "Folder {path} left in place: in use by another program"
 unsaved_changes = "unsaved changes in {path} - save or discard them first"
 auto_fetching = "auto-fetching every remote..."
@@ -7931,6 +7954,23 @@ op_open = "Open repository"
 op_graph = "Load {$commit} graph"
 # context: Activity Log timing line: background refresh of the repository state
 op_refresh = "Refresh"
+# context: Activity Log entry (git timings): the refresh that showed an action's result
+op_refresh_after = "Refresh after an action"
+refresh_after_detail = "{action}: answer to repaint (waited {wait} ms, reads {reads} ms, apply and draw {draw} ms)"
+# context: Activity Log entry (git timings): the git calls one action made; {action} is its in-progress label
+op_git_calls = "Git calls: {action}"
+# context: one git call: {operation} is an internal operation name (Status, Log), {backend} the backend name (git2, system), {how} the parts below
+git_call_line = "{operation} ({backend} backend): {ms} ms, {how}"
+git_call_libgit2 = "libgit2 {ms} ms"
+git_call_in_process = "in process ({backend}) {ms} ms"
+# context: {kind} is what ran the process (system git); {args} are git arguments, left untranslated
+git_call_process = "{kind}: git {args} {ms} ms"
+git_call_cache = "daemon cache"
+# context: one git call (git timings): the commit graph answered from the copy the daemon held, unchanged
+git_call_log_kept = "Log held by the daemon, unchanged"
+# context: one git call (git timings): the commit graph answered from the copy the daemon held, with {n} new commits put on top
+git_call_log_prepended = { one = "Log held by the daemon, {n} new {$commit} on top", other = "Log held by the daemon, {n} new {$commits} on top" }
+git_call_unknown = "not reported by the daemon"
 # context: Activity Log timing line: the fetch operation (a git term)
 op_fetch = "{$Fetch}"
 # context: Activity Log timing line: the pull operation (a git term)
@@ -13745,3 +13785,114 @@ help = "Every repository with an https remote on this host signs in with this ac
 refused_address = "This account's address is not an https:// one: its token is not used for git over plain http."
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
 refused_taken = "The account \"{id}\" is already the git over HTTPS account of this host: turn it off first."
+
+[settings_backend]
+# context: Settings page title: which program does the git work (the libgit2 library inside the app, or the git program installed on the computer)
+section = "Git backend"
+heading_main = "Main backend"
+main = "Main backend"
+main_help = "Does every operation below that is left on Inherit. libgit2 works inside GitPoulpi and starts no process for most reads; system git runs the git program installed on this computer. A change applies to the next operation, without a restart. A repository can choose its own on its Git & encoding page."
+# context: button: put the Main backend back to its built-in default
+reset_main = "Reset to default"
+reset_main_help = "Back to the built-in main backend, libgit2 (the older general.default_backend setting is cleared too)."
+commit_count = "Total {$commit} count"
+# context: value of a read-only row; {method} is the chosen way of counting (System git, libgit2, Off); the setting itself is on the Log & graph page
+commit_count_value = "{method} (Log & graph page)"
+heading_both = "Operations both backends can do"
+both_intro = "Inherit follows the main backend. A note under a row says when libgit2 still hands the work to system git because it would get it wrong; that stays true whatever you choose."
+# context: dropdown choice of an operation row: use whatever the Main backend row says
+inherit = "Inherit main"
+reset_all = "Reset all operations"
+reset_all_help = "Puts every operation above back on Inherit."
+heading_locked = "Operations only system git can do"
+locked_intro = "libgit2 cannot do these, or cannot do them exactly like git, so they always use system git."
+# context: shown grayed in place of a dropdown: this operation can only use the system git program
+locked_value = "System git only"
+repo_backend_help = "This repository only. (inherited): the main backend of Settings > Git backend. A choice here also wins over the operations chosen there; what only system git can do, and what libgit2 would get wrong, still use system git."
+op_repository = "Open and create repositories"
+op_status = "Status"
+op_log = "Log and graph"
+op_diff = "{$Diff}"
+op_blame = "Blame"
+op_files = "File contents and trees"
+op_refs = "Branch, {$tag} and remote lists"
+op_conflicts = "Conflict lists and prediction"
+op_stage = "{$Stage} and {$unstage}"
+op_commit = "{$Commit}"
+op_branches = "Create, rename and delete branches"
+op_tags = "Create and delete {$tags}"
+# context: operation family label: git reset (move the branch), not 'reset to default'
+op_reset = "Reset"
+op_reword = "Reword and amend"
+op_config = "Repository settings and remote URLs"
+# context: operation family label: the snapshots the undo history takes before each operation
+op_snapshots = "Undo snapshots"
+note_repository = "Per-repository choices do not apply here: there is no repository yet."
+note_status = "In an LFS repository, or while a {$rebase} is in progress: system git."
+note_log = "With a file filter: system git."
+note_diff = "Working tree and index {$diff} in an LFS repository: system git."
+note_conflicts = "Once there are conflicts, listing them and the 3-way {$merge} of a file: system git."
+note_stage = "Hunks and lines, and anything in an LFS repository: system git."
+note_commit = "With {$commit} hooks, or when finishing a {$merge}, {$cherry_pick} or revert: system git."
+note_branches = "Fast-forwarding the checked-out branch, and anything in an LFS repository: system git."
+note_reset = "Soft only: mixed and hard always use system git."
+note_config = "Setting the URL of a remote that has none yet: system git."
+note_snapshots = "The undo history tries libgit2 first for its own snapshots, whatever is chosen here."
+op_network = "Network: {$fetch}, {$pull}, {$push}, clone"
+op_checkout = "Checkout"
+op_merge = "{$Merge}"
+op_rebase = "{$Rebase}"
+op_cherry_pick_revert = "{$Cherry_pick} and revert"
+op_stash = "{$Stash}"
+op_worktrees = "Worktrees"
+op_submodules = "Submodules"
+op_rewrite = "History rewrite and {$commit} split"
+op_lfs = "Git LFS"
+op_patches = "Patches and partial discards"
+op_file_history = "File history"
+# context: operation family label: finding commits whose changes are already upstream under another id (git cherry / patch-id)
+op_patch_ids = "Patch-id equivalence"
+op_remotes = "Add, rename and remove remotes"
+op_conflict_resolution = "Resolving conflicts"
+op_sparse_checkout = "Sparse checkout"
+op_file_edits = "Ignored files, attributes and line endings"
+op_recovery = "Interrupted operations and recovery"
+why_network = "Uses git's own transports, credential helpers and hooks."
+why_checkout = "Writes the working tree: LFS files, and folders another program holds open, need git."
+why_merge = "libgit2's {$merge} does not match git's (strategies, rename detection, hooks)."
+why_rebase = "libgit2 has no interactive {$rebase} and runs no hooks."
+why_cherry_pick_revert = "The sequencer state (CHERRY_PICK_HEAD, REVERT_HEAD) is git's own."
+why_stash = "libgit2's {$stash} differs from git's (untracked files, partial {$stash})."
+why_worktrees = "libgit2 cannot start a worktree on a new branch, and names it differently."
+why_submodules = "Cloning and updating submodules needs git's transports and credentials."
+why_rewrite = "One engine for both backends, built on git's own plumbing."
+why_lfs = "Runs the git-lfs program."
+why_patches = "git apply and format-patch decide a patch's exact bytes."
+why_file_history = "libgit2 cannot follow renames (--follow)."
+why_patch_ids = "libgit2 has no patch-id."
+why_remotes = "One implementation keeps GitPoulpi's copy of the remote {$tags} up to date."
+why_conflict_resolution = "One implementation writes the files and puts the index entries back."
+why_sparse_checkout = "libgit2 has no sparse checkout."
+why_file_edits = "One implementation writes the files and asks git check-attr."
+why_recovery = "Reads git's own state files and finds reachable objects like git does."
+# context: label of a text field: the name of the WSL Linux distribution git in WSL runs in
+wsl_distro = "WSL distribution"
+wsl_distro_help = "The Linux distribution git in WSL runs in, as `wsl --list` names it; empty: WSL's default one. Git in WSL is a choice of the main backend and of each operation (Windows only). It starts one wsl.exe for all its git commands; hooks run in Linux, Git LFS needs git-lfs in the distribution, and SSH uses the distribution's own keys and agent."
+# context: {distro} is a WSL distribution name, {version} a git version number
+wsl_ready = "Git in WSL: {distro}, git {version}"
+wsl_checking = "Git in WSL: checking..."
+# context: {reason} is one of the wsl_* reasons below, a sentence fragment starting in lower case
+wsl_unavailable = "Git in WSL is not available: {reason}"
+wsl_mixed = "Some operations that read the index use git in WSL and others a Windows backend: each one re-reads every file the other refreshed, which is slow on a large repository. Keep a repository on one side."
+# context: reason fragment after 'Git in WSL is not available: '
+wsl_not_windows = "it runs on Windows only."
+wsl_not_installed = "WSL is not installed, or needs a restart to finish installing (wsl --install)."
+wsl_no_distribution = "WSL has no Linux distribution (wsl --install -d Ubuntu)."
+wsl_distribution_missing = "the distribution \"{name}\" does not exist (wsl --list shows the installed ones)."
+wsl_git_missing = "git is not installed in {distro}."
+# context: {version} and {min} are git version numbers, {distro} a WSL distribution name
+wsl_git_too_old = "git {version} in {distro} is older than {min}."
+wsl_helper_not_built = "this build does not include the WSL helper."
+wsl_path_unreachable = "{path} cannot be reached from the distribution."
+# context: {detail} is a technical message in English
+wsl_broken = "it stopped answering ({detail})."

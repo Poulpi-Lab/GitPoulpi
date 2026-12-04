@@ -82,6 +82,9 @@ pub fn typed_text(typed: &TypedError) -> String {
         }
         TypedError::NeedsConfirmation(prompt) => msg::typed_error::needs_confirmation(prompt),
         TypedError::LfsUnavailable(reason) => lfs_unavailable(reason),
+        TypedError::WslUnavailable(reason) => msg::settings_backend::wsl_unavailable(
+            gitpoulpi_app::settings::git_backend::wsl_reason(reason),
+        ),
         TypedError::LfsLockingUnsupported { remote } => {
             msg::typed_error::lfs_locking_unsupported(remote)
         }

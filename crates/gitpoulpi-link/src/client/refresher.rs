@@ -30,6 +30,11 @@ pub(super) struct Refresher {
     pub(super) last_lfs: Option<u64>,
     /// What the delivered outcomes changed (`RefreshOutcome::summary`).
     pub(super) summary: SummaryTracker,
+    /// The action answer the next delivered refresh shows the result of,
+    /// while git timings are on (`refresh_trace`): kept until an
+    /// outcome carrying it is delivered, so a dropped refresh's rerun is
+    /// traced too.
+    pub(super) after: Option<crate::activity::Answered>,
 }
 
 impl Refresher {
@@ -53,6 +58,15 @@ impl Refresher {
         let Some(scope) = self.queued.take() else {
             return;
         };
+        if let Some(answered) = self.activity.take_answered() {
+            self.after = Some(answered);
+        }
+        let after = if super::refresh_trace::git_timings_on() {
+            self.after.clone()
+        } else {
+            self.after = None;
+            None
+        };
         let started_at = self.activity.generation();
         self.inflight += 1;
         self.latest_started = Some(started_at);
@@ -61,14 +75,27 @@ impl Refresher {
         let log_filter = self.log_filter.clone();
         let lfs_gate = Arc::clone(&self.lfs_gate);
         let done_tx = self.done_tx.clone();
-        tokio::spawn(refresh_journal(
-            self.conn.clone(),
-            Arc::clone(&self.activity),
-        ));
+        let journal = refresh_journal(self.conn.clone(), Arc::clone(&self.activity));
+        // A traced refresh reads the journal inside the trace (it is one of
+        // the reads that follow an action); otherwise on its own task.
+        let journal = if after.is_some() {
+            Some(journal)
+        } else {
+            tokio::spawn(journal);
+            None
+        };
         tokio::spawn(async move {
             let began = std::time::Instant::now();
-            let outcome =
-                collect_refresh(&conn, &log_depth, &log_filter, &lfs_gate, scope, false).await;
+            let (mut outcome, trace) = super::refresh_trace::traced(after, async {
+                let reads =
+                    collect_refresh(&conn, &log_depth, &log_filter, &lfs_gate, scope, false);
+                match journal {
+                    Some(journal) => tokio::join!(reads, journal).0,
+                    None => reads.await,
+                }
+            })
+            .await;
+            outcome.trace = trace;
             // The poll and the refresh after a change: background work.
             super::host::timing(
                 super::host::TimingKind::Background,
@@ -106,7 +133,12 @@ impl Refresher {
             }
             let unchanged = self.last_delivered == delivered && lfs_same;
             self.last_delivered = delivered;
-            if unchanged {
+            if outcome.trace.is_some() {
+                self.after = None;
+            }
+            // A traced outcome is always news: the frontend finishes its
+            // breakdown when it draws it.
+            if unchanged && outcome.trace.is_none() {
                 let _ = outcome_tx.send(outcome);
             } else {
                 let _ = outcome_tx.send_notify(outcome);
@@ -130,6 +162,7 @@ impl Refresher {
     /// for the status that rolls the optimistic rows back.
     pub(super) fn action_finished(&mut self, op: u64, ok: bool) {
         self.activity.end(op);
+        self.activity.pending_finished(op, ok);
         if !ok {
             let rollback = ChangeScope::INDEX | ChangeScope::WORKTREE;
             self.queued = Some(self.queued.map_or(rollback, |queued| queued | rollback));

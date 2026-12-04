@@ -3,19 +3,20 @@ use std::path::{Path, PathBuf};
 use crate::domain::rewrite::{Recipe, RewriteOutcome, RewritePlan, RewriteProgressSink, RunId};
 use crate::domain::{
     AmOutcome, Blame, Blob, BlobSource, CheckoutTarget, CherryPickOptions, CherryPickOutcome,
-    CloneOptions, CloneProgressSink, CommitAmend, CommitGraph, CommitMessages, CommitMessagesQuery,
-    CommitOptions, CommitStat, ConflictEntry, ConflictResolution, ConflictSet, DiffFileList,
-    DiffTarget, DiscardTarget, DiscoveredRepo, FastForwardOutcome, FetchOptions, FetchOutcome,
-    FileDiff, FileHistoryPage, IndexLock, InitOptions, InteractiveRebase, LfsFetchOptions, LfsFile,
-    LfsInstallScope, LfsLock, LfsPattern, LfsProgressSink, LfsPushOptions, LfsRepoStatus,
-    LfsTrackOptions, LogOptions, LostCommitOptions, LostCommitsPage, MergeDocument, MergeOptions,
-    MergeOutcome, NetworkAuth, Oid, OperationState, PatchApplied, PatchCreated, PatchSource,
-    PathHash, PullOptions, PullOutcome, PushOptions, PushOutcome, RebaseOptions, RebaseOutcome,
-    RebasePlanDraft, RebaseState, Ref, RefScope, RefSnapshot, RefUpdate, ReflogPage, Remote,
-    RemoteAccessOptions, RemoteAccessReport, RepoRef, ResetMode, ResolveOptions, RevertOutcome,
-    RewordOutcome, Snapshot, SparseState, SplitCommit, SplitOutcome, SplitSource, StageTarget,
-    Stash, StashId, Submodule, SubmoduleUpdateOptions, WorkingTree, Worktree, WorktreeAddOptions,
-    WorktreeChange, WorktreeRemoveOptions, WorktreeRemoved,
+    CloneOptions, CloneProgressSink, CommitAmend, CommitGraph, CommitGraphOutcome, CommitMessages,
+    CommitMessagesQuery, CommitOptions, CommitStat, ConflictEntry, ConflictResolution, ConflictSet,
+    DiffFileList, DiffTarget, DiscardTarget, DiscoveredRepo, FastForwardOutcome, FetchOptions,
+    FetchOutcome, FileDiff, FileHistoryPage, IndexLock, InitOptions, InteractiveRebase,
+    LfsFetchOptions, LfsFile, LfsInstallScope, LfsLock, LfsPattern, LfsProgressSink,
+    LfsPushOptions, LfsRepoStatus, LfsTrackOptions, LogOptions, LostCommitOptions, LostCommitsPage,
+    MergeDocument, MergeOptions, MergeOutcome, NetworkAuth, Oid, OperationState, PatchApplied,
+    PatchCreated, PatchSource, PathHash, PullOptions, PullOutcome, PushOptions, PushOutcome,
+    RebaseOptions, RebaseOutcome, RebasePlanDraft, RebaseState, Ref, RefScope, RefSnapshot,
+    RefUpdate, ReflogPage, Remote, RemoteAccessOptions, RemoteAccessReport, RepoRef, RepoTuning,
+    ResetMode, ResolveOptions, RevertOutcome, RewordOutcome, Snapshot, SparseState, SplitCommit,
+    SplitOutcome, SplitSource, StageTarget, Stash, StashId, Submodule, SubmoduleUpdateOptions,
+    WorkingTree, Worktree, WorktreeAddOptions, WorktreeChange, WorktreeRemoveOptions,
+    WorktreeRemoved,
 };
 use crate::Result;
 
@@ -28,6 +29,18 @@ pub type ConfigSection = (String, Vec<(String, String)>);
 pub trait GitBackend: Send + Sync {
     /// Short implementation name (`"git2"` or `"system"`), for diagnostics.
     fn name(&self) -> &'static str;
+
+    /// Which implementation walks an all-refs, unfiltered-by-path [`log`]
+    /// in `repo` (`"git2"` or `"system"`): the two order commits of equal
+    /// dates differently, so a Log derived from an earlier one must know
+    /// whose ordering it extends. A router answers for the backend the Log
+    /// is routed to.
+    ///
+    /// [`log`]: GitBackend::log
+    fn log_engine(&self, repo: &RepoRef) -> &'static str {
+        let _ = repo;
+        self.name()
+    }
 
     // -- read --
     /// Finds the repository enclosing `path` and describes it.
@@ -73,6 +86,30 @@ pub trait GitBackend: Send + Sync {
     /// commit's text, so it stays cheap on a very large history. An unborn
     /// repository is `0`. Read-only; nothing to journal.
     fn count_commits(&self, repo: &RepoRef, opts: &LogOptions) -> Result<u64>;
+    /// Keeps git's commit-graph file (`objects/info/commit-graph`, the
+    /// single-file form libgit2 reads too) current: writes it with
+    /// `git commit-graph write --reachable --changed-paths` when it is
+    /// missing or a branch tip is not in it, and leaves a fresh one alone.
+    /// Respects `core.commitGraph = false` ([`CommitGraphOutcome::Disabled`])
+    /// and never races another writer's lock ([`CommitGraphOutcome::Busy`]).
+    /// The file is a cache git rebuilds at will: not journaled. Both backends
+    /// run system git (libgit2 cannot write the changed-path filters).
+    fn maintain_commit_graph(&self, repo: &RepoRef) -> Result<CommitGraphOutcome>;
+    /// What the repository Settings page shows about tuning (see
+    /// [`RepoTuning`]). Reads files only, except a one-time `git version
+    /// --build-options` per process.
+    fn repo_tuning(&self, repo: &RepoRef) -> Result<RepoTuning>;
+
+    /// The commits `ids`, each exactly as [`log`](GitBackend::log) gives it
+    /// (with `use_mailmap` as `LogOptions::use_mailmap`), in the order asked,
+    /// without walking history: what the targeted Log refresh puts on top of
+    /// the Log it holds. An id that is no commit is an error.
+    fn commit_nodes(
+        &self,
+        repo: &RepoRef,
+        ids: &[crate::domain::Oid],
+        use_mailmap: bool,
+    ) -> Result<Vec<crate::domain::CommitNode>>;
     fn diff(&self, repo: &RepoRef, target: DiffTarget) -> Result<Vec<FileDiff>>;
     /// The files [`diff`](Self::diff) lists for the same `target` - same
     /// paths, same statuses, same order - as cheaply as the backend can
@@ -1342,6 +1379,14 @@ pub trait GitBackend: Send + Sync {
     /// the global or system one), or `None` when unset. `key` must be on
     /// [`crate::repo_config::REPO_CONFIG_KEYS`] (`core.autocrlf`, `core.eol`).
     fn repo_config(&self, repo: &RepoRef, key: &str) -> Result<Option<String>>;
+
+    /// [`Self::repo_config`] of several keys, in order: what every refresh
+    /// reads (all of [`crate::repo_config::REPO_CONFIG_KEYS`]). The default
+    /// asks one key at a time; a backend that pays a process per question
+    /// answers them all from one read of the file.
+    fn repo_configs(&self, repo: &RepoRef, keys: &[&str]) -> Result<Vec<Option<String>>> {
+        keys.iter().map(|key| self.repo_config(repo, key)).collect()
+    }
 
     /// The entries of the repository-local config (`.git/config` only, not
     /// the global or system files) whose key starts, case-insensitively, with

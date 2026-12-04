@@ -31,8 +31,10 @@ pub(crate) fn probe(root: &Path) -> Result<(String, Oid)> {
     let mut lines = probe.lines();
     let git_dir = lines
         .next()
-        .ok_or_else(|| Error::Backend("rev-parse gave no git dir".into()))?
-        .to_string();
+        .ok_or_else(|| Error::Backend("rev-parse gave no git dir".into()))?;
+    let git_dir = crate::runner::host_path(git_dir)
+        .to_string_lossy()
+        .into_owned();
     let head = lines
         .next()
         .and_then(|l| Oid::from_hex(l.trim()))

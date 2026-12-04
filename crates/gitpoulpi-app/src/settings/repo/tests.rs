@@ -23,6 +23,7 @@ fn cx<'a>(
         template_external: false,
         summary_typing: None,
         workflow_patterns: &[],
+        tuning: None,
     }
 }
 
@@ -252,4 +253,121 @@ fn the_source_choice_can_become_the_own_list_or_reset() {
     );
     assert_eq!(prefs.conflict_base_branches.as_deref(), Some("main"));
     assert_eq!(source_choice(&config, &prefs), SourceChoice::Own);
+}
+
+fn tuning(entries: u64, builtin: bool) -> gitpoulpi_core::domain::RepoTuning {
+    gitpoulpi_core::domain::RepoTuning {
+        fsmonitor_builtin: builtin,
+        index_entries: Some(entries),
+        commit_graph: gitpoulpi_core::domain::CommitGraphState::Fresh,
+    }
+}
+
+fn has_target(rows: &[Row], field: RepoField) -> Option<Control> {
+    rows.iter()
+        .find(|r| r.target == Target::Repo(field))
+        .map(|r| r.control.clone())
+}
+
+#[test]
+fn the_git_page_shows_the_tuning_toggles_from_the_repository_config() {
+    let (config, prefs) = (Config::default(), RepoPreferences::default());
+    let (mut values, sparse, template): (RepoConfigValues, SparseState, TemplateDraft) =
+        Default::default();
+    values.insert("core.fsmonitor".into(), Some("true".into()));
+    let rows = git_rows(&cx(&config, &prefs, &values, &[], &sparse, &template));
+    assert_eq!(
+        has_target(&rows, RepoField::FsMonitor),
+        Some(Control::Toggle(true))
+    );
+    assert_eq!(
+        has_target(&rows, RepoField::UntrackedCache),
+        Some(Control::Toggle(false))
+    );
+    // The global upkeep switch, on by default.
+    let upkeep = rows
+        .iter()
+        .find(|r| r.target == Target::Global("git.commit_graph_maintenance"))
+        .expect("the commit-graph row");
+    assert_eq!(upkeep.control, Control::Toggle(true));
+}
+
+#[test]
+fn a_large_repository_with_a_tuning_option_off_gets_the_hint() {
+    let (config, prefs) = (Config::default(), RepoPreferences::default());
+    let (mut values, sparse, template): (RepoConfigValues, SparseState, TemplateDraft) =
+        Default::default();
+    let hint = msg::settings_git::tuning_hint(50_000);
+    let labels = |values: &RepoConfigValues, t: &gitpoulpi_core::domain::RepoTuning| {
+        let mut c = cx(&config, &prefs, values, &[], &sparse, &template);
+        c.tuning = Some(t);
+        git_rows(&c)
+            .into_iter()
+            .map(|r| r.label)
+            .collect::<Vec<_>>()
+    };
+    if !super::SUGGESTS_TUNING {
+        // Windows: the hint never shows, even for a large repository.
+        assert!(!labels(&values, &tuning(50_000, true)).contains(&hint));
+        return;
+    }
+    assert!(labels(&values, &tuning(50_000, true)).contains(&hint));
+    // Small: no hint.
+    assert!(!labels(&values, &tuning(9_000, true))
+        .iter()
+        .any(|l| l.starts_with(&hint[..10])));
+    // Both on: no hint.
+    values.insert("core.fsmonitor".into(), Some("true".into()));
+    values.insert("core.untrackedCache".into(), Some("true".into()));
+    assert!(!labels(&values, &tuning(50_000, true)).contains(&hint));
+    // No built-in monitor: the untracked cache alone decides.
+    values.insert("core.fsmonitor".into(), None);
+    assert!(!labels(&values, &tuning(50_000, false)).contains(&hint));
+}
+
+#[test]
+fn without_a_built_in_monitor_the_row_says_why_instead_of_a_toggle() {
+    let (config, prefs) = (Config::default(), RepoPreferences::default());
+    let (values, sparse, template): (RepoConfigValues, SparseState, TemplateDraft) =
+        Default::default();
+    let t = tuning(10, false);
+    let mut c = cx(&config, &prefs, &values, &[], &sparse, &template);
+    c.tuning = Some(&t);
+    let rows = git_rows(&c);
+    assert_eq!(has_target(&rows, RepoField::FsMonitor), None);
+    let row = rows
+        .iter()
+        .find(|r| r.label == msg::settings_git::FSMONITOR.get())
+        .unwrap();
+    assert_eq!(
+        row.control,
+        Control::Info(msg::settings_git::FSMONITOR_UNAVAILABLE.get().to_string())
+    );
+}
+
+#[test]
+fn the_tuning_toggles_write_true_or_remove_exactly_their_key() {
+    assert_eq!(
+        git_toggle_write(RepoField::FsMonitor, true),
+        Some(("core.fsmonitor".to_string(), Some("true".to_string())))
+    );
+    assert_eq!(
+        git_toggle_write(RepoField::FsMonitor, false),
+        Some(("core.fsmonitor".to_string(), None))
+    );
+    assert_eq!(
+        git_toggle_write(RepoField::UntrackedCache, true),
+        Some(("core.untrackedCache".to_string(), Some("true".to_string())))
+    );
+    assert_eq!(
+        git_toggle_write(RepoField::UntrackedCache, false),
+        Some(("core.untrackedCache".to_string(), None))
+    );
+    assert_eq!(git_toggle_write(RepoField::SkipHooks, true), None);
+    for (key, _) in [
+        git_toggle_write(RepoField::FsMonitor, true).unwrap(),
+        git_toggle_write(RepoField::UntrackedCache, true).unwrap(),
+    ] {
+        assert!(gitpoulpi_core::repo_config::check_repo_config_value(&key, "true").is_ok());
+    }
 }

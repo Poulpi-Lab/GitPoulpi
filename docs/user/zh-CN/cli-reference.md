@@ -159,7 +159,7 @@
 | `remote default [name]` | 显示或选择仓库的默认远程。 |
 | `clone <url> [--dest D] [--branch B] [--origin O] [--depth N] [--recurse-submodules] [--sparse DIR...] [--no-lfs]` | 克隆（除非加 `--no-lfs`，否则会下载 LFS 对象）。`--sparse` 只检出这些目录和根目录下的文件，完整历史仍会下载（参见[稀疏检出](getting-started.md#稀疏检出)）。 |
 | `sparse-checkout status`、`sparse-checkout set <dir>...`、`sparse-checkout add <dir>...`、`sparse-checkout disable` | 稀疏检出（cone 模式）：`status` 打印 `{ enabled, cone, dirs }`；`set` 替换显示的目录（必要时开启稀疏检出），`add` 保留当前目录，`disable` 重新检出所有文件。不写入日志：不会丢失任何内容，`disable` 会找回所有文件。 |
-| `repo-config show [key]`、`repo-config set <key> <value>`、`repo-config unset <key>` | 仓库本地的 `core.autocrlf`（`true`/`input`/`false`）和 `core.eol`（`lf`/`crlf`/`native`）：即设置 > Git 与编码所编辑的内容。可撤销。 |
+| `repo-config show [key]`、`repo-config set <key> <value>`、`repo-config unset <key>` | 仓库本地的 `core.autocrlf`（`true`/`input`/`false`）和 `core.eol`（`lf`/`crlf`/`native`），以及 `core.fsmonitor` 和 `core.untrackedCache`（`true`/`false`；设置会写入 `true` 或移除该键）：即设置 > Git 与编码所编辑的内容。可撤销。 |
 | `flow status`、`flow templates`、`flow detect` | 分支工作流（[指南](branching-workflows.md)）。`status`：每个分支按基础分支或主题分支（含类型）分类，并给出其父分支以及领先 / 落后父分支多少；`templates`：内置预设（不需要仓库）；`detect`：哪个模板适合这些分支，按得分排序，并给出找到的具体基础分支名。只读。 |
 | `flow config [--show-effective]`、`flow config show [--show-effective]` | 共享的 `.gitpoulpi/workflow.toml`，或生效的工作流（应用了个人覆盖项的该文件）。 |
 | `flow config init --template <t> [--write]`、`flow import --from git-flow\|git-town [--write]` | 输出某个模板的 TOML，或从 `gitflow.*` / `git-town.*` 设置读取出的工作流。`--write` 会创建 `.gitpoulpi/workflow.toml`，仅当它尚不存在时。 |

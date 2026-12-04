@@ -14,8 +14,8 @@
 
 use super::{Action, Btn, Control, Row, Target};
 use gitpoulpi_config::{
-    BaseList, BaseOrigin, Config, ConflictPreventionConfig, DefaultBackend, PullButtonMode,
-    PushBehavior, BASE_SOURCE_DEFAULT, BASE_SOURCE_LIST, BASE_SOURCE_OWN,
+    BaseList, BaseOrigin, Config, ConflictPreventionConfig, PullButtonMode, PushBehavior,
+    BASE_SOURCE_DEFAULT, BASE_SOURCE_LIST, BASE_SOURCE_OWN,
 };
 use gitpoulpi_core::domain::conflict_prevention::parse_base_globs;
 use gitpoulpi_core::domain::{normalize_sparse_dirs, LfsRepoStatus, MergeFastForward, SparseState};
@@ -58,6 +58,14 @@ pub enum RepoField {
     /// Git page: the remote at this index of the repository's remotes is an
     /// extra push target of new branches (`default_push_targets`).
     PushTarget(usize),
+    /// Git page: this repository's own main Git backend
+    /// (`git_backend.main` of `[preferences.git_backend]`; see
+    /// [`super::git_backend::repo_row`]).
+    GitBackend,
+    /// Git page: git's built-in file system monitor (`core.fsmonitor`).
+    FsMonitor,
+    /// Git page: git's untracked cache (`core.untrackedCache`).
+    UntrackedCache,
 }
 
 impl RepoField {
@@ -70,6 +78,35 @@ impl RepoField {
             _ => None,
         }
     }
+
+    /// The git config key an on/off row writes: on sets it to `true`, off
+    /// removes it ([`git_toggle_write`]).
+    pub fn git_toggle_key(self) -> Option<&'static str> {
+        match self {
+            RepoField::FsMonitor => Some(gitpoulpi_core::repo_config::CORE_FSMONITOR),
+            RepoField::UntrackedCache => Some(gitpoulpi_core::repo_config::CORE_UNTRACKED_CACHE),
+            _ => None,
+        }
+    }
+}
+
+/// What an on/off git config row asks the daemon to write: `(key, Some("true"))`
+/// when turned on, `(key, None)` (remove it) when turned off. GitPoulpi never
+/// writes `false`: off gives the repository back to the user's global git
+/// config. `None` for a row that is not one of these.
+pub fn git_toggle_write(field: RepoField, on: bool) -> Option<(String, Option<String>)> {
+    let key = field.git_toggle_key()?;
+    Some((key.to_string(), on.then(|| "true".to_string())))
+}
+
+/// Whether git reads `value` as true (`true`, `yes`, `on`, `1`, any case).
+fn git_true(value: Option<&str>) -> bool {
+    value.is_some_and(|v| {
+        matches!(
+            v.trim().to_ascii_lowercase().as_str(),
+            "true" | "yes" | "on" | "1"
+        )
+    })
 }
 
 /// The rows of these pages that are not plain config keys or repository
@@ -175,6 +212,8 @@ pub struct RepoCtx<'a> {
     /// The branching workflow's base branches as patterns
     /// ([`workflow_patterns`]); only the Conflict prevention page reads it.
     pub workflow_patterns: &'a [String],
+    /// The tuning facts the daemon read (`None`: not read yet).
+    pub tuning: Option<&'a gitpoulpi_core::domain::RepoTuning>,
 }
 
 // -- Git & encoding ----------------------------------------------------------
@@ -248,19 +287,7 @@ pub fn git_rows(cx: &RepoCtx) -> Vec<Row> {
     let prefs = cx.prefs;
     let git = &cx.config.git;
     let mut rows = vec![
-        Row::global(
-            msg::settings_git::DEFAULT_BACKEND.get(),
-            "general.default_backend",
-            Control::Choice {
-                options: vec!["git2".into(), "system".into()],
-                index: match cx.config.general.default_backend {
-                    DefaultBackend::Git2 => 0,
-                    DefaultBackend::System => 1,
-                },
-            },
-        )
-        .with_help(msg::settings_git::DEFAULT_BACKEND_HELP.get())
-        .with_warning(msg::settings_git::DEFAULT_BACKEND_WARNING.get()),
+        super::git_backend::repo_row(prefs),
         Row::global(
             msg::settings_git::PULL_MODE.get(),
             "git.pull_mode",
@@ -327,6 +354,12 @@ pub fn git_rows(cx: &RepoCtx) -> Vec<Row> {
             Control::Toggle(git.push_group_preflight),
         )
         .with_help(msg::settings_git::PUSH_GROUP_PREFLIGHT_HELP.get()),
+        Row::global(
+            msg::settings_git::COMMIT_GRAPH_MAINTENANCE.get(),
+            "git.commit_graph_maintenance",
+            Control::Toggle(git.commit_graph_maintenance),
+        )
+        .with_help(msg::settings_git::COMMIT_GRAPH_MAINTENANCE_HELP.get()),
         Row::heading(&msg::settings_git::repo_heading(cx.repo_label)),
         Row::repo(
             msg::settings_git::DEFAULT_ENCODING.get(),
@@ -362,6 +395,7 @@ pub fn git_rows(cx: &RepoCtx) -> Vec<Row> {
             msg::settings_git::CORE_EOL_HELP.get(),
         ),
     ];
+    rows.extend(tuning_rows(cx));
     // Extra push targets for new branches: a checkbox per remote.
     rows.push(Row::heading(msg::settings_git::DEFAULT_PUSH_TARGETS.get()));
     if cx.remote_names.is_empty() {
@@ -415,6 +449,64 @@ pub fn git_rows(cx: &RepoCtx) -> Vec<Row> {
             .with_help(msg::settings_git::INITIALIZE_LFS_FOR_THIS_REPOSITORY_HELP.get()),
         ]);
     }
+    rows
+}
+
+/// The file system monitor and untracked cache rows of the Git page, and the
+/// one-line hint above them when the repository is large and one of them is
+/// off. The monitor row says why it cannot be turned on with a git that has
+/// no built-in monitor (it is kept, so a key set by hand still shows).
+/// Whether the large-repository hint suggests the file system monitor and
+/// untracked cache. Not on Windows: measured there, both made a plain status
+/// slower, so the rows stay but nothing points to them.
+pub const SUGGESTS_TUNING: bool = !cfg!(windows);
+
+fn tuning_rows(cx: &RepoCtx) -> Vec<Row> {
+    use gitpoulpi_core::repo_config::{CORE_FSMONITOR, CORE_UNTRACKED_CACHE};
+    let value = |key: &str| cx.repo_config.get(key).and_then(|v| v.as_deref());
+    let fsmonitor = git_true(value(CORE_FSMONITOR));
+    let untracked = git_true(value(CORE_UNTRACKED_CACHE));
+    let builtin = cx.tuning.is_none_or(|t| t.fsmonitor_builtin);
+    // Where the help sends a libgit2 user: the Status row of the Git backend page.
+    let (page, operation) = (
+        msg::settings_backend::SECTION.get(),
+        msg::settings_backend::OP_STATUS.get(),
+    );
+    let mut rows = Vec::new();
+    if let Some(t) = cx.tuning.filter(|t| SUGGESTS_TUNING && t.is_large()) {
+        if (builtin && !fsmonitor) || !untracked {
+            rows.push(Row::plain(
+                &msg::settings_git::tuning_hint(t.index_entries.unwrap_or(0)),
+                Control::Info(String::new()),
+                Target::None,
+            ));
+        }
+    }
+    rows.push(if builtin || fsmonitor {
+        Row::repo(
+            msg::settings_git::FSMONITOR.get(),
+            RepoField::FsMonitor,
+            Control::Toggle(fsmonitor),
+        )
+        .live()
+        .with_help(&msg::settings_git::fsmonitor_help(page, operation))
+    } else {
+        Row::plain(
+            msg::settings_git::FSMONITOR.get(),
+            Control::Info(msg::settings_git::FSMONITOR_UNAVAILABLE.get().to_string()),
+            Target::None,
+        )
+        .with_help(msg::settings_git::FSMONITOR_UNAVAILABLE_HELP.get())
+    });
+    rows.push(
+        Row::repo(
+            msg::settings_git::UNTRACKED_CACHE.get(),
+            RepoField::UntrackedCache,
+            Control::Toggle(untracked),
+        )
+        .live()
+        .with_help(&msg::settings_git::untracked_cache_help(page, operation)),
+    );
     rows
 }
 

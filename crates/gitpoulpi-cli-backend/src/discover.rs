@@ -53,13 +53,15 @@ pub fn discover(path: &Path) -> Result<DiscoveredRepo> {
     let mut lines = raw.lines();
     let is_bare = lines.next().unwrap_or("false").trim() == "true";
     let _is_inside_work_tree = lines.next().unwrap_or("false").trim() == "true";
-    let git_dir = PathBuf::from(lines.next().unwrap_or("").trim());
+    // Paths as git printed them: through a runner (git in WSL), as this
+    // machine names them.
+    let git_dir = crate::runner::host_path(lines.next().unwrap_or("").trim());
     let toplevel = lines.next().unwrap_or("").trim().to_string();
 
     let root = if is_bare || toplevel.is_empty() {
         git_dir.clone()
     } else {
-        PathBuf::from(toplevel)
+        crate::runner::host_path(&toplevel)
     };
     if root.as_os_str().is_empty() {
         return Err(Error::RepoNotFound(path.to_path_buf()));
@@ -74,7 +76,7 @@ pub fn discover(path: &Path) -> Result<DiscoveredRepo> {
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
-        .map(|s| absolutize(&root, Path::new(&s)));
+        .map(|s| absolutize(&root, &crate::runner::host_path(&s)));
     let is_worktree = match common {
         Some(common) => !same_path(&common, &git_dir),
         None => false,

@@ -135,8 +135,10 @@
 | **默认浏览文件夹** | “浏览”打开的位置。为空时：你上次使用的文件夹，否则为你的主文件夹。 |
 | **仓库数据位置** | GitPoulpi 存放各仓库自身数据的位置（`session.per_repo_state_dir`）：**在 .git 内**（默认：工作区里不会多出任何东西，所有 worktree 共用）、**在工作区内**（一个 `.gitpoulpi` 文件夹；要提交团队共用的 `workflow.toml` 时需要这样）或 **在我的用户数据文件夹中**（仓库之外）。旧版本留下的 `.gitpoulpi` 文件夹会在第一次需要时被移到新位置，并在清空后删除；git 跟踪的文件（已提交的 `workflow.toml`）绝不会被移动或删除，仍然可读。 |
 | **默认分支名** | 你用“初始化”创建的仓库的第一个分支。为空时：由 git 决定。它不会重命名任何已有分支。 |
+| **立即显示引用的变化** | 默认关闭（`general.optimistic_display`，立即生效）。开启后，删除、重命名、创建或快进（fast-forward）分支，以及创建、移动或删除标签，会在操作完成之前就显示结果：标签立即消失、移动或出现，并以斜体绘制为待定状态，直到真正的结果到来。如果操作失败，Log 和引用窗格会回到真实状态，状态栏会说明预先显示的更改已被撤回。引用处于待定状态时，针对它的其他操作（checkout、merge、push 该标签等）不会发出：状态栏会说明它在等待哪个操作。 |
 | **日志级别**、**日志文件保留时长**、**单个日志文件的最大大小** | 活动日志背后的应用程序日志：记录的最详细的级别（`log.level`）、文件保留多久（一个整数加一个单位，天、周、月或年，在同一行：点击数字即可输入，上下键步进，Tab 移到单位，Enter 打开它的列表；最多 10 年，默认 1 周，`log.retention_days` 和 `log.retention_unit`）以及一天的文件轮转的大小（一个数字加 MiB 或 GiB，1 MiB 到 1 GiB，`log.max_file_mb` 和 `log.max_file_unit`）。 |
 | **显示操作耗时**、**扩展日志** | 活动日志的“Git 操作”标签页：每个操作的耗时（`log.timings`，默认开启），以及后台工作，即刷新和自动 fetch（`log.extended`，默认关闭）。参见[出错时](troubleshooting.md#活动日志)。 |
+| **在活动日志中显示 git 耗时** | 窗口发起的每一次 git 调用，连同执行它的后端（libgit2 或系统 git）、每个 git 进程及其参数、它所属的操作和耗时，以及从操作应答到重绘的时间（`log.git_timings`，默认关闭，立即生效）。用于在同一台机器上比较不同后端或设置。参见[出错时](troubleshooting.md#活动日志)。 |
 | **启用撤销**、**撤销历史深度**、**记录在 GitPoulpi 之外所做的更改** | **撤销历史** 组。开启或关闭撤销，并设置它保留多少次操作（默认 100，`0` 表示不限）。关闭撤销会在确认后清除撤销历史。最后一项还会记录 shell 或代理对分支、tag、stash 和 HEAD 所做的操作。参见[撤销与重做](undo-redo.md)。 |
 
 命令面板命令 **应用：更改语言…**（`Ctrl+N l`）会打开同一份语言列表。在其中，高亮的语言会实时预览；`Enter` 保留，`Esc` 恢复之前的语言。
@@ -426,7 +428,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 | **图中懒加载 commit** | 开启：滚动到已加载的最旧 commit 时，会在后台加载更多。关闭：Log 停在初始的 commit 处。 |
 | **每次懒加载 commit 数** | 一次后台加载获取多少个 commit。 |
 | **图中最大 commit 数** | 懒加载在此数量处停止。`0` 表示不限。每个 commit 约占用 300 字节内存。 |
-| **统计 commit 总数的方式** | 状态栏中 `已加载 / 总数` 的总数是如何得出的（`log.commit_count`，下拉列表，立即生效）：**System git** 运行一个 `git rev-list --count` 进程（默认，通常最快）；**libgit2** 在 GitPoulpi 内部统计，不启动进程，适用于杀毒软件会扫描每条命令、让每次 git 调用都变慢的机器；**关闭** 从不统计，只显示已加载的 commit。 |
+| **统计 commit 总数的方式** | 状态栏中 `已加载 / 总数` 的总数是如何得出的（`log.commit_count`，下拉列表，立即生效）：**System git** 运行一个 `git rev-list --count` 进程（默认，通常最快）；**libgit2** 在 GitPoulpi 内部统计，不启动进程，适用于启动进程很慢的机器；**关闭** 从不统计，只显示已加载的 commit。 |
 | **通过 .mailmap 显示作者** | Log、blame 和文件历史会按仓库 `.mailmap` 所指定的名字显示每位作者（`log.use_mailmap`，开关，默认开启，立即生效）。已存储的 commit 绝不会被改动。关闭则显示 commit 时的原始名字。见 `history-rewrite.md` 的*身份标签页*。 |
 
 ### Diff 与编辑器
@@ -477,6 +479,23 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 **编辑器**标签页是与[打开方式](open-in.md)相同的一个[列表](#列表)：每个编辑器有 **标签**、**命令**、变量色块 `${file}` `${dir}` `${name}` `${repo}` 和 **用示例图像测试**；**+ 添加 ▾** 提供预设和**自定义**，**恢复检测到的默认值**会重置列表。在你编辑之前，该列表包含这台机器上已安装的编辑器和系统默认应用。每项更改立即生效。
 
+### Git 后端
+
+由哪种实现完成 git 的工作（`gitpoulpi ui show settings git-backend`；`config.toml`
+中的 `[git_backend]`）。每项更改都从下一个操作起生效：无需重启任何守护进程。
+
+| 选项 | 作用 |
+|---|---|
+| **主后端** | **libgit2**（默认）在 GitPoulpi 内部工作，大多数读取都不启动进程；它无法做得与 git 完全一致的工作，仍会交给系统 git。**系统 git** 运行你电脑上安装的 `git` 程序。**恢复默认** 会回到 libgit2（并清除旧的 `general.default_backend`）。 |
+| **commit 总数** | 只读：状态栏如何统计 commit，在 [日志与图](#日志与图) 页面上选择（**commits 总数的统计方式**）。 |
+| **两个后端都能执行的操作** | 每类一行：打开和创建仓库、状态、日志与图、diff、blame、文件内容和树、分支/标签/远程列表、冲突列表与预测、stage 和 unstage、commit、分支、标签、reset、reword 和 amend、仓库设置和远程 URL、撤销快照。每行可选 **继承主后端**（默认）、**libgit2** 或 **系统 git**；选择 **继承主后端** 即重置该行。行下方的说明会指出 libgit2 因为会做错而仍把工作交给系统 git 的情况（LFS 仓库、commit 钩子、完成 merge、文件筛选、按 hunk stage、mixed 和 hard reset 等）：无论你怎么选，这一点都不变。**重置所有操作** 会把每一行都改回继承主后端。 |
+| **只有系统 git 能执行的操作** | 以灰色列出，标为 **仅系统 git**，并各附原因：网络（fetch、pull、push、clone）、checkout、merge、rebase、cherry-pick 和 revert、stash、worktree、子模块、历史改写和 commit 拆分、Git LFS、补丁和部分丢弃、文件历史、patch-id 等价、添加/重命名/移除远程、解决冲突、稀疏检出、忽略/属性/行尾、中断的操作与恢复。 |
+
+仓库可以在自己的 [Git 与编码](#仓库专属git-与编码) 页面上选择自己的主后端。
+`gitpoulpi config set git_backend.main system-git` 和
+`gitpoulpi config set git_backend.operations.status libgit2` 可在命令行完成同样的事
+（智能体也可以通过 MCP 的 `config_set` 工具完成）。
+
 ### 冲突预防
 
 主动冲突检测的全局部分（`gitpoulpi ui show settings conflict-prevention-global`）；仓库自己的页面是[仓库专属：冲突预防](#仓库专属冲突预防)。命令面板的 **冲突：编辑基础分支列表…** 会打开此页。
@@ -493,13 +512,16 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 | 选项 | 作用 |
 |---|---|
-| **Git 后端** | `git2`（libgit2，默认）或 `system`（你已安装的 `git`）。全局。对更改之后启动的守护进程生效。 |
+| **Git 后端** | 此仓库自己的主 Git 后端：**（继承）**（[Git 后端](#git-后端) 页面的主后端）、**libgit2** 或 **系统 git**。它也优先于在 Git 后端页面上为各操作所做的选择；只有系统 git 能做的事，以及 libgit2 会做错的事，仍使用系统 git。从下一个操作起生效（`repo-state.toml` 中的 `[preferences.git_backend]`）。 |
 | **Pull 按钮** | Pull 按钮的行为：merge（可能时快进）、仅快进，或 rebase。全局。`▾` 菜单中的各项不会改变它。 |
 | **Push 按钮** | **直接** 立即 push；**询问** 先显示远程菜单。全局。 |
 | **push 前检查每个远程** | 默认开启（`git.push_group_preflight`）。在 push 有额外 push 目标的分支之前，先查看每个远程（一次快速查询，仅当该远程有差异时才从中下载），这样第三个远程上的问题会在第一次 push 开始之前就显示出来。关闭后：依次向每个远程 push，并报告结果。全局。 |
+| **保持 commit-graph 文件最新** | 默认开启（`git.commit_graph_maintenance`）。当每个已打开仓库的 git commit-graph 文件（`objects/info/commit-graph`）缺失或落后于分支时（有新 commit 之后、fetch 之后），GitPoulpi 会写入它：在后台进行，在读取仓库几秒之后，以低优先级，一次一个仓库，并且绝不在其他程序写入它时进行。之后图、commit 总数和文件历史都会读取这个文件，而不是逐个读取 commit，这在大型仓库中效果明显（见[性能预算](../../developer/perf-budgets.md)的“Repository tuning”）。设置了 `core.commitGraph = false` 的仓库不受影响。关闭后：GitPoulpi 从不写入该文件（git 自己的 `gc` 仍可能写入）。全局。 |
 | **Merge fast-forward** | 当分支本可直接 fast-forward 时，你发起的 merge 怎么做：**never**（默认）始终生成 merge commit，**allowed** 可能时 fast-forward（git 自己的默认行为），**only** 只 fast-forward，否则拒绝。全局（`git.merge_fast_forward`）；仓库可在其 [Merge 选项](#仓库专属merge-选项)页中覆盖它。 |
 | **默认编码** | 用于显示 **不是有效 UTF-8** 的文本的编码：文件内容、blame、diff 和 commit 消息。该页有一个全局行和一个此仓库的行；仓库行优先。有效的 UTF-8 绝不会被重新解码，stage 也绝不会重新编码任何内容。 |
 | **core.autocrlf**、**core.eol** | 此仓库自己的 git 设置。该行会把 `core.autocrlf` 或 `core.eol` 写入仓库的 git 配置。**（继承）** 会移除仓库的值，于是你的全局 git 配置生效。`Ctrl+Z` 恢复之前的值。对应的 CLI 命令是 `gitpoulpi repo-config`。 |
+| **文件系统监视器（core.fsmonitor）** | 此仓库自己的 git 设置。开启后会在仓库的 git 配置中写入 `core.fsmonitor = true`：git 会启动其内置的文件系统监视器，这是一个告诉 git 哪些文件发生了变化的小型后台进程，这样 git status 就不必扫描整个工作区。关闭会移除该键（你的全局 git 配置重新生效）；没有这个开关，GitPoulpi 绝不会写入它。GitPoulpi 移除 worktree 时，会先停止该 worktree 的监视器。需要带内置监视器的 git（Windows 和 macOS 上为 2.36 或更高版本；Linux 上为包含它的构建，`git version --build-options` 会列出 `feature: fsmonitor--daemon`）；使用其他 git 时，该行会显示不可用。libgit2 既不读取此键，也不读取未跟踪文件缓存：它们只在由系统 git 执行状态查询时加快速度（[Git 后端](#git-后端)，**状态**）。`Ctrl+Z` 恢复之前的值。 |
+| **未跟踪文件缓存（core.untrackedCache）** | 此仓库自己的 git 设置。开启后写入 `core.untrackedCache = true`：状态查询会记住哪些文件夹里没有新文件，不再重复搜索它们。有没有监视器都能用。关闭会移除该键。`Ctrl+Z` 恢复之前的值。当仓库跟踪 10,000 个或更多文件、而这两项之一处于关闭状态时，它们上方会有一行提示说明这一点；Windows 除外，因为测量表明在 Windows 上这两项都会让普通的状态查询变慢。对应的 CLI 命令是 `gitpoulpi repo-config set core.fsmonitor true`（移除用 `unset`）。 |
 | **新分支的额外 push 目标** | 仅限此仓库：在这个标题下，仓库的每个远程各有一个复选框。勾选的远程会成为每个新分支的额外 push 目标（除其 upstream 之外），时间点是该分支首次获得 upstream 时（首次设置它的 push，或从远程分支创建的分支）。这个选择会复制到分支自己的 `gitpoulpi-push-to` 键中，所以已存在的分支不会改变：请在它们 Refs 行的 **远程** 徽标上（或在该行按 `u`）编辑。保存在仓库的数据中（`repo-state.toml` 里的 `default_push_targets`）。 |
 | **Git LFS** | 在界面中显示 Git LFS。参见 [Git LFS](lfs.md)。 |
 | **在 pull 和 push 之前安装 LFS 过滤器** | 在 pull 或 push 之前，当仓库使用 LFS 而其过滤器缺失时，运行 `git lfs install --local`。 |

@@ -162,6 +162,8 @@ pub enum SettingsPage {
     DiffEditor,
     OpenIn,
     Images,
+    /// Which implementation answers each family of git operations.
+    GitBackend,
     KeyboardMouse,
     /// The user's named action sequences.
     Sequences,
@@ -194,7 +196,7 @@ pub enum SettingsPage {
 
 impl SettingsPage {
     /// The page ids: the sidebar's order, then the legacy aliases.
-    pub const IDS: [&'static str; 29] = [
+    pub const IDS: [&'static str; 30] = [
         "general",
         "launcher",
         "sync",
@@ -210,6 +212,7 @@ impl SettingsPage {
         "diff-editor",
         "open-in",
         "images",
+        "git-backend",
         "conflict-prevention-global",
         "git-encoding",
         "repo-ai",

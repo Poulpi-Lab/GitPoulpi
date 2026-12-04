@@ -108,6 +108,12 @@ arquivos em conflito volta; abra o próximo arquivo você mesmo.
 
 ![Depois de Salvar e marcar resolvido: o aviso diz "Merge em andamento, 1 arquivo em conflito", orbit.rs passou para Arquivos staged e logo.bin é o único arquivo que resta em Arquivos unstaged, marcado com um ! vermelho](../images/conflict-file-resolved.png)
 
+Enquanto um merge está parado (em conflitos, ou depois de `git merge --no-commit`),
+o campo da mensagem de commit contém a mensagem de merge do git, como
+`Merge branch 'feature'`, pronta para editar. Ele só é preenchido quando o campo está
+vazio: uma mensagem que você digitou é mantida. Abortar o merge limpa a mensagem se
+você não mexeu nela.
+
 Quando não
 sobra nenhum arquivo, o aviso oferece **Commit do merge** (ou **Continuar** para um
 cherry-pick, um revert ou um rebase) e **Abortar merge**, que pergunta antes: ele

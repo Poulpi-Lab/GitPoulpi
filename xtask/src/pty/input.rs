@@ -264,7 +264,9 @@ impl Terminal {
                 pixel_height: 0,
             })
             .map_err(|e| Error::Pty(e.to_string()))?;
-        self.lock().parser.set_size(rows, cols);
+        self.lock()
+            .parser
+            .set_size(super::vt_size(rows), super::vt_size(cols));
         self.cols = cols;
         self.rows = rows;
         Ok(())

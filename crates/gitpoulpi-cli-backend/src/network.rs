@@ -440,7 +440,7 @@ fn merge_heads(repo: &RepoRef) -> Vec<String> {
     else {
         return Vec::new();
     };
-    let path = repo.root.join(path.trim());
+    let path = repo.root.join(crate::runner::host_path(path.trim()));
     let Ok(text) = std::fs::read_to_string(path) else {
         return Vec::new();
     };

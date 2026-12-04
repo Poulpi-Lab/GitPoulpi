@@ -366,6 +366,10 @@ pub(crate) fn ref_pill_spans(
     if first.checked_out {
         style = style.add_modifier(Modifier::BOLD);
     }
+    // Shown in advance (`general.optimistic_display`): drawn as pending.
+    if crate::pending_refs::is_pending(first.kind, &first.name, first.combined_remote) {
+        style = crate::pending_refs::style(style);
+    }
     let mut spans = vec![Span::styled(label, style)];
     if let (Some(badge), Some(targets)) = (remotes, first.multi_remote.as_deref()) {
         let tint = crate::multi_remote_badge::color(crate::multi_remote_badge::health(targets));

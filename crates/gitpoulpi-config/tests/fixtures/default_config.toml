@@ -35,6 +35,7 @@ undo_depth = 100
 undo_enabled = true
 journal_outside = true
 conflict_detection = true
+optimistic_display = false
 
 [ui]
 language = "auto"
@@ -142,6 +143,28 @@ pull_mode = "merge"
 push_behavior = "direct"
 push_group_preflight = true
 merge_fast_forward = "never"
+commit_graph_maintenance = true
+
+[git_backend]
+wsl_distro = ""
+
+[git_backend.operations]
+repository = "inherit"
+status = "inherit"
+log = "inherit"
+diff = "inherit"
+blame = "inherit"
+files = "inherit"
+refs = "inherit"
+conflicts = "inherit"
+stage = "inherit"
+commit = "inherit"
+branches = "inherit"
+tags = "inherit"
+reset = "inherit"
+reword = "inherit"
+config = "inherit"
+snapshots = "inherit"
 
 [mcp]
 enabled = true
@@ -305,6 +328,7 @@ max_file_mb = 5
 max_file_unit = "auto"
 timings = true
 extended = false
+git_timings = false
 commit_count = "system-git"
 use_mailmap = true
 

@@ -15,8 +15,9 @@ use super::*;
 /// `None` is a part the scope left out (nothing was read, so nothing moved).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(super) struct PartHashes {
-    /// The status is read by every refresh.
-    pub(super) status: u64,
+    /// The status, `None` for a refresh whose scope cannot have changed it
+    /// (`STATUS_SCOPE`).
+    pub(super) status: Option<u64>,
     /// Which local branch HEAD is on and where it points. Part of the refs read.
     pub(super) head: Option<u64>,
     pub(super) worktrees: Option<u64>,
@@ -121,8 +122,7 @@ impl SummaryTracker {
         let reads = outcome.read_hashes;
         let first = !self.seen;
         self.seen = true;
-        let working_tree = self.parts.status != new.status || first;
-        self.parts.status = new.status;
+        let working_tree = step(&mut self.parts.status, new.status) || first;
         RefreshSummary {
             first,
             working_tree,

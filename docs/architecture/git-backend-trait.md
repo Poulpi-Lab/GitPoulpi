@@ -11,13 +11,120 @@ default methods, so it is explicit and in one file. Nothing reads this
 document at runtime; `GitBackend::name()` (`"git2"` / `"system"`) replaced the
 old `CapabilitySet`. Update the matrix when a dispatch changes.
 
+**Routing per operation family (Settings > Git backend).** A daemon does not
+serve from one implementation: `gitpoulpi_daemon::backend::RoutedBackend`
+holds a `Git2Backend` and the `SystemGitBackend` it decorates (one shared
+instance) and sends each method to one of them by its `OperationFamily`
+(`gitpoulpi_config::schema::git_backend`), as chosen by `[git_backend]` in
+`config.toml` and a repository's `[preferences.git_backend]`, re-read when
+their file changes (`RECHECK`, a `stat` each). The method-to-family table is
+the `routed!` block in `crates/gitpoulpi-daemon/src/backend.rs`. Routing never
+bypasses the matrix below: a family routed to libgit2 reaches `Git2Backend`,
+whose correctness fallbacks (LFS, hooks, sequencer commits, path filters)
+still hand those cases to system git; the families libgit2 does not implement
+(`OperationFamily::LOCKED`) always go to system git. A new trait method needs a
+family in the `routed!` block (the impl does not compile without it), and a
+new libgit2-native operation a family that is not locked. A locked family
+goes to a kind that runs a git program (`BackendKind::is_git_program`): the
+main backend when it is one (system git or git in WSL), else system git. Every
+routed call records a `gitpoulpi_core::route_tag::RouteTag` (family id, kind id:
+`libgit2`, `system-git`, `wsl`) on the calling thread for code that times git
+calls to read with `route_tag::take()`. The contract suite also runs against a
+router with half the families forced the other way
+(`crates/gitpoulpi-daemon/tests/contract_routed.rs`).
+
+## Git in WSL: one implementation, another place to run git
+
+`BackendKind::Wsl` (Windows only) is not a third implementation: it is
+`SystemGitBackend::with_runner(WslRunner)`. Every git command of
+`gitpoulpi-cli-backend` is built by `process::git` / `git_async`; with no runner
+it is the local process it always was (`exec::GitCommand::Local`, a plain
+`std::process::Command`), with a runner it is a `runner::GitRequest` (arguments,
+working directory, variables to set and remove, which pipes) run by
+`runner::GitRunner::spawn`, which hands back stdin/stdout/stderr and an exit
+status in the shape of `std::process::Child`. So every operation, its parsing and
+its typed errors exist once.
+
+- **How the runner reaches a free function.** The operations only receive a
+  repository root. `SystemGitBackend` makes its runner current for each call: a
+  thread-local scope in every synchronous trait method (`runner::enter`), a
+  task-local one around every async method (`runner::scope_async`); the
+  innermost wins, so a local backend's call inside a WSL call stays local.
+  Within one call git is only started on the calling thread or the calling
+  future (helper threads only move bytes): a new operation that starts git from
+  a thread of its own must carry the runner there. Process-wide caches of git
+  facts (`git_version`, the LFS config fast path) ask the runner first;
+  `tuning::builtin_fsmonitor` is cached per kind of git. The kept
+  `cat-file --batch-command` (`kept.rs`) is started like any command, so
+  through the runner, and is replaced when a request comes under another
+  runner (or none); its calls are traced as `wsl, kept running`.
+- **One `wsl.exe` per daemon and distribution** (`RoutedBackend` keeps one WSL
+  slot per `git_backend.wsl_distro`, made on first use). It runs our helper
+  (`cli-backend/src/wsl/helper_main.rs`, standard library only) which reads
+  binary frames (`wsl/frame.rs`: `SPAWN` with argv, cwd, env, pipes; `STDIN`,
+  `STDIN_CLOSE`, `KILL`; back `STDOUT`, `STDERR`, `EXIT`, `SPAWN_ERROR`) and
+  runs each git in its own session (`setsid`: a process group to kill, and no
+  controlling terminal, so a prompt fails instead of stopping the process),
+  concurrently. A broken pipe fails the
+  waiting calls and the next command starts a new `wsl.exe` (a failed start is
+  retried after 5 s); when the daemon ends the pipe closes and the helper kills
+  what still runs.
+- **The helper** is built by `cli-backend/build.rs` with `rustc` alone for
+  `x86_64-unknown-linux-musl` (static, linked by the toolchain's `rust-lld`),
+  embedded in the Windows build and copied to
+  `~/.cache/gitpoulpi/wsl-helper-<hash>` on first use. Chosen over a POSIX `sh`
+  loop, which cannot multiplex several processes' binary stdin/stdout/stderr
+  over one pipe, and over Perl or Python, which not every distribution has. A
+  Windows build without that target still builds and reports `HelperNotBuilt`.
+- **Paths** (`wsl/paths.rs`): `C:\x` <-> `/mnt/c/x` (the automount root asked
+  once with `wslpath -u C:\`), `\\wsl.localhost\<distro>\x` / `\\wsl$\...` <->
+  `/x`; another distribution or a share is `WslUnavailableReason::PathUnreachable`.
+  Arguments are mapped only when an argument is wholly an absolute Windows path
+  (or `--opt=<path>`), never the value after `-m` nor the values `git config`
+  and `git remote` write (the config is shared with Windows tools; a `--file`
+  is still mapped); `-c key=value` values (except a `url.*.insteadOf`) and
+  variables have the Windows paths inside them mapped (a helper program, a key
+  file, `GIT_INDEX_FILE`, the rebase todo). Paths git prints are mapped back
+  where the backend parses them (`runner::host_path`: `rev-parse` dirs,
+  `worktree list`, `--git-path`, `lfs.storage`, `.git` files of worktrees), and
+  `/mnt/<drive>/` paths in messages for reading.
+- **Traps handled**: Git for Windows's `core.autocrlf`/`core.eol` (system or
+  global config, invisible to git in WSL) are handed over as git in WSL's
+  *system* config (`GIT_CONFIG_SYSTEM`, a file that includes `/etc/gitconfig`
+  first) for working trees on a Windows drive, so WSL's own and the repository's
+  config still win and both gits see the same files. The index records
+  different stat data on each side, so a repository split between WSL and a
+  Windows kind re-hashes every file on each switch: `gitpoulpi_config::mixes_wsl`
+  drives a Settings warning and one log warning per repository; and the commands
+  that trust those details without a refresh (`reset --keep`, `read-tree -m -u`,
+  `sparse-checkout`) refuse files as "not uptodate", so `process::git` runs
+  `update-index -q --refresh` before them under a runner. A remote URL that is
+  a Windows path would be read as an ssh host (`C:`): every network command gets
+  `-c url.<WSL path>.insteadOf=<Windows path>` (and the `file:///C:/` form Git
+  LFS derives) for each such `remote.*.url`/`pushurl` (`windows_remote_urls`). Hooks run in
+  Linux, LFS needs `git-lfs` in the distribution (the probe goes through the
+  runner), SSH uses the distribution's keys and agent.
+- **Errors** are typed: `Error::WslUnavailable { reason }` (not installed, no
+  distribution, distribution missing, git missing or older than 2.34, helper not
+  built, path unreachable, helper broken), carried inside the `io::Error` of a
+  failed spawn (`runner::RunnerUnavailable`) and turned typed by
+  `process::spawn_failed`.
+- **Tests**: `crates/gitpoulpi-cli-backend/tests/contract_wsl.rs` runs the whole
+  contract suite through the runner: on Linux/macOS over the real helper loop
+  served in process (no path translation), on Windows against real WSL when
+  `GITPOULPI_TEST_WSL` is set (the fixtures are made by Git for Windows, so
+  that run also covers sharing a repository between the two sides; the checks
+  a shared repository cannot pass are skipped with their reason, `cross_side`).
+  Path mapping, framing and detection parsers have unit tests on every
+  platform.
+
 ## Capability matrix (`Git2Backend`)
 
 | Operation | Dispatch | Why |
 |---|---|---|
 | status, diff, diff_files, diff_paths | Native; system git in an LFS repo for working-tree/index diffs | libgit2 has no LFS clean filter (see below) |
 | log | Native; system git when `LogOptions::paths` is non-empty | git's history simplification for a pathspec has no libgit2 equivalent; a hand-rolled revwalk filter returns a different commit list on merges |
-| count_commits | Delegated | Always system git: `rev-list --count` reads the commit-graph file, a libgit2 revwalk does not (50,000 commits: 12 ms vs 213 ms). |
+| count_commits | Delegated | Always system git: `rev-list --count` uses the commit-graph file (generation numbers, no object read), a libgit2 revwalk does not gain from it (50,000 commits with the file: 20 ms vs 240 ms; libgit2 1.9 has a reader for the single file in its walk, measured no faster, see perf-budgets.md "Repository tuning"). |
 | refs, remotes, stashes, resolve, read_blob, read_blob_bytes, list_tree, blame, commit_stats, worktrees, submodules, discover, init | Native | |
 | journal plumbing: ref_snapshot, update_refs, index_tree/index_restore, snapshot_create/restore, path_hashes, config_section | Native | the undo journal calls them around every operation; they must cost no process |
 | reflog, blob_bytes | Native (`Repository::reflog`, `find_blob`) | the system backend reads `logs/<ref>` (found with `git rev-parse --git-path`, so linked worktrees work) and `git cat-file blob`; both parse the same file, so `old`, `new`, committer, time and message are identical. A ref without a reflog (a deleted branch) is an empty page. A reftable repository has no such file (and libgit2 cannot open it): both backends read it with `git log -g` (`reflog_via_git`, `old` taken from the next older entry), pinned by `check_reflog_and_lost_commits_in_a_reftable_repository`. The outside-operations and read-cache fingerprints stat `reftable/` too |

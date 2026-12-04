@@ -51,7 +51,7 @@ The sections below say which file each one is in. Examples that show a table
 | Another folder | `GITPOULPI_CONFIG_DIR=<dir>` moves the whole config folder (the files, `sessions/`, the daemon port files): a portable install, a test, or an agent kept away from your own settings. |
 | Precedence | built-in default, then `config.toml` (`tui.toml` for the keys it owns), then the `GITPOULPI_*` variable, then a command-line flag. Highest wins. A wrong value (a misspelled choice in the file, a bad variable) is an error, never silently ignored. |
 | Variables | Uppercase the key and turn dots into underscores: `general.auto_prune` is `GITPOULPI_GENERAL_AUTO_PRUNE`. Only for keys GitPoulpi actually reads (not the ones marked *not used* below, nor lists such as `ui.log_columns_hidden`). |
-| Flags | `--backend git2\|system` overrides `general.default_backend` for a daemon that command starts. |
+| Flags | `--backend git2\|system` sets the main Git backend (`git_backend.main`) of a daemon that command starts, whatever the files say. |
 | Tokens and keys | Never in this file. Hosting tokens and AI API keys go to your system credential helper (Git Credential Manager, libsecret / `pass`, Keychain); the file only holds a reference (`token_ref`). Without a helper, saving a token fails with a message and the token lasts for the session only. |
 
 ```
@@ -73,7 +73,7 @@ applies at once (or at the next refresh, fetch or Settings close).
 
 | Key | Default | Values and effect |
 |---|---|---|
-| `general.default_backend` | `"git2"` | `git2` (libgit2, falling back to the `git` program for staging, merge, rebase, stash and network) or `system` (the installed `git` only). A running daemon keeps its backend: **restart** it (`gitpoulpi daemon restart`). |
+| `general.default_backend` | `"git2"` | The older spelling of the main Git backend: `git2` or `system`. Still read when `git_backend.main` is not set (and its variable or `--backend` still win over a `git_backend.main` in the file). Settings writes `git_backend.main` and removes this key. See [`[git_backend]`](#git_backend-which-implementation-does-the-git-work). |
 | `general.auto_stash` | `"ask"` | When local changes block a checkout, pull, merge or rebase: `ask` (a dialog in the TUI; the CLI and MCP fail and name `--autostash`), `always` (stash, run, pop) or `never` (refuse). See [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | The auto-stash also takes untracked files. |
 | `general.initial_commits_in_graph` | `5000` | Commits the Log loads first (at least 500). Higher costs memory and drawing time on huge repositories. |
@@ -91,6 +91,7 @@ applies at once (or at the next refresh, fetch or Settings close).
 | `general.keep_submodules_up_to_date` | `false` | After a checkout or pull, `git submodule update --init --recursive` when a submodule is out of step. See [Submodules](submodules.md). |
 | `general.default_branch_name` | `"main"` | First branch of a repository created with Init; empty lets git decide. Renames nothing. |
 | `general.delete_orig_files_after_merge` | `false` | After a merge that lands, delete the `*.orig` backup files. |
+| `general.optimistic_display` | `false` | "Show ref changes at once": a branch delete, rename, create or fast-forward and a tag create, move or delete show their expected result at once (the pill gone, moved or added, in italics as pending) until the real refs arrive; a failed action is taken back and the status line says so. An action on a pending ref is refused with the reason until then. Applies live. |
 | `general.remember_tabs` | `true` | Reopen last session's tabs. Off, a launch inside a repository opens only that repository, and a launch outside one opens only Home. **Restart.** |
 | `general.radar_enabled` | `true` | The [Radar](radar.md): its tab, palette commands, `Alt+R` and its background fetching. Off hides all of it and nothing is fetched for it. Applies at once; not shown in a build without the `radar` feature. |
 | `general.startup_tab_in_repo` | `"current-repo"` | The tab a start opens on when the folder it starts in is inside a repository: `"current-repo"` (that repository's tab, opened if needed), `"last"` (the tab that was active at the last quit), `"home"` or `"radar"`. A repository given with `--repo` always opens its own tab. `"last"` is Home with `remember_tabs` off or when nothing is remembered; `"radar"` is Home when the Radar is off or not built. Read once at startup; needs a restart. |
@@ -333,14 +334,94 @@ The merge conflict editor ([Resolving merge conflicts](merge-conflicts.md)). Set
 | `git.pull_mode` | `"merge"` | What Pull (button, `Ctrl+G p`, `Git: Pull`) does: `merge` (fast-forward when possible), `ff_only`, `rebase`. Always passed to git explicitly. The old `fetch_all` reads as `merge`. |
 | `git.push_behavior` | `"direct"` | `direct` pushes to the default remote; `ask` shows the remote menu first. |
 | `git.push_group_preflight` | `true` | Before pushing a branch to several remotes, check every target first (`ls-remote`, plus a fetch of that remote only when it differs), so a problem on a later remote is found before the first push. |
+| `git.commit_graph_maintenance` | `true` | Keep git's commit-graph file (`objects/info/commit-graph`, the single file libgit2 reads too) of each open repository current: the daemon writes it with `git commit-graph write --reachable --changed-paths` when it is missing or a branch tip is not in it (new commits, a fetch), a few seconds after a request for the repository, at a low priority, one write at a time, never over another writer's lock. Respects `core.commitGraph = false`. `false`: never written by GitPoulpi. Default on because git itself keeps the file by default (`gc.writeCommitGraph`) and it is a cache, not a setting: nothing in your config changes. Live. |
 | `git.merge_fast_forward` | `"never"` | What a merge you start (branch menu, drag and drop, palette, `gitpoulpi merge`) does when the branch could be fast-forwarded: `never` always makes a merge commit (`--no-ff`), `allowed` fast-forwards when possible (git's default, `merge.ff` applies), `only` fast-forwards or refuses. A repository's own choice (Settings > Merge options, `merge_fast_forward` in its `repo-state.toml`) wins; the CLI's `--ff`, `--no-ff` and `--ff-only` win over both. Live. |
 | `git.default_encoding` | `"utf-8"` | Encoding for text that is **not** valid UTF-8 (file contents, blame, diffs, commit messages without an `encoding` header): any WHATWG label (`windows-1252`, `shift_jis`, ...). Display only; staging never re-encodes. A repository can override it. |
 | `git.lfs_enabled` | `true` | Show and drive Git LFS. A repository can override it. See [Git LFS](lfs.md). |
 | `git.lfs_autofix_filters` | `true` | Before a pull or push of a repository that uses LFS, install its LFS filters / pre-push hook (`git lfs install --local`, this repository only) when missing. See [Git LFS](lfs.md). |
-| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *Not used*: a repository's `core.autocrlf` / `core.eol` are git's own settings, edited in Settings > Git & encoding (or `gitpoulpi repo-config`). |
+| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *Not used*: a repository's `core.autocrlf` / `core.eol` are git's own settings, edited in Settings > Git & encoding (or `gitpoulpi repo-config`). The same goes for `core.fsmonitor` and `core.untrackedCache` (the page's switches write `true` or remove the key). |
 | `credentials.https_mode` | `"credential_helper"` | HTTPS authentication for fetch, pull, push, clone: `credential_helper` (git's), `prompt` (ignore helpers; git asks on a terminal, so it fails in the background daemon), `none` (public remotes only). Old `encrypted_file` values read as `credential_helper`. |
 | `ssh.key_type` | `"ed25519"` | Type made by *Generate key pair*: `ed25519`, `rsa` (4096 bits), `ecdsa` (NIST P-256); the file is `gitpoulpi_<type>`. SSH itself always uses your ssh-agent and ssh config. |
 | `ssh.private_key_path`, `ssh.public_key_path` | unset | Recorded by *Generate key pair*. When `ssh.private_key_path` is set, fetch, pull, push and clone run git with `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes`; `ssh.public_key_path` does the same (ssh picks the matching agent key) when the private path is empty. A `GIT_SSH_COMMAND`/`GIT_SSH` in the environment or a `core.sshCommand` in git config (the per-repository pin, `gitpoulpi ssh-command set --key`) wins. Read before each transfer, so changes apply to the next one. |
+
+## `[git_backend]` (which implementation does the git work)
+
+Settings > **Git backend**. Live: the daemon reads these with every request, so a
+change applies to the next operation without a restart (a `--backend` flag the
+daemon was started with still wins for the main backend).
+
+```toml
+[git_backend]
+main = "system-git"           # absent: general.default_backend, else libgit2
+
+[git_backend.operations]
+status = "libgit2"            # absent or "inherit": the main backend
+```
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `git_backend.main` | unset (libgit2) | `libgit2` (in process, no process for most reads; it still hands what it cannot do exactly like git to the `git` program), `system-git` (the installed `git`) or `wsl` (git inside a WSL distribution, Windows only, see [Git in WSL](#git-in-wsl)). The older words `git2` and `system` are accepted. |
+| `git_backend.wsl_distro` | `""` | The WSL distribution `wsl` runs git in, as `wsl --list` names it; empty: WSL's default distribution. A repository's own value wins. |
+| `git_backend.operations.repository` | `"inherit"` | Opening and creating repositories (no repository yet, so a repository's own choice does not apply). |
+| `git_backend.operations.status` | `"inherit"` | Status and the rebase state. libgit2 still uses `git` in an LFS repository and while a rebase is in progress. |
+| `git_backend.operations.log` | `"inherit"` | The Log, commit messages and stats, reflog, mailmap names. libgit2 still uses `git` for a path-filtered log. The total commit count is `log.commit_count`. |
+| `git_backend.operations.diff` | `"inherit"` | Diffs. libgit2 still uses `git` for working-tree and index diffs in an LFS repository. |
+| `git_backend.operations.blame` | `"inherit"` | Blame. |
+| `git_backend.operations.files` | `"inherit"` | File contents, tree listings, tree search, LFS pointer lists. |
+| `git_backend.operations.refs` | `"inherit"` | Branch, tag, remote, stash, worktree and submodule lists; revision lookup, merge bases, ahead/behind. |
+| `git_backend.operations.conflicts` | `"inherit"` | Conflict lists and stages, conflict prediction. Once there are conflicts, listing them and the 3-way merge of a file use `git`. |
+| `git_backend.operations.stage` | `"inherit"` | Stage, unstage, discard. Hunks and lines, and everything in an LFS repository, use `git`. |
+| `git_backend.operations.commit` | `"inherit"` | Commit. With commit hooks, or when finishing a merge, cherry-pick or revert, libgit2 hands the commit to `git`. |
+| `git_backend.operations.branches` | `"inherit"` | Create, rename, delete, set upstream, fast-forward. Fast-forwarding the checked-out branch, and everything in an LFS repository, use `git`. |
+| `git_backend.operations.tags` | `"inherit"` | Create, delete, annotate, move tags. |
+| `git_backend.operations.reset` | `"inherit"` | Reset: only `soft` is done by libgit2; `mixed` and `hard` always use `git`. |
+| `git_backend.operations.reword` | `"inherit"` | Reword and amend. |
+| `git_backend.operations.config` | `"inherit"` | The repository's git config, its SSH command, remote URLs (a remote with no URL yet uses `git`). |
+| `git_backend.operations.snapshots` | `"inherit"` | The undo history's snapshots; the undo history itself tries libgit2 first whatever is chosen. |
+
+Each `git_backend.operations.*` key takes `inherit`, `libgit2`, `system-git` or
+`wsl` (Windows only). Network operations, checkout, merge, rebase, cherry-pick
+and revert, stash, worktrees, submodules, history rewrite, Git LFS, patches, file
+history, patch-id equivalence, adding/renaming/removing remotes, conflict
+resolution, sparse checkout, ignore/attribute edits and recovery have no key: only
+a `git` program does them (Settings lists them grayed, with the reason). They use
+the main backend when it is a git program (`system-git` or `wsl`), else
+`system-git`.
+
+`gitpoulpi config set` refuses `wsl` off Windows; a file that names it (synced from
+a Windows machine) still loads, and there system git does that work. The
+`--backend` flag knows only `git2` and `system`.
+
+A repository overrides these in its `repo-state.toml` (`[preferences.git_backend]`,
+same shape). Strongest first: the repository's choice for the operation, the
+repository's `main`, the global choice for the operation, the global `main`.
+
+### Git in WSL
+
+`wsl` runs git inside a Linux distribution of the Windows Subsystem for Linux. It
+needs WSL, a distribution, and git 2.34 or newer in it; otherwise each operation
+sent there fails with a message saying what is missing, and Settings does not
+offer the choice. GitPoulpi starts one `wsl.exe` per distribution for all its git
+commands (starting `wsl.exe` costs far more than most git commands), running a
+small helper it copies to `~/.cache/gitpoulpi/` in the distribution on first use.
+WSL 1 and WSL 2 distributions both work: GitPoulpi only talks to `wsl.exe`. For a
+repository on a Windows drive, WSL 1 is usually the faster of the two for git (it
+reads the drive directly, where WSL 2 goes through a file-sharing layer); for a
+repository inside the distribution's own file system, WSL 2 is.
+
+| Topic | What happens |
+|---|---|
+| Paths | Windows paths become WSL paths and back: `C:\x` is `/mnt/c/x`, `\\wsl.localhost\<distro>\x` (or `\\wsl$\...`) is `/x` in that distribution. A repository inside another distribution, or on a network share, cannot be reached. |
+| Line endings | Git for Windows usually sets `core.autocrlf` in its own config, which git in WSL does not read. For a working tree on a Windows drive, GitPoulpi hands git in WSL the Windows `core.autocrlf` and `core.eol` as its system config, so both see the same files; your WSL `~/.gitconfig` and the repository's own config still win. |
+| File modes | On a Windows drive files show as executable to Linux; repositories made by Git for Windows have `core.filemode = false`, which git in WSL follows. A repository made by git in WSL on a Windows drive gets the same answer from git itself. |
+| One side per repository | Git for Windows and git in WSL record different file details in the index, so after one refreshes it the other re-reads every file. Keep a repository on one side: Settings and the log warn when a repository's index operations are split between the two. |
+| Remotes and config | Values written to the repository's config keep their spelling, so Windows tools can still use them: a remote added as `C:\x\repo.git` stays so, and git in WSL reaches it through a URL rewrite GitPoulpi hands it for each network command (Git LFS's `file:///C:/...` form too). Other config values holding Windows paths (a credential helper or hook command, a signing key, an `lfs.url`) are not translated. |
+| Index refresh | Before the commands that trust the index's file details without checking them (`reset`, `read-tree`, `sparse-checkout`), GitPoulpi refreshes the index for git in WSL, so details Git for Windows recorded do not make it refuse a file as modified. |
+| Worktrees | A worktree created by git in WSL records Linux paths in its `.git` file, which Windows tools cannot follow (and the other way round). |
+| Reftable | A repository using the reftable format needs git 2.45 or newer in the distribution. |
+| Credentials | Git in WSL uses the credential helper of its own config. To share Git for Windows's Credential Manager, set in WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. A repository's own sign-in set in GitPoulpi still applies, its program paths translated. |
+| SSH | The distribution's own `ssh`, keys and agent. A key file on a Windows drive is usually refused by ssh there (its permissions look too open). |
+| Hooks, LFS, signing | Hooks run in Linux (with Linux tools); Git LFS needs `git-lfs` installed in the distribution; signing uses the distribution's `gpg` or ssh. |
 
 ## `[[integrations]]` (hosting and issue trackers)
 
@@ -586,7 +667,8 @@ What the Activity Log's "Application" tab shows and "Copy diagnostics" quotes. D
 | `log.max_file_unit` | `"auto"` | The unit Settings shows the size in: `mib`, `gib` (1024 MiB) or `auto`. Display only: the size is always `max_file_mb` MiB, 1 to 1024. |
 | `log.timings` | `true` | The Activity Log's Git operations tab shows how long each operation took (`Push - 123 ms`: open a repository, refresh, fetch, pull, push, commit, checkout, merge, rebase, stash, clone). The durations are measured by the window, from the request to the daemon's answer, so they include the IPC round trip. Off hides the durations and the entries for successful operations. Failures are always listed. |
 | `log.extended` | `false` | "Use extended logging": the Git operations tab also lists the background operations (the periodic refresh that polls the status, auto-fetch) with their durations. They are always written to the application log at `debug` level. |
-| `log.commit_count` | `"system-git"` | How the status line's `loaded / total` learns the total. `"system-git"` runs `git rev-list --count` (one process, fastest on a normal machine: git reads the commit-graph file). `"libgit2"` counts in-process with a libgit2 revwalk and spawns nothing: pick it when every command-line process is slow to start, typically because antivirus software with real-time scanning inspects each one; on 50,000 commits it takes about 200 ms in the background instead of 12 ms, but no process is started. `"off"` never counts: the bar shows only the loaded commits. Applies live. A path-filtered count always uses system git. |
+| `log.git_timings` | `false` | "Show git timings in the Activity Log": every git call of the window is listed with the backend that ran it (`git2`: libgit2, with system git behind it for what libgit2 does not do; `system`: system git; `wsl`: git in WSL), each git process with the git that ran it (`system git` or `wsl`), its arguments and duration, the time in process, the operation it belongs to and the round trip. Each call is a line of the application log (the Activity Log's Application tab); the Git operations tab gets one entry per action (its calls) and one per refresh after an action (the time from the action's answer to the repaint, split into the wait, the reads and the drawing, then each read). A process's duration runs to the start of the next one, so it includes reading its output. Applies live. |
+| `log.commit_count` | `"system-git"` | How the status line's `loaded / total` learns the total. `"system-git"` runs `git rev-list --count` (one process, fastest on a normal machine: git reads the commit-graph file). `"libgit2"` counts in-process with a libgit2 revwalk and spawns nothing: pick it where starting a process is slow; on 50,000 commits it takes about 200 ms in the background instead of 12 ms, but no process is started. `"off"` never counts: the bar shows only the loaded commits. Applies live. A path-filtered count always uses system git. |
 | `log.use_mailmap` | `true` | Show each author as the repository's `.mailmap` (and `mailmap.file`) names them in the Log, in blame and in file history: the daemon asks git for `%aN`/`%aE` (the system backend) or applies the same files itself (the libgit2 backend), so the answer is identical. The stored commits are not changed and nothing is rewritten. Searching the Log by author matches the names as shown. Applies live; the Log re-reads within its 2 s poll. |
 
 Files are `gitpoulpi-YYYY-MM-DD.log` in the OS state folder (`~/.local/state/gitpoulpi/logs` on Linux; `<cache>\logs` on Windows and macOS; `<config>/cache/logs` under `GITPOULPI_CONFIG_DIR`). Tokens, passwords and `Authorization` headers are masked before anything is written.
@@ -726,6 +808,7 @@ it never shows as a change. Written by the TUI and the CLI; you rarely edit it.
 |---|---|---|
 | `[preferences] encoding` | Overrides `git.default_encoding` here | Settings > Git & encoding |
 | `[preferences] lfs_enabled` | Overrides `git.lfs_enabled` here | Settings > Git & encoding |
+| `[preferences.git_backend]` | `main` and `[preferences.git_backend.operations]`: this repository's own Git backend choices, the shape of [`[git_backend]`](#git_backend-which-implementation-does-the-git-work); they win over the global ones | Settings > Git & encoding (**Git backend**, the main one) |
 | `[preferences] profile` | The `[[profiles]]` id that signs commits here; absent means `general.active_profile` | the toolbar's profile combobox, **Repository: Change Profile...** |
 | `[preferences] autocrlf`, `eol` | *Not used yet* | Settings > Git & encoding |
 | `[preferences] push_after_commit` | Push the branch to its upstream after each commit (off when absent) | Settings > Repo-specific settings > Commit |

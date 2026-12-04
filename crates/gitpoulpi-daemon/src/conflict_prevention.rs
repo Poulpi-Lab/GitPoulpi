@@ -526,6 +526,7 @@ pub fn spawn_debounced(
                 request_id: id,
                 result,
                 warnings: Vec::new(),
+                trace: None,
             }))
             .await;
     });

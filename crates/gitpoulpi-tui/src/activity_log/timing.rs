@@ -28,14 +28,16 @@ static EXTENDED: AtomicBool = AtomicBool::new(false);
 /// that have not finished yet: they travel as plain `Action::FetchAll`.
 static BACKGROUND_FETCHES: AtomicU32 = AtomicU32::new(0);
 
-/// Publishes `log.timings` and `log.extended`. Called at start-up and when
-/// Preferences changes one of them.
+/// Publishes `log.timings`, `log.extended` and `log.git_timings`. Called at
+/// start-up and when Preferences changes one of them. Git timings also turn
+/// on the link's per-request traces (`refresh_trace`).
 pub(crate) fn install(log: &gitpoulpi_config::LogConfig) {
     TIMINGS.store(log.timings, Ordering::Relaxed);
     EXTENDED.store(log.extended, Ordering::Relaxed);
+    crate::daemon_link::set_git_timings(log.git_timings);
 }
 
-/// Reads the settings file and publishes the two switches (start-up).
+/// Reads the settings file and publishes the switches (start-up).
 pub(crate) fn install_from_settings() {
     if let Ok(settings) = gitpoulpi_config::Settings::resolve_ambient() {
         install(&settings.config().log);
@@ -48,6 +50,104 @@ pub(crate) fn timings_on() -> bool {
 
 pub(crate) fn extended_on() -> bool {
     EXTENDED.load(Ordering::Relaxed)
+}
+
+/// `log.git_timings`: every git call is listed (see `git_call`).
+pub(crate) fn git_timings_on() -> bool {
+    crate::daemon_link::git_timings_on()
+}
+
+/// How a backend's name reads in a line (`git2` is libgit2 with the system
+/// git behind it for what libgit2 cannot do).
+fn backend_text(step: &crate::daemon_link::TraceStep) -> String {
+    step.backend().unwrap_or("?").to_string()
+}
+
+/// One git call as a line: the operation, the backend, the round trip, and
+/// how it was answered (in process, each process with its arguments and
+/// duration, or the daemon's cache).
+pub(crate) fn git_call_line(step: &crate::daemon_link::TraceStep) -> String {
+    use crate::daemon_link::CallPart;
+    let how: Vec<String> = step
+        .parts()
+        .into_iter()
+        .map(|part| match part {
+            CallPart::InProcess { backend, ms } if backend == "git2" => msg::git_call_libgit2(ms),
+            CallPart::InProcess { backend, ms } => msg::git_call_in_process(backend, ms),
+            CallPart::Process { kind, args, ms } => msg::git_call_process(kind, args, ms),
+            CallPart::Cache => msg::GIT_CALL_CACHE.get().to_string(),
+            CallPart::HeldLog { added: 0 } => msg::GIT_CALL_LOG_KEPT.get().to_string(),
+            CallPart::HeldLog { added } => msg::git_call_log_prepended(u64::from(added)),
+            CallPart::Unknown => msg::GIT_CALL_UNKNOWN.get().to_string(),
+        })
+        .collect();
+    msg::git_call_line(
+        format!("{:?}", step.command),
+        backend_text(step),
+        step.ms,
+        how.join("; "),
+    )
+}
+
+/// Git timings: one git call answered. Every call goes to the application
+/// log (the Activity Log's Application tab), the complete record; the Git
+/// operations tab groups them per action and per refresh after an action.
+pub(crate) fn git_call(repo: &Path, step: &crate::daemon_link::TraceStep) {
+    let repo = super::repo_text(repo);
+    tracing::info!(target: "git", repo = repo.as_str(), "{}", git_call_line(step));
+}
+
+/// Git timings: an action ended after `ms`, with these git calls. One entry
+/// on the Git operations tab, kept (one per action), the calls in its
+/// details.
+pub(crate) fn action_git_calls(
+    repo: &Path,
+    action: &str,
+    ms: u64,
+    steps: &[crate::daemon_link::TraceStep],
+) {
+    if !git_timings_on() {
+        return;
+    }
+    let mut entry = Entry::operation(repo, msg::op_git_calls(action), ms, false);
+    entry.message = steps
+        .iter()
+        .map(git_call_line)
+        .collect::<Vec<_>>()
+        .join("\n");
+    feed::push(entry);
+}
+
+/// The refresh that showed an action's result was drawn at `drawn_at`: one
+/// entry on the Git operations tab (kept, one per action) with the time from
+/// the action's answer to the repaint, split into the wait, the reads and
+/// apply plus draw, and one line per read in its details. Always a debug
+/// line in the application log.
+pub(crate) fn refresh_trace(
+    repo: &Path,
+    trace: &crate::daemon_link::RefreshTrace,
+    applied_at: std::time::Instant,
+    drawn_at: std::time::Instant,
+) {
+    use crate::daemon_link::refresh_trace::ms_between;
+    let total = ms_between(trace.answered_at, drawn_at);
+    let detail = msg::refresh_after_detail(
+        &trace.action,
+        trace.wait_ms(),
+        trace.reads_ms(),
+        ms_between(trace.read_at, drawn_at).max(ms_between(applied_at, drawn_at)),
+    );
+    let title = msg::OP_REFRESH_AFTER.get().to_string();
+    let repo_text = super::repo_text(repo);
+    tracing::info!(target: "git", repo = repo_text.as_str(), "{title} - {total} ms - {detail}");
+    if !git_timings_on() {
+        return;
+    }
+    let mut lines = vec![detail];
+    lines.extend(trace.steps.iter().map(git_call_line));
+    let mut entry = Entry::operation(repo, title, total, false);
+    entry.message = lines.join("\n");
+    feed::push(entry);
 }
 
 /// The window is about to send an automatic `FetchAll`.
@@ -240,6 +340,92 @@ mod tests {
         assert_eq!(lines.len(), 1, "the newest refresh replaces the older one");
         assert_eq!(lines[0].duration_ms, Some(6));
         install(&gitpoulpi_config::LogConfig::default());
+    }
+
+    /// Git timings (`log.git_timings`): the refresh after an action is one
+    /// kept entry (answer to repaint) with a line per read naming the
+    /// backend and how it was answered; an action's calls are another;
+    /// nothing is listed with the setting off, and the switch follows it.
+    #[test]
+    fn git_timings_list_the_refresh_after_an_action_and_the_actions_calls() {
+        use crate::daemon_link::{RefreshTrace, TraceStep};
+        use gitpoulpi_core::domain::OperationKind;
+        use gitpoulpi_ipc::trace::{GitCall, ReadTrace};
+        use std::time::{Duration, Instant};
+        let _guard = lock();
+        let at = Instant::now();
+        let log = TraceStep {
+            command: OperationKind::Log,
+            ms: 55,
+            daemon: Some(ReadTrace {
+                ran_us: 54_000,
+                backend: "git2".into(),
+                ..Default::default()
+            }),
+        };
+        let config = TraceStep {
+            command: OperationKind::RepoConfig,
+            ms: 12,
+            daemon: Some(ReadTrace {
+                ran_us: 11_000,
+                backend: "system".into(),
+                calls: vec![GitCall {
+                    kind: "system git".into(),
+                    args: "config --local --list -z".into(),
+                    us: 11_000,
+                }],
+                cached: false,
+                targeted: None,
+            }),
+        };
+        let trace = RefreshTrace {
+            action: "Pushing".into(),
+            answered_at: at,
+            started_at: at + Duration::from_millis(2),
+            read_at: at + Duration::from_millis(60),
+            steps: vec![log.clone(), config.clone()],
+        };
+        let drawn = at + Duration::from_millis(75);
+        install(&gitpoulpi_config::LogConfig::default());
+        assert!(!crate::daemon_link::git_timings_on(), "off by default");
+        let before = feed::snapshot().len();
+        refresh_trace(&repo(), &trace, at + Duration::from_millis(61), drawn);
+        action_git_calls(&repo(), "Pushing", 40, std::slice::from_ref(&config));
+        assert_eq!(feed::snapshot().len(), before, "git timings are off");
+
+        install(&gitpoulpi_config::LogConfig {
+            git_timings: true,
+            ..Default::default()
+        });
+        assert!(crate::daemon_link::git_timings_on());
+        refresh_trace(&repo(), &trace, at + Duration::from_millis(61), drawn);
+        let lines = feed::snapshot();
+        let total = &lines[0];
+        assert_eq!(total.title, "Refresh after an action");
+        assert_eq!(total.duration_ms, Some(75));
+        let detail: Vec<&str> = total.message.lines().collect();
+        assert!(detail[0].starts_with("Pushing: "), "{detail:?}");
+        assert!(detail[0].contains("reads 58 ms"), "{detail:?}");
+        assert_eq!(detail[1], "Log (git2 backend): 55 ms, libgit2 54 ms");
+        assert_eq!(
+            detail[2],
+            "RepoConfig (system backend): 12 ms, system git: git config --local --list -z 11 ms"
+        );
+        action_git_calls(&repo(), "Pushing", 40, &[config]);
+        let lines = feed::snapshot();
+        assert_eq!(lines[0].title, "Git calls: Pushing");
+        assert_eq!(lines[0].duration_ms, Some(40));
+        // Kept per action, not replaced: two refreshes, two entries.
+        refresh_trace(&repo(), &trace, at + Duration::from_millis(61), drawn);
+        assert_eq!(
+            feed::snapshot()
+                .iter()
+                .filter(|e| e.title == "Refresh after an action")
+                .count(),
+            2
+        );
+        install(&gitpoulpi_config::LogConfig::default());
+        assert!(!crate::daemon_link::git_timings_on());
     }
 
     #[test]

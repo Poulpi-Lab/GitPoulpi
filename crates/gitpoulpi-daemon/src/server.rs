@@ -70,6 +70,8 @@ fn repo_lock<L: Default>(locks: &LockMap<L>, repo: &RepoId) -> Arc<L> {
 struct RawResponse {
     request_id: u64,
     json: Arc<[u8]>,
+    /// How it was answered, for a request that asked (`Response::trace`).
+    trace: Option<gitpoulpi_ipc::trace::ReadTrace>,
 }
 
 impl RawResponse {
@@ -83,8 +85,55 @@ impl RawResponse {
             "{{\"Response\":{{\"request_id\":{},\"result\":{{\"Ok\":",
             self.request_id
         );
-        write_raw_frame(writer, &[head.as_bytes(), &self.json, b"}}}"]).await
+        let tail = match &self.trace {
+            Some(trace) => format!(
+                "}},\"trace\":{}}}}}",
+                serde_json::to_string(trace).unwrap_or_else(|_| "null".into())
+            ),
+            None => "}}}".to_string(),
+        };
+        write_raw_frame(writer, &[head.as_bytes(), &self.json, tail.as_bytes()]).await
     }
+}
+
+/// Runs `work`, and when `traced` also times it and records the processes
+/// it starts on this thread (`gitpoulpi_ipc::trace`).
+fn traced_work<R>(
+    traced: bool,
+    backend: &str,
+    work: impl FnOnce() -> R,
+) -> (R, Option<gitpoulpi_ipc::trace::ReadTrace>) {
+    if !traced {
+        return (work(), None);
+    }
+    let began = std::time::Instant::now();
+    let (result, spawns) = gitpoulpi_cli_backend::recording_spawns(work);
+    (result, Some(read_trace(backend, began, spawns)))
+}
+
+fn read_trace(
+    backend: &str,
+    began: std::time::Instant,
+    spawns: Vec<gitpoulpi_cli_backend::RecordedSpawn>,
+) -> gitpoulpi_ipc::trace::ReadTrace {
+    gitpoulpi_ipc::trace::ReadTrace {
+        ran_us: micros(began.elapsed()),
+        backend: backend.to_string(),
+        calls: spawns
+            .into_iter()
+            .map(|s| gitpoulpi_ipc::trace::GitCall {
+                kind: s.kind.to_string(),
+                args: s.args,
+                us: micros(s.took),
+            })
+            .collect(),
+        cached: false,
+        targeted: None,
+    }
+}
+
+fn micros(d: std::time::Duration) -> u64 {
+    u64::try_from(d.as_micros()).unwrap_or(u64::MAX)
 }
 
 /// Who the timing log names for a request (`GITPOULPI_TIMING`).
@@ -105,6 +154,10 @@ pub async fn run(
 ) -> Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
     let port = listener.local_addr()?.port();
+    // Object reads of the system backend go to a `git cat-file` kept running
+    // per repository (`gitpoulpi_cli_backend::kept`): this daemon stops them
+    // around every mutation and transfer, and at shutdown.
+    gitpoulpi_cli_backend::kept::enable();
     let _ = port_tx.send(port);
     // Where a credential helper of this daemon's grants finds it, published
     // or not (ADR-0010, decision 21); gone when this function returns.
@@ -178,6 +231,7 @@ async fn drain(
     drop(inflight_tx);
     let _ = tokio::time::timeout(DRAIN_TIMEOUT, inflight_rx.recv()).await;
     crate::journal::flush_pending();
+    gitpoulpi_cli_backend::kept::stop_all();
 }
 
 /// What a connection needs for the daemon-control requests (`Hello`,
@@ -249,6 +303,7 @@ async fn answer_job_control(
             request_id: request.id,
             result,
             warnings: Vec::new(),
+            trace: None,
         }))
         .await
         .is_ok()
@@ -321,6 +376,7 @@ async fn read_loop(
                                     request_id: id,
                                     result,
                                     warnings: Vec::new(),
+                                    trace: None,
                                 }))
                                 .await;
                         });
@@ -339,6 +395,7 @@ async fn read_loop(
                         request_id: request.id,
                         result,
                         warnings: Vec::new(),
+                        trace: None,
                     }))
                     .await;
                 if sent.is_err() {
@@ -389,6 +446,14 @@ async fn handle_connection(
     let writer_task = tokio::spawn(async move {
         loop {
             tokio::select! {
+                // Answers before events: a mutation's answer is queued before
+                // the `RepoChanged` it causes, so the client always reads the
+                // answer first and the refresh that event starts is known to
+                // follow the change (the link drops a refresh that may have
+                // read the state from before an answer; an unbiased pick put
+                // the event first about half the time, and the refresh it
+                // started was thrown away and run again).
+                biased;
                 msg = out_rx.recv() => match msg {
                     Some(mut msg) => {
                         // The frontend this connection said it is goes into
@@ -429,11 +494,21 @@ async fn handle_connection(
         stop,
     ));
 
+    // The repositories this connection asked about: their kept `cat-file`
+    // stops when it closes (a tab or window closed; another one restarts it).
+    let mut touched: std::collections::HashSet<RepoId> = std::collections::HashSet::new();
     while let Some(Work { mut request, job }) = work_rx.recv().await {
+        if let Some(repo) = &request.repo {
+            if !touched.contains(repo) {
+                touched.insert(repo.clone());
+            }
+        }
         // The session name a transfer's credential grant is served under is
         // this daemon's own, never one the client wrote: a client could name
         // another session's daemon, and the helper's lookup trusts it.
         request.session.clone_from(&info.session);
+        // A client asking how its request is answered (`log.git_timings`): taken out here, so no operation sees the key.
+        let traced = gitpoulpi_ipc::trace::take(&mut request.args);
         // Canceled while it waited behind an earlier request of this
         // connection: already answered, run nothing.
         if job.as_ref().is_some_and(|job| !job.claim()) {
@@ -463,6 +538,14 @@ async fn handle_connection(
             match flow {
                 Flow::Continue => continue,
                 Flow::Stop => break,
+            }
+        }
+
+        // Commit-graph upkeep: a pass a few seconds from now, off this
+        // request's path (see `commit_graph`).
+        if repo.is_some() {
+            if let Ok(target) = crate::dispatch::repo_ref(&request) {
+                crate::commit_graph::note_request(Arc::clone(&backend), target);
             }
         }
 
@@ -511,6 +594,7 @@ async fn handle_connection(
                     admission,
                     received,
                     job,
+                    traced,
                 },
                 backend,
                 (out_tx.clone(), raw_tx.clone()),
@@ -555,6 +639,13 @@ async fn handle_connection(
             };
             let admitted = received.elapsed();
             let started = std::time::Instant::now();
+            // No kept `cat-file` while a mutation runs: it holds pack files
+            // open, which a repack (`gc --auto` after a commit or a fetch)
+            // could not delete on Windows.
+            let _kept = repo
+                .as_ref()
+                .filter(|_| acquired.is_some())
+                .map(|r| gitpoulpi_cli_backend::kept::hold(std::path::Path::new(&r.0)));
             let dispatched = if acquired.is_none() {
                 Ok(canceled_dispatch(
                     job.as_ref(),
@@ -570,6 +661,7 @@ async fn handle_connection(
                     Arc::clone(&backend),
                     request,
                     events_tx.clone(),
+                    traced,
                 )
                 .await
             } else if let (OperationKind::RewriteApply | OperationKind::RewritePurge, Some(job)) =
@@ -604,7 +696,14 @@ async fn handle_connection(
                 .await
             } else {
                 let backend = Arc::clone(&backend);
-                tokio::task::spawn_blocking(move || dispatch(backend.as_ref(), &request)).await
+                tokio::task::spawn_blocking(move || {
+                    let (mut dispatched, trace) = traced_work(traced, backend.name(), || {
+                        dispatch(backend.as_ref(), &request)
+                    });
+                    dispatched.response.trace = trace;
+                    dispatched
+                })
+                .await
             };
             gitpoulpi_ipc::timing::record("daemon", || {
                 format!(
@@ -734,6 +833,9 @@ async fn handle_connection(
 
     reader.abort();
     writer_task.abort();
+    for repo in touched {
+        gitpoulpi_cli_backend::kept::stop(std::path::Path::new(&repo.0));
+    }
 
     // Windows this connection attached stay known for a short grace, so a
     // TUI restarting into another tab keeps the intents it had not answered.
@@ -766,6 +868,8 @@ struct Admitted {
     received: std::time::Instant,
     /// The job a transfer is (always set for one).
     job: Option<JobHandle>,
+    /// The client asked for a trace of the work (`gitpoulpi_ipc::trace`).
+    traced: bool,
 }
 
 /// Runs an admitted request on its own task: dispatch, release the lock,
@@ -785,11 +889,14 @@ fn run_admitted(
         admission,
         received,
         job,
+        traced,
     } = admitted;
     let (request_id, command) = (request.id, request.command);
     let transfer = matches!(admission, Admission::Transfer(_));
     tokio::spawn(async move {
         let _inflight = inflight;
+        // How the work was answered, for a client that asked.
+        let mut trace: Option<gitpoulpi_ipc::trace::ReadTrace> = None;
         let (label, started, dispatched) = match admission {
             Admission::Read(guard) => {
                 let started = std::time::Instant::now();
@@ -801,17 +908,43 @@ fn run_admitted(
                     crate::rewrite_runs::Control::new(job.ctl(), repo.clone(), events_tx.clone())
                 });
                 let result = tokio::task::spawn_blocking(move || {
-                    if request.command == OperationKind::Search {
-                        return crate::search::reply(&cache, &backend, &request);
+                    let name = backend.name();
+                    // How a Log read was answered (`log_carry`), from this
+                    // thread, for the trace.
+                    let _ = crate::log_carry::take_last();
+                    let (reply, mut read_trace) = traced_work(traced, name, || {
+                        if request.command == OperationKind::Search {
+                            return crate::search::reply(&cache, &backend, &request);
+                        }
+                        if let Some(control) = preview {
+                            return CachedReply::Dispatched(Box::new(
+                                control.run(|| dispatch(backend.as_ref(), &request)),
+                            ));
+                        }
+                        dispatch_cached_reply(&cache, backend.as_ref(), &request)
+                    });
+                    if let (Some(t), Some(answer)) =
+                        (&mut read_trace, crate::log_carry::take_last())
+                    {
+                        t.targeted = match answer {
+                            crate::log_carry::Answer::Same => Some(0),
+                            crate::log_carry::Answer::Prepended(n) => {
+                                Some(u32::try_from(n).unwrap_or(u32::MAX))
+                            }
+                            crate::log_carry::Answer::Full => None,
+                        };
                     }
-                    if let Some(control) = preview {
-                        return CachedReply::Dispatched(Box::new(
-                            control.run(|| dispatch(backend.as_ref(), &request)),
-                        ));
-                    }
-                    dispatch_cached_reply(&cache, backend.as_ref(), &request)
+                    (reply, read_trace)
                 })
-                .await;
+                .await
+                .map(|(reply, mut read_trace)| {
+                    if let (Some(t), CachedReply::Json { computed, .. }) = (&mut read_trace, &reply)
+                    {
+                        t.cached = !computed;
+                    }
+                    trace = read_trace;
+                    reply
+                });
                 if let Some(job) = job {
                     let outcome: JobResult = match &result {
                         Ok(CachedReply::Dispatched(d)) => d.response.result.clone(),
@@ -834,11 +967,17 @@ fn run_admitted(
                     None => Some(lock.lock_owned().await),
                 };
                 let started = std::time::Instant::now();
+                // A fetch can repack: no kept `cat-file` meanwhile (see the
+                // exclusive path).
+                let _kept = held
+                    .as_ref()
+                    .map(|_| gitpoulpi_cli_backend::kept::hold(std::path::Path::new(&repo.0)));
                 let mut result = if held.is_some() {
                     if let Some(job) = &job {
                         job.running();
                     }
-                    network_cancellable(job.as_ref(), backend, request, events_tx.clone()).await
+                    network_cancellable(job.as_ref(), backend, request, events_tx.clone(), traced)
+                        .await
                 } else {
                     Ok(canceled_dispatch(
                         job.as_ref(),
@@ -881,10 +1020,17 @@ fn run_admitted(
             Ok(CachedReply::Json {
                 request_id,
                 json,
+                computed: _,
                 pending_auto_stash_changed,
                 pending_auto_stash_gone,
             }) => {
-                let _ = raw_tx.send(RawResponse { request_id, json }).await;
+                let _ = raw_tx
+                    .send(RawResponse {
+                        request_id,
+                        json,
+                        trace,
+                    })
+                    .await;
                 if pending_auto_stash_changed {
                     if let Some(stash) = pending_auto_stash_gone {
                         let _ = events_tx.send(Event::PendingAutoStashGone {
@@ -896,8 +1042,11 @@ fn run_admitted(
                 }
                 return;
             }
-            Ok(CachedReply::Dispatched(d)) => {
+            Ok(CachedReply::Dispatched(mut d)) => {
                 outside = d.outside;
+                if d.response.trace.is_none() {
+                    d.response.trace = trace;
+                }
                 (
                     d.response,
                     d.mutated,
@@ -966,6 +1115,7 @@ async fn handle_control(
                     request_id,
                     result: Ok(value),
                     warnings: Vec::new(),
+                    trace: None,
                 }))
                 .await
                 .is_ok();
@@ -992,6 +1142,7 @@ async fn handle_control(
                     request_id,
                     result,
                     warnings: Vec::new(),
+                    trace: None,
                 }))
                 .await
                 .is_ok();
@@ -1003,6 +1154,7 @@ async fn handle_control(
                     request_id,
                     result: Ok(serde_json::Value::Null),
                     warnings: Vec::new(),
+                    trace: None,
                 }))
                 .await
                 .is_ok();
@@ -1061,6 +1213,7 @@ async fn handle_control(
                     request_id,
                     result,
                     warnings: Vec::new(),
+                    trace: None,
                 }))
                 .await
                 .is_ok();
@@ -1193,6 +1346,7 @@ async fn network_cancellable(
     backend: Arc<dyn GitBackend>,
     request: Request,
     events: broadcast::Sender<Event>,
+    traced: bool,
 ) -> std::result::Result<crate::dispatch::Dispatched, tokio::task::JoinError> {
     let ctx = CanceledCtx::of(&request);
     let task_events = events.clone();
@@ -1201,7 +1355,18 @@ async fn network_cancellable(
         let work = async {
             crate::test_hook::maybe_panic(request.command);
             crate::test_hook::transfer_delay().await;
-            dispatch_network(backend.as_ref(), &request, &task_events).await
+            if !traced {
+                return dispatch_network(backend.as_ref(), &request, &task_events).await;
+            }
+            // The transfer's processes run on tokio's threads: recorded per
+            // task, not per thread.
+            let began = std::time::Instant::now();
+            let (mut dispatched, spawns) = gitpoulpi_cli_backend::recording_spawns_async(
+                dispatch_network(backend.as_ref(), &request, &task_events),
+            )
+            .await;
+            dispatched.response.trace = Some(read_trace(backend.name(), began, spawns));
+            dispatched
         };
         match ctl {
             Some(ctl) => jobs::run_in(ctl, work).await,
@@ -1298,26 +1463,42 @@ mod tests {
     async fn a_cached_response_frame_matches_the_serialized_message() {
         let value = serde_json::json!({"nodes": [{"summary": "a \"b\""}], "n": 1.5});
         let json: Arc<[u8]> = serde_json::to_vec(&value).unwrap().into();
-        let mut raw = Vec::new();
-        RawResponse {
-            request_id: 42,
-            json,
-        }
-        .write(&mut raw)
-        .await
-        .unwrap();
-        let mut expected = Vec::new();
-        write_message(
-            &mut expected,
-            &ServerMessage::Response(Response {
+        // With and without a trace (`log.git_timings`).
+        let traced = gitpoulpi_ipc::trace::ReadTrace {
+            ran_us: 1234,
+            backend: "system".into(),
+            calls: vec![gitpoulpi_ipc::trace::GitCall {
+                kind: "system git".into(),
+                args: "rev-list --count --all".into(),
+                us: 1000,
+            }],
+            cached: false,
+            targeted: None,
+        };
+        for trace in [None, Some(traced)] {
+            let mut raw = Vec::new();
+            RawResponse {
                 request_id: 42,
-                result: Ok(value),
-                warnings: Vec::new(),
-            }),
-        )
-        .await
-        .unwrap();
-        assert_eq!(raw, expected);
+                json: Arc::clone(&json),
+                trace: trace.clone(),
+            }
+            .write(&mut raw)
+            .await
+            .unwrap();
+            let mut expected = Vec::new();
+            write_message(
+                &mut expected,
+                &ServerMessage::Response(Response {
+                    request_id: 42,
+                    result: Ok(value.clone()),
+                    warnings: Vec::new(),
+                    trace,
+                }),
+            )
+            .await
+            .unwrap();
+            assert_eq!(raw, expected);
+        }
     }
 
     #[test]

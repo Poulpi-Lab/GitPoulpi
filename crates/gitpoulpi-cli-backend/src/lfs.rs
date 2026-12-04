@@ -108,6 +108,11 @@ fn resolve_git_dir(root: &Path) -> Option<PathBuf> {
 /// the answer is not certain: a `core.hooksPath` under `~`, or config
 /// files using `include`.
 fn git_paths_fast(repo: &RepoRef) -> Option<GitPaths> {
+    // Through a runner (git in WSL) the config files that count are the
+    // distribution's, not the ones this reads: ask git.
+    if crate::runner::current().is_some() {
+        return None;
+    }
     let git_dir = resolve_git_dir(&repo.root)?;
     let common_dir = gitpoulpi_core::paths::common_dir(&git_dir);
     let common_dir = strip_verbatim(std::fs::canonicalize(&common_dir).unwrap_or(common_dir));
@@ -290,11 +295,11 @@ fn git_paths_spawn(repo: &RepoRef) -> Result<GitPaths> {
     let mut lines = out.lines();
     let common_dir = lines
         .next()
-        .map(PathBuf::from)
+        .map(crate::runner::host_path)
         .ok_or_else(|| Error::Backend("git rev-parse gave no git dir".into()))?;
     let hooks_dir = lines
         .next()
-        .map(PathBuf::from)
+        .map(crate::runner::host_path)
         .unwrap_or_else(|| common_dir.join("hooks"));
     Ok(GitPaths {
         common_dir,
@@ -312,7 +317,7 @@ fn storage_dir(repo: &RepoRef, paths: &GitPaths) -> PathBuf {
         .filter(|v| !v.is_empty());
     match configured {
         Some(p) => {
-            let p = PathBuf::from(p);
+            let p = crate::runner::host_path(&p);
             if p.is_absolute() {
                 p
             } else {

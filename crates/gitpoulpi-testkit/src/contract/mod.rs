@@ -52,6 +52,7 @@ mod stash;
 mod stuck_states;
 mod tag_differs;
 mod tag_where;
+mod tuning;
 mod workflow;
 
 pub use cancel::*;
@@ -100,6 +101,7 @@ pub use stash::*;
 pub use stuck_states::*;
 pub use tag_differs::*;
 pub use tag_where::*;
+pub use tuning::*;
 pub use workflow::*;
 
 fn head_oid(backend: &dyn GitBackend, repo: &gitpoulpi_core::domain::RepoRef) -> Oid {
@@ -122,6 +124,7 @@ macro_rules! for_each_contract_check {
             check_commit_message_body,
             check_log_all_refs_includes_every_branch_tip,
             check_log_skip_pages_history,
+            check_commit_nodes_match_the_log,
             check_log_all_refs_includes_a_detached_head_no_ref_reaches,
             check_log_hidden_drops_commits_only_hidden_refs_reach,
             check_log_hidden_keeps_head_even_if_its_branch_is_hidden,
@@ -133,6 +136,9 @@ macro_rules! for_each_contract_check {
             check_count_commits_honours_hidden,
             check_empty_filter_is_the_all_refs_walk,
             check_count_commits_matches_the_walk_the_graph_loads,
+            check_commit_graph_is_written_once_and_kept_current,
+            check_commit_graph_respects_core_commit_graph_and_locks,
+            check_repo_tuning_counts_the_index,
             check_head_ref_flag,
             check_tag_target_resolves_to_the_tagged_commit,
             check_refs_survive_a_ref_to_a_missing_object,
@@ -415,6 +421,7 @@ macro_rules! for_each_contract_check {
             check_remote_set_url_and_push_url,
             check_ssh_command_is_set_and_cleared_per_repo,
             check_repo_config_sets_unsets_and_reads_back,
+            check_repo_configs_match_one_key_at_a_time,
             check_repo_config_key_sections_roundtrip_for_undo,
             check_repo_config_writes_the_commit_identity,
             check_repo_config_reads_and_writes_the_commit_template,
@@ -799,6 +806,7 @@ mod meta_tests {
             include_str!("compare.rs"),
             include_str!("rename.rs"),
             include_str!("count.rs"),
+            include_str!("tuning.rs"),
             include_str!("search.rs"),
             include_str!("split.rs"),
             include_str!("mailmap.rs"),

@@ -13,6 +13,10 @@ use super::*;
 #[derive(Default)]
 pub(crate) struct PendingRequests {
     pub(super) waiting: HashMap<u64, oneshot::Sender<Response>>,
+    /// The activity operation each waiting mutation was sent for (see
+    /// [`for_operation`]): the reader marks the operation answered before it
+    /// hands the answer over.
+    pub(super) ops: HashMap<u64, u64>,
     pub(super) closed: Option<String>,
 }
 
@@ -21,6 +25,13 @@ impl PendingRequests {
     pub(super) fn close(&mut self, reason: String) {
         self.closed.get_or_insert(reason);
         self.waiting.clear();
+        self.ops.clear();
+    }
+
+    /// Takes the waiting request `id`: its answer's sender and the operation
+    /// it was sent for.
+    pub(super) fn take(&mut self, id: u64) -> (Option<oneshot::Sender<Response>>, Option<u64>) {
+        (self.waiting.remove(&id), self.ops.remove(&id))
     }
 
     pub(super) fn lost(&self) -> CoreError {
@@ -33,6 +44,41 @@ impl PendingRequests {
 }
 
 pub(super) type PendingMap = Arc<std::sync::Mutex<PendingRequests>>;
+
+tokio::task_local! {
+    /// The activity operation (`Activity::begin_as`) the requests of the
+    /// running task belong to.
+    static ACTION_OP: u64;
+}
+
+/// Runs `work` (an action) with its mutations tied to activity operation
+/// `op`, so the reader marks `op` answered the moment it reads each answer
+/// (`Activity::answered`).
+///
+/// With git timings on, the action's traced requests are also reported
+/// together, under `label`, with the whole action's duration.
+pub(super) async fn for_operation<F: std::future::Future>(
+    op: u64,
+    label: String,
+    repo: PathBuf,
+    work: F,
+) -> F::Output {
+    if !super::refresh_trace::git_timings_on() {
+        return ACTION_OP.scope(op, work).await;
+    }
+    let began = std::time::Instant::now();
+    let (output, steps) = super::refresh_trace::collect_calls(ACTION_OP.scope(op, work)).await;
+    if !steps.is_empty() {
+        let label = label.trim_end_matches('\u{2026}').trim_end_matches("...");
+        super::host::action_git_calls(
+            &repo,
+            label,
+            super::refresh_trace::ms_between(began, std::time::Instant::now()),
+            &steps,
+        );
+    }
+    output
+}
 
 /// Everything `call` needs, bundled for a task that makes many calls.
 #[derive(Clone)]
@@ -109,14 +155,26 @@ pub(super) async fn call_raw(
 ) -> GitResult<serde_json::Value> {
     // A sequence run's mutations carry the run (`origin`), for the journal.
     let args = super::origin::attach(command, args);
+    // With git timings on, every request asks the daemon how it answers.
+    let (args, traced) = super::refresh_trace::trace_args(args);
+    let sent_at = traced.then(std::time::Instant::now);
     let id = next_id.fetch_add(1, Ordering::Relaxed);
     let (tx, rx) = oneshot::channel();
+    // Reads change nothing: only a mutation's answer marks its operation.
+    let op = if command.traits().read {
+        None
+    } else {
+        ACTION_OP.try_with(|op| *op).ok()
+    };
     {
         let mut pending = pending.lock().unwrap();
         if pending.closed.is_some() {
             return Err(pending.lost());
         }
         pending.waiting.insert(id, tx);
+        if let Some(op) = op {
+            pending.ops.insert(id, op);
+        }
     }
 
     let request = Request {
@@ -130,7 +188,7 @@ pub(super) async fn call_raw(
         let mut write_half = write_half.lock().await;
         if let Err(e) = write_message(&mut *write_half, &request).await {
             let mut pending = pending.lock().unwrap();
-            pending.waiting.remove(&id);
+            pending.take(id);
             return Err(CoreError::Backend(
                 gitpoulpi_i18n::msg::link_error::send_failed(e),
             ));
@@ -145,12 +203,24 @@ pub(super) async fn call_raw(
         Ok(Ok(r)) => r,
         Ok(Err(_)) => return Err(pending.lock().unwrap().lost()),
         Err(_) => {
-            pending.lock().unwrap().waiting.remove(&id);
+            pending.lock().unwrap().take(id);
             return Err(CoreError::Backend(
                 gitpoulpi_i18n::msg::link_error::TIMEOUT.get().to_string(),
             ));
         }
     };
+    // Only what the daemon traced: a control request (presence, jobs) has
+    // no git work to report.
+    if let (Some(sent_at), Some(trace)) = (sent_at, &response.trace) {
+        super::refresh_trace::record(
+            &repo.root,
+            super::refresh_trace::TraceStep {
+                command,
+                ms: super::refresh_trace::ms_between(sent_at, std::time::Instant::now()),
+                daemon: Some(trace.clone()),
+            },
+        );
+    }
     crate::op_warnings::push(&repo.root, response.warnings);
     match response.result {
         Ok(value) => Ok(value),
@@ -320,7 +390,7 @@ async fn ensure_daemon_unlocked(
         gitpoulpi_config::update_lock::now_secs(),
     )?;
 
-    // `general.default_backend` (plus the `GITPOULPI_*` env layer), resolved
+    // The Git backend settings (`git_backend.*`, read live per request), built
     // through the same `gitpoulpi_daemon` factory the CLI uses: otherwise
     // which backend served a repo would depend on whether a TUI or a CLI
     // started its daemon first. The fallback is defensive only: `run`

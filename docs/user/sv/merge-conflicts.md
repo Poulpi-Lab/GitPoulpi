@@ -107,6 +107,12 @@ knappen Ångra) tar tillbaka det senaste ”markera löst”.
 
 ![Efter Spara och markera löst: bannern lyder ”Merge pågår · 1 fil med konflikt”, orbit.rs har flyttat till Staged-filer och logo.bin är den enda filen kvar under Unstaged-filer, markerad med ett rött !](../images/conflict-file-resolved.png)
 
+Medan en merge är stoppad (på konflikter, eller efter `git merge --no-commit`),
+innehåller fältet för commit-meddelandet gits merge-meddelande, till exempel
+`Merge branch 'feature'`, redo att redigeras. Det fylls bara i när fältet är
+tomt: ett meddelande som du har skrivit behålls. Att avbryta mergen tömmer meddelandet om
+du inte har rört det.
+
 När ingen fil är kvar
 erbjuder bannern **Commit merge** (eller **Fortsätt** för en cherry-pick, en
 revert eller en rebase) och **Avbryt merge**, som frågar först: den sätter

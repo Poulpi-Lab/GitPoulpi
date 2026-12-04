@@ -506,7 +506,8 @@ pub fn git_dir(root: &Path) -> PathBuf {
                 .strip_prefix("gitdir:")
                 .map(|p| p.trim().to_string())
         }) {
-            let target = PathBuf::from(target);
+            // A worktree made by git in WSL names a Linux path here.
+            let target = crate::runner::host_path(&target);
             return if target.is_absolute() {
                 target
             } else {

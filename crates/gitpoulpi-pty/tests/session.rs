@@ -45,11 +45,11 @@ fn history_that_scrolled_off_is_read_back_in_order() {
     let session = PtySession::spawn(opts).unwrap();
     wait_until("the output", || session.screen_text().contains("50"));
     let lines = session.full_lines();
-    // Only one screenful of history can be looked back at (vt100 0.15), so
-    // the tail is complete and in order.
+    // The whole history fits the scrollback, so every line is read back,
+    // in order.
     assert_eq!(lines.last().map(String::as_str), Some("50"));
     let numbers: Vec<u32> = lines.iter().filter_map(|l| l.parse().ok()).collect();
-    assert!(numbers.len() >= 20, "{numbers:?}");
+    assert_eq!(numbers.first(), Some(&1), "{numbers:?}");
     assert!(numbers.windows(2).all(|w| w[1] == w[0] + 1), "{numbers:?}");
 }
 

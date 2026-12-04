@@ -271,6 +271,13 @@ impl DaemonLink {
         // A transfer identical to one still running joins it: nothing is
         // sent, and the press says so (the daemon's join is the backstop for
         // the other clients).
+        // A ref still shown in advance (`optimistic_refs`) is never acted
+        // on: the action waits for the real one, and the press says why.
+        if let Some(why) = self.activity.pending_refusal(&action) {
+            super::host::jobs(super::host::JobEvent::Say(why.clone()));
+            tickets::report_ticket(ticket, StepOutcome::Failed { text: why });
+            return;
+        }
         if let Some(kind) = self.activity.claim_transfer(&action) {
             super::host::jobs(super::host::JobEvent::Say(kind.already()));
             // A tracked one has nothing of its own to wait for: the one it
@@ -311,6 +318,36 @@ impl DaemonLink {
     /// overlay (`status_optimistic`).
     pub fn take_optimistic(&self) -> Vec<Action> {
         self.activity.take_optimistic()
+    }
+
+    /// Moves whenever the ref actions shown in advance change
+    /// (`optimistic_refs`): the frontend recomputes its refs view then.
+    pub fn pending_refs_generation(&self) -> u64 {
+        self.activity.pending_generation()
+    }
+
+    /// The real refs as shown with the ref actions still pending, and which
+    /// refs are pending. `None`: nothing pending, show `real`.
+    pub fn pending_refs_view(
+        &self,
+        real: &[gitpoulpi_core::domain::Ref],
+    ) -> Option<(
+        Vec<gitpoulpi_core::domain::Ref>,
+        Vec<crate::optimistic_refs::RefKey>,
+    )> {
+        self.activity.pending_view(real)
+    }
+
+    /// The frontend took in the refs of a refresh started at `generation`:
+    /// the pending actions answered before it are now real.
+    pub fn confirm_pending_refs(&self, generation: u64) {
+        self.activity.pending_confirm(generation);
+    }
+
+    /// The labels of the ref actions shown in advance that failed and were
+    /// taken back since the last call.
+    pub fn take_rolled_back_refs(&self) -> Vec<String> {
+        self.activity.take_rolled_back()
     }
 
     /// The status-line text for what the link has been doing for a while

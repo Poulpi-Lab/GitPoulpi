@@ -109,6 +109,21 @@ impl LinkHost for TuiLinkHost {
         }
     }
 
+    fn git_call(&self, _link: &LinkContext, repo: &Path, step: &crate::daemon_link::TraceStep) {
+        crate::activity_log::timing_git_call(repo, step);
+    }
+
+    fn action_git_calls(
+        &self,
+        _link: &LinkContext,
+        repo: &Path,
+        action: &str,
+        ms: u64,
+        steps: &[crate::daemon_link::TraceStep],
+    ) {
+        crate::activity_log::timing_action_git_calls(repo, action, ms, steps);
+    }
+
     fn expect_background_fetch(&self, _link: &LinkContext) {
         crate::activity_log::expect_background_fetch();
     }

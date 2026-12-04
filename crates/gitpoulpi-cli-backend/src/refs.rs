@@ -150,6 +150,30 @@ pub(crate) fn peel_info(
     if ids.is_empty() {
         return Ok(info);
     }
+    // A kept `cat-file --batch-command` answers without a process start
+    // (`kept.rs`); the one-off batch-check below when there is none.
+    let names: Vec<String> = ids
+        .iter()
+        .flat_map(|id| [id.to_hex(), format!("{id}^{{}}")])
+        .collect();
+    if let Some(answers) = crate::kept::info(root, &names) {
+        for (id, pair) in ids.iter().zip(answers.chunks(2)) {
+            let [own, peeled] = pair else { break };
+            info.insert(
+                *id,
+                Peel {
+                    kind: own
+                        .as_ref()
+                        .map_or_else(|| "missing".to_string(), |i| i.kind.clone()),
+                    commit: peeled
+                        .as_ref()
+                        .filter(|i| i.kind == "commit")
+                        .and_then(|i| Oid::from_hex(&i.id)),
+                },
+            );
+        }
+        return Ok(info);
+    }
     let mut stdin = String::new();
     for id in ids {
         stdin.push_str(&format!("{id}\n{id}^{{}}\n"));

@@ -738,6 +738,9 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
                             if is_checked_out || (is_active && selected_row == Some(row_index)) {
                                 style = style.add_modifier(Modifier::BOLD);
                             }
+                            if crate::pending_refs::is_pending_full(kind, full_name) {
+                                style = crate::pending_refs::style(style);
+                            }
                             // The ref currently in the air reads as picked up: dimmed and italic
                             // where it normally sits, so the row the drag left behind does not claim
                             // to be where the ref is.

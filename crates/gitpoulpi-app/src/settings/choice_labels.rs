@@ -43,6 +43,13 @@ fn keyed(key: &str, raw: &str) -> Option<M> {
         ("log.level", "trace") => log::LEVEL_TRACE,
         ("log.commit_count", "system-git") => v::COUNT_SYSTEM_GIT,
         ("log.commit_count", "libgit2") => v::COUNT_LIBGIT2,
+        (key, raw) if key.starts_with("git_backend.") => match raw {
+            "system-git" => v::COUNT_SYSTEM_GIT,
+            "libgit2" => v::COUNT_LIBGIT2,
+            "wsl" => v::BACKEND_WSL,
+            "inherit" => gitpoulpi_i18n::msg::settings_backend::INHERIT,
+            _ => return None,
+        },
         (
             "general.startup_tab_in_repo"
             | "general.startup_tab_outside_repo"

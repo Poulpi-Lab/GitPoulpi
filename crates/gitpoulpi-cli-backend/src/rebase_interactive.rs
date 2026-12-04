@@ -37,7 +37,7 @@ const WORKDIR: &str = "gitpoulpi-rebase";
 
 fn absolute_git_dir(repo: &RepoRef) -> Result<PathBuf> {
     let out = run(&repo.root, &["rev-parse", "--absolute-git-dir"])?;
-    Ok(PathBuf::from(out.trim()))
+    Ok(crate::runner::host_path(out.trim()))
 }
 
 fn in_progress(git_dir: &Path) -> bool {
@@ -361,6 +361,18 @@ fn classify(repo: &RepoRef, git_dir: &Path, success: bool, stderr: &str) -> Resu
 }
 
 pub fn rebase_state(repo: &RepoRef) -> Result<Option<RebaseState>> {
+    // Part of every refresh (`operation_state`, on both backends): in the
+    // usual case the git dir found from `.git` (a folder, or a file naming
+    // one) holds no rebase folder, and that answers without a process. Only
+    // a git dir that cannot be read that way, or one with a rebase in it,
+    // asks git where it is.
+    let found = crate::conflicts::git_dir(&repo.root);
+    if found.is_dir()
+        && !found.join("rebase-merge").exists()
+        && !found.join("rebase-apply").exists()
+    {
+        return Ok(None);
+    }
     let git_dir = absolute_git_dir(repo)?;
     // `rebase-apply/applying` is a `git am`, not a rebase.
     if git_dir.join("rebase-apply").join("applying").exists() {

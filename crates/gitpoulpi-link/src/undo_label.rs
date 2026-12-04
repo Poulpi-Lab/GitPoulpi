@@ -196,6 +196,7 @@ pub fn family(kind: OperationKind) -> Family {
         | K::RebaseState
         | K::SshCommand
         | K::RepoConfig
+        | K::RepoTuning
         | K::Workflow
         | K::FlowPlan
         | K::RemoteGroupStatus
@@ -585,6 +586,7 @@ fn parse(kind: OperationKind, body: &str) -> Option<String> {
         | K::RebaseState
         | K::SshCommand
         | K::RepoConfig
+        | K::RepoTuning
         | K::Workflow
         | K::FlowPlan
         | K::RemoteGroupStatus

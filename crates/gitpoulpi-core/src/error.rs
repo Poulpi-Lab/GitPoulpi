@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::domain::{
     ApplyRefusal, ConflictRefusal, LfsUnavailableReason, PushRejection, RebaseRefusal,
-    RewordRefusal, RewriteRefusal, SplitRefusal, UndoRefusal,
+    RewordRefusal, RewriteRefusal, SplitRefusal, UndoRefusal, WslUnavailableReason,
 };
 use crate::failure::ErrorDetail;
 
@@ -94,6 +94,12 @@ pub enum Error {
     /// instead of git's raw "'lfs' is not a git command".
     #[error("{}", .reason.message())]
     LfsUnavailable { reason: LfsUnavailableReason },
+
+    /// The operation was routed to git in WSL (`git_backend` settings) and
+    /// that cannot run: WSL or its git is missing, or the helper stopped.
+    /// Typed so a frontend says what to install or change.
+    #[error("{}", .reason.message())]
+    WslUnavailable { reason: WslUnavailableReason },
 
     /// The LFS remote does not implement the locking API.
     #[error("the LFS server behind {remote} does not support file locking")]
@@ -458,6 +464,7 @@ pub enum TypedError {
     UndoRefused(UndoRefusal),
     NeedsConfirmation(String),
     LfsUnavailable(LfsUnavailableReason),
+    WslUnavailable(WslUnavailableReason),
     LfsLockingUnsupported {
         remote: String,
     },
@@ -532,6 +539,7 @@ impl Error {
             Error::UndoRefused(r) => Some(TypedError::UndoRefused(r.clone())),
             Error::NeedsConfirmation(p) => Some(TypedError::NeedsConfirmation(p.clone())),
             Error::LfsUnavailable { reason } => Some(TypedError::LfsUnavailable(reason.clone())),
+            Error::WslUnavailable { reason } => Some(TypedError::WslUnavailable(reason.clone())),
             Error::LfsLockingUnsupported { remote } => Some(TypedError::LfsLockingUnsupported {
                 remote: remote.clone(),
             }),
@@ -644,6 +652,7 @@ impl Error {
             TypedError::UndoRefused(r) => Error::UndoRefused(r),
             TypedError::NeedsConfirmation(p) => Error::NeedsConfirmation(p),
             TypedError::LfsUnavailable(reason) => Error::LfsUnavailable { reason },
+            TypedError::WslUnavailable(reason) => Error::WslUnavailable { reason },
             TypedError::LfsLockingUnsupported { remote } => Error::LfsLockingUnsupported { remote },
             TypedError::NeedsAutoStash { operation } => Error::NeedsAutoStash { operation },
             TypedError::PendingAutoStash {
@@ -752,6 +761,21 @@ mod tests {
         assert_eq!(
             bare.to_string(),
             "cannot rewrite history: no rule is enabled"
+        );
+    }
+
+    #[test]
+    fn wsl_errors_round_trip() {
+        let original = Error::WslUnavailable {
+            reason: WslUnavailableReason::GitMissing {
+                distro: "Ubuntu".into(),
+            },
+        };
+        assert!(original.to_string().contains("Ubuntu"));
+        let wire = serde_json::to_string(&original.typed().unwrap()).unwrap();
+        assert_eq!(
+            Error::from_typed(serde_json::from_str(&wire).unwrap()).typed(),
+            original.typed()
         );
     }
 

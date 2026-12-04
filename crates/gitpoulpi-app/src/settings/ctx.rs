@@ -51,6 +51,16 @@ pub trait Facts {
         UpdateFacts::default()
     }
 
+    /// What the last check of git in WSL found for the distribution
+    /// `distro` names (empty: WSL's default). `None`: not known yet (the
+    /// check runs in the background; a frontend never waits for it). Off
+    /// Windows: unavailable, not Windows.
+    fn wsl_status(&self, _distro: &str) -> Option<gitpoulpi_core::domain::WslStatus> {
+        (!cfg!(windows)).then_some(gitpoulpi_core::domain::WslStatus::Unavailable(
+            gitpoulpi_core::domain::WslUnavailableReason::NotWindows,
+        ))
+    }
+
     /// The MCP bind this installation serves on (its own override, else
     /// `[mcp] bind`).
     fn mcp_bind_in_force(&self, config: &Config) -> String {

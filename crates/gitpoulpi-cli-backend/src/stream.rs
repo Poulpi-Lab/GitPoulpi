@@ -1,8 +1,8 @@
 //! Streaming a long git scan line by line, killable at a deadline.
 
+use crate::exec::Pipe;
 use std::io::Write;
 use std::path::Path;
-use std::process::Stdio;
 
 use gitpoulpi_core::Result;
 
@@ -42,12 +42,12 @@ pub(crate) fn stream_lines(
 
     let mut cmd = git(repo_root, args);
     cmd.stdin(if stdin.is_some() {
-        Stdio::piped()
+        Pipe::Piped
     } else {
-        Stdio::null()
+        Pipe::Null
     })
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped());
+    .stdout(Pipe::Piped)
+    .stderr(Pipe::Piped);
     let mut child = cmd.spawn().map_err(spawn_failed)?;
     let writer = stdin.map(|input| {
         let mut pipe = child.stdin.take().expect("stdin was piped");

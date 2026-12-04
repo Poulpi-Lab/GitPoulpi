@@ -47,7 +47,7 @@ pub(crate) fn environment() -> Vec<String> {
     ));
     let backend = settings
         .as_ref()
-        .map(|s| format!("{:?}", s.config().general.default_backend).to_lowercase())
+        .map(|s| s.config().git_backend_main().as_str().to_string())
         .unwrap_or_else(|| "unknown".to_string());
     out.push(format!("backend: {backend}"));
     out.push(format!("git: {}", git_version()));

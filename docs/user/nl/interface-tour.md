@@ -263,7 +263,10 @@ Het rechterpaneel volgt de selectie in de Log.
   bestanden tonen** (`a`).
 - **Unstaged bestanden** en **Staged bestanden**, elk met een aantal en een knop **Alle
   wijzigingen stagen** of **Alle wijzigingen unstagen**. Wijs een rij aan voor haar knop
-  **Bestand stagen** of **Bestand unstagen**.
+  **Bestand stagen** of **Bestand unstagen**. De twee vakken delen de hoogte
+  gelijk, wat ze ook bevatten, zodat **Staged bestanden** op zijn plaats blijft
+  terwijl bestanden komen en gaan; elk vak scrolt zelfstandig. Klik op een titel
+  om dat vak in te klappen: het andere neemt de ruimte in.
 - Het **commit-formulier** onderaan: **Vorige commit amenden**, **Commits samenstellen met
   AI** (met AI aan), de **Samenvatting** met een tekenteller en de knop `✦`, de
   **Beschrijving** en de knop **Wijzigingen in N bestanden committen**.

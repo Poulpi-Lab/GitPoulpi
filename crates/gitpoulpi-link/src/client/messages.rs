@@ -2,6 +2,10 @@ use super::*;
 
 /// Result of one status+log+refs refresh, sent back to the render loop.
 pub struct RefreshOutcome {
+    /// The refresh breakdown, for the refresh that followed an action's
+    /// answer while git timings are on (`log.git_timings`) (see
+    /// `refresh_trace`); the frontend finishes it once it has drawn it.
+    pub trace: Option<Box<RefreshTrace>>,
     pub log_result: GitResult<CommitGraph>,
     /// How many commits `log_result` was asked for: the depth when the
     /// refresh was sent, which pages landing meanwhile do not change.
@@ -42,6 +46,10 @@ pub struct RefreshOutcome {
     /// read from git itself so Settings shows the real values, including
     /// ones another frontend or `git config` set.
     pub repo_config_result: GitResult<std::collections::BTreeMap<String, Option<String>>>,
+    /// The repository Settings page's tuning facts (built-in file system
+    /// monitor, index size, commit-graph state): file reads in the daemon,
+    /// read with the config.
+    pub repo_tuning_result: GitResult<gitpoulpi_core::domain::RepoTuning>,
     /// The rebase (interactive or plain) currently in progress, if any --
     /// what `rebase_banner` draws its Continue/Skip/Abort strip from. For
     /// the same reason as `conflicts_result`: a rebase can be left
@@ -57,10 +65,10 @@ pub struct RefreshOutcome {
     /// `lfs_ui::LfsGate` for when that is). `None` means "not re-read,
     /// keep what you have" - not "LFS is off".
     pub lfs: Option<crate::lfs_ui::LfsSnapshot>,
-    /// What this refresh re-read. Status is always re-read; every other
-    /// `*_result` field the scope leaves out holds a placeholder `Err`
-    /// that the receiver must not apply (`ChangeScope::ALL` for the poll,
-    /// a manual refresh and the first load).
+    /// What this refresh re-read. Every `*_result` field the scope leaves
+    /// out holds a placeholder `Err` that the receiver must not apply
+    /// (`ChangeScope::ALL` for the poll, a manual refresh and the first
+    /// load). The status is re-read when the scope meets `STATUS_SCOPE`.
     pub scope: ChangeScope,
     /// The `Activity` generation this refresh started at. The render loop
     /// keeps its own (optimistic) status when a mutation was submitted

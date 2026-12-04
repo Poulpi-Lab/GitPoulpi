@@ -93,6 +93,14 @@ impl PreferencesState {
 
     /// A toggle of these pages: saved into `repo-state.toml` at once.
     pub(super) fn commit_repo_toggle(&mut self, field: RepoField, value: bool) {
+        // `core.fsmonitor` / `core.untrackedCache`: git's own repository
+        // config, sent to the daemon (journaled); shown at once, confirmed by
+        // the next refresh.
+        if let Some((key, write)) = shared::git_toggle_write(field, value) {
+            self.repo_config.insert(key.clone(), write.clone());
+            self.repo_config_requests.push((key, write));
+            return;
+        }
         if shared::apply_repo_toggle(
             &mut self.repo_state.preferences,
             &self.remote_names,

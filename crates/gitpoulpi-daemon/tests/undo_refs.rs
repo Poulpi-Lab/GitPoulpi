@@ -1333,3 +1333,51 @@ async fn amend_commit_undo_restores_the_old_tip_and_redo_the_same_new_one() {
         rig.stop().await;
     }
 }
+
+/// The Settings switches for git's file system monitor and untracked cache
+/// write exactly their one key (`true`), remove exactly it when turned off,
+/// and Undo takes a switch back; nothing else in the repository config moves.
+#[tokio::test]
+async fn the_tuning_switches_write_exactly_their_key_and_undo_takes_it_back() {
+    for (name, backend) in backends() {
+        let mut rig = Rig::on(backend, with_origin_repo()).await;
+        let local = |rig: &Rig| -> std::collections::BTreeSet<String> {
+            rig.repo
+                .git(&["config", "--local", "--list"])
+                .lines()
+                .map(str::to_string)
+                .collect()
+        };
+        let before = local(&rig);
+        for key in ["core.fsmonitor", "core.untrackedCache"] {
+            rig.ok(
+                OperationKind::SetRepoConfig,
+                json!({ "key": key, "value": "true" }),
+            )
+            .await;
+            let mut expected = before.clone();
+            expected.insert(format!("{}=true", key.to_ascii_lowercase()));
+            assert_eq!(local(&rig), expected, "{name} {key}: one key added");
+            rig.ok(
+                OperationKind::SetRepoConfig,
+                json!({ "key": key, "value": null }),
+            )
+            .await;
+            assert_eq!(local(&rig), before, "{name} {key}: removed again");
+            rig.undo().await;
+            assert_eq!(rig.config(key), "true", "{name} {key}: undo restores it");
+            rig.undo().await;
+            assert_eq!(local(&rig), before, "{name} {key}: undo removes it");
+        }
+        // A monitor daemon the operations above may have started.
+        let _ = std::process::Command::new("git")
+            .args(["fsmonitor--daemon", "stop"])
+            .current_dir(rig.repo.root())
+            .output();
+        // The tuning read the page shows with them.
+        let tuning: gitpoulpi_core::domain::RepoTuning =
+            serde_json::from_value(rig.ok(OperationKind::RepoTuning, json!({})).await).unwrap();
+        assert!(tuning.index_entries.is_some(), "{name}: {tuning:?}");
+        rig.stop().await;
+    }
+}

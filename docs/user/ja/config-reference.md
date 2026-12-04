@@ -29,7 +29,7 @@
 | 別のフォルダー | `GITPOULPI_CONFIG_DIR=<dir>` で設定フォルダー全体（各ファイル、`sessions/`、デーモンのポートファイル）を移せます。ポータブルインストール、テスト、自分の設定に触れさせたくないエージェントに使えます。 |
 | 優先順位 | 組み込みの既定値、次に `config.toml`（そのファイルが持つキーは `tui.toml`）、次に `GITPOULPI_*` 変数、最後にコマンドラインフラグの順で、後のものが優先されます。誤った値（ファイル内の選択肢の綴り間違い、不正な変数）はエラーになり、黙って無視されることはありません。 |
 | 変数 | キーを大文字にし、ドットをアンダースコアに替えます。`general.auto_prune` は `GITPOULPI_GENERAL_AUTO_PRUNE` です。GitPoulpi が実際に読むキーだけが対象です（下で「*未使用*」とされているキーや、`ui.log_columns_hidden` のようなリストは対象外です）。 |
-| フラグ | `--backend git2\|system` は、そのコマンドが起動するデーモンについて `general.default_backend` を上書きします。 |
+| フラグ | `--backend git2\|system` は、ファイルの内容にかかわらず、そのコマンドが起動するデーモンのメインの git バックエンド（`git_backend.main`）を設定します。 |
 | トークンと鍵 | このファイルには決して保存されません。ホスティングのトークンと AI の API キーはシステムの認証情報ヘルパー（Git Credential Manager、libsecret / `pass`、キーチェーン）に保存され、ファイルには参照（`token_ref`）だけが残ります。ヘルパーがない場合、トークンの保存はメッセージとともに失敗し、トークンはそのセッションの間だけ保持されます。 |
 
 ```
@@ -47,7 +47,7 @@ gitpoulpi config set general.auto_stash always # checked against the schema, the
 
 | キー | 既定値 | 値と効果 |
 |---|---|---|
-| `general.default_backend` | `"git2"` | `git2`（libgit2。ステージ、merge、rebase、stash、ネットワーク操作は `git` プログラムにフォールバック）または `system`（インストール済みの `git` のみ）。実行中のデーモンは自分のバックエンドを保持するため、**再起動**してください（`gitpoulpi daemon restart`）。 |
+| `general.default_backend` | `"git2"` | メインの git バックエンドの古い書き方：`git2` または `system`。`git_backend.main` が設定されていないときは今も読まれます（その環境変数や `--backend` は、ファイル内の `git_backend.main` よりも引き続き優先されます）。設定は `git_backend.main` を書き込み、このキーを削除します。[`[git_backend]`](#git_backendgit-の処理をどの実装が行うか) を参照してください。 |
 | `general.auto_stash` | `"ask"` | ローカルの変更が checkout、pull、merge、rebase を妨げるとき：`ask`（TUI ではダイアログ。CLI と MCP は失敗して `--autostash` を案内）、`always`（stash、実行、pop）、`never`（拒否）。[自動 stash](log-and-history.md)を参照してください。 |
 | `general.include_untracked_in_autostash` | `false` | 自動 stash で未追跡ファイルも対象にします。 |
 | `general.initial_commits_in_graph` | `5000` | ログが最初に読み込む commit 数（最小 500）。大きくすると、巨大なリポジトリでメモリと描画時間が増えます。 |
@@ -65,6 +65,7 @@ gitpoulpi config set general.auto_stash always # checked against the schema, the
 | `general.keep_submodules_up_to_date` | `false` | checkout または pull の後、サブモジュールが合っていない場合に `git submodule update --init --recursive` を実行します。[サブモジュール](submodules.md)を参照してください。 |
 | `general.default_branch_name` | `"main"` | Init で作成したリポジトリの最初のブランチ名です。空にすると git に任せます。既存のブランチは変更しません。 |
 | `general.delete_orig_files_after_merge` | `false` | 取り込まれた merge の後で、バックアップの `*.orig` ファイルを削除します。 |
+| `general.optimistic_display` | `false` | 「参照の変更をすぐに表示」：ブランチの削除、名前の変更、作成、早送りと、タグの作成、移動、削除は、実際の参照が届くまで、予想される結果をすぐに表示します（ピルが消える、移動する、または追加され、保留中として斜体になります）。失敗した操作は取り消され、ステータスバーにそのことが表示されます。それまでは、保留中の参照に対する操作は理由とともに拒否されます。すぐに反映されます。 |
 | `general.remember_tabs` | `true` | 前回のセッションのタブを開き直します。オフの場合、リポジトリの中で起動するとそのリポジトリだけを開き、リポジトリの外で起動するとホームだけを開きます。**再起動が必要。** |
 | `general.radar_enabled` | `true` | [Radar](radar.md)：そのタブ、パレットのコマンド、`Alt+R`、バックグラウンドでの取得。オフにするとすべて非表示になり、そのための取得も行われません。すぐに反映されます。`radar` 機能のないビルドには表示されません。 |
 | `general.startup_tab_in_repo` | `"current-repo"` | 起動したフォルダーがリポジトリの中にあるときに、最初に開くタブ：`"current-repo"`（そのリポジトリのタブ。なければ開きます）、`"last"`（前回終了時にアクティブだったタブ）、`"home"`、または `"radar"`。`--repo` で指定したリポジトリは常に自分のタブを開きます。`"last"` は `remember_tabs` がオフ、または記憶されたタブがなければホームになります。`"radar"` は Radar が無効またはビルドに含まれないときホームになります。起動時に一度だけ読み込まれ、反映には再起動が必要です。 |
@@ -290,14 +291,61 @@ merge 競合エディター（[merge の競合を解決する](merge-conflicts.m
 | `git.pull_mode` | `"merge"` | Pull（ボタン、`Ctrl+G p`、`Git: Pull`）の動作：`merge`（可能なら fast-forward）、`ff_only`、`rebase`。常に git に明示的に渡されます。古い `fetch_all` は `merge` として読まれます。 |
 | `git.push_behavior` | `"direct"` | `direct` は既定のリモートへ push し、`ask` は先にリモートのメニューを表示します。 |
 | `git.push_group_preflight` | `true` | ブランチを複数のリモートに push する前に、まずすべての push 先を調べます（`ls-remote`、差がある場合のみそのリモートの fetch）。後ろのリモートの問題が、最初の push の前に分かります。 |
+| `git.commit_graph_maintenance` | `true` | 開いている各リポジトリの git の commit-graph ファイル（`objects/info/commit-graph`。libgit2 も読む唯一のファイル）を最新に保ちます。デーモンは、ファイルがないとき、またはブランチの先端がその中にないとき（新しい commit、fetch）に、`git commit-graph write --reachable --changed-paths` で書き込みます。リポジトリへのリクエストから数秒後に、低い優先度で、一度に 1 つずつ書き込み、ほかの書き込み元のロックを無視することはありません。`core.commitGraph = false` を尊重します。`false`：GitPoulpi は書き込みません。git 自身も既定でこのファイルを保守しており（`gc.writeCommitGraph`）、これは設定ではなくキャッシュなので、既定でオンです。設定には何の変更も加わりません。すぐに反映されます。 |
 | `git.merge_fast_forward` | `"never"` | 自分で開始した merge（ブランチメニュー、ドラッグ＆ドロップ、パレット、`gitpoulpi merge`）が、fast-forward できるブランチをどう扱うか：`never` は常に merge commit を作り（`--no-ff`）、`allowed` は可能なら fast-forward し（git の既定で、`merge.ff` が効きます）、`only` は fast-forward するか拒否します。リポジトリ自身の選択（設定 > Merge オプション、`repo-state.toml` の `merge_fast_forward`）が優先され、CLI の `--ff`、`--no-ff`、`--ff-only` はその両方に優先します。即時に反映されます。 |
 | `git.default_encoding` | `"utf-8"` | 有効な UTF-8 **ではない**テキスト（ファイルの内容、blame、diff、`encoding` ヘッダーのない commit メッセージ）のエンコーディングです。任意の WHATWG ラベルを指定できます（`windows-1252`、`shift_jis` など）。表示のみで、ステージ時に再エンコードすることはありません。リポジトリごとに上書きできます。 |
 | `git.lfs_enabled` | `true` | Git LFS を表示して操作します。リポジトリごとに上書きできます。[Git LFS](lfs.md)を参照してください。 |
 | `git.lfs_autofix_filters` | `true` | LFS を使うリポジトリの pull または push の前に、LFS フィルター / pre-push フックがなければインストールします（`git lfs install --local`、このリポジトリのみ）。[Git LFS](lfs.md)を参照してください。 |
-| `git.autocrlf`、`git.eol` | `"unset"`、`"native"` | *未使用*：リポジトリの `core.autocrlf` / `core.eol` は git 自身の設定で、設定 > Git とエンコードで編集します（または `gitpoulpi repo-config`）。 |
+| `git.autocrlf`、`git.eol` | `"unset"`、`"native"` | *未使用*：リポジトリの `core.autocrlf` / `core.eol` は git 自身の設定で、設定 > Git とエンコードで編集します（または `gitpoulpi repo-config`）。 `core.fsmonitor` と `core.untrackedCache` も同様です（このページのスイッチは `true` を書き込むか、キーを削除します）。 |
 | `credentials.https_mode` | `"credential_helper"` | fetch、pull、push、clone の HTTPS 認証：`credential_helper`（git のもの）、`prompt`（ヘルパーを無視し、git がターミナルで尋ねるため、バックグラウンドのデーモンでは失敗します）、`none`（公開リモートのみ）。古い `encrypted_file` は `credential_helper` として読まれます。 |
 | `ssh.key_type` | `"ed25519"` | *鍵ペアを生成*で作る種類：`ed25519`、`rsa`（4096 ビット）、`ecdsa`（NIST P-256）。ファイルは `gitpoulpi_<type>` になります。SSH 自体は常にお使いの ssh-agent と ssh の設定を使います。 |
 | `ssh.private_key_path`、`ssh.public_key_path` | 未設定 | *鍵ペアを生成*が記録します。`ssh.private_key_path` が設定されていると、fetch、pull、push、clone は `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes` を付けて git を実行します。秘密鍵のパスが空の場合は `ssh.public_key_path` が同じ働きをします（ssh が対応するエージェントの鍵を選びます）。環境の `GIT_SSH_COMMAND` / `GIT_SSH`、または git 設定の `core.sshCommand`（リポジトリごとの固定、`gitpoulpi ssh-command set --key`）が優先されます。転送のたびに読み込まれるため、変更は次の転送から反映されます。 |
+
+## `[git_backend]`（git の処理をどの実装が行うか）
+
+設定 > **git バックエンド**。すぐに反映されます：デーモンはリクエストのたびにこれらを
+読むため、変更は再起動なしで次の操作から有効になります（デーモンの起動時に指定した
+`--backend` フラグは、メインのバックエンドについては引き続き優先されます）。
+
+```toml
+[git_backend]
+main = "system-git"           # 未指定：general.default_backend、それもなければ libgit2
+
+[git_backend.operations]
+status = "libgit2"            # 未指定または "inherit"：メインのバックエンド
+```
+
+| キー | 既定値 | 値と効果 |
+|---|---|---|
+| `git_backend.main` | 未設定（libgit2） | `libgit2`（プロセス内で動き、ほとんどの読み取りでプロセスを起動しません。git とまったく同じにはできない処理は、引き続き `git` プログラムに任せます）または `system-git`（インストール済みの `git`）。古い語の `git2` と `system` も受け付けます。 |
+| `git_backend.operations.repository` | `"inherit"` | リポジトリを開く・作成する（まだリポジトリがないため、リポジトリ独自の選択は適用されません）。 |
+| `git_backend.operations.status` | `"inherit"` | ステータスと rebase の状態。LFS リポジトリと rebase の実行中は、libgit2 でも `git` を使います。 |
+| `git_backend.operations.log` | `"inherit"` | ログ、commit メッセージと統計、reflog、mailmap の名前。パスで絞り込んだログには、libgit2 でも `git` を使います。commit の総数は `log.commit_count` です。 |
+| `git_backend.operations.diff` | `"inherit"` | diff。LFS リポジトリの作業ツリーとインデックスの diff には、libgit2 でも `git` を使います。 |
+| `git_backend.operations.blame` | `"inherit"` | blame。 |
+| `git_backend.operations.files` | `"inherit"` | ファイルの内容、ツリーの一覧、ツリー内の検索、LFS ポインターの一覧。 |
+| `git_backend.operations.refs` | `"inherit"` | ブランチ、タグ、リモート、stash、worktree、サブモジュールの一覧。リビジョンの解決、merge base、ahead/behind。 |
+| `git_backend.operations.conflicts` | `"inherit"` | 競合の一覧とステージ、競合の予測。競合が発生した後の一覧表示とファイルの 3-way merge には `git` を使います。 |
+| `git_backend.operations.stage` | `"inherit"` | ステージ、ステージ解除、破棄。hunk と行、および LFS リポジトリ内のすべてには `git` を使います。 |
+| `git_backend.operations.commit` | `"inherit"` | commit。commit フックがあるとき、または merge、cherry-pick、revert を完了するときは、libgit2 は commit を `git` に任せます。 |
+| `git_backend.operations.branches` | `"inherit"` | 作成、名前の変更、削除、upstream の設定、早送り。チェックアウト中のブランチの早送り、および LFS リポジトリ内のすべてには `git` を使います。 |
+| `git_backend.operations.tags` | `"inherit"` | タグの作成、削除、注釈付け、移動。 |
+| `git_backend.operations.reset` | `"inherit"` | reset：libgit2 が行うのは `soft` だけで、`mixed` と `hard` はつねに `git` を使います。 |
+| `git_backend.operations.reword` | `"inherit"` | reword と amend。 |
+| `git_backend.operations.config` | `"inherit"` | リポジトリの git config、その SSH コマンド、リモート URL（まだ URL のないリモートは `git` を使います）。 |
+| `git_backend.operations.snapshots` | `"inherit"` | 元に戻す履歴のスナップショット。元に戻す履歴そのものは、何を選んでも先に libgit2 を試します。 |
+
+各 `git_backend.operations.*` キーは `inherit`、`libgit2`、`system-git` のいずれかを取ります。
+ネットワーク操作、チェックアウト、merge、rebase、cherry-pick と revert、stash、
+worktree、サブモジュール、履歴の書き換え、Git LFS、パッチ、ファイル履歴、patch-id
+の同等性、リモートの追加・名前変更・削除、競合の解決、スパースチェックアウト、
+無視ファイルと属性の編集、復旧にはキーがありません：これらは `git` だけが行います
+（設定ではグレー表示で、理由が示されます）。これらの語はスイッチではなく列挙値なので、
+既存のファイルの意味を変えずに、あとから別の実装を追加できます。
+
+リポジトリは `repo-state.toml`（`[preferences.git_backend]`、同じ形）でこれらを上書き
+できます。強いものから順に：その操作に対するリポジトリの選択、リポジトリの `main`、
+その操作に対するグローバルの選択、グローバルの `main`。
 
 ## `[[integrations]]`（ホスティングと Issue トラッカー）
 
@@ -478,8 +526,9 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | `log.max_file_mb` | `5` | 1 日分のファイルがこのサイズに達すると、1 つの `.old` バックアップにローテーションされます。そのため 1 日分がこの 2 倍を超えることはありません。 |
 | `log.max_file_unit` | `"auto"` | 設定がサイズを表示する単位：`mib`、`gib`（1024 MiB）、`auto`。表示専用で、サイズは常に `max_file_mb` MiB（1〜1024）です。 |
 | `log.timings` | `true` | アクティビティログの「Git 操作」タブに、各操作にかかった時間を表示します（`Push - 123 ms`：リポジトリを開く、更新、fetch、pull、push、commit、checkout、merge、rebase、stash、clone）。時間はウィンドウが計測し、リクエストからデーモンの応答までなので、IPC の往復も含みます。オフにすると、時間と、成功した操作のエントリを非表示にします。失敗は常に一覧に出ます。 |
-| `log.commit_count` | `"system-git"` | ステータスバーの `読み込み済み / 総数` の総数を求める方法です。`"system-git"` は `git rev-list --count` を実行します（プロセス 1 つ。通常のマシンでは最速：git が commit-graph ファイルを読みます）。`"libgit2"` は libgit2 の revwalk でプロセス内で数え、何も起動しません：コマンドラインのプロセスがどれも起動に時間がかかるとき（たいていは、リアルタイムスキャンを行うウイルス対策ソフトがそれぞれを検査するため）に選びます。50,000 件の commit で、バックグラウンドで約 200 ms かかります（system-git では 12 ms）が、プロセスは起動しません。`"off"` は数えず、バーには読み込み済みの commit だけを表示します。すぐに反映されます。パスで絞り込んだ件数は、つねにシステムの git を使います。 |
 | `log.extended` | `false` | 「拡張ログ」：「Git 操作」タブにバックグラウンドの操作（状態をポーリングする定期更新、自動 fetch）も所要時間つきで表示します。これらは常にアプリケーションログへ `debug` レベルで書き込まれます。 |
+| `log.git_timings` | `false` | 「アクティビティログに git の所要時間を表示」：ウィンドウのすべての git 呼び出しを、それを実行したバックエンド（`git2`：libgit2、libgit2 が行わない処理はその背後のシステムの git、`system`：システムの git）、引数と所要時間つきの各 git プロセス、プロセス内の時間、属する操作、往復時間とともに表示します。各呼び出しはアプリケーションログの 1 行です（アクティビティログの「アプリケーション」タブ）。「Git 操作」タブには、操作ごとに 1 件（その呼び出し）と、操作後の更新ごとに 1 件（操作の応答から再描画までの時間を、待ち時間、読み取り、描画に分け、続けて各読み取り）が入ります。プロセスの所要時間は次のプロセスの開始までなので、その出力の読み取りも含みます。すぐに反映されます。 |
+| `log.commit_count` | `"system-git"` | ステータスバーの `読み込み済み / 総数` の総数を求める方法です。`"system-git"` は `git rev-list --count` を実行します（プロセス 1 つ。通常のマシンでは最速：git が commit-graph ファイルを読みます）。`"libgit2"` は libgit2 の revwalk でプロセス内で数え、何も起動しません：プロセスの起動が遅い環境で選びます。50,000 件の commit で、バックグラウンドで約 200 ms かかります（system-git では 12 ms）が、プロセスは起動しません。`"off"` は数えず、バーには読み込み済みの commit だけを表示します。すぐに反映されます。パスで絞り込んだ件数は、つねにシステムの git を使います。 |
 | `log.use_mailmap` | `true` | Log、blame、ファイル履歴で、各作成者をリポジトリの `.mailmap`（および `mailmap.file`）が指定する名前で表示します。デーモンが git に `%aN`/`%aE` を問い合わせるか（システム git バックエンド）、同じファイルを自分で適用するため（libgit2 バックエンド）、答えは同じです。保存済みの commit は変更されず、何も書き換えられません。Log を作成者で検索すると、表示されている名前に一致します。即時に反映され、Log は 2 秒間隔のポーリングで読み直します。 |
 
 ファイルは OS の状態フォルダーにある `gitpoulpi-YYYY-MM-DD.log` です（Linux では `~/.local/state/gitpoulpi/logs`、Windows と macOS では `<cache>\logs`、`GITPOULPI_CONFIG_DIR` を使うときは `<config>/cache/logs`）。トークン、パスワード、`Authorization` ヘッダーは、何かが書き込まれる前にマスクされます。
@@ -613,6 +662,7 @@ stage_file = "z"
 |---|---|---|
 | `[preferences] encoding` | ここでの `git.default_encoding` を上書き | 設定 > Git とエンコード |
 | `[preferences] lfs_enabled` | ここでの `git.lfs_enabled` を上書き | 設定 > Git とエンコード |
+| `[preferences.git_backend]` | `main` と `[preferences.git_backend.operations]`：このリポジトリ独自の git バックエンドの選択で、[`[git_backend]`](#git_backendgit-の処理をどの実装が行うか) と同じ形。グローバルの選択より優先されます | 設定 > Git とエンコード（**git バックエンド**、メインのもの） |
 | `[preferences] profile` | ここで commit に署名する `[[profiles]]` の ID。なしの場合は `general.active_profile` | ツールバーのプロファイルのコンボボックス、**リポジトリ: プロファイルを変更...** |
 | `[preferences] autocrlf`、`eol` | *まだ使われていません* | 設定 > Git とエンコード |
 | `[preferences] push_after_commit` | commit のたびに、ブランチをアップストリームへ push します（なければオフ） | 設定 > リポジトリ別の設定 > commit |

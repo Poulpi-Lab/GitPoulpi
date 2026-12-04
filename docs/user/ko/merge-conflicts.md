@@ -75,6 +75,8 @@ AI를 켜면(설정 > AI, [AI 지원](ai.md) 참고) 도구 모음에 **✦ 제�
 
 ![저장 및 해결됨으로 표시 후: 배너에 "Merge 진행 중, 충돌 파일 1개", orbit.rs는 스테이징된 파일로 옮겨졌고 logo.bin이 빨간 !로 표시된 채 스테이징되지 않은 파일에 하나만 남음](../images/conflict-file-resolved.png)
 
+merge가 멈춰 있는 동안(충돌로 멈췄거나 `git merge --no-commit` 뒤) commit 메시지 필드에는 `Merge branch 'feature'` 같은 git의 merge 메시지가 들어 있어 바로 편집할 수 있습니다. 필드가 비어 있을 때만 채워지므로 직접 입력한 메시지는 그대로 남습니다. merge를 중단하면, 손대지 않은 메시지는 지워집니다.
+
 남은 파일이 없으면 배너에 **Merge Commit**(cherry-pick, revert, rebase는 **계속**)과 **Merge 중단**이 나타납니다. 중단은 먼저 확인하며 HEAD, 인덱스, 작업 트리를 원래대로 되돌립니다.
 
 ![모든 파일을 해결한 뒤의 배너: "Merge 진행 중, 모든 충돌 해결됨"과 Merge Commit, Merge 중단 버튼, 스테이징된 파일 아래의 해결된 파일](../images/conflict-commit-merge.png)

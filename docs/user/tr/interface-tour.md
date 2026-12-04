@@ -310,7 +310,10 @@ Sağ panel, Log'daki seçimi izler.
 - **Unstaged Dosyalar** ve **Staged Dosyalar**; her birinin bir sayısı ve bir
   **Tüm Değişiklikleri Stage'le** veya **Tüm Değişiklikleri Unstage'le** düğmesi
   vardır. Satırın **Dosyayı Stage'le** veya **Dosyayı Unstage'le** düğmesini
-  görmek için üzerine gelin.
+  görmek için üzerine gelin. İki kutu, içerikleri ne olursa olsun yüksekliği
+  eşit paylaşır; böylece dosyalar gelip giderken **Staged Dosyalar** yerinde
+  kalır. Her biri kendi başına kayar. Kutusunu katlamak için bir başlığa
+  tıklayın: diğeri yeri kaplar.
 - Altta **commit formu**: **Önceki commit'i amend et**, **YZ ile commit'ler
   oluştur** (YZ açıkken), karakter sayacı ve `✦` düğmesi olan **Özet**,
   **Açıklama** ve **N dosyadaki değişiklikleri commit et** düğmesi.

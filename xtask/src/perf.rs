@@ -43,6 +43,8 @@ Usage: cargo run -p xtask -- perf [options]
   --rebuild          regenerate the fixture even if one exists
   --search           measure the workspace search's warm query instead
                      (50k commits x 10 repositories); see --search --help
+  --tuning           measure the commit-graph file, the file system monitor and
+                     the untracked cache on a 50k-commit repository; see --tuning --help
   --tui              measure the real TUI binary instead (idle CPU, terminal
                      bytes, held key, key latency); see --tui --help
   --rewrite          time the history rewrite content engine (remove a path,
@@ -1049,6 +1051,10 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         let rest: Vec<String> = args.iter().filter(|a| *a != "--rewrite").cloned().collect();
         return crate::perf_rewrite::run(&rest);
     }
+    if args.iter().any(|a| a == "--tuning") {
+        let rest: Vec<String> = args.iter().filter(|a| *a != "--tuning").cloned().collect();
+        return crate::perf_tuning::run(&rest);
+    }
     if args.iter().any(|a| a == "--tui") {
         let rest: Vec<String> = args.iter().filter(|a| *a != "--tui").cloned().collect();
         return crate::perf_tui::run(&rest);
@@ -1061,6 +1067,10 @@ pub fn run(args: &[String]) -> Result<i32, String> {
     // The rows below are the plain operations' baselines: the outside-change
     // snapshot has its own rows (it is switched on for them only).
     std::env::set_var("GITPOULPI_GENERAL_JOURNAL_OUTSIDE", "false");
+    // The daemon's commit-graph upkeep would write the fixture's file behind
+    // the rows' backs (and add its spawns): the baselines stay without it;
+    // `perf --tuning` measures what the file changes.
+    std::env::set_var("GITPOULPI_GIT_COMMIT_GRAPH_MAINTENANCE", "false");
 
     let (repo_dir, mutate) = match &o.repo {
         Some(p) => (p.clone(), false),

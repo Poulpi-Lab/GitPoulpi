@@ -104,6 +104,12 @@ draait de laatste "als opgelost markeren" terug.
 
 ![Na Opslaan & als opgelost markeren: de banner luidt "Merge bezig, 1 bestand met conflict", orbit.rs is naar Staged bestanden verplaatst en logo.bin is het enige bestand dat onder Unstaged bestanden overblijft, gemarkeerd met een rode !](../images/conflict-file-resolved.png)
 
+Zolang een merge stilstaat (op conflicten, of na `git merge --no-commit`),
+bevat het veld voor het commitbericht het mergebericht van git, zoals
+`Merge branch 'feature'`, klaar om te bewerken. Het wordt alleen ingevuld als het veld
+leeg is: een bericht dat je hebt getypt, blijft staan. Het afbreken van de merge wist het
+bericht als je het niet hebt aangeraakt.
+
 Als er geen bestand meer over is, biedt de banner
 **Commit merge** (of **Doorgaan** voor een cherry-pick, een revert of een rebase) en
 **Merge afbreken**, dat eerst vraagt: het zet HEAD, de index en de werkmap

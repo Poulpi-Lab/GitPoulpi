@@ -107,6 +107,11 @@ Geri al düğmesi) son "çözüldü işaretle"yi geri alır.
 
 ![Kaydet ve Çözüldü İşaretle'den sonra: banner "Merge sürüyor, 1 çakışmalı dosya" diyor, orbit.rs Stage'lenen Dosyalar'a taşındı ve logo.bin, kırmızı ! ile işaretli, Stage'lenmeyen Dosyalar'da kalan tek dosya](../images/conflict-file-resolved.png)
 
+Bir merge durmuşken (çakışmalarda ya da `git merge --no-commit` sonrasında),
+commit mesajı alanı git'in merge mesajını, örneğin `Merge branch 'feature'`,
+düzenlemeye hazır olarak içerir. Yalnızca alan boşken doldurulur: yazdığınız bir
+mesaj korunur. Merge işlemini iptal etmek, dokunmadıysanız mesajı temizler.
+
 Hiç dosya kalmadığında banner
 **Commit (merge)** (cherry-pick, revert veya rebase için **Devam et**) ve
 **Merge işlemini iptal et** önerir; iptal önce sorar: HEAD'i, indeksi ve çalışma

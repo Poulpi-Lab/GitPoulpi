@@ -123,7 +123,7 @@ pub fn main(args: Vec<String>) -> std::process::ExitCode {
             std::process::exit(1);
         }
     };
-    let backend = settings.config().general.default_backend;
+    let backend = settings.config().git_backend_main().legacy();
     let mut cfg = settings.config().mcp.clone();
     if let Some(mode) = args.ui_control {
         cfg.ui_control = mode.into();

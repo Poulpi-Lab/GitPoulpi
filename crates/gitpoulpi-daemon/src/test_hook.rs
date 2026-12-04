@@ -115,6 +115,32 @@ async fn delay_from(var: &str) {
     }
 }
 
+/// `GITPOULPI_TEST_REF_OP_DELAY_MS`: a local branch or tag mutation sleeps
+/// this long before it runs, so a test can see what the window shows while
+/// it waits (the optimistic display); with `GITPOULPI_TEST_REF_OP_FAIL` set
+/// it then fails instead of running. Unset in production.
+pub(crate) fn ref_op_gate(command: OperationKind) -> Option<String> {
+    use OperationKind as K;
+    if !matches!(
+        command,
+        K::BranchDelete
+            | K::BranchRename
+            | K::BranchCreate
+            | K::TagCreate
+            | K::TagDelete
+            | K::TagMove
+            | K::FastForward
+    ) {
+        return None;
+    }
+    let ms = std::env::var("GITPOULPI_TEST_REF_OP_DELAY_MS")
+        .ok()
+        .and_then(|v| v.trim().parse::<u64>().ok())?;
+    std::thread::sleep(std::time::Duration::from_millis(ms));
+    std::env::var_os("GITPOULPI_TEST_REF_OP_FAIL")
+        .map(|_| format!("test hook: {command:?} refused on purpose"))
+}
+
 /// `GITPOULPI_TEST_PULL_FETCH_DELAY_MS`: a pull sleeps this long before each
 /// of its downloads, inside the cancellable part of the job.
 pub(crate) async fn pull_fetch_delay() {

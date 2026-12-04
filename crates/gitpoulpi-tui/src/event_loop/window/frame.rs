@@ -75,6 +75,19 @@ impl WindowState {
         self.commit_total.shown(self.lazy_log.loaded(), exhausted)
     }
 
+    /// The frame showing a traced refresh was just drawn: its breakdown goes
+    /// to the Activity Log, with the time from the action's answer to now.
+    pub(in crate::event_loop) fn finish_refresh_trace(&mut self) {
+        if let Some((trace, applied_at)) = self.refresh_trace.take() {
+            crate::activity_log::timing_refresh_trace(
+                &self.repo.root,
+                &trace,
+                applied_at,
+                Instant::now(),
+            );
+        }
+    }
+
     /// The one place a frame is drawn and its image writes are flushed.
     pub(in crate::event_loop) fn draw_frame(&mut self, fi: &FrameInputs) -> io::Result<()> {
         let &FrameInputs {

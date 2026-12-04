@@ -15,6 +15,14 @@
 //! the number has moved, so a status read that began before a mutation can
 //! never overwrite the state the mutation (or the optimistic overlay)
 //! produced. The refresh it displaced is simply run again.
+//!
+//! A network operation does not hold refreshes back, so its end is marked
+//! where the daemon's answer is read ([`Activity::answered`], called by the
+//! link's reader before it reads anything that follows the answer), not when
+//! the action's task gets round to [`Activity::end`]: the refresh started by
+//! the `RepoChanged` the daemon sends right after the answer then counts as
+//! fresh. Bumping at `end` instead threw that refresh away about half the
+//! time (the event and the end raced) and read the whole repository again.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -36,6 +44,18 @@ struct Op {
     /// Cancel), so the status line does not say it a second time.
     job: bool,
     started: Instant,
+    /// A non-blocking operation whose mutation answer arrived: the reader
+    /// already bumped the generation for it, so `end` does not again.
+    answered: bool,
+}
+
+/// The latest action answer the daemon gave, for the Activity Log's refresh
+/// breakdown (`log.git_timings`): what it was and when the link read it.
+#[derive(Debug, Clone)]
+pub struct Answered {
+    /// The operation's in-flight label, without its ellipsis.
+    pub label: String,
+    pub at: Instant,
 }
 
 #[derive(Default)]
@@ -48,6 +68,8 @@ struct Inner {
     /// Transfers submitted and not yet answered, so a second identical press
     /// joins the first instead of being sent (see the background-ops design, B10).
     transfers: Vec<Action>,
+    /// The newest answer to an operation's mutation, until a refresh takes it.
+    answered: Option<Answered>,
 }
 
 #[derive(Default)]
@@ -81,6 +103,9 @@ pub struct Activity {
     /// The rename pairs of the latest status (`rename_pairs`): which paths a
     /// staging or discard of one row must bring along.
     rename_pairs: Mutex<crate::rename_pairs::RenamePairs>,
+    /// Ref actions shown in advance (`optimistic_refs`, the
+    /// `general.optimistic_display` setting).
+    pending_refs: Mutex<crate::optimistic_refs::PendingRefs>,
     inner: Mutex<Inner>,
 }
 
@@ -219,6 +244,7 @@ impl Activity {
             blocking,
             job,
             started: Instant::now(),
+            answered: false,
         });
         drop(inner);
         // After the push: a loop woken by this must find the operation.
@@ -227,9 +253,53 @@ impl Activity {
     }
 
     pub fn end(&self, id: u64) {
-        self.bump();
-        self.lock().ops.retain(|op| op.id != id);
+        let mut inner = self.lock();
+        // A network operation whose answer was read already moved the
+        // generation then (`answered`); a second move here would throw away
+        // the refresh its `RepoChanged` started.
+        let marked = inner
+            .ops
+            .iter()
+            .any(|op| op.id == id && !op.blocking && op.answered);
+        inner.ops.retain(|op| op.id != id);
+        drop(inner);
+        if !marked {
+            self.bump();
+        }
         crate::redraw::poke();
+    }
+
+    /// The daemon answered a mutation that operation `id` sent. Called by
+    /// the link's reader before it reads the next message, so before the
+    /// `RepoChanged` the daemon sends after that answer. A non-blocking
+    /// operation's refreshes are not held back, so this is where the
+    /// generation moves for it (a refresh started earlier may have read the
+    /// state from before); a blocking one keeps moving it at [`Self::end`].
+    pub fn answered(&self, id: u64) {
+        let mut inner = self.lock();
+        let Some(op) = inner.ops.iter_mut().find(|op| op.id == id) else {
+            return;
+        };
+        let bump = !op.blocking;
+        op.answered |= bump;
+        let label = op
+            .label
+            .trim_end_matches('\u{2026}')
+            .trim_end_matches("...")
+            .to_string();
+        inner.answered = Some(Answered {
+            label,
+            at: Instant::now(),
+        });
+        drop(inner);
+        if bump {
+            self.bump();
+        }
+    }
+
+    /// The newest answer not yet taken by a refresh (see [`Answered`]).
+    pub fn take_answered(&self) -> Option<Answered> {
+        self.lock().answered.take()
     }
 
     /// Whether a local mutation is running (refresh results wait for it).
@@ -266,6 +336,58 @@ impl Activity {
         if crate::client::is_optimistic(action) {
             self.lock().optimistic.push(action.clone());
         }
+        self.pending_refs()
+            .submitted(action, action.activity_label());
+    }
+
+    fn pending_refs(&self) -> std::sync::MutexGuard<'_, crate::optimistic_refs::PendingRefs> {
+        self.pending_refs.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Why `action` cannot be sent now: it names a ref still shown in
+    /// advance. The text says which ref and which action it waits for.
+    pub fn pending_refusal(&self, action: &Action) -> Option<String> {
+        self.pending_refs()
+            .refusal(action)
+            .map(|(name, label)| gitpoulpi_i18n::msg::window::optimistic_wait(name, label))
+    }
+
+    /// The link started operation `op` for `action`.
+    pub fn pending_started(&self, action: &Action, op: u64) {
+        self.pending_refs().started(action, op);
+    }
+
+    /// Operation `op` was answered (after [`Self::end`]).
+    pub fn pending_finished(&self, op: u64, ok: bool) {
+        let generation = self.generation();
+        self.pending_refs().finished(op, ok, generation);
+        crate::redraw::poke();
+    }
+
+    /// A refresh started at `generation` brought the real refs.
+    pub fn pending_confirm(&self, generation: u64) {
+        self.pending_refs().confirm(generation);
+    }
+
+    /// Moves whenever what the refs view shows in advance changes.
+    pub fn pending_generation(&self) -> u64 {
+        self.pending_refs().generation()
+    }
+
+    /// `real` as shown with the pending ref actions, and the pending refs.
+    pub fn pending_view(
+        &self,
+        real: &[gitpoulpi_core::domain::Ref],
+    ) -> Option<(
+        Vec<gitpoulpi_core::domain::Ref>,
+        Vec<crate::optimistic_refs::RefKey>,
+    )> {
+        self.pending_refs().view(real)
+    }
+
+    /// The labels of the ref actions taken back since the last call.
+    pub fn take_rolled_back(&self) -> Vec<String> {
+        self.pending_refs().take_rolled_back()
     }
 
     /// Registers a transfer (push, pull, fetch, LFS transfer) about to be
@@ -412,6 +534,37 @@ mod tests {
         let id = activity.begin("x".into(), true);
         activity.end(id);
         assert!(g1 > g0 && activity.generation() > g1);
+    }
+
+    /// A network operation's generation moves when its answer is read, and
+    /// its end does not move it again: the refresh started between the two
+    /// (by the daemon's `RepoChanged`) is fresh and must be kept. Without
+    /// the answer (a failure before any mutation) the end still moves it,
+    /// and a blocking operation always moves it at its end.
+    #[test]
+    fn a_network_answer_moves_the_generation_once() {
+        let activity = Activity::default();
+        let op = activity.begin("Pushing\u{2026}".into(), false);
+        let before = activity.generation();
+        activity.answered(op);
+        let refresh_started_at = activity.generation();
+        assert!(refresh_started_at > before);
+        activity.end(op);
+        assert_eq!(activity.generation(), refresh_started_at);
+        let answered = activity.take_answered().expect("kept for the trace");
+        assert_eq!(answered.label, "Pushing");
+        assert!(activity.take_answered().is_none(), "taken once");
+
+        let unanswered = activity.begin("Fetching\u{2026}".into(), false);
+        let g = activity.generation();
+        activity.end(unanswered);
+        assert!(activity.generation() > g);
+
+        let local = activity.begin("Deleting\u{2026}".into(), true);
+        activity.answered(local);
+        let g = activity.generation();
+        activity.end(local);
+        assert!(activity.generation() > g, "a blocking end still moves it");
     }
 
     #[test]

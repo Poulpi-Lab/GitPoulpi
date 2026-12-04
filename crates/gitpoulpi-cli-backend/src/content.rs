@@ -61,6 +61,17 @@ fn read_object(
     repo: &RepoRef,
     spec: &str,
 ) -> Result<(u64, BlobContent, Option<gitpoulpi_core::domain::ImageInfo>)> {
+    // `<id>:<path>` (a commit's file) through the kept reader: the size
+    // first, the bytes only when they are wanted (`kept.rs`).
+    if let Some(found) = kept_blob(repo, spec, MAX_TEXT_BLOB_BYTES) {
+        let (size, raw) = found?;
+        let Some(raw) = raw else {
+            return Ok((size, BlobContent::TooLarge, None));
+        };
+        let content = BlobContent::from_bytes(&raw);
+        let image = Blob::image_of(&content, &raw);
+        return Ok((size, content, image));
+    }
     let size: u64 = run(&repo.root, &["cat-file", "-s", spec])?
         .trim()
         .parse()
@@ -75,6 +86,36 @@ fn read_object(
     let content = BlobContent::from_bytes(&raw);
     let image = Blob::image_of(&content, &raw);
     Ok((size, content, image))
+}
+
+/// A blob read through the kept `cat-file` (`kept.rs`): its size, and its
+/// bytes when at most `max`. `None` when the kept reader cannot answer
+/// (index specs, no kept process): the caller starts its own processes.
+/// `Some(Err)` for a spec git does not have or that is no blob, worded as
+/// the one-off `cat-file` would fail.
+fn kept_blob(repo: &RepoRef, spec: &str, max: u64) -> Option<Result<(u64, Option<Vec<u8>>)>> {
+    let info = crate::kept::info(&repo.root, &[spec.to_string()])?.pop()?;
+    let missing = || {
+        Err(Error::Backend(format!(
+            "git cat-file -s {spec}: no such object"
+        )))
+    };
+    let Some(info) = info else {
+        return Some(missing());
+    };
+    if info.kind != "blob" {
+        return Some(Err(Error::Backend(format!(
+            "git cat-file blob {spec}: not a blob ({})",
+            info.kind
+        ))));
+    }
+    if info.size > max {
+        return Some(Ok((info.size, None)));
+    }
+    match crate::kept::contents(&repo.root, &info.id)? {
+        Some((_, bytes)) => Some(Ok((info.size, Some(bytes)))),
+        None => Some(missing()),
+    }
 }
 
 /// `:<n>:<path>`, one stage of an unmerged path.
@@ -100,6 +141,21 @@ pub fn read_blob_bytes(
         BlobSource::Commit(oid) => format!("{}:{rel}", oid.to_hex()),
         BlobSource::Stage(n) => stage_spec(*n, &rel)?,
     };
+    if let BlobSource::Commit(_) = source {
+        if let Some(found) = kept_blob(repo, &spec, max) {
+            let (size, raw) = found?;
+            let body = match raw {
+                Some(raw) => body_of(repo, raw, max),
+                None => BlobBody::TooLarge,
+            };
+            return Ok(BlobBytes {
+                path: PathBuf::from(rel),
+                source: source.clone(),
+                size,
+                body,
+            });
+        }
+    }
     let size = if let BlobSource::WorkingTree = source {
         std::fs::metadata(repo.root.join(&rel))
             .map_err(|e| Error::Backend(format!("{rel}: {e}")))?
@@ -150,14 +206,14 @@ pub fn lfs_local_object(repo: &RepoRef, pointer: &LfsPointer, max: u64) -> Optio
         return None;
     }
     let common = run(&repo.root, &["rev-parse", "--git-common-dir"]).ok()?;
-    let common = repo.root.join(common.trim());
+    let common = repo.root.join(crate::runner::host_path(common.trim()));
     let configured = run_lenient(&repo.root, &["config", "--get", "lfs.storage"])
         .ok()
         .filter(|(ok, _)| *ok)
         .map(|(_, v)| v.trim().to_string())
         .filter(|v| !v.is_empty());
     let storage = match configured {
-        Some(p) => common.join(p),
+        Some(p) => common.join(crate::runner::host_path(&p)),
         None => common.join("lfs"),
     };
     let file = storage

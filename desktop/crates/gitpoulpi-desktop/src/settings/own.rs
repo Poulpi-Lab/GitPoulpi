@@ -373,6 +373,14 @@ impl SettingsView {
             self.press_workflow(button, cx);
         } else if let Action::Sequence(button) = action {
             self.press_sequence(button, window, cx);
+        } else if let Action::GitBackend(button) = action {
+            let result = super::git_backend_page::press(button, cx);
+            self.rebuild(cx);
+            self.message = Some(match result {
+                Ok(text) => Notice::info(text),
+                Err(why) => Notice::error(why),
+            });
+            cx.notify();
         } else if let Action::RepoAuth(button) = action {
             self.press_repo_auth(button, window, cx);
         } else if let Action::Host(name) = action {

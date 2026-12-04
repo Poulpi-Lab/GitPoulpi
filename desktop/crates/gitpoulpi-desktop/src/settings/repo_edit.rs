@@ -48,6 +48,11 @@ impl SettingsView {
             OperationKind::LfsStatus,
             serde_json::json!({}),
         );
+        // The tuning facts (built-in file system monitor, index size) for the Git page's rows.
+        let tuning = backend.call::<gitpoulpi_core::domain::RepoTuning>(
+            OperationKind::RepoTuning,
+            serde_json::json!({}),
+        );
         cx.spawn(async move |this, cx| {
             let config = config.await.ok();
             let remotes = remotes
@@ -56,9 +61,13 @@ impl SettingsView {
                 .map(|r| r.into_iter().map(|r| r.name).collect::<Vec<_>>());
             let sparse = sparse.await.ok();
             let lfs = lfs.await.ok();
+            let tuning = tuning.await.ok();
             let _ = this.update(cx, |this, cx| {
                 if let Some(snap) = this.extras.repo.as_mut() {
                     snap.set_remote(config, remotes, sparse, lfs);
+                    if tuning.is_some() {
+                        snap.tuning = tuning;
+                    }
                 }
                 this.rebuild(cx);
             });
@@ -93,6 +102,22 @@ impl SettingsView {
     ) -> Option<Result<(), String>> {
         let snap = self.extras.repo.clone()?;
         let result = match (item.row.target, edit) {
+            // `core.fsmonitor` / `core.untrackedCache`: git's own repository config, sent to the daemon
+            // (journaled); shown at once, confirmed by the next read.
+            (Target::Repo(field), Edit::Toggle(on)) if field.git_toggle_key().is_some() => {
+                if let Some((key, write)) = shared::git_toggle_write(field, *on) {
+                    if let Some(b) = backend(cx) {
+                        b.submit(gitpoulpi_link::Action::SetRepoConfig {
+                            key: key.clone(),
+                            value: write.clone(),
+                        });
+                    }
+                    if let Some(s) = self.extras.repo.as_mut() {
+                        s.repo_config.insert(key, write);
+                    }
+                }
+                Ok(())
+            }
             (Target::Repo(field), Edit::Toggle(on)) => {
                 let remotes = snap.remotes.clone();
                 self.save_prefs(|p| match field {
@@ -158,6 +183,12 @@ impl SettingsView {
                     true
                 })
             }
+            // This repository's own main Git backend (index 0 is "(inherited)"); the daemon reads it with
+            // the next request.
+            RepoField::GitBackend => self.save_prefs(|p| {
+                gitpoulpi_app::settings::git_backend::set_repo_choice(p, next);
+                true
+            }),
             RepoField::MergeFastForward => {
                 let value = next
                     .checked_sub(1)

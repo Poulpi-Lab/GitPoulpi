@@ -43,6 +43,8 @@ gitpoulpi-core = { path = "../../../crates/gitpoulpi-core" }
 # lets the daemon list them and the shared section rule show those Refs sections.
 gitpoulpi-app = { path = "../../../crates/gitpoulpi-app", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "azure-devops", "bitbucket", "jira", "trello", "gitea", "linear", "youtrack", "redmine", "gerrit", "local-issues", "mcp", "conversation", "review", "board", "mermaid", "image-view", "workspaces", "global-search"] }
 gitpoulpi-config = { path = "../../../crates/gitpoulpi-config" }
+# Settings > Git backend: what the last check of git in WSL found (`wsl::status_cached`).
+gitpoulpi-cli-backend = { path = "../../../crates/gitpoulpi-cli-backend", default-features = false }
 # `join::run_add`: a second start with a folder opens a tab of the window that is already open.
 gitpoulpi-daemon = { path = "../../../crates/gitpoulpi-daemon", default-features = false }
 gitpoulpi-i18n = { path = "../../../crates/gitpoulpi-i18n" }
@@ -57,6 +59,8 @@ gitpoulpi-secrets = { path = "../../../crates/gitpoulpi-secrets" }
 gitpoulpi-ai = { path = "../../../crates/gitpoulpi-ai", default-features = false, features = ["network", "terminal-agent", "conversation"], optional = true }
 async-trait = { version = "0.1", optional = true }
 serde_json = "1"
+# The Activity Log's application log: git timings write one line per git call (target `git`).
+tracing = "0.1"
 unicode-width = "0.2"
 serde = { version = "1", features = ["derive"] }
 toml = "1.2"

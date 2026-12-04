@@ -2569,6 +2569,7 @@ dependencies = [
  "async-trait",
  "gitpoulpi-ai",
  "gitpoulpi-app",
+ "gitpoulpi-cli-backend",
  "gitpoulpi-config",
  "gitpoulpi-core",
  "gitpoulpi-daemon",
@@ -2590,6 +2591,7 @@ dependencies = [
  "tiny-skia",
  "tokio",
  "toml 1.2.3+spec-1.1.0",
+ "tracing",
  "unicode-width",
  "windows 0.62.2",
 ]

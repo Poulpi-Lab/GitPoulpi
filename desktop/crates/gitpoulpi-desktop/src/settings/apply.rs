@@ -12,6 +12,11 @@ use crate::prefs::PrefsStore;
 /// Writes `writes`; the first refusal stops it and is the message.
 pub fn write_all(writes: &[Write], cx: &mut App) -> Result<(), String> {
     for w in writes {
+        // The Git backend page removes a key for Inherit and refuses git in WSL where it cannot run.
+        if super::git_backend_page::owns(&w.key) {
+            super::git_backend_page::write(&w.key, &w.value, cx)?;
+            continue;
+        }
         PrefsStore::set_setting(cx, &w.key, &w.value)?;
     }
     Ok(())

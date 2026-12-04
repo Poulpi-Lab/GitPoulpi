@@ -134,6 +134,10 @@ impl Facts for DesktopFacts<'_> {
             .map_or(0, |d| d.as_secs() as i64);
         gitpoulpi_app::dates::format_date(pattern, now, false)
     }
+
+    fn wsl_status(&self, distro: &str) -> Option<gitpoulpi_core::domain::WslStatus> {
+        super::git_backend_page::wsl_status(distro)
+    }
 }
 
 /// The pages the desktop lists, in the Settings order. A page with no row for the desktop is left out.
@@ -156,6 +160,10 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         let mut items = Vec::new();
         for (_, table) in tables.iter().filter(|(p, _)| *p == page) {
             items.extend(page_items(table, pool.clone(), store, &extras.host));
+        }
+        // The Git backend page's buttons, notes and locked families, placed by the shared model.
+        if page == Page::GitBackend {
+            items = super::git_backend_page::assemble(items, common);
         }
         let mut items = tidy(items, ListKind::of(page).is_some());
         // The Theme row's help in the desktop's own words: `system` follows the desktop's appearance (not a

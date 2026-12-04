@@ -43,6 +43,9 @@ pub struct RepoSnapshot {
     pub template_external: bool,
     /// What the link is doing for a while (a sparse checkout being applied).
     pub in_flight: Option<String>,
+    /// The tuning facts the daemon read (built-in file system monitor, index size): the Git page's file
+    /// system monitor and untracked cache rows, and the large-repository hint. `None` until it answers.
+    pub tuning: Option<gitpoulpi_core::domain::RepoTuning>,
 }
 
 impl RepoSnapshot {
@@ -167,7 +170,7 @@ pub fn rows(page: Page, snap: &RepoSnapshot, config: &Config) -> Option<Vec<Row>
         template_external: snap.template_external,
         summary_typing: None,
         workflow_patterns: &[],
-        tuning: None,
+        tuning: snap.tuning.as_ref(),
     };
     Some(match page {
         Page::GitAndEncoding => shared::git_rows(&cx),

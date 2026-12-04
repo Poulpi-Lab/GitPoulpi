@@ -9,6 +9,7 @@
 //! | `model`     | the pages and rows as plain data, values read from `desktop.toml` / `config.toml` |
 //! | `apply`     | applying an edit, with the question the terminal UI asks first |
 //! | `edit`      | what an edit writes (key, text, limits), pure |
+//! | `git_backend_page` | the Git backend page's rows, writes and buttons |
 //! | `view`      | the view's state, selection, search and the edits |
 //! | `render`    | drawing |
 //! | `pick`      | the picker a choice, combo or unit row opens |
@@ -26,6 +27,7 @@ pub mod capture;
 pub mod close_guard;
 mod dropdown;
 pub mod edit;
+pub mod git_backend_page;
 pub mod host_page;
 mod input;
 pub mod installation_page;

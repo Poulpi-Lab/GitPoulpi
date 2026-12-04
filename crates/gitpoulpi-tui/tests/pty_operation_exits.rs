@@ -50,7 +50,7 @@ fn a_merge_that_equals_head_is_concluded_from_the_banner() {
     // The commit message field takes the keyboard, pre-filled with git's
     // merge message (no text editing in the status line); Ctrl+Enter commits.
     term.wait_for("the message field, pre-filled", STEP, |s| {
-        s.contains("Merge feature into main") && s.contains("press Ctrl+Enter to commit")
+        s.contains("Merge branch 'feature'") && s.contains("press Ctrl+Enter to commit")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.send_keys("C-j").unwrap();

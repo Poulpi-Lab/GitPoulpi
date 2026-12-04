@@ -104,6 +104,12 @@ takes the last "mark resolved" back.
 
 ![After Save & mark resolved: the banner reads "Merge in progress, 1 conflicted file", orbit.rs moved to Staged Files and logo.bin is the only file left under Unstaged Files, marked with a red !](images/conflict-file-resolved.png)
 
+While a merge is stopped (on conflicts, or after `git merge --no-commit`),
+the commit message field holds git's merge message, such as
+`Merge branch 'feature'`, ready to edit. It is filled only when the field is
+empty: a message you typed is kept. Aborting the merge clears the message if
+you left it untouched.
+
 When no file is left, the banner offers
 **Commit merge** (or **Continue** for a cherry-pick, a revert or a rebase) and
 **Abort merge**, which asks first: it puts HEAD, the index and the working tree

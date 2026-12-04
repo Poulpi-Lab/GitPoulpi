@@ -333,7 +333,10 @@ The right pane follows the selection in the Log.
   **View all files** (`a`).
 - **Unstaged Files** and **Staged Files**, each with a count and a
   **Stage all changes** or **Unstage all changes** button. Hover a row for
-  its **Stage file** or **Unstage file** button.
+  its **Stage file** or **Unstage file** button. The two boxes share the
+  height equally, whatever they hold, so **Staged Files** stays in place
+  while files come and go; each scrolls on its own. Click a title to fold
+  its box: the other one takes the room.
 - The **commit form** at the bottom: **Amend previous commit**, **Compose
   commits with AI** (when AI is on), the **Summary** with a character counter
   and the `✦` button, the **Description**, and the **Commit changes to N files** button.

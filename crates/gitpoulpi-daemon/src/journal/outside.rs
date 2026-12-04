@@ -49,6 +49,15 @@ static SEEN: Mutex<Option<HashSet<PathBuf>>> = Mutex::new(None);
 /// written or confirmed, and whether it is too fresh to be trusted.
 static PRINTS: Mutex<Option<HashMap<PathBuf, (u64, bool)>>> = Mutex::new(None);
 
+/// Holds outside detection off while the guard lives. A recording writes the
+/// entry's pins (refs) before it saves the entry, so a reader that needs the
+/// journal and the refs to agree takes this: the purge, which would
+/// otherwise see a pin whose entry it cannot find yet and call it a blocker
+/// nothing can fix.
+pub fn hold() -> std::sync::MutexGuard<'static, ()> {
+    GUARD.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// A transfer starts (`Fetch`, `Push`, `Pull`...): outside detection waits.
 pub fn transfer_started() {
     TRANSFERS.fetch_add(1, Ordering::SeqCst);

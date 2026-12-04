@@ -148,6 +148,7 @@ fn refusal(request_id: u64) -> ServerMessage {
             auth_required: true,
         }),
         warnings: Vec::new(),
+        trace: None,
     })
 }
 
@@ -229,6 +230,7 @@ where
         request_id: request.id,
         result: Ok(serde_json::to_value(info).unwrap_or(serde_json::Value::Null)),
         warnings: Vec::new(),
+        trace: None,
     });
     write_message(stream, &reply).await.ok()?;
     Some(client)

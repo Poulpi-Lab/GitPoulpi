@@ -301,6 +301,44 @@ pub fn repo_config(repo: &RepoRef, key: &str) -> Result<Option<String>> {
     Ok((!value.is_empty()).then_some(value))
 }
 
+/// See `GitBackend::repo_configs`: one `config --local --list -z` for every
+/// key (a refresh asks for all of them; one `--get-all` each was eight
+/// processes in a row, seconds where starting a process is slow).
+pub fn repo_configs(repo: &RepoRef, keys: &[&str]) -> Result<Vec<Option<String>>> {
+    for key in keys {
+        gitpoulpi_core::repo_config::check_repo_config_key(key)?;
+    }
+    let raw = run(&repo.root, &["config", "--local", "--list", "-z"]).unwrap_or_default();
+    // `key\nvalue`; a key written without a value has no newline (and
+    // `--get-all` prints it as an empty line, which `repo_config` reads as
+    // unset). Section and variable names come lower-cased.
+    let entries: Vec<(String, &str)> = raw
+        .split('\0')
+        .filter(|e| !e.is_empty())
+        .map(|e| match e.split_once('\n') {
+            Some((k, v)) => (k.to_ascii_lowercase(), v),
+            None => (e.to_ascii_lowercase(), ""),
+        })
+        .collect();
+    Ok(keys
+        .iter()
+        .map(|key| {
+            let key = key.to_ascii_lowercase();
+            let value = entries
+                .iter()
+                .rev()
+                .find(|(k, _)| *k == key)
+                .map_or("", |(_, v)| v)
+                .lines()
+                .last()
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            (!value.is_empty()).then_some(value)
+        })
+        .collect())
+}
+
 /// See `GitBackend::config_entries`.
 pub fn config_entries(repo: &RepoRef, prefixes: &[&str]) -> Result<Vec<(String, String)>> {
     let raw = run(&repo.root, &["config", "--local", "--list", "-z"])?;

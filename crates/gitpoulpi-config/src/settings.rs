@@ -89,6 +89,7 @@ pub const LIVE_KEYS: &[&str] = &[
     "log.max_file_unit",
     "log.timings",
     "log.extended",
+    "log.git_timings",
     "log.commit_count",
     "log.use_mailmap",
     "search.commit_limit",

@@ -339,6 +339,8 @@ log_timings = "显示操作耗时"
 log_timings_help = "在活动日志（“Git 操作”标签页）中为每个操作添加以毫秒为单位的耗时。"
 log_extended = "扩展日志"
 log_extended_help = { git = "同时列出后台操作（自动 {$fetch}、刷新、状态轮询）及其耗时。", local = "同时列出后台操作（自动{$fetch}、刷新、状态轮询）及其耗时。" }
+log_git_timings = "在活动日志中显示 git 耗时"
+log_git_timings_help = "列出每次 git 调用及执行它的后端（libgit2 或系统 git）、每个 git 进程及其参数、所属操作及耗时，以及从操作应答到重绘的时间。每次调用也会写入应用程序日志。"
 # context: setting: how the status bar counts the total commits (the dropdown choices are in settings_value)
 commit_count = { git = "{$commits} 总数的统计方式", local = "{$commits}总数的统计方式" }
 # context: help of the setting above; mentions antivirus software
@@ -6468,6 +6470,15 @@ tab_application = "应用程序"
 op_open = "打开仓库"
 op_graph = { git = "加载 {$commit} 图", local = "加载{$commit}图" }
 op_refresh = "刷新"
+op_refresh_after = "操作后的刷新"
+refresh_after_detail = "{action}：从应答到重绘（等待 {wait} ms，读取 {reads} ms，应用和绘制 {draw} ms）"
+op_git_calls = "git 调用：{action}"
+git_call_line = "{operation}（{backend} 后端）：{ms} ms，{how}"
+git_call_libgit2 = "libgit2 {ms} ms"
+git_call_in_process = "进程内（{backend}）{ms} ms"
+git_call_process = "{kind}：git {args} {ms} ms"
+git_call_cache = "守护进程缓存"
+git_call_unknown = "守护进程未报告"
 op_fetch = "{$Fetch}"
 op_pull = "{$Pull}"
 op_push = "{$Push}"

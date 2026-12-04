@@ -202,6 +202,7 @@ pub(crate) mod history_rename;
 
 pub use client::error_text;
 pub use client::host;
+pub use client::refresh_trace;
 pub use client::{
     // Completion tickets (process-wide).
     arm,
@@ -210,11 +211,14 @@ pub use client::{
     disarm,
     // Typed requests of views, and the daemon of the session.
     ensure_daemon,
+    // Git timings (`log.git_timings`).
+    git_timings_on,
     issue,
     // Refresh scopes and the log page size.
     log_page_limit,
     remove_published_port_files,
     report_ticket,
+    set_git_timings,
     set_log_page_limit,
     set_origin,
     // The link and its identity.
@@ -228,6 +232,7 @@ pub use client::{
     // What a frontend submits.
     Action,
     AutoStashNeeded,
+    CallPart,
     // What comes back.
     CommitFilesOutcome,
     CommitStatsOutcome,
@@ -255,6 +260,7 @@ pub use client::{
     ReadHashes,
     RefreshOutcome,
     RefreshSummary,
+    RefreshTrace,
     Reply,
     Report,
     Requester,
@@ -265,6 +271,7 @@ pub use client::{
     Ticket,
     TicketGuard,
     TimingKind,
+    TraceStep,
     UndoKey,
     UserWait,
     WorkingDiffOutcome,

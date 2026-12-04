@@ -323,6 +323,7 @@ max_file_mb = 5
 max_file_unit = "auto"
 timings = true
 extended = false
+git_timings = false
 commit_count = "system-git"
 use_mailmap = true
 

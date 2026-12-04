@@ -339,6 +339,11 @@ pub(in crate::event_loop) struct WindowState {
     pub(in crate::event_loop) pending_split_proposal:
         Option<(Oid, Vec<gitpoulpi_core::domain::SplitPart>)>,
     pub(in crate::event_loop) pending_split_select: Option<(Oid, Instant, Option<Oid>)>,
+    /// The refresh breakdown of the outcome applied last (`log.extended`),
+    /// with when it was applied: written to the Activity Log once the frame
+    /// that shows it is drawn (`finish_refresh_trace`).
+    pub(in crate::event_loop) refresh_trace:
+        Option<(Box<crate::daemon_link::RefreshTrace>, Instant)>,
     pub(in crate::event_loop) pull_request_seed: Option<PullRequestSeed>,
     /// A drop's "Push and start a pull request" waiting for its push.
     pub(in crate::event_loop) push_then_pr:

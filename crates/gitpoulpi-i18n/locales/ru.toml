@@ -340,6 +340,8 @@ log_timings = "Показывать длительность операций"
 log_timings_help = "Добавляет длительность в миллисекундах к каждой операции в журнале активности (вкладка «Операции git»)."
 log_extended = "Расширенное ведение журнала"
 log_extended_help = { git = "Также показывает фоновые операции (автоматический {$fetch}, обновление, опрос состояния) с их длительностью.", local = "Также показывает фоновые операции (автоматическая загрузка, обновление, опрос состояния) с их длительностью." }
+log_git_timings = "Показывать время git в журнале активности"
+log_git_timings_help = "Показывает каждый вызов git с бэкендом, который его выполнил (libgit2 или системный git), каждый процесс git с его аргументами, операцию, к которой он относится, и его длительность, а также время от ответа на действие до перерисовки. Каждый вызов также записывается в журнал приложения."
 # context: setting: how the status bar counts the total commits (the dropdown choices are in settings_value)
 commit_count = { git = "Считать общее число commit'ов через", local = "Считать общее число коммитов через" }
 # context: help of the setting above; mentions antivirus software
@@ -6462,6 +6464,15 @@ tab_application = "Приложение"
 op_open = "Открытие репозитория"
 op_graph = { git = "Загрузка графа commit'ов", local = "Загрузка графа коммитов" }
 op_refresh = "Обновление"
+op_refresh_after = "Обновление после действия"
+refresh_after_detail = "{action}: от ответа до перерисовки (ожидание {wait} мс, чтение {reads} мс, применение и отрисовка {draw} мс)"
+op_git_calls = "Вызовы git: {action}"
+git_call_line = "{operation} (бэкенд {backend}): {ms} мс, {how}"
+git_call_libgit2 = "libgit2 {ms} мс"
+git_call_in_process = "в процессе ({backend}) {ms} мс"
+git_call_process = "{kind}: git {args} {ms} мс"
+git_call_cache = "кэш демона"
+git_call_unknown = "демон не сообщил"
 op_fetch = { git = "{$Fetch}", local = "Загрузка" }
 op_pull = { git = "{$Pull}", local = "Получение" }
 op_push = { git = "{$Push}", local = "Отправка" }

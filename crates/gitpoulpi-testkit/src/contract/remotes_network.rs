@@ -1132,6 +1132,53 @@ pub fn check_repo_config_writes_the_commit_identity(backend: &dyn GitBackend) {
 /// The undo journal restores these keys as one-variable config sections:
 /// reading, replacing and emptying `core.autocrlf` that way works, and
 /// leaves `core.filemode` and the other key alone.
+/// Every allowed key read at once (what a refresh reads) gives what reading
+/// them one at a time gives: unset keys `None`, the last of several values,
+/// a value with surrounding spaces trimmed, a key written without a value
+/// `None`, and an unknown key refused.
+pub fn check_repo_configs_match_one_key_at_a_time(backend: &dyn GitBackend) {
+    let repo = TestRepoBuilder::new().with_initial().build();
+    let repo_ref = repo.repo_ref();
+    let git = |args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .args(args)
+            .current_dir(repo.root())
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?}");
+    };
+    git(&["config", "--local", "user.name", "First Name"]);
+    git(&["config", "--local", "--add", "user.name", "  Second Name  "]);
+    git(&["config", "--local", "merge.ff", "only"]);
+    git(&["config", "--local", "core.commentChar", ";"]);
+    // `commit.gpgSign` spelled in another case, as a user may write it.
+    git(&["config", "--local", "Commit.GpgSign", "true"]);
+    let config = repo.root().join(".git").join("config");
+    let mut text = std::fs::read_to_string(&config).unwrap();
+    text.push_str("[commit]\n\ttemplate\n");
+    std::fs::write(&config, text).unwrap();
+    let keys: Vec<&str> = gitpoulpi_core::repo_config::REPO_CONFIG_KEYS
+        .iter()
+        .map(|(key, _)| *key)
+        .collect();
+    let at_once = backend.repo_configs(&repo_ref, &keys).unwrap();
+    let one_by_one: Vec<Option<String>> = keys
+        .iter()
+        .map(|key| backend.repo_config(&repo_ref, key).unwrap())
+        .collect();
+    assert_eq!(at_once, one_by_one);
+    let named: std::collections::HashMap<&str, Option<String>> =
+        keys.iter().copied().zip(at_once).collect();
+    assert_eq!(named["user.name"].as_deref(), Some("Second Name"));
+    assert_eq!(named["merge.ff"].as_deref(), Some("only"));
+    assert_eq!(named["commit.gpgSign"].as_deref(), Some("true"));
+    assert_eq!(named["commit.template"], None);
+
+    assert!(backend
+        .repo_configs(&repo_ref, &["core.eol", "user.signingkey"])
+        .is_err());
+}
+
 pub fn check_repo_config_key_sections_roundtrip_for_undo(backend: &dyn GitBackend) {
     let repo = TestRepoBuilder::new().with_initial().build();
     let repo_ref = repo.repo_ref();

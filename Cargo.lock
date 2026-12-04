@@ -1701,6 +1701,7 @@ dependencies = [
  "gitpoulpi-config",
  "gitpoulpi-core",
  "gitpoulpi-daemon",
+ "gitpoulpi-git2-backend",
  "gitpoulpi-hosting",
  "gitpoulpi-i18n",
  "gitpoulpi-ipc",

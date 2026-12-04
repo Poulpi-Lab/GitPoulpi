@@ -126,9 +126,135 @@ thread_local! {
 /// atomic: one relaxed add per spawn, which is nothing next to a spawn).
 static TOTAL_SPAWNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-fn count_spawn() {
+fn count_spawn(args: &[&str]) {
     SPAWNS.with(|c| c.set(c.get() + 1));
     TOTAL_SPAWNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let recorded = SPAWN_LOG.with(|log| match log.borrow_mut().as_mut() {
+        Some(lines) => {
+            lines.push((spawn_line(args), std::time::Instant::now()));
+            true
+        }
+        None => false,
+    });
+    if !recorded {
+        let _ = TASK_SPAWN_LOG.try_with(|log| {
+            log.lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push((spawn_line(args), std::time::Instant::now()));
+        });
+    }
+}
+
+/// What a recording started on this thread or task: each command line with
+/// when it was built.
+type SpawnLog = Vec<(String, std::time::Instant)>;
+
+tokio::task_local! {
+    /// [`recording_spawns_async`]'s log: the network operations run on
+    /// tokio's threads, so a thread-local cannot follow them.
+    static TASK_SPAWN_LOG: std::sync::Arc<std::sync::Mutex<SpawnLog>>;
+}
+
+/// The kind of git [`recording_spawns`] reports for a process of this
+/// backend.
+pub const SPAWN_KIND: &str = "system git";
+
+/// One process a recording saw: its command line and the time from its
+/// start to the next one's (or to the end of the recording).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecordedSpawn {
+    pub args: String,
+    pub took: std::time::Duration,
+}
+
+fn durations(log: SpawnLog, end: std::time::Instant) -> Vec<RecordedSpawn> {
+    let starts: Vec<std::time::Instant> = log.iter().map(|(_, at)| *at).collect();
+    log.into_iter()
+        .enumerate()
+        .map(|(i, (args, at))| RecordedSpawn {
+            args,
+            took: starts
+                .get(i + 1)
+                .copied()
+                .unwrap_or(end)
+                .saturating_duration_since(at),
+        })
+        .collect()
+}
+
+/// [`recording_spawns`] for async work (a transfer): the processes `work`
+/// starts on any thread of its task.
+pub async fn recording_spawns_async<F: std::future::Future>(
+    work: F,
+) -> (F::Output, Vec<RecordedSpawn>) {
+    let log: std::sync::Arc<std::sync::Mutex<SpawnLog>> = Default::default();
+    let result = TASK_SPAWN_LOG
+        .scope(std::sync::Arc::clone(&log), work)
+        .await;
+    let end = std::time::Instant::now();
+    let log = std::mem::take(&mut *log.lock().unwrap_or_else(|e| e.into_inner()));
+    (result, durations(log, end))
+}
+
+/// One recorded command line: the arguments joined by spaces, cut at 160
+/// characters (a log line, not a transcript).
+fn spawn_line(args: &[&str]) -> String {
+    const MAX_CHARS: usize = 160;
+    let line = args.join(" ");
+    if line.chars().count() <= MAX_CHARS {
+        return line;
+    }
+    let mut cut: String = line.chars().take(MAX_CHARS).collect();
+    cut.push('\u{2026}');
+    cut
+}
+
+thread_local! {
+    /// The command lines [`recording_spawns`] is collecting on this thread.
+    static SPAWN_LOG: std::cell::RefCell<Option<SpawnLog>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+mod spawn_log_tests {
+    use super::*;
+
+    #[test]
+    fn a_recording_lists_the_commands_built_inside_it_only() {
+        let _ = git(Path::new("."), &["version"]);
+        let ((), outer) = recording_spawns(|| {
+            let _ = git(Path::new("."), &["status", "-z"]);
+            let ((), inner) = recording_spawns(|| {
+                let _ = git(Path::new("."), &["rev-parse", "HEAD"]);
+            });
+            assert_eq!(inner.len(), 1);
+            assert_eq!(inner[0].args, "rev-parse HEAD");
+        });
+        let lines: Vec<&str> = outer.iter().map(|s| s.args.as_str()).collect();
+        assert_eq!(lines, ["status -z", "rev-parse HEAD"]);
+        let long = "x".repeat(400);
+        assert_eq!(spawn_line(&["log", &long]).chars().count(), 161);
+    }
+}
+
+/// Runs `f` and returns what it returned with the `git` processes it
+/// started on this thread, in order (the daemon's request trace,
+/// `gitpoulpi_ipc::trace`). Off a recording, a spawn costs a thread-local
+/// and a task-local check. Nested calls each see their own spawns.
+pub fn recording_spawns<R>(f: impl FnOnce() -> R) -> (R, Vec<RecordedSpawn>) {
+    let outer = SPAWN_LOG.with(|log| log.borrow_mut().replace(Vec::new()));
+    let result = f();
+    let end = std::time::Instant::now();
+    let mine = SPAWN_LOG.with(|log| {
+        let mut log = log.borrow_mut();
+        let mine = log.take().unwrap_or_default();
+        if let Some(mut outer) = outer {
+            outer.extend(mine.iter().cloned());
+            *log = Some(outer);
+        }
+        mine
+    });
+    (result, durations(mine, end))
 }
 
 /// How many `git` commands the whole process has built so far, on any
@@ -408,7 +534,7 @@ pub fn expand_home(path: &str) -> String {
 
 /// Builds a `git` command that is immune to the ambient git environment.
 pub(crate) fn git(repo_root: &Path, args: &[&str]) -> Command {
-    count_spawn();
+    count_spawn(args);
     let mut cmd = Command::new(git_program());
     apply_git_env(&mut cmd);
     cmd.args(full_args(args).iter().map(OsStr::new));
@@ -424,7 +550,7 @@ pub(crate) fn git(repo_root: &Path, args: &[&str]) -> Command {
 
 /// Async twin of [`git`], for the network operations that run on tokio.
 pub(crate) fn git_async(repo_root: &Path, args: &[&str]) -> tokio::process::Command {
-    count_spawn();
+    count_spawn(args);
     let mut cmd = tokio::process::Command::new(git_program());
     if let Some(p) = child_path() {
         cmd.env("PATH", p);
@@ -684,7 +810,7 @@ pub fn run_in_english(repo_root: &Path, args: &[&str]) -> Result<String> {
 /// network commands.
 #[cfg(feature = "submodule")]
 pub fn run_network(repo_root: &Path, args: &[&str]) -> Result<String> {
-    count_spawn();
+    count_spawn(args);
     let mut cmd = Command::new(git_program());
     apply_git_env(&mut cmd);
     let network_args = apply_network_auth(&mut cmd, repo_root);

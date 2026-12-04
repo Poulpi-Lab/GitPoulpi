@@ -111,6 +111,7 @@ pub(crate) fn ok(request_id: u64, value: Value, mutated: bool) -> Dispatched {
             request_id,
             result: Ok(value),
             warnings: Vec::new(),
+            trace: None,
         },
         mutated,
         journal: None,
@@ -252,6 +253,7 @@ pub(crate) fn err_full(
                 auth_required: false,
             }),
             warnings: Vec::new(),
+            trace: None,
         },
         mutated: false,
         journal: None,
@@ -653,6 +655,8 @@ pub enum CachedReply {
     Json {
         request_id: u64,
         json: Arc<[u8]>,
+        /// Computed for this request (a cache miss), not served from memory.
+        computed: bool,
         pending_auto_stash_changed: bool,
         pending_auto_stash_gone: Option<gitpoulpi_core::domain::StashId>,
     },
@@ -706,7 +710,9 @@ pub fn dispatch_cached_reply(
     );
     let mut failure = None;
     let mut pending = (false, None);
+    let mut computed = false;
     let cached = cache.get_or_compute_if_none_match(repo, key, if_none_match, || {
+        computed = true;
         let dispatched = dispatch(backend, request);
         pending = (
             dispatched.pending_auto_stash_changed,
@@ -721,12 +727,14 @@ pub fn dispatch_cached_reply(
         Ok(crate::cache::Cached::Json(json)) => CachedReply::Json {
             request_id: request.id,
             json,
+            computed,
             pending_auto_stash_changed: pending.0,
             pending_auto_stash_gone: pending.1,
         },
         Ok(crate::cache::Cached::NotModified) => CachedReply::Json {
             request_id: request.id,
             json: Arc::from(gitpoulpi_ipc::etag::NOT_MODIFIED_JSON),
+            computed,
             pending_auto_stash_changed: pending.0,
             pending_auto_stash_gone: pending.1,
         },
@@ -735,6 +743,7 @@ pub fn dispatch_cached_reply(
                 request_id: request.id,
                 result: Err(failure.expect("a failed compute recorded its error")),
                 warnings: Vec::new(),
+                trace: None,
             },
             mutated: false,
             journal: None,
@@ -796,6 +805,7 @@ fn dispatch_commit_stats(
                         request_id: request.id,
                         result: Err(e),
                         warnings: Vec::new(),
+                        trace: None,
                     },
                     mutated: false,
                     journal: None,

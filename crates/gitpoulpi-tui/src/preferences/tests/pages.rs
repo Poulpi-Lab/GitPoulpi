@@ -34,6 +34,7 @@ fn each_setting_is_on_the_page_the_owner_chose() {
                 "log.max_file_mb",
                 "log.timings",
                 "log.extended",
+                "log.git_timings",
                 "general.journal_outside",
             ],
         ),

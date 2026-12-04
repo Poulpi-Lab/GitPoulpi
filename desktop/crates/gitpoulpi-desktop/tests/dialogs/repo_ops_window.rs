@@ -428,6 +428,168 @@ fn a_dirty_worktree_can_be_stashed_or_opened_instead_of_removed(cx: &mut TestApp
         !std::path::Path::new(&busy).exists()
     });
     assert_eq!(stashes(&repo), 1, "the changes were stashed");
+    // The worktree's tab went with it, and the window is back on the repository.
+    wait_until(cx, "the worktree's tab closed", |cx| tab_count(cx) == 1);
+    assert_eq!(active_root(cx), repo.root());
+}
+
+/// The workspace of the tab showing `tail`.
+fn tab_on(
+    cx: &mut TestAppContext,
+    tail: &str,
+) -> Option<gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>> {
+    cx.update(|cx| {
+        let shell = gitpoulpi_desktop::app::tabs::shell_of(cx).unwrap();
+        let shell = shell.read(cx);
+        (0..shell.tab_count())
+            .filter_map(|i| shell.workspace_at(i))
+            .find(|ws| ws.read(cx).backend().repo_root().ends_with(tail))
+    })
+}
+
+/// A worktree open in a tab of its own, and the window back on the repository's tab (a click on it).
+fn worktree_open_in_a_tab(
+    cx: &mut TestAppContext,
+) -> (
+    FixtureRepo,
+    gpui_kit::AnyWindowHandle,
+    gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    std::path::PathBuf,
+) {
+    let (builder, _) = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .with_origin()
+        .unwrap()
+        .push("HEAD:refs/heads/main")
+        .unwrap()
+        .track("main", "origin")
+        .unwrap()
+        .branch("topic")
+        .unwrap()
+        .checkout("main")
+        .unwrap()
+        .worktree("held", "held-b")
+        .unwrap();
+    let repo = builder.build();
+    let (window, ws) = open(cx, &repo);
+    let held = std::path::PathBuf::from(wait_worktree_row(cx, &ws));
+    run_repo(
+        cx,
+        window,
+        &ws,
+        RepoOp::WorktreeOpen,
+        Some(RefTarget::Worktree(held.to_string_lossy().into_owned())),
+    );
+    wait_until(cx, "the worktree's tab", |cx| {
+        active_root(cx).ends_with("held")
+    });
+    assert_eq!(tab_count(cx), 2);
+    click_form(cx, window, "tab-0");
+    wait_until(cx, "back on the repository", |cx| {
+        active_root(cx) == repo.root()
+    });
+    (repo, window, ws, held)
+}
+
+#[gpui_kit::test]
+fn removing_a_worktree_open_in_another_tab_closes_that_tab(cx: &mut TestAppContext) {
+    let (repo, window, ws, held) = worktree_open_in_a_tab(cx);
+    run_repo(
+        cx,
+        window,
+        &ws,
+        RepoOp::WorktreeRemove,
+        Some(RefTarget::Worktree(held.to_string_lossy().into_owned())),
+    );
+    wait_form(cx);
+    click_form(cx, window, "form-submit");
+    wait_until(cx, "the folder gone", |_| !held.exists());
+    wait_until(cx, "the worktree's tab closed", |cx| tab_count(cx) == 1);
+    assert!(tab_on(cx, "held").is_none());
+    assert_eq!(active_root(cx), repo.root());
+    assert!(!worktree_paths(&repo).iter().any(|p| p.ends_with("held")));
+}
+
+/// The parent folder of a worktree made read-only: its folder can be neither renamed nor deleted, as a
+/// folder a program holds on Windows (the contract suite's `Held::dir`). Undone on drop.
+#[cfg(unix)]
+struct HeldFolder(std::path::PathBuf);
+
+#[cfg(unix)]
+impl HeldFolder {
+    fn new(dir: &std::path::Path) -> HeldFolder {
+        use std::os::unix::fs::PermissionsExt;
+        let parent = dir.parent().unwrap().to_path_buf();
+        std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o555)).unwrap();
+        HeldFolder(parent)
+    }
+}
+
+#[cfg(unix)]
+impl Drop for HeldFolder {
+    fn drop(&mut self) {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o755));
+    }
+}
+
+#[cfg(unix)]
+#[gpui_kit::test]
+fn a_worktree_folder_in_use_asks_to_retry_and_retry_removes_it(cx: &mut TestAppContext) {
+    let (repo, window, ws, held) = worktree_open_in_a_tab(cx);
+    let tab = tab_on(cx, "held").expect("the worktree's tab");
+    let hold = HeldFolder::new(&held);
+    run_repo(
+        cx,
+        window,
+        &ws,
+        RepoOp::WorktreeRemove,
+        Some(RefTarget::Worktree(held.to_string_lossy().into_owned())),
+    );
+    wait_form(cx);
+    click_form(cx, window, "form-submit");
+    // While the removal runs (it waits out a short hold first), the worktree's tab reads nothing of it.
+    assert!(
+        tab.read_with(cx, |t, _| t.backend().is_parked()),
+        "the worktree's tab is parked while the removal runs"
+    );
+    wait_until(cx, "the Retry question", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+            .is_some()
+    });
+    assert_eq!(question_title(cx), "Remove worktree held");
+    let (lines, choices) = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .unwrap()
+        .read_with(cx, |q, _| {
+            (
+                q.spec().lines.clone(),
+                q.spec()
+                    .choices
+                    .iter()
+                    .map(|c| c.label.clone())
+                    .collect::<Vec<_>>(),
+            )
+        });
+    assert!(
+        lines[0].contains("a program is using the worktree folder"),
+        "{lines:?}"
+    );
+    assert_eq!(choices, ["Retry", "Cancel"]);
+    // Nothing was removed, and the tab is live again.
+    assert!(held.join("a.txt").exists());
+    assert_eq!(tab_count(cx), 2);
+    assert!(!tab.read_with(cx, |t, _| t.backend().is_parked()));
+    // Whatever held it lets go; Retry sends the removal again, which removes it and closes the tab.
+    drop(hold);
+    click_form(cx, window, "choice-0");
+    wait_until(cx, "the folder gone", |_| !held.exists());
+    wait_until(cx, "the worktree's tab closed", |cx| tab_count(cx) == 1);
+    assert_eq!(active_root(cx), repo.root());
 }
 
 // -- submodules ---------------------------------------------------------------------------------------

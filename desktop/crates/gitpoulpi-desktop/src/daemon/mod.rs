@@ -47,6 +47,8 @@ pub struct Backend {
     /// What the window waits on; it outlives a repository switch, each link's host bumps it.
     notifier: Arc<Notifier>,
     open: Mutex<Open>,
+    /// The repository while the link is parked ([`Backend::park`]): what [`Backend::repo_root`] names.
+    parked: Mutex<Option<RepoRef>>,
 }
 
 pub type Shared = Arc<Backend>;
@@ -69,6 +71,7 @@ impl Backend {
             session,
             notifier,
             open: Mutex::new(open),
+            parked: Mutex::new(None),
         }))
     }
 
@@ -86,6 +89,7 @@ impl Backend {
             session,
             notifier,
             open: Mutex::new(open),
+            parked: Mutex::new(None),
         })
     }
 
@@ -105,7 +109,52 @@ impl Backend {
     }
 
     pub fn repo_root(&self) -> PathBuf {
+        if let Some(repo) = self.parked_repo().as_ref() {
+            return repo.root.clone();
+        }
         self.open().repo.root.clone()
+    }
+
+    fn parked_repo(&self) -> MutexGuard<'_, Option<RepoRef>> {
+        self.parked.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Parks the link while the repository's folder must be left alone (a worktree being removed: on
+    /// Windows a folder a refresh reads cannot be deleted). The repository's link ends, so nothing reads
+    /// the folder any more; a link of no repository stands in until [`Backend::unpark`]. The tab keeps its
+    /// state; it simply hears nothing.
+    pub fn park(&self) {
+        let mut parked = self.parked_repo();
+        if parked.is_some() {
+            return;
+        }
+        let mut open = self.open();
+        let root = PathBuf::from(gitpoulpi_link::no_repository::NO_REPOSITORY);
+        let none = RepoRef {
+            id: gitpoulpi_core::domain::RepoId::from_path(&root),
+            root,
+        };
+        let was = std::mem::replace(
+            &mut *open,
+            open_repo_link(&self.session, none, &self.notifier),
+        );
+        *parked = Some(was.repo.clone());
+        drop(was);
+    }
+
+    /// Opens the repository's link again after [`Backend::park`] (the removal failed and the folder is
+    /// still a repository); the first refresh reloads everything.
+    pub fn unpark(&self) {
+        let Some(repo) = self.parked_repo().take() else {
+            return;
+        };
+        *self.open() = open_repo_link(&self.session, repo, &self.notifier);
+        self.notifier.bump();
+    }
+
+    /// The link is parked ([`Backend::park`]).
+    pub fn is_parked(&self) -> bool {
+        self.parked_repo().is_some()
     }
 
     pub fn session(&self) -> &str {

@@ -653,6 +653,47 @@ impl Shell {
     /// their links end, which stops everything that tab showed. Work the daemon already runs for them
     /// continues there.
     pub fn close_now(&mut self, indices: Vec<usize>, window: &mut Window, cx: &mut Context<Self>) {
+        let closed = self.close_quietly(indices, window, cx);
+        status::set(cx, msg::tabs::closed_tabs(closed as u64));
+    }
+
+    /// The workspaces of the tabs showing the repository at `path` (a worktree about to be removed).
+    pub(crate) fn workspaces_on(&self, path: &Path) -> Vec<Entity<Workspace>> {
+        self.tabs
+            .iter()
+            .filter(|t| same_repo_path(&t.path, path))
+            .filter_map(|t| t.ws.clone())
+            .collect()
+    }
+
+    /// Closes the tabs of `workspaces` (a removed worktree's, the terminal UI's
+    /// `close_stale_worktree_tabs`) without asking and without a line of its own: the status line keeps
+    /// what the removal said.
+    pub(crate) fn close_tabs_of(
+        &mut self,
+        workspaces: &[Entity<Workspace>],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let indices: Vec<usize> = self
+            .tabs
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| t.ws.as_ref().is_some_and(|w| workspaces.contains(w)))
+            .map(|(i, _)| i)
+            .collect();
+        if !indices.is_empty() {
+            self.close_quietly(indices, window, cx);
+        }
+    }
+
+    /// [`Shell::close_now`] without the status line; how many tabs closed.
+    fn close_quietly(
+        &mut self,
+        indices: Vec<usize>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> usize {
         let count = self.tabs.len();
         let after = model::after_close(self.active, &indices, count);
         let was_closed = self.active.index().is_some_and(|i| indices.contains(&i));
@@ -687,9 +728,9 @@ impl Shell {
                 self.store.activate(i);
             }
         }
-        status::set(cx, msg::tabs::closed_tabs(paths.len() as u64));
         self.publish_agent_presence();
         cx.notify();
+        paths.len()
     }
 
     /// Moves the tab at `from` so it ends at `to`. The order is saved with the session; with worktree

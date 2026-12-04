@@ -6,6 +6,7 @@
 //! "Merged" is the terminal UI's rule: the branch's tip is an ancestor of its upstream, of the main worktree's
 //! branch, or of `main` / `master`. The daemon answers the merge-base reads before the dialog opens.
 
+use std::path::Path;
 use std::rc::Rc;
 
 use gitpoulpi_core::domain::{
@@ -15,10 +16,10 @@ use gitpoulpi_core::domain::{
 use gitpoulpi_i18n::msg::worktree_manage as m;
 use gitpoulpi_link::Action;
 use gpui_kit::component::WindowExt as _;
-use gpui_kit::{Context, Window};
+use gpui_kit::{Context, Entity, WeakEntity, Window};
 
 use super::Workspace;
-use crate::app::actions::with_workspace;
+
 use crate::dialogs::{self, Choice, Spec};
 use crate::form_dialog::{self, Field, FormSpec, Values};
 
@@ -153,6 +154,8 @@ impl Workspace {
 
     /// Nothing uncommitted: one confirmation, with the merged branch's box.
     fn remove_clean_form(&mut self, s: Subject, window: &mut Window, cx: &mut Context<Self>) {
+        // The answers go to this tab, whichever is on screen by then.
+        let me = cx.weak_entity();
         let shown = s.wt.path.display().to_string();
         let mut intro = vec![match &s.wt.branch {
             Some(b) => m::clean_text(&shown, b),
@@ -174,6 +177,7 @@ impl Workspace {
         };
         let path = s.wt.path.clone();
         let branch = s.wt.branch.clone();
+        let submit_to = me.clone();
         let form = form_dialog::open(
             window,
             cx,
@@ -181,7 +185,7 @@ impl Workspace {
             |_| Ok(()),
             move |v, _, cx| {
                 let delete = (has_box && v.check(0)).then(|| branch.clone()).flatten();
-                with_workspace(cx, move |ws, _, cx| {
+                on_ws(submit_to, cx, move |ws, _, cx| {
                     ws.submit_worktree_remove(path, WorktreeRemoveOptions::default(), delete, cx)
                 });
             },
@@ -190,6 +194,7 @@ impl Workspace {
         // A branch can be merged somewhere first, then the worktree goes.
         if s.wt.branch.is_some() {
             let subject = s.clone();
+            let me = me.clone();
             form.update(cx, |f, cx| {
                 f.add_button(
                     m::MERGE_THEN_REMOVE.get().to_string(),
@@ -199,7 +204,7 @@ impl Workspace {
                                 .is_some_and(|f| f.read(cx).values(cx).check(0));
                         let s = subject.clone();
                         window.close_dialog(cx);
-                        with_workspace(cx, move |ws, window, cx| {
+                        on_ws(me.clone(), cx, move |ws, window, cx| {
                             let delete = ticked.then(|| s.wt.branch.clone()).flatten();
                             ws.worktree_merge_form(s.wt, true, delete, window, cx)
                         });
@@ -212,6 +217,8 @@ impl Workspace {
 
     /// Uncommitted changes: the list, then the choices that keep the work or throw it away.
     fn remove_dirty_form(&mut self, s: Subject, window: &mut Window, cx: &mut Context<Self>) {
+        // The answers go to this tab, whichever is on screen by then.
+        let me = cx.weak_entity();
         let shown = s.wt.path.display().to_string();
         let detached = s.wt.branch.is_none();
         let mut intro = vec![m::dirty_count(s.changes.len() as u64, &shown)];
@@ -280,6 +287,7 @@ impl Workspace {
         let own_branch = s.wt.branch.clone();
         let form = form_dialog::open(window, cx, spec, move |v| commit_of(v).map(|_| ()), {
             let path = path.clone();
+            let me = me.clone();
             move |v, _, cx| {
                 if let Ok(commit) = commit_of(&v) {
                     let opts = WorktreeRemoveOptions {
@@ -288,7 +296,7 @@ impl Workspace {
                     };
                     // The commit makes the branch newer than anything it was merged into: it never
                     // goes with the worktree.
-                    with_workspace(cx, move |ws, _, cx| {
+                    on_ws(me.clone(), cx, move |ws, _, cx| {
                         ws.submit_worktree_remove(path, opts, None, cx)
                     });
                 }
@@ -301,7 +309,7 @@ impl Workspace {
             f.add_button(
                 m::STASH_REMOVE.get().to_string(),
                 Rc::new({
-                    let (path, own_branch) = (path.clone(), own_branch.clone());
+                    let (path, own_branch, me) = (path.clone(), own_branch.clone(), me.clone());
                     move |window, cx| {
                         let Some(v) = form_dialog::current(cx).map(|f| f.read(cx).values(cx))
                         else {
@@ -316,7 +324,7 @@ impl Workspace {
                             .and_then(|_| own_branch.clone());
                         window.close_dialog(cx);
                         let path = path.clone();
-                        with_workspace(cx, move |ws, _, cx| {
+                        on_ws(me.clone(), cx, move |ws, _, cx| {
                             ws.submit_worktree_remove(path, opts, delete, cx)
                         });
                     }
@@ -327,11 +335,11 @@ impl Workspace {
             f.add_button(
                 m::OPEN_TO_COMMIT.get().to_string(),
                 Rc::new({
-                    let path = path.clone();
+                    let (path, me) = (path.clone(), me.clone());
                     move |window, cx| {
                         window.close_dialog(cx);
                         let path = path.clone();
-                        with_workspace(cx, move |ws, _, cx| ws.open_repo(&path, cx));
+                        on_ws(me.clone(), cx, move |ws, _, cx| ws.open_repo(&path, cx));
                     }
                 }),
                 cx,
@@ -340,11 +348,11 @@ impl Workspace {
             f.add_button(
                 m::REMOVE_ANYWAY.get().to_string(),
                 Rc::new({
-                    let s = s.clone();
+                    let (s, me) = (s.clone(), me.clone());
                     move |window, cx| {
                         window.close_dialog(cx);
                         let s = s.clone();
-                        with_workspace(cx, move |ws, window, cx| {
+                        on_ws(me.clone(), cx, move |ws, window, cx| {
                             ws.confirm_force_remove(s, window, cx)
                         });
                     }
@@ -356,6 +364,8 @@ impl Workspace {
 
     /// "Remove anyway": the changes are discarded for good, so it asks again; Back returns to the choices.
     fn confirm_force_remove(&mut self, s: Subject, window: &mut Window, cx: &mut Context<Self>) {
+        // The answers go to this tab, whichever is on screen by then.
+        let me = cx.weak_entity();
         let shown = s.wt.path.display().to_string();
         let spec = Spec {
             title: m::remove_title(dir_name(&s.wt)),
@@ -378,7 +388,7 @@ impl Workspace {
             move |ix, cx| {
                 if ix == 0 {
                     let (path, delete) = (path.clone(), delete.clone());
-                    with_workspace(cx, move |ws, _, cx| {
+                    on_ws(me.clone(), cx, move |ws, _, cx| {
                         let opts = WorktreeRemoveOptions {
                             force: true,
                             ..Default::default()
@@ -388,10 +398,8 @@ impl Workspace {
                 } else {
                     // Back: the choices again.
                     let s = s.clone();
-                    cx.defer(move |cx| {
-                        with_workspace(cx, move |ws, window, cx| {
-                            ws.remove_dirty_form(s, window, cx)
-                        })
+                    on_ws(me.clone(), cx, move |ws, window, cx| {
+                        ws.remove_dirty_form(s, window, cx)
                     });
                 }
             },
@@ -406,12 +414,143 @@ impl Workspace {
         delete_branch: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        let said = m::removing(path.display());
-        self.backend.submit(Action::WorktreeRemove {
-            path,
-            opts: Box::new(opts),
-            delete_branch,
-        });
-        self.say(said, cx);
+        self.send_worktree_remove(
+            Action::WorktreeRemove {
+                path,
+                opts: Box::new(opts),
+                delete_branch,
+            },
+            cx,
+        );
     }
+
+    /// Sends a worktree removal (the dialog's, or a Retry's). The tabs showing that worktree stop reading
+    /// it while the removal runs (their links are parked: on Windows a folder a refresh reads cannot be
+    /// deleted); once it is over, a worktree that is gone takes its tabs with it (the terminal UI's
+    /// `close_stale_worktree_tabs`), one still there brings them back to life.
+    pub(in crate::app) fn send_worktree_remove(&mut self, action: Action, cx: &mut Context<Self>) {
+        let Action::WorktreeRemove { path, .. } = &action else {
+            return self.backend.submit(action);
+        };
+        let path = path.clone();
+        let me = cx.entity();
+        let parked: Vec<Entity<Workspace>> = crate::app::tabs::shell_of(cx)
+            .map(|shell| shell.read(cx).workspaces_on(&path))
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|ws| *ws != me)
+            .collect();
+        for ws in &parked {
+            ws.read(cx).backend.park();
+        }
+        let said = m::removing(path.display());
+        let ticket = self.backend.with_link(|link| link.submit_tracked(action));
+        self.say(said, cx);
+        let notifier = self.backend.notifier().clone();
+        let mut seen = notifier.epoch();
+        cx.spawn(async move |this, cx| loop {
+            let over = gitpoulpi_link::take_for(ticket)
+                .into_iter()
+                .any(|o| !matches!(o, gitpoulpi_link::StepOutcome::NeedsUser(_)));
+            if over {
+                let _ = this.update(cx, |_, cx| after_worktree_remove(&path, parked, cx));
+                return;
+            }
+            notifier.changed(&mut seen).await;
+        })
+        .detach();
+    }
+
+    /// The question of a worktree removal the link offers to retry (`gitpoulpi_link::worktree_retry`: its
+    /// folder was in use, or left behind after git let the worktree go): the error, and Retry, which sends
+    /// the offered removal, as the terminal UI's confirmation does.
+    pub(in crate::app) fn ask_worktree_retry(
+        &mut self,
+        offer: gitpoulpi_link::worktree_retry::RetryOffer,
+        cx: &mut Context<Self>,
+    ) {
+        let title = match &offer.action {
+            Action::WorktreeRemove { path, .. } => m::remove_title(
+                path.file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| path.display().to_string()),
+            ),
+            _ => gitpoulpi_i18n::msg::git_error::ACTION_RETRY
+                .get()
+                .to_string(),
+        };
+        let spec = Spec {
+            title,
+            lines: vec![offer.prompt],
+            choices: vec![
+                Choice::new(gitpoulpi_i18n::msg::git_error::ACTION_RETRY.get()),
+                Choice::new(gitpoulpi_i18n::msg::dialog::CANCEL.get()),
+            ],
+            hint: String::new(),
+            highlight_first: true,
+            yes_no_keys: false,
+        };
+        let me = cx.weak_entity();
+        let action = offer.action;
+        // This runs inside the workspace's own update: the dialog opens once it is over.
+        let window = self.window;
+        cx.defer(move |cx| {
+            let _ = window.update(cx, move |_, window, cx| {
+                dialogs::open(
+                    window,
+                    cx,
+                    spec,
+                    move |ix, cx| {
+                        if ix == 0 {
+                            let action = action.clone();
+                            on_ws(me.clone(), cx, move |ws, _, cx| {
+                                ws.send_worktree_remove(action, cx)
+                            });
+                        }
+                    },
+                    || {},
+                );
+            });
+        });
+    }
+}
+
+/// The end of a worktree removal for the tabs that were parked: closed when the worktree is gone (its
+/// folder no longer a checkout: removed, or only an emptied folder left), live again otherwise.
+fn after_worktree_remove(path: &Path, parked: Vec<Entity<Workspace>>, cx: &mut gpui_kit::App) {
+    if parked.is_empty() {
+        return;
+    }
+    if path.join(".git").exists() {
+        for ws in parked {
+            ws.update(cx, |ws, cx| ws.resume_after_park(cx));
+        }
+        return;
+    }
+    let Some(shell) = crate::app::tabs::shell_of(cx) else {
+        return;
+    };
+    let window = shell.read(cx).window;
+    cx.defer(move |cx| {
+        let _ = window.update(cx, move |_, window, cx| {
+            shell.update(cx, |s, cx| s.close_tabs_of(&parked, window, cx));
+        });
+    });
+}
+
+/// Runs `f` on the workspace `ws` (the tab a dialog belongs to), after the current update, in its window.
+fn on_ws(
+    ws: WeakEntity<Workspace>,
+    cx: &mut gpui_kit::App,
+    f: impl FnOnce(&mut Workspace, &mut Window, &mut Context<Workspace>) + 'static,
+) {
+    let Some(ws) = ws.upgrade() else {
+        return;
+    };
+    let win = ws.read(cx).window;
+    cx.defer(move |cx| {
+        let _ = win.update(cx, move |_, window, cx| {
+            ws.update(cx, |ws, cx| f(ws, window, cx));
+        });
+    });
 }

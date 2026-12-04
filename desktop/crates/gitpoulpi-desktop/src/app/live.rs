@@ -302,6 +302,11 @@ impl Workspace {
         if !prompts.is_empty() {
             self.ask_sensitive(prompts, cx);
         }
+        // A worktree removal its folder stopped (in use, or left after git let the worktree go): asked with
+        // a Retry rather than left as the error line, as in the terminal UI.
+        if let Some(offer) = gitpoulpi_link::worktree_retry::take(&root) {
+            self.ask_worktree_retry(offer, cx);
+        }
         self.tick_conflict_badge(cx);
         cx.notify();
     }
@@ -354,6 +359,32 @@ impl Workspace {
         if refs && !log {
             self.live.refreshes += 1;
         }
+    }
+
+    /// Opens the link a worktree removal parked again ([`crate::daemon::Backend::unpark`]: the worktree is
+    /// still there) and reloads every panel, since nothing was heard meanwhile.
+    pub(in crate::app) fn resume_after_park(&mut self, cx: &mut Context<Self>) {
+        if !self.backend.is_parked() {
+            return;
+        }
+        self.backend.unpark();
+        self.apply_changes(
+            RefreshSummary {
+                first: false,
+                log: true,
+                head: true,
+                refs: true,
+                working_tree: true,
+                stashes: true,
+                worktrees: true,
+                submodules: true,
+                conflicts: true,
+                remotes: true,
+                config: true,
+                lfs: true,
+            },
+            cx,
+        );
     }
 
     /// The window's link to the daemon.

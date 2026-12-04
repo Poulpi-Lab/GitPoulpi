@@ -94,7 +94,10 @@ impl Workspace {
             GitOp::EditWipMessage => {
                 // The WIP row, then the commit form's summary (a merge with nothing changed has none).
                 self.log.update(cx, |l, cx| l.select(0, cx));
-                self.right.update(cx, |r, cx| r.focus_summary(window, cx));
+                self.right.update(cx, |r, cx| {
+                    r.fill_empty_with_merge_message(window, cx);
+                    r.focus_summary(window, cx)
+                });
             }
             GitOp::PatchAtCommit => self.patch_at_commit(window, cx),
             GitOp::PatchToHead => self.patch_to_head(window, cx),

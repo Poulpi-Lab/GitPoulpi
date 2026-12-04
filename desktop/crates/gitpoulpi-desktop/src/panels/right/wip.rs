@@ -29,6 +29,17 @@ use crate::commands::nav_badges::NavTarget;
 use crate::theme::Skin;
 
 const LIST_ROW_H: f32 = 24.0;
+/// A box's header row; a folded box is the header and its two borders.
+const BOX_HEAD_H: f32 = 26.0;
+/// The room between the two boxes.
+const BOX_GAP: f32 = 4.0;
+
+/// How tall one box is drawn: a fixed height, or the rest of the band.
+#[derive(Clone, Copy)]
+enum BoxHeight {
+    Fixed(f32),
+    Rest,
+}
 /// The fold arrows (`fold_mark.rs`): a closed group points right, an open one down.
 const COLLAPSED: &str = "\u{25B8}";
 const EXPANDED: &str = "\u{25BE}";
@@ -391,6 +402,7 @@ impl RightPanel {
     fn section_box(
         &self,
         section: StatusSection,
+        height: BoxHeight,
         scroll: &UniformListScrollHandle,
         cx: &mut Context<Self>,
         skin: &Skin,
@@ -398,11 +410,6 @@ impl RightPanel {
         let (rows, files) = self.section_view(section);
         let count = files.len();
         let folded = self.collapsed_sections.contains(&section);
-        let natural = if folded {
-            0.0
-        } else {
-            rows.len() as f32 * crate::zoom::scale(LIST_ROW_H) + crate::zoom::scale(4.0)
-        };
         let active = self.files_focused && self.active_section() == section;
         let views = self.row_views(section, rows, &files);
         let title_color = if active { skin.accent } else { skin.muted };
@@ -437,7 +444,7 @@ impl RightPanel {
         let head = h_flex()
             .id((box_id, 1usize))
             .flex_none()
-            .h(zpx(26.0))
+            .h(zpx(BOX_HEAD_H))
             .px(zpx(8.0))
             .items_center()
             .cursor_pointer()
@@ -472,11 +479,15 @@ impl RightPanel {
             .border_color(if active { skin.accent } else { skin.border })
             .rounded(zpx(3.0))
             .child(head)
-            // Natural height, shrinking proportionally when the pane is short (the terminal UI's rule),
-            // never below its title.
-            .flex_shrink(1.0)
-            .min_h(zpx(30.0))
-            .h(px(natural + crate::zoom::scale(26.0) + 2.0))
+            // Its share of the band (`boxes_band`): never below its title, and an open box keeps a row.
+            .map(|d| match height {
+                BoxHeight::Fixed(h) => d.flex_none().h(px(h)),
+                BoxHeight::Rest => d.flex_1().min_h(px(if folded {
+                    folded_box_h()
+                } else {
+                    open_box_min_h()
+                })),
+            })
             .relative()
             .children(self.badge_of(NavTarget::StatusSection(section), skin, cx))
             .debug_selector(move || box_id.to_string())
@@ -581,6 +592,64 @@ impl RightPanel {
         None
     }
 
+    /// The two boxes between the Path / Tree row and the commit form. Two open boxes share the band in
+    /// halves whatever they hold (the odd pixel to the lower one), so the Staged Files header stays where
+    /// it is while files come and go, and each scrolls inside; a folded box keeps its header and the other
+    /// takes the rest (the terminal UI's rule, `gitpoulpi_app::status_rows::section_heights`). The band
+    /// never shrinks below both headers and a row each, folded or not, so folding never moves the form.
+    fn boxes_band(&self, skin: &Skin, cx: &mut Context<Self>) -> gpui_kit::Div {
+        let expanded = StatusSection::ORDER.map(|s| !self.collapsed_sections.contains(&s));
+        let gap = crate::zoom::scale(BOX_GAP);
+        let measured = self.wip_band.get();
+        let avail = (measured - gap).max(0.0).floor() as u32;
+        let heights = gitpoulpi_app::status_rows::section_heights(
+            avail,
+            expanded,
+            folded_box_h().round() as u32,
+        );
+        // The box that takes the rest is laid out by the band itself (no pixel of lag on a resize); the
+        // other gets its share. Before the band was first measured, two open boxes split it evenly.
+        let (upper, lower) = match expanded {
+            [true, true] if measured > 0.0 => (
+                BoxHeight::Fixed((heights[0] as f32).max(open_box_min_h())),
+                BoxHeight::Rest,
+            ),
+            [true, true] => (BoxHeight::Rest, BoxHeight::Rest),
+            [true, false] => (BoxHeight::Rest, BoxHeight::Fixed(folded_box_h())),
+            [false, true] => (BoxHeight::Fixed(folded_box_h()), BoxHeight::Rest),
+            [false, false] => (
+                BoxHeight::Fixed(folded_box_h()),
+                BoxHeight::Fixed(folded_box_h()),
+            ),
+        };
+        let cell = self.wip_band.clone();
+        let me = cx.entity().downgrade();
+        let probe = gpui_kit::canvas(
+            move |b, _, cx| {
+                let h = b.size.height.as_f32();
+                if (cell.get() - h).abs() > 0.5 {
+                    cell.set(h);
+                    let me = me.clone();
+                    cx.defer(move |cx| {
+                        let _ = me.update(cx, |_, cx| cx.notify());
+                    });
+                }
+            },
+            |_, _, _, _| {},
+        )
+        .absolute()
+        .size_full();
+        v_flex()
+            .debug_selector(|| "wip-boxes".to_string())
+            .relative()
+            .flex_1()
+            .min_h(px(2.0 * open_box_min_h() + gap))
+            .gap(px(gap))
+            .child(probe)
+            .child(self.section_box(StatusSection::Unstaged, upper, &self.scroll, cx, skin))
+            .child(self.section_box(StatusSection::Staged, lower, &self.scroll_staged, cx, skin))
+    }
+
     pub(super) fn wip_view(
         &self,
         window: &mut Window,
@@ -594,13 +663,7 @@ impl RightPanel {
                 .child(self.wip_all_box(skin, cx))
                 .into_any_element()
         } else {
-            v_flex()
-                .flex_1()
-                .min_h_0()
-                .gap(zpx(4.0))
-                .child(self.section_box(StatusSection::Unstaged, &self.scroll, cx, skin))
-                .child(self.section_box(StatusSection::Staged, &self.scroll_staged, cx, skin))
-                .into_any_element()
+            self.boxes_band(skin, cx).into_any_element()
         };
         v_flex()
             .size_full()
@@ -622,4 +685,14 @@ impl RightPanel {
             .child(boxes)
             .child(self.composer_view(skin, cx))
     }
+}
+
+/// A folded box: its header and its two borders.
+fn folded_box_h() -> f32 {
+    crate::zoom::scale(BOX_HEAD_H) + 2.0
+}
+
+/// The least an open box keeps: its header, one row and its borders.
+fn open_box_min_h() -> f32 {
+    folded_box_h() + crate::zoom::scale(LIST_ROW_H)
 }

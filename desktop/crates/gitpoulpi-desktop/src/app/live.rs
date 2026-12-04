@@ -254,11 +254,8 @@ impl Workspace {
         }
         if let Some(state) = drained.operation {
             self.operation = state;
-            let merging = matches!(
-                self.operation,
-                Some(gitpoulpi_core::domain::OperationState::Merge { .. })
-            );
-            self.right.update(cx, |r, cx| r.set_merging(merging, cx));
+            let state = self.operation.clone();
+            self.right.update(cx, |r, cx| r.set_operation(state, cx));
         }
         if let Some(lock) = drained.index_lock {
             self.index_lock = lock;

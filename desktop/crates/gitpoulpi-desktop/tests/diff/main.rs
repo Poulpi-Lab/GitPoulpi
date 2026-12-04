@@ -38,3 +38,4 @@ mod staging_window;
 mod text_select_file_window;
 mod wip_menus_window;
 mod wip_parity_window;
+mod wip_split_window;

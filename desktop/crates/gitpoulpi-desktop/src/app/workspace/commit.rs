@@ -386,7 +386,10 @@ impl Workspace {
                     return self.say(tr::MSG_EMPTY_PICK.get(), cx);
                 }
                 self.log.update(cx, |l, cx| l.select(0, cx));
-                self.right.update(cx, |r, cx| r.focus_summary(window, cx));
+                self.right.update(cx, |r, cx| {
+                    r.fill_empty_with_merge_message(window, cx);
+                    r.focus_summary(window, cx)
+                });
             }
             BannerButton::Skip => self.ask_operation(false, window, cx),
             BannerButton::Abort => self.ask_operation(true, window, cx),

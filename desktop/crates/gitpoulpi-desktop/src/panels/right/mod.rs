@@ -165,6 +165,11 @@ pub struct RightPanel {
     amend: bool,
     /// A merge is stopped: its commit needs nothing staged.
     merging: bool,
+    /// The operation git has stopped in (`None`: none), whose merge message fills the form.
+    operation: Option<gitpoulpi_core::domain::OperationState>,
+    /// The merge message offered to the form for the merge in progress, and what it filled
+    /// (`gitpoulpi_link::commit_settings::merge_fill_step`).
+    merge_fill: Option<gitpoulpi_link::commit_settings::MergeFill>,
     skip_hooks: bool,
     /// The repository's commit settings and the identity the commit is made as.
     settings: CommitSettings,
@@ -207,6 +212,8 @@ pub struct RightPanel {
     all_cursor: Option<usize>,
     /// The width the working-changes row was last painted in, for what fits on it.
     wip_room: std::rc::Rc<std::cell::Cell<f32>>,
+    /// The height the Unstaged / Staged band was last painted in, for its halves (`wip.rs`).
+    wip_band: std::rc::Rc<std::cell::Cell<f32>>,
     /// The multi-selection of the working tree's View all files list (Ctrl or Shift click).
     all_sel: gitpoulpi_app::file_selection::FileSelection,
     scroll_all: UniformListScrollHandle,
@@ -314,6 +321,8 @@ impl RightPanel {
             summary_len: 0,
             amend: false,
             merging: false,
+            operation: None,
+            merge_fill: None,
             skip_hooks: false,
             settings: CommitSettings::default(),
             author: None,
@@ -337,6 +346,7 @@ impl RightPanel {
             head_tree: None,
             all_cursor: None,
             wip_room: Default::default(),
+            wip_band: Default::default(),
             all_sel: Default::default(),
             scroll_all: UniformListScrollHandle::new(),
             commit_collapsed: HashSet::new(),
@@ -463,6 +473,7 @@ impl RightPanel {
             self.rebuild_rows(cx);
         }
         self.offer_squash_message(cx);
+        self.offer_merge_message(cx);
         self.settle(cx);
     }
 

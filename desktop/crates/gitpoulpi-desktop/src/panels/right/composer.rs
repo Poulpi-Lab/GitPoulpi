@@ -250,12 +250,113 @@ impl RightPanel {
         self.summary.read(cx).focus_handle(cx).focus(window, cx);
     }
 
-    /// Whether a stopped merge is being committed (it needs nothing staged).
-    pub fn set_merging(&mut self, merging: bool, cx: &mut Context<Self>) {
-        if self.merging != merging {
-            self.merging = merging;
-            cx.notify();
+    /// The operation git has stopped in: a stopped merge is committed with nothing staged, and its message
+    /// fills the form (`offer_merge_message`).
+    pub fn set_operation(
+        &mut self,
+        state: Option<gitpoulpi_core::domain::OperationState>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.operation == state {
+            return;
         }
+        self.merging = matches!(
+            state,
+            Some(gitpoulpi_core::domain::OperationState::Merge { .. })
+        );
+        self.operation = state;
+        self.offer_merge_message(cx);
+        cx.notify();
+    }
+
+    /// A merge in progress (stopped on conflicts, or `--no-commit`) offers its message (`MERGE_MSG`, else
+    /// git's wording) to the form once, and only to an empty form or one still holding an earlier fill:
+    /// typed text is never replaced. When the merge ends, a fill nobody touched is cleared. The terminal
+    /// UI's rule (`merge_fill_step`), read again on every refresh; the file read is off the render thread.
+    pub(super) fn offer_merge_message(&mut self, cx: &mut Context<Self>) {
+        if !self.merging && self.merge_fill.is_none() {
+            return;
+        }
+        let root = self.backend.repo_root();
+        let state = self.operation.clone();
+        let comment_char = self.settings.comment_char;
+        cx.spawn(async move |this, cx| {
+            let read = state.clone();
+            let message = cx
+                .background_executor()
+                .spawn(async move {
+                    gitpoulpi_link::commit_settings::merge_commit_message(
+                        &root,
+                        &read,
+                        comment_char,
+                    )
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                // The operation moved on meanwhile: its own offer follows.
+                if this.operation != state {
+                    return;
+                }
+                let (summary, description) = (this.summary_text(cx), this.description_text(cx));
+                let step = gitpoulpi_link::commit_settings::merge_fill_step(
+                    &mut this.merge_fill,
+                    message,
+                    (&summary, &description),
+                    this.amend,
+                );
+                use gitpoulpi_link::commit_settings::ComposerFill;
+                match step {
+                    ComposerFill::Keep => {
+                        if !this.merging {
+                            this.apply_template(cx);
+                        }
+                    }
+                    ComposerFill::Fill(summary, description) => {
+                        this.with_window(cx, move |this, window, cx| {
+                            this.set_message(&summary, &description, window, cx)
+                        });
+                    }
+                    // The merge is over: the form is empty again, and an empty form takes the template.
+                    ComposerFill::Clear => this.with_window(cx, |this, window, cx| {
+                        this.set_message("", "", window, cx);
+                        this.apply_template(cx);
+                    }),
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Commit merge (the banner's Continue, Edit WIP message): an empty summary takes the merge's message,
+    /// the one the form was offered (`offer_merge_message`), else git's wording from the merge's names.
+    pub fn fill_empty_with_merge_message(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(gitpoulpi_core::domain::OperationState::Merge {
+            head_name,
+            their_label,
+        }) = &self.operation
+        else {
+            return;
+        };
+        if !self.summary_text(cx).trim().is_empty() {
+            return;
+        }
+        let message = self
+            .merge_fill
+            .as_ref()
+            .map(|f| f.message.clone())
+            .unwrap_or_else(|| {
+                gitpoulpi_link::commit_settings::default_merge_message(
+                    their_label,
+                    head_name.as_deref(),
+                )
+            });
+        let (summary, description) = gitpoulpi_session::split_template(&message);
+        let description = if self.has_description(cx) {
+            self.description_text(cx)
+        } else {
+            description
+        };
+        self.set_message(&summary, &description, window, cx);
     }
 
     /// Whether the form is ready to commit, the shared rule (`gitpoulpi_app::commit_form`).
@@ -298,7 +399,8 @@ impl RightPanel {
 
     fn apply_template(&mut self, cx: &mut Context<Self>) {
         let empty = self.summary.read(cx).value().is_empty() && !self.has_description(cx);
-        if !self.settings.template_apply || self.template_applied || !empty {
+        // A merge's message comes first (`offer_merge_message`): the template waits for the merge to end.
+        if !self.settings.template_apply || self.template_applied || !empty || self.merging {
             return;
         }
         let (summary, description) = self.settings.template_fields();

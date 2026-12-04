@@ -12,6 +12,11 @@ resim görünümü, kısayollar...) `tui.toml` dosyasına, geri kalan her şey `
 yapılandırma klasörünüzdedir ([neden iki dosya](config-reference.md#iki-dosya-configtoml-ve-tuitoml)).
 Her anahtarı, varsayılan değerini ve ortam değişkenini kendi dosyasının sayfası açıklar: [`config.toml`](config-toml.md) ya da [`tui.toml`](tui-toml.md). Bu sayfa ise Ayarlar ekranını anlatır.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) aynı ekranı açar ve arayüz ayarlarını `tui.toml` yerine
+[`desktop.toml`](desktop-toml.md) dosyasına yazar; böylece her arayüz kendi temasını, dilini, düzenini ve
+tuş atamalarını korur. *(yalnızca terminal arayüzü)* olarak işaretli bir satır orada gösterilmez;
+*(yalnızca masaüstü penceresi)* olarak işaretli bir satır yalnızca orada vardır.
+
 ![Ayarlar ekranı: solda bir arama kutusu ve sayfa listesi, sağda Genel sayfası](../images/settings.png)
 
 ## Ayarlar ekranını kullanma
@@ -204,8 +209,8 @@ Paletin **Başlatıcı: Birincil Kurulum Ol**, **Başlatıcı: Eski Başlatıcı
 
 | Satır | Ne yapar |
 |---|---|
-| **Kısayollar için terminal** | [`ui.launch_terminal`](tui-toml.md#tuitoml-içinde-ui): **Otomatik**, **Sistem varsayılanı** veya bu bilgisayarda bulunan terminallerden biri (**Şurada aç** ile aynı algılama). Otomatik: Windows'ta Windows Terminal (yoksa WezTerm, Alacritty, düz konsol), Linux'ta `xdg-terminal-exec` (Omarchy; yoksa bulunan ilk terminal), macOS'ta iTerm2, Ghostty, WezTerm veya kitty kurulu değilse Terminal. |
-| **Çift tıklamada bu terminalde yeniden aç** | Yalnızca Windows ([`ui.relaunch_in_terminal`](tui-toml.md#tuitoml-içinde-ui)). Exe'ye çift tıklamak, resimleri kötü çizen varsayılan konsolu açar: GitPoulpi kendini seçilen terminalde yeniden açar ve ilk pencere kapanır. Bir terminalden başlatıldıysa yapılmaz. |
+| **Kısayollar için terminal** *(yalnızca terminal arayüzü)* | [`ui.launch_terminal`](tui-toml.md#tuitoml-içinde-ui): **Otomatik**, **Sistem varsayılanı** veya bu bilgisayarda bulunan terminallerden biri (**Şurada aç** ile aynı algılama). Otomatik: Windows'ta Windows Terminal (yoksa WezTerm, Alacritty, düz konsol), Linux'ta `xdg-terminal-exec` (Omarchy; yoksa bulunan ilk terminal), macOS'ta iTerm2, Ghostty, WezTerm veya kitty kurulu değilse Terminal. |
+| **Çift tıklamada bu terminalde yeniden aç** *(yalnızca terminal arayüzü)* | Yalnızca Windows ([`ui.relaunch_in_terminal`](tui-toml.md#tuitoml-içinde-ui)). Exe'ye çift tıklamak, resimleri kötü çizen varsayılan konsolu açar: GitPoulpi kendini seçilen terminalde yeniden açar ve ilk pencere kapanır. Bir terminalden başlatıldıysa yapılmaz. |
 | **Tıklamada açık pencereyi göster** | [`ui.reuse_window`](tui-toml.md#tuitoml-içinde-ui) (varsayılan olarak açık). Bir GitPoulpi kısayoluna tıklamak (`gitpoulpi launch`), yenisini başlatmak yerine zaten açık olan GitPoulpi'nin penceresini gösterir. Yeni bir terminal yalnızca hiçbiri açık değilse, ayar kapalıysa veya pencere öne gelemiyorsa başlatılır. Pencere Windows'ta, WezTerm'de ve Hyprland'de öne gelir; diğer Linux masaüstlerinde tıklama yine yeni bir pencere başlatır. Bilerek başka bir pencere açmak için tıklarken **Shift** tuşunu basılı tutun (Windows'ta, görev çubuğuna sabitlenmiş simgede de) ya da Linux başlatıcı girdisinin **New Window** eylemini kullanın (simgeye sağ tıklayın); bir betikten `gitpoulpi launch --new-window` aynı işi yapar. macOS'ta kullanılmaz (Dock bunu zaten yapar). |
 | **Komut takma adı** | [`ui.command_alias`](config-toml.md#configtoml-içinde-ui): **Yok** ve `gp` içeren bir açılır liste; ya da herhangi bir ad yazın (harf, rakam, `-`, `_`, `.`; boşluk ve yol ayracı olmaz). Satır içi **Oluştur** düğmesi o adı GitPoulpi'yi başlatan bir komut yapar (takma ad oluşunca **Kaldır**'a dönüşür ve GitPoulpi'nin oluşturduğu her takma adı kaldırır). Ad, PATH'inizde zaten başka bir şeyi çalıştırıyorsa satırın altında bir uyarı görünür; Windows'ta PowerShell'in aynı adlı yerleşik bir takma adı varsa da (orada `gp`, `Get-ItemProperty` komutudur ve her dosyanın önüne geçer) uyarı çıkar. Bir kabuk takma adı veya işlevi buradan görülemez: oh-my-zsh `gp`'yi kendisi tanımlar ve bizimkinin önüne geçer. Her kurulumun kendi adı vardır; yalnızca birincil kurulum paylaşılan `ui.command_alias` değerinden başlar ve hiçbir zaman başka bir kurulumun zaten kullandığı bir adla başlamaz. |
 | **Yeni sekme takma adı** | [`ui.command_alias_add`](config-toml.md#configtoml-içinde-ui): zaten çalışan GitPoulpi'de geçerli klasörü yeni sekme olarak açan (`gitpoulpi --add`), yenisini başlatmayan ikinci bir komut, örneğin `gpa`; hiçbiri çalışmıyorsa GitPoulpi'yi her zamanki gibi başlatır, birden çoğu varsa hangisine katılacağını sorar. **Yok**, `gpa` ve takma ad adının sonuna `a` eklenmiş hâlini içeren bir açılır liste; ya da herhangi bir ad yazın (kurallar yukarıdakiyle aynı). Tek **Oluştur** düğmesi iki komutu da oluşturur, **Kaldır** GitPoulpi'nin oluşturduğu her komutu kaldırır; her birinin kendi durum çubuğu vardır. Linux ve macOS'ta iki satırlık bir betik, Windows'ta bir `.cmd` dosyasıdır. Bkz. [CLI başvurusu](cli-reference.md#açık-pencereye-klasör-eklemek). |
@@ -419,7 +424,7 @@ görünür; bkz. [MCP ve ajanlar](mcp-and-agents.md).
 | **Boş port öner** | Aynı ana makine adresinde boş bir port arar ve onu bu kurulumun MCP bind adresi olarak kaydeder (geçersiz kılma olmayan ana kurulumda [`mcp.bind`](config-toml.md#mcp-yz-ajanlarının-yapabilecekleri)). Port başına bir MCP HTTP sunucusu vardır: kullanımda olan bir portta başlayan ikinci kurulum başlamayı reddeder, bu yüzden başka bir port seçmek için bunu kullanın. Palette *MCP: Boş Bir Port Öner* olarak da bulunur. |
 | **YZ ajanlarının görünümü yönetmesine izin ver** | Ajanların size bu pencerede bir commit, bir dosya ya da bir bildirim göstermesine izin verir (`ui show`). Kapalı: hiçbir ajan pencereye ulaşamaz. |
 | **YZ ajanlarının onaylayacağım değişiklikler önermesine izin ver** | Ajanların, sizin onaylayacağınız önceden doldurulmuş Reword, commit, dal ya da tag iletişim kutuları açmasına izin verir. Varsayılan olarak kapalıdır. Bkz. [MCP ve ajanlar](mcp-and-agents.md#i̇zinler). |
-| **Ajanlar için pencere aç**, **Başlatma komutu (custom)** | Hiçbir pencere açık değilken bir ajanın bir GitPoulpi penceresi açıp açamayacağı ve hangi terminal ya da çoklayıcıyla açacağı. Varsayılan olarak kapalıdır. |
+| **Ajanlar için pencere aç**, **Başlatma komutu (custom)** *(yalnızca terminal arayüzü)* | Hiçbir pencere açık değilken bir ajanın bir GitPoulpi penceresi açıp açamayacağı ve hangi terminal ya da çoklayıcıyla açacağı. Varsayılan olarak kapalıdır. |
 | **HTTP kimlik doğrulaması** | Açık (varsayılan): MCP HTTP uç noktası yalnızca erişim token'ı taşıyan bir isteğe yanıt verir. Kapalıyken kırmızı bir uyarı gösterir: uç noktaya erişebilen her program MCP ayarlarının izin verdiği her aracı çalıştırabilir ve `--allow-remote` reddedilir. [`mcp.http_auth`](config-toml.md#mcp-yz-ajanlarının-yapabilecekleri) olarak kaydedilir. |
 | **Erişim token'ı** | Token, maskeli. Maskeli değer bir düğmedir: `Enter` (veya bir tıklama) onu alttaki satırda tam olarak gösterir ve yeniden gizler. **Kopyala** onu durum satırında yankılamadan panoya koyar, **Döndür** onu bir onaydan sonra değiştirir (eski token'ı tutan istemciler hemen reddedilir, sunucunun yeniden başlatılması gerekmez), **Oluştur** ilkini yapar. `Left` / `Right` düğmeler arasında gezinir ve `Enter` birine basar. Aynı token `gitpoulpi mcp token` komutudur. |
 | **TLS** | **Kapalı** (varsayılan), **Kendinden imzalı** (sunucu bir kez sertifika oluşturur ve parmak izini gösterir) veya **Dosyalar** (sizin sertifikanız ve anahtarınız). TLS'yi sunucu kendisi sonlandırır. [`mcp.tls`](config-toml.md#mcp-yz-ajanlarının-yapabilecekleri) olarak kaydedilir; sunucunun bir sonraki başlayışında uygulanır. |
@@ -436,11 +441,11 @@ görünür; bkz. [MCP ve ajanlar](mcp-and-agents.md).
 | Seçenek | Ne yapar |
 |---|---|
 | **Tema** | **Sistem (terminali izler)**, yerleşik bir tema ya da kendi tema dosyalarınızdan biri. Vurgulanan tema canlı önizlenir: `Enter` onu korur, `Esc` öncekini geri getirir. Satırın altındaki **Renkler** şeridi geçerli renkleri gösterir. Bkz. [Temalar](themes.md). |
-| **Yazar avatarları** | **kapalı** (varsayılan, ağ yok), **grafik** (commit noktasında) ya da **yazar** (Yazar sütununda). Açıkken her yazar e-postasının bir özeti Gravatar'a ve barındırma sağlayıcınıza gönderilir. |
+| **Yazar avatarları** | **kapalı** (varsayılan, ağ yok), **grafik** (commit noktasında) ya da **yazar** (Yazar sütununda). Masaüstü penceresinde varsayılan değer **grafik** olur (`desktop.toml` içinde [`ui.avatars`](desktop-toml.md#desktoptoml-içinde-ui)). Açıkken her yazar e-postasının bir özeti Gravatar'a ve barındırma sağlayıcınıza gönderilir. |
 | **Avatar kaynakları**, **Avatar yedeği** | Resimlerin nerede ve hangi sırayla aranacağı. Resmi olmayan yazarlar için: **identicon** (üretilmiş bir desen) ya da **baş harfler**. |
 | **Girdi rengi**, **Özel girdi rengi** | Metin alanlarının arka planı: **Temayı izle** (varsayılan), sabit bir koyu renk ya da kendi `#rrggbb` değeriniz. |
-| **Metin imleci** | [`ui.text_cursor`](tui-toml.md#tuitoml-içinde-ui): **terminal** (varsayılan) terminalin kendi imlecini odaktaki metin alanının düzenleme noktasına çubuk olarak koyar (terminalinizin imleç ayarları geçerli olur ve bir giriş yönteminin aday penceresi o noktada açılır); **drawn** GitPoulpi'nin kendi imlecini çizer ve terminal imlecini gizli tutar. Hemen uygulanır. Palet: `Ayarlar: Metin imleci...`. |
-| **Renk derinliği** | **auto** (varsayılan), **truecolor**, **256** ya da **16**. Bkz. [Temalar](themes.md). |
+| **Metin imleci** *(yalnızca terminal arayüzü)* | [`ui.text_cursor`](tui-toml.md#tuitoml-içinde-ui): **terminal** (varsayılan) terminalin kendi imlecini odaktaki metin alanının düzenleme noktasına çubuk olarak koyar (terminalinizin imleç ayarları geçerli olur ve bir giriş yönteminin aday penceresi o noktada açılır); **drawn** GitPoulpi'nin kendi imlecini çizer ve terminal imlecini gizli tutar. Hemen uygulanır. Palet: `Ayarlar: Metin imleci...`. |
+| **Renk derinliği** *(yalnızca terminal arayüzü)* | **auto** (varsayılan), **truecolor**, **256** ya da **16**. Bkz. [Temalar](themes.md). |
 | **Grafik renk teması** | **Temayı izle** (varsayılan: temanın kendi şerit renkleri) ya da herhangi bir şerit paleti, kendi tema dosyalarınız da dahil (hazır ayarlardan sonra). Her palet renklerinden birkaçını gösterir; yapılandırılmış ama artık var olmayan bir ad *bulunamadı* olarak işaretlenir ve grafik temanın şeritlerini kullanır. Ayarlar kapandığında uygulanır. **Uygulama: Grafik Renk Temasını Değiştir...** palet komutu (`Ctrl+N Shift+T`) her paleti canlı önizler. |
 | **Grafik şerit arka planı** | **Kapalı** (saydam) ya da **Satır tonu**: grafik sütununun arkasında şerit renginin soluk bir bandı ve kenarında ince bir çubuk. |
 | **Satır tonu gücü** | Satır tonu bandının ne kadar soluk olduğu: **Güçlü**, **Orta** (varsayılan) ya da **Hafif**. Kenardaki çubuk tam rengini korur. |
@@ -450,6 +455,8 @@ görünür; bkz. [MCP ve ajanlar](mcp-and-agents.md).
 | **Pull Request düğmesini sona sabitle** | [`ui.toolbar_pr_pinned`](tui-toml.md#tuitoml-içinde-ui): Açıkken (varsayılan) pull request düğmesi hizadan bağımsız olarak araç çubuğunun en ucunda durur (sağda, sütunda altta). Kapalıyken diğer düğmelerle birlikte akar ve onlarla hizalanır. Hemen uygulanır. |
 | **Durum çubuğu konumu** | [`ui.statusbar_position`](tui-toml.md#tuitoml-içinde-ui): Durum çubuğunun (dal, sayılar, iletiler, tuş ipuçları) yeri: Üst (depo sekmelerinin üstü) veya Alt (varsayılan). Ana sayfa sekmesi altta kendi durum çubuğunu korur. Hemen uygulanır. |
 | **Sekme çubuğu konumu** | [`ui.tabs_position`](tui-toml.md#tuitoml-içinde-ui): Depo sekmelerinin yeri: Üst (varsayılan), Alt veya Sol, pencerenin sol kenarında satır başına bir sekme olan bir liste. 80 sütundan dar bir pencerede üstte çizilir. Sütun biçimindeki bir araç çubuğunun yanında sekmeler en dışta kalır. Hemen uygulanır. |
+| **Menü çubuğu** *(yalnızca masaüstü penceresi)* | `desktop.toml` içinde [`ui.menu_bar`](desktop-toml.md#menü-çubuğu-ve-yakınlaştırma): **Otomatik (Alt veya F10)** (varsayılan: `Alt` veya `F10` tuşuna basana kadar gizli) ya da **Her zaman görünür**. Hemen uygulanır. Bkz. [GitPoulpi Desktop](desktop.md). |
+| **Yakınlaştırma (%)** *(yalnızca masaüstü penceresi)* | `desktop.toml` içinde [`ui.zoom_percent`](desktop-toml.md#menü-çubuğu-ve-yakınlaştırma): tüm pencerenin yakınlaştırması, 50 ile 300 arası (varsayılan 100). `Ctrl+Plus`, `Ctrl+Minus` ve `Ctrl+0` de onu değiştirir. Hemen uygulanır. |
 | **Tarih/Saat Yerel Ayarı** | **sistem** (varsayılan): ay ve gün adları arayüz dilinde. **english**: her zaman İngilizce adlar. |
 | **Tarih Biçimi**, **Tarih/Saat Biçimi**, **Ayrıntılı Tarih Biçimi** | Dosya Geçmişi ile Blame tarih sütununun, Log'un Tarih sütununun ve commit ayrıntılarının tarih kalıpları. Her biri canlı bir önizleme gösterir. Kalıpta kullanılabilen parçalar için bkz. [Yapılandırma başvurusu](tui-toml.md#tuitoml-içinde-ui). |
 
@@ -481,13 +488,15 @@ Aynı ayarlar `tui.toml` dosyasının `[keybindings]` tablosunda bulunur; bkz.
 
 ![Quit üzerinde c'ye basıldıktan sonra Klavye ve fare sayfası: q tuşu, çakışan iki eylemde, Quit ve Stage or Unstage the Selected Row'da kırmızı](../images/settings-keyboard-conflicts.png)
 
-Üç seçenek **Genel** sekmesindedir.
+Üç seçenek **Genel** sekmesindedir. Hepsi terminal ayarı olduğundan masaüstü penceresinde
+hiçbiri yoktur; pencere bu sayfayı, `desktop.toml` dosyasının
+[`[keybindings]`](desktop-toml.md#keybindings) tablosuna kaydeden **Tuş atamaları** sekmesinde açar.
 
 | Seçenek | Ne yapar |
 |---|---|
-| **Kitty klavye protokolü** | **auto**, terminalden kitty klavye protokolünü ister, böylece `Ctrl+,`, `Ctrl+Enter` ve `Ctrl+Shift+N` ulaşır. **off** hiç istemez; bir terminal sorun çıkarırsa kullanın. Yeniden başlatma gerekir. |
-| **Fare açık** | Kapalıyken fare ve metin seçimi terminalinize kalır. Yeniden başlatma gerekir. |
-| **Fare tekerleği satırları** | Tekerleğin bir adımının Log'da kaç satır kaydırdığı. Yeniden başlatma gerekir. |
+| **Kitty klavye protokolü** *(yalnızca terminal arayüzü)* | **auto**, terminalden kitty klavye protokolünü ister, böylece `Ctrl+,`, `Ctrl+Enter` ve `Ctrl+Shift+N` ulaşır. **off** hiç istemez; bir terminal sorun çıkarırsa kullanın. Yeniden başlatma gerekir. |
+| **Fare açık** *(yalnızca terminal arayüzü)* | Kapalıyken fare ve metin seçimi terminalinize kalır. Yeniden başlatma gerekir. |
+| **Tekerlek başına satır** *(yalnızca terminal arayüzü)* | Tekerleğin bir adımının Log'da kaç satır kaydırdığı. Yeniden başlatma gerekir. |
 
 ### Diziler
 
@@ -509,8 +518,8 @@ Commit grafiğinin nasıl çizildiği ve Log'un kaç commit yüklediği. Grafik 
 
 | Seçenek | Ne yapar |
 |---|---|
-| **Grafik çizici** | **auto**, terminalin desteklediği yerde bir resim, başka yerde karakterler çizer. **image** resmi, **text** karakterleri zorlar. Yeniden başlatma gerekir. |
-| **Görüntü protokolü** | Resimlerin terminale nasıl ulaştığı: **auto**, **kitty**, **iterm2**, **sixel** ya da **none**. Yeniden başlatma gerekir. |
+| **Grafik çizici** *(yalnızca terminal arayüzü)* | **auto**, terminalin desteklediği yerde bir resim, başka yerde karakterler çizer. **image** resmi, **text** karakterleri zorlar. Yeniden başlatma gerekir. |
+| **Görüntü protokolü** *(yalnızca terminal arayüzü)* | Resimlerin terminale nasıl ulaştığı: **auto**, **kitty**, **iterm2**, **sixel** ya da **none**. Yeniden başlatma gerekir. |
 | **Grafikte stash'leri göster** | Log'da her stash için bir satır. Kapalı: stash'ler yalnızca kenar çubuğunda görünür. |
 | **Üzerine gelinen Commit için soluk bir dal göster** | Varsayılan olarak açık ([`ui.graph_ghost_ref`](tui-toml.md#tuitoml-içinde-ui)). Ref sütununda, kendi ref'i olmayan ve üzerine gelinen commit, ait olduğu dalın (yoksa uzak dalın) adını taşıyan soluk bir hap gösterir; ad geçmişten çıkarılır ve yalnızca sütunda yer varsa çizilir. Bir merge'den sonra silinen dal, merge commit'inin konusundaki adın altında yine üstü çizili görünür (`Merge branch 'x'`, `Merge pull request #N from owner/x`, ...); squash merge'ler, rebase'ler ve fast-forward'lar böyle bir iz bırakmaz. Tag'ler asla hayalet olarak gösterilmez. Hapın üzerine gelmek türünü gösterir. Tıklamak özel bir şey yapmaz; dalı `Git: Seçili Commit'te Dal Oluştur...` palet komutu oluşturur. |
 | **Ref-commit bağlayıcısı** | Bir ref etiketinden commit noktasına ince bir çizgi. |
@@ -542,8 +551,8 @@ Commit grafiğinin nasıl çizildiği ve Log'un kaç commit yüklediği. Grafik 
 | **Sözcük kaydırma** | Uzun diff satırlarını kaydırır. |
 | **Değişen sözcükleri vurgula** | Değişen bir satırda, eşlendiği silinen veya eklenen satırdan farklı olan sözcükleri Diff görünümünde (Satır İçi ve Bölünmüş), incelemenin diff'inde ve commit'in dosyalarında daha güçlü bir arka planla boyar. Varsayılan olarak açıktır ([`ui.diff_intraline`](tui-toml.md#tuitoml-içinde-ui)); ayrıca paletteki **Fark: Değişen Sözcük Vurgusunu Aç/Kapat**. Bkz. [Değişen sözcükler](interface-tour.md#bir-diffte-değişen-sözcükler). |
 | **Varsayılan yerleşim**, **Yalnızca hunk'lar**, **Yalnızca boşluk değişikliklerini göster**, **Minimap** | Diff görünümünün ilk durumu. Diff görünüm çubuğu bunları değiştirir ve kaydeder. |
-| **Blame açıklamaları**, **Blame açıklama genişliği** | Blame görünümünde açıklama sütununun (avatar, yazar, yaş, özet) hangi yanda olduğu: **sağ** (varsayılan) ya da **sol**; ve hücre cinsinden genişliği (24 ile 90 arası). Blame görünümünde sütunun kenarını sürüklemek veya `>` / `<` tuşları genişliği buraya kaydeder ([`ui.blame_side`](tui-toml.md#tuitoml-içinde-ui), [`ui.blame_width`](tui-toml.md#tuitoml-içinde-ui)). Bkz. [Blame](log-and-history.md#blame). |
-| **Merge düzenleyici: yan yana (sütun)** | Bu genişlikten itibaren merge düzenleyici A ve B'yi yan yana gösterir. Varsayılan 100, en az 40, `0` her zaman demektir. Altında A ve B sekmeler hâlindedir. Bkz. [Merge çakışmalarını çözmek](merge-conflicts.md). |
+| **Blame açıklamaları**, **Blame açıklama genişliği** *(genişlik: yalnızca terminal arayüzü)* | Blame görünümünde açıklama sütununun (avatar, yazar, yaş, özet) hangi yanda olduğu: **sağ** (varsayılan) ya da **sol**; ve hücre cinsinden genişliği (24 ile 90 arası). Blame görünümünde sütunun kenarını sürüklemek veya `>` / `<` tuşları genişliği buraya kaydeder ([`ui.blame_side`](tui-toml.md#tuitoml-içinde-ui), [`ui.blame_width`](tui-toml.md#tuitoml-içinde-ui)). Bkz. [Blame](log-and-history.md#blame). |
+| **Merge düzenleyici: yan yana (sütun)** *(yalnızca terminal arayüzü)* | Bu genişlikten itibaren merge düzenleyici A ve B'yi yan yana gösterir. Varsayılan 100, en az 40, `0` her zaman demektir. Altında A ve B sekmeler hâlindedir. Bkz. [Merge çakışmalarını çözmek](merge-conflicts.md). |
 | **Harici düzenleyici** | Bir dosyanın *Harici düzenleyicide aç* öğesi için komut. `{file}` yoldur. Boşsa: kuruluysa VS Code, yoksa sistem varsayılanı. |
 | **Harici diff aracı** | *Harici diff aracında aç* için komut. `{local}` ve `{remote}` iki sürümdür. Boşsa: `git difftool`. |
 | **Harici merge aracı** | Bir çakışma kartında *Merge aracında aç* için komut. `{base}`, `{local}`, `{remote}` ve `{merged}` dosyalardır. Boşsa: `git mergetool`. |
@@ -560,7 +569,7 @@ sunar, varsayılan giriş `★` ile işaretlenir. Seçili girişin alanları ara
 (varsayılan olarak işaretli: giriş, bir worktree satırının Şurada aç menüsünde sunulur,
 bkz. [Worktree'ler](worktrees.md)) ve bir **Dene** düğmesi vardır. Bkz. [Şurada aç](open-in.md).
 
-İlk satır, **Etkin sekmenin klasörünü izle**, iki değer alır:
+İlk satır, **Etkin sekmenin klasörünü izle** *(yalnızca terminal arayüzü)*, iki değer alır:
 
 - **buttons** (varsayılan): etkin sekme GitPoulpi'nin başlatıldığı klasör olmadığında
   sekme satırı **Çık ve cd yap** düğmesini gösterir.
@@ -579,7 +588,7 @@ sekmesi görsel düzenleyicilerin listesidir. Görsel önizlemesi olmayan bir de
 | Seçenek | Ne yapar |
 |---|---|
 | **Görselleri önizle** | Bir görsel dosyasını Diff Görünümü'nde ve Dosya Görünümü'nde resim olarak gösterir. Kapalı: düz ikili dosya bildirimi. Varsayılan olarak açıktır. |
-| **Görsel protokolü yokken** | Satır içi görsel protokolü olmayan bir terminalde: **Yarım blok renkleri** (varsayılan) ya da **Yalnızca bilgi kartı**. |
+| **Görsel protokolü yokken** *(yalnızca terminal arayüzü)* | Satır içi görsel protokolü olmayan bir terminalde: **Yarım blok renkleri** (varsayılan) ya da **Yalnızca bilgi kartı**. |
 | **En fazla önizleme boyutu** | Daha büyük görseller çözülmez; bunun yerine bilgi kartı görünür. Bir sayı ve MiB ya da GiB, varsayılan 32 MiB, en çok 1 GiB ([`ui.image_view_max_mib`](tui-toml.md#görseller), [`ui.image_view_max_unit`](tui-toml.md#görseller)). |
 | **Şu yakınlaştırmadan itibaren pikselli** | `1x`, `2x` (varsayılan) ya da `never`: bu yakınlaştırmadan itibaren resim, yumuşatılmış bir resim yerine kare pikseller gösterir. |
 | **Önce/sonra yakınlaştırma ve kaydırmayı eşitle** | Bir görsel diff'inin iki paneli tek bir yakınlaştırmayı ve tek bir kaydırma konumunu paylaşır. Varsayılan olarak açıktır. |

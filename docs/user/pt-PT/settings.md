@@ -13,6 +13,11 @@ colunas, apresentação de diffs e imagens, atalhos...) em `tui.toml`, tudo o re
 `config.toml`, ambos na sua pasta de configuração ([porquê dois ficheiros](config-reference.md#dois-ficheiros-configtoml-e-tuitoml)). Cada chave, o seu valor predefinido e a sua variável de ambiente são descritos na página do seu ficheiro: [`config.toml`](config-toml.md) ou [`tui.toml`](tui-toml.md). Esta página descreve o ecrã das
 Definições.
 
+**Desktop.** O [GitPoulpi Desktop](desktop.md) abre o mesmo ecrã e escreve as suas definições de
+interface em [`desktop.toml`](desktop-toml.md) em vez de `tui.toml`, pelo que cada interface mantém o seu
+próprio tema, idioma, disposição e atalhos de teclado. Uma linha marcada *(só na UI de terminal)* não é
+mostrada lá; uma linha marcada *(só na janela de ambiente de trabalho)* só existe lá.
+
 ![O ecrã das Definições: uma caixa de pesquisa e a lista de páginas à esquerda, a página Geral à direita](../images/settings.png)
 
 ## Usar o ecrã das Definições
@@ -215,8 +220,8 @@ A paleta tem **Lançador: tornar principal a instalação**, **Lançador: remove
 
 | Linha | O que faz |
 |---|---|
-| **Terminal dos atalhos** | [`ui.launch_terminal`](tui-toml.md#ui-em-tuitoml): **Automático**, **Predefinição do sistema** ou um dos terminais encontrados neste computador (a mesma deteção de **Abrir em**). Automático: Windows Terminal no Windows (senão WezTerm, Alacritty, a consola simples), `xdg-terminal-exec` no Linux (Omarchy; senão o primeiro terminal encontrado), Terminal no macOS, a menos que o iTerm2, o Ghostty, o WezTerm ou o kitty estejam instalados. |
-| **Reabrir nesse terminal com clique duplo** | Apenas Windows ([`ui.relaunch_in_terminal`](tui-toml.md#ui-em-tuitoml)). Um clique duplo no exe abre a consola predefinida, que desenha mal as imagens: o GitPoulpi reabre-se no terminal escolhido e a primeira janela fecha. Não acontece quando foi iniciado a partir de um terminal. |
+| **Terminal dos atalhos** *(só na UI de terminal)* | [`ui.launch_terminal`](tui-toml.md#ui-em-tuitoml): **Automático**, **Predefinição do sistema** ou um dos terminais encontrados neste computador (a mesma deteção de **Abrir em**). Automático: Windows Terminal no Windows (senão WezTerm, Alacritty, a consola simples), `xdg-terminal-exec` no Linux (Omarchy; senão o primeiro terminal encontrado), Terminal no macOS, a menos que o iTerm2, o Ghostty, o WezTerm ou o kitty estejam instalados. |
+| **Reabrir nesse terminal com clique duplo** *(só na UI de terminal)* | Apenas Windows ([`ui.relaunch_in_terminal`](tui-toml.md#ui-em-tuitoml)). Um clique duplo no exe abre a consola predefinida, que desenha mal as imagens: o GitPoulpi reabre-se no terminal escolhido e a primeira janela fecha. Não acontece quando foi iniciado a partir de um terminal. |
 | **Mostrar a janela aberta ao clicar** | [`ui.reuse_window`](tui-toml.md#ui-em-tuitoml) (ativado por predefinição). Um clique num atalho do GitPoulpi (`gitpoulpi launch`) mostra a janela de um GitPoulpi que já está aberto, em vez de iniciar outro. Só é iniciado um novo terminal quando não há nenhum aberto, a definição está desativada ou a janela não consegue passar para primeiro plano. Passa para primeiro plano no Windows, no WezTerm e no Hyprland; noutros ambientes de trabalho Linux o clique continua a iniciar uma nova janela. Para abrir outra janela de propósito, mantenha **Shift** premido ao clicar (Windows, também no ícone afixado na barra de tarefas) ou use a ação **Nova janela** da entrada do lançador no Linux (clique com o botão direito no ícone); `gitpoulpi launch --new-window` faz o mesmo a partir de um script. Não é usada no macOS (o Dock já o faz). |
 | **Alias de comando** | [`ui.command_alias`](config-toml.md#ui-em-configtoml): uma lista com **Nenhum** e `gp`, ou escreva qualquer nome (letras, dígitos, `-`, `_`, `.`; sem espaços nem separadores de caminho). O botão **Criar**, na própria linha, faz com que esse nome inicie o GitPoulpi (passa a **Remover** quando o alias existe, e remove todos os alias que o GitPoulpi criou). Mostra-se um aviso sob a linha quando o nome já executa outra coisa no seu PATH e, no Windows, quando o PowerShell tem um alias incorporado com esse nome (aí `gp` é `Get-ItemProperty`, e prevalece sobre qualquer ficheiro). Um alias ou uma função da shell não se vê a partir daqui: o oh-my-zsh define o próprio `gp` e este prevalece sobre o nosso. Cada instalação tem o seu próprio nome; só a principal parte do `ui.command_alias` partilhado, e nunca com um nome que outra instalação já use. |
 | **Alias de novo separador** | [`ui.command_alias_add`](config-toml.md#ui-em-configtoml): um segundo comando, por exemplo `gpa`, que abre a pasta atual num novo separador do GitPoulpi que já está aberto (`gitpoulpi --add`), em vez de iniciar outro; se nenhum estiver aberto, inicia o GitPoulpi normalmente, e se houver vários pergunta a qual juntar-se. Uma lista com **Nenhum**, `gpa` e o nome do alias seguido de `a`, ou escreva qualquer nome (as mesmas regras acima). O único botão **Criar** cria os dois comandos, **Remover** remove todos os comandos que o GitPoulpi criou; cada um tem a sua linha de estado. No Linux e no macOS é um script de duas linhas, no Windows um `.cmd`. Veja a [referência da CLI](cli-reference.md#adicionar-uma-pasta-à-janela-aberta). |
@@ -439,7 +444,7 @@ servidor; veja [MCP e agentes](mcp-and-agents.md).
 | **Sugerir uma porta livre** | Procura uma porta livre no mesmo endereço de anfitrião e guarda-a como o endereço MCP desta instalação ([`mcp.bind`](config-toml.md#mcp-o-que-os-agentes-de-ia-podem-fazer) para a instalação principal sem substituição). Há um servidor HTTP MCP por porta: uma segunda instalação numa porta já em uso recusa-se a arrancar, por isso use isto para escolher outra. Também na paleta como *MCP: sugerir uma porta livre*. |
 | **Permitir que agentes de IA controlem a vista** | Deixa os agentes mostrar-lhe um commit, um ficheiro ou um aviso nesta janela (`ui show`). Desligado: nenhum agente chega à janela. |
 | **Deixar agentes de IA proporem alterações para eu confirmar** | Deixa os agentes abrir diálogos de Reword, commit, branch ou tag já preenchidos, que o utilizador confirma. Desligado por predefinição. Veja [MCP e agentes](mcp-and-agents.md#permissões). |
-| **Abrir uma janela para agentes**, **Comando de abertura (custom)** | Se um agente pode abrir uma janela do GitPoulpi quando nenhuma está aberta, e com que terminal ou multiplexador. Desligado por predefinição. |
+| **Abrir uma janela para agentes**, **Comando de abertura (custom)** *(só na UI de terminal)* | Se um agente pode abrir uma janela do GitPoulpi quando nenhuma está aberta, e com que terminal ou multiplexador. Desligado por predefinição. |
 | **Autenticação HTTP** | Ativado (predefinição): o endpoint HTTP do MCP só responde a um pedido que traga o token de acesso. Desativado mostra um aviso vermelho: qualquer programa que alcance o endpoint pode executar todas as ferramentas que as definições do MCP permitem, e `--allow-remote` é recusado. Guardado como [`mcp.http_auth`](config-toml.md#mcp-o-que-os-agentes-de-ia-podem-fazer). |
 | **Token de acesso** | O token, mascarado. O valor mascarado é um botão: `Enter` (ou um clique) mostra-o por inteiro na linha de baixo e volta a ocultá-lo. **Copiar** põe-no na área de transferência sem o repetir na barra de estado, **Renovar** substitui-o após uma confirmação (os clientes que tenham o token antigo são recusados de imediato, sem reiniciar o servidor), **Criar** faz o primeiro. `Left` / `Right` movem entre os botões e `Enter` prime um. O mesmo token é `gitpoulpi mcp token`. |
 | **TLS** | **Desativado** (predefinição), **Autoassinado** (o servidor cria um certificado uma só vez e mostra a sua impressão digital) ou **Ficheiros** (o seu certificado e chave). O servidor termina o TLS ele próprio. Guardado como [`mcp.tls`](config-toml.md#mcp-o-que-os-agentes-de-ia-podem-fazer); aplica-se da próxima vez que o servidor arrancar. |
@@ -456,11 +461,11 @@ servidor; veja [MCP e agentes](mcp-and-agents.md).
 | Opção | O que faz |
 |---|---|
 | **Tema** | **Sistema (segue o terminal)**, um tema incluído, ou um dos seus próprios ficheiros de tema. O tema realçado é pré-visualizado em direto: `Enter` mantém-no, `Esc` restaura o anterior. A faixa **Cores** por baixo da linha mostra as cores em vigor. Veja [Temas](themes.md). |
-| **Avatares dos autores** | **desativado** (predefinição, sem rede), **grafo** (no ponto do commit) ou **autor** (na coluna Autor). Quando ligado, é enviado ao Gravatar e ao seu fornecedor de alojamento um hash do e-mail de cada autor. |
+| **Avatares dos autores** | **desativado** (predefinição, sem rede), **grafo** (no ponto do commit) ou **autor** (na coluna Autor). Na janela de ambiente de trabalho, a predefinição é **grafo** ([`ui.avatars`](desktop-toml.md#ui-em-desktoptoml) em `desktop.toml`). Quando ligado, é enviado ao Gravatar e ao seu fornecedor de alojamento um hash do e-mail de cada autor. |
 | **Fontes de avatar**, **Avatar alternativo** | Onde as imagens são procuradas, e por que ordem. Para autores sem imagem: **identicon** (um padrão gerado) ou **iniciais**. |
 | **Cor dos campos**, **Cor personalizada dos campos** | O fundo dos campos de texto: **Seguir o tema** (predefinição), uma cor escura fixa, ou o seu próprio `#rrggbb`. |
-| **Cursor de texto** | [`ui.text_cursor`](tui-toml.md#ui-em-tuitoml): **terminal** (predefinição) põe o cursor do próprio terminal na posição do cursor de texto do campo em foco, como uma barra (aplicam-se as definições de cursor do seu terminal, e a janela de candidatos de um método de entrada abre nessa posição); **drawn** desenha o cursor próprio do GitPoulpi e mantém o cursor do terminal oculto. Aplica-se de imediato. Paleta: `Definições: Cursor de texto...`. |
-| **Profundidade de cor** | **auto** (predefinição), **truecolor**, **256** ou **16**. Veja [Temas](themes.md). |
+| **Cursor de texto** *(só na UI de terminal)* | [`ui.text_cursor`](tui-toml.md#ui-em-tuitoml): **terminal** (predefinição) põe o cursor do próprio terminal na posição do cursor de texto do campo em foco, como uma barra (aplicam-se as definições de cursor do seu terminal, e a janela de candidatos de um método de entrada abre nessa posição); **drawn** desenha o cursor próprio do GitPoulpi e mantém o cursor do terminal oculto. Aplica-se de imediato. Paleta: `Definições: Cursor de texto...`. |
+| **Profundidade de cor** *(só na UI de terminal)* | **auto** (predefinição), **truecolor**, **256** ou **16**. Veja [Temas](themes.md). |
 | **Tema de cores do grafo** | **Seguir o tema** (predefinição: as cores de faixa do próprio tema) ou qualquer paleta de faixas, incluindo os seus próprios ficheiros de tema (depois das predefinições). Cada paleta mostra algumas das suas cores; um nome configurado que já não existe é marcado *não encontrado* e o grafo usa as faixas do tema. Aplica-se quando as Definições se fecham. O comando da paleta **Aplicação: mudar tema de cores do grafo...** (`Ctrl+N Shift+T`) pré-visualiza cada paleta em direto. |
 | **Fundo das faixas do grafo** | **Desativado** (transparente) ou **Tom da linha**: uma banda ténue da cor da faixa por trás da coluna do grafo, com uma barra fina na sua margem. |
 | **Intensidade do tom da linha** | Quão esbatida fica a banda do Tom da linha: **Forte**, **Média** (predefinição) ou **Subtil**. A barra da margem mantém a sua cor total. |
@@ -470,6 +475,8 @@ servidor; veja [MCP e agentes](mcp-and-agents.md).
 | **Fixar o botão de pull request no fim** | [`ui.toolbar_pr_pinned`](tui-toml.md#ui-em-tuitoml): Ativado (predefinição), o botão de pull request fica na extremidade da barra de ferramentas (à direita, ou no fundo numa coluna), seja qual for o alinhamento. Desativado, segue os outros botões e alinha com eles. Aplica-se de imediato. |
 | **Posição da barra de estado** | [`ui.statusbar_position`](tui-toml.md#ui-em-tuitoml): Onde fica a barra de estado (branch, contagens, mensagens, atalhos): Topo, acima dos separadores de repositório, ou Fundo (predefinição). O separador Início mantém a sua própria barra de estado no fundo. Aplica-se de imediato. |
 | **Posição da barra de separadores** | [`ui.tabs_position`](tui-toml.md#ui-em-tuitoml): Onde ficam os separadores de repositório: Topo (predefinição), Fundo ou Esquerda, uma lista com um separador por linha na margem esquerda da janela. Uma janela com menos de 80 colunas desenha-os no topo. Junto a uma barra de ferramentas em coluna, os separadores ficam por fora. Aplica-se de imediato. |
+| **Barra de menus** *(só na janela de ambiente de trabalho)* | [`ui.menu_bar`](desktop-toml.md#barra-de-menus-e-zoom) em `desktop.toml`: **Auto (Alt ou F10)** (predefinição: oculta até premir `Alt` ou `F10`) ou **Sempre visível**. Aplica-se de imediato. Veja [GitPoulpi Desktop](desktop.md). |
+| **Zoom (%)** *(só na janela de ambiente de trabalho)* | [`ui.zoom_percent`](desktop-toml.md#barra-de-menus-e-zoom) em `desktop.toml`: o zoom de toda a janela, de 50 a 300 (predefinição 100). `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` também o alteram. Aplica-se de imediato. |
 | **Localidade de data/hora** | **sistema** (predefinição): nomes dos meses e dos dias da semana no idioma da interface. **english**: sempre nomes em inglês. |
 | **Formato de data**, **Formato de data/hora**, **Formato de data detalhado** | Os padrões de data da coluna de data do Histórico do ficheiro e do Blame, da coluna Data do Log, e dos detalhes do commit. Cada um mostra uma pré-visualização em direto. Veja a [Referência de configuração](tui-toml.md#ui-em-tuitoml) para os tokens. |
 
@@ -501,13 +508,15 @@ As mesmas definições vivem na tabela `[keybindings]` do `tui.toml`; veja a
 
 ![A página Teclado e rato depois de premir c em Quit: a tecla q aparece a vermelho em Quit e em Stage or Unstage the Selected Row, as duas ações em conflito](../images/settings-keyboard-conflicts.png)
 
-Três opções estão no separador **Geral**.
+Três opções estão no separador **Geral**. São todas definições de terminal, pelo que a
+janela de ambiente de trabalho não tem nenhuma delas e abre esta página no separador
+**Atalhos de teclado**, que guarda na tabela [`[keybindings]`](desktop-toml.md#keybindings) de `desktop.toml`.
 
 | Opção | O que faz |
 |---|---|
-| **Protocolo de teclado do Kitty** | **auto** pede ao terminal o protocolo de teclado do kitty, para que `Ctrl+,`, `Ctrl+Enter` e `Ctrl+Shift+N` cheguem. **off** nunca pede; use-o se um terminal se portar mal. Precisa de reinício. |
-| **Rato ativado** | Desligado deixa o rato e a seleção de texto ao seu terminal. Precisa de reinício. |
-| **Linhas da roda do rato** | Quantas linhas um passo da roda move no Log. Precisa de reinício. |
+| **Protocolo de teclado do Kitty** *(só na UI de terminal)* | **auto** pede ao terminal o protocolo de teclado do kitty, para que `Ctrl+,`, `Ctrl+Enter` e `Ctrl+Shift+N` cheguem. **off** nunca pede; use-o se um terminal se portar mal. Precisa de reinício. |
+| **Rato ativado** *(só na UI de terminal)* | Desligado deixa o rato e a seleção de texto ao seu terminal. Precisa de reinício. |
+| **Linhas da roda do rato** *(só na UI de terminal)* | Quantas linhas um passo da roda move no Log. Precisa de reinício. |
 
 ### Sequências
 
@@ -531,8 +540,8 @@ grafo estão na página **Aspeto**.
 
 | Opção | O que faz |
 |---|---|
-| **Renderizador do grafo** | **auto** desenha uma imagem onde o terminal o suporta, e carateres nos outros casos. **image** força a imagem, **text** força carateres. Precisa de reinício. |
-| **Protocolo de imagem** | Como as imagens chegam ao terminal: **auto**, **kitty**, **iterm2**, **sixel** ou **none**. Precisa de reinício. |
+| **Renderizador do grafo** *(só na UI de terminal)* | **auto** desenha uma imagem onde o terminal o suporta, e carateres nos outros casos. **image** força a imagem, **text** força carateres. Precisa de reinício. |
+| **Protocolo de imagem** *(só na UI de terminal)* | Como as imagens chegam ao terminal: **auto**, **kitty**, **iterm2**, **sixel** ou **none**. Precisa de reinício. |
 | **Mostrar stashes no grafo** | Uma linha por cada stash no Log. Desligado: os stashes só aparecem na barra lateral. |
 | **Mostrar uma branch fantasma no commit sob o rato** | Ativado por predefinição ([`ui.graph_ghost_ref`](tui-toml.md#ui-em-tuitoml)). Na coluna Ref, o commit sob o rato que não tem ref própria mostra uma pílula esbatida com o nome da branch a que pertence (senão a branch remota), deduzido do histórico, onde a coluna tem espaço. Uma branch eliminada depois de um merge continua a aparecer, riscada, sob o nome do assunto do commit de merge (`Merge branch 'x'`, `Merge pull request #N from owner/x`, ...); squash merges, rebases e fast-forwards não deixam esse rasto. As tags nunca são mostradas como fantasma. Passar o rato na pílula mostra o tipo. Clicar não faz nada de especial; o comando da paleta `Git: criar branch no commit selecionado...` cria uma branch. |
 | **Redimensionamento das colunas** | [`ui.column_resize`](tui-toml.md#ui-em-tuitoml), aplicado de imediato ao Log, ao Radar e à coluna de commits das vistas de diff, de ficheiro e de blame. **Linha** (a predefinição): cada fronteira de coluna é um espaço de uma célula com uma pequena marca no cabeçalho, é desenhada uma linha fina de destaque ao longo de toda a tabela enquanto o ponteiro está na fronteira, e arrastar em qualquer ponto dela redimensiona. **Cabeçalho**: sem marca, o primeiro carácter da célula de cabeçalho a seguir à fronteira acende-se e é o único ponto de onde se arrasta. As teclas de dimensionamento (`Shift+C` no Log, `C` no Radar, `Tab` na coluna de commits) fazem o mesmo nos dois. |
@@ -564,8 +573,8 @@ grafo estão na página **Aspeto**.
 | **Quebra de linha** | Quebra as linhas compridas do diff. |
 | **Destacar palavras alteradas** | Numa linha alterada, pinta as palavras que diferem da linha removida ou adicionada com que forma par com um fundo mais forte, na vista Diff (Inline e Dividido), no diff da revisão e nos ficheiros do commit. Ligado por predefinição ([`ui.diff_intraline`](tui-toml.md#ui-em-tuitoml)); também **Diff: alternar o destaque das palavras alteradas** da paleta. Veja [Palavras alteradas](interface-tour.md#palavras-alteradas-num-diff). |
 | **Layout predefinido**, **Só hunks**, **Mostrar alterações só de espaços em branco**, **Minimapa** | O estado inicial da vista diff. A barra da vista diff altera-os e guarda-os. |
-| **Anotações do blame**, **Largura das anotações do blame** | Que lado da vista Blame tem a coluna de anotações (avatar, autor, idade, resumo): **right** (a predefinição) ou **left**, e a sua largura em células (24 a 90). Arrastar a margem da coluna na vista Blame, ou as teclas `>` / `<`, guarda a largura aqui ([`ui.blame_side`](tui-toml.md#ui-em-tuitoml), [`ui.blame_width`](tui-toml.md#ui-em-tuitoml)). Veja [Blame](log-and-history.md#blame). |
-| **Editor de merge: lado a lado a partir de (colunas)** | A partir desta largura, o editor de merge mostra A e B lado a lado. Predefinição 100, mínimo 40, `0` significa sempre. Abaixo dela, A e B são separadores. Veja [Resolver conflitos de merge](merge-conflicts.md). |
+| **Anotações do blame**, **Largura das anotações do blame** *(largura: só na UI de terminal)* | Que lado da vista Blame tem a coluna de anotações (avatar, autor, idade, resumo): **right** (a predefinição) ou **left**, e a sua largura em células (24 a 90). Arrastar a margem da coluna na vista Blame, ou as teclas `>` / `<`, guarda a largura aqui ([`ui.blame_side`](tui-toml.md#ui-em-tuitoml), [`ui.blame_width`](tui-toml.md#ui-em-tuitoml)). Veja [Blame](log-and-history.md#blame). |
+| **Editor de merge: lado a lado a partir de (colunas)** *(só na UI de terminal)* | A partir desta largura, o editor de merge mostra A e B lado a lado. Predefinição 100, mínimo 40, `0` significa sempre. Abaixo dela, A e B são separadores. Veja [Resolver conflitos de merge](merge-conflicts.md). |
 | **Editor externo** | O comando do item *Abrir no editor* de um ficheiro. `{file}` é o caminho. Vazio: o VS Code se estiver instalado, senão o predefinido do sistema. |
 | **Ferramenta de diff externa** | O comando de *Abrir na ferramenta de diff externa*. `{local}` e `{remote}` são as duas versões. Vazio: `git difftool`. |
 | **Ferramenta de merge externa** | O comando de *Abrir na ferramenta de merge* num cartão de conflito. `{base}`, `{local}`, `{remote}` e `{merged}` são os ficheiros. Vazio: `git mergetool`. |
@@ -584,7 +593,7 @@ predefinida está marcada com `★`. Os campos da entrada selecionada incluem
 menu Abrir em de uma linha de worktree, veja [Worktrees](worktrees.md)) e um botão
 **Testar**. Veja [Abrir em](open-in.md).
 
-A primeira linha, **Seguir a pasta do separador ativo**, tem dois valores:
+A primeira linha, **Seguir a pasta do separador ativo** *(só na UI de terminal)*, tem dois valores:
 
 - **botões** (predefinição): a linha de separadores mostra **Sair e cd aqui**
   quando o separador ativo não é a pasta onde o GitPoulpi foi iniciado.
@@ -604,7 +613,7 @@ imagens não tem opções do visualizador.
 | Opção | O que faz |
 |---|---|
 | **Pré-visualizar imagens** | Mostra um ficheiro de imagem como imagem na vista Diff e na vista de ficheiro. Desligado: o aviso binário simples. Ligado por predefinição. |
-| **Sem protocolo de imagem** | Num terminal sem protocolo de imagem em linha: **Cores de meio bloco** (a predefinição) ou **Só a ficha de informações**. |
+| **Sem protocolo de imagem** *(só na UI de terminal)* | Num terminal sem protocolo de imagem em linha: **Cores de meio bloco** (a predefinição) ou **Só a ficha de informações**. |
 | **Tamanho máximo da pré-visualização** | As imagens maiores não são descodificadas; aparece a ficha de informações. Um número e MiB ou GiB, predefinição 32 MiB, até 1 GiB ([`ui.image_view_max_mib`](tui-toml.md#imagens), [`ui.image_view_max_unit`](tui-toml.md#imagens)). |
 | **Zoom pixelizado a partir de** | `1x`, `2x` (predefinição) ou `never`: a partir deste zoom, a imagem mostra píxeis quadrados em vez de uma imagem suavizada. |
 | **Sincronizar zoom e deslocação antes/depois** | Os dois painéis de um diff de imagens partilham um zoom e uma posição de deslocação. Ligado por predefinição. |

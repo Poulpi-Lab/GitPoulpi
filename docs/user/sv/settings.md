@@ -11,6 +11,11 @@ bildvisning, genvägar...) i `tui.toml`, allt annat i `config.toml`, båda i din
 konfigurationsmapp ([varför två filer](config-reference.md#två-filer-configtoml-och-tuitoml)). Varje nyckel, dess standardvärde och dess miljövariabel beskrivs på sidan för dess fil: [`config.toml`](config-toml.md) eller [`tui.toml`](tui-toml.md). Den här sidan
 beskriver inställningsskärmen.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) öppnar samma skärm och skriver sina
+gränssnittsinställningar till [`desktop.toml`](desktop-toml.md) i stället för `tui.toml`, så varje
+gränssnitt behåller sitt eget tema, språk, layout och sina egna tangentbindningar. En rad märkt
+*(bara terminalgränssnittet)* visas inte där; en rad märkt *(bara skrivbordsfönstret)* finns bara där.
+
 ![Inställningsskärmen: en sökruta och sidlistan till vänster, sidan Allmänt till höger](../images/settings.png)
 
 ## Använda inställningsskärmen
@@ -210,8 +215,8 @@ Paletten har **Startare: Gör till primär installation**, **Startare: Ta bort �
 
 | Rad | Vad den gör |
 |---|---|
-| **Terminal för genvägar** | [`ui.launch_terminal`](tui-toml.md#ui-i-tuitoml): **Automatiskt**, **Systemets standard** eller en av terminalerna som hittats på den här datorn (samma identifiering som för **Öppna i**). Automatiskt: Windows Terminal på Windows (annars WezTerm, Alacritty, den vanliga konsolen), `xdg-terminal-exec` på Linux (Omarchy; annars den första terminal som hittas), Terminal på macOS, om inte iTerm2, Ghostty, WezTerm eller kitty är installerad. |
-| **Öppna igen i den terminalen vid dubbelklick** | Endast Windows ([`ui.relaunch_in_terminal`](tui-toml.md#ui-i-tuitoml)). Ett dubbelklick på exe-filen öppnar standardkonsolen, som ritar bilder dåligt: GitPoulpi öppnar sig då igen i den valda terminalen och det första fönstret stängs. Görs inte när programmet startades från en terminal. |
+| **Terminal för genvägar** *(bara terminalgränssnittet)* | [`ui.launch_terminal`](tui-toml.md#ui-i-tuitoml): **Automatiskt**, **Systemets standard** eller en av terminalerna som hittats på den här datorn (samma identifiering som för **Öppna i**). Automatiskt: Windows Terminal på Windows (annars WezTerm, Alacritty, den vanliga konsolen), `xdg-terminal-exec` på Linux (Omarchy; annars den första terminal som hittas), Terminal på macOS, om inte iTerm2, Ghostty, WezTerm eller kitty är installerad. |
+| **Öppna igen i den terminalen vid dubbelklick** *(bara terminalgränssnittet)* | Endast Windows ([`ui.relaunch_in_terminal`](tui-toml.md#ui-i-tuitoml)). Ett dubbelklick på exe-filen öppnar standardkonsolen, som ritar bilder dåligt: GitPoulpi öppnar sig då igen i den valda terminalen och det första fönstret stängs. Görs inte när programmet startades från en terminal. |
 | **Visa det öppna fönstret vid klick** | [`ui.reuse_window`](tui-toml.md#ui-i-tuitoml) (på som standard). Ett klick på en GitPoulpi-genväg (`gitpoulpi launch`) visar fönstret för en GitPoulpi som redan är öppen i stället för att starta en till. En ny terminal startas bara om ingen är öppen, inställningen är av eller fönstret inte kan komma fram. Det kommer fram i Windows, i WezTerm och i Hyprland; på andra Linux-skrivbord startar klicket fortfarande ett nytt fönster. Används inte i macOS (Dock gör redan det). Håll ned **Shift** när du klickar (Windows) eller använd startarens åtgärd **Nytt fönster** (Linux) för att medvetet öppna ett till fönster; `gitpoulpi launch --new-window` gör det från ett skript. |
 | **Kommandoalias** | [`ui.command_alias`](config-toml.md#ui-i-configtoml): en rullgardinslista med **Inget** och `gp`, eller skriv ett eget namn (bokstäver, siffror, `-`, `_`, `.`; inga mellanslag eller sökvägstecken). Knappen **Skapa** på raden gör att namnet startar GitPoulpi (den blir **Ta bort** när aliaset finns, och tar bort varje alias som GitPoulpi har skapat). En varning visas under raden när namnet redan kör något annat i din PATH, och i Windows när PowerShell har ett inbyggt alias med det namnet (`gp` är `Get-ItemProperty` där, och det går före varje fil). Ett skalalias eller en skalfunktion syns inte härifrån: oh-my-zsh definierar `gp` själv och det går före vårt. Varje installation har sitt eget namn; bara den primära utgår från det delade `ui.command_alias`, och aldrig med ett namn som en annan installation redan använder. |
 | **Alias för ny flik** | [`ui.command_alias_add`](config-toml.md#ui-i-configtoml): ett andra kommando, till exempel `gpa`, som öppnar den aktuella mappen som en ny flik i den GitPoulpi som redan körs (`gitpoulpi --add`) i stället för att starta en till; om ingen körs startar det GitPoulpi som vanligt, och om flera körs frågar det vilken som ska få fliken. En rullgardinslista med **Inget**, `gpa` och aliasnamnet följt av `a`, eller skriv ett eget namn (samma regler som ovan). Den enda knappen **Skapa** gör båda kommandona, **Ta bort** tar bort varje kommando som GitPoulpi har skapat; var och en har en egen statusrad. I Linux och macOS är det ett skript på två rader, i Windows en `.cmd`. Se [CLI-referensen](cli-reference.md#lägg-till-en-mapp-i-det-öppna-fönstret). |
@@ -423,7 +428,7 @@ servern; se [MCP och agenter](mcp-and-agents.md).
 | **Föreslå en ledig port** | Söker en ledig port på samma värdadress och sparar den som den här installationens MCP-bindning ([`mcp.bind`](config-toml.md#mcp-vad-ai-agenter-får-göra) för den primära installationen utan egen åsidosättning). Det finns en MCP-HTTP-server per port: en andra installation på en port som redan används vägrar starta, så använd det här för att välja en annan. Finns också i paletten som *MCP: Föreslå en ledig port*. |
 | **Låt AI-agenter styra vyn** | Låter agenter visa dig en commit, en fil eller ett meddelande i det här fönstret (`ui show`). Av: ingen agent når fönstret. |
 | **Låt AI-agenter föreslå ändringar som jag bekräftar** | Låter agenter öppna förifyllda dialoger för reword, commit, gren eller tag som du bekräftar. Av som standard. Se [MCP och agenter](mcp-and-agents.md#behörigheter). |
-| **Öppna ett fönster för agenter**, **Startkommando (custom)** | Om en agent får öppna ett GitPoulpi-fönster när inget är öppet, och med vilken terminal eller multiplexer. Av som standard. |
+| **Öppna ett fönster för agenter**, **Startkommando (custom)** *(bara terminalgränssnittet)* | Om en agent får öppna ett GitPoulpi-fönster när inget är öppet, och med vilken terminal eller multiplexer. Av som standard. |
 | **HTTP-autentisering** | På (standard): MCP:s HTTP-endpoint svarar bara på en begäran som bär åtkomsttoken. Av visar en röd varning: vilket program som helst som når endpointen kan köra varje verktyg som MCP-inställningarna tillåter, och `--allow-remote` nekas. Sparas som [`mcp.http_auth`](config-toml.md#mcp-vad-ai-agenter-får-göra). |
 | **Åtkomsttoken** | Token, maskerad. Det maskerade värdet är en knapp: `Enter` (eller ett klick) visar den i sin helhet på raden under och döljer den igen. **Kopiera** lägger den i urklipp utan att skriva ut den i statusraden, **Rotera** ersätter den efter en bekräftelse (klienter som har den gamla token nekas direkt, ingen omstart av servern behövs), **Skapa** gör den första. `Left` / `Right` flyttar mellan knapparna och `Enter` trycker på en. Samma token är `gitpoulpi mcp token`. |
 | **TLS** | **Av** (standard), **Självsignerat** (servern skapar ett certifikat en gång och visar dess fingeravtryck) eller **Filer** (ditt certifikat och din nyckel). Servern avslutar TLS själv. Sparas som [`mcp.tls`](config-toml.md#mcp-vad-ai-agenter-får-göra); gäller nästa gång servern startar. |
@@ -440,11 +445,11 @@ servern; se [MCP och agenter](mcp-and-agents.md).
 | Alternativ | Vad det gör |
 |---|---|
 | **Tema** | **System (följer terminalen)**, ett inbyggt tema eller en av dina egna temafiler. Det markerade temat förhandsvisas live: `Enter` behåller det, `Esc` återställer det förra. Remsan **Färger** under raden visar färgerna som gäller. Se [Teman](themes.md). |
-| **Författaravatarer** | **av** (standard, inget nätverk), **graf** (i commit-pricken) eller **författare** (i kolumnen Författare). När det är på skickas en hash av varje författares e-post till Gravatar och till din hostingleverantör. |
+| **Författaravatarer** | **av** (standard, inget nätverk), **graf** (i commit-pricken) eller **författare** (i kolumnen Författare). I skrivbordsfönstret är standardvärdet **graf** ([`ui.avatars`](desktop-toml.md#ui-i-desktoptoml) i `desktop.toml`). När det är på skickas en hash av varje författares e-post till Gravatar och till din hostingleverantör. |
 | **Avatarkällor**, **Avatarreserv** | Var bilder slås upp, och i vilken ordning. För författare utan bild: **identicon** (ett genererat mönster) eller **initialer**. |
 | **Inmatningsfärg**, **Egen inmatningsfärg** | Bakgrunden på textfält: **Följ temat** (standard), en fast mörk färg eller din egen `#rrggbb`. |
-| **Textmarkör** | [`ui.text_cursor`](tui-toml.md#ui-i-tuitoml): **terminal** (standard) placerar terminalens egen markör vid skrivpositionen i det fokuserade textfältet, som ett streck (din terminals markörinställningar gäller, och en inmatningsmetods kandidatfönster öppnas vid skrivpositionen); **drawn** ritar GitPoulpis egen markör och håller terminalmarkören dold. Gäller direkt. Paletten: `Inställningar: Textmarkör...`. |
-| **Färgdjup** | **auto** (standard), **truecolor**, **256** eller **16**. Se [Teman](themes.md). |
+| **Textmarkör** *(bara terminalgränssnittet)* | [`ui.text_cursor`](tui-toml.md#ui-i-tuitoml): **terminal** (standard) placerar terminalens egen markör vid skrivpositionen i det fokuserade textfältet, som ett streck (din terminals markörinställningar gäller, och en inmatningsmetods kandidatfönster öppnas vid skrivpositionen); **drawn** ritar GitPoulpis egen markör och håller terminalmarkören dold. Gäller direkt. Paletten: `Inställningar: Textmarkör...`. |
+| **Färgdjup** *(bara terminalgränssnittet)* | **auto** (standard), **truecolor**, **256** eller **16**. Se [Teman](themes.md). |
 | **Färgtema för grafen** | **Följ temat** (standard: temats egna spårfärger) eller valfri spårpalett, även dina egna temafiler (efter förinställningarna). Varje palett visar några av sina färger; ett konfigurerat namn som inte längre finns markeras *hittades inte* och grafen använder temats banor. Det gäller när Inställningar stängs. Palettkommandot **App: Byt färgtema för grafen...** (`Ctrl+N Shift+T`) förhandsvisar varje palett live. |
 | **Bakgrund för grafspår** | **Av** (transparent) eller **Radfärg**: ett svagt band av spårfärgen bakom grafkolumnen, med en tunn list i kanten. |
 | **Styrka på radfärgning** | Hur blekt Radfärg-bandet är: **Stark**, **Medel** (standard) eller **Svag**. Kantlisten behåller sin fulla färg. |
@@ -454,6 +459,8 @@ servern; se [MCP och agenter](mcp-and-agents.md).
 | **Fäst pull request-knappen i slutet** | [`ui.toolbar_pr_pinned`](tui-toml.md#ui-i-tuitoml): På (standard): pull request-knappen sitter längst bort i verktygsfältet (höger, i en kolumn nederst) oavsett justering. Av: den flödar med de andra knapparna och justeras med dem. Gäller direkt. |
 | **Statusradens position** | [`ui.statusbar_position`](tui-toml.md#ui-i-tuitoml): Var statusraden (gren, antal, meddelanden, tangenttips) sitter: Överst, ovanför repositoryfliken, eller Nederst (standard). Fliken Hem behåller sin egen statusrad nederst. Gäller direkt. |
 | **Flikradens position** | [`ui.tabs_position`](tui-toml.md#ui-i-tuitoml): Var repositorieflikarna sitter: Överst (standard), Nederst eller Vänster, en lista med en flik per rad vid fönstrets vänsterkant. I ett fönster smalare än 80 kolumner ritas de överst. Bredvid ett verktygsfält som kolumn ligger flikarna ytterst. Gäller direkt. |
+| **Menyrad** *(bara skrivbordsfönstret)* | [`ui.menu_bar`](desktop-toml.md#menyrad-och-zoom) i `desktop.toml`: **Auto (Alt eller F10)** (standard: dold tills du trycker `Alt` eller `F10`) eller **Alltid synlig**. Gäller direkt. Se [GitPoulpi Desktop](desktop.md). |
+| **Zoom (%)** *(bara skrivbordsfönstret)* | [`ui.zoom_percent`](desktop-toml.md#menyrad-och-zoom) i `desktop.toml`: zoomen för hela fönstret, 50 till 300 (standard 100). `Ctrl+Plus`, `Ctrl+Minus` och `Ctrl+0` ändrar den också. Gäller direkt. |
 | **Språk för datum/tid** | **system** (standard): månads- och veckodagsnamn på gränssnittsspråket. **english**: alltid engelska namn. |
 | **Datumformat**, **Datum-/tidsformat**, **Utförligt datumformat** | Datummönstren för datumkolumnen i Filhistorik och Blame, för kolumnen Datum i Log och för commitdetaljerna. Var och en visar en live-förhandsvisning. Se [Konfigurationsreferens](tui-toml.md#ui-i-tuitoml) för tecknen. |
 
@@ -484,13 +491,15 @@ Samma inställningar finns i tabellen `[keybindings]` i `tui.toml`; se
 
 ![Sidan Tangentbord & mus efter c på Quit: tangenten q är röd på både Quit och Stage or Unstage the Selected Row, de två åtgärder som krockar](../images/settings-keyboard-conflicts.png)
 
-Tre alternativ finns på fliken **Allmänt**.
+Tre alternativ finns på fliken **Allmänt**. Alla är terminalinställningar, så
+skrivbordsfönstret har inget av dem och öppnar den här sidan på fliken **Tangentbindningar**,
+som sparar till tabellen [`[keybindings]`](desktop-toml.md#keybindings) i `desktop.toml`.
 
 | Alternativ | Vad det gör |
 |---|---|
-| **Kitty-tangentbordsprotokoll** | **auto** ber terminalen om kitty-tangentbordsprotokollet, så att `Ctrl+,`, `Ctrl+Enter` och `Ctrl+Shift+N` kommer fram. **off** ber aldrig; använd det om en terminal beter sig fel. Kräver omstart. |
-| **Mus aktiverad** | Av lämnar musen och textmarkeringen åt din terminal. Kräver omstart. |
-| **Rader per musskroll** | Hur många rader ett hjulsteg flyttar i Log. Kräver omstart. |
+| **Kitty-tangentbordsprotokoll** *(bara terminalgränssnittet)* | **auto** ber terminalen om kitty-tangentbordsprotokollet, så att `Ctrl+,`, `Ctrl+Enter` och `Ctrl+Shift+N` kommer fram. **off** ber aldrig; använd det om en terminal beter sig fel. Kräver omstart. |
+| **Mus aktiverad** *(bara terminalgränssnittet)* | Av lämnar musen och textmarkeringen åt din terminal. Kräver omstart. |
+| **Rader per musskroll** *(bara terminalgränssnittet)* | Hur många rader ett hjulsteg flyttar i Log. Kräver omstart. |
 
 ### Sekvenser
 
@@ -514,8 +523,8 @@ finns på sidan **Utseende**.
 
 | Alternativ | Vad det gör |
 |---|---|
-| **Grafritare** | **auto** ritar en bild där terminalen stöder det, och tecken annars. **image** tvingar bilden, **text** tvingar tecken. Kräver omstart. |
-| **Bildprotokoll** | Hur bilder når terminalen: **auto**, **kitty**, **iterm2**, **sixel** eller **none**. Kräver omstart. |
+| **Grafritare** *(bara terminalgränssnittet)* | **auto** ritar en bild där terminalen stöder det, och tecken annars. **image** tvingar bilden, **text** tvingar tecken. Kräver omstart. |
+| **Bildprotokoll** *(bara terminalgränssnittet)* | Hur bilder når terminalen: **auto**, **kitty**, **iterm2**, **sixel** eller **none**. Kräver omstart. |
 | **Visa stashes i grafen** | En rad för varje stash i Log. Av: stashes visas bara i sidopanelen. |
 | **Visa en spökgren vid commit under muspekaren** | På som standard ([`ui.graph_ghost_ref`](tui-toml.md#ui-i-tuitoml)). I kolumnen Ref visar en commit under muspekaren som saknar egen ref en blekt pill med namnet på grenen den tillhör (annars remote-grenen), härlett ur historiken, där kolumnen har plats. En gren som togs bort efter en sammanslagning visas ändå, genomstruken, under namnet i merge-commitens ämnesrad (`Merge branch 'x'`, `Merge pull request #N from owner/x`, ...); squash-merge, rebase och fast-forward lämnar inget sådant spår. Taggar visas aldrig som spöke. Pekar du på pillen visas dess typ. Ett klick gör inget särskilt; palettkommandot `Git: Skapa gren vid vald commit...` skapar en gren. |
 | **Koppling mellan ref och commit** | En tunn linje från en ref-etikett till dess commit-prick. |
@@ -547,8 +556,8 @@ finns på sidan **Utseende**.
 | **Radbrytning** | Bryter långa diffrader. |
 | **Markera ändrade ord** | I en ändrad rad målas orden som skiljer sig från den borttagna eller tillagda rad den paras med i en starkare bakgrund, i Diff-vyn (Inline och Split), granskningens diff och commitens filer. På som standard ([`ui.diff_intraline`](tui-toml.md#ui-i-tuitoml)); finns också som paletten **Diff: Växla markering av ändrade ord**. Se [Ändrade ord](interface-tour.md#ändrade-ord-i-en-diff). |
 | **Standardlayout**, **Bara hunks**, **Visa ändringar som bara rör blanksteg**, **Minikarta** | Diffvyns begynnelsetillstånd. Diffvyns fält ändrar och sparar dem. |
-| **Blame-annoteringar**, **Bredd på blame-annoteringar** | Vilken sida av Blame-vyn som har annoteringskolumnen (avatar, författare, ålder, sammanfattning): **right** (standard) eller **left**, och dess bredd i celler (24 till 90). Att dra kolumnens kant i Blame-vyn, eller tangenterna `>` / `<`, sparar bredden här ([`ui.blame_side`](tui-toml.md#ui-i-tuitoml), [`ui.blame_width`](tui-toml.md#ui-i-tuitoml)). Se [Blame](log-and-history.md#blame). |
-| **Merge-redigerare: sida vid sida från (kolumner)** | Från den här bredden visar merge-redigeraren A och B sida vid sida. Standard 100, minst 40, `0` betyder alltid. Under den är A och B flikar. Se [Lösa merge-konflikter](merge-conflicts.md). |
+| **Blame-annoteringar**, **Bredd på blame-annoteringar** *(bredd: bara terminalgränssnittet)* | Vilken sida av Blame-vyn som har annoteringskolumnen (avatar, författare, ålder, sammanfattning): **right** (standard) eller **left**, och dess bredd i celler (24 till 90). Att dra kolumnens kant i Blame-vyn, eller tangenterna `>` / `<`, sparar bredden här ([`ui.blame_side`](tui-toml.md#ui-i-tuitoml), [`ui.blame_width`](tui-toml.md#ui-i-tuitoml)). Se [Blame](log-and-history.md#blame). |
+| **Merge-redigerare: sida vid sida från (kolumner)** *(bara terminalgränssnittet)* | Från den här bredden visar merge-redigeraren A och B sida vid sida. Standard 100, minst 40, `0` betyder alltid. Under den är A och B flikar. Se [Lösa merge-konflikter](merge-conflicts.md). |
 | **Extern redigerare** | Kommandot för en fils post *Öppna i redigerare*. `{file}` är sökvägen. Tomt: VS Code om det är installerat, annars systemets standard. |
 | **Externt diff-verktyg** | Kommandot för *Öppna i externt diff-verktyg*. `{local}` och `{remote}` är de två versionerna. Tomt: `git difftool`. |
 | **Externt merge-verktyg** | Kommandot för *Öppna i externt merge-verktyg* på ett konfliktkort. `{base}`, `{local}`, `{remote}` och `{merged}` är filerna. Tomt: `git mergetool`. |
@@ -567,7 +576,7 @@ standardposten är markerad med `★`. Fälten för den valda posten innehåller
 för en worktree-rad, se [Worktrees](worktrees.md)) och en knapp **Testa**. Se
 [Öppna i](open-in.md).
 
-Den första raden, **Följ aktiv fliks mapp**, har två värden:
+Den första raden, **Följ aktiv fliks mapp** *(bara terminalgränssnittet)*, har två värden:
 
 - **knappar** (standard): flikraden visar **Avsluta, cd hit** när den aktiva
   fliken inte är mappen GitPoulpi startades i.
@@ -587,7 +596,7 @@ inga visningsalternativ.
 | Alternativ | Vad det gör |
 |---|---|
 | **Förhandsvisa bilder** | Visar en bildfil som en bild i Diff-vyn och Filvyn. Av: den vanliga binärnotisen. På som standard. |
-| **Utan bildprotokoll** | På en terminal utan inline-bildprotokoll: **Halvblocksfärger** (standard) eller **Bara infokort**. |
+| **Utan bildprotokoll** *(bara terminalgränssnittet)* | På en terminal utan inline-bildprotokoll: **Halvblocksfärger** (standard) eller **Bara infokort**. |
 | **Max förhandsvisningsstorlek** | Större bilder avkodas inte; infokortet visas i stället. Ett tal och MiB eller GiB, standard 32 MiB, högst 1 GiB ([`ui.image_view_max_mib`](tui-toml.md#bilder), [`ui.image_view_max_unit`](tui-toml.md#bilder)). |
 | **Pixlad zoom från** | `1x`, `2x` (standard) eller `never`: från den här zoomen visar bilden fyrkantiga pixlar i stället för en utjämnad bild. |
 | **Synka zoom och rullning före/efter** | De två rutorna i en bilddiff delar en zoom och en rullningsposition. På som standard. |

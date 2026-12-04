@@ -80,7 +80,7 @@ gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--
 
 ### 桌面窗口不显示的设置
 
-这些设置只因终端本身的特性而存在，因此桌面版的设置会把它们略去（`crates/gitpoulpi-app/src/settings/rows.rs` 中的 `offered_to()`，依据 `crates/gitpoulpi-app/src/surface.rs` 中的 `TERMINAL_ONLY_SETTINGS` 以及 `KEY_HOME` 中仅属于 `tui.toml` 的键）。[设置](settings.md)把其中每一项都标注为*（仅终端界面）*。
+这些设置只因终端本身的特性而存在，因此桌面版的设置会把它们略去（`crates/gitpoulpi-app/src/settings/rows.rs` 中的 `offered_to()`，依据 `crates/gitpoulpi-app/src/surface.rs` 中的 `TERMINAL_ONLY_SETTINGS` 以及 `KEY_HOME` 中仅属于 `tui.toml` 的键）。[设置](settings.md)把其中每一项都标注为 *（仅终端界面）*。
 
 | 页面 | 设置 |
 |---|---|

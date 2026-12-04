@@ -142,7 +142,7 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
 
 - **A primeira execução usa os valores padrão embutidos.** O `desktop.toml` não
   é copiado do `tui.toml`: sem o arquivo, a janela inicia com o idioma
-  **Automático** e o tema **Sistema** (`DesktopUiConfig::default()` em
+  **Auto** e o tema **Sistema** (`DesktopUiConfig::default()` em
   `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, que pega cada valor padrão
   compartilhado de `UiConfig::default()` em
   `crates/gitpoulpi-config/src/schema/ui.rs`). Um valor padrão difere do da
@@ -221,7 +221,7 @@ desktop, nos menus dela nem na paleta dela:
   de teclado, captura do mouse, protocolos de imagem e o substituto em texto
   para imagens, forma do cursor de texto, o terminal que o lançador abre).
 
-Todo o resto, do stage de linhas individuais à bancada de reescrita do
+Todo o resto, do stage de linhas individuais ao painel de reescrita do
 histórico, o editor de merge, as revisões, o Radar e a ajuda da IA, está nas
 duas.
 

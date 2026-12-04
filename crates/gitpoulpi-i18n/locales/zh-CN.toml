@@ -5522,6 +5522,8 @@ undo_remote_ref_moved = { git = "远程 {remote} 上的 {name} 位于 {actual}�
 undo_remote_object_missing = { git = "{object} 已不在此仓库中（已被垃圾回收），因此无法通过 {$push_noun} 在远程恢复该分支或 {$tag}", local = "{object} 已不在此仓库中（已被垃圾回收），因此无法通过{$push_noun}在远程恢复该分支或{$tag}" }
 repo_auth_unavailable = "无法使用此仓库的登录方式：{reason}"
 repo_auth_command_changed = "自你将 {path} 确认为此仓库的凭据命令以来，它已更改。请重新确认该命令。"
+worktree_in_use = { git = "worktree {path} 的文件夹正被某个程序使用（已打开，或是其当前文件夹）：未移除任何内容；请关闭它后再次移除该 worktree", local = "工作树 {path} 的文件夹正被某个程序使用（已打开，或是其当前文件夹）：未移除任何内容；请关闭它后再次移除该工作树" }
+worktree_folder_left = { git = "已移除 worktree {path}，但无法删除其文件夹（{reason}）；请关闭正在使用它的程序，然后再次移除该 worktree 以删除文件夹", local = "已移除工作树 {path}，但无法删除其文件夹（{reason}）；请关闭正在使用它的程序，然后再次移除该工作树以删除文件夹" }
 token_command_failed = "此仓库的令牌命令失败。"
 token_command_failed_tail = "此仓库的令牌命令失败：{tail}"
 token_command_failed_code = "此仓库的令牌命令失败（退出码 {code}）。"

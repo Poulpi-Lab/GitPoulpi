@@ -53,6 +53,33 @@ impl PaneTarget {
     pub(crate) fn first(&self) -> Option<&Path> {
         self.paths.first().map(PathBuf::as_path)
     }
+
+    /// What Copy path (`root` = `None`) and Copy full path put on the clipboard, one line per
+    /// file (or the folder row's folder). A repository path keeps git's `/`; a full path is
+    /// spelled with this platform's separators only.
+    pub(crate) fn copied_paths(&self, root: Option<&Path>) -> Vec<String> {
+        self.copied_paths_with(root, std::path::MAIN_SEPARATOR)
+    }
+
+    fn copied_paths_with(&self, root: Option<&Path>, sep: char) -> Vec<String> {
+        let rel: Vec<String> = if self.kind == PaneKind::Folder {
+            vec![slash(self.folder.as_deref().unwrap_or(Path::new("")))]
+        } else {
+            self.paths.iter().map(|p| slash(p)).collect()
+        };
+        match root {
+            None => rel,
+            Some(root) => rel
+                .iter()
+                .map(|p| gitpoulpi_core::paths::full_path_with(&root.to_string_lossy(), p, sep))
+                .collect(),
+        }
+    }
+}
+
+/// A repository path with git's `/` separators.
+fn slash(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -510,6 +537,29 @@ pub(crate) fn status_empty_entries(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn copy_full_path_uses_one_kind_of_separator_on_windows() {
+        let file = target(PaneKind::File, FileList::Unstaged, &["src/a.txt"]);
+        let root = Path::new(r"D:\src\repo");
+        assert_eq!(
+            file.copied_paths_with(Some(root), '\\'),
+            vec![r"D:\src\repo\src\a.txt".to_string()]
+        );
+        assert_eq!(
+            file.copied_paths_with(None, '\\'),
+            vec!["src/a.txt".to_string()]
+        );
+        let folder = target(PaneKind::Folder, FileList::Unstaged, &["src/a.txt"]);
+        assert_eq!(
+            folder.copied_paths_with(Some(Path::new("D:/src/repo")), '\\'),
+            vec![r"D:\src\repo\src".to_string()]
+        );
+        assert_eq!(
+            file.copied_paths_with(Some(Path::new("/srv/repo")), '/'),
+            vec!["/srv/repo/src/a.txt".to_string()]
+        );
+    }
 
     fn target(kind: PaneKind, list: FileList, paths: &[&str]) -> PaneTarget {
         PaneTarget {

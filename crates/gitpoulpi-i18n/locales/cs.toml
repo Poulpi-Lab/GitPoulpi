@@ -5520,6 +5520,8 @@ undo_remote_ref_moved = "{name} na {remote} je na {actual}, ne na {expected}, kd
 undo_remote_object_missing = { git = "{object} už v tomto repozitáři není (byl odstraněn garbage collectionem), takže větev nebo {$tag} nelze na remote obnovit pomocí pushe", local = "{object} už v tomto repozitáři není (byl odstraněn garbage collectionem), takže větev nebo značku nelze na remote obnovit pomocí odeslání" }
 repo_auth_unavailable = "Přihlášení tohoto repozitáře nelze použít: {reason}"
 repo_auth_command_changed = "{path} se změnil od chvíle, kdy jste ho potvrdili jako příkaz pro přihlašovací údaje tohoto repozitáře. Potvrďte příkaz znovu."
+worktree_in_use = "složku worktree {path} používá program (je otevřená nebo je jeho aktuální složkou): nic nebylo odebráno; zavřete ho a odeberte worktree znovu"
+worktree_folder_left = "worktree {path} byl odebrán, ale jeho složku se nepodařilo smazat ({reason}); zavřete, co ji používá, a odeberte worktree znovu, aby se složka smazala"
 token_command_failed = "Příkaz tohoto repozitáře pro token selhal."
 token_command_failed_tail = "Příkaz tohoto repozitáře pro token selhal: {tail}"
 token_command_failed_code = "Příkaz tohoto repozitáře pro token selhal (kód ukončení {code})."

@@ -115,6 +115,14 @@ impl WindowState {
             // tab is not opened automatically -- never a wrong one).
             self.pending_worktree_tab = None;
         }
+        // A worktree removal the folder stopped (in use, or left after git let
+        // the worktree go): ask with a Retry rather than leave only the line.
+        if let Some(offer) = gitpoulpi_link::worktree_retry::take(&self.repo.root) {
+            self.input_mode = InputMode::Confirm {
+                prompt: offer.prompt,
+                action: ConfirmAction::Retry(Box::new(offer.action)),
+            };
+        }
         // A failure that was reported (a clone, a hosting call, an external
         // program, an AI request, a save, an action of another tab...) and
         // that the link's error channel did not carry: the status line says

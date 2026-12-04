@@ -75,6 +75,8 @@ mod tags;
 mod tools;
 mod tree_kill;
 mod tree_warnings;
+#[cfg(feature = "worktree")]
+mod worktree_folder;
 mod worktree_list;
 #[cfg(feature = "worktree")]
 mod worktrees;

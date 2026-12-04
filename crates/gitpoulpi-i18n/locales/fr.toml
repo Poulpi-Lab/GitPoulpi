@@ -5535,6 +5535,8 @@ undo_remote_ref_moved = { git = "{name} sur {remote} est à {actual}, et non à 
 undo_remote_object_missing = { git = "{object} n'est plus dans ce dépôt (il a été supprimé par le ramasse-miettes), donc il est impossible de restaurer la branche ou le {$tag} sur le distant avec un {$push_noun}", local = "{object} n'est plus dans ce dépôt (il a été supprimé par le ramasse-miettes), donc il est impossible de restaurer la branche ou l'{$tag} sur le distant avec un {$push_noun}" }
 repo_auth_unavailable = "La connexion de ce dépôt est inutilisable : {reason}"
 repo_auth_command_changed = "{path} a changé depuis que vous l'avez confirmé comme commande d'identifiants de ce dépôt. Confirmez de nouveau la commande."
+worktree_in_use = { git = "le dossier du worktree {path} est utilisé par un programme (ouvert, ou son dossier courant) : rien n'a été retiré ; fermez-le et retirez de nouveau le worktree", local = "le dossier de l'arbre de travail {path} est utilisé par un programme (ouvert, ou son dossier courant) : rien n'a été retiré ; fermez-le et retirez de nouveau l'arbre de travail" }
+worktree_folder_left = { git = "le worktree {path} a été retiré, mais son dossier n'a pas pu être supprimé ({reason}) ; fermez ce qui l'utilise et retirez de nouveau le worktree pour supprimer le dossier", local = "l'arbre de travail {path} a été retiré, mais son dossier n'a pas pu être supprimé ({reason}) ; fermez ce qui l'utilise et retirez de nouveau l'arbre de travail pour supprimer le dossier" }
 token_command_failed = "La commande de jeton de ce dépôt a échoué."
 token_command_failed_tail = "La commande de jeton de ce dépôt a échoué : {tail}"
 token_command_failed_code = "La commande de jeton de ce dépôt a échoué (code de sortie {code})."

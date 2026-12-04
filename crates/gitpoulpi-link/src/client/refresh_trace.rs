@@ -120,6 +120,48 @@ pub fn ms_between(from: Instant, to: Instant) -> u64 {
     u64::try_from(to.saturating_duration_since(from).as_millis()).unwrap_or(u64::MAX)
 }
 
+/// One git call as a line of the Activity Log: the operation, the backend,
+/// the round trip, and how it was answered (in process, each process with
+/// its arguments and duration, or the daemon's cache). Both frontends word
+/// it this way.
+pub fn call_line(step: &TraceStep) -> String {
+    use gitpoulpi_i18n::msg::activity_log as msg;
+    let how: Vec<String> = step
+        .parts()
+        .into_iter()
+        .map(|part| match part {
+            CallPart::InProcess { backend, ms } if backend == "git2" => msg::git_call_libgit2(ms),
+            CallPart::InProcess { backend, ms } => msg::git_call_in_process(backend, ms),
+            CallPart::Process { kind, args, ms } => msg::git_call_process(kind, args, ms),
+            CallPart::Cache => msg::GIT_CALL_CACHE.get().to_string(),
+            CallPart::HeldLog { added: 0 } => msg::GIT_CALL_LOG_KEPT.get().to_string(),
+            CallPart::HeldLog { added } => msg::git_call_log_prepended(u64::from(added)),
+            CallPart::Unknown => msg::GIT_CALL_UNKNOWN.get().to_string(),
+        })
+        .collect();
+    msg::git_call_line(
+        format!("{:?}", step.command),
+        step.backend().unwrap_or("?").to_string(),
+        step.ms,
+        how.join("; "),
+    )
+}
+
+/// The refresh after an action, finished when the frame that shows it was
+/// drawn at `drawn_at` (the outcome applied at `applied_at`): the time from
+/// the action's answer to the repaint, and the line that splits it into the
+/// wait, the reads and apply plus draw.
+pub fn after_detail(trace: &RefreshTrace, applied_at: Instant, drawn_at: Instant) -> (u64, String) {
+    let total = ms_between(trace.answered_at, drawn_at);
+    let detail = gitpoulpi_i18n::msg::activity_log::refresh_after_detail(
+        &trace.action,
+        trace.wait_ms(),
+        trace.reads_ms(),
+        ms_between(trace.read_at, drawn_at).max(ms_between(applied_at, drawn_at)),
+    );
+    (total, detail)
+}
+
 type Sink = Arc<std::sync::Mutex<Vec<TraceStep>>>;
 
 tokio::task_local! {

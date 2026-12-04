@@ -27,6 +27,10 @@ di riferimento quando ti servono.
 3. **[Tour dell'interfaccia](interface-tour.md)**: il nome di ogni area della
    finestra, con le immagini.
 
+Per chi preferisce un ambiente desktop, **[GitPoulpi Desktop](desktop.md)** è lo
+stesso GitPoulpi in una finestra nativa tutta sua: cosa aggiunge, come compilarlo,
+dove si trovano le sue impostazioni e le poche funzioni del terminale che lascia fuori.
+
 ## Trova una funzione
 
 | Voglio... | Pagina | Come raggiungerla nell'app |

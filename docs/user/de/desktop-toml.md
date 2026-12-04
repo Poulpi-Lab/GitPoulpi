@@ -2,7 +2,7 @@
 
 # Referenz der `desktop.toml`
 
-Jeder Schlüssel der `desktop.toml`, sein Standardwert und was er bewirkt: die Oberflächeneinstellungen von [GitPoulpi Desktop](../desktop.md). Wo die Datei liegt und wie ein Wert gewählt wird: [Konfigurationsreferenz](config-reference.md). Die gemeinsamen Einstellungen stehen in [`config.toml`](config-toml.md); die Terminal-UI hat ihre eigene Kopie der Oberflächeneinstellungen in [`tui.toml`](tui-toml.md).
+Jeder Schlüssel der `desktop.toml`, sein Standardwert und was er bewirkt: die Oberflächeneinstellungen von [GitPoulpi Desktop](desktop.md). Wo die Datei liegt und wie ein Wert gewählt wird: [Konfigurationsreferenz](config-reference.md). Die gemeinsamen Einstellungen stehen in [`config.toml`](config-toml.md); die Terminal-UI hat ihre eigene Kopie der Oberflächeneinstellungen in [`tui.toml`](tui-toml.md).
 
 Nur das Desktop-Fenster schreibt diese Datei. Ohne sie startet das Fenster mit den eingebauten Standardwerten: Die Datei wird nie aus der `tui.toml` kopiert. In der CLI heißen die Schlüssel `desktop.ui.<schlüssel>` (`gitpoulpi config set desktop.ui.theme nord`), `gitpoulpi config path` gibt die Datei als `desktop_file` aus, und die Variable `GITPOULPI_DESKTOP_UI_<SCHLÜSSEL>` überschreibt einen Schlüssel für einen Start. Eine Änderung von außen (ein Texteditor, die CLI) gilt innerhalb einer Sekunde.
 

@@ -1,0 +1,267 @@
+[English](../desktop.md) · [Čeština](../cs/desktop.md) · [Deutsch](../de/desktop.md) · [Español](../es/desktop.md) · **Français** · [Italiano](../it/desktop.md) · [日本語](../ja/desktop.md) · [한국어](../ko/desktop.md) · [Nederlands](../nl/desktop.md) · [Polski](../pl/desktop.md) · [Português (Brasil)](../pt-BR/desktop.md) · [Português (Portugal)](../pt-PT/desktop.md) · [Русский](../ru/desktop.md) · [Svenska](../sv/desktop.md) · [Türkçe](../tr/desktop.md) · [Українська](../uk/desktop.md) · [简体中文](../zh-CN/desktop.md)
+
+# GitPoulpi Desktop
+
+GitPoulpi Desktop, c'est GitPoulpi dans sa propre fenêtre native, pour celles et
+ceux qui préfèrent un environnement de bureau à un terminal. Ce n'est pas un
+produit à part : il a les mêmes fonctionnalités, les mêmes noms, la même palette
+de commandes et les mêmes raccourcis que l'interface terminal, et il dialogue
+avec le même processus d'arrière-plan par session. Une modification faite depuis
+la fenêtre de bureau, l'interface terminal, la CLI ou un agent IA (MCP)
+apparaît donc aussitôt dans les autres.
+
+Tout le reste de cette documentation s'applique aussi à la fenêtre de bureau.
+Cette page ne liste que ce qui lui est propre : comment l'obtenir, où vivent ses
+paramètres, les conventions de bureau qu'elle ajoute et les quelques
+fonctionnalités du terminal qu'elle laisse de côté. Là où un geste ou un écran
+diffère vraiment, les autres pages portent une courte note **Desktop** qui
+renvoie ici.
+
+## Ce qu'elle ajoute à l'interface terminal
+
+La fenêtre garde la disposition de l'interface terminal (onglets, barre
+d'outils, volet Refs, Log, volet de droite, ligne d'état) et toutes ses
+commandes, et y ajoute les conventions d'une application de bureau :
+
+- **Une barre de menus** : Fichier, Édition, Affichage, Dépôt, Branche, Git,
+  Hébergeur, Outils et Aide. Chaque élément est une commande de la palette,
+  avec son raccourci affiché, et un élément qui ne peut pas s'exécuter pour
+  l'instant est grisé avec la raison. Par défaut, la barre reste masquée jusqu'à
+  ce que vous appuyiez sur `Alt` ou `F10` ; `Alt` + la lettre soulignée ouvre
+  directement un menu. **Paramètres > Apparence > Barre de menus** la garde
+  toujours visible.
+- **Le zoom** : `Ctrl+Plus`, `Ctrl+Minus` et `Ctrl+0` (aussi sur le pavé
+  numérique) mettent à l'échelle le texte de toute la fenêtre ; le menu
+  Affichage et la palette ont les mêmes lignes. **Paramètres > Apparence >
+  Zoom (%)** le règle de 50 à 300.
+- **La souris partout**, avec les formes de pointeur du système : une main sur
+  les contrôles, un curseur en I partout où un glisser sélectionne du texte, des
+  formes de redimensionnement sur les séparateurs et les bords de colonnes. Rien
+  ne dépend de la prise en charge d'un terminal.
+- **Le glisser-déposer** : des refs sur des refs, des fichiers entre les listes
+  Unstaged et Staged, des lignes du plan de rebase et des listes des Paramètres,
+  des cartes du tableau entre les colonnes.
+- **Des boîtes de dialogue déplaçables et redimensionnables** : faites glisser
+  une boîte par sa barre de titre, redimensionnez les plus grandes par leurs
+  bords et leurs coins inférieurs. L'équivalent clavier est le même que dans
+  l'interface terminal (`Ctrl+N` puis `m`). Voir
+  [Déplacer et redimensionner les boîtes](mouse-and-gestures.md#déplacer-et-redimensionner-les-boîtes).
+- **La sélection de texte** à la souris dans le diff, le message de commit des
+  détails du commit et l'éditeur, copiée dans le presse-papiers du système avec
+  `Ctrl+C` (ou `y` dans le diff).
+- **Ses propres polices** : les polices de l'interface et à chasse fixe sont
+  intégrées au programme, donc aucune Nerd Font ni police d'emoji n'est
+  nécessaire pour les icônes.
+- **Des images dessinées par la fenêtre** : le graphe des commits, les avatars
+  des auteurs et la vue d'image n'ont besoin d'aucun protocole graphique de
+  terminal.
+
+La même conception centrée sur le clavier demeure : `?` liste toutes les
+touches, `Ctrl+P` trouve toutes les commandes, `Ctrl+,` ouvre les Paramètres.
+
+## L'obtenir
+
+Il n'existe encore ni paquet, ni installateur, ni archive de release pour le
+bureau : les archives de release, les installateurs et les gestionnaires de
+paquets listés dans [Installation](installation.md) installent uniquement
+l'interface terminal, la CLI et le serveur MCP. La fenêtre de bureau se compile
+depuis les sources.
+
+Il vous faut ce dont l'interface terminal a besoin (un `git` système 2.34 ou
+plus récent, voir [Ce qu'il vous faut](installation.md#ce-quil-vous-faut)),
+sauf le terminal et la Nerd Font, ainsi qu'une chaîne d'outils Rust stable
+récente. Ensuite, depuis un clone du dépôt :
+
+```
+cd desktop
+cargo build --release
+```
+
+Le programme est `desktop/target/release/gitpoulpi-desktop` (`.exe` sous
+Windows). La première compilation construit la boîte à outils d'interface
+graphique et prend plusieurs minutes. Le code du bureau a son propre workspace
+Cargo dans `desktop/`, il ne fait donc pas partie de la compilation du dossier
+racine. Un build compilé depuis les sources ne se met pas à jour tout seul (voir
+[Mises à jour](updates.md)).
+
+## Premier démarrage
+
+```
+gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+```
+
+- `REPO` est un dépôt ou un dossier à l'intérieur d'un dépôt ; sans lui, le
+  dossier courant. L'onglet qui s'ouvre suit les mêmes règles que l'interface
+  terminal (les paramètres **Onglet de démarrage** de
+  [Paramètres > Général](settings.md#général)).
+- Un second démarrage avec un dossier ouvre ce dossier comme onglet de la
+  fenêtre GitPoulpi déjà ouverte, et la met au premier plan, sauf si
+  **Afficher la fenêtre ouverte au clic**
+  ([`ui.reuse_window`](desktop-toml.md#ui-dans-desktoptoml)) est désactivé.
+- `--session NAME` rejoint une autre session nommée, comme `--session` le fait
+  pour la CLI (voir la [Référence CLI](cli-reference.md)).
+- `--theme`, `--lane-theme` et `--lang` remplacent le thème, la palette de
+  couleurs du graphe et la langue pour cette exécution seulement.
+
+La fenêtre de bureau n'a besoin d'aucun autre programme GitPoulpi : elle lance
+elle-même le processus d'arrière-plan de la session quand aucun ne tourne. Une
+CLI `gitpoulpi` ou un serveur MCP installé sur la même machine rejoint la même
+session, donc ce que fait un agent apparaît dans la fenêtre.
+
+## L'entrée du lanceur
+
+**Paramètres > Lanceur** fonctionne comme dans l'interface terminal (voir
+[Paramètres](settings.md#lanceur)), à une différence près : les raccourcis créés
+depuis la fenêtre de bureau lancent la fenêtre de bureau.
+**Lanceur : Créer le raccourci** et **Lanceur : Créer le raccourci du bureau**
+écrivent l'entrée propre au programme de bureau, nommée d'après l'installation
+avec ` Desktop` ajouté (par exemple `GitPoulpi Desktop`), dans le lanceur
+d'applications ou le menu Démarrer et sur le Bureau. L'entrée exécute
+directement `gitpoulpi-desktop --launcher`, sans terminal, donc
+**Onglet de démarrage depuis le lanceur** s'applique à elle. Ses fichiers ont
+leurs propres noms, donc les raccourcis de l'interface terminal ne sont jamais
+touchés. Sous Linux, l'entrée porte la classe de la fenêtre
+(`gitpoulpi-desktop`), si bien qu'un dock range la fenêtre sous elle. Comme
+celle de l'interface terminal, l'entrée suit d'elle-même un programme déplacé ou
+une nouvelle couleur de pieuvre, à chaque démarrage.
+
+Les alias de commande, l'entrée du PATH et le menu **Ouvrir dans GitPoulpi** du
+gestionnaire de fichiers appartiennent à l'installation et lancent l'interface
+terminal, comme lorsqu'on les crée depuis les Paramètres de l'interface
+terminal.
+
+## Paramètres : un fichier partagé, un fichier par interface
+
+La fenêtre de bureau ouvre le même écran Paramètres que l'interface terminal
+(mêmes pages, noms, recherche et lignes de palette) et écrit dans trois fichiers
+du même dossier de configuration :
+
+| Fichier | Contient | Écrit par |
+|---|---|---|
+| `config.toml` | Tout ce qui est commun : dépôts, comptes et intégrations, comportement de git, IA, MCP, mises à jour, installations, outils externes. | Les deux interfaces, la CLI. |
+| `tui.toml` | Les paramètres d'interface de l'interface terminal et ses `[keybindings]`. | L'interface terminal seulement. |
+| [`desktop.toml`](desktop-toml.md) | Les paramètres d'interface de la fenêtre de bureau et ses `[keybindings]`. | La fenêtre de bureau seulement. |
+
+Un paramètre d'interface (langue, thème, couleurs du graphe, disposition,
+colonnes, affichage des diffs et des images, dates, raccourcis clavier...) a
+donc **une valeur par interface** : changer le thème dans la fenêtre de bureau ne
+change pas celui de l'interface terminal, et inversement. La classification de
+chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
+
+- **Un premier démarrage utilise les valeurs par défaut intégrées.**
+  `desktop.toml` n'est pas copié depuis `tui.toml` : sans le fichier, la fenêtre
+  démarre avec la langue **Auto** et le thème **système**
+  (`DesktopUiConfig::default()` dans
+  `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, qui reprend chaque valeur
+  par défaut partagée de `UiConfig::default()` dans
+  `crates/gitpoulpi-config/src/schema/ui.rs`). Une valeur par défaut diffère de
+  celle de l'interface terminal : **Avatars des auteurs**
+  ([`ui.avatars`](desktop-toml.md#ui-dans-desktoptoml)) vaut **graphe** (celle
+  de l'interface terminal est désactivée). Une valeur explicite dans le fichier
+  l'emporte.
+- **Les modifications faites ailleurs s'appliquent en moins d'une seconde** :
+  un éditeur de texte, la CLI ou une autre fenêtre.
+- **Depuis la CLI**, les clés du bureau s'écrivent `desktop.ui.<clé>` :
+  `gitpoulpi config set desktop.ui.theme nord` écrit `desktop.toml`, et
+  `gitpoulpi config path` affiche son chemin sous `desktop_file`. La variable
+  `GITPOULPI_DESKTOP_UI_<KEY>` remplace une clé le temps d'une exécution, comme
+  `GITPOULPI_UI_<KEY>` pour l'interface terminal.
+- **Raccourcis clavier** : **Paramètres > Clavier et souris** modifie la table
+  [`[keybindings]`](desktop-toml.md#keybindings) de `desktop.toml`, avec la même
+  syntaxe et les mêmes règles que celle de l'interface terminal (voir
+  [Raccourcis clavier](keybindings.md#réaffecter)).
+- `GITPOULPI_CONFIG_DIR` dirige la fenêtre vers un autre dossier de
+  configuration, comme pour tout programme GitPoulpi.
+
+### Paramètres propres à la fenêtre de bureau
+
+- **Barre de menus** (Paramètres > Apparence) : masquée jusqu'à `Alt` ou `F10`
+  par défaut, ou toujours visible. Clé :
+  [`ui.menu_bar`](desktop-toml.md#barre-de-menus-et-zoom).
+- **Zoom (%)** (Paramètres > Apparence) : le zoom de toute la fenêtre, de 50 à
+  300. Clé : [`ui.zoom_percent`](desktop-toml.md#barre-de-menus-et-zoom).
+
+La fenêtre retient aussi, dans `[ui]` de `desktop.toml`, ce que vous réglez en
+faisant glisser : la
+[taille et la position de la fenêtre, si elle est agrandie, et si le volet Refs et le volet de droite sont affichés et avec quelle largeur](desktop-toml.md#fenêtre-et-volets),
+les
+[largeurs des colonnes du Log et la colonne des commits à côté d'un diff](desktop-toml.md#colonnes-du-log-et-colonne-des-commits).
+Les largeurs des colonnes du Log peuvent aussi être gardées
+[par dépôt](desktop-toml.md#repospath). Une valeur hors limites dans le fichier
+est ramenée dans sa plage. Chaque clé, sa valeur par défaut et sa plage :
+[Référence de `desktop.toml`](desktop-toml.md).
+
+### Paramètres que la fenêtre de bureau n'affiche pas
+
+Ces paramètres n'existent qu'à cause de ce qu'est un terminal, donc les
+Paramètres du bureau les laissent de côté (`offered_to()` dans
+`crates/gitpoulpi-app/src/settings/rows.rs`, d'après `TERMINAL_ONLY_SETTINGS`
+dans `crates/gitpoulpi-app/src/surface.rs` et les clés propres à `tui.toml` de
+`KEY_HOME`). [Paramètres](settings.md) marque chacun d'eux
+*(interface terminal seulement)*.
+
+| Page | Paramètres |
+|---|---|
+| Lanceur | Terminal des raccourcis, Rouvrir dans ce terminal au double-clic |
+| Agents et MCP | Ouvrir une fenêtre pour les agents, Commande de lancement (custom) |
+| Apparence | Curseur de texte, Profondeur de couleur |
+| Journal et graphe | Rendu du graphe, Protocole d'image |
+| Diff et éditeur | Largeur des annotations du blame, Éditeur de merge : côte à côte dès (colonnes) |
+| Ouvrir dans | Suivre le dossier de l'onglet actif |
+| Images | Sans protocole d'image |
+| Clavier et souris | Protocole clavier kitty, Souris activée, Lignes par cran de molette |
+
+Comme chaque ligne de l'onglet **Général** de **Clavier et souris** est un
+paramètre de terminal, cette page s'ouvre sur son onglet **Raccourcis clavier**
+dans la fenêtre de bureau.
+
+## Ce qui reste dans l'interface terminal
+
+Quelques commandes n'ont de sens que dans un terminal et sont absentes de la
+fenêtre de bureau, de ses menus et de sa palette :
+
+- **Faire défiler un volet latéralement** (`Alt+Left` / `Alt+Right` dans le
+  volet Refs, les détails du commit, les fichiers modifiés et les modifications
+  de travail, et **Affichage : Faire défiler le panneau vers la gauche/droite**) :
+  les volets du bureau raccourcissent les noms longs avec des points de
+  suspension et se redimensionnent plutôt en faisant glisser leur séparateur.
+- **Onglet : Quitter et faire cd ici** et **Suivre le dossier de l'onglet
+  actif** : ils laissent votre shell dans le dossier du dépôt quand GitPoulpi se
+  ferme, et une fenêtre de bureau n'a pas de shell autour d'elle. Voir
+  [Suivre le dossier de l'onglet actif](following-the-tab-folder.md).
+- Les paramètres de terminal listés plus haut (profondeur de couleur, protocole
+  clavier, signalement de la souris, protocoles d'image et rendu texte des
+  images, forme du curseur de texte, terminal lancé par le lanceur).
+
+Tout le reste, du stage de lignes isolées à l'atelier de réécriture de
+l'historique, en passant par l'éditeur de merge, les relectures, le Radar et
+l'aide IA, est présent dans les deux.
+
+## Gestes qui diffèrent
+
+Les règles de la souris de [Souris et gestes](mouse-and-gestures.md)
+s'appliquent, avec ces différences :
+
+- **Les listes déroulantes des Paramètres choisissent en un seul clic** : un
+  clic sur une entrée la choisit et ferme la liste, y compris dans les listes
+  déroulantes qui ont un champ de recherche.
+- **Le pointeur change toujours de forme** : aucune prise en charge par le
+  terminal n'est nécessaire (les formes de pointeur de l'interface terminal
+  dépendent du terminal, voir
+  [Forme du pointeur de la souris](mouse-and-gestures.md#forme-du-pointeur-de-la-souris)).
+- **La copie va directement dans le presse-papiers du système** ; la séquence
+  de presse-papiers du terminal (OSC 52) et ses limites via SSH ne s'appliquent
+  pas.
+- **Les noms longs sont raccourcis, pas défilés** : là où l'interface terminal
+  fait défiler un volet latéralement, faites glisser le séparateur du volet pour
+  en voir davantage.
+- **La saisie passe par l'entrée de texte du système**, donc les touches mortes
+  et la composition des méthodes de saisie fonctionnent dans l'éditeur.
+- **`Alt` et `F10`** affichent la barre de menus tant qu'elle est masquée ;
+  `Esc` ferme un menu ouvert.
+
+## Développeurs
+
+La façon dont la fenêtre de bureau est compilée, lancée et testée est décrite
+dans [`desktop/README.md`](../../../desktop/README.md) ; la décision de
+conception est l'[ADR 0011](../../architecture/decisions/0011-a-second-native-desktop-frontend.md).

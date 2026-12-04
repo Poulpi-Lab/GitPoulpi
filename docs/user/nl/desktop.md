@@ -1,0 +1,258 @@
+[English](../desktop.md) · [Čeština](../cs/desktop.md) · [Deutsch](../de/desktop.md) · [Español](../es/desktop.md) · [Français](../fr/desktop.md) · [Italiano](../it/desktop.md) · [日本語](../ja/desktop.md) · [한국어](../ko/desktop.md) · **Nederlands** · [Polski](../pl/desktop.md) · [Português (Brasil)](../pt-BR/desktop.md) · [Português (Portugal)](../pt-PT/desktop.md) · [Русский](../ru/desktop.md) · [Svenska](../sv/desktop.md) · [Türkçe](../tr/desktop.md) · [Українська](../uk/desktop.md) · [简体中文](../zh-CN/desktop.md)
+
+# GitPoulpi Desktop
+
+GitPoulpi Desktop is GitPoulpi in een eigen native venster, voor wie een
+desktopomgeving verkiest boven een terminal. Het is geen apart product: het
+heeft dezelfde functies, dezelfde namen, hetzelfde opdrachtenpalet en dezelfde
+sneltoetsen als de terminal-UI, en het praat met hetzelfde achtergrondproces per
+sessie. Een wijziging vanuit het desktopvenster, de terminal-UI, de CLI of een
+AI-agent (MCP) verschijnt dus meteen in de andere.
+
+Al het andere in deze documentatie geldt ook voor het desktopvenster. Deze
+pagina noemt alleen wat er eigen aan is: hoe je het krijgt, waar de
+instellingen staan, welke desktopconventies het toevoegt en welke paar
+terminalfuncties het weglaat. Waar een gebaar of een scherm echt verschilt,
+hebben de andere pagina's een korte **Desktop**-opmerking die hiernaartoe
+verwijst.
+
+## Wat het toevoegt aan de terminal-UI
+
+Het venster houdt de indeling van de terminal-UI (tabbladen, werkbalk,
+Refs-zijbalk, Log, rechterpaneel, statusbalk) en elke opdracht, en voegt de
+conventies van een desktoptoepassing toe:
+
+- **Een menubalk**: Bestand, Bewerken, Beeld, Repository, Branch, Git, Hosting,
+  Hulpmiddelen en Help. Elk item is een opdracht uit het palet, met de
+  sneltoets erbij, en een item dat nu niet kan worden uitgevoerd is gedimd en
+  geeft de reden. Standaard is de balk verborgen tot je op `Alt` of `F10`
+  drukt; `Alt` + de onderstreepte letter opent meteen een menu.
+  **Instellingen > Weergave > Menubalk** houdt hem altijd zichtbaar.
+- **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` en `Ctrl+0` (ook op het numerieke
+  toetsenblok) schalen de tekst van het hele venster; het menu Beeld en het
+  palet hebben dezelfde rijen. **Instellingen > Weergave > Zoom (%)** stelt hem
+  in van 50 tot 300.
+- **De muis overal**, met de aanwijzervormen van het systeem: een hand op
+  bedieningselementen, een I-balk overal waar slepen tekst selecteert,
+  formaatvormen op scheidingslijnen en kolomranden. Niets hangt af van de
+  ondersteuning van een terminal.
+- **Slepen en neerzetten**: refs op refs, bestanden tussen de lijsten Unstaged
+  en Staged, rijen van het rebaseplan en van de lijsten in Instellingen,
+  bordkaarten tussen kolommen.
+- **Verplaatsbare en schaalbare dialogen**: sleep een dialoog aan zijn
+  titelbalk en verander de grootte van de grotere aan hun randen en onderste
+  hoeken. Het toetsenbordequivalent is hetzelfde als in de terminal-UI
+  (`Ctrl+N` en dan `m`). Zie
+  [Dialogen verplaatsen en schalen](mouse-and-gestures.md#dialogen-verplaatsen-en-schalen).
+- **Tekstselectie** met de muis in de diff, het commitbericht van de
+  commitdetails en de editor, gekopieerd naar het systeemklembord met `Ctrl+C`
+  (of `y` in de diff).
+- **Eigen lettertypen**: het interfacelettertype en het monospace-lettertype
+  zijn in het programma ingebouwd, dus voor de pictogrammen is geen Nerd Font of
+  emojilettertype nodig.
+- **Afbeeldingen die het venster zelf tekent**: de commitgrafiek, de avatars
+  van auteurs en de afbeeldingsweergave hebben geen grafisch terminalprotocol
+  nodig.
+
+Het toetsenbordgerichte ontwerp blijft: `?` toont elke toets, `Ctrl+P` vindt
+elke opdracht, `Ctrl+,` opent de Instellingen.
+
+## Het verkrijgen
+
+Er is nog geen desktoppakket, installatieprogramma of release-archief: de
+release-archieven, de installatieprogramma's en de pakketbeheerders uit
+[Installatie](installation.md) installeren alleen de terminal-UI, de CLI en de
+MCP-server. Het desktopvenster wordt uit de broncode gebouwd.
+
+Je hebt nodig wat de terminal-UI nodig heeft (een systeem-`git` 2.34 of nieuwer,
+zie [Wat je nodig hebt](installation.md#wat-je-nodig-hebt)), behalve de terminal
+en de Nerd Font, plus een recente stabiele Rust-toolchain. Daarna, vanuit een
+kloon van de repository:
+
+```
+cd desktop
+cargo build --release
+```
+
+Het programma is `desktop/target/release/gitpoulpi-desktop` (`.exe` op
+Windows). De eerste build compileert de UI-toolkit en duurt enkele minuten. De
+desktopcode heeft een eigen Cargo-workspace in `desktop/` en hoort dus niet bij
+de build van de hoofdmap. Een build uit de broncode werkt zichzelf niet bij
+(zie [Updates](updates.md)).
+
+## Eerste start
+
+```
+gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+```
+
+- `REPO` is een repository of een map daarbinnen; zonder argument de huidige
+  map. Welk tabblad opent, volgt dezelfde regels als in de terminal-UI (de
+  instellingen **Openingstabblad** van
+  [Instellingen > Algemeen](settings.md#algemeen)).
+- Een tweede start met een map opent die map als tabblad van het
+  GitPoulpi-venster dat al open is en brengt dat naar voren, tenzij
+  **Geopend venster tonen bij klikken**
+  ([`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml)) uit staat.
+- `--session NAME` sluit aan bij een andere benoemde sessie, zoals `--session`
+  dat doet voor de CLI (zie de [CLI-referentie](cli-reference.md)).
+- `--theme`, `--lane-theme` en `--lang` overschrijven het thema, het
+  kleurenpalet van de grafiek en de taal alleen voor deze keer.
+
+Het desktopvenster heeft geen ander GitPoulpi-programma nodig: het start het
+achtergrondproces van de sessie zelf als er geen draait. Een `gitpoulpi`-CLI of
+MCP-server op dezelfde machine sluit aan bij dezelfde sessie, zodat wat een
+agent doet in het venster verschijnt.
+
+## Het starteritem
+
+**Instellingen > Starter** werkt zoals in de terminal-UI (zie
+[Instellingen](settings.md#starter)), met één verschil: de snelkoppelingen die
+vanuit het desktopvenster worden gemaakt, starten het desktopvenster.
+**Starter: Snelkoppeling maken** en **Starter: Bureaublad-snelkoppeling maken**
+schrijven het eigen item van het desktopprogramma, genoemd naar de installatie
+met ` Desktop` erachter (bijvoorbeeld `GitPoulpi Desktop`), in de
+app-starter of het Startmenu en op het Bureaublad. Het item voert
+`gitpoulpi-desktop --launcher` direct uit, zonder terminal, dus
+**Openingstabblad vanuit de starter** is erop van toepassing. De bestanden
+hebben eigen namen, zodat de snelkoppelingen van de terminal-UI nooit worden
+aangeraakt. Op Linux draagt het item de vensterklasse (`gitpoulpi-desktop`),
+zodat een dock het venster eronder groepeert. Net als dat van de terminal-UI
+volgt het item bij elke start vanzelf een verplaatst programma of een nieuwe
+octopuskleur.
+
+De opdrachtaliassen, het PATH-item en het menu **Openen in GitPoulpi** van de
+bestandsbeheerder horen bij de installatie en starten de terminal-UI, net als
+vanuit de Instellingen van de terminal-UI.
+
+## Instellingen: één gedeeld bestand, één bestand per interface
+
+Het desktopvenster opent hetzelfde Instellingen-scherm als de terminal-UI
+(dezelfde pagina's, namen, zoekfunctie en paletrijen) en schrijft naar drie
+bestanden in dezelfde configuratiemap:
+
+| Bestand | Bevat | Geschreven door |
+|---|---|---|
+| `config.toml` | Alles wat gemeenschappelijk is: repositories, accounts en integraties, git-gedrag, AI, MCP, updates, installaties, externe tools. | Beide interfaces, de CLI. |
+| `tui.toml` | De interface-instellingen van de terminal-UI en haar `[keybindings]`. | Alleen de terminal-UI. |
+| [`desktop.toml`](desktop-toml.md) | De interface-instellingen van het desktopvenster en zijn `[keybindings]`. | Alleen het desktopvenster. |
+
+Een interface-instelling (taal, thema, grafiekkleuren, indeling, kolommen,
+weergave van diffs en afbeeldingen, datums, sneltoetsen...) heeft daarom
+**één waarde per interface**: het thema wijzigen in het desktopvenster wijzigt
+dat van de terminal-UI niet, en omgekeerd. De indeling van elke sleutel staat
+in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
+
+- **Een eerste start gebruikt de ingebouwde standaardwaarden.** `desktop.toml`
+  wordt niet uit `tui.toml` gekopieerd: zonder het bestand start het venster
+  met de taal **Auto** en het thema **systeem** (`DesktopUiConfig::default()`
+  in `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, dat elke gedeelde
+  standaardwaarde overneemt uit `UiConfig::default()` in
+  `crates/gitpoulpi-config/src/schema/ui.rs`). Eén standaardwaarde verschilt
+  van die van de terminal-UI: **Avatars van auteurs**
+  ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml)) is **grafiek** (in de
+  terminal-UI uit). Een expliciete waarde in het bestand gaat voor.
+- **Wijzigingen van elders gelden binnen een seconde**: vanuit een
+  teksteditor, de CLI of een ander venster.
+- **Vanuit de CLI** heten de desktopsleutels `desktop.ui.<sleutel>`:
+  `gitpoulpi config set desktop.ui.theme nord` schrijft `desktop.toml`, en
+  `gitpoulpi config path` toont het pad als `desktop_file`. De variabele
+  `GITPOULPI_DESKTOP_UI_<KEY>` overschrijft een sleutel voor één keer, zoals
+  `GITPOULPI_UI_<KEY>` voor de terminal-UI.
+- **Sneltoetsen**: **Instellingen > Toetsenbord & muis** bewerkt de tabel
+  [`[keybindings]`](desktop-toml.md#keybindings) van `desktop.toml`, met
+  dezelfde syntaxis en regels als die van de terminal-UI (zie
+  [Sneltoetsen](keybindings.md#opnieuw-toewijzen)).
+- `GITPOULPI_CONFIG_DIR` wijst het venster naar een andere configuratiemap,
+  zoals bij elk GitPoulpi-programma.
+
+### Instellingen die alleen het desktopvenster heeft
+
+- **Menubalk** (Instellingen > Weergave): standaard verborgen tot `Alt` of
+  `F10`, of altijd zichtbaar. Sleutel:
+  [`ui.menu_bar`](desktop-toml.md#menubalk-en-zoom).
+- **Zoom (%)** (Instellingen > Weergave): de zoom van het hele venster, van 50
+  tot 300. Sleutel: [`ui.zoom_percent`](desktop-toml.md#menubalk-en-zoom).
+
+Het venster onthoudt ook, in `[ui]` van `desktop.toml`, wat je door slepen
+instelt: de
+[grootte en positie van het venster, of het gemaximaliseerd is, en of de Refs-zijbalk en het rechterpaneel zichtbaar zijn en hoe breed](desktop-toml.md#venster-en-panelen),
+de
+[breedtes van de Log-kolommen en de commit-kolom naast een diff](desktop-toml.md#log-kolommen-en-commit-kolom).
+De breedtes van de Log-kolommen kunnen ook
+[per repository](desktop-toml.md#repospath) worden bewaard. Een waarde buiten
+het bereik in het bestand wordt binnen het bereik teruggebracht. Elke sleutel,
+zijn standaardwaarde en zijn bereik: [`desktop.toml`-naslag](desktop-toml.md).
+
+### Instellingen die het desktopvenster niet toont
+
+Deze instellingen bestaan alleen vanwege wat een terminal is, dus de
+desktopinstellingen laten ze weg (`offered_to()` in
+`crates/gitpoulpi-app/src/settings/rows.rs`, op basis van
+`TERMINAL_ONLY_SETTINGS` in `crates/gitpoulpi-app/src/surface.rs` en de
+sleutels van `KEY_HOME` die alleen in `tui.toml` staan).
+[Instellingen](settings.md) markeert elk ervan met *(alleen terminal-UI)*.
+
+| Pagina | Instellingen |
+|---|---|
+| Starter | Terminal voor snelkoppelingen, Bij dubbelklik opnieuw openen in die terminal |
+| Agents & MCP | Een venster voor agents openen, Startopdracht (custom) |
+| Weergave | Tekstcursor, Kleurdiepte |
+| Log & grafiek | Grafiekweergave, Afbeeldingsprotocol |
+| Diff & editor | Breedte van blame-annotaties, Merge-editor: naast elkaar vanaf (kolommen) |
+| Openen in | De map van het actieve tabblad volgen |
+| Afbeeldingen | Zonder afbeeldingsprotocol |
+| Toetsenbord & muis | Kitty-toetsenbordprotocol, Muis ingeschakeld, Regels per muiswielstap |
+
+Omdat elke rij van het tabblad **Algemeen** van **Toetsenbord & muis** een
+terminalinstelling is, opent die pagina in het desktopvenster op het tabblad
+**Sneltoetsen**.
+
+## Wat in de terminal-UI blijft
+
+Een paar opdrachten hebben alleen zin in een terminal en ontbreken in het
+desktopvenster, de menu's en het palet:
+
+- **Een paneel zijwaarts scrollen** (`Alt+Left` / `Alt+Right` in de
+  Refs-zijbalk, de commitdetails, de gewijzigde bestanden en de werkwijzigingen,
+  en **Weergave: Het paneel naar links/rechts scrollen**): desktoppanelen
+  korten lange namen in met een beletselteken en worden in plaats daarvan van
+  grootte veranderd door hun scheidingslijn te slepen.
+- **Tabblad: Afsluiten en cd hier** en **De map van het actieve tabblad
+  volgen**: ze laten je shell in de map van de repository achter wanneer
+  GitPoulpi afsluit, en een desktopvenster heeft geen shell om zich heen. Zie
+  [De map van het actieve tabblad volgen](following-the-tab-folder.md).
+- De terminalinstellingen hierboven (kleurdiepte, toetsenbordprotocol,
+  muisrapportage, afbeeldingsprotocollen en de tekstvervanging voor
+  afbeeldingen, vorm van de tekstcursor, de terminal die de starter opent).
+
+Al het andere, van het stagen van losse regels tot de werkbank voor het
+herschrijven van de geschiedenis, de merge-editor, reviews, de Radar en
+AI-hulp, zit in allebei.
+
+## Gebaren die verschillen
+
+De muisregels van [Muis en gebaren](mouse-and-gestures.md) gelden, met deze
+verschillen:
+
+- **Keuzelijsten in Instellingen kiezen met één klik**: een klik op een item
+  kiest het en sluit de lijst, ook in keuzelijsten met een zoekveld.
+- **De aanwijzer verandert altijd van vorm**: er is geen terminalondersteuning
+  nodig (de aanwijzervormen van de terminal-UI hangen af van de terminal, zie
+  [Vorm van de muisaanwijzer](mouse-and-gestures.md#vorm-van-de-muisaanwijzer)).
+- **Kopiëren gaat rechtstreeks naar het systeemklembord**; de
+  klembordsequentie van de terminal (OSC 52) en haar beperkingen via SSH gelden
+  niet.
+- **Lange namen worden ingekort, niet gescrold**: waar de terminal-UI een
+  paneel zijwaarts scrolt, sleep je de scheidingslijn van het paneel om meer te
+  zien.
+- **Typen loopt via de tekstinvoer van het systeem**, zodat dode toetsen en
+  het samenstellen met invoermethoden in de editor werken.
+- **`Alt` en `F10`** tonen de menubalk zolang die verborgen is; `Esc` sluit
+  een geopend menu.
+
+## Ontwikkelaars
+
+Hoe het desktopvenster wordt gebouwd, gestart en getest staat in
+[`desktop/README.md`](../../../desktop/README.md); de ontwerpbeslissing is
+[ADR 0011](../../architecture/decisions/0011-a-second-native-desktop-frontend.md).

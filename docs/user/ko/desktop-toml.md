@@ -2,7 +2,7 @@
 
 # `desktop.toml` 참조
 
-`desktop.toml`의 모든 키와 기본값, 그리고 그 역할입니다. [GitPoulpi Desktop](../desktop.md)의 인터페이스 설정입니다. 파일 위치와 값이 정해지는 방식은 [설정 참조](config-reference.md)를 보세요. 공통 설정은 [`config.toml`](config-toml.md)에 있고, 터미널 UI는 인터페이스 설정의 자체 사본을 [`tui.toml`](tui-toml.md)에 둡니다.
+`desktop.toml`의 모든 키와 기본값, 그리고 그 역할입니다. [GitPoulpi Desktop](desktop.md)의 인터페이스 설정입니다. 파일 위치와 값이 정해지는 방식은 [설정 참조](config-reference.md)를 보세요. 공통 설정은 [`config.toml`](config-toml.md)에 있고, 터미널 UI는 인터페이스 설정의 자체 사본을 [`tui.toml`](tui-toml.md)에 둡니다.
 
 이 파일은 데스크톱 창만 씁니다. 파일이 없으면 창은 내장 기본값으로 시작하며, 파일을 `tui.toml`에서 복사하는 일은 없습니다. CLI에서는 키를 `desktop.ui.<키>`로 씁니다(`gitpoulpi config set desktop.ui.theme nord`). `gitpoulpi config path`는 파일을 `desktop_file`로 출력하고, 변수 `GITPOULPI_DESKTOP_UI_<KEY>`는 한 번 실행하는 동안 키를 덮어씁니다. 외부(텍스트 편집기, CLI)에서 바꾼 내용은 1초 안에 적용됩니다.
 

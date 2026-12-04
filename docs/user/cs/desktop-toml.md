@@ -2,7 +2,7 @@
 
 # Referenční příručka `desktop.toml`
 
-Každý klíč souboru `desktop.toml`, jeho výchozí hodnota a co dělá: nastavení rozhraní [GitPoulpi Desktop](../desktop.md). Kde soubor je a jak se volí hodnota: [Referenční příručka konfigurace](config-reference.md). Společná nastavení jsou v [`config.toml`](config-toml.md); terminálové UI má vlastní kopii nastavení rozhraní v [`tui.toml`](tui-toml.md).
+Každý klíč souboru `desktop.toml`, jeho výchozí hodnota a co dělá: nastavení rozhraní [GitPoulpi Desktop](desktop.md). Kde soubor je a jak se volí hodnota: [Referenční příručka konfigurace](config-reference.md). Společná nastavení jsou v [`config.toml`](config-toml.md); terminálové UI má vlastní kopii nastavení rozhraní v [`tui.toml`](tui-toml.md).
 
 Tento soubor zapisuje jen desktopové okno. Bez něj se okno spustí s vestavěnými výchozími hodnotami: soubor se nikdy nekopíruje z `tui.toml`. V CLI mají klíče tvar `desktop.ui.<klíč>` (`gitpoulpi config set desktop.ui.theme nord`), `gitpoulpi config path` vypíše soubor jako `desktop_file` a proměnná `GITPOULPI_DESKTOP_UI_<KLÍČ>` přepíše klíč pro jedno spuštění. Změna provedená zvenčí (v textovém editoru, přes CLI) se projeví do sekundy.
 

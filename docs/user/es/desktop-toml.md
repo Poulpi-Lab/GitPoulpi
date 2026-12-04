@@ -2,7 +2,7 @@
 
 # Referencia de `desktop.toml`
 
-Todas las claves de `desktop.toml`, su valor por defecto y lo que hacen: los ajustes de interfaz de [GitPoulpi Desktop](../desktop.md). Dónde está el archivo y cómo se elige un valor: [Referencia de configuración](config-reference.md). Los ajustes comunes están en [`config.toml`](config-toml.md); la interfaz de terminal guarda su propia copia de los ajustes de interfaz en [`tui.toml`](tui-toml.md).
+Todas las claves de `desktop.toml`, su valor por defecto y lo que hacen: los ajustes de interfaz de [GitPoulpi Desktop](desktop.md). Dónde está el archivo y cómo se elige un valor: [Referencia de configuración](config-reference.md). Los ajustes comunes están en [`config.toml`](config-toml.md); la interfaz de terminal guarda su propia copia de los ajustes de interfaz en [`tui.toml`](tui-toml.md).
 
 Solo la ventana de escritorio escribe este archivo. Sin él, la ventana arranca con los valores por defecto integrados: el archivo nunca se copia de `tui.toml`. Desde la CLI las claves son `desktop.ui.<clave>` (`gitpoulpi config set desktop.ui.theme nord`), `gitpoulpi config path` muestra el archivo como `desktop_file` y la variable `GITPOULPI_DESKTOP_UI_<CLAVE>` sustituye una clave durante una ejecución. Un cambio hecho desde fuera (un editor de texto, la CLI) se aplica en menos de un segundo.
 

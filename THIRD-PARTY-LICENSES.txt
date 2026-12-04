@@ -14,7 +14,7 @@ GitKraken is a trademark of its respective owner. GitPoulpi is an independent
 project, not affiliated with, endorsed or sponsored by it; the name is
 mentioned only to describe compatibility and inspiration.
 
-Cargo.lock sha256: bd1b76e3078f262db4cb4ca98b687b0b84b7db4907f1d1fe1baaa0d63d84c35c
+Cargo.lock sha256: 0030f88875ca40442c0c884b9346c6d3039d11cc1fb407745485b5525adc359c
 
 
 
@@ -1705,7 +1705,7 @@ option-ext 0.2.0 - Mozilla Public License 2.0
 3. RUST CRATES
 ############################################################################################
 
-506 crates, one per line: name version (license).
+508 crates, one per line: name version (license).
 
 adler2 2.0.1 (0BSD OR MIT OR Apache-2.0)
 aead 0.6.1 (MIT OR Apache-2.0)
@@ -2175,9 +2175,11 @@ winapi-x86_64-pc-windows-gnu 0.4.0 (MIT/Apache-2.0)
 windows-core 0.62.2 (MIT OR Apache-2.0)
 windows-implement 0.60.2 (MIT OR Apache-2.0)
 windows-interface 0.59.3 (MIT OR Apache-2.0)
+windows-link 0.101.0 (MIT OR Apache-2.0)
 windows-link 0.2.1 (MIT OR Apache-2.0)
 windows-result 0.4.1 (MIT OR Apache-2.0)
 windows-strings 0.5.1 (MIT OR Apache-2.0)
+windows-sys 0.101.0 (MIT OR Apache-2.0)
 windows-sys 0.52.0 (MIT OR Apache-2.0)
 windows-sys 0.61.2 (MIT OR Apache-2.0)
 windows-targets 0.52.6 (MIT OR Apache-2.0)
@@ -18811,11 +18813,11 @@ SOFTWARE.
 
 ============================================================================================
 Used by: windows-core 0.62.2, windows-implement 0.60.2, windows-interface 0.59.3,
-windows-link 0.2.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.52.0,
-windows-sys 0.61.2, windows-targets 0.52.6, windows_aarch64_gnullvm 0.52.6,
-windows_aarch64_msvc 0.52.6, windows_i686_gnu 0.52.6, windows_i686_gnullvm 0.52.6,
-windows_i686_msvc 0.52.6, windows_x86_64_gnu 0.52.6, windows_x86_64_gnullvm 0.52.6,
-windows_x86_64_msvc 0.52.6
+windows-link 0.101.0, windows-link 0.2.1, windows-result 0.4.1, windows-strings 0.5.1,
+windows-sys 0.101.0, windows-sys 0.52.0, windows-sys 0.61.2, windows-targets 0.52.6,
+windows_aarch64_gnullvm 0.52.6, windows_aarch64_msvc 0.52.6, windows_i686_gnu 0.52.6,
+windows_i686_gnullvm 0.52.6, windows_i686_msvc 0.52.6, windows_x86_64_gnu 0.52.6,
+windows_x86_64_gnullvm 0.52.6, windows_x86_64_msvc 0.52.6
 --------------------------------------------------------------------------------------------
 Apache License
                            Version 2.0, January 2004
@@ -19021,11 +19023,11 @@ Apache License
 
 ============================================================================================
 Used by: windows-core 0.62.2, windows-implement 0.60.2, windows-interface 0.59.3,
-windows-link 0.2.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.52.0,
-windows-sys 0.61.2, windows-targets 0.52.6, windows_aarch64_gnullvm 0.52.6,
-windows_aarch64_msvc 0.52.6, windows_i686_gnu 0.52.6, windows_i686_gnullvm 0.52.6,
-windows_i686_msvc 0.52.6, windows_x86_64_gnu 0.52.6, windows_x86_64_gnullvm 0.52.6,
-windows_x86_64_msvc 0.52.6
+windows-link 0.101.0, windows-link 0.2.1, windows-result 0.4.1, windows-strings 0.5.1,
+windows-sys 0.101.0, windows-sys 0.52.0, windows-sys 0.61.2, windows-targets 0.52.6,
+windows_aarch64_gnullvm 0.52.6, windows_aarch64_msvc 0.52.6, windows_i686_gnu 0.52.6,
+windows_i686_gnullvm 0.52.6, windows_i686_msvc 0.52.6, windows_x86_64_gnu 0.52.6,
+windows_x86_64_gnullvm 0.52.6, windows_x86_64_msvc 0.52.6
 --------------------------------------------------------------------------------------------
 MIT License
 

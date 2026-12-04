@@ -13,8 +13,8 @@
 //! naming it, synced from a Windows machine, still shows it, with the
 //! reason); on Windows the WSL distribution row says what the last check
 //! found ([`super::Facts::wsl_status`]: the distribution and its git, or why
-//! not), and while it is unavailable the choice is not offered and a pick of
-//! it is refused with the reason ([`refusal`]).
+//! not); the choice is offered once that check found it usable, and a pick
+//! of it while it is unavailable is refused with the reason ([`refusal`]).
 
 use super::{Action, Btn, Control, PoolCtx, Row, Target};
 use gitpoulpi_config::{BackendKind, Config, OperationBackend, OperationFamily};
@@ -150,11 +150,10 @@ pub fn wsl_reason(reason: &WslUnavailableReason) -> String {
     }
 }
 
-/// Whether git in WSL is offered as a choice: on Windows, unless the last
-/// check found it unavailable.
+/// Whether git in WSL is offered as a choice: on Windows, once a check found
+/// it usable (not while the first check runs: a pick must not race it).
 fn wsl_offered(status: Option<&WslStatus>) -> bool {
-    BackendKind::Wsl.unsupported_here().is_none()
-        && !matches!(status, Some(WslStatus::Unavailable(_)))
+    BackendKind::Wsl.unsupported_here().is_none() && matches!(status, Some(WslStatus::Ready { .. }))
 }
 
 /// Why picking `value` for one of this page's keys is refused (`None`: it

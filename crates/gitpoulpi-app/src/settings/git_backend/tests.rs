@@ -24,13 +24,9 @@ fn every_family_has_a_row_and_nothing_disappears() {
             Some(key) => {
                 assert_eq!(row.target, Target::Global(key));
                 assert!(row.coming.is_none(), "{family:?} is editable");
-                // Git in WSL only where it can run (Windows; the check of
-                // NoFacts there is "not known yet", which offers it).
-                let want: &[&str] = if cfg!(windows) {
-                    &["inherit", "libgit2", "system-git", "wsl"]
-                } else {
-                    &["inherit", "libgit2", "system-git"]
-                };
+                // Git in WSL only once a check found it usable (NoFacts
+                // knows nothing yet).
+                let want: &[&str] = &["inherit", "libgit2", "system-git"];
                 assert!(
                     matches!(&row.control, Control::Choice { options, index: 0 } if options == want),
                     "{family:?}: {:?}",

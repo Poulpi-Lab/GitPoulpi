@@ -135,7 +135,7 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
             // A merge whose result equals HEAD has no WIP row (nothing is
             // changed), yet can still be concluded: the message field
             // takes the merge commit's message.
-            let message = crate::event_loop::window::merge_commit_message(
+            let message = crate::commit_settings::merge_commit_message(
                 cx.repo_root,
                 cx.operation_state,
                 cx.commit_settings.comment_char,

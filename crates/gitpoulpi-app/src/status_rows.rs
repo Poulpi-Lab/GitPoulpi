@@ -86,9 +86,53 @@ pub fn discard_confirmation_prompt(tree: &WorkingTree, paths: &[PathBuf]) -> Str
     }
 }
 
+/// The heights of the `Unstaged Files` and `Staged Files` boxes in a band
+/// `avail` units tall (terminal rows, or pixels on the desktop), `expanded`
+/// in [`StatusSection::ORDER`]'s order; `folded` is a folded box's height
+/// (its header and borders).
+///
+/// Two open boxes share the band equally whatever their row counts (the odd
+/// unit goes to the lower one), so the `Staged Files` header stays where it
+/// is while files come and go; each scrolls inside. A folded box keeps only
+/// its header and the other takes the rest. In a band too short for two
+/// folded boxes the upper one keeps its header first.
+pub fn section_heights(avail: u32, expanded: [bool; 2], folded: u32) -> [u32; 2] {
+    if avail < 2 * folded {
+        let top = avail.min(folded);
+        return [top, avail - top];
+    }
+    match expanded {
+        [true, true] => [avail / 2, avail - avail / 2],
+        [true, false] => [avail - folded, folded],
+        [false, true] => [folded, avail - folded],
+        [false, false] => [folded, folded],
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_open_boxes_split_the_band_in_halves_the_odd_unit_below() {
+        assert_eq!(section_heights(20, [true, true], 2), [10, 10]);
+        assert_eq!(section_heights(21, [true, true], 2), [10, 11]);
+        assert_eq!(section_heights(301, [true, true], 28), [150, 151]);
+    }
+
+    #[test]
+    fn a_folded_box_keeps_its_header_and_the_other_takes_the_rest() {
+        assert_eq!(section_heights(20, [false, true], 2), [2, 18]);
+        assert_eq!(section_heights(20, [true, false], 2), [18, 2]);
+        assert_eq!(section_heights(20, [false, false], 2), [2, 2]);
+    }
+
+    #[test]
+    fn a_short_band_keeps_the_upper_header_first() {
+        assert_eq!(section_heights(3, [true, true], 2), [2, 1]);
+        assert_eq!(section_heights(1, [true, true], 2), [1, 0]);
+        assert_eq!(section_heights(0, [false, true], 2), [0, 0]);
+    }
 
     fn entry(path: &str, index: Option<FileStatus>, worktree: Option<FileStatus>) -> StatusEntry {
         StatusEntry {

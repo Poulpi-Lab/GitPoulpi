@@ -3,7 +3,7 @@
 //! message a squash merge leaves behind and the one of a merge in progress.
 
 use crate::commit_settings::{
-    default_merge_message, merge_message, squash_message, CommitSettings,
+    merge_commit_message, merge_fill_step, squash_message, CommitSettings, ComposerFill,
 };
 use crate::event_loop::*;
 use init::WindowState;
@@ -66,42 +66,28 @@ impl WindowState {
     /// its message (`MERGE_MSG`, else git's wording) to the composer once,
     /// and only to an empty composer or one still holding an earlier fill:
     /// typed text is never replaced. When the merge ends (concluded or
-    /// aborted), a fill nobody touched is cleared. `refreshed`: a refresh
-    /// landed this tick.
+    /// aborted), a fill nobody touched is cleared (the shared
+    /// [`merge_fill_step`]). `refreshed`: a refresh landed this tick.
     pub(in crate::event_loop) fn apply_merge_message(&mut self, refreshed: bool) {
         if !refreshed {
             return;
         }
-        let fields = (self.commit_summary.clone(), self.commit_description.clone());
-        let untouched = |fill: &Option<MergeFill>| {
-            (fields.0.is_empty() && fields.1.is_empty())
-                || fill.as_ref().and_then(|f| f.filled.as_ref()) == Some(&fields)
-        };
-        let comment_char = self.commit_settings.comment_char;
-        let Some(message) =
-            merge_commit_message(&self.repo.root, &self.operation_state, comment_char)
-        else {
-            if let Some(fill) = self.commit_merge_fill.take() {
-                if fill.filled.as_ref() == Some(&fields) {
-                    self.fill_composer(String::new(), String::new());
-                }
-            }
-            return;
-        };
-        if self.commit_amend
-            || self
-                .commit_merge_fill
-                .as_ref()
-                .is_some_and(|f| f.message == message)
-        {
-            return;
+        let message = merge_commit_message(
+            &self.repo.root,
+            &self.operation_state,
+            self.commit_settings.comment_char,
+        );
+        let step = merge_fill_step(
+            &mut self.commit_merge_fill,
+            message,
+            (&self.commit_summary, &self.commit_description),
+            self.commit_amend,
+        );
+        match step {
+            ComposerFill::Keep => {}
+            ComposerFill::Fill(summary, description) => self.fill_composer(summary, description),
+            ComposerFill::Clear => self.fill_composer(String::new(), String::new()),
         }
-        let filled = untouched(&self.commit_merge_fill).then(|| {
-            let (summary, description) = gitpoulpi_session::split_template(&message);
-            self.fill_composer(summary.clone(), description.clone());
-            (summary, description)
-        });
-        self.commit_merge_fill = Some(MergeFill { message, filled });
     }
 
     fn fill_composer(&mut self, summary: String, description: String) {
@@ -120,36 +106,4 @@ impl WindowState {
                 false,
             );
     }
-}
-
-/// What the composer was offered for the merge in progress
-/// (`WindowState::apply_merge_message`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(in crate::event_loop) struct MergeFill {
-    /// The merge message offered (offered once per message).
-    pub(in crate::event_loop) message: String,
-    /// The `(summary, description)` it filled; `None` when the user had
-    /// typed something, which is then left alone.
-    pub(in crate::event_loop) filled: Option<(String, String)>,
-}
-
-/// The commit message of the merge in progress: git's `MERGE_MSG` without
-/// its comment lines, else git's own wording from the stopped merge's names;
-/// `None` when no merge is in progress. From git, so never translated.
-pub(in crate::event_loop) fn merge_commit_message(
-    root: &std::path::Path,
-    state: &Option<gitpoulpi_core::domain::OperationState>,
-    comment_char: char,
-) -> Option<String> {
-    let Some(gitpoulpi_core::domain::OperationState::Merge {
-        head_name,
-        their_label,
-    }) = state
-    else {
-        return None;
-    };
-    Some(
-        merge_message(root, comment_char)
-            .unwrap_or_else(|| default_merge_message(their_label, head_name.as_deref())),
-    )
 }

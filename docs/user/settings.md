@@ -13,7 +13,7 @@ image display, shortcuts...) to `tui.toml`, everything else to `config.toml`, bo
 in your config folder ([why two files](config-reference.md#two-files-configtoml-and-tuitoml)). Every key, its default value and its environment variable are on the page of its file: [`config.toml`](config-toml.md) or [`tui.toml`](tui-toml.md). This page describes the Settings screen.
 
 **Desktop.** [GitPoulpi Desktop](desktop.md) opens the same screen and writes its
-interface settings to `desktop.toml` instead of `tui.toml`, so each interface keeps its
+interface settings to [`desktop.toml`](desktop-toml.md) instead of `tui.toml`, so each interface keeps its
 own theme, language, layout and keybindings. A row marked *(terminal UI only)* is not
 shown there; a row marked *(desktop only)* exists only there.
 
@@ -457,7 +457,7 @@ the server; see [MCP and agents](mcp-and-agents.md).
 | Option | What it does |
 |---|---|
 | **Theme** | **System (follows terminal)**, a built-in theme, or one of your own theme files. The highlighted theme previews live: `Enter` keeps it, `Esc` restores the previous one. The **Colors** strip under the row shows the colors in force. See [Themes](themes.md). |
-| **Author avatars** | **off** (default, no network), **graph** (in the commit dot) or **author** (in the Author column). The desktop window's default is **graph** (`DesktopUiConfig::default()` in `crates/gitpoulpi-config/src/schema/desktop_ui.rs`). When on, a hash of each author email is sent to Gravatar and to your hosting provider. |
+| **Author avatars** | **off** (default, no network), **graph** (in the commit dot) or **author** (in the Author column). The desktop window's default is **graph** ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml) in `desktop.toml`). When on, a hash of each author email is sent to Gravatar and to your hosting provider. |
 | **Avatar sources**, **Avatar fallback** | Where pictures are looked up, and in what order. For authors with no picture: **identicon** (a generated pattern) or **initials**. |
 | **Input color**, **Custom input color** | The background of text fields: **Follow theme** (default), a fixed dark color, or your own `#rrggbb`. |
 | **Text cursor** *(terminal UI only)* | [`ui.text_cursor`](tui-toml.md#ui-in-tuitoml): **terminal** (default) puts the terminal's own cursor at the caret of the focused text field, as a bar (your terminal's cursor settings apply, and an input method's candidate window opens at the caret); **drawn** paints GitPoulpi's own caret and keeps the terminal cursor hidden. Applies at once. Palette: `Settings: Text cursor...`. |
@@ -471,8 +471,8 @@ the server; see [MCP and agents](mcp-and-agents.md).
 | **Pin the pull request button to the end** | On by default ([`ui.toolbar_pr_pinned`](tui-toml.md#ui-in-tuitoml); it reads "merge request" on GitLab). The request button stays at the far end (right, or bottom in a column) whatever the alignment; off, it flows with the other buttons. Applies at once. |
 | **Status line position** | [`ui.statusbar_position`](tui-toml.md#ui-in-tuitoml): **Top** (above the repository tabs) or **Bottom** (default). The Home tab keeps its own status line at the bottom. Applies at once. |
 | **Tab bar position** | [`ui.tabs_position`](tui-toml.md#ui-in-tuitoml): Where the repository tabs sit: Top (default), Bottom, or Left, a list with one tab per row at the window's left edge. A window under 80 columns draws them at the top instead. Beside a column toolbar the tabs stay outermost. Applies at once. |
-| **Menu bar** *(desktop only)* | `ui.menu_bar` in `desktop.toml`: **Auto (Alt or F10)** (default: hidden until you press `Alt` or `F10`) or **Always visible**. Applies at once. See [GitPoulpi Desktop](desktop.md). |
-| **Zoom (%)** *(desktop only)* | `ui.zoom_percent` in `desktop.toml`: the zoom of the whole window, 50 to 300 (default 100). `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` change it too. Applies at once. |
+| **Menu bar** *(desktop only)* | [`ui.menu_bar`](desktop-toml.md#menu-bar-and-zoom) in `desktop.toml`: **Auto (Alt or F10)** (default: hidden until you press `Alt` or `F10`) or **Always visible**. Applies at once. See [GitPoulpi Desktop](desktop.md). |
+| **Zoom (%)** *(desktop only)* | [`ui.zoom_percent`](desktop-toml.md#menu-bar-and-zoom) in `desktop.toml`: the zoom of the whole window, 50 to 300 (default 100). `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` change it too. Applies at once. |
 | **Date/time locale** | **system** (default): month and weekday names in the interface language. **english**: always English names. |
 | **Date format**, **Date/time format**, **Verbose date format** | The date patterns of the File History and Blame date column, of the Log's Date column, and of the commit details. Each shows a live preview. See [Configuration reference](tui-toml.md#ui-in-tuitoml) for the tokens. |
 
@@ -506,7 +506,7 @@ same settings live in the `[keybindings]` table of `tui.toml`; see the
 
 Three options are on the **General** tab. They are all terminal settings, so the
 desktop window has none of them and opens this page on its **Keybindings** tab, which
-saves to the `[keybindings]` table of `desktop.toml`.
+saves to the [`[keybindings]`](desktop-toml.md#keybindings) table of `desktop.toml`.
 
 | Option | What it does |
 |---|---|

@@ -2,7 +2,7 @@
 
 # Riferimento della configurazione
 
-Quale file di configurazione contiene cosa, dove si trovano i file e come viene scelto un valore. Ogni chiave, il suo valore predefinito e cosa fa sono nella pagina del suo file: [`config.toml`](config-toml.md) e [`tui.toml`](tui-toml.md). Raramente serve modificare un file a mano: la [schermata Impostazioni](settings.md)
+Quale file di configurazione contiene cosa, dove si trovano i file e come viene scelto un valore. Ogni chiave, il suo valore predefinito e cosa fa sono nella pagina del suo file: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) e [`desktop.toml`](desktop-toml.md). Raramente serve modificare un file a mano: la [schermata Impostazioni](settings.md)
 (`Ctrl+,`) li scrive mentre cambi le opzioni, e lo fa anche `gitpoulpi config set`.
 
 ## Due file: `config.toml` e `tui.toml`
@@ -35,7 +35,7 @@ Le impostazioni stanno in due file della stessa cartella.
   resta nella sua voce `[installation.settings.<id>]` di `config.toml` (vedi
   [`[installation]`](config-toml.md#installation-una-voce-per-ogni-gitpoulpi-di-questa-macchina)).
 
-L'interfaccia desktop ha un proprio `desktop.toml`.
+L'interfaccia desktop ha un proprio [`desktop.toml`](desktop-toml.md).
 
 ## Dove si trova e come viene scelto un valore
 

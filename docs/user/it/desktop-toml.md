@@ -1,0 +1,166 @@
+[English](../desktop-toml.md) · [Čeština](../cs/desktop-toml.md) · [Deutsch](../de/desktop-toml.md) · [Español](../es/desktop-toml.md) · [Français](../fr/desktop-toml.md) · **Italiano** · [日本語](../ja/desktop-toml.md) · [한국어](../ko/desktop-toml.md) · [Nederlands](../nl/desktop-toml.md) · [Polski](../pl/desktop-toml.md) · [Português (Brasil)](../pt-BR/desktop-toml.md) · [Português (Portugal)](../pt-PT/desktop-toml.md) · [Русский](../ru/desktop-toml.md) · [Svenska](../sv/desktop-toml.md) · [Türkçe](../tr/desktop-toml.md) · [Українська](../uk/desktop-toml.md) · [简体中文](../zh-CN/desktop-toml.md)
+
+# Riferimento di `desktop.toml`
+
+Ogni chiave di `desktop.toml`, il suo valore predefinito e cosa fa: le impostazioni dell'interfaccia di [GitPoulpi Desktop](../desktop.md). Dove si trova il file e come viene scelto un valore: [Riferimento della configurazione](config-reference.md). Le impostazioni comuni sono in [`config.toml`](config-toml.md); l'interfaccia del terminale tiene la propria copia delle impostazioni dell'interfaccia in [`tui.toml`](tui-toml.md).
+
+Solo la finestra desktop scrive questo file. Senza di esso la finestra parte con i valori predefiniti integrati: il file non viene mai copiato da `tui.toml`. Dalla CLI le chiavi si scrivono `desktop.ui.<chiave>` (`gitpoulpi config set desktop.ui.theme nord`), `gitpoulpi config path` mostra il file come `desktop_file` e la variabile `GITPOULPI_DESKTOP_UI_<CHIAVE>` sostituisce una chiave per un solo avvio. Una modifica fatta dall'esterno (un editor di testo, la CLI) si applica entro un secondo.
+
+Nelle tabelle, **Riavvio** significa che il valore viene letto all'avvio; tutto il
+resto si applica subito (o al successivo aggiornamento, recupero o chiusura di
+Impostazioni).
+
+## `[ui]` in `desktop.toml`
+
+Queste chiavi hanno gli stessi nomi, valori e significato che in `tui.toml`, e gli stessi valori predefiniti tranne `ui.avatars`. Ogni interfaccia tiene il proprio valore.
+
+**Log e grafo**
+
+| Chiave | Predefinito | Valori ed effetto |
+|---|---|---|
+| `ui.theme` | `"system"` | Il tema dei colori: uno slug integrato (`gitpoulpi theme list` li elenca tutti), lo slug di un file in `<config>/themes/`, oppure `system` (GitPoulpi Dark o Light secondo l'aspetto del sistema, seguito in tempo reale). Vedi [Temi](themes.md). |
+| `ui.graph_color_theme` | `"theme"` | Tavolozza delle corsie: `theme` (segue il tema) o qualsiasi nome di tavolozza delle corsie. |
+| `ui.graph_lane_background` | `"off"` | `off` o `row_tint` (una fascia tenue del colore della corsia dietro il grafo, più una barra sul suo bordo). |
+| `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (solo con `row_tint`). |
+| `ui.toolbar_position` | `"bottom"` | `top`, `bottom`, `left`, `right`. `left` e `right` disegnano una colonna. |
+| `ui.toolbar_align` | `"start"` | `start`, `center`, `end`: dove stanno i pulsanti lungo la barra degli strumenti. |
+| `ui.toolbar_pr_pinned` | `true` | Il pulsante della pull request è fissato all'estremità della barra degli strumenti; `false` lo lascia scorrere con gli altri pulsanti. |
+| `ui.statusbar_position` | `"bottom"` | `top` (sopra le schede dei repository) o `bottom`. |
+| `ui.tabs_position` | `"top"` | `top`, `bottom` o `left` (una colonna sul bordo sinistro). |
+| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: una finestra di dialogo che hai spostato o ridimensionato mantiene il suo posto finché GitPoulpi resta aperto (predefinito), su disco per il prossimo avvio, oppure mai. |
+| `ui.graph_show_stashes` | `true` | Una riga per stash nel Log. |
+| `ui.ref_connector` | `true` | Una linea sottile da un'etichetta di ref al suo commit. |
+| `ui.column_resize` | `"line"` | Come si afferra il bordo di una colonna nel Log, nel Radar e nella colonna dei commit: `line` (una linea segna il bordo per tutta l'altezza e un trascinamento in qualsiasi punto della linea ridimensiona) o `header` (trascinamento solo dall'intestazione). |
+| `ui.ref_tree` | `true` | Raggruppa branch e tag su `/` in cartelle nella barra laterale Refs. |
+| `ui.tree_folders_first` | `true` | Nella vista ad albero dei pannelli dei file una cartella elenca le sottocartelle prima dei file; `false` mantiene l'ordine dei percorsi. |
+| `ui.graph_ghost_ref` | `true` | La colonna Ref del Log mostra un'etichetta sbiadita con il branch a cui appartiene il commit sotto il puntatore, quando il commit non ha una ref propria. |
+| `ui.reveal_on_ref_click` | `true` | Un singolo clic su una ref nel pannello Refs fa scorrere il Log fino al suo commit e fa lampeggiare la riga; la selezione non si sposta. |
+| `ui.log_wip_counts_in_message` | `true` | Contatori delle modifiche WIP nel messaggio WIP mentre la colonna Modifiche è nascosta. |
+| `ui.log_columns_layout` | `"fit"` | `fit`: ogni colonna visibile sta nel pannello e solo `message` si adatta. `scroll`: le colonne mantengono la loro larghezza e la tabella scorre in orizzontale quando è più larga del pannello. |
+| `ui.log_columns_hidden`, `ui.log_columns_order` | vuoto | Le colonne del Log (`ref`, `graph`, `message`, `author`, `date`, `sha`, `changes`) mostrate e il loro ordine, scritti quando nascondi o trascini una colonna. `message` non si può nascondere. Le larghezze sono in [`ui.column_widths_px`](#colonne-del-log-e-colonna-dei-commit). |
+| `ui.commit_column_columns_visible`, `ui.commit_column_columns_order` | vuoto | Le parti della [colonna dei commit](interface-tour.md#la-colonna-dei-commit) accanto a un diff, distinte da quelle del Log: le parti mostrate per nome (vuoto: corsie, messaggio, autore e data) e il loro ordine. `message` non si può nascondere. Le larghezze sono in [`ui.commit_column_widths_px`](#colonne-del-log-e-colonna-dei-commit). |
+| `ui.sidebar_sections_hidden` | vuoto | Le sezioni del pannello sinistro che hai nascosto (`local`, `remote`, `worktrees`, `stashes`, `tags`, `pull_requests`, `issues`, `submodules`). Il valore predefinito per un repository senza una scelta propria. |
+| `ui.sidebar_sections_scope` | `"repository"` | `repository` (ogni repository tiene la propria scelta) o `global` (ogni repository mostra `ui.sidebar_sections_hidden`). |
+| `ui.language` | `"auto"` | La lingua dell'interfaccia: `auto` (la lingua del sistema, altrimenti inglese), `en`, `fr`, `es`, `pt-BR`, `pt-PT`, `it`, `de`, `zh-CN`, `ja`, `ko`, `ru`, `uk`, `pl`, `cs`, `nl`, `sv`, `tr`. **Immediato.** `GITPOULPI_LANG` e `--lang` la sostituiscono. |
+| `ui.translate_git_terms` | `false` | `true`: il vocabolario git della lingua scelta invece delle parole inglesi. **Immediato.** |
+| `ui.git_terms_english` | `false` | Solo ja, ko e zh-CN: le parole git inglesi invece della loro trascrizione. Nessun effetto finché `ui.translate_git_terms` è `true`. **Immediato.** |
+
+**Avatar** (attivarli invia un hash SHA-256 delle email degli autori a Gravatar e
+interroga il tuo account GitHub/GitLab collegato)
+
+| Chiave | Predefinito | Valori ed effetto |
+|---|---|---|
+| `ui.avatars` | `"graph"` | `graph` (nel cerchio del commit del grafo), `author` (nella colonna Autore), `off`. Il predefinito del desktop è `graph`; quello dell'interfaccia del terminale è `off`. Il vecchio `ui.show_avatars` (`true`) vale come `author` finché `ui.avatars` manca. |
+| `ui.avatar_fallback` | `"identicon"` | `identicon` (generato in locale) o `initials`. |
+
+**Visualizzazione del diff e dell'editor**
+
+| Chiave | Predefinito | Valori ed effetto |
+|---|---|---|
+| `ui.diff_layout` | `"inline"` | `inline` o `split`. |
+| `ui.diff_hunks_only` | `true` | `false` mostra l'intero file con le modifiche al loro posto. |
+| `ui.diff_show_whitespace` | `true` | Mostra le modifiche che riguardano solo gli spazi. |
+| `ui.diff_word_wrap` | `false` | Manda a capo le righe lunghe del diff. |
+| `ui.diff_intraline` | `true` | Colora le parole cambiate di una riga cambiata con uno sfondo più marcato. |
+| `ui.minimap` | `false` | Una minimappa accanto alla barra di scorrimento del diff e dell'editor. |
+| `ui.input_color` | `"theme"` | Sfondo dei campi di testo: `theme`, `gray`, `blue`, `slate`, `dark`, `custom`. |
+| `ui.input_color_custom` | `"#2a2a2a"` | Il colore `custom`, `#rrggbb`. |
+| `ui.composer_files` | `"expanded"` | Il compositore di commit con IA si apre con i file di ogni proposta `expanded` o `collapsed`. |
+| `ui.blame_side` | `"right"` | Su quale lato della vista Blame sta la colonna delle annotazioni: `right` o `left`. |
+| `ui.pr_terminology` | `"auto"` | `auto` (pull request su GitHub, merge request su GitLab), `pull_request`, `merge_request`. |
+| `ui.hide_finished_pr_chip` | `true` | Nasconde il chip della barra degli strumenti con l'ultima richiesta del branch attivo quando è chiusa o ne è avvenuto il merge; al suo posto compare il chip attenuato «+ PR». |
+
+Gli interruttori del diff che cambi dentro un diff vengono salvati qui subito.
+
+**Date**: `ui.date_format` (`"YYYY-MM-DD"`, la colonna della data di Blame / Cronologia del file),
+`ui.date_time_format` (`"YYYY-MM-DD HH:mm"`, la colonna Data del Log) e
+`ui.date_verbose_format` (`"D MMMM YYYY HH:mm"`, i dettagli del commit). I token sono
+quelli di [`tui.toml`](tui-toml.md#ui-in-tuitoml). `ui.date_locale` (`"system"`, il
+predefinito, o `"english"`) mantiene in inglese i nomi dei mesi e dei giorni qualunque
+sia la lingua.
+
+**Agenti e finestre**
+
+| Chiave | Predefinito | Valori ed effetto |
+|---|---|---|
+| `ui.allow_agent_view_control` | `true` | La finestra accetta `ui show` / `ui propose` dagli agenti. Vedi [MCP e agenti](mcp-and-agents.md#mostrare-le-cose-allutente). |
+| `ui.reuse_window` | `true` | Un secondo avvio con una cartella la apre come scheda della finestra già aperta e porta quella finestra in primo piano. Disattivato: ogni avvio apre una nuova finestra. |
+
+**Immagini**
+
+| Chiave | Predefinito | Valori ed effetto |
+|---|---|---|
+| `ui.image_view` | `true` | Mostra un file binario che è un'immagine come immagine nella vista Diff e nella vista File. |
+| `ui.image_view_max_mib` | `32` | Le immagini più grandi (MiB, da 1 a 1024) non vengono decodificate; al loro posto compare una scheda informativa. |
+| `ui.image_view_max_unit` | `"auto"` | L'unità in cui Impostazioni mostra il limite: `mib`, `gib` o `auto`. Solo visualizzazione. |
+| `ui.image_view_pixelated_from` | `"2x"` | Lo zoom da cui l'ingrandimento mostra pixel quadrati invece di sfumare: `1x`, `2x`, `never`. |
+| `ui.image_view_sync` | `true` | I pannelli prima e dopo condividono zoom e posizione di scorrimento. |
+
+**Conservate ma non lette dalla finestra desktop**: `ui.graph_colorization` (accettata al
+caricamento, nulla la legge) e `ui.tab_dir_follow` (seguire la cartella della scheda
+richiede una shell attorno a GitPoulpi, che una finestra desktop non ha).
+
+## Chiavi solo del desktop
+
+Queste chiavi `[ui]` esistono solo in `desktop.toml`. Dimensioni e posizioni sono in
+pixel logici (scalano con lo zoom). Un valore fuori intervallo nel file viene riportato
+nel suo intervallo alla lettura; `gitpoulpi config set desktop.ui.<chiave>` invece lo
+rifiuta.
+
+### Barra dei menu e zoom
+
+| Chiave | Predefinito | Valori ed effetto |
+|---|---|---|
+| `ui.menu_bar` | `"auto"` | `auto`: la barra dei menu è nascosta finché non premi `Alt` o `F10`. `always`: sempre visibile. Impostazioni > Aspetto > **Barra dei menu**. |
+| `ui.zoom_percent` | `100` | Lo zoom dell'intera finestra (scala dell'interfaccia e dimensione del carattere), da 50 a 300. `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` lo cambiano. Impostazioni > Aspetto > **Zoom (%)**. |
+
+### Finestra e pannelli
+
+Scritte quando sposti, ridimensioni o massimizzi la finestra, o trascini un divisore.
+
+| Chiave | Predefinito | Valori ed effetto |
+|---|---|---|
+| `ui.window_width`, `ui.window_height` | `1500`, `900` | La dimensione della finestra, da 900 x 560 fino a 16000 x 16000. **Riavvio.** |
+| `ui.window_x`, `ui.window_y` | assenti | L'angolo in alto a sinistra della finestra, da -32000 a 32000. Assenti: la posiziona il gestore delle finestre. **Riavvio.** |
+| `ui.window_maximized` | `false` | La finestra si apre massimizzata. **Riavvio.** |
+| `ui.left_pane_visible`, `ui.right_pane_visible` | `true`, `true` | Se la barra laterale Refs e il pannello destro sono mostrati. |
+| `ui.left_pane_width` | `260` | La larghezza della barra laterale Refs, da 180 a 520. |
+| `ui.right_pane_width` | `380` | La larghezza del pannello destro, da 280 a 760. |
+
+### Colonne del Log e colonna dei commit
+
+| Chiave | Predefinito | Valori ed effetto |
+|---|---|---|
+| `ui.column_widths_px.ref_w` | `190` | La colonna Ref del Log, da 64 a 420. |
+| `ui.column_widths_px.graph_w` | `180` | La colonna Grafo, da 48 a 700. |
+| `ui.column_widths_px.author_w` | `130` | La colonna Autore, da 72 a 400. |
+| `ui.column_widths_px.date_w` | `132` | La colonna Data, da 124 a 240. |
+| `ui.column_widths_px.sha_w` | `72` | La colonna SHA, da 72 a 160. |
+| `ui.commit_column` | `"auto"` | La colonna dei commit accanto a una vista di diff, di file o di blame: `auto` (mostrata quando la finestra è abbastanza larga), `on`, `off`. |
+| `ui.commit_column_mode` | `"file"` | Quale elenco mostra: `file` (i commit del file aperto) o `all` (tutti i commit, con il grafo). |
+| `ui.commit_column_widths_px` | vuoto | Le larghezze trascinate delle parti della colonna dei commit, per nome (`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`), da 24 a 800; una parte omessa è automatica e un nome sconosciuto viene scartato. |
+
+La colonna Messaggio prende quello che le altre lasciano. `ui.column_widths_px` contiene
+le larghezze di un repository che non ha le proprie (vedi sotto).
+
+## `[repos."<path>"]`
+
+Ciò che la finestra ricorda per ogni repository, sotto il percorso del repository:
+`column_widths_px` (le stesse cinque chiavi di [`ui.column_widths_px`](#colonne-del-log-e-colonna-dei-commit),
+con gli stessi limiti), le larghezze delle colonne del Log proprie del repository. Senza di
+esse il repository usa `ui.column_widths_px`. Non raggiungibile da `gitpoulpi config get|set`.
+
+## `[keybindings]`
+
+Le scorciatoie proprie della finestra desktop; Impostazioni > Tastiera e mouse (la sua
+scheda **Scorciatoie da tastiera**) le modifica. Sintassi e regole sono quelle di
+`tui.toml`: `[keybindings.<context>] <action> = "<chord>"`, una lista per le
+alternative, `[]` per togliere l'assegnazione, e rimuovere una riga ripristina i
+predefiniti.
+
+```toml
+[keybindings.global]
+settings = ["Ctrl+,", "F2"]
+```
+
+Contesti, identificativi delle azioni, predefiniti e conflitti: [Scorciatoie da tastiera](keybindings.md#riassegnare-i-tasti).

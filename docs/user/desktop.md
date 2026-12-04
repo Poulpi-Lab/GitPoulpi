@@ -82,7 +82,7 @@ gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--
   settings of [Settings > General](settings.md#general)).
 - A second start with a folder opens that folder as a tab of the GitPoulpi
   window that is already open, and brings it forward, unless **Show the open
-  window on click** (`ui.reuse_window`) is off.
+  window on click** ([`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml)) is off.
 - `--session NAME` joins another named session, as `--session` does for the
   CLI (see the [CLI reference](cli-reference.md)).
 - `--theme`, `--lane-theme` and `--lang` override the theme, the graph color
@@ -121,7 +121,7 @@ config folder:
 |---|---|---|
 | `config.toml` | Everything common: repositories, accounts and integrations, git behaviour, AI, MCP, updates, installations, external tools. | Both interfaces, the CLI. |
 | `tui.toml` | The terminal UI's interface settings and its `[keybindings]`. | The terminal UI only. |
-| `desktop.toml` | The desktop window's interface settings and its `[keybindings]`. | The desktop window only. |
+| [`desktop.toml`](desktop-toml.md) | The desktop window's interface settings and its `[keybindings]`. | The desktop window only. |
 
 An interface setting (language, theme, graph colors, layout, columns, diff and
 image display, dates, keybindings...) therefore has **one value per
@@ -134,8 +134,8 @@ terminal UI's, and the other way round. The classification of every key is
   and the theme **System** (`DesktopUiConfig::default()` in
   `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, which takes every shared
   default from `UiConfig::default()` in `crates/gitpoulpi-config/src/schema/ui.rs`).
-  One default differs from the terminal UI's: **Author avatars** is **graph**
-  (the terminal UI's is off). An explicit value in the file wins.
+  One default differs from the terminal UI's: **Author avatars**
+  ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml)) is **graph** (the terminal UI's is off). An explicit value in the file wins.
 - **Edits made elsewhere apply within a second**: a text editor, the CLI or
   another window.
 - **From the CLI**, the desktop keys are `desktop.ui.<key>`:
@@ -143,30 +143,26 @@ terminal UI's, and the other way round. The classification of every key is
   `gitpoulpi config path` prints its path as `desktop_file`. The variable
   `GITPOULPI_DESKTOP_UI_<KEY>` overrides a key for one run, like
   `GITPOULPI_UI_<KEY>` for the terminal UI.
-- **Keybindings**: **Settings > Keyboard & mouse** edits the `[keybindings]`
-  table of `desktop.toml`, with the same syntax and rules as the terminal UI's
+- **Keybindings**: **Settings > Keyboard & mouse** edits the
+  [`[keybindings]`](desktop-toml.md#keybindings) table of `desktop.toml`, with the same syntax and rules as the terminal UI's
   (see [Keybindings](keybindings.md#rebinding)).
 - `GITPOULPI_CONFIG_DIR` points the window at another config folder, as for
   every GitPoulpi program.
 
 ### Settings only the desktop window has
 
-| Setting (Settings > Appearance) | Key in `desktop.toml` | Default |
-|---|---|---|
-| **Menu bar** | `ui.menu_bar` | `auto`: hidden until `Alt` or `F10`. `always` keeps it visible. |
-| **Zoom (%)** | `ui.zoom_percent` | `100`, from 50 to 300. |
+- **Menu bar** (Settings > Appearance): hidden until `Alt` or `F10` by default,
+  or always visible. Key: [`ui.menu_bar`](desktop-toml.md#menu-bar-and-zoom).
+- **Zoom (%)** (Settings > Appearance): the zoom of the whole window, from 50 to
+  300. Key: [`ui.zoom_percent`](desktop-toml.md#menu-bar-and-zoom).
 
-The window also remembers, in `[ui]` of `desktop.toml` and in logical pixels,
-what you set by dragging: the window size (default 1500 x 900, at least
-900 x 560) and position, whether it is maximized, whether the Refs sidebar and
-the right pane are shown (both by default) and their widths (Refs sidebar 260,
-from 180 to 520; right pane 380, from 280 to 760), the Log column widths, and
-the commit column beside a diff (`commit_column`: `auto`, `on` or `off`, default
-`auto`). Log column widths can also be kept per repository, under
-`[repos."<path>"]`. A value out of range in the file is pulled back into its
-range. Defaults and ranges: `DesktopUiConfig::default()` and `pixel_range()` in
-`crates/gitpoulpi-config/src/schema/desktop_ui.rs`, the Log columns'
-`DesktopColumnWidths::default()` in the same file.
+The window also remembers, in `[ui]` of `desktop.toml`, what you set by
+dragging: the [window size and position, whether it is maximized, and whether
+the Refs sidebar and the right pane are shown and how wide](desktop-toml.md#window-and-panes),
+the [Log column widths and the commit column beside a diff](desktop-toml.md#log-columns-and-commit-column).
+Log column widths can also be kept [per repository](desktop-toml.md#repospath).
+A value out of range in the file is pulled back into its range. Every key, its
+default and its range: [`desktop.toml` reference](desktop-toml.md).
 
 ### Settings the desktop window does not show
 

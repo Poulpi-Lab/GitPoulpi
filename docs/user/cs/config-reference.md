@@ -2,7 +2,7 @@
 
 # Referenční příručka konfigurace
 
-Který konfigurační soubor obsahuje co, kde soubory jsou a jak se volí hodnota. Každý klíč, jeho výchozí hodnotu a účinek najdete na stránce jeho souboru: [`config.toml`](config-toml.md) a [`tui.toml`](tui-toml.md). Soubor je jen
+Který konfigurační soubor obsahuje co, kde soubory jsou a jak se volí hodnota. Každý klíč, jeho výchozí hodnotu a účinek najdete na stránce jeho souboru: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) a [`desktop.toml`](desktop-toml.md). Soubor je jen
 zřídka potřeba upravovat ručně: [obrazovka Nastavení](settings.md) (`Ctrl+,`) je
 zapisuje při každé vaší změně a totéž dělá `gitpoulpi config set`.
 
@@ -35,7 +35,7 @@ Nastavení jsou ve dvou souborech téže složky.
   `[installation.settings.<id>]` v `config.toml` (viz
   [`[installation]`](config-toml.md#installation-jeden-záznam-na-každé-gitpoulpi-na-tomto-počítači)).
 
-Desktopové rozhraní má vlastní `desktop.toml`.
+Desktopové rozhraní má vlastní [`desktop.toml`](desktop-toml.md).
 
 ## Kde je a jak se hodnota vybírá
 

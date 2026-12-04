@@ -2,7 +2,7 @@
 
 # Konfigurationsreferens
 
-Vilken konfigurationsfil som innehåller vad, var filerna finns och hur ett värde väljs. Varje nyckel, dess standardvärde och vad den gör finns på sidan för dess fil: [`config.toml`](config-toml.md) och [`tui.toml`](tui-toml.md). Du behöver
+Vilken konfigurationsfil som innehåller vad, var filerna finns och hur ett värde väljs. Varje nyckel, dess standardvärde och vad den gör finns på sidan för dess fil: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) och [`desktop.toml`](desktop-toml.md). Du behöver
 sällan redigera en fil för hand: [inställningsskärmen](settings.md) (`Ctrl+,`) skriver
 dem medan du ändrar saker, och det gör `gitpoulpi config set` också.
 
@@ -36,7 +36,7 @@ Inställningarna finns i två filer i samma mapp.
   kvar i dess post `[installation.settings.<id>]` i `config.toml` (se
   [`[installation]`](config-toml.md#installation-en-post-per-gitpoulpi-på-den-här-datorn)).
 
-Skrivbordsgränssnittet har en egen `desktop.toml`.
+Skrivbordsgränssnittet har en egen [`desktop.toml`](desktop-toml.md).
 
 ## Var den finns och hur ett värde väljs
 

@@ -2,7 +2,7 @@
 
 # Yapılandırma başvurusu
 
-Hangi yapılandırma dosyasının neyi tuttuğu, dosyaların nerede olduğu ve bir değerin nasıl seçildiği. Her anahtar, varsayılan değeri ve ne yaptığı kendi dosyasının sayfasındadır: [`config.toml`](config-toml.md) ve [`tui.toml`](tui-toml.md). Bir dosyayı elle
+Hangi yapılandırma dosyasının neyi tuttuğu, dosyaların nerede olduğu ve bir değerin nasıl seçildiği. Her anahtar, varsayılan değeri ve ne yaptığı kendi dosyasının sayfasındadır: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) ve [`desktop.toml`](desktop-toml.md). Bir dosyayı elle
 düzenlemeniz nadiren gerekir: [Ayarlar ekranı](settings.md) (`Ctrl+,`) siz bir şeyleri
 değiştirdikçe onları yazar, `gitpoulpi config set` de öyle.
 
@@ -35,7 +35,7 @@ Ayarlar aynı klasördeki iki dosyada durur.
   kendi `[installation.settings.<id>]` girdisinde kalır (bkz.
   [`[installation]`](config-toml.md#installation-bu-makinedeki-her-gitpoulpi-için-bir-girdi)).
 
-Masaüstü arayüzünün kendi `desktop.toml` dosyası vardır.
+Masaüstü arayüzünün kendi [`desktop.toml`](desktop-toml.md) dosyası vardır.
 
 ## Nerede bulunur ve bir değer nasıl seçilir
 

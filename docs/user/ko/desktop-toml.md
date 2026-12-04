@@ -1,0 +1,161 @@
+[English](../desktop-toml.md) · [Čeština](../cs/desktop-toml.md) · [Deutsch](../de/desktop-toml.md) · [Español](../es/desktop-toml.md) · [Français](../fr/desktop-toml.md) · [Italiano](../it/desktop-toml.md) · [日本語](../ja/desktop-toml.md) · **한국어** · [Nederlands](../nl/desktop-toml.md) · [Polski](../pl/desktop-toml.md) · [Português (Brasil)](../pt-BR/desktop-toml.md) · [Português (Portugal)](../pt-PT/desktop-toml.md) · [Русский](../ru/desktop-toml.md) · [Svenska](../sv/desktop-toml.md) · [Türkçe](../tr/desktop-toml.md) · [Українська](../uk/desktop-toml.md) · [简体中文](../zh-CN/desktop-toml.md)
+
+# `desktop.toml` 참조
+
+`desktop.toml`의 모든 키와 기본값, 그리고 그 역할입니다. [GitPoulpi Desktop](../desktop.md)의 인터페이스 설정입니다. 파일 위치와 값이 정해지는 방식은 [설정 참조](config-reference.md)를 보세요. 공통 설정은 [`config.toml`](config-toml.md)에 있고, 터미널 UI는 인터페이스 설정의 자체 사본을 [`tui.toml`](tui-toml.md)에 둡니다.
+
+이 파일은 데스크톱 창만 씁니다. 파일이 없으면 창은 내장 기본값으로 시작하며, 파일을 `tui.toml`에서 복사하는 일은 없습니다. CLI에서는 키를 `desktop.ui.<키>`로 씁니다(`gitpoulpi config set desktop.ui.theme nord`). `gitpoulpi config path`는 파일을 `desktop_file`로 출력하고, 변수 `GITPOULPI_DESKTOP_UI_<KEY>`는 한 번 실행하는 동안 키를 덮어씁니다. 외부(텍스트 편집기, CLI)에서 바꾼 내용은 1초 안에 적용됩니다.
+
+표에서 **다시 시작**은 값을 시작할 때 읽는다는 뜻입니다. 나머지는 즉시 적용됩니다(또는
+다음 새로 고침, fetch, 설정 닫기 때 적용됩니다).
+
+## `desktop.toml`의 `[ui]`
+
+이 키들은 `tui.toml`과 이름, 값, 의미가 같고, `ui.avatars`를 제외하면 기본값도 같습니다. 값은 인터페이스마다 따로 보관됩니다.
+
+**로그 및 그래프**
+
+| 키 | 기본값 | 값과 효과 |
+|---|---|---|
+| `ui.theme` | `"system"` | 색상 테마: 내장 슬러그(`gitpoulpi theme list`가 모두 나열), `<config>/themes/`에 있는 파일의 슬러그, 또는 `system`(시스템 모양에 따라 GitPoulpi Dark 또는 Light, 변화를 실시간으로 따름). [테마](themes.md)를 보세요. |
+| `ui.graph_color_theme` | `"theme"` | 레인 팔레트: `theme`(테마를 따름) 또는 임의의 레인 팔레트 이름. |
+| `ui.graph_lane_background` | `"off"` | `off` 또는 `row_tint`(그래프 뒤의 옅은 레인 색 띠와 그 가장자리의 막대). |
+| `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle`(`row_tint`일 때만). |
+| `ui.toolbar_position` | `"bottom"` | `top`, `bottom`, `left`, `right`. `left`와 `right`는 세로 열로 그립니다. |
+| `ui.toolbar_align` | `"start"` | `start`, `center`, `end`: 도구 모음에서 버튼이 놓이는 위치. |
+| `ui.toolbar_pr_pinned` | `true` | 풀 리퀘스트 버튼을 도구 모음의 맨 끝에 고정합니다. `false`이면 다른 버튼과 함께 배치됩니다. |
+| `ui.statusbar_position` | `"bottom"` | `top`(저장소 탭 위) 또는 `bottom`. |
+| `ui.tabs_position` | `"top"` | `top`, `bottom` 또는 `left`(왼쪽 가장자리의 세로 열). |
+| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: 옮기거나 크기를 바꾼 대화 상자의 자리를 GitPoulpi를 닫을 때까지 유지할지(기본값), 다음 실행을 위해 디스크에 저장할지, 전혀 유지하지 않을지 정합니다. |
+| `ui.graph_show_stashes` | `true` | Log에 stash마다 한 행을 표시합니다. |
+| `ui.ref_connector` | `true` | ref 라벨에서 해당 commit까지 가는 선을 그립니다. |
+| `ui.column_resize` | `"line"` | Log, Radar, commit 열에서 열 경계를 잡는 방식: `line`(선이 경계를 전체 높이에 걸쳐 표시하고, 그 선의 어느 지점에서든 드래그하면 너비가 바뀜) 또는 `header`(머리글에서만 드래그). |
+| `ui.ref_tree` | `true` | Refs 사이드바에서 브랜치와 tag를 `/` 기준으로 폴더로 묶습니다. |
+| `ui.tree_folders_first` | `true` | 파일 창의 트리 보기에서 폴더가 하위 폴더를 파일보다 먼저 나열합니다. `false`이면 경로 순서를 그대로 둡니다. |
+| `ui.graph_ghost_ref` | `true` | 포인터를 올린 commit에 자체 ref가 없으면, Log의 Ref 열에 그 commit이 속한 브랜치를 흐린 라벨로 표시합니다. |
+| `ui.reveal_on_ref_click` | `true` | Refs 창에서 ref를 한 번 클릭하면 Log가 그 commit까지 스크롤하고 행이 깜박입니다. 선택은 움직이지 않습니다. |
+| `ui.log_wip_counts_in_message` | `true` | 변경 열이 숨겨져 있는 동안 WIP 메시지에 WIP 변경 수를 표시합니다. |
+| `ui.log_columns_layout` | `"fit"` | `fit`: 보이는 모든 열이 창에 맞고 `message`만 늘어나거나 줄어듭니다. `scroll`: 열이 너비를 유지하고, 표가 창보다 넓으면 가로로 스크롤됩니다. |
+| `ui.log_columns_hidden`, `ui.log_columns_order` | 비어 있음 | 표시되는 Log 열(`ref`, `graph`, `message`, `author`, `date`, `sha`, `changes`)과 그 순서. 열을 숨기거나 끌 때 기록됩니다. `message`는 숨길 수 없습니다. 너비는 [`ui.column_widths_px`](#log-열과-commit-열)에 있습니다. |
+| `ui.commit_column_columns_visible`, `ui.commit_column_columns_order` | 비어 있음 | diff 옆 [commit 열](interface-tour.md#commit-열)의 부분으로, Log의 열과는 별개입니다: 표시할 부분의 이름(비어 있으면 레인, 메시지, 작성자, 날짜)과 그 순서. `message`는 숨길 수 없습니다. 너비는 [`ui.commit_column_widths_px`](#log-열과-commit-열)에 있습니다. |
+| `ui.sidebar_sections_hidden` | 비어 있음 | 숨긴 왼쪽 창 섹션(`local`, `remote`, `worktrees`, `stashes`, `tags`, `pull_requests`, `issues`, `submodules`). 자체 선택이 없는 저장소의 기본값입니다. |
+| `ui.sidebar_sections_scope` | `"repository"` | `repository`(저장소마다 자체 선택을 유지) 또는 `global`(모든 저장소가 `ui.sidebar_sections_hidden`을 표시). |
+| `ui.language` | `"auto"` | 인터페이스 언어: `auto`(시스템 로캘, 없으면 영어), `en`, `fr`, `es`, `pt-BR`, `pt-PT`, `it`, `de`, `zh-CN`, `ja`, `ko`, `ru`, `uk`, `pl`, `cs`, `nl`, `sv`, `tr`. **실시간.** `GITPOULPI_LANG`과 `--lang`이 우선합니다. |
+| `ui.translate_git_terms` | `false` | `true`: 영어 단어 대신 선택한 언어의 git 용어를 씁니다. **실시간.** |
+| `ui.git_terms_english` | `false` | ja, ko, zh-CN만: 음역 대신 영어 git 용어를 표시합니다. `ui.translate_git_terms`가 `true`인 동안에는 효과가 없습니다. **실시간.** |
+
+**아바타**(켜면 작성자 이메일의 SHA-256 해시가 Gravatar로 전송되고, 연결된 GitHub/GitLab
+계정에도 요청합니다)
+
+| 키 | 기본값 | 값과 효과 |
+|---|---|---|
+| `ui.avatars` | `"graph"` | `graph`(그래프의 commit 원 안), `author`(작성자 열), `off`. 데스크톱의 기본값은 `graph`이고 터미널 UI의 기본값은 `off`입니다. 예전 `ui.show_avatars`(`true`)는 `ui.avatars`가 없는 동안 `author`로 읽힙니다. |
+| `ui.avatar_fallback` | `"identicon"` | `identicon`(로컬에서 생성) 또는 `initials`. |
+
+**diff 및 편집기 표시**
+
+| 키 | 기본값 | 값과 효과 |
+|---|---|---|
+| `ui.diff_layout` | `"inline"` | `inline` 또는 `split`. |
+| `ui.diff_hunks_only` | `true` | `false`이면 변경 사항을 제자리에 둔 채 파일 전체를 보여 줍니다. |
+| `ui.diff_show_whitespace` | `true` | 공백만 바뀐 변경을 표시합니다. |
+| `ui.diff_word_wrap` | `false` | diff의 긴 줄을 줄 바꿈합니다. |
+| `ui.diff_intraline` | `true` | 바뀐 줄에서 바뀐 단어를 더 진한 배경으로 칠합니다. |
+| `ui.minimap` | `false` | diff와 편집기의 스크롤바 옆에 미니맵을 표시합니다. |
+| `ui.input_color` | `"theme"` | 텍스트 필드 배경: `theme`, `gray`, `blue`, `slate`, `dark`, `custom`. |
+| `ui.input_color_custom` | `"#2a2a2a"` | `custom` 색, `#rrggbb`. |
+| `ui.composer_files` | `"expanded"` | AI commit 작성기를 열 때 각 제안의 파일을 `expanded` 또는 `collapsed`로 보여 줍니다. |
+| `ui.blame_side` | `"right"` | Blame 보기에서 주석 열이 놓이는 쪽: `right` 또는 `left`. |
+| `ui.pr_terminology` | `"auto"` | `auto`(GitHub에서는 pull request, GitLab에서는 merge request), `pull_request`, `merge_request`. |
+| `ui.hide_finished_pr_chip` | `true` | 체크아웃한 브랜치의 최신 요청이 닫히거나 병합되면 도구 모음의 해당 칩을 숨기고, 대신 흐리게 표시된 "+ PR" 칩을 보여 줍니다. |
+
+diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
+
+**날짜**: `ui.date_format`(`"YYYY-MM-DD"`, Blame / 파일 기록의 날짜 열),
+`ui.date_time_format`(`"YYYY-MM-DD HH:mm"`, Log의 날짜 열),
+`ui.date_verbose_format`(`"D MMMM YYYY HH:mm"`, commit 세부 정보). 토큰은
+[`tui.toml`](tui-toml.md#tuitoml의-ui)과 같습니다. `ui.date_locale`(기본값 `"system"`
+또는 `"english"`)은 언어와 관계없이 월과 요일 이름을 영어로 유지합니다.
+
+**에이전트와 창**
+
+| 키 | 기본값 | 값과 효과 |
+|---|---|---|
+| `ui.allow_agent_view_control` | `true` | 창이 에이전트의 `ui show` / `ui propose`를 받아들입니다. [MCP와 에이전트](mcp-and-agents.md#사용자에게-보여-주기)를 보세요. |
+| `ui.reuse_window` | `true` | 폴더를 지정해 두 번째로 시작하면 그 폴더를 이미 열려 있는 창의 탭으로 열고 그 창을 앞으로 가져옵니다. 끄면 시작할 때마다 새 창을 엽니다. |
+
+**이미지**
+
+| 키 | 기본값 | 값과 효과 |
+|---|---|---|
+| `ui.image_view` | `true` | 이미지인 바이너리 파일을 Diff 보기와 파일 보기에서 그림으로 표시합니다. |
+| `ui.image_view_max_mib` | `32` | 이보다 큰 이미지(MiB, 1~1024)는 디코딩하지 않고 정보 카드를 대신 보여 줍니다. |
+| `ui.image_view_max_unit` | `"auto"` | 설정에서 한도를 보여 주는 단위: `mib`, `gib` 또는 `auto`. 표시 전용입니다. |
+| `ui.image_view_pixelated_from` | `"2x"` | 확대할 때 부드럽게 처리하는 대신 네모난 픽셀을 보여 주기 시작하는 배율: `1x`, `2x`, `never`. |
+| `ui.image_view_sync` | `true` | 변경 전과 변경 후 창이 배율과 스크롤 위치를 공유합니다. |
+
+**보관되지만 데스크톱 창은 읽지 않음**: `ui.graph_colorization`(불러올 때 받아들이지만
+이 값을 읽는 곳은 없음)과 `ui.tab_dir_follow`(탭의 폴더를 따라가려면 GitPoulpi를 둘러싼
+셸이 필요한데, 데스크톱 창에는 셸이 없음).
+
+## 데스크톱 전용 키
+
+이 `[ui]` 키들은 `desktop.toml`에만 있습니다. 크기와 위치는 논리 픽셀 단위입니다(확대/축소에
+맞춰 크기가 바뀜). 파일에 있는 범위 밖의 값은 읽을 때 범위 안으로 되돌려지고,
+`gitpoulpi config set desktop.ui.<키>`는 그런 값을 거부합니다.
+
+### 메뉴 막대와 확대/축소
+
+| 키 | 기본값 | 값과 효과 |
+|---|---|---|
+| `ui.menu_bar` | `"auto"` | `auto`: `Alt`나 `F10`을 누를 때까지 메뉴 막대를 숨깁니다. `always`: 항상 표시합니다. 설정 > 모양 > **메뉴 막대**. |
+| `ui.zoom_percent` | `100` | 창 전체의 확대/축소(인터페이스 배율과 글꼴 크기), 50~300. `Ctrl+Plus`, `Ctrl+Minus`, `Ctrl+0`으로도 바뀝니다. 설정 > 모양 > **확대/축소 (%)**. |
+
+### 창과 패널
+
+창을 옮기거나 크기를 바꾸거나 최대화할 때, 또는 구분선을 끌 때 기록됩니다.
+
+| 키 | 기본값 | 값과 효과 |
+|---|---|---|
+| `ui.window_width`, `ui.window_height` | `1500`, `900` | 창 크기, 900 x 560부터 16000 x 16000까지. **다시 시작.** |
+| `ui.window_x`, `ui.window_y` | 없음 | 창의 왼쪽 위 모서리, -32000~32000. 없으면 창 관리자가 배치합니다. **다시 시작.** |
+| `ui.window_maximized` | `false` | 창을 최대화한 상태로 엽니다. **다시 시작.** |
+| `ui.left_pane_visible`, `ui.right_pane_visible` | `true`, `true` | Refs 사이드바와 오른쪽 패널을 표시할지 여부. |
+| `ui.left_pane_width` | `260` | Refs 사이드바의 너비, 180~520. |
+| `ui.right_pane_width` | `380` | 오른쪽 패널의 너비, 280~760. |
+
+### Log 열과 commit 열
+
+| 키 | 기본값 | 값과 효과 |
+|---|---|---|
+| `ui.column_widths_px.ref_w` | `190` | Log의 Ref 열, 64~420. |
+| `ui.column_widths_px.graph_w` | `180` | 그래프 열, 48~700. |
+| `ui.column_widths_px.author_w` | `130` | 작성자 열, 72~400. |
+| `ui.column_widths_px.date_w` | `132` | 날짜 열, 124~240. |
+| `ui.column_widths_px.sha_w` | `72` | SHA 열, 72~160. |
+| `ui.commit_column` | `"auto"` | diff, 파일, blame 보기 옆의 commit 열: `auto`(창이 충분히 넓을 때 표시), `on`, `off`. |
+| `ui.commit_column_mode` | `"file"` | 보여 주는 목록: `file`(열린 파일의 commit) 또는 `all`(모든 commit, 그래프 포함). |
+| `ui.commit_column_widths_px` | 비어 있음 | commit 열 각 부분의 드래그한 너비로, 이름(`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`)별로 24~800. 적지 않은 부분은 자동이고, 알 수 없는 이름은 버려집니다. |
+
+메시지 열은 다른 열이 남긴 너비를 차지합니다. `ui.column_widths_px`는 자체 너비가 없는
+저장소의 너비를 담습니다(아래 참고).
+
+## `[repos."<path>"]`
+
+창이 저장소마다 그 저장소의 경로 아래에 기억하는 것: `column_widths_px`
+([`ui.column_widths_px`](#log-열과-commit-열)와 같은 다섯 키, 같은 범위), 즉 그
+저장소 고유의 Log 열 너비입니다. 없으면 저장소는 `ui.column_widths_px`를 씁니다.
+`gitpoulpi config get|set`으로는 접근할 수 없습니다.
+
+## `[keybindings]`
+
+데스크톱 창 고유의 단축키입니다. 설정 > 키보드 및 마우스(**단축키** 탭)에서 편집합니다.
+문법과 규칙은 `tui.toml`과 같습니다: `[keybindings.<context>] <action> = "<chord>"`, 대체
+키는 목록으로, `[]`는 할당 해제이며, 줄을 지우면 기본값으로 돌아갑니다.
+
+```toml
+[keybindings.global]
+settings = ["Ctrl+,", "F2"]
+```
+
+컨텍스트, 동작 ID, 기본값, 충돌: [키보드 단축키](keybindings.md#키-다시-할당).

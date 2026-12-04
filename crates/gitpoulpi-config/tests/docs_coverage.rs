@@ -6,12 +6,19 @@
 //! `docs/user/tui-toml.md` when it says `Tui` or `PerInterface`. So a new
 //! setting cannot ship undocumented, nor documented on the page of a file
 //! that ignores it.
+//!
+//! `desktop.toml` has its own page, `docs/user/desktop-toml.md`: every key of
+//! a default `DesktopConfig`, every `DESKTOP_ONLY_KEYS` entry (the window
+//! position is absent from the default) and every `PerInterface` key of
+//! `KEY_HOME` must be named there, and no `tui.toml`-only key may have a row
+//! of its own there.
 
-use gitpoulpi_config::split::{classified, Home};
-use gitpoulpi_config::{Config, LIVE_KEYS};
+use gitpoulpi_config::split::{classified, Home, KEY_HOME};
+use gitpoulpi_config::{Config, DesktopConfig, DESKTOP_ONLY_KEYS, LIVE_KEYS};
 
 const CONFIG_PAGE: &str = "docs/user/config-toml.md";
 const TUI_PAGE: &str = "docs/user/tui-toml.md";
+const DESKTOP_PAGE: &str = "docs/user/desktop-toml.md";
 
 fn page(path: &str) -> String {
     std::fs::read_to_string(format!("{}/../../{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()
@@ -83,6 +90,8 @@ fn documented(doc: &str, key: &str) -> bool {
     doc.contains(&format!("`{key}`"))
         || doc.contains(&format!("`[{key}]`"))
         || doc.contains(&format!("[[{key}]]"))
+        // A table keyed by name, shown as `[repos."<path>"]`.
+        || doc.contains(&format!("`[{key}."))
 }
 
 /// Whether `doc` *defines* `key`: a table row whose first cell names it, or
@@ -156,4 +165,61 @@ fn no_key_is_defined_on_the_other_page() {
     // the page of `tui.toml` only.
     assert!(tui_page.contains("\n## `[keybindings]`"));
     assert!(!config_page.contains("\n## `[keybindings]`"));
+}
+
+/// Every key `desktop.toml` can hold: its default serialization, the
+/// desktop-only keys (an absent window position is not serialized) and the
+/// per-interface keys of `KEY_HOME`.
+fn desktop_keys() -> Vec<String> {
+    let default = toml::Table::try_from(DesktopConfig::default()).unwrap();
+    let mut all = Vec::new();
+    keys("", &default, &mut all);
+    all.extend(DESKTOP_ONLY_KEYS.iter().map(|k| format!("ui.{k}")));
+    all.extend(
+        KEY_HOME
+            .iter()
+            .filter(|(_, home)| *home == Home::PerInterface)
+            .map(|(k, _)| k.to_string()),
+    );
+    all.sort();
+    all.dedup();
+    all
+}
+
+#[test]
+fn every_desktop_key_is_on_the_desktop_page() {
+    let desktop_page = page(DESKTOP_PAGE);
+    let missing: Vec<String> = desktop_keys()
+        .into_iter()
+        .filter(|k| !documented(&desktop_page, k))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "desktop.toml keys not documented in {DESKTOP_PAGE}: {missing:#?}"
+    );
+}
+
+/// A `tui.toml`-only key has no row on the desktop page, and a desktop-only
+/// key has none on the pages of the other two files.
+#[test]
+fn desktop_and_terminal_only_keys_stay_on_their_page() {
+    let desktop_page = page(DESKTOP_PAGE);
+    let mut wrong: Vec<String> = KEY_HOME
+        .iter()
+        .filter(|(_, home)| *home == Home::Tui)
+        .filter(|(k, _)| defines(&desktop_page, k))
+        .map(|(k, _)| format!("{k} is defined in {DESKTOP_PAGE}"))
+        .collect();
+    for other in [CONFIG_PAGE, TUI_PAGE] {
+        let doc = page(other);
+        wrong.extend(
+            DESKTOP_ONLY_KEYS
+                .iter()
+                .map(|k| format!("ui.{k}"))
+                .filter(|k| defines(&doc, k))
+                .map(|k| format!("{k} is defined in {other}")),
+        );
+    }
+    assert!(wrong.is_empty(), "keys on the wrong page: {wrong:#?}");
+    assert!(desktop_page.contains("\n## `[keybindings]`"));
 }

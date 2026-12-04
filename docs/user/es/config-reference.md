@@ -2,7 +2,7 @@
 
 # Referencia de configuración
 
-Qué archivo de configuración contiene qué, dónde están los archivos y cómo se elige un valor. Cada clave, su valor por defecto y lo que hace están en la página de su archivo: [`config.toml`](config-toml.md) y [`tui.toml`](tui-toml.md). Rara vez
+Qué archivo de configuración contiene qué, dónde están los archivos y cómo se elige un valor. Cada clave, su valor por defecto y lo que hace están en la página de su archivo: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) y [`desktop.toml`](desktop-toml.md). Rara vez
 necesitarás editar un archivo a mano: la [pantalla de Ajustes](settings.md) (`Ctrl+,`) los escribe
 a medida que cambias cosas, y `gitpoulpi config set` también.
 
@@ -37,7 +37,7 @@ Los ajustes viven en dos archivos de la misma carpeta.
   en su entrada `[installation.settings.<id>]` de `config.toml` (ver
   [`[installation]`](config-toml.md#installation-una-entrada-por-cada-gitpoulpi-de-este-equipo)).
 
-La interfaz de escritorio tiene su propio `desktop.toml`.
+La interfaz de escritorio tiene su propio [`desktop.toml`](desktop-toml.md).
 
 ## Dónde está y cómo se elige un valor
 

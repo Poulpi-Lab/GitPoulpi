@@ -2,7 +2,7 @@
 
 # 配置参考
 
-哪个配置文件存放什么、文件在哪里，以及值如何确定。每个键、它的默认值和作用都在其所属文件的页面中：[`config.toml`](config-toml.md) 和 [`tui.toml`](tui-toml.md)。你很少需要手动编辑文件：[设置界面](settings.md)（`Ctrl+,`）会在你更改时写入它们，`gitpoulpi config set` 也会。
+哪个配置文件存放什么、文件在哪里，以及值如何确定。每个键、它的默认值和作用都在其所属文件的页面中：[`config.toml`](config-toml.md)、[`tui.toml`](tui-toml.md) 和 [`desktop.toml`](desktop-toml.md)。你很少需要手动编辑文件：[设置界面](settings.md)（`Ctrl+,`）会在你更改时写入它们，`gitpoulpi config set` 也会。
 
 ## 两个文件：`config.toml` 和 `tui.toml`
 
@@ -19,7 +19,7 @@
 - **某个键在哪个文件中。** `gitpoulpi config get <key>` 会在 JSON 字段 `file` 中打印该文件（使用 `--json`），`gitpoulpi config set <key> <value>` 会写入它，`gitpoulpi config path` 会打印 `path`（`config.toml`）和 `tui_file`（`tui.toml`）。无论键在哪个文件中，`gitpoulpi config get`、`set` 和 `GITPOULPI_UI_*` 变量都使用相同的键名（`ui.theme`）；变量仍然优先于两个文件。
 - **安装。** 主安装以外的安装，其外观保存在 `config.toml` 中它自己的 `[installation.settings.<id>]` 条目里（见 [`[installation]`](config-toml.md#installation这台电脑上每个-gitpoulpi-一条记录)）。
 
-桌面界面有自己的 `desktop.toml`。
+桌面界面有自己的 [`desktop.toml`](desktop-toml.md)。
 
 ## 文件位置，以及取值如何确定
 

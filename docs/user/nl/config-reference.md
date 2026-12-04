@@ -2,7 +2,7 @@
 
 # Configuratienaslag
 
-Welk configuratiebestand wat bevat, waar de bestanden staan en hoe een waarde wordt gekozen. Elke sleutel, zijn standaardwaarde en wat hij doet staan op de pagina van zijn bestand: [`config.toml`](config-toml.md) en [`tui.toml`](tui-toml.md). Je hoeft
+Welk configuratiebestand wat bevat, waar de bestanden staan en hoe een waarde wordt gekozen. Elke sleutel, zijn standaardwaarde en wat hij doet staan op de pagina van zijn bestand: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) en [`desktop.toml`](desktop-toml.md). Je hoeft
 een bestand zelden met de hand te bewerken: het scherm [Instellingen](settings.md) (`Ctrl+,`)
 schrijft ze terwijl je dingen wijzigt, en `gitpoulpi config set` doet dat ook.
 
@@ -36,7 +36,7 @@ De instellingen staan in twee bestanden van dezelfde map.
   zijn item `[installation.settings.<id>]` van `config.toml` (zie
   [`[installation]`](config-toml.md#installation-één-item-per-gitpoulpi-op-deze-machine)).
 
-De desktopinterface heeft een eigen `desktop.toml`.
+De desktopinterface heeft een eigen [`desktop.toml`](desktop-toml.md).
 
 ## Waar het staat en hoe een waarde wordt gekozen
 

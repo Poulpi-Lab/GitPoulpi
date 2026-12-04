@@ -151,7 +151,7 @@ skryptami Lua i jednym cofnięciem.
 
 ## Dokumentacja referencyjna i pomoc
 
-28. **[Opis konfiguracji](config-reference.md)**: każdy klucz [`config.toml`](config-toml.md) i [`tui.toml`](tui-toml.md),
+28. **[Opis konfiguracji](config-reference.md)**: każdy klucz [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) i [`desktop.toml`](desktop-toml.md),
     jego wartość domyślna i działanie, ustawienia poszczególnych repozytoriów,
     zmienne środowiskowe.
 29. **[Rozwiązywanie problemów i FAQ](troubleshooting.md)**: ikony,

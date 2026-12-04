@@ -4,9 +4,12 @@
 //! Every read runs with `GIT_NO_REPLACE_OBJECTS=1`: a `refs/replace/*` must
 //! never leak a replaced object into the new history.
 
+use crate::exec::{GitChild as Child, Pipe};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, ChildStdout, Stdio};
+
+type ChildStdin = Box<dyn Write + Send>;
+type ChildStdout = Box<dyn Read + Send>;
 
 use gitpoulpi_core::domain::rewrite::RewriteRefusal;
 use gitpoulpi_core::domain::Oid;
@@ -20,7 +23,7 @@ pub(crate) fn refuse(refusal: RewriteRefusal, detail: &str) -> Error {
 }
 
 /// `git` for a read of the object store: replace refs are ignored.
-pub(crate) fn read_git(root: &Path, args: &[&str]) -> std::process::Command {
+pub(crate) fn read_git(root: &Path, args: &[&str]) -> crate::exec::GitCommand {
     let mut cmd = git(root, args);
     cmd.env("GIT_NO_REPLACE_OBJECTS", "1");
     cmd
@@ -77,7 +80,7 @@ fn locate_git_dir(root: &Path) -> Result<PathBuf> {
         return Ok(root.to_path_buf());
     }
     let out = crate::process::run(root, &["rev-parse", "--absolute-git-dir"])?;
-    Ok(PathBuf::from(out.trim()))
+    Ok(crate::runner::host_path(out.trim()))
 }
 
 fn common_dir_of(git_dir: &Path) -> PathBuf {
@@ -205,9 +208,9 @@ pub(crate) struct Reader {
 impl Reader {
     pub(crate) fn new(root: &Path) -> Result<Self> {
         let mut child = read_git(root, &["cat-file", "--batch"])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stdin(Pipe::Piped)
+            .stdout(Pipe::Piped)
+            .stderr(Pipe::Null)
             .spawn()
             .map_err(spawn_failed)?;
         let stdin = child.stdin.take().expect("stdin was piped");

@@ -87,7 +87,10 @@ pub fn maintain(repo: &RepoRef) -> Result<CommitGraphOutcome> {
     }
     let args = ["commit-graph", "write", "--reachable", "--changed-paths"];
     let mut cmd = crate::process::git(&repo.root, &args);
-    low_priority(&mut cmd);
+    // Under a runner (git in WSL) it runs at the distribution's priority.
+    if let crate::exec::GitCommand::Local(local) = &mut cmd {
+        low_priority(local);
+    }
     let output = cmd
         .output()
         .map_err(|e| Error::Backend(format!("could not start git commit-graph write: {e}")))?;
@@ -145,16 +148,26 @@ pub fn tuning(repo: &RepoRef) -> Result<RepoTuning> {
 /// Whether the git GitPoulpi runs has the built-in file system monitor
 /// (`feature: fsmonitor--daemon` in `git version --build-options`: git 2.36
 /// or later on Windows and macOS, and Linux builds that include it). Asked
-/// once per process.
+/// once per process and kind of git (the git program, or git in WSL under
+/// its runner).
 pub fn builtin_fsmonitor(cwd: &Path) -> bool {
-    static SUPPORTED: OnceLock<bool> = OnceLock::new();
-    *SUPPORTED.get_or_init(|| {
-        crate::process::git(cwd, &["version", "--build-options"])
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .is_some_and(|o| has_fsmonitor_feature(&String::from_utf8_lossy(&o.stdout)))
-    })
+    static SUPPORTED: OnceLock<std::sync::Mutex<std::collections::HashMap<&'static str, bool>>> =
+        OnceLock::new();
+    let kind = crate::runner::current().map_or("", |r| r.kind());
+    let cache = SUPPORTED.get_or_init(Default::default);
+    if let Some(known) = cache.lock().unwrap_or_else(|e| e.into_inner()).get(kind) {
+        return *known;
+    }
+    let supported = crate::process::git(cwd, &["version", "--build-options"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .is_some_and(|o| has_fsmonitor_feature(&String::from_utf8_lossy(&o.stdout)));
+    cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(kind, supported);
+    supported
 }
 
 fn has_fsmonitor_feature(build_options: &str) -> bool {

@@ -43,7 +43,7 @@ pub struct ReadTrace {
 /// One process a traced request started.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GitCall {
-    /// What ran it (`system git`; room for another kind of git).
+    /// What ran it: `system git` (the git program) or `wsl` (git in WSL).
     pub kind: String,
     /// The arguments after `git`, joined by spaces (cut when long).
     pub args: String,

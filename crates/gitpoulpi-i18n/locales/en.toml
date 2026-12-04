@@ -994,6 +994,8 @@ subtle = "Subtle"
 count_system_git = "System git"
 # context: dropdown choice of the commit count setting: count inside the app with the libgit2 library, no process started
 count_libgit2 = "libgit2 (no process)"
+# context: dropdown choice of the Git backend rows: git running inside a WSL (Windows Subsystem for Linux) distribution
+backend_wsl = "Git in WSL"
 # context: dropdown choice of the start tab settings: the tab of the repository the start folder is in
 startup_current_repo = "Current repository"
 # context: dropdown choice of the start tab settings: the tab that was active at the last quit
@@ -13867,3 +13869,24 @@ why_conflict_resolution = "One implementation writes the files and puts the inde
 why_sparse_checkout = "libgit2 has no sparse checkout."
 why_file_edits = "One implementation writes the files and asks git check-attr."
 why_recovery = "Reads git's own state files and finds reachable objects like git does."
+# context: label of a text field: the name of the WSL Linux distribution git in WSL runs in
+wsl_distro = "WSL distribution"
+wsl_distro_help = "The Linux distribution git in WSL runs in, as `wsl --list` names it; empty: WSL's default one. Git in WSL is a choice of the main backend and of each operation (Windows only). It starts one wsl.exe for all its git commands; hooks run in Linux, Git LFS needs git-lfs in the distribution, and SSH uses the distribution's own keys and agent."
+# context: {distro} is a WSL distribution name, {version} a git version number
+wsl_ready = "Git in WSL: {distro}, git {version}"
+wsl_checking = "Git in WSL: checking..."
+# context: {reason} is one of the wsl_* reasons below, a sentence fragment starting in lower case
+wsl_unavailable = "Git in WSL is not available: {reason}"
+wsl_mixed = "Some operations that read the index use git in WSL and others a Windows backend: each one re-reads every file the other refreshed, which is slow on a large repository. Keep a repository on one side."
+# context: reason fragment after 'Git in WSL is not available: '
+wsl_not_windows = "it runs on Windows only."
+wsl_not_installed = "WSL is not installed, or needs a restart to finish installing (wsl --install)."
+wsl_no_distribution = "WSL has no Linux distribution (wsl --install -d Ubuntu)."
+wsl_distribution_missing = "the distribution \"{name}\" does not exist (wsl --list shows the installed ones)."
+wsl_git_missing = "git is not installed in {distro}."
+# context: {version} and {min} are git version numbers, {distro} a WSL distribution name
+wsl_git_too_old = "git {version} in {distro} is older than {min}."
+wsl_helper_not_built = "this build does not include the WSL helper."
+wsl_path_unreachable = "{path} cannot be reached from the distribution."
+# context: {detail} is a technical message in English
+wsl_broken = "it stopped answering ({detail})."

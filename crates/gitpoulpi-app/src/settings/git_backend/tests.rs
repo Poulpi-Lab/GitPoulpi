@@ -1,5 +1,6 @@
 use super::*;
 use crate::settings::{NoFacts, Page};
+use gitpoulpi_core::domain::{WslStatus, WslUnavailableReason};
 use gitpoulpi_i18n::msg::settings_value as v;
 
 fn page(config: &Config) -> Vec<Row> {
@@ -23,8 +24,11 @@ fn every_family_has_a_row_and_nothing_disappears() {
             Some(key) => {
                 assert_eq!(row.target, Target::Global(key));
                 assert!(row.coming.is_none(), "{family:?} is editable");
+                // Git in WSL only once a check found it usable (NoFacts
+                // knows nothing yet).
+                let want: &[&str] = &["inherit", "libgit2", "system-git"];
                 assert!(
-                    matches!(&row.control, Control::Choice { options, index: 0 } if options == &["inherit", "libgit2", "system-git"]),
+                    matches!(&row.control, Control::Choice { options, index: 0 } if options == want),
                     "{family:?}: {:?}",
                     row.control
                 );
@@ -174,4 +178,165 @@ fn the_page_is_built_and_addressable() {
     assert!(Page::GitBackend.is_built());
     assert!(!Page::GitBackend.is_repo_scoped());
     assert_eq!(Page::GitBackend.id(), "git-backend");
+}
+
+/// Facts with a fixed answer about git in WSL.
+struct WslFacts(Option<WslStatus>);
+
+impl crate::settings::Facts for WslFacts {
+    fn wsl_status(&self, _distro: &str) -> Option<WslStatus> {
+        self.0.clone()
+    }
+}
+
+fn page_with(config: &Config, status: Option<WslStatus>) -> Vec<Row> {
+    page_rows(&PoolCtx {
+        config,
+        own: config,
+        facts: &WslFacts(status),
+    })
+}
+
+fn options_of(rows: &[Row], key: &str) -> Vec<String> {
+    match &rows.iter().find(|r| r.key() == Some(key)).unwrap().control {
+        Control::Choice { options, .. } => options.clone(),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn git_in_wsl_is_offered_only_where_it_can_run() {
+    let config = Config::default();
+    let missing = WslStatus::Unavailable(WslUnavailableReason::NotInstalled);
+    let ready = WslStatus::Ready {
+        distro: "Ubuntu".into(),
+        git_version: "2.43.0".into(),
+    };
+    // Unavailable: not offered, anywhere.
+    let rows = page_with(&config, Some(missing.clone()));
+    assert!(!options_of(&rows, MAIN_KEY).contains(&"wsl".to_string()));
+    assert!(!options_of(&rows, "git_backend.operations.status").contains(&"wsl".to_string()));
+    // Ready: offered on Windows only.
+    let rows = page_with(&config, Some(ready));
+    assert_eq!(
+        options_of(&rows, MAIN_KEY).contains(&"wsl".to_string()),
+        cfg!(windows)
+    );
+    // The distribution row is there on Windows, with what the check found.
+    let distro = rows.iter().find(|r| r.key() == Some(WSL_DISTRO_KEY));
+    if cfg!(windows) {
+        let help = distro.unwrap().help.clone().unwrap();
+        assert!(help.contains("Ubuntu") && help.contains("2.43.0"), "{help}");
+    } else {
+        assert!(distro.is_none(), "no WSL row off Windows");
+    }
+}
+
+#[test]
+fn a_wsl_choice_synced_from_windows_still_shows_with_the_reason() {
+    let mut config = Config::default();
+    config.git_backend.main = Some(BackendKind::Wsl);
+    let missing = WslStatus::Unavailable(WslUnavailableReason::GitMissing {
+        distro: "Ubuntu".into(),
+    });
+    let rows = page_with(&config, Some(missing.clone()));
+    // The value in force is shown, not replaced by another.
+    let main = rows.iter().find(|r| r.key() == Some(MAIN_KEY)).unwrap();
+    assert_eq!(main.value_text(|s| s.to_string()), v::BACKEND_WSL.get());
+    // The distribution row warns why it cannot run.
+    let distro = rows
+        .iter()
+        .find(|r| r.key() == Some(WSL_DISTRO_KEY))
+        .unwrap();
+    let warning = distro.warning.clone().unwrap();
+    assert!(warning.contains("Ubuntu"), "{warning}");
+    // And a new pick of it is refused with the reason.
+    let why = refusal(MAIN_KEY, "wsl", Some(&missing)).unwrap();
+    assert!(why.contains("Ubuntu"), "{why}");
+    assert_eq!(refusal(MAIN_KEY, "libgit2", Some(&missing)), None);
+    assert_eq!(refusal(WSL_DISTRO_KEY, "wsl", Some(&missing)), None);
+    if !cfg!(windows) {
+        assert!(refusal("git_backend.operations.log", "wsl", None).is_some());
+    }
+}
+
+#[test]
+fn a_split_between_wsl_and_windows_is_warned_on_the_distribution_row() {
+    let mut config = Config::default();
+    config
+        .git_backend
+        .operations
+        .set(OperationFamily::Status, OperationBackend::Wsl);
+    let ready = WslStatus::Ready {
+        distro: "Ubuntu".into(),
+        git_version: "2.43.0".into(),
+    };
+    let rows = page_with(&config, Some(ready));
+    let distro = rows
+        .iter()
+        .find(|r| r.key() == Some(WSL_DISTRO_KEY))
+        .unwrap();
+    assert_eq!(distro.warning.as_deref(), Some(t::WSL_MIXED.get()));
+}
+
+#[test]
+fn every_wsl_reason_has_its_text_and_the_distro_pick_writes_or_clears() {
+    for reason in [
+        WslUnavailableReason::NotWindows,
+        WslUnavailableReason::NotInstalled,
+        WslUnavailableReason::NoDistribution,
+        WslUnavailableReason::DistributionMissing {
+            name: "Arch".into(),
+        },
+        WslUnavailableReason::GitMissing { distro: "U".into() },
+        WslUnavailableReason::GitTooOld {
+            distro: "U".into(),
+            version: "2.17.1".into(),
+        },
+        WslUnavailableReason::HelperNotBuilt,
+        WslUnavailableReason::PathUnreachable {
+            path: r"\\server\share".into(),
+        },
+        WslUnavailableReason::Broken { detail: "x".into() },
+    ] {
+        assert!(!wsl_reason(&reason).is_empty(), "{reason:?}");
+    }
+    assert!(wsl_reason(&WslUnavailableReason::GitTooOld {
+        distro: "U".into(),
+        version: "2.17.1".into()
+    })
+    .contains("2.34"));
+    assert_eq!(
+        write_plan(WSL_DISTRO_KEY, " Debian ").unwrap(),
+        vec![(WSL_DISTRO_KEY, Some("Debian".to_string()))]
+    );
+    assert_eq!(
+        write_plan(WSL_DISTRO_KEY, "").unwrap(),
+        vec![(WSL_DISTRO_KEY, None)]
+    );
+    assert_eq!(
+        crate::settings::choice_labels::label(MAIN_KEY, "wsl"),
+        v::BACKEND_WSL.get()
+    );
+}
+
+#[test]
+fn the_repository_row_can_choose_git_in_wsl() {
+    let mut prefs = gitpoulpi_session::RepoPreferences::default();
+    set_repo_choice(&mut prefs, 3);
+    assert_eq!(prefs.git_backend.main, Some(BackendKind::Wsl));
+    match repo_row(&prefs).control {
+        Control::Choice { index, options } => {
+            assert_eq!(index, 3);
+            assert_eq!(options.len(), 4);
+        }
+        other => panic!("{other:?}"),
+    }
+    let fresh = gitpoulpi_session::RepoPreferences::default();
+    match repo_row(&fresh).control {
+        Control::Choice { options, .. } => {
+            assert_eq!(options.len(), if cfg!(windows) { 4 } else { 3 });
+        }
+        other => panic!("{other:?}"),
+    }
 }

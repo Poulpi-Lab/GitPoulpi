@@ -24,10 +24,10 @@
 //! its branch moved, and any reflog with an entry that names an object of `T`.
 //! `refs/stash` is never expired: its reflog *is* the stash list.
 
+use crate::exec::Pipe;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 
 use gitpoulpi_core::domain::rewrite::{
     PurgeBlocker, PurgeBlockerKind, PurgeOutcome, PurgeProgressSink, PurgeRequest, PurgeStatus,
@@ -46,9 +46,9 @@ type Set = HashSet<Oid>;
 /// stdout. stdin is written from its own thread, see `process::run_piped_stdin`.
 fn piped(root: &Path, args: &[&str], input: String) -> Result<String> {
     let mut child = read_git(root, args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stdin(Pipe::Piped)
+        .stdout(Pipe::Piped)
+        .stderr(Pipe::Piped)
         .spawn()
         .map_err(spawn_failed)?;
     let mut pipe = child.stdin.take().expect("stdin was piped");
@@ -171,7 +171,7 @@ fn worktrees(root: &Path) -> Vec<Worktree> {
     for line in text.lines() {
         if let Some(path) = line.strip_prefix("worktree ") {
             out.push(Worktree {
-                path: PathBuf::from(path),
+                path: crate::runner::host_path(path),
                 head: None,
                 detached: false,
                 bare: false,

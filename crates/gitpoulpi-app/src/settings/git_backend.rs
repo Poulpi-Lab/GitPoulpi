@@ -7,9 +7,18 @@
 //! the search find them); the buttons, the notes and the locked rows are
 //! built here and placed by [`page_rows`] (or a frontend's own splice, the
 //! way the terminal UI's `git_backend_fields` does it).
+//!
+//! **Git in WSL** (Windows only) is a third choice in every row. It is
+//! offered only where it can run: off Windows it is not listed (a config
+//! naming it, synced from a Windows machine, still shows it, with the
+//! reason); on Windows the WSL distribution row says what the last check
+//! found ([`super::Facts::wsl_status`]: the distribution and its git, or why
+//! not); the choice is offered once that check found it usable, and a pick
+//! of it while it is unavailable is refused with the reason ([`refusal`]).
 
 use super::{Action, Btn, Control, PoolCtx, Row, Target};
 use gitpoulpi_config::{BackendKind, Config, OperationBackend, OperationFamily};
+use gitpoulpi_core::domain::{WslStatus, WslUnavailableReason, GIT_MIN_VERSION};
 use gitpoulpi_i18n::msg::settings_backend as t;
 
 /// A button of the page.
@@ -23,6 +32,8 @@ pub enum GbButton {
 
 /// The main backend's key.
 pub const MAIN_KEY: &str = "git_backend.main";
+/// The WSL distribution's key.
+pub const WSL_DISTRO_KEY: &str = "git_backend.wsl_distro";
 /// The older key the main backend replaces (still read).
 pub const LEGACY_KEY: &str = "general.default_backend";
 
@@ -121,39 +132,79 @@ pub fn reason(family: OperationFamily) -> Option<&'static str> {
     )
 }
 
+/// The text of why git in WSL cannot be used, in the interface language.
+pub fn wsl_reason(reason: &WslUnavailableReason) -> String {
+    let (major, minor) = GIT_MIN_VERSION;
+    match reason {
+        WslUnavailableReason::NotWindows => t::WSL_NOT_WINDOWS.get().to_string(),
+        WslUnavailableReason::NotInstalled => t::WSL_NOT_INSTALLED.get().to_string(),
+        WslUnavailableReason::NoDistribution => t::WSL_NO_DISTRIBUTION.get().to_string(),
+        WslUnavailableReason::DistributionMissing { name } => t::wsl_distribution_missing(name),
+        WslUnavailableReason::GitMissing { distro } => t::wsl_git_missing(distro),
+        WslUnavailableReason::GitTooOld { distro, version } => {
+            t::wsl_git_too_old(distro, version, format!("{major}.{minor}"))
+        }
+        WslUnavailableReason::HelperNotBuilt => t::WSL_HELPER_NOT_BUILT.get().to_string(),
+        WslUnavailableReason::PathUnreachable { path } => t::wsl_path_unreachable(path),
+        WslUnavailableReason::Broken { detail } => t::wsl_broken(detail),
+    }
+}
+
+/// Whether git in WSL is offered as a choice: on Windows, once a check found
+/// it usable (not while the first check runs: a pick must not race it).
+fn wsl_offered(status: Option<&WslStatus>) -> bool {
+    BackendKind::Wsl.unsupported_here().is_none() && matches!(status, Some(WslStatus::Ready { .. }))
+}
+
+/// Why picking `value` for one of this page's keys is refused (`None`: it
+/// is not): git in WSL while it is unavailable here.
+pub fn refusal(key: &str, value: &str, status: Option<&WslStatus>) -> Option<String> {
+    if key == WSL_DISTRO_KEY || value != BackendKind::Wsl.as_str() {
+        return None;
+    }
+    match status {
+        Some(WslStatus::Unavailable(reason)) => Some(t::wsl_unavailable(wsl_reason(reason))),
+        _ if BackendKind::Wsl.unsupported_here().is_some() => Some(t::wsl_unavailable(wsl_reason(
+            &WslUnavailableReason::NotWindows,
+        ))),
+        _ => None,
+    }
+}
+
 /// The main backend row.
-fn main_row(config: &Config) -> Row {
+fn main_row(config: &Config, status: Option<&WslStatus>) -> Row {
     let main = config.git_backend_main();
+    let kinds: Vec<BackendKind> = BackendKind::ALL
+        .iter()
+        .copied()
+        .filter(|k| *k != BackendKind::Wsl || wsl_offered(status) || *k == main)
+        .collect();
     Row::global(
         t::MAIN.get(),
         MAIN_KEY,
         Control::Choice {
-            options: BackendKind::ALL.iter().map(|k| k.as_str().into()).collect(),
-            index: BackendKind::ALL
-                .iter()
-                .position(|k| *k == main)
-                .unwrap_or(0),
+            options: kinds.iter().map(|k| k.as_str().into()).collect(),
+            index: kinds.iter().position(|k| *k == main).unwrap_or(0),
         },
     )
     .with_help(t::MAIN_HELP.get())
 }
 
 /// The row of a both-capable family.
-fn family_row(config: &Config, family: OperationFamily) -> Option<Row> {
+fn family_row(config: &Config, family: OperationFamily, status: Option<&WslStatus>) -> Option<Row> {
     let key = family.config_key()?;
     let now = config.git_backend.operations.get(family);
+    let choices: Vec<OperationBackend> = OperationBackend::ALL
+        .iter()
+        .copied()
+        .filter(|c| *c != OperationBackend::Wsl || wsl_offered(status) || *c == now)
+        .collect();
     let mut row = Row::global(
         label(family),
         key,
         Control::Choice {
-            options: OperationBackend::ALL
-                .iter()
-                .map(|c| c.as_str().into())
-                .collect(),
-            index: OperationBackend::ALL
-                .iter()
-                .position(|c| *c == now)
-                .unwrap_or(0),
+            options: choices.iter().map(|c| c.as_str().into()).collect(),
+            index: choices.iter().position(|c| *c == now).unwrap_or(0),
         },
     );
     if let Some(note) = note(family) {
@@ -162,14 +213,58 @@ fn family_row(config: &Config, family: OperationFamily) -> Option<Row> {
     Some(row)
 }
 
-/// The choice rows (the main backend and every both-capable family), for
-/// the pool.
+/// The WSL distribution row (Windows, or a config that names git in WSL):
+/// the setting, with what the last check found under it, and a warning when
+/// the index operations are split between git in WSL and Windows.
+fn wsl_row(config: &Config, status: Option<&WslStatus>) -> Option<Row> {
+    let uses = config.git_backend.uses_wsl() || config.git_backend_main() == BackendKind::Wsl;
+    if BackendKind::Wsl.unsupported_here().is_some()
+        && !uses
+        && config.git_backend.wsl_distro.is_empty()
+    {
+        return None;
+    }
+    let found = match status {
+        Some(WslStatus::Ready {
+            distro,
+            git_version,
+        }) => t::wsl_ready(distro, git_version),
+        Some(WslStatus::Unavailable(reason)) => t::wsl_unavailable(wsl_reason(reason)),
+        None => t::WSL_CHECKING.get().to_string(),
+    };
+    let mut row = Row::global(
+        t::WSL_DISTRO.get(),
+        WSL_DISTRO_KEY,
+        Control::Text(config.git_backend.wsl_distro.clone()),
+    )
+    .with_help(&format!(
+        "{found}
+{}",
+        t::WSL_DISTRO_HELP.get()
+    ));
+    if let (true, Some(WslStatus::Unavailable(reason))) = (uses, status) {
+        row.warning = Some(t::wsl_unavailable(wsl_reason(reason)));
+    } else if gitpoulpi_config::mixes_wsl(
+        config.git_backend_main(),
+        &config.git_backend.operations,
+        None,
+    ) {
+        row.warning = Some(t::WSL_MIXED.get().to_string());
+    }
+    Some(row)
+}
+
+/// The choice rows (the main backend, the WSL distribution, every
+/// both-capable family), for the pool.
 pub fn pool_rows(cx: &PoolCtx) -> Vec<Row> {
-    std::iter::once(main_row(cx.config))
+    let status = cx.facts.wsl_status(&cx.config.git_backend.wsl_distro);
+    let status = status.as_ref();
+    std::iter::once(main_row(cx.config, status))
+        .chain(wsl_row(cx.config, status))
         .chain(
             OperationFamily::BOTH
                 .iter()
-                .filter_map(|f| family_row(cx.config, *f)),
+                .filter_map(|f| family_row(cx.config, *f, status)),
         )
         .collect()
 }
@@ -302,6 +397,13 @@ pub fn clears(key: &str, value: &str) -> bool {
 /// new key is the one in force); a family's Inherit removes its key (the
 /// default is never written). `None`: not a key of this page.
 pub fn write_plan(key: &str, value: &str) -> Option<Vec<(&'static str, Option<String>)>> {
+    if key == WSL_DISTRO_KEY {
+        let value = value.trim();
+        return Some(vec![(
+            WSL_DISTRO_KEY,
+            (!value.is_empty()).then(|| value.to_string()),
+        )]);
+    }
     if key == MAIN_KEY {
         return Some(vec![
             (MAIN_KEY, Some(value.to_string())),
@@ -320,15 +422,22 @@ pub fn write_plan(key: &str, value: &str) -> Option<Vec<(&'static str, Option<St
 /// own main backend, "(inherited)" first.
 pub fn repo_row(prefs: &gitpoulpi_session::RepoPreferences) -> Row {
     use gitpoulpi_i18n::msg::{settings_git, settings_value as v};
-    let options = vec![
+    let mut options = vec![
         settings_git::INHERITED.get().to_string(),
         v::COUNT_LIBGIT2.get().to_string(),
         v::COUNT_SYSTEM_GIT.get().to_string(),
     ];
+    // Git in WSL where it can run, or when this repository already chose it.
+    if BackendKind::Wsl.unsupported_here().is_none()
+        || prefs.git_backend.main == Some(BackendKind::Wsl)
+    {
+        options.push(v::BACKEND_WSL.get().to_string());
+    }
     let index = match prefs.git_backend.main {
         None => 0,
         Some(BackendKind::Libgit2) => 1,
         Some(BackendKind::SystemGit) => 2,
+        Some(BackendKind::Wsl) => 3,
     };
     Row::repo(
         settings_git::DEFAULT_BACKEND.get(),
@@ -344,6 +453,7 @@ pub fn set_repo_choice(prefs: &mut gitpoulpi_session::RepoPreferences, index: us
     prefs.git_backend.main = match index {
         1 => Some(BackendKind::Libgit2),
         2 => Some(BackendKind::SystemGit),
+        3 => Some(BackendKind::Wsl),
         _ => None,
     };
 }

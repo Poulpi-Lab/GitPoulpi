@@ -42,7 +42,7 @@ pub struct TraceStep {
 pub enum CallPart {
     /// Work done in the daemon's process by `backend` (`git2`: libgit2).
     InProcess { backend: String, ms: u64 },
-    /// A process: its kind (`system git`), arguments and duration.
+    /// A process: its kind (`system git` or `wsl`), arguments and duration.
     Process { kind: String, args: String, ms: u64 },
     /// Served from the daemon's read cache.
     Cache,

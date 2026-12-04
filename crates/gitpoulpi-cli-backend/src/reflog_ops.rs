@@ -55,7 +55,7 @@ fn log_file(repo: &RepoRef, refname: &str) -> Result<PathBuf> {
         &repo.root,
         &["rev-parse", "--git-path", &format!("logs/{refname}")],
     )?;
-    let path = PathBuf::from(out.trim());
+    let path = crate::runner::host_path(out.trim());
     Ok(if path.is_absolute() {
         path
     } else {

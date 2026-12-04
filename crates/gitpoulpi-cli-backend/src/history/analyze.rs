@@ -8,10 +8,10 @@
 //! only a conflict resolution introduced is seen; identical content is one
 //! blob however many paths and commits hold it.
 
+use crate::exec::{GitChild as Child, Pipe};
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
-use std::process::{Child, Stdio};
 
 use gitpoulpi_core::domain::rewrite::{
     BlobRow, BlobState, DeletedRow, FolderRow, RewritePhase, RewriteProgress, RewriteProgressSink,
@@ -122,9 +122,9 @@ fn sizes(root: &Path, ids: &[Oid], tick: Tick<'_>) -> Result<HashMap<Oid, (u64, 
     ];
     let mut child = Reaper(
         read_git(root, &args)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stdin(Pipe::Piped)
+            .stdout(Pipe::Piped)
+            .stderr(Pipe::Null)
             .spawn()
             .map_err(spawn_failed)?,
     );
@@ -215,8 +215,8 @@ fn changes(
     }
     let mut child = Reaper(
         read_git(root, &args)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stdout(Pipe::Piped)
+            .stderr(Pipe::Null)
             .spawn()
             .map_err(spawn_failed)?,
     );

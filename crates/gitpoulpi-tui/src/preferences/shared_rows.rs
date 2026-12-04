@@ -107,6 +107,12 @@ impl Facts for TuiFacts<'_> {
     fn mcp_bind_in_force(&self, _config: &Config) -> String {
         self.0.mcp_bind_in_force()
     }
+
+    /// Never waits: the first call starts a background check and answers
+    /// `None` ("checking"); the rows show the result once it is there.
+    fn wsl_status(&self, distro: &str) -> Option<gitpoulpi_core::domain::WslStatus> {
+        gitpoulpi_cli_backend::wsl::status_cached(distro)
+    }
 }
 
 impl From<shared::Row> for Field {

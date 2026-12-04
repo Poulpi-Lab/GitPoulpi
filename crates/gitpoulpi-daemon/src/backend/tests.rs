@@ -20,7 +20,11 @@ fn choices(main: BackendKind, forced: &[(OperationFamily, OperationBackend)]) ->
     for (family, choice) in forced {
         assert!(operations.set(*family, *choice), "{family:?} has a choice");
     }
-    GlobalChoices { main, operations }
+    GlobalChoices {
+        main,
+        operations,
+        ..Default::default()
+    }
 }
 
 fn router(source: &Arc<FixedSource>) -> RoutedBackend {
@@ -78,8 +82,8 @@ fn a_forced_family_goes_to_the_forced_backend_and_the_others_inherit() {
 fn the_kind_picks_the_implementation_of_that_kind() {
     let source = Arc::new(FixedSource::new(GlobalChoices::default()));
     let backend = router(&source);
-    assert_eq!(backend.slot(BackendKind::Libgit2).name(), "git2");
-    assert_eq!(backend.slot(BackendKind::SystemGit).name(), "system");
+    assert_eq!(backend.slot(BackendKind::Libgit2, "").name(), "git2");
+    assert_eq!(backend.slot(BackendKind::SystemGit, "").name(), "system");
 }
 
 #[test]
@@ -97,6 +101,7 @@ fn a_family_only_system_git_implements_is_always_system_git() {
     *source.repo.lock().unwrap() = Some(GitBackendConfig {
         main: Some(BackendKind::Libgit2),
         operations: OperationBackends::default(),
+        ..Default::default()
     });
     let backend = router(&source);
     for family in OperationFamily::LOCKED {
@@ -181,6 +186,7 @@ fn a_repository_override_wins_over_the_global_choices() {
     *source.repo.lock().unwrap() = Some(GitBackendConfig {
         main: Some(BackendKind::SystemGit),
         operations: OperationBackends::default(),
+        ..Default::default()
     });
     let backend = router(&source);
     assert_eq!(
@@ -293,4 +299,91 @@ fn every_routed_call_leaves_its_route_tag() {
         gitpoulpi_core::route_tag::take().map(|t| (t.family, t.backend)),
         Some(("refs", "libgit2"))
     );
+}
+
+/// Git in WSL is a third slot: one backend per distribution (the
+/// repository's own `wsl_distro` first), its calls tagged `wsl`, and the
+/// locked families follow a WSL main. The test's factory serves the helper
+/// in process (Unix), so the routing is exercised off Windows too.
+#[cfg(unix)]
+#[test]
+fn git_in_wsl_is_its_own_slot_per_distribution_and_tagged_wsl() {
+    let repo = repo();
+    let r = repo.repo_ref();
+    let made = Arc::new(Mutex::new(Vec::<String>::new()));
+    let seen = Arc::clone(&made);
+    let source = Arc::new(FixedSource::new(GlobalChoices {
+        main: BackendKind::Libgit2,
+        operations: {
+            let mut o = OperationBackends::default();
+            o.set(OperationFamily::Log, OperationBackend::Wsl);
+            o
+        },
+        wsl_distro: "Ubuntu".into(),
+    }));
+    let backend = router(&source).with_wsl(Box::new(move |distro| {
+        seen.lock().unwrap().push(distro.to_string());
+        Arc::new(SystemGitBackend::with_runner(Arc::new(
+            gitpoulpi_cli_backend::wsl::WslRunner::in_process(),
+        )))
+    }));
+    let _ = gitpoulpi_core::route_tag::take();
+    let log = backend.log(&r, &LogOptions::default()).unwrap();
+    assert!(!log.nodes.is_empty());
+    assert_eq!(
+        gitpoulpi_core::route_tag::take().map(|t| (t.family, t.backend)),
+        Some(("log", "wsl"))
+    );
+    backend.log(&r, &LogOptions::default()).unwrap();
+    assert_eq!(*made.lock().unwrap(), ["Ubuntu"], "one backend, kept");
+    // The repository's own distribution wins.
+    *source.repo.lock().unwrap() = Some(GitBackendConfig {
+        wsl_distro: "Debian".into(),
+        ..Default::default()
+    });
+    backend.log(&r, &LogOptions::default()).unwrap();
+    assert_eq!(*made.lock().unwrap(), ["Ubuntu", "Debian"]);
+    // A WSL main takes the families only a git program does.
+    source.set(GlobalChoices {
+        main: BackendKind::Wsl,
+        ..Default::default()
+    });
+    *source.repo.lock().unwrap() = None;
+    backend.stashes(&r).unwrap();
+    assert_eq!(
+        backend.last(),
+        Some((OperationFamily::Refs, BackendKind::Wsl))
+    );
+    assert_eq!(
+        backend.kind_for(Some(&r), OperationFamily::Merge),
+        BackendKind::Wsl
+    );
+    assert_eq!(backend.name(), "wsl");
+}
+
+/// Off Windows (no test factory), a `wsl` choice synced from a Windows
+/// machine is answered by system git.
+#[cfg(not(windows))]
+#[test]
+fn off_windows_a_wsl_choice_is_answered_by_system_git() {
+    let repo = repo();
+    let r = repo.repo_ref();
+    let source = Arc::new(FixedSource::new(GlobalChoices {
+        main: BackendKind::Wsl,
+        ..Default::default()
+    }));
+    let backend = router(&source);
+    backend.status(&r).unwrap();
+    assert_eq!(
+        backend.last(),
+        Some((OperationFamily::Status, BackendKind::Wsl))
+    );
+    assert_eq!(backend.name(), "system");
+}
+
+/// A `--backend` flag cannot say `wsl`: a WSL main in the settings reads as
+/// `system` in that vocabulary and is not taken for a pin.
+#[test]
+fn a_wsl_main_is_not_mistaken_for_a_backend_flag() {
+    assert_eq!(BackendKind::Wsl.legacy(), DefaultBackend::System);
 }

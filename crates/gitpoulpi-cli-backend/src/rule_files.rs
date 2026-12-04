@@ -28,7 +28,8 @@ fn resolve(repo: &RepoRef, kind: RuleKind, file: Option<&str>) -> Result<(String
         Some(f) if f.replace('\\', "/") == kind.local_file() => {
             let name = kind.local_file().trim_start_matches(".git/");
             let path = run(&repo.root, &["rev-parse", "--git-path", name])?;
-            return Ok((kind.local_file().to_string(), repo.root.join(path.trim())));
+            let path = crate::runner::host_path(path.trim());
+            return Ok((kind.local_file().to_string(), repo.root.join(path)));
         }
         Some(f) => normalize(f)?,
     };

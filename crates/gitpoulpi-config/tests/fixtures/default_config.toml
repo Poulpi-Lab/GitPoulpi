@@ -145,6 +145,9 @@ push_group_preflight = true
 merge_fast_forward = "never"
 commit_graph_maintenance = true
 
+[git_backend]
+wsl_distro = ""
+
 [git_backend.operations]
 repository = "inherit"
 status = "inherit"

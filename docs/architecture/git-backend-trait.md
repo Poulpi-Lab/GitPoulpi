@@ -26,14 +26,97 @@ still hand those cases to system git; the families libgit2 does not implement
 family in the `routed!` block (the impl does not compile without it), and a
 new libgit2-native operation a family that is not locked. A locked family
 goes to a kind that runs a git program (`BackendKind::is_git_program`): the
-main backend when it is one, else system git, so another git-program kind
-(git inside WSL on Windows) plugs in as one more `BackendKind` /
-`OperationBackend` word plus a slot in `RoutedBackend::slot`, with no change to
-the file format. Every routed call records a `gitpoulpi_core::route_tag::RouteTag`
-(family id, kind id) on the calling thread for code that times git calls to
-read with `route_tag::take()`. The contract suite
-also runs against a router with half the families forced the other way
+main backend when it is one (system git or git in WSL), else system git. Every
+routed call records a `gitpoulpi_core::route_tag::RouteTag` (family id, kind id:
+`libgit2`, `system-git`, `wsl`) on the calling thread for code that times git
+calls to read with `route_tag::take()`. The contract suite also runs against a
+router with half the families forced the other way
 (`crates/gitpoulpi-daemon/tests/contract_routed.rs`).
+
+## Git in WSL: one implementation, another place to run git
+
+`BackendKind::Wsl` (Windows only) is not a third implementation: it is
+`SystemGitBackend::with_runner(WslRunner)`. Every git command of
+`gitpoulpi-cli-backend` is built by `process::git` / `git_async`; with no runner
+it is the local process it always was (`exec::GitCommand::Local`, a plain
+`std::process::Command`), with a runner it is a `runner::GitRequest` (arguments,
+working directory, variables to set and remove, which pipes) run by
+`runner::GitRunner::spawn`, which hands back stdin/stdout/stderr and an exit
+status in the shape of `std::process::Child`. So every operation, its parsing and
+its typed errors exist once.
+
+- **How the runner reaches a free function.** The operations only receive a
+  repository root. `SystemGitBackend` makes its runner current for each call: a
+  thread-local scope in every synchronous trait method (`runner::enter`), a
+  task-local one around every async method (`runner::scope_async`); the
+  innermost wins, so a local backend's call inside a WSL call stays local.
+  Within one call git is only started on the calling thread or the calling
+  future (helper threads only move bytes): a new operation that starts git from
+  a thread of its own must carry the runner there. Process-wide caches of git
+  facts (`git_version`, the LFS config fast path) ask the runner first;
+  `tuning::builtin_fsmonitor` is cached per kind of git. The kept
+  `cat-file --batch-command` (`kept.rs`) is started like any command, so
+  through the runner, and is replaced when a request comes under another
+  runner (or none); its calls are traced as `wsl, kept running`.
+- **One `wsl.exe` per daemon and distribution** (`RoutedBackend` keeps one WSL
+  slot per `git_backend.wsl_distro`, made on first use). It runs our helper
+  (`cli-backend/src/wsl/helper_main.rs`, standard library only) which reads
+  binary frames (`wsl/frame.rs`: `SPAWN` with argv, cwd, env, pipes; `STDIN`,
+  `STDIN_CLOSE`, `KILL`; back `STDOUT`, `STDERR`, `EXIT`, `SPAWN_ERROR`) and
+  runs each git in its own session (`setsid`: a process group to kill, and no
+  controlling terminal, so a prompt fails instead of stopping the process),
+  concurrently. A broken pipe fails the
+  waiting calls and the next command starts a new `wsl.exe` (a failed start is
+  retried after 5 s); when the daemon ends the pipe closes and the helper kills
+  what still runs.
+- **The helper** is built by `cli-backend/build.rs` with `rustc` alone for
+  `x86_64-unknown-linux-musl` (static, linked by the toolchain's `rust-lld`),
+  embedded in the Windows build and copied to
+  `~/.cache/gitpoulpi/wsl-helper-<hash>` on first use. Chosen over a POSIX `sh`
+  loop, which cannot multiplex several processes' binary stdin/stdout/stderr
+  over one pipe, and over Perl or Python, which not every distribution has. A
+  Windows build without that target still builds and reports `HelperNotBuilt`.
+- **Paths** (`wsl/paths.rs`): `C:\x` <-> `/mnt/c/x` (the automount root asked
+  once with `wslpath -u C:\`), `\\wsl.localhost\<distro>\x` / `\\wsl$\...` <->
+  `/x`; another distribution or a share is `WslUnavailableReason::PathUnreachable`.
+  Arguments are mapped only when an argument is wholly an absolute Windows path
+  (or `--opt=<path>`), never the value after `-m` nor the values `git config`
+  and `git remote` write (the config is shared with Windows tools; a `--file`
+  is still mapped); `-c key=value` values (except a `url.*.insteadOf`) and
+  variables have the Windows paths inside them mapped (a helper program, a key
+  file, `GIT_INDEX_FILE`, the rebase todo). Paths git prints are mapped back
+  where the backend parses them (`runner::host_path`: `rev-parse` dirs,
+  `worktree list`, `--git-path`, `lfs.storage`, `.git` files of worktrees), and
+  `/mnt/<drive>/` paths in messages for reading.
+- **Traps handled**: Git for Windows's `core.autocrlf`/`core.eol` (system or
+  global config, invisible to git in WSL) are handed over as git in WSL's
+  *system* config (`GIT_CONFIG_SYSTEM`, a file that includes `/etc/gitconfig`
+  first) for working trees on a Windows drive, so WSL's own and the repository's
+  config still win and both gits see the same files. The index records
+  different stat data on each side, so a repository split between WSL and a
+  Windows kind re-hashes every file on each switch: `gitpoulpi_config::mixes_wsl`
+  drives a Settings warning and one log warning per repository; and the commands
+  that trust those details without a refresh (`reset --keep`, `read-tree -m -u`,
+  `sparse-checkout`) refuse files as "not uptodate", so `process::git` runs
+  `update-index -q --refresh` before them under a runner. A remote URL that is
+  a Windows path would be read as an ssh host (`C:`): every network command gets
+  `-c url.<WSL path>.insteadOf=<Windows path>` (and the `file:///C:/` form Git
+  LFS derives) for each such `remote.*.url`/`pushurl` (`windows_remote_urls`). Hooks run in
+  Linux, LFS needs `git-lfs` in the distribution (the probe goes through the
+  runner), SSH uses the distribution's keys and agent.
+- **Errors** are typed: `Error::WslUnavailable { reason }` (not installed, no
+  distribution, distribution missing, git missing or older than 2.34, helper not
+  built, path unreachable, helper broken), carried inside the `io::Error` of a
+  failed spawn (`runner::RunnerUnavailable`) and turned typed by
+  `process::spawn_failed`.
+- **Tests**: `crates/gitpoulpi-cli-backend/tests/contract_wsl.rs` runs the whole
+  contract suite through the runner: on Linux/macOS over the real helper loop
+  served in process (no path translation), on Windows against real WSL when
+  `GITPOULPI_TEST_WSL` is set (the fixtures are made by Git for Windows, so
+  that run also covers sharing a repository between the two sides; the checks
+  a shared repository cannot pass are skipped with their reason, `cross_side`).
+  Path mapping, framing and detection parsers have unit tests on every
+  platform.
 
 ## Capability matrix (`Git2Backend`)
 

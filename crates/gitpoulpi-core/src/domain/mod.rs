@@ -37,6 +37,7 @@ mod tuning;
 mod ui_control;
 mod undo;
 mod worktree;
+mod wsl;
 
 pub use amend::{parse_git_date, CommitAmend, GitDate, ResolvedAmend};
 pub use branch_sync::{
@@ -167,3 +168,4 @@ pub use worktree::{
     is_generated_worktree_name, worktree_generated_name, worktree_id, worktree_name_after_branch,
     worktree_safe, Worktree,
 };
+pub use wsl::{WslStatus, WslUnavailableReason, GIT_MIN_VERSION};

@@ -355,7 +355,8 @@ status = "libgit2"            # absent or "inherit": the main backend
 
 | Key | Default | Values and effect |
 |---|---|---|
-| `git_backend.main` | unset (libgit2) | `libgit2` (in process, no process for most reads; it still hands what it cannot do exactly like git to the `git` program) or `system-git` (the installed `git`). The older words `git2` and `system` are accepted. |
+| `git_backend.main` | unset (libgit2) | `libgit2` (in process, no process for most reads; it still hands what it cannot do exactly like git to the `git` program), `system-git` (the installed `git`) or `wsl` (git inside a WSL distribution, Windows only, see [Git in WSL](#git-in-wsl)). The older words `git2` and `system` are accepted. |
+| `git_backend.wsl_distro` | `""` | The WSL distribution `wsl` runs git in, as `wsl --list` names it; empty: WSL's default distribution. A repository's own value wins. |
 | `git_backend.operations.repository` | `"inherit"` | Opening and creating repositories (no repository yet, so a repository's own choice does not apply). |
 | `git_backend.operations.status` | `"inherit"` | Status and the rebase state. libgit2 still uses `git` in an LFS repository and while a rebase is in progress. |
 | `git_backend.operations.log` | `"inherit"` | The Log, commit messages and stats, reflog, mailmap names. libgit2 still uses `git` for a path-filtered log. The total commit count is `log.commit_count`. |
@@ -373,18 +374,49 @@ status = "libgit2"            # absent or "inherit": the main backend
 | `git_backend.operations.config` | `"inherit"` | The repository's git config, its SSH command, remote URLs (a remote with no URL yet uses `git`). |
 | `git_backend.operations.snapshots` | `"inherit"` | The undo history's snapshots; the undo history itself tries libgit2 first whatever is chosen. |
 
-Each `git_backend.operations.*` key takes `inherit`, `libgit2` or `system-git`.
-Network operations, checkout, merge, rebase, cherry-pick and revert, stash,
-worktrees, submodules, history rewrite, Git LFS, patches, file history, patch-id
-equivalence, adding/renaming/removing remotes, conflict resolution, sparse
-checkout, ignore/attribute edits and recovery have no key: only `git` does them
-(Settings lists them grayed, with the reason). The words are an enum, not a
-switch, so another implementation can be added later without changing what an
-existing file means.
+Each `git_backend.operations.*` key takes `inherit`, `libgit2`, `system-git` or
+`wsl` (Windows only). Network operations, checkout, merge, rebase, cherry-pick
+and revert, stash, worktrees, submodules, history rewrite, Git LFS, patches, file
+history, patch-id equivalence, adding/renaming/removing remotes, conflict
+resolution, sparse checkout, ignore/attribute edits and recovery have no key: only
+a `git` program does them (Settings lists them grayed, with the reason). They use
+the main backend when it is a git program (`system-git` or `wsl`), else
+`system-git`.
+
+`gitpoulpi config set` refuses `wsl` off Windows; a file that names it (synced from
+a Windows machine) still loads, and there system git does that work. The
+`--backend` flag knows only `git2` and `system`.
 
 A repository overrides these in its `repo-state.toml` (`[preferences.git_backend]`,
 same shape). Strongest first: the repository's choice for the operation, the
 repository's `main`, the global choice for the operation, the global `main`.
+
+### Git in WSL
+
+`wsl` runs git inside a Linux distribution of the Windows Subsystem for Linux. It
+needs WSL, a distribution, and git 2.34 or newer in it; otherwise each operation
+sent there fails with a message saying what is missing, and Settings does not
+offer the choice. GitPoulpi starts one `wsl.exe` per distribution for all its git
+commands (starting `wsl.exe` costs far more than most git commands), running a
+small helper it copies to `~/.cache/gitpoulpi/` in the distribution on first use.
+WSL 1 and WSL 2 distributions both work: GitPoulpi only talks to `wsl.exe`. For a
+repository on a Windows drive, WSL 1 is usually the faster of the two for git (it
+reads the drive directly, where WSL 2 goes through a file-sharing layer); for a
+repository inside the distribution's own file system, WSL 2 is.
+
+| Topic | What happens |
+|---|---|
+| Paths | Windows paths become WSL paths and back: `C:\x` is `/mnt/c/x`, `\\wsl.localhost\<distro>\x` (or `\\wsl$\...`) is `/x` in that distribution. A repository inside another distribution, or on a network share, cannot be reached. |
+| Line endings | Git for Windows usually sets `core.autocrlf` in its own config, which git in WSL does not read. For a working tree on a Windows drive, GitPoulpi hands git in WSL the Windows `core.autocrlf` and `core.eol` as its system config, so both see the same files; your WSL `~/.gitconfig` and the repository's own config still win. |
+| File modes | On a Windows drive files show as executable to Linux; repositories made by Git for Windows have `core.filemode = false`, which git in WSL follows. A repository made by git in WSL on a Windows drive gets the same answer from git itself. |
+| One side per repository | Git for Windows and git in WSL record different file details in the index, so after one refreshes it the other re-reads every file. Keep a repository on one side: Settings and the log warn when a repository's index operations are split between the two. |
+| Remotes and config | Values written to the repository's config keep their spelling, so Windows tools can still use them: a remote added as `C:\x\repo.git` stays so, and git in WSL reaches it through a URL rewrite GitPoulpi hands it for each network command (Git LFS's `file:///C:/...` form too). Other config values holding Windows paths (a credential helper or hook command, a signing key, an `lfs.url`) are not translated. |
+| Index refresh | Before the commands that trust the index's file details without checking them (`reset`, `read-tree`, `sparse-checkout`), GitPoulpi refreshes the index for git in WSL, so details Git for Windows recorded do not make it refuse a file as modified. |
+| Worktrees | A worktree created by git in WSL records Linux paths in its `.git` file, which Windows tools cannot follow (and the other way round). |
+| Reftable | A repository using the reftable format needs git 2.45 or newer in the distribution. |
+| Credentials | Git in WSL uses the credential helper of its own config. To share Git for Windows's Credential Manager, set in WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. A repository's own sign-in set in GitPoulpi still applies, its program paths translated. |
+| SSH | The distribution's own `ssh`, keys and agent. A key file on a Windows drive is usually refused by ssh there (its permissions look too open). |
+| Hooks, LFS, signing | Hooks run in Linux (with Linux tools); Git LFS needs `git-lfs` installed in the distribution; signing uses the distribution's `gpg` or ssh. |
 
 ## `[[integrations]]` (hosting and issue trackers)
 
@@ -630,7 +662,7 @@ What the Activity Log's "Application" tab shows and "Copy diagnostics" quotes. D
 | `log.max_file_unit` | `"auto"` | The unit Settings shows the size in: `mib`, `gib` (1024 MiB) or `auto`. Display only: the size is always `max_file_mb` MiB, 1 to 1024. |
 | `log.timings` | `true` | The Activity Log's Git operations tab shows how long each operation took (`Push - 123 ms`: open a repository, refresh, fetch, pull, push, commit, checkout, merge, rebase, stash, clone). The durations are measured by the window, from the request to the daemon's answer, so they include the IPC round trip. Off hides the durations and the entries for successful operations. Failures are always listed. |
 | `log.extended` | `false` | "Use extended logging": the Git operations tab also lists the background operations (the periodic refresh that polls the status, auto-fetch) with their durations. They are always written to the application log at `debug` level. |
-| `log.git_timings` | `false` | "Show git timings in the Activity Log": every git call of the window is listed with the backend that ran it (`git2`: libgit2, with system git behind it for what libgit2 does not do; `system`: system git), each git process with its arguments and duration, the time in process, the operation it belongs to and the round trip. Each call is a line of the application log (the Activity Log's Application tab); the Git operations tab gets one entry per action (its calls) and one per refresh after an action (the time from the action's answer to the repaint, split into the wait, the reads and the drawing, then each read). A process's duration runs to the start of the next one, so it includes reading its output. Applies live. |
+| `log.git_timings` | `false` | "Show git timings in the Activity Log": every git call of the window is listed with the backend that ran it (`git2`: libgit2, with system git behind it for what libgit2 does not do; `system`: system git; `wsl`: git in WSL), each git process with the git that ran it (`system git` or `wsl`), its arguments and duration, the time in process, the operation it belongs to and the round trip. Each call is a line of the application log (the Activity Log's Application tab); the Git operations tab gets one entry per action (its calls) and one per refresh after an action (the time from the action's answer to the repaint, split into the wait, the reads and the drawing, then each read). A process's duration runs to the start of the next one, so it includes reading its output. Applies live. |
 | `log.commit_count` | `"system-git"` | How the status line's `loaded / total` learns the total. `"system-git"` runs `git rev-list --count` (one process, fastest on a normal machine: git reads the commit-graph file). `"libgit2"` counts in-process with a libgit2 revwalk and spawns nothing: pick it where starting a process is slow; on 50,000 commits it takes about 200 ms in the background instead of 12 ms, but no process is started. `"off"` never counts: the bar shows only the loaded commits. Applies live. A path-filtered count always uses system git. |
 | `log.use_mailmap` | `true` | Show each author as the repository's `.mailmap` (and `mailmap.file`) names them in the Log, in blame and in file history: the daemon asks git for `%aN`/`%aE` (the system backend) or applies the same files itself (the libgit2 backend), so the answer is identical. The stored commits are not changed and nothing is rewritten. Searching the Log by author matches the names as shown. Applies live; the Log re-reads within its 2 s poll. |
 

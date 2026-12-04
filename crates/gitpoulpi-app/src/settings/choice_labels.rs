@@ -46,6 +46,7 @@ fn keyed(key: &str, raw: &str) -> Option<M> {
         (key, raw) if key.starts_with("git_backend.") => match raw {
             "system-git" => v::COUNT_SYSTEM_GIT,
             "libgit2" => v::COUNT_LIBGIT2,
+            "wsl" => v::BACKEND_WSL,
             "inherit" => gitpoulpi_i18n::msg::settings_backend::INHERIT,
             _ => return None,
         },

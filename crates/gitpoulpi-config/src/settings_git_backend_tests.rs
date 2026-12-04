@@ -172,3 +172,34 @@ fn set_and_unset_in_file_round_trip_a_choice_and_reset_it() {
     crate::unset_in_file(&path, "git_backend.main").unwrap();
     assert!(crate::unset_in_file(&path, "git_backend.nope").is_err());
 }
+
+#[test]
+fn git_in_wsl_is_written_only_on_windows_and_read_everywhere() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    std::fs::write(&path, "").unwrap();
+    let main = crate::set_in_file(&path, "git_backend.main", "wsl");
+    let family = crate::set_in_file(&path, "git_backend.operations.status", "wsl");
+    let distro = crate::set_in_file(&path, "git_backend.wsl_distro", "Debian");
+    assert!(distro.is_ok(), "{distro:?}");
+    if cfg!(windows) {
+        assert!(main.is_ok(), "{main:?}");
+        assert!(family.is_ok(), "{family:?}");
+    } else {
+        // Refused with the reason, the file untouched.
+        let err = main.unwrap_err().to_string();
+        assert!(err.contains("only available on Windows"), "{err}");
+        assert!(family.is_err());
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(!text.contains("main"), "{text}");
+    }
+    // A file written on Windows still reads here.
+    let settings = resolve(
+        Some("[git_backend]\nmain = \"wsl\"\nwsl_distro = \"Debian\"\n"),
+        &[],
+        None,
+    );
+    assert_eq!(settings.config().git_backend_main(), BackendKind::Wsl);
+    assert_eq!(settings.config().git_backend.wsl_distro, "Debian");
+    assert!(LIVE_KEYS.contains(&"git_backend.wsl_distro"));
+}

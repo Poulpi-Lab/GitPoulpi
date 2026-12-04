@@ -237,7 +237,7 @@ pub(super) fn storage_dir(root: &Path, common_dir: &Path) -> PathBuf {
         .filter(|v| !v.is_empty());
     match configured {
         Some(p) => {
-            let p = PathBuf::from(p);
+            let p = crate::runner::host_path(&p);
             if p.is_absolute() {
                 p
             } else {

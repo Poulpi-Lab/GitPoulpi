@@ -18,7 +18,13 @@
 //!
 //! The process runs in the repository's common git directory, never in a
 //! working tree: on Windows a process's current directory cannot be deleted,
-//! and a linked worktree must stay removable. `git check-attr --stdin` and
+//! and a linked worktree must stay removable.
+//!
+//! It is started like any other git command, so under a runner
+//! (`crate::runner`, git in WSL) it runs there: the names it is asked about
+//! are object ids and paths inside the repository, the same for both sides.
+//! A process started for one runner (or for none) is replaced when a request
+//! comes under another. `git check-attr --stdin` and
 //! `git check-ignore --stdin` are not kept: both cache the `.gitattributes`
 //! / `.gitignore` files they read, which an edit in the working tree makes
 //! stale.
@@ -26,8 +32,9 @@
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, ChildStdout, Stdio};
 use std::sync::{Arc, Mutex, OnceLock};
+
+use crate::exec::{GitChild, Pipe};
 use std::time::{Duration, Instant};
 
 /// How long a kept process waits for its next request before it is stopped.
@@ -39,11 +46,23 @@ const BATCH_COMMAND: (u32, u32) = (2, 36);
 /// What a recorded call of a kept process is called (`log.git_timings`).
 pub const KEPT_KIND: &str = "system git, kept running";
 
+/// [`KEPT_KIND`] for a kept process git in WSL runs.
+pub const KEPT_WSL_KIND: &str = "wsl, kept running";
+
+/// Which runner a process belongs to: `None` for this machine, else the
+/// runner's identity (one per WSL distribution) and its kind.
+type RunnerId = Option<(usize, &'static str)>;
+
+fn current_runner() -> RunnerId {
+    crate::runner::current().map(|r| (Arc::as_ptr(&r) as *const () as usize, r.kind()))
+}
+
 struct Proc {
-    child: Child,
-    stdin: ChildStdin,
-    stdout: BufReader<ChildStdout>,
+    child: GitChild,
+    stdin: Box<dyn Write + Send>,
+    stdout: BufReader<Box<dyn Read + Send>>,
     last: Instant,
+    runner: RunnerId,
 }
 
 impl Drop for Proc {
@@ -237,16 +256,20 @@ fn ask(repo_root: &Path, names: &[String], with_contents: bool) -> Option<Vec<An
     if s.holds > 0 {
         return None;
     }
+    let runner = current_runner();
+    if s.proc.as_ref().is_some_and(|p| p.runner != runner) {
+        s.proc = None;
+    }
     for attempt in 0..2 {
         if s.proc.is_none() {
-            s.proc = Some(start(&key)?);
+            s.proc = Some(start(&key, runner)?);
         }
         let began = Instant::now();
         let proc = s.proc.as_mut()?;
         match exchange(proc, names, with_contents) {
             Ok(answers) => {
                 proc.last = Instant::now();
-                record(names, with_contents, began.elapsed());
+                record(names, with_contents, began.elapsed(), runner);
                 return Some(answers);
             }
             Err(_) => {
@@ -262,11 +285,11 @@ fn ask(repo_root: &Path, names: &[String], with_contents: bool) -> Option<Vec<An
     None
 }
 
-fn start(key: &Path) -> Option<Proc> {
+fn start(key: &Path, runner: RunnerId) -> Option<Proc> {
     let mut child = crate::process::git(key, &["cat-file", "--batch-command"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stdin(Pipe::Piped)
+        .stdout(Pipe::Piped)
+        .stderr(Pipe::Null)
         .spawn()
         .ok()?;
     let stdin = child.stdin.take()?;
@@ -276,6 +299,7 @@ fn start(key: &Path) -> Option<Proc> {
         stdin,
         stdout,
         last: Instant::now(),
+        runner,
     })
 }
 
@@ -331,13 +355,17 @@ fn exchange(
 }
 
 /// Puts a kept-process call in the recording `log.git_timings` reads.
-fn record(names: &[String], with_contents: bool, took: Duration) {
+fn record(names: &[String], with_contents: bool, took: Duration, runner: RunnerId) {
     let verb = if with_contents { "contents" } else { "info" };
     let line = match names {
         [one] => format!("cat-file --batch-command: {verb} {one}"),
         many => format!("cat-file --batch-command: {verb} x{}", many.len()),
     };
-    crate::process::record_kept(line, took);
+    let kind = match runner {
+        Some((_, "wsl")) => KEPT_WSL_KIND,
+        _ => KEPT_KIND,
+    };
+    crate::process::record_kept(line, took, kind);
 }
 
 fn start_reaper() {
@@ -369,6 +397,13 @@ mod tests {
     use gitpoulpi_core::domain::{BlobSource, Oid, RepoRef};
     use gitpoulpi_testkit::FixtureRepoBuilder;
 
+    /// The pool is process-wide and `stop_all` stops every slot: the tests
+    /// that start kept processes run one at a time.
+    fn serial() -> std::sync::MutexGuard<'static, ()> {
+        static SERIAL: Mutex<()> = Mutex::new(());
+        SERIAL.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     fn fixture() -> (gitpoulpi_testkit::FixtureRepo, RepoRef, Oid) {
         let fixture = FixtureRepoBuilder::new()
             .unwrap()
@@ -386,6 +421,7 @@ mod tests {
     /// second read is 2 (the one-off `cat-file -s` and `cat-file blob`).
     #[test]
     fn one_kept_process_answers_many_reads_and_stops_on_demand() {
+        let _serial = serial();
         if !crate::process::git_at_least(BATCH_COMMAND.0, BATCH_COMMAND.1) {
             return; // an old git: the one-off path, covered everywhere else
         }
@@ -429,6 +465,7 @@ mod tests {
     /// A kept process that died is replaced on the next request.
     #[test]
     fn a_dead_kept_process_is_started_again() {
+        let _serial = serial();
         if !crate::process::git_at_least(BATCH_COMMAND.0, BATCH_COMMAND.1) {
             return;
         }
@@ -447,6 +484,37 @@ mod tests {
         }
         let again = info(&repo.root, &[name]).expect("a fresh process answered");
         assert_eq!(again[0].as_ref().unwrap().kind, "commit");
+        stop(&repo.root);
+    }
+
+    /// Under a runner (git in WSL; here its helper served in process) the
+    /// kept reader is started through it, answers the same, and replaces
+    /// the one started without it. Falsified: with `current_runner()`
+    /// returning `None`, the local process answers and no call is `wsl`.
+    #[cfg(unix)]
+    #[test]
+    fn a_kept_reader_runs_through_the_current_runner() {
+        let _serial = serial();
+        if !crate::process::git_at_least(BATCH_COMMAND.0, BATCH_COMMAND.1) {
+            return;
+        }
+        let (_fixture, repo, head) = fixture();
+        let path = std::path::Path::new("a.txt");
+        let source = BlobSource::Commit(head);
+        enable();
+        let local = crate::content::read_blob(&repo, path, &source).unwrap();
+        let runner: Arc<dyn crate::runner::GitRunner> =
+            Arc::new(crate::wsl::WslRunner::in_process());
+        let _scope = crate::runner::enter(Some(runner));
+        let (through, calls) = crate::process::recording_spawns(|| {
+            crate::content::read_blob(&repo, path, &source).unwrap()
+        });
+        assert_eq!(format!("{local:?}"), format!("{through:?}"));
+        assert!(
+            calls.iter().any(|c| c.kind == KEPT_WSL_KIND),
+            "the kept reader under the runner: {calls:?}"
+        );
+        assert!(running(&repo.root));
         stop(&repo.root);
     }
 

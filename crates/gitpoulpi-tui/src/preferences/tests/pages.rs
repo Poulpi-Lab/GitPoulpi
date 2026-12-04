@@ -271,6 +271,8 @@ fn every_pooled_row_is_placed_on_a_page() {
             pool.contains(&key)
                 // Dev mode only: built when `general.dev_mode` is on.
                 || matches!(key, "ui.git_terms_english" | "ui.launcher_build")
+                // Windows only (git in WSL), unless a config names it.
+                || (key == "git_backend.wsl_distro" && !cfg!(windows))
                 || cfg!(not(feature = "full")),
             "{key} is in a page table but nothing builds it"
         );

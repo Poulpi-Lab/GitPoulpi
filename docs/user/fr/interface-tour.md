@@ -296,7 +296,10 @@ Le volet de droite suit la sélection dans le Log.
   replier** et **Tous les fichiers** (`a`).
 - **Fichiers unstaged** et **Fichiers staged**, chacun avec un compteur et un
   bouton **Stage de tout** ou **Unstage de tout**. Survolez une ligne pour son
-  bouton **Stage fichier** ou **Unstage fichier**.
+  bouton **Stage fichier** ou **Unstage fichier**. Les deux zones se partagent
+  la hauteur à parts égales, quel que soit leur contenu, si bien que **Fichiers staged**
+  ne bouge pas quand des fichiers vont et viennent ; chacune défile pour son compte.
+  Cliquez sur un titre pour replier sa zone : l'autre prend la place.
 - Le **formulaire de commit** en bas : **Amender le commit précédent**,
   **Composer les commits avec l'IA** (quand l'IA est activée), le **Résumé** avec un
   compteur de caractères et le bouton `✦`, la **Description**, et le bouton

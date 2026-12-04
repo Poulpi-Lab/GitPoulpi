@@ -320,7 +320,10 @@ El panel derecho sigue a la selección del Log.
   todos los archivos** (`a`).
 - **Archivos unstaged** y **Archivos staged**, cada uno con un recuento y
   un botón **Stage todo** o **Unstage todo**. Pasa el puntero
-  sobre una fila para ver su botón **Stage** o **Unstage**.
+  sobre una fila para ver su botón **Stage** o **Unstage**. Las dos cajas se
+  reparten la altura a partes iguales, tengan lo que tengan, así que **Archivos staged**
+  no se mueve mientras los archivos van y vienen; cada una se desplaza por su cuenta.
+  Haz clic en un título para plegar su caja: la otra ocupa el espacio.
 - El **formulario de commit** abajo: **Modificar el commit anterior**, **Componer
   commits con IA** (cuando la IA está activada), el **Resumen** con un contador de
   caracteres y el botón `✦`, la **Descripción** y el botón **Commit de cambios**.

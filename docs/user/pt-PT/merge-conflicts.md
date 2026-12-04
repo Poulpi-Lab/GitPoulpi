@@ -109,6 +109,12 @@ de ficheiros em conflito; abra manualmente o ficheiro seguinte.
 
 ![Depois de Guardar e marcar resolvido: o aviso diz "Merge em curso, 1 ficheiro em conflito", o orbit.rs passou para Ficheiros staged e o logo.bin é o único ficheiro que resta em Ficheiros unstaged, marcado com um ! vermelho](../images/conflict-file-resolved.png)
 
+Enquanto um merge está parado (em conflitos, ou depois de `git merge --no-commit`),
+o campo da mensagem de commit contém a mensagem de merge do git, como
+`Merge branch 'feature'`, pronta a editar. Só é preenchido quando o campo está
+vazio: uma mensagem que escreveu é mantida. Abortar o merge limpa a mensagem se
+não lhe tocou.
+
 Quando já não resta nenhum ficheiro, o aviso oferece **Commit do merge** (ou **Continuar**
 para um cherry-pick, um revert ou um rebase) e **Abortar merge**, que pergunta
 primeiro: repõe HEAD, o índice e a cópia de trabalho onde estavam.

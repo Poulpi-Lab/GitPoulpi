@@ -312,7 +312,10 @@ Il pannello destro segue la selezione nel Log.
   **Vedi tutti i file** (`a`).
 - **File non in stage** e **File in stage**, ognuno con un conteggio e un pulsante
   **Stage di tutto** o **Unstage di tutto**. Passa il mouse su una riga per il suo
-  pulsante **Stage del file** o **Unstage del file**.
+  pulsante **Stage del file** o **Unstage del file**. I due riquadri si dividono
+  l'altezza in parti uguali, qualunque cosa contengano, così **File in stage** resta
+  al suo posto mentre i file vanno e vengono; ognuno scorre per conto suo. Fai clic
+  su un titolo per comprimere il suo riquadro: l'altro prende lo spazio.
 - Il **modulo di commit** in basso: **Modifica il commit precedente**, **Componi
   commit con l'IA** (quando l'IA è attiva), il **Riepilogo** con un contatore di
   caratteri e il pulsante `✦`, la **Descrizione** e il pulsante **Commit delle

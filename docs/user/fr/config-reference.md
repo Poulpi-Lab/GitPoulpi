@@ -48,7 +48,7 @@ titre de la section.
 | Un autre dossier | `GITPOULPI_CONFIG_DIR=<dir>` déplace tout le dossier de configuration (les fichiers, `sessions/`, les fichiers de port du démon) : une installation portable, un test, ou un agent tenu à l'écart de vos propres paramètres. |
 | Priorité | valeur par défaut intégrée, puis `config.toml` (`tui.toml` pour les clés qu'il possède), puis la variable `GITPOULPI_*`, puis une option de ligne de commande. La plus haute l'emporte. Une valeur erronée (un choix mal orthographié dans le fichier, une variable incorrecte) est une erreur, jamais ignorée en silence. |
 | Variables | Mettez la clé en majuscules et remplacez les points par des tirets bas : `general.auto_prune` devient `GITPOULPI_GENERAL_AUTO_PRUNE`. Seulement pour les clés que GitPoulpi lit réellement (pas celles marquées *non utilisées* plus bas, ni les listes comme `ui.log_columns_hidden`). |
-| Options | `--backend git2\|system` remplace `general.default_backend` pour un démon que cette commande démarre. |
+| Options | `--backend git2\|system` fixe le moteur Git principal (`git_backend.main`) d'un démon que cette commande démarre, quoi que disent les fichiers. |
 | Jetons et clés | Jamais dans ce fichier. Les jetons d'hébergeurs et les clés d'API de l'IA vont dans l'assistant d'identifiants de votre système (Git Credential Manager, libsecret / `pass`, Keychain) ; le fichier ne contient qu'une référence (`token_ref`). Sans assistant, l'enregistrement d'un jeton échoue avec un message et le jeton ne dure que pour la session. |
 
 ```
@@ -72,7 +72,7 @@ fermeture des Paramètres).
 
 | Clé | Défaut | Valeurs et effet |
 |---|---|---|
-| `general.default_backend` | `"git2"` | `git2` (libgit2, avec repli sur le programme `git` pour le stage, le merge, le rebase, le stash et le réseau) ou `system` (le `git` installé seulement). Un démon en cours garde son moteur : **redémarrez-le** (`gitpoulpi daemon restart`). |
+| `general.default_backend` | `"git2"` | L'ancienne orthographe du moteur Git principal : `git2` ou `system`. Toujours lue quand `git_backend.main` n'est pas défini (et sa variable ou `--backend` l'emportent toujours sur un `git_backend.main` du fichier). Les Paramètres écrivent `git_backend.main` et retirent cette clé. Voir [`[git_backend]`](#git_backend-quelle-implémentation-fait-le-travail-de-git). |
 | `general.auto_stash` | `"ask"` | Quand des modifications locales bloquent un checkout, un pull, un merge ou un rebase : `ask` (une boîte de dialogue dans la TUI ; la CLI et MCP échouent et nomment `--autostash`), `always` (stash, exécution, pop) ou `never` (refuser). Voir [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | L'auto-stash prend aussi les fichiers non suivis. |
 | `general.initial_commits_in_graph` | `5000` | Commits que le Log charge d'abord (au moins 500). Plus élevé coûte de la mémoire et du temps de dessin sur les énormes dépôts. |
@@ -90,6 +90,7 @@ fermeture des Paramètres).
 | `general.keep_submodules_up_to_date` | `false` | Après un checkout ou un pull, `git submodule update --init --recursive` quand un sous-module n'est plus aligné. Voir [Sous-modules](submodules.md). |
 | `general.default_branch_name` | `"main"` | Première branche d'un dépôt créé avec Init ; vide laisse git décider. Ne renomme rien. |
 | `general.delete_orig_files_after_merge` | `false` | Après un merge abouti, supprime les fichiers de sauvegarde `*.orig`. |
+| `general.optimistic_display` | `false` | « Afficher tout de suite les changements de refs » : la suppression, le renommage, la création ou le fast-forward d'une branche et la création, le déplacement ou la suppression d'un tag montrent aussitôt leur résultat attendu (la pastille retirée, déplacée ou ajoutée, en italique comme en attente) jusqu'à l'arrivée des vraies refs ; une action qui échoue est annulée et la ligne d'état le dit. Une action sur une ref en attente est refusée, avec la raison, jusque-là. S'applique immédiatement. |
 | `general.remember_tabs` | `true` | Rouvre les onglets de la dernière session. Désactivé, un lancement dans un dépôt n'ouvre que ce dépôt, et un lancement hors d'un dépôt n'ouvre que l'Accueil. **Redémarrage.** |
 | `general.radar_enabled` | `true` | Le [Radar](radar.md) : son onglet, ses commandes de palette, `Alt+R` et sa récupération en arrière-plan. Désactivé, tout cela est masqué et rien n'est récupéré pour lui. S'applique immédiatement ; absent d'un build sans la fonctionnalité `radar`. |
 | `general.startup_tab_in_repo` | `"current-repo"` | L'onglet sur lequel s'ouvre un démarrage lorsque le dossier de lancement se trouve dans un dépôt: `"current-repo"` (l'onglet de ce dépôt, ouvert si besoin), `"last"` (l'onglet actif à la dernière fermeture), `"home"` ou `"radar"`. Un dépôt donné avec `--repo` ouvre toujours son propre onglet. `"last"` vaut Accueil avec `remember_tabs` désactivé ou si rien n'est mémorisé ; `"radar"` vaut Accueil si le Radar est désactivé ou absent du build. Lu une seule fois au démarrage ; demande un redémarrage. |
@@ -332,14 +333,62 @@ L'éditeur de conflits de merge ([Résoudre les conflits de merge](merge-conflic
 | `git.pull_mode` | `"merge"` | Ce que fait Pull (bouton, `Ctrl+G p`, `Git : Pull`) : `merge` (fast-forward quand possible), `ff_only`, `rebase`. Toujours passé explicitement à git. L'ancien `fetch_all` se lit comme `merge`. |
 | `git.push_behavior` | `"direct"` | `direct` pousse vers le distant par défaut ; `ask` montre d'abord le menu des distants. |
 | `git.push_group_preflight` | `true` | Avant de pousser une branche vers plusieurs distants, vérifie d'abord chaque cible (`ls-remote`, plus un fetch de ce distant seulement quand il diffère), pour qu'un problème sur un distant suivant soit trouvé avant le premier push. |
+| `git.commit_graph_maintenance` | `true` | Tient à jour le fichier commit-graph de git (`objects/info/commit-graph`, le seul fichier que libgit2 lit aussi) de chaque dépôt ouvert : le démon l'écrit avec `git commit-graph write --reachable --changed-paths` quand il manque ou qu'une pointe de branche n'y figure pas (nouveaux commits, un fetch), quelques secondes après une requête pour le dépôt, en basse priorité, une écriture à la fois, jamais par-dessus le verrou d'un autre programme. Respecte `core.commitGraph = false`. `false` : GitPoulpi ne l'écrit jamais. Activé par défaut parce que git lui-même tient ce fichier par défaut (`gc.writeCommitGraph`) et que c'est un cache, pas un réglage : rien ne change dans votre configuration. S'applique immédiatement. |
 | `git.merge_fast_forward` | `"never"` | Ce que fait un merge que vous lancez (menu de la branche, glisser-déposer, palette, `gitpoulpi merge`) quand la branche pourrait avancer en fast-forward : `never` crée toujours un commit de merge (`--no-ff`), `allowed` fait un fast-forward quand c'est possible (le comportement par défaut de git, `merge.ff` s'applique), `only` fait un fast-forward ou refuse. Le choix propre à un dépôt (Paramètres > Options de merge, `merge_fast_forward` dans son `repo-state.toml`) l'emporte ; les options `--ff`, `--no-ff` et `--ff-only` de la CLI l'emportent sur les deux. Appliqué à chaud. |
 | `git.default_encoding` | `"utf-8"` | Encodage du texte qui **n'est pas** de l'UTF-8 valide (contenus de fichiers, blame, diffs, messages de commit sans en-tête `encoding`) : tout libellé WHATWG (`windows-1252`, `shift_jis`, ...). Affichage seulement ; le stage ne réencode jamais. Un dépôt peut le remplacer. |
 | `git.lfs_enabled` | `true` | Afficher et piloter Git LFS. Un dépôt peut le remplacer. Voir [Git LFS](lfs.md). |
 | `git.lfs_autofix_filters` | `true` | Avant un pull ou un push d'un dépôt qui utilise LFS, installe ses filtres LFS / hook pre-push (`git lfs install --local`, ce dépôt seulement) quand ils manquent. Voir [Git LFS](lfs.md). |
-| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *Non utilisées* : les `core.autocrlf` / `core.eol` d'un dépôt sont des paramètres propres à git, modifiés dans Paramètres > Git et encodage (ou `gitpoulpi repo-config`). |
+| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *Non utilisées* : les `core.autocrlf` / `core.eol` d'un dépôt sont des paramètres propres à git, modifiés dans Paramètres > Git et encodage (ou `gitpoulpi repo-config`). Il en va de même pour `core.fsmonitor` et `core.untrackedCache` (les interrupteurs de la page écrivent `true` ou retirent la clé). |
 | `credentials.https_mode` | `"credential_helper"` | Authentification HTTPS pour fetch, pull, push, clone : `credential_helper` (celui de git), `prompt` (ignore les assistants ; git demande dans un terminal, il échoue donc dans le démon d'arrière-plan), `none` (distants publics seulement). Les anciennes valeurs `encrypted_file` se lisent comme `credential_helper`. |
 | `ssh.key_type` | `"ed25519"` | Type créé par *Générer une paire de clés* : `ed25519`, `rsa` (4096 bits) ou `ecdsa` (NIST P-256) ; le fichier est `gitpoulpi_<type>`. |
 | `ssh.private_key_path`, `ssh.public_key_path` | non défini | Enregistrés par *Générer une paire de clés*. Quand `ssh.private_key_path` est défini, fetch, pull, push et clone lancent git avec `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes` ; `ssh.public_key_path` fait la même chose (ssh choisit la clé correspondante de l'agent) quand le chemin privé est vide. Un `GIT_SSH_COMMAND`/`GIT_SSH` dans l'environnement ou un `core.sshCommand` dans la configuration git (l'épingle par dépôt, `gitpoulpi ssh-command set --key`) l'emporte. Lus avant chaque transfert, si bien que les modifications s'appliquent au suivant. |
+
+## `[git_backend]` (quelle implémentation fait le travail de git)
+
+Paramètres > **Moteur Git**. En direct : le démon les lit à chaque requête, donc un
+changement s'applique à l'opération suivante sans redémarrage (une option `--backend`
+avec laquelle le démon a été démarré l'emporte toujours pour le moteur principal).
+
+```toml
+[git_backend]
+main = "system-git"           # absent: general.default_backend, else libgit2
+
+[git_backend.operations]
+status = "libgit2"            # absent or "inherit": the main backend
+```
+
+| Clé | Défaut | Valeurs et effet |
+|---|---|---|
+| `git_backend.main` | non défini (libgit2) | `libgit2` (dans le processus, aucun processus pour la plupart des lectures ; il confie toujours au programme `git` ce qu'il ne sait pas faire exactement comme git) ou `system-git` (le `git` installé). Les anciens mots `git2` et `system` sont acceptés. |
+| `git_backend.operations.repository` | `"inherit"` | Ouvrir et créer des dépôts (il n'y a pas encore de dépôt, donc le choix propre à un dépôt ne s'applique pas). |
+| `git_backend.operations.status` | `"inherit"` | Le statut et l'état du rebase. libgit2 utilise toujours `git` dans un dépôt LFS et pendant un rebase en cours. |
+| `git_backend.operations.log` | `"inherit"` | Le Log, les messages et statistiques des commits, le reflog, les noms du mailmap. libgit2 utilise toujours `git` pour un log filtré par chemin. Le nombre total de commits relève de `log.commit_count`. |
+| `git_backend.operations.diff` | `"inherit"` | Les diffs. libgit2 utilise toujours `git` pour les diffs de l'arbre de travail et de l'index dans un dépôt LFS. |
+| `git_backend.operations.blame` | `"inherit"` | Le blame. |
+| `git_backend.operations.files` | `"inherit"` | Contenus de fichiers, listes d'arbres, recherche dans l'arbre, listes de pointeurs LFS. |
+| `git_backend.operations.refs` | `"inherit"` | Listes de branches, tags, distants, stashs, worktrees et sous-modules ; résolution de révisions, bases de merge, avance/retard. |
+| `git_backend.operations.conflicts` | `"inherit"` | Listes et stages des conflits, prédiction des conflits. Une fois qu'il y a des conflits, leur liste et le merge à 3 voies d'un fichier utilisent `git`. |
+| `git_backend.operations.stage` | `"inherit"` | Stage, unstage, abandon des modifications. Les hunks et les lignes, et tout ce qui se passe dans un dépôt LFS, utilisent `git`. |
+| `git_backend.operations.commit` | `"inherit"` | Commit. Avec des hooks de commit, ou pour terminer un merge, un cherry-pick ou un revert, libgit2 confie le commit à `git`. |
+| `git_backend.operations.branches` | `"inherit"` | Créer, renommer, supprimer, définir l'upstream, fast-forward. Le fast-forward de la branche courante, et tout ce qui se passe dans un dépôt LFS, utilisent `git`. |
+| `git_backend.operations.tags` | `"inherit"` | Créer, supprimer, annoter, déplacer des tags. |
+| `git_backend.operations.reset` | `"inherit"` | Reset : seul `soft` est fait par libgit2 ; `mixed` et `hard` utilisent toujours `git`. |
+| `git_backend.operations.reword` | `"inherit"` | Reword et amend. |
+| `git_backend.operations.config` | `"inherit"` | La configuration git du dépôt, sa commande SSH, les URL des distants (un distant encore sans URL utilise `git`). |
+| `git_backend.operations.snapshots` | `"inherit"` | Les instantanés de l'historique d'annulation ; l'historique d'annulation lui-même essaie d'abord libgit2, quel que soit le choix. |
+
+Chaque clé `git_backend.operations.*` accepte `inherit`, `libgit2` ou `system-git`.
+Les opérations réseau, le checkout, le merge, le rebase, le cherry-pick et le revert, le stash,
+les worktrees, les sous-modules, la réécriture d'historique, Git LFS, les patchs, l'historique d'un fichier, l'équivalence
+par patch-id, l'ajout, le renommage et la suppression de distants, la résolution des conflits, le checkout
+partiel, les modifications d'ignore et d'attributs et la récupération n'ont pas de clé : seul `git` les fait
+(les Paramètres les listent en grisé, avec la raison). Ces mots forment une énumération, pas un
+interrupteur : une autre implémentation pourra être ajoutée plus tard sans changer le sens d'un
+fichier existant.
+
+Un dépôt les remplace dans son `repo-state.toml` (`[preferences.git_backend]`,
+même forme). Du plus fort au plus faible : le choix du dépôt pour l'opération, le `main` du
+dépôt, le choix global pour l'opération, le `main` global.
 
 ## `[[integrations]]` (hébergeurs et suivi de tickets)
 
@@ -588,7 +637,8 @@ Ce qu'affiche l'onglet « Application » du Journal d'activité et ce que cite
 | `log.max_file_unit` | `"auto"` | L'unité dans laquelle les Paramètres affichent la taille : `mib`, `gib` (1024 Mio) ou `auto`. Affichage seulement : la taille est toujours de `max_file_mb` Mio, de 1 à 1024. |
 | `log.timings` | `true` | L'onglet Opérations Git du Journal d'activité montre la durée de chaque opération (`Push - 123 ms` : ouverture d'un dépôt, actualisation, fetch, pull, push, commit, checkout, merge, rebase, stash, clone). Les durées sont mesurées par la fenêtre, de la requête à la réponse du démon, et incluent donc l'aller-retour IPC. Désactivé, il masque les durées et les entrées des opérations réussies. Les échecs sont toujours listés. |
 | `log.extended` | `false` | « Journalisation étendue » : l'onglet Opérations Git liste aussi les opérations en arrière-plan (l'actualisation périodique qui interroge le statut, l'auto-fetch) avec leur durée. Elles sont toujours écrites dans le journal de l'application au niveau `debug`. |
-| `log.commit_count` | `"system-git"` | Comment le `chargés / total` de la ligne d'état obtient le total. `"system-git"` lance `git rev-list --count` (un processus, le plus rapide sur une machine normale : git lit le fichier commit-graph). `"libgit2"` compte dans le processus avec un revwalk libgit2 et ne lance rien : à choisir quand chaque processus en ligne de commande démarre lentement, typiquement parce qu'un antivirus avec analyse en temps réel inspecte chacun ; sur 50 000 commits, cela prend environ 200 ms en arrière-plan au lieu de 12 ms, mais aucun processus n'est lancé. `"off"` ne compte jamais : la ligne d'état n'affiche que les commits chargés. S'applique immédiatement. Un comptage filtré par chemin utilise toujours git système. |
+| `log.git_timings` | `false` | « Afficher les durées git dans le journal d'activité » : chaque appel git de la fenêtre est listé avec le moteur qui l'a exécuté (`git2` : libgit2, avec git système derrière lui pour ce que libgit2 ne fait pas ; `system` : git système), chaque processus git avec ses arguments et sa durée, le temps passé dans le processus, l'opération à laquelle il appartient et l'aller-retour. Chaque appel est une ligne du journal de l'application (l'onglet Application du Journal d'activité) ; l'onglet Opérations Git reçoit une entrée par action (ses appels) et une par actualisation après une action (le temps entre la réponse de l'action et le réaffichage, réparti entre l'attente, les lectures et le dessin, puis chaque lecture). La durée d'un processus court jusqu'au début du suivant, elle inclut donc la lecture de sa sortie. S'applique immédiatement. |
+| `log.commit_count` | `"system-git"` | Comment le `chargés / total` de la ligne d'état obtient le total. `"system-git"` lance `git rev-list --count` (un processus, le plus rapide sur une machine normale : git lit le fichier commit-graph). `"libgit2"` compte dans le processus avec un revwalk libgit2 et ne lance rien : à choisir là où démarrer un processus est lent ; sur 50 000 commits, cela prend environ 200 ms en arrière-plan au lieu de 12 ms, mais aucun processus n'est lancé. `"off"` ne compte jamais : la ligne d'état n'affiche que les commits chargés. S'applique immédiatement. Un comptage filtré par chemin utilise toujours git système. |
 | `log.use_mailmap` | `true` | Affiche chaque auteur sous le nom que le `.mailmap` du dépôt (et `mailmap.file`) lui donne, dans le Log, le blame et l'historique d'un fichier : le daemon demande `%aN`/`%aE` à git (backend système) ou applique lui-même les mêmes fichiers (backend libgit2), si bien que la réponse est identique. Les commits enregistrés ne changent pas et rien n'est réécrit. La recherche par auteur dans le Log porte sur les noms tels qu'affichés. S'applique immédiatement ; le Log relit dans le délai de son sondage de 2 s. |
 
 Les fichiers s'appellent `gitpoulpi-YYYY-MM-DD.log` et se trouvent dans le dossier d'état de l'OS (`~/.local/state/gitpoulpi/logs` sous Linux ; `<cache>\logs` sous Windows et macOS ; `<config>/cache/logs` avec `GITPOULPI_CONFIG_DIR`). Les jetons, mots de passe et en-têtes `Authorization` sont masqués avant toute écriture.
@@ -729,6 +779,7 @@ modifiez rarement.
 |---|---|---|
 | `[preferences] encoding` | Remplace `git.default_encoding` ici | Paramètres > Git et encodage |
 | `[preferences] lfs_enabled` | Remplace `git.lfs_enabled` ici | Paramètres > Git et encodage |
+| `[preferences.git_backend]` | `main` et `[preferences.git_backend.operations]` : les choix de moteur Git propres à ce dépôt, de la forme de [`[git_backend]`](#git_backend-quelle-implémentation-fait-le-travail-de-git) ; ils l'emportent sur les choix globaux | Paramètres > Git et encodage (**Moteur Git**, le principal) |
 | `[preferences] profile` | L'identifiant `[[profiles]]` qui signe les commits ici ; absent signifie `general.active_profile` | la liste déroulante de profils de la barre d'outils, **Dépôt : changer de profil...** |
 | `[preferences] autocrlf`, `eol` | *Pas encore utilisés* | Paramètres > Git et encodage |
 | `[preferences] push_after_commit` | Pousser la branche vers son amont après chaque commit (désactivé si absent) | Paramètres > Paramètres du dépôt > Commit |

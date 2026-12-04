@@ -112,6 +112,12 @@ suivant. `Ctrl+Z` (ou le bouton Annuler) reprend le dernier « marquer résolu�
 
 ![Après Enregistrer et marquer résolu : le bandeau indique « Merge en cours, 1 fichier en conflit », orbit.rs est passé dans Fichiers staged et logo.bin est le seul fichier restant dans Fichiers unstaged, marqué d'un ! rouge](../images/conflict-file-resolved.png)
 
+Tant qu'un merge est arrêté (sur des conflits, ou après `git merge --no-commit`),
+le champ du message de commit contient le message de merge de git, par exemple
+`Merge branch 'feature'`, prêt à être modifié. Il n'est rempli que si le champ est
+vide : un message que vous avez saisi est conservé. Abandonner le merge efface le
+message si vous n'y avez pas touché.
+
 Quand il ne reste aucun fichier, le bandeau propose **Commiter le merge** (ou
 **Continuer** pour un cherry-pick, un revert ou un rebase) et **Annuler le
 merge**, qui demande d'abord confirmation : il remet HEAD, l'index et l'arbre de

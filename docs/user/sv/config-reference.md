@@ -47,7 +47,7 @@ Avsnitten nedan anger vilken fil var och en finns i. Exempel som visar en tabell
 | En annan mapp | `GITPOULPI_CONFIG_DIR=<dir>` flyttar hela konfigurationsmappen (filerna, `sessions/`, daemonens portfiler): en portabel installation, ett test eller en agent som hålls borta från dina egna inställningar. |
 | Företräde | inbyggt standardvärde, sedan `config.toml` (`tui.toml` för nycklarna den äger), sedan variabeln `GITPOULPI_*`, sedan en kommandoradsflagga. Det högsta vinner. Ett felaktigt värde (ett felstavat val i filen, en dålig variabel) är ett fel, aldrig tyst ignorerat. |
 | Variabler | Versalisera nyckeln och gör punkter till understreck: `general.auto_prune` blir `GITPOULPI_GENERAL_AUTO_PRUNE`. Bara för nycklar som GitPoulpi faktiskt läser (inte de som nedan är markerade *används inte*, och inte listor som `ui.log_columns_hidden`). |
-| Flaggor | `--backend git2\|system` åsidosätter `general.default_backend` för en daemon som det kommandot startar. |
+| Flaggor | `--backend git2\|system` sätter huvudbackenden för git (`git_backend.main`) för en daemon som det kommandot startar, oavsett vad filerna säger. |
 | Token och nycklar | Aldrig i den här filen. Hosting-token och AI-API-nycklar går till din system-credential helper (Git Credential Manager, libsecret / `pass`, Keychain); filen innehåller bara en referens (`token_ref`). Utan helper misslyckas sparandet av en token med ett meddelande, och token gäller bara under sessionen. |
 
 ```
@@ -70,7 +70,7 @@ I tabellerna betyder **Omstart** att värdet läses vid start; allt annat gälle
 
 | Nyckel | Standard | Värden och effekt |
 |---|---|---|
-| `general.default_backend` | `"git2"` | `git2` (libgit2, med `git`-programmet som reserv för staging, merge, rebase, stash och nätverk) eller `system` (bara det installerade `git`). En körande daemon behåller sin backend: **starta om** den (`gitpoulpi daemon restart`). |
+| `general.default_backend` | `"git2"` | Den äldre stavningen av huvudbackenden för git: `git2` eller `system`. Läses fortfarande när `git_backend.main` inte är satt (och dess variabel eller `--backend` vinner fortfarande över en `git_backend.main` i filen). Inställningar skriver `git_backend.main` och tar bort den här nyckeln. Se [`[git_backend]`](#git_backend-vilken-implementation-som-gör-git-arbetet). |
 | `general.auto_stash` | `"ask"` | När lokala ändringar blockerar en checkout, pull, merge eller rebase: `ask` (en dialog i TUI:t; CLI och MCP misslyckas och namnger `--autostash`), `always` (stash, kör, pop) eller `never` (vägra). Se [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | Auto-stashen tar också med ospårade filer. |
 | `general.initial_commits_in_graph` | `5000` | Commits som Log laddar först (minst 500). Högre kostar minne och ritningstid på stora repositories. |
@@ -88,6 +88,7 @@ I tabellerna betyder **Omstart** att värdet läses vid start; allt annat gälle
 | `general.keep_submodules_up_to_date` | `false` | Efter en checkout eller pull, `git submodule update --init --recursive` när en submodul inte är i takt. Se [Submoduler](submodules.md). |
 | `general.default_branch_name` | `"main"` | Första gren i ett repository som skapas med Init; tomt låter git bestämma. Byter inte namn på något. |
 | `general.delete_orig_files_after_merge` | `false` | Efter en merge som lyckas, ta bort `*.orig`-säkerhetskopiorna. |
+| `general.optimistic_display` | `false` | ”Visa ref-ändringar direkt”: att ta bort, byta namn på, skapa eller snabbspola (fast-forward) en gren och att skapa, flytta eller ta bort en tagg visar direkt det väntade resultatet (pillen borttagen, flyttad eller tillagd, i kursiv som väntande) tills de verkliga refsen kommer; en åtgärd som misslyckas tas tillbaka och statusraden säger det. Till dess avvisas en åtgärd på en väntande ref, med orsaken. Gäller direkt. |
 | `general.remember_tabs` | `true` | Öppna förra sessionens flikar igen. När den är av öppnar en start i ett repository bara det repositoryt, och en start utanför ett repository öppnar bara Hem. **Omstart.** |
 | `general.radar_enabled` | `true` | [Radar](radar.md): dess flik, palettkommandon, `Alt+R` och dess hämtning i bakgrunden. Av döljer allt detta och inget hämtas för den. Gäller direkt; visas inte i ett bygge utan funktionen `radar`. |
 | `general.startup_tab_in_repo` | `"current-repo"` | Fliken som en start öppnar på när mappen den startar i ligger i ett repository: `"current-repo"` (det repositoryts flik, öppnad vid behov), `"last"` (fliken som var aktiv vid senaste avslutet), `"home"` eller `"radar"`. Ett repository som anges med `--repo` öppnar alltid sin egen flik. `"last"` blir Hem med `remember_tabs` av eller när inget är sparat; `"radar"` blir Hem när Radar är av eller saknas i bygget. Läses en gång vid start; kräver omstart. |
@@ -330,14 +331,62 @@ Merge-konfliktredigeraren ([Lösa merge-konflikter](merge-conflicts.md)). Instä
 | `git.pull_mode` | `"merge"` | Vad Pull (knappen, `Ctrl+G p`, `Git: Pull`) gör: `merge` (fast-forward när det går), `ff_only`, `rebase`. Skickas alltid uttryckligen till git. Det gamla `fetch_all` läses som `merge`. |
 | `git.push_behavior` | `"direct"` | `direct` pushar till standardremoten; `ask` visar remote-menyn först. |
 | `git.push_group_preflight` | `true` | Innan en gren pushas till flera remotes: kontrollera varje mål först (`ls-remote`, plus en fetch av den remoten bara när den skiljer sig), så att ett problem på en senare remote upptäcks före den första pushen. |
+| `git.commit_graph_maintenance` | `true` | Håller gits commit-graph-fil (`objects/info/commit-graph`, den enda fil som även libgit2 läser) för varje öppet repository aktuell: daemonen skriver den med `git commit-graph write --reachable --changed-paths` när den saknas eller när en grens spets inte finns i den (nya commits, en fetch), några sekunder efter en begäran för repositoryt, med låg prioritet, en skrivning i taget, aldrig över en annan skrivares lås. Respekterar `core.commitGraph = false`. `false`: GitPoulpi skriver den aldrig. På som standard eftersom git själv håller filen som standard (`gc.writeCommitGraph`) och den är en cache, inte en inställning: inget i din konfiguration ändras. Gäller direkt. |
 | `git.merge_fast_forward` | `"never"` | Vad en merge du startar (grenmenyn, dra och släpp, paletten, `gitpoulpi merge`) gör när grenen kunde fast-forwardas: `never` gör alltid en merge-commit (`--no-ff`), `allowed` gör fast-forward när det går (gits standard, `merge.ff` gäller), `only` gör fast-forward eller avvisar. Ett repositorys eget val (Inställningar > Alternativ för merge, `merge_fast_forward` i dess `repo-state.toml`) går före; CLI:ts `--ff`, `--no-ff` och `--ff-only` går före båda. Direkt. |
 | `git.default_encoding` | `"utf-8"` | Kodning för text som **inte** är giltig UTF-8 (filinnehåll, blame, diffar, commit-meddelanden utan `encoding`-huvud): vilken WHATWG-etikett som helst (`windows-1252`, `shift_jis`, ...). Bara visning; staging kodar aldrig om. Ett repository kan åsidosätta den. |
 | `git.lfs_enabled` | `true` | Visa och styr Git LFS. Ett repository kan åsidosätta den. Se [Git LFS](lfs.md). |
 | `git.lfs_autofix_filters` | `true` | Före en pull eller push av ett repository som använder LFS, installera dess LFS-filter / pre-push-hook (`git lfs install --local`, bara det här repositoryt) när de saknas. Se [Git LFS](lfs.md). |
-| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *Används inte*: ett repositorys `core.autocrlf` / `core.eol` är gits egna inställningar, som redigeras i Inställningar > Git & kodning (eller `gitpoulpi repo-config`). |
+| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *Används inte*: ett repositorys `core.autocrlf` / `core.eol` är gits egna inställningar, som redigeras i Inställningar > Git & kodning (eller `gitpoulpi repo-config`). Detsamma gäller `core.fsmonitor` och `core.untrackedCache` (sidans reglage skriver `true` eller tar bort nyckeln). |
 | `credentials.https_mode` | `"credential_helper"` | HTTPS-autentisering för fetch, pull, push, clone: `credential_helper` (gits), `prompt` (ignorera helpers; git frågar i en terminal, så det misslyckas i bakgrundsdaemonen), `none` (bara publika remotes). Gamla `encrypted_file`-värden läses som `credential_helper`. |
 | `ssh.key_type` | `"ed25519"` | Typen som *Generera nyckelpar* skapar: `ed25519`, `rsa` (4096 bitar), `ecdsa` (NIST P-256); filen är `gitpoulpi_<type>`. SSH självt använder alltid din ssh-agent och ssh-konfiguration. |
 | `ssh.private_key_path`, `ssh.public_key_path` | ej satt | Noteras av *Generera nyckelpar*. När `ssh.private_key_path` är satt kör fetch, pull, push och clone git med `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes`; `ssh.public_key_path` gör samma sak (ssh väljer den matchande agentnyckeln) när den privata sökvägen är tom. En `GIT_SSH_COMMAND`/`GIT_SSH` i miljön eller en `core.sshCommand` i gitkonfigurationen (den fastnålade per repository, `gitpoulpi ssh-command set --key`) vinner. Läses före varje överföring, så ändringar gäller nästa. |
+
+## `[git_backend]` (vilken implementation som gör git-arbetet)
+
+Inställningar > **Git-backend**. Direkt: daemonen läser dem vid varje begäran, så en
+ändring gäller nästa åtgärd utan omstart (en `--backend` som daemonen startades med
+vinner fortfarande för huvudbackenden).
+
+```toml
+[git_backend]
+main = "system-git"           # absent: general.default_backend, else libgit2
+
+[git_backend.operations]
+status = "libgit2"            # absent or "inherit": the main backend
+```
+
+| Nyckel | Standard | Värden och effekt |
+|---|---|---|
+| `git_backend.main` | inte satt (libgit2) | `libgit2` (i processen, ingen process för de flesta läsningar; det som den inte kan göra exakt som git lämnar den fortfarande till programmet `git`) eller `system-git` (det installerade `git`). De äldre orden `git2` och `system` accepteras. |
+| `git_backend.operations.repository` | `"inherit"` | Öppna och skapa repositoryn (det finns inget repository än, så ett repositorys eget val gäller inte). |
+| `git_backend.operations.status` | `"inherit"` | Status och rebase-läget. libgit2 använder fortfarande `git` i ett LFS-repository och medan en rebase pågår. |
+| `git_backend.operations.log` | `"inherit"` | Log, commit-meddelanden och -statistik, reflog, mailmap-namn. libgit2 använder fortfarande `git` för en log filtrerad på sökväg. Det totala antalet commits styrs av `log.commit_count`. |
+| `git_backend.operations.diff` | `"inherit"` | Diffar. libgit2 använder fortfarande `git` för diffar av arbetskatalogen och indexet i ett LFS-repository. |
+| `git_backend.operations.blame` | `"inherit"` | Blame. |
+| `git_backend.operations.files` | `"inherit"` | Filinnehåll, trädlistningar, sökning i trädet, listor över LFS-pekare. |
+| `git_backend.operations.refs` | `"inherit"` | Listor över grenar, taggar, remotes, stashar, worktrees och submoduler; revisionsuppslag, merge-baser, före/efter. |
+| `git_backend.operations.conflicts` | `"inherit"` | Konfliktlistor och -steg, konfliktförutsägelse. När det väl finns konflikter använder listningen av dem och trevägsmergen av en fil `git`. |
+| `git_backend.operations.stage` | `"inherit"` | Stage, unstage, kasta. Hunks och rader, och allt i ett LFS-repository, använder `git`. |
+| `git_backend.operations.commit` | `"inherit"` | Commit. Med commit-hooks, eller när en merge, cherry-pick eller revert avslutas, lämnar libgit2 commiten till `git`. |
+| `git_backend.operations.branches` | `"inherit"` | Skapa, byta namn, ta bort, sätta upstream, snabbspola. Att snabbspola den utcheckade grenen, och allt i ett LFS-repository, använder `git`. |
+| `git_backend.operations.tags` | `"inherit"` | Skapa, ta bort, annotera och flytta taggar. |
+| `git_backend.operations.reset` | `"inherit"` | Reset: bara `soft` görs av libgit2; `mixed` och `hard` använder alltid `git`. |
+| `git_backend.operations.reword` | `"inherit"` | Reword och amend. |
+| `git_backend.operations.config` | `"inherit"` | Repositoryts git-konfiguration, dess SSH-kommando, remote-URL:er (en remote utan URL än använder `git`). |
+| `git_backend.operations.snapshots` | `"inherit"` | Ångrahistorikens ögonblicksbilder; själva ångrahistoriken provar libgit2 först, oavsett vad som valts. |
+
+Varje nyckel `git_backend.operations.*` tar `inherit`, `libgit2` eller `system-git`.
+Nätverksåtgärder, checkout, merge, rebase, cherry-pick och revert, stash,
+worktrees, submoduler, historikomskrivning, Git LFS, patchar, filhistorik, patch-id-
+ekvivalens, att lägga till/byta namn på/ta bort remotes, konfliktlösning, sparse
+checkout, ändringar av ignore och attribut samt återställning har ingen nyckel: bara `git` gör dem
+(Inställningar listar dem nedtonade, med orsaken). Orden är en uppräkning, inte ett
+reglage, så att en annan implementation kan läggas till senare utan att ändra vad en
+befintlig fil betyder.
+
+Ett repository åsidosätter dem i sin `repo-state.toml` (`[preferences.git_backend]`,
+samma form). Starkast först: repositoryts val för åtgärden, repositoryts
+`main`, det globala valet för åtgärden, den globala `main`.
 
 ## `[[integrations]]` (hosting och ärendehantering)
 
@@ -586,7 +635,8 @@ Det som fliken Program i aktivitetsloggen visar och som ”Kopiera diagnostik”
 | `log.timings` | `true` | Fliken Git-åtgärder i aktivitetsloggen visar hur lång tid varje åtgärd tog (`Push - 123 ms`: öppna ett repository, uppdatera, fetch, pull, push, commit, checkout, merge, rebase, stash, klona). Tiderna mäts av fönstret, från begäran till daemonens svar, och inkluderar alltså IPC-vägen fram och tillbaka. Av döljer tiderna och posterna för lyckade åtgärder. Misslyckanden listas alltid. |
 | `log.extended` | `false` | ”Utökad loggning”: fliken Git-åtgärder listar också bakgrundsåtgärderna (den periodiska uppdateringen som läser av status, auto-fetch) med deras tider. De skrivs alltid till programloggen på nivån `debug`. |
 | `log.use_mailmap` | `true` | Visa varje författare med de namn som repositoryts `.mailmap` (och `mailmap.file`) anger, i Log, blame och filhistorik: daemonen frågar git efter `%aN`/`%aE` (systembackenden) eller tillämpar samma filer själv (libgit2-backenden), så svaret blir detsamma. De lagrade commits ändras inte och ingenting skrivs om. Att söka i Log efter författare matchar namnen som de visas. Gäller direkt; Log läser om inom sin 2 s-avfrågning. |
-| `log.commit_count` | `"system-git"` | Hur statusradens `inlästa / totalt` får fram totalen. `"system-git"` kör `git rev-list --count` (en process, snabbast på en vanlig dator: git läser commit-graph-filen). `"libgit2"` räknar i processen med en libgit2-revwalk och startar ingenting: välj det när varje kommandoradsprocess är långsam att starta, vanligen för att ett antivirusprogram med realtidsskanning granskar var och en; med 50 000 commits tar det ungefär 200 ms i bakgrunden i stället för 12 ms, men ingen process startas. `"off"` räknar aldrig: statusraden visar bara de inlästa commits. Gäller direkt. Ett räkneanrop filtrerat på en sökväg använder alltid systemets git. |
+| `log.git_timings` | `false` | ”Visa git-tider i aktivitetsloggen”: varje git-anrop från fönstret listas med den backend som körde det (`git2`: libgit2, med systemets git bakom för det som libgit2 inte gör; `system`: systemets git), varje git-process med sina argument och sin tid, tiden i processen, den åtgärd den hör till och vägen fram och tillbaka. Varje anrop är en rad i programloggen (fliken Program i aktivitetsloggen); fliken Git-åtgärder får en post per åtgärd (dess anrop) och en per uppdatering efter en åtgärd (tiden från åtgärdens svar till omritningen, uppdelad på väntan, läsningar och ritning, sedan varje läsning). En process tid räknas fram till starten av nästa, så den inkluderar läsningen av dess utdata. Gäller direkt. |
+| `log.commit_count` | `"system-git"` | Hur statusradens `inlästa / totalt` får fram totalen. `"system-git"` kör `git rev-list --count` (en process, snabbast på en vanlig dator: git läser commit-graph-filen). `"libgit2"` räknar i processen med en libgit2-revwalk och startar ingenting: välj det där det går långsamt att starta en process; med 50 000 commits tar det ungefär 200 ms i bakgrunden i stället för 12 ms, men ingen process startas. `"off"` räknar aldrig: statusraden visar bara de inlästa commits. Gäller direkt. Ett räkneanrop filtrerat på en sökväg använder alltid systemets git. |
 
 Filerna heter `gitpoulpi-YYYY-MM-DD.log` och ligger i operativsystemets tillståndsmapp (`~/.local/state/gitpoulpi/logs` på Linux; `<cache>\logs` på Windows och macOS; `<config>/cache/logs` med `GITPOULPI_CONFIG_DIR`). Token, lösenord och `Authorization`-huvuden maskeras innan något skrivs.
 
@@ -724,6 +774,7 @@ den visas aldrig som en ändring. Skrivs av TUI:t och CLI:t; du redigerar den s�
 |---|---|---|
 | `[preferences] encoding` | Åsidosätter `git.default_encoding` här | Inställningar > Git & kodning |
 | `[preferences] lfs_enabled` | Åsidosätter `git.lfs_enabled` här | Inställningar > Git & kodning |
+| `[preferences.git_backend]` | `main` och `[preferences.git_backend.operations]`: det här repositoryts egna val av git-backend, i samma form som [`[git_backend]`](#git_backend-vilken-implementation-som-gör-git-arbetet); de vinner över de globala | Inställningar > Git & kodning (**Git-backend**, huvudbackenden) |
 | `[preferences] profile` | `[[profiles]]`-id:t som signerar commits här; saknas det gäller `general.active_profile` | verktygsfältets profilkombolista, **Repository: Byt profil...** |
 | `[preferences] autocrlf`, `eol` | *Används inte ännu* | Inställningar > Git & kodning |
 | `[preferences] push_after_commit` | Pusha grenen till dess upstream efter varje commit (av när den saknas) | Inställningar > Repo-specifika inställningar > Commit |

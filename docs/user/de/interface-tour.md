@@ -276,6 +276,10 @@ Der rechte Bereich folgt der Auswahl im Log.
 - **Unstaged Dateien** und **Staged Dateien**, jeweils mit einer Zahl und einer
   Schaltfläche **Alle Änderungen stagen** oder **Alle Änderungen unstagen**. Fahren
   Sie über eine Zeile für ihre Schaltfläche **Datei stagen** oder **Datei unstagen**.
+  Die beiden Bereiche teilen sich die Höhe zu gleichen Teilen, was immer sie enthalten,
+  sodass **Staged Dateien** an seinem Platz bleibt, während Dateien kommen und gehen;
+  jeder scrollt für sich. Ein Klick auf einen Titel klappt seinen Bereich ein: Der
+  andere nimmt den Platz ein.
 - Das **Commit-Formular** unten: **Vorherigen Commit ändern**, **Commits mit KI
   zusammenstellen** (wenn die KI an ist), die **Zusammenfassung** mit einem
   Zeichenzähler und der Schaltfläche `✦`, die **Beschreibung** und die Schaltfläche

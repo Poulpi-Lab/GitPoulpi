@@ -103,6 +103,12 @@ annulla l'ultimo "segna come risolto".
 
 ![Dopo Salva e segna come risolto: il banner dice "Merge in corso, 1 file in conflitto", orbit.rs è passato in File in stage e logo.bin è l'unico file rimasto in File non in stage, segnato con un ! rosso](../images/conflict-file-resolved.png)
 
+Mentre un merge è fermo (sui conflitti, o dopo `git merge --no-commit`),
+il campo del messaggio di commit contiene il messaggio di merge di git, come
+`Merge branch 'feature'`, pronto da modificare. Viene riempito solo quando il campo è
+vuoto: un messaggio che hai scritto viene mantenuto. Annullare il merge cancella il messaggio
+se non l'hai toccato.
+
 Quando non resta nessun file, il banner offre
 **Esegui il commit del merge** (o **Continua** per un cherry-pick, un revert o un rebase) e
 **Interrompi il merge**, che chiede prima conferma: rimette HEAD, l'indice e la directory di lavoro

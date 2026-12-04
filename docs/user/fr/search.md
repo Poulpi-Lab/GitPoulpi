@@ -100,7 +100,7 @@ chose et affiche du JSON (voir la
 [Référence CLI](workspaces.md)) ; le serveur MCP
 a un outil `search`, si bien qu'un agent trouve ce que vous trouvez.
 `search.commit_limit` dans la
-[Référence de configuration](config-reference.md#search-la-recherche-dans-lespace-de-travail)
+[Référence de configuration](config-toml.md#search-la-recherche-dans-lespace-de-travail)
 borne le nombre de commits indexés par dépôt (`0` désactive la recherche de commits).
 
 ## Changer la touche

@@ -124,7 +124,7 @@ En clone **misslyckas aldrig på grund av LFS**: om `git-lfs` saknas, eller en n
 - **Filmenyn och paletten.** Högerklicka på en ändrad fil i Status-rutan: *Spåra med LFS: den här filen* / *den här filändelsen* för en vanlig fil; *Lås fil (LFS)*, *Lås upp fil (LFS)* eller *Tvinga upplåsning (LFS, någon annans lås)* för en LFS-fil, beroende på vem som håller låset. En låst fils rad säger `låst av <namn>`. Allt finns också som palettkommando (`Ctrl+P`, skriv `LFS`): initiera, spåra eller sluta spåra ett mönster, fetcha, pulla eller pusha objekt, rensa, visa lås, öppna installationssidan.
 - **En misslyckad åtgärd förklarar sig själv.** Om en LFS-åtgärd misslyckas för att `git-lfs` saknas visar en dialogruta meddelandet och en knapp *Öppna installationssidan*.
 - **Inställningar.** *Inställningar > LFS* (per repository) visar om LFS är initierat, listar de spårade mönstren och har **Konfigurera LFS här**. *Git & kodning* (per repository) har omkopplaren **Git LFS**, en skrivskyddad rad **Programmet git-lfs** och en knapp **Initiera LFS för det här repositoryt**.
-- Med **Git LFS** av (`git.lfs_enabled = false`, se [konfigurationsreferensen](config-reference.md)) döljs allt detta. Gits egna LFS-filter körs ändå.
+- Med **Git LFS** av (`git.lfs_enabled = false`, se [konfigurationsreferensen](config-toml.md#git-credentials-ssh)) döljs allt detta. Gits egna LFS-filter körs ändå.
 - LFS-tillståndet läses strax efter att repositoryt öppnats, efter varje ändring, vid manuell uppdatering, när `.gitattributes` ändras och var tionde sekund för ett repository som använder LFS.
 
 ## Kända begränsningar

@@ -124,7 +124,7 @@ Klonowanie **nigdy nie kończy się błędem z powodu LFS**: gdy brakuje `git-lf
 - **Menu pliku i paleta.** Kliknij prawym przyciskiem zmieniony plik w panelu Status: *Śledź przez LFS: ten plik* / *to rozszerzenie* dla zwykłego pliku; *Zablokuj plik (LFS)*, *Odblokuj plik (LFS)* lub *Wymuś odblokowanie (LFS, cudza blokada)* dla pliku LFS, zależnie od tego, kto trzyma jego blokadę. Wiersz zablokowanego pliku mówi `zablokowane przez ciebie` / `zablokowane przez <name>`. Wszystko jest też poleceniem palety (`Ctrl+P`, wpisz `LFS`): inicjalizacja, śledzenie lub zaprzestanie śledzenia wzorca, fetch, pull lub push obiektów, prune, pokazanie blokad, otwarcie strony instalacji.
 - **Nieudana akcja sama się tłumaczy.** Jeśli akcja LFS kończy się błędem, bo brakuje `git-lfs`, okno dialogowe niesie komunikat i przycisk *Otwórz stronę instalacji*.
 - **Ustawienia.** *Ustawienia > LFS* (dla repozytorium) pokazuje, czy LFS jest skonfigurowany, wylicza śledzone wzorce i ma przycisk **Skonfiguruj LFS tutaj**. *Git i kodowanie* (dla repozytorium) ma przełącznik **Git LFS**, wiersz tylko do odczytu **Program git-lfs** i przycisk **Zainicjuj LFS dla tego repozytorium**.
-- **Git LFS** wyłączony (`git.lfs_enabled = false`, zob. [Opis konfiguracji](config-reference.md)) ukrywa to wszystko. Własne filtry LFS gita nadal działają.
+- **Git LFS** wyłączony (`git.lfs_enabled = false`, zob. [Opis konfiguracji](config-toml.md#git-credentials-ssh)) ukrywa to wszystko. Własne filtry LFS gita nadal działają.
 - Stan LFS jest odczytywany krótko po otwarciu repozytorium, po każdej zmianie, przy ręcznym odświeżeniu, gdy zmienia się `.gitattributes`, i co dziesięć sekund dla repozytorium używającego LFS.
 
 ## Znane ograniczenia

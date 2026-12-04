@@ -107,7 +107,7 @@ o GitPoulpi di-lo em vez de fingir que a guarda. *Definições > SSH e credencia
 Esquecer todos os utilizadores e palavras-passe* remove-as.
 
 O mesmo em `config.toml` (tudo o resto está na [referência de
-configuração](config-reference.md#ai-ia-integrada-desativada-por-predefinição)):
+configuração](config-toml.md#ai-ia-integrada-desativada-por-predefinição)):
 
 ```toml
 [ai]
@@ -631,7 +631,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` não precisa de modelo e funciona com a IA desativada. `ai prompt --action code_review` imprime o
 contexto efetivo como `review_context`. As mesmas quatro definições são `ai.review.*` em
-`config.toml` ([referência](config-reference.md#ai-ia-integrada-desativada-por-predefinição)).
+`config.toml` ([referência](config-toml.md#ai-ia-integrada-desativada-por-predefinição)).
 
 ## Limites de entrada
 

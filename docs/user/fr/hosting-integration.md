@@ -169,7 +169,7 @@ GitPoulpi cherche le jeton d'un profil dans cet ordre :
    système pour l'hôte, quand aucun autre profil activé n'utilise le même hôte.
 
 Chaque profil est une entrée `[[integrations]]` de `config.toml`. Voir la
-[référence de configuration](config-reference.md#integrations-hébergeurs-et-suivi-de-tickets).
+[référence de configuration](config-toml.md#integrations-hébergeurs-et-suivi-de-tickets).
 
 ## Le contrôle de sécurité
 
@@ -333,7 +333,7 @@ dont un distant https se trouve sur cet hôte s'authentifie avec le jeton du
 profil. Le réglage `repo-auth` propre à un dépôt (Paramètres > Propre au dépôt :
 SSH et identifiants) l'emporte toujours, et un seul profil par hôte peut avoir
 la case cochée. Détails et règles de refus :
-[référence de configuration](config-reference.md#git_https-utiliser-ce-compte-pour-git-sur-https).
+[référence de configuration](config-toml.md#git_https-utiliser-ce-compte-pour-git-sur-https).
 
 ## 6. Protection des branches, pour une réécriture d'historique
 
@@ -363,7 +363,7 @@ affichée avec les trois façons de passer quand l'hébergeur refuse un push.
 Le Radar surveille normalement les dépôts que vous avez clonés. Un profil peut aussi
 lister ce qui vous concerne sur tout l'hébergeur, cloné ou non, avec trois interrupteurs dans
 sa table `[integrations.radar]` (tous désactivés par défaut ; voir la
-[référence de configuration](config-reference.md#integrationsradar-listes-à-léchelle-du-compte)) :
+[référence de configuration](config-toml.md#integrationsradar-listes-à-léchelle-du-compte)) :
 
 - **demandes de relecture** : les demandes ouvertes qui demandent votre relecture ;
 - **demandes ouvertes** : toutes les demandes ouvertes de votre propre espace de noms et de chaque organisation ou

@@ -21,7 +21,7 @@ Nic není napevno: každá položka je popisek a příkaz.
   `Karta: Otevřít ve výchozí položce`. Příkazy palety fungují i tehdy, když
   v záhlaví okna není pro tlačítko místo. Obě klávesy lze přemapovat; viz
   [Klávesové zkratky](keybindings.md).
-- **Podle popisku**: krok [sekvence](config-reference.md#sequences) `tab_open_in` spustí položku,
+- **Podle popisku**: krok [sekvence](config-toml.md#sequences) `tab_open_in` spustí položku,
   jejíž **popisek** uvedete (`label = "VS Code"`), takže přeřazení seznamu nikdy nezmění, co se
   spustí. Neznámý popisek krok zastaví zprávou „žádná položka „Otevřít v“ nemá popisek ...“.
   `Karta: Terminál zde` (paleta) otevře váš terminál ve složce, dřívější tlačítko „Terminál zde“
@@ -62,7 +62,7 @@ command = "code ${cwd}"
 ```
 
 Ručně to píšete jen zřídka: upravuje to stránka Nastavení. Každý klíč je v
-[referenční příručce konfigurace](config-reference.md).
+[referenční příručce konfigurace](config-toml.md#ui-v-configtoml).
 
 ### Příkazy a proměnné
 

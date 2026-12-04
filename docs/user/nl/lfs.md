@@ -124,7 +124,7 @@ Een clone **faalt nooit vanwege LFS**: als `git-lfs` ontbreekt, of een download 
 - **Het bestandsmenu en het palet.** Rechtsklik op een gewijzigd bestand in het Statuspaneel: *Volgen met LFS: dit bestand* / *deze extensie* voor een gewoon bestand; *Bestand vergrendelen (LFS)*, *Bestand ontgrendelen (LFS)* of *Geforceerd ontgrendelen* voor een LFS-bestand, afhankelijk van wie de lock houdt. De rij van een vergrendeld bestand zegt `vergrendeld door jou` / `vergrendeld door <naam>`. Alles is ook een opdracht in het palet (`Ctrl+P`, typ `LFS`): initialiseren, een patroon tracken of untracken, objecten fetchen, pullen of pushen, prune, locks tonen, de installatiepagina openen.
 - **Een mislukte actie legt zichzelf uit.** Als een LFS-actie faalt omdat `git-lfs` ontbreekt, bevat een dialoogvenster de melding en een knop *Installatiepagina openen*.
 - **Instellingen.** *Instellingen > LFS* (per repository) toont of LFS is geïnitialiseerd, somt de gevolgde patronen op en heeft **LFS hier instellen**. *Git & codering* (per repository) heeft de schakelaar **Git LFS**, een alleen-lezen rij **git-lfs-programma** en een knop **LFS initialiseren voor deze repository**.
-- **Git LFS** uit (`git.lfs_enabled = false`, zie de [configuratienaslag](config-reference.md)) verbergt dit alles. De eigen LFS-filters van git blijven werken.
+- **Git LFS** uit (`git.lfs_enabled = false`, zie de [configuratienaslag](config-toml.md#git-credentials-ssh)) verbergt dit alles. De eigen LFS-filters van git blijven werken.
 - De LFS-toestand wordt kort nadat de repository opent gelezen, na elke wijziging, bij een handmatige vernieuwing, als `.gitattributes` verandert, en elke tien seconden voor een repository die LFS gebruikt.
 
 ## Bekende beperkingen

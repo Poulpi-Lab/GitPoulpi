@@ -93,7 +93,7 @@ nothing to find, and nothing to configure.
 `gitpoulpi search <query> [--workspace ID] [--kind K]... [--limit N]` does the same
 and prints JSON (see the [CLI reference](cli-reference.md#workspaces-and-search));
 the MCP server has a `search` tool, so an agent can find what you can.
-`search.commit_limit` in [Settings](config-reference.md#search-the-workspace-search)
+`search.commit_limit` in [Settings](config-toml.md#search-the-workspace-search)
 bounds how many commits of each repository are indexed (`0` turns commit search off).
 
 ## Changing the key

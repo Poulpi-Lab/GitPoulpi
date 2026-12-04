@@ -17,7 +17,7 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
-语法、冲突规则和警告说明见[配置参考](config-reference.md)中的 `[keybindings]` 一节。简而言之：
+语法、冲突规则和警告说明见[配置参考](tui-toml.md#keybindings)中的 `[keybindings]` 一节。简而言之：
 
 - 出错时会在状态栏提示，并保留默认按键。
 - 同一上下文中的两个操作不能使用同一组合键，否则会被拒绝。

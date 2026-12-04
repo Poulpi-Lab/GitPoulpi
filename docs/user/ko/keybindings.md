@@ -22,7 +22,7 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
-문법, 충돌 규칙, 경고는 [설정 참조](config-reference.md)의 `[keybindings]` 항목에 있습니다.
+문법, 충돌 규칙, 경고는 [설정 참조](tui-toml.md#keybindings)의 `[keybindings]` 항목에 있습니다.
 요약하면 다음과 같습니다.
 
 - 실수는 상태 표시줄에 보고되며 기본 키가 그대로 유지됩니다.

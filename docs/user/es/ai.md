@@ -112,7 +112,7 @@ Sin credential helper, GitPoulpi lo dice en lugar de fingir que la guarda.
 elimina.
 
 Lo mismo en `config.toml` (todo lo demás está en la [referencia de
-configuración](config-reference.md#ai-ia-integrada-desactivada-por-defecto)):
+configuración](config-toml.md#ai-ia-integrada-desactivada-por-defecto)):
 
 ```toml
 [ai]
@@ -642,7 +642,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` no necesita modelo y funciona con la IA desactivada. `ai prompt --action code_review` imprime el
 contexto efectivo como `review_context`. Los mismos cuatro ajustes son `ai.review.*` en `config.toml`
-([referencia](config-reference.md#ai-ia-integrada-desactivada-por-defecto)).
+([referencia](config-toml.md#ai-ia-integrada-desactivada-por-defecto)).
 
 ## Límites de entrada
 

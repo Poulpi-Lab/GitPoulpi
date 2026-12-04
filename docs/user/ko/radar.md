@@ -83,7 +83,7 @@ Merge와 닫기는 호스트를 바꾸며 **GitPoulpi에서 실행 취소할 수
 홈은 닫을 수 없는 유일한 탭입니다. 닫은 탭은 다시 Radar를 열 때까지(`Alt+R`, `Radar: 열기`, 또는 `+` 메뉴) 재시작을
 거쳐도 그 세션에서 닫힌 채로 있으며, 다시 열면 홈 바로 뒤에 돌아옵니다. 닫아도 설정은 바뀌지 않습니다.
 
-전혀 쓰지 않는다면 **설정 > 일반 > Radar 사용**(`general.radar_enabled`, [설정 참조](config-reference.md) 참고)에서
+전혀 쓰지 않는다면 **설정 > 일반 > Radar 사용**(`general.radar_enabled`, [설정 참조](config-toml.md#general) 참고)에서
 끄세요. 끄면 탭, 팔레트 명령, `Alt+R`이 사라지고 GitPoulpi는 Radar를 위해 아무것도 가져오지 않습니다. 재시작 없이
 즉시 적용됩니다.
 ## 대상: 범위
@@ -92,7 +92,7 @@ Merge와 닫기는 호스트를 바꾸며 **GitPoulpi에서 실행 취소할 수
 
 - 이름으로 고른 **워크스페이스**(열린 탭이 없는 저장소도 포함한 그 저장소들),
 - **열린 탭**: 이 세션의 탭으로 열려 있는 저장소.
-- **기본 클론 폴더**와 **기본 찾아보기 폴더**: [설정](config-reference.md)에 지정한 폴더(`repos.clone_root`, `repos.browse_root`)에서 찾은 모든 저장소. 탭이 열려 있는지는 상관없습니다.
+- **기본 클론 폴더**와 **기본 찾아보기 폴더**: [설정](config-toml.md#repos-session)에 지정한 폴더(`repos.clone_root`, `repos.browse_root`)에서 찾은 모든 저장소. 탭이 열려 있는지는 상관없습니다.
 
 여기서 마지막으로 고른 범위(`radar.toml`에 보관됨)가 아직 있으면 그것으로 열립니다. 처음 고르기 전이거나 그
 워크스페이스가 삭제되었으면 세션의 활성 워크스페이스로, 그것도 없으면 열린 탭으로 열립니다. 선택은 이 보기에만
@@ -265,7 +265,7 @@ push할 commit, `↓` pull할 commit입니다.
 
 `GitHub: 클론하지 않은 저장소를 포함해, 내 리뷰를 기다리는 요청 나열  [켜기]`
 
-**켜기**를 클릭하거나, 그 줄에서 `Enter`를 누르거나, `T`를 누르거나, `Radar: 계정 전체 리뷰 요청 켜기...`를 실행하면 `config.toml`의 해당 프로필에 `integrations.radar.review_requests = true`를 쓰고 곧바로 호스트에 묻습니다. 다른 목록(내 네임스페이스의 열린 요청 전부, 나에게 할당된 이슈, 초안, 네임스페이스)은 `gitpoulpi hosting integrations radar`나 프로필 설정에서 지정합니다. [설정 참조](config-reference.md)와 [CLI 참조](cli-reference.md)를 참고하세요. GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit이 응답하며, Bitbucket Cloud에는 계정 전체 엔드포인트가 없어 그 요청은 범위의 연결된 저장소에서만 표시됩니다.
+**켜기**를 클릭하거나, 그 줄에서 `Enter`를 누르거나, `T`를 누르거나, `Radar: 계정 전체 리뷰 요청 켜기...`를 실행하면 `config.toml`의 해당 프로필에 `integrations.radar.review_requests = true`를 쓰고 곧바로 호스트에 묻습니다. 다른 목록(내 네임스페이스의 열린 요청 전부, 나에게 할당된 이슈, 초안, 네임스페이스)은 `gitpoulpi hosting integrations radar`나 프로필 설정에서 지정합니다. [설정 참조](config-toml.md#integrationsradar-계정-전체-목록)와 [CLI 참조](cli-reference.md)를 참고하세요. GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center, Gerrit이 응답하며, Bitbucket Cloud에는 계정 전체 엔드포인트가 없어 그 요청은 범위의 연결된 저장소에서만 표시됩니다.
 
 프로필의 **네임스페이스**는 그 프로필의 모든 목록을 일부 저장소로 제한합니다(설정 > 연동 > Radar: 한 줄에 항목 하나인 텍스트 영역과 **정규 표현식** 체크박스). 한 줄은 저장소의 전체 경로와 같거나 `/`에서 끝나는 경로 접두사이면 일치합니다. `orbit`은 `orbit/products/x`를 유지하고 `orbitx/y`와 `training/y`는 제외합니다. 체크박스를 켜면 각 줄이 전체 경로에 쓴 그대로 적용되는 정규 표현식이 됩니다(`^orbit/(products|infra)/`). 유효하지 않은 줄은 필드 아래에 표시되고 저장되지 않습니다. 비어 있으면 제한 없음입니다.
 
@@ -277,7 +277,7 @@ push할 commit, `↓` pull할 commit입니다.
 
 ### 요청 리뷰
 
-범위 자체의 저장소에 있는 요청에서 **리뷰**(`e`)는 그 저장소의 탭을 열고 리뷰를 보여 줍니다. 계정 전체 행의 요청에서는 클론을 알고 있는지, 그리고 프로필의 **클론하지 않은 저장소의 요청** 설정(설정 > 연동, [설정 참조](config-reference.md)의 `review_mode`)에 따라 달라집니다.
+범위 자체의 저장소에 있는 요청에서 **리뷰**(`e`)는 그 저장소의 탭을 열고 리뷰를 보여 줍니다. 계정 전체 행의 요청에서는 클론을 알고 있는지, 그리고 프로필의 **클론하지 않은 저장소의 요청** 설정(설정 > 연동, [설정 참조](config-toml.md#integrationsradar-계정-전체-목록)의 `review_mode`)에 따라 달라집니다.
 
 | 설정 | 클론을 알고 있음 | 클론을 모름 |
 |---|---|---|

@@ -25,7 +25,7 @@ stage_file = "z"
 ```
 
 Die Syntax, die Konfliktregeln und die Warnungen stehen in der
-[Konfigurationsreferenz](config-reference.md) unter `[keybindings]`. Kurz:
+[Konfigurationsreferenz](tui-toml.md#keybindings) unter `[keybindings]`. Kurz:
 
 - Ein Fehler wird in der Statuszeile gemeldet, und die Standardtaste bleibt.
 - Zwei Aktionen auf einer Tastenfolge im selben Kontext werden abgelehnt.

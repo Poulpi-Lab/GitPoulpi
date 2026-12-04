@@ -25,7 +25,7 @@ stage_file = "z"
 ```
 
 La sintaxis, las reglas de conflicto y los avisos están en la
-[Referencia de configuración](config-reference.md) bajo `[keybindings]`. En
+[Referencia de configuración](tui-toml.md#keybindings) bajo `[keybindings]`. En
 resumen:
 
 - Un error se notifica en la barra de estado, y se conserva la tecla por

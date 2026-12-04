@@ -20,7 +20,7 @@ Niets is vastgelegd: elk item is een label en een opdracht.
   uit. Palet (`Ctrl+P`): `Tabblad: Openen in...` en `Tabblad: Openen in standaard`. De
   opdrachten van het palet werken ook als er in de titelbalk geen plek is voor de knop. Beide
   toetsen zijn opnieuw toe te wijzen; zie [Sneltoetsen](keybindings.md).
-- **Op label**: een stap `tab_open_in` van een [reeks](config-reference.md#sequences) voert het
+- **Op label**: een stap `tab_open_in` van een [reeks](config-toml.md#sequences) voert het
   item uit waarvan je het **label** noemt (`label = "VS Code"`), zodat de lijst herordenen nooit
   verandert wat hij uitvoert. Een onbekend label stopt de stap met "geen item van Openen in heet ...".
   `Tabblad: Terminal hier` (palet) opent je terminal in de map, de oude knop "Terminal hier" van de
@@ -60,7 +60,7 @@ command = "code ${cwd}"
 ```
 
 Je schrijft dit zelden met de hand: de pagina in de Instellingen bewerkt het. Elke sleutel
-staat in de [configuratiereferentie](config-reference.md).
+staat in de [configuratiereferentie](config-toml.md#ui-in-configtoml).
 
 ### Opdrachten en variabelen
 

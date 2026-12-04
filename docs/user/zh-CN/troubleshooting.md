@@ -51,7 +51,7 @@
 
 耗时由窗口测量（从请求到守护进程应答，含往返），所以 CLI 或 MCP 所做的事不会被计时。`log.timings`（默认开启）可关闭耗时，`log.extended`（默认关闭）还会列出后台工作，即定期刷新和自动 fetch；两者都在“设置 > 常规”中其他 Log 设置的旁边，而且每个操作无论如何都会写入应用程序日志（你要求的操作用 `info`，后台操作用 `debug`）。**在活动日志中显示 git 耗时**（`log.git_timings`，默认关闭）会列出每一次 git 调用：“应用程序”标签页每次调用一行（操作、后端、往返时间，然后是 libgit2 或进程内的耗时，以及每个 git 进程及其参数和耗时，或“守护进程缓存”），“Git 操作”标签页则为每个操作记一条 **git 调用：...**，并为显示其结果的那次刷新记一条 **操作后的刷新**（从守护进程应答到 Log 显示结果的时间，拆分为等待、读取和绘制；展开可看到每次读取一行）。当 Log 跟上操作很慢，或要在同一台机器上比较 libgit2 和系统 git 后端时，这些行会告诉你时间花在了哪里。
 
-日志文件是 `gitpoulpi-YYYY-MM-DD.log`，默认保留一周，最多十年（`log.retention_days`，1 到 3650），在 GitPoulpi 启动时清理，并在 `log.max_file_mb`（5 MiB）处轮转。位置见[配置参考](config-reference.md#log应用程序日志)。在脚本中，失败命令的 `--json` 错误会在 `detail` 下带上同样的信息；参见 [CLI 参考](cli-reference.md)。
+日志文件是 `gitpoulpi-YYYY-MM-DD.log`，默认保留一周，最多十年（`log.retention_days`，1 到 3650），在 GitPoulpi 启动时清理，并在 `log.max_file_mb`（5 MiB）处轮转。位置见[配置参考](config-toml.md#log应用程序日志)。在脚本中，失败命令的 `--json` 错误会在 `detail` 下带上同样的信息；参见 [CLI 参考](cli-reference.md)。
 
 点击红色消息，会在*所有仓库*范围的日志中打开对应条目。“Git 操作”列表只属于本次会话；“应用程序”标签页的程序日志在重启之后仍然保留。
 
@@ -190,4 +190,4 @@ GitPoulpi 的网络操作使用你的 `git` 自己的凭据助手和 ssh-agent�
 
 在 tmux、zellij、screen 和 herdr 内，哪些内容能通过以及需要添加哪些配置，参见[多路复用器](multiplexers.md)。
 
-参见[配置参考](config-reference.md)中的 `ui.graph_renderer` 和 `ui.image_protocol`。
+参见[配置参考](tui-toml.md#tuitoml-中的-ui)中的 `ui.graph_renderer` 和 `ui.image_protocol`。

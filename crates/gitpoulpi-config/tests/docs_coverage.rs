@@ -1,17 +1,34 @@
-//! Every config key is documented: each key of a default `Config`, and
-//! every key some component reads (`LIVE_KEYS`), must be named in
-//! `docs/user/config-reference.md`, so a new setting cannot ship
-//! undocumented.
+//! Every config key is documented on the page of the file that holds it:
+//! each key of a default `Config`, and every key some component reads
+//! (`LIVE_KEYS`), must be named in `docs/user/config-toml.md` when
+//! `KEY_HOME` says `Common` (or does not know the key: every table outside
+//! `[ui]`, `[keybindings]` and `[merge]` lives in `config.toml`), and in
+//! `docs/user/tui-toml.md` when it says `Tui` or `PerInterface`. So a new
+//! setting cannot ship undocumented, nor documented on the page of a file
+//! that ignores it.
 
-use gitpoulpi_config::split::{Home, KEY_HOME};
+use gitpoulpi_config::split::{classified, Home};
 use gitpoulpi_config::{Config, LIVE_KEYS};
 
-fn reference() -> String {
-    std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../docs/user/config-reference.md"
-    ))
-    .unwrap()
+const CONFIG_PAGE: &str = "docs/user/config-toml.md";
+const TUI_PAGE: &str = "docs/user/tui-toml.md";
+
+fn page(path: &str) -> String {
+    std::fs::read_to_string(format!("{}/../../{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+}
+
+/// The page a key is documented on, from its home in `KEY_HOME`.
+fn page_of(key: &str) -> &'static str {
+    // `[[name]] field` and `[[name]]` entries are named by their table.
+    let table = key
+        .trim_start_matches("[[")
+        .split("]]")
+        .next()
+        .unwrap_or(key);
+    match classified(table).unwrap_or(Home::Common) {
+        Home::Common => CONFIG_PAGE,
+        Home::Tui | Home::PerInterface => TUI_PAGE,
+    }
 }
 
 /// The six `ai.actions.<action>` tables are documented once, generically.
@@ -68,109 +85,75 @@ fn documented(doc: &str, key: &str) -> bool {
         || doc.contains(&format!("[[{key}]]"))
 }
 
-#[test]
-fn every_config_key_is_in_the_config_reference() {
-    let doc = reference();
-    let default = toml::Table::try_from(Config::default()).unwrap();
-    let mut all = Vec::new();
-    keys("", &default, &mut all);
-    all.extend(LIVE_KEYS.iter().map(|k| k.to_string()));
-    let mut missing: Vec<&String> = all.iter().filter(|k| !documented(&doc, k)).collect();
-    missing.sort();
-    missing.dedup();
-    assert!(
-        missing.is_empty(),
-        "docs/user/config-reference.md does not document: {missing:?}"
-    );
-}
-
-/// Which file a `##` section of the reference is about: `tui.toml` when its
-/// title says `tui.toml` (`## `[ui]` in `tui.toml``) or its first line says
-/// ``File: `tui.toml`.``; every other section is `config.toml`.
-fn section_file(heading: &str, body: &str) -> &'static str {
-    let first = body.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
-    if heading.contains("`tui.toml`") || first.starts_with("File: `tui.toml`") {
-        "tui.toml"
-    } else {
-        "config.toml"
-    }
-}
-
-/// The files under which `key` is *defined*: a table row whose first cell
-/// names it, or the `**Dates**` paragraph (the date keys are described in
-/// prose). Mentions elsewhere (a cross reference, an example) do not count.
-fn defining_files(doc: &str, key: &str) -> Vec<&'static str> {
+/// Whether `doc` *defines* `key`: a table row whose first cell names it, or
+/// the `**Dates**` paragraph (the date keys are described in prose).
+/// Mentions elsewhere (a cross reference, an example) do not count.
+fn defines(doc: &str, key: &str) -> bool {
     let needle = format!("`{key}`");
-    let mut files = Vec::new();
-    for section in doc.split("\n## ").skip(1) {
-        let (heading, body) = section.split_once('\n').unwrap_or((section, ""));
-        let defines = body.lines().any(|l| {
+    doc.split("\n## ").skip(1).any(|section| {
+        section.lines().any(|l| {
             let first_cell = l
                 .strip_prefix("| ")
                 .map(|r| r.split(" | ").next().unwrap_or(""));
             first_cell.is_some_and(|c| c.contains(&needle))
-                || (l.starts_with("**Dates**") && body.contains(&needle))
-        });
-        if defines {
-            files.push(section_file(heading, body));
-        }
-    }
-    files
+                || (l.starts_with("**Dates**") && section.contains(&needle))
+        })
+    })
 }
 
-/// Each interface key is documented under the file `KEY_HOME` says holds it:
-/// `Common` keys under `config.toml` sections only, `Tui` and `PerInterface`
-/// keys under `tui.toml` sections only (a key documented under both, or under
-/// the wrong one, sends readers to a file that ignores it).
-#[test]
-fn every_interface_key_is_documented_under_its_file() {
-    let doc = reference();
-    let mut wrong = Vec::new();
-    for (key, home) in KEY_HOME {
-        // `diff_view_mode` is legacy and only named in prose.
-        if *key == "ui.diff_view_mode" || *key == "keybindings" {
-            continue;
-        }
-        let want = match home {
-            Home::Common => "config.toml",
-            Home::Tui | Home::PerInterface => "tui.toml",
-        };
-        let found = defining_files(&doc, key);
-        if found.is_empty() || found.iter().any(|f| *f != want) {
-            wrong.push(format!("{key}: want {want}, found {found:?}"));
-        }
-    }
-    assert!(
-        wrong.is_empty(),
-        "docs/user/config-reference.md documents keys under the wrong file: {wrong:#?}"
-    );
-    // The two whole tables that are not rows.
-    assert_eq!(
-        defining_files(&doc, "merge.side_by_side_min_width"),
-        ["tui.toml"]
-    );
-    let keybindings = doc
-        .split("\n## ")
-        .find(|s| s.starts_with("`[keybindings]`"));
-    let (heading, body) = keybindings.unwrap().split_once('\n').unwrap();
-    assert_eq!(section_file(heading, body), "tui.toml");
+fn all_keys() -> Vec<String> {
+    let default = toml::Table::try_from(Config::default()).unwrap();
+    let mut all = Vec::new();
+    keys("", &default, &mut all);
+    all.extend(LIVE_KEYS.iter().map(|k| k.to_string()));
+    all.sort();
+    all.dedup();
+    all
 }
 
-/// `desktop.*` keys (the `desktop.toml` of the desktop frontend) are
-/// deliberately NOT required in `docs/user/config-reference.md` yet: their
-/// documentation is a pending wave with native reviewers. This named allowance
-/// keeps the list explicit; when the wave lands, delete it and check
-/// `DESKTOP_LIVE_KEYS` and the `DesktopUiConfig` keys like the test above.
 #[test]
-fn desktop_keys_are_excused_until_the_documentation_wave() {
-    let desktop_keys = gitpoulpi_config::desktop_ui_file::DESKTOP_LIVE_KEYS;
-    assert!(!desktop_keys.is_empty());
+fn every_config_key_is_on_the_page_of_its_file() {
+    let config_page = page(CONFIG_PAGE);
+    let tui_page = page(TUI_PAGE);
+    let missing: Vec<String> = all_keys()
+        .into_iter()
+        .filter(|k| {
+            let doc = if page_of(k) == CONFIG_PAGE {
+                &config_page
+            } else {
+                &tui_page
+            };
+            !documented(doc, k)
+        })
+        .map(|k| format!("{k} (want {})", page_of(&k)))
+        .collect();
     assert!(
-        desktop_keys.iter().all(|k| k.starts_with("desktop.ui.")),
-        "the allowance covers desktop.ui.* keys only"
+        missing.is_empty(),
+        "keys not documented on the page of their file: {missing:#?}"
     );
-    assert!(
-        LIVE_KEYS.iter().all(|k| !k.starts_with("desktop.")),
-        "desktop keys have their own list, so the test above never asks for them"
-    );
+}
+
+/// No key is defined (a table row of its own) on the page of the other file:
+/// a reader would edit a file that ignores it.
+#[test]
+fn no_key_is_defined_on_the_other_page() {
+    let config_page = page(CONFIG_PAGE);
+    let tui_page = page(TUI_PAGE);
+    let wrong: Vec<String> = all_keys()
+        .into_iter()
+        .filter(|k| !k.starts_with("[["))
+        .filter_map(|k| {
+            let (other, name) = if page_of(&k) == CONFIG_PAGE {
+                (&tui_page, TUI_PAGE)
+            } else {
+                (&config_page, CONFIG_PAGE)
+            };
+            defines(other, &doc_spelling(&k)).then(|| format!("{k} is defined in {name}"))
+        })
+        .collect();
+    assert!(wrong.is_empty(), "keys on the wrong page: {wrong:#?}");
+    // The whole `[keybindings]` table has no fixed keys: its section is on
+    // the page of `tui.toml` only.
+    assert!(tui_page.contains("\n## `[keybindings]`"));
+    assert!(!config_page.contains("\n## `[keybindings]`"));
 }

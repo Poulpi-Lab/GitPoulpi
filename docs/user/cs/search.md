@@ -93,7 +93,7 @@ panelu. Bez propojeného účtu není co najít a není co nastavovat.
 `gitpoulpi search <query> [--workspace ID] [--kind K]... [--limit N]` dělá totéž
 a vypisuje JSON (viz [Referenční příručka CLI](cli-reference.md#pracovní-prostory-a-hledání));
 MCP server má nástroj `search`, takže agent najde to, co vy.
-`search.commit_limit` v [Nastavení](config-reference.md#search-hledání-v-pracovním-prostoru)
+`search.commit_limit` v [Nastavení](config-toml.md#search-hledání-v-pracovním-prostoru)
 omezuje, kolik commitů každého repozitáře se indexuje (`0` vypne hledání commitů).
 
 ## Změna klávesy

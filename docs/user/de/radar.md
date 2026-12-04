@@ -76,7 +76,7 @@ diese Sitzung auch über Neustarts hinweg geschlossen, bis Sie das Radar wieder 
 oder das `+`-Menü); dann kommt er direkt hinter Home zurück. Das Schließen ändert keine Einstellung.
 
 Wenn Sie es nie nutzen, schalten Sie es unter **Einstellungen > Allgemein > Radar aktivieren**
-(`general.radar_enabled`, siehe die [Konfigurationsreferenz](config-reference.md)) aus. Ausgeschaltet sind der Tab,
+(`general.radar_enabled`, siehe die [Konfigurationsreferenz](config-toml.md#general)) aus. Ausgeschaltet sind der Tab,
 seine Paletteneinträge und `Alt+R` weg, und GitPoulpi ruft dafür nichts ab. Es wirkt sofort, ohne Neustart.
 
 ## Was es abdeckt: der Umfang
@@ -86,7 +86,7 @@ Die Auswahl **Umfang** bestimmt, welche Repositories abgefragt werden:
 - ein **Workspace**, mit Namen (seine Repositories, auch ohne offenen Tab);
 - **Offene Tabs**: die Repositories, die als Tabs dieser Sitzung offen sind.
 - **Standardordner zum Klonen** und **Standardordner zum Durchsuchen**: jedes Repository, das sich in dem Ordner
-  befindet, der in den [Einstellungen](config-reference.md) gesetzt ist (`repos.clone_root`, `repos.browse_root`), ob es einen Tab hat oder nicht.
+  befindet, der in den [Einstellungen](config-toml.md#repos-session) gesetzt ist (`repos.clone_root`, `repos.browse_root`), ob es einen Tab hat oder nicht.
 
 Es öffnet sich mit dem Umfang, den Sie hier zuletzt gewählt haben (gespeichert in `radar.toml`), solange er noch existiert; vor
 Ihrer ersten Wahl oder wenn dieser Workspace gelöscht wurde, mit dem aktiven Workspace der Sitzung, sonst mit
@@ -321,7 +321,7 @@ Klicken Sie auf **Aktivieren**, drücken Sie `Enter` auf dieser Zeile, drücken 
 Prüfanfragen aktivieren...` aus: Es schreibt `integrations.radar.review_requests = true` für dieses Profil in `config.toml` und
 fragt den Host sofort. Die anderen Listen (jeder offene Request Ihrer Namespaces, Ihnen zugewiesene Issues,
 Entwürfe, Namespaces) werden mit `gitpoulpi hosting integrations radar` oder in den Einstellungen des Profils gesetzt; siehe
-die [Konfigurationsreferenz](config-reference.md) und die [CLI-Referenz](cli-reference.md). GitHub, GitLab,
+die [Konfigurationsreferenz](config-toml.md#integrationsradar-kontoweite-listen) und die [CLI-Referenz](cli-reference.md). GitHub, GitLab,
 Gitea, Forgejo, Azure DevOps, Bitbucket Data Center und Gerrit antworten; Bitbucket Cloud hat keinen
 kontoweiten Endpunkt, daher zeigen seine Requests nur die verknüpften Repositories des Umfangs.
 
@@ -344,7 +344,7 @@ Wie die Zeilen eingeordnet werden:
 **Review** (`e`) auf einem Request aus den eigenen Repositories des Umfangs öffnet den Tab dieses Repositorys mit dem Review
 darin. Bei einem Request einer kontoweiten Zeile hängt der Weg davon ab, ob ein Klon bekannt ist, und von der Einstellung
 **Anfrage eines nicht geklonten Repositorys** des Profils (Einstellungen > Integrationen, `review_mode`
-in [der Konfigurationsreferenz](config-reference.md)):
+in [der Konfigurationsreferenz](config-toml.md#integrationsradar-kontoweite-listen)):
 
 | Einstellung | Ein Klon ist bekannt | Kein Klon ist bekannt |
 |---|---|---|

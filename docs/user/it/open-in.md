@@ -20,7 +20,7 @@ cablato: ogni voce è un'etichetta e un comando.
   Palette (`Ctrl+P`): `Scheda: Apri in...` e `Scheda: Apri nella voce predefinita`.
   I comandi della palette funzionano anche quando nella barra del titolo non c'è spazio per il pulsante.
   Entrambi i tasti sono riassegnabili; vedi [Scorciatoie da tastiera](keybindings.md).
-- **Per etichetta**: un passo `tab_open_in` di una [sequenza](config-reference.md#sequences) esegue la voce la cui
+- **Per etichetta**: un passo `tab_open_in` di una [sequenza](config-toml.md#sequences) esegue la voce la cui
   **etichetta** indichi (`label = "VS Code"`), così riordinare l'elenco non cambia mai ciò che
   esegue. Un'etichetta sconosciuta ferma il passo con "nessuna voce di Apri in ha l'etichetta ...".
   `Scheda: Terminale qui` (palette) apre il tuo terminale nella cartella, il vecchio pulsante
@@ -60,7 +60,7 @@ command = "code ${cwd}"
 ```
 
 Raramente la scrivi a mano: la modifica la pagina delle Impostazioni. Ogni chiave è nel
-[riferimento della configurazione](config-reference.md).
+[riferimento della configurazione](config-toml.md#ui-in-configtoml).
 
 ### Comandi e variabili
 

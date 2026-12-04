@@ -102,7 +102,7 @@ onder `ai:<profile id>`, nooit in `config.toml`. Zonder helper zegt GitPoulpi da
 in plaats van te doen alsof het hem bewaart. *Instellingen > SSH & inloggegevens > Alle
 gebruikersnamen en wachtwoorden vergeten* verwijdert ze.
 
-Hetzelfde in `config.toml` (al het andere staat in de [configuratienaslag](config-reference.md#ai-ingebouwde-ai-standaard-uit)):
+Hetzelfde in `config.toml` (al het andere staat in de [configuratienaslag](config-toml.md#ai-ingebouwde-ai-standaard-uit)):
 
 ```toml
 [ai]
@@ -601,7 +601,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` heeft geen model nodig en werkt met AI uit. `ai prompt --action code_review` drukt de
 effectieve context af als `review_context`. Dezelfde vier instellingen zijn `ai.review.*` in
-`config.toml` ([naslag](config-reference.md#ai-ingebouwde-ai-standaard-uit)).
+`config.toml` ([naslag](config-toml.md#ai-ingebouwde-ai-standaard-uit)).
 
 ## Invoerlimieten
 

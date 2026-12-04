@@ -26,7 +26,7 @@ stage_file = "z"
 ```
 
 La sintassi, le regole sui conflitti e gli avvisi sono nel
-[Riferimento della configurazione](config-reference.md) alla voce `[keybindings]`.
+[Riferimento della configurazione](tui-toml.md#keybindings) alla voce `[keybindings]`.
 In breve:
 
 - Un errore viene segnalato nella barra di stato e il tasto predefinito resta.

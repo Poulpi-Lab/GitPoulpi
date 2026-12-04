@@ -94,7 +94,7 @@ aberto; `Esc` ou **Voltar** regressa à lista de repositórios, e o `⌂` faz o 
 
 O separador fecha-se como um separador de repositório: o seu **x**, um clique do meio, `Ctrl+W` enquanto é mostrado, ou o comando da paleta `Radar: fechar separador`. Início é o único separador que não se pode fechar. Um separador fechado continua fechado nessa sessão, mesmo após reiniciar, até abrir o Radar de novo (`Alt+R`, `Radar: abrir` ou o menu `+`); volta então logo a seguir a Início. Fechá-lo não altera nenhuma definição.
 
-Se nunca o usa, desligue-o em **Definições > Geral > Ativar o Radar** (`general.radar_enabled`, ver a [referência de configuração](config-reference.md)). Desligado, o separador, os seus comandos da paleta e `Alt+R` desaparecem e o GitPoulpi não obtém nada para ele. Aplica-se de imediato, sem reiniciar.
+Se nunca o usa, desligue-o em **Definições > Geral > Ativar o Radar** (`general.radar_enabled`, ver a [referência de configuração](config-toml.md#general)). Desligado, o separador, os seus comandos da paleta e `Alt+R` desaparecem e o GitPoulpi não obtém nada para ele. Aplica-se de imediato, sem reiniciar.
 
 ## O que cobre: o âmbito
 
@@ -104,7 +104,7 @@ A lista **Âmbito** escolhe que repositórios são consultados:
   separador aberto);
 - **Separadores abertos**: os repositórios abertos como separadores desta sessão;
 - **Pasta de clonagem predefinida** e **Pasta de navegação predefinida**: todos os repositórios que existem na pasta definida
-  nas [Definições](config-reference.md) (`repos.clone_root`, `repos.browse_root`), tenham ou não um separador.
+  nas [Definições](config-toml.md#repos-session) (`repos.clone_root`, `repos.browse_root`), tenham ou não um separador.
 
 Abre no último âmbito que escolheu aqui (guardado em `radar.toml`), desde que ainda exista; antes
 da sua primeira escolha, ou quando essa área de trabalho foi eliminada, na área de trabalho ativa da sessão, senão nos separadores
@@ -330,7 +330,7 @@ Clique em **Ativar**, prima `Enter` nessa linha, prima `T`, ou execute `Radar: a
 escreve `integrations.radar.review_requests = true` para esse perfil em `config.toml` e
 pergunta logo ao host. As outras listas (todos os pedidos abertos dos seus namespaces, issues atribuídas a si,
 rascunhos, namespaces) definem-se com `gitpoulpi hosting integrations radar` ou nas definições do perfil; ver
-a [referência de configuração](config-reference.md) e a [referência da CLI](cli-reference.md). Respondem o GitHub, o GitLab,
+a [referência de configuração](config-toml.md#integrationsradar-listas-de-toda-a-conta) e a [referência da CLI](cli-reference.md). Respondem o GitHub, o GitLab,
 o Gitea, o Forgejo, o Azure DevOps, o Bitbucket Data Center e o Gerrit; o Bitbucket Cloud não tem endpoint de toda a conta,
 por isso os seus pedidos só aparecem para os repositórios ligados do âmbito.
 
@@ -353,7 +353,7 @@ Como as linhas são colocadas:
 **Rever** (`e`) num pedido dos repositórios do próprio âmbito abre o separador desse repositório com a revisão
 nele. Num pedido de uma linha de toda a conta, o caminho depende de haver um clone conhecido e da definição
 **Pedido de um repositório não clonado** do perfil (Definições > Integrações, `review_mode`
-na [referência de configuração](config-reference.md)):
+na [referência de configuração](config-toml.md#integrationsradar-listas-de-toda-a-conta)):
 
 | Definição | Há um clone conhecido | Nenhum clone conhecido |
 |---|---|---|

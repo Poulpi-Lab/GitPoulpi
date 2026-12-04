@@ -103,7 +103,7 @@ so instead of pretending to keep it. *Settings > SSH & credentials > Forget all
 Usernames and Passwords* removes them.
 
 The same in `config.toml` (everything else is in the [configuration
-reference](config-reference.md#ai-built-in-ai-off-by-default)):
+reference](config-toml.md#ai-built-in-ai-off-by-default)):
 
 ```toml
 [ai]
@@ -613,7 +613,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` needs no model and works with AI turned off. `ai prompt --action code_review` prints the
 effective context as `review_context`. The same four settings are `ai.review.*` in
-`config.toml` ([reference](config-reference.md#ai-built-in-ai-off-by-default)).
+`config.toml` ([reference](config-toml.md#ai-built-in-ai-off-by-default)).
 
 ## Input limits
 

@@ -99,7 +99,7 @@ riapri il Radar (`Alt+R`, `Radar: Apri` o il menu `+`): torna allora subito dopo
 cambia nessuna impostazione.
 
 Se non lo usi mai, disattivalo in **Impostazioni > Generali > Attiva il Radar**
-(`general.radar_enabled`, vedi il [riferimento della configurazione](config-reference.md)). Se è
+(`general.radar_enabled`, vedi il [riferimento della configurazione](config-toml.md#general)). Se è
 disattivato, la scheda, i suoi comandi della palette e `Alt+R` spariscono e GitPoulpi non carica nulla
 per esso. Si applica subito, senza riavvio.
 
@@ -111,7 +111,7 @@ La casella combinata **Ambito** sceglie quali repository vengono interrogati:
   aperta);
 - **Schede aperte**: i repository aperti come schede di questa sessione;
 - **Cartella di clonazione predefinita** e **Cartella di esplorazione predefinita**: ogni repository trovato nella
-  cartella impostata nelle [Impostazioni](config-reference.md) (`repos.clone_root`, `repos.browse_root`), che abbia
+  cartella impostata nelle [Impostazioni](config-toml.md#repos-session) (`repos.clone_root`, `repos.browse_root`), che abbia
   o no una scheda.
 
 Si apre sull'ultimo ambito che hai scelto qui (conservato in `radar.toml`), finché
@@ -350,7 +350,7 @@ Clicca **Attiva**, premi `Enter` su quella riga, premi `T`, oppure esegui `Radar
 dell'account...`: scrive `integrations.radar.review_requests = true` per quel profilo in `config.toml` e
 interroga subito l'host. Gli altri elenchi (ogni richiesta aperta dei tuoi namespace, issue assegnate a te,
 bozze, namespace) si impostano con `gitpoulpi hosting integrations radar` o nelle impostazioni del profilo; vedi
-il [riferimento della configurazione](config-reference.md) e il [riferimento della CLI](cli-reference.md). GitHub,
+il [riferimento della configurazione](config-toml.md#integrationsradar-elenchi-a-livello-di-account) e il [riferimento della CLI](cli-reference.md). GitHub,
 GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket Data Center e Gerrit rispondono; Bitbucket Cloud non ha un endpoint a
 livello di account, quindi le sue richieste compaiono solo per i repository collegati dell'ambito.
 
@@ -373,7 +373,7 @@ Come vengono collocate le righe:
 **Rivedi** (`e`) su una richiesta dei repository dell'ambito apre la scheda di quel repository con la revisione
 al suo interno. Su una richiesta di una riga a livello di account il modo dipende dal fatto che un clone sia noto e
 dall'impostazione **Richiesta di un repository non clonato** del profilo (Impostazioni > Integrazioni, `review_mode`
-nel [riferimento della configurazione](config-reference.md)):
+nel [riferimento della configurazione](config-toml.md#integrationsradar-elenchi-a-livello-di-account)):
 
 | Impostazione | Un clone è noto | Nessun clone è noto |
 |---|---|---|

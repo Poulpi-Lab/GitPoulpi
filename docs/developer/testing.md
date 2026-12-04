@@ -106,7 +106,7 @@ The headless window tests (`desktop/crates/gitpoulpi-desktop/tests/`) run on gpu
 
 ### Config files: `config.toml` and `tui.toml`
 
-A test that resolves `Settings` from a scratch `config.toml` also reads a `tui.toml` next to it, so seed both or neither. `crates/gitpoulpi-config/tests/split_read_path.rs` and `split_writers.rs` cover the read and write sides (no `tui.toml` changes nothing; once it exists silence means default; an interface write creates it as a copy and never touches `config.toml`), `pty_tui_toml.rs` the end to end path through the terminal UI and `config set`. `docs_coverage.rs` fails when a key is documented under the wrong file in `docs/user/config-reference.md` according to `KEY_HOME`; adding or moving a key means classifying it there and placing its row. The `desktop.*` keys are deliberately excused from the documentation check until their wave (`desktop_keys_are_excused_until_the_documentation_wave`).
+A test that resolves `Settings` from a scratch `config.toml` also reads a `tui.toml` next to it, so seed both or neither. `crates/gitpoulpi-config/tests/split_read_path.rs` and `split_writers.rs` cover the read and write sides (no `tui.toml` changes nothing; once it exists silence means default; an interface write creates it as a copy and never touches `config.toml`), `pty_tui_toml.rs` the end to end path through the terminal UI and `config set`. `docs_coverage.rs` fails when a key is missing from the page of its file, or defined on the other one: `KEY_HOME` `Common` (and every key it does not know) on `docs/user/config-toml.md`, `Tui` and `PerInterface` on `docs/user/tui-toml.md`; adding or moving a key means classifying it there and placing its row on the right page (and in each translation).
 
 ### Dev-profile cost
 

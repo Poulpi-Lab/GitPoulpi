@@ -105,7 +105,7 @@ Keychain) под именем `ai:<profile id>`, никогда не в `config.
 удаляет их.
 
 То же в `config.toml` (всё остальное - в [справочнике по
-конфигурации](config-reference.md#ai-встроенный-ии-по-умолчанию-выключен)):
+конфигурации](config-toml.md#ai-встроенный-ии-по-умолчанию-выключен)):
 
 ```toml
 [ai]
@@ -644,7 +644,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` не требует модели и работает при выключенном ИИ. `ai prompt --action code_review` выводит
 действующий контекст как `review_context`. Те же четыре настройки - `ai.review.*` в
-`config.toml` ([справочник](config-reference.md#ai-встроенный-ии-по-умолчанию-выключен)).
+`config.toml` ([справочник](config-toml.md#ai-встроенный-ии-по-умолчанию-выключен)).
 
 ## Лимиты ввода
 

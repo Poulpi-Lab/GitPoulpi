@@ -20,7 +20,7 @@ entry is a label and a command.
   at once. Palette (`Ctrl+P`): `Tab: Open in...` and `Tab: Open in default`.
   The palette commands work even when the title bar has no room for the button.
   Both keys are rebindable; see [Keybindings](keybindings.md).
-- **By label**: a [sequence](config-reference.md#sequences) step `tab_open_in` runs the entry whose
+- **By label**: a [sequence](config-toml.md#sequences) step `tab_open_in` runs the entry whose
   **label** you name (`label = "VS Code"`), so reordering the list never changes what it
   runs. An unknown label stops the step with "no Open in entry is labelled ...".
   `Tab: Terminal Here` (palette) opens your terminal in the folder, the tab bar's old
@@ -60,7 +60,7 @@ command = "code ${cwd}"
 ```
 
 You rarely write this by hand: the Settings page edits it. Every key is in the
-[configuration reference](config-reference.md).
+[configuration reference](config-toml.md#ui-in-configtoml).
 
 ### Commands and variables
 

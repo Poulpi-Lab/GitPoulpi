@@ -100,7 +100,7 @@ hetzelfde en toont JSON (zie de
 [CLI-referentie](cli-reference.md#werkruimtes-en-zoeken)); de MCP-server heeft
 een tool `search`, zodat een agent kan vinden wat jij kunt vinden.
 `search.commit_limit` in
-[Instellingen](config-reference.md#search-het-zoeken-in-de-werkruimte) begrenst hoeveel
+[Instellingen](config-toml.md#search-het-zoeken-in-de-werkruimte) begrenst hoeveel
 commits van elke repository worden geïndexeerd (`0` zet het zoeken in commits
 uit).
 

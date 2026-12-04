@@ -59,7 +59,7 @@ commandes, et y ajoute les conventions d'une application de bureau :
 La même conception centrée sur le clavier demeure : `?` liste toutes les
 touches, `Ctrl+P` trouve toutes les commandes, `Ctrl+,` ouvre les Paramètres.
 
-## L'obtenir
+## Comment l'obtenir
 
 Il n'existe encore ni paquet, ni installateur, ni archive de release pour le
 bureau : les archives de release, les installateurs et les gestionnaires de
@@ -81,7 +81,7 @@ Le programme est `desktop/target/release/gitpoulpi-desktop` (`.exe` sous
 Windows). La première compilation construit la boîte à outils d'interface
 graphique et prend plusieurs minutes. Le code du bureau a son propre workspace
 Cargo dans `desktop/`, il ne fait donc pas partie de la compilation du dossier
-racine. Un build compilé depuis les sources ne se met pas à jour tout seul (voir
+racine. Une version compilée depuis les sources ne se met pas à jour d'elle-même (voir
 [Mises à jour](updates.md)).
 
 ## Premier démarrage
@@ -150,7 +150,7 @@ chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
 
 - **Un premier démarrage utilise les valeurs par défaut intégrées.**
   `desktop.toml` n'est pas copié depuis `tui.toml` : sans le fichier, la fenêtre
-  démarre avec la langue **Auto** et le thème **système**
+  démarre avec la langue **Auto** et le thème **Système**
   (`DesktopUiConfig::default()` dans
   `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, qui reprend chaque valeur
   par défaut partagée de `UiConfig::default()` dans
@@ -230,7 +230,7 @@ fenêtre de bureau, de ses menus et de sa palette :
   ferme, et une fenêtre de bureau n'a pas de shell autour d'elle. Voir
   [Suivre le dossier de l'onglet actif](following-the-tab-folder.md).
 - Les paramètres de terminal listés plus haut (profondeur de couleur, protocole
-  clavier, signalement de la souris, protocoles d'image et rendu texte des
+  clavier, capture de la souris, protocoles d'image et rendu texte des
   images, forme du curseur de texte, terminal lancé par le lanceur).
 
 Tout le reste, du stage de lignes isolées à l'atelier de réécriture de

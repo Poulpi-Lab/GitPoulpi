@@ -74,10 +74,10 @@ cargo build --release
 ```
 
 El programa es `desktop/target/release/gitpoulpi-desktop` (`.exe` en Windows).
-La primera compilación compila el toolkit de la interfaz gráfica y tarda varios
+La primera compilación construye el toolkit de la interfaz gráfica y tarda varios
 minutos. El código de escritorio tiene su propio workspace de Cargo en
 `desktop/`, así que no forma parte de la compilación de la carpeta raíz. Un
-build compilado desde el código fuente no se actualiza solo (consulta
+programa compilado desde el código fuente no se actualiza solo (consulta
 [Actualizaciones](updates.md)).
 
 ## Primer arranque
@@ -145,7 +145,7 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
 
 - **Un primer arranque usa los valores por defecto integrados.** `desktop.toml`
   no se copia de `tui.toml`: sin el archivo, la ventana arranca con el idioma
-  **Auto** y el tema **sistema** (`DesktopUiConfig::default()` en
+  **Auto** y el tema **Sistema** (`DesktopUiConfig::default()` en
   `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, que toma cada valor por
   defecto compartido de `UiConfig::default()` en
   `crates/gitpoulpi-config/src/schema/ui.rs`). Un valor por defecto difiere del
@@ -224,7 +224,7 @@ de escritorio, ni en sus menús ni en su paleta:
   ventana de escritorio no tiene ningún shell alrededor. Consulta
   [Seguir la carpeta de la pestaña activa](following-the-tab-folder.md).
 - Los ajustes de terminal de la lista anterior (profundidad de color, protocolo
-  de teclado, notificación del ratón, protocolos de imagen y el sustituto en
+  de teclado, captura del ratón, protocolos de imagen y el sustituto en
   texto de las imágenes, forma del cursor de texto, el terminal que abre el
   lanzador).
 
@@ -232,7 +232,7 @@ Todo lo demás, desde hacer stage de líneas sueltas hasta el editor de
 reescritura del historial, el editor de merge, las revisiones, el Radar y la
 ayuda de IA, está en ambas.
 
-## Gestos que cambian
+## Gestos que difieren
 
 Las reglas del ratón de [Ratón y gestos](mouse-and-gestures.md) se mantienen,
 con estas diferencias:

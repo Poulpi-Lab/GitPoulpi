@@ -57,7 +57,7 @@ ergänzt die Konventionen einer Desktop-Anwendung:
 Das tastaturorientierte Design bleibt: `?` listet jede Taste auf, `Ctrl+P`
 findet jeden Befehl, `Ctrl+,` öffnet die Einstellungen.
 
-## So bekommen Sie es
+## GitPoulpi Desktop beziehen
 
 Es gibt noch kein Desktop-Paket, keinen Installer und kein Release-Archiv: Die
 Release-Archive, die Installer und die Paketmanager aus
@@ -77,7 +77,7 @@ cargo build --release
 Das Programm ist `desktop/target/release/gitpoulpi-desktop` (`.exe` unter
 Windows). Der erste Build kompiliert das UI-Toolkit und dauert einige Minuten.
 Der Desktop-Code hat einen eigenen Cargo-Workspace in `desktop/` und gehört
-daher nicht zum Build des Stammordners. Ein aus dem Quellcode gebauter Build
+daher nicht zum Build des Stammordners. Ein aus dem Quellcode gebautes Programm
 aktualisiert sich nicht selbst (siehe [Updates](updates.md)).
 
 ## Erster Start
@@ -225,7 +225,7 @@ Desktop-Fenster, in seinen Menüs und in seiner Palette:
   und ein Desktop-Fenster hat keine Shell um sich herum. Siehe
   [Dem Ordner des aktiven Tabs folgen](following-the-tab-folder.md).
 - Die oben aufgeführten Terminal-Einstellungen (Farbtiefe, Tastaturprotokoll,
-  Mausmeldung, Bildprotokolle und der Textersatz für Bilder, Form des
+  Maus-Reporting, Bildprotokolle und der Textersatz für Bilder, Form des
   Textcursors, das Terminal, das der Starter öffnet).
 
 Alles andere, vom Stagen einzelner Zeilen über die Werkbank zum Umschreiben

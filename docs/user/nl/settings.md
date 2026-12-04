@@ -11,6 +11,8 @@ Wijzigingen worden meteen opgeslagen: interface-instellingen (thema, indeling, k
 afbeeldingen, sneltoetsen...) in `tui.toml`, al het andere in `config.toml`, beide in je configuratiemap
 ([waarom twee bestanden](config-reference.md#twee-bestanden-configtoml-en-tuitoml)). Elke sleutel, zijn standaardwaarde en zijn omgevingsvariabele staan op de pagina van zijn bestand: [`config.toml`](config-toml.md) of [`tui.toml`](tui-toml.md). Deze pagina beschrijft het scherm Instellingen.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) opent hetzelfde scherm en schrijft zijn interface-instellingen naar [`desktop.toml`](desktop-toml.md) in plaats van `tui.toml`, zodat elke interface een eigen thema, taal, indeling en eigen sneltoetsen houdt. Een rij gemarkeerd met *(alleen terminal-UI)* wordt daar niet getoond; een rij gemarkeerd met *(alleen desktop)* bestaat alleen daar.
+
 ![Het scherm Instellingen: links een zoekvak en de paginalijst, rechts de pagina Algemeen](../images/settings.png)
 
 ## Het scherm Instellingen gebruiken
@@ -205,8 +207,8 @@ Het palet heeft **Starter: Primaire installatie maken**, **Starter: Oude starter
 
 | Rij | Wat ze doet |
 |---|---|
-| **Terminal voor snelkoppelingen** | [`ui.launch_terminal`](tui-toml.md#ui-in-tuitoml): **Automatisch**, **Standaard van het systeem** of een van de terminals die op deze computer zijn gevonden (dezelfde detectie als bij **Openen in**). Automatisch: Windows Terminal op Windows (anders WezTerm, Alacritty, de gewone console), `xdg-terminal-exec` op Linux (Omarchy; anders de eerste gevonden terminal), Terminal op macOS, tenzij iTerm2, Ghostty, WezTerm of kitty is geïnstalleerd. |
-| **Bij dubbelklik opnieuw openen in die terminal** | Alleen Windows ([`ui.relaunch_in_terminal`](tui-toml.md#ui-in-tuitoml)). Dubbelklikken op de exe opent de standaardconsole, die afbeeldingen slecht tekent: GitPoulpi opent zich opnieuw in de gekozen terminal en het eerste venster sluit. Gebeurt niet als het vanuit een terminal is gestart. |
+| **Terminal voor snelkoppelingen** *(alleen terminal-UI)* | [`ui.launch_terminal`](tui-toml.md#ui-in-tuitoml): **Automatisch**, **Standaard van het systeem** of een van de terminals die op deze computer zijn gevonden (dezelfde detectie als bij **Openen in**). Automatisch: Windows Terminal op Windows (anders WezTerm, Alacritty, de gewone console), `xdg-terminal-exec` op Linux (Omarchy; anders de eerste gevonden terminal), Terminal op macOS, tenzij iTerm2, Ghostty, WezTerm of kitty is geïnstalleerd. |
+| **Bij dubbelklik opnieuw openen in die terminal** *(alleen terminal-UI)* | Alleen Windows ([`ui.relaunch_in_terminal`](tui-toml.md#ui-in-tuitoml)). Dubbelklikken op de exe opent de standaardconsole, die afbeeldingen slecht tekent: GitPoulpi opent zich opnieuw in de gekozen terminal en het eerste venster sluit. Gebeurt niet als het vanuit een terminal is gestart. |
 | **Geopend venster tonen bij klikken** | [`ui.reuse_window`](tui-toml.md#ui-in-tuitoml) (standaard aan). Een klik op een GitPoulpi-snelkoppeling (`gitpoulpi launch`) toont het venster van een GitPoulpi dat al open staat, in plaats van een nieuw te starten. Er start alleen een nieuwe terminal als er geen open is, de instelling uit staat of het venster niet naar voren kan komen. Het komt naar voren op Windows, in WezTerm en op Hyprland; op andere Linux-bureaubladen start de klik nog steeds een nieuw venster. Niet gebruikt op macOS (het Dock doet dat al). Houd **Shift** ingedrukt bij het klikken (Windows) of gebruik de starteractie **New Window** (Linux) om bewust een extra venster te openen; `gitpoulpi launch --new-window` doet het vanuit een script. |
 | **Opdrachtalias** | [`ui.command_alias`](config-toml.md#ui-in-configtoml): een keuzelijst met **Geen** en `gp`, of typ een naam naar keuze (letters, cijfers, `-`, `_`, `.`; geen spaties of padscheidingstekens). De knop **Maken** in de rij laat die naam GitPoulpi starten (hij wordt **Verwijderen** zodra het alias bestaat, en verwijdert elk alias dat GitPoulpi heeft gemaakt). Onder de rij verschijnt een waarschuwing als de naam op je PATH al iets anders uitvoert, en op Windows als PowerShell een ingebouwd alias met die naam heeft (`gp` is daar `Get-ItemProperty`, en dat gaat voor op elk bestand). Een shell-alias of -functie is van hieruit niet te zien: oh-my-zsh definieert `gp` zelf en dat gaat voor op het onze. Elke installatie heeft een eigen naam; alleen de primaire vertrekt van het gedeelde `ui.command_alias`, en nooit met een naam die een andere installatie al gebruikt. |
 | **Alias nieuw tabblad** | [`ui.command_alias_add`](config-toml.md#ui-in-configtoml): een tweede opdracht, bijvoorbeeld `gpa`, die de huidige map als nieuw tabblad opent in het al draaiende GitPoulpi (`gitpoulpi --add`) in plaats van een tweede te starten; draait er geen, dan start ze GitPoulpi zoals gewoonlijk, en bij meerdere vraagt ze bij welke je wilt aansluiten. Een keuzelijst met **Geen**, `gpa` en de aliasnaam gevolgd door `a`, of typ een naam naar keuze (dezelfde regels als hierboven). De ene knop **Maken** maakt beide opdrachten, **Verwijderen** verwijdert elke opdracht die GitPoulpi heeft gemaakt; elk heeft een eigen statusrij. Op Linux en macOS is het een script van twee regels, op Windows een `.cmd`. Zie de [CLI-referentie](cli-reference.md#een-map-toevoegen-aan-het-open-venster). |
@@ -420,7 +422,7 @@ de server bevatten; zie [MCP en agents](mcp-and-agents.md).
 | **Vrije poort voorstellen** | Zoekt een vrije poort op hetzelfde hostadres en slaat die op als het MCP-adres van deze installatie ([`mcp.bind`](config-toml.md#mcp-wat-ai-agents-mogen-doen) voor de primaire installatie zonder eigen waarde). Er is één MCP-HTTP-server per poort: een tweede installatie op een poort die al in gebruik is weigert te starten, dus kies hiermee een andere. Ook in het palet als *MCP: Vrije poort voorstellen*. |
 | **AI-agents de weergave laten besturen** | Laat agents je een commit, een bestand of een melding in dit venster tonen (`ui show`). Uit: geen enkele agent bereikt het venster. |
 | **AI-agents wijzigingen laten voorstellen die ik bevestig** | Laat agents vooraf ingevulde dialoogvensters voor Reword, commit, branch of tag openen die jij bevestigt. Standaard uit. Zie [MCP en agents](mcp-and-agents.md#rechten). |
-| **Een venster voor agents openen**, **Startopdracht (custom)** | Of een agent een GitPoulpi-venster mag openen als er geen open is, en met welke terminal of multiplexer. Standaard uit. |
+| **Een venster voor agents openen**, **Startopdracht (custom)** *(alleen terminal-UI)* | Of een agent een GitPoulpi-venster mag openen als er geen open is, en met welke terminal of multiplexer. Standaard uit. |
 | **HTTP-authenticatie** | Aan (standaard): het MCP-HTTP-eindpunt beantwoordt alleen een verzoek met het toegangstoken. Uit toont een rode waarschuwing: elk programma dat het eindpunt kan bereiken, kan alle tools uitvoeren die de MCP-instellingen toestaan, en `--allow-remote` wordt geweigerd. Opgeslagen als [`mcp.http_auth`](config-toml.md#mcp-wat-ai-agents-mogen-doen). |
 | **Toegangstoken** | Het token, gemaskeerd. De gemaskeerde waarde is een knop: `Enter` (of een klik) toont hem volledig op de rij eronder en verbergt hem weer. **Kopiëren** zet hem op het klembord zonder hem in de statusregel te tonen, **Vernieuwen** vervangt hem na een bevestiging (clients met het oude token worden meteen geweigerd, geen herstart van de server nodig), **Maken** maakt het eerste. `Left` / `Right` bewegen tussen de knoppen en `Enter` drukt er een in. Hetzelfde token is `gitpoulpi mcp token`. |
 | **TLS** | **Uit** (standaard), **Zelfondertekend** (de server maakt eenmalig een certificaat en toont de vingerafdruk) of **Bestanden** (je certificaat en sleutel). De server beëindigt TLS zelf. Opgeslagen als [`mcp.tls`](config-toml.md#mcp-wat-ai-agents-mogen-doen); geldt de volgende keer dat de server start. |
@@ -437,11 +439,11 @@ de server bevatten; zie [MCP en agents](mcp-and-agents.md).
 | Optie | Wat ze doet |
 |---|---|
 | **Thema** | **Systeem (volgt de terminal)**, een ingebouwd thema of een van je eigen themabestanden. Het gemarkeerde thema toont live een voorbeeld: `Enter` houdt het, `Esc` herstelt het vorige. De strook **Kleuren** onder de rij toont de kleuren die gelden. Zie [Thema's](themes.md). |
-| **Avatars van auteurs** | **uit** (standaard, geen netwerk), **grafiek** (in de commit-stip) of **auteur** (in de kolom Auteur). Aan wordt een hash van elk e-mailadres van een auteur naar Gravatar en naar je hostingprovider gestuurd. |
+| **Avatars van auteurs** | **uit** (standaard, geen netwerk), **grafiek** (in de commit-stip) of **auteur** (in de kolom Auteur). In het desktopvenster is de standaard **grafiek** ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml) in `desktop.toml`). Aan wordt een hash van elk e-mailadres van een auteur naar Gravatar en naar je hostingprovider gestuurd. |
 | **Avatarbronnen**, **Avatar-terugval** | Waar afbeeldingen worden opgezocht en in welke volgorde. Voor auteurs zonder afbeelding: **identicon** (een gegenereerd patroon) of **initialen**. |
 | **Invoerkleur**, **Aangepaste invoerkleur** | De achtergrond van tekstvelden: **Thema volgen** (standaard), een vaste donkere kleur of je eigen `#rrggbb`. |
-| **Tekstcursor** | [`ui.text_cursor`](tui-toml.md#ui-in-tuitoml): **terminal** (standaard) zet de eigen cursor van de terminal op de invoegpositie van het actieve tekstveld, als streepje (de cursorinstellingen van je terminal gelden, en het kandidatenvenster van een invoermethode opent bij de invoegpositie); **drawn** tekent de eigen invoegpositie van GitPoulpi en houdt de terminalcursor verborgen. Geldt meteen. Palet: `Instellingen: Tekstcursor...`. |
-| **Kleurdiepte** | **auto** (standaard), **truecolor**, **256** of **16**. Zie [Thema's](themes.md). |
+| **Tekstcursor** *(alleen terminal-UI)* | [`ui.text_cursor`](tui-toml.md#ui-in-tuitoml): **terminal** (standaard) zet de eigen cursor van de terminal op de invoegpositie van het actieve tekstveld, als streepje (de cursorinstellingen van je terminal gelden, en het kandidatenvenster van een invoermethode opent bij de invoegpositie); **drawn** tekent de eigen invoegpositie van GitPoulpi en houdt de terminalcursor verborgen. Geldt meteen. Palet: `Instellingen: Tekstcursor...`. |
+| **Kleurdiepte** *(alleen terminal-UI)* | **auto** (standaard), **truecolor**, **256** of **16**. Zie [Thema's](themes.md). |
 | **Kleurthema van de grafiek** | **Thema volgen** (standaard: de eigen baankleuren van het thema) of een willekeurig baanpalet, je eigen themabestanden inbegrepen (na de presets). Elk palet toont enkele van zijn kleuren; een ingestelde naam die niet meer bestaat is gemarkeerd als *niet gevonden* en de grafiek gebruikt de baankleuren van het thema. Geldt als de Instellingen sluiten. De opdracht **App: Kleurthema van de grafiek wijzigen...** van het palet (`Ctrl+N Shift+T`) toont elk palet live vooraf. |
 | **Achtergrond van grafiekbanen** | **Uit** (transparant) of **Rijtint**: een zwakke band in de baankleur achter de grafiekkolom, met een dunne balk aan de rand ervan. |
 | **Sterkte van rijtint** | Hoe vervaagd de band van Rijtint is: **Sterk**, **Gemiddeld** (standaard) of **Subtiel**. De balk aan de rand behoudt zijn volle kleur. |
@@ -451,6 +453,8 @@ de server bevatten; zie [MCP en agents](mcp-and-agents.md).
 | **Zet de pull request-knop vast aan het einde** | [`ui.toolbar_pr_pinned`](tui-toml.md#ui-in-tuitoml): Aan (standaard): de pull request-knop staat helemaal aan het einde van de werkbalk (rechts, in een kolom onderaan), wat de uitlijning ook is. Uit: hij stroomt mee met de andere knoppen en wordt met hen uitgelijnd. Werkt direct. |
 | **Positie van de statusbalk** | [`ui.statusbar_position`](tui-toml.md#ui-in-tuitoml): Waar de statusbalk (branch, tellers, meldingen, toetstips) staat: Boven, boven de tabbladen van de repository, of Onder (standaard). Het tabblad Start houdt zijn eigen statusbalk onderaan. Werkt direct. |
 | **Positie van de tabbalk** | [`ui.tabs_position`](tui-toml.md#ui-in-tuitoml): Waar de repositorytabbladen staan: Boven (standaard), Onder of Links, een lijst met één tabblad per regel aan de linkerrand van het venster. In een venster smaller dan 80 kolommen staan ze bovenaan. Naast een werkbalk als kolom blijven de tabbladen aan de buitenkant. Werkt direct. |
+| **Menubalk** *(alleen desktop)* | [`ui.menu_bar`](desktop-toml.md#menubalk-en-zoom) in `desktop.toml`: **Auto (Alt of F10)** (standaard: verborgen tot je op `Alt` of `F10` drukt) of **Altijd zichtbaar**. Werkt direct. Zie [GitPoulpi Desktop](desktop.md). |
+| **Zoom (%)** *(alleen desktop)* | [`ui.zoom_percent`](desktop-toml.md#menubalk-en-zoom) in `desktop.toml`: de zoom van het hele venster, 50 tot 300 (standaard 100). Ook `Ctrl+Plus`, `Ctrl+Minus` en `Ctrl+0` veranderen hem. Werkt direct. |
 | **Landinstelling voor datum/tijd** | **system** (standaard): maand- en dagnamen in de taal van de interface. **english**: altijd Engelse namen. |
 | **Datumformaat**, **Datum-/tijdformaat**, **Uitgebreid datumformaat** | De datumpatronen van de datumkolom van Bestandsgeschiedenis en Blame, van de kolom Datum van de Log en van de commit-details. Elk toont een live voorbeeld. Zie de [configuratiereferentie](tui-toml.md#ui-in-tuitoml) voor de tokens. |
 
@@ -481,13 +485,13 @@ instellingen staan in de tabel `[keybindings]` van `tui.toml`; zie de
 
 ![De pagina Toetsenbord & muis na c op Quit: de toets q is rood bij Quit en bij Stage or Unstage the Selected Row, de twee acties die botsen](../images/settings-keyboard-conflicts.png)
 
-Drie opties staan op het tabblad **Algemeen**.
+Drie opties staan op het tabblad **Algemeen**. Het zijn allemaal terminalinstellingen, dus het desktopvenster heeft er geen van en opent deze pagina op het tabblad **Sneltoetsen**, dat opslaat in de tabel [`[keybindings]`](desktop-toml.md#keybindings) van `desktop.toml`.
 
 | Optie | Wat ze doet |
 |---|---|
-| **Kitty-toetsenbordprotocol** | **auto** vraagt de terminal om het kitty-toetsenbordprotocol, zodat `Ctrl+,`, `Ctrl+Enter` en `Ctrl+Shift+N` aankomen. **off** vraagt nooit; gebruik het als een terminal zich misdraagt. Vereist een herstart. |
-| **Muis ingeschakeld** | Uit laat de muis en het selecteren van tekst aan je terminal. Vereist een herstart. |
-| **Regels per muiswielstap** | Hoeveel rijen één wielstap in de Log verplaatst. Vereist een herstart. |
+| **Kitty-toetsenbordprotocol** *(alleen terminal-UI)* | **auto** vraagt de terminal om het kitty-toetsenbordprotocol, zodat `Ctrl+,`, `Ctrl+Enter` en `Ctrl+Shift+N` aankomen. **off** vraagt nooit; gebruik het als een terminal zich misdraagt. Vereist een herstart. |
+| **Muis ingeschakeld** *(alleen terminal-UI)* | Uit laat de muis en het selecteren van tekst aan je terminal. Vereist een herstart. |
+| **Regels per muiswielstap** *(alleen terminal-UI)* | Hoeveel rijen één wielstap in de Log verplaatst. Vereist een herstart. |
 
 ### Reeksen
 
@@ -511,8 +515,8 @@ op de pagina **Weergave**.
 
 | Optie | Wat ze doet |
 |---|---|
-| **Grafiekweergave** | **auto** tekent een afbeelding waar de terminal dat ondersteunt, en tekens elders. **image** forceert de afbeelding, **text** forceert tekens. Vereist een herstart. |
-| **Afbeeldingsprotocol** | Hoe afbeeldingen de terminal bereiken: **auto**, **kitty**, **iterm2**, **sixel** of **none**. Vereist een herstart. |
+| **Grafiekweergave** *(alleen terminal-UI)* | **auto** tekent een afbeelding waar de terminal dat ondersteunt, en tekens elders. **image** forceert de afbeelding, **text** forceert tekens. Vereist een herstart. |
+| **Afbeeldingsprotocol** *(alleen terminal-UI)* | Hoe afbeeldingen de terminal bereiken: **auto**, **kitty**, **iterm2**, **sixel** of **none**. Vereist een herstart. |
 | **Stashes in de grafiek tonen** | Een rij voor elke stash in de Log. Uit: stashes verschijnen alleen in de zijbalk. |
 | **Spookbranch tonen bij de aangewezen commit** | Standaard aan ([`ui.graph_ghost_ref`](tui-toml.md#ui-in-tuitoml)). In de kolom Ref toont de commit onder de aanwijzer die geen eigen ref heeft een vervaagde pil met de naam van de branch waartoe die behoort (anders de remote branch), afgeleid uit de geschiedenis, waar de kolom ruimte heeft. Een branch die na een merge is verwijderd, wordt toch getoond, doorgestreept, onder de naam uit het onderwerp van de merge-commit (`Merge branch 'x'`, `Merge pull request #N from owner/x`, ...); squash-merges, rebases en fast-forwards laten zo'n spoor niet na. Tags worden nooit als spook getekend. Wijs je de pil aan, dan zie je het soort. Klikken doet niets bijzonders; het palet-commando `Git: Branch maken op geselecteerde commit...` maakt een branch. |
 | **Verbinding ref-naar-commit** | Een dunne lijn van het label van een ref naar zijn commit-stip. |
@@ -544,8 +548,8 @@ op de pagina **Weergave**.
 | **Regelafbreking** | Breekt lange diffregels af. |
 | **Gewijzigde woorden markeren** | Kleurt in een gewijzigde regel de woorden die verschillen van de verwijderde of toegevoegde regel waarmee hij gepaard is met een sterkere achtergrond, in de Diff-weergave (Inline en Split), de diff van de review en de bestanden van de commit. Standaard aan ([`ui.diff_intraline`](tui-toml.md#ui-in-tuitoml)); ook de paletopdracht **Diff: Markering van gewijzigde woorden omschakelen**. Zie [Gewijzigde woorden](interface-tour.md#gewijzigde-woorden-in-een-diff). |
 | **Standaardlay-out**, **Alleen hunks**, **Alleen-witruimtewijzigingen tonen**, **Minimap** | De beginstaat van de diffweergave. De weergavebalk van de diff wijzigt en bewaart ze. |
-| **Blame-annotaties**, **Breedte van blame-annotaties** | Aan welke kant van de Blame-weergave de annotatiekolom staat (avatar, auteur, leeftijd, samenvatting): **right** (standaard) of **left**, en de breedte in cellen (24 tot 90). Als je in de Blame-weergave de rand van de kolom sleept, of de toetsen `>` / `<` gebruikt, wordt de breedte hier opgeslagen ([`ui.blame_side`](tui-toml.md#ui-in-tuitoml), [`ui.blame_width`](tui-toml.md#ui-in-tuitoml)). Zie [Blame](log-and-history.md#blame). |
-| **Merge-editor: naast elkaar vanaf (kolommen)** | Vanaf deze breedte toont de merge-editor A en B naast elkaar. Standaard 100, minimaal 40, `0` betekent altijd. Daaronder zijn A en B tabbladen. Zie [Merge-conflicten oplossen](merge-conflicts.md). |
+| **Blame-annotaties**, **Breedte van blame-annotaties** *(breedte: alleen terminal-UI)* | Aan welke kant van de Blame-weergave de annotatiekolom staat (avatar, auteur, leeftijd, samenvatting): **right** (standaard) of **left**, en de breedte in cellen (24 tot 90). Als je in de Blame-weergave de rand van de kolom sleept, of de toetsen `>` / `<` gebruikt, wordt de breedte hier opgeslagen ([`ui.blame_side`](tui-toml.md#ui-in-tuitoml), [`ui.blame_width`](tui-toml.md#ui-in-tuitoml)). Zie [Blame](log-and-history.md#blame). |
+| **Merge-editor: naast elkaar vanaf (kolommen)** *(alleen terminal-UI)* | Vanaf deze breedte toont de merge-editor A en B naast elkaar. Standaard 100, minimaal 40, `0` betekent altijd. Daaronder zijn A en B tabbladen. Zie [Merge-conflicten oplossen](merge-conflicts.md). |
 | **Externe editor** | De opdracht voor het item *Openen in editor* van een bestand. `{file}` is het pad. Leeg: VS Code indien geïnstalleerd, anders de systeemstandaard. |
 | **Externe diff-tool** | De opdracht voor *Openen in externe diff-tool*. `{local}` en `{remote}` zijn de twee versies. Leeg: `git difftool`. |
 | **Externe merge-tool** | De opdracht voor *Openen in externe merge-tool* op een conflictkaart. `{base}`, `{local}`, `{remote}` en `{merged}` zijn de bestanden. Leeg: `git merge-tool`. |
@@ -562,7 +566,7 @@ Het tabblad **Items** (elk een naam en een opdracht) is een [lijst](#lijsten): *
 aangevinkt: het item staat in het menu Openen in van een worktree-rij, zie
 [Worktrees](worktrees.md)) en een knop **Testen**. Zie [Openen in](open-in.md).
 
-De eerste rij, **De map van het actieve tabblad volgen**, heeft twee waarden:
+De eerste rij, **De map van het actieve tabblad volgen** *(alleen terminal-UI)*, heeft twee waarden:
 
 - **buttons** (standaard): de tabbalk toont **Afsluiten & cd hier** als het actieve
   tabblad niet de map is waarin GitPoulpi is gestart.
@@ -581,7 +585,7 @@ met afbeeldingseditors. Een build zonder afbeeldingsvoorbeeld heeft geen weergav
 | Optie | Wat ze doet |
 |---|---|
 | **Afbeeldingen voorvertonen** | Toont een afbeeldingsbestand als afbeelding in de Diff-weergave en de Bestandsweergave. Uit: de gewone binaire melding. Standaard aan. |
-| **Zonder afbeeldingsprotocol** | Op een terminal zonder inline-afbeeldingsprotocol: **Halfblok-kleuren** (de standaard) of **Alleen infokaart**. |
+| **Zonder afbeeldingsprotocol** *(alleen terminal-UI)* | Op een terminal zonder inline-afbeeldingsprotocol: **Halfblok-kleuren** (de standaard) of **Alleen infokaart**. |
 | **Max. voorbeeldgrootte** | Grotere afbeeldingen worden niet gedecodeerd; in plaats daarvan verschijnt de infokaart. Een getal en MiB of GiB, standaard 32 MiB, hooguit 1 GiB ([`ui.image_view_max_mib`](tui-toml.md#afbeeldingen), [`ui.image_view_max_unit`](tui-toml.md#afbeeldingen)). |
 | **Pixelig zoomen vanaf** | `1x`, `2x` (standaard) of `never`: vanaf deze zoom toont de afbeelding vierkante pixels in plaats van een afgevlakte afbeelding. |
 | **Zoom en scrollen voor/na synchroniseren** | De twee panelen van een afbeeldingsdiff delen één zoom en één scrollpositie. Standaard aan. |

@@ -34,7 +34,7 @@ conventies van een desktoptoepassing toe:
   in van 50 tot 300.
 - **De muis overal**, met de aanwijzervormen van het systeem: een hand op
   bedieningselementen, een I-balk overal waar slepen tekst selecteert,
-  formaatvormen op scheidingslijnen en kolomranden. Niets hangt af van de
+  formaatpijlen op scheidingslijnen en kolomranden. Niets hangt af van de
   ondersteuning van een terminal.
 - **Slepen en neerzetten**: refs op refs, bestanden tussen de lijsten Unstaged
   en Staged, rijen van het rebaseplan en van de lijsten in Instellingen,
@@ -57,7 +57,7 @@ conventies van een desktoptoepassing toe:
 Het toetsenbordgerichte ontwerp blijft: `?` toont elke toets, `Ctrl+P` vindt
 elke opdracht, `Ctrl+,` opent de Instellingen.
 
-## Het verkrijgen
+## GitPoulpi Desktop verkrijgen
 
 Er is nog geen desktoppakket, installatieprogramma of release-archief: de
 release-archieven, de installatieprogramma's en de pakketbeheerders uit
@@ -77,8 +77,8 @@ cargo build --release
 Het programma is `desktop/target/release/gitpoulpi-desktop` (`.exe` op
 Windows). De eerste build compileert de UI-toolkit en duurt enkele minuten. De
 desktopcode heeft een eigen Cargo-workspace in `desktop/` en hoort dus niet bij
-de build van de hoofdmap. Een build uit de broncode werkt zichzelf niet bij
-(zie [Updates](updates.md)).
+de build van de hoofdmap. Een uit de broncode gebouwd programma werkt zichzelf
+niet bij (zie [Updates](updates.md)).
 
 ## Eerste start
 
@@ -145,7 +145,7 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
 
 - **Een eerste start gebruikt de ingebouwde standaardwaarden.** `desktop.toml`
   wordt niet uit `tui.toml` gekopieerd: zonder het bestand start het venster
-  met de taal **Auto** en het thema **systeem** (`DesktopUiConfig::default()`
+  met de taal **Auto** en het thema **Systeem** (`DesktopUiConfig::default()`
   in `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, dat elke gedeelde
   standaardwaarde overneemt uit `UiConfig::default()` in
   `crates/gitpoulpi-config/src/schema/ui.rs`). Eén standaardwaarde verschilt
@@ -223,7 +223,7 @@ desktopvenster, de menu's en het palet:
   GitPoulpi afsluit, en een desktopvenster heeft geen shell om zich heen. Zie
   [De map van het actieve tabblad volgen](following-the-tab-folder.md).
 - De terminalinstellingen hierboven (kleurdiepte, toetsenbordprotocol,
-  muisrapportage, afbeeldingsprotocollen en de tekstvervanging voor
+  muisondersteuning, afbeeldingsprotocollen en de tekstvervanging voor
   afbeeldingen, vorm van de tekstcursor, de terminal die de starter opent).
 
 Al het andere, van het stagen van losse regels tot de werkbank voor het

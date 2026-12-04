@@ -13,6 +13,8 @@ Anzeige von Diff und Bildern, Tastenkürzel ...) in `tui.toml`, alles andere in 
 beide in Ihrem Konfigurationsordner ([warum zwei Dateien](config-reference.md#zwei-dateien-configtoml-und-tuitoml)). Jeden Schlüssel, seinen Standardwert und seine Umgebungsvariable beschreibt die Seite seiner Datei: [`config.toml`](config-toml.md) oder [`tui.toml`](tui-toml.md). Diese Seite beschreibt den
 Einstellungsbildschirm.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) öffnet denselben Bildschirm und schreibt seine Oberflächeneinstellungen in [`desktop.toml`](desktop-toml.md) statt in `tui.toml`, sodass jede Oberfläche ihr eigenes Theme, ihre Sprache, ihr Layout und ihre Tastenbelegung behält. Eine mit *(nur Terminal-UI)* gekennzeichnete Zeile wird dort nicht angezeigt; eine mit *(nur Desktop)* gekennzeichnete Zeile gibt es nur dort.
+
 ![Der Einstellungsbildschirm: links ein Suchfeld und die Seitenliste, rechts die Seite Allgemein](../images/settings.png)
 
 ## Den Einstellungsbildschirm benutzen
@@ -217,8 +219,8 @@ Die Palette hat **Starter: Primäre Installation werden**, **Starter: Alte Start
 
 | Zeile | Was sie tut |
 |---|---|
-| **Terminal für Verknüpfungen** | [`ui.launch_terminal`](tui-toml.md#ui-in-tuitoml): **Automatisch**, **Systemstandard** oder eines der auf diesem Rechner gefundenen Terminals (dieselbe Erkennung wie bei **Öffnen in**). Automatisch: Windows Terminal unter Windows (sonst WezTerm, Alacritty, die einfache Konsole), `xdg-terminal-exec` unter Linux (Omarchy; sonst das erste gefundene Terminal), Terminal unter macOS, außer iTerm2, Ghostty, WezTerm oder kitty ist installiert. |
-| **Per Doppelklick in diesem Terminal neu öffnen** | Nur Windows ([`ui.relaunch_in_terminal`](tui-toml.md#ui-in-tuitoml)). Ein Doppelklick auf die exe öffnet die Standardkonsole, die Bilder schlecht darstellt: GitPoulpi öffnet sich im gewählten Terminal neu, und das erste Fenster schließt sich. Entfällt, wenn GitPoulpi aus einem Terminal gestartet wurde. |
+| **Terminal für Verknüpfungen** *(nur Terminal-UI)* | [`ui.launch_terminal`](tui-toml.md#ui-in-tuitoml): **Automatisch**, **Systemstandard** oder eines der auf diesem Rechner gefundenen Terminals (dieselbe Erkennung wie bei **Öffnen in**). Automatisch: Windows Terminal unter Windows (sonst WezTerm, Alacritty, die einfache Konsole), `xdg-terminal-exec` unter Linux (Omarchy; sonst das erste gefundene Terminal), Terminal unter macOS, außer iTerm2, Ghostty, WezTerm oder kitty ist installiert. |
+| **Per Doppelklick in diesem Terminal neu öffnen** *(nur Terminal-UI)* | Nur Windows ([`ui.relaunch_in_terminal`](tui-toml.md#ui-in-tuitoml)). Ein Doppelklick auf die exe öffnet die Standardkonsole, die Bilder schlecht darstellt: GitPoulpi öffnet sich im gewählten Terminal neu, und das erste Fenster schließt sich. Entfällt, wenn GitPoulpi aus einem Terminal gestartet wurde. |
 | **Geöffnetes Fenster beim Klick anzeigen** | [`ui.reuse_window`](tui-toml.md#ui-in-tuitoml) (standardmäßig an). Ein Klick auf eine GitPoulpi-Verknüpfung (`gitpoulpi launch`) zeigt das Fenster eines bereits geöffneten GitPoulpi, statt ein weiteres zu starten. Ein neues Terminal startet nur, wenn keines geöffnet ist, die Einstellung aus ist oder das Fenster nicht in den Vordergrund kommen kann. Das geht unter Windows, in WezTerm und unter Hyprland; auf anderen Linux-Desktops startet der Klick weiterhin ein neues Fenster. Unter macOS ohne Wirkung (das Dock übernimmt das bereits). Halten Sie **Umschalt** beim Klick gedrückt (Windows) oder nutzen Sie die Starter-Aktion **Neues Fenster** (Linux), um absichtlich ein weiteres Fenster zu öffnen; `gitpoulpi launch --new-window` erledigt das aus einem Skript. |
 | **Befehlsalias** | [`ui.command_alias`](config-toml.md#ui-in-configtoml): ein Dropdown mit **Keiner** und `gp`, oder tippen Sie einen beliebigen Namen (Buchstaben, Ziffern, `-`, `_`, `.`; keine Leerzeichen oder Pfadtrennzeichen). Die Schaltfläche **Erstellen** in der Zeile lässt diesen Namen GitPoulpi starten (sie wird zu **Entfernen**, sobald der Alias existiert, und entfernt jeden von GitPoulpi angelegten Alias). Eine Warnung unter der Zeile erscheint, wenn der Name in Ihrem PATH bereits etwas anderes ausführt, und unter Windows, wenn PowerShell einen eingebauten Alias dieses Namens hat (`gp` ist dort `Get-ItemProperty` und hat Vorrang vor jeder Datei). Ein Shell-Alias oder eine Shell-Funktion ist von hier aus nicht zu sehen: oh-my-zsh definiert `gp` selbst, und es hat Vorrang vor unserem. Jede Installation hat ihren eigenen Namen; nur die primäre geht vom gemeinsamen `ui.command_alias` aus, und nie mit einem Namen, den schon eine andere Installation nutzt. |
 | **Alias neuer Tab** | [`ui.command_alias_add`](config-toml.md#ui-in-configtoml): ein zweiter Befehl, zum Beispiel `gpa`, der den aktuellen Ordner als neuen Tab im bereits laufenden GitPoulpi öffnet (`gitpoulpi --add`), statt ein weiteres zu starten; läuft keines, startet er GitPoulpi wie gewohnt, und bei mehreren fragt er, welchem beizutreten ist. Ein Dropdown mit **Keiner**, `gpa` und dem Aliasnamen mit angehängtem `a`, oder tippen Sie einen beliebigen Namen (dieselben Regeln wie oben). Die eine Schaltfläche **Erstellen** legt beide Befehle an, **Entfernen** entfernt jeden von GitPoulpi angelegten Befehl; jeder hat seine eigene Statuszeile. Unter Linux und macOS ist es ein zweizeiliges Skript, unter Windows eine `.cmd`. Siehe die [CLI-Referenz](cli-reference.md#einen-ordner-zum-offenen-fenster-hinzufügen). |
@@ -429,7 +431,7 @@ den Server enthalten; siehe [MCP und Agenten](mcp-and-agents.md).
 | **Freien Port vorschlagen** | Sucht einen freien Port auf derselben Host-Adresse und speichert ihn als MCP-Bind dieser Installation ([`mcp.bind`](config-toml.md#mcp-was-ki-agenten-dürfen) für die primäre Installation ohne Überschreibung). Es gibt einen MCP-HTTP-Server pro Port: Eine zweite Installation auf einem bereits belegten Port verweigert den Start; wählen Sie damit einen anderen. Auch in der Palette als *MCP: Freien Port vorschlagen*. |
 | **KI-Agenten die Ansicht steuern lassen** | Lässt Agenten Ihnen in diesem Fenster einen Commit, eine Datei oder einen Hinweis zeigen (`ui show`). Aus: Kein Agent erreicht das Fenster. |
 | **KI-Agenten Änderungen zur Bestätigung vorschlagen lassen** | Lässt Agenten vorausgefüllte Dialoge für Reword, Commit, Branch oder Tag öffnen, die Sie bestätigen. Standardmäßig aus. Siehe [MCP und Agenten](mcp-and-agents.md#berechtigungen). |
-| **Fenster für Agenten öffnen**, **Startbefehl (custom)** | Ob ein Agent ein GitPoulpi-Fenster öffnen darf, wenn keines offen ist, und mit welchem Terminal oder Multiplexer. Standardmäßig aus. |
+| **Fenster für Agenten öffnen**, **Startbefehl (custom)** *(nur Terminal-UI)* | Ob ein Agent ein GitPoulpi-Fenster öffnen darf, wenn keines offen ist, und mit welchem Terminal oder Multiplexer. Standardmäßig aus. |
 | **HTTP-Authentifizierung** | An (Standard): Der MCP-HTTP-Endpunkt beantwortet nur eine Anfrage mit dem Zugriffstoken. Aus zeigt eine rote Warnung: Jedes Programm, das den Endpunkt erreicht, kann jedes Tool ausführen, das die MCP-Einstellungen erlauben, und `--allow-remote` wird abgelehnt. Gespeichert als [`mcp.http_auth`](config-toml.md#mcp-was-ki-agenten-dürfen). |
 | **Zugriffstoken** | Das Token, maskiert. Der maskierte Wert ist eine Schaltfläche: `Enter` (oder ein Klick) zeigt ihn vollständig in der Zeile darunter und verbirgt ihn wieder. **Kopieren** legt es in die Zwischenablage, ohne es in der Statuszeile auszugeben, **Erneuern** ersetzt es nach einer Bestätigung (Clients mit dem alten Token werden sofort abgewiesen, kein Neustart des Servers nötig), **Erzeugen** legt das erste an. `Links` / `Rechts` wechseln zwischen den Schaltflächen, und `Enter` drückt eine. Dasselbe Token liefert `gitpoulpi mcp token`. |
 | **TLS** | **Aus** (Standard), **Selbstsigniert** (der Server erzeugt einmal ein Zertifikat und zeigt seinen Fingerabdruck) oder **Dateien** (Ihr Zertifikat und Schlüssel). Der Server beendet TLS selbst. Gespeichert als [`mcp.tls`](config-toml.md#mcp-was-ki-agenten-dürfen); gilt beim nächsten Start des Servers. |
@@ -446,11 +448,11 @@ den Server enthalten; siehe [MCP und Agenten](mcp-and-agents.md).
 | Option | Was sie tut |
 |---|---|
 | **Design** | **System (folgt dem Terminal)**, ein eingebautes Design oder eine Ihrer eigenen Design-Dateien. Das hervorgehobene Design wird live in der Vorschau gezeigt: `Enter` behält es, `Esc` stellt das vorherige wieder her. Der Streifen **Farben** unter der Zeile zeigt die geltenden Farben. Siehe [Designs](themes.md). |
-| **Autoren-Avatare** | **aus** (Standard, kein Netz), **graph** (im Commit-Punkt) oder **author** (in der Spalte Autor). Wenn an, wird ein Hash jeder Autoren-E-Mail an Gravatar und an Ihren Hosting-Anbieter gesendet. |
+| **Autoren-Avatare** | **aus** (Standard, kein Netz), **graph** (im Commit-Punkt) oder **author** (in der Spalte Autor). Im Desktop-Fenster ist der Standard **graph** ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml) in `desktop.toml`). Wenn an, wird ein Hash jeder Autoren-E-Mail an Gravatar und an Ihren Hosting-Anbieter gesendet. |
 | **Avatar-Quellen**, **Avatar-Ersatz** | Wo Bilder gesucht werden und in welcher Reihenfolge. Für Autoren ohne Bild: **identicon** (ein erzeugtes Muster) oder **Initialen**. |
 | **Eingabefarbe**, **Benutzerdefinierte Eingabefarbe** | Der Hintergrund von Textfeldern: **Design folgen** (Standard), eine feste dunkle Farbe oder Ihr eigenes `#rrggbb`. |
-| **Textcursor** | [`ui.text_cursor`](tui-toml.md#ui-in-tuitoml): **terminal** (Standard) setzt den eigenen Cursor des Terminals an die Einfügemarke des fokussierten Textfelds, als Balken (die Cursor-Einstellungen Ihres Terminals gelten, und das Kandidatenfenster einer Eingabemethode öffnet sich an der Einfügemarke); **drawn** zeichnet die eigene Einfügemarke von GitPoulpi und hält den Terminalcursor verborgen. Wirkt sofort. Palette: `Einstellungen: Textcursor...`. |
-| **Farbtiefe** | **auto** (Standard), **truecolor**, **256** oder **16**. Siehe [Designs](themes.md). |
+| **Textcursor** *(nur Terminal-UI)* | [`ui.text_cursor`](tui-toml.md#ui-in-tuitoml): **terminal** (Standard) setzt den eigenen Cursor des Terminals an die Einfügemarke des fokussierten Textfelds, als Balken (die Cursor-Einstellungen Ihres Terminals gelten, und das Kandidatenfenster einer Eingabemethode öffnet sich an der Einfügemarke); **drawn** zeichnet die eigene Einfügemarke von GitPoulpi und hält den Terminalcursor verborgen. Wirkt sofort. Palette: `Einstellungen: Textcursor...`. |
+| **Farbtiefe** *(nur Terminal-UI)* | **auto** (Standard), **truecolor**, **256** oder **16**. Siehe [Designs](themes.md). |
 | **Farbschema des Graphen** | **Design folgen** (Standard: die eigenen Spurfarben des Designs) oder eine beliebige Spurpalette, auch Ihre eigenen Design-Dateien (nach den Voreinstellungen). Jede Palette zeigt einige ihrer Farben; ein konfigurierter Name, den es nicht mehr gibt, wird als *nicht gefunden* markiert, und der Graph verwendet die Spuren des Designs. Es gilt beim Schließen der Einstellungen. Der Palettenbefehl **App: Farbschema des Graphen wechseln...** (`Ctrl+N Shift+T`) zeigt jede Palette live in der Vorschau. |
 | **Hintergrund der Graph-Spuren** | **Aus** (transparent) oder **Zeilentönung**: ein schwaches Band in der Spurfarbe hinter der Graph-Spalte, mit einem dünnen Balken an ihrem Rand. |
 | **Stärke der Zeilentönung** | Wie blass das Band der Zeilentönung ist: **Stark**, **Mittel** (Standard) oder **Dezent**. Der Randbalken behält seine volle Farbe. |
@@ -460,6 +462,8 @@ den Server enthalten; siehe [MCP und Agenten](mcp-and-agents.md).
 | **Pull-Request-Schaltfläche ans Ende heften** | [`ui.toolbar_pr_pinned`](tui-toml.md#ui-in-tuitoml): Ein (Standard): Die Pull-Request-Schaltfläche sitzt am äußersten Ende der Symbolleiste (rechts, in einer Spalte unten), egal wie ausgerichtet wird. Aus: Sie fließt mit den anderen Schaltflächen und wird mit ihnen ausgerichtet. Wirkt sofort. |
 | **Position der Statuszeile** | [`ui.statusbar_position`](tui-toml.md#ui-in-tuitoml): Wo die Statuszeile (Branch, Zähler, Meldungen, Tastenhinweise) sitzt: Oben, über den Repository-Tabs, oder Unten (Standard). Der Tab Start behält seine eigene Statuszeile unten. Wirkt sofort. |
 | **Position der Tab-Leiste** | [`ui.tabs_position`](tui-toml.md#ui-in-tuitoml): Wo die Repository-Tabs sitzen: Oben (Standard), Unten oder Links, eine Liste mit einem Tab pro Zeile am linken Fensterrand. Ein Fenster unter 80 Spalten zeichnet sie oben. Neben einer Symbolleiste als Spalte bleiben die Tabs ganz außen. Wirkt sofort. |
+| **Menüleiste** *(nur Desktop)* | [`ui.menu_bar`](desktop-toml.md#menüleiste-und-zoom) in `desktop.toml`: **Auto (Alt oder F10)** (Standard: ausgeblendet, bis Sie `Alt` oder `F10` drücken) oder **Immer sichtbar**. Wirkt sofort. Siehe [GitPoulpi Desktop](desktop.md). |
+| **Zoom (%)** *(nur Desktop)* | [`ui.zoom_percent`](desktop-toml.md#menüleiste-und-zoom) in `desktop.toml`: der Zoom des ganzen Fensters, 50 bis 300 (Standard 100). `Ctrl+Plus`, `Ctrl+Minus` und `Ctrl+0` ändern ihn ebenfalls. Wirkt sofort. |
 | **Gebietsschema für Datum/Uhrzeit** | **System** (Standard): Monats- und Wochentagsnamen in der Sprache der Oberfläche. **english**: immer englische Namen. |
 | **Datumsformat**, **Datums-/Zeitformat**, **Ausführliches Datumsformat** | Die Datumsmuster der Datumsspalte von Dateiverlauf und Blame, der Spalte Datum des Logs und der Commit-Details. Jedes zeigt eine Live-Vorschau. Die Platzhalter stehen in der [Konfigurationsreferenz](tui-toml.md#ui-in-tuitoml). |
 
@@ -491,13 +495,13 @@ lösen. Dieselben Einstellungen stehen in der Tabelle `[keybindings]` der
 
 ![Die Seite Tastatur & Maus nach c auf Quit: die Taste q ist bei Quit und bei Stage or Unstage the Selected Row rot, den beiden kollidierenden Aktionen](../images/settings-keyboard-conflicts.png)
 
-Drei Optionen stehen auf dem Tab **Allgemein**.
+Drei Optionen stehen auf dem Tab **Allgemein**. Es sind alles Terminal-Einstellungen, daher hat das Desktop-Fenster keine davon und öffnet diese Seite auf ihrem Tab **Tastenbelegung**, der in die Tabelle [`[keybindings]`](desktop-toml.md#keybindings) der `desktop.toml` speichert.
 
 | Option | Was sie tut |
 |---|---|
-| **Kitty-Tastaturprotokoll** | **auto** fragt das Terminal nach dem Kitty-Tastaturprotokoll, sodass `Ctrl+,`, `Ctrl+Enter` und `Ctrl+Shift+N` ankommen. **off** fragt nie; nutzen Sie es, wenn ein Terminal sich schlecht verhält. Braucht einen Neustart. |
-| **Maus aktiviert** | Aus überlässt Maus und Textauswahl Ihrem Terminal. Braucht einen Neustart. |
-| **Zeilen pro Mausrad-Raste** | Wie viele Zeilen eine Mausrad-Raste im Log bewegt. Braucht einen Neustart. |
+| **Kitty-Tastaturprotokoll** *(nur Terminal-UI)* | **auto** fragt das Terminal nach dem Kitty-Tastaturprotokoll, sodass `Ctrl+,`, `Ctrl+Enter` und `Ctrl+Shift+N` ankommen. **off** fragt nie; nutzen Sie es, wenn ein Terminal sich schlecht verhält. Braucht einen Neustart. |
+| **Maus aktiviert** *(nur Terminal-UI)* | Aus überlässt Maus und Textauswahl Ihrem Terminal. Braucht einen Neustart. |
+| **Zeilen pro Mausrad-Raste** *(nur Terminal-UI)* | Wie viele Zeilen eine Mausrad-Raste im Log bewegt. Braucht einen Neustart. |
 
 ### Sequenzen
 
@@ -521,8 +525,8 @@ Graph-Farben stehen auf der Seite **Darstellung**.
 
 | Option | Was sie tut |
 |---|---|
-| **Graph-Darstellung** | **auto** zeichnet ein Bild, wo das Terminal es unterstützt, und sonst Zeichen. **image** erzwingt das Bild, **text** erzwingt Zeichen. Braucht einen Neustart. |
-| **Bildprotokoll** | Wie Bilder zum Terminal gelangen: **auto**, **kitty**, **iterm2**, **sixel** oder **none**. Braucht einen Neustart. |
+| **Graph-Darstellung** *(nur Terminal-UI)* | **auto** zeichnet ein Bild, wo das Terminal es unterstützt, und sonst Zeichen. **image** erzwingt das Bild, **text** erzwingt Zeichen. Braucht einen Neustart. |
+| **Bildprotokoll** *(nur Terminal-UI)* | Wie Bilder zum Terminal gelangen: **auto**, **kitty**, **iterm2**, **sixel** oder **none**. Braucht einen Neustart. |
 | **Stashes im Graph anzeigen** | Eine Zeile pro Stash im Log. Aus: Stashes erscheinen nur in der Seitenleiste. |
 | **Platzhalter für Branch am überfahrenen Commit zeigen** | Standardmäßig an ([`ui.graph_ghost_ref`](tui-toml.md#ui-in-tuitoml)). In der Ref-Spalte zeigt der überfahrene Commit, der keine eigene Ref hat, eine blasse Pille mit dem Namen des Branches, zu dem er gehört (sonst der Remote-Branch), aus dem Verlauf abgeleitet, wo die Spalte Platz hat. Ein nach einem Merge gelöschter Branch erscheint weiterhin, durchgestrichen, unter dem Namen im Betreff des Merge-Commits (`Merge branch 'x'`, `Merge pull request #N from owner/x`, ...); Squash-Merges, Rebases und Fast-Forwards hinterlassen keine solche Spur. Tags werden nie als Platzhalter gezeigt. Fährt man über die Pille, erscheint ihre Art. Ein Klick bewirkt nichts Besonderes; der Palettenbefehl `Git: Branch am ausgewählten Commit erstellen...` legt einen Branch an. |
 | **Spaltenlayout** | [`ui.log_columns_layout`](tui-toml.md#ui-in-tuitoml), sofort auf das Log angewendet. **An Bereich anpassen** (Standard): Jede Spalte passt genau in den Bereich, und nur die Nachricht ist flexibel. **Seitlich scrollen**: Die Spalten behalten ihre Breiten, die Nachricht auch, und die Tabelle scrollt seitlich, wenn sie breiter als der Bereich ist (`Shift+Links` / `Shift+Rechts`, das horizontale Mausrad, eine Leiste am unteren Rand). Derselbe Schalter ist in der Spaltenauswahl des Logs und in der Palette. |
@@ -554,8 +558,8 @@ Graph-Farben stehen auf der Seite **Darstellung**.
 | **Zeilenumbruch** | Bricht lange Diff-Zeilen um. |
 | **Geänderte Wörter hervorheben** | Hebt in einer geänderten Zeile die Wörter, die sich von der gepaarten entfernten oder hinzugefügten Zeile unterscheiden, mit einem stärkeren Hintergrund hervor, in der Diff-Ansicht (Inline und Split), im Diff des Reviews und in den Dateien des Commits. Standardmäßig an ([`ui.diff_intraline`](tui-toml.md#ui-in-tuitoml)); auch **Diff: Hervorhebung geänderter Wörter umschalten** in der Palette. Siehe [Geänderte Wörter](interface-tour.md#geänderte-wörter-in-einem-diff). |
 | **Standardlayout**, **Nur Hunks**, **Reine Leerraum-Änderungen anzeigen**, **Minimap** | Der Anfangszustand der Diff-Ansicht. Die Leiste der Diff-Ansicht ändert und speichert sie. |
-| **Blame-Annotationen**, **Breite der Blame-Annotationen** | Auf welcher Seite der Blame-Ansicht die Annotationsspalte steht (Avatar, Autor, Alter, Zusammenfassung): **right** (Standard) oder **left**, und ihre Breite in Zellen (24 bis 90). Den Rand der Spalte in der Blame-Ansicht zu ziehen oder die Tasten `>` / `<` zu drücken speichert die Breite hier ([`ui.blame_side`](tui-toml.md#ui-in-tuitoml), [`ui.blame_width`](tui-toml.md#ui-in-tuitoml)). Siehe [Blame](log-and-history.md#blame). |
-| **Merge-Editor: nebeneinander ab (Spalten)** | Ab dieser Breite zeigt der Merge-Editor A und B nebeneinander. Standard 100, Minimum 40, `0` heißt immer. Darunter sind A und B Tabs. Siehe [Merge-Konflikte lösen](merge-conflicts.md). |
+| **Blame-Annotationen**, **Breite der Blame-Annotationen** *(Breite: nur Terminal-UI)* | Auf welcher Seite der Blame-Ansicht die Annotationsspalte steht (Avatar, Autor, Alter, Zusammenfassung): **right** (Standard) oder **left**, und ihre Breite in Zellen (24 bis 90). Den Rand der Spalte in der Blame-Ansicht zu ziehen oder die Tasten `>` / `<` zu drücken speichert die Breite hier ([`ui.blame_side`](tui-toml.md#ui-in-tuitoml), [`ui.blame_width`](tui-toml.md#ui-in-tuitoml)). Siehe [Blame](log-and-history.md#blame). |
+| **Merge-Editor: nebeneinander ab (Spalten)** *(nur Terminal-UI)* | Ab dieser Breite zeigt der Merge-Editor A und B nebeneinander. Standard 100, Minimum 40, `0` heißt immer. Darunter sind A und B Tabs. Siehe [Merge-Konflikte lösen](merge-conflicts.md). |
 | **Externer Editor** | Der Befehl für den Eintrag *Im Editor öffnen* einer Datei. `{file}` ist der Pfad. Leer: VS Code, falls installiert, sonst der Standard des Systems. |
 | **Externes Diff-Tool** | Der Befehl für *Im externen Diff-Tool öffnen*. `{local}` und `{remote}` sind die beiden Versionen. Leer: `git difftool`. |
 | **Externes Merge-Tool** | Der Befehl für *Im Merge-Tool öffnen* auf einer Konfliktkarte. `{base}`, `{local}`, `{remote}` und `{merged}` sind die Dateien. Leer: `git mergetool`. |
@@ -574,7 +578,7 @@ der Eintrag wird im Menü „Öffnen in“ einer Worktree-Zeile angeboten, siehe
 [Worktrees](worktrees.md)) und eine Schaltfläche **Testen**.
 Siehe [Öffnen in](open-in.md).
 
-Die erste Zeile, **Dem Ordner des aktiven Tabs folgen**, hat zwei Werte:
+Die erste Zeile, **Dem Ordner des aktiven Tabs folgen** *(nur Terminal-UI)*, hat zwei Werte:
 
 - **Schaltflächen** (Standard): Die Tab-Leiste zeigt **Beenden & cd hierher**, wenn
   der aktive Tab nicht der Ordner ist, in dem GitPoulpi gestartet wurde.
@@ -594,7 +598,7 @@ ist die Liste der Bildeditoren. Ein Build ohne Bildvorschau hat keine Anzeigeopt
 | Option | Was sie tut |
 |---|---|
 | **Bilder in der Vorschau zeigen** | Zeigt eine Bilddatei in der Diff-Ansicht und der Dateiansicht als Bild. Aus: der einfache Binärhinweis. Standardmäßig an. |
-| **Ohne Bildprotokoll** | Auf einem Terminal ohne Inline-Bildprotokoll: **Halbblock-Farben** (Standard) oder **Nur Infokarte**. |
+| **Ohne Bildprotokoll** *(nur Terminal-UI)* | Auf einem Terminal ohne Inline-Bildprotokoll: **Halbblock-Farben** (Standard) oder **Nur Infokarte**. |
 | **Max. Vorschaugröße** | Größere Bilder werden nicht dekodiert; stattdessen erscheint die Infokarte. Eine Zahl und MiB oder GiB, Standard 32 MiB, bis zu 1 GiB ([`ui.image_view_max_mib`](tui-toml.md#bilder), [`ui.image_view_max_unit`](tui-toml.md#bilder)). |
 | **Pixelig zoomen ab** | `1x`, `2x` (Standard) oder `nie`: Ab diesem Zoom zeigt das Bild eckige Pixel statt eines geglätteten Bildes. |
 | **Zoom und Scrollen vorher/nachher koppeln** | Die beiden Bereiche eines Bild-Diffs teilen sich einen Zoom und eine Scroll-Position. Standardmäßig an. |

@@ -278,7 +278,9 @@ impl Terminal {
                 pixel_height: 0,
             };
             if master.resize(size).is_ok() {
-                self.lock().parser.set_size(rows, cols);
+                self.lock()
+                    .parser
+                    .set_size(super::vt_size(rows), super::vt_size(cols));
             }
             std::thread::sleep(Duration::from_millis(500));
         }

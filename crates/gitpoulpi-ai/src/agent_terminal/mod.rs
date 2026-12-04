@@ -31,8 +31,8 @@ use crate::presets::{self, TerminalExtract, TerminalSpec};
 use crate::{AiClient, Error, Result};
 
 const COLS: u16 = 220;
-/// Tall on purpose: the answer is read from the screen, and the history a
-/// `vt100` screen can look back at is one screenful (see `full_lines`).
+/// Tall on purpose: the answer is read from the screen and the history
+/// above it (see `full_lines`), so a long answer still fits.
 const ROWS: u16 = 1000;
 const SCROLLBACK: usize = 1000;
 /// How long the agent has to show its prompt box.

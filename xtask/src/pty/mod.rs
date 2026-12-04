@@ -272,6 +272,8 @@ struct Inner {
     parser: vt100::Parser,
     /// Expands the `CSI n b` a ConPTY sends, which the parser ignores.
     rep: gitpoulpi_pty::RepExpander,
+    /// Keeps the U+FFFD the child prints on the grid, which the parser drops.
+    keeper: gitpoulpi_pty::ReplacementKeeper,
     bytes: u64,
     /// How many reads delivered those bytes: a proxy for the child's writes.
     chunks: u64,
@@ -306,6 +308,7 @@ impl Inner {
     /// stays 0 and `bytes_drawn == bytes`.
     fn ingest(&mut self, chunk: &[u8]) {
         let expanded = self.rep.feed(chunk);
+        let expanded = self.keeper.feed(&expanded);
         self.parser.process(&expanded);
         self.raw.extend_from_slice(chunk);
         self.bytes += chunk.len() as u64;
@@ -335,6 +338,11 @@ impl Inner {
 /// a ConPTY's `\e[2J` preamble count as "nothing drawn".
 fn grid_is_empty(screen: &vt100::Screen) -> bool {
     screen.contents().trim().is_empty()
+}
+
+/// `vt100` takes non-zero sizes; a 0 asked for is read as 1.
+pub(crate) fn vt_size(n: u16) -> std::num::NonZeroU16 {
+    std::num::NonZeroU16::new(n).unwrap_or(std::num::NonZeroU16::MIN)
 }
 
 /// A child process attached to an emulated terminal.
@@ -523,8 +531,9 @@ impl Terminal {
             // No scrollback: the TUI lives on the alternate screen, and
             // keeping scrollback only invites assertions against rows
             // that are not on screen.
-            parser: vt100::Parser::new(builder.rows, builder.cols, 0),
+            parser: vt100::Parser::new(vt_size(builder.rows), vt_size(builder.cols), 0),
             rep: gitpoulpi_pty::RepExpander::default(),
+            keeper: gitpoulpi_pty::ReplacementKeeper::default(),
             bytes: 0,
             chunks: 0,
             raw: Vec::new(),
@@ -865,7 +874,7 @@ fn snapshot(screen: &vt100::Screen, cols: u16, rows: u16) -> Screen {
         for col in 0..cols {
             cells.push(match screen.cell(row, col) {
                 Some(cell) => Cell {
-                    text: cell.contents(),
+                    text: gitpoulpi_pty::restore_replacement(cell.contents().to_string()),
                     fg: convert_color(cell.fgcolor()),
                     bg: convert_color(cell.bgcolor()),
                     bold: cell.bold(),

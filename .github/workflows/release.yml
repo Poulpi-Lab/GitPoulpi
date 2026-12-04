@@ -74,7 +74,7 @@ jobs:
         with:
           ref: ${{ env.TAG }}
           fetch-depth: 0
-      - uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd # v2.1.3
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
           command: check
           command-arguments: advisories bans sources licenses
@@ -141,7 +141,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
-      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-deb
       # Real ELF programs (a copy of /bin/true) so the dependency detection of cargo-deb has something to read.
@@ -246,7 +246,7 @@ jobs:
           mkdir -p target/deb-stage
           tar -xzf "target/dist/$stem.tar.gz" -C target/deb-stage --strip-components=1
           cargo run -q -p xtask -- package-marker --channel apt --version "$version" --target ${{ matrix.target }} --out target/deb-stage/.gitpoulpi-dist
-      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         if: runner.os == 'Linux'
         with:
           tool: cargo-deb
@@ -334,7 +334,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
-      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-cyclonedx
       - name: SBOM
@@ -392,7 +392,7 @@ jobs:
           echo "attestation subjects: $count files, $dirs other entries"
           [ "$dirs" -eq 0 ] || { echo "::error::dist holds entries that are not files"; exit 1; }
           [ "$count" -le 1024 ] || { echo "::error::$count subjects, the attestation accepts at most 1024"; exit 1; }
-      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         if: ${{ !inputs.dry_run }}
         with:
           tag_name: ${{ env.TAG }}
@@ -485,7 +485,7 @@ jobs:
           private-key: ${{ secrets.POULPI_BOT_PRIVATE_KEY }}
           owner: Poulpi-Lab
           repositories: winget-pkgs
-      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         if: env.HAS == 'true'
         with:
           tool: komac

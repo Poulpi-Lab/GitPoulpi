@@ -116,3 +116,34 @@ fn a_frontend_drains_typed_events_from_its_link() {
     assert!(!wakes.is_empty() && wakes.iter().all(|id| *id == link.id()));
     assert_eq!(link.context().root(), fixture.repo_ref().root);
 }
+
+/// An agent's request for the window (`ui state`, `ui show`) is read by the
+/// window's viewer code (`ui().take_inbound()`), never by `drain`: a view
+/// that drains the same link for its own events (the desktop's Home) took
+/// it first now and then, and the agent got "the window did not answer".
+#[test]
+fn draining_a_link_leaves_an_agents_request_to_the_viewer() {
+    use gitpoulpi_link::ui_viewer::Inbound;
+    let fixture = gitpoulpi_testkit::FixtureRepoBuilder::new()
+        .unwrap()
+        .commit("initial")
+        .unwrap()
+        .build();
+    let config = tempfile::tempdir().unwrap();
+    let link: DaemonLink = gitpoulpi_link::start_at(
+        "frontend-api-ui".into(),
+        fixture.repo_ref(),
+        Some(config.path().join("sessions").join("frontend-api-ui.port")),
+        Arc::new(Frontend::default()),
+    );
+    link.ui().push_inbound(Inbound::State {
+        id: 7,
+        include_text: false,
+    });
+    drop(link.drain());
+    let left = link.ui().take_inbound();
+    assert!(
+        matches!(left.as_slice(), [Inbound::State { id: 7, .. }]),
+        "the request is still the viewer's to answer"
+    );
+}

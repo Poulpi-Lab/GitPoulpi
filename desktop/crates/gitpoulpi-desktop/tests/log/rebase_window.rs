@@ -145,8 +145,10 @@ fn a_key_moves_a_row_like_a_drag_and_the_plan_is_replayed_in_that_order(cx: &mut
     press(cx, window, "alt-up");
     assert_eq!(summaries(cx), ["two", "three", "one"]);
     press(cx, window, "ctrl-s");
+    // Mid-rebase HEAD sits on the base with fewer commits: the predicate must not slice past them.
     wait_until(cx, "the reordered history", |_| {
-        subjects(&repo)[..3] == ["two", "three", "one"] && oid_of_head(&repo) != before
+        let s = subjects(&repo);
+        s.len() >= 3 && s[..3] == ["two", "three", "one"] && oid_of_head(&repo) != before
     });
     undo(cx, window, &ws);
     wait_until(cx, "undo", |_| oid_of_head(&repo) == before);

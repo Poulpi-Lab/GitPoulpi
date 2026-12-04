@@ -238,6 +238,9 @@ pub fn purge_check(backend: &dyn GitBackend, request: &Request) -> Dispatched {
         (Err(m), _) => return err(request.id, m, false),
         (_, Err(d)) => return *d,
     };
+    // The journal and the refs read as one: an outside change being recorded
+    // right now (a branch deleted in a shell) has its pin before its entry.
+    let quiet = super::outside::hold();
     let journal = match journal_of(request, &repo) {
         Ok(j) => j,
         Err(d) => return *d,
@@ -250,6 +253,7 @@ pub fn purge_check(backend: &dyn GitBackend, request: &Request) -> Dispatched {
         Ok(o) => o,
         Err(e) => return failure(request.id, e),
     };
+    drop(quiet);
     let entries = chosen.infos();
     let prompt = confirmation_text(&entries, &outcome);
     ok_json(
@@ -273,6 +277,9 @@ pub fn purge_run(backend: &dyn GitBackend, request: &Request) -> Dispatched {
         (Err(m), _) => return err(request.id, m, false),
         (_, Err(d)) => return *d,
     };
+    // Read as one with the refs, like the check (only for the reading: the
+    // run itself must not hold outside detection off for every repository).
+    let quiet = super::outside::hold();
     let journal = match journal_of(request, &repo) {
         Ok(j) => j,
         Err(d) => return *d,
@@ -304,6 +311,8 @@ pub fn purge_run(backend: &dyn GitBackend, request: &Request) -> Dispatched {
             false,
         );
     }
+    // Saved: an outside change recorded from now on lands after the marks.
+    drop(quiet);
 
     let outcome = backend.rewrite_purge(&repo, &purge, &mut |step| {
         crate::rewrite_runs::purge_step(step);

@@ -328,6 +328,9 @@ fn the_what_is_sent_question_comes_first_and_cancel_sends_nothing(
 ) {
     gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
+    // The client seam is process-wide and a test of another file may have left its fake in: that fake
+    // skips the privacy pipeline, so the request would run with no question at all.
+    gitpoulpi_desktop::ai::set_test_client(None);
     let agent = Agent::new();
     isolate_process_env();
     let dir = std::env::var("GITPOULPI_CONFIG_DIR").unwrap();

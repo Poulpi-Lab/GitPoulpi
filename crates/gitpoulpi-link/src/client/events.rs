@@ -50,8 +50,6 @@ pub enum LinkEvent {
     RefVisibilityChanged,
     /// Another client wrote to an issue or request.
     HostingItemChanged(gitpoulpi_ipc::HostingChangeArgs),
-    /// An agent's request for this window's view.
-    Ui(crate::ui_viewer::Inbound),
     /// The link stopped (`failure_rx`): nothing else arrives after it.
     Failed(String),
 }
@@ -113,7 +111,9 @@ impl DaemonLink {
                 .into_iter()
                 .map(LinkEvent::HostingItemChanged),
         );
-        events.extend(self.ui().take_inbound().into_iter().map(LinkEvent::Ui));
+        // An agent's requests are not among them: the window's viewer code reads
+        // them (`ui().take_inbound()`), and a view draining this link for its own
+        // events must not take them first.
         events.extend(self.failure_rx.try_iter().map(LinkEvent::Failed));
         events
     }

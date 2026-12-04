@@ -6,6 +6,9 @@ This page names every area of the GitPoulpi window, from top to bottom. The
 other pages use the same names. The pictures use a small demo repository with
 made-up authors.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) has the same areas with the same names,
+plus a menu bar above the tabs (hidden until `Alt` or `F10` by default).
+
 ![The main window with its areas: tab bar, toolbar, Refs sidebar, Log, working changes pane, commit form and status line](images/hero.png)
 
 ## The frame
@@ -457,6 +460,10 @@ Refs sidebar, the Log and the right pane, the height of each Refs section,
 the commit message block, the Log column widths, the merge editor panes, and
 the folder picker divider. Sizes are stored as parts of the window, so a
 layout made on a wide terminal also fits a narrow one.
+
+**Desktop.** [GitPoulpi Desktop](desktop.md) also remembers the window's size and
+position, and keeps the pane and column sizes in pixels in `desktop.toml`; the Log
+column widths can be kept per repository.
 
 To reset all sizes, run the palette command `Navigation: Reset Layout`. Some
 sizes also have their own reset: `Navigation: Reset Refs Section Sizes`,

@@ -25,6 +25,11 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) has the same actions and default keys
+(except the few [terminal-only ones](desktop.md#what-stays-in-the-terminal-ui)), and keeps its own copy of this table in `desktop.toml`: a key rebound in one interface
+stays as it was in the other. It adds the fixed keys `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` (zoom)
+and `F10` (menu bar).
+
 The syntax, the conflict rules and the warnings are in
 [Configuration reference](config-reference.md) under `[keybindings]`. In short:
 

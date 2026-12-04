@@ -165,6 +165,7 @@ The complete user documentation starts at **[docs/user/README.md](docs/user/READ
 | | |
 |---|---|
 | [Getting started](docs/user/getting-started.md) | Install, open a repository, make a first commit |
+| [GitPoulpi Desktop](docs/user/desktop.md) | The same GitPoulpi in its own native window, for those who prefer a desktop environment |
 | [Tour of the interface](docs/user/interface-tour.md) | Every area of the window, named |
 | [Workspaces](docs/user/workspaces.md) | Named groups of repositories, their own tabs, a default commit profile |
 | [Working with the Log](docs/user/log-and-history.md) | Graph, refs, branches, tags, stashes, rebase, cherry-pick |

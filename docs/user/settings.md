@@ -14,6 +14,11 @@ in your config folder ([why two files](config-reference.md#two-files-configtoml-
 [configuration reference](config-reference.md) describes every key, its default
 value and its environment variable. This page describes the Settings screen.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) opens the same screen and writes its
+interface settings to `desktop.toml` instead of `tui.toml`, so each interface keeps its
+own theme, language, layout and keybindings. A row marked *(terminal UI only)* is not
+shown there; a row marked *(desktop only)* exists only there.
+
 ![The Settings screen: a search box and the page list on the left, the General page on the right](images/settings.png)
 
 ## Using the Settings screen
@@ -217,8 +222,8 @@ The palette has **Launcher: Become the Primary Installation**, **Launcher: Remov
 
 | Row | What it does |
 |---|---|
-| **Terminal for shortcuts** | `ui.launch_terminal`: **Automatic**, **OS default**, or one of the terminals found on this machine (the same detection as **Open in**). Automatic: Windows Terminal on Windows (else WezTerm, Alacritty, the plain console), `xdg-terminal-exec` on Linux (Omarchy; else the first terminal found), Terminal on macOS unless iTerm2, Ghostty, WezTerm or kitty is installed. |
-| **Reopen in that terminal on double-click** | Windows only (`ui.relaunch_in_terminal`). Double-clicking the exe opens the default console, which draws pictures badly: GitPoulpi reopens itself in the chosen terminal and the first window closes. Not done when it was started from a terminal. |
+| **Terminal for shortcuts** *(terminal UI only)* | `ui.launch_terminal`: **Automatic**, **OS default**, or one of the terminals found on this machine (the same detection as **Open in**). Automatic: Windows Terminal on Windows (else WezTerm, Alacritty, the plain console), `xdg-terminal-exec` on Linux (Omarchy; else the first terminal found), Terminal on macOS unless iTerm2, Ghostty, WezTerm or kitty is installed. |
+| **Reopen in that terminal on double-click** *(terminal UI only)* | Windows only (`ui.relaunch_in_terminal`). Double-clicking the exe opens the default console, which draws pictures badly: GitPoulpi reopens itself in the chosen terminal and the first window closes. Not done when it was started from a terminal. |
 | **Show the open window on click** | `ui.reuse_window` (on by default). A click on a GitPoulpi shortcut (`gitpoulpi launch`) shows the window of a GitPoulpi that is already open instead of starting another one. A new terminal starts only when none is open, the setting is off, or the window cannot come forward. It comes forward on Windows, in WezTerm and on Hyprland; on other Linux desktops the click still starts a new window. To open another window on purpose, hold **Shift** while clicking (Windows, also on the pinned taskbar icon) or use the **New Window** action of the Linux launcher entry (right-click the icon); `gitpoulpi launch --new-window` does it from a script. Not used on macOS (the Dock already does it). |
 | **Command alias** | `ui.command_alias`: a dropdown with **None** and `gp`, or type any name (letters, digits, `-`, `_`, `.`; no spaces or path separators). The inline **Create** button makes that name start GitPoulpi (it becomes **Remove** once the alias exists, and removes every alias GitPoulpi made). A warning shows under the row when the name already runs something else on your PATH, and on Windows when PowerShell has a built-in alias of that name (`gp` is `Get-ItemProperty` there, and it wins over any file). A shell alias or function cannot be seen from here: oh-my-zsh defines `gp` itself and it wins over ours. Each installation has its own name; only the primary starts from the shared `ui.command_alias`, and never with a name another installation already uses. |
 | **Add-tab alias** | `ui.command_alias_add`: a second command, for example `gpa`, that opens the current folder as a new tab of the GitPoulpi that is already running (`gitpoulpi --add`) instead of starting another one; with none running it starts GitPoulpi as usual, and with several it asks which one to join. A dropdown with **None**, `gpa` and the alias name followed by `a`, or type any name (same rules as above). The one **Create** button makes both commands, **Remove** removes every command GitPoulpi made; each has its own status row. On Linux and macOS it is a two-line script, on Windows a `.cmd`. See the [CLI reference](cli-reference.md#add-a-folder-to-the-open-window). |
@@ -435,7 +440,7 @@ the server; see [MCP and agents](mcp-and-agents.md).
 | **Suggest a free port** | Looks for a free port on the same host address and saves it as this installation's MCP bind (`mcp.bind` for the primary installation without an override). There is one MCP HTTP server per port: a second installation on a port already in use refuses to start, so use this to pick another. Also in the palette as *MCP: Suggest a free port*. |
 | **Allow AI agents to drive the view** | Lets agents show you a commit, a file or a notice in this window (`ui show`). Off: no agent reaches the window. |
 | **Let AI agents propose changes for me to confirm** | Lets agents open pre-filled Reword, commit, branch or tag dialogs that you confirm. Off by default. See [MCP and agents](mcp-and-agents.md#permissions). |
-| **Open a window for agents**, **Launch command (custom)** | Whether an agent may open a GitPoulpi window when none is open, and with which terminal or multiplexer. Off by default. |
+| **Open a window for agents**, **Launch command (custom)** *(terminal UI only)* | Whether an agent may open a GitPoulpi window when none is open, and with which terminal or multiplexer. Off by default. |
 | **HTTP authentication** | On (default): the MCP HTTP endpoint answers only a request carrying the access token. Off shows a red warning: any program that can reach the endpoint can run every tool the MCP settings allow, and `--allow-remote` is refused. Saved as `mcp.http_auth`. |
 | **Access token** | The token, masked. The masked value is a button: `Enter` (or a click) shows it in full on the row below and hides it again. **Copy** puts it on the clipboard without echoing it in the status line, **Rotate** replaces it after a confirmation (clients holding the old token are refused at once, no server restart needed), **Create** makes the first one. `Left` / `Right` move between the buttons and `Enter` presses one. The same token is `gitpoulpi mcp token`. |
 | **TLS** | **Off** (default), **Self-signed** (the server creates a certificate once and shows its fingerprint) or **Files** (your certificate and key). The server ends TLS itself. Saved as `mcp.tls`; applies the next time the server starts. |
@@ -452,11 +457,11 @@ the server; see [MCP and agents](mcp-and-agents.md).
 | Option | What it does |
 |---|---|
 | **Theme** | **System (follows terminal)**, a built-in theme, or one of your own theme files. The highlighted theme previews live: `Enter` keeps it, `Esc` restores the previous one. The **Colors** strip under the row shows the colors in force. See [Themes](themes.md). |
-| **Author avatars** | **off** (default, no network), **graph** (in the commit dot) or **author** (in the Author column). When on, a hash of each author email is sent to Gravatar and to your hosting provider. |
+| **Author avatars** | **off** (default, no network), **graph** (in the commit dot) or **author** (in the Author column). The desktop window's default is **graph** (`DesktopUiConfig::default()` in `crates/gitpoulpi-config/src/schema/desktop_ui.rs`). When on, a hash of each author email is sent to Gravatar and to your hosting provider. |
 | **Avatar sources**, **Avatar fallback** | Where pictures are looked up, and in what order. For authors with no picture: **identicon** (a generated pattern) or **initials**. |
 | **Input color**, **Custom input color** | The background of text fields: **Follow theme** (default), a fixed dark color, or your own `#rrggbb`. |
-| **Text cursor** | `ui.text_cursor`: **terminal** (default) puts the terminal's own cursor at the caret of the focused text field, as a bar (your terminal's cursor settings apply, and an input method's candidate window opens at the caret); **drawn** paints GitPoulpi's own caret and keeps the terminal cursor hidden. Applies at once. Palette: `Settings: Text cursor...`. |
-| **Color depth** | **auto** (default), **truecolor**, **256** or **16**. See [Themes](themes.md). |
+| **Text cursor** *(terminal UI only)* | `ui.text_cursor`: **terminal** (default) puts the terminal's own cursor at the caret of the focused text field, as a bar (your terminal's cursor settings apply, and an input method's candidate window opens at the caret); **drawn** paints GitPoulpi's own caret and keeps the terminal cursor hidden. Applies at once. Palette: `Settings: Text cursor...`. |
+| **Color depth** *(terminal UI only)* | **auto** (default), **truecolor**, **256** or **16**. See [Themes](themes.md). |
 | **Graph color theme** | **Follow theme** (default: the theme's own lane colors) or any lane palette, your own theme files included (after the presets). Each palette shows a few of its colors; a configured name that no longer exists is marked *not found* and the graph uses the theme's lanes. It applies when the Settings close. The palette command **App: Change Graph Color Theme...** (`Ctrl+N Shift+T`) previews each palette live. |
 | **Graph lane background** | **Off** (transparent) or **Row tint**: a faint band of the lane color behind the graph column, with a thin bar at its edge. |
 | **Row tint strength** | How faded the Row tint band is: **Strong**, **Medium** (default) or **Subtle**. The edge bar keeps its full color. |
@@ -466,6 +471,8 @@ the server; see [MCP and agents](mcp-and-agents.md).
 | **Pin the pull request button to the end** | On by default (`ui.toolbar_pr_pinned`; it reads "merge request" on GitLab). The request button stays at the far end (right, or bottom in a column) whatever the alignment; off, it flows with the other buttons. Applies at once. |
 | **Status line position** | `ui.statusbar_position`: **Top** (above the repository tabs) or **Bottom** (default). The Home tab keeps its own status line at the bottom. Applies at once. |
 | **Tab bar position** | `ui.tabs_position`: Where the repository tabs sit: Top (default), Bottom, or Left, a list with one tab per row at the window's left edge. A window under 80 columns draws them at the top instead. Beside a column toolbar the tabs stay outermost. Applies at once. |
+| **Menu bar** *(desktop only)* | `ui.menu_bar` in `desktop.toml`: **Auto (Alt or F10)** (default: hidden until you press `Alt` or `F10`) or **Always visible**. Applies at once. See [GitPoulpi Desktop](desktop.md). |
+| **Zoom (%)** *(desktop only)* | `ui.zoom_percent` in `desktop.toml`: the zoom of the whole window, 50 to 300 (default 100). `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` change it too. Applies at once. |
 | **Date/time locale** | **system** (default): month and weekday names in the interface language. **english**: always English names. |
 | **Date format**, **Date/time format**, **Verbose date format** | The date patterns of the File History and Blame date column, of the Log's Date column, and of the commit details. Each shows a live preview. See [Configuration reference](config-reference.md#ui-in-tuitoml) for the tokens. |
 
@@ -497,13 +504,15 @@ same settings live in the `[keybindings]` table of `tui.toml`; see the
 
 ![The Keyboard & mouse page after pressing c on Quit: the key q is red on both Quit and Stage or Unstage the Selected Row, the two actions that clash](images/settings-keyboard-conflicts.png)
 
-Three options are on the **General** tab.
+Three options are on the **General** tab. They are all terminal settings, so the
+desktop window has none of them and opens this page on its **Keybindings** tab, which
+saves to the `[keybindings]` table of `desktop.toml`.
 
 | Option | What it does |
 |---|---|
-| **Kitty keyboard protocol** | **auto** asks the terminal for the kitty keyboard protocol, so `Ctrl+,`, `Ctrl+Enter` and `Ctrl+Shift+N` arrive. **off** never asks; use it if a terminal misbehaves. Needs a restart. |
-| **Mouse enabled** | Off leaves the mouse and text selection to your terminal. Needs a restart. |
-| **Mouse wheel lines** | How many rows one wheel step moves in the Log. Needs a restart. |
+| **Kitty keyboard protocol** *(terminal UI only)* | **auto** asks the terminal for the kitty keyboard protocol, so `Ctrl+,`, `Ctrl+Enter` and `Ctrl+Shift+N` arrive. **off** never asks; use it if a terminal misbehaves. Needs a restart. |
+| **Mouse enabled** *(terminal UI only)* | Off leaves the mouse and text selection to your terminal. Needs a restart. |
+| **Mouse wheel lines** *(terminal UI only)* | How many rows one wheel step moves in the Log. Needs a restart. |
 
 ### Sequences
 
@@ -527,8 +536,8 @@ colors are on the **Appearance** page.
 
 | Option | What it does |
 |---|---|
-| **Graph renderer** | **auto** draws a picture where the terminal supports it, and characters elsewhere. **image** forces the picture, **text** forces characters. Needs a restart. |
-| **Image protocol** | How pictures reach the terminal: **auto**, **kitty**, **iterm2**, **sixel** or **none**. Needs a restart. |
+| **Graph renderer** *(terminal UI only)* | **auto** draws a picture where the terminal supports it, and characters elsewhere. **image** forces the picture, **text** forces characters. Needs a restart. |
+| **Image protocol** *(terminal UI only)* | How pictures reach the terminal: **auto**, **kitty**, **iterm2**, **sixel** or **none**. Needs a restart. |
 | **Show stashes in the graph** | A row for each stash in the Log. Off: stashes show in the sidebar only. |
 | **Show a ghost branch on the hovered commit** | On by default (`ui.graph_ghost_ref`). In the Ref column, the hovered commit with no ref of its own shows a faded pill with the name of the branch it belongs to (else its remote branch), deduced from the history, where the column has room. A branch that was deleted after a merge still shows, struck through, under the name in the merge commit's subject (`Merge branch 'x'`, `Merge pull request #N from owner/x`, ...); squash merges, rebases and fast-forwards leave no such trace. Tags are never shown as a ghost. Hovering the pill names its kind. Clicking it does nothing special; the palette command **Create branch at selected commit** makes a branch. |
 | **Ref-to-commit connector** | A thin line from a ref label to its commit dot. |
@@ -560,8 +569,8 @@ colors are on the **Appearance** page.
 | **Word wrap** | Wraps long diff lines. |
 | **Highlight changed words** | In a changed line, paints the words that differ from the removed or added line it pairs with in a stronger background, in the Diff view (Inline and Split), the review's diff and the commit's files. On by default (`ui.diff_intraline`); also the palette's **Diff: Toggle Changed Words Highlight**. See [Changed words](interface-tour.md#changed-words-in-a-diff). |
 | **Default layout**, **Hunks only**, **Show whitespace-only changes**, **Minimap** | The initial state of the diff view. The diff view bar changes them and saves them. |
-| **Blame annotations**, **Blame annotation width** | Which side of the Blame view holds the annotation column (avatar, author, age, summary): **right** (the default) or **left**, and its width in cells (24 to 90). Dragging the column's border in the Blame view, or the `>` / `<` keys, saves the width here (`ui.blame_side`, `ui.blame_width`). See [Blame](log-and-history.md#blame). |
-| **Merge editor: side by side from (columns)** | From this width, the merge editor shows A and B side by side. Default 100, minimum 40, `0` means always. Below it, A and B are tabs. See [Resolving merge conflicts](merge-conflicts.md). |
+| **Blame annotations**, **Blame annotation width** *(width: terminal UI only)* | Which side of the Blame view holds the annotation column (avatar, author, age, summary): **right** (the default) or **left**, and its width in cells (24 to 90). Dragging the column's border in the Blame view, or the `>` / `<` keys, saves the width here (`ui.blame_side`, `ui.blame_width`). See [Blame](log-and-history.md#blame). |
+| **Merge editor: side by side from (columns)** *(terminal UI only)* | From this width, the merge editor shows A and B side by side. Default 100, minimum 40, `0` means always. Below it, A and B are tabs. See [Resolving merge conflicts](merge-conflicts.md). |
 | **External editor** | The command for a file's *Open in editor* item. `{file}` is the path. Empty: VS Code if installed, else the system default. |
 | **External diff tool** | The command for *Open in external diff tool*. `{local}` and `{remote}` are the two versions. Empty: `git difftool`. |
 | **External merge tool** | The command for *Open in merge tool* on a conflict card. `{base}`, `{local}`, `{remote}` and `{merged}` are the files. Empty: `git mergetool`. |
@@ -580,7 +589,7 @@ default: the entry is offered in the Open in menu of a worktree row, see
 [Worktrees](worktrees.md)) and a **Test** button. See
 [Open in](open-in.md).
 
-The first row, **Follow the active tab's folder**, has two values:
+The first row, **Follow the active tab's folder** *(terminal UI only)*, has two values:
 
 - **buttons** (default): the tab row shows **Quit & cd here** when the active
   tab is not the folder GitPoulpi was started in.
@@ -599,7 +608,7 @@ list of image editors. A build without image preview has no viewer options.
 | Option | What it does |
 |---|---|
 | **Preview images** | Shows an image file as a picture in the Diff view and the File View. Off: the plain binary notice. On by default. |
-| **Without an image protocol** | On a terminal with no inline-image protocol: **Half-block colors** (the default) or **Info card only**. |
+| **Without an image protocol** *(terminal UI only)* | On a terminal with no inline-image protocol: **Half-block colors** (the default) or **Info card only**. |
 | **Maximum preview size** | Bigger images are not decoded; the info card shows instead. A number and MiB or GiB, default 32 MiB, up to 1 GiB (`ui.image_view_max_mib`, `ui.image_view_max_unit`). |
 | **Zoom in pixelated from** | `1x`, `2x` (default) or `never`: from this zoom, the picture shows square pixels instead of a smoothed picture. |
 | **Sync before/after zoom and scroll** | The two panes of an image diff share one zoom and one scroll position. On by default. |

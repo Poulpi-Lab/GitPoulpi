@@ -1,0 +1,236 @@
+# GitPoulpi Desktop
+
+GitPoulpi Desktop is GitPoulpi in its own native window, for those who prefer a
+desktop environment to a terminal. It is not a separate product: it has the same
+features, the same names, the same command palette and the same shortcuts as the
+terminal UI, and it talks to the same per-session background process, so a
+change made from the desktop window, the terminal UI, the CLI or an AI agent
+(MCP) shows up in the others at once.
+
+Everything else in this documentation applies to the desktop window too. This
+page lists only what is specific to it: how to get it, where its settings live,
+the desktop conventions it adds, and the few terminal features it leaves out.
+Where a gesture or a screen really differs, the other pages carry a short
+**Desktop** note that links here.
+
+## What it adds to the terminal UI
+
+The window keeps the terminal UI's layout (tabs, toolbar, Refs sidebar, Log,
+right pane, status line) and every command, and adds the conventions of a
+desktop application:
+
+- **A menu bar**: File, Edit, View, Repository, Branch, Git, Hosting, Tools and
+  Help. Every item is a command of the palette, with its shortcut shown, and an
+  item that cannot run now is dimmed with the reason. By default the bar is
+  hidden until you press `Alt` or `F10`; `Alt` + the underlined letter opens a
+  menu directly. **Settings > Appearance > Menu bar** keeps it always visible.
+- **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` (also on the keypad) scale
+  the text of the whole window; the View menu and the palette have the same
+  rows. **Settings > Appearance > Zoom (%)** sets it from 50 to 300.
+- **The mouse everywhere**, with the system pointer shapes: a hand on controls,
+  an I-beam wherever a drag selects text, resize shapes on dividers and column
+  borders. Nothing depends on a terminal's support.
+- **Drag and drop**: refs onto refs, files between the Unstaged and Staged
+  boxes, rows of the rebase plan and of the Settings lists, board cards between
+  columns.
+- **Movable and resizable dialogs**: drag a dialog by its title bar, resize the
+  larger ones by their borders and bottom corners. The keyboard twin is the same
+  as in the terminal UI (`Ctrl+N` then `m`). See
+  [Moving and resizing dialogs](mouse-and-gestures.md#moving-and-resizing-dialogs).
+- **Text selection** with the mouse in the diff, the commit message of the
+  commit details and the editor, copied to the system clipboard with `Ctrl+C`
+  (or `y` in the diff).
+- **Its own fonts**: the interface and monospace fonts are built into the
+  program, so no Nerd Font or emoji font is needed for the icons.
+- **Pictures drawn by the window**: the commit graph, the author avatars and the
+  image view need no terminal graphics protocol.
+
+The same keyboard-first design stays: `?` lists every key, `Ctrl+P` finds every
+command, `Ctrl+,` opens the Settings.
+
+## Getting it
+
+There is no desktop package, installer or release archive yet: the release
+archives, the installers and the package managers listed in
+[Installation](installation.md) install the terminal UI, the CLI and the MCP
+server only. The desktop window is built from source.
+
+You need what the terminal UI needs (a system `git` 2.34 or newer, see
+[What you need](installation.md#what-you-need)), except the terminal and the
+Nerd Font, and a recent stable Rust toolchain. Then, from a clone of the
+repository:
+
+```
+cd desktop
+cargo build --release
+```
+
+The program is `desktop/target/release/gitpoulpi-desktop` (`.exe` on Windows).
+The first build compiles the user interface toolkit and takes several minutes.
+The desktop code has its own Cargo workspace in `desktop/`, so it is not part of
+the build of the root folder. A build made from source does not update itself
+(see [Updates](updates.md)).
+
+## First start
+
+```
+gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+```
+
+- `REPO` is a repository or a folder inside one; without it, the current folder.
+  Which tab opens follows the same rules as the terminal UI (the **Start tab**
+  settings of [Settings > General](settings.md#general)).
+- A second start with a folder opens that folder as a tab of the GitPoulpi
+  window that is already open, and brings it forward, unless **Show the open
+  window on click** (`ui.reuse_window`) is off.
+- `--session NAME` joins another named session, as `--session` does for the
+  CLI (see the [CLI reference](cli-reference.md)).
+- `--theme`, `--lane-theme` and `--lang` override the theme, the graph color
+  palette and the language for this run only.
+
+The desktop window needs no other GitPoulpi program: it starts the session's
+background process itself when none is running. A `gitpoulpi` CLI or MCP server
+installed on the same machine joins the same session, so what an agent does
+shows up in the window.
+
+## The launcher entry
+
+**Settings > Launcher** works as in the terminal UI (see
+[Settings](settings.md#launcher)), with one difference: the shortcuts created
+from the desktop window start the desktop window. **Launcher: Create Shortcut**
+and **Launcher: Create Desktop Shortcut** write the desktop program's own entry,
+named after the installation with ` Desktop` appended (for example
+`GitPoulpi Desktop`), in the app launcher or Start menu and on the Desktop. The
+entry runs `gitpoulpi-desktop --launcher` directly, with no terminal, so
+**Start tab from the launcher** applies to it. Its files have their own names,
+so the terminal UI's shortcuts are never touched. On Linux the entry carries
+the window's class (`gitpoulpi-desktop`), so a dock groups the window under it. Like the terminal UI's, the entry follows a
+moved program or a new octopus colour by itself, at each start.
+
+The command aliases, the PATH entry and the file manager's **Open in
+GitPoulpi** menu are the installation's own and start the terminal UI, as they
+do from the terminal UI's Settings.
+
+## Settings: one shared file, one file per interface
+
+The desktop window opens the same Settings screen as the terminal UI (same
+pages, names, search and palette rows) and writes to three files of the same
+config folder:
+
+| File | Holds | Written by |
+|---|---|---|
+| `config.toml` | Everything common: repositories, accounts and integrations, git behaviour, AI, MCP, updates, installations, external tools. | Both interfaces, the CLI. |
+| `tui.toml` | The terminal UI's interface settings and its `[keybindings]`. | The terminal UI only. |
+| `desktop.toml` | The desktop window's interface settings and its `[keybindings]`. | The desktop window only. |
+
+An interface setting (language, theme, graph colors, layout, columns, diff and
+image display, dates, keybindings...) therefore has **one value per
+interface**: changing the theme in the desktop window does not change the
+terminal UI's, and the other way round. The classification of every key is
+`KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
+
+- **A first start uses the built-in defaults.** `desktop.toml` is not copied
+  from `tui.toml`: without the file the window starts with the language **Auto**
+  and the theme **System** (`DesktopUiConfig::default()` in
+  `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, which takes every shared
+  default from `UiConfig::default()` in `crates/gitpoulpi-config/src/schema/ui.rs`).
+  One default differs from the terminal UI's: **Author avatars** is **graph**
+  (the terminal UI's is off). An explicit value in the file wins.
+- **Edits made elsewhere apply within a second**: a text editor, the CLI or
+  another window.
+- **From the CLI**, the desktop keys are `desktop.ui.<key>`:
+  `gitpoulpi config set desktop.ui.theme nord` writes `desktop.toml`, and
+  `gitpoulpi config path` prints its path as `desktop_file`. The variable
+  `GITPOULPI_DESKTOP_UI_<KEY>` overrides a key for one run, like
+  `GITPOULPI_UI_<KEY>` for the terminal UI.
+- **Keybindings**: **Settings > Keyboard & mouse** edits the `[keybindings]`
+  table of `desktop.toml`, with the same syntax and rules as the terminal UI's
+  (see [Keybindings](keybindings.md#rebinding)).
+- `GITPOULPI_CONFIG_DIR` points the window at another config folder, as for
+  every GitPoulpi program.
+
+### Settings only the desktop window has
+
+| Setting (Settings > Appearance) | Key in `desktop.toml` | Default |
+|---|---|---|
+| **Menu bar** | `ui.menu_bar` | `auto`: hidden until `Alt` or `F10`. `always` keeps it visible. |
+| **Zoom (%)** | `ui.zoom_percent` | `100`, from 50 to 300. |
+
+The window also remembers, in `[ui]` of `desktop.toml` and in logical pixels,
+what you set by dragging: the window size (default 1500 x 900, at least
+900 x 560) and position, whether it is maximized, whether the Refs sidebar and
+the right pane are shown (both by default) and their widths (Refs sidebar 260,
+from 180 to 520; right pane 380, from 280 to 760), the Log column widths, and
+the commit column beside a diff (`commit_column`: `auto`, `on` or `off`, default
+`auto`). Log column widths can also be kept per repository, under
+`[repos."<path>"]`. A value out of range in the file is pulled back into its
+range. Defaults and ranges: `DesktopUiConfig::default()` and `pixel_range()` in
+`crates/gitpoulpi-config/src/schema/desktop_ui.rs`, the Log columns'
+`DesktopColumnWidths::default()` in the same file.
+
+### Settings the desktop window does not show
+
+These settings exist only because of what a terminal is, so the desktop
+Settings leave them out (`offered_to()` in
+`crates/gitpoulpi-app/src/settings/rows.rs`, from `TERMINAL_ONLY_SETTINGS` in
+`crates/gitpoulpi-app/src/surface.rs` and the `tui.toml`-only keys of
+`KEY_HOME`). [Settings](settings.md) marks each of them *(terminal UI only)*.
+
+| Page | Settings |
+|---|---|
+| Launcher | Terminal for shortcuts, Reopen in that terminal on double-click |
+| Agents & MCP | Open a window for agents, Launch command (custom) |
+| Appearance | Text cursor, Color depth |
+| Log & graph | Graph renderer, Image protocol |
+| Diff & editor | Blame annotation width, Merge editor: side by side from (columns) |
+| Open in | Follow the active tab's folder |
+| Images | Without an image protocol |
+| Keyboard & mouse | Kitty keyboard protocol, Mouse enabled, Mouse wheel lines |
+
+Since every row of the **General** tab of **Keyboard & mouse** is a terminal
+setting, that page opens on its **Keybindings** tab in the desktop window.
+
+## What stays in the terminal UI
+
+A few commands only make sense in a terminal and are absent from the desktop
+window, its menus and its palette:
+
+- **Scrolling a pane sideways** (`Alt+Left` / `Alt+Right` in the Refs sidebar,
+  the commit details, the changed files and the working changes, and
+  **View: Scroll the Pane Left/Right**): desktop panes shorten long names with
+  an ellipsis and are resized by dragging their divider instead.
+- **Tab: Quit and cd Here** and **Follow the active tab's folder**: they leave
+  your shell in the repository's folder when GitPoulpi quits, and a desktop
+  window has no shell around it. See
+  [Following the active tab's folder](following-the-tab-folder.md).
+- The terminal settings listed above (color depth, keyboard protocol, mouse
+  reporting, image protocols and the text stand-in for pictures, text cursor
+  shape, the terminal the launcher starts).
+
+Everything else, from staging single lines to the history rewrite workbench,
+the merge editor, reviews, the Radar and AI help, is in both.
+
+## Gestures that differ
+
+The mouse rules of [Mouse and gestures](mouse-and-gestures.md) hold, with these
+differences:
+
+- **Settings dropdowns pick on a single click**: a click on an entry chooses it
+  and closes the list, also in the dropdowns that have a search field.
+- **The pointer always changes shape**: no terminal support is needed (the
+  terminal UI's pointer shapes depend on the terminal, see
+  [Mouse pointer shape](mouse-and-gestures.md#mouse-pointer-shape)).
+- **Copy goes to the system clipboard** directly; the terminal clipboard
+  sequence (OSC 52) and its limits over SSH do not apply.
+- **Long names are shortened, not scrolled**: where the terminal UI scrolls a
+  pane sideways, drag the pane's divider to see more.
+- **Typing goes through the system's text input**, so dead keys and input
+  method composition work in the editor.
+- **`Alt` and `F10`** show the menu bar while it is hidden; `Esc` closes an open
+  menu.
+
+## Developers
+
+How the desktop window is built, run and tested is in
+[`desktop/README.md`](../../desktop/README.md); the design decision is
+[ADR 0011](../architecture/decisions/0011-a-second-native-desktop-frontend.md).

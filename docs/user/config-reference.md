@@ -15,6 +15,11 @@ The settings live in two files of the same folder.
 | `config.toml` | Everything common to every way of using GitPoulpi: repositories, accounts and integrations, git behaviour, AI, MCP, updates, installations, external tools, and the few `[ui]` keys listed under [`[ui]` in `config.toml`](#ui-in-configtoml). |
 | `tui.toml` | The terminal UI's interface settings: most of `[ui]` (theme, layout, columns, diff and image display, language, mouse and terminal options, ...), the whole `[keybindings]` table and `merge.side_by_side_min_width`. They are listed under [`[ui]` in `tui.toml`](#ui-in-tuitoml), [`[keybindings]`](#keybindings) and [`[merge]`](#merge). |
 
+[GitPoulpi Desktop](desktop.md) has a third file, `desktop.toml`, in the same folder:
+its own copy of the per-interface `[ui]` keys and `[keybindings]`, plus a few keys of
+its own (window size, zoom, menu bar). It never reads or writes `tui.toml`. See
+[Settings: one shared file, one file per interface](desktop.md#settings-one-shared-file-one-file-per-interface).
+
 - **How `tui.toml` appears.** GitPoulpi creates it by itself, as a copy of the
   interface settings found in `config.toml`: when the terminal UI starts and
   `config.toml` exists, or at the first change of an interface setting.

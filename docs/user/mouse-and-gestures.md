@@ -78,6 +78,8 @@ searchable dropdowns, the issue-reference list and the help.
   right edge. Drag the thumb or click the track.
 
 A short dropdown without a filter field picks the row on the first click.
+**Desktop:** in the Settings of [GitPoulpi Desktop](desktop.md), every dropdown picks
+on the first click, also the ones with a filter field.
 A context menu runs the row on the first click. The keys for these lists are
 in [Keybindings](keybindings.md#filterable-popup-lists).
 
@@ -125,6 +127,9 @@ scrollbars. Click a mark to go there.
 - **Scroll a list pane sideways** when a row is wider than the pane: a Refs section (a long branch, tag or stash name), the Unstaged and Staged lists, the commit's (or a comparison's) changed files and the commit details' info lines (id, author, authored date, counts). The horizontal wheel or `Shift`+wheel over the pane scrolls it; a bar appears on the pane's bottom border only while something overflows (drag its thumb, press the bare track, click its end arrows), so it never takes a row. From the keyboard, `Alt+Left` / `Alt+Right` scroll the pane that has it (the Log scrolls the commit details; inside the changed files, the files); the palette has `View: Scroll the Pane Left/Right`. The whole row scrolls (indent, status marker, chevron and name together); the pane's title, its border, the scrollbars and a hovered Status row's Stage/Unstage button stay put. A name is no longer cut with an ellipsis: its tail is one scroll away (a branch with extra push targets keeps its `⇉` badge in view instead, so its name still gives way). The offset is per pane, stops at the widest row in view and is forgotten when you switch repository. The commit message block wraps its text, so it has nothing to scroll. While a section is scrolled sideways its bottom border carries the bar, so resize that section by its keyboard commands or from a section that fits.
 - **Drag a remote branch onto another branch of the same remote** (in the Refs pane or from a Log ref pill) and release: the drop menu offers *Start a pull request to <target> from <source>*, which opens the Create form with both branches filled in. Dragging a pushed local branch onto a remote branch of its remote offers it beside Push. The keyboard twin is `m` on the source, then `Shift+M` on the target (see "Dragging refs" in the Log and history page).
 - **Drag a Log header** to move the column: a ghost of its name follows the pointer, the header it left is dimmed and an accent bar marks the slot where it would land. The columns move when you release; `Esc` cancels, and the pointer shows the open hand while you carry it (the keyboard: `Shift+C` to pick a column, then `<` / `>`).
+
+**Desktop:** [GitPoulpi Desktop](desktop.md) has no sideways scrolling of the list
+panes: long names end with an ellipsis, and dragging the pane's divider shows more.
 
 GitPoulpi remembers every size. See
 [Sizes are remembered](interface-tour.md#sizes-are-remembered).
@@ -551,6 +556,9 @@ Terminal.app, Windows Terminal, xterm), the pointer does not change; see
 [Choosing a terminal](terminals.md#mouse-pointer-shape-osc-22). The divider or the button
 under the pointer lights up in every terminal.
 
+**Desktop:** [GitPoulpi Desktop](desktop.md) always shows these pointer shapes, with
+the system's own pointers; no terminal support is involved.
+
 The same kind of component gives the same pointer everywhere in the app: the buttons of a review shown over the Radar (tabs, the close cross, popup buttons) and the Radar's own Actions buttons show the hand like any other button.
 
 - **Buttons are real buttons**, in Settings (Integrations: Edit, Disconnect,
@@ -611,3 +619,6 @@ on and, where the terminal is known to honor it, also send it to the terminal
 does not support it (iTerm2 until its clipboard permission is on, Terminal.app,
 GNU screen), nothing is copied and the status line says the text was only sent
 to the terminal. See [Choosing a terminal](terminals.md#clipboard-copy-actions).
+
+**Desktop:** [GitPoulpi Desktop](desktop.md) copies to the system clipboard only;
+OSC 52 is not involved.

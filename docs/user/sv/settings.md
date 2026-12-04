@@ -567,7 +567,7 @@ standardposten är markerad med `★`. Fälten för den valda posten innehåller
 för en worktree-rad, se [Worktrees](worktrees.md)) och en knapp **Testa**. Se
 [Öppna i](open-in.md).
 
-Den första raden, **Följ aktiv fliks mapp**, har två värden:
+Den första raden, **Följ aktiva flikens mapp**, har två värden:
 
 - **knappar** (standard): flikraden visar **Avsluta, cd hit** när den aktiva
   fliken inte är mappen GitPoulpi startades i.

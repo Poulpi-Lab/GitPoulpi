@@ -2,7 +2,7 @@
 
 # `desktop.toml` başvurusu
 
-`desktop.toml` dosyasının her anahtarı, varsayılan değeri ve ne yaptığı: [GitPoulpi Desktop](../desktop.md) arayüzünün ayarları. Dosyanın nerede olduğu ve bir değerin nasıl seçildiği: [Yapılandırma başvurusu](config-reference.md). Ortak ayarlar [`config.toml`](config-toml.md) dosyasındadır; terminal arayüzü arayüz ayarlarının kendi kopyasını [`tui.toml`](tui-toml.md) dosyasında tutar.
+`desktop.toml` dosyasının her anahtarı, varsayılan değeri ve ne yaptığı: [GitPoulpi Desktop](desktop.md) arayüzünün ayarları. Dosyanın nerede olduğu ve bir değerin nasıl seçildiği: [Yapılandırma başvurusu](config-reference.md). Ortak ayarlar [`config.toml`](config-toml.md) dosyasındadır; terminal arayüzü arayüz ayarlarının kendi kopyasını [`tui.toml`](tui-toml.md) dosyasında tutar.
 
 Bu dosyayı yalnızca masaüstü penceresi yazar. Dosya yoksa pencere yerleşik varsayılanlarla açılır: dosya hiçbir zaman `tui.toml` dosyasından kopyalanmaz. CLI'da anahtarlar `desktop.ui.<anahtar>` biçimindedir (`gitpoulpi config set desktop.ui.theme nord`), `gitpoulpi config path` dosyayı `desktop_file` olarak gösterir ve `GITPOULPI_DESKTOP_UI_<ANAHTAR>` değişkeni bir anahtarı tek bir çalıştırma için geçersiz kılar. Dışarıdan yapılan bir değişiklik (bir metin düzenleyici, CLI) bir saniye içinde uygulanır.
 

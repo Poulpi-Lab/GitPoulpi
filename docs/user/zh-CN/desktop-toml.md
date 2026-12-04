@@ -2,7 +2,7 @@
 
 # `desktop.toml` 参考
 
-`desktop.toml` 的每一个键、它的默认值以及作用：[GitPoulpi Desktop](../desktop.md) 的界面设置。文件在哪里、值如何确定：见[配置参考](config-reference.md)。共有设置在 [`config.toml`](config-toml.md) 中；终端界面在 [`tui.toml`](tui-toml.md) 中保存自己的一份界面设置。
+`desktop.toml` 的每一个键、它的默认值以及作用：[GitPoulpi Desktop](desktop.md) 的界面设置。文件在哪里、值如何确定：见[配置参考](config-reference.md)。共有设置在 [`config.toml`](config-toml.md) 中；终端界面在 [`tui.toml`](tui-toml.md) 中保存自己的一份界面设置。
 
 只有桌面窗口会写入这个文件。没有这个文件时，窗口以内置默认值启动：它从不从 `tui.toml` 复制。在 CLI 中，这些键写作 `desktop.ui.<键>`（`gitpoulpi config set desktop.ui.theme nord`），`gitpoulpi config path` 以 `desktop_file` 显示该文件，变量 `GITPOULPI_DESKTOP_UI_<KEY>` 可在一次运行中覆盖某个键。从外部（文本编辑器、CLI）做的修改在一秒内生效。
 

@@ -1,0 +1,259 @@
+[English](../desktop.md) · [Čeština](../cs/desktop.md) · [Deutsch](../de/desktop.md) · [Español](../es/desktop.md) · [Français](../fr/desktop.md) · [Italiano](../it/desktop.md) · [日本語](../ja/desktop.md) · [한국어](../ko/desktop.md) · [Nederlands](../nl/desktop.md) · [Polski](../pl/desktop.md) · [Português (Brasil)](../pt-BR/desktop.md) · **Português (Portugal)** · [Русский](../ru/desktop.md) · [Svenska](../sv/desktop.md) · [Türkçe](../tr/desktop.md) · [Українська](../uk/desktop.md) · [简体中文](../zh-CN/desktop.md)
+
+# GitPoulpi Desktop
+
+O GitPoulpi Desktop é o GitPoulpi na sua própria janela nativa, para quem
+prefere um ambiente de trabalho gráfico a um terminal. Não é um produto à
+parte: tem as mesmas funcionalidades, os mesmos nomes, a mesma paleta de
+comandos e os mesmos atalhos que a UI de terminal, e comunica com o mesmo
+processo em segundo plano da sessão, pelo que uma alteração feita na janela de
+ambiente de trabalho, na UI de terminal, na CLI ou por um agente de IA (MCP)
+aparece de imediato nas outras.
+
+Tudo o resto desta documentação aplica-se também à janela de ambiente de
+trabalho. Esta página indica apenas o que lhe é específico: como obtê-la, onde
+ficam as suas definições, as convenções de ambiente de trabalho que acrescenta e
+as poucas funcionalidades do terminal que deixa de fora. Onde um gesto ou um
+ecrã difere realmente, as outras páginas têm uma nota curta **Desktop** com uma
+ligação para aqui.
+
+## O que acrescenta à UI de terminal
+
+A janela mantém a disposição da UI de terminal (separadores, barra de
+ferramentas, barra lateral Refs, Log, painel direito, barra de estado) e todos
+os comandos, e acrescenta as convenções de uma aplicação de ambiente de
+trabalho:
+
+- **Uma barra de menus**: Ficheiro, Editar, Ver, Repositório, Branch, Git,
+  Alojamento, Ferramentas e Ajuda. Cada item é um comando da paleta, com o
+  respetivo atalho visível, e um item que não pode ser executado agora aparece
+  esbatido, com o motivo. Por predefinição, a barra fica oculta até premir `Alt`
+  ou `F10`; `Alt` + a letra sublinhada abre um menu diretamente.
+  **Definições > Aspeto > Barra de menus** mantém-na sempre visível.
+- **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` (também no teclado numérico)
+  ajustam o tamanho do texto de toda a janela; o menu Ver e a paleta têm as
+  mesmas linhas. **Definições > Aspeto > Zoom (%)** define-o de 50 a 300.
+- **O rato em todo o lado**, com as formas de ponteiro do sistema: uma mão sobre
+  os controlos, um cursor de texto onde quer que arrastar selecione texto,
+  formas de redimensionamento nos divisores e nos limites das colunas. Nada
+  depende do suporte de um terminal.
+- **Arrastar e largar**: refs sobre refs, ficheiros entre as listas Unstaged e
+  Staged, linhas do plano de rebase e das listas das Definições, cartões do
+  quadro entre colunas.
+- **Janelas de diálogo que se movem e redimensionam**: arraste uma janela de
+  diálogo pela barra de título e redimensione as maiores pelos limites e cantos
+  inferiores. O equivalente no teclado é o mesmo da UI de terminal (`Ctrl+N` e
+  depois `m`). Consulte
+  [Mover e redimensionar janelas](mouse-and-gestures.md#mover-e-redimensionar-janelas).
+- **Seleção de texto** com o rato no diff, na mensagem do commit nos detalhes do
+  commit e no editor, copiada para a área de transferência do sistema com
+  `Ctrl+C` (ou `y` no diff).
+- **Tipos de letra próprios**: os tipos de letra da interface e monoespaçado
+  estão incorporados no programa, pelo que não é necessária nenhuma Nerd Font
+  nem tipo de letra de emoji para os ícones.
+- **Imagens desenhadas pela janela**: o grafo de commits, os avatares dos
+  autores e a vista de imagens não precisam de nenhum protocolo gráfico de
+  terminal.
+
+Mantém-se o mesmo desenho centrado no teclado: `?` lista todas as teclas,
+`Ctrl+P` encontra qualquer comando, `Ctrl+,` abre as Definições.
+
+## Como obter
+
+Ainda não existe pacote, instalador nem arquivo de versão para o ambiente de
+trabalho: os arquivos de versão, os instaladores e os gestores de pacotes
+indicados em [Instalação](installation.md) instalam apenas a UI de terminal, a
+CLI e o servidor MCP. A janela de ambiente de trabalho é compilada a partir do
+código-fonte.
+
+Precisa do mesmo que a UI de terminal (um `git` do sistema 2.34 ou mais
+recente, consulte [O que precisa](installation.md#o-que-precisa)), exceto o
+terminal e a Nerd Font, e de uma toolchain Rust estável e recente. Depois, a
+partir de um clone do repositório:
+
+```
+cd desktop
+cargo build --release
+```
+
+O programa é `desktop/target/release/gitpoulpi-desktop` (`.exe` no Windows). A
+primeira compilação compila o toolkit de interface e demora vários minutos. O
+código do ambiente de trabalho tem o seu próprio workspace Cargo em `desktop/`,
+pelo que não faz parte da compilação da pasta raiz. Uma compilação feita a
+partir do código-fonte não se atualiza sozinha (consulte
+[Atualizações](updates.md)).
+
+## Primeiro arranque
+
+```
+gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+```
+
+- `REPO` é um repositório ou uma pasta dentro de um; sem ele, a pasta atual. O
+  separador que abre segue as mesmas regras da UI de terminal (as definições
+  **Separador inicial** de [Definições > Geral](settings.md#geral)).
+- Um segundo arranque com uma pasta abre essa pasta como separador da janela do
+  GitPoulpi que já está aberta e trá-la para a frente, exceto se **Mostrar a
+  janela aberta ao clicar** ([`ui.reuse_window`](desktop-toml.md#ui-em-desktoptoml))
+  estiver desativado.
+- `--session NAME` junta-se a outra sessão com nome, tal como `--session` na CLI
+  (consulte a [Referência da CLI](cli-reference.md)).
+- `--theme`, `--lane-theme` e `--lang` substituem o tema, a paleta de cores do
+  grafo e o idioma apenas nesta execução.
+
+A janela de ambiente de trabalho não precisa de nenhum outro programa do
+GitPoulpi: ela própria arranca o processo em segundo plano da sessão quando
+nenhum está em execução. Uma CLI `gitpoulpi` ou um servidor MCP instalado na
+mesma máquina junta-se à mesma sessão, pelo que o que um agente faz aparece na
+janela.
+
+## A entrada do lançador
+
+**Definições > Lançador** funciona como na UI de terminal (consulte
+[Definições](settings.md#lançador)), com uma diferença: os atalhos criados a
+partir da janela de ambiente de trabalho arrancam a janela de ambiente de
+trabalho. **Lançador: criar atalho** e **Lançador: criar atalho do ambiente de
+trabalho** escrevem a entrada própria do programa de ambiente de trabalho, com
+o nome da instalação seguido de ` Desktop` (por exemplo `GitPoulpi Desktop`), no
+lançador de aplicações ou no menu Iniciar e no ambiente de trabalho. A entrada
+executa `gitpoulpi-desktop --launcher` diretamente, sem terminal, pelo que
+**Separador inicial pelo lançador** se aplica a ela. Os seus ficheiros têm nomes
+próprios, pelo que os atalhos da UI de terminal nunca são alterados. No Linux, a
+entrada indica a classe da janela (`gitpoulpi-desktop`), pelo que uma dock
+agrupa a janela sob ela. Tal como a da UI de terminal, a entrada acompanha
+sozinha, em cada arranque, um programa movido ou uma nova cor do polvo.
+
+Os aliases de comando, a entrada no PATH e o menu **Abrir no GitPoulpi** do
+gestor de ficheiros pertencem à própria instalação e arrancam a UI de terminal,
+tal como a partir das Definições da UI de terminal.
+
+## Definições: um ficheiro partilhado, um ficheiro por interface
+
+A janela de ambiente de trabalho abre o mesmo ecrã de Definições que a UI de
+terminal (mesmas páginas, nomes, pesquisa e linhas da paleta) e escreve em três
+ficheiros da mesma pasta de configuração:
+
+| Ficheiro | Contém | Escrito por |
+|---|---|---|
+| `config.toml` | Tudo o que é comum: repositórios, contas e integrações, comportamento do git, IA, MCP, atualizações, instalações, ferramentas externas. | As duas interfaces, a CLI. |
+| `tui.toml` | As definições de interface da UI de terminal e os seus `[keybindings]`. | Só a UI de terminal. |
+| [`desktop.toml`](desktop-toml.md) | As definições de interface da janela de ambiente de trabalho e os seus `[keybindings]`. | Só a janela de ambiente de trabalho. |
+
+Uma definição de interface (idioma, tema, cores do grafo, disposição, colunas,
+apresentação de diff e de imagens, datas, atalhos de teclado...) tem, portanto,
+**um valor por interface**: mudar o tema na janela de ambiente de trabalho não
+muda o da UI de terminal, e vice-versa. A classificação de cada chave é
+`KEY_HOME` em `crates/gitpoulpi-config/src/split.rs`.
+
+- **O primeiro arranque usa as predefinições incorporadas.** `desktop.toml` não
+  é copiado de `tui.toml`: sem o ficheiro, a janela arranca com o idioma
+  **Automático** e o tema **Sistema** (`DesktopUiConfig::default()` em
+  `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, que vai buscar cada
+  predefinição partilhada a `UiConfig::default()` em
+  `crates/gitpoulpi-config/src/schema/ui.rs`). Uma predefinição difere da UI de
+  terminal: **Avatares dos autores**
+  ([`ui.avatars`](desktop-toml.md#ui-em-desktoptoml)) é **graph** (na UI de
+  terminal está desativado). Um valor explícito no ficheiro prevalece.
+- **As edições feitas noutro sítio aplicam-se em menos de um segundo**: um
+  editor de texto, a CLI ou outra janela.
+- **A partir da CLI**, as chaves do ambiente de trabalho são
+  `desktop.ui.<chave>`: `gitpoulpi config set desktop.ui.theme nord` escreve
+  `desktop.toml`, e `gitpoulpi config path` mostra o seu caminho como
+  `desktop_file`. A variável `GITPOULPI_DESKTOP_UI_<CHAVE>` substitui uma chave
+  durante uma execução, tal como `GITPOULPI_UI_<CHAVE>` para a UI de terminal.
+- **Atalhos de teclado**: **Definições > Teclado e rato** edita a tabela
+  [`[keybindings]`](desktop-toml.md#keybindings) de `desktop.toml`, com a mesma
+  sintaxe e as mesmas regras da UI de terminal (consulte
+  [Atalhos de teclado](keybindings.md#reatribuir-atalhos)).
+- `GITPOULPI_CONFIG_DIR` aponta a janela para outra pasta de configuração, como
+  em qualquer programa do GitPoulpi.
+
+### Definições que só a janela de ambiente de trabalho tem
+
+- **Barra de menus** (Definições > Aspeto): oculta até `Alt` ou `F10` por
+  predefinição, ou sempre visível. Chave:
+  [`ui.menu_bar`](desktop-toml.md#barra-de-menus-e-zoom).
+- **Zoom (%)** (Definições > Aspeto): o zoom de toda a janela, de 50 a 300.
+  Chave: [`ui.zoom_percent`](desktop-toml.md#barra-de-menus-e-zoom).
+
+A janela também memoriza, em `[ui]` de `desktop.toml`, o que define ao
+arrastar: o [tamanho e a posição da janela, se está maximizada e se a barra
+lateral Refs e o painel direito estão visíveis e com que largura](desktop-toml.md#janela-e-painéis),
+as [larguras das colunas do Log e a coluna de commits ao lado de um diff](desktop-toml.md#colunas-do-log-e-coluna-de-commits).
+As larguras das colunas do Log também podem ser guardadas
+[por repositório](desktop-toml.md#repospath). Um valor fora do intervalo no
+ficheiro é reposto dentro do intervalo. Cada chave, a sua predefinição e o seu
+intervalo: [Referência de `desktop.toml`](desktop-toml.md).
+
+### Definições que a janela de ambiente de trabalho não mostra
+
+Estas definições só existem por causa do que um terminal é, pelo que as
+Definições do ambiente de trabalho as deixam de fora (`offered_to()` em
+`crates/gitpoulpi-app/src/settings/rows.rs`, a partir de
+`TERMINAL_ONLY_SETTINGS` em `crates/gitpoulpi-app/src/surface.rs` e das chaves
+de `KEY_HOME` exclusivas de `tui.toml`). [Definições](settings.md) marca cada
+uma delas como *(só na UI de terminal)*.
+
+| Página | Definições |
+|---|---|
+| Lançador | Terminal dos atalhos, Reabrir nesse terminal com clique duplo |
+| Agentes e MCP | Abrir uma janela para agentes, Comando de abertura (custom) |
+| Aspeto | Cursor de texto, Profundidade de cor |
+| Log e grafo | Renderizador do grafo, Protocolo de imagem |
+| Diff e editor | Largura das anotações do blame, Editor de merge: lado a lado a partir de (colunas) |
+| Abrir em | Seguir a pasta do separador ativo |
+| Imagens | Sem protocolo de imagem |
+| Teclado e rato | Protocolo de teclado do Kitty, Rato ativado, Linhas da roda do rato |
+
+Como todas as linhas do separador **Geral** de **Teclado e rato** são
+definições de terminal, essa página abre no separador **Atalhos de teclado** na
+janela de ambiente de trabalho.
+
+## O que fica na UI de terminal
+
+Alguns comandos só fazem sentido num terminal e não existem na janela de
+ambiente de trabalho, nos seus menus nem na sua paleta:
+
+- **Deslocar um painel para os lados** (`Alt+Left` / `Alt+Right` na barra
+  lateral Refs, nos detalhes do commit, nos ficheiros alterados e nas
+  alterações de trabalho, e **Ver: deslocar o painel para a esquerda/direita**):
+  os painéis do ambiente de trabalho encurtam nomes longos com reticências e
+  são redimensionados arrastando o divisor.
+- **Separador: sair e cd aqui** e **Seguir a pasta do separador ativo**: deixam
+  a sua shell na pasta do repositório quando o GitPoulpi termina, e uma janela
+  de ambiente de trabalho não tem nenhuma shell à volta. Consulte
+  [Seguir a pasta do separador ativo](following-the-tab-folder.md).
+- As definições de terminal indicadas acima (profundidade de cor, protocolo de
+  teclado, captura do rato, protocolos de imagem e o substituto em texto para
+  imagens, forma do cursor de texto, o terminal que o lançador arranca).
+
+Tudo o resto, do stage de linhas individuais à bancada de reescrita do
+histórico, o editor de merge, as revisões, o Radar e a ajuda da IA, existe nas
+duas.
+
+## Gestos que diferem
+
+As regras do rato de [Rato e gestos](mouse-and-gestures.md) mantêm-se, com
+estas diferenças:
+
+- **As listas pendentes das Definições escolhem com um único clique**: um
+  clique numa entrada escolhe-a e fecha a lista, também nas listas que têm um
+  campo de pesquisa.
+- **O ponteiro muda sempre de forma**: não é preciso suporte do terminal (as
+  formas de ponteiro da UI de terminal dependem do terminal, consulte
+  [Forma do ponteiro do rato](mouse-and-gestures.md#forma-do-ponteiro-do-rato)).
+- **Copiar vai diretamente para a área de transferência do sistema**; a
+  sequência de área de transferência do terminal (OSC 52) e os seus limites por
+  SSH não se aplicam.
+- **Os nomes longos são encurtados, não deslocados**: onde a UI de terminal
+  desloca um painel para os lados, arraste o divisor do painel para ver mais.
+- **A escrita passa pela entrada de texto do sistema**, pelo que as teclas
+  mortas e a composição dos métodos de introdução funcionam no editor.
+- **`Alt` e `F10`** mostram a barra de menus enquanto está oculta; `Esc` fecha
+  um menu aberto.
+
+## Programadores
+
+Como a janela de ambiente de trabalho é compilada, executada e testada está em
+[`desktop/README.md`](../../../desktop/README.md); a decisão de design é o
+[ADR 0011](../../architecture/decisions/0011-a-second-native-desktop-frontend.md).

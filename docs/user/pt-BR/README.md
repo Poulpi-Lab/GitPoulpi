@@ -27,6 +27,10 @@ e pule para as páginas de referência quando precisar delas.
 3. **[Tour pela interface](interface-tour.md)**: o nome de cada área da janela,
    com imagens.
 
+Para quem prefere um ambiente gráfico, o **[GitPoulpi Desktop](desktop.md)** é
+o mesmo GitPoulpi em sua própria janela nativa: o que ele acrescenta, como compilá-lo, onde ficam
+suas configurações e os poucos recursos do terminal que ele deixa de fora.
+
 ## Encontre um recurso
 
 | Quero... | Página | Como chegar no aplicativo |

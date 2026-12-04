@@ -5,11 +5,11 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**979 rows: 956 done, 23 terminal only, 0 to do.**
+**979 rows: 961 done, 18 terminal only, 0 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 362 | 13 | 0 |
+| action | 375 | 367 | 8 | 0 |
 | palette command | 590 | 589 | 1 | 0 |
 | family | 14 | 5 | 9 | 0 |
 
@@ -369,11 +369,11 @@ A palette command that is the only twin of a key action shares that action's row
 | `dialog.sources` | dialog | Go to the Clone Sources | Alt+S | done |
 | `dialog.submit` | dialog | Submit the Pull Request Form | Ctrl+S | done |
 | `dialog.web` | dialog | Open the Provider's Web Form | Alt+W | done |
-| `folder_picker.choose` | folder_picker | Choose the Folder | Ctrl+S / Ctrl+Enter | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
-| `folder_picker.new_folder` | folder_picker | New Folder | Alt+N | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
-| `folder_picker.filter` | folder_picker | Filter the Folder's Entries | Ctrl+F / / | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
-| `folder_picker.toggle_siblings` | folder_picker | Show or Hide Sibling Folders | Alt+S | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
-| `folder_picker.toggle_hidden` | folder_picker | Show or Hide Hidden Folders | Alt+H | terminal only: The terminal's own folder picker; the desktop uses the native folder dialog. |
+| `folder_picker.choose` | folder_picker | Choose the Folder | Ctrl+S / Ctrl+Enter | done |
+| `folder_picker.new_folder` | folder_picker | New Folder | Alt+N | done |
+| `folder_picker.filter` | folder_picker | Filter the Folder's Entries | Ctrl+F / / | done |
+| `folder_picker.toggle_siblings` | folder_picker | Show or Hide Sibling Folders | Alt+S | done |
+| `folder_picker.toggle_hidden` | folder_picker | Show or Hide Hidden Folders | Alt+H | done |
 | `preferences.search` | preferences | Search the Settings | Ctrl+F / / | done |
 | `preferences.list_add` | preferences | Add a List Item | Insert | done |
 | `preferences.list_duplicate` | preferences | Duplicate the Selected List Item | Ctrl+D | done |

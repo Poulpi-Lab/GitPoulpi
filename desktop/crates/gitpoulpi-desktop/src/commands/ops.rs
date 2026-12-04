@@ -126,6 +126,8 @@ pub enum Op {
     Flow(super::flow_ops::FlowOp),
     /// The view an AI agent offered, and the way back (`agent_ops.rs`).
     Agent(super::agent_ops::AgentOp),
+    /// The folder picker's keys, on the open picker (`folder_picker.rs`).
+    FolderPicker(crate::folder_picker::PickerKey),
 }
 
 /// What the working-changes pane does (its lists and the commit form).
@@ -265,6 +267,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
                 .or_else(|| super::commit_column_ops::for_action(action).map(Op::CommitColumn))
                 .or_else(|| super::flow_ops::for_action(action).map(Op::Flow))
                 .or_else(|| super::agent_ops::for_action(action).map(Op::Agent))
+                .or_else(|| crate::folder_picker::PickerKey::of(action).map(Op::FolderPicker))
         }
     })
 }

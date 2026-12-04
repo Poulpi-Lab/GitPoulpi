@@ -473,3 +473,177 @@ fn ctrl_n_badges_the_pickers_controls_and_one_row_per_list(cx: &mut TestAppConte
         "Cancel's badge closed the picker"
     );
 }
+
+// -- the registry's keys (`folder_picker.*`), as the terminal UI binds them -----------------------------
+
+type Chosen = std::rc::Rc<std::cell::RefCell<Option<PathBuf>>>;
+
+/// Opens a picker on `at` whose choice lands in the returned cell.
+fn browse_into(
+    cx: &mut TestAppContext,
+    w: &Win,
+    at: &std::path::Path,
+) -> (Entity<FolderPicker>, Chosen) {
+    let chosen: Chosen = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let start = format!("{}/x", at.display());
+    let into = chosen.clone();
+    cx.update_window(w.window, |_, win, cx| {
+        folder_picker::open(
+            win,
+            cx,
+            folder_picker::Spec::select_folder("Pick"),
+            &start,
+            move |path, _, _| *into.borrow_mut() = Some(path),
+        )
+    })
+    .unwrap();
+    let p = picker(cx);
+    wait_until(cx, "the listing", |cx| p.read_with(cx, |p, _| p.loaded()));
+    (p, chosen)
+}
+
+fn list_has_keyboard(cx: &mut TestAppContext, w: &Win, p: &Entity<FolderPicker>) -> bool {
+    cx.update_window(w.window, |_, win, cx| p.read(cx).list_has_keyboard(win))
+        .unwrap()
+}
+
+/// `Alt+S` shows the sibling folders and hides them again, as the check box does (the terminal UI's key).
+#[gpui_kit::test]
+fn alt_s_shows_and_hides_the_sibling_folders(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    std::fs::create_dir_all(t.path().join("zeta")).unwrap();
+    let p = browse(cx, &w, &t.path().join("proj"));
+    assert!(!p.read_with(cx, |p, _| p.siblings_shown()));
+    press(cx, w.window, "alt-s");
+    assert!(p.read_with(cx, |p, _| p.siblings_shown()), "Alt+S ticks it");
+    wait_until(cx, "the siblings", |cx| {
+        let names = tree_names(cx);
+        names.iter().any(|n| n == "alpha") && names.iter().any(|n| n == "zeta")
+    });
+    press(cx, w.window, "alt-s");
+    assert!(
+        !p.read_with(cx, |p, _| p.siblings_shown()),
+        "and unticks it"
+    );
+    assert!(!tree_names(cx).iter().any(|n| n == "alpha"));
+}
+
+/// `Alt+H` shows hidden folders and hides them again.
+#[gpui_kit::test]
+fn alt_h_shows_and_hides_the_hidden_folders(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    press(cx, w.window, "alt-h");
+    assert!(p.read_with(cx, |p, _| p.hidden_shown()));
+    assert_eq!(names(cx), ["..", ".secret", "alpha", "proj", "notes.txt"]);
+    press(cx, w.window, "alt-h");
+    assert!(!p.read_with(cx, |p, _| p.hidden_shown()));
+    assert_eq!(names(cx), ["..", "alpha", "proj", "notes.txt"]);
+}
+
+/// `/` from the list and `Ctrl+F` go to the filter; in the filter `/` is a character, not the key.
+#[gpui_kit::test]
+fn slash_and_ctrl_f_go_to_the_filter(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    assert!(list_has_keyboard(cx, &w, &p));
+    press(cx, w.window, "/");
+    assert!(!list_has_keyboard(cx, &w, &p), "`/` left the list");
+    cx.simulate_input(w.window, "pro");
+    assert_eq!(names(cx), ["..", "proj"]);
+    press(cx, w.window, "ctrl-a");
+    press(cx, w.window, "backspace");
+    assert_eq!(names(cx).len(), 4);
+    // Back in the list (a click on a row), then Ctrl+F.
+    click_sel(cx, &w, "picker-row-1");
+    assert!(list_has_keyboard(cx, &w, &p));
+    press(cx, w.window, "ctrl-f");
+    assert!(!list_has_keyboard(cx, &w, &p), "Ctrl+F left the list");
+    cx.simulate_input(w.window, "alp");
+    assert_eq!(names(cx), ["..", "alpha"]);
+}
+
+/// `Alt+N` opens the name field; while it is open it takes every key (`Alt+H`, `Alt+S` and `Ctrl+S` do
+/// nothing), a path is refused with the Init dialog's reason, and the folder made is highlighted.
+#[gpui_kit::test]
+fn alt_n_makes_a_folder_and_its_field_takes_every_key(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let (p, chosen) = browse_into(cx, &w, t.path());
+    press(cx, w.window, "alt-n");
+    assert!(drawn(cx, w.window, "picker-new-field"));
+    press(cx, w.window, "alt-h");
+    press(cx, w.window, "alt-s");
+    press(cx, w.window, "ctrl-s");
+    assert!(
+        !p.read_with(cx, |p, _| p.hidden_shown()),
+        "Alt+H went to the field"
+    );
+    assert!(
+        !p.read_with(cx, |p, _| p.siblings_shown()),
+        "Alt+S went to the field"
+    );
+    assert!(chosen.borrow().is_none(), "Ctrl+S went to the field");
+    cx.simulate_input(w.window, "a/b");
+    press(cx, w.window, "enter");
+    assert_eq!(
+        p.read_with(cx, |p, _| p.message().map(str::to_string)),
+        Some(
+            gitpoulpi_i18n::msg::init::NAME_IS_ONE_FOLDER
+                .get()
+                .to_string()
+        )
+    );
+    assert!(
+        chosen.borrow().is_none(),
+        "Enter in the name field chooses nothing"
+    );
+    assert!(!t.path().join("a").exists());
+    press(cx, w.window, "ctrl-a");
+    cx.simulate_input(w.window, "fresh");
+    press(cx, w.window, "enter");
+    assert!(t.path().join("fresh").is_dir());
+    wait_until(cx, "the new folder, highlighted", |cx| {
+        let at = names(cx).iter().position(|n| n == "fresh");
+        at.is_some() && p.read_with(cx, |p, _| p.selected_row()) == at
+    });
+}
+
+/// `Ctrl+S` chooses the highlighted folder, `Ctrl+Enter` (its second key) the folder shown.
+#[gpui_kit::test]
+fn ctrl_s_and_ctrl_enter_choose(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let (_p, chosen) = browse_into(cx, &w, t.path());
+    let row = row_of(cx, "alpha");
+    click_sel(cx, &w, Box::leak(row.into_boxed_str()));
+    press(cx, w.window, "ctrl-s");
+    assert_eq!(chosen.borrow().clone(), Some(t.path().join("alpha")));
+    let (_p, chosen) = browse_into(cx, &w, t.path());
+    press(cx, w.window, "ctrl-enter");
+    assert_eq!(chosen.borrow().clone(), Some(t.path().to_path_buf()));
+}
+
+/// The command dispatcher runs the same keys on the open picker (the parity table's `done`).
+#[gpui_kit::test]
+fn the_dispatcher_runs_the_pickers_keys(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    let run = |cx: &mut TestAppContext, id: &'static str| {
+        cx.update_window(w.window, |_, win, cx| {
+            gitpoulpi_desktop::commands::run_id(id, win, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    };
+    run(cx, "folder_picker.toggle_hidden");
+    assert!(p.read_with(cx, |p, _| p.hidden_shown()));
+    run(cx, "folder_picker.toggle_siblings");
+    assert!(p.read_with(cx, |p, _| p.siblings_shown()));
+    run(cx, "folder_picker.new_folder");
+    assert!(drawn(cx, w.window, "picker-new-field"));
+}

@@ -306,13 +306,12 @@ mod tests {
     }
 
     #[test]
-    fn only_settings_scrolling_and_the_folder_picker_are_terminal_only() {
+    fn only_settings_and_scrolling_are_terminal_only() {
         for row in parity_rows() {
             if row.surface != Surface::Any {
                 let id = row.id.as_str();
                 assert!(
                     id.starts_with("settings.")
-                        || id.starts_with("folder_picker.")
                         || matches!(
                             id,
                             "log.details_scroll_left"
@@ -343,7 +342,16 @@ mod tests {
         };
         assert!(terminal("log.details_scroll_left"));
         assert!(terminal("log_files.scroll_right"));
-        assert!(terminal("folder_picker.choose"));
+        // The desktop has the terminal's own folder picker, with the same keys.
+        for id in [
+            "folder_picker.choose",
+            "folder_picker.new_folder",
+            "folder_picker.filter",
+            "folder_picker.toggle_siblings",
+            "folder_picker.toggle_hidden",
+        ] {
+            assert!(!terminal(id), "{id}");
+        }
         assert!(terminal("refs.scroll_left"));
         assert!(terminal("palette.tab_dir_quit_cd"));
         assert!(!terminal("log.scroll_left"));

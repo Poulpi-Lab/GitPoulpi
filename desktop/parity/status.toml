@@ -276,6 +276,26 @@ id = "flow.start.*"
 status = "done"
 
 [[action]]
+id = "folder_picker.choose"
+status = "done"
+
+[[action]]
+id = "folder_picker.filter"
+status = "done"
+
+[[action]]
+id = "folder_picker.new_folder"
+status = "done"
+
+[[action]]
+id = "folder_picker.toggle_hidden"
+status = "done"
+
+[[action]]
+id = "folder_picker.toggle_siblings"
+status = "done"
+
+[[action]]
 id = "git_prefix.ai_commit_message"
 status = "done"
 

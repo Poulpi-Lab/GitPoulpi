@@ -80,3 +80,79 @@ fn a_remapped_key_follows_desktop_toml(cx: &mut TestAppContext) {
     press(cx, window, "ctrl-k");
     assert!(dialog_open(cx, window), "the configured key does");
 }
+
+/// The folder picker's keys are the registry's `folder_picker.*`: rebound in `desktop.toml`, the new
+/// chords act and the defaults no longer do.
+#[gpui_kit::test]
+fn the_folder_pickers_keys_follow_desktop_toml(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::folder_picker::{self, FolderPicker};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = fixture();
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("desktop.toml"),
+        "[keybindings.folder_picker]\n\
+         choose = \"Alt+U\"\n\
+         new_folder = \"Alt+K\"\n\
+         filter = \"Alt+Y\"\n\
+         toggle_siblings = \"Alt+B\"\n\
+         toggle_hidden = \"Alt+J\"\n",
+    )
+    .unwrap();
+    let (window, _ws) = open(cx, repo.root(), dir.path());
+    let tree = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(tree.path().join("alpha")).unwrap();
+    let chosen: Rc<RefCell<Option<std::path::PathBuf>>> = Rc::new(RefCell::new(None));
+    let browse = |cx: &mut TestAppContext, chosen: &Rc<RefCell<Option<std::path::PathBuf>>>| {
+        let into = chosen.clone();
+        let start = tree.path().display().to_string();
+        cx.update_window(window, |_, w, cx| {
+            folder_picker::open(
+                w,
+                cx,
+                folder_picker::Spec::select_folder("Pick"),
+                &start,
+                move |path, _, _| *into.borrow_mut() = Some(path),
+            )
+        })
+        .unwrap();
+        let p = cx.update(|cx| folder_picker::current(cx)).unwrap();
+        for _ in 0..400 {
+            cx.run_until_parked();
+            if p.read_with(cx, |p, _| p.loaded()) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        assert!(p.read_with(cx, |p, _| p.loaded()), "the listing");
+        p
+    };
+    let in_list = |cx: &mut TestAppContext, p: &gpui_kit::Entity<FolderPicker>| {
+        cx.update_window(window, |_, w, cx| p.read(cx).list_has_keyboard(w))
+            .unwrap()
+    };
+    let p = browse(cx, &chosen);
+    press(cx, window, "alt-h");
+    assert!(!p.read_with(cx, |p, _| p.hidden_shown()), "Alt+H is free");
+    press(cx, window, "alt-j");
+    assert!(p.read_with(cx, |p, _| p.hidden_shown()), "Alt+J toggles");
+    press(cx, window, "alt-s");
+    assert!(!p.read_with(cx, |p, _| p.siblings_shown()), "Alt+S is free");
+    press(cx, window, "alt-b");
+    assert!(p.read_with(cx, |p, _| p.siblings_shown()), "Alt+B toggles");
+    press(cx, window, "alt-n");
+    assert!(in_list(cx, &p), "Alt+N is free");
+    press(cx, window, "ctrl-f");
+    assert!(in_list(cx, &p), "Ctrl+F is free");
+    press(cx, window, "alt-y");
+    assert!(!in_list(cx, &p), "Alt+Y goes to the filter");
+    press(cx, window, "ctrl-s");
+    assert!(chosen.borrow().is_none(), "Ctrl+S is free");
+    press(cx, window, "alt-u");
+    assert_eq!(chosen.borrow().clone(), Some(tree.path().to_path_buf()));
+    let p = browse(cx, &chosen);
+    press(cx, window, "alt-k");
+    assert!(!in_list(cx, &p), "Alt+K opens the name field");
+}

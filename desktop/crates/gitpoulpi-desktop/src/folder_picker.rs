@@ -7,7 +7,9 @@
 //! Keyboard: `Tab` / `Shift+Tab` between the zones; `Up` / `Down` / `Home` / `End` / `PageUp` / `PageDown`
 //! in a list; `Enter` opens the highlighted folder (or, on the path field, goes to the typed folder);
 //! `Backspace` / `Alt+Up` goes up; `Ctrl+S` (or `Ctrl+Enter`) selects; `Alt+N` makes a new folder;
-//! `Alt+H` shows hidden folders; `Ctrl+F` or `/` goes to the filter; `Esc` cancels. The folders are read off
+//! `Alt+H` shows hidden folders; `Alt+S` shows sibling folders; `Ctrl+F` or `/` goes to the filter; `Esc`
+//! cancels. These are the registry's `folder_picker.*` keys, rebindable in `[keybindings]`; while the
+//! new-folder field is open it takes every key, as in the terminal UI. The folders are read off
 //! the UI thread (`gitpoulpi_link::folder_listing::read_folder`), the newest request wins.
 
 use crate::check::Checkbox;
@@ -178,6 +180,39 @@ enum ContentRow {
 
 type Chosen = Box<dyn FnOnce(PathBuf, &mut Window, &mut App)>;
 
+/// The picker's registry keys (`folder_picker.*`): what the picker's own key handler and the command
+/// dispatcher run, the same code for both.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PickerKey {
+    Choose,
+    NewFolder,
+    Filter,
+    Siblings,
+    Hidden,
+}
+
+impl PickerKey {
+    /// The picker key of a registry action, if it is one.
+    pub fn of(action: gitpoulpi_app::keymap::Action) -> Option<Self> {
+        use gitpoulpi_app::keymap::Action as A;
+        Some(match action {
+            A::FolderPickerChoose => Self::Choose,
+            A::FolderPickerNewFolder => Self::NewFolder,
+            A::FolderPickerFilter => Self::Filter,
+            A::FolderPickerSiblings => Self::Siblings,
+            A::FolderPickerHidden => Self::Hidden,
+            _ => return None,
+        })
+    }
+}
+
+/// Runs `key` on the open picker; nothing when none is open.
+pub fn run_key(key: PickerKey, window: &mut Window, cx: &mut App) {
+    if let Some(picker) = current(cx) {
+        picker.update(cx, |p, cx| p.run_key(key, window, cx));
+    }
+}
+
 pub struct FolderPicker {
     spec: Spec,
     dir: PathBuf,
@@ -207,6 +242,8 @@ pub struct FolderPicker {
     completion: Option<usize>,
     /// The highlighted row of the content pane.
     sel: Option<usize>,
+    /// The folder just made: the next listing of the open folder highlights it (the terminal UI's rule).
+    pending_select: Option<String>,
     left_sel: Option<usize>,
     message: Option<String>,
     on_choose: Option<Chosen>,
@@ -316,6 +353,7 @@ impl FolderPicker {
             typing: false,
             completion: None,
             sel: None,
+            pending_select: None,
             left_sel: None,
             message: None,
             on_choose: Some(on_choose),
@@ -525,6 +563,17 @@ impl FolderPicker {
                 if this.dir == dir {
                     this.listing = Some(listing);
                     this.sel = None;
+                    if let Some(name) = this.pending_select.take() {
+                        let found = this.content_rows(cx).iter().position(|r| {
+                            matches!(r, ContentRow::Dir(i)
+                                if this.listing.as_ref().is_some_and(|l| l.dirs[*i].name == name))
+                        });
+                        if let Some(row) = found {
+                            this.sel = Some(row);
+                            this.content_scroll
+                                .scroll_to_item(row, ScrollStrategy::Nearest);
+                        }
+                    }
                     this.cache.remove(&dir);
                     cx.notify();
                 }
@@ -705,6 +754,7 @@ impl FolderPicker {
         self.dir = dir.clone();
         self.message = None;
         self.sel = None;
+        self.pending_select = None;
         let text = dir.display().to_string();
         self.path_in
             .update(cx, |i, cx| i.set_value(text, window, cx));
@@ -811,6 +861,11 @@ impl FolderPicker {
             self.message = Some(msg::folder_picker::TYPE_NAME.get().to_string());
             return cx.notify();
         }
+        // The Init dialog's name rules, as the terminal UI checks them.
+        if let Some(reason) = gitpoulpi_app::init_form::folder_name_error(&name) {
+            self.message = Some(reason);
+            return cx.notify();
+        }
         match std::fs::create_dir(self.dir.join(&name)) {
             Ok(()) => {
                 self.new_folder = false;
@@ -818,6 +873,7 @@ impl FolderPicker {
                     .update(cx, |i, cx| i.set_value(String::new(), window, cx));
                 self.message = None;
                 self.read_dir(cx);
+                self.pending_select = Some(name);
                 self.content_focus.focus(window, cx);
             }
             Err(e) => self.message = Some(msg::folder_picker::create_failed(e.to_string())),
@@ -832,24 +888,36 @@ impl FolderPicker {
 
     // -- keys ----------------------------------------------------------------------------------------------
 
+    /// What a registry key of the picker does.
+    pub fn run_key(&mut self, key: PickerKey, window: &mut Window, cx: &mut Context<Self>) {
+        match key {
+            PickerKey::Choose => self.choose(window, cx),
+            PickerKey::NewFolder => self.open_new_folder(window, cx),
+            PickerKey::Filter => self.focus_filter(window, cx),
+            PickerKey::Siblings => self.toggle_siblings(cx),
+            PickerKey::Hidden => self.toggle_hidden(cx),
+        }
+    }
+
     fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        use gitpoulpi_app::keymap::{Action as A, Ctx};
+        use gitpoulpi_app::keymap::Ctx;
         let ks = &ev.keystroke;
         let action = crate::commands::keys::chord_of(ks).and_then(|chord| {
             gitpoulpi_app::keymap::current().action_exact(Ctx::FolderPicker, chord)
         });
+        // The open "New folder" field takes every key (the terminal UI's rule): its own Enter and Esc.
+        let naming = self.new_folder && self.new_in.read(cx).focus_handle(cx).is_focused(window);
+        let action = action.filter(|_| !naming);
         let typing = self.path_in.read(cx).focus_handle(cx).is_focused(window)
-            || self.filter_in.read(cx).focus_handle(cx).is_focused(window)
-            || self.new_in.read(cx).focus_handle(cx).is_focused(window);
-        match action {
-            Some(A::FolderPickerChoose) => self.choose(window, cx),
-            Some(A::FolderPickerNewFolder) => self.open_new_folder(window, cx),
-            Some(A::FolderPickerHidden) => self.toggle_hidden(cx),
+            || self.filter_in.read(cx).focus_handle(cx).is_focused(window);
+        match action.and_then(PickerKey::of) {
             // `/` is a character in a field.
-            Some(A::FolderPickerFilter) if !(typing && ks.key == "/") => {
-                self.focus_filter(window, cx)
-            }
-            _ => {
+            Some(PickerKey::Filter) if typing && ks.key == "/" => return,
+            Some(key) => self.run_key(key, window, cx),
+            None => {
+                if naming && ks.key != "escape" {
+                    return;
+                }
                 if ks.modifiers.alt && ks.key == "up" {
                     self.go_up(window, cx);
                 } else if ks.key == "escape" && self.new_folder {
@@ -1255,6 +1323,10 @@ impl Render for FolderPicker {
                 km.shown(A::FolderPickerHidden).to_string(),
                 msg::folder_picker::HINT_HIDDEN.get().to_string(),
             ),
+            (
+                km.shown(A::FolderPickerSiblings).to_string(),
+                msg::folder_picker::HINT_SIBLINGS.get().to_string(),
+            ),
         ];
         let hint = pairs
             .into_iter()
@@ -1361,8 +1433,11 @@ impl Render for FolderPicker {
                 this.set_left_width(this.left_width() + SPLIT_STEP, cx)
             }))
             .on_action(cx.listener(|this, _: &Confirm, window, cx| {
-                if this.path_in.read(cx).focus_handle(cx).is_focused(window) {
-                    // The field's own Enter does it (`InputEvent::PressEnter`).
+                if this.path_in.read(cx).focus_handle(cx).is_focused(window)
+                    || this.new_in.read(cx).focus_handle(cx).is_focused(window)
+                {
+                    // The field's own Enter does it (`InputEvent::PressEnter`): the new-folder field's
+                    // makes the folder and chooses nothing, as in the terminal UI.
                 } else if this.left_focus.is_focused(window) {
                     this.open_left(window, cx);
                 } else if let Some(i) = this.sel {

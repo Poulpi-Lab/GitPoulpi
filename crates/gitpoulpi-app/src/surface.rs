@@ -76,11 +76,9 @@ const SCROLL_REASON: &str =
     "The terminal scrolls panes sideways; the desktop truncates text and resizes panes instead.";
 const PANE_SCROLL_REASON: &str =
     "The terminal scrolls panes sideways; desktop panes ellipsize and resize instead.";
-const FOLDER_PICKER_REASON: &str =
-    "The terminal's own folder picker; the desktop uses the native folder dialog.";
 
 /// The surface of a registered key action, by its config id. Most are `Any`;
-/// the pane-scrolling keys and the folder picker's exist only for the terminal.
+/// the pane-scrolling keys exist only for the terminal.
 pub const fn action_surface(id: &str) -> Surface {
     match id.as_bytes() {
         b"log.details_scroll_left"
@@ -91,11 +89,6 @@ pub const fn action_surface(id: &str) -> Surface {
         | b"refs.scroll_right"
         | b"status.scroll_left"
         | b"status.scroll_right" => Surface::TerminalOnly(PANE_SCROLL_REASON),
-        b"folder_picker.choose"
-        | b"folder_picker.new_folder"
-        | b"folder_picker.filter"
-        | b"folder_picker.toggle_siblings"
-        | b"folder_picker.toggle_hidden" => Surface::TerminalOnly(FOLDER_PICKER_REASON),
         _ => Surface::Any,
     }
 }

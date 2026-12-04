@@ -699,6 +699,7 @@ pub(super) fn init(
         prefs_open_seen: false,
         commit_template_applied: false,
         commit_squash_seen: None,
+        commit_merge_fill: None,
         conflict_badge: Default::default(),
         conflict_settings_gen: 0,
         // Which status-pane row the mouse is over, so its Stage/Unstage

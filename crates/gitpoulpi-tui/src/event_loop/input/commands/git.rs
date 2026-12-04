@@ -135,7 +135,12 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
             // A merge whose result equals HEAD has no WIP row (nothing is
             // changed), yet can still be concluded: the message field
             // takes the merge commit's message.
-            let message = merge_message(cx.operation_state);
+            let message = crate::event_loop::window::merge_commit_message(
+                cx.repo_root,
+                cx.operation_state,
+                cx.commit_settings.comment_char,
+            )
+            .unwrap_or_default();
             focus_merge_message(cx, message);
         }
         PaletteCommand::EditWipMessage
@@ -913,19 +918,4 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
         _ => return false,
     }
     true
-}
-
-/// git's own default message for the merge in progress, for the prompt
-/// that concludes a merge whose result equals HEAD.
-fn merge_message(state: &Option<gitpoulpi_core::domain::OperationState>) -> String {
-    use gitpoulpi_core::domain::OperationState as O;
-    match state {
-        // A commit message, git's own wording.
-        Some(O::Merge {
-            head_name: Some(head),
-            their_label,
-        }) => format!("Merge {their_label} into {head}"), // i18n-english
-        Some(O::Merge { their_label, .. }) => format!("Merge {their_label}"), // i18n-english
-        _ => String::new(),
-    }
 }

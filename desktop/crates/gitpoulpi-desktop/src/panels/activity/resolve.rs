@@ -78,7 +78,7 @@ pub fn ask_rejected(
 }
 
 fn submit_as(backend: &Shared, ticket: Option<Ticket>, action: Action) {
-    backend.with_link(|link| link.submit_as(ticket, action));
+    backend.submitting(|link| link.submit_as(ticket, action));
 }
 
 fn release(ticket: Option<Ticket>) {

@@ -48,7 +48,9 @@ impl LogPanel {
         let depth = self.lazy.refresh_depth();
         let palette_len = Self::palette_len(cx);
         self._load = Some(cx.spawn(async move |this, cx| {
-            let refs: Vec<Ref> = refs.await.unwrap_or_default();
+            let real: Arc<Vec<Ref>> = Arc::new(refs.await.unwrap_or_default());
+            // The ref actions shown in advance (`general.optimistic_display`) are drawn as if done.
+            let refs: Vec<Ref> = crate::pending_refs::shown(&backend, &real);
             let stashes: Vec<Stash> = stashes.await.unwrap_or_default();
             let status = match status.await {
                 Ok(tree) => {
@@ -85,6 +87,7 @@ impl LogPanel {
                 }
                 let loaded = held.len();
                 this.reloading = false;
+                this.refs_real = real;
                 this.remotes = remotes;
                 let kept = this.data.key_at(this.selected);
                 let old_row = this.selected;
@@ -181,6 +184,15 @@ impl LogPanel {
                 }
             });
         }));
+    }
+
+    /// The ref actions shown in advance changed: the pills are built again from the real refs at once,
+    /// and the graph laid out again.
+    pub fn reapply_pending_refs(&mut self, cx: &mut Context<Self>) {
+        let shown = crate::pending_refs::shown(&self.backend, &self.refs_real);
+        self.data.set_refs(Arc::new(shown));
+        cx.notify();
+        self.relayout(cx);
     }
 
     /// Lays the held commits out again (a page arrived, or the solo set changed).

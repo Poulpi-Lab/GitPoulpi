@@ -112,7 +112,7 @@ pub fn ask(prompt: SensitivePrompt, backend: Shared, window: &mut Window, cx: &m
             OPEN.store(false, Ordering::SeqCst);
             if ix == 0 {
                 let again = Action::AllowSensitive(Box::new(action));
-                backend.with_link(|link| link.submit_as(ticket, again));
+                backend.submitting(|link| link.submit_as(ticket, again));
                 return;
             }
             if ix == SHOW_IX {

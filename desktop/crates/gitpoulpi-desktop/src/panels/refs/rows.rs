@@ -54,6 +54,13 @@ impl RefsPanel {
             _ => (false, false, None, false, false),
         };
         let refish = kind.ref_kind().is_some();
+        // Shown in advance (`general.optimistic_display`): drawn as pending until the real refs confirm it.
+        let pending = match (&row.kind, kind.ref_kind()) {
+            (RowKind::Ref { full_name, .. }, Some(k)) => {
+                crate::pending_refs::is_pending_full(k, full_name)
+            }
+            _ => false,
+        };
         // Where a tag lives, in words: the shared tooltip.
         let tip: Option<String> = match &row.kind {
             RowKind::Ref {
@@ -233,6 +240,7 @@ impl RefsPanel {
                     .text_color(label_color)
                     .when(is_head, |d| d.font_weight(FontWeight::BOLD))
                     .when(hidden, |d| d.opacity(0.6))
+                    .when(pending, |d| d.italic().opacity(0.6))
                     // The terminal UI draws a `/`-folder with its slash (`feature/`); a remote's own node
                     // (`origin`) has none.
                     .child(SharedString::from(model::shown_label(row))),

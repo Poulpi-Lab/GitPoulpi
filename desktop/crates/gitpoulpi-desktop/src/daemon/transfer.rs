@@ -76,7 +76,7 @@ impl Backend {
     /// Submits `action` and returns the link's own label for it ("fetching...").
     fn submit_labelled(&self, action: Action) -> String {
         let label = action.activity_label();
-        self.with_link(|link| link.submit_action(action));
+        self.submitting(|link| link.submit_action(action));
         label
     }
 

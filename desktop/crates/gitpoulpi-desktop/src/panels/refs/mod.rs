@@ -156,6 +156,9 @@ pub enum RefsEvent {
 pub struct RefsPanel {
     backend: Shared,
     refs: Vec<Ref>,
+    /// The refs as the daemon last read them; `refs` is them with the ref actions shown in advance
+    /// applied (`general.optimistic_display`, [`crate::pending_refs`]).
+    refs_real: Vec<Ref>,
     stashes: Vec<Stash>,
     worktrees: Vec<Worktree>,
     /// The repository has at least one remote (the palette's remote-gated commands).
@@ -276,6 +279,7 @@ impl RefsPanel {
         let mut this = Self {
             backend,
             refs: Vec::new(),
+            refs_real: Vec::new(),
             stashes: Vec::new(),
             worktrees: Vec::new(),
             has_remotes: false,
@@ -343,13 +347,20 @@ impl RefsPanel {
                 this.has_remotes = !remotes.is_empty();
                 this.remotes = remotes;
                 this.remotes_loaded = true;
-                this.refs = refs;
+                this.refs = crate::pending_refs::shown(&this.backend, &refs);
+                this.refs_real = refs;
                 this.stashes = stashes;
                 this.worktrees = worktrees;
                 this.submodules = submodules;
                 this.rebuild(cx);
             });
         }));
+    }
+
+    /// The ref actions shown in advance changed: the shown refs are built again from the real ones.
+    pub fn reapply_pending_refs(&mut self, cx: &mut Context<Self>) {
+        self.refs = crate::pending_refs::shown(&self.backend, &self.refs_real);
+        self.rebuild(cx);
     }
 
     /// Builds the rows again from what is held (the workflow's grouping changed).

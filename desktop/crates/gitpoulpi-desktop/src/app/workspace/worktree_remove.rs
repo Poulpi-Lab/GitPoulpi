@@ -444,7 +444,7 @@ impl Workspace {
             ws.read(cx).backend.park();
         }
         let said = m::removing(path.display());
-        let ticket = self.backend.with_link(|link| link.submit_tracked(action));
+        let ticket = self.backend.submitting(|link| link.submit_tracked(action));
         self.say(said, cx);
         let notifier = self.backend.notifier().clone();
         let mut seen = notifier.epoch();

@@ -248,6 +248,7 @@ impl PrefsStore {
         // installs it; a repository's own choice still wins (`lfs_ui::resolved_enabled`).
         gitpoulpi_link::lfs_ui::install_default(store.common().git.lfs_enabled);
         crate::daemon::host::install_timings(&store.common().log);
+        gitpoulpi_link::optimistic_refs::set_enabled(store.common().general.optimistic_display);
         gitpoulpi_i18n::set(lang);
         gitpoulpi_i18n::set_translate_git_terms(translate);
         gitpoulpi_i18n::set_english_git_terms(english);
@@ -286,6 +287,12 @@ impl PrefsStore {
             store.epoch += 1;
         }
         gitpoulpi_link::lfs_ui::install_default(Self::get(cx).common().git.lfs_enabled);
+        // Live, as the terminal UI's `apply_live_settings`: the log switches (`log.git_timings` turns the
+        // link's traces on) and the optimistic display of ref actions.
+        crate::daemon::host::install_timings(&Self::get(cx).common().log);
+        gitpoulpi_link::optimistic_refs::set_enabled(
+            Self::get(cx).common().general.optimistic_display,
+        );
         let store = Self::get(cx);
         let appearance = store.loaded.look != before_look
             || store.ui().language != before_ui.language

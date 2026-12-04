@@ -513,7 +513,7 @@ impl RightPanel {
             }
         }
         self.backend
-            .with_link(|link| link.submit_as(Some(ticket), action));
+            .submitting(|link| link.submit_as(Some(ticket), action));
         self.commit_ticket = Some(ticket);
         self.say(sent, cx);
         cx.notify();

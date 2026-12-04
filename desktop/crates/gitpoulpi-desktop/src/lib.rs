@@ -65,6 +65,7 @@ pub mod pane_menu;
 pub mod panels;
 pub mod parity;
 pub mod paste;
+pub mod pending_refs;
 pub mod poulpi;
 pub mod poulpi_paint;
 pub mod prefs;

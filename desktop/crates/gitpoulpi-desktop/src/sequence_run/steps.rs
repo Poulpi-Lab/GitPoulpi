@@ -193,7 +193,7 @@ fn submit_as(cx: &App, ticket: Ticket, action: Action) {
     if let Some(ws) = crate::app::workspace_of(cx) {
         ws.read(cx)
             .backend()
-            .with_link(|l| l.submit_as(Some(ticket), action));
+            .submitting(|l| l.submit_as(Some(ticket), action));
     }
 }
 

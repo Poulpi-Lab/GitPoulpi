@@ -1,6 +1,7 @@
 //! Ref pills in the Log's Ref column (the terminal UI's `ref_pills_for_commit` and its drawing).
 
 use crate::zoom::zpx;
+use gitpoulpi_app::refs_tree::RefRowKind;
 use gitpoulpi_core::domain::{Ref, RefKind, RemoteTargetState};
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, Icon};
@@ -33,6 +34,8 @@ pub struct Pill {
     pub tag_remote: bool,
     /// For a local branch with extra push targets: where each remote stands (the `⇉N` badge).
     pub multi_remote: Option<Vec<RemoteTargetState>>,
+    /// Shown in advance (`general.optimistic_display`): drawn as pending until the real refs confirm it.
+    pub pending: bool,
 }
 
 /// Port of `ref_pills_for_commit`: the pills of the refs at `idxs`, most important first.
@@ -60,6 +63,7 @@ pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
             None => false,
         };
         out.push(Pill {
+            pending: crate::pending_refs::is_pending(RefRowKind::Local, &name, combined),
             full: name.clone(),
             name,
             kind: PillKind::Local,
@@ -72,6 +76,7 @@ pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
     for (remote, name) in remotes {
         out.push(Pill {
             full: format!("{remote}/{name}"),
+            pending: crate::pending_refs::is_pending(RefRowKind::Remote, &name, false),
             name,
             kind: PillKind::Remote,
             checked_out: false,
@@ -83,6 +88,7 @@ pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
     for (name, on_remote) in tags {
         out.push(Pill {
             full: name.clone(),
+            pending: crate::pending_refs::is_pending(RefRowKind::Tag, &name, false),
             name,
             kind: PillKind::Tag,
             checked_out: false,
@@ -165,6 +171,8 @@ pub fn pill_element(
     let fg = skin.contrasting_fg(bg);
     let icon = |i: AssetIcon| Icon::new(i).size(zpx(12.0)).text_color(fg);
     let mut main = h_flex()
+        // Shown in advance: italic and dimmed until the real refs confirm it (the terminal UI's style).
+        .when(p.pending, |d| d.italic().opacity(0.6))
         .min_w_0()
         .h(zpx(18.0))
         .px(zpx(6.0))

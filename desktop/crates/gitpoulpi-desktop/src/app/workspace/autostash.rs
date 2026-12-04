@@ -47,7 +47,7 @@ impl Workspace {
                         if ix == 0 {
                             with_workspace(cx, move |ws, _, cx| {
                                 let again = Action::AutoStashed(Box::new(action));
-                                ws.backend.with_link(|link| link.submit_as(ticket, again));
+                                ws.backend.submitting(|link| link.submit_as(ticket, again));
                                 ws.say(m::STASHING_CONTINUING.get(), cx);
                             });
                         } else {

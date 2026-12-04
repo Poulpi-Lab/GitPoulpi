@@ -131,12 +131,26 @@ impl Backend {
 
     /// Submits `action` and returns the ticket its outcome is reported under (see `RightPanel::settle`).
     pub fn submit_tracked(&self, action: Action) -> gitpoulpi_link::Ticket {
-        self.with_link(|link| link.submit_tracked(action))
+        self.submitting(|link| link.submit_tracked(action))
     }
 
     /// Submits `action` without waiting for it: failures reach the status line through the link.
     pub fn submit(&self, action: Action) {
-        self.with_link(|link| link.submit_action(action));
+        self.submitting(|link| link.submit_action(action));
+    }
+
+    /// Runs a submit on the link; when it put a ref action in advance on show (`general.optimistic_display`)
+    /// the window is woken at once, so the refs are drawn as they will be before the daemon answers.
+    pub fn submitting<R>(&self, submit: impl FnOnce(&gitpoulpi_link::DaemonLink) -> R) -> R {
+        let (out, moved) = self.with_link(|link| {
+            let before = link.pending_refs_generation();
+            let out = submit(link);
+            (out, link.pending_refs_generation() != before)
+        });
+        if moved {
+            self.notifier().bump();
+        }
+        out
     }
 
     /// Tells the link which unstaged and staged files are one rename, so a row acts on both names.

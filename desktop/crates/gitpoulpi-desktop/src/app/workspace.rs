@@ -184,6 +184,8 @@ pub struct Workspace {
     /// Watched issues whose branch a fetch brought (`issue_watch.rs`).
     pub(super) issue_watch: issue_watch::Watch,
     pub(super) _pump: Option<Task<()>>,
+    /// Follows `redraw::poke` for the ref actions shown in advance (`live::check_pending_refs`).
+    pub(super) _poke_pump: Option<Task<()>>,
     /// The window this workspace is shown in: where the link's questions (the sensitive-files one) go.
     pub(super) window: AnyWindowHandle,
     _save_window: Option<Task<()>>,
@@ -498,6 +500,7 @@ impl Workspace {
             flow: Default::default(),
             issue_watch: Default::default(),
             _pump: None,
+            _poke_pump: None,
             window: window.window_handle(),
             _save_window: None,
             _subs: subs,
@@ -576,6 +579,7 @@ impl Workspace {
                     r.update_status(&status, cx);
                 });
                 self.live.refreshes += 1;
+                self.on_log_loaded_for_trace(cx);
                 self.summary = Some(Summary {
                     loaded: s.loaded,
                     total: s.total,
@@ -1054,6 +1058,8 @@ impl Workspace {
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.renders.set(self.renders.get() + 1);
+        // Git timings: a traced refresh is shown by this frame.
+        self.finish_refresh_trace();
         self.sync_left_auto();
         if !self.show_left
             && self

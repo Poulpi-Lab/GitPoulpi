@@ -134,6 +134,9 @@ pub enum LogEvent {
 pub struct LogPanel {
     backend: Shared,
     data: LogData,
+    /// The refs as the daemon last read them; `data.refs` is them with the ref actions shown in advance
+    /// applied (`general.optimistic_display`, [`crate::pending_refs`]).
+    refs_real: Arc<Vec<gitpoulpi_core::domain::Ref>>,
     selected: usize,
     /// Several rows selected next to the cursor (Ctrl/Shift+click, Space), and the display rows they are.
     marks: LogSelection,
@@ -235,6 +238,7 @@ impl LogPanel {
         let mut this = Self {
             backend,
             data: LogData::default(),
+            refs_real: Arc::default(),
             selected: 0,
             marks: LogSelection::default(),
             marked_rows: Arc::default(),

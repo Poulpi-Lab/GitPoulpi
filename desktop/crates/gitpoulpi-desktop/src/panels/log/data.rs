@@ -85,6 +85,12 @@ impl LogData {
         data
     }
 
+    /// Replaces the refs (the ref actions shown in advance changed) and indexes them again.
+    pub fn set_refs(&mut self, refs: Arc<Vec<Ref>>) {
+        self.refs = refs;
+        self.index_refs();
+    }
+
     fn index_refs(&mut self) {
         let mut by: HashMap<Oid, Vec<usize>> = HashMap::new();
         for (i, r) in self.refs.iter().enumerate() {

@@ -16,15 +16,17 @@ use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-/// `log.timings` and `log.extended` of `config.toml` (the terminal UI's two switches), published by
-/// [`install_timings`].
+/// `log.timings` and `log.extended` of `config.toml` (the terminal UI's switches), published by
+/// [`install_timings`]; `log.git_timings` lives in the link (`gitpoulpi_link::git_timings_on`).
 static TIMINGS: AtomicBool = AtomicBool::new(true);
 static EXTENDED: AtomicBool = AtomicBool::new(false);
 
-/// Publishes the two log switches the link's thread reads (start-up, and when the settings change).
+/// Publishes the log switches the link's thread reads (start-up, and when the settings change). Git
+/// timings also turn on the link's per-request traces (`refresh_trace`).
 pub fn install_timings(log: &gitpoulpi_config::LogConfig) {
     TIMINGS.store(log.timings, Ordering::Relaxed);
     EXTENDED.store(log.extended, Ordering::Relaxed);
+    gitpoulpi_link::set_git_timings(log.git_timings);
 }
 
 /// Whether the background operations get a line of the Git operations tab.
@@ -278,6 +280,44 @@ impl DesktopHost {
     /// The refused stages that no dialog asked about yet.
     pub fn take_prompts(&self) -> Vec<SensitivePrompt> {
         std::mem::take(&mut self.lock().prompts)
+    }
+
+    /// Git timings: the refresh that showed an action's result was drawn at `drawn_at` (applied at
+    /// `applied_at`). One entry on the Git operations tab (kept, one per action) with the time from the
+    /// action's answer to the repaint and one line per read in its details; always a line in the
+    /// application log (the terminal UI's `timing::refresh_trace`).
+    pub fn refresh_trace(
+        &self,
+        repo: &Path,
+        trace: &gitpoulpi_link::RefreshTrace,
+        applied_at: std::time::Instant,
+        drawn_at: std::time::Instant,
+    ) {
+        let (total, detail) =
+            gitpoulpi_link::refresh_trace::after_detail(trace, applied_at, drawn_at);
+        let title = gitpoulpi_i18n::msg::activity_log::OP_REFRESH_AFTER
+            .get()
+            .to_string();
+        let repo_text = repo.display().to_string();
+        tracing::info!(target: "git", repo = repo_text.as_str(), "{title} - {total} ms - {detail}");
+        if !gitpoulpi_link::git_timings_on() {
+            return;
+        }
+        let mut lines = vec![detail];
+        lines.extend(
+            trace
+                .steps
+                .iter()
+                .map(gitpoulpi_link::refresh_trace::call_line),
+        );
+        self.lock().feed.push(
+            gitpoulpi_log::Level::Info,
+            title,
+            lines,
+            Some(repo.to_path_buf()),
+            Some(total),
+        );
+        self.notifier.bump();
     }
 
     /// What an operation completed without doing (`Response::warnings`) as a warning line of the Activity
@@ -534,6 +574,39 @@ impl LinkHost for DesktopHost {
             );
             self.notifier.bump();
         }
+    }
+
+    /// Git timings (`log.git_timings`): every git call goes to the application log (the Activity Log's
+    /// Application tab), the complete record, as in the terminal UI (`timing::git_call`).
+    fn git_call(&self, _link: &LinkContext, repo: &Path, step: &gitpoulpi_link::TraceStep) {
+        let repo = repo.display().to_string();
+        tracing::info!(target: "git", repo = repo.as_str(), "{}", gitpoulpi_link::refresh_trace::call_line(step));
+    }
+
+    /// Git timings: an action ended, with these git calls. One entry on the Git operations tab, kept (one
+    /// per action), the calls in its details (the terminal UI's `timing::action_git_calls`).
+    fn action_git_calls(
+        &self,
+        _link: &LinkContext,
+        repo: &Path,
+        action: &str,
+        ms: u64,
+        steps: &[gitpoulpi_link::TraceStep],
+    ) {
+        if !gitpoulpi_link::git_timings_on() {
+            return;
+        }
+        self.lock().feed.push(
+            gitpoulpi_log::Level::Info,
+            gitpoulpi_i18n::msg::activity_log::op_git_calls(action),
+            steps
+                .iter()
+                .map(gitpoulpi_link::refresh_trace::call_line)
+                .collect(),
+            Some(repo.to_path_buf()),
+            Some(ms),
+        );
+        self.notifier.bump();
     }
 
     fn expect_background_fetch(&self, _link: &LinkContext) {}

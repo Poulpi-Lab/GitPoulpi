@@ -12,6 +12,7 @@ use gitpoulpi_core::domain::OperationState;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::{LinkEvent, RefreshSummary};
 use gpui_kit::Context;
+use std::time::{Duration, Instant};
 
 use super::workspace::Workspace;
 use crate::commands::status::{self, Notice};
@@ -26,6 +27,18 @@ pub struct LiveState {
     settled: bool,
     /// Refreshes applied to the panels (a Log reload when it has loaded), for the sequence run and tests.
     pub refreshes: u64,
+    /// The link's pending-refs generation the shown refs were built at (`general.optimistic_display`).
+    pending_refs_seen: u64,
+    /// The last action error the status line showed, for the line that says a change shown in advance
+    /// was taken back.
+    last_action_error: Option<(String, Instant)>,
+    /// A ref action shown in advance that failed, waiting for its error to say both on the status line.
+    rolled_back_ref: Option<(String, Instant)>,
+    /// The refresh breakdown of the outcome applied last (`log.git_timings`), with when it was applied,
+    /// and whether it waits for the Log's reload: written to the Activity Log once a frame shows it.
+    refresh_trace: Option<(Box<gitpoulpi_link::RefreshTrace>, Instant, bool)>,
+    /// A traced refresh the panels show now: finished when the next frame is drawn.
+    trace_due: Option<(Box<gitpoulpi_link::RefreshTrace>, Instant)>,
 }
 
 /// Everything one wake took out of the link.
@@ -59,6 +72,11 @@ pub(super) struct Drained {
     insights: Vec<gitpoulpi_link::FileInsightOutcome>,
     /// The diffs the link answered for the File History's selection.
     history_diffs: Vec<gitpoulpi_link::WorkingDiffOutcome>,
+    /// The newest generation a refresh that read the refs started at: the ref actions shown in advance
+    /// that were answered before it are real now (`DaemonLink::confirm_pending_refs`).
+    confirm_refs: Option<u64>,
+    /// The refresh breakdown the newest traced outcome carried (`log.git_timings`).
+    trace: Option<Box<gitpoulpi_link::RefreshTrace>>,
 }
 
 /// How many errors and lines an inactive tab keeps: the newest ones, so the memory it holds is bounded
@@ -82,6 +100,8 @@ impl Drained {
             && self.lfs.is_none()
             && self.insights.is_empty()
             && self.history_diffs.is_empty()
+            && self.confirm_refs.is_none()
+            && self.trace.is_none()
     }
 
     /// Folds `newer` into what is held: a part changed when it changed in either, the newest operation
@@ -113,6 +133,8 @@ impl Drained {
         self.history_diffs.extend(newer.history_diffs);
         let extra = self.history_diffs.len().saturating_sub(4);
         self.history_diffs.drain(..extra);
+        self.confirm_refs = self.confirm_refs.max(newer.confirm_refs);
+        self.trace = newer.trace.or(self.trace.take());
     }
 }
 
@@ -138,7 +160,13 @@ fn sort(events: Vec<LinkEvent>) -> Drained {
     let mut d = Drained::default();
     for event in events {
         match event {
-            LinkEvent::Refreshed(outcome) => {
+            LinkEvent::Refreshed(mut outcome) => {
+                if outcome.scope.intersects(gitpoulpi_ipc::ChangeScope::REFS) {
+                    d.confirm_refs = d.confirm_refs.max(Some(outcome.generation));
+                }
+                if let Some(trace) = outcome.trace.take() {
+                    d.trace = Some(trace);
+                }
                 // The banner follows the newest outcome, the first one included: it is the only
                 // place the window learns an operation another frontend left stopped.
                 if let Ok(state) = &outcome.operation_state_result {
@@ -197,10 +225,29 @@ impl Workspace {
                 break;
             }
         }));
+        // A ref action shown in advance that the daemon answered (or refused) changes what the refs show
+        // without a wake of the link's host (`redraw::poke`): checked on every poke, which costs a lock.
+        let pokes = crate::hosting::wake::notifier();
+        let mut seen = pokes.epoch();
+        self._poke_pump = Some(cx.spawn(async move |this, cx| loop {
+            pokes.changed(&mut seen).await;
+            if this
+                .update(cx, |this, cx| this.check_pending_refs((false, false), cx))
+                .is_err()
+            {
+                break;
+            }
+        }));
     }
 
     pub(super) fn on_link_wake(&mut self, cx: &mut Context<Self>) {
         let mut drained = sort(self.backend.with_link(|link| link.drain()));
+        // The real refs of a refresh started at this generation: the ref actions answered before it are
+        // shown for real now (the panels read them again for the refresh's summary).
+        if let Some(generation) = drained.confirm_refs.take() {
+            self.backend
+                .with_link(|link| link.confirm_pending_refs(generation));
+        }
         if !self.active {
             // Not on screen: take what the link queued (so it does not pile up) and keep it folded into
             // one small record. Nothing is reloaded, redrawn or asked; the tab bar learns once that news
@@ -236,6 +283,9 @@ impl Workspace {
             None if !warned.is_empty() => Some(warned.join("; ")),
             None => None,
         };
+        if let Some(error) = drained.errors.last() {
+            self.live.last_action_error = Some((error.clone(), Instant::now()));
+        }
         let notice = drained
             .errors
             .into_iter()
@@ -269,9 +319,17 @@ impl Workspace {
         if let Some(lfs) = drained.lfs {
             self.set_lfs_snapshot(lfs, cx);
         }
+        let mut reloaded = (false, false);
         if let Some(changed) = drained.changed {
-            self.apply_changes(changed, cx);
+            reloaded = self.apply_changes(changed, cx);
         }
+        if let Some(trace) = drained.trace.take() {
+            self.live.refresh_trace = Some((trace, Instant::now(), reloaded.0));
+            if !reloaded.0 {
+                self.finish_refresh_trace_on_next_frame(cx);
+            }
+        }
+        self.check_pending_refs(reloaded, cx);
         // What became of the commit that was sent, and the stages the guard refused.
         self.right.update(cx, |r, cx| r.settle(cx));
         if !drained.autostash.is_empty() {
@@ -329,8 +387,102 @@ impl Workspace {
         });
     }
 
-    /// Reloads the panels the refresh says changed, and only those.
-    fn apply_changes(&mut self, changed: RefreshSummary, cx: &mut Context<Self>) {
+    /// The ref actions shown in advance (`general.optimistic_display`): when the link's pending set moved
+    /// the Log and the Refs sidebar build their shown refs again from the real ones, unless they reload
+    /// anyway (`reloaded`: the Log, the Refs sidebar), and a change taken back is said on the status line.
+    pub(super) fn check_pending_refs(&mut self, reloaded: (bool, bool), cx: &mut Context<Self>) {
+        if !self.active {
+            return;
+        }
+        let generation = self
+            .backend
+            .with_link(|link| link.pending_refs_generation());
+        if generation != self.live.pending_refs_seen {
+            self.live.pending_refs_seen = generation;
+            if !reloaded.0 {
+                self.log.update(cx, |l, cx| l.reapply_pending_refs(cx));
+            }
+            if !reloaded.1 {
+                self.refs.update(cx, |r, cx| r.reapply_pending_refs(cx));
+            }
+            cx.notify();
+        }
+        self.say_rolled_back_refs(cx);
+    }
+
+    /// A ref action shown in advance failed: the refs are already shown as they are again (the link dropped
+    /// it); the status line says so, with the error. The error reaches the window on its own, possibly a
+    /// wake later than the rollback: the line waits for it (a moment at most), as in the terminal UI.
+    fn say_rolled_back_refs(&mut self, cx: &mut Context<Self>) {
+        if let Some(label) = self
+            .backend
+            .with_link(|link| link.take_rolled_back_refs())
+            .pop()
+        {
+            self.live.rolled_back_ref = Some((label, Instant::now()));
+            // Said after two seconds at the latest, even when no error comes.
+            cx.spawn(async move |this, cx| {
+                cx.background_executor()
+                    .timer(Duration::from_millis(2100))
+                    .await;
+                let _ = this.update(cx, |this, cx| this.say_rolled_back_refs(cx));
+            })
+            .detach();
+        }
+        let Some((label, at)) = &self.live.rolled_back_ref else {
+            return;
+        };
+        // An error from before this rollback belongs to another action.
+        let error = self
+            .live
+            .last_action_error
+            .as_ref()
+            .filter(|(_, when)| when.elapsed() < Duration::from_secs(5))
+            .map(|(e, _)| e.clone());
+        if error.is_none() && at.elapsed() < Duration::from_secs(2) {
+            return;
+        }
+        let text = msg::window::optimistic_rolled_back(
+            label.trim_end_matches('\u{2026}').trim_end_matches("..."),
+            error.unwrap_or_default(),
+        );
+        self.live.last_action_error = None;
+        self.live.rolled_back_ref = None;
+        status::set_notice(cx, Notice::error(text));
+        cx.notify();
+    }
+
+    /// The Log showing a traced refresh loaded: its breakdown is written once the frame that shows it is
+    /// drawn.
+    pub(super) fn on_log_loaded_for_trace(&mut self, cx: &mut Context<Self>) {
+        if matches!(self.live.refresh_trace, Some((_, _, true))) {
+            self.finish_refresh_trace_on_next_frame(cx);
+        }
+    }
+
+    /// Git timings: the breakdown of the refresh after an action goes to the Activity Log when the next
+    /// frame is drawn ([`Workspace::finish_refresh_trace`], called by the window's render), with the time
+    /// from the action's answer to then (the terminal UI's `finish_refresh_trace`).
+    fn finish_refresh_trace_on_next_frame(&mut self, cx: &mut Context<Self>) {
+        if let Some((trace, applied_at, _)) = self.live.refresh_trace.take() {
+            self.live.trace_due = Some((trace, applied_at));
+            cx.notify();
+        }
+    }
+
+    /// The frame that shows a traced refresh is being drawn: its breakdown goes to the Activity Log.
+    pub(super) fn finish_refresh_trace(&mut self) {
+        if let Some((trace, applied_at)) = self.live.trace_due.take() {
+            let root = self.backend.repo_root();
+            self.backend
+                .host()
+                .refresh_trace(&root, &trace, applied_at, Instant::now());
+        }
+    }
+
+    /// Reloads the panels the refresh says changed, and only those; says whether the Log and the Refs
+    /// sidebar reload.
+    fn apply_changes(&mut self, changed: RefreshSummary, cx: &mut Context<Self>) -> (bool, bool) {
         // The Log shows the commits, the ref chips, the stash rows and the WIP row.
         let log =
             changed.log || changed.head || changed.refs || changed.stashes || changed.working_tree;
@@ -356,6 +508,7 @@ impl Workspace {
         if refs && !log {
             self.live.refreshes += 1;
         }
+        (log, refs)
     }
 
     /// Opens the link a worktree removal parked again ([`crate::daemon::Backend::unpark`]: the worktree is

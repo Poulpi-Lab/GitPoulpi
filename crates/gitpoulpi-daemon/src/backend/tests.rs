@@ -267,3 +267,30 @@ fn the_ambient_source_reads_a_repositorys_own_choices() {
     state.save(&path).unwrap();
     assert_eq!(source.repo(&r), None);
 }
+
+/// Each routed call leaves its decision for the code that times git calls
+/// (`gitpoulpi_core::route_tag`), on the calling thread.
+#[test]
+fn every_routed_call_leaves_its_route_tag() {
+    let repo = repo();
+    let r = repo.repo_ref();
+    let source = Arc::new(FixedSource::new(choices(
+        BackendKind::Libgit2,
+        &[(OperationFamily::Status, OperationBackend::SystemGit)],
+    )));
+    let backend = router(&source);
+    let _ = gitpoulpi_core::route_tag::take();
+    backend.status(&r).unwrap();
+    assert_eq!(
+        gitpoulpi_core::route_tag::take(),
+        Some(gitpoulpi_core::route_tag::RouteTag {
+            family: "status",
+            backend: "system-git",
+        })
+    );
+    backend.refs(&r).unwrap();
+    assert_eq!(
+        gitpoulpi_core::route_tag::take().map(|t| (t.family, t.backend)),
+        Some(("refs", "libgit2"))
+    );
+}

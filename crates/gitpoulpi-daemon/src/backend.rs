@@ -305,9 +305,6 @@ impl RoutedBackend {
 
     /// Which kind answers `family` in `repo` (`None`: no repository yet).
     pub fn kind_for(&self, repo: Option<&RepoRef>, family: OperationFamily) -> BackendKind {
-        if family.is_locked() {
-            return BackendKind::SystemGit;
-        }
         let global = self.source.global();
         let own = repo.and_then(|r| self.source.repo(r));
         backend_kind_for(
@@ -332,11 +329,27 @@ impl RoutedBackend {
 
     fn route(&self, repo: Option<&RepoRef>, family: OperationFamily) -> &dyn GitBackend {
         let kind = self.kind_for(repo, family);
+        self.note(family, kind);
+        self.slot(kind)
+    }
+
+    /// Records the decision for whoever times this call
+    /// (`gitpoulpi_core::route_tag`), and for the tests.
+    fn note(&self, family: OperationFamily, kind: BackendKind) {
+        gitpoulpi_core::route_tag::record(gitpoulpi_core::route_tag::RouteTag {
+            family: family.id(),
+            backend: kind.as_str(),
+        });
         #[cfg(test)]
         {
             *self.last.lock().unwrap_or_else(|e| e.into_inner()) = Some((family, kind));
         }
-        self.slot(kind)
+    }
+
+    /// The implementation of a locked family's async call (network, LFS
+    /// transfers, a rewritten push): the git program the settings point at.
+    fn sys(&self, repo: Option<&RepoRef>, family: OperationFamily) -> &dyn GitBackend {
+        self.route(repo, family)
     }
 
     fn pick(&self, repo: &RepoRef, family: OperationFamily) -> &dyn GitBackend {
@@ -577,19 +590,29 @@ impl GitBackend for RoutedBackend {
         remote: &str,
         selection: &TagSelection,
     ) -> Result<PushOutcome> {
-        self.system.tag_push(repo, remote, selection).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .tag_push(repo, remote, selection)
+            .await
     }
     async fn tag_delete_remote(&self, repo: &RepoRef, remote: &str, name: &str) -> Result<()> {
-        self.system.tag_delete_remote(repo, remote, name).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .tag_delete_remote(repo, remote, name)
+            .await
     }
     async fn tag_fetch(&self, repo: &RepoRef, remote: &str, name: &str) -> Result<()> {
-        self.system.tag_fetch(repo, remote, name).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .tag_fetch(repo, remote, name)
+            .await
     }
     async fn tag_force_push(&self, repo: &RepoRef, remote: &str, name: &str) -> Result<()> {
-        self.system.tag_force_push(repo, remote, name).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .tag_force_push(repo, remote, name)
+            .await
     }
     async fn branch_delete_remote(&self, repo: &RepoRef, remote: &str, name: &str) -> Result<()> {
-        self.system.branch_delete_remote(repo, remote, name).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .branch_delete_remote(repo, remote, name)
+            .await
     }
     async fn remote_ref_value(
         &self,
@@ -597,7 +620,9 @@ impl GitBackend for RoutedBackend {
         remote: &str,
         full_ref: &str,
     ) -> Result<Option<Oid>> {
-        self.system.remote_ref_value(repo, remote, full_ref).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .remote_ref_value(repo, remote, full_ref)
+            .await
     }
     async fn remote_ref_update(
         &self,
@@ -607,7 +632,7 @@ impl GitBackend for RoutedBackend {
         new: Option<Oid>,
         expect: Option<Oid>,
     ) -> Result<()> {
-        self.system
+        self.sys(Some(repo), OperationFamily::Network)
             .remote_ref_update(repo, remote, full_ref, new, expect)
             .await
     }
@@ -616,7 +641,9 @@ impl GitBackend for RoutedBackend {
         repo: &RepoRef,
         req: &gitpoulpi_core::domain::rewrite::PushRewritten,
     ) -> Result<gitpoulpi_core::domain::rewrite::PushRewrittenOutcome> {
-        self.system.push_rewritten(repo, req).await
+        self.sys(Some(repo), OperationFamily::Rewrite)
+            .push_rewritten(repo, req)
+            .await
     }
     async fn remote_access_check(
         &self,
@@ -624,7 +651,9 @@ impl GitBackend for RoutedBackend {
         remote: &str,
         opts: &RemoteAccessOptions,
     ) -> Result<RemoteAccessReport> {
-        self.system.remote_access_check(repo, remote, opts).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .remote_access_check(repo, remote, opts)
+            .await
     }
     async fn fetch(
         &self,
@@ -632,10 +661,14 @@ impl GitBackend for RoutedBackend {
         remote: &str,
         opts: &FetchOptions,
     ) -> Result<FetchOutcome> {
-        self.system.fetch(repo, remote, opts).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .fetch(repo, remote, opts)
+            .await
     }
     async fn fetch_all(&self, repo: &RepoRef, opts: &FetchOptions) -> Result<FetchOutcome> {
-        self.system.fetch_all(repo, opts).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .fetch_all(repo, opts)
+            .await
     }
     async fn fetch_ref_as_branch(
         &self,
@@ -644,7 +677,7 @@ impl GitBackend for RoutedBackend {
         remote_ref: &str,
         branch: &str,
     ) -> Result<FetchOutcome> {
-        self.system
+        self.sys(Some(repo), OperationFamily::Network)
             .fetch_ref_as_branch(repo, remote, remote_ref, branch)
             .await
     }
@@ -654,19 +687,29 @@ impl GitBackend for RoutedBackend {
         remote: &str,
         refspec: &str,
     ) -> Result<FetchOutcome> {
-        self.system.fetch_refspec(repo, remote, refspec).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .fetch_refspec(repo, remote, refspec)
+            .await
     }
     async fn pull(&self, repo: &RepoRef, opts: &PullOptions) -> Result<PullOutcome> {
-        self.system.pull(repo, opts).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .pull(repo, opts)
+            .await
     }
     async fn pull_fetch(&self, repo: &RepoRef, opts: &PullOptions) -> Result<()> {
-        self.system.pull_fetch(repo, opts).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .pull_fetch(repo, opts)
+            .await
     }
     async fn pull_integrate(&self, repo: &RepoRef, opts: &PullOptions) -> Result<PullOutcome> {
-        self.system.pull_integrate(repo, opts).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .pull_integrate(repo, opts)
+            .await
     }
     async fn push(&self, repo: &RepoRef, remote: &str, opts: &PushOptions) -> Result<PushOutcome> {
-        self.system.push(repo, remote, opts).await
+        self.sys(Some(repo), OperationFamily::Network)
+            .push(repo, remote, opts)
+            .await
     }
     async fn push_for_review(
         &self,
@@ -675,12 +718,12 @@ impl GitBackend for RoutedBackend {
         branch: &str,
         topic: Option<&str>,
     ) -> Result<PushOutcome> {
-        self.system
+        self.sys(Some(repo), OperationFamily::Network)
             .push_for_review(repo, remote, branch, topic)
             .await
     }
     async fn clone(&self, url: &str, dest: &Path, opts: &CloneOptions) -> Result<RepoRef> {
-        GitBackend::clone(&*self.system, url, dest, opts).await
+        GitBackend::clone(self.sys(None, OperationFamily::Network), url, dest, opts).await
     }
     async fn clone_with_progress(
         &self,
@@ -689,7 +732,7 @@ impl GitBackend for RoutedBackend {
         opts: &CloneOptions,
         progress: CloneProgressSink<'_>,
     ) -> Result<RepoRef> {
-        self.system
+        self.sys(None, OperationFamily::Network)
             .clone_with_progress(url, dest, opts, progress)
             .await
     }
@@ -700,7 +743,9 @@ impl GitBackend for RoutedBackend {
         opts: &LfsFetchOptions,
         progress: LfsProgressSink<'_>,
     ) -> Result<()> {
-        self.system.lfs_fetch(repo, remote, opts, progress).await
+        self.sys(Some(repo), OperationFamily::Lfs)
+            .lfs_fetch(repo, remote, opts, progress)
+            .await
     }
     async fn lfs_pull(
         &self,
@@ -708,7 +753,9 @@ impl GitBackend for RoutedBackend {
         remote: &str,
         progress: LfsProgressSink<'_>,
     ) -> Result<()> {
-        self.system.lfs_pull(repo, remote, progress).await
+        self.sys(Some(repo), OperationFamily::Lfs)
+            .lfs_pull(repo, remote, progress)
+            .await
     }
     async fn lfs_checkout(
         &self,
@@ -716,7 +763,9 @@ impl GitBackend for RoutedBackend {
         paths: &[PathBuf],
         progress: LfsProgressSink<'_>,
     ) -> Result<()> {
-        self.system.lfs_checkout(repo, paths, progress).await
+        self.sys(Some(repo), OperationFamily::Lfs)
+            .lfs_checkout(repo, paths, progress)
+            .await
     }
     async fn lfs_push(
         &self,
@@ -725,13 +774,19 @@ impl GitBackend for RoutedBackend {
         opts: &LfsPushOptions,
         progress: LfsProgressSink<'_>,
     ) -> Result<()> {
-        self.system.lfs_push(repo, remote, opts, progress).await
+        self.sys(Some(repo), OperationFamily::Lfs)
+            .lfs_push(repo, remote, opts, progress)
+            .await
     }
     async fn lfs_locks(&self, repo: &RepoRef, remote: &str) -> Result<Vec<LfsLock>> {
-        self.system.lfs_locks(repo, remote).await
+        self.sys(Some(repo), OperationFamily::Lfs)
+            .lfs_locks(repo, remote)
+            .await
     }
     async fn lfs_lock(&self, repo: &RepoRef, remote: &str, path: &Path) -> Result<LfsLock> {
-        self.system.lfs_lock(repo, remote, path).await
+        self.sys(Some(repo), OperationFamily::Lfs)
+            .lfs_lock(repo, remote, path)
+            .await
     }
     async fn lfs_unlock(
         &self,
@@ -740,7 +795,9 @@ impl GitBackend for RoutedBackend {
         path: &Path,
         force: bool,
     ) -> Result<()> {
-        self.system.lfs_unlock(repo, remote, path, force).await
+        self.sys(Some(repo), OperationFamily::Lfs)
+            .lfs_unlock(repo, remote, path, force)
+            .await
     }
 }
 

@@ -543,7 +543,7 @@ colors are on the **Appearance** page.
 | **Lazy load commits in graph** | On: more commits load in the background when you scroll to the oldest loaded commit. Off: the Log stops at the initial commits. |
 | **Commits per lazy page** | How many commits one background load fetches. |
 | **Maximum commits in graph** | Lazy loading stops at this number. `0` means no limit. Each commit uses about 300 bytes of memory. |
-| **Count the total commits with** | How the status line learns the total in `loaded / total` (`log.commit_count`, a dropdown, applies at once): **System git** runs one `git rev-list --count` process (default, fastest normally); **libgit2** counts inside GitPoulpi and starts no process, for machines where antivirus software scans every command and makes each git call slow; **Off** never counts and shows only the loaded commits. |
+| **Count the total commits with** | How the status line learns the total in `loaded / total` (`log.commit_count`, a dropdown, applies at once): **System git** runs one `git rev-list --count` process (default, fastest normally); **libgit2** counts inside GitPoulpi and starts no process, for machines where starting a process is slow; **Off** never counts and shows only the loaded commits. |
 | **Show authors through .mailmap** | The Log, blame and file history show each author as the repository's `.mailmap` names them (`log.use_mailmap`, a switch, on by default, applies at once). The stored commits are never changed. Off shows the names as committed. See `history-rewrite.md`, *The Identities tab*. |
 
 ### Diff & editor

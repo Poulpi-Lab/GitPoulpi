@@ -54,6 +54,17 @@ impl From<DefaultBackend> for BackendKind {
 }
 
 impl BackendKind {
+    /// Runs a git program (rather than a library in process): such a kind can
+    /// also do the families only a git program implements
+    /// ([`OperationFamily::is_locked`]). A future kind that runs git elsewhere
+    /// (git inside WSL on Windows) answers `true` too.
+    pub fn is_git_program(self) -> bool {
+        match self {
+            BackendKind::Libgit2 => false,
+            BackendKind::SystemGit => true,
+        }
+    }
+
     /// The legacy `general.default_backend` / `--backend` word for this kind.
     pub fn legacy(self) -> DefaultBackend {
         match self {
@@ -264,7 +275,8 @@ impl GitBackendConfig {
 
 /// Which kind answers `family`, from the choices in force.
 ///
-/// Strongest first: a locked family is always system git; then the
+/// Strongest first: a locked family goes to a git program (the main backend
+/// when it is one, else system git); then the
 /// repository's choice for the family, the repository's main backend, the
 /// global choice for the family, and the global main backend
 /// (`global_main`, already resolved: [`crate::Config::git_backend_main`] or
@@ -278,7 +290,13 @@ pub fn backend_kind_for(
     repo: Option<&GitBackendConfig>,
 ) -> BackendKind {
     if family.is_locked() {
-        return BackendKind::SystemGit;
+        // Only a git program can: the main backend when it is one (a future
+        // kind such as git in WSL), else system git.
+        return repo
+            .and_then(|r| r.main)
+            .filter(|k| k.is_git_program())
+            .or_else(|| Some(global_main).filter(|k| k.is_git_program()))
+            .unwrap_or(BackendKind::SystemGit);
     }
     repo.and_then(|r| r.operations.get(family).forced())
         .or_else(|| repo.and_then(|r| r.main))
@@ -289,6 +307,26 @@ pub fn backend_kind_for(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_locked_family_follows_a_main_backend_that_runs_a_git_program() {
+        assert!(!BackendKind::Libgit2.is_git_program());
+        assert!(BackendKind::SystemGit.is_git_program());
+        // Whatever runs a git program can do the locked families: today only
+        // system git, so a libgit2 main still sends them there.
+        let none = OperationBackends::default();
+        for main in BackendKind::ALL {
+            let want = if main.is_git_program() {
+                *main
+            } else {
+                BackendKind::SystemGit
+            };
+            assert_eq!(
+                backend_kind_for(OperationFamily::Network, *main, &none, None),
+                want
+            );
+        }
+    }
 
     #[test]
     fn every_both_capable_family_has_a_key_and_no_locked_one_does() {

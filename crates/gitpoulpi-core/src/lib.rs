@@ -11,6 +11,7 @@ pub mod op_context;
 pub mod paths;
 pub mod privacy;
 pub mod repo_config;
+pub mod route_tag;
 pub mod textconv;
 pub mod time;
 pub mod warnings;

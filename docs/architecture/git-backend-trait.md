@@ -24,7 +24,14 @@ whose correctness fallbacks (LFS, hooks, sequencer commits, path filters)
 still hand those cases to system git; the families libgit2 does not implement
 (`OperationFamily::LOCKED`) always go to system git. A new trait method needs a
 family in the `routed!` block (the impl does not compile without it), and a
-new libgit2-native operation a family that is not locked. The contract suite
+new libgit2-native operation a family that is not locked. A locked family
+goes to a kind that runs a git program (`BackendKind::is_git_program`): the
+main backend when it is one, else system git, so another git-program kind
+(git inside WSL on Windows) plugs in as one more `BackendKind` /
+`OperationBackend` word plus a slot in `RoutedBackend::slot`, with no change to
+the file format. Every routed call records a `gitpoulpi_core::route_tag::RouteTag`
+(family id, kind id) on the calling thread for code that times git calls to
+read with `route_tag::take()`. The contract suite
 also runs against a router with half the families forced the other way
 (`crates/gitpoulpi-daemon/tests/contract_routed.rs`).
 

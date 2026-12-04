@@ -167,6 +167,7 @@ pub(crate) fn run_in_repo(
             let t = Instant::now();
             window.draw_frame(&inputs)?;
             stall_trace("draw", t);
+            window.finish_refresh_trace();
         }
         let t = Instant::now();
         window.drain_input(&inputs)?;

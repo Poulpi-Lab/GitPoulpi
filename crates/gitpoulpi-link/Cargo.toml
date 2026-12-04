@@ -69,6 +69,8 @@ gitpoulpi-logo-build.workspace = true
 [dev-dependencies]
 gitpoulpi-logo-build.workspace = true
 gitpoulpi-testkit.workspace = true
+# The refresh bench runs both backends (`client/refresh_timing_tests.rs`).
+gitpoulpi-git2-backend.workspace = true
 tempfile.workspace = true
 # The tests read the optional parts and the French catalog: a build of this
 # crate alone turns them on for its own tests (a self dev-dependency).

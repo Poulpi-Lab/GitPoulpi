@@ -955,6 +955,7 @@ pub(super) fn init(
         review_resume_since: Instant::now(),
         pending_split_proposal: None,
         pending_split_select: None,
+        refresh_trace: None,
         // Start a pull request: the ref menu / palette asks for the dialog through
         // `pull_request_seed` the same way Create worktree does, only when a token
         // is available -- with no token it opens a browser URL directly and never

@@ -9,7 +9,8 @@
 //!   **Application** (the log of the window and the daemon, level box, filter,
 //!   horizontal scroll), and a Scope box that narrows both to one repository,
 //!   a workspace or everything.
-//! - [`timing`]: how long operations take (`log.timings`, `log.extended`).
+//! - [`timing`]: how long operations take (`log.timings`, `log.extended`,
+//!   `log.git_timings`).
 //! - [`report`]: the text the Copy buttons produce, made to be pasted to an AI.
 //! - [`friendly`]: git's failures in plain words, and what could fix them (the
 //!   remedy buttons of an entry: Pull first, Stash and retry, Retry, Open
@@ -57,9 +58,11 @@ pub(crate) use problem::{
     report_in as report_problem_in, Source as ProblemSource,
 };
 pub(crate) use timing::{
-    background as timing_background, background_fetch_pending, background_fetch_skipped,
-    expect_background_fetch, install as install_timings,
+    action_git_calls as timing_action_git_calls, background as timing_background,
+    background_fetch_pending, background_fetch_skipped, expect_background_fetch,
+    git_call as timing_git_call, install as install_timings,
     install_from_settings as install_timings_from_settings, record as timing_record,
+    refresh_trace as timing_refresh_trace,
 };
 
 /// The details of the newest failure recorded (tests of launches read it).

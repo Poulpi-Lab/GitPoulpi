@@ -547,6 +547,10 @@ log_timings_help = "Adds the duration in milliseconds to each operation in the A
 log_extended = "Extended logging"
 # context: help of the setting above
 log_extended_help = "Also list the background operations (auto-{$fetch}, refresh, status polling) with their durations."
+# context: setting: list every git call and its duration in the Activity Log
+log_git_timings = "Show git timings in the Activity Log"
+# context: help of the setting above
+log_git_timings_help = "Lists every git call with the backend that ran it (libgit2 or system git), each git process with its arguments, the operation it belongs to and how long it took, and the time from an action's answer to the repaint. Every call is also written to the application log."
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Count the total {$commits} with"
 # context: help of the setting above; mentions antivirus software
@@ -7929,6 +7933,19 @@ op_open = "Open repository"
 op_graph = "Load {$commit} graph"
 # context: Activity Log timing line: background refresh of the repository state
 op_refresh = "Refresh"
+# context: Activity Log entry (git timings): the refresh that showed an action's result
+op_refresh_after = "Refresh after an action"
+refresh_after_detail = "{action}: answer to repaint (waited {wait} ms, reads {reads} ms, apply and draw {draw} ms)"
+# context: Activity Log entry (git timings): the git calls one action made; {action} is its in-progress label
+op_git_calls = "Git calls: {action}"
+# context: one git call: {operation} is an internal operation name (Status, Log), {backend} the backend name (git2, system), {how} the parts below
+git_call_line = "{operation} ({backend} backend): {ms} ms, {how}"
+git_call_libgit2 = "libgit2 {ms} ms"
+git_call_in_process = "in process ({backend}) {ms} ms"
+# context: {kind} is what ran the process (system git); {args} are git arguments, left untranslated
+git_call_process = "{kind}: git {args} {ms} ms"
+git_call_cache = "daemon cache"
+git_call_unknown = "not reported by the daemon"
 # context: Activity Log timing line: the fetch operation (a git term)
 op_fetch = "{$Fetch}"
 # context: Activity Log timing line: the pull operation (a git term)

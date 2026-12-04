@@ -3,6 +3,21 @@ use super::*;
 
 pub(super) const AUTO_REFRESH_INTERVAL: Duration = Duration::from_secs(2);
 
+#[cfg(test)]
+tokio::task_local! {
+    /// A test's own poll interval for the link it runs (a test that counts
+    /// the reads an action causes must not see the 2 s poll's).
+    pub(super) static TEST_POLL_INTERVAL: Duration;
+}
+
+fn poll_interval() -> Duration {
+    #[cfg(test)]
+    if let Ok(interval) = TEST_POLL_INTERVAL.try_with(|d| *d) {
+        return interval;
+    }
+    AUTO_REFRESH_INTERVAL
+}
+
 /// The link thread's ends of every channel `DaemonLink` talks over, and the
 /// state it shares with the handle.
 pub(super) struct LinkChannels {
@@ -242,6 +257,7 @@ pub(super) async fn link_loop_with_port(
         last_delivered: None,
         last_lfs: None,
         summary,
+        after: None,
     };
     if has_repo {
         refresher.want(FIRST_LOAD_LATER);
@@ -259,7 +275,7 @@ pub(super) async fn link_loop_with_port(
     let mut ui_attached = false;
     send_ui_updates(&conn, &activity.ui, &mut ui_attached).await;
     let mut raw_rx = activity.raw.take_receiver();
-    let mut ticker = tokio::time::interval(AUTO_REFRESH_INTERVAL);
+    let mut ticker = tokio::time::interval(poll_interval());
     ticker.tick().await; // first tick fires immediately; the explicit refresh above already covered it.
     loop {
         // What the refresh at the end of this pass has to re-read. The
@@ -340,8 +356,9 @@ pub(super) async fn link_loop_with_port(
                 // Registered the moment it is received: this is what the
                 // status line's "Staging..." spinner and the generation
                 // counter read (see `activity`).
+                let label = action.activity_label();
                 let op = activity.begin_as(
-                    action.activity_label(),
+                    label.clone(),
                     !action.is_network(),
                     action.runs_as_job(),
                 );
@@ -360,7 +377,7 @@ pub(super) async fn link_loop_with_port(
                     let action_done_tx = action_done_tx.clone();
                     let transfer = crate::activity::TransferKind::of(&action).map(|_| action.clone());
                     tokio::spawn(async move {
-                        let ok = run_action(
+                        let ok = for_operation(op, label, conn.repo.root.clone(), run_action(
                             &conn,
                             action,
                             ticket,
@@ -369,7 +386,7 @@ pub(super) async fn link_loop_with_port(
                             &push_rejected_tx,
                             &autostash_tx,
                             &net_activity,
-                        )
+                        ))
                         .await;
                         if let Some(remote) = lock_remote {
                             gate.want_locks(remote);
@@ -381,7 +398,7 @@ pub(super) async fn link_loop_with_port(
                         let _ = action_done_tx.send((op, ok));
                     });
                 } else {
-                    let ok = run_action(
+                    let ok = for_operation(op, label, conn.repo.root.clone(), run_action(
                         &conn,
                         action,
                         ticket,
@@ -390,7 +407,7 @@ pub(super) async fn link_loop_with_port(
                         &push_rejected_tx,
                         &autostash_tx,
                         &activity,
-                    )
+                    ))
                     .await;
                     refresher.action_finished(op, ok);
                 }

@@ -185,23 +185,21 @@ pub(super) fn dispatch_plain(backend: &dyn GitBackend, request: &Request) -> Dis
                 .flatten();
             match key {
                 Some(key) => to_json!(backend.repo_config(&repo, &key)),
+                // Every key, in one read (`repo_configs`): part of every
+                // refresh that can see a config change.
                 None => {
-                    let mut all = serde_json::Map::new();
-                    let mut failed = None;
-                    for (key, _) in gitpoulpi_core::repo_config::REPO_CONFIG_KEYS {
-                        match backend.repo_config(&repo, key) {
-                            Ok(v) => {
-                                all.insert((*key).to_string(), serde_json::json!(v));
-                            }
-                            Err(e) => {
-                                failed = Some((e.to_string(), e.typed(), e.detail().cloned()));
-                                break;
-                            }
-                        }
-                    }
-                    match failed {
-                        Some(e) => Err(e),
-                        None => Ok(serde_json::Value::Object(all)),
+                    let keys: Vec<&str> = gitpoulpi_core::repo_config::REPO_CONFIG_KEYS
+                        .iter()
+                        .map(|(key, _)| *key)
+                        .collect();
+                    match backend.repo_configs(&repo, &keys) {
+                        Ok(values) => Ok(serde_json::Value::Object(
+                            keys.iter()
+                                .zip(values)
+                                .map(|(key, v)| ((*key).to_string(), serde_json::json!(v)))
+                                .collect(),
+                        )),
+                        Err(e) => Err((e.to_string(), e.typed(), e.detail().cloned())),
                     }
                 }
             }

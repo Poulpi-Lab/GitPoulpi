@@ -2,6 +2,10 @@ use super::*;
 
 /// Result of one status+log+refs refresh, sent back to the render loop.
 pub struct RefreshOutcome {
+    /// The refresh breakdown, for the refresh that followed an action's
+    /// answer while git timings are on (`log.git_timings`) (see
+    /// `refresh_trace`); the frontend finishes it once it has drawn it.
+    pub trace: Option<Box<RefreshTrace>>,
     pub log_result: GitResult<CommitGraph>,
     /// How many commits `log_result` was asked for: the depth when the
     /// refresh was sent, which pages landing meanwhile do not change.

@@ -402,6 +402,7 @@ fn ok(request_id: u64, value: impl serde::Serialize) -> Response {
         request_id,
         result: Ok(serde_json::to_value(value).unwrap_or(serde_json::Value::Null)),
         warnings: Vec::new(),
+        trace: None,
     }
 }
 
@@ -417,6 +418,7 @@ fn err(request_id: u64, message: impl Into<String>) -> Response {
             auth_required: false,
         }),
         warnings: Vec::new(),
+        trace: None,
     }
 }
 

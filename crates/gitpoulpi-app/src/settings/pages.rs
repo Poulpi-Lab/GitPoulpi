@@ -262,6 +262,7 @@ pub const GENERAL: &[Entry] = &[
     Key("log.max_file_mb"),
     Key("log.timings"),
     Key("log.extended"),
+    Key("log.git_timings"),
 ];
 
 /// The Launcher page: the launcher's own rows; its per-place rows are

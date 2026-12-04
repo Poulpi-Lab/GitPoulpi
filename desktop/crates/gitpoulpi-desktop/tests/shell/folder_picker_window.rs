@@ -9,6 +9,7 @@ use std::path::PathBuf;
 use gesture_common::*;
 use gitpoulpi_desktop::app::Launch;
 use gitpoulpi_desktop::folder_picker::{self, FolderPicker};
+use gpui_kit::component::WindowExt as _;
 use gpui_kit::{
     AnyWindowHandle, AppContext as _, Bounds, Entity, Pixels, TestAppContext, VisualTestContext,
 };
@@ -646,4 +647,235 @@ fn the_dispatcher_runs_the_pickers_keys(cx: &mut TestAppContext) {
     assert!(p.read_with(cx, |p, _| p.siblings_shown()));
     run(cx, "folder_picker.new_folder");
     assert!(drawn(cx, w.window, "picker-new-field"));
+}
+
+// -- the filter and path fields' keys, as the terminal UI's `filter_key` / `path_key` -------------------
+
+fn zone(cx: &mut TestAppContext, w: &Win, p: &Entity<FolderPicker>) -> Option<&'static str> {
+    cx.update_window(w.window, |_, win, cx| p.read(cx).focused_zone(win, cx))
+        .unwrap()
+}
+
+fn selected(cx: &mut TestAppContext, p: &Entity<FolderPicker>) -> Option<usize> {
+    p.read_with(cx, |p, _| p.selected_row())
+}
+
+fn filter_text(cx: &mut TestAppContext, p: &Entity<FolderPicker>) -> String {
+    p.read_with(cx, |p, cx| p.filter_text(cx))
+}
+
+fn is_open(cx: &mut TestAppContext, w: &Win) -> bool {
+    cx.update_window(w.window, |_, win, cx| win.has_active_dialog(cx))
+        .unwrap()
+}
+
+/// Opens a file picker on `at` whose choice lands in the returned cell.
+fn browse_file_into(
+    cx: &mut TestAppContext,
+    w: &Win,
+    at: &std::path::Path,
+) -> (Entity<FolderPicker>, Chosen) {
+    let chosen: Chosen = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let start = format!("{}/x", at.display());
+    let into = chosen.clone();
+    cx.update_window(w.window, |_, win, cx| {
+        folder_picker::open(
+            win,
+            cx,
+            folder_picker::Spec::select_file("Pick", "Open"),
+            &start,
+            move |path, _, _| *into.borrow_mut() = Some(path),
+        )
+    })
+    .unwrap();
+    let p = picker(cx);
+    wait_until(cx, "the listing", |cx| p.read_with(cx, |p, _| p.loaded()));
+    (p, chosen)
+}
+
+/// `Enter` in the filter moves the keyboard into the folder list, onto the first match (never `..`);
+/// a second `Enter` opens it.
+#[gpui_kit::test]
+fn enter_in_the_filter_goes_onto_the_first_match_in_the_list(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    press(cx, w.window, "ctrl-f");
+    cx.simulate_input(w.window, "pro");
+    assert_eq!(names(cx), ["..", "proj"]);
+    press(cx, w.window, "enter");
+    assert_eq!(
+        zone(cx, &w, &p),
+        Some("content"),
+        "the list has the keyboard"
+    );
+    assert_eq!(selected(cx, &p), Some(1), "on `proj`, not `..`");
+    press(cx, w.window, "enter");
+    wait_until(cx, "proj", |cx| {
+        p.read_with(cx, |p, _| p.loaded() && p.dir().ends_with("proj"))
+    });
+}
+
+/// `Down` does what `Enter` does; with an empty filter the first folder is the match; a filter that only a
+/// file matches (a folder picker) or nothing matches lands in the list with no row.
+#[gpui_kit::test]
+fn down_in_the_filter_goes_into_the_list_and_no_match_picks_no_row(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    // The cursor on `proj`, then the filter, left empty: Down goes onto the first folder.
+    click_sel(cx, &w, "picker-row-2");
+    press(cx, w.window, "ctrl-f");
+    assert_eq!(zone(cx, &w, &p), Some("filter"));
+    press(cx, w.window, "down");
+    assert_eq!(zone(cx, &w, &p), Some("content"));
+    assert_eq!(selected(cx, &p), Some(1), "the first folder, `alpha`");
+    // Only a file matches: a folder picker cannot highlight it.
+    press(cx, w.window, "ctrl-f");
+    cx.simulate_input(w.window, "notes");
+    assert_eq!(names(cx), ["..", "notes.txt"]);
+    press(cx, w.window, "down");
+    assert_eq!(zone(cx, &w, &p), Some("content"));
+    assert_eq!(selected(cx, &p), None);
+    // Nothing matches.
+    press(cx, w.window, "ctrl-f");
+    press(cx, w.window, "ctrl-a");
+    cx.simulate_input(w.window, "zzz");
+    assert_eq!(names(cx), [".."]);
+    press(cx, w.window, "enter");
+    assert_eq!(zone(cx, &w, &p), Some("content"));
+    assert_eq!(selected(cx, &p), None);
+    assert!(is_open(cx, &w), "Enter on no match chooses nothing");
+}
+
+/// `Esc` in the filter clears it first, then leaves it for the list; only then does `Esc` cancel.
+#[gpui_kit::test]
+fn esc_in_the_filter_clears_it_then_leaves_it(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    press(cx, w.window, "ctrl-f");
+    cx.simulate_input(w.window, "pro");
+    press(cx, w.window, "escape");
+    assert_eq!(filter_text(cx, &p), "");
+    assert_eq!(names(cx).len(), 4);
+    assert_eq!(
+        zone(cx, &w, &p),
+        Some("filter"),
+        "the first Esc only clears"
+    );
+    assert!(is_open(cx, &w));
+    press(cx, w.window, "escape");
+    assert_eq!(
+        zone(cx, &w, &p),
+        Some("content"),
+        "the second leaves the field"
+    );
+    assert!(is_open(cx, &w));
+    press(cx, w.window, "escape");
+    assert!(!is_open(cx, &w), "the third cancels");
+}
+
+/// From the list, `Esc` clears a filter before it cancels.
+#[gpui_kit::test]
+fn esc_in_the_list_clears_the_filter_before_cancelling(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    press(cx, w.window, "ctrl-f");
+    cx.simulate_input(w.window, "pro");
+    press(cx, w.window, "enter");
+    assert_eq!(zone(cx, &w, &p), Some("content"));
+    press(cx, w.window, "escape");
+    assert_eq!(filter_text(cx, &p), "");
+    assert!(is_open(cx, &w));
+    press(cx, w.window, "escape");
+    assert!(!is_open(cx, &w));
+}
+
+/// `Up` in the filter goes to the path field; `Tab` / `Shift+Tab` go round the four zones in the terminal
+/// UI's order: path, filter, left column, folder list.
+#[gpui_kit::test]
+fn up_and_tab_from_the_fields_follow_the_terminal_uis_zones(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let p = browse(cx, &w, t.path());
+    press(cx, w.window, "ctrl-f");
+    press(cx, w.window, "up");
+    assert_eq!(zone(cx, &w, &p), Some("path"), "Up: filter to path");
+    press(cx, w.window, "tab");
+    assert_eq!(zone(cx, &w, &p), Some("filter"), "Tab: path to filter");
+    press(cx, w.window, "tab");
+    assert_eq!(
+        zone(cx, &w, &p),
+        Some("left"),
+        "Tab: filter to the left column"
+    );
+    press(cx, w.window, "tab");
+    assert_eq!(
+        zone(cx, &w, &p),
+        Some("content"),
+        "Tab: left column to the list"
+    );
+    press(cx, w.window, "tab");
+    assert_eq!(zone(cx, &w, &p), Some("path"), "Tab: list back to path");
+    press(cx, w.window, "shift-tab");
+    assert_eq!(
+        zone(cx, &w, &p),
+        Some("content"),
+        "Shift+Tab: path to the list"
+    );
+    press(cx, w.window, "shift-tab");
+    assert_eq!(zone(cx, &w, &p), Some("left"));
+    press(cx, w.window, "shift-tab");
+    assert_eq!(zone(cx, &w, &p), Some("filter"));
+    press(cx, w.window, "shift-tab");
+    assert_eq!(zone(cx, &w, &p), Some("path"), "Shift+Tab: filter to path");
+}
+
+/// The path field: `Esc` clears a filter first; `Enter` on the folder shown chooses it; `Enter` on another
+/// folder goes there and keeps the keyboard in the field.
+#[gpui_kit::test]
+fn the_path_fields_enter_and_esc_follow_the_terminal_ui(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let (p, chosen) = browse_into(cx, &w, t.path());
+    press(cx, w.window, "ctrl-f");
+    cx.simulate_input(w.window, "pro");
+    click_sel(cx, &w, "picker-path");
+    press(cx, w.window, "escape");
+    assert_eq!(filter_text(cx, &p), "", "Esc in the path clears the filter");
+    assert!(is_open(cx, &w));
+    press(cx, w.window, "ctrl-a");
+    cx.simulate_input(w.window, &format!("{}/alpha", t.path().display()));
+    press(cx, w.window, "enter");
+    wait_until(cx, "alpha", |cx| {
+        p.read_with(cx, |p, _| p.loaded() && p.dir().ends_with("alpha"))
+    });
+    assert_eq!(
+        zone(cx, &w, &p),
+        Some("path"),
+        "the field keeps the keyboard"
+    );
+    assert!(chosen.borrow().is_none());
+    // The field now names the folder shown: Enter chooses it.
+    press(cx, w.window, "enter");
+    assert_eq!(chosen.borrow().clone(), Some(t.path().join("alpha")));
+}
+
+/// A file picker: a typed path naming a listed file chooses that file.
+#[gpui_kit::test]
+fn a_file_pickers_path_field_chooses_a_typed_file(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let (_p, chosen) = browse_file_into(cx, &w, t.path());
+    click_sel(cx, &w, "picker-path");
+    // The folder shown chooses nothing in a file picker.
+    press(cx, w.window, "enter");
+    assert!(chosen.borrow().is_none());
+    assert!(is_open(cx, &w));
+    press(cx, w.window, "ctrl-a");
+    cx.simulate_input(w.window, &format!("{}/notes.txt", t.path().display()));
+    press(cx, w.window, "enter");
+    assert_eq!(chosen.borrow().clone(), Some(t.path().join("notes.txt")));
 }

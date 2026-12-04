@@ -1,8 +1,9 @@
 //! The searchable list dialog: a filter field over a list of rows, one selected. The command palette
 //! and the theme, language and graph colour pickers are all this view over a different row source.
 //!
-//! Keyboard: type to filter, Up / Down / PageUp / PageDown move, Enter runs, Escape (or the close
-//! button) closes. A row can be dimmed: it still runs, but its reason is shown under the list.
+//! Keyboard: type to filter (the highlight goes to the first match), Up / Down / PageUp / PageDown /
+//! Home / End move (the terminal UI's `popup_list::nav`: Home and End are the list's, not the field's),
+//! Enter runs, Escape (or the close button) closes. A row can be dimmed: it still runs, but its reason is shown under the list.
 
 use super::dialog_badges::NavSpot as _;
 use crate::movable::{FrameFill as _, Movable as _};
@@ -36,13 +37,15 @@ pub fn current(cx: &App) -> Option<Entity<Picker>> {
 }
 
 /// Moves the selection for a navigation key typed while a picker is open: Up / Down, PageUp /
-/// PageDown, Ctrl+K / Ctrl+J (the terminal UI's spelling). `true` when the key was taken.
+/// PageDown, Home / End, Ctrl+K / Ctrl+J (the terminal UI's spelling). `true` when the key was taken.
 pub fn navigate(key: &str, ctrl: bool, cx: &mut App) -> bool {
     let delta: isize = match (key, ctrl) {
         ("up", false) | ("k", true) => -1,
         ("down", false) | ("j", true) => 1,
         ("pageup", false) => -(PAGE as isize),
         ("pagedown", false) => PAGE as isize,
+        ("home", false) => isize::MIN,
+        ("end", false) => isize::MAX,
         _ => return false,
     };
     let Some(picker) = cx.try_global::<ActivePicker>().and_then(|a| a.0.upgrade()) else {

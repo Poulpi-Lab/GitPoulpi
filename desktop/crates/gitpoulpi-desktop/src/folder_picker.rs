@@ -4,11 +4,14 @@
 //! folder's content (folders, then files dimmed); under them the "Selected:" line, the two toggles, the
 //! new-folder button, the filter, and the footer with the keys and the two buttons.
 //!
-//! Keyboard: `Tab` / `Shift+Tab` between the zones; `Up` / `Down` / `Home` / `End` / `PageUp` / `PageDown`
-//! in a list; `Enter` opens the highlighted folder (or, on the path field, goes to the typed folder);
+//! Keyboard: `Tab` / `Shift+Tab` go round the zones in the terminal UI's order (path, filter, left column,
+//! folder list); `Up` / `Down` / `Home` / `End` / `PageUp` / `PageDown` in a list; `Enter` opens the
+//! highlighted folder (on the path field it goes to the typed folder, or chooses the folder shown); `Enter`
+//! or `Down` in the filter moves into the list onto the first match, `Up` goes to the path field;
 //! `Backspace` / `Alt+Up` goes up; `Ctrl+S` (or `Ctrl+Enter`) selects; `Alt+N` makes a new folder;
 //! `Alt+H` shows hidden folders; `Alt+S` shows sibling folders; `Ctrl+F` or `/` goes to the filter; `Esc`
-//! cancels. These are the registry's `folder_picker.*` keys, rebindable in `[keybindings]`; while the
+//! clears the filter (in the filter, an empty one leaves for the list), then closes the path's dropdown,
+//! then cancels. These are the registry's `folder_picker.*` keys, rebindable in `[keybindings]`; while the
 //! new-folder field is open it takes every key, as in the terminal UI. The folders are read off
 //! the UI thread (`gitpoulpi_link::folder_listing::read_folder`), the newest request wins.
 
@@ -82,24 +85,60 @@ fn save_permille(permille: u16) {
 
 gpui_kit::actions!(
     gp_picker,
-    [PathUp, PathDown, PathTab, PathEscape, SplitLeft, SplitRight]
+    [
+        PathUp,
+        PathDown,
+        PathTab,
+        ZoneNext,
+        ZonePrev,
+        IntoList,
+        FilterUp,
+        PickerEscape,
+        SplitLeft,
+        SplitRight
+    ]
 );
 
-/// The keys of the path field's dropdown and of the splitter (they win over the one-line input's own).
+/// The keys of the path field's dropdown, of the filter field, of the zones and of the splitter (they win
+/// over the one-line input's own): the terminal UI's `path_key`, `filter_key` and `cycle_zone`.
 pub fn init(cx: &mut App) {
-    let field = Some("GpPathBox > Input");
+    let path = Some("GpPathBox > Input");
+    let filter = Some("GpFilterBox > Input");
     let root = Some("GpFolderPicker");
     let under = Some("GpFolderPicker > Input");
     cx.bind_keys([
-        gpui_kit::KeyBinding::new("up", PathUp, field),
-        gpui_kit::KeyBinding::new("down", PathDown, field),
-        gpui_kit::KeyBinding::new("tab", PathTab, field),
-        gpui_kit::KeyBinding::new("escape", PathEscape, field),
-        gpui_kit::KeyBinding::new("alt-left", SplitLeft, root),
-        gpui_kit::KeyBinding::new("alt-right", SplitRight, root),
-        gpui_kit::KeyBinding::new("alt-left", SplitLeft, under),
-        gpui_kit::KeyBinding::new("alt-right", SplitRight, under),
+        gpui_kit::KeyBinding::new("up", PathUp, path),
+        gpui_kit::KeyBinding::new("down", PathDown, path),
+        gpui_kit::KeyBinding::new("tab", PathTab, path),
+        gpui_kit::KeyBinding::new("shift-tab", ZonePrev, path),
+        gpui_kit::KeyBinding::new("escape", PickerEscape, path),
+        // Enter and Down in the filter: into the folder list, on its first match.
+        gpui_kit::KeyBinding::new("enter", IntoList, filter),
+        gpui_kit::KeyBinding::new("down", IntoList, filter),
+        gpui_kit::KeyBinding::new("up", FilterUp, filter),
+        gpui_kit::KeyBinding::new("tab", ZoneNext, filter),
+        gpui_kit::KeyBinding::new("shift-tab", ZonePrev, filter),
+        gpui_kit::KeyBinding::new("escape", PickerEscape, filter),
+        gpui_kit::KeyBinding::new("tab", ZoneNext, root),
+        gpui_kit::KeyBinding::new("shift-tab", ZonePrev, root),
+        gpui_kit::KeyBinding::new("escape", PickerEscape, root),
+        gpui_kit::KeyBinding::new("escape", PickerEscape, under),
     ]);
+    for ctx in [root, under, path, filter] {
+        cx.bind_keys([
+            gpui_kit::KeyBinding::new("alt-left", SplitLeft, ctx),
+            gpui_kit::KeyBinding::new("alt-right", SplitRight, ctx),
+        ]);
+    }
+}
+
+/// The picker's four keyboard zones, in the terminal UI's `Tab` order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Zone {
+    Path,
+    Filter,
+    Left,
+    Content,
 }
 
 /// The dialog that is open, for the tests.
@@ -308,19 +347,12 @@ impl FolderPicker {
             cx.subscribe_in(
                 &filter_in,
                 window,
-                |this: &mut FolderPicker, _, ev: &InputEvent, _, cx| match ev {
-                    InputEvent::Change => {
+                // Enter is `IntoList`, bound on the field.
+                |this: &mut FolderPicker, _, ev: &InputEvent, _, cx| {
+                    if let InputEvent::Change = ev {
                         this.sel = None;
                         cx.notify();
                     }
-                    InputEvent::PressEnter { .. } => {
-                        this.sel = this
-                            .content_rows(cx)
-                            .iter()
-                            .position(|r| matches!(r, ContentRow::Dir(_) | ContentRow::File(_)));
-                        cx.notify();
-                    }
-                    _ => {}
                 },
             ),
             cx.subscribe_in(
@@ -767,7 +799,9 @@ impl FolderPicker {
         self.want_ancestors(cx);
     }
 
-    /// Enter on the path field: the typed folder, or why not.
+    /// Enter on the path field (the terminal UI's `submit_path`): the folder shown is chosen (a file picker
+    /// chooses a typed file of the listing instead), another typed folder is shown and the field keeps the
+    /// keyboard; a missing one says why.
     fn go_typed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed = self.path_in.read(cx).value().trim().to_string();
         if typed.is_empty() {
@@ -775,9 +809,29 @@ impl FolderPicker {
             return cx.notify();
         }
         let target = gitpoulpi_app::dir_picker::absolutize(&self.dir, &typed);
+        if self.spec.mode == Mode::File {
+            // No disk read: the listing is already here.
+            let listed = target
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .filter(|_| target.parent() == Some(self.dir.as_path()))
+                .is_some_and(|name| {
+                    self.listing
+                        .as_ref()
+                        .is_some_and(|l| l.files.iter().any(|f| f.name == name))
+                });
+            if listed {
+                return self.finish(target, window, cx);
+            }
+            if target == self.dir {
+                return;
+            }
+        } else if target == self.dir {
+            let dir = self.dir.clone();
+            return self.finish(dir, window, cx);
+        }
         if target.is_dir() {
             self.go(target, window, cx);
-            self.content_focus.focus(window, cx);
         } else {
             self.message = Some(msg::folder_picker::NO_SUCH_FOLDER.get().to_string());
             cx.notify();
@@ -830,11 +884,134 @@ impl FolderPicker {
             }
         }
         let path = self.selection(cx);
+        self.finish(path, window, cx);
+    }
+
+    /// Hands `path` over and closes.
+    fn finish(&mut self, path: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         let Some(done) = self.on_choose.take() else {
             return;
         };
         window.close_dialog(cx);
         window.defer(cx, move |window, cx| done(path, window, cx));
+    }
+
+    // -- the zones (the terminal UI's `Zone`) ---------------------------------------------------------------
+
+    /// The zone that has the keyboard; `None` on a button, a check box or the new-folder field.
+    fn zone(&self, window: &Window, cx: &App) -> Option<Zone> {
+        if self.path_in.read(cx).focus_handle(cx).is_focused(window) {
+            Some(Zone::Path)
+        } else if self.filter_in.read(cx).focus_handle(cx).is_focused(window) {
+            Some(Zone::Filter)
+        } else if self.left_focus.is_focused(window) {
+            Some(Zone::Left)
+        } else if self.content_focus.is_focused(window) {
+            Some(Zone::Content)
+        } else {
+            None
+        }
+    }
+
+    /// Gives `zone` the keyboard; the left column starts on the open folder's node.
+    fn focus_zone(&mut self, zone: Zone, window: &mut Window, cx: &mut Context<Self>) {
+        match zone {
+            Zone::Path => self.path_in.read(cx).focus_handle(cx).focus(window, cx),
+            Zone::Filter => self.focus_filter(window, cx),
+            Zone::Left => {
+                if self.left_sel.is_none() {
+                    self.left_sel = self
+                        .left_rows()
+                        .iter()
+                        .position(|r| matches!(r, LeftRow::Tree { current: true, .. }));
+                    if let Some(at) = self.left_sel {
+                        self.left_scroll.scroll_to_item(at, ScrollStrategy::Nearest);
+                    }
+                }
+                self.left_focus.focus(window, cx);
+            }
+            Zone::Content => self.content_focus.focus(window, cx),
+        }
+        cx.notify();
+    }
+
+    /// `Tab` / `Shift+Tab`: path, filter, left column, folder list, round. The open new-folder field keeps
+    /// the keyboard.
+    fn cycle_zone(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.new_folder && self.new_in.read(cx).focus_handle(cx).is_focused(window) {
+            return;
+        }
+        const ORDER: [Zone; 4] = [Zone::Path, Zone::Filter, Zone::Left, Zone::Content];
+        let from = self.zone(window, cx).unwrap_or(Zone::Content);
+        let at = ORDER.iter().position(|z| *z == from).unwrap_or(0);
+        let next = if forward {
+            (at + 1) % ORDER.len()
+        } else {
+            (at + ORDER.len() - 1) % ORDER.len()
+        };
+        self.focus_zone(ORDER[next], window, cx);
+    }
+
+    /// The number of rows of the folder list the cursor can be on: `..` and the folders, and the files in a
+    /// file picker (they come last).
+    fn selectable(&self, rows: &[ContentRow]) -> usize {
+        rows.iter()
+            .filter(|r| self.spec.mode == Mode::File || !matches!(r, ContentRow::File(_)))
+            .count()
+    }
+
+    /// `Enter` / `Down` in the filter: the folder list gets the keyboard, on its first match (never `..`).
+    /// When the filter matches nothing the cursor stays where it was; a match the cursor cannot be on (a file
+    /// in a folder picker) leaves no row.
+    fn enter_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus_zone(Zone::Content, window, cx);
+        let rows = self.content_rows(cx);
+        let selectable = self.selectable(&rows);
+        let first = rows
+            .iter()
+            .position(|r| !matches!(r, ContentRow::Parent(_)));
+        if first.is_some() && selectable > 0 {
+            self.sel = first.filter(|i| *i < selectable);
+            if let Some(at) = self.sel {
+                self.content_scroll
+                    .scroll_to_item(at, ScrollStrategy::Nearest);
+            }
+        }
+    }
+
+    /// Empties the filter: every row again, none highlighted.
+    fn clear_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.filter_in
+            .update(cx, |i, cx| i.set_value(String::new(), window, cx));
+        self.sel = None;
+        self.content_scroll.scroll_to_item(0, ScrollStrategy::Top);
+        cx.notify();
+    }
+
+    /// `Esc`, in the terminal UI's order: the new-folder field closes; in the filter, a filter clears, an
+    /// empty one leaves for the list; anywhere else a filter clears, then the path's dropdown closes; then the
+    /// picker cancels.
+    fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let filtered = !self.filter_in.read(cx).value().is_empty();
+        if self.new_folder {
+            self.new_folder = false;
+            self.message = None;
+            self.focus_zone(Zone::Content, window, cx);
+        } else if self.zone(window, cx) == Some(Zone::Filter) {
+            if filtered {
+                self.clear_filter(window, cx);
+            } else {
+                self.focus_zone(Zone::Content, window, cx);
+            }
+        } else if filtered {
+            self.clear_filter(window, cx);
+        } else if self.typing && !self.completions(cx).is_empty() {
+            self.typing = false;
+            self.completion = None;
+            cx.notify();
+        } else {
+            window.close_dialog(cx);
+        }
     }
 
     fn toggle_hidden(&mut self, cx: &mut Context<Self>) {
@@ -915,14 +1092,12 @@ impl FolderPicker {
             Some(PickerKey::Filter) if typing && ks.key == "/" => return,
             Some(key) => self.run_key(key, window, cx),
             None => {
-                if naming && ks.key != "escape" {
+                // `Esc` is `PickerEscape`, bound on the picker and its fields.
+                if naming {
                     return;
                 }
                 if ks.modifiers.alt && ks.key == "up" {
                     self.go_up(window, cx);
-                } else if ks.key == "escape" && self.new_folder {
-                    self.new_folder = false;
-                    cx.notify();
                 } else {
                     return;
                 }
@@ -948,10 +1123,11 @@ impl FolderPicker {
             self.go_up(window, cx);
             return true;
         }
+        // A folder picker's files are dimmed and never under the cursor, as in the terminal UI.
         let len = if left {
             self.left_rows().len()
         } else {
-            self.content_rows(cx).len()
+            self.selectable(&self.content_rows(cx))
         };
         let step = |cur: Option<usize>, delta: i64| -> Option<usize> {
             if len == 0 {
@@ -1065,6 +1241,29 @@ impl FolderPicker {
     /// Whether the folder list has the keyboard.
     pub fn list_has_keyboard(&self, window: &Window) -> bool {
         self.content_focus.is_focused(window)
+    }
+
+    /// Which zone has the keyboard (tests): `path`, `filter`, `new`, `left`, `content`, or `None`.
+    pub fn focused_zone(&self, window: &Window, cx: &App) -> Option<&'static str> {
+        let focused = |i: &Entity<InputState>| i.read(cx).focus_handle(cx).is_focused(window);
+        if focused(&self.path_in) {
+            Some("path")
+        } else if focused(&self.filter_in) {
+            Some("filter")
+        } else if focused(&self.new_in) {
+            Some("new")
+        } else if self.left_focus.is_focused(window) {
+            Some("left")
+        } else if self.content_focus.is_focused(window) {
+            Some("content")
+        } else {
+            None
+        }
+    }
+
+    /// What the filter field holds (tests).
+    pub fn filter_text(&self, cx: &App) -> String {
+        self.filter_in.read(cx).value().to_string()
     }
 
     pub fn hidden_shown(&self) -> bool {
@@ -1414,18 +1613,20 @@ impl Render for FolderPicker {
                 if this.typing && (this.completion.is_some() || found == 1) {
                     this.accept_completion(this.completion.unwrap_or(0), window, cx);
                 } else {
-                    window.focus_next(cx);
+                    this.cycle_zone(true, window, cx);
                 }
             }))
-            .on_action(cx.listener(|this, _: &PathEscape, window, cx| {
-                if this.typing && !this.completions(cx).is_empty() {
-                    this.typing = false;
-                    this.completion = None;
-                    cx.notify();
-                } else {
-                    window.close_dialog(cx);
-                }
+            .on_action(cx.listener(|this, _: &ZoneNext, window, cx| {
+                this.cycle_zone(true, window, cx)
             }))
+            .on_action(cx.listener(|this, _: &ZonePrev, window, cx| {
+                this.cycle_zone(false, window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &IntoList, window, cx| this.enter_list(window, cx)))
+            .on_action(cx.listener(|this, _: &FilterUp, window, cx| {
+                this.focus_zone(Zone::Path, window, cx)
+            }))
+            .on_action(cx.listener(|this, _: &PickerEscape, window, cx| this.escape(window, cx)))
             .on_action(cx.listener(|this, _: &SplitLeft, _, cx| {
                 this.set_left_width(this.left_width() - SPLIT_STEP, cx)
             }))
@@ -1525,6 +1726,7 @@ impl Render for FolderPicker {
                         div()
                             .w(zpx(160.0))
                             .debug_selector(|| "picker-filter".into())
+                            .key_context("GpFilterBox")
                             .child(div().child(Input::new(&self.filter_in).cleanable(true)).nav_spot()),
                     ),
             )

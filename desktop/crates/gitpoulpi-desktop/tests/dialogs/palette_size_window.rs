@@ -116,3 +116,30 @@ fn the_shortcut_column_is_the_catalogues_text_values_and_badge_included(cx: &mut
         }
     }
 }
+
+/// Typing puts the highlight on the first match, Enter would run it; `Home` and `End` move the list, not the
+/// field's caret (the terminal UI's `popup_list::nav`).
+#[gpui_kit::test]
+fn home_and_end_move_the_palettes_list_and_typing_goes_to_the_first_match(cx: &mut TestAppContext) {
+    let (window, _dir, _repo) = setup(cx);
+    press(cx, window, "ctrl-p");
+    let p = cx.update(|cx| picker::current(cx).unwrap());
+    let selected = |cx: &mut TestAppContext| p.read_with(cx, |p, _| p.selected());
+    let count = p.read_with(cx, |p, _| p.rows().len());
+    assert!(count > 3);
+    press(cx, window, "down");
+    press(cx, window, "down");
+    assert_eq!(selected(cx), 2);
+    press(cx, window, "end");
+    assert_eq!(selected(cx), count - 1, "End: the last row");
+    press(cx, window, "home");
+    assert_eq!(selected(cx), 0, "Home: the first row");
+    press(cx, window, "down");
+    cx.simulate_input(window, "fetch");
+    assert_eq!(selected(cx), 0, "a typed query highlights its first match");
+    assert_eq!(
+        p.read_with(cx, |p, cx| p.query_text(cx)),
+        "fetch",
+        "Home and End left the text alone"
+    );
+}

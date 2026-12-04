@@ -547,6 +547,10 @@ log_timings_help = "Adds the duration in milliseconds to each operation in the A
 log_extended = "Extended logging"
 # context: help of the setting above
 log_extended_help = "Also list the background operations (auto-{$fetch}, refresh, status polling) with their durations."
+# context: setting: list every git call and its duration in the Activity Log
+log_git_timings = "Show git timings in the Activity Log"
+# context: help of the setting above
+log_git_timings_help = "Lists every git call with the backend that ran it (libgit2 or system git), each git process with its arguments, the operation it belongs to and how long it took, and the time from an action's answer to the repaint. Every call is also written to the application log."
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Count the total {$commits} with"
 # context: help of the setting above; mentions antivirus software
@@ -7929,6 +7933,19 @@ op_open = "Open repository"
 op_graph = "Load {$commit} graph"
 # context: Activity Log timing line: background refresh of the repository state
 op_refresh = "Refresh"
+# context: Activity Log entry (git timings): the refresh that showed an action's result
+op_refresh_after = "Refresh after an action"
+refresh_after_detail = "{action}: answer to repaint (waited {wait} ms, reads {reads} ms, apply and draw {draw} ms)"
+# context: Activity Log entry (git timings): the git calls one action made; {action} is its in-progress label
+op_git_calls = "Git calls: {action}"
+# context: one git call: {operation} is an internal operation name (Status, Log), {backend} the backend name (git2, system), {how} the parts below
+git_call_line = "{operation} ({backend} backend): {ms} ms, {how}"
+git_call_libgit2 = "libgit2 {ms} ms"
+git_call_in_process = "in process ({backend}) {ms} ms"
+# context: {kind} is what ran the process (system git); {args} are git arguments, left untranslated
+git_call_process = "{kind}: git {args} {ms} ms"
+git_call_cache = "daemon cache"
+git_call_unknown = "not reported by the daemon"
 # context: Activity Log timing line: the fetch operation (a git term)
 op_fetch = "{$Fetch}"
 # context: Activity Log timing line: the pull operation (a git term)
@@ -13753,7 +13770,7 @@ commit_count = "Total {$commit} count"
 # context: value of a read-only row; {method} is the chosen way of counting (System git, libgit2, Off); the setting itself is on the Log & graph page
 commit_count_value = "{method} (Log & graph page)"
 heading_both = "Operations both backends can do"
-both_intro = "Inherit follows the main backend. A note under a row tells when libgit2 still hands the work to system git because it would get it wrong; that stays true whatever you choose."
+both_intro = "Inherit follows the main backend. A note under a row says when libgit2 still hands the work to system git because it would get it wrong; that stays true whatever you choose."
 # context: dropdown choice of an operation row: use whatever the Main backend row says
 inherit = "Inherit main"
 reset_all = "Reset all operations"
@@ -13762,7 +13779,7 @@ heading_locked = "Operations only system git can do"
 locked_intro = "libgit2 cannot do these, or cannot do them exactly like git, so they always use system git."
 # context: shown grayed in place of a dropdown: this operation can only use the system git program
 locked_value = "System git only"
-repo_backend_help = "This repository only. (inherited): the main backend of Settings > Git backend. A choice here also wins over the operations chosen there; what only system git can do, and what libgit2 would get wrong, still uses system git."
+repo_backend_help = "This repository only. (inherited): the main backend of Settings > Git backend. A choice here also wins over the operations chosen there; what only system git can do, and what libgit2 would get wrong, still use system git."
 op_repository = "Open and create repositories"
 op_status = "Status"
 op_log = "Log and graph"
@@ -13809,7 +13826,7 @@ op_patch_ids = "Patch-id equivalence"
 op_remotes = "Add, rename and remove remotes"
 op_conflict_resolution = "Resolving conflicts"
 op_sparse_checkout = "Sparse checkout"
-op_file_edits = "Ignore, attributes and line endings"
+op_file_edits = "Ignored files, attributes and line endings"
 op_recovery = "Interrupted operations and recovery"
 why_network = "Uses git's own transports, credential helpers and hooks."
 why_checkout = "Writes the working tree: LFS files, and folders another program holds open, need git."
@@ -13824,11 +13841,11 @@ why_lfs = "Runs the git-lfs program."
 why_patches = "git apply and format-patch decide a patch's exact bytes."
 why_file_history = "libgit2 cannot follow renames (--follow)."
 why_patch_ids = "libgit2 has no patch-id."
-why_remotes = "The mirror of the remote {$tags} has a single writer."
+why_remotes = "One implementation keeps GitPoulpi's copy of the remote {$tags} up to date."
 why_conflict_resolution = "One implementation writes the files and puts the index entries back."
 why_sparse_checkout = "libgit2 has no sparse checkout."
 why_file_edits = "One implementation writes the files and asks git check-attr."
-why_recovery = "Reads git's own state files and walks reachability like git."
+why_recovery = "Reads git's own state files and finds reachable objects like git does."
 # context: label of a text field: the name of the WSL Linux distribution git in WSL runs in
 wsl_distro = "WSL distribution"
 wsl_distro_help = "The Linux distribution git in WSL runs in, as `wsl --list` names it; empty: WSL's default one. Git in WSL is a choice of the main backend and of each operation (Windows only). It starts one wsl.exe for all its git commands; hooks run in Linux, Git LFS needs git-lfs in the distribution, and SSH uses the distribution's own keys and agent."

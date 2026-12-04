@@ -73,6 +73,7 @@ mod outcome;
 mod raw;
 mod reader;
 mod refresh;
+pub mod refresh_trace;
 mod refresher;
 mod run_action;
 mod summary;
@@ -97,6 +98,7 @@ use self::raw::spawn_raw;
 pub use self::raw::{RawQueue, Reply, Requester};
 use self::reader::*;
 pub use self::refresh::*;
+pub use self::refresh_trace::{git_timings_on, set_git_timings, CallPart, RefreshTrace, TraceStep};
 use self::refresher::*;
 use self::run_action::*;
 pub use self::summary::RefreshSummary;
@@ -119,6 +121,8 @@ mod link_guard;
 mod link_lifetime_tests;
 #[cfg(test)]
 mod outcome_tests;
+#[cfg(test)]
+mod refresh_timing_tests;
 #[cfg(test)]
 mod takeover_tests;
 #[cfg(any(test, feature = "test-support"))]

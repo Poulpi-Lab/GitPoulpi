@@ -564,6 +564,7 @@ async fn every_action_sends_the_requests_the_golden_file_records() {
                 request_id: request.id,
                 result: Ok(answer(request.command)),
                 warnings: Vec::new(),
+                trace: None,
             });
             write_message(&mut server, &reply).await.unwrap();
         }

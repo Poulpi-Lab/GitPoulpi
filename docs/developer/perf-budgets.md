@@ -126,7 +126,7 @@ Guards: `one_repositorys_lists_are_asked_together` (peak 3 for one repository, f
 
 ## History rewrite content engine (`xtask perf --rewrite`, `crates/gitpoulpi-git2-backend/tests/rewrite_content_perf.rs`)
 
-Release build, Linux, SSD, warm cache. The fixture is `import_content_history`: a linear history whose every commit adds two text files holding a fake token (twice as many unique text blobs as commits) and rewrites a key file under `secrets/`, plus 20 branches and 20 tags. Targets are the plan's table (Windows, Defender on); the test asserts the preview times, other sizes are interpolated from the 10k column.
+Release build, Linux, SSD, warm cache. The fixture is `import_content_history`: a linear history whose every commit adds two text files holding a fake token (twice as many unique text blobs as commits) and rewrites a key file under `secrets/`, plus 20 branches and 20 tags. Targets are the plan's table (Windows, real-time antivirus scanning on); the test asserts the preview times, other sizes are interpolated from the 10k column.
 
 | run (preview; apply in brackets) | 10k commits | target | 100k commits | target |
 |---|---|---|---|---|
@@ -198,6 +198,33 @@ Baseline: release, 2026-10-03, Linux, load average 6-13 (other builds running), 
 Already fine and left alone: the three panes' paint walks only build the visible rows (since S5), `side_changes` is computed once per document, and the alignment is computed once at open.
 
 Rerunning on a different machine: the daemon budgets scale with the spawn floor, the TUI ones do not. On Windows, treat a first failure as a prompt to re-baseline here, not as proof of a regression.
+
+## Refresh after an action (`client/refresh_timing_tests.rs`, `gitpoulpi-daemon/tests/refresh_after_action.rs`)
+
+What happens between an action's end and the Log showing its result. The daemon answers the mutation, then broadcasts `RepoChanged` (`server.rs` `after_mutation`, a transfer's in `run_admitted`); the link's reader marks the action answered (`Activity::answered`) and turns the event into a refresh (`Refresher::want`, no debounce); the refresh sends its reads at once (`collect_refresh`: status, log, refs, stashes, worktrees, conflicts, remotes, ssh command, sparse, repo config, operation state, index lock, LFS, plus the journal), the outcome goes to the render loop, which applies it and draws (within 20 ms, `WAKE_SLICE`). After the repaint, a moved ref also asks for the status bar's commit total (`CountCommits`, one `git rev-list --count` unless `log.commit_count = "libgit2"`): off the repaint path, but it holds the read lock a following mutation waits for.
+
+With `log.git_timings` on (Settings, "Show git timings in the Activity Log"), every request the link sends carries `gitpoulpi_ipc::trace::ARG` and the daemon answers with the backend's name, the time in process and each `git` process with its arguments and duration (`gitpoulpi_cli_backend::recording_spawns` per thread, `recording_spawns_async` per task for a transfer; a process's duration runs to the next one's start). The window writes each call to the application log, and groups them on the Git operations tab per action (`for_operation`) and for the refresh after an action (`refresh_trace`: answer to repaint, then each read). Off, nothing is sent or recorded beyond an atomic load per request.
+
+Bench (report only): `cargo test -p gitpoulpi-link --release --lib refresh_after_action_bench -- --ignored --nocapture` (`BENCH_TRACE=1` prints the steps, `BENCH_ONLY=push`, `BENCH_ROUNDS`, `BENCH_COMMITS`). 5,000 commits, 20 branches, a bare origin, in-process daemon, real link; submit to the outcome that shows the result, minus the daemon's own run time. Release, 2026-12-04, Linux, load average 7-20, ms:
+
+| action | git2 before | git2 after | system before | system after |
+|---|---|---|---|---|
+| delete local branch | 52-142 (1 refresh) | 55-156 (1) | 52-78 (1) | 52-54 (1) |
+| delete remote branch | 56-59 (1) | 57-166 (1) | 101 (**2**) | 52-74 (1) |
+| push | 112-115 (**2**) | 55-81 (1) | 111-173 (**2**) | 52-63 (1) |
+| fast-forward | 53-55 (1) | 55-76 (1) | 144 (1) | 52-117 (1) |
+
+The spread is load; what changed is the second refresh. The Log of 5,000 commits is 48-56 ms of every refresh (libgit2 or `git log`, the daemon cache is invalidated by the move); every other read is under 15 ms here.
+
+What was fixed:
+
+- **A network action's refresh ran twice about half the time.** The action's end bumped the refresh generation when the link loop got to it, which raced with the `RepoChanged` the daemon sends right after the answer: when the event won, its refresh (already reading the new state) was dropped as stale and run again, the 5,000-commit Log included. The generation of a non-blocking action now moves when the reader reads the answer, before the event, and its end does not move it again. The daemon's connection writer also takes answers before events (`biased`), so the answer always comes first. Guards: `a_network_action_costs_one_refresh` (fake daemon, twelve fetches, one Log each), `a_mutations_answer_comes_before_its_repo_changed`, `activity::tests::a_network_answer_moves_the_generation_once`.
+- **The operation state was a `git rev-parse --absolute-git-dir` on every full refresh and every 2 s poll, on both backends** (`rebase_state`, reached through `operation_state`). The git dir is now found from `.git` without a process; git is asked only when that cannot be read or a rebase folder is there.
+- **The system backend read the repository config with one process per key**, eight `git config --get-all` in a row on every refresh that can see a config change (each push, fetch, fast-forward, and the poll). `GitBackend::repo_configs` reads them all; the system backend answers from one `git config --local --list -z` (contract: `check_repo_configs_match_one_key_at_a_time`).
+
+Guard for both: `a_full_refresh_starts_only_the_processes_it_must` (traced reads: none of a full refresh starts a process on libgit2; on the system backend the operation state starts none and the config one).
+
+Left as they are, and why: the system backend's other refresh reads still start one process each (refs 4, then status, log, stashes, worktrees, conflicts, remotes, ssh command, journal: about 13 for a full refresh), in parallel, so the slowest one sets the time; folding them is a backend-by-backend job. A fetch that changed nothing still recomputes the Log once (the read cache is invalidated after every transfer, on purpose, see `after_mutation`). The Log is re-read whole after any move; an incremental update would save the 50 ms (more on Windows) but changes the lane model's input. The commit total stays one `git rev-list --count` by default (`log.commit_count`; `libgit2` spawns nothing and is the setting for machines where starting a process is slow).
 
 ## Trap: keep-alive pins in a packed repository (system backend)
 

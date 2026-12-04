@@ -27,7 +27,14 @@ pub(super) async fn read_loop(
         };
         match msg {
             Some(ServerMessage::Response(resp)) => {
-                if let Some(tx) = pending.lock().unwrap().waiting.remove(&resp.request_id) {
+                let (tx, op) = pending.lock().unwrap().take(resp.request_id);
+                // Before the next message is read: the `RepoChanged` the
+                // daemon sends after this answer must find the operation
+                // answered (`Activity::answered`).
+                if let Some(op) = op {
+                    activity.answered(op);
+                }
+                if let Some(tx) = tx {
                     let _ = tx.send(resp);
                 }
             }

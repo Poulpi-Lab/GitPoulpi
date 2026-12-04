@@ -1343,6 +1343,14 @@ pub trait GitBackend: Send + Sync {
     /// [`crate::repo_config::REPO_CONFIG_KEYS`] (`core.autocrlf`, `core.eol`).
     fn repo_config(&self, repo: &RepoRef, key: &str) -> Result<Option<String>>;
 
+    /// [`Self::repo_config`] of several keys, in order: what every refresh
+    /// reads (all of [`crate::repo_config::REPO_CONFIG_KEYS`]). The default
+    /// asks one key at a time; a backend that pays a process per question
+    /// answers them all from one read of the file.
+    fn repo_configs(&self, repo: &RepoRef, keys: &[&str]) -> Result<Vec<Option<String>>> {
+        keys.iter().map(|key| self.repo_config(repo, key)).collect()
+    }
+
     /// The entries of the repository-local config (`.git/config` only, not
     /// the global or system files) whose key starts, case-insensitively, with
     /// one of `prefixes` (`"gitflow."`, `"branch."`), as `(key, value)` in

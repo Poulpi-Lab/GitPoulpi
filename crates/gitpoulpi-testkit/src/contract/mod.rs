@@ -415,6 +415,7 @@ macro_rules! for_each_contract_check {
             check_remote_set_url_and_push_url,
             check_ssh_command_is_set_and_cleared_per_repo,
             check_repo_config_sets_unsets_and_reads_back,
+            check_repo_configs_match_one_key_at_a_time,
             check_repo_config_key_sections_roundtrip_for_undo,
             check_repo_config_writes_the_commit_identity,
             check_repo_config_reads_and_writes_the_commit_template,

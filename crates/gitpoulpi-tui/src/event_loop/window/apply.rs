@@ -365,8 +365,11 @@ impl WindowState {
     fn apply_refresh_outcome(&mut self) -> bool {
         self.note_message();
         let mut refreshed = false;
-        while let Ok(outcome) = self.link.outcome_rx.try_recv() {
+        while let Ok(mut outcome) = self.link.outcome_rx.try_recv() {
             refreshed = true;
+            if let Some(trace) = outcome.trace.take() {
+                self.refresh_trace = Some((trace, Instant::now()));
+            }
             // The daemon round trip landed -- whatever it carries (even
             // an `Err`) is a real answer now, not the client-side
             // placeholder. Every later `Err` in these five is shown as

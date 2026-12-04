@@ -25,6 +25,11 @@ pub struct Response {
     /// client from before it existed still parses.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<gitpoulpi_core::warnings::OpWarning>,
+    /// How the daemon answered, for a request that asked (`trace::ARG`):
+    /// how long it ran and which git processes it started. Optional on the
+    /// wire like `warnings`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trace: Option<crate::trace::ReadTrace>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

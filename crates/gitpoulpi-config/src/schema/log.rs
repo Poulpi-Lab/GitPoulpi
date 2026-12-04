@@ -181,6 +181,12 @@ pub struct LogConfig {
     /// (auto-fetch, background refresh, status polling) with their
     /// durations. Default off.
     pub extended: bool,
+    /// Live: "Show git timings in the Activity Log" - every git call of the
+    /// window (each libgit2 operation and each git process with its
+    /// arguments), with the backend that ran it, the operation it belongs to
+    /// and its duration, plus the time from an action's answer to the
+    /// repaint. Default off.
+    pub git_timings: bool,
     /// Live: how the status bar's total commit count is computed
     /// (`system-git`, `libgit2` or `off`). Default `system-git`.
     pub commit_count: CommitCountMethod,
@@ -200,6 +206,7 @@ impl Default for LogConfig {
             max_file_unit: DisplayUnit::default(),
             timings: true,
             extended: false,
+            git_timings: false,
             commit_count: CommitCountMethod::default(),
             use_mailmap: true,
         }

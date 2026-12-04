@@ -122,8 +122,9 @@ pub use journal_ops::{
 /// How network commands get HTTPS credentials; the daemon sets it from
 /// `credentials.https_mode` before each network operation.
 pub use process::{
-    credential_mode, expand_home, git_program, set_credential_mode, set_ssh_key,
-    ssh_key_command as global_ssh_key_command, CredentialMode,
+    credential_mode, expand_home, git_program, recording_spawns, recording_spawns_async,
+    set_credential_mode, set_ssh_key, ssh_key_command as global_ssh_key_command, CredentialMode,
+    RecordedSpawn, SPAWN_KIND,
 };
 
 /// The part of `merge_document` after the stages are read, and the label
@@ -1078,6 +1079,9 @@ impl GitBackend for SystemGitBackend {
     fn repo_config(&self, repo: &RepoRef, key: &str) -> Result<Option<String>> {
         let _runner = self.enter();
         remotes::repo_config(repo, key)
+    }
+    fn repo_configs(&self, repo: &RepoRef, keys: &[&str]) -> Result<Vec<Option<String>>> {
+        remotes::repo_configs(repo, keys)
     }
     fn sparse_checkout_status(&self, repo: &RepoRef) -> Result<SparseState> {
         let _runner = self.enter();

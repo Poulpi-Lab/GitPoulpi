@@ -145,6 +145,21 @@ pub trait LinkHost: Send + Sync {
     fn push_group(&self, link: &LinkContext, event: PushGroupEvent<'_>);
     fn report(&self, link: &LinkContext, report: Report<'_>);
     fn timing(&self, link: &LinkContext, kind: TimingKind, repo: &Path, label: String, ms: u64);
+    /// Git timings (`log.git_timings`): a traced request was answered, with
+    /// how the daemon answered it. Called on the link's thread, once per
+    /// request; keep it short.
+    fn git_call(&self, _link: &LinkContext, _repo: &Path, _step: &super::TraceStep) {}
+    /// Git timings: an action ended; `steps` are its traced requests and
+    /// `ms` the whole action as the window waited for it.
+    fn action_git_calls(
+        &self,
+        _link: &LinkContext,
+        _repo: &Path,
+        _action: &str,
+        _ms: u64,
+        _steps: &[super::TraceStep],
+    ) {
+    }
     /// The window starts a fetch of its own (auto-fetch, fetch on open).
     fn expect_background_fetch(&self, link: &LinkContext);
     /// Whether such a fetch is still going.
@@ -256,6 +271,18 @@ pub(super) fn report(report: Report<'_>) {
 pub(super) fn timing(kind: TimingKind, repo: &Path, label: String, ms: u64) {
     if let Some((host, link)) = current() {
         host.timing(&link, kind, repo, label, ms);
+    }
+}
+
+pub(super) fn git_call(repo: &Path, step: &super::TraceStep) {
+    if let Some((host, link)) = current() {
+        host.git_call(&link, repo, step);
+    }
+}
+
+pub(super) fn action_git_calls(repo: &Path, action: &str, ms: u64, steps: &[super::TraceStep]) {
+    if let Some((host, link)) = current() {
+        host.action_git_calls(&link, repo, action, ms, steps);
     }
 }
 

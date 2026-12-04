@@ -448,6 +448,7 @@ pub(super) async fn collect_refresh(
     };
     let fingerprint = fingerprint(scope, &parts, [log_hash, refs_hash, stashes_hash]);
     RefreshOutcome {
+        trace: None,
         generation: 0,
         fingerprint,
         read_hashes,

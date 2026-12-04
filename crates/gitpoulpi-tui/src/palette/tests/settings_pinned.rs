@@ -29,6 +29,7 @@ const KEYS: &[&str] = &[
     "log.max_file_mb",
     "log.timings",
     "log.extended",
+    "log.git_timings",
     "log.commit_count",
     "log.use_mailmap",
     "general.remember_tabs",
@@ -174,7 +175,7 @@ fn the_palette_lists_one_entry_per_setting_and_one_per_choice() {
         let entries = gitpoulpi_app::settings::palette_rows::entries();
         // Some choices exist on one OS only (the Open in editors, for one).
         if cfg!(target_os = "linux") {
-            assert_eq!(entries.len(), 324);
+            assert_eq!(entries.len(), 325);
         }
         let chosen = entries
             .iter()

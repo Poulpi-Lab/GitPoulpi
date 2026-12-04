@@ -95,7 +95,7 @@ across restarts, until you open the Radar again (`Alt+R`, `Radar: Open`, or the 
 comes back right after Home. Closing it changes no setting.
 
 If you never use it, turn it off in **Settings > General > Enable the Radar**
-(`general.radar_enabled`, see the [config reference](config-reference.md)). Off, the tab, its palette
+(`general.radar_enabled`, see the [config reference](config-toml.md#general)). Off, the tab, its palette
 commands and `Alt+R` are gone and GitPoulpi fetches nothing for it. It applies at once, without a restart.
 
 ## What it covers: the scope
@@ -105,7 +105,7 @@ The **Scope** combobox picks which repositories are asked:
 - a **workspace**, by name (its repositories, even those with no tab open);
 - **Open tabs**: the repositories open as tabs of this session.
 - **Default clone folder** and **Default browse folder**: every repository found in the folder set in
-  [Settings](config-reference.md) (`repos.clone_root`, `repos.browse_root`), whether or not it has a tab.
+  [Settings](config-toml.md#repos-session) (`repos.clone_root`, `repos.browse_root`), whether or not it has a tab.
 
 It opens on the last scope you picked here (kept in `radar.toml`), as long as it still exists; before
 your first pick, or when that workspace was deleted, on the session's active workspace, else on the open
@@ -317,7 +317,7 @@ Click **Turn on**, press `Enter` on that line, press `T`, or run `Radar: Turn On
 Requests...`: it writes `integrations.radar.review_requests = true` for that profile in `config.toml` and
 asks the host at once. The other lists (every open request of your namespaces, issues assigned to you,
 drafts, namespaces) are set with `gitpoulpi hosting integrations radar` or in the profile's settings; see
-the [config reference](config-reference.md) and the [CLI reference](cli-reference.md). GitHub, GitLab,
+the [config reference](config-toml.md#integrationsradar-account-wide-lists) and the [CLI reference](cli-reference.md). GitHub, GitLab,
 Gitea, Forgejo, Azure DevOps, Bitbucket Data Center and Gerrit answer; Bitbucket Cloud has no account-wide
 endpoint, so its requests show only for the linked repositories of the scope.
 
@@ -340,7 +340,7 @@ How the rows are placed:
 **Review** (`e`) on a request of the scope's own repositories opens that repository's tab with the review
 in it. On a request of an account-wide row the way depends on whether a clone is known and on the
 profile's **Request of a repository that is not cloned** setting (Settings > Integrations, `review_mode`
-in [the config reference](config-reference.md)):
+in [the config reference](config-toml.md#integrationsradar-account-wide-lists)):
 
 | Setting | A clone is known | No clone is known |
 |---|---|---|

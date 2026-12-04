@@ -20,7 +20,7 @@ wpis to etykieta i polecenie.
   domyślny. Paleta (`Ctrl+P`): `Karta: Otwórz w...` i `Karta: Otwórz w domyślnym`.
   Polecenia palety działają, nawet gdy na pasku tytułu nie ma miejsca na przycisk.
   Oba klawisze można przypisać na nowo; zob. [Skróty klawiszowe](keybindings.md).
-- **Według etykiety**: krok `tab_open_in` [sekwencji](config-reference.md#sequences) uruchamia wpis, którego
+- **Według etykiety**: krok `tab_open_in` [sekwencji](config-toml.md#sequences) uruchamia wpis, którego
   **etykietę** podasz (`label = "VS Code"`), więc zmiana kolejności listy nigdy nie zmienia tego,
   co się uruchamia. Nieznana etykieta zatrzymuje krok z komunikatem „żaden wpis Otwórz w nie nazywa się ...”.
   `Karta: Terminal tutaj` (paleta) otwiera twój terminal w folderze, dawny przycisk
@@ -60,7 +60,7 @@ command = "code ${cwd}"
 ```
 
 Rzadko pisze się to ręcznie: edytuje to strona Ustawień. Każdy klucz jest w
-[opisie konfiguracji](config-reference.md).
+[opisie konfiguracji](config-toml.md#ui-w-configtoml).
 
 ### Polecenia i zmienne
 

@@ -95,7 +95,7 @@ Sem uma conta vinculada não há nada a encontrar, e nada a configurar.
 imprime JSON (veja a [referência da CLI](cli-reference.md#espaços-de-trabalho-e-busca));
 o servidor MCP tem uma ferramenta `search`, então um agente encontra o que você
 encontra. `search.commit_limit` em
-[Configurações](config-reference.md#search-a-busca-no-espaço-de-trabalho) limita quantos
+[Configurações](config-toml.md#search-a-busca-no-espaço-de-trabalho) limita quantos
 commits de cada repositório são indexados (`0` desliga a busca de commits).
 
 ## Mudando a tecla

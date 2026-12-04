@@ -172,7 +172,7 @@ GitPoulpi bir profilin token'ını şu sırayla arar:
    barındırıcıyı kullanmıyorsa, o barındırıcının sistem kimlik bilgisi yardımcısı.
 
 Her profil, `config.toml` içinde bir `[[integrations]]` girdisidir. Bkz.
-[yapılandırma başvurusu](config-reference.md#integrations-barındırma-ve-issue-takipçileri).
+[yapılandırma başvurusu](config-toml.md#integrations-barındırma-ve-issue-takipçileri).
 
 ## Güvenlik denetimi
 
@@ -333,7 +333,7 @@ kutusunu işaretleyin (veya `gitpoulpi hosting integrations git-https <id> --ena
 barındırıcıda https uzak deposu olan her depo bunun yerine profilin token'ı ile oturum açar. Bir deponun
 kendi `repo-auth` ayarı (Ayarlar > Depo > Kimlik doğrulama) yine önceliklidir ve barındırıcı başına yalnızca
 bir profilde kutu işaretli olabilir. Ayrıntılar ve ret kuralları:
-[yapılandırma başvurusu](config-reference.md#git_https-use-this-account-for-git-over-https).
+[yapılandırma başvurusu](config-toml.md#git_https-https-üzerinden-git-için-bu-hesabı-kullan).
 
 ## 6. Geçmişi yeniden yazma için dal koruması
 
@@ -362,7 +362,7 @@ deponun uzak URL'sinden oluşturulur ve barındırıcı bir push'u reddettiğind
 
 Radar normalde klonladığınız depoları izler. Bir profil, `[integrations.radar]` tablosundaki üç anahtarla
 (hepsi varsayılan olarak kapalı; bkz.
-[yapılandırma başvurusu](config-reference.md#integrationsradar-hesap-geneli-listeler)) tüm barındırıcıda sizi ilgilendireni
+[yapılandırma başvurusu](config-toml.md#integrationsradar-hesap-geneli-listeler)) tüm barındırıcıda sizi ilgilendireni
 de, klonlanmış olsun olmasın, listeleyebilir:
 
 - **inceleme istekleri**: incelemenizi isteyen açık request'ler;

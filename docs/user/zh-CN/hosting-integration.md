@@ -88,7 +88,7 @@ GitPoulpi 按以下顺序查找配置的令牌：
 2. 为该配置存储的令牌（`token_ref`）。
 3. 仅限 GitHub 和 GitLab 配置：该主机的系统凭据助手，前提是没有其他已启用的配置使用同一主机。
 
-每个配置是 `config.toml` 中的一个 `[[integrations]]` 条目。参见[配置参考](config-reference.md#integrations托管平台与议题跟踪器)。
+每个配置是 `config.toml` 中的一个 `[[integrations]]` 条目。参见[配置参考](config-toml.md#integrations托管平台与议题跟踪器)。
 
 ## 安全检查
 
@@ -208,7 +208,7 @@ CLI 和 MCP：`gitpoulpi repo-auth`（针对单个仓库的选择），而对于
 
 ### 用此账户进行 git over HTTPS
 
-默认情况下，已连接的配置只用于该主机的 API，而 git（对 `https://` 远程的 fetch、pull、push）会向你的系统凭据助手（例如 Git Credential Manager）索取凭据。在设置 > 集成中勾选**在 <host> 上用此账户进行 git over HTTPS**（或运行 `gitpoulpi hosting integrations git-https <id> --enabled on`），该主机上每个带 https 远程的仓库就会改用此配置的令牌登录。仓库自己的 `repo-auth` 设置（设置 > 仓库 > 认证）仍然优先，并且每个主机只能有一个配置勾选此框。细节和拒绝规则：[配置参考](config-reference.md#git_https用此账户进行-git-over-https)。
+默认情况下，已连接的配置只用于该主机的 API，而 git（对 `https://` 远程的 fetch、pull、push）会向你的系统凭据助手（例如 Git Credential Manager）索取凭据。在设置 > 集成中勾选**在 <host> 上用此账户进行 git over HTTPS**（或运行 `gitpoulpi hosting integrations git-https <id> --enabled on`），该主机上每个带 https 远程的仓库就会改用此配置的令牌登录。仓库自己的 `repo-auth` 设置（设置 > 仓库 > 认证）仍然优先，并且每个主机只能有一个配置勾选此框。细节和拒绝规则：[配置参考](config-toml.md#git_https用此账户进行-git-over-https)。
 
 ## 6. 分支保护，用于历史重写
 
@@ -227,7 +227,7 @@ CLI 和 MCP：`gitpoulpi repo-auth`（针对单个仓库的选择），而对于
 ## 7. Radar 中的账户范围列表
 
 Radar 通常监视你已克隆的仓库。配置还可以列出整个托管平台上与你有关的内容，无论是否已克隆，只需在其 `[integrations.radar]` 表中打开三个开关
-（默认全部关闭；见[配置参考](config-reference.md#integrationsradar账户范围的列表)）：
+（默认全部关闭；见[配置参考](config-toml.md#integrationsradar账户范围的列表)）：
 
 - **评审请求**：请求你评审的未关闭请求；
 - **未关闭的请求**：你自己的命名空间以及你所属的每个组织或群组（或你指定的命名空间）中所有未关闭的请求。绝不是整个托管平台；

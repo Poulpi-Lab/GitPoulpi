@@ -55,7 +55,7 @@ Przycisk **Aktywność** na prawym końcu paska stanu (liczba na nim zlicza bł�
 
 Czasy mierzy okno (od żądania do odpowiedzi demona, wraz z drogą tam i z powrotem), więc tego, co robi CLI lub MCP, nie mierzy się. `log.timings` (domyślnie włączone) wyłącza czasy, `log.extended` (domyślnie wyłączone) wypisuje też pracę w tle, okresowe odświeżanie i auto-fetch; oba są w Ustawienia > Ogólne obok pozostałych ustawień dziennika, a każda operacja i tak trafia do dziennika aplikacji (`info` dla tego, o co poproszono, `debug` dla tła). **Pokazuj czasy git w dzienniku aktywności** (`log.git_timings`, domyślnie wyłączone) wypisuje każde wywołanie gita: karta Aplikacja dostaje jeden wiersz na wywołanie (operacja, backend, droga tam i z powrotem, potem czas w libgit2 lub w procesie i każdy proces git z jego argumentami i czasem trwania albo „pamięć podręczna demona”), a karta Operacje git dostaje **Wywołania git: ...** dla każdej akcji i **Odświeżenie po akcji** dla odświeżenia, które pokazuje jej wynik (od odpowiedzi demona do chwili, gdy Log ją pokaże, podzielone na oczekiwanie, odczyty i rysowanie; rozwiń je, by zobaczyć jeden wiersz na odczyt). Gdy Log wolno nadąża za akcją albo gdy chcesz porównać backendy libgit2 i systemowy git na jednej maszynie, te wiersze pokazują, gdzie upływa czas.
 
-Pliki dziennika nazywają się `gitpoulpi-YYYY-MM-DD.log`, są domyślnie przechowywane przez tydzień i najwyżej dziesięć lat (`log.retention_days`, od 1 do 3650), czyszczone przy uruchomieniu GitPoulpi i rotowane przy `log.max_file_mb` (5 MiB). Gdzie leżą: [Opis konfiguracji](config-reference.md#log-dziennik-aplikacji). Ze skryptu błąd `--json` nieudanego polecenia niesie te same fakty pod `detail`; zob. [Opis CLI](cli-reference.md).
+Pliki dziennika nazywają się `gitpoulpi-YYYY-MM-DD.log`, są domyślnie przechowywane przez tydzień i najwyżej dziesięć lat (`log.retention_days`, od 1 do 3650), czyszczone przy uruchomieniu GitPoulpi i rotowane przy `log.max_file_mb` (5 MiB). Gdzie leżą: [Opis konfiguracji](config-toml.md#log-dziennik-aplikacji). Ze skryptu błąd `--json` nieudanego polecenia niesie te same fakty pod `detail`; zob. [Opis CLI](cli-reference.md).
 
 Kliknięcie czerwonego komunikatu otwiera dziennik na *Wszystkich repozytoriach* z tym wpisem. Lista Operacje git dotyczy sesji; karta Aplikacja zachowuje dziennik programu między uruchomieniami.
 
@@ -296,4 +296,4 @@ GitPoulpi rysuje kolumnę Graf i awatary autorów jako piksele tylko tam, gdzie 
 
 W tmux, zellij, screen i herdr zob. [Multipleksery](multiplexers.md): co przechodzi i jaką konfigurację dodać.
 
-Zob. `ui.graph_renderer` i `ui.image_protocol` w [Opisie konfiguracji](config-reference.md).
+Zob. `ui.graph_renderer` i `ui.image_protocol` w [Opisie konfiguracji](tui-toml.md#ui-w-tuitoml).

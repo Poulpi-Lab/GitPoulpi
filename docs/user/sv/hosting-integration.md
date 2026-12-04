@@ -172,7 +172,7 @@ GitPoulpi letar efter en profils token i den här ordningen:
    värden, när ingen annan aktiverad profil använder samma värd.
 
 Varje profil är en `[[integrations]]`-post i `config.toml`. Se
-[konfigurationsreferensen](config-reference.md#integrations-hosting-och-ärendehantering).
+[konfigurationsreferensen](config-toml.md#integrations-hosting-och-ärendehantering).
 
 ## Säkerhetskontrollen
 
@@ -335,7 +335,7 @@ git-https <id> --enabled on`) så loggar varje repository med en https-remote p�
 värden in med profilens token i stället. Ett repositorys egen `repo-auth`-inställning
 (Inställningar > Repository > Autentisering) går fortfarande före, och bara en profil
 per värd kan ha rutan ibockad. Detaljer och nekanderegler:
-[konfigurationsreferensen](config-reference.md#git_https-använd-det-här-kontot-för-git-över-https).
+[konfigurationsreferensen](config-toml.md#git_https-använd-det-här-kontot-för-git-över-https).
 
 ## 6. Grenskydd, för en historikomskrivning
 
@@ -364,7 +364,7 @@ tre vägarna förbi när värden avvisar en push.
 Radar bevakar normalt de repositories du har klonat. En profil kan också
 lista det som rör dig på hela värden, klonat eller inte, med tre reglage i
 sin tabell `[integrations.radar]` (alla av som standard; se
-[konfigurationsreferensen](config-reference.md#integrationsradar-kontoövergripande-listor)):
+[konfigurationsreferensen](config-toml.md#integrationsradar-kontoövergripande-listor)):
 
 - **granskningsbegäranden**: öppna begäranden som ber om din granskning;
 - **öppna begäranden**: alla öppna begäranden i din egen namnrymd och i varje organisation eller

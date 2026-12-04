@@ -124,7 +124,7 @@ A clone **never fails because of LFS**: with `git-lfs` missing, or a download th
 - **The file menu and the palette.** Right-click a changed file in the Status pane: *Track with LFS: this file* / *this extension* for a plain file; *Lock file (LFS)*, *Unlock file (LFS)* or *Force unlock* for an LFS file, according to who holds its lock. A locked file's row says `locked by you` / `locked by <name>`. Everything is also a palette command (`Ctrl+P`, type `LFS`): initialize, track or untrack a pattern, fetch, pull or push objects, prune, show locks, open the install page.
 - **A failed action explains itself.** If an LFS action fails because `git-lfs` is missing, a dialog carries the message and an *Open install page* button.
 - **Settings.** *Settings > LFS* (per repository) shows whether LFS is initialized, lists the tracked patterns and has **Set up LFS here**. *Git & encoding* (per repository) has the **Git LFS** switch, a read-only **git-lfs program** row and an **Initialize LFS for this repository** button.
-- **Git LFS** off (`git.lfs_enabled = false`, see the [configuration reference](config-reference.md)) hides all of this. git's own LFS filters still run.
+- **Git LFS** off (`git.lfs_enabled = false`, see the [configuration reference](config-toml.md#git-credentials-ssh)) hides all of this. git's own LFS filters still run.
 - The LFS state is read shortly after the repository opens, after every change, on a manual refresh, when `.gitattributes` changes, and every ten seconds for a repository that uses LFS.
 
 ## Known limits

@@ -157,7 +157,7 @@ GitPoulpi는 프로필의 토큰을 다음 순서로 찾습니다.
    그 호스트의 시스템 자격 증명 도우미.
 
 각 프로필은 `config.toml`의 `[[integrations]]` 항목입니다.
-[설정 참조](config-reference.md#integrations-호스팅과-이슈-트래커)를 참고하세요.
+[설정 참조](config-toml.md#integrations-호스팅과-이슈-트래커)를 참고하세요.
 
 ## 보안 확인
 
@@ -310,7 +310,7 @@ push)은 시스템 자격 증명 도우미(예: Git Credential Manager)에 묻�
 git-https <id> --enabled on` 실행) 하면, 그 호스트에 https 리모트가 있는 모든 저장소가 대신
 프로필의 토큰으로 로그인합니다. 저장소 자체의 `repo-auth` 설정(설정 > 저장소 > 인증)이 여전히
 우선하며, 호스트마다 프로필 하나만 체크할 수 있습니다. 자세한 내용과 거부 규칙:
-[설정 참조](config-reference.md#git_https-git-over-https에-이-계정-사용).
+[설정 참조](config-toml.md#git_https-git-over-https에-이-계정-사용).
 
 ## 6. 기록 다시 쓰기를 위한 브랜치 보호
 
@@ -333,7 +333,7 @@ DevOps, Bitbucket에서는 저장소가 연결되어 있지 않아도 만들어�
 
 ## 7. Radar의 계정 전체 목록
 
-Radar는 보통 클론한 저장소를 지켜봅니다. 프로필은 클론 여부와 관계없이 호스트 전체에서 나와 관련된 것을 나열할 수도 있으며, `[integrations.radar]` 테이블의 세 스위치로 제어합니다(모두 기본값 꺼짐. [설정 참조](config-reference.md#integrationsradar-계정-전체-목록) 참고).
+Radar는 보통 클론한 저장소를 지켜봅니다. 프로필은 클론 여부와 관계없이 호스트 전체에서 나와 관련된 것을 나열할 수도 있으며, `[integrations.radar]` 테이블의 세 스위치로 제어합니다(모두 기본값 꺼짐. [설정 참조](config-toml.md#integrationsradar-계정-전체-목록) 참고).
 
 - **리뷰 요청**: 내 리뷰를 요청한 열린 요청.
 - **열린 요청**: 내 네임스페이스와 내가 속한 각 org 또는 그룹, 또는 지정한 네임스페이스의 열린 요청 전부. 호스트 전체는 절대 아닙니다.

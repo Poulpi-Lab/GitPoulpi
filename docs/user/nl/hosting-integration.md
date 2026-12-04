@@ -171,7 +171,7 @@ GitPoulpi zoekt het token van een profiel in deze volgorde:
    host, als geen ander ingeschakeld profiel dezelfde host gebruikt.
 
 Elk profiel is een `[[integrations]]`-item in `config.toml`. Zie de
-[configuratienaslag](config-reference.md#integrations-hosting-en-issuetrackers).
+[configuratienaslag](config-toml.md#integrations-hosting-en-issuetrackers).
 
 ## De beveiligingscontrole
 
@@ -332,7 +332,7 @@ git-https <id> --enabled on` uit) en elke repository met een https-remote op die
 meldt zich in plaats daarvan aan met het token van het profiel. De eigen `repo-auth`-instelling
 van een repository (Instellingen > Repository > Authenticatie) wint nog steeds, en
 slechts één profiel per host kan het vakje aangevinkt hebben. Details en de
-weigeringsregels: [configuratienaslag](config-reference.md#git_https-dit-account-gebruiken-voor-git-via-https).
+weigeringsregels: [configuratienaslag](config-toml.md#git_https-dit-account-gebruiken-voor-git-via-https).
 
 ## 6. Branchbescherming, voor het herschrijven van de geschiedenis
 
@@ -360,7 +360,7 @@ push weigert.
 
 De Radar bewaakt normaal de repositories die je hebt gekloond. Een profiel kan ook tonen wat jou aangaat op de
 hele host, gekloond of niet, met drie schakelaars in zijn tabel `[integrations.radar]` (standaard allemaal uit; zie de
-[configuratienaslag](config-reference.md#integrationsradar-accountbrede-lijsten)):
+[configuratienaslag](config-toml.md#integrationsradar-accountbrede-lijsten)):
 
 - **reviewverzoeken**: openstaande verzoeken die om jouw review vragen;
 - **openstaande verzoeken**: elk openstaand verzoek van je eigen namespace en van elke org of

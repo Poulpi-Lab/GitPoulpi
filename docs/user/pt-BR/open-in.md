@@ -20,7 +20,7 @@ lista. Nada é fixo no código: cada entrada é um rótulo e um comando.
   hora. Paleta (`Ctrl+P`): `Aba: abrir em...` e `Aba: abrir no padrão`. Os comandos da
   paleta funcionam mesmo quando a barra de título não tem espaço para o botão. As
   duas teclas podem ser reatribuídas; veja [Atalhos de teclado](keybindings.md).
-- **Por rótulo**: um passo `tab_open_in` de uma [sequência](config-reference.md#sequences) executa a entrada
+- **Por rótulo**: um passo `tab_open_in` de uma [sequência](config-toml.md#sequences) executa a entrada
   cujo **rótulo** você nomeia (`label = "VS Code"`), então reordenar a lista nunca muda o que
   ela executa. Um rótulo desconhecido interrompe o passo com "nenhuma entrada de “Abrir em” tem o rótulo ...".
   `Aba: terminal aqui` (paleta) abre o seu terminal na pasta, o antigo botão
@@ -63,7 +63,7 @@ command = "code ${cwd}"
 ```
 
 Você raramente escreve isso à mão: a página de Configurações o edita. Toda chave está
-na [referência de configuração](config-reference.md).
+na [referência de configuração](config-toml.md#ui-no-configtoml).
 
 ### Comandos e variáveis
 

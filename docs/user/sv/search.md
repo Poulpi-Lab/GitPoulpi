@@ -94,7 +94,7 @@ Utan ett länkat konto finns inget att hitta och inget att konfigurera.
 `gitpoulpi search <query> [--workspace ID] [--kind K]... [--limit N]` gör
 detsamma och skriver ut JSON (se [CLI-referensen](cli-reference.md#arbetsytor-och-sökning));
 MCP-servern har ett verktyg `search`, så en agent kan hitta det du kan.
-`search.commit_limit` i [Inställningar](config-reference.md#search-arbetsytesökningen)
+`search.commit_limit` i [Inställningar](config-toml.md#search-arbetsytesökningen)
 begränsar hur många commits i varje repository som indexeras (`0` stänger av
 commitsökning).
 

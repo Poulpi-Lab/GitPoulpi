@@ -87,7 +87,7 @@ GitPoulpi は、プロファイルのトークンを次の順序で探します�
 2. プロファイルに保存されたトークン（`token_ref`）。
 3. GitHub と GitLab のプロファイルのみ：同じホストを使う有効なプロファイルが他にない場合、そのホストのシステム認証情報ヘルパー。
 
-各プロファイルは、`config.toml` の `[[integrations]]` エントリです。[設定リファレンス](config-reference.md#integrationsホスティングと-issue-トラッカー)を参照してください。
+各プロファイルは、`config.toml` の `[[integrations]]` エントリです。[設定リファレンス](config-toml.md#integrationsホスティングと-issue-トラッカー)を参照してください。
 
 ## セキュリティチェック
 
@@ -207,7 +207,7 @@ CLI と MCP：`gitpoulpi repo-auth`（リポジトリごとの選択）と、`co
 
 ### このアカウントでの git over HTTPS
 
-既定では、接続したプロファイルはそのホストの API にだけ使われ、git（`https://` リモートの fetch、pull、push）はシステムの認証情報ヘルパー（たとえば Git Credential Manager）に問い合わせます。設定 > 連携で**<ホスト> の git over HTTPS にこのアカウントを使う**にチェックを入れる（または `gitpoulpi hosting integrations git-https <id> --enabled on` を実行する）と、そのホストに https リモートを持つすべてのリポジトリが、代わりにそのプロファイルのトークンでサインインします。リポジトリ自身の `repo-auth` 設定（設定 > リポジトリ別の設定 > 認証）が引き続き優先され、チェックを入れられるのはホストごとに 1 つのプロファイルだけです。詳細と拒否のルール：[設定リファレンス](config-reference.md#git_https-このアカウントを-git-over-https-に使う)。
+既定では、接続したプロファイルはそのホストの API にだけ使われ、git（`https://` リモートの fetch、pull、push）はシステムの認証情報ヘルパー（たとえば Git Credential Manager）に問い合わせます。設定 > 連携で**<ホスト> の git over HTTPS にこのアカウントを使う**にチェックを入れる（または `gitpoulpi hosting integrations git-https <id> --enabled on` を実行する）と、そのホストに https リモートを持つすべてのリポジトリが、代わりにそのプロファイルのトークンでサインインします。リポジトリ自身の `repo-auth` 設定（設定 > リポジトリ別の設定 > 認証）が引き続き優先され、チェックを入れられるのはホストごとに 1 つのプロファイルだけです。詳細と拒否のルール：[設定リファレンス](config-toml.md#git_httpsこのアカウントを-git-over-https-に使う)。
 
 ## 6. 履歴の書き換えのためのブランチ保護
 
@@ -227,7 +227,7 @@ CLI と MCP：`gitpoulpi repo-auth`（リポジトリごとの選択）と、`co
 
 Radar は通常、クローンしたリポジトリを監視します。プロファイルは、自分の `[integrations.radar]` テーブルの 3 つのスイッチで、
 クローンの有無を問わずホスト全体であなたに関わるものを一覧にすることもできます（すべて既定でオフ。
-[設定リファレンス](config-reference.md#integrationsradarアカウント全体の一覧)を参照）。
+[設定リファレンス](config-toml.md#integrationsradarアカウント全体の一覧)を参照）。
 
 - **レビュー依頼**：あなたのレビューを求めている未完了のリクエスト。
 - **未完了のリクエスト**：自分の名前空間と、所属する各組織／グループ、または指定した名前空間の未完了のリクエストすべて。ホスト全体ではありません。

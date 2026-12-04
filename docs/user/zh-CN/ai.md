@@ -50,7 +50,7 @@ GitPoulpi 从不要求账号，并且 **AI 默认关闭**。开启 AI 后，它�
 
 **API 密钥** 在 **API 密钥** 行上按 `Enter` 输入，并存储在系统凭据助手（Git Credential Manager、libsecret / `pass`、钥匙串）中，名称为 `ai:<profile id>`，绝不会写入 `config.toml`。没有凭据助手时，GitPoulpi 会如实说明，而不是假装保存了它。*设置 > SSH 与凭据 > 忘记所有用户名和密码* 会将它们移除。
 
-`config.toml` 中的等价写法（其余内容见[配置参考](config-reference.md#ai内置-ai默认关闭)）：
+`config.toml` 中的等价写法（其余内容见[配置参考](config-toml.md#ai内置-ai默认关闭)）：
 
 ```toml
 [ai]
@@ -327,7 +327,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 ```
 
 `ai review-context` 不需要模型，AI 关闭时也能用。`ai prompt --action code_review` 会把实际生效的上下文输出为 `review_context`。
-同样的四项设置在 `config.toml` 中是 `ai.review.*`（[参考](config-reference.md#ai内置-ai默认关闭)）。
+同样的四项设置在 `config.toml` 中是 `ai.review.*`（[参考](config-toml.md#ai内置-ai默认关闭)）。
 
 ## 输入限制
 

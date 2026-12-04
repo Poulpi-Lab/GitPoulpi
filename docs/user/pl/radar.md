@@ -94,7 +94,7 @@ wraca do listy repozytoriów, a `⌂` robi to samo.
 
 Kartę zamyka się jak kartę repozytorium: jej **x**, środkowym przyciskiem myszy, `Ctrl+W`, gdy jest widoczna, albo poleceniem palety `Radar: Zamknij kartę`. Home to jedyna karta, której nie można zamknąć. Zamknięta karta zostaje zamknięta w tej sesji także po ponownym uruchomieniu, dopóki nie otworzysz Radaru znowu (`Alt+R`, `Radar: Otwórz` albo menu `+`); wraca wtedy zaraz za Home. Zamknięcie nie zmienia żadnego ustawienia.
 
-Jeśli go nie używasz, wyłącz go w **Ustawieniach > Ogólne > Włącz Radar** (`general.radar_enabled`, zob. [opis konfiguracji](config-reference.md)). Po wyłączeniu znikają karta, jej polecenia palety i `Alt+R`, a GitPoulpi niczego dla niego nie pobiera. Działa od razu, bez ponownego uruchamiania.
+Jeśli go nie używasz, wyłącz go w **Ustawieniach > Ogólne > Włącz Radar** (`general.radar_enabled`, zob. [opis konfiguracji](config-toml.md#general)). Po wyłączeniu znikają karta, jej polecenia palety i `Alt+R`, a GitPoulpi niczego dla niego nie pobiera. Działa od razu, bez ponownego uruchamiania.
 
 ## Co obejmuje: zakres
 
@@ -103,7 +103,7 @@ Lista rozwijana **Zakres** wybiera, które repozytoria są odpytywane:
 - **obszar roboczy**, według nazwy (jego repozytoria, także te bez otwartej karty);
 - **Otwarte karty**: repozytoria otwarte jako karty tej sesji;
 - **Domyślny folder klonowania** i **Domyślny folder przeglądania**: każde repozytorium znalezione w folderze
-  ustawionym w [Ustawieniach](config-reference.md) (`repos.clone_root`, `repos.browse_root`), z kartą lub bez.
+  ustawionym w [Ustawieniach](config-toml.md#repos-session) (`repos.clone_root`, `repos.browse_root`), z kartą lub bez.
 
 Otwiera się na ostatnim zakresie, który tu wybrałeś (zapisanym w `radar.toml`), dopóki nadal istnieje; przed
 pierwszym wyborem albo gdy ten obszar roboczy usunięto, na aktywnym obszarze roboczym sesji, a w przeciwnym razie na
@@ -318,7 +318,7 @@ Kliknij **Włącz**, naciśnij `Enter` na tej linii, naciśnij `T` albo uruchom 
 z całego konta...`: zapisuje `integrations.radar.review_requests = true` dla tego profilu w `config.toml` i
 od razu pyta host. Pozostałe listy (każde otwarte żądanie twoich przestrzeni nazw, zgłoszenia przypisane do ciebie,
 szkice, przestrzenie nazw) ustawia się przez `gitpoulpi hosting integrations radar` albo w ustawieniach profilu; zob.
-[opis konfiguracji](config-reference.md) i [opis CLI](cli-reference.md). Odpowiadają GitHub, GitLab,
+[opis konfiguracji](config-toml.md#integrationsradar-listy-obejmujące-całe-konto) i [opis CLI](cli-reference.md). Odpowiadają GitHub, GitLab,
 Gitea, Forgejo, Azure DevOps, Bitbucket Data Center i Gerrit; Bitbucket Cloud nie ma punktu końcowego dla całego
 konta, więc jego requesty pokazują się tylko dla powiązanych repozytoriów zakresu.
 
@@ -341,7 +341,7 @@ Jak wiersze są umieszczane:
 **Przejrzyj** (`e`) na żądaniu z repozytoriów własnego zakresu otwiera kartę tego repozytorium z przeglądem
 w niej. Przy żądaniu z wiersza obejmującego całe konto sposób zależy od tego, czy znany jest klon, oraz od
 ustawienia profilu **Żądanie z repozytorium, które nie jest sklonowane** (Ustawienia > Integracje, `review_mode`
-w [opisie konfiguracji](config-reference.md)):
+w [opisie konfiguracji](config-toml.md#integrationsradar-listy-obejmujące-całe-konto)):
 
 | Ustawienie | Klon jest znany | Klon nie jest znany |
 |---|---|---|

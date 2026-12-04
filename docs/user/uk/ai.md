@@ -101,7 +101,7 @@ Keychain) під `ai:<profile id>`, ніколи в `config.toml`. Без схо
 імена користувачів і паролі* видаляє їх.
 
 Те саме в `config.toml` (усе інше в [довіднику
-конфігурації](config-reference.md#ai-вбудований-ші-типово-вимкнений)):
+конфігурації](config-toml.md#ai-вбудований-ші-типово-вимкнений)):
 
 ```toml
 [ai]
@@ -601,7 +601,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` не потребує моделі й працює з вимкненим ШІ. `ai prompt --action code_review` друкує
 чинний контекст як `review_context`. Ті самі чотири налаштування - це `ai.review.*` у
-`config.toml` ([довідник](config-reference.md#ai-вбудований-ші-типово-вимкнений)).
+`config.toml` ([довідник](config-toml.md#ai-вбудований-ші-типово-вимкнений)).
 
 ## Ліміти входу
 

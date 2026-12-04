@@ -51,7 +51,7 @@
 
 소요 시간은 창이 측정하므로(요청부터 데몬의 응답까지, 왕복 포함) CLI나 MCP가 하는 일은 시간을 재지 않습니다. `log.timings`(기본값 켜짐)로 소요 시간을 끄고, `log.extended`(기본값 꺼짐)는 백그라운드 작업, 즉 주기적 새로 고침과 자동 fetch도 나열합니다. 둘 다 설정 > 일반에서 다른 로그 설정 옆에 있으며, 모든 작업은 어쨌든 애플리케이션 로그에 기록됩니다(요청한 일은 `info`, 백그라운드는 `debug`). **활동 로그에 git 소요 시간 표시**(`log.git_timings`, 기본값 꺼짐)는 모든 git 호출을 나열합니다. "애플리케이션" 탭에는 호출마다 한 줄(작업, 백엔드, 왕복 시간, 이어서 libgit2 또는 프로세스 안에서 쓴 시간과 인수와 소요 시간이 붙은 각 git 프로세스, 또는 "데몬 캐시")이 들어가고, "Git 작업" 탭에는 작업마다 **git 호출: ...**, 그리고 그 결과를 보여 주는 새로 고침에 대한 **작업 후 새로 고침**(데몬의 응답부터 Log가 그것을 보여 줄 때까지의 시간을 대기, 읽기, 그리기로 나눈 것. 열면 읽기마다 한 줄이 나옵니다)이 들어갑니다. Log가 작업을 느리게 따라올 때나 한 컴퓨터에서 libgit2와 시스템 git 백엔드를 비교할 때, 이 줄들이 시간이 어디에 쓰이는지 알려 줍니다.
 
-로그 파일은 `gitpoulpi-YYYY-MM-DD.log`이고, 기본적으로 일주일, 최대 10년 보관되며(`log.retention_days`, 1~3650), GitPoulpi가 시작될 때 정리되고, `log.max_file_mb`(5 MiB)에서 회전합니다. 위치: [설정 참조](config-reference.md#log애플리케이션-로그). 스크립트에서는 실패한 명령의 `--json` 오류가 같은 정보를 `detail`에 담습니다. [CLI 참조](cli-reference.md)를 참고하세요.
+로그 파일은 `gitpoulpi-YYYY-MM-DD.log`이고, 기본적으로 일주일, 최대 10년 보관되며(`log.retention_days`, 1~3650), GitPoulpi가 시작될 때 정리되고, `log.max_file_mb`(5 MiB)에서 회전합니다. 위치: [설정 참조](config-toml.md#log애플리케이션-로그). 스크립트에서는 실패한 명령의 `--json` 오류가 같은 정보를 `detail`에 담습니다. [CLI 참조](cli-reference.md)를 참고하세요.
 
 빨간 메시지를 클릭하면 로그가 *모든 저장소*에서 해당 항목이 열린 채로 열립니다. Git 작업 목록은 세션의 것이고, 애플리케이션 탭은 프로그램의 로그를 재시작 뒤에도 유지합니다.
 
@@ -198,4 +198,4 @@ GitPoulpi는 터미널이 표시할 것이 확실한 경우에만 그래프 열�
 
 tmux, zellij, screen, herdr 안에서 무엇이 통과하는지와 추가할 설정은 [멀티플렉서](multiplexers.md)를 참고하세요.
 
-[설정 참조](config-reference.md)의 `ui.graph_renderer`와 `ui.image_protocol`을 참고하세요.
+[설정 참조](tui-toml.md#tuitoml의-ui)의 `ui.graph_renderer`와 `ui.image_protocol`을 참고하세요.

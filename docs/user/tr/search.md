@@ -93,7 +93,7 @@ bir şey de.
 `gitpoulpi search <query> [--workspace ID] [--kind K]... [--limit N]` aynısını
 yapar ve JSON yazdırır ([CLI başvurusu](cli-reference.md#çalışma-alanları-ve-arama)
 sayfasına bakın); MCP sunucusunun bir `search` aracı vardır, böylece bir ajan sizin
-bulabildiğinizi bulabilir. [Yapılandırma başvurusundaki](config-reference.md#search-çalışma-alanı-araması)
+bulabildiğinizi bulabilir. [Yapılandırma başvurusundaki](config-toml.md#search-çalışma-alanı-araması)
 `search.commit_limit`, her deponun kaç commit'inin dizinleneceğini sınırlar (`0`
 commit aramasını kapatır).
 

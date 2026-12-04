@@ -102,7 +102,7 @@ fermé reste fermé pour cette session, même d'un lancement à l'autre, jusqu'�
 paramètre.
 
 Si vous ne vous en servez jamais, désactivez-le dans **Paramètres > Général > Activer le Radar**
-(`general.radar_enabled`, voir la [référence de configuration](config-reference.md)). Désactivé, l'onglet, ses
+(`general.radar_enabled`, voir la [référence de configuration](config-toml.md#general)). Désactivé, l'onglet, ses
 commandes de palette et `Alt+R` disparaissent et GitPoulpi ne récupère plus rien pour lui. Cela s'applique
 immédiatement, sans redémarrage.
 
@@ -113,7 +113,7 @@ La liste déroulante **Périmètre** choisit quels dépôts sont interrogés :
 - un **espace de travail**, par son nom (ses dépôts, même ceux sans onglet ouvert) ;
 - **Onglets ouverts** : les dépôts ouverts en onglets de cette session ;
 - **Dossier de clonage par défaut** et **Dossier de navigation par défaut** : tous les dépôts trouvés dans le dossier
-  défini dans les [Paramètres](config-reference.md) (`repos.clone_root`, `repos.browse_root`), qu'ils aient un onglet ou non.
+  défini dans les [Paramètres](config-toml.md#repos-session) (`repos.clone_root`, `repos.browse_root`), qu'ils aient un onglet ou non.
 
 Il s'ouvre sur le dernier périmètre que vous avez choisi ici (gardé dans `radar.toml`), tant qu'il existe encore ;
 avant votre premier choix, ou quand cet espace de travail a été supprimé, sur l'espace de travail actif de la session,
@@ -340,7 +340,7 @@ Cliquez sur **Activer**, appuyez sur `Enter` sur cette ligne, appuyez sur `T`, o
 cela écrit `integrations.radar.review_requests = true` pour ce profil dans `config.toml` et
 interroge aussitôt l'hébergeur. Les autres listes (toutes les demandes ouvertes de vos espaces de noms, les tickets qui vous sont assignés,
 les brouillons, les espaces de noms) se règlent avec `gitpoulpi hosting integrations radar` ou dans les réglages du profil ; voir
-la [référence de configuration](config-reference.md) et la [référence CLI](cli-reference.md). GitHub, GitLab,
+la [référence de configuration](config-toml.md#integrationsradar-listes-à-léchelle-du-compte) et la [référence CLI](cli-reference.md). GitHub, GitLab,
 Gitea, Forgejo, Azure DevOps, Bitbucket Data Center et Gerrit répondent ; Bitbucket Cloud n'a pas de point d'accès
 à l'échelle du compte, donc ses demandes ne s'affichent que pour les dépôts liés du périmètre.
 
@@ -363,7 +363,7 @@ Comment les lignes sont placées :
 **Relire** (`e`) sur une demande des dépôts du périmètre ouvre l'onglet de ce dépôt avec la revue
 dedans. Sur une demande d'une ligne à l'échelle du compte, la façon de faire dépend de l'existence d'un clone connu et du réglage
 du profil **Demande d'un dépôt non cloné** (Paramètres > Intégrations, `review_mode`
-dans [la référence de configuration](config-reference.md)) :
+dans [la référence de configuration](config-toml.md#integrationsradar-listes-à-léchelle-du-compte)) :
 
 | Réglage | Un clone est connu | Aucun clone n'est connu |
 |---|---|---|

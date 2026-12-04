@@ -124,7 +124,7 @@ gitpoulpi lfs unlock assets/hero.psd [--remote origin] [--force]
 - **文件菜单和命令面板。**在状态窗格中右键点击已更改的文件：对普通文件是*用 LFS 跟踪：此文件* / *此扩展名*；对 LFS 文件，则根据锁的持有者显示*锁定文件（LFS）*、*解锁文件（LFS）*或*强制解锁（LFS，他人的锁）*。已加锁文件的行会显示 `被 你 锁定` / `被 <name> 锁定`。所有这些也都是命令面板中的命令（`Ctrl+P`，输入 `LFS`）：初始化、跟踪或取消跟踪某个模式、fetch、pull 或 push 对象、清理、显示锁、打开安装页面。
 - **失败的操作会自己解释原因。**如果某个 LFS 操作因 `git-lfs` 缺失而失败，对话框会带上相应提示和一个*打开安装页面*按钮。
 - **设置。***设置 > LFS*（按仓库）显示 LFS 是否已初始化，列出被跟踪的模式，并有 **在此设置 LFS**。*Git 与编码*（按仓库）中有 **Git LFS** 开关、只读的 **git-lfs 程序**行，以及**为此仓库初始化 LFS**按钮。
-- 关闭 **Git LFS**（`git.lfs_enabled = false`，参见[配置参考](config-reference.md)）会隐藏以上所有内容。git 自带的 LFS 过滤器仍会运行。
+- 关闭 **Git LFS**（`git.lfs_enabled = false`，参见[配置参考](config-toml.md#gitcredentialsssh)）会隐藏以上所有内容。git 自带的 LFS 过滤器仍会运行。
 - LFS 状态会在仓库打开后不久、每次更改之后、手动刷新时、`.gitattributes` 更改时读取一次；对使用 LFS 的仓库，还会每十秒读取一次。
 
 ## 已知限制

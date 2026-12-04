@@ -110,7 +110,7 @@ Senza un helper, GitPoulpi lo dice invece di far finta di conservarla.
 le rimuove.
 
 Lo stesso in `config.toml` (tutto il resto è nel [riferimento della
-configurazione](config-reference.md#ai-ia-integrata-disattivata-per-impostazione-predefinita)):
+configurazione](config-toml.md#ai-ia-integrata-disattivata-per-impostazione-predefinita)):
 
 ```toml
 [ai]
@@ -637,7 +637,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` non richiede alcun modello e funziona con l'IA disattivata. `ai prompt --action code_review`
 stampa il contesto effettivo come `review_context`. Le stesse quattro impostazioni sono `ai.review.*` in
-`config.toml` ([riferimento](config-reference.md#ai-ia-integrata-disattivata-per-impostazione-predefinita)).
+`config.toml` ([riferimento](config-toml.md#ai-ia-integrata-disattivata-per-impostazione-predefinita)).
 
 ## Limiti di input
 

@@ -25,7 +25,7 @@ stage_file = "z"
 ```
 
 Składnię, reguły konfliktów i ostrzeżenia opisuje
-[Opis konfiguracji](config-reference.md) w części `[keybindings]`. W skrócie:
+[Opis konfiguracji](tui-toml.md#keybindings) w części `[keybindings]`. W skrócie:
 
 - Błąd jest zgłaszany na pasku stanu, a klawisz domyślny zostaje.
 - Dwie akcje na jednym skrócie w tym samym kontekście są odrzucane.

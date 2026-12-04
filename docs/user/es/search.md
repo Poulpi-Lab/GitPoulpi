@@ -100,7 +100,7 @@ mismo e imprime JSON (consulta la
 [referencia de la CLI](cli-reference.md#espacios-de-trabajo-y-búsqueda)); el
 servidor MCP tiene una herramienta `search`, así que un agente puede encontrar lo
 que encuentras tú. `search.commit_limit` en la
-[referencia de configuración](config-reference.md#search-la-búsqueda-en-el-espacio-de-trabajo)
+[referencia de configuración](config-toml.md#search-la-búsqueda-en-el-espacio-de-trabajo)
 limita cuántos commits de cada repositorio se indexan (`0` desactiva la búsqueda
 de commits).
 

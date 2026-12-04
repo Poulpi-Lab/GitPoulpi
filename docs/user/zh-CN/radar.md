@@ -61,7 +61,7 @@ Merge 和关闭会更改托管平台，**无法在 GitPoulpi 中撤销**（对�
 
 这个标签页和仓库标签页一样可以关闭：点它的 **x**、中键点击、显示它时按 `Ctrl+W`，或用命令面板的 `Radar：关闭标签页`。主页是唯一不能关闭的标签页。关闭的标签页在本次会话中重启后仍保持关闭，直到你再次打开 Radar（`Alt+R`、`Radar：打开`，或 `+` 菜单）；它随后会回到主页之后。关闭它不会改变任何设置。
 
-如果你从来不用它，可以在 **设置 > 常规 > 启用 Radar**（`general.radar_enabled`，参见[配置参考](config-reference.md)）中关闭。关闭后，标签页、它的命令面板命令和 `Alt+R` 都会消失，GitPoulpi 也不再为它获取任何数据。立即生效，无需重启。
+如果你从来不用它，可以在 **设置 > 常规 > 启用 Radar**（`general.radar_enabled`，参见[配置参考](config-toml.md#general)）中关闭。关闭后，标签页、它的命令面板命令和 `Alt+R` 都会消失，GitPoulpi 也不再为它获取任何数据。立即生效，无需重启。
 
 ## 它覆盖什么：范围
 
@@ -69,7 +69,7 @@ Merge 和关闭会更改托管平台，**无法在 GitPoulpi 中撤销**（对�
 
 - 按名称选择的**工作空间**（它的仓库，即使没有打开标签页）；
 - **已打开的标签页**：此会话中以标签页打开的仓库。
-- **默认克隆文件夹**和**默认浏览文件夹**：在[设置](config-reference.md)（`repos.clone_root`、`repos.browse_root`）中指定的文件夹里找到的每个仓库，无论有没有打开标签页。
+- **默认克隆文件夹**和**默认浏览文件夹**：在[设置](config-toml.md#repossession)（`repos.clone_root`、`repos.browse_root`）中指定的文件夹里找到的每个仓库，无论有没有打开标签页。
 
 它会在你上次在这里选择的范围上打开（保存在 `radar.toml` 中），只要它仍然存在；在你第一次选择之前，或该工作空间已被删除时，则在会话的当前工作空间上打开，否则在已打开的标签页上。这个选择只对当前视图有效：它不会改变窗口的当前工作空间。当两个仓库的文件夹名相同时，标签中会加上父文件夹，以便区分。
 
@@ -210,7 +210,7 @@ Merge 和关闭会更改托管平台，**无法在 GitPoulpi 中撤销**（对�
 
 点击**启用**、在该行上按 `Enter`、按 `T`，或运行 *Radar：启用账户范围的评审请求…*：它会在 `config.toml` 中为该配置写入
 `integrations.radar.review_requests = true`，并立即向托管平台查询。其他列表（你的命名空间中所有未关闭的请求、指派给你的议题、草稿、命名空间）用
-`gitpoulpi hosting integrations radar` 或在该配置的设置中设置；见[配置参考](config-reference.md)和 [CLI 参考](cli-reference.md)。
+`gitpoulpi hosting integrations radar` 或在该配置的设置中设置；见[配置参考](config-toml.md#integrationsradar账户范围的列表)和 [CLI 参考](cli-reference.md)。
 GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket Data Center 和 Gerrit 会应答；Bitbucket Cloud 没有账户范围的端点，所以它的请求只显示范围内已关联的仓库。
 
 配置的**命名空间**会把它的所有列表限制在某些仓库内（设置 > 集成 > Radar：一个每行一项的文本区域，外加一个**正则表达式**复选框）。一行与仓库的完整路径相等，或是以 `/` 结尾的路径前缀时即匹配：`orbit` 保留 `orbit/products/x`，排除 `orbitx/y` 和 `training/y`。勾选该复选框后，每一行是一个正则表达式，按你输入的原样对完整路径匹配（`^orbit/(products|infra)/`）；无效的行会显示在字段下方且不会保存。留空表示不限制。
@@ -226,7 +226,7 @@ GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket Data Center 和 Ger
 ### 评审请求
 
 范围自己的仓库中的请求上，**评审**（`e`）会打开该仓库的标签页并在其中显示评审。账户范围的行上的请求，做法取决于是否已知有克隆，以及该配置的
-**未克隆仓库的请求**设置（设置 > 集成，[配置参考](config-reference.md)中的 `review_mode`）：
+**未克隆仓库的请求**设置（设置 > 集成，[配置参考](config-toml.md#integrationsradar账户范围的列表)中的 `review_mode`）：
 
 | 设置 | 已知有克隆 | 不知有克隆 |
 |---|---|---|

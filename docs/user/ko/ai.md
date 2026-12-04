@@ -50,7 +50,7 @@ GitPoulpi에서 AI를 사용하는 방법은 두 가지입니다.
 
 **API 키**는 **API 키** 행에서 `Enter`로 입력하며, `config.toml`이 아니라 시스템 자격 증명 도우미(Git Credential Manager, libsecret / `pass`, Keychain)에 `ai:<profile id>` 이름으로 저장됩니다. 도우미가 없으면 GitPoulpi는 보관하는 척하지 않고 그렇게 알려 줍니다. *설정 > SSH 및 자격 증명 > 모든 사용자 이름과 비밀번호 삭제*가 이를 제거합니다.
 
-`config.toml`에서는 다음과 같습니다(나머지 모든 내용은 [설정 참조](config-reference.md#ai-내장-ai-기본적으로-꺼짐)에 있습니다).
+`config.toml`에서는 다음과 같습니다(나머지 모든 내용은 [설정 참조](config-toml.md#ai-내장-ai-기본적으로-꺼짐)에 있습니다).
 
 ```toml
 [ai]
@@ -365,7 +365,7 @@ gitpoulpi ai review-context --repo ~/work/app --reset   # follow the global defa
 gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.md --run-in-repo no
 ```
 
-`ai review-context`는 모델이 필요 없으며 AI를 꺼도 동작합니다. `ai prompt --action code_review`는 실제 적용되는 컨텍스트를 `review_context`로 출력합니다. 같은 네 설정은 `config.toml`의 `ai.review.*`입니다([참조](config-reference.md#ai-내장-ai-기본적으로-꺼짐)).
+`ai review-context`는 모델이 필요 없으며 AI를 꺼도 동작합니다. `ai prompt --action code_review`는 실제 적용되는 컨텍스트를 `review_context`로 출력합니다. 같은 네 설정은 `config.toml`의 `ai.review.*`입니다([참조](config-toml.md#ai-내장-ai-기본적으로-꺼짐)).
 
 ## 입력 한도
 

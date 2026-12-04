@@ -96,7 +96,7 @@ continua fechada nessa sessão e entre reinícios, até você abrir o Radar de n
 o menu `+`); ela então volta logo depois de Início. Fechar a aba não muda nenhuma configuração.
 
 Se você nunca o usa, desative-o em **Configurações > Geral > Ativar o Radar**
-(`general.radar_enabled`, veja a [referência de configuração](config-reference.md)). Desativado, a aba, os
+(`general.radar_enabled`, veja a [referência de configuração](config-toml.md#general)). Desativado, a aba, os
 comandos da paleta e o `Alt+R` somem e o GitPoulpi não busca nada para ele. Vale na hora, sem reiniciar.
 
 ## O que ele cobre: o escopo
@@ -106,7 +106,7 @@ A lista suspensa **Escopo** escolhe quais repositórios são consultados:
 - um **espaço de trabalho**, pelo nome (seus repositórios, mesmo os sem aba aberta);
 - **Abas abertas**: os repositórios abertos como abas desta sessão;
 - **Pasta de clone padrão** e **Pasta de navegação padrão**: todo repositório encontrado na pasta definida nas
-  [Configurações](config-reference.md) (`repos.clone_root`, `repos.browse_root`), tenha ou não uma aba.
+  [Configurações](config-toml.md#repos-session) (`repos.clone_root`, `repos.browse_root`), tenha ou não uma aba.
 
 Ele abre no último escopo que você escolheu aqui (guardado em `radar.toml`), desde que ainda exista; antes
 da sua primeira escolha, ou quando esse espaço de trabalho foi excluído, no espaço de trabalho ativo da sessão, senão nas
@@ -319,7 +319,7 @@ Clique em **Ativar**, pressione `Enter` nessa linha, pressione `T`, ou execute `
 isso grava `integrations.radar.review_requests = true` para esse perfil no `config.toml` e
 consulta o host na hora. As outras listas (todas as solicitações abertas dos seus namespaces, issues atribuídas a você,
 rascunhos, namespaces) são definidas com `gitpoulpi hosting integrations radar` ou nas configurações do perfil; veja
-a [referência de configuração](config-reference.md) e a [referência da CLI](cli-reference.md). GitHub, GitLab,
+a [referência de configuração](config-toml.md#integrationsradar-listas-de-toda-a-conta) e a [referência da CLI](cli-reference.md). GitHub, GitLab,
 Gitea, Forgejo, Azure DevOps, Bitbucket Data Center e Gerrit respondem; o Bitbucket Cloud não tem endpoint de
 toda a conta, então suas solicitações aparecem só para os repositórios vinculados do escopo.
 
@@ -342,7 +342,7 @@ Como as linhas são colocadas:
 **Revisar** (`e`) em uma solicitação dos repositórios do próprio escopo abre a aba desse repositório com a revisão
 nela. Em uma solicitação de uma linha de toda a conta, o caminho depende de haver um clone conhecido e da
 configuração **Solicitação de um repositório não clonado** do perfil (Configurações > Integrações, `review_mode`
-na [referência de configuração](config-reference.md)):
+na [referência de configuração](config-toml.md#integrationsradar-listas-de-toda-a-conta)):
 
 | Configuração | Há um clone conhecido | Nenhum clone conhecido |
 |---|---|---|

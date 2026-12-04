@@ -102,7 +102,7 @@ credential helper (Git Credential Manager, libsecret / `pass`, Keychain) under
 stället för att låtsas spara den. *Inställningar > SSH & inloggning > Glöm alla
 användarnamn och lösenord* tar bort dem.
 
-Samma sak i `config.toml` (allt annat finns i [konfigurationsreferensen](config-reference.md#ai-inbyggd-ai-av-som-standard)):
+Samma sak i `config.toml` (allt annat finns i [konfigurationsreferensen](config-toml.md#ai-inbyggd-ai-av-som-standard)):
 
 ```toml
 [ai]
@@ -618,7 +618,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` kräver ingen modell och fungerar med AI avstängd. `ai prompt --action code_review` skriver ut
 det gällande sammanhanget som `review_context`. Samma fyra inställningar är `ai.review.*` i
-`config.toml` ([referens](config-reference.md#ai-inbyggd-ai-av-som-standard)).
+`config.toml` ([referens](config-toml.md#ai-inbyggd-ai-av-som-standard)).
 
 ## Gränser för indata
 

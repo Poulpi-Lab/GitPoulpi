@@ -87,7 +87,7 @@ veya **Geri** depo listesine döner ve `⌂` de aynısını yapar.
 
 Sekme, bir depo sekmesi gibi kapanır: **x**'i, orta tıklama, gösterilirken `Ctrl+W` veya `Radar: Sekmeyi Kapat` palet komutu ile. Kapatılamayan tek sekme Ana'dır. Kapatılan sekme, o oturum için yeniden başlatmalarda da kapalı kalır; Radar'ı yeniden açana kadar (`Alt+R`, `Radar: Aç` veya `+` menüsü). Sonra Ana'nın hemen arkasına geri döner. Kapatmak hiçbir ayarı değiştirmez.
 
-Hiç kullanmıyorsanız **Ayarlar > Genel > Radar'ı etkinleştir** (`general.radar_enabled`, bkz. [yapılandırma başvurusu](config-reference.md)) ile kapatın. Kapalıyken sekme, palet komutları ve `Alt+R` ortadan kalkar ve GitPoulpi onun için hiçbir şey getirmez. Yeniden başlatmadan, hemen uygulanır.
+Hiç kullanmıyorsanız **Ayarlar > Genel > Radar'ı etkinleştir** (`general.radar_enabled`, bkz. [yapılandırma başvurusu](config-toml.md#general)) ile kapatın. Kapalıyken sekme, palet komutları ve `Alt+R` ortadan kalkar ve GitPoulpi onun için hiçbir şey getirmez. Yeniden başlatmadan, hemen uygulanır.
 
 ## Neleri kapsar: kapsam
 
@@ -95,7 +95,7 @@ Hiç kullanmıyorsanız **Ayarlar > Genel > Radar'ı etkinleştir** (`general.ra
 
 - ada göre bir **çalışma alanı** (depoları, sekmesi açık olmayanlar dahil);
 - **Açık sekmeler**: bu oturumun sekme olarak açık depoları.
-- **Varsayılan klonlama klasörü** ve **Varsayılan gözatma klasörü**: [Ayarlar](config-reference.md)'da belirlenen klasörde bulunan her depo (`repos.clone_root`, `repos.browse_root`), sekmesi olsun ya da olmasın.
+- **Varsayılan klonlama klasörü** ve **Varsayılan gözatma klasörü**: [Ayarlar](config-toml.md#repos-session)'da belirlenen klasörde bulunan her depo (`repos.clone_root`, `repos.browse_root`), sekmesi olsun ya da olmasın.
 
 Burada seçtiğiniz son kapsamda açılır (`radar.toml` içinde tutulur), o hâlâ var olduğu sürece; ilk seçiminizden
 önce ya da o çalışma alanı silindiyse oturumun etkin çalışma alanında, o da yoksa açık sekmelerde açılır. Seçim
@@ -310,7 +310,7 @@ listelerinden hiçbiri açık değilken, listenin en üstünde onun için bir sa
 Etkinleştir...` komutunu çalıştırın: `config.toml` içinde o profil için `integrations.radar.review_requests = true`
 yazar ve hemen barındırıcıya sorar. Diğer listeler (ad alanlarınızın her açık request'i, size atanan issue'lar,
 taslaklar, ad alanları) `gitpoulpi hosting integrations radar` ile ya da profilin ayarlarında belirlenir; bkz.
-[yapılandırma başvurusu](config-reference.md) ve [CLI başvurusu](cli-reference.md). GitHub, GitLab, Gitea,
+[yapılandırma başvurusu](config-toml.md#integrationsradar-hesap-geneli-listeler) ve [CLI başvurusu](cli-reference.md). GitHub, GitLab, Gitea,
 Forgejo, Azure DevOps, Bitbucket Data Center ve Gerrit yanıt verir; Bitbucket Cloud'un hesap geneli uç noktası
 yoktur, bu yüzden request'leri yalnızca kapsamın bağlı depoları için görünür.
 
@@ -331,7 +331,7 @@ Satırların nasıl yerleştirildiği:
 
 Kapsamın kendi depolarındaki bir request'te **İncele** (`e`), o deponun sekmesini içinde incelemeyle birlikte açar.
 Hesap geneli bir satırın request'inde yol, bilinen bir klon olup olmadığına ve profilin **Klonlanmamış bir depodan
-gelen istek** ayarına (Ayarlar > Entegrasyonlar, [yapılandırma başvurusundaki](config-reference.md) `review_mode`)
+gelen istek** ayarına (Ayarlar > Entegrasyonlar, [yapılandırma başvurusundaki](config-toml.md#integrationsradar-hesap-geneli-listeler) `review_mode`)
 bağlıdır:
 
 | Ayar | Bilinen bir klon var | Bilinen klon yok |

@@ -109,7 +109,7 @@ Sans assistant, GitPoulpi le dit au lieu de faire semblant de la garder. *Param�
 SSH et identifiants > Oublier tous les noms d'utilisateur et mots de passe* les supprime.
 
 La même chose dans `config.toml` (tout le reste est dans la [référence de
-configuration](config-reference.md#ai-ia-intégrée-désactivée-par-défaut)) :
+configuration](config-toml.md#ai-ia-intégrée-désactivée-par-défaut)) :
 
 ```toml
 [ai]
@@ -572,7 +572,7 @@ gitpoulpi hosting review suggest 12 --claude-md off --context-file docs/REVIEW.m
 
 `ai review-context` ne nécessite aucun modèle et fonctionne avec l'IA désactivée. `ai prompt --action code_review`
 affiche le contexte effectif sous `review_context`. Les mêmes quatre réglages sont `ai.review.*` dans
-`config.toml` ([référence](config-reference.md#ai-ia-intégrée-désactivée-par-défaut)).
+`config.toml` ([référence](config-toml.md#ai-ia-intégrée-désactivée-par-défaut)).
 
 ## Limites d'entrée
 

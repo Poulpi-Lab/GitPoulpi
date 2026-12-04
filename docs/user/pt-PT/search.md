@@ -96,7 +96,7 @@ barra lateral. Sem uma conta ligada não há nada a encontrar, e nada a configur
 `gitpoulpi search <consulta> [--workspace ID] [--kind K]... [--limit N]` faz o mesmo
 e imprime JSON (ver a [referência da CLI](cli-reference.md#áreas-de-trabalho-e-pesquisa));
 o servidor MCP tem uma ferramenta `search`, para que um agente encontre o que você
-encontra. `search.commit_limit` nas [Definições](config-reference.md#search-a-pesquisa-na-área-de-trabalho)
+encontra. `search.commit_limit` nas [Definições](config-toml.md#search-a-pesquisa-na-área-de-trabalho)
 limita quantos commits de cada repositório são indexados (`0` desliga a pesquisa de
 commits).
 

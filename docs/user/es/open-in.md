@@ -20,7 +20,7 @@ entrada es una etiqueta y un comando.
   predeterminada. Paleta (`Ctrl+P`): `Pestaña: Abrir en…` y `Pestaña: Abrir en el predeterminado`.
   Los comandos de la paleta funcionan incluso cuando la barra de título no tiene sitio para el botón.
   Ambas teclas se pueden reasignar; consulta [Atajos de teclado](keybindings.md).
-- **Por etiqueta**: un paso `tab_open_in` de una [secuencia](config-reference.md#sequences) ejecuta la entrada
+- **Por etiqueta**: un paso `tab_open_in` de una [secuencia](config-toml.md#sequences) ejecuta la entrada
   cuya **etiqueta** nombras (`label = "VS Code"`), así que reordenar la lista nunca cambia lo que
   ejecuta. Una etiqueta desconocida detiene el paso con «ninguna entrada de Abrir en se llama ...».
   `Pestaña: Terminal aquí` (paleta) abre tu terminal en la carpeta, el antiguo botón
@@ -60,7 +60,7 @@ command = "code ${cwd}"
 ```
 
 Rara vez tendrás que escribirlo a mano: la página de Ajustes lo edita. Todas las claves están
-en la [referencia de configuración](config-reference.md).
+en la [referencia de configuración](config-toml.md#ui-en-configtoml).
 
 ### Comandos y variables
 

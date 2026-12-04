@@ -88,7 +88,7 @@ GitPoulpi가 저장소마다 이미 불러온 것(사이드바의 PULL REQUESTS�
 `gitpoulpi search <query> [--workspace ID] [--kind K]... [--limit N]`은 같은 일을 하고
 JSON을 출력합니다([CLI 참조](cli-reference.md#워크스페이스와-검색) 참고). MCP 서버에는
 `search` 도구가 있어서 에이전트도 사용자가 찾는 것을 찾을 수 있습니다.
-[설정](config-reference.md#search-워크스페이스-검색)의 `search.commit_limit`은 저장소마다
+[설정](config-toml.md#search-워크스페이스-검색)의 `search.commit_limit`은 저장소마다
 인덱싱하는 commit 수를 제한합니다(`0`이면 commit 검색을 끕니다).
 
 ## 키 바꾸기

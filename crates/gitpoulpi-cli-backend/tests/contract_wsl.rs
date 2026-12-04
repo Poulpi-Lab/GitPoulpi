@@ -68,7 +68,7 @@ fn backend() -> Option<SystemGitBackend> {
 /// Why a check cannot hold when the fixtures are made by Git for Windows and
 /// the backend is git in WSL (`None`: it runs). Each is a limitation of
 /// sharing one repository between the two sides, written down in
-/// `docs/user/config-reference.md` ("Git in WSL"), not of the runner.
+/// `docs/user/config-toml.md` ("Git in WSL"), not of the runner.
 fn cross_side(check: &str) -> Option<&'static str> {
     if cfg!(unix) {
         return None;

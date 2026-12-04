@@ -2,7 +2,7 @@
 
 # 設定リファレンス
 
-どの設定ファイルに何が入るか、ファイルの場所、値がどう決まるかを説明します。各キーの既定値と働きは、そのファイルのページにあります：[`config.toml`](config-toml.md) と [`tui.toml`](tui-toml.md)。ファイルを手で編集する必要はほとんどありません。[設定画面](settings.md)（`Ctrl+,`）が変更に合わせて書き込み、`gitpoulpi config set` でも書き込めます。
+どの設定ファイルに何が入るか、ファイルの場所、値がどう決まるかを説明します。各キーの既定値と働きは、そのファイルのページにあります：[`config.toml`](config-toml.md)、[`tui.toml`](tui-toml.md) と [`desktop.toml`](desktop-toml.md)。ファイルを手で編集する必要はほとんどありません。[設定画面](settings.md)（`Ctrl+,`）が変更に合わせて書き込み、`gitpoulpi config set` でも書き込めます。
 
 ## 2つのファイル：`config.toml` と `tui.toml`
 
@@ -19,7 +19,7 @@
 - **キーがどのファイルにあるか。** `gitpoulpi config get <key>` は（`--json` を付けると）JSON のフィールド `file` にそのファイルを表示し、`gitpoulpi config set <key> <value>` はそのファイルに書き込み、`gitpoulpi config path` は `path`（`config.toml`）と `tui_file`（`tui.toml`）を表示します。`gitpoulpi config get`、`set`、`GITPOULPI_UI_*` 変数は、キーをどちらのファイルが持っていても同じキー名（`ui.theme`）を使います。変数は引き続き両方のファイルより優先されます。
 - **インストール。** プライマリ以外のインストールの見た目は、`config.toml` のその `[installation.settings.<id>]` 項目に残ります（[`[installation]`](config-toml.md#installationこのマシンの-gitpoulpi-ごとに1項目)を参照）。
 
-デスクトップ版のインターフェースには専用の `desktop.toml` があります。
+デスクトップ版のインターフェースには専用の [`desktop.toml`](desktop-toml.md) があります。
 
 ## 保存場所と値の決まり方
 

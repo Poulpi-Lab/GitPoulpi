@@ -2,7 +2,7 @@
 
 # Référence de configuration
 
-Quel fichier de configuration contient quoi, où se trouvent les fichiers et comment une valeur est choisie. Chaque clé, sa valeur par défaut et ce qu'elle fait se trouvent sur la page de son fichier : [`config.toml`](config-toml.md) et [`tui.toml`](tui-toml.md). Vous avez
+Quel fichier de configuration contient quoi, où se trouvent les fichiers et comment une valeur est choisie. Chaque clé, sa valeur par défaut et ce qu'elle fait se trouvent sur la page de son fichier : [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) et [`desktop.toml`](desktop-toml.md). Vous avez
 rarement besoin de modifier un fichier à la main : l'[écran des Paramètres](settings.md)
 (`Ctrl+,`) les écrit au fur et à mesure de vos changements, et `gitpoulpi config set` aussi.
 
@@ -36,7 +36,7 @@ Les paramètres vivent dans deux fichiers du même dossier.
   principale reste dans son entrée `[installation.settings.<id>]` de `config.toml`
   (voir [`[installation]`](config-toml.md#installation-une-entrée-par-gitpoulpi-sur-cette-machine)).
 
-L'interface de bureau a son propre `desktop.toml`.
+L'interface de bureau a son propre [`desktop.toml`](desktop-toml.md).
 
 ## Où il se trouve, et comment une valeur est choisie
 

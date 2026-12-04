@@ -2,7 +2,7 @@
 
 # Referência de configuração
 
-Qual arquivo de configuração guarda o quê, onde ficam os arquivos e como um valor é escolhido. Cada chave, seu valor padrão e o que ela faz estão na página do seu arquivo: [`config.toml`](config-toml.md) e [`tui.toml`](tui-toml.md). Você
+Qual arquivo de configuração guarda o quê, onde ficam os arquivos e como um valor é escolhido. Cada chave, seu valor padrão e o que ela faz estão na página do seu arquivo: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) e [`desktop.toml`](desktop-toml.md). Você
 raramente precisa editar um arquivo à mão: a [tela de Configurações](settings.md)
 (`Ctrl+,`) os grava conforme você muda as coisas, e `gitpoulpi config set`
 também.
@@ -36,7 +36,7 @@ As configurações ficam em dois arquivos da mesma pasta.
   entrada `[installation.settings.<id>]` dela no `config.toml` (veja
   [`[installation]`](config-toml.md#installation-uma-entrada-por-gitpoulpi-nesta-máquina)).
 
-A interface desktop tem seu próprio `desktop.toml`.
+A interface desktop tem seu próprio [`desktop.toml`](desktop-toml.md).
 
 ## Onde fica e como um valor é escolhido
 

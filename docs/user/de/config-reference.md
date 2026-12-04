@@ -2,7 +2,7 @@
 
 # Konfigurationsreferenz
 
-Welche Konfigurationsdatei was enthält, wo die Dateien liegen und wie ein Wert gewählt wird. Jeder Schlüssel, sein Standardwert und was er bewirkt, steht auf der Seite seiner Datei: [`config.toml`](config-toml.md) und [`tui.toml`](tui-toml.md). Sie müssen
+Welche Konfigurationsdatei was enthält, wo die Dateien liegen und wie ein Wert gewählt wird. Jeder Schlüssel, sein Standardwert und was er bewirkt, steht auf der Seite seiner Datei: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) und [`desktop.toml`](desktop-toml.md). Sie müssen
 eine Datei selten von Hand bearbeiten: Der [Einstellungsbildschirm](settings.md) (`Ctrl+,`)
 schreibt sie beim Ändern, und `gitpoulpi config set` ebenfalls.
 
@@ -36,7 +36,7 @@ Die Einstellungen liegen in zwei Dateien desselben Ordners.
   bleibt in ihrem Eintrag `[installation.settings.<id>]` der `config.toml` (siehe
   [`[installation]`](config-toml.md#installation-ein-eintrag-pro-gitpoulpi-auf-diesem-rechner)).
 
-Die Desktop-Oberfläche hat ihre eigene `desktop.toml`.
+Die Desktop-Oberfläche hat ihre eigene [`desktop.toml`](desktop-toml.md).
 
 ## Wo sie liegt und wie ein Wert gewählt wird
 

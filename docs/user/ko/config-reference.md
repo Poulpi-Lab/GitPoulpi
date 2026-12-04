@@ -2,7 +2,7 @@
 
 # 설정 참조
 
-어느 설정 파일에 무엇이 들어 있는지, 파일이 어디에 있는지, 값이 어떻게 정해지는지 설명합니다. 각 키와 기본값, 그 역할은 해당 파일의 페이지에 있습니다: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md). 파일을 직접 편집해야 하는 일은
+어느 설정 파일에 무엇이 들어 있는지, 파일이 어디에 있는지, 값이 어떻게 정해지는지 설명합니다. 각 키와 기본값, 그 역할은 해당 파일의 페이지에 있습니다: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md), [`desktop.toml`](desktop-toml.md). 파일을 직접 편집해야 하는 일은
 드뭅니다. [설정 화면](settings.md)(`Ctrl+,`)이 값을 바꿀 때마다 파일에 기록하며,
 `gitpoulpi config set`도 마찬가지입니다.
 
@@ -33,7 +33,7 @@
 - **설치.** 주 설치가 아닌 설치의 모양은 `config.toml`의
   `[installation.settings.<id>]` 항목에 그대로 있습니다([`[installation]`](config-toml.md#installation-이-컴퓨터의-gitpoulpi마다-항목-하나) 참고).
 
-데스크톱 인터페이스에는 자체 `desktop.toml`이 있습니다.
+데스크톱 인터페이스에는 자체 [`desktop.toml`](desktop-toml.md)이 있습니다.
 
 ## 위치와 값이 정해지는 방식
 

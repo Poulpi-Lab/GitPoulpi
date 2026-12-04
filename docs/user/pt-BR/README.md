@@ -155,7 +155,7 @@ muitos commits, com prévia, scripts Lua e um único desfazer.
 ## Referência e ajuda
 
 28. **[Referência de configuração](config-reference.md)**: cada chave do
-    [`config.toml`](config-toml.md) e do [`tui.toml`](tui-toml.md), seu valor padrão e seu efeito, as configurações por
+    [`config.toml`](config-toml.md), do [`tui.toml`](tui-toml.md) e do [`desktop.toml`](desktop-toml.md), seu valor padrão e seu efeito, as configurações por
     repositório, as variáveis de ambiente.
 29. **[Solução de problemas e perguntas frequentes](troubleshooting.md)**: ícones, desenho do
     grafo, teclas que não chegam, daemons travados, velocidade, ponteiros do LFS.

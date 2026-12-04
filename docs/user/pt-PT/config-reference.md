@@ -2,7 +2,7 @@
 
 # Referência de configuração
 
-Que ficheiro de configuração contém o quê, onde estão os ficheiros e como é escolhido um valor. Cada chave, a sua predefinição e o que faz estão na página do seu ficheiro: [`config.toml`](config-toml.md) e [`tui.toml`](tui-toml.md). Raramente precisa de editar um ficheiro à mão: o [ecrã de Definições](settings.md)
+Que ficheiro de configuração contém o quê, onde estão os ficheiros e como é escolhido um valor. Cada chave, a sua predefinição e o que faz estão na página do seu ficheiro: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) e [`desktop.toml`](desktop-toml.md). Raramente precisa de editar um ficheiro à mão: o [ecrã de Definições](settings.md)
 (`Ctrl+,`) escreve-os à medida que altera as coisas, e `gitpoulpi config set`
 também.
 
@@ -36,7 +36,7 @@ As definições estão em dois ficheiros da mesma pasta.
   sua entrada `[installation.settings.<id>]` de `config.toml` (veja
   [`[installation]`](config-toml.md#installation-uma-entrada-por-gitpoulpi-neste-computador)).
 
-A interface de ambiente de trabalho tem o seu próprio `desktop.toml`.
+A interface de ambiente de trabalho tem o seu próprio [`desktop.toml`](desktop-toml.md).
 
 ## Onde está, e como se escolhe um valor
 

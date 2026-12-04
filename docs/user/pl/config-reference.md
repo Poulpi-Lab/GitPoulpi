@@ -2,7 +2,7 @@
 
 # Opis konfiguracji
 
-Który plik konfiguracji zawiera co, gdzie są pliki i jak wybierana jest wartość. Każdy klucz, jego wartość domyślna i działanie są na stronie jego pliku: [`config.toml`](config-toml.md) i [`tui.toml`](tui-toml.md). Rzadko
+Który plik konfiguracji zawiera co, gdzie są pliki i jak wybierana jest wartość. Każdy klucz, jego wartość domyślna i działanie są na stronie jego pliku: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) i [`desktop.toml`](desktop-toml.md). Rzadko
 trzeba edytować plik ręcznie: [ekran Ustawień](settings.md) (`Ctrl+,`) zapisuje
 je przy każdej zmianie, a robi to także `gitpoulpi config set`.
 
@@ -36,7 +36,7 @@ Ustawienia mieszkają w dwóch plikach tego samego folderu.
   `[installation.settings.<id>]` w `config.toml` (zob.
   [`[installation]`](config-toml.md#installation-jeden-wpis-na-każde-gitpoulpi-na-tym-komputerze)).
 
-Interfejs desktopowy ma własny plik `desktop.toml`.
+Interfejs desktopowy ma własny plik [`desktop.toml`](desktop-toml.md).
 
 ## Gdzie jest plik i jak wybierana jest wartość
 

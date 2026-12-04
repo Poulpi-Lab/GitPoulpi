@@ -5520,8 +5520,8 @@ undo_remote_ref_moved = "{name} en {remote} está en {actual}, no en {expected},
 undo_remote_object_missing = { git = "{object} ya no está en este repositorio (lo eliminó la recolección de basura), así que la rama o el {$tag} no se puede restaurar en el remoto con un {$push_noun}", local = "{object} ya no está en este repositorio (lo eliminó la recolección de basura), así que la rama o la {$tag} no se puede restaurar en el remoto con un {$push_noun}" }
 repo_auth_unavailable = "No se puede usar el inicio de sesión de este repositorio: {reason}"
 repo_auth_command_changed = "{path} ha cambiado desde que lo confirmaste como comando de credenciales de este repositorio. Vuelve a confirmar el comando."
-worktree_in_use = "la carpeta del worktree {path} está en uso por un programa (abierta, o es su carpeta actual): no se eliminó nada; ciérralo y vuelve a eliminar el worktree"
-worktree_folder_left = "el worktree {path} se eliminó, pero su carpeta no se pudo borrar ({reason}); cierra lo que la usa y vuelve a eliminar el worktree para borrar la carpeta"
+worktree_in_use = "un programa está usando la carpeta del worktree {path} (tiene un archivo abierto en ella o es su carpeta actual): no se eliminó nada; cierra ese programa y vuelve a eliminar el worktree"
+worktree_folder_left = "worktree {path} eliminado, pero su carpeta no se pudo borrar ({reason}); cierra lo que la esté usando y vuelve a eliminar el worktree para borrar la carpeta"
 token_command_failed = "Falló el comando de token de este repositorio."
 token_command_failed_tail = "Falló el comando de token de este repositorio: {tail}"
 token_command_failed_code = "Falló el comando de token de este repositorio (código de salida {code})."

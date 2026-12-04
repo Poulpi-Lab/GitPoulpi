@@ -6706,9 +6706,9 @@ repo_auth_unavailable = "This repository's sign-in cannot be used: {reason}"
 # context: one-line reason; {path} is a script the confirmed credential command runs
 repo_auth_command_changed = "{path} changed since you confirmed it as this repository's credential command. Confirm the command again."
 # context: one-line reason; {path} is the worktree's folder, which a program holds; nothing was changed
-worktree_in_use = "the folder of the worktree {path} is in use by a program (open, or its current folder): nothing was removed; close it and remove the worktree again"
+worktree_in_use = "a program is using the worktree folder {path} (a file open in it, or as its current folder): nothing was removed; close that program and remove the worktree again"
 # context: one-line reason; {path} is the worktree's folder, {reason} the system's error; removing the worktree again deletes the folder
-worktree_folder_left = "the worktree {path} was removed, but its folder could not be deleted ({reason}); close what uses it and remove the worktree again to delete the folder"
+worktree_folder_left = "removed worktree {path}, but its folder could not be deleted ({reason}); close whatever is using it, then remove the worktree again to delete the folder"
 # context: one-line reason; the command printed no token and said nothing
 token_command_failed = "This repository's token command failed."
 # context: one-line reason; {tail} is the end of what the command wrote to its error output

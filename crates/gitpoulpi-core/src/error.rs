@@ -218,8 +218,8 @@ pub enum Error {
     /// in it, open, or as its current folder: Windows then refuses to delete it). Nothing was
     /// saved or removed; the same request can be sent again once it is closed.
     #[error(
-        "the folder of the worktree {path} is in use by a program (open, or its current \
-         folder): nothing was removed; close it and remove the worktree again"
+        "a program is using the worktree folder {path} (a file open in it, or as its current \
+         folder): nothing was removed; close that program and remove the worktree again"
     )]
     WorktreeInUse { path: String },
 
@@ -227,8 +227,8 @@ pub enum Error {
     /// could not be deleted, even after waiting. Removing the same path again deletes what is
     /// left of the folder.
     #[error(
-        "the worktree {path} was removed, but its folder could not be deleted ({reason}); \
-         close what uses it and remove the worktree again to delete the folder"
+        "removed worktree {path}, but its folder could not be deleted ({reason}); close \
+         whatever is using it, then remove the worktree again to delete the folder"
     )]
     WorktreeFolderLeft { path: String, reason: String },
 

@@ -14,10 +14,14 @@
 //! with every request (`gitpoulpi_daemon::backend`), so a change applies to
 //! the next request without a restart.
 //!
-//! **Room for more kinds.** [`BackendKind`] and [`OperationBackend`] are
-//! enums of words, not booleans: a third implementation (git inside WSL on
-//! Windows, say) is one more variant and one more word, and every file
-//! written today keeps its meaning.
+//! **Kinds.** [`BackendKind`] and [`OperationBackend`] are enums of words,
+//! not booleans: libgit2, the installed git program, and git inside WSL
+//! (`wsl`, Windows only: one long-lived `wsl.exe` per daemon runs git in a
+//! Linux distribution, `git_backend.wsl_distro` names it, empty for WSL's
+//! default one). A config file naming `wsl` stays valid everywhere (a
+//! synced file must not break on Linux); off Windows the daemon answers
+//! such a choice with system git, and `config set` refuses to write it
+//! ([`BackendKind::unsupported_here`]).
 //!
 //! **What a choice cannot change.** The families only system git implements
 //! ([`OperationFamily::is_locked`]) always go to system git, and libgit2
@@ -41,6 +45,10 @@ config_enum! {
         /// The installed `git` program.
         #[serde(alias = "system")]
         SystemGit => "system-git",
+        /// git inside a WSL distribution (Windows only), through one
+        /// long-lived `wsl.exe` per daemon.
+        #[serde(alias = "git-in-wsl")]
+        Wsl => "wsl",
     }
 }
 
@@ -56,21 +64,39 @@ impl From<DefaultBackend> for BackendKind {
 impl BackendKind {
     /// Runs a git program (rather than a library in process): such a kind can
     /// also do the families only a git program implements
-    /// ([`OperationFamily::is_locked`]). A future kind that runs git elsewhere
-    /// (git inside WSL on Windows) answers `true` too.
+    /// ([`OperationFamily::is_locked`]): system git and git in WSL.
     pub fn is_git_program(self) -> bool {
         match self {
             BackendKind::Libgit2 => false,
-            BackendKind::SystemGit => true,
+            BackendKind::SystemGit | BackendKind::Wsl => true,
         }
     }
 
     /// The legacy `general.default_backend` / `--backend` word for this kind.
+    /// That vocabulary has no WSL word: git in WSL is a git program, so it
+    /// reads as `system` there (the daemon compares legacy words before
+    /// treating a selection as a `--backend` pin, see
+    /// `gitpoulpi_daemon::backend_for`).
     pub fn legacy(self) -> DefaultBackend {
         match self {
             BackendKind::Libgit2 => DefaultBackend::Git2,
-            BackendKind::SystemGit => DefaultBackend::System,
+            BackendKind::SystemGit | BackendKind::Wsl => DefaultBackend::System,
         }
+    }
+
+    /// Why this kind cannot run on this platform (`None`: it can). Only git
+    /// in WSL has a platform: Windows.
+    pub fn unsupported_here(self) -> Option<&'static str> {
+        (self == BackendKind::Wsl && !cfg!(windows))
+            .then_some("git in WSL is only available on Windows")
+    }
+
+    /// The kinds this platform offers (Settings lists these).
+    pub fn offered() -> impl Iterator<Item = BackendKind> {
+        BackendKind::ALL
+            .iter()
+            .copied()
+            .filter(|k| k.unsupported_here().is_none())
     }
 }
 
@@ -85,6 +111,8 @@ config_enum! {
         Libgit2 => "libgit2",
         #[serde(alias = "system")]
         SystemGit => "system-git",
+        #[serde(alias = "git-in-wsl")]
+        Wsl => "wsl",
     }
 }
 
@@ -95,7 +123,16 @@ impl OperationBackend {
             OperationBackend::Inherit => None,
             OperationBackend::Libgit2 => Some(BackendKind::Libgit2),
             OperationBackend::SystemGit => Some(BackendKind::SystemGit),
+            OperationBackend::Wsl => Some(BackendKind::Wsl),
         }
+    }
+
+    /// The choices this platform offers (Settings lists these).
+    pub fn offered() -> impl Iterator<Item = OperationBackend> {
+        OperationBackend::ALL
+            .iter()
+            .copied()
+            .filter(|c| c.forced().is_none_or(|k| k.unsupported_here().is_none()))
     }
 }
 
@@ -255,7 +292,7 @@ families! {
 }
 
 /// `[git_backend]` (and a repository's `[preferences.git_backend]`).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GitBackendConfig {
     /// Live: the main backend. `None`: `general.default_backend` (the older
@@ -264,13 +301,63 @@ pub struct GitBackendConfig {
     pub main: Option<BackendKind>,
     /// Live: per-family choices.
     pub operations: OperationBackends,
+    /// Live: the WSL distribution git in WSL runs in (`wsl --list` names);
+    /// empty: WSL's default distribution. A repository's own value wins.
+    pub wsl_distro: String,
 }
 
 impl GitBackendConfig {
     /// Nothing chosen: what a repository that never overrode anything holds.
     pub fn is_empty(&self) -> bool {
-        self.main.is_none() && self.operations == OperationBackends::default()
+        self.main.is_none()
+            && self.operations == OperationBackends::default()
+            && self.wsl_distro.is_empty()
     }
+
+    /// Whether any choice in force names git in WSL (the main backend or a
+    /// family).
+    pub fn uses_wsl(&self) -> bool {
+        self.main == Some(BackendKind::Wsl)
+            || OperationFamily::BOTH
+                .iter()
+                .any(|f| self.operations.get(*f) == OperationBackend::Wsl)
+    }
+}
+
+/// The families that read or write the index (and so its cached file
+/// metadata).
+pub const INDEX_FAMILIES: &[OperationFamily] = &[
+    OperationFamily::Status,
+    OperationFamily::Diff,
+    OperationFamily::Stage,
+    OperationFamily::Commit,
+    OperationFamily::Reset,
+    OperationFamily::Checkout,
+    OperationFamily::Stash,
+    OperationFamily::Merge,
+    OperationFamily::Rebase,
+];
+
+/// Whether the choices in force for a repository send some index families
+/// ([`INDEX_FAMILIES`]) to git in WSL and others to a Windows implementation
+/// (libgit2 or the Windows git program). Linux git and Windows git record
+/// different file metadata in the index, so each one re-reads every file the
+/// other refreshed: a repository should stay on one side. Settings warns when
+/// this is true.
+pub fn mixes_wsl(
+    global_main: BackendKind,
+    global: &OperationBackends,
+    repo: Option<&GitBackendConfig>,
+) -> bool {
+    let mut wsl = false;
+    let mut windows = false;
+    for family in INDEX_FAMILIES {
+        match backend_kind_for(*family, global_main, global, repo) {
+            BackendKind::Wsl => wsl = true,
+            _ => windows = true,
+        }
+    }
+    wsl && windows
 }
 
 /// Which kind answers `family`, from the choices in force.
@@ -312,8 +399,8 @@ mod tests {
     fn a_locked_family_follows_a_main_backend_that_runs_a_git_program() {
         assert!(!BackendKind::Libgit2.is_git_program());
         assert!(BackendKind::SystemGit.is_git_program());
-        // Whatever runs a git program can do the locked families: today only
-        // system git, so a libgit2 main still sends them there.
+        // Whatever runs a git program can do the locked families (system git,
+        // git in WSL), so only a libgit2 main sends them to system git.
         let none = OperationBackends::default();
         for main in BackendKind::ALL {
             let want = if main.is_git_program() {
@@ -326,6 +413,62 @@ mod tests {
                 want
             );
         }
+    }
+
+    #[test]
+    fn git_in_wsl_is_a_git_program_offered_only_on_windows() {
+        assert!(BackendKind::Wsl.is_git_program());
+        assert_eq!(BackendKind::Wsl.legacy(), DefaultBackend::System);
+        assert_eq!(OperationBackend::Wsl.forced(), Some(BackendKind::Wsl));
+        let offered: Vec<_> = BackendKind::offered().collect();
+        let choices: Vec<_> = OperationBackend::offered().collect();
+        if cfg!(windows) {
+            assert!(offered.contains(&BackendKind::Wsl));
+            assert!(choices.contains(&OperationBackend::Wsl));
+            assert_eq!(BackendKind::Wsl.unsupported_here(), None);
+        } else {
+            assert!(!offered.contains(&BackendKind::Wsl));
+            assert!(!choices.contains(&OperationBackend::Wsl));
+            assert!(BackendKind::Wsl.unsupported_here().is_some());
+        }
+        assert_eq!(BackendKind::SystemGit.unsupported_here(), None);
+        // A WSL main takes the locked families with it.
+        let none = OperationBackends::default();
+        assert_eq!(
+            backend_kind_for(OperationFamily::Merge, BackendKind::Wsl, &none, None),
+            BackendKind::Wsl
+        );
+    }
+
+    #[test]
+    fn mixing_wsl_with_a_windows_backend_on_index_families_is_flagged() {
+        let none = OperationBackends::default();
+        assert!(!mixes_wsl(BackendKind::Wsl, &none, None));
+        assert!(!mixes_wsl(BackendKind::Libgit2, &none, None));
+        let mut status_wsl = OperationBackends::default();
+        status_wsl.set(OperationFamily::Status, OperationBackend::Wsl);
+        assert!(mixes_wsl(BackendKind::Libgit2, &status_wsl, None));
+        // A family that does not touch the index does not count.
+        let mut log_wsl = OperationBackends::default();
+        log_wsl.set(OperationFamily::Log, OperationBackend::Wsl);
+        assert!(!mixes_wsl(BackendKind::SystemGit, &log_wsl, None));
+        // A repository's own WSL main ends the mix.
+        let repo = GitBackendConfig {
+            main: Some(BackendKind::Wsl),
+            ..Default::default()
+        };
+        assert!(!mixes_wsl(BackendKind::Libgit2, &status_wsl, Some(&repo)));
+        assert!(repo.uses_wsl());
+        assert!(!GitBackendConfig::default().uses_wsl());
+    }
+
+    #[test]
+    fn the_distro_reads() {
+        let parsed: GitBackendConfig =
+            toml::from_str("main = \"wsl\"\nwsl_distro = \"Debian\"\n").unwrap();
+        assert_eq!(parsed.main, Some(BackendKind::Wsl));
+        assert_eq!(parsed.wsl_distro, "Debian");
+        assert!(!parsed.is_empty());
     }
 
     #[test]
@@ -356,6 +499,7 @@ mod tests {
         let repo = GitBackendConfig {
             main: Some(BackendKind::Libgit2),
             operations: all_libgit2,
+            ..Default::default()
         };
         for family in OperationFamily::LOCKED {
             assert_eq!(
@@ -395,6 +539,7 @@ mod tests {
         let repo_main = GitBackendConfig {
             main: Some(Libgit2),
             operations: none,
+            ..Default::default()
         };
         assert_eq!(
             backend_kind_for(f, SystemGit, &forced_system, Some(&repo_main)),
@@ -404,6 +549,7 @@ mod tests {
         let repo_family = GitBackendConfig {
             main: Some(Libgit2),
             operations: forced_system,
+            ..Default::default()
         };
         assert_eq!(
             backend_kind_for(f, Libgit2, &forced_libgit2, Some(&repo_family)),
@@ -443,9 +589,14 @@ mod tests {
             read("git2", "system").unwrap(),
             (BackendKind::Libgit2, OperationBackend::SystemGit)
         );
+        // `wsl` reads on every platform: a synced file must not break.
+        assert_eq!(
+            read("wsl", "git-in-wsl").unwrap(),
+            (BackendKind::Wsl, OperationBackend::Wsl)
+        );
         assert!(read("mercurial", "inherit").is_err());
         assert!(read("libgit2", "maybe").is_err());
-        for kind in BackendKind::ALL {
+        for kind in BackendKind::ALL.iter().filter(|k| **k != BackendKind::Wsl) {
             assert_eq!(BackendKind::from(kind.legacy()), *kind);
         }
     }

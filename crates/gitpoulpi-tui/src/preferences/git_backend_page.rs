@@ -16,6 +16,12 @@ impl PreferencesState {
         let Some(plan) = shared::write_plan(key, value) else {
             return false;
         };
+        // Git in WSL while it cannot run here: refused, with the reason.
+        let status = gitpoulpi_cli_backend::wsl::status_cached(&self.config.git_backend.wsl_distro);
+        if let Some(why) = shared::refusal(key, value, status.as_ref()) {
+            self.message = Some(why);
+            return false;
+        }
         let shown = format!("{key} = {value}");
         self.apply_git_backend_plan(&plan, shown)
     }

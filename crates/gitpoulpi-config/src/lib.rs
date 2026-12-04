@@ -62,23 +62,24 @@ pub use repo_data::{
     LEGACY_DIR_NAME,
 };
 pub use schema::{
-    backend_kind_for, read_quantity, AutoCrlf, AutoStashMode, AvatarFallback, AvatarPlacement,
-    AvatarSources, BackendKind, BaseList, BaseOrigin, BlameSide, ColorDepth, ColumnResize,
-    CommitCountMethod, ComposerFiles, ConflictPreventionConfig, CredentialsConfig, DefaultBackend,
-    DialogGeometry, DiffLayout, DisplayUnit, EditorConfig, EditorEol, EolMode, GeneralConfig,
-    GitBackendConfig, GitConfig, GraphColorization, GraphLaneBackground, GraphRenderer,
-    GraphRowTintStrength, HostingInstance, HttpsMode, ImagePixelatedFrom, ImageProtocol,
-    ImageTextFallback, InstallationConfig, InstallationEntry, Kind, KittyKeyboard, LauncherBuild,
-    LegacyDiffViewMode, LogColumnsLayout, LogConfig, LogLevel, McpConfig, McpTls, MergeConfig,
-    OperationBackend, OperationBackends, OperationFamily, PrTerminology, PrivacyConfig, Profile,
-    PullButtonMode, PushBehavior, ReposConfig, ResolvedBases, RetentionUnit, RewriteConfig,
-    SearchConfig, SessionConfig, SidebarSectionsScope, SshConfig, StartupTab, StatusbarPosition,
-    TabDirFollow, TabsPosition, TextCursor, ToolbarAlign, ToolbarPosition, UiBefore, UiConfig,
-    UiLanguage, UpdateChannel, UpdateMode, UpdatesConfig, BASE_SOURCE_DEFAULT, BASE_SOURCE_LIST,
-    BASE_SOURCE_OWN, DEFAULT_BLAME_WIDTH, DEFAULT_COMMITS_PER_LAZY_PAGE, DEFAULT_EDITOR_TAB_SIZE,
-    DEFAULT_HOSTING_REFRESH_MINUTES, DEFAULT_INITIAL_COMMITS_IN_GRAPH, DEFAULT_LOG_RETENTION_DAYS,
-    DEFAULT_MAX_COMMITS_IN_GRAPH, DEFAULT_MERGE_SIDE_BY_SIDE_MIN_WIDTH, DEFAULT_MOUSE_SCROLL_LINES,
-    DEFAULT_SEARCH_COMMIT_LIMIT, DEFAULT_UPDATES_REPO, GRAPH_COLOR_FOLLOW_THEME,
+    backend_kind_for, mixes_wsl, read_quantity, AutoCrlf, AutoStashMode, AvatarFallback,
+    AvatarPlacement, AvatarSources, BackendKind, BaseList, BaseOrigin, BlameSide, ColorDepth,
+    ColumnResize, CommitCountMethod, ComposerFiles, ConflictPreventionConfig, CredentialsConfig,
+    DefaultBackend, DialogGeometry, DiffLayout, DisplayUnit, EditorConfig, EditorEol, EolMode,
+    GeneralConfig, GitBackendConfig, GitConfig, GraphColorization, GraphLaneBackground,
+    GraphRenderer, GraphRowTintStrength, HostingInstance, HttpsMode, ImagePixelatedFrom,
+    ImageProtocol, ImageTextFallback, InstallationConfig, InstallationEntry, Kind, KittyKeyboard,
+    LauncherBuild, LegacyDiffViewMode, LogColumnsLayout, LogConfig, LogLevel, McpConfig, McpTls,
+    MergeConfig, OperationBackend, OperationBackends, OperationFamily, PrTerminology,
+    PrivacyConfig, Profile, PullButtonMode, PushBehavior, ReposConfig, ResolvedBases,
+    RetentionUnit, RewriteConfig, SearchConfig, SessionConfig, SidebarSectionsScope, SshConfig,
+    StartupTab, StatusbarPosition, TabDirFollow, TabsPosition, TextCursor, ToolbarAlign,
+    ToolbarPosition, UiBefore, UiConfig, UiLanguage, UpdateChannel, UpdateMode, UpdatesConfig,
+    BASE_SOURCE_DEFAULT, BASE_SOURCE_LIST, BASE_SOURCE_OWN, DEFAULT_BLAME_WIDTH,
+    DEFAULT_COMMITS_PER_LAZY_PAGE, DEFAULT_EDITOR_TAB_SIZE, DEFAULT_HOSTING_REFRESH_MINUTES,
+    DEFAULT_INITIAL_COMMITS_IN_GRAPH, DEFAULT_LOG_RETENTION_DAYS, DEFAULT_MAX_COMMITS_IN_GRAPH,
+    DEFAULT_MERGE_SIDE_BY_SIDE_MIN_WIDTH, DEFAULT_MOUSE_SCROLL_LINES, DEFAULT_SEARCH_COMMIT_LIMIT,
+    DEFAULT_UPDATES_REPO, GRAPH_COLOR_FOLLOW_THEME, INDEX_FAMILIES,
     MAX_AUTO_FETCH_INTERVAL_MINUTES, MAX_BLAME_WIDTH, MAX_EDITOR_TAB_SIZE,
     MAX_HOSTING_REFRESH_MINUTES, MAX_IMAGE_VIEW_MAX_MIB, MAX_LOG_MAX_FILE_MB,
     MAX_LOG_RETENTION_DAYS, MAX_MERGE_SIDE_BY_SIDE_MIN_WIDTH, MAX_MOUSE_SCROLL_LINES,
@@ -525,6 +526,7 @@ pub fn set_in_file(path: &Path, key: &str, value: &str) -> Result<serde_json::Va
         set_keybinding_in_file(path, ctx, action, &chords)?;
         return Ok(serde_json::json!(chords));
     }
+    refuse_unsupported_backend(key, value)?;
     // The schema, not the file, decides how the string a user typed is
     // parsed -- a file that is silent about the key would otherwise leave
     // nothing to infer a type from.
@@ -545,6 +547,28 @@ pub fn set_in_file(path: &Path, key: &str, value: &str) -> Result<serde_json::Va
         },
     )?;
     config.get(key)
+}
+
+/// Refuses to write a Git backend choice this platform cannot run (git in
+/// WSL off Windows). Reading such a file stays fine (a config synced from a
+/// Windows machine), only writing it here is refused, with the reason.
+fn refuse_unsupported_backend(key: &str, value: &str) -> Result<()> {
+    let is_choice = key == "git_backend.main" || key.starts_with("git_backend.operations.");
+    if !is_choice {
+        return Ok(());
+    }
+    let word = value.trim().trim_matches('"');
+    let kind = BackendKind::ALL
+        .iter()
+        .find(|k| k.as_str() == word || (**k == BackendKind::Wsl && word == "git-in-wsl"));
+    match kind.and_then(|k| k.unsupported_here()) {
+        Some(reason) => Err(Error::BadValue {
+            key: key.to_string(),
+            value: value.to_string(),
+            expected: reason.to_string(),
+        }),
+        None => Ok(()),
+    }
 }
 
 /// Removes the dotted key `key` from the `config.toml` document at `path`

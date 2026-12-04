@@ -48,6 +48,7 @@ pub const LIVE_KEYS: &[&str] = &[
     "git_backend.operations.reword",
     "git_backend.operations.config",
     "git_backend.operations.snapshots",
+    "git_backend.wsl_distro",
     "general.initial_commits_in_graph",
     "general.lazy_load_commits_in_graph",
     "general.commits_per_lazy_page",

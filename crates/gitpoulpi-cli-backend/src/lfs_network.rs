@@ -164,13 +164,42 @@ async fn run_with_progress(
     std::fs::write(&file, b"")?;
 
     let mut cmd = git_async(root, args);
-    cmd.env("GIT_LFS_PROGRESS", &file)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped());
+    cmd.env("GIT_LFS_PROGRESS", &file);
     // Dropping this future (a canceled transfer) kills git-lfs and its
     // helpers, and removes the `lfs/tmp` files it left.
     let mut cleanup = crate::cancel_cleanup::for_command(root, args);
+    let mut cmd = match cmd {
+        crate::process::AsyncGit::Local(cmd) => cmd,
+        crate::process::AsyncGit::Remote(remote) => {
+            // Git in WSL: git-lfs writes the progress file through the
+            // mapped path; the tail reads it here as usual.
+            let mut tail = Tail::new(file.clone(), progress);
+            let run = crate::exec::remote_output(remote, None);
+            tokio::pin!(run);
+            let output = loop {
+                tokio::select! {
+                    output = &mut run => break output,
+                    _ = tokio::time::sleep(POLL_INTERVAL) => tail.poll(),
+                }
+            };
+            if let Some(cleanup) = cleanup.as_mut() {
+                cleanup.disarm();
+            }
+            let outcome = match output {
+                Ok(o) if o.status.success() => {
+                    tail.finish(default_direction);
+                    Ok(())
+                }
+                Ok(o) => Err(failed(args, String::from_utf8_lossy(&o.stderr).trim())),
+                Err(e) => Err(crate::process::spawn_failed(e)),
+            };
+            let _ = std::fs::remove_file(&file);
+            return outcome;
+        }
+    };
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
     let spawned = crate::tree_kill::spawn_guarded(&mut cmd);
     let (mut child, mut tree) = match spawned {
         Ok(pair) => pair,

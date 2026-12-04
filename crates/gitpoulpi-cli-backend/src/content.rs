@@ -150,14 +150,14 @@ pub fn lfs_local_object(repo: &RepoRef, pointer: &LfsPointer, max: u64) -> Optio
         return None;
     }
     let common = run(&repo.root, &["rev-parse", "--git-common-dir"]).ok()?;
-    let common = repo.root.join(common.trim());
+    let common = repo.root.join(crate::runner::host_path(common.trim()));
     let configured = run_lenient(&repo.root, &["config", "--get", "lfs.storage"])
         .ok()
         .filter(|(ok, _)| *ok)
         .map(|(_, v)| v.trim().to_string())
         .filter(|v| !v.is_empty());
     let storage = match configured {
-        Some(p) => common.join(p),
+        Some(p) => common.join(crate::runner::host_path(&p)),
         None => common.join("lfs"),
     };
     let file = storage

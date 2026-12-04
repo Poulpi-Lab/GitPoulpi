@@ -36,7 +36,6 @@ mod walk;
 
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 
 use gitpoulpi_core::domain::rewrite::{
     Recipe, RewriteMaps, RewriteOutcome, RewritePlan, RewriteProgressSink, RewriteRecord,
@@ -76,7 +75,7 @@ pub(super) fn git_dir(root: &Path) -> Result<PathBuf> {
         return Ok(plain);
     }
     let out = crate::process::run(root, &["rev-parse", "--absolute-git-dir"])?;
-    Ok(PathBuf::from(out.trim()))
+    Ok(crate::runner::host_path(out.trim()))
 }
 
 fn stale(detail: &str) -> Error {
@@ -156,7 +155,7 @@ pub(crate) fn apply(repo: &RepoRef, plan: &RewritePlan) -> Result<RewriteOutcome
     }
     let text = String::from_utf8_lossy(&now.stdout);
     let mut lines = text.lines();
-    let git_dir = PathBuf::from(lines.next().unwrap_or_default());
+    let git_dir = crate::runner::host_path(lines.next().unwrap_or_default());
     let current: Vec<Option<Oid>> = lines.map(|l| Oid::from_hex(l.trim())).collect();
     let dir = store::run_dir(&git_dir, &plan.run);
     let stored = store::read_plan(&dir).ok_or_else(|| stale("the preview is gone"))?;
@@ -203,7 +202,7 @@ pub(crate) fn apply(repo: &RepoRef, plan: &RewritePlan) -> Result<RewriteOutcome
     {
         let index_args = ["index-pack", "--stdin"];
         let indexed = git(root, &index_args)
-            .stdin(Stdio::from(pack))
+            .stdin(crate::exec::Pipe::File(pack))
             .output()
             .map_err(spawn_failed)?;
         if !indexed.status.success() {

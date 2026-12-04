@@ -353,7 +353,8 @@ status = "libgit2"            # absent or "inherit": the main backend
 
 | Key | Default | Values and effect |
 |---|---|---|
-| `git_backend.main` | unset (libgit2) | `libgit2` (in process, no process for most reads; it still hands what it cannot do exactly like git to the `git` program) or `system-git` (the installed `git`). The older words `git2` and `system` are accepted. |
+| `git_backend.main` | unset (libgit2) | `libgit2` (in process, no process for most reads; it still hands what it cannot do exactly like git to the `git` program), `system-git` (the installed `git`) or `wsl` (git inside a WSL distribution, Windows only, see [Git in WSL](#git-in-wsl)). The older words `git2` and `system` are accepted. |
+| `git_backend.wsl_distro` | `""` | The WSL distribution `wsl` runs git in, as `wsl --list` names it; empty: WSL's default distribution. A repository's own value wins. |
 | `git_backend.operations.repository` | `"inherit"` | Opening and creating repositories (no repository yet, so a repository's own choice does not apply). |
 | `git_backend.operations.status` | `"inherit"` | Status and the rebase state. libgit2 still uses `git` in an LFS repository and while a rebase is in progress. |
 | `git_backend.operations.log` | `"inherit"` | The Log, commit messages and stats, reflog, mailmap names. libgit2 still uses `git` for a path-filtered log. The total commit count is `log.commit_count`. |
@@ -371,18 +372,42 @@ status = "libgit2"            # absent or "inherit": the main backend
 | `git_backend.operations.config` | `"inherit"` | The repository's git config, its SSH command, remote URLs (a remote with no URL yet uses `git`). |
 | `git_backend.operations.snapshots` | `"inherit"` | The undo history's snapshots; the undo history itself tries libgit2 first whatever is chosen. |
 
-Each `git_backend.operations.*` key takes `inherit`, `libgit2` or `system-git`.
-Network operations, checkout, merge, rebase, cherry-pick and revert, stash,
-worktrees, submodules, history rewrite, Git LFS, patches, file history, patch-id
-equivalence, adding/renaming/removing remotes, conflict resolution, sparse
-checkout, ignore/attribute edits and recovery have no key: only `git` does them
-(Settings lists them grayed, with the reason). The words are an enum, not a
-switch, so another implementation can be added later without changing what an
-existing file means.
+Each `git_backend.operations.*` key takes `inherit`, `libgit2`, `system-git` or
+`wsl` (Windows only). Network operations, checkout, merge, rebase, cherry-pick
+and revert, stash, worktrees, submodules, history rewrite, Git LFS, patches, file
+history, patch-id equivalence, adding/renaming/removing remotes, conflict
+resolution, sparse checkout, ignore/attribute edits and recovery have no key: only
+a `git` program does them (Settings lists them grayed, with the reason). They use
+the main backend when it is a git program (`system-git` or `wsl`), else
+`system-git`.
+
+`gitpoulpi config set` refuses `wsl` off Windows; a file that names it (synced from
+a Windows machine) still loads, and there system git does that work. The
+`--backend` flag knows only `git2` and `system`.
 
 A repository overrides these in its `repo-state.toml` (`[preferences.git_backend]`,
 same shape). Strongest first: the repository's choice for the operation, the
 repository's `main`, the global choice for the operation, the global `main`.
+
+### Git in WSL
+
+`wsl` runs git inside a Linux distribution of the Windows Subsystem for Linux. It
+needs WSL, a distribution, and git 2.34 or newer in it; otherwise each operation
+sent there fails with a message saying what is missing, and Settings does not
+offer the choice. GitPoulpi starts one `wsl.exe` per distribution for all its git
+commands (starting `wsl.exe` costs far more than most git commands), running a
+small helper it copies to `~/.cache/gitpoulpi/` in the distribution on first use.
+
+| Topic | What happens |
+|---|---|
+| Paths | Windows paths become WSL paths and back: `C:\x` is `/mnt/c/x`, `\\wsl.localhost\<distro>\x` (or `\\wsl$\...`) is `/x` in that distribution. A repository inside another distribution, or on a network share, cannot be reached. |
+| Line endings | Git for Windows usually sets `core.autocrlf` in its own config, which git in WSL does not read. For a working tree on a Windows drive, GitPoulpi hands git in WSL the Windows `core.autocrlf` and `core.eol` as its system config, so both see the same files; your WSL `~/.gitconfig` and the repository's own config still win. |
+| File modes | On a Windows drive files show as executable to Linux; repositories made by Git for Windows have `core.filemode = false`, which git in WSL follows. A repository made by git in WSL on a Windows drive gets the same answer from git itself. |
+| One side per repository | Git for Windows and git in WSL record different file details in the index, so after one refreshes it the other re-reads every file. Keep a repository on one side: Settings and the log warn when a repository's index operations are split between the two. |
+| Worktrees | A worktree created by git in WSL records Linux paths in its `.git` file, which Windows tools cannot follow (and the other way round). |
+| Credentials | Git in WSL uses the credential helper of its own config. To share Git for Windows's Credential Manager, set in WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. A repository's own sign-in set in GitPoulpi still applies, its program paths translated. |
+| SSH | The distribution's own `ssh`, keys and agent. A key file on a Windows drive is usually refused by ssh there (its permissions look too open). |
+| Hooks, LFS, signing | Hooks run in Linux (with Linux tools); Git LFS needs `git-lfs` installed in the distribution; signing uses the distribution's `gpg` or ssh. |
 
 ## `[[integrations]]` (hosting and issue trackers)
 

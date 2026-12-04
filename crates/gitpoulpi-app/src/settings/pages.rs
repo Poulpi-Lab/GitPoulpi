@@ -448,6 +448,7 @@ pub const KEYBOARD: &[Entry] = &[
 pub const GIT_BACKEND: &[Entry] = &[
     Heading(|| msg::settings_backend::HEADING_MAIN.get()),
     Key("git_backend.main"),
+    Key("git_backend.wsl_distro"),
     Heading(|| msg::settings_backend::HEADING_BOTH.get()),
     Key("git_backend.operations.repository"),
     Key("git_backend.operations.status"),

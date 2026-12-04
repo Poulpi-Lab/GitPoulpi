@@ -37,7 +37,7 @@ const WORKDIR: &str = "gitpoulpi-rebase";
 
 fn absolute_git_dir(repo: &RepoRef) -> Result<PathBuf> {
     let out = run(&repo.root, &["rev-parse", "--absolute-git-dir"])?;
-    Ok(PathBuf::from(out.trim()))
+    Ok(crate::runner::host_path(out.trim()))
 }
 
 fn in_progress(git_dir: &Path) -> bool {

@@ -16,18 +16,32 @@
 //! [`RECHECK`], so a change in Settings (or `gitpoulpi config set`) applies to
 //! the next request without restarting the daemon.
 //!
-//! What no setting changes: the families only system git implements always
-//! go to system git, and `Git2Backend` keeps handing the cases it would get
-//! wrong (an LFS repository, commit hooks, a path filter...) to system git.
+//! What no setting changes: the families only a git program implements go
+//! to a git program (the main backend when it is one: system git or git in
+//! WSL, else system git), and `Git2Backend` keeps handing the cases it would
+//! get wrong (an LFS repository, commit hooks, a path filter...) to system
+//! git.
+//!
+//! **Git in WSL** (`BackendKind::Wsl`, Windows only) is a third slot: a
+//! `SystemGitBackend` over a `WslRunner` (`gitpoulpi_cli_backend::wsl`), one
+//! per distribution (`git_backend.wsl_distro`, a repository's own value
+//! first), made on first use and kept for the daemon's life, so one
+//! `wsl.exe` serves every request. Off Windows a `wsl` choice (a config
+//! synced from a Windows machine) is answered by system git, with one
+//! warning in the log. A repository whose index families are split between
+//! git in WSL and a Windows implementation gets one warning too (each side
+//! re-reads every file the other refreshed, see `gitpoulpi_config::mixes_wsl`).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
+use std::collections::HashSet;
+
 use gitpoulpi_cli_backend::SystemGitBackend;
 use gitpoulpi_config::{
-    backend_kind_for, BackendKind, ConfigPaths, DefaultBackend, GitBackendConfig,
+    backend_kind_for, mixes_wsl, BackendKind, ConfigPaths, DefaultBackend, GitBackendConfig,
     OperationBackends, OperationFamily, Overrides, Settings,
 };
 use gitpoulpi_core::domain::rewrite::{
@@ -56,7 +70,9 @@ pub const RECHECK: Duration = Duration::from_millis(250);
 pub fn backend_for(selection: DefaultBackend) -> Arc<dyn GitBackend> {
     let source = AmbientSource::new();
     let wanted = BackendKind::from(selection);
-    let pin = (source.global().main != wanted).then_some(wanted);
+    // Compared as legacy words: that vocabulary has no WSL word, so a WSL
+    // main reads as `system` and is not mistaken for a `--backend` pin.
+    let pin = (source.global().main.legacy() != selection).then_some(wanted);
     Arc::new(RoutedBackend::production(Arc::new(source), pin))
 }
 
@@ -73,11 +89,13 @@ pub fn backend_from_ambient_config() -> gitpoulpi_config::Result<Arc<dyn GitBack
 }
 
 /// The global Git backend choices in force.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct GlobalChoices {
     /// `Config::git_backend_main`.
     pub main: BackendKind,
     pub operations: OperationBackends,
+    /// `git_backend.wsl_distro` (empty: WSL's default distribution).
+    pub wsl_distro: String,
 }
 
 impl GlobalChoices {
@@ -85,6 +103,7 @@ impl GlobalChoices {
         Self {
             main: config.git_backend_main(),
             operations: config.git_backend.operations,
+            wsl_distro: config.git_backend.wsl_distro.clone(),
         }
     }
 }
@@ -120,11 +139,14 @@ impl FixedSource {
 
 impl RoutingSource for FixedSource {
     fn global(&self) -> GlobalChoices {
-        *self.global.lock().unwrap_or_else(|e| e.into_inner())
+        self.global
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     fn repo(&self, _repo: &RepoRef) -> Option<GitBackendConfig> {
-        *self.repo.lock().unwrap_or_else(|e| e.into_inner())
+        self.repo.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 }
 
@@ -214,7 +236,7 @@ impl AmbientSource {
             }
             cache.checked = Some(Instant::now());
         }
-        (cache.choices, cache.state_dir.clone())
+        (cache.choices.clone(), cache.state_dir.clone())
     }
 }
 
@@ -235,14 +257,14 @@ impl RoutingSource for AmbientSource {
         let mut repos = self.repos.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(cached) = repos.get(&repo.root) {
             if cached.path == path && cached.checked.elapsed() < self.recheck {
-                return cached.choices;
+                return cached.choices.clone();
             }
         }
         let now = stamp(&path);
         if let Some(cached) = repos.get_mut(&repo.root) {
             if cached.path == path && cached.stamp == now {
                 cached.checked = Instant::now();
-                return cached.choices;
+                return cached.choices.clone();
             }
         }
         let choices = gitpoulpi_session::RepoState::load(&path)
@@ -255,18 +277,29 @@ impl RoutingSource for AmbientSource {
                 checked: Instant::now(),
                 path,
                 stamp: now,
-                choices,
+                choices: choices.clone(),
             },
         );
         choices
     }
 }
 
+/// Makes the git-in-WSL backend of one distribution (empty: the default).
+pub type WslFactory = Box<dyn Fn(&str) -> Arc<dyn GitBackend> + Send + Sync>;
+
 /// A `GitBackend` that sends each operation to the implementation the Git
 /// backend settings choose for its family (see the module docs).
 pub struct RoutedBackend {
     libgit2: Arc<dyn GitBackend>,
     system: Arc<dyn GitBackend>,
+    /// Git in WSL, one backend per distribution, made on first use.
+    wsl: Mutex<HashMap<String, Arc<dyn GitBackend>>>,
+    wsl_factory: WslFactory,
+    /// Whether git in WSL can run here (Windows; or a test's factory).
+    wsl_here: bool,
+    /// What was already said once in the log: `wsl` off Windows, and the
+    /// repositories split between WSL and Windows.
+    warned: Mutex<HashSet<PathBuf>>,
     source: Arc<dyn RoutingSource>,
     /// A `--backend` the daemon was started with: the main backend,
     /// whatever the settings say.
@@ -288,11 +321,27 @@ impl RoutedBackend {
         Self {
             libgit2,
             system,
+            wsl: Mutex::new(HashMap::new()),
+            wsl_factory: Box::new(|distro| {
+                Arc::new(SystemGitBackend::with_runner(Arc::new(
+                    gitpoulpi_cli_backend::wsl::WslRunner::new(distro),
+                )))
+            }),
+            wsl_here: cfg!(windows),
+            warned: Mutex::new(HashSet::new()),
             source,
             pin,
             #[cfg(test)]
             last: Mutex::new(None),
         }
+    }
+
+    /// Git in WSL made by `factory` (tests: an in-process helper), usable on
+    /// any platform.
+    pub fn with_wsl(mut self, factory: WslFactory) -> Self {
+        self.wsl_factory = factory;
+        self.wsl_here = true;
+        self
     }
 
     /// The real pair: one `SystemGitBackend`, shared by the routing and by
@@ -305,14 +354,39 @@ impl RoutedBackend {
 
     /// Which kind answers `family` in `repo` (`None`: no repository yet).
     pub fn kind_for(&self, repo: Option<&RepoRef>, family: OperationFamily) -> BackendKind {
+        self.decide(repo, family).0
+    }
+
+    /// The kind, and for git in WSL the distribution (the repository's own
+    /// `wsl_distro`, else the global one).
+    fn decide(&self, repo: Option<&RepoRef>, family: OperationFamily) -> (BackendKind, String) {
         let global = self.source.global();
         let own = repo.and_then(|r| self.source.repo(r));
-        backend_kind_for(
-            family,
-            self.pin.unwrap_or(global.main),
-            &global.operations,
-            own.as_ref(),
-        )
+        let main = self.pin.unwrap_or(global.main);
+        let kind = backend_kind_for(family, main, &global.operations, own.as_ref());
+        if kind != BackendKind::Wsl {
+            return (kind, String::new());
+        }
+        if let Some(r) = repo {
+            if mixes_wsl(main, &global.operations, own.as_ref()) {
+                self.warn_once(
+                    r.root.clone(),
+                    "this repository's index operations are split between git in WSL and a Windows backend: each re-reads every file the other refreshed (Settings > Git backend)", // i18n-english
+                );
+            }
+        }
+        let distro = own
+            .map(|o| o.wsl_distro)
+            .filter(|d| !d.trim().is_empty())
+            .unwrap_or(global.wsl_distro);
+        (kind, distro)
+    }
+
+    fn warn_once(&self, key: PathBuf, text: &str) {
+        let mut warned = self.warned.lock().unwrap_or_else(|e| e.into_inner());
+        if warned.insert(key.clone()) {
+            tracing::warn!("{}: {text}", key.display()); // i18n-english
+        }
     }
 
     /// The main backend in force outside any repository.
@@ -320,17 +394,32 @@ impl RoutedBackend {
         self.pin.unwrap_or_else(|| self.source.global().main)
     }
 
-    fn slot(&self, kind: BackendKind) -> &dyn GitBackend {
+    fn slot(&self, kind: BackendKind, distro: &str) -> Arc<dyn GitBackend> {
         match kind {
-            BackendKind::Libgit2 => &*self.libgit2,
-            BackendKind::SystemGit => &*self.system,
+            BackendKind::Libgit2 => Arc::clone(&self.libgit2),
+            BackendKind::SystemGit => Arc::clone(&self.system),
+            BackendKind::Wsl if !self.wsl_here => {
+                self.warn_once(
+                    PathBuf::from("git_backend"),
+                    "git in WSL is only available on Windows; system git answers instead", // i18n-english
+                );
+                Arc::clone(&self.system)
+            }
+            BackendKind::Wsl => {
+                let mut map = self.wsl.lock().unwrap_or_else(|e| e.into_inner());
+                let key = distro.trim().to_string();
+                Arc::clone(
+                    map.entry(key.clone())
+                        .or_insert_with(|| (self.wsl_factory)(&key)),
+                )
+            }
         }
     }
 
-    fn route(&self, repo: Option<&RepoRef>, family: OperationFamily) -> &dyn GitBackend {
-        let kind = self.kind_for(repo, family);
+    fn route(&self, repo: Option<&RepoRef>, family: OperationFamily) -> Arc<dyn GitBackend> {
+        let (kind, distro) = self.decide(repo, family);
         self.note(family, kind);
-        self.slot(kind)
+        self.slot(kind, &distro)
     }
 
     /// Records the decision for whoever times this call
@@ -348,11 +437,11 @@ impl RoutedBackend {
 
     /// The implementation of a locked family's async call (network, LFS
     /// transfers, a rewritten push): the git program the settings point at.
-    fn sys(&self, repo: Option<&RepoRef>, family: OperationFamily) -> &dyn GitBackend {
+    fn sys(&self, repo: Option<&RepoRef>, family: OperationFamily) -> Arc<dyn GitBackend> {
         self.route(repo, family)
     }
 
-    fn pick(&self, repo: &RepoRef, family: OperationFamily) -> &dyn GitBackend {
+    fn pick(&self, repo: &RepoRef, family: OperationFamily) -> Arc<dyn GitBackend> {
         self.route(Some(repo), family)
     }
 
@@ -384,7 +473,16 @@ impl GitBackend for RoutedBackend {
     /// The main backend's name (`git2` or `system`), what `daemon status`
     /// reports.
     fn name(&self) -> &'static str {
-        self.slot(self.main()).name()
+        let main = self.main();
+        if main == BackendKind::Wsl {
+            // Without starting WSL to ask.
+            return if self.wsl_here {
+                "wsl"
+            } else {
+                self.system.name()
+            };
+        }
+        self.slot(main, "").name()
     }
     fn discover(&self, path: &Path) -> Result<DiscoveredRepo> {
         self.route(None, OperationFamily::Repository).discover(path)
@@ -723,7 +821,7 @@ impl GitBackend for RoutedBackend {
             .await
     }
     async fn clone(&self, url: &str, dest: &Path, opts: &CloneOptions) -> Result<RepoRef> {
-        GitBackend::clone(self.sys(None, OperationFamily::Network), url, dest, opts).await
+        GitBackend::clone(&*self.sys(None, OperationFamily::Network), url, dest, opts).await
     }
     async fn clone_with_progress(
         &self,

@@ -18,6 +18,7 @@ fn mixed() -> RoutedBackend {
     let source: Arc<dyn RoutingSource> = Arc::new(FixedSource::new(GlobalChoices {
         main: BackendKind::Libgit2,
         operations,
+        ..Default::default()
     }));
     RoutedBackend::production(source, None)
 }

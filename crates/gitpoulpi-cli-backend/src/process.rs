@@ -8,6 +8,9 @@ use std::sync::OnceLock;
 use gitpoulpi_core::domain::NetworkAuth;
 use gitpoulpi_core::Result;
 
+use crate::exec::{GitCommand, Pipe, RemoteCommand};
+use crate::runner::{self, GitRequest};
+
 /// `-c key=value` overrides prepended to *every* git invocation.
 ///
 /// The user's own git config must never change what this backend parses:
@@ -331,6 +334,31 @@ fn network_auth_for(repo_root: &Path) -> Option<NetworkAuth> {
     map.get(&auth_key(repo_root)).cloned()
 }
 
+/// Where [`apply_network_auth`] sets variables: a local command, or the
+/// request of a remote one.
+trait EnvTarget {
+    fn set_env(&mut self, key: &str, value: &str);
+    fn remove_env(&mut self, key: &str);
+}
+
+impl EnvTarget for Command {
+    fn set_env(&mut self, key: &str, value: &str) {
+        self.env(key, value);
+    }
+    fn remove_env(&mut self, key: &str) {
+        self.env_remove(key);
+    }
+}
+
+impl EnvTarget for RemoteCommand {
+    fn set_env(&mut self, key: &str, value: &str) {
+        RemoteCommand::env(self, OsStr::new(key), OsStr::new(value));
+    }
+    fn remove_env(&mut self, key: &str) {
+        RemoteCommand::env_remove(self, OsStr::new(key));
+    }
+}
+
 /// The one place a network command gets its credentials and ssh command, for
 /// the async commands (`git_async`) and the synchronous one (`run_network`)
 /// alike, so submodules and LFS cannot drift from fetch and push.
@@ -343,7 +371,12 @@ fn network_auth_for(repo_root: &Path) -> Option<NetworkAuth> {
 /// a command that already holds its arguments (they must come before the
 /// subcommand), so they are returned for the caller to put among the global
 /// options, see [`full_args_with`].
-fn apply_network_auth(cmd: &mut Command, repo_root: &Path) -> Vec<String> {
+///
+/// **Git in WSL** (a remote command): the same values apply; the runner
+/// rewrites the Windows paths in them (a helper program, a key file) to the
+/// distribution's (`wsl::paths::PathMap::map_command`), so a helper that is
+/// a Windows program runs through WSL's interop.
+fn apply_network_auth(cmd: &mut impl EnvTarget, repo_root: &Path) -> Vec<String> {
     let mut args = Vec::new();
     let set = |args: &mut Vec<String>, kv: String| {
         args.push("-c".to_string());
@@ -353,10 +386,10 @@ fn apply_network_auth(cmd: &mut Command, repo_root: &Path) -> Vec<String> {
         let (credential_args, prompt) = credential_settings(credential_mode());
         args.extend(credential_args.iter().map(|a| (*a).to_string()));
         if let Some(prompt) = prompt {
-            cmd.env("GIT_TERMINAL_PROMPT", prompt);
+            cmd.set_env("GIT_TERMINAL_PROMPT", prompt);
         }
         if let Some(ssh) = ssh_key_command(repo_root) {
-            cmd.env("GIT_SSH_COMMAND", ssh);
+            cmd.set_env("GIT_SSH_COMMAND", &ssh);
         }
         return args;
     };
@@ -376,19 +409,19 @@ fn apply_network_auth(cmd: &mut Command, repo_root: &Path) -> Vec<String> {
     }
     if auth.no_prompt {
         set(&mut args, "core.askPass=".to_string());
-        cmd.env("GIT_TERMINAL_PROMPT", "0");
-        cmd.env_remove("GIT_ASKPASS");
-        cmd.env_remove("SSH_ASKPASS");
+        cmd.set_env("GIT_TERMINAL_PROMPT", "0");
+        cmd.remove_env("GIT_ASKPASS");
+        cmd.remove_env("SSH_ASKPASS");
     }
     if auth.reset_extra_header {
         set(&mut args, "http.extraHeader=".to_string());
     }
     if let Some(ssh) = &auth.ssh_command {
         // Ranks above `core.sshCommand`, and replaces one the user exported.
-        cmd.env("GIT_SSH_COMMAND", ssh);
+        cmd.set_env("GIT_SSH_COMMAND", ssh);
     }
     for (name, value) in &auth.env {
-        cmd.env(name, value);
+        cmd.set_env(name, value);
     }
     args
 }
@@ -406,9 +439,31 @@ pub fn expand_home(path: &str) -> String {
     }
 }
 
+/// The request of a command for the current runner: the arguments, the
+/// working directory, the cleared variables and the forced English of a
+/// working-tree command, exactly as a local command gets them.
+fn remote_request(repo_root: &Path, full: Vec<String>, args: &[&str]) -> GitRequest {
+    let mut request = GitRequest {
+        args: full,
+        cwd: repo_root.to_path_buf(),
+        env_remove: CLEARED_ENV.iter().map(|k| (*k).to_string()).collect(),
+        ..Default::default()
+    };
+    if updates_working_tree(args) {
+        request.env.push(("LC_ALL".into(), "C".into()));
+        request.env.push(("LANGUAGE".into(), "C".into()));
+    }
+    request
+}
+
 /// Builds a `git` command that is immune to the ambient git environment.
-pub(crate) fn git(repo_root: &Path, args: &[&str]) -> Command {
+/// It runs through the current runner (`crate::runner`) when there is one.
+pub(crate) fn git(repo_root: &Path, args: &[&str]) -> GitCommand {
     count_spawn();
+    if let Some(runner) = runner::current() {
+        let request = remote_request(repo_root, full_args(args), args);
+        return GitCommand::Remote(RemoteCommand::new(runner, request));
+    }
     let mut cmd = Command::new(git_program());
     apply_git_env(&mut cmd);
     cmd.args(full_args(args).iter().map(OsStr::new));
@@ -419,12 +474,47 @@ pub(crate) fn git(repo_root: &Path, args: &[&str]) -> Command {
     if updates_working_tree(args) {
         cmd.env("LC_ALL", "C").env("LANGUAGE", "C");
     }
-    cmd
+    GitCommand::Local(cmd)
+}
+
+/// An async git command: a tokio process on this machine, or a remote one
+/// (run by `crate::exec::remote_output`).
+pub(crate) enum AsyncGit {
+    Local(tokio::process::Command),
+    Remote(RemoteCommand),
+}
+
+impl AsyncGit {
+    pub fn env(&mut self, key: &str, value: impl AsRef<OsStr>) -> &mut Self {
+        match self {
+            AsyncGit::Local(c) => {
+                c.env(key, value);
+            }
+            AsyncGit::Remote(r) => r.set_env(key, &value.as_ref().to_string_lossy()),
+        }
+        self
+    }
+}
+
+/// The network form of [`git`] for a runner: credentials as
+/// [`apply_network_auth`] says.
+fn remote_network(
+    runner: std::sync::Arc<dyn runner::GitRunner>,
+    repo_root: &Path,
+    args: &[&str],
+) -> RemoteCommand {
+    let mut remote = RemoteCommand::new(runner, remote_request(repo_root, Vec::new(), args));
+    let network_args = apply_network_auth(&mut remote, repo_root);
+    remote.request.args = full_args_with(&network_args, args);
+    remote
 }
 
 /// Async twin of [`git`], for the network operations that run on tokio.
-pub(crate) fn git_async(repo_root: &Path, args: &[&str]) -> tokio::process::Command {
+pub(crate) fn git_async(repo_root: &Path, args: &[&str]) -> AsyncGit {
     count_spawn();
+    if let Some(runner) = runner::current() {
+        return AsyncGit::Remote(remote_network(runner, repo_root, args));
+    }
     let mut cmd = tokio::process::Command::new(git_program());
     if let Some(p) = child_path() {
         cmd.env("PATH", p);
@@ -441,7 +531,7 @@ pub(crate) fn git_async(repo_root: &Path, args: &[&str]) -> tokio::process::Comm
     if updates_working_tree(args) {
         cmd.env("LC_ALL", "C").env("LANGUAGE", "C");
     }
-    cmd
+    AsyncGit::Local(cmd)
 }
 
 /// Turns a failed git invocation's stderr into an error: the typed
@@ -497,6 +587,15 @@ pub fn classify_lfs_failure(stderr: &str) -> Option<gitpoulpi_core::Error> {
 }
 
 pub(crate) fn spawn_failed(e: std::io::Error) -> gitpoulpi_core::Error {
+    // A runner that cannot run anything says why (git in WSL missing...).
+    if let Some(reason) = e
+        .get_ref()
+        .and_then(|inner| inner.downcast_ref::<runner::RunnerUnavailable>())
+    {
+        return gitpoulpi_core::Error::WslUnavailable {
+            reason: reason.0.clone(),
+        };
+    }
     gitpoulpi_core::Error::Backend(format!("failed to spawn git: {e}"))
 }
 
@@ -621,7 +720,7 @@ pub(crate) fn abort_failed(args: &[&str], out: &StatusOutput) -> gitpoulpi_core:
     }
 }
 
-fn with_env(mut cmd: Command, env: &[(&str, &str)]) -> Command {
+fn with_env(mut cmd: GitCommand, env: &[(&str, &str)]) -> GitCommand {
     for (key, value) in env {
         cmd.env(key, value);
     }
@@ -643,13 +742,13 @@ fn join_writer(writer: std::thread::JoinHandle<std::io::Result<()>>) -> Result<(
 /// anything would wait forever. The writer's result is returned for the
 /// caller to check once the exit status has been.
 fn run_piped_stdin(
-    mut cmd: Command,
+    mut cmd: GitCommand,
     input: Vec<u8>,
 ) -> Result<(Output, std::thread::JoinHandle<std::io::Result<()>>)> {
     let mut child = cmd
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stdin(Pipe::Piped)
+        .stdout(Pipe::Piped)
+        .stderr(Pipe::Piped)
         .spawn()
         .map_err(spawn_failed)?;
     let mut pipe = child.stdin.take().expect("stdin was piped");
@@ -685,6 +784,12 @@ pub fn run_in_english(repo_root: &Path, args: &[&str]) -> Result<String> {
 #[cfg(feature = "submodule")]
 pub fn run_network(repo_root: &Path, args: &[&str]) -> Result<String> {
     count_spawn();
+    if let Some(runner) = runner::current() {
+        let mut remote = remote_network(runner, repo_root, args);
+        remote.request.stdin = false;
+        let output = GitCommand::Remote(remote).output().map_err(spawn_failed)?;
+        return utf8_stdout(checked(repo_root, args, output)?.stdout);
+    }
     let mut cmd = Command::new(git_program());
     apply_git_env(&mut cmd);
     let network_args = apply_network_auth(&mut cmd, repo_root);
@@ -805,9 +910,20 @@ pub fn run_status_with_env(
 /// and every helper it started, and removes the lock files a hard kill leaves
 /// (`cancel_cleanup`). Disarmed once git has ended.
 async fn output_guarded(repo_root: &Path, args: &[&str]) -> Result<Output> {
-    let mut cmd = git_async(repo_root, args);
-    crate::tree_kill::captured(&mut cmd);
     let cleanup = crate::cancel_cleanup::for_command(repo_root, args);
+    let mut cmd = match git_async(repo_root, args) {
+        AsyncGit::Local(cmd) => cmd,
+        AsyncGit::Remote(remote) => {
+            let output = crate::exec::remote_output(remote, None)
+                .await
+                .map_err(spawn_failed)?;
+            if let Some(mut cleanup) = cleanup {
+                cleanup.disarm();
+            }
+            return Ok(output);
+        }
+    };
+    crate::tree_kill::captured(&mut cmd);
     let (child, mut guard) = crate::tree_kill::spawn_guarded(&mut cmd).map_err(spawn_failed)?;
     let output = child.wait_with_output().await.map_err(spawn_failed)?;
     guard.disarm();
@@ -861,18 +977,26 @@ pub(crate) async fn run_full_async_english(repo_root: &Path, args: &[&str]) -> R
 /// environment; otherwise git's own order applies: an exported
 /// `GIT_SSH_COMMAND`, `core.sshCommand`, an exported `GIT_SSH`, plain `ssh`.
 /// Only a connection test asks for this; no ordinary operation is verbose.
-fn verbose_ssh_command(cmd: &tokio::process::Command, repo_root: &Path) -> String {
-    let chosen = cmd
-        .as_std()
-        .get_envs()
-        .find(|(k, _)| *k == "GIT_SSH_COMMAND")
-        .and_then(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()));
+fn verbose_ssh_command(cmd: &AsyncGit, repo_root: &Path) -> String {
+    let (chosen, remote) = match cmd {
+        AsyncGit::Local(cmd) => (
+            cmd.as_std()
+                .get_envs()
+                .find(|(k, _)| *k == "GIT_SSH_COMMAND")
+                .and_then(|(_, v)| v.map(|v| v.to_string_lossy().into_owned())),
+            false,
+        ),
+        AsyncGit::Remote(r) => (r.get_env("GIT_SSH_COMMAND").map(str::to_string), true),
+    };
+    // This process's environment is not the one git in WSL runs with.
+    let exported = |name: &str| {
+        (!remote)
+            .then(|| std::env::var(name).ok())
+            .flatten()
+            .filter(|v| !v.is_empty())
+    };
     let base = chosen
-        .or_else(|| {
-            std::env::var("GIT_SSH_COMMAND")
-                .ok()
-                .filter(|v| !v.is_empty())
-        })
+        .or_else(|| exported("GIT_SSH_COMMAND"))
         .or_else(|| {
             git(repo_root, &["config", "--get", "core.sshCommand"])
                 .output()
@@ -881,12 +1005,7 @@ fn verbose_ssh_command(cmd: &tokio::process::Command, repo_root: &Path) -> Strin
                 .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
                 .filter(|v| !v.is_empty())
         })
-        .or_else(|| {
-            std::env::var("GIT_SSH")
-                .ok()
-                .filter(|v| !v.is_empty())
-                .map(|v| gitpoulpi_core::repo_config::sh_quote_path(&v))
-        })
+        .or_else(|| exported("GIT_SSH").map(|v| gitpoulpi_core::repo_config::sh_quote_path(&v)))
         .unwrap_or_else(|| "ssh".to_string());
     format!("{base} -v")
 }
@@ -904,10 +1023,19 @@ pub(crate) async fn run_full_async_with(
         let ssh = verbose_ssh_command(&cmd, repo_root);
         cmd.env("GIT_SSH_COMMAND", ssh);
     }
-    crate::tree_kill::captured(&mut cmd);
-    let (child, mut guard) = crate::tree_kill::spawn_guarded(&mut cmd).map_err(spawn_failed)?;
-    let output = child.wait_with_output().await.map_err(spawn_failed)?;
-    guard.disarm();
+    let output = match cmd {
+        AsyncGit::Remote(remote) => crate::exec::remote_output(remote, None)
+            .await
+            .map_err(spawn_failed)?,
+        AsyncGit::Local(mut cmd) => {
+            crate::tree_kill::captured(&mut cmd);
+            let (child, mut guard) =
+                crate::tree_kill::spawn_guarded(&mut cmd).map_err(spawn_failed)?;
+            let output = child.wait_with_output().await.map_err(spawn_failed)?;
+            guard.disarm();
+            output
+        }
+    };
     let status = status_of(repo_root, &output)?;
     Ok(FullOutput {
         success: status.success,
@@ -935,7 +1063,24 @@ where
 {
     use tokio::io::AsyncReadExt;
 
-    let mut cmd = git_async(repo_root, args);
+    let mut cmd = match git_async(repo_root, args) {
+        AsyncGit::Local(cmd) => cmd,
+        AsyncGit::Remote(remote) => {
+            let output = crate::exec::remote_output(remote, Some(&mut on_stderr))
+                .await
+                .map_err(spawn_failed)?;
+            if !output.status.success() {
+                let text = String::from_utf8_lossy(&output.stderr);
+                let tail = text.len().saturating_sub(4096);
+                let tail = text
+                    .char_indices()
+                    .find(|(i, _)| *i >= tail)
+                    .map_or("", |(i, _)| &text[i..]);
+                return Err(failed_with(args, output.status.code(), tail.trim()));
+            }
+            return Ok(());
+        }
+    };
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
     // Dropping this future (a canceled clone) kills git and its helpers.
     let (mut child, mut tree) = crate::tree_kill::spawn_guarded(&mut cmd).map_err(spawn_failed)?;
@@ -1027,6 +1172,9 @@ pub fn run_z_fields(repo_root: &Path, args: &[&str]) -> Result<Vec<String>> {
 /// The installed git's `(major, minor)`, asked once per process
 /// (`git --version`: `git version 2.45.2.windows.1`).
 pub(crate) fn git_version() -> Option<(u32, u32)> {
+    if let Some(runner) = runner::current() {
+        return runner.git_version();
+    }
     static VERSION: OnceLock<Option<(u32, u32)>> = OnceLock::new();
     *VERSION.get_or_init(|| {
         run(Path::new("."), &["--version"])
@@ -1070,9 +1218,9 @@ pub(crate) fn cat_file_batch_capped(
         return Ok(out);
     }
     let mut child = git(repo_root, &["cat-file", "--batch"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stdin(Pipe::Piped)
+        .stdout(Pipe::Piped)
+        .stderr(Pipe::Null)
         .spawn()
         .map_err(spawn_failed)?;
     let mut stdin = child.stdin.take().expect("stdin was piped");
@@ -1131,9 +1279,9 @@ pub(crate) fn cat_file_batch_lenient(
         return out;
     }
     let Ok(mut child) = git(repo_root, &["cat-file", "--batch"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stdin(Pipe::Piped)
+        .stdout(Pipe::Piped)
+        .stderr(Pipe::Null)
         .spawn()
     else {
         return vec![None; specs.len()];

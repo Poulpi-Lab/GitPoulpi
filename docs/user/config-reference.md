@@ -397,6 +397,10 @@ sent there fails with a message saying what is missing, and Settings does not
 offer the choice. GitPoulpi starts one `wsl.exe` per distribution for all its git
 commands (starting `wsl.exe` costs far more than most git commands), running a
 small helper it copies to `~/.cache/gitpoulpi/` in the distribution on first use.
+WSL 1 and WSL 2 distributions both work: GitPoulpi only talks to `wsl.exe`. For a
+repository on a Windows drive, WSL 1 is usually the faster of the two for git (it
+reads the drive directly, where WSL 2 goes through a file-sharing layer); for a
+repository inside the distribution's own file system, WSL 2 is.
 
 | Topic | What happens |
 |---|---|
@@ -404,7 +408,10 @@ small helper it copies to `~/.cache/gitpoulpi/` in the distribution on first use
 | Line endings | Git for Windows usually sets `core.autocrlf` in its own config, which git in WSL does not read. For a working tree on a Windows drive, GitPoulpi hands git in WSL the Windows `core.autocrlf` and `core.eol` as its system config, so both see the same files; your WSL `~/.gitconfig` and the repository's own config still win. |
 | File modes | On a Windows drive files show as executable to Linux; repositories made by Git for Windows have `core.filemode = false`, which git in WSL follows. A repository made by git in WSL on a Windows drive gets the same answer from git itself. |
 | One side per repository | Git for Windows and git in WSL record different file details in the index, so after one refreshes it the other re-reads every file. Keep a repository on one side: Settings and the log warn when a repository's index operations are split between the two. |
+| Remotes and config | Values written to the repository's config keep their spelling, so Windows tools can still use them: a remote added as `C:\x\repo.git` stays so, and git in WSL reaches it through a URL rewrite GitPoulpi hands it for each network command (Git LFS's `file:///C:/...` form too). Other config values holding Windows paths (a credential helper or hook command, a signing key, an `lfs.url`) are not translated. |
+| Index refresh | Before the commands that trust the index's file details without checking them (`reset`, `read-tree`, `sparse-checkout`), GitPoulpi refreshes the index for git in WSL, so details Git for Windows recorded do not make it refuse a file as modified. |
 | Worktrees | A worktree created by git in WSL records Linux paths in its `.git` file, which Windows tools cannot follow (and the other way round). |
+| Reftable | A repository using the reftable format needs git 2.45 or newer in the distribution. |
 | Credentials | Git in WSL uses the credential helper of its own config. To share Git for Windows's Credential Manager, set in WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. A repository's own sign-in set in GitPoulpi still applies, its program paths translated. |
 | SSH | The distribution's own `ssh`, keys and agent. A key file on a Windows drive is usually refused by ssh there (its permissions look too open). |
 | Hooks, LFS, signing | Hooks run in Linux (with Linux tools); Git LFS needs `git-lfs` installed in the distribution; signing uses the distribution's `gpg` or ssh. |

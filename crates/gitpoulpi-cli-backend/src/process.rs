@@ -676,11 +676,15 @@ impl AsyncGit {
 
 /// Commands that trust the index's file details without refreshing them
 /// first (`reset --keep`/`--merge` and `read-tree -m -u` refuse an entry
-/// whose details changed: "not uptodate"). Under a runner the index may
+/// whose details changed: "not uptodate"; `sparse-checkout` keeps such a
+/// file as if it were modified). Under a runner the index may
 /// hold the details another git recorded (Git for Windows and git in WSL
 /// see different ones for the same file), so it is refreshed before them.
 fn needs_fresh_index(args: &[&str]) -> bool {
-    matches!(args.first().copied(), Some("reset" | "read-tree"))
+    matches!(
+        args.first().copied(),
+        Some("reset" | "read-tree" | "sparse-checkout")
+    )
 }
 
 /// `git update-index -q --refresh` through `runner`: records the file
@@ -723,9 +727,15 @@ fn windows_remote_urls(runner: &std::sync::Arc<dyn GitRunner>, repo_root: &Path)
         let Ok(mapped) = runner.to_git_path(Path::new(url)) else {
             continue;
         };
-        let pair = format!("url.{mapped}.insteadOf={url}");
-        if !out.contains(&pair) {
-            out.push(pair);
+        // Git LFS turns a local path into a `file:///C:/...` URL first.
+        let file_url = format!("file:///{}", url.replace('\\', "/"));
+        for pair in [
+            format!("url.{mapped}.insteadOf={url}"),
+            format!("url.file://{mapped}.insteadOf={file_url}"),
+        ] {
+            if !out.contains(&pair) {
+                out.push(pair);
+            }
         }
     }
     out.into_iter()

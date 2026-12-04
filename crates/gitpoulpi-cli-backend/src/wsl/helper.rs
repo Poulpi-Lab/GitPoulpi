@@ -24,6 +24,7 @@ use super::frame;
 
 extern "C" {
     fn kill(pid: i32, sig: i32) -> i32;
+    fn setsid() -> i32;
 }
 
 const SIGTERM: i32 = 15;
@@ -153,8 +154,21 @@ fn start(out: &Out, table: &Table, id: u32, req: frame::Spawn) {
     cmd.args(&req.args)
         .stdin(pipe(req.stdin))
         .stdout(pipe(req.stdout))
-        .stderr(pipe(req.stderr))
-        .process_group(0);
+        .stderr(pipe(req.stderr));
+    // Its own session: it leads a process group (`signal_group` stops the
+    // whole tree) and has no controlling terminal, so a credential or
+    // host-key prompt fails at once instead of waiting on a terminal
+    // nobody reads (a background group reading it is stopped forever).
+    // SAFETY: `setsid` is async-signal-safe, the only call between fork
+    // and exec.
+    unsafe {
+        cmd.pre_exec(|| {
+            if setsid() < 0 {
+                return Err(io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
     if !req.cwd.is_empty() {
         cmd.current_dir(&req.cwd);
     }

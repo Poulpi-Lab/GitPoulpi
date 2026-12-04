@@ -185,15 +185,36 @@ impl PathMap {
     /// mapped as in a command ([`Self::map_command`]: a credential helper, an
     /// ssh command), except a `url.<base>.insteadOf` value: the remote URL as
     /// the repository's config spells it, which must stay as it is to match.
+    ///
+    /// The values `git config` and `git remote` write stay as given (a remote
+    /// URL, a config value): the repository's config is shared with the
+    /// Windows side, which cannot follow a `/mnt/c/...` path; a remote URL
+    /// that is a Windows path reaches git in WSL as a URL rewrite instead.
+    /// A `--file` of `git config` is still mapped.
     pub fn map_args(&self, args: &[String]) -> Result<Vec<String>, String> {
         let mut out = Vec::with_capacity(args.len());
         let mut message_next = false;
         let mut config_next = false;
+        let mut command: Option<&str> = None;
+        let mut file_next = false;
         for arg in args {
             if message_next {
                 out.push(arg.clone());
                 message_next = false;
                 continue;
+            }
+            if matches!(command, Some("config" | "remote")) {
+                let keep = !file_next && !arg.starts_with('-');
+                file_next = arg == "-f" || arg == "--file";
+                out.push(if keep {
+                    arg.clone()
+                } else {
+                    self.map_arg(arg)?
+                });
+                continue;
+            }
+            if command.is_none() && !config_next && !arg.starts_with('-') {
+                command = Some(arg.as_str());
             }
             if config_next {
                 config_next = false;
@@ -476,6 +497,34 @@ mod tests {
             m.map_args(&args).unwrap()[1],
             r#"credential.helper=!"/mnt/c/h.exe""#
         );
+        // What git config and git remote write keeps its spelling; a config
+        // file is still mapped.
+        let args: Vec<String> = [
+            "--no-pager",
+            "-c",
+            "core.quotePath=false",
+            "config",
+            "--file",
+            r"C:\m",
+            "remote.o.url",
+            r"C:\r.git",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let mapped = m.map_args(&args).unwrap();
+        assert_eq!(mapped[5], "/mnt/c/m");
+        assert_eq!(mapped[7], r"C:\r.git");
+        let args: Vec<String> = ["remote", "add", "o", r"C:\r.git"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(m.map_args(&args).unwrap()[3], r"C:\r.git");
+        let args: Vec<String> = ["clone", r"C:\r.git"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(m.map_args(&args).unwrap()[1], "/mnt/c/r.git");
         // A URL rewrite keeps the config's spelling to match it.
         let rewrite = r"url./mnt/c/r.git.insteadOf=C:\r.git";
         let args: Vec<String> = ["-c", rewrite, "push"]

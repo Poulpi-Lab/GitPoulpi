@@ -59,7 +59,9 @@ its typed errors exist once.
   (`cli-backend/src/wsl/helper_main.rs`, standard library only) which reads
   binary frames (`wsl/frame.rs`: `SPAWN` with argv, cwd, env, pipes; `STDIN`,
   `STDIN_CLOSE`, `KILL`; back `STDOUT`, `STDERR`, `EXIT`, `SPAWN_ERROR`) and
-  runs each git in its own process group, concurrently. A broken pipe fails the
+  runs each git in its own session (`setsid`: a process group to kill, and no
+  controlling terminal, so a prompt fails instead of stopping the process),
+  concurrently. A broken pipe fails the
   waiting calls and the next command starts a new `wsl.exe` (a failed start is
   retried after 5 s); when the daemon ends the pipe closes and the helper kills
   what still runs.
@@ -74,7 +76,9 @@ its typed errors exist once.
   once with `wslpath -u C:\`), `\\wsl.localhost\<distro>\x` / `\\wsl$\...` <->
   `/x`; another distribution or a share is `WslUnavailableReason::PathUnreachable`.
   Arguments are mapped only when an argument is wholly an absolute Windows path
-  (or `--opt=<path>`), never the value after `-m`; `-c key=value` values and
+  (or `--opt=<path>`), never the value after `-m` nor the values `git config`
+  and `git remote` write (the config is shared with Windows tools; a `--file`
+  is still mapped); `-c key=value` values (except a `url.*.insteadOf`) and
   variables have the Windows paths inside them mapped (a helper program, a key
   file, `GIT_INDEX_FILE`, the rebase todo). Paths git prints are mapped back
   where the backend parses them (`runner::host_path`: `rev-parse` dirs,
@@ -87,7 +91,13 @@ its typed errors exist once.
   config still win and both gits see the same files. The index records
   different stat data on each side, so a repository split between WSL and a
   Windows kind re-hashes every file on each switch: `gitpoulpi_config::mixes_wsl`
-  drives a Settings warning and one log warning per repository. Hooks run in
+  drives a Settings warning and one log warning per repository; and the commands
+  that trust those details without a refresh (`reset --keep`, `read-tree -m -u`,
+  `sparse-checkout`) refuse files as "not uptodate", so `process::git` runs
+  `update-index -q --refresh` before them under a runner. A remote URL that is
+  a Windows path would be read as an ssh host (`C:`): every network command gets
+  `-c url.<WSL path>.insteadOf=<Windows path>` (and the `file:///C:/` form Git
+  LFS derives) for each such `remote.*.url`/`pushurl` (`windows_remote_urls`). Hooks run in
   Linux, LFS needs `git-lfs` in the distribution (the probe goes through the
   runner), SSH uses the distribution's keys and agent.
 - **Errors** are typed: `Error::WslUnavailable { reason }` (not installed, no
@@ -98,8 +108,11 @@ its typed errors exist once.
 - **Tests**: `crates/gitpoulpi-cli-backend/tests/contract_wsl.rs` runs the whole
   contract suite through the runner: on Linux/macOS over the real helper loop
   served in process (no path translation), on Windows against real WSL when
-  `GITPOULPI_TEST_WSL` is set. Path mapping, framing and detection parsers have
-  unit tests on every platform.
+  `GITPOULPI_TEST_WSL` is set (the fixtures are made by Git for Windows, so
+  that run also covers sharing a repository between the two sides; the checks
+  a shared repository cannot pass are skipped with their reason, `cross_side`).
+  Path mapping, framing and detection parsers have unit tests on every
+  platform.
 
 ## Capability matrix (`Git2Backend`)
 

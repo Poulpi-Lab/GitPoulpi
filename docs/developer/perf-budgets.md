@@ -245,13 +245,26 @@ Release, 2026-12-04, Linux, load average 9-25 (other builds running; the spread 
 | commit on the newest tip | 80-81 | 46-106 | 88-89 | 49-166 | 12 / 12 |
 | commit under other branches | 81-120 | 78-120 (full) | 80-102 | 78-303 (full) | 11 / 11 |
 
+Windows 11 VM (8 cores, Git for Windows 2.56, starting a process costs 40-60 ms there), same build and method, two rounds, ms (processes: system backend):
+
+| action | git2 before | git2 after | system before | system after | system processes before / after |
+|---|---|---|---|---|---|
+| delete local branch | 265-337 | 115-123 | 734-986 | 543-583 | 24 / 10 |
+| delete remote branch | 388-403 | 177-335 | 725-788 | 664-825 | 34 / 10-32 |
+| push | 242-264 | 170-174 | 675-755 | 671-707 | 23-31 / 15-20 |
+| fast-forward | 244-277 | 378-387 (full) | 717-843 | 649-816 | 31-33 / 30-32 |
+| commit on the newest tip | 301-386 | 274-314 | 665-727 | 661-838 | 11-22 / 22-23 |
+| commit under other branches | 335-377 | 393-489 (full) | 714-731 | 640-952 (full) | 23 / 11 |
+
+The process counts move with the number of refreshes a run happened to start (a poll landing in the window adds one: 10-12 processes); the times on this machine are dominated by process starts, which the targeted Log does not remove for the system backend's other reads.
+
 What is left, and why:
 
 - **A commit is put on top, but the whole Log still crosses the wire.** Traced (`BENCH_TRACE=1`): the daemon's Log read is 19-22 ms (was 55-72 ms: the walk is gone; what remains is reading the refs, writing 1.5 MB of JSON), then about 25 ms go to sending it and parsing it in the link. A delta answer (the new nodes and the held answer's etag) would remove that; the client would also need another way to hash the Log (`read_hashes`), so it is left for later.
 - **A commit under other branches** (`main` with `ahead` and `behind` growing from it) is not on top of the Log: git and libgit2 both show it after those branches' commits, so it is a full walk, by design.
 - **A fast-forward on libgit2** is a full walk here: the moved branch is written as a loose ref after a `gc`, libgit2 lists loose refs before packed ones, so the tips reach its heap in another order, which is only proven harmless when no two tips share a date. System git lists refs by name: the same fast-forward is answered unchanged (21 ms Log read).
 - **The kept `cat-file` saves one process per refresh** on the system backend (the peel in the branch list). The other reads of a refresh (`for-each-ref`, `status`, `ls-files -u`, `log`) have no stdin protocol that keeps their answer fresh, and `check-attr` / `check-ignore` cache the `.gitattributes` / `.gitignore` they read, so they are not kept.
-- **Windows** was not measured on 2026-12-04 (the Windows test machine was unavailable); the kept reader's lock checks there (edit, rename, delete a file, checkout, `git gc`, worktree removal while it runs) are still to run.
+- **Locks on Windows** (Git for Windows 2.56, a kept `cat-file --batch-command` started in the common git dir and holding a pack mapped by a read, 2026-12-04): editing, renaming and deleting a working tree file, a checkout, a commit, `git gc --prune=now` (the mapped pack was deleted and replaced; the kept process went on answering from the new one) and `git worktree remove` of a linked worktree all succeeded while it ran. GitPoulpi stops it before its own mutations anyway (`kept::hold`), so only an outside operation within 10 s of a read can meet it.
 
 ## Trap: keep-alive pins in a packed repository (system backend)
 

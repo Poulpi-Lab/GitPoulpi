@@ -143,3 +143,45 @@ fn home_and_end_move_the_palettes_list_and_typing_goes_to_the_first_match(cx: &m
         "Home and End left the text alone"
     );
 }
+
+fn dialog_open(cx: &mut TestAppContext, window: AnyWindowHandle) -> bool {
+    use gpui_kit::component::WindowExt as _;
+    cx.update_window(window, |_, w, cx| w.has_active_dialog(cx))
+        .unwrap()
+}
+
+fn status_text(cx: &mut TestAppContext) -> Option<String> {
+    cx.update(|cx| gitpoulpi_desktop::commands::status::current(cx).map(|s| s.to_string()))
+}
+
+/// Enter with nothing matching closes the palette and says "no matching command" in the status line (the
+/// terminal UI's palette); the theme picker says "no matching theme" the same way (its `commit`).
+#[gpui_kit::test]
+fn enter_with_no_match_closes_the_palette_with_a_message(cx: &mut TestAppContext) {
+    let (window, _dir, _repo) = setup(cx);
+    press(cx, window, "ctrl-p");
+    assert!(dialog_open(cx, window));
+    cx.simulate_input(window, "qqqzzzxxx");
+    let p = cx.update(|cx| picker::current(cx).unwrap());
+    assert_eq!(p.read_with(cx, |p, _| p.rows().len()), 0);
+    press(cx, window, "enter");
+    assert!(!dialog_open(cx, window), "the palette closed");
+    assert_eq!(
+        status_text(cx).as_deref(),
+        Some(gitpoulpi_i18n::msg::palette::NO_MATCH_STATUS.get())
+    );
+
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::commands::palette::open_theme_picker(w, cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(dialog_open(cx, window));
+    cx.simulate_input(window, "qqqzzzxxx");
+    press(cx, window, "enter");
+    assert!(!dialog_open(cx, window), "the theme picker closed");
+    assert_eq!(
+        status_text(cx).as_deref(),
+        Some(gitpoulpi_i18n::msg::input::NO_MATCHING_THEME.get())
+    );
+}

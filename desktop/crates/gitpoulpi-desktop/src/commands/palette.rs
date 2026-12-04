@@ -215,8 +215,10 @@ fn row_value(row: &PickRow) -> String {
 
 /// Opens a picker whose highlighted row is shown live (the terminal UI's theme, language and graph colour
 /// pickers): Esc, the cross or a click away put back what was in force.
+/// Enter with nothing matching closes it with `no_match` in the status line, as the terminal UI's `commit`.
 fn open_previewing(
     title: &str,
+    no_match: &str,
     provider: Provider,
     preview: picker::PreviewFn,
     restore: picker::RestoreFn,
@@ -224,7 +226,11 @@ fn open_previewing(
     cx: &mut App,
 ) {
     let picker = picker::open(window, cx, simple_texts(title, title), provider);
-    picker.update(cx, |p, cx| p.set_preview(preview, restore, cx));
+    let no_match = no_match.to_string();
+    picker.update(cx, |p, cx| {
+        p.set_preview(preview, restore, cx);
+        p.close_on_no_match(no_match);
+    });
 }
 
 pub fn open_theme_picker(window: &mut Window, cx: &mut App) {
@@ -234,7 +240,8 @@ pub fn open_theme_picker(window: &mut Window, cx: &mut App) {
         crate::app::preview_theme(&row_value(row), cx);
     });
     let restore: picker::RestoreFn = Rc::new(crate::app::restore_theme);
-    open_previewing(title, provider, preview, restore, window, cx);
+    let none = msg::input::NO_MATCHING_THEME.get();
+    open_previewing(title, none, provider, preview, restore, window, cx);
 }
 
 pub fn open_language_picker(window: &mut Window, cx: &mut App) {
@@ -246,7 +253,8 @@ pub fn open_language_picker(window: &mut Window, cx: &mut App) {
         }
     });
     let restore: picker::RestoreFn = Rc::new(crate::app::restore_language);
-    open_previewing(title, provider, preview, restore, window, cx);
+    let none = msg::input::NO_MATCHING_LANGUAGE.get();
+    open_previewing(title, none, provider, preview, restore, window, cx);
 }
 
 pub fn open_lane_picker(window: &mut Window, cx: &mut App) {
@@ -257,7 +265,8 @@ pub fn open_lane_picker(window: &mut Window, cx: &mut App) {
         crate::app::preview_lane_theme((!slug.is_empty()).then_some(slug.as_str()), cx);
     });
     let restore: picker::RestoreFn = Rc::new(crate::app::restore_lane_theme);
-    open_previewing(title, provider, preview, restore, window, cx);
+    let none = msg::overlays::NO_MATCHING_GRAPH_COLOR_THEME.get();
+    open_previewing(title, none, provider, preview, restore, window, cx);
 }
 
 #[cfg(test)]

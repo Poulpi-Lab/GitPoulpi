@@ -3,7 +3,8 @@
 //!
 //! Keyboard: type to filter (the highlight goes to the first match), Up / Down / PageUp / PageDown /
 //! Home / End move (the terminal UI's `popup_list::nav`: Home and End are the list's, not the field's),
-//! Enter runs, Escape (or the close button) closes. A row can be dimmed: it still runs, but its reason is shown under the list.
+//! Enter runs (with nothing matching, the palette and the theme, language and graph colour pickers close and
+//! say so, as in the terminal UI), Escape (or the close button) closes. A row can be dimmed: it still runs, but its reason is shown under the list.
 
 use super::dialog_badges::NavSpot as _;
 use crate::movable::{FrameFill as _, Movable as _};
@@ -116,6 +117,9 @@ pub struct Picker {
     previewing: bool,
     /// A row was chosen: closing keeps what it did.
     chosen: bool,
+    /// Enter with no row closes the picker and puts this in the status line (the terminal UI's palette:
+    /// "no matching command"); without it such an Enter does nothing.
+    no_match: Option<SharedString>,
     _subs: Vec<Subscription>,
 }
 
@@ -155,6 +159,7 @@ impl Picker {
             preview: None,
             previewing: false,
             chosen: false,
+            no_match: None,
             _subs: subs,
         };
         this.refresh(cx);
@@ -232,6 +237,13 @@ impl Picker {
     /// Marks this picker as the command palette.
     pub fn mark_palette(&mut self) {
         self.palette = true;
+        self.no_match = Some(gitpoulpi_i18n::msg::palette::NO_MATCH_STATUS.get().into());
+    }
+
+    /// Enter with no matching row closes the picker with `text` in the status line, as the terminal UI's
+    /// pickers do.
+    pub fn close_on_no_match(&mut self, text: impl Into<SharedString>) {
+        self.no_match = Some(text.into());
     }
 
     /// Whether this is the command palette.
@@ -306,6 +318,13 @@ impl Picker {
 
     fn choose(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Some(row) = self.rows.get(ix) else {
+            // Nothing matches: the terminal UI closes and says so (a preview is put back, as on Esc).
+            if self.rows.is_empty() {
+                if let Some(text) = self.no_match.clone() {
+                    cx.emit(Chosen);
+                    super::status::set(cx, text);
+                }
+            }
             return;
         };
         let run = row.run.clone();

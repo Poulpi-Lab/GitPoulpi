@@ -150,8 +150,8 @@ fn the_all_lists_have_the_pinned_lengths() {
     assert_eq!(PullButtonMode::ALL.len(), 3);
     assert_eq!(PushBehavior::ALL.len(), 2);
     assert_eq!(RetentionUnit::ALL.len(), 5);
-    assert_eq!(BackendKind::ALL.len(), 2);
-    assert_eq!(OperationBackend::ALL.len(), 3);
+    assert_eq!(BackendKind::ALL.len(), 3);
+    assert_eq!(OperationBackend::ALL.len(), 4);
     assert_eq!(Scope::ALL.len(), 3);
     assert_eq!(PauseMode::ALL.len(), 3);
 }

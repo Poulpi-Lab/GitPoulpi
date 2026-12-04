@@ -143,6 +143,9 @@ push_behavior = "direct"
 push_group_preflight = true
 merge_fast_forward = "never"
 
+[git_backend]
+wsl_distro = ""
+
 [git_backend.operations]
 repository = "inherit"
 status = "inherit"

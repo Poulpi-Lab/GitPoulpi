@@ -526,11 +526,21 @@ impl RightPanel {
         if !self.shows_working_changes() {
             return self.say(msg::input::SELECT_FILE_STATUS_OR_COMMIT.get(), cx);
         }
-        match self.commit_blocker(cx) {
-            None => self.commit(window, cx),
-            Some(why) => {
+        match self.readiness(cx) {
+            Ok(()) => self.commit(window, cx),
+            Err(why) => {
                 self.focus_summary(window, cx);
-                self.say(why, cx);
+                // Missing staged files is said as is; else the shortcut that commits from the field.
+                if why == msg::composer::NEED_STAGED {
+                    self.say(why.get(), cx);
+                } else {
+                    let key = gitpoulpi_app::keymap::current()
+                        .shown_labels(gitpoulpi_app::keymap::Action::ComposerCommit)
+                        .into_iter()
+                        .next()
+                        .unwrap_or_default();
+                    self.say(msg::input::commit_now_hint(key), cx);
+                }
             }
         }
     }

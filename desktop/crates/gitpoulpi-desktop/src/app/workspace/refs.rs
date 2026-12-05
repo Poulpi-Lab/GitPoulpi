@@ -54,7 +54,13 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let snap = self.snapshot(cx);
-        let selected = target.or_else(|| self.refs.read(cx).selected_target());
+        // The leader keys act on the Refs pane's selection as the terminal UI's, which always has one.
+        let selected = match op {
+            RefOp::Rebase | RefOp::DeleteSelected => {
+                target.or_else(|| self.refs.read(cx).key_target())
+            }
+            _ => target.or_else(|| self.refs.read(cx).selected_target()),
+        };
         let say = |this: &mut Self, text: &str, cx: &mut Context<Self>| this.say(text, cx);
         match op {
             RefOp::NewBranch => self.start_new_branch(None, window, cx),

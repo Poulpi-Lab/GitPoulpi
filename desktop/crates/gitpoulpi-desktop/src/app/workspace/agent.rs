@@ -173,6 +173,23 @@ impl Workspace {
         true
     }
 
+    /// Selects the working-changes row of the Log when a commit is selected, and shows the working
+    /// changes in the right pane at once (the Log's selection event follows).
+    pub fn show_working_changes(&mut self, cx: &mut Context<Self>) {
+        if self.right.read(cx).shows_working_changes() || !self.agent_select_wip(cx) {
+            return;
+        }
+        self.selected_commit = false;
+        let status = self
+            .summary
+            .as_ref()
+            .map(|s| s.status.clone())
+            .unwrap_or_default();
+        self.right.update(cx, |r, cx| {
+            r.show(crate::panels::log::Selection::Wip, &status, cx)
+        });
+    }
+
     /// Selects the working-changes row of the Log.
     pub fn agent_select_wip(&mut self, cx: &mut Context<Self>) -> bool {
         if !self.log.read(cx).has_wip_row() {

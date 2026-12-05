@@ -133,6 +133,16 @@ impl RefsPanel {
         target_of(&section, &row)
     }
 
+    /// The selection a key acts on: the cursor's row, else the first row of LOCAL, which the terminal
+    /// UI's Refs pane has selected before anything was clicked (its `Ctrl+G r` and `Ctrl+G d` act on it).
+    pub fn key_target(&self) -> Option<RefTarget> {
+        if self.cursor.is_some() {
+            return self.selected_target();
+        }
+        let section = self.section(Kind::Local)?;
+        target_of(section, section.rows.first()?)
+    }
+
     /// What is selected, for the palette's availability rules.
     pub fn selection_facts(&self) -> SelectionFacts {
         let mut facts = SelectionFacts {

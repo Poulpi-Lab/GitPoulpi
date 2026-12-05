@@ -536,10 +536,8 @@ impl RightPanel {
     }
 
     /// "Discard all changes": every Unstaged file, always asked.
+    /// Whatever the Log shows (the working tree is read in every mode), as the terminal UI's `Ctrl+G x`.
     pub fn discard_all(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.need_working(cx) {
-            return;
-        }
         let paths: Vec<PathBuf> = section_paths(&self.status, StatusSection::Unstaged)
             .into_iter()
             .map(PathBuf::from)

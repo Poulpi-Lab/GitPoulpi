@@ -360,20 +360,24 @@ impl RewriteView {
                                 this.toggle_rule(cx);
                             })),
                     )
+                    // The terminal UI's row: "<n> <name>" and the rule's detail after it, on one line.
                     .child(
-                        v_flex()
+                        h_flex()
+                            .flex_1()
                             .min_w_0()
+                            .gap(zpx(12.0))
+                            .text_sm()
                             .child(
                                 div()
-                                    .truncate()
-                                    .text_sm()
+                                    .flex_none()
                                     .when(!row.enabled, |d| d.text_color(muted))
-                                    .child(format!("{}. {title}", row.number)),
+                                    .child(format!("{} {title}", row.number)),
                             )
                             .child(
                                 div()
+                                    .flex_1()
+                                    .min_w_0()
                                     .truncate()
-                                    .text_xs()
                                     .text_color(muted)
                                     .child(row.detail.clone()),
                             ),

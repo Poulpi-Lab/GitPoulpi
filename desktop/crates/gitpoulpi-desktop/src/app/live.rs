@@ -388,7 +388,7 @@ impl Workspace {
         let serial = status::serial(cx);
         self._stale_message = Some(cx.spawn(async move |_, cx| {
             cx.background_executor().timer(wait).await;
-            let _ = cx.update(|cx| {
+            cx.update(|cx| {
                 if status::serial(cx) == serial {
                     status::clear(cx);
                 }

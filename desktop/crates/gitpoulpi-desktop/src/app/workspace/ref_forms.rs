@@ -107,7 +107,7 @@ impl Workspace {
             NameKind::Tag => {
                 self.backend.create_tag(name.clone(), at, None);
                 let said = if at_commit {
-                    msg::input::creating_tag_at(&name, &gitpoulpi_core::domain::short(at))
+                    msg::input::creating_tag_at(&name, gitpoulpi_core::domain::short(at))
                 } else {
                     msg::input::creating_tag(&name)
                 };

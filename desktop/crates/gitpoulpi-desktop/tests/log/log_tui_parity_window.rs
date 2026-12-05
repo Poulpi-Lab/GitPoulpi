@@ -147,6 +147,13 @@ fn slash_in_the_log_types_into_the_refs_filter(cx: &mut TestAppContext) {
         before,
         "the Log took none of the letters"
     );
+    let typed = win
+        .ws
+        .read_with(cx, |ws, cx| ws.refs.read(cx).query().to_string());
+    assert_eq!(
+        typed, "",
+        "the rows follow the filter on Enter, not while it is typed"
+    );
     press_key(cx, &mut win, "enter");
     let applied = win
         .ws

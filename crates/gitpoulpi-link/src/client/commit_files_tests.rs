@@ -52,7 +52,7 @@ async fn start(
     let (commit_files_tx, commit_files_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (working_diff_tx, working_diff_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (file_insight_tx, file_insight_task_rx) = tokio::sync::mpsc::unbounded_channel();
-    let (outcome_tx, outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, outcome_rx) = outcome_queue::channel();
     let (action_error_tx, action_error_rx) = std_mpsc::channel();
     let (action_message_tx, action_message_rx) = std_mpsc::channel();
     let (push_rejected_tx, push_rejected_rx) = std_mpsc::channel();

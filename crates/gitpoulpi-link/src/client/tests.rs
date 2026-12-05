@@ -26,7 +26,7 @@ async fn survives_a_repo_changed_event_without_deadlocking() {
     let (_commit_files_tx, commit_files_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_working_diff_tx, working_diff_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_file_insight_tx, file_insight_task_rx) = tokio::sync::mpsc::unbounded_channel();
-    let (outcome_tx, outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, outcome_rx) = outcome_queue::channel();
     let (action_error_tx, _action_error_rx) = std_mpsc::channel();
     let (action_message_tx, _action_message_rx) = std_mpsc::channel();
     let (push_rejected_tx, _push_rejected_rx) = std_mpsc::channel();
@@ -157,7 +157,7 @@ async fn staging_one_hunk_through_the_link_leaves_the_other_unstaged() {
     let (_commit_files_tx, commit_files_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (working_diff_tx, working_diff_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_file_insight_tx, file_insight_task_rx) = tokio::sync::mpsc::unbounded_channel();
-    let (outcome_tx, outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, outcome_rx) = outcome_queue::channel();
     let (action_error_tx, action_error_rx) = std_mpsc::channel();
     let (action_message_tx, _action_message_rx) = std_mpsc::channel();
     let (push_rejected_tx, _push_rejected_rx) = std_mpsc::channel();
@@ -335,7 +335,7 @@ async fn file_insight_answers_content_blame_and_history_for_a_path() {
     let (_commit_files_tx, commit_files_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_working_diff_tx, working_diff_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (file_insight_tx, file_insight_task_rx) = tokio::sync::mpsc::unbounded_channel();
-    let (outcome_tx, outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, outcome_rx) = outcome_queue::channel();
     let (action_error_tx, _action_error_rx) = std_mpsc::channel();
     let (action_message_tx, _action_message_rx) = std_mpsc::channel();
     let (push_rejected_tx, _push_rejected_rx) = std_mpsc::channel();
@@ -462,14 +462,32 @@ fn poll_budget() -> u32 {
         .unwrap_or(POLLS)
 }
 
+/// A receiver [`recv_polled`] can wait on: a plain channel or the link's
+/// refresh queue.
+trait TryRecv<T> {
+    fn try_take(&self) -> Result<T, std_mpsc::TryRecvError>;
+}
+
+impl<T> TryRecv<T> for std_mpsc::Receiver<T> {
+    fn try_take(&self) -> Result<T, std_mpsc::TryRecvError> {
+        self.try_recv()
+    }
+}
+
+impl TryRecv<RefreshOutcome> for OutcomeReceiver {
+    fn try_take(&self) -> Result<RefreshOutcome, std_mpsc::TryRecvError> {
+        self.try_recv()
+    }
+}
+
 /// Polls `rx` until it yields, or until the budget above runs out.
 /// `what` names the thing being waited for, so a failure says which
 /// channel went quiet rather than just "timed out".
-async fn recv_polled<T>(rx: &std_mpsc::Receiver<T>, what: &str) -> T {
+async fn recv_polled<T>(rx: &impl TryRecv<T>, what: &str) -> T {
     let started = std::time::Instant::now();
     let budget = poll_budget();
     for _ in 0..budget {
-        match rx.try_recv() {
+        match rx.try_take() {
             Ok(value) => return value,
             Err(std_mpsc::TryRecvError::Empty) => {
                 assert!(
@@ -491,7 +509,7 @@ async fn recv_polled<T>(rx: &std_mpsc::Receiver<T>, what: &str) -> T {
     );
 }
 
-async fn recv_head(rx: &std_mpsc::Receiver<RefreshOutcome>) -> Oid {
+async fn recv_head(rx: &OutcomeReceiver) -> Oid {
     recv_polled(rx, "the first refresh")
         .await
         .log_result
@@ -514,7 +532,7 @@ async fn recv_diff(rx: &std_mpsc::Receiver<WorkingDiffOutcome>) -> Vec<FileDiff>
         .expect("the diff request failed")
 }
 
-async fn recv_with_timeout(rx: &std_mpsc::Receiver<RefreshOutcome>) {
+async fn recv_with_timeout(rx: &OutcomeReceiver) {
     recv_polled(rx, "a refresh outcome").await;
 }
 
@@ -584,7 +602,7 @@ async fn a_stage_file_event_refreshes_status_without_log_or_lfs() {
     let (_commit_files_tx, commit_files_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_working_diff_tx, working_diff_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_file_insight_tx, file_insight_task_rx) = tokio::sync::mpsc::unbounded_channel();
-    let (outcome_tx, outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, outcome_rx) = outcome_queue::channel();
     let (action_error_tx, _action_error_rx) = std_mpsc::channel();
     let (action_message_tx, _action_message_rx) = std_mpsc::channel();
     let (push_rejected_tx, _push_rejected_rx) = std_mpsc::channel();
@@ -748,7 +766,7 @@ async fn a_stage_all_is_sent_at_once_while_a_slow_refresh_is_in_flight() {
     let (_commit_files_tx, commit_files_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_working_diff_tx, working_diff_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_file_insight_tx, file_insight_task_rx) = tokio::sync::mpsc::unbounded_channel();
-    let (outcome_tx, outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, outcome_rx) = outcome_queue::channel();
     let (action_error_tx, _action_error_rx) = std_mpsc::channel();
     let (action_message_tx, _action_message_rx) = std_mpsc::channel();
     let (push_rejected_tx, _push_rejected_rx) = std_mpsc::channel();
@@ -875,7 +893,7 @@ async fn a_paged_log_tiles_onto_the_initial_load_over_the_real_link() {
     let (_commit_files_tx, commit_files_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_working_diff_tx, working_diff_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_file_insight_tx, file_insight_task_rx) = tokio::sync::mpsc::unbounded_channel();
-    let (outcome_tx, outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, outcome_rx) = outcome_queue::channel();
     let (action_error_tx, _action_error_rx) = std_mpsc::channel();
     let (action_message_tx, _action_message_rx) = std_mpsc::channel();
     let (push_rejected_tx, _push_rejected_rx) = std_mpsc::channel();
@@ -1015,7 +1033,7 @@ async fn stashing_through_the_link_leaves_a_clean_working_tree() {
     let (_commit_files_tx, commit_files_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_working_diff_tx, working_diff_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_file_insight_tx, file_insight_task_rx) = tokio::sync::mpsc::unbounded_channel();
-    let (outcome_tx, outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, outcome_rx) = outcome_queue::channel();
     let (action_error_tx, action_error_rx) = std_mpsc::channel();
     let (action_message_tx, _action_message_rx) = std_mpsc::channel();
     let (push_rejected_tx, _push_rejected_rx) = std_mpsc::channel();
@@ -1196,7 +1214,7 @@ async fn a_merge_blocked_after_a_dropped_checkout_asks_instead_of_vanishing() {
     let (_commit_files_tx, commit_files_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_working_diff_tx, working_diff_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_file_insight_tx, file_insight_task_rx) = tokio::sync::mpsc::unbounded_channel();
-    let (outcome_tx, _outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, _outcome_rx) = outcome_queue::channel();
     let (action_error_tx, action_error_rx) = std_mpsc::channel();
     let (action_message_tx, _action_message_rx) = std_mpsc::channel();
     let (push_rejected_tx, _push_rejected_rx) = std_mpsc::channel();
@@ -1306,7 +1324,7 @@ async fn two_polls_with_no_change_cause_no_layout_rebuild() {
     let (_commit_files_tx, commit_files_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_working_diff_tx, working_diff_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (_file_insight_tx, file_insight_task_rx) = tokio::sync::mpsc::unbounded_channel();
-    let (outcome_tx, outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, outcome_rx) = outcome_queue::channel();
     let (action_error_tx, _action_error_rx) = std_mpsc::channel();
     let (action_message_tx, _action_message_rx) = std_mpsc::channel();
     let (push_rejected_tx, _push_rejected_rx) = std_mpsc::channel();

@@ -151,7 +151,7 @@ async fn a_daemon_that_cannot_be_reached_is_reported() {
                 working_diff_task_rx,
                 file_insight_task_rx,
                 merge_task_rx: tokio::sync::mpsc::unbounded_channel().1,
-                outcome_tx: std_mpsc::channel().0,
+                outcome_tx: outcome_queue::channel().0,
                 action_error_tx: std_mpsc::channel().0,
                 action_message_tx: std_mpsc::channel().0,
                 push_rejected_tx: std_mpsc::channel().0,

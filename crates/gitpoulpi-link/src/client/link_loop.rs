@@ -29,7 +29,7 @@ pub(super) struct LinkChannels {
     pub(super) merge_task_rx: tokio::sync::mpsc::UnboundedReceiver<MergeRequest>,
     pub(super) log_page_task_rx:
         tokio::sync::mpsc::UnboundedReceiver<gitpoulpi_app::graph::LogPageRequest>,
-    pub(super) outcome_tx: std_mpsc::Sender<RefreshOutcome>,
+    pub(super) outcome_tx: OutcomeSender,
     pub(super) action_error_tx: std_mpsc::Sender<String>,
     pub(super) action_message_tx: std_mpsc::Sender<String>,
     pub(super) push_rejected_tx: std_mpsc::Sender<PushRejectedNotice>,
@@ -236,7 +236,7 @@ pub(super) async fn link_loop_with_port(
         );
         first.generation = first_generation;
         first.summary = summary.observe(&first);
-        let _ = outcome_tx.send_notify(first);
+        outcome_tx.send_notify(first);
     }
 
     // Every later refresh runs on a spawned task (single flight, with a

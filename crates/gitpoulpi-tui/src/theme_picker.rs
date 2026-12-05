@@ -10,97 +10,13 @@ use gitpoulpi_config::ConfigPaths;
 use gitpoulpi_i18n::msg;
 use ratatui::style::Color;
 
-/// The prefilter under the filter field.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum ThemeFilter {
-    #[default]
-    All,
-    Dark,
-    Light,
-    Colored,
-    /// Only the user's own theme files; offered only when there is one.
-    Custom,
-}
+// The filters, the tone of a background and the key line are shared with
+// the desktop's list (`gitpoulpi_app::theme_picker`).
+pub(crate) use gitpoulpi_app::theme_picker::{tone_of, ThemeFilter, Tone};
 
-impl ThemeFilter {
-    pub(crate) const ALL: [ThemeFilter; 5] = [
-        ThemeFilter::All,
-        ThemeFilter::Dark,
-        ThemeFilter::Light,
-        ThemeFilter::Colored,
-        ThemeFilter::Custom,
-    ];
-
-    pub(crate) fn label(self) -> &'static str {
-        match self {
-            ThemeFilter::All => msg::overlays::THEME_FILTER_ALL.get(),
-            ThemeFilter::Dark => msg::overlays::THEME_FILTER_DARK.get(),
-            ThemeFilter::Light => msg::overlays::THEME_FILTER_LIGHT.get(),
-            ThemeFilter::Colored => msg::overlays::THEME_FILTER_COLORED.get(),
-            ThemeFilter::Custom => msg::overlays::THEME_FILTER_CUSTOM.get(),
-        }
-    }
-
-    /// The neighbour of `self` among the `visible` buttons (wrapping).
-    pub(crate) fn next_in(self, visible: &[ThemeFilter], back: bool) -> Self {
-        let n = visible.len().max(1);
-        let i = visible.iter().position(|f| *f == self).unwrap_or(0);
-        visible
-            .get((i + if back { n - 1 } else { 1 }) % n)
-            .copied()
-            .unwrap_or(ThemeFilter::All)
-    }
-}
-
-/// What the background of a theme says about it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Tone {
-    pub(crate) light: bool,
-    pub(crate) colored: bool,
-}
-
-/// Perceived brightness splits Dark from Light; a background is *colored*
-/// when its chroma (max - min of the channels, 0..=255) shows a clear tint --
-/// blue, violet, yellow... - while white, off-white, black and near-black
-/// grays stay plain. A colored theme is also Dark or Light.
-pub(crate) fn tone_of_rgb((r, g, b): (u8, u8, u8)) -> Tone {
-    let (hi, lo) = (r.max(g).max(b), r.min(g).min(b));
-    let luma = (299 * u32::from(r) + 587 * u32::from(g) + 114 * u32::from(b)) / 1000;
-    Tone {
-        light: luma >= 128,
-        colored: hi - lo
-            >= if luma >= 128 {
-                COLORED_CHROMA_LIGHT
-            } else {
-                COLORED_CHROMA
-            },
-    }
-}
-
-/// Minimum channel spread of a colored background.
-const COLORED_CHROMA: u8 = 12;
-/// Light backgrounds are tinted a little by nature (cream, paper): it takes
-/// more to count as colored.
-const COLORED_CHROMA_LIGHT: u8 = 20;
-
-/// The tone of a theme, `None` when its background is the terminal's own
-/// (transparent): such a theme is neither dark nor light nor colored.
-pub(crate) fn tone_of(spec: &ThemeSpec) -> Option<Tone> {
-    spec.ui.bg.approx_rgb().map(tone_of_rgb)
-}
-
-impl ThemeFilter {
-    fn admits(self, choice: &ThemeChoice) -> bool {
-        let tone = choice.tone;
-        match (self, tone) {
-            (ThemeFilter::All, _) => true,
-            (ThemeFilter::Custom, _) => choice.custom,
-            (_, None) => false,
-            (ThemeFilter::Dark, Some(t)) => !t.light,
-            (ThemeFilter::Light, Some(t)) => t.light,
-            (ThemeFilter::Colored, Some(t)) => t.colored,
-        }
-    }
+/// Whether `choice` passes `filter`.
+fn admits(filter: ThemeFilter, choice: &ThemeChoice) -> bool {
+    filter.admits(choice.tone, choice.custom)
 }
 
 /// One row of the list.
@@ -117,7 +33,7 @@ pub(crate) struct ThemeChoice {
 }
 
 fn chips_of(spec: &ThemeSpec) -> Vec<Color> {
-    [spec.ui.bg, spec.ui.text, spec.ui.accent, spec.ui.selection]
+    gitpoulpi_app::theme_picker::chips_of(spec)
         .into_iter()
         .map(crate::theme::color_of)
         .collect()
@@ -210,7 +126,7 @@ impl ThemePicker {
             .all
             .iter()
             .enumerate()
-            .filter(|(_, c)| self.active_filter().admits(c))
+            .filter(|(_, c)| admits(self.active_filter(), c))
             .filter_map(|(i, c)| crate::palette::score(&c.name, &query).map(|s| (s, i, c)))
             .collect();
         scored.sort_by_key(|(s, i, _)| (-*s, *i));
@@ -220,18 +136,13 @@ impl ThemePicker {
     /// The filter buttons drawn and reachable: Custom only when a custom
     /// theme exists.
     pub(crate) fn visible_filters(&self) -> Vec<ThemeFilter> {
-        let custom = self.all.iter().any(|c| c.custom);
-        ThemeFilter::ALL
-            .into_iter()
-            .filter(|f| custom || *f != ThemeFilter::Custom)
-            .collect()
+        gitpoulpi_app::theme_picker::visible_filters(self.all.iter().any(|c| c.custom))
     }
 
     /// The hint band, with the real Alt+digit range: one key per visible
     /// filter button (Custom adds the fifth).
     pub(crate) fn hint(&self) -> String {
-        let keys = format!("Alt+1-{}", self.visible_filters().len()); // i18n-english: a key range
-        msg::overlays::theme_picker_hint(&keys)
+        gitpoulpi_app::theme_picker::hint(self.visible_filters().len())
     }
 
     /// The filter in force: Custom falls back to All once no custom theme

@@ -1240,3 +1240,78 @@ fn locate_asks_with_the_folder_picker(cx: &mut TestAppContext) {
             .is_some_and(|a| a.contains(moved.root()) && !a.contains(&gone))
     });
 }
+
+/// Where `sel` is drawn.
+fn bounds_of(
+    cx: &mut TestAppContext,
+    w: &Win,
+    sel: &'static str,
+) -> gpui_kit::Bounds<gpui_kit::Pixels> {
+    let mut v = gpui_kit::VisualTestContext::from_window(w.window, cx);
+    for _ in 0..3 {
+        v.update(|window, _| window.refresh());
+        v.run_until_parked();
+    }
+    v.debug_bounds(sel)
+        .unwrap_or_else(|| panic!("`{sel}` was not drawn"))
+}
+
+#[gpui_kit::test]
+fn the_new_workspace_form_has_the_terminal_rows_comboboxes_and_key_line(cx: &mut TestAppContext) {
+    let a = repo_with_origin();
+    let (w, _o) = window_with(cx, &[a.root()]);
+    open_tab(cx, &w);
+    press(cx, w.window, "n");
+    let f = current_form(cx);
+    // The terminal UI's rows, one under the other: Name, Color, Description, Profile.
+    let rows = [
+        "ws-row-name",
+        "ws-row-color",
+        "ws-row-description",
+        "ws-row-profile",
+    ]
+    .map(|sel| bounds_of(cx, &w, sel));
+    for pair in rows.windows(2) {
+        assert!(pair[0].bottom() <= pair[1].top(), "{rows:?}");
+    }
+    // The labels sit on the left of their fields, on the same line.
+    let color = bounds_of(cx, &w, "ws-color-field");
+    assert!(
+        color.left() > rows[1].left() + gpui_kit::px(60.0),
+        "{color:?}"
+    );
+    assert!(color.top() >= rows[1].top() && color.bottom() <= rows[1].bottom() + gpui_kit::px(1.0));
+    // The colour is a combobox: a click opens its list, Down and Enter pick the next colour.
+    click_selector(cx, &w, "ws-color-field");
+    press(cx, w.window, "down");
+    press(cx, w.window, "enter");
+    cx.run_until_parked();
+    assert_eq!(
+        f.read_with(cx, |f, _| f.color().map(str::to_string)),
+        Some("green".into())
+    );
+    // The profile is a combobox too, on "none" with no profile configured.
+    bounds_of(cx, &w, "ws-profile-field");
+    assert_eq!(
+        f.read_with(cx, |f, _| f.profile().map(str::to_string)),
+        None
+    );
+    // The terminal UI's key line, left of the buttons.
+    let keys: Vec<String> = form::WsForm::hint_pairs()
+        .into_iter()
+        .map(|(k, what)| format!("{k} {what}"))
+        .collect();
+    assert_eq!(
+        keys,
+        ["Tab next", "Space toggle", "Enter save", "Ctrl+B browse"]
+    );
+    let hints = bounds_of(cx, &w, "ws-form-hints");
+    let cancel = bounds_of(cx, &w, "ws-form-cancel");
+    assert!(hints.right() <= cancel.left() && hints.top() < cancel.bottom());
+    // Ctrl+B browses for a folder, as in the terminal UI.
+    press(cx, w.window, "ctrl-b");
+    cx.run_until_parked();
+    assert!(cx
+        .update(|cx| gitpoulpi_desktop::folder_picker::current(cx))
+        .is_some());
+}

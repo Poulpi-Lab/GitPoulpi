@@ -127,16 +127,18 @@ pub fn launcher_rows(cx: &PoolCtx) -> Vec<Row> {
     ];
     if gitpoulpi_config::dev_mode::dev_mode(cx.config, &std::env::current_exe().unwrap_or_default())
     {
-        rows.push(Row::global(
-            t::BUILD.get(),
-            "ui.launcher_build",
-            Control::Combo {
-                options: Vec::new(),
-                value: String::new(),
-                custom: false,
-            },
-        )
-        .with_help(t::BUILD_HELP.get()));
+        rows.push(
+            Row::global(
+                t::BUILD.get(),
+                "ui.launcher_build",
+                Control::Combo {
+                    options: Vec::new(),
+                    value: String::new(),
+                    custom: false,
+                },
+            )
+            .with_help(t::BUILD_HELP.get()),
+        );
     }
     rows
 }

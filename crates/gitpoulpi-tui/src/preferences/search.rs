@@ -17,9 +17,9 @@ use ratatui::widgets::{Block, BorderType, Borders, Paragraph};
 use ratatui::Frame;
 
 use super::{PrefFocus, PrefSection, PrefSectionExt, PreferencesState, SubTab};
+use crate::display_width;
 // The Radar block's controls, as the search lists them (shared rule).
 use gitpoulpi_app::settings::search::radar_labels;
-use crate::display_width;
 use gitpoulpi_i18n::msg::settings_screen as screen;
 
 /// Result rows shown at once.

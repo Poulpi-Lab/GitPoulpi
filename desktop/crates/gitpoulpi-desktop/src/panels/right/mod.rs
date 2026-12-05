@@ -376,8 +376,11 @@ impl RightPanel {
         self.log = Some(log);
     }
 
+    /// The checked-out branch for the header; without one (a detached HEAD) the terminal UI's
+    /// "(detached)".
     pub fn set_branch(&mut self, branch: Option<String>) {
-        self.branch = branch.unwrap_or_default();
+        self.branch =
+            branch.unwrap_or_else(|| gitpoulpi_i18n::msg::sidebar::DETACHED.get().to_string());
     }
 
     /// What the repository's LFS state paints on the lists: the files stored with LFS, who holds a lock,

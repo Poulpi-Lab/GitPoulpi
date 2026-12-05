@@ -5939,6 +5939,8 @@ config_reread = "no se pudo releer la configuración: {error}"
 force_push = { git = "Force push", local = "Envío forzado" }
 remove = "Quitar"
 delete = "Eliminar"
+discard = "Descartar"
+reset = "Restablecer"
 close_tab = "Cerrar pestaña"
 close_tabs = "Cerrar pestañas"
 create_branch = "Crear rama"

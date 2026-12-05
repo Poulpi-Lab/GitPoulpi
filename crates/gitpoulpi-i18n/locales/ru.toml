@@ -5935,6 +5935,8 @@ config_reread = "не удалось перечитать конфигураци
 force_push = { git = "Force {$push}", local = "Принудительно {$push}" }
 remove = "Убрать"
 delete = "Удалить"
+discard = "Отбросить"
+reset = "Сброс"
 close_tab = "Закрыть вкладку"
 close_tabs = "Закрыть вкладки"
 create_branch = "Создать ветку"

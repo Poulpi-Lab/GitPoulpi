@@ -5957,6 +5957,8 @@ config_reread = "la configuration n'a pas pu être relue : {error}"
 force_push = { git = "Force push", local = "Pousser de force" }
 remove = "Retirer"
 delete = "Supprimer"
+discard = "Abandonner"
+reset = "Réinitialiser"
 close_tab = "Fermer l'onglet"
 close_tabs = "Fermer les onglets"
 create_branch = "Créer la branche"

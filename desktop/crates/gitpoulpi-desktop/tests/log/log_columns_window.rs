@@ -255,8 +255,15 @@ fn shift_a_filters_the_log_by_author_dims_the_rest_and_keeps_the_choice(cx: &mut
     assert_eq!(notice(cx, &ws), msg::author_filter::STATUS_NONE.get());
 }
 
+/// The terminal UI's popup: Commits, Detail and Direction dropdowns, the fence box, a live preview of the
+/// exact text, Copy and Close. A click on the fence box changes the preview and is remembered; Copy copies
+/// what the preview shows.
+///
+/// Falsified: with the old dialog (no form) the title and the fields are missing; without the edit hook
+/// on the check box the preview keeps the old text.
 #[gpui_kit::test]
 fn shift_y_copies_the_selected_commits_as_a_mermaid_git_graph(cx: &mut TestAppContext) {
+    use crate::gesture_common::{centre, click_at};
     let repo = repo();
     let prefs = tempfile::tempdir().unwrap();
     let (window, ws) = open_log_in(cx, &repo, prefs.path());
@@ -265,30 +272,56 @@ fn shift_y_copies_the_selected_commits_as_a_mermaid_git_graph(cx: &mut TestAppCo
     select(cx, &ws, head);
     click_row(cx, &ws, window, parent, CTRL);
     press(cx, window, "shift-y");
-    assert!(dialog_open(cx, window), "the dialog with the script");
-    let spec = cx
-        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
-        .unwrap()
-        .read_with(cx, |q, _| q.spec().clone());
-    assert_eq!(spec.title, msg::mermaid::VIEW_TITLE.get());
-    assert!(
-        spec.lines.iter().any(|l| l.contains("gitGraph")),
-        "{:?}",
-        spec.lines
+    let form = cx
+        .update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+        .expect("the Copy as Mermaid gitGraph form");
+    let spec = form.read_with(cx, |f, _| f.spec().clone());
+    assert_eq!(spec.title, msg::mermaid::TITLE.get());
+    assert_eq!(spec.fields.len(), 4, "Commits, Detail, Direction, fence");
+    assert_eq!(spec.submit, msg::mermaid::COPY_BUTTON.get());
+    assert_eq!(spec.cancel, msg::mermaid::CLOSE_BUTTON.get());
+    let v = form.read_with(cx, |f, cx| f.values(cx));
+    assert_eq!(
+        v.text(0),
+        "selection",
+        "two selected commits: the selection"
     );
+    assert_eq!(v.text(1), "refs");
+    assert_eq!(v.text(2), "lr");
+    let before = preview_of(cx);
+    assert!(before.contains("gitGraph"), "{before}");
+    assert!(!before.contains("```mermaid"), "{before}");
+    // The fence box, clicked where it is drawn.
+    let at = centre(cx, window, "form-check-3");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    cx.run_until_parked();
+    let after = preview_of(cx);
     assert!(
-        spec.choices[0].label.contains('2'),
-        "the two selected commits: {}",
-        spec.choices[0].label
+        after.starts_with("```mermaid"),
+        "the preview follows: {after}"
     );
-    answer(cx, window, 0);
+    let saved = std::fs::read_to_string(prefs.path().join("config.toml")).unwrap_or_default();
+    assert!(
+        saved.contains("mermaid_fence = true"),
+        "remembered: {saved}"
+    );
+    // Copy copies the preview.
+    let at = centre(cx, window, "form-submit");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    cx.run_until_parked();
     let copied = cx
         .read_from_clipboard()
         .and_then(|c| c.text())
         .unwrap_or_default();
-    assert!(copied.contains("gitGraph"), "{copied}");
+    assert_eq!(copied, after);
     assert!(notice(cx, &ws).starts_with("copied"), "{}", notice(cx, &ws));
+    assert!(!dialog_open(cx, window));
     let _: Oid = head;
+}
+
+fn preview_of(cx: &mut TestAppContext) -> String {
+    cx.update(|cx| gitpoulpi_desktop::panels::log::mermaid_preview(cx))
+        .expect("the preview")
 }
 
 #[gpui_kit::test]

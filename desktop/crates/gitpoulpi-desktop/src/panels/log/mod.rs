@@ -25,6 +25,7 @@ mod load;
 pub mod menu;
 pub mod menu_items;
 mod mermaid;
+pub use mermaid::current_preview as mermaid_preview;
 mod ops;
 pub mod order;
 mod pick;

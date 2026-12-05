@@ -1797,14 +1797,18 @@ impl Render for FormView {
                     let me = me.clone();
                     body = body.child(
                         div()
+                            .debug_selector(move || format!("form-check-{ix}"))
                             .child(
                                 Checkbox::new(("form-check", ix))
                                     .label(label.clone())
                                     .checked(self.checks[ix])
-                                    .on_click(move |on, _, cx| {
+                                    .on_click(move |on, window, cx| {
                                         let on = *on;
-                                        let _ =
-                                            me.update(cx, |this, cx| this.set_check(ix, on, cx));
+                                        let _ = me.update(cx, |this, cx| {
+                                            this.set_check(ix, on, cx);
+                                            // A form that follows its fields (a live preview) hears it.
+                                            this.edited(ix, window, cx);
+                                        });
                                     }),
                             )
                             .nav_spot(),

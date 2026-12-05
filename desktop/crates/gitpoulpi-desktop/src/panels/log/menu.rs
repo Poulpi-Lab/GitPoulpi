@@ -43,6 +43,9 @@ pub fn init(cx: &mut App) {
 /// way while the menu owns the keyboard.
 pub const CONTEXT: &str = "GpMenuLog";
 
+/// What runs before a row's command (see `CommitMenu::before_run`).
+type BeforeRun = std::rc::Rc<dyn Fn(&mut Window, &mut App)>;
+
 /// The menu closed itself (a row ran, Esc, the close control, a click away).
 pub struct Closed;
 
@@ -58,7 +61,7 @@ pub struct CommitMenu {
     back_to: FocusHandle,
     /// Runs before a row's command: a menu opened on a row other than the selection makes that row the
     /// one the command acts on (the terminal UI's menu carries its commit; a right click does not select).
-    before_run: Option<std::rc::Rc<dyn Fn(&mut Window, &mut App)>>,
+    before_run: Option<BeforeRun>,
 }
 
 impl EventEmitter<Closed> for CommitMenu {}

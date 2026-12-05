@@ -74,6 +74,15 @@ pause = "never"
 remote = "origin"
 
 [[sequences]]
+id = "fetchit"
+name = "Fetch it"
+scope = "machine"
+[[sequences.steps]]
+run = "fetch"
+[[sequences.steps]]
+run = "stage_all"
+
+[[sequences]]
 id = "wt"
 name = "Worktree"
 scope = "machine"
@@ -224,6 +233,29 @@ fn the_steps_use_the_shared_executor_and_the_users_terminal(cx: &mut TestAppCont
             String::from_utf8_lossy(&o.stdout).starts_with(&format!("wip on {branch}"))
         })
     });
+
+    // ---- A fetch step counts as started (the fetch is submitted before the step checks its ticket) and
+    // the run goes on to the next step.
+    std::fs::write(repo.root().join("b.txt"), "new\n").unwrap();
+    start(cx, window, "fetchit");
+    assert!(
+        sequence_run::active(),
+        "fetchit starts: {:?}",
+        notice(cx, &ws)
+    );
+    drive(cx, window, "the fetch run to end", || {
+        !sequence_run::visible() || sequence_run::strip().is_some_and(|s| s.failed)
+    });
+    assert!(
+        !sequence_run::strip().is_some_and(|s| s.failed),
+        "{:?}",
+        sequence_run::strip().map(|s| s.text)
+    );
+    wait_until(cx, "the stage after the fetch", |_| {
+        repo.git(&["diff", "--cached", "--name-only"])
+            .contains("b.txt")
+    });
+    repo.git(&["commit", "-q", "-m", "add b"]);
 
     // ---- A worktree step that never pauses adds the worktree its `name` template names.
     run_to_end(cx, window, "wt");

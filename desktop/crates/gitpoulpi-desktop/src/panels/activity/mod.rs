@@ -52,6 +52,11 @@ pub fn open_safety_tab(cx: &App) -> Option<SafetyTab> {
     safety::current(cx).map(|v| v.read(cx).tab)
 }
 
+/// The open undo-safety panel, if any.
+pub fn open_safety_view(cx: &App) -> Option<gpui_kit::Entity<SafetyView>> {
+    safety::current(cx)
+}
+
 /// What the palette needs to know about the grouped push the link last reported.
 pub fn group_state(
     backend: &crate::daemon::Shared,

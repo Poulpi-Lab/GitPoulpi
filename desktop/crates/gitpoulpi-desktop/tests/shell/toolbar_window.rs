@@ -100,6 +100,30 @@ fn the_undo_arrow_opens_the_undo_history_like_the_terminal_uis_arrow(cx: &mut Te
         "Some(History)",
         "the arrow opens the History tab of the undo panel, not a menu"
     );
+    // The terminal UI's panel takes the whole window, its title "Undo history" on top, its key line at
+    // the bottom.
+    let panel = bounds(cx, w.window, "safety-panel").expect("the panel is drawn");
+    assert!(
+        panel.size.width.as_f32() >= 1920.0 * 0.95 && panel.size.height.as_f32() >= 1200.0 * 0.9,
+        "the panel fills the window: {panel:?}"
+    );
+    let title = bounds(cx, w.window, "safety-title").expect("the title is drawn");
+    let hints = bounds(cx, w.window, "safety-hints").expect("the key line is drawn");
+    assert!(title.top() < hints.top() && hints.bottom() <= panel.bottom() + gpui_kit::px(1.0));
+    assert!(
+        hints.bottom().as_f32() >= 1200.0 * 0.9,
+        "the key line sits at the bottom: {hints:?}"
+    );
+    let (title_text, line) = cx.update(|cx| {
+        let v = gitpoulpi_desktop::panels::activity::open_safety_view(cx).expect("open");
+        let v = v.read(cx);
+        (v.title(), v.hint_line())
+    });
+    assert_eq!(title_text, msg::undo_safety::TITLE_HISTORY.get());
+    assert_eq!(
+        line,
+        "\u{2191}\u{2193} move \u{00b7} 1-3 view \u{00b7} u undo up to here \u{00b7} r restore \u{00b7} y redo up to here \u{00b7} . menu"
+    );
 }
 
 #[gpui_kit::test]

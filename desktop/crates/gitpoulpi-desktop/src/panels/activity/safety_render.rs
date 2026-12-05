@@ -39,6 +39,9 @@ use crate::theme::Skin;
 
 const ROW_H: f32 = 24.0;
 
+/// Room left around the panel, which otherwise takes the whole window.
+const PANEL_MARGIN: f32 = 8.0;
+
 impl Focusable for SafetyView {
     fn focus_handle(&self, _: &App) -> gpui_kit::FocusHandle {
         self.focus.clone()
@@ -319,6 +322,90 @@ impl SafetyView {
             })
     }
 
+    /// The key line under the buttons, per view (the terminal UI's `render_hints`).
+    fn hint_pairs(&self) -> Vec<(String, &'static str)> {
+        let mut pairs: Vec<(String, &'static str)> =
+            vec![("\u{2191}\u{2193}".to_string(), m::HINT_MOVE.get())];
+        if self.tab != Tab::History {
+            pairs.push(("Tab".into(), m::HINT_PANE.get()));
+        }
+        pairs.push(("1-3".into(), m::HINT_VIEWS.get()));
+        match self.tab {
+            Tab::History => {
+                pairs.push(("u".into(), m::HINT_UNDO_TO.get()));
+                pairs.push(("r".into(), m::HINT_RESTORE.get()));
+                pairs.push(("y".into(), m::HINT_REDO_TO.get()));
+            }
+            Tab::Reflog => {
+                pairs.push(("r".into(), m::HINT_RESTORE.get()));
+                pairs.push(("b".into(), m::HINT_BRANCH.get()));
+                pairs.push(("t".into(), m::HINT_TAG.get()));
+                pairs.push(("w".into(), m::HINT_APPLY.get()));
+                pairs.push(("s".into(), m::HINT_STASH.get()));
+                pairs.push(("l".into(), m::HINT_SHOW.get()));
+                pairs.push(("v".into(), m::HINT_TREE.get()));
+                if self.reflog.more {
+                    pairs.push(("m".into(), m::BTN_LOAD_MORE.get()));
+                }
+            }
+            Tab::Lost => {
+                pairs.push(("b".into(), m::HINT_BRANCH.get()));
+                pairs.push(("t".into(), m::HINT_TAG.get()));
+                pairs.push(("c".into(), m::HINT_PICK.get()));
+                pairs.push(("w".into(), m::HINT_APPLY.get()));
+                pairs.push(("s".into(), m::HINT_STASH.get()));
+                pairs.push(("v".into(), m::HINT_TREE.get()));
+            }
+        }
+        pairs.push((".".into(), m::HINT_MENU.get()));
+        if self.tab != Tab::History {
+            pairs.push(("Alt+\u{2190}/\u{2192}".into(), m::HINT_RESIZE.get()));
+        }
+        pairs
+    }
+
+    /// The key line's words, as the panel shows them (`move · 1-3 view · ...`).
+    pub fn hint_line(&self) -> String {
+        self.hint_pairs()
+            .into_iter()
+            .map(|(k, w)| format!("{k} {w}"))
+            .collect::<Vec<_>>()
+            .join(" \u{00b7} ")
+    }
+
+    fn hints_row(&self, skin: &Skin) -> gpui_kit::Div {
+        let (accent, muted) = (skin.accent, skin.muted);
+        let mut row = h_flex()
+            .debug_selector(|| "safety-hints".to_string())
+            .flex_none()
+            .px_3()
+            .pb_2()
+            .text_xs()
+            .overflow_hidden()
+            .whitespace_nowrap();
+        for (i, (key, what)) in self.hint_pairs().into_iter().enumerate() {
+            let sep = if i == 0 { "" } else { " \u{00b7} " };
+            row = row
+                .child(div().text_color(muted).child(sep))
+                .child(
+                    div()
+                        .text_color(accent)
+                        .child(SharedString::from(format!("{key} "))),
+                )
+                .child(div().text_color(muted).child(what));
+        }
+        row
+    }
+
+    /// The panel's title, per view (the terminal UI's border title).
+    pub fn title(&self) -> &'static str {
+        match self.tab {
+            Tab::History => m::TITLE_HISTORY.get(),
+            Tab::Reflog => m::TITLE_REFLOG.get(),
+            Tab::Lost => m::TITLE_LOST.get(),
+        }
+    }
+
     fn render_row(
         &self,
         ix: usize,
@@ -539,22 +626,30 @@ impl Render for SafetyView {
                 gpui_kit::MouseButton::Left,
                 cx.listener(|this, _, _, cx| this.release_divider(cx)),
             )
+            .debug_selector(|| "safety-panel".to_string())
             .w_full()
-            .frame_body(zpx(if self.tab == Tab::History {
-                560.0
-            } else {
-                680.0
-            }))
+            .h_full()
+            .fills_frame()
+            // The terminal UI's order: the title in the frame, the views, the count line.
             .child(
                 div()
+                    .debug_selector(|| "safety-title".to_string())
                     .px_3()
                     .pt_2()
                     .pr(zpx(40.0))
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .text_color(skin.text)
+                    .child(self.title()),
+            )
+            .child(div().px_2().py_1().child(tabs))
+            .child(
+                div()
+                    .px_3()
+                    .pb_1()
                     .text_sm()
                     .text_color(skin.muted)
                     .child(self.header(&state, cx)),
             )
-            .child(div().px_2().py_1().child(tabs))
             .child(
                 v_flex()
                     .flex_1()
@@ -622,6 +717,7 @@ impl Render for SafetyView {
                             .on_click(|_, window, cx| window.close_dialog(cx)),
                     ),
             )
+            .child(self.hints_row(&skin))
     }
 }
 
@@ -646,10 +742,15 @@ pub fn open(
         let view = view.clone();
         move |dialog, window, cx| {
             let view = view.clone();
+            // The whole window, as the terminal UI's panel (a small margin keeps the frame visible).
+            let room = window.viewport_size();
+            let margin = zpx(PANEL_MARGIN);
             dialog
                 .close_button(true)
                 .overlay_closable(true)
-                .w(zpx(880.0))
+                .w(room.width - margin * 2.0)
+                .h(room.height - margin * 2.0)
+                .margin_top(margin)
                 .p_0()
                 .framed(
                     crate::movable::Frame::resizable("safety_panel", 60, 16),

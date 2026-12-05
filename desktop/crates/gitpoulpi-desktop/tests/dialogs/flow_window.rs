@@ -455,3 +455,37 @@ fn ctrl_n_badges_the_flow_dialogs_controls_but_not_its_cross(cx: &mut TestAppCon
     assert!(badge_at(cx, window, "flow-primary").is_some());
     assert!(!cross_badged(cx, window), "the close cross wears no badge");
 }
+
+/// Type is the terminal UI's dropdown: a click on its band lists the topic types (the chosen one marked),
+/// a click on a row picks it and closes the list. The buttons go as the terminal UI's, left to right:
+/// the main one, then Back.
+///
+/// Falsified: with the old check boxes there is no `flow-type-box`; with the old button order Back is
+/// left of Start.
+#[gpui_kit::test]
+fn the_type_is_a_dropdown_and_the_main_button_comes_first(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, centre, click_at, drawn};
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, _ws) = open(cx, &repo, true);
+    run(cx, window, "palette.flow_start_any");
+    assert!(dialog_open(cx, window));
+    let labels = dialog_of(cx).read_with(cx, |d, _| d.topic_labels());
+    assert!(labels.len() > 1, "{labels:?}");
+    assert!(!drawn(cx, window, "flow-type-1"), "the list starts closed");
+    let at = centre(cx, window, "flow-type-box");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    assert!(drawn(cx, window, "flow-type-1"), "the band opens the list");
+    let at = centre(cx, window, "flow-type-1");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    assert!(!drawn(cx, window, "flow-type-1"), "a pick closes the list");
+    on_dialog(cx, window, |d, w, cx| d.set_field(0, "x", w, cx));
+    let name = dialog_of(cx).read_with(cx, |d, _| d.name()).unwrap();
+    assert!(!name.starts_with("feature/"), "the second type: {name}");
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    let (main, back) = (
+        bounds(cx, window, "flow-primary"),
+        bounds(cx, window, "flow-secondary"),
+    );
+    assert!(main.left() < back.left(), "{main:?} then {back:?}");
+}

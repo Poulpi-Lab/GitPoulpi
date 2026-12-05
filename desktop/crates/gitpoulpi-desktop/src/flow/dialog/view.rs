@@ -43,33 +43,82 @@ impl FlowDialog {
             .child(text(value.to_string()))
     }
 
-    /// An exclusive choice drawn as check boxes (Tab and Space reach them).
+    /// An exclusive choice: the terminal UI's dropdown. A band with the chosen value and a `▾` opens the
+    /// list under it (the chosen row marked `✓`); a click on a row picks it and closes the list.
+    #[allow(clippy::too_many_arguments)]
     fn choice_row(
         skin: &Skin,
         id: &'static str,
         label: &str,
         options: &[String],
         selected: usize,
+        open: bool,
         cx: &mut Context<Self>,
         pick: impl Fn(&mut Self, usize, &mut Window, &mut Context<Self>) + Clone + 'static,
     ) -> gpui_kit::Div {
-        let mut row = h_flex().gap_3().flex_wrap();
-        for (o, label) in options.iter().enumerate() {
-            let pick = pick.clone();
-            row = row.child(
-                div()
-                    .child(
-                        Checkbox::new((id, o))
-                            .label(label.clone())
-                            .checked(selected == o)
-                            .on_click(
-                                cx.listener(move |this, _, window, cx| pick(this, o, window, cx)),
-                            ),
-                    )
-                    .nav_spot(),
-            );
+        let shown = options
+            .get(selected)
+            .cloned()
+            .unwrap_or_else(|| msg::PICK_TARGET.get().to_string());
+        let band = h_flex()
+            .id(id)
+            .debug_selector(move || format!("{id}-box"))
+            .h(zpx(26.0))
+            .px_2()
+            .gap_2()
+            .justify_between()
+            .items_center()
+            .rounded(zpx(3.0))
+            .border_1()
+            .border_color(if open { skin.accent } else { skin.border })
+            .text_sm()
+            .text_color(skin.text)
+            .cursor_pointer()
+            .hover(|d| d.bg(skin.hover))
+            .child(div().overflow_hidden().whitespace_nowrap().child(shown))
+            .child(div().text_color(skin.muted).child("\u{25be}"))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.open_choice = if this.open_choice == Some(id) {
+                    None
+                } else {
+                    Some(id)
+                };
+                cx.notify();
+            }))
+            .nav_spot();
+        let mut col = v_flex().gap_1().child(Self::label(skin, label)).child(band);
+        if open {
+            let mut list = v_flex()
+                .border_1()
+                .border_color(skin.border)
+                .rounded(zpx(3.0));
+            for (o, text_of) in options.iter().enumerate() {
+                let pick = pick.clone();
+                let mark = if o == selected { "\u{2713} " } else { "  " };
+                list = list.child(
+                    div()
+                        .id((id, o))
+                        .debug_selector(move || format!("{id}-{o}"))
+                        .px_2()
+                        .h(zpx(24.0))
+                        .flex()
+                        .items_center()
+                        .text_sm()
+                        .text_color(skin.text)
+                        .when(o == selected, |d| d.bg(skin.hover))
+                        .hover(|d| d.bg(skin.hover))
+                        .cursor_pointer()
+                        .child(format!("{mark}{text_of}"))
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.open_choice = None;
+                            pick(this, o, window, cx);
+                            cx.notify();
+                        })),
+                );
+            }
+            col = col.child(list);
         }
-        v_flex().gap_1().child(Self::label(skin, label)).child(row)
+        col
     }
 
     fn form(&mut self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
@@ -83,6 +132,7 @@ impl FlowDialog {
                     msg::FIELD_TYPE.get(),
                     &labels,
                     self.topic,
+                    self.open_choice == Some("flow-type"),
                     cx,
                     |this, i, window, cx| this.pick_topic(i, window, cx),
                 ));
@@ -100,6 +150,7 @@ impl FlowDialog {
                         msg::FIELD_ISSUE.get(),
                         &issues,
                         picked.unwrap_or(usize::MAX),
+                        self.open_choice == Some("flow-issue"),
                         cx,
                         |this, i, window, cx| this.pick_issue(i, window, cx),
                     ));
@@ -171,6 +222,7 @@ impl FlowDialog {
                     msg::FIELD_PROMOTE.get(),
                     &options,
                     self.target,
+                    self.open_choice == Some("flow-target"),
                     cx,
                     |this, i, _, cx| this.pick_target(i, cx),
                 ));
@@ -196,6 +248,7 @@ impl FlowDialog {
                         msg::FIELD_FINISH_BY.get(),
                         &options,
                         self.target,
+                        self.open_choice == Some("flow-target"),
                         cx,
                         |this, i, _, cx| this.pick_target(i, cx),
                     ));
@@ -565,11 +618,12 @@ impl Render for FlowDialog {
                 .child(SharedString::from(label.to_string()))
         };
         let mut buttons = h_flex().gap_2().justify_end();
-        if let Some(label) = self.secondary_label() {
+        // The terminal UI's order, left to right: the main button, Abort, then the second one.
+        if let Some(label) = self.primary_label() {
             buttons = buttons.child(
-                button("flow-secondary", label, false)
+                button("flow-primary", label, true)
                     .nav_spot()
-                    .on_click(cx.listener(|this, _, window, cx| this.secondary(window, cx))),
+                    .on_click(cx.listener(|this, _, window, cx| this.primary(window, cx))),
             );
         }
         if self.is_conflict() {
@@ -579,11 +633,11 @@ impl Render for FlowDialog {
                     .on_click(cx.listener(|this, _, window, cx| this.abort(window, cx))),
             );
         }
-        if let Some(label) = self.primary_label() {
+        if let Some(label) = self.secondary_label() {
             buttons = buttons.child(
-                button("flow-primary", label, true)
+                button("flow-secondary", label, false)
                     .nav_spot()
-                    .on_click(cx.listener(|this, _, window, cx| this.primary(window, cx))),
+                    .on_click(cx.listener(|this, _, window, cx| this.secondary(window, cx))),
             );
         }
         let body_scroll = div()

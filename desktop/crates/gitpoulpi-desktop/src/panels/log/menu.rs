@@ -43,8 +43,8 @@ pub fn init(cx: &mut App) {
 /// way while the menu owns the keyboard.
 pub const CONTEXT: &str = "GpMenuLog";
 
-/// What runs before a row's command (see `CommitMenu::before_run`).
-type BeforeRun = std::rc::Rc<dyn Fn(&mut Window, &mut App)>;
+/// The Log and the commit a row's command acts on (see `CommitMenu::acting`).
+type Acting = (gpui_kit::WeakEntity<super::LogPanel>, gitpoulpi_core::domain::Oid);
 
 /// The menu closed itself (a row ran, Esc, the close control, a click away).
 pub struct Closed;
@@ -59,9 +59,9 @@ pub struct CommitMenu {
     focus: FocusHandle,
     /// Where the keyboard goes back to when the menu closes.
     back_to: FocusHandle,
-    /// Runs before a row's command: a menu opened on a row other than the selection makes that row the
-    /// one the command acts on (the terminal UI's menu carries its commit; a right click does not select).
-    before_run: Option<BeforeRun>,
+    /// A menu opened on a row other than the selection: the commit its rows act on, made the Log's acting
+    /// commit while a command runs (the terminal UI's menu carries its commit; nothing selects it).
+    acting: Option<Acting>,
 }
 
 impl EventEmitter<Closed> for CommitMenu {}
@@ -83,7 +83,7 @@ impl CommitMenu {
             at,
             focus: cx.focus_handle(),
             back_to,
-            before_run: None,
+            acting: None,
         };
         // Focused once the gesture that opened it is over: the press that opens a menu bubbles on to the
         // panes under it, and one of them taking the keyboard back left the menu deaf to Esc and the arrows.
@@ -93,9 +93,13 @@ impl CommitMenu {
         this
     }
 
-    /// `run` before a row's command runs (see `before_run`).
-    pub fn set_before_run(&mut self, run: impl Fn(&mut Window, &mut App) + 'static) {
-        self.before_run = Some(std::rc::Rc::new(run));
+    /// The rows act on `commit` of `log` (see `acting`).
+    pub fn set_acting(
+        &mut self,
+        log: gpui_kit::WeakEntity<super::LogPanel>,
+        commit: gitpoulpi_core::domain::Oid,
+    ) {
+        self.acting = Some((log, commit));
     }
 
     /// The caption, as the terminal UI's menu frame title: the menu's title, then the submenus opened.
@@ -189,14 +193,15 @@ impl CommitMenu {
             }
             Kind::Run(command) => {
                 self.close(window, cx);
-                let before = self.before_run.clone();
-                window.defer(cx, move |window, cx| match before {
-                    // The row becomes the selection first, and the command runs once what that moved has
-                    // settled: a question it asks keeps the keyboard.
-                    Some(before) => {
-                        before(window, cx);
-                        window.defer(cx, move |window, cx| {
-                            commands::run(command, window, cx);
+                let acting = self.acting.clone();
+                window.defer(cx, move |window, cx| match acting {
+                    // The command reads the menu's commit as the one it acts on, the selection stays; what it
+                    // put off to later (a deferred step) still sees it, then it is let go.
+                    Some((log, commit)) => {
+                        let _ = log.update(cx, |l, _| l.set_acting(Some(commit)));
+                        commands::run(command, window, cx);
+                        window.defer(cx, move |_, cx| {
+                            let _ = log.update(cx, |l, _| l.set_acting(None));
                         });
                     }
                     None => {

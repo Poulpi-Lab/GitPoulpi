@@ -149,6 +149,10 @@ pub struct LogPanel {
     /// applied (`general.optimistic_display`, [`crate::pending_refs`]).
     refs_real: Arc<Vec<gitpoulpi_core::domain::Ref>>,
     selected: usize,
+    /// The commit a menu row acts on while its command runs, when the menu was opened on a row other than
+    /// the selection (a right click): the terminal UI's menu carries its commit and never moves the
+    /// selection. `None` the rest of the time.
+    acting: Option<Oid>,
     /// Several rows selected next to the cursor (Ctrl/Shift+click, Space), and the display rows they are.
     marks: LogSelection,
     marked_rows: Arc<HashSet<usize>>,
@@ -267,6 +271,7 @@ impl LogPanel {
             ref_popup_bounds: Default::default(),
             menu: None,
             _menu_sub: None,
+            acting: None,
             scroll: UniformListScrollHandle::new(),
             columns,
             stats: stats::Stats::default(),
@@ -374,6 +379,9 @@ impl LogPanel {
 
     /// The commit of the selected row (`None` on the WIP, a stash or an empty Log).
     pub fn selected_commit(&self) -> Option<Oid> {
+        if let Some(oid) = self.acting {
+            return Some(oid);
+        }
         match self.data.key_at(self.selected)? {
             data::RowKey::Commit(oid) => Some(oid),
             _ => None,

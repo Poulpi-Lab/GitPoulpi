@@ -227,7 +227,7 @@ fn the_tag_delete_question_follows_where_the_tag_lives() {
     assert!(matches!(
         tag_scope_plan(&both, "t", &TagScope::Local, &["origin".to_string()]),
         Plan::Submit {
-            action: Action::TagDelete(_),
+            action: Action::TagDeleteKeepRemote { .. },
             ..
         }
     ));

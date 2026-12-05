@@ -23,7 +23,8 @@ use crate::form_dialog::{self, Field, FormSpec};
 use crate::ref_target::RefTarget;
 
 impl Workspace {
-    /// The Create patch form: the folder and the file name (a free name is chosen when it is taken).
+    /// Create patch: the folder picker titled "Create patch" (the terminal UI's `RepoDialog::SavePatch`),
+    /// opened on the repository; "Save here" writes `<name>.patch` there (a free name when it is taken).
     pub(in crate::app) fn start_patch(
         &mut self,
         source: PatchSource,
@@ -31,29 +32,14 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let folder = self.backend.repo_root();
-        let spec = FormSpec {
+        let start = self.backend.repo_root().to_string_lossy().into_owned();
+        let spec = crate::folder_picker::Spec {
             title: msg::folder_picker::TITLE_PATCH.get().to_string(),
-            intro: Vec::new(),
-            fields: vec![
-                Field::text(msg::worktree::FOLDER.get(), "", &folder.to_string_lossy()),
-                Field::text(msg::desktop::PATCH_NAME.get(), "", &name),
-            ],
-            submit: msg::folder_picker::CONFIRM_PATCH.get().to_string(),
-            cancel: msg::dialog::CANCEL.get().to_string(),
+            confirm: msg::folder_picker::CONFIRM_PATCH.get().to_string(),
+            mode: crate::folder_picker::Mode::Folder,
         };
-        let check = |v: &form_dialog::Values| {
-            if !Path::new(v.text(0).trim()).is_dir() {
-                return Err(msg::desktop::PATCH_NO_FOLDER.get().to_string());
-            }
-            let name = v.text(1).trim();
-            if name.is_empty() || name.contains(['/', '\\']) {
-                return Err(msg::desktop::PATCH_BAD_NAME.get().to_string());
-            }
-            Ok(())
-        };
-        form_dialog::open(window, cx, spec, check, move |v, _, cx| {
-            let dest = first_free_patch_name(Path::new(v.text(0).trim()), v.text(1).trim());
+        pick(spec, &start, window, cx, move |folder, _, cx| {
+            let dest = first_free_patch_name(&folder, &name);
             with_workspace(cx, move |ws, _, cx| {
                 let shown = dest.display().to_string();
                 ws.backend.submit(Action::PatchCreate { source, dest });
@@ -127,28 +113,19 @@ impl Workspace {
         )
     }
 
-    /// Apply patch: asks for the file.
+    /// Apply patch: the file picker titled "Apply patch" (the terminal UI's `RepoDialog::ApplyPatch`),
+    /// opened on the repository; "Apply" applies the chosen file.
     pub(in crate::app) fn start_apply_patch(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let spec = FormSpec {
-            title: msg::folder_picker::TITLE_APPLY.get().to_string(),
-            intro: Vec::new(),
-            fields: vec![Field::text(msg::desktop::PATCH_FILE.get(), "", "")],
-            submit: msg::folder_picker::CONFIRM_APPLY.get().to_string(),
-            cancel: msg::dialog::CANCEL.get().to_string(),
-        };
-        let check = |v: &form_dialog::Values| {
-            if Path::new(v.text(0).trim()).is_file() {
-                Ok(())
-            } else {
-                Err(msg::desktop::PATCH_NO_FILE.get().to_string())
-            }
-        };
-        form_dialog::open(window, cx, spec, check, move |v, _, cx| {
-            let path = PathBuf::from(v.text(0).trim());
+        let start = self.backend.repo_root().to_string_lossy().into_owned();
+        let spec = crate::folder_picker::Spec::select_file(
+            msg::folder_picker::TITLE_APPLY.get(),
+            msg::folder_picker::CONFIRM_APPLY.get(),
+        );
+        pick(spec, &start, window, cx, move |path, _, cx| {
             with_workspace(cx, move |ws, _, cx| {
                 let shown = path.display().to_string();
                 ws.backend.submit(Action::PatchApply { path });
@@ -436,4 +413,22 @@ impl Workspace {
             }
         });
     }
+}
+
+/// Opens the picker, or asks the test's stand-in chooser ([`form_dialog::Chooser`]) when there is one.
+fn pick(
+    spec: crate::folder_picker::Spec,
+    start: &str,
+    window: &mut Window,
+    cx: &mut gpui_kit::App,
+    done: impl FnOnce(PathBuf, &mut Window, &mut gpui_kit::App) + 'static,
+) {
+    if let Some(chooser) = cx.try_global::<form_dialog::Chooser>().cloned() {
+        let folder = spec.mode == crate::folder_picker::Mode::Folder;
+        if let Some(path) = (chooser.0)(folder) {
+            done(path, window, cx);
+        }
+        return;
+    }
+    crate::folder_picker::open(window, cx, spec, start, done);
 }

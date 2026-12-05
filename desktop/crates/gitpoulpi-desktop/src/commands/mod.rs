@@ -80,5 +80,5 @@ pub mod view_ops;
 pub mod workspace_ops;
 
 pub use catalog::Command;
-pub use exec::{run, run_id, Outcome};
+pub use exec::{run, run_id, run_id_later, run_later, Outcome};
 pub use ops::{implemented_ids, op_for, DiffPartOp, Op, StatusOp};

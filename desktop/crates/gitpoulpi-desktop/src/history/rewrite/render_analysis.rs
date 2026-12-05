@@ -471,7 +471,7 @@ impl RewriteView {
                     .child(
                         button(skin, "rewrite-ident-undo", m::BTN_UNDO.get(), false).on_click(
                             cx.listener(|_, _, window, cx| {
-                                crate::commands::run_id("global.undo", window, cx);
+                                crate::commands::run_id_later("global.undo", window, cx);
                             }),
                         ),
                     ),

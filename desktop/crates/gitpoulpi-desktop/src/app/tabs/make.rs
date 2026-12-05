@@ -134,20 +134,20 @@ impl Shell {
         .detach();
     }
 
-    /// The Init form.
+    /// The Init form. "Initialize in" starts on the last folder used in this session, else the folder
+    /// GitPoulpi works in: the repository on screen, else the one it was started in (the terminal UI's
+    /// `ManagementEntry::Init`: `last_folder()`, else the working directory).
     pub fn init_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (root, branch) = {
-            let prefs = PrefsStore::get(cx);
-            let common = prefs.common();
-            (
-                common
-                    .repos
-                    .clone_root_or_default()
-                    .map(|p| p.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-                common.general.default_branch_name.clone(),
-            )
-        };
+        let branch = PrefsStore::get(cx)
+            .common()
+            .general
+            .default_branch_name
+            .clone();
+        let root = last_folder(cx)
+            .or_else(|| crate::app::workspace_of(cx).map(|ws| ws.read(cx).backend().repo_root()))
+            .or_else(|| std::env::current_dir().ok())
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default();
         let spec = FormSpec {
             title: msg::init::TITLE.get().to_string(),
             intro: Vec::new(),
@@ -185,6 +185,8 @@ impl Shell {
                 |_, window, cx| form_dialog::browse_into(0, true, window, cx),
                 cx,
             );
+            // Browse... right of the folder, as the terminal UI's.
+            f.tool_beside(form_dialog::Tool::Browse, 0, cx);
             f.set_hints(
                 || form_dialog::keys_hint(msg::dialog::HINT_CREATE.get(), true),
                 cx,
@@ -212,6 +214,7 @@ impl Shell {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        remember_folder(path.parent().unwrap_or(&path), cx);
         status::set(cx, msg::init::CREATING.get());
         let opts = InitOptions {
             bare: false,
@@ -266,6 +269,21 @@ impl Shell {
             Err(e) => status::set_error(cx, msg::repo_dialogs::create_failed(dest.display(), e)),
         }
     }
+}
+
+/// The folder the last Init of this session created its repository in (the terminal UI's `LAST_FOLDER`):
+/// kept by the app, so two windows of tests in one process never see each other's.
+#[derive(Default)]
+struct LastFolder(Option<PathBuf>);
+impl gpui_kit::Global for LastFolder {}
+
+fn last_folder(cx: &gpui_kit::App) -> Option<PathBuf> {
+    cx.try_global::<LastFolder>().and_then(|f| f.0.clone())
+}
+
+/// Remembers `dir` as the folder the next Init starts in.
+fn remember_folder(dir: &std::path::Path, cx: &mut gpui_kit::App) {
+    cx.set_global(LastFolder(Some(dir.to_path_buf())));
 }
 
 #[cfg(test)]

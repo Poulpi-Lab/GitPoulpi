@@ -478,17 +478,18 @@ fn a_push_the_remote_refused_asks_pull_first_force_or_cancel_and_force_is_always
     let theirs = origin_main(&repo);
     let (window, ws) = open(cx, &repo);
     let title = msg::remotes::diverged_title("origin", "main");
+    let asked = |cx: &mut TestAppContext| question_menu(cx, &ws).is_some();
     // Cancel changes nothing on the remote.
     run(cx, window, "git_prefix.push");
-    wait_until(cx, "the question", |cx| dialog_open(cx, window));
-    assert_eq!(question_title(cx), title);
-    answer(cx, window, 2);
+    wait_until(cx, "the question", asked);
+    assert_eq!(question_menu(cx, &ws).unwrap().0, title);
+    click_question_row(cx, window, &ws, msg::dialog::CANCEL.get());
     cx.run_until_parked();
     assert_eq!(origin_main(&repo), theirs);
     // Force push asks again, naming the branch and the remote; Cancel there changes nothing either.
     run(cx, window, "git_prefix.push");
-    wait_until(cx, "the question", |cx| dialog_open(cx, window));
-    answer(cx, window, 1);
+    wait_until(cx, "the question", asked);
+    click_question_row(cx, window, &ws, msg::remotes::FORCE_PUSH_LEASE.get());
     wait_until(cx, "the force question", |cx| dialog_open(cx, window));
     assert_eq!(
         question_title(cx),
@@ -503,13 +504,36 @@ fn a_push_the_remote_refused_asks_pull_first_force_or_cancel_and_force_is_always
     );
     // Confirmed, it replaces the remote's branch with ours.
     run(cx, window, "git_prefix.push");
-    wait_until(cx, "the question", |cx| dialog_open(cx, window));
-    answer(cx, window, 1);
+    wait_until(cx, "the question", asked);
+    click_question_row(cx, window, &ws, msg::remotes::FORCE_PUSH_LEASE.get());
     wait_until(cx, "the force question", |cx| dialog_open(cx, window));
     answer(cx, window, 0);
     let mine = repo.git(&["rev-parse", "HEAD"]).trim().to_string();
     wait_until(cx, "the forced push", |_| origin_main(&repo) == mine);
-    let _ = ws;
+}
+
+/// The refused push's job ends Failed: the status line says `✗ Push: <repo> (Failed)` for a moment, as
+/// the terminal UI's jobs indicator does.
+#[gpui_kit::test]
+fn a_refused_push_leaves_the_failed_job_in_the_status_line(cx: &mut TestAppContext) {
+    let repo = repo();
+    other_pushes(&repo, "theirs.txt");
+    local_commit(&repo, "mine.txt", "my commit");
+    let (window, ws) = open(cx, &repo);
+    run(cx, window, "git_prefix.push");
+    wait_until(cx, "the question", |cx| question_menu(cx, &ws).is_some());
+    let host = ws.read_with(cx, |ws, _| ws.backend().host());
+    wait_until(cx, "the failed job", |_| {
+        host.ended_job()
+            .is_some_and(|j| j.state == JobState::Failed)
+    });
+    press(cx, window, "escape");
+    frames(cx, window, 3);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    assert!(
+        v.debug_bounds("status-job-ended").is_some(),
+        "the ended job is drawn in the status line"
+    );
 }
 
 #[gpui_kit::test]
@@ -517,10 +541,10 @@ fn pull_first_then_push_integrates_their_commit_and_sends_ours(cx: &mut TestAppC
     let repo = repo();
     other_pushes(&repo, "theirs.txt");
     local_commit(&repo, "mine.txt", "my commit");
-    let (window, _ws) = open(cx, &repo);
+    let (window, ws) = open(cx, &repo);
     run(cx, window, "git_prefix.push");
-    wait_until(cx, "the question", |cx| dialog_open(cx, window));
-    answer(cx, window, 0);
+    wait_until(cx, "the question", |cx| question_menu(cx, &ws).is_some());
+    click_question_row(cx, window, &ws, msg::remotes::PULL_THEN_PUSH.get());
     wait_until(cx, "both commits on the remote", |_| {
         let log = repo.git(&["log", "--format=%s", "origin/main"]);
         origin_main(&repo) == repo.git(&["rev-parse", "HEAD"]).trim()

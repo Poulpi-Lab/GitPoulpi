@@ -420,7 +420,7 @@ impl RewriteView {
                             .child(
                                 button(skin, "rewrite-undo", t::BTN_UNDO.get(), true).on_click(
                                     cx.listener(|_, _, window, cx| {
-                                        crate::commands::run_id("global.undo", window, cx);
+                                        crate::commands::run_id_later("global.undo", window, cx);
                                     }),
                                 ),
                             )

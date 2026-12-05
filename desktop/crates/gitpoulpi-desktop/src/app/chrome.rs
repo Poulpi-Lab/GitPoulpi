@@ -267,7 +267,7 @@ impl Workspace {
     fn jobs_indicator(&self, cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
         let live = self.backend.host().live_jobs();
         if live.is_empty() {
-            return None;
+            return self.ended_job_indicator(cx);
         }
         let (text, accent) = {
             let skin = cx.global::<Skin>();
@@ -292,6 +292,37 @@ impl Workspace {
                             crate::panels::activity::jobs::cancel_oldest(&backend, cx);
                         }),
                 )
+                .on_click(|_, window, cx| {
+                    commands::run_id("nav_prefix.jobs", window, cx);
+                })
+                .into_any_element(),
+        )
+    }
+
+    /// A job that just ended, for a moment: `✓ Push: tool`, or `✗ Push: tool (Failed)` in the danger
+    /// colour (the terminal UI's `jobs_ui::indicator`); a click opens the jobs panel.
+    fn ended_job_indicator(&self, cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
+        use gitpoulpi_ipc::JobState;
+        let job = self.backend.host().ended_job()?;
+        let skin = cx.global::<Skin>();
+        let (glyph, color) = match job.state {
+            JobState::Done => ("\u{2713}", skin.success),
+            JobState::Canceled => ("\u{2717}", skin.warning),
+            _ => ("\u{2717}", skin.danger),
+        };
+        let tail = match job.state {
+            JobState::Done => String::new(),
+            state => format!(" ({})", gitpoulpi_link::jobs_wording::state(state)),
+        };
+        let label = gitpoulpi_link::jobs_wording::label(&job);
+        Some(
+            div()
+                .id("status-job-ended")
+                .debug_selector(|| "status-job-ended".into())
+                .text_color(color)
+                .font_weight(gpui_kit::FontWeight::BOLD)
+                .cursor_pointer()
+                .child(format!("{glyph} {label}{tail}"))
                 .on_click(|_, window, cx| {
                     commands::run_id("nav_prefix.jobs", window, cx);
                 })
@@ -386,6 +417,13 @@ impl Workspace {
         };
         let text_color = text;
         let hint = |t: String| div().child(t);
+        // The status line is one line: a message that holds several (git's own error, a rejection) is
+        // joined.
+        let message = self.activity_text(cx).map(|(t, error)| {
+            let line: Vec<&str> = t.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+            (line.join(" "), error)
+        });
+        let has_message = message.is_some();
         h_flex()
             .flex_none()
             .h(zpx(24.0))
@@ -430,17 +468,32 @@ impl Workspace {
                     .child(div().child(msg::footer::session(self.backend.session())))
                     .child("\u{2022}")
                     .children(self.jobs_indicator(cx))
-                    .children(self.activity_text(cx).map(|(text, error)| {
+                    // A message takes the place of the key hints, on one line and in bold; a failure is
+                    // in the error colour and a click on it opens the Activity Log (the terminal UI's
+                    // footer and `status_error`).
+                    .children(message.map(|(line, error)| {
                         div()
-                            .text_color(if error { warning } else { text_color })
-                            .child(text)
+                            .id("status-message")
+                            .debug_selector(|| "status-message".into())
+                            .min_w_0()
+                            .truncate()
+                            .font_weight(gpui_kit::FontWeight::BOLD)
+                            .text_color(if error { danger } else { text_color })
+                            .when(error, |d| {
+                                d.cursor_pointer().on_click(|_, window, cx| {
+                                    commands::run_id("nav_prefix.activity_log", window, cx);
+                                })
+                            })
+                            .child(line)
                     }))
-                    .child(hint(msg::footer::HINT_HELP.get().to_string()))
-                    .child(hint(msg::footer::hint_git("Ctrl+G")))
-                    .child(hint(msg::footer::hint_nav("Ctrl+N")))
-                    .child(hint(msg::footer::hint_commands("Ctrl+P")))
-                    .child(hint(msg::footer::hint_menu("Shift+F10/.")))
-                    .child(hint(msg::footer::HINT_QUIT.get().to_string())),
+                    .when(!has_message, |d| {
+                        d.child(hint(msg::footer::HINT_HELP.get().to_string()))
+                            .child(hint(msg::footer::hint_git("Ctrl+G")))
+                            .child(hint(msg::footer::hint_nav("Ctrl+N")))
+                            .child(hint(msg::footer::hint_commands("Ctrl+P")))
+                            .child(hint(msg::footer::hint_menu("Shift+F10/.")))
+                            .child(hint(msg::footer::HINT_QUIT.get().to_string()))
+                    }),
             )
             .child(
                 div()

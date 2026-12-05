@@ -62,6 +62,9 @@ pub struct CommitMenu {
     /// Runs before a row's command: a menu opened on a row other than the selection makes that row the
     /// one the command acts on (the terminal UI's menu carries its commit; a right click does not select).
     before_run: Option<BeforeRun>,
+    /// The rows scroll when the window is too short for them all (a long pill menu): the arrows keep the
+    /// cursor in view and a scrollbar shows there is more.
+    scroll: gpui_kit::ScrollHandle,
 }
 
 impl EventEmitter<Closed> for CommitMenu {}
@@ -84,6 +87,7 @@ impl CommitMenu {
             focus: cx.focus_handle(),
             back_to,
             before_run: None,
+            scroll: gpui_kit::ScrollHandle::new(),
         };
         // Focused once the gesture that opened it is over: the press that opens a menu bubbles on to the
         // panes under it, and one of them taking the keyboard back left the menu deaf to Esc and the arrows.
@@ -146,6 +150,7 @@ impl CommitMenu {
             pickable(&items[i])
         }) {
             self.cursor = at;
+            self.scroll.scroll_to_item(at);
             cx.notify();
         }
     }
@@ -155,6 +160,7 @@ impl CommitMenu {
         let rows: Vec<usize> = (0..items.len()).filter(|&i| pickable(&items[i])).collect();
         if let Some(&ix) = if last { rows.last() } else { rows.first() } {
             self.cursor = ix;
+            self.scroll.scroll_to_item(ix);
             cx.notify();
         }
     }
@@ -281,9 +287,12 @@ impl Focusable for CommitMenu {
 }
 
 impl Render for CommitMenu {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let cursor = self.cursor;
+        // Every row fits when the window has room for them (the terminal UI's menu takes the screen's
+        // height); a shorter window scrolls them: the window less the margins and the caption.
+        let room = (window.viewport_size().height - zpx(16.0) - zpx(32.0)).max(zpx(80.0));
         let deep = self.depth() > 0;
         let rows = self
             .items()
@@ -416,12 +425,21 @@ impl Render for CommitMenu {
                                 ),
                         )
                         .child(
-                            v_flex()
-                                .id("gp-log-menu-rows")
-                                .max_h(zpx(480.0))
-                                .overflow_y_scroll()
-                                .py(zpx(4.0))
-                                .children(rows),
+                            div()
+                                .relative()
+                                .child(
+                                    v_flex()
+                                        .id("gp-log-menu-rows")
+                                        .debug_selector(|| "gp-log-menu-rows".to_string())
+                                        .max_h(room)
+                                        .overflow_y_scroll()
+                                        .track_scroll(&self.scroll)
+                                        .py(zpx(4.0))
+                                        .children(rows),
+                                )
+                                .child(gpui_kit::component::scroll::Scrollbar::vertical(
+                                    &self.scroll,
+                                )),
                         ),
                 ),
         )

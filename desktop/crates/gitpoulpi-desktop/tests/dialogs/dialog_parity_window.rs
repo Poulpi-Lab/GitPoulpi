@@ -2,7 +2,7 @@
 //! says what the dialog will do, the notes, the placeholders, the fields and the validation messages. The
 //! forms are driven by typing into the focused field and by key chords.
 
-use crate::tabs_common;
+use crate::{gesture_common, tabs_common};
 
 use gitpoulpi_desktop::app::Launch;
 use gitpoulpi_desktop::form_dialog;
@@ -111,6 +111,21 @@ fn the_add_remote_form_has_the_name_the_fetch_url_and_the_push_url(cx: &mut Test
         "(same as fetch URL)",
     ] {
         assert!(spec.contains(wanted), "{wanted} is in {spec}");
+    }
+    // The terminal UI's popup (`remotes_ui/form.rs` `render`): a "URL" tab heads it, and each label
+    // stands left of its field on the field's row.
+    gesture_common::bounds(cx, w.window, "form-tab-0");
+    for ix in 0..3 {
+        let label = gesture_common::bounds(cx, w.window, &format!("form-label-{ix}"));
+        let field = gesture_common::bounds(cx, w.window, &format!("form-field-{ix}"));
+        assert!(
+            label.right() <= field.left(),
+            "label {ix} is left of its field"
+        );
+        assert!(
+            label.top() < field.bottom() && field.top() < label.bottom(),
+            "label {ix} is on its field's row: {label:?} {field:?}"
+        );
     }
     type_into(cx, w.window, 0, "second");
     type_into(cx, w.window, 1, &other.to_string_lossy());

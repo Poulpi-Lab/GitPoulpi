@@ -738,6 +738,9 @@ impl Workspace {
                     });
                 },
             );
+            // The terminal UI's popup: a "URL" tab, then each label left of its field
+            // (`remotes_ui/form.rs`, `RemoteFormTab::label`, untranslated there too).
+            form.update(cx, |f, cx| f.set_labels_beside(vec!["URL".into()], cx));
             if named.is_some() {
                 window.defer(cx, move |window, cx| {
                     form.update(cx, |f, cx| f.focus_field(1, window, cx))
@@ -822,6 +825,7 @@ impl Workspace {
                     ws.say(said, cx);
                 });
             });
+            form.update(cx, |f, cx| f.set_labels_beside(vec!["URL".into()], cx));
             // The terminal UI's edit form starts on the fetch URL.
             window.defer(cx, move |window, cx| {
                 form.update(cx, |f, cx| f.focus_field(1, window, cx))

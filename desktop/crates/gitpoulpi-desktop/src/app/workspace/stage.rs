@@ -48,7 +48,8 @@ impl Workspace {
     }
 
     /// The working-tree diff in the centre follows the index: a staged hunk leaves the unstaged half and
-    /// appears in the staged one. A file with nothing left closes the diff. A diff under the editor follows
+    /// appears in the staged one. A file with nothing left stays on show and says so (the terminal UI's
+    /// "nothing left to show here"). A diff under the editor follows
     /// too (Edit in Working Directory): closing the editor shows what was saved, as in the terminal UI.
     pub(in crate::app) fn refresh_working_diff(&mut self, cx: &mut Context<Self>) {
         let source = self.diff.read(cx).source();

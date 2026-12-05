@@ -188,6 +188,9 @@ pub struct DiffPane {
     conflicted: bool,
     /// Set by a refresh after a stage: the cursor row to restore once the rows are rebuilt.
     keep_cursor: Option<usize>,
+    /// The file on show left this half of the working-tree diff (its last hunk was staged or unstaged):
+    /// the view stays on it and says nothing is left, as the terminal UI's ("nothing left to show here").
+    gone: Option<std::path::PathBuf>,
     /// The row the pointer is on: its hunk shows the hunk's buttons, a changed row its own (`paint.rs`).
     hovered: Option<usize>,
     /// The mouse text selection (`select.rs`) and whether the button is down.
@@ -261,6 +264,7 @@ impl DiffPane {
             menu_rows: None,
             conflicted: false,
             keep_cursor: None,
+            gone: None,
             hovered: None,
             text_sel: None,
             selecting: false,
@@ -444,6 +448,7 @@ impl DiffPane {
     }
 
     fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.gone = None;
         self.selected = ix.min(self.files.len().saturating_sub(1));
         self.anchor = None;
         self.agent_band = None;
@@ -461,7 +466,12 @@ impl DiffPane {
     fn rebuild(&mut self, cx: &mut Context<Self>) {
         self.revision += 1;
         let rev = self.revision;
-        let Some(orig) = self.files.get(self.selected).cloned() else {
+        let shown = self
+            .files
+            .get(self.selected)
+            .filter(|_| self.gone.is_none())
+            .cloned();
+        let Some(orig) = shown else {
             self.rows = Arc::default();
             self.inline_at.clear();
             self.list.reset(0);
@@ -671,11 +681,14 @@ impl DiffPane {
 
     /// [`Self::title`] in three: the path (what is cut to fit) and the words before and after it.
     pub fn title_parts(&self) -> (String, String, String) {
-        let path = self
-            .files
-            .get(self.selected)
-            .map(|f| f.path.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        let path = match &self.gone {
+            Some(gone) => gone.to_string_lossy().into_owned(),
+            None => self
+                .files
+                .get(self.selected)
+                .map(|f| f.path.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        };
         use crate::util::path_label::around;
         let (pre, post) = match self.source {
             DiffSource::Commit => (String::new(), String::new()),
@@ -695,6 +708,11 @@ impl DiffPane {
 
     pub fn wraps(&self) -> bool {
         self.wrap
+    }
+
+    /// Whether the file on show left its half of the working-tree diff ("nothing left to show here").
+    pub fn nothing_left(&self) -> bool {
+        self.gone.is_some()
     }
 
     /// Rows of the file as built (header, notice and code rows), for tests and the status line.
@@ -818,7 +836,15 @@ impl Render for DiffPane {
         } else {
             (content_w.max(view_w) - (self.scrolled_x() + view_w)).max(0.0)
         };
-        let body: AnyElement = if self.card_shown() {
+        let body: AnyElement = if self.gone.is_some() {
+            div()
+                .debug_selector(|| "diff-nothing-left".to_string())
+                .size_full()
+                .p(zpx(8.0))
+                .text_color(skin.muted)
+                .child(gitpoulpi_i18n::msg::central::NOTHING_LEFT.get())
+                .into_any_element()
+        } else if self.card_shown() {
             self.conflict_card(&skin, cx)
         } else if self.loading {
             v_flex()

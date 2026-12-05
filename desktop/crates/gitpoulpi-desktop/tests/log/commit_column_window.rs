@@ -353,9 +353,25 @@ fn the_parts_are_shown_and_hidden_and_kept_in_desktop_toml(cx: &mut TestAppConte
     wait_until(cx, "desktop.toml", |_| {
         desktop_toml(prefs.path()).contains("commit_column_columns_visible")
     });
-    // Changes is not drawn on the desktop yet: the status line says so and nothing changes.
+    // Changes too, as in the terminal UI: shown at its place in the order, and said.
     run(cx, window, "palette.commit_column_toggle_shown_changes");
-    assert_eq!(shown(cx, &ws).len(), 5);
+    assert!(shown(cx, &ws).contains(&LogColumn::Changes));
+    assert_eq!(notice(cx, &ws), "Commit column: Changes shown");
+}
+
+#[gpui_kit::test]
+fn the_changes_part_draws_the_numbers_of_the_commits_in_the_column(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = blame_with_column(cx, &repo);
+    let head = oid_of_head(&repo);
+    // The Log's own Changes column is hidden: only the commit column can ask for the numbers.
+    assert!(ws.read_with(cx, |ws, cx| ws.log.read(cx).commit_stat(head).is_none()));
+    run(cx, window, "palette.commit_column_toggle_shown_changes");
+    paint(cx, window);
+    wait_until(cx, "the numbers of the commits on screen", |cx| {
+        paint(cx, window);
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).commit_stat(head).is_some())
+    });
 }
 
 #[gpui_kit::test]

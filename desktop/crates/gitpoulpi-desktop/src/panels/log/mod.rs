@@ -15,6 +15,7 @@ mod cell_text;
 mod chooser;
 mod cols_ops;
 mod columns;
+pub use columns::CHANGES_W;
 pub mod compare;
 mod data;
 mod history;

@@ -301,6 +301,29 @@ fn create_file_names_the_file_inline_in_the_unstaged_list(cx: &mut TestAppContex
 }
 
 #[gpui_kit::test]
+fn the_commit_column_commands_give_the_terminal_ui_s_reasons(cx: &mut TestAppContext) {
+    let repo = fixture();
+    std::fs::write(repo.root().join("b.txt"), "b").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), dir.path());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while !ws.read_with(cx, |ws, cx| ws.right.read(cx).is_wip()) {
+        assert!(std::time::Instant::now() < deadline, "the WIP row");
+        cx.run_until_parked();
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    // Nothing on show to list the history of.
+    run_palette(cx, window, "View: Commit Column: File History");
+    assert_eq!(status_text(cx), "no file to show the history of");
+    // The WIP row is not a commit: no commit menu.
+    run_palette(cx, window, "View: Commit Column: Menu of the Selected Row");
+    assert_eq!(
+        status_text(cx),
+        "select a commit first (the WIP row isn't one)"
+    );
+}
+
+#[gpui_kit::test]
 fn the_file_selection_commands_say_what_they_did_or_what_to_do_first(cx: &mut TestAppContext) {
     let repo = fixture();
     std::fs::write(repo.root().join("b.txt"), "b").unwrap();

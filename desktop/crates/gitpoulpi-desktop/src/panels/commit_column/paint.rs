@@ -67,6 +67,9 @@ impl CommitColumn {
                 .when(picked, |d| d.border_b_2().border_color(accent));
             let cell = match sized {
                 Some(c) => cell.w(px(layout.get(c))).flex_none(),
+                None if col == order::LogColumn::Changes => cell
+                    .w(px(crate::zoom::scale(crate::panels::log::CHANGES_W)))
+                    .flex_none(),
                 None => match whole {
                     Some(_) => cell.w(px(layout.message_w)).flex_none(),
                     None => cell.flex_1().min_w_0(),

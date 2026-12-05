@@ -58,11 +58,11 @@ pub fn plus_command(kind: Kind) -> Option<&'static str> {
 /// The target a row stands for, `None` for a plain folder.
 pub fn target_of(section: &Section, row: &Row) -> Option<RefTarget> {
     match (&row.kind, section.kind) {
-        (RowKind::Worktree, _) => row
+        (RowKind::Worktree { .. }, _) => row
             .key
             .strip_prefix("W:")
             .map(|p| RefTarget::Worktree(p.to_string())),
-        (RowKind::Submodule, _) => row
+        (RowKind::Submodule(_), _) => row
             .key
             .strip_prefix("M:")
             .map(|p| RefTarget::Submodule(p.to_string())),

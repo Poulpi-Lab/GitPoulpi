@@ -34,7 +34,7 @@ use gitpoulpi_app::refs_tree::{
 };
 use gitpoulpi_app::tag_where::{snapshot_of, tooltip_lines, TagInfo};
 use gitpoulpi_core::domain::{
-    Oid, OperationKind, Ref, RefKind, Stash, Submodule, TagWhere, Worktree,
+    Oid, OperationKind, Ref, RefKind, Stash, Submodule, SubmoduleState, TagWhere, Worktree,
 };
 use gitpoulpi_i18n::msg;
 use gpui_kit::assets::IconName as AssetIcon;
@@ -419,6 +419,21 @@ impl RefsPanel {
     pub fn row_labels(&self, kind: Kind) -> Vec<String> {
         self.section(kind)
             .map(|s| s.rows.iter().map(|r| r.label.clone()).collect())
+            .unwrap_or_default()
+    }
+
+    /// The state glyph drawn before each submodule row of `kind` (empty for the rows that have none).
+    pub fn row_marks(&self, kind: Kind) -> Vec<&'static str> {
+        self.section(kind)
+            .map(|s| {
+                s.rows
+                    .iter()
+                    .map(|r| match r.kind {
+                        RowKind::Submodule(state) => model::submodule_glyph(state),
+                        _ => "",
+                    })
+                    .collect()
+            })
             .unwrap_or_default()
     }
 

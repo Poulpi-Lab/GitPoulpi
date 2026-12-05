@@ -51,8 +51,24 @@ impl RefsPanel {
             RowKind::Ref {
                 is_head, tag_where, ..
             } => (false, *is_head, *tag_where, false, false),
+            // The main worktree is bold, as the checked-out branch is.
+            RowKind::Worktree { main, .. } => (false, *main, None, false, false),
             _ => (false, false, None, false, false),
         };
+        // A submodule's state glyph sits in the check-mark column, in its colour (`submodules_ui::state_glyph`).
+        let sub_glyph = match &row.kind {
+            RowKind::Submodule(state) => Some((
+                model::submodule_glyph(*state),
+                match state {
+                    SubmoduleState::UpToDate => pal.section[0],
+                    SubmoduleState::Modified => pal.warning,
+                    SubmoduleState::Uninitialized => pal.muted,
+                    SubmoduleState::Conflicted => pal.danger,
+                },
+            )),
+            _ => None,
+        };
+        let locked = matches!(row.kind, RowKind::Worktree { locked: true, .. });
         let refish = kind.ref_kind().is_some();
         // Shown in advance (`general.optimistic_display`): drawn as pending until the real refs confirm it.
         let pending = match (&row.kind, kind.ref_kind()) {
@@ -105,7 +121,7 @@ impl RefsPanel {
         let sel_bg = pal.selection;
         let label_color = if hidden {
             muted
-        } else if folder {
+        } else if folder || sub_glyph.is_some() {
             pal.text
         } else {
             color
@@ -198,8 +214,10 @@ impl RefsPanel {
                     .w(zpx(12.0))
                     .flex_none()
                     .text_xs()
-                    .text_color(text)
-                    .child(if folder {
+                    .text_color(sub_glyph.map_or(text, |(_, c)| c))
+                    .child(if let Some((glyph, _)) = sub_glyph {
+                        glyph
+                    } else if folder || matches!(row.kind, RowKind::Worktree { .. }) {
                         ""
                     } else if is_head {
                         "\u{2713}"
@@ -243,7 +261,11 @@ impl RefsPanel {
                     .when(pending, |d| d.italic().opacity(0.6))
                     // The terminal UI draws a `/`-folder with its slash (`feature/`); a remote's own node
                     // (`origin`) has none.
-                    .child(SharedString::from(model::shown_label(row))),
+                    .child(SharedString::from(if locked {
+                        format!("\u{1F512} {}", model::shown_label(row))
+                    } else {
+                        model::shown_label(row)
+                    })),
             )
             .when(
                 remote_root

@@ -906,6 +906,50 @@ fn a_branch_menu_pushes_pulls_and_fetches_its_remote(cx: &mut TestAppContext) {
     }
 }
 
+// -- how the WORKTREES and SUBMODULES rows read -------------------------------------------------------
+
+#[gpui_kit::test]
+fn worktree_and_submodule_rows_read_as_in_the_terminal_ui(cx: &mut TestAppContext) {
+    let builder = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .with_origin()
+        .unwrap()
+        .with_submodule("vendor/lib")
+        .unwrap();
+    let repo = builder.build();
+    let linked = repo.root().with_extension("linked-folder");
+    repo.git(&["worktree", "add", linked.to_str().unwrap(), "-b", "other"]);
+    let (_window, ws) = open_plain(cx, &repo);
+    wait_until(cx, "the worktree and submodule rows", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            let refs = ws.refs.read(cx);
+            refs.row_labels(SectionKind::Worktrees).len() == 2
+                && !refs.row_labels(SectionKind::Submodules).is_empty()
+        })
+    });
+    let (worktrees, subs, marks) = ws.read_with(cx, |ws, cx| {
+        let refs = ws.refs.read(cx);
+        (
+            refs.row_labels(SectionKind::Worktrees),
+            refs.row_labels(SectionKind::Submodules),
+            refs.row_marks(SectionKind::Submodules),
+        )
+    });
+    // A linked worktree by its branch, not its folder; the main one marked.
+    assert!(worktrees.iter().any(|l| l == "other"), "{worktrees:?}");
+    assert!(
+        worktrees.iter().all(|l| !l.contains("linked-folder")),
+        "{worktrees:?}"
+    );
+    // A submodule: its path and its short SHA, after the state glyph (a tick: where the repository records it).
+    let sha = repo.git(&["rev-parse", "--short=7", "HEAD:vendor/lib"]);
+    assert_eq!(subs, vec![format!("vendor/lib  {}", sha.trim())]);
+    assert_eq!(marks, vec!["\u{2713}"]);
+    let _ = std::fs::remove_dir_all(&linked);
+}
+
 fn click_form(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &str) {
     let at = gesture_common::centre(cx, window, sel);
     gesture_common::click_at(cx, window, at, gpui_kit::Modifiers::default());

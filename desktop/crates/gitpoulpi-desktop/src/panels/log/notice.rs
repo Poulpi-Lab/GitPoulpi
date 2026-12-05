@@ -45,6 +45,11 @@ pub fn loading_lines(root: &std::path::Path, elapsed: Duration) -> [String; 2] {
 }
 
 impl LogPanel {
+    /// The first load has landed.
+    pub fn loaded(&self) -> bool {
+        self.loaded_once
+    }
+
     /// What the Log says now instead of rows, if anything.
     pub fn notice(&self) -> Option<Notice> {
         if let Some(e) = &self.load_error {

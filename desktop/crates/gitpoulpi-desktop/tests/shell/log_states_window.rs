@@ -52,6 +52,10 @@ fn an_empty_repository_says_it_has_no_commits_yet(cx: &mut TestAppContext) {
     });
     assert!(drawn(cx, window, "log-no-commits"));
     assert!(
+        drawn(cx, window, "right-select-a-commit"),
+        "the right pane says what to do, not nothing"
+    );
+    assert!(
         !drawn(cx, window, "log-load-error"),
         "an unborn HEAD is no error"
     );

@@ -1,6 +1,5 @@
 //! The daemon link stopping under the window, as the terminal UI has it: the status line says the link
-//! was lost and why, the Log says so in place of its rows with the key that retries, and that key (`r`,
-//! Refresh) starts a fresh link (and daemon), after which the Log is back.
+//! was lost and why, the rows already loaded stay, and `r` (Refresh) starts a fresh link (and daemon).
 
 use crate::commit_ops_common::*;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
@@ -27,8 +26,9 @@ fn a_lost_link_is_said_and_r_reconnects(cx: &mut TestAppContext) {
         ws.read_with(cx, |ws, _| ws.link_failure().is_some())
     });
     assert!(
-        crate::gesture_common::drawn(cx, window, "log-link-lost"),
-        "the Log says the link stopped in place of its rows"
+        !crate::gesture_common::drawn(cx, window, "log-link-lost")
+            && ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 2,
+        "the rows already loaded stay, as in the terminal UI"
     );
     let reason = ws
         .read_with(cx, |ws, _| ws.link_failure().map(str::to_string))

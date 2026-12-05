@@ -1199,9 +1199,10 @@ impl Render for Workspace {
         let skin = cx.global::<Skin>().clone();
         let layout = PrefsStore::get(cx).layout();
         let center = match self.center {
-            // A stopped link: what happened and how to get out of it, in place of the rows (the terminal
-            // UI's `pane_notice`).
-            Center::Log if self.link_failure.is_some() => {
+            // A link that stopped before the Log's first load: what happened and how to get out of it,
+            // in place of the rows (the terminal UI's `pane_notice`). Rows already loaded stay; the
+            // status line says the link was lost.
+            Center::Log if self.link_failure.is_some() && !self.log.read(cx).loaded() => {
                 link_lost_notice(self.link_failure.as_deref().unwrap_or_default(), &skin)
             }
             Center::Log => self.log.clone().into_any_element(),

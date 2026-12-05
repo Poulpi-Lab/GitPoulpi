@@ -56,18 +56,25 @@ fn a_branch_with_extra_push_targets_carries_the_remotes_badge_that_edits_them(
     assert_eq!(tip[0], mr::tip_title("main"));
     assert_eq!(tip.last().unwrap(), mr::TIP_OPEN_HINT.get());
     // The Log's ref pill carries the badge too (the terminal's `ref_pill_spans`), the compact `⇉N`.
-    // A narrow Ref column has no room for it (the name keeps its room); a real drag of the column's edge
-    // widens it.
+    // A narrow Ref column has no room for it (the name keeps its room): a real drag of the column's edge
+    // narrows it, and widening it again brings the badge.
+    let from = bounds(cx, window, "log-handle-0").center();
+    drag(
+        cx,
+        window,
+        from,
+        from - gpui_kit::point(gpui_kit::px(150.0), gpui_kit::px(0.0)),
+    );
     assert!(
         !drawn(cx, window, "log-remotes-badge"),
-        "no room for the badge in the default column"
+        "no room for the badge in a narrow column"
     );
     let from = bounds(cx, window, "log-handle-0").center();
     drag(
         cx,
         window,
         from,
-        from + gpui_kit::point(gpui_kit::px(120.0), gpui_kit::px(0.0)),
+        from + gpui_kit::point(gpui_kit::px(200.0), gpui_kit::px(0.0)),
     );
     assert!(
         drawn(cx, window, "log-remotes-badge"),

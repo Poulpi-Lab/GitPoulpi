@@ -363,8 +363,9 @@ fn roomy(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle) {
     v.run_until_parked();
 }
 
-/// The panel's panes follow its frame (the terminal's body follows the window rect): a real drag on the
-/// bottom right grip makes the list and the files box smaller, then taller.
+/// The panel fills the window and its panes follow it (the terminal's body follows the window rect): a
+/// smaller window makes the panel, the list and the files box smaller, a larger one taller. No grip: the
+/// terminal UI's panel is the whole window.
 #[gpui_kit::test]
 fn the_safety_panes_follow_a_grip_drag(cx: &mut TestAppContext) {
     let repo = repo();
@@ -383,13 +384,20 @@ fn the_safety_panes_follow_a_grip_drag(cx: &mut TestAppContext) {
             g::bounds(cx, window, "safety-list-box"),
             g::bounds(cx, window, "safety-files"),
         );
-        let corner = g::centre(cx, window, "dialog-grip-bottom-right-safety_panel");
-        g::drag(
+        assert!(!g::drawn(
             cx,
             window,
-            corner,
-            gpui_kit::Point::new(corner.x + px(dx), corner.y + px(dy)),
-        );
+            "dialog-grip-bottom-right-safety_panel"
+        ));
+        let now =
+            gpui_kit::AppContext::update_window(&mut *cx, window, |_, w, _| w.viewport_size())
+                .unwrap();
+        {
+            let v = VisualTestContext::from_window(window, cx);
+            v.simulate_resize(gpui_kit::size(now.width + px(dx), now.height + px(dy)));
+            v.run_until_parked();
+        }
+        g::settle(cx, window);
         let (s1, l1, f1) = (
             g::bounds(cx, window, "dialog-0"),
             g::bounds(cx, window, "safety-list-box"),

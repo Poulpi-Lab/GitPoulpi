@@ -1,7 +1,7 @@
 //! Painting the undo-safety panel and taking its keys.
 
 use crate::commands::dialog_badges::NavSpot as _;
-use crate::movable::{FrameFill as _, Movable as _};
+use crate::movable::FrameFill as _;
 use crate::zoom::zpx;
 use gitpoulpi_core::domain::{short, JournalState};
 use gitpoulpi_i18n::msg::undo_safety as m;
@@ -740,9 +740,10 @@ pub fn open(
     cx.set_global(OpenSafety(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, window, cx| {
+        move |dialog, window, _cx| {
             let view = view.clone();
-            // The whole window, as the terminal UI's panel (a small margin keeps the frame visible).
+            // The whole window, as the terminal UI's panel (a small margin keeps the frame visible): it
+            // follows the window and has no grip or title drag of its own.
             let room = window.viewport_size();
             let margin = zpx(PANEL_MARGIN);
             dialog
@@ -752,12 +753,7 @@ pub fn open(
                 .h(room.height - margin * 2.0)
                 .margin_top(margin)
                 .p_0()
-                .framed(
-                    crate::movable::Frame::resizable("safety_panel", 60, 16),
-                    view.clone(),
-                    window,
-                    cx,
-                )
+                .content(move |content, _, _| content.child(view.clone()))
         }
     });
     let focus = view.clone();

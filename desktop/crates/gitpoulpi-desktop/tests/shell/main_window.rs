@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use gitpoulpi_desktop::app::{self, Overrides, Workspace};
 use gitpoulpi_desktop::daemon::Backend;
-use gitpoulpi_desktop::prefs::{Col, MESSAGE_MIN};
+use gitpoulpi_desktop::prefs::{message_reservation, Col};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 
@@ -81,7 +81,7 @@ fn a_detached_head_without_any_branch_still_lists_its_history(cx: &mut TestAppCo
 }
 
 #[gpui_kit::test]
-fn at_1280_px_every_log_column_keeps_room(cx: &mut TestAppContext) {
+fn at_1280_px_the_log_columns_follow_the_terminal_uis_floors(cx: &mut TestAppContext) {
     let repo = fixture();
     let prefs = tempfile::tempdir().unwrap();
     gitpoulpi_config::DesktopConfig::set_window(
@@ -107,15 +107,14 @@ fn at_1280_px_every_log_column_keeps_room(cx: &mut TestAppContext) {
         (400.0..1280.0).contains(&measured) && (measured - 900.0).abs() > 0.5,
         "the Log measured its own width: {measured}"
     );
+    // The terminal UI's rule (`log_table::columns`): a column is given up whole or keeps at least its
+    // floor, and the Message keeps its reservation.
     for col in Col::ALL {
-        assert!(
-            layout.get(col) >= col.min() - 0.01,
-            "{col:?} is {}",
-            layout.get(col)
-        );
+        let w = layout.get(col);
+        assert!(w == 0.0 || w >= col.floor() - 0.01, "{col:?} is {w}");
     }
     assert!(
-        layout.message_w >= MESSAGE_MIN - 0.01,
+        layout.message_w >= message_reservation(measured) - 0.01,
         "message is {}",
         layout.message_w
     );

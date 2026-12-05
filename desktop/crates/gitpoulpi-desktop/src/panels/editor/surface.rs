@@ -405,7 +405,17 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
             canvas(
                 {
                     let bounds_cell = bounds_cell.clone();
-                    move |b, _, _| bounds_cell.set(b)
+                    let me = cx.entity().downgrade();
+                    // The rows and columns drawn are counted from the size painted last: a new size (the
+                    // first paint among them) draws again, or the text stays cut to the old size.
+                    move |b, _, cx| {
+                        if bounds_cell.replace(b).size != b.size {
+                            let me = me.clone();
+                            cx.defer(move |cx| {
+                                let _ = me.update(cx, |_, cx| cx.notify());
+                            });
+                        }
+                    }
                 },
                 move |b, _, window, cx| {
                     window.handle_input(&focus, ElementInputHandler::new(b, entity), cx);

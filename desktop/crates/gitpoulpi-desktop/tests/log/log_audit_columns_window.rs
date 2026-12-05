@@ -40,10 +40,10 @@ fn hidden_and_added_columns_survive_a_restart(cx: &mut TestAppContext) {
     // Right-click the Author header: hide Author, show Changes, through the chooser's rows.
     let author = bounds(&mut win, "log-head-3").center();
     right_click_at(cx, &mut win, author);
-    let rows = chooser_labels(cx);
-    for label in ["Author", "Changes"] {
+    let rows = chooser_labels(cx, &win);
+    for label in ["[x] Author", "[ ] Changes"] {
         let ix = rows.iter().position(|l| l == label).unwrap();
-        let at = bounds(&mut win, &format!("pick-row-{ix}")).center();
+        let at = bounds(&mut win, &format!("log-chooser-row-{ix}")).center();
         click_at(cx, &mut win, at, NO_MODS);
     }
     let before = shown(cx, &win);
@@ -53,13 +53,12 @@ fn hidden_and_added_columns_survive_a_restart(cx: &mut TestAppContext) {
     assert_eq!(shown(cx, &again), before, "what is shown is what was left");
 }
 
-fn chooser_labels(cx: &mut TestAppContext) -> Vec<String> {
-    let picker = cx
-        .update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
-        .expect("the column chooser is open");
-    picker.read_with(cx, |p, _| {
-        p.rows().iter().map(|r| r.label.to_string()).collect()
-    })
+fn chooser_labels(cx: &mut TestAppContext, win: &Win) -> Vec<String> {
+    let rows = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).column_chooser_labels());
+    assert!(!rows.is_empty(), "the column chooser is open");
+    rows
 }
 
 #[gpui_kit::test]

@@ -186,6 +186,10 @@ pub struct Workspace {
     pub(super) _pump: Option<Task<()>>,
     /// Follows `redraw::poke` for the ref actions shown in advance (`live::check_pending_refs`).
     pub(super) _poke_pump: Option<Task<()>>,
+    /// Ends a status message once it is old enough for the refresh that came too soon (`live.rs`).
+    pub(super) _stale_message: Option<Task<()>>,
+    /// The auto-fetch timer (`fetch_policy.rs`).
+    pub(super) _auto_fetch: Option<Task<()>>,
     /// The window this workspace is shown in: where the link's questions (the sensitive-files one) go.
     pub(super) window: AnyWindowHandle,
     _save_window: Option<Task<()>>,
@@ -259,6 +263,15 @@ impl Workspace {
                 },
             ),
             cx.subscribe_in(&log, window, |this, _, ev: &LogEvent, window, cx| {
+                if let LogEvent::NameRef {
+                    kind,
+                    at,
+                    at_commit,
+                    name,
+                } = ev
+                {
+                    this.name_ref_inline(*kind, *at, *at_commit, name, window, cx);
+                }
                 this.on_log_event(ev, cx);
                 if let LogEvent::Selected(Selection::Commit(node)) = ev {
                     this.follow_column(node.id, window, cx);
@@ -505,6 +518,8 @@ impl Workspace {
             issue_watch: Default::default(),
             _pump: None,
             _poke_pump: None,
+            _stale_message: None,
+            _auto_fetch: None,
             window: window.window_handle(),
             _save_window: None,
             _subs: subs,
@@ -515,6 +530,8 @@ impl Workspace {
         };
         this.start_pump(cx);
         this.ask_flow_report(cx);
+        this.fetch_on_open(cx);
+        this.start_auto_fetch(cx);
         this
     }
 
@@ -526,6 +543,7 @@ impl Workspace {
         }
         self.active = active;
         if active {
+            self.fetch_on_open(cx);
             self.show_flow_report();
             self.on_link_wake(cx);
         }
@@ -573,6 +591,8 @@ impl Workspace {
                 self.right.update(cx, |r, cx| r.show_compare(spec, cx));
             }
             LogEvent::Say(text) => self.say(text.clone(), cx),
+            // Handled with the window (`name_ref_inline`).
+            LogEvent::NameRef { .. } => {}
             LogEvent::Loaded(s) => {
                 let status = s.status.clone();
                 let branch = s.branch.clone();
@@ -660,6 +680,11 @@ impl Workspace {
     pub(crate) fn focus_log(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_log(cx);
         self.log.read(cx).focus_handle(cx).focus(window, cx);
+    }
+
+    /// The Log is what the centre shows.
+    pub(crate) fn log_in_centre(&self) -> bool {
+        self.center == Center::Log
     }
 
     /// The open diff replaces the Log in the centre.
@@ -870,6 +895,15 @@ impl Workspace {
             .iter()
             .map(|s| s.as_f32())
             .collect()
+    }
+
+    /// The keyboard in the Refs filter (the terminal UI's `InputMode::FilteringRefs`): a hidden Refs pane
+    /// comes back first.
+    pub(crate) fn focus_refs_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.show_left {
+            self.toggle_left(cx);
+        }
+        self.refs.update(cx, |r, cx| r.focus_filter(window, cx));
     }
 
     pub fn toggle_left(&mut self, cx: &mut Context<Self>) {

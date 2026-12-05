@@ -125,6 +125,14 @@ fn window_with(cx: &mut TestAppContext, tabs: &[&Path]) -> (Win, tempfile::TempD
     });
     let dir = tempfile::tempdir().unwrap();
     std::env::set_var("GITPOULPI_CONFIG_DIR", dir.path());
+    // No fetch when a tab opens: its outcome would take the status line these tests read.
+    std::fs::write(
+        dir.path().join("config.toml"),
+        "[general]
+fetch_on_tab_open = false
+",
+    )
+    .unwrap();
     let store = SessionStore::new(
         Some(gitpoulpi_config::ConfigPaths::for_dir(dir.path())),
         SESSION,
@@ -438,6 +446,9 @@ fn switching_swaps_the_tab_list_and_the_chip_follows(cx: &mut TestAppContext) {
         v.update(cx, |v, cx| v.activate_selected(win, cx))
     })
     .unwrap();
+    // Said as it switches: the background fetch of the tab that opens may speak a moment later, as in
+    // the terminal UI.
+    assert!(notice(cx).contains("Acme"), "{:?}", notice(cx));
     cx.run_until_parked();
     assert_eq!(w.paths(cx).len(), 2);
     assert_eq!(w.active(cx), Which::Repo(0));
@@ -445,7 +456,6 @@ fn switching_swaps_the_tab_list_and_the_chip_follows(cx: &mut TestAppContext) {
         w.shell.read_with(cx, |s, _| s.chip().active.clone()),
         Some("acme".to_string())
     );
-    assert!(notice(cx).contains("Acme"));
     // Leaving brings the first tab list back, parked while the workspace was active.
     w.run(cx, "palette.workspace_close");
     assert_eq!(w.paths(cx).len(), 1);

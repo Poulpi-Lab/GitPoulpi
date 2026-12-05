@@ -76,17 +76,39 @@ pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
 /// Like [`open`] for a fixture whose local branch to wait for is `branch`.
 pub fn open_waiting(cx: &mut TestAppContext, repo: &FixtureRepo, branch: &str) -> Opened {
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
+    // No fetch when the tab opens (`fetch_on_open_window.rs` tests it): its outcome would race the status
+    // lines and the journal these tests read.
+    std::fs::write(
+        prefs.path().join("config.toml"),
+        "[general]\nfetch_on_tab_open = false\n",
+    )
+    .unwrap();
+    let opened = open_with(cx, repo, branch, prefs.path());
+    std::mem::forget(prefs);
+    opened
+}
+
+/// Like [`open`] with the settings in `prefs` (a `config.toml` written there beforehand is read).
+pub fn open_in(cx: &mut TestAppContext, repo: &FixtureRepo, prefs: &std::path::Path) -> Opened {
+    open_with(cx, repo, "topic", prefs)
+}
+
+fn open_with(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+    branch: &str,
+    prefs: &std::path::Path,
+) -> Opened {
     let backend = Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
     cx.update(|cx| {
         app::init(
             cx,
-            Some(gitpoulpi_config::ConfigPaths::for_dir(prefs.path())),
+            Some(gitpoulpi_config::ConfigPaths::for_dir(prefs)),
             &Overrides::default(),
         )
         .unwrap()
     });
-    std::mem::forget(prefs);
     let opened = cx.update(|cx| app::open_main_window(backend, cx).unwrap());
     let ws = opened.1.clone();
     wait_until(cx, "the branches", |cx| {
@@ -209,6 +231,39 @@ pub fn submit(cx: &mut TestAppContext, window: AnyWindowHandle) {
     cx.update_window(window, |_, w, cx| f.update(cx, |f, cx| f.submit(w, cx)))
         .unwrap();
     cx.run_until_parked();
+}
+
+/// Draws the window a few times: what was just opened is on screen (and its field can take the keyboard).
+pub fn draw_frames(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+}
+
+/// Types `text` into the Log's inline name box (a new branch or tag) and presses Enter.
+pub fn name_inline(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str) {
+    draw_frames(cx, window);
+    cx.simulate_input(window, text);
+    draw_frames(cx, window);
+    press(cx, window, "enter");
+    draw_frames(cx, window);
+}
+
+/// The inline name box is open in the Log.
+pub fn inline_open(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> bool {
+    ws.read_with(cx, |ws, cx| ws.log.read(cx).inline_name_open())
+}
+
+/// What the inline name box refused, if it did.
+pub fn inline_error(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Option<String> {
+    ws.read_with(cx, |ws, cx| {
+        ws.log.read(cx).inline_name_error().map(str::to_string)
+    })
 }
 
 pub fn form_error(cx: &mut TestAppContext) -> Option<String> {

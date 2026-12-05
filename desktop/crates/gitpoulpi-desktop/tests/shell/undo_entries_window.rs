@@ -106,11 +106,12 @@ fn each_desktop_gesture_adds_one_undo_entry_and_one_undo_takes_it_back(cx: &mut 
         .trim()
         .is_empty());
 
-    // A branch created and checked out through the form: one daemon operation (BranchCreate with checkout),
-    // so one entry, and one Undo goes back to the previous branch and removes the created one.
+    // A branch created and checked out from the inline box: one daemon operation (BranchCreate with
+    // checkout), so one entry, and one Undo goes back to the previous branch and removes the created one.
     run(cx, window, "git_prefix.new_branch");
-    type_into(cx, window, 0, "feature/one");
-    one_entry(cx, &ws, "new branch", 1, |cx| submit(cx, window));
+    one_entry(cx, &ws, "new branch", 1, |cx| {
+        name_inline(cx, window, "feature/one")
+    });
     wait_until(cx, "the checkout", |_| head(&repo) == "feature/one");
     undo_one(cx, window, &ws, "undo the creation and the checkout");
     wait_until(cx, "back on main", |_| head(&repo) == "main");
@@ -123,8 +124,7 @@ fn each_desktop_gesture_adds_one_undo_entry_and_one_undo_takes_it_back(cx: &mut 
 
     // A tag.
     run(cx, window, "git_prefix.new_tag");
-    type_into(cx, window, 0, "v2");
-    one_entry(cx, &ws, "new tag", 1, |cx| submit(cx, window));
+    one_entry(cx, &ws, "new tag", 1, |cx| name_inline(cx, window, "v2"));
     wait_until(cx, "the tag", |_| {
         repo.git(&["tag", "-l", "v2"]).trim() == "v2"
     });

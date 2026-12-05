@@ -12,6 +12,7 @@ use crate::agent_view::proposal::Mark;
 use crate::app::actions::with_workspace;
 use crate::daemon::refs_ops::{self as rules, NewRef, Snapshot};
 use crate::form_dialog::{self, Field, FormSpec, FormView};
+use crate::panels::log::inline_name::NameKind;
 
 impl Workspace {
     /// HEAD's commit: the checked-out branch's, else asked from the daemon (a detached HEAD).
@@ -38,6 +39,8 @@ impl Workspace {
         .detach();
     }
 
+    /// New branch (at HEAD, or at the commit `at` from its menu): named inline in the Log's Ref column on
+    /// that commit's row, as the terminal UI does; the name box when the row cannot carry it.
     pub(super) fn start_new_branch(
         &mut self,
         at: Option<Oid>,
@@ -45,10 +48,71 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         match at {
-            Some(at) => self.new_branch_form(at, true, window, cx),
+            Some(at) => {
+                if !self.begin_inline_name(NameKind::Branch, at, true, window, cx) {
+                    self.new_branch_form(at, true, window, cx)
+                }
+            }
             None => self.with_head(window, cx, |this, at, window, cx| {
-                this.new_branch_form(at, false, window, cx)
+                if !this.begin_inline_name(NameKind::Branch, at, false, window, cx) {
+                    this.new_branch_form(at, false, window, cx)
+                }
             }),
+        }
+    }
+
+    /// The inline box on the Log row of `at`, while the Log is in the centre. `false`: the row cannot carry
+    /// it (the caller opens the name box).
+    fn begin_inline_name(
+        &mut self,
+        kind: NameKind,
+        at: Oid,
+        at_commit: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if !self.log_in_centre() {
+            return false;
+        }
+        self.log.update(cx, |l, cx| {
+            l.begin_inline_name(kind, at, at_commit, window, cx)
+        })
+    }
+
+    /// Enter in the inline box: a refused name stays in the box with the reason on its row (the terminal
+    /// UI's), an accepted one closes it and the ref is created as from the name box.
+    pub(in crate::app) fn name_ref_inline(
+        &mut self,
+        kind: NameKind,
+        at: Oid,
+        at_commit: bool,
+        name: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let refs = self.snapshot(cx).refs;
+        let what = match kind {
+            NameKind::Branch => NewRef::Branch,
+            NameKind::Tag => NewRef::Tag,
+        };
+        if let Err(why) = rules::validate_new_ref(what, name, &refs) {
+            self.log.update(cx, |l, cx| l.refuse_inline_name(why, cx));
+            return;
+        }
+        let name = name.trim().to_string();
+        self.log.update(cx, |l, cx| l.end_inline_name(window, cx));
+        match kind {
+            // The terminal UI's `Action::BranchCreate`: created and checked out.
+            NameKind::Branch => self.create_branch(name, at, at_commit, true, cx),
+            NameKind::Tag => {
+                self.backend.create_tag(name.clone(), at, None);
+                let said = if at_commit {
+                    msg::input::creating_tag_at(&name, gitpoulpi_core::domain::short(at))
+                } else {
+                    msg::input::creating_tag(&name)
+                };
+                self.say(said, cx);
+            }
         }
     }
 
@@ -159,9 +223,17 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         match at {
-            Some(at) => self.new_tag_form(at, true, annotated, window, cx),
+            // The annotated tag asks for a message too: its form.
+            Some(at) if annotated => self.new_tag_form(at, true, true, window, cx),
+            Some(at) => {
+                if !self.begin_inline_name(NameKind::Tag, at, true, window, cx) {
+                    self.new_tag_form(at, true, false, window, cx)
+                }
+            }
             None => self.with_head(window, cx, |this, at, window, cx| {
-                this.new_tag_form(at, false, false, window, cx)
+                if !this.begin_inline_name(NameKind::Tag, at, false, window, cx) {
+                    this.new_tag_form(at, false, false, window, cx)
+                }
             }),
         }
     }

@@ -15,7 +15,7 @@ use gpui_kit::{Context, Window};
 
 use super::order::{self, LogColumn};
 use super::LogPanel;
-use crate::commands::picker::{self, PickRow, Provider, RunFn};
+use crate::commands::picker::{PickRow, RunFn};
 use crate::prefs::PrefsStore;
 
 /// What one `[` / `]` changes a width by, in pixels.
@@ -245,7 +245,7 @@ impl LogPanel {
     /// The rows of the chooser, in the terminal UI's order: a check row per column (Message listed but
     /// fixed), a rule, the layout, the fit row of `target` (the column right-clicked or picked), fit all,
     /// reset.
-    fn chooser_rows(
+    pub(super) fn chooser_rows(
         &self,
         me: gpui_kit::WeakEntity<LogPanel>,
         target: Option<LogColumn>,
@@ -359,23 +359,6 @@ impl LogPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let me = cx.entity().downgrade();
-        let provider: Provider = Rc::new(move |query, cx| {
-            let rows = me
-                .upgrade()
-                .map(|panel| panel.read(cx).chooser_rows(me.clone(), target))
-                .unwrap_or_default();
-            crate::commands::palette::filtered(rows, query)
-        });
-        let title = log_draw::COLUMNS_TITLE.get();
-        // After the update that asked: the list reads this panel.
-        window.defer(cx, move |window, cx| {
-            picker::open(
-                window,
-                cx,
-                crate::commands::palette::simple_texts(title, title),
-                provider,
-            );
-        });
+        self.show_chooser(target, window, cx);
     }
 }

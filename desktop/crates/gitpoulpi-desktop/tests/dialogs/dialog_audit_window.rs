@@ -305,6 +305,8 @@ fn the_ref_list_moves_the_start_and_an_existing_branch_is_checked_out_as_it_is(
 fn a_message_form_asks_before_it_throws_typed_work_away(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, _ws) = open(cx, &repo);
+    // The name box (the inline one needs the Ref column).
+    run(cx, window, "palette.toggle_column_ref");
     run(cx, window, "git_prefix.new_tag");
     wait_until(cx, "the form", |cx| dialog_open(cx, window));
     // Nothing typed: Escape closes at once.
@@ -332,6 +334,7 @@ fn a_message_form_asks_before_it_throws_typed_work_away(cx: &mut TestAppContext)
 fn a_one_line_form_ignores_a_click_outside_while_it_holds_typed_work(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, _ws) = open(cx, &repo);
+    run(cx, window, "palette.toggle_column_ref");
     run(cx, window, "git_prefix.new_branch");
     wait_until(cx, "the form", |cx| dialog_open(cx, window));
     typed(cx, window, 0, "half-typed");

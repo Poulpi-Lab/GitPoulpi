@@ -15,12 +15,16 @@ use refs_ops_common::*;
 fn tags_are_created_lightweight_or_annotated_and_undo_removes_them(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, ws) = open(cx, &repo);
+    // Named inline in the Log, as the terminal UI does: a lightweight tag at HEAD.
     run(cx, window, "git_prefix.new_tag");
-    type_into(cx, window, 0, "v1");
-    submit(cx, window);
-    assert!(form_error(cx).is_some(), "an existing tag name is refused");
-    type_into(cx, window, 0, "v2");
-    submit(cx, window);
+    name_inline(cx, window, "v1");
+    assert!(
+        inline_error(cx, &ws).is_some(),
+        "an existing tag name is refused"
+    );
+    press(cx, window, "escape");
+    run(cx, window, "git_prefix.new_tag");
+    name_inline(cx, window, "v2");
     wait_until(cx, "the tag", |_| {
         repo.try_git(&["rev-parse", "refs/tags/v2"]).is_some()
     });
@@ -33,6 +37,8 @@ fn tags_are_created_lightweight_or_annotated_and_undo_removes_them(cx: &mut Test
         repo.try_git(&["rev-parse", "refs/tags/v2"]).is_none()
     });
 
+    // The name box (no Ref column for the inline one) also takes a message: an annotated tag.
+    run(cx, window, "palette.toggle_column_ref");
     run(cx, window, "git_prefix.new_tag");
     type_into(cx, window, 0, "v3");
     type_into(cx, window, 1, "release three");

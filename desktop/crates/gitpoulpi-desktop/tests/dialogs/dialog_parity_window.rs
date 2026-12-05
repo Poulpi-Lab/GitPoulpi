@@ -141,6 +141,8 @@ fn the_tag_message_is_a_message_area_with_its_keys_line(cx: &mut TestAppContext)
             !ws.refs.read(cx).row_labels(SectionKind::Local).is_empty()
         })
     });
+    // The name box (the inline one needs the Ref column).
+    w.run(cx, "palette.toggle_column_ref");
     w.run(cx, "git_prefix.new_tag");
     wait_until(cx, "the form", |cx| {
         cx.update(|cx| form_dialog::current(cx)).is_some()

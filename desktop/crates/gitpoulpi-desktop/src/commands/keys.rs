@@ -205,21 +205,31 @@ pub fn resolve(km: &Keymap, pane: Ctx, chord: KeyChord) -> Resolved {
     };
     let exact = |c: KeyChord| contexts.iter().find_map(|ctx| km.action_exact(*ctx, c));
     let found = if is_command_chord(chord) {
-        exact(chord).or_else(|| {
-            chord
-                .mods
-                .shift
-                .then(|| {
-                    exact(KeyChord::new(
-                        Mods {
-                            shift: false,
-                            ..chord.mods
-                        },
-                        chord.key,
-                    ))
-                })
-                .flatten()
-        })
+        exact(chord)
+            .or_else(|| {
+                chord
+                    .mods
+                    .shift
+                    .then(|| {
+                        exact(KeyChord::new(
+                            Mods {
+                                shift: false,
+                                ..chord.mods
+                            },
+                            chord.key,
+                        ))
+                    })
+                    .flatten()
+            })
+            // A Ctrl or Alt chord of a key that is not a letter (Space, Enter, an arrow) that nothing holds
+            // exactly falls to the focused pane's binding of the bare key, as the terminal UI's lenient match
+            // does: `Ctrl+Space` in the diff stages the hunk (`diff.stage_hunk`, Space). Letters stay exact
+            // (`Ctrl+N` is not the Log's `n`).
+            .or_else(|| {
+                (!matches!(chord.key, Key::Char(_)) && pane != Ctx::Global)
+                    .then(|| km.action_for(pane, chord))
+                    .flatten()
+            })
     } else {
         exact(chord).or_else(|| contexts.iter().find_map(|ctx| km.action_for(*ctx, chord)))
     };
@@ -567,6 +577,16 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
             exec::run(Command::Action(action), window, cx);
             return;
         }
+    }
+    // `/` in the Log (its own keys hold nothing on it): the Refs filter, as `/` is in the Refs pane. The Log's
+    // own search stays on `f`.
+    if pane == Ctx::Log
+        && km.action_exact(Ctx::Log, chord).is_none()
+        && km.action_exact(Ctx::Refs, chord) == Some(Action::RefsFilter)
+    {
+        cx.stop_propagation();
+        exec::run(Command::Action(Action::RefsFilter), window, cx);
+        return;
     }
     let mut found = resolve(&km, pane, chord);
     // The File History's right half: Tab and the splitter keys still belong to the History.

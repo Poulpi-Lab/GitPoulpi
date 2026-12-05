@@ -317,3 +317,19 @@ fn the_hash_button_is_a_button_and_reacts_when_clicked(cx: &mut TestAppContext) 
         "the # button reacted"
     );
 }
+
+#[gpui_kit::test]
+fn ctrl_space_after_clicking_a_working_file_stages_it(cx: &mut TestAppContext) {
+    // The terminal UI: the click opens the file's diff, which then has the keys; Ctrl+Space there is its
+    // Space (stage the hunk under the cursor), so a one-hunk file is staged.
+    let repo = dirty();
+    let (window, ws) = open_dirty(cx, &repo, 3, 0);
+    let b = row(cx, &ws, StatusSection::Unstaged, "b.txt");
+    let p = centre(cx, window, &b);
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open())
+    });
+    commit_ops_common::press(cx, window, "ctrl-space");
+    wait_until(cx, "b.txt staged", |_| staged(&repo) == ["b.txt"]);
+}

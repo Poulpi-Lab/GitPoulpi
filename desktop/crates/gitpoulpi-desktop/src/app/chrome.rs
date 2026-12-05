@@ -299,6 +299,20 @@ impl Workspace {
         )
     }
 
+    /// The keys of the field that has the keyboard, when it is one the terminal UI names in its footer.
+    pub fn mode_hint(&self, window: &gpui_kit::Window, cx: &gpui_kit::App) -> Option<String> {
+        if self.log.read(cx).inline_name_focused(window, cx) {
+            return Some(msg::footer::CONFIRM_HINT.get().trim().to_string());
+        }
+        if self.log.read(cx).search_focused(window, cx) {
+            return Some(msg::footer::search_hint("\u{2193}", "\u{2191}"));
+        }
+        if self.refs.read(cx).filter_focused(window, cx) {
+            return Some(msg::footer::FILTER_REFS_HINT.get().to_string());
+        }
+        None
+    }
+
     pub(super) fn status_line(
         &self,
         top: bool,
@@ -324,6 +338,27 @@ impl Workspace {
                 .text_xs()
                 .text_color(skin.text)
                 .children(rows.into_iter().map(|row| div().child(row)))
+                .into_any_element();
+        }
+        // A field that takes the keyboard names its keys, and only them (the terminal UI's footer while
+        // `InputMode::SearchingLog`, `FilteringRefs` or `InlineName`).
+        if let Some(keys) = self.mode_hint(window, cx) {
+            let skin = cx.global::<Skin>();
+            return h_flex()
+                .id("mode-hint")
+                .debug_selector(|| "mode-hint".into())
+                .flex_none()
+                .h(zpx(24.0))
+                .px(zpx(10.0))
+                .items_center()
+                .when(top, |d| d.border_b_1())
+                .when(!top, |d| d.border_t_1())
+                .border_color(skin.border)
+                .text_xs()
+                .text_color(skin.text)
+                .whitespace_nowrap()
+                .overflow_hidden()
+                .child(keys)
                 .into_any_element();
         }
         let skin = cx.global::<Skin>();

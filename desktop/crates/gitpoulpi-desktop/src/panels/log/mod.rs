@@ -12,11 +12,13 @@
 mod authors;
 pub mod avatar;
 mod cell_text;
+mod chooser;
 mod cols_ops;
 mod columns;
 pub mod compare;
 mod data;
 mod history;
+pub mod inline_name;
 mod lit;
 mod load;
 pub mod menu;
@@ -91,6 +93,8 @@ const KEYS_OUTSIDE_TEXT: &str = "GpLog && !Input";
 
 pub fn init(cx: &mut App) {
     menu::init(cx);
+    chooser::init(cx);
+    inline_name::init(cx);
     cx.bind_keys([
         KeyBinding::new("up", RowUp, Some(CONTEXT)),
         KeyBinding::new("down", RowDown, Some(CONTEXT)),
@@ -129,6 +133,13 @@ pub enum LogEvent {
     Loaded(Summary),
     /// A line for the status line (what an operation started, why it did nothing).
     Say(String),
+    /// Enter in the inline name box: the name to check and create (`inline_name.rs`).
+    NameRef {
+        kind: inline_name::NameKind,
+        at: Oid,
+        at_commit: bool,
+        name: String,
+    },
 }
 
 pub struct LogPanel {
@@ -188,6 +199,12 @@ pub struct LogPanel {
     /// A reload is in flight: no page is asked for the list it is replacing.
     reloading: bool,
     _layout: Option<Task<()>>,
+    /// The columns chooser, while it is open (`chooser.rs`).
+    chooser: Option<chooser::Chooser>,
+    /// The chooser's target and cursor across a box flip (the chooser opens again where it was).
+    chooser_kept: Option<(Option<order::LogColumn>, usize)>,
+    /// The inline name box, while a new branch or tag is named in the Ref column (`inline_name.rs`).
+    inline_name: Option<inline_name::InlineName>,
 }
 
 /// The status line's commit count: `500 commits`, `500 / 48213` or `500 / ...` while it is counted.
@@ -224,7 +241,7 @@ impl EventEmitter<LogEvent> for LogPanel {}
 impl LogPanel {
     /// The settings files changed: the column widths and the date patterns are taken again.
     pub fn settings_changed(&mut self, cx: &mut Context<Self>) {
-        self.columns.widths = crate::prefs::PrefsStore::get(cx).columns_for(&self.repo_key());
+        self.take_stored_widths(cx);
         self.columns.read_layout(cx);
         cx.notify();
     }
@@ -254,6 +271,9 @@ impl LogPanel {
             columns,
             stats: stats::Stats::default(),
             search,
+            chooser: None,
+            chooser_kept: None,
+            inline_name: None,
             authors: authors::load(&root),
             focus: cx.focus_handle(),
             remotes: Vec::new(),
@@ -569,7 +589,7 @@ impl Render for LogPanel {
                     return;
                 }
                 if this.search.open {
-                    this.toggle_search(window, cx);
+                    this.close_search(window, cx);
                 } else if !this.marks.is_empty() {
                     this.clear_marks(cx);
                 } else if this.pill_ix.is_some() {
@@ -588,9 +608,10 @@ impl Render for LogPanel {
                 skin.border
             })
             .rounded(zpx(3.0))
+            // The find bar is an overlay on the top border (`search_bar`).
+            .relative()
             // While a column edge or a header is held, the pointer is followed window-wide.
             .when(self.columns.dragging(), |d| d.child(self.drag_tracker(cx)))
-            .when(self.search.open, |d| d.child(self.search_bar(&skin, cx)))
             // The header and the list in one box, so the column edges' grab bands run over both.
             .child(
                 gpui_kit::component::v_flex()
@@ -608,8 +629,13 @@ impl Render for LogPanel {
                     )
                     .children(self.edge_grips(&skin, cx)),
             )
+            // Deferred: drawn after the header it sits on.
+            .when(self.search.open, |d| {
+                d.child(gpui_kit::deferred(self.search_bar(&skin, cx)).with_priority(1))
+            })
             .children(self.menu.clone())
             .children(self.ref_popup_overlay(&skin, cx))
+            .children(self.chooser_overlay(&skin, cx))
     }
 }
 
@@ -654,6 +680,7 @@ impl LogPanel {
             avatars: avatar::placement(crate::prefs::PrefsStore::get(cx).ui()),
             avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
             pictures: self.sync_pictures(cx),
+            inline: self.inline_cell(),
             in_column,
         }
     }

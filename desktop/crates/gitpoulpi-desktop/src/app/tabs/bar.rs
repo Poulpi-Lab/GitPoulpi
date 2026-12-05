@@ -124,7 +124,7 @@ impl Shell {
         if let Some(ix) = self.bar.follow.take() {
             self.bar.scroll.scroll_to_item(ix);
         }
-        let home_active = self.active == Which::Home;
+        let home_active = self.active == Which::Home && !self.new_tab;
         let tabs = self.tabs.iter().enumerate().map(|(ix, tab)| {
             let active = self.active == Which::Repo(ix);
             let name = SharedString::from(tab.name.clone());
@@ -208,6 +208,7 @@ impl Shell {
         });
         let home = div()
             .id("tab-home")
+            .debug_selector(|| "tab-home".into())
             .flex_none()
             .h(zpx(24.0))
             .px(zpx(8.0))
@@ -399,6 +400,45 @@ impl Shell {
                     this.workspace_switcher(window, cx);
                 }))
         });
+        // The transient New tab (`Shell::new_tab`): lit, with its cross, after the repository tabs.
+        let new_tab = self.new_tab.then(|| {
+            h_flex()
+                .id("tab-newtab")
+                .debug_selector(|| "tab-newtab".into())
+                .flex_none()
+                .h(zpx(24.0))
+                .px(zpx(10.0))
+                .gap(zpx(6.0))
+                .items_center()
+                .rounded(zpx(3.0))
+                .text_sm()
+                .bg(selection)
+                .text_color(text)
+                .when(vertical, |d| d.w_full())
+                .child(
+                    div()
+                        .when(vertical, |d| d.flex_1().min_w_0().truncate())
+                        .child(msg::tab_bar::NEW_TAB.get()),
+                )
+                .child(
+                    div()
+                        .id("tab-newtab-close")
+                        .debug_selector(|| "tab-newtab-close".into())
+                        .text_xs()
+                        .text_color(accent)
+                        .cursor_pointer()
+                        .hover(move |d| d.text_color(danger))
+                        .child("\u{00D7}")
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            cx.stop_propagation();
+                            this.close_new_tab(window, cx);
+                        })),
+                )
+                .on_mouse_up(
+                    MouseButton::Middle,
+                    cx.listener(|this, _, window, cx| this.close_new_tab(window, cx)),
+                )
+        });
         let plus = div()
             .id("tab-new")
             .debug_selector(|| "tab-new".into())
@@ -518,6 +558,7 @@ impl Shell {
                 .when(overflow, |d| {
                     d.child(arrow("tab-down", "\u{25BC}", after, -STEP))
                 })
+                .children(new_tab)
                 .child(
                     h_flex()
                         .gap(zpx(2.0))
@@ -547,6 +588,7 @@ impl Shell {
                     d.child(arrow("tab-right", "\u{203A}", after, -STEP))
                         .child(list)
                 })
+                .children(new_tab)
                 .child(plus)
                 .into_any_element()
         }

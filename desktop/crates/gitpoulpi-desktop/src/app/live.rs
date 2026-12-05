@@ -77,6 +77,9 @@ pub(super) struct Drained {
     confirm_refs: Option<u64>,
     /// The refresh breakdown the newest traced outcome carried (`log.git_timings`).
     trace: Option<Box<gitpoulpi_link::RefreshTrace>>,
+    /// A refresh other than the open's own load landed: it ends a status message that has been showing a
+    /// while (`status::clear_if_stale`).
+    refreshed: bool,
 }
 
 /// How many errors and lines an inactive tab keeps: the newest ones, so the memory it holds is bounded
@@ -102,6 +105,7 @@ impl Drained {
             && self.history_diffs.is_empty()
             && self.confirm_refs.is_none()
             && self.trace.is_none()
+            && !self.refreshed
     }
 
     /// Folds `newer` into what is held: a part changed when it changed in either, the newest operation
@@ -135,6 +139,7 @@ impl Drained {
         self.history_diffs.drain(..extra);
         self.confirm_refs = self.confirm_refs.max(newer.confirm_refs);
         self.trace = newer.trace.or(self.trace.take());
+        self.refreshed |= newer.refreshed;
     }
 }
 
@@ -181,6 +186,11 @@ fn sort(events: Vec<LinkEvent>) -> Drained {
                 }
                 if let Ok(conflicts) = &outcome.conflicts_result {
                     d.conflicts = Some(conflicts.clone());
+                }
+                // The open's own load (its first outcome and the half that follows it) does not end a
+                // message: anything on the status line then is the user's (the terminal UI's rule).
+                if !outcome.summary.first && outcome.scope != gitpoulpi_link::FIRST_LOAD_LATER {
+                    d.refreshed = true;
                 }
                 // The first outcome only says what the panels loaded themselves just now.
                 if !outcome.summary.first {
@@ -301,6 +311,8 @@ impl Workspace {
         if let Some(n) = notice {
             self.live.settled = true;
             status::set_notice(cx, n);
+        } else if drained.refreshed {
+            self.end_stale_message(cx);
         }
         if let Some(state) = drained.operation {
             self.operation = state;
@@ -364,6 +376,24 @@ impl Workspace {
         }
         self.tick_conflict_badge(cx);
         cx.notify();
+    }
+
+    /// A refresh landed with nothing to say: the status message ends when it has been showing a while, as in
+    /// the terminal UI. One still too young ends once it is old enough, unless another took its place: the
+    /// terminal UI's next refresh (its file watcher and polls keep coming) does the same a moment later.
+    fn end_stale_message(&mut self, cx: &mut Context<Self>) {
+        let Some(wait) = status::clear_if_stale(cx) else {
+            return;
+        };
+        let serial = status::serial(cx);
+        self._stale_message = Some(cx.spawn(async move |_, cx| {
+            cx.background_executor().timer(wait).await;
+            cx.update(|cx| {
+                if status::serial(cx) == serial {
+                    status::clear(cx);
+                }
+            });
+        }));
     }
 
     /// The questions the link raises about a refused push and a risky undo.

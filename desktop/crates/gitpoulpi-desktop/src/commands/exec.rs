@@ -152,7 +152,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
             ws.refs.read(cx).focus_handle(cx).focus(window, cx)
         }),
         Op::FocusRefsFilter => with_workspace(window, cx, |ws, window, cx| {
-            ws.refs.update(cx, |r, cx| r.focus_filter(window, cx))
+            ws.focus_refs_filter(window, cx)
         }),
         Op::FocusLog => with_workspace(window, cx, |ws, window, cx| ws.focus_log(window, cx)),
         Op::FocusStatus => with_workspace(window, cx, |ws, window, cx| {

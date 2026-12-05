@@ -27,7 +27,7 @@ impl LogPanel {
     /// Loads (or reloads) the current repository from the top.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
         let started = Instant::now();
-        self.columns.widths = PrefsStore::get(cx).columns_for(&self.repo_key());
+        self.take_stored_widths(cx);
         let (settings, method) = load_settings(cx);
         self.lazy.apply_settings(settings);
         self.count_method = method;

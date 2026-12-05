@@ -22,25 +22,29 @@ fn a_new_branch_is_created_at_head_after_its_name_passes_the_checks_and_undo_rem
 ) {
     let repo = repo();
     let (window, ws) = open(cx, &repo);
-    run(cx, window, "git_prefix.new_branch");
-    assert!(dialog_open(cx, window), "the form is open");
-    // Refused names keep the form open with the reason; nothing is created.
+    let main_at = repo.git(&["rev-parse", "main"]);
+    // Named inline in the Log (the terminal UI's box on HEAD's row). Refused names keep the box open with
+    // the reason on the row; nothing is created.
     for bad in ["has space", "main", "x..y", ""] {
-        type_into(cx, window, 0, bad);
-        submit(cx, window);
-        assert!(dialog_open(cx, window), "{bad:?} keeps the form open");
-        assert!(form_error(cx).is_some(), "{bad:?} says why");
+        run(cx, window, "git_prefix.new_branch");
+        assert!(inline_open(cx, &ws), "the inline box is open");
+        assert!(!dialog_open(cx, window), "no form");
+        name_inline(cx, window, bad);
+        assert!(inline_open(cx, &ws), "{bad:?} keeps the box open");
+        assert!(inline_error(cx, &ws).is_some(), "{bad:?} says why");
+        press(cx, window, "escape");
+        assert!(!inline_open(cx, &ws));
     }
     assert_eq!(branches(&repo).len(), 2, "main and topic only");
-    type_into(cx, window, 0, "feature/new");
-    form(cx).update(cx, |f, cx| f.set_check(1, false, cx));
-    submit(cx, window);
-    assert!(!dialog_open(cx, window));
+    // Enter creates it at HEAD and checks it out (the terminal UI's `BranchCreate`).
+    run(cx, window, "git_prefix.new_branch");
+    name_inline(cx, window, "feature/new");
+    assert!(!inline_open(cx, &ws));
     wait_until(cx, "the branch", |_| has_branch(&repo, "feature/new"));
-    assert_eq!(head(&repo), "main", "not checked out when the box is off");
+    wait_until(cx, "checked out", |_| head(&repo) == "feature/new");
     assert_eq!(
         repo.git(&["rev-parse", "feature/new"]),
-        repo.git(&["rev-parse", "main"]),
+        main_at,
         "created at HEAD"
     );
     undo(cx, window, &ws);
@@ -51,6 +55,8 @@ fn a_new_branch_is_created_at_head_after_its_name_passes_the_checks_and_undo_rem
 fn the_check_box_checks_the_new_branch_out(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, ws) = open(cx, &repo);
+    // Without a Ref column the Log cannot carry the inline box: the name box (a form) takes over.
+    run(cx, window, "palette.toggle_column_ref");
     run(cx, window, "git_prefix.new_branch");
     type_into(cx, window, 0, "go");
     let checked = form(cx).read_with(cx, |f, cx| f.values(cx).checks[1]);

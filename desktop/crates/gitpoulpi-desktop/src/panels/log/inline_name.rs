@@ -1,0 +1,170 @@
+//! Naming a new branch or tag inline in the Log, as the terminal UI does (`log_inline_ref.rs`,
+//! `InputMode::InlineName`): a text box in the Ref column of the row of the commit the new ref will point
+//! at, over the pills that commit carries. Enter confirms, Esc cancels; a name git would refuse (or a ref
+//! that exists) is said on the same row and the box stays open. When the row cannot carry it (another
+//! view is in the centre, the Ref column is hidden or too narrow, the commit is not loaded) the caller
+//! falls back to the small name box (`ref_forms.rs`), as the terminal UI's `ref_name_box.rs` does.
+
+use gitpoulpi_core::domain::Oid;
+use gitpoulpi_i18n::msg::menu_inline as m;
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::{
+    AppContext as _, Context, Entity, Focusable as _, KeyBinding, Subscription, Window,
+};
+
+use super::order::LogColumn;
+use super::{LogEvent, LogPanel};
+
+/// The key context around the inline field: Enter and Esc are its own.
+pub const CONTEXT: &str = "GpLogInlineName";
+
+gpui_kit::actions!(gp_log_inline_name, [InlineConfirm, InlineCancel]);
+
+/// Binds the field's keys (inside the Input, so they come before the Log's own).
+pub fn init(cx: &mut gpui_kit::App) {
+    let inside = "GpLogInlineName > Input";
+    cx.bind_keys([
+        KeyBinding::new("enter", InlineConfirm, Some(inside)),
+        KeyBinding::new("escape", InlineCancel, Some(inside)),
+    ]);
+}
+
+/// What the inline box names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NameKind {
+    Branch,
+    Tag,
+}
+
+/// The narrowest Ref column the box is drawn in (below it, the name box takes over).
+const MIN_REF_W: f32 = 48.0;
+
+pub(super) struct InlineName {
+    pub kind: NameKind,
+    pub at: Oid,
+    /// Named from a commit's menu ("Create branch here..."), not at HEAD.
+    pub at_commit: bool,
+    pub input: Entity<InputState>,
+    /// Why the typed name was refused, said on the row.
+    pub error: Option<String>,
+    _subs: Vec<Subscription>,
+}
+
+/// The inline box as the rows draw it.
+#[derive(Clone)]
+pub(super) struct InlineCell {
+    pub row: usize,
+    pub input: Entity<InputState>,
+    pub error: Option<String>,
+}
+
+impl LogPanel {
+    /// Opens the inline box on the row of `at`. `false` when the row cannot carry it: the caller opens the
+    /// name box instead.
+    pub fn begin_inline_name(
+        &mut self,
+        kind: NameKind,
+        at: Oid,
+        at_commit: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(row) = self.row_of(at) else {
+            return false;
+        };
+        if !self.columns.order.shown().contains(&LogColumn::Ref)
+            || self.columns.layout().ref_w < crate::zoom::scale(MIN_REF_W)
+        {
+            return false;
+        }
+        let placeholder = match kind {
+            NameKind::Branch => m::PLACEHOLDER_BRANCH.get(),
+            NameKind::Tag => m::PLACEHOLDER_TAG.get(),
+        };
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+        // A new keystroke takes the refusal away: it was about the name before it.
+        let subs = vec![
+            cx.subscribe(&input, |this: &mut LogPanel, _, ev: &InputEvent, cx| {
+                if matches!(ev, InputEvent::Change) {
+                    if let Some(n) = this.inline_name.as_mut() {
+                        if n.error.take().is_some() {
+                            cx.notify();
+                        }
+                    }
+                }
+            }),
+        ];
+        self.inline_name = Some(InlineName {
+            kind,
+            at,
+            at_commit,
+            input: input.clone(),
+            error: None,
+            _subs: subs,
+        });
+        self.scroll
+            .scroll_to_item(row, gpui_kit::ScrollStrategy::Nearest);
+        window.defer(cx, move |window, cx| {
+            input.read(cx).focus_handle(cx).focus(window, cx);
+        });
+        cx.notify();
+        true
+    }
+
+    /// The inline box is open.
+    pub fn inline_name_open(&self) -> bool {
+        self.inline_name.is_some()
+    }
+
+    /// The inline box's field has the keyboard.
+    pub fn inline_name_focused(&self, window: &Window, cx: &gpui_kit::App) -> bool {
+        self.inline_name
+            .as_ref()
+            .is_some_and(|n| n.input.read(cx).focus_handle(cx).is_focused(window))
+    }
+
+    /// What the inline box says it refused, if it did.
+    pub fn inline_name_error(&self) -> Option<&str> {
+        self.inline_name.as_ref().and_then(|n| n.error.as_deref())
+    }
+
+    /// The refusal of the typed name: the box stays open with it on the row.
+    pub fn refuse_inline_name(&mut self, why: String, cx: &mut Context<Self>) {
+        if let Some(n) = self.inline_name.as_mut() {
+            n.error = Some(why);
+            cx.notify();
+        }
+    }
+
+    /// Closes the box; the keyboard goes back to the rows.
+    pub fn end_inline_name(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.inline_name.take().is_some() {
+            self.focus.focus(window, cx);
+            cx.notify();
+        }
+    }
+
+    /// Enter: the workspace checks the name and creates the ref (`LogEvent::NameRef`).
+    pub(super) fn confirm_inline_name(&mut self, cx: &mut Context<Self>) {
+        let Some(n) = self.inline_name.as_ref() else {
+            return;
+        };
+        let name = n.input.read(cx).value().to_string();
+        cx.emit(LogEvent::NameRef {
+            kind: n.kind,
+            at: n.at,
+            at_commit: n.at_commit,
+            name,
+        });
+    }
+
+    /// What the rows draw: the box on its commit's row.
+    pub(super) fn inline_cell(&self) -> Option<InlineCell> {
+        let n = self.inline_name.as_ref()?;
+        Some(InlineCell {
+            row: self.row_of(n.at)?,
+            input: n.input.clone(),
+            error: n.error.clone(),
+        })
+    }
+}

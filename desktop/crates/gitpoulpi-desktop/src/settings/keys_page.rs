@@ -281,7 +281,7 @@ pub fn ask_reset_all(window: &mut Window, cx: &mut App) {
         hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT
             .get()
             .to_string(),
-        highlight_first: false,
+        highlight_first: true,
         yes_no_keys: false,
     };
     dialogs::open(

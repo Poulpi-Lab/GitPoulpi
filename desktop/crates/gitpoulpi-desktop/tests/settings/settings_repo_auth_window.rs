@@ -118,18 +118,19 @@ fn the_credentials_page_confirms_a_command_and_asks_before_defaults(cx: &mut Tes
         "a test with unsaved edits says to save first"
     );
 
-    // ---- Save asks first; Cancel (1) sends nothing, the answer (2) stores it.
+    // ---- Save asks first; Cancel (focused) sends nothing, the answer (Right, Enter) stores it.
     on_view(cx, window, |v, w, cx| {
         v.press_action(Action::RepoAuth(RaButton::Save), w, cx)
     });
     assert!(dialog_open(cx, window), "the command is confirmed first");
-    press(cx, window, "1");
+    press(cx, window, "enter");
     settle(cx, 3);
     assert!(!on_view(cx, window, |v, _, _| v.auth().view.configured));
     on_view(cx, window, |v, w, cx| {
         v.press_action(Action::RepoAuth(RaButton::Save), w, cx)
     });
-    press(cx, window, "2");
+    press(cx, window, "right");
+    press(cx, window, "enter");
     settle(cx, 6);
     assert!(
         on_view(cx, window, |v, _, _| v.auth().view.configured),
@@ -161,13 +162,14 @@ fn the_credentials_page_confirms_a_command_and_asks_before_defaults(cx: &mut Tes
         v.press_action(Action::RepoAuth(RaButton::UseDefaults), w, cx)
     });
     assert!(dialog_open(cx, window));
-    press(cx, window, "1");
+    press(cx, window, "enter");
     settle(cx, 3);
     assert!(on_view(cx, window, |v, _, _| v.auth().view.configured));
     on_view(cx, window, |v, w, cx| {
         v.press_action(Action::RepoAuth(RaButton::UseDefaults), w, cx)
     });
-    press(cx, window, "2");
+    press(cx, window, "right");
+    press(cx, window, "enter");
     settle(cx, 6);
     assert!(!on_view(cx, window, |v, _, _| v.auth().view.configured));
 }

@@ -399,7 +399,7 @@ impl SettingsView {
                 lines,
                 choices,
                 hint: String::new(),
-                highlight_first: false,
+                highlight_first: true,
                 yes_no_keys: false,
             },
             move |ix, cx| {

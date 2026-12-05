@@ -1,12 +1,13 @@
-//! Question dialogs: a title, some lines, and numbered answers. The discard confirmation and the
-//! sensitive-files question are both this view.
+//! Question dialogs: a title, some lines, and the answers as a row of buttons (the terminal UI's
+//! `dialog_kit::Confirm`), or as a list of numbered rows where the terminal UI has one (the tag delete
+//! dialog). The discard confirmation and the sensitive-files question are both this view.
 //!
-//! Keyboard: `1`..`9` answer, Up / Down move the highlight, Enter answers the highlighted one (the
-//! dialog's own "confirm" binding is taken over), `y` / `n`
-//! answer the first / last when the dialog asks for it (a yes-or-no question), Escape, the close
-//! control and a click outside dismiss it. With `highlight_first` off no answer is highlighted until an
-//! arrow key or a digit is pressed, so a stray Enter answers nothing (the sensitive-files rule of the
-//! terminal UI).
+//! Keyboard: Left / Right / Tab move between the buttons, Up / Down too, Enter answers the highlighted one
+//! (the dialog's own "confirm" binding is taken over), a choice's letter answers it, `y` / `n` answer the
+//! first / last when the dialog asks for it (a yes-or-no question), Escape, the close control and a click
+//! outside dismiss it; digits answer only a numbered list. With `highlight_first` off no answer is
+//! highlighted until an arrow key is pressed, so a stray Enter answers nothing (the sensitive-files rule of
+//! the terminal UI).
 
 use crate::commands::dialog_badges::NavSpot as _;
 use crate::zoom::zpx;
@@ -224,8 +225,8 @@ impl ChoiceView {
         match ks.key.as_str() {
             "up" => self.step(-1, cx),
             "down" => self.step(1, cx),
-            "k" if self.list => self.step(-1, cx),
-            "j" if self.list => self.step(1, cx),
+            "k" if self.list && !self.buttons => self.step(-1, cx),
+            "j" if self.list && !self.buttons => self.step(1, cx),
             "left" if self.buttons => self.step(-1, cx),
             "right" if self.buttons => self.step(1, cx),
             "tab" if self.buttons => self.wrap(if ks.modifiers.shift { -1 } else { 1 }, cx),
@@ -259,6 +260,11 @@ impl ChoiceView {
 
     pub fn spec(&self) -> &Spec {
         &self.spec
+    }
+
+    /// The answers are a row of buttons with no numbers (the terminal UI's `Confirm`).
+    pub fn is_buttons(&self) -> bool {
+        self.buttons
     }
 
     /// The answers are replaced while the dialog is open (an "Open with" list whose lookup landed after it
@@ -546,22 +552,29 @@ pub fn dismissed_with(cx: &App, run: impl FnOnce(&mut App) + 'static) -> impl Fn
     }
 }
 
-/// Opens the question. `on_answer` runs with the chosen index once the dialog is gone; `on_dismiss`
-/// runs when it was closed without an answer (Escape, the close control, a click outside).
+/// Opens the question as the terminal UI's `dialog_kit::Confirm`: the title, the lines, then a row of
+/// buttons centred in a box centred in the window, no numbers; Left / Right / Tab move the focus, Enter
+/// presses the focused button, a choice's own letter answers it, Esc / the cross / a click outside dismiss.
+/// The generic key line ("Enter: confirm, Esc: cancel") is not drawn: the terminal UI's box has none.
+/// `on_answer` runs with the chosen index once the dialog is gone; `on_dismiss` runs when it was closed
+/// without an answer.
 pub fn open(
     window: &mut Window,
     cx: &mut App,
-    spec: Spec,
+    mut spec: Spec,
     on_answer: impl FnOnce(usize, &mut App) + 'static,
     on_dismiss: impl FnOnce() + 'static,
 ) {
     let highlighted = (spec.highlight_first && !spec.choices.is_empty()).then_some(0);
+    if spec.hint == gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT.get() {
+        spec.hint.clear();
+    }
     open_with(
         window,
         cx,
         spec,
         highlighted,
-        false,
+        true,
         false,
         on_answer,
         on_dismiss,
@@ -657,6 +670,30 @@ pub fn open_buttons_scrolling(
         true,
         false,
         scrolling,
+        on_answer,
+        on_dismiss,
+    )
+}
+
+/// Opens a column of lettered buttons like the terminal UI's stacked `Confirm` (the guide dialogs: "Edit a
+/// commit of another branch"): the labels are shown as they are (they carry their key, `(1)`, `(R)`), Up /
+/// Down / Tab move the focus, Enter presses the focused one, a choice's key answers it, no numbers are
+/// added; the focus starts on `focused`.
+pub fn open_stacked(
+    window: &mut Window,
+    cx: &mut App,
+    spec: Spec,
+    focused: usize,
+    on_answer: impl FnOnce(usize, &mut App) + 'static,
+    on_dismiss: impl FnOnce() + 'static,
+) {
+    open_with(
+        window,
+        cx,
+        spec,
+        Some(focused),
+        true,
+        true,
         on_answer,
         on_dismiss,
     )

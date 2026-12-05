@@ -191,7 +191,7 @@ fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
             .undo_enabled,
         "nothing is written before the answer"
     );
-    press(cx, window, "1");
+    press(cx, window, "enter");
     assert!(
         Config::load(&paths.config_file())
             .unwrap()
@@ -203,7 +203,7 @@ fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
         "Settings is still open after the answer"
     );
     edit(cx, window, "general.undo_enabled", Edit::Toggle(false));
-    press(cx, window, "2");
+    press(cx, window, "right enter");
     assert!(
         !Config::load(&paths.config_file())
             .unwrap()

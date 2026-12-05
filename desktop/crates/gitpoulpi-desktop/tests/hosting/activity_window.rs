@@ -275,7 +275,7 @@ fn a_risky_undo_the_daemon_flags_asks_again_and_cancel_leaves_everything(cx: &mu
         question_title(cx),
         "The branch has commits nobody else has. Undo anyway?"
     );
-    // Nothing is highlighted: a stray Enter answers nothing, and Cancel does nothing.
+    // The terminal UI's confirmation box: Cancel does nothing.
     answer(cx, window, 1);
     assert!(has_tag(&repo, "risky"));
     cx.update_window(window, |_, w, cx| {

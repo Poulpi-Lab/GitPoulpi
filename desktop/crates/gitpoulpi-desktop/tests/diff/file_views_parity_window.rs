@@ -181,6 +181,29 @@ fn side_by_side_shows_both_halves_in_the_pane_with_word_wrap_on_or_off(cx: &mut 
     assert_eq!(cuts.len(), 1, "one right half is cut: {cuts:?}");
     let cut = bounds(cx, window, &format!("dcut-{}-1", cuts[0]));
     assert!(cut.origin.x + cut.size.width <= body.origin.x + body.size.width + gpui_kit::px(1.0));
+    // Not scrolled sideways: no row starts with `«`. The wheel sideways over the body: every line does, in
+    // its first text cell (the terminal UI's `scroll_content`), the short ones too.
+    let (r0, _) = rights[0];
+    assert!(!drawn(cx, window, &format!("dscrolled-{r0}-1")));
+    {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_event(gpui_kit::ScrollEvent {
+            position: body.center(),
+            delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::Point::new(
+                gpui_kit::px(-120.0),
+                gpui_kit::px(0.0),
+            )),
+            ..Default::default()
+        });
+        v.run_until_parked();
+    }
+    settle(cx, window);
+    let half_x = body.origin.x + gpui_kit::px(half - 40.0);
+    for (r, _) in right_halves(cx, window, &pane) {
+        // Drawn, at the start of the right half's text column.
+        let mark = bounds(cx, window, &format!("dscrolled-{r}-1"));
+        assert!(mark.origin.x > half_x, "row {r}: `«` at {mark:?}");
+    }
     // Both kept, as the terminal UI keeps them.
     let saved = ui(cx);
     assert_eq!(saved.diff_layout, gitpoulpi_config::DiffLayout::Split);

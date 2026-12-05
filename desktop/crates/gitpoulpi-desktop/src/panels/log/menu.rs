@@ -1,7 +1,8 @@
 //! The commit context menu: a popup at the pointer (right-click) or at the selected row (the menu key,
 //! Shift+F10, `.`). Submenus drill in, as in the terminal UI: Enter or Right opens one, Left or Esc goes
 //! back, Esc at the top closes. Rows are commands run through the one dispatcher; a row that cannot run
-//! stays listed with its reason. The close control, a click away and Esc all close it.
+//! stays listed, grayed with its reason, and the arrows step over it. A click away and Esc close it; like
+//! every menu, it has no close cross (`menu::look`).
 
 use crate::zoom::zpx;
 use gpui_kit::component::{h_flex, v_flex};
@@ -9,7 +10,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     actions, anchored, deferred, div, point, Anchor, App, Context, EventEmitter, FocusHandle,
     Focusable, InteractiveElement as _, IntoElement, KeyBinding, MouseButton, ParentElement as _,
-    Pixels, Point, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+    Pixels, Point, Render, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::menu_items::{is_row, Item, Kind};
@@ -42,6 +43,9 @@ pub fn init(cx: &mut App) {
 /// way while the menu owns the keyboard.
 pub const CONTEXT: &str = "GpMenuLog";
 
+/// What runs before a row's command (see `CommitMenu::before_run`).
+type BeforeRun = std::rc::Rc<dyn Fn(&mut Window, &mut App)>;
+
 /// The menu closed itself (a row ran, Esc, the close control, a click away).
 pub struct Closed;
 
@@ -55,6 +59,9 @@ pub struct CommitMenu {
     focus: FocusHandle,
     /// Where the keyboard goes back to when the menu closes.
     back_to: FocusHandle,
+    /// Runs before a row's command: a menu opened on a row other than the selection makes that row the
+    /// one the command acts on (the terminal UI's menu carries its commit; a right click does not select).
+    before_run: Option<BeforeRun>,
 }
 
 impl EventEmitter<Closed> for CommitMenu {}
@@ -76,9 +83,29 @@ impl CommitMenu {
             at,
             focus: cx.focus_handle(),
             back_to,
+            before_run: None,
         };
+        // Focused once the gesture that opened it is over: the press that opens a menu bubbles on to the
+        // panes under it, and one of them taking the keyboard back left the menu deaf to Esc and the arrows.
         this.focus.focus(window, cx);
+        let focus = this.focus.clone();
+        window.defer(cx, move |window, cx| focus.focus(window, cx));
         this
+    }
+
+    /// `run` before a row's command runs (see `before_run`).
+    pub fn set_before_run(&mut self, run: impl Fn(&mut Window, &mut App) + 'static) {
+        self.before_run = Some(std::rc::Rc::new(run));
+    }
+
+    /// The caption, as the terminal UI's menu frame title: the menu's title, then the submenus opened.
+    pub fn title(&self) -> String {
+        self.header()
+    }
+
+    /// The row under the cursor, by index in the level on show.
+    pub fn cursor(&self) -> usize {
+        self.cursor
     }
 
     /// The rows of the level on show.
@@ -114,19 +141,18 @@ impl CommitMenu {
 
     fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
         let items = self.items();
-        let rows: Vec<usize> = (0..items.len()).filter(|&i| is_row(&items[i])).collect();
-        if rows.is_empty() {
-            return;
+        // The arrows wrap, and step over the rules and the grayed rows (the terminal UI's `Menu::step`).
+        if let Some(at) = crate::menu::look::step(items.len(), self.cursor, delta, true, |i| {
+            pickable(&items[i])
+        }) {
+            self.cursor = at;
+            cx.notify();
         }
-        let at = rows.iter().position(|&i| i == self.cursor).unwrap_or(0) as isize;
-        let next = (at + delta).rem_euclid(rows.len() as isize) as usize;
-        self.cursor = rows[next];
-        cx.notify();
     }
 
     fn jump(&mut self, last: bool, cx: &mut Context<Self>) {
         let items = self.items();
-        let rows: Vec<usize> = (0..items.len()).filter(|&i| is_row(&items[i])).collect();
+        let rows: Vec<usize> = (0..items.len()).filter(|&i| pickable(&items[i])).collect();
         if let Some(&ix) = if last { rows.last() } else { rows.first() } {
             self.cursor = ix;
             cx.notify();
@@ -163,8 +189,19 @@ impl CommitMenu {
             }
             Kind::Run(command) => {
                 self.close(window, cx);
-                window.defer(cx, move |window, cx| {
-                    commands::run(command, window, cx);
+                let before = self.before_run.clone();
+                window.defer(cx, move |window, cx| match before {
+                    // The row becomes the selection first, and the command runs once what that moved has
+                    // settled: a question it asks keeps the keyboard.
+                    Some(before) => {
+                        before(window, cx);
+                        window.defer(cx, move |window, cx| {
+                            commands::run(command, window, cx);
+                        });
+                    }
+                    None => {
+                        commands::run(command, window, cx);
+                    }
                 });
             }
         }
@@ -214,22 +251,27 @@ impl CommitMenu {
     }
 
     fn header(&self) -> String {
-        let mut label = self.title.clone();
+        let mut path = Vec::new();
         let mut list: &[Item] = &self.root;
         for &ix in &self.path {
             if let Some(item) = list.get(ix) {
-                label = item.label.clone();
+                path.push(item.label.as_str());
                 if let Kind::Sub(inner) = &item.kind {
                     list = inner;
                 }
             }
         }
-        label
+        crate::menu::look::caption_path(&self.title, path)
     }
 }
 
+/// A row the cursor can land on: neither a rule nor a grayed row.
+fn pickable(item: &Item) -> bool {
+    is_row(item) && item.disabled.is_none()
+}
+
 fn first_row(items: &[Item]) -> usize {
-    items.iter().position(is_row).unwrap_or(0)
+    items.iter().position(pickable).unwrap_or(0)
 }
 
 impl Focusable for CommitMenu {
@@ -243,11 +285,6 @@ impl Render for CommitMenu {
         let skin = cx.global::<Skin>().clone();
         let cursor = self.cursor;
         let deep = self.depth() > 0;
-        let footer: SharedString = self
-            .current()
-            .and_then(|i| i.disabled.clone())
-            .unwrap_or_default()
-            .into();
         let rows = self
             .items()
             .iter()
@@ -278,18 +315,19 @@ impl Render for CommitMenu {
                     } else {
                         skin.text
                     })
-                    .when(cursor == ix, |d| d.bg(skin.selection))
+                    // A grayed row is never lit: a band would say "clickable" (the terminal UI's rule).
+                    .when(cursor == ix && !disabled, |d| d.bg(skin.selection))
                     .when(!disabled, |d| {
                         d.cursor_pointer().hover(|d| d.bg(skin.hover))
                     })
-                    .child(div().flex_1().truncate().child(item.label.clone()))
+                    .child(div().flex_1().truncate().child(row_text(item)))
                     .child(
                         div()
                             .flex_none()
                             .text_xs()
                             .text_color(skin.muted)
                             .child(if sub {
-                                ">".to_string()
+                                crate::menu::look::SUBMENU_MARK.to_string()
                             } else {
                                 item.shortcut.clone()
                             }),
@@ -309,6 +347,7 @@ impl Render for CommitMenu {
                 .child(
                     v_flex()
                         .id("gp-log-menu")
+                        .debug_selector(|| "gp-log-menu".to_string())
                         .key_context(CONTEXT)
                         .track_focus(&self.focus)
                         .on_action(cx.listener(|this, _: &MenuUp, w, cx| {
@@ -345,36 +384,35 @@ impl Render for CommitMenu {
                         )
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                         .child(
+                            // The caption: the frame title of the terminal UI's menu, never a control
+                            // but the way back out of a submenu (its `‹ Back` row).
                             h_flex()
-                                .h(zpx(26.0))
+                                .pt(zpx(4.0))
                                 .px(zpx(10.0))
                                 .gap_2()
                                 .items_center()
-                                .border_b_1()
-                                .border_color(skin.border)
+                                .text_xs()
                                 .text_color(skin.muted)
+                                .when(deep, |d| {
+                                    d.child(
+                                        div()
+                                            .id("gp-log-menu-back")
+                                            .debug_selector(|| "gp-log-menu-back".to_string())
+                                            .cursor_pointer()
+                                            .child("\u{2039}")
+                                            .on_click(cx.listener(|this, _, window, cx| {
+                                                if this.depth() > 0 {
+                                                    this.back(window, cx);
+                                                }
+                                            })),
+                                    )
+                                })
                                 .child(
                                     div()
-                                        .id("gp-log-menu-back")
-                                        .when(deep, |d| d.cursor_pointer().child("<"))
-                                        .on_click(cx.listener(|this, _, window, cx| {
-                                            if this.depth() > 0 {
-                                                this.back(window, cx);
-                                            }
-                                        })),
-                                )
-                                .child(div().flex_1().truncate().child(self.header()))
-                                .child(
-                                    div()
-                                        .id("gp-log-menu-close")
-                                        .px(zpx(6.0))
-                                        .rounded(zpx(3.0))
-                                        .cursor_pointer()
-                                        .hover(|d| d.bg(skin.hover))
-                                        .child("\u{00D7}")
-                                        .on_click(cx.listener(|this, _, window, cx| {
-                                            this.close(window, cx)
-                                        })),
+                                        .debug_selector(|| "gp-log-menu-caption".to_string())
+                                        .flex_1()
+                                        .truncate()
+                                        .child(self.header()),
                                 ),
                         )
                         .child(
@@ -384,23 +422,18 @@ impl Render for CommitMenu {
                                 .overflow_y_scroll()
                                 .py(zpx(4.0))
                                 .children(rows),
-                        )
-                        .when(!footer.is_empty(), |d| {
-                            d.child(
-                                div()
-                                    .px(zpx(10.0))
-                                    .h(zpx(22.0))
-                                    .flex()
-                                    .items_center()
-                                    .border_t_1()
-                                    .border_color(skin.border)
-                                    .text_xs()
-                                    .text_color(skin.muted)
-                                    .child(footer),
-                            )
-                        }),
+                        ),
                 ),
         )
         .with_priority(10)
     }
+}
+
+/// A row's text: its glyph, its label and, grayed, its reason (`menu::look::disabled_label`).
+fn row_text(item: &Item) -> String {
+    let label = match item.glyph {
+        Some(g) => format!("{g} {}", item.label),
+        None => item.label.clone(),
+    };
+    crate::menu::look::disabled_label(&label, item.disabled.as_deref())
 }

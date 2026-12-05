@@ -85,23 +85,23 @@ impl EditorPanel {
     pub(super) fn refresh_matches(&mut self) {
         let version = self.doc.version();
         let Some(f) = self.find.as_mut() else { return };
-        if f.version == version {
-            return;
+        if f.version != version {
+            f.version = version;
+            f.matches.clear();
+            if !f.query.is_empty() {
+                let hay = self.doc.text().to_ascii_lowercase();
+                let needle = f.query.to_ascii_lowercase();
+                f.matches = hay
+                    .match_indices(&needle)
+                    .take(5000)
+                    .map(|(i, m)| i..i + m.len())
+                    .collect();
+            }
         }
-        f.version = version;
-        f.matches.clear();
-        if !f.query.is_empty() {
-            let hay = self.doc.text().to_ascii_lowercase();
-            let needle = f.query.to_ascii_lowercase();
-            f.matches = hay
-                .match_indices(&needle)
-                .take(5000)
-                .map(|(i, m)| i..i + m.len())
-                .collect();
-        }
+        // Which match the selection starts on, whatever the cache: selecting a match does not change the
+        // text, and the count must still say "1 of 5" (the terminal UI's rule: the selection's start).
         let sel = self.doc.selection();
-        f.current =
-            sel.and_then(|(a, b)| f.matches.iter().position(|r| r.start == a && r.end == b));
+        f.current = sel.and_then(|(a, _)| f.matches.iter().position(|r| r.start == a));
     }
 
     /// F3 / Enter: the next (or previous) match from the selection.

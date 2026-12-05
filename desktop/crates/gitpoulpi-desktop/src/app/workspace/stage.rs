@@ -10,7 +10,7 @@ use gpui_kit::{Context, Window};
 use super::{Center, Workspace};
 use crate::daemon::host::SensitivePrompt;
 use crate::daemon::staging::{self, PartOp};
-use crate::dialogs::{self, Choice, Spec};
+use crate::dialogs;
 use crate::panels::diff::{DiffSource, PartRequest};
 
 impl Workspace {
@@ -36,26 +36,14 @@ impl Workspace {
             }
         };
         let backend = self.backend.clone();
-        dialogs::open(
+        // The terminal UI's `PendingDestructive::DiscardHunk` / `DiscardLines` confirmation.
+        dialogs::confirm(
             window,
             cx,
-            Spec {
-                title: prompt,
-                lines: Vec::new(),
-                choices: vec![
-                    Choice::destructive(msg::discard_changes::DISCARD.get()),
-                    Choice::new(msg::dialog::CANCEL.get()),
-                ],
-                hint: m::CONFIRM_HINT.get().to_string(),
-                highlight_first: true,
-                yes_no_keys: true,
-            },
-            move |ix, _| {
-                if ix == 0 {
-                    backend.submit(action);
-                }
-            },
-            || {},
+            prompt,
+            gitpoulpi_app::confirm_word::ConfirmWord::Discard,
+            true,
+            move |_| backend.submit(action),
         );
     }
 

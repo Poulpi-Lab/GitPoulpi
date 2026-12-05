@@ -4,8 +4,8 @@
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::{
-    anchored, deferred, div, Anchor, AnyElement, AppContext as _, Context, Entity,
-    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point, Subscription, Window,
+    anchored, deferred, div, AnyElement, AppContext as _, Context, Entity, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, Point, Subscription, Window,
 };
 
 use super::Workspace;
@@ -377,12 +377,15 @@ impl Workspace {
     /// The menu drawn over the window, at its position.
     pub(in crate::app) fn menu_overlay(&self, cx: &gpui_kit::App) -> Option<AnyElement> {
         let menu = self.ref_menu.as_ref()?;
-        let at = menu.view.read(cx).position;
+        let (at, corner) = {
+            let m = menu.view.read(cx);
+            (m.position, m.anchor)
+        };
         Some(
             deferred(
                 anchored()
                     .position(at)
-                    .anchor(Anchor::TopLeft)
+                    .anchor(corner)
                     .snap_to_window_with_margin(zpx(8.0))
                     .child(div().occlude().child(menu.view.clone())),
             )

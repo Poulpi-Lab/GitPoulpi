@@ -11,7 +11,7 @@ use gpui_kit::{Context, Window};
 
 use super::rows::slot;
 use super::{MergeEvent, MergePanel, Step, Strip, Then, DEFAULT_OUT_PCT, H_STEP};
-use crate::dialogs::{self, Choice, Spec};
+use crate::dialogs::{self, Spec};
 
 impl MergePanel {
     // -- picks ---------------------------------------------------------------------------------------
@@ -312,20 +312,25 @@ impl MergePanel {
         }
         // Typed text would be thrown away: ask first.
         let me = cx.weak_entity();
-        dialogs::open(
+        dialogs::open_buttons(
             window,
             cx,
             Spec {
                 title: tr::RESET_CONFIRM_TITLE.get().to_string(),
                 lines: vec![tr::RESET_CONFIRM_TEXT.get().to_string()],
                 choices: vec![
-                    Choice::destructive(tr::RESET_CONFIRM_BUTTON.get()),
-                    Choice::new(tr::PROMPT_CANCEL.get()),
+                    super::save::keyed(
+                        tr::RESET_CONFIRM_BUTTON.get(),
+                        gitpoulpi_app::keymap::Action::EditorPromptSave,
+                        true,
+                    ),
+                    super::save::cancel(),
                 ],
                 hint: String::new(),
-                highlight_first: false,
+                highlight_first: true,
                 yes_no_keys: false,
             },
+            0,
             move |ix, cx| {
                 if ix == 0 {
                     let _ = me.update(cx, |this, cx| {

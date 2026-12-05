@@ -19,7 +19,7 @@ use super::views::View;
 use super::{Center, Workspace};
 use crate::app::actions::with_workspace;
 use crate::commands::view_ops::{InsightOp, OpenKind, ViewOp};
-use crate::dialogs::{self, Choice, Spec};
+use crate::dialogs;
 use crate::panels::diff::DiffSource;
 use crate::panels::file_views::history::HistoryPanel;
 use crate::panels::file_views::image::{ImagePanel, ImageSpec};
@@ -442,36 +442,22 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let spec = Spec {
-            title: msg::history_view::ACTION_RESTORE.get().to_string(),
-            lines: vec![msg::pane_menu::restore_prompt(
-                path.display(),
-                gitpoulpi_core::domain::short(commit),
-            )],
-            choices: vec![
-                Choice::destructive(msg::history_view::ACTION_RESTORE.get()),
-                Choice::new(msg::dialog::CANCEL.get()),
-            ],
-            hint: String::new(),
-            highlight_first: false,
-            yes_no_keys: false,
-        };
-        dialogs::open(
+        // The terminal UI's `PendingDestructive::RestoreFiles` confirmation.
+        dialogs::confirm(
             window,
             cx,
-            spec,
-            move |ix, cx| {
-                if ix == 0 {
-                    with_workspace(cx, move |ws, _, cx| {
-                        ws.backend.submit(Action::RestoreFiles {
-                            paths: vec![path.clone()],
-                            source: commit,
-                        });
-                        cx.notify();
+            msg::pane_menu::restore_prompt(path.display(), gitpoulpi_core::domain::short(commit)),
+            gitpoulpi_app::confirm_word::ConfirmWord::Restore,
+            true,
+            move |cx| {
+                with_workspace(cx, move |ws, _, cx| {
+                    ws.backend.submit(Action::RestoreFiles {
+                        paths: vec![path.clone()],
+                        source: commit,
                     });
-                }
+                    cx.notify();
+                });
             },
-            || {},
         );
     }
 

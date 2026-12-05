@@ -312,7 +312,22 @@ fn closing_with_unsaved_picks_asks_save_discard_or_cancel(cx: &mut TestAppContex
     run(cx, window, "merge_sides.take_a");
     run(cx, window, "palette.merge_close");
     assert!(dialog_open(cx, window));
-    answer(cx, window, 1); // Discard
+    // The terminal UI's buttons, `Save (S)` `Discard (D)` `Cancel (Esc)`, without numbers; `d` discards.
+    let labels = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .unwrap()
+        .read_with(cx, |v, _| {
+            v.spec()
+                .choices
+                .iter()
+                .map(|c| c.label.clone())
+                .collect::<Vec<_>>()
+        });
+    assert_eq!(labels.len(), 3, "{labels:?}");
+    assert!(labels[1].ends_with("(D)"), "{labels:?}");
+    assert!(labels[2].ends_with("(Esc)"), "{labels:?}");
+    press(cx, window, "d");
+    assert!(!dialog_open(cx, window), "d answered Discard");
     assert!(!ws.read_with(cx, |ws, _| ws.view_open()));
     assert_eq!(disk(&repo, "app.rs"), written, "nothing was written");
 }

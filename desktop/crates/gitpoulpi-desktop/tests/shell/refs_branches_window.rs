@@ -180,12 +180,13 @@ fn deleting_a_branch_asks_first_refuses_the_checked_out_one_and_undo_brings_it_b
     run(cx, window, "git_prefix.delete_ref");
     assert!(dialog_open(cx, window), "deleting asks");
     assert!(question_title(cx).contains("topic"));
-    // Nothing is highlighted: a stray Enter answers nothing, and Cancel keeps the branch.
+    // The terminal UI's confirmation box: Delete is focused (y / Enter confirm, as `InputMode::Confirm`),
+    // and Cancel keeps the branch.
     let highlighted = cx
         .update(|cx| dialogs::current(cx))
         .unwrap()
         .read_with(cx, |q, _| q.spec().highlight_first);
-    assert!(!highlighted, "no default destructive answer");
+    assert!(highlighted, "the confirming button is focused");
     answer(cx, window, 1);
     assert!(has_branch(&repo, "topic"));
     run(cx, window, "git_prefix.delete_ref");

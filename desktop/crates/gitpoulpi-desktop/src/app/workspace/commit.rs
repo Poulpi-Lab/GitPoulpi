@@ -14,7 +14,7 @@ use super::banner_strips::{Strip, StripAct, StripBtn};
 use super::Workspace;
 use crate::commands::commit_ops::CommitOp;
 use crate::daemon::commit_ops::{abort_action, short, skip_action};
-use crate::dialogs::{self, Choice, Spec};
+use crate::dialogs;
 
 /// The banner's buttons, in the order they are drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -327,38 +327,22 @@ impl Workspace {
         let rebase = matches!(state, OperationState::Rebase(_));
         let am = matches!(state, OperationState::Am { .. });
         let backend = self.backend.clone();
-        let label = if abort {
-            tr::BANNER_ABORT.get()
+        // The terminal UI's `PendingDestructive::AbortOperation` / `SkipOperation` confirmation.
+        use gitpoulpi_app::confirm_word::ConfirmWord;
+        let word = if abort {
+            ConfirmWord::Abort
         } else {
-            tr::BANNER_SKIP.get()
+            ConfirmWord::Skip
         };
-        dialogs::open(
-            window,
-            cx,
-            Spec {
-                title: prompt.to_string(),
-                lines: Vec::new(),
-                choices: vec![
-                    Choice::destructive(label.to_string()),
-                    Choice::new(msg::dialog::CANCEL.get()),
-                ],
-                hint: msg::footer::CONFIRM_HINT.get().trim().to_string(),
-                highlight_first: true,
-                yes_no_keys: true,
-            },
-            move |ix, _| {
-                if ix == 0 {
-                    backend.submit(match (rebase, abort) {
-                        _ if am => gitpoulpi_link::Action::AmAbort,
-                        (true, true) => gitpoulpi_link::Action::RebaseAbort,
-                        (true, false) => gitpoulpi_link::Action::RebaseSkip,
-                        (false, true) => abort_action(),
-                        (false, false) => skip_action(),
-                    });
-                }
-            },
-            || {},
-        );
+        dialogs::confirm(window, cx, prompt, word, true, move |_| {
+            backend.submit(match (rebase, abort) {
+                _ if am => gitpoulpi_link::Action::AmAbort,
+                (true, true) => gitpoulpi_link::Action::RebaseAbort,
+                (true, false) => gitpoulpi_link::Action::RebaseSkip,
+                (false, true) => abort_action(),
+                (false, false) => skip_action(),
+            });
+        });
     }
 
     /// A click on a banner button.

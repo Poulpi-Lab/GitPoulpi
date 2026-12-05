@@ -8,6 +8,37 @@ use gpui_kit::{Context, Window};
 
 use super::{MergeEvent, MergePanel, Saved, Strip, Then};
 use crate::dialogs::{self, Choice, Spec};
+use gitpoulpi_app::keymap::Action;
+
+/// A button of the merge view's questions as the terminal UI labels it, `Save (S)`, and answered by that
+/// key (`merge_view/overlay.rs`).
+pub(super) fn keyed(label: &str, action: Action, destructive: bool) -> Choice {
+    let shown = gitpoulpi_app::keymap::current().shown(action);
+    let text = match shown.as_str() {
+        "" => format!("{label} (-)"),
+        k => format!("{label} ({})", k.to_uppercase()),
+    };
+    let choice = if destructive {
+        Choice::destructive(text)
+    } else {
+        Choice::new(text)
+    };
+    let mut chars = shown.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) => choice.key(c.to_ascii_lowercase()),
+        _ => choice,
+    }
+}
+
+/// The Cancel button of those questions, `Cancel (Esc)`.
+pub(super) fn cancel() -> Choice {
+    let esc = gitpoulpi_app::keymap::chord::KeyChord {
+        mods: gitpoulpi_app::keymap::chord::Mods::NONE,
+        key: gitpoulpi_app::keymap::chord::Key::Esc,
+    }
+    .short();
+    Choice::new(format!("{} ({esc})", tr::PROMPT_CANCEL.get()))
+}
 
 impl MergePanel {
     // -- saving and leaving ----------------------------------------------------------------------------
@@ -60,13 +91,17 @@ impl MergePanel {
             lines.push(tr::confirm_markers(*line as u64));
         }
         let goto = checks.unpicked.first().map(|c| c + 1);
-        let mut choices = vec![Choice::new(tr::CONFIRM_SAVE_ANYWAY.get())];
+        let mut choices = vec![keyed(
+            tr::CONFIRM_SAVE_ANYWAY.get(),
+            Action::EditorPromptSave,
+            false,
+        )];
         if let Some(n) = goto {
             choices.push(Choice::new(tr::confirm_go_to(n as u64)));
         }
-        choices.push(Choice::new(tr::PROMPT_CANCEL.get()));
+        choices.push(cancel());
         let me = cx.weak_entity();
-        dialogs::open(
+        dialogs::open_buttons(
             window,
             cx,
             Spec {
@@ -74,9 +109,10 @@ impl MergePanel {
                 lines,
                 choices,
                 hint: String::new(),
-                highlight_first: false,
+                highlight_first: true,
                 yes_no_keys: false,
             },
+            0,
             move |ix, cx| {
                 let _ = me.update(cx, |this, cx| match (ix, goto) {
                     (0, _) => this.send_save(true, Then::Close, cx),
@@ -98,21 +134,22 @@ impl MergePanel {
             return self.leave_now(then, cx);
         }
         let me = cx.weak_entity();
-        dialogs::open(
+        dialogs::open_buttons(
             window,
             cx,
             Spec {
                 title: tr::PROMPT_TITLE.get().to_string(),
                 lines: vec![tr::prompt_question(self.path.display())],
                 choices: vec![
-                    Choice::new(tr::PROMPT_SAVE.get()),
-                    Choice::destructive(tr::PROMPT_DISCARD.get()),
-                    Choice::new(tr::PROMPT_CANCEL.get()),
+                    keyed(tr::PROMPT_SAVE.get(), Action::EditorPromptSave, false),
+                    keyed(tr::PROMPT_DISCARD.get(), Action::EditorPromptDiscard, true),
+                    cancel(),
                 ],
                 hint: String::new(),
                 highlight_first: true,
                 yes_no_keys: false,
             },
+            0,
             move |ix, cx| {
                 let _ = me.update(cx, |this, cx| match ix {
                     0 => this.send_save(false, then, cx),

@@ -313,49 +313,41 @@ pub(crate) enum ConfirmAction {
 impl ConfirmAction {
     /// The word on the confirming button.
     pub(crate) fn label(&self) -> String {
-        use gitpoulpi_i18n::msg::confirm_button as b;
-        let word = match self {
+        format!(" {} ", self.word().get())
+    }
+
+    /// Which word that is, in the vocabulary the desktop's confirmations share
+    /// (`gitpoulpi_app::confirm_word`), so both say the same verb.
+    pub(crate) fn word(&self) -> gitpoulpi_app::confirm_word::ConfirmWord {
+        use gitpoulpi_app::confirm_word::ConfirmWord as W;
+        match self {
             ConfirmAction::Destructive(
                 PendingDestructive::ForcePush { .. }
                 | PendingDestructive::GroupForcePush { .. }
                 | PendingDestructive::ForcePushTag { .. },
-            ) => b::FORCE_PUSH,
-            ConfirmAction::Destructive(PendingDestructive::GroupAbort { .. }) => {
-                gitpoulpi_i18n::msg::push_group::STRIP_ABORT
-            }
+            ) => W::ForcePush,
+            ConfirmAction::Destructive(PendingDestructive::GroupAbort { .. }) => W::GroupAbort,
             ConfirmAction::Destructive(
                 PendingDestructive::RemoveRemote(_) | PendingDestructive::RemoveIndexLock,
-            ) => b::REMOVE,
+            ) => W::Remove,
             ConfirmAction::Destructive(
                 PendingDestructive::DiscardFile { .. }
                 | PendingDestructive::DiscardPaths(_)
                 | PendingDestructive::DiscardHunk { .. }
                 | PendingDestructive::DiscardLines { .. },
-            ) => b::DISCARD,
-            ConfirmAction::Destructive(PendingDestructive::ResetHard { .. }) => b::RESET,
-            ConfirmAction::Destructive(PendingDestructive::Revert { .. }) => {
-                gitpoulpi_i18n::msg::undo_label::REVERT_PLAIN
-            }
-            ConfirmAction::Destructive(PendingDestructive::RestoreFiles { .. }) => {
-                gitpoulpi_i18n::msg::undo_safety::CONFIRM_RESTORE
-            }
+            ) => W::Discard,
+            ConfirmAction::Destructive(PendingDestructive::ResetHard { .. }) => W::Reset,
+            ConfirmAction::Destructive(PendingDestructive::Revert { .. }) => W::Revert,
+            ConfirmAction::Destructive(PendingDestructive::RestoreFiles { .. }) => W::Restore,
             ConfirmAction::Destructive(
                 PendingDestructive::AbortRebase
                 | PendingDestructive::AbortOperation
                 | PendingDestructive::AbortAm,
-            ) => gitpoulpi_i18n::msg::merge::BANNER_ABORT,
-            ConfirmAction::Destructive(PendingDestructive::SkipOperation) => {
-                gitpoulpi_i18n::msg::rebase_banner::SKIP
-            }
-            ConfirmAction::Destructive(PendingDestructive::StashDrop(_)) => {
-                gitpoulpi_i18n::msg::menu_ref::STASH_DROP
-            }
-            ConfirmAction::Destructive(PendingDestructive::AutoStashDrop(..)) => {
-                gitpoulpi_i18n::msg::autostash::DROP
-            }
-            ConfirmAction::Destructive(PendingDestructive::LfsForceUnlock { .. }) => {
-                gitpoulpi_i18n::msg::status_pane::FA_LFS_UNLOCK
-            }
+            ) => W::Abort,
+            ConfirmAction::Destructive(PendingDestructive::SkipOperation) => W::Skip,
+            ConfirmAction::Destructive(PendingDestructive::StashDrop(_)) => W::StashDrop,
+            ConfirmAction::Destructive(PendingDestructive::AutoStashDrop(..)) => W::AutoStashDrop,
+            ConfirmAction::Destructive(PendingDestructive::LfsForceUnlock { .. }) => W::LfsUnlock,
             ConfirmAction::Destructive(
                 PendingDestructive::DeleteBranch(_)
                 | PendingDestructive::DeleteTag(_)
@@ -364,30 +356,25 @@ impl ConfirmAction {
                 | PendingDestructive::DeleteRemoteBranch { .. }
                 | PendingDestructive::DeleteFile(_)
                 | PendingDestructive::DeleteFiles(_),
-            ) => b::DELETE,
-            ConfirmAction::CloseTab(_) => b::CLOSE_TAB,
-            ConfirmAction::CloseTabs(_) => b::CLOSE_TABS,
-            ConfirmAction::CreateTrackingBranch { .. } => b::CREATE_BRANCH,
-            ConfirmAction::OpenLfsInstallPage => b::OPEN_INSTALL_PAGE,
+            ) => W::Delete,
+            ConfirmAction::CloseTab(_) => W::CloseTab,
+            ConfirmAction::CloseTabs(_) => W::CloseTabs,
+            ConfirmAction::CreateTrackingBranch { .. } => W::CreateBranch,
+            ConfirmAction::OpenLfsInstallPage => W::OpenInstallPage,
             ConfirmAction::UndoRedo {
                 direction: gitpoulpi_core::domain::Direction::Undo,
                 ..
-            } => b::UNDO_ANYWAY,
-            ConfirmAction::UndoSequence { .. } => b::UNDO_ANYWAY,
-            ConfirmAction::UndoRedo { .. } => b::REDO_ANYWAY,
-            ConfirmAction::AutoStashStartOver => b::START_OVER,
-            ConfirmAction::UndoForget { .. } => gitpoulpi_i18n::msg::undo_journal::FORGET_BUTTON,
-            ConfirmAction::ReflogRestore { .. } => {
-                gitpoulpi_i18n::msg::undo_safety::CONFIRM_RESTORE
-            }
-            ConfirmAction::WriteProfileIdentity { .. } => {
-                gitpoulpi_i18n::msg::profile_bar::WRITE_BUTTON
-            }
-            ConfirmAction::DeleteWorkspace(_) => b::DELETE,
-            ConfirmAction::MoveTag { .. } => b::MOVE_TAG,
-            ConfirmAction::Retry(_) => gitpoulpi_i18n::msg::git_error::ACTION_RETRY,
-        };
-        format!(" {} ", word.get())
+            } => W::UndoAnyway,
+            ConfirmAction::UndoSequence { .. } => W::UndoAnyway,
+            ConfirmAction::UndoRedo { .. } => W::RedoAnyway,
+            ConfirmAction::AutoStashStartOver => W::StartOver,
+            ConfirmAction::UndoForget { .. } => W::Forget,
+            ConfirmAction::ReflogRestore { .. } => W::Restore,
+            ConfirmAction::WriteProfileIdentity { .. } => W::WriteIdentity,
+            ConfirmAction::DeleteWorkspace(_) => W::Delete,
+            ConfirmAction::MoveTag { .. } => W::MoveTag,
+            ConfirmAction::Retry(_) => W::Retry,
+        }
     }
 
     /// Whether that button is the red one. Closing a tab is not

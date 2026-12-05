@@ -163,6 +163,59 @@ fn closing_with_unsaved_changes_asks_and_discard_leaves(cx: &mut TestAppContext)
     assert!(!ws.read_with(cx, |ws, _| ws.view_open()));
 }
 
+/// A bar too narrow for its whole status drops parts in the terminal UI's order (`editor/render.rs`): the
+/// grammar goes before the position and the chips; a wide bar shows it last.
+#[gpui_kit::test]
+fn a_narrow_editor_bar_drops_the_grammar_first(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let _editor = open_editor(cx, window, &ws, "a.rs");
+    let drawn = |cx: &mut TestAppContext, sel: &'static str| {
+        frames(cx, window, 3);
+        gpui_kit::VisualTestContext::from_window(window, cx)
+            .debug_bounds(sel)
+            .is_some()
+    };
+    let resize = |cx: &mut TestAppContext, w: f32| {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(w), gpui_kit::px(800.0)));
+        v.run_until_parked();
+    };
+    resize(cx, 2400.0);
+    assert!(drawn(cx, "editor-grammar"), "a wide bar shows the grammar");
+    // Narrow: the left buttons and the chips still fit, the grammar does not.
+    let mut width = 2400.0;
+    while drawn(cx, "editor-grammar") && width > 600.0 {
+        width -= 40.0;
+        resize(cx, width);
+    }
+    assert!(!drawn(cx, "editor-grammar"), "the grammar went at {width}");
+    assert!(drawn(cx, "chip-enc"), "the encoding stays longer");
+    assert!(drawn(cx, "chip-indent"), "the indentation stays longer");
+}
+
+/// Typing a query selects its first match, and the bar counts it as the terminal UI does: "1 of 2", not
+/// "2 matches" (`editor/render.rs`: the match the selection starts on).
+#[gpui_kit::test]
+fn a_typed_query_counts_the_selected_match_as_one_of_n(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    press(cx, window, "ctrl-f");
+    assert!(
+        editor.read_with(cx, |e, _| e.find_open()),
+        "Ctrl+F opens the search"
+    );
+    press(cx, window, "t");
+    assert_eq!(
+        editor.read_with(cx, |e, _| e.match_count()),
+        (2, Some(1)),
+        "the first of the two matches is selected and counted"
+    );
+    press(cx, window, "enter");
+    assert_eq!(editor.read_with(cx, |e, _| e.match_count()), (2, Some(2)));
+}
+
 #[gpui_kit::test]
 fn find_go_to_line_selection_and_clipboard(cx: &mut TestAppContext) {
     let repo = repo();

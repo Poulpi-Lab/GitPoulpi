@@ -725,7 +725,8 @@ fn a_remote_is_added_edited_fetched_and_removed_after_asking(cx: &mut TestAppCon
             .is_some()
     });
 
-    // Remove: asks first (nothing preselected); Cancel keeps it, the other answer removes it.
+    // Remove: asks first in the terminal UI's confirmation box, its Remove focused (y / Enter confirm);
+    // Cancel keeps it, the other answer removes it.
     run_repo(
         cx,
         window,
@@ -738,7 +739,7 @@ fn a_remote_is_added_edited_fetched_and_removed_after_asking(cx: &mut TestAppCon
         .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
         .unwrap()
         .read_with(cx, |q, _| q.spec().highlight_first);
-    assert!(!preset);
+    assert!(preset);
     answer(cx, window, 1);
     assert!(remote_names(&repo).contains(&"second".to_string()));
     run_repo(
@@ -844,10 +845,7 @@ fn a_namespace_without_a_remote_is_a_leftover_with_its_own_menu_form_and_questio
     // Remove asks with the leftover wording, then only the remote-tracking branches go.
     run_repo(cx, window, &ws, RepoOp::RemoteRemove, Some(node));
     assert!(dialog_open(cx, window));
-    assert_eq!(
-        question_title(cx),
-        m::remove_leftover_confirm("ghost").lines().next().unwrap()
-    );
+    assert_eq!(question_title(cx), m::remove_leftover_confirm("ghost"));
     answer(cx, window, 0);
     wait_until(cx, "the leftover branches gone", |_| {
         repo.try_git(&["rev-parse", "refs/remotes/ghost/main"])

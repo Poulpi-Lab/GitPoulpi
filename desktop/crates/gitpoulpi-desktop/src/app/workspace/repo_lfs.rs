@@ -305,29 +305,18 @@ impl Workspace {
     }
 
     fn ask_force_unlock(&mut self, path: String, window: &mut Window, cx: &mut Context<Self>) {
-        let spec = Spec {
-            title: msg::status_pane::FA_LFS_FORCE_UNLOCK.get().to_string(),
-            lines: vec![path.clone()],
-            choices: vec![
-                Choice::destructive(msg::status_pane::FA_LFS_FORCE_UNLOCK.get()),
-                Choice::new(msg::dialog::CANCEL.get()),
-            ],
-            hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
-            highlight_first: false,
-            yes_no_keys: true,
-        };
-        dialogs::open(
+        // The terminal UI's `PendingDestructive::LfsForceUnlock` confirmation.
+        dialogs::confirm(
             window,
             cx,
-            spec,
-            move |ix, cx| {
-                if ix == 0 {
-                    with_workspace(cx, move |ws, window, cx| {
-                        ws.lock_file(path, false, true, window, cx)
-                    });
-                }
+            msg::lfs_status::break_lock(&path),
+            gitpoulpi_app::confirm_word::ConfirmWord::LfsUnlock,
+            true,
+            move |cx| {
+                with_workspace(cx, move |ws, window, cx| {
+                    ws.lock_file(path, false, true, window, cx)
+                });
             },
-            || {},
         );
     }
 

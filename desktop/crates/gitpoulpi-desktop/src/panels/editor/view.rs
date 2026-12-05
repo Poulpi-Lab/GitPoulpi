@@ -217,7 +217,41 @@ impl Render for EditorPanel {
                     .into_any_element(),
             ]
         };
-        // The right of the bar: highlighting note, position, then the chips, then the grammar.
+        // The right of the bar: highlighting note, position, then the chips, then the grammar. What does not
+        // fit is dropped in the terminal UI's order (`editor/render.rs`): the highlighting note first, then the
+        // grammar, the position, the indentation, the line breaks, the encoding last.
+        let shown = {
+            let (bar_w, left_w) = self.bar_fit.get();
+            let text_w = |t: &str| crate::app::toolbar_text_width(window, t);
+            let chip_w = |t: &str| text_w(t) + zpx(16.0).as_f32() + zpx(4.0).as_f32();
+            let muted_w = |t: &str| text_w(t) + zpx(8.0).as_f32() + zpx(4.0).as_f32();
+            let highlighting = msg::HIGHLIGHTING.get();
+            let position = msg::position(line as u64, col as u64);
+            // (width, present), in drop order.
+            let mut parts = [
+                (muted_w(highlighting), self.hl_pending),
+                (muted_w(&grammar), !grammar.is_empty()),
+                (muted_w(&position), true),
+                (chip_w(&indent), true),
+                (chip_w(&eol), true),
+                (chip_w(&encoding), true),
+            ];
+            // Before the first frame nothing is known: everything is shown.
+            if bar_w > 0.0 {
+                let room = bar_w - left_w - zpx(12.0).as_f32() - zpx(8.0).as_f32();
+                let total = |p: &[(f32, bool)]| p.iter().filter(|x| x.1).map(|x| x.0).sum::<f32>();
+                for i in 0..parts.len() {
+                    if total(&parts) < room {
+                        break;
+                    }
+                    parts[i].1 = false;
+                }
+            }
+            parts.map(|p| p.1)
+        };
+        let [show_hl, show_grammar, show_pos, show_indent, show_eol, show_enc] = shown;
+        let fit = self.bar_fit.clone();
+        let fit_left = self.bar_fit.clone();
         let muted = |text: String| {
             div()
                 .flex_none()
@@ -236,21 +270,55 @@ impl Render for EditorPanel {
             .overflow_hidden()
             .border_b_1()
             .border_color(skin.border)
-            .children(left)
+            .relative()
+            .child(
+                gpui_kit::canvas(
+                    move |b, _, _| fit.set((b.size.width.as_f32(), fit.get().1)),
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
+            .child(
+                h_flex()
+                    .flex_none()
+                    .gap(zpx(4.0))
+                    .items_center()
+                    .child(
+                        gpui_kit::canvas(
+                            move |b, _, _| fit_left.set((fit_left.get().0, b.size.width.as_f32())),
+                            |_, _, _, _| {},
+                        )
+                        .absolute()
+                        .size_full(),
+                    )
+                    .relative()
+                    .children(left),
+            )
             .child(div().flex_1())
-            .when(self.hl_pending, |d| {
+            .when(show_hl, |d| {
                 d.child(muted(msg::HIGHLIGHTING.get().to_string()))
             })
-            .child(muted(msg::position(line as u64, col as u64)))
-            .child(status_chip("chip-enc", encoding, StatusMenu::Encoding, cx))
-            .child(status_chip("chip-eol", eol, StatusMenu::LineEndings, cx))
-            .child(status_chip(
-                "chip-indent",
-                indent,
-                StatusMenu::Indentation,
-                cx,
-            ))
-            .child(muted(grammar));
+            .when(show_pos, |d| {
+                d.child(muted(msg::position(line as u64, col as u64)))
+            })
+            .when(show_enc, |d| {
+                d.child(status_chip("chip-enc", encoding, StatusMenu::Encoding, cx))
+            })
+            .when(show_eol, |d| {
+                d.child(status_chip("chip-eol", eol, StatusMenu::LineEndings, cx))
+            })
+            .when(show_indent, |d| {
+                d.child(status_chip(
+                    "chip-indent",
+                    indent,
+                    StatusMenu::Indentation,
+                    cx,
+                ))
+            })
+            .when(show_grammar, |d| {
+                d.child(muted(grammar).debug_selector(|| "editor-grammar".to_string()))
+            });
 
         // The frame's title row: the file, the modified mark, the close cross.
         let title = h_flex()

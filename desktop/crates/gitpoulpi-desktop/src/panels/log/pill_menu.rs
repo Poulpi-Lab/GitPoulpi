@@ -250,5 +250,6 @@ fn plain(label: &str) -> Item {
         danger: false,
         disabled: None,
         shortcut: String::new(),
+        glyph: None,
     }
 }

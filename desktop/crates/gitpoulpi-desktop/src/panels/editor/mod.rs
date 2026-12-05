@@ -71,6 +71,9 @@ pub struct EditorPanel {
     doc: Doc,
     hl: Option<Highlight>,
     hl_pending: bool,
+    /// The bar's width and the width its left part (buttons or field) took, as last drawn: what the
+    /// status on its right has room for (`view.rs`, the terminal UI's drop order).
+    bar_fit: std::rc::Rc<std::cell::Cell<(f32, f32)>>,
     surface: Surface,
     stamp: Option<Stamp>,
     find: Option<FindBar>,
@@ -124,6 +127,7 @@ impl EditorPanel {
             doc,
             hl,
             hl_pending: false,
+            bar_fit: Default::default(),
             surface: Surface::new(cx.focus_handle()),
             find: None,
             goto: None,

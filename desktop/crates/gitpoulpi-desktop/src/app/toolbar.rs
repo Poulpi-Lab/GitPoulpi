@@ -13,13 +13,11 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{
     button::{Button, ButtonVariants as _},
-    h_flex,
-    menu::DropdownMenu as _,
-    v_flex, Icon, Sizable as _,
+    h_flex, v_flex, Icon, Sizable as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, AnyElement, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
+    div, AnyElement, InteractiveElement as _, IntoElement, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -790,6 +788,27 @@ impl Workspace {
             }
         };
         let at = window.mouse_position();
+        window.defer(cx, move |window, cx| {
+            if let Some(ws) = super::workspace_of(cx) {
+                ws.update(cx, |ws, cx| {
+                    ws.open_transfer_menu(menu, at, gpui_kit::Anchor::TopLeft, window, cx)
+                });
+            }
+        });
+    }
+
+    /// The Pull or Push dropdown, `corner` of it at `at`: the terminal UI's menu (`remotes_ui/ui.rs`), its
+    /// caption ("Pull", "Push main to"), its rows with their glyphs, the key hint of the row a key runs
+    /// (Pull all branches, Push to all), the hover tips of the rows, Esc and a click outside to close it.
+    pub(in crate::app) fn open_transfer_menu(
+        &mut self,
+        menu: Menu,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+        corner: gpui_kit::Anchor,
+        window: &mut Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) {
+        use super::workspace::transfer_menu::{Act, Row};
         let rows = match self.transfer_rows(menu, cx) {
             Ok(rows) => rows,
             Err(why) => {
@@ -802,41 +821,54 @@ impl Workspace {
         let items = rows
             .into_iter()
             .map(|row| match row {
-                super::workspace::transfer_menu::Row::Separator => crate::ref_menu::Item::Separator,
-                super::workspace::transfer_menu::Row::Item(label, act) => {
+                Row::Separator => crate::ref_menu::Item::Separator,
+                Row::Item(label, act) => {
                     tips.extend(act.tip().map(|t| (label.clone(), t)));
+                    let key = match act {
+                        Act::PullAllBranches(None) => Some(Action::GitPullAllBranches),
+                        Act::PushAllTargets => Some(Action::GitPush),
+                        _ => None,
+                    };
                     acts.push(act);
-                    crate::ref_menu::Item::act(
+                    let item = crate::ref_menu::Item::act(
                         label,
                         crate::commands::refs_ops::RefOp::TransferRow((acts.len() - 1) as u8),
-                    )
+                    );
+                    match key {
+                        Some(k) => item.keyed(k),
+                        None => item,
+                    }
                 }
             })
             .collect::<Vec<_>>();
         self.pending_transfer = acts;
-        let title = if menu == Menu::Pull {
-            msg::toolbar::PULL.get()
-        } else {
-            msg::toolbar::PUSH.get()
-        }
-        .to_string();
-        window.defer(cx, move |window, cx| {
-            if let Some(ws) = super::workspace_of(cx) {
-                ws.update(cx, |ws, cx| {
-                    ws.show_menu(
-                        move |cx| {
-                            crate::ref_menu::RefMenu::new(items, at, cx)
-                                .with_title(title)
-                                .with_tips(tips)
-                        },
-                        crate::ref_target::RefTarget::Local(String::new()),
-                        None,
-                        window,
-                        cx,
-                    )
-                });
+        let title = match menu {
+            Menu::Pull => msg::remotes::PULL_TITLE.get().to_string(),
+            Menu::Push => {
+                let refs = self.snapshot(cx).refs;
+                match gitpoulpi_link::ref_drop::head_branch(&refs) {
+                    Some(head) => msg::remotes::push_to_title(&head.name),
+                    None => msg::toolbar::PUSH.get().to_string(),
+                }
             }
-        });
+        };
+        let prefix = match menu {
+            Menu::Pull => "tb-pull",
+            Menu::Push => "tb-push",
+        };
+        self.show_menu(
+            move |cx| {
+                crate::ref_menu::RefMenu::new(items, at, cx)
+                    .with_title(title)
+                    .with_tips(tips)
+                    .with_anchor(corner)
+                    .with_selectors(prefix)
+            },
+            crate::ref_target::RefTarget::Local(String::new()),
+            None,
+            window,
+            cx,
+        );
     }
 }
 
@@ -955,141 +987,51 @@ impl Workspace {
     }
 }
 
-/// The `▾` chip of the Pull and Push buttons: the terminal UI's dropdown, built when it opens (the group's
-/// rows, one row per remote, Fetch All and the modes; `workspace/transfer_menu.rs`).
+/// The `▾` chip of the Pull and Push buttons: the terminal UI's dropdown (`open_transfer_menu`), opened
+/// beside the arrow on the side away from the window's edge the toolbar sits on: above it on a bottom
+/// toolbar, so neither the arrow nor its button is covered (the terminal UI's `anchored_popup`).
 fn transfer_arrow(
     id: &'static str,
     menu: Menu,
     ws: gpui_kit::Entity<Workspace>,
 ) -> impl IntoElement {
-    use super::workspace::transfer_menu::Row;
-    use gpui_kit::component::menu::PopupMenuItem;
     let tip_text = if menu == Menu::Pull {
         msg::toolbar::PULL_MENU_TIP.get()
     } else {
         msg::toolbar::PUSH_MENU_TIP.get()
     };
-    div().debug_selector(move || format!("{id}-arrow")).child(
-        Button::new(id)
-            .ghost()
-            .xsmall()
-            .icon(AssetIcon::ChevronDown)
-            .tooltip(tip_text)
-            .dropdown_menu(move |popup, _, cx| {
-                let rows = match ws.read(cx).transfer_rows(menu, cx) {
-                    Ok(rows) => rows,
-                    Err(why) => {
-                        return popup.item(PopupMenuItem::new(why).disabled(true));
-                    }
-                };
-                rows.into_iter()
-                    .enumerate()
-                    .fold(popup, |popup, (ix, row)| match row {
-                        Row::Separator => popup.separator(),
-                        Row::Item(label, act) => {
-                            let ws = ws.clone();
-                            let tip = act.tip();
-                            // Where the row was drawn and whether the pointer is on it: the tip opens at
-                            // the side of the menu (the terminal's `RemoteMenuRow` tooltip), never over the
-                            // rows, so it is drawn by the row itself on its own layer.
-                            let hover = std::rc::Rc::new(std::cell::Cell::new(false));
-                            let at = std::rc::Rc::new(std::cell::Cell::new(gpui_kit::Bounds::<
-                                gpui_kit::Pixels,
-                            >::default(
-                            )));
-                            popup.item(
-                                PopupMenuItem::element(move |window, cx| {
-                                    let (tip, hover, at) = (tip.clone(), hover.clone(), at.clone());
-                                    let skin = cx.global::<Skin>().clone();
-                                    let beside = tip.as_ref().filter(|_| hover.get()).map(|text| {
-                                        menu_side_tip(text, at.get(), window, &skin, id, ix)
-                                    });
-                                    let (probe, over) = (at.clone(), hover.clone());
-                                    div()
-                                        .id(("tb-transfer-row", ix))
-                                        .debug_selector(move || format!("{id}-row-{ix}"))
-                                        .relative()
-                                        .w_full()
-                                        .child(
-                                            gpui_kit::canvas(
-                                                move |b, _, _| probe.set(b),
-                                                |_, _, _, _| {},
-                                            )
-                                            .absolute()
-                                            .size_full(),
-                                        )
-                                        .when(tip_text_some(&tip), |d| {
-                                            d.on_hover(move |on, window, _| {
-                                                if over.get() != *on {
-                                                    over.set(*on);
-                                                    window.refresh();
-                                                }
-                                            })
-                                        })
-                                        .child({
-                                            // The tests find a row by what it says.
-                                            let text = label.clone();
-                                            div()
-                                                .debug_selector(move || format!("{id}-text-{text}"))
-                                                .child(label.clone())
-                                        })
-                                        .children(beside)
-                                })
-                                .on_click(move |_, window, cx| {
-                                    let act = act.clone();
-                                    ws.update(cx, |w, cx| w.run_transfer(act, window, cx));
-                                }),
-                            )
-                        }
-                    })
-            }),
-    )
-}
-
-fn tip_text_some(tip: &Option<String>) -> bool {
-    tip.is_some()
-}
-
-/// The tip of a dropdown row, opened at the side of the menu: to the right of the row when it fits in the
-/// window, else to the left, its top a line above the row's (the terminal's `RemoteMenuRow` tooltip).
-fn menu_side_tip(
-    text: &str,
-    row: gpui_kit::Bounds<gpui_kit::Pixels>,
-    win: &Window,
-    skin: &Skin,
-    id: &'static str,
-    ix: usize,
-) -> AnyElement {
-    use gpui_kit::{anchored, deferred, px, Anchor};
-    let window = win.viewport_size();
-    // The menu's own padding sits between the row and the menu's edge.
-    let gap = zpx(14.0);
-    // The width of the text as the font sets it (its longest line), plus the box's padding and border.
-    let width = tip_box_width(win, text).as_f32();
-    let fits = row.right() + gap + px(width) <= window.width - px(8.0);
-    deferred(
-        anchored().anchor(Anchor::TopLeft).child(
-            div()
-                .id(("tb-transfer-tip", ix))
-                .debug_selector(move || format!("{id}-tip-{ix}"))
+    // Where the arrow was drawn, for the menu's corner.
+    let drawn = std::rc::Rc::new(std::cell::Cell::new(
+        gpui_kit::Bounds::<gpui_kit::Pixels>::default(),
+    ));
+    let probe = drawn.clone();
+    div()
+        .relative()
+        .debug_selector(move || format!("{id}-arrow"))
+        .child(
+            gpui_kit::canvas(move |b, _, _| probe.set(b), |_, _, _, _| {})
                 .absolute()
-                .top(-zpx(4.0))
-                .when(fits, |d| d.left(row.size.width + gap))
-                .when(!fits, |d| d.left(-(px(width) + gap)))
-                .w(px(width))
-                .px(zpx(8.0))
-                .py(zpx(4.0))
-                .rounded(zpx(3.0))
-                .border_1()
-                .border_color(skin.border)
-                .bg(skin.bg)
-                .text_xs()
-                .text_color(skin.text)
-                .child(SharedString::from(text.to_string())),
-        ),
-    )
-    .with_priority(8)
-    .into_any_element()
+                .size_full(),
+        )
+        .child(
+            Button::new(id)
+                .ghost()
+                .xsmall()
+                .icon(AssetIcon::ChevronDown)
+                .tooltip(tip_text)
+                .on_click(move |_, window, cx| {
+                    let b = drawn.get();
+                    let low = b.origin.y > window.viewport_size().height / 2.0;
+                    let (at, corner) = if low {
+                        (b.origin, gpui_kit::Anchor::BottomLeft)
+                    } else {
+                        (b.bottom_left(), gpui_kit::Anchor::TopLeft)
+                    };
+                    ws.update(cx, |w, cx| {
+                        w.open_transfer_menu(menu, at, corner, window, cx)
+                    });
+                }),
+        )
 }
 
 /// The width of a dropdown tip's box for `text`: the text as the font sets it (its longest line), plus the
@@ -1101,7 +1043,8 @@ pub fn tip_box_width(window: &Window, text: &str) -> gpui_kit::Pixels {
 }
 
 /// The width of `text` set in the current font at the tip's size (`text_xs`): its longest line.
-fn tip_text_width(window: &Window, text: &str) -> f32 {
+/// The width of `text` in the small text size (`text_xs`), its longest line.
+pub(crate) fn tip_text_width(window: &Window, text: &str) -> f32 {
     let size = window.rem_size() * 0.75;
     let font = window.text_style().font();
     text.lines()

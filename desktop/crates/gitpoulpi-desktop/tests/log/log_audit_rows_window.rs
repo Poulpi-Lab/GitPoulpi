@@ -139,7 +139,8 @@ fn right_clicking_a_commit_opens_the_terminal_uis_menu_and_a_row_runs(cx: &mut T
     right_click_at(cx, &mut win, at);
     let rows = menu_rows(cx, &win).expect("the menu opened");
     assert_eq!(rows, terminal_rows(&head, &["v1"]));
-    assert_eq!(selected(cx, &win), 1, "the row under the pointer is picked");
+    // The terminal UI keeps the selection: the menu is the clicked row's.
+    assert_eq!(selected(cx, &win), 0, "the selection stays");
 
     // Copy > Short SHA through real clicks.
     let copy = menu_ix(&rows, msg::menu_ref::COPY.get());

@@ -215,7 +215,7 @@ fn reverting_a_merge_commit_asks_which_parent_stays_then_confirms(cx: &mut TestA
     let asked = cx
         .update(|cx| dialogs::current(cx))
         .unwrap()
-        .read_with(cx, |q, _| q.spec().title.clone());
+        .read_with(cx, |q, _| q.spec().lines.join(" "));
     assert!(asked.contains('2'), "{asked}");
     answer(cx, window, 1);
     assert_eq!(oid_of_head(&repo), merge);
@@ -295,7 +295,7 @@ fn a_hard_reset_asks_first_and_cancel_changes_nothing(cx: &mut TestAppContext) {
     run(cx, window, "palette.reset_to_selected_commit_hard");
     assert!(dialog_open(cx, window), "reset --hard asks first");
     let title = cx
-        .update(|cx| dialogs::current(cx).map(|d| d.read(cx).spec().title.clone()))
+        .update(|cx| dialogs::current(cx).map(|d| d.read(cx).spec().lines.join(" ")))
         .unwrap();
     assert!(title.contains("--hard"), "{title}");
     answer(cx, window, 1);
@@ -461,7 +461,9 @@ fn the_details_pane_shows_parents_refs_and_files_and_a_parent_click_jumps_to_it(
 }
 
 #[gpui_kit::test]
-fn a_right_click_selects_its_row_unless_it_is_inside_the_selection(cx: &mut TestAppContext) {
+fn a_right_click_keeps_the_selection_and_acts_on_its_row_unless_it_is_inside_the_selection(
+    cx: &mut TestAppContext,
+) {
     let repo = repo_with_side();
     let (window, ws) = open_log(cx, &repo, 5);
     let (a, b, c) = (oid(&repo, "side"), oid(&repo, "side~1"), oid(&repo, "HEAD"));
@@ -480,11 +482,16 @@ fn a_right_click_selects_its_row_unless_it_is_inside_the_selection(cx: &mut Test
     };
     click_row(cx, &ws, window, a, NONE);
     right_click(cx, c);
+    // The terminal UI's `mouse_right.rs`: the selection stays, the menu is the clicked row's.
     assert_eq!(
         ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_commit()),
-        Some(c),
-        "a right-click outside the selection selects that row"
+        Some(a),
+        "a right-click outside the selection leaves the selection"
     );
+    let caption = ws.read_with(cx, |ws, cx| {
+        ws.log.read(cx).menu().unwrap().read(cx).title()
+    });
+    assert_eq!(caption, c.to_hex()[..7], "the menu is the clicked row's");
     assert!(menu_labels(cx, &ws).is_some(), "the menu opened");
     press(cx, window, "escape");
 

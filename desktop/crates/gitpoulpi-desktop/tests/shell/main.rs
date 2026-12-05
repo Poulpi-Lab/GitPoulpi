@@ -33,6 +33,7 @@ mod home_window;
 mod keyboard_coverage_window;
 mod main_window;
 mod menu_bar_window;
+mod menu_parity_window;
 mod nav_badges_window;
 mod nav_window;
 mod pane_chrome_window;

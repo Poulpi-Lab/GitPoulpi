@@ -26,6 +26,7 @@ mod chrome_window;
 mod commit_details_more_window;
 mod commit_details_window;
 mod commit_links_window;
+mod fetch_on_open_window;
 mod file_views_persist_window;
 mod folder_picker_window;
 mod gesture_layout_window;

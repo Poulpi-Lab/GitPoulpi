@@ -188,6 +188,8 @@ pub struct Workspace {
     pub(super) _poke_pump: Option<Task<()>>,
     /// Ends a status message once it is old enough for the refresh that came too soon (`live.rs`).
     pub(super) _stale_message: Option<Task<()>>,
+    /// The auto-fetch timer (`fetch_policy.rs`).
+    pub(super) _auto_fetch: Option<Task<()>>,
     /// The window this workspace is shown in: where the link's questions (the sensitive-files one) go.
     pub(super) window: AnyWindowHandle,
     _save_window: Option<Task<()>>,
@@ -508,6 +510,7 @@ impl Workspace {
             _pump: None,
             _poke_pump: None,
             _stale_message: None,
+            _auto_fetch: None,
             window: window.window_handle(),
             _save_window: None,
             _subs: subs,
@@ -518,6 +521,8 @@ impl Workspace {
         };
         this.start_pump(cx);
         this.ask_flow_report(cx);
+        this.fetch_on_open(cx);
+        this.start_auto_fetch(cx);
         this
     }
 
@@ -529,6 +534,7 @@ impl Workspace {
         }
         self.active = active;
         if active {
+            self.fetch_on_open(cx);
             self.show_flow_report();
             self.on_link_wake(cx);
         }

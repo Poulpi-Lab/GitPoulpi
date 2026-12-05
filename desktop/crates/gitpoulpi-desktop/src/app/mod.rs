@@ -2,6 +2,7 @@
 
 mod actions;
 mod chrome;
+mod fetch_policy;
 mod live;
 pub mod tabs;
 mod toolbar;

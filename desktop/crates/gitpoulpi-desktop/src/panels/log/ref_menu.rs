@@ -140,6 +140,11 @@ impl LogPanel {
         let Some(oid) = self.selected_commit() else {
             return Vec::new();
         };
+        self.pills_of(oid)
+    }
+
+    /// The pills of commit `oid`, in the order the Ref column lists them.
+    pub fn pills_of(&self, oid: Oid) -> Vec<Pill> {
         self.data
             .refs_by_commit
             .get(&oid)

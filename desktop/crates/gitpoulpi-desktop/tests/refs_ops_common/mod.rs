@@ -76,17 +76,32 @@ pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
 /// Like [`open`] for a fixture whose local branch to wait for is `branch`.
 pub fn open_waiting(cx: &mut TestAppContext, repo: &FixtureRepo, branch: &str) -> Opened {
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
+    let opened = open_with(cx, repo, branch, prefs.path());
+    std::mem::forget(prefs);
+    opened
+}
+
+/// Like [`open`] with the settings in `prefs` (a `config.toml` written there beforehand is read).
+pub fn open_in(cx: &mut TestAppContext, repo: &FixtureRepo, prefs: &std::path::Path) -> Opened {
+    open_with(cx, repo, "topic", prefs)
+}
+
+fn open_with(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+    branch: &str,
+    prefs: &std::path::Path,
+) -> Opened {
     let backend = Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();
     cx.update(|cx| {
         app::init(
             cx,
-            Some(gitpoulpi_config::ConfigPaths::for_dir(prefs.path())),
+            Some(gitpoulpi_config::ConfigPaths::for_dir(prefs)),
             &Overrides::default(),
         )
         .unwrap()
     });
-    std::mem::forget(prefs);
     let opened = cx.update(|cx| app::open_main_window(backend, cx).unwrap());
     let ws = opened.1.clone();
     wait_until(cx, "the branches", |cx| {

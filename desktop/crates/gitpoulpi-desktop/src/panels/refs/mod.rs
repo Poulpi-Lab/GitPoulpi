@@ -734,4 +734,5 @@ pub fn kind_of(r: &Ref) -> Kind {
     }
 }
 
+pub use model::tag_glyph;
 pub use model::Kind as SectionKind;

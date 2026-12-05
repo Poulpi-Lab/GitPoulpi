@@ -2,6 +2,7 @@
 
 use crate::zoom::zpx;
 use gitpoulpi_app::refs_tree::RefRowKind;
+use gitpoulpi_core::domain::TagWhere;
 use gitpoulpi_core::domain::{Ref, RefKind, RemoteTargetState};
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, Icon};
@@ -30,8 +31,9 @@ pub struct Pill {
     pub checked_out: bool,
     /// A local branch whose remote twin points at the same commit shares its pill.
     pub combined_remote: bool,
-    /// A tag that also exists on the remote.
-    pub tag_remote: bool,
+    /// For a tag: where it lives (local only, on a remote only, both, at different commits), drawn as the
+    /// terminal UI's marker after the tag icon; `None` for a branch, or a tag whose place is not known.
+    pub tag_where: Option<TagWhere>,
     /// For a local branch with extra push targets: where each remote stands (the `⇉N` badge).
     pub multi_remote: Option<Vec<RemoteTargetState>>,
     /// Shown in advance (`general.optimistic_display`): drawn as pending until the real refs confirm it.
@@ -42,7 +44,7 @@ pub struct Pill {
 pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
     let mut locals: Vec<(String, bool, Option<Vec<RemoteTargetState>>)> = Vec::new();
     let mut remotes: Vec<(String, String)> = Vec::new();
-    let mut tags: Vec<(String, bool)> = Vec::new();
+    let mut tags: Vec<(String, Option<TagWhere>)> = Vec::new();
     for &i in idxs {
         let r = &refs[i];
         match &r.kind {
@@ -50,7 +52,7 @@ pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
                 locals.push((name.clone(), r.is_head, r.multi_remote.clone()))
             }
             RefKind::RemoteBranch { remote, name } => remotes.push((remote.clone(), name.clone())),
-            RefKind::Tag { name } => tags.push((name.clone(), r.tag_where().is_some())),
+            RefKind::Tag { name } => tags.push((name.clone(), r.tag_where())),
         }
     }
     let mut out = Vec::new();
@@ -69,7 +71,7 @@ pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
             kind: PillKind::Local,
             checked_out: head,
             combined_remote: combined,
-            tag_remote: false,
+            tag_where: None,
             multi_remote,
         });
     }
@@ -81,11 +83,11 @@ pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
             kind: PillKind::Remote,
             checked_out: false,
             combined_remote: false,
-            tag_remote: false,
+            tag_where: None,
             multi_remote: None,
         });
     }
-    for (name, on_remote) in tags {
+    for (name, tag_where) in tags {
         out.push(Pill {
             full: name.clone(),
             pending: crate::pending_refs::is_pending(RefRowKind::Tag, &name, false),
@@ -93,7 +95,7 @@ pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
             kind: PillKind::Tag,
             checked_out: false,
             combined_remote: false,
-            tag_remote: on_remote,
+            tag_where,
             multi_remote: None,
         });
     }
@@ -111,11 +113,8 @@ pub fn pills_for(refs: &[Ref], idxs: &[usize]) -> Vec<Pill> {
 
 /// Pixels a pill's icons take, for auto-fitting the Ref column.
 pub fn icons_width(p: &Pill) -> f32 {
-    if p.combined_remote {
-        42.0
-    } else {
-        24.0
-    }
+    let marker = if p.tag_where.is_some() { 14.0 } else { 0.0 };
+    marker + if p.combined_remote { 42.0 } else { 24.0 }
 }
 
 /// What a click on the `+N` chip does.
@@ -204,7 +203,11 @@ pub fn pill_element(
         PillKind::Remote => main.child(icon(AssetIcon::Globe)),
         PillKind::Tag => main
             .child(icon(AssetIcon::Tag))
-            .when(p.tag_remote, |d| d.child(icon(AssetIcon::ArrowUp))),
+            // The marker of where the tag lives (`tag_where_ui::glyph` in the terminal UI), in the pill's
+            // own colour as there.
+            .when_some(p.tag_where, |d, w| {
+                d.child(div().flex_none().child(crate::panels::refs::tag_glyph(w)))
+            }),
     };
     h_flex()
         .min_w_0()

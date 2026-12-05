@@ -146,6 +146,12 @@ pub fn run(op: ActivityOp, window: &mut Window, cx: &mut App) {
             };
             return status::set(cx, said);
         }
+        // The Activity Log opens from any page, a repository in front or not (Home, Radar, Workspaces).
+        ActivityOp::OpenLog { global } => {
+            let scope = if global { Scope::All } else { Scope::ThisRepo };
+            activity::open_activity(LogTab::Git, scope, window, cx);
+            return;
+        }
         _ => {}
     }
     let Some(ws) = workspace_of(cx) else {
@@ -205,10 +211,7 @@ pub fn run(op: ActivityOp, window: &mut Window, cx: &mut App) {
             let said = backend.with_link(|l| l.start_undo_sequence());
             status::set(cx, said);
         }
-        ActivityOp::OpenLog { global } => {
-            let scope = if global { Scope::All } else { Scope::ThisRepo };
-            activity::open_activity(LogTab::Git, scope, window, cx);
-        }
+        ActivityOp::OpenLog { .. } => {}
         ActivityOp::Level(cmd) => run_level(cmd, window, cx),
         ActivityOp::CopyLastError => match backend.host().last_error() {
             Some(entry) => {

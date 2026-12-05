@@ -7,7 +7,7 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, input::Input, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton,
+    div, AnyElement, App, Context, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -551,7 +551,7 @@ impl HomeView {
 
     /// The footer's key hints, the terminal UI's: `Enter open  f favorite  x close/remove  . menu  / search
     /// Space fold  Esc back to tab  q quit` (an unbound action has no key to advertise).
-    fn hints_line(&self, searching: bool, skin: &Skin) -> AnyElement {
+    fn hints_line(&self, searching: bool, skin: &Skin, cx: &App) -> AnyElement {
         let (accent, muted) = (skin.accent, skin.muted);
         let hints = if searching {
             search_footer_hints()
@@ -577,6 +577,13 @@ impl HomeView {
                     .child(div().text_color(accent).child(key))
                     .child(div().text_color(muted).child(what))
             }))
+            // The terminal UI's footer ends with the Activity button on every page.
+            .child(div().flex_1())
+            .child(crate::panels::activity::status_button(
+                "home-activity",
+                self.backend.host().unread_errors(),
+                cx,
+            ))
             .into_any_element()
     }
 
@@ -711,7 +718,7 @@ impl Render for HomeView {
                         .child(m),
                 )
             })
-            .child(self.hints_line(searching, &skin))
+            .child(self.hints_line(searching, &skin, cx))
             .child(self.status_line(&skin, cx))
     }
 }

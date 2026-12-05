@@ -45,6 +45,9 @@ fn cell(n: f32) -> Pixels {
 }
 
 /// A line of the Radar: `ROW_H` high, its children placed by cell.
+/// Cells the footer leaves at its right end for the Activity button.
+const ACTIVITY_CELLS: f32 = 10.0;
+
 fn line() -> Div {
     div().relative().flex_none().w_full().h(zpx(ROW_H))
 }
@@ -1466,12 +1469,28 @@ impl Render for RadarView {
                     .child(list),
             )
             .child(
-                line().child(
-                    at(0.0, width)
-                        .text_color(footer_color)
-                        .truncate()
-                        .child(SharedString::from(footer)),
-                ),
+                line()
+                    .child(
+                        at(0.0, (width - ACTIVITY_CELLS).max(0.0))
+                            .text_color(footer_color)
+                            .truncate()
+                            .child(SharedString::from(footer)),
+                    )
+                    // The terminal UI's footer ends with the Activity button on every page.
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .right(cell(1.0))
+                            .h(zpx(ROW_H))
+                            .flex()
+                            .items_center()
+                            .child(crate::panels::activity::status_button(
+                                "radar-activity",
+                                crate::panels::activity::unread_errors(cx),
+                                cx,
+                            )),
+                    ),
             )
             .children(overlay)
             .children(ask)

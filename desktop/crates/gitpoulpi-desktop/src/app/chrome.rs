@@ -362,15 +362,13 @@ impl Workspace {
                 .into_any_element();
         }
         let skin = cx.global::<Skin>();
-        let (muted, text, warning, success, border, danger) = (
+        let (muted, text, warning, success, border) = (
             skin.muted,
             skin.text,
             skin.warning,
             skin.success,
             skin.border,
-            skin.danger,
         );
-        let unread = self.backend.host().unread_errors();
         let summary = self.summary.as_ref();
         let dirty = summary.map(|s| !s.status.is_empty()).unwrap_or(false);
         let commits = match summary {
@@ -430,36 +428,29 @@ impl Workspace {
                     .child(div().child(msg::footer::session(self.backend.session())))
                     .child("\u{2022}")
                     .children(self.jobs_indicator(cx))
-                    .children(self.activity_text(cx).map(|(text, error)| {
-                        div()
-                            .text_color(if error { warning } else { text_color })
-                            .child(text)
-                    }))
-                    .child(hint(msg::footer::HINT_HELP.get().to_string()))
-                    .child(hint(msg::footer::hint_git("Ctrl+G")))
-                    .child(hint(msg::footer::hint_nav("Ctrl+N")))
-                    .child(hint(msg::footer::hint_commands("Ctrl+P")))
-                    .child(hint(msg::footer::hint_menu("Shift+F10/.")))
-                    .child(hint(msg::footer::HINT_QUIT.get().to_string())),
-            )
-            .child(
-                div()
-                    .id("status-activity")
-                    .flex_none()
-                    .debug_selector(|| "status-activity".into())
-                    // The errors not looked at yet turn the button red and count (the terminal UI's badge).
-                    .text_color(if unread > 0 { danger } else { text })
-                    .when(unread > 0, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
-                    .cursor_pointer()
-                    .child(if unread > 0 {
-                        msg::activity_log::button_unread(unread as u64)
-                    } else {
-                        msg::activity_log::BUTTON.get().to_string()
-                    })
-                    .on_click(|_, window, cx| {
-                        commands::run_id("nav_prefix.activity_log", window, cx);
+                    // A message takes the place of the key hints, in bold, as the terminal UI's footer.
+                    .map(|row| match self.activity_text(cx) {
+                        Some((text, error)) => row.child(
+                            div()
+                                .debug_selector(|| "status-message".into())
+                                .font_weight(gpui_kit::FontWeight::BOLD)
+                                .text_color(if error { warning } else { text_color })
+                                .child(text),
+                        ),
+                        None => row
+                            .child(hint(msg::footer::HINT_HELP.get().to_string()))
+                            .child(hint(msg::footer::hint_git("Ctrl+G")))
+                            .child(hint(msg::footer::hint_nav("Ctrl+N")))
+                            .child(hint(msg::footer::hint_commands("Ctrl+P")))
+                            .child(hint(msg::footer::hint_menu("Shift+F10/.")))
+                            .child(hint(msg::footer::HINT_QUIT.get().to_string())),
                     }),
             )
+            .child(crate::panels::activity::status_button(
+                "status-activity",
+                self.backend.host().unread_errors(),
+                cx,
+            ))
             .into_any_element()
     }
 }

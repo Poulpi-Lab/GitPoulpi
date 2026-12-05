@@ -490,33 +490,85 @@ impl WorkspacesView {
             .into_any_element()
     }
 
+    /// The footer, the terminal UI's (`workspaces::footer`): the walk's progress (with its cancel cross) or
+    /// a message when there is one, else the keys (`Enter open  n new  e edit  x delete/remove  F fetch all
+    /// P pull all  . menu  Esc back to tab`); the Activity button at its right end.
     fn status_line(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let (muted, accent, border) = (skin.muted, skin.accent, skin.border);
+        let (muted, accent, warning, border) = (skin.muted, skin.accent, skin.warning, skin.border);
+        let line = self.message.clone().or_else(|| self.page.progress.clone());
+        let progress_only = self.message.is_none() && self.page.progress.is_some();
         h_flex()
+            .id("ws-footer")
+            .debug_selector(|| "ws-footer".into())
             .flex_none()
             .min_h(zpx(24.0))
-            .px(zpx(10.0))
-            .gap(zpx(8.0))
+            .px(zpx(12.0))
+            .gap(zpx(14.0))
             .items_center()
             .border_t_1()
             .border_color(border)
             .text_xs()
             .text_color(muted)
-            .when_some(self.page.progress.clone(), |d, line| {
-                d.child(div().text_color(accent).child(line)).child(
-                    div()
-                        .id("ws-cancel")
-                        .text_color(accent)
-                        .cursor_pointer()
-                        .child("\u{00D7}")
-                        .on_click(cx.listener(|this, _, _, cx| this.cancel_job(cx))),
-                )
+            .map(|d| match line {
+                Some(text) => d
+                    .child(
+                        div()
+                            .text_color(if progress_only { accent } else { warning })
+                            .child(text),
+                    )
+                    .when(self.page.progress.is_some(), |d| {
+                        d.child(
+                            div()
+                                .id("ws-cancel")
+                                .text_color(accent)
+                                .cursor_pointer()
+                                .child("\u{00D7}")
+                                .on_click(cx.listener(|this, _, _, cx| this.cancel_job(cx))),
+                        )
+                    }),
+                None => d.children(footer_hints().into_iter().map(|(key, what)| {
+                    h_flex()
+                        .debug_selector({
+                            let key = key.clone();
+                            move || format!("ws-hint-{key}")
+                        })
+                        .gap(zpx(4.0))
+                        .child(div().text_color(accent).child(key))
+                        .child(div().text_color(muted).child(what))
+                })),
             })
-            .when(self.page.progress.is_none(), |d| {
-                d.when_some(self.message.clone(), |d, text| d.child(text))
-            })
+            .child(div().flex_1())
+            .child(crate::panels::activity::status_button(
+                "ws-activity",
+                crate::panels::activity::unread_errors(cx),
+                cx,
+            ))
             .into_any_element()
     }
+}
+
+/// The Workspaces footer's keys, the terminal UI's (an unbound action has no key to advertise).
+pub fn footer_hints() -> Vec<(String, String)> {
+    let km = gitpoulpi_app::keymap::current();
+    let mut hints = vec![(
+        "Enter".to_string(),
+        msg::dialog::HINT_OPEN.get().to_string(),
+    )];
+    for (action, what) in [
+        (Action::HomeWsNew, m::HINT_NEW.get()),
+        (Action::HomeWsEdit, m::HINT_EDIT.get()),
+        (Action::HomeCloseRepo, m::HINT_DELETE_REMOVE.get()),
+        (Action::HomeWsFetch, m::HINT_FETCH.get()),
+        (Action::HomeWsPull, m::HINT_PULL.get()),
+        (Action::GlobalContextMenu, msg::home::HINT_MENU.get()),
+    ] {
+        let shown = km.shown(action);
+        if !shown.is_empty() {
+            hints.push((shown.to_string(), what.to_string()));
+        }
+    }
+    hints.push(("Esc".to_string(), msg::home::HINT_BACK.get().to_string()));
+    hints
 }
 
 impl Render for WorkspacesView {
@@ -582,6 +634,17 @@ impl Render for WorkspacesView {
             .size_full()
             .bg(skin.bg)
             .text_color(skin.text)
+            // The terminal UI's page title row.
+            .child(
+                div()
+                    .id("ws-title")
+                    .debug_selector(|| "ws-title".into())
+                    .flex_none()
+                    .px_3()
+                    .pt_2()
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .child(m::PAGE_WORKSPACES.get()),
+            )
             .child(self.toolbar(&skin, cx))
             .child(
                 div()

@@ -66,3 +66,41 @@ pub fn group_state(
         },
     }
 }
+
+/// The errors of the repository in front the Activity Log has not shown yet (a page with no repository of
+/// its own counts those of the last one in front). Not from inside that workspace's own render.
+pub fn unread_errors(cx: &App) -> usize {
+    activity_log_render::shown_backend(cx).map_or(0, |b| b.host().unread_errors())
+}
+
+/// The `Activity` button at the right end of a footer (the terminal UI's `paint_status_button`): the errors
+/// not looked at yet turn it red and count; a click opens the Activity Log. `id` is the element id and the
+/// test selector. Every page has one: a repository tab's status line, Home, Radar and Workspaces.
+pub fn status_button(
+    id: &'static str,
+    unread: usize,
+    cx: &App,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    use gitpoulpi_i18n::msg;
+    use gpui_kit::prelude::FluentBuilder as _;
+    use gpui_kit::{
+        div, InteractiveElement as _, ParentElement as _, StatefulInteractiveElement as _,
+        Styled as _,
+    };
+    let skin = cx.global::<crate::theme::Skin>();
+    div()
+        .id(id)
+        .flex_none()
+        .debug_selector(move || id.into())
+        .text_color(if unread > 0 { skin.danger } else { skin.text })
+        .when(unread > 0, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
+        .cursor_pointer()
+        .child(if unread > 0 {
+            msg::activity_log::button_unread(unread as u64)
+        } else {
+            msg::activity_log::BUTTON.get().to_string()
+        })
+        .on_click(|_, window, cx| {
+            crate::commands::run_id("nav_prefix.activity_log", window, cx);
+        })
+}

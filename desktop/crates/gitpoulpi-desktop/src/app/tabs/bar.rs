@@ -232,7 +232,11 @@ impl Shell {
                     .text_color(accent),
             )
             .when(vertical, |d| {
-                d.child(div().text_sm().child(msg::home::TITLE.get()))
+                d.child(
+                    div()
+                        .text_sm()
+                        .child(msg::settings_value::STARTUP_HOME.get()),
+                )
             })
             .on_click(cx.listener(|this, _, window, cx| this.activate(Which::Home, window, cx)));
         let radar_active = self.active == Which::Radar;

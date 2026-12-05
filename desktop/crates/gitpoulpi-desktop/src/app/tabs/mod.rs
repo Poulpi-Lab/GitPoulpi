@@ -977,11 +977,12 @@ impl Render for Shell {
                     .child(b)
             }))
             .child(match left {
+                // The column and the tab's content take the whole height (a row centres its children).
                 Some(b) => h_flex()
                     .flex_1()
                     .min_h_0()
                     .child(b)
-                    .child(body)
+                    .child(body.h_full())
                     .into_any_element(),
                 None => v_flex().flex_1().min_h_0().child(body).into_any_element(),
             })

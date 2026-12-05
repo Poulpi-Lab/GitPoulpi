@@ -64,6 +64,7 @@ mod shell_window;
 mod single_window_window;
 mod split_window;
 mod tabs_gesture_window;
+mod tabs_left_window;
 mod tabs_window;
 mod text_select_commit_window;
 mod toolbar_window;

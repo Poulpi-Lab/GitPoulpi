@@ -329,7 +329,7 @@ fn discard_all_says_how_many_are_untracked(cx: &mut TestAppContext) {
     let (window, _ws) = open_dirty(cx, &repo, 3, 0);
     run(cx, window, "git_prefix.discard_all");
     let title = cx
-        .update(|cx| dialogs::current(cx).map(|d| d.read(cx).spec().title.clone()))
+        .update(|cx| dialogs::current(cx).map(|d| d.read(cx).spec().lines.join(" ")))
         .expect("a question");
     assert!(
         title.contains("3 files") && title.contains("1 untracked"),

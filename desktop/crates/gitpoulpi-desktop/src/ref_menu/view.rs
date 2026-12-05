@@ -59,6 +59,11 @@ pub struct RefMenu {
     /// Extra selectors of the rows, `{prefix}-row-{ix}` and `{prefix}-text-{label}` (a toolbar dropdown's
     /// own names).
     selectors: Option<&'static str>,
+    /// The row the pointer is on, and where each row was drawn: a toolbar dropdown shows a row's tip at the
+    /// side of the menu, never over the rows (the terminal UI's `RemoteMenuRow` tooltip).
+    hovered: Option<usize>,
+    drawn:
+        std::rc::Rc<std::cell::RefCell<std::collections::HashMap<usize, gpui_kit::Bounds<Pixels>>>>,
 }
 
 impl RefMenu {
@@ -76,6 +81,8 @@ impl RefMenu {
             reshaped: false,
             anchor: gpui_kit::Anchor::TopLeft,
             selectors: None,
+            hovered: None,
+            drawn: Default::default(),
         }
     }
 
@@ -363,7 +370,7 @@ impl Focusable for RefMenu {
 }
 
 impl Render for RefMenu {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.reshaped = false;
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
@@ -402,7 +409,11 @@ impl Render for RefMenu {
                         disabled.is_none(),
                         &skin,
                         me,
-                        self.tips.get(label.as_str()).cloned(),
+                        // A toolbar dropdown's tip goes beside the menu (below), not under the pointer.
+                        named
+                            .is_none()
+                            .then(|| self.tips.get(label.as_str()).cloned())
+                            .flatten(),
                     )
                 }
                 Item::Submenu { label, .. } => row(
@@ -421,13 +432,45 @@ impl Render for RefMenu {
             match named {
                 Some(prefix) => {
                     let text = item.label().to_string();
+                    let tip = self.tips.get(item.label()).cloned();
+                    let beside = tip.filter(|_| self.hovered == Some(ix)).and_then(|t| {
+                        let at = self.drawn.borrow().get(&ix).copied()?;
+                        Some(side_tip(&t, at, window, &skin, prefix, ix))
+                    });
+                    let probe = self.drawn.clone();
                     div()
+                        .id(("ref-menu-named", ix))
                         .debug_selector(move || format!("{prefix}-row-{ix}"))
+                        .relative()
+                        .child(
+                            gpui_kit::canvas(
+                                move |b, _, _| {
+                                    probe.borrow_mut().insert(ix, b);
+                                },
+                                |_, _, _, _| {},
+                            )
+                            .absolute()
+                            .size_full(),
+                        )
+                        .on_hover(cx.listener(move |this, on: &bool, _, cx| {
+                            let now = if *on {
+                                Some(ix)
+                            } else if this.hovered == Some(ix) {
+                                None
+                            } else {
+                                this.hovered
+                            };
+                            if now != this.hovered {
+                                this.hovered = now;
+                                cx.notify();
+                            }
+                        }))
                         .child(
                             div()
                                 .debug_selector(move || format!("{prefix}-text-{text}"))
                                 .child(row),
                         )
+                        .children(beside)
                         .into_any_element()
                 }
                 None => row,
@@ -509,4 +552,44 @@ fn row(
             let _ = me.update(cx, |this, cx| this.activate(ix, cx));
         })
         .into_any_element()
+}
+
+/// The tip of a toolbar dropdown's row, at the side of the menu: right of the row when it fits in the window,
+/// else left of it, its top a little above the row's (the terminal UI's `RemoteMenuRow` tooltip).
+fn side_tip(
+    text: &str,
+    row: gpui_kit::Bounds<Pixels>,
+    window: &Window,
+    skin: &Skin,
+    prefix: &'static str,
+    ix: usize,
+) -> gpui_kit::AnyElement {
+    use gpui_kit::{anchored, deferred, px, Anchor};
+    let view = window.viewport_size();
+    // The menu's own padding sits between the row and the menu's edge.
+    let gap = zpx(14.0);
+    let width = crate::app::tip_box_width(window, text);
+    let fits = row.right() + gap + width <= view.width - px(8.0);
+    deferred(
+        anchored().anchor(Anchor::TopLeft).child(
+            div()
+                .debug_selector(move || format!("{prefix}-tip-{ix}"))
+                .absolute()
+                .top(-zpx(4.0))
+                .when(fits, |d| d.left(row.size.width + gap))
+                .when(!fits, |d| d.left(-(width + gap)))
+                .w(width)
+                .px(zpx(8.0))
+                .py(zpx(4.0))
+                .rounded(zpx(3.0))
+                .border_1()
+                .border_color(skin.border)
+                .bg(skin.bg)
+                .text_xs()
+                .text_color(skin.text)
+                .child(SharedString::from(text.to_string())),
+        ),
+    )
+    .with_priority(8)
+    .into_any_element()
 }

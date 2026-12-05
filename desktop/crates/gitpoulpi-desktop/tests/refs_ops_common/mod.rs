@@ -177,10 +177,18 @@ pub fn answer(cx: &mut TestAppContext, window: AnyWindowHandle, ix: usize) {
     cx.run_until_parked();
 }
 
+/// What the open question asks: its title, or for the terminal UI's "Confirm" box its prompt.
 pub fn question_title(cx: &mut TestAppContext) -> String {
     cx.update(|cx| dialogs::current(cx))
         .expect("a question")
-        .read_with(cx, |q, _| q.spec().title.clone())
+        .read_with(cx, |q, _| {
+            let spec = q.spec();
+            if spec.title == gitpoulpi_i18n::msg::overlays::CONFIRM_TITLE.get() {
+                spec.lines.join("\n")
+            } else {
+                spec.title.clone()
+            }
+        })
 }
 
 pub fn form(cx: &mut TestAppContext) -> Entity<FormView> {

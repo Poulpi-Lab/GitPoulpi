@@ -71,7 +71,25 @@ fn drag(
 /// Runs row `ix` of the open menu with the keyboard (the menu is taller than the window: the lower rows
 /// are scrolled out of reach of a click): Down once per selectable row before it, then Enter.
 fn run_menu_row(cx: &mut TestAppContext, win: &mut Win, rows: &[String], ix: usize) {
-    let downs = rows[..ix].iter().filter(|r| r.as_str() != "-").count();
+    // The arrows step over the rules and the grayed rows, as the terminal UI's.
+    let grayed: Vec<bool> = win.ws.read_with(cx, |ws, cx| {
+        ws.log
+            .read(cx)
+            .menu()
+            .map(|m| {
+                m.read(cx)
+                    .items()
+                    .iter()
+                    .map(|i| i.disabled.is_some())
+                    .collect()
+            })
+            .unwrap_or_default()
+    });
+    let downs = rows[..ix]
+        .iter()
+        .enumerate()
+        .filter(|(i, r)| r.as_str() != "-" && !grayed.get(*i).copied().unwrap_or(false))
+        .count();
     for _ in 0..downs {
         press_key(cx, win, "down");
     }

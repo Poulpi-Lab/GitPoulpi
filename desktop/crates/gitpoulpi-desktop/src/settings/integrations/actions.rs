@@ -48,6 +48,10 @@ impl SettingsView {
 
     /// Selects product `kind`: its profiles and its Add or Connect button are what the right shows.
     pub fn select_kind(&mut self, kind: IntegrationKind, cx: &mut Context<Self>) {
+        // Another product: an open connect form belonged to the one before.
+        if self.extras.integrations.kind != Some(kind) {
+            self.int_form = None;
+        }
         self.extras.integrations.kind = Some(kind);
         let first = PrefsStore::get(cx)
             .common()
@@ -293,7 +297,10 @@ impl SettingsView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let (spec, layout) = form_spec(kind, editing.as_ref());
+        let (mut spec, layout) = form_spec(kind, editing.as_ref());
+        // Drawn in the detail pane under the product's header, as the terminal UI's form: no title of
+        // its own.
+        spec.title = String::new();
         let existing = PrefsStore::get(cx).common().integrations.clone();
         let stored = editing
             .as_ref()
@@ -301,7 +308,8 @@ impl SettingsView {
         let (validate_edit, submit_edit) = (editing.clone(), editing);
         let (validate_existing, submit_existing) = (existing.clone(), existing);
         let me = cx.entity().downgrade();
-        form_dialog::open(
+        let closer = me.clone();
+        let form = form_dialog::inline(
             window,
             cx,
             spec,
@@ -332,7 +340,21 @@ impl SettingsView {
                     v.start_check(plan.integration, plan.typed, trust, cx)
                 });
             },
+            move |window, cx| {
+                let _ = closer.update(cx, |v, cx| {
+                    v.int_form = None;
+                    v.focus.focus(window, cx);
+                    cx.notify();
+                });
+            },
         );
+        self.int_form = Some(form);
+        cx.notify();
+    }
+
+    /// The connect form drawn in the detail pane, if open.
+    pub fn integration_form(&self) -> Option<&gpui_kit::Entity<form_dialog::FormView>> {
+        self.int_form.as_ref()
     }
 
     /// Checks a profile with the token that is stored for it.
@@ -493,7 +515,7 @@ impl SettingsView {
             hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT
                 .get()
                 .to_string(),
-            highlight_first: false,
+            highlight_first: true,
             yes_no_keys: false,
         };
         let me = cx.entity().downgrade();

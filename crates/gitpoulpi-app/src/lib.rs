@@ -77,5 +77,6 @@ pub mod stuck_banner;
 pub mod surface;
 pub mod tag_where;
 pub mod text;
+pub mod theme_picker;
 pub mod workspace_switcher;
 pub mod worktree_form;

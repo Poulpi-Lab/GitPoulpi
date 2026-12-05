@@ -208,6 +208,6 @@ fn the_sequences_page_edits_lists_steps_and_shortcuts(cx: &mut TestAppContext) {
     assert!(cx
         .update_window(window, |_, w, cx| w.has_active_dialog(cx))
         .unwrap());
-    press(cx, window, "2");
+    press(cx, window, "right enter");
     assert_eq!(config(&paths).sequences.len(), 1, "the answer removes it");
 }

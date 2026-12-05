@@ -244,32 +244,6 @@ fn state_text(state: Option<State>) -> &'static str {
 /// and PATH state lines and buttons.
 pub fn launcher_items(facts: &HostFacts) -> Vec<Item> {
     let mut rows: Vec<Row> = Vec::new();
-    for (place, state) in &facts.places {
-        let label = gitpoulpi_link::launcher::place_label(*place);
-        rows.push(Row::plain(
-            label,
-            Control::Info(state_text(*state).to_string()),
-            Target::None,
-        ));
-        let i = place_ix(*place);
-        let installed = matches!(state, Some(State::Installed | State::Outdated));
-        let mut button = if installed {
-            Row::button(&t::remove(label), Action::Host(REMOVE[i]))
-        } else {
-            let mut b = Row::button(&t::create(label), Action::Host(CREATE[i]))
-                .with_help(t::CREATE_HELP.get());
-            match state {
-                None => b = b.coming(t::CHECKING.get()),
-                Some(State::Foreign) => b = b.coming(t::STATE_FOREIGN.get()),
-                _ => {}
-            }
-            b
-        };
-        if facts.busy {
-            button = button.coming(t::WORKING.get());
-        }
-        rows.push(button);
-    }
     // ---- the command aliases ----
     rows.push(Row::plain(
         t::ALIAS_STATUS.get(),
@@ -330,31 +304,53 @@ pub fn launcher_items(facts: &HostFacts) -> Vec<Item> {
     ) {
         rows.push(Row::button(t::PATH_REMOVE.get(), Action::Host(PATH_REMOVE)));
     }
-    // ---- the file-manager menu ----
+    // ---- the shortcuts of each place, after the alias and PATH rows as in the terminal UI ----
+    for (place, state) in &facts.places {
+        let label = gitpoulpi_link::launcher::place_label(*place);
+        rows.push(Row::plain(
+            label,
+            Control::Info(state_text(*state).to_string()),
+            Target::None,
+        ));
+        let i = place_ix(*place);
+        let installed = matches!(state, Some(State::Installed | State::Outdated));
+        let mut button = if installed {
+            Row::button(&t::remove(label), Action::Host(REMOVE[i]))
+        } else {
+            let mut b = Row::button(&t::create(label), Action::Host(CREATE[i]))
+                .with_help(t::CREATE_HELP.get());
+            match state {
+                None => b = b.coming(t::CHECKING.get()),
+                Some(State::Foreign) => b = b.coming(t::STATE_FOREIGN.get()),
+                _ => {}
+            }
+            b
+        };
+        if facts.busy {
+            button = button.coming(t::WORKING.get());
+        }
+        rows.push(button);
+    }
+    // ---- the file-manager menu: its heading, its state, then Install and Remove on one row with the
+    // help of this system, as the terminal UI's `folder_menu_rows` ----
+    rows.push(Row::heading(t::FOLDER_MENU_HEADING.get()));
     rows.push(Row::plain(
         t::FOLDER_MENU_STATUS.get(),
         Control::Info(facts.folder_text.clone()),
         Target::None,
     ));
-    let mut install = Row::button(t::FOLDER_MENU_INSTALL.get(), Action::Host(FOLDER_INSTALL));
-    let mut remove = Row::button(t::FOLDER_MENU_REMOVE.get(), Action::Host(FOLDER_REMOVE));
-    if !facts.folder_read {
-        install = install.coming(t::CHECKING.get());
-        remove = remove.coming(t::CHECKING.get());
+    let mut install = Btn::new(t::FOLDER_MENU_INSTALL.get(), Action::Host(FOLDER_INSTALL));
+    let mut remove = Btn::new(t::FOLDER_MENU_REMOVE.get(), Action::Host(FOLDER_REMOVE));
+    install.enabled = facts.folder_read && facts.folder_install_blocked.is_none() && !facts.busy;
+    remove.enabled = facts.folder_read && facts.folder_remove_blocked.is_none() && !facts.busy;
+    let help = if cfg!(windows) {
+        t::FOLDER_MENU_HELP_WINDOWS.get()
+    } else if cfg!(target_os = "macos") {
+        t::FOLDER_MENU_HELP_MACOS.get()
     } else {
-        if let Some(why) = &facts.folder_install_blocked {
-            install = install.coming(why);
-        }
-        if let Some(why) = &facts.folder_remove_blocked {
-            remove = remove.coming(why);
-        }
-    }
-    if facts.busy {
-        install = install.coming(t::WORKING.get());
-        remove = remove.coming(t::WORKING.get());
-    }
-    rows.push(install);
-    rows.push(remove);
+        t::FOLDER_MENU_HELP_LINUX.get()
+    };
+    rows.push(Row::buttons("", vec![install, remove]).with_help(help));
     // ---- legacy launchers and installations that are gone ----
     if !facts.legacy.is_empty() {
         let places: Vec<&str> = facts
@@ -1056,7 +1052,7 @@ impl SettingsView {
                     Choice::new(gitpoulpi_i18n::msg::dialog::CANCEL.get()),
                 ],
                 hint: String::new(),
-                highlight_first: false,
+                highlight_first: true,
                 yes_no_keys: false,
             },
             move |ix, cx| {
@@ -1180,7 +1176,7 @@ impl SettingsView {
                     Choice::new(gitpoulpi_i18n::msg::dialog::CANCEL.get()),
                 ],
                 hint: String::new(),
-                highlight_first: false,
+                highlight_first: true,
                 yes_no_keys: false,
             },
             move |ix, cx| {

@@ -21,6 +21,8 @@ pub enum SettingsOp {
     Open,
     /// Opens Settings on a page.
     Page(Page),
+    /// Opens Settings on the row of a shared config key (`App: Theme...`: Appearance, the Theme row).
+    Key(&'static str),
     /// The search field of Settings (`Ctrl+F`, `/`).
     Search,
     /// The previous or next sub-tab of the page in front (Alt+Left / Alt+Right).
@@ -76,6 +78,9 @@ pub fn for_palette(command: PaletteCommand) -> Option<SettingsOp> {
         PaletteCommand::SearchSettings => SettingsOp::Search,
         PaletteCommand::Keybindings => SettingsOp::Page(Page::Keybindings),
         PaletteCommand::KeybindingsResetAll => SettingsOp::ResetKeybindings,
+        // The keyboard route to the Theme row (the terminal UI's `show_page(None, Some("ui.theme"))`);
+        // the list picker is `App: Change Theme...`.
+        PaletteCommand::Theme => SettingsOp::Key("ui.theme"),
         PaletteCommand::Setting(op) => SettingsOp::Setting(op),
         PaletteCommand::Hosting(HostingCommand::IntegrationsPreferences) => {
             SettingsOp::ManageProfile
@@ -104,6 +109,9 @@ pub fn run(op: SettingsOp, window: &mut Window, cx: &mut App) {
         }
         SettingsOp::Page(page) => {
             settings::open(Some(page), window, cx);
+        }
+        SettingsOp::Key(key) => {
+            settings::open_key(&stored_key(key), window, cx);
         }
         SettingsOp::Search => {
             let view = settings::open(None, window, cx);

@@ -16,8 +16,10 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Paragraph};
 use ratatui::Frame;
 
-use super::{Control, PrefFocus, PrefSection, PrefSectionExt, PreferencesState, SubTab};
+use super::{PrefFocus, PrefSection, PrefSectionExt, PreferencesState, SubTab};
 use crate::display_width;
+// The Radar block's controls, as the search lists them (shared rule).
+use gitpoulpi_app::settings::search::radar_labels;
 use gitpoulpi_i18n::msg::settings_screen as screen;
 
 /// Result rows shown at once.
@@ -27,20 +29,6 @@ const VISIBLE_ROWS: usize = 10;
 /// whatever language the window is in.
 fn agent(text: impl FnOnce() -> String) -> String {
     gitpoulpi_i18n::with_lang(gitpoulpi_i18n::Lang::En, text)
-}
-
-/// The Radar block's controls, as the search lists them.
-fn radar_labels() -> [&'static str; 7] {
-    use gitpoulpi_i18n::msg::radar_settings as r;
-    [
-        r::HEADING.get(),
-        r::REVIEW_REQUESTS.get(),
-        r::OPEN_REQUESTS.get(),
-        r::INCLUDE_DRAFTS.get(),
-        r::ASSIGNED_ISSUES.get(),
-        r::NAMESPACES.get(),
-        r::REVIEW_MODE.get(),
-    ]
 }
 
 /// One searchable setting.
@@ -97,44 +85,31 @@ pub(super) struct Entry {
 /// in the label, the page title or the help, each in the interface
 /// language or in English.
 pub(super) fn matches(query: &str, entries: &[Entry]) -> Vec<Hit> {
-    let words = gitpoulpi_app::settings::search::query_words(query);
-    if words.is_empty() {
-        return Vec::new();
-    }
-    let mut scored: Vec<(u8, usize, Hit)> = Vec::new();
-    for (order, entry) in entries.iter().enumerate() {
-        let (section, field, label, page) =
-            (&entry.section, &entry.field, &entry.label, &entry.page);
-        let tab = entry.tab;
-        let Some(tier) = gitpoulpi_app::settings::search::tier(
-            &words,
-            gitpoulpi_app::settings::search::Texts {
-                label,
-                label_en: &entry.label_en,
-                page,
-                page_en: &entry.page_en,
-                help: &entry.help,
-                help_en: &entry.help_en,
-            },
-        ) else {
-            continue;
-        };
-        scored.push((
-            tier,
-            order,
+    use gitpoulpi_app::settings::search;
+    let words = search::query_words(query);
+    let texts = entries.iter().map(|entry| search::Texts {
+        label: &entry.label,
+        label_en: &entry.label_en,
+        page: &entry.page,
+        page_en: &entry.page_en,
+        help: &entry.help,
+        help_en: &entry.help_en,
+    });
+    search::rank(&words, texts)
+        .into_iter()
+        .map(|(at, tier)| {
+            let entry = &entries[at];
             Hit {
-                section: *section,
-                tab,
-                field: *field,
-                label: label.clone(),
-                page: page.clone(),
+                section: entry.section,
+                tab: entry.tab,
+                field: entry.field,
+                label: entry.label.clone(),
+                page: entry.page.clone(),
                 in_help: tier == 2,
                 radar: entry.radar,
-            },
-        ));
-    }
-    scored.sort_by_key(|(tier, order, _)| (*tier, *order));
-    scored.into_iter().map(|(_, _, hit)| hit).collect()
+            }
+        })
+        .collect()
 }
 
 impl PreferencesState {
@@ -175,10 +150,7 @@ impl PreferencesState {
             };
             for tab in tabs {
                 for (index, field) in self.fields_of_tab(*section, *tab).iter().enumerate() {
-                    if matches!(
-                        field.control,
-                        Control::Heading | Control::Info(_) | Control::Swatches(_)
-                    ) {
+                    if !gitpoulpi_app::settings::search::searchable(&field.control) {
                         continue;
                     }
                     out.push(Entry {

@@ -72,6 +72,7 @@ pub mod status_rows;
 pub mod stuck_banner;
 pub mod surface;
 pub mod tag_where;
+pub mod terminology;
 pub mod text;
 pub mod theme_picker;
 pub mod workspace_switcher;

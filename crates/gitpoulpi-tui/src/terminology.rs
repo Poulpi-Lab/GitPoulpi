@@ -63,40 +63,13 @@ pub(crate) fn set_host(gitlab: bool) {
 /// Whether the effective term is "merge request".
 pub(crate) fn is_merge() -> bool {
     let (setting, gitlab) = STATE.with(Cell::get);
-    match setting {
-        PrTerminology::PullRequest => false,
-        PrTerminology::MergeRequest => true,
-        PrTerminology::Auto => gitlab,
-    }
+    gitpoulpi_app::terminology::is_merge(setting, gitlab)
 }
 
-// i18n-scan: off
 /// Rewrites every "pull request" in `text` to the effective term.
 pub(crate) fn tr(text: &str) -> Cow<'_, str> {
-    let lower = text.to_ascii_lowercase();
-    if !lower.contains("pull request") && !lower.contains("pull/merge") {
-        return Cow::Borrowed(text);
-    }
-    let merge = is_merge();
-    let (word_t, word_l, word_u) = if merge {
-        ("Merge", "merge", "MERGE")
-    } else {
-        ("Pull", "pull", "PULL")
-    };
-    let mut out = text.to_string();
-    // "Pull/Merge Request" is the neutral spelling some labels carry.
-    out = out.replace("Pull/Merge Request", &format!("{word_t} Request"));
-    out = out.replace("pull/merge request", &format!("{word_l} request"));
-    if merge {
-        out = out
-            .replace("Pull Request", "Merge Request")
-            .replace("Pull request", "Merge request")
-            .replace("pull request", "merge request")
-            .replace("PULL REQUEST", &format!("{word_u} REQUEST"));
-    }
-    Cow::Owned(out)
+    gitpoulpi_app::terminology::rewrite(text, is_merge())
 }
-// i18n-scan: on
 
 #[cfg(test)]
 mod tests {

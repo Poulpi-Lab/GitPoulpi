@@ -7,17 +7,7 @@ use gitpoulpi_core::domain::{CommitNode, Oid, WorkingTree};
 use crate::graph;
 pub(crate) use gitpoulpi_app::graph::{solo_filter_nodes, solo_target_oid};
 
-/// Whether stash rows are drawn in the Log: `ui.graph_show_stashes`, and
-/// never while soloing. Solo shows the soloed refs' ancestry and nothing
-/// else, and the Log's selection arithmetic under solo reads the
-/// unfiltered history - a stash row there would be one more thing for
-/// the two to disagree about.
-pub(crate) fn stash_rows_shown(
-    setting: bool,
-    solo_refs: &std::collections::HashSet<String>,
-) -> bool {
-    setting && solo_refs.is_empty()
-}
+pub(crate) use gitpoulpi_app::graph::stash_rows_shown;
 
 /// The Log's display order right now: the WIP row, the commits, and the
 /// stash rows placed among them ([`graph::place_stashes`]). Cheap - no

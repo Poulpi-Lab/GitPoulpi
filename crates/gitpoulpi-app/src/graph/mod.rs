@@ -7,10 +7,12 @@
 //! hands out [`ColorRef`]s and each frontend resolves them against its own
 //! palette and theme.
 
+pub mod ghost_ref;
 pub mod layout;
 pub mod load;
 pub mod paging;
 pub mod part;
+pub mod shown;
 pub mod solo;
 pub mod stash;
 pub mod total;
@@ -20,6 +22,7 @@ pub use layout::{build_graph_grid_themed, GraphGrid, GraphRow, WipAnchor};
 pub use load::LogLoadSettings;
 pub use paging::{lookahead_rows, LazyLog, LogPageRequest};
 pub use part::{ColorRef, NodeKind, Sides, TreeCell, TreePart};
+pub use shown::{ref_connector_applies, stash_rows_shown};
 pub use solo::{solo_filter_nodes, solo_target_oid};
 pub use stash::{place_stashes, GraphStash, LogEntry, LogRows, StashSlot};
 pub use total::{refs_key, CommitTotal, TotalShown};

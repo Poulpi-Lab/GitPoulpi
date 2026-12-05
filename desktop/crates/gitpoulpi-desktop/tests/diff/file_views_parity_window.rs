@@ -277,3 +277,24 @@ fn the_diff_in_the_file_history_has_its_path_and_cross_and_the_cross_goes_to_the
         "back on the graph"
     );
 }
+
+#[gpui_kit::test]
+fn the_editor_draws_the_whole_file_on_its_own_first_paints(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws, _pane) = open_diff(cx, &repo);
+    let p = centre(cx, window, "view-bar-edit");
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the editor", |cx| {
+        ws.read_with(cx, |ws, _| ws.editor_view().is_some())
+    });
+    // No forced redraw: only the paints the editor asks for itself. The pane holds some 30 rows, so line 25
+    // is drawn (it used to stay cut to the few rows counted before the first paint).
+    for _ in 0..5 {
+        cx.run_until_parked();
+    }
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    assert!(
+        v.debug_bounds("edline-24").is_some(),
+        "line 25 is drawn without a redraw from outside"
+    );
+}

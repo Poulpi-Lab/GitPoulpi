@@ -344,6 +344,7 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
         let is_cursor_line = line == cursor_line;
         lines.push(
             div()
+                .debug_selector(move || format!("edline-{line}"))
                 .flex()
                 .flex_none()
                 .w_full()

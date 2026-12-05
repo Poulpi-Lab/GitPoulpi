@@ -442,6 +442,7 @@ impl Workspace {
                 // at any width, as the terminal UI's footer does.
                 h_flex()
                     .id("status-left")
+                    .debug_selector(|| "status-left".into())
                     .flex_1()
                     .min_w_0()
                     .overflow_hidden()
@@ -469,7 +470,6 @@ impl Workspace {
                     .child("\u{2022}")
                     .child(div().child(msg::footer::session(self.backend.session())))
                     .child("\u{2022}")
-                    .children(self.jobs_indicator(cx))
                     // A message takes the place of the key hints, on one line and in bold; a failure is
                     // in the error colour and a click on it opens the Activity Log (the terminal UI's
                     // footer and `status_error`).
@@ -496,6 +496,12 @@ impl Workspace {
                             .child(hint(msg::footer::hint_menu("Shift+F10/.")))
                             .child(hint(msg::footer::HINT_QUIT.get().to_string()))
                     }),
+            )
+            // The jobs indicator sits at the right, just before Activity (the terminal UI's
+            // `jobs_ui::indicator`): what runs, or a job that just ended.
+            .children(
+                self.jobs_indicator(cx)
+                    .map(|el| div().flex_none().child(el).into_any_element()),
             )
             .child(
                 div()

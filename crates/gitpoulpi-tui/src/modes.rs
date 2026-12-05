@@ -323,8 +323,48 @@ impl ConfirmAction {
             ConfirmAction::Destructive(PendingDestructive::GroupAbort { .. }) => {
                 gitpoulpi_i18n::msg::push_group::STRIP_ABORT
             }
-            ConfirmAction::Destructive(PendingDestructive::RemoveRemote(_)) => b::REMOVE,
-            ConfirmAction::Destructive(_) => b::DELETE,
+            ConfirmAction::Destructive(
+                PendingDestructive::RemoveRemote(_) | PendingDestructive::RemoveIndexLock,
+            ) => b::REMOVE,
+            ConfirmAction::Destructive(
+                PendingDestructive::DiscardFile { .. }
+                | PendingDestructive::DiscardPaths(_)
+                | PendingDestructive::DiscardHunk { .. }
+                | PendingDestructive::DiscardLines { .. },
+            ) => b::DISCARD,
+            ConfirmAction::Destructive(PendingDestructive::ResetHard { .. }) => b::RESET,
+            ConfirmAction::Destructive(PendingDestructive::Revert { .. }) => {
+                gitpoulpi_i18n::msg::undo_label::REVERT_PLAIN
+            }
+            ConfirmAction::Destructive(PendingDestructive::RestoreFiles { .. }) => {
+                gitpoulpi_i18n::msg::undo_safety::CONFIRM_RESTORE
+            }
+            ConfirmAction::Destructive(
+                PendingDestructive::AbortRebase
+                | PendingDestructive::AbortOperation
+                | PendingDestructive::AbortAm,
+            ) => gitpoulpi_i18n::msg::merge::BANNER_ABORT,
+            ConfirmAction::Destructive(PendingDestructive::SkipOperation) => {
+                gitpoulpi_i18n::msg::rebase_banner::SKIP
+            }
+            ConfirmAction::Destructive(PendingDestructive::StashDrop(_)) => {
+                gitpoulpi_i18n::msg::menu_ref::STASH_DROP
+            }
+            ConfirmAction::Destructive(PendingDestructive::AutoStashDrop(..)) => {
+                gitpoulpi_i18n::msg::autostash::DROP
+            }
+            ConfirmAction::Destructive(PendingDestructive::LfsForceUnlock { .. }) => {
+                gitpoulpi_i18n::msg::status_pane::FA_LFS_UNLOCK
+            }
+            ConfirmAction::Destructive(
+                PendingDestructive::DeleteBranch(_)
+                | PendingDestructive::DeleteTag(_)
+                | PendingDestructive::DeleteRemoteTag { .. }
+                | PendingDestructive::DeleteTagBoth { .. }
+                | PendingDestructive::DeleteRemoteBranch { .. }
+                | PendingDestructive::DeleteFile(_)
+                | PendingDestructive::DeleteFiles(_),
+            ) => b::DELETE,
             ConfirmAction::CloseTab(_) => b::CLOSE_TAB,
             ConfirmAction::CloseTabs(_) => b::CLOSE_TABS,
             ConfirmAction::CreateTrackingBranch { .. } => b::CREATE_BRANCH,
@@ -615,5 +655,32 @@ impl PendingDestructive {
                 },
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod confirm_label_tests {
+    use super::*;
+
+    fn label(p: PendingDestructive) -> String {
+        ConfirmAction::Destructive(p).label()
+    }
+
+    #[test]
+    fn a_confirm_button_says_what_the_action_does() {
+        assert_eq!(label(PendingDestructive::DiscardPaths(vec![])), " Discard ");
+        assert_eq!(label(PendingDestructive::AbortOperation), " Abort ");
+        assert_eq!(label(PendingDestructive::AbortRebase), " Abort ");
+        assert_eq!(label(PendingDestructive::SkipOperation), " Skip ");
+        assert_eq!(label(PendingDestructive::RemoveIndexLock), " Remove ");
+        // Where something really is deleted, the word stays.
+        assert_eq!(
+            label(PendingDestructive::DeleteBranch("topic".into())),
+            " Delete "
+        );
+        assert_eq!(
+            label(PendingDestructive::DeleteFile(PathBuf::from("a.txt"))),
+            " Delete "
+        );
     }
 }

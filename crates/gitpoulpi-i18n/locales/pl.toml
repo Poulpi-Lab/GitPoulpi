@@ -5941,6 +5941,8 @@ config_reread = "nie można ponownie odczytać konfiguracji: {error}"
 force_push = { git = "Force push", local = "Wymuś wypchnięcie" }
 remove = "Usuń"
 delete = "Usuń"
+discard = "Odrzuć"
+reset = "Resetuj"
 close_tab = "Zamknij kartę"
 close_tabs = "Zamknij karty"
 create_branch = "Utwórz gałąź"

@@ -5938,6 +5938,8 @@ config_reread = "設定を再読み込みできませんでした：{error}"
 force_push = { git = "強制{$push}", local = "強制{$push}" }
 remove = "削除"
 delete = "削除"
+discard = "破棄"
+reset = "リセット"
 close_tab = "タブを閉じる"
 close_tabs = "タブを閉じる"
 create_branch = "ブランチを作成"

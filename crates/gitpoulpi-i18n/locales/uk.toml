@@ -5942,6 +5942,8 @@ config_reread = "конфіг не вдалося перечитати: {error}"
 force_push = { git = "Force {$push}", local = "Примусове надсилання" }
 remove = "Видалити"
 delete = "Видалити"
+discard = "Відкинути"
+reset = "Скинути"
 close_tab = "Закрити вкладку"
 close_tabs = "Закрити вкладки"
 create_branch = "Створити гілку"

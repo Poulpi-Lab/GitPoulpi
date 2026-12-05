@@ -5943,6 +5943,8 @@ config_reread = "yapılandırma yeniden okunamadı: {error}"
 force_push = { git = "Force {$push}", local = "Zorla {$push}" }
 remove = "Kaldır"
 delete = "Sil"
+discard = "At"
+reset = "Sıfırla"
 close_tab = "Sekmeyi kapat"
 close_tabs = "Sekmeleri kapat"
 create_branch = "Dal oluştur"

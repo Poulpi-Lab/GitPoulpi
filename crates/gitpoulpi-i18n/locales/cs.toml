@@ -5937,6 +5937,8 @@ config_reread = "konfiguraci nelze znovu načíst: {error}"
 force_push = { git = "Force push", local = "Vynutit odeslání" }
 remove = "Odebrat"
 delete = "Smazat"
+discard = "Zahodit"
+reset = "Obnovit"
 close_tab = "Zavřít kartu"
 close_tabs = "Zavřít karty"
 create_branch = "Vytvořit větev"

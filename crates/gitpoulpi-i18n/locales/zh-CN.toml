@@ -5940,6 +5940,8 @@ config_reread = "无法重新读取配置：{error}"
 force_push = { git = "强制 {$Push}", local = "强制{$Push}" }
 remove = "移除"
 delete = "删除"
+discard = "丢弃"
+reset = "重置"
 close_tab = "关闭标签页"
 close_tabs = "关闭标签页"
 create_branch = "创建分支"

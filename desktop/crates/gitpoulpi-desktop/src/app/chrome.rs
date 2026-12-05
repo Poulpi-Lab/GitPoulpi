@@ -167,6 +167,7 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
     // The left part lies out of the flow, in a box that takes what Global search and the gear leave: its
     // words never make the bar wider than the window (they are cut at the box's end instead).
     TitleBar::new()
+        .child(crate::util::tip::press_tracker())
         .child(
             div()
                 .debug_selector(|| "title-left".into())

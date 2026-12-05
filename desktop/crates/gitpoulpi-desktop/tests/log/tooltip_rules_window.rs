@@ -81,3 +81,28 @@ fn the_graph_column_has_no_tooltip(cx: &mut TestAppContext) {
     rest(cx, &mut win, graph.center());
     assert!(!tooltip_drawn(&mut win), "the Graph column says nothing");
 }
+
+/// A dialog opened by a click leaves the pointer on the button behind it: that button's tooltip does not
+/// come over the dialog (the terminal UI draws none while a popup has the keyboard).
+#[gpui_kit::test]
+fn the_button_that_opened_a_dialog_says_nothing_over_it(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx, small_repo(), 3);
+    let search = bounds(&mut win, "title-search").center();
+    win.v.simulate_mouse_move(search, None, NO_MODS);
+    redraw(cx, &mut win);
+    win.v
+        .simulate_mouse_down(search, MouseButton::Left, NO_MODS);
+    win.v.simulate_mouse_up(search, MouseButton::Left, NO_MODS);
+    redraw(cx, &mut win);
+    assert!(
+        win.ws.read_with(cx, |_, cx| {
+            gitpoulpi_desktop::panels::workspaces::search::current(cx).is_some()
+        }),
+        "Global search opened"
+    );
+    for _ in 0..2 {
+        cx.executor().advance_clock(Duration::from_millis(900));
+        redraw(cx, &mut win);
+    }
+    assert!(!tooltip_drawn(&mut win), "no tooltip over the dialog");
+}

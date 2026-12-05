@@ -6,7 +6,7 @@
 use crate::gesture_common::*;
 use crate::gesture_merge_window::{conflicting_merge, open_by_click, paint};
 
-use gpui_kit::{px, TestAppContext};
+use gpui_kit::{px, AppContext as _, TestAppContext};
 
 #[gpui_kit::test]
 fn the_title_row_the_toolbar_row_the_panes_the_output_and_the_hint_row_stack_in_the_terminal_uis_order(
@@ -138,4 +138,29 @@ fn the_output_marks_each_unpicked_conflict_in_place_and_a_click_on_one_goes_ther
     for c in 0..n {
         assert!(!drawn(cx, window, &format!("edvirtual-{c}")));
     }
+}
+
+#[gpui_kit::test]
+fn the_merge_view_takes_the_whole_width_and_the_side_panes_come_back_when_it_closes(
+    cx: &mut TestAppContext,
+) {
+    let repo = conflicting_merge();
+    let (window, ws, _panel) = open_by_click(cx, &repo);
+    paint(cx, window);
+    // The terminal UI's merge editor: Refs and the right column both give way.
+    assert!(!ws.read_with(cx, |ws, _| ws.right_pane_shown()));
+    assert!(!ws.read_with(cx, |ws, _| ws.left_pane_shown()));
+    let view = bounds(cx, window, "merge-title-row");
+    let room = cx
+        .update_window(window, |_, w, _| w.viewport_size())
+        .unwrap();
+    assert!(view.size.width >= room.width * 0.95, "{view:?} in {room:?}");
+    // Closed: the right pane is back as the Log had it.
+    let p = centre(cx, window, "merge-close");
+    click_at(cx, window, p, crate::commit_ops_common::NONE);
+    crate::commit_ops_common::wait_until(cx, "the view closed", |cx| {
+        ws.read_with(cx, |ws, _| !ws.view_open())
+    });
+    paint(cx, window);
+    assert!(ws.read_with(cx, |ws, _| ws.right_pane_shown()));
 }

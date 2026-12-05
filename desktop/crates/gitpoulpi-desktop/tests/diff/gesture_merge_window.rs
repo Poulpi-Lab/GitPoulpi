@@ -386,7 +386,8 @@ fn at_a_narrow_width_the_header_keeps_an_overflow_menu_with_the_rest(cx: &mut Te
     // A narrow window: the centre is under the width the whole header needs.
     {
         let v = gpui_kit::VisualTestContext::from_window(window, cx);
-        v.simulate_resize(gpui_kit::size(px(900.0), px(700.0)));
+        // (The merge view has the whole width: the side panes give way.)
+        v.simulate_resize(gpui_kit::size(px(560.0), px(700.0)));
     }
     paint(cx, window);
     assert!(drawn(cx, window, "merge-more"), "the overflow button");

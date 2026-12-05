@@ -64,7 +64,10 @@ pub enum ActivityOp {
 pub fn for_action(action: Action) -> Option<ActivityOp> {
     Some(match action {
         Action::GlobalUndoHistory => ActivityOp::Safety(Tab::History),
-        Action::GlobalUndoOffer => ActivityOp::UndoOffer,
+        // The terminal UI tests the Undo history's chord first and leniently (`Alt+Z` is a subset of
+        // `Alt+Shift+Z`, `keys_normal.rs`): the offer's key opens the history there. The palette row
+        // `Undo: Restore the Branch...` still asks for the offer.
+        Action::GlobalUndoOffer => ActivityOp::Safety(Tab::History),
         Action::NavOpenActivityLog => ActivityOp::OpenLog { global: false },
         Action::NavOpenGlobalLog => ActivityOp::OpenLog { global: true },
         Action::NavShowJobs => ActivityOp::ShowJobs,

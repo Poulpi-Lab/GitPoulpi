@@ -282,6 +282,10 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Another menu replaces an open question: its held ticket ends.
+        if self.ref_menu.is_some() {
+            self.drop_question_ticket();
+        }
         let back_to = window.focused(cx);
         let view = cx.new(build);
         let sub = cx.subscribe_in(&view, window, |this, _, ev: &RefMenuEvent, window, cx| {
@@ -338,7 +342,14 @@ impl Workspace {
             }
             RefMenuEvent::Run(op) => {
                 let target = self.ref_menu.as_ref().map(|m| m.target.clone());
+                // A question's answer takes its held ticket on; only a close without one cancels it.
+                let held = matches!(op, crate::commands::refs_ops::RefOp::TransferRow(_))
+                    .then(|| (self.question_ticket.take(), self.pending_autostash.take()));
                 self.close_ref_menu(window, cx);
+                if let Some((ticket, autostash)) = held {
+                    self.question_ticket = ticket;
+                    self.pending_autostash = autostash;
+                }
                 self.run_ref_op(*op, target, window, cx);
             }
             RefMenuEvent::Drop(op) => {
@@ -361,6 +372,7 @@ impl Workspace {
 
     /// Closes the menu and gives the keyboard back to where it was.
     pub fn close_ref_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.drop_question_ticket();
         if let Some(menu) = self.ref_menu.take() {
             if let Some(handle) = menu.back_to {
                 handle.focus(window, cx);

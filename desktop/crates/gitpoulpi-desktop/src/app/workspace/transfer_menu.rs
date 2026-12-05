@@ -44,6 +44,20 @@ pub(in crate::app) enum Act {
     RemotesOf(String),
     /// The identity line: opens the SSH & credentials page that chose it.
     OpenRepoAuth,
+    /// The answers of the questions the link raises (`autostash.rs`): the refused operation again with
+    /// the auto-stash, the same and `general.auto_stash = always`, a pull then the push, the force push
+    /// after a fetch (confirmed first), or nothing.
+    AutoStashContinue,
+    AutoStashAlways,
+    PullThenPush {
+        remote: String,
+        branch: String,
+    },
+    ForcePushAfterFetch {
+        remote: String,
+        branch: String,
+    },
+    Cancel,
 }
 
 impl Act {
@@ -407,6 +421,11 @@ impl Workspace {
                     cx,
                 );
             }),
+            Act::AutoStashContinue
+            | Act::AutoStashAlways
+            | Act::PullThenPush { .. }
+            | Act::ForcePushAfterFetch { .. }
+            | Act::Cancel => self.run_question(act, window, cx),
             Act::RemotesOf(name) => self.run_ref_op(
                 crate::commands::refs_ops::RefOp::SetUpstream,
                 Some(crate::ref_target::RefTarget::Local(name)),

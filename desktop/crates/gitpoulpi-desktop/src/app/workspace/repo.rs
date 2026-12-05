@@ -210,7 +210,7 @@ impl Workspace {
     }
 
     /// The terminal UI's "which remote?" chooser: a menu captioned `caption` listing every remote, the
-    /// default one marked; the row picked runs `op` on that remote.
+    /// default one marked, opened at the Push button; the row picked runs `op` on that remote.
     fn pick_remote(
         &mut self,
         op: RepoOp,
@@ -235,9 +235,14 @@ impl Workspace {
             })
             .collect::<Vec<_>>();
         self.repo.remote_pick = Some((op, names));
-        let at = self.menu_origin(cx);
+        // At the Push button, as the terminal UI anchors its chooser (`remotes_ui::push_anchor`).
+        let (at, corner) = self.push_anchor(window);
         self.show_menu(
-            move |cx| RefMenu::new(items, at, cx).with_title(caption),
+            move |cx| {
+                RefMenu::new(items, at, cx)
+                    .with_title(caption)
+                    .with_anchor(corner)
+            },
             RefTarget::Local(String::new()),
             None,
             window,

@@ -376,6 +376,7 @@ impl FlowDialog {
         let answer = |id: &'static str, n: usize, label: &str, pick: Pick| {
             div()
                 .id(id)
+                .debug_selector(move || id.to_string())
                 .px_3()
                 .w_full()
                 .h(zpx(24.0))

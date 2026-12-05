@@ -347,3 +347,19 @@ fn add_rule_and_apply_to_are_dropdowns_as_in_the_terminal_ui(cx: &mut TestAppCon
     assert_ne!(who(cx), Who::Both);
     assert!(bounds_of(cx, window, "rewrite-dropdown-5-1").is_none());
 }
+
+/// A rule row is the terminal UI's: "<n> <name>" and the rule's detail after it on the same line.
+#[gpui_kit::test]
+fn a_rule_row_reads_number_name_and_detail_on_one_line(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = replace_one_with_uno(cx, &repo);
+    let title = bounds_of(cx, window, "rewrite-rule-title-0").expect("the rule's name");
+    let detail = bounds_of(cx, window, "rewrite-rule-detail-0").expect("the rule's detail");
+    assert_eq!(
+        title.top(),
+        detail.top(),
+        "one line: {title:?} / {detail:?}"
+    );
+    assert!(detail.left() > title.right(), "the detail follows the name");
+    assert_eq!(rule_count(cx, &ws), 1);
+}

@@ -1032,7 +1032,8 @@ impl Render for SettingsView {
                             .rounded(zpx(3.0))
                             .cursor_pointer()
                             .hover(|d| d.bg(skin.hover))
-                            .child("\u{2715}")
+                            // The terminal UI's frame cross (`chrome::widgets`), as the other panels.
+                            .child("\u{00D7}")
                             .on_click(|_, window, cx| {
                                 super::request_close(window, cx);
                             }),

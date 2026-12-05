@@ -369,12 +369,14 @@ impl RewriteView {
                             .text_sm()
                             .child(
                                 div()
+                                    .debug_selector(move || format!("rewrite-rule-title-{ix}"))
                                     .flex_none()
                                     .when(!row.enabled, |d| d.text_color(muted))
                                     .child(format!("{} {title}", row.number)),
                             )
                             .child(
                                 div()
+                                    .debug_selector(move || format!("rewrite-rule-detail-{ix}"))
                                     .flex_1()
                                     .min_w_0()
                                     .truncate()

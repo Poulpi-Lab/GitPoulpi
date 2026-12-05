@@ -166,8 +166,9 @@ pub struct LogPanel {
     pill_ix: Option<usize>,
     /// The popup of the `+N` chip's other refs, while it is open (`ref_popup.rs`).
     ref_popup: Option<RefPopup>,
-    /// The popup a click outside it just closed: the click on its own chip must not open it again.
-    ref_popup_closed: Option<(Oid, std::time::Instant)>,
+    /// The popup a press outside it just closed, and where that press was: the click on its own chip
+    /// (the same spot) must not open it again.
+    ref_popup_closed: Option<(Oid, gpui_kit::Point<gpui_kit::Pixels>)>,
     /// Where the popup was last drawn (`None` until it is): a ref carried inside it keeps it open.
     ref_popup_bounds: std::rc::Rc<std::cell::Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
     /// The open commit menu.

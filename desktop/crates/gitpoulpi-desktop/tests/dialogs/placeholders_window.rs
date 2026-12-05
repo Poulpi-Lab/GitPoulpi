@@ -315,3 +315,24 @@ fn no_source_file_mentions_the_placeholder() {
     assert!(hits.is_empty(), "{hits:#?}");
     let _ = px(0.0);
 }
+
+/// A slow click on the `+N` chip (the button held a while, as on a loaded machine) still closes the popup
+/// it opened: the press closing the popup and the click on the chip are matched by place, not by time.
+#[gpui_kit::test]
+fn a_slow_click_on_the_plus_chip_closes_its_popup(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx, repo_with_many_refs(), 2);
+    let chip = bounds(&mut win, "log-chip-0").center();
+    click_at(cx, &mut win, chip, NO_MODS);
+    assert!(win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).ref_popup().is_some()));
+    win.v.simulate_mouse_down(chip, MouseButton::Left, NO_MODS);
+    std::thread::sleep(std::time::Duration::from_millis(600));
+    win.v.simulate_mouse_up(chip, MouseButton::Left, NO_MODS);
+    redraw(cx, &mut win);
+    assert!(
+        win.ws
+            .read_with(cx, |ws, cx| ws.log.read(cx).ref_popup().is_none()),
+        "the slow click closed the popup"
+    );
+}

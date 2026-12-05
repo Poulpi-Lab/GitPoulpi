@@ -591,10 +591,16 @@ impl RowsContext {
                                     let (me, commit) = (self.me.clone(), node.id);
                                     std::rc::Rc::new(
                                         move |window: &mut gpui_kit::Window, cx: &mut App| {
-                                            let at = window.mouse_position()
-                                                + gpui_kit::point(px(0.0), px(14.0));
+                                            let pressed = window.mouse_position();
+                                            let at = pressed + gpui_kit::point(px(0.0), px(14.0));
                                             let _ = me.update(cx, |l, cx| {
-                                                l.toggle_ref_popup(commit, at, Some(lane), cx)
+                                                l.toggle_ref_popup(
+                                                    commit,
+                                                    pressed,
+                                                    at,
+                                                    Some(lane),
+                                                    cx,
+                                                )
                                             });
                                         },
                                     )

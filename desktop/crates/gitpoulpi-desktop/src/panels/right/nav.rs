@@ -31,6 +31,27 @@ impl RightPanel {
         }
     }
 
+    /// "Focus Status Pane": the pane takes the keyboard and, on the working tree's lists, the cursor lands
+    /// on the first row (Unstaged, else Staged) when it is in neither, as the terminal UI's focused status
+    /// pane shows its cursor row.
+    pub fn focus_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus.focus(window, cx);
+        if matches!(self.mode, Mode::Wip) && !self.view_all && self.selection.cursor().is_none() {
+            let section = if self.section_view(StatusSection::Unstaged).0.is_empty() {
+                StatusSection::Staged
+            } else {
+                StatusSection::Unstaged
+            };
+            let (rows, files) = self.section_view(section);
+            self.selection.land(&ListView {
+                section,
+                rows: &rows,
+                files: &files,
+            });
+        }
+        cx.notify();
+    }
+
     /// Pressing the badge of `target`: the same as a click on it (the toggles flip, the lists and fields
     /// take the keyboard).
     pub fn focus_nav(&mut self, target: NavTarget, window: &mut Window, cx: &mut Context<Self>) {

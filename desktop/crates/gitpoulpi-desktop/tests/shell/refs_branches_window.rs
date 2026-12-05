@@ -216,6 +216,11 @@ fn the_remote_branch_can_be_deleted_after_a_confirmation_naming_the_remote(
         title.contains("origin") && title.contains("topic"),
         "{title}"
     );
+    assert_eq!(
+        confirm_hint(cx),
+        "",
+        "the terminal UI's Confirm box has no key line (no \"confirm the discard\" for a delete)"
+    );
     answer(cx, window, 1);
     assert!(remote_has(&repo, "refs/heads/topic"), "cancel keeps it");
     run(cx, window, "palette.delete_selected_remote_branch");
@@ -365,4 +370,55 @@ fn rebasing_onto_the_selected_branch_replays_the_commits_and_a_conflict_is_repor
     });
     assert_eq!(repo.git(&["rev-parse", "topic"]), before);
     assert_eq!(head(&repo), "topic");
+}
+
+/// The open question's key line.
+fn confirm_hint(cx: &mut TestAppContext) -> String {
+    cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .expect("a question is open")
+        .read_with(cx, |d, _| d.spec().hint.clone())
+}
+
+#[gpui_kit::test]
+fn a_confirm_that_discards_nothing_carries_no_discard_key_line(cx: &mut TestAppContext) {
+    // "Reset every key" was asked with the discard question's key line; the terminal UI's Confirm box
+    // draws none, whatever the question.
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::settings::keys_page::ask_reset_all(w, cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(dialog_open(cx, window));
+    assert_eq!(confirm_hint(cx), "");
+    answer(cx, window, 1);
+}
+
+/// "Remotes of main": the whole table shows, its State column ("in sync") included, and the four buttons
+/// sit on one row, as the terminal UI's dialog (the State column was cut at the form's usual width).
+#[gpui_kit::test]
+fn the_remotes_dialog_shows_its_state_column_and_its_buttons_on_one_row(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    select(cx, &ws, local("main"));
+    run(cx, window, "palette.set_upstream");
+    wait_until(cx, "the dialog", |cx| dialog_open(cx, window));
+    wait_until(cx, "the remotes", |cx| {
+        gesture_common::drawn(cx, window, "remotes-row-0")
+    });
+    frames(cx, window, 3);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let row = v.debug_bounds("remotes-row-0").expect("the row");
+    let state = v.debug_bounds("remotes-state-0").expect("the State cell");
+    assert!(
+        state.size.width >= gpui_kit::px(90.0) && state.right() <= row.right() + gpui_kit::px(1.0),
+        "the State cell has room inside the row: {state:?} in {row:?}"
+    );
+    let submit = v.debug_bounds("form-submit").expect("Apply");
+    let cancel = v.debug_bounds("form-cancel").expect("Cancel");
+    assert_eq!(
+        submit.origin.y, cancel.origin.y,
+        "Apply on the same row as Cancel and the other buttons"
+    );
 }

@@ -455,3 +455,39 @@ fn ctrl_n_badges_the_flow_dialogs_controls_but_not_its_cross(cx: &mut TestAppCon
     assert!(badge_at(cx, window, "flow-primary").is_some());
     assert!(!cross_badged(cx, window), "the close cross wears no badge");
 }
+
+/// The hook trust answers are the terminal UI's numbered rows: "1. Trust..." above "2. Run without...",
+/// one per row on the same left edge (not side-by-side buttons), and a click on a row answers it.
+#[gpui_kit::test]
+fn the_hook_trust_answers_are_numbered_rows_one_under_the_other(cx: &mut TestAppContext) {
+    let repo = flow_repo(Some(&hooked(&hook_command())));
+    let (window, _ws) = open(cx, &repo, true);
+    run(cx, window, "palette.flow_start_any");
+    on_dialog(cx, window, |d, w, cx| d.set_field(0, "rows", w, cx));
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    primary(cx, window);
+    assert!(dialog_of(cx).read_with(cx, |d, _| d.trust_open()));
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let trust = v.debug_bounds("flow-trust").expect("the Trust row");
+    let skip = v.debug_bounds("flow-skip").expect("the Run without row");
+    assert!(
+        skip.top() >= trust.bottom() && (skip.left() - trust.left()).abs() < gpui_kit::px(1.0),
+        "one answer per row: {trust:?} / {skip:?}"
+    );
+    v.simulate_click(skip.center(), Default::default());
+    v.run_until_parked();
+    wait_phase(cx, "done");
+    assert!(
+        !repo.root().join("hook-ran.txt").exists(),
+        "the clicked row ran without the hooks"
+    );
+}

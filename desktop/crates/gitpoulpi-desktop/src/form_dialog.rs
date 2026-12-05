@@ -424,6 +424,11 @@ pub struct FormView {
     /// The form is drawn inside a page (the Integrations page's connect form), not in a dialog: closing it
     /// (Esc, Cancel, a submit) runs this instead of closing a dialog.
     inline_close: Option<InlineClose>,
+    /// The submit button comes before Cancel (the terminal UI's "Next  Cancel" of the grouped push).
+    submit_first: bool,
+    /// The footer keys get their own line under the buttons (the terminal UI's dialogs that carry a long
+    /// key line), instead of sharing the buttons' row.
+    hints_below: bool,
     _subs: Vec<Subscription>,
 }
 
@@ -682,6 +687,8 @@ impl FormView {
             write: None,
             hidden_box: None,
             inline_close: None,
+            submit_first: false,
+            hints_below: false,
             _subs: subs,
         }
     }
@@ -691,6 +698,42 @@ impl FormView {
         if let Some(run) = self.on_edit.clone() {
             window.defer(cx, move |window, cx| run(ix, window, cx));
         }
+    }
+
+    /// Replaces the title (a step that learns its count once an answer comes).
+    pub fn set_title(&mut self, title: String, cx: &mut Context<Self>) {
+        self.spec.title = title;
+        cx.notify();
+    }
+
+    /// The view under the fields, when there is one (tests).
+    pub fn body_view(&self) -> Option<gpui_kit::AnyView> {
+        self.body.clone()
+    }
+
+    /// Draws the footer keys on their own line under the buttons.
+    pub fn set_hints_below(&mut self, cx: &mut Context<Self>) {
+        self.hints_below = true;
+        cx.notify();
+    }
+
+    /// Draws the submit button before Cancel.
+    pub fn set_submit_first(&mut self, cx: &mut Context<Self>) {
+        self.submit_first = true;
+        cx.notify();
+    }
+
+    /// The footer buttons as drawn, left to right (tests).
+    pub fn footer_buttons(&self) -> Vec<String> {
+        let mut out: Vec<String> = self.buttons.iter().map(|(l, _)| l.clone()).collect();
+        out.extend(self.extra.as_ref().map(|(l, _)| l.clone()));
+        let (submit, cancel) = (self.spec.submit.clone(), self.spec.cancel.clone());
+        if self.submit_first {
+            out.extend([submit, cancel]);
+        } else {
+            out.extend([cancel, submit]);
+        }
+        out
     }
 
     /// Escape in a combo's box closes the dialog at once instead of closing the list first.
@@ -1411,7 +1454,13 @@ fn beside_label(label: &str, alt: Option<char>) -> String {
 pub fn hint_text(pairs: &[(String, String)]) -> String {
     pairs
         .iter()
-        .map(|(k, what)| format!("{k} {what}"))
+        .map(|(k, what)| {
+            if what.is_empty() {
+                k.clone()
+            } else {
+                format!("{k} {what}")
+            }
+        })
         .collect::<Vec<_>>()
         .join(" \u{00b7} ")
 }
@@ -1821,6 +1870,15 @@ impl Render for FormView {
         let write_button = self.write_button(&skin, cx);
         let preview = self.message_line(cx);
         let hint_line = hint_text(&(self.hints)());
+        let below = self
+            .hints_below
+            .then(|| hint_line.clone())
+            .filter(|l| !l.is_empty());
+        let hint_line = if self.hints_below {
+            String::new()
+        } else {
+            hint_line
+        };
         // A preview that already says why the entry is refused is not repeated as the error line.
         let shown_error = self
             .error
@@ -2056,22 +2114,34 @@ impl Render for FormView {
                                 .on_click(move |_, window, cx| run(window, cx)),
                         )
                     })
-                    .child(
-                        button("form-cancel", self.spec.cancel.clone(), false).on_click(
-                            move |_, window, cx| {
+                    .children({
+                        let cancel = button("form-cancel", self.spec.cancel.clone(), false)
+                            .on_click(move |_, window, cx| {
                                 let _ = me_cancel
                                     .update(cx, |this, cx| this.request_cancel(window, cx));
-                            },
-                        ),
-                    )
-                    .child(
-                        button("form-submit", self.spec.submit.clone(), true).on_click(
-                            move |_, window, cx| {
+                            });
+                        let submit = button("form-submit", self.spec.submit.clone(), true)
+                            .on_click(move |_, window, cx| {
                                 let _ = me_ok.update(cx, |this, cx| this.submit(window, cx));
-                            },
-                        ),
-                    ),
+                            });
+                        if self.submit_first {
+                            [submit, cancel]
+                        } else {
+                            [cancel, submit]
+                        }
+                    }),
             )
+            .when_some(below, |d, line| {
+                d.child(
+                    div()
+                        .id("form-hints")
+                        .debug_selector(|| "form-hints".into())
+                        .truncate()
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .child(line),
+                )
+            })
     }
 }
 
@@ -2080,6 +2150,18 @@ pub fn open(
     window: &mut Window,
     cx: &mut App,
     spec: FormSpec,
+    validate: impl Fn(&Values) -> Result<(), String> + 'static,
+    on_submit: impl FnOnce(Values, &mut Window, &mut App) + 'static,
+) -> Entity<FormView> {
+    open_sized(window, cx, spec, 460.0, validate, on_submit)
+}
+
+/// [`open`] with another width (a form whose body is a table).
+pub fn open_sized(
+    window: &mut Window,
+    cx: &mut App,
+    spec: FormSpec,
+    width: f32,
     validate: impl Fn(&Values) -> Result<(), String> + 'static,
     on_submit: impl FnOnce(Values, &mut Window, &mut App) + 'static,
 ) -> Entity<FormView> {
@@ -2095,7 +2177,7 @@ pub fn open(
             .close_button(true)
             .overlay_closable(outside)
             .on_cancel(move |_, window, cx| guard.update(cx, |f, cx| f.try_dismiss(window, cx)))
-            .w(zpx(460.0))
+            .w(zpx(width))
             .p_0()
             .movable("form", view.clone(), window, cx)
     });

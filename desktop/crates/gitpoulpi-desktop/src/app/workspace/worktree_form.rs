@@ -282,6 +282,8 @@ impl Workspace {
                 |_, window, cx| browse_folder(window, cx),
                 cx,
             );
+            // Browse... right of the folder, as the terminal UI's.
+            f.tool_beside(form_dialog::Tool::Browse, 1, cx);
             // The terminal UI's footer: Tab next, Enter create, Browse, Space toggles the box.
             f.set_hints(
                 || {
@@ -305,17 +307,22 @@ impl Workspace {
                 }),
                 cx,
             );
-            // Name after branch, Regenerate and the AI naming sit beside Cancel.
-            f.add_button(
+            // Name after branch right of the name (Alt+N), Regenerate right of the branch (Alt+R), as the
+            // terminal UI's; the AI naming sits beside Cancel.
+            f.add_beside(
+                0,
                 msg::worktree::NAME_AFTER_BRANCH.get().to_string(),
+                Some('n'),
                 Rc::new({
                     let (state, weak) = (state.clone(), weak.clone());
                     move |window, cx| name_after_branch(&state, &weak, window, cx)
                 }),
                 cx,
             );
-            f.add_button(
+            f.add_beside(
+                3,
                 msg::worktree::REGENERATE.get().to_string(),
+                Some('r'),
                 Rc::new({
                     let (state, weak) = (state.clone(), weak.clone());
                     move |window, cx| regenerate(&state, &weak, window, cx)

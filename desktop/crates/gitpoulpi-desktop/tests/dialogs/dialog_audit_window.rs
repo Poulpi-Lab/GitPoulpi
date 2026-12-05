@@ -200,8 +200,8 @@ fn the_worktree_form_has_the_terminals_fields_and_the_folder_follows_the_name(
     }
     assert_eq!(
         f.read_with(cx, |f, _| f.button_labels()),
-        ["Name after branch", "Regenerate"],
-        "no AI button while AI is off"
+        Vec::<String>::new(),
+        "no AI button while AI is off (Name after branch and Regenerate sit right of their fields)"
     );
     let t = texts(cx);
     assert!(
@@ -227,9 +227,21 @@ fn name_after_branch_and_regenerate_follow_the_terminals_rules(cx: &mut TestAppC
     let repo = repo();
     let (window, _ws) = open(cx, &repo);
     run(cx, window, "palette.create_worktree_from_current_branch");
+    // The terminal UI's layout: Name after branch right of the Name, Browse... right of the Folder,
+    // Regenerate right of the branch, each with its key.
+    let f = form(cx);
+    assert_eq!(
+        f.read_with(cx, |f, _| f.beside_labels(0)),
+        ["Name after branch  Alt+N"]
+    );
+    assert_eq!(f.read_with(cx, |f, _| f.beside_labels(1)), ["Browse..."]);
+    assert_eq!(
+        f.read_with(cx, |f, _| f.beside_labels(3)),
+        ["Regenerate  Alt+R"]
+    );
     // "Name after branch": the Name becomes worktree-<branch>, the Folder follows.
     typed(cx, window, 3, "feat-x");
-    click(cx, window, "form-button-0");
+    click(cx, window, "form-beside-0");
     assert_eq!(texts(cx)[0], "worktree-feat-x");
     assert!(
         texts(cx)[1].ends_with("-worktree-feat-x"),
@@ -238,7 +250,7 @@ fn name_after_branch_and_regenerate_follow_the_terminals_rules(cx: &mut TestAppC
     );
     // An empty branch says what is missing.
     typed(cx, window, 3, "");
-    click(cx, window, "form-button-0");
+    click(cx, window, "form-beside-0");
     assert_eq!(
         form_error(cx).as_deref(),
         Some("type or pick a branch first")
@@ -246,13 +258,13 @@ fn name_after_branch_and_regenerate_follow_the_terminals_rules(cx: &mut TestAppC
     // Regenerate replaces the Name it made, but never a branch that was typed.
     typed(cx, window, 3, "feat-y");
     let before = texts(cx);
-    click(cx, window, "form-button-1");
+    click(cx, window, "form-beside-1");
     let after = texts(cx);
     assert_ne!(after[0], before[0], "the name the form made is replaced");
     assert_eq!(after[3], "feat-y", "a typed branch stays");
     // A name typed by hand stays, too.
     typed(cx, window, 0, "keep-me");
-    click(cx, window, "form-button-1");
+    click(cx, window, "form-beside-1");
     assert_eq!(texts(cx)[0], "keep-me");
 }
 

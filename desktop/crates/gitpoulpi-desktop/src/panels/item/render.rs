@@ -349,39 +349,82 @@ impl ItemView {
         row.into_any_element()
     }
 
-    fn header(&self, h: &ItemHeader, skin: &Skin) -> AnyElement {
-        v_flex()
-            .gap(zpx(4.0))
-            .p(zpx(10.0))
+    /// A request's branches and checks, above the timeline (an issue has none).
+    fn header(&self, skin: &Skin) -> Option<AnyElement> {
+        let pr = self.request.as_ref()?;
+        Some(
+            div()
+                .p(zpx(10.0))
+                .border_b_1()
+                .border_color(skin.border)
+                .text_xs()
+                .text_color(skin.muted)
+                .child(SharedString::from(format!(
+                    "{} \u{2192} {}  {}",
+                    pr.source_branch,
+                    pr.target_branch,
+                    checks_word(pr.checks).unwrap_or("")
+                )))
+                .into_any_element(),
+        )
+    }
+
+    /// The timeline's first entry, as the terminal UI draws it: "<author>  opened this  <date>", the
+    /// description (or "No description."), and Reply, which starts a new comment quoting it.
+    fn opening(&self, h: &ItemHeader, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let head = format!(
+            "{}  {}  {}",
+            clean(&h.author.display),
+            msg::item_view::OPENED_THIS.get(),
+            when(&h.created_at)
+        );
+        h_flex()
+            .id("item-opening")
+            .debug_selector(|| "item-opening".into())
+            .items_start()
+            .gap(zpx(8.0))
+            .px(zpx(10.0))
+            .py(zpx(6.0))
             .border_b_1()
             .border_color(skin.border)
-            .when_some(self.request.as_ref(), |d, pr| {
-                d.child(
-                    div()
-                        .text_xs()
-                        .text_color(skin.muted)
-                        .child(SharedString::from(format!(
-                            "{} \u{2192} {}  {}",
-                            pr.source_branch,
-                            pr.target_branch,
-                            checks_word(pr.checks).unwrap_or("")
-                        ))),
-                )
-            })
-            .child(div().pt(zpx(4.0)).child(if h.body.text.trim().is_empty() {
-                div()
-                    .text_sm()
-                    .text_color(skin.muted)
-                    .child(msg::item_view::NO_DESCRIPTION.get())
-                    .into_any_element()
-            } else {
-                crate::util::select_text::conversation(div())
+            .bg(skin.selection)
+            .child(
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .gap(zpx(4.0))
                     .child(
-                        TextView::markdown("item-description", h.body.text.clone())
-                            .selectable(true),
+                        div()
+                            .text_xs()
+                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .text_color(skin.muted)
+                            .child(SharedString::from(head)),
                     )
-                    .into_any_element()
-            }))
+                    .child(if h.body.text.trim().is_empty() {
+                        div()
+                            .text_sm()
+                            .italic()
+                            .text_color(skin.muted)
+                            .child(msg::item_view::NO_DESCRIPTION.get())
+                            .into_any_element()
+                    } else {
+                        crate::util::select_text::conversation(div())
+                            .child(
+                                TextView::markdown("item-description", h.body.text.clone())
+                                    .selectable(true),
+                            )
+                            .into_any_element()
+                    }),
+            )
+            .child(
+                button(
+                    "item-opening-reply",
+                    msg::conversation_ui::BTN_REPLY.get().to_string(),
+                    skin,
+                )
+                .debug_selector(|| "item-opening-reply".into())
+                .on_click(cx.listener(|this, _, window, cx| this.reply_to_opening(window, cx))),
+            )
             .into_any_element()
     }
 
@@ -626,7 +669,9 @@ impl ItemView {
                     .track_scroll(&self.scroll)
                     .overflow_y_scroll()
                     .size_full();
-                col = col.child(self.header(&page.header, skin));
+                col = col.children(self.header(skin));
+                let opening = page.header.clone();
+                col = col.child(self.opening(&opening, skin, cx));
                 if let Some(cursor) = page.older.as_ref() {
                     let _ = cursor;
                     let label = match page.total_hint {

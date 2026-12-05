@@ -1169,6 +1169,20 @@ impl Render for Workspace {
         let log_badge = (self.column_state(window, cx) != ColumnState::Graph)
             .then(|| crate::commands::nav_badges::char_for(NavTarget::Log, cx))
             .flatten();
+        // An issue or a request's conversation takes the whole window, as the terminal UI's item view does:
+        // no side panes, no toolbar.
+        let full_window = self.center == Center::Item && self.item.is_some();
+        let (center, full_centre) = if full_window {
+            let whole = div()
+                .debug_selector(|| "pane-centre".into())
+                .size_full()
+                .p(zpx(4.0))
+                .child(center)
+                .into_any_element();
+            (div().into_any_element(), Some(whole))
+        } else {
+            (center, None)
+        };
         let (left_range, right_range) = self.side_ranges(&layout, window, cx);
         let mut panes = h_resizable("gp-panes")
             .with_state(&self.panes)
@@ -1240,7 +1254,9 @@ impl Render for Workspace {
             .child({
                 // The hidden side panes leave their restore strips at the window's edges.
                 let (left, right) = (self.refs_strip(cx), self.status_strip(cx));
-                if left.is_none() && right.is_none() {
+                if let Some(full) = full_centre {
+                    full
+                } else if left.is_none() && right.is_none() {
                     panes.into_any_element()
                 } else {
                     div()
@@ -1254,6 +1270,7 @@ impl Render for Workspace {
             })
             .child(self.drag_watch(cx));
         let (row_top, row_bottom, column) = match edge {
+            _ if full_window => (None, None, None),
             gitpoulpi_config::ToolbarPosition::Top => (Some(toolbar), None, None),
             gitpoulpi_config::ToolbarPosition::Bottom => (None, Some(toolbar), None),
             _ => (None, None, Some(toolbar)),

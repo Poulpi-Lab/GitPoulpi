@@ -289,3 +289,77 @@ fn push_for_review_is_for_gerrit_and_the_pick_pushes_head_to_the_review_ref(
         hosting_common::refs::remote_has(&repo, "refs/for/main")
     });
 }
+
+fn drawn(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &'static str) -> bool {
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+    gpui_kit::VisualTestContext::from_window(window, cx)
+        .debug_bounds(sel)
+        .is_some()
+}
+
+#[gpui_kit::test]
+fn a_note_s_conversation_takes_the_window_with_its_opening_entry_and_reply(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let mut host = Host::new();
+    let v = vault(&mut host);
+    let (window, ws) = open_local(cx, &repo, &host, &v);
+    focus_sections(cx, window, &ws);
+    select_item(cx, &ws, "#10");
+    key(cx, window, "enter");
+    wait_until(cx, "the conversation", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.item().is_some_and(|v| {
+                *v.read(cx).phase() == gitpoulpi_desktop::panels::item::Phase::Ready
+            })
+        })
+    });
+    // The terminal UI's item view: the whole window, no Refs, no right pane, no toolbar.
+    assert!(!drawn(cx, window, "pane-refs"), "the Refs pane is hidden");
+    assert!(!drawn(cx, window, "pane-right"), "the right pane is hidden");
+    // The description is the timeline's first entry, with its Reply.
+    assert!(drawn(cx, window, "item-opening"));
+    let at = gpui_kit::VisualTestContext::from_window(window, cx)
+        .debug_bounds("item-opening-reply")
+        .expect("Reply on the opening entry")
+        .center();
+    let mut vcx = gpui_kit::VisualTestContext::from_window(window, cx);
+    let m = gpui_kit::Modifiers::default();
+    vcx.simulate_mouse_move(at, None, m);
+    vcx.simulate_event(gpui_kit::MouseDownEvent {
+        position: at,
+        modifiers: m,
+        button: gpui_kit::MouseButton::Left,
+        click_count: 1,
+        first_mouse: false,
+    });
+    vcx.simulate_event(gpui_kit::MouseUpEvent {
+        position: at,
+        modifiers: m,
+        button: gpui_kit::MouseButton::Left,
+        click_count: 1,
+    });
+    cx.run_until_parked();
+    let (text, body) = ws.read_with(cx, |ws, cx| {
+        let v = ws.item().unwrap().read(cx);
+        (
+            v.composer_text(cx),
+            v.page()
+                .map(|p| p.header.body.text.clone())
+                .unwrap_or_default(),
+        )
+    });
+    let first = body.lines().next().unwrap_or_default();
+    assert!(
+        text.starts_with(&format!("> {first}")),
+        "Reply quotes the description: {text:?}"
+    );
+}

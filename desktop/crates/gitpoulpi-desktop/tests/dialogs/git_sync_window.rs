@@ -126,7 +126,9 @@ fn push_to_remote_asks_which_remote_and_pushes_there(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn a_force_push_asks_first_and_only_a_yes_overwrites_the_remote(cx: &mut TestAppContext) {
+fn a_force_push_asks_first_and_enter_confirms_as_the_terminal_uis_confirm_box(
+    cx: &mut TestAppContext,
+) {
     let repo = repo();
     let (window, _ws) = open(cx, &repo);
     // Rewrite the pushed tip: a plain push would be refused.
@@ -134,9 +136,7 @@ fn a_force_push_asks_first_and_only_a_yes_overwrites_the_remote(cx: &mut TestApp
     let remote_before = remote_tip(&repo, "main");
     run(cx, window, "palette.force_push_with_lease");
     wait_until(cx, "the question", |cx| dialog_open(cx, window));
-    // No answer is highlighted: Enter answers nothing.
-    press(cx, window, "enter");
-    assert!(dialog_open(cx, window));
+    // The terminal UI's Confirm box: Cancel pushes nothing, Enter (or y) force pushes.
     answer(cx, window, 1);
     cx.run_until_parked();
     std::thread::sleep(std::time::Duration::from_millis(300));
@@ -148,7 +148,7 @@ fn a_force_push_asks_first_and_only_a_yes_overwrites_the_remote(cx: &mut TestApp
     );
     run(cx, window, "palette.force_push_with_lease");
     wait_until(cx, "the question", |cx| dialog_open(cx, window));
-    answer(cx, window, 0);
+    press(cx, window, "enter");
     wait_until(cx, "force pushed", |_| {
         remote_tip(&repo, "main") == local_tip(&repo, "main")
     });

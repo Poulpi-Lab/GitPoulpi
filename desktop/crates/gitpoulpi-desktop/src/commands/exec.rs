@@ -100,6 +100,22 @@ pub fn run(command: Command, window: &mut Window, cx: &mut App) -> Outcome {
     }
 }
 
+/// [`run`] once the event being handled is over. A click handler made with `cx.listener` runs inside its
+/// entity's update, and most commands read the window state (every pane, the right column included), so
+/// running one there panics on a double lease: such a handler calls this instead.
+pub fn run_later(command: Command, window: &mut Window, cx: &mut App) {
+    window.defer(cx, move |window, cx| {
+        run(command, window, cx);
+    });
+}
+
+/// [`run_id`] once the event being handled is over (see [`run_later`]).
+pub fn run_id_later(id: &'static str, window: &mut Window, cx: &mut App) {
+    window.defer(cx, move |window, cx| {
+        run_id(id, window, cx);
+    });
+}
+
 /// Runs `f` on the main window's workspace.
 pub(super) fn with_workspace(
     window: &mut Window,

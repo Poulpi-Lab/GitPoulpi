@@ -560,6 +560,15 @@ impl Workspace {
             if !disabled {
                 b = b.hover(move |x| x.bg(button_hover));
             }
+            // The Push button's place: the link's questions open their menu at it.
+            if id == "tb-push" {
+                let probe = self.push_bounds.clone();
+                b = b.relative().child(
+                    gpui_kit::canvas(move |bounds, _, _| probe.set(bounds), |_, _, _, _| {})
+                        .absolute()
+                        .size_full(),
+                );
+            }
             // A dimmed button still answers: the command says why it cannot (the terminal UI's rule).
             b = b.on_click(move |_, window, cx| {
                 commands::run_id(toolbar_command(id), window, cx);

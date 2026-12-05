@@ -357,3 +357,36 @@ pub fn dirty(repo: &FixtureRepo) {
 pub fn stashes(repo: &FixtureRepo) -> usize {
     repo.git(&["stash", "list"]).lines().count()
 }
+
+/// The open question menu of the link (the auto-stash or the diverged push): its caption and its rows.
+pub fn question_menu(
+    cx: &mut TestAppContext,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+) -> Option<(String, Vec<String>)> {
+    ws.read_with(cx, |ws, cx| {
+        ws.ref_menu().map(|m| {
+            let m = m.read(cx);
+            (m.title().unwrap_or("").to_string(), m.labels())
+        })
+    })
+}
+
+/// Clicks the row of the open question menu whose label ends with `label`, where it was drawn.
+pub fn click_question_row(
+    cx: &mut TestAppContext,
+    window: gpui_kit::AnyWindowHandle,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    label: &str,
+) {
+    let (_, rows) = question_menu(cx, ws).expect("the question menu is open");
+    let ix = rows
+        .iter()
+        .position(|l| l.ends_with(label))
+        .unwrap_or_else(|| panic!("no row {label:?} in {rows:?}"));
+    frames(cx, window, 3);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let sel: &'static str = Box::leak(format!("question-row-{ix}").into_boxed_str());
+    let at = v.debug_bounds(sel).expect("the row was drawn").center();
+    v.simulate_click(at, gpui_kit::Modifiers::default());
+    v.run_until_parked();
+}

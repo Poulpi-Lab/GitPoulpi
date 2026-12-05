@@ -169,6 +169,12 @@ pub struct Workspace {
     pub(super) strip_room: std::rc::Rc<std::cell::Cell<f32>>,
     /// The rows of the toolbar arrow menu the `...` menu last offered (`RefOp::TransferRow` picks one).
     pub(super) pending_transfer: Vec<transfer_menu::Act>,
+    /// The ticket a question menu of the link holds (`autostash.rs`), and the refused operation its
+    /// auto-stash answers send again.
+    pub(super) question_ticket: Option<gitpoulpi_link::Ticket>,
+    pub(super) pending_autostash: Option<gitpoulpi_link::Action>,
+    /// Where the toolbar's Push button was drawn: the question menus open at it.
+    pub(super) push_bounds: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     /// A drop on a multi-ref Log row whose target is being picked (`RefOp::DropPick` picks one).
     pub(super) pending_drop_pick: Option<ref_menu_host::DropPick>,
     /// What the worktree, remote, LFS and file commands remember (`workspace/repo.rs`).
@@ -510,6 +516,9 @@ impl Workspace {
             toolbar_room: Default::default(),
             strip_room: Default::default(),
             pending_transfer: Vec::new(),
+            question_ticket: None,
+            pending_autostash: None,
+            push_bounds: Default::default(),
             pending_drop_pick: None,
             repo: Default::default(),
             summary: None,

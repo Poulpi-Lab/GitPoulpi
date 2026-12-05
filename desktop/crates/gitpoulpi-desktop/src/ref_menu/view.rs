@@ -64,6 +64,9 @@ pub struct RefMenu {
     hovered: Option<usize>,
     drawn:
         std::rc::Rc<std::cell::RefCell<std::collections::HashMap<usize, gpui_kit::Bounds<Pixels>>>>,
+    /// The rows scroll when the window is too short for them all: the arrows keep the cursor in view and a
+    /// scrollbar shows there is more.
+    scroll: gpui_kit::ScrollHandle,
 }
 
 impl RefMenu {
@@ -83,6 +86,7 @@ impl RefMenu {
             selectors: None,
             hovered: None,
             drawn: Default::default(),
+            scroll: gpui_kit::ScrollHandle::new(),
         }
     }
 
@@ -237,6 +241,7 @@ impl RefMenu {
         if let Some(s) = self.selected.last_mut() {
             *s = at;
         }
+        self.scroll.scroll_to_item(at);
         cx.notify();
     }
 
@@ -373,6 +378,9 @@ impl Render for RefMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.reshaped = false;
         let skin = cx.global::<Skin>().clone();
+        // Every row fits when the window has room (the terminal UI's menus take the screen's height); a
+        // shorter window scrolls them: the window less the margins and the caption.
+        let room = (window.viewport_size().height - zpx(16.0) - zpx(40.0)).max(zpx(80.0));
         let me = cx.entity().downgrade();
         let selected = self.selected();
         let named = self.selectors;
@@ -497,7 +505,22 @@ impl Render for RefMenu {
                         .debug_selector(|| "ref-menu-caption".to_string()),
                 )
             })
-            .children(rows)
+            .child(
+                div()
+                    .relative()
+                    .child(
+                        v_flex()
+                            .id("ref-menu-rows")
+                            .debug_selector(|| "ref-menu-rows".to_string())
+                            .max_h(room)
+                            .overflow_y_scroll()
+                            .track_scroll(&self.scroll)
+                            .children(rows),
+                    )
+                    .child(gpui_kit::component::scroll::Scrollbar::vertical(
+                        &self.scroll,
+                    )),
+            )
     }
 }
 

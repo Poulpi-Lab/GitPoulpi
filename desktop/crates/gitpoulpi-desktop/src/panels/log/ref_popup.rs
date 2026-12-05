@@ -98,10 +98,12 @@ impl LogPanel {
             .unwrap_or_default()
     }
 
-    /// A click on a commit's `+N` chip: opens the popup there, or closes it when it is that commit's.
+    /// A click on a commit's `+N` chip at `pressed` (the pointer): opens the popup at `at`, or closes it when
+    /// it is that commit's.
     pub fn toggle_ref_popup(
         &mut self,
         commit: Oid,
+        pressed: Point<Pixels>,
         at: Point<Pixels>,
         lane: Option<Hsla>,
         cx: &mut Context<Self>,
@@ -109,10 +111,11 @@ impl LogPanel {
         if self.ref_popup.as_ref().is_some_and(|p| p.commit == commit) {
             return self.close_ref_popup(cx);
         }
-        // The press that began this click already closed the popup (a press outside it): that was the
-        // chip's own click, a toggle.
-        if self.ref_popup_closed.take().is_some_and(|(c, at)| {
-            c == commit && at.elapsed() < std::time::Duration::from_millis(400)
+        // The press that began this click already closed the popup (a press outside it, on this chip):
+        // that was the chip's own click, a toggle. Matched by place, not by time, so a slow click counts.
+        if self.ref_popup_closed.take().is_some_and(|(c, down)| {
+            let (dx, dy) = (f32::from(down.x - pressed.x), f32::from(down.y - pressed.y));
+            c == commit && dx.abs() <= 4.0 && dy.abs() <= 4.0
         }) {
             return;
         }
@@ -317,12 +320,10 @@ impl LogPanel {
             .border_color(skin.border)
             .bg(skin.side_bg)
             .shadow_md()
-            .on_mouse_down_out(move |_, _, cx| {
+            .on_mouse_down_out(move |e, _, cx| {
+                let down = e.position;
                 let _ = me.update(cx, |this, cx| {
-                    this.ref_popup_closed = this
-                        .ref_popup
-                        .as_ref()
-                        .map(|p| (p.commit, std::time::Instant::now()));
+                    this.ref_popup_closed = this.ref_popup.as_ref().map(|p| (p.commit, down));
                     this.close_ref_popup(cx)
                 });
             })

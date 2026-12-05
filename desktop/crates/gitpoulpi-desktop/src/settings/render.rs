@@ -288,6 +288,30 @@ impl SettingsView {
         shell.into_any_element()
     }
 
+    /// What an empty field means, over it in the accent colour while it does not have the keyboard. It
+    /// has no hitbox: a click goes to the field under it.
+    fn blank_text(&self, key: &str, item: &Item, skin: &Skin) -> Option<AnyElement> {
+        if !self.blank_inputs.contains(key) {
+            return None;
+        }
+        let text = super::view::empty_text(&item.row);
+        Some(
+            div()
+                .debug_selector(|| "set-blank".into())
+                .absolute()
+                .top_0()
+                .left_0()
+                .h_full()
+                .pl(zpx(11.0))
+                .flex()
+                .items_center()
+                .text_sm()
+                .text_color(skin.accent)
+                .child(SharedString::from(text))
+                .into_any_element(),
+        )
+    }
+
     fn control(
         &self,
         ix: usize,
@@ -378,10 +402,12 @@ impl SettingsView {
                         h_flex()
                             .child(
                                 div()
+                                    .relative()
                                     .w(cells(room.saturating_sub(arrow)))
                                     .h(zpx(22.0))
                                     .bg(skin.input_bg)
-                                    .child(Input::new(input).appearance(false).bordered(false)),
+                                    .child(Input::new(input).appearance(false).bordered(false))
+                                    .children(self.blank_text(&key, item, skin)),
                             )
                             .child(self.dropdown_band(ix, &key, String::new(), arrow, skin, me))
                             .into_any_element()
@@ -444,10 +470,12 @@ impl SettingsView {
                     room
                 };
                 div()
+                    .relative()
                     .w(cells(wide))
                     .h(zpx(22.0))
                     .bg(skin.input_bg)
                     .child(Input::new(input).appearance(false).bordered(false))
+                    .children(self.blank_text(&key, item, skin))
                     .into_any_element()
             }
             Control::Quantity { unit, units, .. } => {
@@ -688,6 +716,16 @@ fn muted(text: String, skin: &Skin) -> AnyElement {
 impl Render for SettingsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.refresh_if_stale(window, cx);
+        use gpui_kit::Focusable as _;
+        self.blank_inputs = self
+            .inputs
+            .iter()
+            .filter(|(_, input)| {
+                let i = input.read(cx);
+                i.value().is_empty() && !i.focus_handle(cx).is_focused(window)
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let vis = self.visible();

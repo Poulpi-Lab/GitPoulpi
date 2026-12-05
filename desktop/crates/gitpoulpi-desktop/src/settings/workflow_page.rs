@@ -73,7 +73,11 @@ pub fn build(extras: &Extras, config: &Config) -> Option<Built> {
     let mut draft = state.draft.borrow_mut();
     draft.normalise(&cx);
     Some(Built {
-        general: draft.general_rows(&cx),
+        general: draft
+            .general_rows(&cx)
+            .into_iter()
+            .map(without_hooks_line)
+            .collect(),
         pane: ListPane {
             kind: ListKind::Workflow,
             spec: draft.list_spec(&cx),
@@ -82,6 +86,17 @@ pub fn build(extras: &Extras, config: &Config) -> Option<Built> {
         },
         detail: draft.item_rows(&cx),
     })
+}
+
+/// The line under the Hooks heading stays blank, as the terminal UI draws that page (its text is said by the
+/// hook editor, which shows it while editing).
+fn without_hooks_line(mut row: Row) -> Row {
+    if row.label.is_empty()
+        && matches!(&row.control, Control::Info(text) if text == t::HOOKS_WARNING.get())
+    {
+        row.control = Control::Info(String::new());
+    }
+    row
 }
 
 impl SettingsView {

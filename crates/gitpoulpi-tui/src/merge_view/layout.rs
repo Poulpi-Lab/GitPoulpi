@@ -62,28 +62,11 @@ pub(crate) mod tests_override {
 /// A terminal shorter than this is "compact": `z` toggles between "top
 /// only" and "Output only" instead of cycling the Output's height.
 pub(crate) const COMPACT_BELOW_ROWS: u16 = 24;
-/// Below this the view shows a notice and nothing else.
-pub(crate) const MIN_COLS: u16 = 40;
-pub(crate) const MIN_ROWS: u16 = 14;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Mode {
-    /// A / B (and Base) side by side over the Output.
-    Wide,
-    /// One side at a time behind a tab strip, over the Output.
-    Narrow,
-    /// Too small for either: a notice.
-    TooSmall,
-}
+/// The layout for the size (shared: `gitpoulpi_app::merge_view::mode`).
+pub(crate) use gitpoulpi_app::merge_view::mode::Mode;
 
 pub(crate) fn choose_mode(area: Rect) -> Mode {
-    if area.width < MIN_COLS || area.height < MIN_ROWS {
-        Mode::TooSmall
-    } else if area.width >= side_by_side_min() {
-        Mode::Wide
-    } else {
-        Mode::Narrow
-    }
+    gitpoulpi_app::merge_view::mode::choose(area.width, area.height, side_by_side_min())
 }
 
 /// The share of the body the Output takes (`z` cycles it), or one half

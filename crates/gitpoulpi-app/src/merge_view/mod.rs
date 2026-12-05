@@ -5,4 +5,5 @@
 //! frontend; the palette vocabulary (`MergeCmd`, `MergePane`) is
 //! `palette::vocab::merge_view`.
 
+pub mod mode;
 pub mod model;

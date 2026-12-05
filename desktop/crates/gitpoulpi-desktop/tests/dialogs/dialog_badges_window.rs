@@ -87,6 +87,8 @@ fn a_badge_presses_the_forms_fields_and_buttons_and_the_questions_answers(cx: &m
     let repo = repo();
     let (window, _ws) = open(cx, &repo);
     roomy(cx, window);
+    // The name box (the inline one needs the Ref column).
+    run(cx, window, "palette.toggle_column_ref");
     run(cx, window, "git_prefix.new_tag");
     wait_until(cx, "the form", |cx| dialog_open(cx, window));
     cx.simulate_input(window, "v2");

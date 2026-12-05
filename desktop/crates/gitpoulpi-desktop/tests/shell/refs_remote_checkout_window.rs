@@ -202,11 +202,12 @@ fn up_to_date_is_the_plain_checkout_and_the_keyboard_routes_do_the_same(cx: &mut
     let (window, ws) = open(cx, &repo);
     // Up to date: the plain checkout of the local branch, with the plain status line.
     double_click(cx, window, &ws, remote("origin/topic"));
-    wait_until(cx, "the checkout", |_| head(&repo) == "topic");
+    // Said as it starts (a refresh a few seconds later ends the line, as in the terminal UI).
     assert_eq!(
         notice(cx, &ws),
         g::checking_out_tracks("topic", "origin/topic")
     );
+    wait_until(cx, "the checkout", |_| head(&repo) == "topic");
     // Already on it, nothing to move: it says so (once the sidebar knows it).
     wait_until(cx, "the sidebar on topic", |cx| {
         shown_head(cx, &ws).as_deref() == Some("topic")

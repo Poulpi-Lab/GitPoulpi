@@ -269,3 +269,112 @@ fn the_column_chooser_is_a_small_checklist_in_the_middle_of_the_log(cx: &mut Tes
     click_at(cx, &mut win, cross, NO_MODS);
     assert!(!chooser_open(cx, &win));
 }
+
+fn inline_open(cx: &mut TestAppContext, win: &Win) -> bool {
+    win.ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).inline_name_open())
+}
+
+fn inline_error(cx: &mut TestAppContext, win: &Win) -> Option<String> {
+    win.ws.read_with(cx, |ws, cx| {
+        ws.log.read(cx).inline_name_error().map(str::to_string)
+    })
+}
+
+fn head_branch(win: &Win) -> String {
+    win.repo
+        .git(&["branch", "--show-current"])
+        .trim()
+        .to_string()
+}
+
+#[gpui_kit::test]
+fn the_toolbars_branch_and_tag_are_named_inline_on_the_head_row(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx, small_repo(), 3);
+    let head_row = win
+        .ws
+        .read_with(cx, |ws, cx| {
+            let log = ws.log.read(cx);
+            log.row_of(oid_of(&win.repo, "HEAD"))
+        })
+        .unwrap();
+    // The toolbar's Branch button: no dialog, a box in the Ref column of HEAD's row.
+    click_on(cx, &mut win, "tb-branch");
+    assert!(inline_open(cx, &win));
+    assert!(!commit_ops_common::dialog_open(cx, win.window), "no modal");
+    let field = bounds(&mut win, "log-inline-name");
+    let row = bounds(&mut win, &format!("log-row-{head_row}"));
+    let head = bounds(&mut win, "log-head-0");
+    assert!(
+        field.origin.y >= row.origin.y && field.origin.y < row.origin.y + row.size.height,
+        "on HEAD's row: {field:?} in {row:?}"
+    );
+    assert!(
+        (f32::from(field.origin.x) - f32::from(head.origin.x)).abs() < 2.0,
+        "in the Ref column"
+    );
+    assert_eq!(
+        mode_hint(cx, &win),
+        Some(
+            gitpoulpi_i18n::msg::footer::CONFIRM_HINT
+                .get()
+                .trim()
+                .to_string()
+        )
+    );
+    // A name that exists is refused on the row, the box stays.
+    win.v.simulate_input("main");
+    press_key(cx, &mut win, "enter");
+    assert!(inline_open(cx, &win));
+    assert!(inline_error(cx, &win).is_some());
+    assert!(on_screen(&mut win, &format!("log-inline-error-{head_row}")));
+    // Esc leaves; nothing was created.
+    press_key(cx, &mut win, "escape");
+    assert!(!inline_open(cx, &win));
+    // Again with a new name: created and checked out, as the terminal UI's Enter does.
+    click_on(cx, &mut win, "tb-branch");
+    win.v.simulate_input("audit-br");
+    press_key(cx, &mut win, "enter");
+    assert!(!inline_open(cx, &win));
+    let w = win.repo.root().to_path_buf();
+    commit_ops_common::wait_until(cx, "the branch checked out", |_| {
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(&w)
+            .args(["branch", "--show-current"])
+            .output()
+            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == "audit-br")
+    });
+    // The Tag button: the same box, a lightweight tag at HEAD.
+    redraw(cx, &mut win);
+    click_on(cx, &mut win, "tb-tag");
+    assert!(inline_open(cx, &win));
+    win.v.simulate_input("v9");
+    press_key(cx, &mut win, "enter");
+    commit_ops_common::wait_until(cx, "the tag", |_| {
+        std::process::Command::new("git")
+            .arg("-C")
+            .arg(&w)
+            .args(["cat-file", "-t", "refs/tags/v9"])
+            .output()
+            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == "commit")
+    });
+    assert_eq!(head_branch(&win), "audit-br");
+}
+
+#[gpui_kit::test]
+fn without_a_ref_column_the_name_box_takes_over(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx, small_repo(), 3);
+    commit_ops_common::run(cx, win.window, "palette.toggle_column_ref");
+    redraw(cx, &mut win);
+    click_on(cx, &mut win, "tb-branch");
+    assert!(!inline_open(cx, &win));
+    assert!(
+        commit_ops_common::dialog_open(cx, win.window),
+        "the name box"
+    );
+}
+
+fn oid_of(repo: &FixtureRepo, rev: &str) -> gitpoulpi_core::domain::Oid {
+    gitpoulpi_core::domain::Oid::from_hex(repo.git(&["rev-parse", rev]).trim()).unwrap()
+}

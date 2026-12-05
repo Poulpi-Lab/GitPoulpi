@@ -263,6 +263,15 @@ impl Workspace {
                 },
             ),
             cx.subscribe_in(&log, window, |this, _, ev: &LogEvent, window, cx| {
+                if let LogEvent::NameRef {
+                    kind,
+                    at,
+                    at_commit,
+                    name,
+                } = ev
+                {
+                    this.name_ref_inline(*kind, *at, *at_commit, name, window, cx);
+                }
                 this.on_log_event(ev, cx);
                 if let LogEvent::Selected(Selection::Commit(node)) = ev {
                     this.follow_column(node.id, window, cx);
@@ -582,6 +591,8 @@ impl Workspace {
                 self.right.update(cx, |r, cx| r.show_compare(spec, cx));
             }
             LogEvent::Say(text) => self.say(text.clone(), cx),
+            // Handled with the window (`name_ref_inline`).
+            LogEvent::NameRef { .. } => {}
             LogEvent::Loaded(s) => {
                 let status = s.status.clone();
                 let branch = s.branch.clone();
@@ -669,6 +680,11 @@ impl Workspace {
     pub(crate) fn focus_log(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_log(cx);
         self.log.read(cx).focus_handle(cx).focus(window, cx);
+    }
+
+    /// The Log is what the centre shows.
+    pub(crate) fn log_in_centre(&self) -> bool {
+        self.center == Center::Log
     }
 
     /// The open diff replaces the Log in the centre.

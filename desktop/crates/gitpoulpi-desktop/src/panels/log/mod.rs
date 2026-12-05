@@ -18,6 +18,7 @@ mod columns;
 pub mod compare;
 mod data;
 mod history;
+pub mod inline_name;
 mod lit;
 mod load;
 pub mod menu;
@@ -93,6 +94,7 @@ const KEYS_OUTSIDE_TEXT: &str = "GpLog && !Input";
 pub fn init(cx: &mut App) {
     menu::init(cx);
     chooser::init(cx);
+    inline_name::init(cx);
     cx.bind_keys([
         KeyBinding::new("up", RowUp, Some(CONTEXT)),
         KeyBinding::new("down", RowDown, Some(CONTEXT)),
@@ -131,6 +133,13 @@ pub enum LogEvent {
     Loaded(Summary),
     /// A line for the status line (what an operation started, why it did nothing).
     Say(String),
+    /// Enter in the inline name box: the name to check and create (`inline_name.rs`).
+    NameRef {
+        kind: inline_name::NameKind,
+        at: Oid,
+        at_commit: bool,
+        name: String,
+    },
 }
 
 pub struct LogPanel {
@@ -194,6 +203,8 @@ pub struct LogPanel {
     chooser: Option<chooser::Chooser>,
     /// The chooser's target and cursor across a box flip (the chooser opens again where it was).
     chooser_kept: Option<(Option<order::LogColumn>, usize)>,
+    /// The inline name box, while a new branch or tag is named in the Ref column (`inline_name.rs`).
+    inline_name: Option<inline_name::InlineName>,
 }
 
 /// The status line's commit count: `500 commits`, `500 / 48213` or `500 / ...` while it is counted.
@@ -262,6 +273,7 @@ impl LogPanel {
             search,
             chooser: None,
             chooser_kept: None,
+            inline_name: None,
             authors: authors::load(&root),
             focus: cx.focus_handle(),
             remotes: Vec::new(),
@@ -668,6 +680,7 @@ impl LogPanel {
             avatars: avatar::placement(crate::prefs::PrefsStore::get(cx).ui()),
             avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
             pictures: self.sync_pictures(cx),
+            inline: self.inline_cell(),
             in_column,
         }
     }

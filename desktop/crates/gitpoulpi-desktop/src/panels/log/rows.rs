@@ -62,6 +62,8 @@ pub(super) struct RowsContext {
     pub pictures: Arc<super::pictures::Pictures>,
     /// The rows are the commit column's: their menu adds the column's rows.
     pub in_column: Option<gpui_kit::FocusHandle>,
+    /// The inline name box (a new branch or tag), on its commit's row.
+    pub inline: Option<super::inline_name::InlineCell>,
 }
 
 /// The cells of one row that differ by kind.
@@ -333,15 +335,96 @@ impl RowsContext {
             .into_any_element(),
             None => cells.message.into_any_element(),
         };
-        let mut parts: [Option<gpui_kit::AnyElement>; 7] = [
-            Some(
-                cells
-                    .ref_cell
+        // The inline name box takes the Ref cell of its row (over the pills), and its refusal the message.
+        let inline = self
+            .inline
+            .as_ref()
+            .filter(|c| c.row == ix && self.in_column.is_none());
+        // The refusal is said from the Message column to the row's end (`inline_error_rect`).
+        let refusal = inline.and_then(|c| c.error.clone()).map(|why| {
+            let before: f32 = self
+                .order
+                .iter()
+                .take_while(|c| **c != LogColumn::Message)
+                .map(|c| match c {
+                    LogColumn::Ref => l.ref_w,
+                    LogColumn::Graph => l.graph_w,
+                    LogColumn::Author => l.author_w,
+                    LogColumn::Date => l.date_w,
+                    LogColumn::Sha => l.sha_w,
+                    LogColumn::Changes => crate::zoom::scale(super::columns::CHANGES_W),
+                    LogColumn::Message => 0.0,
+                })
+                .sum();
+            div()
+                .debug_selector(move || format!("log-inline-error-{ix}"))
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .left(px(before))
+                .right_0()
+                .px_2()
+                .flex()
+                .items_center()
+                .bg(skin.bg)
+                .text_color(skin.danger)
+                .truncate()
+                .child(why)
+        });
+        let ref_cell = match inline {
+            Some(c) => {
+                use gpui_kit::component::input::Input;
+                use gpui_kit::component::Sizable as _;
+                let (me_ok, me_esc) = (self.me.clone(), self.me.clone());
+                h_flex()
+                    .id(("log-inline-name", ix))
+                    .debug_selector(|| "log-inline-name".into())
+                    .key_context(super::inline_name::CONTEXT)
                     .w(px(l.ref_w))
                     .flex_none()
                     .h_full()
-                    .into_any_element(),
-            ),
+                    .px(zpx(2.0))
+                    .items_center()
+                    .on_action(move |_: &super::inline_name::InlineConfirm, _, cx| {
+                        let _ = me_ok.update(cx, |this, cx| this.confirm_inline_name(cx));
+                    })
+                    .on_action(move |_: &super::inline_name::InlineCancel, window, cx| {
+                        let _ = me_esc.update(cx, |this, cx| this.end_inline_name(window, cx));
+                    })
+                    // A click in the box is the field's, not the row's.
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .h(zpx(20.0))
+                            .flex()
+                            .items_center()
+                            .bg(skin.input_bg)
+                            .border_1()
+                            .border_color(if c.error.is_some() {
+                                skin.danger
+                            } else {
+                                skin.border_focused
+                            })
+                            .child(
+                                Input::new(&c.input)
+                                    .xsmall()
+                                    .appearance(false)
+                                    .bordered(false),
+                            ),
+                    )
+                    .into_any_element()
+            }
+            None => cells
+                .ref_cell
+                .w(px(l.ref_w))
+                .flex_none()
+                .h_full()
+                .into_any_element(),
+        };
+        let mut parts: [Option<gpui_kit::AnyElement>; 7] = [
+            Some(ref_cell),
             Some(graph_cell.into_any_element()),
             Some(message_cell),
             Some(match cells.who.as_ref().filter(|_| in_author) {
@@ -455,6 +538,7 @@ impl RowsContext {
                 },
             )
             .children(ordered)
+            .when_some(refusal, |d, r| d.relative().child(r))
             .into_any_element()
     }
 

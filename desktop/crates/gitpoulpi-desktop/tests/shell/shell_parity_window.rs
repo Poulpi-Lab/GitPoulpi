@@ -153,9 +153,14 @@ fn the_toolbar_is_the_terminal_uis_buttons_in_order_with_split_arrows(cx: &mut T
     assert!(!dialog_open(cx, w.window), "the Pull arrow opens a menu");
     assert!(bounds(cx, w.window, "tb-pull-row-0").is_some());
     press(cx, w.window, "escape");
-    // The Branch button opens the new-branch form.
+    // The Branch button names the branch inline in the Log (no form), as the terminal UI does.
     click(cx, w.window, "tb-branch");
-    assert!(dialog_open(cx, w.window), "Branch opens its form");
+    assert!(!dialog_open(cx, w.window), "no form");
+    assert!(
+        w.ws(cx, 0)
+            .read_with(cx, |ws, cx| ws.log.read(cx).inline_name_open()),
+        "Branch opens the inline box"
+    );
     press(cx, w.window, "escape");
 }
 

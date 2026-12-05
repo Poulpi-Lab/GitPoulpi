@@ -267,17 +267,17 @@ fn the_commit_menu_creates_a_branch_here_and_checks_out_through_the_shared_autos
         ws.log.update(cx, |l, cx| l.select_oid(topic_oid, cx))
     });
     run(cx, window, "palette.focus_log");
+    // Named inline on the commit's row, created there and checked out (the terminal UI's BranchCreate).
     run(cx, window, "palette.create_branch_at_selected_commit");
-    type_into(cx, window, 0, "from-topic");
-    form(cx).update(cx, |f, cx| f.set_check(1, false, cx));
-    submit(cx, window);
+    name_inline(cx, window, "from-topic");
     wait_until(cx, "the branch at the commit", |_| {
         has_branch(&repo, "from-topic")
             && repo.git(&["rev-parse", "from-topic"]) == repo.git(&["rev-parse", "topic"])
+            && head(&repo) == "from-topic"
     });
     undo(cx, window, &ws);
     wait_until(cx, "the branch undone", |_| {
-        !has_branch(&repo, "from-topic")
+        !has_branch(&repo, "from-topic") && head(&repo) == "main"
     });
 
     // A local edit of a file topic changed blocks the detached checkout: the same question as a ref's.

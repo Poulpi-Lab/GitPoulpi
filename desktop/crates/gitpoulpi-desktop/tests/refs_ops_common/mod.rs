@@ -218,6 +218,39 @@ pub fn submit(cx: &mut TestAppContext, window: AnyWindowHandle) {
     cx.run_until_parked();
 }
 
+/// Draws the window a few times: what was just opened is on screen (and its field can take the keyboard).
+pub fn draw_frames(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+}
+
+/// Types `text` into the Log's inline name box (a new branch or tag) and presses Enter.
+pub fn name_inline(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str) {
+    draw_frames(cx, window);
+    cx.simulate_input(window, text);
+    draw_frames(cx, window);
+    press(cx, window, "enter");
+    draw_frames(cx, window);
+}
+
+/// The inline name box is open in the Log.
+pub fn inline_open(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> bool {
+    ws.read_with(cx, |ws, cx| ws.log.read(cx).inline_name_open())
+}
+
+/// What the inline name box refused, if it did.
+pub fn inline_error(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Option<String> {
+    ws.read_with(cx, |ws, cx| {
+        ws.log.read(cx).inline_name_error().map(str::to_string)
+    })
+}
+
 pub fn form_error(cx: &mut TestAppContext) -> Option<String> {
     form(cx).read_with(cx, |f, _| f.error().map(str::to_string))
 }

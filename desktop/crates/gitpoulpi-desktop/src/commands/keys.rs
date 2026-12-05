@@ -369,6 +369,12 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
                 return;
             }
         }
+        if !ks.modifiers.control
+            && picker::segment_key(&ks.key, ks.modifiers.alt, ks.modifiers.shift, cx)
+        {
+            cx.stop_propagation();
+            return;
+        }
         if picker::navigate(&ks.key, ks.modifiers.control && !ks.modifiers.alt, cx) {
             cx.stop_propagation();
         }
@@ -426,7 +432,11 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         .iter()
         .any(|c| c.contains(crate::settings::CONTEXT))
     {
-        // Settings is open: its own keys (the page, the rows, the search field).
+        // Settings is open: its own keys (the page, the rows, the search field). A form drawn inside a
+        // page (the Integrations page's connect form) keeps its keys.
+        if event.context_stack.iter().any(|c| c.contains("GpForm")) {
+            return;
+        }
         if crate::settings::on_keystroke(event, window, cx) {
             cx.stop_propagation();
         }

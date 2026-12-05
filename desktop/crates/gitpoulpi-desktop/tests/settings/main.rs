@@ -43,6 +43,7 @@ mod settings_lists_window;
 mod settings_live_more_window;
 mod settings_live_window;
 mod settings_nav_window;
+mod settings_parity_batch_window;
 mod settings_reload_window;
 mod settings_repo_ai_window;
 mod settings_repo_auth_keys_window;

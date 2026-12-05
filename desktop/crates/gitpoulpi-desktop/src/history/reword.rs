@@ -792,30 +792,55 @@ fn ask_off_branch(
         Create,
         Cancel,
     }
+    // The terminal UI's guide (`guide_dialog::off_branch`): a column of buttons, each with its key, a
+    // digit for each branch, the first letter of the word for the others.
+    let key_of = |m: gitpoulpi_i18n::M| {
+        m.get()
+            .chars()
+            .next()
+            .and_then(|c| c.to_lowercase().next())
+            .unwrap_or(' ')
+    };
+    let keyed =
+        |label: &str, key: char| Choice::new(format!("{label} ({})", key.to_uppercase())).key(key);
     let mut answers: Vec<(Choice, Answer)> = shown
         .iter()
-        .map(|b| (Choice::new(m::checkout(b)), Answer::Checkout(b.clone())))
+        .enumerate()
+        .map(|(i, b)| {
+            let key = char::from_digit(i as u32 + 1, 10).unwrap_or('9');
+            (keyed(&m::checkout(b), key), Answer::Checkout(b.clone()))
+        })
         .collect();
     if shown.is_empty() {
-        answers.push((Choice::new(m::CREATE.get()), Answer::Create));
+        answers.push((
+            keyed(m::CREATE.get(), key_of(m::KEY_CREATE)),
+            Answer::Create,
+        ));
     }
     if cfg!(feature = "history-rewrite") {
-        answers.push((Choice::new(m::REWRITE.get()), Answer::Rewrite));
+        answers.push((
+            keyed(m::REWRITE.get(), key_of(m::KEY_REWRITE)),
+            Answer::Rewrite,
+        ));
     }
-    answers.push((Choice::new(msg::dialog::CANCEL.get()), Answer::Cancel));
+    answers.push((
+        keyed(msg::dialog::CANCEL.get(), key_of(m::KEY_CANCEL)),
+        Answer::Cancel,
+    ));
     let choices = answers.iter().map(|(c, _)| c.clone()).collect();
     let mut picks: Vec<Answer> = answers.into_iter().map(|(_, a)| a).collect();
-    dialogs::open(
+    dialogs::open_stacked(
         window,
         cx,
         Spec {
-            title: msg::menu_log::EDIT_MESSAGE.get().to_string(),
+            title: m::TITLE.get().to_string(),
             lines,
             choices,
-            hint: msg::footer::CONFIRM_HINT.get().trim().to_string(),
-            highlight_first: false,
+            hint: String::new(),
+            highlight_first: true,
             yes_no_keys: false,
         },
+        0,
         move |ix, cx| {
             let answer = picks.swap_remove(ix.min(picks.len().saturating_sub(1)));
             match answer {

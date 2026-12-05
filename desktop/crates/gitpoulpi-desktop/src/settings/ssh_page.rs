@@ -82,17 +82,16 @@ impl SettingsView {
             title: settings_general::FORGET_ALL_USERNAMES_AND_PASSWORDS
                 .get()
                 .to_string(),
-            lines: vec![settings_general::FORGET_ALL_USERNAMES_AND_PASSWORDS_HELP
-                .get()
-                .to_string()],
+            // The terminal UI's question of a destructive button: "<label>? This cannot be undone."
+            lines: vec![screen::confirm_action(
+                settings_general::FORGET_ALL_USERNAMES_AND_PASSWORDS.get(),
+            )],
             choices: vec![
                 Choice::new(screen::CANCEL.get()),
                 Choice::destructive(settings_general::FORGET_ALL_USERNAMES_AND_PASSWORDS.get()),
             ],
-            hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT
-                .get()
-                .to_string(),
-            highlight_first: false,
+            hint: String::new(),
+            highlight_first: true,
             yes_no_keys: false,
         };
         let me = cx.entity().downgrade();

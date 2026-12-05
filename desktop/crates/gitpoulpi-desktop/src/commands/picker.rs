@@ -56,6 +56,26 @@ pub fn navigate(key: &str, ctrl: bool, cx: &mut App) -> bool {
     true
 }
 
+/// The filter keys of a picker with filter buttons: Tab / Shift+Tab step, Alt+1..9 pick one. `true` when
+/// the key was taken.
+pub fn segment_key(key: &str, alt: bool, shift: bool, cx: &mut App) -> bool {
+    let Some(picker) = current(cx) else {
+        return false;
+    };
+    if picker.read(cx).segments.is_none() {
+        return false;
+    }
+    match (key, alt) {
+        ("tab", false) => picker.update(cx, |p, cx| p.step_segment(shift, cx)),
+        (digit, true) => match digit.parse::<usize>() {
+            Ok(n) if n >= 1 => picker.update(cx, |p, cx| p.set_segment(n - 1, cx)),
+            _ => return false,
+        },
+        _ => return false,
+    }
+    true
+}
+
 /// What a row does when chosen (after the picker closed).
 pub type RunFn = Rc<dyn Fn(&mut Window, &mut App)>;
 
@@ -89,6 +109,25 @@ pub const PALETTE_HEIGHT_PERCENT: f32 = 0.72;
 /// How many rows a page key jumps.
 const PAGE: usize = 10;
 
+/// A row of filter buttons under the field (the terminal UI's theme picker: All / Dark / Light /
+/// Colored). `active` is shared with the row source, which reads it; Tab / Shift+Tab and Alt+1..9 switch,
+/// as a click on a button does, and the list is asked again.
+#[derive(Clone)]
+pub struct Segments {
+    pub labels: Vec<SharedString>,
+    pub active: Rc<std::cell::Cell<usize>>,
+}
+
+/// What a row shows besides its texts: ticked (the value in force) and colour chips on the right.
+#[derive(Clone, Default)]
+pub struct Decor {
+    pub ticked: bool,
+    pub chips: Vec<gpui_kit::Hsla>,
+}
+
+/// The [`Decor`] of a row.
+pub type DecorFn = Rc<dyn Fn(&PickRow, &App) -> Decor>;
+
 /// The texts around the list.
 #[derive(Clone)]
 pub struct Texts {
@@ -120,6 +159,10 @@ pub struct Picker {
     /// Enter with no row closes the picker and puts this in the status line (the terminal UI's palette:
     /// "no matching command"); without it such an Enter does nothing.
     no_match: Option<SharedString>,
+    /// Filter buttons under the field.
+    segments: Option<Segments>,
+    /// The tick and the colour chips of each row.
+    decor: Option<DecorFn>,
     _subs: Vec<Subscription>,
 }
 
@@ -160,6 +203,8 @@ impl Picker {
             previewing: false,
             chosen: false,
             no_match: None,
+            segments: None,
+            decor: None,
             _subs: subs,
         };
         this.refresh(cx);
@@ -234,6 +279,47 @@ impl Picker {
         cx.notify();
     }
 
+    /// Filter buttons under the field (see [`Segments`]).
+    pub fn set_segments(&mut self, segments: Segments, cx: &mut Context<Self>) {
+        self.segments = Some(segments);
+        cx.notify();
+    }
+
+    /// The tick and colour chips of each row (see [`Decor`]).
+    pub fn set_decor(&mut self, decor: DecorFn, cx: &mut Context<Self>) {
+        self.decor = Some(decor);
+        cx.notify();
+    }
+
+    /// The filter button in force, if the picker has some.
+    pub fn segment(&self) -> Option<usize> {
+        self.segments.as_ref().map(|s| s.active.get())
+    }
+
+    /// Switches to filter button `ix`; the list is asked again and the highlight goes to the top (the
+    /// terminal UI's `set_filter`). A button that does not exist is not reachable.
+    pub fn set_segment(&mut self, ix: usize, cx: &mut Context<Self>) {
+        let Some(seg) = self.segments.as_ref() else {
+            return;
+        };
+        if ix >= seg.labels.len() || ix == seg.active.get() {
+            return;
+        }
+        seg.active.set(ix);
+        self.refresh(cx);
+        self.show_preview(cx);
+    }
+
+    /// Tab / Shift+Tab: the next or previous filter button, wrapping round.
+    pub fn step_segment(&mut self, back: bool, cx: &mut Context<Self>) {
+        let Some(seg) = self.segments.as_ref() else {
+            return;
+        };
+        let n = seg.labels.len().max(1);
+        let at = seg.active.get();
+        self.set_segment((at + if back { n - 1 } else { 1 }) % n, cx);
+    }
+
     /// Marks this picker as the command palette.
     pub fn mark_palette(&mut self) {
         self.palette = true;
@@ -295,6 +381,15 @@ impl Picker {
         self.input.read(cx).focus_handle(cx)
     }
 
+    /// Puts the highlight on the row labelled `label`, if listed (no preview: it is what is in force).
+    pub fn select_label(&mut self, label: &str, cx: &mut Context<Self>) {
+        if let Some(at) = self.rows.iter().position(|r| r.label.as_ref() == label) {
+            self.selected = at;
+            self.scroll.scroll_to_item(at, ScrollStrategy::Center);
+            cx.notify();
+        }
+    }
+
     /// Moves the selection by `delta` rows, clamped to the list.
     pub fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
         if self.rows.is_empty() {
@@ -350,10 +445,11 @@ impl Render for Picker {
             .unwrap_or(0) as f32
             * 7.0;
         let palette = self.palette;
+        let decor = self.decor.clone();
         let list = uniform_list("picker-rows", rows.len(), {
             let skin = skin.clone();
             let rows = rows.clone();
-            move |range, _window, _cx| {
+            move |range, _window, cx| {
                 let first = range.start;
                 range
                     .map(|ix| {
@@ -366,6 +462,7 @@ impl Render for Picker {
                         };
                         let bindable =
                             palette && super::palette::bind_action_of(&row.label).is_some();
+                        let look = decor.as_ref().map(|d| d(row, cx));
                         let me_key = me.clone();
                         h_flex()
                             .id(("pick", ix))
@@ -384,7 +481,29 @@ impl Render for Picker {
                             .hover(|d| d.bg(skin.hover))
                             // An unavailable row reads as inert, as in the terminal UI.
                             .when(row.dim, |d| d.opacity(0.55))
+                            // The tick of the value in force (the terminal UI's theme list).
+                            .when_some(look.as_ref(), |d, look| {
+                                d.child(
+                                    div()
+                                        .flex_none()
+                                        .w(zpx(12.0))
+                                        .debug_selector(move || format!("pick-tick-{ix}"))
+                                        .child(if look.ticked { "\u{2713}" } else { "" }),
+                                )
+                            })
                             .child(div().flex_1().min_w_0().truncate().child(row.label.clone()))
+                            .when_some(look.filter(|l| !l.chips.is_empty()), |d, look| {
+                                d.child(
+                                    h_flex()
+                                        .flex_none()
+                                        .debug_selector(move || format!("pick-chips-{ix}"))
+                                        .children(
+                                            look.chips
+                                                .into_iter()
+                                                .map(|c| div().w(zpx(10.0)).h(zpx(18.0)).bg(c)),
+                                        ),
+                                )
+                            })
                             .child(
                                 div()
                                     .flex_none()
@@ -478,6 +597,35 @@ impl Render for Picker {
                         .nav_spot(),
                 ),
             )
+            .when_some(self.segments.clone(), |d, seg| {
+                let active = seg.active.get();
+                let me = cx.entity().downgrade();
+                d.child(
+                    h_flex()
+                        .debug_selector(|| "picker-segments".into())
+                        .px_3()
+                        .pt_1()
+                        .gap_1()
+                        .children(seg.labels.iter().enumerate().map(|(i, label)| {
+                            let me = me.clone();
+                            div()
+                                .id(("pick-seg", i))
+                                .debug_selector(move || format!("pick-seg-{i}"))
+                                .px_2()
+                                .rounded(zpx(3.0))
+                                .text_sm()
+                                .cursor_pointer()
+                                .when(i == active, |d| d.bg(skin.accent).text_color(skin.bg))
+                                .when(i != active, |d| {
+                                    d.text_color(skin.text).hover(|d| d.bg(skin.hover))
+                                })
+                                .child(label.clone())
+                                .on_click(move |_, _, cx| {
+                                    let _ = me.update(cx, |p, cx| p.set_segment(i, cx));
+                                })
+                        })),
+                )
+            })
             .child(
                 if palette {
                     div().flex_1().min_h_0().flex().child(body)

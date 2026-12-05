@@ -435,7 +435,7 @@ impl SettingsView {
             hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT
                 .get()
                 .to_string(),
-            highlight_first: false,
+            highlight_first: true,
             yes_no_keys: false,
         };
         let me = cx.entity().downgrade();

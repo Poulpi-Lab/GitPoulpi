@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use gitpoulpi_app::keymap;
 use gitpoulpi_app::palette::{entry_shortcut, palette_matches, PaletteContext};
+use gitpoulpi_app::theme_picker::{ThemeFilter, Tone as ThemeTone};
 use gitpoulpi_core::fuzzy::{score, Anchor};
 use gitpoulpi_i18n::msg;
 use gpui_kit::{App, SharedString, Window};
@@ -153,22 +154,72 @@ pub(crate) fn pick(label: String, shortcut: String, run: impl Fn(&mut App) + 'st
     }
 }
 
-/// Every theme, the current one marked.
-pub fn theme_rows(cx: &App) -> Vec<PickRow> {
-    let current = cx
-        .try_global::<theme::CurrentTheme>()
-        .map(|c| c.0.clone())
-        .unwrap_or_default();
-    theme::all_presets()
+/// One theme of `App: Change Theme...`: System first, then every preset, as the terminal UI lists them.
+struct ThemeChoice {
+    name: String,
+    slug: String,
+    chips: Vec<gpui_kit::Hsla>,
+    tone: Option<ThemeTone>,
+}
+
+/// Every theme the list offers, in the terminal UI's order (`theme_picker::choices`).
+fn theme_choices() -> Vec<ThemeChoice> {
+    let mut out = vec![ThemeChoice {
+        name: msg::desktop::THEME_SYSTEM.get().to_string(),
+        slug: gitpoulpi_config::THEME_SYSTEM.to_string(),
+        chips: Vec::new(),
+        tone: None,
+    }];
+    let grey = gpui_kit::hsla(0., 0., 0.5, 1.);
+    out.extend(theme::all_presets().into_iter().map(|t| {
+        ThemeChoice {
+            chips: gitpoulpi_app::theme_picker::chips_of(&t)
+                .into_iter()
+                .map(|c| theme::hsla_of(c, grey))
+                .collect(),
+            tone: gitpoulpi_app::theme_picker::tone_of(&t),
+            name: t.name,
+            slug: t.slug,
+        }
+    }));
+    out
+}
+
+/// The theme stored now (`system` included), the one the list ticks.
+fn stored_theme(cx: &App) -> String {
+    crate::prefs::PrefsStore::get(cx)
+        .look_value("theme")
+        .map(str::to_string)
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| gitpoulpi_config::THEME_SYSTEM.to_string())
+}
+
+/// The rows of the theme list under `filter` matching `query`, best first (the palette's scorer, as the
+/// terminal UI's `filtered`). A row's shortcut column is empty; its value is found by its name.
+fn theme_rows_for(query: &str, filter: ThemeFilter) -> Vec<PickRow> {
+    let q = query.trim().to_lowercase();
+    let mut scored: Vec<(i32, usize, ThemeChoice)> = theme_choices()
         .into_iter()
-        .map(|p| {
-            let slug = p.slug.clone();
-            let mark = if p.slug == current { "*" } else { "" };
-            pick(p.name.clone(), format!("{mark} {}", p.slug), move |cx| {
-                set_theme(&slug, cx)
-            })
+        .enumerate()
+        .filter(|(_, c)| filter.admits(c.tone, false))
+        .filter_map(|(i, c)| gitpoulpi_app::palette::score(&c.name, &q).map(|s| (s, i, c)))
+        .collect();
+    scored.sort_by_key(|(s, i, _)| (-*s, *i));
+    scored
+        .into_iter()
+        .map(|(_, _, c)| {
+            let slug = c.slug.clone();
+            pick(c.name, String::new(), move |cx| set_theme(&slug, cx))
         })
         .collect()
+}
+
+/// The slug of a theme row, by its name.
+fn theme_slug_of(row: &PickRow) -> Option<String> {
+    theme_choices()
+        .into_iter()
+        .find(|c| c.name == row.label.as_ref())
+        .map(|c| c.slug)
 }
 
 /// Every shipped language, the current one marked.
@@ -233,15 +284,69 @@ fn open_previewing(
     });
 }
 
+/// `App: Change Theme...`: the terminal UI's theme list (`theme_picker.rs`): "Change Theme (shown/total)",
+/// the filter field, the All / Dark / Light / Colored buttons, System first, the theme in force ticked, the
+/// four colour chips of each theme, the key line under the list. Moving the highlight previews the theme,
+/// Enter keeps it, Esc puts the stored one back.
 pub fn open_theme_picker(window: &mut Window, cx: &mut App) {
-    let title = msg::settings_ui::THEME.get();
-    let provider: Provider = Rc::new(|query, cx| filtered(theme_rows(cx), query));
+    let filters = gitpoulpi_app::theme_picker::visible_filters(false);
+    let active = Rc::new(std::cell::Cell::new(0usize));
+    let total = theme_choices().len();
+    let provider: Provider = {
+        let active = active.clone();
+        let filters = filters.clone();
+        Rc::new(move |query, _| {
+            let filter = filters.get(active.get()).copied().unwrap_or_default();
+            theme_rows_for(query, filter)
+        })
+    };
     let preview: picker::PreviewFn = Rc::new(|row, cx| {
-        crate::app::preview_theme(&row_value(row), cx);
+        if let Some(slug) = theme_slug_of(row) {
+            crate::app::preview_theme(&slug, cx);
+        }
     });
     let restore: picker::RestoreFn = Rc::new(crate::app::restore_theme);
-    let none = msg::input::NO_MATCHING_THEME.get();
-    open_previewing(title, none, provider, preview, restore, window, cx);
+    let texts = Texts {
+        title: Rc::new(move |shown, _| {
+            msg::overlays::change_theme_title(shown as u64, total as u64)
+        }),
+        placeholder: SharedString::default(),
+        empty: msg::overlays::NO_MATCHING_THEME.get().into(),
+    };
+    let picker = picker::open(window, cx, texts, provider);
+    let current = stored_theme(cx);
+    let chips: std::collections::HashMap<String, Vec<gpui_kit::Hsla>> = theme_choices()
+        .into_iter()
+        .map(|c| (c.name, c.chips))
+        .collect();
+    let ticked = theme_choices()
+        .into_iter()
+        .find(|c| c.slug == current)
+        .map(|c| c.name);
+    picker.update(cx, |p, cx| {
+        p.set_preview(preview, restore, cx);
+        p.close_on_no_match(msg::input::NO_MATCHING_THEME.get());
+        p.set_hint(gitpoulpi_app::theme_picker::hint(filters.len()), cx);
+        p.set_segments(
+            picker::Segments {
+                labels: filters.iter().map(|f| f.label().into()).collect(),
+                active,
+            },
+            cx,
+        );
+        let ticked_name = ticked.clone();
+        p.set_decor(
+            Rc::new(move |row, _| picker::Decor {
+                ticked: ticked_name.as_deref() == Some(row.label.as_ref()),
+                chips: chips.get(row.label.as_ref()).cloned().unwrap_or_default(),
+            }),
+            cx,
+        );
+        // The highlight starts on the theme in force, as the terminal UI's list.
+        if let Some(name) = ticked {
+            p.select_label(&name, cx);
+        }
+    });
 }
 
 pub fn open_language_picker(window: &mut Window, cx: &mut App) {

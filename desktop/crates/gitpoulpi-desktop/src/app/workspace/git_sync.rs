@@ -535,12 +535,12 @@ impl Workspace {
         );
         cx.spawn(async move |_, cx| {
             let plan = plan.await.map_err(|e| e.to_string());
-            let _ = table.update(cx, |t, cx| {
+            table.update(cx, |t, cx| {
                 t.fill(plan);
                 cx.notify();
             });
             if auto_run {
-                let _ = cx.update(|cx| {
+                cx.update(|cx| {
                     let unattended = table.read(cx).unattended();
                     with_workspace(cx, move |ws, window, cx| {
                         if unattended {
@@ -705,7 +705,7 @@ impl Workspace {
             spec,
             move |ix, cx| {
                 if ix == 0 {
-                    with_workspace(cx, move |ws, window, cx| submit(ws, window, cx));
+                    with_workspace(cx, submit);
                 }
             },
             || {},

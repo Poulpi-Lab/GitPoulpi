@@ -377,7 +377,7 @@ impl Shell {
             })
         };
         let texts = Texts {
-            title: Rc::new(|shown, total| msg::overlays::select_tab_title(shown, total)),
+            title: Rc::new(msg::overlays::select_tab_title),
             placeholder: "".into(),
             empty: msg::overlays::NO_MATCHING_TAB.get().into(),
         };

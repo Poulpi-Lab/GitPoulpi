@@ -285,6 +285,8 @@ pub fn open_pull_form(
             on_submit(request, forms::pull_integration(&seed, &values), cx)
         }
     });
+    // The terminal UI's form says why it cannot be created yet and greys Create meanwhile.
+    form.update(cx, |f, cx| f.set_live_check(cx));
     let provider = gitpoulpi_link::hosting_rows::provider_name(seed.integration.kind).to_string();
     forms::add_web_tool(
         &form,

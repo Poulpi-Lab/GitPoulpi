@@ -32,6 +32,11 @@ impl LogPanel {
         cx.emit(LogEvent::Say(text.into()));
     }
 
+    /// The subject of the Log's first commit (the WIP row is not one).
+    pub fn top_subject(&self) -> Option<String> {
+        self.data.nodes.first().map(|n| n.summary.clone())
+    }
+
     /// The subject of a commit the Log has loaded.
     pub fn subject_of(&self, oid: Oid) -> Option<String> {
         self.node(oid).map(|n| n.summary.clone())

@@ -85,7 +85,7 @@ pub struct HostingSections {
     repo_profile: Option<String>,
     /// What the Radar carried here, until it ran (`carried.rs`).
     carried: Option<(gitpoulpi_link::radar::pending::Pending, std::time::Instant)>,
-    /// The subject of the commit with this id, as the Log has it loaded (the Create pull request title).
+    /// The subject of the Log's first commit (the Create pull request title).
     subject_of: Option<SubjectOf>,
     focus: FocusHandle,
     _pump: Option<Task<()>>,
@@ -93,11 +93,11 @@ pub struct HostingSections {
     _subs: Vec<Subscription>,
 }
 
-/// Reads the subject of a commit from the Log's loaded rows.
-pub type SubjectOf = std::rc::Rc<dyn Fn(gitpoulpi_core::domain::Oid, &App) -> Option<String>>;
+/// Reads the subject of the Log's first commit.
+pub type SubjectOf = std::rc::Rc<dyn Fn(&App) -> Option<String>>;
 
 impl HostingSections {
-    /// Where the Create pull request form finds the tip's subject (the workspace's Log).
+    /// Where the Create pull request form finds its title (the workspace's Log).
     pub fn set_subject_source(&mut self, source: SubjectOf) {
         self.subject_of = Some(source);
     }

@@ -322,18 +322,13 @@ impl HostingSections {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        // The terminal UI's Title: the branch tip's subject, else the branch name (a merge-request finish
-        // names its own).
+        // The terminal UI's Title: the subject of the Log's first commit, else the branch name (a
+        // merge-request finish names its own).
         let prefill = prefill.or_else(|| {
             let tip = self
-                .ui
-                .refs()
-                .iter()
-                .find(|r| {
-                    matches!(&r.kind, gitpoulpi_core::domain::RefKind::LocalBranch { name }
-                        if *name == seed.local_branch)
-                })
-                .and_then(|r| self.subject_of.as_ref().and_then(|f| f(r.target, cx)))
+                .subject_of
+                .as_ref()
+                .and_then(|f| f(cx))
                 .filter(|s| !s.is_empty());
             let title = tip.unwrap_or_else(|| seed.local_branch.clone());
             Some((String::new(), title))

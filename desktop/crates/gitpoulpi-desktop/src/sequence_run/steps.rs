@@ -492,8 +492,9 @@ fn force_push(
                 Choice::new(gitpoulpi_i18n::msg::dialog::CANCEL.get()),
             ],
             hint: String::new(),
-            highlight_first: false,
-            yes_no_keys: false,
+            // The terminal UI's `Confirm` of a force push: Force push is focused, `y` / Enter confirm.
+            highlight_first: true,
+            yes_no_keys: true,
         },
         move |ix, cx| {
             if ix == 0 {

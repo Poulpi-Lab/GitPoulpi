@@ -267,7 +267,7 @@ impl Workspace {
     fn jobs_indicator(&self, cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
         let live = self.backend.host().live_jobs();
         if live.is_empty() {
-            return None;
+            return self.ended_job_indicator(cx);
         }
         let (text, accent) = {
             let skin = cx.global::<Skin>();
@@ -292,6 +292,37 @@ impl Workspace {
                             crate::panels::activity::jobs::cancel_oldest(&backend, cx);
                         }),
                 )
+                .on_click(|_, window, cx| {
+                    commands::run_id("nav_prefix.jobs", window, cx);
+                })
+                .into_any_element(),
+        )
+    }
+
+    /// A job that just ended, for a moment: `✓ Push: tool`, or `✗ Push: tool (Failed)` in the danger
+    /// colour (the terminal UI's `jobs_ui::indicator`); a click opens the jobs panel.
+    fn ended_job_indicator(&self, cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
+        use gitpoulpi_ipc::JobState;
+        let job = self.backend.host().ended_job()?;
+        let skin = cx.global::<Skin>();
+        let (glyph, color) = match job.state {
+            JobState::Done => ("\u{2713}", skin.success),
+            JobState::Canceled => ("\u{2717}", skin.warning),
+            _ => ("\u{2717}", skin.danger),
+        };
+        let tail = match job.state {
+            JobState::Done => String::new(),
+            state => format!(" ({})", gitpoulpi_link::jobs_wording::state(state)),
+        };
+        let label = gitpoulpi_link::jobs_wording::label(&job);
+        Some(
+            div()
+                .id("status-job-ended")
+                .debug_selector(|| "status-job-ended".into())
+                .text_color(color)
+                .font_weight(gpui_kit::FontWeight::BOLD)
+                .cursor_pointer()
+                .child(format!("{glyph} {label}{tail}"))
                 .on_click(|_, window, cx| {
                     commands::run_id("nav_prefix.jobs", window, cx);
                 })

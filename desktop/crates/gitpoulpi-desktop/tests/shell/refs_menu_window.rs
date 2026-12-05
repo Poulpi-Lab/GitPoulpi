@@ -302,12 +302,16 @@ fn the_commit_menu_creates_a_branch_here_and_checks_out_through_the_shared_autos
         ws.log.update(cx, |l, cx| l.select_oid(tip, cx))
     });
     run(cx, window, "palette.checkout_selected_commit");
-    wait_until(cx, "the auto-stash question", |cx| dialog_open(cx, window));
-    answer(cx, window, 1);
+    wait_until(cx, "the auto-stash question", |cx| {
+        question_menu(cx, &ws).is_some()
+    });
+    click_question_row(cx, window, &ws, "Cancel");
     assert_eq!(head(&repo), "main", "Cancel changes nothing");
     run(cx, window, "palette.checkout_selected_commit");
-    wait_until(cx, "the question again", |cx| dialog_open(cx, window));
-    answer(cx, window, 0);
+    wait_until(cx, "the question again", |cx| {
+        question_menu(cx, &ws).is_some()
+    });
+    click_question_row(cx, window, &ws, "Stash changes and continue");
     wait_until(cx, "detached at the commit", |_| {
         head(&repo).is_empty() && repo.git(&["rev-parse", "HEAD"]).trim() == topic_tip
     });
@@ -315,6 +319,9 @@ fn the_commit_menu_creates_a_branch_here_and_checks_out_through_the_shared_autos
 
 // -- auto-stash -------------------------------------------------------------------------------------
 
+/// A checkout refused because local changes are in the way asks as the terminal UI does: a menu at the
+/// Push button captioned "Local changes block the checkout", "Stash changes and continue", "Always stash
+/// automatically", Cancel; Esc cancels, Enter takes the first row.
 #[gpui_kit::test]
 fn a_checkout_blocked_by_local_changes_asks_to_stash_and_continue(cx: &mut TestAppContext) {
     let repo = repo();
@@ -332,16 +339,50 @@ fn a_checkout_blocked_by_local_changes_asks_to_stash_and_continue(cx: &mut TestA
     });
     select(cx, &ws, local("topic"));
     run(cx, window, "palette.checkout_selected_ref");
-    wait_until(cx, "the auto-stash question", |cx| dialog_open(cx, window));
-    let title = question_title(cx);
-    assert!(title.to_lowercase().contains("local changes"), "{title}");
-    // Cancel changes nothing.
-    answer(cx, window, 1);
-    cx.run_until_parked();
+    wait_until(cx, "the auto-stash question", |cx| {
+        question_menu(cx, &ws).is_some()
+    });
+    let (title, rows) = question_menu(cx, &ws).unwrap();
+    assert_eq!(title, "Local changes block the checkout");
+    let rows: Vec<&str> = rows
+        .iter()
+        .map(|r| r.trim_start_matches(|c: char| !c.is_ascii_alphabetic()))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            "Stash changes and continue",
+            "Always stash automatically",
+            "",
+            "Cancel"
+        ]
+    );
+    assert!(!dialog_open(cx, window), "a menu, not a dialog");
+    // It hangs at the Push button.
+    frames(cx, window, 3);
+    let (menu_at, push) = {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        (
+            v.debug_bounds("question-row-0")
+                .expect("the menu was drawn"),
+            v.debug_bounds("tb-push")
+                .expect("the Push button was drawn"),
+        )
+    };
+    assert!(
+        (menu_at.left() - push.left()).abs() < gpui_kit::px(16.0) && menu_at.bottom() <= push.top(),
+        "the menu sits on the Push button: {menu_at:?} {push:?}"
+    );
+    // Esc cancels: nothing changes.
+    press(cx, window, "escape");
+    assert!(question_menu(cx, &ws).is_none());
     assert_eq!(head(&repo), "main");
     run(cx, window, "palette.checkout_selected_ref");
-    wait_until(cx, "the question again", |cx| dialog_open(cx, window));
-    answer(cx, window, 0);
+    wait_until(cx, "the question again", |cx| {
+        question_menu(cx, &ws).is_some()
+    });
+    // Enter takes the selected first row.
+    press(cx, window, "enter");
     wait_until(cx, "checked out after stashing", |_| head(&repo) == "topic");
     // The stash is popped again once the checkout is done: the edit is back (or conflicts with topic's).
     wait_until(cx, "the stash handled", |_| true);
@@ -459,4 +500,64 @@ fn a_right_click_opens_the_menu_a_double_click_checks_out_and_a_drag_opens_the_d
         .expect("a drop opens the menu");
     let labels = menu.read_with(cx, |m, _| m.labels());
     assert_eq!(labels.len(), 7, "{labels:?}");
+}
+
+/// A confirmation opened from a menu row takes the keyboard (the terminal UI's `Confirm`): Esc closes it
+/// and changes nothing, Enter presses the focused confirming button.
+#[gpui_kit::test]
+fn a_confirm_opened_from_the_refs_menu_answers_enter_and_esc(cx: &mut TestAppContext) {
+    use gpui_kit::{MouseButton, MouseDownEvent, MouseUpEvent};
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    let remote = gitpoulpi_desktop::ref_target::RefTarget::Remote("origin/topic".into());
+    let open_delete = |cx: &mut TestAppContext| {
+        let p = row_point(cx, window, &ws, remote.clone());
+        let at = gpui_kit::Point::new(p.x + gpui_kit::px(60.0), p.y);
+        sim(
+            cx,
+            window,
+            MouseDownEvent {
+                position: at,
+                modifiers: Default::default(),
+                button: MouseButton::Right,
+                click_count: 1,
+                first_mouse: false,
+            },
+        );
+        sim(
+            cx,
+            window,
+            MouseUpEvent {
+                position: at,
+                modifiers: Default::default(),
+                button: MouseButton::Right,
+                click_count: 1,
+            },
+        );
+        cx.run_until_parked();
+        let menu = ws
+            .read_with(cx, |ws, _| ws.ref_menu().cloned())
+            .expect("a right click opens the menu");
+        let labels = menu.read_with(cx, |m, _| m.labels());
+        let ix = labels
+            .iter()
+            .position(|l| l.contains("Delete origin/topic"))
+            .unwrap_or_else(|| panic!("no delete row in {labels:?}"));
+        frames(cx, window, 3);
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        let sel: &'static str = Box::leak(format!("ref-menu-row-{ix}").into_boxed_str());
+        let row = v.debug_bounds(sel).expect("the row was drawn").center();
+        v.simulate_click(row, Default::default());
+        v.run_until_parked();
+        assert!(dialog_open(cx, window), "the confirmation is open");
+    };
+    open_delete(cx);
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window), "Esc closes it");
+    assert!(remote_has(&repo, "refs/heads/topic"), "and deletes nothing");
+    open_delete(cx);
+    press(cx, window, "enter");
+    wait_until(cx, "the remote branch deleted", |_| {
+        !remote_has(&repo, "refs/heads/topic")
+    });
 }

@@ -144,7 +144,16 @@ struct State {
     /// The failures reported and not shown yet: the raw line the link's error channel carries for each
     /// and its one-line wording for the status line (the terminal UI's `status_error::arm`).
     armed: Vec<(String, String)>,
+    /// When each daemon job was first heard of, and the last job that ended with when it did: the
+    /// status line shows it for a moment (the terminal UI's `jobs_ui::flash`).
+    first_seen: BTreeMap<u64, std::time::Instant>,
+    ended: Option<(JobInfo, std::time::Instant)>,
 }
+
+/// How long an ended job stays in the status line (the terminal UI's `jobs_ui::FLASH`).
+pub const JOB_FLASH: std::time::Duration = std::time::Duration::from_secs(5);
+/// A job that ended well sooner than this never shows (an auto-fetch of 200 ms is not news).
+const JOB_FLASH_MIN_RUN: std::time::Duration = std::time::Duration::from_millis(1000);
 
 /// A stage the guard refused because some files look like secrets: nothing was staged. The answer is
 /// "Stage anyway" (the action again, wrapped in `Action::AllowSensitive`) or cancel (the ticket ends).
@@ -204,6 +213,14 @@ impl DesktopHost {
                 .filter(|j| !j.state.is_finished()),
         );
         jobs
+    }
+
+    /// The daemon job that ended in the last [`JOB_FLASH`] (a failed or canceled one, or one that ran
+    /// at least a second): the status line says `✓ Push: tool` or `✗ Push: tool (Failed)`.
+    pub fn ended_job(&self) -> Option<JobInfo> {
+        let s = self.lock();
+        let (job, at) = s.ended.as_ref()?;
+        (at.elapsed() < JOB_FLASH).then(|| job.clone())
     }
 
     /// Every job the daemon still lists, the running ones first (then by id): the jobs panel.
@@ -429,6 +446,22 @@ impl LinkHost for DesktopHost {
             match event {
                 JobEvent::Seed(list) => s.jobs = list.into_iter().map(|j| (j.id, j)).collect(),
                 JobEvent::Changed(info) => {
+                    let now = std::time::Instant::now();
+                    let first = *s.first_seen.entry(info.id).or_insert(now);
+                    let was_live = s.jobs.get(&info.id).is_none_or(|j| !j.state.is_finished());
+                    if info.state.is_finished() && was_live {
+                        let news = info.state != gitpoulpi_ipc::JobState::Done
+                            || now.saturating_duration_since(first) >= JOB_FLASH_MIN_RUN;
+                        if news {
+                            s.ended = Some((info.clone(), now));
+                            // The line goes back once the moment is over.
+                            let notifier = self.notifier.clone();
+                            std::thread::spawn(move || {
+                                std::thread::sleep(JOB_FLASH);
+                                notifier.bump();
+                            });
+                        }
+                    }
                     s.jobs.insert(info.id, info);
                 }
                 JobEvent::Removed(id) => {

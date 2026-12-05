@@ -78,7 +78,10 @@ impl HistoryPanel {
         let pct = gitpoulpi_link::session_store::layout(backend.session()).history_split_pct;
         let mut model = HistoryModel::promote(&request, pct);
         model.want = want;
-        diff.update(cx, |d, cx| d.set_embedded(true, cx));
+        diff.update(cx, |d, cx| {
+            d.set_embedded(true, cx);
+            d.set_history_title(true, cx);
+        });
         let mut this = Self {
             backend,
             model,

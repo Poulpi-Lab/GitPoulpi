@@ -196,6 +196,8 @@ impl DiffPane {
     /// `Shift+H`: only the hunks, or the whole file with the hunks in place.
     pub fn toggle_hunks_only(&mut self, cx: &mut Context<Self>) {
         self.opts.hunks_only = !self.opts.hunks_only;
+        let on = self.opts.hunks_only.to_string();
+        self.toggled("ui.diff_hunks_only", on, cx);
         self.rebuild(cx);
     }
 

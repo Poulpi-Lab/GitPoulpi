@@ -89,6 +89,8 @@ pub fn init(cx: &mut App) {
 
 pub enum DiffPaneEvent {
     Close,
+    /// The cross over the diff inside the File History: back to the graph.
+    CloseToGraph,
     /// The rows were built again (a file, a layout or a toggle changed): a host that hangs notes on lines
     /// places them again.
     Rebuilt,
@@ -197,7 +199,6 @@ pub struct DiffPane {
     /// pointer to a text column.
     body_bounds: Rc<Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     cell_w: Rc<Cell<f32>>,
-    content_w: Rc<Cell<f32>>,
     /// The commit (or the comparison's ends) the diff is about, for reads of the file's sides.
     commit: Option<gitpoulpi_core::domain::Oid>,
     compare: Option<gitpoulpi_core::domain::DiffTarget>,
@@ -219,6 +220,9 @@ pub struct DiffPane {
     focus: FocusHandle,
     /// Shown inside the File History: the History has the close control and the file buttons.
     embedded: bool,
+    /// Inside the File History, the pane still carries its path and a close cross over it, as the
+    /// terminal UI's diff frame does there (`set_history_title`).
+    history_title: bool,
     /// Rows after the file's last row, supplied by the host (the review's notes that have no line:
     /// the terminal draws them in the diff's own row list, after the hunks).
     trailer: Option<Trailer>,
@@ -260,7 +264,6 @@ impl DiffPane {
             line_drag: None,
             body_bounds: Rc::default(),
             cell_w: Rc::new(Cell::new(7.0)),
-            content_w: Rc::default(),
             commit: None,
             compare: None,
             encoding: None,
@@ -275,6 +278,7 @@ impl DiffPane {
             agent_band: None,
             focus: cx.focus_handle(),
             embedded: false,
+            history_title: false,
             trailer: None,
             inline: None,
             inline_at: Vec::new(),
@@ -389,8 +393,17 @@ impl DiffPane {
     pub fn set_embedded(&mut self, embedded: bool, cx: &mut Context<Self>) {
         if self.embedded != embedded {
             self.embedded = embedded;
+            if !embedded {
+                self.history_title = false;
+            }
             cx.notify();
         }
+    }
+
+    /// Inside the File History: the path and the close cross stay over the diff.
+    pub fn set_history_title(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.history_title = on;
+        cx.notify();
     }
 
     /// Shows file `ix` of `files`; the arrows and `[` / `]` move through the rest. Without a commit the
@@ -494,8 +507,9 @@ impl DiffPane {
         self.select(ix, cx);
     }
 
-    /// The settings files changed: the layout, whitespace and wrap defaults are taken again when one of
-    /// them moved (a toggle made in this window stays until then).
+    /// The settings files changed: the layout, hunks, whitespace and wrap defaults are taken again when one
+    /// of them moved (a toggle made in this window stays until then). What is not a setting (a pointer
+    /// shown raw) stays as it is.
     pub fn apply_settings(
         &mut self,
         ui: &gitpoulpi_config::DesktopUiConfig,
@@ -505,27 +519,53 @@ impl DiffPane {
         if opts != self.defaults || wrap != self.wrap_default {
             self.defaults = opts;
             self.wrap_default = wrap;
-            self.opts = opts;
+            self.opts = Opts {
+                lfs_raw: self.opts.lfs_raw,
+                ..opts
+            };
             self.wrap = wrap;
             self.rebuild(cx);
         }
     }
 
+    /// One of the bar's toggles changed: it is kept in `desktop.toml` (the terminal UI writes the same key
+    /// of its own file), and the view starts over at the top (the terminal UI's `reset_position`). The
+    /// write runs once this update is done: saving a setting reapplies the settings to this pane.
+    pub(super) fn toggled(&mut self, key: &'static str, value: String, cx: &mut Context<Self>) {
+        self.keep_cursor = Some(0);
+        self.cursor = 0;
+        self.anchor = None;
+        self.text_sel = None;
+        self.list.scroll_to(gpui_kit::ListOffset::default());
+        let mut at = self.hscroll.offset();
+        at.x = px(0.0);
+        self.hscroll.set_offset(at);
+        cx.defer(move |cx| {
+            let _ = crate::prefs::PrefsStore::set_setting(cx, &format!("desktop.{key}"), &value);
+        });
+    }
+
     /// `m`: Side by side or Inline.
     pub fn toggle_layout(&mut self, cx: &mut Context<Self>) {
         self.opts.split = !self.opts.split;
+        let layout = if self.opts.split { "split" } else { "inline" };
+        self.toggled("ui.diff_layout", layout.into(), cx);
         self.rebuild(cx);
     }
 
     /// `s`: show or fold whitespace-only changes.
     pub fn toggle_whitespace(&mut self, cx: &mut Context<Self>) {
         self.opts.show_whitespace = !self.opts.show_whitespace;
+        let on = self.opts.show_whitespace.to_string();
+        self.toggled("ui.diff_show_whitespace", on, cx);
         self.rebuild(cx);
     }
 
     /// `w`: word wrap, or one line per row with a horizontal scroll.
     pub fn toggle_wrap(&mut self, cx: &mut Context<Self>) {
         self.wrap = !self.wrap;
+        let on = self.wrap.to_string();
+        self.toggled("ui.diff_word_wrap", on, cx);
         cx.notify();
     }
 
@@ -711,14 +751,22 @@ impl Render for DiffPane {
                     )),
             )
             .child(
-                btn("close", AssetIcon::Close)
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(DiffPaneEvent::Close))),
+                btn("close", AssetIcon::Close).on_click(cx.listener(|this, _, _, cx| {
+                    // Inside the File History the cross leaves both for the graph, as the Diff's does
+                    // (Esc there only gives the keyboard back to the list).
+                    cx.emit(if this.embedded {
+                        DiffPaneEvent::CloseToGraph
+                    } else {
+                        DiffPaneEvent::Close
+                    })
+                })),
             );
         let cw = char_width(window);
         let paint = Paint {
             rows: self.rows.clone(),
             colors: skin.diff,
             wrap: self.wrap,
+            frame: None,
             text_w: (self.rows.max_chars as f32 + 2.0) * cw,
             cw,
             cursor: self.cursor,
@@ -732,18 +780,26 @@ impl Render for DiffPane {
             skin: skin.clone(),
             me: cx.entity().downgrade(),
         };
-        // Inline: gutter (12) + text; Side by side: two halves of gutter (6) + text.
-        let content_w = if self.wrap {
-            0.0
-        } else if self.opts.split {
-            2.0 * (6.0 * cw + paint.text_w) + 1.0
+        // One line per row, the gutters stay and only the text scrolls, as far as the longest line overflows
+        // the text column it is drawn in: Inline, the pane less its gutter (12) and marker; Side by side,
+        // half of the pane less its gutter (6) and marker (the terminal UI's `h_scroll_max`).
+        let view_w = (self.body_bounds.get().size.width.as_f32() - 2.0).max(0.0);
+        let column = if self.opts.split {
+            (view_w - 1.0) / 2.0 - 7.0 * cw
         } else {
-            12.0 * cw + paint.text_w
+            view_w - 13.0 * cw
         };
-        // The row is as wide as its lines when they scroll sideways: the buttons keep to the right edge of the
-        // part in view.
-        let view_w = self.body_bounds.get().size.width.as_f32();
+        let overflow = (paint.text_w - column.max(cw)).max(0.0);
+        let content_w = if self.wrap || view_w <= 0.0 {
+            0.0
+        } else {
+            view_w + overflow
+        };
         let mut paint = paint;
+        if !self.wrap && view_w > 0.0 {
+            paint.frame = Some((view_w, self.scrolled_x().clamp(0.0, overflow)));
+        }
+        // The buttons keep to the right edge of the part in view.
         paint.right_pad = if self.wrap {
             0.0
         } else {
@@ -797,8 +853,8 @@ impl Render for DiffPane {
                     .into_any_element()
             };
             let bounds = self.body_bounds.clone();
+            let me = cx.entity().downgrade();
             self.cell_w.set(cw);
-            self.content_w.set(content_w);
             let text = div()
                 .id("diff-body")
                 .debug_selector(|| "diff-body".to_string())
@@ -812,9 +868,21 @@ impl Render for DiffPane {
                 .flex_1()
                 .min_w_0()
                 .child(
-                    gpui_kit::canvas(move |b, _, _| bounds.set(b), |_, _, _, _| {})
-                        .absolute()
-                        .size_full(),
+                    gpui_kit::canvas(
+                        move |b, _, cx| {
+                            // The rows are laid out in the pane's width: a new width paints them again.
+                            let was = bounds.replace(b).size.width.as_f32();
+                            if (was - b.size.width.as_f32()).abs() > 0.5 {
+                                let me = me.clone();
+                                cx.defer(move |cx| {
+                                    let _ = me.update(cx, |_, cx| cx.notify());
+                                });
+                            }
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .size_full(),
                 )
                 .child(scroller)
                 .child(Scrollbar::vertical(&self.list))
@@ -866,7 +934,7 @@ impl Render for DiffPane {
             .when(!self.bare, |d| {
                 d.border_1().border_color(border).rounded(zpx(3.0))
             })
-            .when(!self.embedded, |d| d.child(slim))
+            .when(!self.embedded || self.history_title, |d| d.child(slim))
             .child(div().flex_1().min_h_0().p(zpx(4.0)).child(body))
     }
 }

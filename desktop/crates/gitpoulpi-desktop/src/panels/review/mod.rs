@@ -294,7 +294,9 @@ impl ReviewView {
                 &diff,
                 window,
                 |this, _, ev: &DiffPaneEvent, window, cx| match ev {
-                    DiffPaneEvent::Close => this.focus.focus(window, cx),
+                    DiffPaneEvent::Close | DiffPaneEvent::CloseToGraph => {
+                        this.focus.focus(window, cx)
+                    }
                     DiffPaneEvent::Rebuilt => cx.notify(),
                     DiffPaneEvent::Say(text) => cx.emit(ReviewViewEvent::Say(text.clone())),
                     DiffPaneEvent::Part(_)

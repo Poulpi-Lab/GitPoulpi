@@ -434,6 +434,10 @@ impl Workspace {
                 window,
                 |this, _, ev: &DiffPaneEvent, window, cx| match ev {
                     DiffPaneEvent::Close => this.close_diff(window, cx),
+                    DiffPaneEvent::CloseToGraph => {
+                        this.close_view(window, cx);
+                        this.close_diff(window, cx);
+                    }
                     DiffPaneEvent::Rebuilt => {}
                     DiffPaneEvent::Part(req) => this.on_part(req.clone(), window, cx),
                     DiffPaneEvent::Say(text) => this.say(text.clone(), cx),

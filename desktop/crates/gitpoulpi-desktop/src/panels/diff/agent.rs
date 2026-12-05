@@ -65,8 +65,10 @@ impl DiffPane {
 
     /// Only the hunks, or the whole file with the hunks in place (this pane's, not the saved preference).
     pub fn agent_set_hunks_only(&mut self, hunks_only: bool, cx: &mut Context<Self>) {
+        // An agent's look is not the user's choice: nothing is saved (the terminal UI's `agent_look`).
         if self.opts.hunks_only != hunks_only {
-            self.toggle_hunks_only(cx);
+            self.opts.hunks_only = hunks_only;
+            self.rebuild(cx);
         }
     }
 

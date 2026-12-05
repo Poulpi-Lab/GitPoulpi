@@ -1,0 +1,279 @@
+//! The views opened from a file (Diff, File View, Blame, the editor, the File History) laid out and closed
+//! as the terminal UI's, driven by real pointer gestures: the Hunks button shows the whole file and the
+//! choice is kept, Side by side shows both halves in the pane with word wrap on or off, every view closes
+//! with a cross (never an arrow back) and the cross goes where the terminal UI's goes.
+
+use crate::commit_ops_common;
+use crate::gesture_common;
+
+use commit_ops_common::{open, wait_until, NONE};
+use gesture_common::*;
+use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
+use gitpoulpi_desktop::app::Workspace;
+use gitpoulpi_desktop::panels::diff::DiffPane;
+use gitpoulpi_desktop::prefs::PrefsStore;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
+
+fn numbered(n: usize) -> String {
+    (1..=n).map(|i| format!("line {i}\n")).collect()
+}
+
+/// `notes.txt`, 40 lines, edited in the middle: line 20 becomes a line far wider than the pane.
+fn dirty() -> FixtureRepo {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("notes.txt", &numbered(40), "add notes")
+        .unwrap()
+        .build();
+    let long = format!("line twenty {}\n", "wide words ".repeat(60));
+    std::fs::write(
+        repo.root().join("notes.txt"),
+        numbered(40).replace("line 20\n", &long),
+    )
+    .unwrap();
+    repo
+}
+
+/// The window, its diff of `notes.txt` opened by a click on its Unstaged row, Inline.
+fn open_diff(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+) -> (AnyWindowHandle, Entity<Workspace>, Entity<DiffPane>) {
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
+    gitpoulpi_config::DesktopConfig::set_in_file(
+        &gitpoulpi_config::ConfigPaths::for_dir(prefs.path()),
+        "ui.diff_layout",
+        "inline",
+    )
+    .unwrap();
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    std::mem::forget(prefs);
+    wait_until(cx, "the working changes", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).section_len(StatusSection::Unstaged)
+        }) == 1
+            && ws.read_with(cx, |ws, cx| ws.right.read(cx).shows_working_changes())
+    });
+    let p = centre(cx, window, "wip-row-ufiles-0");
+    click_at(cx, window, p, NONE);
+    let pane = ws.read_with(cx, |ws, _| ws.diff.clone());
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open())
+            && pane.read_with(cx, |p, _| p.row_count() > 3 && !p.hunk_rows().is_empty())
+    });
+    settle(cx, window);
+    (window, ws, pane)
+}
+
+fn bar(cx: &mut TestAppContext, window: AnyWindowHandle, id: &str) {
+    let p = centre(cx, window, &format!("view-bar-{id}"));
+    click_at(cx, window, p, NONE);
+    settle(cx, window);
+}
+
+fn ui(cx: &mut TestAppContext) -> gitpoulpi_config::DesktopUiConfig {
+    cx.update(|cx| PrefsStore::get(cx).ui().clone())
+}
+
+#[gpui_kit::test]
+fn the_hunks_button_shows_the_whole_file_and_keeps_the_choice(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, _ws, pane) = open_diff(cx, &repo);
+    let hunks = pane.read_with(cx, |p, _| p.row_count());
+    assert!(pane.read_with(cx, |p, _| p.hunks_only()));
+    bar(cx, window, "hunks");
+    wait_until(cx, "the whole file", |cx| {
+        pane.read_with(cx, |p, _| p.row_count()) > hunks
+    });
+    // 40 lines, line 20 drawn as its removed and added rows, and the hunk's header in place.
+    assert_eq!(pane.read_with(cx, |p, _| p.row_count()), 42);
+    assert!(!pane.read_with(cx, |p, _| p.hunks_only()));
+    // Kept, as the terminal UI keeps `ui.diff_hunks_only` (its own file, the same key).
+    assert!(
+        !ui(cx).diff_hunks_only,
+        "ui.diff_hunks_only = false is saved"
+    );
+    // And the view starts over at the top (the terminal UI's `reset_position`).
+    assert_eq!(pane.read_with(cx, |p, _| p.cursor_row()), 0);
+    bar(cx, window, "hunks");
+    wait_until(cx, "the hunks again", |cx| {
+        pane.read_with(cx, |p, _| p.row_count()) == hunks
+    });
+    assert!(pane.read_with(cx, |p, _| p.hunks_only()));
+    assert!(ui(cx).diff_hunks_only, "ui.diff_hunks_only = true is saved");
+}
+
+/// Every row whose right half is drawn: its text's bounds.
+fn right_halves(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    pane: &Entity<DiffPane>,
+) -> Vec<(usize, gpui_kit::Bounds<gpui_kit::Pixels>)> {
+    settle(cx, window);
+    let rows = pane.read_with(cx, |p, _| p.row_count());
+    let mut out = Vec::new();
+    for r in 0..rows {
+        let sel = format!("dtext-{r}-1");
+        if drawn(cx, window, &sel) {
+            out.push((r, bounds(cx, window, &sel)));
+        }
+    }
+    out
+}
+
+#[gpui_kit::test]
+fn side_by_side_shows_both_halves_in_the_pane_with_word_wrap_on_or_off(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, _ws, pane) = open_diff(cx, &repo);
+    let body = bounds(cx, window, "diff-body");
+    let half = body.size.width.as_f32() / 2.0;
+    // Word wrap first, then Split: the order that showed nothing on the right.
+    bar(cx, window, "wrap");
+    assert!(pane.read_with(cx, |p, _| p.wraps()));
+    bar(cx, window, "mode-split");
+    wait_until(cx, "the split rows", |cx| {
+        pane.read_with(cx, |p, _| p.is_split())
+    });
+    assert!(pane.read_with(cx, |p, _| p.wraps()), "wrap stays on");
+    let rights = right_halves(cx, window, &pane);
+    assert!(rights.len() > 3, "the right halves are drawn: {rights:?}");
+    for (r, b) in &rights {
+        let x = (b.origin.x - body.origin.x).as_f32();
+        assert!(
+            x > half - 40.0
+                && b.origin.x + b.size.width <= body.origin.x + body.size.width + gpui_kit::px(1.0),
+            "row {r}'s right half sits in the pane's right half: {b:?} in {body:?}"
+        );
+    }
+    // The long line wraps in its half, under its own text (the line numbers keep their column).
+    let tallest = rights
+        .iter()
+        .map(|(_, b)| b.size.height.as_f32())
+        .fold(0.0, f32::max);
+    assert!(
+        tallest > 60.0,
+        "the long line wraps over several rows: {tallest}"
+    );
+    // Word wrap off: each half is still half of the pane, the long line scrolls inside its half.
+    bar(cx, window, "wrap");
+    assert!(!pane.read_with(cx, |p, _| p.wraps()));
+    assert!(pane.read_with(cx, |p, _| p.is_split()));
+    let rights = right_halves(cx, window, &pane);
+    assert!(rights.len() > 3, "the right halves are drawn: {rights:?}");
+    for (r, b) in &rights {
+        let x = (b.origin.x - body.origin.x).as_f32();
+        assert!(
+            x > half - 40.0 && x < half + 80.0,
+            "row {r}'s right half starts in the middle of the pane, not past the longest line: {b:?} in {body:?}"
+        );
+        assert!(b.size.height.as_f32() < 30.0, "one line per row: {b:?}");
+    }
+    // Both kept, as the terminal UI keeps them.
+    let saved = ui(cx);
+    assert_eq!(saved.diff_layout, gitpoulpi_config::DiffLayout::Split);
+    assert!(!saved.diff_word_wrap);
+}
+
+#[gpui_kit::test]
+fn the_editor_has_its_bar_over_its_frame_and_closes_with_a_cross_back_to_the_diff(
+    cx: &mut TestAppContext,
+) {
+    let repo = dirty();
+    let (window, ws, _pane) = open_diff(cx, &repo);
+    bar(cx, window, "edit");
+    wait_until(cx, "the editor", |cx| {
+        ws.read_with(cx, |ws, _| ws.editor_view().is_some())
+    });
+    settle(cx, window);
+    // The terminal UI's editor: the bar (Save ... Follow selection, the position and the chips) over the
+    // bordered text, whose title row carries the file and the close cross.
+    let bar_b = bounds(cx, window, "editor-bar");
+    let title = bounds(cx, window, "editor-title");
+    assert!(bar_b.origin.y + bar_b.size.height <= title.origin.y + gpui_kit::px(1.0));
+    for id in [
+        "editor-save",
+        "editor-find",
+        "editor-map",
+        "editor-follow",
+        "chip-enc",
+    ] {
+        let b = bounds(cx, window, id);
+        assert!(within(&b, &bar_b), "{id} is on the bar");
+    }
+    let cross = bounds(cx, window, "editor-close");
+    assert!(within(&cross, &title), "the cross is on the title row");
+    assert!(
+        cross.origin.x > title.center().x,
+        "at the right end of the title row, where an arrow back used to be at the left"
+    );
+    click_at(cx, window, cross.center(), NONE);
+    wait_until(cx, "the editor closed", |cx| {
+        ws.read_with(cx, |ws, _| ws.editor_view().is_none())
+    });
+    assert!(
+        ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "back on the diff"
+    );
+}
+
+#[gpui_kit::test]
+fn the_file_view_and_the_blame_close_with_their_cross_to_the_graph(cx: &mut TestAppContext) {
+    for tab in ["file-view", "blame"] {
+        let repo = dirty();
+        let (window, ws, _pane) = open_diff(cx, &repo);
+        bar(cx, window, tab);
+        wait_until(cx, "the view", |cx| {
+            ws.read_with(cx, |ws, _| ws.insight_view().is_some())
+        });
+        let p = centre(cx, window, "insight-close");
+        click_at(cx, window, p, NONE);
+        wait_until(cx, "the view closed", |cx| {
+            ws.read_with(cx, |ws, _| ws.insight_view().is_none())
+        });
+        // Not back on the diff it was opened from: the terminal UI's cross goes to the graph.
+        assert!(
+            !ws.read_with(cx, |ws, _| ws.diff_is_open()),
+            "{tab}: the cross leaves the diff too"
+        );
+        assert!(!ws.read_with(cx, |ws, _| ws.view_open()));
+    }
+}
+
+#[gpui_kit::test]
+fn the_diff_in_the_file_history_has_its_path_and_cross_and_the_cross_goes_to_the_graph(
+    cx: &mut TestAppContext,
+) {
+    let repo = dirty();
+    let (window, ws, _pane) = open_diff(cx, &repo);
+    // The File History of the file at HEAD, its newest commit selected.
+    let head = repo.git(&["rev-parse", "HEAD"]);
+    let at = gitpoulpi_core::domain::Oid::from_hex(head.trim()).unwrap();
+    cx.update_window(window, |_, w, cx| {
+        ws.update(cx, |ws, cx| {
+            ws.open_history("notes.txt".into(), at, Some(at), w, cx)
+        })
+    })
+    .unwrap();
+    wait_until(cx, "the History", |cx| {
+        ws.read_with(cx, |ws, _| ws.history_view().is_some())
+    });
+    wait_until(cx, "its diff", |cx| drawn(cx, window, "diff-bar-close"));
+    let title = bounds(cx, window, "diff-title");
+    let cross = bounds(cx, window, "diff-bar-close");
+    assert!(
+        within(&cross, &title),
+        "the cross is on the diff's title row"
+    );
+    click_at(cx, window, cross.center(), NONE);
+    wait_until(cx, "the History closed", |cx| {
+        ws.read_with(cx, |ws, _| ws.history_view().is_none())
+    });
+    assert!(
+        !ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "back on the graph"
+    );
+}

@@ -23,7 +23,10 @@ mod ai_rules;
 mod analysis;
 mod detail;
 mod howto;
+mod menus;
+mod preview_text;
 mod purge;
+mod question;
 mod render;
 mod render_analysis;
 pub mod scope;
@@ -56,7 +59,7 @@ use gpui_kit::{
 use crate::agent_view::proposal::Mark;
 use crate::commands::history_ops::RewriteCmd;
 use crate::daemon::Shared;
-use crate::dialogs::{self, Choice, Spec};
+use crate::dialogs::{self, Spec};
 use detail::DetailWidgets;
 pub use gitpoulpi_link::rewrite_model::{
     apply_blocker, save_recipe, saved_recipes, Notice, PlanState, RecipeStore, SavedRecipe,
@@ -148,10 +151,24 @@ impl Tab {
 /// The commits of the plan, paged in from the daemon.
 #[derive(Default)]
 pub struct Rows {
+    /// Which commits the Commits tab lists (the terminal UI's Filter dropdown).
+    pub filter: RowFilter,
+    /// Rows matching the filter in the whole plan (as the daemon counted).
     pub total: usize,
     pub loaded: Vec<CommitChange>,
     pending: bool,
+    /// A page came back for this filter: `total` is the daemon's count, not the plan's guess.
+    answered: bool,
 }
+
+/// The filters of the Commits tab, in menu order (the terminal UI's `ROW_FILTERS`,
+/// `crates/gitpoulpi-tui/src/rewrite_view/popup.rs`).
+pub const ROW_FILTERS: [(RowFilter, gitpoulpi_i18n::M); 4] = [
+    (RowFilter::Changed, t::FILTER_CHANGED),
+    (RowFilter::Dropped, t::FILTER_DROPPED),
+    (RowFilter::Pushed, t::FILTER_PUSHED),
+    (RowFilter::All, t::FILTER_ALL),
+];
 
 pub struct RewriteView {
     backend: Shared,
@@ -176,8 +193,25 @@ pub struct RewriteView {
     choice_menu: Option<(usize, usize)>,
     /// The Load list, while it is open.
     load_menu: Option<Vec<SavedRecipe>>,
+    /// The highlighted row of the Load list.
+    load_cursor: usize,
+    /// The Scope dropdown is open, and its highlighted kind.
+    scope_menu: Option<usize>,
+    /// The Save dropdown (to the repository / for me only) is open, and its highlighted row.
+    save_menu: Option<usize>,
+    /// The branches and tags checklist of a refs scope is open, and its highlighted row.
+    refs_menu: Option<usize>,
+    /// The Commits tab's Filter dropdown is open, and its highlighted row.
+    filter_menu: Option<usize>,
+    /// When a click outside closed a dropdown: the click that lands on its own button right after must not
+    /// open it again (the terminal UI's popup shield takes that click).
+    menu_closed_at: Option<Instant>,
     /// The answer to the signature question, for this run only (never saved).
     signatures: Option<SignaturePolicy>,
+    /// The question the run waits on, drawn over the workbench.
+    question: Option<question::Question>,
+    /// The signature question's "Check signing" smoke test.
+    sign_check: question::SignCheck,
     /// Bumped by every request: an answer from an older one is dropped.
     generation: u64,
     secrets: gitpoulpi_link::rewrite_analysis::SecretsState,
@@ -185,6 +219,8 @@ pub struct RewriteView {
     identities: gitpoulpi_link::rewrite_analysis::IdentitiesState,
     /// The keys go to the list of the analysis tab on screen, not to the rules.
     preview_focus: bool,
+    /// The rule's settings pane is the one in focus (a rule was just picked from the Add list).
+    detail_focus: bool,
     script: script::ScriptState,
     /// The purge screen, in place of the body while it is open.
     purge: Option<PurgeScreen>,
@@ -213,7 +249,7 @@ impl RewriteView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let name = cx.new(|cx| InputState::new(window, cx));
+        let name = cx.new(|cx| InputState::new(window, cx).placeholder(t::RECIPE_UNNAMED.get()));
         let subs = vec![cx.subscribe_in(
             &name,
             window,
@@ -254,12 +290,21 @@ impl RewriteView {
             add_menu: None,
             choice_menu: None,
             load_menu: None,
+            load_cursor: 0,
+            scope_menu: None,
+            save_menu: None,
+            refs_menu: None,
+            filter_menu: None,
+            menu_closed_at: None,
             signatures: None,
+            question: None,
+            sign_check: question::SignCheck::default(),
             generation: 0,
             secrets: Default::default(),
             size: Default::default(),
             identities: Default::default(),
             preview_focus: false,
+            detail_focus: false,
             refused: false,
             script: Default::default(),
             purge: None,
@@ -450,6 +495,11 @@ impl RewriteView {
         self.rules.add(&mut self.recipe.rules, template);
         self.touch();
         self.reset_detail(window, cx);
+        // The new rule's settings are the pane in focus, as the terminal UI's `Focus::Detail` after a pick
+        // (`rewrite_view/popup.rs`); typing still waits for a click in a field, as its Enter.
+        self.preview_focus = false;
+        self.detail_focus = true;
+        cx.notify();
     }
 
     pub fn toggle_rule(&mut self, cx: &mut Context<Self>) {
@@ -489,12 +539,14 @@ impl RewriteView {
 
     pub fn select_rule(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
         self.preview_focus = false;
+        self.detail_focus = false;
         let last = self.recipe.rules.len().saturating_sub(1);
         self.rules.cursor = ix.min(last);
         self.sync_detail(window, cx);
     }
 
     pub fn move_cursor(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
+        self.detail_focus = false;
         self.rules.move_cursor(&self.recipe.rules, delta);
         self.sync_detail(window, cx);
     }
@@ -779,8 +831,13 @@ impl RewriteView {
     /// What a refusal or failure does to the screen: a question, the stale marker, or a line with the reason.
     fn on_error(&mut self, error: &gitpoulpi_core::Error, cx: &mut Context<Self>) {
         match error.typed() {
-            Some(TypedError::RewriteRefused(RewriteRefusal::SignatureChoiceNeeded, _)) => {
-                self.ask_signatures(cx)
+            Some(TypedError::RewriteRefused(RewriteRefusal::SignatureChoiceNeeded, detail)) => {
+                // The daemon's "N signed commits would be rewritten" leads with the count.
+                let count = detail
+                    .split_whitespace()
+                    .next()
+                    .and_then(|n| n.parse().ok());
+                self.open_question(question::Question::Signatures { count, cursor: 0 }, cx)
             }
             Some(TypedError::RewriteRefused(RewriteRefusal::Stale, _)) => {
                 self.plan_state = PlanState::Stale;
@@ -793,7 +850,9 @@ impl RewriteView {
                 self.secrets.stale = true;
                 self.say(crate::daemon::host::failure_text(error), true, cx);
             }
-            Some(TypedError::NeedsConfirmation(prompt)) => self.ask_pushed(prompt, cx),
+            Some(TypedError::NeedsConfirmation(prompt)) => {
+                self.open_question(question::Question::ConfirmPushed { prompt }, cx)
+            }
             Some(TypedError::Canceled { .. }) => self.say(t::PREVIEW_CANCELED.get(), false, cx),
             _ => self.say(crate::daemon::host::failure_text(error), true, cx),
         }
@@ -830,18 +889,19 @@ impl RewriteView {
         let Some(plan) = &self.plan else {
             return;
         };
-        if self.rows.pending || self.rows.loaded.len() >= self.rows.total {
+        if self.rows.pending || (self.rows.answered && self.rows.loaded.len() >= self.rows.total) {
             return;
         }
         self.rows.pending = true;
         let run = plan.run.clone();
         let offset = self.rows.loaded.len();
+        let filter = self.rows.filter;
         let generation = self.generation;
         let fut = self.backend.call_typed::<RowsPage>(
             OperationKind::RewriteRows,
             serde_json::to_value(RowsArgs {
                 run: run.clone(),
-                filter: RowFilter::Changed,
+                filter,
                 offset,
                 limit: PAGE,
             })
@@ -852,9 +912,11 @@ impl RewriteView {
             let _ = this.update(cx, |this, cx| {
                 this.rows.pending = false;
                 let same = this.generation == generation
+                    && this.rows.filter == filter
                     && this.plan.as_ref().is_some_and(|p| p.run == run);
                 if let (true, Ok(page)) = (same, page) {
                     if page.offset == this.rows.loaded.len() {
+                        this.rows.answered = true;
                         this.rows.total = page.total;
                         this.rows.loaded.extend(page.rows);
                     }
@@ -868,6 +930,19 @@ impl RewriteView {
     /// "Load more" of the Commits tab.
     pub fn more_rows(&mut self, cx: &mut Context<Self>) {
         self.want_rows(cx);
+    }
+
+    /// The Commits tab lists other commits (the terminal UI's `set_row_filter`): the list is asked again.
+    pub fn set_row_filter(&mut self, filter: RowFilter, cx: &mut Context<Self>) {
+        self.filter_menu = None;
+        if self.rows.filter != filter {
+            self.rows = Rows {
+                filter,
+                ..Rows::default()
+            };
+            self.want_rows(cx);
+        }
+        cx.notify();
     }
 
     // ---- apply -----------------------------------------------------------------------------------------
@@ -953,53 +1028,6 @@ impl RewriteView {
 
     // ---- the questions (no default answer to any) ------------------------------------------------------
 
-    fn ask_signatures(&mut self, cx: &mut Context<Self>) {
-        let choices = [
-            (SignaturePolicy::Strip, t::Q_SIGN_STRIP),
-            (SignaturePolicy::ResignSigned, t::Q_SIGN_RESIGN_SIGNED),
-            (SignaturePolicy::ResignAll, t::Q_SIGN_RESIGN_ALL),
-        ];
-        let me = cx.entity().downgrade();
-        let spec = Spec {
-            title: t::Q_SIGN_TITLE.get().to_string(),
-            lines: vec![t::Q_SIGN_PROMPT.get().to_string()],
-            choices: choices.iter().map(|(_, m)| Choice::new(m.get())).collect(),
-            hint: msg::footer::CONFIRM_HINT.get().trim().to_string(),
-            highlight_first: false,
-            yes_no_keys: false,
-        };
-        self.ask(cx, spec, move |ix, cx| {
-            let Some((policy, _)) = choices.get(ix) else {
-                return;
-            };
-            let policy = *policy;
-            let _ = me.update(cx, |this, cx| {
-                this.signatures = Some(policy);
-                this.preview(cx);
-            });
-        });
-    }
-
-    fn ask_pushed(&mut self, prompt: String, cx: &mut Context<Self>) {
-        let me = cx.entity().downgrade();
-        let spec = Spec {
-            title: t::Q_PUSHED_TITLE.get().to_string(),
-            lines: vec![prompt],
-            choices: vec![
-                Choice::destructive(t::Q_PUSHED_YES.get()),
-                Choice::new(t::Q_PUSHED_NO.get()),
-            ],
-            hint: msg::footer::CONFIRM_HINT.get().trim().to_string(),
-            highlight_first: false,
-            yes_no_keys: true,
-        };
-        self.ask(cx, spec, move |ix, cx| {
-            if ix == 0 {
-                let _ = me.update(cx, |this, cx| this.send_apply(true, cx));
-            }
-        });
-    }
-
     /// Opens a question dialog on the window that has the workbench.
     fn ask(
         &mut self,
@@ -1035,8 +1063,9 @@ impl RewriteView {
         if items.is_empty() {
             return self.say(t::E_NO_SAVED.get(), false, cx);
         }
-        self.add_menu = None;
+        self.close_all_menus();
         self.load_menu = Some(items);
+        self.load_cursor = 0;
         cx.notify();
     }
 
@@ -1088,16 +1117,24 @@ impl RewriteView {
     // ---- the Add menu ----------------------------------------------------------------------------------
 
     pub fn open_add_menu(&mut self, cx: &mut Context<Self>) {
-        self.load_menu = None;
+        self.close_all_menus();
         self.add_menu = Some(0);
         cx.notify();
     }
 
     pub fn close_menus(&mut self, cx: &mut Context<Self>) {
+        self.close_all_menus();
+        cx.notify();
+    }
+
+    fn close_all_menus(&mut self) {
         self.add_menu = None;
         self.choice_menu = None;
         self.load_menu = None;
-        cx.notify();
+        self.scope_menu = None;
+        self.save_menu = None;
+        self.refs_menu = None;
+        self.filter_menu = None;
     }
 
     // ---- keys ------------------------------------------------------------------------------------------
@@ -1111,6 +1148,10 @@ impl RewriteView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        if self.question_open() {
+            self.question_key(key, cx);
+            return true;
+        }
         if self.purge_open() && self.purge_key(key, cx) {
             return true;
         }
@@ -1143,16 +1184,22 @@ impl RewriteView {
             return true;
         }
         if let Some(items) = self.load_menu.clone() {
+            let at = self.load_cursor.min(items.len().saturating_sub(1));
             match key {
+                "up" => self.load_cursor = at.saturating_sub(1),
+                "down" => self.load_cursor = (at + 1).min(items.len().saturating_sub(1)),
                 "escape" => self.load_menu = None,
                 "enter" => {
-                    if let Some(first) = items.first() {
-                        self.load(first, window, cx);
+                    if let Some(item) = items.get(at) {
+                        self.load(item, window, cx);
                     }
                 }
                 _ => return false,
             }
             cx.notify();
+            return true;
+        }
+        if self.small_menu_key(key, window, cx) {
             return true;
         }
         if in_field {
@@ -1161,6 +1208,7 @@ impl RewriteView {
         // Tab moves the keys between the rules and the list of an analysis tab.
         if key == "tab" && self.tab.is_analysis() {
             self.preview_focus = !self.preview_focus;
+            self.detail_focus = false;
             cx.notify();
             return true;
         }
@@ -1345,11 +1393,8 @@ pub fn scope_for(
     ctx
 }
 
-/// The templates in the order the Add menu lists them: group by group, as the terminal UI's dropdown.
+/// The templates in the order the Add menu lists them: `RuleTemplate::ALL`, as the terminal UI's dropdown.
 pub(crate) fn add_menu_order() -> Vec<RuleTemplate> {
-    use gitpoulpi_link::rewrite_rules::{RuleGroup, RuleTemplateKit as _};
-    RuleGroup::ALL
-        .into_iter()
-        .flat_map(RuleTemplate::of_group)
-        .collect()
+    use gitpoulpi_link::rewrite_rules::RuleTemplateKit as _;
+    RuleTemplate::ALL.to_vec()
 }

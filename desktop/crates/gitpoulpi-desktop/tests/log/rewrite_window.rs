@@ -211,6 +211,13 @@ fn pushed() -> (FixtureRepo, tempfile::TempDir) {
     (repo, remote)
 }
 
+fn question_open(cx: &mut TestAppContext, ws: &Entity<gitpoulpi_desktop::app::Workspace>) -> bool {
+    view(cx, ws).read_with(cx, |v, _| v.question_open())
+}
+
+/// The question is the terminal UI's: a box inside the workbench with numbered answers (no window dialog);
+/// a click on an answer answers it. Then the result panel's Undo takes the rewrite back and closes the
+/// workbench, as the terminal UI's `RewriteKeyOutcome::Undo`.
 #[gpui_kit::test]
 fn rewriting_pushed_history_asks_first_and_a_no_changes_nothing(cx: &mut TestAppContext) {
     let (repo, _remote) = pushed();
@@ -221,24 +228,64 @@ fn rewriting_pushed_history_asks_first_and_a_no_changes_nothing(cx: &mut TestApp
         plan_state(cx, &ws) == PlanState::Current
     });
     press(cx, window, "ctrl-s");
-    wait_until(cx, "the question", |cx| {
-        cx.update(|cx| dialogs::current(cx).is_some())
-    });
-    // No answer is highlighted: the last one (Keep) answers no and nothing changes.
-    answer(cx, window, 1);
-    cx.run_until_parked();
+    wait_until(cx, "the question", |cx| question_open(cx, &ws));
+    assert!(
+        cx.update(|cx| dialogs::current(cx).is_none()),
+        "no window dialog"
+    );
+    assert!(bounds_of(cx, window, "rewrite-question").is_some());
+    // "2  Leave it as it is": nothing changes.
+    click_on(cx, window, "rewrite-answer-1");
+    assert!(!question_open(cx, &ws));
     assert_eq!(oid_of_head(&repo), before);
-    // Apply again and answer yes: the rewrite runs and undo takes it back.
+    // Apply again and "1  Rewrite anyway": the rewrite runs.
     press(cx, window, "ctrl-s");
-    wait_until(cx, "the question again", |cx| {
-        cx.update(|cx| dialogs::current(cx).is_some())
-    });
-    answer(cx, window, 0);
+    wait_until(cx, "the question again", |cx| question_open(cx, &ws));
+    click_on(cx, window, "rewrite-answer-0");
     wait_until(cx, "the rewrite", |_| {
         subjects(&repo).contains(&"uno".to_string())
     });
-    undo(cx, window, &ws);
+    wait_until(cx, "the result panel", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| matches!(v.run_state(), Run::Done(_)))
+    });
+    wait_until(cx, "an entry to undo", |cx| {
+        ws.read_with(cx, |ws, _| {
+            ws.backend()
+                .can_undo_redo(gitpoulpi_core::domain::Direction::Undo)
+        })
+    });
+    click_on(cx, window, "rewrite-undo");
     wait_until(cx, "undo", |_| oid_of_head(&repo) == before);
+    assert!(
+        !ws.read_with(cx, |ws, _| ws.history_open()),
+        "the workbench closed"
+    );
+}
+
+/// Esc leaves the question unanswered, and its digits answer it from the keyboard.
+#[gpui_kit::test]
+fn the_question_takes_esc_and_its_digits(cx: &mut TestAppContext) {
+    let (repo, _remote) = pushed();
+    let (window, ws) = replace_one_with_uno(cx, &repo);
+    let before = oid_of_head(&repo);
+    press(cx, window, "f5");
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    press(cx, window, "ctrl-s");
+    wait_until(cx, "the question", |cx| question_open(cx, &ws));
+    press(cx, window, "escape");
+    assert!(!question_open(cx, &ws));
+    assert!(
+        ws.read_with(cx, |ws, _| ws.history_open()),
+        "Esc closes only the question"
+    );
+    assert_eq!(oid_of_head(&repo), before);
+    press(cx, window, "ctrl-s");
+    wait_until(cx, "the question again", |cx| question_open(cx, &ws));
+    press(cx, window, "2");
+    assert!(!question_open(cx, &ws));
+    assert_eq!(oid_of_head(&repo), before);
 }
 
 #[gpui_kit::test]
@@ -362,4 +409,83 @@ fn a_rule_row_reads_number_name_and_detail_on_one_line(cx: &mut TestAppContext) 
     );
     assert!(detail.left() > title.right(), "the detail follows the name");
     assert_eq!(rule_count(cx, &ws), 1);
+}
+
+/// A press outside an open dropdown closes it, as the terminal UI's popup shield: the Add rule list and the
+/// Scope list.
+#[gpui_kit::test]
+fn a_press_outside_closes_the_open_dropdown(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    click_on(cx, window, "rewrite-add");
+    assert!(bounds_of(cx, window, "rewrite-add-menu").is_some());
+    click_on(cx, window, "rewrite-detail-pane");
+    assert!(
+        bounds_of(cx, window, "rewrite-add-menu").is_none(),
+        "the Add rule list closed"
+    );
+    assert_eq!(rule_count(cx, &ws), 0, "the press picked nothing");
+    click_on(cx, window, "rewrite-scope");
+    assert!(view(cx, &ws).read_with(cx, |v, _| v.scope_menu_open()));
+    click_on(cx, window, "rewrite-detail-pane");
+    assert!(!view(cx, &ws).read_with(cx, |v, _| v.scope_menu_open()));
+}
+
+/// A rule picked from the Add rule list makes its settings the pane in focus (the Rule pane gets the
+/// accent frame, the terminal UI's `Focus::Detail` after a pick); a click on a rule row gives it back to
+/// the rules list.
+#[gpui_kit::test]
+fn a_picked_rule_puts_its_settings_in_focus(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    click_on(cx, window, "rewrite-add");
+    click_on(cx, window, "rewrite-template-0");
+    assert_eq!(rule_count(cx, &ws), 1);
+    let v = view(cx, &ws);
+    let focused = cx
+        .update_window(window, |_, w, cx| v.read(cx).detail_has_focus(w, cx))
+        .unwrap();
+    assert!(focused, "the rule's settings are the pane in focus");
+    click_on(cx, window, "rewrite-rule-title-0");
+    let focused = cx
+        .update_window(window, |_, w, cx| v.read(cx).detail_has_focus(w, cx))
+        .unwrap();
+    assert!(!focused, "the rules list has it again");
+}
+
+/// The Commits tab lists the plan's commits through the terminal UI's Filter dropdown: Changed, Removed,
+/// Pushed, All. Removed lists none here; Changed lists the three changed commits again.
+#[gpui_kit::test]
+fn the_commits_tab_filter_picks_which_commits_it_lists(cx: &mut TestAppContext) {
+    use gitpoulpi_ipc::rewrite::RowFilter;
+    let repo = linear();
+    let (window, ws) = replace_one_with_uno(cx, &repo);
+    press(cx, window, "f5");
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    click_on(cx, window, "rewrite-tab-1");
+    wait_until(cx, "the rows", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.rows().loaded.len() == 3)
+    });
+    assert!(bounds_of(cx, window, "rewrite-commit-row-2").is_some());
+    click_on(cx, window, "rewrite-filter");
+    assert!(view(cx, &ws).read_with(cx, |v, _| v.filter_menu_open()));
+    click_on(cx, window, "rewrite-filter-row-1");
+    assert!(!view(cx, &ws).read_with(cx, |v, _| v.filter_menu_open()));
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.rows().filter),
+        RowFilter::Dropped
+    );
+    wait_until(cx, "the dropped rows (none)", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.rows().loaded.is_empty() && v.rows().total == 0)
+    });
+    assert!(bounds_of(cx, window, "rewrite-commit-row-0").is_none());
+    click_on(cx, window, "rewrite-filter");
+    click_on(cx, window, "rewrite-filter-row-0");
+    wait_until(cx, "the changed rows again", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.rows().loaded.len() == 3)
+    });
 }

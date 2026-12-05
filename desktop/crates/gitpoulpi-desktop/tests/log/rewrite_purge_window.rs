@@ -69,8 +69,11 @@ fn rewritten(
         view(cx, &ws).read_with(cx, |v, _| v.plan_state()) == PlanState::Current
     });
     press(cx, window, "ctrl-s");
-    wait_until(cx, "the question", dialog_up);
-    answer(cx, window, 0);
+    // The pushed-history question is drawn inside the workbench: "1" answers "Rewrite anyway".
+    wait_until(cx, "the question", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.question_open())
+    });
+    press(cx, window, "1");
     wait_until(cx, "the result", |cx| {
         view(cx, &ws).read_with(cx, |v, _| matches!(v.run_state(), Run::Done(_)))
     });

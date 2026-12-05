@@ -95,3 +95,47 @@ fn the_arrow_walks_the_conflicts_and_the_cross_closes_the_view(cx: &mut TestAppC
         ws.read_with(cx, |ws, _| !ws.view_open())
     });
 }
+
+#[gpui_kit::test]
+fn the_output_marks_each_unpicked_conflict_in_place_and_a_click_on_one_goes_there(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_app::palette::vocab::merge_view::MergePane;
+    let repo = conflicting_merge();
+    let (window, _ws, panel) = open_by_click(cx, &repo);
+    paint(cx, window);
+    let n = panel.read_with(cx, |p, _| p.model().conflict_count());
+    assert!(n >= 2, "{n}");
+    // The terminal UI's `‹ Conflict n · nothing picked yet · ... ›`, one per conflict, each on a row of
+    // its own just before the Output line where the conflict sits.
+    for c in 0..n {
+        let sel = format!("edvirtual-{c}");
+        let row = bounds(cx, window, &sel);
+        let line = panel
+            .read_with(cx, |p, _| p.model().placeholder_line(c))
+            .expect("an unpicked conflict");
+        let after = bounds(cx, window, &format!("edline-{line}"));
+        assert!(row.bottom() <= after.top() + px(1.0), "{row:?} {after:?}");
+        let text = gitpoulpi_desktop::panels::merge::placeholder_text(c);
+        assert!(
+            text.contains(&gitpoulpi_i18n::msg::merge::placeholder(c + 1)),
+            "{text}"
+        );
+    }
+    // A click on the second one: that conflict, the caret in the Output.
+    let p = centre(cx, window, "edvirtual-1");
+    click_at(cx, window, p, crate::commit_ops_common::NONE);
+    paint(cx, window);
+    assert_eq!(panel.read_with(cx, |p, _| p.model().current()), 1);
+    assert_eq!(
+        panel.read_with(cx, |p, _| p.focused_pane()),
+        MergePane::Output
+    );
+    // Taking a side everywhere picks every conflict: no placeholder is left.
+    let p = centre(cx, window, "merge-all-a");
+    click_at(cx, window, p, crate::commit_ops_common::NONE);
+    paint(cx, window);
+    for c in 0..n {
+        assert!(!drawn(cx, window, &format!("edvirtual-{c}")));
+    }
+}

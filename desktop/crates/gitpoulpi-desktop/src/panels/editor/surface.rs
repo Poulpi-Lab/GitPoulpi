@@ -82,6 +82,63 @@ pub struct Surface {
     pub(super) last_click: Option<(Instant, usize)>,
     /// Width of the gutter in cells (0: no line numbers).
     pub gutter: Cell<usize>,
+    /// What each painted row showed, top to bottom (the mouse maps a row through it).
+    pub painted: Rc<std::cell::RefCell<Vec<PaintedRow>>>,
+}
+
+/// What one painted row of a surface showed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PaintedRow {
+    /// A document line.
+    Line(usize),
+    /// A virtual row of the host (its id), standing before document line `before`.
+    Virtual { id: usize, before: usize },
+}
+
+/// A row the host weaves into the text without it being part of the document: the merge view's
+/// `‹ Conflict n · nothing picked yet ›` in the Output.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VirtualRow {
+    /// Drawn before this document line (the line count: after the last line).
+    pub before: usize,
+    /// What the host gets back on a click.
+    pub id: usize,
+    pub text: String,
+}
+
+/// The rows shown from document line `top` on, at most `count`: the lines with the virtual rows
+/// (sorted by `before`) woven in before theirs.
+pub fn rows_from(
+    virt: &[VirtualRow],
+    top: usize,
+    line_count: usize,
+    count: usize,
+) -> Vec<PaintedRow> {
+    let mut out = Vec::with_capacity(count);
+    let mut v = virt.partition_point(|r| r.before < top);
+    let mut line = top;
+    while out.len() < count {
+        if let Some(r) = virt.get(v).filter(|r| r.before <= line) {
+            out.push(PaintedRow::Virtual {
+                id: r.id,
+                before: r.before.min(line_count.saturating_sub(1)),
+            });
+            v += 1;
+        } else if line < line_count {
+            out.push(PaintedRow::Line(line));
+            line += 1;
+        } else {
+            break;
+        }
+    }
+    out
+}
+
+/// The row of document line `line` when the view starts at line `top`.
+fn row_of(virt: &[VirtualRow], top: usize, line: usize) -> usize {
+    let woven =
+        virt.partition_point(|r| r.before <= line) - virt.partition_point(|r| r.before < top);
+    line.saturating_sub(top) + woven
 }
 
 impl Surface {
@@ -98,6 +155,7 @@ impl Surface {
             dragging: false,
             last_click: None,
             gutter: Cell::new(0),
+            painted: Rc::default(),
         }
     }
 }
@@ -138,6 +196,12 @@ pub trait TextHost: EntityInputHandler {
     fn line_numbers(&self) -> bool {
         true
     }
+    /// Rows drawn between the lines that are not text, sorted by line.
+    fn virtual_rows(&self) -> Vec<VirtualRow> {
+        Vec::new()
+    }
+    /// A virtual row was clicked.
+    fn virtual_clicked(&mut self, _id: usize, _window: &mut Window, _cx: &mut Context<Self>) {}
 }
 
 // -- painting --------------------------------------------------------------------------------------------
@@ -292,12 +356,17 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
             visual_col_in(doc.line(line), at - doc.line_start(line), doc.tab_cols()),
         )
     };
+    let virt = h.virtual_rows();
     if h.surface().follow {
         let s = h.surface_mut();
         if cursor_line < s.top {
             s.top = cursor_line;
         } else if cursor_line >= s.top + rows {
             s.top = cursor_line + 1 - rows;
+        }
+        // The virtual rows above the caret push it down: scroll on until it is in view.
+        while s.top < cursor_line && row_of(&virt, s.top, cursor_line) >= rows {
+            s.top += 1;
         }
         if cursor_col < s.left {
             s.left = cursor_col;
@@ -317,8 +386,41 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
     let focused = h.surface().focus.is_focused(window);
     let (finds, current) = h.matches();
     let finds: Vec<Range<usize>> = finds.to_vec();
-    let mut lines = Vec::with_capacity(last - top);
-    for line in top..last {
+    let painted = rows_from(&virt, top, line_count, rows + 1);
+    *h.surface().painted.borrow_mut() = painted.clone();
+    let mut lines = Vec::with_capacity(painted.len());
+    for row in painted {
+        let line = match row {
+            PaintedRow::Line(line) => line,
+            PaintedRow::Virtual { id, .. } => {
+                let text = virt
+                    .iter()
+                    .find(|r| r.id == id)
+                    .map(|r| r.text.clone())
+                    .unwrap_or_default();
+                lines.push(
+                    div()
+                        .debug_selector(move || format!("edvirtual-{id}"))
+                        .flex()
+                        .flex_none()
+                        .w_full()
+                        .h(px(line_h()))
+                        .child(div().flex_none().w(px(digits as f32 * cw)))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .italic()
+                                .text_color(skin.muted)
+                                .hover(|d| d.bg(skin.hover))
+                                .child(text),
+                        ),
+                );
+                continue;
+            }
+        };
         let start = h.doc().line_start(line);
         let end = h.doc().line_end(line);
         let sel = doc_selection.and_then(|(a, b)| {
@@ -460,4 +562,42 @@ pub fn go_to_line<H: TextHost>(h: &mut H, line: usize, cx: &mut Context<H>) {
     s.top = line.saturating_sub(rows / 2);
     s.follow = true;
     cx.notify();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn v(before: usize, id: usize) -> VirtualRow {
+        VirtualRow {
+            before,
+            id,
+            text: String::new(),
+        }
+    }
+
+    #[test]
+    fn virtual_rows_weave_in_before_their_lines_and_push_the_caret_row_down() {
+        let virt = [v(1, 0), v(3, 1), v(5, 2)];
+        use PaintedRow::{Line as L, Virtual as V};
+        assert_eq!(
+            rows_from(&virt, 0, 5, 9),
+            [
+                L(0),
+                V { id: 0, before: 1 },
+                L(1),
+                L(2),
+                V { id: 1, before: 3 },
+                L(3),
+                L(4),
+                // After the last line: drawn last, mapped to it.
+                V { id: 2, before: 4 },
+            ]
+        );
+        // From line 3 on, the row before it comes first; at most `count` rows.
+        assert_eq!(rows_from(&virt, 3, 5, 2), [V { id: 1, before: 3 }, L(3)]);
+        assert_eq!(row_of(&virt, 0, 0), 0);
+        assert_eq!(row_of(&virt, 0, 3), 5);
+        assert_eq!(row_of(&virt, 2, 3), 2);
+    }
 }

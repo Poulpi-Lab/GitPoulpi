@@ -92,9 +92,6 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(
-            actions,
-            [Action::ForgetCredentials, Action::GenerateSshKey]
-        );
+        assert_eq!(actions, [Action::ForgetCredentials, Action::GenerateSshKey]);
     }
 }

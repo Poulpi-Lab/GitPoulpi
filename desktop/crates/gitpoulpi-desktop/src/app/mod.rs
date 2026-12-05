@@ -64,6 +64,7 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     crate::ai::sent_view::init(cx);
     crate::dialogs::init(cx);
     crate::form_dialog::init(cx);
+    crate::push_plan::init(cx);
     crate::folder_picker::init(cx);
     crate::history::split::init(cx);
     crate::clone_view::init(cx);

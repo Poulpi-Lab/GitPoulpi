@@ -5,11 +5,10 @@
 //! Every command is one submitted action, so one undo entry. The rules are the shared ones
 //! (`gitpoulpi_link::ref_drop`, `daemon::repo_ops::remote_of_branch`); this file only asks and submits.
 
-use gitpoulpi_app::group_plan::{self, Decision};
 use gitpoulpi_config::PullButtonMode;
 use gitpoulpi_core::domain::OperationState;
 use gitpoulpi_core::domain::{
-    GroupAction, GroupMode, OperationKind, PullMode, PullOptions, Remote, RemoteGroupPlan,
+    GroupMode, OperationKind, PullMode, PullOptions, Remote, RemoteGroupPlan,
     RemoteGroupPlanRequest, RemoteGroupStatus, TargetRef,
 };
 use gitpoulpi_i18n::msg;
@@ -24,7 +23,9 @@ use crate::commands::git_ops::GitOp;
 use crate::commands::status;
 use crate::daemon::repo_ops::remote_of_branch;
 use crate::dialogs::{self, Choice, Spec};
-use crate::form_dialog::{self, Field, FormSpec};
+use crate::form_dialog::{self, FormSpec};
+use crate::push_plan;
+use gpui_kit::{AppContext as _, Focusable as _};
 
 /// The core pull mode a dropdown mode stands for.
 pub fn core_pull_mode(mode: PullButtonMode) -> PullMode {
@@ -223,11 +224,11 @@ impl Workspace {
                 });
             }
             GitOp::PushToAllTargets => match head {
-                Some(head) => self.grouped(GroupMode::Push, head.name, None, window, cx),
+                Some(head) => self.grouped(GroupMode::Push, head.name, None, true, window, cx),
                 None => self.say(msg::remotes::DETACHED_PUSH.get(), cx),
             },
             GitOp::PullFromAllSources => match head {
-                Some(head) => self.grouped(GroupMode::Pull, head.name, None, window, cx),
+                Some(head) => self.grouped(GroupMode::Pull, head.name, None, true, window, cx),
                 None => self.say(msg::remotes::DETACHED_PULL.get(), cx),
             },
             GitOp::PushToSelected => {
@@ -401,10 +402,11 @@ impl Workspace {
         );
     }
 
-    /// The one-off "Push to selected remotes", the terminal UI's selection step: a tick per remote (the
-    /// branch's upstream and push targets ticked, the only remote when none is), "Remember for this
-    /// branch", then Next asks the plan for the ticked ones. Remember writes the ticked remotes that are
-    /// not the upstream as the branch's push targets (one `BranchSetRemotes`, the pull sources kept).
+    /// The one-off "Push to selected remotes", the terminal UI's selection step: a tick per remote with the
+    /// branch's name there (the branch's upstream and push targets ticked, the only remote when none is),
+    /// "Remember for this branch", then Next asks the plan for the ticked ones. Remember writes the ticked
+    /// remotes that are not the upstream as the branch's push targets (one `BranchSetRemotes`, the pull
+    /// sources kept).
     fn select_remotes_form(
         &mut self,
         branch: String,
@@ -417,203 +419,344 @@ impl Workspace {
             return self.say(msg::remotes::NO_REMOTE_ADD.get(), cx);
         }
         let rows = select_rows(&branch, &remotes, status.as_ref());
-        let mut fields: Vec<Field> = rows
-            .iter()
-            .map(|r| Field::check(r.remote.clone(), r.checked))
-            .collect();
-        let remember_ix = fields.len();
-        fields.push(Field::check(msg::push_group::REMEMBER.get(), false));
+        let table = cx.new(|cx| push_plan::SelectTable::new(rows, cx));
         let spec = FormSpec {
             title: msg::push_group::title_select(&branch),
             intro: vec![msg::push_group::SELECT_HINT.get().to_string()],
-            fields,
+            fields: Vec::new(),
             submit: msg::push_group::BTN_NEXT.get().to_string(),
-            cancel: msg::dialog::CANCEL.get().to_string(),
+            cancel: msg::push_group::BTN_CANCEL.get().to_string(),
         };
-        let rows = std::rc::Rc::new(rows);
-        let ticked_of = {
-            let rows = rows.clone();
-            move |v: &form_dialog::Values| -> Vec<TargetRef> {
-                rows.iter()
-                    .enumerate()
-                    .filter(|(i, _)| v.check(*i))
-                    .map(|(_, r)| TargetRef {
-                        remote: r.remote.clone(),
-                        branch: r.dest.clone(),
-                    })
-                    .collect()
-            }
-        };
-        let check = ticked_of.clone();
-        let form = form_dialog::open(
+        let ok = table.read(cx).ok.clone();
+        let chosen = table.clone();
+        let form = form_dialog::open_sized(
             window,
             cx,
             spec,
-            move |v| {
-                if check(v).is_empty() {
-                    Err(msg::push_group::SELECT_NONE.get().to_string())
-                } else {
+            PUSH_DIALOG_WIDTH,
+            move |_| {
+                if ok.get() {
                     Ok(())
+                } else {
+                    Err(msg::push_group::SELECT_NONE.get().to_string())
                 }
             },
-            move |v, _, cx| {
-                let ticked = ticked_of(&v);
-                let remember = v
-                    .check(remember_ix)
-                    .then(|| remember_action(&branch, &rows, &v, status.as_ref()))
-                    .flatten();
+            move |_, _, cx| {
+                let (ticked, remember) = {
+                    let t = chosen.read(cx);
+                    let remember = t
+                        .remember
+                        .then(|| remember_action(&branch, &t.rows, status.as_ref()))
+                        .flatten();
+                    (t.ticked(), remember)
+                };
                 with_workspace(cx, move |ws, window, cx| {
                     if let Some(action) = remember {
                         ws.backend.submit(action);
                     }
-                    ws.grouped(GroupMode::Push, branch, Some(ticked), window, cx)
+                    ws.grouped(GroupMode::Push, branch, Some(ticked), false, window, cx)
                 });
             },
         );
+        let weak = form.downgrade();
+        table.update(cx, |t, _| {
+            t.on_enter = Some(std::rc::Rc::new(move |window, cx| {
+                if let Some(form) = weak.upgrade() {
+                    form.update(cx, |f, cx| f.submit(window, cx));
+                }
+            }));
+        });
         form.update(cx, |f, cx| {
+            f.set_body(table.clone().into(), cx);
+            f.set_submit_first(cx);
+            f.set_hints_below(cx);
             f.set_hints(
                 || {
-                    use msg::dialog as d;
-                    vec![
-                        ("Tab".to_string(), d::HINT_NEXT.get().to_string()),
-                        ("Space".to_string(), d::HINT_TOGGLE.get().to_string()),
-                        (
-                            "Enter".to_string(),
-                            msg::push_group::BTN_NEXT.get().to_lowercase(),
-                        ),
-                        ("Esc".to_string(), d::CANCEL.get().to_lowercase()),
-                    ]
+                    vec![(
+                        msg::push_group::HINT_SELECT.get().to_string(),
+                        String::new(),
+                    )]
                 },
                 cx,
-            )
+            );
         });
+        let focus = table.read(cx).focus_handle(cx);
+        window.defer(cx, move |window, cx| focus.focus(window, cx));
     }
 
-    /// Asks the daemon for the plan of a grouped push or pull, then runs it with the suggested
-    /// decisions. A plan with a decision that is not a plain push, fast-forward or skip (a merge, a
-    /// rebase, a force push) is listed first and runs only on a yes.
+    /// The grouped push or pull of `branch`: asks the daemon for the plan, then shows the plan step (the
+    /// terminal UI's `Step::Plan`). With `auto_run` (the Push and Pull buttons on a branch with extra
+    /// remotes) a plan whose every row needs no decision runs at once, as the terminal UI's does.
     fn grouped(
         &mut self,
         mode: GroupMode,
         branch: String,
         targets: Option<Vec<TargetRef>>,
-        _window: &mut Window,
+        auto_run: bool,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let prefer_rebase = pull_setting() == PullButtonMode::Rebase;
-        let request = RemoteGroupPlanRequest {
-            branch: branch.clone(),
-            mode,
-            targets,
-            preflight: true,
-            prefer_rebase,
-            refused: Vec::new(),
+        let ff_only = pull_setting() == PullButtonMode::FfOnly;
+        let table = cx
+            .new(|cx| push_plan::PlanTable::new(branch, mode, targets, prefer_rebase, ff_only, cx));
+        if !auto_run {
+            self.plan_form(table.clone(), window, cx);
+        }
+        self.ask_plan(table, auto_run, cx);
+    }
+
+    /// Asks the daemon for `table`'s plan and fills it; with `auto_run` it then runs an unattended plan, or
+    /// shows the plan step for the decisions.
+    fn ask_plan(
+        &mut self,
+        table: gpui_kit::Entity<push_plan::PlanTable>,
+        auto_run: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let request = {
+            let t = table.read(cx);
+            RemoteGroupPlanRequest {
+                branch: t.branch.clone(),
+                mode: t.mode,
+                targets: t.targets.clone(),
+                preflight: true,
+                prefer_rebase: t.prefer_rebase,
+                refused: Vec::new(),
+            }
         };
+        table.update(cx, |t, cx| {
+            t.reload();
+            cx.notify();
+        });
         let plan = self.backend.call_typed::<RemoteGroupPlan>(
             OperationKind::RemoteGroupPlan,
             serde_json::to_value(&request).unwrap_or_default(),
         );
-        cx.spawn(async move |this, cx| {
-            let plan = plan.await;
-            let _ = this.update(cx, |_, cx| match plan {
-                Ok(plan) => with_workspace(cx, move |ws, window, cx| {
-                    ws.run_plan(plan, prefer_rebase, window, cx)
-                }),
-                Err(why) => status::set_error(cx, why.to_string()),
+        cx.spawn(async move |_, cx| {
+            let plan = plan.await.map_err(|e| e.to_string());
+            let _ = table.update(cx, |t, cx| {
+                t.fill(plan);
+                cx.notify();
             });
+            if auto_run {
+                let _ = cx.update(|cx| {
+                    let unattended = table.read(cx).unattended();
+                    with_workspace(cx, move |ws, window, cx| {
+                        if unattended {
+                            ws.run_group(&table, window, cx);
+                        } else {
+                            ws.plan_form(table, window, cx);
+                        }
+                    });
+                });
+            }
         })
         .detach();
     }
 
-    fn run_plan(
+    /// The plan step in the form dialog: the table, Fetch again, Skip problems, Cancel and Run.
+    fn plan_form(
         &mut self,
-        plan: RemoteGroupPlan,
-        prefer_rebase: bool,
+        table: gpui_kit::Entity<push_plan::PlanTable>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let decisions: Vec<Decision<'_>> = plan
-            .targets
-            .iter()
-            .map(|t| Decision {
-                target: t,
-                chosen: t.suggested,
-            })
-            .collect();
-        let remotes: Vec<String> = plan.targets.iter().map(|t| t.remote.clone()).collect();
-        let request =
-            group_plan::run_request(&plan.branch, plan.mode, false, prefer_rebase, &decisions);
-        let said = match plan.mode {
-            GroupMode::Push => msg::remotes::pushing_to_all(&plan.branch, remotes.join(", ")),
-            GroupMode::Pull => msg::remotes::pulling_from_all(&plan.branch, remotes.join(", ")),
+        let spec = FormSpec {
+            title: plan_title(table.read(cx)),
+            intro: Vec::new(),
+            fields: Vec::new(),
+            submit: msg::push_group::BTN_RUN.get().to_string(),
+            cancel: msg::push_group::BTN_CANCEL.get().to_string(),
         };
-        let plain = plan.targets.iter().all(|t| {
-            matches!(
-                t.suggested,
-                GroupAction::Push | GroupAction::FastForwardFrom | GroupAction::Skip
-            )
+        let ok = table.read(cx).ok.clone();
+        let run = table.clone();
+        let form = form_dialog::open_sized(
+            window,
+            cx,
+            spec,
+            PUSH_DIALOG_WIDTH,
+            move |_| {
+                if ok.get() {
+                    Ok(())
+                } else {
+                    Err(msg::push_group::LOADING.get().to_string())
+                }
+            },
+            move |_, _, cx| {
+                with_workspace(cx, move |ws, window, cx| ws.run_group(&run, window, cx));
+            },
+        );
+        push_plan::set_current(&table, cx);
+        let weak = form.downgrade();
+        let again: form_dialog::ExtraRun = {
+            let table = table.downgrade();
+            std::rc::Rc::new(move |_, cx| {
+                if let Some(table) = table.upgrade() {
+                    with_workspace(cx, move |ws, _, cx| ws.ask_plan(table, false, cx));
+                }
+            })
+        };
+        let skip: form_dialog::ExtraRun = {
+            let table = table.downgrade();
+            std::rc::Rc::new(move |_, cx| {
+                if let Some(table) = table.upgrade() {
+                    table.update(cx, |t, cx| {
+                        t.skip_problems();
+                        cx.notify();
+                    });
+                }
+            })
+        };
+        table.update(cx, |t, _| {
+            t.on_again = Some(again.clone());
+            t.on_run = Some(std::rc::Rc::new(move |window, cx| {
+                if let Some(form) = weak.upgrade() {
+                    form.update(cx, |f, cx| f.submit(window, cx));
+                }
+            }));
         });
-        let submit = move |ws: &mut Workspace, cx: &mut Context<Workspace>| {
+        form.update(cx, |f, cx| {
+            f.set_body(table.clone().into(), cx);
+            f.set_hints_below(cx);
+            f.add_button(
+                msg::push_group::BTN_FETCH_AGAIN.get().to_string(),
+                again,
+                cx,
+            );
+            f.add_button(
+                msg::push_group::BTN_SKIP_PROBLEMS.get().to_string(),
+                skip,
+                cx,
+            );
+            f.set_hints(
+                || vec![(msg::push_group::HINT_PLAN.get().to_string(), String::new())],
+                cx,
+            );
+        });
+        // The title says how many remotes once the plan is in.
+        let title_form = form.downgrade();
+        cx.observe(&table, move |_, table, cx| {
+            let title = plan_title(table.read(cx));
+            if let Some(form) = title_form.upgrade() {
+                form.update(cx, |f, cx| f.set_title(title, cx));
+            }
+        })
+        .detach();
+        let focus = table.read(cx).focus_handle(cx);
+        window.defer(cx, move |window, cx| focus.focus(window, cx));
+    }
+
+    /// Run: the decisions go to the daemon (after the force question when a row force-pushes), and the
+    /// progress of the run shows (the terminal UI's `Step::Run`).
+    fn run_group(
+        &mut self,
+        table: &gpui_kit::Entity<push_plan::PlanTable>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (request, force, branch, remotes, mode) = {
+            let t = table.read(cx);
+            (
+                t.request(),
+                t.force_rows(),
+                t.branch.clone(),
+                t.rows
+                    .iter()
+                    .map(|r| r.t.remote.clone())
+                    .collect::<Vec<_>>(),
+                t.mode,
+            )
+        };
+        let said = match mode {
+            GroupMode::Push => msg::remotes::pushing_to_all(&branch, remotes.join(", ")),
+            GroupMode::Pull => msg::remotes::pulling_from_all(&branch, remotes.join(", ")),
+        };
+        let submit = move |ws: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>| {
+            let before = ws.backend.host().group_run().and_then(|r| r.run_id);
             ws.backend.submit(Action::RemoteGroupRun(Box::new(request)));
             ws.say(said, cx);
+            ws.show_group_progress(before, window, cx);
         };
-        if plain {
-            return submit(self, cx);
+        if force.is_empty() {
+            return submit(self, window, cx);
         }
-        let danger = plan
-            .targets
+        let total: u32 = force.iter().map(|(_, n)| *n).sum();
+        let names = force
             .iter()
-            .any(|t| t.suggested == GroupAction::ForceWithLease);
-        let lines: Vec<String> = plan
-            .targets
-            .iter()
-            .map(|t| {
-                format!(
-                    "{}/{}: {}",
-                    t.remote,
-                    t.branch,
-                    group_plan::action_label(t.suggested, &t.remote)
-                )
-            })
-            .collect();
-        let run_label = match plan.mode {
-            GroupMode::Push => msg::push_group::title_run(&plan.branch),
-            GroupMode::Pull => msg::remotes::PULL_TITLE.get().to_string(),
-        };
-        let choices = vec![
-            if danger {
-                Choice::destructive(run_label)
-            } else {
-                Choice::new(run_label)
-            },
-            Choice::new(msg::dialog::CANCEL.get()),
-        ];
-        let title = msg::push_group::title_plan(plan.targets.len() as u64, &plan.branch);
+            .map(|(r, _)| r.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let spec = question(
+            msg::remotes::FORCE_PUSH_LEASE.get().to_string(),
+            msg::push_group::force_confirm(u64::from(total), &branch, names)
+                .lines()
+                .map(str::to_string)
+                .collect(),
+            vec![
+                Choice::destructive(msg::remotes::FORCE_PUSH_LEASE.get()),
+                Choice::new(msg::dialog::CANCEL.get()),
+            ],
+            true,
+        );
         dialogs::open(
             window,
             cx,
-            question(title, lines, choices, true),
+            spec,
             move |ix, cx| {
                 if ix == 0 {
-                    with_workspace(cx, move |ws, _, cx| submit(ws, cx));
+                    with_workspace(cx, move |ws, window, cx| submit(ws, window, cx));
                 }
             },
             || {},
         );
     }
+
+    /// Opens the grouped run's progress once the daemon has started it (a run other than `before`, the one
+    /// the host knew when Run was pressed).
+    fn show_group_progress(
+        &mut self,
+        before: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let backend = self.backend.clone();
+        cx.spawn_in(window, async move |_, cx| {
+            for _ in 0..50 {
+                let started = backend
+                    .host()
+                    .group_run()
+                    .is_some_and(|r| r.going() || (r.run_id.is_some() && r.run_id != before));
+                if started {
+                    let _ = cx.update(|window, cx| {
+                        crate::panels::activity::group::open(window, cx);
+                    });
+                    return;
+                }
+                cx.background_executor()
+                    .timer(std::time::Duration::from_millis(100))
+                    .await;
+            }
+        })
+        .detach();
+    }
+}
+
+/// The grouped push dialogs are wider than a form: the plan is a table (the terminal UI's is 100 columns).
+const PUSH_DIALOG_WIDTH: f32 = 640.0;
+
+/// The plan step's title: how many remotes once the plan is in, the branch alone before.
+fn plan_title(t: &push_plan::PlanTable) -> String {
+    let n = t.rows.len() as u64;
+    match t.mode {
+        GroupMode::Push if n > 0 => msg::push_group::title_plan(n, &t.branch),
+        GroupMode::Pull if n > 0 => msg::push_group::title_pull_plan(n, &t.branch),
+        _ => msg::push_group::title_run(&t.branch),
+    }
 }
 
 fn head_name(head: &Option<HeadBranch>) -> &str {
     head.as_ref().map(|h| h.name.as_str()).unwrap_or("")
-}
-
-/// A row of the selection step: the remote, the branch's name there, whether it starts ticked and
-/// whether it is the upstream (the terminal UI's `push_group_ui::model::SelRow`).
-struct SelRow {
-    remote: String,
-    dest: String,
-    checked: bool,
-    primary: bool,
 }
 
 /// The terminal UI's `Select::poll`: a remote the branch is configured for (upstream or push target)
@@ -622,7 +765,7 @@ fn select_rows(
     branch: &str,
     remotes: &[Remote],
     status: Option<&RemoteGroupStatus>,
-) -> Vec<SelRow> {
+) -> Vec<push_plan::SelRow> {
     let configured = |name: &str| -> Option<&TargetRef> {
         let s = status?;
         s.remotes
@@ -631,11 +774,11 @@ fn select_rows(
             .chain(s.remotes.push_to.iter())
             .find(|t| t.remote == name)
     };
-    let mut rows: Vec<SelRow> = remotes
+    let mut rows: Vec<push_plan::SelRow> = remotes
         .iter()
         .map(|r| {
             let t = configured(&r.name);
-            SelRow {
+            push_plan::SelRow {
                 remote: r.name.clone(),
                 dest: t.map_or_else(|| branch.to_string(), |t| t.branch.clone()),
                 checked: t.is_some(),
@@ -654,16 +797,14 @@ fn select_rows(
 /// What "Remember for this branch" writes (the terminal UI's `Select::remember_action`).
 fn remember_action(
     branch: &str,
-    rows: &[SelRow],
-    values: &form_dialog::Values,
+    rows: &[push_plan::SelRow],
     status: Option<&RemoteGroupStatus>,
 ) -> Option<Action> {
     let status = status?;
     let push_to = rows
         .iter()
-        .enumerate()
-        .filter(|(i, r)| values.check(*i) && !r.primary)
-        .map(|(_, r)| {
+        .filter(|r| r.checked && !r.primary)
+        .map(|r| {
             TargetRef {
                 remote: r.remote.clone(),
                 branch: r.dest.clone(),

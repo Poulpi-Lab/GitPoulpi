@@ -71,6 +71,7 @@ pub mod poulpi_paint;
 pub mod prefs;
 pub mod process_lock;
 pub mod profile;
+pub mod push_plan;
 pub mod ref_menu;
 pub mod ref_target;
 pub mod repo_menu;

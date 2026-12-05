@@ -1,6 +1,8 @@
-//! "Push to selected remotes..." from a branch's menu, the terminal UI's selection step: the branch's
-//! upstream starts ticked, "Remember for this branch" writes the ticked remotes as its push targets,
-//! the button is Next, and Esc closes the form.
+//! "Push to selected remotes..." from a branch's menu, the terminal UI's two steps: the selection (the
+//! branch's upstream starts ticked with the branch's name beside each remote, "Remember for this branch"
+//! writes the ticked remotes as its push targets, Next before Cancel, Esc closes), then Enter shows the plan
+//! (Remote / State / Action, the tags box, "Then: ...", Fetch again / Skip problems / Cancel / Run) and
+//! Ctrl+Enter runs it.
 
 use crate::refs_ops_common;
 
@@ -67,6 +69,18 @@ fn dialog_up(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle) -> bool
     .unwrap()
 }
 
+/// The selection step's table, the open form's body.
+fn select_table(
+    cx: &mut TestAppContext,
+) -> gpui_kit::Entity<gitpoulpi_desktop::push_plan::SelectTable> {
+    let f = form(cx);
+    let view = f
+        .read_with(cx, |f, _| f.body_view())
+        .expect("the selection step has its table");
+    view.downcast::<gitpoulpi_desktop::push_plan::SelectTable>()
+        .unwrap_or_else(|_| panic!("the body is the selection table"))
+}
+
 #[gpui_kit::test]
 fn push_to_selected_ticks_the_upstream_offers_remember_and_esc_closes(cx: &mut TestAppContext) {
     let repo = repo();
@@ -77,54 +91,118 @@ fn push_to_selected_ticks_the_upstream_offers_remember_and_esc_closes(cx: &mut T
 
     open_select(cx, window, &ws);
     let f = form(cx);
-    let (labels, buttons, hints) = f.read_with(cx, |f, _| {
-        let labels: Vec<String> = f
-            .spec()
-            .fields
-            .iter()
-            .map(|field| match field {
-                gitpoulpi_desktop::form_dialog::Field::Check { label, .. } => label.clone(),
-                _ => String::new(),
-            })
-            .collect();
-        (labels, f.spec().submit.clone(), f.hint_line())
-    });
-    let at = |name: &str| {
-        labels
-            .iter()
-            .position(|l| l == name)
-            .unwrap_or_else(|| panic!("{name} in {labels:?}"))
-    };
-    let (mirror_ix, origin_ix, remember_ix) = (
-        at("mirror"),
-        at("origin"),
-        at(msg::push_group::REMEMBER.get()),
-    );
-    assert_eq!(labels.len(), 3, "mirror, origin and Remember: {labels:?}");
+    let (buttons, hints) = f.read_with(cx, |f, _| (f.footer_buttons(), f.hint_line()));
     assert_eq!(
         buttons,
-        msg::push_group::BTN_NEXT.get(),
-        "the button is Next"
+        vec![
+            msg::push_group::BTN_NEXT.get().to_string(),
+            msg::push_group::BTN_CANCEL.get().to_string()
+        ],
+        "Next comes before Cancel, as in the terminal UI"
     );
-    assert!(hints.contains("Space"), "a key line: {hints}");
-    let values = f.read_with(cx, |f, cx| f.values(cx));
-    assert!(!values.check(mirror_ix), "mirror is not configured");
-    assert!(values.check(origin_ix), "origin is main's upstream: ticked");
-    assert!(!values.check(remember_ix), "Remember starts off");
+    assert_eq!(
+        hints,
+        msg::push_group::HINT_SELECT.get(),
+        "the terminal UI's key line"
+    );
+    let table = select_table(cx);
+    let rows = table.read_with(cx, |t, _| t.rows.clone());
+    let names: Vec<(&str, &str, bool)> = rows
+        .iter()
+        .map(|r| (r.remote.as_str(), r.dest.as_str(), r.checked))
+        .collect();
+    assert_eq!(
+        names,
+        vec![("mirror", "main", false), ("origin", "main", true)],
+        "each remote with the branch's name there; origin is main's upstream: ticked"
+    );
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    assert!(
+        v.debug_bounds("push-select-dest-1").is_some(),
+        "the branch's name is drawn beside the remote"
+    );
+    assert!(
+        !table.read_with(cx, |t, _| t.remember),
+        "Remember starts off"
+    );
 
     press(cx, window, "escape");
     assert!(!dialog_up(cx, window), "Esc closes the form");
 
-    // Tick mirror and Remember, Next: mirror becomes main's push target.
+    // Tick mirror (Space on the first row) and Remember (m), Enter: mirror becomes main's push target.
     open_select(cx, window, &ws);
-    let f = form(cx);
-    f.update(cx, |f, cx| {
-        f.set_check(mirror_ix, true, cx);
-        f.set_check(remember_ix, true, cx);
-    });
-    submit(cx, window);
+    press(cx, window, "space");
+    press(cx, window, "m");
+    let table = select_table(cx);
+    assert!(table.read_with(cx, |t, _| t.rows[0].checked && t.remember));
+    press(cx, window, "enter");
     wait_until(cx, "mirror remembered", |_| {
         repo.try_git(&["config", "--get-all", "branch.main.gitpoulpi-push-to"])
             .is_some_and(|v| v.contains("mirror"))
+    });
+}
+
+#[gpui_kit::test]
+fn enter_shows_the_plan_and_ctrl_enter_runs_it(cx: &mut TestAppContext) {
+    let repo = repo();
+    repo.git(&["commit", "--allow-empty", "-q", "-m", "one more"]);
+    let (window, ws) = open(cx, &repo);
+
+    open_select(cx, window, &ws);
+    press(cx, window, "enter");
+    wait_until(cx, "the plan", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::push_plan::current(cx))
+            .is_some_and(|t| t.read_with(cx, |t, _| t.ready()))
+    });
+    draw_frames(cx, window);
+    let plan = cx
+        .update(|cx| gitpoulpi_desktop::push_plan::current(cx))
+        .unwrap();
+    let rows = plan.read_with(cx, |t, _| t.row_texts());
+    assert_eq!(
+        rows,
+        vec![(
+            "origin".to_string(),
+            format!("\u{2191}1 {}", msg::push_group::STATE_READY.get()),
+            msg::push_group::ACTION_PUSH.get().to_string()
+        )],
+        "Remote / State / Action, the terminal UI's table"
+    );
+    let f = form(cx);
+    let (title, buttons, hints) = f.read_with(cx, |f, _| {
+        (f.spec().title.clone(), f.footer_buttons(), f.hint_line())
+    });
+    assert_eq!(title, msg::push_group::title_plan(1, "main"));
+    assert_eq!(
+        buttons,
+        vec![
+            msg::push_group::BTN_FETCH_AGAIN.get().to_string(),
+            msg::push_group::BTN_SKIP_PROBLEMS.get().to_string(),
+            msg::push_group::BTN_CANCEL.get().to_string(),
+            msg::push_group::BTN_RUN.get().to_string(),
+        ]
+    );
+    assert_eq!(hints, msg::push_group::HINT_PLAN.get());
+    // `t` ticks the tags; Enter opens the action list and Esc closes the list, not the dialog.
+    press(cx, window, "t");
+    assert!(plan.read_with(cx, |t, _| t.tags), "t ticks the tags");
+    press(cx, window, "t");
+    press(cx, window, "enter");
+    assert!(
+        plan.read_with(cx, |t, _| t.list.is_some()),
+        "Enter opens the list"
+    );
+    press(cx, window, "escape");
+    assert!(
+        plan.read_with(cx, |t, _| t.list.is_none()),
+        "Esc closes the list"
+    );
+    assert!(dialog_up(cx, window), "the plan stays");
+    // Ctrl+Enter runs: origin gets the commit.
+    let local = repo.git(&["rev-parse", "main"]).trim().to_string();
+    press(cx, window, "ctrl-enter");
+    wait_until(cx, "the push", |_| {
+        repo.git(&["ls-remote", "origin", "refs/heads/main"])
+            .starts_with(&local)
     });
 }

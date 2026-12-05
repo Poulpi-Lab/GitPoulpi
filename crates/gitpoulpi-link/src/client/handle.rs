@@ -34,7 +34,7 @@ pub struct DaemonLink {
     pub(super) log_depth: Arc<AtomicUsize>,
     /// The refs the Log's walk leaves out (see `log_filter`).
     pub(super) log_filter: LogFilterCell,
-    pub outcome_rx: std_mpsc::Receiver<RefreshOutcome>,
+    pub outcome_rx: OutcomeReceiver,
     pub action_error_rx: std_mpsc::Receiver<String>,
     /// Non-error informational status messages an action wants surfaced
     /// (currently just the outcome of a merge - fast-forwarded / merged /
@@ -506,7 +506,7 @@ pub fn start_at(
     let (action_tx, action_rx) = tokio::sync::mpsc::unbounded_channel();
     let (commit_files_tx, commit_files_task_rx) = tokio::sync::mpsc::unbounded_channel();
     let (working_diff_tx, working_diff_task_rx) = tokio::sync::mpsc::unbounded_channel();
-    let (outcome_tx, outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, outcome_rx) = outcome_queue::channel();
     let (action_error_tx, action_error_rx) = std_mpsc::channel();
     let (action_message_tx, action_message_rx) = std_mpsc::channel();
     let (push_rejected_tx, push_rejected_rx) = std_mpsc::channel();

@@ -48,6 +48,7 @@ mod row;
 mod rows;
 pub mod search;
 pub mod sequences;
+pub mod ssh;
 pub mod workflow;
 
 pub use ctx::{Facts, NoFacts, PoolCtx, UpdateFacts};

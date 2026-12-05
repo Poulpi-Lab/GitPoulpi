@@ -459,3 +459,42 @@ fn both_forms_have_the_create_on_provider_button_its_tip_and_the_footer_keys(
         .read_with(cx, |f, _| f.hint_line())
         .contains(msg::pull_request::HINT_CREATE.get()));
 }
+
+/// On `main`, the branch the request would go into: the form says at once that the branches are the same
+/// and greys Create, a click on it creates nothing and keeps the form, and the Title is the subject of the
+/// Log's first commit (here the other branch's), as the terminal UI's form.
+///
+/// Falsified: without `set_live_check` in `open_pull_form` the reason is not shown at open; with the title
+/// back to the checked-out branch's tip it reads "add a".
+#[gpui_kit::test]
+fn the_same_branches_are_said_at_once_and_create_stays_grey(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg;
+    let repo = repo();
+    repo.git(&["checkout", "-q", "main"]);
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    wait_until(cx, "the Log", |cx| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).top_subject().is_some())
+    });
+    run(cx, window, "palette.hosting_create_pull_request");
+    let v = form(cx).read_with(cx, |f, cx| f.values(cx));
+    assert_eq!((v.text(1), v.text(3)), ("main", "main"));
+    assert_eq!(v.text(4), "topic work", "the Log's first commit");
+    assert_eq!(
+        form_error(cx).as_deref(),
+        Some(msg::pull_request::SAME_BRANCHES.get()),
+        "said at open"
+    );
+    assert!(!form(cx).read_with(cx, |f, _| f.can_submit()));
+    click(cx, window, "form-submit");
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some(),
+        "the form stays"
+    );
+    assert_eq!(host.saw("create_pr"), 0);
+    // Another target: the reason goes and Create can be pressed.
+    type_into(cx, window, 3, "topic");
+    assert_eq!(form_error(cx), None);
+    assert!(form(cx).read_with(cx, |f, _| f.can_submit()));
+}

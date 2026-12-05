@@ -12,7 +12,7 @@
 use gitpoulpi_config::{AiReviewContext, RepoAiReview, RunInRepo};
 use gitpoulpi_i18n::msg::review_options as msg;
 
-use crate::form_dialog::{Field, FormSpec, Values};
+use crate::form_dialog::{ComboOption, Field, FormSpec, Values};
 
 /// What the dialog starts from, and what it needs to know about the run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -199,15 +199,22 @@ pub fn form_spec(defaults: &Defaults) -> FormSpec {
     let at = layout(defaults);
     let mut fields = Vec::new();
     if at.run.is_some() {
+        // The terminal UI's dropdown (three values), each row standing for its position.
         let options = run_options();
         let selected = options
             .iter()
             .position(|(r, _)| *r == shown.run_in_repository)
             .unwrap_or(0);
-        fields.push(Field::choice(
+        fields.push(Field::combo(
             msg::RUN_LABEL.get(),
-            options.into_iter().map(|(_, text)| text).collect(),
-            selected,
+            "",
+            options
+                .into_iter()
+                .enumerate()
+                .map(|(i, (_, text))| ComboOption::new(text, i.to_string()))
+                .collect(),
+            &selected.to_string(),
+            false,
         ));
     }
     let in_repo = defaults.run_blocked.is_none()
@@ -264,7 +271,8 @@ pub fn choice_of(defaults: &Defaults, values: &Values) -> Choice {
     let blocked = defaults.run_blocked.is_some();
     let run = at
         .run
-        .and_then(|i| run_options().get(values.choice(i)).map(|(r, _)| *r))
+        .and_then(|i| values.text(i).parse::<usize>().ok())
+        .and_then(|i| run_options().get(i).map(|(r, _)| *r))
         .unwrap_or(defaults.shown().run_in_repository);
     let no_extra = values.check(at.no_extra);
     let extra = if no_extra {
@@ -345,10 +353,10 @@ mod tests {
                     v.checks.push(*checked);
                     v.choices.push(0);
                 }
-                Field::Choice { selected, .. } => {
-                    v.texts.push(String::new());
+                Field::Combo { value, .. } => {
+                    v.texts.push(value.clone());
                     v.checks.push(false);
-                    v.choices.push(*selected);
+                    v.choices.push(0);
                 }
                 _ => {}
             }

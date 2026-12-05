@@ -138,6 +138,17 @@ impl Facts for DesktopFacts<'_> {
     fn wsl_status(&self, distro: &str) -> Option<gitpoulpi_core::domain::WslStatus> {
         super::git_backend_page::wsl_status(distro)
     }
+
+    /// The machine policy's locks and the install record, as the terminal UI reads them: a row the
+    /// administrator sets shows "Set by your administrator" in place of its control.
+    fn updates(&self) -> shared::UpdateFacts {
+        let view = gitpoulpi_link::updates::settings_view();
+        shared::UpdateFacts {
+            mode_locked: view.mode_locked,
+            channel_locked: view.channel_locked,
+            installed_with: view.installed_with,
+        }
+    }
 }
 
 /// The pages the desktop lists, in the Settings order. A page with no row for the desktop is left out.

@@ -395,3 +395,95 @@ fn an_update_shutdown_of_the_daemon_closes_the_window_cleanly(cx: &mut TestAppCo
         |_| updates::take_close_for_update(),
     );
 }
+
+/// What the Settings view holds for `key`'s row on the page on screen: its draw index (`set-row-<ix>`)
+/// and its `coming` reason.
+fn settings_row(cx: &mut TestAppContext, key: &str) -> (usize, Option<String>) {
+    use gitpoulpi_desktop::settings::{self, Vis};
+    let v = cx
+        .update(|cx| settings::current(cx))
+        .expect("Settings is open");
+    v.read_with(cx, |v, _| {
+        v.visible().iter().enumerate().find_map(|(ix, l)| match l {
+            Vis::Item(p, i) => v
+                .item(*p, *i)
+                .filter(|it| it.key.as_deref() == Some(key))
+                .map(|it| (ix, it.row.coming.clone())),
+            _ => None,
+        })
+    })
+    .unwrap_or_else(|| panic!("no row {key}"))
+}
+
+/// A machine policy that sets the check mode and the channel: both rows read "Set by your administrator"
+/// in place of their dropdown and a click on them opens nothing, as the terminal UI's
+/// (`preferences/shared_rows.rs` `updates`). Without the policy the same rows are dropdowns.
+///
+/// Falsified: with the locks of `DesktopFacts::updates` (`settings::model`) forced off, the rows stay dropdowns and the
+/// test fails at "is locked: no dropdown".
+#[gpui_kit::test]
+fn the_rows_a_machine_policy_sets_are_locked_as_in_the_terminal_ui(cx: &mut TestAppContext) {
+    use gitpoulpi_config::{UpdateChannel, UpdateMode};
+    use gpui_kit::VisualTestContext;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _lock = guard();
+    let prefs = tempfile::tempdir().unwrap();
+    let repo = repo_with_side();
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    wait_until(cx, "the Log", |cx| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 3
+    });
+    let open_sync = |cx: &mut TestAppContext| {
+        cx.update_window(window, |_, w, cx| {
+            gitpoulpi_desktop::settings::open(Some(gitpoulpi_app::settings::Page::Sync), w, cx);
+        })
+        .unwrap();
+        for _ in 0..3 {
+            cx.update_window(window, |_, w, _| w.refresh()).unwrap();
+            cx.run_until_parked();
+        }
+    };
+    let drawn = |cx: &mut TestAppContext, sel: String| {
+        let sel: &'static str = Box::leak(sel.into_boxed_str());
+        VisualTestContext::from_window(window, cx).debug_bounds(sel)
+    };
+
+    // No policy: the mode is a dropdown band.
+    facts(InstallChannel::Aur);
+    reload(cx);
+    open_sync(cx);
+    let (ix, _) = settings_row(cx, "updates.mode");
+    assert!(
+        drawn(cx, format!("set-pick-{ix}")).is_some(),
+        "without a policy the mode row is a dropdown"
+    );
+    press(cx, window, "escape");
+    cx.run_until_parked();
+
+    // The policy sets both.
+    shared::set_test_facts(Some(TestFacts {
+        channel: InstallChannel::Aur,
+        mode: Some(UpdateMode::Notify),
+        release_channel: Some(UpdateChannel::Stable),
+    }));
+    reload(cx);
+    open_sync(cx);
+    for key in ["updates.mode", "updates.channel"] {
+        let (ix, coming) = settings_row(cx, key);
+        assert!(
+            drawn(cx, format!("set-pick-{ix}")).is_none(),
+            "the {key} row is locked: no dropdown"
+        );
+        assert_eq!(coming.as_deref(), Some(msg::updates::LOCKED.get()), "{key}");
+        let row = drawn(cx, format!("set-row-{ix}")).expect("the row is drawn");
+        VisualTestContext::from_window(window, cx)
+            .simulate_click(row.center(), gpui_kit::Modifiers::none());
+        cx.run_until_parked();
+        let open = cx
+            .update(|cx| gitpoulpi_desktop::settings::current(cx))
+            .unwrap()
+            .read_with(cx, |v, _| v.dropdown().is_some());
+        assert!(!open, "a click on the locked {key} row opens nothing");
+    }
+    shared::set_test_facts(None);
+}

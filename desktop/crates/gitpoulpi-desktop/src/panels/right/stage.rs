@@ -493,11 +493,11 @@ impl RightPanel {
     }
 
     /// "Stage all changes": one action.
+    /// Sent whatever the Log shows and whatever this pane last read, as the terminal UI's `Ctrl+G a` and
+    /// palette row do: git stages what there is (a sequence's stage step counts as started).
     pub fn stage_all(&mut self, cx: &mut Context<Self>) {
-        if self.need_working(cx) && self.section_len(StatusSection::Unstaged) > 0 {
-            self.backend.submit(Action::StageAll);
-            self.say(msg::input::STAGING_ALL.get(), cx);
-        }
+        self.backend.submit(Action::StageAll);
+        self.say(msg::input::STAGING_ALL.get(), cx);
     }
 
     /// "Unstage all changes": one action.
@@ -536,10 +536,8 @@ impl RightPanel {
     }
 
     /// "Discard all changes": every Unstaged file, always asked.
+    /// Whatever the Log shows (the working tree is read in every mode), as the terminal UI's `Ctrl+G x`.
     pub fn discard_all(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.need_working(cx) {
-            return;
-        }
         let paths: Vec<PathBuf> = section_paths(&self.status, StatusSection::Unstaged)
             .into_iter()
             .map(PathBuf::from)

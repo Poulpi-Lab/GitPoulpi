@@ -425,6 +425,22 @@ impl PrefsStore {
         );
     }
 
+    /// One key of `config.toml` (the file both interfaces share), here and on disk.
+    pub fn set_common(
+        cx: &mut App,
+        key: &'static str,
+        value: String,
+        mem: impl FnOnce(&mut Config),
+    ) {
+        Self::write(
+            cx,
+            move |l| mem(&mut l.common),
+            move |paths, _, _| {
+                gitpoulpi_config::set_in_file(&paths.config_file(), key, &value).map(|_| ())
+            },
+        );
+    }
+
     pub fn set_theme(cx: &mut App, slug: &str) {
         // An explicit pick ends the command line's say for the rest of the run.
         cx.global_mut::<PrefsStore>().overrides.theme = None;

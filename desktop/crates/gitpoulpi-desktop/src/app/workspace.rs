@@ -254,8 +254,8 @@ impl Workspace {
         {
             let log = log.downgrade();
             hosting.update(cx, |h, _| {
-                h.set_subject_source(std::rc::Rc::new(move |oid, cx| {
-                    log.upgrade().and_then(|l| l.read(cx).subject_of(oid))
+                h.set_subject_source(std::rc::Rc::new(move |cx| {
+                    log.upgrade().and_then(|l| l.read(cx).top_subject())
                 }))
             });
         }

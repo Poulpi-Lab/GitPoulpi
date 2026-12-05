@@ -124,6 +124,8 @@ pub struct FlowDialog {
     pub(crate) target: usize,
     pub(crate) publish: bool,
     pub(crate) with_children: bool,
+    /// The dropdown whose list is open (`flow-type`, `flow-issue`, `flow-target`).
+    pub(crate) open_choice: Option<&'static str>,
     pub(crate) run_hooks: bool,
     pub(crate) trust: Option<TrustUi>,
     /// The run now going (or done) is an Abort.
@@ -180,6 +182,7 @@ impl FlowDialog {
             target: 0,
             publish: false,
             with_children: false,
+            open_choice: None,
             run_hooks: false,
             trust: None,
             aborted: false,

@@ -232,6 +232,50 @@ fn a_commit_message_is_drafted_off_the_ui_thread_and_the_window_takes_it(cx: &mu
     assert!(!ai::running());
 }
 
+/// A failed request, as the terminal UI reports it: "error: AI request failed: The AI request did not
+/// succeed." in the status line, an error entry of the Activity Log keeping the agent's reason, and the
+/// request listed as a failed job. Falsified: with `report_failure` back to the bare "AI: <why>" line and
+/// no `local_jobs` entry in `ai::run`, the test fails at the status line.
+#[gpui_kit::test]
+fn a_failed_request_is_reported_as_in_the_terminal_ui(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg::failure_card as f;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&["commit_message"]);
+    let dir = tempfile::tempdir().unwrap();
+    let script = gitpoulpi_testkit::fake_program::FakeProgram::new("agent")
+        .answer("simulated failure")
+        .exit_code(3)
+        .write(dir.path());
+    let fake = Arc::new(Fake {
+        answer: String::new(),
+        seen: Mutex::default(),
+        agent: Some(Agent { dir, script }),
+    });
+    use_client(&fake);
+    let repo = dirty();
+    let (window, ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.ai_generate_commit_message");
+    wait_idle(cx);
+    let line = gitpoulpi_i18n::msg::window::error_line(format!(
+        "{}: {}",
+        f::TITLE_AI.get(),
+        f::SUMMARY_AI.get()
+    ));
+    wait_until(cx, "the failure", |cx| notice(cx, &ws) == line);
+    let error = ws.read_with(cx, |ws, cx| ws.notice(cx).map(|n| n.error));
+    assert_eq!(error, Some(true), "said as a failure");
+    let entry = ws
+        .read_with(cx, |ws, _| ws.backend().host().last_error())
+        .expect("an Activity Log entry");
+    assert_eq!(entry.title, f::TITLE_AI.get());
+    let failed: Vec<_> = gitpoulpi_desktop::daemon::local_jobs::all()
+        .into_iter()
+        .filter(|j| j.state == gitpoulpi_ipc::JobState::Failed && j.label.starts_with('\u{2726}'))
+        .collect();
+    assert_eq!(failed.len(), 1, "the request is a failed job");
+}
+
 fn sent_view(cx: &mut TestAppContext) -> Entity<ai::sent_view::SentView> {
     cx.update(|cx| ai::sent_view::current(cx))
         .expect("What is sent is open")
@@ -471,13 +515,27 @@ fn an_explanation_opens_in_a_popup_that_copies(cx: &mut TestAppContext) {
     let fake = Fake::new("It edits two files and adds one.");
     use_client(&fake);
     let repo = dirty();
-    let (window, _ws) = open_log(cx, &repo, 3);
+    let (window, ws) = open_log(cx, &repo, 3);
     run(cx, window, "palette.ai_explain_wip");
     wait_question(cx);
     assert!(lines_of_open_dialog(cx)
         .join("\n")
         .contains("It edits two files and adds one."));
     assert!(fake.calls()[0].1.contains("b changed"));
+    // `c` copies and the popup stays open, as the terminal UI's (falsified: without the side key that
+    // `ai::apply::show_text` sets, `c` does nothing).
+    cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(String::new()));
+    let popup = cx.update(|cx| dialogs::current(cx)).map(|v| v.entity_id());
+    press(cx, window, "c");
+    let copied = cx.read_from_clipboard().and_then(|c| c.text());
+    assert_eq!(copied.as_deref(), Some("It edits two files and adds one."));
+    assert_eq!(
+        cx.update(|cx| dialogs::current(cx)).map(|v| v.entity_id()),
+        popup,
+        "the popup stays open"
+    );
+    assert!(notice(cx, &ws).starts_with("copied"), "{}", notice(cx, &ws));
+    cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(String::new()));
     // The first answer copies the result.
     answer(cx, window, 0);
     let copied = cx.read_from_clipboard().and_then(|c| c.text());

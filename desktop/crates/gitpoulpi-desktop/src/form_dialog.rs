@@ -391,6 +391,9 @@ pub struct FormView {
     web_hover: bool,
     error: Option<String>,
     touched: bool,
+    /// The reason is shown from the start in the warning colour and the confirming button is greyed while
+    /// there is one (the terminal UI's pull request form).
+    live: bool,
     validate: Validate,
     on_submit: Option<Submitted>,
     focus: FocusHandle,
@@ -670,6 +673,7 @@ impl FormView {
             web_hover: false,
             error: None,
             touched: false,
+            live: false,
             validate,
             on_submit: Some(on_submit),
             focus: cx.focus_handle(),
@@ -1041,6 +1045,18 @@ impl FormView {
     pub fn set_body(&mut self, body: gpui_kit::AnyView, cx: &mut Context<Self>) {
         self.body = Some(body);
         cx.notify();
+    }
+
+    /// Checks the values from now on as they change: the reason line in the warning colour, the confirming
+    /// button greyed while the form cannot be sent.
+    pub fn set_live_check(&mut self, cx: &mut Context<Self>) {
+        self.live = true;
+        self.revalidate(cx);
+    }
+
+    /// Whether the confirming button can be pressed now.
+    pub fn can_submit(&self) -> bool {
+        !(self.live && self.error.is_some())
     }
 
     /// Shows (or clears) the reason line, as a refused entry does.
@@ -1830,14 +1846,18 @@ impl Render for FormView {
                     let me = me.clone();
                     body = body.child(
                         div()
+                            .debug_selector(move || format!("form-check-{ix}"))
                             .child(
                                 Checkbox::new(("form-check", ix))
                                     .label(label.clone())
                                     .checked(self.checks[ix])
-                                    .on_click(move |on, _, cx| {
+                                    .on_click(move |on, window, cx| {
                                         let on = *on;
-                                        let _ =
-                                            me.update(cx, |this, cx| this.set_check(ix, on, cx));
+                                        let _ = me.update(cx, |this, cx| {
+                                            this.set_check(ix, on, cx);
+                                            // A form that follows its fields (a live preview) hears it.
+                                            this.edited(ix, window, cx);
+                                        });
                                     }),
                             )
                             .nav_spot(),
@@ -1846,24 +1866,11 @@ impl Render for FormView {
             }
         }
         let button = |id: &'static str, label: String, primary: bool| {
-            div()
-                .id(id)
-                .debug_selector(move || id.to_string())
-                .px_3()
-                .h(zpx(28.0))
-                .flex()
-                .items_center()
-                .rounded(zpx(3.0))
-                .border_1()
-                .border_color(if primary { skin.accent } else { skin.border })
-                .text_sm()
-                .text_color(skin.text)
-                .cursor_pointer()
-                .hover(|d| d.bg(skin.hover))
-                .child(label)
-                .nav_spot()
+            styled_button(id, label, primary, false, &skin)
         };
         let (me_ok, me_cancel) = (me.clone(), me.clone());
+        let live = self.live;
+        let submit_off = !self.can_submit();
         let extra = self.extra.clone();
         let extra_key = self.extra.as_ref().map(|(_, run)| run.clone());
         let me_keys = me.clone();
@@ -2043,7 +2050,7 @@ impl Render for FormView {
                     div()
                         .id("form-error")
                         .text_sm()
-                        .text_color(skin.danger)
+                        .text_color(if live { skin.warning } else { skin.danger })
                         .child(why),
                 )
             })
@@ -2120,10 +2127,16 @@ impl Render for FormView {
                                 let _ = me_cancel
                                     .update(cx, |this, cx| this.request_cancel(window, cx));
                             });
-                        let submit = button("form-submit", self.spec.submit.clone(), true)
-                            .on_click(move |_, window, cx| {
-                                let _ = me_ok.update(cx, |this, cx| this.submit(window, cx));
-                            });
+                        let submit = styled_button(
+                            "form-submit",
+                            self.spec.submit.clone(),
+                            !submit_off,
+                            submit_off,
+                            &skin,
+                        )
+                        .on_click(move |_, window, cx| {
+                            let _ = me_ok.update(cx, |this, cx| this.submit(window, cx));
+                        });
                         if self.submit_first {
                             [submit, cancel]
                         } else {
@@ -2143,6 +2156,33 @@ impl Render for FormView {
                 )
             })
     }
+}
+
+/// A button of the form's bottom row; `off`: greyed, the pointer stays an arrow (the click is refused by
+/// the form itself).
+fn styled_button(
+    id: &'static str,
+    label: String,
+    primary: bool,
+    off: bool,
+    skin: &Skin,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let hover = skin.hover;
+    div()
+        .id(id)
+        .debug_selector(move || id.to_string())
+        .px_3()
+        .h(zpx(28.0))
+        .flex()
+        .items_center()
+        .rounded(zpx(3.0))
+        .border_1()
+        .border_color(if primary { skin.accent } else { skin.border })
+        .text_sm()
+        .text_color(if off { skin.muted } else { skin.text })
+        .when(!off, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
+        .child(label)
+        .nav_spot()
 }
 
 /// Opens the form. `on_submit` runs with the values once the dialog is gone and `validate` passed.

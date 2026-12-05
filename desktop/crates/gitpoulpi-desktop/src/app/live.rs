@@ -603,6 +603,16 @@ impl Workspace {
         status::clear(cx);
         self.live.settled = false;
         let backend = self.backend.clone();
+        // Submitted now when nothing has to be read first: a sequence step armed for this action
+        // checks right after the command whether it was sent.
+        if let Some(started) = backend.start_transfer_now(what) {
+            match started {
+                Ok(text) => status::set(cx, text),
+                Err(why) => status::set_error(cx, why),
+            }
+            cx.notify();
+            return;
+        }
         cx.spawn(async move |this, cx| {
             let started = backend.start_transfer(what).await;
             let _ = this.update(cx, |this, cx| {

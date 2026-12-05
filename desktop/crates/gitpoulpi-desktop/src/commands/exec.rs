@@ -10,7 +10,7 @@ use gpui_kit::{App, Focusable as _, Window};
 
 use super::catalog::{command_for_id, Command};
 use super::keys;
-use super::ops::{op_for, Op};
+use super::ops::{op_for, Op, StatusOp};
 use super::staging;
 use super::{palette, status};
 use crate::app::{workspace_of, Workspace};
@@ -251,6 +251,11 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
             ws.diff.update(cx, |d, cx| d.step_hunk(forward, cx))
         }),
         Op::Status(op) => with_workspace(window, cx, move |ws, window, cx| {
+            // The commit form is the working changes' (the terminal UI's is always there): `Ctrl+G c` and
+            // `Ctrl+G Enter` with a commit selected show the working changes first.
+            if matches!(op, StatusOp::CommitNow) {
+                ws.show_working_changes(cx);
+            }
             ws.right
                 .update(cx, |r, cx| staging::run_status(r, op, window, cx))
         }),

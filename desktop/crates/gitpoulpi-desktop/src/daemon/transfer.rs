@@ -54,9 +54,10 @@ impl Backend {
     /// Starts `what` and returns the status-line text for it: what started, or why nothing did. A
     /// refusal changes nothing. The outcome arrives later (see `app::live`).
     pub async fn start_transfer(&self, what: Transfer) -> Result<String, String> {
+        if let Some(started) = self.start_transfer_now(what) {
+            return started;
+        }
         match what {
-            Transfer::Fetch => Ok(self.submit_labelled(Action::FetchAll)),
-            Transfer::Pull => Ok(self.submit_labelled(Action::Pull(PullOptions::default()))),
             Transfer::Push => {
                 let refs = self.refs().await?;
                 let remotes: Vec<Remote> = self
@@ -68,8 +69,22 @@ impl Backend {
                 let chosen = super::default_remote::load(&self.repo_root());
                 Ok(self.submit_labelled(push_action_with(chosen.as_deref(), &refs, &remotes)?))
             }
-            Transfer::Undo => self.start_undo_redo(Direction::Undo),
-            Transfer::Redo => self.start_undo_redo(Direction::Redo),
+            _ => unreachable!("start_transfer_now starts every other transfer"),
+        }
+    }
+
+    /// Starts `what` at once when it needs nothing from the daemon first (everything but Push), so the
+    /// action is submitted before the caller returns: a sequence step armed for it sees its ticket taken
+    /// (`sequence_run::steps::run_armed`). `None`: Push, which reads the refs first.
+    pub fn start_transfer_now(&self, what: Transfer) -> Option<Result<String, String>> {
+        match what {
+            Transfer::Fetch => Some(Ok(self.submit_labelled(Action::FetchAll))),
+            Transfer::Pull => Some(Ok(
+                self.submit_labelled(Action::Pull(PullOptions::default()))
+            )),
+            Transfer::Push => None,
+            Transfer::Undo => Some(self.start_undo_redo(Direction::Undo)),
+            Transfer::Redo => Some(self.start_undo_redo(Direction::Redo)),
         }
     }
 

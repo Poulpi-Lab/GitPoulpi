@@ -147,12 +147,14 @@ fn a_diverged_branch_is_checked_out_then_a_menu_asks_merge_rebase_or_cancel(
     // end the line a few seconds later (as in the terminal UI), so a later read on a loaded machine could
     // find it gone.
     let mut said = String::new();
-    wait_until(cx, "the question", |cx| {
-        let up = ws.read_with(cx, |ws, _| ws.ref_menu().is_some());
-        if up {
-            said = notice(cx, &ws);
+    // The notice and the menu come from separate updates, in either order, and a refresh can clear the
+    // notice a little later: keep the first one seen, and wait for both.
+    wait_until(cx, "the question and its notice", |cx| {
+        let now = notice(cx, &ws);
+        if said.is_empty() && !now.is_empty() {
+            said = now;
         }
-        up
+        ws.read_with(cx, |ws, _| ws.ref_menu().is_some()) && !said.is_empty()
     });
     // Nothing is reset silently.
     assert_eq!(sha(&repo, "topic"), local_tip);

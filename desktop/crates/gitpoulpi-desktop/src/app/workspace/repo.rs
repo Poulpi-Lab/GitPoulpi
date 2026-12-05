@@ -32,6 +32,9 @@ pub(in crate::app) struct RepoState {
     pub lfs: Option<super::repo_lfs::LfsView>,
     /// The working-changes lists show only the LFS files.
     pub lfs_only: bool,
+    /// `git.lfs_enabled` resolved for this repository when the LFS state was last read (the palette's LFS
+    /// rows need it on, as the terminal UI's do).
+    pub lfs_enabled: bool,
     /// The ref marked as a drop source (`m`), until it is dropped or marked again.
     pub ref_mark: Option<RefTarget>,
 }

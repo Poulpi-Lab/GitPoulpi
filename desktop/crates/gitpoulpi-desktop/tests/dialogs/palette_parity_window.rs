@@ -1,0 +1,171 @@
+//! Palette commands run the way a person runs them (Ctrl+P, the label typed, Enter) on the real main window,
+//! checked against what the terminal UI does with the same command: the trace a focus command leaves, the
+//! status line's "ran: ..." echo and "<command>: <reason>" answer, the LFS rows with the default
+//! configuration, and the rows an off feature leaves out.
+
+use std::path::Path;
+
+use gitpoulpi_app::keymap::Ctx;
+use gitpoulpi_desktop::app::{self, Overrides, Workspace};
+use gitpoulpi_desktop::commands::context::window_state;
+use gitpoulpi_desktop::commands::status;
+use gitpoulpi_desktop::daemon::Backend;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::component::WindowExt as _;
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, TestAppContext};
+
+fn fixture() -> FixtureRepo {
+    isolate_process_env();
+    FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a", "second")
+        .unwrap()
+        .build()
+}
+
+fn open(
+    cx: &mut TestAppContext,
+    repo: &Path,
+    config_dir: &Path,
+) -> (AnyWindowHandle, Entity<Workspace>) {
+    let backend = Backend::start(repo).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| {
+        app::init(
+            cx,
+            Some(gitpoulpi_config::ConfigPaths::for_dir(config_dir)),
+            &Overrides::default(),
+        )
+        .unwrap()
+    });
+    let opened = cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.run_until_parked();
+    opened
+}
+
+fn press(cx: &mut TestAppContext, window: AnyWindowHandle, key: &'static str) {
+    cx.update_window(window, |_, w, cx| {
+        w.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+/// Ctrl+P, the label typed into the palette's field, Enter: what a person does.
+fn run_palette(cx: &mut TestAppContext, window: AnyWindowHandle, label: &str) {
+    press(cx, window, "ctrl-p");
+    assert!(
+        cx.update_window(window, |_, w, cx| w.has_active_dialog(cx))
+            .unwrap(),
+        "Ctrl+P opens the palette"
+    );
+    cx.simulate_input(window, label);
+    cx.run_until_parked();
+    press(cx, window, "enter");
+    // Past the dialog's exit transition: whatever it does when it is gone has happened too.
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(600));
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, _| w.refresh()).unwrap();
+        cx.run_until_parked();
+    }
+}
+
+fn status_text(cx: &mut TestAppContext) -> String {
+    cx.update(|cx| status::current(cx).map(|s| s.to_string()))
+        .unwrap_or_default()
+}
+
+fn pane(cx: &mut TestAppContext, window: AnyWindowHandle) -> Ctx {
+    cx.update_window(window, |_, w, cx| window_state(w, cx).pane)
+        .unwrap()
+}
+
+#[gpui_kit::test]
+fn focus_refs_pane_moves_the_keyboard_to_the_refs_and_says_so(cx: &mut TestAppContext) {
+    let repo = fixture();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), dir.path());
+    run_palette(cx, window, "Navigation: Focus Refs Pane");
+    assert_eq!(
+        pane(cx, window),
+        Ctx::Refs,
+        "the Refs pane has the keyboard"
+    );
+    // The terminal UI's focused Refs pane always shows a selected row: the first one at first.
+    let section = cx.update(|cx| ws.read(cx).refs.read(cx).selected_section());
+    assert!(section.is_some(), "a row of the Refs is selected");
+    assert_eq!(status_text(cx), "ran: Navigation: Focus Refs Pane");
+    run_palette(cx, window, "Navigation: Focus Status Pane");
+    // The fixture has no local change: the right pane shows the commit's files (its key context).
+    assert!(
+        matches!(pane(cx, window), Ctx::Status | Ctx::LogFiles),
+        "the right pane has the keyboard"
+    );
+    run_palette(cx, window, "Navigation: Focus Log Pane");
+    assert_eq!(pane(cx, window), Ctx::Log);
+}
+
+#[gpui_kit::test]
+fn focus_refs_filter_puts_the_caret_in_the_filter(cx: &mut TestAppContext) {
+    let repo = fixture();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), dir.path());
+    run_palette(cx, window, "Navigation: Focus Refs Filter");
+    let editing = cx
+        .update_window(window, |_, w, cx| {
+            ws.read(cx).refs.read(cx).filter_focused(w, cx)
+        })
+        .unwrap();
+    assert!(editing, "the Refs filter has the caret");
+}
+
+#[gpui_kit::test]
+fn the_lfs_rows_run_with_the_default_configuration(cx: &mut TestAppContext) {
+    let repo = fixture();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, _ws) = open(cx, repo.root(), dir.path());
+    // `git.lfs_enabled` is on by default: the row is not refused for it (the terminal UI runs it).
+    run_palette(cx, window, "LFS: Fetch Objects");
+    let text = status_text(cx);
+    assert!(!text.contains("turned off"), "{text}");
+}
+
+#[gpui_kit::test]
+fn an_ai_command_is_not_listed_while_ai_is_off(cx: &mut TestAppContext) {
+    let repo = fixture();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, _ws) = open(cx, repo.root(), dir.path());
+    let labels: Vec<String> = cx
+        .update_window(window, |_, w, cx| {
+            let ctx = window_state(w, cx).palette_context();
+            gitpoulpi_desktop::commands::palette::rows("AI: Split Selected Commit...", ctx)
+                .iter()
+                .map(|r| r.label.to_string())
+                .collect()
+        })
+        .unwrap();
+    assert!(
+        labels
+            .iter()
+            .all(|l| !l.starts_with("AI:") && !l.contains("\u{2726}")),
+        "{labels:?}"
+    );
+    // The terminal UI: nothing matches, the palette closes and says so.
+    run_palette(cx, window, "AI: Split Selected Commit...");
+    assert_eq!(status_text(cx), "no matching command", "{labels:?}");
+}
+
+#[gpui_kit::test]
+fn a_blocked_row_names_the_command_and_its_reason(cx: &mut TestAppContext) {
+    let repo = fixture();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, _ws) = open(cx, repo.root(), dir.path());
+    run_palette(cx, window, "Refs: Rename Selected Branch...");
+    assert_eq!(
+        status_text(cx),
+        "Refs: Rename Selected Branch...: select a local branch in the Refs pane first"
+    );
+}

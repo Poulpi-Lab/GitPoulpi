@@ -34,16 +34,22 @@ pub fn rows(query: &str, ctx: PaletteContext) -> Vec<PickRow> {
             let reason: Option<SharedString> = m.unavailable.map(Into::into);
             let blocked = m.unavailable;
             let shortcut = entry_shortcut(&km, m.entry);
+            let name = m.entry.name();
             Some(PickRow {
                 label: m.entry.display_label().into_owned().into(),
                 shortcut: shortcut.into(),
                 dim: reason.is_some(),
                 rule_above: false,
                 reason,
+                // As the terminal UI: a blocked row answers "<command>: <reason>"; a row that runs says
+                // "ran: <command>" unless the command reported something itself (running clears the line first).
                 run: Rc::new(move |window, cx| match blocked {
-                    Some(why) => status::set(cx, why),
+                    Some(why) => status::set(cx, msg::input::command_unavailable(name, why)),
                     None => {
                         exec::run(command, window, cx);
+                        if status::current(cx).is_none() {
+                            status::set(cx, msg::input::ran(name));
+                        }
                     }
                 }),
             })

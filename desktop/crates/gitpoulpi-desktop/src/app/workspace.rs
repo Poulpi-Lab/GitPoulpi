@@ -671,7 +671,10 @@ impl Workspace {
         let n = panes.len();
         let next = panes[if back { (at + n - 1) % n } else { (at + 1) % n }];
         match next {
-            Pane::Refs => self.refs.read(cx).focus_handle(cx).focus(window, cx),
+            Pane::Refs => {
+                self.refs.update(cx, |r, cx| r.ensure_cursor(cx));
+                self.refs.read(cx).focus_handle(cx).focus(window, cx)
+            }
             Pane::Log => self.focus_log(window, cx),
             Pane::Status => self.right.read(cx).focus_handle(cx).focus(window, cx),
         }
@@ -815,6 +818,7 @@ impl Workspace {
                 .with_link(|l| l.journal_state().sequence.is_some()),
             group: crate::panels::activity::group_state(&self.backend),
             board: self.board_facts(cx),
+            lfs: self.lfs_facts(),
             ..WindowState::default()
         }
     }

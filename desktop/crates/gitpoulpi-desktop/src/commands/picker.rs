@@ -663,7 +663,14 @@ pub fn open(window: &mut Window, cx: &mut App, texts: Texts, provider: Provider)
         let picker = picker.clone();
         move |dialog, window, cx| {
             let picker = picker.clone();
-            let dialog = dialog.close_button(true).overlay_closable(true);
+            // Enter belongs to the picker (it runs the row and closes the dialog at once). Left to the dialog,
+            // Enter would also close it the deferred way, which hands the keyboard back to where it was when
+            // the picker opened once the exit transition ends: after the row ran, so a row that moves the
+            // keyboard (Focus Refs Pane...) would see it taken back.
+            let dialog = dialog
+                .close_button(true)
+                .overlay_closable(true)
+                .on_ok(|_, _, _| false);
             // The terminal UI's palette is its own movable window, the other pickers another.
             use crate::movable::Frame;
             let frame = if picker.read(cx).is_palette() {

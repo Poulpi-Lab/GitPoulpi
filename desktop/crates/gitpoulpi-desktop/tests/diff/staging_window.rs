@@ -740,7 +740,16 @@ fn the_keyboard_walks_selects_stages_and_opens_the_diff(cx: &mut TestAppContext)
     let repo = dirty();
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
     run(cx, window, "palette.focus_status");
-    press(cx, window, "down down");
+    // The terminal UI's focused status pane shows its cursor on the first row.
+    let first = ws.read_with(cx, |ws, cx| {
+        ws.right.read(cx).row_paths(StatusSection::Unstaged)[0].clone()
+    });
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).cursor_target()),
+        Some((StatusSection::Unstaged, first)),
+        "Focus Status Pane puts the cursor on the first row"
+    );
+    press(cx, window, "down");
     assert_eq!(
         ws.read_with(cx, |ws, cx| ws
             .right

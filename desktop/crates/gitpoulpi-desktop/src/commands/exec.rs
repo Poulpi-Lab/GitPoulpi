@@ -173,7 +173,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         }),
         Op::FocusLog => with_workspace(window, cx, |ws, window, cx| ws.focus_log(window, cx)),
         Op::FocusStatus => with_workspace(window, cx, |ws, window, cx| {
-            ws.right.read(cx).focus_handle(cx).focus(window, cx)
+            ws.right.update(cx, |r, cx| r.focus_pane(window, cx))
         }),
         Op::FitColumns => with_workspace(window, cx, |ws, window, cx| {
             ws.log.update(cx, |l, cx| l.fit_all(window, cx));

@@ -360,3 +360,20 @@ fn a_one_line_form_ignores_a_click_outside_while_it_holds_typed_work(cx: &mut Te
     press(cx, window, "escape");
     assert!(!dialog_open(cx, window));
 }
+
+/// The worktree form's Ref and branch are the terminal UI's dropdowns: each carries a ▾ that a click
+/// opens the list with.
+#[gpui_kit::test]
+fn the_worktree_forms_dropdown_arrow_opens_its_list(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    run(cx, window, "palette.create_worktree_from_current_branch");
+    let f = form(cx);
+    assert!(f.read_with(cx, |f, cx| f.combo_rows(2, cx)).is_empty());
+    click(cx, window, "form-combo-arrow-2");
+    let listed = f.read_with(cx, |f, cx| f.combo_rows(2, cx));
+    assert!(
+        listed.iter().any(|r| r == "topic"),
+        "the Ref list opened: {listed:?}"
+    );
+}

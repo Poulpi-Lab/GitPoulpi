@@ -95,6 +95,7 @@ pub(super) fn build(spec: &ThemeSpec, fallback: Hsla, lane_choice: Option<&str>)
             del_emph_bg: c(spec.diff.del_emph_bg),
             gutter_fg: c(spec.diff.gutter_fg),
             hunk_fg: c(spec.diff.hunk_fg),
+            range_bg: c(spec.diff.range_bg),
         },
         minimap: MinimapColors {
             bg: c(spec.minimap.bg),

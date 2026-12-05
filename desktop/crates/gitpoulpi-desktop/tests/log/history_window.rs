@@ -303,9 +303,7 @@ fn the_splitter_the_focus_and_the_close_control_work_from_the_keyboard(cx: &mut 
 // -- leftovers: the File History's centre is the one bar, its panes have no headers ------------------------
 
 #[gpui_kit::test]
-fn the_file_history_has_the_one_bar_with_the_tabs_and_its_panes_have_no_headers(
-    cx: &mut TestAppContext,
-) {
+fn the_file_history_has_the_one_bar_with_the_tabs_and_no_second_diff_bar(cx: &mut TestAppContext) {
     use gesture_common::{centre, click_at, drawn, settle};
     let repo = history_repo();
     let (window, ws, panel) = open_history(cx, &repo);
@@ -337,10 +335,11 @@ fn the_file_history_has_the_one_bar_with_the_tabs_and_its_panes_have_no_headers(
         "restore",
         "diff-bar-mode-inline",
         "diff-bar-prev-hunk",
-        "diff-title",
     ] {
         assert!(!drawn(cx, window, gone), "`{gone}` is not drawn");
     }
+    // The diff on the right keeps its frame's path and cross, as the terminal UI's diff frame does there.
+    assert!(drawn(cx, window, "diff-title"));
 
     // The terminal UI lights no view tab in the File History, whichever the right side shows.
     let lit = |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.lit_bar_tab(cx));

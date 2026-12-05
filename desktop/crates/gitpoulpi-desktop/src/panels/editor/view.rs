@@ -1,8 +1,12 @@
-//! The editor's frame: the bar (back, the file, Save, Undo, Redo, Find, Go to line), the search and
-//! go-to-line fields, the text surface and the status bar (grammar, position, the three menu chips).
+//! The editor's frame, as the terminal UI draws it: the bar over it (Save, Undo, Redo, Find, Map,
+//! `[x] Follow selection`, then the position, the encoding, line-break and indentation chips and the
+//! grammar on the right; the search or go-to-line field takes the buttons' place while it is open), and
+//! the bordered text with its title (`Edit - path @ working tree`, the modified mark) and the close cross.
 
 use crate::zoom::zpx;
+use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::editor::StatusMenu;
+use gitpoulpi_app::palette::PaletteCommand;
 use gitpoulpi_i18n::msg::editor as msg;
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, input::Input, v_flex, Icon, Sizable as _};
@@ -49,20 +53,45 @@ pub(crate) fn bar_button_hovering(
         .child(label.to_string())
 }
 
-/// The close control: an arrow back to the view underneath.
-pub(crate) fn back_button(id: impl Into<gpui_kit::ElementId>, skin: &Skin) -> Stateful<Div> {
+/// The close cross of a view's title row, the one every view and pane closes with (the terminal UI's
+/// `close_cross`): never an arrow back. `id` is also its debug selector.
+pub(crate) fn close_cross(id: &'static str, skin: &Skin) -> Stateful<Div> {
     let hover = skin.hover;
     div()
+        .debug_selector(move || id.to_string())
         .id(id)
+        .flex_none()
         .p(zpx(4.0))
         .rounded(zpx(3.0))
         .cursor_pointer()
         .hover(move |d| d.bg(hover))
         .child(
-            Icon::new(AssetIcon::ArrowLeft)
+            Icon::new(AssetIcon::Close)
                 .size(zpx(14.0))
                 .text_color(skin.text),
         )
+}
+
+/// A chip of the editor's bar, the view bar's look: filled at rest, lighter under the pointer, the accent
+/// when lit, dim text and no fill when it cannot act.
+fn chip(id: &'static str, label: &str, on: bool, lit: bool, skin: &Skin) -> Stateful<Div> {
+    let b = gpui_kit::InteractiveElement::debug_selector(
+        bar_button_hovering(id, label, on, skin, skin.button_hover),
+        move || id.to_string(),
+    );
+    b.when(on && !lit, |d| d.bg(skin.button).text_color(skin.on_button))
+        .when(lit, |d| {
+            d.bg(skin.accent)
+                .text_color(skin.on_accent)
+                .font_weight(FontWeight::SEMIBOLD)
+        })
+}
+
+/// Runs a command once the click that asked for it is done with the window.
+fn later(command: crate::commands::Command, window: &mut Window, cx: &mut gpui_kit::App) {
+    window.defer(cx, move |window, cx| {
+        crate::commands::run(command, window, cx);
+    });
 }
 
 impl Render for EditorPanel {
@@ -77,23 +106,162 @@ impl Render for EditorPanel {
         let encoding = self.doc.charset().name().to_string();
         let indent = status::indent_label(&self.doc);
         let (count, at) = self.match_count();
-        let chip = |id: &'static str, label: String, kind: StatusMenu, cx: &mut Context<Self>| {
-            bar_button(id, &label, true, &skin)
+        let map_on = Self::minimap_on(cx);
+        let follow = gitpoulpi_app::editor_prefs::follow_selection();
+        let status_chip = |id: &'static str,
+                           label: String,
+                           kind: StatusMenu,
+                           cx: &mut Context<Self>| {
+            bar_button_hovering(id, &label, true, &skin, skin.button_hover)
+                .debug_selector(move || id.to_string())
                 .on_click(cx.listener(move |this, _, window, cx| this.open_menu(kind, window, cx)))
         };
+
+        // The left of the bar: the buttons, or the open search / go-to-line field in their place.
+        let left: Vec<gpui_kit::AnyElement> = if let Some(f) = self.find.as_ref() {
+            vec![
+                div()
+                    .text_xs()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(skin.accent)
+                    .child(msg::FIND.get())
+                    .into_any_element(),
+                div()
+                    .w(zpx(260.0))
+                    .child(Input::new(&f.input).small())
+                    .into_any_element(),
+                chip("find-prev", "\u{2191}", true, false, &skin)
+                    .on_click(cx.listener(|this, _, window, cx| this.find_step(false, window, cx)))
+                    .into_any_element(),
+                chip("find-next", "\u{2193}", true, false, &skin)
+                    .on_click(cx.listener(|this, _, window, cx| this.find_step(true, window, cx)))
+                    .into_any_element(),
+                div()
+                    .text_xs()
+                    .text_color(skin.muted)
+                    .child(if f.query.is_empty() {
+                        msg::FIND_HELP.get().to_string()
+                    } else if count == 0 {
+                        msg::FIND_NONE.get().to_string()
+                    } else if let Some(i) = at {
+                        msg::find_at(i as u64, count as u64)
+                    } else {
+                        msg::find_matches(count as u64)
+                    })
+                    .into_any_element(),
+            ]
+        } else if let Some(input) = self.goto.as_ref() {
+            vec![
+                div()
+                    .text_xs()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(skin.accent)
+                    .child(gitpoulpi_i18n::msg::desktop::GO_TO_LINE.get())
+                    .into_any_element(),
+                div()
+                    .w(zpx(160.0))
+                    .child(Input::new(input).small())
+                    .into_any_element(),
+            ]
+        } else {
+            let mark = if follow { "[x]" } else { "[ ]" };
+            let hover = skin.hover;
+            vec![
+                chip("editor-save", msg::SAVE.get(), dirty, false, &skin)
+                    .on_click(cx.listener(|this, _, window, cx| this.save(window, cx)))
+                    .into_any_element(),
+                chip("editor-undo", msg::UNDO.get(), can_undo, false, &skin)
+                    .on_click(cx.listener(|this, _, _, cx| this.undo_edit(cx)))
+                    .into_any_element(),
+                chip("editor-redo", msg::REDO.get(), can_redo, false, &skin)
+                    .on_click(cx.listener(|this, _, _, cx| this.redo_edit(cx)))
+                    .into_any_element(),
+                chip("editor-find", msg::FIND.get(), true, false, &skin)
+                    .on_click(cx.listener(|this, _, window, cx| this.open_find(window, cx)))
+                    .into_any_element(),
+                chip(
+                    "editor-map",
+                    &format!("\u{25A7} {}", gitpoulpi_i18n::msg::diff_view::B_MAP.get()),
+                    true,
+                    map_on,
+                    &skin,
+                )
+                .on_click(|_, window, cx| {
+                    later(
+                        crate::commands::Command::Action(Action::EditorToggleMinimap),
+                        window,
+                        cx,
+                    )
+                })
+                .into_any_element(),
+                div()
+                    .id("editor-follow")
+                    .debug_selector(|| "editor-follow".to_string())
+                    .flex_none()
+                    .px(zpx(4.0))
+                    .text_xs()
+                    .rounded(zpx(3.0))
+                    .text_color(skin.text)
+                    .cursor_pointer()
+                    .hover(move |d| d.bg(hover))
+                    .child(format!("{mark} {}", msg::FOLLOW_SELECTION.get()))
+                    .on_click(|_, window, cx| {
+                        later(
+                            crate::commands::Command::Palette(
+                                PaletteCommand::EditorToggleFollowSelection,
+                            ),
+                            window,
+                            cx,
+                        )
+                    })
+                    .into_any_element(),
+            ]
+        };
+        // The right of the bar: highlighting note, position, then the chips, then the grammar.
+        let muted = |text: String| {
+            div()
+                .flex_none()
+                .px(zpx(4.0))
+                .text_xs()
+                .text_color(skin.muted)
+                .child(text)
+        };
         let bar = h_flex()
+            .debug_selector(|| "editor-bar".to_string())
             .flex_none()
-            .min_h(zpx(30.0))
-            .px(zpx(8.0))
-            .gap(zpx(6.0))
+            .min_h(zpx(28.0))
+            .px(zpx(6.0))
+            .gap(zpx(4.0))
             .items_center()
-            .flex_wrap()
+            .overflow_hidden()
             .border_b_1()
             .border_color(skin.border)
-            .child(
-                back_button("editor-close", &skin)
-                    .on_click(cx.listener(|this, _, window, cx| this.request_close(window, cx))),
-            )
+            .children(left)
+            .child(div().flex_1())
+            .when(self.hl_pending, |d| {
+                d.child(muted(msg::HIGHLIGHTING.get().to_string()))
+            })
+            .child(muted(msg::position(line as u64, col as u64)))
+            .child(status_chip("chip-enc", encoding, StatusMenu::Encoding, cx))
+            .child(status_chip("chip-eol", eol, StatusMenu::LineEndings, cx))
+            .child(status_chip(
+                "chip-indent",
+                indent,
+                StatusMenu::Indentation,
+                cx,
+            ))
+            .child(muted(grammar));
+
+        // The frame's title row: the file, the modified mark, the close cross.
+        let title = h_flex()
+            .debug_selector(|| "editor-title".to_string())
+            .flex_none()
+            .min_h(zpx(26.0))
+            .px(zpx(8.0))
+            .gap(zpx(8.0))
+            .items_center()
+            .border_b_1()
+            .border_color(skin.border)
             .child(
                 div()
                     .font_weight(FontWeight::SEMIBOLD)
@@ -104,114 +272,36 @@ impl Render for EditorPanel {
             .when(dirty, |d| {
                 d.child(
                     div()
-                        .text_xs()
+                        .flex_none()
+                        .font_weight(FontWeight::BOLD)
                         .text_color(skin.warning)
-                        .child(msg::MODIFIED.get()),
+                        .child(format!("\u{25CF} {}", msg::MODIFIED.get())),
                 )
             })
             .child(div().flex_1())
             .child(
-                bar_button("editor-save", msg::SAVE.get(), dirty, &skin)
-                    .on_click(cx.listener(|this, _, window, cx| this.save(window, cx))),
-            )
-            .child(
-                bar_button("editor-undo", msg::UNDO.get(), can_undo, &skin)
-                    .on_click(cx.listener(|this, _, _, cx| this.undo_edit(cx))),
-            )
-            .child(
-                bar_button("editor-redo", msg::REDO.get(), can_redo, &skin)
-                    .on_click(cx.listener(|this, _, _, cx| this.redo_edit(cx))),
-            )
-            .child(
-                bar_button("editor-find", msg::FIND.get(), true, &skin)
-                    .on_click(cx.listener(|this, _, window, cx| this.open_find(window, cx))),
-            )
-            .child(
-                bar_button(
-                    "editor-goto",
-                    gitpoulpi_i18n::msg::desktop::GO_TO_LINE.get(),
-                    true,
-                    &skin,
-                )
-                .on_click(cx.listener(|this, _, window, cx| this.open_goto(window, cx))),
+                close_cross("editor-close", &skin)
+                    .on_click(cx.listener(|this, _, window, cx| this.request_close(window, cx))),
             );
-
-        let find_bar =
-            self.find.as_ref().map(|f| {
-                h_flex()
-                    .flex_none()
-                    .px(zpx(8.0))
-                    .py(zpx(3.0))
-                    .gap(zpx(6.0))
-                    .items_center()
-                    .border_b_1()
-                    .border_color(skin.border)
-                    .child(
-                        div()
-                            .w(zpx(260.0))
-                            .child(Input::new(&f.input).small().cleanable(true)),
-                    )
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(if f.query.is_empty() {
-                                msg::FIND_HELP.get().to_string()
-                            } else if count == 0 {
-                                msg::FIND_NONE.get().to_string()
-                            } else if let Some(i) = at {
-                                msg::find_at(i as u64, count as u64)
-                            } else {
-                                msg::find_matches(count as u64)
-                            }),
-                    )
-                    .child(bar_button("find-prev", "\u{2191}", true, &skin).on_click(
-                        cx.listener(|this, _, window, cx| this.find_step(false, window, cx)),
-                    ))
-                    .child(bar_button("find-next", "\u{2193}", true, &skin).on_click(
-                        cx.listener(|this, _, window, cx| this.find_step(true, window, cx)),
-                    ))
-                    .child(
-                        bar_button("find-close", "\u{2715}", true, &skin).on_click(
-                            cx.listener(|this, _, window, cx| this.close_find(window, cx)),
-                        ),
-                    )
-            });
-        let goto_bar = self.goto.as_ref().map(|input| {
-            h_flex()
-                .flex_none()
-                .px(zpx(8.0))
-                .py(zpx(3.0))
-                .gap(zpx(6.0))
-                .items_center()
-                .border_b_1()
-                .border_color(skin.border)
-                .child(div().w(zpx(160.0)).child(Input::new(input).small()))
-                .child(
-                    bar_button("goto-close", "\u{2715}", true, &skin)
-                        .on_click(cx.listener(|this, _, window, cx| this.close_goto(window, cx))),
-                )
-        });
 
         let body = surface::render(self, window, cx);
         if self.hl_pending {
             window.request_animation_frame();
         }
-        let status_bar = h_flex()
-            .flex_none()
-            .px(zpx(8.0))
-            .gap(zpx(4.0))
-            .items_center()
-            .border_t_1()
-            .border_color(skin.border)
-            .text_xs()
-            .text_color(skin.muted)
-            .child(div().child(msg::position(line as u64, col as u64)))
-            .child(div().flex_1())
-            .child(div().px(zpx(6.0)).child(grammar))
-            .child(chip("chip-enc", encoding, StatusMenu::Encoding, cx))
-            .child(chip("chip-eol", eol, StatusMenu::LineEndings, cx))
-            .child(chip("chip-indent", indent, StatusMenu::Indentation, cx));
+        let frame = v_flex()
+            .flex_1()
+            .min_h_0()
+            .border_1()
+            .border_color(skin.border_focused)
+            .rounded(zpx(3.0))
+            .child(title)
+            .child(
+                h_flex()
+                    .flex_1()
+                    .min_h_0()
+                    .child(div().flex_1().min_w_0().h_full().child(body))
+                    .when(map_on, |d| d.child(self.minimap(&skin, cx))),
+            );
 
         v_flex()
             .id("editor-panel")
@@ -223,20 +313,8 @@ impl Render for EditorPanel {
                     this.on_key(ev, window, cx)
                 }),
             )
-            .border_1()
-            .border_color(skin.border)
-            .rounded(zpx(3.0))
             .child(bar)
-            .children(find_bar)
-            .children(goto_bar)
-            .child(
-                h_flex()
-                    .flex_1()
-                    .min_h_0()
-                    .child(div().flex_1().min_w_0().h_full().child(body))
-                    .when(Self::minimap_on(cx), |d| d.child(self.minimap(&skin, cx))),
-            )
-            .child(status_bar)
+            .child(frame)
     }
 }
 

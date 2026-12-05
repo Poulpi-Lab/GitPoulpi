@@ -135,6 +135,8 @@ pub struct DiffColors {
     pub del_emph_bg: Hsla,
     pub gutter_fg: Hsla,
     pub hunk_fg: Hsla,
+    /// A line selection's band (`diff.range_bg`); the cursor's is `ui.selection`.
+    pub range_bg: Hsla,
 }
 
 impl Global for Skin {}

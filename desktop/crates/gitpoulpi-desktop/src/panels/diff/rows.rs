@@ -688,6 +688,7 @@ mod tests {
             del_emph_bg: hsla(0.0, 0.5, 0.3, 1.0),
             gutter_fg: hsla(0.0, 0.0, 0.4, 1.0),
             hunk_fg: hsla(0.6, 0.5, 0.6, 1.0),
+            range_bg: hsla(0.6, 0.3, 0.3, 1.0),
         };
         let span = |role, emph| StyledSpan {
             emph,

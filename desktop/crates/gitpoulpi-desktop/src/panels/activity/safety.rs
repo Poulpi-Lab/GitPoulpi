@@ -97,7 +97,8 @@ impl SafetyView {
             lost: LostModel::default(),
             panes: Default::default(),
             diff: cx.new(|cx| {
-                let mut d = crate::panels::diff::DiffPane::new(window, cx);
+                let mut d =
+                    crate::panels::diff::DiffPane::new(window, cx).keeping_choices_to_itself();
                 d.set_embedded(true, cx);
                 d.set_bare(true, cx);
                 d

@@ -28,7 +28,7 @@ use gpui_kit::{
 use super::{ViewEvent, IMAGE_CONTEXT};
 use crate::commands::view_ops::ImageOp;
 use crate::daemon::Shared;
-use crate::panels::editor::view::{back_button, bar_button};
+use crate::panels::editor::view::{bar_button, close_cross};
 use crate::strings::file_views as text;
 use crate::theme::Skin;
 
@@ -546,10 +546,6 @@ impl Render for ImagePanel {
                     .border_b_1()
                     .border_color(skin.border)
                     .child(
-                        back_button("image-close", &skin)
-                            .on_click(cx.listener(|_, _, _, cx| cx.emit(ViewEvent::Close))),
-                    )
-                    .child(
                         div()
                             .font_weight(FontWeight::SEMIBOLD)
                             .truncate()
@@ -618,6 +614,11 @@ impl Render for ImagePanel {
                             &skin,
                         )
                         .on_click(cx.listener(|this, _, window, cx| this.edit_in(window, cx))),
+                    )
+                    // Closed with the cross at the right end, as every view is.
+                    .child(
+                        close_cross("image-close", &skin)
+                            .on_click(cx.listener(|_, _, _, cx| cx.emit(ViewEvent::Close))),
                     ),
             )
             .child(

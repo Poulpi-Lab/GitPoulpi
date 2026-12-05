@@ -182,6 +182,10 @@ pub(super) struct Paint {
     pub(super) rows: Arc<Rows>,
     pub(super) colors: DiffColors,
     pub(super) wrap: bool,
+    /// One line per row: the width of the pane in view and how far the lines are scrolled sideways. The
+    /// gutters, markers and headers stay in that frame; only the text slides (the terminal UI's layout,
+    /// where Side by side is two halves of the pane, not two halves of the longest line).
+    pub(super) frame: Option<(f32, f32)>,
     /// Width of one text column in pixels when not wrapping.
     pub(super) text_w: f32,
     pub(super) cw: f32,
@@ -206,19 +210,29 @@ impl Paint {
     /// One half (or a whole Inline line): its gutter in a column of its own, then the text, which
     /// wraps under itself rather than under the line number. `ix` is the row, `half` which half of it,
     /// for the syntax streams and the text selection.
-    fn half(&self, line: &gitpoulpi_app::diff::StyledLine, ix: usize, half: u8) -> gpui_kit::Div {
+    fn half(
+        &self,
+        line: &gitpoulpi_app::diff::StyledLine,
+        ix: usize,
+        half: u8,
+        split: bool,
+    ) -> gpui_kit::Div {
         let gutter = line
             .spans
             .first()
             .filter(|g| g.role == gitpoulpi_app::diff::DiffRole::Gutter);
-        let bg = body_look(line).and_then(|l| l.row_bg(&self.colors));
+        // The cursor's band (and a line selection's) is painted over the whole row, over the tints, as the
+        // terminal UI's `apply_cursor` does.
+        let banded = self.banded(ix);
+        let bg = body_look(line)
+            .and_then(|l| l.row_bg(&self.colors))
+            .filter(|_| !banded);
         let gutter_w = gutter.map(|g| g.text.chars().count() as f32 * self.cw);
         let (spans, code) = painted_spans(&self.rows, ix, half, line);
         let selected = self.text_sel.and_then(|sel| {
             if code && sel.half == half {
                 let text = self.rows.code_text(ix, half).unwrap_or_default();
                 sel.byte_range_in_row(ix, &text)
-                    .map(|r| r.start + 1..r.end + 1)
             } else {
                 None
             }
@@ -227,50 +241,121 @@ impl Paint {
         if selected.is_some() {
             crate::util::select_text::note_lit("diff", selection_bg);
         }
-        let text = styled_text(
-            &pieces_of(&spans, &self.colors, self.skin.bg),
-            selected,
-            selection_bg,
-        );
-        h_flex()
-            .items_start()
-            .min_h(px(line_h()))
-            .when_some(gutter.zip(gutter_w), |d, (g, w)| {
-                d.child(
+        let pieces = |spans: &[gitpoulpi_app::diff::StyledSpan]| {
+            let mut p = pieces_of(spans, &self.colors, self.skin.bg);
+            if banded {
+                p.iter_mut().for_each(|p| p.bg = None);
+            }
+            p
+        };
+        let gutter_el = gutter.zip(gutter_w).map(|(g, w)| {
+            div()
+                .flex_none()
+                .w(px(w))
+                .whitespace_nowrap()
+                .child(text_of(std::slice::from_ref(g), &self.colors, self.skin.bg))
+        });
+        if !code {
+            // A header or a notice is as wide as its text, so the hunk's buttons sit right after it, in
+            // view, whatever the longest line of the file is.
+            let text = styled_text(&pieces(&spans), None, selection_bg);
+            return h_flex()
+                .items_start()
+                .min_h(px(line_h()))
+                .children(gutter_el)
+                .child(
                     div()
                         .flex_none()
-                        .w(px(w))
                         .whitespace_nowrap()
-                        .child(text_of(std::slice::from_ref(g), &self.colors, self.skin.bg)),
+                        .cursor_text()
+                        .child(text),
+                );
+        }
+        // The marker keeps its own column: a wrapped line continues under its text, and a line scrolled
+        // sideways keeps its `+` / `-` in place (the terminal UI's layout).
+        let marker = styled_text(&pieces(&spans[..1]), None, selection_bg);
+        let text = styled_text(&pieces(&spans[1..]), selected, selection_bg);
+        let marker = div()
+            .flex_none()
+            .w(px(self.cw))
+            .whitespace_nowrap()
+            .child(marker);
+        let text = div()
+            .cursor_text()
+            .debug_selector(move || format!("dtext-{ix}-{half}"))
+            .child(text);
+        // Side by side, the added or removed line's tint fills its half from the marker to the separator, as
+        // high as the taller half; Inline, it sits behind the marker and the text only. Never behind the gutter.
+        let code_area = if self.wrap {
+            h_flex()
+                .items_start()
+                .min_w_0()
+                .when(split, |d| d.flex_1())
+                .when(!split, |d| d.flex_initial())
+                .when_some(bg, |d, bg| d.bg(bg))
+                .child(marker)
+                .child(text.flex_1().min_w_0())
+        } else {
+            // One line per row: the text slides under a fixed frame by the sideways scroll, the gutter and the
+            // marker stay.
+            let (view_w, sx) = self.frame.unwrap_or((0.0, 0.0));
+            let shifted = h_flex()
+                .flex_none()
+                .ml(px(-sx))
+                .child(text.flex_none().whitespace_nowrap());
+            // A line that goes on past the edge ends in `…` there, as the terminal UI's does.
+            let half_w = if split { (view_w - 1.0) / 2.0 } else { view_w };
+            let column = half_w - gutter_w.unwrap_or(0.0) - self.cw;
+            let chars = self
+                .rows
+                .code_text(ix, half)
+                .map_or(0, |t| t.chars().count());
+            let cut = view_w > 0.0 && chars as f32 * self.cw > column + sx + 0.5;
+            let ellipsis = cut.then(|| {
+                let fg = pieces(&spans[1..])
+                    .last()
+                    .map_or(self.colors.text, |p| p.fg);
+                let behind = if banded {
+                    self.skin.selection
+                } else {
+                    bg.unwrap_or(self.skin.bg)
+                };
+                div()
+                    .debug_selector(move || format!("dcut-{ix}-{half}"))
+                    .absolute()
+                    .top_0()
+                    .right_0()
+                    .w(px(self.cw))
+                    .bg(behind)
+                    .text_color(fg)
+                    .child("\u{2026}")
+            });
+            h_flex()
+                .items_start()
+                .min_w_0()
+                .when(split, |d| d.flex_1().when_some(bg, |d, bg| d.bg(bg)))
+                .when(!split, |d| d.flex_1())
+                .child(marker.when(!split, |d| d.when_some(bg, |d, bg| d.bg(bg))))
+                .child(
+                    h_flex()
+                        .relative()
+                        .flex_1()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .child(shifted.when(!split, |d| d.when_some(bg, |d, bg| d.bg(bg))))
+                        .children(ellipsis),
                 )
-            })
-            // The added or removed line's tint sits behind its marker and text only, as the terminal UI's does:
-            // not behind the gutter and not out to the edge of the pane.
-            .child(if self.wrap {
-                div()
-                    .flex_initial()
-                    .min_w_0()
-                    .cursor_text()
-                    .debug_selector(move || format!("dtext-{ix}-{half}"))
-                    .when_some(bg, |d, bg| d.bg(bg))
-                    .child(text)
-            } else if code {
-                div()
-                    .flex_none()
-                    .whitespace_nowrap()
-                    .cursor_text()
-                    .debug_selector(move || format!("dtext-{ix}-{half}"))
-                    .when_some(bg, |d, bg| d.bg(bg))
-                    .child(text)
-            } else {
-                // A header or a notice is as wide as its text, so the hunk's buttons sit right after
-                // it, in view, whatever the longest line of the file is.
-                div()
-                    .flex_none()
-                    .whitespace_nowrap()
-                    .cursor_text()
-                    .child(text)
-            })
+        };
+        h_flex()
+            .items_stretch()
+            .min_h(px(line_h()))
+            .children(gutter_el)
+            .child(code_area)
+    }
+
+    /// Whether row `ix` carries the cursor's band or a line selection's.
+    fn banded(&self, ix: usize) -> bool {
+        ix == self.cursor || self.selection.is_some_and(|(a, b)| ix >= a && ix <= b)
     }
 
     /// One row with its cursor and selection look, its click, and (on a hunk header of a working-tree
@@ -298,14 +383,13 @@ impl Paint {
             .id(("drow", ix))
             .w_full()
             .items_start()
+            // The left edge keeps its room (the pointer's column maths counts it); the cursor is a band
+            // across the row, a line selection a lighter one, as in the terminal UI.
             .border_l_2()
-            .border_color(if ix == self.cursor {
-                skin.accent
-            } else {
-                gpui_kit::transparent_black()
-            })
+            .border_color(gpui_kit::transparent_black())
             .when(banded, |d| d.bg(skin.warning.opacity(0.18)))
-            .when(selected, |d| d.bg(skin.selection))
+            .when(selected, |d| d.bg(self.colors.range_bg))
+            .when(ix == self.cursor, |d| d.bg(skin.selection))
             .child(if header {
                 div().flex_none().child(inner)
             } else {
@@ -443,12 +527,22 @@ impl Paint {
             .font_family(fonts::MONO_FAMILY)
             .text_size(px(text_px()))
             .line_height(px(line_h()));
+        // One line per row: the row is laid out in the pane's frame, which stays in view while the content
+        // scrolls sideways under it.
+        let base = match self.frame {
+            Some((view_w, sx)) => base.ml(px(sx)).w(px(view_w)).overflow_hidden(),
+            None => base,
+        };
         match &self.rows.lines[ix] {
-            Line::Full(line) => base.child(self.half(line, ix, 0)).into_any_element(),
+            Line::Full(line) => base.child(self.half(line, ix, 0, false)).into_any_element(),
             Line::Split(left, right) => {
                 let blank = || div().flex_1().min_w_0().min_h(px(line_h()));
                 let side = |l: &Option<gitpoulpi_app::diff::StyledLine>, half: u8| match l {
-                    Some(l) => self.half(l, ix, half).flex_1().min_w_0(),
+                    Some(l) => self
+                        .half(l, ix, half, true)
+                        .flex_1()
+                        .min_w_0()
+                        .overflow_hidden(),
                     None => blank(),
                 };
                 base.child(

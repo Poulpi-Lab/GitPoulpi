@@ -274,8 +274,8 @@ impl ReviewView {
             },
             cx,
         );
-        let diff = cx.new(|cx| DiffPane::new(window, cx));
-        let commit_diff = cx.new(|cx| DiffPane::new(window, cx));
+        let diff = cx.new(|cx| DiffPane::new(window, cx).keeping_choices_to_itself());
+        let commit_diff = cx.new(|cx| DiffPane::new(window, cx).keeping_choices_to_itself());
         let subs = vec![
             cx.subscribe_in(
                 &composer,
@@ -294,7 +294,9 @@ impl ReviewView {
                 &diff,
                 window,
                 |this, _, ev: &DiffPaneEvent, window, cx| match ev {
-                    DiffPaneEvent::Close => this.focus.focus(window, cx),
+                    DiffPaneEvent::Close | DiffPaneEvent::CloseToGraph => {
+                        this.focus.focus(window, cx)
+                    }
                     DiffPaneEvent::Rebuilt => cx.notify(),
                     DiffPaneEvent::Say(text) => cx.emit(ReviewViewEvent::Say(text.clone())),
                     DiffPaneEvent::Part(_)

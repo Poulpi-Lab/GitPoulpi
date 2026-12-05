@@ -23,6 +23,7 @@ mod diff_toggles_window;
 mod diff_tui_parity_window;
 mod editor_window;
 mod external_diff_window;
+mod file_views_parity_window;
 mod flow_conflict_window;
 mod gesture_blame_window;
 mod gesture_detail_window;

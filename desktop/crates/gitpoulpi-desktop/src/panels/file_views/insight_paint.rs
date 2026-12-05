@@ -370,7 +370,8 @@ impl Rows {
                     .child(format!(
                         "{}  {}",
                         short(line.commit),
-                        self.dates.format_short(line.timestamp)
+                        // The full date and time, as the terminal UI's `format_date_time`.
+                        self.dates.format_time(line.timestamp)
                     )),
             );
         }
@@ -437,18 +438,7 @@ impl InsightPanel {
                 })
                 .child(div().flex_1())
                 .child(
-                    div()
-                        .id("insight-close")
-                        .debug_selector(|| "insight-close".to_string())
-                        .p(zpx(4.0))
-                        .rounded(zpx(3.0))
-                        .cursor_pointer()
-                        .text_color(skin.muted)
-                        .hover({
-                            let hover = skin.hover;
-                            move |d| d.bg(hover)
-                        })
-                        .child("\u{2715}")
+                    crate::panels::editor::view::close_cross("insight-close", skin)
                         .on_click(cx.listener(|_, _, _, cx| cx.emit(ViewEvent::Close))),
                 )
                 .into_any_element();

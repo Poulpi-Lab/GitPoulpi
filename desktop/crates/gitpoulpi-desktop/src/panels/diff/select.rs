@@ -139,7 +139,8 @@ impl DiffPane {
         let b = self.body_bounds.get();
         let cw = self.cell_w.get().max(1.0);
         let left = b.origin.x.as_f32() + 2.0;
-        let total = (b.size.width.as_f32() - 2.0).max(self.content_w.get());
+        // The rows are laid out in the pane's width, whatever the longest line (it scrolls inside).
+        let total = b.size.width.as_f32() - 2.0;
         let x = pos.x.as_f32();
         let scroll = if self.wrap {
             0.0
@@ -170,7 +171,8 @@ impl DiffPane {
         let b = self.body_bounds.get();
         let cw = self.cell_w.get().max(1.0);
         let left = b.origin.x.as_f32() + 2.0;
-        let total = (b.size.width.as_f32() - 2.0).max(self.content_w.get());
+        // The rows are laid out in the pane's width, whatever the longest line (it scrolls inside).
+        let total = b.size.width.as_f32() - 2.0;
         let (start, gutter) = if self.rows.is_split(row) {
             let half_w = (total - 1.0) / 2.0;
             (if half == 0 { left } else { left + half_w + 1.0 }, 6.0)

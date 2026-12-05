@@ -329,7 +329,21 @@ impl Workspace {
     fn on_view_event(&mut self, ev: &ViewEvent, window: &mut Window, cx: &mut Context<Self>) {
         match ev {
             ViewEvent::Close => {
+                // The File History's cross is the commit column's: it turns the column off, so the next
+                // commit's file opens on its own instead of as its History again (the terminal UI's
+                // `HistoryHit::Close`, `set_state(Off)`).
+                if self.center == Center::FileHistory {
+                    self.column.update(cx, |c, cx| {
+                        c.set_pref(crate::panels::commit_column::Pref::Off, None, cx)
+                    });
+                }
+                // The File View's, the Blame's and the picture's cross is the Diff's: it goes back to the
+                // graph, not to the diff it was opened from (the terminal UI's `HitTarget::CloseDiff`).
+                let to_graph = matches!(self.center, Center::Insight | Center::Image);
                 self.close_view(window, cx);
+                if to_graph && self.center == Center::Diff {
+                    self.close_diff(window, cx);
+                }
                 // The sensitive-files question stepped aside for this file: it comes back.
                 crate::sensitive::peek_closed(self.backend.clone(), window, cx);
             }

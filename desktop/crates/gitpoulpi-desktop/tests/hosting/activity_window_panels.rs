@@ -528,14 +528,23 @@ fn a_refused_push_leaves_the_failed_job_in_the_status_line(cx: &mut TestAppConte
             .is_some_and(|j| j.state == JobState::Failed)
     });
     press(cx, window, "escape");
-    frames(cx, window, 3);
-    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
-    let job = v
-        .debug_bounds("status-job-ended")
-        .expect("the ended job is drawn in the status line");
+    // The ended job shows for a moment only: draw until it is there and measure that frame, so a slow
+    // machine is not late for it.
+    let mut drawn = None;
+    wait_until(cx, "the ended job is drawn in the status line", |cx| {
+        frames(cx, window, 1);
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        drawn = v.debug_bounds("status-job-ended").map(|job| {
+            (
+                job,
+                v.debug_bounds("status-activity").unwrap(),
+                v.debug_bounds("status-left").unwrap(),
+            )
+        });
+        drawn.is_some()
+    });
     // At the far right, just before Activity, after the left part (the terminal UI's indicator place).
-    let activity = v.debug_bounds("status-activity").unwrap();
-    let left = v.debug_bounds("status-left").unwrap();
+    let (job, activity, left) = drawn.unwrap();
     assert!(
         job.right() <= activity.left() && activity.left() - job.right() < gpui_kit::px(24.0),
         "the job sits just left of Activity: {job:?} / {activity:?}"

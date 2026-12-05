@@ -616,10 +616,11 @@ impl Render for LogPanel {
                 skin.border
             })
             .rounded(zpx(3.0))
-            // The find bar is an overlay on the top border (`search_bar`).
             .relative()
             // While a column edge or a header is held, the pointer is followed window-wide.
             .when(self.columns.dragging(), |d| d.child(self.drag_tracker(cx)))
+            // The find bar's row over the header (`search_bar`).
+            .when(self.search.open, |d| d.child(self.search_bar(&skin, cx)))
             // The header and the list in one box, so the column edges' grab bands run over both.
             .child(
                 gpui_kit::component::v_flex()
@@ -637,10 +638,6 @@ impl Render for LogPanel {
                     )
                     .children(self.edge_grips(&skin, cx)),
             )
-            // Deferred: drawn after the header it sits on.
-            .when(self.search.open, |d| {
-                d.child(gpui_kit::deferred(self.search_bar(&skin, cx)).with_priority(1))
-            })
             .children(self.menu.clone())
             .children(self.ref_popup_overlay(&skin, cx))
             .children(self.chooser_overlay(&skin, cx))

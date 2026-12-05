@@ -299,3 +299,40 @@ fn create_file_names_the_file_inline_in_the_unstaged_list(cx: &mut TestAppContex
     assert!(ws.read_with(cx, |ws, cx| !ws.right.read(cx).new_file_open()));
     assert!(!repo.root().join("never.md").exists());
 }
+
+#[gpui_kit::test]
+fn the_file_selection_commands_say_what_they_did_or_what_to_do_first(cx: &mut TestAppContext) {
+    let repo = fixture();
+    std::fs::write(repo.root().join("b.txt"), "b").unwrap();
+    std::fs::write(repo.root().join("c.txt"), "c").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), dir.path());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while ws.read_with(cx, |ws, cx| {
+        ws.right
+            .read(cx)
+            .section_len(gitpoulpi_app::palette::vocab::status_pane::StatusSection::Unstaged)
+    }) < 2
+    {
+        assert!(std::time::Instant::now() < deadline, "the WIP lists");
+        cx.run_until_parked();
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    // From the Log: no file list has the keyboard.
+    run_palette(cx, window, "Files: Select All");
+    assert_eq!(
+        status_text(cx),
+        "select files first (Ctrl+click, Shift+click or Insert)"
+    );
+    run_palette(cx, window, "Files: Toggle Selection of the Current Row");
+    assert_eq!(
+        status_text(cx),
+        "select files first (Ctrl+click, Shift+click or Insert)"
+    );
+    run_palette(cx, window, "Files: Clear Selection");
+    assert_eq!(status_text(cx), "selection cleared");
+    // From the Unstaged list: every file, counted.
+    run_palette(cx, window, "Navigation: Focus Status Pane");
+    run_palette(cx, window, "Files: Select All");
+    assert_eq!(status_text(cx), "2 files selected (Esc clears)");
+}

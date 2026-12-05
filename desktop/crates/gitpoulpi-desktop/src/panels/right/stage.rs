@@ -280,6 +280,45 @@ impl RightPanel {
         cx.notify();
     }
 
+    /// A working-changes list has the keyboard (the terminal UI's `focused_list`): what the palette's
+    /// selection commands act on.
+    fn list_has_keyboard(&self, window: &Window, cx: &gpui_kit::App) -> bool {
+        self.is_wip() && self.focus.contains_focused(window, cx) && !self.field_focused(window, cx)
+    }
+
+    /// The count, once more than one file is selected (the terminal UI's `say_selected`).
+    fn say_selected(&mut self, cx: &mut Context<Self>) {
+        let n = self.selection.len();
+        if n > 1 {
+            self.say(msg::pane_menu::selected(n as u64), cx);
+        }
+    }
+
+    /// The palette's "Files: Select All": the list with the keyboard, else what to do first.
+    pub fn palette_select_all(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if !self.list_has_keyboard(window, cx) {
+            return self.say(msg::pane_menu::SELECT_FILES_FIRST.get(), cx);
+        }
+        self.select_all(cx);
+        self.say_selected(cx);
+    }
+
+    /// The palette's "Files: Clear Selection": cleared, and said, wherever the keyboard is.
+    pub fn palette_clear_selection(&mut self, cx: &mut Context<Self>) {
+        self.clear_selection(cx);
+        self.say(msg::input::SELECTION_CLEARED.get(), cx);
+    }
+
+    /// The palette's "Files: Toggle Selection of the Current Row": the cursor row of the list with the
+    /// keyboard, else what to do first.
+    pub fn palette_toggle_selection(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if !self.list_has_keyboard(window, cx) || self.selection.cursor().is_none() {
+            return self.say(msg::pane_menu::SELECT_FILES_FIRST.get(), cx);
+        }
+        self.toggle_selection(cx);
+        self.say_selected(cx);
+    }
+
     /// Esc.
     pub fn clear_selection(&mut self, cx: &mut Context<Self>) {
         self.selection.clear();

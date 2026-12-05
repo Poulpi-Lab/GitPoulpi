@@ -5944,6 +5944,8 @@ config_reread = "konfigurationen kunde inte läsas om: {error}"
 force_push = { git = "Force {$push}", local = "Force {$push}" }
 remove = "Ta bort"
 delete = "Radera"
+discard = "Förkasta"
+reset = "Återställ"
 close_tab = "Stäng flik"
 close_tabs = "Stäng flikar"
 create_branch = "Skapa gren"

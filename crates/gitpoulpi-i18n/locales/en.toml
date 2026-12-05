@@ -7295,6 +7295,10 @@ force_push = { git = "Force {$push}", local = "Force {$push}" }
 remove = "Remove"
 # context: button of the confirmation
 delete = "Delete"
+# context: button of the confirmation that throws away uncommitted changes (a file, a folder, a hunk, lines). Width budget: 14 cells
+discard = "Discard"
+# context: button of the confirmation of a hard reset. Width budget: 14 cells
+reset = "Reset"
 # context: button of the confirmation
 close_tab = "Close tab"
 # context: button of the confirmation

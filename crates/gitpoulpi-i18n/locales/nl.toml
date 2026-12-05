@@ -5938,6 +5938,8 @@ config_reread = "config kon niet opnieuw worden gelezen: {error}"
 force_push = { git = "Force {$push}", local = "Force {$push}" }
 remove = "Verwijderen"
 delete = "Verwijderen"
+discard = "Verwerpen"
+reset = "Reset"
 close_tab = "Tabblad sluiten"
 close_tabs = "Tabbladen sluiten"
 create_branch = "Branch maken"

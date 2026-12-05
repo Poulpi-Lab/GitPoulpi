@@ -5944,6 +5944,8 @@ config_reread = "Konfiguration konnte nicht neu gelesen werden: {error}"
 force_push = { git = "Force-Push", local = "Erzwungenes Hochladen" }
 remove = "Entfernen"
 delete = "Löschen"
+discard = "Verwerfen"
+reset = "Zurücksetzen"
 close_tab = "Tab schließen"
 close_tabs = "Tabs schließen"
 create_branch = "Branch erstellen"

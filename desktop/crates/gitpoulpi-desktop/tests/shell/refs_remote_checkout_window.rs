@@ -143,8 +143,16 @@ fn a_diverged_branch_is_checked_out_then_a_menu_asks_merge_rebase_or_cancel(
     let (window, ws) = open(cx, &repo);
     double_click(cx, window, &ws, remote("origin/topic"));
     wait_until(cx, "the checkout", |_| head(&repo) == "topic");
+    // The status line is read in the same look as the menu: both come from one update, and a refresh may
+    // end the line a few seconds later (as in the terminal UI), so a later read on a loaded machine could
+    // find it gone.
+    let mut said = String::new();
     wait_until(cx, "the question", |cx| {
-        ws.read_with(cx, |ws, _| ws.ref_menu().is_some())
+        let up = ws.read_with(cx, |ws, _| ws.ref_menu().is_some());
+        if up {
+            said = notice(cx, &ws);
+        }
+        up
     });
     // Nothing is reset silently.
     assert_eq!(sha(&repo, "topic"), local_tip);
@@ -170,10 +178,7 @@ fn a_diverged_branch_is_checked_out_then_a_menu_asks_merge_rebase_or_cancel(
             gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string(),
         ]
     );
-    assert_eq!(
-        notice(cx, &ws),
-        g::diverged_checkout_message("topic", "origin/topic")
-    );
+    assert_eq!(said, g::diverged_checkout_message("topic", "origin/topic"));
     // Cancel closes it and changes nothing.
     let m = menu.clone();
     cx.update_window(window, |_, _, cx| m.update(cx, |m, cx| m.activate(3, cx)))

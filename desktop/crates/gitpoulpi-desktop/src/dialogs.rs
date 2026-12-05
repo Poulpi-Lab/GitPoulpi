@@ -115,6 +115,8 @@ pub struct ChoiceView {
     /// conflict popup): Up / Down / PageUp / PageDown / Home / End and the wheel move it, a scrollbar rides
     /// its right edge.
     scrolling: Option<Scrolling>,
+    /// A letter that acts without answering (the AI result's `c` copies and the popup stays open).
+    side_key: Option<(char, std::rc::Rc<dyn Fn(&mut App)>)>,
 }
 
 /// The scrolling body of a dialog (see [`ChoiceView::scrolling`]).
@@ -195,6 +197,11 @@ impl ChoiceView {
         cx.notify();
     }
 
+    /// `key` runs `act` and leaves the dialog open (the terminal UI's AI result popup: `c` copies).
+    pub fn set_side_key(&mut self, key: char, act: impl Fn(&mut App) + 'static) {
+        self.side_key = Some((key, std::rc::Rc::new(act)));
+    }
+
     /// The focused answer (the buttons dialog starts on one).
     pub fn highlighted(&self) -> Option<usize> {
         self.highlighted
@@ -204,6 +211,12 @@ impl ChoiceView {
         let ks = &ev.keystroke;
         if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
             return;
+        }
+        if let Some((key, act)) = self.side_key.clone() {
+            let mut letters = ks.key.chars();
+            if letters.next() == Some(key) && letters.next().is_none() {
+                return act(cx);
+            }
         }
         let last = self.spec.choices.len().saturating_sub(1);
         if let Some(sc) = &self.scrolling {
@@ -768,6 +781,7 @@ fn open_inner(
         buttons,
         list,
         scrolling,
+        side_key: None,
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();

@@ -37,11 +37,43 @@ pub fn show_text(title: String, text: String, window: &mut Window, cx: &mut App)
         },
         || {},
     );
+    // `ai_popup.copy` (`c`): copies and the popup stays open, as the terminal UI's.
+    if let (Some(view), Some(key)) = (dialogs::current(cx), copy_key()) {
+        view.update(cx, |v, _| v.set_side_key(key, copy_shown));
+    }
+}
+
+/// The letter `ai_popup.copy` is bound to, when it is a bare one.
+fn copy_key() -> Option<char> {
+    use gitpoulpi_app::keymap::{chord::Key, Action};
+    gitpoulpi_app::keymap::current()
+        .chords_of(Action::AiPopupCopy)
+        .iter()
+        .find_map(|c| match c.key {
+            Key::Char(k) if !c.mods.ctrl && !c.mods.alt => Some(k),
+            _ => None,
+        })
+}
+
+/// A one-line echo of what was copied (the terminal UI's clipboard preview).
+fn preview(value: &str) -> String {
+    const MAX: usize = 40;
+    let flat: String = value
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect();
+    let flat = flat.trim();
+    if flat.chars().count() <= MAX {
+        return flat.to_string();
+    }
+    let cut: String = flat.chars().take(MAX - 1).collect();
+    format!("{}\u{2026}", cut.trim_end())
 }
 
 fn copy_text(text: String, cx: &mut App) {
+    let said = msg::input::copied(msg::input::WHAT_EXPLANATION.get(), preview(&text));
     cx.write_to_clipboard(ClipboardItem::new_string(text));
-    status::set(cx, msg::desktop::AI_COPIED.get());
+    status::set(cx, said);
 }
 
 /// `ai_popup.copy`: copies the result the popup shows; says why when none is open.

@@ -4,8 +4,8 @@
 //! `desktop.toml`) and says where each row writes.
 
 use gitpoulpi_app::settings::{
-    self as shared, desktop_key, offered_to, pages, search, Action, Control, Facts, Interface,
-    Page, PoolCtx, Row, Target,
+    self as shared, desktop_key, offered_to, pages, Action, Control, Facts, Interface, Page,
+    PoolCtx, Row, Target,
 };
 use gitpoulpi_config::split::{home_of, Home};
 use gitpoulpi_config::Config;
@@ -160,6 +160,14 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         let mut items = Vec::new();
         for (_, table) in tables.iter().filter(|(p, _)| *p == page) {
             items.extend(page_items(table, pool.clone(), store, &extras.host));
+        }
+        // The global SSH & credentials page: its rows are not a page table (they carry buttons).
+        if page == Page::Ssh {
+            items.extend(
+                shared::ssh::rows(common)
+                    .into_iter()
+                    .filter_map(|row| item_of(row, store, &extras.host)),
+            );
         }
         // The Git backend page's buttons, notes and locked families, placed by the shared model.
         if page == Page::GitBackend {
@@ -446,28 +454,6 @@ fn tidy(items: Vec<Item>, keep_tail: bool) -> Vec<Item> {
         out.pop();
     }
     out
-}
-
-/// The searchable texts of an item: the label, the page title and the help, in the interface language
-/// and in English.
-pub fn matches(words: &[String], page: Page, item: &Item) -> Option<u8> {
-    if !item.selectable() {
-        return None;
-    }
-    let english = |f: &dyn Fn() -> String| gitpoulpi_i18n::with_lang(gitpoulpi_i18n::Lang::En, f);
-    let label_en = english(&|| item.row.label.clone());
-    let help = item.row.help.clone().unwrap_or_default();
-    search::tier(
-        words,
-        search::Texts {
-            label: &item.row.label,
-            label_en: &label_en,
-            page: page.title(),
-            page_en: &english(&|| page.title().to_string()),
-            help: &help,
-            help_en: &help,
-        },
-    )
 }
 
 #[cfg(test)]

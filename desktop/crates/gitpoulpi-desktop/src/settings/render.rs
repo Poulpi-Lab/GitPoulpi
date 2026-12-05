@@ -298,6 +298,14 @@ impl SettingsView {
     ) -> AnyElement {
         let Some(key) = item.key.clone() else {
             return match &item.row.control {
+                // A read-only line that stands for something only another program does (the Git
+                // backend's "System git only" families): its reason in italics, as the terminal UI.
+                Control::Info(_) if item.row.coming.is_some() => div()
+                    .text_sm()
+                    .italic()
+                    .text_color(skin.muted)
+                    .child(SharedString::from(item.row.value_text(|t| t.to_string())))
+                    .into_any_element(),
                 Control::Info(text) => muted(text.clone(), skin),
                 Control::Swatches(chips) => {
                     let mut group = h_flex()
@@ -313,12 +321,30 @@ impl SettingsView {
         };
         let row = &item.row;
         if row.coming.is_some() {
-            return div()
+            let reason = div()
                 .text_sm()
                 .italic()
                 .text_color(skin.muted)
-                .child(SharedString::from(row.value_text(|t| t.to_string())))
-                .into_any_element();
+                .child(SharedString::from(row.value_text(|t| t.to_string())));
+            // The terminal UI draws a greyed button row's buttons after the reason, disabled ("enter at
+            // least one directory above  Start sparse checkout"): nothing vanishes.
+            if let Control::Buttons(buttons) = &row.control {
+                let off: Vec<_> = buttons
+                    .iter()
+                    .cloned()
+                    .map(|mut b| {
+                        b.enabled = false;
+                        b
+                    })
+                    .collect();
+                return h_flex()
+                    .gap_2()
+                    .flex_wrap()
+                    .child(reason)
+                    .child(self.buttons_control(ix, &key, &off, skin, me))
+                    .into_any_element();
+            }
+            return reason.into_any_element();
         }
         let room = geo.room();
         match &row.control {
@@ -375,7 +401,7 @@ impl SettingsView {
                 let (me, key) = (me.clone(), key.clone());
                 let first = text.lines().next().unwrap_or_default();
                 let shown = if first.is_empty() {
-                    screen::NOT_SET.get().to_string()
+                    screen::EMPTY.get().to_string()
                 } else {
                     first.to_string()
                 };
@@ -516,7 +542,12 @@ impl SettingsView {
                     .child(SharedString::from(help.clone())),
             );
         }
-        if let Some(warn) = &row.warning {
+        // A several-line row shows its text and its help, no warning (the terminal UI's `area_lines`).
+        if let Some(warn) = row
+            .warning
+            .as_ref()
+            .filter(|_| !matches!(row.control, Control::Area(_)))
+        {
             notes = notes.child(
                 div()
                     .text_sm()
@@ -572,14 +603,15 @@ impl SettingsView {
                                         )
                                     }),
                             )
-                            .child(notes)
+                            // The text first, then the notes, as the terminal UI's `area_lines`.
                             .child(
                                 div()
                                     .debug_selector(move || format!("set-area-{ix}"))
                                     .w(cells(geo.width.saturating_sub(2).clamp(8, 80)))
                                     .bg(skin.input_bg)
                                     .child(Textarea::new(area).appearance(false).bordered(false)),
-                            ),
+                            )
+                            .child(notes),
                     )
                     .into_any_element();
             }
@@ -816,7 +848,10 @@ impl Render for SettingsView {
                                 self.item_line(ix, item, selected, &geo, &skin, &me)
                             });
                         if kinds_block.is_some() {
-                            detail = detail.child(line);
+                            // The open connect form takes the detail pane under the header.
+                            if self.int_form.is_none() {
+                                detail = detail.child(line);
+                            }
                         } else {
                             list = list.child(line);
                         }
@@ -830,6 +865,14 @@ impl Render for SettingsView {
                         &me,
                     ));
                     detail = detail.child(self.kind_header(&skin));
+                    if let Some(form) = &self.int_form {
+                        detail = detail.child(
+                            div()
+                                .debug_selector(|| "int-inline-form".into())
+                                .w_full()
+                                .child(form.clone()),
+                        );
+                    }
                 }
                 Vis::List(_) => {
                     let block = self.list_block(ix, self.zone() == Zone::List, &skin, &me);

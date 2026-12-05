@@ -32,7 +32,8 @@ fn default_hidden() -> HashSet<LogColumn> {
 
 /// The order and hidden set the two saved lists stand for (an empty list is the default).
 pub fn from_lists(visible: &[String], order_names: &[String]) -> Order {
-    let mut o = Order::from_lists(order_names, &[]);
+    // Changes is drawn too (the Log's own cell, its numbers asked of the daemon for the rows on screen).
+    let mut o = Order::from_lists(order_names, &[]).drawing_changes();
     o.hidden = if visible.is_empty() {
         default_hidden()
     } else {

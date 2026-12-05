@@ -31,12 +31,23 @@ impl CommitColumn {
     /// The layout at 100 % zoom (what the widths hold) for the pane measured in screen pixels.
     fn layout_base(&self) -> (ColumnLayout, Option<f32>) {
         let show = self.order.shown_sized();
-        let avail = self.avail.get() / crate::zoom::live_factor();
+        // The Changes part has its fixed width, as in the Log; the others share what is left.
+        let changes = self.changes_width_base();
+        let avail = (self.avail.get() / crate::zoom::live_factor() - changes).max(0.0);
         if self.manual {
             let (layout, whole) = scroll_layout(&self.widths, avail, &show);
-            (layout, (whole > avail + 0.5).then_some(whole))
+            (layout, (whole > avail + 0.5).then_some(whole + changes))
         } else {
             (resolve_shown(&self.widths, avail, &show), None)
+        }
+    }
+
+    /// The Changes part's width at 100 % zoom, 0 while it is hidden.
+    fn changes_width_base(&self) -> f32 {
+        if self.order.shown().contains(&order::LogColumn::Changes) {
+            crate::panels::log::CHANGES_W
+        } else {
+            0.0
         }
     }
 
@@ -207,9 +218,6 @@ impl CommitColumn {
     /// Shows or hides one part (the header menu's twin) and remembers it.
     pub fn toggle_shown(&mut self, part: Part, cx: &mut Context<Self>) -> String {
         let col = column_of(part);
-        if !order::drawn(col) {
-            return msg::desktop::COLUMN_NOT_DRAWN.get().to_string();
-        }
         if !self.order.toggle(col) {
             return m::COLUMN_ALWAYS_SHOWN.get().to_string();
         }
@@ -245,9 +253,6 @@ impl CommitColumn {
         let say = |text: String, cx: &mut gpui_kit::App| crate::commands::status::set(cx, text);
         let mut rows = Vec::new();
         for col in order::ALL {
-            if !order::drawn(col) {
-                continue;
-            }
             let part = part_of(col);
             let on = !self.order.hidden.contains(&col);
             let title = order::title(col);

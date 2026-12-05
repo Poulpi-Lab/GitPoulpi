@@ -68,10 +68,9 @@ impl Workspace {
                 self.refresh_hosting(window, cx);
                 self.say(msg::remotes::FETCHING_ALL.get(), cx);
             }
+            // Sent whatever the state, as the terminal UI does: with no rebase stopped, git's own refusal
+            // ("cannot rebase: no rebase is in progress") is the answer.
             GitOp::RebaseSkip | GitOp::RebaseAbort => {
-                if !matches!(self.operation(), Some(OperationState::Rebase(_))) {
-                    return self.say(msg::merge::MSG_NO_OPERATION.get(), cx);
-                }
                 let (action, said) = if op == GitOp::RebaseSkip {
                     (Action::RebaseSkip, msg::input::SKIPPING.get())
                 } else {

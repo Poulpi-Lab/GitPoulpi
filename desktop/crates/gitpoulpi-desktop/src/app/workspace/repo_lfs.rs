@@ -89,6 +89,17 @@ impl Workspace {
         self.repo.lfs.as_ref()
     }
 
+    /// What the palette's LFS rules read: `(preference on, the repository has LFS files, git-lfs usable)`.
+    pub(crate) fn lfs_facts(&self) -> (bool, bool, bool) {
+        let view = self.repo.lfs.as_ref();
+        let enabled = self.repo.lfs_enabled;
+        (
+            enabled,
+            enabled && view.is_some_and(|v| !v.files.is_empty()),
+            view.is_none_or(|v| v.unusable().is_none()),
+        )
+    }
+
     /// Whether the working-changes lists show only the LFS files.
     pub fn lfs_only(&self) -> bool {
         self.repo.lfs_only
@@ -116,6 +127,7 @@ impl Workspace {
         let (status, files) = (self.backend.lfs_status(), self.backend.lfs_files());
         // `git.lfs_enabled` off for this repository: nothing LFS is shown (the toolbar button follows).
         let enabled = gitpoulpi_link::lfs_ui::resolved_enabled(&self.backend.repo_root());
+        self.repo.lfs_enabled = enabled;
         cx.spawn_in(window, async move |this, cx| {
             let status = status.await.ok().filter(|_| enabled);
             let files = files.await.unwrap_or_default();

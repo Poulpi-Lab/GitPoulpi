@@ -270,3 +270,80 @@ fn a_recipe_saved_for_me_is_listed_by_load_and_loads_back(cx: &mut TestAppContex
         "one to uno"
     );
 }
+
+fn frames(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+}
+
+fn bounds_of(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    sel: &'static str,
+) -> Option<gpui_kit::Bounds<gpui_kit::Pixels>> {
+    frames(cx, window);
+    gpui_kit::VisualTestContext::from_window(window, cx).debug_bounds(sel)
+}
+
+fn click_on(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &'static str) {
+    let at = bounds_of(cx, window, sel)
+        .unwrap_or_else(|| panic!("{sel} is drawn"))
+        .center();
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let m = gpui_kit::Modifiers::default();
+    v.simulate_mouse_move(at, None, m);
+    v.simulate_event(gpui_kit::MouseDownEvent {
+        position: at,
+        modifiers: m,
+        button: gpui_kit::MouseButton::Left,
+        click_count: 1,
+        first_mouse: false,
+    });
+    v.simulate_event(gpui_kit::MouseUpEvent {
+        position: at,
+        modifiers: m,
+        button: gpui_kit::MouseButton::Left,
+        click_count: 1,
+    });
+    cx.run_until_parked();
+}
+
+#[gpui_kit::test]
+fn add_rule_and_apply_to_are_dropdowns_as_in_the_terminal_ui(cx: &mut TestAppContext) {
+    use gitpoulpi_core::domain::rewrite::{RuleKind, Who};
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    // "+ Add rule": a list grouped under headings that floats over the panes (the rules pane stays put).
+    let rules_before = bounds_of(cx, window, "rewrite-rules").map(|b| b.origin.y);
+    click_on(cx, window, "rewrite-add");
+    assert!(bounds_of(cx, window, "rewrite-add-menu").is_some());
+    assert_eq!(
+        bounds_of(cx, window, "rewrite-rules").map(|b| b.origin.y),
+        rules_before,
+        "the menu does not push the page down"
+    );
+    // Its first row: Replace an author (the first template of the Authors group).
+    click_on(cx, window, "rewrite-template-0");
+    assert_eq!(rule_count(cx, &ws), 1);
+    assert!(bounds_of(cx, window, "rewrite-add-menu").is_none());
+    // Apply to (three values): a dropdown band; a click lists the values, a click on one picks it.
+    let who = |cx: &mut TestAppContext| {
+        view(cx, &ws).read_with(cx, |v, _| match &v.recipe().rules[0].kind {
+            RuleKind::Identity(r) => r.apply_to,
+            other => panic!("{other:?}"),
+        })
+    };
+    assert_eq!(who(cx), Who::Both);
+    click_on(cx, window, "rewrite-dropdown-5");
+    assert!(bounds_of(cx, window, "rewrite-dropdown-5-1").is_some());
+    click_on(cx, window, "rewrite-dropdown-5-1");
+    assert_ne!(who(cx), Who::Both);
+    assert!(bounds_of(cx, window, "rewrite-dropdown-5-1").is_none());
+}

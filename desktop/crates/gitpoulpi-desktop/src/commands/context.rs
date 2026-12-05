@@ -90,6 +90,8 @@ pub struct WindowState {
     /// The commit composer's review is open, and a file of it is selected.
     pub compose_open: bool,
     pub compose_file: bool,
+    /// `(git.lfs_enabled resolved for the repository, it has LFS files, git-lfs is usable)`.
+    pub lfs: (bool, bool, bool),
 }
 
 impl Default for WindowState {
@@ -135,6 +137,7 @@ impl Default for WindowState {
             stage_guard_open: false,
             compose_open: false,
             compose_file: false,
+            lfs: (false, false, true),
         }
     }
 }
@@ -200,6 +203,9 @@ impl WindowState {
             ai_enabled: ai_flags().0,
             ai_running: ai_flags().1,
             local_agent: has_local_agent(),
+            lfs_enabled: self.lfs.0,
+            lfs_has_files: self.lfs.1,
+            lfs_program_ok: self.lfs.2,
             ..PaletteContext::from_summary(PaletteSummary {
                 settings_open: false,
                 in_refs_pane: self.pane == Ctx::Refs,

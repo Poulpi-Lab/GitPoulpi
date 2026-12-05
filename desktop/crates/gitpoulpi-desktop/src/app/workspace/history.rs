@@ -2,7 +2,6 @@
 //! interactive rebase open from the Log's selected commit, "Continue" of a stopped rebase, and the centre
 //! views of the split editor and the rewrite workbench (`crate::history`). The rules are `history/`'s.
 
-use gitpoulpi_core::domain::OperationState;
 use gitpoulpi_i18n::msg;
 use gpui_kit::{AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
 
@@ -84,11 +83,9 @@ impl Workspace {
         reword::start(window, cx, self.backend.clone(), graph, refs, commit, scope);
     }
 
-    /// `Rebase: Continue` from the palette: sends it when a rebase is stopped.
+    /// `Rebase: Continue` from the palette: sent whatever the state, as the terminal UI does (with no rebase
+    /// stopped, git's refusal is the answer).
     fn continue_rebase(&mut self, cx: &mut Context<Self>) {
-        if !matches!(self.operation, Some(OperationState::Rebase(_))) {
-            return self.say(msg::merge::MSG_NO_OPERATION.get(), cx);
-        }
         self.backend.submit(gitpoulpi_link::Action::RebaseContinue);
         self.say(msg::input::CONTINUING_REBASE.get(), cx);
     }

@@ -377,21 +377,27 @@ impl FlowDialog {
             div()
                 .id(id)
                 .px_3()
-                .h(zpx(28.0))
+                .w_full()
+                .h(zpx(24.0))
                 .flex()
                 .items_center()
-                .rounded(zpx(3.0))
-                .border_1()
-                .border_color(if cursor == Some(n - 1) {
-                    skin.accent
-                } else {
-                    skin.border
-                })
                 .text_sm()
-                .text_color(skin.text)
                 .cursor_pointer()
                 .hover(|d| d.bg(skin.hover))
-                .child(SharedString::from(format!("{n}. {label}")))
+                // The terminal UI's answer rows: "> 1. label" on the selected one, in the accent and bold.
+                .map(|d| {
+                    if cursor == Some(n - 1) {
+                        d.bg(skin.selection)
+                            .text_color(skin.accent)
+                            .font_weight(gpui_kit::FontWeight::BOLD)
+                    } else {
+                        d.text_color(skin.text)
+                    }
+                })
+                .child(SharedString::from(format!(
+                    "{}{n}. {label}",
+                    if cursor == Some(n - 1) { "> " } else { "  " }
+                )))
                 .nav_spot()
                 .on_click(cx.listener(move |this, _, window, cx| {
                     if !waiting {
@@ -414,9 +420,9 @@ impl FlowDialog {
                     .track_scroll(&ui.pane.scroll)
                     .child(lines),
             )
+            // One answer per row, as the terminal UI lists them.
             .child(
-                h_flex()
-                    .gap_2()
+                v_flex()
                     .child(answer(
                         "flow-trust",
                         1,

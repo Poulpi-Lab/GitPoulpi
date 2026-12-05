@@ -104,6 +104,39 @@ impl ItemView {
         cx.notify();
     }
 
+    /// Reply on the opening entry (the terminal UI's `ReplyTo::Quote` on the description): a new comment
+    /// with the description quoted in it.
+    pub fn reply_to_opening(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.caps.as_ref().is_some_and(|c| c.comment) {
+            return self.say(msg::item_view::WHY_NO_COMMENT.get().to_string(), cx);
+        }
+        let Some(body) = self.page.as_ref().map(|p| p.header.body.text.clone()) else {
+            return;
+        };
+        let mode = Compose::New;
+        if !self.can_begin(&mode, cx) {
+            return;
+        }
+        let kept = if self.compose.as_ref() == Some(&mode) {
+            self.composer_text(cx)
+        } else {
+            String::new()
+        };
+        self.compose = Some(mode);
+        let mut quote = String::new();
+        for line in body.lines() {
+            quote.push_str("> ");
+            quote.push_str(line);
+            quote.push('\n');
+        }
+        if !quote.is_empty() {
+            quote.push('\n');
+        }
+        self.set_composer(&format!("{kept}{quote}"), window, cx);
+        self.focus_composer(window, cx);
+        cx.notify();
+    }
+
     pub fn start_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(why) = self.avail(cx).edit {
             return self.say(why.to_string(), cx);

@@ -88,8 +88,24 @@ pub enum RowKind {
     Stash {
         target: Option<Oid>,
     },
-    Worktree,
-    Submodule,
+    /// A worktree: the main one is drawn bold, a locked one carries a padlock (as in the terminal UI).
+    Worktree {
+        main: bool,
+        locked: bool,
+    },
+    /// A submodule, with the state its glyph shows.
+    Submodule(SubmoduleState),
+}
+
+/// The terminal UI's glyph of a submodule's state (`submodules_ui::state_glyph`): a tick when it sits where
+/// the repository records it, an arrow when it moved, a ring when it is not cloned, a cross on conflicts.
+pub fn submodule_glyph(state: SubmoduleState) -> &'static str {
+    match state {
+        SubmoduleState::UpToDate => "\u{2713}",
+        SubmoduleState::Modified => "\u{2191}",
+        SubmoduleState::Uninitialized => "\u{25CB}",
+        SubmoduleState::Conflicted => "\u{2717}",
+    }
 }
 
 /// The glyph the terminal UI puts after a tag, by where the tag lives.
@@ -305,6 +321,7 @@ fn stash_row(s: &Stash) -> Row {
 }
 
 fn worktree_row(w: &Worktree) -> Row {
+    // As the terminal UI: every worktree by its branch (detached when it has none), the main one marked.
     let name = w
         .branch
         .clone()
@@ -312,31 +329,36 @@ fn worktree_row(w: &Worktree) -> Row {
     let label = if w.is_main {
         format!("{name}  {}", msg::sidebar::WORKTREE_MAIN.get())
     } else {
-        w.path
-            .file_name()
-            .map(|f| f.to_string_lossy().into_owned())
-            .unwrap_or(name)
+        name
     };
     Row {
         key: format!("W:{}", w.path.display()),
         label,
         depth: 0,
-        kind: RowKind::Worktree,
+        kind: RowKind::Worktree {
+            main: w.is_main,
+            locked: w.is_locked,
+        },
     }
 }
 
 fn submodule_row(m: &Submodule) -> Row {
-    let state = match m.state {
-        SubmoduleState::Uninitialized => " (-)",
-        SubmoduleState::UpToDate => "",
-        SubmoduleState::Modified => " (+)",
-        SubmoduleState::Conflicted => " (U)",
+    // `<path>  <short sha>` (the checked-out commit, else the recorded one), the state's glyph drawn before it.
+    let sha = m
+        .head
+        .or(m.expected)
+        .map(|o| o.to_hex()[..7].to_string())
+        .unwrap_or_default();
+    let label = if sha.is_empty() {
+        m.path.clone()
+    } else {
+        format!("{}  {sha}", m.path)
     };
     Row {
         key: format!("M:{}", m.path),
-        label: format!("{}{state}", m.name),
+        label,
         depth: 0,
-        kind: RowKind::Submodule,
+        kind: RowKind::Submodule(m.state),
     }
 }
 
@@ -798,7 +820,11 @@ TAGS (0)
         let last = sections.last().unwrap();
         assert_eq!(last.count, 2);
         let labels: Vec<&str> = last.rows.iter().map(|r| r.label.as_str()).collect();
-        assert_eq!(labels, vec!["vendor/lib", "tools (+)"]);
+        assert_eq!(labels, vec!["vendor/lib", "tools"]);
+        assert!(matches!(
+            last.rows[1].kind,
+            RowKind::Submodule(SubmoduleState::Modified)
+        ));
         // What the user hid stays out.
         let hidden: HashSet<SidebarSection> = [SidebarSection::Stashes].into_iter().collect();
         let sections = build_sections(&Inputs {

@@ -81,6 +81,7 @@ impl RightPanel {
         ]
         .iter()
         .any(|h| h.is_focused(window))
+            || self.new_file_focused(window, cx)
     }
 
     /// Whether the summary or the description has the keyboard (the key context `Composer`).

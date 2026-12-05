@@ -165,6 +165,7 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::ToggleRefsPane => with_workspace(window, cx, |ws, _, cx| ws.toggle_left(cx)),
         Op::ToggleStatusPane => with_workspace(window, cx, |ws, _, cx| ws.toggle_right(cx)),
         Op::FocusRefs => with_workspace(window, cx, |ws, window, cx| {
+            ws.refs.update(cx, |r, cx| r.ensure_cursor(cx));
             ws.refs.read(cx).focus_handle(cx).focus(window, cx)
         }),
         Op::FocusRefsFilter => with_workspace(window, cx, |ws, window, cx| {

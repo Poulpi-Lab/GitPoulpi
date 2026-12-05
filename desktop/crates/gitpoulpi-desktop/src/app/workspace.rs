@@ -446,6 +446,9 @@ impl Workspace {
                     RightEvent::StatusEmptyMenu { list, at } => {
                         this.open_status_empty_menu(*list, *at, window, cx)
                     }
+                    RightEvent::CreateFile { folder, name } => {
+                        this.create_file_inline(folder.clone(), name.clone(), window, cx)
+                    }
                 },
             ),
             cx.subscribe_in(
@@ -680,7 +683,10 @@ impl Workspace {
         let n = panes.len();
         let next = panes[if back { (at + n - 1) % n } else { (at + 1) % n }];
         match next {
-            Pane::Refs => self.refs.read(cx).focus_handle(cx).focus(window, cx),
+            Pane::Refs => {
+                self.refs.update(cx, |r, cx| r.ensure_cursor(cx));
+                self.refs.read(cx).focus_handle(cx).focus(window, cx)
+            }
             Pane::Log => self.focus_log(window, cx),
             Pane::Status => self.right.read(cx).focus_handle(cx).focus(window, cx),
         }
@@ -824,6 +830,7 @@ impl Workspace {
                 .with_link(|l| l.journal_state().sequence.is_some()),
             group: crate::panels::activity::group_state(&self.backend),
             board: self.board_facts(cx),
+            lfs: self.lfs_facts(),
             ..WindowState::default()
         }
     }
@@ -1171,6 +1178,20 @@ impl Render for Workspace {
         let log_badge = (self.column_state(window, cx) != ColumnState::Graph)
             .then(|| crate::commands::nav_badges::char_for(NavTarget::Log, cx))
             .flatten();
+        // An issue or a request's conversation takes the whole window, as the terminal UI's item view does:
+        // no side panes, no toolbar.
+        let full_window = self.center == Center::Item && self.item.is_some();
+        let (center, full_centre) = if full_window {
+            let whole = div()
+                .debug_selector(|| "pane-centre".into())
+                .size_full()
+                .p(zpx(4.0))
+                .child(center)
+                .into_any_element();
+            (div().into_any_element(), Some(whole))
+        } else {
+            (center, None)
+        };
         let (left_range, right_range) = self.side_ranges(&layout, window, cx);
         let mut panes = h_resizable("gp-panes")
             .with_state(&self.panes)
@@ -1242,7 +1263,9 @@ impl Render for Workspace {
             .child({
                 // The hidden side panes leave their restore strips at the window's edges.
                 let (left, right) = (self.refs_strip(cx), self.status_strip(cx));
-                if left.is_none() && right.is_none() {
+                if let Some(full) = full_centre {
+                    full
+                } else if left.is_none() && right.is_none() {
                     panes.into_any_element()
                 } else {
                     div()
@@ -1256,6 +1279,7 @@ impl Render for Workspace {
             })
             .child(self.drag_watch(cx));
         let (row_top, row_bottom, column) = match edge {
+            _ if full_window => (None, None, None),
             gitpoulpi_config::ToolbarPosition::Top => (Some(toolbar), None, None),
             gitpoulpi_config::ToolbarPosition::Bottom => (None, Some(toolbar), None),
             _ => (None, None, Some(toolbar)),

@@ -105,6 +105,8 @@ pub enum RefOp {
     /// A row of the first step of a drop on a Log row carrying several refs ("Drop X on which ref?"): the
     /// `i`th target the step offered; opens the drop menu for it.
     DropPick(u8),
+    /// A row of the "which remote?" chooser a remote command opens: the `i`th remote it listed.
+    RemotePick(u8),
 }
 
 /// The op of a key action, if the desktop implements it as a ref op.

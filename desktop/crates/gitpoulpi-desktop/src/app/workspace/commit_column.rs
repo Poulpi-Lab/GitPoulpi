@@ -300,6 +300,10 @@ impl Workspace {
                 self.column.update(cx, |c, cx| c.toggle_shown(part, cx))
             }
             ColumnCmd::ResetWidths => self.column.update(cx, |c, cx| c.reset_widths(cx)),
+            // The terminal UI asks for a commit first: the WIP row has no menu of a commit.
+            ColumnCmd::Menu if self.log.read(cx).selected_commit().is_none() => {
+                msg::input::SELECT_COMMIT_NOT_WIP.get().to_string()
+            }
             _ if !self.column_drawn(window, cx) => self.column_why_not(window, cx).to_string(),
             ColumnCmd::Focus => {
                 self.column.read(cx).focus_handle(cx).focus(window, cx);
@@ -381,7 +385,8 @@ impl Workspace {
                         .update(cx, |c, cx| c.set_pref(Pref::On, Some(Mode::File), cx));
                     self.open_history(path, commit, Some(commit), window, cx);
                 }
-                None => return m::NOT_OPEN.get().to_string(),
+                // The terminal UI's `show_list`: no diff nor file on show, so no history to list.
+                None => return msg::history_view::NO_FILE.get().to_string(),
             },
             ColumnState::Graph => {
                 self.column

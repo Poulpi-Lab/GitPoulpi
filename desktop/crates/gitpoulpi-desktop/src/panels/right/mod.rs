@@ -23,6 +23,7 @@ mod files;
 mod folds;
 mod message;
 mod nav;
+pub mod new_file;
 mod stage;
 mod status;
 mod view_all;
@@ -117,6 +118,8 @@ pub enum RightEvent {
         rows: Vec<(&'static str, String)>,
         at: gpui_kit::Point<gpui_kit::Pixels>,
     },
+    /// Enter in the new-file box: the name to check and create in `folder` (`new_file.rs`).
+    CreateFile { folder: String, name: String },
     /// A right click on a working-changes box outside any row (its header included).
     StatusEmptyMenu {
         list: crate::pane_menu::PaneList,
@@ -234,6 +237,8 @@ pub struct RightPanel {
     files_focused: bool,
     /// The summary or the description has the keyboard: the form's box takes the focused border.
     composer_has_focus: bool,
+    /// The new-file name box over the Unstaged list (`new_file.rs`).
+    new_file: Option<new_file::NewFile>,
     _task: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -359,6 +364,7 @@ impl RightPanel {
             focus: cx.focus_handle(),
             files_focused: false,
             composer_has_focus: false,
+            new_file: None,
             log: None,
             _task: None,
             _subs: subs,

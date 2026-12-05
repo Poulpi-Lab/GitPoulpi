@@ -43,6 +43,14 @@ impl RefsPanel {
         self.select(kind, ix, cx);
     }
 
+    /// The keyboard comes to the pane: as in the terminal UI, the pane always has a selected row then (the
+    /// first one when nothing was selected yet).
+    pub fn ensure_cursor(&mut self, cx: &mut Context<Self>) {
+        if self.cursor.is_none() {
+            self.move_selection(0, cx);
+        }
+    }
+
     /// Enter: reveals the selected ref (or stash) in the Log, folds or unfolds a folder.
     pub fn activate(&mut self, cx: &mut Context<Self>) {
         let Some((section, row)) = self.cursor_row() else {

@@ -332,7 +332,9 @@ impl Workspace {
 
     /// The keys of the field that has the keyboard, when it is one the terminal UI names in its footer.
     pub fn mode_hint(&self, window: &gpui_kit::Window, cx: &gpui_kit::App) -> Option<String> {
-        if self.log.read(cx).inline_name_focused(window, cx) {
+        if self.log.read(cx).inline_name_focused(window, cx)
+            || self.right.read(cx).new_file_focused(window, cx)
+        {
             return Some(msg::footer::CONFIRM_HINT.get().trim().to_string());
         }
         if self.log.read(cx).search_focused(window, cx) {

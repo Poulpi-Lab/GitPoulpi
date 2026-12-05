@@ -436,3 +436,42 @@ fn the_review_options_open_first_run_with_the_choices_and_keep_them_when_asked(
         "CLAUDE.md stays unticked for this repository"
     );
 }
+
+/// "Run the agent in the repository" is the terminal UI's dropdown (its ▾ lists the three values, a
+/// click picks one) and Browse sits beside the Extra file it fills, not at the bottom.
+///
+/// Falsified: with the run choice back to a `Field::choice` there is no ▾ to click; without
+/// `tool_beside` Browse is drawn on the buttons' row.
+#[gpui_kit::test]
+fn the_run_choice_is_a_dropdown_and_browse_is_beside_the_extra_file(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    use crate::gesture_common::{bounds, centre, click_at};
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    ai_config(true, true);
+    let host = Host::new();
+    let repo = repo();
+    let runs = Arc::new(AtomicUsize::new(0));
+    let (window, _ws) = start(cx, &host, &repo, &runs);
+    key(cx, window, "s");
+    let form = hosting::form(cx);
+    let label = form.read_with(cx, |f, _| match &f.spec().fields[0] {
+        gitpoulpi_desktop::form_dialog::Field::Combo { label, .. } => label.clone(),
+        other => panic!("not a dropdown: {other:?}"),
+    });
+    assert_eq!(label, gitpoulpi_i18n::msg::review_options::RUN_LABEL.get());
+    let at = centre(cx, window, "form-combo-arrow-0");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    let rows = form.read_with(cx, |f, cx| f.combo_rows(0, cx));
+    assert_eq!(rows.len(), 3, "{rows:?}");
+    let at = centre(cx, window, "form-combo-0-1");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    assert_eq!(form.read_with(cx, |f, cx| f.values(cx)).text(0), "1");
+    let browse = bounds(cx, window, "form-tool-browse");
+    let submit = bounds(cx, window, "form-submit");
+    assert!(
+        browse.bottom() < submit.top(),
+        "Browse is on a field's row: {browse:?} vs {submit:?}"
+    );
+}

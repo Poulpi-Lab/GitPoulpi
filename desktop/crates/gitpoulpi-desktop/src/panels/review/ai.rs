@@ -390,6 +390,8 @@ mod worker_side {
                     },
                     cx,
                 );
+                // Beside the Extra file it fills, as the terminal UI's form.
+                f.tool_beside(crate::form_dialog::Tool::Browse, extra, cx);
             });
         }
 

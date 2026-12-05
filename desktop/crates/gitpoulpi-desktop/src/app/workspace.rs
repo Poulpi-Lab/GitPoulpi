@@ -186,6 +186,8 @@ pub struct Workspace {
     pub(super) _pump: Option<Task<()>>,
     /// Follows `redraw::poke` for the ref actions shown in advance (`live::check_pending_refs`).
     pub(super) _poke_pump: Option<Task<()>>,
+    /// Ends a status message once it is old enough for the refresh that came too soon (`live.rs`).
+    pub(super) _stale_message: Option<Task<()>>,
     /// The window this workspace is shown in: where the link's questions (the sensitive-files one) go.
     pub(super) window: AnyWindowHandle,
     _save_window: Option<Task<()>>,
@@ -505,6 +507,7 @@ impl Workspace {
             issue_watch: Default::default(),
             _pump: None,
             _poke_pump: None,
+            _stale_message: None,
             window: window.window_handle(),
             _save_window: None,
             _subs: subs,
@@ -870,6 +873,15 @@ impl Workspace {
             .iter()
             .map(|s| s.as_f32())
             .collect()
+    }
+
+    /// The keyboard in the Refs filter (the terminal UI's `InputMode::FilteringRefs`): a hidden Refs pane
+    /// comes back first.
+    pub(crate) fn focus_refs_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.show_left {
+            self.toggle_left(cx);
+        }
+        self.refs.update(cx, |r, cx| r.focus_filter(window, cx));
     }
 
     pub fn toggle_left(&mut self, cx: &mut Context<Self>) {

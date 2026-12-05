@@ -6,15 +6,15 @@ use std::sync::Arc;
 
 use gitpoulpi_core::domain::{CommitNode, Oid, Ref, RefKind};
 use gitpoulpi_i18n::msg;
-use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{
     h_flex,
     input::{Input, InputEvent, InputState},
-    Icon, Sizable as _,
+    Sizable as _,
 };
 use gpui_kit::{
     div, AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, SharedString, Styled as _, Subscription, Window,
+    MouseButton, ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Window,
 };
 
 use super::LogPanel;
@@ -179,18 +179,19 @@ impl LogPanel {
     }
 
     pub fn toggle_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.search.open = !self.search.open;
         if self.search.open {
-            self.search
-                .input
-                .read(cx)
-                .focus_handle(cx)
-                .focus(window, cx);
+            self.close_search(window, cx);
         } else {
-            self.search.query.clear();
-            self.recompute_matches(cx);
-            self.focus.focus(window, cx);
+            self.open_search(window, cx);
         }
+    }
+
+    /// Closes the find bar: nothing is lit any more and the keyboard is back in the rows.
+    pub fn close_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.search.open = false;
+        self.search.query.clear();
+        self.recompute_matches(cx);
+        self.focus.focus(window, cx);
         cx.notify();
     }
 
@@ -229,13 +230,31 @@ impl LogPanel {
         }
     }
 
+    /// Whether the find bar's field has the keyboard (the terminal UI's `InputMode::SearchingLog`).
+    pub fn search_focused(&self, window: &Window, cx: &gpui_kit::App) -> bool {
+        self.search.open
+            && self
+                .search
+                .input
+                .read(cx)
+                .focus_handle(cx)
+                .is_focused(window)
+    }
+
     /// Whether the find bar is open.
     pub fn search_is_open(&self) -> bool {
         self.search.open
     }
 
+    /// Opens the find bar empty, as the terminal UI's (a new `LogSearch` per `InputMode::SearchingLog`):
+    /// the query of an earlier search is not kept.
     pub fn open_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.search.open = true;
+        self.search
+            .input
+            .update(cx, |i, cx| i.set_value("", window, cx));
+        self.search.query.clear();
+        self.recompute_matches(cx);
         self.search
             .input
             .read(cx)
@@ -244,47 +263,106 @@ impl LogPanel {
         cx.notify();
     }
 
+    /// The terminal UI's find bar: a compact strip over the right end of the Log's top border (an overlay:
+    /// the table does not move), with the magnifier, the field, the "3 of 16" counter and the previous / next /
+    /// close buttons. The keys it takes are named by the status line (`Workspace::mode_hint`).
     pub(super) fn search_bar(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         let s = &self.search;
-        let counter: SharedString = if s.query.is_empty() {
-            "".into()
-        } else {
-            format!(
-                "{} / {}",
-                if s.matches.is_empty() {
-                    0
-                } else {
-                    s.match_ix + 1
-                },
-                s.matches.len()
-            )
-            .into()
+        let counter = gitpoulpi_i18n::msg::find_bar::counter(
+            if s.matches.is_empty() {
+                0
+            } else {
+                s.match_ix + 1
+            },
+            s.matches.len(),
+        );
+        let no_hits = s.matches.is_empty() && s.active();
+        let (accent, selection, hover, text) = (skin.accent, skin.selection, skin.hover, skin.text);
+        let button = |id: &'static str, glyph: &'static str| {
+            div()
+                .id(id)
+                .debug_selector(move || id.to_string())
+                .flex_none()
+                .h_full()
+                .px(zpx(6.0))
+                .flex()
+                .items_center()
+                .text_xs()
+                .text_color(accent)
+                .bg(selection)
+                .cursor_pointer()
+                .hover(move |d| d.bg(hover).text_color(text))
+                .child(glyph)
         };
         h_flex()
-            .flex_none()
-            .h(zpx(34.0))
-            .px_3()
-            .gap_2()
+            .id("log-search-bar")
+            .debug_selector(|| "log-search-bar".into())
+            .absolute()
+            .top(zpx(-SEARCH_BAR_H / 2.0) - gpui_kit::px(1.0))
+            .right(zpx(8.0))
+            .h(zpx(SEARCH_BAR_H))
+            .pl(zpx(6.0))
+            .gap(zpx(6.0))
             .items_center()
-            .border_b_1()
-            .border_color(skin.border)
-            .child(
-                Icon::new(AssetIcon::Search)
-                    .small()
-                    .text_color(skin.toolbar[7]),
-            )
+            .bg(skin.dropdown_bg)
+            .border_1()
+            .border_color(skin.border_focused)
+            .rounded(zpx(2.0))
+            .overflow_hidden()
             .child(
                 div()
-                    .w(zpx(340.0))
-                    .child(Input::new(&s.input).small().cleanable(true)),
-            )
-            .child(div().text_xs().text_color(skin.muted).child(counter))
-            .child(div().flex_1())
-            .child(
-                div()
+                    .flex_none()
                     .text_xs()
                     .text_color(skin.muted)
-                    .child(msg::footer::search_hint("\u{2193}", "\u{2191}")),
+                    .child("\u{2315}"),
+            )
+            .child(
+                div()
+                    .debug_selector(|| "log-search-field".into())
+                    .w(zpx(200.0))
+                    .h_full()
+                    .flex()
+                    .items_center()
+                    .bg(skin.input_bg)
+                    .text_color(if no_hits { skin.warning } else { skin.accent })
+                    .child(
+                        Input::new(&s.input)
+                            .xsmall()
+                            .appearance(false)
+                            .bordered(false),
+                    ),
+            )
+            .child(
+                div()
+                    .debug_selector(|| "log-search-counter".into())
+                    .flex_none()
+                    .min_w(zpx(56.0))
+                    .text_xs()
+                    .text_color(skin.muted)
+                    .child(SharedString::from(counter)),
+            )
+            .child(
+                h_flex()
+                    .h_full()
+                    .gap(zpx(1.0))
+                    .child(button("log-search-prev", "\u{2191}").on_click(cx.listener(
+                        |this, _, _, cx| {
+                            cx.stop_propagation();
+                            this.step_match(-1, cx);
+                        },
+                    )))
+                    .child(button("log-search-next", "\u{2193}").on_click(cx.listener(
+                        |this, _, _, cx| {
+                            cx.stop_propagation();
+                            this.step_match(1, cx);
+                        },
+                    )))
+                    .child(button("log-search-close", "\u{2715}").on_click(cx.listener(
+                        |this, _, window, cx| {
+                            cx.stop_propagation();
+                            this.close_search(window, cx);
+                        },
+                    ))),
             )
             .on_mouse_down(
                 MouseButton::Left,
@@ -292,6 +370,9 @@ impl LogPanel {
             )
     }
 }
+
+/// The find bar's height at 100 %: it sits on the Log's top border, half above it.
+const SEARCH_BAR_H: f32 = 16.0;
 
 #[cfg(test)]
 mod tests {

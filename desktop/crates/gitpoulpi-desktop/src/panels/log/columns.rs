@@ -343,6 +343,17 @@ impl LogPanel {
         }
     }
 
+    /// Takes the stored widths again (a reload, a settings change). The shared defaults are fitted to the
+    /// content once more on the next frame (`fit_defaults`): that fit is not stored, and dropping it made
+    /// every reload (a branch created, a checkout) cut the Date and SHA columns and re-flow the others,
+    /// where the terminal UI's columns stand still.
+    pub(super) fn take_stored_widths(&mut self, cx: &App) {
+        self.columns.widths = PrefsStore::get(cx).columns_for(&self.repo_key());
+        if self.columns.widths == ColumnWidths::default() {
+            self.columns.fitted_defaults = false;
+        }
+    }
+
     /// The first time commits are on screen with the shared default widths (nothing chosen by hand), the
     /// Date and SHA columns take the width their content needs, as the terminal UI's do: a date such as
     /// `2026-09-10 21:42` and the short id are never cut. A chosen width is left alone, and the fit is

@@ -251,7 +251,12 @@ fn discard_in_a_folder_menu_asks_and_ignore_and_create_file_work(cx: &mut TestAp
     });
     right_click_path(cx, window, &ws, "src");
     click_menu_row(cx, window, &ws, sp::FO_CREATE_FILE.get());
-    assert!(dialog_open(cx, window), "Create file asks for the name");
+    // The terminal UI asks for the name inline, over the Unstaged list, not in a dialog.
+    assert!(
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).new_file_open()),
+        "Create file asks for the name"
+    );
+    assert!(!dialog_open(cx, window));
 }
 
 #[gpui_kit::test]

@@ -65,6 +65,10 @@ pub struct CommitMenu {
     /// The rows scroll when the window is too short for them all (a long pill menu): the arrows keep the
     /// cursor in view and a scrollbar shows there is more.
     scroll: gpui_kit::ScrollHandle,
+    /// The frame's height as last drawn: the menu is placed so all of it (its bottom border too) is inside
+    /// the window, as the terminal UI's whole frame is on screen. The window snap alone left a long menu's
+    /// bottom rows under the window's edge.
+    drawn_h: std::rc::Rc<std::cell::Cell<Pixels>>,
 }
 
 impl EventEmitter<Closed> for CommitMenu {}
@@ -88,6 +92,7 @@ impl CommitMenu {
             back_to,
             before_run: None,
             scroll: gpui_kit::ScrollHandle::new(),
+            drawn_h: Default::default(),
         };
         // Focused once the gesture that opened it is over: the press that opens a menu bubbles on to the
         // panes under it, and one of them taking the keyboard back left the menu deaf to Esc and the arrows.
@@ -294,6 +299,35 @@ impl Render for CommitMenu {
         // height); a shorter window scrolls them: the window less the margins and the caption.
         let room = (window.viewport_size().height - zpx(16.0) - zpx(32.0)).max(zpx(80.0));
         let deep = self.depth() > 0;
+        // Placed here, not by the snap: the top at the pointer unless the frame would pass the window's
+        // bottom margin, then raised to end on it (never above the top margin).
+        let margin = zpx(8.0);
+        let drawn_h = self.drawn_h.get();
+        let top = if drawn_h > gpui_kit::px(0.0) {
+            self.at
+                .y
+                .min(window.viewport_size().height - margin - drawn_h)
+                .max(margin)
+        } else {
+            self.at.y
+        };
+        let measure = {
+            let cell = self.drawn_h.clone();
+            let me = cx.entity().downgrade();
+            gpui_kit::canvas(
+                move |b, _, cx| {
+                    if cell.get() != b.size.height {
+                        cell.set(b.size.height);
+                        let _ = me.update(cx, |_, cx| cx.notify());
+                    }
+                },
+                |_, _, _, _| {},
+            )
+            .absolute()
+            .top_0()
+            .left_0()
+            .size_full()
+        };
         let rows = self
             .items()
             .iter()
@@ -350,13 +384,14 @@ impl Render for CommitMenu {
 
         deferred(
             anchored()
-                .position(point(self.at.x, self.at.y))
+                .position(point(self.at.x, top))
                 .anchor(Anchor::TopLeft)
                 .snap_to_window_with_margin(zpx(8.0))
                 .child(
                     v_flex()
                         .id("gp-log-menu")
                         .debug_selector(|| "gp-log-menu".to_string())
+                        .child(measure)
                         .key_context(CONTEXT)
                         .track_focus(&self.focus)
                         .on_action(cx.listener(|this, _: &MenuUp, w, cx| {

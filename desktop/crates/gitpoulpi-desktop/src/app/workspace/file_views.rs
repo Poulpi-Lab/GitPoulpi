@@ -333,7 +333,7 @@ impl Workspace {
                 // commit's file opens on its own instead of as its History again (the terminal UI's
                 // `HistoryHit::Close`, `set_state(Off)`).
                 if self.center == Center::FileHistory {
-                    let _ = self.column.update(cx, |c, cx| {
+                    self.column.update(cx, |c, cx| {
                         c.set_pref(crate::panels::commit_column::Pref::Off, None, cx)
                     });
                 }

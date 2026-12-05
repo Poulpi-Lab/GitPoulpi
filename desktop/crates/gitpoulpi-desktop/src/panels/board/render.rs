@@ -88,16 +88,7 @@ impl BoardView {
             .items_center()
             .border_b_1()
             .border_color(skin.border)
-            .child(
-                button(
-                    "board-back",
-                    gitpoulpi_i18n::msg::item_view::BTN_BACK.get().to_string(),
-                    skin,
-                )
-                .on_click(
-                    cx.listener(|this, _, window, cx| this.run_cmd(BoardCmd::Close, window, cx)),
-                ),
-            )
+            // Closed with the cross at the right end only, as the terminal UI's board: no Back.
             .child(
                 div()
                     .flex_none()

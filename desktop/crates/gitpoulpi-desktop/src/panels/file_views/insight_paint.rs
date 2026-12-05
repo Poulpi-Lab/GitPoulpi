@@ -370,7 +370,8 @@ impl Rows {
                     .child(format!(
                         "{}  {}",
                         short(line.commit),
-                        self.dates.format_short(line.timestamp)
+                        // The full date and time, as the terminal UI's `format_date_time`.
+                        self.dates.format_time(line.timestamp)
                     )),
             );
         }

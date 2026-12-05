@@ -12,6 +12,7 @@
 mod authors;
 pub mod avatar;
 mod cell_text;
+mod chooser;
 mod cols_ops;
 mod columns;
 pub mod compare;
@@ -91,6 +92,7 @@ const KEYS_OUTSIDE_TEXT: &str = "GpLog && !Input";
 
 pub fn init(cx: &mut App) {
     menu::init(cx);
+    chooser::init(cx);
     cx.bind_keys([
         KeyBinding::new("up", RowUp, Some(CONTEXT)),
         KeyBinding::new("down", RowDown, Some(CONTEXT)),
@@ -188,6 +190,10 @@ pub struct LogPanel {
     /// A reload is in flight: no page is asked for the list it is replacing.
     reloading: bool,
     _layout: Option<Task<()>>,
+    /// The columns chooser, while it is open (`chooser.rs`).
+    chooser: Option<chooser::Chooser>,
+    /// The chooser's target and cursor across a box flip (the chooser opens again where it was).
+    chooser_kept: Option<(Option<order::LogColumn>, usize)>,
 }
 
 /// The status line's commit count: `500 commits`, `500 / 48213` or `500 / ...` while it is counted.
@@ -254,6 +260,8 @@ impl LogPanel {
             columns,
             stats: stats::Stats::default(),
             search,
+            chooser: None,
+            chooser_kept: None,
             authors: authors::load(&root),
             focus: cx.focus_handle(),
             remotes: Vec::new(),
@@ -615,6 +623,7 @@ impl Render for LogPanel {
             })
             .children(self.menu.clone())
             .children(self.ref_popup_overlay(&skin, cx))
+            .children(self.chooser_overlay(&skin, cx))
     }
 }
 

@@ -310,28 +310,30 @@ fn right_click_head(
     win.v
         .simulate_mouse_up(at, MouseButton::Right, Default::default());
     redraw(cx, win);
-    chooser(cx)
+    chooser(cx, win)
 }
 
-fn chooser(cx: &mut TestAppContext) -> (Vec<String>, Vec<usize>) {
-    let picker = cx
-        .update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
-        .expect("the column chooser is open");
-    picker.read_with(cx, |p, _| {
-        let labels = p.rows().iter().map(|r| r.label.to_string()).collect();
-        let rules = p
-            .rows()
+/// The open chooser's rows without their boxes (`[x] Ref` is `Ref`), and the rows with a rule above.
+fn chooser(cx: &mut TestAppContext, win: &Win) -> (Vec<String>, Vec<usize>) {
+    win.ws.read_with(cx, |ws, cx| {
+        let log = ws.log.read(cx);
+        assert!(log.column_chooser_open(), "the column chooser is open");
+        let labels = log
+            .column_chooser_labels()
             .iter()
-            .enumerate()
-            .filter(|(_, r)| r.rule_above)
-            .map(|(i, _)| i)
+            .map(|l| {
+                l.strip_prefix("[x] ")
+                    .or_else(|| l.strip_prefix("[ ] "))
+                    .unwrap_or(l)
+                    .to_string()
+            })
             .collect();
-        (labels, rules)
+        (labels, log.column_chooser_rules())
     })
 }
 
 fn click_pick_row(cx: &mut TestAppContext, win: &mut Win, ix: usize) {
-    let sel: &'static str = Box::leak(format!("pick-row-{ix}").into_boxed_str());
+    let sel: &'static str = Box::leak(format!("log-chooser-row-{ix}").into_boxed_str());
     let at = bounds(win, sel).center();
     win.v.simulate_click(at, Default::default());
     redraw(cx, win);
@@ -363,7 +365,7 @@ fn the_column_menu_has_the_terminal_uis_rows_with_a_separator_after_the_toggles(
     assert_eq!(labels, expected);
     // The rule sits between the last column toggle and the first action, and nowhere else.
     assert_eq!(rules, [7]);
-    assert!(win.v.debug_bounds("pick-row-7").is_some());
+    assert!(win.v.debug_bounds("log-chooser-row-7").is_some());
 }
 
 #[gpui_kit::test]
@@ -413,7 +415,7 @@ fn the_changes_column_is_shown_from_the_menu_with_the_files_and_lines_of_each_co
     });
     assert!(shown_cell, "a Changes cell is on screen");
     // Hiding it again from the same menu.
-    let (labels, _) = chooser(cx);
+    let (labels, _) = chooser(cx, &win);
     let ix = labels.iter().position(|l| l == "Changes").unwrap();
     click_pick_row(cx, &mut win, ix);
     assert!(!shown(cx, &win).contains(&C::Changes));

@@ -159,22 +159,25 @@ fn a_column_can_be_hidden_and_shown_and_the_choice_is_kept(cx: &mut TestAppConte
     assert!(shown(cx, &ws).contains(&C::Date));
     // The chooser lists every drawn column with its state and keeps itself open on a toggle.
     run(cx, window, "palette.log_column_chooser");
-    let list = cx.update(|cx| picker::current(cx)).expect("the chooser");
-    let labels: Vec<String> = list.read_with(cx, |p, _| {
-        p.rows().iter().map(|r| r.label.to_string()).collect()
-    });
-    assert!(labels.iter().any(|l| l == "Author"), "{labels:?}");
-    cx.update_window(window, |_, w, cx| {
-        list.update(cx, |p, cx| p.set_query("author", w, cx));
-        list.update(cx, |p, cx| p.confirm(w, cx));
-    })
-    .unwrap();
-    cx.run_until_parked();
+    let labels = ws.read_with(cx, |ws, cx| ws.log.read(cx).column_chooser_labels());
+    assert!(labels.iter().any(|l| l == "[x] Author"), "{labels:?}");
+    // Ref, Graph, then Author: the dimmed Message row is stepped over. Space flips the box.
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, _| w.refresh()).ok();
+        cx.run_until_parked();
+    }
+    press(cx, window, "down");
+    press(cx, window, "down");
+    press(cx, window, "space");
     assert!(!shown(cx, &ws).contains(&C::Author));
     assert!(
-        cx.update(|cx| picker::current(cx)).is_some(),
-        "it came back"
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).column_chooser_open()),
+        "it stays open"
     );
+    let labels = ws.read_with(cx, |ws, cx| ws.log.read(cx).column_chooser_labels());
+    assert!(labels.iter().any(|l| l == "[ ] Author"), "{labels:?}");
+    press(cx, window, "escape");
+    assert!(!ws.read_with(cx, |ws, cx| ws.log.read(cx).column_chooser_open()));
 }
 
 #[gpui_kit::test]

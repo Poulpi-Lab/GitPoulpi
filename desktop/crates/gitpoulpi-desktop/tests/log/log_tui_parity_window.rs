@@ -217,3 +217,55 @@ fn the_in_flight_status_line_ends_once_the_checkout_is_done(cx: &mut TestAppCont
         commit_ops_common::notice(cx, &ws).is_empty()
     });
 }
+
+fn chooser_open(cx: &mut TestAppContext, win: &Win) -> bool {
+    win.ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).column_chooser_open())
+}
+
+#[gpui_kit::test]
+fn the_column_chooser_is_a_small_checklist_in_the_middle_of_the_log(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx, repo(), 11);
+    // Right-click the SHA header (the sixth).
+    let sha = bounds(&mut win, "log-head-5").center();
+    right_click_at(cx, &mut win, sha);
+    assert!(chooser_open(cx, &win));
+    // No palette, no filter field: the terminal UI's checklist, boxes first.
+    assert!(cx
+        .update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
+        .is_none());
+    let labels = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).column_chooser_labels());
+    assert_eq!(labels[0], "[x] Ref");
+    assert!(labels.iter().any(|l| l == "[ ] Changes"), "{labels:?}");
+    assert!(
+        labels.contains(&gitpoulpi_i18n::msg::log_draw::column_menu_fit("SHA")),
+        "{labels:?}"
+    );
+    // Centred over the Log, narrower than it.
+    let popup = bounds(&mut win, "log-chooser");
+    let row = bounds(&mut win, "log-row-1");
+    let dx = (f32::from(popup.center().x) - f32::from(row.center().x)).abs();
+    assert!(dx < 4.0, "centred: {popup:?} over {row:?}");
+    assert!(popup.size.width < row.size.width);
+    // A box flips and the chooser stays; a click away closes it.
+    let changes = labels.iter().position(|l| l == "[ ] Changes").unwrap();
+    let at = bounds(&mut win, &format!("log-chooser-row-{changes}")).center();
+    click_at(cx, &mut win, at, NO_MODS);
+    assert!(chooser_open(cx, &win), "it stays open on a toggle");
+    let labels = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).column_chooser_labels());
+    assert_eq!(labels[changes], "[x] Changes");
+    let away = message_point(&mut win, 1);
+    let away = gpui_kit::point(row.origin.x + gpui_kit::px(4.0), away.y);
+    click_at(cx, &mut win, away, NO_MODS);
+    assert!(!chooser_open(cx, &win), "a click away closes it");
+    // The cross closes it too.
+    right_click_at(cx, &mut win, sha);
+    assert!(chooser_open(cx, &win));
+    let cross = bounds(&mut win, "log-chooser-close").center();
+    click_at(cx, &mut win, cross, NO_MODS);
+    assert!(!chooser_open(cx, &win));
+}

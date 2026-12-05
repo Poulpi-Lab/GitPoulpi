@@ -5,7 +5,6 @@
 use std::path::PathBuf;
 
 use gitpoulpi_desktop::app::Workspace;
-use gitpoulpi_desktop::commands::picker;
 use gitpoulpi_desktop::panels::log::menu_items::Kind;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{
@@ -185,8 +184,9 @@ pub fn click_menu_row(cx: &mut TestAppContext, win: &mut Win, ix: usize) {
     click_at(cx, win, at, NO_MODS);
 }
 
-pub fn chooser_open(cx: &mut TestAppContext) -> bool {
-    cx.update(|cx| picker::current(cx)).is_some()
+pub fn chooser_open(cx: &mut TestAppContext, win: &Win) -> bool {
+    win.ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).column_chooser_open())
 }
 
 pub fn press_key(cx: &mut TestAppContext, win: &mut Win, keys: &'static str) {

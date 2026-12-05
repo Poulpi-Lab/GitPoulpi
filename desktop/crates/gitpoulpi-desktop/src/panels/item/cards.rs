@@ -1,5 +1,5 @@
-//! The timeline cards of the item view: a comment (with its reply, quote, edit and delete chips when
-//! selected), a review, a code thread and an event line, and the small text helpers they share.
+//! The timeline cards of the item view: a comment (with its Reply, Quote, Edit, Delete and Links buttons
+//! on its head row when selected), a review, a code thread and an event line, and the small text helpers they share.
 
 use crate::zoom::zpx;
 use gitpoulpi_hosting::conversation::{Comment, Event, EventKind, TimelineEntry};
@@ -104,15 +104,6 @@ impl ItemView {
             when(&c.created_at),
             tags.join(" \u{00B7} ")
         );
-        let avail = self.avail(cx);
-        let chip = |id: &'static str, label: String, enabled: bool| {
-            let b = button((id, ix * 100 + sub), label, skin);
-            if enabled {
-                b
-            } else {
-                b.opacity(0.5)
-            }
-        };
         v_flex()
             .id(("item-entry", ix * 100 + sub))
             .gap(zpx(4.0))
@@ -129,11 +120,21 @@ impl ItemView {
                 }
             }))
             .child(
-                div()
-                    .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(skin.muted)
-                    .child(SharedString::from(head)),
+                h_flex()
+                    .items_center()
+                    .gap(zpx(6.0))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_xs()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(skin.muted)
+                            .child(SharedString::from(head)),
+                    )
+                    .when(selected, |d| {
+                        d.children(self.entry_buttons(ix * 100 + sub, c, skin, cx))
+                    }),
             )
             .child(
                 crate::util::select_text::conversation(div())
@@ -146,55 +147,109 @@ impl ItemView {
                         .selectable(true),
                     ),
             )
-            .when(selected, |d| {
-                d.child(
-                    h_flex()
-                        .gap(zpx(6.0))
-                        .child(
-                            chip(
-                                "item-reply",
-                                m::BTN_REPLY.get().to_string(),
-                                avail.reply.is_none(),
-                            )
-                            .on_click(cx.listener(
-                                |this, _, window, cx| this.start_reply(false, window, cx),
-                            )),
-                        )
-                        .child(
-                            chip(
-                                "item-quote",
-                                msg::conversation_ui::BTN_QUOTE.get().to_string(),
-                                avail.quote.is_none(),
-                            )
-                            .on_click(
-                                cx.listener(|this, _, window, cx| {
-                                    this.start_reply(true, window, cx)
-                                }),
-                            ),
-                        )
-                        .child(
-                            chip(
-                                "item-edit",
-                                m::BTN_EDIT.get().to_string(),
-                                avail.edit.is_none(),
-                            )
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.start_edit(window, cx)),
-                            ),
-                        )
-                        .child(
-                            chip(
-                                "item-delete",
-                                m::BTN_DELETE.get().to_string(),
-                                avail.delete.is_none(),
-                            )
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.delete_selected(window, cx)),
-                            ),
-                        ),
-                )
-            })
+            .children(self.diagram_buttons(ix * 100 + sub, &c.body.text, skin, cx))
             .into_any_element()
+    }
+
+    /// The buttons of the selected comment, right-aligned on its head row as the terminal UI paints them
+    /// (`conversation_ui/paint.rs` `paint_buttons`): Reply (grayed when it cannot be answered), Quote for an
+    /// answer in a discussion, Edit and Delete only for a comment that can be, Links when it has some.
+    pub(super) fn entry_buttons(
+        &self,
+        key: usize,
+        c: &Comment,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        use msg::conversation_ui as m;
+        let avail = self.avail(cx);
+        let chip = |id: &'static str, label: String, enabled: bool| {
+            let b = button((id, key), label, skin).debug_selector(move || id.to_string());
+            if enabled {
+                b
+            } else {
+                b.opacity(0.5).cursor_default()
+            }
+        };
+        let mut out = vec![chip(
+            "item-reply",
+            m::BTN_REPLY.get().to_string(),
+            avail.reply.is_none(),
+        )
+        .on_click(cx.listener(|this, _, window, cx| this.start_reply(false, window, cx)))
+        .into_any_element()];
+        if self.caps.as_ref().is_some_and(|k| k.comment) && c.discussion_id.is_some() {
+            out.push(
+                chip(
+                    "item-quote",
+                    m::BTN_QUOTE.get().to_string(),
+                    avail.quote.is_none(),
+                )
+                .on_click(cx.listener(|this, _, window, cx| this.start_reply(true, window, cx)))
+                .into_any_element(),
+            );
+        }
+        if avail.edit.is_none() {
+            out.push(
+                chip("item-edit", m::BTN_EDIT.get().to_string(), !self.sending)
+                    .on_click(cx.listener(|this, _, window, cx| this.start_edit(window, cx)))
+                    .into_any_element(),
+            );
+        }
+        if avail.delete.is_none() {
+            out.push(
+                chip(
+                    "item-delete",
+                    m::BTN_DELETE.get().to_string(),
+                    !self.sending,
+                )
+                .on_click(cx.listener(|this, _, window, cx| this.delete_selected(window, cx)))
+                .into_any_element(),
+            );
+        }
+        if avail.has_links {
+            out.push(
+                chip("item-links", m::BTN_LINKS.get().to_string(), true)
+                    .on_click(cx.listener(|this, _, window, cx| this.open_links(window, cx)))
+                    .into_any_element(),
+            );
+        }
+        out
+    }
+
+    /// "Open diagram" under a text's Mermaid blocks, one per block, whether or not the entry is selected
+    /// (the terminal's `md_render` puts the button under each block).
+    pub(super) fn diagram_buttons(
+        &self,
+        key: usize,
+        text: &str,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let diagrams: Vec<String> = super::extras::links_of(text)
+            .into_iter()
+            .filter_map(|l| l.diagram)
+            .collect();
+        if diagrams.is_empty() {
+            return None;
+        }
+        let mut row = h_flex().gap(zpx(6.0));
+        for (n, source) in diagrams.into_iter().enumerate() {
+            row = row.child(
+                button(
+                    ("item-diagram", key * 10 + n),
+                    msg::item_view::OPEN_DIAGRAM.get().to_string(),
+                    skin,
+                )
+                .debug_selector(move || format!("item-diagram-{key}-{n}"))
+                .bg(skin.accent)
+                .text_color(skin.on_accent)
+                .on_click(cx.listener(move |_, _, window, cx| {
+                    super::extras::show_diagram(source.clone(), window, cx)
+                })),
+            );
+        }
+        Some(row.into_any_element())
     }
 
     pub(super) fn entry(
@@ -252,10 +307,13 @@ impl ItemView {
                 .into_any_element(),
             TimelineEntry::Thread(t) => {
                 use msg::conversation_ui as m;
+                // "unresolved" only for a thread the host can resolve (the terminal's `paint_thread_head`).
                 let state = if t.resolved {
-                    m::RESOLVED.get()
+                    format!("  {}", m::RESOLVED.get())
+                } else if t.resolvable {
+                    format!("  {}", m::UNRESOLVED.get())
                 } else {
-                    m::UNRESOLVED.get()
+                    String::new()
                 };
                 let place = match t.line {
                     Some(l) => format!("{}:{l}", t.path),
@@ -272,7 +330,7 @@ impl ItemView {
                             .text_xs()
                             .text_color(skin.accent)
                             .child(SharedString::from(format!(
-                                "{}  {place}  {state}{}",
+                                "{}  {place}{state}{}",
                                 m::THREAD.get(),
                                 if t.outdated {
                                     format!("  {}", m::OUTDATED.get())

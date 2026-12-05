@@ -226,3 +226,76 @@ fn a_remote_command_asks_which_remote_first(cx: &mut TestAppContext) {
     assert!(ws.read_with(cx, |ws, _| ws.ref_menu().is_none()));
     assert_eq!(status_text(cx), "copied remote name (origin)");
 }
+
+fn draw(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+}
+
+fn drawn(cx: &mut TestAppContext, window: AnyWindowHandle, selector: &'static str) -> bool {
+    draw(cx, window);
+    gpui_kit::VisualTestContext::from_window(window, cx)
+        .debug_bounds(selector)
+        .is_some()
+}
+
+#[gpui_kit::test]
+fn create_file_names_the_file_inline_in_the_unstaged_list(cx: &mut TestAppContext) {
+    let repo = fixture();
+    std::fs::write(repo.root().join("b.txt"), "b").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), dir.path());
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while !ws.read_with(cx, |ws, cx| ws.right.read(cx).is_wip()) {
+        assert!(std::time::Instant::now() < deadline, "the WIP lists");
+        cx.run_until_parked();
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    // The terminal UI: no dialog, a name field over the Unstaged list's first row, with the keyboard.
+    run_palette(cx, window, "Working Changes: Create File");
+    assert!(
+        !cx.update_window(window, |_, w, cx| w.has_active_dialog(cx))
+            .unwrap(),
+        "no modal"
+    );
+    assert!(ws.read_with(cx, |ws, cx| ws.right.read(cx).new_file_open()));
+    assert!(
+        drawn(cx, window, "status-new-file"),
+        "the box is drawn in the list"
+    );
+    assert!(cx
+        .update_window(window, |_, w, cx| ws
+            .read(cx)
+            .right
+            .read(cx)
+            .new_file_focused(w, cx))
+        .unwrap());
+    // A name that is taken: refused below the box, which stays.
+    cx.simulate_input(window, "a.txt");
+    press(cx, window, "enter");
+    assert!(ws.read_with(cx, |ws, cx| ws.right.read(cx).new_file_error().is_some()));
+    assert!(drawn(cx, window, "status-new-file-error"));
+    for _ in 0..5 {
+        press(cx, window, "backspace");
+    }
+    cx.simulate_input(window, "sketch.md");
+    press(cx, window, "enter");
+    assert!(
+        repo.root().join("sketch.md").exists(),
+        "h and k are typed, not list keys"
+    );
+    assert!(ws.read_with(cx, |ws, cx| !ws.right.read(cx).new_file_open()));
+    assert_eq!(status_text(cx), "created sketch.md");
+    // Esc leaves without creating anything.
+    run_palette(cx, window, "Working Changes: Create File");
+    cx.simulate_input(window, "never.md");
+    press(cx, window, "escape");
+    assert!(ws.read_with(cx, |ws, cx| !ws.right.read(cx).new_file_open()));
+    assert!(!repo.root().join("never.md").exists());
+}

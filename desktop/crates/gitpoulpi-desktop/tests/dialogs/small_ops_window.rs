@@ -248,10 +248,10 @@ fn the_folder_menu_makes_a_file_in_the_folder_and_says_so_without_a_folder_row(
 ) {
     let (repo, (_, ws), window) = folder_row(cx);
     run(cx, window, "palette.open_folder_menu");
-    // Create a file in this folder.
+    // Create a file in this folder: named inline in the Unstaged list, under the folder's row.
     pick(cx, &ws, 9);
-    type_into(cx, window, 0, "three.txt");
-    submit(cx, window);
+    assert!(ws.read_with(cx, |ws, cx| ws.right.read(cx).new_file_open()));
+    name_inline(cx, window, "three.txt");
     assert!(repo.root().join("sub/three.txt").is_file());
     // Without a folder row selected the menu says what to do: the click unfolds the folder, the next
     // one selects a file in it.

@@ -113,13 +113,63 @@ impl Workspace {
         }
     }
 
-    /// Create a file: asks for the name (relative to `folder`, the repository root when empty).
+    /// Create a file: asks for the name (relative to `folder`, the repository root when empty), inline in
+    /// the Unstaged list as the terminal UI does, or in the small name box when the list is not on screen.
     pub fn start_create_file(
         &mut self,
         folder: String,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let inline = self
+            .right
+            .update(cx, |r, cx| r.begin_new_file(folder.clone(), window, cx));
+        if !inline {
+            self.create_file_in_box(folder, window, cx);
+        }
+    }
+
+    /// Enter in the inline box: a refused name stays in the box with the reason below it, an accepted one
+    /// closes it and the file is created and opened.
+    pub(in crate::app) fn create_file_inline(
+        &mut self,
+        folder: String,
+        name: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (root, folder) = (self.backend.repo_root(), PathBuf::from(folder));
+        if let Err(why) = new_file::validate(&root, &folder, &name) {
+            self.right.update(cx, |r, cx| r.refuse_new_file(why, cx));
+            return;
+        }
+        self.right.update(cx, |r, cx| r.end_new_file(window, cx));
+        self.file_created(new_file::create(&root, &folder, &name), window, cx);
+    }
+
+    /// A file was created (or could not be): said, then opened in the built-in editor.
+    fn file_created(
+        &mut self,
+        made: Result<PathBuf, String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match made {
+            Ok(relative) => {
+                self.say(msg::input::created(relative.display()), cx);
+                self.run_view_file_op(
+                    FileOp::OpenInBuiltinEditor,
+                    relative.to_string_lossy().replace('\\', "/"),
+                    window,
+                    cx,
+                );
+            }
+            Err(why) => self.say(why, cx),
+        }
+    }
+
+    /// The small name box, when the Unstaged list cannot carry the field.
+    fn create_file_in_box(&mut self, folder: String, window: &mut Window, cx: &mut Context<Self>) {
         let root = self.backend.repo_root();
         let title = if folder.is_empty() {
             msg::menu_inline::BOX_NEW_FILE_ROOT.get().to_string()
@@ -147,18 +197,7 @@ impl Workspace {
                 let (name, folder) = (v.text(0).to_string(), PathBuf::from(&folder));
                 let root = root.clone();
                 with_workspace(cx, move |ws, window, cx| {
-                    match new_file::create(&root, &folder, &name) {
-                        Ok(relative) => {
-                            ws.say(msg::input::created(relative.display()), cx);
-                            ws.run_view_file_op(
-                                FileOp::OpenInBuiltinEditor,
-                                relative.to_string_lossy().replace('\\', "/"),
-                                window,
-                                cx,
-                            );
-                        }
-                        Err(why) => ws.say(why, cx),
-                    }
+                    ws.file_created(new_file::create(&root, &folder, &name), window, cx)
                 });
             },
         );

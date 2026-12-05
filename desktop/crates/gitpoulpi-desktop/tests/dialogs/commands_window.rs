@@ -278,7 +278,8 @@ fn an_implemented_palette_row_runs_and_opens_its_view(cx: &mut TestAppContext) {
     press(cx, window, "enter");
     cx.run_until_parked();
     assert!(dialog_open(cx, window), "the language picker is open");
-    assert_eq!(status_text(cx), None);
+    // The terminal UI's echo of the row run.
+    assert_eq!(status_text(cx), Some(format!("ran: {label}")));
 }
 
 #[gpui_kit::test]

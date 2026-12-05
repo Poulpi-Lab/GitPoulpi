@@ -157,6 +157,7 @@ impl RightPanel {
         &self,
         section: StatusSection,
         views: Vec<RowView>,
+        cell: Option<super::new_file::NewFileCell>,
         scroll: &UniformListScrollHandle,
         cx: &mut Context<Self>,
         skin: &Skin,
@@ -174,7 +175,14 @@ impl RightPanel {
         );
         let me = cx.entity().downgrade();
         let focus = self.focus.clone();
-        let n = views.len();
+        // The new-file box covers a row (and its refusal the one below): the list reaches them even past
+        // its last file, or on an empty list.
+        let n = views.len().max(
+            cell.as_ref()
+                .map_or(0, |c| c.row + 1 + usize::from(c.error.is_some())),
+        );
+        let (input_bg, border_focused) = (skin.input_bg, skin.border_focused);
+        let me_box = me.clone();
         let id: &'static str = match section {
             StatusSection::Unstaged => "ufiles",
             StatusSection::Staged => "sfiles",
@@ -200,7 +208,37 @@ impl RightPanel {
                 uniform_list(id, n, move |range, _w, _cx| {
                     range
                         .map(|i| {
-                            let v = views[i].clone();
+                            if let Some(c) = cell.as_ref() {
+                                if i == c.row {
+                                    return new_file_row(
+                                        c,
+                                        &me_box,
+                                        muted,
+                                        danger,
+                                        input_bg,
+                                        border_focused,
+                                    );
+                                }
+                                if i == c.row + 1 {
+                                    if let Some(why) = c.error.clone() {
+                                        return div()
+                                            .debug_selector(|| "status-new-file-error".into())
+                                            .w_full()
+                                            .h(px(crate::zoom::scale(LIST_ROW_H)))
+                                            .px(zpx(8.0))
+                                            .flex()
+                                            .items_center()
+                                            .text_sm()
+                                            .text_color(danger)
+                                            .truncate()
+                                            .child(format!("\u{2717} {why}"))
+                                            .into_any_element();
+                                    }
+                                }
+                            }
+                            let Some(v) = views.get(i).cloned() else {
+                                return div().into_any_element();
+                            };
                             let r = v.row.clone();
                             let (glyph, class) = status_glyph(r.status);
                             let color: Hsla = [local, warning, danger, remote][class as usize];
@@ -411,6 +449,10 @@ impl RightPanel {
         let count = files.len();
         let folded = self.collapsed_sections.contains(&section);
         let active = self.files_focused && self.active_section() == section;
+        let cell = match section {
+            StatusSection::Unstaged => self.new_file_cell(&rows),
+            StatusSection::Staged => None,
+        };
         let views = self.row_views(section, rows, &files);
         let title_color = if active { skin.accent } else { skin.muted };
         let bulk = match section {
@@ -500,7 +542,7 @@ impl RightPanel {
                 this.drop_files(section, d, cx)
             }))
             .when(!folded, |d| {
-                d.child(self.status_list(section, views, scroll, cx, skin))
+                d.child(self.status_list(section, views, cell, scroll, cx, skin))
             })
     }
 
@@ -695,4 +737,66 @@ fn folded_box_h() -> f32 {
 /// The least an open box keeps: its header, one row and its borders.
 fn open_box_min_h() -> f32 {
     folded_box_h() + crate::zoom::scale(LIST_ROW_H)
+}
+
+/// The new-file box over its row: the muted folder prefix when the folder has no row, the field, Enter and
+/// Esc its own.
+fn new_file_row(
+    c: &super::new_file::NewFileCell,
+    me: &gpui_kit::WeakEntity<RightPanel>,
+    muted: Hsla,
+    danger: Hsla,
+    input_bg: Hsla,
+    border_focused: Hsla,
+) -> gpui_kit::AnyElement {
+    use super::new_file::{NewFileCancel, NewFileConfirm, CONTEXT};
+    use gpui_kit::component::Sizable as _;
+    let (me_ok, me_esc) = (me.clone(), me.clone());
+    h_flex()
+        .id("status-new-file")
+        .debug_selector(|| "status-new-file".into())
+        .key_context(CONTEXT)
+        .w_full()
+        .h(px(crate::zoom::scale(LIST_ROW_H)))
+        .pr(zpx(8.0))
+        .pl(px(crate::zoom::scale(8.0 + c.depth as f32 * 14.0)))
+        .gap(zpx(4.0))
+        .items_center()
+        .on_action(move |_: &NewFileConfirm, _, cx| {
+            let _ = me_ok.update(cx, |this, cx| this.confirm_new_file(cx));
+        })
+        .on_action(move |_: &NewFileCancel, window, cx| {
+            let _ = me_esc.update(cx, |this, cx| this.end_new_file(window, cx));
+        })
+        // A click in the box is the field's, not the list's.
+        .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+            cx.stop_propagation()
+        })
+        .children(
+            c.prefix
+                .clone()
+                .map(|p| div().flex_none().text_sm().text_color(muted).child(p)),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .h(zpx(20.0))
+                .flex()
+                .items_center()
+                .bg(input_bg)
+                .border_1()
+                .border_color(if c.error.is_some() {
+                    danger
+                } else {
+                    border_focused
+                })
+                .child(
+                    gpui_kit::component::input::Input::new(&c.input)
+                        .xsmall()
+                        .appearance(false)
+                        .bordered(false),
+                ),
+        )
+        .into_any_element()
 }

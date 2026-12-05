@@ -216,6 +216,11 @@ fn the_remote_branch_can_be_deleted_after_a_confirmation_naming_the_remote(
         title.contains("origin") && title.contains("topic"),
         "{title}"
     );
+    assert_eq!(
+        confirm_hint(cx),
+        "",
+        "the terminal UI's Confirm box has no key line (no \"confirm the discard\" for a delete)"
+    );
     answer(cx, window, 1);
     assert!(remote_has(&repo, "refs/heads/topic"), "cancel keeps it");
     run(cx, window, "palette.delete_selected_remote_branch");
@@ -365,4 +370,27 @@ fn rebasing_onto_the_selected_branch_replays_the_commits_and_a_conflict_is_repor
     });
     assert_eq!(repo.git(&["rev-parse", "topic"]), before);
     assert_eq!(head(&repo), "topic");
+}
+
+/// The open question's key line.
+fn confirm_hint(cx: &mut TestAppContext) -> String {
+    cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .expect("a question is open")
+        .read_with(cx, |d, _| d.spec().hint.clone())
+}
+
+#[gpui_kit::test]
+fn a_confirm_that_discards_nothing_carries_no_discard_key_line(cx: &mut TestAppContext) {
+    // "Reset every key" was asked with the discard question's key line; the terminal UI's Confirm box
+    // draws none, whatever the question.
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::settings::keys_page::ask_reset_all(w, cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(dialog_open(cx, window));
+    assert_eq!(confirm_hint(cx), "");
+    answer(cx, window, 1);
 }

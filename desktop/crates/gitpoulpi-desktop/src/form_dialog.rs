@@ -379,6 +379,12 @@ pub struct FormView {
     combos: Vec<Option<ComboState>>,
     /// The tools of this form, as buttons beside Cancel and as keys.
     tools: Vec<(Tool, String, ToolRun)>,
+    /// Tools drawn right of a field instead of beside Cancel (the terminal UI's Browse... right of the
+    /// folder): the tool and the field's index.
+    tools_beside: Vec<(Tool, usize)>,
+    /// Buttons right of a field (the terminal UI's "Name after branch Alt+N"): the field's index, the
+    /// label, the letter `Alt` presses it with, what it does.
+    beside: Vec<(usize, String, Option<char>, ExtraRun)>,
     /// What hovering a tool's button says (the terminal's tip line).
     tool_tips: Vec<(Tool, String)>,
     /// The pointer is on the Web button: its tip takes the message line (the terminal's hover tip).
@@ -654,6 +660,8 @@ impl FormView {
             choices,
             combos,
             tools: Vec::new(),
+            tools_beside: Vec::new(),
+            beside: Vec::new(),
             web_hover: false,
             error: None,
             touched: false,
@@ -1095,6 +1103,101 @@ impl FormView {
         cx.notify();
     }
 
+    /// Draws `tool`'s button right of field `ix` instead of beside Cancel.
+    pub fn tool_beside(&mut self, tool: Tool, ix: usize, cx: &mut Context<Self>) {
+        self.tools_beside.retain(|(t, _)| *t != tool);
+        self.tools_beside.push((tool, ix));
+        cx.notify();
+    }
+
+    /// A button right of field `ix`; `alt` is the letter that presses it with `Alt` (shown after the
+    /// label, as the terminal UI's `Alt+N`).
+    pub fn add_beside(
+        &mut self,
+        ix: usize,
+        label: String,
+        alt: Option<char>,
+        run: ExtraRun,
+        cx: &mut Context<Self>,
+    ) {
+        self.beside.push((ix, label, alt, run));
+        cx.notify();
+    }
+
+    /// The labels of the buttons right of field `ix`, the placed tools first (tests).
+    pub fn beside_labels(&self, ix: usize) -> Vec<String> {
+        let tools = self
+            .tools_beside
+            .iter()
+            .filter(|(_, at)| *at == ix)
+            .filter_map(|(tool, _)| self.tool_label(*tool));
+        let own = self
+            .beside
+            .iter()
+            .filter(|(at, ..)| *at == ix)
+            .map(|(_, label, alt, _)| beside_label(label, *alt));
+        tools.chain(own).collect()
+    }
+
+    /// The buttons right of field `ix`: its placed tools, then its own buttons.
+    fn beside_row(
+        &self,
+        ix: usize,
+        skin: &Skin,
+        me: &gpui_kit::WeakEntity<Self>,
+    ) -> Vec<gpui_kit::AnyElement> {
+        let look = |id: SharedString, label: String| {
+            div()
+                .id(id.clone())
+                .debug_selector(move || id.to_string())
+                .flex_none()
+                .px_3()
+                .h(zpx(28.0))
+                .flex()
+                .items_center()
+                .rounded(zpx(3.0))
+                .border_1()
+                .border_color(skin.border)
+                .text_sm()
+                .text_color(skin.text)
+                .cursor_pointer()
+                .hover(|d| d.bg(skin.hover))
+                .child(label)
+                .nav_spot()
+        };
+        let mut out = Vec::new();
+        for (tool, at) in &self.tools_beside {
+            if *at != ix {
+                continue;
+            }
+            let Some((_, label, run)) = self.tools.iter().find(|(t, _, _)| t == tool) else {
+                continue;
+            };
+            let (run, me) = (run.clone(), me.clone());
+            out.push(
+                look(tool.id().into(), label.clone())
+                    .on_click(move |_, window, cx| {
+                        if let Ok(values) = me.update(cx, |this, cx| this.values(cx)) {
+                            run(&values, window, cx);
+                        }
+                    })
+                    .into_any_element(),
+            );
+        }
+        for (n, (at, label, alt, run)) in self.beside.iter().enumerate() {
+            if *at != ix {
+                continue;
+            }
+            let run = run.clone();
+            out.push(
+                look(format!("form-beside-{n}").into(), beside_label(label, *alt))
+                    .on_click(move |_, window, cx| run(window, cx))
+                    .into_any_element(),
+            );
+        }
+        out
+    }
+
     /// The label of `tool`'s button (tests).
     pub fn tool_label(&self, tool: Tool) -> Option<String> {
         self.tools
@@ -1293,6 +1396,14 @@ impl FormView {
         if self.try_dismiss(window, cx) {
             self.close(window, cx);
         }
+    }
+}
+
+/// A button's label with its `Alt` letter: `Name after branch  Alt+N`.
+fn beside_label(label: &str, alt: Option<char>) -> String {
+    match alt {
+        Some(c) => format!("{label}  Alt+{}", c.to_ascii_uppercase()),
+        None => label.to_string(),
     }
 }
 
@@ -1504,7 +1615,12 @@ impl Render for FormView {
                                         .text_color(skin.muted)
                                         .child(SharedString::from(label.clone())),
                                 )
-                                .child(div().child(editor).nav_spot())
+                                .child(
+                                    h_flex()
+                                        .gap_2()
+                                        .child(div().flex_1().min_w_0().child(editor).nav_spot())
+                                        .children(self.beside_row(ix, &skin, &me)),
+                                )
                                 .children(self.box_row(ix, &skin, &me))
                                 .children(notes.into_iter().enumerate().map(|(n, note)| {
                                     div()
@@ -1572,10 +1688,36 @@ impl Render for FormView {
                                     .child(SharedString::from(label.clone())),
                             )
                             .child(
-                                div()
-                                    .key_context("GpCombo")
-                                    .child(Input::new(input).cleanable(true))
-                                    .nav_spot(),
+                                h_flex()
+                                    .gap_2()
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .key_context("GpCombo")
+                                            .child(Input::new(input).cleanable(true).suffix({
+                                                // The terminal UI's `▾`: a click opens the list.
+                                                let me = me.clone();
+                                                div()
+                                                    .id(("form-combo-arrow", ix))
+                                                    .debug_selector(move || {
+                                                        format!("form-combo-arrow-{ix}")
+                                                    })
+                                                    .px_1()
+                                                    .text_color(skin.muted)
+                                                    .cursor_pointer()
+                                                    .child("\u{25BE}")
+                                                    .on_click(move |_, window, cx| {
+                                                        cx.stop_propagation();
+                                                        let _ = me.update(cx, |this, cx| {
+                                                            this.focus_field(ix, window, cx);
+                                                            this.open_combo(ix, cx);
+                                                        });
+                                                    })
+                                            }))
+                                            .nav_spot(),
+                                    )
+                                    .children(self.beside_row(ix, &skin, &me)),
                             )
                             .when(!rows.is_empty(), |d| d.child(list))
                             .children(
@@ -1686,6 +1828,8 @@ impl Render for FormView {
             .filter(|e| preview.as_ref().map(|(t, _)| t) != Some(e));
         v_flex()
             .key_context("GpForm")
+            // A form of check boxes only (no text field) still takes the keyboard: Esc, Enter and Tab reach it.
+            .track_focus(&self.focus)
             .on_key_down(move |ev, window, cx| {
                 let ks = &ev.keystroke;
                 if let (true, true, Some(run)) = (ks.modifiers.control, ks.key == "g", &extra_key) {
@@ -1708,6 +1852,19 @@ impl Render for FormView {
                     if let Some(form) = me_keys.upgrade() {
                         if form.read(cx).is_inline() {
                             form.update(cx, |f, cx| f.request_cancel(window, cx));
+                            cx.stop_propagation();
+                        }
+                    }
+                }
+                // `Alt+<letter>` presses the button right of a field that carries that letter.
+                if ks.modifiers.alt && !ks.modifiers.control && !ks.modifiers.platform {
+                    if let Some(form) = me_keys.upgrade() {
+                        let run = form.read(cx).beside.iter().find_map(|(_, _, alt, run)| {
+                            alt.filter(|c| ks.key.eq_ignore_ascii_case(&c.to_string()))
+                                .map(|_| run.clone())
+                        });
+                        if let Some(run) = run {
+                            run(window, cx);
                             cx.stop_propagation();
                         }
                     }
@@ -1851,29 +2008,34 @@ impl Render for FormView {
                                 .child(hint_line.clone()),
                         )
                     })
-                    .children(self.tools.iter().filter(|(t, _, _)| *t != Tool::Web).map(
-                        |(tool, label, run)| {
-                            let (tool, run, me) = (*tool, run.clone(), me.clone());
-                            let tip = self
-                                .tool_tips
-                                .iter()
-                                .find(|(t, _)| *t == tool)
-                                .map(|(_, tip)| SharedString::from(tip.clone()));
-                            button(tool.id(), label.clone(), false)
-                                .when_some(tip, |b, tip| {
-                                    b.tooltip(move |window, cx| {
-                                        gpui_kit::component::tooltip::Tooltip::new(tip.clone())
-                                            .build(window, cx)
+                    .children(
+                        self.tools
+                            .iter()
+                            .filter(|(t, _, _)| {
+                                *t != Tool::Web && !self.tools_beside.iter().any(|(b, _)| b == t)
+                            })
+                            .map(|(tool, label, run)| {
+                                let (tool, run, me) = (*tool, run.clone(), me.clone());
+                                let tip = self
+                                    .tool_tips
+                                    .iter()
+                                    .find(|(t, _)| *t == tool)
+                                    .map(|(_, tip)| SharedString::from(tip.clone()));
+                                button(tool.id(), label.clone(), false)
+                                    .when_some(tip, |b, tip| {
+                                        b.tooltip(move |window, cx| {
+                                            gpui_kit::component::tooltip::Tooltip::new(tip.clone())
+                                                .build(window, cx)
+                                        })
                                     })
-                                })
-                                .on_click(move |_, window, cx| {
-                                    let values = me.update(cx, |this, cx| this.values(cx));
-                                    if let Ok(values) = values {
-                                        run(&values, window, cx);
-                                    }
-                                })
-                        },
-                    ))
+                                    .on_click(move |_, window, cx| {
+                                        let values = me.update(cx, |this, cx| this.values(cx));
+                                        if let Ok(values) = values {
+                                            run(&values, window, cx);
+                                        }
+                                    })
+                            }),
+                    )
                     .children(write_button)
                     .children(self.buttons.iter().enumerate().map(|(n, (label, run))| {
                         let run = run.clone();

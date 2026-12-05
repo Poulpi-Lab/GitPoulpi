@@ -300,7 +300,7 @@ impl Workspace {
             .errors
             .into_iter()
             .last()
-            .map(Notice::error)
+            .map(|e| Notice::error(host.claim_error(&e)))
             .or_else(|| message.map(Notice::info))
             .or_else(|| news.said.into_iter().last().map(Notice::info))
             .or_else(|| {
@@ -405,11 +405,14 @@ impl Workspace {
     ) {
         use crate::panels::activity::resolve;
         let (window, backend) = (self.window, self.backend.clone());
+        let this = cx.entity().downgrade();
         cx.defer(move |cx| {
             let _ = window.update(cx, move |_, window, cx| {
-                for notice in rejected {
-                    resolve::ask_rejected(notice, backend.clone(), window, cx);
-                }
+                let _ = this.update(cx, |ws, cx| {
+                    for notice in rejected {
+                        ws.ask_rejected_push(notice, window, cx);
+                    }
+                });
                 for confirm in confirms {
                     resolve::ask_undo_confirm(confirm, backend.clone(), window, cx);
                 }

@@ -485,9 +485,13 @@ pub fn tag_scope_plan(_snap: &Snapshot, name: &str, scope: &TagScope, on: &[Stri
             Action::TagDelete(name.to_string()),
             msg::input::delete_tag(name),
         ),
-        // Runs at once: it loses no work (Undo restores it, a fetch can bring it back).
+        // Runs at once: it loses no work (Undo restores it, a fetch can bring it back). The link's own
+        // action says where the tag is still, as the terminal UI's `TagDeleteKeepRemote`.
         TagScope::Local => Plan::submit(
-            Action::TagDelete(name.to_string()),
+            Action::TagDeleteKeepRemote {
+                name: name.to_string(),
+                remotes: on.to_vec(),
+            },
             t::msg_deleted_local_still(name, on.join(", ")),
         ),
         TagScope::Remote(remote) => confirm(

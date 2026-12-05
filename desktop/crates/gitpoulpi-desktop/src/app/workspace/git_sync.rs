@@ -10,7 +10,7 @@ use gitpoulpi_config::PullButtonMode;
 use gitpoulpi_core::domain::OperationState;
 use gitpoulpi_core::domain::{
     GroupAction, GroupMode, OperationKind, PullMode, PullOptions, Remote, RemoteGroupPlan,
-    RemoteGroupPlanRequest, TargetRef,
+    RemoteGroupPlanRequest, RemoteGroupStatus, TargetRef,
 };
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::ref_drop::{head_branch, pull_action, push_action, HeadBranch};
@@ -42,14 +42,15 @@ pub(super) fn pull_setting() -> PullButtonMode {
         .unwrap_or_default()
 }
 
-/// The question's spec: numbered answers, nothing highlighted before a key.
+/// The question's spec: the terminal UI's `Confirm` box (or its menu), the first answer focused so that
+/// Enter answers it whichever way the question was opened.
 fn question(title: String, lines: Vec<String>, choices: Vec<Choice>, confirm: bool) -> Spec {
     Spec {
         title,
         lines,
         choices,
-        hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
-        highlight_first: false,
+        hint: String::new(),
+        highlight_first: true,
         yes_no_keys: confirm,
     }
 }
@@ -233,17 +234,29 @@ impl Workspace {
                 let Some(head) = head else {
                     return self.say(msg::remotes::DETACHED_PUSH.get(), cx);
                 };
-                self.list_remotes(cx, move |this, remotes, window, cx| {
-                    this.select_remotes_form(head.name, remotes, window, cx)
-                });
+                self.push_to_selected_of(head.name, cx);
             }
         }
     }
 
     /// "Push to selected remotes..." of a branch's menu: the tick form for that branch.
+    /// The remotes and the branch's configured targets (`RemoteGroupStatus`) are read first, so the form
+    /// opens with the terminal UI's ticks.
     pub(in crate::app) fn push_to_selected_of(&mut self, branch: String, cx: &mut Context<Self>) {
-        self.list_remotes(cx, move |this, remotes, window, cx| {
-            this.select_remotes_form(branch, remotes, window, cx)
+        let status = self.backend.call_typed::<RemoteGroupStatus>(
+            OperationKind::RemoteGroupStatus,
+            serde_json::json!({ "branch": branch }),
+        );
+        self.list_remotes(cx, move |_, remotes, _, cx| {
+            cx.spawn(async move |this, cx| {
+                let status = status.await.ok();
+                let _ = this.update(cx, |_, cx| {
+                    with_workspace(cx, move |ws, window, cx| {
+                        ws.select_remotes_form(branch, remotes, status, window, cx)
+                    })
+                });
+            })
+            .detach();
         });
     }
 
@@ -388,45 +401,51 @@ impl Workspace {
         );
     }
 
-    /// The one-off "Push to selected remotes": a tick per remote, then the plan for the ticked ones.
+    /// The one-off "Push to selected remotes", the terminal UI's selection step: a tick per remote (the
+    /// branch's upstream and push targets ticked, the only remote when none is), "Remember for this
+    /// branch", then Next asks the plan for the ticked ones. Remember writes the ticked remotes that are
+    /// not the upstream as the branch's push targets (one `BranchSetRemotes`, the pull sources kept).
     fn select_remotes_form(
         &mut self,
         branch: String,
         remotes: Vec<Remote>,
+        status: Option<RemoteGroupStatus>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if remotes.is_empty() {
             return self.say(msg::remotes::NO_REMOTE_ADD.get(), cx);
         }
-        let names: Vec<String> = remotes.iter().map(|r| r.name.clone()).collect();
+        let rows = select_rows(&branch, &remotes, status.as_ref());
+        let mut fields: Vec<Field> = rows
+            .iter()
+            .map(|r| Field::check(r.remote.clone(), r.checked))
+            .collect();
+        let remember_ix = fields.len();
+        fields.push(Field::check(msg::push_group::REMEMBER.get(), false));
         let spec = FormSpec {
             title: msg::push_group::title_select(&branch),
             intro: vec![msg::push_group::SELECT_HINT.get().to_string()],
-            fields: names
-                .iter()
-                .map(|n| Field::check(n.clone(), false))
-                .collect(),
-            submit: msg::push_group::ACTION_PUSH.get().to_string(),
+            fields,
+            submit: msg::push_group::BTN_NEXT.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
         };
-        let by = branch.clone();
+        let rows = std::rc::Rc::new(rows);
         let ticked_of = {
-            let names = names.clone();
+            let rows = rows.clone();
             move |v: &form_dialog::Values| -> Vec<TargetRef> {
-                names
-                    .iter()
+                rows.iter()
                     .enumerate()
                     .filter(|(i, _)| v.check(*i))
-                    .map(|(_, n)| TargetRef {
-                        remote: n.clone(),
-                        branch: by.clone(),
+                    .map(|(_, r)| TargetRef {
+                        remote: r.remote.clone(),
+                        branch: r.dest.clone(),
                     })
                     .collect()
             }
         };
         let check = ticked_of.clone();
-        form_dialog::open(
+        let form = form_dialog::open(
             window,
             cx,
             spec,
@@ -439,11 +458,35 @@ impl Workspace {
             },
             move |v, _, cx| {
                 let ticked = ticked_of(&v);
+                let remember = v
+                    .check(remember_ix)
+                    .then(|| remember_action(&branch, &rows, &v, status.as_ref()))
+                    .flatten();
                 with_workspace(cx, move |ws, window, cx| {
+                    if let Some(action) = remember {
+                        ws.backend.submit(action);
+                    }
                     ws.grouped(GroupMode::Push, branch, Some(ticked), window, cx)
                 });
             },
         );
+        form.update(cx, |f, cx| {
+            f.set_hints(
+                || {
+                    use msg::dialog as d;
+                    vec![
+                        ("Tab".to_string(), d::HINT_NEXT.get().to_string()),
+                        ("Space".to_string(), d::HINT_TOGGLE.get().to_string()),
+                        (
+                            "Enter".to_string(),
+                            msg::push_group::BTN_NEXT.get().to_lowercase(),
+                        ),
+                        ("Esc".to_string(), d::CANCEL.get().to_lowercase()),
+                    ]
+                },
+                cx,
+            )
+        });
     }
 
     /// Asks the daemon for the plan of a grouped push or pull, then runs it with the suggested
@@ -562,4 +605,82 @@ impl Workspace {
 
 fn head_name(head: &Option<HeadBranch>) -> &str {
     head.as_ref().map(|h| h.name.as_str()).unwrap_or("")
+}
+
+/// A row of the selection step: the remote, the branch's name there, whether it starts ticked and
+/// whether it is the upstream (the terminal UI's `push_group_ui::model::SelRow`).
+struct SelRow {
+    remote: String,
+    dest: String,
+    checked: bool,
+    primary: bool,
+}
+
+/// The terminal UI's `Select::poll`: a remote the branch is configured for (upstream or push target)
+/// starts ticked with that branch name; with none configured, a single remote starts ticked.
+fn select_rows(
+    branch: &str,
+    remotes: &[Remote],
+    status: Option<&RemoteGroupStatus>,
+) -> Vec<SelRow> {
+    let configured = |name: &str| -> Option<&TargetRef> {
+        let s = status?;
+        s.remotes
+            .primary
+            .iter()
+            .chain(s.remotes.push_to.iter())
+            .find(|t| t.remote == name)
+    };
+    let mut rows: Vec<SelRow> = remotes
+        .iter()
+        .map(|r| {
+            let t = configured(&r.name);
+            SelRow {
+                remote: r.name.clone(),
+                dest: t.map_or_else(|| branch.to_string(), |t| t.branch.clone()),
+                checked: t.is_some(),
+                primary: status
+                    .and_then(|s| s.remotes.primary.as_ref())
+                    .is_some_and(|p| p.remote == r.name),
+            }
+        })
+        .collect();
+    if rows.iter().all(|r| !r.checked) && rows.len() == 1 {
+        rows[0].checked = true;
+    }
+    rows
+}
+
+/// What "Remember for this branch" writes (the terminal UI's `Select::remember_action`).
+fn remember_action(
+    branch: &str,
+    rows: &[SelRow],
+    values: &form_dialog::Values,
+    status: Option<&RemoteGroupStatus>,
+) -> Option<Action> {
+    let status = status?;
+    let push_to = rows
+        .iter()
+        .enumerate()
+        .filter(|(i, r)| values.check(*i) && !r.primary)
+        .map(|(_, r)| {
+            TargetRef {
+                remote: r.remote.clone(),
+                branch: r.dest.clone(),
+            }
+            .to_value(branch)
+        })
+        .collect();
+    let pull_from = status
+        .remotes
+        .pull_from
+        .iter()
+        .map(|t| t.to_value(branch))
+        .collect();
+    Some(Action::BranchSetRemotes {
+        branch: branch.to_string(),
+        upstream: None,
+        push_to,
+        pull_from,
+    })
 }

@@ -671,7 +671,7 @@ impl Shell {
                     Choice::new(msg::dialog::CANCEL.get()),
                 ],
                 hint: String::new(),
-                highlight_first: false,
+                highlight_first: true,
                 yes_no_keys: true,
             },
             move |answer, cx| {

@@ -22,8 +22,9 @@ fn spec(title: String, lines: Vec<String>, choices: Vec<Choice>) -> Spec {
         title,
         lines,
         choices,
-        hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
-        highlight_first: false,
+        hint: String::new(),
+        // The terminal UI's `Confirm`: the first button has the focus, Enter answers it.
+        highlight_first: true,
         yes_no_keys: false,
     }
 }

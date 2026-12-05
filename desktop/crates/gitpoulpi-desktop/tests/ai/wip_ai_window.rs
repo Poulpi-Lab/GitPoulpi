@@ -74,3 +74,46 @@ fn with_ai_on_the_header_the_amend_row_and_the_summary_row_carry_the_ai_buttons(
     wait_until(cx, "the model was asked", |_| !fake.calls().is_empty());
     configure(false, &fake);
 }
+
+/// The AI buttons of the working-changes pane are clicks inside the right column's own update, and their
+/// commands read the window state (the right column included): each one runs once the click is over,
+/// instead of panicking on a double lease ("cannot read RightPanel while it is already being updated").
+#[gpui_kit::test]
+fn the_compose_button_runs_its_command_without_a_double_lease(cx: &mut TestAppContext) {
+    click_an_ai_button(cx, "composer-ai-compose");
+}
+
+#[gpui_kit::test]
+fn the_explain_sparkle_runs_its_command_without_a_double_lease(cx: &mut TestAppContext) {
+    click_an_ai_button(cx, "explain-wip");
+}
+
+fn click_an_ai_button(cx: &mut TestAppContext, button: &str) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    isolate_process_env();
+    let fake = Fake::new("feat: draft");
+    configure(true, &fake);
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .build();
+    std::fs::write(repo.root().join("a.txt"), "a2\n").unwrap();
+    repo.git(&["add", "a.txt"]);
+    let prefs = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    wait_until(cx, "the working changes", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            let r = ws.right.read(cx);
+            r.section_len(StatusSection::Staged) == 1 && r.shows_working_changes()
+        })
+    });
+    let p = centre(cx, window, button);
+    click_at(cx, window, p, NONE);
+    settle(cx, window);
+    wait_until(cx, "the model was asked", |_| !fake.calls().is_empty());
+    configure(false, &fake);
+}

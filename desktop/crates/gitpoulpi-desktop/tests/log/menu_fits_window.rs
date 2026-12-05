@@ -1,0 +1,45 @@
+//! A long menu in a short window: the ref pill's menu stays inside the window and scrolls, so its last
+//! rows (Copy, Hide in graph, Solo, Create tag) are reachable, as the terminal UI's fit on screen.
+
+use crate::log_audit_common::*;
+
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
+use gpui_kit::{px, size, TestAppContext};
+
+#[gpui_kit::test]
+fn the_pill_menu_fits_a_short_window_and_scrolls_to_its_last_row(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .build();
+    let mut win = open_drawn(cx, repo, 2);
+    win.v.simulate_resize(size(px(1100.0), px(420.0)));
+    redraw(cx, &mut win);
+    let at = bounds(&mut win, "log-pill-0").center();
+    right_click_at(cx, &mut win, at);
+    let rows = menu_rows(cx, &win).expect("the pill menu opened");
+    let last = rows.iter().rposition(|r| r != "-").unwrap();
+    let height = px(420.0);
+    let list = bounds(&mut win, "gp-log-menu-rows");
+    assert!(
+        list.origin.y + list.size.height <= height,
+        "the menu ends inside the window: {list:?}"
+    );
+    let before = bounds(&mut win, &format!("log-menu-row-{last}"));
+    assert!(
+        before.origin.y + before.size.height > height,
+        "the window is short enough that the last row starts below it: {before:?}"
+    );
+    // Up from the first row wraps to the last, which scrolls into the window.
+    press_key(cx, &mut win, "up");
+    let row = bounds(&mut win, &format!("log-menu-row-{last}"));
+    assert!(
+        row.origin.y >= list.origin.y && row.origin.y + row.size.height <= height + px(1.0),
+        "the last row {:?} is shown inside {list:?}",
+        row
+    );
+}

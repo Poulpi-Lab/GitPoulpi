@@ -334,8 +334,8 @@ fn confirm_restore(
             Choice::new(msg::undo_safety::MENU_OFFER.get()),
             Choice::new(msg::dialog::CANCEL.get()),
         ],
-        hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
-        highlight_first: false,
+        hint: String::new(),
+        highlight_first: true,
         yes_no_keys: false,
     };
     dialogs::open(

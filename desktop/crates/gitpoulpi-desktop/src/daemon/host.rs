@@ -141,7 +141,19 @@ struct State {
     group: Option<GroupRun>,
     /// Who each repository signs in as, as its last status said (the terminal UI's `identity` map).
     identities: gitpoulpi_link::identity::Identities,
+    /// The failures reported and not shown yet: the raw line the link's error channel carries for each
+    /// and its one-line wording for the status line (the terminal UI's `status_error::arm`).
+    armed: Vec<(String, String)>,
+    /// When each daemon job was first heard of, and the last job that ended with when it did: the
+    /// status line shows it for a moment (the terminal UI's `jobs_ui::flash`).
+    first_seen: BTreeMap<u64, std::time::Instant>,
+    ended: Option<(JobInfo, std::time::Instant)>,
 }
+
+/// How long an ended job stays in the status line (the terminal UI's `jobs_ui::FLASH`).
+pub const JOB_FLASH: std::time::Duration = std::time::Duration::from_secs(5);
+/// A job that ended well sooner than this never shows (an auto-fetch of 200 ms is not news).
+const JOB_FLASH_MIN_RUN: std::time::Duration = std::time::Duration::from_millis(1000);
 
 /// A stage the guard refused because some files look like secrets: nothing was staged. The answer is
 /// "Stage anyway" (the action again, wrapped in `Action::AllowSensitive`) or cancel (the ticket ends).
@@ -201,6 +213,14 @@ impl DesktopHost {
                 .filter(|j| !j.state.is_finished()),
         );
         jobs
+    }
+
+    /// The daemon job that ended in the last [`JOB_FLASH`] (a failed or canceled one, or one that ran
+    /// at least a second): the status line says `✓ Push: tool` or `✗ Push: tool (Failed)`.
+    pub fn ended_job(&self) -> Option<JobInfo> {
+        let s = self.lock();
+        let (job, at) = s.ended.as_ref()?;
+        (at.elapsed() < JOB_FLASH).then(|| job.clone())
     }
 
     /// Every job the daemon still lists, the running ones first (then by id): the jobs panel.
@@ -269,6 +289,21 @@ impl DesktopHost {
     }
 
     /// What was reported since the last call.
+    /// The status line of an error line of the link's error channel: the one-line wording of the failure
+    /// it stands for ("error: Revert failed: Local changes would be overwritten."), as the terminal UI's
+    /// `status_error::claim` words it; any other error keeps its text, on one line.
+    pub fn claim_error(&self, line: &str) -> String {
+        let mut s = self.lock();
+        let armed = s
+            .armed
+            .iter()
+            .rposition(|(raw, _)| raw == line)
+            .map(|i| s.armed.remove(i).1);
+        s.armed.clear();
+        let reason = armed.unwrap_or_else(|| one_line(line));
+        gitpoulpi_i18n::msg::window::error_line(&reason)
+    }
+
     pub fn take_news(&self) -> News {
         let mut s = self.lock();
         News {
@@ -411,6 +446,22 @@ impl LinkHost for DesktopHost {
             match event {
                 JobEvent::Seed(list) => s.jobs = list.into_iter().map(|j| (j.id, j)).collect(),
                 JobEvent::Changed(info) => {
+                    let now = std::time::Instant::now();
+                    let first = *s.first_seen.entry(info.id).or_insert(now);
+                    let was_live = s.jobs.get(&info.id).is_none_or(|j| !j.state.is_finished());
+                    if info.state.is_finished() && was_live {
+                        let news = info.state != gitpoulpi_ipc::JobState::Done
+                            || now.saturating_duration_since(first) >= JOB_FLASH_MIN_RUN;
+                        if news {
+                            s.ended = Some((info.clone(), now));
+                            // The line goes back once the moment is over.
+                            let notifier = self.notifier.clone();
+                            std::thread::spawn(move || {
+                                std::thread::sleep(JOB_FLASH);
+                                notifier.bump();
+                            });
+                        }
+                    }
                     s.jobs.insert(info.id, info);
                 }
                 JobEvent::Removed(id) => {
@@ -513,6 +564,22 @@ impl LinkHost for DesktopHost {
                     ),
                 };
                 let mut s = self.lock();
+                // The status line's wording, as the terminal UI's `report_failure` makes it: the
+                // operation's title and the one-line reason (a refusal keeps the link's own line).
+                if is_failure(error) {
+                    let mut title = gitpoulpi_link::friendly::title_for(action);
+                    if title == gitpoulpi_i18n::msg::git_error::TITLE_OTHER.get() {
+                        title = m::failed_title(&context.label);
+                    }
+                    let reason = failure
+                        .summary
+                        .clone()
+                        .unwrap_or_else(|| one_line(&gitpoulpi_core::redact(&error.to_string())));
+                    s.armed
+                        .push((error_text(error), format!("{title}: {reason}")));
+                    let extra = s.armed.len().saturating_sub(16);
+                    s.armed.drain(..extra);
+                }
                 s.feed.push(
                     Level::Error,
                     m::failed_title(name(action)),
@@ -654,4 +721,28 @@ pub fn failure_text(error: &gitpoulpi_core::Error) -> String {
 /// The text of a refused push.
 pub fn rejection_text(rejection: &gitpoulpi_core::domain::PushRejection) -> String {
     typed_text(&gitpoulpi_core::TypedError::PushRejected(rejection.clone()))
+}
+
+/// The first line of `text` that says something: the status line is one line.
+fn one_line(text: &str) -> String {
+    text.lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("")
+        .to_string()
+}
+
+/// A failure the status line words (the terminal UI's `activity_log::is_failure`); a refusal keeps the
+/// link's own line.
+fn is_failure(error: &gitpoulpi_core::Error) -> bool {
+    use gitpoulpi_core::Error as E;
+    matches!(
+        error,
+        E::Backend(_)
+            | E::Git { .. }
+            | E::Io(_)
+            | E::NotFastForward
+            | E::Conflict { .. }
+            | E::DirtyWorkingTree { .. }
+    )
 }

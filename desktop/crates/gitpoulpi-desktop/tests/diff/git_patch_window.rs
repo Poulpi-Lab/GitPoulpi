@@ -7,7 +7,7 @@ use crate::refs_ops_common;
 use gitpoulpi_desktop::commands::refs_ops::RefOp;
 use gitpoulpi_desktop::ref_target::RefTarget;
 use gitpoulpi_testkit::FixtureRepo;
-use gpui_kit::TestAppContext;
+use gpui_kit::{AppContext as _, TestAppContext};
 use refs_ops_common::*;
 
 /// The window with the checked-out branch's commit selected in the Log.
@@ -20,49 +20,106 @@ fn open_with_commit(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
     (window, ws)
 }
 
-fn set_fields(
+fn refresh(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle) {
+    for _ in 0..3 {
+        let _ = cx.update_window(window, |_, w, _| w.refresh());
+        cx.run_until_parked();
+    }
+}
+
+/// The open folder picker, once it listed its folder.
+fn wait_picker(
+    cx: &mut TestAppContext,
+) -> gpui_kit::Entity<gitpoulpi_desktop::folder_picker::FolderPicker> {
+    wait_until(cx, "the picker", |cx| {
+        cx.update(|cx| {
+            gitpoulpi_desktop::folder_picker::current(cx).is_some_and(|p| p.read(cx).loaded())
+        })
+    });
+    cx.update(|cx| gitpoulpi_desktop::folder_picker::current(cx))
+        .unwrap()
+}
+
+/// In the open picker: types the folder in its path field and presses Enter to go there, then
+/// `Ctrl+Enter` chooses it; a file is then typed and Enter chooses it.
+fn pick_in_picker(
     cx: &mut TestAppContext,
     window: gpui_kit::AnyWindowHandle,
-    folder: &str,
-    name: &str,
+    path: &std::path::Path,
 ) {
-    wait_until(cx, "a form", |cx| {
-        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
-            .is_some()
+    let p = wait_picker(cx);
+    refresh(cx, window);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let at = v
+        .debug_bounds("picker-path")
+        .expect("the path field")
+        .center();
+    v.simulate_click(at, gpui_kit::Modifiers::default());
+    v.run_until_parked();
+    // A file is chosen from its folder's listing: go there first.
+    let folder = if path.is_dir() {
+        path
+    } else {
+        path.parent().unwrap()
+    };
+    press(cx, window, "ctrl-a");
+    cx.simulate_input(window, &folder.to_string_lossy());
+    press(cx, window, "enter");
+    wait_until(cx, "the folder shown", |cx| {
+        p.read_with(cx, |p, _| p.loaded() && p.dir() == folder)
     });
-    type_into(cx, window, 0, folder);
-    type_into(cx, window, 1, name);
+    if path.is_dir() {
+        press(cx, window, "ctrl-enter");
+    } else {
+        press(cx, window, "ctrl-a");
+        cx.simulate_input(window, &path.to_string_lossy());
+        press(cx, window, "enter");
+    }
+    cx.run_until_parked();
 }
 
 #[gpui_kit::test]
-fn create_patch_from_the_selected_commit_writes_a_free_file_name(cx: &mut TestAppContext) {
+fn create_patch_from_the_selected_commit_opens_the_picker_and_writes_a_free_file_name(
+    cx: &mut TestAppContext,
+) {
     let repo = repo();
     let (window, _ws) = open_with_commit(cx, &repo);
     let out = tempfile::tempdir().unwrap();
     run(cx, window, "palette.create_patch_at_selected_commit");
-    set_fields(cx, window, &out.path().to_string_lossy(), "mine");
-    type_into(cx, window, 1, "a/b");
-    submit(cx, window);
-    assert!(
-        form_error(cx).is_some(),
-        "a name with a folder in it is refused"
+    let p = wait_picker(cx);
+    let (title, confirm) = p.read_with(cx, |p, _| {
+        (p.spec().title.clone(), p.spec().confirm.clone())
+    });
+    assert_eq!(title, gitpoulpi_i18n::msg::folder_picker::TITLE_PATCH.get());
+    assert_eq!(
+        confirm,
+        gitpoulpi_i18n::msg::folder_picker::CONFIRM_PATCH.get()
     );
-    type_into(cx, window, 0, "/no/such/folder/here");
-    type_into(cx, window, 1, "mine");
-    submit(cx, window);
-    assert!(form_error(cx).is_some(), "a missing folder is refused");
-    type_into(cx, window, 0, &out.path().to_string_lossy());
-    submit(cx, window);
-    wait_until(cx, "the patch", |_| out.path().join("mine.patch").is_file());
-    let text = std::fs::read_to_string(out.path().join("mine.patch")).unwrap();
+    assert_eq!(
+        p.read_with(cx, |p, _| p.dir().to_path_buf()),
+        repo.root(),
+        "it opens on the repository"
+    );
+    pick_in_picker(cx, window, out.path());
+    let written = |n: usize| {
+        std::fs::read_dir(out.path())
+            .map(|d| d.filter_map(Result::ok).count() == n)
+            .unwrap_or(false)
+    };
+    wait_until(cx, "the patch", |_| written(1));
+    let first = std::fs::read_dir(out.path())
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let text = std::fs::read_to_string(&first).unwrap();
     assert!(text.contains("Subject:"), "{text}");
+    assert!(first.to_string_lossy().ends_with(".patch"), "{first:?}");
     // The same name again does not overwrite it.
     run(cx, window, "palette.create_patch_at_selected_commit");
-    set_fields(cx, window, &out.path().to_string_lossy(), "mine");
-    submit(cx, window);
-    wait_until(cx, "the second patch", |_| {
-        out.path().join("mine-2.patch").is_file()
-    });
+    pick_in_picker(cx, window, out.path());
+    wait_until(cx, "the second patch", |_| written(2));
 }
 
 #[gpui_kit::test]
@@ -80,26 +137,23 @@ fn a_patch_of_the_working_changes_is_applied_to_another_clone_of_the_file(cx: &m
         })
     });
     run(cx, window, "palette.create_patch_from_wip");
-    set_fields(cx, window, &out.path().to_string_lossy(), "wip");
-    submit(cx, window);
-    wait_until(cx, "the patch", |_| out.path().join("wip.patch").is_file());
-    // Put the file back, then apply the patch from the palette.
+    pick_in_picker(cx, window, out.path());
+    wait_until(cx, "the patch", |_| {
+        out.path().join("wip-main.patch").is_file()
+    });
+    // Put the file back, then apply the patch from the palette: the file picker titled Apply patch.
     repo.git(&["checkout", "--", "a.txt"]);
     run(cx, window, "palette.apply_patch");
-    wait_until(cx, "the form", |cx| {
-        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
-            .is_some()
+    let p = wait_picker(cx);
+    let (title, confirm) = p.read_with(cx, |p, _| {
+        (p.spec().title.clone(), p.spec().confirm.clone())
     });
-    type_into(cx, window, 0, "/no/such.patch");
-    submit(cx, window);
-    assert!(form_error(cx).is_some(), "a missing file is refused");
-    type_into(
-        cx,
-        window,
-        0,
-        &out.path().join("wip.patch").to_string_lossy(),
+    assert_eq!(title, gitpoulpi_i18n::msg::folder_picker::TITLE_APPLY.get());
+    assert_eq!(
+        confirm,
+        gitpoulpi_i18n::msg::folder_picker::CONFIRM_APPLY.get()
     );
-    submit(cx, window);
+    pick_in_picker(cx, window, &out.path().join("wip-main.patch"));
     wait_until(cx, "applied", |_| {
         std::fs::read_to_string(repo.root().join("a.txt")).unwrap() == "changed\n"
     });
@@ -136,10 +190,9 @@ fn the_file_menu_creates_a_patch_and_deletes_a_file_after_asking(cx: &mut TestAp
     });
     let out = tempfile::tempdir().unwrap();
     run(cx, window, "palette.file_menu_create_patch");
-    set_fields(cx, window, &out.path().to_string_lossy(), "afile");
-    submit(cx, window);
+    pick_in_picker(cx, window, out.path());
     wait_until(cx, "the patch", |_| {
-        out.path().join("afile.patch").is_file()
+        out.path().join("a.txt.patch").is_file()
     });
     run(cx, window, "palette.file_menu_delete_file");
     assert!(dialog_open(cx, window), "Delete asks first");

@@ -612,7 +612,7 @@ impl RightPanel {
                     .hover(|d| d.bg(skin.hover))
                     .child("#\u{25BE}")
                     .on_click(cx.listener(|_, _, window, cx| {
-                        crate::commands::run(
+                        crate::commands::run_later(
                             crate::commands::Command::Action(
                                 gitpoulpi_app::keymap::Action::ComposerInsertIssueRef,
                             ),
@@ -634,7 +634,7 @@ impl RightPanel {
                         .hover(|d| d.bg(skin.hover))
                         .child(SPARK)
                         .on_click(cx.listener(|_, _, window, cx| {
-                            crate::commands::run(
+                            crate::commands::run_later(
                                 crate::commands::Command::Palette(
                                     gitpoulpi_app::palette::PaletteCommand::AiGenerateCommitMessage,
                                 ),
@@ -704,7 +704,7 @@ impl RightPanel {
                                 .hover(|d| d.bg(skin.hover))
                                 .child(format!("{SPARK} {}", msg::composer::COMPOSE_LONG.get()))
                                 .on_click(cx.listener(|_, _, window, cx| {
-                                    crate::commands::run(
+                                    crate::commands::run_later(
                                         crate::commands::Command::Palette(
                                             gitpoulpi_app::palette::PaletteCommand::AiComposeCommits,
                                         ),

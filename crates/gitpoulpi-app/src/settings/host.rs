@@ -37,32 +37,41 @@ pub fn installation_rows(_cx: &PoolCtx) -> Vec<Row> {
             "installation.info",
             Control::Info(String::new()),
         )
+        .with_help(t::INSTALLATION_HELP.get())
         .live(),
         Row::global(
             t::NAME.get(),
             "installation.name",
             Control::Text(String::new()),
         )
+        .with_help(t::NAME_HELP.get())
         .live(),
         Row::global(
             t::NAME_WITH_VERSION.get(),
             "installation.name_with_version",
             Control::Toggle(false),
         )
+        .with_help(t::NAME_WITH_VERSION_HELP.get())
         .live(),
-        Row::global(t::COLOR.get(), "installation.logo_color", combo(false)).live(),
+        Row::global(t::COLOR.get(), "installation.logo_color", combo(false))
+            .with_help(t::COLOR_HELP.get())
+            .live(),
         Row::global(
             t::PRIMARY.get(),
             "installation.primary",
             Control::Toggle(false),
         )
+        .with_help(t::PRIMARY_HELP.get())
         .live(),
-        Row::global(t::ENV.get(), "installation.env", combo(true)).live(),
+        Row::global(t::ENV.get(), "installation.env", combo(true))
+            .with_help(t::ENV_HELP.get())
+            .live(),
         Row::global(
             t::SUBMENU.get(),
             "installation.folder_menu_submenu",
             combo(true),
         )
+        .with_help(t::SUBMENU_HELP.get())
         .live(),
     ]
 }
@@ -74,7 +83,8 @@ pub fn launcher_rows(cx: &PoolCtx) -> Vec<Row> {
         t::RELAUNCH.get(),
         "ui.relaunch_in_terminal",
         Control::Toggle(false),
-    );
+    )
+    .with_help(t::RELAUNCH_HELP.get());
     if !cfg!(windows) {
         relaunch = relaunch.coming(t::WINDOWS_ONLY.get());
     }
@@ -87,9 +97,11 @@ pub fn launcher_rows(cx: &PoolCtx) -> Vec<Row> {
                 value: String::new(),
                 custom: false,
             },
-        ),
+        )
+        .with_help(t::TERMINAL_HELP.get()),
         relaunch,
-        Row::global(t::REUSE.get(), "ui.reuse_window", Control::Toggle(false)),
+        Row::global(t::REUSE.get(), "ui.reuse_window", Control::Toggle(false))
+            .with_help(t::REUSE_HELP.get()),
         Row::global(
             t::ALIAS.get(),
             "installation.command_alias",
@@ -99,6 +111,7 @@ pub fn launcher_rows(cx: &PoolCtx) -> Vec<Row> {
                 custom: true,
             },
         )
+        .with_help(t::ALIAS_HELP.get())
         .live(),
         Row::global(
             t::ALIAS_ADD.get(),
@@ -109,6 +122,7 @@ pub fn launcher_rows(cx: &PoolCtx) -> Vec<Row> {
                 custom: true,
             },
         )
+        .with_help(t::ALIAS_ADD_HELP.get())
         .live(),
     ];
     if gitpoulpi_config::dev_mode::dev_mode(cx.config, &std::env::current_exe().unwrap_or_default())
@@ -121,40 +135,65 @@ pub fn launcher_rows(cx: &PoolCtx) -> Vec<Row> {
                 value: String::new(),
                 custom: false,
             },
-        ));
+        )
+        .with_help(t::BUILD_HELP.get()));
     }
     rows
 }
 
 /// The "Suggest a free port" button, right under the port row.
 pub fn mcp_suggest_row(_cx: &PoolCtx) -> Row {
-    host_button(mt::SUGGEST_PORT.get(), "mcp.suggest_port")
+    host_button(mt::SUGGEST_PORT.get(), "mcp.suggest_port").with_help(mt::SUGGEST_PORT_HELP.get())
 }
 
 /// The `[mcp]` switches, token and TLS rows, unplaced.
-pub fn mcp_security_rows(_cx: &PoolCtx) -> Vec<Row> {
+pub fn mcp_security_rows(cx: &PoolCtx) -> Vec<Row> {
     use gitpoulpi_config::McpTls;
+    // The values in force and the warnings, as the terminal UI's own rows have them: these keys are
+    // plain config keys a second frontend shows from this row.
+    let mcp = &cx.config.mcp;
+    let mut auth = Row::global(
+        mt::AUTH.get(),
+        "mcp.http_auth",
+        Control::Toggle(mcp.http_auth),
+    )
+    .with_help(mt::AUTH_HELP.get());
+    if !mcp.http_auth {
+        auth = auth.with_danger(mt::AUTH_WARNING.get());
+    }
+    let mut proxy = Row::global(
+        mt::PROXY.get(),
+        "mcp.behind_proxy",
+        Control::Toggle(mcp.behind_proxy),
+    )
+    .with_help(mt::PROXY_HELP.get());
+    if mcp.behind_proxy {
+        proxy = proxy.with_danger(mt::PROXY_WARNING.get());
+    }
     vec![
-        Row::global(mt::AUTH.get(), "mcp.http_auth", Control::Toggle(false)),
-        host_button(mt::TOKEN.get(), "mcp.token"),
+        auth,
+        host_button(mt::TOKEN.get(), "mcp.token").with_help(mt::TOKEN_HELP.get()),
         Row::global(
             mt::TLS.get(),
             "mcp.tls",
             Control::Choice {
                 options: McpTls::ALL.iter().map(|m| m.as_str().into()).collect(),
-                index: 0,
+                index: McpTls::ALL.iter().position(|m| *m == mcp.tls).unwrap_or(0),
             },
-        ),
+        )
+        .with_help(mt::TLS_HELP.get()),
         Row::global(
             mt::TLS_CERT.get(),
             "mcp.tls_cert",
-            Control::Text(String::new()),
-        ),
+            Control::Text(mcp.tls_cert.clone()),
+        )
+        .with_help(mt::TLS_CERT_HELP.get()),
         Row::global(
             mt::TLS_KEY.get(),
             "mcp.tls_key",
-            Control::Text(String::new()),
-        ),
-        Row::global(mt::PROXY.get(), "mcp.behind_proxy", Control::Toggle(false)),
+            Control::Text(mcp.tls_key.clone()),
+        )
+        .with_help(mt::TLS_KEY_HELP.get()),
+        proxy,
     ]
 }

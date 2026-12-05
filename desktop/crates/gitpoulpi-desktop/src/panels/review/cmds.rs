@@ -209,6 +209,7 @@ impl ReviewView {
             return;
         }
         self.load();
+        self.conversation.update(cx, |c, cx| c.reload(cx));
         self.say(msg::REFRESHING.get(), cx);
         cx.notify();
     }

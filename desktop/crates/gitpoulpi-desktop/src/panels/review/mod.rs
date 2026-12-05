@@ -20,7 +20,10 @@ mod cards;
 mod cmds;
 mod code_jump;
 mod compose;
+mod diffbar;
 mod extra;
+mod finish;
+pub use finish::SummaryMode;
 mod header;
 mod meta_edit;
 pub mod model;
@@ -146,6 +149,29 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("shift-d", ComparePatchSets, Some(CONTEXT)),
         KeyBinding::new("escape", CancelCompose, Some(COMPOSE_CONTEXT)),
     ]);
+    // On the Overview the conversation has the keyboard; the review's own keys come first where the
+    // terminal's `overview_key` keeps them (pages, refresh, finish, check out, the ✦ ones; `y` / `n` / `e`
+    // while a suggestion is there, else they fall through to the conversation).
+    let over = "GpReview > GpItem";
+    cx.bind_keys([
+        KeyBinding::new("f5", Refresh, Some(over)),
+        KeyBinding::new("f", Finish, Some(over)),
+        KeyBinding::new("b", Checkout, Some(over)),
+        KeyBinding::new("s", Suggest, Some(over)),
+        KeyBinding::new("shift-a", AcceptAll, Some(over)),
+        KeyBinding::new("shift-n", DismissAll, Some(over)),
+        KeyBinding::new("i", UseSummary, Some(over)),
+        KeyBinding::new("u", UseDraft, Some(over)),
+        KeyBinding::new("t", EditDraft, Some(over)),
+        KeyBinding::new("shift-p", PatchSets, Some(over)),
+        KeyBinding::new("shift-d", ComparePatchSets, Some(over)),
+        KeyBinding::new("shift-u", SubmitChange, Some(over)),
+        KeyBinding::new("y", Accept, Some(over)),
+        KeyBinding::new("n", Dismiss, Some(over)),
+        KeyBinding::new("alt-1", TabOverview, Some(over)),
+        KeyBinding::new("alt-2", TabFiles, Some(over)),
+        KeyBinding::new("alt-3", TabCommits, Some(over)),
+    ]);
 }
 
 /// What the view tells the window.
@@ -239,6 +265,16 @@ pub struct ReviewView {
     calling: bool,
     scroll_files: ScrollHandle,
     scroll_overview: ScrollHandle,
+    /// The Overview's conversation: the request's timeline and its docked composer, the same view an issue
+    /// has (the terminal's `ItemView::open_embedded`).
+    conversation: Entity<crate::panels::item::ItemView>,
+    /// What the view said last, on its own status row above the keys (the terminal's `status_line`): the
+    /// window's status line is under the full-window view.
+    message: Option<String>,
+    /// The Finish review box: its summary editor's mode, its verdict list open, the host's refusal.
+    finish_mode: SummaryMode,
+    verdict_open: bool,
+    finish_error: Option<String>,
     focus: FocusHandle,
     _pump: Option<Task<()>>,
     _subs: Vec<Subscription>,
@@ -274,7 +310,14 @@ impl ReviewView {
             },
             cx,
         );
-        let diff = cx.new(|cx| DiffPane::new(window, cx).keeping_choices_to_itself());
+        // The Files page frames the code itself (its path and the Diff view's bar over it, as the
+        // terminal's diff pane): the pane draws neither a frame nor its own title row.
+        let diff = cx.new(|cx| {
+            let mut d = DiffPane::new(window, cx).keeping_choices_to_itself();
+            d.set_bare(true, cx);
+            d.set_embedded(true, cx);
+            d
+        });
         let commit_diff = cx.new(|cx| DiffPane::new(window, cx).keeping_choices_to_itself());
         let subs = vec![
             cx.subscribe_in(
@@ -284,7 +327,10 @@ impl ReviewView {
                     InputEvent::PressEnter {
                         secondary: true, ..
                     } => this.send(window, cx),
-                    InputEvent::Change => cx.notify(),
+                    InputEvent::Change => {
+                        this.finish_error = None;
+                        cx.notify()
+                    }
                     _ => {}
                 },
             ),
@@ -324,6 +370,34 @@ impl ReviewView {
                 cx.notify();
             }),
         ];
+        let conversation = cx.new(|cx| {
+            let mut v = crate::panels::item::ItemView::new(
+                target.item_target(),
+                None,
+                factory.clone(),
+                window,
+                cx,
+            );
+            v.embed();
+            v
+        });
+        let mut subs = subs;
+        subs.push(cx.subscribe_in(
+            &conversation,
+            window,
+            |this, _, ev: &crate::panels::item::ItemEvent, _, cx| {
+                use crate::panels::item::ItemEvent as E;
+                match ev {
+                    E::Close => cx.emit(ReviewViewEvent::Close),
+                    E::Say(text) => this.say(text.clone(), cx),
+                    E::Checkout(n) => cx.emit(ReviewViewEvent::Checkout(*n)),
+                    // Embedded, a commit link is asked as an address (never emitted).
+                    E::ShowCommit(_) => {}
+                    // A code thread of the conversation: its code on the Files page, Esc comes back.
+                    E::OpenCode(_, code) => this.open_code((**code).clone(), cx),
+                }
+            },
+        ));
         let draft = store.load(&target);
         let mut ai = Draft::default();
         if let Some(kept) = draft.ai.clone() {
@@ -347,7 +421,7 @@ impl ReviewView {
             phase: Phase::Loading,
             loaded: None,
             files: Arc::default(),
-            tab: Tab::Files,
+            tab: Tab::Overview,
             diff,
             commit_diff,
             ov_return: None,
@@ -365,6 +439,11 @@ impl ReviewView {
             calling: false,
             scroll_files: ScrollHandle::new(),
             scroll_overview: ScrollHandle::new(),
+            conversation,
+            message: None,
+            finish_mode: SummaryMode::Write,
+            verdict_open: false,
+            finish_error: None,
             focus: cx.focus_handle(),
             _pump: None,
             _subs: subs,
@@ -415,9 +494,21 @@ impl ReviewView {
             self.calling = false;
             match result {
                 Ok(done) => self.apply(done, cx),
-                Err(why) => cx.emit(ReviewViewEvent::Say(
-                    gitpoulpi_i18n::msg::review_view::call_failed(&why),
-                )),
+                Err(why) => {
+                    // The Finish box keeps the host's refusal in it, as it came, and the status row
+                    // stays as it was (the terminal's `poll_call`: `dialog.message = Some(why)`), less
+                    // the "sending..." the terminal only draws while the call is in flight.
+                    if self.compose == Some(Compose::Finish) {
+                        self.finish_error = Some(why);
+                        if self.message.as_deref()
+                            == Some(gitpoulpi_i18n::msg::review_view::SENDING.get())
+                        {
+                            self.message = None;
+                        }
+                    } else {
+                        self.say(gitpoulpi_i18n::msg::review_view::call_failed(&why), cx);
+                    }
+                }
             }
             cx.notify();
         }
@@ -522,5 +613,15 @@ impl ReviewView {
 
     pub fn file_count(&self) -> usize {
         self.files.len()
+    }
+
+    /// The Overview's conversation (see [`Self::conversation`]).
+    pub fn conversation(&self) -> &Entity<crate::panels::item::ItemView> {
+        &self.conversation
+    }
+
+    /// What the view said last (its own status row).
+    pub fn message(&self) -> Option<&str> {
+        self.message.as_deref()
     }
 }

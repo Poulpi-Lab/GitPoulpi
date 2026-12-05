@@ -3,10 +3,9 @@
 //! selects a card and shows its line in the diff; every button is also a key and a palette row.
 
 use crate::zoom::zpx;
-use gitpoulpi_hosting::ReviewThread;
 use gitpoulpi_i18n::msg::review_view as msg;
 use gitpoulpi_link::review_model::Sev;
-use gpui_kit::component::{h_flex, text::TextView, v_flex};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -15,7 +14,7 @@ use gpui_kit::{
 
 use super::model::{self, Note, NoteKind};
 use super::ReviewView;
-use crate::panels::item::cards::{clean, when};
+use crate::panels::item::cards::clean;
 use crate::panels::item::render::button;
 use crate::theme::Skin;
 use crate::util::select_text;
@@ -181,6 +180,8 @@ impl ReviewView {
         }
     }
 
+    /// A note's band under its line, as the terminal's diff pane draws it (`review_view/diffpane.rs`): no
+    /// frame, the selection's background when it is the selected note.
     fn card_frame(
         &self,
         id: (&'static str, usize),
@@ -194,21 +195,66 @@ impl ReviewView {
         v_flex()
             .id(id)
             .debug_selector(move || selector.clone())
-            .gap(zpx(4.0))
-            .p(zpx(8.0))
-            .rounded(zpx(3.0))
-            .border_1()
-            .border_color(if selected {
-                skin.border_focused
-            } else {
-                skin.border
-            })
+            .px(zpx(8.0))
+            .py(zpx(2.0))
+            .when(selected, |d| d.bg(skin.selection))
             .cursor_pointer()
             .on_click(cx.listener(move |this, _, window, cx| {
                 if !select_text::dragged(window, cx) {
                     this.select_note(kind, cx)
                 }
             }))
+    }
+
+    /// The head row of a band: its words at the left, its buttons at the right.
+    fn band_head(left: Vec<AnyElement>, buttons: Vec<AnyElement>) -> AnyElement {
+        h_flex()
+            .gap(zpx(6.0))
+            .items_center()
+            .min_h(zpx(22.0))
+            .children(left)
+            .child(div().flex_1())
+            .children(buttons)
+            .into_any_element()
+    }
+
+    /// The text of a band, line by line after its bar (`│` for a thread or a pending comment, `┊` for a
+    /// suggestion), as the host wrote it.
+    #[allow(clippy::too_many_arguments)]
+    fn band_body(
+        ix: usize,
+        key: &str,
+        order: u64,
+        text: &str,
+        bar: &'static str,
+        bar_color: gpui_kit::Hsla,
+        italic: bool,
+        skin: &Skin,
+    ) -> AnyElement {
+        let mut col = v_flex();
+        for (n, line) in clean(text).lines().enumerate() {
+            col = col.child(
+                h_flex()
+                    .gap(zpx(6.0))
+                    .child(div().flex_none().text_sm().text_color(bar_color).child(bar))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_sm()
+                            .text_color(skin.text)
+                            .when(italic, |d| d.italic())
+                            .child(
+                                select_text::line(
+                                    format!("rv-note-text-{ix}-{key}-{n}"),
+                                    line.to_string(),
+                                )
+                                .order(order + n as u64),
+                            ),
+                    ),
+            );
+        }
+        col.into_any_element()
     }
 
     fn thread_card(
@@ -222,92 +268,135 @@ impl ReviewView {
         let Some(thread) = self.loaded.as_ref().and_then(|l| l.host.threads.get(t)) else {
             return div().into_any_element();
         };
+        let Some(first) = thread.comments.first() else {
+            return div().into_any_element();
+        };
         let folded = self.is_folded(&thread.id);
-        let mut card = self.card_frame(("rv-thread", ix), note, skin, cx);
-        card = card.child(thread_head(ix, thread, note, skin));
-        let shown = if folded { 1 } else { thread.comments.len() };
-        for (i, c) in thread.comments.iter().take(shown).enumerate() {
-            card = card.child(
-                v_flex()
-                    .gap(zpx(2.0))
-                    .child(
-                        div().text_xs().text_color(skin.muted).child(
-                            select_text::line(
-                                format!("rv-note-text-{ix}-{i}-who"),
-                                format!("{}  {}", clean(&c.author), when(&c.created_at)),
-                            )
-                            .order(ix as u64 * 1000 + i as u64 * 2 + 1),
-                        ),
-                    )
-                    .child(if folded {
-                        div()
-                            .text_sm()
-                            .truncate()
-                            .text_color(skin.text)
-                            .child(
-                                select_text::line(
-                                    format!("rv-note-text-{ix}-{i}-first"),
-                                    clean(c.body.lines().next().unwrap_or("")),
-                                )
-                                .order(ix as u64 * 1000 + i as u64 * 2 + 2),
-                            )
-                            .into_any_element()
-                    } else {
-                        crate::util::select_text::keep_focus(div())
-                            .child(
-                                TextView::markdown(("rv-comment", ix * 1000 + i), clean(&c.body))
-                                    .selectable(true),
-                            )
-                            .into_any_element()
-                    }),
-            );
-        }
         let resolved = thread.resolved;
         let can_resolve = thread.resolvable
             && self
                 .loaded
                 .as_ref()
                 .is_some_and(|l| l.host.detail.capabilities.resolve);
-        card = card.child(
-            h_flex()
-                .gap(zpx(6.0))
+        // Folded, the head is the first comment's author and the start of its text (`thread_rows`).
+        let head = if folded {
+            format!(
+                "{}: {}",
+                clean(&first.author),
+                clean(first.body.lines().next().unwrap_or(""))
+            )
+        } else {
+            who(&first.author, &first.created_at)
+        };
+        let mut left = vec![
+            div()
+                .id(("rv-fold", ix))
+                .debug_selector(move || format!("rv-fold-{ix}"))
+                .flex_none()
+                .text_sm()
+                .text_color(skin.accent)
+                .child(if folded { "\u{25B8}" } else { "\u{25BE}" })
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
+                    this.select_note(NoteKind::Thread(t), cx);
+                    this.toggle_fold(cx)
+                }))
+                .into_any_element(),
+            div()
+                .min_w_0()
+                .truncate()
+                .text_sm()
+                .font_weight(FontWeight::BOLD)
+                .text_color(skin.text)
                 .child(
-                    button(("rv-reply", ix), msg::REPLY.get().to_string(), skin).on_click(
-                        cx.listener(move |this, _, window, cx| {
-                            this.select_note(NoteKind::Thread(t), cx);
-                            this.start_reply(window, cx)
-                        }),
-                    ),
+                    select_text::line(format!("rv-note-text-{ix}-head"), head)
+                        .order(ix as u64 * 1000),
                 )
-                .when(can_resolve, |d| {
-                    d.child(
-                        button(
-                            ("rv-resolve", ix),
-                            if resolved {
-                                msg::REOPEN.get().to_string()
-                            } else {
-                                msg::RESOLVE.get().to_string()
-                            },
-                            skin,
-                        )
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.select_note(NoteKind::Thread(t), cx);
-                            this.toggle_resolve(cx)
-                        })),
-                    )
-                })
-                .child(
-                    button(
-                        ("rv-fold", ix),
-                        if folded { "\u{25b8}" } else { "\u{25be}" }.to_string(),
-                        skin,
-                    )
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.select_note(NoteKind::Thread(t), cx);
-                        this.toggle_fold(cx)
-                    })),
-                ),
-        );
+                .into_any_element(),
+        ];
+        for (on, word, bg) in [
+            (thread.resolved, msg::CHIP_RESOLVED.get(), skin.success),
+            (thread.outdated, msg::CHIP_OUTDATED.get(), skin.warning),
+        ] {
+            if on {
+                left.push(
+                    div()
+                        .px(zpx(4.0))
+                        .text_xs()
+                        .bg(bg)
+                        .text_color(skin.on_bright)
+                        .child(word)
+                        .into_any_element(),
+                );
+            }
+        }
+        let mut buttons = vec![button(("rv-reply", ix), msg::REPLY.get().to_string(), skin)
+            .debug_selector(move || format!("rv-reply-{ix}"))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                cx.stop_propagation();
+                this.select_note(NoteKind::Thread(t), cx);
+                this.start_reply(window, cx)
+            }))
+            .into_any_element()];
+        if can_resolve {
+            buttons.push(
+                button(
+                    ("rv-resolve", ix),
+                    if resolved {
+                        msg::REOPEN.get().to_string()
+                    } else {
+                        msg::RESOLVE.get().to_string()
+                    },
+                    skin,
+                )
+                .debug_selector(move || format!("rv-resolve-{ix}"))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
+                    this.select_note(NoteKind::Thread(t), cx);
+                    this.toggle_resolve(cx)
+                }))
+                .into_any_element(),
+            );
+        }
+        let mut card = self
+            .card_frame(("rv-thread", ix), note, skin, cx)
+            .child(Self::band_head(left, buttons));
+        if !folded {
+            for (i, c) in thread.comments.iter().enumerate() {
+                let order = ix as u64 * 1000 + i as u64 * 100 + 1;
+                if i > 0 {
+                    // A later comment's author and date, bold and muted after the bar.
+                    card = card.child(
+                        h_flex()
+                            .gap(zpx(6.0))
+                            .child(div().text_sm().text_color(skin.border).child("\u{2502}"))
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(skin.muted)
+                                    .child(
+                                        select_text::line(
+                                            format!("rv-note-text-{ix}-{i}-who"),
+                                            who(&c.author, &c.created_at),
+                                        )
+                                        .order(order),
+                                    ),
+                            ),
+                    );
+                }
+                card = card.child(Self::band_body(
+                    ix,
+                    &i.to_string(),
+                    order + 1,
+                    &c.body,
+                    "\u{2502}",
+                    skin.border,
+                    false,
+                    skin,
+                ));
+            }
+        }
         card.into_any_element()
     }
 
@@ -322,46 +411,48 @@ impl ReviewView {
         let Some(c) = self.draft.comments.get(p) else {
             return div().into_any_element();
         };
+        let left = vec![div()
+            .text_sm()
+            .font_weight(FontWeight::BOLD)
+            .text_color(skin.warning)
+            .child(
+                select_text::line(
+                    format!("rv-note-text-{ix}-head"),
+                    format!("\u{25CF} {}", msg::pending_head(model::range_label(c))),
+                )
+                .order(ix as u64 * 1000),
+            )
+            .into_any_element()];
+        let buttons = vec![
+            button(("rv-pedit", ix), msg::EDIT.get().to_string(), skin)
+                .debug_selector(move || format!("rv-pedit-{ix}"))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    cx.stop_propagation();
+                    this.select_note(NoteKind::Pending(p), cx);
+                    this.start_edit(window, cx)
+                }))
+                .into_any_element(),
+            button(("rv-pdelete", ix), msg::DELETE.get().to_string(), skin)
+                .debug_selector(move || format!("rv-pdelete-{ix}"))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
+                    this.select_note(NoteKind::Pending(p), cx);
+                    this.delete_pending(cx)
+                }))
+                .into_any_element(),
+        ];
         self.card_frame(("rv-pending", ix), note, skin, cx)
-            .child(
-                div()
-                    .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(skin.accent)
-                    .child(
-                        select_text::line(
-                            format!("rv-note-text-{ix}-head"),
-                            msg::pending_head(model::range_label(c)),
-                        )
-                        .order(ix as u64 * 1000),
-                    ),
-            )
-            .child(
-                div().text_sm().text_color(skin.text).child(
-                    select_text::line(format!("rv-note-text-{ix}-body"), clean(&c.body))
-                        .order(ix as u64 * 1000 + 1),
-                ),
-            )
-            .child(
-                h_flex()
-                    .gap(zpx(6.0))
-                    .child(
-                        button(("rv-pedit", ix), msg::EDIT.get().to_string(), skin).on_click(
-                            cx.listener(move |this, _, window, cx| {
-                                this.select_note(NoteKind::Pending(p), cx);
-                                this.start_edit(window, cx)
-                            }),
-                        ),
-                    )
-                    .child(
-                        button(("rv-pdelete", ix), msg::DELETE.get().to_string(), skin)
-                            .text_color(skin.danger)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.select_note(NoteKind::Pending(p), cx);
-                                this.delete_pending(cx)
-                            })),
-                    ),
-            )
+            .child(Self::band_head(left, buttons))
+            .child(Self::band_body(
+                ix,
+                "body",
+                ix as u64 * 1000 + 1,
+                &c.body,
+                "\u{2502}",
+                skin.warning,
+                false,
+                skin,
+            ))
             .into_any_element()
     }
 
@@ -373,121 +464,96 @@ impl ReviewView {
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        use gitpoulpi_i18n::msg::review_ai as ai;
         let Some(item) = self.ai.items.get(s) else {
             return div().into_any_element();
         };
-        let sev = match item.severity {
-            Sev::Issue => gitpoulpi_i18n::msg::review_ai::SEV_ISSUE.get(),
-            Sev::Warning => gitpoulpi_i18n::msg::review_ai::SEV_WARNING.get(),
-            Sev::Info => gitpoulpi_i18n::msg::review_ai::SEV_INFO.get(),
+        let (sev, color) = match item.severity {
+            Sev::Issue => (ai::SEV_ISSUE.get(), skin.danger),
+            Sev::Warning => (ai::SEV_WARNING.get(), skin.warning),
+            Sev::Info => (ai::SEV_INFO.get(), skin.info),
+        };
+        // `<severity> - line <range>` / `- about line <n>` / the severity alone (`ghost_rows`).
+        let head = match (item.anchored, item.place) {
+            (true, Some(place)) => {
+                let range = place
+                    .start_line
+                    .filter(|s| *s != place.line)
+                    .map_or_else(|| place.line.to_string(), |s| format!("{s}-{}", place.line));
+                ai::ghost_head(sev, &range)
+            }
+            _ if item.line > 0 => ai::ghost_head_about(sev, u64::from(item.line)),
+            _ => sev.to_string(),
         };
         let placed = item.place.is_some();
+        let left = vec![div()
+            .text_sm()
+            .font_weight(FontWeight::BOLD)
+            .text_color(color)
+            .child(
+                select_text::line(
+                    format!("rv-note-text-{ix}-head"),
+                    format!("\u{2726} {head}"),
+                )
+                .order(ix as u64 * 1000),
+            )
+            .into_any_element()];
+        let mut buttons = Vec::new();
+        if placed {
+            buttons.push(
+                button(("rv-accept", ix), ai::ACCEPT.get().to_string(), skin)
+                    .debug_selector(move || format!("rv-accept-{ix}"))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.select_note(NoteKind::Suggestion(s), cx);
+                        this.accept_suggestion(cx)
+                    }))
+                    .into_any_element(),
+            );
+            buttons.push(
+                button(("rv-sedit", ix), ai::EDIT_ACCEPT.get().to_string(), skin)
+                    .debug_selector(move || format!("rv-sedit-{ix}"))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        cx.stop_propagation();
+                        this.select_note(NoteKind::Suggestion(s), cx);
+                        this.start_edit(window, cx)
+                    }))
+                    .into_any_element(),
+            );
+        }
+        buttons.push(
+            button(("rv-dismiss", ix), ai::DISMISS.get().to_string(), skin)
+                .debug_selector(move || format!("rv-dismiss-{ix}"))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    cx.stop_propagation();
+                    this.select_note(NoteKind::Suggestion(s), cx);
+                    this.dismiss_suggestion(cx)
+                }))
+                .into_any_element(),
+        );
         self.card_frame(("rv-suggest", ix), note, skin, cx)
-            .child(
-                div()
-                    .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(skin.accent)
-                    .child(
-                        select_text::line(
-                            format!("rv-note-text-{ix}-head"),
-                            format!(
-                                "\u{2726} {sev}  {}",
-                                if note.line > 0 {
-                                    note.line.to_string()
-                                } else {
-                                    String::new()
-                                }
-                            ),
-                        )
-                        .order(ix as u64 * 1000),
-                    ),
-            )
-            .child(
-                div().text_sm().text_color(skin.text).child(
-                    select_text::line(format!("rv-note-text-{ix}-body"), clean(&item.body))
-                        .order(ix as u64 * 1000 + 1),
-                ),
-            )
-            .child(
-                h_flex()
-                    .gap(zpx(6.0))
-                    .when(placed, |d| {
-                        d.child(
-                            button(
-                                ("rv-accept", ix),
-                                gitpoulpi_i18n::msg::review_ai::ACCEPT.get().to_string(),
-                                skin,
-                            )
-                            .on_click(cx.listener(
-                                move |this, _, _, cx| {
-                                    this.select_note(NoteKind::Suggestion(s), cx);
-                                    this.accept_suggestion(cx)
-                                },
-                            )),
-                        )
-                        .child(
-                            button(("rv-sedit", ix), msg::EDIT.get().to_string(), skin).on_click(
-                                cx.listener(move |this, _, window, cx| {
-                                    this.select_note(NoteKind::Suggestion(s), cx);
-                                    this.start_edit(window, cx)
-                                }),
-                            ),
-                        )
-                    })
-                    .child(
-                        button(
-                            ("rv-dismiss", ix),
-                            gitpoulpi_i18n::msg::review_ai::DISMISS.get().to_string(),
-                            skin,
-                        )
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.select_note(NoteKind::Suggestion(s), cx);
-                            this.dismiss_suggestion(cx)
-                        })),
-                    ),
-            )
+            .child(Self::band_head(left, buttons))
+            .child(Self::band_body(
+                ix,
+                "body",
+                ix as u64 * 1000 + 1,
+                &item.body,
+                "\u{250A}",
+                skin.ai,
+                true,
+                skin,
+            ))
             .into_any_element()
     }
 }
 
-/// `line 12`, the chips (resolved, outdated) and nothing else: the head of a thread.
-fn thread_head(ix: usize, t: &ReviewThread, note: Note, skin: &Skin) -> AnyElement {
-    let range = match t.start_line {
-        Some(s) if Some(s) != t.line => format!("{s}-{}", t.line.unwrap_or(note.line)),
-        _ => note.line.to_string(),
-    };
-    h_flex()
-        .gap(zpx(8.0))
-        .items_center()
-        .child(
-            div()
-                .text_xs()
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(skin.text)
-                .child(
-                    select_text::line(
-                        format!("rv-note-text-{ix}-head"),
-                        format!("{}:{range}", clean(&t.path)),
-                    )
-                    .order(ix as u64 * 1000),
-                ),
-        )
-        .when(t.resolved, |d| {
-            d.child(
-                div()
-                    .text_xs()
-                    .text_color(skin.local)
-                    .child(msg::CHIP_RESOLVED.get()),
-            )
-        })
-        .when(t.outdated, |d| {
-            d.child(
-                div()
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .child(msg::CHIP_OUTDATED.get()),
-            )
-        })
-        .into_any_element()
+/// `author · date` (the date's day only), the head of a thread band (`diffrows::who`).
+fn who(author: &str, created: &str) -> String {
+    let created = clean(created);
+    let date = created.get(..10).unwrap_or(&created);
+    if date.is_empty() {
+        clean(author)
+    } else {
+        format!("{} \u{b7} {date}", clean(author))
+    }
 }

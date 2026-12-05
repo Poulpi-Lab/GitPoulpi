@@ -99,6 +99,9 @@ fn the_palette_row_open_code_is_offered_on_a_code_thread_and_runs_the_same_jump(
     let (window, ws) = open(cx, &repo, &host);
     open_conversation(cx, window, &ws);
     let avail = ws.read_with(cx, |ws, cx| ws.item().unwrap().read(cx).avail(cx));
+    assert!(avail.code.is_some(), "the description is no code thread");
+    select_thread(cx, window, &ws);
+    let avail = ws.read_with(cx, |ws, cx| ws.item().unwrap().read(cx).avail(cx));
     assert_eq!(avail.code, None, "a code thread of a request offers it");
     run(cx, window, "palette.item_open_code");
     wait_until(cx, "the review", |cx| {

@@ -930,7 +930,18 @@ impl Render for Shell {
         };
         // As in the terminal UI, Settings covers everything below the window's own title bar: the tab
         // bar, the menu bar and the banners are hidden while it is open.
-        let covered = crate::settings::current(cx).is_some();
+        // A conversation or a review of the repository tab covers them the same way.
+        let covered = crate::settings::current(cx).is_some()
+            || match self.active {
+                Which::Repo(i) => self
+                    .workspace_at(i)
+                    .is_some_and(|ws| ws.read(cx).full_window()),
+                Which::Radar => self
+                    .radar
+                    .as_ref()
+                    .is_some_and(|(r, _)| r.read(cx).review().is_some()),
+                _ => false,
+            };
         let (menu_bar, chip, proposal_banner, top, left, bottom) = if covered {
             (None, None, None, None, None, None)
         } else {

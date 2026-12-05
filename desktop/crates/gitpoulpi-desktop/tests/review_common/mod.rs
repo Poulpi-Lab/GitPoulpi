@@ -644,8 +644,19 @@ pub fn run(cx: &mut TestAppContext, window: AnyWindowHandle, id: &'static str) {
     hosting::run(cx, window, id)
 }
 
-/// The window with the review of request 1 open and loaded, and its diff built.
+/// The window with the review of request 1 open and loaded, its diff built, on the Files page (most tests
+/// are about the code; the review itself opens on the Overview, see [`open_review_on_overview`]).
 pub fn open_review(cx: &mut TestAppContext, host: &Host, repo: &FixtureRepo) -> Opened {
+    let (window, ws) = open_review_on_overview(cx, host, repo);
+    view(cx, &ws).update(cx, |v, cx| {
+        v.set_tab(gitpoulpi_app::palette::vocab::review::Tab::Files, cx)
+    });
+    cx.run_until_parked();
+    (window, ws)
+}
+
+/// [`open_review`] left on the page it opens on (the Overview, as the terminal UI's).
+pub fn open_review_on_overview(cx: &mut TestAppContext, host: &Host, repo: &FixtureRepo) -> Opened {
     let (window, ws) = open(cx, repo, host);
     hosting::focus_sections(cx, window, &ws);
     hosting::select_item(cx, &ws, "Add the topic");

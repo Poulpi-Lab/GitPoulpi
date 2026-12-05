@@ -6,16 +6,15 @@ use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::review::{ReviewCmd, Tab};
 use gitpoulpi_hosting::ReviewEvent;
 use gitpoulpi_i18n::msg::review_view as msg;
-use gpui_kit::component::{h_flex, input::Textarea, v_flex};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
     Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use super::model::VERDICTS;
 use super::*;
-use crate::panels::item::render::button;
+use crate::panels::item::render::{button, lit_button};
 use crate::theme::Skin;
 
 impl ReviewView {
@@ -115,59 +114,37 @@ impl ReviewView {
         row.into_any_element()
     }
 
+    /// The first row, the terminal's top border (`review_view/draw.rs` `top_border`): "Review #n" at the
+    /// left, the pages (and the way back after a jump from a comment, Gerrit's patch-set pickers) and the
+    /// close cross at the right.
     fn bar(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let title = msg::title(&self.target.iid_label);
-        let pending = self.draft.comments.len() as u64;
         let tab = |id: &'static str, label: &str, on: bool| {
-            button(id, label.to_string(), skin)
-                .when(on, |d| d.bg(skin.hover).text_color(skin.accent))
+            // The lit page keeps the accent under the pointer, as the terminal's lit tab.
+            lit_button(id, label.to_string(), on, skin).debug_selector(move || id.to_string())
         };
         h_flex()
             .flex_none()
-            .min_h(zpx(34.0))
+            .min_h(zpx(30.0))
             .px(zpx(8.0))
-            .gap(zpx(6.0))
+            .gap(zpx(4.0))
             .items_center()
             .flex_wrap()
             .border_b_1()
-            .border_color(skin.border)
+            .border_color(skin.accent)
             .child(
                 div()
+                    .debug_selector(|| "rv-title".to_string())
                     .flex_1()
-                    .min_w(zpx(160.0))
+                    .min_w(zpx(120.0))
                     .truncate()
                     .text_sm()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(skin.text)
-                    .child(SharedString::from(format!(
-                        "{} {}",
-                        title, self.target.title
-                    ))),
-            )
-            // The state of the request, a chip on its colour (the terminal's row 1).
-            .children(self.state_look(skin).map(|(word, color)| {
-                div()
-                    .id("rv-state")
-                    .debug_selector(|| "rv-state".to_string())
-                    .flex_none()
-                    .px(zpx(6.0))
-                    .rounded(zpx(3.0))
-                    .bg(color)
-                    .text_xs()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(skin.on_bright)
-                    .child(word)
-            }))
-            .child(
-                tab(
-                    "rv-tab-overview",
-                    msg::TAB_OVERVIEW.get(),
-                    self.tab == Tab::Overview,
-                )
-                .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Overview, cx))),
+                    .child(SharedString::from(title)),
             )
             .when(self.can_return(), |d| {
-                // After a jump from a comment: the way back, before the tabs.
+                // After a jump from a comment: the way back, before the pages.
                 d.child(
                     button(
                         "rv-back",
@@ -177,18 +154,6 @@ impl ReviewView {
                     .on_click(cx.listener(|this, _, _, cx| this.back_to_comment(cx))),
                 )
             })
-            .child(
-                tab("rv-tab-files", msg::TAB_FILES.get(), self.tab == Tab::Files)
-                    .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Files, cx))),
-            )
-            .child(
-                tab(
-                    "rv-tab-commits",
-                    msg::TAB_COMMITS.get(),
-                    self.tab == Tab::Commits,
-                )
-                .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Commits, cx))),
-            )
             .when(self.has_patch_sets(), |d| {
                 d.child(
                     button("rv-patch-set", self.patch_set_label(), skin).on_click(
@@ -207,6 +172,58 @@ impl ReviewView {
                     .on_click(cx.listener(|this, _, window, cx| this.open_compare(window, cx))),
                 )
             })
+            .child(
+                tab(
+                    "rv-tab-overview",
+                    msg::TAB_OVERVIEW.get(),
+                    self.tab == Tab::Overview,
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Overview, cx))),
+            )
+            .child(
+                tab("rv-tab-files", msg::TAB_FILES.get(), self.tab == Tab::Files)
+                    .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Files, cx))),
+            )
+            .child(
+                tab(
+                    "rv-tab-commits",
+                    msg::TAB_COMMITS.get(),
+                    self.tab == Tab::Commits,
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Commits, cx))),
+            )
+            // The close cross: the same as Esc.
+            .child(
+                button("rv-close", "\u{00d7}".to_string(), skin)
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(ReviewViewEvent::Close))),
+            )
+            .into_any_element()
+    }
+
+    /// The header's last row (the terminal's row 4): Check out, Open in browser, Refresh, the ✦ draft (its
+    /// Cancel while it runs), Gerrit's Submit / Abandon, and Finish review as the primary button.
+    pub(super) fn action_row(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let pending = self.draft.comments.len() as u64;
+        h_flex()
+            .debug_selector(|| "rv-actions".to_string())
+            .gap(zpx(6.0))
+            .items_center()
+            .flex_wrap()
+            .child(
+                button("rv-checkout", msg::CHECK_OUT.get().to_string(), skin).on_click(
+                    cx.listener(|this, _, _, cx| {
+                        cx.emit(ReviewViewEvent::Checkout(this.target.number))
+                    }),
+                ),
+            )
+            .child(
+                button("rv-browser", msg::OPEN_BROWSER.get().to_string(), skin)
+                    .on_click(cx.listener(|this, _, _, cx| this.open_browser(cx))),
+            )
+            .child(
+                button("rv-refresh", msg::REFRESH.get().to_string(), skin)
+                    .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
+            )
             .when(self.ai_on() && self.ai_run.is_none(), |d| {
                 d.child(
                     button(
@@ -225,11 +242,14 @@ impl ReviewView {
             })
             .when(self.ai_run.is_some(), |d| {
                 d.child(
-                    button("rv-draft-cancel", msg::CANCEL.get().to_string(), skin).on_click(
-                        cx.listener(|this, _, _, cx| {
-                            this.cancel_suggest(cx);
-                        }),
-                    ),
+                    button(
+                        "rv-draft-cancel",
+                        format!("{} {}", crate::agent_view::SPARK, msg::CANCEL.get()),
+                        skin,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.cancel_suggest(cx);
+                    })),
                 )
             })
             // Gerrit: only what the server says this user can do right now.
@@ -277,27 +297,9 @@ impl ReviewView {
                     },
                     skin,
                 )
+                .bg(skin.accent)
+                .text_color(skin.on_accent)
                 .on_click(cx.listener(|this, _, window, cx| this.start_finish(window, cx))),
-            )
-            .child(
-                button("rv-checkout", msg::CHECK_OUT.get().to_string(), skin).on_click(
-                    cx.listener(|this, _, _, cx| {
-                        cx.emit(ReviewViewEvent::Checkout(this.target.number))
-                    }),
-                ),
-            )
-            .child(
-                button("rv-refresh", msg::REFRESH.get().to_string(), skin)
-                    .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
-            )
-            .child(
-                button("rv-browser", msg::OPEN_BROWSER.get().to_string(), skin)
-                    .on_click(cx.listener(|this, _, _, cx| this.open_browser(cx))),
-            )
-            // The close cross: the same as Esc.
-            .child(
-                button("rv-close", "\u{2715}".to_string(), skin)
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(ReviewViewEvent::Close))),
             )
             .into_any_element()
     }
@@ -321,7 +323,11 @@ impl ReviewView {
                 .map_or((0, 0), |d| (d.additions, d.deletions));
             let seen = self.is_viewed(&path);
             let threads = loaded.map_or(0, |l| {
-                l.host.threads.iter().filter(|t| t.path == path).count()
+                l.host
+                    .threads
+                    .iter()
+                    .filter(|t| t.path == path && !t.resolved)
+                    .count()
             });
             let pending = self
                 .draft
@@ -330,59 +336,76 @@ impl ReviewView {
                 .filter(|c| c.path == path)
                 .count();
             let toggle_path = path.clone();
-            col =
-                col.child(
-                    h_flex()
-                        .id(("rv-file", ix))
-                        .px(zpx(6.0))
-                        .min_h(zpx(24.0))
-                        .gap(zpx(6.0))
-                        .items_center()
-                        .cursor_pointer()
-                        .when(ix == current, |d| d.bg(skin.hover))
-                        .hover({
-                            let h = skin.hover;
-                            move |d| d.bg(h)
-                        })
-                        .on_click(cx.listener(move |this, _, _, cx| this.select_file(ix, cx)))
-                        .child(
-                            div()
-                                .id(("rv-viewed", ix))
-                                .cursor_pointer()
-                                .text_color(if seen { skin.local } else { skin.muted })
-                                .child(if seen { "\u{2611}" } else { "\u{2610}" })
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    cx.stop_propagation();
-                                    this.toggle_viewed_path(&toggle_path, cx)
-                                })),
-                        )
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .truncate()
-                                .text_xs()
-                                .text_color(if seen { skin.muted } else { skin.text })
-                                .child(SharedString::from(path)),
-                        )
-                        .when(threads + pending > 0, |d| {
-                            d.child(div().text_xs().text_color(skin.accent).child(
-                                SharedString::from(format!("\u{25cf}{}", threads + pending)),
-                            ))
-                        })
-                        .child(
-                            div()
-                                .text_xs()
-                                .text_color(skin.success)
-                                .child(SharedString::from(format!("+{adds}"))),
-                        )
-                        .child(
-                            div()
-                                .text_xs()
-                                .text_color(skin.danger)
-                                .child(SharedString::from(format!("-{dels}"))),
-                        ),
-                );
+            let (status_letter, status_color) = {
+                use gitpoulpi_core::domain::FileStatus as S;
+                match f.status {
+                    S::Added | S::Untracked => ("A", skin.success),
+                    S::Deleted => ("D", skin.danger),
+                    S::Renamed => ("R", skin.info),
+                    _ => ("M", skin.warning),
+                }
+            };
+            let mut tail = String::new();
+            if threads > 0 {
+                tail.push_str(&format!("\u{25CF}{threads} "));
+            }
+            if pending > 0 {
+                tail.push_str(&format!("\u{270E}{pending} "));
+            }
+            tail.push_str(&format!("+{adds} -{dels}"));
+            col = col.child(
+                h_flex()
+                    .id(("rv-file", ix))
+                    .px(zpx(6.0))
+                    .min_h(zpx(24.0))
+                    .gap(zpx(6.0))
+                    .items_center()
+                    .cursor_pointer()
+                    .when(ix == current, |d| d.bg(skin.hover))
+                    .hover({
+                        let h = skin.hover;
+                        move |d| d.bg(h)
+                    })
+                    .on_click(cx.listener(move |this, _, _, cx| this.select_file(ix, cx)))
+                    .child(
+                        div()
+                            .id(("rv-viewed", ix))
+                            .debug_selector(move || format!("rv-viewed-{ix}"))
+                            .cursor_pointer()
+                            .text_xs()
+                            .text_color(if seen { skin.success } else { skin.text })
+                            .child(if seen { "[x]" } else { "[ ]" })
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                cx.stop_propagation();
+                                this.toggle_viewed_path(&toggle_path, cx)
+                            })),
+                    )
+                    // The change's letter, coloured as the terminal's file list (`draw.rs`).
+                    .child(
+                        div()
+                            .debug_selector(move || format!("rv-file-status-{ix}"))
+                            .text_xs()
+                            .text_color(status_color)
+                            .child(status_letter),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_xs()
+                            .text_color(if seen { skin.muted } else { skin.text })
+                            .child(SharedString::from(path)),
+                    )
+                    // `●<threads> ✎<pending> +a -d`, muted, at the right.
+                    .child(
+                        div()
+                            .debug_selector(move || format!("rv-file-tail-{ix}"))
+                            .text_xs()
+                            .text_color(skin.muted)
+                            .child(SharedString::from(tail)),
+                    ),
+            );
         }
         v_flex()
             .flex_none()
@@ -423,156 +446,9 @@ impl ReviewView {
                     .child(msg::NO_FILES.get())
                     .into_any_element()
             } else {
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .child(self.diff.clone())
-                    .into_any_element()
+                self.code_frame(skin, cx)
             }))
             .into_any_element()
-    }
-
-    fn composer_area(&self, skin: &Skin, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let mode = self.compose.clone()?;
-        let (title, note) = match &mode {
-            Compose::Line { anchor, .. } => (
-                msg::COMPOSE_TITLE_LINE.get().to_string(),
-                format!("{}  {}", anchor_label(anchor), msg::GOES_TO_PENDING.get()),
-            ),
-            Compose::EditPending(_) => (
-                msg::COMPOSE_TITLE_EDIT.get().to_string(),
-                msg::GOES_TO_PENDING.get().to_string(),
-            ),
-            Compose::EditSuggestion(_) => (
-                msg::COMPOSE_TITLE_EDIT.get().to_string(),
-                msg::GOES_TO_PENDING.get().to_string(),
-            ),
-            Compose::DraftText => (
-                gitpoulpi_i18n::msg::review_ai::COMPOSE_TITLE_DRAFT
-                    .get()
-                    .to_string(),
-                String::new(),
-            ),
-            Compose::Reply { who, .. } => (
-                msg::COMPOSE_TITLE_REPLY.get().to_string(),
-                format!(
-                    "{}  {}",
-                    msg::reply_about(crate::panels::item::cards::clean(who)),
-                    msg::POSTS_AT_ONCE.get()
-                ),
-            ),
-            Compose::Conversation => (
-                gitpoulpi_i18n::msg::item_view::NEW_COMMENT
-                    .get()
-                    .to_string(),
-                msg::POSTS_AT_ONCE.get().to_string(),
-            ),
-            Compose::Finish => (
-                msg::FINISH_TITLE.get().to_string(),
-                msg::pending_summary(self.draft.comments.len() as u64),
-            ),
-        };
-        let finishing = mode == Compose::Finish;
-        let blocked = self.send_blocked(cx);
-        let send_label = match &mode {
-            Compose::Line { .. }
-            | Compose::EditPending(_)
-            | Compose::EditSuggestion(_)
-            | Compose::DraftText => msg::SAVE_COMMENT.get(),
-            Compose::Finish if self.calling => msg::SUBMITTING.get(),
-            Compose::Finish => msg::SUBMIT_REVIEW.get(),
-            _ if self.calling => msg::SENDING.get(),
-            _ => msg::POST.get(),
-        };
-        let caps = self.loaded.as_ref().map(|l| l.host.detail.capabilities);
-        let mut verdicts = h_flex().gap(zpx(6.0)).items_center().flex_wrap();
-        if finishing {
-            verdicts = verdicts.child(
-                div()
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .child(msg::FIELD_VERDICT.get()),
-            );
-            for (ix, event) in VERDICTS.into_iter().enumerate() {
-                if !caps.is_some_and(|c| c.allows(event)) {
-                    continue;
-                }
-                let on = self.verdict == event;
-                verdicts = verdicts.child(
-                    button(("rv-verdict", ix), verdict_label(event).to_string(), skin)
-                        .when(on, |d| d.bg(skin.hover).text_color(skin.accent))
-                        .on_click(cx.listener(move |this, _, _, cx| this.set_verdict(event, cx))),
-                );
-            }
-        }
-        Some(
-            v_flex()
-                .flex_none()
-                .key_context(COMPOSE_CONTEXT)
-                .on_action(cx.listener(|this, _: &CancelCompose, window, cx| {
-                    if !this.write_escape(window, cx) {
-                        this.cancel_compose(window, cx)
-                    }
-                }))
-                .gap(zpx(6.0))
-                .p(zpx(8.0))
-                .border_t_1()
-                .border_color(skin.border)
-                .child(
-                    h_flex()
-                        .gap(zpx(8.0))
-                        .items_center()
-                        .child(
-                            div()
-                                .text_xs()
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(skin.text)
-                                .child(SharedString::from(title)),
-                        )
-                        .child(
-                            div()
-                                .flex_1()
-                                .text_xs()
-                                .text_color(skin.muted)
-                                .child(SharedString::from(note)),
-                        ),
-                )
-                .child(Textarea::new(&self.composer))
-                .children(self.write_panel_element())
-                .child(verdicts)
-                .child(
-                    h_flex()
-                        .gap(zpx(8.0))
-                        .items_center()
-                        .child(
-                            button("rv-send", send_label.to_string(), skin)
-                                .when(blocked.is_some(), |d| d.text_color(skin.muted))
-                                .on_click(cx.listener(|this, _, window, cx| this.send(window, cx))),
-                        )
-                        .child(
-                            button("rv-cancel", msg::CANCEL.get().to_string(), skin).on_click(
-                                cx.listener(|this, _, window, cx| this.cancel_compose(window, cx)),
-                            ),
-                        )
-                        .children(self.write_button(skin, cx))
-                        .when(finishing, |d| {
-                            d.child(
-                                button("rv-discard", msg::DISCARD_REVIEW.get().to_string(), skin)
-                                    .text_color(skin.danger)
-                                    .on_click(cx.listener(|this, _, window, cx| {
-                                        this.discard_review(window, cx)
-                                    })),
-                            )
-                        })
-                        .children(blocked.map(|why| {
-                            div()
-                                .text_xs()
-                                .text_color(skin.muted)
-                                .child(SharedString::from(why))
-                        })),
-                )
-                .into_any_element(),
-        )
     }
 
     fn body(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
@@ -609,7 +485,7 @@ impl ReviewView {
 }
 
 /// `line 12`, `lines 10-12` of the side a comment goes on.
-fn anchor_label(a: &crate::panels::diff::review::Anchor) -> String {
+pub(super) fn anchor_label(a: &crate::panels::diff::review::Anchor) -> String {
     let range = match a.start_line {
         Some(s) if s != a.line => format!("{s}-{}", a.line),
         _ => a.line.to_string(),
@@ -628,12 +504,23 @@ pub(super) fn verdict_label(event: ReviewEvent) -> &'static str {
 impl Render for ReviewView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
+        // The Overview's keys are the conversation's: the keyboard goes to it there, and back to the review
+        // on the other pages.
+        let conv_focus = self.conversation.read(cx).focus_handle(cx);
+        if self.tab == Tab::Overview && self.phase == Phase::Ready && self.focus.is_focused(window)
+        {
+            window.defer(cx, move |window, cx| conv_focus.focus(window, cx));
+        } else if self.tab != Tab::Overview && conv_focus.contains_focused(window, cx) {
+            let own = self.focus.clone();
+            window.defer(cx, move |window, cx| own.focus(window, cx));
+        }
         let focused = self.focus.contains_focused(window, cx);
         let bar = self.bar(&skin, cx);
         let header = self.header(&skin, cx);
         let body = self.body(&skin, cx);
-        let composer = self.composer_area(&skin, cx);
+        let finish = self.compose_overlay(&skin, window, cx);
         v_flex()
+            .relative()
             .size_full()
             .bg(skin.bg)
             .child(bar)
@@ -700,8 +587,19 @@ impl Render for ReviewView {
                     .on_action(cx.listener(|this, _: &ChooseEncoding, window, cx| {
                         this.run_cmd(ReviewCmd::ChooseEncoding, window, cx);
                     }))
-                    .on_action(cx.listener(|this, _: &Accept, _, cx| this.accept_suggestion(cx)))
-                    .on_action(cx.listener(|this, _: &Dismiss, _, cx| this.dismiss_suggestion(cx)))
+                    // On the Overview with no suggestion `y` and `n` are the conversation's.
+                    .on_action(cx.listener(|this, _: &Accept, _, cx| {
+                        if this.tab == Tab::Overview && this.ai.items.is_empty() {
+                            return cx.propagate();
+                        }
+                        this.accept_suggestion(cx)
+                    }))
+                    .on_action(cx.listener(|this, _: &Dismiss, _, cx| {
+                        if this.tab == Tab::Overview && this.ai.items.is_empty() {
+                            return cx.propagate();
+                        }
+                        this.dismiss_suggestion(cx)
+                    }))
                     .on_action(
                         cx.listener(|this, _: &AcceptAll, _, cx| this.accept_all_suggestions(cx)),
                     )
@@ -761,7 +659,34 @@ impl Render for ReviewView {
                     })
                     .child(body),
             )
-            .children(composer)
+            .child(self.message_row(&skin))
             .child(self.footer(&skin))
+            .children(finish)
+    }
+}
+
+impl ReviewView {
+    /// The status row above the keys (the terminal's `status_line`): the call in flight, else what the view
+    /// said last.
+    fn message_row(&self, skin: &Skin) -> AnyElement {
+        let text = if self.calling {
+            Some(msg::SENDING.get().to_string())
+        } else {
+            self.message.clone()
+        };
+        div()
+            .id("review-message")
+            .debug_selector(|| "review-message".into())
+            .flex_none()
+            .h(zpx(20.0))
+            .px(zpx(15.0))
+            .flex()
+            .items_center()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_xs()
+            .text_color(skin.accent)
+            .children(text.map(|t| SharedString::from(crate::panels::item::cards::clean(&t))))
+            .into_any_element()
     }
 }

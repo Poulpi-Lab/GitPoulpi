@@ -71,8 +71,10 @@ impl ReviewView {
     }
 
     /// The session whose workspace instructions the run reads (set by the window that opened the view).
-    pub fn set_session(&mut self, session: &str) {
+    pub fn set_session(&mut self, session: &str, cx: &mut gpui_kit::Context<Self>) {
         self.ai_session = session.to_string();
+        let session = session.to_string();
+        self.conversation.update(cx, |v, _| v.set_session(session));
     }
 
     /// A test's stand-in for the model: gets the files the worker read, answers a draft.

@@ -386,8 +386,11 @@ fn a_refused_review_keeps_the_pending_comments(cx: &mut gpui_kit::TestAppContext
     key(cx, window, "f");
     type_composer(cx, window, &ws, "Summary");
     send(cx, window, &ws);
+    // The refusal stays in the Finish box (the terminal's `FinishDialog` message).
+    let v = view(cx, &ws);
     wait_until(cx, "the refusal", |cx| {
-        notice(cx).contains("the host said no")
+        v.read_with(cx, |v, cx| v.finish_status(cx))
+            .is_some_and(|(text, _)| text.contains("the host said no"))
     });
     assert_eq!(stored(&repo).comments.len(), 1, "nothing was lost");
     assert_eq!(pending_texts(cx, &ws).len(), 1);
@@ -778,4 +781,67 @@ fn the_footer_lists_the_keys_of_the_page_in_the_terminals_order(cx: &mut gpui_ki
     // The row is drawn at the bottom of the review.
     crate::gesture_common::settle(cx, window);
     assert!(crate::gesture_common::drawn(cx, window, "review-footer"));
+}
+
+/// The Overview's ✦ block is the terminal's: in a frame titled "Description and conversation", each
+/// suggestion's head in its severity's words with its own Accept / Edit / Dismiss at the right of that
+/// row. Dismiss clicked drops that suggestion only. Falsified: with the per-suggestion buttons gone, the
+/// click finds no `rv-sug-dismiss-1`.
+#[gpui_kit::test]
+fn the_overview_block_has_a_titled_frame_and_buttons_per_suggestion(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    use crate::gesture_common as g;
+    let host = Host::new();
+    let repo = repo();
+    let item = |line: u32, severity: &str, body: &str| AiItem {
+        path: "src/lib.rs".into(),
+        line,
+        severity: severity.into(),
+        body: body.into(),
+        anchored: true,
+        place: Some(AiPlace {
+            side: gitpoulpi_session::DraftSide::New,
+            line,
+            other_line: None,
+            start_line: None,
+        }),
+        prefix: String::new(),
+    };
+    let path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
+    let mut state = gitpoulpi_session::RepoState::load(&path).unwrap_or_default();
+    state.reviews.insert(
+        ReviewDraft::key("corp", "g/p", 1),
+        ReviewDraft {
+            ai: Some(AiDraft {
+                items: vec![item(1, "issue", "one"), item(3, "warning", "three")],
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+    );
+    state.save(&path).unwrap();
+    let (window, _ws) = open_review_on_overview(cx, &host, &repo);
+    g::settle(cx, window);
+    g::assert_title_notched(cx, window, "rv-overview-title");
+    let head = g::bounds(cx, window, "rv-sug-head-0");
+    let accept = g::bounds(cx, window, "rv-sug-accept-0");
+    assert!(
+        accept.top() <= head.center().y && head.center().y <= accept.bottom(),
+        "Accept {accept:?} on the head row {head:?}"
+    );
+    for b in ["rv-sug-edit-0", "rv-sug-dismiss-0", "rv-sug-accept-1"] {
+        assert!(g::drawn(cx, window, b), "{b}");
+    }
+    let at = g::centre(cx, window, "rv-sug-dismiss-1");
+    g::click_at(cx, window, at, Default::default());
+    g::settle(cx, window);
+    let left: Vec<String> = stored(&repo)
+        .ai
+        .unwrap()
+        .items
+        .iter()
+        .map(|i| i.body.clone())
+        .collect();
+    assert_eq!(left, ["one"]);
 }

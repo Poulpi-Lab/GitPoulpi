@@ -222,6 +222,15 @@ fn a_remote_command_asks_which_remote_first(cx: &mut TestAppContext) {
     let (title, labels) = menu.read_with(cx, |m, _| (m.title().map(str::to_string), m.labels()));
     assert_eq!(title.as_deref(), Some("Copy the name of which remote?"));
     assert_eq!(labels, vec!["origin  (default)".to_string()]);
+    // At the Push button (the terminal UI's `push_anchor`): above it, its left edge on the button's.
+    draw(cx, window);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let push = v.debug_bounds("tb-push").expect("the Push button");
+    let row = v.debug_bounds("ref-menu-row-0").expect("the chooser's row");
+    assert!(
+        row.bottom() <= push.top() && (row.left() - push.left()).abs() < gpui_kit::px(16.0),
+        "the chooser opens at the Push button: {row:?} / {push:?}"
+    );
     press(cx, window, "enter");
     assert!(ws.read_with(cx, |ws, _| ws.ref_menu().is_none()));
     assert_eq!(status_text(cx), "copied remote name (origin)");

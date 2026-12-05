@@ -683,10 +683,7 @@ impl LinkHost for DesktopHost {
                 // The status line's wording, as the terminal UI's `report_failure` makes it: the
                 // operation's title and the one-line reason (a refusal keeps the link's own line).
                 if is_failure(error) {
-                    let mut title = gitpoulpi_link::friendly::title_for(action);
-                    if title == gitpoulpi_i18n::msg::git_error::TITLE_OTHER.get() {
-                        title = gitpoulpi_i18n::msg::activity_log::failed_title(&context.label);
-                    }
+                    let title = failure_title(action, &context);
                     let reason = failure
                         .summary
                         .clone()

@@ -61,7 +61,7 @@ fn at_1000_by_700_the_log_gives_up_the_ref_column_and_keeps_the_graph(cx: &mut T
     resize(cx, &mut win, 1000.0, 700.0);
     let layout = win
         .ws
-        .read_with(&mut win.v, |ws, cx| ws.log.read(cx).column_layout());
+        .read_with(&win.v, |ws, cx| ws.log.read(cx).column_layout());
     assert_eq!(layout.ref_w, 0.0, "Ref is given up: {layout:?}");
     assert!(layout.graph_w > 0.0, "the graph stays: {layout:?}");
     assert!(on_screen(&mut win, "log-graph-1"), "the graph is drawn");

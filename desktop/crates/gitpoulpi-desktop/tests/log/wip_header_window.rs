@@ -16,6 +16,6 @@ fn a_detached_head_reads_on_detached_in_the_wip_header(cx: &mut TestAppContext) 
     click_at(cx, &mut win, wip, NO_MODS);
     let title = win
         .ws
-        .read_with(&mut win.v, |ws, cx| ws.right.read(cx).wip_title());
+        .read_with(&win.v, |ws, cx| ws.right.read(cx).wip_title());
     assert_eq!(title, "1 file change on (detached)");
 }

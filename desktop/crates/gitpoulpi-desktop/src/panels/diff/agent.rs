@@ -59,7 +59,8 @@ impl DiffPane {
     /// This pane's layout (not the saved preference).
     pub fn agent_set_split(&mut self, split: bool, cx: &mut Context<Self>) {
         if self.opts.split != split {
-            self.toggle_layout(cx);
+            self.opts.split = split;
+            self.rebuild(cx);
         }
     }
 

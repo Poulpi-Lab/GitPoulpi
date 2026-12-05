@@ -274,8 +274,8 @@ impl ReviewView {
             },
             cx,
         );
-        let diff = cx.new(|cx| DiffPane::new(window, cx));
-        let commit_diff = cx.new(|cx| DiffPane::new(window, cx));
+        let diff = cx.new(|cx| DiffPane::new(window, cx).keeping_choices_to_itself());
+        let commit_diff = cx.new(|cx| DiffPane::new(window, cx).keeping_choices_to_itself());
         let subs = vec![
             cx.subscribe_in(
                 &composer,

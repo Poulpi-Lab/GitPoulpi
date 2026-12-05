@@ -223,6 +223,9 @@ pub struct DiffPane {
     /// Inside the File History, the pane still carries its path and a close cross over it, as the
     /// terminal UI's diff frame does there (`set_history_title`).
     history_title: bool,
+    /// The bar's toggles are saved in `desktop.toml` (the window's diff); a pane of its own (the review's,
+    /// the safety list's) keeps them to itself, as the terminal UI's review keeps its own `diff_opts`.
+    keeps_choices: bool,
     /// Rows after the file's last row, supplied by the host (the review's notes that have no line:
     /// the terminal draws them in the diff's own row list, after the hunks).
     trailer: Option<Trailer>,
@@ -279,6 +282,7 @@ impl DiffPane {
             focus: cx.focus_handle(),
             embedded: false,
             history_title: false,
+            keeps_choices: true,
             trailer: None,
             inline: None,
             inline_at: Vec::new(),
@@ -398,6 +402,12 @@ impl DiffPane {
             }
             cx.notify();
         }
+    }
+
+    /// A pane of its own (not the window's diff): its toggles are not saved.
+    pub fn keeping_choices_to_itself(mut self) -> Self {
+        self.keeps_choices = false;
+        self
     }
 
     /// Inside the File History: the path and the close cross stay over the diff.
@@ -540,6 +550,9 @@ impl DiffPane {
         let mut at = self.hscroll.offset();
         at.x = px(0.0);
         self.hscroll.set_offset(at);
+        if !self.keeps_choices {
+            return;
+        }
         cx.defer(move |cx| {
             let _ = crate::prefs::PrefsStore::set_setting(cx, &format!("desktop.{key}"), &value);
         });

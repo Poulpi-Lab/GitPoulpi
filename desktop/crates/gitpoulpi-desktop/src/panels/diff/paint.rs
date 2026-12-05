@@ -298,11 +298,38 @@ impl Paint {
         } else {
             // One line per row: the text slides under a fixed frame by the sideways scroll, the gutter and the
             // marker stay.
-            let sx = self.frame.map_or(0.0, |(_, sx)| sx);
+            let (view_w, sx) = self.frame.unwrap_or((0.0, 0.0));
             let shifted = h_flex()
                 .flex_none()
                 .ml(px(-sx))
                 .child(text.flex_none().whitespace_nowrap());
+            // A line that goes on past the edge ends in `…` there, as the terminal UI's does.
+            let half_w = if split { (view_w - 1.0) / 2.0 } else { view_w };
+            let column = half_w - gutter_w.unwrap_or(0.0) - self.cw;
+            let chars = self
+                .rows
+                .code_text(ix, half)
+                .map_or(0, |t| t.chars().count());
+            let cut = view_w > 0.0 && chars as f32 * self.cw > column + sx + 0.5;
+            let ellipsis = cut.then(|| {
+                let fg = pieces(&spans[1..])
+                    .last()
+                    .map_or(self.colors.text, |p| p.fg);
+                let behind = if banded {
+                    self.skin.selection
+                } else {
+                    bg.unwrap_or(self.skin.bg)
+                };
+                div()
+                    .debug_selector(move || format!("dcut-{ix}-{half}"))
+                    .absolute()
+                    .top_0()
+                    .right_0()
+                    .w(px(self.cw))
+                    .bg(behind)
+                    .text_color(fg)
+                    .child("\u{2026}")
+            });
             h_flex()
                 .items_start()
                 .min_w_0()
@@ -311,10 +338,12 @@ impl Paint {
                 .child(marker.when(!split, |d| d.when_some(bg, |d, bg| d.bg(bg))))
                 .child(
                     h_flex()
+                        .relative()
                         .flex_1()
                         .min_w_0()
                         .overflow_hidden()
-                        .child(shifted.when(!split, |d| d.when_some(bg, |d, bg| d.bg(bg)))),
+                        .child(shifted.when(!split, |d| d.when_some(bg, |d, bg| d.bg(bg))))
+                        .children(ellipsis),
                 )
         };
         h_flex()

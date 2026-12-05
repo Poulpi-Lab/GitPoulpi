@@ -415,8 +415,14 @@ pub struct FormView {
     /// A field hidden behind the extra button, with its Run and Hide buttons (the worktree form's AI
     /// "describe" box, the terminal's `ai_open`).
     hidden_box: Option<HiddenBox>,
+    /// The form is drawn inside a page (the Integrations page's connect form), not in a dialog: closing it
+    /// (Esc, Cancel, a submit) runs this instead of closing a dialog.
+    inline_close: Option<InlineClose>,
     _subs: Vec<Subscription>,
 }
+
+/// What closes an inline form (see [`inline`]).
+type InlineClose = Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// A multi-line field the extra button shows and hides, with a Run (or Stop) and a Hide button and a status
 /// line under it (`worktree_dialog` of the terminal UI).
@@ -667,6 +673,7 @@ impl FormView {
             #[cfg(feature = "ai")]
             write: None,
             hidden_box: None,
+            inline_close: None,
             _subs: subs,
         }
     }
@@ -1198,7 +1205,7 @@ impl FormView {
             return;
         };
         self.dismiss_write(cx);
-        window.close_dialog(cx);
+        self.close(window, cx);
         // After the dialog is gone: the answer may open another one.
         window.defer(cx, move |window, cx| done(values, window, cx));
     }
@@ -1206,7 +1213,20 @@ impl FormView {
     fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.on_submit = None;
         self.dismiss_write(cx);
-        window.close_dialog(cx);
+        self.close(window, cx);
+    }
+
+    /// Closes the dialog, or, for a form drawn inside a page, tells the page.
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match self.inline_close.clone() {
+            Some(close) => window.defer(cx, move |window, cx| close(window, cx)),
+            None => window.close_dialog(cx),
+        }
+    }
+
+    /// The form is drawn inside a page, not in a dialog.
+    pub fn is_inline(&self) -> bool {
+        self.inline_close.is_some()
     }
 
     /// Whether a text field holds something the user typed (it differs from what the form opened with).
@@ -1271,7 +1291,7 @@ impl FormView {
     /// Cancel, and Escape in a combo's box: the dismiss rule, then close.
     fn request_cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.try_dismiss(window, cx) {
-            window.close_dialog(cx);
+            self.close(window, cx);
         }
     }
 }
@@ -1683,6 +1703,15 @@ impl Render for FormView {
                         cx.stop_propagation();
                     }
                 }
+                // Esc in a form drawn inside a page: Cancel (a dialog's Esc is the dialog's own).
+                if ks.key == "escape" && !ks.modifiers.modified() {
+                    if let Some(form) = me_keys.upgrade() {
+                        if form.read(cx).is_inline() {
+                            form.update(cx, |f, cx| f.request_cancel(window, cx));
+                            cx.stop_propagation();
+                        }
+                    }
+                }
                 // `Ctrl+U`: empties the field that has the keyboard (the terminal UI's "clear field").
                 if ks.modifiers.control && ks.key == "u" {
                     if let Some(form) = me_keys.upgrade() {
@@ -1908,6 +1937,33 @@ pub fn open(
             .p_0()
             .movable("form", view.clone(), window, cx)
     });
+    let focus = view.clone();
+    window.defer(cx, move |window, cx| {
+        let handle = focus.read(cx).focus_handle(cx);
+        handle.focus(window, cx);
+    });
+    view
+}
+
+/// A form drawn inside a page rather than in a dialog (the terminal UI's Integrations page shows its
+/// connect form in the detail pane): `on_close` runs when it closes (Esc, Cancel, or after `on_submit`),
+/// and the page stops drawing it. The first field has the keyboard.
+pub fn inline(
+    window: &mut Window,
+    cx: &mut App,
+    spec: FormSpec,
+    validate: impl Fn(&Values) -> Result<(), String> + 'static,
+    on_submit: impl FnOnce(Values, &mut Window, &mut App) + 'static,
+    on_close: impl Fn(&mut Window, &mut App) + 'static,
+) -> Entity<FormView> {
+    let view = cx.new(|cx| {
+        let mut form = FormView::new(spec, Rc::new(validate), Box::new(on_submit), window, cx);
+        form.inline_close = Some(Rc::new(on_close));
+        form
+    });
+    // It is the open form (the tests and the commands that act on it find it), for as long as the page
+    // holds it.
+    cx.set_global(Open(view.downgrade()));
     let focus = view.clone();
     window.defer(cx, move |window, cx| {
         let handle = focus.read(cx).focus_handle(cx);

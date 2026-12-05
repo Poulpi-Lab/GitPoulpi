@@ -30,7 +30,7 @@ pub fn may_close(window: &mut Window, cx: &mut App) -> bool {
                 Choice::new(screen::CANCEL.get()),
             ],
             hint: String::new(),
-            highlight_first: false,
+            highlight_first: true,
             yes_no_keys: false,
         },
         move |ix, cx| {

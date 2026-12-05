@@ -234,12 +234,12 @@ fn connect_check_disconnect_and_remove_keep_the_token_in_the_store(cx: &mut Test
     assert!(cx
         .update_window(window, |_, w, cx| w.has_active_dialog(cx))
         .unwrap());
-    press(cx, window, "1");
+    press(cx, window, "enter");
     assert_eq!(config(&paths).integrations.len(), 1, "Keep leaves it");
     on_view(cx, window, |v, w, cx| {
         v.integration_op(IntOp::Remove, w, cx)
     });
-    press(cx, window, "2");
+    press(cx, window, "right enter");
     assert!(config(&paths).integrations.is_empty(), "Remove deletes it");
 
     // ---- Every row of the page that holds a button is a real control.

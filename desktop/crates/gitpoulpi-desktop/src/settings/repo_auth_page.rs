@@ -519,7 +519,7 @@ impl SettingsView {
             hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT
                 .get()
                 .to_string(),
-            highlight_first: false,
+            highlight_first: true,
             yes_no_keys: false,
         };
         let me = cx.entity().downgrade();
@@ -606,7 +606,7 @@ impl SettingsView {
                 Choice::destructive(t::ANSWER_SAVE.get()),
             ],
             hint: t::CONFIRM_HINT.get().to_string(),
-            highlight_first: false,
+            highlight_first: true,
             yes_no_keys: false,
         };
         let me = cx.entity().downgrade();

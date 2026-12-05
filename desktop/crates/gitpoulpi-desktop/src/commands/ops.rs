@@ -282,7 +282,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
         C::ToggleHelp => Op::Keybindings,
         C::ToggleRefsPaneCollapsed => Op::ToggleRefsPane,
         C::ToggleStatusPaneCollapsed => Op::ToggleStatusPane,
-        C::ChangeTheme | C::Theme => Op::ChangeTheme,
+        C::ChangeTheme => Op::ChangeTheme,
         C::ChangeLanguage => Op::ChangeLanguage,
         C::ChangeGraphColorTheme => Op::ChangeGraphColors,
         C::FocusRefs => Op::FocusRefs,

@@ -118,6 +118,9 @@ pub struct SettingsView {
     pub(super) scroll: ScrollHandle,
     pub(super) focus: FocusHandle,
     seen_epoch: u64,
+    /// The Integrations page's connect form, drawn in the detail pane while it is open (the terminal
+    /// UI's `Mode::Form`).
+    pub(super) int_form: Option<Entity<crate::form_dialog::FormView>>,
     /// The pages were rebuilt since the text inputs were last matched to them.
     pub(super) inputs_stale: bool,
     _subs: Vec<Subscription>,
@@ -171,7 +174,13 @@ impl SettingsView {
             host: super::host_page::HostJobs::default(),
             bindings: Vec::new(),
             page: first,
-            zone: Zone::Rows,
+            // As the terminal UI (`PrefFocus::Sections`): Settings opens with the keyboard on the page
+            // list; opened on a named page (a command, a jump), on that page's rows.
+            zone: if page.is_some() {
+                Zone::Rows
+            } else {
+                Zone::Sections
+            },
             list_tabs: cx
                 .try_global::<LastTabs>()
                 .map(|t| t.0.clone())
@@ -204,6 +213,7 @@ impl SettingsView {
             scroll: ScrollHandle::new(),
             focus: cx.focus_handle(),
             seen_epoch: PrefsStore::get(cx).epoch(),
+            int_form: None,
             inputs_stale: false,
             _subs: subs,
             input_subs: Vec::new(),
@@ -729,7 +739,7 @@ impl SettingsView {
     fn query_changed(&mut self, cx: &mut Context<Self>) {
         self.query = self.search.read(cx).value().to_string();
         self.open_popup(cx);
-        self.refresh_popup();
+        self.refresh_popup(cx);
         cx.notify();
     }
 
@@ -803,12 +813,13 @@ impl SettingsView {
                         } else {
                             None
                         };
-                        wanted.push((key.clone(), text, area));
+                        let empty = empty_text(&item.row);
+                        wanted.push((key.clone(), text, area, empty));
                     }
                 }
             }
         }
-        for (key, text, area) in wanted {
+        for (key, text, area, empty) in wanted {
             if let Some((rows, placeholder)) = area {
                 self.sync_area(key, text, rows, placeholder, window, cx);
                 continue;
@@ -822,7 +833,7 @@ impl SettingsView {
                 }
                 None => {
                     let input = cx.new(|cx| {
-                        let mut s = InputState::new(window, cx);
+                        let mut s = InputState::new(window, cx).placeholder(empty);
                         s.set_value(text, window, cx);
                         s
                     });
@@ -860,9 +871,13 @@ impl SettingsView {
             }
             return;
         }
+        // One line while short, growing with the text up to `rows` (the terminal UI's preview is one
+        // line when empty, the text up to its `area_lines` maximum otherwise); the Namespaces box keeps
+        // its fixed height.
+        let least = if rows == GENERIC_AREA_ROWS { 1 } else { rows };
         let area = cx.new(|cx| {
             let mut s = TextareaState::new(window, cx)
-                .auto_grow(rows, rows)
+                .auto_grow(least, rows)
                 .placeholder(placeholder);
             s.set_value(text, window, cx);
             s
@@ -1070,9 +1085,9 @@ pub(super) type DropdownAnchors = std::rc::Rc<
     std::cell::RefCell<HashMap<String, (gpui_kit::Bounds<gpui_kit::Pixels>, gpui_kit::Pixels)>>,
 >;
 
-/// A typed row: its key, its text, and for a several-line row the rows of its text area and what it says
-/// when empty.
-type Wanted = (String, String, Option<(usize, String)>);
+/// A typed row: its key, its text, for a several-line row the rows of its text area and what it says
+/// when empty, and what a one-line box says when empty ("(not set)").
+type Wanted = (String, String, Option<(usize, String)>, String);
 
 /// Visible rows of the Namespaces text area (the terminal's `NS_ROWS`,
 /// `crates/gitpoulpi-tui/src/integrations_page/radar.rs`).
@@ -1115,6 +1130,22 @@ pub fn is_secret_row(item: &Item) -> bool {
     )
 }
 
+/// What an empty typed row says, as the terminal UI's value does: a list's entry for "nothing" (`own
+/// (default)`, `None (at the root)`), else "(not set)".
+pub fn empty_text(row: &gitpoulpi_app::settings::Row) -> String {
+    if let Some(text) = &row.placeholder {
+        return text.clone();
+    }
+    match &row.control {
+        Control::Combo { options, .. } => options
+            .iter()
+            .find(|(_, v)| v.is_empty())
+            .map(|(label, _)| label.clone()),
+        _ => None,
+    }
+    .unwrap_or_else(|| screen::NOT_SET.get().to_string())
+}
+
 /// The text a typed row holds now, `None` for a row that is not typed into.
 pub fn typed_text(control: &Control) -> Option<String> {
     match control {
@@ -1140,7 +1171,10 @@ impl Focusable for SettingsView {
 pub fn open(page: Option<Page>, window: &mut Window, cx: &mut App) -> Entity<SettingsView> {
     if let Some(view) = current(cx) {
         if let Some(p) = page {
-            view.update(cx, |v, cx| v.set_page(p, window, cx));
+            view.update(cx, |v, cx| {
+                v.set_page(p, window, cx);
+                v.zone = Zone::Rows;
+            });
         }
         return view;
     }

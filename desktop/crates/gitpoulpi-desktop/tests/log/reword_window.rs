@@ -172,12 +172,23 @@ fn a_commit_another_branch_holds_asks_what_to_do_and_cancel_changes_nothing(
         })
     });
     let labels = labels.expect("the question is open");
-    assert!(labels[0].contains("side"), "{labels:?}");
+    // The terminal UI's guide: each answer carries its key, the branch a digit, Cancel its letter.
+    assert!(
+        labels[0].contains("side") && labels[0].ends_with("(1)"),
+        "{labels:?}"
+    );
     assert_eq!(
         labels.last().unwrap(),
-        gitpoulpi_i18n::msg::dialog::CANCEL.get()
+        &format!("{} (C)", gitpoulpi_i18n::msg::dialog::CANCEL.get())
     );
-    answer(cx, window, labels.len() - 1);
+    let title = cx.update(|cx| dialogs::current(cx).map(|d| d.read(cx).spec().title.clone()));
+    assert_eq!(
+        title.as_deref(),
+        Some(gitpoulpi_i18n::msg::edit_off_branch::TITLE.get())
+    );
+    // `c` cancels, as in the terminal UI.
+    press(cx, window, "c");
+    assert!(!dialog_open(cx, window));
     assert_eq!(oid_of_head(&repo), head);
     assert_eq!(repo.git(&["branch", "--show-current"]).trim(), main);
 

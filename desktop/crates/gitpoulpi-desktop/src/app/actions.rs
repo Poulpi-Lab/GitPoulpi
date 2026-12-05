@@ -110,9 +110,16 @@ pub fn restore_lane_theme(cx: &mut App) {
 
 /// Switches to a theme and remembers the choice.
 pub fn set_theme(slug: &str, cx: &mut App) {
-    let spec = theme::find_preset(slug);
+    // `system` is stored as such and follows the desktop's appearance.
+    let system = gitpoulpi_config::theme::canonical_slug(slug) == gitpoulpi_config::THEME_SYSTEM;
+    let spec = theme::find_preset(&PrefsStore::get(cx).resolve_theme(slug));
     theme::apply(&spec, cx);
-    PrefsStore::set_theme(cx, &spec.slug);
+    let stored = if system {
+        gitpoulpi_config::THEME_SYSTEM
+    } else {
+        spec.slug.as_str()
+    };
+    PrefsStore::set_theme(cx, stored);
     PrefsStore::touch(cx);
 }
 

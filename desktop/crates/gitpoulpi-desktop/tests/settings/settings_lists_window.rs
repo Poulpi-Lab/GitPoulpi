@@ -156,12 +156,12 @@ fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
     assert!(cx
         .update_window(window, |_, w, cx| w.has_active_dialog(cx))
         .unwrap());
-    press(cx, window, "1");
+    press(cx, window, "enter");
     assert_eq!(config(&paths).profiles.len(), 3, "Cancel keeps it");
     on_view(cx, window, |v, w, cx| {
         v.list_command(ListCmd::Remove, w, cx)
     });
-    press(cx, window, "2");
+    press(cx, window, "right enter");
     assert_eq!(config(&paths).profiles.len(), 2, "the answer removes it");
 
     // ---- The active profile choice writes the id, not the label.

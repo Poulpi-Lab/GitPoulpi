@@ -74,8 +74,23 @@ pub fn host_item(
         .unwrap_or_default();
     match key {
         "installation.info" => {
+            // The terminal UI's line and help: the kind, the folder (cut in the middle when narrow) and
+            // the environment, then what the row means and the folder in full. A stand-in identity (a
+            // test, a configuration folder of its own) has no folder: the running program's is shown.
             let id = store.identity();
-            row.control = Control::Info(t::installation_info(id.kind.as_str(), &id.root, &eff.env));
+            let root = if id.root.is_empty() {
+                installation::current().identity.root.clone()
+            } else {
+                id.root.clone()
+            };
+            row.control = Control::Info(t::installation_info(id.kind.as_str(), &root, &eff.env));
+            row = row
+                .with_help(&format!(
+                    "{} {}",
+                    t::INSTALLATION_HELP.get(),
+                    t::installation_folder(&root)
+                ))
+                .with_ellipsis_of(&root);
         }
         "installation.name" => {
             row.control = Control::Text(eff.name);
@@ -83,7 +98,9 @@ pub fn host_item(
                 row = row.coming(t::NAME_PRIMARY.get());
             }
         }
-        "installation.name_with_version" => row.control = Control::Toggle(eff.name_with_version),
+        "installation.name_with_version" => {
+            row.control = Control::Toggle(eff.name_with_version);
+        }
         "installation.env" => {
             let mut options = vec![(t::ENV_OWN.get().to_string(), String::new())];
             for (_, other) in others(store) {
@@ -111,6 +128,9 @@ pub fn host_item(
                 value: entry.folder_menu_submenu.trim().to_string(),
                 custom: true,
             };
+            if cfg!(target_os = "macos") {
+                row = row.coming(t::SUBMENU_UNAVAILABLE.get());
+            }
         }
         "installation.logo_color" => {
             row.control = Control::Combo {
@@ -132,7 +152,6 @@ pub fn host_item(
         }
         "installation.primary" => {
             row.control = Control::Toggle(eff.primary);
-            row = row.with_help(t::PRIMARY_HELP.get());
         }
         "installation.command_alias" | "installation.command_alias_add" => {
             let add = key.ends_with("_add");

@@ -394,3 +394,31 @@ fn a_confirm_that_discards_nothing_carries_no_discard_key_line(cx: &mut TestAppC
     assert_eq!(confirm_hint(cx), "");
     answer(cx, window, 1);
 }
+
+/// "Remotes of main": the whole table shows, its State column ("in sync") included, and the four buttons
+/// sit on one row, as the terminal UI's dialog (the State column was cut at the form's usual width).
+#[gpui_kit::test]
+fn the_remotes_dialog_shows_its_state_column_and_its_buttons_on_one_row(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    select(cx, &ws, local("main"));
+    run(cx, window, "palette.set_upstream");
+    wait_until(cx, "the dialog", |cx| dialog_open(cx, window));
+    wait_until(cx, "the remotes", |cx| {
+        gesture_common::drawn(cx, window, "remotes-row-0")
+    });
+    frames(cx, window, 3);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let row = v.debug_bounds("remotes-row-0").expect("the row");
+    let state = v.debug_bounds("remotes-state-0").expect("the State cell");
+    assert!(
+        state.size.width >= gpui_kit::px(90.0) && state.right() <= row.right() + gpui_kit::px(1.0),
+        "the State cell has room inside the row: {state:?} in {row:?}"
+    );
+    let submit = v.debug_bounds("form-submit").expect("Apply");
+    let cancel = v.debug_bounds("form-cancel").expect("Cancel");
+    assert_eq!(
+        submit.origin.y, cancel.origin.y,
+        "Apply on the same row as Cancel and the other buttons"
+    );
+}

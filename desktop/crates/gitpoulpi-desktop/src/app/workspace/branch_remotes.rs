@@ -32,6 +32,9 @@ use crate::form_dialog::{self, ComboOption, Field, FormSpec};
 use crate::theme::Skin;
 use crate::zoom::zpx;
 
+/// The branch remotes dialog's width.
+pub const REMOTES_DIALOG_WIDTH: f32 = 640.0;
+
 /// One remote of the branch.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
@@ -337,21 +340,32 @@ impl Model {
     }
 }
 
-/// The state cell of a row: its text and whether it is a warning.
-pub fn state_cell(row: &Row) -> (String, bool) {
+/// What the colour of a state cell says, as the terminal UI's `state_cell`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StateTone {
+    Muted,
+    Success,
+    Warning,
+    Danger,
+}
+
+/// The state cell of a row: its text and its tone (in sync green, ahead or behind amber, diverged or
+/// unrelated red, the terminal UI's colours).
+pub fn state_cell(row: &Row) -> (String, StateTone) {
     let relation = match row.relation {
         Some(r) if !row.gone => r,
-        _ => return (m::STATE_NONE.get().to_string(), false),
+        _ => return (m::STATE_NONE.get().to_string(), StateTone::Muted),
     };
     match relation {
-        RemoteRelation::UpToDate => (m::STATE_IN_SYNC.get().to_string(), false),
-        RemoteRelation::LocalAhead(n) => (format!("\u{2191}{n}"), true),
-        RemoteRelation::RemoteAhead(n) => (format!("\u{2193}{n}"), true),
-        RemoteRelation::Diverged { ahead, behind } => {
-            (format!("\u{2191}{ahead} \u{2193}{behind}"), true)
-        }
-        RemoteRelation::Absent => (m::STATE_NEW.get().to_string(), false),
-        RemoteRelation::Unrelated => (m::STATE_UNRELATED.get().to_string(), true),
+        RemoteRelation::UpToDate => (m::STATE_IN_SYNC.get().to_string(), StateTone::Success),
+        RemoteRelation::LocalAhead(n) => (format!("\u{2191}{n}"), StateTone::Warning),
+        RemoteRelation::RemoteAhead(n) => (format!("\u{2193}{n}"), StateTone::Warning),
+        RemoteRelation::Diverged { ahead, behind } => (
+            format!("\u{2191}{ahead} \u{2193}{behind}"),
+            StateTone::Danger,
+        ),
+        RemoteRelation::Absent => (m::STATE_NEW.get().to_string(), StateTone::Muted),
+        RemoteRelation::Unrelated => (m::STATE_UNRELATED.get().to_string(), StateTone::Danger),
     }
 }
 
@@ -460,7 +474,13 @@ impl Render for RemotesTable {
                 );
                 for (ix, row) in model.rows.iter().enumerate() {
                     let primary = model.is_primary(row);
-                    let (state, warn) = state_cell(row);
+                    let (state, tone) = state_cell(row);
+                    let state_color = match tone {
+                        StateTone::Muted => skin.muted,
+                        StateTone::Success => skin.success,
+                        StateTone::Warning => skin.warning,
+                        StateTone::Danger => skin.danger,
+                    };
                     let me_row = me.clone();
                     let (me_push, me_pull, me_remove) = (me.clone(), me.clone(), me.clone());
                     let selected = ix == model.cursor;
@@ -547,9 +567,10 @@ impl Render for RemotesTable {
                             })
                             .child(
                                 div()
+                                    .debug_selector(move || format!("remotes-state-{ix}"))
                                     .flex_1()
                                     .text_xs()
-                                    .text_color(if warn { skin.warning } else { skin.muted })
+                                    .text_color(state_color)
                                     .when(!row.gone, |d| d.child(state.clone()))
                                     .when(row.gone, |d| {
                                         d.child(
@@ -694,7 +715,9 @@ impl Workspace {
                 Ok(())
             }
         };
-        let form = form_dialog::open(window, cx, spec, check, {
+        // Wide enough for the whole table (the State column was cut at the form's usual width) and the
+        // four buttons on one row, as the terminal UI's dialog.
+        let form = form_dialog::open_sized(window, cx, spec, REMOTES_DIALOG_WIDTH, check, {
             let model = model.clone();
             let branch = branch.clone();
             move |v, _, cx| {

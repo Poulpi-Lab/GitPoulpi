@@ -39,6 +39,7 @@ mod narrow_window_window;
 mod optimistic_refs_window;
 mod rebase_view_window;
 mod rebase_window;
+mod repo_sequences_strip_window;
 mod reword_window;
 mod rewrite_analysis_window;
 mod rewrite_purge_window;

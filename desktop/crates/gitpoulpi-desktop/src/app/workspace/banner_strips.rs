@@ -1,7 +1,8 @@
 //! The banner strips over the Log, as the terminal UI draws them: one row on the Log's top border row, a
 //! second one on its bottom border row (a third has no room and is not drawn). In the terminal UI's order:
 //! the operation (merge, cherry-pick, revert, rebase or `git am`), the running sequence, the pending
-//! auto-stash, the stale index lock, then the proactive conflict badge. Every strip is one painter: the
+//! auto-stash, the stale index lock, the proactive conflict badge, then the notice of the repository's own
+//! sequences nobody trusted yet (a question, so it only takes a row the others left free). Every strip is one painter: the
 //! theme's banner fill, the warning-coloured words that give way to an ellipsis, and the buttons on the
 //! right (the destructive one in the banner's danger fill, a hover in the button hover fill).
 //!
@@ -42,6 +43,8 @@ pub(in crate::app) enum StripAct {
     Banner(BannerButton),
     Stuck(StuckOp),
     Badge,
+    /// Review, Trust or Ignore of the repository's own sequences: the palette commands' twins.
+    RepoSequences(crate::commands::sequence_ops::SequenceOp),
 }
 
 pub(in crate::app) struct StripBtn {
@@ -192,12 +195,54 @@ impl Workspace {
         })
     }
 
+    /// The repository defines sequences nobody trusted yet (or that changed since): Review, Trust, Ignore.
+    fn repo_sequences_strip(&self) -> Option<Strip> {
+        use crate::commands::sequence_ops::SequenceOp as Op;
+        use gitpoulpi_i18n::msg::sequence_run as m;
+        let notice = crate::sequence_run::repo::notice()?;
+        let button = |id, label: &str, op| StripBtn {
+            id,
+            label: label.to_string(),
+            danger: false,
+            act: StripAct::RepoSequences(op),
+        };
+        Some(Strip {
+            id: "repo-sequences",
+            texts: vec![format!(
+                "\u{25b6} {}",
+                crate::sequence_run::repo::notice_text(&notice)
+            )],
+            buttons: vec![
+                button(
+                    "repo-sequences-review",
+                    m::REPO_BUTTON_REVIEW.get(),
+                    Op::RepoReview,
+                ),
+                button(
+                    "repo-sequences-trust",
+                    m::REPO_BUTTON_TRUST.get(),
+                    Op::RepoTrust,
+                ),
+                button(
+                    "repo-sequences-ignore",
+                    m::REPO_BUTTON_IGNORE.get(),
+                    Op::RepoIgnore,
+                ),
+            ],
+        })
+    }
+
     /// A click on a strip button.
     fn strip_click(&mut self, act: StripAct, window: &mut Window, cx: &mut Context<Self>) {
         match act {
             StripAct::Banner(b) => self.banner_click(b, window, cx),
             StripAct::Stuck(op) => self.run_stuck_op(op, window, cx),
             StripAct::Badge => self.show_predicted_conflicts(cx),
+            // Run after this update: the review opens a dialog and the answers rebuild the keymap.
+            StripAct::RepoSequences(op) => window.defer(cx, move |window, cx| {
+                crate::commands::sequence_ops::run(op, window, cx);
+                cx.refresh_windows();
+            }),
         }
     }
 
@@ -217,6 +262,9 @@ impl Workspace {
             strips.push(self.paint_strip(s, window, cx));
         }
         if let Some(s) = self.badge_strip(cx) {
+            strips.push(self.paint_strip(s, window, cx));
+        }
+        if let Some(s) = self.repo_sequences_strip() {
             strips.push(self.paint_strip(s, window, cx));
         }
         if strips.is_empty() {

@@ -44,7 +44,10 @@ pub fn init(cx: &mut App) {
 pub const CONTEXT: &str = "GpMenuLog";
 
 /// The Log and the commit a row's command acts on (see `CommitMenu::acting`).
-type Acting = (gpui_kit::WeakEntity<super::LogPanel>, gitpoulpi_core::domain::Oid);
+type Acting = (
+    gpui_kit::WeakEntity<super::LogPanel>,
+    gitpoulpi_core::domain::Oid,
+);
 
 /// The menu closed itself (a row ran, Esc, the close control, a click away).
 pub struct Closed;

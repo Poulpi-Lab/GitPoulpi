@@ -630,7 +630,11 @@ impl RadarView {
             .cursor_pointer()
             .whitespace_nowrap()
             .tooltip(move |window, cx| {
-                gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+                crate::util::tip::guard(
+                    gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx),
+                    window,
+                    cx,
+                )
             })
             .child(SharedString::from(text))
             .on_click(cx.listener(move |this, _, window, cx| {
@@ -660,7 +664,11 @@ impl RadarView {
             .truncate();
         if cut {
             el = el.tooltip(move |window, cx| {
-                gpui_kit::component::tooltip::Tooltip::new(full.clone()).build(window, cx)
+                crate::util::tip::guard(
+                    gpui_kit::component::tooltip::Tooltip::new(full.clone()).build(window, cx),
+                    window,
+                    cx,
+                )
             });
         }
         el.child(SharedString::from(text))
@@ -780,8 +788,12 @@ impl RadarView {
                         .id(("radar-status", ix))
                         .debug_selector(move || format!("radar-status-{ix}"))
                         .tooltip(move |window, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(tip.clone())
-                                .build(window, cx)
+                            crate::util::tip::guard(
+                                gpui_kit::component::tooltip::Tooltip::new(tip.clone())
+                                    .build(window, cx),
+                                window,
+                                cx,
+                            )
                         })
                         .child(div().text_color(color).child(glyph))
                         .when(item.has_conflicts == Some(true), |d| {
@@ -811,7 +823,12 @@ impl RadarView {
             .truncate();
         if cut_title {
             title_el = title_el.tooltip(move |window, cx| {
-                gpui_kit::component::tooltip::Tooltip::new(full_title.clone()).build(window, cx)
+                crate::util::tip::guard(
+                    gpui_kit::component::tooltip::Tooltip::new(full_title.clone())
+                        .build(window, cx),
+                    window,
+                    cx,
+                )
             });
         }
         row = row.child(title_el.child(SharedString::from(title.clone())));

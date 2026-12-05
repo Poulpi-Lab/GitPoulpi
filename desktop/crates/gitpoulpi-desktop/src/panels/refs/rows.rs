@@ -271,7 +271,7 @@ impl RefsPanel {
                         .cursor_pointer()
                         .child(text)
                         .tooltip(move |window, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+                            crate::util::tip::guard(gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx), window, cx)
                         })
                         // A click on the badge edits the remotes of the branch (the row's `u` key).
                         .on_mouse_down(MouseButton::Left, move |_, window, cx| {
@@ -298,7 +298,7 @@ impl RefsPanel {
             .child(div().flex_1())
             .when_some(tip, |d, tip| {
                 d.tooltip(move |window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+                    crate::util::tip::guard(gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx), window, cx)
                 })
             })
             .on_mouse_down(MouseButton::Right, {
@@ -478,8 +478,12 @@ impl RefsPanel {
                         )
                         // The hover label of the terminal UI's header `+`.
                         .tooltip(move |window, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(plus_tip(kind))
-                                .build(window, cx)
+                            crate::util::tip::guard(
+                                gpui_kit::component::tooltip::Tooltip::new(plus_tip(kind))
+                                    .build(window, cx),
+                                window,
+                                cx,
+                            )
                         })
                         .on_click(move |_, window, cx| {
                             cx.stop_propagation();

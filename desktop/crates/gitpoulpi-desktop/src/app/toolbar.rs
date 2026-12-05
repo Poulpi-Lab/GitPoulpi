@@ -171,7 +171,13 @@ pub fn toolbar_command(id: &str) -> &'static str {
 }
 
 fn tip(text: String) -> impl Fn(&mut Window, &mut gpui_kit::App) -> gpui_kit::AnyView + 'static {
-    move |window, cx| gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx)
+    move |window, cx| {
+        crate::util::tip::guard(
+            gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx),
+            window,
+            cx,
+        )
+    }
 }
 
 /// One button of the bar.
@@ -568,13 +574,14 @@ impl Workspace {
                     // The arrow opens the undo history (the safety panel's History tab), as in the
                     // terminal UI.
                     div()
+                        .id("tb-undo-arrow-tip")
                         .debug_selector(|| "tb-undo-arrow".to_string())
+                        .tooltip(crate::util::tip::text(tip_text))
                         .child(
                             Button::new("tb-undo-menu")
                                 .ghost()
                                 .xsmall()
                                 .icon(AssetIcon::ChevronDown)
-                                .tooltip(tip_text)
                                 .on_click(|_, window, cx| {
                                     commands::run_id("global.undo_history", window, cx);
                                 }),
@@ -1006,8 +1013,10 @@ fn transfer_arrow(
     ));
     let probe = drawn.clone();
     div()
+        .id(gpui_kit::SharedString::from(format!("{id}-arrow-tip")))
         .relative()
         .debug_selector(move || format!("{id}-arrow"))
+        .tooltip(crate::util::tip::text(tip_text))
         .child(
             gpui_kit::canvas(move |b, _, _| probe.set(b), |_, _, _, _| {})
                 .absolute()
@@ -1018,7 +1027,6 @@ fn transfer_arrow(
                 .ghost()
                 .xsmall()
                 .icon(AssetIcon::ChevronDown)
-                .tooltip(tip_text)
                 .on_click(move |_, window, cx| {
                     let b = drawn.get();
                     let low = b.origin.y > window.viewport_size().height / 2.0;

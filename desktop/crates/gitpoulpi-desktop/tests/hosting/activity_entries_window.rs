@@ -37,7 +37,10 @@ fn the_git_operations_tab_lists_finished_operations_by_name(cx: &mut TestAppCont
     let open = msg::activity_log::OP_OPEN.get().to_string();
     let graph = msg::activity_log::OP_GRAPH.get().to_string();
     assert!(first.contains(&open), "the opening is listed: {first:?}");
-    assert!(first.contains(&graph), "the graph load is listed: {first:?}");
+    assert!(
+        first.contains(&graph),
+        "the graph load is listed: {first:?}"
+    );
     let fetch = msg::activity_log::OP_FETCH.get().to_string();
     assert!(
         !first.contains(&fetch),
@@ -52,7 +55,9 @@ fn the_git_operations_tab_lists_finished_operations_by_name(cx: &mut TestAppCont
     let at = centre(cx, window, "tb-stash");
     click_at(cx, window, at, Modifiers::default());
     let stash = msg::activity_log::OP_STASH.get().to_string();
-    wait_until(cx, "the stash's line", |cx| titles(cx, &ws).contains(&stash));
+    wait_until(cx, "the stash's line", |cx| {
+        titles(cx, &ws).contains(&stash)
+    });
     let all = titles(cx, &ws);
     assert!(
         all.iter().all(|t| !t.ends_with("...")),

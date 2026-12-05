@@ -44,3 +44,4 @@ mod rewrite_script_window;
 mod rewrite_window;
 mod sequence_run_window;
 mod sequence_steps_window;
+mod tooltip_rules_window;

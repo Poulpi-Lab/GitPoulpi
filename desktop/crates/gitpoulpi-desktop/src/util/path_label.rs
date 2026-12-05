@@ -147,7 +147,8 @@ pub fn path_label(look: PathLook) -> impl IntoElement {
             if tip_cut.get() {
                 crate::panels::log::tips::note(&full);
             }
-            let inner = Tooltip::new(full.clone()).build(window, cx);
+            let inner =
+                crate::util::tip::guard(Tooltip::new(full.clone()).build(window, cx), window, cx);
             let cut = tip_cut.clone();
             cx.new(|_| PathTip { inner, cut }).into()
         })
@@ -237,6 +238,6 @@ pub fn path_label(look: PathLook) -> impl IntoElement {
 pub fn text_tip(text: &'static str) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     move |window, cx| {
         crate::panels::log::tips::note(text);
-        Tooltip::new(text).build(window, cx)
+        crate::util::tip::guard(Tooltip::new(text).build(window, cx), window, cx)
     }
 }

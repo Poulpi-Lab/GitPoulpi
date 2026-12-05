@@ -20,8 +20,8 @@ mod select_common;
 mod tabs_common;
 
 mod about_poulpi_window;
-mod activity_button_window;
 mod about_title_window;
+mod activity_button_window;
 mod chrome_band_window;
 mod chrome_window;
 mod commit_details_more_window;

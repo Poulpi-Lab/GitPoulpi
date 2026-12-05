@@ -544,10 +544,14 @@ impl RightPanel {
                 .hover(|d| d.bg(skin.hover))
                 .child("\u{22EF}")
                 .tooltip(|window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new(
-                        msg::button_bar::MORE.get().to_string(),
+                    crate::util::tip::guard(
+                        gpui_kit::component::tooltip::Tooltip::new(
+                            msg::button_bar::MORE.get().to_string(),
+                        )
+                        .build(window, cx),
+                        window,
+                        cx,
                     )
-                    .build(window, cx)
                 })
                 .on_click(move |ev, _, cx| {
                     let at = ev.position();

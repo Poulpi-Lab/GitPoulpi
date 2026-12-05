@@ -91,10 +91,14 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
                         })
                         .on_click(|_, window, cx| crate::info::open_about(window, cx))
                         .tooltip(|window, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(
-                                msg::about::TOOLTIP.get().to_string(),
+                            crate::util::tip::guard(
+                                gpui_kit::component::tooltip::Tooltip::new(
+                                    msg::about::TOOLTIP.get().to_string(),
+                                )
+                                .build(window, cx),
+                                window,
+                                cx,
                             )
-                            .build(window, cx)
                         })
                         .child(
                             div()
@@ -156,17 +160,26 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
                                 .size_full(),
                             )
                             .child(
-                                Button::new("open-in")
-                                    .ghost()
-                                    .small()
-                                    .label(format!("{} \u{25BE}", msg::open_in_bar::BUTTON.get()))
-                                    .tooltip(open_in_tip(cx))
-                                    .on_click(|_, window, cx| {
-                                        window.dispatch_action(
-                                            Box::new(RunCommand("palette.tab_open_in".into())),
-                                            cx,
-                                        )
-                                    }),
+                                div()
+                                    .id("open-in-tip")
+                                    .tooltip(crate::util::tip::text(open_in_tip(cx)))
+                                    .child(
+                                        Button::new("open-in")
+                                            .ghost()
+                                            .small()
+                                            .label(format!(
+                                                "{} \u{25BE}",
+                                                msg::open_in_bar::BUTTON.get()
+                                            ))
+                                            .on_click(|_, window, cx| {
+                                                window.dispatch_action(
+                                                    Box::new(RunCommand(
+                                                        "palette.tab_open_in".into(),
+                                                    )),
+                                                    cx,
+                                                )
+                                            }),
+                                    ),
                             ),
                     )
                 }),
@@ -181,44 +194,50 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
                     cx.stop_propagation()
                 })
                 .child(
-                    div().debug_selector(|| "title-search".into()).child(
-                        Button::new("global-search")
-                            .ghost()
-                            .small()
-                            .icon(AssetIcon::Search)
-                            .label(msg::tab_bar::SEARCH.get())
-                            .tooltip(with_key(
-                                msg::tooltip::GLOBAL_SEARCH.get(),
-                                Action::GlobalWorkspaceSearch,
-                            ))
-                            // The workspace search (`Ctrl+Alt+F`), as in the terminal UI; the command palette
-                            // is `Ctrl+P`.
-                            .on_click(|_, window, cx| {
-                                window.dispatch_action(
-                                    Box::new(RunCommand("global.workspace_search".into())),
-                                    cx,
-                                )
-                            }),
-                    ),
+                    div()
+                        .id("title-search-tip")
+                        .debug_selector(|| "title-search".into())
+                        .tooltip(crate::util::tip::text(with_key(
+                            msg::tooltip::GLOBAL_SEARCH.get(),
+                            Action::GlobalWorkspaceSearch,
+                        )))
+                        .child(
+                            Button::new("global-search")
+                                .ghost()
+                                .small()
+                                .icon(AssetIcon::Search)
+                                .label(msg::tab_bar::SEARCH.get())
+                                // The workspace search (`Ctrl+Alt+F`), as in the terminal UI; the command palette
+                                // is `Ctrl+P`.
+                                .on_click(|_, window, cx| {
+                                    window.dispatch_action(
+                                        Box::new(RunCommand("global.workspace_search".into())),
+                                        cx,
+                                    )
+                                }),
+                        ),
                 )
                 .child(
                     // The gear opens Settings directly (`Ctrl+,`), the terminal UI's gear.
-                    div().debug_selector(|| "title-gear".into()).child(
-                        Button::new("gear")
-                            .ghost()
-                            .small()
-                            .icon(AssetIcon::Settings)
-                            .tooltip(with_key(
-                                msg::toolbar::SETTINGS_TIP.get(),
-                                Action::GlobalSettings,
-                            ))
-                            .on_click(|_, window, cx| {
-                                window.dispatch_action(
-                                    Box::new(RunCommand("global.settings".into())),
-                                    cx,
-                                )
-                            }),
-                    ),
+                    div()
+                        .id("title-gear-tip")
+                        .debug_selector(|| "title-gear".into())
+                        .tooltip(crate::util::tip::text(with_key(
+                            msg::toolbar::SETTINGS_TIP.get(),
+                            Action::GlobalSettings,
+                        )))
+                        .child(
+                            Button::new("gear")
+                                .ghost()
+                                .small()
+                                .icon(AssetIcon::Settings)
+                                .on_click(|_, window, cx| {
+                                    window.dispatch_action(
+                                        Box::new(RunCommand("global.settings".into())),
+                                        cx,
+                                    )
+                                }),
+                        ),
                 ),
         )
 }

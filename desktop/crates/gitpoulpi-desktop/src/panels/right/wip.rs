@@ -517,7 +517,11 @@ impl RightPanel {
         .to_string();
         let tip = |what: &'static str| {
             move |window: &mut Window, cx: &mut gpui_kit::App| {
-                gpui_kit::component::tooltip::Tooltip::new(what.to_string()).build(window, cx)
+                crate::util::tip::guard(
+                    gpui_kit::component::tooltip::Tooltip::new(what.to_string()).build(window, cx),
+                    window,
+                    cx,
+                )
             }
         };
         h_flex()

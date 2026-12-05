@@ -553,7 +553,10 @@ impl LinkHost for DesktopHost {
                 // timed operations ("Commit - 5 ms") by their name, the small mutations get no line, and a
                 // fetch the window started on its own is a background operation.
                 let background = self.take_background_fetch(action);
-                let timed = TIMINGS.load(Ordering::Relaxed).then(|| ms(elapsed)).flatten();
+                let timed = TIMINGS
+                    .load(Ordering::Relaxed)
+                    .then(|| ms(elapsed))
+                    .flatten();
                 let label = timed_label(action);
                 let mut s = self.lock();
                 // Who it signed in as, for the operations that sign in (the terminal UI's entry line).
@@ -570,9 +573,7 @@ impl LinkHost for DesktopHost {
                     }
                     (Some(title), None) => Some(title.clone()),
                     (None, Some(label)) if timed.is_some() && !background => Some(label.clone()),
-                    (None, Some(label)) if background && background_listed() => {
-                        Some(label.clone())
-                    }
+                    (None, Some(label)) if background && background_listed() => Some(label.clone()),
                     _ => None,
                 };
                 if let Some(line) = line {
@@ -581,7 +582,8 @@ impl LinkHost for DesktopHost {
                     } else {
                         Level::Info
                     };
-                    s.feed.push(level, line, signs_in, Some(repo.to_path_buf()), timed);
+                    s.feed
+                        .push(level, line, signs_in, Some(repo.to_path_buf()), timed);
                 }
                 if !background {
                     if let Some(title) = title_of(action) {

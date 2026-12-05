@@ -793,9 +793,8 @@ pub fn open(
     cx: &mut App,
 ) -> Option<Entity<ActivityView>> {
     // Home, Radar and Workspaces have no repository in front: "where it was opened from" is every one.
-    let home = crate::app::tabs::shell_of(cx).is_some_and(|s| {
-        !matches!(s.read(cx).active_tab(), crate::app::tabs::Which::Repo(_))
-    });
+    let home = crate::app::tabs::shell_of(cx)
+        .is_some_and(|s| !matches!(s.read(cx).active_tab(), crate::app::tabs::Which::Repo(_)));
     let scope = match scope {
         Scope::ThisRepo => remembered(cx, home)
             .filter(|r| !(home && *r == Scope::ThisRepo))

@@ -6,6 +6,7 @@ pub mod patch;
 pub mod path_label;
 pub mod select_text;
 pub mod splitter;
+pub mod tip;
 pub mod titled_frame;
 
 #[cfg(test)]

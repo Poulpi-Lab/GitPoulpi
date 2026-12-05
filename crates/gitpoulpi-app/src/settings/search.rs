@@ -45,6 +45,43 @@ pub fn tier(words: &[String], texts: Texts) -> Option<u8> {
     }
 }
 
+/// Whether a row with this control is offered to the search: everything but a
+/// heading, a read-only text and a colour strip. A row greyed out for now
+/// (`coming`) is still found.
+pub fn searchable<A>(control: &super::Control<A>) -> bool {
+    !control.is_decoration()
+}
+
+/// The controls of the Integrations page's Radar block, which the search
+/// lists by name (the block is a card, not rows); a hit opens the block.
+pub fn radar_labels() -> [&'static str; 7] {
+    use gitpoulpi_i18n::msg::radar_settings as r;
+    [
+        r::HEADING.get(),
+        r::REVIEW_REQUESTS.get(),
+        r::OPEN_REQUESTS.get(),
+        r::INCLUDE_DRAFTS.get(),
+        r::ASSIGNED_ISSUES.get(),
+        r::NAMESPACES.get(),
+        r::REVIEW_MODE.get(),
+    ]
+}
+
+/// The rows of `rows` that `words` find, best first: each as its index and
+/// its [`tier`]. Equal tiers keep the order of the rows.
+pub fn rank<'a>(words: &[String], rows: impl IntoIterator<Item = Texts<'a>>) -> Vec<(usize, u8)> {
+    if words.is_empty() {
+        return Vec::new();
+    }
+    let mut out: Vec<(usize, u8)> = rows
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, t)| tier(words, t).map(|tier| (i, tier)))
+        .collect();
+    out.sort_by_key(|(i, tier)| (*tier, *i));
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,6 +122,19 @@ mod tests {
             help_en: "",
         };
         assert_eq!(tier(&words, row), Some(0));
+    }
+
+    #[test]
+    fn rank_puts_label_hits_first_and_keeps_the_order_within_a_tier() {
+        let words = query_words("key");
+        let rows = [
+            texts("Theme", "Appearance", "a key word in the help"),
+            texts("Key path", "Agents", ""),
+            texts("Minimap", "Diff", ""),
+            texts("Private key path", "SSH", ""),
+        ];
+        assert_eq!(rank(&words, rows), [(1, 0), (3, 0), (0, 2)]);
+        assert!(rank(&[], rows).is_empty());
     }
 
     #[test]

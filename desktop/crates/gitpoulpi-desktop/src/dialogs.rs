@@ -120,6 +120,10 @@ pub struct ChoiceView {
     scrolling: Option<Scrolling>,
     /// A letter that acts without answering (the AI result's `c` copies and the popup stays open).
     side_key: Option<(char, SideKeyRun)>,
+    /// A read-only text with no answers (the terminal UI's AI result popup): the whole body scrolls with
+    /// Up / Down / `j` / `k` / PageUp / PageDown / Space / Home / End and the wheel, Enter / `q` / Escape
+    /// close it, the hint sits at the bottom right.
+    reader: Option<gpui_kit::ScrollHandle>,
 }
 
 /// The scrolling body of a dialog (see [`ChoiceView::scrolling`]).
@@ -221,6 +225,31 @@ impl ChoiceView {
                 return act(cx);
             }
         }
+        if let Some(handle) = &self.reader {
+            // The terminal UI's `AiPopup::on_key`: one row, a page, the ends; Enter and `q` close.
+            let row = zpx(ROW_H).as_f32();
+            let page = (handle.bounds().size.height.as_f32() - row).max(row);
+            let by = match ks.key.as_str() {
+                "up" | "k" => Some(-row),
+                "down" | "j" => Some(row),
+                "pageup" => Some(-page),
+                "pagedown" | "space" => Some(page),
+                "home" => Some(f32::MIN / 4.0),
+                "end" => Some(f32::MAX / 4.0),
+                "enter" | "q" => {
+                    window.close_dialog(cx);
+                    return;
+                }
+                _ => None,
+            };
+            if let Some(by) = by {
+                let max = handle.max_offset().y.as_f32();
+                let at = (-handle.offset().y.as_f32() + by).clamp(0.0, max);
+                handle.set_offset(gpui_kit::point(gpui_kit::px(0.0), -gpui_kit::px(at)));
+                cx.notify();
+            }
+            return;
+        }
         let last = self.spec.choices.len().saturating_sub(1);
         if let Some(sc) = &self.scrolling {
             let page = sc.rows as isize;
@@ -312,6 +341,24 @@ impl ChoiceView {
                 .when(l.is_empty(), |d| d.min_h(zpx(16.0)))
                 .child(SharedString::from(l.clone()))
         };
+        if let Some(handle) = &self.reader {
+            return div()
+                .relative()
+                .flex_1()
+                .min_h_0()
+                .child(
+                    v_flex()
+                        .id("choice-lines")
+                        .debug_selector(|| "choice-reader".to_string())
+                        .size_full()
+                        .overflow_y_scroll()
+                        .track_scroll(handle)
+                        .text_sm()
+                        .children(self.spec.lines.iter().map(line)),
+                )
+                .child(Scrollbar::vertical(handle))
+                .into_any_element();
+        }
         let Some(sc) = &self.scrolling else {
             return v_flex()
                 .id("choice-lines")
@@ -470,7 +517,11 @@ impl Render for ChoiceView {
             // The dialog binds Enter to its own "confirm"; here it answers the highlighted choice (and
             // nothing while none is highlighted).
             .on_action(cx.listener(|this, _: &Confirm, window, cx| {
-                if let Some(h) = this.highlighted {
+                // A reader has no answers: Enter closes it (the terminal's `AiPopup::on_key`). The
+                // action takes Enter before the key handler sees it.
+                if this.reader.is_some() {
+                    window.close_dialog(cx);
+                } else if let Some(h) = this.highlighted {
                     this.answer(h, window, cx);
                 }
             }))
@@ -502,11 +553,15 @@ impl Render for ChoiceView {
             .when(!self.spec.hint.is_empty(), |d| {
                 d.child(
                     div()
+                        .when(self.reader.is_some(), |d| {
+                            d.flex().justify_end().text_color(skin.accent)
+                        })
+                        .when(self.reader.is_none(), |d| d.text_color(skin.muted))
                         .text_xs()
-                        .text_color(skin.muted)
                         .child(self.spec.hint.clone()),
                 )
             })
+            .when(self.reader.is_some(), |d| d.size_full())
     }
 }
 
@@ -595,6 +650,57 @@ pub fn open(
         on_answer,
         on_dismiss,
     )
+}
+
+/// A read-only text under `title` with no answers, as the terminal UI's AI result popup (`ai_ui.rs`
+/// `AiPopup::render`): a box of 70% by 80% of the window, centred, the text scrolling inside, `hint` at
+/// the bottom right; Escape, Enter, `q`, the close control and a click outside close it.
+pub fn open_reader(window: &mut Window, cx: &mut App, title: String, text: &str, hint: String) {
+    let spec = Spec {
+        title,
+        lines: text.lines().map(str::to_string).collect(),
+        choices: Vec::new(),
+        hint,
+        highlight_first: false,
+        yes_no_keys: false,
+    };
+    let view = cx.new(|cx| ChoiceView {
+        spec,
+        highlighted: None,
+        on_answer: Some(Box::new(|_, _| {})),
+        on_dismiss: Some(Box::new(|| {})),
+        focus: cx.focus_handle(),
+        buttons: false,
+        list: false,
+        scrolling: None,
+        side_key: None,
+        reader: Some(gpui_kit::ScrollHandle::new()),
+    });
+    cx.set_global(Open(view.downgrade()));
+    let held = view.clone();
+    let size = window.viewport_size();
+    let (w, h) = (size.width * 0.7, size.height * 0.8);
+    window.open_dialog(cx, move |dialog, window, cx| {
+        let view = held.clone();
+        // Enter closes it wherever the keyboard is inside (the dialog's own Confirm).
+        let dialog = dialog
+            .close_button(true)
+            .overlay_closable(true)
+            .on_ok(|_, _, _| true)
+            .centered()
+            .w(w)
+            .h(h)
+            .p_0();
+        crate::movable::attach(
+            dialog,
+            crate::movable::Frame::movable("ai_popup").centered(),
+            view,
+            window,
+            cx,
+        )
+    });
+    let focus = view.read(cx).focus.clone();
+    window.defer(cx, move |window, cx| focus.focus(window, cx));
 }
 
 /// The terminal UI's confirmation box (`InputMode::Confirm`): titled "Confirm", the prompt, then the
@@ -785,6 +891,7 @@ fn open_inner(
         list,
         scrolling,
         side_key: None,
+        reader: None,
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();

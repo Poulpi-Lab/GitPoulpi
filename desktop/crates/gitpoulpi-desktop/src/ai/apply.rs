@@ -1,43 +1,33 @@
 //! What a window does with an answer that has no pane of its own: the read-only result popup (an
-//! explanation) with its Copy.
+//! explanation) and its copy key.
 
 use gitpoulpi_i18n::msg;
 use gpui_kit::{App, ClipboardItem, Global, Window};
 
 use crate::commands::status;
-use crate::dialogs::{self, Choice, Spec};
+use crate::dialogs;
 
 /// The text of the result popup that is open, for `ai_popup.copy`.
 #[derive(Default)]
 struct Shown(Option<String>);
 impl Global for Shown {}
 
-/// Shows `text` under `title`; answer 1 copies it, answer 2 (or Escape, the close control) closes.
+/// Shows `text` under `title` as the terminal UI's AI result popup: no buttons, `ai_popup.copy` (`c`)
+/// copies and the popup stays open, the hint at the bottom right says so; Escape closes.
 pub fn show_text(title: String, text: String, window: &mut Window, cx: &mut App) {
     cx.set_global(Shown(Some(text.clone())));
-    let copied = text.clone();
-    dialogs::open(
+    let key =
+        match gitpoulpi_app::keymap::current().shown(gitpoulpi_app::keymap::Action::AiPopupCopy) {
+            k if k.is_empty() => "-".to_string(),
+            k => k,
+        };
+    dialogs::open_reader(
         window,
         cx,
-        Spec {
-            title,
-            lines: text.lines().map(str::to_string).collect(),
-            choices: vec![
-                Choice::new(msg::desktop::AI_COPY.get()),
-                Choice::new(msg::desktop::AI_CLOSE.get()),
-            ],
-            hint: String::new(),
-            highlight_first: true,
-            yes_no_keys: false,
-        },
-        move |ix, cx| {
-            if ix == 0 {
-                copy_text(copied, cx);
-            }
-        },
-        || {},
+        format!("\u{2726} {title}"),
+        &text,
+        msg::ai_ui::hint_text(key),
     );
-    // `ai_popup.copy` (`c`): copies and the popup stays open, as the terminal UI's.
     if let (Some(view), Some(key)) = (dialogs::current(cx), copy_key()) {
         view.update(cx, |v, _| v.set_side_key(key, copy_shown));
     }

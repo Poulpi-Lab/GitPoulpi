@@ -311,15 +311,32 @@ impl Paint {
                 .code_text(ix, half)
                 .map_or(0, |t| t.chars().count());
             let cut = view_w > 0.0 && chars as f32 * self.cw > column + sx + 0.5;
+            let behind = if banded {
+                self.skin.selection
+            } else {
+                bg.unwrap_or(self.skin.bg)
+            };
+            // A line scrolled sideways starts with `«` in its first text cell: the gutter and the marker
+            // never scroll, so it is the row's only sign it is not showing column 0 (the terminal UI's
+            // `scroll_content`), kept even on a line too short to reach the view.
+            let scrolled = (sx > 0.5).then(|| {
+                let fg = pieces(&spans[1..])
+                    .first()
+                    .map_or(self.colors.text, |p| p.fg);
+                div()
+                    .debug_selector(move || format!("dscrolled-{ix}-{half}"))
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .w(px(self.cw))
+                    .bg(behind)
+                    .text_color(fg)
+                    .child("\u{ab}")
+            });
             let ellipsis = cut.then(|| {
                 let fg = pieces(&spans[1..])
                     .last()
                     .map_or(self.colors.text, |p| p.fg);
-                let behind = if banded {
-                    self.skin.selection
-                } else {
-                    bg.unwrap_or(self.skin.bg)
-                };
                 div()
                     .debug_selector(move || format!("dcut-{ix}-{half}"))
                     .absolute()
@@ -343,6 +360,7 @@ impl Paint {
                         .min_w_0()
                         .overflow_hidden()
                         .child(shifted.when(!split, |d| d.when_some(bg, |d, bg| d.bg(bg))))
+                        .children(scrolled)
                         .children(ellipsis),
                 )
         };

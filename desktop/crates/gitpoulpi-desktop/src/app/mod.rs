@@ -6,6 +6,7 @@ mod live;
 pub mod tabs;
 mod toolbar;
 pub use toolbar::tip_box_width;
+pub(crate) use toolbar::tip_text_width as toolbar_text_width;
 mod workspace;
 
 use gitpoulpi_config::ConfigPaths;

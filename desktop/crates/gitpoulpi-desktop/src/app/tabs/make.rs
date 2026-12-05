@@ -143,7 +143,7 @@ impl Shell {
             .general
             .default_branch_name
             .clone();
-        let root = last_folder()
+        let root = last_folder(cx)
             .or_else(|| crate::app::workspace_of(cx).map(|ws| ws.read(cx).backend().repo_root()))
             .or_else(|| std::env::current_dir().ok())
             .map(|p| p.to_string_lossy().into_owned())
@@ -214,7 +214,7 @@ impl Shell {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        remember_folder(path.parent().unwrap_or(&path));
+        remember_folder(path.parent().unwrap_or(&path), cx);
         status::set(cx, msg::init::CREATING.get());
         let opts = InitOptions {
             bare: false,
@@ -271,18 +271,19 @@ impl Shell {
     }
 }
 
-/// The folder the last Init of this session created its repository in (the terminal UI's `LAST_FOLDER`).
-static LAST_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+/// The folder the last Init of this session created its repository in (the terminal UI's `LAST_FOLDER`):
+/// kept by the app, so two windows of tests in one process never see each other's.
+#[derive(Default)]
+struct LastFolder(Option<PathBuf>);
+impl gpui_kit::Global for LastFolder {}
 
-fn last_folder() -> Option<PathBuf> {
-    LAST_FOLDER.lock().ok().and_then(|g| g.clone())
+fn last_folder(cx: &gpui_kit::App) -> Option<PathBuf> {
+    cx.try_global::<LastFolder>().and_then(|f| f.0.clone())
 }
 
 /// Remembers `dir` as the folder the next Init starts in.
-pub(crate) fn remember_folder(dir: &std::path::Path) {
-    if let Ok(mut guard) = LAST_FOLDER.lock() {
-        *guard = Some(dir.to_path_buf());
-    }
+fn remember_folder(dir: &std::path::Path, cx: &mut gpui_kit::App) {
+    cx.set_global(LastFolder(Some(dir.to_path_buf())));
 }
 
 #[cfg(test)]

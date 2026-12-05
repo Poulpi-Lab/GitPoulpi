@@ -374,6 +374,23 @@ fn a_delete_modify_conflict_is_a_card_whose_choices_resolve_the_file(cx: &mut Te
             msg::merge::CARD_ACCEPT_DELETE.get()
         ]
     );
+    // The terminal UI's card: no text toolbar (no conflict walker, no Take all), the close cross on the
+    // title row, the note at the bottom of the view.
+    crate::gesture_merge_window::paint(cx, window);
+    use crate::gesture_common::{bounds, drawn};
+    assert!(
+        !drawn(cx, window, "merge-toolbar"),
+        "no text toolbar on a card"
+    );
+    let title = bounds(cx, window, "merge-title-row");
+    let close = bounds(cx, window, "merge-close");
+    assert!(close.top() >= title.top() && close.bottom() <= title.bottom());
+    let note = bounds(cx, window, "merge-card-note");
+    let card_box = bounds(cx, window, "merge-card");
+    assert!(
+        note.bottom() >= card_box.bottom() - gpui_kit::px(40.0),
+        "{note:?} {card_box:?}"
+    );
     // The card's keys: Shift+D accepts the deletion, which removes the file and the conflict.
     press(cx, window, "shift-d");
     wait_until(cx, "the file resolved", |cx| {

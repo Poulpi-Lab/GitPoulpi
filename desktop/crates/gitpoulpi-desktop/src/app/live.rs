@@ -285,6 +285,11 @@ impl Workspace {
         for text in &warned {
             host.note_warning(text.clone(), &root);
         }
+        // Every message is also a line of the Activity Log's Git operations tab (the terminal UI's
+        // `note_message`); the status line says the last one.
+        for text in &drained.messages {
+            host.note_message(text, &root);
+        }
         let message = match drained.messages.into_iter().last() {
             Some(m) => Some(gitpoulpi_link::op_warnings::appended(
                 m,

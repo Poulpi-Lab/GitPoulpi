@@ -3,6 +3,7 @@
 
 use gitpoulpi_app::highlight::Highlight;
 use gitpoulpi_app::keymap::Action;
+use gitpoulpi_app::merge_view::mode::Mode;
 use gitpoulpi_app::merge_view::model::{Hint, MergeModel};
 use gitpoulpi_app::palette::vocab::merge_view::{MergeCmd, MergePane};
 use gitpoulpi_core::domain::{ConflictResolution, ConflictSide};
@@ -73,8 +74,20 @@ impl MergePanel {
     }
 
     pub(super) fn narrow(&self) -> bool {
-        let w = self.bounds.get().size.width.as_f32();
-        w > 0.0 && w < 760.0
+        self.mode() == Mode::Narrow
+    }
+
+    /// The layout the panel's size takes, in the terminal UI's cells (`merge.side_by_side_min_width`
+    /// sets where A | B go side by side); `Wide` before the first layout.
+    pub(super) fn mode(&self) -> Mode {
+        let size = self.bounds.get().size;
+        let (w, h) = (size.width.as_f32(), size.height.as_f32());
+        if w <= 0.0 || h <= 0.0 {
+            return Mode::Wide;
+        }
+        let cols = crate::settings::layout::cells_in(w).min(usize::from(u16::MAX)) as u16;
+        let rows = (h / crate::zoom::scale(crate::panels::editor::surface::LINE_H)) as u16;
+        gitpoulpi_app::merge_view::mode::choose(cols, rows, super::side_by_side_min())
     }
 
     pub fn focus_pane_now(&mut self, pane: MergePane, window: &mut Window, cx: &mut Context<Self>) {

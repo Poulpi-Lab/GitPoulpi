@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use gitpoulpi_app::graph::ghost_ref::GhostRef;
 use gitpoulpi_app::graph::{solo_filter_nodes, solo_target_oid};
 use gitpoulpi_core::domain::{CommitNode, Oid, Ref, RefKind, Stash, StatusEntry};
 
@@ -56,6 +57,9 @@ pub struct LogData {
     pub walk: Option<Walk>,
     /// The commit HEAD points at (also when HEAD is detached and no ref says so).
     pub head: Option<Oid>,
+    /// `ui.graph_ghost_ref`: the refs the shown commits are deduced to belong to, and per commit of
+    /// `nodes` the index of its own (`gitpoulpi_app::graph::ghost_ref::deduce`).
+    pub ghosts: Arc<(Vec<GhostRef>, Vec<Option<u32>>)>,
 }
 
 impl LogData {
@@ -82,13 +86,35 @@ impl LogData {
             ..Self::default()
         };
         data.index_refs();
+        data.deduce_ghosts();
         data
+    }
+
+    /// The commits shown changed (a page arrived, the solo set changed): the ghost refs follow.
+    pub fn set_nodes(&mut self, nodes: Arc<Vec<CommitNode>>, layout: GraphLayout) {
+        self.nodes = nodes;
+        self.layout = Arc::new(layout);
+        self.deduce_ghosts();
+    }
+
+    fn deduce_ghosts(&mut self) {
+        self.ghosts = Arc::new(gitpoulpi_app::graph::ghost_ref::deduce(
+            &self.nodes,
+            &self.refs,
+        ));
+    }
+
+    /// The ref commit `ci` of `nodes` is deduced to belong to, if any.
+    pub fn ghost_for(&self, ci: usize) -> Option<&GhostRef> {
+        let g = (*self.ghosts.1.get(ci)?)?;
+        self.ghosts.0.get(g as usize)
     }
 
     /// Replaces the refs (the ref actions shown in advance changed) and indexes them again.
     pub fn set_refs(&mut self, refs: Arc<Vec<Ref>>) {
         self.refs = refs;
         self.index_refs();
+        self.deduce_ghosts();
     }
 
     fn index_refs(&mut self) {
@@ -187,6 +213,15 @@ impl LogData {
     }
 
     /// Display index of a commit.
+    /// The display row of the stash whose own commit is `oid`, if the Log shows it.
+    pub fn stash_row_of(&self, oid: Oid) -> Option<usize> {
+        let si = self.stashes.iter().position(|s| s.commit == Some(oid))?;
+        self.layout
+            .entries()
+            .iter()
+            .position(|e| *e == Entry::Stash(si))
+    }
+
     pub fn position_of(&self, oid: Oid) -> Option<usize> {
         let ci = self.nodes.iter().position(|n| n.id == oid)?;
         self.layout

@@ -509,7 +509,9 @@ impl SettingsView {
                         .text_sm()
                         .font_weight(gpui_kit::FontWeight::BOLD)
                         .text_color(skin.accent)
-                        .child(SharedString::from(row.label.clone())),
+                        .child(SharedString::from(
+                            crate::terminology::tr(&row.label).into_owned(),
+                        )),
                 )
                 .child(div().flex_1().h(px(1.0)).bg(skin.border))
                 .into_any_element();
@@ -529,7 +531,9 @@ impl SettingsView {
                 .text_sm()
                 .text_color(skin.muted)
                 .max_w(cells(geo.width.min(HELP_CAP) + 2))
-                .child(SharedString::from(row.label.clone()))
+                .child(SharedString::from(
+                    crate::terminology::tr(&row.label).into_owned(),
+                ))
                 .on_click(select)
                 .into_any_element();
         }
@@ -539,7 +543,9 @@ impl SettingsView {
                 div()
                     .text_sm()
                     .text_color(skin.muted)
-                    .child(SharedString::from(help.clone())),
+                    .child(SharedString::from(
+                        crate::terminology::tr(help).into_owned(),
+                    )),
             );
         }
         // A several-line row shows its text and its help, no warning (the terminal UI's `area_lines`).
@@ -593,7 +599,9 @@ impl SettingsView {
                                             .debug_selector(move || format!("set-label-{ix}"))
                                             .when(flashing, |d| d.bg(skin.hover))
                                             .when(selected, |d| d.bg(skin.selection))
-                                            .child(SharedString::from(row.label.clone())),
+                                            .child(SharedString::from(
+                                                crate::terminology::tr(&row.label).into_owned(),
+                                            )),
                                     )
                                     .when(selected, |d| {
                                         d.child(
@@ -627,7 +635,9 @@ impl SettingsView {
             .text_color(if muted_label { skin.muted } else { skin.text })
             .when(flashing, |d| d.bg(skin.hover).text_color(skin.text))
             .when(selected, |d| d.bg(skin.selection).text_color(skin.text))
-            .child(SharedString::from(row.label.clone()));
+            .child(SharedString::from(
+                crate::terminology::tr(&row.label).into_owned(),
+            ));
         let self_labelled = matches!(&row.control, Control::Buttons(b)
             if row.label.is_empty() || (b.len() == 1 && b[0].label == row.label));
         let control = div()

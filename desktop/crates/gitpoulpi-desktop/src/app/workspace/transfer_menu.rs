@@ -362,6 +362,25 @@ impl Workspace {
         }
     }
 
+    /// The Push button, its key and the palette's Git: Push, as the terminal UI's `run_push_button`: a
+    /// branch with extra push targets pushes to all of them, and `git.push_behavior = ask` opens the Push
+    /// dropdown at the button instead of pushing.
+    pub fn push_button(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let behavior = crate::prefs::PrefsStore::get(cx).common().git.push_behavior;
+        let refs = self.snapshot(cx).refs;
+        let extra = head_branch(&refs)
+            .and_then(|h| group_of(&refs, &h.name))
+            .is_some_and(|g| g.extra_push);
+        match behavior {
+            gitpoulpi_config::PushBehavior::Ask => {
+                let (at, corner) = self.push_anchor(window);
+                self.open_transfer_menu(Menu::Push, at, corner, window, cx);
+            }
+            _ if extra => self.run_git_op(GitOp::PushToAllTargets, window, cx),
+            _ => self.transfer(crate::daemon::transfer::Transfer::Push, cx),
+        }
+    }
+
     /// Runs one row of a dropdown.
     pub(in crate::app) fn run_transfer(
         &mut self,

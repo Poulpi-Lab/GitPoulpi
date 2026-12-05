@@ -312,7 +312,15 @@ impl Workspace {
                 news.done
                     .map(|title| Notice::info(msg::desktop::finished(&title)))
             })
-            .or_else(|| drained.failure.map(Notice::error));
+            .or_else(|| {
+                // The link stopped: said once on the status line as the terminal UI's footer says it, and
+                // by the Log for as long as it lasts (Refresh starts a fresh link).
+                drained.failure.map(|reason| {
+                    let line = msg::window::link_lost(&reason);
+                    self.link_failure = Some(reason);
+                    Notice::error(line)
+                })
+            });
         if let Some(n) = notice {
             self.live.settled = true;
             status::set_notice(cx, n);

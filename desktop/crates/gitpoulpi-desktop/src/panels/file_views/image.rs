@@ -152,10 +152,10 @@ impl EventEmitter<ViewEvent> for ImagePanel {}
 
 impl ImagePanel {
     pub fn new(backend: Shared, spec: ImageSpec, cx: &mut Context<Self>) -> Self {
-        let common = crate::prefs::PrefsStore::get(cx).common();
-        let split = crate::prefs::PrefsStore::get(cx).ui().diff_layout
-            == gitpoulpi_config::DiffLayout::Split;
-        let (sync, max_mib) = (common.ui.image_view_sync, common.ui.image_view_max_mib);
+        // `ui.image_view_*` are per-interface keys: the desktop's own `[ui]`, not `config.toml`'s.
+        let ui = crate::prefs::PrefsStore::get(cx).ui();
+        let split = ui.diff_layout == gitpoulpi_config::DiffLayout::Split;
+        let (sync, max_mib) = (ui.image_view_sync, ui.image_view_max_mib);
         let mut this = Self {
             backend,
             spec,

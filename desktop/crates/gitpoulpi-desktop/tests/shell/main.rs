@@ -34,6 +34,8 @@ mod gesture_layout_window;
 mod home_window;
 mod init_folder_window;
 mod keyboard_coverage_window;
+mod link_lost_window;
+mod log_states_window;
 mod main_window;
 mod menu_bar_window;
 mod menu_parity_window;

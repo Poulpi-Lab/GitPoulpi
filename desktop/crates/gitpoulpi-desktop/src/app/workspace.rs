@@ -141,6 +141,9 @@ pub struct Workspace {
     pub(super) operation: Option<gitpoulpi_core::domain::OperationState>,
     /// The `.git/index.lock` the last refresh found (`stuck.rs`).
     pub(super) index_lock: Option<gitpoulpi_core::domain::IndexLock>,
+    /// Why the daemon link stopped, while it is stopped (the terminal UI's `link_failure`): the Log says
+    /// so in place of its rows, and Refresh starts a fresh link.
+    pub(super) link_failure: Option<String>,
     /// The auto-stash the daemon has not put back, from the repository's state file.
     pub(super) pending_stash: Option<gitpoulpi_session::PendingAutoStash>,
     /// The proactive conflict badge's answer (`banner_strips.rs`).
@@ -296,9 +299,20 @@ impl Workspace {
                 &refs,
                 window,
                 |this, _, ev: &RefsEvent, window, cx| match ev {
+                    // Reveal in graph, as the terminal UI's: the Log comes to the front, scrolls to the
+                    // commit and flashes its row; the selection stays where it is.
                     RefsEvent::Selected(oid) => {
                         this.show_log(cx);
                         this.log.update(cx, |l, cx| l.select_oid(*oid, cx));
+                    }
+                    // A single click reveals only with `ui.reveal_on_ref_click`, and only over the Log (a
+                    // diff or file open in the centre is left alone).
+                    RefsEvent::Clicked(oid) => {
+                        if PrefsStore::get(cx).ui().reveal_on_ref_click
+                            && matches!(this.center, Center::Log)
+                        {
+                            this.log.update(cx, |l, cx| l.reveal_oid(*oid, cx));
+                        }
                     }
                     RefsEvent::PaneMenu { menu, at } => {
                         this.open_pane_menu(menu.clone(), *at, window, cx)
@@ -505,6 +519,7 @@ impl Workspace {
             selected_commit: false,
             operation: None,
             index_lock: None,
+            link_failure: None,
             pending_stash: None,
             badge: Default::default(),
             pending_copy: None,
@@ -1116,6 +1131,25 @@ impl Workspace {
     }
 
     /// The settings files changed on disk (or were re-read): what the panels keep from them is taken again.
+    /// Retry after the daemon link stopped (Refresh, `r`): a fresh link (and daemon), the panels reloaded
+    /// from it. `false` while the link runs.
+    pub fn reconnect_if_lost(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.link_failure.take().is_none() {
+            return false;
+        }
+        self.backend.reconnect();
+        crate::commands::status::set(cx, gitpoulpi_i18n::msg::window::RECONNECTING.get());
+        self.refs.update(cx, |r, cx| r.reload(cx));
+        self.log.update(cx, |l, cx| l.reload(cx));
+        cx.notify();
+        true
+    }
+
+    /// Why the daemon link stopped, while it is stopped.
+    pub fn link_failure(&self) -> Option<&str> {
+        self.link_failure.as_deref()
+    }
+
     pub fn settings_changed(&mut self, cx: &mut Context<Self>) {
         // A switch or the Base branches may have changed what the conflict badge predicted.
         self.badge.forget();
@@ -1137,6 +1171,20 @@ impl Render for Workspace {
         self.finish_refresh_trace();
         self.sync_left_auto();
         self.sync_right_auto();
+        // `ui.pr_terminology = auto`: the shown repository's linked host decides the wording, as the
+        // terminal UI's tick does.
+        let gitlab = self
+            .refs
+            .read(cx)
+            .hosting()
+            .read(cx)
+            .ui()
+            .linked_snapshot()
+            .and_then(|s| s.kind)
+            .is_some_and(|k| k.family() == gitpoulpi_config::ApiFamily::Gitlab);
+        if crate::terminology::set_host(gitlab) {
+            window.refresh();
+        }
         if !self.show_left
             && self
                 .refs
@@ -1151,6 +1199,11 @@ impl Render for Workspace {
         let skin = cx.global::<Skin>().clone();
         let layout = PrefsStore::get(cx).layout();
         let center = match self.center {
+            // A stopped link: what happened and how to get out of it, in place of the rows (the terminal
+            // UI's `pane_notice`).
+            Center::Log if self.link_failure.is_some() => {
+                link_lost_notice(self.link_failure.as_deref().unwrap_or_default(), &skin)
+            }
             Center::Log => self.log.clone().into_any_element(),
             Center::Diff => self.diff.clone().into_any_element(),
             Center::Item => match &self.item {
@@ -1352,4 +1405,22 @@ impl Render for Workspace {
             .children(self.menu_overlay(cx))
             .children(self.encoding_overlay())
     }
+}
+
+/// The Log's notice while the daemon link is stopped: that it stopped, the real reason, and the key that
+/// retries, centred (`ui_kit::link_failure_lines` in the terminal UI).
+fn link_lost_notice(reason: &str, skin: &Skin) -> gpui_kit::AnyElement {
+    use gitpoulpi_i18n::msg::pane_notice;
+    v_flex()
+        .debug_selector(|| "log-link-lost".to_string())
+        .size_full()
+        .items_center()
+        .justify_center()
+        .gap_1()
+        .px_4()
+        .text_color(skin.danger)
+        .child(pane_notice::LINK_LOST.get())
+        .child(reason.to_string())
+        .child(pane_notice::RETRY.get())
+        .into_any_element()
 }

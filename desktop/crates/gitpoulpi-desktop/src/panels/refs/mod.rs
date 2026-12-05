@@ -144,8 +144,11 @@ pub enum RefsEvent {
         combined: crate::daemon::refs_ops::Combined,
         at: gpui_kit::Point<gpui_kit::Pixels>,
     },
-    /// Show this commit in the Log (Enter or a click on a ref).
+    /// Reveal this commit in the Log (Enter, Reveal in graph).
     Selected(Oid),
+    /// A single click on a ref or stash row: revealed in the Log when `ui.reveal_on_ref_click` is on and
+    /// the Log is the central view.
+    Clicked(Oid),
     /// The hidden or soloed refs changed; the Log re-reads its walk.
     VisibilityChanged {
         hidden: HashSet<String>,

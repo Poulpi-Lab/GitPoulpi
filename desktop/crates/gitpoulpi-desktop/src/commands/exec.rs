@@ -158,6 +158,10 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
             if ws.rewrite_list_key("r", window, cx) {
                 return;
             }
+            // Retry, while the link has stopped: a refresh would go to a link that has ended.
+            if ws.reconnect_if_lost(cx) {
+                return;
+            }
             ws.refs.update(cx, |r, cx| r.reload(cx));
             ws.log.update(cx, |l, cx| l.reload(cx));
             ws.refresh_hosting(window, cx);
@@ -183,6 +187,9 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
             ws.log.update(cx, |l, cx| l.reset_widths(cx));
             ws.say(gitpoulpi_i18n::msg::log_table::COLUMN_WIDTH_RESET.get(), cx);
         }),
+        Op::Git(crate::daemon::transfer::Transfer::Push) => {
+            with_workspace(window, cx, |ws, window, cx| ws.push_button(window, cx))
+        }
         Op::Git(what) => with_workspace(window, cx, move |ws, _, cx| ws.transfer(what, cx)),
         Op::RefsToggleHide => with_workspace(window, cx, |ws, _, cx| {
             ws.refs.update(cx, |r, cx| r.toggle_hidden_selected(cx))

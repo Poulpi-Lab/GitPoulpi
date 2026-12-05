@@ -176,7 +176,7 @@ impl Workspace {
 
     /// Where a question menu opens: the Push button's corner that faces the window (the window's middle
     /// when the toolbar is not drawn).
-    fn push_anchor(
+    pub(super) fn push_anchor(
         &self,
         window: &Window,
     ) -> (gpui_kit::Point<gpui_kit::Pixels>, gpui_kit::Anchor) {

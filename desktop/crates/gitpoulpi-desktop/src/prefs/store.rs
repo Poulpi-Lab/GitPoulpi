@@ -249,6 +249,7 @@ impl PrefsStore {
         gitpoulpi_link::lfs_ui::install_default(store.common().git.lfs_enabled);
         crate::daemon::host::install_timings(&store.common().log);
         gitpoulpi_link::optimistic_refs::set_enabled(store.common().general.optimistic_display);
+        store.publish_link_settings();
         gitpoulpi_i18n::set(lang);
         gitpoulpi_i18n::set_translate_git_terms(translate);
         gitpoulpi_i18n::set_english_git_terms(english);
@@ -258,6 +259,20 @@ impl PrefsStore {
         cx.set_global(theme::InputColor(input));
         theme::apply(&theme::find_preset(&slug), cx);
         crate::commands::keys::install_keymap(&config)
+    }
+
+    /// Publishes the settings the daemon client reads without a `Config` in hand, as the terminal UI's
+    /// `apply_live_settings` does: the fetches' prune switches, the `.orig` clean-up after a merge, the
+    /// image byte cap, worktree tab grouping and the pull/merge request wording.
+    fn publish_link_settings(&self) {
+        use gitpoulpi_link::live_settings as live;
+        let general = &self.common().general;
+        live::install_auto_prune(general.auto_prune);
+        live::install_auto_prune_tags(general.auto_prune_tags);
+        live::install_delete_orig_after_merge(general.delete_orig_files_after_merge);
+        live::install_image_view_max_mib(self.ui().image_view_max_mib);
+        crate::terminology::install(self.ui().pr_terminology);
+        crate::panels::merge::install(&self.common().merge);
     }
 
     /// Builds the keymap again (the repository's trusted sequences changed, or a window was
@@ -293,6 +308,7 @@ impl PrefsStore {
         gitpoulpi_link::optimistic_refs::set_enabled(
             Self::get(cx).common().general.optimistic_display,
         );
+        Self::get(cx).publish_link_settings();
         let store = Self::get(cx);
         let appearance = store.loaded.look != before_look
             || store.ui().language != before_ui.language

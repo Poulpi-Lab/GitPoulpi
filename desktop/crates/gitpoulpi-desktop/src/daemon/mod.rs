@@ -152,6 +152,19 @@ impl Backend {
         self.notifier.bump();
     }
 
+    /// Starts a fresh link on the repository after the old one stopped (Retry); the link starts a fresh
+    /// embedded daemon too if the old one is gone, as the terminal UI's restart does.
+    pub fn reconnect(&self) {
+        let repo = self.open().repo.clone();
+        // The daemon this process found may be the one that is gone: looked for (or started) again.
+        ENSURED
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|s| s != &self.session);
+        *self.open() = open_repo_link(&self.session, repo, &self.notifier);
+        self.notifier.bump();
+    }
+
     /// The link is parked ([`Backend::park`]).
     pub fn is_parked(&self) -> bool {
         self.parked_repo().is_some()

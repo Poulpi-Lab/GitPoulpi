@@ -368,7 +368,7 @@ impl RefsPanel {
                         }
                         _ => {
                             if let Some(oid) = row.target() {
-                                cx.emit(RefsEvent::Selected(oid));
+                                cx.emit(RefsEvent::Clicked(oid));
                             }
                         }
                     }

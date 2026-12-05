@@ -62,6 +62,23 @@ const OUT_PCT_RANGE: (u16, u16) = (10, 85);
 /// The narrowest a top pane may be dragged to, in pixels.
 const MIN_PANE_PX: f32 = 80.0;
 
+/// `merge.side_by_side_min_width` (clamped), published by the settings store like the terminal UI's
+/// `merge_view::layout::install`.
+static SIDE_BY_SIDE_MIN: std::sync::atomic::AtomicU16 =
+    std::sync::atomic::AtomicU16::new(gitpoulpi_config::DEFAULT_MERGE_SIDE_BY_SIDE_MIN_WIDTH);
+
+/// Publishes the `[merge]` settings (at start, and after a settings change).
+pub fn install(config: &gitpoulpi_config::MergeConfig) {
+    SIDE_BY_SIDE_MIN.store(
+        config.side_by_side_min_width_clamped(),
+        std::sync::atomic::Ordering::Relaxed,
+    );
+}
+
+fn side_by_side_min() -> u16 {
+    SIDE_BY_SIDE_MIN.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// A drag the body started with the pointer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Drag {

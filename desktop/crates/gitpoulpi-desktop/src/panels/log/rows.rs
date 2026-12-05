@@ -64,7 +64,18 @@ pub(super) struct RowsContext {
     pub in_column: Option<gpui_kit::FocusHandle>,
     /// The inline name box (a new branch or tag), on its commit's row.
     pub inline: Option<super::inline_name::InlineCell>,
+    /// `ui.ref_connector`, when the Ref column sits right before the Graph column: the line from a pill
+    /// to its commit's node.
+    pub connector: bool,
+    /// `ui.graph_ghost_ref`: a commit with no ref shows, while the pointer is on its row, the ref it is
+    /// deduced to belong to as a faded pill.
+    pub ghost_ref: bool,
+    /// The row a reveal is flashing (drawn in the hover colour, even when selected).
+    pub flash: Option<usize>,
 }
+
+/// The group the hover of a Log row is known by (the ghost pill shows on it).
+const ROW_GROUP: &str = "log-row-hover";
 
 /// The cells of one row that differ by kind.
 struct Cells {
@@ -140,6 +151,48 @@ pub(super) fn band_of(
         bar: lane.opacity(ROW_BAR_ALPHA),
         bar_w: crate::zoom::scale(ROW_BAR_PX).round().max(1.0),
     })
+}
+
+/// The faded pill naming the ref a commit with no ref of its own belongs to, invisible until its row is
+/// hovered; its tooltip says which ref and what kind (the terminal UI's `log_pills::ghost_pill_spans`:
+/// muted italic text on the lane's pill colour faded towards the background, struck through for a
+/// branch only a merge subject still names).
+fn ghost_pill(
+    g: &gitpoulpi_app::graph::ghost_ref::GhostRef,
+    ci: usize,
+    lane: gpui_kit::Hsla,
+    skin: &Skin,
+) -> AnyElement {
+    let deleted = g.deleted_in.is_some();
+    let icon = if g.remote.is_some() {
+        AssetIcon::Globe
+    } else {
+        AssetIcon::Laptop
+    };
+    let pill = h_flex()
+        .id(("log-ghost", ci))
+        .debug_selector(move || format!("log-ghost-{ci}"))
+        .min_w_0()
+        .h(zpx(18.0))
+        .px(zpx(6.0))
+        .gap(zpx(5.0))
+        .items_center()
+        .rounded(zpx(3.0))
+        .bg(skin.pill_bg(lane).opacity(0.35))
+        .text_color(skin.muted)
+        .text_xs()
+        .italic()
+        .opacity(0.0)
+        .group_hover(ROW_GROUP, |d| d.opacity(1.0))
+        .child(
+            div()
+                .min_w_0()
+                .truncate()
+                .when(deleted, |d| d.line_through())
+                .child(g.name.clone()),
+        )
+        .child(Icon::new(icon).size(zpx(12.0)).text_color(skin.muted));
+    with_tip(pill, g.tooltip()).into_any_element()
 }
 
 impl RowsContext {
@@ -505,6 +558,7 @@ impl RowsContext {
             .collect();
         h_flex()
             .id(("row", ix))
+            .group(ROW_GROUP)
             .debug_selector(move || format!("log-row-{ix}"))
             .w_full()
             .when_some(self.content, |d, (w, x)| d.w(px(w)).ml(px(-x)))
@@ -512,6 +566,15 @@ impl RowsContext {
             .flex_none()
             .items_center()
             .when(selected, |d| d.bg(selection))
+            // A revealed row flashes in the hover colour even when selected (the terminal UI's rule:
+            // revealing the selected HEAD would show nothing otherwise).
+            .when(self.flash == Some(ix), |d| {
+                d.relative().bg(hover).child(
+                    div()
+                        .absolute()
+                        .debug_selector(move || format!("log-flash-{ix}")),
+                )
+            })
             .hover(move |d| if selected { d } else { d.bg(hover) })
             .on_click({
                 let me = me.clone();
@@ -560,6 +623,13 @@ impl RowsContext {
             .map(|(_, i)| i)
             .filter(|i| *i < pills.len());
         let shown = (!pills.is_empty()).then(|| cursor.unwrap_or(0));
+        let connector = self.connector;
+        // `ui.graph_ghost_ref`: the deduced ref, faded, shown while the pointer is on the row (the terminal
+        // UI's hover rule: the selection does not show it).
+        let ghost = (!has_pill && self.ghost_ref)
+            .then(|| self.data.ghost_for(ci))
+            .flatten()
+            .map(|g| ghost_pill(g, ci, lane, skin));
         let ref_cell = h_flex()
             .items_center()
             .pl(zpx(4.0))
@@ -624,20 +694,30 @@ impl RowsContext {
                             ),
                         )),
                 ))
-                .child(
-                    // Stroked by the graph painter, as the Graph column's half: one line, one width.
-                    gpui_kit::canvas(
-                        |_, _, _| (),
-                        move |bounds, _, window, _| {
-                            crate::graph::paint_ref_link(window, bounds, lane)
-                        },
+                .when(connector, |d| {
+                    d.child(
+                        div()
+                            .debug_selector(move || format!("log-ref-link-{ci}"))
+                            .flex()
+                            .flex_1()
+                            .min_w(zpx(4.0))
+                            .ml(zpx(2.0))
+                            .self_stretch()
+                            .child(
+                                // Stroked by the graph painter, as the Graph column's half: one line,
+                                // one width.
+                                gpui_kit::canvas(
+                                    |_, _, _| (),
+                                    move |bounds, _, window, _| {
+                                        crate::graph::paint_ref_link(window, bounds, lane)
+                                    },
+                                )
+                                .size_full(),
+                            ),
                     )
-                    .flex_1()
-                    .min_w(zpx(4.0))
-                    .ml(zpx(2.0))
-                    .self_stretch(),
-                )
-            });
+                })
+            })
+            .when_some(ghost, |d, g| d.child(g));
         // The terminal UI draws every Message cell bold, muted when the row is dimmed by a search.
         let message = div()
             .flex_1()
@@ -649,7 +729,7 @@ impl RowsContext {
             .child(node.summary.clone());
         Cells {
             ref_cell,
-            graphic: graphic.map(|g| (g, has_pill)),
+            graphic: graphic.map(|g| (g, has_pill && self.connector)),
             message,
             author: node.author_name.clone(),
             who: Some((

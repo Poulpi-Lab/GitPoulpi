@@ -1,6 +1,6 @@
 //! Noticing an edit of the settings files made from outside (another frontend, `gitpoulpi config set`,
 //! a text editor), the way the terminal UI's `theme_watch.rs` does: a cheap fingerprint (modification
-//! time and length of each file, two `stat` calls and never a read) compared on a timer. A moved
+//! time and length of each file, a `stat` per file and never a read) compared on a timer. A moved
 //! fingerprint starts the real re-read, which runs off the UI thread.
 
 use std::path::Path;
@@ -11,9 +11,10 @@ use gitpoulpi_session::RecentRepos;
 
 type Stat = Option<(SystemTime, u64)>;
 
-/// `config.toml`, `desktop.toml`, `recent.toml`.
+/// `config.toml`, `desktop.toml`, `recent.toml`, and `tui.toml`: the keys homed in the terminal UI's
+/// file that the desktop reads too (`merge.side_by_side_min_width`) are read from it once it exists.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Fingerprint([Stat; 3]);
+pub struct Fingerprint([Stat; 4]);
 
 fn stat_of(path: &Path) -> Stat {
     let meta = std::fs::metadata(path).ok()?;
@@ -26,6 +27,7 @@ impl Fingerprint {
             stat_of(&paths.config_file()),
             stat_of(&paths.desktop_file()),
             stat_of(&RecentRepos::file_in(paths.config_dir())),
+            stat_of(&paths.tui_file()),
         ])
     }
 }
@@ -62,28 +64,35 @@ mod tests {
     #[test]
     fn the_first_look_records_and_any_file_moving_is_a_change() {
         let mut w = Watch::default();
-        assert!(!w.changed(Fingerprint([at(1, 1), None, None])));
-        assert!(!w.changed(Fingerprint([at(1, 1), None, None])));
+        assert!(!w.changed(Fingerprint([at(1, 1), None, None, None])));
+        assert!(!w.changed(Fingerprint([at(1, 1), None, None, None])));
         assert!(
-            w.changed(Fingerprint([at(2, 1), None, None])),
+            w.changed(Fingerprint([at(2, 1), None, None, None])),
             "config.toml"
         );
         assert!(
-            w.changed(Fingerprint([at(2, 1), at(3, 9), None])),
+            w.changed(Fingerprint([at(2, 1), at(3, 9), None, None])),
             "desktop.toml"
         );
-        assert!(w.changed(Fingerprint([at(2, 1), None, None])), "deleted");
         assert!(
-            w.changed(Fingerprint([at(2, 1), None, at(5, 5)])),
+            w.changed(Fingerprint([at(2, 1), None, None, None])),
+            "deleted"
+        );
+        assert!(
+            w.changed(Fingerprint([at(2, 1), None, at(5, 5), None])),
             "recent.toml"
+        );
+        assert!(
+            w.changed(Fingerprint([at(2, 1), None, at(5, 5), at(6, 2)])),
+            "tui.toml"
         );
     }
 
     #[test]
     fn our_own_write_is_not_a_change() {
         let mut w = Watch::default();
-        w.changed(Fingerprint([at(1, 1), None, None]));
-        w.rebase(Fingerprint([at(2, 8), None, None]));
-        assert!(!w.changed(Fingerprint([at(2, 8), None, None])));
+        w.changed(Fingerprint([at(1, 1), None, None, None]));
+        w.rebase(Fingerprint([at(2, 8), None, None, None]));
+        assert!(!w.changed(Fingerprint([at(2, 8), None, None, None])));
     }
 }

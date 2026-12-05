@@ -699,7 +699,21 @@ impl Render for RightPanel {
         self.composer_has_focus = self.composer_focused(window, cx);
         self.files_focused = self.focus.contains_focused(window, cx) && !self.composer_has_focus;
         let body = match &self.mode {
-            Mode::Empty => div().into_any_element(),
+            // Nothing to show (an empty repository): the commit details' title and what to do, as the
+            // terminal UI's right pane says it.
+            Mode::Empty => gpui_kit::component::v_flex()
+                .debug_selector(|| "right-select-a-commit".to_string())
+                .gap_1()
+                .px_1()
+                .child(gitpoulpi_i18n::msg::commit_detail::TITLE.get().to_string())
+                .child(
+                    div().text_color(skin.muted).child(
+                        gitpoulpi_i18n::msg::commit_detail::SELECT_A_COMMIT
+                            .get()
+                            .to_string(),
+                    ),
+                )
+                .into_any_element(),
             Mode::Wip => self.wip_view(window, &skin, cx).into_any_element(),
             Mode::Commit(node, stash) => {
                 let (node, stash) = (node.clone(), stash.clone());

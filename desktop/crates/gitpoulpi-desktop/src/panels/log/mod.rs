@@ -25,6 +25,7 @@ mod load;
 pub mod menu;
 pub mod menu_items;
 mod mermaid;
+pub mod notice;
 mod ops;
 pub mod order;
 mod pick;
@@ -88,6 +89,9 @@ pub use ref_popup::{RefPopup, POPUP_CONTEXT, POPUP_ROW_BASE};
 
 /// Key context of the Log; shortcuts below only apply while it has focus.
 const CONTEXT: &str = "GpLog";
+
+/// How long a revealed row stays highlighted (the terminal UI's `ref_reveal::FLASH_FOR`).
+pub const FLASH_FOR: std::time::Duration = std::time::Duration::from_millis(1500);
 
 /// The Log's context while no text box (the find bar, whose own context is `Input`) has the keyboard.
 const KEYS_OUTSIDE_TEXT: &str = "GpLog && !Input";
@@ -191,6 +195,8 @@ pub struct LogPanel {
     /// The hidden and soloed refs, as the Refs sidebar edits them.
     hidden: HashSet<String>,
     solo: HashSet<String>,
+    /// `ui.graph_show_stashes` as the graph was last laid out with (a change lays it out again).
+    stash_setting: bool,
     /// What the hidden set means to the daemon's walk.
     filter: RefFilter,
     total: load::CommitCount,
@@ -200,6 +206,18 @@ pub struct LogPanel {
     generation: u64,
     _subs: Vec<Subscription>,
     _load: Option<Task<()>>,
+    /// The row a reveal brought into view, highlighted for [`FLASH_FOR`] (the terminal UI's
+    /// `RevealState::flash`), and the timer that ends it.
+    flash: Option<usize>,
+    _flash: Option<Task<()>>,
+    /// The first load has landed: until then the Log says it is loading, since `load_started`
+    /// (`notice.rs`).
+    loaded_once: bool,
+    load_started: std::time::Instant,
+    /// Why the newest load could not read the history (the daemon's own message).
+    load_error: Option<String>,
+    /// The timer that moves the loading dots on.
+    _dots: Option<Task<()>>,
     /// The page fetch in flight: its own slot, so a page never cancels a reload.
     _page: Option<Task<()>>,
     /// A reload is in flight: no page is asked for the list it is replacing.
@@ -249,6 +267,11 @@ impl LogPanel {
     pub fn settings_changed(&mut self, cx: &mut Context<Self>) {
         self.take_stored_widths(cx);
         self.columns.read_layout(cx);
+        let stashes = crate::prefs::PrefsStore::get(cx).ui().graph_show_stashes;
+        if stashes != self.stash_setting {
+            self.stash_setting = stashes;
+            self.relayout(cx);
+        }
         cx.notify();
     }
 
@@ -293,12 +316,19 @@ impl LogPanel {
             filter: gitpoulpi_app::graph::walk_filter(&hidden, &solo),
             hidden,
             solo,
+            stash_setting: crate::prefs::PrefsStore::get(cx).ui().graph_show_stashes,
             total: load::CommitCount::default(),
             count_method,
             last_ms: 0,
             generation: 0,
             _subs: subs,
             _load: None,
+            flash: None,
+            _flash: None,
+            loaded_once: false,
+            load_started: std::time::Instant::now(),
+            load_error: None,
+            _dots: None,
             _page: None,
             reloading: false,
             _layout: None,
@@ -518,6 +548,38 @@ impl LogPanel {
         }
     }
 
+    /// Reveal in graph (the terminal UI's `ref_reveal`): scrolls the Log to the row of `oid` (a commit, or
+    /// a stash's own row) and flashes it, leaving the selection where it is. A commit not loaded is said
+    /// in the status line.
+    pub fn reveal_oid(&mut self, oid: Oid, cx: &mut Context<Self>) {
+        let row = self
+            .data
+            .position_of(oid)
+            .or_else(|| self.data.stash_row_of(oid));
+        let Some(row) = row else {
+            self.say(
+                msg::menu_log::not_loaded(crate::daemon::commit_ops::short(oid)),
+                cx,
+            );
+            return;
+        };
+        self.scroll.scroll_to_item(row, ScrollStrategy::Center);
+        self.flash = Some(row);
+        self._flash = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(FLASH_FOR).await;
+            let _ = this.update(cx, |this, cx| {
+                this.flash = None;
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    /// The row a reveal is flashing, if any.
+    pub fn flashing(&self) -> Option<usize> {
+        self.flash
+    }
+
     pub fn select_oid(&mut self, oid: Oid, cx: &mut Context<Self>) {
         match self.data.position_of(oid) {
             Some(ix) => self.select(ix, cx),
@@ -636,7 +698,8 @@ impl Render for LogPanel {
                             .flex_1()
                             .min_h_0()
                             .child(list)
-                            .child(Scrollbar::vertical(&self.scroll)),
+                            .child(Scrollbar::vertical(&self.scroll))
+                            .children(self.notice_overlay(&skin, cx)),
                     )
                     .children(self.edge_grips(&skin, cx)),
             )
@@ -665,7 +728,6 @@ impl LogPanel {
             data: self.data.clone(),
             selected: self.selected,
             layout,
-            order,
             content,
             palette: Palette {
                 lanes: skin.lanes.clone(),
@@ -688,6 +750,13 @@ impl LogPanel {
             avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
             pictures: self.sync_pictures(cx),
             inline: self.inline_cell(),
+            connector: gitpoulpi_app::graph::ref_connector_applies(
+                crate::prefs::PrefsStore::get(cx).ui().ref_connector,
+                &order,
+            ),
+            ghost_ref: crate::prefs::PrefsStore::get(cx).ui().graph_ghost_ref,
+            flash: self.flash.filter(|_| in_column.is_none()),
+            order,
             in_column,
         }
     }

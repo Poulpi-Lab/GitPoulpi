@@ -49,6 +49,8 @@ pub const MIN_LIFETIME: Duration = Duration::from_secs(3);
 
 /// Shows `text` in the status line until the next message or [`clear`].
 pub fn set(cx: &mut App, text: impl Into<String>) {
+    // `ui.pr_terminology`: the terminal UI rewrites its status messages the same way.
+    let text = crate::terminology::tr(&text.into()).into_owned();
     set_notice(cx, Notice::info(text));
 }
 

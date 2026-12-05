@@ -79,6 +79,7 @@ pub mod sensitive;
 pub mod sequence_run;
 pub mod settings;
 pub mod strings;
+pub mod terminology;
 pub mod theme;
 pub mod trust_review;
 pub mod updates;

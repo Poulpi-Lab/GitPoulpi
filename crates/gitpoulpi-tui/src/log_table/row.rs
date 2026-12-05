@@ -381,17 +381,7 @@ pub(crate) struct RefConnector<'a> {
     pub(crate) graph_row: Option<&'a graph::GraphRow>,
 }
 
-/// Whether the connector can be drawn at all in this column order: only
-/// when the Ref column sits **immediately left of** the Graph column (the
-/// default order). Columns are user-reorderable; with anything between
-/// the two, or either one hidden, a line from the pill would have to run
-/// through another column's text, so none is drawn.
-pub(crate) fn ref_connector_applies(enabled: bool, visible_order: &[LogColumn]) -> bool {
-    enabled
-        && visible_order
-            .windows(2)
-            .any(|w| w == [LogColumn::Ref, LogColumn::Graph])
-}
+pub(crate) use gitpoulpi_app::graph::ref_connector_applies;
 
 /// One stash's Log row: its Graph cell is the box on its
 /// own lane (laid out by `graph::layout`, like every other row's), its

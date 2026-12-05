@@ -47,6 +47,10 @@ impl LogPanel {
         let solo = self.solo.clone();
         let depth = self.lazy.refresh_depth();
         let palette_len = Self::palette_len(cx);
+        let show_stashes = gitpoulpi_app::graph::stash_rows_shown(
+            PrefsStore::get(cx).ui().graph_show_stashes,
+            &solo,
+        );
         self._load = Some(cx.spawn(async move |this, cx| {
             let real: Arc<Vec<Ref>> = Arc::new(refs.await.unwrap_or_default());
             // The ref actions shown in advance (`general.optimistic_display`) are drawn as if done.
@@ -67,9 +71,9 @@ impl LogPanel {
             let remotes: Vec<gitpoulpi_core::domain::Remote> = remotes.await.unwrap_or_default();
             pictures.set_remotes(&remotes, &integrations);
             let refresh = backend.history_refresh(filter, depth).await;
-            let (held, asked, walk) = match refresh {
-                Ok(r) => (r.nodes, r.asked, Some(r.walk)),
-                Err(_) => (Vec::new(), depth, None),
+            let (held, asked, walk, error) = match refresh {
+                Ok(r) => (r.nodes, r.asked, Some(r.walk), None),
+                Err(e) => (Vec::new(), depth, None, Some(e)),
             };
             let dirty = !status.is_empty();
             let (held, refs, stashes) = (Arc::new(held), Arc::new(refs), Arc::new(stashes));
@@ -77,7 +81,14 @@ impl LogPanel {
             let (shown_bg, refs_bg, stashes_bg) = (shown.clone(), refs.clone(), stashes.clone());
             let layout = cx
                 .background_spawn(async move {
-                    compute_layout(&shown_bg, &refs_bg, &stashes_bg, dirty, head, palette_len)
+                    compute_layout(
+                        &shown_bg,
+                        &refs_bg,
+                        if show_stashes { &stashes_bg } else { &[] },
+                        dirty,
+                        head,
+                        palette_len,
+                    )
                 })
                 .await;
             let ms = started.elapsed().as_millis();
@@ -87,6 +98,8 @@ impl LogPanel {
                 }
                 let loaded = held.len();
                 this.reloading = false;
+                this.loaded_once = true;
+                this.load_error = error;
                 this.refs_real = real;
                 this.remotes = remotes;
                 let kept = this.data.key_at(this.selected);
@@ -204,19 +217,30 @@ impl LogPanel {
         let dirty = self.data.dirty();
         let head = self.data.head_target();
         let palette_len = Self::palette_len(cx);
+        // `ui.graph_show_stashes`, and never while soloing (the terminal UI's rule).
+        let show_stashes = gitpoulpi_app::graph::stash_rows_shown(
+            PrefsStore::get(cx).ui().graph_show_stashes,
+            &self.solo,
+        );
         let shown_bg = shown.clone();
         self._layout = Some(cx.spawn(async move |this, cx| {
             let layout = cx
                 .background_spawn(async move {
-                    compute_layout(&shown_bg, &refs, &stashes, dirty, head, palette_len)
+                    compute_layout(
+                        &shown_bg,
+                        &refs,
+                        if show_stashes { &stashes } else { &[] },
+                        dirty,
+                        head,
+                        palette_len,
+                    )
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 if this.generation != generation {
                     return;
                 }
-                this.data.nodes = shown;
-                this.data.layout = Arc::new(layout);
+                this.data.set_nodes(shown, layout);
                 let rows = this.data.entry_count();
                 this.selected = this.selected.min(rows.saturating_sub(1));
                 this.recompute_matches(cx);

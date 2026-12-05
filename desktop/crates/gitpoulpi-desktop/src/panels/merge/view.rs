@@ -762,6 +762,35 @@ impl Render for MergePanel {
         let skin = cx.global::<Skin>().clone();
         let bounds = self.bounds.clone();
         let me = cx.weak_entity();
+        if self.mode() == gitpoulpi_app::merge_view::mode::Mode::TooSmall {
+            // Too small for either layout: the close cross and one line saying why (the terminal UI's
+            // `render_too_small`).
+            return v_flex()
+                .id("merge-panel")
+                .relative()
+                .size_full()
+                .child(
+                    canvas(move |b, _, _| bounds.set(b), |_, _, _, _| {})
+                        .absolute()
+                        .size_full(),
+                )
+                .child(
+                    h_flex().justify_end().child(
+                        bar_button("close", "\u{2715}", true, &skin)
+                            .debug_selector(|| "merge-close".to_string())
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.run_cmd(MergeCmd::Close, window, cx)
+                            })),
+                    ),
+                )
+                .child(
+                    div()
+                        .debug_selector(|| "merge-too-small".to_string())
+                        .text_sm()
+                        .text_color(skin.muted)
+                        .child(tr::TOO_SMALL.get()),
+                );
+        }
         let body: AnyElement = if self.card.is_some() {
             div()
                 .flex_1()

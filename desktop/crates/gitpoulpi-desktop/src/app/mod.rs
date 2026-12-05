@@ -169,6 +169,7 @@ fn open_shell(
             let mut shell = Shell::new(session, store, window, cx);
             shell.start_agent(window, cx);
             fill(&mut shell, window, cx);
+            shell.watch_external_tabs(window, cx);
             shell
         })
     })?;

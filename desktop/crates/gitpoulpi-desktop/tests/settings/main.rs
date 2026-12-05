@@ -12,6 +12,8 @@ mod gesture_common;
 mod hosting_common;
 #[path = "../locale_common/mod.rs"]
 mod locale_common;
+#[path = "../log_audit_common/mod.rs"]
+mod log_audit_common;
 #[path = "../refs_ops_common/mod.rs"]
 mod refs_ops_common;
 #[path = "../tabs_common/mod.rs"]
@@ -26,6 +28,7 @@ mod meta_window;
 mod settings_ai_window;
 mod settings_audit_window;
 mod settings_close_guard_window;
+mod settings_effects_window;
 mod settings_every_row_window;
 mod settings_git_backend_window;
 mod settings_git_https_window;

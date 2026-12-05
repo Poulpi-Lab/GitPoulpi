@@ -21,6 +21,7 @@ mod agent;
 mod agent_look;
 mod agent_propose;
 pub mod bar;
+mod external;
 mod make;
 pub mod menu;
 pub mod model;
@@ -147,6 +148,9 @@ pub struct Shell {
     _agent_timer: Option<gpui_kit::Task<()>>,
     _agent_keys: Option<Subscription>,
     _agent_focus: Option<Subscription>,
+    /// The session file as last seen, and the timer that looks at it (`external.rs`).
+    session_stamp: external::Stamp,
+    _external_tabs: Option<gpui_kit::Task<()>>,
 }
 
 impl Shell {
@@ -208,6 +212,8 @@ impl Shell {
             _agent_timer: None,
             _agent_keys: None,
             _agent_focus: None,
+            session_stamp: None,
+            _external_tabs: None,
         }
     }
 
@@ -383,6 +389,11 @@ impl Shell {
     /// Orders the tabs as the session file does (it groups worktree tabs behind their repository).
     fn sync_order(&mut self) {
         let stored = self.store.tabs();
+        self.sync_order_to(&stored);
+    }
+
+    /// Orders the tabs as `stored` does.
+    fn sync_order_to(&mut self, stored: &[store::Stored]) {
         if stored.is_empty() {
             return;
         }
@@ -966,11 +977,12 @@ impl Render for Shell {
                     .child(b)
             }))
             .child(match left {
+                // The column and the tab's content take the whole height (a row centres its children).
                 Some(b) => h_flex()
                     .flex_1()
                     .min_h_0()
                     .child(b)
-                    .child(body)
+                    .child(body.h_full())
                     .into_any_element(),
                 None => v_flex().flex_1().min_h_0().child(body).into_any_element(),
             })

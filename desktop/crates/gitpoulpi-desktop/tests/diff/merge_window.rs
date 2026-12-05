@@ -630,3 +630,63 @@ fn a_narrow_window_shows_the_sides_as_tabs_and_the_menu_of_a_conflicted_file_lea
         "plain Stage is left off until the file is resolved"
     );
 }
+
+fn resize_and_draw(cx: &mut TestAppContext, window: AnyWindowHandle, w: f32, h: f32) {
+    cx.simulate_window_resize(window, gpui_kit::size(gpui_kit::px(w), gpui_kit::px(h)));
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+}
+
+/// `merge.side_by_side_min_width` sets the width (in the terminal UI's cells) from which A and B are side
+/// by side, `0` meaning always; below 40 x 14 cells the view says it is too small and keeps its close
+/// cross, as the terminal UI's.
+#[gpui_kit::test]
+fn the_side_by_side_width_follows_its_setting_and_a_tiny_view_says_it_is_too_small(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_desktop::prefs::PrefsStore;
+    let repo = conflicting_merge();
+    let (window, ws) = open_conflicted(cx, &repo);
+    let panel = open_merge(cx, window, &ws);
+    resize_and_draw(cx, window, 1600.0, 900.0);
+    assert!(
+        !panel.read_with(cx, |p, _| p.is_narrow()),
+        "wide by default"
+    );
+    let config = cx
+        .update(|cx| PrefsStore::get(cx).paths().map(|p| p.config_file()))
+        .unwrap();
+    gitpoulpi_config::set_in_file(&config, "merge.side_by_side_min_width", "400").unwrap();
+    cx.update(PrefsStore::check);
+    wait_until(cx, "the setting", |cx| {
+        cx.update(|cx| PrefsStore::get(cx).common().merge.side_by_side_min_width) == 400
+    });
+    resize_and_draw(cx, window, 1600.0, 900.0);
+    assert!(
+        panel.read_with(cx, |p, _| p.is_narrow()),
+        "narrower than 400 cells: one side at a time"
+    );
+    gitpoulpi_config::set_in_file(&config, "merge.side_by_side_min_width", "0").unwrap();
+    cx.update(PrefsStore::check);
+    wait_until(cx, "the setting", |cx| {
+        cx.update(|cx| PrefsStore::get(cx).common().merge.side_by_side_min_width) == 0
+    });
+    resize_and_draw(cx, window, 900.0, 700.0);
+    assert!(
+        !panel.read_with(cx, |p, _| p.is_narrow()),
+        "0: side by side at any width"
+    );
+    assert!(!crate::gesture_common::drawn(cx, window, "merge-too-small"));
+    resize_and_draw(cx, window, 420.0, 260.0);
+    assert!(
+        crate::gesture_common::drawn(cx, window, "merge-too-small"),
+        "too small for either layout: the notice"
+    );
+    assert!(crate::gesture_common::drawn(cx, window, "merge-close"));
+}

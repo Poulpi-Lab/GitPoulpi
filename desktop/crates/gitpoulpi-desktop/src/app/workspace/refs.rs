@@ -278,6 +278,7 @@ impl Workspace {
                     self.run_transfer(act, window, cx);
                 }
             }
+            RefOp::RemotePick(i) => self.remote_picked(i as usize, window, cx),
             RefOp::DropPick(i) => {
                 let at = self.menu_origin(cx);
                 self.pick_drop_target(i, at, window, cx);

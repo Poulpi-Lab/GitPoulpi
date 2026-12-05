@@ -169,3 +169,60 @@ fn a_blocked_row_names_the_command_and_its_reason(cx: &mut TestAppContext) {
         "Refs: Rename Selected Branch...: select a local branch in the Refs pane first"
     );
 }
+
+fn wait_for_status(cx: &mut TestAppContext, what: &str, done: impl Fn(&str) -> bool) -> String {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        cx.run_until_parked();
+        let text = status_text(cx);
+        if done(&text) {
+            return text;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "timed out waiting for {what}: {text}"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+}
+
+#[gpui_kit::test]
+fn rebase_commands_with_no_rebase_get_git_s_answer(cx: &mut TestAppContext) {
+    let repo = fixture();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, _ws) = open(cx, repo.root(), dir.path());
+    // The terminal UI sends them whatever the state: git says no rebase is in progress (not "no merge,
+    // cherry-pick or revert").
+    for label in ["Rebase: Continue", "Rebase: Skip", "Rebase: Abort"] {
+        run_palette(cx, window, label);
+        let text = wait_for_status(cx, "git's refusal", |t| t.contains("rebase is in progress"));
+        assert!(!text.contains("cherry-pick"), "{label}: {text}");
+    }
+}
+
+#[gpui_kit::test]
+fn a_remote_command_asks_which_remote_first(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .with_remote("origin")
+        .unwrap()
+        .push("main")
+        .unwrap()
+        .build();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), dir.path());
+    // The terminal UI's chooser, even with one remote: the question as caption, the default one marked.
+    run_palette(cx, window, "Remote: Copy Remote Name");
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("the remote chooser is open");
+    let (title, labels) = menu.read_with(cx, |m, _| (m.title().map(str::to_string), m.labels()));
+    assert_eq!(title.as_deref(), Some("Copy the name of which remote?"));
+    assert_eq!(labels, vec!["origin  (default)".to_string()]);
+    press(cx, window, "enter");
+    assert!(ws.read_with(cx, |ws, _| ws.ref_menu().is_none()));
+    assert_eq!(status_text(cx), "copied remote name (origin)");
+}

@@ -37,6 +37,8 @@ pub(in crate::app) struct RepoState {
     pub lfs_enabled: bool,
     /// The ref marked as a drop source (`m`), until it is dropped or marked again.
     pub ref_mark: Option<RefTarget>,
+    /// A remote command waiting for its remote: the chooser's rows (`RefOp::RemotePick` picks one).
+    pub remote_pick: Option<(RepoOp, Vec<String>)>,
 }
 
 impl Workspace {
@@ -50,6 +52,16 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let target = target.or_else(|| self.refs.read(cx).selected_target());
+        // A command that names one remote, with no remote selected: the terminal UI asks which one first
+        // (its chooser), even when there is only one.
+        if let Some(caption) = remote_question(op) {
+            if !matches!(
+                target,
+                Some(RefTarget::RemoteNode(_) | RefTarget::Remote(_))
+            ) {
+                return self.pick_remote(op, caption, window, cx);
+            }
+        }
         match op {
             RepoOp::WorktreeMenu => {
                 let at = window.mouse_position();
@@ -194,6 +206,56 @@ impl Workspace {
             RepoOp::File(op) => self.run_file_op(op, target, window, cx),
             RepoOp::Pane(op) => self.run_pane_op(op, target, window, cx),
             other => self.run_lfs_op(other, target, window, cx),
+        }
+    }
+
+    /// The terminal UI's "which remote?" chooser: a menu captioned `caption` listing every remote, the
+    /// default one marked; the row picked runs `op` on that remote.
+    fn pick_remote(
+        &mut self,
+        op: RepoOp,
+        caption: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let names = self.snapshot(cx).remote_names();
+        if names.is_empty() {
+            return self.say(msg::remotes::NO_REMOTE.get(), cx);
+        }
+        let items = names
+            .iter()
+            .enumerate()
+            .map(|(i, name)| {
+                let label = if self.refs.read(cx).is_default_remote(name) {
+                    format!("{name}  {}", msg::remotes::DEFAULT_MARK.get())
+                } else {
+                    name.clone()
+                };
+                Item::act(label, crate::commands::refs_ops::RefOp::RemotePick(i as u8))
+            })
+            .collect::<Vec<_>>();
+        self.repo.remote_pick = Some((op, names));
+        let at = self.menu_origin(cx);
+        self.show_menu(
+            move |cx| RefMenu::new(items, at, cx).with_title(caption),
+            RefTarget::Local(String::new()),
+            None,
+            window,
+            cx,
+        );
+    }
+
+    /// A row of the remote chooser was picked.
+    pub(in crate::app) fn remote_picked(
+        &mut self,
+        i: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some((op, names)) = self.repo.remote_pick.take() {
+            if let Some(name) = names.get(i) {
+                self.run_repo_op(op, Some(RefTarget::RemoteNode(name.clone())), window, cx);
+            }
         }
     }
 
@@ -844,4 +906,19 @@ impl Workspace {
         })
         .detach();
     }
+}
+
+/// The chooser's caption of a remote command that asks which remote (the terminal UI's `on_remote`), `None`
+/// for the other commands.
+fn remote_question(op: RepoOp) -> Option<String> {
+    use gitpoulpi_i18n::msg::remotes as m;
+    Some(match op {
+        RepoOp::RemoteSetDefault => m::DEFAULT_FOR_REPO.get().to_string(),
+        RepoOp::RemoteCopyName => m::COPY_NAME_WHICH.get().to_string(),
+        RepoOp::RemoteCopyLink => m::COPY_LINK_WHICH.get().to_string(),
+        RepoOp::RemoteFetch => m::FETCH_WHICH.get().to_string(),
+        RepoOp::RemoteGraph { hide: true } => m::HIDE_ALL_WHICH.get().to_string(),
+        RepoOp::RemoteGraph { hide: false } => m::SHOW_ALL_WHICH.get().to_string(),
+        _ => return None,
+    })
 }

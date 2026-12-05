@@ -300,7 +300,7 @@ impl Workspace {
             .errors
             .into_iter()
             .last()
-            .map(Notice::error)
+            .map(|e| Notice::error(host.claim_error(&e)))
             .or_else(|| message.map(Notice::info))
             .or_else(|| news.said.into_iter().last().map(Notice::info))
             .or_else(|| {

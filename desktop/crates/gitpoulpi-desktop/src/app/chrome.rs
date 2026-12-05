@@ -386,6 +386,13 @@ impl Workspace {
         };
         let text_color = text;
         let hint = |t: String| div().child(t);
+        // The status line is one line: a message that holds several (git's own error, a rejection) is
+        // joined.
+        let message = self.activity_text(cx).map(|(t, error)| {
+            let line: Vec<&str> = t.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+            (line.join(" "), error)
+        });
+        let has_message = message.is_some();
         h_flex()
             .flex_none()
             .h(zpx(24.0))
@@ -430,17 +437,32 @@ impl Workspace {
                     .child(div().child(msg::footer::session(self.backend.session())))
                     .child("\u{2022}")
                     .children(self.jobs_indicator(cx))
-                    .children(self.activity_text(cx).map(|(text, error)| {
+                    // A message takes the place of the key hints, on one line and in bold; a failure is
+                    // in the error colour and a click on it opens the Activity Log (the terminal UI's
+                    // footer and `status_error`).
+                    .children(message.map(|(line, error)| {
                         div()
-                            .text_color(if error { warning } else { text_color })
-                            .child(text)
+                            .id("status-message")
+                            .debug_selector(|| "status-message".into())
+                            .min_w_0()
+                            .truncate()
+                            .font_weight(gpui_kit::FontWeight::BOLD)
+                            .text_color(if error { danger } else { text_color })
+                            .when(error, |d| {
+                                d.cursor_pointer().on_click(|_, window, cx| {
+                                    commands::run_id("nav_prefix.activity_log", window, cx);
+                                })
+                            })
+                            .child(line)
                     }))
-                    .child(hint(msg::footer::HINT_HELP.get().to_string()))
-                    .child(hint(msg::footer::hint_git("Ctrl+G")))
-                    .child(hint(msg::footer::hint_nav("Ctrl+N")))
-                    .child(hint(msg::footer::hint_commands("Ctrl+P")))
-                    .child(hint(msg::footer::hint_menu("Shift+F10/.")))
-                    .child(hint(msg::footer::HINT_QUIT.get().to_string())),
+                    .when(!has_message, |d| {
+                        d.child(hint(msg::footer::HINT_HELP.get().to_string()))
+                            .child(hint(msg::footer::hint_git("Ctrl+G")))
+                            .child(hint(msg::footer::hint_nav("Ctrl+N")))
+                            .child(hint(msg::footer::hint_commands("Ctrl+P")))
+                            .child(hint(msg::footer::hint_menu("Shift+F10/.")))
+                            .child(hint(msg::footer::HINT_QUIT.get().to_string()))
+                    }),
             )
             .child(
                 div()

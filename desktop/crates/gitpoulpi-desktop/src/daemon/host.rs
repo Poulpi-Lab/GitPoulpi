@@ -359,6 +359,20 @@ impl DesktopHost {
         self.notifier.bump();
     }
 
+    /// A failure that is not a git action (an AI request): an error entry of the Activity Log with the
+    /// message as its details, as the terminal UI's `activity_log::problem::report`.
+    pub fn note_problem(&self, title: String, message: String, repo: &Path) {
+        tracing::warn!(target: "desktop", repo = repo.display().to_string().as_str(), "{title}: {message}");
+        self.lock().feed.push(
+            gitpoulpi_log::Level::Error,
+            title,
+            vec![message],
+            Some(repo.to_path_buf()),
+            None,
+        );
+        self.notifier.bump();
+    }
+
     /// What an operation completed without doing (`Response::warnings`) as a warning line of the Activity
     /// Log's Git operations tab. The status line says it with the operation's message.
     pub fn note_warning(&self, text: String, repo: &Path) {

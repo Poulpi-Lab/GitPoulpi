@@ -79,6 +79,16 @@ pub fn start(
         started: Instant::now(),
         cancel: cancel.clone(),
     });
+    // Listed with the daemon's jobs, as the terminal UI's (`ai_ui.rs`): a failed request stays there.
+    let job = {
+        let stopper = cancel.clone();
+        crate::daemon::local_jobs::start(
+            format!("{SPARK} {label}"),
+            Arc::new(move || stop(&stopper)),
+        )
+    };
+    let host = backend.host();
+    let repo_root = backend.repo_root();
     {
         let (slot, request, notifier) = (slot.clone(), request.clone(), notifier.clone());
         std::thread::spawn(move || {
@@ -108,12 +118,22 @@ pub fn start(
                 let ended = slot.lock().unwrap_or_else(|e| e.into_inner()).take();
                 if let Some(outcome) = ended {
                     state::clear_running();
+                    let job_state = match &outcome {
+                        AiOutcome::Done(_, Ok(_)) => gitpoulpi_ipc::JobState::Done,
+                        AiOutcome::Done(_, Err(_)) => gitpoulpi_ipc::JobState::Failed,
+                        _ => gitpoulpi_ipc::JobState::Canceled,
+                    };
+                    let job_error = match &outcome {
+                        AiOutcome::Done(_, Err(why)) => Some(why.clone()),
+                        _ => None,
+                    };
+                    crate::daemon::local_jobs::finish(job, job_state, job_error);
                     if let Some(then) = then.take() {
                         // A sequence run waiting for this request reads how it ended.
                         let ended_as = gitpoulpi_link::ai_request::finished_of(&outcome);
                         let _ = cx.update(|window, cx| {
                             if let AiOutcome::Done(_, Err(why)) = &outcome {
-                                status::set_error(cx, gitpoulpi_i18n::msg::window::ai_failed(why));
+                                report_failure(&host, &repo_root, why, cx);
                             }
                             then(outcome, window, cx);
                             gitpoulpi_app::ai_state::record_finished(ended_as);
@@ -131,6 +151,28 @@ pub fn start(
         })
         .detach();
     Ok(format!("{SPARK} {}", msg::working_start(&label)))
+}
+
+/// A failed request, as the terminal UI reports it (`activity_log::problem`, source AI): an error entry of
+/// the Activity Log keeps the reason, the status line says "AI request failed: The AI request did not
+/// succeed.".
+fn report_failure(
+    host: &crate::daemon::host::DesktopHost,
+    repo: &std::path::Path,
+    why: &str,
+    cx: &mut App,
+) {
+    use gitpoulpi_i18n::msg::failure_card as f;
+    let message = gitpoulpi_core::redact(&gitpoulpi_i18n::msg::window::ai_failed(why));
+    host.note_problem(f::TITLE_AI.get().to_string(), message, repo);
+    status::set_error(
+        cx,
+        gitpoulpi_i18n::msg::window::error_line(&format!(
+            "{}: {}",
+            f::TITLE_AI.get(),
+            f::SUMMARY_AI.get()
+        )),
+    );
 }
 
 /// Everything one request needs on its thread.

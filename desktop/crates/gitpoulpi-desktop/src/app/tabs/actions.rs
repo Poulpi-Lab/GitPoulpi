@@ -316,40 +316,48 @@ impl Shell {
         );
     }
 
-    /// Searchable list of the open tabs (`t`, `Ctrl+N Tab`): choosing one shows it.
+    /// The terminal UI's tab picker (`t`, `Ctrl+N Tab`): "Select Tab (shown/total)", the tab names matched
+    /// by the typed text, a dot on the tab on screen (highlighted as it opens), Alt+Up / Alt+Down reorder
+    /// the highlighted tab, and its key line under the list. Choosing a row shows that tab.
     pub fn pick_tab(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui_kit::Entity<crate::commands::picker::Picker> {
         use crate::commands::picker::{self, PickRow, Provider, Texts};
-        use gitpoulpi_core::fuzzy::{score, Anchor as FuzzyAnchor};
         use std::rc::Rc;
         let me = cx.weak_entity();
         let win = self.window;
-        let rows: Vec<(String, String, usize)> = self
-            .tabs
-            .iter()
-            .enumerate()
-            .map(|(i, t)| (t.name.clone(), t.path.to_string_lossy().into_owned(), i))
-            .collect();
-        let provider: Provider = Rc::new(move |query: &str, _: &App| {
-            let q = query.trim().to_lowercase();
-            let mut scored: Vec<(i32, PickRow)> = rows
-                .iter()
-                .filter_map(|(name, path, ix)| {
-                    let s = if q.is_empty() {
-                        Some(0)
-                    } else {
-                        score(name, &q, FuzzyAnchor::Whole)
-                            .or_else(|| score(path, &q, FuzzyAnchor::Whole))
-                    }?;
-                    let (me, ix) = (me.clone(), *ix);
-                    Some((
-                        s,
+        // The tab names and the one on screen, kept here: the list is asked while this shell is being
+        // updated (as the picker opens), and again after a reorder.
+        let tabs: Rc<std::cell::RefCell<(Vec<String>, Option<usize>)>> =
+            Rc::new(std::cell::RefCell::new((
+                self.tabs.iter().map(|t| t.name.clone()).collect(),
+                self.active.index(),
+            )));
+        let shown = |tabs: &std::cell::RefCell<(Vec<String>, Option<usize>)>, query: &str| {
+            let (names, active) = tabs.borrow().clone();
+            let order = tab_matches(&names, query);
+            (names, order, active)
+        };
+        let provider: Provider = {
+            let me = me.clone();
+            let tabs = tabs.clone();
+            Rc::new(move |query: &str, _: &App| {
+                let (names, order, active) = shown(&tabs, query);
+                order
+                    .into_iter()
+                    .map(|ix| {
+                        let me = me.clone();
+                        // The filled dot marks the tab on screen, as the tab row does.
+                        let marker = if Some(ix) == active {
+                            "\u{25cf} "
+                        } else {
+                            "  "
+                        };
                         PickRow {
-                            label: name.clone().into(),
-                            shortcut: path.clone().into(),
+                            label: format!("{marker}{}", names[ix]).into(),
+                            shortcut: "".into(),
                             reason: None,
                             dim: false,
                             rule_above: false,
@@ -363,20 +371,54 @@ impl Shell {
                                     });
                                 });
                             }),
-                        },
-                    ))
-                })
-                .collect();
-            scored.sort_by_key(|(s, _)| -*s);
-            scored.into_iter().map(|(_, r)| r).collect()
-        });
-        let title = msg::palette::REPOSITORY_SELECT_TAB.get().to_string();
-        let texts = Texts {
-            title: Rc::new(move |_, total| format!("{title} ({total})")),
-            placeholder: msg::palette::REPOSITORY_SELECT_TAB.get().into(),
-            empty: msg::palette::NO_MATCH.get().into(),
+                        }
+                    })
+                    .collect()
+            })
         };
-        picker::open(window, cx, texts, provider)
+        let texts = Texts {
+            title: Rc::new(|shown, total| msg::overlays::select_tab_title(shown, total)),
+            placeholder: "".into(),
+            empty: msg::overlays::NO_MATCHING_TAB.get().into(),
+        };
+        let reorder: picker::ReorderFn = {
+            let me = me.clone();
+            let tabs = tabs.clone();
+            Rc::new(move |row, query, down, window, cx| {
+                let (names, order, _) = shown(&tabs, query);
+                let from = *order.get(row)?;
+                let to = if down {
+                    (from + 1 < names.len()).then_some(from + 1)
+                } else {
+                    from.checked_sub(1)
+                }?;
+                let shell = me.upgrade()?;
+                let now = shell.update(cx, |s, cx| {
+                    s.move_tab(from, to, window, cx);
+                    status::set(
+                        cx,
+                        msg::tabs::moved(names[from].clone(), (to + 1) as u64, names.len() as u64),
+                    );
+                    (
+                        s.tabs.iter().map(|t| t.name.clone()).collect::<Vec<_>>(),
+                        s.active.index(),
+                    )
+                });
+                *tabs.borrow_mut() = now;
+                let (_, order, _) = shown(&tabs, query);
+                order.iter().position(|i| *i == to)
+            })
+        };
+        let active_row = self.active.index();
+        let picker = picker::open(window, cx, texts, provider);
+        picker.update(cx, |p, cx| {
+            p.set_hint(msg::overlays::TAB_PICKER_HINT.get(), cx);
+            p.set_reorder(reorder, cx);
+            if let Some(ix) = active_row {
+                p.select(ix, cx);
+            }
+        });
+        picker
     }
 
     /// The settings files changed on disk: what the tab row keeps from them is taken again, and every
@@ -465,4 +507,17 @@ impl Shell {
             .into_any_element(),
         )
     }
+}
+
+/// The tabs whose name matches `query`, best first (ties in tab order), all of them in order for an empty
+/// query: the terminal UI's `filter_tab_indices`.
+fn tab_matches(names: &[String], query: &str) -> Vec<usize> {
+    let query = query.trim().to_lowercase();
+    let mut scored: Vec<(i32, usize)> = names
+        .iter()
+        .enumerate()
+        .filter_map(|(i, n)| gitpoulpi_app::palette::score(n, &query).map(|s| (s, i)))
+        .collect();
+    scored.sort_by_key(|(s, i)| (-*s, *i));
+    scored.into_iter().map(|(_, i)| i).collect()
 }

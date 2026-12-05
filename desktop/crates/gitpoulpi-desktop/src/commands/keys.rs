@@ -375,6 +375,10 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
             cx.stop_propagation();
             return;
         }
+        if !ks.modifiers.control && picker::reorder_key(&ks.key, ks.modifiers.alt, window, cx) {
+            cx.stop_propagation();
+            return;
+        }
         if picker::navigate(&ks.key, ks.modifiers.control && !ks.modifiers.alt, cx) {
             cx.stop_propagation();
         }

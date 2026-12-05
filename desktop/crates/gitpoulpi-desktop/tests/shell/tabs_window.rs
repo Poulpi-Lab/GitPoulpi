@@ -220,7 +220,10 @@ fn the_tab_commands_switch_move_close_and_pick_with_their_keys(cx: &mut TestAppC
     })
     .unwrap();
     assert_eq!(
-        picker.read_with(cx, |p, _| p.rows()[0].label.to_string()),
+        picker.read_with(cx, |p, _| p.rows()[0]
+            .label
+            .trim_start_matches(['\u{25cf}', ' '])
+            .to_string()),
         names[1]
     );
     press(cx, w.window, "enter");
@@ -507,4 +510,69 @@ fn an_editor_and_a_merge_view_belong_to_their_tab(cx: &mut TestAppContext) {
     w.activate(cx, Which::Repo(0));
     assert!(ws_a.read_with(cx, |ws, _| ws.view_open()));
     assert!(ws_a.read_with(cx, |ws, _| ws.editor_view().is_some()));
+}
+
+/// The tab picker as the terminal UI's: `t` opens "Select Tab (shown/total)" with no placeholder, the tab
+/// names only, a dot on the tab on screen (the highlighted row as it opens) and the key line under the list;
+/// Alt+Down moves the highlighted tab one place right (the highlight follows it), Enter shows it.
+#[gpui_kit::test]
+fn the_tab_picker_is_the_terminal_uis_and_alt_down_reorders(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::commands::picker;
+    let (a, b, c) = (repo_with(2), repo_with(2), repo_with(2));
+    let w = open_on(cx, a.root());
+    w.open_path(cx, b.root());
+    w.open_path(cx, c.root());
+    let names = w.names(cx);
+    let paths = w.paths(cx);
+    w.activate(cx, Which::Repo(1));
+    frames(cx, &w);
+    press(cx, w.window, "t");
+    let p = cx
+        .update(|cx| picker::current(cx))
+        .expect("t opens the tab picker");
+    let (title, rows, sel, hint) = p.read_with(cx, |p, _| {
+        (
+            p.title_text(),
+            p.rows()
+                .iter()
+                .map(|r| (r.label.to_string(), r.shortcut.to_string()))
+                .collect::<Vec<_>>(),
+            p.selected_index(),
+            p.footer_text().map(|s| s.to_string()),
+        )
+    });
+    assert_eq!(title, msg::overlays::select_tab_title(3, 3));
+    assert_eq!(
+        rows,
+        vec![
+            (format!("  {}", names[0]), String::new()),
+            (format!("\u{25cf} {}", names[1]), String::new()),
+            (format!("  {}", names[2]), String::new()),
+        ],
+        "the names, a dot on the tab on screen, no path"
+    );
+    assert_eq!(sel, 1, "the tab on screen is highlighted");
+    assert_eq!(
+        hint.as_deref(),
+        Some(msg::overlays::TAB_PICKER_HINT.get()),
+        "the key line"
+    );
+    // Alt+Down on another row than the tab on screen: that row's tab moves right, the highlight follows.
+    press(cx, w.window, "up");
+    press(cx, w.window, "alt-down");
+    assert_eq!(
+        w.paths(cx),
+        [paths[1].clone(), paths[0].clone(), paths[2].clone()],
+        "the highlighted tab moved, not the one on screen"
+    );
+    assert_eq!(p.read_with(cx, |p, _| p.selected_index()), 1);
+    press(cx, w.window, "alt-up");
+    assert_eq!(w.paths(cx), paths);
+    assert_eq!(p.read_with(cx, |p, _| p.selected_index()), 0);
+    press(cx, w.window, "enter");
+    assert_eq!(
+        w.active(cx),
+        Which::Repo(0),
+        "Enter shows the highlighted tab"
+    );
 }

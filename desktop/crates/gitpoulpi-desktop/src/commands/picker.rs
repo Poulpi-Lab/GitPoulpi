@@ -56,6 +56,35 @@ pub fn navigate(key: &str, ctrl: bool, cx: &mut App) -> bool {
     true
 }
 
+/// Alt+Up / Alt+Down in a picker that reorders its rows (the terminal UI's tab picker): the highlighted
+/// row moves and the highlight follows it. `true` when the key was taken.
+pub fn reorder_key(key: &str, alt: bool, window: &mut Window, cx: &mut App) -> bool {
+    let down = match (key, alt) {
+        ("up", true) => false,
+        ("down", true) => true,
+        _ => return false,
+    };
+    let Some(picker) = current(cx) else {
+        return false;
+    };
+    let Some(reorder) = picker.read(cx).reorder.clone() else {
+        return false;
+    };
+    let (row, query) = picker.read_with(cx, |p, cx| (p.selected, p.query_text(cx)));
+    let to = reorder(row, &query, down, window, cx);
+    picker.update(cx, |p, cx| {
+        p.refresh(cx);
+        if let Some(to) = to {
+            p.select(to, cx);
+        }
+    });
+    true
+}
+
+/// Moves the row at the given index of the list shown for the query one place down (`true`) or up, and
+/// returns the index the moved row has in the list asked again.
+pub type ReorderFn = Rc<dyn Fn(usize, &str, bool, &mut Window, &mut App) -> Option<usize>>;
+
 /// The filter keys of a picker with filter buttons: Tab / Shift+Tab step, Alt+1..9 pick one. `true` when
 /// the key was taken.
 pub fn segment_key(key: &str, alt: bool, shift: bool, cx: &mut App) -> bool {
@@ -163,6 +192,8 @@ pub struct Picker {
     segments: Option<Segments>,
     /// The tick and the colour chips of each row.
     decor: Option<DecorFn>,
+    /// Alt+Up / Alt+Down move the highlighted row (see [`reorder_key`]).
+    reorder: Option<ReorderFn>,
     _subs: Vec<Subscription>,
 }
 
@@ -205,6 +236,7 @@ impl Picker {
             no_match: None,
             segments: None,
             decor: None,
+            reorder: None,
             _subs: subs,
         };
         this.refresh(cx);
@@ -283,6 +315,26 @@ impl Picker {
     pub fn set_segments(&mut self, segments: Segments, cx: &mut Context<Self>) {
         self.segments = Some(segments);
         cx.notify();
+    }
+
+    /// Alt+Up / Alt+Down move the highlighted row (see [`reorder_key`]).
+    pub fn set_reorder(&mut self, reorder: ReorderFn, cx: &mut Context<Self>) {
+        self.reorder = Some(reorder);
+        cx.notify();
+    }
+
+    /// Highlights row `ix` and brings it into view.
+    pub fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
+        if ix < self.rows.len() {
+            self.selected = ix;
+            self.scroll.scroll_to_item(ix, ScrollStrategy::Center);
+            cx.notify();
+        }
+    }
+
+    /// The highlighted row's index.
+    pub fn selected_index(&self) -> usize {
+        self.selected
     }
 
     /// The tick and colour chips of each row (see [`Decor`]).

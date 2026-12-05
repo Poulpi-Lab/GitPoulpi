@@ -28,7 +28,9 @@ fn place(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Option<TagWhere> {
 #[gpui_kit::test]
 fn opening_the_tab_fetches_and_a_tag_on_the_remote_shows_as_there(cx: &mut TestAppContext) {
     let repo = pushed_tag();
-    let (_window, ws) = open(cx, &repo);
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
+    let (_window, ws) = open_in(cx, &repo, prefs.path());
+    std::mem::forget(prefs);
     wait_until(cx, "the fetch to tell where v1 lives", |cx| {
         place(cx, &ws) == Some(TagWhere::Both)
     });

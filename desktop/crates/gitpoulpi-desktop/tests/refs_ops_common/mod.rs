@@ -76,6 +76,13 @@ pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
 /// Like [`open`] for a fixture whose local branch to wait for is `branch`.
 pub fn open_waiting(cx: &mut TestAppContext, repo: &FixtureRepo, branch: &str) -> Opened {
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
+    // No fetch when the tab opens (`fetch_on_open_window.rs` tests it): its outcome would race the status
+    // lines and the journal these tests read.
+    std::fs::write(
+        prefs.path().join("config.toml"),
+        "[general]\nfetch_on_tab_open = false\n",
+    )
+    .unwrap();
     let opened = open_with(cx, repo, branch, prefs.path());
     std::mem::forget(prefs);
     opened

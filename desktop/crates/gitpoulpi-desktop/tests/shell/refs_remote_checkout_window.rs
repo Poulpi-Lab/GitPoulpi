@@ -241,9 +241,11 @@ fn a_local_branch_ahead_of_its_remote_one_is_the_plain_checkout(cx: &mut TestApp
     let tip = sha(&repo, "topic");
     let (window, ws) = open(cx, &repo);
     double_click(cx, window, &ws, remote("origin/topic"));
+    // Said as it starts (a refresh a few seconds later ends the line, as in the terminal UI).
+    assert_eq!(
+        notice(cx, &ws),
+        g::checking_out_tracks("topic", "origin/topic")
+    );
     wait_until(cx, "the checkout", |_| head(&repo) == "topic");
     assert_eq!(sha(&repo, "topic"), tip, "nothing moved");
-    wait_until(cx, "the status line", |cx| {
-        notice(cx, &ws) == g::checking_out_tracks("topic", "origin/topic")
-    });
 }

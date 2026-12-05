@@ -172,6 +172,8 @@ pub struct RewriteView {
     tools: Option<RewriteTools>,
     /// The Add menu is open, and the highlighted template.
     add_menu: Option<usize>,
+    /// The dropdown of a choice of the rule editor is open: the field and the highlighted option.
+    choice_menu: Option<(usize, usize)>,
     /// The Load list, while it is open.
     load_menu: Option<Vec<SavedRecipe>>,
     /// The answer to the signature question, for this run only (never saved).
@@ -250,6 +252,7 @@ impl RewriteView {
             store,
             tools: None,
             add_menu: None,
+            choice_menu: None,
             load_menu: None,
             signatures: None,
             generation: 0,
@@ -1092,6 +1095,7 @@ impl RewriteView {
 
     pub fn close_menus(&mut self, cx: &mut Context<Self>) {
         self.add_menu = None;
+        self.choice_menu = None;
         self.load_menu = None;
         cx.notify();
     }
@@ -1113,12 +1117,25 @@ impl RewriteView {
         if self.howto_open() && self.howto_key(key, cx) {
             return true;
         }
+        if let Some((field, at)) = self.choice_menu {
+            let n = self.choice_count(field);
+            match key {
+                "up" => self.choice_menu = Some((field, at.saturating_sub(1))),
+                "down" => self.choice_menu = Some((field, (at + 1).min(n.saturating_sub(1)))),
+                "enter" => self.pick_choice(field, at, window, cx),
+                "escape" => self.choice_menu = None,
+                _ => return false,
+            }
+            cx.notify();
+            return true;
+        }
         if let Some(at) = self.add_menu {
-            let n = RuleTemplate::ALL.len();
+            let order = add_menu_order();
+            let n = order.len();
             match key {
                 "up" => self.add_menu = Some(at.saturating_sub(1)),
                 "down" => self.add_menu = Some((at + 1).min(n - 1)),
-                "enter" => self.add_template(RuleTemplate::ALL[at], window, cx),
+                "enter" => self.add_template(order[at], window, cx),
                 "escape" => self.add_menu = None,
                 _ => return false,
             }
@@ -1326,4 +1343,13 @@ pub fn scope_for(
         _ => {}
     }
     ctx
+}
+
+/// The templates in the order the Add menu lists them: group by group, as the terminal UI's dropdown.
+pub(crate) fn add_menu_order() -> Vec<RuleTemplate> {
+    use gitpoulpi_link::rewrite_rules::{RuleGroup, RuleTemplateKit as _};
+    RuleGroup::ALL
+        .into_iter()
+        .flat_map(RuleTemplate::of_group)
+        .collect()
 }

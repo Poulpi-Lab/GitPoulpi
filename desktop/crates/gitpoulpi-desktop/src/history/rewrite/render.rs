@@ -130,8 +130,24 @@ impl RewriteView {
             )
             .child(div().flex_1())
             .child(
-                button(skin, "rewrite-add", t::ADD_RULE.get(), false)
-                    .on_click(cx.listener(|this, _, _, cx| this.open_add_menu(cx))),
+                v_flex()
+                    .child(
+                        button(
+                            skin,
+                            "rewrite-add",
+                            format!("{} \u{25BE}", t::ADD_RULE.get().trim()),
+                            false,
+                        )
+                        .debug_selector(|| "rewrite-add".into())
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            if this.add_menu_open() {
+                                this.close_menus(cx)
+                            } else {
+                                this.open_add_menu(cx)
+                            }
+                        })),
+                    )
+                    .children(self.add_menu.map(|at| self.add_menu_panel(at, skin, cx))),
             )
             .when(self.ai_rules_offered(), |d| {
                 d.child(
@@ -164,56 +180,68 @@ impl RewriteView {
     }
 
     /// The Add menu: every kind, grouped, the highlighted one by the arrows.
+    /// The Add menu: the terminal UI's dropdown under "+ Add rule", a heading per group (Authors, Dates,
+    /// Messages...) and its templates under it, the highlighted one in the selection colour; it floats over
+    /// the panes instead of pushing them down, and scrolls past its height.
     fn add_menu_panel(&self, at: usize, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let (accent, border, hover) = (skin.accent, skin.border, skin.hover);
-        let mut panel = v_flex()
+        let (accent, hover, sel) = (skin.accent, skin.hover, skin.selection);
+        let order = super::add_menu_order();
+        let mut list = v_flex()
             .id("rewrite-add-menu")
-            .gap_1()
-            .p_2()
-            .border_b_1()
-            .border_color(skin.border);
+            .debug_selector(|| "rewrite-add-menu".into())
+            .w(zpx(300.0))
+            .max_h(zpx(420.0))
+            .overflow_y_scroll()
+            .py_1()
+            .bg(skin.bg)
+            .border_1()
+            .border_color(skin.border_focused)
+            .rounded(zpx(3.0))
+            .shadow_md()
+            .text_sm();
         for group in RuleGroup::ALL {
-            panel = panel.child(
-                h_flex()
-                    .gap_1()
-                    .flex_wrap()
+            list = list.child(
+                div()
+                    .px_2()
+                    .h(zpx(22.0))
+                    .flex()
                     .items_center()
-                    .child(
-                        div()
-                            .w(zpx(110.0))
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(group.label().get().to_string()),
-                    )
-                    .children(RuleTemplate::of_group(group).into_iter().map(|template| {
-                        let ix = RuleTemplate::ALL
-                            .iter()
-                            .position(|t| *t == template)
-                            .unwrap_or(0);
-                        let off = template
-                            .disabled_reason_with(cfg!(feature = "rewrite-scripts"))
-                            .is_some();
-                        div()
-                            .id(("rewrite-template", ix))
-                            .px_2()
-                            .h(zpx(24.0))
-                            .flex()
-                            .items_center()
-                            .rounded(zpx(3.0))
-                            .border_1()
-                            .border_color(if ix == at { accent } else { border })
-                            .text_xs()
-                            .cursor_pointer()
-                            .hover(move |d| d.bg(hover))
-                            .when(off, |d| d.opacity(0.5))
-                            .child(template.label().get().to_string())
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.add_template(template, window, cx)
-                            }))
-                    })),
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .text_color(accent)
+                    .child(group.label().get().to_string()),
             );
+            for template in RuleTemplate::of_group(group) {
+                let ix = order.iter().position(|t| *t == template).unwrap_or(0);
+                let off = template
+                    .disabled_reason_with(cfg!(feature = "rewrite-scripts"))
+                    .is_some();
+                list = list.child(
+                    div()
+                        .id(("rewrite-template", ix))
+                        .debug_selector(move || format!("rewrite-template-{ix}"))
+                        .pl(zpx(18.0))
+                        .pr_2()
+                        .h(zpx(22.0))
+                        .flex()
+                        .items_center()
+                        .cursor_pointer()
+                        .hover(move |d| d.bg(hover))
+                        .when(ix == at, move |d| d.bg(sel))
+                        .when(off, |d| d.opacity(0.5))
+                        .child(template.label().get().to_string())
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            this.add_template(template, window, cx)
+                        })),
+                );
+            }
         }
-        panel.into_any_element()
+        gpui_kit::deferred(
+            gpui_kit::anchored()
+                .snap_to_window_with_margin(zpx(8.0))
+                .child(div().occlude().child(list)),
+        )
+        .with_priority(2)
+        .into_any_element()
     }
 
     fn load_menu_panel(
@@ -259,6 +287,7 @@ impl RewriteView {
         };
         v_flex()
             .id("rewrite-rules")
+            .debug_selector(|| "rewrite-rules".into())
             .w_full()
             .gap_1()
             .p_2()
@@ -723,7 +752,6 @@ impl Render for RewriteView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let menus: Option<AnyElement> = match (self.add_menu, self.load_menu.clone()) {
-            (Some(at), _) => Some(self.add_menu_panel(at, &skin, cx)),
             (None, Some(items)) => Some(self.load_menu_panel(&items, &skin, cx)),
             _ => None,
         };

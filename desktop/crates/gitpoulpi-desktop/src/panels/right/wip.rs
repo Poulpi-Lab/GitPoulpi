@@ -546,20 +546,29 @@ impl RightPanel {
             })
     }
 
-    /// The header: the discard button at the left, "N file changes on <branch>", the AI sparkle at the right.
-    fn wip_header(&self, skin: &Skin, cx: &mut Context<Self>) -> gpui_kit::Div {
+    /// "N file changes on <branch>" with the conflicts, the header's words.
+    pub fn wip_title(&self) -> String {
         let conflicts = self.conflict_count();
         let n = self.status.files.len() as u64;
-        let title = if conflicts > 0 {
+        if conflicts > 0 {
             msg::status_list::title_changes_conflicted(n, &self.branch, conflicts as u64)
         } else {
             msg::status_list::title_changes(n, &self.branch)
         }
         .trim()
-        .to_string();
+        .to_string()
+    }
+
+    /// The header: the discard button at the left, "N file changes on <branch>", the AI sparkle at the right.
+    fn wip_header(&self, skin: &Skin, cx: &mut Context<Self>) -> gpui_kit::Div {
+        let title = self.wip_title();
         let tip = |what: &'static str| {
             move |window: &mut Window, cx: &mut gpui_kit::App| {
-                gpui_kit::component::tooltip::Tooltip::new(what.to_string()).build(window, cx)
+                crate::util::tip::guard(
+                    gpui_kit::component::tooltip::Tooltip::new(what.to_string()).build(window, cx),
+                    window,
+                    cx,
+                )
             }
         };
         h_flex()

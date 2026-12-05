@@ -102,6 +102,12 @@ impl LogPanel {
             error: None,
             _subs: subs,
         });
+        // The box's commit becomes the selection, as the terminal UI's first frame of the prompt selects
+        // it (`frame.rs`, "brings that commit into view (and selects it)"): the box is never typed into
+        // beside another commit's details.
+        if self.selected != row {
+            self.select(row, cx);
+        }
         self.scroll
             .scroll_to_item(row, gpui_kit::ScrollStrategy::Nearest);
         window.defer(cx, move |window, cx| {
@@ -156,6 +162,11 @@ impl LogPanel {
             at_commit: n.at_commit,
             name,
         });
+    }
+
+    /// The display row the open name box is on.
+    pub fn inline_name_row(&self) -> Option<usize> {
+        self.row_of(self.inline_name.as_ref()?.at)
     }
 
     /// What the rows draw: the box on its commit's row.

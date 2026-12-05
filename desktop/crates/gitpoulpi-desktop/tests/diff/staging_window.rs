@@ -847,3 +847,34 @@ fn tree_mode_folds_and_unfolds_the_folders(cx: &mut TestAppContext) {
     run(cx, window, "status.collapse_all");
     assert_eq!(shown(cx), vec!["src/x.txt", "top.txt"]);
 }
+
+#[gpui_kit::test]
+fn ctrl_space_on_a_files_last_hunk_keeps_the_view_on_it_with_nothing_left(cx: &mut TestAppContext) {
+    // The terminal UI's diff stays on the file whose last hunk left this half and says "nothing left to
+    // show here"; it neither moves on to the next file nor closes.
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = dirty();
+    let (window, ws) = open_dirty(cx, &repo, 3, 0);
+    // b.txt is the second row and has one hunk.
+    click(cx, &ws, StatusSection::Unstaged, 1, NONE);
+    wait_until(cx, "the diff of b.txt", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.diff_is_open() && !ws.diff.read(cx).hunk_rows().is_empty()
+        })
+    });
+    assert!(ws.read_with(cx, |ws, cx| ws.diff.read(cx).title().contains("b.txt")));
+    press(cx, window, "ctrl-space");
+    wait_until(cx, "b.txt staged", |_| {
+        staged_names(&repo).contains(&"b.txt".to_string())
+    });
+    wait_until(cx, "the view says nothing is left", |cx| {
+        ws.read_with(cx, |ws, cx| ws.diff.read(cx).nothing_left())
+    });
+    let (open, title, source) = ws.read_with(cx, |ws, cx| {
+        let d = ws.diff.read(cx);
+        (ws.diff_is_open(), d.title(), d.source())
+    });
+    assert!(open, "the view stays open");
+    assert!(title.contains("b.txt"), "still on b.txt: {title}");
+    assert_eq!(source, DiffSource::Unstaged);
+}

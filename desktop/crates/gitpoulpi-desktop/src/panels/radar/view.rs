@@ -45,6 +45,9 @@ fn cell(n: f32) -> Pixels {
 }
 
 /// A line of the Radar: `ROW_H` high, its children placed by cell.
+/// Cells the footer leaves at its right end for the Activity button.
+const ACTIVITY_CELLS: f32 = 10.0;
+
 fn line() -> Div {
     div().relative().flex_none().w_full().h(zpx(ROW_H))
 }
@@ -627,7 +630,11 @@ impl RadarView {
             .cursor_pointer()
             .whitespace_nowrap()
             .tooltip(move |window, cx| {
-                gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+                crate::util::tip::guard(
+                    gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx),
+                    window,
+                    cx,
+                )
             })
             .child(SharedString::from(text))
             .on_click(cx.listener(move |this, _, window, cx| {
@@ -657,7 +664,11 @@ impl RadarView {
             .truncate();
         if cut {
             el = el.tooltip(move |window, cx| {
-                gpui_kit::component::tooltip::Tooltip::new(full.clone()).build(window, cx)
+                crate::util::tip::guard(
+                    gpui_kit::component::tooltip::Tooltip::new(full.clone()).build(window, cx),
+                    window,
+                    cx,
+                )
             });
         }
         el.child(SharedString::from(text))
@@ -777,8 +788,12 @@ impl RadarView {
                         .id(("radar-status", ix))
                         .debug_selector(move || format!("radar-status-{ix}"))
                         .tooltip(move |window, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(tip.clone())
-                                .build(window, cx)
+                            crate::util::tip::guard(
+                                gpui_kit::component::tooltip::Tooltip::new(tip.clone())
+                                    .build(window, cx),
+                                window,
+                                cx,
+                            )
                         })
                         .child(div().text_color(color).child(glyph))
                         .when(item.has_conflicts == Some(true), |d| {
@@ -808,7 +823,12 @@ impl RadarView {
             .truncate();
         if cut_title {
             title_el = title_el.tooltip(move |window, cx| {
-                gpui_kit::component::tooltip::Tooltip::new(full_title.clone()).build(window, cx)
+                crate::util::tip::guard(
+                    gpui_kit::component::tooltip::Tooltip::new(full_title.clone())
+                        .build(window, cx),
+                    window,
+                    cx,
+                )
             });
         }
         row = row.child(title_el.child(SharedString::from(title.clone())));
@@ -1466,12 +1486,28 @@ impl Render for RadarView {
                     .child(list),
             )
             .child(
-                line().child(
-                    at(0.0, width)
-                        .text_color(footer_color)
-                        .truncate()
-                        .child(SharedString::from(footer)),
-                ),
+                line()
+                    .child(
+                        at(0.0, (width - ACTIVITY_CELLS).max(0.0))
+                            .text_color(footer_color)
+                            .truncate()
+                            .child(SharedString::from(footer)),
+                    )
+                    // The terminal UI's footer ends with the Activity button on every page.
+                    .child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .right(cell(1.0))
+                            .h(zpx(ROW_H))
+                            .flex()
+                            .items_center()
+                            .child(crate::panels::activity::status_button(
+                                "radar-activity",
+                                crate::panels::activity::unread_errors(cx),
+                                cx,
+                            )),
+                    ),
             )
             .children(overlay)
             .children(ask)

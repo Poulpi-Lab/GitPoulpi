@@ -367,9 +367,12 @@ impl Focusable for SearchView {
 }
 
 impl Render for SearchView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
+        // The list takes what the popup's share of the window (`POPUP_H`) leaves under the title, the
+        // field, the chips and the key lines.
+        let list_h = (window.viewport_size().height * POPUP_H - zpx(LIST_CHROME)).max(zpx(280.0));
         let scope = self.search.scope();
         let title = match &scope.workspace {
             Some(name) => msg::search::title_workspace(name, scope.repos.len() as u64),
@@ -511,7 +514,7 @@ impl Render for SearchView {
                 div()
                     .id("ws-search-list")
                     .debug_selector(|| "ws-search-list".into())
-                    .frame_body(zpx(280.0))
+                    .frame_body(list_h)
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
                     .border_1()
@@ -538,6 +541,12 @@ impl Render for SearchView {
     }
 }
 
+/// The popup's share of the window, the terminal UI's `centered_rect(86, 72, ..)`.
+const POPUP_W: f32 = 0.86;
+const POPUP_H: f32 = 0.72;
+/// The popup's height around its list: padding, title, field, chips, the key lines and the gaps.
+const LIST_CHROME: f32 = 200.0;
+
 /// Opens the search over `scope`. Enter, a double click: the window shows the result.
 pub fn open(
     window: &mut Window,
@@ -551,13 +560,16 @@ pub fn open(
     let held = view.clone();
     window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
+        // The terminal UI's popup: wide and tall over the window's centre (`workspace_search::view`).
+        let room = window.viewport_size();
         dialog
             .close_button(true)
             .overlay_closable(true)
-            .w(zpx(680.0))
+            .w(room.width * POPUP_W)
+            .centered()
             .p_0()
             .framed(
-                crate::movable::Frame::resizable("workspace_search", 50, 12),
+                crate::movable::Frame::resizable("workspace_search", 50, 12).centered(),
                 view.clone(),
                 window,
                 cx,

@@ -44,7 +44,7 @@ use gitpoulpi_link::{
     Action, JobEvent, LinkContext, LinkHost, PushGroupEvent, Report, Requester, StepOutcome,
     Ticket, TimingKind, UndoKey,
 };
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use super::activity::{Feed, FeedEntry, GroupRun};
 use crate::strings;
@@ -177,6 +177,9 @@ pub struct News {
 pub struct DesktopHost {
     notifier: Arc<Notifier>,
     state: Mutex<State>,
+    /// Fetches the window started on its own (fetch on open, auto-fetch) that have not ended: they travel
+    /// as a plain `Action::FetchAll` (the terminal UI's `timing::BACKGROUND_FETCHES`).
+    background_fetches: AtomicU32,
 }
 
 impl DesktopHost {
@@ -186,6 +189,7 @@ impl DesktopHost {
         Arc::new(DesktopHost {
             notifier,
             state: Mutex::new(State::default()),
+            background_fetches: AtomicU32::new(0),
         })
     }
 
@@ -372,6 +376,94 @@ impl DesktopHost {
         self.lock().said.push(text);
         self.notifier.bump();
     }
+
+    /// An action's informational line (the one the status line shows) as an entry of the Git operations
+    /// tab, as the terminal UI's `note_message`: "fetched every remote: 0 refs updated" and the like.
+    pub fn note_message(&self, text: &str, repo: &Path) {
+        let flat = text.lines().next().unwrap_or("").trim();
+        if flat.is_empty() {
+            return;
+        }
+        tracing::info!(target: "desktop", repo = repo.display().to_string().as_str(), "{flat}");
+        self.lock().feed.push(
+            gitpoulpi_log::Level::Info,
+            flat.to_string(),
+            Vec::new(),
+            Some(repo.to_path_buf()),
+            None,
+        );
+        self.notifier.bump();
+    }
+
+    /// A `FetchAll` ended: whether it was one the window started on its own (the terminal UI's
+    /// `take_background_fetch`).
+    fn take_background_fetch(&self, action: &Action) -> bool {
+        if !matches!(action, Action::FetchAll) {
+            return false;
+        }
+        // Not `fetch_update`: deprecated on newer toolchains (the terminal UI's loop).
+        let mut n = self.background_fetches.load(Ordering::SeqCst);
+        while n > 0 {
+            match self.background_fetches.compare_exchange(
+                n,
+                n - 1,
+                Ordering::SeqCst,
+                Ordering::SeqCst,
+            ) {
+                Ok(_) => return true,
+                Err(now) => n = now,
+            }
+        }
+        false
+    }
+}
+
+/// What an action is called in the Git operations tab ("Commit - 5 ms"); `None` for the many small
+/// mutations (stage a file, create a tag) that are not worth a line (the terminal UI's
+/// `timing::label_for`).
+fn timed_label(action: &Action) -> Option<String> {
+    use gitpoulpi_i18n::msg::activity_log as m;
+    let action = match action {
+        Action::AutoStashed(inner) | Action::AllowSensitive(inner) => inner,
+        other => other,
+    };
+    Some(
+        match action {
+            Action::Push { .. }
+            | Action::PullThenPush { .. }
+            | Action::FetchThenForcePush { .. } => m::OP_PUSH,
+            Action::Pull(_) => m::OP_PULL,
+            Action::PullAllBranches(_) => m::OP_PULL_ALL_BRANCHES,
+            Action::Fetch(_) | Action::FetchAll => m::OP_FETCH,
+            Action::CheckoutBranch(_)
+            | Action::CheckoutCommit(_)
+            | Action::CheckoutThen { .. }
+            | Action::CheckoutPullRequestHead { .. } => m::OP_CHECKOUT,
+            Action::Merge(_) => m::OP_MERGE,
+            Action::Rebase(_) | Action::RebaseInteractive(_) => m::OP_REBASE,
+            Action::Commit { .. } | Action::ComposeCommits { .. } => m::OP_COMMIT,
+            Action::StashPush
+            | Action::StashPushWith { .. }
+            | Action::StashFile(_)
+            | Action::StashPop(_)
+            | Action::StashApply(_)
+            | Action::StashDrop(_) => m::OP_STASH,
+            _ => return None,
+        }
+        .get()
+        .to_string(),
+    )
+}
+
+/// What a failed action's entry is called, as the terminal UI's `report_failure`: "Push failed" and the
+/// like, else "<what it was> failed".
+fn failure_title(action: &Action, context: &gitpoulpi_core::OpContext) -> String {
+    let title = gitpoulpi_link::friendly::title_for(action);
+    if title == gitpoulpi_i18n::msg::git_error::TITLE_OTHER.get() {
+        gitpoulpi_i18n::msg::activity_log::failed_title(&context.label)
+    } else {
+        title
+    }
 }
 
 /// The title the status line gives a finished action, for the ones the desktop starts.
@@ -500,31 +592,54 @@ impl LinkHost for DesktopHost {
     }
 
     fn report(&self, _link: &LinkContext, report: Report<'_>) {
-        use gitpoulpi_i18n::msg::activity_log as m;
         use gitpoulpi_log::Level;
         let ms = |d: std::time::Duration| Some(d.as_millis() as u64);
-        let name = |action: &Action| title_of(action).unwrap_or_else(|| action.activity_label());
         match report {
             Report::Success {
                 action,
                 repo,
                 elapsed,
             } => {
+                // As the terminal UI's `report_success`: a push or a pull is named by what it did, the
+                // timed operations ("Commit - 5 ms") by their name, the small mutations get no line, and a
+                // fetch the window started on its own is a background operation.
+                let background = self.take_background_fetch(action);
+                let timed = TIMINGS
+                    .load(Ordering::Relaxed)
+                    .then(|| ms(elapsed))
+                    .flatten();
+                let label = timed_label(action);
                 let mut s = self.lock();
                 // Who it signed in as, for the operations that sign in (the terminal UI's entry line).
-                let signs_in = s
+                let signs_in: Vec<String> = s
                     .identities
                     .line_for(repo)
-                    .filter(|_| gitpoulpi_link::identity::uses_network(action));
-                s.feed.push(
-                    Level::Info,
-                    name(action),
-                    signs_in.into_iter().collect(),
-                    Some(repo.to_path_buf()),
-                    ms(elapsed),
-                );
-                if let Some(title) = title_of(action) {
-                    s.done = Some(title);
+                    .filter(|_| gitpoulpi_link::identity::uses_network(action))
+                    .into_iter()
+                    .collect();
+                let done = gitpoulpi_link::friendly::done_title(action);
+                let line = match (&done, &label) {
+                    (Some(title), Some(label)) => {
+                        Some((if timed.is_some() { label } else { title }).clone())
+                    }
+                    (Some(title), None) => Some(title.clone()),
+                    (None, Some(label)) if timed.is_some() && !background => Some(label.clone()),
+                    (None, Some(label)) if background && background_listed() => Some(label.clone()),
+                    _ => None,
+                };
+                if let Some(line) = line {
+                    let level = if background {
+                        gitpoulpi_log::Level::Debug
+                    } else {
+                        Level::Info
+                    };
+                    s.feed
+                        .push(level, line, signs_in, Some(repo.to_path_buf()), timed);
+                }
+                if !background {
+                    if let Some(title) = title_of(action) {
+                        s.done = Some(title);
+                    }
                 }
                 drop(s);
                 self.notifier.bump();
@@ -563,14 +678,12 @@ impl LinkHost for DesktopHost {
                         identity.as_ref(),
                     ),
                 };
+                self.take_background_fetch(action);
                 let mut s = self.lock();
                 // The status line's wording, as the terminal UI's `report_failure` makes it: the
                 // operation's title and the one-line reason (a refusal keeps the link's own line).
                 if is_failure(error) {
-                    let mut title = gitpoulpi_link::friendly::title_for(action);
-                    if title == gitpoulpi_i18n::msg::git_error::TITLE_OTHER.get() {
-                        title = m::failed_title(&context.label);
-                    }
+                    let title = failure_title(action, &context);
                     let reason = failure
                         .summary
                         .clone()
@@ -582,7 +695,7 @@ impl LinkHost for DesktopHost {
                 }
                 s.feed.push(
                     Level::Error,
-                    m::failed_title(name(action)),
+                    failure_title(action, &context),
                     details,
                     Some(repo.to_path_buf()),
                     ms(elapsed),
@@ -605,7 +718,7 @@ impl LinkHost for DesktopHost {
             } => {
                 self.lock().feed.push(
                     Level::Warn,
-                    m::failed_title(name(action)),
+                    gitpoulpi_link::friendly::title_for(action),
                     vec![rejection_text(rejection)],
                     Some(repo.to_path_buf()),
                     ms(elapsed),
@@ -622,23 +735,29 @@ impl LinkHost for DesktopHost {
                 );
                 self.say(text.to_string())
             }
-            Report::BackgroundFetchSkipped { .. } => {}
+            Report::BackgroundFetchSkipped { .. } => {
+                self.take_background_fetch(&Action::FetchAll);
+            }
         }
     }
 
     fn timing(&self, _link: &LinkContext, kind: TimingKind, repo: &Path, label: String, ms: u64) {
-        // What the person waited for is already a line of its own (`report`); the background polls
-        // (the refresh after a change, the status poll) are listed only with "use extended logging" and the
-        // timings on, as in the terminal UI (`timing::record_background`): else a refresh every few seconds
-        // filled the list and pushed the operations out of it.
-        if kind == TimingKind::Background && background_listed() {
-            self.lock().feed.push(
-                gitpoulpi_log::Level::Debug,
-                label,
-                Vec::new(),
-                Some(repo.to_path_buf()),
-                Some(ms),
-            );
+        // The foreground timings (opening the repository, loading the graph) are lines of their own when
+        // the timings are on; the background polls (the refresh after a change, the status poll) are
+        // listed only with "use extended logging" too, as in the terminal UI (`timing::record`,
+        // `timing::record_background`): else a refresh every few seconds pushed the operations out.
+        let listed = match kind {
+            TimingKind::Foreground => TIMINGS.load(Ordering::Relaxed),
+            TimingKind::Background => background_listed(),
+        };
+        if listed {
+            let level = match kind {
+                TimingKind::Foreground => gitpoulpi_log::Level::Info,
+                TimingKind::Background => gitpoulpi_log::Level::Debug,
+            };
+            self.lock()
+                .feed
+                .push(level, label, Vec::new(), Some(repo.to_path_buf()), Some(ms));
             self.notifier.bump();
         }
     }
@@ -676,10 +795,12 @@ impl LinkHost for DesktopHost {
         self.notifier.bump();
     }
 
-    fn expect_background_fetch(&self, _link: &LinkContext) {}
+    fn expect_background_fetch(&self, _link: &LinkContext) {
+        self.background_fetches.fetch_add(1, Ordering::SeqCst);
+    }
 
     fn background_fetch_pending(&self, _link: &LinkContext) -> bool {
-        false
+        self.background_fetches.load(Ordering::SeqCst) > 0
     }
 
     fn job_label(&self, id: u64) -> String {

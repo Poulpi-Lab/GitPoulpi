@@ -3,8 +3,12 @@
 //! and, while AI is on, the AI instructions of the workspace. The terminal UI's `workspace_ui::dialog` over
 //! the toolkit's fields; the draft is the shared `gitpoulpi_link::workspace_task::Draft`.
 //!
-//! Keyboard: Tab moves between the fields, Enter in the name (or `Ctrl+S`) saves, Escape and the close
-//! control cancel; the colour, the profile, the AI scope and its way of combining are radio groups, the
+//! The terminal UI's layout: the labels in a column on the left, Name, Color, Description and Profile one
+//! row each (the colour and the profile are comboboxes), the repositories under them, the key line and the
+//! buttons at the bottom.
+//!
+//! Keyboard: Tab moves between the fields, Enter in the name (or `Ctrl+S`) saves, `Ctrl+B` adds a folder,
+//! Escape and the close control cancel; the AI scope and its way of combining are radio groups, the
 //! repositories check boxes. The AI text is one text area switched between "every action" and each action
 //! by the scope group; empty text means nothing there.
 
@@ -19,8 +23,8 @@ use gitpoulpi_link::workspace_task::Draft;
 use gpui_kit::component::{
     h_flex,
     input::{Input, InputEvent, InputState, Textarea, TextareaState},
-    radio::Radio,
-    v_flex, WindowExt as _,
+    select::{Select, SelectEvent, SelectItem, SelectState},
+    v_flex, IndexPath, WindowExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -57,6 +61,64 @@ pub struct Seed {
 
 type Saved = Box<dyn FnOnce(Draft, &mut Window, &mut App)>;
 
+/// One entry of the Color or the Profile combobox: the stored value (empty for "none") and its label.
+#[derive(Clone)]
+pub struct Choice {
+    value: String,
+    title: SharedString,
+}
+
+impl SelectItem for Choice {
+    type Value = String;
+    fn title(&self) -> SharedString {
+        self.title.clone()
+    }
+    fn value(&self) -> &String {
+        &self.value
+    }
+}
+
+/// The two comboboxes' entries and the one in force.
+fn color_choices(current: Option<&str>) -> (Vec<Choice>, usize) {
+    let rows: Vec<Choice> = COLORS
+        .iter()
+        .map(|(key, name)| Choice {
+            value: key.to_string(),
+            title: name.get().into(),
+        })
+        .collect();
+    let at = rows
+        .iter()
+        .position(|c| c.value == current.unwrap_or("accent"))
+        .unwrap_or(0);
+    (rows, at)
+}
+
+fn profile_choices(seed: &Seed) -> (Vec<Choice>, usize) {
+    let mut rows = vec![Choice {
+        value: String::new(),
+        title: m::PROFILE_NONE.get().into(),
+    }];
+    rows.extend(seed.profiles.iter().map(|(id, name)| Choice {
+        value: id.clone(),
+        title: name.clone().into(),
+    }));
+    // A profile the config no longer has stays listed, so saving does not drop it silently.
+    if let Some(p) = seed
+        .profile
+        .as_ref()
+        .filter(|p| !seed.profiles.iter().any(|(id, _)| id == *p))
+    {
+        rows.push(Choice {
+            value: p.clone(),
+            title: m::profile_gone(p).into(),
+        });
+    }
+    let current = seed.profile.clone().unwrap_or_default();
+    let at = rows.iter().position(|c| c.value == current).unwrap_or(0);
+    (rows, at)
+}
+
 struct Open(WeakEntity<WsForm>);
 impl Global for Open {}
 
@@ -66,6 +128,8 @@ pub struct WsForm {
     description: Entity<TextareaState>,
     color: Option<String>,
     profile: Option<String>,
+    color_box: Entity<SelectState<Vec<Choice>>>,
+    profile_box: Entity<SelectState<Vec<Choice>>>,
     /// Every listed repository, with whether it is checked.
     repos: Vec<(PathBuf, String, bool)>,
     /// The AI instructions as edited so far: the "Edit..." popup writes its set back when it is applied.
@@ -88,15 +152,44 @@ impl WsForm {
         let description = {
             let (hint, value) = (m::DESCRIPTION_HINT.get(), seed.description.clone());
             cx.new(|cx| {
+                // One line, as the terminal UI's field; it grows while the text wraps.
                 let mut s = TextareaState::new(window, cx)
-                    .auto_grow(2, 5)
+                    .auto_grow(1, 5)
                     .placeholder(hint);
                 s.set_value(value, window, cx);
                 s
             })
         };
         let ai = seed.ai.clone();
+        let color_box = {
+            let (rows, at) = color_choices(seed.color.as_deref());
+            cx.new(|cx| SelectState::new(rows, Some(IndexPath::new(at)), window, cx))
+        };
+        let profile_box = {
+            let (rows, at) = profile_choices(&seed);
+            cx.new(|cx| SelectState::new(rows, Some(IndexPath::new(at)), window, cx))
+        };
         let subs = vec![
+            cx.subscribe_in(
+                &color_box,
+                window,
+                |this: &mut WsForm, _, ev: &SelectEvent<Vec<Choice>>, _, cx| {
+                    let SelectEvent::Confirm(Some(value)) = ev else {
+                        return;
+                    };
+                    this.color = Some(value.clone()).filter(|c| c != "accent");
+                    cx.notify();
+                },
+            ),
+            cx.subscribe_in(
+                &profile_box,
+                window,
+                |this: &mut WsForm, _, ev: &SelectEvent<Vec<Choice>>, _, cx| {
+                    let SelectEvent::Confirm(value) = ev;
+                    this.profile = value.clone().filter(|p| !p.is_empty());
+                    cx.notify();
+                },
+            ),
             cx.subscribe_in(
                 &name,
                 window,
@@ -143,6 +236,8 @@ impl WsForm {
         Self {
             color: seed.color.clone().filter(|c| c != "accent"),
             profile: seed.profile.clone(),
+            color_box,
+            profile_box,
             seed,
             name,
             description,
@@ -162,6 +257,33 @@ impl WsForm {
     pub fn set_description(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.description
             .update(cx, |a, cx| a.set_value(text.to_string(), window, cx));
+    }
+
+    /// The colour in force: what the Color combobox shows.
+    pub fn color(&self) -> Option<&str> {
+        self.color.as_deref()
+    }
+
+    /// The profile in force: what the Profile combobox shows.
+    pub fn profile(&self) -> Option<&str> {
+        self.profile.as_deref()
+    }
+
+    /// The key line under the form, as the terminal UI's (`Tab next · Space toggle · Enter save · Ctrl+B
+    /// browse`).
+    pub fn hint_pairs() -> Vec<(String, String)> {
+        use gitpoulpi_i18n::msg::dialog as d;
+        let km = gitpoulpi_app::keymap::current();
+        vec![
+            ("Tab".to_string(), d::HINT_NEXT.get().to_string()),
+            ("Space".to_string(), d::HINT_TOGGLE.get().to_string()),
+            ("Enter".to_string(), m::HINT_SAVE.get().to_string()),
+            (
+                km.shown(gitpoulpi_app::keymap::Action::DialogBrowse)
+                    .to_string(),
+                d::HINT_BROWSE.get().to_string(),
+            ),
+        ]
     }
 
     pub fn set_color(&mut self, color: Option<&str>, cx: &mut Context<Self>) {
@@ -324,58 +446,70 @@ impl Focusable for WsForm {
 }
 
 impl Render for WsForm {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The comboboxes show the colour and the profile in force (a choice made by a command too).
+        let color = self.color.clone().unwrap_or_else(|| "accent".to_string());
+        if self.color_box.read(cx).selected_value() != Some(&color) {
+            self.color_box
+                .update(cx, |s, cx| s.set_selected_value(&color, window, cx));
+        }
+        let profile = self.profile.clone().unwrap_or_default();
+        if self.profile_box.read(cx).selected_value() != Some(&profile) {
+            self.profile_box
+                .update(cx, |s, cx| s.set_selected_value(&profile, window, cx));
+        }
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let label = |text: SharedString| div().text_xs().text_color(skin.muted).child(text);
 
-        let colors = h_flex()
-            .gap_3()
-            .flex_wrap()
-            .children(COLORS.iter().map(|(key, name)| {
-                let me = me.clone();
-                let key: &'static str = key;
-                let on = self.color.as_deref().unwrap_or("accent") == key;
-                Radio::new((
-                    "ws-color",
-                    COLORS.iter().position(|(k, _)| *k == key).unwrap_or(0),
-                ))
-                .label(name.get())
-                .checked(on)
-                .nav_spot()
-                .on_click(move |_, _, cx| {
-                    let _ = me.update(cx, |this, cx| this.set_color(Some(key), cx));
-                })
-            }));
-
-        let mut profiles = vec![(String::new(), m::PROFILE_NONE.get().to_string())];
-        profiles.extend(self.seed.profiles.iter().cloned());
-        // A profile the config no longer has stays listed, so saving does not drop it silently.
-        if let Some(p) = self
-            .profile
-            .as_ref()
-            .filter(|p| !self.seed.profiles.iter().any(|(id, _)| id == *p))
-        {
-            profiles.push((p.clone(), m::profile_gone(p)));
-        }
-        let profile_row =
+        // The terminal UI's label column: as wide as the longest label.
+        let label_w = zpx(110.0);
+        let row = |id: &'static str, name: &'static str, field: gpui_kit::AnyElement| {
             h_flex()
-                .gap_3()
-                .flex_wrap()
-                .children(profiles.into_iter().enumerate().map(|(ix, (id, name))| {
-                    let me = me.clone();
-                    let on = self.profile.clone().unwrap_or_default() == id;
-                    Radio::new(("ws-profile", ix))
-                        .label(name)
-                        .checked(on)
-                        .nav_spot()
-                        .on_click(move |_, _, cx| {
-                            let id = id.clone();
-                            let _ = me.update(cx, |this, cx| {
-                                this.set_profile((!id.is_empty()).then_some(id.as_str()), cx)
-                            });
-                        })
-                }));
+                .debug_selector(move || id.to_string())
+                .gap_2()
+                .items_center()
+                .child(
+                    div()
+                        .flex_none()
+                        .w(label_w)
+                        .text_sm()
+                        .text_color(skin.muted)
+                        .child(name),
+                )
+                .child(div().flex_1().min_w_0().child(field))
+        };
+        let combo_w = zpx(240.0);
+        let color_field = div()
+            .debug_selector(|| "ws-color-field".to_string())
+            .w(combo_w)
+            .child(Select::new(&self.color_box).id("ws-color-box"))
+            .nav_spot()
+            .into_any_element();
+        let profile_field = div()
+            .debug_selector(|| "ws-profile-field".to_string())
+            .w(combo_w)
+            .child(Select::new(&self.profile_box).id("ws-profile-box"))
+            .nav_spot()
+            .into_any_element();
+        let hints = {
+            let (accent, muted) = (skin.accent, skin.muted);
+            let mut line = h_flex()
+                .debug_selector(|| "ws-form-hints".to_string())
+                .flex_1()
+                .min_w_0()
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .text_xs();
+            for (i, (key, what)) in Self::hint_pairs().into_iter().enumerate() {
+                let sep = if i == 0 { "" } else { " \u{00b7} " };
+                line = line
+                    .child(div().text_color(muted).child(sep))
+                    .child(div().text_color(accent).child(format!("{key} ")))
+                    .child(div().text_color(muted).child(what));
+            }
+            line
+        };
 
         let checked = self.repos.iter().filter(|(_, _, on)| *on).count();
         let repo_rows = self
@@ -461,6 +595,19 @@ impl Render for WsForm {
         };
         v_flex()
             .key_context("GpForm")
+            // `Ctrl+B` adds a folder, the terminal UI's browse key.
+            .on_key_down(
+                cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {
+                    let action = crate::commands::keys::chord_of(&ev.keystroke).and_then(|chord| {
+                        gitpoulpi_app::keymap::current()
+                            .action_exact(gitpoulpi_app::keymap::Ctx::Dialog, chord)
+                    });
+                    if action == Some(gitpoulpi_app::keymap::Action::DialogBrowse) {
+                        cx.stop_propagation();
+                        this.add_folder(window, cx);
+                    }
+                }),
+            )
             // The terminal's own `Ctrl+N` list of this dialog leaves the close cross out.
             .child(crate::commands::dialog_badges::no_cross_badge())
             .on_action(
@@ -478,39 +625,25 @@ impl Render for WsForm {
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(title),
             )
-            .child(
-                v_flex()
-                    .gap_1()
-                    .child(label(m::FIELD_NAME.get().into()))
-                    .child(
-                        div()
-                            .child(Input::new(&self.name).cleanable(true))
-                            .nav_spot(),
-                    ),
-            )
-            .child(
-                v_flex()
-                    .gap_1()
-                    .child(label(m::FIELD_DESCRIPTION.get().into()))
-                    .child(div().child(Textarea::new(&self.description)).nav_spot()),
-            )
-            .child(
-                v_flex()
-                    .gap_1()
-                    .child(label(m::FIELD_COLOR.get().into()))
-                    .child(colors),
-            )
-            .when(
-                !self.seed.profiles.is_empty() || self.profile.is_some(),
-                |d| {
-                    d.child(
-                        v_flex()
-                            .gap_1()
-                            .child(label(m::FIELD_PROFILE.get().into()))
-                            .child(profile_row),
-                    )
-                },
-            )
+            // Name, Color, Description, Profile: the terminal UI's rows, in its order.
+            .child(row(
+                "ws-row-name",
+                m::FIELD_NAME.get(),
+                div()
+                    .child(Input::new(&self.name).cleanable(true))
+                    .nav_spot()
+                    .into_any_element(),
+            ))
+            .child(row("ws-row-color", m::FIELD_COLOR.get(), color_field))
+            .child(row(
+                "ws-row-description",
+                m::FIELD_DESCRIPTION.get(),
+                div()
+                    .child(Textarea::new(&self.description))
+                    .nav_spot()
+                    .into_any_element(),
+            ))
+            .child(row("ws-row-profile", m::FIELD_PROFILE.get(), profile_field))
             .child(
                 v_flex()
                     .gap_1()
@@ -559,7 +692,8 @@ impl Render for WsForm {
             .child(
                 h_flex()
                     .gap_2()
-                    .justify_end()
+                    .items_center()
+                    .child(hints)
                     .child(
                         button(
                             "ws-form-cancel",
@@ -598,9 +732,16 @@ pub fn open(
         dialog
             .close_button(true)
             .overlay_closable(true)
-            .w(zpx(520.0))
+            .w(zpx(720.0))
+            // Over the window's centre, as the terminal UI's.
+            .centered()
             .p_0()
-            .movable("workspace_form", view.clone(), window, cx)
+            .framed(
+                crate::movable::Frame::movable("workspace_form").centered(),
+                view.clone(),
+                window,
+                cx,
+            )
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

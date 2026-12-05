@@ -24,6 +24,7 @@ mod select_common;
 mod tabs_common;
 
 mod activity_diagnostics_window;
+mod activity_entries_window;
 mod activity_forget_window;
 mod activity_jobs_palette_window;
 mod activity_panes_window;

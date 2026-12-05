@@ -325,13 +325,10 @@ fn tip_on(
 }
 
 #[gpui_kit::test]
-fn the_avatar_in_a_commit_circle_says_its_author_on_hover(cx: &mut TestAppContext) {
+fn the_avatar_in_a_commit_circle_has_no_tooltip_as_the_graph_column(cx: &mut TestAppContext) {
+    // The terminal UI's Graph column has no tooltip; the author is the Author column's.
     let (w, mut v, _repo) = open_with(cx, "graph", "initials");
-    let tip = tip_on(cx, w, &mut v, "log-avatar-graph-0").expect("a tooltip on the graph avatar");
-    assert!(
-        tip.contains(EMAIL) && tip.contains('<'),
-        "name and email: {tip:?}"
-    );
+    assert_eq!(tip_on(cx, w, &mut v, "log-avatar-graph-0"), None);
 }
 
 #[gpui_kit::test]

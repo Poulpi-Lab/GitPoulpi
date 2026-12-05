@@ -162,6 +162,27 @@ fn the_logo_opens_about_the_version_the_release_notes_and_search_the_workspace_s
         gitpoulpi_desktop::commands::picker::current(cx).is_some_and(|p| p.read(cx).is_palette())
     });
     assert!(!palette_open, "it is not the command palette");
+    // The terminal UI's popup: 86 % x 72 % of the window, over its centre, the kind chips on one line.
+    draw(cx, window);
+    let room = cx
+        .update_window(window, |_, w, _| w.viewport_size())
+        .unwrap();
+    let popup = gpui_kit::VisualTestContext::from_window(window, cx)
+        .debug_bounds("dialog-0")
+        .expect("the popup is drawn");
+    assert!(
+        popup.size.width.as_f32() >= room.width.as_f32() * 0.8
+            && popup.size.height.as_f32() >= room.height.as_f32() * 0.65,
+        "a large popup: {popup:?} in {room:?}"
+    );
+    let mid = popup.center();
+    assert!(
+        (mid.x.as_f32() - room.width.as_f32() / 2.0).abs() < 4.0,
+        "centred across the window: {popup:?} in {room:?}"
+    );
+    let first = center(cx, window, "ws-search-chip-0");
+    let last = center(cx, window, "ws-search-chip-7");
+    assert_eq!(first.y, last.y, "the chips on one line");
     press(cx, window, "escape");
 }
 

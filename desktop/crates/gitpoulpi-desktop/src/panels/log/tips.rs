@@ -70,7 +70,7 @@ pub(crate) fn with_tip<E: StatefulInteractiveElement>(el: E, text: String) -> E 
         if let Ok(mut g) = LAST.lock() {
             *g = Some(text.clone());
         }
-        Tooltip::new(text.clone()).build(window, cx)
+        crate::util::tip::guard(Tooltip::new(text.clone()).build(window, cx), window, cx)
     })
 }
 

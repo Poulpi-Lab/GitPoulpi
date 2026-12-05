@@ -129,6 +129,8 @@ pub struct Workspace {
     /// While a sub-mode (diff, merge, file view, ...) holds the centre, the Refs pane is collapsed for
     /// room: the Log's own state, which comes back (and is what is saved) when the Log returns.
     left_in_log: Option<bool>,
+    /// The right pane's state before the merge editor opened, while the editor holds it collapsed.
+    right_before_merge: Option<bool>,
     /// The side pane whose divider the last press was nearest to (the drag that may collapse it).
     pressed_divider: Option<SidePane>,
     show_right: bool,
@@ -495,6 +497,7 @@ impl Workspace {
             list_applied_to: None,
             show_left: layout.show_left,
             left_in_log: None,
+            right_before_merge: None,
             pressed_divider: None,
             show_right: layout.show_right,
             panes,
@@ -873,6 +876,23 @@ impl Workspace {
         }
     }
 
+    /// The merge editor takes the whole width, as the terminal UI's: its first frame records the right
+    /// pane's state and collapses it, closing the editor puts that state back. A toggle made inside the
+    /// editor stands until it closes; the collapse is never saved as the user's own choice.
+    fn sync_right_auto(&mut self) {
+        match (self.center == Center::Merge, self.right_before_merge) {
+            (true, None) => {
+                self.right_before_merge = Some(self.show_right);
+                self.show_right = false;
+            }
+            (false, Some(before)) => {
+                self.show_right = before;
+                self.right_before_merge = None;
+            }
+            _ => {}
+        }
+    }
+
     /// The Refs pane as the Log has it: what is saved, whatever the sub-mode did to the pane.
     fn left_persisted(&self) -> bool {
         self.left_in_log.unwrap_or(self.show_left)
@@ -962,7 +982,8 @@ impl Workspace {
             .flatten()
             .filter(|_| sizes.len() >= 2)
             .unwrap_or(stored.right_width);
-        PrefsStore::set_panes(cx, self.left_persisted(), self.show_right, left, right);
+        let right_shown = self.right_before_merge.unwrap_or(self.show_right);
+        PrefsStore::set_panes(cx, self.left_persisted(), right_shown, left, right);
     }
 
     /// The terminal UI's collapse on drag: a divider dragged to the far edge (below `DRAG_COLLAPSE_PERCENT`
@@ -1115,6 +1136,7 @@ impl Render for Workspace {
         // Git timings: a traced refresh is shown by this frame.
         self.finish_refresh_trace();
         self.sync_left_auto();
+        self.sync_right_auto();
         if !self.show_left
             && self
                 .refs

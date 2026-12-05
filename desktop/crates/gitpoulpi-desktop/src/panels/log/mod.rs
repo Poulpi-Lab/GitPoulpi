@@ -150,6 +150,10 @@ pub struct LogPanel {
     /// applied (`general.optimistic_display`, [`crate::pending_refs`]).
     refs_real: Arc<Vec<gitpoulpi_core::domain::Ref>>,
     selected: usize,
+    /// The commit a menu row acts on while its command runs, when the menu was opened on a row other than
+    /// the selection (a right click): the terminal UI's menu carries its commit and never moves the
+    /// selection. `None` the rest of the time.
+    acting: Option<Oid>,
     /// Several rows selected next to the cursor (Ctrl/Shift+click, Space), and the display rows they are.
     marks: LogSelection,
     marked_rows: Arc<HashSet<usize>>,
@@ -268,6 +272,7 @@ impl LogPanel {
             ref_popup_bounds: Default::default(),
             menu: None,
             _menu_sub: None,
+            acting: None,
             scroll: UniformListScrollHandle::new(),
             columns,
             stats: stats::Stats::default(),
@@ -375,6 +380,9 @@ impl LogPanel {
 
     /// The commit of the selected row (`None` on the WIP, a stash or an empty Log).
     pub fn selected_commit(&self) -> Option<Oid> {
+        if let Some(oid) = self.acting {
+            return Some(oid);
+        }
         match self.data.key_at(self.selected)? {
             data::RowKey::Commit(oid) => Some(oid),
             _ => None,
@@ -536,7 +544,7 @@ impl Render for LogPanel {
         let rows = self.rows_context(
             cx.entity().downgrade(),
             layout,
-            self.columns.order.shown(),
+            self.columns.drawn(),
             self.columns
                 .content_width()
                 .map(|w| (w, self.columns.hscroll)),
@@ -609,10 +617,11 @@ impl Render for LogPanel {
                 skin.border
             })
             .rounded(zpx(3.0))
-            // The find bar is an overlay on the top border (`search_bar`).
             .relative()
             // While a column edge or a header is held, the pointer is followed window-wide.
             .when(self.columns.dragging(), |d| d.child(self.drag_tracker(cx)))
+            // The find bar's row over the header (`search_bar`).
+            .when(self.search.open, |d| d.child(self.search_bar(&skin, cx)))
             // The header and the list in one box, so the column edges' grab bands run over both.
             .child(
                 gpui_kit::component::v_flex()
@@ -630,10 +639,6 @@ impl Render for LogPanel {
                     )
                     .children(self.edge_grips(&skin, cx)),
             )
-            // Deferred: drawn after the header it sits on.
-            .when(self.search.open, |d| {
-                d.child(gpui_kit::deferred(self.search_bar(&skin, cx)).with_priority(1))
-            })
             .children(self.menu.clone())
             .children(self.ref_popup_overlay(&skin, cx))
             .children(self.chooser_overlay(&skin, cx))

@@ -44,6 +44,11 @@ impl LogPanel {
     /// The commits an operation acts on, oldest first: the marked commits, else the selected one.
     /// Stashes and the WIP row are not commits to apply.
     pub fn target_commits(&self) -> Vec<Oid> {
+        // A menu opened on a commit outside the marked ones acts on that commit alone (the terminal UI's
+        // right click outside a multi-selection).
+        if let Some(oid) = self.acting.filter(|o| !self.marks.contains_id(o)) {
+            return vec![oid];
+        }
         if self.marks.is_empty() {
             return self.selected_commit().into_iter().collect();
         }
@@ -398,22 +403,19 @@ impl LogPanel {
         }
         let back_to = column.unwrap_or_else(|| self.focus.clone());
         self.show_menu(title, items, at, back_to, window, cx);
-        // A row other than the selection: its commands act on it once one runs, as on the terminal UI's
-        // menu commit.
+        // A row other than the selection: its commands act on it, as on the terminal UI's menu commit,
+        // and the selection stays where it was.
         if row.is_some() && self.selected_commit() != Some(commit) {
             let log = cx.entity().downgrade();
             if let Some(menu) = self.menu.clone() {
-                menu.update(cx, |m, _| {
-                    m.set_before_run(move |_, cx| {
-                        let _ = log.update(cx, |l, cx| {
-                            if l.selected_commit() != Some(commit) {
-                                l.select_oid(commit, cx);
-                            }
-                        });
-                    })
-                });
+                menu.update(cx, |m, _| m.set_acting(log, commit));
             }
         }
+    }
+
+    /// While a menu row's command runs, the commit it acts on (see `acting`).
+    pub(super) fn set_acting(&mut self, commit: Option<Oid>) {
+        self.acting = commit;
     }
 
     /// The menu of a part of the commit details (a right click on the summary, the description or the author):

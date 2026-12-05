@@ -236,7 +236,6 @@ impl RowsContext {
                     // Avatars in the commit circles: the nodes grow and the picture sits inside.
                     let big = in_graph;
                     let circle = graphic.avatar_circle().filter(|_| big);
-                    let author_tip = cells.tips.author.clone();
                     let avatar =
                         circle
                             .zip(cells.who.as_ref())
@@ -260,10 +259,8 @@ impl RowsContext {
                                         skin,
                                         &self.pictures,
                                     ));
-                                match author_tip {
-                                    Some(tip) => with_tip(dot, tip).into_any_element(),
-                                    None => dot.into_any_element(),
-                                }
+                                // No tooltip: the terminal UI's Graph column has none.
+                                dot.into_any_element()
                             });
                     el.child(
                         gpui_kit::canvas(

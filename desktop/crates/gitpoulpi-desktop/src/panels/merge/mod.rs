@@ -471,6 +471,14 @@ impl Focusable for MergePanel {
 
 crate::impl_text_input!(MergePanel);
 
+/// The Output's row for an unpicked conflict, the terminal UI's `placeholder_text`.
+pub fn placeholder_text(conflict: usize) -> String {
+    format!(
+        "\u{2039} {} \u{203a}",
+        gitpoulpi_i18n::msg::merge::placeholder(conflict + 1)
+    )
+}
+
 impl TextHost for MergePanel {
     fn doc(&self) -> &Doc {
         self.model.output()
@@ -522,6 +530,34 @@ impl TextHost for MergePanel {
     }
     fn line_runs(&self, line: usize) -> Option<Vec<Run>> {
         self.hl_out.as_ref()?.line(line).map(<[Run]>::to_vec)
+    }
+    /// The terminal UI's `‹ Conflict n · nothing picked yet · ... ›` row where an unpicked conflict sits.
+    fn virtual_rows(&self) -> Vec<crate::panels::editor::surface::VirtualRow> {
+        if self.card.is_some() {
+            return Vec::new();
+        }
+        let mut rows: Vec<_> = (0..self.model.conflict_count())
+            .filter_map(|c| {
+                self.model.placeholder_line(c).map(|line| {
+                    crate::panels::editor::surface::VirtualRow {
+                        before: line,
+                        id: c,
+                        text: placeholder_text(c),
+                    }
+                })
+            })
+            .collect();
+        rows.sort_by_key(|r| (r.before, r.id));
+        rows
+    }
+    /// A click on a placeholder: that conflict, in the Output (the terminal UI's).
+    fn virtual_clicked(&mut self, id: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.model.go_to(id);
+        self.run_cmd(
+            gitpoulpi_app::palette::vocab::merge_view::MergeCmd::EditInOutput,
+            window,
+            cx,
+        );
     }
     fn line_tint(&self, line: usize, skin: &Skin) -> Option<Hsla> {
         match self.model.origin_of_line(line) {

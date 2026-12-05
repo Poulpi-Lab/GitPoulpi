@@ -84,13 +84,29 @@ fn a_click_outside_closes_the_commit_menu(cx: &mut TestAppContext) {
         menu_labels(cx, &ws).is_none(),
         "the click outside closed the menu"
     );
+    // Again, after the arrows moved in it, with the click on another pane (the right column): the menu's
+    // own close on a press outside it is what closes it, not the Log's click.
+    right_click_at(cx, window, row.center());
+    assert!(menu_labels(cx, &ws).is_some(), "the menu opened again");
+    settle(cx, window);
+    press(cx, window, "down");
+    let menu = bounds(cx, window, "gp-log-menu");
+    let log = bounds(cx, window, "log-row-1");
+    let away = Point::new(menu.right() + px(60.0), log.origin.y);
+    assert!(!menu.contains(&away));
+    click_at(cx, window, away, Modifiers::default());
+    assert!(
+        menu_labels(cx, &ws).is_none(),
+        "a click on another pane closed the menu"
+    );
 }
 
 #[gpui_kit::test]
 fn running_a_row_of_a_right_clicked_commit_acts_on_that_commit(cx: &mut TestAppContext) {
     let repo = repo_with_side();
     let (window, ws) = open_log(cx, &repo, 4);
-    select(cx, &ws, oid(&repo, "HEAD"));
+    let first = oid(&repo, "HEAD");
+    select(cx, &ws, first);
     let before = selected_row(cx, &ws);
     let target = oid(&repo, "HEAD~1");
     let ix = ws.read_with(cx, |ws, cx| ws.log.read(cx).row_of(target).unwrap());
@@ -109,6 +125,46 @@ fn running_a_row_of_a_right_clicked_commit_acts_on_that_commit(cx: &mut TestAppC
     wait_until(cx, "HEAD detached on the right-clicked commit", |_| {
         oid_of_head(&repo) == target
     });
+    // The terminal UI acts on the menu's commit and never selects it: the selection stays on HEAD's old
+    // commit, the right column with it.
+    settle(cx, window);
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_commit()),
+        Some(first),
+        "running the row left the selection where it was"
+    );
+}
+
+#[gpui_kit::test]
+fn create_tag_here_from_a_right_clicked_commit_opens_on_its_row_and_selects_it(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo_with_side();
+    let (window, ws) = open_log(cx, &repo, 4);
+    let first = oid(&repo, "HEAD");
+    select(cx, &ws, first);
+    let target = oid(&repo, "HEAD~2");
+    let ix = ws.read_with(cx, |ws, cx| ws.log.read(cx).row_of(target).unwrap());
+    let at = centre(cx, window, &format!("log-row-{ix}"));
+    right_click_at(cx, window, at);
+    let labels = menu_labels(cx, &ws).unwrap();
+    let steps = labels
+        .iter()
+        .position(|l| l == gitpoulpi_i18n::msg::menu_log::CREATE_TAG_HERE.get())
+        .unwrap_or_else(|| panic!("a Create tag row in {labels:?}"));
+    for _ in 0..steps {
+        press(cx, window, "down");
+    }
+    press(cx, window, "enter");
+    settle(cx, window);
+    // The name box opens on the right-clicked commit's row, and that commit becomes the selection, as the
+    // terminal UI's prompt selects the commit its box is on (its first frame).
+    let boxed = ws.read_with(cx, |ws, cx| ws.log.read(cx).inline_name_row());
+    assert_eq!(boxed, Some(ix), "the box is on the clicked row");
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_commit()),
+        Some(target)
+    );
 }
 
 #[gpui_kit::test]

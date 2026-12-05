@@ -91,6 +91,9 @@ impl DiffPane {
 
     /// The path shown.
     pub fn current_path(&self) -> Option<std::path::PathBuf> {
+        if let Some(gone) = &self.gone {
+            return Some(gone.clone());
+        }
         self.files.get(self.selected).map(|f| f.path.clone())
     }
 
@@ -348,18 +351,24 @@ impl DiffPane {
         cx: &mut Context<Self>,
     ) {
         let path = self.current_path();
-        let at = path
+        let found = path
             .as_ref()
-            .and_then(|p| files.iter().position(|f| &f.path == p))
-            .unwrap_or(self.selected);
-        if files.is_empty() {
-            cx.emit(DiffPaneEvent::Close);
+            .and_then(|p| files.iter().position(|f| &f.path == p));
+        // The file left this half (its last hunk moved to the other one): the view stays on it and says
+        // nothing is left, as the terminal UI's; it never jumps to another file nor closes by itself.
+        let Some(at) = found.or_else(|| path.is_none().then_some(self.selected)) else {
+            self.files = files;
+            if self.gone.is_none() {
+                self.gone = path;
+                self.anchor = None;
+                self.rebuild(cx);
+            }
             return;
-        }
-        let keep = (path.is_some() && files.get(at).map(|f| &f.path) == path.as_ref())
-            .then_some(self.cursor);
+        };
+        let came_back = self.gone.take().is_some();
+        let keep = (!came_back).then_some(self.cursor);
         self.files = files;
-        self.selected = at.min(self.files.len() - 1);
+        self.selected = at.min(self.files.len().saturating_sub(1));
         self.anchor = None;
         self.keep_cursor = keep;
         self.rebuild(cx);

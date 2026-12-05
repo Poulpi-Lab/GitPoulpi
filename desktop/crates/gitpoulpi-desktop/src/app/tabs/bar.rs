@@ -26,7 +26,13 @@ use crate::theme::Skin;
 fn tip(
     text: &'static str,
 ) -> impl Fn(&mut Window, &mut gpui_kit::App) -> gpui_kit::AnyView + 'static {
-    move |window, cx| gpui_kit::component::tooltip::Tooltip::new(text.to_string()).build(window, cx)
+    move |window, cx| {
+        crate::util::tip::guard(
+            gpui_kit::component::tooltip::Tooltip::new(text.to_string()).build(window, cx),
+            window,
+            cx,
+        )
+    }
 }
 
 /// How far an arrow click or a wheel notch moves the row.
@@ -335,12 +341,16 @@ impl Shell {
                 .when(vertical, |d| d.w_full())
                 .hover(move |d| d.bg(hover))
                 .tooltip(|window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new(
-                        gitpoulpi_i18n::msg::updates::TAB_CLOSE_TIP
-                            .get()
-                            .to_string(),
+                    crate::util::tip::guard(
+                        gpui_kit::component::tooltip::Tooltip::new(
+                            gitpoulpi_i18n::msg::updates::TAB_CLOSE_TIP
+                                .get()
+                                .to_string(),
+                        )
+                        .build(window, cx),
+                        window,
+                        cx,
                     )
-                    .build(window, cx)
                 })
                 .child(
                     div()
@@ -453,10 +463,14 @@ impl Shell {
             .hover(move |d| d.bg(hover))
             .child("+")
             .tooltip(|window, cx| {
-                gpui_kit::component::tooltip::Tooltip::new(
-                    gitpoulpi_i18n::msg::tooltip::NEW_TAB.get().to_string(),
+                crate::util::tip::guard(
+                    gpui_kit::component::tooltip::Tooltip::new(
+                        gitpoulpi_i18n::msg::tooltip::NEW_TAB.get().to_string(),
+                    )
+                    .build(window, cx),
+                    window,
+                    cx,
                 )
-                .build(window, cx)
             })
             .on_click(cx.listener(|this, ev: &gpui_kit::ClickEvent, window, cx| {
                 // Under the `+`, as the terminal UI's menu hangs.

@@ -1,10 +1,14 @@
 //! Log column widths: what the user prefers, and what the layout makes of it in the room there is.
 //!
 //! The preference is never rewritten by layout. [`resolve`] derives the widths actually drawn from it
-//! each time the pane's width is known, so a narrow window shows the same columns a wide one does and
-//! the user's choice comes back as soon as there is room again. The rule is that nothing vanishes:
-//! every column has a minimum, Ref and Graph give way first (proportionally), then Author, Date and
-//! SHA, and Message always keeps a usable minimum.
+//! each time the pane's width is known, and the user's choice comes back as soon as there is room
+//! again. The rule is the terminal UI's (`log_table/columns.rs`), one of its cells being [`CELL`]
+//! pixels: Message first reserves a share of the pane, every other column starts at its floor, and
+//! when the floors no longer fit whole columns are given up in the terminal UI's order (Changes, Ref,
+//! Date, Graph, Author, SHA) rather than squeezing every one unreadable. The survivors then grow back
+//! towards their preferred widths in the terminal UI's order (SHA, Date, Changes, Ref, Graph, Author)
+//! and Message takes the rest. A column given up is not hidden: it is drawn at zero width for this pane
+//! width and comes back once there is room.
 
 use gitpoulpi_config::{DesktopColumn, DesktopColumnWidths};
 
@@ -94,10 +98,62 @@ impl Col {
     }
 }
 
-/// The Message column keeps at least this much while any other column can still give room.
-pub const MESSAGE_MIN: f32 = 160.0;
-/// When even the minimums do not fit, everything scales down together but Message never gets less.
-pub const MESSAGE_FLOOR: f32 = 96.0;
+/// One terminal cell in logical pixels. A terminal cell is about 9 pixels at the same window width; the
+/// desktop's Log pane is a little wider than the terminal UI's and its text a little wider per letter,
+/// so 10 gives up the same columns as the terminal UI at the same window width (Ref goes at 1000 x 700,
+/// the graph stays).
+pub const CELL: f32 = 10.0;
+/// The least Message is reserved (the terminal UI's 8-cell `min_width`).
+pub const MESSAGE_FLOOR: f32 = 8.0 * CELL;
+/// The most Message is reserved before the other columns grow (the terminal UI's 16 cells): it gets
+/// more from what they leave at every usual width.
+pub const MESSAGE_MIN: f32 = 16.0 * CELL;
+/// The Changes column's floor (the terminal UI's 6 cells).
+pub const CHANGES_FLOOR: f32 = 6.0 * CELL;
+
+/// What Message is reserved in a pane `available` wide (the terminal UI's `message_reservation`: 45 %,
+/// between 8 and 16 cells).
+pub fn message_reservation(available: f32) -> f32 {
+    (available * 0.45).clamp(MESSAGE_FLOOR, MESSAGE_MIN)
+}
+
+/// A column the automatic layout sizes: one of the five, or Changes (the Log's, fixed width).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Slot {
+    Changes,
+    Fixed(Col),
+}
+
+/// The order columns are given up in when the floors do not fit (the terminal UI's `SACRIFICE_ORDER`).
+const SACRIFICE_ORDER: [Slot; 6] = [
+    Slot::Changes,
+    Slot::Fixed(Col::Ref),
+    Slot::Fixed(Col::Date),
+    Slot::Fixed(Col::Graph),
+    Slot::Fixed(Col::Author),
+    Slot::Fixed(Col::Sha),
+];
+
+/// The order the survivors grow from their floors to their preferred widths (the terminal UI's).
+const GROWTH_ORDER: [Slot; 6] = [
+    Slot::Fixed(Col::Sha),
+    Slot::Fixed(Col::Date),
+    Slot::Changes,
+    Slot::Fixed(Col::Ref),
+    Slot::Fixed(Col::Graph),
+    Slot::Fixed(Col::Author),
+];
+
+impl Col {
+    /// The floor of the automatic layout: the terminal UI's `min_width` in cells.
+    pub const fn floor(self) -> f32 {
+        let cells = match self {
+            Col::Ref | Col::Date => 10.0,
+            Col::Graph | Col::Author | Col::Sha => 4.0,
+        };
+        cells * CELL
+    }
+}
 
 impl ColumnWidths {
     fn to_array(self) -> [f32; 5] {
@@ -184,24 +240,6 @@ impl ColumnLayout {
     }
 }
 
-/// Takes `deficit` pixels out of the columns in `group`, each in proportion to how far it is above its
-/// minimum. Returns what could not be taken.
-fn shrink(widths: &mut [f32; 5], group: &[Col], deficit: f32) -> f32 {
-    let room: f32 = group
-        .iter()
-        .map(|c| (widths[c.ix()] - c.min()).max(0.0))
-        .sum();
-    if room <= 0.0 || deficit <= 0.0 {
-        return deficit.max(0.0);
-    }
-    let take = deficit.min(room);
-    for c in group {
-        let spare = (widths[c.ix()] - c.min()).max(0.0);
-        widths[c.ix()] -= take * spare / room;
-    }
-    deficit - take
-}
-
 /// Resolves `prefs` for a pane `available` pixels wide.
 pub fn resolve(prefs: &ColumnWidths, available: f32) -> ColumnLayout {
     resolve_shown(prefs, available, &Col::ALL)
@@ -235,45 +273,79 @@ pub const SCROLL_MESSAGE_MIN: f32 = 320.0;
 
 /// [`resolve`] for the columns in `show` only: a hidden column takes no room.
 pub fn resolve_shown(prefs: &ColumnWidths, available: f32, show: &[Col]) -> ColumnLayout {
-    let mut w = prefs.sanitized().to_array();
-    for c in Col::ALL {
-        if !show.contains(&c) {
-            w[c.ix()] = 0.0;
-        }
-    }
+    resolve_fit(prefs, available, show, None).0
+}
+
+/// [`resolve_shown`] with the Log's Changes column, `changes` wide when shown: it is the first given
+/// up. Returns the widths and the width Changes is drawn at (zero when given up or not shown).
+pub fn resolve_fit(
+    prefs: &ColumnWidths,
+    available: f32,
+    show: &[Col],
+    changes: Option<f32>,
+) -> (ColumnLayout, f32) {
+    let prefs = prefs.sanitized();
     let available = if available.is_finite() {
         available.max(0.0)
     } else {
         0.0
     };
-    let total: f32 = w.iter().sum();
-    let mut deficit = total + MESSAGE_MIN - available;
-    if deficit > 0.0 {
-        deficit = shrink(&mut w, &[Col::Ref, Col::Graph], deficit);
-        deficit = shrink(&mut w, &[Col::Author, Col::Date, Col::Sha], deficit);
+    let want = |s: Slot| match s {
+        Slot::Changes => changes.unwrap_or(0.0).max(0.0),
+        Slot::Fixed(c) => prefs.get(c),
+    };
+    let floor = |s: Slot| match s {
+        Slot::Changes => CHANGES_FLOOR.min(want(s)),
+        Slot::Fixed(c) => c.floor().min(want(s)),
+    };
+    let mut live: Vec<Slot> = SACRIFICE_ORDER
+        .into_iter()
+        .filter(|s| match s {
+            Slot::Changes => changes.is_some(),
+            Slot::Fixed(c) => show.contains(c),
+        })
+        .collect();
+    let floors = |live: &[Slot]| -> f32 { live.iter().map(|s| floor(*s)).sum() };
+    let reserved = message_reservation(available);
+    while !live.is_empty() && floors(&live) + reserved > available {
+        live.remove(0);
     }
-    let mut fixed: f32 = w.iter().sum();
-    if deficit > 0.0 {
-        // Even the minimums plus the Message minimum do not fit: Message keeps what is left down to its
-        // floor, and the remaining columns scale together so the row still fits the pane.
-        let room_for_fixed = (available - MESSAGE_FLOOR).max(0.0);
-        if fixed > room_for_fixed && fixed > 0.0 {
-            let scale = room_for_fixed / fixed;
-            for v in &mut w {
-                *v *= scale;
-            }
-            fixed = room_for_fixed;
+    let mut w = [0.0f32; 5];
+    let mut changes_w = 0.0;
+    let mut spare = (available - reserved - floors(&live)).max(0.0);
+    // A column with a width of its own (dragged, stepped or fitted away from the default) is served
+    // first, so what it asks for is what it gets: the others fall back to their floors, never the reverse.
+    let defaults = ColumnWidths::default();
+    let pinned = |s: &Slot| match s {
+        Slot::Changes => false,
+        Slot::Fixed(c) => (prefs.get(*c) - defaults.get(*c)).abs() >= 0.5,
+    };
+    let growth = GROWTH_ORDER
+        .into_iter()
+        .filter(pinned)
+        .chain(GROWTH_ORDER.into_iter().filter(|s| !pinned(s)));
+    for s in growth {
+        if !live.contains(&s) {
+            continue;
+        }
+        let extra = (want(s) - floor(s)).max(0.0).min(spare);
+        spare -= extra;
+        let width = floor(s) + extra;
+        match s {
+            Slot::Changes => changes_w = width,
+            Slot::Fixed(c) => w[c.ix()] = width,
         }
     }
-    let message_w = (available - fixed).max(0.0);
-    ColumnLayout {
+    let fixed: f32 = w.iter().sum::<f32>() + changes_w;
+    let layout = ColumnLayout {
         ref_w: w[0],
         graph_w: w[1],
         author_w: w[2],
         date_w: w[3],
         sha_w: w[4],
-        message_w,
-    }
+        message_w: (available - fixed).max(0.0),
+    };
+    (layout, changes_w)
 }
 
 #[cfg(test)]
@@ -295,63 +367,61 @@ mod tests {
     }
 
     #[test]
-    fn narrow_pane_shrinks_ref_and_graph_first_and_message_keeps_its_minimum() {
+    fn a_narrow_pane_grows_sha_date_ref_graph_author_in_that_order_and_message_keeps_its_share() {
         let prefs = ColumnWidths::default();
-        // 704 fixed + 160 message = 864 needed; 700 available leaves a 164 px deficit.
-        let l = resolve(&prefs, 700.0);
-        assert!(l.ref_w < prefs.ref_w && l.graph_w < prefs.graph_w);
-        assert!(l.ref_w >= Col::Ref.min() && l.graph_w >= Col::Graph.min());
-        assert_eq!(l.author_w, prefs.author_w);
-        assert_eq!(l.date_w, prefs.date_w);
+        // Floors 320 + Message's 160 = 480; of the 120 px left SHA takes 32, Date 32, Ref the last 56.
+        let l = resolve(&prefs, 600.0);
         assert_eq!(l.sha_w, prefs.sha_w);
-        assert!(l.message_w >= MESSAGE_MIN - 0.01, "message {}", l.message_w);
-        assert!((sum(&l) - 700.0).abs() < 0.01);
+        assert_eq!(l.date_w, prefs.date_w);
+        assert!((l.ref_w - (Col::Ref.floor() + 56.0)).abs() < 0.01);
+        assert_eq!(l.graph_w, Col::Graph.floor());
+        assert_eq!(l.author_w, Col::Author.floor());
+        assert!(
+            (l.message_w - MESSAGE_MIN).abs() < 0.01,
+            "message {}",
+            l.message_w
+        );
+        assert!((sum(&l) - 600.0).abs() < 0.01);
     }
 
     #[test]
-    fn ref_and_graph_shrink_in_proportion_to_their_room() {
-        let prefs = ColumnWidths {
-            ref_w: 264.0,
-            graph_w: 148.0,
-            ..ColumnWidths::default()
-        };
-        // Rooms above the minimums: Ref 200, Graph 100.
-        let total = prefs.ref_w + prefs.graph_w + prefs.author_w + prefs.date_w + prefs.sha_w;
-        let l = resolve(&prefs, total + MESSAGE_MIN - 90.0);
-        assert!((prefs.ref_w - l.ref_w - 60.0).abs() < 0.01);
-        assert!((prefs.graph_w - l.graph_w - 30.0).abs() < 0.01);
+    fn when_the_floors_do_not_fit_ref_goes_first_and_the_graph_stays() {
+        // Every floor (320) and Message's reservation (160) do not fit in 400; without Ref (220) they do.
+        let l = resolve(&ColumnWidths::default(), 400.0);
+        assert_eq!(l.ref_w, 0.0);
+        assert!(l.graph_w > 0.0 && l.date_w > 0.0 && l.author_w > 0.0 && l.sha_w > 0.0);
+        assert!((sum(&l) - 400.0).abs() < 0.01);
     }
 
     #[test]
-    fn at_1280_px_nothing_vanishes() {
-        // Window 1280 with the default side panels (260 + 380) leaves about 630 for the Log.
-        let l = resolve(&ColumnWidths::default(), 630.0);
-        for col in Col::ALL {
-            assert!(l.get(col) >= col.min() - 0.01, "{col:?} {}", l.get(col));
+    fn columns_are_given_up_in_the_terminal_uis_order() {
+        let order = [Col::Ref, Col::Date, Col::Graph, Col::Author, Col::Sha];
+        let mut width = 1400.0;
+        while width > 0.0 {
+            let l = resolve(&ColumnWidths::default(), width);
+            let gone = order.iter().take_while(|c| l.get(**c) == 0.0).count();
+            for c in &order[gone..] {
+                assert!(l.get(*c) > 0.0, "{c:?} gone before its turn at {width}");
+            }
+            assert!(l.message_w > 0.0);
+            assert!((sum(&l) - width).abs() < 0.01, "tiles at {width}");
+            width -= 7.0;
         }
-        assert!(l.message_w >= MESSAGE_MIN - 0.01, "message {}", l.message_w);
-        assert!((sum(&l) - 630.0).abs() < 0.01);
+        let l = resolve(&ColumnWidths::default(), 60.0);
+        assert_eq!(l.fixed_total(), 0.0);
+        assert!((l.message_w - 60.0).abs() < 0.01);
     }
 
     #[test]
-    fn author_date_and_sha_give_way_only_after_ref_and_graph_are_at_their_minimum() {
-        let l = resolve(&ColumnWidths::default(), 500.0);
-        assert_eq!(l.ref_w, Col::Ref.min());
-        assert_eq!(l.graph_w, Col::Graph.min());
-        assert!(l.author_w < ColumnWidths::default().author_w);
-        // The minimums plus the Message minimum (540) do not fit in 500: Message is left with its floor or more.
-        assert!(l.message_w >= MESSAGE_FLOOR - 0.01);
-        assert!((sum(&l) - 500.0).abs() < 0.01);
-    }
-
-    #[test]
-    fn tiny_pane_scales_everything_down_and_message_keeps_its_floor() {
-        let l = resolve(&ColumnWidths::default(), 300.0);
-        assert!((sum(&l) - 300.0).abs() < 0.01);
-        assert!(l.message_w >= MESSAGE_FLOOR - 0.01);
-        for col in Col::ALL {
-            assert!(l.get(col) > 0.0);
-        }
+    fn changes_is_the_first_given_up() {
+        let prefs = ColumnWidths::default();
+        let (l, changes) = resolve_fit(&prefs, 1400.0, &Col::ALL, Some(150.0));
+        assert_eq!(changes, 150.0);
+        assert!((sum(&l) + changes - 1400.0).abs() < 0.01);
+        // Floors 320 + Changes 60 + Message 160 = 540 do not fit in 500: Changes goes, Ref stays.
+        let (l, changes) = resolve_fit(&prefs, 500.0, &Col::ALL, Some(150.0));
+        assert_eq!(changes, 0.0);
+        assert!(l.ref_w > 0.0);
     }
 
     #[test]
@@ -372,6 +442,19 @@ mod tests {
         let wide = resolve(&prefs, 1600.0);
         assert!(narrow.ref_w < 250.0);
         assert_eq!(wide.ref_w, 250.0);
+    }
+
+    #[test]
+    fn a_column_with_a_width_of_its_own_is_served_first() {
+        let prefs = ColumnWidths {
+            author_w: 200.0,
+            ..ColumnWidths::default()
+        };
+        // 120 px past the floors and Message's share: all of it goes to Author.
+        let l = resolve(&prefs, 600.0);
+        assert!((l.author_w - (Col::Author.floor() + 120.0)).abs() < 0.01);
+        assert_eq!(l.sha_w, Col::Sha.floor());
+        assert_eq!(l.date_w, Col::Date.floor());
     }
 
     #[test]

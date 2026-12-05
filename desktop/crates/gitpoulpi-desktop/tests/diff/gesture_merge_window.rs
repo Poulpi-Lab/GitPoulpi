@@ -81,6 +81,16 @@ fn click(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) {
     paint(cx, window);
 }
 
+/// Conflict `c`'s menu (a right click on its header) and its row `row`: Take A, Take B, A then B, B then A,
+/// Take nothing.
+fn take(cx: &mut TestAppContext, window: AnyWindowHandle, c: usize, row: usize) {
+    paint(cx, window);
+    let at = centre(cx, window, &format!("mhead-{c}"));
+    right_click_at(cx, window, at);
+    paint(cx, window);
+    click(cx, window, &format!("log-menu-row-{row}"));
+}
+
 fn status(cx: &mut TestAppContext, panel: &Entity<MergePanel>, c: usize) -> Option<ConflictStatus> {
     panel.read_with(cx, |p, _| p.model().status(c))
 }
@@ -101,28 +111,50 @@ fn the_buttons_and_gutters_pick_sides_per_conflict_and_the_header_walks_and_rese
     let (window, _ws, panel) = open_by_click(cx, &repo);
     assert_eq!(panel.read_with(cx, |p, _| p.model().conflict_count()), 2);
 
-    // Conflict 1: A's side by its header button; conflict 2: both, A then B.
-    click(cx, window, "take-a-0");
+    // The terminal UI's header: on each side the top of the conflict's frame, `[ ] Conflict N`, side by
+    // side; A's box is on A's side, B's on B's.
+    paint(cx, window);
+    let (a, b) = (
+        bounds(cx, window, "mhead-0-1"),
+        bounds(cx, window, "mhead-0-2"),
+    );
+    assert!(
+        a.right() <= b.left() + px(1.0) && a.top() == b.top(),
+        "{a:?} {b:?}"
+    );
+    let (box_a, box_b) = (
+        bounds(cx, window, "chunk-a-0"),
+        bounds(cx, window, "chunk-b-0"),
+    );
+    assert!(box_a.left() >= a.left() && box_a.right() <= a.right());
+    assert!(box_b.left() >= b.left() && box_b.right() <= b.right());
+    assert!(
+        !drawn(cx, window, "take-a-0"),
+        "no take buttons on the header"
+    );
+
+    // Conflict 1: A's side by its menu; conflict 2: both, A then B.
+    take(cx, window, 0, 0);
     assert_eq!(status(cx, &panel, 0), Some(ConflictStatus::Picked));
     assert!(output(cx, &panel).contains("fn two_main()"));
-    click(cx, window, "take-ab-1");
+    take(cx, window, 1, 2);
     let out = output(cx, &panel);
     let (a, b) = (out.find("fn six_main()"), out.find("fn six_side()"));
     assert!(a.is_some() && b.is_some() && a < b, "A then B: {out}");
 
     // The reversed order, then the other side alone.
-    click(cx, window, "take-ba-1");
+    take(cx, window, 1, 3);
     let out = output(cx, &panel);
     assert!(
         out.find("fn six_side()") < out.find("fn six_main()"),
         "{out}"
     );
-    click(cx, window, "take-b-1");
+    take(cx, window, 1, 1);
     let out = output(cx, &panel);
     assert!(out.contains("fn six_side()") && !out.contains("fn six_main()"));
 
     // A line of a side by its gutter: picking it adds it, picking it again takes it out.
-    click(cx, window, "take-none-1");
+    take(cx, window, 1, 4);
     // "Take nothing" is a pick of its own: resolved, with no lines.
     assert_eq!(status(cx, &panel, 1), Some(ConflictStatus::Picked));
     assert!(!output(cx, &panel).contains("fn six_"));
@@ -288,7 +320,7 @@ fn a_right_click_on_a_conflict_opens_its_menu_and_a_row_acts_on_that_conflict(
     let (window, _ws, panel) = open_by_click(cx, &repo);
     assert_eq!(current(cx, &panel), 0);
     // The header of the second conflict.
-    let at = centre(cx, window, "take-a-1");
+    let at = centre(cx, window, "mhead-1");
     right_click_at(cx, window, at);
     paint(cx, window);
     let labels = panel
@@ -386,7 +418,8 @@ fn at_a_narrow_width_the_header_keeps_an_overflow_menu_with_the_rest(cx: &mut Te
     // A narrow window: the centre is under the width the whole header needs.
     {
         let v = gpui_kit::VisualTestContext::from_window(window, cx);
-        v.simulate_resize(gpui_kit::size(px(900.0), px(700.0)));
+        // (The merge view has the whole width: the side panes give way.)
+        v.simulate_resize(gpui_kit::size(px(560.0), px(700.0)));
     }
     paint(cx, window);
     assert!(drawn(cx, window, "merge-more"), "the overflow button");

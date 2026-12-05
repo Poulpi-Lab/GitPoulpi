@@ -17,7 +17,8 @@ fn the_pill_menu_fits_a_short_window_and_scrolls_to_its_last_row(cx: &mut TestAp
         .unwrap()
         .build();
     let mut win = open_drawn(cx, repo, 2);
-    win.v.simulate_resize(size(px(1100.0), px(420.0)));
+    // Wide enough for the Ref column (a narrower Log gives it up, as the terminal UI's), short.
+    win.v.simulate_resize(size(px(1600.0), px(420.0)));
     redraw(cx, &mut win);
     let at = bounds(&mut win, "log-pill-0").center();
     right_click_at(cx, &mut win, at);

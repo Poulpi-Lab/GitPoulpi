@@ -75,104 +75,111 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
         crate::poulpi_paint::title_icon(&crate::settings::installation_page::logo_color(cx));
     let (text, muted) = (skin.text, skin.muted);
     let on_home = path.is_empty();
-    TitleBar::new()
+    // The open tab's folder, then ` - Open in` only when the whole path leaves room for it, as the terminal
+    // UI's header: the two sit in a one-line box that wraps, so the button goes to a second, clipped line
+    // as soon as it does not fit, and the path alone is then cut at the box's end.
+    let row_h = zpx(24.0);
+    let path_and_open_in = h_flex()
+        .debug_selector(|| "title-path-row".into())
+        .flex_1()
+        .min_w_0()
+        .h(row_h)
+        .flex_wrap()
+        .overflow_hidden()
         .child(
-            h_flex()
+            div()
+                .debug_selector(|| "title-path".into())
+                .h(row_h)
+                .flex()
                 .items_center()
-                .gap(zpx(8.0))
-                // The octopus alone opens About, as the terminal UI's does; the name beside it is plain text.
+                .min_w_0()
+                .flex_shrink(1.0)
+                .text_color(text)
+                .child(div().min_w_0().truncate().child(if on_home {
+                    gitpoulpi_link::no_repository::NO_REPOSITORY.to_string()
+                } else {
+                    path
+                })),
+        )
+        .when(!on_home, |d| {
+            d.child(
+                h_flex()
+                    .flex_none()
+                    .h(row_h)
+                    .items_center()
+                    .gap(zpx(8.0))
+                    .pl(zpx(8.0))
+                    .child(div().text_color(muted).child("-"))
+                    .child(open_in_button(cx)),
+            )
+        });
+    let left = h_flex()
+        .absolute()
+        .inset_0()
+        .overflow_hidden()
+        .items_center()
+        .gap(zpx(8.0))
+        // The octopus alone opens About, as the terminal UI's does; the name beside it is plain text.
+        .child(
+            div()
+                .id("title-about")
+                .debug_selector(|| "title-about".into())
+                .cursor_pointer()
+                .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                    cx.stop_propagation()
+                })
+                .on_click(|_, window, cx| crate::info::open_about(window, cx))
+                .tooltip(|window, cx| {
+                    crate::util::tip::guard(
+                        gpui_kit::component::tooltip::Tooltip::new(
+                            msg::about::TOOLTIP.get().to_string(),
+                        )
+                        .build(window, cx),
+                        window,
+                        cx,
+                    )
+                })
                 .child(
                     div()
-                        .id("title-about")
-                        .debug_selector(|| "title-about".into())
-                        .cursor_pointer()
-                        .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
-                            cx.stop_propagation()
-                        })
-                        .on_click(|_, window, cx| crate::info::open_about(window, cx))
-                        .tooltip(|window, cx| {
-                            gpui_kit::component::tooltip::Tooltip::new(
-                                msg::about::TOOLTIP.get().to_string(),
-                            )
-                            .build(window, cx)
-                        })
+                        .relative()
                         .child(
                             div()
-                                .relative()
-                                .child(
-                                    div()
-                                        .debug_selector(move || format!("title-logo-{slug}"))
-                                        .child(img(logo.clone()).w(zpx(18.0)).h(zpx(18.0))),
-                                )
-                                // The flag under the octopus while Ctrl+N waits: `Ctrl+N a` opens About
-                                // (a fixed, rebindable key, so not one of the focus badges).
-                                .children(about_flag(cx)),
-                        ),
-                )
-                .child(
-                    div()
-                        .debug_selector(|| "title-name".into())
-                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                        .text_color(text)
-                        .child("GitPoulpi"),
-                )
-                // The version chip: the update panel when a release is announced, else the Release notes.
-                .child(crate::updates::chip::element(cx))
-                // The terminal UI's header: `GitPoulpi v1.3.0 (abc1234) -- <path>`, then ` - Open in`.
-                .child(div().text_color(muted).child("--"))
-                .child(
-                    div()
-                        .debug_selector(|| "title-path".into())
-                        .text_color(text)
-                        .max_w(zpx(560.0))
-                        .truncate()
-                        .child(if on_home {
-                            gitpoulpi_link::no_repository::NO_REPOSITORY.to_string()
-                        } else {
-                            path
-                        }),
-                )
-                .when(!on_home, |d| d.child(div().text_color(muted).child("-")))
-                .when(!on_home, |d| {
-                    d.child(
-                        // The terminal UI's "Open in" combobox: the entries of `ui.open_in` (the default marked,
-                        // "Configure..." last) for the open tab's folder, the same list `Alt+O` opens.
-                        div()
-                            .relative()
-                            .debug_selector(|| "title-open-in".into())
-                            .child(
-                                gpui_kit::canvas(
-                                    |bounds, _, cx| {
-                                        // The popup hangs under this button (the terminal UI's anchor).
-                                        if cx.try_global::<OpenInAnchor>().map(|a| a.0)
-                                            != Some(bounds)
-                                        {
-                                            cx.set_global(OpenInAnchor(bounds));
-                                        }
-                                    },
-                                    |_, _, _, _| {},
-                                )
-                                .absolute()
-                                .size_full(),
-                            )
-                            .child(
-                                Button::new("open-in")
-                                    .ghost()
-                                    .small()
-                                    .label(format!("{} \u{25BE}", msg::open_in_bar::BUTTON.get()))
-                                    .tooltip(open_in_tip(cx))
-                                    .on_click(|_, window, cx| {
-                                        window.dispatch_action(
-                                            Box::new(RunCommand("palette.tab_open_in".into())),
-                                            cx,
-                                        )
-                                    }),
-                            ),
-                    )
-                }),
+                                .debug_selector(move || format!("title-logo-{slug}"))
+                                .child(img(logo.clone()).w(zpx(18.0)).h(zpx(18.0))),
+                        )
+                        // The flag under the octopus while Ctrl+N waits: `Ctrl+N a` opens About
+                        // (a fixed, rebindable key, so not one of the focus badges).
+                        .children(about_flag(cx)),
+                ),
+        )
+        .child(
+            div()
+                .debug_selector(|| "title-name".into())
+                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                .text_color(text)
+                .child("GitPoulpi"),
+        )
+        // The version chip: the update panel when a release is announced, else the Release notes.
+        .child(crate::updates::chip::element(cx))
+        // The terminal UI's header: `GitPoulpi v1.3.0 (abc1234) -- <path>`, then ` - Open in`.
+        .child(div().text_color(muted).child("--"))
+        .child(path_and_open_in);
+    // The left part lies out of the flow, in a box that takes what Global search and the gear leave: its
+    // words never make the bar wider than the window (they are cut at the box's end instead).
+    TitleBar::new()
+        .child(crate::util::tip::press_tracker())
+        .child(
+            div()
+                .debug_selector(|| "title-left".into())
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .relative()
+                .child(left),
         )
         .child(
             h_flex()
+                .flex_none()
                 .items_center()
                 .justify_end()
                 .gap(zpx(4.0))
@@ -181,44 +188,95 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
                     cx.stop_propagation()
                 })
                 .child(
-                    div().debug_selector(|| "title-search".into()).child(
-                        Button::new("global-search")
-                            .ghost()
-                            .small()
-                            .icon(AssetIcon::Search)
-                            .label(msg::tab_bar::SEARCH.get())
-                            .tooltip(with_key(
-                                msg::tooltip::GLOBAL_SEARCH.get(),
-                                Action::GlobalWorkspaceSearch,
-                            ))
-                            // The workspace search (`Ctrl+Alt+F`), as in the terminal UI; the command palette
-                            // is `Ctrl+P`.
-                            .on_click(|_, window, cx| {
-                                window.dispatch_action(
-                                    Box::new(RunCommand("global.workspace_search".into())),
-                                    cx,
-                                )
-                            }),
-                    ),
+                    div()
+                        .id("title-search-tip")
+                        .debug_selector(|| "title-search".into())
+                        .tooltip(crate::util::tip::text(with_key(
+                            msg::tooltip::GLOBAL_SEARCH.get(),
+                            Action::GlobalWorkspaceSearch,
+                        )))
+                        .child(
+                            Button::new("global-search")
+                                .ghost()
+                                .small()
+                                .icon(AssetIcon::Search)
+                                .label(msg::tab_bar::SEARCH.get())
+                                // The workspace search (`Ctrl+Alt+F`), as in the terminal UI; the command palette
+                                // is `Ctrl+P`.
+                                .on_click(|_, window, cx| {
+                                    window.dispatch_action(
+                                        Box::new(RunCommand("global.workspace_search".into())),
+                                        cx,
+                                    )
+                                }),
+                        ),
                 )
                 .child(
                     // The gear opens Settings directly (`Ctrl+,`), the terminal UI's gear.
-                    div().debug_selector(|| "title-gear".into()).child(
-                        Button::new("gear")
-                            .ghost()
-                            .small()
-                            .icon(AssetIcon::Settings)
-                            .tooltip(with_key(
-                                msg::toolbar::SETTINGS_TIP.get(),
-                                Action::GlobalSettings,
-                            ))
-                            .on_click(|_, window, cx| {
-                                window.dispatch_action(
-                                    Box::new(RunCommand("global.settings".into())),
-                                    cx,
-                                )
-                            }),
-                    ),
+                    div()
+                        .id("title-gear-tip")
+                        .debug_selector(|| "title-gear".into())
+                        .tooltip(crate::util::tip::text(with_key(
+                            msg::toolbar::SETTINGS_TIP.get(),
+                            Action::GlobalSettings,
+                        )))
+                        .child(
+                            Button::new("gear")
+                                .ghost()
+                                .small()
+                                .icon(AssetIcon::Settings)
+                                .on_click(|_, window, cx| {
+                                    window.dispatch_action(
+                                        Box::new(RunCommand("global.settings".into())),
+                                        cx,
+                                    )
+                                }),
+                        ),
+                ),
+        )
+}
+
+/// The title bar's "Open in" combobox (the terminal UI's): the entries of `ui.open_in` (the default
+/// marked, "Configure..." last) for the open tab's folder, the same list `Alt+O` opens.
+fn open_in_button(cx: &gpui_kit::App) -> gpui_kit::Div {
+    div()
+        .relative()
+        .debug_selector(|| "title-open-in".into())
+        .child(
+            gpui_kit::canvas(
+                |bounds, window, cx| {
+                    // The popup hangs under this button (the terminal UI's anchor); while the button is
+                    // pushed out of the title bar for room, from the bar's right end instead.
+                    let shown = window.content_mask().bounds.intersects(&bounds);
+                    let now = cx.try_global::<OpenInAnchor>().map(|a| a.0);
+                    if !shown {
+                        if now.is_some() {
+                            cx.remove_global::<OpenInAnchor>();
+                        }
+                    } else if now != Some(bounds) {
+                        cx.set_global(OpenInAnchor(bounds));
+                    }
+                },
+                |_, _, _, _| {},
+            )
+            .absolute()
+            .size_full(),
+        )
+        .child(
+            div()
+                .id("open-in-tip")
+                .tooltip(crate::util::tip::text(open_in_tip(cx)))
+                .child(
+                    Button::new("open-in")
+                        .ghost()
+                        .small()
+                        .label(format!("{} \u{25BE}", msg::open_in_bar::BUTTON.get()))
+                        .on_click(|_, window, cx| {
+                            window.dispatch_action(
+                                Box::new(RunCommand("palette.tab_open_in".into())),
+                                cx,
+                            )
+                        }),
                 ),
         )
 }
@@ -403,7 +461,6 @@ impl Workspace {
             skin.border,
             skin.danger,
         );
-        let unread = self.backend.host().unread_errors();
         let summary = self.summary.as_ref();
         let dirty = summary.map(|s| !s.status.is_empty()).unwrap_or(false);
         let commits = match summary {
@@ -497,24 +554,11 @@ impl Workspace {
                             .child(hint(msg::footer::HINT_QUIT.get().to_string()))
                     }),
             )
-            .child(
-                div()
-                    .id("status-activity")
-                    .flex_none()
-                    .debug_selector(|| "status-activity".into())
-                    // The errors not looked at yet turn the button red and count (the terminal UI's badge).
-                    .text_color(if unread > 0 { danger } else { text })
-                    .when(unread > 0, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
-                    .cursor_pointer()
-                    .child(if unread > 0 {
-                        msg::activity_log::button_unread(unread as u64)
-                    } else {
-                        msg::activity_log::BUTTON.get().to_string()
-                    })
-                    .on_click(|_, window, cx| {
-                        commands::run_id("nav_prefix.activity_log", window, cx);
-                    }),
-            )
+            .child(crate::panels::activity::status_button(
+                "status-activity",
+                self.backend.host().unread_errors(),
+                cx,
+            ))
             .into_any_element()
     }
 }

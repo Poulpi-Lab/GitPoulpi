@@ -181,6 +181,16 @@ impl MergePanel {
             )
             .child(arrow("prev-file", "\u{2039}", MergeCmd::PrevFile, cx))
             .child(arrow("next-file", "\u{203a}", MergeCmd::NextFile, cx))
+            // A card has no toolbar: its close cross ends the title row, as in the terminal UI.
+            .when(self.card.is_some(), |d| {
+                d.child(
+                    bar_button("close", "\u{00d7}", true, skin)
+                        .debug_selector(|| "merge-close".to_string())
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.run_cmd(MergeCmd::Close, window, cx)
+                        })),
+                )
+            })
     }
 
     /// The toolbar row, planned by the room in cells as the terminal UI's is (`toolbar.rs`).
@@ -650,6 +660,7 @@ impl MergePanel {
         });
         v_flex()
             .id("merge-card")
+            .debug_selector(|| "merge-card".to_string())
             .size_full()
             .key_context(CARD_CONTEXT)
             .track_focus(&self.sides_focus)
@@ -680,8 +691,11 @@ impl MergePanel {
                 }),
             ))
             .child(h_flex().gap(zpx(8.0)).flex_wrap().children(choices))
+            // The note at the bottom of the view, where the terminal UI's key line is.
+            .child(div().flex_1())
             .child(
                 div()
+                    .debug_selector(|| "merge-card-note".to_string())
                     .text_xs()
                     .text_color(skin.muted)
                     .child(tr::CARD_NOTE.get()),
@@ -830,7 +844,10 @@ impl Render for MergePanel {
                 .size_full(),
             )
             .child(self.title_row(&skin, cx))
-            .child(self.toolbar_row(&skin, window, cx))
+            // The conflict walker and the text tools mean nothing on a card (binary, deleted, ...).
+            .when(self.card.is_none(), |d| {
+                d.child(self.toolbar_row(&skin, window, cx))
+            })
             .children(self.strip_bar(&skin, cx))
             .child(body)
             .children(self.card.is_none().then(|| self.hint_row(&skin, window)))

@@ -27,7 +27,7 @@ use super::order::{self, LogColumn, Order};
 use super::pills::{icons_width, pills_for};
 use super::LogPanel;
 use crate::graph::{CW, PAD_X};
-use crate::prefs::{resolve_shown, scroll_layout, Col, ColumnLayout, ColumnWidths, PrefsStore};
+use crate::prefs::{resolve_fit, scroll_layout, Col, ColumnLayout, ColumnWidths, PrefsStore};
 use crate::theme::Skin;
 use crate::zoom::live_factor;
 
@@ -121,26 +121,51 @@ impl ColumnState {
         }
     }
 
-    /// The Changes column's width while it is shown, else nothing (screen pixels: the width follows
-    /// the window's zoom, as every width the row draws and every hit test reads).
+    /// The Changes column's width while it is shown and not given up for room, else nothing (screen
+    /// pixels: the width follows the window's zoom, as every width the row draws and every hit test
+    /// reads).
     pub fn changes_width(&self) -> f32 {
-        if self.order.shown().contains(&LogColumn::Changes) {
-            crate::zoom::scale(CHANGES_W)
-        } else {
-            0.0
-        }
+        self.resolved_base().1 * live_factor()
     }
 
     /// The widths at 100 % zoom for the measured pane (what the preferences hold and the keys step).
     pub fn layout_base(&self) -> ColumnLayout {
+        self.resolved_base().0
+    }
+
+    /// The widths and the Changes column's at 100 % zoom: the `scroll` layout keeps every shown column,
+    /// the `fit` layout gives whole columns up when the pane is too narrow (`prefs::resolve_fit`).
+    fn resolved_base(&self) -> (ColumnLayout, f32) {
         let f = live_factor();
         let show = self.order.shown_sized();
-        let room = (self.avail.get() / f - self.changes_width() / f).max(0.0);
+        let changes = self
+            .order
+            .shown()
+            .contains(&LogColumn::Changes)
+            .then_some(CHANGES_W);
+        let pane = (self.avail.get() / f).max(0.0);
         if self.scrolling {
-            scroll_layout(&self.widths, room, &show).0
+            let c = changes.unwrap_or(0.0);
+            (scroll_layout(&self.widths, (pane - c).max(0.0), &show).0, c)
         } else {
-            resolve_shown(&self.widths, room, &show)
+            resolve_fit(&self.widths, pane, &show, changes)
         }
+    }
+
+    /// The shown columns the pane draws: a column given up for room (zero wide) is left out, as the
+    /// terminal UI draws it at zero width. Message is always drawn.
+    pub fn drawn(&self) -> Vec<LogColumn> {
+        let l = self.layout();
+        let changes = self.changes_width();
+        self.order
+            .shown()
+            .into_iter()
+            .filter(|c| match (order::sized(*c), c) {
+                (Some(s), _) => l.get(s) > 0.0,
+                (None, LogColumn::Changes) => changes > 0.0,
+                (None, _) => true,
+            })
+            .collect()
     }
 
     /// The widths to draw for the measured pane, in screen pixels (Changes, when shown, is taken off
@@ -164,8 +189,7 @@ impl ColumnState {
     pub fn spans(&self) -> Vec<(LogColumn, f32, f32)> {
         let l = self.layout();
         let mut x = 0.0;
-        self.order
-            .shown()
+        self.drawn()
             .into_iter()
             .map(|c| {
                 let w = match (order::sized(c), c) {
@@ -380,8 +404,14 @@ impl LogPanel {
         let mut wanted = self.columns.widths;
         wanted.set(Col::Author, author.max(wanted.get(Col::Author)));
         let f = live_factor();
-        let room = (self.columns.avail.get() / f - self.columns.changes_width() / f).max(0.0);
-        let drawn = resolve_shown(&wanted, room, &self.columns.order.shown_sized());
+        let pane = (self.columns.avail.get() / f).max(0.0);
+        let changes = self
+            .columns
+            .order
+            .shown()
+            .contains(&LogColumn::Changes)
+            .then_some(CHANGES_W);
+        let drawn = resolve_fit(&wanted, pane, &self.columns.order.shown_sized(), changes).0;
         if (drawn.ref_w - wanted.ref_w).abs() < 0.5
             && (drawn.graph_w - wanted.graph_w).abs() < 0.5
             && (drawn.author_w - wanted.author_w).abs() < 0.5
@@ -585,7 +615,7 @@ impl LogPanel {
 
     pub(super) fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         let l = self.columns.layout();
-        let shown = self.columns.order.shown();
+        let shown = self.columns.drawn();
         let mut cells = h_flex().h_full().flex_none();
         for (i, col) in shown.iter().copied().enumerate() {
             let sized = order::sized(col);
@@ -802,7 +832,7 @@ mod tests {
     #[test]
     fn a_narrow_pane_leaves_the_stored_widths_alone() {
         let s = state();
-        s.avail.set(600.0);
+        s.avail.set(500.0);
         let drawn = s.layout();
         assert!(drawn.ref_w < s.widths.ref_w);
         assert_eq!(s.widths, ColumnWidths::default());

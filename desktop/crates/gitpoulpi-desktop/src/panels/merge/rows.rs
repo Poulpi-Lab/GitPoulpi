@@ -3,13 +3,14 @@
 //! with a header row before each conflict, painted as one virtualised list so the panes scroll together.
 //!
 //! A conflict line of A or B has a gutter mark (`+` off, check on) that picks or drops the line; the
-//! header row has the chunk boxes and the take buttons. Syntax colours come from the lazily computed
+//! header row is the top of each side's frame with its chunk box, the terminal UI's `[ ] Conflict N`; the
+//! take actions are the conflict's menu (right click) and keys. Syntax colours come from the lazily computed
 //! streams of `panels::diff::syntax` (one per side), so a big file paints only what is in view.
 
 use crate::zoom::zpx;
 use std::sync::Arc;
 
-use gitpoulpi_app::merge_view::model::{ChunkPick, ConflictStatus, MergeModel};
+use gitpoulpi_app::merge_view::model::{ChunkPick, MergeModel};
 use gitpoulpi_app::palette::vocab::merge_view::MergeCmd;
 use gitpoulpi_core::domain::{AlignedRows, ConflictSide, MergeDocument, RowMark};
 use gitpoulpi_i18n::msg::{merge as tr, merge_view as mv};
@@ -75,7 +76,6 @@ pub fn build(aligned: &AlignedRows) -> TopRows {
 /// What one conflict looks like right now: the part of the model the rows read.
 #[derive(Clone, Debug)]
 pub struct CView {
-    pub status: ConflictStatus,
     /// By slot.
     pub chunk: [ChunkPick; 3],
     pub badge: [Option<usize>; 3],
@@ -86,7 +86,6 @@ pub fn snapshot(model: &MergeModel) -> Vec<CView> {
     (0..model.conflict_count())
         .map(|c| {
             let mut v = CView {
-                status: model.status(c).unwrap_or(ConflictStatus::Unpicked),
                 chunk: [ChunkPick::None; 3],
                 badge: [None; 3],
                 picked: [Vec::new(), Vec::new(), Vec::new()],
@@ -323,117 +322,99 @@ impl TopPaint {
             .into_any_element()
     }
 
+    /// The header of conflict `c`, the terminal UI's: on each side the top of the conflict's frame,
+    /// `[ ] Conflict N` (A and B's box picks or drops the whole side, Base has none) and the rule. The take
+    /// actions are the conflict's menu (right click) and keys, as in the terminal UI.
     fn header(&self, ix: usize, c: usize) -> AnyElement {
         let skin = &self.skin;
         let view = self.conflicts.get(c);
         let current = c == self.current;
-        let status = match view.map(|v| v.status) {
-            Some(ConflictStatus::Picked) => "\u{2713}",
-            Some(ConflictStatus::Edited) => mv::CHUNK_EDITED.get(),
-            _ => "\u{25cb}",
-        };
-        let btn = |id: &'static str, label: String, cmd: MergeCmd| {
-            let me = self.me.clone();
-            let hover = skin.hover;
-            div()
-                .debug_selector(move || format!("{id}-{c}"))
-                .id((id, ix))
-                .px(zpx(6.0))
-                .h(zpx(20.0))
-                .flex()
-                .items_center()
-                .flex_none()
-                .text_xs()
-                .rounded(zpx(3.0))
-                .cursor_pointer()
-                .hover(move |d| d.bg(hover))
-                .text_color(skin.text)
-                .child(label)
-                .on_click(move |_, window, cx| {
-                    let _ = me.update(cx, |p, cx| {
-                        p.model_go_to(c);
-                        p.run_cmd(cmd, window, cx)
-                    });
-                })
-        };
-        let check = |id: &'static str, side: ConflictSide, label: String, cmd: MergeCmd| {
+        let title = tr::conflict_n(c as u64 + 1);
+        let cells = self.sides.iter().map(|&side| {
+            let color = if current {
+                side_color(side, skin)
+            } else {
+                skin.text
+            };
             let pick = view.map_or(ChunkPick::None, |v| v.chunk[slot(side)]);
             let mark = match pick {
-                ChunkPick::All => "\u{2611}",
-                ChunkPick::Some => "\u{25a3}",
-                ChunkPick::None => "\u{2610}",
+                ChunkPick::All => "[x]",
+                ChunkPick::Some => "[~]",
+                ChunkPick::None => "[ ]",
             };
-            btn(id, format!("{mark} {label}"), cmd).text_color(side_color(side, skin))
-        };
-        let badge = view.and_then(|v| v.badge[1].zip(v.badge[2])).map(|(a, b)| {
-            let name = |n: usize| match n {
+            let cmd = match side {
+                ConflictSide::Ours => Some((MergeCmd::ChunkA, "chunk-a")),
+                ConflictSide::Theirs => Some((MergeCmd::ChunkB, "chunk-b")),
+                ConflictSide::Base => None,
+            };
+            let me = self.me.clone();
+            let s = slot(side);
+            // Both sides taken: which comes first in the Output.
+            let order = view.and_then(|v| v.badge[s]).map(|n| match n {
                 1 => mv::ORD_1.get(),
                 2 => mv::ORD_2.get(),
                 _ => mv::ORD_3.get(),
+            });
+            let title = match order {
+                Some(o) => format!("{title} \u{00b7} {o}"),
+                None => title.clone(),
             };
-            format!("{} / {}", name(a), name(b))
+            h_flex()
+                .debug_selector(move || format!("mhead-{c}-{s}"))
+                .w(relative(self.frac(side)))
+                .min_w_0()
+                .h_full()
+                .px(zpx(6.0))
+                .gap(zpx(6.0))
+                .items_center()
+                .overflow_hidden()
+                .when_some(cmd, |d, (cmd, id)| {
+                    d.child(
+                        div()
+                            .debug_selector(move || format!("{id}-{c}"))
+                            .id((id, ix))
+                            .flex_none()
+                            .cursor_pointer()
+                            .text_color(color)
+                            .hover(|d| d.bg(skin.hover))
+                            .child(mark)
+                            .on_click(move |_, window, cx| {
+                                let _ = me.update(cx, |p, cx| {
+                                    p.model_go_to(c);
+                                    p.run_cmd(cmd, window, cx)
+                                });
+                            }),
+                    )
+                })
+                .child(
+                    div()
+                        .flex_none()
+                        .whitespace_nowrap()
+                        .text_color(color)
+                        .when(current, |d| d.font_weight(gpui_kit::FontWeight::SEMIBOLD))
+                        .child(title),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(zpx(8.0))
+                        .h(px(1.0))
+                        .bg(color.opacity(0.6)),
+                )
         });
         let menu_me = self.me.clone();
         h_flex()
             .id(("mhead", ix))
+            .debug_selector(move || format!("mhead-{c}"))
             .on_mouse_down(gpui_kit::MouseButton::Right, move |ev, window, cx| {
                 let _ = menu_me.update(cx, |p, cx| p.open_chunk_menu(c, ev.position, window, cx));
             })
             .w_full()
-            .h(px(line_h() + crate::zoom::scale(6.0)))
-            .px(zpx(6.0))
-            .gap(zpx(4.0))
-            .items_center()
-            .bg(skin.hover)
-            .border_l_2()
-            .border_color(if current {
-                skin.accent
-            } else {
-                gpui_kit::transparent_black()
-            })
-            .child(
-                div()
-                    .text_xs()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .child(format!("{} {status}", tr::conflict_n(c as u64 + 1))),
-            )
-            .child(check(
-                "chunk-a",
-                ConflictSide::Ours,
-                "A".into(),
-                MergeCmd::ChunkA,
-            ))
-            .child(check(
-                "chunk-b",
-                ConflictSide::Theirs,
-                "B".into(),
-                MergeCmd::ChunkB,
-            ))
-            .child(btn("take-a", tr::TAKE_A.get().to_string(), MergeCmd::TakeA))
-            .child(btn("take-b", tr::TAKE_B.get().to_string(), MergeCmd::TakeB))
-            .child(btn(
-                "take-ab",
-                tr::MENU_A_THEN_B.get().to_string(),
-                MergeCmd::TakeBoth,
-            ))
-            .child(btn(
-                "take-ba",
-                tr::MENU_B_THEN_A.get().to_string(),
-                MergeCmd::TakeBothReversed,
-            ))
-            .child(btn(
-                "take-none",
-                tr::MENU_NONE.get().to_string(),
-                MergeCmd::Clear,
-            ))
-            .when_some(badge, |d, text| {
-                d.child(btn("swap", text, MergeCmd::SwapOrder))
-            })
-            .child(btn(
-                "edit",
-                tr::MENU_EDIT.get().to_string(),
-                MergeCmd::EditInOutput,
-            ))
+            .h(px(line_h()))
+            .font_family(crate::fonts::MONO_FAMILY)
+            .text_size(px(text_px()))
+            .line_height(px(line_h()))
+            .children(cells)
             .when(!self.editable, |d| d.opacity(0.5))
             .into_any_element()
     }

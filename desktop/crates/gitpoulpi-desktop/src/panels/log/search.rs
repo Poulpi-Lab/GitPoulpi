@@ -263,9 +263,11 @@ impl LogPanel {
         cx.notify();
     }
 
-    /// The terminal UI's find bar: a compact strip over the right end of the Log's top border (an overlay:
-    /// the table does not move), with the magnifier, the field, the "3 of 16" counter and the previous / next /
-    /// close buttons. The keys it takes are named by the status line (`Workspace::mode_hint`).
+    /// The terminal UI's find bar: a compact strip at the right end of the Log's top border row, with the
+    /// magnifier, the field, the "3 of 16" counter and the previous / next / close buttons. The desktop's Log
+    /// has no border row of its own, so the bar brings one (one terminal row high) over the header: drawn
+    /// over the header it covered its titles. The keys it takes are named by the status line
+    /// (`Workspace::mode_hint`).
     pub(super) fn search_bar(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         let s = &self.search;
         let counter = gitpoulpi_i18n::msg::find_bar::counter(
@@ -294,13 +296,11 @@ impl LogPanel {
                 .hover(move |d| d.bg(hover).text_color(text))
                 .child(glyph)
         };
-        h_flex()
+        let bar = h_flex()
             .id("log-search-bar")
             .debug_selector(|| "log-search-bar".into())
-            .absolute()
-            .top(zpx(-SEARCH_BAR_H / 2.0) - gpui_kit::px(1.0))
-            .right(zpx(8.0))
-            .h(zpx(SEARCH_BAR_H))
+            .flex_none()
+            .h_full()
             .pl(zpx(6.0))
             .gap(zpx(6.0))
             .items_center()
@@ -367,12 +367,23 @@ impl LogPanel {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|_, _, _, cx| cx.stop_propagation()),
-            )
+            );
+        h_flex()
+            .debug_selector(|| "log-search-row".into())
+            .flex_none()
+            .w_full()
+            .h(zpx(SEARCH_BAR_H))
+            .py(zpx(1.0))
+            .pr(zpx(8.0))
+            .justify_end()
+            .border_b_1()
+            .border_color(skin.border)
+            .child(bar)
     }
 }
 
-/// The find bar's height at 100 %: it sits on the Log's top border, half above it.
-const SEARCH_BAR_H: f32 = 16.0;
+/// The find bar's row at 100 %: one terminal row (the terminal UI's bar is one row of its border).
+const SEARCH_BAR_H: f32 = 24.0;
 
 #[cfg(test)]
 mod tests {

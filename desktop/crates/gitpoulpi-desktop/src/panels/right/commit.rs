@@ -564,8 +564,14 @@ impl RightPanel {
                                 .child(name)
                                 .when(!email.is_empty(), |d| {
                                     d.tooltip(move |window, cx| {
-                                        gpui_kit::component::tooltip::Tooltip::new(email.clone())
-                                            .build(window, cx)
+                                        crate::util::tip::guard(
+                                            gpui_kit::component::tooltip::Tooltip::new(
+                                                email.clone(),
+                                            )
+                                            .build(window, cx),
+                                            window,
+                                            cx,
+                                        )
                                     })
                                 })
                         })

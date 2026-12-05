@@ -784,7 +784,7 @@ impl Render for ActivityView {
 }
 
 /// Shows the Activity Log on `tab` in a dialog; the open one is reused. `scope` `ThisRepo` means "where it
-/// was opened from": the repository in front, or every repository from Home (the last explicit choice for
+/// was opened from": the repository in front, or every repository from Home, Radar or Workspaces (the last explicit choice for
 /// that entry point wins).
 pub fn open(
     tab: LogTab,
@@ -792,8 +792,9 @@ pub fn open(
     window: &mut Window,
     cx: &mut App,
 ) -> Option<Entity<ActivityView>> {
+    // Home, Radar and Workspaces have no repository in front: "where it was opened from" is every one.
     let home = crate::app::tabs::shell_of(cx)
-        .is_some_and(|s| s.read(cx).active_tab() == crate::app::tabs::Which::Home);
+        .is_some_and(|s| !matches!(s.read(cx).active_tab(), crate::app::tabs::Which::Repo(_)));
     let scope = match scope {
         Scope::ThisRepo => remembered(cx, home)
             .filter(|r| !(home && *r == Scope::ThisRepo))
@@ -811,7 +812,7 @@ pub fn open(
         });
         return Some(existing);
     }
-    let backend = crate::app::workspace_of(cx)?.read(cx).backend().clone();
+    let backend = shown_backend(cx)?;
     let view = cx.new(|cx| ActivityView::new(backend, tab, scope, home, window, cx));
     cx.set_global(OpenLog(view.downgrade()));
     window.open_dialog(cx, {
@@ -843,6 +844,15 @@ pub fn open(
 #[derive(Default)]
 struct Remembered([Option<Scope>; 2]);
 impl gpui_kit::Global for Remembered {}
+
+/// The link whose feed the log shows: the repository in front, else the one Home keeps (a page with no
+/// repository of its own).
+pub(crate) fn shown_backend(cx: &App) -> Option<crate::daemon::Shared> {
+    match crate::app::workspace_of(cx) {
+        Some(ws) => Some(ws.read(cx).backend().clone()),
+        None => crate::app::tabs::shell_of(cx).map(|s| s.read(cx).home().read(cx).backend.clone()),
+    }
+}
 
 fn remembered(cx: &App, home: bool) -> Option<Scope> {
     cx.try_global::<Remembered>()

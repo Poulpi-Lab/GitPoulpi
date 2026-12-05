@@ -375,14 +375,16 @@ fn merge_gestures_at(cx: &mut TestAppContext, percent: u32) {
         |cx: &mut TestAppContext, c: usize| panel.read_with(cx, |p, _| p.model().status(c));
     let output = |cx: &mut TestAppContext| panel.read_with(cx, |p, _| p.output_text());
 
-    click(cx, "take-a-0");
+    // The header's chunk boxes: all of A for the first conflict, all of B for the second.
+    click(cx, "chunk-a-0");
     assert_eq!(status(cx, 0), Some(ConflictStatus::Picked));
     assert!(output(cx).contains("fn two_main()"));
-    click(cx, "take-b-1");
+    click(cx, "chunk-b-1");
     let out = output(cx);
     assert!(out.contains("fn six_side()") && !out.contains("fn six_main()"));
     // A line of a side by its gutter: picked, then dropped.
-    click(cx, "take-none-1");
+    // B dropped again: nothing picked, then a line of A by its gutter.
+    click(cx, "chunk-b-1");
     click(cx, "mgutter-1-1-0");
     assert!(output(cx).contains("fn six_main()"), "line picked");
     click(cx, "mgutter-1-1-0");

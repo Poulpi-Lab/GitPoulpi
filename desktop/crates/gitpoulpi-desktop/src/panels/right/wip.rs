@@ -574,7 +574,7 @@ impl RightPanel {
                 .cursor_pointer()
                 .child(crate::ai::SPARK)
                 .on_click(cx.listener(|_, _, window, cx| {
-                    crate::commands::run(
+                    crate::commands::run_later(
                         crate::commands::Command::Palette(C::AiExplainWip),
                         window,
                         cx,

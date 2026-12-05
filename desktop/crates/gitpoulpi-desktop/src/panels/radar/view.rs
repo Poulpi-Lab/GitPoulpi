@@ -1238,10 +1238,10 @@ impl RadarView {
                         return self.take(window, cx, move |t, w, cx| match cmd {
                             Keyed::Cmd(c) => t.command(c, w, cx),
                             Keyed::Quit => {
-                                crate::commands::exec::run_id("global.quit", w, cx);
+                                crate::commands::exec::run_id_later("global.quit", w, cx);
                             }
                             Keyed::Help => {
-                                crate::commands::exec::run_id("global.help", w, cx);
+                                crate::commands::exec::run_id_later("global.help", w, cx);
                             }
                         });
                     }

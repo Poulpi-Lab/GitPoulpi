@@ -71,6 +71,14 @@ impl SessionStore {
         }
     }
 
+    /// The session file's fingerprint (modification time, length): something else, `gitpoulpi repo
+    /// open|close`, rewrote it when it moves.
+    pub fn stamp(&self) -> Option<(std::time::SystemTime, u64)> {
+        let file = self.paths.as_ref()?.session_file(&self.session);
+        let meta = std::fs::metadata(file).ok()?;
+        Some((meta.modified().ok()?, meta.len()))
+    }
+
     /// The remembered tabs in their order.
     pub fn tabs(&self) -> Vec<Stored> {
         self.load()

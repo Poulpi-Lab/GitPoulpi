@@ -19,7 +19,7 @@ use std::time::Instant;
 struct TestLink {
     link: LinkGuard,
     action_tx: tokio::sync::mpsc::UnboundedSender<(Option<Ticket>, Action)>,
-    outcome_rx: std_mpsc::Receiver<RefreshOutcome>,
+    outcome_rx: OutcomeReceiver,
     error_rx: std_mpsc::Receiver<String>,
     // Held so the loop's arms stay open.
     _manual: tokio::sync::mpsc::UnboundedSender<()>,
@@ -46,7 +46,7 @@ fn start_link_polling(
     let (merge_tx, merge_task_rx) = tokio::sync::mpsc::unbounded_channel::<MergeRequest>();
     let (log_page_tx, log_page_task_rx) =
         tokio::sync::mpsc::unbounded_channel::<gitpoulpi_app::graph::LogPageRequest>();
-    let (outcome_tx, outcome_rx) = std_mpsc::channel();
+    let (outcome_tx, outcome_rx) = outcome_queue::channel();
     let (action_error_tx, error_rx) = std_mpsc::channel();
     let activity = Arc::new(crate::activity::Activity::default());
     let keep: Vec<Box<dyn std::any::Any + Send>> = vec![
@@ -100,10 +100,7 @@ fn start_link_polling(
     }
 }
 
-async fn recv_within(
-    rx: &std_mpsc::Receiver<RefreshOutcome>,
-    limit: Duration,
-) -> Option<RefreshOutcome> {
+async fn recv_within(rx: &OutcomeReceiver, limit: Duration) -> Option<RefreshOutcome> {
     let started = Instant::now();
     loop {
         match rx.try_recv() {
@@ -752,4 +749,139 @@ async fn refresh_after_action_bench() {
         )
         .await;
     }
+}
+
+/// An idle repository, polled while the frontend never looks (a window left
+/// open overnight, woken by nothing): the refreshes that read nothing new
+/// must not pile up, each holding the whole Log. A fake daemon answers every
+/// poll the same, with a Log of 200 commits, and counts the polls; the link
+/// polls every 10 ms, and once the first load is taken nothing is taken for
+/// 60 polls. What waits then is one refresh, the newest, which still holds
+/// the Log and says it read the refs. Falsified by queueing a quiet refresh
+/// behind the others (`OutcomeSender::send_quiet` sending on the channel):
+/// about 60 wait.
+#[tokio::test]
+async fn an_idle_poll_does_not_pile_up_while_the_frontend_does_not_look() {
+    let fixture = gitpoulpi_testkit::FixtureRepoBuilder::new()
+        .unwrap()
+        .commit("initial")
+        .unwrap()
+        .build();
+    let repo = fixture.repo_ref();
+    let nodes = (0..200u8)
+        .map(|n| gitpoulpi_core::domain::CommitNode {
+            id: Oid([n; 20]),
+            parents: Vec::new(),
+            summary: format!("commit {n}"),
+            message: format!("commit {n}"),
+            author_name: "A".into(),
+            author_email: "a@example.com".into(),
+            timestamp: i64::from(n),
+            refs: Vec::new(),
+        })
+        .collect();
+    let graph = serde_json::to_value(CommitGraph { nodes }).unwrap();
+    let logs = Arc::new(AtomicUsize::new(0));
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let port = listener.local_addr().unwrap().port();
+    {
+        let logs = Arc::clone(&logs);
+        tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let (mut read_half, write_half) = stream.into_split();
+            let write_half = Arc::new(AsyncMutex::new(write_half));
+            while let Ok(Some(request)) = read_message::<_, Request>(&mut read_half).await {
+                let write_half = Arc::clone(&write_half);
+                let logs = Arc::clone(&logs);
+                let graph = graph.clone();
+                tokio::spawn(async move {
+                    let result = match request.command {
+                        OperationKind::Hello | OperationKind::LfsStatus => {
+                            Err(gitpoulpi_ipc::ResponseError {
+                                message: "not in this fake".into(),
+                                unsupported: true,
+                                kind: None,
+                                detail: None,
+                                context: None,
+                                auth_required: false,
+                            })
+                        }
+                        OperationKind::Status => {
+                            Ok(serde_json::to_value(WorkingTree::default()).unwrap())
+                        }
+                        OperationKind::Log => {
+                            logs.fetch_add(1, Ordering::SeqCst);
+                            Ok(graph)
+                        }
+                        OperationKind::SshCommand
+                        | OperationKind::RebaseState
+                        | OperationKind::OperationState
+                        | OperationKind::IndexLock => Ok(serde_json::Value::Null),
+                        OperationKind::RepoConfig => Ok(serde_json::json!({})),
+                        OperationKind::JournalState => Ok(serde_json::to_value(
+                            gitpoulpi_core::domain::JournalState::default(),
+                        )
+                        .unwrap()),
+                        _ => Ok(serde_json::json!([])),
+                    };
+                    let mut write = write_half.lock().await;
+                    let reply = ServerMessage::Response(Response {
+                        request_id: request.id,
+                        result,
+                        warnings: Vec::new(),
+                        trace: None,
+                    });
+                    write_message(&mut *write, &reply).await.unwrap();
+                });
+            }
+        });
+    }
+    let t = start_link_polling(
+        gitpoulpi_ipc::Endpoint::new(port, None),
+        "idle-poll-test",
+        repo,
+        Duration::from_millis(10),
+    );
+    let polls_reach = |n: usize| {
+        let logs = Arc::clone(&logs);
+        async move {
+            let started = Instant::now();
+            while logs.load(Ordering::SeqCst) < n {
+                assert!(
+                    started.elapsed() < Duration::from_secs(60),
+                    "the link polls ({} Log reads)",
+                    logs.load(Ordering::SeqCst)
+                );
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            logs.load(Ordering::SeqCst)
+        }
+    };
+    // The first load and the polls right after it are news; taken once.
+    let seen = polls_reach(10).await;
+    let first: Vec<RefreshOutcome> = t.outcome_rx.try_iter().collect();
+    assert!(!first.is_empty(), "the first load");
+    // From now on every poll reads the same: nothing is taken for 60 polls.
+    let polls = polls_reach(seen + 60).await - seen;
+    let waiting: Vec<RefreshOutcome> = t.outcome_rx.try_iter().collect();
+    assert_eq!(
+        waiting.len(),
+        1,
+        "{} refreshes wait after {polls} idle polls",
+        waiting.len()
+    );
+    let last = waiting.last().expect("the newest refresh is still there");
+    assert_eq!(
+        last.log_result.as_ref().map(|g| g.nodes.len()).ok(),
+        Some(200)
+    );
+    assert!(last.scope.intersects(ChangeScope::REFS | ChangeScope::LOG));
+    // Everything was taken, and the next poll is there again.
+    assert!(t.outcome_rx.try_recv().is_err());
+    assert!(recv_within(&t.outcome_rx, Duration::from_secs(10))
+        .await
+        .is_some());
+    t.link.stop().await;
 }

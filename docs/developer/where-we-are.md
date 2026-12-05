@@ -1052,6 +1052,13 @@ A new time-driven visual must add its deadline to `next_deadline` (or
 `animating`); a worker handing the UI something sends with `send_notify` or
 calls `poke` after changing shared state. Otherwise it appears one keystroke late.
 
+The converse: anything sent *without* a wake may wait for hours, since an idle
+window (terminal or desktop) is woken by nothing. Such a send must replace what
+is still waiting, never queue behind it: the link's idle 2 s poll used to queue
+every refresh that read nothing new, each holding the whole Log, and a window
+left open overnight on a repository of a few thousand commits grew by about
+1 MB a second (`client/outcome_queue.rs` keeps one such refresh at most).
+
 ### Never block the render/input thread
 
 **Never block the input loop on a git subprocess call**, a credential helper,

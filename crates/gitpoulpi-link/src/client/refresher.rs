@@ -1,4 +1,3 @@
-use super::host::NotifySend as _;
 use super::*;
 
 /// Runs the link's refreshes off the select loop: one at a time, with
@@ -113,7 +112,7 @@ impl Refresher {
         &mut self,
         mut outcome: RefreshOutcome,
         started_at: u64,
-        outcome_tx: &std_mpsc::Sender<RefreshOutcome>,
+        outcome_tx: &OutcomeSender,
     ) {
         self.inflight = self.inflight.saturating_sub(1);
         if started_at == self.activity.generation() && !self.activity.blocking() {
@@ -139,9 +138,9 @@ impl Refresher {
             // A traced outcome is always news: the frontend finishes its
             // breakdown when it draws it.
             if unchanged && outcome.trace.is_none() {
-                let _ = outcome_tx.send(outcome);
+                outcome_tx.send_quiet(outcome);
             } else {
-                let _ = outcome_tx.send_notify(outcome);
+                outcome_tx.send_notify(outcome);
             }
         } else {
             // Read before a mutation landed: drop it, ask again. An LFS

@@ -67,8 +67,24 @@ fn the_header_and_the_graph_survive_every_pane_width(cx: &mut TestAppContext) {
     for width in [1400.0, 900.0, 600.0, 420.0, 300.0, 160.0, 60.0, 8.0, 1200.0] {
         win.v.simulate_resize(size(px(width), px(500.0)));
         redraw(cx, &mut win);
-        let n = shown(cx, &win).len();
-        // Every shown column keeps its header cell, and the Log still has its rows.
+        let l = win
+            .ws
+            .read_with(cx, |ws, cx| ws.log.read(cx).column_layout());
+        // Every column the layout keeps has its header cell (a column given up for room has none, as
+        // the terminal UI draws it at zero width), Message always, and the Log still has its rows.
+        let shown = shown(cx, &win);
+        let n = shown
+            .iter()
+            .filter(|c| match c {
+                C::Ref => l.ref_w > 0.0,
+                C::Graph => l.graph_w > 0.0,
+                C::Author => l.author_w > 0.0,
+                C::Date => l.date_w > 0.0,
+                C::Sha => l.sha_w > 0.0,
+                _ => true,
+            })
+            .count();
+        assert!(n >= 1, "Message stays at width {width}");
         for i in 0..n {
             assert!(
                 on_screen(&mut win, &format!("log-head-{i}")),
@@ -76,12 +92,13 @@ fn the_header_and_the_graph_survive_every_pane_width(cx: &mut TestAppContext) {
             );
         }
         assert!(
+            !on_screen(&mut win, &format!("log-head-{n}")),
+            "no header past the {n} drawn at width {width}"
+        );
+        assert!(
             win.ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 5,
             "at width {width}"
         );
-        let l = win
-            .ws
-            .read_with(cx, |ws, cx| ws.log.read(cx).column_layout());
         for w in [
             l.ref_w,
             l.graph_w,

@@ -271,10 +271,11 @@ fn the_keys_of_the_column_pick_move_size_fit_and_reset_a_part(cx: &mut TestAppCo
     assert!(notice(cx, &ws).contains("Author"), "{}", notice(cx, &ws));
     press(cx, window, "<");
     assert_eq!(shown(cx, &ws), default);
-    // `]` and `[` size it: the status line names the width.
+    // `]` and `[` size it: the status line names the width. A narrow column draws Author at its layout
+    // floor, under the least a drag gives it: the first `]` lifts it to that least, the second widens it.
+    press(cx, window, "]");
     press(cx, window, "]");
     let wider = notice(cx, &ws);
-    press(cx, window, "[");
     press(cx, window, "[");
     assert_ne!(wider, notice(cx, &ws));
     // `=` fits it, `+` fits all, `0` puts every width back.

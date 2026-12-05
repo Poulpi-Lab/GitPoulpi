@@ -543,7 +543,7 @@ impl Render for LogPanel {
         let rows = self.rows_context(
             cx.entity().downgrade(),
             layout,
-            self.columns.order.shown(),
+            self.columns.drawn(),
             self.columns
                 .content_width()
                 .map(|w| (w, self.columns.hscroll)),

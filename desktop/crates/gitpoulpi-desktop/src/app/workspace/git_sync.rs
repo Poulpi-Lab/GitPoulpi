@@ -126,36 +126,25 @@ impl Workspace {
                 };
                 let expect_run_id = run.run_id.clone();
                 if op == GitOp::GroupAbort {
-                    let spec = question(
-                        msg::push_group::STRIP_ABORT.get().to_string(),
-                        msg::push_group::abort_confirm(
-                            &run.branch,
-                            run.rows.last().map_or("", |r| r.remote.as_str()),
-                        )
-                        .lines()
-                        .map(str::to_string)
-                        .collect(),
-                        vec![
-                            Choice::destructive(msg::push_group::STRIP_ABORT.get()),
-                            Choice::new(msg::dialog::CANCEL.get()),
-                        ],
-                        true,
+                    // The terminal UI's `PendingDestructive::GroupAbort` confirmation.
+                    let prompt = msg::push_group::abort_confirm(
+                        &run.branch,
+                        run.rows.last().map_or("", |r| r.remote.as_str()),
                     );
-                    return dialogs::open(
+                    return dialogs::confirm(
                         window,
                         cx,
-                        spec,
-                        move |ix, cx| {
-                            if ix == 0 {
-                                with_workspace(cx, move |ws, _, cx| {
-                                    let action = Action::RemoteGroupAbort { expect_run_id };
-                                    let said = action.activity_label();
-                                    ws.backend.submit(action);
-                                    ws.say(said, cx);
-                                });
-                            }
+                        prompt,
+                        gitpoulpi_app::confirm_word::ConfirmWord::GroupAbort,
+                        true,
+                        move |cx| {
+                            with_workspace(cx, move |ws, _, cx| {
+                                let action = Action::RemoteGroupAbort { expect_run_id };
+                                let said = action.activity_label();
+                                ws.backend.submit(action);
+                                ws.say(said, cx);
+                            });
                         },
-                        || {},
                     );
                 }
                 let action = Action::RemoteGroupContinue {

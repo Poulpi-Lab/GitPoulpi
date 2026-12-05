@@ -20,7 +20,7 @@ use crate::app::actions::with_workspace;
 use crate::commands::file_ops;
 use crate::commands::repo_ops::RepoOp;
 use crate::daemon::repo_ops::{self as rules, WorktreeSeed};
-use crate::dialogs::{self, Choice, Spec};
+use crate::dialogs;
 use crate::form_dialog::{self, Field, FormSpec};
 use crate::ref_menu::{Item, RefMenu};
 use crate::ref_target::RefTarget;
@@ -776,32 +776,19 @@ impl Workspace {
         } else {
             m::remove_confirm(&name)
         };
-        let mut lines = text.lines().map(str::to_string);
-        let title = lines.next().unwrap_or_default();
-        let spec = Spec {
-            title,
-            lines: lines.collect(),
-            choices: vec![
-                Choice::destructive(msg::confirm_button::REMOVE.get()),
-                Choice::new(msg::dialog::CANCEL.get()),
-            ],
-            hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
-            highlight_first: false,
-            yes_no_keys: true,
-        };
-        dialogs::open(
+        // The terminal UI's `PendingDestructive::RemoveRemote` confirmation.
+        dialogs::confirm(
             window,
             cx,
-            spec,
-            move |ix, cx| {
-                if ix == 0 {
-                    with_workspace(cx, move |ws, _, cx| {
-                        ws.backend.submit(Action::RemoteRemove(name.clone()));
-                        ws.say(msg::link::remote_removed(&name), cx);
-                    });
-                }
+            text,
+            gitpoulpi_app::confirm_word::ConfirmWord::Remove,
+            true,
+            move |cx| {
+                with_workspace(cx, move |ws, _, cx| {
+                    ws.backend.submit(Action::RemoteRemove(name.clone()));
+                    ws.say(msg::link::remote_removed(&name), cx);
+                });
             },
-            || {},
         );
     }
 

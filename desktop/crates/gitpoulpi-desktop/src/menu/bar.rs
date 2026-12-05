@@ -12,7 +12,7 @@ use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     deferred, div, px, App, Context, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, ParentElement as _, Render, ScrollHandle, SharedString,
+    KeyDownEvent, MouseButton, ParentElement as _, Render, ScrollHandle,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -500,16 +500,6 @@ impl MenuBar {
         let group = menu
             .groups
             .get(o.group.min(menu.groups.len().saturating_sub(1)));
-        let selected_item = if o.level == Level::Items || flat {
-            group.and_then(|g| g.items.get(o.item))
-        } else {
-            None
-        };
-        let footer: SharedString = selected_item
-            .and_then(|i| i.disabled.clone())
-            .unwrap_or_default()
-            .into();
-
         let groups_panel = (!flat).then(|| {
             v_flex()
                 .min_w(zpx(180.0))
@@ -541,51 +531,61 @@ impl MenuBar {
                 }))
         });
 
-        let items_panel = group.map(|g| {
-            v_flex()
-                .id("gp-menu-items")
-                .track_scroll(&self.scroll)
-                .overflow_y_scroll()
-                .max_h(zpx(440.0))
-                .min_w(zpx(300.0))
-                .py(zpx(4.0))
-                .children(g.items.iter().enumerate().map(|(ii, item)| {
-                    let selected = (o.level == Level::Items || flat) && ii == o.item;
-                    let disabled = item.disabled.is_some();
-                    let reason = item.disabled.clone();
-                    let item_for_click = item.clone();
-                    h_flex()
-                        .id(("gp-menu-item", ii))
-                        .px(zpx(10.0))
-                        .h(zpx(26.0))
-                        .gap_4()
-                        .items_center()
-                        .justify_between()
-                        .text_color(if disabled { skin.muted } else { skin.text })
-                        .when(selected, |d| d.bg(skin.selection))
-                        .when(!disabled, |d| d.hover(|d| d.bg(skin.hover)))
-                        .child(div().flex_1().truncate().child(item.label.clone()))
-                        .child(
-                            div()
-                                .flex_none()
-                                .text_xs()
-                                .text_color(skin.muted)
-                                .child(item.shortcut.clone()),
-                        )
-                        .when_some(reason, |d, reason| {
-                            d.tooltip(move |window, cx| {
-                                gpui_kit::component::tooltip::Tooltip::new(reason.clone())
-                                    .build(window, cx)
+        let items_panel =
+            group.map(|g| {
+                v_flex()
+                    .id("gp-menu-items")
+                    .debug_selector(|| "gp-menu-items".to_string())
+                    .track_scroll(&self.scroll)
+                    .overflow_y_scroll()
+                    .max_h(zpx(440.0))
+                    .min_w(zpx(300.0))
+                    .py(zpx(4.0))
+                    .children(g.items.iter().enumerate().map(|(ii, item)| {
+                        let selected = (o.level == Level::Items || flat) && ii == o.item;
+                        let disabled = item.disabled.is_some();
+                        let reason = item.disabled.clone();
+                        let item_for_click = item.clone();
+                        h_flex()
+                            .id(("gp-menu-item", ii))
+                            .px(zpx(10.0))
+                            .h(zpx(26.0))
+                            .gap_4()
+                            .items_center()
+                            .justify_between()
+                            .text_color(if disabled { skin.muted } else { skin.text })
+                            .when(selected, |d| d.bg(skin.selection))
+                            .when(!disabled, |d| d.hover(|d| d.bg(skin.hover)))
+                            .child(div().flex_1().truncate().child(
+                                crate::menu::look::disabled_label(
+                                    &item.label,
+                                    item.disabled.as_deref(),
+                                ),
+                            ))
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .text_xs()
+                                    .text_color(skin.muted)
+                                    .child(item.shortcut.clone()),
+                            )
+                            .when_some(reason, |d, reason| {
+                                d.tooltip(move |window, cx| {
+                                    gpui_kit::component::tooltip::Tooltip::new(reason.clone())
+                                        .build(window, cx)
+                                })
                             })
-                        })
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            this.run_item(item_for_click.clone(), window, cx)
-                        }))
-                }))
-        });
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.run_item(item_for_click.clone(), window, cx)
+                            }))
+                    }))
+            });
 
+        // No strip under the rows and no close cross: a menu closes by Esc or a click outside, as every menu
+        // of the terminal UI (where-we-are, "Closing a surface").
         deferred(
             v_flex()
+                .debug_selector(|| "gp-menu-popup".to_string())
                 .absolute()
                 .top(px(crate::zoom::scale(BAR_HEIGHT - 4.0)))
                 .left_0()
@@ -599,33 +599,10 @@ impl MenuBar {
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .child(
                     h_flex()
+                        .debug_selector(|| "gp-menu-panels".to_string())
                         .items_start()
                         .when_some(groups_panel, |d, p| d.child(p))
                         .when_some(items_panel, |d, p| d.child(p)),
-                )
-                .child(
-                    h_flex()
-                        .h(zpx(24.0))
-                        .px(zpx(10.0))
-                        .gap_3()
-                        .items_center()
-                        .justify_between()
-                        .border_t_1()
-                        .border_color(skin.border)
-                        .text_xs()
-                        .text_color(skin.muted)
-                        .child(div().flex_1().truncate().child(footer))
-                        .child(
-                            div()
-                                .id("gp-menu-close")
-                                .px(zpx(6.0))
-                                .rounded(zpx(3.0))
-                                .hover(|d| d.bg(skin.hover))
-                                .child("\u{00D7}")
-                                .on_click(
-                                    cx.listener(|this, _, window, cx| this.close(window, cx)),
-                                ),
-                        ),
                 ),
         )
         .with_priority(10)

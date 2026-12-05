@@ -13,7 +13,7 @@ use super::menu::CommitMenu;
 use super::menu_items::{build, MenuCtx};
 use super::{LogEvent, LogPanel};
 use crate::daemon::commit_ops::{self as ops, short};
-use crate::dialogs::{self, Choice, Spec};
+use crate::dialogs;
 use crate::form_dialog::{self, ComboOption, Field, FormSpec};
 use gitpoulpi_app::log_multiselect::RowKey as MarkKey;
 
@@ -191,20 +191,17 @@ impl LogPanel {
         let backend = self.backend.clone();
         let started = msg::link::ACT_REVERTING.get().to_string();
         let me = cx.entity().downgrade();
-        dialogs::open(
+        // The terminal UI's `PendingDestructive::Revert` confirmation.
+        dialogs::confirm(
             window,
             cx,
-            confirm_spec(
-                ops::revert_prompt(commit, mainline),
-                msg::menu_log::REVERT.get().trim_end_matches("..."),
-            ),
-            move |ix, cx| {
-                if ix == 0 {
-                    backend.submit(ops::revert_action(commit, mainline));
-                    let _ = me.update(cx, |this, cx| this.say(started, cx));
-                }
+            ops::revert_prompt(commit, mainline),
+            gitpoulpi_app::confirm_word::ConfirmWord::Revert,
+            true,
+            move |cx| {
+                backend.submit(ops::revert_action(commit, mainline));
+                let _ = me.update(cx, |this, cx| this.say(started, cx));
             },
-            || {},
         );
     }
 
@@ -224,20 +221,17 @@ impl LogPanel {
             Some(prompt) => {
                 let backend = self.backend.clone();
                 let me = cx.entity().downgrade();
-                dialogs::open(
+                // The terminal UI's `PendingDestructive::ResetHard` confirmation.
+                dialogs::confirm(
                     window,
                     cx,
-                    confirm_spec(
-                        prompt,
-                        msg::menu_log::RESET_HARD.get().trim_end_matches("..."),
-                    ),
-                    move |ix, cx| {
-                        if ix == 0 {
-                            backend.submit(ops::reset_action(target, mode));
-                            let _ = me.update(cx, |this, cx| this.say(started, cx));
-                        }
+                    prompt,
+                    gitpoulpi_app::confirm_word::ConfirmWord::Reset,
+                    true,
+                    move |cx| {
+                        backend.submit(ops::reset_action(target, mode));
+                        let _ = me.update(cx, |this, cx| this.say(started, cx));
                     },
-                    || {},
                 );
             }
         }
@@ -298,13 +292,18 @@ impl LogPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // Inside a multi-selection the menu acts on all of it; outside, on the row under the pointer, which
+        // is not selected: the selection and the column beside the Log stay as they were (the terminal UI's
+        // `mouse_right.rs` keeps them, and drops only a multi-selection the row is not part of).
         let key = self.data.mark_at(ix);
-        if !key.as_ref().is_some_and(|k| self.marks.contains(k)) {
-            self.select(ix, cx);
-            self.marks.reset_to(key);
+        let inside = key.as_ref().is_some_and(|k| self.marks.contains(k)) && self.marks.len() > 1;
+        if !inside && self.marks.len() > 1 {
+            self.marks.reset_to(self.data.mark_at(self.selected));
+            cx.notify();
         }
         column.as_ref().unwrap_or(&self.focus).focus(window, cx);
-        self.open_menu_at(at, palette, column, window, cx);
+        let row = (!inside).then_some(ix);
+        self.open_menu_for(at, palette, column, row, window, cx);
     }
 
     /// The menu key / Shift+F10 / `.`: the menu of the selected row, beside it.
@@ -315,7 +314,7 @@ impl LogPanel {
         cx: &mut Context<Self>,
     ) {
         let at = self.row_anchor();
-        self.open_menu_at(at, palette, None, window, cx);
+        self.open_menu_for(at, palette, None, None, window, cx);
     }
 
     /// The commit column's menu on the selected row (its menu key and palette row): the column's rows,
@@ -331,7 +330,7 @@ impl LogPanel {
         if self.selected_commit().is_none() && self.marks.is_empty() {
             return self.say(msg::input::SELECT_COMMIT_NOT_WIP.get(), cx);
         }
-        self.open_menu_at(at, palette, Some(focus), window, cx);
+        self.open_menu_for(at, palette, Some(focus), None, window, cx);
     }
 
     /// Where a keyboard-opened menu appears: under the selected row when the list knows where it is,
@@ -349,18 +348,30 @@ impl LogPanel {
         )
     }
 
-    fn open_menu_at(
+    /// The menu of display row `row` (a right click: not selected), or of the selection (`None`).
+    fn open_menu_for(
         &mut self,
         at: Point<Pixels>,
         palette: PaletteContext,
         column: Option<gpui_kit::FocusHandle>,
+        row: Option<usize>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let marked = self.target_commits();
-        let commit = self.selected_commit().or_else(|| marked.first().copied());
+        let (marked, commit) = match row {
+            Some(ix) => match self.data.key_at(ix) {
+                Some(super::data::RowKey::Commit(oid)) => (vec![oid], Some(oid)),
+                _ => (Vec::new(), None),
+            },
+            None => {
+                let marked = self.target_commits();
+                let commit = self.selected_commit().or_else(|| marked.first().copied());
+                (marked, commit)
+            }
+        };
         let Some(commit) = commit else {
-            return self.open_non_commit_menu(at, palette, window, cx);
+            let row = row.unwrap_or(self.selected);
+            return self.open_non_commit_menu(row, at, palette, window, cx);
         };
         let ctx = MenuCtx {
             head: self
@@ -376,10 +387,8 @@ impl LogPanel {
                 ..palette
             },
         };
-        let title = match self.node(commit) {
-            Some(n) => format!("{} {}", short(commit), n.summary),
-            None => short(commit),
-        };
+        // The caption is the short SHA, as the terminal UI's menu frame title.
+        let title = short(commit);
         let mut items = build(&ctx);
         if marked.len() < 2 {
             items = super::menu_items::with_ref_submenus(items, self.ref_submenus(commit));
@@ -389,6 +398,22 @@ impl LogPanel {
         }
         let back_to = column.unwrap_or_else(|| self.focus.clone());
         self.show_menu(title, items, at, back_to, window, cx);
+        // A row other than the selection: its commands act on it once one runs, as on the terminal UI's
+        // menu commit.
+        if row.is_some() && self.selected_commit() != Some(commit) {
+            let log = cx.entity().downgrade();
+            if let Some(menu) = self.menu.clone() {
+                menu.update(cx, |m, _| {
+                    m.set_before_run(move |_, cx| {
+                        let _ = log.update(cx, |l, cx| {
+                            if l.selected_commit() != Some(commit) {
+                                l.select_oid(commit, cx);
+                            }
+                        });
+                    })
+                });
+            }
+        }
     }
 
     /// The menu of a part of the commit details (a right click on the summary, the description or the author):
@@ -422,34 +447,24 @@ impl LogPanel {
                 ..palette
             },
         };
-        use super::menu_items::row;
+        use super::menu_items::{g, row};
+        // The terminal UI's `detail_part_menu_entries`: the amend rows carry ✐, the message editor ✎.
+        let amend =
+            |label: &str, scope: S| g("\u{2710}", row(label, C::AmendSelectedCommit(scope), &ctx));
         let mut items = Vec::new();
         match scope {
-            S::Summary => items.push(row(
-                m::AMEND_SUMMARY.get(),
-                C::AmendSelectedCommit(S::Summary),
-                &ctx,
-            )),
-            S::Description => items.push(row(
-                m::AMEND_DESCRIPTION.get(),
-                C::AmendSelectedCommit(S::Description),
-                &ctx,
-            )),
-            S::Author => items.push(row(
-                m::AMEND_AUTHOR.get(),
-                C::AmendSelectedCommit(S::Author),
-                &ctx,
-            )),
+            S::Summary => items.push(amend(m::AMEND_SUMMARY.get(), S::Summary)),
+            S::Description => items.push(amend(m::AMEND_DESCRIPTION.get(), S::Description)),
+            S::Author => items.push(amend(m::AMEND_AUTHOR.get(), S::Author)),
             S::All | S::Message | S::Date => {}
         }
         if matches!(scope, S::Summary | S::Description) {
-            items.push(row(
-                m::EDIT_MESSAGE.get(),
-                C::EditSelectedCommitMessage,
-                &ctx,
+            items.push(g(
+                "\u{270E}",
+                row(m::EDIT_MESSAGE.get(), C::EditSelectedCommitMessage, &ctx),
             ));
         }
-        items.push(row(m::AMEND.get(), C::AmendSelectedCommit(S::All), &ctx));
+        items.push(amend(m::AMEND.get(), S::All));
         let title = short(commit);
         let back_to = self.focus.clone();
         self.show_menu(title, items, at, back_to, window, cx);
@@ -532,6 +547,7 @@ impl LogPanel {
     /// click or the menu key on a row that is no commit opens.
     fn open_non_commit_menu(
         &mut self,
+        row: usize,
         at: Point<Pixels>,
         palette: PaletteContext,
         window: &mut Window,
@@ -548,7 +564,7 @@ impl LogPanel {
             merge_commit: false,
             palette,
         };
-        let (title, items) = match self.data.key_at(self.selected) {
+        let (title, items) = match self.data.key_at(row) {
             Some(super::data::RowKey::Wip) => (
                 msg::input::WIP_MENU_TITLE.get().to_string(),
                 super::menu_items::build_wip(&ctx(PaletteContext {
@@ -557,8 +573,7 @@ impl LogPanel {
                 })),
             ),
             Some(super::data::RowKey::Stash(..)) => {
-                let Some(super::Selection::Stash(stash)) = self.data.selection_at(self.selected)
-                else {
+                let Some(super::Selection::Stash(stash)) = self.data.selection_at(row) else {
                     return;
                 };
                 let target = crate::ref_target::RefTarget::Stash(stash.id.0);
@@ -626,21 +641,6 @@ impl LogPanel {
                 (pill.full.clone(), rows)
             })
             .collect()
-    }
-}
-
-/// A plain confirmation: `confirm` (danger colour) or Cancel.
-fn confirm_spec(title: String, confirm: &str) -> Spec {
-    Spec {
-        title,
-        lines: Vec::new(),
-        choices: vec![
-            Choice::destructive(confirm.to_string()),
-            Choice::new(msg::dialog::CANCEL.get()),
-        ],
-        hint: msg::footer::CONFIRM_HINT.get().trim().to_string(),
-        highlight_first: true,
-        yes_no_keys: true,
     }
 }
 

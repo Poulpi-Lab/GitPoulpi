@@ -425,6 +425,7 @@ impl Render for ChoiceView {
                 .nav_spot()
         });
         v_flex()
+            .debug_selector(|| "choice-view".to_string())
             .key_context("GpChoice")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
@@ -468,6 +469,8 @@ impl Render for ChoiceView {
                 h_flex()
                     .gap_2()
                     .flex_wrap()
+                    // A row of buttons sits in the middle of the box, as the terminal UI's `Confirm`.
+                    .when(self.buttons, |d| d.justify_center())
                     .children(buttons)
                     .into_any_element()
             })
@@ -563,6 +566,48 @@ pub fn open(
         on_answer,
         on_dismiss,
     )
+}
+
+/// The terminal UI's confirmation box (`InputMode::Confirm`): titled "Confirm", the prompt, then the
+/// button named by `word` (the shared `ConfirmWord`, the same verb as the terminal UI's for the same
+/// action) and Cancel, centred in the window. `y` or Enter confirms, `n`, Esc or a click outside cancels,
+/// Left / Right / Tab move between the two buttons; no numbers. `destructive`: the confirming button is the
+/// red one. `on_yes` runs once the box is gone, and only on the confirming answer.
+pub fn confirm(
+    window: &mut Window,
+    cx: &mut App,
+    prompt: impl Into<String>,
+    word: gitpoulpi_app::confirm_word::ConfirmWord,
+    destructive: bool,
+    on_yes: impl FnOnce(&mut App) + 'static,
+) {
+    let yes = if destructive {
+        Choice::destructive(word.get())
+    } else {
+        Choice::new(word.get())
+    };
+    let spec = Spec {
+        title: gitpoulpi_i18n::msg::overlays::CONFIRM_TITLE
+            .get()
+            .to_string(),
+        lines: vec![prompt.into()],
+        choices: vec![yes, Choice::new(gitpoulpi_i18n::msg::dialog::CANCEL.get())],
+        hint: String::new(),
+        highlight_first: true,
+        yes_no_keys: true,
+    };
+    open_buttons(
+        window,
+        cx,
+        spec,
+        0,
+        move |ix, cx| {
+            if ix == 0 {
+                on_yes(cx);
+            }
+        },
+        || {},
+    );
 }
 
 /// Opens a box of lettered buttons like the terminal UI's `Confirm`: the labels are shown as they are (they
@@ -697,14 +742,21 @@ fn open_inner(
     } else {
         "confirm"
     };
+    // A box of buttons is centred in the window, as the terminal UI's `Confirm` (`dialog_kit::centered`).
+    let frame = if buttons {
+        crate::movable::Frame::movable(id).centered()
+    } else {
+        crate::movable::Frame::movable(id)
+    };
     window.open_dialog(cx, move |dialog, window, cx| {
         let view = held.clone();
         let dialog = dialog
             .close_button(true)
             .overlay_closable(true)
+            .when(buttons, |d| d.centered())
             .w(zpx(560.0))
             .p_0();
-        crate::movable::attach(dialog, crate::movable::Frame::movable(id), view, window, cx)
+        crate::movable::attach(dialog, frame, view, window, cx)
     });
     // The field focus follows once the dialog is drawn.
     let focus = view.read(cx).focus.clone();

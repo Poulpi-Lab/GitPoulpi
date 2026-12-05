@@ -18,7 +18,7 @@ use gpui_kit::{ClipboardItem, Context, Window};
 use super::Workspace;
 use crate::app::actions::with_workspace;
 use crate::daemon::commit_ops::short;
-use crate::dialogs::{self, Choice, Spec};
+use crate::dialogs;
 use crate::form_dialog::{self, Field, FormSpec};
 use crate::ref_target::RefTarget;
 
@@ -226,30 +226,19 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let spec = Spec {
-            title: msg::status_list::delete_prompt(&path),
-            lines: Vec::new(),
-            choices: vec![
-                Choice::destructive(msg::status_pane::FA_DELETE_FILE.get()),
-                Choice::new(msg::dialog::CANCEL.get()),
-            ],
-            hint: msg::footer::CONFIRM_HINT.get().trim().to_string(),
-            highlight_first: false,
-            yes_no_keys: true,
-        };
-        dialogs::open(
+        // The terminal UI's `PendingDestructive::DeleteFile` confirmation.
+        dialogs::confirm(
             window,
             cx,
-            spec,
-            move |ix, cx| {
-                if ix == 0 {
-                    with_workspace(cx, move |ws, _, cx| {
-                        ws.backend.submit(Action::DeleteFile(PathBuf::from(&path)));
-                        ws.say(msg::status_pane::FA_DELETE_FILE.get(), cx);
-                    });
-                }
+            msg::status_list::delete_prompt(&path),
+            gitpoulpi_app::confirm_word::ConfirmWord::Delete,
+            true,
+            move |cx| {
+                with_workspace(cx, move |ws, _, cx| {
+                    ws.backend.submit(Action::DeleteFile(PathBuf::from(&path)));
+                    ws.say(msg::status_pane::FA_DELETE_FILE.get(), cx);
+                });
             },
-            || {},
         );
     }
 
@@ -260,30 +249,19 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let spec = Spec {
-            title: msg::pane_menu::delete_many_prompt(paths.len() as u64),
-            lines: Vec::new(),
-            choices: vec![
-                Choice::destructive(msg::pane_menu::DELETE_FILES.get()),
-                Choice::new(msg::dialog::CANCEL.get()),
-            ],
-            hint: msg::footer::CONFIRM_HINT.get().trim().to_string(),
-            highlight_first: false,
-            yes_no_keys: true,
-        };
-        dialogs::open(
+        // The terminal UI's `PendingDestructive::DeleteFiles` confirmation.
+        dialogs::confirm(
             window,
             cx,
-            spec,
-            move |ix, cx| {
-                if ix == 0 {
-                    with_workspace(cx, move |ws, _, cx| {
-                        ws.backend.submit(Action::DeleteFiles(paths));
-                        ws.say(msg::pane_menu::DELETE_FILES.get(), cx);
-                    });
-                }
+            msg::pane_menu::delete_many_prompt(paths.len() as u64),
+            gitpoulpi_app::confirm_word::ConfirmWord::Delete,
+            true,
+            move |cx| {
+                with_workspace(cx, move |ws, _, cx| {
+                    ws.backend.submit(Action::DeleteFiles(paths));
+                    ws.say(msg::pane_menu::DELETE_FILES.get(), cx);
+                });
             },
-            || {},
         );
     }
 

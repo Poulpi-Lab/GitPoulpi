@@ -47,6 +47,7 @@ impl MergePanel {
             danger: false,
             disabled: None,
             shortcut: String::new(),
+            glyph: None,
         };
         let mut items = vec![
             row(tr::MENU_TAKE_A.get(), MergeCmd::TakeA),
@@ -74,6 +75,7 @@ impl MergePanel {
             danger: false,
             disabled: None,
             shortcut: String::new(),
+            glyph: None,
         };
         let mut items = vec![
             row(tr::MENU_TAKE_ALL_A.get(), MergeCmd::TakeAllA),

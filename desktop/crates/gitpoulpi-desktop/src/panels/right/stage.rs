@@ -17,7 +17,7 @@ use gpui_kit::{Context, Focusable as _, KeyDownEvent, Modifiers, Window};
 use super::status::{conflicts, section_paths, section_rows, ListView};
 use super::{Mode, RightPanel};
 use crate::daemon::staging;
-use crate::dialogs::{self, Choice, Spec};
+use crate::dialogs;
 
 /// What a drag from one list carries to the other.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -520,32 +520,16 @@ impl RightPanel {
     ) {
         let prompt = gitpoulpi_app::status_rows::discard_confirmation_prompt(&self.status, &paths);
         let me = cx.weak_entity();
-        let spec = Spec {
-            title: prompt,
-            lines: paths
-                .iter()
-                .take(12)
-                .map(|p| p.to_string_lossy().into_owned())
-                .chain((paths.len() > 12).then(|| format!("... {}", paths.len() - 12)))
-                .collect(),
-            choices: vec![
-                Choice::destructive(msg::discard_changes::DISCARD.get()),
-                Choice::new(msg::dialog::CANCEL.get()),
-            ],
-            hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
-            highlight_first: true,
-            yes_no_keys: true,
-        };
-        dialogs::open(
+        // The terminal UI's `PendingDestructive::DiscardPaths` confirmation: the prompt names the files.
+        dialogs::confirm(
             window,
             cx,
-            spec,
-            move |ix, cx| {
-                if ix == 0 {
-                    let _ = me.update(cx, |this, cx| this.submit_discard(paths, cx));
-                }
+            prompt,
+            gitpoulpi_app::confirm_word::ConfirmWord::Discard,
+            true,
+            move |cx| {
+                let _ = me.update(cx, |this, cx| this.submit_discard(paths, cx));
             },
-            || {},
         );
     }
 

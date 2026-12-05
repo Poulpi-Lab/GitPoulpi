@@ -652,6 +652,7 @@ impl InsightPanel {
                 danger: false,
                 disabled: None,
                 shortcut: String::new(),
+                glyph: None,
             })
             .collect();
         let title = format!("{} {}", short(hunk.commit), self.summary_of(&hunk));

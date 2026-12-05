@@ -74,8 +74,9 @@ impl MenuRow {
         self
     }
 
+    /// Neither a rule nor a grayed row (the terminal UI's `Entry::is_selectable`).
     fn selectable(&self) -> bool {
-        !self.separator
+        !self.separator && self.disabled.is_none()
     }
 }
 
@@ -260,21 +261,32 @@ impl PopMenu {
 
     pub fn move_by(&mut self, delta: isize, cx: &mut Context<Self>) {
         let rows = self.rows();
-        let n = rows.len() as isize;
-        let mut at = self.selected() as isize;
-        loop {
-            at += delta;
-            if at < 0 || at >= n {
-                return;
-            }
-            if rows[at as usize].selectable() {
-                break;
-            }
-        }
+        let Some(at) = crate::menu::look::step(rows.len(), self.selected(), delta, false, |i| {
+            rows[i].selectable()
+        }) else {
+            return;
+        };
         if let Some(s) = self.selected.last_mut() {
-            *s = at as usize;
+            *s = at;
         }
         cx.notify();
+    }
+
+    /// The caption: the title, then the submenus opened (`orbit › Open in`).
+    pub fn caption(&self) -> Option<String> {
+        let path: Vec<&str> = (1..self.levels.len())
+            .filter_map(|d| {
+                let ix = self.selected.get(d - 1).copied()?;
+                self.levels[d - 1].get(ix).map(|r| r.label.as_str())
+            })
+            .collect();
+        if self.title.is_none() && path.is_empty() {
+            return None;
+        }
+        Some(crate::menu::look::caption_path(
+            self.title.as_deref().unwrap_or(""),
+            path,
+        ))
     }
 
     /// Enter, Right or a click on the `ix`th row.
@@ -352,7 +364,6 @@ impl Render for PopMenu {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let selected = self.selected();
-        let why = self.rows().get(selected).and_then(|r| r.disabled.clone());
         let rows = self.rows().iter().enumerate().map(|(ix, r)| {
             if r.separator {
                 return div()
@@ -368,27 +379,31 @@ impl Render for PopMenu {
             };
             let (hover, sel, muted) = (skin.hover, skin.selection, skin.muted);
             let me = me.clone();
+            let live = r.disabled.is_none();
             h_flex()
                 .id(("pop-menu-row", ix))
+                .debug_selector(move || format!("pop-menu-row-{ix}"))
                 .h(zpx(26.0))
                 .px_3()
                 .gap_3()
                 .items_center()
                 .text_color(color)
-                .cursor_pointer()
-                .when(ix == selected, |d| d.bg(sel))
-                .hover(move |d| d.bg(hover))
-                .child(
-                    div()
-                        .flex_1()
-                        .truncate()
-                        .child(SharedString::from(r.label.clone())),
-                )
+                // A grayed row is never lit (the terminal UI's rule).
+                .when(live, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
+                .when(ix == selected && live, |d| d.bg(sel))
+                .child(div().flex_1().truncate().child(SharedString::from(
+                    crate::menu::look::disabled_label(&r.label, r.disabled.as_deref()),
+                )))
                 .when_some(r.key.clone(), |d, k| {
                     d.child(div().flex_none().text_xs().text_color(muted).child(k))
                 })
                 .when(!r.sub.is_empty(), |d| {
-                    d.child(div().flex_none().text_color(muted).child("\u{25B8}"))
+                    d.child(
+                        div()
+                            .flex_none()
+                            .text_color(muted)
+                            .child(crate::menu::look::SUBMENU_MARK),
+                    )
                 })
                 .on_click(move |_, _, cx| {
                     let _ = me.update(cx, |this, cx| this.activate(ix, cx));
@@ -411,29 +426,14 @@ impl Render for PopMenu {
             .rounded(zpx(4.0))
             .shadow_md()
             .text_sm()
-            .when_some(self.title.clone(), |d, title| {
+            .when_some(self.caption(), |d, title| {
                 d.child(
-                    div()
+                    crate::menu::look::caption(title, &skin)
                         .id("pop-menu-title")
-                        .px_3()
-                        .pb(zpx(3.0))
-                        .text_xs()
-                        .text_color(skin.muted)
-                        .truncate()
-                        .child(SharedString::from(title)),
+                        .debug_selector(|| "pop-menu-title".to_string()),
                 )
             })
             .children(rows)
-            .when_some(why, |d, why| {
-                d.child(
-                    div()
-                        .px_3()
-                        .pt(zpx(3.0))
-                        .text_xs()
-                        .text_color(skin.muted)
-                        .child(SharedString::from(why)),
-                )
-            })
     }
 }
 

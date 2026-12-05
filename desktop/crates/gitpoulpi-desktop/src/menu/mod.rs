@@ -5,6 +5,7 @@
 //! action holds the chord).
 
 pub mod bar;
+pub mod look;
 pub mod model;
 
 pub use bar::MenuBar;

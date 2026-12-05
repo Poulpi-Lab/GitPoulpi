@@ -98,8 +98,17 @@ impl Item {
         }
     }
 
+    /// What the arrows and the first cursor can land on: neither a rule nor a grayed row (the terminal
+    /// UI's `Entry::is_selectable`).
     fn selectable(&self) -> bool {
-        !matches!(self, Item::Separator)
+        !matches!(
+            self,
+            Item::Separator
+                | Item::Action {
+                    disabled: Some(_),
+                    ..
+                }
+        )
     }
 
     pub fn label(&self) -> &str {

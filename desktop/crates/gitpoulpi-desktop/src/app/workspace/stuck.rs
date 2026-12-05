@@ -6,6 +6,7 @@
 //! by the daemon, and is read again on every refresh and on its change event.
 
 use gitpoulpi_app::autostash_banner::{self, AutoStashBannerButton};
+use gitpoulpi_app::confirm_word::ConfirmWord;
 use gitpoulpi_app::stuck_banner;
 use gitpoulpi_core::domain::IndexLock;
 use gitpoulpi_i18n::msg;
@@ -17,7 +18,7 @@ use super::banner_strips::{Strip, StripAct, StripBtn};
 use super::Workspace;
 use crate::app::actions::with_workspace;
 use crate::commands::git_ops::StuckOp;
-use crate::dialogs::{self, Choice, Spec};
+use crate::dialogs;
 use crate::ref_target::RefTarget;
 
 /// The pending auto-stash record of the repository at `root`, if any.
@@ -125,7 +126,8 @@ impl Workspace {
             StuckOp::IndexLockRemove => match self.index_lock.clone() {
                 Some(lock) if lock.stale => self.ask(
                     msg::stuck_states::LOCK_CONFIRM.get().to_string(),
-                    msg::stuck_states::LOCK_REMOVE.get().to_string(),
+                    ConfirmWord::Remove,
+                    true,
                     Action::IndexLockRemove,
                     window,
                     cx,
@@ -185,7 +187,8 @@ impl Workspace {
             }
             StuckOp::AutoStashStartOver => self.ask(
                 msg::input::START_OVER_AUTOSTASH.get().to_string(),
-                msg::autostash::START_OVER.get().to_string(),
+                ConfirmWord::StartOver,
+                false,
                 Action::AutoStashStartOver { confirmed: true },
                 window,
                 cx,
@@ -202,7 +205,8 @@ impl Workspace {
                 };
                 self.ask(
                     prompt,
-                    msg::autostash::DROP.get().to_string(),
+                    ConfirmWord::AutoStashDrop,
+                    true,
                     Action::AutoStashDrop(id, commit),
                     window,
                     cx,
@@ -212,40 +216,22 @@ impl Workspace {
         }
     }
 
-    /// A destructive question: `action` runs on the first answer only.
+    /// The terminal UI's confirmation of `word`: `action` runs on the confirming answer only.
     fn ask(
         &mut self,
-        title: String,
-        yes: String,
+        prompt: String,
+        word: ConfirmWord,
+        destructive: bool,
         action: Action,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let spec = Spec {
-            title,
-            lines: Vec::new(),
-            choices: vec![
-                Choice::destructive(yes),
-                Choice::new(msg::dialog::CANCEL.get()),
-            ],
-            hint: msg::footer::CONFIRM_HINT.get().trim().to_string(),
-            highlight_first: false,
-            yes_no_keys: true,
-        };
-        dialogs::open(
-            window,
-            cx,
-            spec,
-            move |ix, cx| {
-                if ix == 0 {
-                    with_workspace(cx, move |ws, _, cx| {
-                        let said = action.activity_label();
-                        ws.backend.submit(action);
-                        ws.say(said, cx);
-                    });
-                }
-            },
-            || {},
-        );
+        dialogs::confirm(window, cx, prompt, word, destructive, move |cx| {
+            with_workspace(cx, move |ws, _, cx| {
+                let said = action.activity_label();
+                ws.backend.submit(action);
+                ws.say(said, cx);
+            });
+        });
     }
 }

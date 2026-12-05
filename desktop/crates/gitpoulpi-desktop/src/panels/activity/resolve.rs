@@ -138,33 +138,19 @@ pub fn ask_undo_confirm(
     window: &mut Window,
     cx: &mut App,
 ) {
-    let button = match confirm.direction {
-        Direction::Undo => msg::confirm_button::UNDO_ANYWAY,
-        Direction::Redo => msg::confirm_button::REDO_ANYWAY,
+    // The terminal UI's `ConfirmAction::UndoRedo` / `UndoSequence` confirmation (not a red one).
+    use gitpoulpi_app::confirm_word::ConfirmWord;
+    let word = match confirm.direction {
+        Direction::Undo => ConfirmWord::UndoAnyway,
+        Direction::Redo => ConfirmWord::RedoAnyway,
     };
-    let question = spec(
-        confirm.prompt.clone(),
-        Vec::new(),
-        vec![
-            Choice::destructive(button.get()),
-            Choice::new(msg::dialog::CANCEL.get()),
-        ],
-    );
-    dialogs::open(
-        window,
-        cx,
-        question,
-        move |ix, _| {
-            if ix != 0 {
-                return;
-            }
-            backend.with_link(|link| match confirm.sequence {
-                Some(group) => link.send_undo_sequence(group, true),
-                None => link.send_undo_redo(confirm.direction, confirm.expect, true),
-            });
-        },
-        || {},
-    );
+    let prompt = confirm.prompt.clone();
+    dialogs::confirm(window, cx, prompt, word, false, move |_| {
+        backend.with_link(|link| match confirm.sequence {
+            Some(group) => link.send_undo_sequence(group, true),
+            None => link.send_undo_redo(confirm.direction, confirm.expect, true),
+        });
+    });
 }
 
 /// Asks before dropping the blocked newest undo entry (the repository is not touched).
@@ -176,24 +162,14 @@ pub fn ask_forget(backend: Shared, window: &mut Window, cx: &mut App) -> Result<
     };
     let prompt = msg::undo_journal::forget_confirm(gitpoulpi_link::undo_label::summary_text(entry));
     let expect = top_id(&state, Direction::Undo);
-    let question = spec(
-        prompt,
-        Vec::new(),
-        vec![
-            Choice::destructive(msg::undo_journal::FORGET_BUTTON.get()),
-            Choice::new(msg::dialog::CANCEL.get()),
-        ],
-    );
-    dialogs::open(
+    // The terminal UI's `ConfirmAction::UndoForget` confirmation (not a red one).
+    dialogs::confirm(
         window,
         cx,
-        question,
-        move |ix, _| {
-            if ix == 0 {
-                backend.submit(Action::UndoForget { expect });
-            }
-        },
-        || {},
+        prompt,
+        gitpoulpi_app::confirm_word::ConfirmWord::Forget,
+        false,
+        move |_| backend.submit(Action::UndoForget { expect }),
     );
     Ok(())
 }

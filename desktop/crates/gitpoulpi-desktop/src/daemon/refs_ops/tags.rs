@@ -112,7 +112,7 @@ pub fn tag_force_push_plan_at(snap: &Snapshot, name: &str, at: Option<usize>) ->
         Some(remote) => Plan::Confirm {
             title: msg::tag_where::confirm_force_push(name, &remote),
             lines: Vec::new(),
-            confirm: msg::confirm_button::FORCE_PUSH.get().to_string(),
+            word: gitpoulpi_app::confirm_word::ConfirmWord::ForcePush,
             danger: true,
             said: msg::menu_ref::pushing(name, &remote),
             action: Action::TagForcePush {
@@ -151,7 +151,7 @@ pub fn tag_move_plan(
         FfVerdict::Ahead | FfVerdict::Diverged => Plan::Confirm {
             title: msg::menu_drop::confirm_move_not_ff(name, &label),
             lines: Vec::new(),
-            confirm: msg::confirm_button::MOVE_TAG.get().to_string(),
+            word: gitpoulpi_app::confirm_word::ConfirmWord::MoveTag,
             danger: false,
             said: msg::menu_drop::moving_tag(name, &label),
             action: moving(true),

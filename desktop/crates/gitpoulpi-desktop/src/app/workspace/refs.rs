@@ -28,7 +28,7 @@ struct RemoteLanding {
 }
 
 impl Workspace {
-    pub(super) fn snapshot(&self, cx: &gpui_kit::App) -> Snapshot {
+    pub(in crate::app) fn snapshot(&self, cx: &gpui_kit::App) -> Snapshot {
         self.refs
             .read(cx)
             .snapshot()
@@ -384,41 +384,21 @@ impl Workspace {
             Plan::Confirm {
                 title,
                 lines,
-                confirm,
+                word,
                 danger,
                 action,
                 said,
             } => {
-                let spec = Spec {
-                    title,
-                    lines,
-                    choices: vec![
-                        if danger {
-                            Choice::destructive(confirm)
-                        } else {
-                            Choice::new(confirm)
-                        },
-                        Choice::new(msg::dialog::CANCEL.get()),
-                    ],
-                    hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
-                    // A destructive answer is never the default: a stray Enter answers nothing.
-                    highlight_first: !danger,
-                    yes_no_keys: true,
-                };
-                dialogs::open(
-                    window,
-                    cx,
-                    spec,
-                    move |ix, cx| {
-                        if ix == 0 {
-                            with_workspace(cx, move |ws, _, cx| {
-                                ws.backend.submit(action);
-                                ws.say(said, cx);
-                            });
-                        }
-                    },
-                    || {},
-                );
+                let prompt = std::iter::once(title)
+                    .chain(lines)
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                dialogs::confirm(window, cx, prompt, word, danger, move |cx| {
+                    with_workspace(cx, move |ws, _, cx| {
+                        ws.backend.submit(action);
+                        ws.say(said, cx);
+                    });
+                });
             }
         }
     }
@@ -557,7 +537,7 @@ impl Workspace {
         let plan = Plan::Confirm {
             title: msg::menu_ref::confirm_drop_stash(id, key),
             lines: Vec::new(),
-            confirm: msg::menu_ref::STASH_DROP.get().to_string(),
+            word: gitpoulpi_app::confirm_word::ConfirmWord::StashDrop,
             danger: true,
             action: Action::StashDrop(gitpoulpi_core::domain::StashId(id)),
             said: msg::input::drop_stash(id),

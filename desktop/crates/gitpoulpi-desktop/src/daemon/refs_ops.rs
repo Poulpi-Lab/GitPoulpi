@@ -41,11 +41,12 @@ pub struct Snapshot {
 pub enum Plan {
     /// Submit now and say `said` in the status line.
     Submit { action: Action, said: String },
-    /// Ask first. `danger` colours the confirming answer; nothing is highlighted before a key is pressed.
+    /// Ask first, in the terminal UI's confirmation box: `word` names the confirming button (the shared
+    /// `ConfirmWord`, the terminal UI's verb for the same action); `danger` colours it.
     Confirm {
         title: String,
         lines: Vec<String>,
-        confirm: String,
+        word: gitpoulpi_app::confirm_word::ConfirmWord,
         danger: bool,
         action: Action,
         said: String,
@@ -234,7 +235,7 @@ pub fn checkout_plan(target: &RefTarget, snap: &Snapshot) -> Plan {
                 RemoteCheckout::OfferCreate { local, upstream } => Plan::Confirm {
                     title: msg::git_actions::offer_create(&upstream, &local),
                     lines: Vec::new(),
-                    confirm: msg::confirm_button::CREATE_BRANCH.get().to_string(),
+                    word: gitpoulpi_app::confirm_word::ConfirmWord::CreateBranch,
                     danger: false,
                     said: msg::git_actions::creating_tracking(&local, &upstream),
                     action: Action::BranchCreateTracking {
@@ -355,19 +356,24 @@ pub fn checked_out_refusal(snap: &Snapshot, branch: &str) -> Option<String> {
     gitpoulpi_app::ref_rules::checked_out_refusal(&snap.refs, branch)
 }
 
-fn confirm(title: String, confirm: String, action: Action, said: String) -> Plan {
+fn confirm(
+    title: String,
+    word: gitpoulpi_app::confirm_word::ConfirmWord,
+    action: Action,
+    said: String,
+) -> Plan {
     Plan::Confirm {
         title,
         lines: Vec::new(),
-        confirm,
+        word,
         danger: true,
         action,
         said,
     }
 }
 
-fn delete_label() -> String {
-    msg::confirm_button::DELETE.get().to_string()
+fn delete_label() -> gitpoulpi_app::confirm_word::ConfirmWord {
+    gitpoulpi_app::confirm_word::ConfirmWord::Delete
 }
 
 /// Delete a local branch: refused on the checked-out one (said, not hidden), asked about otherwise.

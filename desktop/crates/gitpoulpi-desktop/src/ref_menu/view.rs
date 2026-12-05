@@ -54,6 +54,11 @@ pub struct RefMenu {
     /// dropped one): the row a click or Enter names was counted on the old rows and would run a neighbour.
     /// The next paint clears it; until then `activate` does nothing (the terminal UI's `Menu::reshaped`).
     reshaped: bool,
+    /// Which corner of the menu sits on `position` (a toolbar dropdown hangs above its arrow).
+    pub anchor: gpui_kit::Anchor,
+    /// Extra selectors of the rows, `{prefix}-row-{ix}` and `{prefix}-text-{label}` (a toolbar dropdown's
+    /// own names).
+    selectors: Option<&'static str>,
 }
 
 impl RefMenu {
@@ -69,7 +74,21 @@ impl RefMenu {
             focus: cx.focus_handle(),
             tips: Default::default(),
             reshaped: false,
+            anchor: gpui_kit::Anchor::TopLeft,
+            selectors: None,
         }
+    }
+
+    /// `position` is where this corner of the menu goes.
+    pub fn with_anchor(mut self, anchor: gpui_kit::Anchor) -> Self {
+        self.anchor = anchor;
+        self
+    }
+
+    /// The rows are also named `{prefix}-row-{ix}` and `{prefix}-text-{label}`.
+    pub fn with_selectors(mut self, prefix: &'static str) -> Self {
+        self.selectors = Some(prefix);
+        self
     }
 
     /// Gives rows a tooltip: `(label of the row, what hovering it says)`.
@@ -174,6 +193,25 @@ impl RefMenu {
         self.items().iter().map(|i| i.label().to_string()).collect()
     }
 
+    /// The text the `ix`th row shows: its label, and a grayed row's reason in brackets.
+    pub fn shown_label(&self, ix: usize) -> String {
+        match self.items().get(ix) {
+            Some(Item::Action {
+                label, disabled, ..
+            }) => crate::menu::look::disabled_label(label, disabled.as_deref()),
+            Some(item) => item.label().to_string(),
+            None => String::new(),
+        }
+    }
+
+    /// The key hint the `ix`th row shows.
+    pub fn key_of(&self, ix: usize) -> Option<String> {
+        match self.items().get(ix) {
+            Some(Item::Action { key, .. }) => key.clone(),
+            _ => None,
+        }
+    }
+
     /// Whether the `ix`th row is dimmed, and why.
     pub fn refusal(&self, ix: usize) -> Option<String> {
         match self.items().get(ix) {
@@ -184,24 +222,32 @@ impl RefMenu {
 
     pub fn move_by(&mut self, delta: isize, cx: &mut Context<Self>) {
         let items = self.items();
-        let n = items.len() as isize;
-        if n == 0 {
+        let Some(at) = crate::menu::look::step(items.len(), self.selected(), delta, false, |i| {
+            items[i].selectable()
+        }) else {
             return;
-        }
-        let mut at = self.selected() as isize;
-        loop {
-            at += delta;
-            if at < 0 || at >= n {
-                return;
-            }
-            if items[at as usize].selectable() {
-                break;
-            }
-        }
+        };
         if let Some(s) = self.selected.last_mut() {
-            *s = at as usize;
+            *s = at;
         }
         cx.notify();
+    }
+
+    /// The caption: the title, then the submenus opened (`main › Copy`).
+    pub fn caption(&self) -> Option<String> {
+        let path: Vec<&str> = (1..self.levels.len())
+            .filter_map(|d| {
+                let ix = self.selected.get(d - 1).copied()?;
+                self.levels[d - 1].get(ix).map(Item::label)
+            })
+            .collect();
+        if self.title.is_none() && path.is_empty() {
+            return None;
+        }
+        Some(crate::menu::look::caption_path(
+            self.title.as_deref().unwrap_or(""),
+            path,
+        ))
     }
 
     pub fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
@@ -322,10 +368,10 @@ impl Render for RefMenu {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let selected = self.selected();
-        let why = self.refusal(selected).filter(|w| !w.is_empty());
+        let named = self.selectors;
         let rows = self.items().iter().enumerate().map(|(ix, item)| {
             let me = me.clone();
-            match item {
+            let row = match item {
                 Item::Separator => div()
                     .h(zpx(1.0))
                     .my(zpx(3.0))
@@ -345,13 +391,15 @@ impl Render for RefMenu {
                     } else {
                         skin.text
                     };
+                    let text = crate::menu::look::disabled_label(label, disabled.as_deref());
                     row(
                         ix,
-                        label,
+                        &text,
                         key.as_deref(),
                         false,
                         color,
-                        ix == selected,
+                        ix == selected && disabled.is_none(),
+                        disabled.is_none(),
                         &skin,
                         me,
                         self.tips.get(label.as_str()).cloned(),
@@ -364,10 +412,25 @@ impl Render for RefMenu {
                     true,
                     skin.text,
                     ix == selected,
+                    true,
                     &skin,
                     me,
                     None,
                 ),
+            };
+            match named {
+                Some(prefix) => {
+                    let text = item.label().to_string();
+                    div()
+                        .debug_selector(move || format!("{prefix}-row-{ix}"))
+                        .child(
+                            div()
+                                .debug_selector(move || format!("{prefix}-text-{text}"))
+                                .child(row),
+                        )
+                        .into_any_element()
+                }
+                None => row,
             }
         });
         v_flex()
@@ -385,27 +448,13 @@ impl Render for RefMenu {
             .rounded(zpx(4.0))
             .shadow_md()
             .text_sm()
-            .when_some(self.title.clone(), |d, t| {
+            .when_some(self.caption(), |d, t| {
                 d.child(
-                    div()
-                        .px_3()
-                        .pb(zpx(3.0))
-                        .text_xs()
-                        .text_color(skin.muted)
-                        .child(SharedString::from(t)),
+                    crate::menu::look::caption(t, &skin)
+                        .debug_selector(|| "ref-menu-caption".to_string()),
                 )
             })
             .children(rows)
-            .when_some(why, |d, why| {
-                d.child(
-                    div()
-                        .px_3()
-                        .pt(zpx(3.0))
-                        .text_xs()
-                        .text_color(skin.muted)
-                        .child(SharedString::from(why)),
-                )
-            })
     }
 }
 
@@ -417,6 +466,7 @@ fn row(
     submenu: bool,
     color: gpui_kit::Hsla,
     selected: bool,
+    live: bool,
     skin: &Skin,
     me: gpui_kit::WeakEntity<RefMenu>,
     tip: Option<String>,
@@ -430,9 +480,9 @@ fn row(
         .gap_3()
         .items_center()
         .text_color(color)
-        .cursor_pointer()
+        // A grayed row is never lit: a band would say "clickable" (the terminal UI's rule).
+        .when(live, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
         .when(selected, |d| d.bg(sel))
-        .hover(move |d| d.bg(hover))
         .child(
             div()
                 .flex_1()
@@ -443,7 +493,12 @@ fn row(
             d.child(div().flex_none().text_xs().text_color(muted).child(k))
         })
         .when(submenu, |d| {
-            d.child(div().flex_none().text_color(muted).child("\u{25B8}"))
+            d.child(
+                div()
+                    .flex_none()
+                    .text_color(muted)
+                    .child(crate::menu::look::SUBMENU_MARK),
+            )
         })
         .when_some(tip, |d, tip| {
             d.tooltip(move |window, cx| {

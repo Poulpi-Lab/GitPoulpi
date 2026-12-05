@@ -493,6 +493,7 @@ impl HistoryPanel {
             danger,
             disabled: None,
             shortcut: gitpoulpi_app::keymap::current().shown(a.bind()).to_string(),
+            glyph: None,
         };
         let rule = || Item {
             label: String::new(),
@@ -500,6 +501,7 @@ impl HistoryPanel {
             danger: false,
             disabled: None,
             shortcut: String::new(),
+            glyph: None,
         };
         use HistoryAction as A;
         let mut items = vec![
@@ -517,7 +519,8 @@ impl HistoryPanel {
             items.push(rule());
             items.push(row_item(A::Restore, true));
         }
-        let title = format!("{} {}", short(entry.commit), entry.summary);
+        // The caption is the commit's first eight hex digits, as the terminal UI's history menu.
+        let title = entry.commit.to_hex()[..8].to_string();
         let back_to = self.focus.clone();
         let menu = cx.new(|cx| CommitMenu::new(title, items, at, back_to, window, cx));
         self._menu_sub = Some(cx.subscribe(

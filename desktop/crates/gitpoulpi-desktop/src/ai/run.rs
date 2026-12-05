@@ -167,7 +167,7 @@ fn report_failure(
     host.note_problem(f::TITLE_AI.get().to_string(), message, repo);
     status::set_error(
         cx,
-        gitpoulpi_i18n::msg::window::error_line(&format!(
+        gitpoulpi_i18n::msg::window::error_line(format!(
             "{}: {}",
             f::TITLE_AI.get(),
             f::SUMMARY_AI.get()

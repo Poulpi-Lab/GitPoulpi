@@ -99,6 +99,9 @@ type Dismissed = Box<dyn FnOnce()>;
 struct Open(WeakEntity<ChoiceView>);
 impl Global for Open {}
 
+/// What a dialog's own letter key runs (the AI popup's copy key).
+type SideKeyRun = std::rc::Rc<dyn Fn(&mut App)>;
+
 pub struct ChoiceView {
     spec: Spec,
     highlighted: Option<usize>,
@@ -116,7 +119,7 @@ pub struct ChoiceView {
     /// its right edge.
     scrolling: Option<Scrolling>,
     /// A letter that acts without answering (the AI result's `c` copies and the popup stays open).
-    side_key: Option<(char, std::rc::Rc<dyn Fn(&mut App)>)>,
+    side_key: Option<(char, SideKeyRun)>,
 }
 
 /// The scrolling body of a dialog (see [`ChoiceView::scrolling`]).

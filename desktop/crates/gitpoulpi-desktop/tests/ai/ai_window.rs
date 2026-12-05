@@ -257,7 +257,7 @@ fn a_failed_request_is_reported_as_in_the_terminal_ui(cx: &mut TestAppContext) {
     let (window, ws) = open_log(cx, &repo, 3);
     run(cx, window, "palette.ai_generate_commit_message");
     wait_idle(cx);
-    let line = gitpoulpi_i18n::msg::window::error_line(&format!(
+    let line = gitpoulpi_i18n::msg::window::error_line(format!(
         "{}: {}",
         f::TITLE_AI.get(),
         f::SUMMARY_AI.get()

@@ -172,6 +172,15 @@ fn side_by_side_shows_both_halves_in_the_pane_with_word_wrap_on_or_off(cx: &mut 
         );
         assert!(b.size.height.as_f32() < 30.0, "one line per row: {b:?}");
     }
+    // The long line is cut at its half's edge with an ellipsis, inside the pane.
+    let cuts: Vec<usize> = rights
+        .iter()
+        .map(|(r, _)| *r)
+        .filter(|r| drawn(cx, window, &format!("dcut-{r}-1")))
+        .collect();
+    assert_eq!(cuts.len(), 1, "one right half is cut: {cuts:?}");
+    let cut = bounds(cx, window, &format!("dcut-{}-1", cuts[0]));
+    assert!(cut.origin.x + cut.size.width <= body.origin.x + body.size.width + gpui_kit::px(1.0));
     // Both kept, as the terminal UI keeps them.
     let saved = ui(cx);
     assert_eq!(saved.diff_layout, gitpoulpi_config::DiffLayout::Split);

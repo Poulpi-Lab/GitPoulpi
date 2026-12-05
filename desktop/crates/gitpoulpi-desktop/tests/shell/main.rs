@@ -36,6 +36,7 @@ mod main_window;
 mod menu_bar_window;
 mod nav_badges_window;
 mod nav_window;
+mod new_tab_window;
 mod pane_chrome_window;
 mod panels_window;
 mod paste_lists_window;

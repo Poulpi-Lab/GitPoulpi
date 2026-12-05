@@ -105,6 +105,9 @@ pub struct Shell {
     pub(crate) active: Which,
     /// The repository tab that was on screen before the Home (`Esc` goes back to it); `None`: nothing.
     previous: Option<PathBuf>,
+    /// The Home shows as the transient "New tab" (`+`, Alt+T): a tab of its own after the repository tabs,
+    /// the Home tab not lit; gone as soon as another tab (the Home one included) is shown.
+    pub(crate) new_tab: bool,
     pub(crate) home: Entity<HomeView>,
     /// The Radar view, while its tab is open and has been shown.
     pub(crate) radar: Option<(Entity<RadarView>, Subscription)>,
@@ -176,6 +179,7 @@ impl Shell {
             tabs: Vec::new(),
             active: Which::Home,
             previous: None,
+            new_tab: false,
             home,
             radar: None,
             radar_closed,
@@ -243,6 +247,11 @@ impl Shell {
 
     pub fn index_of(&self, path: &Path) -> Option<usize> {
         self.tabs.iter().position(|t| same_repo_path(&t.path, path))
+    }
+
+    /// The transient New tab is open (`new_tab`).
+    pub fn new_tab_open(&self) -> bool {
+        self.new_tab
     }
 
     pub fn home(&self) -> &Entity<HomeView> {
@@ -456,6 +465,10 @@ impl Shell {
             self.leave(old, cx);
             self.previous = self.active_path_of(old);
         }
+        if self.new_tab {
+            self.new_tab = false;
+            self.home.update(cx, |h, cx| h.set_new_tab(false, cx));
+        }
         self.active = which;
         self.close_menu_quietly(cx);
         self.enter(which, window, cx);
@@ -576,14 +589,39 @@ impl Shell {
         }
     }
 
-    /// `+`, `Alt+T`: a fresh Home with the search ready; `Esc` on the empty search returns to this tab.
+    /// `+`, `Alt+T`: the terminal UI's transient "New tab" (a tab of its own after the repository tabs) on the
+    /// repository list, the search empty with the keyboard in it; `Esc` on the empty search, its cross or a
+    /// middle click close it and return to the tab that was on screen.
     pub fn new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let before = self.active_path();
         self.activate(Which::Home, window, cx);
+        if self.active != Which::Home {
+            return;
+        }
         if before.is_some() {
             self.previous = before;
         }
-        self.home.update(cx, |h, cx| h.fresh(window, cx));
+        self.new_tab = true;
+        self.home.update(cx, |h, cx| h.set_new_tab(true, cx));
+        // After the Home's own focus (`enter` defers it to the list): the search has the keyboard.
+        let home = self.home.clone();
+        window.defer(cx, move |window, cx| {
+            home.update(cx, |h, cx| h.fresh(window, cx));
+        });
+        cx.notify();
+    }
+
+    /// The New tab's cross (or a middle click on it): back to the tab that was on screen before it, or, with
+    /// no repository tab to go back to, the plain Home tab.
+    pub fn close_new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.tabs.is_empty() {
+            self.go_back(window, cx);
+        }
+        if self.new_tab {
+            self.new_tab = false;
+            self.home.update(cx, |h, cx| h.set_new_tab(false, cx));
+            cx.notify();
+        }
     }
 
     /// Next (`forward`) or previous repository tab, wrapping.

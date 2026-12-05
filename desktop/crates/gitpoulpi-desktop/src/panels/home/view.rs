@@ -188,7 +188,11 @@ impl HomeView {
                     .px_3()
                     .pt_2()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .child(msg::home::TITLE.get()),
+                    .child(if self.new_tab {
+                        msg::tab_bar::NEW_TAB.get()
+                    } else {
+                        msg::home::TITLE.get()
+                    }),
             )
             .child(
                 h_flex()

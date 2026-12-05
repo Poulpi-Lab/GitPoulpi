@@ -90,6 +90,8 @@ pub struct HomeView {
     pump: Option<Task<()>>,
     /// How many times the rows were probed (tests).
     pub probes: u64,
+    /// Shown as the transient New tab (`+`, Alt+T): the title says so.
+    pub(crate) new_tab: bool,
     _subs: Vec<Subscription>,
 }
 
@@ -144,6 +146,7 @@ impl HomeView {
             probe: None,
             pump: None,
             probes: 0,
+            new_tab: false,
             _subs: subs,
         };
         this.reload(cx);
@@ -175,6 +178,19 @@ impl HomeView {
 
     /// The Home came on screen or went away. Only while it is shown are the rows probed and the jobs
     /// of its link redrawn.
+    /// Whether the view shows as the transient New tab (its title says so).
+    pub fn is_new_tab(&self) -> bool {
+        self.new_tab
+    }
+
+    /// The view is (or stops being) the transient New tab.
+    pub fn set_new_tab(&mut self, on: bool, cx: &mut Context<Self>) {
+        if self.new_tab != on {
+            self.new_tab = on;
+            cx.notify();
+        }
+    }
+
     pub fn set_active(&mut self, active: bool, cx: &mut Context<Self>) {
         self.active = active;
         if active {

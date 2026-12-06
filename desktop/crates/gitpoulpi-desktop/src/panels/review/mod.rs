@@ -577,6 +577,17 @@ impl ReviewView {
         self.compose.as_ref()
     }
 
+    /// A comment box is open: the review's own, or the Overview conversation's (the Markdown editor's
+    /// commands reach whichever it is).
+    pub fn has_composer(&self, cx: &App) -> bool {
+        self.compose.is_some() || self.conversation.read(cx).composing().is_some()
+    }
+
+    /// The keyboard is in the Overview conversation's comment box.
+    pub fn conversation_composer_focused(&self, window: &Window, cx: &App) -> bool {
+        self.conversation.read(cx).composer_focused(window, cx)
+    }
+
     pub fn composer_text(&self, cx: &App) -> String {
         self.composer.read(cx).value().to_string()
     }

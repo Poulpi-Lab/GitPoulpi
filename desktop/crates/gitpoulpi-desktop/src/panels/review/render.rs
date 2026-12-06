@@ -531,10 +531,13 @@ impl Render for ReviewView {
                     .min_h_0()
                     .key_context(CONTEXT)
                     .track_focus(&self.focus)
-                    .on_action(cx.listener(|this, _: &Close, _, cx| {
+                    .on_action(cx.listener(|this, _: &Close, window, cx| {
                         // Esc while a draft is being made stops it instead of closing; on the code a comment of
-                        // the Overview opened it goes back to that comment.
-                        if this.cancel_suggest(cx) {
+                        // the Overview opened it goes back to that comment. In the Overview conversation's
+                        // "Write with AI" panel it is the panel's (stop a run, then close the panel).
+                        let conversation = this.conversation.clone();
+                        if conversation.update(cx, |c, cx| c.ai_escape(window, cx)) {
+                        } else if this.cancel_suggest(cx) {
                         } else if this.can_return() {
                             this.back_to_comment(cx)
                         } else {

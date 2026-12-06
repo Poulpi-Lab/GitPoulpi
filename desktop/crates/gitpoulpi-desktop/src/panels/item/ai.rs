@@ -64,7 +64,7 @@ impl ItemView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<Entity<WriteAi>> {
-        if !crate::ai::enabled() || self.compose.is_none() {
+        if !crate::ai::enabled() || !self.embedded || self.compose.is_none() {
             return None;
         }
         if let Some(panel) = &self.ai {
@@ -108,8 +108,13 @@ impl ItemView {
         cx.notify();
     }
 
-    /// `Alt+E` / `Markdown Editor: Write with AI`: opens or closes the panel.
+    /// `Alt+E` / `Markdown Editor: Write with AI`: opens or closes the panel. Only the conversation inside a
+    /// review's Overview has the help, as the terminal UI's (`review_view/overview.rs` binds it there and
+    /// nowhere else): a conversation on its own does nothing.
     pub fn toggle_ai(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.embedded {
+            return;
+        }
         if !crate::ai::enabled() {
             return self.say(msg::ai_ui::OFF.get().to_string(), cx);
         }
@@ -138,7 +143,7 @@ impl ItemView {
 
     /// What the palette may ask of the help (`None`: no text box with the help is open).
     pub fn composer_avail(&self, cx: &App) -> Option<ComposerAvail> {
-        if !crate::ai::enabled() || self.compose.is_none() {
+        if !crate::ai::enabled() || !self.embedded || self.compose.is_none() {
             return None;
         }
         let refresh = match &self.ai {
@@ -167,7 +172,8 @@ impl ItemView {
         Some(panel.clone().into_any_element())
     }
 
-    /// The button beside the mode buttons (`Alt+E` is its key), only while AI is on.
+    /// The button beside the mode buttons (`Alt+E` is its key), only while AI is on and only in a review's
+    /// Overview (the terminal UI's conversation on its own has no help).
     pub(super) fn ai_button(
         &self,
         skin: &crate::theme::Skin,
@@ -175,7 +181,7 @@ impl ItemView {
     ) -> Option<gpui_kit::AnyElement> {
         use gpui_kit::IntoElement as _;
         use gpui_kit::StatefulInteractiveElement as _;
-        if !crate::ai::enabled() {
+        if !crate::ai::enabled() || !self.embedded {
             return None;
         }
         let open = self.ai.as_ref().is_some_and(|p| p.read(cx).is_open());
@@ -202,6 +208,19 @@ impl ItemView {
         if let Some(panel) = &self.ai {
             panel.update(cx, |p, cx| p.dismiss(cx));
         }
+    }
+
+    /// Esc while the keyboard is in the helper's panel: the panel's (stop a run, else close). False when
+    /// the keyboard is elsewhere.
+    pub(crate) fn ai_escape(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(panel) = self.ai.clone() else {
+            return false;
+        };
+        if !panel.read(cx).has_focus(window, cx) {
+            return false;
+        }
+        panel.update(cx, |p, cx| p.escape(window, cx));
+        true
     }
 
     /// Whether the keyboard is in the helper's panel.

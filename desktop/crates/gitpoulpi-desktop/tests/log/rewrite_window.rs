@@ -490,6 +490,40 @@ fn the_commits_tab_filter_picks_which_commits_it_lists(cx: &mut TestAppContext) 
     });
 }
 
+/// The Commits tab has a cursor as in the terminal UI: a press on a row puts it there, Up / Down move it,
+/// and the row under it has the selection colour (the rules list keeps its own cursor).
+#[gpui_kit::test]
+fn the_commits_tab_has_a_cursor_the_arrows_move(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = replace_one_with_uno(cx, &repo);
+    press(cx, window, "f5");
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    click_on(cx, window, "rewrite-tab-1");
+    wait_until(cx, "the rows", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.rows().loaded.len() == 3)
+    });
+    let sel = cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().selection);
+    let lit = |cx: &mut TestAppContext, row: &'static str| {
+        let b = bounds_of(cx, window, row).expect("the row is drawn");
+        crate::gesture_common::fills(cx, window)
+            .iter()
+            .any(|f| f.color == sel && f.bounds.contains(&b.center()))
+    };
+    assert!(lit(cx, "rewrite-commit-row-0"), "the cursor starts on the first row");
+    click_on(cx, window, "rewrite-commit-row-1");
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.rows().cursor), 1);
+    press(cx, window, "down");
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.rows().cursor), 2);
+    assert!(lit(cx, "rewrite-commit-row-2"));
+    assert!(!lit(cx, "rewrite-commit-row-0"));
+    press(cx, window, "up");
+    press(cx, window, "up");
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.rows().cursor), 0);
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.cursor()), 0);
+}
+
 /// A rule that needs a tool the machine lacks says so as the terminal UI does: the rule's line names the
 /// tool, the Rule pane starts with "<tool> is needed and was not found. <hint>" and "Check again", the
 /// preview is refused with that line; "Check again" asks the daemon to look again.

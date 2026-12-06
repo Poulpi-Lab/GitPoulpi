@@ -157,10 +157,15 @@ pub struct Rows {
     /// Rows matching the filter in the whole plan (as the daemon counted).
     pub total: usize,
     pub loaded: Vec<CommitChange>,
+    /// The row under the cursor (the terminal UI's `RowsState::cursor`).
+    pub cursor: usize,
     pending: bool,
     /// A page came back for this filter: `total` is the daemon's count, not the plan's guess.
     answered: bool,
 }
+
+/// How close to the end of the loaded rows the cursor asks for the next page (the terminal UI's `LOOKAHEAD`).
+const LOOKAHEAD: usize = 40;
 
 /// The filters of the Commits tab, in menu order (the terminal UI's `ROW_FILTERS`,
 /// `crates/gitpoulpi-tui/src/rewrite_view/popup.rs`).
@@ -939,6 +944,37 @@ impl RewriteView {
         .detach();
     }
 
+    /// Moves the Commits tab's cursor by `delta` rows (the terminal UI's `move_preview_cursor`); the next
+    /// page is asked for when the cursor nears the end of what is loaded.
+    pub fn move_commit_cursor(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let last = self.rows.total.max(self.rows.loaded.len()).saturating_sub(1);
+        self.rows.cursor = (self.rows.cursor as isize + delta).clamp(0, last as isize) as usize;
+        if self.rows.cursor + LOOKAHEAD >= self.rows.loaded.len() {
+            self.want_rows(cx);
+        }
+        self.list_scroll.scroll_to_item(self.rows.cursor);
+        cx.notify();
+    }
+
+    /// A press on row `index` of the Commits tab: the keys go to the preview, the cursor to that row.
+    pub fn click_commit_row(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.preview_focus = true;
+        self.rows.cursor = index;
+        cx.notify();
+    }
+
+    /// A key of the Commits tab's list; `true` when it was used.
+    fn commit_key(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
+        match key {
+            "up" | "k" => self.move_commit_cursor(-1, cx),
+            "down" | "j" => self.move_commit_cursor(1, cx),
+            "pageup" => self.move_commit_cursor(-10, cx),
+            "pagedown" => self.move_commit_cursor(10, cx),
+            _ => return false,
+        }
+        true
+    }
+
     /// "Load more" of the Commits tab.
     pub fn more_rows(&mut self, cx: &mut Context<Self>) {
         self.want_rows(cx);
@@ -1225,6 +1261,9 @@ impl RewriteView {
             return true;
         }
         if self.preview_focused() && self.list_key(key, window, cx) {
+            return true;
+        }
+        if self.keys_in_preview() && self.tab == Tab::Commits && self.commit_key(key, cx) {
             return true;
         }
         match key {

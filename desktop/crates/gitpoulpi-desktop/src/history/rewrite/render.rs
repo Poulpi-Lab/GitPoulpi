@@ -942,13 +942,16 @@ impl RewriteView {
                             .children(filter_list),
                     )
                     .child(say(t::counts_commits(rows.total as u64), muted));
-                let hover = skin.hover;
-                v_flex()
-                    .id("rewrite-commits")
-                    .child(head)
-                    .when(rows.total == 0 && rows.loaded.is_empty(), |d| {
-                        d.child(say(t::ROWS_NONE.get().to_string(), muted))
-                    })
+                let (hover, sel) = (skin.hover, skin.selection);
+                // The row under the cursor has the selection colour while the keys are on the preview (the
+                // terminal UI's `paint_commits`).
+                let cursor = self.keys_in_preview().then_some(rows.cursor);
+                let list = v_flex()
+                    .id("rewrite-commit-list")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.list_scroll)
                     .children(rows.loaded.iter().enumerate().map(|(ix, row)| {
                         // A commit already on a remote gets the warning dot; one the rewrite removes stands
                         // out in the warning colour.
@@ -956,8 +959,11 @@ impl RewriteView {
                             .id(("rewrite-commit-row", ix))
                             .debug_selector(move || format!("rewrite-commit-row-{ix}"))
                             .h(zpx(20.0))
+                            .flex_none()
                             .text_sm()
                             .hover(move |d| d.bg(hover))
+                            .when(cursor == Some(ix), move |d| d.bg(sel))
+                            .on_click(cx.listener(move |this, _, _, cx| this.click_commit_row(ix, cx)))
                             .child(
                                 div()
                                     .flex_none()
@@ -974,7 +980,15 @@ impl RewriteView {
                                     .child(row_text(row)),
                             )
                             .into_any_element()
-                    }))
+                    }));
+                v_flex()
+                    .id("rewrite-commits")
+                    .size_full()
+                    .child(head)
+                    .when(rows.total == 0 && rows.loaded.is_empty(), |d| {
+                        d.child(say(t::ROWS_NONE.get().to_string(), muted))
+                    })
+                    .child(list)
                     .when(rows.loaded.len() < rows.total, |d| {
                         d.child(
                             div().pt_1().child(

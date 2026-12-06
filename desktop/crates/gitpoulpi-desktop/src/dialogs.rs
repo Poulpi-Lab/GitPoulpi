@@ -722,8 +722,8 @@ pub fn open_reader(window: &mut Window, cx: &mut App, title: String, text: &str,
 /// The terminal UI's confirmation box (`InputMode::Confirm`): titled "Confirm", the prompt, then the
 /// button named by `word` (the shared `ConfirmWord`, the same verb as the terminal UI's for the same
 /// action) and Cancel, centred in the window. `y` or Enter confirms, `n`, Esc or a click outside cancels,
-/// Left / Right / Tab move between the two buttons; no numbers. `destructive`: the confirming button is the
-/// red one. `on_yes` runs once the box is gone, and only on the confirming answer.
+/// Left / Right / Tab move between the two buttons; no numbers. Cancelled, the status line says so, as the
+/// terminal UI's. `destructive`: the confirming button is the red one. `on_yes` runs once the box is gone, and only on the confirming answer.
 pub fn confirm(
     window: &mut Window,
     cx: &mut App,
@@ -755,9 +755,13 @@ pub fn confirm(
         move |ix, cx| {
             if ix == 0 {
                 on_yes(cx);
+            } else {
+                crate::commands::status::set(cx, gitpoulpi_i18n::msg::input::CANCELED.get());
             }
         },
-        || {},
+        dismissed_with(cx, |cx| {
+            crate::commands::status::set(cx, gitpoulpi_i18n::msg::input::CANCELED.get())
+        }),
     );
 }
 

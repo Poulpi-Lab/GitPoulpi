@@ -32,6 +32,7 @@ mod gesture_diff_window;
 mod gesture_merge_window;
 mod gesture_status_window;
 mod git_patch_window;
+mod history_keys_window;
 mod image_window;
 mod merge_keys_window;
 mod merge_layout_window;

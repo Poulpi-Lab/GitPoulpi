@@ -123,6 +123,21 @@ impl SettingsView {
                     .into_any_element(),
             );
         }
+        if key.starts_with(ADD_KEY) {
+            // The empty state's Connect: at the start of the view, under its two lines, as the terminal's.
+            let Control::Buttons(buttons) = &row.control else {
+                return None;
+            };
+            return Some(
+                line()
+                    .debug_selector(|| "int-connect".into())
+                    .pt(zpx(8.0))
+                    .child(h_flex().child(self.buttons_control(ix, key, buttons, skin, me)))
+                    .when(selected, |d| d.bg(skin.selection))
+                    .on_click(select)
+                    .into_any_element(),
+            );
+        }
         if let Some(id) = id_of(PROFILE_KEY) {
             let e = profiles.iter().find(|p| p.id == id)?;
             return Some(

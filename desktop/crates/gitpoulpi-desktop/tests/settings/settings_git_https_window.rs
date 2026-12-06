@@ -302,3 +302,32 @@ fn a_redmine_profile_switches_its_text_format_from_its_row(cx: &mut TestAppConte
         RedmineMarkup::Textile
     );
 }
+
+/// A product without a profile shows the terminal UI's empty state: its two lines, then Connect at the
+/// start of the view (not out in the control column), and a click on it opens the connect form.
+///
+/// Falsified: without the integrations' own Connect line the generic row draws it in the control column,
+/// far right of the strip.
+#[gpui_kit::test]
+fn the_empty_state_connect_sits_at_the_start_of_the_view(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _paths, _dir, _repo) = open(cx, Vec::new());
+    let strip = bounds(cx, window, "int-strip");
+    // The page's last button row is the empty state's Connect.
+    let connect = (0..200)
+        .rev()
+        .map(|ix| format!("set-btn-{ix}-0"))
+        .find(|sel| drawn(cx, window, sel))
+        .expect("the Connect button");
+    reveal(cx, window, &connect);
+    let b = bounds(cx, window, &connect);
+    assert!(
+        (b.left() - strip.left()).abs() <= px(24.0),
+        "Connect starts with the view: {b:?} vs the strip {strip:?}"
+    );
+    click(cx, window, &connect);
+    assert!(
+        drawn(cx, window, "int-inline-form"),
+        "the connect form opens"
+    );
+}

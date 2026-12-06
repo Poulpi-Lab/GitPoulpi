@@ -686,16 +686,19 @@ impl Render for WriteAi {
                     .gap(zpx(8.0))
                     .items_center()
                     .flex_wrap()
+                    // The terminal UI's label (`md_editor/ai.rs`): the spark in the AI colour, the
+                    // label in the text colour, both bold.
                     .child(
-                        div()
+                        h_flex()
+                            .gap(zpx(4.0))
                             .text_xs()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(skin.accent)
-                            .child(SharedString::from(format!(
-                                "{} {}",
-                                super::SPARK,
-                                msg::AI_LABEL.get()
-                            ))),
+                            .font_weight(FontWeight::BOLD)
+                            .child(div().text_color(skin.ai).child(super::SPARK))
+                            .child(
+                                crate::weight::set(div(), "write-ai-label", true)
+                                    .text_color(skin.text)
+                                    .child(msg::AI_LABEL.get()),
+                            ),
                     )
                     .child(
                         div()

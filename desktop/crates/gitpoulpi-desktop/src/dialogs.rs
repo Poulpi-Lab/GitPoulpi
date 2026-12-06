@@ -635,7 +635,7 @@ impl Render for ChoiceView {
                 div()
                     .pr(zpx(32.0))
                     .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(self.spec.title.clone()),
             )
             .child(self.body(&skin))

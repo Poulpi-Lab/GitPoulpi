@@ -423,3 +423,13 @@ pub fn assert_opaque_on_top(cx: &mut TestAppContext, window: AnyWindowHandle, se
         "painted over `{sel}` {popup:?} after its fill {ground:?}: {over:?}"
     );
 }
+
+/// Whether the element drawn under `sel` (through `gitpoulpi_desktop::weight::set`) was bold in the
+/// last frame. The test text system sets every weight at the same advance, so the width cannot tell.
+pub fn is_bold(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> bool {
+    gitpoulpi_desktop::weight::forget();
+    settle(cx, window);
+    assert!(drawn(cx, window, sel), "`{sel}` was not drawn");
+    gitpoulpi_desktop::weight::drawn_bold(sel)
+        .unwrap_or_else(|| panic!("`{sel}` was not drawn through weight::set"))
+}

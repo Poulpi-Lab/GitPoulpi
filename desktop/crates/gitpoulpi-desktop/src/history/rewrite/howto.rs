@@ -359,7 +359,7 @@ impl RewriteView {
                         div()
                             .flex_1()
                             .text_base()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_weight(gpui_kit::FontWeight::BOLD)
                             .child(h::TITLE.get().to_string()),
                     )
                     .child(

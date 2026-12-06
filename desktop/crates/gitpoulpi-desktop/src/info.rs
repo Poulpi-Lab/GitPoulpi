@@ -815,7 +815,7 @@ impl Render for AboutView {
                 div()
                     .pr(zpx(40.0))
                     .text_base()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::BOLD)
                     .child(msg::TITLE.get()),
             )
             .child(

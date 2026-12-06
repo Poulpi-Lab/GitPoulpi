@@ -448,7 +448,7 @@ impl Workspace {
                 .when(lit, |d| {
                     d.bg(skin.accent)
                         .text_color(skin.on_accent)
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_weight(FontWeight::BOLD)
                 })
         };
         let this = cx.entity().downgrade();
@@ -647,7 +647,7 @@ impl Workspace {
         let measure = |text: &str, bold: bool| -> f32 {
             let mut font = font.clone();
             if bold {
-                font.weight = FontWeight::SEMIBOLD;
+                font.weight = FontWeight::BOLD;
             }
             let run = gpui_kit::TextRun {
                 len: text.len(),
@@ -701,7 +701,7 @@ impl Workspace {
                 )
                 .bg(skin.accent)
                 .text_color(skin.on_accent)
-                .font_weight(FontWeight::SEMIBOLD);
+                .font_weight(FontWeight::BOLD);
                 b.on_click(click("merge-editor", cx))
             });
         if merge_button.is_some() && avail > 0.0 {

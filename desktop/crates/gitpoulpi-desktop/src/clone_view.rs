@@ -1472,7 +1472,7 @@ impl Render for CloneView {
                 div()
                     .pr(zpx(32.0))
                     .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(msg::clone::TITLE.get().to_string()),
             )
             .child(
@@ -1745,7 +1745,7 @@ impl CloneView {
                     .child(
                         div()
                             .text_base()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_weight(gpui_kit::FontWeight::BOLD)
                             .child(msg::clone::CONFIRM_TITLE.get().to_string()),
                     )
                     .child(

@@ -179,7 +179,7 @@ impl Render for UpdatePanel {
                 div()
                     .pr(zpx(32.0))
                     .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(msg::PANEL_TITLE.get()),
             )
             .child(

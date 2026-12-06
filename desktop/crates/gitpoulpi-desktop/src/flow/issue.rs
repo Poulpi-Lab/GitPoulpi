@@ -1071,7 +1071,7 @@ impl Render for IssueFlowDialog {
                 div()
                     .pr(zpx(32.0))
                     .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(SharedString::from(self.title_text())),
             )
             .child(body)

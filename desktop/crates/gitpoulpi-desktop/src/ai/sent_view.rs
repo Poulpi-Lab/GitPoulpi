@@ -494,7 +494,7 @@ impl Render for SentView {
                     .debug_selector(|| "sent-title".into())
                     .pr(zpx(32.0))
                     .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(self.title()),
             )
             .child(

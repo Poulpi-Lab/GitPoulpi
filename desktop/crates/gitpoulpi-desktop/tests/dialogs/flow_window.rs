@@ -602,3 +602,56 @@ fn a_branch_row_under_a_workflow_says_its_type_and_parent_on_hover(cx: &mut Test
     settle(cx, window);
     assert_eq!(tips::last_shown().as_deref(), Some(want.as_str()));
 }
+
+/// The hook question as the terminal UI words it (`hook_trust.rs`): the plain question alone the first
+/// time; once trusted hooks changed, a heading on its own line above it, bold in the warning colour.
+///
+/// Falsified: with the old single bold line (the heading in place of the question), the question is
+/// not drawn under the changed heading.
+#[gpui_kit::test]
+fn a_changed_hook_gets_a_warning_heading_above_the_plain_question(cx: &mut TestAppContext) {
+    use crate::gesture_common::{drawn, settle};
+    let repo = flow_repo(Some(&hooked(&hook_command())));
+    let (window, _ws) = open(cx, &repo, true);
+    run(cx, window, "palette.flow_start_any");
+    on_dialog(cx, window, |d, w, cx| d.set_field(0, "first", w, cx));
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    primary(cx, window);
+    assert!(dialog_of(cx).read_with(cx, |d, _| d.trust_open()));
+    settle(cx, window);
+    assert!(drawn(cx, window, "flow-trust-question"), "the question");
+    assert!(
+        !drawn(cx, window, "flow-trust-changed"),
+        "nothing changed yet"
+    );
+    on_dialog(cx, window, |d, w, cx| d.hook_trust_pick(Pick::Trust, w, cx));
+    wait_phase(cx, "done");
+    answer_close(cx, window);
+    // The hook changes: the next start asks again, under the heading.
+    write_workflow(&repo, &hooked("echo changed > other.txt"));
+    run(cx, window, "palette.flow_start_any");
+    on_dialog(cx, window, |d, w, cx| d.set_field(0, "second", w, cx));
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    primary(cx, window);
+    assert!(dialog_of(cx).read_with(cx, |d, _| d.trust_open()));
+    settle(cx, window);
+    assert!(drawn(cx, window, "flow-trust-changed"), "the heading");
+    assert!(crate::gesture_common::is_bold(
+        cx,
+        window,
+        "flow-trust-changed"
+    ));
+    assert!(!crate::gesture_common::is_bold(
+        cx,
+        window,
+        "flow-trust-question"
+    ));
+    let heading = crate::gesture_common::bounds(cx, window, "flow-trust-changed");
+    let question = crate::gesture_common::bounds(cx, window, "flow-trust-question");
+    assert!(
+        question.top() >= heading.bottom(),
+        "{heading:?} above {question:?}"
+    );
+}

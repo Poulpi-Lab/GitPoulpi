@@ -666,3 +666,18 @@ fn the_reviews_conversation_has_the_button_and_a_click_opens_the_panel(cx: &mut 
         "the click opens it"
     );
 }
+
+/// The panel's label as the terminal UI draws it (`md_editor/ai.rs`): bold, in the text colour.
+///
+/// Falsified: with the old semibold label in the accent colour, it is not the bold width.
+#[gpui_kit::test]
+fn the_panel_label_is_bold_as_the_terminal_ui(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    let fake = Fake::new("ok");
+    let (window, ws, _repo, _host) = open_issue(cx, true, &fake, "");
+    start_comment(cx, window, &ws, "draft");
+    key(cx, window, "alt-e");
+    assert!(panel(cx, &ws).read_with(cx, |p, _| p.is_open()));
+    assert!(g::is_bold(cx, window, "write-ai-label"));
+}

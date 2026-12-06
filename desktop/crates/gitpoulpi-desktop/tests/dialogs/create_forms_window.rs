@@ -355,13 +355,13 @@ fn with_two_providers_the_form_has_tabs_and_switching_one_forgets_the_other_ones
     let (window, _ws) = open_with(cx, &repo, &host, true, vec![profile(), github()]);
     run(cx, window, "palette.hosting_create_pull_request");
     let f = form(cx);
-    // The provider choice comes first, on the tab of the repository's own provider.
+    // The provider tabs come first (the terminal UI's row), on the tab of the repository's own provider.
     assert_eq!(f.read_with(cx, |f, _| f.spec().fields.len()), 8);
     assert_eq!(f.read_with(cx, |f, cx| f.values(cx).choice(0)), 0);
     pick(cx, window, 0, &[0]);
     assert!(chips(cx).join(" ").contains("kai"));
     // The other tab: its own repositories (none chosen yet) and no pickers' memory.
-    click(cx, window, "form-choice-0-1");
+    click(cx, window, "form-tab-row-1");
     wait_until(cx, "the other tab", |cx| {
         form(cx).read_with(cx, |f, cx| f.values(cx).choice(0) == 1)
     });
@@ -376,7 +376,7 @@ fn with_two_providers_the_form_has_tabs_and_switching_one_forgets_the_other_ones
         "the choices of the other provider are forgotten"
     );
     // Back to the first: the repository of the remote returns.
-    click(cx, window, "form-choice-0-0");
+    click(cx, window, "form-tab-row-0");
     wait_until(cx, "the first tab", |cx| {
         form(cx).read_with(cx, |f, cx| f.values(cx).texts[1] == "g/p")
     });

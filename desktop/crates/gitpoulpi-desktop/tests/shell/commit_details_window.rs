@@ -297,9 +297,9 @@ fn every_changed_files_key_does_what_the_terminal_ui_does(cx: &mut TestAppContex
                 )
             }
             Want::Tree(_) => Want::Tree(ws.read_with(cx, |ws, cx| ws.right.read(cx).is_tree())),
-            Want::Folded(_) => Want::Folded(
-                ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_folded_count()) > 0,
-            ),
+            Want::Folded(_) => {
+                Want::Folded(ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_folded_count()) > 0)
+            }
             Want::All(_) => Want::All(ws.read_with(cx, |ws, cx| ws.right.read(cx).view_all_on())),
         };
         assert_eq!(got, want, "step {i}: `{k}`");

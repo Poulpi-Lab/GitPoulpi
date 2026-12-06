@@ -216,8 +216,12 @@ impl SettingsView {
     /// The profile of the account card on show (the terminal UI's selected chip of the product).
     fn only_profile(&self, cx: &Context<Self>) -> Option<String> {
         let facts = &self.extras.integrations;
-        rows::focus_profile(PrefsStore::get(cx).common(), facts, rows::selected_kind(facts))
-            .map(|p| p.id.clone())
+        rows::focus_profile(
+            PrefsStore::get(cx).common(),
+            facts,
+            rows::selected_kind(facts),
+        )
+        .map(|p| p.id.clone())
     }
 
     /// A button of a profile line or of an Add row (`key` names which).

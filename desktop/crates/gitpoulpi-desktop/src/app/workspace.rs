@@ -748,7 +748,11 @@ impl Workspace {
 
     /// Enter or `l` in the Log on a commit: the keyboard goes into its changed files (the terminal UI's
     /// "Enter to browse"). `false` when the commit has none (or the WIP row is selected).
-    pub(crate) fn browse_commit_files(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn browse_commit_files(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
         if !self.right.update(cx, |r, cx| r.browse_files(cx)) {
             return false;
         }

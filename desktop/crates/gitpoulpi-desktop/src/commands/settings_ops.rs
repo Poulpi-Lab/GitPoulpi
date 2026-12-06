@@ -128,10 +128,11 @@ pub fn run(op: SettingsOp, window: &mut Window, cx: &mut App) {
         SettingsOp::Integration(op) => {
             // Already on the page (its own keys): the product and profile on show stay, as the terminal
             // UI's keys act on them; from elsewhere the page opens on the first connected profile.
-            let view = match settings::current(cx).filter(|v| v.read(cx).page() == Page::Integrations) {
-                Some(view) => view,
-                None => settings::open_integrations(None, false, window, cx),
-            };
+            let view =
+                match settings::current(cx).filter(|v| v.read(cx).page() == Page::Integrations) {
+                    Some(view) => view,
+                    None => settings::open_integrations(None, false, window, cx),
+                };
             view.update(cx, |v, cx| v.integration_op(op, window, cx));
         }
         SettingsOp::ManageProfile => {

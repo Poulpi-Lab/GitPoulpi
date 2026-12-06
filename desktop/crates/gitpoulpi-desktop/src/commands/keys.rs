@@ -591,9 +591,8 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         && matches!(chord.key, Key::Enter | Key::Char('l'))
         && km.action_exact(Ctx::Log, chord).is_none()
         && km.action_exact(Ctx::Global, chord).is_none()
-        && crate::app::workspace_of(cx).is_some_and(|ws| {
-            ws.update(cx, |ws, cx| ws.browse_commit_files(window, cx))
-        })
+        && crate::app::workspace_of(cx)
+            .is_some_and(|ws| ws.update(cx, |ws, cx| ws.browse_commit_files(window, cx)))
     {
         cx.stop_propagation();
         return;

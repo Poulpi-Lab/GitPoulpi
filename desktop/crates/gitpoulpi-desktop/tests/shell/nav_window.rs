@@ -57,6 +57,16 @@ fn ctrl_n_u_opens_the_update_panel_and_its_palette_twin_reuses_it(cx: &mut TestA
     assert!(acts
         .iter()
         .any(|(a, _)| *a == gitpoulpi_desktop::updates::model::Act::Close));
+    // The terminal UI's buttons name no key (its hint line does): no `[u]` chip on any of them.
+    // Falsified: with `act.key()` back on the buttons, Close shows its key.
+    crate::gesture_common::settle(cx, window);
+    for (a, _) in &acts {
+        let sel = format!("chip-key-{}", a.key());
+        assert!(
+            !crate::gesture_common::drawn(cx, window, &sel),
+            "{a:?} shows its key"
+        );
+    }
     run(cx, window, "nav_prefix.updates");
     assert!(dialog_open(cx, window));
     press(cx, window, "q");
@@ -129,7 +139,7 @@ fn dragging_the_message_border_resizes_the_block_and_keeps_its_height(cx: &mut T
     wait_until(cx, "the commit details", |cx| {
         ws.read_with(cx, |ws, cx| ws.right.read(cx).shows_commit())
     });
-    settle(cx, window);
+    crate::gesture_common::settle(cx, window);
     assert_eq!(rows(cx), 0, "automatic at first");
     let block = bounds(cx, window, "detail-message");
     let grip = bounds(cx, window, "detail-message-split").center();
@@ -143,7 +153,7 @@ fn dragging_the_message_border_resizes_the_block_and_keeps_its_height(cx: &mut T
         gitpoulpi_link::session_store::layout(&session).commit_message_rows,
         6
     );
-    settle(cx, window);
+    crate::gesture_common::settle(cx, window);
     let block = bounds(cx, window, "detail-message");
     assert!(
         (block.size.height.as_f32() - 6.0 * line).abs() < 1.5,

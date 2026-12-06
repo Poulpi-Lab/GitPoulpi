@@ -154,7 +154,8 @@ impl Render for UpdatePanel {
             chip(
                 ("update-act", act as usize),
                 label,
-                act.key(),
+                // The terminal UI's update buttons name no key (`updates/panel.rs`); the hint line does.
+                "",
                 true,
                 false,
                 &skin,

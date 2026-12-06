@@ -462,6 +462,16 @@ fn a_grouped_push_shows_each_remote_with_its_status_and_retry_offers_the_failed_
         "{texts:?}"
     );
     assert!(!group::footer_text(&run_state).is_empty());
+    // Retry is drawn without a `[r]`, as the terminal UI's.
+    assert!(crate::gesture_common::drawn(
+        cx,
+        window,
+        "group-retry-button"
+    ));
+    assert!(
+        !crate::gesture_common::drawn(cx, window, "chip-key-r"),
+        "Retry names no key"
+    );
     let backend = ws.read_with(cx, |ws, _| ws.backend().clone());
     assert!(group::retry(&backend), "a failed remote can be retried");
 }

@@ -112,13 +112,16 @@ pub const MESSAGE_MIN: f32 = 16.0 * CELL;
 pub const CHANGES_FLOOR: f32 = 6.0 * CELL;
 /// A text cell's two `px_2` paddings at 100 % (`panels::log::cell_text::CELL_PAD_REMS` on both sides).
 pub const CELL_PADDING: f32 = 16.0;
+/// The width of the ellipsis a cut cell ends with, at 100 %.
+pub const ELLIPSIS_ROOM: f32 = 16.0;
 
 /// What Message is reserved in a pane `available` wide (the terminal UI's `message_reservation`: 45 %,
-/// between 8 and 16 cells), less the padding the Author floor keeps ([`Col::floor`]): the floors and the
+/// between 8 and 16 cells), less the padding and ellipsis room the Author floor keeps ([`Col::floor`]): the floors and the
 /// reservation add up as the terminal UI's, so columns are given up at the same widths and the Graph keeps
 /// what it had.
 pub fn message_reservation(available: f32) -> f32 {
-    ((available * 0.45).clamp(MESSAGE_FLOOR, MESSAGE_MIN) - CELL_PADDING).max(MESSAGE_FLOOR)
+    ((available * 0.45).clamp(MESSAGE_FLOOR, MESSAGE_MIN) - CELL_PADDING - ELLIPSIS_ROOM)
+        .max(MESSAGE_FLOOR)
 }
 
 /// A column the automatic layout sizes: one of the five, or Changes (the Log's, fixed width).
@@ -150,15 +153,16 @@ const GROWTH_ORDER: [Slot; 6] = [
 
 impl Col {
     /// The floor of the automatic layout: the terminal UI's `min_width` in cells. The Author column also
-    /// keeps its cell's padding ([`CELL_PADDING`]): a terminal cell has none, so its 4 cells show 4 letters
-    /// of the name ("Dana"), where 40 px less the padding showed only an ellipsis.
+    /// keeps its cell's padding ([`CELL_PADDING`]) and the room of the ellipsis a cut name ends with
+    /// ([`ELLIPSIS_ROOM`]): a terminal cell has neither, so its cells show 4 letters of the name ("Dana"),
+    /// where 40 px less the padding showed only an ellipsis and 40 px plus it "Da...".
     pub const fn floor(self) -> f32 {
         let cells = match self {
             Col::Ref | Col::Date => 10.0,
             Col::Graph | Col::Author | Col::Sha => 4.0,
         };
         match self {
-            Col::Author => cells * CELL + CELL_PADDING,
+            Col::Author => cells * CELL + CELL_PADDING + ELLIPSIS_ROOM,
             _ => cells * CELL,
         }
     }
@@ -386,7 +390,7 @@ mod tests {
         assert_eq!(l.graph_w, Col::Graph.floor());
         assert_eq!(l.author_w, Col::Author.floor());
         assert!(
-            (l.message_w - (MESSAGE_MIN - CELL_PADDING)).abs() < 0.01,
+            (l.message_w - (MESSAGE_MIN - CELL_PADDING - ELLIPSIS_ROOM)).abs() < 0.01,
             "message {}",
             l.message_w
         );

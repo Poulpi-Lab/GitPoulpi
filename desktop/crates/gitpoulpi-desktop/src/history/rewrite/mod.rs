@@ -17,7 +17,9 @@
 //! The purge screen is `purge.rs`, the host's branch-protection how-to `howto.rs`, the Commits tab's blob diff
 //! drill-in `drill.rs`, extracting a folder into a new repository (its question and folder) `paths.rs`.
 //!
-//! What stayed in the terminal UI: the push screen and the script file load and save.
+//! The result's push list (push with leases, the note for collaborators, the commit map) is `push.rs`.
+//!
+//! What stayed in the terminal UI: the script file load and save.
 
 #[cfg(feature = "ai")]
 mod ai_rules;
@@ -29,6 +31,7 @@ mod menus;
 pub mod paths;
 mod preview_text;
 mod purge;
+pub mod push;
 pub mod question;
 mod render;
 mod render_analysis;
@@ -239,6 +242,8 @@ pub struct RewriteView {
     drill: Option<drill::Drill>,
     /// The extract question's answer and where the new repository goes.
     paths: paths::PathsState,
+    /// The result's push list, once an apply finished.
+    push: push::PushPanel,
     /// The host's branch protection and its how-to.
     host: HostState,
     /// Follows the cursor of the list of an analysis tab.
@@ -325,6 +330,7 @@ impl RewriteView {
             purge: None,
             drill: None,
             paths: paths::PathsState::default(),
+            push: push::PushPanel::default(),
             host: HostState::default(),
             list_scroll: gpui_kit::ScrollHandle::new(),
             pumping: false,
@@ -1089,6 +1095,8 @@ impl RewriteView {
 
     fn finish_apply(&mut self, outcome: RewriteOutcome, cx: &mut Context<Self>) {
         self.backend.with_link(|l| l.request_refresh());
+        let lfs = self.plan.as_ref().is_some_and(|p| p.counts.lfs_run);
+        self.push = push::PushPanel::of(&outcome, lfs);
         self.paths_applied(cx);
         cx.emit(RewriteEvent::Say(
             self.result_headline(outcome.commits_changed),
@@ -1311,6 +1319,9 @@ impl RewriteView {
             return true;
         }
         if self.preview_focused() && self.list_key(key, window, cx) {
+            return true;
+        }
+        if self.result_key(key, window, cx) {
             return true;
         }
         if self.keys_in_preview() && self.tab == Tab::Commits && self.commit_key(key, cx) {

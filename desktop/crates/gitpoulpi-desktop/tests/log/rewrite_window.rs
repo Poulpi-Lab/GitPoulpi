@@ -732,3 +732,49 @@ fn a_click_on_a_rule_field_types_into_it(cx: &mut TestAppContext) {
     assert_eq!(text.as_deref(), Some("a la"));
     assert!(!view(cx, &ws).read_with(cx, |v, _| v.add_menu_open()));
 }
+
+/// After an Apply that moved a pushed branch, the result lists it ticked as the terminal UI does; a press on
+/// its row unticks it (Push then says nothing is ticked), a press again ticks it, and "Push rewritten
+/// branches" sends it with its lease: the row says it was pushed and the remote has the new commit.
+#[gpui_kit::test]
+fn the_result_pushes_the_ticked_branches_back(cx: &mut TestAppContext) {
+    use gitpoulpi_core::domain::rewrite::PushRefStatus;
+    let (repo, remote) = pushed();
+    let (window, ws) = replace_one_with_uno(cx, &repo);
+    press(cx, window, "f5");
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    press(cx, window, "ctrl-s");
+    wait_until(cx, "the question", |cx| question_open(cx, &ws));
+    click_on(cx, window, "rewrite-answer-0");
+    wait_until(cx, "the result panel", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| matches!(v.run_state(), Run::Done(_)))
+    });
+    let picks = view(cx, &ws).read_with(cx, |v, _| v.push_panel().picks.clone());
+    assert_eq!(picks.len(), 1, "{picks:?}");
+    assert!(picks[0].ticked && picks[0].name == "refs/heads/feature");
+    assert!(bounds_of(cx, window, "rewrite-push-row-0").is_some());
+    click_on(cx, window, "rewrite-push-row-0");
+    assert!(!view(cx, &ws).read_with(cx, |v, _| v.push_panel().picks[0].ticked));
+    click_on(cx, window, "rewrite-push-send");
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.notice().map(|n| n.text.clone())),
+        Some(
+            gitpoulpi_i18n::msg::rewrite_push::NONE_TICKED
+                .get()
+                .to_string()
+        )
+    );
+    click_on(cx, window, "rewrite-push-row-0");
+    click_on(cx, window, "rewrite-push-send");
+    wait_until(cx, "the push's answer", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.push_panel().sent.is_some())
+    });
+    let sent = view(cx, &ws).read_with(cx, |v, _| v.push_panel().sent.clone().unwrap());
+    assert_eq!(sent.results.len(), 1);
+    assert_eq!(sent.results[0].status, PushRefStatus::Pushed);
+    assert!(bounds_of(cx, window, "rewrite-push-result-0").is_some());
+    let on_remote = repo.git_at(remote.path(), &["rev-parse", "feature"]);
+    assert_eq!(on_remote.trim(), oid_of_head(&repo).to_hex());
+}

@@ -681,35 +681,7 @@ impl RewriteView {
                             .text_color(skin.accent)
                             .child(self.result_headline(outcome.commits_changed)),
                     )
-                    .child(
-                        v_flex()
-                            .id("rewrite-done-moved")
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_y_scroll()
-                            .children(
-                                outcome
-                                    .moved
-                                    .iter()
-                                    .map(|m| div().text_sm().child(ref_line(m))),
-                            )
-                            // Nothing of it on a remote: nothing to push (the terminal UI lists the
-                            // refs to push there instead, a screen this window does not have).
-                            .when(
-                                !outcome
-                                    .moved
-                                    .iter()
-                                    .any(|m| matches!(m.pushed, PushState::OnRemote { .. })),
-                                |d| {
-                                    d.child(
-                                        div()
-                                            .text_sm()
-                                            .text_color(muted)
-                                            .child(msg::rewrite_note::PUSH_NOTHING.get()),
-                                    )
-                                },
-                            ),
-                    )
+                    .child(self.push_part(outcome, skin, cx))
                     .child(div().text_sm().text_color(muted).child(t::DONE_HINT.get()))
                     .child(
                         h_flex()

@@ -184,7 +184,7 @@ impl RightPanel {
                 })
         };
         // A press or a drag on the message (a selection, then `Ctrl+C`) leaves the keyboard where it was.
-        crate::util::select_text::keep_focus(div())
+        let message = crate::util::select_text::keep_focus(div())
             .debug_selector(|| "detail-message".to_string())
             .id("commit-message")
             // The one box of the message, as the terminal UI draws it: a single border on the pane's
@@ -210,7 +210,43 @@ impl RightPanel {
                     AmendScope::Description,
                     false,
                 ))
-            })
+            });
+        // The block's bottom border is a splitter: dragging it gives the message more or fewer rows (the
+        // terminal UI's `CommitMessageBoundary`), kept in the session's layout.
+        let bounds = self.message_bounds.clone();
+        let half = crate::util::splitter::GRIP / 2.0;
+        div()
+            .relative()
+            .flex_none()
+            .child(message)
+            .child(
+                gpui_kit::canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+            )
+            .child(
+                crate::util::splitter::grip(
+                    "detail-message-split",
+                    crate::util::splitter::Line::Horizontal,
+                    self.message_drag,
+                    None,
+                    skin,
+                )
+                .absolute()
+                .left(zpx(4.0))
+                .right(zpx(4.0))
+                .w_auto()
+                .bottom(-zpx(half))
+                .on_mouse_down(
+                    gpui_kit::MouseButton::Left,
+                    cx.listener(|this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.start_message_drag(cx);
+                    }),
+                ),
+            )
     }
 
     /// Up / Down walk the changed files, Enter opens the one under the cursor.

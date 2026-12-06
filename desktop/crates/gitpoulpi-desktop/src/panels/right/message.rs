@@ -51,6 +51,48 @@ impl RightPanel {
         msg::input::message_rows(u64::from(self.message_rows))
     }
 
+    /// A press on the message block's bottom border: the drag that resizes it begins (the terminal UI's
+    /// `CommitMessageBoundary`).
+    pub(super) fn start_message_drag(&mut self, cx: &mut Context<Self>) {
+        if matches!(self.mode, Mode::Commit(..)) {
+            self.message_drag = true;
+            cx.notify();
+        }
+    }
+
+    /// The pointer moved with the border held: the block ends where the pointer is, a row at a time, from
+    /// one row up to [`MAX_ROWS`] (the terminal UI's `row - top - 1` rows).
+    pub(super) fn drag_message(&mut self, y: gpui_kit::Pixels, cx: &mut Context<Self>) {
+        if !self.message_drag {
+            return;
+        }
+        let Some(b) = self.message_bounds.get() else {
+            return;
+        };
+        let rows = ((y - b.top()).as_f32() / crate::zoom::scale(LINE_PX)).round() as i32;
+        let rows = rows.clamp(1, i32::from(MAX_ROWS)) as u16;
+        if rows != self.message_rows {
+            self.message_rows = rows;
+            cx.notify();
+        }
+    }
+
+    /// The border was let go: the height is kept (the session's layout, as the terminal UI keeps it).
+    pub(super) fn end_message_drag(&mut self, cx: &mut Context<Self>) {
+        if std::mem::take(&mut self.message_drag) {
+            gitpoulpi_link::session_store::save_commit_message_rows(
+                self.backend.session(),
+                self.message_rows,
+            );
+            cx.notify();
+        }
+    }
+
+    /// Whether the message block's border is being dragged (tests).
+    pub fn is_dragging_message(&self) -> bool {
+        self.message_drag
+    }
+
     /// How far the message block is scrolled, in pixels (tests).
     pub fn message_scrolled(&self) -> f32 {
         -self.message_scroll.offset().y.as_f32()

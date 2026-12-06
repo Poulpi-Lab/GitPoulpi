@@ -142,13 +142,13 @@ fn shift_h_shows_the_whole_file_with_the_hunk_in_place_and_back(cx: &mut TestApp
     );
     // The hunk's header is still where `n` and `p` land.
     assert_eq!(pane.read_with(cx, |p, _| p.hunk_rows().len()), 1);
-    assert_eq!(notice(cx, &ws), "Diff: the whole file");
+    assert_eq!(notice(cx, &ws), msg::input::DIFF_WHOLE_FILE.get());
     // The palette's row does the same.
     run(cx, window, "palette.toggle_diff_hunks_only");
     wait_until(cx, "the hunks again", |cx| {
         pane.read_with(cx, |p, _| p.row_count()) == hunks
     });
-    assert_eq!(notice(cx, &ws), "Diff: only the hunks");
+    assert_eq!(notice(cx, &ws), msg::input::DIFF_HUNKS_ONLY.get());
 }
 
 #[gpui_kit::test]
@@ -189,7 +189,12 @@ fn shift_m_toggles_the_minimap_and_keeps_it(cx: &mut TestAppContext) {
     let before = on(cx);
     press(cx, window, "shift-m");
     assert_eq!(on(cx), !before);
-    assert_eq!(notice(cx, &ws), format!("ui.minimap = {}", !before));
+    let said = if before {
+        msg::diff_actions::MINIMAP_OFF
+    } else {
+        msg::diff_actions::MINIMAP_ON
+    };
+    assert_eq!(notice(cx, &ws), said.get(), "the terminal UI's words");
     // Drawn with it on: the strip paints and does not break the diff.
     frames(cx, window, 2);
     run(cx, window, "palette.toggle_minimap");
@@ -332,4 +337,36 @@ fn the_diff_scrolls_sideways_within_its_lines_and_stays_inside(cx: &mut TestAppC
         end > 64.0 && end < 1.0e7,
         "stops at the end of the lines: {end}"
     );
+}
+
+/// `m`, `w` and `s` in the diff say what they did on the status line, in the terminal UI's words (the
+/// desktop said nothing).
+#[gpui_kit::test]
+fn the_layout_wrap_and_whitespace_keys_say_what_they_did(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws, pane) = open_diff(cx, &repo, "notes.txt");
+    let split = pane.read_with(cx, |p, _| p.is_split());
+    press(cx, window, "m");
+    let said = if split {
+        msg::input::DIFF_LAYOUT_INLINE
+    } else {
+        msg::input::DIFF_LAYOUT_SPLIT
+    };
+    assert_eq!(notice(cx, &ws), said.get());
+    let wraps = pane.read_with(cx, |p, _| p.wraps());
+    press(cx, window, "w");
+    let said = if wraps {
+        msg::input::WORD_WRAP_OFF
+    } else {
+        msg::input::WORD_WRAP_ON
+    };
+    assert_eq!(notice(cx, &ws), said.get());
+    let shown = pane.read_with(cx, |p, _| p.shows_whitespace());
+    press(cx, window, "s");
+    let said = if shown {
+        msg::input::WHITESPACE_HIDDEN
+    } else {
+        msg::input::WHITESPACE_SHOWN
+    };
+    assert_eq!(notice(cx, &ws), said.get());
 }

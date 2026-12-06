@@ -282,3 +282,68 @@ fn the_dropdown_of_a_row_lists_the_commits_and_picking_one_gives_the_change_to_i
         "Esc closed the list, not the editor"
     );
 }
+
+/// The split editor's keys one by one, as the terminal UI's (`split.*`): `n` gives the row to a new commit,
+/// `Shift+K` / `Alt+Up` move that commit up and `Shift+J` / `Alt+Down` down (its changes go with it), `v`
+/// opens the hunk's lines and closes them, `Shift+R` starts over.
+#[gpui_kit::test]
+fn every_split_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
+    use gitpoulpi_app::split::SplitRow;
+    gitpoulpi_testkit::isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let lines: String = (1..=12).map(|i| format!("line {i}\n")).collect();
+    git_commit(&repo, "x.txt", &lines, "add x");
+    std::fs::write(repo.root().join("a.txt"), "a\n").unwrap();
+    let changed = lines.replace("line 2\n", "line two\n");
+    git_commit(&repo, "x.txt", &changed, "change x");
+    std::fs::write(repo.root().join("a.txt"), "a\n").unwrap();
+    git_commit(&repo, "a.txt", "a\n", "add a");
+    repo.git(&["reset", "-q", "--soft", "HEAD~2"]);
+    repo.git(&["commit", "-q", "-m", "both"]);
+    git_commit(&repo, "c.txt", "c\n", "other");
+    let (window, ws) = open_split(cx, &repo);
+    let view = split_view(cx, &ws);
+    let model = |cx: &mut TestAppContext| view.read_with(cx, |v, _| v.model().cloned().unwrap());
+    // The cursor on the last row (a file), then `n`: a third commit owns it.
+    let last = model(cx).rows().len() - 1;
+    for _ in 0..last {
+        press(cx, window, "down");
+    }
+    let row = model(cx).cursor_row().unwrap();
+    press(cx, window, "n");
+    assert_eq!(view.read_with(cx, |v, _| v.part_count()), 3);
+    let owner = |cx: &mut TestAppContext| format!("{:?}", model(cx).row_owner(row));
+    assert_eq!(owner(cx), "Part(2)");
+    for (key, want) in [
+        ("shift-k", "Part(1)"),
+        ("shift-j", "Part(2)"),
+        ("alt-up", "Part(1)"),
+        ("alt-down", "Part(2)"),
+    ] {
+        press(cx, window, key);
+        assert_eq!(owner(cx), want, "{key}");
+    }
+    // `v` on a hunk lists its lines; again, back to hunks.
+    for _ in 0..last {
+        press(cx, window, "up");
+    }
+    while !matches!(model(cx).cursor_row(), Some(SplitRow::Hunk(..))) {
+        press(cx, window, "down");
+    }
+    press(cx, window, "v");
+    assert!(model(cx).line_mode(), "v opens the hunk's lines");
+    press(cx, window, "v");
+    assert!(!model(cx).line_mode(), "v again closes them");
+    // From the commits pane `v` does nothing.
+    press(cx, window, "tab");
+    press(cx, window, "v");
+    assert!(!model(cx).line_mode(), "v belongs to the changes pane");
+    press(cx, window, "tab");
+    // `Shift+R` starts over: two commits again.
+    press(cx, window, "shift-r");
+    assert_eq!(view.read_with(cx, |v, _| v.part_count()), 2);
+}

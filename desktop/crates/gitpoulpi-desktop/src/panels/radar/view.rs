@@ -346,7 +346,7 @@ impl RadarView {
     }
 
     /// The `Ctrl+N` badge `spot` wears now, drawn on the part's first cell.
-    fn badge(&self, spot: NavSpot, skin: &Skin, cx: &App) -> Option<AnyElement> {
+    pub(super) fn badge(&self, spot: NavSpot, skin: &Skin, cx: &App) -> Option<AnyElement> {
         let c = self.badge_of(spot, cx)?;
         Some(crate::commands::nav_badges::chip(c, skin).into_any_element())
     }

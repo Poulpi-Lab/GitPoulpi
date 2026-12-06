@@ -580,6 +580,51 @@ fn an_explanation_opens_in_a_popup_that_copies(cx: &mut TestAppContext) {
     assert!(!dialog_open(cx, window), "Enter closes");
 }
 
+/// An explanation that cannot be made (only a new file, nothing tracked changed) says why in the popup, as
+/// the terminal UI's (`tick.rs`, `fill_popup(Err)`): `AI: there is nothing to explain` in the danger
+/// colour, no hint, and the status line stays empty. The request is started by its chord (`Ctrl+G w`).
+///
+/// Falsified: without the Explain arm in the failed outcome, no popup opens and the status line says "AI
+/// request failed: The AI request did not succeed." (red).
+#[gpui_kit::test]
+fn an_explanation_that_fails_says_why_in_the_popup(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&["explain_changes"]);
+    let fake = Fake::new("never asked");
+    use_client(&fake);
+    let repo = dirty();
+    std::fs::write(repo.root().join("a.txt"), "one\ntwo\n").unwrap();
+    std::fs::write(repo.root().join("b.txt"), "b\n").unwrap();
+    let (window, ws) = open_log(cx, &repo, 3);
+    press(cx, window, "ctrl-g w");
+    wait_question(cx);
+    let view = cx.update(|cx| dialogs::current(cx)).expect("the popup");
+    let (title, lines, hint, error, choices) = view.read_with(cx, |v, _| {
+        let s = v.spec();
+        (
+            s.title.clone(),
+            s.lines.clone(),
+            s.hint.clone(),
+            v.reader_error(),
+            s.choices.len(),
+        )
+    });
+    assert_eq!(title, "\u{2726} Explain working changes");
+    assert_eq!(
+        lines,
+        vec![msg::ai_ui::error_prefix(
+            msg::ai_ui::NOTHING_TO_EXPLAIN.get()
+        )]
+    );
+    assert!(hint.is_empty(), "no hint over a failure: {hint}");
+    assert!(error, "the reason in the danger colour");
+    assert_eq!(choices, 0);
+    assert!(fake.calls().is_empty(), "nothing was sent");
+    assert_eq!(notice(cx, &ws), "", "the status line stays empty");
+}
+
 #[gpui_kit::test]
 fn a_diff_over_the_limit_asks_and_send_truncated_cuts_it(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();

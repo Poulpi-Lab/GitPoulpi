@@ -1337,3 +1337,67 @@ fn ctrl_n_letters_the_radar_controls_and_a_letter_acts(cx: &mut TestAppContext) 
         .unwrap());
     assert!(view.read_with(cx, |v, cx| v.nav_badges(cx)).is_empty());
 }
+
+/// Ctrl+N over the review question badges the question's own controls, as the terminal UI's
+/// (`review_choice::nav_targets`): the two answer rows, Cancel and the "Remember" check box, `1` to `4`
+/// in that order, each drawn inside its control; a badge acts as the click on its control (`4` ticks the
+/// check box, `2` picks the API). Real keys on the window.
+///
+/// Falsified: with `nav_spots` returning nothing while the question is up (as before), no badge is drawn
+/// and `4` leaves the check box empty (red).
+#[gpui_kit::test]
+fn ctrl_n_over_the_review_question_badges_its_rows_cancel_and_check_box(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::panels::radar::NavSpot;
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    mark_account_rows(cx, &view);
+    select(cx, &view, "alpha !1");
+    press(cx, w, "e");
+    g::settle(cx, w);
+    assert!(g::drawn(cx, w, "radar-ask"));
+    press(cx, w, "ctrl-n");
+    g::settle(cx, w);
+    let badges = view.read_with(cx, |v, cx| v.nav_badges(cx));
+    assert_eq!(
+        badges,
+        vec![
+            ('1', NavSpot::Choice(0)),
+            ('2', NavSpot::Choice(1)),
+            ('3', NavSpot::Choice(2)),
+            ('4', NavSpot::Choice(3)),
+        ]
+    );
+    for (c, sel) in [
+        ('1', "radar-ask-row-0"),
+        ('2', "radar-ask-row-1"),
+        ('3', "radar-ask-cancel"),
+        ('4', "radar-ask-remember"),
+    ] {
+        let control = g::bounds(cx, w, sel);
+        let chip = g::bounds(cx, w, &format!("nav-badge-{c}"));
+        assert!(control.contains(&chip.center()), "{c} on {sel}");
+    }
+    press(cx, w, "4");
+    g::settle(cx, w);
+    assert!(g::drawn(cx, w, "radar-ask"), "the check box keeps it open");
+    press(cx, w, "ctrl-n");
+    press(cx, w, "2");
+    cx.run_until_parked();
+    assert!(!g::drawn(cx, w, "radar-ask"), "a pick closes it");
+    assert!(
+        view.read_with(cx, |v, _| v.review().is_some()),
+        "the API review is hosted in the Radar"
+    );
+    let mode = gitpoulpi_link::radar::account_fs::integration_in(&f.dir, "corp")
+        .unwrap()
+        .radar_options()
+        .review_mode;
+    assert_eq!(
+        mode,
+        gitpoulpi_config::RemoteReviewMode::Api,
+        "the badge ticked Remember"
+    );
+}

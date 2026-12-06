@@ -349,6 +349,12 @@ impl Workspace {
                     crate::hosting::pull_ai::generated(Err(why), window, cx);
                     return crate::commands::status::clear(cx);
                 }
+                // The terminal UI's explanation popup says why there is none, in the danger colour and
+                // with no hint, and the status line stays empty (`tick.rs`, `fill_popup(Err)`).
+                if let AiRequest::Explain(target) = &request {
+                    ai::apply::show_error(explain_title(target), &why, window, cx);
+                    return crate::commands::status::clear(cx);
+                }
                 if let AiRequest::WorktreeName { .. } = request {
                     super::worktree_form::ai_failed(&why, cx);
                     return crate::commands::status::clear(cx);
@@ -378,11 +384,7 @@ impl Workspace {
                 self.say(w::AI_WROTE_COMMIT.get(), cx);
             }
             (AiRequest::Explain(target), AiAnswer::Explanation(text)) => {
-                let title = match &target {
-                    ExplainTarget::Commit { short, .. } => msg::ai_ui::explain_commit_title(short),
-                    ExplainTarget::Wip => msg::ai_ui::EXPLAIN_WIP_TITLE.get().to_string(),
-                };
-                ai::apply::show_text(title, text, window, cx);
+                ai::apply::show_text(explain_title(&target), text, window, cx);
                 self.say(w::AI_EXPLANATION_READY.get(), cx);
             }
             (_, AiAnswer::StashMessage(text)) => {
@@ -475,5 +477,13 @@ impl Workspace {
                 cx,
             )
         });
+    }
+}
+
+/// The explanation popup's title: the commit's, or the working changes'.
+fn explain_title(target: &ExplainTarget) -> String {
+    match target {
+        ExplainTarget::Commit { short, .. } => msg::ai_ui::explain_commit_title(short),
+        ExplainTarget::Wip => msg::ai_ui::EXPLAIN_WIP_TITLE.get().to_string(),
     }
 }

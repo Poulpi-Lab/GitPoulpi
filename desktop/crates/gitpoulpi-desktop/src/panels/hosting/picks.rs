@@ -305,6 +305,12 @@ impl HostingSections {
                 self.ui.set_issues_source(profile, project.to_string());
                 msg::hosting_ui::issues_come_from(project)
             }
+        } else if let Some(project) = (!pulls).then(|| self.folder_source(value)).flatten() {
+            // A folder source (local Markdown) is its profile's folder: nothing to pick, as in the
+            // terminal UI.
+            self.ui.set_issues_source(value, project.clone());
+            self.ui.ensure_projects(value);
+            msg::hosting_ui::issues_come_from(&project)
         } else {
             let snap = self.ui.snapshot();
             let same = snap
@@ -329,6 +335,24 @@ impl HostingSections {
         };
         self.say(said, cx);
         self.kick(cx);
+    }
+
+    /// The project a folder profile's issues come from: the one this repository stored for it, else the
+    /// profile's folder. `None` when `profile_id` is not a folder profile.
+    fn folder_source(&self, profile_id: &str) -> Option<String> {
+        let folder = self
+            .ui
+            .profiles()
+            .into_iter()
+            .find(|i| i.id == profile_id && i.kind.capabilities().local_folder)
+            .map(|i| i.url)?;
+        let stored = self
+            .ui
+            .issues_source()
+            .filter(|s| s.integration == profile_id)
+            .map(|s| s.project.clone())
+            .unwrap_or_default();
+        Some(if stored.is_empty() { folder } else { stored })
     }
 
     // -- the repository ---------------------------------------------------------------------------------

@@ -3,7 +3,9 @@
 //! check boxes, the section headings on screen and the `[Turn on]` button each wear a character, in that
 //! order, from the same `assign_navigation_badges` the terminal uses. The key after the prefix presses the
 //! part: a text or list part takes the keyboard, a combobox opens, a button runs, a heading takes the
-//! selection.
+//! selection. While the review question is up, its own controls wear them instead (the terminal UI's
+//! `review_choice::nav_targets`): each answer row, Cancel and the "Remember" check box, a press being the
+//! same as a click.
 
 use gitpoulpi_app::palette::vocab::radar::{Act, RadarCommand};
 use gitpoulpi_app::prefix_hint::assign_navigation_badges;
@@ -12,7 +14,7 @@ use gpui_kit::{Context, Window};
 
 use super::RadarView;
 
-/// A part of the Radar a badge names (the terminal UI's `Spot`, the choice dialog's rows aside).
+/// A part of the Radar a badge names (the terminal UI's `Spot`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NavSpot {
     Filter,
@@ -27,6 +29,8 @@ pub enum NavSpot {
     /// The heading on row `ix` of the list.
     Heading(usize),
     TurnOn,
+    /// Control `n` of the review question, in its Tab order (the answer rows, Cancel, the check box).
+    Choice(usize),
 }
 
 /// What the last frame drew, as the badges need it: which parts are on screen.
@@ -44,11 +48,14 @@ pub struct Shown {
 }
 
 impl RadarView {
-    /// The parts `Ctrl+N` badges now, in the terminal's order. None while a conversation, a review or the
-    /// review question is up (the terminal badges the question's own controls, the pages nothing).
+    /// The parts `Ctrl+N` badges now, in the terminal's order. None while a conversation or a review is up;
+    /// the review question's own controls while it is.
     pub fn nav_spots(&self) -> Vec<NavSpot> {
-        if self.item().is_some() || self.review().is_some() || self.is_asking() {
+        if self.item().is_some() || self.review().is_some() {
             return Vec::new();
+        }
+        if let Some(asking) = &self.asking {
+            return (0..asking.slot_count()).map(NavSpot::Choice).collect();
         }
         let s = &self.shown;
         let mut out = vec![
@@ -113,6 +120,7 @@ impl RadarView {
             NavSpot::NotCloned => self.command(RadarCommand::NotCloned, window, cx),
             NavSpot::Drafts => self.command(RadarCommand::Drafts, window, cx),
             NavSpot::TurnOn => self.act(Act::TurnOn, window, cx),
+            NavSpot::Choice(n) => return self.ask_press(n, window, cx),
             NavSpot::Refresh => self.command(RadarCommand::Refresh, window, cx),
             NavSpot::Back => self.command(RadarCommand::Back, window, cx),
             // Lands the selection on the heading (folding stays on Space, Enter or a click).

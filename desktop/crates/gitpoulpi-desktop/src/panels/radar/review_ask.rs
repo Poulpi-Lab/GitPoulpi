@@ -12,6 +12,7 @@ use gpui_kit::{
 
 use super::acts::{ReviewAsk, ReviewWay};
 use super::columns::CELL_PX;
+use super::NavSpot;
 use crate::theme::Skin;
 use crate::zoom::zpx;
 
@@ -80,6 +81,11 @@ impl Asking {
         out.push(Slot::Cancel);
         out.push(Slot::Remember);
         out
+    }
+
+    /// How many controls the question has (its `Ctrl+N` badges).
+    pub fn slot_count(&self) -> usize {
+        self.slots().len()
     }
 
     fn step(&mut self, forward: bool) {
@@ -170,6 +176,25 @@ impl super::RadarView {
         self.ask_decided(decision, window, cx);
     }
 
+    /// The `Ctrl+N` badge of control `n` pressed: the same as a click on it.
+    pub(super) fn ask_press(
+        &mut self,
+        n: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(asking) = self.asking.as_mut() else {
+            return false;
+        };
+        let Some(slot) = asking.slots().get(n).copied() else {
+            return false;
+        };
+        asking.focus = slot;
+        let decision = asking.activate(slot);
+        self.ask_decided(decision, window, cx);
+        true
+    }
+
     /// Carries out what the dialog decided.
     pub(super) fn ask_decided(
         &mut self,
@@ -232,10 +257,13 @@ impl super::RadarView {
                         d.bg(sel).font_weight(gpui_kit::FontWeight::BOLD)
                     })
                     .hover(move |d| d.bg(hover))
-                    .child(SharedString::from(format!(
-                        "{}  {}",
-                        key_of(way),
-                        label_of(way)
+                    .child(SharedString::from(format!("{}  ", key_of(way))))
+                    // The badge sits on the gap after the letter, so it does not hide the letter that picks
+                    // the row (the terminal UI's `nav_targets`).
+                    .child(div().relative().child(label_of(way)).children(self.badge(
+                        NavSpot::Choice(i),
+                        skin,
+                        cx,
                     )))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         let d = match this.asking.as_mut() {
@@ -250,6 +278,7 @@ impl super::RadarView {
             );
         }
         let remember = asking.remember;
+        let rows_n = asking.options.len();
         let cancel_focus = asking.focus == Slot::Cancel;
         let check_focus = asking.focus == Slot::Remember;
         let buttons = gpui_kit::component::h_flex()
@@ -268,7 +297,9 @@ impl super::RadarView {
                     .cursor_pointer()
                     .when(cancel_focus, move |d| d.border_1().border_color(accent))
                     .hover(move |d| d.bg(btn_hover))
+                    .relative()
                     .child(msg::radar::CHOICE_CANCEL.get())
+                    .children(self.badge(NavSpot::Choice(rows_n), skin, cx))
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.ask_decided(Decision::Cancel, window, cx)
                     })),
@@ -283,6 +314,8 @@ impl super::RadarView {
                     .cursor_pointer()
                     .text_color(text)
                     .when(check_focus, move |d| d.text_color(accent))
+                    .relative()
+                    .children(self.badge(NavSpot::Choice(rows_n + 1), skin, cx))
                     .child(SharedString::from(format!(
                         "{} {}",
                         if remember { "[x]" } else { "[ ]" },

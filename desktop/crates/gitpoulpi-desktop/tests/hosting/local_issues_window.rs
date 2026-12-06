@@ -440,3 +440,69 @@ fn a_relative_notes_folder_is_read_against_the_repository_in_the_new_issue_form(
         host.calls().contains(&asked)
     });
 }
+
+// -- picking the provider -------------------------------------------------------------------------------------------
+
+/// Picking a notes profile in the ISSUES provider list links its folder at once, as the terminal UI's
+/// picker (`hosting_ui/picker.rs`, "a folder source is its profile's folder: nothing to pick"): no
+/// "Select repository..." step, the status line says where the issues come from.
+///
+/// Falsified: with `apply_provider` treating a folder profile as a host profile, the source is stored
+/// with no project and the status line asks to pick a repository (red).
+#[gpui_kit::test]
+fn picking_a_notes_profile_links_its_folder_without_a_repository_step(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg;
+    let repo = repo();
+    let host = Host::new();
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("notes").to_string_lossy().into_owned();
+    let mut notes = notes();
+    notes.url = folder.clone();
+    let (window, ws) = open_with(cx, &repo, &host, false, vec![profile(), notes]);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    for _ in 0..3 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let field = v
+        .debug_bounds("hosting-field-1-1")
+        .expect("the ISSUES provider field");
+    v.simulate_click(field.center(), gpui_kit::Modifiers::default());
+    v.run_until_parked();
+    let combo = hosting(cx, &ws)
+        .read_with(cx, |h, _| h.combo().cloned())
+        .expect("the provider list");
+    let at = combo
+        .read_with(cx, |c, _| {
+            c.rows().iter().position(|r| r.label.contains("notes"))
+        })
+        .expect("the notes profile is listed");
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    for _ in 0..3 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let row = v
+        .debug_bounds(Box::leak(
+            format!("hosting-combo-row-{at}").into_boxed_str(),
+        ))
+        .expect("the notes row is drawn");
+    v.simulate_click(row.center(), gpui_kit::Modifiers::default());
+    v.run_until_parked();
+    let stored = gitpoulpi_session::RepoState::load(
+        &gitpoulpi_link::repo_state_path::repo_state_path(repo.root()),
+    )
+    .ok()
+    .and_then(|s| s.issues_source);
+    assert_eq!(
+        stored.map(|s| (s.integration, s.project)),
+        Some(("notes".to_string(), folder.clone()))
+    );
+    let said = cx.update(|cx| {
+        gitpoulpi_desktop::commands::status::notice(cx)
+            .map(|n| n.text)
+            .unwrap_or_default()
+    });
+    assert_ne!(said, msg::hosting_ui::ISSUES_PICK_REPO.get());
+    assert_eq!(said, msg::hosting_ui::issues_come_from(&folder));
+}

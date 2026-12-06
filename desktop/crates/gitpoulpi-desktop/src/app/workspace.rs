@@ -224,6 +224,8 @@ pub struct Workspace {
     pub(super) _auto_fetch: Option<Task<()>>,
     /// The window this workspace is shown in: where the link's questions (the sensitive-files one) go.
     pub(super) window: AnyWindowHandle,
+    /// Watches the request list to reopen the review the tab was left on (`review.rs`).
+    pub(super) _review_resume: Option<Subscription>,
     _save_window: Option<Task<()>>,
     _subs: Vec<Subscription>,
     /// The tab is the one on screen. An inactive tab keeps its state but does no work: the link's news is
@@ -579,6 +581,7 @@ impl Workspace {
             _stale_message: None,
             _auto_fetch: None,
             window: window.window_handle(),
+            _review_resume: None,
             _save_window: None,
             _subs: subs,
             active: true,
@@ -590,6 +593,7 @@ impl Workspace {
         this.ask_flow_report(cx);
         this.fetch_on_open(cx);
         this.start_auto_fetch(cx);
+        this.start_review_resume(cx);
         this
     }
 

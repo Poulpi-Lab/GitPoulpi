@@ -47,6 +47,9 @@ impl Workspace {
             },
         );
         let focus = view.read(cx).focus_handle(cx);
+        // The review is in progress: the repository's marker says so until it is closed or submitted, and
+        // follows its place while it is open (`panels::review::resume`).
+        view.read(cx).save_resume_mark(cx);
         self.item = None;
         self.review = Some((view, sub));
         self.center = Center::Review;
@@ -74,7 +77,9 @@ impl Workspace {
 
     /// Closes the review and goes back to the Log.
     pub fn close_review(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.review.take().is_some() {
+        if let Some((view, _)) = self.review.take() {
+            // Closed by the reviewer: nothing to reopen.
+            view.read(cx).forget_resume();
             // A review reached from the board leads back to the board.
             if let Some((board, _)) = &self.board {
                 self.center = Center::Board;
@@ -117,5 +122,77 @@ impl Workspace {
             }
             None => self.say(msg::review_view::WHY_NO_VIEW.get(), cx),
         }
+    }
+}
+
+impl Workspace {
+    /// The window shows the repository: the review its tab was left on reopens once the request list knows
+    /// the request (the terminal UI's `review_resume_tick`), and its page and file come back once it is read.
+    /// A request merged, closed or unlinked meanwhile leaves no broken view, only a status line. The wait is
+    /// given up after `review_resume::WAIT` (the marker stays for the next start), or when the reviewer opens
+    /// something else first.
+    pub(super) fn start_review_resume(&mut self, cx: &mut Context<Self>) {
+        let root = self.backend.repo_root();
+        let Some(mark) = gitpoulpi_link::review_resume::repo_mark(&root) else {
+            return;
+        };
+        let since = std::time::Instant::now();
+        // Each time the sidebar's request list changes (read from the host, refreshed), one more look.
+        let hosting = self.refs.read(cx).hosting().clone();
+        self._review_resume = Some(cx.observe(&hosting, move |ws, _, cx| {
+            if ws._review_resume.is_some() && ws.review_resume_step(&mark, since, cx) {
+                ws._review_resume = None;
+            }
+        }));
+    }
+
+    /// One look at the request list for the saved review; `true` when the wait is over.
+    fn review_resume_step(
+        &mut self,
+        mark: &gitpoulpi_session::ReviewResume,
+        since: std::time::Instant,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if self.review.is_some()
+            || self.center != Center::Log
+            || since.elapsed() > gitpoulpi_link::review_resume::WAIT
+        {
+            return true;
+        }
+        let hosting = self.refs.read(cx).hosting().clone();
+        let (target, ready) = {
+            let ui = hosting.read(cx).ui();
+            let target = ui.review_target(mark.number);
+            let ready = target.is_some() || (ui.linked_snapshot().is_some() && !ui.busy());
+            (target, ready)
+        };
+        if !ready {
+            return false;
+        }
+        let target =
+            target.filter(|t| t.project == mark.project && t.integration.id == mark.integration);
+        let Some(target) = target else {
+            // Merged, closed or unlinked meanwhile: no broken view.
+            gitpoulpi_link::review_resume::clear_repo_mark(&self.backend.repo_root());
+            self.say(
+                msg::review_view::resume_gone(format!("{} {}", mark.label, mark.title)),
+                cx,
+            );
+            return true;
+        };
+        let pos = mark.pos.clone();
+        let me = cx.entity().downgrade();
+        let window = self.window;
+        cx.defer(move |cx| {
+            let _ = window.update(cx, |_, window, cx| {
+                let _ = me.update(cx, |ws, cx| {
+                    ws.open_review(target, window, cx);
+                    if let Some((view, _)) = &ws.review {
+                        view.update(cx, |v, cx| v.restore_position(pos, cx));
+                    }
+                });
+            });
+        });
+        true
     }
 }

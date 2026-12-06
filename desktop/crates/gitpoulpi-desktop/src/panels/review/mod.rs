@@ -33,6 +33,7 @@ pub mod options;
 mod overview;
 mod patchset;
 mod render;
+mod resume;
 pub mod worker;
 
 use std::collections::HashSet;
@@ -260,6 +261,16 @@ pub struct ReviewView {
     goto: Option<gitpoulpi_app::palette::vocab::item::CodeRef>,
     /// Threads folded to their first line, by id.
     folded: HashSet<String>,
+    /// The review was submitted: nothing to come back to (`resume.rs`).
+    submitted: bool,
+    /// A reopened review's place, landed once the request is read (`resume.rs`).
+    resume: Option<gitpoulpi_session::ResumePos>,
+    /// The landed place had the keyboard in the diff: the next paint gives it back.
+    focus_diff_on_paint: bool,
+    /// The diff had the keyboard at the last paint (what the marker records).
+    diff_had_keys: std::cell::Cell<bool>,
+    /// The marker as last written.
+    last_mark: Option<gitpoulpi_session::ReviewResume>,
     /// The Files page's diff bar: the width it was last painted at, where its `⋯` was, and the list of the
     /// buttons it had no room for while it is open (the terminal UI's `BarMenu::overflow`).
     bar_width: std::rc::Rc<std::cell::Cell<f32>>,
@@ -443,6 +454,11 @@ impl ReviewView {
             shown: 0,
             goto: None,
             folded: HashSet::new(),
+            submitted: false,
+            resume: None,
+            focus_diff_on_paint: false,
+            diff_had_keys: std::cell::Cell::new(false),
+            last_mark: None,
             bar_width: Default::default(),
             bar_more_at: std::rc::Rc::new(std::cell::Cell::new(gpui_kit::Bounds::default())),
             bar_more: None,
@@ -490,7 +506,9 @@ impl ReviewView {
             match result {
                 Ok(loaded) => self.take_loaded(loaded, cx),
                 Err(why) => {
-                    if self.loaded.is_none() {
+                    if self.resume_failed(&why, cx) {
+                        // A reopened review that cannot be read again closes (`resume.rs`).
+                    } else if self.loaded.is_none() {
                         self.phase = Phase::Failed(why);
                     } else {
                         cx.emit(ReviewViewEvent::Say(
@@ -557,6 +575,7 @@ impl ReviewView {
         self.diff
             .update(cx, |d, cx| d.show(files, keep, DiffSource::Commit, cx));
         self.apply_goto(cx);
+        self.land_resume(cx);
     }
 
     /// Writes the draft where the terminal UI reads it too (an empty one removes the entry).

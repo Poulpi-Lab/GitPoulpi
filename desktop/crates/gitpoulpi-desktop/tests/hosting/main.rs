@@ -50,6 +50,7 @@ mod review_header_window;
 mod review_inline_notes_window;
 mod review_link_window;
 mod review_patchset_window;
+mod review_resume_window;
 mod review_window;
 mod text_select_activity_window;
 mod text_select_item_window;

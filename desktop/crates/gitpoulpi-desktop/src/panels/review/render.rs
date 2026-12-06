@@ -495,6 +495,7 @@ pub(super) fn verdict_label(event: ReviewEvent) -> &'static str {
 impl Render for ReviewView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
+        self.track_resume_focus(window, cx);
         // The Overview's keys are the conversation's: the keyboard goes to it there, and back to the review
         // on the other pages.
         let conv_focus = self.conversation.read(cx).focus_handle(cx);

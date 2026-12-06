@@ -199,6 +199,7 @@ impl ReviewView {
             }
             Done::Submitted(outcome) => {
                 // Sent: nothing to come back to. The comments are the host's now; read them again.
+                self.over();
                 self.draft.comments.clear();
                 self.ai.clear();
                 self.compose = None;
@@ -210,6 +211,7 @@ impl ReviewView {
                 self.say(msg::review_submitted(outcome.comments as u64), cx);
             }
             Done::ChangeSubmitted | Done::ChangeAbandoned => {
+                self.over();
                 let id = self.target.iid_label.clone();
                 self.say(
                     if matches!(done, Done::ChangeSubmitted) {

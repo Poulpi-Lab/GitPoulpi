@@ -530,9 +530,15 @@ impl RewriteView {
             v_flex()
                 .id("rewrite-mailmap-offer")
                 .gap_1()
-                .child(line(m::OFFER.get(), skin.text))
                 .child(
-                    div().child(
+                    div()
+                        .text_sm()
+                        .font_weight(gpui_kit::FontWeight::BOLD)
+                        .child(m::OFFER.get()),
+                )
+                // The button as wide as its label, as the terminal UI's.
+                .child(
+                    h_flex().child(
                         button(skin, "rewrite-mailmap-use", m::OFFER_BTN.get(), false)
                             .when(self.busy(), |d| d.opacity(0.5))
                             .on_click(cx.listener(|this, _, _, cx| this.use_mailmap_instead(cx))),

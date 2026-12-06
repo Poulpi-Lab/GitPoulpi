@@ -34,6 +34,22 @@ pub(super) struct DetailWidgets {
 }
 
 impl RewriteView {
+    /// Whether the rule's settings are the pane in focus (one of its fields has the keyboard, or a rule was
+    /// just picked): the Rule pane then has the accent frame, as the terminal UI's `Focus::Detail`.
+    pub fn detail_has_focus(&self, window: &Window, cx: &gpui_kit::App) -> bool {
+        use gpui_kit::Focusable as _;
+        if self.detail_focus && !self.keys_in_preview() {
+            return true;
+        }
+        self.widgets.as_ref().is_some_and(|w| {
+            w.items.iter().any(|item| match item {
+                Widget::Line(input) => input.read(cx).focus_handle(cx).is_focused(window),
+                Widget::Area(area) => area.read(cx).focus_handle(cx).is_focused(window),
+                Widget::Other => false,
+            })
+        })
+    }
+
     /// Builds the widgets of the detail fields when the rule or its list of fields changed.
     pub(super) fn rebuild_widgets(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let ids: Vec<FieldId> = self.detail.fields.iter().map(|f| f.id).collect();
@@ -71,8 +87,14 @@ impl RewriteView {
                 ));
                 items.push(Widget::Area(area));
             } else {
+                // The field's hint stands in the empty field, as the terminal UI draws it
+                // (`rewrite_view/render.rs`, `paint_field`).
+                let hint = field.hint.map(|h| h.get().to_string());
                 let line = cx.new(|cx| {
                     let mut s = InputState::new(window, cx);
+                    if let Some(hint) = hint {
+                        s = s.placeholder(hint);
+                    }
                     s.set_value(text.clone(), window, cx);
                     s
                 });
@@ -110,16 +132,22 @@ impl RewriteView {
                 )
                 .into_any_element();
         }
-        // The terminal UI's rule editor: one row per field, its label at the left and its value at the right;
-        // a choice of more than two values is a dropdown, the field's hint is the label's tooltip.
+        // The terminal UI's rule editor: one row per field, its label at the left (in the danger colour while
+        // the field holds an error) and its value at the right; a choice of more than two values is a
+        // dropdown. The hint stands in an empty text field, right of a choice; a check box has no room for
+        // it, so there it is the label's tooltip.
         for (at, field) in self.detail.fields.iter().enumerate() {
-            let hint = field.hint.map(|h| h.get().to_string());
+            let hint = field
+                .hint
+                .filter(|_| matches!(field.value, FieldValue::Toggle(_)))
+                .map(|h| h.get().to_string());
             let label = div()
                 .id(("rewrite-field-label", at))
                 .w(gpui_kit::relative(0.45))
                 .flex_none()
                 .truncate()
                 .text_sm()
+                .when(field.error.is_some(), |d| d.text_color(skin.danger))
                 .child(SharedString::from(field.title().to_string()))
                 .when_some(hint, |d, hint| {
                     d.tooltip(move |window, cx| {
@@ -135,9 +163,21 @@ impl RewriteView {
                     Some(Widget::Area(area)) => Textarea::new(area).into_any_element(),
                     _ => div().into_any_element(),
                 },
-                FieldValue::Choice { options, index } if options.len() > 2 => {
-                    self.choice_dropdown(at, options, *index, skin, cx)
-                }
+                FieldValue::Choice { options, index } if options.len() > 2 => h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(self.choice_dropdown(at, options, *index, skin, cx))
+                    .when_some(field.hint, |d, hint| {
+                        d.child(
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .text_sm()
+                                .text_color(skin.muted)
+                                .child(hint.get()),
+                        )
+                    })
+                    .into_any_element(),
                 FieldValue::Choice { options, index } => {
                     let (accent, border, hover, sel) =
                         (skin.accent, skin.border, skin.hover, skin.selection);
@@ -212,6 +252,13 @@ impl RewriteView {
 
     /// Opens (or closes) the dropdown of choice field `field`, the option in force highlighted.
     pub(super) fn toggle_choice_menu(&mut self, field: usize, cx: &mut Context<Self>) {
+        if self.menu_just_closed("choice") {
+            return;
+        }
+        let others_open = self.choice_menu.is_none() && self.any_menu_open();
+        if others_open {
+            self.close_all_menus();
+        }
         self.choice_menu = match (
             self.choice_menu,
             self.detail.fields.get(field).map(|f| &f.value),
@@ -247,7 +294,7 @@ impl RewriteView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let open = self.choice_menu.filter(|(f, _)| *f == at).map(|(_, h)| h);
-        let (hover, sel) = (skin.hover, skin.selection);
+        let hover = skin.hover;
         let current = options
             .get(index)
             .map(|m| m.get().to_string())
@@ -273,41 +320,37 @@ impl RewriteView {
             )
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_choice_menu(at, cx)));
         let list = open.map(|highlight| {
-            let rows = options.iter().enumerate().map(|(k, m)| {
-                div()
-                    .id(("rewrite-dropdown-row", at * 16 + k))
+            let rows = options
+                .iter()
+                .enumerate()
+                .map(|(k, m)| {
+                    super::render::menu_row(
+                        ("rewrite-dropdown-row", at * 16 + k),
+                        m.get().to_string(),
+                        None,
+                        None,
+                        k == highlight,
+                        k == index,
+                        skin,
+                    )
                     .debug_selector(move || format!("rewrite-dropdown-{at}-{k}"))
-                    .px_2()
-                    .h(zpx(22.0))
-                    .flex()
-                    .items_center()
-                    .text_sm()
-                    .cursor_pointer()
-                    .hover(move |d| d.bg(hover))
-                    .when(k == highlight, move |d| d.bg(sel))
-                    .child(m.get().to_string())
                     .on_click(
                         cx.listener(move |this, _, window, cx| this.pick_choice(at, k, window, cx)),
                     )
-            });
-            gpui_kit::deferred(
-                gpui_kit::anchored()
-                    .snap_to_window_with_margin(zpx(8.0))
-                    .child(
-                        v_flex()
-                            .occlude()
-                            .min_w(zpx(180.0))
-                            .py_1()
-                            .bg(skin.bg)
-                            .border_1()
-                            .border_color(skin.border_focused)
-                            .rounded(zpx(3.0))
-                            .shadow_md()
-                            .children(rows),
-                    ),
-            )
-            .with_priority(2)
+                    .into_any_element()
+                })
+                .collect();
+            super::render::float_below(super::render::menu_list(
+                "rewrite-dropdown-menu",
+                rows,
+                skin,
+                cx,
+            ))
         });
-        v_flex().child(band).children(list).into_any_element()
+        v_flex()
+            .relative()
+            .child(band)
+            .children(list)
+            .into_any_element()
     }
 }

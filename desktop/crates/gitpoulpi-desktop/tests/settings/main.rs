@@ -27,6 +27,7 @@ mod meta_frame_window;
 mod meta_window;
 mod settings_ai_window;
 mod settings_audit_window;
+mod settings_blank_values_window;
 mod settings_close_guard_window;
 mod settings_effects_window;
 mod settings_every_row_window;

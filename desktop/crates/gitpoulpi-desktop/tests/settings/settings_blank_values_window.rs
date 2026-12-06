@@ -1,0 +1,129 @@
+//! What an empty typed row of Settings says, and the Workflow page's Hooks block, through the real window:
+//! "(not set)" stands over the empty field in the accent colour as the terminal UI draws every value
+//! (`crates/gitpoulpi-tui/src/preferences/field_layout.rs`), not as a grey placeholder; the line under the
+//! Hooks heading stays blank as the terminal UI's page shows it.
+
+use gitpoulpi_app::settings::{Control, Page};
+use gitpoulpi_config::ConfigPaths;
+use gitpoulpi_desktop::app::{self, Overrides, Workspace};
+use gitpoulpi_desktop::daemon::Backend;
+use gitpoulpi_desktop::settings::{self, SettingsView, Vis};
+use gitpoulpi_i18n::msg::settings_workflow as t;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
+
+fn on_view<R>(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    f: impl FnOnce(&mut SettingsView, &mut gpui_kit::Window, &mut gpui_kit::Context<SettingsView>) -> R,
+) -> R {
+    let v = cx
+        .update(|cx| settings::current(cx))
+        .expect("Settings is open");
+    let out = cx
+        .update_window(window, |_, w, cx| v.update(cx, |v, cx| f(v, w, cx)))
+        .unwrap();
+    cx.run_until_parked();
+    out
+}
+
+fn frames(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    for _ in 0..3 {
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(200));
+        cx.update_window(window, |_, w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+        .ok();
+        cx.run_until_parked();
+    }
+}
+
+fn bounds_of(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    sel: &'static str,
+) -> Option<gpui_kit::Bounds<gpui_kit::Pixels>> {
+    frames(cx, window);
+    gpui_kit::VisualTestContext::from_window(window, cx).debug_bounds(sel)
+}
+
+fn click_at(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    at: gpui_kit::Point<gpui_kit::Pixels>,
+) {
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let m = gpui_kit::Modifiers::default();
+    v.simulate_mouse_move(at, None, m);
+    v.simulate_event(gpui_kit::MouseDownEvent {
+        position: at,
+        modifiers: m,
+        button: gpui_kit::MouseButton::Left,
+        click_count: 1,
+        first_mouse: false,
+    });
+    v.simulate_event(gpui_kit::MouseUpEvent {
+        position: at,
+        modifiers: m,
+        button: gpui_kit::MouseButton::Left,
+        click_count: 1,
+    });
+    cx.run_until_parked();
+}
+
+#[gpui_kit::test]
+fn an_empty_field_says_not_set_over_it_and_the_hooks_line_stays_blank(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    let backend = Backend::start(repo.root()).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| app::init(cx, Some(paths.clone()), &Overrides::default()).unwrap());
+    let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
+        cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.run_until_parked();
+    cx.update_window(window, |_, w, cx| {
+        settings::open(Some(Page::Workflow), w, cx);
+    })
+    .unwrap();
+    frames(cx, window);
+    assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::Workflow);
+
+    // The Hooks heading is followed by a blank line, not the warning sentence.
+    let lines: Vec<String> = on_view(cx, window, |v, _, _| {
+        v.visible()
+            .iter()
+            .filter_map(|l| match l {
+                Vis::Item(p, i) => v.item(*p, *i).and_then(|it| match &it.row.control {
+                    Control::Info(text) => Some(text.clone()),
+                    _ => None,
+                }),
+                _ => None,
+            })
+            .collect()
+    });
+    assert!(
+        !lines.iter().any(|l| l == t::HOOKS_WARNING.get()),
+        "{lines:?}"
+    );
+
+    // The empty Issue title field: "(not set)" is drawn over it while it does not have the keyboard.
+    let blank = bounds_of(cx, window, "set-blank").expect("an empty field says (not set)");
+    // A click in the field gives it the keyboard: the words go, the caret is in an empty field.
+    click_at(cx, window, blank.center());
+    let after = bounds_of(cx, window, "set-blank");
+    assert_ne!(
+        after.map(|b| b.origin),
+        Some(blank.origin),
+        "the field that has the keyboard no longer says (not set)"
+    );
+}

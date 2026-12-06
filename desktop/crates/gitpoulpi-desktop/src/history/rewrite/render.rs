@@ -5,8 +5,6 @@
 
 use crate::check::Checkbox;
 use crate::zoom::zpx;
-use gitpoulpi_app::keymap::{self, Action as Bind};
-use gitpoulpi_app::palette::vocab::rewrite_view::RuleTemplate;
 use gitpoulpi_core::domain::rewrite::{PushState, RewriteWarning};
 use gitpoulpi_i18n::msg::{self, rewrite_view as t};
 use gitpoulpi_link::rewrite_rules::{RuleGroup, RuleTemplateKit as _, Validation};
@@ -19,8 +17,9 @@ use gpui_kit::{
     ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
+use super::preview_text::{ref_line, ref_short, row_text, time_text, warning_text};
 use super::scope::{self, ScopeKind};
-use super::{PlanState, RewriteEvent, RewriteView, Run, Tab};
+use super::{PlanState, RewriteEvent, RewriteView, Run, Tab, ROW_FILTERS};
 use crate::theme::Skin;
 
 pub(super) fn button(
@@ -50,19 +49,178 @@ pub(super) fn short(oid: &gitpoulpi_core::domain::Oid) -> String {
     oid.to_hex()[..7].to_string()
 }
 
+/// A dropdown field, "value ▾" (the terminal UI's `combo`): the input colour, the value and the arrow.
+pub(super) fn combo(
+    id: &'static str,
+    value: String,
+    open: bool,
+    skin: &Skin,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let hover = skin.hover;
+    h_flex()
+        .id(id)
+        .debug_selector(move || id.to_string())
+        .min_w(zpx(150.0))
+        .h(zpx(24.0))
+        .px_2()
+        .gap_2()
+        .items_center()
+        .rounded(zpx(3.0))
+        .bg(if open { skin.selection } else { skin.input_bg })
+        .cursor_pointer()
+        .hover(move |d| d.bg(hover))
+        .text_sm()
+        .child(div().flex_1().min_w_0().truncate().child(value))
+        .child(
+            div()
+                .flex_none()
+                .text_xs()
+                .text_color(skin.muted)
+                .child("\u{25BE}"),
+        )
+}
+
+/// A row of a dropdown list: the highlighted one in the selection colour, the one in force in the accent
+/// colour, a check box for a checklist row, a dim note after the label (the terminal UI's `PopupRow`, drawn
+/// by `paint_popup`).
+pub(super) fn menu_row(
+    id: impl Into<gpui_kit::ElementId>,
+    label: String,
+    note: Option<String>,
+    checked: Option<bool>,
+    highlighted: bool,
+    current: bool,
+    skin: &Skin,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let (hover, sel, muted, accent) = (skin.hover, skin.selection, skin.muted, skin.accent);
+    h_flex()
+        .id(id)
+        .px_2()
+        .gap_2()
+        .h(zpx(22.0))
+        .items_center()
+        .text_sm()
+        .cursor_pointer()
+        .hover(move |d| d.bg(hover))
+        .when(highlighted, move |d| d.bg(sel))
+        .when_some(checked, |d, on| {
+            d.child(div().flex_none().child(if on { "[x]" } else { "[ ]" }))
+        })
+        .child(
+            div()
+                .min_w_0()
+                .truncate()
+                .when(current, move |d| d.text_color(accent))
+                .child(label),
+        )
+        .when_some(note, move |d, note| {
+            d.child(div().flex_none().text_color(muted).child(note))
+        })
+}
+
+/// The frame of a dropdown list; a press outside it closes it (the terminal UI's popup shield).
+pub(super) fn menu_list(
+    id: &'static str,
+    rows: Vec<AnyElement>,
+    skin: &Skin,
+    cx: &mut Context<RewriteView>,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    v_flex()
+        .id(id)
+        .on_mouse_down_out(cx.listener(|this, _, _, cx| this.dismiss_menus(cx)))
+        .debug_selector(move || id.to_string())
+        .occlude()
+        .min_w(zpx(200.0))
+        .max_h(zpx(360.0))
+        .overflow_y_scroll()
+        .py_1()
+        .bg(skin.bg)
+        .border_1()
+        .border_color(skin.border_focused)
+        .rounded(zpx(3.0))
+        .shadow_md()
+        .children(rows)
+}
+
+/// A dropdown list under the control it belongs to: put it right after the control in a column. The list
+/// hangs from the column's bottom edge (an anchored element alone would sit at the column's top).
+pub(super) fn float_below(list: impl IntoElement) -> AnyElement {
+    div()
+        .absolute()
+        .top_full()
+        .left_0()
+        .child(
+            gpui_kit::deferred(
+                gpui_kit::anchored()
+                    .snap_to_window_with_margin(zpx(8.0))
+                    .child(list),
+            )
+            .with_priority(2),
+        )
+        .into_any_element()
+}
+
+/// A dropdown list above the control it belongs to (Save and Load, at the bottom right): put it in the
+/// control's column. The list stands on the column's top edge, its right edge on the control's, so it stays
+/// over the workbench as the terminal UI keeps it inside the panel.
+pub(super) fn float_above(list: impl IntoElement) -> AnyElement {
+    div()
+        .absolute()
+        .top_0()
+        .right_0()
+        .child(
+            gpui_kit::deferred(
+                gpui_kit::anchored()
+                    .anchor(gpui_kit::Anchor::BottomRight)
+                    .snap_to_window_with_margin(zpx(8.0))
+                    .child(list),
+            )
+            .with_priority(2),
+        )
+        .into_any_element()
+}
+
+/// A framed pane with its title on the top edge (the terminal UI's `pane`), the accent frame while it has
+/// the keys.
+pub(super) fn pane(
+    id: &'static str,
+    title: String,
+    focused: bool,
+    skin: &Skin,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    v_flex()
+        .id(id)
+        .debug_selector(move || id.to_string())
+        .min_h_0()
+        .gap_1()
+        .px_2()
+        .pb_1()
+        .border_1()
+        .rounded(zpx(3.0))
+        .border_color(if focused {
+            skin.border_focused
+        } else {
+            skin.border
+        })
+        .child(
+            div()
+                .pt_1()
+                .text_sm()
+                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                .text_color(if focused { skin.accent } else { skin.text })
+                .child(title),
+        )
+}
+
 impl RewriteView {
-    fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let kinds = scope::kinds_offered(&self.scope_ctx, &self.recipe);
-        let current = self.scope_kind();
-        let since_on = scope::since(&self.recipe).is_some();
-        let (accent, border, hover, sel) = (skin.accent, skin.border, skin.hover, skin.selection);
+    /// The frame's title row: "Rewrite history" and the close cross (the terminal UI draws both on the panel's
+    /// top border).
+    fn title_row(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         h_flex()
             .gap_2()
             .items_center()
-            .flex_wrap()
-            .p_2()
-            .border_b_1()
-            .border_color(skin.border)
+            .px_2()
+            .pt_1()
             .child(
                 div()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
@@ -81,31 +239,107 @@ impl RewriteView {
                         )),
                 )
             })
-            .child(div().w(zpx(200.0)).child(Input::new(&self.name)))
+            .child(div().flex_1())
+            .child(
+                crate::panels::editor::view::close_cross("rewrite-close", skin)
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(RewriteEvent::Close))),
+            )
+            .into_any_element()
+    }
+
+    /// The scope bar (the terminal UI's `paint_scope_bar`): "Scope", the kind's dropdown, "Choose..." for a
+    /// refs scope, "Only commits after X" when the Log named one, "Tags", and the plan's counts.
+    fn scope_row(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let current = self.scope_kind();
+        let since_on = scope::since(&self.recipe).is_some();
+        let kind_label = current
+            .map(|k| k.label().get().to_string())
+            .unwrap_or_default();
+        let scope_list = self.scope_menu.map(|at| {
+            let rows = self
+                .scope_kinds()
+                .into_iter()
+                .enumerate()
+                .map(|(ix, k)| {
+                    menu_row(
+                        ("rewrite-scope-kind", ix),
+                        k.label().get().to_string(),
+                        None,
+                        None,
+                        ix == at,
+                        Some(k) == current,
+                        skin,
+                    )
+                    .debug_selector(move || format!("rewrite-scope-kind-{ix}"))
+                    .on_click(cx.listener(move |this, _, _, cx| this.pick_scope(ix, cx)))
+                    .into_any_element()
+                })
+                .collect();
+            float_below(menu_list("rewrite-scope-menu", rows, skin, cx))
+        });
+        let refs_list = self.refs_menu.map(|at| {
+            let rows = self
+                .ref_choices()
+                .into_iter()
+                .enumerate()
+                .map(|(ix, c)| {
+                    menu_row(
+                        ("rewrite-ref-choice", ix),
+                        c.name,
+                        None,
+                        Some(c.checked),
+                        ix == at,
+                        false,
+                        skin,
+                    )
+                    .debug_selector(move || format!("rewrite-ref-choice-{ix}"))
+                    .on_click(cx.listener(move |this, _, _, cx| this.pick_ref(ix, cx)))
+                    .into_any_element()
+                })
+                .collect();
+            float_below(menu_list("rewrite-refs-menu", rows, skin, cx))
+        });
+        let counts = self.plan.as_ref().map(|plan| {
+            let c = scope::counts(plan);
+            format!(
+                "\u{b7} {}, {}, {}",
+                t::counts_branches(u64::from(c.branches)),
+                t::counts_tags(u64::from(c.tags)),
+                t::counts_commits(c.commits)
+            )
+        });
+        h_flex()
+            .id("rewrite-scope-row")
+            .gap_2()
+            .items_center()
+            .px_2()
             .child(
                 div()
-                    .text_xs()
-                    .text_color(skin.muted)
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .text_sm()
                     .child(t::SCOPE_LABEL.get()),
             )
-            .children(kinds.into_iter().map(|k| {
-                let on = current == Some(k);
-                div()
-                    .id(("rewrite-scope", k as usize))
-                    .px_2()
-                    .h(zpx(24.0))
-                    .flex()
-                    .items_center()
-                    .rounded(zpx(3.0))
-                    .border_1()
-                    .border_color(if on { accent } else { border })
-                    .text_xs()
-                    .cursor_pointer()
-                    .hover(move |d| d.bg(hover))
-                    .when(on, move |d| d.bg(sel))
-                    .child(k.label().get().to_string())
-                    .on_click(cx.listener(move |this, _, _, cx| this.set_scope_kind(k, cx)))
-            }))
+            .child(
+                v_flex()
+                    .relative()
+                    .child(
+                        combo("rewrite-scope", kind_label, self.scope_menu.is_some(), skin)
+                            .on_click(cx.listener(|this, _, _, cx| this.toggle_scope_menu(cx))),
+                    )
+                    .children(scope_list),
+            )
+            .when(current == Some(ScopeKind::Refs), |d| {
+                d.child(
+                    v_flex()
+                        .relative()
+                        .child(
+                            button(skin, "rewrite-choose-refs", t::CHOOSE_REFS.get(), false)
+                                .debug_selector(|| "rewrite-choose-refs".into())
+                                .on_click(cx.listener(|this, _, _, cx| this.toggle_refs_menu(cx))),
+                        )
+                        .children(refs_list),
+                )
+            })
             .when(
                 current == Some(ScopeKind::CurrentBranch) && self.scope_ctx.since.is_some(),
                 |d| {
@@ -128,61 +362,22 @@ impl RewriteView {
                     .checked(self.recipe.scope_options.include_tags)
                     .on_click(cx.listener(|this, _, _, cx| this.toggle_tags(cx))),
             )
-            .child(div().flex_1())
-            .child(
-                v_flex()
-                    .child(
-                        button(
-                            skin,
-                            "rewrite-add",
-                            format!("{} \u{25BE}", t::ADD_RULE.get().trim()),
-                            false,
-                        )
-                        .debug_selector(|| "rewrite-add".into())
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            if this.add_menu_open() {
-                                this.close_menus(cx)
-                            } else {
-                                this.open_add_menu(cx)
-                            }
-                        })),
-                    )
-                    .children(self.add_menu.map(|at| self.add_menu_panel(at, skin, cx))),
-            )
-            .when(self.ai_rules_offered(), |d| {
+            .when_some(counts, |d, text| {
                 d.child(
-                    button(
-                        skin,
-                        "rewrite-ai-rules",
-                        msg::desktop::AI_RULES_BUTTON.get(),
-                        false,
-                    )
-                    .on_click(cx.listener(|this, _, window, cx| this.open_ai_rules(window, cx))),
+                    div()
+                        .min_w_0()
+                        .truncate()
+                        .text_sm()
+                        .text_color(skin.muted)
+                        .child(text),
                 )
             })
-            .child(
-                button(skin, "rewrite-load", t::BTN_LOAD.get(), false)
-                    .on_click(cx.listener(|this, _, _, cx| this.open_load(cx))),
-            )
-            .child(
-                button(skin, "rewrite-save-shared", t::SAVE_SHARED.get(), false)
-                    .on_click(cx.listener(|this, _, _, cx| this.save(RecipePlace::Shared, cx))),
-            )
-            .child(
-                button(skin, "rewrite-save-mine", t::SAVE_MINE.get(), false)
-                    .on_click(cx.listener(|this, _, _, cx| this.save(RecipePlace::Mine, cx))),
-            )
-            .child(
-                button(skin, "rewrite-close", "\u{00D7}", false)
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(RewriteEvent::Close))),
-            )
             .into_any_element()
     }
 
-    /// The Add menu: every kind, grouped, the highlighted one by the arrows.
-    /// The Add menu: the terminal UI's dropdown under "+ Add rule", a heading per group (Authors, Dates,
-    /// Messages...) and its templates under it, the highlighted one in the selection colour; it floats over
-    /// the panes instead of pushing them down, and scrolls past its height.
+    /// The Add menu: the terminal UI's dropdown under "+ Add rule", the templates with their group headings,
+    /// the highlighted one in the selection colour; it floats over the panes instead of pushing them down,
+    /// and scrolls past its height.
     fn add_menu_panel(&self, at: usize, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let (accent, hover, sel) = (skin.accent, skin.hover, skin.selection);
         let order = super::add_menu_order();
@@ -199,132 +394,77 @@ impl RewriteView {
             .rounded(zpx(3.0))
             .shadow_md()
             .text_sm();
-        for group in RuleGroup::ALL {
-            list = list.child(
-                div()
-                    .px_2()
-                    .h(zpx(22.0))
-                    .flex()
-                    .items_center()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .text_color(accent)
-                    .child(group.label().get().to_string()),
-            );
-            for template in RuleTemplate::of_group(group) {
-                let ix = order.iter().position(|t| *t == template).unwrap_or(0);
-                let off = template
-                    .disabled_reason_with(cfg!(feature = "rewrite-scripts"))
-                    .is_some();
+        // The terminal UI's list (`rewrite_view/popup.rs`, `popup_rows`): every template in `RuleTemplate::ALL`
+        // order, a group's heading above the first template of a run of that group.
+        let mut last: Option<RuleGroup> = None;
+        for (ix, template) in order.into_iter().enumerate() {
+            if last != Some(template.group()) {
+                last = Some(template.group());
                 list = list.child(
                     div()
-                        .id(("rewrite-template", ix))
-                        .debug_selector(move || format!("rewrite-template-{ix}"))
-                        .pl(zpx(18.0))
-                        .pr_2()
+                        .px_2()
                         .h(zpx(22.0))
                         .flex()
                         .items_center()
-                        .cursor_pointer()
-                        .hover(move |d| d.bg(hover))
-                        .when(ix == at, move |d| d.bg(sel))
-                        .when(off, |d| d.opacity(0.5))
-                        .child(template.label().get().to_string())
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            this.add_template(template, window, cx)
-                        })),
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .text_color(accent)
+                        .child(template.group().label().get().to_string()),
                 );
             }
-        }
-        gpui_kit::deferred(
-            gpui_kit::anchored()
-                .snap_to_window_with_margin(zpx(8.0))
-                .child(div().occlude().child(list)),
-        )
-        .with_priority(2)
-        .into_any_element()
-    }
-
-    fn load_menu_panel(
-        &self,
-        items: &[super::SavedRecipe],
-        skin: &Skin,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let hover = skin.hover;
-        v_flex()
-            .id("rewrite-load-menu")
-            .gap_1()
-            .p_2()
-            .border_b_1()
-            .border_color(skin.border)
-            .children(items.iter().cloned().enumerate().map(|(ix, saved)| {
-                let place = match saved.place {
-                    RecipePlace::Shared => t::PLACE_SHARED.get(),
-                    RecipePlace::Mine => t::PLACE_MINE.get(),
-                };
-                let label = format!("{}  \u{b7}  {place}", saved.name);
+            let off = template
+                .disabled_reason_with(cfg!(feature = "rewrite-scripts"))
+                .is_some();
+            list = list.child(
                 div()
-                    .id(("rewrite-saved", ix))
-                    .px_2()
-                    .h(zpx(24.0))
+                    .id(("rewrite-template", ix))
+                    .debug_selector(move || format!("rewrite-template-{ix}"))
+                    .pl(zpx(18.0))
+                    .pr_2()
+                    .h(zpx(22.0))
                     .flex()
                     .items_center()
-                    .rounded(zpx(3.0))
-                    .text_sm()
                     .cursor_pointer()
                     .hover(move |d| d.bg(hover))
-                    .child(label)
-                    .on_click(cx.listener(move |this, _, window, cx| this.load(&saved, window, cx)))
-            }))
-            .into_any_element()
+                    .when(ix == at, move |d| d.bg(sel))
+                    .when(off, |d| d.opacity(0.5))
+                    .child(template.label().get().to_string())
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.add_template(template, window, cx)
+                    })),
+            );
+        }
+        float_below(
+            div()
+                .occlude()
+                .on_mouse_down_out(cx.listener(|this, _, _, cx| this.dismiss_menus(cx)))
+                .child(list),
+        )
     }
 
-    fn rules_pane(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+    /// The Rules pane (the terminal UI's `paint_rules`): one row per rule, "[x] <n> <name>  <detail>", the
+    /// selected row with its ▲ ▼ ✕ controls at the right; under the list "+ Add rule ▾" (and "Restore the
+    /// deleted rule" after a delete), then the recipe's name.
+    fn rules_pane(&self, focused: bool, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let (hover, sel, muted) = (skin.hover, skin.selection, skin.muted);
         let rows = self.rule_rows();
-        let tool = |id: &'static str, label: &'static str, on: bool| {
-            button(skin, id, label, false).when(!on, |d| d.opacity(0.5))
+        let n = rows.len();
+        let control = |id: (&'static str, usize), label: &'static str, on: bool| {
+            div()
+                .id(id)
+                .debug_selector(move || format!("{}-{}", id.0, id.1))
+                .flex_none()
+                .px_1()
+                .rounded(zpx(3.0))
+                .text_xs()
+                .when(on, move |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
+                .when(!on, move |d| d.text_color(muted))
+                .child(label)
         };
-        v_flex()
-            .id("rewrite-rules")
-            .debug_selector(|| "rewrite-rules".into())
-            .w_full()
-            .gap_1()
-            .p_2()
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(muted)
-                    .child(t::RULES_TITLE.get()),
-            )
-            .child(
-                h_flex()
-                    .gap_1()
-                    .flex_wrap()
-                    .child(tool("rewrite-up", "\u{2191}", self.cursor() > 0).on_click(
-                        cx.listener(|this, _, window, cx| this.move_rule(-1, window, cx)),
-                    ))
-                    .child(
-                        tool("rewrite-down", "\u{2193}", self.cursor() + 1 < rows.len()).on_click(
-                            cx.listener(|this, _, window, cx| this.move_rule(1, window, cx)),
-                        ),
-                    )
-                    .child(tool("rewrite-dup", "\u{29c9}", !rows.is_empty()).on_click(
-                        cx.listener(|this, _, window, cx| this.duplicate_rule(window, cx)),
-                    ))
-                    .child(
-                        tool("rewrite-del", "\u{1f5d1}", !rows.is_empty()).on_click(
-                            cx.listener(|this, _, window, cx| this.delete_rule(window, cx)),
-                        ),
-                    )
-                    .child(
-                        button(skin, "rewrite-restore", t::RESTORE_RULE.get(), false)
-                            .when(!self.can_restore(), |d| d.opacity(0.5))
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.restore_rule(window, cx)),
-                            ),
-                    ),
-            )
+        let list = v_flex()
+            .id("rewrite-rule-list")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
             .when(rows.is_empty(), |d| {
                 d.child(
                     div()
@@ -341,11 +481,10 @@ impl RewriteView {
                     .unwrap_or_else(|| row.label.get().to_string());
                 h_flex()
                     .id(("rewrite-rule", ix))
-                    .gap_2()
+                    .gap_1()
                     .items_center()
-                    .px_2()
-                    .py_1()
-                    .rounded(zpx(3.0))
+                    .h(zpx(22.0))
+                    .rounded(zpx(2.0))
                     .cursor_pointer()
                     .hover(move |d| d.bg(hover))
                     .when(selected, move |d| d.bg(sel))
@@ -360,7 +499,6 @@ impl RewriteView {
                                 this.toggle_rule(cx);
                             })),
                     )
-                    // The terminal UI's row: "<n> <name>" and the rule's detail after it, on one line.
                     .child(
                         h_flex()
                             .flex_1()
@@ -384,37 +522,126 @@ impl RewriteView {
                                     .child(row.detail.clone()),
                             ),
                     )
-            }))
-            .into_any_element()
+                    .when(selected, |d| {
+                        d.child(
+                            control(("rewrite-rule-up", ix), " \u{25B2} ", ix > 0).on_click(
+                                cx.listener(|this, _, window, cx| this.move_rule(-1, window, cx)),
+                            ),
+                        )
+                        .child(
+                            control(("rewrite-rule-down", ix), " \u{25BC} ", ix + 1 < n).on_click(
+                                cx.listener(|this, _, window, cx| this.move_rule(1, window, cx)),
+                            ),
+                        )
+                        .child(
+                            control(("rewrite-rule-delete", ix), " \u{2715} ", true).on_click(
+                                cx.listener(|this, _, window, cx| this.delete_rule(window, cx)),
+                            ),
+                        )
+                    })
+            }));
+        let add = h_flex()
+            .gap_2()
+            .items_center()
+            .child(
+                v_flex()
+                    .relative()
+                    .child(
+                        div()
+                            .id("rewrite-add")
+                            .debug_selector(|| "rewrite-add".into())
+                            .px_1()
+                            .h(zpx(22.0))
+                            .flex()
+                            .items_center()
+                            .rounded(zpx(2.0))
+                            .text_sm()
+                            .text_color(skin.accent)
+                            .cursor_pointer()
+                            .hover(move |d| d.bg(hover))
+                            .child(format!("{} \u{25BE}", t::ADD_RULE.get().trim()))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                if this.menu_just_closed("add") {
+                                    return;
+                                }
+                                if this.add_menu_open() {
+                                    this.close_menus(cx)
+                                } else {
+                                    this.open_add_menu(cx)
+                                }
+                            })),
+                    )
+                    .children(self.add_menu.map(|at| self.add_menu_panel(at, skin, cx))),
+            )
+            .when(self.can_restore(), |d| {
+                d.child(
+                    div()
+                        .id("rewrite-restore")
+                        .debug_selector(|| "rewrite-restore".into())
+                        .px_1()
+                        .rounded(zpx(2.0))
+                        .text_sm()
+                        .cursor_pointer()
+                        .hover(move |d| d.bg(hover))
+                        .child(t::RESTORE_RULE.get())
+                        .on_click(cx.listener(|this, _, window, cx| this.restore_rule(window, cx))),
+                )
+            });
+        let recipe = h_flex()
+            .gap_2()
+            .items_center()
+            .child(
+                div()
+                    .flex_none()
+                    .text_sm()
+                    .text_color(muted)
+                    .child(t::RECIPE.get()),
+            )
+            .child({
+                use gpui_kit::component::Sizable as _;
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(Input::new(&self.name).small())
+            });
+        pane(
+            "rewrite-rules",
+            t::RULES_TITLE.get().to_string(),
+            focused,
+            skin,
+        )
+        .size_full()
+        .child(list)
+        .child(add)
+        .child(recipe)
+        .into_any_element()
     }
 
-    fn preview_pane(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let (accent, border, hover, sel, muted) = (
-            skin.accent,
-            skin.border,
-            skin.hover,
-            skin.selection,
-            skin.muted,
-        );
+    fn preview_pane(&self, focused: bool, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let (hover, sel, muted) = (skin.hover, skin.selection, skin.muted);
+        // The terminal UI's tabs: " Label " cells, the one on screen bold on the selection colour, the others
+        // dim (`rewrite_view/preview.rs`, `paint_preview`).
+        let text = skin.text;
         let tabs = h_flex()
             .gap_1()
-            .flex_wrap()
+            .overflow_x_hidden()
             .children(Tab::ALL.into_iter().map(|tab| {
                 let on = tab == self.tab;
                 div()
                     .id(("rewrite-tab", tab as usize))
                     .debug_selector(move || format!("rewrite-tab-{}", tab as usize))
+                    .flex_none()
                     .px_2()
-                    .h(zpx(24.0))
+                    .h(zpx(22.0))
                     .flex()
                     .items_center()
-                    .rounded(zpx(3.0))
-                    .border_1()
-                    .border_color(if on { accent } else { border })
-                    .text_xs()
+                    .text_sm()
                     .cursor_pointer()
-                    .hover(move |d| d.bg(hover))
-                    .when(on, move |d| d.bg(sel))
+                    .text_color(if on { text } else { muted })
+                    .hover(move |d| d.bg(hover).text_color(text))
+                    .when(on, move |d| {
+                        d.bg(sel).font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    })
                     .child(tab.label())
                     .on_click(cx.listener(move |this, _, _, cx| this.set_tab(tab, cx)))
             }));
@@ -432,32 +659,61 @@ impl RewriteView {
                     .text_color(muted)
                     .child(t::APPLYING.get())
                     .into_any_element(),
+                // The result panel (the terminal UI's `paint_result`, `rewrite_view/push.rs`): what was
+                // rewritten, the refs it moved, then the hint and Undo / Purge old history / Close.
                 Run::Done(outcome) => v_flex()
                     .id("rewrite-done")
-                    .gap_1()
+                    .size_full()
                     .child(
                         div()
                             .text_sm()
+                            .font_weight(gpui_kit::FontWeight::BOLD)
+                            .text_color(skin.accent)
                             .child(t::done_summary(outcome.commits_changed)),
                     )
-                    .child(div().text_xs().text_color(muted).child(t::DONE_HINT.get()))
-                    .children(outcome.moved.iter().map(|m| {
-                        div().text_xs().child(format!(
-                            "{}  {} \u{2192} {}",
-                            m.name.strip_prefix("refs/heads/").unwrap_or(&m.name),
-                            short(&m.old),
-                            m.new.as_ref().map(short).unwrap_or_default()
-                        ))
-                    }))
+                    .child(
+                        v_flex()
+                            .id("rewrite-done-moved")
+                            .flex_1()
+                            .min_h_0()
+                            .overflow_y_scroll()
+                            .children(
+                                outcome
+                                    .moved
+                                    .iter()
+                                    .map(|m| div().text_sm().child(ref_line(m))),
+                            )
+                            // Nothing of it on a remote: nothing to push (the terminal UI lists the
+                            // refs to push there instead, a screen this window does not have).
+                            .when(
+                                !outcome
+                                    .moved
+                                    .iter()
+                                    .any(|m| matches!(m.pushed, PushState::OnRemote { .. })),
+                                |d| {
+                                    d.child(
+                                        div()
+                                            .text_sm()
+                                            .text_color(muted)
+                                            .child(msg::rewrite_note::PUSH_NOTHING.get()),
+                                    )
+                                },
+                            ),
+                    )
+                    .child(div().text_sm().text_color(muted).child(t::DONE_HINT.get()))
                     .child(
                         h_flex()
-                            .gap_2()
+                            .gap_1()
                             .child(
-                                button(skin, "rewrite-undo", t::BTN_UNDO.get(), true).on_click(
-                                    cx.listener(|_, _, window, cx| {
+                                // The workbench closes as the rewrite is taken back: a second Undo
+                                // there would take back an older entry than the one it shows (the
+                                // terminal UI's `RewriteKeyOutcome::Undo`).
+                                button(skin, "rewrite-undo", t::BTN_UNDO.get(), true)
+                                    .debug_selector(|| "rewrite-undo".into())
+                                    .on_click(cx.listener(|_, _, window, cx| {
                                         crate::commands::run_id_later("global.undo", window, cx);
-                                    }),
-                                ),
+                                        cx.emit(RewriteEvent::Close);
+                                    })),
                             )
                             .child(
                                 button(
@@ -466,7 +722,15 @@ impl RewriteView {
                                     msg::rewrite_purge::BUTTON_OPEN.get(),
                                     false,
                                 )
+                                .when(self.busy(), |d| d.opacity(0.5))
                                 .on_click(cx.listener(|this, _, _, cx| this.open_purge(false, cx))),
+                            )
+                            .child(
+                                button(skin, "rewrite-result-close", t::BTN_CLOSE.get(), false)
+                                    .debug_selector(|| "rewrite-result-close".into())
+                                    .on_click(
+                                        cx.listener(|_, _, _, cx| cx.emit(RewriteEvent::Close)),
+                                    ),
                             ),
                     )
                     .into_any_element(),
@@ -480,151 +744,268 @@ impl RewriteView {
                 },
             }
         };
-        v_flex()
-            .id("rewrite-preview")
-            .w_full()
-            .gap_2()
-            .p_2()
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(muted)
-                    .child(t::PREVIEW_TITLE.get()),
-            )
-            .child(tabs)
-            .when(
-                self.plan.is_some()
-                    && !self.tab.is_analysis()
-                    && self.plan_state != PlanState::Current
-                    && matches!(self.run, Run::Idle),
-                |d| {
-                    d.child(
-                        div()
-                            .text_xs()
-                            .text_color(skin.warning)
-                            .child(match self.plan_state {
-                                PlanState::Stale => t::B_STALE.get(),
-                                _ => t::B_PREVIEW_AGAIN.get(),
-                            }),
-                    )
-                },
-            )
-            .child(body)
-            .into_any_element()
+        pane(
+            "rewrite-preview",
+            t::PREVIEW_TITLE.get().to_string(),
+            focused,
+            skin,
+        )
+        .size_full()
+        .when(!matches!(self.run, Run::Done(_)), |d| d.child(tabs))
+        .when(
+            self.plan.is_some()
+                && !self.tab.is_analysis()
+                && self.plan_state != PlanState::Current
+                && matches!(self.run, Run::Idle),
+            |d| {
+                d.child(
+                    div()
+                        .text_xs()
+                        .text_color(skin.warning)
+                        .child(match self.plan_state {
+                            PlanState::Stale => t::B_STALE.get(),
+                            _ => t::B_PREVIEW_AGAIN.get(),
+                        }),
+                )
+            },
+        )
+        .child(
+            div()
+                .id("rewrite-preview-body")
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .child(body),
+        )
+        .into_any_element()
     }
 
+    /// The tabs that show the plan (the terminal UI's `paint_summary`, `paint_commits`, `paint_refs` and
+    /// `paint_impact`, `crates/gitpoulpi-tui/src/rewrite_view/preview.rs`).
     fn plan_tab(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let Some(plan) = &self.plan else {
             return div().into_any_element();
         };
-        let muted = skin.muted;
+        let (text, muted, warning) = (skin.text, skin.muted, skin.warning);
+        let say = |s: String, color: gpui_kit::Hsla| {
+            div()
+                .text_sm()
+                .text_color(color)
+                .child(s)
+                .into_any_element()
+        };
         match self.tab {
             Tab::Summary => {
                 let c = &plan.counts;
                 let same = c.commits_walked.saturating_sub(c.commits_changed);
+                let mut lines: Vec<AnyElement> = vec![div()
+                    .text_sm()
+                    .font_weight(gpui_kit::FontWeight::BOLD)
+                    .child(t::sum_commits(c.commits_changed, c.commits_walked, same))
+                    .into_any_element()];
+                if c.commits_dropped > 0 {
+                    lines.push(say(t::sum_dropped(c.commits_dropped), text));
+                }
+                lines.push(say(
+                    t::sum_refs(u64::from(c.refs_moved), u64::from(c.tags_moved)),
+                    text,
+                ));
+                if c.blobs_changed > 0 {
+                    lines.push(say(t::sum_blobs_changed(c.blobs_changed), text));
+                }
+                if c.lfs_blobs > 0 {
+                    lines.push(say(
+                        t::sum_lfs_in(
+                            c.lfs_blobs,
+                            gitpoulpi_app::rewrite_rules::form::format_size(c.lfs_bytes),
+                            c.lfs_objects,
+                        ),
+                        text,
+                    ));
+                }
+                if c.lfs_restored > 0 {
+                    lines.push(say(t::sum_lfs_out(c.lfs_restored), text));
+                }
+                if c.blobs_skipped_binary > 0 {
+                    lines.push(say(t::sum_skipped_binary(c.blobs_skipped_binary), warning));
+                }
+                if c.blobs_skipped_large > 0 {
+                    lines.push(say(t::sum_skipped_large(c.blobs_skipped_large), warning));
+                }
+                if c.blobs_skipped_undecodable > 0 {
+                    lines.push(say(
+                        t::sum_skipped_undecodable(c.blobs_skipped_undecodable),
+                        warning,
+                    ));
+                }
+                if c.resigned > 0 {
+                    lines.push(say(
+                        t::sum_resigned(c.resigned, time_text(c.signing_millis)),
+                        text,
+                    ));
+                }
+                if c.message_hashes_updated > 0 {
+                    lines.push(say(t::sum_hashes_updated(c.message_hashes_updated), text));
+                }
+                if c.encoding_left > 0 {
+                    lines.push(say(t::sum_encoding_left(c.encoding_left), warning));
+                }
+                if c.message_hashes_left > 0 {
+                    lines.push(say(t::sum_hashes_left(c.message_hashes_left), warning));
+                }
+                // One line per enabled rule: what it touched, in the warning colour when nothing.
+                for (i, row) in self.rule_rows().iter().enumerate() {
+                    if !row.enabled {
+                        continue;
+                    }
+                    let commits = plan
+                        .per_rule
+                        .iter()
+                        .find(|r| r.rule == i)
+                        .map_or(0, |r| r.commits);
+                    let name = row
+                        .custom
+                        .clone()
+                        .unwrap_or_else(|| row.label.get().to_string());
+                    lines.push(if commits == 0 {
+                        say(t::sum_rule_nothing(i + 1, name), warning)
+                    } else {
+                        say(t::sum_rule_count(i + 1, name, commits), muted)
+                    });
+                }
+                for w in &plan.warnings {
+                    lines.push(say(warning_text(w), warning));
+                }
+                // Pushed commits and an author rule: a `.mailmap` would do; a blank line above the offer.
+                let offer = self.mailmap_offer_row(skin, cx);
                 v_flex()
                     .id("rewrite-summary")
-                    .gap_1()
-                    .text_sm()
-                    .child(t::sum_commits(c.commits_changed, c.commits_walked, same))
-                    .when(c.commits_dropped > 0, |d| {
-                        d.child(t::sum_dropped(c.commits_dropped))
-                    })
-                    .child(t::sum_refs(
-                        c.refs_moved as u64,
-                        t::counts_tags(c.tags_moved as u64),
-                    ))
-                    .children(self.mailmap_offer_row(skin, cx))
-                    .children(plan.per_rule.iter().map(|r| {
-                        let label = self
-                            .rule_rows()
-                            .get(r.rule)
-                            .map(|row| row.label.get().to_string())
-                            .unwrap_or_default();
-                        if r.commits == 0 {
-                            t::sum_rule_nothing(r.rule + 1, label)
-                        } else {
-                            t::sum_rule_count(r.rule + 1, label, r.commits)
-                        }
-                    }))
+                    .children(lines)
+                    .when_some(offer, |d, offer| d.child(div().pt(zpx(18.0)).child(offer)))
                     .into_any_element()
             }
             Tab::Commits => {
                 let rows = &self.rows;
+                let filter = ROW_FILTERS
+                    .iter()
+                    .find(|(f, _)| *f == rows.filter)
+                    .map_or("", |(_, m)| m.get());
+                let filter_list = self.filter_menu.map(|at| {
+                    let items = ROW_FILTERS
+                        .iter()
+                        .enumerate()
+                        .map(|(ix, (f, label))| {
+                            menu_row(
+                                ("rewrite-filter-row", ix),
+                                label.get().to_string(),
+                                None,
+                                None,
+                                ix == at,
+                                *f == rows.filter,
+                                skin,
+                            )
+                            .debug_selector(move || format!("rewrite-filter-row-{ix}"))
+                            .on_click(cx.listener(move |this, _, _, cx| this.pick_filter(ix, cx)))
+                            .into_any_element()
+                        })
+                        .collect();
+                    float_below(menu_list("rewrite-filter-menu", items, skin, cx))
+                });
+                let head = h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        v_flex()
+                            .relative()
+                            .child(
+                                combo(
+                                    "rewrite-filter",
+                                    filter.to_string(),
+                                    self.filter_menu.is_some(),
+                                    skin,
+                                )
+                                .min_w(zpx(120.0))
+                                .on_click(
+                                    cx.listener(|this, _, _, cx| this.toggle_filter_menu(cx)),
+                                ),
+                            )
+                            .children(filter_list),
+                    )
+                    .child(say(t::counts_commits(rows.total as u64), muted));
+                let hover = skin.hover;
                 v_flex()
                     .id("rewrite-commits")
-                    .gap_1()
-                    .max_h(zpx(360.0))
-                    .overflow_y_scroll()
-                    .when(rows.loaded.is_empty(), |d| {
-                        d.child(div().text_sm().text_color(muted).child(if rows.total == 0 {
-                            t::ROWS_NONE.get()
-                        } else {
-                            t::ROWS_LOADING.get()
-                        }))
+                    .child(head)
+                    .when(rows.total == 0 && rows.loaded.is_empty(), |d| {
+                        d.child(say(t::ROWS_NONE.get().to_string(), muted))
                     })
-                    .children(rows.loaded.iter().map(|row| {
-                        v_flex()
-                            .gap_0p5()
-                            .child(div().text_sm().child(match &row.new {
-                                Some(new) => format!("{} \u{2192} {}", short(&row.old), short(new)),
-                                None => format!("{}  {}", short(&row.old), t::ROW_DROPPED.get()),
-                            }))
-                            .children(row.fields.iter().map(|f| {
-                                div().text_xs().text_color(muted).child(format!(
-                                    "{:?}: {} \u{2192} {}",
-                                    f.field,
-                                    f.old.lines().next().unwrap_or(""),
-                                    f.new.lines().next().unwrap_or("")
-                                ))
-                            }))
+                    .children(rows.loaded.iter().enumerate().map(|(ix, row)| {
+                        // A commit already on a remote gets the warning dot; one the rewrite removes stands
+                        // out in the warning colour.
+                        h_flex()
+                            .id(("rewrite-commit-row", ix))
+                            .debug_selector(move || format!("rewrite-commit-row-{ix}"))
+                            .h(zpx(20.0))
+                            .text_sm()
+                            .hover(move |d| d.bg(hover))
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .w(zpx(16.0))
+                                    .text_color(warning)
+                                    .child(if row.pushed { "\u{25CF}" } else { "" }),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .truncate()
+                                    .text_color(if row.new.is_none() { warning } else { text })
+                                    .child(row_text(row)),
+                            )
+                            .into_any_element()
                     }))
                     .when(rows.loaded.len() < rows.total, |d| {
                         d.child(
-                            button(
-                                skin,
-                                "rewrite-more",
-                                msg::undo_safety::BTN_LOAD_MORE.get(),
-                                false,
-                            )
-                            .on_click(cx.listener(|this, _, _, cx| this.more_rows(cx))),
+                            div().pt_1().child(
+                                button(
+                                    skin,
+                                    "rewrite-more",
+                                    msg::undo_safety::BTN_LOAD_MORE.get(),
+                                    false,
+                                )
+                                .on_click(cx.listener(|this, _, _, cx| this.more_rows(cx))),
+                            ),
                         )
                     })
                     .into_any_element()
             }
             Tab::Refs => {
                 let protected = self.protected();
+                let moving: Vec<_> = plan.refs.iter().filter(|r| r.included).collect();
+                let host = self.host().cloned();
+                let unknown = host
+                    .as_ref()
+                    .and_then(gitpoulpi_app::rewrite_host::unknown_line);
                 v_flex()
                     .id("rewrite-refs")
-                    .gap_1()
-                    .when(plan.refs.is_empty(), |d| {
-                        d.child(div().text_sm().text_color(muted).child(t::REFS_NONE.get()))
+                    .when(moving.is_empty() && protected.is_empty(), |d| {
+                        d.child(say(t::REFS_NONE.get().to_string(), muted))
                     })
-                    .children(plan.refs.iter().map(|r| {
-                        let mut line = format!(
-                            "{}  {} \u{2192} {}",
-                            r.name.strip_prefix("refs/heads/").unwrap_or(&r.name),
-                            short(&r.old),
-                            r.new
-                                .as_ref()
-                                .map(short)
-                                .unwrap_or_else(|| t::REF_DELETED.get().to_string())
-                        );
-                        if let PushState::OnRemote { remote, .. } = &r.pushed {
-                            line.push_str(&format!("  {}", t::ref_on_remote(remote)));
-                        }
-                        div().text_sm().child(line)
-                    }))
+                    .children(moving.iter().map(|r| say(ref_line(r), text)))
                     .when(!protected.is_empty(), |d| {
                         d.child(
-                            div()
-                                .text_xs()
-                                .text_color(muted)
-                                .child(t::REFS_PROTECTED.get()),
-                        )
-                        .child(
                             h_flex()
+                                .pt_1()
                                 .gap_1()
+                                .items_center()
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .text_sm()
+                                        .font_weight(gpui_kit::FontWeight::BOLD)
+                                        .child(t::REFS_PROTECTED.get()),
+                                )
                                 .child(
                                     button(skin, "rewrite-prot-all", t::PROTECTED_ALL.get(), false)
                                         .on_click(
@@ -645,122 +1026,281 @@ impl RewriteView {
                         )
                         .children(protected.into_iter().enumerate().map(|(ix, e)| {
                             let name = e.name.clone();
+                            let mut label = ref_short(&e.name).to_string();
+                            if e.pushed {
+                                label.push_str("  ");
+                                label.push_str(t::REF_PUSHED.get());
+                            }
+                            if let Some(why) = host
+                                .as_ref()
+                                .and_then(|h| gitpoulpi_app::rewrite_host::host_label(h, &e.name))
+                            {
+                                label.push_str("  ");
+                                label.push_str(&why);
+                            }
                             Checkbox::new(("rewrite-prot", ix))
-                                .label(
-                                    e.name
-                                        .strip_prefix("refs/heads/")
-                                        .unwrap_or(&e.name)
-                                        .to_string(),
-                                )
+                                .label(label)
                                 .checked(e.included)
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.toggle_protected(&name, cx)
                                 }))
                         }))
                     })
+                    .children(unknown.map(|line| say(line, muted)))
                     .into_any_element()
             }
             Tab::Secrets | Tab::Identities | Tab::Size => self.analysis_tab(skin, cx),
-            Tab::Impact => v_flex()
-                .id("rewrite-impact")
-                .gap_1()
-                .text_sm()
-                .when(plan.warnings.is_empty(), |d| {
-                    d.child(div().text_color(muted).child(t::IMPACT_NONE.get()))
-                })
-                .children(plan.warnings.iter().map(|w| match w {
-                    RewriteWarning::SignaturesAffected { count } => t::w_signatures(*count),
-                    RewriteWarning::PushedRefs { count } => t::w_pushed_refs(*count as u64),
-                    RewriteWarning::SignedTagsDropped { count } => t::w_signed_tags(*count as u64),
-                    RewriteWarning::ProtectedExcluded { refs } => t::w_protected(refs.join(", ")),
-                    RewriteWarning::OtherBranchesKeepOldHistory { refs } => {
-                        t::w_other_branches(refs.join(", "))
+            Tab::Impact => {
+                let mut lines: Vec<AnyElement> = Vec::new();
+                let mut any_pushed = false;
+                for change in plan.refs.iter().filter(|r| r.included) {
+                    if let PushState::OnRemote {
+                        remote,
+                        rewritten_on_remote,
+                        ..
+                    } = &change.pushed
+                    {
+                        any_pushed = true;
+                        lines.push(say(
+                            t::impact_pushed(
+                                u64::from(*rewritten_on_remote),
+                                ref_short(&change.name),
+                                remote,
+                            ),
+                            warning,
+                        ));
                     }
-                    RewriteWarning::StashesKeepOldHistory { count } => t::w_stashes(*count as u64),
-                }))
-                .into_any_element(),
+                }
+                lines.push(say(
+                    if any_pushed {
+                        t::IMPACT_PRS.get().to_string()
+                    } else {
+                        t::IMPACT_NONE.get().to_string()
+                    },
+                    text,
+                ));
+                for w in &plan.warnings {
+                    if matches!(
+                        w,
+                        RewriteWarning::SignaturesAffected { .. }
+                            | RewriteWarning::SignedTagsDropped { .. }
+                            | RewriteWarning::OtherBranchesKeepOldHistory { .. }
+                            | RewriteWarning::StashesKeepOldHistory { .. }
+                    ) {
+                        lines.push(say(warning_text(w), warning));
+                    }
+                }
+                v_flex()
+                    .id("rewrite-impact")
+                    .children(lines)
+                    .into_any_element()
+            }
         }
     }
 
-    fn footer(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let km = keymap::current();
-        let blocker = self.apply_blocker();
-        let line = match (&self.notice, &blocker) {
-            (Some(n), _) => (n.text.clone(), n.error),
-            (None, Some(why)) => (
-                why.clone(),
-                matches!(self.validation(), Validation::Invalid { .. }),
-            ),
-            (None, None) => (String::new(), false),
+    /// The notice row (the terminal UI's `paint_notice`): the last message, else why Apply is not available;
+    /// "How to rewrite a protected branch" at its right end when the host protects a branch.
+    fn notice_row(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        // The terminal UI's colours: a notice plain (an error in the danger colour), the field's error in the
+        // danger colour, why Apply is not available dim.
+        let field_error = self.detail.current().and_then(|f| f.error.clone());
+        let line = if let Some(n) = &self.notice {
+            (
+                n.text.clone(),
+                if n.error { skin.danger } else { skin.text },
+            )
+        } else if let Some(why) = field_error {
+            (why, skin.danger)
+        } else if let Some(why) = self
+            .apply_blocker()
+            .filter(|_| !matches!(self.run, Run::Done(_)))
+        {
+            (why, skin.muted)
+        } else if self.plan_has_pushed() && !matches!(self.run, Run::Done(_)) {
+            (t::FOOTER_PUSHED.get().to_string(), skin.warning)
+        } else {
+            (String::new(), skin.muted)
         };
         h_flex()
             .gap_2()
             .items_center()
-            .flex_wrap()
-            .p_2()
-            .border_t_1()
-            .border_color(skin.border)
-            .children(self.howto_button(skin, cx))
+            .px_2()
+            .min_h(zpx(22.0))
             .child(
+                // One line, cut at the end, as the terminal UI's notice row.
                 div()
                     .id("rewrite-notice")
+                    .debug_selector(|| "rewrite-notice".into())
                     .flex_1()
                     .min_w_0()
+                    .truncate()
                     .text_sm()
-                    .text_color(if line.1 { skin.danger } else { skin.muted })
+                    .text_color(line.1)
                     .child(line.0),
             )
-            .child(
+            .children(self.howto_button(skin, cx))
+            .into_any_element()
+    }
+
+    /// The bottom row (the terminal UI's `paint_actions`): Preview, Apply (and Cancel while a preview runs) at
+    /// the left; ✦ Create Rules with AI, Save ▾ and Load ▾ at the right.
+    fn actions_row(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let busy = self.busy();
+        let can_apply = self.apply_blocker().is_none() && !matches!(self.run, Run::Done(_));
+        let can_preview = !busy
+            && matches!(
+                self.validation(),
+                Validation::Ok | Validation::NeedsExtractMode
+            );
+        let previewing = matches!(self.run, Run::Previewing { .. });
+        let save_list = self.save_menu.map(|at| {
+            let rows = [t::SAVE_SHARED.get(), t::SAVE_MINE.get()]
+                .into_iter()
+                .enumerate()
+                .map(|(ix, label)| {
+                    menu_row(
+                        ("rewrite-save-row", ix),
+                        label.to_string(),
+                        None,
+                        None,
+                        ix == at,
+                        false,
+                        skin,
+                    )
+                    .debug_selector(move || format!("rewrite-save-row-{ix}"))
+                    .on_click(cx.listener(move |this, _, _, cx| this.pick_save(ix, cx)))
+                    .into_any_element()
+                })
+                .collect();
+            float_above(menu_list("rewrite-save-menu", rows, skin, cx))
+        });
+        let load_list = self.load_menu.as_ref().map(|items| {
+            let at = self.load_cursor;
+            let rows = items
+                .iter()
+                .cloned()
+                .enumerate()
+                .map(|(ix, saved)| {
+                    let place = match saved.place {
+                        RecipePlace::Shared => t::PLACE_SHARED.get(),
+                        RecipePlace::Mine => t::PLACE_MINE.get(),
+                    };
+                    menu_row(
+                        ("rewrite-saved", ix),
+                        saved.name.clone(),
+                        Some(place.to_string()),
+                        None,
+                        ix == at,
+                        false,
+                        skin,
+                    )
+                    .debug_selector(move || format!("rewrite-saved-{ix}"))
+                    .on_click(cx.listener(move |this, _, window, cx| this.load(&saved, window, cx)))
+                    .into_any_element()
+                })
+                .collect();
+            float_above(menu_list("rewrite-load-menu", rows, skin, cx))
+        });
+        let dim = |d: gpui_kit::Stateful<gpui_kit::Div>, on: bool| d.when(!on, |d| d.opacity(0.5));
+        h_flex()
+            .gap_1()
+            .items_center()
+            .px_2()
+            .pb_1()
+            .child(dim(
                 button(
                     skin,
                     "rewrite-preview-btn",
-                    format!(
-                        "{} ({})",
-                        t::BTN_PREVIEW.get(),
-                        km.shown(Bind::RewritePreview)
-                    ),
-                    false,
+                    t::BTN_PREVIEW.get(),
+                    !can_apply,
                 )
-                .when(self.busy(), |d| d.opacity(0.5))
+                .debug_selector(|| "rewrite-preview-btn".into())
                 .on_click(cx.listener(|this, _, _, cx| this.preview(cx))),
+                can_preview,
+            ))
+            .child(dim(
+                button(skin, "rewrite-apply-btn", t::BTN_APPLY.get(), can_apply)
+                    .debug_selector(|| "rewrite-apply-btn".into())
+                    .on_click(cx.listener(|this, _, _, cx| this.apply(cx))),
+                can_apply,
+            ))
+            .when(previewing, |d| {
+                d.child(
+                    button(skin, "rewrite-cancel-btn", t::BTN_CANCEL.get(), false)
+                        .debug_selector(|| "rewrite-cancel-btn".into())
+                        .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
+                )
+            })
+            .child(div().flex_1())
+            .when(self.ai_rules_offered(), |d| {
+                d.child(
+                    button(
+                        skin,
+                        "rewrite-ai-rules",
+                        msg::desktop::AI_RULES_BUTTON.get(),
+                        false,
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| this.open_ai_rules(window, cx))),
+                )
+            })
+            .child(
+                v_flex().relative().children(save_list).child(dim(
+                    button(
+                        skin,
+                        "rewrite-save",
+                        format!("{} \u{25BE}", t::BTN_SAVE.get()),
+                        false,
+                    )
+                    .debug_selector(|| "rewrite-save".into())
+                    .on_click(cx.listener(|this, _, _, cx| this.toggle_save_menu(cx))),
+                    !busy,
+                )),
             )
             .child(
-                button(
-                    skin,
-                    "rewrite-cancel-btn",
-                    format!(
-                        "{} ({})",
-                        t::BTN_CANCEL.get(),
-                        km.shown(Bind::RewriteCancel)
-                    ),
-                    false,
-                )
-                .when(!matches!(self.run, Run::Previewing { .. }), |d| {
-                    d.opacity(0.5)
-                })
-                .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
-            )
-            .child(
-                button(
-                    skin,
-                    "rewrite-apply-btn",
-                    format!("{} ({})", t::BTN_APPLY.get(), km.shown(Bind::RewriteApply)),
-                    true,
-                )
-                .when(blocker.is_some(), |d| d.opacity(0.5))
-                .on_click(cx.listener(|this, _, _, cx| this.apply(cx))),
+                v_flex().relative().children(load_list).child(dim(
+                    button(
+                        skin,
+                        "rewrite-load",
+                        format!("{} \u{25BE}", t::BTN_LOAD.get()),
+                        false,
+                    )
+                    .debug_selector(|| "rewrite-load".into())
+                    .on_click(cx.listener(|this, _, _, cx| this.toggle_load_menu(cx))),
+                    !busy,
+                )),
             )
             .into_any_element()
     }
 }
 
+impl RewriteView {
+    /// Whether the plan moves a ref already on a remote (the terminal UI's `plan_has_pushed`).
+    pub(super) fn plan_has_pushed(&self) -> bool {
+        self.plan.as_ref().is_some_and(|p| {
+            p.refs
+                .iter()
+                .any(|r| r.included && matches!(r.pushed, PushState::OnRemote { .. }))
+        })
+    }
+}
+
+/// The height of the Rules and Rule panes: the terminal UI's 12 rows when the workbench is tall
+/// (`rewrite_view/render.rs`, `top_h`), 9 rows below 32 rows of content, 7 below 24.
+fn top_height(window: &Window) -> gpui_kit::Pixels {
+    let rows = (window.viewport_size().height / zpx(20.0)).floor();
+    let cells = if rows >= 40.0 {
+        12.0
+    } else if rows >= 32.0 {
+        9.0
+    } else {
+        7.0
+    };
+    zpx(cells * 22.0 + 16.0)
+}
+
 impl Render for RewriteView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
-        let menus: Option<AnyElement> = match (self.add_menu, self.load_menu.clone()) {
-            (None, Some(items)) => Some(self.load_menu_panel(&items, &skin, cx)),
-            _ => None,
-        };
         let overlay: Option<AnyElement> = if self.purge_open() {
             Some(self.purge_panel(&skin, cx))
         } else if self.howto_open() {
@@ -769,8 +1309,24 @@ impl Render for RewriteView {
             None
         };
         let overlay_open = overlay.is_some();
+        let detail_title = self
+            .rule_rows()
+            .get(self.cursor())
+            .map(|row| {
+                row.custom
+                    .clone()
+                    .unwrap_or_else(|| row.label.get().to_string())
+            })
+            .unwrap_or_else(|| t::DETAIL_TITLE.get().to_string());
+        let top_h = top_height(window);
+        // The pane that has the keyboard has the accent frame (the terminal UI's `Focus`): a field of the
+        // rule, else the rules list unless the keys are on the preview's list.
+        let detail_focused = self.detail_has_focus(window, cx);
+        let preview_focused = !detail_focused && self.keys_in_preview();
+        let rules_focused = !detail_focused && !preview_focused;
         v_flex()
             .id("rewrite")
+            .relative()
             .key_context(super::CONTEXT)
             .track_focus(&self.focus)
             .size_full()
@@ -788,37 +1344,51 @@ impl Render for RewriteView {
             }))
             .children(overlay)
             .when(!overlay_open, |d| {
-                d.child(self.header(&skin, cx)).children(menus).child(
-                    div()
-                        .id("rewrite-body")
-                        .flex_1()
-                        .min_h_0()
-                        .overflow_y_scroll()
-                        .child(
-                            h_flex()
-                                .items_start()
-                                .flex_wrap()
-                                .child(
-                                    div()
-                                        .flex_1()
-                                        .min_w(zpx(240.0))
-                                        .child(self.rules_pane(&skin, cx)),
-                                )
-                                .child(
-                                    div()
-                                        .flex_1()
-                                        .min_w(zpx(280.0))
-                                        .child(self.detail_pane(&skin, cx)),
-                                )
-                                .child(
-                                    div()
-                                        .flex_1()
-                                        .min_w(zpx(300.0))
-                                        .child(self.preview_pane(&skin, cx)),
-                                ),
-                        ),
-                )
+                d.child(self.title_row(&skin, cx))
+                    .child(self.scope_row(&skin, cx))
+                    .child(
+                        h_flex()
+                            .id("rewrite-top")
+                            .flex_none()
+                            .h(top_h)
+                            .gap_1()
+                            .px_2()
+                            .pt_1()
+                            .child(
+                                div()
+                                    .h_full()
+                                    .w(gpui_kit::relative(0.38))
+                                    .min_w(zpx(240.0))
+                                    .max_w(zpx(420.0))
+                                    .flex_none()
+                                    .child(self.rules_pane(rules_focused, &skin, cx)),
+                            )
+                            .child(
+                                pane("rewrite-detail-pane", detail_title, detail_focused, &skin)
+                                    .h_full()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(
+                                        div()
+                                            .id("rewrite-body")
+                                            .flex_1()
+                                            .min_h_0()
+                                            .overflow_y_scroll()
+                                            .child(self.detail_pane(&skin, cx)),
+                                    ),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_h_0()
+                            .px_2()
+                            .pt_1()
+                            .child(self.preview_pane(preview_focused, &skin, cx)),
+                    )
             })
-            .child(self.footer(&skin, cx))
+            .child(self.notice_row(&skin, cx))
+            .child(self.actions_row(&skin, cx))
+            .children(self.question_box(&skin, cx))
     }
 }

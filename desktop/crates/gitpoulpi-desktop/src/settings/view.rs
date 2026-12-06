@@ -78,6 +78,10 @@ pub enum Vis {
 }
 
 pub struct SettingsView {
+    /// The typed rows whose field is empty and does not have the keyboard: they say what empty means
+    /// ("(not set)", "own (default)") in the accent colour, as the terminal UI draws every value
+    /// (`preferences/field_layout.rs`). Worked out at each frame.
+    pub(super) blank_inputs: std::collections::HashSet<String>,
     pub(super) pages: Vec<PageModel>,
     pub(super) extras: Extras,
     /// The shortcut, alias and installation jobs and what they read.
@@ -215,6 +219,7 @@ impl SettingsView {
             seen_epoch: PrefsStore::get(cx).epoch(),
             int_form: None,
             inputs_stale: false,
+            blank_inputs: Default::default(),
             _subs: subs,
             input_subs: Vec::new(),
         };
@@ -813,13 +818,12 @@ impl SettingsView {
                         } else {
                             None
                         };
-                        let empty = empty_text(&item.row);
-                        wanted.push((key.clone(), text, area, empty));
+                        wanted.push((key.clone(), text, area));
                     }
                 }
             }
         }
-        for (key, text, area, empty) in wanted {
+        for (key, text, area) in wanted {
             if let Some((rows, placeholder)) = area {
                 self.sync_area(key, text, rows, placeholder, window, cx);
                 continue;
@@ -833,7 +837,9 @@ impl SettingsView {
                 }
                 None => {
                     let input = cx.new(|cx| {
-                        let mut s = InputState::new(window, cx).placeholder(empty);
+                        // What empty means is drawn over the empty field in the accent colour
+                        // (`blank_inputs`), not as a grey placeholder.
+                        let mut s = InputState::new(window, cx);
                         s.set_value(text, window, cx);
                         s
                     });
@@ -1085,9 +1091,9 @@ pub(super) type DropdownAnchors = std::rc::Rc<
     std::cell::RefCell<HashMap<String, (gpui_kit::Bounds<gpui_kit::Pixels>, gpui_kit::Pixels)>>,
 >;
 
-/// A typed row: its key, its text, for a several-line row the rows of its text area and what it says
-/// when empty, and what a one-line box says when empty ("(not set)").
-type Wanted = (String, String, Option<(usize, String)>, String);
+/// A typed row: its key, its text, and for a several-line row the rows of its text area and what it says
+/// when empty.
+type Wanted = (String, String, Option<(usize, String)>);
 
 /// Visible rows of the Namespaces text area (the terminal's `NS_ROWS`,
 /// `crates/gitpoulpi-tui/src/integrations_page/radar.rs`).

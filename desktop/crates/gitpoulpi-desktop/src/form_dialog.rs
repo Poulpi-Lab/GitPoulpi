@@ -432,6 +432,9 @@ pub struct FormView {
     /// The footer keys get their own line under the buttons (the terminal UI's dialogs that carry a long
     /// key line), instead of sharing the buttons' row.
     hints_below: bool,
+    /// The labels stand in a column left of their fields, and these tabs head the form (the terminal UI's
+    /// Add / Edit remote popup: a "URL" tab, then one row per field). `None`: labels above the fields.
+    beside_labels: Option<Vec<String>>,
     _subs: Vec<Subscription>,
 }
 
@@ -693,6 +696,7 @@ impl FormView {
             inline_close: None,
             submit_first: false,
             hints_below: false,
+            beside_labels: None,
             _subs: subs,
         }
     }
@@ -719,6 +723,30 @@ impl FormView {
     pub fn set_hints_below(&mut self, cx: &mut Context<Self>) {
         self.hints_below = true;
         cx.notify();
+    }
+
+    /// Draws each label left of its field, under a row of `tabs` (the current one first, in the accent).
+    pub fn set_labels_beside(&mut self, tabs: Vec<String>, cx: &mut Context<Self>) {
+        self.beside_labels = Some(tabs);
+        cx.notify();
+    }
+
+    /// The width of the label column: the longest label plus two characters, at least eleven (the
+    /// terminal UI's `remotes_ui/form.rs` `label_w`).
+    fn label_column(&self) -> gpui_kit::Pixels {
+        let longest = self
+            .spec
+            .fields
+            .iter()
+            .map(|f| match f {
+                Field::Text { label, .. }
+                | Field::Area { label, .. }
+                | Field::Secret { label, .. } => label.chars().count(),
+                _ => 0,
+            })
+            .max()
+            .unwrap_or(0);
+        zpx(((longest + 2).max(11)) as f32 * 8.0)
     }
 
     /// Draws the submit button before Cancel.
@@ -1593,6 +1621,20 @@ impl Render for FormView {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let mut body = v_flex().gap_2();
+        if let Some(tabs) = &self.beside_labels {
+            body = body.child(h_flex().gap_1().children(tabs.iter().enumerate().map(
+                |(i, tab)| {
+                    div()
+                        .id(("form-tab", i))
+                        .debug_selector(move || format!("form-tab-{i}"))
+                        .px_1()
+                        .text_sm()
+                        .when(i == 0, |d| d.bg(skin.accent).text_color(skin.on_accent))
+                        .when(i != 0, |d| d.text_color(skin.muted))
+                        .child(SharedString::from(tab.clone()))
+                },
+            )));
+        }
         // The provider's own form: "Create on <provider>" at the right end of the tab row, which is the
         // provider choice when the form has one and the first line otherwise (the terminal's top row).
         let web_label = self
@@ -1671,21 +1713,50 @@ impl Render for FormView {
                             .filter(|(at, _)| *at == ix)
                             .map(|(_, n)| SharedString::from(n.clone()))
                             .collect();
+                        let beside = self.beside_labels.is_some();
+                        let label_el = if beside {
+                            div()
+                                .flex_none()
+                                .w(self.label_column())
+                                .text_sm()
+                                .text_color(skin.text)
+                                .debug_selector(move || format!("form-label-{ix}"))
+                                .child(SharedString::from(label.clone()))
+                        } else {
+                            div()
+                                .text_xs()
+                                .text_color(skin.muted)
+                                .debug_selector(move || format!("form-label-{ix}"))
+                                .child(SharedString::from(label.clone()))
+                        };
+                        let editor_row = h_flex()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .debug_selector(move || format!("form-field-{ix}"))
+                                    .child(editor)
+                                    .nav_spot(),
+                            )
+                            .children(self.beside_row(ix, &skin, &me));
+                        let line = if beside {
+                            h_flex()
+                                .items_center()
+                                .child(label_el)
+                                .child(div().flex_1().min_w_0().child(editor_row))
+                                .into_any_element()
+                        } else {
+                            v_flex()
+                                .gap_1()
+                                .child(label_el)
+                                .child(editor_row)
+                                .into_any_element()
+                        };
                         body = body.child(
                             v_flex()
                                 .gap_1()
-                                .child(
-                                    div()
-                                        .text_xs()
-                                        .text_color(skin.muted)
-                                        .child(SharedString::from(label.clone())),
-                                )
-                                .child(
-                                    h_flex()
-                                        .gap_2()
-                                        .child(div().flex_1().min_w_0().child(editor).nav_spot())
-                                        .children(self.beside_row(ix, &skin, &me)),
-                                )
+                                .child(line)
                                 .children(self.box_row(ix, &skin, &me))
                                 .children(notes.into_iter().enumerate().map(|(n, note)| {
                                     div()

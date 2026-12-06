@@ -114,7 +114,9 @@ fn describe(i: &Integration, facts: &Facts) -> String {
 
 fn profile_item(i: &Integration, facts: &Facts) -> Item {
     let mut buttons = vec![Btn::new(msg::EDIT.get(), Action::Host(EDIT))];
-    if !i.kind.capabilities().local_folder {
+    // A connected profile shows Edit, Disconnect and Remove, as the terminal UI's card; Check stays for a
+    // profile not connected yet.
+    if !i.kind.capabilities().local_folder && i.user.is_none() {
         buttons.push(Btn::new(
             gitpoulpi_i18n::msg::desktop::INTEGRATION_CHECK.get(),
             Action::Host(CHECK),

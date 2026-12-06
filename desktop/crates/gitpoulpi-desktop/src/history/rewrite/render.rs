@@ -561,7 +561,7 @@ impl RewriteView {
                             .hover(move |d| d.bg(hover))
                             .child(format!("{} \u{25BE}", t::ADD_RULE.get().trim()))
                             .on_click(cx.listener(|this, _, _, cx| {
-                                if this.menu_just_closed() {
+                                if this.menu_just_closed("add") {
                                     return;
                                 }
                                 if this.add_menu_open() {

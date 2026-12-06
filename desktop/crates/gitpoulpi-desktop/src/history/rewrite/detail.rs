@@ -252,7 +252,7 @@ impl RewriteView {
 
     /// Opens (or closes) the dropdown of choice field `field`, the option in force highlighted.
     pub(super) fn toggle_choice_menu(&mut self, field: usize, cx: &mut Context<Self>) {
-        if self.menu_just_closed() {
+        if self.menu_just_closed("choice") {
             return;
         }
         let others_open = self.choice_menu.is_none() && self.any_menu_open();

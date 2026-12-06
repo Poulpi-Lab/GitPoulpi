@@ -41,17 +41,33 @@ impl RewriteView {
     /// A press outside the open dropdown closes it (the terminal UI's `PopupShield`, which takes that
     /// press: it does nothing else).
     pub fn dismiss_menus(&mut self, cx: &mut Context<Self>) {
-        if self.any_menu_open() {
-            self.menu_closed_at = Some(std::time::Instant::now());
+        if let Some(name) = self.open_menu_name() {
+            self.menu_closed_at = Some((std::time::Instant::now(), name));
             self.close_menus(cx);
         }
     }
 
-    /// Whether a press outside closed a dropdown a moment ago: the click it ends must not open one again.
-    pub(super) fn menu_just_closed(&mut self) -> bool {
-        self.menu_closed_at
-            .take()
-            .is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(400))
+    /// Which dropdown is open, by name.
+    fn open_menu_name(&self) -> Option<&'static str> {
+        [
+            (self.add_menu.is_some(), "add"),
+            (self.choice_menu.is_some(), "choice"),
+            (self.load_menu.is_some(), "load"),
+            (self.scope_menu.is_some(), "scope"),
+            (self.save_menu.is_some(), "save"),
+            (self.refs_menu.is_some(), "refs"),
+            (self.filter_menu.is_some(), "filter"),
+        ]
+        .into_iter()
+        .find_map(|(open, name)| open.then_some(name))
+    }
+
+    /// Whether a press outside closed dropdown `name` a moment ago: the click on its own toggle that press
+    /// ends must not open it again. Another dropdown's toggle opens at once.
+    pub(super) fn menu_just_closed(&mut self, name: &'static str) -> bool {
+        self.menu_closed_at.take().is_some_and(|(t, closed)| {
+            closed == name && t.elapsed() < std::time::Duration::from_millis(400)
+        })
     }
 
     /// The kinds the Scope dropdown lists.
@@ -66,7 +82,7 @@ impl RewriteView {
 
     /// Opens (or closes) the Scope dropdown, the kind in force highlighted.
     pub fn toggle_scope_menu(&mut self, cx: &mut Context<Self>) {
-        if self.menu_just_closed() {
+        if self.menu_just_closed("scope") {
             return;
         }
         let open = self.scope_menu.is_some();
@@ -84,7 +100,7 @@ impl RewriteView {
 
     /// Opens (or closes) the Save dropdown.
     pub fn toggle_save_menu(&mut self, cx: &mut Context<Self>) {
-        if self.menu_just_closed() {
+        if self.menu_just_closed("save") {
             return;
         }
         let open = self.save_menu.is_some();
@@ -97,7 +113,7 @@ impl RewriteView {
 
     /// Opens (or closes) the Load dropdown.
     pub fn toggle_load_menu(&mut self, cx: &mut Context<Self>) {
-        if self.menu_just_closed() {
+        if self.menu_just_closed("load") {
             return;
         }
         if self.load_menu.is_some() {
@@ -109,7 +125,7 @@ impl RewriteView {
 
     /// Opens (or closes) the checklist of a refs scope ("Choose branches and tags...").
     pub fn toggle_refs_menu(&mut self, cx: &mut Context<Self>) {
-        if self.menu_just_closed() {
+        if self.menu_just_closed("refs") {
             return;
         }
         let open = self.refs_menu.is_some();
@@ -122,7 +138,7 @@ impl RewriteView {
 
     /// Opens (or closes) the Commits tab's Filter dropdown, the filter in force highlighted.
     pub fn toggle_filter_menu(&mut self, cx: &mut Context<Self>) {
-        if self.menu_just_closed() {
+        if self.menu_just_closed("filter") {
             return;
         }
         let open = self.filter_menu.is_some();

@@ -205,7 +205,7 @@ pub struct RewriteView {
     filter_menu: Option<usize>,
     /// When a click outside closed a dropdown: the click that lands on its own button right after must not
     /// open it again (the terminal UI's popup shield takes that click).
-    menu_closed_at: Option<Instant>,
+    menu_closed_at: Option<(Instant, &'static str)>,
     /// The answer to the signature question, for this run only (never saved).
     signatures: Option<SignaturePolicy>,
     /// The question the run waits on, drawn over the workbench.

@@ -84,6 +84,53 @@ fn the_selected_ref_is_highlighted_only_while_the_pane_has_the_focus(cx: &mut Te
     assert!(drawn(cx, window, "refs-selection-bg"), "back in Refs");
 }
 
+/// A name longer than the pane is drawn whole, never cut with "...", and the section scrolls sideways to
+/// it, as the terminal UI's (`hscroll.rs`).
+///
+/// Falsified: with the label truncated again, it is no wider than the section; with the list
+/// constrained to the pane, a sideways wheel moves nothing.
+#[gpui_kit::test]
+fn a_long_name_is_drawn_whole_and_the_section_scrolls_sideways_to_it(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, drawn, settle};
+    let repo = nested_repo();
+    repo.git(&[
+        "branch",
+        "a-very-long-branch-name-that-cannot-fit-in-the-refs-pane-at-all",
+    ]);
+    let (window, _ws) = open(cx, &repo);
+    let body = bounds(cx, window, "sec-body-0");
+    let mut widest: Option<(String, gpui_kit::Pixels)> = None;
+    for ix in 0..8 {
+        let sel = format!("ref-label-{}", 1_000_000 + ix);
+        if !drawn(cx, window, &sel) {
+            continue;
+        }
+        let w = bounds(cx, window, &sel).size.width;
+        if widest.as_ref().is_none_or(|(_, best)| w > *best) {
+            widest = Some((sel, w));
+        }
+    }
+    let label = widest.expect("a LOCAL row").0;
+    let before = bounds(cx, window, &label);
+    assert!(
+        before.size.width > body.size.width,
+        "{before:?} in {body:?}"
+    );
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_event(gpui_kit::ScrollEvent {
+        position: body.center(),
+        delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::point(
+            gpui_kit::px(-120.0),
+            gpui_kit::px(0.0),
+        )),
+        ..Default::default()
+    });
+    v.run_until_parked();
+    settle(cx, window);
+    let after = bounds(cx, window, &label);
+    assert!(after.left() < before.left(), "{before:?} -> {after:?}");
+}
+
 #[gpui_kit::test]
 fn the_hierarchy_view_flips_and_is_saved(cx: &mut TestAppContext) {
     let repo = nested_repo();

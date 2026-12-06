@@ -16,7 +16,9 @@ fn fills_in(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> Vec<
     let b = gesture_common::bounds(cx, window, sel);
     gesture_common::fills(cx, window)
         .into_iter()
-        .filter(|p| gesture_common::within(&p.bounds, &b) && p.bounds.size.width >= b.size.width * 0.9)
+        .filter(|p| {
+            gesture_common::within(&p.bounds, &b) && p.bounds.size.width >= b.size.width * 0.9
+        })
         .map(|p| p.color)
         .collect()
 }

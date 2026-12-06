@@ -270,6 +270,46 @@ fn events_can_be_hidden_and_the_page_and_links_are_one_key_away(cx: &mut TestApp
     );
 }
 
+/// Esc in the comment box goes back to the list and keeps the text, as the terminal UI's `composer_key`;
+/// the next Esc is the list's and asks before the typed text is lost. Real gestures: `c`, typed keys, Esc, Esc.
+///
+/// Falsified: without the composer's Esc handler the first Esc leaves the keyboard in the box; with
+/// `request_close` closing at once the second Esc throws the text away without asking.
+#[gpui_kit::test]
+fn escape_in_the_comment_box_goes_back_to_the_list_then_asks(cx: &mut TestAppContext) {
+    let host = Host::new();
+    let (window, ws, _repo) = open_issue(cx, &host);
+    focus_item(cx, window, &ws);
+    key(cx, window, "c");
+    let in_box = |cx: &mut TestAppContext| {
+        let v = item(cx, &ws);
+        cx.update_window(window, |_, w, cx| v.read(cx).composer_focused(w, cx))
+            .unwrap()
+    };
+    assert!(in_box(cx), "c puts the keyboard in the comment box");
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_input("draft");
+    v.run_until_parked();
+    key(cx, window, "escape");
+    assert!(!in_box(cx), "Esc leaves the box");
+    assert!(ws.read_with(cx, |ws, _| ws.item().is_some()), "still open");
+    assert_eq!(composer(cx, &ws), "draft", "the text is kept");
+    // The next Esc is the list's: with text typed it asks first, as the terminal UI's guard.
+    key(cx, window, "escape");
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+            .is_some(),
+        "a typed comment is not thrown away silently"
+    );
+    assert!(ws.read_with(cx, |ws, _| ws.item().is_some()));
+    // Discard throws the text away and closes the view.
+    answer_question(cx, window, 1);
+    assert!(
+        ws.read_with(cx, |ws, _| ws.item().is_none()),
+        "Discard closes"
+    );
+}
+
 #[gpui_kit::test]
 fn escape_and_the_palette_close_the_view_and_its_rows_follow_it(cx: &mut TestAppContext) {
     let host = Host::new();

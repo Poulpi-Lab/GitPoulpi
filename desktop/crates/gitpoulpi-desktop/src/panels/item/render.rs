@@ -177,7 +177,7 @@ impl ItemView {
                     .cursor_pointer()
                     .hover(move |d| d.text_color(text))
                     .child("\u{00d7}")
-                    .on_click(cx.listener(|this, _, _, cx| this.leave(cx))),
+                    .on_click(cx.listener(|this, _, window, cx| this.request_close(window, cx))),
             );
         // The info line.
         let info = match self.page.as_ref().map(|p| &p.header) {
@@ -520,6 +520,21 @@ impl ItemView {
                 .p(zpx(8.0))
                 .border_t_1()
                 .border_color(skin.border)
+                // Esc in the text goes back to the list and keeps the text (the terminal's
+                // `composer_key`); a second Esc is the list's (close). The helper's panel keeps its own.
+                .on_key_down(
+                    cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {
+                        let ks = &ev.keystroke;
+                        if ks.key == "escape"
+                            && !ks.modifiers.modified()
+                            && !this.ai_focused(window, cx)
+                        {
+                            this.focus.focus(window, cx);
+                            cx.stop_propagation();
+                            cx.notify();
+                        }
+                    }),
+                )
                 // The rule with its title, as the terminal's `─ New comment ───`.
                 .child(
                     h_flex()
@@ -823,7 +838,9 @@ impl Render for ItemView {
                     )
                     .on_action(cx.listener(|this, _: &Events, _, cx| this.toggle_events(cx)))
                     .on_action(cx.listener(|this, _: &CopyLink, _, cx| this.copy_link(cx)))
-                    .on_action(cx.listener(|this, _: &Close, _, cx| this.leave(cx)))
+                    .on_action(
+                        cx.listener(|this, _: &Close, window, cx| this.request_close(window, cx)),
+                    )
                     .on_action(cx.listener(|this, _: &Refresh, _, cx| this.refresh(cx)))
                     .on_action(cx.listener(|this, _: &NextUnread, _, cx| this.next_unread(cx)))
                     .on_action(

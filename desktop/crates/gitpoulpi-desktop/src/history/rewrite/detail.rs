@@ -69,6 +69,11 @@ impl RewriteView {
                 items.push(Widget::Other);
                 continue;
             };
+            // The script is edited in its own overlay (`script_editor.rs`): the pane shows one line of it.
+            if field.id == FieldId::ScriptText {
+                items.push(Widget::Other);
+                continue;
+            }
             if field.multiline {
                 let area = cx.new(|cx| {
                     let mut s = TextareaState::new(window, cx).auto_grow(3, 8);
@@ -82,6 +87,9 @@ impl RewriteView {
                         if matches!(ev, InputEvent::Change) {
                             let v = area.read(cx).value().to_string();
                             this.edit_field(at, FieldInput::Text(v), window, cx);
+                        }
+                        if matches!(ev, InputEvent::Focus) {
+                            this.detail_cursor_to(at, cx);
                         }
                     },
                 ));
@@ -106,6 +114,9 @@ impl RewriteView {
                             let v = input.read(cx).value().to_string();
                             this.edit_field(at, FieldInput::Text(v), window, cx);
                         }
+                        if matches!(ev, InputEvent::Focus) {
+                            this.detail_cursor_to(at, cx);
+                        }
                     },
                 ));
                 items.push(Widget::Line(line));
@@ -120,7 +131,12 @@ impl RewriteView {
     }
 
     /// The detail pane: one block per field.
-    pub(super) fn detail_pane(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn detail_pane(
+        &self,
+        skin: &Skin,
+        focused: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let mut pane = v_flex().id("rewrite-detail").gap_1().p_2();
         if self.detail.fields.is_empty() {
             return pane
@@ -186,6 +202,28 @@ impl RewriteView {
                     })
                 });
             let value: AnyElement = match &field.value {
+                // The script's first line and how many more (the terminal UI's `first_line`); a press opens
+                // the editor.
+                FieldValue::Text(text) if field.id == FieldId::ScriptText => {
+                    let hover = skin.hover;
+                    div()
+                        .id("rewrite-script-field")
+                        .debug_selector(|| "rewrite-script-field".into())
+                        .h(zpx(22.0))
+                        .px_2()
+                        .flex()
+                        .items_center()
+                        .rounded(zpx(3.0))
+                        .bg(skin.input_bg)
+                        .hover(move |d| d.bg(hover))
+                        .cursor_pointer()
+                        .text_sm()
+                        .child(div().min_w_0().truncate().child(first_line(text)))
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.open_script_editor(window, cx)),
+                        )
+                        .into_any_element()
+                }
                 FieldValue::Text(_) => match self.widgets.as_ref().and_then(|w| w.items.get(at)) {
                     Some(Widget::Line(input)) => {
                         use gpui_kit::component::Sizable as _;
@@ -194,7 +232,8 @@ impl RewriteView {
                     Some(Widget::Area(area)) => Textarea::new(area).into_any_element(),
                     _ => div().into_any_element(),
                 },
-                FieldValue::Choice { options, index } if options.len() > 2 => h_flex()
+                // Every choice is a dropdown, as the terminal UI's `ui.combo` (two values included).
+                FieldValue::Choice { options, index } => h_flex()
                     .gap_2()
                     .items_center()
                     .child(self.choice_dropdown(at, options, *index, skin, cx))
@@ -209,34 +248,6 @@ impl RewriteView {
                         )
                     })
                     .into_any_element(),
-                FieldValue::Choice { options, index } => {
-                    let (accent, border, hover, sel) =
-                        (skin.accent, skin.border, skin.hover, skin.selection);
-                    h_flex()
-                        .gap_1()
-                        .flex_wrap()
-                        .children(options.iter().enumerate().map(|(k, m)| {
-                            let on = k == *index;
-                            div()
-                                .id(("rewrite-choice", at * 16 + k))
-                                .px_2()
-                                .h(zpx(22.0))
-                                .flex()
-                                .items_center()
-                                .rounded(zpx(3.0))
-                                .border_1()
-                                .border_color(if on { accent } else { border })
-                                .text_xs()
-                                .cursor_pointer()
-                                .hover(move |d| d.bg(hover))
-                                .when_some(on.then_some(sel), |d, c| d.bg(c))
-                                .child(m.get().to_string())
-                                .on_click(cx.listener(move |this, _, window, cx| {
-                                    this.edit_field(at, FieldInput::Choice(k), window, cx)
-                                }))
-                        }))
-                        .into_any_element()
-                }
                 FieldValue::Toggle(on) => Checkbox::new(("rewrite-toggle", at))
                     .checked(*on)
                     .on_click(cx.listener(move |this, on: &bool, window, cx| {
@@ -244,11 +255,23 @@ impl RewriteView {
                     }))
                     .into_any_element(),
             };
+            // The field under the cursor is drawn selected while the pane has the keys (the terminal UI's
+            // `paint_field`); a press on a row puts the cursor there.
+            let selected = focused && at == self.detail.cursor;
+            let sel = skin.selection;
             let mut block = v_flex().child(
                 h_flex()
+                    .id(("rewrite-field-row", at))
+                    .debug_selector(move || format!("rewrite-field-row-{at}"))
                     .gap_2()
                     .items_center()
                     .min_h(zpx(26.0))
+                    .rounded(zpx(3.0))
+                    .when(selected, move |d| d.bg(sel))
+                    .on_mouse_down(
+                        gpui_kit::MouseButton::Left,
+                        cx.listener(move |this, _, _, cx| this.detail_cursor_to(at, cx)),
+                    )
                     .child(label)
                     .child(
                         div()
@@ -269,14 +292,106 @@ impl RewriteView {
             }
             pane = pane.child(block);
         }
-        if let Some(script) = self.script_block(skin, cx) {
-            pane = pane.child(script);
+        // A script's check: OK, or the first problem with its line (the terminal UI's `detail_check_line`).
+        if let Some(check) = self.detail_check(skin) {
+            pane = pane.child(check);
+        }
+        // What the kind does that its fields do not say (the terminal UI's `rules_form::notes`).
+        if let Some(rule) = self.current_rule() {
+            for (ix, note) in gitpoulpi_app::rewrite_rules::form::notes(rule)
+                .into_iter()
+                .enumerate()
+            {
+                pane = pane.child(
+                    div()
+                        .id(("rewrite-note", ix))
+                        .debug_selector(move || format!("rewrite-note-{ix}"))
+                        .px_1()
+                        .text_sm()
+                        .text_color(skin.muted)
+                        .child(note.get()),
+                );
+            }
         }
         pane.into_any_element()
     }
 }
 
+/// The first line of a text of several, and how many more (the terminal UI's `first_line`).
+fn first_line(text: &str) -> String {
+    let mut lines = text.lines();
+    let first = lines.next().unwrap_or("").to_string();
+    match lines.count() {
+        0 => first,
+        more => format!("{first} (+{more})"),
+    }
+}
+
 use gpui_kit::prelude::FluentBuilder as _;
+
+impl RewriteView {
+    /// The field under the detail cursor (tests).
+    pub fn detail_cursor(&self) -> usize {
+        self.detail.cursor
+    }
+
+    /// A field took the keys (a click in it): the cursor and the pane's focus follow it.
+    pub(super) fn detail_cursor_to(&mut self, at: usize, cx: &mut Context<Self>) {
+        if self.detail.cursor != at || !self.detail_focus {
+            self.detail.cursor = at.min(self.detail.fields.len().saturating_sub(1));
+            self.detail_focus = true;
+            self.preview_focus = false;
+            cx.notify();
+        }
+    }
+
+    /// The terminal UI's `on_detail_key`: Up/Down (k/j) move the field cursor, Left/Right step a choice or
+    /// flip a check box, Enter and Space open the field (its text takes the keys, a choice opens its list, a
+    /// check box flips, the script opens its editor). `true` when the key was used.
+    pub(super) fn detail_key(
+        &mut self,
+        key: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let at = self.detail.cursor;
+        match key {
+            "up" | "k" => self.detail.move_cursor(-1),
+            "down" | "j" => self.detail.move_cursor(1),
+            "left" => self.step_field(at, -1, window, cx),
+            "right" => self.step_field(at, 1, window, cx),
+            "enter" | "space" => self.open_field(at, window, cx),
+            _ => return false,
+        }
+        cx.notify();
+        true
+    }
+
+    /// Enter on a field (the terminal UI's `open_field`).
+    pub(super) fn open_field(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+        use gpui_kit::Focusable as _;
+        let Some(field) = self.detail.fields.get(at) else {
+            return;
+        };
+        match &field.value {
+            FieldValue::Text(_) if field.id == FieldId::ScriptText => {
+                self.open_script_editor(window, cx)
+            }
+            FieldValue::Toggle(_) => self.step_field(at, 1, window, cx),
+            FieldValue::Choice { .. } => self.toggle_choice_menu(at, cx),
+            FieldValue::Text(_) => {
+                let handle = self.widgets.as_ref().and_then(|w| match w.items.get(at) {
+                    Some(Widget::Line(input)) => Some(input.read(cx).focus_handle(cx)),
+                    Some(Widget::Area(area)) => Some(area.read(cx).focus_handle(cx)),
+                    _ => None,
+                });
+                if let Some(handle) = handle {
+                    handle.focus(window, cx);
+                }
+            }
+        }
+    }
+}
 
 impl RewriteView {
     /// The options of choice field `field` (0 when it is not a choice).

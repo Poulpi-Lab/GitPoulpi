@@ -348,6 +348,16 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         crate::zoom::run(step, cx);
         return;
     }
+    // The rewrite workbench's script editor owns its keys (Tab, F5, Esc, the text): the terminal UI's
+    // `on_script_key` sees every key before the keymap.
+    #[cfg(feature = "history-rewrite")]
+    if event
+        .context_stack
+        .iter()
+        .any(|c| c.contains(crate::history::rewrite::script_editor::CONTEXT))
+    {
+        return;
+    }
     if event
         .context_stack
         .iter()

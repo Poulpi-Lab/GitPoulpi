@@ -44,6 +44,7 @@ mod repo_sequences_strip_window;
 mod reword_window;
 mod rewrite_analysis_window;
 mod rewrite_purge_window;
+mod rewrite_script_editor_window;
 mod rewrite_script_window;
 mod rewrite_window;
 mod sequence_run_window;

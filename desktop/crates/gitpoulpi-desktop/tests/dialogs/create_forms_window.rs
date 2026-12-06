@@ -263,6 +263,52 @@ fn the_pull_request_form_has_the_repository_and_branch_lists_and_checks_them_in_
     assert_eq!(host.saw("create_pr"), 0);
 }
 
+/// The terminal UI's Create pull request layout (`pull_request/render.rs`): the provider tab row on top
+/// (one tab for one provider) with "Create on" at its right end, From and To side by side with an arrow
+/// between the repositories, each branch under its repository, a tall description, the pickers right before
+/// the draft box.
+#[gpui_kit::test]
+fn the_pull_request_form_is_laid_out_as_the_terminal_uis(cx: &mut TestAppContext) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_pull_request");
+    gesture_common::settle(cx, window);
+    let b = |cx: &mut TestAppContext, sel: &str| gesture_common::bounds(cx, window, sel);
+    // The tab row, and the provider's own form at its right end.
+    let tab = b(cx, "form-tab-row-0");
+    let web = b(cx, "form-tool-web");
+    assert!(
+        (tab.center().y - web.center().y).abs() < gpui_kit::px(8.0),
+        "{tab:?} {web:?}"
+    );
+    // From (0) left of To (2) on one row, the arrow between; each branch (1, 3) under its repository.
+    let (from, to) = (b(cx, "form-field-0"), b(cx, "form-field-2"));
+    assert!(
+        from.right() < to.left() && (from.top() - to.top()).abs() < gpui_kit::px(2.0),
+        "{from:?} {to:?}"
+    );
+    let arrow = b(cx, "form-pair-arrow-2");
+    assert!(arrow.left() >= from.right() && arrow.right() <= to.left());
+    let (from_b, to_b) = (b(cx, "form-field-1"), b(cx, "form-field-3"));
+    assert!(
+        from_b.top() > from.bottom() && (from_b.left() - from.left()).abs() < gpui_kit::px(2.0)
+    );
+    assert!(to_b.top() > to.bottom() && (to_b.left() - to.left()).abs() < gpui_kit::px(2.0));
+    // The title under the branches; the description eight rows tall.
+    let title = b(cx, "form-field-4");
+    assert!(title.top() > from_b.bottom());
+    let body = b(cx, "form-field-5");
+    assert!(body.size.height > gpui_kit::px(130.0), "{body:?}");
+    // The pickers right before the draft box.
+    let chip = b(cx, "form-chip-0");
+    let draft = b(cx, "form-check-6");
+    assert!(
+        chip.top() > body.bottom() && chip.bottom() <= draft.top(),
+        "{chip:?} {draft:?}"
+    );
+}
+
 #[gpui_kit::test]
 fn a_pull_request_from_another_repository_carries_the_draft_box_and_the_pickers(
     cx: &mut TestAppContext,
@@ -309,13 +355,13 @@ fn with_two_providers_the_form_has_tabs_and_switching_one_forgets_the_other_ones
     let (window, _ws) = open_with(cx, &repo, &host, true, vec![profile(), github()]);
     run(cx, window, "palette.hosting_create_pull_request");
     let f = form(cx);
-    // The provider choice comes first, on the tab of the repository's own provider.
+    // The provider tabs come first (the terminal UI's row), on the tab of the repository's own provider.
     assert_eq!(f.read_with(cx, |f, _| f.spec().fields.len()), 8);
     assert_eq!(f.read_with(cx, |f, cx| f.values(cx).choice(0)), 0);
     pick(cx, window, 0, &[0]);
     assert!(chips(cx).join(" ").contains("kai"));
     // The other tab: its own repositories (none chosen yet) and no pickers' memory.
-    click(cx, window, "form-choice-0-1");
+    click(cx, window, "form-tab-row-1");
     wait_until(cx, "the other tab", |cx| {
         form(cx).read_with(cx, |f, cx| f.values(cx).choice(0) == 1)
     });
@@ -330,7 +376,7 @@ fn with_two_providers_the_form_has_tabs_and_switching_one_forgets_the_other_ones
         "the choices of the other provider are forgotten"
     );
     // Back to the first: the repository of the remote returns.
-    click(cx, window, "form-choice-0-0");
+    click(cx, window, "form-tab-row-0");
     wait_until(cx, "the first tab", |cx| {
         form(cx).read_with(cx, |f, cx| f.values(cx).texts[1] == "g/p")
     });

@@ -110,9 +110,11 @@ fn the_check_line_follows_the_script_and_a_test_shows_what_would_change(cx: &mut
     assert!(lines.iter().any(|l| l.contains("two -> TWO")), "{lines:?}");
     assert_eq!(oid_of_head(&repo), head, "a test writes nothing");
 
-    // Editing the script drops the table: it is about another text.
+    // Editing the script keeps the table, marked out of date (the terminal UI's `SCRIPT_TEST_STALE`).
     type_script(cx, window, &v, "function rewrite_commit(c, ctx) end\n");
-    assert!(v.read_with(cx, |v, _| v.test_lines().is_empty()));
+    assert!(v.read_with(cx, |v, _| !v.test_lines().is_empty()));
+    let (status, _, _) = v.read_with(cx, |v, _| v.test_status());
+    assert!(status[0].contains(t::SCRIPT_TEST_STALE.get()), "{status:?}");
 }
 
 #[gpui_kit::test]
@@ -166,6 +168,9 @@ fn a_script_nobody_trusted_is_asked_about_and_trusting_it_previews(cx: &mut Test
     })
     .unwrap();
     cx.run_until_parked();
+    // The editor opened with the rule: Esc closes it, F5 is then the workbench's Preview.
+    press(cx, window, "escape");
+    assert!(!v.read_with(cx, |v, _| v.script_editor_open()));
     press(cx, window, "f5");
     wait_until(cx, "the trust question", |cx| {
         v.read_with(cx, |v, _| {

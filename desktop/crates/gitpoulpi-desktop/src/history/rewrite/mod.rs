@@ -19,7 +19,7 @@
 //!
 //! The result's push list (push with leases, the note for collaborators, the commit map) is `push.rs`.
 //!
-//! What stayed in the terminal UI: the script file load and save.
+//! The Script editor overlay (the terminal UI's "Lua script" panel) is `script_editor.rs`.
 
 #[cfg(feature = "ai")]
 mod ai_rules;
@@ -39,6 +39,7 @@ pub mod scope;
 mod script;
 #[cfg(feature = "ai")]
 mod script_ai;
+pub mod script_editor;
 pub mod tools;
 
 use std::time::Instant;
@@ -88,6 +89,7 @@ pub fn init(cx: &mut gpui_kit::App) {
         gpui_kit::KeyBinding::new("tab", ZoneNext, Some(CONTEXT)),
         gpui_kit::KeyBinding::new("shift-tab", ZonePrev, Some(CONTEXT)),
     ]);
+    script_editor::init(cx);
 }
 
 /// How many of the newest commits "Test on selection" runs on when nothing is selected.
@@ -506,6 +508,7 @@ impl RewriteView {
         }
         self.rebuild_widgets(window, cx);
         self.schedule_check(cx);
+        self.sync_script_editor(window, cx);
         cx.notify();
     }
 
@@ -537,6 +540,10 @@ impl RewriteView {
         // (`rewrite_view/popup.rs`); typing still waits for a click in a field, as its Enter.
         self.preview_focus = false;
         self.detail_focus = true;
+        // A new script opens its editor at once (the terminal UI's `with_rule` and Add list).
+        if template == RuleTemplate::Script {
+            self.open_script_editor(window, cx);
+        }
         cx.notify();
     }
 
@@ -628,13 +635,15 @@ impl RewriteView {
         if self.script_ref().is_some() {
             // Only text typed into the script is vouched for: a template a language choice put there is
             // not (the terminal UI's `note_authored`, called by the editor's keys alone).
-            if id == Some(FieldId::ScriptText) {
+            if id == Some(FieldId::ScriptText) && !self.script.loading {
                 self.note_authored();
             }
             self.script_edited(cx);
         }
         // A choice may add or remove fields: the widgets follow; a text keeps its own.
         self.rebuild_widgets(window, cx);
+        // The editor overlay follows a text that came from elsewhere and a new header.
+        self.sync_script_editor(window, cx);
         cx.notify();
     }
 
@@ -1298,6 +1307,11 @@ impl RewriteView {
             self.question_key(key, window, cx);
             return true;
         }
+        // The script editor overlay owns the keyboard: its parts take their keys (`script_editor.rs`), the
+        // workbench behind it none.
+        if self.script.editor.is_some() {
+            return !in_field;
+        }
         if self.drill.is_some() {
             self.drill_key(key, cx);
             return true;
@@ -1374,6 +1388,25 @@ impl RewriteView {
             cx.notify();
             return true;
         }
+        // The rule's settings (the terminal UI's `Focus::Detail`): their field cursor, Tab on to the preview,
+        // Shift+Tab back to the rules.
+        if self.detail_focus && !self.preview_focus {
+            match key {
+                "tab" => {
+                    self.detail_focus = false;
+                    self.preview_focus = true;
+                    cx.notify();
+                    return true;
+                }
+                "shift-tab" => {
+                    self.detail_focus = false;
+                    cx.notify();
+                    return true;
+                }
+                _ if self.detail_key(key, window, cx) => return true,
+                _ => {}
+            }
+        }
         // Shift+Tab from the rules, and Tab from the preview, go to the Scope bar.
         if (key == "shift-tab" && !self.preview_focus && !self.detail_focus)
             || (key == "tab" && self.preview_focus)
@@ -1408,6 +1441,11 @@ impl RewriteView {
         match key {
             "up" => self.move_cursor(-1, window, cx),
             "down" => self.move_cursor(1, window, cx),
+            // Enter on a rule puts the keys in its settings (the terminal UI's `Focus::Detail`).
+            "enter" if !self.recipe.rules.is_empty() && !self.preview_focus => {
+                self.detail_focus = true;
+                cx.notify();
+            }
             "escape" => cx.emit(RewriteEvent::Close),
             _ => return false,
         }
@@ -1424,6 +1462,11 @@ impl RewriteView {
             // Space ticks the row of the analysis list that has the keys, else it switches the rule.
             // Space in the Scope bar includes (or leaves out) the tags.
             RewriteCmd::ToggleRule if self.scope_focused() => self.toggle_tags(cx),
+            // Space in the rule's settings opens the field under the cursor, as Enter.
+            RewriteCmd::ToggleRule if self.detail_focus && !self.keys_in_preview() => {
+                let at = self.detail.cursor;
+                self.open_field(at, window, cx)
+            }
             RewriteCmd::ToggleRule if self.preview_focused() => {
                 let at = self.list_cursor();
                 self.toggle_row(at, cx)

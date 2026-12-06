@@ -134,21 +134,32 @@ impl SettingsView {
             .id("settings-kinds")
             .debug_selector(|| "settings-kinds".into())
             .w(cells(28))
+            // One cell in from the divider, as the terminal UI's area: the headings there, the rows' band
+            // from there, their dot one cell further.
+            .pl(cells(1))
             .flex_none();
         let mut prev: Option<Cat> = None;
         for (n, kind) in self.integration_kinds().into_iter().enumerate() {
             let cat = kind.category();
             if prev != Some(cat) {
+                let head_id = match cat {
+                    Cat::Hosting => "settings-kinds-head-hosting",
+                    Cat::IssueTracker => "settings-kinds-head-issues",
+                };
                 col = col.child(
-                    div()
+                    h_flex()
                         .pt(if prev.is_some() { zpx(14.0) } else { zpx(0.0) })
                         .text_sm()
                         .font_weight(gpui_kit::FontWeight::BOLD)
                         .text_color(skin.muted)
-                        .child(match cat {
-                            Cat::Hosting => msg::HOSTING_HEAD.get(),
-                            Cat::IssueTracker => msg::ISSUE_TRACKERS_HEAD.get(),
-                        }),
+                        .child(
+                            div()
+                                .debug_selector(move || head_id.into())
+                                .child(match cat {
+                                    Cat::Hosting => msg::HOSTING_HEAD.get(),
+                                    Cat::IssueTracker => msg::ISSUE_TRACKERS_HEAD.get(),
+                                }),
+                        ),
                 );
                 prev = Some(cat);
             }

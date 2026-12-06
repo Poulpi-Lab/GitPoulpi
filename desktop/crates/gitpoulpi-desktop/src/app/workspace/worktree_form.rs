@@ -301,6 +301,8 @@ impl Workspace {
                 cx,
             );
             let preview_state = state.clone();
+            // "Will create" stays whole, the path and branch are cut at their start to keep one line.
+            f.set_preview_lead(msg::worktree::WILL_CREATE.get().to_string(), cx);
             f.set_preview(
                 Rc::new(move |v: &Values| {
                     Some(match preview_state.borrow().plan(v) {

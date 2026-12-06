@@ -188,6 +188,12 @@ impl ReviewView {
                 {
                     t.resolved = resolved;
                 }
+                // Resolving folds the thread to one line, reopening unfolds it (the terminal UI's).
+                if resolved {
+                    self.folded.insert(thread_id.clone());
+                } else {
+                    self.folded.remove(&thread_id);
+                }
                 self.say(
                     if resolved {
                         msg::THREAD_RESOLVED.get()

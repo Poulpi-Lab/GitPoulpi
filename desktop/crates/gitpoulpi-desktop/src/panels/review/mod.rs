@@ -23,6 +23,7 @@ mod compose;
 mod diffbar;
 mod extra;
 mod finish;
+pub use cards::heading_color;
 pub use finish::SummaryMode;
 mod header;
 mod meta_edit;
@@ -566,6 +567,10 @@ impl ReviewView {
             }
             self.draft.head_sha = head;
             self.save();
+        }
+        // Resolved threads start folded to one line, as the terminal UI's.
+        for t in loaded.host.threads.iter().filter(|t| t.resolved) {
+            self.folded.insert(t.id.clone());
         }
         self.loaded = Some(loaded);
         self.phase = Phase::Ready;

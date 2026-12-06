@@ -157,8 +157,8 @@ impl ReviewView {
                 .debug_selector(move || (*id).to_string())
                 .pt(zpx(6.0))
                 .text_xs()
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(skin.muted)
+                .font_weight(FontWeight::BOLD)
+                .text_color(heading_color(&skin))
                 .child(SharedString::from(text.to_string()))
                 .into_any_element(),
             Some(Loose::Note(ix, note)) => self.note_card(*ix, *note, &skin, cx),
@@ -556,4 +556,10 @@ fn who(author: &str, created: &str) -> String {
     } else {
         format!("{} \u{b7} {date}", clean(author))
     }
+}
+
+/// The colour of the diff's trailing headings ("Comments outside the lines shown", "On the whole file"):
+/// the terminal UI's heading rows, bold in the warning colour (`review_view/diffpane.rs`).
+pub fn heading_color(skin: &Skin) -> gpui_kit::Hsla {
+    skin.warning
 }

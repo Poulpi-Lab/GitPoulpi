@@ -523,8 +523,10 @@ impl RightPanel {
     /// `Ctrl+G Enter` and `Ctrl+G c`: commit when the form is ready, else take the keyboard to the
     /// summary and say what is missing (the terminal UI's behaviour).
     pub fn commit_now(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The command shows the working changes first when there are any: still on a commit, the tree is
+        // clean, and the terminal UI's composer (always there) answers that nothing is staged.
         if !self.shows_working_changes() {
-            return self.say(msg::input::SELECT_FILE_STATUS_OR_COMMIT.get(), cx);
+            return self.say(msg::composer::NEED_STAGED.get(), cx);
         }
         match self.readiness(cx) {
             Ok(()) => self.commit(window, cx),

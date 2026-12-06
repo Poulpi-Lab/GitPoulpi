@@ -1240,14 +1240,21 @@ impl RewriteView {
             })
             .child(div().flex_1())
             .when(self.ai_rules_offered(), |d| {
+                // The terminal UI's "✦ Create Rules with AI...", its sparkle in the AI colour.
                 d.child(
-                    button(
-                        skin,
-                        "rewrite-ai-rules",
-                        msg::desktop::AI_RULES_BUTTON.get(),
-                        false,
-                    )
-                    .on_click(cx.listener(|this, _, window, cx| this.open_ai_rules(window, cx))),
+                    button(skin, "rewrite-ai-rules", "", false)
+                        .debug_selector(|| "rewrite-ai-rules".into())
+                        .gap_1()
+                        .child(
+                            div()
+                                .debug_selector(|| "rewrite-ai-rules-spark".into())
+                                .text_color(skin.ai)
+                                .child(crate::agent_view::SPARK),
+                        )
+                        .child(msg::rewrite_rules_ai::BTN_CREATE.get())
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.open_ai_rules(window, cx)),
+                        ),
                 )
             })
             .child(

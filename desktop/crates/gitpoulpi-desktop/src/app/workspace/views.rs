@@ -320,8 +320,10 @@ impl Workspace {
             .position(|p| *p == path)
             .map_or(1, |i| i + 1);
         let full_file = self.views.full_file;
+        let session = self.backend.session().to_string();
         let panel = cx.new(|cx| {
             let mut p = MergePanel::new(model, cx);
+            p.remember_sizes_in(&session);
             p.file_pos = (k, n);
             if full_file && !p.full_file() {
                 p.set_full_file(true);

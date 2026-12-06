@@ -12,7 +12,9 @@ use std::sync::Arc;
 
 use gitpoulpi_app::merge_view::model::{ChunkPick, MergeModel};
 use gitpoulpi_app::palette::vocab::merge_view::MergeCmd;
-use gitpoulpi_core::domain::{AlignedRows, ConflictSide, MergeDocument, RowMark};
+use gitpoulpi_core::domain::{
+    side_changes, AlignedRows, ConflictSide, LineChange, MergeDocument, SideChanges,
+};
 use gitpoulpi_i18n::msg::{merge as tr, merge_view as mv};
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
@@ -112,6 +114,21 @@ pub fn side_color(side: ConflictSide, skin: &Skin) -> Hsla {
     }
 }
 
+/// Each side's lines against the merge base, by slot (Base's own slot stays `None`).
+pub type SideDiffs = [Option<SideChanges>; 3];
+
+/// Diffs A and B against the base; both `None` without a base.
+pub fn side_diffs(merge: &MergeDocument) -> SideDiffs {
+    let sides = merge.side_lines();
+    let mut out: SideDiffs = Default::default();
+    if let Some(base) = sides[0] {
+        for s in 1..3 {
+            out[s] = sides[s].map(|lines| side_changes(base, lines));
+        }
+    }
+    out
+}
+
 /// What the row closure of the list needs; owned so the closure outlives `render`.
 pub struct TopPaint {
     pub merge: Arc<MergeDocument>,
@@ -124,7 +141,8 @@ pub struct TopPaint {
     pub focused_side: Option<ConflictSide>,
     pub sides: Vec<ConflictSide>,
     pub weights: [f32; 3],
-    pub full_file: bool,
+    /// The sides against the base while `Full file` is on.
+    pub diffs: Option<Arc<SideDiffs>>,
     pub skin: Skin,
     pub cw: f32,
     pub editable: bool,
@@ -245,10 +263,32 @@ impl TopPaint {
                 .unwrap_or(false);
             let in_block = conflict.is_some() && line.is_some();
             let tint = side_color(side, skin);
-            let bg = if in_block {
-                Some(tint.opacity(if picked { 0.30 } else { 0.10 }))
-            } else if self.full_file && matches!(ar.marks[s], RowMark::Changed | RowMark::Extra) {
-                Some(skin.muted.opacity(0.18))
+            // Full file: the side's line against the merge base, in the diff's colours (the terminal UI's
+            // `line_marker`): an added or changed line wears `+` on the diff's added background, a line
+            // with base lines removed just before it `-`.
+            let (diff_mark, removed_here) = match (self.diffs.as_deref(), line) {
+                (Some(d), Some(i)) => match d[s].as_ref() {
+                    Some(ch) => (
+                        ch.lines.get(i).is_some_and(|c| *c != LineChange::Same),
+                        ch.removed_before.get(i).copied().unwrap_or(false),
+                    ),
+                    None => (false, false),
+                },
+                _ => (false, false),
+            };
+            let bg = if in_block && picked {
+                Some(tint.opacity(0.30))
+            } else if diff_mark {
+                Some(skin.diff.add_bg)
+            } else if in_block {
+                Some(tint.opacity(0.10))
+            } else {
+                None
+            };
+            let margin = if diff_mark {
+                Some(("+", skin.diff.add_fg))
+            } else if removed_here {
+                Some(("-", skin.diff.del_fg))
             } else {
                 None
             };
@@ -285,6 +325,14 @@ impl TopPaint {
                             let _ = me.update(cx, |p, cx| p.toggle_line_at(c, side, k, cx));
                         }
                     })
+                })
+                .when_some(margin, |d, (m, color)| {
+                    d.child(
+                        div()
+                            .debug_selector(move || format!("mmargin-{s}-{ix}"))
+                            .text_color(color)
+                            .child(m),
+                    )
                 })
                 .child(number)
                 .child(mark);

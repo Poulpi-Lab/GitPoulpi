@@ -495,3 +495,58 @@ fn the_same_branches_are_said_at_once_and_create_stays_grey(cx: &mut TestAppCont
     assert_eq!(form_error(cx), None);
     assert!(form(cx).read_with(cx, |f, _| f.can_submit()));
 }
+
+/// The New issue form's description is the terminal's Markdown editor: Write, Preview and Split on a bar
+/// over the text, Preview shows the rendered text, Split says it needs a wider window, Alt+P goes back to
+/// Write, and the form has no "Enter: new line" key line. Create is greyed until a title is typed.
+/// Real gestures: clicks at the drawn mode buttons, the Alt+P key.
+///
+/// Falsified: without `set_markdown` in `open_issue_form` the bar is not drawn; with `set_md_mode` not
+/// refusing Split the view turns to Split.
+#[gpui_kit::test]
+fn the_new_issue_description_has_write_preview_and_split(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::form_dialog::md::MdMode;
+    use gitpoulpi_i18n::msg;
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_issue");
+    assert!(gesture_common::drawn(cx, window, "form-md-bar"));
+    assert!(!gesture_common::drawn(cx, window, "form-keys-hint"));
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f.md_mode()),
+        Some(MdMode::Write)
+    );
+    assert!(
+        !form(cx).read_with(cx, |f, _| f.can_submit()),
+        "Create is greyed with no title"
+    );
+    type_into(cx, window, 0, "Moons overlay flickers");
+    assert!(form(cx).read_with(cx, |f, _| f.can_submit()));
+    type_into(cx, window, 1, "Seen with **two** moons.");
+    click(cx, window, "form-md-preview");
+    cx.run_until_parked();
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f.md_mode()),
+        Some(MdMode::Preview)
+    );
+    assert!(gesture_common::drawn(cx, window, "form-md-rendered"));
+    click(cx, window, "form-md-split");
+    cx.run_until_parked();
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f.md_mode()),
+        Some(MdMode::Preview),
+        "the form is too narrow for Split"
+    );
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f.md_note().map(str::to_string)),
+        Some(msg::md_editor::SPLIT_NEEDS_WIDTH.get().to_string())
+    );
+    assert!(gesture_common::drawn(cx, window, "form-md-note"));
+    key(cx, window, "alt-p");
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f.md_mode()),
+        Some(MdMode::Write)
+    );
+    assert!(!gesture_common::drawn(cx, window, "form-md-rendered"));
+}

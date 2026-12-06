@@ -25,6 +25,7 @@ use gpui_kit::{
 };
 
 pub mod ai;
+pub mod md;
 
 use crate::theme::Skin;
 
@@ -389,6 +390,8 @@ pub struct FormView {
     tool_tips: Vec<(Tool, String)>,
     /// The pointer is on the Web button: its tip takes the message line (the terminal's hover tip).
     web_hover: bool,
+    /// The Web tool has its "Create on <provider>" button (a local folder's form has only the key).
+    web_button: bool,
     error: Option<String>,
     touched: bool,
     /// The reason is shown from the start in the warning colour and the confirming button is greyed while
@@ -421,6 +424,8 @@ pub struct FormView {
     /// The "Write with AI" help of a description (made when the form is opened over one).
     #[cfg(feature = "ai")]
     write: Option<ai::FormAi>,
+    /// The description that is a Markdown editor (Write / Preview / Split), see [`md`].
+    md: Option<md::MdField>,
     /// A field hidden behind the extra button, with its Run and Hide buttons (the worktree form's AI
     /// "describe" box, the terminal's `ai_open`).
     hidden_box: Option<HiddenBox>,
@@ -695,6 +700,8 @@ impl FormView {
             notes: Vec::new(),
             #[cfg(feature = "ai")]
             write: None,
+            md: None,
+            web_button: true,
             hidden_box: None,
             inline_close: None,
             submit_first: false,
@@ -721,6 +728,12 @@ impl FormView {
     /// The view under the fields, when there is one (tests).
     pub fn body_view(&self) -> Option<gpui_kit::AnyView> {
         self.body.clone()
+    }
+
+    /// Draws no "Create on <provider>" button: the Web tool keeps its key (a local folder's form).
+    pub fn hide_web_button(&mut self, cx: &mut Context<Self>) {
+        self.web_button = false;
+        cx.notify();
     }
 
     /// Draws the footer keys on their own line under the buttons.
@@ -1663,7 +1676,7 @@ impl Render for FormView {
         let web_label = self
             .tools
             .iter()
-            .find(|(t, _, _)| *t == Tool::Web)
+            .find(|(t, _, _)| *t == Tool::Web && self.web_button)
             .map(|(_, l, _)| l.clone());
         let web_in_tabs = web_label.is_some()
             && matches!(self.spec.fields.first(), Some(Field::Choice { .. }))
@@ -1715,6 +1728,27 @@ impl Render for FormView {
                 continue;
             }
             match field {
+                // The description of the New issue / Create pull request forms: the Markdown editor.
+                Field::Area { label, .. } if self.is_markdown(ix) => {
+                    body = body.child(
+                        v_flex()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(skin.muted)
+                                    .debug_selector(move || format!("form-label-{ix}"))
+                                    .child(SharedString::from(label.clone())),
+                            )
+                            .child(self.md_bar(&skin, cx))
+                            .child(
+                                div()
+                                    .debug_selector(move || format!("form-field-{ix}"))
+                                    .child(self.md_body(ix, &skin, cx))
+                                    .nav_spot(),
+                            ),
+                    );
+                }
                 Field::Text { label, .. }
                 | Field::Area { label, .. }
                 | Field::Secret { label, .. } => {
@@ -1970,7 +2004,12 @@ impl Render for FormView {
         let extra = self.extra.clone();
         let extra_key = self.extra.as_ref().map(|(_, run)| run.clone());
         let me_keys = me.clone();
-        let write_button = self.write_button(&skin, cx);
+        // A Markdown editor carries "Write with AI" on its own bar, as the terminal's.
+        let write_button = if self.md.is_some() {
+            None
+        } else {
+            self.write_button(&skin, cx)
+        };
         let preview = self.message_line(cx);
         let hint_line = hint_text(&(self.hints)());
         let below = self
@@ -2048,6 +2087,19 @@ impl Render for FormView {
                     form.update(cx, |f, cx| f.toggle_write_ai(window, cx));
                     cx.stop_propagation();
                 }
+                // `Alt+P` and `Alt+L` of the Markdown editor: Preview and Split.
+                if let (Some(action), Some(form)) = (ai, me_keys.upgrade()) {
+                    use gitpoulpi_app::keymap::Action;
+                    if form.read(cx).md_mode().is_some()
+                        && matches!(action, Action::MdEditorPreview | Action::MdEditorSplit)
+                    {
+                        form.update(cx, |f, cx| match action {
+                            Action::MdEditorPreview => f.toggle_md_preview(cx),
+                            _ => f.toggle_md_split(cx),
+                        });
+                        cx.stop_propagation();
+                    }
+                }
             })
             .on_action(cx.listener(|this, _: &Submit, window, cx| this.submit(window, cx)))
             .on_action(cx.listener(|this, _: &ComboUp, window, cx| {
@@ -2122,7 +2174,7 @@ impl Render for FormView {
             .children(self.body.clone())
             .children(self.write_panel_element())
             // A multi-line field says which keys add a line, apply and cancel (the terminal UI's line).
-            .when(self.multiline(), |d| {
+            .when(self.multiline() && self.md.is_none(), |d| {
                 d.child(
                     div()
                         .id("form-keys-hint")

@@ -86,6 +86,12 @@ pub struct IssueStart {
     pub label: Option<String>,
 }
 
+/// The New issue form's width: the terminal's 80 columns.
+const ISSUE_FORM_WIDTH: f32 = 680.0;
+
+/// The Create pull request form's width (the form's default).
+const PULL_FORM_WIDTH: f32 = 460.0;
+
 /// Opens the New issue form. `on_submit` gets the request and the board column to start in when the
 /// dropdown has not said (it may not have arrived yet).
 pub fn open_issue_form(
@@ -112,7 +118,7 @@ pub fn open_issue_form(
             _ => state.borrow_mut().labels.push(label),
         }
     }
-    let form = form_dialog::open(window, cx, spec, forms::issue_check, {
+    let form = form_dialog::open_sized(window, cx, spec, ISSUE_FORM_WIDTH, forms::issue_check, {
         let (seed, state, column) = (seed.clone(), state.clone(), start.column.clone());
         move |values, _, cx| {
             let request = forms::issue_request(&seed, &values, &state.borrow());
@@ -120,11 +126,19 @@ pub fn open_issue_form(
             on_submit(request, status, cx)
         }
     });
+    // As the terminal's form: the reason it cannot be created yet in the warning colour from the start
+    // ("enter a title") and Create greyed meanwhile, then lit; the description is the Markdown editor.
+    form.update(cx, |f, cx| {
+        f.set_live_check(cx);
+        f.set_submit_lit(cx);
+        f.set_markdown(layout.body, ISSUE_FORM_WIDTH, cx);
+    });
     let provider = gitpoulpi_link::hosting_rows::provider_name(kind).to_string();
     forms::add_web_tool(
         &form,
         provider,
         false,
+        !kind.capabilities().local_folder,
         {
             let (seed, state) = (seed.clone(), state.clone());
             move |v| forms::issue_web_url(&seed, v, &state.borrow())
@@ -296,9 +310,14 @@ pub fn open_pull_form(
     // The terminal UI's form says why it cannot be created yet and greys Create meanwhile.
     form.update(cx, |f, cx| f.set_live_check(cx));
     let provider = gitpoulpi_link::hosting_rows::provider_name(seed.integration.kind).to_string();
+    form.update(cx, |f, cx| {
+        f.set_submit_lit(cx);
+        f.set_markdown(layout.body, PULL_FORM_WIDTH, cx);
+    });
     forms::add_web_tool(
         &form,
         provider,
+        true,
         true,
         {
             let (seed, state) = (seed.clone(), state.clone());

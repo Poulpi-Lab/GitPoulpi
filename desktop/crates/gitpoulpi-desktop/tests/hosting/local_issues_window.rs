@@ -363,3 +363,40 @@ fn a_note_s_conversation_takes_the_window_with_its_opening_entry_and_reply(
         "Reply quotes the description: {text:?}"
     );
 }
+
+/// The New issue form of a notes folder given relative to the repository, as the terminal UI's: the
+/// heading names the profile and the folder read against the repository, the form has no "Create on"
+/// button (a folder has no web form) and keeps the footer keys.
+///
+/// Falsified: with the seed's project left as typed the heading reads `notes -> docs/issues`; with the Web
+/// button always drawn `form-tool-web` is drawn.
+#[gpui_kit::test]
+fn the_new_issue_form_of_a_relative_notes_folder_names_it_from_the_repository(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg;
+    let repo = repo();
+    let host = Host::new();
+    std::fs::create_dir_all(repo.root().join("docs").join("issues")).unwrap();
+    let path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
+    let state = gitpoulpi_session::RepoState {
+        issues_source: Some(gitpoulpi_session::IssuesSource {
+            integration: "notes".into(),
+            project: "docs/issues".into(),
+            filter: None,
+        }),
+        ..Default::default()
+    };
+    state.save(&path).unwrap();
+    let (window, _ws) = open_with(cx, &repo, &host, false, vec![profile(), notes()]);
+    run(cx, window, "palette.hosting_create_issue");
+    let folder = gitpoulpi_hosting::resolve_local_folder(repo.root(), "docs/issues");
+    assert_eq!(
+        form(cx).read_with(cx, |f, _| f.spec().intro.clone()),
+        vec![format!("notes \u{2192} {}", folder.to_string_lossy())]
+    );
+    assert!(!drawn(cx, window, "form-tool-web"));
+    assert!(form(cx)
+        .read_with(cx, |f, _| f.hint_line())
+        .contains(msg::issue_form::HINT_WEB.get()));
+}

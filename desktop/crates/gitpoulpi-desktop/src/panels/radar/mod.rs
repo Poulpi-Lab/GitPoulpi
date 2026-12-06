@@ -125,8 +125,13 @@ pub struct RadarView {
     pub col_pick: Option<columns::Col>,
     /// A separator being dragged: its column, where the pointer was (pixels) and how wide the column was.
     pub col_drag: Option<(columns::Col, f32, usize)>,
+    /// The separator under the pointer: lit down the whole table, as the terminal UI's grab line.
+    pub col_hover: Option<columns::Col>,
     /// The question "how do you want to review this request?", while it is open.
     asking: Option<review_ask::Asking>,
+    /// The question's keyboard while it is open: a popup's (`GpMenu`), so no tooltip shows under it, as
+    /// under the terminal UI's popups; its keys still reach the Radar's handler.
+    ask_focus: FocusHandle,
     /// The open combobox (one of the four lists of the header, or the snooze durations of a row).
     pub combo: Option<combo::Combo>,
     combo_closed_at: Option<std::time::Instant>,
@@ -190,7 +195,9 @@ impl RadarView {
             follow: true,
             col_pick: None,
             col_drag: None,
+            col_hover: None,
             asking: None,
+            ask_focus: cx.focus_handle(),
             combo: None,
             combo_closed_at: None,
             input_focused: false,
@@ -341,7 +348,7 @@ impl RadarView {
                 self.combo = None;
                 self.menu = None;
                 self.asking = Some(review_ask::Asking::new(*ask));
-                self.focus.focus(window, cx);
+                self.ask_focus.focus(window, cx);
             }
             Out::ReviewInBrowser(url) => {
                 self.open_url(&url, cx);

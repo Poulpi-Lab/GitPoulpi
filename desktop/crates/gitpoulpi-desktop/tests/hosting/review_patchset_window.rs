@@ -6,19 +6,34 @@
 use crate::review_common;
 
 use gitpoulpi_i18n::msg::review_view as msg;
-use gpui_kit::AppContext as _;
 use review_common::*;
 
-fn dialog_open(cx: &mut gpui_kit::TestAppContext) -> bool {
-    cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx).is_some())
+/// The list hanging from its header field (the terminal UI's combobox): its rows, the ticked one first.
+fn list_rows(cx: &mut gpui_kit::TestAppContext) -> Option<Vec<(String, bool)>> {
+    cx.update(|cx| {
+        gitpoulpi_desktop::combo_popup::current(cx).map(|l| {
+            l.read(cx)
+                .rows()
+                .iter()
+                .map(|r| (r.label.clone(), r.current))
+                .collect()
+        })
+    })
 }
 
+fn dialog_open(cx: &mut gpui_kit::TestAppContext) -> bool {
+    list_rows(cx).is_some() || cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx).is_some())
+}
+
+/// Picks row `ix` of the open list with the keys: Down to it from the ticked row, then Enter.
 fn answer_open(cx: &mut gpui_kit::TestAppContext, window: gpui_kit::AnyWindowHandle, ix: usize) {
-    cx.update_window(window, |_, w, cx| {
-        assert!(gitpoulpi_desktop::dialogs::answer_open(ix, w, cx))
-    })
-    .unwrap();
-    cx.run_until_parked();
+    let rows = list_rows(cx).expect("a list hangs from the field");
+    let from = rows.iter().position(|(_, on)| *on).unwrap_or(0);
+    for _ in from..ix {
+        key(cx, window, "down");
+    }
+    key(cx, window, "enter");
+    assert!(list_rows(cx).is_none(), "the pick closes the list");
 }
 
 fn wait_shown(
@@ -54,10 +69,22 @@ fn a_gerrit_change_lists_its_patch_sets_and_picking_one_reads_the_request_at_it(
         assert_eq!(compare, [None, Some(2), Some(1)]);
     });
 
-    // The key opens the list; the second answer is patch set 2.
+    // The key opens the list under the field, the patch set shown ticked; the second row is patch set 2.
     focus_review(cx, window, &ws);
     key(cx, window, "shift-p");
     assert!(dialog_open(cx));
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx).is_none()),
+        "a list under the field, not a question box"
+    );
+    assert_eq!(
+        list_rows(cx)
+            .unwrap()
+            .iter()
+            .map(|(_, on)| *on)
+            .collect::<Vec<_>>(),
+        [true, false, false]
+    );
     answer_open(cx, window, 1);
     wait_shown(cx, &ws, 2);
     assert!(
@@ -67,7 +94,8 @@ fn a_gerrit_change_lists_its_patch_sets_and_picking_one_reads_the_request_at_it(
     );
     assert!(host.saw("diff ps=Some(2) base=None") >= 1);
 
-    // Compare with patch set 1: the diff starts there; picking the base again clears it.
+    // Compare with patch set 1: the diff starts there; picking the base again clears it. Shown at 2, the list
+    // is the base (ticked) and patch set 1.
     run(cx, window, "palette.review_compare_patch_set");
     assert!(dialog_open(cx));
     answer_open(cx, window, 1);
@@ -92,4 +120,30 @@ fn a_request_without_patch_sets_refuses_the_rows_and_shows_no_buttons(
     run(cx, window, "palette.review_pick_patch_set");
     assert!(!dialog_open(cx));
     assert_eq!(host.saw("diff ps=Some"), 0);
+}
+
+/// A click on the header's Patch set field hangs its list under it (the terminal UI's combobox), and Compare
+/// sits before Patch set, as the terminal UI's title bar.
+///
+/// Falsified: with the question box back, no list hangs from the field; with the old order, Compare is
+/// right of Patch set.
+#[gpui_kit::test]
+fn a_click_on_the_patch_set_field_hangs_its_list_under_it(cx: &mut gpui_kit::TestAppContext) {
+    use crate::gesture_common as g;
+    let host = Host::gerrit();
+    let repo = repo();
+    let (window, _ws) = open_review(cx, &host, &repo);
+    g::settle(cx, window);
+    let field = g::bounds(cx, window, "rv-patch-set");
+    let compare = g::bounds(cx, window, "rv-compare");
+    assert!(compare.origin.x < field.origin.x, "Compare comes first");
+    let at = g::centre(cx, window, "rv-patch-set");
+    g::click_at(cx, window, at, Default::default());
+    g::settle(cx, window);
+    assert!(list_rows(cx).is_some(), "the list is open");
+    let list = g::bounds(cx, window, "rv-patch-set-list");
+    assert!(
+        list.origin.y >= field.origin.y + field.size.height - gpui_kit::px(1.0),
+        "under the field: {list:?} {field:?}"
+    );
 }

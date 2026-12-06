@@ -195,6 +195,13 @@ impl super::RadarView {
         true
     }
 
+    /// The question closed: the keyboard goes back to the list if the question had it.
+    fn ask_closed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.ask_focus.contains_focused(window, cx) {
+            self.focus.focus(window, cx);
+        }
+    }
+
     /// Carries out what the dialog decided.
     pub(super) fn ask_decided(
         &mut self,
@@ -206,15 +213,18 @@ impl super::RadarView {
             Decision::Stay => cx.notify(),
             Decision::Cancel => {
                 self.asking = None;
+                self.ask_closed(window, cx);
                 cx.notify();
             }
             Decision::Pick { way, remember } => {
                 let Some(asking) = self.asking.take() else {
                     return;
                 };
+                self.ask_closed(window, cx);
                 if remember && way != ReviewWay::Local {
                     if let Err(why) = self.model.remember_review_way(&asking.ask.profile_id, way) {
                         self.asking = Some(asking);
+                        self.ask_focus.focus(window, cx);
                         self.say(msg::radar::msg_remember_failed(why), cx);
                         return;
                     }
@@ -335,6 +345,8 @@ impl super::RadarView {
         let card = gpui_kit::component::v_flex()
             .id("radar-ask")
             .debug_selector(|| "radar-ask".into())
+            .key_context("GpMenu GpMenuRadarAsk")
+            .track_focus(&self.ask_focus)
             .w(zpx(CELL_PX * 64.0))
             .gap(zpx(6.0))
             .p(zpx(CELL_PX * 2.0))

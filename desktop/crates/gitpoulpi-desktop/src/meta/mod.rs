@@ -98,6 +98,8 @@ pub struct Item {
     pub detail: String,
     /// A label's colour (`0xRRGGBB`).
     pub color: Option<u32>,
+    /// A person's initials badge and its colour (`0xRRGGBB`), the terminal UI's avatar badge.
+    pub badge: Option<(String, u32)>,
 }
 
 /// A chosen milestone: what an edit sends.
@@ -206,11 +208,20 @@ async fn candidates(
             .map(|people| {
                 people
                     .into_iter()
-                    .map(|p| Item {
-                        value: p.login.clone(),
-                        label: p.login,
-                        detail: p.name,
-                        color: None,
+                    .map(|p| {
+                        let shown = if p.name.is_empty() { &p.login } else { &p.name };
+                        let gitpoulpi_app::diff::Rgb(r, g, b) =
+                            gitpoulpi_app::avatar_badge::color_for(&p.login);
+                        Item {
+                            badge: Some((
+                                gitpoulpi_app::avatar_badge::initials(shown),
+                                (u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b),
+                            )),
+                            value: p.login.clone(),
+                            label: p.login,
+                            detail: p.name,
+                            color: None,
+                        }
                     })
                     .collect()
             }),
@@ -226,6 +237,7 @@ async fn candidates(
                         label: l.name,
                         detail: l.description,
                         color: hex_rgb(&l.color),
+                        badge: None,
                     })
                     .collect()
             }),
@@ -240,6 +252,7 @@ async fn candidates(
                         label: m.title,
                         detail: m.due_on.map(msg::meta_picker::due).unwrap_or_default(),
                         color: None,
+                        badge: None,
                     })
                     .collect()
             }),

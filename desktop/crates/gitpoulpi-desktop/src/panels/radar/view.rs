@@ -48,6 +48,26 @@ fn cell(n: f32) -> Pixels {
 /// Cells the footer leaves at its right end for the Activity button.
 const ACTIVITY_CELLS: f32 = 10.0;
 
+/// The boundaries that can be dragged, at their cell: after the repository, the branches and the number,
+/// before the author and the age.
+fn column_edges(m: &Measured) -> Vec<(Col, f32)> {
+    let g = &m.geo;
+    let mut edges: Vec<(Col, f32)> = vec![(Col::Repo, (g.repo_x as usize + g.chip_w) as f32 + 0.5)];
+    if let Some((x, w)) = g.branch {
+        edges.push((Col::Branches, (x as usize + w) as f32 + 0.5));
+    }
+    if let Some(x) = g.label_x {
+        edges.push((Col::Num, (x as usize + g.num_w) as f32 + 0.5));
+    }
+    if let Some((x, _)) = g.author {
+        edges.push((Col::Author, x as f32 - 0.5));
+    }
+    if let Some((x, _)) = g.age {
+        edges.push((Col::Age, x as f32 - 0.5));
+    }
+    edges
+}
+
 fn line() -> Div {
     div().relative().flex_none().w_full().h(zpx(ROW_H))
 }
@@ -575,24 +595,8 @@ impl RadarView {
         if let Some((x, w, _)) = g.actions {
             row = put(row, x as f32, w, msg::radar::COLUMN_ACTIONS.get(), None);
         }
-        // The boundaries that can be dragged: after the repository, the branches and the number, before
-        // the author and the age.
-        let mut edges: Vec<(Col, f32)> =
-            vec![(Col::Repo, (g.repo_x as usize + g.chip_w) as f32 + 0.5)];
-        if let Some((x, w)) = g.branch {
-            edges.push((Col::Branches, (x as usize + w) as f32 + 0.5));
-        }
-        if let Some(x) = g.label_x {
-            edges.push((Col::Num, (x as usize + g.num_w) as f32 + 0.5));
-        }
-        if let Some((x, _)) = g.author {
-            edges.push((Col::Author, x as f32 - 0.5));
-        }
-        if let Some((x, _)) = g.age {
-            edges.push((Col::Age, x as f32 - 0.5));
-        }
-        for (col, x) in edges {
-            let sizing = self.col_drag.is_some_and(|d| d.0 == col) || picked == Some(col);
+        for (col, x) in column_edges(m) {
+            let sizing = self.edge_lit(col);
             row = row.child(
                 crate::util::splitter::grip(
                     format!("radar-divider-{}", col as usize),
@@ -606,6 +610,17 @@ impl RadarView {
                 .top_0()
                 .h(zpx(ROW_H))
                 .left(cell(x) - zpx(crate::util::splitter::GRIP / 2.0))
+                .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                    let now = if *over {
+                        Some(col)
+                    } else {
+                        this.col_hover.filter(|c| *c != col)
+                    };
+                    if this.col_hover != now {
+                        this.col_hover = now;
+                        cx.notify();
+                    }
+                }))
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
@@ -618,6 +633,32 @@ impl RadarView {
         row.id("radar-columns")
             .debug_selector(|| "radar-columns".into())
             .into_any_element()
+    }
+
+    /// Whether separator `col` is lit: under the pointer, dragged, or picked for the keyboard (`C`).
+    fn edge_lit(&self, col: Col) -> bool {
+        self.col_drag.is_some_and(|d| d.0 == col)
+            || self.col_pick == Some(col)
+            || self.col_hover == Some(col)
+    }
+
+    /// The lit separator's accent line down the titles and the whole list (the terminal UI's
+    /// `column_resize::paint_grab`); at rest only the titles' tick shows.
+    fn edge_line(&self, m: &Measured, skin: &Skin) -> Option<AnyElement> {
+        let (col, x) = column_edges(m)
+            .into_iter()
+            .find(|(col, _)| self.edge_lit(*col))?;
+        Some(
+            div()
+                .debug_selector(move || format!("radar-divider-line-{}", col as usize))
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .left(cell(x) - gpui_kit::px(1.0))
+                .w(gpui_kit::px(2.0))
+                .bg(skin.accent)
+                .into_any_element(),
+        )
     }
 
     fn heading_row(
@@ -1580,16 +1621,23 @@ impl Render for RadarView {
                         .child(SharedString::from(status)),
                 ),
             )
-            .child(self.titles_line(&m, &skin, cx))
             .child(
-                div()
-                    .id("radar-list")
-                    .debug_selector(|| "radar-list".into())
+                v_flex()
+                    .relative()
                     .flex_1()
                     .min_h_0()
-                    .overflow_y_scroll()
-                    .track_scroll(&self.scroll)
-                    .child(list),
+                    .child(self.titles_line(&m, &skin, cx))
+                    .child(
+                        div()
+                            .id("radar-list")
+                            .debug_selector(|| "radar-list".into())
+                            .flex_1()
+                            .min_h_0()
+                            .overflow_y_scroll()
+                            .track_scroll(&self.scroll)
+                            .child(list),
+                    )
+                    .children(self.edge_line(&m, &skin)),
             )
             .child(self.footer_line(width, &skin, cx))
             .children(overlay)

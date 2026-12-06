@@ -322,37 +322,71 @@ impl ItemView {
                 .into_any_element(),
             TimelineEntry::Thread(t) => {
                 use msg::conversation_ui as m;
-                // "unresolved" only for a thread the host can resolve (the terminal's `paint_thread_head`).
+                // The terminal's `paint_thread_head`: "Thread" in the accent, the place (a link to the code in
+                // the review's Overview), "resolved" in green, "unresolved" (only for a thread the host can
+                // resolve) in the warning colour, "outdated" muted.
                 let state = if t.resolved {
-                    format!("  {}", m::RESOLVED.get())
+                    Some((m::RESOLVED.get(), skin.success))
                 } else if t.resolvable {
-                    format!("  {}", m::UNRESOLVED.get())
+                    Some((m::UNRESOLVED.get(), skin.warning))
                 } else {
-                    String::new()
+                    None
                 };
                 let place = match t.line {
                     Some(l) => format!("{}:{l}", t.path),
                     None => t.path.clone(),
+                };
+                let link = self.embedded && !t.path.is_empty();
+                let accent = skin.accent;
+                let mut place_el = div()
+                    .id(("item-thread-place", ix))
+                    .debug_selector(move || format!("item-thread-place-{ix}"))
+                    .child(SharedString::from(place));
+                place_el = if link {
+                    place_el
+                        .text_color(accent)
+                        .underline()
+                        .cursor_pointer()
+                        .hover(|d| d.font_weight(gpui_kit::FontWeight::BOLD))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.select(ix, cx);
+                            this.open_code(cx);
+                        }))
+                } else {
+                    place_el.text_color(skin.text)
                 };
                 let mut col = v_flex()
                     .id(("item-entry", ix * 100))
                     .border_b_1()
                     .border_color(skin.border)
                     .child(
-                        div()
+                        h_flex()
                             .px(zpx(10.0))
                             .py(zpx(4.0))
+                            .gap(zpx(8.0))
                             .text_xs()
-                            .text_color(skin.accent)
-                            .child(SharedString::from(format!(
-                                "{}  {place}{state}{}",
-                                m::THREAD.get(),
-                                if t.outdated {
-                                    format!("  {}", m::OUTDATED.get())
-                                } else {
-                                    String::new()
-                                }
-                            ))),
+                            .child(
+                                div()
+                                    .text_color(accent)
+                                    .font_weight(gpui_kit::FontWeight::BOLD)
+                                    .child(SharedString::from(m::THREAD.get())),
+                            )
+                            .child(place_el)
+                            .when_some(state, |d, (word, color)| {
+                                d.child(
+                                    div()
+                                        .debug_selector(move || format!("item-thread-state-{ix}"))
+                                        .text_color(color)
+                                        .child(SharedString::from(word)),
+                                )
+                            })
+                            .when(t.outdated, |d| {
+                                d.child(
+                                    div()
+                                        .text_color(skin.muted)
+                                        .child(SharedString::from(m::OUTDATED.get())),
+                                )
+                            }),
                     );
                 let last = t.comments.len().saturating_sub(1);
                 for (sub, c) in t.comments.iter().enumerate() {

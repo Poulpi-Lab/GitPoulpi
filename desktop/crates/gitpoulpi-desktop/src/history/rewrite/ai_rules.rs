@@ -1,7 +1,8 @@
-//! "Create Rules with AI" (`rewrite.ai_rules`, the palette row, the workbench's button): a form asks, in
-//! plain words, how the history must be rewritten; "What is sent" shows the exact system prompt and the
-//! request (the context only when its box is ticked: off by default, never file contents); the answer fills
-//! the workbench with the rules, scope and settings the model proposes.
+//! "Create Rules with AI" (`rewrite.ai_rules`, the palette row, the workbench's button): one dialog, as the
+//! terminal UI's (`rewrite_view/rules_ai.rs`), asks in plain words how the history must be rewritten, shows
+//! what is sent (the exact system prompt and the request; the context only when its box is ticked: off by
+//! default, never file contents) and sends it; the answer fills the workbench with the rules, scope and
+//! settings the model proposes, and the dialog says what went in ([`dialog`]).
 //!
 //! **The AI only prepares. It never previews or applies.** The answer is `gitpoulpi_link::ai_data`'s plain
 //! `RulesProposal`; [`RewriteView::put_ai_rules`] copies it into the recipe and marks the plan out of date
@@ -9,19 +10,18 @@
 
 use gitpoulpi_core::domain::rewrite::Scope;
 use gitpoulpi_core::domain::RepoRef;
-use gitpoulpi_i18n::msg;
 use gitpoulpi_i18n::msg::{rewrite_ai as t, rewrite_rules_ai as r};
 use gitpoulpi_link::ai_data::{ProposalProblem, RulesCtx, RulesProposal};
-use gitpoulpi_link::ai_request::{
-    rewrite_rules_prompt_preview, rewrite_rules_user_message, AiAnswer, AiOutcome, AiRequest,
-};
-use gpui_kit::{Context, Window};
+use gitpoulpi_link::ai_request::{rewrite_rules_prompt_preview, AiAnswer, AiOutcome, AiRequest};
+use gpui_kit::{Context, WeakEntity, Window};
 
 use super::{RewriteView, Tab};
 use crate::ai::exec::Gates;
 use crate::ai::gates::Questions;
-use crate::dialogs::{self, Choice, Spec};
-use crate::form_dialog::{self, Field, FormSpec};
+
+pub mod dialog;
+pub use dialog::RulesAiDialog;
+use dialog::{Seed, Shown};
 
 impl RewriteView {
     /// What goes along when the box is ticked: the scope on screen, the branch and tag names and the authors
@@ -55,7 +55,7 @@ impl RewriteView {
         }
     }
 
-    /// `rewrite.ai_rules`: the form. Refused with a notice when AI is off or another request runs.
+    /// `rewrite.ai_rules`: the dialog. Refused with a notice when AI is off or another request runs.
     pub fn open_ai_rules(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !crate::ai::enabled() {
             return self.say(t::DLG_OFF.get(), true, cx);
@@ -68,137 +68,54 @@ impl RewriteView {
         }
         self.add_menu = None;
         self.load_menu = None;
-        let replace_row = !self.recipe.rules.is_empty();
-        let mut fields = vec![
-            Field::area(r::DLG_PROMPT_LABEL.get(), r::DLG_EXAMPLE, ""),
-            Field::check(r::DLG_CONTEXT.get(), false),
-        ];
-        if replace_row {
-            fields.push(Field::check(r::DLG_REPLACE.get(), false));
-        }
-        let spec = FormSpec {
-            title: format!("{} {}", crate::agent_view::SPARK, r::DLG_TITLE.get()),
-            intro: vec![
-                r::DLG_CONTEXT_OFF.get().to_string(),
-                r::DLG_FOOTER.get().to_string(),
-            ],
-            fields,
-            submit: msg::desktop::AI_REVIEW_SENT_BUTTON.get().to_string(),
-            cancel: gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string(),
-        };
-        let me = cx.entity().downgrade();
-        form_dialog::open(
-            window,
-            cx,
-            spec,
-            |v| {
-                if v.text(0).is_empty() {
-                    Err(r::DLG_NEED_TEXT.get().to_string())
-                } else {
-                    Ok(())
-                }
-            },
-            move |v, window, cx| {
-                let description = v.text(0).to_string();
-                let context = v.check(1);
-                let replace = replace_row && v.check(2);
-                let _ = me.update(cx, |this, cx| {
-                    this.show_rules_sent(description, context, replace, window, cx)
-                });
-            },
-        );
-    }
-
-    /// "What is sent": the system prompt and the request, then Send or Cancel. Nothing leaves before Send.
-    fn show_rules_sent(
-        &mut self,
-        description: String,
-        with_context: bool,
-        replace: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
         let gates = Gates {
             questions: Questions::new(self.backend.notifier().clone()),
         };
         let repo = RepoRef::from_root(&self.backend.repo_root());
-        let preview = match rewrite_rules_prompt_preview(&gates, self.backend.session(), &repo) {
-            Ok(preview) => preview,
-            Err(why) => return self.say(why, true, cx),
+        let system = rewrite_rules_prompt_preview(&gates, self.backend.session(), &repo)
+            .map(|p| (p.system, p.via));
+        let seed = Seed {
+            owner: cx.entity().downgrade(),
+            system,
+            context: self.rules_context(),
+            have_rules: !self.recipe.rules.is_empty(),
         };
-        let context = if with_context {
-            self.rules_context()
-        } else {
-            RulesCtx::default()
-        };
-        let user = rewrite_rules_user_message(&description, &context);
-        let mut lines = vec![t::DLG_SENT_SYSTEM.get().to_string()];
-        lines.extend(preview.system.lines().map(str::to_string));
-        lines.push(String::new());
-        lines.push(t::DLG_SENT_USER.get().to_string());
-        lines.extend(user.lines().map(str::to_string));
-        let me = cx.entity().downgrade();
-        let handle = window.window_handle();
-        dialogs::open(
-            window,
-            cx,
-            Spec {
-                title: gitpoulpi_i18n::msg::ai_privacy::title(&preview.via),
-                lines,
-                choices: vec![
-                    Choice::new(gitpoulpi_i18n::msg::ai_privacy::SEND.get()),
-                    Choice::new(gitpoulpi_i18n::msg::ai_privacy::CANCEL.get()),
-                ],
-                hint: gitpoulpi_i18n::msg::ai_privacy::HINT.get().to_string(),
-                highlight_first: false,
-                yes_no_keys: false,
-            },
-            move |ix, cx| {
-                if ix != 0 {
-                    return;
-                }
-                // The dialog answers inside an update of the window: the request starts right after it.
-                cx.defer(move |cx| {
-                    let _ = handle.update(cx, |_, window, cx| {
-                        let _ = me.update(cx, |this, cx| {
-                            this.send_ai_rules(description, context, replace, window, cx)
-                        });
-                    });
-                });
-            },
-            || {},
-        );
+        dialog::open(seed, window, cx);
     }
 
-    /// Starts the request; the answer fills the workbench.
-    fn send_ai_rules(
+    /// Starts the request; the answer fills the workbench and `dialog` shows what it did.
+    pub(super) fn send_ai_rules(
         &mut self,
         description: String,
         context: RulesCtx,
         replace: bool,
+        dialog: WeakEntity<RulesAiDialog>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Result<(), String> {
         let me = cx.entity().downgrade();
         let request = AiRequest::RewriteRules {
             description,
             context,
         };
-        let started = crate::ai::start(
+        crate::ai::start(
             request,
             &self.backend.clone(),
             window,
             cx,
             move |outcome, window, cx| {
-                let _ = me.update(cx, |this, cx| {
-                    this.on_ai_rules(outcome, replace, window, cx)
-                });
+                let shown = me
+                    .update(cx, |this, cx| {
+                        this.on_ai_rules(outcome, replace, window, cx)
+                    })
+                    .ok()
+                    .flatten();
+                if let Some(shown) = shown {
+                    let _ = dialog.update(cx, |d, cx| d.answered(shown, window, cx));
+                }
             },
-        );
-        match started {
-            Ok(line) => self.say(line, false, cx),
-            Err(why) => self.say(why, true, cx),
-        }
+        )
+        .map(|_| ())
     }
 
     fn on_ai_rules(
@@ -207,28 +124,30 @@ impl RewriteView {
         replace: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Option<Shown> {
         match outcome {
-            AiOutcome::Done(_, Ok(AiAnswer::RewriteRules(proposal))) => {
-                self.put_ai_rules(*proposal, replace, window, cx)
-            }
-            AiOutcome::Done(_, Err(why)) => self.say(why, true, cx),
-            AiOutcome::Canceled(_) => {
-                self.say(gitpoulpi_i18n::msg::window::AI_CANCELED.get(), false, cx)
-            }
-            AiOutcome::Done(..) => {}
+            AiOutcome::Done(_, Ok(AiAnswer::RewriteRules(proposal))) => Some(Shown::Result(
+                self.put_ai_rules(*proposal, replace, window, cx),
+            )),
+            AiOutcome::Done(_, Err(why)) => Some(Shown::Failed(why, true)),
+            AiOutcome::Canceled(_) => Some(Shown::Failed(
+                gitpoulpi_i18n::msg::window::AI_CANCELED.get().to_string(),
+                false,
+            )),
+            AiOutcome::Done(..) => None,
         }
     }
 
     /// The model's proposal: into the recipe (rules, scope, settings), never applied. The plan on screen is out
-    /// of date, like after any edit.
+    /// of date, like after any edit. The lines the dialog then shows (`true`: a heading), none when everything
+    /// went in and the model said nothing more: the dialog then closes, as the terminal UI's.
     pub fn put_ai_rules(
         &mut self,
         proposal: RulesProposal,
         replace: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Option<Vec<(String, bool)>> {
         let replace = replace && !self.recipe.rules.is_empty();
         let mut problems = proposal.problems.clone();
         let first_new = if replace { 0 } else { self.recipe.rules.len() };
@@ -299,44 +218,37 @@ impl RewriteView {
             cx,
         );
         if problems.is_empty() && proposal.notes.is_empty() && added > 0 {
-            return;
+            return None;
         }
-        let mut lines: Vec<String> = vec![if added == 0 {
-            r::RES_NONE.get().to_string()
-        } else {
-            r::res_filled(self.recipe.rules.len())
-        }];
+        let mut lines: Vec<(String, bool)> = vec![(
+            if added == 0 {
+                r::RES_NONE.get().to_string()
+            } else {
+                r::res_filled(self.recipe.rules.len())
+            },
+            true,
+        )];
         if !problems.is_empty() {
-            lines.push(String::new());
-            lines.push(r::RES_LEFT_OUT.get().to_string());
+            lines.push((String::new(), false));
+            lines.push((r::RES_LEFT_OUT.get().to_string(), true));
             for p in &problems {
-                lines.push(if p.position == 0 {
-                    r::res_setting(&p.what, &p.reason)
-                } else {
-                    r::res_item(p.position, &p.what, &p.reason)
-                });
+                lines.push((
+                    if p.position == 0 {
+                        r::res_setting(&p.what, &p.reason)
+                    } else {
+                        r::res_item(p.position, &p.what, &p.reason)
+                    },
+                    false,
+                ));
             }
         }
         if !proposal.notes.is_empty() {
-            lines.push(String::new());
-            lines.push(r::RES_NOTES.get().to_string());
-            lines.extend(proposal.notes.iter().cloned());
+            lines.push((String::new(), false));
+            lines.push((r::RES_NOTES.get().to_string(), true));
+            lines.extend(proposal.notes.iter().map(|n| (n.clone(), false)));
         }
-        lines.push(String::new());
-        lines.push(r::DLG_FOOTER.get().to_string());
-        dialogs::open(
-            window,
-            cx,
-            Spec {
-                title: format!("{} {}", crate::agent_view::SPARK, r::DLG_TITLE.get()),
-                lines,
-                choices: vec![Choice::new(r::RES_CLOSE.get())],
-                hint: String::new(),
-                highlight_first: true,
-                yes_no_keys: false,
-            },
-            |_, _| {},
-            || {},
-        );
+        lines.push((String::new(), false));
+        lines.push((r::DLG_FOOTER.get().to_string(), false));
+        Some(lines)
     }
 }

@@ -23,6 +23,8 @@
 
 #[cfg(feature = "ai")]
 mod ai_rules;
+#[cfg(feature = "ai")]
+pub use ai_rules::dialog as rules_ai_dialog;
 mod analysis;
 mod detail;
 pub mod drill;

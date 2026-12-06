@@ -528,8 +528,9 @@ impl Render for ReviewView {
                         // the Overview opened it goes back to that comment. In the Overview conversation's
                         // "Write with AI" panel it is the panel's (stop a run, then close the panel).
                         let conversation = this.conversation.clone();
-                        if conversation.update(cx, |c, cx| c.ai_escape(window, cx)) {
-                        } else if this.cancel_suggest(cx) {
+                        if conversation.update(cx, |c, cx| c.ai_escape(window, cx))
+                            || this.cancel_suggest(cx)
+                        {
                         } else if this.can_return() {
                             this.back_to_comment(cx)
                         } else {

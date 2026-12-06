@@ -17,9 +17,13 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
     }
     // Multi-select in the right pane's file lists (the Log's keys). Before
     // the diff keys: with a diff open, Shift+Down still extends the selection.
+    // A diff that has the keyboard keeps its own stage key (Space): opened
+    // from the Status pane, the list keeps the focus, and Space would only
+    // select the row the diff shows.
     if cx.composer_focus.is_none()
         && !*cx.commit_filter_focus
         && !cx.open_menu.is_open()
+        && !(diff_owns_keys(cx) && km.is(Bind::DiffStageHunk, &key))
         && commands::select_key(cx, key, true)
     {
         return Ok(Flow::Handled);

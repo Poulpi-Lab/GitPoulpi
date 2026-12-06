@@ -85,12 +85,12 @@ impl SettingsView {
                 .as_ref()
                 .is_some_and(|g| i == 0 || pane.spec.items[i - 1].group.as_ref() != Some(g));
             if let (true, Some(group)) = (new_group, item.group.clone()) {
+                // The terminal UI's group line (`list_editor.rs`): bold, dim.
                 rows = rows.child(
-                    div()
+                    crate::weight::set(div(), format!("set-list-group-{i}"), true)
                         .px_2()
                         .pt_1()
                         .text_xs()
-                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                         .text_color(skin.muted)
                         .child(SharedString::from(group)),
                 );

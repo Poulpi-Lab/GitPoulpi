@@ -558,9 +558,11 @@ impl Shell {
                 })
         };
         let strip = if vertical {
+            // Its own height (shrinking when the tabs overflow), so the `+` sits right under the last tab
+            // as in the terminal UI's column, not at the bottom of the window.
             v_flex()
                 .id("tabs-scroll")
-                .flex_1()
+                .flex_initial()
                 .min_h_0()
                 .gap(zpx(2.0))
                 .overflow_y_scroll()

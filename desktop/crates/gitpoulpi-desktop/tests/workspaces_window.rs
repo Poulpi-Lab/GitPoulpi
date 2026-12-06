@@ -437,9 +437,11 @@ fn switching_swaps_the_tab_list_and_the_chip_follows(cx: &mut TestAppContext) {
     open_tab(cx, &w);
     view(cx, &w).update(cx, |v, cx| v.reload(cx));
     // The Open button of the row: the workspace's tabs, shown.
+    // The switcher is the chip's list (the terminal UI's dropdown under the chip).
     w.run(cx, "palette.workspace_switch");
-    assert!(cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx).is_some()));
+    assert!(w.shell.read_with(cx, |s, _| s.ws_combo().is_some()));
     press(cx, w.window, "escape");
+    assert!(w.shell.read_with(cx, |s, _| s.ws_combo().is_none()));
     select_workspace(cx, &w, "Acme");
     let v = view(cx, &w);
     cx.update_window(w.window, |_, win, cx| {

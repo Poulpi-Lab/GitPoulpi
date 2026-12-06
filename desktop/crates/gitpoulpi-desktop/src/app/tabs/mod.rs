@@ -129,6 +129,8 @@ pub struct Shell {
     pub(crate) window: AnyWindowHandle,
     pub(crate) bar: BarState,
     menu: Option<OpenMenu>,
+    /// The workspace chip's open list (`workspaces.rs`).
+    pub(crate) ws_combo: Option<crate::combo_popup::Open<()>>,
     group_seen: bool,
     /// Clones in flight (destination folders), so a second one into the same folder is refused.
     pub(crate) cloning: Vec<PathBuf>,
@@ -197,6 +199,7 @@ impl Shell {
             window: window.window_handle(),
             bar: BarState::default(),
             menu: None,
+            ws_combo: None,
             group_seen,
             cloning: Vec::new(),
             clone_then: None,
@@ -994,5 +997,10 @@ impl Render for Shell {
                     .child(b)
             }))
             .children(self.menu_overlay(cx))
+            .children(
+                self.ws_combo
+                    .as_ref()
+                    .map(|o| crate::combo_popup::overlay(&o.view, window, cx)),
+            )
     }
 }

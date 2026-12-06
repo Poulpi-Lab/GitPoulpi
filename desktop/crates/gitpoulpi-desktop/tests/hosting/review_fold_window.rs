@@ -58,3 +58,20 @@ fn the_threads_outside_the_lines_shown_sit_under_a_heading_in_the_warning_colour
     assert_eq!(heading_color(&skin), skin.warning);
     assert_ne!(heading_color(&skin), skin.muted);
 }
+
+/// Bold where the terminal UI is bold: the review's panel title, and an entry's author (the rest of its
+/// head plain, `conversation_ui/paint.rs`); the file list's block title is plain (`draw.rs` `block`).
+///
+/// Falsified: with the old semibold title or the old one-piece semibold head, the title and the author
+/// are not bold; with the old semibold list title, it is not plain.
+#[gpui_kit::test]
+fn the_title_and_the_authors_are_bold_and_the_list_title_plain(cx: &mut gpui_kit::TestAppContext) {
+    use crate::gesture_common::is_bold;
+    let host = Host::new();
+    let repo = repo();
+    let (window, _ws) = open_review_on_overview(cx, &host, &repo);
+    assert!(is_bold(cx, window, "rv-title"));
+    assert!(is_bold(cx, window, "item-opening-author"));
+    let (window, _ws) = open_review(cx, &host, &repo);
+    assert!(!is_bold(cx, window, "rv-files-title"));
+}

@@ -280,14 +280,14 @@ impl ReviewView {
             .h_full()
             .border_r_1()
             .border_color(skin.border)
+            // The terminal UI's block title (`review_view/draw.rs` `block`): plain, the text colour.
             .child(
                 div()
                     .flex_none()
                     .px(zpx(8.0))
                     .py(zpx(6.0))
                     .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(skin.muted)
+                    .text_color(skin.text)
                     .border_b_1()
                     .border_color(skin.border)
                     .child(SharedString::from(msg::commits_title(n as u64))),

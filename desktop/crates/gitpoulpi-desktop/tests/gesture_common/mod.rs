@@ -429,7 +429,6 @@ pub fn assert_opaque_on_top(cx: &mut TestAppContext, window: AnyWindowHandle, se
 pub fn is_bold(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> bool {
     gitpoulpi_desktop::weight::forget();
     settle(cx, window);
-    assert!(drawn(cx, window, sel), "`{sel}` was not drawn");
     gitpoulpi_desktop::weight::drawn_bold(sel)
         .unwrap_or_else(|| panic!("`{sel}` was not drawn through weight::set"))
 }

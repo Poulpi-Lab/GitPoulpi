@@ -94,7 +94,7 @@ impl BoardView {
                     .flex_none()
                     .truncate()
                     .text_sm()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::BOLD)
                     .text_color(skin.text)
                     .child(SharedString::from(msg::title(provider))),
             )
@@ -340,7 +340,7 @@ impl BoardView {
                             .min_w_0()
                             .truncate()
                             .text_sm()
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::BOLD)
                             .text_color(skin.text)
                             .child(SharedString::from(self.model.column_title(col))),
                     )

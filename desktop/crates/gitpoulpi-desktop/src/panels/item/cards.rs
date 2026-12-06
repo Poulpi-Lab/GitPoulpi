@@ -33,6 +33,33 @@ pub(crate) fn when(iso: &str) -> String {
     out
 }
 
+/// An entry's head as the terminal UI draws it (`conversation_ui/paint.rs`): the author bold in the text
+/// colour, then the rest plain and dim; `mark` (the unread dot) before the author. `sel` names the author
+/// part for the window tests.
+pub(super) fn entry_head(
+    sel: String,
+    mark: &str,
+    author: String,
+    rest: String,
+    skin: &Skin,
+) -> gpui_kit::Div {
+    h_flex()
+        .flex_1()
+        .min_w_0()
+        .overflow_hidden()
+        .whitespace_nowrap()
+        .text_xs()
+        .text_color(skin.muted)
+        .when(!mark.is_empty(), |d| d.child(mark.to_string()))
+        .child(
+            crate::weight::set(div(), sel, true)
+                .flex_none()
+                .text_color(skin.text)
+                .child(SharedString::from(author)),
+        )
+        .child(div().min_w_0().truncate().child(SharedString::from(rest)))
+}
+
 pub(super) fn event_label(kind: &EventKind) -> String {
     use msg::conversation_ui as m;
     match kind {
@@ -93,16 +120,18 @@ impl ItemView {
         if c.internal {
             tags.push(m::INTERNAL.get().to_string());
         }
-        let head = format!(
-            "{}{}  {}  {}",
-            if sub <= 1 && self.is_unread_at(ix) {
-                "\u{25CF} "
-            } else {
-                ""
-            },
+        let mark = if sub <= 1 && self.is_unread_at(ix) {
+            "\u{25CF} "
+        } else {
+            ""
+        };
+        let rest = format!("  {}  {}", when(&c.created_at), tags.join(" \u{00B7} "));
+        let head = entry_head(
+            format!("item-entry-author-{}", ix * 100 + sub),
+            mark,
             clean(&c.author.display),
-            when(&c.created_at),
-            tags.join(" \u{00B7} ")
+            rest,
+            skin,
         );
         v_flex()
             .id(("item-entry", ix * 100 + sub))
@@ -123,15 +152,7 @@ impl ItemView {
                 h_flex()
                     .items_center()
                     .gap(zpx(6.0))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .text_xs()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(skin.muted)
-                            .child(SharedString::from(head)),
-                    )
+                    .child(head)
                     .when(selected, |d| {
                         d.children(self.entry_buttons(ix * 100 + sub, c, skin, cx))
                     }),
@@ -276,23 +297,17 @@ impl ItemView {
                         this.select(ix, cx)
                     }
                 }))
-                .child(
-                    div()
-                        .text_xs()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(skin.muted)
-                        .child(SharedString::from(format!(
-                            "{}{}  {}  {}",
-                            if self.is_unread_at(ix) {
-                                "\u{25CF} "
-                            } else {
-                                ""
-                            },
-                            clean(&r.author.display),
-                            review_word(r.state),
-                            when(&r.submitted_at)
-                        ))),
-                )
+                .child(entry_head(
+                    format!("item-entry-author-{}", ix * 100),
+                    if self.is_unread_at(ix) {
+                        "\u{25CF} "
+                    } else {
+                        ""
+                    },
+                    clean(&r.author.display),
+                    format!("  {}  {}", review_word(r.state), when(&r.submitted_at)),
+                    skin,
+                ))
                 .when(!r.body.text.trim().is_empty(), |d| {
                     d.child(
                         crate::util::select_text::conversation(div()).child(

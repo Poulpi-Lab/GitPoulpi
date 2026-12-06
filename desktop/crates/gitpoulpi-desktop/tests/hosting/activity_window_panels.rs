@@ -598,6 +598,24 @@ fn a_push_a_server_hook_refused_asks_nothing_and_says_the_refusal(cx: &mut TestA
     assert!(question_menu(cx, &ws).is_none(), "nothing to ask");
     assert!(notice(cx, &ws).starts_with(said), "{}", notice(cx, &ws));
     assert_eq!(origin_main(&repo), before);
+    // The Activity Log's entry, as the terminal UI's `note_rejection`: the friendly reason, Retry, and
+    // what produced it, then the git command's own lines with the hook's words (falsified: the bare
+    // refusal line with no failure nor context, red; the sentence instead of the command's lines, red).
+    let feed = ws.read_with(cx, |ws, _| ws.backend().host().feed());
+    let entry = feed
+        .iter()
+        .rev()
+        .find(|e| e.failure.is_some())
+        .expect("the refusal in the feed");
+    let raw = entry.details.join("\n");
+    assert!(raw.contains("no pushes today"), "{raw}");
+    let failure = entry.failure.as_ref().expect("a failure with its remedies");
+    let (summary, _) =
+        gitpoulpi_link::friendly::wording(gitpoulpi_core::FailureKind::NonFastForward, "").unwrap();
+    assert_eq!(failure.summary.as_deref(), Some(summary.as_str()));
+    assert!(!entry.remedies().is_empty(), "Retry at least");
+    let context = entry.context.as_ref().expect("what produced it");
+    assert_eq!(context.frontend.as_deref(), Some("Desktop"));
 }
 
 /// A branch with extra push targets answers a refused push in the push group's plan (every remote at

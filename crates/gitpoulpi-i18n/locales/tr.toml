@@ -11123,8 +11123,6 @@ ai_compose_button = "Böl: {$commits}"
 ai_no_result = "Kopyalanacak YZ sonucu yok"
 # context: button of a drafting request's form that shows exactly what would be sent to the AI
 ai_review_sent_button = "Gönderilenleri incele..."
-# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
-ai_rules_button = "YZ ile Kural Oluştur..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

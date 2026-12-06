@@ -11120,8 +11120,6 @@ ai_compose_button = "{$commits}に分割"
 ai_no_result = "コピーする AI の結果がありません"
 # context: button of a drafting request's form that shows exactly what would be sent to the AI
 ai_review_sent_button = "送信内容を確認..."
-# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
-ai_rules_button = "AI でルールを作成..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

@@ -11247,8 +11247,6 @@ ai_compose_button = "Dividir en {$commits}"
 ai_no_result = "No hay resultado de la IA que copiar"
 # context: button of a drafting request's form that shows exactly what would be sent to the AI
 ai_review_sent_button = "Revisar lo que se envía..."
-# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
-ai_rules_button = "Crear reglas con IA..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

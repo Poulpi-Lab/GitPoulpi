@@ -198,7 +198,10 @@ fn a_key_the_diff_does_not_hold_is_the_status_panes(cx: &mut TestAppContext) {
     assert!(!all(cx));
     key(cx, window, "a");
     assert!(all(cx), "`a` views all files");
-    assert!(ws.read_with(cx, |ws, _| ws.diff_is_open()), "the diff stays");
+    assert!(
+        ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "the diff stays"
+    );
     key(cx, window, "a");
     assert!(!all(cx), "and back");
     key(cx, window, "c");
@@ -208,5 +211,8 @@ fn a_key_the_diff_does_not_hold_is_the_status_panes(cx: &mut TestAppContext) {
         })
         .unwrap();
     assert!(in_message, "`c` goes to the commit message");
-    assert!(ws.read_with(cx, |ws, _| ws.diff_is_open()), "the diff stays");
+    assert!(
+        ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "the diff stays"
+    );
 }

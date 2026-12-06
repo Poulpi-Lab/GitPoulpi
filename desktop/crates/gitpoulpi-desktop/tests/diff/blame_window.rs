@@ -317,13 +317,15 @@ fn lines_not_committed_yet_are_marked_and_have_no_commit_to_show(cx: &mut TestAp
     });
     press(cx, window, "shift-g");
     assert_eq!(cursor(cx, &panel), 4);
-    press(cx, window, "shift-y");
-    assert!(notice(cx, &ws).contains("not in a"), "{}", notice(cx, &ws));
+    // Enter has no commit to go to and says nothing, as the terminal UI's; Shift+Y says why.
     press(cx, window, "enter");
     assert!(
         ws.read_with(cx, |ws, _| ws.insight_view().is_some()),
         "there is no commit to go to"
     );
+    assert!(!notice(cx, &ws).contains("not in a"), "{}", notice(cx, &ws));
+    press(cx, window, "shift-y");
+    assert!(notice(cx, &ws).contains("not in a"), "{}", notice(cx, &ws));
     // `e` and the palette's Edit are refused on Blame (the terminal UI's rule): Edit opens the file's own
     // bytes, not this view.
     let overlay = gitpoulpi_i18n::msg::file_panel::EDIT_OVERLAY.get();

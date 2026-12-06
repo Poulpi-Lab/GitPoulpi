@@ -333,6 +333,19 @@ impl InsightPanel {
         commit
     }
 
+    /// Enter: the cursor line's commit in the Log. Silent on lines not committed yet, as the terminal UI's
+    /// Enter (`FileInsightOpenCommit`); the card's and the palette's Show in Log say why.
+    pub fn open_commit(&mut self, cx: &mut Context<Self>) {
+        let commit = match self.blame() {
+            Some(b) => b.commit_at(self.cursor),
+            None if !self.target.worktree && self.target.at != Oid([0; 20]) => Some(self.target.at),
+            None => None,
+        };
+        if let Some(c) = commit {
+            cx.emit(ViewEvent::ShowInLog(c));
+        }
+    }
+
     /// Edit the working copy in the built-in editor. Refused while Blame is shown (the terminal UI's
     /// `edit_target`): Edit opens the file's own bytes, not that view.
     pub fn edit(&mut self, cx: &mut Context<Self>) {

@@ -642,6 +642,26 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         return;
     }
     let mut found = resolve(&km, pane, chord);
+    // The File History's list: the terminal UI's generic File View keys come after the History's own and
+    // before the window's (`q` closes the History, it does not quit).
+    if pane == Ctx::History {
+        if let Some(a) = km.action_for(Ctx::FileInsight, chord).filter(|a| {
+            matches!(
+                a,
+                Action::FileInsightClose
+                    | Action::FileInsightEdit
+                    | Action::FileInsightCopy
+                    | Action::FileInsightLastRow
+            )
+        }) {
+            // A Ctrl chord is not the History's bare letter (`Ctrl+C` is not `c`, compare).
+            let history_holds = km.action_exact(Ctx::History, chord).is_some()
+                || (!is_command_chord(chord) && km.action_for(Ctx::History, chord).is_some());
+            if !history_holds {
+                found = Resolved::Command(a);
+            }
+        }
+    }
     // The File History's right half: Tab and the splitter keys still belong to the History.
     if found == Resolved::Nothing && pane == Ctx::Diff && state.files.history {
         found = super::view_ops::from_right_half(&km, chord)
@@ -653,7 +673,10 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     if found == Resolved::Nothing && pane == Ctx::Diff && state.stageable_diff {
         found = km
             .action_exact(Ctx::Status, chord)
-            .or_else(|| km.action_for(Ctx::Status, chord).filter(|_| !is_command_chord(chord)))
+            .or_else(|| {
+                km.action_for(Ctx::Status, chord)
+                    .filter(|_| !is_command_chord(chord))
+            })
             .map_or(Resolved::Nothing, Resolved::Command);
     }
     // F10 and Alt+<letter> reach the menu bar when no action holds the chord.

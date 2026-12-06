@@ -417,6 +417,17 @@ mod tests {
             if twins != 1 {
                 continue;
             }
+            // Both go to the line's commit, but the terminal UI's Enter says nothing on a line not committed
+            // yet where its palette row says why (`run_blame_op`).
+            if action == gitpoulpi_app::keymap::Action::FileInsightOpenCommit {
+                assert_eq!(
+                    op_for_action(action),
+                    Some(Op::Views(super::super::view_ops::ViewOp::Insight(
+                        super::super::view_ops::InsightOp::OpenCommit
+                    )))
+                );
+                continue;
+            }
             assert_eq!(
                 op_for_action(action),
                 op_for_palette(entry.command),

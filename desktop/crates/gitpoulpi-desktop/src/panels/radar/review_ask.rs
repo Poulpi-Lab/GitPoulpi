@@ -15,6 +15,9 @@ use super::columns::CELL_PX;
 use crate::theme::Skin;
 use crate::zoom::zpx;
 
+/// The blank line the terminal UI leaves between the dialog's parts.
+const ROW_GAP: f32 = 12.0;
+
 /// A control of the dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Slot {
@@ -309,10 +312,31 @@ impl super::RadarView {
             .shadow_md()
             .occlude()
             .text_color(text)
+            // The title and the closing cross, as every dialog of the terminal UI has them.
             .child(
-                div()
-                    .text_color(accent)
-                    .child(msg::radar::CHOICE_TITLE.get()),
+                gpui_kit::component::h_flex()
+                    .justify_between()
+                    .items_center()
+                    .child(
+                        div()
+                            .text_base()
+                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .child(msg::radar::CHOICE_TITLE.get()),
+                    )
+                    .child(
+                        div()
+                            .id("radar-ask-close")
+                            .debug_selector(|| "radar-ask-close".into())
+                            .px(zpx(4.0))
+                            .rounded(zpx(3.0))
+                            .text_color(muted)
+                            .cursor_pointer()
+                            .hover(move |d| d.bg(hover).text_color(text))
+                            .child("\u{00d7}")
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.ask_decided(Decision::Cancel, window, cx)
+                            })),
+                    ),
             )
             .child(
                 div()
@@ -323,9 +347,16 @@ impl super::RadarView {
             .child(div().text_color(muted).truncate().child(SharedString::from(
                 msg::radar::choice_project(&asking.ask.project),
             )))
-            .child(rows)
-            .child(buttons)
-            .child(div().text_color(muted).child(msg::radar::CHOICE_HINT.get()));
+            // The terminal UI leaves a blank line before the answers, before the buttons and before the
+            // key line.
+            .child(rows.mt(zpx(ROW_GAP)))
+            .child(buttons.mt(zpx(ROW_GAP)))
+            .child(
+                div()
+                    .mt(zpx(ROW_GAP))
+                    .text_color(muted)
+                    .child(msg::radar::CHOICE_HINT.get()),
+            );
         // A click on the dimmed area outside the card closes it and goes no further.
         Some(
             deferred(

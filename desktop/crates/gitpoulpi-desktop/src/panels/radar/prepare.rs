@@ -7,12 +7,10 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use gitpoulpi_app::features::kind_built;
 use gitpoulpi_config::{ApiFamily, Config, Integration};
-use gitpoulpi_hosting::account::{self, AccountQuery};
 use gitpoulpi_hosting::ResolveRemote;
 use gitpoulpi_link::hosting_task::{cache_path, HostingRequest, IssueView, PrView};
-use gitpoulpi_link::radar::account::{AccountJob, AccountPlan, CloneIndex, Offer};
+use gitpoulpi_link::radar::account::{AccountPlan, CloneIndex};
 use gitpoulpi_link::radar::worker::{lists_requests, PerRound, Prepare, Prepared};
 
 use super::scope;
@@ -154,51 +152,11 @@ impl Prepare for FsPrepare {
     }
 }
 
-/// The question an integration with its lists on is asked. Drafts are always fetched: the Radar's own
-/// `Drafts` checkbox hides them, so toggling it needs no new round.
-pub fn query_of(integration: &Integration) -> AccountQuery {
-    let radar = integration.radar_options();
-    AccountQuery {
-        review_requests: radar.review_requests,
-        open_requests: radar.open_requests,
-        assigned_issues: radar.assigned_issues,
-        include_drafts: true,
-        namespaces: radar.namespaces,
-        namespaces_regex: radar.namespaces_regex,
-        limit: 0,
-    }
-}
-
-/// Whether the Radar can list account-wide rows for `integration`.
-fn askable(integration: &Integration) -> bool {
-    integration.enabled && account::supports(integration.kind) && kind_built(integration.kind)
-}
-
-/// Jobs for the integrations with a list on, offers for the other code hosts.
+/// Jobs for the integrations with a list on, offers for the other code hosts: the shared plan, so a hint row
+/// and a job are named as the terminal UI names them (the host's name, `GitLab`, or `GitLab · <profile>` when
+/// two profiles share a host).
 pub fn plan_of(integrations: Vec<Integration>, dir: Option<&Path>) -> AccountPlan {
-    let mut jobs = Vec::new();
-    let mut offers = Vec::new();
-    for integration in integrations.iter().filter(|i| askable(i)) {
-        let label = integration.display_name().to_string();
-        if integration.radar_options().any_list() {
-            jobs.push(AccountJob {
-                integration: integration.clone(),
-                query: query_of(integration),
-                label,
-            });
-        } else {
-            offers.push(Offer {
-                id: integration.id.clone(),
-                label,
-            });
-        }
-    }
-    AccountPlan {
-        all: integrations,
-        jobs,
-        offers,
-        cache: dir.map(account::cache_path),
-    }
+    gitpoulpi_link::radar::account_fs::plan_of(integrations, dir)
 }
 
 /// Every clone this machine knows: the scope's repositories, the recent ones, the workspaces' and what the

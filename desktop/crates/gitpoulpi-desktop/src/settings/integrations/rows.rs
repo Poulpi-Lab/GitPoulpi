@@ -32,6 +32,10 @@ pub const RADAR_KEY: &str = "@radar:";
 pub const HEAD_KEY: &str = "@int-head:";
 /// The key of the "use this account for git over HTTPS" row, then the profile's id.
 pub const GIT_HTTPS_KEY: &str = "@git-https:";
+/// The key of a Redmine profile's "Text format of the server" row, then the profile's id.
+pub const MARKUP_KEY: &str = "@redmine-markup:";
+/// The name of that row's press (`Action::Host`): Textile and Markdown swap.
+pub const MARKUP: &str = "integration.redmine_markup";
 /// The keys of the SSH block's pieces of a profile without a key, then the profile's id.
 pub const SSH_JOB_KEY: &str = "@ssh-job:";
 pub const SSH_TITLE_KEY: &str = "@ssh-title:";
@@ -128,6 +132,21 @@ fn profile_item(i: &Integration, facts: &Facts) -> Item {
     Item {
         row,
         key: Some(format!("{PROFILE_KEY}{}", i.id)),
+    }
+}
+
+/// The "Text format of the server: <format>" row of a Redmine profile, as the terminal UI's (`redmine`):
+/// a press swaps Textile and Markdown; its help says where Redmine sets it.
+fn markup_item(i: &Integration) -> Item {
+    use gitpoulpi_i18n::msg::redmine_settings as rmsg;
+    let name = match i.markup {
+        gitpoulpi_config::RedmineMarkup::Textile => "Textile", // i18n-english
+        gitpoulpi_config::RedmineMarkup::Markdown => "Markdown", // i18n-english
+    };
+    Item {
+        row: Row::button(&rmsg::markup_row(name), Action::Host(MARKUP))
+            .with_help(rmsg::MARKUP_HELP.get()),
+        key: Some(format!("{MARKUP_KEY}{}", i.id)),
     }
 }
 
@@ -289,6 +308,10 @@ pub fn items(config: &Config, facts: &Facts) -> Vec<Item> {
         return out;
     };
     out.push(profile_item(i, facts));
+    // Redmine does not say how it formats text: the profile does, right under the account.
+    if i.kind.family() == ApiFamily::Redmine {
+        out.push(markup_item(i));
+    }
     // Only a connected code host has the row (an issue tracker has no remotes), before the SSH key.
     if i.user.is_some() && i.kind.category() == IntegrationCategory::Hosting {
         out.push(git_https_item(i, facts));
@@ -375,6 +398,9 @@ pub fn profile_of_key(key: &str) -> Option<&str> {
         return Some(id);
     }
     if let Some(id) = key.strip_prefix(GIT_HTTPS_KEY) {
+        return Some(id);
+    }
+    if let Some(id) = key.strip_prefix(MARKUP_KEY) {
         return Some(id);
     }
     key.strip_prefix(RADAR_KEY)

@@ -441,6 +441,15 @@ impl ItemView {
         self.page.as_ref().is_some_and(|p| p.older.is_some())
     }
 
+    /// How many entries "Load older" would bring, when the host said how many there are: its total less the
+    /// entries held (the terminal UI's `older_count`). `None`: unknown, or nothing left.
+    pub fn older_count(&self) -> Option<u32> {
+        let page = self.page.as_ref()?;
+        page.total_hint
+            .map(|t| t.saturating_sub(page.entries.len() as u32))
+            .filter(|n| *n > 0)
+    }
+
     /// The comment box docks open as a new comment as soon as the host takes comments (the terminal's
     /// `ensure_composer`); it goes back to that after a send, a cancel and a link followed.
     pub(super) fn ensure_composer(&mut self) {

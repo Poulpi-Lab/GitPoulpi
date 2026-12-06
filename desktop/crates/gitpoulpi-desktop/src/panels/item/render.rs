@@ -176,7 +176,7 @@ impl ItemView {
                     .text_color(muted)
                     .cursor_pointer()
                     .hover(move |d| d.text_color(text))
-                    .child("\u{2715}")
+                    .child("\u{00d7}")
                     .on_click(cx.listener(|this, _, _, cx| this.leave(cx))),
             );
         // The info line.
@@ -575,21 +575,23 @@ impl ItemView {
                                 .child(SharedString::from(text))
                         }))
                         .when(internal, |d| {
+                            // A plain check box, `[ ] Internal note`, as the terminal UI draws it.
                             d.child(
-                                button(
-                                    "item-internal",
-                                    format!(
+                                div()
+                                    .id("item-internal")
+                                    .debug_selector(|| "item-internal".into())
+                                    .text_xs()
+                                    .text_color(skin.text)
+                                    .cursor_pointer()
+                                    .hover(|d| d.text_color(skin.accent))
+                                    .child(SharedString::from(format!(
                                         "{} {}",
-                                        if self.internal {
-                                            "\u{2611}"
-                                        } else {
-                                            "\u{2610}"
-                                        },
+                                        if self.internal { "[x]" } else { "[ ]" },
                                         msg::item_view::INTERNAL_NOTE.get()
+                                    )))
+                                    .on_click(
+                                        cx.listener(|this, _, _, cx| this.run_cmd_internal(cx)),
                                     ),
-                                    skin,
-                                )
-                                .on_click(cx.listener(|this, _, _, cx| this.run_cmd_internal(cx))),
                             )
                         })
                         .child(div().flex_1())
@@ -743,20 +745,22 @@ impl ItemView {
                     col = col.children(self.header(skin));
                 }
                 let opening = page.header.clone();
-                col = col.child(self.opening(&opening, skin, cx));
-                if let Some(cursor) = page.older.as_ref() {
-                    let _ = cursor;
-                    let label = match page.total_hint {
-                        Some(n) => msg::item_view::load_older_n(n as u64),
+                // "Load older" comes first, above the opening post, as in the terminal UI; its count is
+                // what is not loaded yet (the host's total less the entries held).
+                if page.older.is_some() {
+                    let label = match self.older_count() {
+                        Some(n) => msg::item_view::load_older_n(u64::from(n)),
                         None => msg::item_view::LOAD_OLDER.get().to_string(),
                     };
                     col = col.child(
-                        div().p(zpx(8.0)).child(
+                        // As wide as its words, as the terminal UI's button.
+                        div().p(zpx(8.0)).flex().child(
                             button("item-older", label, skin)
                                 .on_click(cx.listener(|this, _, _, cx| this.load_older(cx))),
                         ),
                     );
                 }
+                col = col.child(self.opening(&opening, skin, cx));
                 let shown: Vec<TimelineEntry> = self.shown().into_iter().cloned().collect();
                 for (ix, entry) in shown.iter().enumerate() {
                     col = col.child(self.entry(ix, entry, skin, cx));

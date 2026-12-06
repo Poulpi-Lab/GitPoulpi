@@ -394,6 +394,20 @@ mod worker_side {
                 );
                 // Beside the Extra file it fills, as the terminal UI's form.
                 f.tool_beside(crate::form_dialog::Tool::Browse, extra, cx);
+                // The terminal UI's key line (`Tab next · Enter run · Ctrl+B browse`) and its lit Run.
+                f.set_hints(
+                    || {
+                        let mut keys = crate::form_dialog::keys_hint(
+                            gitpoulpi_i18n::msg::review_options::HINT_RUN.get(),
+                            true,
+                        );
+                        // No "clear field" here: the terminal's line stops at Browse.
+                        keys.truncate(3);
+                        keys
+                    },
+                    cx,
+                );
+                f.set_submit_lit(cx);
             });
         }
 

@@ -24,10 +24,6 @@ fn chips(cx: &mut TestAppContext) -> Vec<String> {
     form(cx).read_with(cx, |f, _| f.chip_labels())
 }
 
-fn notes(cx: &mut TestAppContext) -> Vec<String> {
-    form(cx).read_with(cx, |f, _| f.notes())
-}
-
 /// Opens the picker behind chip `chip`, ticks the rows `rows` with clicks and applies.
 fn pick(cx: &mut TestAppContext, window: AnyWindowHandle, chip: usize, rows: &[usize]) {
     click(cx, window, &format!("form-chip-{chip}"));
@@ -89,9 +85,10 @@ fn the_new_issue_form_of_gitlab_picks_assignees_labels_and_milestone_from_the_pr
         "New issue"
     );
     // GitLab has pickers instead of a typed labels line, and no dropdown.
+    // The terminal UI's chips: the name, then what is chosen.
     assert_eq!(
         chips(cx),
-        ["Edit assignees", "Edit labels", "Set milestone"]
+        ["Assignees: none", "Labels: none", "Milestone: none"]
     );
     assert_eq!(form(cx).read_with(cx, |f, _| f.spec().fields.len()), 2);
     type_into(cx, window, 0, "");
@@ -103,10 +100,10 @@ fn the_new_issue_form_of_gitlab_picks_assignees_labels_and_milestone_from_the_pr
     pick(cx, window, 1, &[0, 1]); // bug, docs
     pick(cx, window, 2, &[1]); // row 0 is "no milestone": v1
     pick(cx, window, 0, &[0]); // kai
-    let shown = notes(cx).join(" ");
-    assert!(
-        shown.contains("kai") && shown.contains("bug, docs") && shown.contains("v1"),
-        "what the pickers chose is shown under the description: {shown}"
+    assert_eq!(
+        chips(cx),
+        ["Assignees: kai", "Labels: bug +1", "Milestone: v1"],
+        "what the pickers chose is shown in their chips"
     );
     // Reopening a picker starts on what was chosen: untick docs.
     pick(cx, window, 1, &[1]);
@@ -273,10 +270,10 @@ fn a_pull_request_from_another_repository_carries_the_draft_box_and_the_pickers(
     assert_eq!(
         chips(cx),
         [
-            "Edit assignees",
-            "Edit reviewers",
-            "Edit labels",
-            "Set milestone"
+            "Assignees: none",
+            "Reviewers: none",
+            "Labels: none",
+            "Milestone: none"
         ]
     );
     type_into(cx, window, 4, "Ship the topic");
@@ -312,7 +309,7 @@ fn with_two_providers_the_form_has_tabs_and_switching_one_forgets_the_other_ones
     assert_eq!(f.read_with(cx, |f, _| f.spec().fields.len()), 8);
     assert_eq!(f.read_with(cx, |f, cx| f.values(cx).choice(0)), 0);
     pick(cx, window, 0, &[0]);
-    assert!(notes(cx).join(" ").contains("kai"));
+    assert!(chips(cx).join(" ").contains("kai"));
     // The other tab: its own repositories (none chosen yet) and no pickers' memory.
     click(cx, window, "form-choice-0-1");
     wait_until(cx, "the other tab", |cx| {
@@ -325,7 +322,7 @@ fn with_two_providers_the_form_has_tabs_and_switching_one_forgets_the_other_ones
         "no repository on another tab"
     );
     assert!(
-        !notes(cx).join(" ").contains("kai"),
+        !chips(cx).join(" ").contains("kai"),
         "the choices of the other provider are forgotten"
     );
     // Back to the first: the repository of the remote returns.

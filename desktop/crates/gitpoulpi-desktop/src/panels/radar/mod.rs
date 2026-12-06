@@ -727,7 +727,8 @@ impl RadarView {
             .collect();
         let me: WeakEntity<RadarView> = cx.weak_entity();
         let (call, picks) = (ask.call.clone(), ask.choices.clone());
-        dialogs::open(
+        // A column of answers, the first one focused: the terminal UI's stacked `Confirm`.
+        dialogs::open_stacked(
             window,
             cx,
             Spec {
@@ -738,6 +739,7 @@ impl RadarView {
                 highlight_first: false,
                 yes_no_keys: false,
             },
+            0,
             move |answer, cx| {
                 if let Some(Some(act)) = picks.get(answer).map(|(_, a)| *a) {
                     let mut call = call;

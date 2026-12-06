@@ -233,6 +233,10 @@ impl SettingsView {
             self.ssh_press(id, name, window, cx);
             return true;
         }
+        if let Some(id) = key.strip_prefix(rows::MARKUP_KEY) {
+            self.toggle_markup(id, cx);
+            return true;
+        }
         let Some(id) = key.strip_prefix(rows::PROFILE_KEY) else {
             return false;
         };
@@ -258,6 +262,19 @@ impl SettingsView {
             REMOVE => self.ask_remove_profile(profile, window, cx),
             "integration.open_token" => self.open_token_page(&profile, cx),
             _ => {}
+        }
+        self.rebuild(cx);
+    }
+
+    /// Swaps the Redmine profile `id` between Textile and Markdown, saved at once like the rest of the page.
+    fn toggle_markup(&mut self, id: &str, cx: &mut Context<Self>) {
+        let mut list = PrefsStore::get(cx).common().integrations.clone();
+        let Some(at) = list.iter().position(|i| i.id == id) else {
+            return;
+        };
+        list[at].markup = list[at].markup.toggled();
+        if let Err(why) = self.write_integrations(&list, cx) {
+            self.say(Notice::error(why), cx);
         }
         self.rebuild(cx);
     }

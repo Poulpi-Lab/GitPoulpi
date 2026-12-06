@@ -55,21 +55,25 @@ fn with_form(
     });
 }
 
-/// The note under the description: what the pickers chose, then why one picker is missing.
+/// The pickers' chips show what they chose (the terminal UI's `Assignees: kai +1`); the note under the
+/// description says why one picker is missing.
 fn refresh_note(
     form: &Entity<FormView>,
     at: usize,
     state: &Rc<RefCell<MetaSel>>,
+    fields: &[MetaField],
     why: Option<String>,
     cx: &mut App,
 ) {
-    let note = [state.borrow().summary(), why]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join("   ");
+    let labels: Vec<String> = fields
+        .iter()
+        .map(|f| state.borrow().chip_label(*f))
+        .collect();
     form.update(cx, |f, cx| {
-        f.set_note(at, (!note.is_empty()).then_some(note), cx)
+        for (ix, label) in labels.into_iter().enumerate() {
+            f.set_chip_label(ix, label, cx);
+        }
+        f.set_note(at, why, cx)
     });
 }
 
@@ -144,17 +148,20 @@ pub fn open_issue_form(
         .filter(|f| meta::supports_field(kind, *f))
         .filter(|f| *f != MetaField::Assignees || !blocked)
         .collect();
+        let all_fields = fields.clone();
         form.update(cx, |f, cx| {
             for field in fields {
-                let (seed, state, factory, weak, why) = (
+                let (seed, state, factory, weak, why, all_fields) = (
                     seed.clone(),
                     state.clone(),
                     factory.clone(),
                     weak.clone(),
                     why.clone(),
+                    all_fields.clone(),
                 );
+                let label = state.borrow().chip_label(field);
                 f.add_chip(
-                    field.title().to_string(),
+                    label,
                     Rc::new(move |window, cx| {
                         let target = MetaTarget {
                             integration: seed.integration.clone(),
@@ -165,7 +172,8 @@ pub fn open_issue_form(
                             caption: msg::meta_picker::CREATE_ISSUE_CAPTION.get().to_string(),
                         };
                         let initial = state.borrow().values(field);
-                        let (state, weak, why) = (state.clone(), weak.clone(), why.clone());
+                        let (state, weak, why, all_fields) =
+                            (state.clone(), weak.clone(), why.clone(), all_fields.clone());
                         meta::view::open_collect(
                             window,
                             cx,
@@ -176,7 +184,7 @@ pub fn open_issue_form(
                             move |applied, _, cx| {
                                 state.borrow_mut().apply(applied);
                                 if let Some(form) = weak.upgrade() {
-                                    refresh_note(&form, layout.body, &state, why, cx);
+                                    refresh_note(&form, layout.body, &state, &all_fields, why, cx);
                                 }
                             },
                         );
@@ -185,7 +193,7 @@ pub fn open_issue_form(
                 );
             }
         });
-        refresh_note(&form, layout.body, &state, why, cx);
+        refresh_note(&form, layout.body, &state, &all_fields, why, cx);
     }
 
     // The Type / List / Status choices come from the host.
@@ -317,8 +325,9 @@ pub fn open_pull_form(
                     weak.clone(),
                     all.clone(),
                 );
+                let label = state.borrow().chip_label(field);
                 f.add_chip(
-                    field.title().to_string(),
+                    label,
                     Rc::new(move |window, cx| {
                         let Some(form) = weak.upgrade() else { return };
                         let values = form.read(cx).values(cx);
@@ -352,7 +361,14 @@ pub fn open_pull_form(
                             move |applied, _, cx| {
                                 state.borrow_mut().apply(applied);
                                 if let Some(form) = weak.upgrade() {
-                                    refresh_note(&form, layout.body, &state, None, cx);
+                                    refresh_note(
+                                        &form,
+                                        layout.body,
+                                        &state,
+                                        &MetaField::ALL,
+                                        None,
+                                        cx,
+                                    );
                                 }
                             },
                         );
@@ -463,6 +479,8 @@ pub fn open_pull_form(
                     }
                     f.set_note(layout.body, None, cx);
                 });
+                // The chips forget the other provider's choices too.
+                refresh_note(&form, layout.body, &state, &MetaField::ALL, None, cx);
                 ensure(tab, cx);
             }
         }));

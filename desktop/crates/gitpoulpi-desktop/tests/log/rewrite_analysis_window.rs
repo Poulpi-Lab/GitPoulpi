@@ -236,6 +236,11 @@ fn the_secrets_tab_lights_its_scan_button_and_keeps_the_actions_at_the_bottom(
         view(cx, &ws).read_with(cx, |v, _| v.secrets().result.is_some())
     });
     assert!(drawn(cx, window, "rewrite-detail-head"), "the path in bold");
+    // A plain button is a filled cell too (the terminal UI's `ui.button`), no frame.
+    assert!(
+        filled_with(cx, window, "rewrite-tick-all", skin.button),
+        "Check all is filled"
+    );
     let pane = bounds(cx, window, "rewrite-preview-body");
     let remove = bounds(cx, window, "rewrite-secrets-remove");
     let head = bounds(cx, window, "rewrite-detail-head");

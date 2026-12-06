@@ -106,6 +106,7 @@ impl RewriteView {
     fn tick_buttons(&self, skin: &Skin, cx: &mut Context<Self>) -> Vec<AnyElement> {
         vec![
             button(skin, "rewrite-tick-all", t::PROTECTED_ALL.get(), false)
+                .debug_selector(|| "rewrite-tick-all".into())
                 .on_click(cx.listener(|this, _, _, cx| this.tick_all(true, cx)))
                 .into_any_element(),
             button(skin, "rewrite-tick-none", t::PROTECTED_NONE.get(), false)

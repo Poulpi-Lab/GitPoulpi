@@ -28,7 +28,9 @@ pub(super) fn button(
     label: impl Into<SharedString>,
     primary: bool,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
-    let (border, text, hover) = (skin.border, skin.text, skin.button_hover(primary));
+    // The terminal UI's `dialog_kit::button`: a filled cell, no frame.
+    let (fill, text, hover) = (skin.button, skin.on_button, skin.button_hover(primary));
+    let hover = if primary { hover } else { skin.button_hover };
     let el = div()
         .id(id)
         .px_3()
@@ -36,8 +38,7 @@ pub(super) fn button(
         .flex()
         .items_center()
         .rounded(zpx(3.0))
-        .border_1()
-        .border_color(border)
+        .bg(fill)
         .text_sm()
         .text_color(text)
         .cursor_pointer()

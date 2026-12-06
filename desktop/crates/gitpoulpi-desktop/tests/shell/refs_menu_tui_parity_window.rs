@@ -120,7 +120,9 @@ fn the_hide_row_wears_the_circled_dot_of_the_terminal_ui(cx: &mut TestAppContext
 }
 
 #[gpui_kit::test]
-fn a_stash_menu_is_reveal_pop_apply_and_drop_with_nothing_else(cx: &mut TestAppContext) {
+fn a_stash_menu_is_pop_apply_and_drop_with_nothing_else(cx: &mut TestAppContext) {
+    // The terminal UI's `stash_context_menu` (a right click on a STASHES row, as on a Log stash row)
+    // drops the Reveal row: Pop, Apply, a rule, Drop.
     let repo = repo();
     dirty(&repo);
     repo.git(&["stash"]);
@@ -132,14 +134,13 @@ fn a_stash_menu_is_reveal_pop_apply_and_drop_with_nothing_else(cx: &mut TestAppC
         .filter(|l| !l.is_empty())
         .map(String::as_str)
         .collect();
-    assert_eq!(shown.len(), 4, "{labels:?}");
-    assert!(shown[0].contains("Reveal"), "{labels:?}");
-    assert!(shown[1].contains("Pop"), "{labels:?}");
-    assert!(shown[2].contains("Apply"), "{labels:?}");
-    assert!(shown[3].contains("Drop"), "{labels:?}");
-    // The rules sit after Reveal and after Apply.
-    assert_eq!(labels[1], "");
-    assert_eq!(labels[4], "");
+    assert_eq!(shown.len(), 3, "{labels:?}");
+    assert!(shown[0].contains("Pop"), "{labels:?}");
+    assert!(shown[1].contains("Apply"), "{labels:?}");
+    assert!(shown[2].contains("Drop"), "{labels:?}");
+    // The one rule sits after Apply.
+    assert_eq!(labels.len(), 4, "{labels:?}");
+    assert_eq!(labels[2], "");
     press(cx, window, "escape");
 }
 

@@ -368,10 +368,10 @@ pub fn items_for(target: &RefTarget, snap: &Snapshot, facts: MenuFacts) -> Vec<I
         )
         .keyed(Action::RefsReveal)
     };
+    // A stash's menu is the terminal UI's `stash_context_menu`, in the Refs pane as in the Log: its
+    // `drop_reveal_row` takes the Reveal row off, so Pop / Apply / Drop only.
     if let RefTarget::Stash(_) = target {
         return vec![
-            reveal(),
-            Item::Separator,
             Item::act(
                 glyph("\u{21A9}", m::STASH_POP.get().to_string()),
                 RefOp::StashPop,

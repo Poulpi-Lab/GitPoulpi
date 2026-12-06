@@ -108,6 +108,9 @@ struct Inputs {
     fields: Vec<Entity<InputState>>,
     /// The start point of Start, the new parent of Set parent.
     point: Option<Entity<InputState>>,
+    /// The rows of its dropdown (the terminal UI's combo, which also takes a typed value): Start's
+    /// parent then every local branch, Set parent's base branches then every other branch.
+    point_options: Vec<String>,
 }
 
 pub struct FlowDialog {
@@ -127,6 +130,10 @@ pub struct FlowDialog {
     pub(crate) with_children: bool,
     /// The dropdown whose list is open (`flow-type`, `flow-issue`, `flow-target`).
     pub(crate) open_choice: Option<&'static str>,
+    /// The start point's (or new parent's) open list, and where its band was drawn (the list hangs
+    /// from it).
+    pub(crate) point_combo: Option<crate::combo_popup::Open<()>>,
+    pub(crate) point_bounds: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     pub(crate) run_hooks: bool,
     pub(crate) trust: Option<TrustUi>,
     /// The run now going (or done) is an Abort.
@@ -178,12 +185,15 @@ impl FlowDialog {
             inputs: Inputs {
                 fields: Vec::new(),
                 point: None,
+                point_options: Vec::new(),
             },
             targets: Vec::new(),
             target: 0,
             publish: false,
             with_children: false,
             open_choice: None,
+            point_combo: None,
+            point_bounds: Default::default(),
             run_hooks: false,
             trust: None,
             aborted: false,
@@ -388,6 +398,12 @@ impl FlowDialog {
         }
         // The start point: the type's parent (its concrete spelling), else the checked-out branch.
         let parent = topic.parent.as_deref().and_then(|p| self.concrete(p));
+        let mut point_options: Vec<String> = Vec::new();
+        for name in parent.iter().chain(self.seed.branches.iter()) {
+            if !point_options.contains(name) {
+                point_options.push(name.clone());
+            }
+        }
         let start = parent
             .or_else(|| self.seed.current.clone())
             .unwrap_or_default();
@@ -404,6 +420,7 @@ impl FlowDialog {
         self.inputs = Inputs {
             fields,
             point: Some(point),
+            point_options,
         };
         self.publish = false;
         self.focus_first(window, cx);
@@ -492,6 +509,7 @@ impl FlowDialog {
             },
         ));
         self.inputs.point = Some(point);
+        self.inputs.point_options = self.branch_names();
         self.focus_first(window, cx);
     }
 
@@ -537,7 +555,8 @@ impl FlowDialog {
 
     // -- the request -------------------------------------------------------------------------------------
 
-    fn point_text(&self, cx: &App) -> Option<String> {
+    /// What the start point's (or new parent's) box holds, trimmed; `None` when empty.
+    pub fn point_text(&self, cx: &App) -> Option<String> {
         self.inputs
             .point
             .as_ref()
@@ -855,6 +874,59 @@ impl FlowDialog {
                 f.value = text.to_string();
             }
             self.form.edited(i);
+        }
+    }
+
+    /// Whether the start point's (or new parent's) list is open.
+    pub fn point_list_open(&self) -> bool {
+        self.point_combo.is_some()
+    }
+
+    /// The rows of the start point's (or new parent's) dropdown.
+    pub fn point_options(&self) -> &[String] {
+        &self.inputs.point_options
+    }
+
+    /// Opens the start point's (or new parent's) list under its band: the terminal UI's combo with its
+    /// search line, which also takes a name no row holds.
+    pub fn open_point_combo(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::combo_popup::{ComboEvent, ComboPopup, ComboRow};
+        use gpui_kit::Focusable as _;
+        let held = self.point_text(cx).unwrap_or_default();
+        let rows = self
+            .inputs
+            .point_options
+            .iter()
+            .map(|n| ComboRow::new(n.clone(), n.clone(), *n == held))
+            .collect();
+        let field = self.point_bounds.get();
+        let back_to = window.focused(cx);
+        let view = cx.new(|cx| ComboPopup::new(rows, field, "flow-point", cx).with_custom());
+        let sub = cx.subscribe_in(&view, window, |this, _, ev: &ComboEvent, window, cx| {
+            let ev = ev.clone();
+            this.close_point_combo(window, cx);
+            if let ComboEvent::Picked(name) = ev {
+                this.set_point(&name, window, cx);
+            }
+            cx.notify();
+        });
+        let focus = view.read(cx).focus_handle(cx);
+        self.point_combo = Some(crate::combo_popup::Open {
+            view,
+            target: (),
+            back_to,
+            _sub: sub,
+        });
+        window.defer(cx, move |window, cx| focus.focus(window, cx));
+        cx.notify();
+    }
+
+    pub(crate) fn close_point_combo(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(open) = self.point_combo.take() {
+            if let Some(back) = open.back_to {
+                window.focus(&back, cx);
+            }
+            cx.notify();
         }
     }
 

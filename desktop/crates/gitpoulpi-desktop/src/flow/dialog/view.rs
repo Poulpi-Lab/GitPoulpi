@@ -12,19 +12,26 @@ use gitpoulpi_i18n::msg::flow as msg;
 use gitpoulpi_i18n::msg::flow_hook_trust as trust_msg;
 use gitpoulpi_link::flow::actions::StepKind;
 use gitpoulpi_link::flow::dialog_model::{step_text, untrusted, StepState};
-use gpui_kit::component::{h_flex, input::Input, v_flex};
+use gpui_kit::component::{
+    h_flex,
+    input::{Input, InputState},
+    v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+    div, AnyElement, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
+    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::trust::Event;
 use super::{FlowDialog, FlowKind, Phase, SPIN_AFTER};
 use crate::theme::Skin;
 
+/// One terminal cell, the unit of the terminal UI's offsets.
+const CELL: f32 = 8.0;
+
 /// The terminal UI's label column: 16 cells.
-pub const LABEL_COLUMN: f32 = 16.0 * 8.0;
+pub const LABEL_COLUMN: f32 = 16.0 * CELL;
 
 fn text(s: impl Into<SharedString>) -> gpui_kit::Div {
     div().text_sm().child(s.into())
@@ -142,6 +149,57 @@ impl FlowDialog {
         col
     }
 
+    /// The start point (or new parent): the terminal UI's combo that also takes a typed value. A band
+    /// with the name and a `\u{25be}`; a click opens the list under it, with its search line.
+    fn point_row(
+        &self,
+        skin: &Skin,
+        label: &str,
+        input: &Entity<InputState>,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::Div {
+        let open = self.point_combo.is_some();
+        let shown = input.read(cx).value().to_string();
+        let probe = self.point_bounds.clone();
+        let band = h_flex()
+            .id("flow-point")
+            .debug_selector(|| "flow-point-box".into())
+            .relative()
+            .h(zpx(26.0))
+            .px_2()
+            .gap_2()
+            .justify_between()
+            .items_center()
+            .rounded(zpx(3.0))
+            .border_1()
+            .border_color(if open { skin.accent } else { skin.border })
+            .text_sm()
+            .text_color(skin.text)
+            .cursor_pointer()
+            .hover(|d| d.bg(skin.hover))
+            .child(div().overflow_hidden().whitespace_nowrap().child(shown))
+            .child(
+                div()
+                    .debug_selector(|| "flow-point-arrow".into())
+                    .text_color(skin.muted)
+                    .child("\u{25be}"),
+            )
+            .child(
+                gpui_kit::canvas(move |b, _, _| probe.set(b), |_, _, _, _| {})
+                    .absolute()
+                    .size_full(),
+            )
+            .on_click(cx.listener(|this, _, window, cx| {
+                if this.point_combo.is_some() {
+                    this.close_point_combo(window, cx);
+                } else {
+                    this.open_point_combo(window, cx);
+                }
+            }))
+            .nav_spot();
+        Self::beside(skin, label, band)
+    }
+
     fn form(&mut self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let mut body = v_flex().gap_2();
         match self.kind {
@@ -184,12 +242,9 @@ impl FlowDialog {
                         div().child(Input::new(input).cleanable(true)).nav_spot(),
                     ));
                 }
-                if let Some(point) = &self.inputs.point {
-                    body = body.child(Self::beside(
-                        skin,
-                        msg::FIELD_START_FROM.get(),
-                        div().child(Input::new(point).cleanable(true)).nav_spot(),
-                    ));
+                if let Some(point) = self.inputs.point.clone() {
+                    body =
+                        body.child(self.point_row(skin, msg::FIELD_START_FROM.get(), &point, cx));
                 }
                 body = body.child(
                     div()
@@ -258,12 +313,8 @@ impl FlowDialog {
             FlowKind::SetParent => {
                 body =
                     body.child(Self::value_row(skin, msg::FIELD_BRANCH.get(), &self.branch).mb_2());
-                if let Some(point) = &self.inputs.point {
-                    body = body.child(Self::beside(
-                        skin,
-                        msg::FIELD_PARENT.get(),
-                        div().child(Input::new(point).cleanable(true)).nav_spot(),
-                    ));
+                if let Some(point) = self.inputs.point.clone() {
+                    body = body.child(self.point_row(skin, msg::FIELD_PARENT.get(), &point, cx));
                 }
             }
             FlowKind::Finish if self.finish_asks => {
@@ -304,6 +355,9 @@ impl FlowDialog {
         let Phase::Preview(preview) = &self.phase else {
             return div().into_any_element();
         };
+        // The terminal UI's columns: headings at the left edge, the steps and the notes one cell in, the
+        // hook commands three.
+        let cell = zpx(CELL);
         let mut body = v_flex().gap_1();
         for why in &preview.blockers {
             body = body.child(text(why.clone()).id("flow-blocker").text_color(skin.danger));
@@ -311,26 +365,32 @@ impl FlowDialog {
         if !preview.steps.is_empty() {
             body = body.child(
                 text(msg::STEPS_HEADING.get())
+                    .debug_selector(|| "flow-steps-heading".into())
                     .font_weight(gpui_kit::FontWeight::BOLD)
                     .text_color(skin.accent),
             );
         }
         for (i, step) in preview.steps.iter().enumerate() {
-            body = body.child(self.step_line(skin, i, step));
+            body = body.child(
+                self.step_line(skin, i, step)
+                    .ml(cell)
+                    .debug_selector(move || format!("flow-step-{i}")),
+            );
         }
         if !preview.irreversible.is_empty() {
             body = body.child(
                 text(msg::IRREVERSIBLE_HEADING.get())
                     .mt_2()
+                    .ml(cell)
                     .font_weight(gpui_kit::FontWeight::BOLD)
                     .text_color(skin.warning),
             );
             for line in &preview.irreversible {
-                body = body.child(text(format!("! {line}")).text_color(skin.warning));
+                body = body.child(text(format!("! {line}")).ml(cell).text_color(skin.warning));
             }
         }
         for line in &preview.warnings {
-            body = body.child(text(line.clone()).text_color(skin.muted));
+            body = body.child(text(line.clone()).ml(cell).text_color(skin.muted));
         }
         if !preview.hooks.is_empty() {
             body = body.child(
@@ -340,13 +400,18 @@ impl FlowDialog {
                     .text_color(skin.warning),
             );
             for hook in &preview.hooks {
-                body = body.child(text(format!("$ {hook}")).pl_3());
+                body = body.child(text(format!("$ {hook}")).ml(cell * 3.0));
             }
             if untrusted(preview) {
-                body = body.child(text(trust_msg::UNTRUSTED_NOTE.get()).text_color(skin.muted));
+                body = body.child(
+                    text(trust_msg::UNTRUSTED_NOTE.get())
+                        .ml(cell)
+                        .text_color(skin.muted),
+                );
             } else {
                 body = body.child(
                     div()
+                        .ml(cell)
                         .child(
                             Checkbox::new("flow-hooks")
                                 .label(msg::RUN_HOOKS.get())
@@ -600,7 +665,7 @@ impl FlowDialog {
 }
 
 impl Render for FlowDialog {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let waited = self.entered.elapsed() >= SPIN_AFTER;
         let body: AnyElement = match &self.phase {
@@ -716,5 +781,10 @@ impl Render for FlowDialog {
                 )
             })
             .child(buttons)
+            .children(
+                self.point_combo
+                    .as_ref()
+                    .map(|o| crate::combo_popup::overlay_in_dialog(&o.view, window, cx)),
+            )
     }
 }

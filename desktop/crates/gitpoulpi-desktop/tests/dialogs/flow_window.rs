@@ -561,3 +561,76 @@ fn the_start_form_puts_its_labels_beside_the_fields(cx: &mut TestAppContext) {
         "the fields share their column: {band:?} {name:?}"
     );
 }
+
+/// Start from is the terminal UI's combo that takes a typed value: it starts on the type's parent, a
+/// click on its band opens the list (the parent then every local branch, with the search line), a click
+/// on a row puts it in the band. The preview's steps sit one terminal cell right of their heading.
+///
+/// Falsified: with the old plain text box there is no `flow-point-arrow`; with the steps flush with the
+/// heading the gap is 0.
+#[gpui_kit::test]
+fn start_from_is_a_dropdown_and_the_preview_steps_sit_one_cell_in(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, centre, click_at};
+    let repo = flow_repo(Some(&git_flow()));
+    repo.git(&["branch", "release-candidate"]);
+    let (window, _ws) = open(cx, &repo, true);
+    run(cx, window, "palette.flow_start_any");
+    assert!(dialog_open(cx, window));
+    let point = |cx: &mut TestAppContext| {
+        dialog_of(cx).read_with(cx, |d, cx| d.point_text(cx).unwrap_or_default())
+    };
+    assert_eq!(point(cx), "develop");
+    let options = dialog_of(cx).read_with(cx, |d, _| d.point_options().to_vec());
+    assert_eq!(
+        options.first().map(String::as_str),
+        Some("develop"),
+        "{options:?}"
+    );
+    assert!(
+        options.iter().any(|o| o == "release-candidate"),
+        "{options:?}"
+    );
+    let at = centre(cx, window, "flow-point-arrow");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    let popup = cx
+        .update(|cx| gitpoulpi_desktop::combo_popup::current(cx))
+        .expect("the band opens the list");
+    let (searchable, rows) = popup.read_with(cx, |p, _| {
+        (
+            p.searchable(),
+            p.rows().iter().map(|r| r.value.clone()).collect::<Vec<_>>(),
+        )
+    });
+    assert!(searchable, "it has the search line that takes a typed name");
+    assert_eq!(rows, options);
+    let main = rows
+        .iter()
+        .position(|r| r == "main")
+        .expect("main is listed");
+    let at = centre(cx, window, &format!("flow-point-row-{main}"));
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    assert_eq!(point(cx), "main", "a click on a row puts it in the band");
+    assert!(
+        !dialog_of(cx).read_with(cx, |d, _| d.point_list_open()),
+        "and closes the list"
+    );
+    // Typed text no row holds is taken as it is (the terminal UI's `with_custom`).
+    let at = centre(cx, window, "flow-point-box");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    assert!(dialog_of(cx).read_with(cx, |d, _| d.point_list_open()));
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_keystrokes("b a s e - x enter");
+    v.run_until_parked();
+    assert_eq!(point(cx), "base-x", "a typed name is taken");
+    on_dialog(cx, window, |d, w, cx| d.set_point("develop", w, cx));
+    on_dialog(cx, window, |d, w, cx| d.set_field(0, "login", w, cx));
+    primary(cx, window);
+    wait_phase(cx, "preview");
+    let heading = bounds(cx, window, "flow-steps-heading");
+    let step = bounds(cx, window, "flow-step-0");
+    let gap = step.left() - heading.left();
+    assert!(
+        gap > gpui_kit::px(6.0) && gap < gpui_kit::px(10.0),
+        "one cell in: {heading:?} {step:?}"
+    );
+}

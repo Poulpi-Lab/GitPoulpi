@@ -1337,3 +1337,38 @@ fn ctrl_n_letters_the_radar_controls_and_a_letter_acts(cx: &mut TestAppContext) 
         .unwrap());
     assert!(view.read_with(cx, |v, cx| v.nav_badges(cx)).is_empty());
 }
+
+/// A column boundary under the pointer is lit down the titles and the whole list, as the terminal UI's grab
+/// line; the pointer gone, only the titles' tick is left.
+///
+/// Falsified: with the lit line drawn in the titles' row only (no line over the list), it is not drawn.
+#[gpui_kit::test]
+fn a_hovered_column_boundary_is_lit_down_the_whole_list(cx: &mut TestAppContext) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let _view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    let at = g::centre(cx, w, "radar-divider-0");
+    let mut v = gpui_kit::VisualTestContext::from_window(w, cx);
+    v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+    g::settle(cx, w);
+    assert!(
+        g::drawn(cx, w, "radar-divider-line-0"),
+        "the hovered boundary is lit"
+    );
+    let line = g::bounds(cx, w, "radar-divider-line-0");
+    let list = g::bounds(cx, w, "radar-list");
+    assert!(
+        line.bottom() >= list.bottom() - px(1.0) && line.top() < list.top(),
+        "from the titles down the list: {line:?} vs {list:?}"
+    );
+    let away = gpui_kit::point(at.x + px(200.0), at.y + px(300.0));
+    let mut v = gpui_kit::VisualTestContext::from_window(w, cx);
+    v.simulate_mouse_move(away, None, gpui_kit::Modifiers::default());
+    g::settle(cx, w);
+    assert!(
+        !g::drawn(cx, w, "radar-divider-line-0"),
+        "at rest only the tick"
+    );
+}

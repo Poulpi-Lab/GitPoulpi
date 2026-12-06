@@ -125,6 +125,8 @@ pub struct RadarView {
     pub col_pick: Option<columns::Col>,
     /// A separator being dragged: its column, where the pointer was (pixels) and how wide the column was.
     pub col_drag: Option<(columns::Col, f32, usize)>,
+    /// The separator under the pointer: lit down the whole table, as the terminal UI's grab line.
+    pub col_hover: Option<columns::Col>,
     /// The question "how do you want to review this request?", while it is open.
     asking: Option<review_ask::Asking>,
     /// The open combobox (one of the four lists of the header, or the snooze durations of a row).
@@ -190,6 +192,7 @@ impl RadarView {
             follow: true,
             col_pick: None,
             col_drag: None,
+            col_hover: None,
             asking: None,
             combo: None,
             combo_closed_at: None,

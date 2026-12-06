@@ -132,6 +132,15 @@ pub type RestoreFn = Rc<dyn Fn(&mut App)>;
 
 /// The share of the window the command palette takes: the terminal UI's `centered_rect(62, 72)`.
 pub const PALETTE_WIDTH_PERCENT: f32 = 0.62;
+
+/// The width of the shortcut column for `rows`, the rows drawn now: their longest key.
+pub fn column_width(rows: &[PickRow]) -> f32 {
+    rows.iter()
+        .map(|r| r.shortcut.chars().count())
+        .max()
+        .unwrap_or(0) as f32
+        * 7.0
+}
 /// See [`PALETTE_WIDTH_PERCENT`].
 pub const PALETTE_HEIGHT_PERCENT: f32 = 0.72;
 
@@ -488,14 +497,6 @@ impl Render for Picker {
         let rows = self.rows.clone();
         let selected = self.selected;
         let me = cx.entity().downgrade();
-        // The shortcut column is as wide as its longest key (the terminal UI right-aligns it), and a command
-        // palette row ends in the "set its shortcut" button.
-        let key_w = rows
-            .iter()
-            .map(|r| r.shortcut.chars().count())
-            .max()
-            .unwrap_or(0) as f32
-            * 7.0;
         let palette = self.palette;
         let decor = self.decor.clone();
         let list = uniform_list("picker-rows", rows.len(), {
@@ -503,6 +504,10 @@ impl Render for Picker {
             let rows = rows.clone();
             move |range, _window, cx| {
                 let first = range.start;
+                // The shortcut column is as wide as the longest key of the rows in view (the terminal UI's
+                // `shortcut_w`, right-aligned), and a command palette row ends in the "set its shortcut"
+                // button: one long key further down never squeezes the labels on screen.
+                let key_w = column_width(&rows[range.clone()]);
                 range
                     .map(|ix| {
                         let row = &rows[ix];
@@ -543,7 +548,14 @@ impl Render for Picker {
                                         .child(if look.ticked { "\u{2713}" } else { "" }),
                                 )
                             })
-                            .child(div().flex_1().min_w_0().truncate().child(row.label.clone()))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .truncate()
+                                    .debug_selector(move || format!("pick-label-{ix}"))
+                                    .child(row.label.clone()),
+                            )
                             .when_some(look.filter(|l| !l.chips.is_empty()), |d, look| {
                                 d.child(
                                     h_flex()

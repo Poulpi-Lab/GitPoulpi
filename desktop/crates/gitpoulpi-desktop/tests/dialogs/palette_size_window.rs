@@ -185,3 +185,43 @@ fn enter_with_no_match_closes_the_palette_with_a_message(cx: &mut TestAppContext
         Some(gitpoulpi_i18n::msg::input::NO_MATCHING_THEME.get())
     );
 }
+
+/// In a narrow window (800 px) the labels keep the room the keys of the rows in view leave them: the
+/// shortcut column is as wide as the longest key on screen (the terminal UI's `shortcut_w`), not the
+/// longest key of the whole catalogue, which cut every label to "Navig...".
+#[gpui_kit::test]
+fn a_narrow_palette_sizes_its_key_column_from_the_rows_in_view(cx: &mut TestAppContext) {
+    let (window, _dir, _repo) = setup(cx);
+    VisualTestContext::from_window(window, cx)
+        .simulate_resize(gpui_kit::size(gpui_kit::px(800.0), gpui_kit::px(600.0)));
+    draw(cx, window);
+    press(cx, window, "ctrl-p");
+    draw(cx, window);
+    let mut v = VisualTestContext::from_window(window, cx);
+    let popup = v
+        .debug_bounds("picker-popup")
+        .expect("the palette is drawn");
+    let label = v
+        .debug_bounds("pick-label-0")
+        .expect("the first row's label");
+    let rows = v.update(|_, cx| picker::current(cx).expect("open").read(cx).rows().to_vec());
+    let longest = rows
+        .iter()
+        .map(|r| r.shortcut.chars().count())
+        .max()
+        .unwrap_or(0);
+    let in_view = rows
+        .iter()
+        .take(12)
+        .map(|r| r.shortcut.chars().count())
+        .max()
+        .unwrap_or(0);
+    assert!(
+        longest > in_view,
+        "a longer key further down: {longest} / {in_view}"
+    );
+    assert!(
+        f32::from(label.size.width) > f32::from(popup.size.width) * 0.45,
+        "the label keeps most of the row: {label:?} in {popup:?}"
+    );
+}

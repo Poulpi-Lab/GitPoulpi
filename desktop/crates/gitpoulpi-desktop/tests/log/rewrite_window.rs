@@ -540,7 +540,10 @@ fn the_wheel_scrolls_the_add_rule_list(cx: &mut TestAppContext) {
         moved.top() < first.top(),
         "two notches down scroll the list: {first:?} -> {moved:?} in {menu:?}"
     );
-    assert!(bounds_of(cx, window, "rewrite-add-menu").is_some(), "still open");
+    assert!(
+        bounds_of(cx, window, "rewrite-add-menu").is_some(),
+        "still open"
+    );
     click_on(cx, window, "rewrite-template-5");
     assert_eq!(rule_count(cx, &ws), 1);
 }

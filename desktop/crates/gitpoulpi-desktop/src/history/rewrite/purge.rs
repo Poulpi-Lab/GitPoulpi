@@ -20,7 +20,7 @@ use gitpoulpi_core::domain::rewrite::{
     PurgeStatus, PurgeStep,
 };
 use gitpoulpi_core::domain::OperationKind;
-use gitpoulpi_i18n::msg::{self, rewrite_purge as p};
+use gitpoulpi_i18n::msg::{self, rewrite_purge as p, rewrite_view as t};
 use gitpoulpi_i18n::M;
 use gitpoulpi_ipc::rewrite::PurgeArgs;
 use gpui_kit::component::{h_flex, v_flex};
@@ -30,7 +30,7 @@ use gpui_kit::{
     ParentElement as _, StatefulInteractiveElement as _, Styled as _,
 };
 
-use super::render::button;
+use super::render::{button, button_or_off};
 use super::{Notice, RewriteView};
 use crate::dialogs::{Choice, Spec};
 use crate::theme::Skin;
@@ -302,9 +302,7 @@ impl RewriteView {
                 s.cursor = s.cursor.min(last);
                 s.check = Some(check);
             }
-            Err(error) => {
-                s.error = Some(p::check_failed(crate::daemon::host::failure_text(&error)))
-            }
+            Err(error) => s.error = Some(crate::daemon::host::failure_text(&error)),
         }
         cx.notify();
     }
@@ -349,9 +347,7 @@ impl RewriteView {
                     return;
                 };
                 s.fixing = false;
-                let failure = answer
-                    .err()
-                    .map(|e| p::check_failed(crate::daemon::host::failure_text(&e)));
+                let failure = answer.err().map(|e| crate::daemon::host::failure_text(&e));
                 this.backend.with_link(|l| l.request_refresh());
                 // The check again; a failure stays shown (`purge_check` clears it).
                 this.purge_check(cx);
@@ -548,7 +544,7 @@ impl RewriteView {
                 self.backend.with_link(|l| l.request_refresh());
             }
             Err(error) => {
-                s.error = Some(p::check_failed(crate::daemon::host::failure_text(&error)));
+                s.error = Some(crate::daemon::host::failure_text(&error));
                 self.purge_check_keep_error(cx);
             }
         }
@@ -758,21 +754,30 @@ impl RewriteView {
                 }
             }
         }
-        // The footer: the running line, a failure or the hint, then the buttons.
-        let line = if s.running {
-            let (phase, percent) = s.progress.clone().unwrap_or((None, None));
-            let step = phase
-                .as_deref()
-                .map(step_text)
-                .unwrap_or_else(|| p::STEP_CHECKING.get().to_string());
-            (p::running(step, percent.unwrap_or(0)), false)
-        } else if let Some(error) = &s.error {
-            (error.clone(), true)
-        } else if s.checking && s.check.is_some() {
-            (p::CHECKING.get().to_string(), false)
-        } else {
-            (p::HINT.get().to_string(), false)
-        };
+        // The footer as the terminal UI's: the running line and the warning that it cannot be stopped, or a
+        // failure (or the check under way) above the hint, then the buttons.
+        let (message, hint): (Option<(String, gpui_kit::Hsla)>, (String, gpui_kit::Hsla)) =
+            if s.running {
+                let (phase, percent) = s.progress.clone().unwrap_or((None, None));
+                let step = phase
+                    .as_deref()
+                    .map(step_text)
+                    .unwrap_or_else(|| p::STEP_CHECKING.get().to_string());
+                (
+                    Some((p::running(step, percent.unwrap_or(0)), skin.text)),
+                    (p::NO_STOP.get().to_string(), skin.warning),
+                )
+            } else {
+                let message = if let Some(error) = &s.error {
+                    Some((error.clone(), danger))
+                } else if s.checking && s.check.is_some() {
+                    Some((p::CHECKING.get().to_string(), muted))
+                } else {
+                    None
+                };
+                (message, (p::HINT.get().to_string(), muted))
+            };
+        let done = s.outcome.is_some();
         v_flex()
             .id("purge")
             .flex_1()
@@ -792,7 +797,17 @@ impl RewriteView {
                             .child(p::SCREEN_TITLE.get().to_string()),
                     )
                     .child(
-                        button(skin, "purge-close", "\u{00D7}", false)
+                        // The panel's cross, a plain glyph as the terminal UI's.
+                        div()
+                            .id("purge-close")
+                            .px_1()
+                            .text_color(muted)
+                            .cursor_pointer()
+                            .hover({
+                                let text = skin.text;
+                                move |d| d.text_color(text)
+                            })
+                            .child("\u{00D7}")
                             .when(s.running, |d| d.opacity(0.5))
                             .on_click(cx.listener(|this, _, _, cx| this.purge_close(cx))),
                     ),
@@ -804,39 +819,63 @@ impl RewriteView {
                     .p_2()
                     .border_t_1()
                     .border_color(skin.border)
+                    .children(message.map(|(text, color)| {
+                        div()
+                            .id("purge-message")
+                            .debug_selector(|| "purge-message".into())
+                            .text_sm()
+                            .text_color(color)
+                            .child(text)
+                    }))
                     .child(
                         div()
                             .id("purge-line")
+                            .debug_selector(|| "purge-line".into())
                             .text_sm()
-                            .text_color(if line.1 { danger } else { muted })
-                            .child(line.0),
+                            .text_color(hint.1)
+                            .child(hint.0),
                     )
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .flex_wrap()
-                            .when(s.outcome.is_none(), |d| {
-                                d.child(
-                                    button(skin, "purge-run", p::BUTTON_PURGE.get(), true)
-                                        .when(!s.can_purge(), |d| d.opacity(0.5))
+                    .when(!s.running, |d| {
+                        d.child(
+                            h_flex()
+                                .gap_2()
+                                .flex_wrap()
+                                .when(!done, |d| {
+                                    d.child(
+                                        button_or_off(
+                                            skin,
+                                            "purge-run",
+                                            p::BUTTON_PURGE.get(),
+                                            true,
+                                            s.can_purge(),
+                                        )
+                                        .debug_selector(|| "purge-run".into())
                                         .on_click(
                                             cx.listener(|this, _, _, cx| this.purge_request(cx)),
                                         ),
-                                )
-                                .child(
-                                    button(skin, "purge-check", p::BUTTON_CHECK.get(), false)
-                                        .when(s.busy(), |d| d.opacity(0.5))
+                                    )
+                                    .child(
+                                        button_or_off(
+                                            skin,
+                                            "purge-check",
+                                            p::BUTTON_CHECK.get(),
+                                            false,
+                                            !s.busy(),
+                                        )
                                         .on_click(
                                             cx.listener(|this, _, _, cx| this.purge_check(cx)),
                                         ),
-                                )
-                            })
-                            .child(
-                                button(skin, "purge-cancel", p::BUTTON_CANCEL.get(), false)
-                                    .when(s.running, |d| d.opacity(0.5))
-                                    .on_click(cx.listener(|this, _, _, cx| this.purge_close(cx))),
-                            ),
-                    ),
+                                    )
+                                })
+                                .child(
+                                    button(skin, "purge-cancel", t::BTN_CLOSE.get(), done)
+                                        .debug_selector(|| "purge-cancel".into())
+                                        .on_click(
+                                            cx.listener(|this, _, _, cx| this.purge_close(cx)),
+                                        ),
+                                ),
+                        )
+                    }),
             )
             .into_any_element()
     }

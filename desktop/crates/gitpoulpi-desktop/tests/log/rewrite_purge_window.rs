@@ -217,14 +217,43 @@ fn the_palette_row_opens_the_purge_and_closing_it_closes_the_workbench(cx: &mut 
         (s.error().map(str::to_string).unwrap(), s.can_purge())
     });
     assert!(error.contains("no history rewrite"), "{error}");
+    // The terminal UI's error is the daemon's text, without a lead-in.
+    assert!(error.starts_with("cannot rewrite history"), "{error}");
     assert!(!can);
     press(cx, window, "p");
     assert!(!dialog_up(cx));
-    press(cx, window, "escape");
+    // The footer as the terminal UI's: the failure above the hint, and the screen takes the whole
+    // workbench (no rules line nor Preview / Apply under it).
+    use crate::gesture_common::{bounds, centre, click_at, drawn};
+    let message = bounds(cx, window, "purge-message");
+    let hint = bounds(cx, window, "purge-line");
+    assert!(message.bottom() <= hint.top(), "{message:?} above {hint:?}");
+    assert!(
+        !drawn(cx, window, "rewrite-save"),
+        "the workbench's own rows are hidden"
+    );
+    // Its last button is Close, and a click on it closes the workbench with it.
+    let at = centre(cx, window, "purge-cancel");
+    click_at(cx, window, at, Default::default());
     assert!(
         !ws.read_with(cx, |ws, _| ws.history_open()),
         "the workbench closed with it"
     );
+}
+
+/// Escape closes the purge screen and the workbench.
+#[gpui_kit::test]
+fn escape_closes_the_purge_and_the_workbench(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.rewrite_purge");
+    wait_until(cx, "the check", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| {
+            v.purge_screen().is_some_and(|s| s.error().is_some())
+        })
+    });
+    press(cx, window, "escape");
+    assert!(!ws.read_with(cx, |ws, _| ws.history_open()));
 }
 
 #[gpui_kit::test]

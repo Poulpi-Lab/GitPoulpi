@@ -51,6 +51,30 @@ pub(super) fn button(
     }
 }
 
+/// [`button`], or the terminal UI's disabled button when `enabled` is false: flat and dim, no hover.
+pub(super) fn button_or_off(
+    skin: &Skin,
+    id: impl Into<gpui_kit::ElementId>,
+    label: impl Into<SharedString>,
+    primary: bool,
+    enabled: bool,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    if enabled {
+        return button(skin, id, label, primary);
+    }
+    div()
+        .id(id)
+        .px_3()
+        .h(zpx(26.0))
+        .flex()
+        .items_center()
+        .rounded(zpx(3.0))
+        .bg(skin.tb_disabled_bg)
+        .text_sm()
+        .text_color(skin.disabled)
+        .child(label.into())
+}
+
 pub(super) fn short(oid: &gitpoulpi_core::domain::Oid) -> String {
     oid.to_hex()[..7].to_string()
 }
@@ -1438,8 +1462,11 @@ impl Render for RewriteView {
                             .child(self.preview_pane(preview_focused, &skin, cx)),
                     )
             })
-            .child(self.notice_row(&skin, cx))
-            .child(self.actions_row(&skin, cx))
+            // The purge screen takes the whole workbench, its bottom rows too (the terminal UI's).
+            .when(!self.purge_open(), |d| {
+                d.child(self.notice_row(&skin, cx))
+                    .child(self.actions_row(&skin, cx))
+            })
             .children(script_panel)
             .children(self.question_box(&skin, cx))
             .children(self.drill_panel(&skin, cx))

@@ -1672,11 +1672,19 @@ fn beside_label(label: &str, alt: Option<char>) -> String {
     }
 }
 
-/// `key what · key what`, the terminal UI's footer.
 /// The footer keys as the terminal UI draws them (`dialog_kit::hints`): each key in the accent colour, what
 /// it does in the muted one, the pairs parted by " \u{00b7} "; a pair that does not fit is left out whole.
 fn key_line(pairs: &[(String, String)], skin: &Skin) -> gpui_kit::AnyElement {
-    let mut row = h_flex().min_w_0().overflow_hidden().whitespace_nowrap();
+    // The pairs wrap inside a box one line high: a pair that does not fit goes to the hidden second line,
+    // whole, as the terminal UI leaves it out.
+    let mut row = h_flex()
+        .id("form-keys")
+        .debug_selector(|| "form-keys".into())
+        .min_w_0()
+        .flex_wrap()
+        .h(zpx(18.0))
+        .overflow_hidden()
+        .whitespace_nowrap();
     for (n, (key, what)) in pairs.iter().enumerate() {
         let sep = if n == 0 { "" } else { " \u{00b7} " };
         row = row.child(
@@ -1700,6 +1708,7 @@ fn key_line(pairs: &[(String, String)], skin: &Skin) -> gpui_kit::AnyElement {
     row.into_any_element()
 }
 
+/// `key what · key what`, the terminal UI's footer.
 pub fn hint_text(pairs: &[(String, String)]) -> String {
     pairs
         .iter()

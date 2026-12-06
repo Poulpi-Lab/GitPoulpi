@@ -448,6 +448,38 @@ fn the_descriptions_of_the_create_forms_take_several_lines(cx: &mut TestAppConte
     );
 }
 
+/// The pull request form's footer keys leave out, whole, a pair that does not fit beside the buttons (the
+/// terminal UI's `dialog_kit::hints`): every key piece shown lies inside the key line, none is cut.
+///
+/// Falsified: with the pieces on one clipped line the last one ran past the line's right edge.
+#[gpui_kit::test]
+fn the_pull_request_forms_footer_keys_leave_out_a_pair_that_does_not_fit(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, drawn};
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_pull_request");
+    let line = bounds(cx, window, "form-keys");
+    let pairs = form(cx).read_with(cx, |f, _| f.hint_line().matches(" \u{00b7} ").count() + 1);
+    let mut shown = 0;
+    for n in 0..pairs {
+        let sel = format!("form-key-{n}");
+        if !drawn(cx, window, &sel) {
+            continue;
+        }
+        let piece = bounds(cx, window, &sel);
+        if piece.top() >= line.bottom() {
+            continue; // on the hidden second line: left out whole
+        }
+        shown += 1;
+        assert!(
+            piece.right() <= line.right() + gpui_kit::px(0.5),
+            "pair {n} is cut: {piece:?} in {line:?}"
+        );
+    }
+    assert!(shown >= 1, "the first keys are shown");
+}
+
 // -- issue references ---------------------------------------------------------------------------------------------------------
 
 #[gpui_kit::test]

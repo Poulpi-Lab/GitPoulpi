@@ -277,6 +277,11 @@ pub struct ReviewView {
     bar_width: std::rc::Rc<std::cell::Cell<f32>>,
     bar_more_at: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     bar_more: Option<crate::combo_popup::Open<()>>,
+    /// Where the header's Compare and Patch set fields were drawn, and the list hanging from one of them while
+    /// it is open (`true`: Compare), the terminal UI's combobox.
+    compare_at: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    patch_set_at: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    patch_list: Option<crate::combo_popup::Open<bool>>,
     load_rx: Option<mpsc::Receiver<Result<Loaded, String>>>,
     call_rx: Option<mpsc::Receiver<Result<Done, String>>>,
     calling: bool,
@@ -463,6 +468,9 @@ impl ReviewView {
             bar_width: Default::default(),
             bar_more_at: std::rc::Rc::new(std::cell::Cell::new(gpui_kit::Bounds::default())),
             bar_more: None,
+            compare_at: Default::default(),
+            patch_set_at: Default::default(),
+            patch_list: None,
             load_rx: None,
             call_rx: None,
             calling: false,

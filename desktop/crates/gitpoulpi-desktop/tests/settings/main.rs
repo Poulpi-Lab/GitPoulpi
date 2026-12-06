@@ -24,6 +24,7 @@ mod lang_window;
 mod lfs_default_window;
 mod link;
 mod meta_frame_window;
+mod meta_look_window;
 mod meta_window;
 mod settings_ai_window;
 mod settings_audit_window;

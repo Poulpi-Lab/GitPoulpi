@@ -62,6 +62,7 @@ pub(super) fn build(spec: &ThemeSpec, fallback: Hsla, lane_choice: Option<&str>)
         header_fg: c(spec.ui.header_fg),
         banner_bg: c(spec.chrome.banner_bg),
         banner_danger_bg: c(spec.chrome.banner_danger_bg),
+        confirm_danger: c(spec.chrome.confirm_danger),
         pill_branch: c(spec.chrome.pill_branch),
         pill_onto: c(spec.chrome.pill_onto),
         dropdown_bg: c(spec.chrome.dropdown_bg),

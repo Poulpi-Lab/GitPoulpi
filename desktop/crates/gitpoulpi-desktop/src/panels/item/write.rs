@@ -177,6 +177,21 @@ impl ItemView {
         });
     }
 
+    /// Esc on the list, the frame's cross or Conversation: Close. A comment holding typed text asks first
+    /// (the terminal's `request_close` through its `DiscardGuard`); Discard throws it away and closes.
+    pub fn request_close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.composer_dirty(cx) {
+            return self.leave(cx);
+        }
+        let me = cx.entity().downgrade();
+        crate::dialogs::ask_discard(window, cx, move |window, cx| {
+            let _ = me.update(cx, |this, cx| {
+                this.reset_composer(window, cx);
+                this.leave(cx);
+            });
+        });
+    }
+
     fn reset_composer(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.compose = None;
         self.ensure_composer();

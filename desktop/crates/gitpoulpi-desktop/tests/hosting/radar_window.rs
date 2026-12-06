@@ -1401,3 +1401,93 @@ fn ctrl_n_over_the_review_question_badges_its_rows_cancel_and_check_box(cx: &mut
         "the badge ticked Remember"
     );
 }
+
+/// A column boundary under the pointer is lit down the titles and the whole list, as the terminal UI's grab
+/// line; the pointer gone, only the titles' tick is left.
+///
+/// Falsified: with the lit line drawn in the titles' row only (no line over the list), it is not drawn.
+#[gpui_kit::test]
+fn a_hovered_column_boundary_is_lit_down_the_whole_list(cx: &mut TestAppContext) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let _view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    let at = g::centre(cx, w, "radar-divider-0");
+    let mut v = gpui_kit::VisualTestContext::from_window(w, cx);
+    v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+    g::settle(cx, w);
+    assert!(
+        g::drawn(cx, w, "radar-divider-line-0"),
+        "the hovered boundary is lit"
+    );
+    let line = g::bounds(cx, w, "radar-divider-line-0");
+    let list = g::bounds(cx, w, "radar-list");
+    assert!(
+        line.bottom() >= list.bottom() - px(1.0) && line.top() < list.top(),
+        "from the titles down the list: {line:?} vs {list:?}"
+    );
+    let away = gpui_kit::point(at.x + px(200.0), at.y + px(300.0));
+    let mut v = gpui_kit::VisualTestContext::from_window(w, cx);
+    v.simulate_mouse_move(away, None, gpui_kit::Modifiers::default());
+    g::settle(cx, w);
+    assert!(
+        !g::drawn(cx, w, "radar-divider-line-0"),
+        "at rest only the tick"
+    );
+}
+
+/// Rests the real pointer at `at` long enough for a tooltip to come; whether one is drawn.
+fn tooltip_after_rest(
+    cx: &mut TestAppContext,
+    w: gpui_kit::AnyWindowHandle,
+    at: gpui_kit::Point<gpui_kit::Pixels>,
+) -> bool {
+    let mut v = gpui_kit::VisualTestContext::from_window(w, cx);
+    v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+    for _ in 0..3 {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(900));
+        g::settle(cx, w);
+    }
+    g::drawn(cx, w, "gp-tooltip")
+}
+
+/// The Review button's tooltip ("Review... (e)") goes when its click opens the "how do you want to review"
+/// question, and none comes while the question is open, as the terminal UI shows no tooltip under a popup.
+///
+/// Falsified: with the question's key context not a popup's (`GpMenu`), a tooltip is drawn under it.
+#[gpui_kit::test]
+fn no_tooltip_stays_over_the_review_question(cx: &mut TestAppContext) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    mark_account_rows(cx, &view);
+    let ix = row_of(cx, &view, "alpha !1");
+    let at = g::centre(cx, w, &format!("radar-act-{ix}-0"));
+    assert!(
+        tooltip_after_rest(cx, w, at),
+        "the Review button's tooltip shows"
+    );
+    g::click_at(cx, w, at, Default::default());
+    g::settle(cx, w);
+    assert!(g::drawn(cx, w, "radar-ask"), "the question is on screen");
+    assert!(
+        !g::drawn(cx, w, "gp-tooltip"),
+        "the tooltip went with the click"
+    );
+    let beside = gpui_kit::point(at.x - px(30.0), at.y);
+    assert!(
+        !tooltip_after_rest(cx, w, beside),
+        "no tooltip while the question is open"
+    );
+    // Its keys still work: Esc closes it, and tooltips come back.
+    press(cx, w, "escape");
+    assert!(!g::drawn(cx, w, "radar-ask"));
+    assert!(
+        tooltip_after_rest(cx, w, at),
+        "tooltips come back once it closed"
+    );
+}

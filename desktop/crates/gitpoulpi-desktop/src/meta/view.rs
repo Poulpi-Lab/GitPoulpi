@@ -206,6 +206,17 @@ impl MetaView {
         self.message.as_deref()
     }
 
+    /// The line under the list: the problem, else how many are chosen (the terminal UI's note).
+    pub fn note(&self) -> String {
+        match &self.message {
+            Some(m) => m.clone(),
+            None if !self.field.is_single() && self.status == Status::Ready => {
+                msg::meta_picker::selected(self.checked.len() as u64)
+            }
+            None => String::new(),
+        }
+    }
+
     pub fn is_sending(&self) -> bool {
         self.send_rx.is_some()
     }
@@ -233,6 +244,7 @@ impl MetaView {
                                 label: msg::meta_picker::NO_MILESTONE.get().to_string(),
                                 detail: String::new(),
                                 color: None,
+                                badge: None,
                             },
                         );
                     }
@@ -300,6 +312,7 @@ impl MetaView {
                 label: msg::local_issues::add_value(&typed),
                 detail: String::new(),
                 color: None,
+                badge: None,
             });
             self.free = Some(self.items.len() - 1);
         }

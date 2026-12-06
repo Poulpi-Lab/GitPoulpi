@@ -572,7 +572,7 @@ impl ItemView {
     /// Runs a Conversation command. `false` for one this view does not implement.
     pub fn run_cmd(&mut self, cmd: ItemCmd, window: &mut Window, cx: &mut Context<Self>) -> bool {
         match cmd {
-            ItemCmd::Close => self.leave(cx),
+            ItemCmd::Close => self.request_close(window, cx),
             ItemCmd::Back => self.back(cx),
             ItemCmd::Refresh => self.refresh(cx),
             ItemCmd::LoadOlder => self.load_older(cx),

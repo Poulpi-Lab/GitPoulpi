@@ -541,7 +541,27 @@ impl Render for ChoiceView {
             let me = me.clone();
             let hover_me = me.clone();
             let lit = c.primary;
-            let color = if lit {
+            let focused = highlighted == Some(ix);
+            // A box of buttons draws them as the terminal UI's `dialog_kit::button`: a filled grey cell,
+            // lighter (and bold) when focused or under the pointer, the lit answer on the accent and a
+            // destructive one on the confirmation's danger fill (the terminal's `InputMode::Confirm`), no
+            // frame. The numbered list keeps its rows.
+            let filled = self.buttons;
+            let (fill, fill_fg) = if lit {
+                (skin.accent, skin.on_accent)
+            } else if c.destructive {
+                (skin.confirm_danger, skin.on_button)
+            } else {
+                (skin.button, skin.on_button)
+            };
+            let lifted = if lit || c.destructive {
+                fill.blend(fill_fg.opacity(0.12))
+            } else {
+                skin.button_hover
+            };
+            let color = if filled {
+                fill_fg
+            } else if lit {
                 skin.on_accent
             } else if c.destructive {
                 skin.danger
@@ -557,18 +577,23 @@ impl Render for ChoiceView {
                 .items_center()
                 .when(list && !is_lead, |d| d.w_full())
                 .rounded(zpx(3.0))
-                .border_1()
-                .border_color(if highlighted == Some(ix) {
-                    skin.accent
-                } else {
-                    skin.border
+                .when(!filled, |d| {
+                    d.border_1()
+                        .border_color(if focused { skin.accent } else { skin.border })
+                        .hover(move |d| d.bg(if lit { skin.accent } else { skin.hover }))
+                        .when(focused, |d| d.bg(skin.selection))
+                })
+                .when(filled, |d| {
+                    d.bg(if focused { lifted } else { fill })
+                        .hover(move |d| d.bg(lifted))
+                        .when(focused || lit || c.destructive, |d| {
+                            d.font_weight(gpui_kit::FontWeight::BOLD)
+                        })
                 })
                 .text_sm()
                 .text_color(color)
                 .cursor_pointer()
-                .hover(move |d| d.bg(if lit { skin.accent } else { skin.hover }))
-                .when(highlighted == Some(ix), |d| d.bg(skin.selection))
-                .when(lit, |d| d.bg(skin.accent))
+                .when(lit && !filled, |d| d.bg(skin.accent))
                 .when(list && !is_lead, |d| {
                     d.on_hover(move |over, _, cx| {
                         if *over {

@@ -296,3 +296,33 @@ fn a_narrow_diff_bar_puts_buttons_behind_the_more_button(cx: &mut gpui_kit::Test
         "the list closed"
     );
 }
+
+/// In the Overview a code thread's place is a link, as the terminal UI's: a click opens the Files page on
+/// that thread (with the way back), and the thread says "unresolved" on its own.
+///
+/// Falsified: with the place drawn as plain text inside the head's one line, no link is drawn and the
+/// click stays on the Overview.
+#[gpui_kit::test]
+fn a_click_on_a_threads_place_opens_its_code(cx: &mut gpui_kit::TestAppContext) {
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open_review_on_overview(cx, &host, &repo);
+    g::settle(cx, window);
+    let ix = (0..20)
+        .find(|ix| g::drawn(cx, window, &format!("item-thread-place-{ix}")))
+        .expect("the code thread's place is drawn");
+    assert!(
+        g::drawn(cx, window, &format!("item-thread-state-{ix}")),
+        "the state word stands on its own"
+    );
+    let at = g::centre(cx, window, &format!("item-thread-place-{ix}"));
+    g::click_at(cx, window, at, Default::default());
+    let v = view(cx, &ws);
+    wait_until(cx, "the Files page", |cx| {
+        v.read_with(cx, |v, _| v.tab() == Tab::Files)
+    });
+    assert!(
+        v.read_with(cx, |v, _| v.can_return()),
+        "the way back is offered"
+    );
+}

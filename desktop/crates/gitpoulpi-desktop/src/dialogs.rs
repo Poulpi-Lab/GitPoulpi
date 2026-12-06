@@ -135,6 +135,8 @@ pub struct ChoiceView {
     /// Up / Down / `j` / `k` / PageUp / PageDown / Space / Home / End and the wheel, Enter / `q` / Escape
     /// close it, the hint sits at the bottom right.
     reader: Option<gpui_kit::ScrollHandle>,
+    /// The reader's text is a failure, drawn in the danger colour (the terminal UI's `PopupBody::Error`).
+    reader_error: bool,
     /// Findings listed in a frame of their own under the lines: a name, then why on its own line in the
     /// warning colour (the terminal UI's sensitive-files pane).
     findings: Vec<(String, Vec<String>)>,
@@ -218,6 +220,11 @@ impl ChoiceView {
     /// The findings listed in the frame (tests).
     pub fn findings(&self) -> &[(String, Vec<String>)] {
         &self.findings
+    }
+
+    /// Whether the reader shows a failure in the danger colour (tests).
+    pub fn reader_error(&self) -> bool {
+        self.reader_error
     }
 
     /// The answers that are numbered rows, in order (all but the [`ChoiceView::lead`] button).
@@ -401,6 +408,7 @@ impl ChoiceView {
                         .overflow_y_scroll()
                         .track_scroll(handle)
                         .text_sm()
+                        .when(self.reader_error, |d| d.text_color(skin.danger))
                         .children(self.spec.lines.iter().map(line)),
                 )
                 .child(Scrollbar::vertical(handle))
@@ -764,6 +772,23 @@ pub fn open(
 /// `AiPopup::render`): a box of 70% by 80% of the window, centred, the text scrolling inside, `hint` at
 /// the bottom right; Escape, Enter, `q`, the close control and a click outside close it.
 pub fn open_reader(window: &mut Window, cx: &mut App, title: String, text: &str, hint: String) {
+    open_reader_as(window, cx, title, text, hint, false)
+}
+
+/// [`open_reader`] for a failure: the text in the danger colour (the terminal UI's AI popup when the
+/// request failed).
+pub fn open_reader_error(window: &mut Window, cx: &mut App, title: String, text: &str) {
+    open_reader_as(window, cx, title, text, String::new(), true)
+}
+
+fn open_reader_as(
+    window: &mut Window,
+    cx: &mut App,
+    title: String,
+    text: &str,
+    hint: String,
+    reader_error: bool,
+) {
     let spec = Spec {
         title,
         lines: text.lines().map(str::to_string).collect(),
@@ -783,6 +808,7 @@ pub fn open_reader(window: &mut Window, cx: &mut App, title: String, text: &str,
         scrolling: None,
         side_key: None,
         reader: Some(gpui_kit::ScrollHandle::new()),
+        reader_error,
         findings: Vec::new(),
         lead: None,
     });
@@ -1018,6 +1044,7 @@ fn open_inner(
         scrolling,
         side_key: None,
         reader: None,
+        reader_error: false,
         findings: Vec::new(),
         lead: None,
     });

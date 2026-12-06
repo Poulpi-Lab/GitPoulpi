@@ -33,6 +33,18 @@ pub fn show_text(title: String, text: String, window: &mut Window, cx: &mut App)
     }
 }
 
+/// Shows why `title`'s request gave no answer, as the terminal UI's AI popup over a failure: `AI: why` in
+/// the danger colour, no hint, nothing to copy.
+pub fn show_error(title: String, why: &str, window: &mut Window, cx: &mut App) {
+    cx.set_global(Shown(None));
+    dialogs::open_reader_error(
+        window,
+        cx,
+        format!("\u{2726} {title}"),
+        &msg::ai_ui::error_prefix(why),
+    );
+}
+
 /// The letter `ai_popup.copy` is bound to, when it is a bare one.
 fn copy_key() -> Option<char> {
     use gitpoulpi_app::keymap::{chord::Key, Action};

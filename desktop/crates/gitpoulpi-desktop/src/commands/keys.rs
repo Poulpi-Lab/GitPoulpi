@@ -647,6 +647,15 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         found = super::view_ops::from_right_half(&km, chord)
             .map_or(Resolved::Nothing, Resolved::Command);
     }
+    // A working-tree diff opened from the Status pane: the terminal UI keeps the Status pane focused and
+    // the diff only takes its own keys (`diff_owns_keys`), so a key the diff does not hold is the Status
+    // pane's (`a` views all files, `c` goes to the message, `z` folds...).
+    if found == Resolved::Nothing && pane == Ctx::Diff && state.stageable_diff {
+        found = km
+            .action_exact(Ctx::Status, chord)
+            .or_else(|| km.action_for(Ctx::Status, chord).filter(|_| !is_command_chord(chord)))
+            .map_or(Resolved::Nothing, Resolved::Command);
+    }
     // F10 and Alt+<letter> reach the menu bar when no action holds the chord.
     let Resolved::Command(action) = found else {
         // The review's comment box is the Markdown editor too: its "Write with AI" key (`Alt+E` unless

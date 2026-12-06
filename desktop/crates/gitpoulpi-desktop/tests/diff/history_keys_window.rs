@@ -8,7 +8,7 @@ use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::history_model::{Pane, ViewMode};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
-use gpui_kit::{Entity, TestAppContext};
+use gpui_kit::{AppContext as _, Entity, TestAppContext};
 
 fn repo() -> FixtureRepo {
     isolate_process_env();
@@ -79,6 +79,23 @@ fn every_history_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
                 .ok_or(format!("pane {got:?}, want {want:?}"))
         })
     };
+    // The list's title takes the border's colour, as the terminal UI's border title: dim while the keyboard
+    // is on the diff.
+    let dimmed = |want: bool| -> Check {
+        let h = history.clone();
+        Box::new(move |cx| {
+            cx.update_window(window, |_, w, cx| {
+                w.refresh();
+                w.draw(cx).clear(cx);
+            })
+            .ok();
+            cx.run_until_parked();
+            let got = h.read_with(cx, |h, _| h.title_dimmed());
+            (got == want)
+                .then_some(())
+                .ok_or(format!("title dimmed {got}, want {want}"))
+        })
+    };
     let width = |pct: u64| said(msg::history_view::split_width(pct));
     let steps: Vec<(&'static str, Check)> = vec![
         ("down", ok()),
@@ -125,7 +142,9 @@ fn every_history_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
         // Cancelled, the terminal UI says so.
         ("escape", said(msg::input::CANCELED.get().into())),
         ("tab", pane(Pane::Diff)),
+        ("", dimmed(true)),
         ("tab", pane(Pane::List)),
+        ("", dimmed(false)),
         ("alt-right", width(45)),
         ("alt-left", width(40)),
         ("alt-left", width(35)),
@@ -142,7 +161,9 @@ fn every_history_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
         }),
     ];
     for (i, (k, check)) in steps.iter().enumerate() {
-        press(cx, window, k);
+        if !k.is_empty() {
+            press(cx, window, k);
+        }
         cx.run_until_parked();
         if let Err(why) = check(cx) {
             panic!("step {i} `{k}`: {why}");

@@ -106,8 +106,22 @@ impl EditorPanel {
 
     /// F3 / Enter: the next (or previous) match from the selection.
     pub fn find_step(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.find.is_none() {
+            // F3 with the bar closed: the terminal UI opens it (seeded with a one-line selection, the match
+            // Esc left selected) and steps at once.
+            let seed = self
+                .doc
+                .selection()
+                .map(|(a, b)| self.doc.text()[a..b].to_string())
+                .filter(|s| !s.contains('\n') && !s.is_empty());
+            self.open_find(window, cx);
+            if let (Some(f), Some(seed)) = (self.find.as_mut(), seed) {
+                f.query = seed;
+                f.version = u64::MAX;
+            }
+        }
         let Some(f) = self.find.as_ref() else {
-            return self.open_find(window, cx);
+            return;
         };
         let query = f.query.clone();
         if query.is_empty() {
@@ -130,6 +144,24 @@ impl EditorPanel {
             None => self.say(msg::no_match_for(&query), cx),
         }
         cx.notify();
+    }
+
+    /// Where the selected text occurs again on `line`, as document byte ranges: the terminal UI tints every
+    /// occurrence of a one-line, non-blank selection (so a match Esc left selected keeps its others lit).
+    pub fn occurrences_in(&self, line: usize) -> Vec<std::ops::Range<usize>> {
+        let Some((a, b)) = self.doc.selection() else {
+            return Vec::new();
+        };
+        let needle = &self.doc.text()[a.min(b)..a.max(b)];
+        if needle.is_empty() || needle.contains('\n') || needle.trim().is_empty() {
+            return Vec::new();
+        }
+        let start = self.doc.line_start(line);
+        self.doc
+            .line(line)
+            .match_indices(needle)
+            .map(|(i, m)| start + i..start + i + m.len())
+            .collect()
     }
 
     /// The number of matches of the query and which one is selected (1-based).

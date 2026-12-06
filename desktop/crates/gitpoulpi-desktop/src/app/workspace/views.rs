@@ -172,7 +172,7 @@ impl Workspace {
             let model = panel.read(cx).model();
             self.views.cache.forget(model);
         }
-        self.views.editor = None;
+        let from_editor = self.views.editor.take().is_some();
         if self.views.history.take().is_some() {
             self.diff.update(cx, |d, cx| d.set_embedded(false, cx));
         }
@@ -182,7 +182,13 @@ impl Workspace {
         if self.view_open() {
             self.center = self.views.under.take().unwrap_or(Center::Log);
             match self.center {
-                Center::Diff => self.diff.read(cx).focus_handle(cx).focus(window, cx),
+                Center::Diff => {
+                    // Back from the editor the terminal UI's diff starts over at its top row.
+                    if from_editor {
+                        self.diff.update(cx, |d, cx| d.set_cursor(0, false, cx));
+                    }
+                    self.diff.read(cx).focus_handle(cx).focus(window, cx)
+                }
                 _ => self.log.read(cx).focus_handle(cx).focus(window, cx),
             }
         }

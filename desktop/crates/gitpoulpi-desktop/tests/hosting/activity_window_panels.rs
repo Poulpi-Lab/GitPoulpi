@@ -572,6 +572,96 @@ fn pull_first_then_push_integrates_their_commit_and_sends_ours(cx: &mut TestAppC
     });
 }
 
+/// A push a server hook refused asks nothing (pull first would not help): the status line says the
+/// refusal in the terminal UI's words, `<remote> rejected the push of <branch>: ...`.
+#[gpui_kit::test]
+fn a_push_a_server_hook_refused_asks_nothing_and_says_the_refusal(cx: &mut TestAppContext) {
+    use std::os::unix::fs::PermissionsExt as _;
+    let repo = repo();
+    let url = repo
+        .git(&["remote", "get-url", "origin"])
+        .trim()
+        .to_string();
+    let hook = std::path::Path::new(&url).join("hooks").join("pre-receive");
+    std::fs::write(&hook, "#!/bin/sh\necho 'no pushes today' >&2\nexit 1\n").unwrap();
+    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    local_commit(&repo, "mine.txt", "my commit");
+    let before = origin_main(&repo);
+    let (window, ws) = open(cx, &repo);
+    run(cx, window, "git_prefix.push");
+    let said = "origin rejected the push of main:";
+    // Plain words, as the terminal UI's: no "error:" in front (falsified: the refusal as an error line, red).
+    wait_until(cx, "the refusal on the status line", |cx| {
+        notice(cx, &ws).starts_with(said)
+    });
+    frames(cx, window, 3);
+    assert!(question_menu(cx, &ws).is_none(), "nothing to ask");
+    assert!(notice(cx, &ws).starts_with(said), "{}", notice(cx, &ws));
+    assert_eq!(origin_main(&repo), before);
+    // The Activity Log's entry, as the terminal UI's `note_rejection`: the friendly reason, Retry, and
+    // what produced it, then the git command's own lines with the hook's words (falsified: the bare
+    // refusal line with no failure nor context, red; the sentence instead of the command's lines, red).
+    let feed = ws.read_with(cx, |ws, _| ws.backend().host().feed());
+    let entry = feed
+        .iter()
+        .rev()
+        .find(|e| e.failure.is_some())
+        .expect("the refusal in the feed");
+    let raw = entry.details.join("\n");
+    assert!(raw.contains("no pushes today"), "{raw}");
+    let failure = entry.failure.as_ref().expect("a failure with its remedies");
+    let (summary, _) =
+        gitpoulpi_link::friendly::wording(gitpoulpi_core::FailureKind::NonFastForward, "").unwrap();
+    assert_eq!(failure.summary.as_deref(), Some(summary.as_str()));
+    assert!(!entry.remedies().is_empty(), "Retry at least");
+    let context = entry.context.as_ref().expect("what produced it");
+    assert_eq!(context.frontend.as_deref(), Some("Desktop"));
+}
+
+/// A branch with extra push targets answers a refused push in the push group's plan (every remote at
+/// once, one decision each) instead of the single-remote menu, as the terminal UI's `notices.rs` does; the
+/// status line names the diverged branch.
+///
+/// Falsified: dropping the grouped branch from `ask_rejected_push` (the single-remote menu opens: red).
+#[gpui_kit::test]
+fn a_refused_push_of_a_branch_with_extra_targets_opens_the_push_group_plan(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    add_backup_remote(&repo);
+    repo.git(&["config", "--add", "branch.main.gitpoulpi-push-to", "backup"]);
+    other_pushes(&repo, "theirs.txt");
+    local_commit(&repo, "mine.txt", "my commit");
+    let (window, ws) = open(cx, &repo);
+    wait_until(cx, "the branch's targets", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs.read(cx).multi_remote_targets().contains_key("main")
+        })
+    });
+    select(cx, &ws, local("main"));
+    // "Push to origin only", the first target row of the branch's menu.
+    run_op(
+        cx,
+        window,
+        &ws,
+        gitpoulpi_desktop::commands::refs_ops::RefOp::PushToTarget(0),
+        Some(local("main")),
+    );
+    wait_until(cx, "the push group's plan", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some()
+    });
+    frames(cx, window, 3);
+    assert!(
+        question_menu(cx, &ws).is_none(),
+        "no single-remote question for a grouped branch"
+    );
+    assert_eq!(
+        notice(cx, &ws),
+        msg::remotes::diverged_title("origin", "main")
+    );
+}
+
 // ---- the pill cursor -------------------------------------------------------------------------------
 
 #[gpui_kit::test]

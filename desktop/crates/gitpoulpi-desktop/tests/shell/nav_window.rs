@@ -112,6 +112,50 @@ fn the_section_keys_grow_and_shrink_the_active_refs_section_and_keep_it(cx: &mut
     assert!(heights(&session).iter().all(|h| *h == 0));
 }
 
+/// The message block's bottom border is a splitter, as the terminal UI's `CommitMessageBoundary`: a real
+/// drag of it down gives the block more rows, up fewer, and the release keeps the height in the session's
+/// layout.
+///
+/// Falsified: the border's press starting no drag (red).
+#[gpui_kit::test]
+fn dragging_the_message_border_resizes_the_block_and_keeps_its_height(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, drag, settle};
+    let prefs = tempfile::tempdir().unwrap();
+    let ((window, ws), repo) = open_in(cx, prefs.path());
+    let session = ws.read_with(cx, |ws, _| ws.backend().session().to_string());
+    let rows =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.right.read(cx).message_rows());
+    select(cx, &ws, oid_of_head(&repo));
+    wait_until(cx, "the commit details", |cx| {
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).shows_commit())
+    });
+    settle(cx, window);
+    assert_eq!(rows(cx), 0, "automatic at first");
+    let block = bounds(cx, window, "detail-message");
+    let grip = bounds(cx, window, "detail-message-split").center();
+    let line = gitpoulpi_desktop::zoom::scale(18.0);
+    // Down to six rows below the block's top.
+    let to = gpui_kit::point(grip.x, block.top() + gpui_kit::px(6.0 * line));
+    drag(cx, window, grip, to);
+    assert_eq!(rows(cx), 6);
+    assert!(!ws.read_with(cx, |ws, cx| ws.right.read(cx).is_dragging_message()));
+    assert_eq!(
+        gitpoulpi_link::session_store::layout(&session).commit_message_rows,
+        6
+    );
+    settle(cx, window);
+    let block = bounds(cx, window, "detail-message");
+    assert!(
+        (block.size.height.as_f32() - 6.0 * line).abs() < 1.5,
+        "{block:?}"
+    );
+    // Up to two rows.
+    let grip = bounds(cx, window, "detail-message-split").center();
+    let to = gpui_kit::point(grip.x, block.top() + gpui_kit::px(2.0 * line));
+    drag(cx, window, grip, to);
+    assert_eq!(rows(cx), 2);
+}
+
 #[gpui_kit::test]
 fn the_message_keys_need_a_commit_then_grow_and_shrink_its_block(cx: &mut TestAppContext) {
     let prefs = tempfile::tempdir().unwrap();

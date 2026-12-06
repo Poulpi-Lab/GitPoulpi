@@ -226,6 +226,10 @@ pub struct RightPanel {
     message_rows: u16,
     /// The scroll of the message block (`message.rs`).
     message_scroll: gpui_kit::ScrollHandle,
+    /// Where the message block was drawn last (`message.rs`: the drag of its bottom border measures from it).
+    message_bounds: std::rc::Rc<std::cell::Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
+    /// The message block's bottom border is being dragged (`message.rs`).
+    message_drag: bool,
     selected: Option<usize>,
     scroll: UniformListScrollHandle,
     scroll_staged: UniformListScrollHandle,
@@ -357,6 +361,8 @@ impl RightPanel {
             commit_collapsed: HashSet::new(),
             message_rows,
             message_scroll: gpui_kit::ScrollHandle::new(),
+            message_bounds: Default::default(),
+            message_drag: false,
             selected: None,
             scroll: UniformListScrollHandle::new(),
             scroll_staged: UniformListScrollHandle::new(),
@@ -733,6 +739,28 @@ impl Render for RightPanel {
             .key_context("GpStatusPane")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.key_down(ev, window, cx)))
+            // The message block's border held: the pointer anywhere over the pane moves it, a release ends it.
+            .on_mouse_move(cx.listener(|this, ev: &gpui_kit::MouseMoveEvent, _, cx| {
+                if ev.pressed_button == Some(gpui_kit::MouseButton::Left) {
+                    this.drag_message(ev.position.y, cx);
+                } else {
+                    this.end_message_drag(cx);
+                }
+            }))
+            .on_mouse_up(
+                gpui_kit::MouseButton::Left,
+                cx.listener(|this, ev: &gpui_kit::MouseUpEvent, _, cx| {
+                    this.drag_message(ev.position.y, cx);
+                    this.end_message_drag(cx);
+                }),
+            )
+            .on_mouse_up_out(
+                gpui_kit::MouseButton::Left,
+                cx.listener(|this, ev: &gpui_kit::MouseUpEvent, _, cx| {
+                    this.drag_message(ev.position.y, cx);
+                    this.end_message_drag(cx);
+                }),
+            )
             .child(body)
     }
 }

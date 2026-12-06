@@ -66,8 +66,10 @@ pub fn tab_chip(
         .rounded(zpx(3.0))
         .text_sm()
         .cursor_pointer()
+        // The terminal UI's lit tab is bold (`panel_paint.rs`).
         .when(active, |d| {
             d.bg(skin.selection)
+                .font_weight(gpui_kit::FontWeight::BOLD)
                 .text_color(skin.text)
                 .border_b_2()
                 .border_color(skin.accent)

@@ -127,13 +127,7 @@ impl CommitColumn {
             .items_center()
             .border_b_1()
             .border_color(skin.border)
-            .child(
-                div()
-                    .flex_1()
-                    .truncate()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(m::TITLE.get()),
-            )
+            .child(div().flex_1().truncate().child(m::TITLE.get()))
             .child(
                 div()
                     .id("commit-column-close")

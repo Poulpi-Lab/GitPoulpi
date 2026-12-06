@@ -165,9 +165,13 @@ fn row(text: impl Into<String>, look: Look, indent: u8) -> Row {
     }
 }
 
-/// The chip's text for the running build: `v0.1.0`.
+/// The running build: `v0.1.0`, and `v0.1.0 (abc1234)` for a development build, as the terminal UI's
+/// `running_label` (the short hash from `build.rs`).
 pub fn running_label() -> String {
-    format!("v{RUNNING}")
+    match option_env!("GITPOULPI_GIT_HASH").filter(|h| !h.is_empty()) {
+        Some(hash) => format!("v{RUNNING} ({hash})"),
+        None => format!("v{RUNNING}"),
+    }
 }
 
 /// Where the update stands, as one line and its look.
@@ -354,6 +358,17 @@ pub fn terminal_command(snap: &Snapshot) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The panel's first line names a development build's commit, as the terminal UI's and the title
+    /// bar's version chip. Falsified: the bare version (red in a checkout build).
+    #[test]
+    fn a_development_build_names_its_commit_on_the_first_line() {
+        let label = running_label();
+        match option_env!("GITPOULPI_GIT_HASH").filter(|h| !h.is_empty()) {
+            Some(hash) => assert_eq!(label, format!("v{RUNNING} ({hash})")),
+            None => assert_eq!(label, format!("v{RUNNING}")),
+        }
+    }
 
     #[test]
     fn every_button_is_reached_by_its_own_key_and_the_keys_are_distinct() {

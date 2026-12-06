@@ -484,6 +484,17 @@ impl Workspace {
         window.defer(cx, move |window, cx| focus.focus(window, cx));
     }
 
+    /// The plan step of `branch`'s grouped push, left open to decide (the terminal UI's
+    /// `PushGroupUi::open_plan`): a refused push of a branch with extra targets lands here.
+    pub(super) fn open_push_group_plan(
+        &mut self,
+        branch: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.grouped(GroupMode::Push, branch, None, false, window, cx);
+    }
+
     /// The grouped push or pull of `branch`: asks the daemon for the plan, then shows the plan step (the
     /// terminal UI's `Step::Plan`). With `auto_run` (the Push and Pull buttons on a branch with extra
     /// remotes) a plan whose every row needs no decision runs at once, as the terminal UI's does.

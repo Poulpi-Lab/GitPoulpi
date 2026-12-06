@@ -730,13 +730,48 @@ impl LinkHost for DesktopHost {
                 repo,
                 elapsed,
             } => {
-                self.lock().feed.push(
+                // The terminal UI's `note_rejection`: the refusal's own words, the friendly reason of a
+                // remote that moved on, Retry, and what produced it (`[Desktop #n]`).
+                let kind = gitpoulpi_core::FailureKind::NonFastForward;
+                let (summary, hint) = match gitpoulpi_link::friendly::wording(kind, "") {
+                    Some((summary, hint)) => (Some(summary), Some(hint)),
+                    None => (None, None),
+                };
+                let identity = self.lock().identities.get(repo);
+                // The raw lines are the git command's (command, exit code, stderr) when it said them,
+                // else the refusal's sentence.
+                let raw = match rejection.detail.as_deref() {
+                    Some(detail) => detail
+                        .lines()
+                        .iter()
+                        .map(|l| gitpoulpi_core::redact(l))
+                        .collect(),
+                    None => vec![gitpoulpi_core::redact(
+                        &gitpoulpi_core::Error::PushRejected(rejection.clone()).to_string(),
+                    )],
+                };
+                let mut s = self.lock();
+                s.feed.push(
                     Level::Warn,
                     gitpoulpi_link::friendly::title_for(action),
-                    vec![rejection_text(rejection)],
+                    raw,
                     Some(repo.to_path_buf()),
                     ms(elapsed),
                 );
+                s.feed.set_failure(super::activity::Failure {
+                    summary,
+                    hint,
+                    kind,
+                    retry: action.clone(),
+                    auth: gitpoulpi_link::friendly::auth_context(
+                        kind,
+                        false,
+                        false,
+                        identity.as_ref(),
+                    ),
+                });
+                s.feed.set_context(action.op_context(), repo);
+                drop(s);
                 self.notifier.bump();
             }
             Report::Message { text, repo } => {
@@ -851,6 +886,17 @@ impl LinkHost for DesktopHost {
 /// The text of a failed request, as the status line words it.
 pub fn failure_text(error: &gitpoulpi_core::Error) -> String {
     error_text(error)
+}
+
+/// The status line's words for a refused push, as the terminal UI's `RemoteUi::on_push_rejected` puts
+/// them: a moved lease says to fetch, check, then decide; the rest is the refusal itself.
+pub fn rejection_line(rejection: &gitpoulpi_core::domain::PushRejection) -> String {
+    match rejection.reason {
+        gitpoulpi_core::domain::PushRejectReason::StaleLease => {
+            gitpoulpi_i18n::msg::remotes::stale_lease(&rejection.remote, &rejection.branch)
+        }
+        _ => rejection_text(rejection),
+    }
 }
 
 /// The text of a refused push.

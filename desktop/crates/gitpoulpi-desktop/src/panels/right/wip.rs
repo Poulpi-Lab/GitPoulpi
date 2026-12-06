@@ -596,7 +596,6 @@ impl RightPanel {
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .font_weight(FontWeight::SEMIBOLD)
                     .child(title),
             )
             .children(self.explain_button(skin, cx))

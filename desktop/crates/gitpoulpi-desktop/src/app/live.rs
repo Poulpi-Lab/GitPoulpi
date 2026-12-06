@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use super::workspace::Workspace;
 use crate::commands::status::{self, Notice};
-use crate::daemon::host::rejection_text;
+use crate::daemon::host::rejection_line;
 use crate::daemon::transfer::Transfer;
 
 /// What the window remembers between two wakes.
@@ -204,10 +204,7 @@ fn sort(events: Vec<LinkEvent>) -> Drained {
             LinkEvent::FileInsight(outcome) => d.insights.push(outcome),
             LinkEvent::WorkingDiff(outcome) => d.history_diffs.push(outcome),
             LinkEvent::ActionError(text) => d.errors.push(text),
-            LinkEvent::PushRejected(notice) => {
-                d.errors.push(rejection_text(&notice.rejection));
-                d.rejected.push(notice);
-            }
+            LinkEvent::PushRejected(notice) => d.rejected.push(notice),
             LinkEvent::UndoConfirm(confirm) => d.undo_confirms.push(confirm),
             LinkEvent::ActionMessage(text) => d.messages.push(text),
             LinkEvent::RefVisibilityChanged => d.visibility = true,
@@ -298,14 +295,24 @@ impl Workspace {
             None if !warned.is_empty() => Some(warned.join("; ")),
             None => None,
         };
-        if let Some(error) = drained.errors.last() {
+        // A refused push is the status line's plain words, as the terminal UI's `on_push_rejected` puts
+        // them (no "error:" in front, not in the error style); a question about it follows.
+        let refusal = drained
+            .rejected
+            .last()
+            .map(|n| rejection_line(&n.rejection));
+        if let Some(error) = refusal.as_ref().or(drained.errors.last()) {
             self.live.last_action_error = Some((error.clone(), Instant::now()));
         }
-        let notice = drained
-            .errors
-            .into_iter()
-            .last()
-            .map(|e| Notice::error(host.claim_error(&e)))
+        let notice = refusal
+            .map(Notice::info)
+            .or_else(|| {
+                drained
+                    .errors
+                    .into_iter()
+                    .last()
+                    .map(|e| Notice::error(host.claim_error(&e)))
+            })
             .or_else(|| message.map(Notice::info))
             .or_else(|| news.said.into_iter().last().map(Notice::info))
             .or_else(|| {

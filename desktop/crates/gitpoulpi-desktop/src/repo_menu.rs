@@ -4,7 +4,7 @@
 //! the reason.
 
 use gitpoulpi_config::OpenInEntry;
-use gitpoulpi_core::domain::{FileStatus, LfsRepoStatus, Submodule, Worktree};
+use gitpoulpi_core::domain::{FileStatus, Submodule, Worktree};
 use gitpoulpi_i18n::msg;
 
 use crate::commands::file_ops::FileOp;
@@ -209,61 +209,17 @@ pub fn remote_tips(name: &str) -> Vec<(String, String)> {
     ]
 }
 
-/// The LFS button's menu. `usable` is `Some(reason)` while git-lfs cannot run.
-pub fn lfs_items(status: Option<&LfsRepoStatus>, usable: Option<String>) -> Vec<Item> {
+/// The LFS button's menu: the terminal UI's five rows (`lfs_menu_entries`); a row that cannot run says
+/// why when chosen. Initialising, the patterns and the locks are palette commands, as in the terminal UI.
+pub fn lfs_items() -> Vec<Item> {
     use msg::lfs_ui as m;
-    if let Some(why) = usable {
-        return vec![
-            Item::off(
-                glyph("\u{21E3}", m::MENU_FETCH_ALL.get().to_string()),
-                why.clone(),
-            ),
-            row(
-                "\u{2197}",
-                msg::palette::LFS_OPEN_INSTALL_PAGE.get(),
-                RepoOp::LfsInstallPage,
-            ),
-        ];
-    }
-    let mut rows = Vec::new();
-    if status.is_some_and(|s| !s.filters_configured || !s.hooks_installed) {
-        rows.push(row(
-            "\u{2699}",
-            msg::palette::LFS_INITIALIZE_FOR_THIS_REPOSITORY.get(),
-            RepoOp::LfsInit,
-        ));
-        rows.push(Item::Separator);
-    }
-    rows.push(row(
-        "\u{21E3}",
-        m::MENU_FETCH_ALL.get(),
-        RepoOp::LfsFetchAll,
-    ));
-    rows.push(row(
-        "\u{2713}",
-        m::MENU_CHECKOUT_ALL.get(),
-        RepoOp::LfsCheckout,
-    ));
-    rows.push(row("\u{21E9}", m::MENU_PULL_ALL.get(), RepoOp::LfsPull));
-    rows.push(row("\u{21E7}", m::MENU_PUSH_ALL.get(), RepoOp::LfsPushAll));
-    rows.push(row("\u{2702}", m::MENU_PRUNE.get(), RepoOp::LfsPrune));
-    rows.push(Item::Separator);
-    rows.push(row(
-        "+",
-        msg::palette::LFS_TRACK_PATTERN.get(),
-        RepoOp::LfsTrackPattern,
-    ));
-    rows.push(row(
-        "-",
-        msg::palette::LFS_UNTRACK_PATTERN.get(),
-        RepoOp::LfsUntrackPattern,
-    ));
-    rows.push(row(
-        "\u{1F512}",
-        msg::palette::LFS_SHOW_LOCKS.get(),
-        RepoOp::LfsShowLocks,
-    ));
-    rows
+    vec![
+        row("\u{21BB}", m::MENU_FETCH_ALL.get(), RepoOp::LfsFetchAll),
+        row("\u{2713}", m::MENU_CHECKOUT_ALL.get(), RepoOp::LfsCheckout),
+        row("\u{21E9}", m::MENU_PULL_ALL.get(), RepoOp::LfsPull),
+        row("\u{21E7}", m::MENU_PUSH_ALL.get(), RepoOp::LfsPushAll),
+        row("\u{2715}", m::MENU_PRUNE.get(), RepoOp::LfsPrune),
+    ]
 }
 
 /// What a file row's menu is built from.

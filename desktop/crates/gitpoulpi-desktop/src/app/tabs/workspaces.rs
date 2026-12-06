@@ -375,76 +375,76 @@ impl Shell {
         }
     }
 
-    /// `Alt+W`, the chip, `Workspace: Switch...`: the searchable list of the workspaces.
-    pub fn workspace_switcher(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Entity<crate::commands::picker::Picker> {
-        use crate::commands::picker::{self, PickRow, Provider, Texts};
-        use gitpoulpi_core::fuzzy::{score, Anchor as FuzzyAnchor};
-        use std::rc::Rc;
-        let (me, win) = (cx.weak_entity(), self.window);
+    /// `Alt+W`, the chip, `Workspace: Switch...`: the chip's list (the terminal UI's workspace combo):
+    /// "No workspace", every workspace with its colour, "Manage workspaces...", the active one marked. It
+    /// hangs under the chip, or from the tab bar's start when no chip is drawn.
+    pub fn workspace_switcher(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::combo_popup::{ComboEvent, ComboPopup, ComboRow};
+        if self.ws_combo.take().is_some() {
+            cx.notify();
+            return;
+        }
+        let skin = cx.global::<crate::theme::Skin>().clone();
         let chip = self.ws_chip.clone();
-        // The shared rows: "No workspace", every workspace, "Manage workspaces...".
-        let rows: Vec<(String, String, switcher::Pick)> = switcher::rows(&chip.known)
+        let on = chip.active.clone().unwrap_or_default();
+        let rows: Vec<ComboRow> = switcher::rows(&chip.known)
             .into_iter()
             .map(|row| {
-                let on = match switcher::pick_of(&row.value) {
-                    switcher::Pick::Switch(target) => target == chip.active,
-                    switcher::Pick::Manage => false,
-                };
-                (row.label, active_mark(on), switcher::pick_of(&row.value))
+                let current = row.value == on;
+                let swatch = row.workspace.then(|| {
+                    crate::panels::workspaces::view::color_of(&skin, row.color.as_deref())
+                });
+                let r = ComboRow::new(row.label, row.value, current);
+                match swatch {
+                    Some(c) => r.with_swatch(c),
+                    None => r,
+                }
             })
             .collect();
-        let provider: Provider = Rc::new(move |query: &str, _: &gpui_kit::App| {
-            let q = query.trim().to_lowercase();
-            let mut scored: Vec<(i32, PickRow)> = rows
-                .iter()
-                .filter_map(|(label, shown, pick)| {
-                    let s = if q.is_empty() {
-                        Some(0)
-                    } else {
-                        score(label, &q, FuzzyAnchor::Whole)
-                    }?;
-                    let (me, pick) = (me.clone(), pick.clone());
-                    Some((
-                        s,
-                        PickRow {
-                            label: label.clone().into(),
-                            shortcut: shown.clone().into(),
-                            reason: None,
-                            dim: false,
-                            rule_above: false,
-                            run: Rc::new(move |_, cx| {
-                                let (me, pick) = (me.clone(), pick.clone());
-                                cx.defer(move |cx| {
-                                    let _ = win.update(cx, |_, window, cx| {
-                                        let _ = me.update(cx, |s, cx| match pick {
-                                            switcher::Pick::Switch(target) => {
-                                                s.switch_workspace(target, false, window, cx)
-                                            }
-                                            switcher::Pick::Manage => s.open_workspaces(window, cx),
-                                        });
-                                    });
-                                });
-                            }),
-                        },
-                    ))
-                })
-                .collect();
-            if !q.is_empty() {
-                scored.sort_by_key(|(s, _)| -*s);
+        let mut field = self.bar.chip.get();
+        if field.size.width.as_f32() <= 0.0 || !self.ws_chip.visible() {
+            field = gpui_kit::Bounds::new(
+                gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)),
+                gpui_kit::size(crate::zoom::zpx(160.0), crate::zoom::zpx(30.0)),
+            );
+        }
+        let back_to = window.focused(cx);
+        let view = cx.new(|cx| ComboPopup::new(rows, field, "ws-chip", cx));
+        let sub = cx.subscribe_in(&view, window, |this, _, ev: &ComboEvent, window, cx| {
+            let ev = ev.clone();
+            if let Some(open) = this.ws_combo.take() {
+                if let Some(back) = open.back_to {
+                    window.focus(&back, cx);
+                }
             }
-            scored.into_iter().map(|(_, r)| r).collect()
+            cx.notify();
+            if let ComboEvent::Picked(value) = ev {
+                let me = cx.weak_entity();
+                window.defer(cx, move |window, cx| {
+                    let _ = me.update(cx, |s, cx| match switcher::pick_of(&value) {
+                        switcher::Pick::Switch(target) => {
+                            s.switch_workspace(target, false, window, cx)
+                        }
+                        switcher::Pick::Manage => s.open_workspaces(window, cx),
+                    });
+                });
+            }
         });
-        let title = m::PALETTE_SWITCH.get().to_string();
-        let texts = Texts {
-            title: Rc::new(move |_, total| format!("{title} ({total})")),
-            placeholder: m::CHIP_TOOLTIP.get().into(),
-            empty: gitpoulpi_i18n::msg::palette::NO_MATCH.get().into(),
-        };
-        picker::open(window, cx, texts, provider)
+        use gpui_kit::Focusable as _;
+        let focus = view.read(cx).focus_handle(cx);
+        self.ws_combo = Some(crate::combo_popup::Open {
+            view,
+            target: (),
+            back_to,
+            _sub: sub,
+        });
+        window.defer(cx, move |window, cx| focus.focus(window, cx));
+        cx.notify();
+    }
+
+    /// The workspace chip's open list, for tests and the window.
+    pub fn ws_combo(&self) -> Option<&Entity<crate::combo_popup::ComboPopup>> {
+        self.ws_combo.as_ref().map(|o| &o.view)
     }
 
     // ---- the search --------------------------------------------------------------------------------------
@@ -636,15 +636,6 @@ fn reveal_ref(
         }
     })
     .detach();
-}
-
-/// The switcher's right-hand mark of the row the window is in.
-fn active_mark(on: bool) -> String {
-    if on {
-        m::ACTIVE.get().to_string()
-    } else {
-        String::new()
-    }
 }
 
 #[cfg(test)]

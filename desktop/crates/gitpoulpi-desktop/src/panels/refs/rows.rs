@@ -396,6 +396,13 @@ impl RefsPanel {
             Some(n) => Self::body_px(usize::from(n)),
             None => Self::body_px(rows).min(crate::zoom::scale(240.0)),
         };
+        // What the pane's height leaves it (`fit.rs`): the sections share the pane as the terminal UI's.
+        let body_h = self
+            .fitted
+            .borrow()
+            .get(&super::fit::Slot::Refs(ki))
+            .copied()
+            .map_or(body_h, |h| h.min(body_h));
         let soloing = !self.solo.is_empty() && kind.ref_kind().is_some();
         let count_text = if soloing {
             let soloed = section

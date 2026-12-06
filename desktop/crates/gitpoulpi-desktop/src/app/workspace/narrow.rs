@@ -1,12 +1,22 @@
 //! A narrow window: the side panes yield before the centre. The terminal UI sizes its three panes in
 //! percentages of the terminal (`pane_layout`), so a narrow terminal shrinks them all and the Log keeps its
 //! share; the desktop keeps the side panes at the widths the user chose (pixels) while there is room, and
-//! when there is not, both shrink in proportion so the centre keeps [`CENTRE_MIN`] (down to their floors,
+//! when there is not, both shrink in proportion so the centre keeps [`centre_min`] (down to their floors,
 //! below the schema's own minimums). Nothing is hidden and nothing saved changes: the user's widths come
 //! back as the window widens again.
 
 /// The width the centre (the Log, a diff) keeps before a side pane may shrink further, in pixels at 100 %.
 pub const CENTRE_MIN: f32 = 320.0;
+/// The share of the panes area the centre keeps at least (the terminal UI's Log is about 45 % of a
+/// terminal below 1000 px): below about 1180 px the side panes give way to it, so the Log keeps the columns
+/// the terminal UI keeps at the same window width.
+pub const CENTRE_SHARE: f32 = 0.45;
+
+/// What the centre keeps in a panes area `avail` wide: [`CENTRE_MIN`] (zoomed), or [`CENTRE_SHARE`] of the
+/// area when that is more.
+pub fn centre_min(avail: f32, scale: f32) -> f32 {
+    (CENTRE_MIN * scale).max(avail * CENTRE_SHARE)
+}
 /// How narrow the Refs and the right pane may get in a narrow window, in pixels at 100 %.
 pub const LEFT_FLOOR: f32 = 140.0;
 pub const RIGHT_FLOOR: f32 = 260.0;
@@ -22,7 +32,7 @@ pub type Range = Option<(f32, f32)>;
 pub fn side_ranges(avail: f32, left: Side, right: Side, scale: f32) -> (Range, Range) {
     let want = |side: Side| side.map_or(0.0, |(w, (lo, hi))| w.clamp(lo, hi));
     let (want_l, want_r) = (want(left), want(right));
-    let room = (avail - CENTRE_MIN * scale).max(0.0);
+    let room = (avail - centre_min(avail, scale)).max(0.0);
     let fits = want_l + want_r <= room;
     let share = if fits || want_l + want_r <= 0.0 {
         1.0
@@ -70,7 +80,7 @@ mod tests {
         let (l, r) = side_ranges(900.0, Some((260.0, L)), Some((380.0, R)), 1.0);
         let (l, r) = (l.unwrap(), r.unwrap());
         assert!(
-            (l.1 + r.1 - (900.0 - CENTRE_MIN)).abs() < 0.01,
+            (l.1 + r.1 - (900.0 - centre_min(900.0, 1.0))).abs() < 0.01,
             "{l:?} {r:?}"
         );
         assert!((l.1 / r.1 - 260.0 / 380.0).abs() < 0.01);

@@ -362,6 +362,9 @@ impl Workspace {
         let disabled_bg = skin.tb_disabled_bg;
         let icons = skin.toolbar;
         let defs = self.toolbar_buttons(cx);
+        self.bar_buttons
+            .borrow_mut()
+            .retain(|id, _| *id == "tb-more" || defs.iter().any(|d| d.id == *id));
         let km = gitpoulpi_app::keymap::current();
         // The pull request chip (`GL !53`, `+ PR`): pinned at the bar's far end (`ui.toolbar_pr_pinned`) or
         // the first item of the group.
@@ -448,11 +451,32 @@ impl Workspace {
             widths.insert(0, (w, if squeezed { u8::MAX } else { 1 }));
         }
         // What the pinned chip takes at the end of the bar: the buttons are what give way.
-        let pinned_room = match (pinned, vertical) {
+        let mut pinned_room = match (pinned, vertical) {
             (true, false) => chip_w + gap,
             (true, true) => zpx(24.0).as_f32() + gap,
             _ => 0.0,
         };
+        // The profile field ends the bar (the last place of a column) when there are two profiles or more:
+        // the buttons give way to it (the terminal UI's `right_reserve`).
+        let profile = self.profile_choice(cx);
+        let profile_w = if profile.visible() {
+            self.profile_field_width(&profile, &measure)
+        } else {
+            0.0
+        };
+        let profile_shown = profile_w > 0.0
+            && if vertical {
+                room <= 0.0 || room >= 6.0 * zpx(24.0).as_f32()
+            } else {
+                room <= 0.0 || room > profile_w + gap
+            };
+        if profile_shown {
+            pinned_room += if vertical {
+                zpx(24.0).as_f32() + gap
+            } else {
+                profile_w + gap
+            };
+        }
         let fit = if room > 0.0 {
             fit_bar(
                 &widths,
@@ -569,6 +593,22 @@ impl Workspace {
                         .size_full(),
                 );
             }
+            // The dropdown buttons' places: their menus opened from the keyboard hang from them.
+            if matches!(id, "tb-lfs" | "tb-flow") {
+                let probe = self.bar_buttons.clone();
+                b = b.relative().child(
+                    gpui_kit::canvas(
+                        move |bounds, _, _| {
+                            probe.borrow_mut().insert(id, bounds);
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+                );
+            }
             // A dimmed button still answers: the command says why it cannot (the terminal UI's rule).
             b = b.on_click(move |_, window, cx| {
                 commands::run_id(toolbar_command(id), window, cx);
@@ -617,10 +657,36 @@ impl Workspace {
             }
         }
 
+        // Which buttons were drawn this time: a hidden one's menu hangs from the `...` instead.
+        {
+            let mut drawn = self.bar_buttons.borrow_mut();
+            for (_, row) in &hidden {
+                if let HiddenRow::Button(id) = row {
+                    drawn.remove(id);
+                }
+            }
+            if hidden.is_empty() {
+                drawn.remove("tb-more");
+            }
+        }
+        let more_probe = self.bar_buttons.clone();
         let more = (!hidden.is_empty()).then(|| {
             let labels = hidden.clone();
             h_flex()
                 .id("tb-more")
+                .relative()
+                .child(
+                    gpui_kit::canvas(
+                        move |bounds, _, _| {
+                            more_probe.borrow_mut().insert("tb-more", bounds);
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+                )
                 .debug_selector(|| "tb-more".to_string())
                 .h(zpx(24.0))
                 .px(zpx(8.0))
@@ -640,9 +706,11 @@ impl Workspace {
         });
 
         let measured = self.toolbar_room.clone();
+        let bar_bounds = self.toolbar_bounds.clone();
         let me = cx.entity().downgrade();
         let probe = gpui_kit::canvas(
             move |b, _, cx| {
+                bar_bounds.set(b);
                 let w = if vertical {
                     b.size.height.as_f32()
                 } else {
@@ -671,9 +739,16 @@ impl Workspace {
             .into_iter()
             .chain(more.map(IntoElement::into_any_element))
             .collect();
-        // A pinned chip ends the bar: the group (packed as `ui.toolbar_align` says) takes the room before it.
-        let items: Vec<AnyElement> = match pinned_chip {
-            Some(chip) => {
+        let profile_field =
+            profile_shown.then(|| self.profile_field(&profile, profile_w, vertical, cx));
+        if profile_field.is_none() {
+            self.profile_bounds.set(Default::default());
+        }
+        let ends: Vec<AnyElement> = pinned_chip.into_iter().chain(profile_field).collect();
+        // A pinned chip and the profile field end the bar: the group (packed as `ui.toolbar_align` says)
+        // takes the room before them.
+        let items: Vec<AnyElement> = match (!ends.is_empty()).then_some(ends) {
+            Some(ends) => {
                 let justify = |d: gpui_kit::Div| match packed {
                     ToolbarAlign::Start => d.justify_start(),
                     ToolbarAlign::Center => d.justify_center(),
@@ -688,7 +763,7 @@ impl Workspace {
                         .children(group)
                         .into_any_element()
                 };
-                vec![inner, chip]
+                std::iter::once(inner).chain(ends).collect()
             }
             None => group,
         };
@@ -746,6 +821,32 @@ impl Workspace {
                 .child(probe)
                 .children(items)
                 .into_any_element()
+        }
+    }
+
+    /// Where a toolbar dropdown opened from the keyboard or the palette hangs (the terminal UI's
+    /// `lfs_anchor` / `flow_anchor`): from its button, from the `...` when the button is hidden there, else
+    /// from the toolbar's start; above it on a toolbar in the window's lower half.
+    pub(in crate::app) fn bar_anchor(
+        &self,
+        id: &'static str,
+        window: &Window,
+    ) -> (gpui_kit::Point<gpui_kit::Pixels>, gpui_kit::Anchor) {
+        let b = {
+            let drawn = self.bar_buttons.borrow();
+            drawn.get(id).or_else(|| drawn.get("tb-more")).copied()
+        }
+        .unwrap_or_else(|| {
+            let bar = self.toolbar_bounds.get();
+            gpui_kit::Bounds::new(
+                gpui_kit::point(bar.origin.x + zpx(8.0), bar.origin.y + zpx(5.0)),
+                gpui_kit::size(zpx(24.0), zpx(24.0)),
+            )
+        });
+        if b.origin.y > window.viewport_size().height / 2.0 {
+            (b.origin, gpui_kit::Anchor::BottomLeft)
+        } else {
+            (b.bottom_left(), gpui_kit::Anchor::TopLeft)
         }
     }
 

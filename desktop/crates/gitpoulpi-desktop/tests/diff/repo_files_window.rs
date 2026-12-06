@@ -593,15 +593,14 @@ fn the_lfs_menu_lists_its_rows_and_the_transfers_run_as_one_action_each(cx: &mut
         "Pull all LFS",
         "Push all LFS",
         "Prune local LFS",
-        "Track Pattern",
-        "Untrack Pattern",
-        "Show Locks",
     ] {
         assert!(
             labels.iter().any(|l| l.contains(needle)),
             "{needle} in {labels:?}"
         );
     }
+    // The terminal UI's five rows and nothing else: tracking and the locks stay in the palette.
+    assert_eq!(labels.len(), 5, "{labels:?}");
     press(cx, window, "escape");
     // The toolbar's button and the Ctrl+G chord reach the same menu.
     run(cx, window, "git_prefix.lfs_prune");

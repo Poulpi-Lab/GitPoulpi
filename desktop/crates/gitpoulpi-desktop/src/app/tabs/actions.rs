@@ -147,8 +147,15 @@ impl Shell {
     /// `Ctrl+T`: the menu of the current tab. The Home has none.
     pub fn open_current_tab_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.active.index() {
+            // Under its tab (the terminal UI's rule); a tab scrolled out of view leaves it at the pointer.
             Some(i) => {
-                let at = window.mouse_position();
+                let at = self
+                    .bar
+                    .drawn
+                    .borrow()
+                    .get(&i)
+                    .map(|b| b.bottom_left())
+                    .unwrap_or_else(|| window.mouse_position());
                 self.open_tab_menu(i, at, window, cx)
             }
             None => status::set(cx, msg::home::HOME_TAB_FIXED.get()),

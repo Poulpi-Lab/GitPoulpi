@@ -114,6 +114,36 @@ fn the_licenses_window_scrolls_and_closes_from_the_keyboard(cx: &mut TestAppCont
     assert!(!dialog_open(cx, window));
 }
 
+/// The profile list's labels and which one is checked (it hangs above the toolbar's profile field).
+fn profile_rows(cx: &mut TestAppContext) -> Vec<(String, bool)> {
+    let combo = cx
+        .update(|cx| gitpoulpi_desktop::combo_popup::current(cx))
+        .expect("the profile list is open");
+    combo.read_with(cx, |c, _| {
+        c.rows()
+            .iter()
+            .map(|r| (r.label.clone(), r.current))
+            .collect()
+    })
+}
+
+/// Clicks row `ix` of the open profile list.
+fn pick_profile(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, ix: usize) {
+    let combo = cx
+        .update(|cx| gitpoulpi_desktop::combo_popup::current(cx))
+        .expect("the profile list is open");
+    let sel: &'static str =
+        Box::leak(format!("{}-row-{ix}", combo.read_with(cx, |c, _| c.prefix())).into_boxed_str());
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    for _ in 0..3 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let row = v.debug_bounds(sel).expect("the row is drawn");
+    v.simulate_click(row.center(), gpui_kit::Modifiers::default());
+    v.run_until_parked();
+}
+
 fn two_profiles(prefs: &std::path::Path) {
     std::fs::write(
         prefs.join("config.toml"),
@@ -136,18 +166,19 @@ fn change_profile_stores_the_choice_and_writes_the_identity_only_when_asked(
     wait_until(cx, "the Log", |cx| {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 3
     });
+    // The terminal UI's list at the profile field, the choice in force checked.
     run(cx, window, "palette.change_profile");
-    assert!(dialog_open(cx, window));
+    assert!(!dialog_open(cx, window), "a list, not a dialog");
     assert_eq!(
-        dialog_choices(cx),
+        profile_rows(cx),
         vec![
-            format!("{}  (*)", pb::default_named("Home")),
-            "Home".to_string(),
-            "Work".to_string()
+            (pb::default_named("Home"), true),
+            ("Home".to_string(), false),
+            ("Work".to_string(), false)
         ]
     );
     // "Work": stored in the repository's own state, the identity is offered, nothing written yet.
-    answer(cx, window, 2);
+    pick_profile(cx, window, 2);
     let state = gitpoulpi_session::RepoState::load(
         &gitpoulpi_link::repo_state_path::repo_state_path(repo.root()),
     )
@@ -164,7 +195,7 @@ fn change_profile_stores_the_choice_and_writes_the_identity_only_when_asked(
         .contains("wes@work.example"));
     // Again, and this time write it.
     run(cx, window, "palette.change_profile");
-    answer(cx, window, 2);
+    pick_profile(cx, window, 2);
     answer(cx, window, 0);
     wait_until(cx, "the git config", |_| {
         repo.git(&["config", "--local", "--get-all", "user.email"])
@@ -175,7 +206,7 @@ fn change_profile_stores_the_choice_and_writes_the_identity_only_when_asked(
         .contains("Wes Work"));
     // The default row clears the choice again.
     run(cx, window, "palette.change_profile");
-    answer(cx, window, 0);
+    pick_profile(cx, window, 0);
     let state = gitpoulpi_session::RepoState::load(
         &gitpoulpi_link::repo_state_path::repo_state_path(repo.root()),
     )

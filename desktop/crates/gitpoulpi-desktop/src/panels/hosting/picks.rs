@@ -9,10 +9,12 @@ use gitpoulpi_link::hosting_rows::{provider_name, HostingList};
 use gitpoulpi_link::hosting_task::{IssueView, PrView, ProjectsState};
 use gpui_kit::{App, Context, Entity, Window};
 
-use super::HostingSections;
+use super::{Field, HostingSections};
+use crate::combo_popup::{ComboEvent, ComboPopup, ComboRow};
 use crate::commands::palette::{filtered, simple_texts};
 use crate::commands::picker::{self, PickRow, Provider};
 use crate::hosting::HostingAct;
+use crate::zoom::zpx;
 
 /// How many requests or issues a list chooser offers (the sidebar is the place for more).
 const LIST_LIMIT: usize = 40;
@@ -87,7 +89,6 @@ impl HostingSections {
     // -- the state filter ------------------------------------------------------------------------------
 
     pub fn pick_filter(&mut self, list: HostingList, window: &mut Window, cx: &mut Context<Self>) {
-        let me = self.me(cx);
         let (current, labels): (&'static str, Vec<&'static str>) = match list {
             HostingList::Pulls => (
                 self.ui.pr_view().label(),
@@ -116,20 +117,11 @@ impl HostingSections {
                 this.kick(cx);
             }
         });
-        let rows: Vec<PickRow> = labels
+        let rows: Vec<ComboRow> = labels
             .into_iter()
-            .map(|l| {
-                let shortcut = if l == current { "\u{2713}" } else { "" };
-                row(
-                    l.to_string(),
-                    shortcut.to_string(),
-                    chooser(&me, l.to_string(), choose.clone()),
-                )
-            })
+            .map(|l| ComboRow::new(l, l, l == current))
             .collect();
-        let title = msg::sidebar::FILTER_TITLE.get();
-        let provider: Provider = Rc::new(move |q, _| filtered(rows.clone(), q));
-        picker::open(window, cx, simple_texts(title, title), provider);
+        self.open_combo(list, Field::Filter, rows, choose, window, cx);
     }
 
     // -- the provider -------------------------------------------------------------------------------------
@@ -152,8 +144,16 @@ impl HostingSections {
         if profiles.is_empty() {
             return self.say(msg::hosting_ui::PICK_NO_INTEGRATION.get().to_string(), cx);
         }
-        let me = self.me(cx);
         let choose: Choose = Rc::new(move |this, value, cx| this.apply_provider(list, value, cx));
+        let current = if pulls {
+            snap.pulls_target.as_ref()
+        } else {
+            snap.issues_target.as_ref()
+        }
+        .map(|t| t.profile.id.clone())
+        .unwrap_or_default();
+        // The terminal UI's order: Unlink first when linked, what the remotes propose (one pick links the
+        // provider and the repository; nothing is applied before the user picks), then every profile.
         let mut rows = Vec::new();
         let linked = if pulls {
             self.ui.pulls_linked()
@@ -161,20 +161,18 @@ impl HostingSections {
             self.ui.issues_linked()
         };
         if linked {
-            rows.push(row(
-                msg::hosting_ui::UNLINK_OPTION.get().to_string(),
-                String::new(),
-                chooser(&me, String::new(), choose.clone()),
+            rows.push(ComboRow::new(
+                msg::hosting_ui::UNLINK_OPTION.get(),
+                "",
+                false,
             ));
         }
-        // What the remotes propose comes first: one pick links the provider and the repository. Nothing
-        // here is applied before the user picks.
         for s in snap
             .suggestions
             .iter()
             .filter(|s| profiles.iter().any(|p| p.id == s.profile.id))
         {
-            rows.push(row(
+            rows.push(ComboRow::new(
                 format!(
                     "{}  \u{00B7} {} \u{00B7} {} {}",
                     s.project,
@@ -182,35 +180,85 @@ impl HostingSections {
                     provider_name(s.profile.kind),
                     s.profile.label
                 ),
-                String::new(),
-                chooser(
-                    &me,
-                    format!("@{}\u{1f}{}", s.profile.id, s.project),
-                    choose.clone(),
-                ),
+                format!("@{}\u{1f}{}", s.profile.id, s.project),
+                false,
             ));
         }
-        let current = if pulls {
-            snap.pulls_target.as_ref()
-        } else {
-            snap.issues_target.as_ref()
-        }
-        .map(|t| t.profile.id.clone());
         for p in profiles {
-            let mark = if current.as_deref() == Some(p.id.as_str()) {
-                "\u{2713}"
-            } else {
-                ""
-            };
-            rows.push(row(
+            rows.push(ComboRow::new(
                 format!("{} \u{00B7} {}", provider_name(p.kind), p.label),
-                mark.to_string(),
-                chooser(&me, p.id.clone(), choose.clone()),
+                p.id.clone(),
+                current == p.id,
             ));
         }
-        let title = msg::hosting_ui::SELECT_PROVIDER.get();
-        let provider: Provider = Rc::new(move |q, _| filtered(rows.clone(), q));
-        picker::open(window, cx, simple_texts(title, title), provider);
+        self.open_combo(list, Field::Provider, rows, choose, window, cx);
+    }
+
+    /// Opens a field's list under the field (above it when the room below is short), the choice in force
+    /// marked; a pick runs `choose` on the sections.
+    fn open_combo(
+        &mut self,
+        list: HostingList,
+        field: Field,
+        rows: Vec<ComboRow>,
+        choose: Choose,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use gpui_kit::{AppContext as _, Focusable as _};
+        let at = self
+            .fields
+            .borrow()
+            .get(&(super::key(list), field))
+            .copied()
+            .unwrap_or_else(|| {
+                let origin = self
+                    .row_origin
+                    .borrow()
+                    .unwrap_or_else(|| gpui_kit::point(zpx(16.0), zpx(120.0)));
+                gpui_kit::Bounds::new(origin, gpui_kit::size(zpx(220.0), zpx(24.0)))
+            });
+        let back_to = window.focused(cx);
+        let view = cx.new(|cx| ComboPopup::new(rows, at, "hosting-combo", cx));
+        let sub = cx.subscribe_in(
+            &view,
+            window,
+            move |this, _, ev: &ComboEvent, window, cx| {
+                let ev = ev.clone();
+                this.close_combo(window, cx);
+                if let ComboEvent::Picked(value) = ev {
+                    choose(this, &value, cx);
+                }
+            },
+        );
+        let focus = view.read(cx).focus_handle(cx);
+        self.combo = Some(crate::combo_popup::Open {
+            view,
+            target: (list, field),
+            back_to,
+            _sub: sub,
+        });
+        window.defer(cx, move |window, cx| focus.focus(window, cx));
+        cx.notify();
+    }
+
+    pub(super) fn close_combo(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(open) = self.combo.take() {
+            if let Some(back) = open.back_to {
+                window.focus(&back, cx);
+            }
+            cx.notify();
+        }
+    }
+
+    /// The open filter or provider list, for tests and the window.
+    pub fn combo(&self) -> Option<&Entity<ComboPopup>> {
+        self.combo.as_ref().map(|o| &o.view)
+    }
+
+    /// Which field's list is open.
+    pub fn combo_target(&self) -> Option<(HostingList, Field)> {
+        self.combo.as_ref().map(|o| o.target)
     }
 
     /// A provider row was chosen: `""` unlinks, `@profile<US>project` links both, else the profile

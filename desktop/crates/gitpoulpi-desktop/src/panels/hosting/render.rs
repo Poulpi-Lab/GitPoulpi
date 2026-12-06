@@ -36,6 +36,10 @@ struct RowView {
     /// A control row: drawn as a button line.
     control: bool,
     depth: u8,
+    /// A combobox field (the filter, the provider, the repository): its value, or `placeholder` dimmed,
+    /// and a `▾` (the terminal UI's `combo_line`).
+    field: Option<super::FieldKind>,
+    placeholder: bool,
 }
 
 fn pr_glyph(state: PullRequestState, skin: &Skin) -> (&'static str, Hsla) {
@@ -89,6 +93,13 @@ impl HostingSections {
             note: String::new(),
             control,
             depth: 0,
+            field: None,
+            placeholder: false,
+        };
+        let field = |text: Option<String>, placeholder: &str, kind: super::FieldKind| RowView {
+            field: Some(kind),
+            placeholder: text.is_none(),
+            ..plain(text.unwrap_or_else(|| placeholder.to_string()), true)
         };
         match row {
             HostingRow::Reconnect => plain(
@@ -102,10 +113,7 @@ impl HostingSections {
                     HostingList::Pulls => self.ui.pr_view().label(),
                     HostingList::Issues => self.ui.issue_view().label(),
                 };
-                plain(
-                    format!("{}: {view}", msg::sidebar::FILTER_TITLE.get()),
-                    true,
-                )
+                field(Some(view.to_string()), "", super::FieldKind::Filter)
             }
             HostingRow::Group(g) => {
                 let n = self.ui.view().group_members(*g).len();
@@ -149,19 +157,17 @@ impl HostingSections {
                         s.issues_target.as_ref()
                     }
                 });
-                let value = target.map_or_else(
-                    || msg::hosting_ui::SELECT_PROVIDER.get().to_string(),
-                    |t| {
-                        format!(
-                            "{} \u{00B7} {}",
-                            provider_name(t.profile.kind),
-                            t.profile.label
-                        )
-                    },
-                );
-                plain(
-                    format!("{}: {value}", msg::hosting_ui::PROVIDER.get()),
-                    true,
+                let value = target.map(|t| {
+                    format!(
+                        "{} \u{00B7} {}",
+                        provider_name(t.profile.kind),
+                        t.profile.label
+                    )
+                });
+                field(
+                    value,
+                    msg::hosting_ui::SELECT_PROVIDER.get(),
+                    super::FieldKind::Provider,
                 )
             }
             HostingRow::PullRepo | HostingRow::IssueRepo => {
@@ -176,9 +182,10 @@ impl HostingSections {
                     })
                     .map(|t| t.project.clone())
                     .filter(|p| !p.is_empty());
-                plain(
-                    project.unwrap_or_else(|| msg::hosting_ui::SELECT_REPOSITORY.get().to_string()),
-                    true,
+                field(
+                    project,
+                    msg::hosting_ui::SELECT_REPOSITORY.get(),
+                    super::FieldKind::Repo,
                 )
             }
             HostingRow::IssueQuery => {
@@ -238,6 +245,9 @@ impl HostingSections {
                     .size_full(),
                 )
             });
+        if let Some(kind) = rv.field {
+            return self.field_element(list, rv, kind, base, skin, cx);
+        }
         if matches!(rv.row, HostingRow::Search) {
             let input = self.searches[&super::key(list)].clone();
             return base
@@ -313,6 +323,91 @@ impl HostingSections {
         .into_any_element()
     }
 
+    /// A combobox field: the value (or its placeholder, dimmed) on the input background and a `▾`; its
+    /// place is kept so the list hangs from it.
+    fn field_element(
+        &self,
+        list: HostingList,
+        rv: &RowView,
+        kind: super::FieldKind,
+        base: gpui_kit::Stateful<gpui_kit::Div>,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let open = self
+            .combo
+            .as_ref()
+            .is_some_and(|o| o.target.0 == list && Some(o.target.1) == kind.field());
+        let probe = self.fields.clone();
+        let slot = kind.field().map(|f| (super::key(list), f));
+        let (me, row) = (cx.entity().downgrade(), rv.row.clone());
+        let input_bg = skin.input_bg;
+        base.child(
+            h_flex()
+                .id((
+                    "hosting-field",
+                    super::key(list) as usize * 4 + kind as usize,
+                ))
+                .debug_selector(move || {
+                    format!("hosting-field-{}-{}", list as usize, kind as usize)
+                })
+                .relative()
+                .flex_1()
+                .min_w_0()
+                .h(zpx(20.0))
+                .px(zpx(6.0))
+                .gap(zpx(4.0))
+                .items_center()
+                .bg(input_bg)
+                .when_some(slot, |d, slot| {
+                    d.child(
+                        canvas(
+                            move |b, _, _| {
+                                probe.borrow_mut().insert(slot, b);
+                            },
+                            |_, _, _, _| {},
+                        )
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full(),
+                    )
+                })
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .text_sm()
+                        .text_color(if rv.placeholder {
+                            skin.muted
+                        } else {
+                            skin.text
+                        })
+                        .child(SharedString::from(rv.text.clone())),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .text_sm()
+                        .text_color(if open { skin.accent } else { skin.muted })
+                        .child("\u{25BE}"),
+                ),
+        )
+        .on_click(move |_, window, cx| {
+            let _ = me.update(cx, |this, cx| {
+                if this.combo.take().is_some() {
+                    cx.notify();
+                    return;
+                }
+                window.focus(&this.focus, cx);
+                this.select(list, row.clone(), cx);
+                this.activate(window, cx);
+            });
+        })
+        .into_any_element()
+    }
+
     fn section_box(
         &mut self,
         list: HostingList,
@@ -332,8 +427,13 @@ impl HostingSections {
             )
         };
         let n = views.len();
-        let body_h = (n.max(1) as f32 * crate::zoom::scale(ROW_H) + crate::zoom::scale(8.0))
-            .min(crate::zoom::scale(260.0));
+        let body_h = Self::natural_body(n);
+        // What the Refs pane's height leaves it (`refs/fit.rs`): every section stays in view and scrolls.
+        let body_h = self
+            .fitted
+            .borrow()
+            .get(&crate::panels::refs::fit::Slot::Hosting(super::key(list)))
+            .map_or(body_h, |h| h.min(body_h));
         let scroll = self.scrolls.entry(super::key(list)).or_default().clone();
         let cursor = self.cursor.clone().filter(|c| c.list == list);
         let me = cx.entity().downgrade();
@@ -447,6 +547,38 @@ impl HostingSections {
     }
 }
 
+impl HostingSections {
+    /// A list body's height for `n` rows when it has the room.
+    fn natural_body(n: usize) -> f32 {
+        (n.max(1) as f32 * crate::zoom::scale(ROW_H) + crate::zoom::scale(8.0))
+            .min(crate::zoom::scale(260.0))
+    }
+
+    /// Shares the Refs pane's fitted heights (`refs/fit.rs`).
+    pub(crate) fn with_fitted(mut self, fitted: crate::panels::refs::fit::Fitted) -> Self {
+        self.fitted = fitted;
+        self
+    }
+
+    /// Every open list with rows: its key, the body it asks for and the least it keeps (one row).
+    pub(crate) fn natural_bodies(&self) -> Vec<(u8, f32, f32)> {
+        self.visible_lists()
+            .into_iter()
+            .filter(|list| !self.closed.contains(&super::key(*list)))
+            .filter_map(|list| {
+                let n = self.rows(list).len();
+                (n > 0).then(|| {
+                    (
+                        super::key(list),
+                        Self::natural_body(n),
+                        Self::natural_body(1),
+                    )
+                })
+            })
+            .collect()
+    }
+}
+
 impl Render for HostingSections {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
@@ -473,7 +605,11 @@ impl Render for HostingSections {
         for list in self.visible_lists() {
             col = col.child(self.section_box(list, &skin, cx));
         }
-        col
+        col.children(
+            self.combo
+                .as_ref()
+                .map(|o| crate::combo_popup::overlay(&o.view, window, cx)),
+        )
     }
 }
 

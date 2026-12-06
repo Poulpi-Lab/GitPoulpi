@@ -13,8 +13,8 @@ use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, v_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, point, px, AnyElement, AppContext as _, Context, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Render, ScrollHandle, SharedString,
+    div, point, px, AnyElement, AppContext as _, Bounds, Context, InteractiveElement as _,
+    IntoElement, MouseButton, ParentElement as _, Pixels, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
@@ -70,6 +70,10 @@ pub struct BarState {
     pub follow: Option<usize>,
     /// The repository tab the pointer is on (the element under a popup is not hovered).
     pub hovered: Option<usize>,
+    /// Where each repository tab and the workspace chip were drawn last: the tab menu opened by its key
+    /// hangs under its tab, the workspace list under the chip (the terminal UI's anchors).
+    pub drawn: std::rc::Rc<std::cell::RefCell<std::collections::HashMap<usize, Bounds<Pixels>>>>,
+    pub chip: std::rc::Rc<std::cell::Cell<Bounds<Pixels>>>,
 }
 
 impl Default for BarState {
@@ -78,6 +82,8 @@ impl Default for BarState {
             scroll: ScrollHandle::new(),
             follow: None,
             hovered: None,
+            drawn: Default::default(),
+            chip: Default::default(),
         }
     }
 }
@@ -136,10 +142,24 @@ impl Shell {
             let name = SharedString::from(tab.name.clone());
             let ghost = name.clone();
             // No status marks on a tab: the terminal UI's tab is its name and a close cross.
+            let probe = self.bar.drawn.clone();
             h_flex()
                 .id(("tab", ix))
                 .group(SharedString::from(format!("tab-g{ix}")))
                 .debug_selector(move || format!("tab-{ix}"))
+                .relative()
+                .child(
+                    gpui_kit::canvas(
+                        move |b, _, _| {
+                            probe.borrow_mut().insert(ix, b);
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+                )
                 .flex_none()
                 .h(zpx(24.0))
                 .px(zpx(10.0))
@@ -390,8 +410,18 @@ impl Shell {
                 ),
                 _ => (msg::workspaces::CHIP_NONE.get().to_string(), muted),
             };
+            let probe = self.bar.chip.clone();
             h_flex()
                 .id("tab-ws-chip")
+                .debug_selector(|| "tab-ws-chip".into())
+                .relative()
+                .child(
+                    gpui_kit::canvas(move |b, _, _| probe.set(b), |_, _, _, _| {})
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full(),
+                )
                 .flex_none()
                 .h(zpx(24.0))
                 .px(zpx(8.0))
@@ -413,6 +443,7 @@ impl Shell {
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.workspace_switcher(window, cx);
                 }))
+                .when(self.ws_combo.is_some(), |d| d.bg(hover))
         });
         // The transient New tab (`Shell::new_tab`): lit, with its cross, after the repository tabs.
         let new_tab = self.new_tab.then(|| {

@@ -486,6 +486,7 @@ impl Render for RefMenu {
         });
         v_flex()
             .id("ref-menu")
+            .debug_selector(|| "ref-menu".to_string())
             .key_context("GpMenu")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, _, cx| this.key(ev, cx)))

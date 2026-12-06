@@ -49,7 +49,13 @@ pub fn run(op: ExtraOp, window: &mut Window, cx: &mut App) {
         ExtraOp::SparseCheckout => {
             crate::settings::open(Some(Page::SparseCheckout), window, cx);
         }
-        ExtraOp::ChangeProfile => crate::profile::change(window, cx),
+        ExtraOp::ChangeProfile => match crate::app::workspace_of(cx) {
+            Some(ws) => ws.update(cx, |ws, cx| ws.open_profile_combo(window, cx)),
+            None => crate::commands::status::set(
+                cx,
+                gitpoulpi_i18n::msg::desktop::OPEN_A_REPOSITORY_FIRST.get(),
+            ),
+        },
         ExtraOp::Licenses => {
             crate::info::open_licenses(window, cx);
         }

@@ -13,6 +13,7 @@
 //! RefsPanel::toggle_solo) and friends, which the keys below call and a shared keymap can call too.
 
 mod commands;
+pub(crate) mod fit;
 mod model;
 mod navigation;
 mod ops;
@@ -190,6 +191,8 @@ pub struct RefsPanel {
     pane_scroll: gpui_kit::ScrollHandle,
     /// The maximized section and the folds to put back (`section_menu.rs`).
     maximized: Option<section_menu::Maximized>,
+    /// The bodies' heights the pane's height leaves them, shared with the hosting sections (`fit.rs`).
+    fitted: fit::Fitted,
     /// A section's bottom splitter being dragged.
     split: Option<size::SplitDrag>,
     /// The selected row: its section and `Row::key`, so a rebuild keeps it.
@@ -277,8 +280,11 @@ impl RefsPanel {
         let root = backend.repo_root();
         let (hidden, solo) = load_ref_visibility(&root);
         let heights = gitpoulpi_link::session_store::layout(backend.session()).sidebar_heights;
-        let hosting =
-            cx.new(|cx| super::hosting::HostingSections::new(backend.clone(), window, cx));
+        let fitted: fit::Fitted = Default::default();
+        let hosting = cx.new(|cx| {
+            super::hosting::HostingSections::new(backend.clone(), window, cx)
+                .with_fitted(fitted.clone())
+        });
         let mut this = Self {
             backend,
             refs: Vec::new(),
@@ -301,6 +307,7 @@ impl RefsPanel {
             scrolls: HashMap::new(),
             pane_scroll: gpui_kit::ScrollHandle::new(),
             maximized: None,
+            fitted,
             split: None,
             cursor: None,
             note: None,
@@ -525,6 +532,7 @@ impl Render for RefsPanel {
         };
         // The sections are stacked in a column that scrolls when they do not fit, with a splitter under each
         // one (child `2 * i` is section `i`, `2 * i + 1` its splitter: `reveal_section` relies on it).
+        self.fit_sections(cx);
         let mut stack = v_flex()
             .id("refs-sections")
             .debug_selector(|| "refs-sections".into())

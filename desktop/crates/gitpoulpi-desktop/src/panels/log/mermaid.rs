@@ -240,6 +240,8 @@ impl LogPanel {
         let weak_form = form.downgrade();
         let shown = preview.clone();
         form.update(cx, |f, cx| {
+            // The terminal UI's order: Copy, then Close.
+            f.set_submit_first(cx);
             f.set_body(preview.into(), cx);
             f.set_hints(
                 || {

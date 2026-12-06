@@ -1778,6 +1778,9 @@ impl Render for FormView {
                     let listed = state
                         .map(|c| c.listed(&self.inputs[ix].value(cx)))
                         .unwrap_or_default();
+                    // Only a combo that takes a typed value has the clear mark: emptying a closed list
+                    // leaves no answer, and the terminal UI's dropdowns have none.
+                    let typed = state.is_some_and(|c| c.custom);
                     let from = hi.saturating_sub(COMBO_ROWS - 1);
                     let mut list = v_flex()
                         .id(("form-combo-list", ix))
@@ -1831,7 +1834,7 @@ impl Render for FormView {
                                             .flex_1()
                                             .min_w_0()
                                             .key_context("GpCombo")
-                                            .child(Input::new(input).cleanable(true).suffix({
+                                            .child(Input::new(input).cleanable(typed).suffix({
                                                 // The terminal UI's `▾`: a click opens the list.
                                                 let me = me.clone();
                                                 div()

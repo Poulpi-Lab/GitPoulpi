@@ -129,8 +129,8 @@ pub struct RadarView {
     pub col_hover: Option<columns::Col>,
     /// The question "how do you want to review this request?", while it is open.
     asking: Option<review_ask::Asking>,
-    /// The question's keyboard while it is open: a popup's (`GpMenu`), so no tooltip shows under it, as
-    /// under the terminal UI's popups; its keys still reach the Radar's handler.
+    /// The question's keyboard while it is open: a popup's (`GpPopup`), so no tooltip shows under it, as
+    /// under the terminal UI's popups; its keys still reach the Radar's handler and the global `Ctrl+N`.
     ask_focus: FocusHandle,
     /// The open combobox (one of the four lists of the header, or the snooze durations of a row).
     pub combo: Option<combo::Combo>,

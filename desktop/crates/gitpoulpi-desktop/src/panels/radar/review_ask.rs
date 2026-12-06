@@ -345,7 +345,7 @@ impl super::RadarView {
         let card = gpui_kit::component::v_flex()
             .id("radar-ask")
             .debug_selector(|| "radar-ask".into())
-            .key_context("GpMenu GpMenuRadarAsk")
+            .key_context("GpPopupRadarAsk")
             .track_focus(&self.ask_focus)
             .w(zpx(CELL_PX * 64.0))
             .gap(zpx(6.0))

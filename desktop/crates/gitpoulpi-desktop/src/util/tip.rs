@@ -43,8 +43,8 @@ fn resting_since_press(window: &Window, cx: &App) -> bool {
 }
 
 /// Whether a menu, a picker or a popup has the keyboard: the key contexts of the focused element say so
-/// (every menu's context is named `GpMenu...`, the pickers' `GpPicker...`, the toolkit's popup menus
-/// `PopupMenu`).
+/// (every menu's context is named `GpMenu...`, the pickers' `GpPicker...`, a question that keeps the
+/// global keys (`Ctrl+N` badges) `GpPopup...`, the toolkit's popup menus `PopupMenu`).
 pub fn popup_open(window: &Window) -> bool {
     window
         .context_stack()
@@ -52,7 +52,10 @@ pub fn popup_open(window: &Window) -> bool {
         .filter_map(|c| c.primary())
         .any(|c| {
             let name = c.key.as_ref();
-            name.starts_with("GpMenu") || name.starts_with("GpPicker") || name == "PopupMenu"
+            name.starts_with("GpMenu")
+                || name.starts_with("GpPicker")
+                || name.starts_with("GpPopup")
+                || name == "PopupMenu"
         })
 }
 

@@ -16,72 +16,16 @@
 
 use gitpoulpi_hosting::PullRequestState;
 use gitpoulpi_i18n::msg::review_view as msg;
-use gitpoulpi_session::{RemoteReviews, RepoState, ResumePos, ReviewResume};
+use gitpoulpi_session::{ResumePos, ReviewResume};
 
-use super::model::{DraftStore, Focus};
+use super::model::Focus;
 use super::{ReviewEffect, ReviewView};
 use crate::review_cmd::Tab;
 
-fn tab_word(tab: Tab) -> &'static str {
-    match tab {
-        Tab::Overview => "overview",
-        Tab::Files => "files",
-        Tab::Commits => "commits",
-    }
-}
-
-fn tab_of(word: &str) -> Tab {
-    match word {
-        "files" => Tab::Files,
-        "commits" => Tab::Commits,
-        _ => Tab::Overview,
-    }
-}
-
-/// The resumable marker of a request, as the marker files hold it.
-pub(crate) fn mark_of(
-    integration: &str,
-    project: &str,
-    number: u64,
-    pos: ResumePos,
-) -> ReviewResume {
-    ReviewResume {
-        integration: integration.to_string(),
-        project: project.to_string(),
-        number,
-        pos,
-        ..Default::default()
-    }
-}
-
-/// Where a repository keeps its marker: `repo-state.toml`.
-pub(crate) fn repo_mark(root: &std::path::Path) -> Option<ReviewResume> {
-    let path = crate::remotes_ui::repo_state_path(root);
-    RepoState::load(&path).ok().and_then(|s| s.open_review)
-}
-
-/// Clears a repository's marker (the review was closed or finished).
-pub(crate) fn clear_repo_mark(root: &std::path::Path) {
-    let path = crate::remotes_ui::repo_state_path(root);
-    if let Ok(mut state) = RepoState::load(&path) {
-        if state.open_review.take().is_some() {
-            let _ = state.save(&path);
-        }
-    }
-}
-
-/// The API review's marker in `<config dir>/remote-reviews.toml`.
-pub(crate) fn api_mark(config_dir: &std::path::Path) -> Option<ReviewResume> {
-    RemoteReviews::load(&RemoteReviews::file_in(config_dir)).open_review
-}
-
-pub(crate) fn clear_api_mark(config_dir: &std::path::Path) {
-    let path = RemoteReviews::file_in(config_dir);
-    let mut file = RemoteReviews::load(&path);
-    if file.open_review.take().is_some() {
-        let _ = file.save(&path);
-    }
-}
+pub(crate) use gitpoulpi_link::review_resume::{
+    api_mark, clear_api_mark, clear_repo_mark, repo_mark,
+};
+use gitpoulpi_link::review_resume::{tab_of, tab_word};
 
 impl ReviewView {
     /// The place to come back to, `None` when the review is over (submitted).
@@ -101,15 +45,7 @@ impl ReviewView {
             cursor: pane.cursor,
             offset: pane.offset,
         };
-        let t = &self.target;
-        Some(ReviewResume {
-            label: t.iid_label.clone(),
-            title: t.title.clone(),
-            web_url: t.web_url.clone(),
-            source_branch: t.source_branch.clone(),
-            target_branch: t.target_branch.clone(),
-            ..mark_of(&t.integration.id, &t.project, t.number, pos)
-        })
+        Some(gitpoulpi_link::review_resume::mark_for(&self.target, pos))
     }
 
     /// Writes the marker (the window is ending with the view open). A view
@@ -123,20 +59,7 @@ impl ReviewView {
             self.forget_resume();
             return;
         };
-        match &self.store {
-            DraftStore::Repo(root) => {
-                let path = crate::remotes_ui::repo_state_path(root);
-                let mut state = RepoState::load(&path).unwrap_or_default();
-                state.open_review = Some(mark);
-                let _ = state.save(&path);
-            }
-            DraftStore::Remote(Some(path)) => {
-                let mut file = RemoteReviews::load(path);
-                file.open_review = Some(mark);
-                let _ = file.save(path);
-            }
-            DraftStore::Remote(None) => {}
-        }
+        gitpoulpi_link::review_resume::save(&self.store, mark);
     }
 
     /// The review was submitted: it is not reopened with the tab.
@@ -147,16 +70,7 @@ impl ReviewView {
 
     /// The review is over (closed, submitted, gone): nothing to reopen.
     pub(crate) fn forget_resume(&self) {
-        match &self.store {
-            DraftStore::Repo(root) => clear_repo_mark(root),
-            DraftStore::Remote(Some(path)) => {
-                let mut file = RemoteReviews::load(path);
-                if file.open_review.take().is_some() {
-                    let _ = file.save(path);
-                }
-            }
-            DraftStore::Remote(None) => {}
-        }
+        gitpoulpi_link::review_resume::forget(&self.store);
     }
 
     /// Asks the view to put the page, the file and the scroll back once the
@@ -227,34 +141,5 @@ impl ReviewView {
             }
         }
         None
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn tab_words_round_trip_and_an_unknown_one_is_the_overview() {
-        for tab in [Tab::Overview, Tab::Files, Tab::Commits] {
-            assert_eq!(tab_of(tab_word(tab)), tab);
-        }
-        assert_eq!(tab_of("nonsense"), Tab::Overview);
-    }
-
-    #[test]
-    fn a_marker_is_kept_and_cleared_in_the_repository_state_file() {
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path();
-        let path = crate::remotes_ui::repo_state_path(root);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        let state = RepoState {
-            open_review: Some(mark_of("p", "o/r", 7, ResumePos::default())),
-            ..Default::default()
-        };
-        state.save(&path).unwrap();
-        assert_eq!(repo_mark(root).map(|m| m.number), Some(7));
-        clear_repo_mark(root);
-        assert_eq!(repo_mark(root), None);
     }
 }

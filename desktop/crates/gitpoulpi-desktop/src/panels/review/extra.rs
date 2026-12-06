@@ -40,7 +40,7 @@ pub(super) struct CommitsState {
     list: Option<Vec<ApiCommit>>,
     err: Option<String>,
     rx: Option<mpsc::Receiver<Result<Vec<ApiCommit>, String>>>,
-    sel: usize,
+    pub(super) sel: usize,
     /// What each commit changed, by id, once read.
     diffs: HashMap<String, Arc<Vec<FileDiff>>>,
     diff_rx: Option<mpsc::Receiver<DiffAnswer>>,

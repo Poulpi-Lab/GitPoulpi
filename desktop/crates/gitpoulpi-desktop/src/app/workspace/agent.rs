@@ -95,7 +95,8 @@ impl Workspace {
     /// What the centre shows, as `ui state` names it.
     pub fn agent_central(&self) -> &'static str {
         match self.center {
-            Center::Log => "log",
+            // The composer's review paints over the Log's column, as the terminal UI's (its centre stays the Log).
+            Center::Log | Center::Compose => "log",
             Center::Diff => "diff",
             Center::Item => "item",
             Center::Review => "review",

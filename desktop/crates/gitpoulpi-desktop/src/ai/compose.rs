@@ -1,168 +1,42 @@
 //! "Compose commits with AI": the review of a plan that splits the working changes into logical commits,
 //! and the one action that creates them.
 //!
-//! The model proposes `[{message, files}]`, already validated against the real change set. The dialog
-//! lets the user reorder the commits, edit a message, move a file to the previous or next commit or into a
-//! commit of its own, and drop a commit (its files then stay uncommitted). Creating runs
-//! `Action::ComposeCommits`: unstage everything, then per commit stage its files and commit. That is ONE
-//! undo entry, the working tree is never touched, and nothing here can lose work.
+//! As the terminal UI's review (`compose_ui`), it takes over the Log's column (the window puts it in the
+//! centre, `Workspace::show_compose`) and the right pane lists the files of the selected proposal. The plan,
+//! the selection and every move are `gitpoulpi_app::compose_plan::ComposePlan`'s, shared with the terminal UI:
+//! reorder the commits, edit a message (the Reword popup, embedded), move a file to the previous/next
+//! commit, to any commit ("move...", the key `m`, or a drag onto another proposal) or into a commit of its
+//! own, drop a commit (its files then stay uncommitted). Creating runs `Action::ComposeCommits`: unstage
+//! everything, then per commit stage its files and commit. That is ONE undo entry, the working tree is never
+//! touched, and nothing here can lose work.
 //!
-//! Keyboard: Tab moves between the messages and buttons, `Ctrl+S`, `Ctrl+Enter` and `Alt+Enter` create
-//! (`compose.apply`), Escape and the close control cancel; every button has a mouse twin.
+//! Keys (the terminal UI's): Up/Down (or k/j) select, Alt+Up/Down (or K/J) move, Right/Left (or l/h) expand
+//! or collapse, `*` all, Enter/e edit, d/Delete drop, n split a file out, m move, r reset, a or
+//! `compose.apply` (Ctrl+S, Ctrl+Enter, Alt+Enter) create, Esc cancel. Every button has a key.
 
-use crate::movable::Movable as _;
+use std::cell::Cell;
+use std::rc::Rc;
+
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
+use gitpoulpi_app::compose_plan::{ComposePlan, ComposeRow, MoveTarget};
+use gitpoulpi_app::keymap::chord::{Key, KeyChord};
+use gitpoulpi_app::keymap::{self, Action as Bind, Ctx};
 use gitpoulpi_i18n::msg::compose_ui as msg;
-use gpui_kit::component::input::{Textarea, TextareaState};
-use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, App, AppContext as _, Context, Entity, FocusHandle, Focusable, Global,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
+    div, px, AnyElement, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle,
+    Focusable, Global, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
 };
 
+use crate::commands::status;
+use crate::daemon::Shared;
 use crate::theme::Skin;
 
-/// One commit of the plan.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Item {
-    pub message: String,
-    pub files: Vec<String>,
-    /// Left out: its files stay uncommitted.
-    pub dropped: bool,
-    /// Its files are listed under it (`ui.composer_files` sets how proposals open).
-    pub expanded: bool,
-}
-
-/// The plan under review (the pure part: the messages live in the view's fields while it is open).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Plan {
-    pub items: Vec<Item>,
-    /// How a proposal opens, new ones included (`ui.composer_files`, the terminal UI's `default_expanded`).
-    pub default_expanded: bool,
-}
-
-impl Plan {
-    pub fn new(plan: Vec<(String, Vec<String>)>) -> Self {
-        Self::with_expanded(plan, true)
-    }
-
-    /// The plan with every proposal open (`expanded`) or folded to its commit row.
-    pub fn with_expanded(plan: Vec<(String, Vec<String>)>, expanded: bool) -> Self {
-        Self {
-            items: plan
-                .into_iter()
-                .map(|(message, files)| Item {
-                    message,
-                    files,
-                    dropped: false,
-                    expanded,
-                })
-                .collect(),
-            default_expanded: expanded,
-        }
-    }
-
-    /// Opens or folds proposal `i` (`None` flips it).
-    pub fn toggle_expanded(&mut self, i: usize, on: Option<bool>) {
-        if let Some(item) = self.items.get_mut(i) {
-            item.expanded = on.unwrap_or(!item.expanded);
-        }
-    }
-
-    /// `*`: opens every proposal, or folds them all when all are open.
-    pub fn toggle_all(&mut self) {
-        let on = !self.items.iter().all(|i| i.expanded);
-        for item in &mut self.items {
-            item.expanded = on;
-        }
-    }
-
-    /// The commits that will be made.
-    pub fn kept(&self) -> Vec<(String, Vec<String>)> {
-        self.items
-            .iter()
-            .filter(|i| !i.dropped && !i.files.is_empty())
-            .map(|i| (i.message.clone(), i.files.clone()))
-            .collect()
-    }
-
-    /// Why the plan cannot be created, if it cannot.
-    pub fn problem(&self) -> Option<String> {
-        let kept = self.kept();
-        if kept.is_empty() {
-            return Some(msg::NOTHING_TO_COMMIT.get().to_string());
-        }
-        kept.iter()
-            .find(|(m, _)| m.trim().is_empty())
-            .map(|(m, _)| msg::empty_message(format!("{m:?}")))
-    }
-
-    /// Moves commit `i` by `delta` places; the new index when it moved.
-    pub fn move_commit(&mut self, i: usize, delta: isize) -> Option<usize> {
-        let to = i
-            .checked_add_signed(delta)
-            .filter(|t| *t < self.items.len())?;
-        self.items.swap(i, to);
-        Some(to)
-    }
-
-    pub fn toggle_drop(&mut self, i: usize) {
-        if let Some(item) = self.items.get_mut(i) {
-            item.dropped = !item.dropped;
-        }
-    }
-
-    /// Moves file `f` of commit `i` into the previous (`delta < 0`) or next commit. Returns the index of
-    /// the commit that now holds it, and whether the source commit became empty and was removed.
-    pub fn move_file(&mut self, i: usize, f: usize, delta: isize) -> Option<(usize, bool)> {
-        let to = i
-            .checked_add_signed(delta)
-            .filter(|t| *t < self.items.len())?;
-        self.move_file_to(i, f, to)
-    }
-
-    /// Moves file `f` of commit `i` to the end of commit `to` (another one). Returns the index of the commit
-    /// that now holds it, and whether the source commit became empty and was removed.
-    pub fn move_file_to(&mut self, i: usize, f: usize, to: usize) -> Option<(usize, bool)> {
-        if i == to || to >= self.items.len() || i >= self.items.len() {
-            return None;
-        }
-        if f >= self.items[i].files.len() {
-            return None;
-        }
-        let file = self.items[i].files.remove(f);
-        self.items[to].files.push(file);
-        // The file stays in sight where it went.
-        self.items[to].expanded = true;
-        if self.items[i].files.is_empty() {
-            self.items.remove(i);
-            let at = if to > i { to - 1 } else { to };
-            return Some((at, true));
-        }
-        Some((to, false))
-    }
-
-    /// Splits file `f` of commit `i` out into a commit of its own, right after `i`. `None` when it is the
-    /// commit's only file.
-    pub fn split_out(&mut self, i: usize, f: usize) -> Option<usize> {
-        if self.items.get(i)?.files.len() < 2 || f >= self.items[i].files.len() {
-            return None;
-        }
-        let file = self.items[i].files.remove(f);
-        self.items.insert(
-            i + 1,
-            Item {
-                message: msg::NEW_COMMIT_MESSAGE.get().to_string(),
-                files: vec![file],
-                dropped: false,
-                expanded: self.default_expanded,
-            },
-        );
-        Some(i + 1)
-    }
-}
+/// The key context of the review.
+pub const CONTEXT: &str = "GpCompose";
 
 type Created = Box<dyn FnOnce(Vec<(String, Vec<String>)>, &mut Window, &mut App)>;
 
@@ -174,192 +48,191 @@ pub fn current(cx: &App) -> Option<Entity<ComposeView>> {
     cx.try_global::<Open>().and_then(|o| o.0.upgrade())
 }
 
+/// What the review asks of the window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ComposeEvent {
+    /// Leave the review (created or cancelled).
+    Close,
+}
+
+/// A file being dragged to another proposal: `(commit, file)`.
+#[derive(Clone)]
+struct DragFile {
+    from: (usize, usize),
+    label: SharedString,
+}
+
+struct Ghost(SharedString);
+
+impl Render for Ghost {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        div()
+            .px_2()
+            .py_1()
+            .rounded(zpx(3.0))
+            .bg(skin.selection)
+            .border_1()
+            .border_color(skin.accent)
+            .text_sm()
+            .text_color(skin.text)
+            .child(self.0.clone())
+    }
+}
+
 pub struct ComposeView {
-    plan: Plan,
-    /// One message field per commit of `plan`, in the same order.
-    fields: Vec<Entity<TextareaState>>,
-    /// The plan has a commit the fields do not yet (made in `render`, which has the window).
-    pending_fields: bool,
-    error: Option<String>,
+    plan: ComposePlan,
     on_create: Option<Created>,
-    /// The file the keys act on: commit `.0`, file `.1` of it.
-    selected: Option<(usize, usize)>,
+    /// The Reword popup open on a proposal's message; the flag says whether it is still open.
+    editing: Option<Rc<Cell<bool>>>,
+    /// The file being dragged (the footer names it, as the terminal UI's).
+    dragging: Option<(usize, usize)>,
+    scroll: ScrollHandle,
+    /// The row the list last scrolled to (the selection moving, not the wheel).
+    followed: Cell<Option<ComposeRow>>,
+    backend: Shared,
     focus: FocusHandle,
 }
 
 impl ComposeView {
-    fn new(plan: Plan, on_create: Created, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let mut view = Self {
+    fn new(plan: ComposePlan, backend: Shared, on_create: Created, cx: &mut Context<Self>) -> Self {
+        Self {
             plan,
-            fields: Vec::new(),
-            pending_fields: false,
-            error: None,
             on_create: Some(on_create),
-            selected: None,
+            editing: None,
+            dragging: None,
+            scroll: ScrollHandle::new(),
+            followed: Cell::new(None),
+            backend,
             focus: cx.focus_handle(),
-        };
-        let messages: Vec<String> = view.plan.items.iter().map(|i| i.message.clone()).collect();
-        view.fields = messages
-            .into_iter()
-            .map(|m| Self::field(m, window, cx))
-            .collect();
-        view
-    }
-
-    fn field(
-        message: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Entity<TextareaState> {
-        cx.new(|cx| {
-            let mut s = TextareaState::new(window, cx).auto_grow(1, 5);
-            s.set_value(message, window, cx);
-            s
-        })
-    }
-
-    /// The plan as the fields hold it now.
-    pub fn plan(&self, cx: &App) -> Plan {
-        let mut plan = self.plan.clone();
-        for (item, field) in plan.items.iter_mut().zip(&self.fields) {
-            item.message = field.read(cx).value().to_string();
         }
-        plan
+    }
+
+    // ---- reading (render, tests, the palette) --------------------------------------------------------
+
+    /// The plan as it stands.
+    pub fn plan(&self) -> &ComposePlan {
+        &self.plan
     }
 
     pub fn error(&self) -> Option<&str> {
-        self.error.as_deref()
+        self.plan.error.as_deref()
     }
 
-    /// Replaces the plan's messages with what the fields hold, so a structural change keeps the edits.
-    fn sync(&mut self, cx: &App) {
-        self.plan = self.plan(cx);
-    }
-
-    pub fn move_commit(&mut self, i: usize, delta: isize, cx: &mut Context<Self>) {
-        self.sync(cx);
-        if let Some(to) = self.plan.move_commit(i, delta) {
-            self.fields.swap(i, to);
-        }
-        cx.notify();
-    }
-
-    pub fn toggle_drop(&mut self, i: usize, cx: &mut Context<Self>) {
-        self.plan.toggle_drop(i);
-        cx.notify();
-    }
-
-    /// Opens or folds proposal `i` (`None` flips it); folding the proposal of the selected file drops the
-    /// selection.
-    pub fn toggle_expanded(&mut self, i: usize, on: Option<bool>, cx: &mut Context<Self>) {
-        self.plan.toggle_expanded(i, on);
-        if self.selected.is_some_and(|(k, _)| k == i)
-            && !self.plan.items.get(i).is_some_and(|c| c.expanded)
-        {
-            self.selected = None;
-        }
-        cx.notify();
-    }
-
-    /// Whether proposal `i` lists its files.
-    pub fn expanded(&self, i: usize) -> bool {
-        self.plan.items.get(i).is_some_and(|c| c.expanded)
-    }
-
-    pub fn move_file(&mut self, i: usize, f: usize, delta: isize, cx: &mut Context<Self>) {
-        self.sync(cx);
-        if let Some((_, removed)) = self.plan.move_file(i, f, delta) {
-            if removed {
-                self.fields.remove(i);
-            }
-        }
-        self.selected = None;
-        cx.notify();
-    }
-
-    /// The file the keys act on, as `(commit, file)`.
+    /// The selected file, as `(commit, file)`.
     pub fn selected(&self) -> Option<(usize, usize)> {
-        self.selected
+        match self.plan.selected {
+            ComposeRow::File(i, j) => Some((i, j)),
+            ComposeRow::Commit(_) => None,
+        }
+    }
+
+    /// The selected row.
+    pub fn selected_row(&self) -> ComposeRow {
+        self.plan.selected
     }
 
     /// A file is selected (what `Composer: Move File to Commit...` needs).
     pub fn file_selected(&self) -> bool {
-        self.selected.is_some()
+        self.plan.file_selected()
     }
 
-    /// Selects file `f` of commit `i` and takes the keyboard to the review itself, so a letter is a key and
-    /// not text.
-    pub fn select_file(&mut self, i: usize, f: usize, window: &mut Window, cx: &mut Context<Self>) {
-        if self.plan.items.get(i).is_some_and(|c| f < c.files.len()) {
-            self.selected = Some((i, f));
-            self.focus.focus(window, cx);
-            cx.notify();
-        }
+    /// Whether proposal `i` lists its files.
+    pub fn expanded(&self, i: usize) -> bool {
+        self.plan.commits.get(i).is_some_and(|c| c.expanded)
     }
 
-    /// Up and Down: the previous or next file of the plan.
-    fn step_selection(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let all: Vec<(usize, usize)> = self
-            .plan
-            .items
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.expanded)
-            .flat_map(|(i, c)| (0..c.files.len()).map(move |f| (i, f)))
-            .collect();
-        if all.is_empty() {
-            return;
-        }
-        let at = self
-            .selected
-            .and_then(|s| all.iter().position(|x| *x == s))
-            .map_or(if delta < 0 { all.len() - 1 } else { 0 }, |p| {
-                (p as isize + delta).clamp(0, all.len() as isize - 1) as usize
-            });
-        self.selected = Some(all[at]);
+    /// Whether the Reword popup is open on a message.
+    pub fn is_editing(&self) -> bool {
+        self.editing.as_ref().is_some_and(|open| open.get())
+    }
+
+    // ---- changing the plan ---------------------------------------------------------------------------
+
+    fn changed(&mut self, cx: &mut Context<Self>) {
         cx.notify();
     }
 
-    /// `m`: lists the other commits (and a new one) the selected file can go to.
+    pub fn select(&mut self, row: ComposeRow, cx: &mut Context<Self>) {
+        self.plan.error = None;
+        self.plan.selected = row;
+        self.changed(cx);
+    }
+
+    /// Selects file `f` of commit `i` (expanding it) and takes the keyboard to the review.
+    pub fn select_file(&mut self, i: usize, f: usize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.plan.commits.get(i).is_some_and(|c| f < c.files.len()) {
+            self.plan.toggle_expanded(i, Some(true));
+            self.select(ComposeRow::File(i, f), cx);
+            self.focus.focus(window, cx);
+        }
+    }
+
+    pub fn move_commit(&mut self, i: usize, delta: isize, cx: &mut Context<Self>) {
+        self.plan.error = None;
+        self.plan.move_commit(i, delta);
+        self.changed(cx);
+    }
+
+    pub fn toggle_drop(&mut self, i: usize, cx: &mut Context<Self>) {
+        self.plan.error = None;
+        self.plan.toggle_drop(i);
+        self.changed(cx);
+    }
+
+    /// Expands or collapses proposal `i` (`None` flips it).
+    pub fn toggle_expanded(&mut self, i: usize, on: Option<bool>, cx: &mut Context<Self>) {
+        self.plan.error = None;
+        self.plan.toggle_expanded(i, on);
+        self.changed(cx);
+    }
+
+    pub fn move_file(&mut self, i: usize, f: usize, delta: isize, cx: &mut Context<Self>) {
+        self.plan.error = None;
+        self.plan.move_file(i, f, delta);
+        self.changed(cx);
+    }
+
+    pub fn move_file_to(&mut self, i: usize, f: usize, to: usize, cx: &mut Context<Self>) {
+        self.plan.error = None;
+        self.plan.move_file_to(i, f, to);
+        self.changed(cx);
+    }
+
+    pub fn split_out(&mut self, i: usize, f: usize, cx: &mut Context<Self>) {
+        self.plan.error = None;
+        self.plan.file_to_new_commit(i, f);
+        self.changed(cx);
+    }
+
+    pub fn reset(&mut self, cx: &mut Context<Self>) {
+        self.plan.reset();
+        self.dragging = None;
+        self.changed(cx);
+    }
+
+    /// `m`: lists the other commits (and a new one) the file can go to: the selected file, or the
+    /// selected proposal's first file.
     pub fn start_move(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         use crate::dialogs::{self, Choice, Spec};
-        let Some((i, f)) = self.selected else {
-            self.error = Some(
-                gitpoulpi_i18n::msg::palette::WHY_SELECT_A_FILE_IN_THE_REVIEW_FIRST
-                    .get()
-                    .to_string(),
-            );
-            cx.notify();
+        self.plan.error = None;
+        let Some(from) = self.plan.move_source() else {
             return;
         };
-        self.sync(cx);
-        // One entry per other commit, then "a new commit" when the file has company.
-        let mut targets: Vec<Option<usize>> = Vec::new();
-        let mut choices: Vec<Choice> = Vec::new();
-        for (k, item) in self.plan.items.iter().enumerate().filter(|(k, _)| *k != i) {
-            let summary = item.message.lines().next().unwrap_or_default();
-            choices.push(Choice::new(format!("{}. {summary}", k + 1)));
-            targets.push(Some(k));
-        }
-        if self.plan.items[i].files.len() > 1 {
-            choices.push(Choice::new(msg::NEW_COMMIT_OPTION.get()));
-            targets.push(None);
-        }
-        if choices.is_empty() {
-            self.error = Some(msg::NO_OTHER_COMMIT.get().to_string());
-            cx.notify();
-            return;
-        }
-        self.error = None;
+        let Some(options) = self.plan.move_options(from) else {
+            return self.changed(cx);
+        };
+        let file = self.plan.commits[from.0].files[from.1].clone();
+        let targets: Vec<MoveTarget> = options.iter().map(|(_, t)| *t).collect();
         let me = cx.entity().downgrade();
         dialogs::open(
             window,
             cx,
             Spec {
-                title: msg::SELECT_COMMIT.get().to_string(),
-                lines: vec![self.plan.items[i].files[f].clone()],
-                choices,
-                hint: String::new(),
+                title: msg::MOVE_TITLE.get().to_string(),
+                lines: vec![file],
+                choices: options.into_iter().map(|(l, _)| Choice::new(l)).collect(),
+                hint: msg::MOVE_KEYS.get().to_string(),
                 highlight_first: true,
                 yes_no_keys: false,
             },
@@ -367,445 +240,724 @@ impl ComposeView {
                 let Some(target) = targets.get(ix).copied() else {
                     return;
                 };
-                let _ = me.update(cx, |v, cx| v.finish_move(i, f, target, cx));
+                let _ = me.update(cx, |v, cx| {
+                    v.plan.finish_move(from, target);
+                    v.changed(cx);
+                });
             },
             || {},
         );
     }
 
-    /// Gives file `f` of commit `i` to commit `target`, or to a new commit of its own (`None`).
-    fn finish_move(&mut self, i: usize, f: usize, target: Option<usize>, cx: &mut Context<Self>) {
-        self.sync(cx);
-        match target {
-            Some(to) => {
-                if let Some((at, removed)) = self.plan.move_file_to(i, f, to) {
-                    if removed {
-                        self.fields.remove(i);
-                    }
-                    let last = self.plan.items[at].files.len().saturating_sub(1);
-                    self.selected = Some((at, last));
-                }
-            }
-            None => {
-                // The field of the new commit is made with a window: the plan is changed here and the
-                // fields follow in `ensure_fields`.
-                if self.plan.split_out(i, f).is_some() {
-                    self.selected = Some((i + 1, 0));
-                    self.pending_fields = true;
-                } else {
-                    self.error = Some(msg::ONLY_FILE.get().to_string());
-                }
-            }
-        }
-        cx.notify();
-    }
-
-    pub fn split_out(&mut self, i: usize, f: usize, window: &mut Window, cx: &mut Context<Self>) {
-        self.sync(cx);
-        if let Some(at) = self.plan.split_out(i, f) {
-            let message = self.plan.items[at].message.clone();
-            let field = Self::field(message, window, cx);
-            self.fields.insert(at, field);
-        }
-        cx.notify();
-    }
-
-    /// `Ctrl+S`, `Ctrl+Enter` or the button: validates, then hands the plan over and closes.
-    pub fn create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let plan = self.plan(cx);
-        if let Some(why) = plan.problem() {
-            self.error = Some(why);
-            cx.notify();
+    /// Enter / e / a double-click: the Reword popup on proposal `i`'s message and description.
+    pub fn start_edit(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(c) = self.plan.commits.get(i) else {
             return;
-        }
+        };
+        let message = c.message.clone();
+        let me = cx.entity().downgrade();
+        self.editing = Some(crate::history::reword::open_embedded(
+            window,
+            cx,
+            self.backend.clone(),
+            gitpoulpi_core::domain::Oid([0; 20]),
+            &message,
+            move |text, window, cx| {
+                let _ = me.update(cx, |v, cx| {
+                    v.editing = None;
+                    if let Some(c) = v.plan.commits.get_mut(i) {
+                        c.message = text;
+                    }
+                    v.focus.focus(window, cx);
+                    cx.notify();
+                });
+            },
+        ));
+        cx.notify();
+    }
+
+    /// `a`, `compose.apply` or the button: validates, then hands the plan over and leaves.
+    pub fn create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(kept) = self.plan.ready() else {
+            return cx.notify();
+        };
         let Some(done) = self.on_create.take() else {
             return;
         };
-        window.close_dialog(cx);
-        let kept = plan.kept();
+        status::set(cx, gitpoulpi_i18n::msg::input::CREATING_COMMITS.get());
+        cx.emit(ComposeEvent::Close);
         window.defer(cx, move |window, cx| done(kept, window, cx));
     }
 
-    pub fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn cancel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         self.on_create = None;
-        window.close_dialog(cx);
+        status::set(cx, gitpoulpi_i18n::msg::input::COMPOSER_CANCELED.get());
+        cx.emit(ComposeEvent::Close);
+    }
+
+    // ---- keys ----------------------------------------------------------------------------------------
+
+    /// The review's keys (the terminal UI's `ComposeForm::on_key`). `true` when the key was used; a key the
+    /// review does not know is still swallowed unless it is a command chord, as the terminal UI's review
+    /// owns every key.
+    pub fn on_key(&mut self, chord: KeyChord, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.is_editing() {
+            return false;
+        }
+        self.plan.error = None;
+        let plain = !chord.mods.ctrl && !chord.mods.alt;
+        let alt = chord.mods.alt && !chord.mods.ctrl;
+        let shift = chord.mods.shift;
+        let i = self.plan.selected.commit();
+        if keymap::current().action_exact(Ctx::Compose, chord) == Some(Bind::ComposeApply) {
+            self.create(window, cx);
+            return true;
+        }
+        match chord.key {
+            Key::Esc if plain => self.cancel(window, cx),
+            Key::Up if alt => self.plan.shift(-1),
+            Key::Down if alt => self.plan.shift(1),
+            Key::Char('k') if plain && shift => self.plan.shift(-1),
+            Key::Char('j') if plain && shift => self.plan.shift(1),
+            Key::Up if plain => self.plan.move_selection(-1),
+            Key::Down if plain => self.plan.move_selection(1),
+            Key::Char('k') if plain => self.plan.move_selection(-1),
+            Key::Char('j') if plain => self.plan.move_selection(1),
+            Key::Char('e') | Key::Enter if plain && !shift => self.start_edit(i, window, cx),
+            Key::Char('d') | Key::Delete if plain && !shift => self.plan.toggle_drop(i),
+            Key::Char('n') if plain && !shift => {
+                if let ComposeRow::File(i, j) = self.plan.selected {
+                    self.plan.file_to_new_commit(i, j);
+                }
+            }
+            Key::Char('m') if plain && !shift => self.start_move(window, cx),
+            Key::Right | Key::Char('l') if plain && !shift => {
+                self.plan.toggle_expanded(i, Some(true))
+            }
+            Key::Left | Key::Char('h') if plain && !shift => {
+                self.plan.toggle_expanded(i, Some(false))
+            }
+            Key::Char('*') if plain => self.plan.toggle_all(),
+            Key::Char('r') if plain && !shift => self.plan.reset(),
+            Key::Char('a') if plain && !shift => self.create(window, cx),
+            _ => {
+                cx.notify();
+                return plain;
+            }
+        }
+        cx.notify();
+        true
+    }
+
+    // ---- painting --------------------------------------------------------------------------------------
+
+    fn tinted(
+        id: &'static str,
+        label: String,
+        fg: gpui_kit::Hsla,
+        bg: gpui_kit::Hsla,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+        run: fn(&mut Self, &mut Window, &mut Context<Self>),
+    ) -> gpui_kit::Stateful<gpui_kit::Div> {
+        let (hover, on_button) = (skin.button_hover, skin.on_button);
+        div()
+            .id(id)
+            .debug_selector(move || id.to_string())
+            .flex_none()
+            .px(zpx(10.0))
+            .h(zpx(22.0))
+            .flex()
+            .items_center()
+            .rounded(zpx(3.0))
+            .cursor_pointer()
+            .bg(bg)
+            .text_color(fg)
+            .text_xs()
+            .hover(move |d| d.bg(hover).text_color(on_button))
+            .child(label)
+            .on_click(cx.listener(move |this, _, window, cx| run(this, window, cx)))
+    }
+
+    /// A small control of the selected row (`▲`, `move...`, ...); a disabled one is grey and does nothing.
+    fn control(
+        id: String,
+        label: String,
+        enabled: bool,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+        run: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+    ) -> AnyElement {
+        let (hover, on_button, text, muted) =
+            (skin.button_hover, skin.on_button, skin.text, skin.muted);
+        let selector = id.clone();
+        div()
+            .id(SharedString::from(id))
+            .debug_selector(move || selector.clone())
+            .flex_none()
+            .px(zpx(6.0))
+            .h(zpx(18.0))
+            .flex()
+            .items_center()
+            .text_xs()
+            .whitespace_nowrap()
+            // The terminal UI's plain buttons: text only, lit under the pointer.
+            .when(enabled, move |d| {
+                d.text_color(text)
+                    .cursor_pointer()
+                    .hover(move |d| d.bg(hover).text_color(on_button))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        cx.stop_propagation();
+                        run(this, window, cx)
+                    }))
+            })
+            .when(!enabled, move |d| d.text_color(muted))
+            .child(label)
+            .into_any_element()
+    }
+
+    fn commit_row(&self, i: usize, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let c = &self.plan.commits[i];
+        let selected = self.plan.selected == ComposeRow::Commit(i);
+        let (summary, body) = gitpoulpi_app::reword::split_message(&c.message);
+        let color = if c.dropped { skin.muted } else { skin.text };
+        let (sel, hover, accent, on_bright) =
+            (skin.selection, skin.hover, skin.accent, skin.on_bright);
+        let files = c.files.len() as u64;
+        let mut row = h_flex()
+            .id(("compose-commit", i))
+            .debug_selector(move || format!("compose-commit-{i}"))
+            .flex_none()
+            .h(zpx(22.0))
+            .px(zpx(4.0))
+            .gap(zpx(6.0))
+            .items_center()
+            .text_sm()
+            .when(selected, move |d| d.bg(sel))
+            .when(!selected, move |d| d.hover(move |d| d.bg(hover)))
+            .drag_over::<DragFile>(move |s, d, _, _| {
+                if d.from.0 == i {
+                    s
+                } else {
+                    s.bg(accent).text_color(on_bright)
+                }
+            })
+            .on_drop(cx.listener(move |this, d: &DragFile, _, cx| {
+                this.dragging = None;
+                this.move_file_to(d.from.0, d.from.1, i, cx);
+            }))
+            .on_click(
+                cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
+                    this.select(ComposeRow::Commit(i), cx);
+                    this.focus.focus(window, cx);
+                    if ev.click_count() >= 2 {
+                        this.start_edit(i, window, cx);
+                    }
+                }),
+            )
+            .child(
+                div()
+                    .id(("compose-fold", i))
+                    .debug_selector(move || format!("compose-fold-{i}"))
+                    .flex_none()
+                    .cursor_pointer()
+                    .text_color(skin.accent)
+                    .child(if c.expanded { "\u{25BE}" } else { "\u{25B8}" })
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.toggle_expanded(i, None, cx);
+                    })),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(skin.accent)
+                    .child(format!("{:>2}", i + 1)),
+            )
+            .child(
+                div()
+                    .flex_shrink(1.0)
+                    .min_w_0()
+                    .truncate()
+                    .font_weight(gpui_kit::FontWeight::BOLD)
+                    .text_color(color)
+                    .when(c.dropped, |d| d.line_through())
+                    .child(summary),
+            )
+            .when(!body.trim().is_empty(), |d| {
+                d.child(div().flex_none().text_color(skin.muted).child("\u{2261}"))
+            })
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(skin.muted)
+                    .child(if c.dropped {
+                        msg::row_files_dropped(files)
+                    } else {
+                        msg::row_files(files)
+                    }),
+            )
+            .child(div().flex_1());
+        if selected {
+            let drop_label = if c.dropped {
+                msg::CTL_RESTORE.get().to_string()
+            } else {
+                format!("\u{2715} {}", msg::CTL_DROP.get())
+            };
+            let n = self.plan.commits.len();
+            row = row
+                .child(Self::control(
+                    format!("compose-up-{i}"),
+                    "\u{25B2}".into(),
+                    i > 0,
+                    skin,
+                    cx,
+                    move |this, _, cx| this.move_commit(i, -1, cx),
+                ))
+                .child(Self::control(
+                    format!("compose-down-{i}"),
+                    "\u{25BC}".into(),
+                    i + 1 < n,
+                    skin,
+                    cx,
+                    move |this, _, cx| this.move_commit(i, 1, cx),
+                ))
+                .child(Self::control(
+                    format!("compose-edit-{i}"),
+                    "\u{270E}".into(),
+                    true,
+                    skin,
+                    cx,
+                    move |this, window, cx| this.start_edit(i, window, cx),
+                ))
+                .child(Self::control(
+                    format!("compose-drop-{i}"),
+                    drop_label,
+                    true,
+                    skin,
+                    cx,
+                    move |this, _, cx| this.toggle_drop(i, cx),
+                ));
+        }
+        row.into_any_element()
+    }
+
+    fn file_row(&self, i: usize, j: usize, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let c = &self.plan.commits[i];
+        let selected = self.plan.selected == ComposeRow::File(i, j);
+        let file = c.files[j].clone();
+        let grabbed = self.dragging == Some((i, j));
+        let branch = if j + 1 == c.files.len() {
+            "\u{2514}\u{2500}"
+        } else {
+            "\u{251C}\u{2500}"
+        };
+        let color = if c.dropped { skin.muted } else { skin.text };
+        let (sel, hover, accent, on_bright) =
+            (skin.selection, skin.hover, skin.accent, skin.on_bright);
+        let label: SharedString = file.clone().into();
+        let mut row = h_flex()
+            .id(SharedString::from(format!("compose-file-{i}-{j}")))
+            .debug_selector(move || format!("compose-file-{i}-{j}"))
+            .flex_none()
+            .h(zpx(22.0))
+            .px(zpx(4.0))
+            .gap(zpx(6.0))
+            .items_center()
+            .text_sm()
+            .when(selected, move |d| d.bg(sel))
+            .when(!selected, move |d| d.hover(move |d| d.bg(hover)))
+            .drag_over::<DragFile>(move |s, d, _, _| {
+                if d.from.0 == i {
+                    s
+                } else {
+                    s.bg(accent).text_color(on_bright)
+                }
+            })
+            .on_drop(cx.listener(move |this, d: &DragFile, _, cx| {
+                this.dragging = None;
+                this.move_file_to(d.from.0, d.from.1, i, cx);
+            }))
+            .on_click(
+                cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
+                    this.select(ComposeRow::File(i, j), cx);
+                    this.focus.focus(window, cx);
+                    if ev.click_count() >= 2 {
+                        this.start_edit(i, window, cx);
+                    }
+                }),
+            )
+            .grab_drag(
+                DragFile {
+                    from: (i, j),
+                    label: label.clone(),
+                },
+                {
+                    let me = cx.entity().downgrade();
+                    move |d, _, _, cx| {
+                        let _ = me.update(cx, |v, cx| {
+                            v.dragging = Some(d.from);
+                            cx.notify();
+                        });
+                        let g = d.label.clone();
+                        cx.new(|_| Ghost(g))
+                    }
+                },
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .pl(zpx(26.0))
+                    .text_color(skin.muted)
+                    .child(branch),
+            )
+            .child(
+                div()
+                    .flex_shrink(1.0)
+                    .min_w_0()
+                    .truncate()
+                    .text_color(color)
+                    .when(grabbed, |d| d.opacity(0.5))
+                    .child(file),
+            )
+            .child(div().flex_1());
+        if selected {
+            let n = self.plan.commits.len();
+            let lone = c.files.len() <= 1;
+            row = row
+                .child(Self::control(
+                    format!("compose-prev-{i}-{j}"),
+                    format!("\u{2191} {}", msg::CTL_PREVIOUS.get()),
+                    i > 0,
+                    skin,
+                    cx,
+                    move |this, _, cx| this.move_file(i, j, -1, cx),
+                ))
+                .child(Self::control(
+                    format!("compose-move-{i}-{j}"),
+                    msg::CTL_MOVE.get().to_string(),
+                    true,
+                    skin,
+                    cx,
+                    move |this, window, cx| {
+                        this.plan.selected = ComposeRow::File(i, j);
+                        this.start_move(window, cx);
+                    },
+                ))
+                .child(Self::control(
+                    format!("compose-next-{i}-{j}"),
+                    format!("\u{2193} {}", msg::CTL_NEXT.get()),
+                    i + 1 < n,
+                    skin,
+                    cx,
+                    move |this, _, cx| this.move_file(i, j, 1, cx),
+                ))
+                .child(Self::control(
+                    format!("compose-own-{i}-{j}"),
+                    msg::CTL_OWN.get().to_string(),
+                    !lone,
+                    skin,
+                    cx,
+                    move |this, _, cx| this.split_out(i, j, cx),
+                ));
+        }
+        row.into_any_element()
+    }
+
+    /// The right pane while the review is open: the files the selected proposal will commit (the terminal
+    /// UI's `render_files_pane`).
+    pub fn files_pane(&self, cx: &mut Context<Self>) -> AnyElement {
+        let skin = cx.global::<Skin>().clone();
+        let Some((i, c)) = self.plan.selected_commit() else {
+            return div().into_any_element();
+        };
+        let title = msg::pane_title(c.files.len() as u64, i + 1);
+        let (sel, hover) = (skin.selection, skin.hover);
+        let mut list = v_flex().gap_0();
+        for (j, file) in c.files.iter().enumerate() {
+            let selected = self.plan.selected == ComposeRow::File(i, j);
+            let label: SharedString = file.clone().into();
+            list = list.child(
+                div()
+                    .id(SharedString::from(format!("compose-pane-file-{j}")))
+                    .debug_selector(move || format!("compose-pane-file-{j}"))
+                    .h(zpx(20.0))
+                    .px(zpx(4.0))
+                    .flex()
+                    .items_center()
+                    .text_sm()
+                    .truncate()
+                    .text_color(if c.dropped { skin.muted } else { skin.text })
+                    .when(selected, move |d| d.bg(sel))
+                    .when(!selected, move |d| d.hover(move |d| d.bg(hover)))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.select_file(i, j, window, cx);
+                    }))
+                    .grab_drag(
+                        DragFile {
+                            from: (i, j),
+                            label: label.clone(),
+                        },
+                        move |d, _, _, cx| {
+                            let g = d.label.clone();
+                            cx.new(|_| Ghost(g))
+                        },
+                    )
+                    .child(file.clone()),
+            );
+        }
+        if c.dropped {
+            list = list.child(div().h(zpx(20.0))).child(
+                div()
+                    .text_sm()
+                    .text_color(skin.muted)
+                    .child(msg::DROPPED_STAYS.get().to_string()),
+            );
+        }
+        let frame = v_flex()
+            .relative()
+            .size_full()
+            .px(zpx(10.0) + px(1.0))
+            .py(zpx(10.0) + px(1.0))
+            .child(crate::util::titled_frame::border(
+                "compose-pane-frame",
+                div()
+                    .debug_selector(|| "compose-pane-title".to_string())
+                    .h(zpx(18.0))
+                    .px(zpx(6.0))
+                    .text_xs()
+                    .text_color(skin.muted)
+                    .child(title),
+                zpx(18.0),
+                zpx(16.0),
+                skin.muted,
+                zpx(6.0),
+            ))
+            .child(list);
+        // Room above the frame for its title, and beside the pane's collapse button.
+        div()
+            .id("compose-pane")
+            .debug_selector(|| "compose-pane".to_string())
+            .size_full()
+            .pt(zpx(12.0))
+            .pl(zpx(14.0))
+            .pr(zpx(4.0))
+            .pb(zpx(4.0))
+            .bg(skin.bg)
+            .child(frame)
+            .into_any_element()
     }
 }
 
 impl Focusable for ComposeView {
-    fn focus_handle(&self, cx: &App) -> FocusHandle {
-        self.fields
-            .first()
-            .map(|f| f.read(cx).focus_handle(cx))
-            .unwrap_or_else(|| self.focus.clone())
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
     }
 }
 
+impl EventEmitter<ComposeEvent> for ComposeView {}
+
 impl Render for ComposeView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
-        if self.pending_fields {
-            // A commit the plan gained: its message field needs the window.
-            self.pending_fields = false;
-            let messages: Vec<String> = self.plan.items.iter().map(|i| i.message.clone()).collect();
-            self.fields = messages
-                .into_iter()
-                .map(|m| Self::field(m, window, cx))
-                .collect();
-        }
-        let me = cx.entity().downgrade();
-        let button = |id: SharedString, label: String, primary: bool| {
-            div()
-                .id(id)
-                .px_2()
-                .h(zpx(24.0))
-                .flex()
-                .items_center()
-                .rounded(zpx(3.0))
-                .border_1()
-                .border_color(if primary { skin.accent } else { skin.border })
-                .text_xs()
-                .text_color(skin.text)
-                .cursor_pointer()
-                .hover(|d| d.bg(skin.hover))
-                .child(label)
-        };
-        let count = self.plan.kept().len() as u64;
-        let files: usize = self.plan.items.iter().map(|i| i.files.len()).sum();
-        let mut cards = v_flex().gap_2();
-        for (i, item) in self.plan.items.iter().enumerate() {
-            let mut files_col = v_flex().gap_1().pl_3();
-            for (f, file) in item.files.iter().enumerate() {
-                let (m1, m2, m3, m4) = (me.clone(), me.clone(), me.clone(), me.clone());
-                let m_pick = me.clone();
-                let on = self.selected == Some((i, f));
-                let selection = skin.selection;
-                files_col = files_col.child(
-                    h_flex()
-                        .id(SharedString::from(format!("file-{i}-{f}")))
-                        .gap_2()
-                        .items_center()
-                        .text_xs()
-                        .rounded(zpx(3.0))
-                        .cursor_pointer()
-                        .when(on, move |d| d.bg(selection))
-                        .on_click(move |_, window, cx| {
-                            let _ = m_pick.update(cx, |v, cx| v.select_file(i, f, window, cx));
-                        })
-                        .child(div().flex_1().truncate().child(file.clone()))
-                        .child(
-                            button(
-                                SharedString::from(format!("move-{i}-{f}")),
-                                msg::CTL_MOVE.get().to_string(),
-                                false,
-                            )
-                            .on_click(move |_, window, cx| {
-                                let _ = m4.update(cx, |v, cx| {
-                                    v.select_file(i, f, window, cx);
-                                    v.start_move(window, cx);
-                                });
-                            }),
-                        )
-                        .child(
-                            button(
-                                SharedString::from(format!("prev-{i}-{f}")),
-                                msg::CTL_PREVIOUS.get().to_string(),
-                                false,
-                            )
-                            .on_click(move |_, _, cx| {
-                                let _ = m1.update(cx, |v, cx| v.move_file(i, f, -1, cx));
-                            }),
-                        )
-                        .child(
-                            button(
-                                SharedString::from(format!("next-{i}-{f}")),
-                                msg::CTL_NEXT.get().to_string(),
-                                false,
-                            )
-                            .on_click(move |_, _, cx| {
-                                let _ = m2.update(cx, |v, cx| v.move_file(i, f, 1, cx));
-                            }),
-                        )
-                        .child(
-                            button(
-                                SharedString::from(format!("own-{i}-{f}")),
-                                msg::CTL_OWN.get().to_string(),
-                                false,
-                            )
-                            .on_click(move |_, window, cx| {
-                                let _ = m3.update(cx, |v, cx| v.split_out(i, f, window, cx));
-                            }),
-                        ),
-                );
+        let rows = self.plan.rows();
+        // The list follows the selection (a move of the selection, not a wheel turn).
+        if self.followed.get() != Some(self.plan.selected) {
+            self.followed.set(Some(self.plan.selected));
+            if let Some(at) = rows.iter().position(|r| *r == self.plan.selected) {
+                self.scroll.scroll_to_item(at);
             }
-            let (m_up, m_down, m_drop) = (me.clone(), me.clone(), me.clone());
-            let m_fold = me.clone();
-            let expanded = item.expanded;
-            let drop_label = if item.dropped {
-                msg::CTL_RESTORE.get().to_string()
-            } else {
-                msg::CTL_DROP.get().to_string()
-            };
-            cards = cards.child(
-                v_flex()
-                    .gap_1()
-                    .p_2()
-                    .border_1()
-                    .border_color(skin.border)
-                    .rounded(zpx(3.0))
-                    .when(item.dropped, |d| d.opacity(0.5))
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .items_center()
-                            .child(
-                                div()
-                                    .id(SharedString::from(format!("fold-{i}")))
-                                    .debug_selector(move || format!("compose-fold-{i}"))
-                                    .flex_none()
-                                    .cursor_pointer()
-                                    .text_color(skin.muted)
-                                    .child(if expanded { "\u{25BE}" } else { "\u{25B8}" })
-                                    .on_click(move |_, _, cx| {
-                                        let _ = m_fold
-                                            .update(cx, |v, cx| v.toggle_expanded(i, None, cx));
-                                    }),
-                            )
-                            .child(div().flex_1().text_xs().text_color(skin.muted).child(
-                                if item.dropped {
-                                    msg::row_files_dropped(item.files.len() as u64)
-                                } else {
-                                    format!("{} {}", i + 1, msg::row_files(item.files.len() as u64))
-                                },
-                            ))
-                            .child(
-                                button(
-                                    SharedString::from(format!("up-{i}")),
-                                    "\u{2191}".to_string(),
-                                    false,
-                                )
-                                .on_click(move |_, _, cx| {
-                                    let _ = m_up.update(cx, |v, cx| v.move_commit(i, -1, cx));
-                                }),
-                            )
-                            .child(
-                                button(
-                                    SharedString::from(format!("down-{i}")),
-                                    "\u{2193}".to_string(),
-                                    false,
-                                )
-                                .on_click(move |_, _, cx| {
-                                    let _ = m_down.update(cx, |v, cx| v.move_commit(i, 1, cx));
-                                }),
-                            )
-                            .child(
-                                button(SharedString::from(format!("drop-{i}")), drop_label, false)
-                                    .on_click(move |_, _, cx| {
-                                        let _ = m_drop.update(cx, |v, cx| v.toggle_drop(i, cx));
-                                    }),
-                            ),
-                    )
-                    .child(Textarea::new(&self.fields[i]))
-                    .when(expanded, |d| {
-                        d.child(files_col.debug_selector(move || format!("compose-files-{i}")))
-                    }),
-            );
         }
-        let (m_ok, m_cancel) = (me.clone(), me.clone());
-        v_flex()
-            .id("compose")
-            .key_context("GpCompose")
+        let list = v_flex()
+            .id("compose-rows")
+            .debug_selector(|| "compose-rows".to_string())
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            .children(rows.iter().map(|r| match *r {
+                ComposeRow::Commit(i) => self.commit_row(i, &skin, cx),
+                ComposeRow::File(i, j) => self.file_row(i, j, &skin, cx),
+            }));
+        let n_files = self.plan.file_count();
+        let kept = self.plan.plan().len() as u64;
+        let proposes = if n_files == 1 {
+            msg::proposes_one_file(self.plan.commits.len() as u64)
+        } else {
+            msg::proposes(self.plan.commits.len() as u64, n_files)
+        };
+        let (footer, footer_color, footer_id) = match (&self.plan.error, self.dragging) {
+            (Some(why), _) => (why.clone(), skin.danger, "compose-error"),
+            (None, Some((i, j))) => (
+                msg::moving(
+                    self.plan
+                        .commits
+                        .get(i)
+                        .and_then(|c| c.files.get(j))
+                        .cloned()
+                        .unwrap_or_default(),
+                ),
+                skin.muted,
+                "compose-keys",
+            ),
+            (None, None) => (
+                msg::footer_keys(keymap::current().shown(Bind::ComposeApply)),
+                skin.muted,
+                "compose-keys",
+            ),
+        };
+        div()
+            .id("compose-view")
+            .debug_selector(|| "compose-view".to_string())
+            .key_context(CONTEXT)
             .track_focus(&self.focus)
-            .on_key_down(
-                cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {
-                    let ks = &ev.keystroke;
-                    let enter = ks.key == "enter" && (ks.modifiers.control || ks.modifiers.alt);
-                    if enter || (ks.modifiers.control && ks.key == "s") {
-                        this.create(window, cx);
-                        return;
-                    }
-                    // The review's own keys, only while it has the keyboard (a message field keeps its
-                    // letters): `m` moves the selected file, the arrows pick one.
-                    if ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform {
-                        return;
-                    }
-                    if this.focus.is_focused(window) {
-                        match ks.key.as_str() {
-                            "m" => this.start_move(window, cx),
-                            "up" => this.step_selection(-1, cx),
-                            "down" => this.step_selection(1, cx),
-                            // The terminal UI's keys: Right opens the selected file's proposal (the
-                            // first one without a selection), Left folds it, `*` opens or folds them all.
-                            "right" | "left" => {
-                                let i = this.selected.map_or(0, |(i, _)| i);
-                                this.toggle_expanded(i, Some(ks.key == "right"), cx);
-                            }
-                            "*" => {
-                                this.plan.toggle_all();
-                                this.selected = None;
-                                cx.notify();
-                            }
-                            _ => return,
-                        }
-                        cx.stop_propagation();
+            .relative()
+            .size_full()
+            // Room above the frame for the upper half of its title.
+            .pt(zpx(6.0))
+            // A drag let go anywhere but on a proposal ends without a move.
+            .on_mouse_up(
+                gpui_kit::MouseButton::Left,
+                cx.listener(|this, _, _, cx| {
+                    if this.dragging.take().is_some() {
+                        cx.notify();
                     }
                 }),
             )
-            .w_full()
-            .p_3()
-            .gap_3()
             .child(
-                div()
-                    .pr(zpx(32.0))
-                    .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .child(msg::TITLE.get().to_string()),
-            )
-            .child(
-                div()
-                    .text_sm()
-                    .child(msg::proposes(self.plan.items.len() as u64, files as u64)),
-            )
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(skin.muted)
-                    .child(msg::REVIEW_HINT.get().to_string()),
-            )
-            .child(
-                div()
-                    .id("compose-body")
-                    .max_h(zpx(420.0))
-                    .overflow_y_scroll()
-                    .child(cards),
-            )
-            .when_some(self.error.clone(), |d, why| {
-                d.child(
-                    div()
-                        .id("compose-error")
-                        .text_sm()
-                        .text_color(skin.danger)
-                        .child(why),
-                )
-            })
-            .child(
-                h_flex()
-                    .gap_2()
-                    .justify_end()
+                v_flex()
+                    .relative()
+                    .size_full()
+                    .px(zpx(12.0) + px(1.0))
+                    .py(zpx(10.0) + px(1.0))
+                    .gap(zpx(4.0))
+                    .rounded(zpx(6.0))
+                    .bg(skin.bg)
+                    .child(crate::util::titled_frame::border(
+                        "compose-frame",
+                        div()
+                            .debug_selector(|| "compose-title".to_string())
+                            .h(zpx(18.0))
+                            .px(zpx(6.0))
+                            .text_xs()
+                            .text_color(skin.accent)
+                            .child(format!("\u{2726} {}", msg::TITLE.get())),
+                        zpx(18.0),
+                        zpx(16.0),
+                        skin.accent,
+                        zpx(6.0),
+                    ))
                     .child(
-                        button(
-                            "compose-cancel".into(),
-                            gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string(),
-                            false,
-                        )
-                        .on_click(move |_, window, cx| {
-                            let _ = m_cancel.update(cx, |v, cx| v.cancel(window, cx));
-                        }),
+                        h_flex()
+                            .flex_none()
+                            .gap(zpx(8.0))
+                            .text_sm()
+                            .child(
+                                div()
+                                    .debug_selector(|| "compose-header".to_string())
+                                    .font_weight(gpui_kit::FontWeight::BOLD)
+                                    .text_color(skin.text)
+                                    .child(proposes),
+                            )
+                            .child(
+                                div()
+                                    .text_color(skin.muted)
+                                    .child(format!("\u{b7}  {}", msg::will_be_made(kept))),
+                            ),
                     )
                     .child(
-                        button("compose-create".into(), msg::create(count), true).on_click(
-                            move |_, window, cx| {
-                                let _ = m_ok.update(cx, |v, cx| v.create(window, cx));
-                            },
-                        ),
+                        div()
+                            .flex_none()
+                            .text_xs()
+                            .text_color(skin.muted)
+                            .truncate()
+                            .child(msg::REVIEW_HINT.get().to_string()),
+                    )
+                    .child(div().flex_none().h(zpx(6.0)))
+                    .child(list)
+                    .child(
+                        h_flex()
+                            .flex_none()
+                            .gap(zpx(8.0))
+                            .justify_end()
+                            .child(Self::tinted(
+                                "compose-reset",
+                                msg::RESET.get().to_string(),
+                                skin.action_reset,
+                                skin.tint_reset,
+                                &skin,
+                                cx,
+                                |this, _, cx| this.reset(cx),
+                            ))
+                            .child(Self::tinted(
+                                "compose-cancel",
+                                gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string(),
+                                skin.danger,
+                                skin.tint_danger,
+                                &skin,
+                                cx,
+                                |this, window, cx| this.cancel(window, cx),
+                            ))
+                            .child(Self::tinted(
+                                "compose-create",
+                                msg::create(kept),
+                                skin.local,
+                                skin.tint_success,
+                                &skin,
+                                cx,
+                                |this, window, cx| this.create(window, cx),
+                            )),
+                    )
+                    .child(
+                        div()
+                            .id(footer_id)
+                            .debug_selector(move || footer_id.to_string())
+                            .flex_none()
+                            .text_xs()
+                            .truncate()
+                            .text_color(footer_color)
+                            .child(footer),
                     ),
             )
     }
 }
 
-/// Opens the review of `plan`. `on_create` runs with the commits to make once the dialog is gone.
-pub fn open(
+/// Builds the review of `plan` (the window puts it in its centre, `Workspace::show_compose`). `on_create` runs
+/// with the commits to make once the review has left.
+pub fn build(
     plan: Vec<(String, Vec<String>)>,
-    window: &mut Window,
+    backend: Shared,
     cx: &mut App,
     on_create: impl FnOnce(Vec<(String, Vec<String>)>, &mut Window, &mut App) + 'static,
 ) -> Entity<ComposeView> {
     // `ui.composer_files`: the proposals open listing their files, or folded to their commit rows.
     let expanded = crate::prefs::PrefsStore::get(cx).ui().composer_files
         == gitpoulpi_config::ComposerFiles::Expanded;
-    let plan = Plan::with_expanded(plan, expanded);
-    let view = cx.new(|cx| ComposeView::new(plan, Box::new(on_create), window, cx));
+    let plan = ComposePlan::with_expanded(plan, expanded);
+    let view = cx.new(|cx| ComposeView::new(plan, backend, Box::new(on_create), cx));
     cx.set_global(Open(view.downgrade()));
-    let held = view.clone();
-    window.open_dialog(cx, move |dialog, window, cx| {
-        let view = held.clone();
-        dialog
-            .close_button(true)
-            .overlay_closable(true)
-            .w(zpx(640.0))
-            .p_0()
-            .movable("ai_popup", view.clone(), window, cx)
-    });
-    let focus = view.clone();
-    window.defer(cx, move |window, cx| {
-        let handle = focus.read(cx).focus_handle(cx);
-        handle.focus(window, cx);
-    });
     view
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Opens the review of `plan` in the main window's centre, in place of the Log (from outside the window's
+/// own update).
+pub fn open(
+    plan: Vec<(String, Vec<String>)>,
+    window: &mut Window,
+    cx: &mut App,
+    on_create: impl FnOnce(Vec<(String, Vec<String>)>, &mut Window, &mut App) + 'static,
+) -> Option<Entity<ComposeView>> {
+    let ws = crate::app::workspace_of(cx)?;
+    let backend = ws.read(cx).backend().clone();
+    let view = build(plan, backend, cx, on_create);
+    ws.update(cx, |ws, cx| ws.show_compose(view.clone(), window, cx));
+    Some(view)
+}
 
-    fn plan() -> Plan {
-        Plan::new(vec![
-            ("one".into(), vec!["a".into(), "b".into()]),
-            ("two".into(), vec!["c".into()]),
-        ])
-    }
-
-    #[test]
-    fn a_file_moves_to_the_next_commit_and_an_emptied_commit_goes() {
-        let mut p = plan();
-        assert_eq!(p.move_file(0, 0, 1), Some((1, false)));
-        assert_eq!(p.items[1].files, vec!["c", "a"]);
-        assert_eq!(p.move_file(1, 1, -1), Some((0, false)));
-        let mut p = plan();
-        assert_eq!(p.move_file(1, 0, -1), Some((0, true)));
-        assert_eq!(p.items.len(), 1);
-        assert_eq!(p.items[0].files, vec!["a", "b", "c"]);
-        assert_eq!(p.move_file(0, 0, -1), None, "no previous commit");
-    }
-
-    #[test]
-    fn dropping_keeps_files_out_and_an_all_dropped_plan_is_refused() {
-        let mut p = plan();
-        p.toggle_drop(0);
-        assert_eq!(p.kept().len(), 1);
-        p.toggle_drop(1);
-        assert!(p.problem().is_some());
-    }
-
-    #[test]
-    fn splitting_out_needs_a_second_file_and_an_empty_message_is_refused() {
-        let mut p = plan();
-        assert_eq!(p.split_out(1, 0), None);
-        assert_eq!(p.split_out(0, 1), Some(1));
-        assert_eq!(p.items[1].files, vec!["b"]);
-        p.items[0].message = "  ".into();
-        assert!(p.problem().is_some());
-    }
-
-    #[test]
-    fn a_file_moves_to_any_other_commit_and_an_emptied_commit_goes() {
-        let mut p = Plan::new(vec![
-            ("one".into(), vec!["a".into()]),
-            ("two".into(), vec!["b".into()]),
-            ("three".into(), vec!["c".into()]),
-        ]);
-        assert_eq!(p.move_file_to(0, 0, 2), Some((1, true)));
-        assert_eq!(p.items.len(), 2);
-        assert_eq!(p.items[1].files, vec!["c", "a"]);
-        assert_eq!(p.move_file_to(1, 0, 1), None, "not to the same commit");
-        assert_eq!(p.move_file_to(1, 0, 5), None);
-    }
-
-    #[test]
-    fn commits_reorder() {
-        let mut p = plan();
-        assert_eq!(p.move_commit(0, 1), Some(1));
-        assert_eq!(p.items[0].message, "two");
-        assert_eq!(p.move_commit(0, -1), None);
+/// A keystroke inside the review (from the keystroke interceptor). `true` when it was used.
+pub fn on_keystroke(chord: KeyChord, window: &mut Window, cx: &mut App) -> bool {
+    match current(cx) {
+        Some(view) => view.update(cx, |v, cx| v.on_key(chord, window, cx)),
+        None => false,
     }
 }

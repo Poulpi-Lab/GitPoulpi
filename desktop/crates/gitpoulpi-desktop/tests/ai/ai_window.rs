@@ -716,6 +716,83 @@ fn a_dropped_commit_of_the_plan_stays_uncommitted(cx: &mut TestAppContext) {
     );
 }
 
+/// The plan review takes the Log's place in the centre (the terminal UI's `compose_ui`), the right pane
+/// lists the selected proposal's files, and the review answers the pointer and the terminal UI's keys:
+/// a click selects a file, Alt+Up moves it to the previous commit, a drag moves a file onto another
+/// proposal, `d` drops a commit, `r` resets, Esc goes back to the Log; Ctrl+S creates, one Undo.
+#[gpui_kit::test]
+fn the_plan_review_takes_the_log_column_and_answers_the_terminal_ui_gestures(
+    cx: &mut TestAppContext,
+) {
+    use crate::gesture_common::{centre, click_at, drag, drawn, settle};
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&["commit_composer"]);
+    let plan = r#"[{"message":"feat: a","files":["a.txt"]},{"message":"feat: rest","files":["b.txt","n.txt"]}]"#;
+    let fake = Fake::new(plan);
+    use_client(&fake);
+    let repo = dirty();
+    let before = subjects(&repo);
+    let (window, ws) = open_log(cx, &repo, 3);
+    let open_review = |cx: &mut TestAppContext| {
+        run(cx, window, "palette.ai_compose_commits");
+        wait_until(cx, "the plan review", |cx| {
+            cx.update(|cx| ai::compose::current(cx).is_some())
+        });
+        settle(cx, window);
+        cx.update(|cx| ai::compose::current(cx)).unwrap()
+    };
+    let view = open_review(cx);
+    // In the centre, with the files of the selected proposal on the right; no dialog.
+    assert!(drawn(cx, window, "compose-rows") && drawn(cx, window, "compose-pane"));
+    assert!(cx.update(|cx| dialogs::current(cx).is_none()));
+    assert!(drawn(cx, window, "compose-pane-file-0"));
+    let files = |cx: &mut TestAppContext, i: usize| {
+        view.read_with(cx, |v, _| v.plan().commits[i].files.clone())
+    };
+    // A click on n.txt selects it; the pane follows its proposal (two files).
+    let at = centre(cx, window, "compose-file-1-1");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    assert_eq!(view.read_with(cx, |v, _| v.selected()), Some((1, 1)));
+    assert!(drawn(cx, window, "compose-pane-file-1"));
+    // Alt+Up: to the previous commit.
+    press(cx, window, "alt-up");
+    assert_eq!(files(cx, 0), ["a.txt", "n.txt"]);
+    assert_eq!(files(cx, 1), ["b.txt"]);
+    // A drag of a.txt onto the second proposal.
+    let from = centre(cx, window, "compose-file-0-0");
+    let to = centre(cx, window, "compose-commit-1");
+    drag(cx, window, from, to);
+    settle(cx, window);
+    assert_eq!(files(cx, 0), ["n.txt"]);
+    assert_eq!(files(cx, 1), ["b.txt", "a.txt"]);
+    // `d` on the first commit's row drops it; `r` puts the plan back as proposed.
+    let at = centre(cx, window, "compose-commit-0");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    press(cx, window, "d");
+    assert!(view.read_with(cx, |v, _| v.plan().commits[0].dropped));
+    press(cx, window, "r");
+    assert_eq!(files(cx, 0), ["a.txt"]);
+    assert_eq!(files(cx, 1), ["b.txt", "n.txt"]);
+    assert!(view.read_with(cx, |v, _| !v.plan().commits[0].dropped));
+    // Esc: back to the Log, nothing made.
+    press(cx, window, "escape");
+    settle(cx, window);
+    assert!(!drawn(cx, window, "compose-rows"));
+    assert!(ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 3);
+    assert_eq!(subjects(&repo), before);
+    // Again, and Ctrl+S creates both as one undo entry.
+    let _view = open_review(cx);
+    press(cx, window, "ctrl-s");
+    wait_until(cx, "the commits", |_| {
+        subjects(&repo).len() == before.len() + 2
+    });
+    settle(cx, window);
+    assert!(!drawn(cx, window, "compose-rows"), "the Log is back");
+    undo(cx, window, &ws);
+    wait_until(cx, "the undo", |_| subjects(&repo) == before);
+}
+
 #[gpui_kit::test]
 fn the_stash_form_takes_a_drafted_name_and_stashes_with_it(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();

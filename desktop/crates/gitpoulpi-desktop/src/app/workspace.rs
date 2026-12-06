@@ -31,6 +31,8 @@ mod board;
 mod branch_remotes;
 mod commit;
 mod commit_column;
+#[cfg(feature = "ai")]
+mod compose;
 mod diff_menu;
 pub mod encoding_menu;
 mod narrow;
@@ -113,6 +115,9 @@ enum Center {
     FileHistory,
     Insight,
     Image,
+    /// The commit composer's review (`workspace/compose.rs`).
+    #[cfg_attr(not(feature = "ai"), allow(dead_code))]
+    Compose,
 }
 
 pub struct Workspace {
@@ -201,6 +206,9 @@ pub struct Workspace {
     pub(super) views: views::Views,
     /// The split editor and the rewrite workbench (`history.rs`).
     pub(super) hist: history::HistoryViews,
+    /// The commit composer's review (`compose.rs`).
+    #[cfg(feature = "ai")]
+    pub(super) compose: compose::ComposeState,
     /// What the tab remembers of an agent's proposal it shows (`agent_propose.rs`).
     pub(super) agent_prop: agent_propose::State,
     /// The branching workflow's report (`flow.rs`).
@@ -216,6 +224,8 @@ pub struct Workspace {
     pub(super) _auto_fetch: Option<Task<()>>,
     /// The window this workspace is shown in: where the link's questions (the sensitive-files one) go.
     pub(super) window: AnyWindowHandle,
+    /// Watches the request list to reopen the review the tab was left on (`review.rs`).
+    pub(super) _review_resume: Option<Subscription>,
     _save_window: Option<Task<()>>,
     _subs: Vec<Subscription>,
     /// The tab is the one on screen. An inactive tab keeps its state but does no work: the link's news is
@@ -561,6 +571,8 @@ impl Workspace {
             live: LiveState::default(),
             views: Default::default(),
             hist: Default::default(),
+            #[cfg(feature = "ai")]
+            compose: Default::default(),
             agent_prop: Default::default(),
             flow: Default::default(),
             issue_watch: Default::default(),
@@ -569,6 +581,7 @@ impl Workspace {
             _stale_message: None,
             _auto_fetch: None,
             window: window.window_handle(),
+            _review_resume: None,
             _save_window: None,
             _subs: subs,
             active: true,
@@ -580,6 +593,7 @@ impl Workspace {
         this.ask_flow_report(cx);
         this.fetch_on_open(cx);
         this.start_auto_fetch(cx);
+        this.start_review_resume(cx);
         this
     }
 
@@ -685,6 +699,10 @@ impl Workspace {
             self.item = None;
             self.review = None;
             self.board = None;
+            #[cfg(feature = "ai")]
+            {
+                self.compose.view = None;
+            }
             self.center = Center::Log;
             cx.notify();
         }
@@ -891,7 +909,7 @@ impl Workspace {
     fn center_takes_the_width(&self) -> bool {
         !matches!(
             self.center,
-            Center::Log | Center::Item | Center::Board | Center::Rewrite
+            Center::Log | Center::Item | Center::Board | Center::Rewrite | Center::Compose
         )
     }
 
@@ -1251,7 +1269,14 @@ impl Render for Workspace {
             Center::Rewrite => self
                 .history_element()
                 .unwrap_or_else(|| self.log.clone().into_any_element()),
+            Center::Compose => self
+                .compose_element()
+                .unwrap_or_else(|| self.log.clone().into_any_element()),
         };
+        // The composer's review lists the selected proposal's files in the right pane.
+        let right_pane = self
+            .compose_pane(cx)
+            .unwrap_or_else(|| self.right.clone().into_any_element());
         self.apply_remembered_list(window, cx);
         // The Diff of a conflicted file is a card offering the merge editor: the pane is told (the status
         // changes under it).
@@ -1334,7 +1359,7 @@ impl Render for Workspace {
                             .debug_selector(|| "pane-right".into())
                             .relative()
                             .size_full()
-                            .child(self.right.clone())
+                            .child(right_pane)
                             .child(self.collapse_button(true, cx)),
                     ),
             );
@@ -1449,4 +1474,16 @@ fn link_lost_notice(reason: &str, skin: &Skin) -> gpui_kit::AnyElement {
         .child(reason.to_string())
         .child(pane_notice::RETRY.get())
         .into_any_element()
+}
+
+/// Without the AI features there is no commit composer: the centre and the right pane stay the Log's.
+#[cfg(not(feature = "ai"))]
+impl Workspace {
+    fn compose_element(&self) -> Option<gpui_kit::AnyElement> {
+        None
+    }
+
+    fn compose_pane(&self, _cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
+        None
+    }
 }

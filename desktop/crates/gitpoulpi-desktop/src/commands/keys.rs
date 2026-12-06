@@ -463,6 +463,21 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         }
         return;
     }
+    #[cfg(feature = "ai")]
+    if event
+        .context_stack
+        .iter()
+        .any(|c| c.contains(crate::ai::compose::CONTEXT))
+    {
+        // The commit composer's review owns its keys (and swallows the other plain ones); a command chord it
+        // does not use (Ctrl+P ...) goes on to the window.
+        if let Some(chord) = chord_of(&event.keystroke) {
+            if crate::ai::compose::on_keystroke(chord, window, cx) {
+                cx.stop_propagation();
+                return;
+            }
+        }
+    }
     // Escape in a form's "Write with AI" panel belongs to the panel, not to the dialog around it.
     if event.keystroke.key == "escape"
         && !event.keystroke.modifiers.modified()
@@ -485,8 +500,10 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         cx.stop_propagation();
         return;
     }
-    // The Radar's own letters (`r`, `o`, `p`, ...) are its keys, not the global ones.
+    // The Radar's own letters (`r`, `o`, `p`, ...) are its keys, not the global ones; the key after a
+    // `Ctrl+G` / `Ctrl+N` prefix is the prefix's, as in the terminal UI's Radar.
     if !is_command_chord(chord)
+        && cx.try_global::<PendingPrefix>().and_then(|p| p.0).is_none()
         && event
             .context_stack
             .iter()

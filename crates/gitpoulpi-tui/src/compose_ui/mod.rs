@@ -27,23 +27,7 @@ use crate::reword_ui::{RewordForm, RewordFormOutcome, RewordPart};
 use crate::theme::plain_button_style;
 use gitpoulpi_i18n::msg::compose_ui as msg;
 
-/// One commit of the plan.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ComposeCommit {
-    pub(crate) message: String,
-    pub(crate) files: Vec<String>,
-    /// Left out: its files stay uncommitted.
-    pub(crate) dropped: bool,
-    /// Its files are listed under it.
-    pub(crate) expanded: bool,
-}
-
-/// A selectable row: a commit, or one of its files.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ComposeRow {
-    Commit(usize),
-    File(usize, usize),
-}
+pub(crate) use gitpoulpi_app::compose_plan::{ComposePlan, ComposeRow, MoveTarget};
 
 /// The popup's clickable parts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,21 +61,17 @@ pub(crate) enum ComposeOutcome {
 }
 
 pub(crate) struct ComposeForm {
-    commits: Vec<ComposeCommit>,
-    initial: Vec<ComposeCommit>,
-    selected: ComposeRow,
+    /// The proposals, the selection and the last refusal (shared with the desktop).
+    plan: ComposePlan,
     /// The Reword popup open on commit `.0` of the plan.
     editing: Option<(usize, RewordForm)>,
     /// The last press on a row: a second one on the same row within
     /// `DOUBLE_CLICK_WINDOW` opens the reword popup.
     last_row_press: Option<(std::time::Instant, ComposeRow)>,
-    /// Proposals open expanded (`ui.composer_files`), also the new ones.
-    default_expanded: bool,
     /// A file grabbed with the mouse, on its way to another proposal.
     drag: Option<FileDrag>,
     /// The "Move file to commit..." dropdown.
     moving: Option<MoveFile>,
-    error: Option<String>,
     /// The list window the wheel scrolled to, and the row that was selected
     /// then: any move of the selection follows it again.
     wheel: std::cell::Cell<Option<(usize, ComposeRow)>>,
@@ -132,6 +112,19 @@ impl PartialEq for ComposeForm {
     }
 }
 
+impl std::ops::Deref for ComposeForm {
+    type Target = ComposePlan;
+    fn deref(&self) -> &ComposePlan {
+        &self.plan
+    }
+}
+
+impl std::ops::DerefMut for ComposeForm {
+    fn deref_mut(&mut self) -> &mut ComposePlan {
+        &mut self.plan
+    }
+}
+
 impl ComposeForm {
     #[cfg(test)]
     pub(crate) fn new(plan: Vec<(String, Vec<String>)>) -> Self {
@@ -139,25 +132,12 @@ impl ComposeForm {
     }
 
     pub(crate) fn with_expanded(plan: Vec<(String, Vec<String>)>, expanded: bool) -> Self {
-        let commits: Vec<ComposeCommit> = plan
-            .into_iter()
-            .map(|(message, files)| ComposeCommit {
-                message,
-                files,
-                dropped: false,
-                expanded,
-            })
-            .collect();
         Self {
-            initial: commits.clone(),
-            commits,
-            selected: ComposeRow::Commit(0),
+            plan: ComposePlan::with_expanded(plan, expanded),
             editing: None,
             last_row_press: None,
-            default_expanded: expanded,
             drag: None,
             moving: None,
-            error: None,
             wheel: std::cell::Cell::new(None),
             window: std::cell::Cell::new((0, 0, 0)),
             bar: std::cell::Cell::new(None),
@@ -202,42 +182,22 @@ impl ComposeForm {
         self.moving.is_some()
     }
 
-    /// The selected row is a file (what the palette's Move needs).
-    pub(crate) fn file_selected(&self) -> bool {
-        matches!(self.selected, ComposeRow::File(..))
-    }
-
     /// Opens "Move file to commit..." on the selected file, or on the
     /// selected proposal's first file when a commit row is selected.
     pub(crate) fn start_move(&mut self) {
-        let from = match self.selected {
-            ComposeRow::File(i, j) => (i, j),
-            ComposeRow::Commit(i) => {
-                if self.commits.get(i).is_none_or(|c| c.files.is_empty()) {
-                    return;
-                }
-                (i, 0)
-            }
+        let Some(from) = self.plan.move_source() else {
+            return;
+        };
+        let Some(options) = self.plan.move_options(from) else {
+            return;
         };
         let mut combo = Combo::new(msg::SELECT_COMMIT.get());
-        let mut options: Vec<ComboOption> = self
-            .commits
-            .iter()
-            .enumerate()
-            .filter(|(k, _)| *k != from.0)
-            .map(|(k, c)| {
-                let (summary, _) = crate::reword_ui::split_message(&c.message);
-                ComboOption::new(format!("{}. {summary}", k + 1), k.to_string())
-            })
-            .collect();
-        if self.commits[from.0].files.len() > 1 {
-            options.push(ComboOption::new(msg::NEW_COMMIT_OPTION.get(), "new"));
-        }
-        if options.is_empty() {
-            self.error = Some(msg::NO_OTHER_COMMIT.get().into());
-            return;
-        }
-        combo.set_options(options);
+        combo.set_options(
+            options
+                .into_iter()
+                .map(|(label, target)| ComboOption::new(label, target.value()))
+                .collect(),
+        );
         combo.open();
         self.moving = Some(MoveFile {
             from,
@@ -248,11 +208,8 @@ impl ComposeForm {
 
     fn finish_move(&mut self, value: &str) {
         let Some(m) = self.moving.take() else { return };
-        let (i, j) = m.from;
-        if value == "new" {
-            self.file_to_new_commit(i, j);
-        } else if let Ok(k) = value.parse::<usize>() {
-            self.move_file_to(i, j, k);
+        if let Some(target) = MoveTarget::parse(value) {
+            self.plan.finish_move(m.from, target);
         }
     }
 
@@ -300,29 +257,6 @@ impl ComposeForm {
         }
     }
 
-    /// Expands or collapses commit `i`; collapsing a commit whose file is
-    /// selected selects the commit.
-    pub(crate) fn toggle_expanded(&mut self, i: usize, on: Option<bool>) {
-        let Some(c) = self.commits.get_mut(i) else {
-            return;
-        };
-        c.expanded = on.unwrap_or(!c.expanded);
-        if !c.expanded {
-            if let ComposeRow::File(k, _) = self.selected {
-                if k == i {
-                    self.selected = ComposeRow::Commit(i);
-                }
-            }
-        }
-    }
-
-    fn toggle_all(&mut self) {
-        let on = !self.commits.iter().all(|c| c.expanded);
-        for i in 0..self.commits.len() {
-            self.toggle_expanded(i, Some(on));
-        }
-    }
-
     /// The pointer moved with the button held: tracks the proposal a
     /// grabbed file is over.
     pub(crate) fn on_file_drag(&mut self, part: Option<ComposePart>) {
@@ -359,144 +293,16 @@ impl ComposeForm {
         self.drag.is_some_and(|d| d.moved)
     }
 
-    /// The selected proposal (the commit itself, or the one owning the
-    /// selected file) and its index: what the right pane lists.
-    pub(crate) fn selected_commit(&self) -> Option<(usize, &ComposeCommit)> {
-        let (ComposeRow::Commit(i) | ComposeRow::File(i, _)) = self.selected;
-        self.commits.get(i).map(|c| (i, c))
-    }
-
     #[cfg(test)]
-    pub(crate) fn commits(&self) -> &[ComposeCommit] {
+    pub(crate) fn commits(&self) -> &[gitpoulpi_app::compose_plan::ComposeCommit] {
         &self.commits
     }
 
-    /// Every row in display order: a commit, then its files.
-    fn rows(&self) -> Vec<ComposeRow> {
-        let mut rows = Vec::new();
-        for (i, commit) in self.commits.iter().enumerate() {
-            rows.push(ComposeRow::Commit(i));
-            if commit.expanded {
-                for j in 0..commit.files.len() {
-                    rows.push(ComposeRow::File(i, j));
-                }
-            }
-        }
-        rows
-    }
-
-    fn move_selection(&mut self, delta: isize) {
-        let rows = self.rows();
-        if rows.is_empty() {
-            return;
-        }
-        let at = rows.iter().position(|r| *r == self.selected).unwrap_or(0) as isize;
-        let next = (at + delta).clamp(0, (rows.len() as isize - 1).max(0)) as usize;
-        self.selected = rows[next];
-    }
-
-    /// Moves commit `i` up (`-1`) or down (`+1`) the plan.
-    pub(crate) fn move_commit(&mut self, i: usize, delta: isize) {
-        let j = i as isize + delta;
-        if j < 0 || j as usize >= self.commits.len() {
-            return;
-        }
-        self.commits.swap(i, j as usize);
-        self.selected = ComposeRow::Commit(j as usize);
-    }
-
-    /// Moves file `j` of commit `i` to the previous (`-1`) or next (`+1`)
-    /// commit. An emptied commit is removed.
-    pub(crate) fn move_file(&mut self, i: usize, j: usize, delta: isize) {
-        let target = i as isize + delta;
-        if target < 0 || target as usize >= self.commits.len() || j >= self.commits[i].files.len() {
-            return;
-        }
-        self.move_file_to(i, j, target as usize);
-    }
-
-    /// Moves file `j` of commit `i` to the end of commit `target` (which
-    /// opens). The file leaves `i`, so it stays in exactly one commit; an
-    /// emptied commit is removed.
-    pub(crate) fn move_file_to(&mut self, i: usize, j: usize, target: usize) {
-        if target >= self.commits.len() || i >= self.commits.len() || i == target {
-            return;
-        }
-        if j >= self.commits[i].files.len() {
-            return;
-        }
-        let file = self.commits[i].files.remove(j);
-        self.commits[target].files.push(file);
-        self.commits[target].expanded = true;
-        let at = self.commits[target].files.len() - 1;
-        self.selected = ComposeRow::File(target, at);
-        self.prune_empty();
-    }
-
-    /// Moves file `j` of commit `i` into a new commit right after `i`.
-    pub(crate) fn file_to_new_commit(&mut self, i: usize, j: usize) {
-        if j >= self.commits[i].files.len() || self.commits[i].files.len() == 1 {
-            self.error = Some(msg::ONLY_FILE.get().into());
-            return;
-        }
-        let file = self.commits[i].files.remove(j);
-        self.commits.insert(
-            i + 1,
-            ComposeCommit {
-                message: msg::NEW_COMMIT_MESSAGE.get().into(),
-                files: vec![file],
-                dropped: false,
-                expanded: self.default_expanded,
-            },
-        );
-        self.selected = ComposeRow::Commit(i + 1);
-    }
-
-    pub(crate) fn toggle_drop(&mut self, i: usize) {
-        if let Some(c) = self.commits.get_mut(i) {
-            c.dropped = !c.dropped;
-        }
-    }
-
-    fn prune_empty(&mut self) {
-        // Removing a commit may shift the selected index.
-        let selected_commit = match self.selected {
-            ComposeRow::Commit(i) | ComposeRow::File(i, _) => i,
-        };
-        let mut shift = 0;
-        let mut keep = Vec::new();
-        for (i, c) in std::mem::take(&mut self.commits).into_iter().enumerate() {
-            if c.files.is_empty() {
-                if i < selected_commit {
-                    shift += 1;
-                }
-            } else {
-                keep.push(c);
-            }
-        }
-        self.commits = keep;
-        self.selected = match self.selected {
-            ComposeRow::Commit(i) => ComposeRow::Commit(i.saturating_sub(shift)),
-            ComposeRow::File(i, j) => ComposeRow::File(i.saturating_sub(shift), j),
-        };
-    }
-
     pub(crate) fn reset(&mut self) {
-        self.commits = self.initial.clone();
+        self.plan.reset();
         self.drag = None;
         self.moving = None;
-        self.selected = ComposeRow::Commit(0);
         self.editing = None;
-        self.error = None;
-    }
-
-    /// The commits that will be made, in order: not dropped, not empty.
-    pub(crate) fn plan(&self) -> Vec<(String, Vec<String>)> {
-        self.commits
-            .iter()
-            .filter(|c| !c.dropped && !c.files.is_empty())
-            .map(|c| (c.message.clone(), c.files.clone()))
-            .collect()
     }
 
     /// Opens the Reword popup (summary and description) on commit `i`.
@@ -562,15 +368,9 @@ impl ComposeForm {
     }
 
     pub(crate) fn try_apply(&mut self) -> ComposeOutcome {
-        let plan = self.plan();
-        if plan.is_empty() {
-            self.error = Some(msg::NOTHING_TO_COMMIT.get().into());
+        let Some(plan) = self.plan.ready() else {
             return ComposeOutcome::Stay;
-        }
-        if let Some((message, _)) = plan.iter().find(|(m, _)| m.trim().is_empty()) {
-            self.error = Some(msg::empty_message(format!("{message:?}")));
-            return ComposeOutcome::Stay;
-        }
+        };
         ComposeOutcome::Submit(Action::ComposeCommits {
             commits: plan
                 .into_iter()
@@ -636,15 +436,6 @@ impl ComposeForm {
             _ => {}
         }
         ComposeOutcome::Stay
-    }
-
-    /// Alt+Up/Down and `K`/`J`: a commit moves up/down the plan, a file
-    /// moves to the previous/next commit.
-    fn shift(&mut self, delta: isize) {
-        match self.selected {
-            ComposeRow::Commit(i) => self.move_commit(i, delta),
-            ComposeRow::File(i, j) => self.move_file(i, j, delta),
-        }
     }
 
     pub(crate) fn on_click(&mut self, part: ComposePart) -> ComposeOutcome {

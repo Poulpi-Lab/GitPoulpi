@@ -241,3 +241,67 @@ fn a_right_click_on_the_message_or_the_author_opens_that_propertys_amend_menu(
     click_at(cx, window, row, NONE);
     assert!(dialog_open(cx, window));
 }
+
+/// The changed files' keys, one by one as the terminal UI's (`log_files` context): Enter in the Log goes
+/// into the files, `j` / `k` walk them, the Log's `m` (Path / Tree) and `a` (View all files) still work
+/// there, and the fold keys `-`, `=` and `z` fold the tree.
+#[gpui_kit::test]
+fn every_changed_files_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
+    use gitpoulpi_app::keymap::Ctx;
+    use gpui_kit::AppContext as _;
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Want {
+        Pane(Ctx),
+        Cursor(usize),
+        Tree(bool),
+        Folded(bool),
+        All(bool),
+    }
+    let repo = repo();
+    let (window, ws) = on(cx, &repo, "HEAD~1");
+    run(cx, window, "palette.focus_log");
+    let files = ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_file_paths());
+    let steps = [
+        ("enter", Want::Pane(Ctx::LogFiles)),
+        ("", Want::Cursor(0)),
+        ("j", Want::Cursor(1)),
+        ("k", Want::Cursor(0)),
+        ("m", Want::Tree(true)),
+        ("-", Want::Folded(true)),
+        ("=", Want::Folded(false)),
+        ("z", Want::Folded(true)),
+        ("z", Want::Folded(false)),
+        ("m", Want::Tree(false)),
+        ("a", Want::All(true)),
+        ("a", Want::All(false)),
+    ];
+    for (i, (k, want)) in steps.into_iter().enumerate() {
+        if !k.is_empty() {
+            press(cx, window, k);
+        }
+        cx.run_until_parked();
+        let got = match want {
+            Want::Pane(_) => Want::Pane(
+                cx.update_window(window, |_, w, cx| {
+                    gitpoulpi_desktop::commands::context::window_state(w, cx).pane
+                })
+                .unwrap(),
+            ),
+            Want::Cursor(_) => {
+                let at = ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_cursor_path());
+                Want::Cursor(
+                    files
+                        .iter()
+                        .position(|f| Some(f) == at.as_ref())
+                        .unwrap_or(usize::MAX),
+                )
+            }
+            Want::Tree(_) => Want::Tree(ws.read_with(cx, |ws, cx| ws.right.read(cx).is_tree())),
+            Want::Folded(_) => Want::Folded(
+                ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_folded_count()) > 0,
+            ),
+            Want::All(_) => Want::All(ws.read_with(cx, |ws, cx| ws.right.read(cx).view_all_on())),
+        };
+        assert_eq!(got, want, "step {i}: `{k}`");
+    }
+}

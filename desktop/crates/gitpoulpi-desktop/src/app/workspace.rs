@@ -746,6 +746,16 @@ impl Workspace {
         }
     }
 
+    /// Enter or `l` in the Log on a commit: the keyboard goes into its changed files (the terminal UI's
+    /// "Enter to browse"). `false` when the commit has none (or the WIP row is selected).
+    pub(crate) fn browse_commit_files(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !self.right.update(cx, |r, cx| r.browse_files(cx)) {
+            return false;
+        }
+        self.right.read(cx).focus_handle(cx).focus(window, cx);
+        true
+    }
+
     pub(crate) fn focus_log(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_log(cx);
         self.log.read(cx).focus_handle(cx).focus(window, cx);

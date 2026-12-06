@@ -582,6 +582,20 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         super::log_ops::leave_column_pick(window, cx);
         return;
     }
+    // Enter or `l` in the Log on a commit: into its changed files (the terminal UI's "Enter to browse",
+    // `keys_normal_nav.rs`), unless a binding holds the key.
+    if pane == Ctx::Log
+        && chord.mods == Mods::NONE
+        && matches!(chord.key, Key::Enter | Key::Char('l'))
+        && km.action_exact(Ctx::Log, chord).is_none()
+        && km.action_exact(Ctx::Global, chord).is_none()
+        && crate::app::workspace_of(cx).is_some_and(|ws| {
+            ws.update(cx, |ws, cx| ws.browse_commit_files(window, cx))
+        })
+    {
+        cx.stop_propagation();
+        return;
+    }
     // A maximized Refs section: `Esc` in the pane puts the sections back (the terminal UI's key).
     if pane == Ctx::Refs
         && chord.key == Key::Esc
@@ -660,6 +674,18 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
             if !history_holds {
                 found = Resolved::Command(a);
             }
+        }
+    }
+    // A commit's changed files: the terminal UI keeps the Log focused while they are browsed, so the
+    // Log's file-list keys still work there (`m` Path / Tree, `a` View all files, `o` LFS only).
+    if found == Resolved::Nothing && pane == Ctx::LogFiles {
+        if let Some(a) = km.action_for(Ctx::Log, chord).filter(|a| {
+            matches!(
+                a,
+                Action::LogToggleFileMode | Action::LogViewAllFiles | Action::LogLfsOnly
+            )
+        }) {
+            found = Resolved::Command(a);
         }
     }
     // The File History's right half: Tab and the splitter keys still belong to the History.

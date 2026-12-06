@@ -419,6 +419,9 @@ pub struct FormView {
     esc_closes: bool,
     /// A line computed from the fields, under them.
     preview: Option<Preview>,
+    /// The words a preview line starts with that stay whole on one line, the rest cut at its start to fit
+    /// (the terminal UI's `tail_fit` of the worktree form's "Will create" line).
+    preview_lead: Option<String>,
     /// A muted note under the `n`th field (an example, what an empty entry means).
     notes: Vec<(usize, String)>,
     /// A warning under the `n`th field, in the danger colour (the plain http box's).
@@ -726,6 +729,7 @@ impl FormView {
             on_edit: None,
             esc_closes: false,
             preview: None,
+            preview_lead: None,
             notes: Vec::new(),
             warnings: Vec::new(),
             hidden: Vec::new(),
@@ -1283,6 +1287,12 @@ impl FormView {
     /// Sets the line computed from the fields.
     pub fn set_preview(&mut self, preview: Preview, cx: &mut Context<Self>) {
         self.preview = Some(preview);
+        cx.notify();
+    }
+
+    /// The preview line keeps `lead` whole and fits the rest on the same line, cut at its start.
+    pub fn set_preview_lead(&mut self, lead: String, cx: &mut Context<Self>) {
+        self.preview_lead = Some(lead);
         cx.notify();
     }
 
@@ -2423,14 +2433,48 @@ impl Render for FormView {
                 )
             })
             .when_some(preview.clone(), |d, (text, warn)| {
-                d.child(
-                    div()
-                        .id("form-preview")
-                        .debug_selector(|| "form-preview".to_string())
-                        .text_xs()
-                        .text_color(if warn { skin.warning } else { skin.muted })
-                        .child(text),
-                )
+                let lead = self
+                    .preview_lead
+                    .as_ref()
+                    .filter(|lead| !warn && text.starts_with(lead.as_str()));
+                match lead {
+                    Some(lead) => {
+                        let rest = text[lead.len()..].to_string();
+                        d.child(
+                            h_flex()
+                                .id("form-preview")
+                                .debug_selector(|| "form-preview".to_string())
+                                .min_w_0()
+                                .text_xs()
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .whitespace_nowrap()
+                                        .text_color(skin.muted)
+                                        .child(lead.clone()),
+                                )
+                                .child(
+                                    div()
+                                        .debug_selector(|| "form-preview-rest".to_string())
+                                        .flex_1()
+                                        .min_w_0()
+                                        .overflow_hidden()
+                                        .whitespace_nowrap()
+                                        .text_ellipsis_start()
+                                        .text_color(skin.text)
+                                        .child(rest),
+                                ),
+                        )
+                    }
+                    None => d.child(
+                        div()
+                            .id("form-preview")
+                            .debug_selector(|| "form-preview".to_string())
+                            .text_xs()
+                            .text_color(if warn { skin.warning } else { skin.muted })
+                            .child(text),
+                    ),
+                }
             })
             .when_some(link, |d, (text, on, run, values)| {
                 d.child(h_flex().child(

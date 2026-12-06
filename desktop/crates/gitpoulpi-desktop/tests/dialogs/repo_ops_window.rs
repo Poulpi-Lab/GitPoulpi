@@ -63,6 +63,37 @@ fn wait_worktree_row(
 
 // -- worktrees ----------------------------------------------------------------------------------------
 
+/// The terminal UI keeps "Will create" whole on one line and cuts the path at its start (`tail_fit`): a long
+/// folder does not make the line wrap.
+#[gpui_kit::test]
+fn the_will_create_line_stays_on_one_line_with_a_long_folder(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    run(cx, window, "palette.create_worktree_from_current_branch");
+    wait_form(cx);
+    let long = repo
+        .root()
+        .parent()
+        .unwrap()
+        .join("a-very-long-folder-name-for-the-worktree-that-will-not-fit".repeat(3));
+    type_into(cx, window, 1, &long.to_string_lossy());
+    let line = form(cx).read_with(cx, |f, cx| f.preview_line(cx)).unwrap();
+    assert!(
+        line.starts_with(gitpoulpi_i18n::msg::worktree::WILL_CREATE.get()),
+        "{line}"
+    );
+    let preview = gesture_common::bounds(cx, window, "form-preview");
+    assert!(
+        preview.size.height < gpui_kit::px(24.0),
+        "one line: {preview:?}"
+    );
+    let one_row = gesture_common::bounds(cx, window, "form-preview-rest");
+    assert!(
+        one_row.right() <= preview.right(),
+        "{one_row:?} {preview:?}"
+    );
+}
+
 #[gpui_kit::test]
 fn a_worktree_is_created_from_the_current_branch_after_the_form_checks_the_entry(
     cx: &mut TestAppContext,

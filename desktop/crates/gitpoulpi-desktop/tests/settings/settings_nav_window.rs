@@ -463,6 +463,18 @@ fn the_integrations_page_lists_the_products_left_and_shows_the_selected_one_righ
         kinds.right() <= head.left() + gpui_kit::px(1.0),
         "list {kinds:?} left of the view {head:?}"
     );
+    // The "Hosting" heading stands one cell in from the list's edge, as the terminal UI's.
+    let hosting = bounds(cx, window, "settings-kinds-head-hosting");
+    assert!(
+        hosting.left() >= kinds.left() + gpui_kit::px(6.0),
+        "the heading is indented: {hosting:?} {kinds:?}"
+    );
+    // The rows' band starts under the heading (their dot one cell further in).
+    let row = bounds(cx, window, "set-kind-0");
+    assert!(
+        (row.left() - hosting.left()).abs() < gpui_kit::px(1.0),
+        "{row:?} {hosting:?}"
+    );
     assert_eq!(
         on_view(cx, window, |v, _, _| v.integration_kind()),
         IntegrationKind::Github

@@ -232,7 +232,8 @@ impl RewriteView {
                     Some(Widget::Area(area)) => Textarea::new(area).into_any_element(),
                     _ => div().into_any_element(),
                 },
-                FieldValue::Choice { options, index } if options.len() > 2 => h_flex()
+                // Every choice is a dropdown, as the terminal UI's `ui.combo` (two values included).
+                FieldValue::Choice { options, index } => h_flex()
                     .gap_2()
                     .items_center()
                     .child(self.choice_dropdown(at, options, *index, skin, cx))
@@ -247,34 +248,6 @@ impl RewriteView {
                         )
                     })
                     .into_any_element(),
-                FieldValue::Choice { options, index } => {
-                    let (accent, border, hover, sel) =
-                        (skin.accent, skin.border, skin.hover, skin.selection);
-                    h_flex()
-                        .gap_1()
-                        .flex_wrap()
-                        .children(options.iter().enumerate().map(|(k, m)| {
-                            let on = k == *index;
-                            div()
-                                .id(("rewrite-choice", at * 16 + k))
-                                .px_2()
-                                .h(zpx(22.0))
-                                .flex()
-                                .items_center()
-                                .rounded(zpx(3.0))
-                                .border_1()
-                                .border_color(if on { accent } else { border })
-                                .text_xs()
-                                .cursor_pointer()
-                                .hover(move |d| d.bg(hover))
-                                .when_some(on.then_some(sel), |d, c| d.bg(c))
-                                .child(m.get().to_string())
-                                .on_click(cx.listener(move |this, _, window, cx| {
-                                    this.edit_field(at, FieldInput::Choice(k), window, cx)
-                                }))
-                        }))
-                        .into_any_element()
-                }
                 FieldValue::Toggle(on) => Checkbox::new(("rewrite-toggle", at))
                     .checked(*on)
                     .on_click(cx.listener(move |this, on: &bool, window, cx| {
@@ -405,10 +378,7 @@ impl RewriteView {
                 self.open_script_editor(window, cx)
             }
             FieldValue::Toggle(_) => self.step_field(at, 1, window, cx),
-            FieldValue::Choice { options, .. } if options.len() > 2 => {
-                self.toggle_choice_menu(at, cx)
-            }
-            FieldValue::Choice { .. } => self.step_field(at, 1, window, cx),
+            FieldValue::Choice { .. } => self.toggle_choice_menu(at, cx),
             FieldValue::Text(_) => {
                 let handle = self.widgets.as_ref().and_then(|w| match w.items.get(at) {
                     Some(Widget::Line(input)) => Some(input.read(cx).focus_handle(cx)),

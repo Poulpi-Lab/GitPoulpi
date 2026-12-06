@@ -277,6 +277,12 @@ fn the_detail_cursor_walks_the_fields_and_enter_on_the_script_opens_its_editor(
     assert_eq!(v.read_with(cx, |v, _| v.detail_cursor()), 2);
     press(cx, window, "up");
     assert_eq!(v.read_with(cx, |v, _| v.detail_cursor()), 1);
+    // "Script from" (two values) is a dropdown, as the terminal UI's: Enter opens its list, Esc closes it.
+    assert!(drawn(cx, window, "rewrite-dropdown-1"));
+    press(cx, window, "enter");
+    assert!(drawn(cx, window, "rewrite-dropdown-1-1"));
+    press(cx, window, "escape");
+    assert!(!drawn(cx, window, "rewrite-dropdown-1-1"));
     press(cx, window, "j");
     press(cx, window, "enter");
     assert!(v.read_with(cx, |v, _| v.script_editor_open()));

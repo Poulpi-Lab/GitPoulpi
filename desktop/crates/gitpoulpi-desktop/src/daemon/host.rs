@@ -853,6 +853,17 @@ pub fn failure_text(error: &gitpoulpi_core::Error) -> String {
     error_text(error)
 }
 
+/// The status line's words for a refused push, as the terminal UI's `RemoteUi::on_push_rejected` puts
+/// them: a moved lease says to fetch, check, then decide; the rest is the refusal itself.
+pub fn rejection_line(rejection: &gitpoulpi_core::domain::PushRejection) -> String {
+    match rejection.reason {
+        gitpoulpi_core::domain::PushRejectReason::StaleLease => {
+            gitpoulpi_i18n::msg::remotes::stale_lease(&rejection.remote, &rejection.branch)
+        }
+        _ => rejection_text(rejection),
+    }
+}
+
 /// The text of a refused push.
 pub fn rejection_text(rejection: &gitpoulpi_core::domain::PushRejection) -> String {
     typed_text(&gitpoulpi_core::TypedError::PushRejected(rejection.clone()))

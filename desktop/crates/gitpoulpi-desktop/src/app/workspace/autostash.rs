@@ -91,13 +91,39 @@ impl Workspace {
     ) -> bool {
         use msg::remotes as m;
         let gitpoulpi_link::PushRejectedNotice { rejection, ticket } = notice;
-        if rejection.reason != PushRejectReason::NonFastForward {
-            if let Some(ticket) = ticket {
-                gitpoulpi_link::cancel_ticket(ticket);
-            }
+        let (remote, branch) = (rejection.remote.clone(), rejection.branch.clone());
+        // No question to wait on: the refusal is the answer (the status line already words it, from
+        // `rejection_text`), and a tracked push ends as refused with those words (the terminal UI's
+        // `report_ticket(.., Failed)`).
+        let refused = |text: String| {
+            gitpoulpi_link::report_ticket(ticket, gitpoulpi_link::StepOutcome::Failed { text });
+        };
+        // A branch with extra targets answers a refused push in the push group dialog (every remote at
+        // once, one decision each), as the terminal UI's `notices.rs` does.
+        let grouped = matches!(
+            rejection.reason,
+            PushRejectReason::NonFastForward | PushRejectReason::StaleLease
+        ) && self
+            .refs
+            .read(cx)
+            .multi_remote_targets()
+            .get(&branch)
+            .is_some_and(|states| {
+                states
+                    .iter()
+                    .any(|s| !s.missing && s.role == gitpoulpi_core::domain::TargetRole::PushTo)
+            });
+        if grouped {
+            self.open_push_group_plan(branch.clone(), window, cx);
+            let line = m::diverged_title(&remote, &branch);
+            refused(line.clone());
+            self.say(line, cx);
             return false;
         }
-        let (remote, branch) = (rejection.remote.clone(), rejection.branch.clone());
+        if rejection.reason != PushRejectReason::NonFastForward {
+            refused(crate::daemon::host::rejection_line(&rejection));
+            return false;
+        }
         let rows = vec![
             Some((
                 format!("\u{21E9} {}", m::PULL_THEN_PUSH.get()),

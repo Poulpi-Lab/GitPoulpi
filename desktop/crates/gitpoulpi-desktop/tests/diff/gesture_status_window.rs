@@ -333,3 +333,49 @@ fn ctrl_space_after_clicking_a_working_file_stages_it(cx: &mut TestAppContext) {
     commit_ops_common::press(cx, window, "ctrl-space");
     wait_until(cx, "b.txt staged", |_| staged(&repo) == ["b.txt"]);
 }
+
+/// The text of every row of the diff on show.
+fn diff_text(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Vec<String> {
+    let pane = ws.read_with(cx, |ws, _| ws.diff.clone());
+    (0..pane.read_with(cx, |p, _| p.row_count()))
+        .map(|r| {
+            pane.read_with(cx, |p, cx| {
+                p.row_pieces(r, 0, cx)
+                    .into_iter()
+                    .map(|(t, ..)| t)
+                    .collect::<String>()
+            })
+        })
+        .collect()
+}
+
+/// A click on a new untracked text file shows its lines as added, as the terminal UI does, not the
+/// "no textual changes" notice of a binary file.
+#[gpui_kit::test]
+fn a_click_on_an_untracked_text_file_shows_its_lines(cx: &mut TestAppContext) {
+    let repo = dirty();
+    std::fs::write(
+        repo.root().join("n.txt"),
+        "db_host = localhost\npassword = example\n",
+    )
+    .unwrap();
+    let (window, ws) = open_dirty(cx, &repo, 3, 0);
+    let n = row(cx, &ws, StatusSection::Unstaged, "n.txt");
+    let p = centre(cx, window, &n);
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the diff of n.txt", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.diff_is_open() && ws.diff.read(cx).title().contains("n.txt")
+        })
+    });
+    wait_until(cx, "its lines", |cx| {
+        diff_text(cx, &ws).iter().any(|l| l.contains("db_host"))
+    });
+    let text = diff_text(cx, &ws).join("\n");
+    assert!(text.contains("password = example"), "{text}");
+    assert!(!text.contains("no textual changes"), "{text}");
+    assert!(
+        !ws.read_with(cx, |ws, cx| ws.diff.read(cx).hunk_rows().is_empty()),
+        "the added lines make a hunk"
+    );
+}

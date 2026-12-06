@@ -500,8 +500,10 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         cx.stop_propagation();
         return;
     }
-    // The Radar's own letters (`r`, `o`, `p`, ...) are its keys, not the global ones.
+    // The Radar's own letters (`r`, `o`, `p`, ...) are its keys, not the global ones; the key after a
+    // `Ctrl+G` / `Ctrl+N` prefix is the prefix's, as in the terminal UI's Radar.
     if !is_command_chord(chord)
+        && cx.try_global::<PendingPrefix>().and_then(|p| p.0).is_none()
         && event
             .context_stack
             .iter()

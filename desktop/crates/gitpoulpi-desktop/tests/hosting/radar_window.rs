@@ -1268,3 +1268,21 @@ fn the_conversation_of_a_row_is_framed_between_the_radars_title_and_footer(
         "the conversation is inside the frame"
     );
 }
+
+/// `Ctrl+N` in the Radar shows the prefix's keys on the last line, in the warning colour, as the terminal
+/// UI's Radar footer does; the next key ends the prefix and the keys come back.
+/// Real gestures: the keystrokes on the window.
+#[gpui_kit::test]
+fn a_pending_key_prefix_shows_its_hint_on_the_radar_footer(cx: &mut TestAppContext) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let footer = |cx: &mut TestAppContext| view.read_with(cx, |v, cx| v.footer_text(cx));
+    assert_eq!(footer(cx), (msg::radar::HINT.get().to_string(), false));
+    press(cx, f.w.window, "ctrl-n");
+    let (text, news) = footer(cx);
+    assert!(text.starts_with("Ctrl+N"), "{text}");
+    assert!(news, "in the warning colour");
+    press(cx, f.w.window, "escape");
+    assert_eq!(footer(cx), (msg::radar::HINT.get().to_string(), false));
+}

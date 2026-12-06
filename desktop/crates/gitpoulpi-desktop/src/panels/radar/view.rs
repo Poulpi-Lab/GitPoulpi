@@ -15,7 +15,7 @@ use gitpoulpi_link::radar::model::{iso_to_unix, Heading, Item, ItemKind, Row};
 use gpui_kit::component::{input::Input, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    anchored, deferred, div, Anchor, AnyElement, Context, Div, Focusable as _,
+    anchored, deferred, div, Anchor, AnyElement, App, Context, Div, Focusable as _,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels,
     Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
@@ -1524,12 +1524,12 @@ impl Render for RadarView {
 }
 
 impl RadarView {
-    /// The last line: the message of the moment, else the keys; the Activity button at its right end.
+    /// The last line: the pending key prefix's hint (`Ctrl+N` ...), else the message of the moment, else the
+    /// keys; the Activity button at its right end.
     fn footer_line(&self, width: f32, skin: &Skin, cx: &mut Context<Self>) -> Div {
-        let (footer, footer_color) = match self.model.message.clone() {
-            Some(message) => (format!(" {message}"), skin.warning),
-            None => (format!(" {}", msg::radar::HINT.get()), skin.muted),
-        };
+        let (footer, said) = self.footer_text(cx);
+        let footer = format!(" {footer}");
+        let footer_color = if said { skin.warning } else { skin.muted };
         line()
             .child(
                 at(0.0, (width - ACTIVITY_CELLS).max(0.0))
@@ -1552,6 +1552,15 @@ impl RadarView {
                         cx,
                     )),
             )
+    }
+
+    /// What the last line says, and whether it is news (the pending prefix's hint or a message, in the
+    /// warning colour) rather than the keys.
+    pub fn footer_text(&self, cx: &App) -> (String, bool) {
+        match crate::commands::keys::pending_hint(cx).or_else(|| self.model.message.clone()) {
+            Some(message) => (message, true),
+            None => (msg::radar::HINT.get().to_string(), false),
+        }
     }
 
     /// A workspace colour name or `#rrggbb` as the chip colour of a repository; the accent when unknown.

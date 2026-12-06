@@ -99,18 +99,35 @@ pub fn commit_references(message: &str, ctx: &RefContext) -> Vec<(String, String
     out
 }
 
+/// The address a link of [`linked_markdown`] carries for `url` (what its click hands back).
+pub fn link_target(url: &str) -> String {
+    url.replace(')', "%29").replace(' ', "%20")
+}
+
 /// `text` as markdown that reads the same, with every reference that resolves a link
-/// (`[#123](https://...)`), the terminal UI's underlined tokens. `None` when nothing resolves (the text then
-/// stays in its verbatim block). Every ASCII punctuation mark is escaped and a line break is a hard break,
-/// so the message keeps its words, only the references are marked up; leading spaces stay.
+/// (`[#123](https://...)`), the terminal UI's underlined tokens, and every web address typed in it a link
+/// too (its click asks first: [`crate::commands::message_links`]). `None` when there is neither (the text
+/// then stays in its verbatim block). Every ASCII punctuation mark is escaped and a line break is a hard
+/// break, so the message keeps its words, only the links are marked up; leading spaces stay.
 pub fn linked_markdown(text: &str, ctx: &RefContext) -> Option<String> {
-    let found: Vec<_> = refs::scan_message(text, ctx)
+    // (start, end, url) in characters: the references first, then the addresses that overlap none.
+    let mut spans: Vec<(usize, usize, String)> = refs::scan_message(text, ctx)
         .into_iter()
-        .filter(|f| f.url.as_ref().is_some_and(|u| !u.is_empty()))
+        .filter_map(|f| {
+            let url = f.url.filter(|u| !u.is_empty())?;
+            Some((f.start, f.end, url))
+        })
         .collect();
-    if found.is_empty() {
+    for (start, end) in crate::commands::message_links::spans(text) {
+        if !spans.iter().any(|(s, e, _)| start < *e && *s < end) {
+            let url: String = text.chars().skip(start).take(end - start).collect();
+            spans.push((start, end, url));
+        }
+    }
+    if spans.is_empty() {
         return None;
     }
+    spans.sort_by_key(|(s, _, _)| *s);
     let chars: Vec<char> = text.chars().collect();
     // Leading spaces of a line are kept as no-break spaces; the others are plain, so a line still wraps.
     let escape = |piece: &[char], start: usize, out: &mut String| {
@@ -135,20 +152,15 @@ pub fn linked_markdown(text: &str, ctx: &RefContext) -> Option<String> {
     };
     let mut out = String::new();
     let mut at = 0;
-    for f in found {
-        if f.start < at || f.end > chars.len() {
+    for (start, end, url) in spans {
+        if start < at || end > chars.len() {
             continue;
         }
-        escape(&chars[at..f.start], at, &mut out);
+        escape(&chars[at..start], at, &mut out);
         let mut shown = String::new();
-        escape(&chars[f.start..f.end], f.start, &mut shown);
-        let url = f
-            .url
-            .unwrap_or_default()
-            .replace(')', "%29")
-            .replace(' ', "%20");
-        out.push_str(&format!("[{shown}]({url})"));
-        at = f.end;
+        escape(&chars[start..end], start, &mut shown);
+        out.push_str(&format!("[{shown}]({})", link_target(&url)));
+        at = end;
     }
     escape(&chars[at..], at, &mut out);
     Some(out)

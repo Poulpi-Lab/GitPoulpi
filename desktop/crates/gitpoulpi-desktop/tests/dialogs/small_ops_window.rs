@@ -460,6 +460,50 @@ fn open_link_in_message_asks_before_opening_and_says_when_there_is_none(
     );
 }
 
+/// A web address typed in the commit message is a link in the Commit details pane, and its click asks
+/// "Open this link?" with the address first, as the terminal UI's click does (the message is untrusted).
+/// Real clicks along the description line until the link is hit.
+///
+/// Falsified: with the addresses left out of the marked-up message, no click asks (red).
+#[gpui_kit::test]
+fn a_click_on_a_web_address_in_the_message_asks_before_opening(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let repo = repo();
+    std::fs::write(repo.root().join("l.txt"), "l\n").unwrap();
+    repo.git(&["add", "l.txt"]);
+    repo.git(&["commit", "-q", "-m", "docs: link", "-m", "https://example.com/guide"]);
+    let head = Oid::from_hex(repo.git(&["rev-parse", "HEAD"]).trim()).unwrap();
+    let (window, ws) = open(cx, &repo);
+    wait_until(cx, "the commit selected", |cx| {
+        ws.update(cx, |ws, cx| {
+            ws.log.update(cx, |l, cx| l.select_oid(head, cx));
+            ws.log.read(cx).selected_commit() == Some(head)
+        })
+    });
+    crate::gesture_common::settle(cx, window);
+    let line = crate::gesture_common::bounds(cx, window, "detail-description");
+    let mut x = line.left() + gpui_kit::px(4.0);
+    while x < line.right() && !dialog_open(cx, window) {
+        let at = gpui_kit::point(x, line.top() + gpui_kit::px(8.0));
+        crate::gesture_common::click_at(cx, window, at, Default::default());
+        x += gpui_kit::px(8.0);
+    }
+    assert!(dialog_open(cx, window), "a click on the address asked");
+    assert_eq!(
+        question_title(cx),
+        gitpoulpi_i18n::msg::link_confirm::TITLE.get()
+    );
+    let lines = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .unwrap()
+        .read_with(cx, |q, _| q.spec().lines.clone());
+    assert!(
+        lines.iter().any(|l| l == "https://example.com/guide"),
+        "{lines:?}"
+    );
+}
+
 #[gpui_kit::test]
 fn the_files_menu_row_opens_the_menu_of_the_selected_file(cx: &mut gpui_kit::TestAppContext) {
     let repo = repo();

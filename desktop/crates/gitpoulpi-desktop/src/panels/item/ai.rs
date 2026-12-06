@@ -45,6 +45,12 @@ impl ItemView {
         Ok(ReplyTemplate(request))
     }
 
+    /// "Write with AI" is offered only in the comment box of the review's Overview, as the terminal UI's
+    /// (only the review binds the help, `bind_composer_ai`): an issue's own conversation has none.
+    fn ai_offered(&self) -> bool {
+        crate::ai::enabled() && self.embedded
+    }
+
     fn ai_scope(&self) -> AiScope {
         AiScope {
             session: self.session.clone().unwrap_or_else(|| {
@@ -64,7 +70,7 @@ impl ItemView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<Entity<WriteAi>> {
-        if !crate::ai::enabled() || self.compose.is_none() {
+        if !self.ai_offered() || self.compose.is_none() {
             return None;
         }
         if let Some(panel) = &self.ai {
@@ -113,6 +119,10 @@ impl ItemView {
         if !crate::ai::enabled() {
             return self.say(msg::ai_ui::OFF.get().to_string(), cx);
         }
+        // The terminal's Alt+E does nothing where the editor has no help.
+        if !self.embedded {
+            return;
+        }
         let Some(panel) = self.ensure_ai(window, cx) else {
             return self.say(msg::md_editor::WHY_NO_COMPOSER.get().to_string(), cx);
         };
@@ -138,7 +148,7 @@ impl ItemView {
 
     /// What the palette may ask of the help (`None`: no text box with the help is open).
     pub fn composer_avail(&self, cx: &App) -> Option<ComposerAvail> {
-        if !crate::ai::enabled() || self.compose.is_none() {
+        if !self.ai_offered() || self.compose.is_none() {
             return None;
         }
         let refresh = match &self.ai {
@@ -167,15 +177,16 @@ impl ItemView {
         Some(panel.clone().into_any_element())
     }
 
-    /// The button beside the mode buttons (`Alt+E` is its key), only while AI is on.
+    /// The button beside the mode buttons (`Alt+E` is its key), only while AI is on and in the review.
     pub(super) fn ai_button(
         &self,
         skin: &crate::theme::Skin,
         cx: &mut Context<Self>,
     ) -> Option<gpui_kit::AnyElement> {
         use gpui_kit::IntoElement as _;
+        use gpui_kit::InteractiveElement as _;
         use gpui_kit::StatefulInteractiveElement as _;
-        if !crate::ai::enabled() {
+        if !self.ai_offered() {
             return None;
         }
         let open = self.ai.as_ref().is_some_and(|p| p.read(cx).is_open());
@@ -187,6 +198,7 @@ impl ItemView {
         );
         Some(
             super::render::button("item-ai", label, skin)
+                .debug_selector(|| "item-ai".into())
                 .on_click(cx.listener(|this, _, window, cx| this.toggle_ai(window, cx)))
                 .into_any_element(),
         )

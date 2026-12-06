@@ -1,4 +1,6 @@
-//! Headless tests of "Write with AI" in the conversation's comment box and of `AI: Insert Prompt Variable`,
+//! Headless tests of "Write with AI" in the conversation's comment box (the conversation as the review's
+//! Overview embeds it: an issue's own conversation has no help, as the terminal UI's) and of
+//! `AI: Insert Prompt Variable`,
 //! on the real main window against the fake host: AI off shows nothing and runs nothing, `Alt+E` opens the
 //! panel, a draft is asked off the UI thread and fills the box in one undo step with the preview showing,
 //! Escape stops a run (its answer never lands), the Recent list, the repository box and Refresh context,
@@ -126,8 +128,22 @@ type Fixture = (
     Host,
 );
 
-/// Opens the conversation of issue #10 and waits for it to load; the AI config is written first.
+/// Opens the conversation of issue #10 and waits for it to load; the AI config is written first. The view
+/// is then the one the review's Overview embeds, the only conversation whose comment box has the help.
 fn open_issue(cx: &mut TestAppContext, enabled: bool, fake: &Arc<Fake>, extra: &str) -> Fixture {
+    let fixture = open_standalone(cx, enabled, fake, extra);
+    let v = item(cx, &fixture.1);
+    v.update(cx, |v, _| v.embed());
+    fixture
+}
+
+/// The issue's own conversation, as the Refs pane opens it.
+fn open_standalone(
+    cx: &mut TestAppContext,
+    enabled: bool,
+    fake: &Arc<Fake>,
+    extra: &str,
+) -> Fixture {
     let host = Host::new();
     let repo = repo();
     configure(enabled, fake, extra);
@@ -197,6 +213,29 @@ fn row_state(
             .expect("the row")
     })
     .unwrap()
+}
+
+/// The terminal UI binds the help only in the review's comment box: an issue's own conversation has no
+/// "Write with AI" button, Alt+E opens nothing and the palette row is dimmed, even with AI on.
+///
+/// Falsified: with the help offered outside the review again, the button is drawn (red).
+#[gpui_kit::test]
+fn an_issues_own_conversation_offers_no_write_with_ai(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    let fake = Fake::new("never asked");
+    let (window, ws, _repo, host) = open_standalone(cx, true, &fake, "");
+    start_comment(cx, window, &ws, "a draft");
+    assert!(
+        !crate::gesture_common::drawn(cx, window, "item-ai"),
+        "no Write with AI button"
+    );
+    let (dim, _) = row_state(cx, window, "markdown editor: write with ai");
+    assert!(dim, "the row is dimmed");
+    key(cx, window, "alt-e");
+    assert!(item(cx, &ws).read_with(cx, |v, _| v.ai_panel().is_none()));
+    assert!(fake.calls().is_empty());
+    assert_eq!(host.saw("post"), 0);
 }
 
 #[gpui_kit::test]

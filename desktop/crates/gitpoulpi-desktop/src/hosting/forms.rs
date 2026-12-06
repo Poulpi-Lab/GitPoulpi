@@ -157,10 +157,19 @@ impl HostingUi {
         let source = self.issues_source().filter(|s| !s.project.is_empty())?;
         let all = self.profiles();
         let integration = all.iter().find(|i| i.id == source.integration)?.clone();
+        // A notes folder relative to the repository is read against it, like every other call that reaches
+        // the folder (the terminal UI's `issue_seed`): the Status choices and the note are read there.
+        let project = if integration.kind.capabilities().local_folder {
+            gitpoulpi_hosting::resolve_local_folder(self.repo_root(), &source.project)
+                .to_string_lossy()
+                .into_owned()
+        } else {
+            source.project.clone()
+        };
         Some(IssueSeed {
             integration,
             all,
-            project: source.project.clone(),
+            project,
         })
     }
 
@@ -294,9 +303,14 @@ pub fn issue_spec(seed: &IssueSeed) -> FormSpec {
     }
     FormSpec {
         title: title.to_string(),
+        // The profile's name (else its id), then the project, as the terminal UI's form.
         intro: vec![format!(
             "{} \u{2192} {}",
-            gitpoulpi_link::hosting_rows::provider_name(seed.integration.kind),
+            if seed.integration.name.trim().is_empty() {
+                seed.integration.id.as_str()
+            } else {
+                seed.integration.name.as_str()
+            },
             seed.project
         )],
         fields,

@@ -197,9 +197,35 @@ pub(crate) fn current_transport() -> KeyTransport {
 /// shadow; `Ctrl+Alt+<letter or digit>` chords are left alone.
 pub(crate) fn normalize_event(event: crossterm::event::Event) -> crossterm::event::Event {
     match event {
-        crossterm::event::Event::Key(key) => crossterm::event::Event::Key(drop_altgr(key)),
+        crossterm::event::Event::Key(key) => {
+            crossterm::event::Event::Key(upcase_shifted_letter(drop_altgr(key)))
+        }
         other => other,
     }
+}
+
+/// A Shift+letter as the capital the legacy encoding sends.
+///
+/// Under the kitty keyboard protocol a terminal may report Shift+H as
+/// `CSI 104 ; 2 u`, the lowercase code point plus Shift, where the legacy
+/// encoding (and kitty itself for a key that carries text) sends `H`. The
+/// keymap reads both as the same chord, but the handlers that match a bare
+/// `KeyCode::Char('h')` (scroll left in the diff) would take the lowercase
+/// form first and swallow the binding, and a text field would type a small
+/// letter. Ctrl chords are left alone: they have no legacy capital form.
+pub(crate) fn upcase_shifted_letter(mut key: KeyEvent) -> KeyEvent {
+    if key.modifiers.contains(KeyModifiers::SHIFT) && !key.modifiers.contains(KeyModifiers::CONTROL)
+    {
+        if let KeyCode::Char(c) = key.code {
+            if c.is_lowercase() {
+                let mut up = c.to_uppercase();
+                if let (Some(u), None) = (up.next(), up.next()) {
+                    key.code = KeyCode::Char(u);
+                }
+            }
+        }
+    }
+    key
 }
 
 /// A key typed with AltGr, as the plain character it types.
@@ -276,6 +302,25 @@ mod altgr_tests {
             super::normalize_event(Event::Paste("x".into())),
             Event::Paste(_)
         ));
+    }
+
+    #[test]
+    fn a_shifted_small_letter_reads_as_the_capital_but_a_ctrl_chord_stays() {
+        use super::upcase_shifted_letter as up;
+        let shift = KeyModifiers::SHIFT;
+        let k = up(KeyEvent::new(KeyCode::Char('h'), shift));
+        assert_eq!((k.code, k.modifiers), (KeyCode::Char('H'), shift));
+        let alt_shift = KeyModifiers::ALT | shift;
+        let k = up(KeyEvent::new(KeyCode::Char('h'), alt_shift));
+        assert_eq!((k.code, k.modifiers), (KeyCode::Char('H'), alt_shift));
+        let ctrl_shift = KeyModifiers::CONTROL | shift;
+        let k = up(KeyEvent::new(KeyCode::Char('n'), ctrl_shift));
+        assert_eq!(k.code, KeyCode::Char('n'));
+        let k = up(KeyEvent::new(KeyCode::Char('h'), KeyModifiers::NONE));
+        assert_eq!(k.code, KeyCode::Char('h'));
+        // A letter with no one-character capital is left as it came.
+        let k = up(KeyEvent::new(KeyCode::Char('\u{df}'), shift));
+        assert_eq!(k.code, KeyCode::Char('\u{df}'));
     }
 
     #[test]

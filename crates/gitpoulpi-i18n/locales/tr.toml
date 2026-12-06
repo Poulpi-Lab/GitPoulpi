@@ -11067,8 +11067,6 @@ history_no_host = "Bu depo için bir barındırıcı belirlenemiyor: bilinen bir
 history_purge_busy = "Önce önizlemenin veya uygulamanın bitmesini bekleyin"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Kuralların ihtiyaç duyduğu her araç kurulu"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Bir alt klasörü yeni bir depoya ayıklamak masaüstü uygulamasında henüz yok"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Ayrıntılar"
 # context: header button of the file History: the file's diff of the selected commit

@@ -11188,8 +11188,6 @@ history_no_host = "Pro tento repozitář nelze určit hostitele: nemá remote na
 history_purge_busy = "Nejdřív počkejte, až skončí náhled nebo provedení"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Všechny nástroje, které pravidla potřebují, jsou nainstalovány"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Vyjmutí podsložky do nového repozitáře zatím není v desktopové aplikaci k dispozici"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Podrobnosti"
 # context: header button of the file History: the file's diff of the selected commit

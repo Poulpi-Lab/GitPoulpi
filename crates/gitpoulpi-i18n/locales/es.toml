@@ -11191,8 +11191,6 @@ history_no_host = "No se puede determinar un host para este repositorio: no tien
 history_purge_busy = "Espera primero a que termine la vista previa o la aplicación"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Todas las herramientas que necesitan las reglas están instaladas"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Extraer un subdirectorio a un repositorio nuevo aún no está disponible en la aplicación de escritorio"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Detalles"
 # context: header button of the file History: the file's diff of the selected commit

@@ -11066,8 +11066,6 @@ history_no_host = "Для цього репозиторію не вдаєтьс�
 history_purge_busy = "Спершу дочекайтеся завершення попереднього перегляду або застосування"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Усі потрібні правилам інструменти встановлено"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Виокремлення підпапки в новий репозиторій у настільному застосунку поки що недоступне"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Деталі"
 # context: header button of the file History: the file's diff of the selected commit

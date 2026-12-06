@@ -43,6 +43,11 @@ impl ReviewView {
     }
 
     /// The summary editor's mode (tests).
+    /// The note on the box's bar (why Split did nothing), if any.
+    pub fn summary_note(&self) -> Option<&str> {
+        self.finish_note.as_deref()
+    }
+
     pub fn summary_mode(&self) -> SummaryMode {
         self.finish_mode
     }
@@ -64,6 +69,15 @@ impl ReviewView {
     }
 
     pub(super) fn set_summary_mode(&mut self, mode: SummaryMode, cx: &mut Context<Self>) {
+        self.finish_note = None;
+        if mode == SummaryMode::Split && !self.finish_split_fits.get() {
+            self.finish_note = Some(
+                gitpoulpi_i18n::msg::md_editor::SPLIT_NEEDS_WIDTH
+                    .get()
+                    .to_string(),
+            );
+            return cx.notify();
+        }
         self.finish_mode = if self.finish_mode == mode && mode != SummaryMode::Write {
             SummaryMode::Write
         } else {
@@ -133,6 +147,9 @@ impl ReviewView {
         let finishing = compose == Compose::Finish;
         let pending = self.draft.comments.len() as u64;
         let mode = self.finish_mode;
+        let width = (f32::from(window.viewport_size().width) - 40.0).clamp(360.0, 700.0);
+        let split_fits = width >= SPLIT_MIN_WIDTH;
+        self.finish_split_fits.set(split_fits);
         // The lit mode is on the accent, without a mark (the terminal's `MdEditor` tabs).
         let mode_button = |id: &'static str, label: &str, m: SummaryMode| {
             crate::panels::item::render::lit_button(id, label.to_string(), mode == m, skin)
@@ -166,11 +183,23 @@ impl ReviewView {
                     gitpoulpi_i18n::msg::md_editor::MODE_SPLIT.get(),
                     SummaryMode::Split,
                 )
+                // Too narrow for Split: greyed, as the terminal's disabled button.
+                .when(!split_fits, |d| d.opacity(0.45))
                 .on_click(
                     cx.listener(|this, _, _, cx| this.set_summary_mode(SummaryMode::Split, cx)),
                 ),
             )
-            .child(div().flex_1())
+            .child(
+                div()
+                    .debug_selector(|| "rv-finish-note".to_string())
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .pl(zpx(4.0))
+                    .text_xs()
+                    .text_color(skin.warning)
+                    .children(self.finish_note.clone()),
+            )
             .children(self.write_button(skin, cx));
         let text = self.composer_text(cx);
         let preview = || {
@@ -379,7 +408,6 @@ impl ReviewView {
             );
         // What the box is for (the comment box's title, what it is about, where the text goes).
         let (title, about, note) = self.box_words(&compose);
-        let width = (f32::from(window.viewport_size().width) - 40.0).clamp(360.0, 700.0);
         let dialog = v_flex()
             .id("rv-finish-dialog")
             .debug_selector(move || {
@@ -495,18 +523,47 @@ impl ReviewView {
 
 impl ReviewView {
     /// The box's title, what it is about and where its text goes (the terminal's `ComposeBox::new` words).
+    /// The open box's title and what it is about (`src/a.rs:12`), for tests.
+    pub fn compose_words(&self) -> Option<(String, String)> {
+        let compose = self.compose.as_ref()?;
+        let (title, about, _) = self.box_words(compose);
+        Some((title, about))
+    }
+
     fn box_words(&self, compose: &Compose) -> (String, String, String) {
         let pending = msg::GOES_TO_PENDING.get().to_string();
         let at_once = msg::POSTS_AT_ONCE.get().to_string();
         match compose {
+            // `src/a.rs:12` (or `:10-12`): what the text is about, as the terminal's box says it.
             Compose::Line { path, anchor } => (
                 msg::COMPOSE_TITLE_LINE.get().to_string(),
-                format!("{path}  {}", super::render::anchor_label(anchor)),
+                match anchor.start_line {
+                    Some(s) if s != anchor.line => format!("{path}:{s}-{}", anchor.line),
+                    _ => format!("{path}:{}", anchor.line),
+                },
                 pending,
             ),
-            Compose::EditPending(_) | Compose::EditSuggestion(_) => (
+            Compose::EditPending(ix) => (
                 msg::COMPOSE_TITLE_EDIT.get().to_string(),
-                String::new(),
+                self.draft
+                    .comments
+                    .get(*ix)
+                    .map(|c| format!("{}:{}", c.path, c.line))
+                    .unwrap_or_default(),
+                pending,
+            ),
+            Compose::EditSuggestion(ix) => (
+                gitpoulpi_i18n::msg::review_ai::COMPOSE_TITLE_SUGGESTION
+                    .get()
+                    .to_string(),
+                self.ai
+                    .items
+                    .get(*ix)
+                    .map(|i| match i.place {
+                        Some(p) => format!("{}:{}", i.path, p.line),
+                        None => i.path.clone(),
+                    })
+                    .unwrap_or_default(),
                 pending,
             ),
             Compose::DraftText => (
@@ -536,6 +593,10 @@ impl ReviewView {
         }
     }
 }
+
+/// Narrower than this (the box's width), Split does not fit: the terminal's `SPLIT_MIN_WIDTH` of 100
+/// columns, at the width of a cell.
+const SPLIT_MIN_WIDTH: f32 = 840.0;
 
 fn px_f(v: f32) -> gpui_kit::Pixels {
     gpui_kit::px(v)

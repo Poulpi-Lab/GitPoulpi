@@ -484,15 +484,6 @@ impl ReviewView {
     }
 }
 
-/// `line 12`, `lines 10-12` of the side a comment goes on.
-pub(super) fn anchor_label(a: &crate::panels::diff::review::Anchor) -> String {
-    let range = match a.start_line {
-        Some(s) if s != a.line => format!("{s}-{}", a.line),
-        _ => a.line.to_string(),
-    };
-    msg::pending_head(&range)
-}
-
 pub(super) fn verdict_label(event: ReviewEvent) -> &'static str {
     match event {
         ReviewEvent::Comment => msg::EVENT_COMMENT.get(),

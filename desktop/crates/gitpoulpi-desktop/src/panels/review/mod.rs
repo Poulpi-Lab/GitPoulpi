@@ -278,6 +278,10 @@ pub struct ReviewView {
     message: Option<String>,
     /// The Finish review box: its summary editor's mode, its verdict list open, the host's refusal.
     finish_mode: SummaryMode,
+    /// The box is wide enough for Split (the terminal's `MdEditor` needs 100 columns; its boxes are 84
+    /// wide), as it was last drawn; and the bar's note when Split was refused.
+    finish_split_fits: std::cell::Cell<bool>,
+    finish_note: Option<String>,
     verdict_open: bool,
     finish_error: Option<String>,
     focus: FocusHandle,
@@ -450,6 +454,8 @@ impl ReviewView {
             conversation,
             message: None,
             finish_mode: SummaryMode::Write,
+            finish_split_fits: std::cell::Cell::new(false),
+            finish_note: None,
             verdict_open: false,
             finish_error: None,
             focus: cx.focus_handle(),

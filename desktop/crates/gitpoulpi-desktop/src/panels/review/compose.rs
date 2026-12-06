@@ -31,6 +31,7 @@ impl ReviewView {
     ) {
         self.compose = Some(mode);
         self.compose_initial = text.to_string();
+        self.finish_note = None;
         self.dismiss_write(cx);
         self.set_composer_text(text, window, cx);
         self.focus_composer(window, cx);

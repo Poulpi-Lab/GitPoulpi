@@ -142,6 +142,48 @@ impl SettingsView {
                     .into_any_element(),
             );
         }
+        if key.starts_with(rows::MARKUP_KEY) {
+            // The terminal UI's control: the accent text a press acts on, its help under it.
+            let (me, k) = (me.clone(), key.to_string());
+            return Some(
+                line()
+                    .child(
+                        v_flex()
+                            .gap(zpx(2.0))
+                            // In a row of its own, the label is as wide as its words (the terminal lights
+                            // only those).
+                            .child(
+                                h_flex().child(
+                                    div()
+                                        .id(("int-markup", ix))
+                                        .debug_selector(|| "int-markup".into())
+                                        .text_color(skin.accent)
+                                        .cursor_pointer()
+                                        .when(selected, |d| {
+                                            d.bg(skin.selection)
+                                                .text_color(skin.text)
+                                                .font_weight(gpui_kit::FontWeight::BOLD)
+                                        })
+                                        .child(SharedString::from(row.label.clone()))
+                                        .on_click(move |_, window, cx| {
+                                            let _ = me.update(cx, |v, cx| {
+                                                v.select_row(ix, cx);
+                                                v.integration_press_key(
+                                                    &k,
+                                                    rows::MARKUP,
+                                                    window,
+                                                    cx,
+                                                );
+                                            });
+                                        }),
+                                ),
+                            )
+                            .children(row.help.clone().map(|h| muted_text(h, skin, geo))),
+                    )
+                    .pb(zpx(6.0))
+                    .into_any_element(),
+            );
+        }
         if key.starts_with(rows::SSH_JOB_KEY) {
             return Some(
                 line()

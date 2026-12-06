@@ -240,3 +240,65 @@ fn a_profile_that_is_not_connected_has_no_row(cx: &mut TestAppContext) {
     assert!(!drawn(cx, window, "int-check-git-https"));
     let _ = VisualTestContext::from_window(window, cx);
 }
+
+/// A connected Redmine profile has the terminal UI's "Text format of the server: <format>" row under its
+/// account card (`integrations_page/redmine.rs`), with its help; a click swaps Textile and Markdown and
+/// the file holds it at once, Enter on the row swaps it back. A code host has no such row.
+///
+/// Falsified: without the row in `rows::items` there is no `int-markup` to click; without the press
+/// handling the file keeps Textile.
+#[gpui_kit::test]
+fn a_redmine_profile_switches_its_text_format_from_its_row(cx: &mut TestAppContext) {
+    use gitpoulpi_config::RedmineMarkup;
+    use gitpoulpi_i18n::msg::redmine_settings as rmsg;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let redmine = profile(
+        "rm1",
+        IntegrationKind::Redmine,
+        "https://redmine.example.com",
+        true,
+        false,
+    );
+    let (window, paths, _dir, _repo) = open(cx, vec![github("gh1", true, false), redmine]);
+    // A code host: no format row.
+    assert!(!keys(cx, window)
+        .iter()
+        .any(|k| k.starts_with("@redmine-markup:")));
+    // The Redmine product, picked with a click in the left list.
+    let n = integrations::rows::kinds()
+        .iter()
+        .position(|k| *k == IntegrationKind::Redmine)
+        .unwrap();
+    click(cx, window, &format!("set-kind-{n}"));
+    let k = keys(cx, window);
+    let at = |prefix: &str| k.iter().position(|x| x.starts_with(prefix)).unwrap();
+    assert!(at("@integration:rm1") < at("@redmine-markup:rm1"), "{k:?}");
+    assert_eq!(
+        config(&paths).integrations[1].markup,
+        RedmineMarkup::Textile
+    );
+    assert_eq!(
+        label_of(cx, window, "@redmine-markup:rm1").as_deref(),
+        Some(rmsg::markup_row("Textile").as_str())
+    );
+    let (card, row) = (
+        bounds(cx, window, "int-card"),
+        bounds(cx, window, "int-markup"),
+    );
+    assert!(card.bottom() <= row.top() + px(1.0), "under the card");
+    click(cx, window, "int-markup");
+    assert_eq!(
+        config(&paths).integrations[1].markup,
+        RedmineMarkup::Markdown
+    );
+    assert_eq!(
+        label_of(cx, window, "@redmine-markup:rm1").as_deref(),
+        Some(rmsg::markup_row("Markdown").as_str())
+    );
+    // The click put the keyboard on the row: Enter swaps it back.
+    press(cx, window, "enter");
+    assert_eq!(
+        config(&paths).integrations[1].markup,
+        RedmineMarkup::Textile
+    );
+}

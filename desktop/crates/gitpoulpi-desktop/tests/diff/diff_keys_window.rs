@@ -7,7 +7,7 @@ use crate::commit_ops_common::*;
 use crate::diff_toggles_window::{all_text, frames, open_diff, repo};
 use gitpoulpi_desktop::panels::diff::DiffPane;
 use gitpoulpi_i18n::msg;
-use gpui_kit::{AnyWindowHandle, Entity, TestAppContext};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 
 fn staged(root: &std::path::Path) -> String {
     let out = std::process::Command::new("git")
@@ -134,7 +134,17 @@ fn every_diff_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
                     .ok_or("no editor".into())
             })]
         }),
-        ("escape", vec![]),
+        // Back from the editor the cursor starts over at the diff's top row, as the terminal UI's.
+        ("escape", {
+            let p = pane.clone();
+            vec![Box::new(move |cx| {
+                let row = p.read_with(cx, |p, _| p.cursor_row());
+                (row == 0)
+                    .then_some(())
+                    .ok_or(format!("the cursor is on row {row}, not the top"))
+            })]
+        }),
+        ("down-to-the-change", vec![]),
         // Stage the cursor's line, then the hunk.
         ("enter", vec![said_start(&ws, "staging 1 line of hunk 0")]),
         ("space", {
@@ -169,4 +179,40 @@ fn every_diff_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
             }
         }
     }
+}
+
+/// A working-tree diff opened from its Status row leaves the Status pane focused in the terminal UI: the diff
+/// takes only its own keys, the others are the Status pane's (`a` views all files, `c` goes to the message).
+#[gpui_kit::test]
+fn a_key_the_diff_does_not_hold_is_the_status_panes(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws, _pane) = open_diff(cx, &repo, "notes.txt");
+    let pane_ctx = |cx: &mut TestAppContext| {
+        cx.update_window(window, |_, w, cx| {
+            gitpoulpi_desktop::commands::context::window_state(w, cx).pane
+        })
+        .unwrap()
+    };
+    assert_eq!(pane_ctx(cx), gitpoulpi_app::keymap::Ctx::Diff);
+    let all = |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.right.read(cx).view_all_on());
+    assert!(!all(cx));
+    key(cx, window, "a");
+    assert!(all(cx), "`a` views all files");
+    assert!(
+        ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "the diff stays"
+    );
+    key(cx, window, "a");
+    assert!(!all(cx), "and back");
+    key(cx, window, "c");
+    let in_message = cx
+        .update_window(window, |_, w, cx| {
+            ws.read(cx).right.read(cx).composer_focused(w, cx)
+        })
+        .unwrap();
+    assert!(in_message, "`c` goes to the commit message");
+    assert!(
+        ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "the diff stays"
+    );
 }

@@ -431,6 +431,9 @@ impl TextHost for EditorPanel {
             .as_ref()
             .map_or((&[], None), |f| (&f.matches, f.current))
     }
+    fn occurrences(&self, line: usize) -> Vec<Range<usize>> {
+        self.occurrences_in(line)
+    }
     fn line_numbers(&self) -> bool {
         self.line_numbers
     }

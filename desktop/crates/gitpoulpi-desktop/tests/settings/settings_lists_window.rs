@@ -164,6 +164,26 @@ fn the_list_pages_edit_and_write_their_arrays(cx: &mut TestAppContext) {
     press(cx, window, "right enter");
     assert_eq!(config(&paths).profiles.len(), 2, "the answer removes it");
 
+    // ---- The list keys themselves (`preferences.list_*`), as the terminal UI's: Insert adds, Ctrl+D
+    // duplicates, Alt+Down moves down, Delete removes an untouched item at once.
+    on_view(cx, window, |v, _, cx| v.focus_list_line(cx));
+    press(cx, window, "insert");
+    assert_eq!(config(&paths).profiles.len(), 3, "Insert");
+    press(cx, window, "ctrl-d");
+    assert_eq!(config(&paths).profiles.len(), 4, "Ctrl+D");
+    let before = order(&paths);
+    press(cx, window, "alt-up");
+    press(cx, window, "alt-down");
+    assert_eq!(order(&paths), before, "Alt+Up then Alt+Down");
+    press(cx, window, "delete");
+    if cx
+        .update_window(window, |_, w, cx| w.has_active_dialog(cx))
+        .unwrap()
+    {
+        press(cx, window, "right enter");
+    }
+    assert_eq!(config(&paths).profiles.len(), 3, "Delete");
+
     // ---- The active profile choice writes the id, not the label.
     let active_key = "general.active_profile".to_string();
     on_view(cx, window, |v, w, cx| {

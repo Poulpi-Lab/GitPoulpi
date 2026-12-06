@@ -28,6 +28,9 @@ pub enum InsightOp {
     /// Copy the cursor line.
     Copy,
     LastRow,
+    /// Enter: the cursor line's commit in the Log; nothing (and nothing said) on lines not committed yet,
+    /// where the card's and the palette's Show in Log say why.
+    OpenCommit,
 }
 
 /// A command of the image view.
@@ -60,6 +63,9 @@ pub fn for_action(action: Action) -> Option<ViewOp> {
     use Action as A;
     if let Some(a) = HistoryAction::ALL.into_iter().find(|a| a.bind() == action) {
         return Some(ViewOp::History(a));
+    }
+    if action == A::FileInsightOpenCommit {
+        return Some(ViewOp::Insight(InsightOp::OpenCommit));
     }
     if let Some(b) = BlameOp::ALL.into_iter().find(|b| b.action() == action) {
         return Some(ViewOp::Blame(b));

@@ -63,6 +63,9 @@ pub struct EncodingMenu {
     combo: Combo,
     scroll: ScrollHandle,
     focus: FocusHandle,
+    /// Where the list starts in the window (under its button): the list takes the height free below it,
+    /// as the terminal UI's combobox does, rather than a fixed number of rows.
+    top: Option<Pixels>,
 }
 
 impl EventEmitter<EncodingEvent> for EncodingMenu {}
@@ -76,6 +79,7 @@ impl EncodingMenu {
             combo,
             scroll,
             focus: cx.focus_handle(),
+            top: None,
         }
     }
 
@@ -162,9 +166,19 @@ impl Focusable for EncodingMenu {
 }
 
 impl Render for EncodingMenu {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let (hover, sel) = (skin.hover, skin.selection);
+        // As tall as the list wants, capped by the room below the button (the search line, the frame and
+        // the window margin off): every encoding shows when the window has the room.
+        let list_h = self.top.map_or(zpx(336.0), |top| {
+            let search = if self.combo.searchable() {
+                zpx(24.0)
+            } else {
+                gpui_kit::px(0.0)
+            };
+            (window.viewport_size().height - top - search - zpx(10.0)).max(zpx(72.0))
+        });
         let shown = self.combo.shown();
         let cursor = self.combo.cursor;
         let me = cx.entity().downgrade();
@@ -239,7 +253,7 @@ impl Render for EncodingMenu {
                 div()
                     .id("encoding-list")
                     .debug_selector(|| "encoding-list".into())
-                    .max_h(zpx(336.0))
+                    .max_h(list_h)
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
                     .flex()
@@ -275,7 +289,12 @@ impl Workspace {
         }
         let current = self.diff.read(cx).encoding();
         let back_to = window.focused(cx);
-        let view = cx.new(|cx| EncodingMenu::new(current, cx));
+        let at = self.encoding_anchor.get();
+        let view = cx.new(|cx| {
+            let mut menu = EncodingMenu::new(current, cx);
+            menu.top = Some(at.origin.y + at.size.height);
+            menu
+        });
         let sub = cx.subscribe_in(
             &view,
             window,
@@ -297,7 +316,7 @@ impl Workspace {
         // The button was painted last frame: the list hangs from where it was.
         self.encoding_menu = Some(OpenEncoding {
             view,
-            at: self.encoding_anchor.get(),
+            at,
             back_to,
             _sub: sub,
         });

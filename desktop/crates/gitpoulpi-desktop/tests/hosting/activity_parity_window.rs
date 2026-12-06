@@ -481,3 +481,26 @@ fn the_background_refreshes_are_not_listed_by_default(cx: &mut TestAppContext) {
         "no background refresh is listed: {titles:?}"
     );
 }
+
+/// Left and Right scroll the Git operations list sideways (`activity_log.scroll_left` / `scroll_right`),
+/// as in the terminal UI; Left stops at the start.
+#[gpui_kit::test]
+fn left_and_right_scroll_the_activity_log_sideways(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    run(cx, window, "nav_prefix.activity_log");
+    let view = activity_view(cx);
+    cx.run_until_parked();
+    let h = |cx: &mut TestAppContext| view.read_with(cx, |v, _| v.hscroll);
+    assert_eq!(h(cx), 0.0);
+    press(cx, window, "right");
+    let one = h(cx);
+    assert!(one > 0.0, "Right scrolls");
+    press(cx, window, "right");
+    assert!(h(cx) > one);
+    press(cx, window, "left");
+    assert_eq!(h(cx), one);
+    press(cx, window, "left");
+    press(cx, window, "left");
+    assert_eq!(h(cx), 0.0, "Left stops at the start");
+}

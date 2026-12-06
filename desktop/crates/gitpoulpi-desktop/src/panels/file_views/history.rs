@@ -53,6 +53,8 @@ pub struct HistoryPanel {
     pub(super) _subs: Vec<Subscription>,
     /// The window's Log: where the authors' pictures come from.
     pub(super) log: Entity<crate::panels::log::LogPanel>,
+    /// Whether the title was last painted dimmed (the keyboard elsewhere), for tests.
+    pub(super) title_dimmed: Cell<bool>,
 }
 
 impl EventEmitter<ViewEvent> for HistoryPanel {}
@@ -97,6 +99,7 @@ impl HistoryPanel {
             // An answered avatar lookup repaints the Log; the list repaints with it.
             _subs: vec![cx.observe(&log, |_, _, cx| cx.notify())],
             log,
+            title_dimmed: Cell::new(false),
         };
         this.pump(cx);
         this
@@ -142,6 +145,12 @@ impl HistoryPanel {
     }
 
     /// The pane that has the keyboard: the list, or the right side.
+    /// Whether the list's title was last painted dimmed, as the terminal UI's border title is while the
+    /// keyboard is on the right half.
+    pub fn title_dimmed(&self) -> bool {
+        self.title_dimmed.get()
+    }
+
     pub fn list_focused(&self, window: &Window, cx: &gpui_kit::App) -> bool {
         self.focus.contains_focused(window, cx)
     }
@@ -645,7 +654,7 @@ impl Render for HistoryPanel {
                             } else {
                                 skin.border
                             })
-                            .child(self.header(&skin, cx))
+                            .child(self.header(&skin, self.focus.contains_focused(window, cx), cx))
                             .child(div().flex_1().min_h_0().w_full().child(left)),
                     )
                     .child(

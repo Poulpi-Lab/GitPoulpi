@@ -212,8 +212,17 @@ fn the_unstaged_diff_of_a_picture_shows_the_index_and_the_disk_side_by_side(
     press(cx, window, "m");
     assert!(!panel.read_with(cx, |p, _| p.is_split()));
     assert_eq!(panel.read_with(cx, |p, _| p.shown_inline_side()), 1);
+    // Inline, one viewport serves both sides in the after's units (the terminal UI's `synced`): the 4x4
+    // before flipped in at the 8x6 after's 1:1 is drawn at the same size, 200%.
+    press(cx, window, "1");
+    paint(cx, window);
+    let pct = |cx: &mut TestAppContext| panel.read_with(cx, |p, _| p.zoom_text());
+    assert_eq!(pct(cx), "100%");
     press(cx, window, "tab");
     assert_eq!(panel.read_with(cx, |p, _| p.shown_inline_side()), 0);
+    paint(cx, window);
+    assert_eq!(pct(cx), "200%");
+    press(cx, window, "0");
     // The palette's Split row sets the layout while the view is open.
     run(cx, window, "palette.diff_mode_split");
     assert!(panel.read_with(cx, |p, _| p.is_split()));

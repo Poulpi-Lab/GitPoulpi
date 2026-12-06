@@ -192,6 +192,10 @@ pub trait TextHost: EntityInputHandler {
     fn matches(&self) -> (&[Range<usize>], Option<usize>) {
         (&[], None)
     }
+    /// Byte ranges of `line` that repeat the selected text (the terminal UI's occurrence tint).
+    fn occurrences(&self, _line: usize) -> Vec<Range<usize>> {
+        Vec::new()
+    }
     /// Show line numbers.
     fn line_numbers(&self) -> bool {
         true
@@ -239,6 +243,7 @@ fn line_text(
     marked: Option<&Range<usize>>,
     finds: &[Range<usize>],
     current: Option<usize>,
+    occ: &[Range<usize>],
     skin: &Skin,
     base_bg: Hsla,
 ) -> StyledText {
@@ -275,6 +280,9 @@ fn line_text(
                 bg: None,
             },
         };
+        if occ.iter().any(|r| r.start <= abs && abs < r.end) {
+            look.bg = Some(skin.warning.opacity(0.22));
+        }
         if let Some(ix) = finds.iter().position(|r| r.start <= abs && abs < r.end) {
             look.bg = Some(if current == Some(ix) {
                 skin.accent.opacity(0.55)
@@ -430,6 +438,7 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
         });
         let tint = h.line_tint(line, &skin);
         let runs = h.line_runs(line);
+        let occ = h.occurrences(line);
         let text = line_text(
             h.doc(),
             line,
@@ -440,6 +449,7 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
             marked.as_ref(),
             &finds,
             current,
+            &occ,
             &skin,
             tint.unwrap_or(skin.input_bg),
         );

@@ -236,7 +236,15 @@ pub(super) fn message(skin: &Skin, text: String) -> AnyElement {
 }
 
 impl HistoryPanel {
-    pub(super) fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
+    /// `focused`: the list has the keyboard. As the terminal UI's border title, which takes the border's
+    /// colour, the title dims when the keyboard is on the diff.
+    pub(super) fn header(
+        &self,
+        skin: &Skin,
+        focused: bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        self.title_dimmed.set(!focused);
         let path = self.model.path.display().to_string();
         let title = if self.model.is_range() {
             let (lo, hi) = self.model.range();
@@ -258,7 +266,9 @@ impl HistoryPanel {
             .border_color(skin.border)
             .child(
                 div()
+                    .debug_selector(|| "history-title-text".to_string())
                     .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(if focused { skin.text } else { skin.muted })
                     .truncate()
                     .min_w_0()
                     .child(title),

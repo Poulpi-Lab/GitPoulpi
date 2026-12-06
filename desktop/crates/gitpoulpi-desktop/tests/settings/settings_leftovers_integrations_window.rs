@@ -329,3 +329,50 @@ fn the_radar_namespaces_row_is_a_several_line_area(cx: &mut TestAppContext) {
         vec!["alpha", "betagamma", "delta"]
     );
 }
+
+/// The page's keys one by one, as the terminal UI's (`integrations.*`): on a profile `o` opens its token
+/// page, `e` its form, `d` asks first, `a` opens an empty form; on a product with no profile `o` opens the
+/// product's token page from its empty form, and `e` and `d` do nothing.
+#[gpui_kit::test]
+fn every_integrations_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
+    use crate::commit_ops_common::dialog_open;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _paths, _dir, _repo) = open(cx);
+    let form_open = |cx: &mut TestAppContext| cx.update(|cx| form_dialog::current(cx)).is_some();
+    let message = |cx: &mut TestAppContext| {
+        on_view(cx, window, |v, _, _| v.message().map(|m| m.text.clone()))
+    };
+    // On the focus profile (gh1).
+    press(cx, window, "o");
+    let url = cx.opened_url().expect("o opened the token page");
+    assert!(url.starts_with("https://github.com/"), "{url}");
+    press(cx, window, "e");
+    assert!(form_open(cx), "e opens the profile's form");
+    press(cx, window, "escape");
+    assert!(!form_open(cx));
+    press(cx, window, "d");
+    assert!(dialog_open(cx, window), "d asks before removing");
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+    press(cx, window, "a");
+    assert!(form_open(cx), "a opens an empty form");
+    press(cx, window, "escape");
+    assert!(!form_open(cx));
+    // A product with no profile.
+    on_view(cx, window, |v, _, cx| {
+        v.select_kind(IntegrationKind::Gitlab, cx)
+    });
+    let before = message(cx);
+    let sel = on_view(cx, window, |v, _, _| v.selected_profile());
+    assert_eq!(sel, None, "no GitLab profile");
+    assert!(!form_open(cx) && !dialog_open(cx, window), "before e");
+    press(cx, window, "e");
+    assert!(!form_open(cx) && !dialog_open(cx, window), "e");
+    press(cx, window, "d");
+    assert!(!form_open(cx) && !dialog_open(cx, window));
+    assert_eq!(message(cx), before, "e and d say nothing without a profile");
+    // `o` opens the product's token page from its empty form (GitLab: gitlab.com).
+    press(cx, window, "o");
+    let url = cx.opened_url().expect("o opened the token page");
+    assert!(url.starts_with("https://gitlab.com/"), "{url}");
+}

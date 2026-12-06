@@ -8,7 +8,7 @@ use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::history_model::{Pane, ViewMode};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
-use gpui_kit::{Entity, TestAppContext};
+use gpui_kit::{AppContext as _, Entity, TestAppContext};
 
 fn repo() -> FixtureRepo {
     isolate_process_env();
@@ -79,6 +79,23 @@ fn every_history_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
                 .ok_or(format!("pane {got:?}, want {want:?}"))
         })
     };
+    // The list's title takes the border's colour, as the terminal UI's border title: dim while the keyboard
+    // is on the diff.
+    let dimmed = |want: bool| -> Check {
+        let h = history.clone();
+        Box::new(move |cx| {
+            cx.update_window(window, |_, w, cx| {
+                w.refresh();
+                w.draw(cx).clear(cx);
+            })
+            .ok();
+            cx.run_until_parked();
+            let got = h.read_with(cx, |h, _| h.title_dimmed());
+            (got == want)
+                .then_some(())
+                .ok_or(format!("title dimmed {got}, want {want}"))
+        })
+    };
     let width = |pct: u64| said(msg::history_view::split_width(pct));
     let steps: Vec<(&'static str, Check)> = vec![
         ("down", ok()),
@@ -125,7 +142,9 @@ fn every_history_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
         // Cancelled, the terminal UI says so.
         ("escape", said(msg::input::CANCELED.get().into())),
         ("tab", pane(Pane::Diff)),
+        ("", dimmed(true)),
         ("tab", pane(Pane::List)),
+        ("", dimmed(false)),
         ("alt-right", width(45)),
         ("alt-left", width(40)),
         ("alt-left", width(35)),
@@ -138,6 +157,78 @@ fn every_history_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
                 (closed && on == Some(oldest))
                     .then_some(())
                     .ok_or(format!("history closed {closed}, Log on {on:?}"))
+            })
+        }),
+    ];
+    for (i, (k, check)) in steps.iter().enumerate() {
+        if !k.is_empty() {
+            press(cx, window, k);
+        }
+        cx.run_until_parked();
+        if let Err(why) = check(cx) {
+            panic!("step {i} `{k}`: {why}");
+        }
+    }
+}
+
+/// The File View keys the terminal UI's History list falls through to (after its own, before the
+/// window's): `Shift+G` the last row, `Ctrl+C` copies the diff's line, `e` edits the file, `q` closes
+/// the History and the diff under it instead of quitting.
+#[gpui_kit::test]
+fn the_file_view_keys_reach_the_history_list(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 4);
+    select(cx, &ws, oid_of_head(&repo));
+    ws.update(cx, |ws, cx| {
+        ws.right
+            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
+    });
+    run(cx, window, "palette.history");
+    wait_until(cx, "the history", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.history_view()
+                .is_some_and(|h| h.read(cx).model().entries.len() == 3)
+        })
+    });
+    let history: Entity<HistoryPanel> = ws
+        .read_with(cx, |ws, _| ws.history_view().cloned())
+        .unwrap();
+    let w = ws.clone();
+    let editor = move |want: bool| -> Check {
+        let ws = w.clone();
+        Box::new(move |cx| {
+            let got = ws.read_with(cx, |ws, _| ws.editor_view().is_some());
+            (got == want)
+                .then_some(())
+                .ok_or(format!("editor open {got}, want {want}"))
+        })
+    };
+    let steps: Vec<(&'static str, Check)> = vec![
+        ("shift-g", {
+            let h = history.clone();
+            Box::new(move |cx| {
+                let at = h.read_with(cx, |h, _| h.model().cursor);
+                (at == 2).then_some(()).ok_or(format!("cursor on {at}"))
+            })
+        }),
+        ("ctrl-c", {
+            let ws = ws.clone();
+            Box::new(move |cx| {
+                let got = notice(cx, &ws);
+                (got == msg::diff_view::NO_TEXT_ROW.get())
+                    .then_some(())
+                    .ok_or(format!("said {got:?}"))
+            })
+        }),
+        ("e", editor(true)),
+        ("escape", editor(false)),
+        ("q", {
+            let ws = ws.clone();
+            Box::new(move |cx| {
+                let (open, diff) = ws.read_with(cx, |ws, _| (ws.view_open(), ws.diff_is_open()));
+                (!open && !diff)
+                    .then_some(())
+                    .ok_or(format!("view open {open}, diff open {diff}"))
             })
         }),
     ];

@@ -119,6 +119,14 @@ fn the_encoding_list_hangs_under_its_button_and_a_click_on_the_button_toggles_it
         gitpoulpi_i18n::msg::diff_view::ENC_AUTO_DETECT.get()
     );
     assert_eq!(menu.read_with(cx, |m, _| m.highlighted()), 0);
+    // As tall as the room below allows, as the terminal's combobox: every encoding shows, none scrolled off.
+    let rows = menu.read_with(cx, |m, _| m.labels().len());
+    let last = bounds(cx, window, &format!("encoding-row-{}", rows - 1));
+    let shown = bounds(cx, window, "encoding-list");
+    assert!(
+        last.bottom() <= shown.bottom() + px(1.0),
+        "the last of {rows} rows {last:?} is cut by the list {shown:?}"
+    );
     // Typing narrows it (real keys), Backspace widens it again.
     press(cx, window, "w");
     assert_eq!(menu.read_with(cx, |m, _| m.query().to_string()), "w");

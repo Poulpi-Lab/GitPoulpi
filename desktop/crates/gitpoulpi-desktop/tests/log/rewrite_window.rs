@@ -154,6 +154,60 @@ fn an_invalid_recipe_is_refused_in_the_workbench_and_sends_nothing(cx: &mut Test
     assert!(view(cx, &ws).read_with(cx, |v, _| !v.busy()));
 }
 
+/// The workbench keys the other tests do not press, one by one as the terminal UI's (`rewrite.*`): Insert
+/// opens the Add menu, Alt+Down moves the rule down, Delete deletes it, Alt+Right / Alt+Left step the
+/// preview tabs, F7 analyses (the Size tab), Alt+S asks for a name first, F2 puts the keys in the name.
+#[gpui_kit::test]
+fn the_other_workbench_keys_do_what_the_terminal_ui_does(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::history::rewrite::Tab;
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    let v = view(cx, &ws);
+    press(cx, window, "insert");
+    assert!(v.read_with(cx, |v, _| v.add_menu_open()), "Insert");
+    press(cx, window, "enter");
+    press(cx, window, "insert");
+    press(cx, window, "down");
+    press(cx, window, "enter");
+    assert_eq!(rule_count(cx, &ws), 2);
+    let kinds = |cx: &mut TestAppContext| {
+        v.read_with(cx, |v, _| {
+            v.recipe()
+                .rules
+                .iter()
+                .map(|r| format!("{:?}", r.kind).chars().take(8).collect::<String>())
+                .collect::<Vec<_>>()
+        })
+    };
+    let first = kinds(cx);
+    press(cx, window, "up");
+    press(cx, window, "alt-down");
+    assert_eq!(kinds(cx), [first[1].clone(), first[0].clone()], "Alt+Down");
+    press(cx, window, "delete");
+    assert_eq!(rule_count(cx, &ws), 1, "Delete");
+    let tab = |cx: &mut TestAppContext| v.read_with(cx, |v, _| v.tab());
+    let start = tab(cx);
+    press(cx, window, "alt-right");
+    assert_ne!(tab(cx), start, "Alt+Right");
+    press(cx, window, "alt-left");
+    assert_eq!(tab(cx), start, "Alt+Left");
+    press(cx, window, "alt-s");
+    let notice = v.read_with(cx, |v, _| v.notice().map(|n| n.text.clone()));
+    assert!(notice.is_some(), "Alt+S says the recipe needs a name");
+    press(cx, window, "f2");
+    cx.simulate_input(window, "named");
+    assert!(
+        v.read_with(cx, |v, _| v.recipe().name.contains("named")),
+        "F2 put the keys in the name"
+    );
+    cx.update_window(window, |_, w, cx| v.update(cx, |_, cx| cx.focus_self(w)))
+        .unwrap();
+    cx.run_until_parked();
+    press(cx, window, "f7");
+    assert_eq!(tab(cx), Tab::Size, "F7");
+}
+
 #[gpui_kit::test]
 fn the_rules_list_keys_add_toggle_move_delete_restore_and_duplicate(cx: &mut TestAppContext) {
     let repo = linear();

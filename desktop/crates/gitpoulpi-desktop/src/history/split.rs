@@ -414,7 +414,9 @@ impl SplitView {
     /// Runs a `split.*` command.
     pub fn run(&mut self, cmd: SplitCmd, window: &mut Window, cx: &mut Context<Self>) {
         match cmd {
-            SplitCmd::LineMode => self.toggle_line_mode(cx),
+            // The changes' key: nothing from the commits pane (the terminal UI's `split_ui`).
+            SplitCmd::LineMode if self.pane() == SplitPane::Changes => self.toggle_line_mode(cx),
+            SplitCmd::LineMode => {}
             SplitCmd::MoveUp => self.move_part(-1, cx),
             SplitCmd::MoveDown => self.move_part(1, cx),
             SplitCmd::Reset => self.reset(window, cx),

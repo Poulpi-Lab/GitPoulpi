@@ -98,6 +98,8 @@ fn is_field_editing(chord: KeyChord) -> bool {
         Key::Char(c) if chord.mods.ctrl && !chord.mods.alt => "acvxzy".contains(c),
         Key::Char(_) | Key::Space => false,
         Key::F(_) => false,
+        // Alt+Enter is a send key (`md_editor.submit`, `composer.commit`, `compose.apply`), not editing.
+        Key::Enter if chord.mods.alt => false,
         _ => true,
     }
 }
@@ -588,6 +590,24 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         super::log_ops::leave_column_pick(window, cx);
         return;
     }
+    // Enter or `l` in the Log on a commit: into its changed files (the terminal UI's "Enter to browse",
+    // `keys_normal_nav.rs`), unless a binding holds the key.
+    if pane == Ctx::Log
+        && chord.mods == Mods::NONE
+        && matches!(chord.key, Key::Enter | Key::Char('l'))
+        && km.action_exact(Ctx::Log, chord).is_none()
+        && km.action_exact(Ctx::Global, chord).is_none()
+        // Only the list itself: a menu, popup or dialog over it (its own Enter runs the row) keeps the key.
+        && !window.has_active_dialog(cx)
+        && crate::app::workspace_of(cx).is_some_and(|ws| {
+            gpui_kit::Focusable::focus_handle(ws.read(cx).log.read(cx), cx).is_focused(window)
+                && ws.read(cx).log.read(cx).ref_popup().is_none()
+                && ws.update(cx, |ws, cx| ws.browse_commit_files(window, cx))
+        })
+    {
+        cx.stop_propagation();
+        return;
+    }
     // A maximized Refs section: `Esc` in the pane puts the sections back (the terminal UI's key).
     if pane == Ctx::Refs
         && chord.key == Key::Esc
@@ -648,9 +668,53 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         return;
     }
     let mut found = resolve(&km, pane, chord);
+    // The File History's list: the terminal UI's generic File View keys come after the History's own and
+    // before the window's (`q` closes the History, it does not quit).
+    if pane == Ctx::History {
+        if let Some(a) = km.action_for(Ctx::FileInsight, chord).filter(|a| {
+            matches!(
+                a,
+                Action::FileInsightClose
+                    | Action::FileInsightEdit
+                    | Action::FileInsightCopy
+                    | Action::FileInsightLastRow
+            )
+        }) {
+            // A Ctrl chord is not the History's bare letter (`Ctrl+C` is not `c`, compare).
+            let history_holds = km.action_exact(Ctx::History, chord).is_some()
+                || (!is_command_chord(chord) && km.action_for(Ctx::History, chord).is_some());
+            if !history_holds {
+                found = Resolved::Command(a);
+            }
+        }
+    }
+    // A commit's changed files: the terminal UI keeps the Log focused while they are browsed, so the
+    // Log's file-list keys still work there (`m` Path / Tree, `a` View all files, `o` LFS only).
+    if found == Resolved::Nothing && pane == Ctx::LogFiles {
+        if let Some(a) = km.action_for(Ctx::Log, chord).filter(|a| {
+            matches!(
+                a,
+                Action::LogToggleFileMode | Action::LogViewAllFiles | Action::LogLfsOnly
+            )
+        }) {
+            found = Resolved::Command(a);
+        }
+    }
     // The File History's right half: Tab and the splitter keys still belong to the History.
     if found == Resolved::Nothing && pane == Ctx::Diff && state.files.history {
         found = super::view_ops::from_right_half(&km, chord)
+            .map_or(Resolved::Nothing, Resolved::Command);
+    }
+    // A working-tree diff opened from the Status pane: the terminal UI keeps the Status pane focused and
+    // the diff only takes its own keys (`diff_owns_keys`), so a key the diff does not hold is the Status
+    // pane's (`a` views all files, `c` goes to the message, `z` folds...).
+    if found == Resolved::Nothing && pane == Ctx::Diff && state.stageable_diff {
+        found = km
+            .action_exact(Ctx::Status, chord)
+            .or_else(|| {
+                km.action_for(Ctx::Status, chord)
+                    .filter(|_| !is_command_chord(chord))
+            })
             .map_or(Resolved::Nothing, Resolved::Command);
     }
     // F10 and Alt+<letter> reach the menu bar when no action holds the chord.

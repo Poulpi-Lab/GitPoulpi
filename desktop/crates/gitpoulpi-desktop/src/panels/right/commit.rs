@@ -213,7 +213,8 @@ impl RightPanel {
             })
     }
 
-    /// Up / Down walk the changed files, Enter opens the one under the cursor.
+    /// Up / Down (and `j` / `k`, as the title says) walk the changed files, Enter opens the one under the
+    /// cursor.
     pub(super) fn commit_key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
         let m = &ev.keystroke.modifiers;
         if m.alt {
@@ -224,8 +225,8 @@ impl RightPanel {
             (_, true) => false,
             ("up", _) if m.shift => self.extend_cursor_row(-1, cx),
             ("down", _) if m.shift => self.extend_cursor_row(1, cx),
-            ("up", _) => self.step_file(-1, cx),
-            ("down", _) => self.step_file(1, cx),
+            ("up", _) | ("k", _) => self.step_file(-1, cx),
+            ("down", _) | ("j", _) => self.step_file(1, cx),
             ("space", _) | (" ", _) => self.toggle_cursor_row(cx),
             ("escape", _) => self.clear_commit_selection(cx),
             ("enter", _) => self.open_selected_commit_file(cx),
@@ -234,6 +235,18 @@ impl RightPanel {
         if handled {
             cx.stop_propagation();
         }
+    }
+
+    /// Enter (or `l`) in the Log: the cursor goes into the shown commit's changed files, on the row it was
+    /// on, else the first (the terminal UI's `commit_file_focus`). `false` when there is no file to browse.
+    pub fn browse_files(&mut self, cx: &mut Context<Self>) -> bool {
+        if !self.shows_commit() || self.commit_file_paths().is_empty() {
+            return false;
+        }
+        if self.selected.is_none() {
+            self.step_file(1, cx);
+        }
+        true
     }
 
     /// Moves the cursor to the next or previous file row (folders are skipped).
@@ -381,6 +394,15 @@ impl RightPanel {
             .find(|r| !r.folder && r.path == path)
             .map(|r| r.ix)
             .filter(|ix| *ix < self.files.len())
+    }
+
+    /// The changed file under the keyboard cursor.
+    pub fn commit_cursor_path(&self) -> Option<String> {
+        let ix = self.selected?;
+        self.rows
+            .iter()
+            .find(|r| !r.folder && r.ix == ix)
+            .map(|r| r.path.clone())
     }
 
     /// The paths of every row of the files list in order, folders (Tree mode) included.

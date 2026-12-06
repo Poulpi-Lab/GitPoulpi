@@ -64,10 +64,10 @@ impl ImagePanel {
                 );
                 let img_size = Size::px(pic.info.width, pic.info.height);
                 let reference = self
-                    .pic(self.primary())
+                    .pic(self.reference())
                     .map(|p| Size::px(p.info.width, p.info.height));
                 let view: View = match reference {
-                    Some(r) if self.sync && i != self.primary() => {
+                    Some(r) if self.synced() && i != self.reference() => {
                         self.viewport.view_synced(img_size, r, pane, false)
                     }
                     _ => self.viewport.view(img_size, pane, false),

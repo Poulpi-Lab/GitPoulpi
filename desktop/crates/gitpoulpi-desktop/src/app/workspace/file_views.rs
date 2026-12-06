@@ -699,18 +699,53 @@ impl Workspace {
     }
 
     fn run_insight_op(&mut self, op: InsightOp, window: &mut Window, cx: &mut Context<Self>) {
+        // `q` closes the File View, the Blame or the File History and the diff under it, back to the Log
+        // (the terminal UI's `close_file_panel`).
+        if op == InsightOp::Close {
+            if matches!(self.center, Center::Insight | Center::FileHistory) {
+                self.close_view(window, cx);
+                if self.center == Center::Diff {
+                    self.close_diff(window, cx);
+                }
+            }
+            return;
+        }
+        // The File History's list: the terminal UI's generic File View keys, after the History's own.
+        if let Some(history) =
+            self.views.history.clone().filter(|h| {
+                self.center == Center::FileHistory && h.read(cx).list_focused(window, cx)
+            })
+        {
+            match op {
+                InsightOp::LastRow => history.update(cx, |h, cx| {
+                    let last = h.model().entries.len().saturating_sub(1);
+                    h.set_cursor(last, false, cx)
+                }),
+                // The right half's line: the File View's or the Blame's, else the diff's.
+                InsightOp::Copy => match self.active_insight(cx) {
+                    Some(panel) => panel.update(cx, |p, cx| p.copy_row(cx)),
+                    None => self.diff.update(cx, |d, cx| d.copy(d.yank_what(), cx)),
+                },
+                InsightOp::Edit => match self.active_insight(cx) {
+                    Some(panel) => panel.update(cx, |p, cx| p.edit(cx)),
+                    None => {
+                        let path = history.read(cx).model().path.clone();
+                        self.open_view(View::Editor(path), window, cx);
+                    }
+                },
+                InsightOp::Close | InsightOp::OpenCommit => {}
+            }
+            return;
+        }
         let Some(panel) = self.active_insight(cx) else {
             return self.say(msg::blame_view::WHY_NO_BLAME.get(), cx);
         };
         match op {
-            InsightOp::Close => {
-                if self.center == Center::Insight {
-                    self.close_view(window, cx);
-                }
-            }
+            InsightOp::Close => {}
             InsightOp::Edit => panel.update(cx, |p, cx| p.edit(cx)),
             InsightOp::Copy => panel.update(cx, |p, cx| p.copy_row(cx)),
             InsightOp::LastRow => panel.update(cx, |p, cx| p.last_row(cx)),
+            InsightOp::OpenCommit => panel.update(cx, |p, cx| p.open_commit(cx)),
         }
     }
 

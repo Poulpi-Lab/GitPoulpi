@@ -275,6 +275,23 @@ fn the_file_view_and_the_blame_close_with_their_cross_to_the_graph(cx: &mut Test
     }
 }
 
+/// `q` closes the File View or the Blame and the diff it was opened over, back to the graph (the terminal
+/// UI's `close_file_panel`), as Esc and the cross do.
+#[gpui_kit::test]
+fn q_in_the_file_view_and_the_blame_goes_to_the_graph(cx: &mut TestAppContext) {
+    for tab in ["file-view", "blame"] {
+        let repo = dirty();
+        let (window, ws, _pane) = open_diff(cx, &repo);
+        bar(cx, window, tab);
+        wait_until(cx, "the view", |cx| {
+            ws.read_with(cx, |ws, _| ws.insight_view().is_some())
+        });
+        commit_ops_common::press(cx, window, "q");
+        let (open, diff) = ws.read_with(cx, |ws, _| (ws.view_open(), ws.diff_is_open()));
+        assert!(!open && !diff, "{tab}: view {open}, diff {diff}");
+    }
+}
+
 #[gpui_kit::test]
 fn the_diff_in_the_file_history_has_its_path_and_cross_and_the_cross_goes_to_the_graph(
     cx: &mut TestAppContext,

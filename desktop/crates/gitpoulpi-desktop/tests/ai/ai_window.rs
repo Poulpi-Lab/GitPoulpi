@@ -687,6 +687,41 @@ fn the_composer_creates_the_planned_commits_as_one_undo_entry(cx: &mut TestAppCo
     assert!(repo.git(&["status", "--porcelain"]).contains("n.txt"));
 }
 
+/// Each key of `compose.apply` (Ctrl+S, Ctrl+Enter, Alt+Enter) creates the planned commits, as the
+/// terminal UI's review.
+fn compose_applies_with(cx: &mut TestAppContext, chord: &'static str) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&["commit_composer"]);
+    let plan = r#"[{"message":"feat: all","files":["a.txt","b.txt","n.txt"]}]"#;
+    let fake = Fake::new(plan);
+    use_client(&fake);
+    let repo = dirty();
+    let before = subjects(&repo);
+    let (window, _ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.ai_compose_commits");
+    wait_until(cx, "the plan review", |cx| {
+        cx.update(|cx| ai::compose::current(cx).is_some())
+    });
+    press(cx, window, chord);
+    wait_until(cx, chord, |_| subjects(&repo).len() == before.len() + 1);
+}
+
+#[gpui_kit::test]
+fn ctrl_s_creates_the_planned_commits(cx: &mut TestAppContext) {
+    compose_applies_with(cx, "ctrl-s");
+}
+
+#[gpui_kit::test]
+fn ctrl_enter_creates_the_planned_commits(cx: &mut TestAppContext) {
+    compose_applies_with(cx, "ctrl-enter");
+}
+
+#[gpui_kit::test]
+fn alt_enter_creates_the_planned_commits(cx: &mut TestAppContext) {
+    compose_applies_with(cx, "alt-enter");
+}
+
 #[gpui_kit::test]
 fn a_dropped_commit_of_the_plan_stays_uncommitted(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
@@ -811,6 +846,34 @@ fn the_stash_form_takes_a_drafted_name_and_stashes_with_it(cx: &mut TestAppConte
                     .texts
                     .first()
                     .is_some_and(|t| t == "wip: half done")
+            })
+        })
+    });
+}
+
+/// Ctrl+G in the stash form drafts its name (`prompt.ai_stash_message`), as in the terminal UI's prompt.
+#[gpui_kit::test]
+fn ctrl_g_in_the_stash_form_drafts_the_name(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&["stash_message"]);
+    let _fake = Fake::new("wip: by key");
+    use_client(&_fake);
+    let repo = dirty();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    run(cx, window, "git_prefix.stash_message");
+    wait_until(cx, "the stash form", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx).is_some())
+    });
+    press(cx, window, "ctrl-g");
+    wait_until(cx, "the drafted name", |cx| {
+        cx.update(|cx| {
+            gitpoulpi_desktop::form_dialog::current(cx).is_some_and(|f| {
+                f.read(cx)
+                    .values(cx)
+                    .texts
+                    .first()
+                    .is_some_and(|t| t == "wip: by key")
             })
         })
     });

@@ -153,7 +153,7 @@ struct State {
 /// How long an ended job stays in the status line (the terminal UI's `jobs_ui::FLASH`).
 pub const JOB_FLASH: std::time::Duration = std::time::Duration::from_secs(5);
 /// A job that ended well sooner than this never shows (an auto-fetch of 200 ms is not news).
-const JOB_FLASH_MIN_RUN: std::time::Duration = std::time::Duration::from_millis(1000);
+pub(crate) const JOB_FLASH_MIN_RUN: std::time::Duration = std::time::Duration::from_millis(1000);
 
 /// A stage the guard refused because some files look like secrets: nothing was staged. The answer is
 /// "Stage anyway" (the action again, wrapped in `Action::AllowSensitive`) or cancel (the ticket ends).
@@ -222,9 +222,19 @@ impl DesktopHost {
     /// The daemon job that ended in the last [`JOB_FLASH`] (a failed or canceled one, or one that ran
     /// at least a second): the status line says `✓ Push: tool` or `✗ Push: tool (Failed)`.
     pub fn ended_job(&self) -> Option<JobInfo> {
-        let s = self.lock();
-        let (job, at) = s.ended.as_ref()?;
-        (at.elapsed() < JOB_FLASH).then(|| job.clone())
+        // The daemon's and this process's own (an AI request), whichever ended last.
+        let daemon = self.lock().ended.clone();
+        let (job, at) = match (daemon, super::local_jobs::ended()) {
+            (Some(d), Some(l)) => {
+                if l.1 > d.1 {
+                    l
+                } else {
+                    d
+                }
+            }
+            (d, l) => d.or(l)?,
+        };
+        (at.elapsed() < JOB_FLASH).then_some(job)
     }
 
     /// Every job the daemon still lists, the running ones first (then by id): the jobs panel.

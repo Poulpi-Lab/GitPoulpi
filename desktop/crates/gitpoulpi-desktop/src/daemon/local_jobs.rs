@@ -8,6 +8,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Instant;
 
 use gitpoulpi_core::domain::OperationKind;
 use gitpoulpi_ipc::{JobInfo, JobState};
@@ -26,6 +27,10 @@ struct Store {
     jobs: BTreeMap<u64, JobInfo>,
     cancels: BTreeMap<u64, LocalCancel>,
     notifiers: Vec<Arc<Notifier>>,
+    /// When each job started, and the last one that ended worth a glance with when it did (the
+    /// terminal UI's `jobs_ui::flash`, which counts its local jobs as the daemon's).
+    started: BTreeMap<u64, Instant>,
+    ended: Option<(JobInfo, Instant)>,
 }
 
 static STORE: Mutex<Option<Store>> = Mutex::new(None);
@@ -85,6 +90,7 @@ pub fn start(label: String, cancel: LocalCancel) -> u64 {
             },
         );
         s.cancels.insert(id, cancel);
+        s.started.insert(id, Instant::now());
         id
     });
     wake();
@@ -105,10 +111,25 @@ pub fn relabel(id: u64, label: String) {
 pub fn finish(id: u64, state: JobState, error: Option<String>) {
     with(|s| {
         s.cancels.remove(&id);
+        let now = Instant::now();
+        let ran = s
+            .started
+            .remove(&id)
+            .map(|t| now.saturating_duration_since(t));
         if let Some(j) = s.jobs.get_mut(&id) {
             if !j.state.is_finished() {
                 j.state = state;
                 j.error = error;
+                // Failures and cancels always show for a moment; a success only when it took a while.
+                if state != JobState::Done
+                    || ran.is_some_and(|r| r >= super::host::JOB_FLASH_MIN_RUN)
+                {
+                    s.ended = Some((j.clone(), now));
+                    std::thread::spawn(|| {
+                        std::thread::sleep(super::host::JOB_FLASH);
+                        wake();
+                    });
+                }
             }
         }
         let finished: Vec<u64> = s
@@ -123,6 +144,11 @@ pub fn finish(id: u64, state: JobState, error: Option<String>) {
         }
     });
     wake();
+}
+
+/// The local job that ended last when it is still worth a glance, with when it ended.
+pub fn ended() -> Option<(JobInfo, Instant)> {
+    with(|s| s.ended.clone())
 }
 
 /// Every local job, oldest first.

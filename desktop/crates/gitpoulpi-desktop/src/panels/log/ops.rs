@@ -509,11 +509,7 @@ impl LogPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(ix) = self.data.position_of(commit) {
-            let key = self.data.mark_at(ix);
-            self.select(ix, cx);
-            self.marks.reset_to(key);
-        }
+        // As the terminal UI's (`mouse_right.rs`): the pill's menu carries its commit, nothing selects it.
         self.focus.focus(window, cx);
         let snap = self.menu_snapshot();
         let name = target.name();
@@ -548,6 +544,13 @@ impl LogPanel {
         let items = super::pill_menu::build_pill(&ctx, &target, ref_items, others);
         let back_to = self.focus.clone();
         self.show_menu(name, items, at, back_to, window, cx);
+        // On a commit other than the selection, the commit rows act on the pill's commit.
+        if self.selected_commit() != Some(commit) {
+            let log = cx.entity().downgrade();
+            if let Some(menu) = self.menu.clone() {
+                menu.update(cx, |m, _| m.set_acting(log, commit));
+            }
+        }
     }
 
     /// The menu of the WIP row (whole-tree actions) or of a stash row (the stash's own rows): what a right

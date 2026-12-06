@@ -69,6 +69,11 @@ impl RewriteView {
                 items.push(Widget::Other);
                 continue;
             };
+            // The script is edited in its own overlay (`script_editor.rs`): the pane shows one line of it.
+            if field.id == FieldId::ScriptText {
+                items.push(Widget::Other);
+                continue;
+            }
             if field.multiline {
                 let area = cx.new(|cx| {
                     let mut s = TextareaState::new(window, cx).auto_grow(3, 8);
@@ -186,6 +191,28 @@ impl RewriteView {
                     })
                 });
             let value: AnyElement = match &field.value {
+                // The script's first line and how many more (the terminal UI's `first_line`); a press opens
+                // the editor.
+                FieldValue::Text(text) if field.id == FieldId::ScriptText => {
+                    let hover = skin.hover;
+                    div()
+                        .id("rewrite-script-field")
+                        .debug_selector(|| "rewrite-script-field".into())
+                        .h(zpx(22.0))
+                        .px_2()
+                        .flex()
+                        .items_center()
+                        .rounded(zpx(3.0))
+                        .bg(skin.input_bg)
+                        .hover(move |d| d.bg(hover))
+                        .cursor_pointer()
+                        .text_sm()
+                        .child(div().min_w_0().truncate().child(first_line(text)))
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.open_script_editor(window, cx)),
+                        )
+                        .into_any_element()
+                }
                 FieldValue::Text(_) => match self.widgets.as_ref().and_then(|w| w.items.get(at)) {
                     Some(Widget::Line(input)) => {
                         use gpui_kit::component::Sizable as _;
@@ -269,10 +296,38 @@ impl RewriteView {
             }
             pane = pane.child(block);
         }
-        if let Some(script) = self.script_block(skin, cx) {
-            pane = pane.child(script);
+        // A script's check: OK, or the first problem with its line (the terminal UI's `detail_check_line`).
+        if let Some(check) = self.detail_check(skin) {
+            pane = pane.child(check);
+        }
+        // What the kind does that its fields do not say (the terminal UI's `rules_form::notes`).
+        if let Some(rule) = self.current_rule() {
+            for (ix, note) in gitpoulpi_app::rewrite_rules::form::notes(rule)
+                .into_iter()
+                .enumerate()
+            {
+                pane = pane.child(
+                    div()
+                        .id(("rewrite-note", ix))
+                        .debug_selector(move || format!("rewrite-note-{ix}"))
+                        .px_1()
+                        .text_sm()
+                        .text_color(skin.muted)
+                        .child(note.get()),
+                );
+            }
         }
         pane.into_any_element()
+    }
+}
+
+/// The first line of a text of several, and how many more (the terminal UI's `first_line`).
+fn first_line(text: &str) -> String {
+    let mut lines = text.lines();
+    let first = lines.next().unwrap_or("").to_string();
+    match lines.count() {
+        0 => first,
+        more => format!("{first} (+{more})"),
     }
 }
 

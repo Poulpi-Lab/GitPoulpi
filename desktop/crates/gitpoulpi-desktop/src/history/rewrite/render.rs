@@ -1341,6 +1341,8 @@ impl Render for RewriteView {
             None
         };
         let overlay_open = overlay.is_some();
+        self.script_claim_focus(window, cx);
+        let script_panel = self.script_panel(cx);
         let detail_title = self
             .rule_rows()
             .get(self.cursor())
@@ -1434,6 +1436,7 @@ impl Render for RewriteView {
             })
             .child(self.notice_row(&skin, cx))
             .child(self.actions_row(&skin, cx))
+            .children(script_panel)
             .children(self.question_box(&skin, cx))
             .children(self.drill_panel(&skin, cx))
     }

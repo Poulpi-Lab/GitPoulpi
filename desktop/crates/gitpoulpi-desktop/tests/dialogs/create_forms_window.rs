@@ -593,3 +593,33 @@ fn discard_changes_has_keep_editing_highlighted_and_discard_lit(cx: &mut TestApp
         "Discard closed the form"
     );
 }
+
+/// The first Esc from the focused Title, after typing into it with the keyboard, asks "Discard changes?"
+/// as the terminal UI's form does: the field does not keep that Esc for itself.
+/// Real gestures: the form opened from the palette with the keyboard on its Title, keystrokes typed in,
+/// one Esc.
+#[gpui_kit::test]
+fn the_first_esc_from_a_typed_in_title_asks(cx: &mut TestAppContext) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_issue");
+    gesture_common::settle(cx, window);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_input("Moons");
+    v.run_until_parked();
+    assert_eq!(
+        form(cx).read_with(cx, |f, cx| f.values(cx).text(0).to_string()),
+        "Moons",
+        "typed into the focused Title"
+    );
+    key(cx, window, "escape");
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+            .is_some(),
+        "the first Esc asks Discard changes?"
+    );
+    assert!(cx
+        .update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+        .is_some());
+}

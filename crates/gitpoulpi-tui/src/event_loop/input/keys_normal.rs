@@ -30,9 +30,14 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
     }
     // Expand/collapse the folders of the tree under the keyboard (`+`, `-`,
     // `*`, `_`): the refs sections and the right pane's file lists.
+    // A picture diff that has the keyboard keeps its own keys (`=`, `-`,
+    // Alt+Right...): opened from the Status pane, the list keeps the focus.
+    let picture_key =
+        diff_owns_keys(cx) && crate::image_view::split::active() && image_key(km, &key);
     if cx.composer_focus.is_none()
         && !*cx.commit_filter_focus
         && !cx.open_menu.is_open()
+        && !picture_key
         && commands::fold_key(cx, km, &key)
     {
         return Ok(Flow::Handled);
@@ -59,6 +64,7 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
     if cx.composer_focus.is_none()
         && !*cx.commit_filter_focus
         && !cx.open_menu.is_open()
+        && !picture_key
         && commands::hscroll_key(cx, km, &key)
     {
         return Ok(Flow::Handled);
@@ -644,4 +650,22 @@ fn diff_owns_keys(cx: &CommandCtx<'_>) -> bool {
             .diff_view_state
             .as_ref()
             .is_none_or(|s| !s.lists_have_keys)
+}
+
+/// One of the picture diff's keys (`Ctx::Image`): the zoom, the divider,
+/// Edit in.
+fn image_key(km: &crate::keymap::Keymap, key: &KeyEvent) -> bool {
+    [
+        Bind::ImageZoomIn,
+        Bind::ImageZoomOut,
+        Bind::ImageFit,
+        Bind::ImageActualSize,
+        Bind::ImageWidenBefore,
+        Bind::ImageWidenAfter,
+        Bind::ImageResetSplit,
+        Bind::ImageEditIn,
+        Bind::ImageEditDefault,
+    ]
+    .into_iter()
+    .any(|a| km.is(a, key))
 }

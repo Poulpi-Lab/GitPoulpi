@@ -340,6 +340,66 @@ fn an_unstaged_edit_shows_the_index_against_the_working_tree() {
     term.stop().unwrap();
 }
 
+/// Opened from the Status pane (which keeps the focus), the picture's zoom keys
+/// are the picture's: `=` and `-` zoom, they do not expand or collapse the
+/// Status pane's folders.
+#[test]
+fn the_zoom_keys_reach_a_picture_opened_from_the_status_pane() {
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit_bytes("pic.png", &solid(200, 200, RED), "red picture")
+        .unwrap()
+        .write_worktree("pic.png", &solid(200, 200, BLUE))
+        .unwrap()
+        .build();
+    let (mut term, _config) = common::launch(repo.root())
+        .no_commit_column()
+        .session("pty-image-diff-wip-zoom")
+        .config("[ui]\ndiff_layout = \"split\"\n")
+        .size(140, 40)
+        .no_exit_pause()
+        .ready_when("the WIP row", |s| {
+            s.contains("Unstaged Files") && s.contains(LOG_HEADER)
+        })
+        .mouse_capture()
+        .start();
+    let (c, r) = term
+        .wait_for_text("pic.png", STEP)
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.click(c, r).unwrap();
+    wait_cells(&term, "the before", RED);
+    wait_cells(&term, "the after", BLUE);
+    let fit = settled_counts(&term);
+    term.send_keys("=").unwrap();
+    term.wait_for("both enlarged", STEP, |s| {
+        cells_of(s, RED).len() > fit.0 && cells_of(s, BLUE).len() > fit.1
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    let big = settled_counts(&term);
+    term.send_keys("-").unwrap();
+    term.wait_for("both smaller again", STEP, |s| {
+        let (r, b) = (cells_of(s, RED).len(), cells_of(s, BLUE).len());
+        r > 0 && b > 0 && r < big.0 && b < big.1
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    assert!(!term.text().contains("No folders here"), "{}", term.text());
+    // The divider keys are the picture's too, not the list's sideways scroll.
+    term.send_keys("0").unwrap();
+    settled_counts(&term);
+    let start = right_of(&cells_of(&term.screen(), RED));
+    term.send_text("\x1b[1;3C").unwrap();
+    term.wait_for("the before pane wider", STEP, |s| {
+        let red = cells_of(s, RED);
+        !red.is_empty() && right_of(&red) > start
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // Shift+O: the picture's "Edit in" list.
+    term.send_keys("S-o").unwrap();
+    term.wait_for("the Edit in list", STEP, |s| s.contains("Configure"))
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.stop().unwrap();
+}
+
 /// A modified binary that is not an image keeps today's notice.
 #[test]
 fn a_binary_that_is_not_an_image_keeps_the_notice() {

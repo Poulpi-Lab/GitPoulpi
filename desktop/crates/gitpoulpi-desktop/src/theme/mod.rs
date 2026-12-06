@@ -74,6 +74,12 @@ pub struct Skin {
     /// A merged request's chip fill and the text on a request chip (`hosting.merged`, `hosting.chip_fg`).
     pub merged: Hsla,
     pub chip_fg: Hsla,
+    /// The merge view's side colours (`merge.ours`, `merge.theirs`, `merge.base`) and a typed line's
+    /// (`merge.edit`), as the terminal UI draws its headers and the Output's origin letters.
+    pub merge_ours: Hsla,
+    pub merge_theirs: Hsla,
+    pub merge_base: Hsla,
+    pub merge_edit: Hsla,
     /// The chip an agent offers a view with (`chrome.marker`) and the text colour on it (`chrome.on_bright`).
     pub marker: Hsla,
     pub on_bright: Hsla,

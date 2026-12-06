@@ -108,9 +108,9 @@ pub fn snapshot(model: &MergeModel) -> Vec<CView> {
 /// The colour of a side's panes.
 pub fn side_color(side: ConflictSide, skin: &Skin) -> Hsla {
     match side {
-        ConflictSide::Ours => skin.success,
-        ConflictSide::Theirs => skin.info,
-        ConflictSide::Base => skin.muted,
+        ConflictSide::Ours => skin.merge_ours,
+        ConflictSide::Theirs => skin.merge_theirs,
+        ConflictSide::Base => skin.merge_base,
     }
 }
 

@@ -276,3 +276,28 @@ fn a_status_message_leaves_the_key_hints_in_place(cx: &mut TestAppContext) {
         None
     );
 }
+
+/// The Output's gutter marks a line taken from a side with that side's letter after its number (the
+/// terminal UI's `3 A`): none before a pick, one per taken line after `a`.
+#[gpui_kit::test]
+fn the_output_gutter_marks_the_side_a_line_came_from(cx: &mut TestAppContext) {
+    let repo = conflicting_merge();
+    let (window, _ws, panel) = open_by_click(cx, &repo);
+    let lines = |cx: &mut TestAppContext| out(cx, &panel).lines().count();
+    let marks = |cx: &mut TestAppContext, n: usize| {
+        (0..n)
+            .filter(|i| drawn(cx, window, &format!("edmark-{i}")))
+            .count()
+    };
+    let n = lines(cx);
+    // The column is there before any pick (blank), as the terminal UI keeps its gutter width.
+    assert!(marks(cx, n) > 0, "the Output has a mark column");
+    key(cx, window, "a");
+    assert_eq!(st(cx, &panel, 0), Some(ConflictStatus::Picked));
+    let picked_lines: Vec<usize> = panel.read_with(cx, |p, _| {
+        (0..p.output_text().lines().count())
+            .filter(|&i| p.output_line_letter(i) == Some("A"))
+            .collect()
+    });
+    assert!(!picked_lines.is_empty(), "a line of the Output came from A");
+}

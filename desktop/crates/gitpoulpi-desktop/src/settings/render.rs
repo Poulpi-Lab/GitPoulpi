@@ -896,9 +896,22 @@ impl Render for SettingsView {
                                 self.item_line(ix, item, selected, &geo, &skin, &me)
                             });
                         if kinds_block.is_some() {
-                            // The open connect form takes the detail pane under the header.
-                            if self.int_form.is_none() {
-                                detail = detail.child(line);
+                            // The open connect form takes the detail pane under the profile strip
+                            // (which stays, as the terminal UI's), in place of the profile's rows.
+                            let strip = item.key.as_deref().is_some_and(|k| {
+                                k.starts_with(crate::settings::integrations::rows::ADD_KEY)
+                            });
+                            match &self.int_form {
+                                None => detail = detail.child(line),
+                                Some(form) if strip => {
+                                    detail = detail.child(line).child(
+                                        div()
+                                            .debug_selector(|| "int-inline-form".into())
+                                            .w_full()
+                                            .child(form.clone()),
+                                    );
+                                }
+                                Some(_) => {}
                             }
                         } else {
                             list = list.child(line);
@@ -913,14 +926,6 @@ impl Render for SettingsView {
                         &me,
                     ));
                     detail = detail.child(self.kind_header(&skin));
-                    if let Some(form) = &self.int_form {
-                        detail = detail.child(
-                            div()
-                                .debug_selector(|| "int-inline-form".into())
-                                .w_full()
-                                .child(form.clone()),
-                        );
-                    }
                 }
                 Vis::List(_) => {
                     let block = self.list_block(ix, self.zone() == Zone::List, &skin, &me);

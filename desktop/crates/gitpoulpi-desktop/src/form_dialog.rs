@@ -1802,6 +1802,7 @@ impl Render for FormView {
                                 .children(notes.into_iter().enumerate().map(|(n, note)| {
                                     div()
                                         .id(("form-note", ix * 8 + n))
+                                        .debug_selector(move || format!("form-note-{ix}-{n}"))
                                         .text_xs()
                                         .text_color(skin.muted)
                                         .child(note)
@@ -1908,6 +1909,7 @@ impl Render for FormView {
                                     .map(|(n, (_, note))| {
                                         div()
                                             .id(("form-note", ix * 8 + n))
+                                            .debug_selector(move || format!("form-note-{ix}-{n}"))
                                             .text_xs()
                                             .text_color(skin.muted)
                                             .child(SharedString::from(note.clone()))

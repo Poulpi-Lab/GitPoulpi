@@ -297,7 +297,7 @@ impl SettingsView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let (mut spec, layout) = form_spec(kind, editing.as_ref());
+        let (mut spec, layout, notes) = form_spec(kind, editing.as_ref());
         // Drawn in the detail pane under the product's header, as the terminal UI's form: no title of
         // its own.
         spec.title = String::new();
@@ -362,6 +362,9 @@ impl SettingsView {
         };
         let weak = form.downgrade();
         form.update(cx, |f, cx| {
+            for (ix, note) in notes {
+                f.set_note(ix, Some(note), cx);
+            }
             if let Some(ix) = strict {
                 f.set_note(ix, Some(tmsg::STRICT_HELP.get().to_string()), cx);
             }

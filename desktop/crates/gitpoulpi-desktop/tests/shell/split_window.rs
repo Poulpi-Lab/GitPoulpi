@@ -282,3 +282,38 @@ fn the_dropdown_of_a_row_lists_the_commits_and_picking_one_gives_the_change_to_i
         "Esc closed the list, not the editor"
     );
 }
+
+/// The sign box sits at the foot of the commits column, as the terminal UI's (not under the list), and a
+/// click on it ticks it.
+///
+/// Falsified: without the spacer above it, the box follows "+ New commit" and is far from the foot (red).
+#[gpui_kit::test]
+fn the_sign_box_sits_at_the_foot_of_the_commits_column_and_a_click_ticks_it(
+    cx: &mut TestAppContext,
+) {
+    use crate::gesture_common::{bounds, click_at, settle};
+    let repo = repo_with_a_two_file_commit();
+    let (window, ws) = open_split(cx, &repo);
+    let view = split_view(cx, &ws);
+    settle(cx, window);
+    let column = bounds(cx, window, "split-parts");
+    let sign = bounds(cx, window, "split-sign-box");
+    let last = bounds(cx, window, "split-part-1");
+    assert!(
+        column.bottom() - sign.bottom() < gpui_kit::px(24.0),
+        "at the foot: {sign:?} in"
+    );
+    assert!(
+        sign.top() - last.bottom() > gpui_kit::px(100.0),
+        "not right under the list: {sign:?} {last:?}"
+    );
+    let before = view.read_with(cx, |v, _| v.model().map(|m| m.sign()));
+    click_at(
+        cx,
+        window,
+        gpui_kit::point(sign.left() + gpui_kit::px(8.0), sign.top() + gpui_kit::px(8.0)),
+        gpui_kit::Modifiers::default(),
+    );
+    let after = view.read_with(cx, |v, _| v.model().map(|m| m.sign()));
+    assert_eq!(after, before.map(|s| !s), "the click ticks the box");
+}

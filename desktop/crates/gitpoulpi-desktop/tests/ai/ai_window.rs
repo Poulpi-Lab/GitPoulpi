@@ -310,7 +310,6 @@ fn what_is_sent_pane_follows_a_grip_drag(cx: &mut TestAppContext) {
     }
     run(cx, window, "palette.ai_generate_commit_message");
     wait_sent(cx);
-    press(cx, window, "alt-w");
     let px = gpui_kit::px;
     for (dx, dy) in [(60.0, 240.0), (-20.0, -80.0)] {
         let s0 = bounds(cx, window, "dialog-0");
@@ -347,16 +346,23 @@ fn what_is_sent_shows_the_real_prompt_and_cancel_sends_nothing(cx: &mut TestAppC
     use_client(&fake);
     let repo = dirty();
     let (window, ws) = open_log(cx, &repo, 3);
+    // A small window: the prompt is taller than the pane, which scrolls.
+    {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(900.0), gpui_kit::px(640.0)));
+        v.run_until_parked();
+    }
 
-    // The terminal UI's layout: title with the spark, intro, summary, a COLLAPSED pane head, the box, the
-    // buttons (Send with the spark), the hint. The focus starts on Send.
+    // The terminal UI's layout: title with the spark, intro, summary, the pane head with the pane OPEN under
+    // it (the terminal's `pane.open = true`), the box, the buttons (Send with the spark, lit), the hint. The
+    // focus starts on Send.
     run(cx, window, "palette.ai_generate_commit_message");
     wait_sent(cx);
     let (title, focus, open) =
         sent_view(cx).read_with(cx, |v, _| (v.title(), v.focus(), v.pane_open()));
     assert!(title.starts_with("\u{2726} "), "{title}");
     assert_eq!(focus, ai::sent_view::Focus::Send);
-    assert!(!open, "the pane is collapsed until it is opened");
+    assert!(open, "the pane is open from the start, as the terminal's");
     for sel in [
         "sent-title",
         "sent-intro",
@@ -369,12 +375,34 @@ fn what_is_sent_shows_the_real_prompt_and_cancel_sends_nothing(cx: &mut TestAppC
     ] {
         assert!(drawn(cx, window, sel), "{sel} drawn");
     }
-    assert!(!drawn(cx, window, "sent-body"), "collapsed: no body");
+    assert!(drawn(cx, window, "sent-body"), "open: the body shows");
+    // A wrapped line keeps its height in the capped, scrolling pane.
+    let mut rows = Vec::new();
+    for i in 0..6 {
+        let sel = format!("sent-line-{i}");
+        if drawn(cx, window, &sel) {
+            rows.push(bounds(cx, window, &sel));
+        }
+    }
+    assert!(rows.len() >= 3, "{rows:?}");
+    // The instructions paragraph wraps on several rows; squeezed, it would keep one row and its text would
+    // run over the lines under it.
+    let row = rows[0].size.height;
+    assert!(
+        rows.iter().any(|b| b.size.height >= row * 2.5),
+        "a wrapped line keeps its rows: {rows:?}"
+    );
+    assert!(
+        rows.windows(2)
+            .all(|w| w[0].bottom() <= w[1].top() + gpui_kit::px(0.5)),
+        "lines stacked, not overlapping: {rows:?}"
+    );
     let order = [
         "sent-title",
         "sent-intro",
         "sent-summary",
         "sent-pane-head",
+        "sent-body",
         "sent-dont",
         "sent-send",
         "sent-hint",
@@ -393,14 +421,13 @@ fn what_is_sent_shows_the_real_prompt_and_cancel_sends_nothing(cx: &mut TestAppC
     );
     assert!(send_x < cancel_x, "Send, then Cancel");
 
-    // Alt+W opens the pane (a real chord); a click on the head folds it again.
+    // Alt+W folds the pane (a real chord); a click on the head opens it again.
     press(cx, window, "alt-w");
-    assert!(sent_view(cx).read_with(cx, |v, _| v.pane_open()));
-    assert!(drawn(cx, window, "sent-body"));
+    assert!(!sent_view(cx).read_with(cx, |v, _| v.pane_open()));
+    assert!(!drawn(cx, window, "sent-body"), "folded: no body");
     let at = centre(cx, window, "sent-pane-head");
     click_at(cx, window, at, Modifiers::default());
-    assert!(!sent_view(cx).read_with(cx, |v, _| v.pane_open()));
-    press(cx, window, "alt-w");
+    assert!(sent_view(cx).read_with(cx, |v, _| v.pane_open()));
     let shown = shown_in_pane(cx);
     assert!(shown.contains("b changed"), "the diff is on screen");
 

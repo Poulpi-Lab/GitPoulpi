@@ -1,6 +1,6 @@
 //! "What is sent": the dialog shown before an AI request leaves the machine, laid out like the terminal UI's
-//! `ai_sent_dialog`: the intro, what was replaced or left out (and the repository context), the collapsed
-//! "What is sent" pane, the "Don't show again for <action>" box, the Send and Cancel buttons and the hint.
+//! `ai_sent_dialog`: the intro, what was replaced or left out (and the repository context), the "What is
+//! sent" pane (open; Alt+W or its head folds it), the "Don't show again for <action>" box, the Send and Cancel buttons and the hint.
 //!
 //! **No default for the dangerous direction.** Send is the focused button (the action the user asked for) but
 //! nothing is sent until it is pressed; Escape, Cancel, the close control and a click outside all cancel (the
@@ -365,8 +365,10 @@ impl Focusable for SentView {
 }
 
 impl Render for SentView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
+        // The open pane takes the room the window gives, as the terminal UI's dialog grows to the screen.
+        let pane_max = (window.viewport_size().height * 0.55).max(zpx(320.0));
         let me = cx.entity().downgrade();
         let sized = crate::movable::is_sized(cx, "ai_sent");
         let focus = self.focus;
@@ -430,17 +432,18 @@ impl Render for SentView {
                 .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if focus == which {
-                    skin.accent
+                    skin.text
                 } else if primary {
-                    skin.accent.opacity(0.5)
+                    skin.accent
                 } else {
                     skin.border
                 })
                 .text_sm()
-                .text_color(skin.text)
+                .text_color(if primary { skin.on_accent } else { skin.text })
                 .cursor_pointer()
-                .hover(|d| d.bg(skin.hover))
-                .when(primary, |d| d.bg(skin.selection))
+                // Send is the terminal UI's lit button: filled with the accent.
+                .when(primary, |d| d.bg(skin.accent))
+                .when(!primary, |d| d.hover(|d| d.bg(skin.hover)))
                 .child(label)
                 .on_click(move |_, window, cx| {
                     let _ = me.update(cx, |this, cx| this.press(which, window, cx));
@@ -455,8 +458,13 @@ impl Render for SentView {
             .px_1()
             .h(zpx(24.0))
             .rounded(zpx(3.0))
+            // A plain check box row, as the terminal's; the ring shows only while it has the keyboard.
             .border_1()
-            .border_color(ring(focus == Focus::Dont))
+            .border_color(if focus == Focus::Dont {
+                skin.accent
+            } else {
+                gpui_kit::transparent_black()
+            })
             .cursor_pointer()
             .text_sm()
             .child(crate::check::Checkbox::new("sent-dont-box").checked(self.dont_show))
@@ -513,22 +521,21 @@ impl Render for SentView {
                         .id("sent-body")
                         .debug_selector(|| "sent-body".into())
                         .track_scroll(&self.scroll)
-                        // As tall as its text up to 320 px; sized by the user, it takes the frame's room.
-                        .map(|d| {
-                            if sized {
-                                d.flex_1()
-                            } else {
-                                d.max_h(zpx(320.0))
-                            }
-                        })
+                        // As tall as its text up to about half the window; sized by the user, it takes the
+                        // frame's room.
+                        .map(|d| if sized { d.flex_1() } else { d.max_h(pane_max) })
                         .min_h(zpx(4.0 * ROW_PX))
                         .overflow_y_scroll()
                         .p_1()
                         .rounded(zpx(3.0))
                         .bg(skin.hover)
                         .text_sm()
-                        .children(lines.into_iter().map(|(text, heading)| {
+                        .children(lines.into_iter().enumerate().map(|(ix, (text, heading))| {
+                            // `flex_none`: a wrapped line keeps its height in the capped, scrolling pane
+                            // instead of being squeezed under the next one.
                             div()
+                                .debug_selector(move || format!("sent-line-{ix}"))
+                                .flex_none()
                                 .min_h(zpx(ROW_PX))
                                 .when(heading, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
                                 .child(SharedString::from(text))
@@ -579,7 +586,8 @@ pub fn open(
         sent: sent.clone(),
         dont_show: false,
         focus: Focus::Send,
-        pane_open: false,
+        // Open from the start, as the terminal UI's (`pane.open = true` in its `confirm`).
+        pane_open: true,
         hover: None,
         scroll: ScrollHandle::new(),
         reply: Some(reply),

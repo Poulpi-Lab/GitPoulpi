@@ -162,10 +162,19 @@ impl HostingUi {
         let source = self.issues_source().filter(|s| !s.project.is_empty())?;
         let all = self.profiles();
         let integration = all.iter().find(|i| i.id == source.integration)?.clone();
+        // A notes folder relative to the repository is read against it, as every other call that reaches
+        // the folder (the terminal UI's seed): the form shows it and its Status list reads it.
+        let project = if integration.kind.capabilities().local_folder {
+            gitpoulpi_hosting::resolve_local_folder(self.repo_root(), &source.project)
+                .to_string_lossy()
+                .into_owned()
+        } else {
+            source.project.clone()
+        };
         Some(IssueSeed {
             integration,
             all,
-            project: source.project.clone(),
+            project,
         })
     }
 
@@ -297,13 +306,15 @@ pub fn issue_spec(seed: &IssueSeed) -> FormSpec {
             "",
         ));
     }
+    // The profile's name (its id when it has none), then the project, as the terminal's first line.
+    let profile = if seed.integration.name.trim().is_empty() {
+        seed.integration.id.as_str()
+    } else {
+        seed.integration.name.as_str()
+    };
     FormSpec {
         title: title.to_string(),
-        intro: vec![format!(
-            "{} \u{2192} {}",
-            gitpoulpi_link::hosting_rows::provider_name(seed.integration.kind),
-            seed.project
-        )],
+        intro: vec![format!("{profile} \u{2192} {}", seed.project)],
         fields,
         submit: msg::issue_form::CREATE.get().to_string(),
         cancel: msg::issue_form::CANCEL.get().to_string(),
@@ -363,10 +374,13 @@ pub fn open_web(url: Result<String, String>, provider: &str, cx: &mut gpui_kit::
 
 /// Gives a New issue / Create pull request form its Web tool (`Alt+W`): the "Create on <provider>" button
 /// with its hover tip, and the footer keys of the terminal's form (`Tab next . create . web . preview`).
+/// Without `button` (a local folder has no web form) the key and the footer stay, the button is not drawn,
+/// as the terminal's.
 pub fn add_web_tool(
     form: &gpui_kit::Entity<crate::form_dialog::FormView>,
     provider: String,
     pull: bool,
+    button: bool,
     url: impl Fn(&Values) -> Result<String, String> + 'static,
     cx: &mut gpui_kit::App,
 ) {
@@ -414,6 +428,9 @@ pub fn add_web_tool(
             cx,
         );
         f.set_tool_tip(crate::form_dialog::Tool::Web, tip);
+        if !button {
+            f.hide_web_button(cx);
+        }
         f.set_hints(hints, cx);
     });
 }

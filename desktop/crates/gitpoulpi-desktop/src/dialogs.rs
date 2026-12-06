@@ -38,6 +38,9 @@ pub struct Choice {
     pub label: String,
     /// Drawn in the danger colour (a discard).
     pub destructive: bool,
+    /// Drawn lit, filled with the accent: the terminal UI's `Confirm::primary` button (Discard of "Discard
+    /// changes?"), whatever answer is highlighted.
+    pub primary: bool,
     /// A letter that answers it (`s` for Save), besides its number.
     pub key: Option<char>,
     /// What the choice does, in muted text under the choices while it is the highlighted one (the terminal
@@ -62,15 +65,23 @@ impl Choice {
         Self {
             label: label.into(),
             destructive: false,
+            primary: false,
             key: None,
             detail: None,
         }
+    }
+
+    /// Drawn lit, on the accent (see [`Choice::primary`]).
+    pub fn lit(mut self) -> Self {
+        self.primary = true;
+        self
     }
 
     pub fn destructive(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
             destructive: true,
+            primary: false,
             key: None,
             detail: None,
         }
@@ -444,7 +455,10 @@ impl Render for ChoiceView {
         let buttons = self.spec.choices.iter().enumerate().map(|(ix, c)| {
             let me = me.clone();
             let hover_me = me.clone();
-            let color = if c.destructive {
+            let lit = c.primary;
+            let color = if lit {
+                skin.on_accent
+            } else if c.destructive {
                 skin.danger
             } else {
                 skin.text
@@ -467,8 +481,9 @@ impl Render for ChoiceView {
                 .text_sm()
                 .text_color(color)
                 .cursor_pointer()
-                .hover(|d| d.bg(skin.hover))
+                .hover(move |d| d.bg(if lit { skin.accent } else { skin.hover }))
                 .when(highlighted == Some(ix), |d| d.bg(skin.selection))
+                .when(lit, |d| d.bg(skin.accent))
                 .when(list, |d| {
                     d.on_hover(move |over, _, cx| {
                         if *over {
@@ -566,7 +581,7 @@ impl Render for ChoiceView {
 }
 
 /// The terminal's `DiscardGuard` question of a composer holding typed text: "Discard changes?" with Keep
-/// editing as the highlighted (safe) answer and Discard as the destructive one. `on_discard` runs with the
+/// editing as the highlighted (safe) answer and Discard lit on the accent, as the terminal's. `on_discard` runs with the
 /// window once the question is gone and only on Discard; any other way out leaves the text alone.
 pub fn ask_discard(
     window: &mut Window,
@@ -582,11 +597,12 @@ pub fn ask_discard(
             .to_string()],
         choices: vec![
             Choice::new(gitpoulpi_i18n::msg::discard_changes::KEEP.get().to_string()),
-            Choice::destructive(
+            Choice::new(
                 gitpoulpi_i18n::msg::discard_changes::DISCARD
                     .get()
                     .to_string(),
-            ),
+            )
+            .lit(),
         ],
         hint: gitpoulpi_i18n::msg::diff_actions::CONFIRM_HINT
             .get()

@@ -845,3 +845,37 @@ fn the_overview_block_has_a_titled_frame_and_buttons_per_suggestion(
         .collect();
     assert_eq!(left, ["one"]);
 }
+
+/// The comment box says what the text is about as the terminal's (`src/lib.rs:3`), and its Split does
+/// nothing in a box narrower than the terminal's 100 columns: it stays on Write and its bar says why.
+/// Real gestures: `c` on a line, a click on Split. Falsified: with Split not refused the box turns to
+/// Split.
+#[gpui_kit::test]
+fn the_comment_box_names_path_and_line_and_its_split_needs_room(cx: &mut gpui_kit::TestAppContext) {
+    use gitpoulpi_desktop::panels::review::SummaryMode;
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open_review(cx, &host, &repo);
+    focus_review(cx, window, &ws);
+    go_to(cx, &ws, 3);
+    key(cx, window, "c");
+    let v = view(cx, &ws);
+    assert_eq!(
+        v.read_with(cx, |v, _| v.compose_words()).map(|w| w.1),
+        Some("src/lib.rs:3".to_string())
+    );
+    crate::gesture_common::settle(cx, window);
+    let at = crate::gesture_common::centre(cx, window, "rv-finish-split");
+    crate::gesture_common::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    crate::gesture_common::settle(cx, window);
+    assert_eq!(v.read_with(cx, |v, _| v.summary_mode()), SummaryMode::Write);
+    assert_eq!(
+        v.read_with(cx, |v, _| v.summary_note().map(str::to_string)),
+        Some(
+            gitpoulpi_i18n::msg::md_editor::SPLIT_NEEDS_WIDTH
+                .get()
+                .to_string()
+        )
+    );
+    assert!(crate::gesture_common::drawn(cx, window, "rv-finish-note"));
+}

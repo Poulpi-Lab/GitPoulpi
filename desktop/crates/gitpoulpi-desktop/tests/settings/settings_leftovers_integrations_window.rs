@@ -187,7 +187,7 @@ fn the_integrations_view_has_the_chip_strip_the_account_card_the_ssh_and_radar_b
             b.push(bounds(cx, window, &format!("int-card-btn-{n}")));
         }
     }
-    assert_eq!(b.len(), 4, "Edit, Check, Disconnect, Remove");
+    assert_eq!(b.len(), 3, "Edit, Disconnect, Remove");
     assert!(b.windows(2).all(|w| w[0].right() <= w[1].left()));
     assert!(b.iter().all(|x| (x.top() - b[0].top()).abs() < px(1.0)));
     assert!(who.bottom() < b[0].top(), "the buttons are under the facts");

@@ -201,8 +201,12 @@ mod on {
 
         /// What the palette may ask of the help (`None`: no comment box is open, or AI is off).
         pub fn composer_avail(&self, cx: &App) -> Option<ComposerAvail> {
-            if !crate::ai::enabled() || self.compose.is_none() {
+            if !crate::ai::enabled() {
                 return None;
+            }
+            // No comment box of the review's own: the Overview conversation's New comment, if open.
+            if self.compose.is_none() {
+                return self.conversation.read(cx).composer_avail(cx);
             }
             let refresh = match &self.write_ai {
                 Some(panel) => panel.read(cx).refresh_reason(),
@@ -221,6 +225,11 @@ mod on {
             window: &mut Window,
             cx: &mut Context<Self>,
         ) {
+            if self.compose.is_none() && self.conversation.read(cx).composing().is_some() {
+                let conversation = self.conversation.clone();
+                conversation.update(cx, |c, cx| c.run_composer(cmd, window, cx));
+                return;
+            }
             match cmd {
                 ComposerCmd::WriteWithAi => self.toggle_write_ai(window, cx),
                 ComposerCmd::RefreshContext => self.refresh_write_context(cx),

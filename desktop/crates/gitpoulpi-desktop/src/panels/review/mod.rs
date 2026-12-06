@@ -260,6 +260,11 @@ pub struct ReviewView {
     goto: Option<gitpoulpi_app::palette::vocab::item::CodeRef>,
     /// Threads folded to their first line, by id.
     folded: HashSet<String>,
+    /// The Files page's diff bar: the width it was last painted at, where its `⋯` was, and the list of the
+    /// buttons it had no room for while it is open (the terminal UI's `BarMenu::overflow`).
+    bar_width: std::rc::Rc<std::cell::Cell<f32>>,
+    bar_more_at: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    bar_more: Option<crate::combo_popup::Open<()>>,
     load_rx: Option<mpsc::Receiver<Result<Loaded, String>>>,
     call_rx: Option<mpsc::Receiver<Result<Done, String>>>,
     calling: bool,
@@ -273,6 +278,10 @@ pub struct ReviewView {
     message: Option<String>,
     /// The Finish review box: its summary editor's mode, its verdict list open, the host's refusal.
     finish_mode: SummaryMode,
+    /// The box is wide enough for Split (the terminal's `MdEditor` needs 100 columns; its boxes are 84
+    /// wide), as it was last drawn; and the bar's note when Split was refused.
+    finish_split_fits: std::cell::Cell<bool>,
+    finish_note: Option<String>,
     verdict_open: bool,
     finish_error: Option<String>,
     focus: FocusHandle,
@@ -434,6 +443,9 @@ impl ReviewView {
             shown: 0,
             goto: None,
             folded: HashSet::new(),
+            bar_width: Default::default(),
+            bar_more_at: std::rc::Rc::new(std::cell::Cell::new(gpui_kit::Bounds::default())),
+            bar_more: None,
             load_rx: None,
             call_rx: None,
             calling: false,
@@ -442,6 +454,8 @@ impl ReviewView {
             conversation,
             message: None,
             finish_mode: SummaryMode::Write,
+            finish_split_fits: std::cell::Cell::new(false),
+            finish_note: None,
             verdict_open: false,
             finish_error: None,
             focus: cx.focus_handle(),
@@ -575,6 +589,17 @@ impl ReviewView {
 
     pub fn composing(&self) -> Option<&Compose> {
         self.compose.as_ref()
+    }
+
+    /// A comment box is open: the review's own, or the Overview conversation's (the Markdown editor's
+    /// commands reach whichever it is).
+    pub fn has_composer(&self, cx: &App) -> bool {
+        self.compose.is_some() || self.conversation.read(cx).composing().is_some()
+    }
+
+    /// The keyboard is in the Overview conversation's comment box.
+    pub fn conversation_composer_focused(&self, window: &Window, cx: &App) -> bool {
+        self.conversation.read(cx).composer_focused(window, cx)
     }
 
     pub fn composer_text(&self, cx: &App) -> String {

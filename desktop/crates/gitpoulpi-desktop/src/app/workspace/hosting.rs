@@ -370,7 +370,7 @@ impl Workspace {
             HostingOp::Composer(cmd) => match self
                 .review
                 .as_ref()
-                .filter(|(v, _)| v.read(cx).composing().is_some())
+                .filter(|(v, _)| v.read(cx).has_composer(cx))
                 .map(|(v, _)| v.clone())
             {
                 Some(view) => view.update(cx, |v, cx| v.run_composer(cmd, window, cx)),

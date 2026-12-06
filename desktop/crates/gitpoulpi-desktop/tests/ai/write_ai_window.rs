@@ -1,14 +1,18 @@
 //! Headless tests of "Write with AI" in the conversation's comment box and of `AI: Insert Prompt Variable`,
-//! on the real main window against the fake host: AI off shows nothing and runs nothing, `Alt+E` opens the
-//! panel, a draft is asked off the UI thread and fills the box in one undo step with the preview showing,
-//! Escape stops a run (its answer never lands), the Recent list, the repository box and Refresh context,
-//! the "What is sent" question before anything leaves, and the variables list that fills the instructions
-//! editor. A fake client (the `ai::set_test_client` seam) stands in for the model, a fake agent program
-//! where "What is sent" is the point; the config is a temporary directory's. Nothing opens a socket, and
-//! nothing is posted: the draft is only text in the box until Send.
+//! on the real main window against the fake host. The help is the review Overview's only, as the terminal
+//! UI's (it binds it there and nowhere else): a conversation on its own has no button and `Alt+E` does
+//! nothing there; inside a review's Overview AI off shows nothing and runs nothing, `Alt+E` opens the panel,
+//! a draft is asked off the UI thread and fills the box in one undo step with the preview showing, Escape
+//! stops a run (its answer never lands), the Recent list, the repository box and Refresh context, the "What
+//! is sent" question before anything leaves, and the variables list that fills the instructions editor. A
+//! fake client (the `ai::set_test_client` seam) stands in for the model, a fake agent program where "What
+//! is sent" is the point; the config is a temporary directory's. Nothing opens a socket, and nothing is
+//! posted: the draft is only text in the box until Send.
 #![cfg(feature = "ai")]
 
+use crate::gesture_common as g;
 use crate::hosting_common;
+use crate::review_common;
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -19,7 +23,12 @@ use gitpoulpi_desktop::dialogs;
 use gitpoulpi_desktop::panels::item::{ComposerMode, ItemView};
 use gitpoulpi_i18n::msg;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
-use hosting_common::*;
+use hosting_common::{choose, chooser_labels, wait_until};
+use review_common::{key, open_review_on_overview, run, view, Host};
+
+fn notice(cx: &mut TestAppContext, _ws: &Entity<Workspace>) -> String {
+    review_common::notice(cx)
+}
 
 /// The AI state is process-wide (the config, the running request, the client): one test at a time.
 static SERIAL: Mutex<()> = Mutex::new(());
@@ -126,30 +135,25 @@ type Fixture = (
     Host,
 );
 
-/// Opens the conversation of issue #10 and waits for it to load; the AI config is written first.
+/// Opens the review of request 1 on its Overview (the request's conversation, embedded) and waits for the
+/// conversation to load; the AI config is written first.
 fn open_issue(cx: &mut TestAppContext, enabled: bool, fake: &Arc<Fake>, extra: &str) -> Fixture {
     let host = Host::new();
-    let repo = repo();
+    let repo = review_common::repo();
     configure(enabled, fake, extra);
-    let (window, ws) = open(cx, &repo, &host, true);
-    focus_sections(cx, window, &ws);
-    select_item(cx, &ws, "#10");
-    key(cx, window, "enter");
+    let (window, ws) = open_review_on_overview(cx, &host, &repo);
+    let v = view(cx, &ws).read_with(cx, |v, _| v.conversation().clone());
     wait_until(cx, "the conversation", |cx| {
-        ws.read_with(cx, |ws, cx| {
-            ws.item().is_some_and(|v| {
-                let v = v.read(cx);
-                *v.phase() == gitpoulpi_desktop::panels::item::Phase::Ready
-                    && v.identity().is_some()
-            })
+        v.read_with(cx, |v, _| {
+            *v.phase() == gitpoulpi_desktop::panels::item::Phase::Ready && v.identity().is_some()
         })
     });
     (window, ws, repo, host)
 }
 
+/// The conversation the comment box is in: the review Overview's.
 fn item(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Entity<ItemView> {
-    ws.read_with(cx, |ws, _| ws.item().cloned())
-        .expect("a conversation is open")
+    view(cx, ws).read_with(cx, |v, _| v.conversation().clone())
 }
 
 fn composer(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> String {
@@ -256,7 +260,10 @@ fn alt_e_opens_the_panel_and_a_draft_fills_the_box_in_one_undo_step_and_previews
     let user = &calls[0].1;
     assert!(user.contains("agree and ask for a test"), "{user}");
     assert!(user.contains("my own draft"), "{user}");
-    assert!(user.contains("The conversation"), "{user}");
+    assert!(
+        user.contains("Pull request #1"),
+        "the request it is about: {user}"
+    );
     // The preview shows it, nothing was posted, and the instruction is remembered.
     let v = item(cx, &ws);
     assert_eq!(v.read_with(cx, |v, _| v.mode()), ComposerMode::Preview);
@@ -299,6 +306,10 @@ fn escape_stops_a_running_draft_and_its_answer_never_lands(cx: &mut TestAppConte
     assert!(p.read_with(cx, |p, _| p.running()));
     key(cx, window, "escape");
     assert!(!p.read_with(cx, |p, _| p.running()), "Escape stopped it");
+    assert!(
+        ws.read_with(cx, |ws, _| ws.review_is_open()),
+        "and left the review open"
+    );
     assert!(p.read_with(cx, |p, _| p.is_open()), "and kept the panel");
     assert_eq!(composer(cx, &ws), "mine", "nothing landed");
     // Escape again closes the panel.
@@ -574,4 +585,84 @@ fn with_ai_off_insert_prompt_variable_is_dimmed(cx: &mut TestAppContext) {
     assert!(rows
         .iter()
         .all(|r| r.dim || !r.label.contains("Prompt Variable")));
+}
+
+/// A conversation on its own (not a review's Overview) has no "Write with AI": no button over its comment
+/// box, `Alt+E` does nothing, and the palette row finds no text box with the help, as the terminal UI's
+/// (only `review_view/overview.rs` binds the help). Inside the review's Overview the button is there and a
+/// click on it opens the panel. Falsified: with `ItemView::ai_button` drawing outside a review again,
+/// `item-ai` is drawn over the issue's comment box.
+#[gpui_kit::test]
+fn only_a_reviews_conversation_has_write_with_ai(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    let fake = Fake::new("never asked");
+    let host = hosting_common::Host::new();
+    let repo = hosting_common::repo();
+    configure(true, &fake, "[ai.sent_preview]\nhosting_reply = false\n");
+    let (window, ws) = hosting_common::open(cx, &repo, &host, true);
+    hosting_common::focus_sections(cx, window, &ws);
+    hosting_common::select_item(cx, &ws, "#10");
+    hosting_common::key(cx, window, "enter");
+    wait_until(cx, "the conversation", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.item().is_some_and(|v| {
+                *v.read(cx).phase() == gitpoulpi_desktop::panels::item::Phase::Ready
+            })
+        })
+    });
+    let v = ws.read_with(cx, |ws, _| ws.item().cloned()).unwrap();
+    cx.update_window(window, |_, w, cx| {
+        v.update(cx, |v, cx| {
+            v.start_new(w, cx);
+            v.set_composer_text("a draft", w, cx);
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    g::settle(cx, window);
+    assert!(
+        g::drawn(cx, window, "item-dock-modes"),
+        "the comment box is open"
+    );
+    assert!(
+        !g::drawn(cx, window, "item-ai"),
+        "no Write with AI on its own"
+    );
+    hosting_common::key(cx, window, "alt-e");
+    assert!(
+        v.read_with(cx, |v, _| v.ai_panel().is_none()),
+        "Alt+E does nothing"
+    );
+    let (dim, _) = row_state(cx, window, "markdown editor: write with ai");
+    assert!(dim, "the palette row finds no text box with the help");
+    assert!(fake.calls().is_empty());
+}
+
+/// Inside the review's Overview the button over the comment box is drawn, and a click on it opens the panel.
+/// Falsified: with the help bound nowhere, `item-ai` is not drawn.
+#[gpui_kit::test]
+fn the_reviews_conversation_has_the_button_and_a_click_opens_the_panel(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    let fake = Fake::new("never asked");
+    let (window, ws, _repo, _host) = open_issue(
+        cx,
+        true,
+        &fake,
+        "[ai.sent_preview]\nhosting_reply = false\n",
+    );
+    start_comment(cx, window, &ws, "mine");
+    g::settle(cx, window);
+    assert!(
+        g::drawn(cx, window, "item-ai"),
+        "the review's conversation has it"
+    );
+    let at = g::centre(cx, window, "item-ai");
+    g::click_at(cx, window, at, Default::default());
+    g::settle(cx, window);
+    assert!(
+        panel(cx, &ws).read_with(cx, |p, _| p.is_open()),
+        "the click opens it"
+    );
 }

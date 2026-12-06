@@ -83,6 +83,25 @@ fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
     }
 }
 
+/// The labels of the buttons of the profile `key`'s card.
+fn profile_buttons(v: &SettingsView, key: &str) -> Vec<String> {
+    v.visible()
+        .iter()
+        .find_map(|l| match l {
+            Vis::Item(p, i) => v.item(*p, *i).and_then(|it| {
+                if it.key.as_deref() != Some(key) {
+                    return None;
+                }
+                match &it.row.control {
+                    Control::Buttons(b) => Some(b.iter().map(|b| b.label.clone()).collect()),
+                    _ => None,
+                }
+            }),
+            _ => None,
+        })
+        .expect("the profile line")
+}
+
 #[gpui_kit::test]
 fn connect_check_disconnect_and_remove_keep_the_token_in_the_store(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
@@ -183,16 +202,23 @@ fn connect_check_disconnect_and_remove_keep_the_token_in_the_store(cx: &mut Test
     assert!(!page.contains(SECRET), "a token never shows");
     assert!(page.contains("kai"), "the profile line names the account");
 
-    // ---- The profile line has its buttons; Check asks the host again with the stored token.
+    // ---- The connected profile's line has the terminal UI's buttons: Edit, Disconnect, Remove (no Check).
+    // Falsified: with Check back on a connected line, a fourth button is drawn and the second is Check.
     let key = format!("@integration:{}", profile.id);
-    let before = transport.requests().len();
     on_view(cx, window, |v, w, cx| {
-        v.focus_profile(&profile.id, false, w, cx);
-        // Button 1 of the line is Check.
-        v.press_key(&key, 1, w, cx);
+        v.focus_profile(&profile.id, false, w, cx)
     });
-    settle(cx, 20);
-    assert!(transport.requests().len() > before, "Check made a request");
+    crate::gesture_common::settle(cx, window);
+    let labels = on_view(cx, window, |v, _, _| profile_buttons(v, &key));
+    assert_eq!(labels, ["Edit", "Disconnect", "Remove"], "{labels:?}");
+    for j in 0..3 {
+        assert!(crate::gesture_common::drawn(
+            cx,
+            window,
+            &format!("int-card-btn-{j}")
+        ));
+    }
+    assert!(!crate::gesture_common::drawn(cx, window, "int-card-btn-3"));
     assert!(!shown(cx, window).contains(SECRET));
 
     // ---- The Radar options of the connected profile are saved into the profile.
@@ -207,18 +233,26 @@ fn connect_check_disconnect_and_remove_keep_the_token_in_the_store(cx: &mut Test
     );
     assert!(!read(&paths.config_file()).contains(SECRET));
 
-    // ---- Disconnect forgets the token and keeps the profile.
+    // ---- Disconnect (a click on the line's second button) forgets the token and keeps the profile.
     on_view(cx, window, |v, w, cx| {
-        v.focus_profile(&profile.id, false, w, cx);
-        // Button 2 is Disconnect while the profile is connected.
-        v.press_key(&key, 2, w, cx);
+        v.focus_profile(&profile.id, false, w, cx)
     });
+    crate::gesture_common::settle(cx, window);
+    let at = crate::gesture_common::centre(cx, window, "int-card-btn-1");
+    crate::gesture_common::click_at(cx, window, at, Default::default());
+    cx.run_until_parked();
     assert_eq!(tokens.load(&profile.token_ref).unwrap(), None);
     let c = config(&paths);
     assert_eq!(c.integrations.len(), 1, "the profile is kept");
     assert!(c.integrations[0].user.is_none());
 
-    // ---- Check with no token stored says so and changes nothing.
+    // ---- A profile no longer connected has Check again: with no token stored it says so and changes nothing.
+    let labels = on_view(cx, window, |v, _, _| profile_buttons(v, &key));
+    assert_eq!(
+        labels.get(1).map(String::as_str),
+        Some("Check"),
+        "{labels:?}"
+    );
     on_view(cx, window, |v, w, cx| v.press_key(&key, 1, w, cx));
     settle(cx, 10);
     assert!(on_view(cx, window, |v, _, _| v

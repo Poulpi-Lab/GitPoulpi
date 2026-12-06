@@ -783,6 +783,10 @@ impl Workspace {
             .item
             .as_ref()
             .is_some_and(|(v, _)| v.read(cx).composer_focused(window, cx))
+            || self
+                .review
+                .as_ref()
+                .is_some_and(|(v, _)| v.read(cx).conversation_composer_focused(window, cx))
         {
             // The conversation's comment box is the Markdown editor of the shared keymap.
             Ctx::MdEditor

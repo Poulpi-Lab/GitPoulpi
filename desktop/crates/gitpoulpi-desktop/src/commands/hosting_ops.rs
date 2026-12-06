@@ -142,7 +142,7 @@ pub fn run(op: HostingOp, window: &mut Window, cx: &mut App) {
         return;
     }
     if let (HostingOp::Composer(cmd), Some(view)) = (op, super::radar_ops::hosted_review(cx)) {
-        if view.read(cx).composing().is_some() {
+        if view.read(cx).has_composer(cx) {
             view.update(cx, |v, cx| v.run_composer(cmd, window, cx));
             return;
         }

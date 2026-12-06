@@ -213,6 +213,10 @@ impl ItemView {
     pub fn ai_focused(&self, _: &Window, _: &App) -> bool {
         false
     }
+
+    pub(crate) fn ai_escape(&mut self, _: &mut Window, _: &mut Context<Self>) -> bool {
+        false
+    }
 }
 
 impl Focusable for ItemView {

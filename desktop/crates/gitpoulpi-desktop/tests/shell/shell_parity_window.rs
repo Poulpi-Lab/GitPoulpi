@@ -282,6 +282,13 @@ fn the_home_has_the_terminal_uis_layout_rows_buttons_columns_and_key_hints(
 
     // Title, then the buttons line, then the search line (its own), top to bottom.
     let title = must(cx, w.window, "home-title");
+    // Bold as the terminal UI's page title and section headers (`repo_manager/render.rs`).
+    assert!(crate::gesture_common::is_bold(cx, w.window, "home-title"));
+    assert!(crate::gesture_common::is_bold(
+        cx,
+        w.window,
+        "home-section-title-0"
+    ));
     let browse = must(cx, w.window, "home-browse");
     let search = must(cx, w.window, "home-search-row");
     assert!(title.origin.y < browse.origin.y && browse.origin.y < search.origin.y);

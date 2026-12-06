@@ -44,6 +44,10 @@ fn home_radar_and_workspaces_end_their_footer_with_the_activity_button(cx: &mut 
     frames(cx, &w);
     assert!(drawn(cx, w.window, "ws-title"), "the Workspaces title row");
     assert!(
+        crate::gesture_common::is_bold(cx, w.window, "ws-title"),
+        "bold as the terminal UI's page title"
+    );
+    assert!(
         drawn(cx, w.window, "ws-hint-Enter") && drawn(cx, w.window, "ws-hint-Esc"),
         "the key line"
     );

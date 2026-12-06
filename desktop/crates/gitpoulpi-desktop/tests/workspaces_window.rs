@@ -844,6 +844,32 @@ fn the_search_lists_every_kind_on_opening_with_no_other_gesture(cx: &mut TestApp
     ] {
         assert!(l.iter().any(|x| x == want), "`{want}` listed: {l:?}");
     }
+    // The terminal UI's heading is bold (its count is not), the selected row's label bold, another
+    // row's plain.
+    let rows = search_view(cx).read_with(cx, |v, _| v.rows().to_vec());
+    let head = rows
+        .iter()
+        .position(|r| matches!(r, Row::Heading(..)))
+        .unwrap();
+    let selected = search_view(cx).read_with(cx, |v, _| v.selected());
+    let other = (0..rows.len())
+        .find(|&i| i != selected && matches!(rows[i], Row::Item(_)))
+        .unwrap();
+    assert!(gesture_common::is_bold(
+        cx,
+        w.window,
+        &format!("ws-search-heading-{head}")
+    ));
+    assert!(gesture_common::is_bold(
+        cx,
+        w.window,
+        &format!("ws-search-label-{selected}")
+    ));
+    assert!(!gesture_common::is_bold(
+        cx,
+        w.window,
+        &format!("ws-search-label-{other}")
+    ));
 }
 
 /// The search's list follows the dialog's frame (the terminal's list grows with the window rect): a real

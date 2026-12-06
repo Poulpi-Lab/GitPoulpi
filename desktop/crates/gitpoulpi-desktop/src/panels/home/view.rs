@@ -182,12 +182,10 @@ impl HomeView {
         v_flex()
             .flex_none()
             .child(
-                div()
-                    .id("home-title")
-                    .debug_selector(|| "home-title".into())
+                // The terminal UI's page title: bold in the text colour.
+                crate::weight::set(div().id("home-title"), "home-title", true)
                     .px_3()
                     .pt_2()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(if self.new_tab {
                         msg::tab_bar::NEW_TAB.get()
                     } else {
@@ -282,8 +280,7 @@ impl HomeView {
                     .child(if folded { "\u{25B8}" } else { "\u{25BE}" }),
             )
             .child(
-                div()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                crate::weight::set(div(), format!("home-section-title-{ix}"), true)
                     .child(section.title().to_uppercase()),
             )
             .child(div().text_xs().text_color(muted).child(format!("{count}")))

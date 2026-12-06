@@ -1421,7 +1421,7 @@ impl Render for RewriteView {
                                             .flex_1()
                                             .min_h_0()
                                             .overflow_y_scroll()
-                                            .child(self.detail_pane(&skin, cx)),
+                                            .child(self.detail_pane(&skin, detail_focused, cx)),
                                     ),
                             ),
                     )

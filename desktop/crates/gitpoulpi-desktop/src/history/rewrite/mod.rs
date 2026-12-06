@@ -1388,6 +1388,25 @@ impl RewriteView {
             cx.notify();
             return true;
         }
+        // The rule's settings (the terminal UI's `Focus::Detail`): their field cursor, Tab on to the preview,
+        // Shift+Tab back to the rules.
+        if self.detail_focus && !self.preview_focus {
+            match key {
+                "tab" => {
+                    self.detail_focus = false;
+                    self.preview_focus = true;
+                    cx.notify();
+                    return true;
+                }
+                "shift-tab" => {
+                    self.detail_focus = false;
+                    cx.notify();
+                    return true;
+                }
+                _ if self.detail_key(key, window, cx) => return true,
+                _ => {}
+            }
+        }
         // Shift+Tab from the rules, and Tab from the preview, go to the Scope bar.
         if (key == "shift-tab" && !self.preview_focus && !self.detail_focus)
             || (key == "tab" && self.preview_focus)
@@ -1422,6 +1441,11 @@ impl RewriteView {
         match key {
             "up" => self.move_cursor(-1, window, cx),
             "down" => self.move_cursor(1, window, cx),
+            // Enter on a rule puts the keys in its settings (the terminal UI's `Focus::Detail`).
+            "enter" if !self.recipe.rules.is_empty() && !self.preview_focus => {
+                self.detail_focus = true;
+                cx.notify();
+            }
             "escape" => cx.emit(RewriteEvent::Close),
             _ => return false,
         }
@@ -1438,6 +1462,11 @@ impl RewriteView {
             // Space ticks the row of the analysis list that has the keys, else it switches the rule.
             // Space in the Scope bar includes (or leaves out) the tags.
             RewriteCmd::ToggleRule if self.scope_focused() => self.toggle_tags(cx),
+            // Space in the rule's settings opens the field under the cursor, as Enter.
+            RewriteCmd::ToggleRule if self.detail_focus && !self.keys_in_preview() => {
+                let at = self.detail.cursor;
+                self.open_field(at, window, cx)
+            }
             RewriteCmd::ToggleRule if self.preview_focused() => {
                 let at = self.list_cursor();
                 self.toggle_row(at, cx)

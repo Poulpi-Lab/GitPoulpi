@@ -181,6 +181,9 @@ fn the_other_workbench_keys_do_what_the_terminal_ui_does(cx: &mut TestAppContext
         })
     };
     let first = kinds(cx);
+    // The new rule's settings have the keys (the terminal UI's `Focus::Detail`): Shift+Tab goes back to the
+    // rules.
+    press(cx, window, "shift-tab");
     press(cx, window, "up");
     press(cx, window, "alt-down");
     assert_eq!(kinds(cx), [first[1].clone(), first[0].clone()], "Alt+Down");
@@ -234,8 +237,9 @@ fn the_rules_list_keys_add_toggle_move_delete_restore_and_duplicate(cx: &mut Tes
     };
     let first = kinds(cx);
     assert_ne!(first[0], first[1], "two different kinds");
-    // Space switches the rule under the cursor off.
+    // Space switches the rule under the cursor off (from the rules: the new rule's settings had the keys).
     assert!(view(cx, &ws).read_with(cx, |v, _| v.recipe().rules[1].enabled));
+    press(cx, window, "shift-tab");
     press(cx, window, "space");
     assert!(view(cx, &ws).read_with(cx, |v, _| !v.recipe().rules[1].enabled));
     // Alt+Up moves it above the first one.

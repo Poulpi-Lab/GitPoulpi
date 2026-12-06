@@ -88,6 +88,9 @@ impl RewriteView {
                             let v = area.read(cx).value().to_string();
                             this.edit_field(at, FieldInput::Text(v), window, cx);
                         }
+                        if matches!(ev, InputEvent::Focus) {
+                            this.detail_cursor_to(at, cx);
+                        }
                     },
                 ));
                 items.push(Widget::Area(area));
@@ -111,6 +114,9 @@ impl RewriteView {
                             let v = input.read(cx).value().to_string();
                             this.edit_field(at, FieldInput::Text(v), window, cx);
                         }
+                        if matches!(ev, InputEvent::Focus) {
+                            this.detail_cursor_to(at, cx);
+                        }
                     },
                 ));
                 items.push(Widget::Line(line));
@@ -125,7 +131,12 @@ impl RewriteView {
     }
 
     /// The detail pane: one block per field.
-    pub(super) fn detail_pane(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn detail_pane(
+        &self,
+        skin: &Skin,
+        focused: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let mut pane = v_flex().id("rewrite-detail").gap_1().p_2();
         if self.detail.fields.is_empty() {
             return pane
@@ -271,11 +282,23 @@ impl RewriteView {
                     }))
                     .into_any_element(),
             };
+            // The field under the cursor is drawn selected while the pane has the keys (the terminal UI's
+            // `paint_field`); a press on a row puts the cursor there.
+            let selected = focused && at == self.detail.cursor;
+            let sel = skin.selection;
             let mut block = v_flex().child(
                 h_flex()
+                    .id(("rewrite-field-row", at))
+                    .debug_selector(move || format!("rewrite-field-row-{at}"))
                     .gap_2()
                     .items_center()
                     .min_h(zpx(26.0))
+                    .rounded(zpx(3.0))
+                    .when(selected, move |d| d.bg(sel))
+                    .on_mouse_down(
+                        gpui_kit::MouseButton::Left,
+                        cx.listener(move |this, _, _, cx| this.detail_cursor_to(at, cx)),
+                    )
                     .child(label)
                     .child(
                         div()
@@ -332,6 +355,73 @@ fn first_line(text: &str) -> String {
 }
 
 use gpui_kit::prelude::FluentBuilder as _;
+
+impl RewriteView {
+    /// The field under the detail cursor (tests).
+    pub fn detail_cursor(&self) -> usize {
+        self.detail.cursor
+    }
+
+    /// A field took the keys (a click in it): the cursor and the pane's focus follow it.
+    pub(super) fn detail_cursor_to(&mut self, at: usize, cx: &mut Context<Self>) {
+        if self.detail.cursor != at || !self.detail_focus {
+            self.detail.cursor = at.min(self.detail.fields.len().saturating_sub(1));
+            self.detail_focus = true;
+            self.preview_focus = false;
+            cx.notify();
+        }
+    }
+
+    /// The terminal UI's `on_detail_key`: Up/Down (k/j) move the field cursor, Left/Right step a choice or
+    /// flip a check box, Enter and Space open the field (its text takes the keys, a choice opens its list, a
+    /// check box flips, the script opens its editor). `true` when the key was used.
+    pub(super) fn detail_key(
+        &mut self,
+        key: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let at = self.detail.cursor;
+        match key {
+            "up" | "k" => self.detail.move_cursor(-1),
+            "down" | "j" => self.detail.move_cursor(1),
+            "left" => self.step_field(at, -1, window, cx),
+            "right" => self.step_field(at, 1, window, cx),
+            "enter" | "space" => self.open_field(at, window, cx),
+            _ => return false,
+        }
+        cx.notify();
+        true
+    }
+
+    /// Enter on a field (the terminal UI's `open_field`).
+    pub(super) fn open_field(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) {
+        use gpui_kit::Focusable as _;
+        let Some(field) = self.detail.fields.get(at) else {
+            return;
+        };
+        match &field.value {
+            FieldValue::Text(_) if field.id == FieldId::ScriptText => {
+                self.open_script_editor(window, cx)
+            }
+            FieldValue::Toggle(_) => self.step_field(at, 1, window, cx),
+            FieldValue::Choice { options, .. } if options.len() > 2 => {
+                self.toggle_choice_menu(at, cx)
+            }
+            FieldValue::Choice { .. } => self.step_field(at, 1, window, cx),
+            FieldValue::Text(_) => {
+                let handle = self.widgets.as_ref().and_then(|w| match w.items.get(at) {
+                    Some(Widget::Line(input)) => Some(input.read(cx).focus_handle(cx)),
+                    Some(Widget::Area(area)) => Some(area.read(cx).focus_handle(cx)),
+                    _ => None,
+                });
+                if let Some(handle) = handle {
+                    handle.focus(window, cx);
+                }
+            }
+        }
+    }
+}
 
 impl RewriteView {
     /// The options of choice field `field` (0 when it is not a choice).

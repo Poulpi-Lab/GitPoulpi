@@ -231,7 +231,17 @@ impl RewriteView {
             param_subs: Vec::new(),
         });
         self.sync_script_editor(window, cx);
-        self.script_focus(ScriptFocus::Editor, window, cx);
+        // The editor takes the keys once the key that opened it is over: the palette's Enter would
+        // otherwise reach it as a new line.
+        cx.spawn_in(window, async move |this, cx| {
+            this.update_in(cx, |v, window, cx| {
+                if v.script_editor_focus() == Some(ScriptFocus::Editor) {
+                    v.script_focus(ScriptFocus::Editor, window, cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
         cx.notify();
     }
 

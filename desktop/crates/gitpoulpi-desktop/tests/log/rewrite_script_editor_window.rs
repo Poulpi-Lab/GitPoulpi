@@ -257,3 +257,33 @@ fn a_script_that_fails_names_the_commit_and_the_reason(cx: &mut TestAppContext) 
     );
     assert!(lines.len() >= 2, "then why: {lines:?}");
 }
+
+#[gpui_kit::test]
+fn the_detail_cursor_walks_the_fields_and_enter_on_the_script_opens_its_editor(
+    cx: &mut TestAppContext,
+) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.rewrite_rule_script");
+    let v = view(cx, &ws);
+    press(cx, window, "escape");
+    assert!(!v.read_with(cx, |v, _| v.script_editor_open()));
+    // The new rule's settings have the keys: the first field is drawn under the cursor.
+    assert_eq!(v.read_with(cx, |v, _| v.detail_cursor()), 0);
+    assert!(drawn(cx, window, "rewrite-field-row-0"));
+    // Down walks to the script's line (Language, Script from, Script); Up comes back; Enter opens it.
+    press(cx, window, "down");
+    press(cx, window, "down");
+    assert_eq!(v.read_with(cx, |v, _| v.detail_cursor()), 2);
+    press(cx, window, "up");
+    assert_eq!(v.read_with(cx, |v, _| v.detail_cursor()), 1);
+    press(cx, window, "j");
+    press(cx, window, "enter");
+    assert!(v.read_with(cx, |v, _| v.script_editor_open()));
+    press(cx, window, "escape");
+    assert!(!v.read_with(cx, |v, _| v.script_editor_open()));
+    // A press on a row's label puts the cursor there.
+    let at = crate::gesture_common::left_of(cx, window, "rewrite-field-row-0", 12.0);
+    click_at(cx, window, at, Modifiers::default());
+    assert_eq!(v.read_with(cx, |v, _| v.detail_cursor()), 0);
+}

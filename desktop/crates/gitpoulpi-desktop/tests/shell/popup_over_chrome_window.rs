@@ -269,7 +269,10 @@ fn a_dropdown_over_the_tab_bar_takes_the_click_and_the_hover(cx: &mut TestAppCon
         .expect("the more menu");
     let ix = menu
         .read_with(cx, |m, _| {
-            m.labels().iter().position(|l| l.contains("Auto"))
+            // The terminal UI's overflow label: `Encoding ▾`, not the encoding in force.
+            m.labels()
+                .iter()
+                .position(|l| l.contains(gitpoulpi_i18n::msg::diff_view::B_ENCODING.get()))
         })
         .expect("the encoding row");
     let p = centre(cx, window, &format!("ref-menu-row-{ix}"));

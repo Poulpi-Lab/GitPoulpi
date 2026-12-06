@@ -139,7 +139,7 @@ fn dragging_the_message_border_resizes_the_block_and_keeps_its_height(cx: &mut T
     wait_until(cx, "the commit details", |cx| {
         ws.read_with(cx, |ws, cx| ws.right.read(cx).shows_commit())
     });
-    crate::gesture_common::settle(cx, window);
+    settle(cx, window);
     assert_eq!(rows(cx), 0, "automatic at first");
     let block = bounds(cx, window, "detail-message");
     let grip = bounds(cx, window, "detail-message-split").center();
@@ -153,7 +153,7 @@ fn dragging_the_message_border_resizes_the_block_and_keeps_its_height(cx: &mut T
         gitpoulpi_link::session_store::layout(&session).commit_message_rows,
         6
     );
-    crate::gesture_common::settle(cx, window);
+    settle(cx, window);
     let block = bounds(cx, window, "detail-message");
     assert!(
         (block.size.height.as_f32() - 6.0 * line).abs() < 1.5,

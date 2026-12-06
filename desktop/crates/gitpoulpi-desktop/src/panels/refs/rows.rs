@@ -219,7 +219,16 @@ impl RefsPanel {
             .pl(px(crate::zoom::scale(8.0 + row.depth as f32 * 14.0)))
             .pr(zpx(4.0))
             .cursor_pointer()
-            .when(selected, |d| d.bg(sel_bg))
+            // Only the focused pane paints its selection (`sidebar.rs`: three highlights at once read
+            // as three selected rows).
+            .when(selected && view.focused, |d| {
+                d.bg(sel_bg).child(
+                    div()
+                        .absolute()
+                        .size_0()
+                        .debug_selector(|| "refs-selection-bg".into()),
+                )
+            })
             .hover(move |d| d.bg(hover_bg))
             .when(selected, |d| {
                 d.child(

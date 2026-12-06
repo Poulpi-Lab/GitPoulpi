@@ -55,6 +55,35 @@ fn titles(
     ws.read_with(cx, |ws, cx| ws.refs.read(cx).section_titles())
 }
 
+/// The selected ref's background shows only while the Refs pane has the focus, as the terminal UI paints
+/// a highlight only in the focused pane (`sidebar.rs`): a click in the Log takes it away, a click on the
+/// ref brings it back.
+///
+/// Falsified: with the background on whatever the focus, it stays after the click in the Log.
+#[gpui_kit::test]
+fn the_selected_ref_is_highlighted_only_while_the_pane_has_the_focus(cx: &mut TestAppContext) {
+    use crate::commit_ops_common::NONE;
+    use crate::gesture_common::{centre, click_at, drawn};
+    let repo = nested_repo();
+    let (window, _ws) = open(cx, &repo);
+    let row = "ref-row-1000001";
+    let at = centre(cx, window, row);
+    click_at(cx, window, at, NONE);
+    assert!(
+        drawn(cx, window, "refs-selection-bg"),
+        "focused: highlighted"
+    );
+    let at = centre(cx, window, "log-row-1");
+    click_at(cx, window, at, NONE);
+    assert!(
+        !drawn(cx, window, "refs-selection-bg"),
+        "the Log has the focus"
+    );
+    let at = centre(cx, window, row);
+    click_at(cx, window, at, NONE);
+    assert!(drawn(cx, window, "refs-selection-bg"), "back in Refs");
+}
+
 #[gpui_kit::test]
 fn the_hierarchy_view_flips_and_is_saved(cx: &mut TestAppContext) {
     let repo = nested_repo();

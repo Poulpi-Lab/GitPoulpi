@@ -489,3 +489,64 @@ fn the_commits_tab_filter_picks_which_commits_it_lists(cx: &mut TestAppContext) 
         view(cx, &ws).read_with(cx, |v, _| v.rows().loaded.len() == 3)
     });
 }
+
+/// A rule that needs a tool the machine lacks says so as the terminal UI does: the rule's line names the
+/// tool, the Rule pane starts with "<tool> is needed and was not found. <hint>" and "Check again", the
+/// preview is refused with that line; "Check again" asks the daemon to look again.
+#[gpui_kit::test]
+fn a_missing_tool_greys_its_rule_and_check_again_looks_again(cx: &mut TestAppContext) {
+    use gitpoulpi_core::domain::rewrite::{OsFamily, RewriteTools, Tool, ToolCheck, ToolStatus};
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "palette.rewrite_rule_lfs_import");
+    let v = view(cx, &ws);
+    wait_until(cx, "the tool check", |cx| {
+        v.read_with(cx, |v, _| v.tools().is_some())
+    });
+    let lacking = RewriteTools {
+        external_scripts: None,
+        signing_format: Default::default(),
+        tools: vec![ToolCheck::new(
+            Tool::GitLfs,
+            ToolStatus::Missing,
+            OsFamily::current(),
+        )],
+    };
+    v.update(cx, |v, cx| v.set_tools(lacking.clone(), cx));
+    assert!(bounds_of(cx, window, "rewrite-tool-missing").is_some());
+    let line = v.read_with(cx, |v, _| v.missing_tools(0)[0].line());
+    assert!(line.starts_with("git-lfs"), "{line}");
+    let patterns = v.read_with(cx, |v, _| v.field_labels()[0].clone());
+    type_into(cx, window, &ws, &patterns, "*.bin");
+    press(cx, window, "f5");
+    let notice = v.read_with(cx, |v, _| v.notice().map(|n| n.text.clone()));
+    assert_eq!(notice.as_deref(), Some(line.as_str()));
+    // Check again: the daemon's own answer replaces the one put in place above.
+    click_on(cx, window, "rewrite-check-tools");
+    wait_until(cx, "the second tool check", |cx| {
+        v.read_with(cx, |v, _| v.tools() != Some(&lacking))
+    });
+    let lacks = v.read_with(cx, |v, _| !v.missing_tools(0).is_empty());
+    assert_eq!(bounds_of(cx, window, "rewrite-tool-missing").is_some(), lacks);
+}
+
+/// A click on a text field of the rule puts the keyboard in it: what is typed then lands in the field,
+/// whole (not the workbench's own keys, which would open the Add rule list on `a`).
+#[gpui_kit::test]
+fn a_click_on_a_rule_field_types_into_it(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "palette.rewrite_rule_message_replace");
+    let at = view(cx, &ws)
+        .read_with(cx, |v, _| v.field_labels())
+        .iter()
+        .position(|l| l == t::F_WITH.get())
+        .expect("the With field");
+    let sel: &'static str = Box::leak(format!("rewrite-field-value-{at}").into_boxed_str());
+    click_on(cx, window, sel);
+    cx.simulate_input(window, "a la");
+    cx.run_until_parked();
+    let text = view(cx, &ws).read_with(cx, |v, _| v.field_text(t::F_WITH.get()));
+    assert_eq!(text.as_deref(), Some("a la"));
+    assert!(!view(cx, &ws).read_with(cx, |v, _| v.add_menu_open()));
+}

@@ -479,6 +479,15 @@ impl RewriteView {
                     .custom
                     .clone()
                     .unwrap_or_else(|| row.label.get().to_string());
+                // A rule that needs a tool the machine lacks is greyed and says which (the terminal UI's
+                // `needs_tool` note in the warning colour instead of the rule's detail).
+                let missing = self.missing_tools(ix);
+                let greyed = !missing.is_empty();
+                let (note, note_color) = match missing.first() {
+                    Some(m) => (t::needs_tool(m.tool.name()), skin.warning),
+                    None => (row.detail.clone(), muted),
+                };
+                let disabled = skin.disabled;
                 h_flex()
                     .id(("rewrite-rule", ix))
                     .gap_1()
@@ -510,6 +519,7 @@ impl RewriteView {
                                     .debug_selector(move || format!("rewrite-rule-title-{ix}"))
                                     .flex_none()
                                     .when(!row.enabled, |d| d.text_color(muted))
+                                    .when(greyed, |d| d.text_color(disabled))
                                     .child(format!("{} {title}", row.number)),
                             )
                             .child(
@@ -518,8 +528,8 @@ impl RewriteView {
                                     .flex_1()
                                     .min_w_0()
                                     .truncate()
-                                    .text_color(muted)
-                                    .child(row.detail.clone()),
+                                    .text_color(note_color)
+                                    .child(note),
                             ),
                     )
                     .when(selected, |d| {
@@ -1111,6 +1121,8 @@ impl RewriteView {
             )
         } else if let Some(why) = field_error {
             (why, skin.danger)
+        } else if let Some(m) = self.missing_tools(self.cursor()).first() {
+            (m.line(), skin.warning)
         } else if let Some(why) = self
             .apply_blocker()
             .filter(|_| !matches!(self.run, Run::Done(_)))

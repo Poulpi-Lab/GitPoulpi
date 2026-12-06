@@ -33,6 +33,7 @@ pub mod scope;
 mod script;
 #[cfg(feature = "ai")]
 mod script_ai;
+pub mod tools;
 
 use std::time::Instant;
 
@@ -719,7 +720,7 @@ impl RewriteView {
                     this.tools = Some(tools);
                     if fresh {
                         let text = match this.missing_tool_for_run() {
-                            Some(name) => t::needs_tool(name),
+                            Some(line) => line,
                             None => msg::desktop::HISTORY_TOOLS_OK.get().to_string(),
                         };
                         this.notice = Some(Notice { text, error: false });
@@ -736,18 +737,29 @@ impl RewriteView {
         self.request_tools(true, cx);
     }
 
-    /// The first tool an enabled rule needs that the machine lacks.
-    fn missing_tool_for_run(&self) -> Option<String> {
-        let tools = self.tools.as_ref()?;
+    /// The tools the whole run (its rules and its signature choice) needs that the machine lacks (the
+    /// terminal UI's `missing_tools_for_run`).
+    pub fn missing_tools_for_run(&self) -> Vec<tools::MissingTool> {
+        let format = self
+            .tools
+            .as_ref()
+            .map(|t| t.signing_format)
+            .unwrap_or_default();
+        tools::missing_for_recipe(self.tools.as_ref(), &self.request_recipe(), format)
+    }
+
+    /// The tools rule `index` needs that the machine lacks: the rule is greyed and says so.
+    pub fn missing_tools(&self, index: usize) -> Vec<tools::MissingTool> {
         self.recipe
             .rules
-            .iter()
-            .filter(|r| r.enabled)
-            .find_map(|r| {
-                rules_model::rule_tools_unmet(r, tools)
-                    .first()
-                    .map(|t| format!("{t:?}"))
-            })
+            .get(index)
+            .map(|r| tools::missing_for_rule(self.tools.as_ref(), r))
+            .unwrap_or_default()
+    }
+
+    /// The first tool the run needs that the machine lacks, as the terminal UI's line.
+    fn missing_tool_for_run(&self) -> Option<String> {
+        self.missing_tools_for_run().first().map(|m| m.line())
     }
 
     // ---- preview ---------------------------------------------------------------------------------------
@@ -776,8 +788,8 @@ impl RewriteView {
             }
             Validation::Ok => {}
         }
-        if let Some(name) = self.missing_tool_for_run() {
-            return self.say(t::needs_tool(name), true, cx);
+        if let Some(line) = self.missing_tool_for_run() {
+            return self.say(line, true, cx);
         }
         self.generation += 1;
         let generation = self.generation;
@@ -1277,6 +1289,29 @@ impl RewriteView {
             .iter()
             .map(|f| f.title().to_string())
             .collect()
+    }
+
+    /// The daemon's last answer about the tools (tests).
+    pub fn tools(&self) -> Option<&RewriteTools> {
+        self.tools.as_ref()
+    }
+
+    /// Puts `tools` in place of the daemon's answer, as if the machine had them (tests).
+    pub fn set_tools(&mut self, tools: RewriteTools, cx: &mut Context<Self>) {
+        self.tools = Some(tools);
+        cx.notify();
+    }
+
+    /// The text of the detail field labelled `label`, `None` when it is not a text field (tests).
+    pub fn field_text(&self, label: &str) -> Option<String> {
+        self.detail
+            .fields
+            .iter()
+            .find(|f| f.title() == label)
+            .and_then(|f| match &f.value {
+                FieldValue::Text(text) => Some(text.clone()),
+                _ => None,
+            })
     }
 
     /// Types `text` into the detail field whose label is `label` (tests).

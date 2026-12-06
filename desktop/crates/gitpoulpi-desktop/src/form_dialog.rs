@@ -1810,6 +1810,10 @@ impl FormView {
         content: impl IntoElement,
         skin: &Skin,
     ) -> gpui_kit::AnyElement {
+        // No label (the terminal UI's tag message box, a bare text area): the field alone.
+        if label.is_empty() {
+            return content.into_any_element();
+        }
         let text = SharedString::from(label.to_string());
         if self.label_beside(ix) {
             h_flex()

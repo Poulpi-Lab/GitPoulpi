@@ -380,8 +380,9 @@ impl Workspace {
         let spec = FormSpec {
             title,
             intro: Vec::new(),
+            // The terminal UI's `PromptDialog`: the message area alone, no label.
             fields: vec![Field::area(
-                msg::desktop::TAG_MESSAGE.get(),
+                "",
                 msg::prompt_dialog::TAG_PLACEHOLDER,
                 prefill,
             )],
@@ -432,8 +433,9 @@ impl Workspace {
         let spec = FormSpec {
             title: msg::prompt_dialog::tag_annotate_title(&tag),
             intro: Vec::new(),
+            // The terminal UI's `PromptDialog`: the message area alone, no label.
             fields: vec![Field::area(
-                msg::desktop::TAG_MESSAGE.get(),
+                "",
                 msg::prompt_dialog::TAG_PLACEHOLDER,
                 "",
             )],

@@ -53,6 +53,10 @@ fn tags_are_created_lightweight_or_annotated_and_undo_removes_them(cx: &mut Test
     assert!(dialog_open(cx, window), "then the message");
     let fields = form(cx).read_with(cx, |f, _| f.spec().fields.len());
     assert_eq!(fields, 1, "the message only");
+    // The terminal UI's tag message box is a bare text area: no "Message" label over it.
+    frames(cx, window, 2);
+    let label = gpui_kit::VisualTestContext::from_window(window, cx).debug_bounds("form-label-0");
+    assert_eq!(label, None, "no label over the message");
     type_into(cx, window, 0, "release four");
     submit(cx, window);
     wait_until(cx, "the inline annotated tag", |_| {

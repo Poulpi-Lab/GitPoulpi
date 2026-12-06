@@ -944,6 +944,7 @@ impl Render for SettingsView {
         if keys_tab {
             list = list.child(self.keys_header(&skin, &me));
         }
+        let mut form_placed = false;
         for (ix, v) in vis.iter().enumerate() {
             let selected = ix == self.selected && rows_have_keyboard;
             match v {
@@ -967,13 +968,16 @@ impl Render for SettingsView {
                             });
                         if kinds_block.is_some() {
                             // The open connect form takes the detail pane under the profile strip
-                            // (which stays, as the terminal UI's), in place of the profile's rows.
-                            let strip = item.key.as_deref().is_some_and(|k| {
-                                k.starts_with(crate::settings::integrations::rows::ADD_KEY)
-                            });
+                            // (which stays, as the terminal UI's), in place of the profile's rows: the
+                            // empty state's own Connect button (the same action) goes with them.
+                            let strip = !form_placed
+                                && item.key.as_deref().is_some_and(|k| {
+                                    k.starts_with(crate::settings::integrations::rows::ADD_KEY)
+                                });
                             match &self.int_form {
                                 None => detail = detail.child(line),
                                 Some(form) if strip => {
+                                    form_placed = true;
                                     detail = detail.child(line).child(
                                         div()
                                             .debug_selector(|| "int-inline-form".into())

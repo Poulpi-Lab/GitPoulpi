@@ -457,6 +457,18 @@ pub struct FormView {
     /// The submit button is lit (filled with the accent), the terminal UI's `ButtonState::Primary` of the
     /// dialogs that draw their confirming button that way ("✦ Review options"' Run).
     submit_lit: bool,
+    /// The labels above the fields are bold in the text colour (the terminal UI's connect form), not small
+    /// and muted.
+    labels_bold: bool,
+    /// The buttons stand at the left of their row (the terminal UI's connect form: "Connect  Cancel").
+    buttons_left: bool,
+    /// With the live check: the reason line waits for a first try to send (the button is greyed meanwhile).
+    live_quiet: bool,
+    /// A try to send was refused (the quiet live check shows its reason from then on).
+    tried: bool,
+    /// A button right under the preview line, its label and whether it can be pressed computed from the
+    /// fields (the connect form's "Generate a token on ...").
+    link_button: Option<(LinkLabel, ToolRun)>,
     _subs: Vec<Subscription>,
 }
 
@@ -487,6 +499,9 @@ pub type ExtraRun = Rc<dyn Fn(&mut Window, &mut App)>;
 /// A line under the fields computed from what they hold: what the dialog will do (`Will create: ...`,
 /// `Full path: ...`), and whether it is a warning.
 pub type Preview = Rc<dyn Fn(&Values) -> Option<(String, bool)>>;
+
+/// The label of the button under the preview line and whether it can be pressed, from the fields.
+pub type LinkLabel = Rc<dyn Fn(&Values) -> (String, bool)>;
 
 /// The footer keys of a form, the terminal UI's line: `Tab next · Enter <verb> · <Browse> browse ·
 /// Ctrl+U clear field` (`browse`: the form has a Browse tool; `verb`: what Enter does, its i18n word).
@@ -727,6 +742,11 @@ impl FormView {
             label_muted: false,
             beside_only: None,
             submit_lit: false,
+            labels_bold: false,
+            buttons_left: false,
+            live_quiet: false,
+            tried: false,
+            link_button: None,
             _subs: subs,
         }
     }
@@ -831,6 +851,38 @@ impl FormView {
     pub fn set_submit_first(&mut self, cx: &mut Context<Self>) {
         self.submit_first = true;
         cx.notify();
+    }
+
+    /// The labels above the fields in bold and the text colour (the terminal UI's connect form).
+    pub fn set_labels_bold(&mut self, cx: &mut Context<Self>) {
+        self.labels_bold = true;
+        cx.notify();
+    }
+
+    /// The buttons at the left of their row.
+    pub fn set_buttons_left(&mut self, cx: &mut Context<Self>) {
+        self.buttons_left = true;
+        cx.notify();
+    }
+
+    /// The live check without its reason line until a first try to send: the confirming button is greyed
+    /// while the form cannot be sent (the terminal UI's connect form).
+    pub fn set_live_check_quiet(&mut self, cx: &mut Context<Self>) {
+        self.live_quiet = true;
+        self.set_live_check(cx);
+    }
+
+    /// A button right under the preview line: `label` gives its words and whether it can be pressed now.
+    pub fn set_link_button(&mut self, label: LinkLabel, run: ToolRun, cx: &mut Context<Self>) {
+        self.link_button = Some((label, run));
+        cx.notify();
+    }
+
+    /// The button under the preview line as drawn now: its words and whether it can be pressed (tests).
+    pub fn link_button(&self, cx: &App) -> Option<(String, bool)> {
+        self.link_button
+            .as_ref()
+            .map(|(label, _)| label(&self.values(cx)))
     }
 
     /// The footer buttons as drawn, left to right (tests).
@@ -1513,6 +1565,7 @@ impl FormView {
         if let Err(why) = (self.validate)(&values) {
             self.error = Some(why);
             self.touched = true;
+            self.tried = true;
             cx.notify();
             return;
         }
@@ -1620,6 +1673,33 @@ fn beside_label(label: &str, alt: Option<char>) -> String {
 }
 
 /// `key what · key what`, the terminal UI's footer.
+/// The footer keys as the terminal UI draws them (`dialog_kit::hints`): each key in the accent colour, what
+/// it does in the muted one, the pairs parted by " \u{00b7} "; a pair that does not fit is left out whole.
+fn key_line(pairs: &[(String, String)], skin: &Skin) -> gpui_kit::AnyElement {
+    let mut row = h_flex().min_w_0().overflow_hidden().whitespace_nowrap();
+    for (n, (key, what)) in pairs.iter().enumerate() {
+        let sep = if n == 0 { "" } else { " \u{00b7} " };
+        row = row.child(
+            h_flex()
+                .flex_none()
+                .debug_selector(move || format!("form-key-{n}"))
+                .child(
+                    div()
+                        .text_color(skin.accent)
+                        .child(SharedString::from(format!("{sep}{key}"))),
+                )
+                .when(!what.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .text_color(skin.muted)
+                            .child(SharedString::from(format!(" {what}"))),
+                    )
+                }),
+        );
+    }
+    row.into_any_element()
+}
+
 pub fn hint_text(pairs: &[(String, String)]) -> String {
     pairs
         .iter()
@@ -1678,12 +1758,17 @@ impl FormView {
                 .child(content)
                 .into_any_element()
         } else {
+            let bold = self.labels_bold;
             v_flex()
                 .gap_1()
                 .child(
                     div()
-                        .text_xs()
-                        .text_color(skin.muted)
+                        .when(bold, |d| {
+                            d.text_sm()
+                                .font_weight(gpui_kit::FontWeight::BOLD)
+                                .text_color(skin.text)
+                        })
+                        .when(!bold, |d| d.text_xs().text_color(skin.muted))
                         .debug_selector(move || format!("form-label-{ix}"))
                         .child(text),
                 )
@@ -2077,9 +2162,18 @@ impl Render for FormView {
                 }
                 Field::Check { label, .. } => {
                     let me = me.clone();
+                    // A box named among the beside fields stands in the fields' column (the terminal
+                    // UI draws the worktree form's "Open the new worktree as a tab" at `field_x`); the
+                    // others stay at the label column (the Mermaid dialog's fence box).
+                    let indent = self
+                        .beside_only
+                        .as_ref()
+                        .is_some_and(|only| only.contains(&ix))
+                        .then(|| self.label_column());
                     body = body.child(
                         div()
                             .debug_selector(move || format!("form-check-{ix}"))
+                            .when_some(indent, |d, w| d.ml(w))
                             .child(
                                 Checkbox::new(("form-check", ix))
                                     .label(label.clone())
@@ -2113,7 +2207,7 @@ impl Render for FormView {
                             div()
                                 .id(("form-check-note", ix * 8 + n))
                                 .debug_selector(move || format!("form-check-note-{ix}-{n}"))
-                                .pl(zpx(24.0))
+                                .pl(zpx(24.0) + indent.unwrap_or_default())
                                 .text_xs()
                                 .text_color(color)
                                 .child(SharedString::from(text)),
@@ -2152,7 +2246,13 @@ impl Render for FormView {
         let shown_error = self
             .error
             .clone()
-            .filter(|e| preview.as_ref().map(|(t, _)| t) != Some(e));
+            .filter(|e| preview.as_ref().map(|(t, _)| t) != Some(e))
+            .filter(|_| !(self.live_quiet && !self.tried));
+        let link = self.link_button.as_ref().map(|(label, run)| {
+            let values = self.values(cx);
+            let (text, on) = label(&values);
+            (text, on, run.clone(), values)
+        });
         v_flex()
             .key_context("GpForm")
             // A form of check boxes only (no text field) still takes the keyboard: Esc, Enter and Tab reach it.
@@ -2323,10 +2423,18 @@ impl Render for FormView {
                         .child(text),
                 )
             })
+            .when_some(link, |d, (text, on, run, values)| {
+                d.child(h_flex().child(
+                    styled_button("form-link", text, false, !on, false, &skin).when(on, |b| {
+                        b.on_click(move |_, window, cx| run(&values, window, cx))
+                    }),
+                ))
+            })
             .when_some(shown_error, |d, why| {
                 d.child(
                     div()
                         .id("form-error")
+                        .debug_selector(|| "form-error".to_string())
                         .text_sm()
                         .text_color(if live { skin.warning } else { skin.danger })
                         .child(why),
@@ -2337,7 +2445,7 @@ impl Render for FormView {
                     .gap_2()
                     // Many buttons (the worktree removal's) go on a second line instead of out of the dialog.
                     .flex_wrap()
-                    .justify_end()
+                    .when(!self.buttons_left, |d| d.justify_end())
                     .when(!hint_line.is_empty(), |d| {
                         d.child(
                             div()
@@ -2348,7 +2456,7 @@ impl Render for FormView {
                                 .truncate()
                                 .text_xs()
                                 .text_color(skin.muted)
-                                .child(hint_line.clone()),
+                                .child(key_line(&(self.hints)(), &skin)),
                         )
                     })
                     .children(
@@ -2424,7 +2532,7 @@ impl Render for FormView {
                         }
                     }),
             )
-            .when_some(below, |d, line| {
+            .when(below.is_some(), |d| {
                 d.child(
                     div()
                         .id("form-hints")
@@ -2432,7 +2540,7 @@ impl Render for FormView {
                         .truncate()
                         .text_xs()
                         .text_color(skin.muted)
-                        .child(line),
+                        .child(key_line(&(self.hints)(), &skin)),
                 )
             })
     }

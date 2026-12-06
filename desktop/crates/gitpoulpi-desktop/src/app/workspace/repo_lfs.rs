@@ -208,13 +208,22 @@ impl Workspace {
     ) {
         use msg::lfs_ui as m;
         match op {
+            // At the LFS button (the `...` when it is hidden there, else the toolbar's start), whether a
+            // click, a key or the palette opened it (the terminal UI's `lfs_anchor`).
             RepoOp::LfsMenu => {
-                let at = window.mouse_position();
-                self.read_lfs(window, cx, move |this, window, cx| {
-                    let view = this.repo.lfs.clone().unwrap_or_default();
-                    let items = repo_menu::lfs_items(view.status.as_ref(), view.unusable());
-                    this.show_items(items, RefTarget::Worktree(String::new()), at, window, cx);
-                });
+                let (at, corner) = self.bar_anchor("tb-lfs", window);
+                let title = m::MENU_TITLE.get().to_string();
+                self.show_menu(
+                    move |cx| {
+                        crate::ref_menu::RefMenu::new(repo_menu::lfs_items(), at, cx)
+                            .with_title(title)
+                            .with_anchor(corner)
+                    },
+                    RefTarget::Worktree(String::new()),
+                    None,
+                    window,
+                    cx,
+                );
             }
             RepoOp::LfsInit => {
                 self.submit_lfs(Action::LfsInstall, msg::input::LFS_SETTING_UP.get(), cx)

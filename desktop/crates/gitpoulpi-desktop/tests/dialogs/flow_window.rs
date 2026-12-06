@@ -377,9 +377,19 @@ fn the_flow_menu_lists_the_rows_and_the_palette_rows_follow_the_workflow(cx: &mu
     // The generated palette rows: one Start and one New issue per type.
     let entries = gitpoulpi_desktop::flow::cmd::entries();
     assert_eq!(entries.len(), topics.len() * 2);
-    // The menu command opens a list of those rows.
+    // The menu command opens those rows as a menu at the toolbar's Flow button, not a dialog.
     run(cx, window, "git_prefix.flow_menu");
-    assert!(dialog_open(cx, window), "the Flow menu is a list");
+    assert!(!dialog_open(cx, window));
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("the Flow menu is open");
+    let shown = menu.read_with(cx, |m, _| m.labels());
+    assert!(
+        labels
+            .iter()
+            .all(|l| shown.iter().any(|s| s.contains(l.as_str()))),
+        "{labels:?} in {shown:?}"
+    );
 }
 
 #[gpui_kit::test]

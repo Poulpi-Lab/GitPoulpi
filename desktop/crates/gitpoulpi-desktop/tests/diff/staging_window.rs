@@ -603,10 +603,10 @@ fn a_sensitive_file_asks_and_cancel_stages_nothing_while_stage_anyway_stages_it(
     });
     run(cx, window, "git_prefix.stage_file");
     wait_until(cx, "the question", |cx| dialog_open(cx, window));
-    let lines = cx
-        .update(|cx| dialogs::current(cx).map(|d| d.read(cx).spec().lines.clone()))
+    let findings = cx
+        .update(|cx| dialogs::current(cx).map(|d| d.read(cx).findings().to_vec()))
         .unwrap();
-    assert!(lines.iter().any(|l| l.starts_with(".env")), "{lines:?}");
+    assert!(findings.iter().any(|(p, _)| p == ".env"), "{findings:?}");
 
     // A stray Enter answers nothing.
     cx.update_window(window, |_, w, cx| {
@@ -721,6 +721,45 @@ fn show_in_file_looks_at_the_first_finding_and_the_question_comes_back_untouched
     wait_until(cx, "the file view by key", |cx| {
         ws.read_with(cx, |ws, _| ws.insight_view().is_some())
     });
+}
+
+/// The question is laid out as the terminal UI's: the files in a frame, each path with its reason on its
+/// own line under it, then "Show in file [S]" as a button above the two numbered answers (the digit 3 is
+/// no answer). A click on that button opens the File View.
+///
+/// Falsified: with "Show in file" back as a third numbered row (no lead), the button is not above the
+/// first answer (red).
+#[gpui_kit::test]
+fn the_question_frames_the_files_and_show_in_file_is_a_button_above_the_answers(
+    cx: &mut TestAppContext,
+) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    use crate::gesture_common::{bounds, click_at, settle};
+    let repo = base().build();
+    std::fs::write(repo.root().join(".env"), "TOKEN=abc\n").unwrap();
+    let (window, ws) = open_dirty(cx, &repo, 1, 0);
+    click(cx, &ws, StatusSection::Unstaged, 0, NONE);
+    run(cx, window, "git_prefix.stage_file");
+    wait_until(cx, "the question", |cx| dialog_open(cx, window));
+    settle(cx, window);
+    let frame = bounds(cx, window, "choice-findings");
+    let path = bounds(cx, window, "choice-finding-0");
+    let why = bounds(cx, window, "choice-finding-why-0-0");
+    assert!(frame.contains(&path.center()) && frame.contains(&why.center()));
+    assert!(why.top() >= path.bottom(), "the reason is on its own line");
+    assert!(why.left() > path.left(), "and indented");
+    let show = bounds(cx, window, "choice-2");
+    let first = bounds(cx, window, "choice-0");
+    assert!(show.top() >= frame.bottom(), "under the frame");
+    assert!(show.bottom() <= first.top(), "above the answers: {show:?} {first:?}");
+    // The numbers are the two answers': 3 answers nothing.
+    press(cx, window, "3");
+    assert!(dialog_open(cx, window), "3 is no answer");
+    click_at(cx, window, show.center(), NONE);
+    wait_until(cx, "the file view", |cx| {
+        ws.read_with(cx, |ws, _| ws.insight_view().is_some())
+    });
+    assert!(staged_names(&repo).is_empty(), "looking stages nothing");
 }
 
 #[gpui_kit::test]

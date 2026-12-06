@@ -146,6 +146,34 @@ fn typed(layout: Layout, values: &Values) -> Typed {
     }
 }
 
+impl Layout {
+    /// The strict pinning box and the plain http box, where the form has them.
+    pub(super) fn trust_boxes(&self) -> (Option<usize>, Option<usize>) {
+        (self.strict, self.plain)
+    }
+}
+
+/// Which trust switches the typed address offers: strict pinning for an https:// address, "Allow plain
+/// http" for a plain http one to another machine (the terminal UI's `strict_offered` and
+/// `plain_http_offered`).
+pub(super) fn trust_offered(
+    kind: IntegrationKind,
+    layout: Layout,
+    values: &Values,
+) -> (bool, bool) {
+    let t = typed(layout, values);
+    let form = shared::ConnectForm {
+        kind,
+        host: &t.host,
+        org: &t.org,
+        account: &t.account,
+    };
+    let plain = form
+        .url()
+        .is_some_and(|u| gitpoulpi_hosting::trust::origin::is_plain_http_remote(&u));
+    (form.strict_offered(), plain)
+}
+
 /// Plans a Connect from the typed values, against the profiles in the file.
 pub(super) fn plan_of(
     kind: IntegrationKind,

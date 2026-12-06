@@ -87,6 +87,8 @@ pub struct Skin {
     /// The banner strips' fill and their destructive button's fill (`chrome.banner_bg`, `chrome.banner_danger_bg`).
     pub banner_bg: Hsla,
     pub banner_danger_bg: Hsla,
+    /// A confirmation's destructive button (`chrome.confirm_danger`).
+    pub confirm_danger: Hsla,
     /// The interactive rebase's pills and dropdowns (`chrome.pill_branch`, `pill_onto`, `dropdown_bg`,
     /// `dropdown_hit`, `action_edit`) and its tinted buttons (`action_reset`, `tint_reset`, `tint_danger`,
     /// `tint_success`).

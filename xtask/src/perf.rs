@@ -45,6 +45,8 @@ Usage: cargo run -p xtask -- perf [options]
                      (50k commits x 10 repositories); see --search --help
   --tuning           measure the commit-graph file, the file system monitor and
                      the untracked cache on a 50k-commit repository; see --tuning --help
+  --stale-index      time status when every file's stat data is stale (a copied
+                     checkout) and the statuses after it; see --stale-index --help
   --tui              measure the real TUI binary instead (idle CPU, terminal
                      bytes, held key, key latency); see --tui --help
   --rewrite          time the history rewrite content engine (remove a path,
@@ -1050,6 +1052,14 @@ pub fn run(args: &[String]) -> Result<i32, String> {
     if args.iter().any(|a| a == "--rewrite") {
         let rest: Vec<String> = args.iter().filter(|a| *a != "--rewrite").cloned().collect();
         return crate::perf_rewrite::run(&rest);
+    }
+    if args.iter().any(|a| a == "--stale-index") {
+        let rest: Vec<String> = args
+            .iter()
+            .filter(|a| *a != "--stale-index")
+            .cloned()
+            .collect();
+        return crate::perf_stale_index::run(&rest);
     }
     if args.iter().any(|a| a == "--tuning") {
         let rest: Vec<String> = args.iter().filter(|a| *a != "--tuning").cloned().collect();

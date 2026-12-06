@@ -10966,12 +10966,6 @@ patch_no_folder = "Mappen finns inte"
 patch_bad_name = "Ange ett filnamn utan mapp"
 # context: refusal of the Apply patch form: the patch file typed does not exist
 patch_no_file = "Patchfilen finns inte"
-# context: label of the check box of the New branch form
-checkout_after_create = "Checka ut den nya grenen"
-# context: label of the message field of the New tag form; a message makes the tag annotated
-tag_message_optional = "Meddelande (valfritt: ett meddelande gör {$tag}en annoterad)"
-# context: label of the message field of an annotated tag form
-tag_message = "Meddelande"
 # context: label of the upstream field of the Set upstream form
 upstream_label = "Upstream (en remote-gren, till exempel origin/main)"
 # context: line under the upstream field of the Set upstream form

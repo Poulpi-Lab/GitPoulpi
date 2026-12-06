@@ -11097,12 +11097,6 @@ patch_no_folder = "Такой папки нет"
 patch_bad_name = "Укажите имя файла без папки"
 # context: refusal of the Apply patch form: the patch file typed does not exist
 patch_no_file = "Такого файла патча нет"
-# context: label of the check box of the New branch form
-checkout_after_create = "Переключиться на новую ветку"
-# context: label of the message field of the New tag form; a message makes the tag annotated
-tag_message_optional = "Сообщение (необязательно: с сообщением {$tag} становится аннотированным)"
-# context: label of the message field of an annotated tag form
-tag_message = "Сообщение"
 # context: label of the upstream field of the Set upstream form
 upstream_label = "Upstream (ветка remote, например origin/main)"
 # context: line under the upstream field of the Set upstream form

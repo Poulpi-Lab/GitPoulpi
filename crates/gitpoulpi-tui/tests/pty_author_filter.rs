@@ -204,16 +204,11 @@ fn the_keyboard_and_the_palette_reach_the_whole_filter() {
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     // The first Esc empties the typed text, the second closes.
-    term.send_keys("Escape").unwrap();
-    term.send_keys("Escape").unwrap();
-    term.send_keys("Escape").unwrap();
-    let s = term
-        .wait_for("the funnel lit and Alice's row dimmed", STEP, |s| {
-            !s.contains("Clear filter")
-                && funnel_at(s, FUNNEL_ON).is_some()
-                && dimmed(s, "epsilon work", "delta more") == Some(true)
-        })
-        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    let s = common::escape_until(&mut term, "the funnel lit and Alice's row dimmed", |s| {
+        !s.contains("Clear filter")
+            && funnel_at(s, FUNNEL_ON).is_some()
+            && dimmed(s, "epsilon work", "delta more") == Some(true)
+    });
     assert_eq!(dimmed(&s, "epsilon work", "beta fix"), Some(false));
 
     // The palette clears it.

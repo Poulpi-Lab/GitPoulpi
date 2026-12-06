@@ -52,9 +52,44 @@ pub struct Outcome {
     pub output: String,
 }
 
+/// The binaries of a `--message-format=json` build: (package, binary name,
+/// executable path).
+fn bin_exes_from_cargo_json(stdout: &str) -> Vec<(String, String, String)> {
+    let mut bins = Vec::new();
+    for line in stdout.lines() {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        if v["reason"] != "compiler-artifact" || v["profile"]["test"] == true {
+            continue;
+        }
+        if !v["target"]["kind"]
+            .as_array()
+            .is_some_and(|k| k.iter().any(|k| k == "bin"))
+        {
+            continue;
+        }
+        let (Some(exe), Some(name)) = (v["executable"].as_str(), v["target"]["name"].as_str())
+        else {
+            continue;
+        };
+        let manifest = Path::new(v["manifest_path"].as_str().unwrap_or(""));
+        let dir_name = manifest
+            .parent()
+            .and_then(|d| d.file_name())
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let package =
+            test_failures::package_name(v["package_id"].as_str().unwrap_or(""), &dir_name);
+        bins.push((package, name.to_string(), exe.to_string()));
+    }
+    bins
+}
+
 /// Test executables of the `compiler-artifact` lines of a
 /// `--message-format=json` build, as jobs (deduplicated, sorted by label).
 pub fn jobs_from_cargo_json(stdout: &str) -> Vec<Job> {
+    let bins = bin_exes_from_cargo_json(stdout);
     let mut jobs: Vec<Job> = Vec::new();
     for line in stdout.lines() {
         let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
@@ -103,6 +138,15 @@ pub fn jobs_from_cargo_json(stdout: &str) -> Vec<Job> {
         // (15 x 20 threads on a 20-CPU box) and starved the ones measuring time.
         if !name.starts_with("pty_") && std::env::var_os("RUST_TEST_THREADS").is_none() {
             envs.push(("RUST_TEST_THREADS".to_string(), default_test_threads()));
+        }
+        // Cargo gives an integration test the path of its package's binaries
+        // at run time (`CARGO_BIN_EXE_<name>`). Since Rust 1.94 the binaries no
+        // longer sit where `assert_cmd` used to guess them, so an executable
+        // run directly needs the variables too.
+        for (bin_pkg, bin, path) in &bins {
+            if *bin_pkg == package {
+                envs.push((format!("CARGO_BIN_EXE_{bin}"), path.clone()));
+            }
         }
         envs.push(("CARGO_PKG_NAME".to_string(), pkg));
         jobs.push(Job {
@@ -741,6 +785,24 @@ mod tests {
         let labels: Vec<_> = jobs.iter().map(|j| j.label.as_str()).collect();
         assert_eq!(labels, ["foo (lib)", "foo::pty_a"]);
         assert_eq!(jobs[0].cwd.as_deref(), Some(Path::new("/w/crates/foo")));
+    }
+
+    #[test]
+    fn a_test_executable_gets_its_own_packages_binary_paths() {
+        let lines = [
+            r#"{"reason":"compiler-artifact","package_id":"path+file:///w/crates/cli#gp@0.1.0","profile":{"test":false},"executable":"/b/gp","manifest_path":"/w/crates/cli/Cargo.toml","target":{"name":"gp","kind":["bin"]}}"#,
+            r#"{"reason":"compiler-artifact","package_id":"path+file:///w/crates/other#other@0.1.0","profile":{"test":false},"executable":"/b/other","manifest_path":"/w/crates/other/Cargo.toml","target":{"name":"other","kind":["bin"]}}"#,
+            r#"{"reason":"compiler-artifact","package_id":"path+file:///w/crates/cli#gp@0.1.0","profile":{"test":true},"executable":"/t/add-1","manifest_path":"/w/crates/cli/Cargo.toml","target":{"name":"add","kind":["test"]}}"#,
+        ]
+        .join("\n");
+        let jobs = jobs_from_cargo_json(&lines);
+        let bins: Vec<_> = jobs[0]
+            .envs
+            .iter()
+            .filter(|(k, _)| k.starts_with("CARGO_BIN_EXE_"))
+            .map(|(k, v)| (k.as_str(), v.as_str()))
+            .collect();
+        assert_eq!(bins, [("CARGO_BIN_EXE_gp", "/b/gp")]);
     }
 
     #[test]

@@ -2248,13 +2248,16 @@ impl Render for FormView {
             .w_full()
             .p_3()
             .gap_3()
-            .child(
-                div()
-                    .pr(zpx(32.0))
-                    .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .child(self.spec.title.clone()),
-            )
+            // A form drawn in a page under its product's header has no title: no blank row for it.
+            .when(!self.spec.title.is_empty(), |d| {
+                d.child(
+                    div()
+                        .pr(zpx(32.0))
+                        .text_base()
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .child(self.spec.title.clone()),
+                )
+            })
             .children(self.spec.intro.iter().enumerate().map(|(n, l)| {
                 h_flex()
                     .items_center()

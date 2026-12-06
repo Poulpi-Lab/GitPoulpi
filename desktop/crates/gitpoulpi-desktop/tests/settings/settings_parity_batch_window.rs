@@ -394,6 +394,15 @@ fn connect_opens_the_form_in_the_detail_pane_and_esc_closes_it(cx: &mut TestAppC
         .update(|cx| form_dialog::current(cx))
         .is_some_and(|f| cx.read(|cx| f.read(cx).is_inline()));
     assert!(inline);
+    // The form has no title of its own: its first label starts at the form's padding, the one blank
+    // line the terminal UI leaves under "+ Add profile" (falsified: the empty title row and its gap
+    // pushed it 50 px down).
+    let form = bounds(cx, window, "int-inline-form");
+    let label = bounds(cx, window, "form-label-0");
+    assert!(
+        label.top() - form.top() <= gpui_kit::px(16.0),
+        "no blank title row: {form:?} {label:?}"
+    );
     // Esc cancels the form; Settings stays open.
     press(cx, window, "escape");
     assert!(!drawn(cx, window, "int-inline-form"));

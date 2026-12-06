@@ -492,7 +492,8 @@ impl Render for RefMenu {
             .on_key_down(cx.listener(|this, ev, _, cx| this.key(ev, cx)))
             .on_mouse_down_out(cx.listener(|this, _, _, cx| this.close(cx)))
             .min_w(zpx(260.0))
-            .max_w(zpx(460.0))
+            // As wide as its longest row, as the terminal UI's menu (`context_menu.rs`), up to the window.
+            .max_w(window.viewport_size().width - gpui_kit::px(16.0))
             .py(zpx(4.0))
             .bg(skin.bg)
             .border_1()

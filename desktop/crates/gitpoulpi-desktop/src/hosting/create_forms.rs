@@ -132,6 +132,11 @@ pub fn open_issue_form(
         f.set_live_check(cx);
         f.set_submit_lit(cx);
         f.set_markdown(layout.body, ISSUE_FORM_WIDTH, cx);
+        // The terminal UI's Type / List dropdown has its label left of it (ten wide); Title and the
+        // description keep theirs above.
+        if let Some((ix, _)) = layout.choice {
+            f.set_beside_only(vec![ix], 10, cx);
+        }
     });
     let provider = gitpoulpi_link::hosting_rows::provider_name(kind).to_string();
     forms::add_web_tool(

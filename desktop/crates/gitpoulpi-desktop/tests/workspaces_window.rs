@@ -1048,6 +1048,9 @@ fn the_form_edits_the_ai_instructions_in_a_popup_only_while_ai_is_on_and_saves_t
         .collect();
     assert_eq!(labels[0], ai_m::SCOPE.get());
     assert_eq!(labels[1], ai_m::MODE.get());
+    // The terminal UI's twelve-wide label column left of For and Combine.
+    crate::gesture_common::assert_label_beside(cx, w.window, 0, true);
+    crate::gesture_common::assert_label_beside(cx, w.window, 1, true);
 
     // Every action's text, combined by replacing; then another action's own; then back to see both kept.
     set_text(cx, &w, 2, "Use the glossary.");

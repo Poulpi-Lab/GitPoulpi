@@ -327,6 +327,9 @@ fn removing_a_clean_worktree_asks_once_and_a_dirty_one_offers_a_stash(cx: &mut T
         f.read_with(cx, |f, _| f.button_labels()),
         ["Stash and remove", "Open to commit", "Remove anyway"]
     );
+    // The terminal UI's label column left of the commit message and the stash message.
+    crate::gesture_common::assert_label_beside(cx, window, 0, true);
+    crate::gesture_common::assert_label_beside(cx, window, 1, true);
     click_form(cx, window, "form-submit");
     assert_eq!(form_error(cx).as_deref(), Some("write a commit message"));
     // Remove anyway asks again; Back returns to the choices.

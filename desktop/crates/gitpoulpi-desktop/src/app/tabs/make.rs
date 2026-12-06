@@ -167,10 +167,11 @@ impl Shell {
             submit: msg::dialog::CREATE.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
         };
-        let form = form_dialog::open(
+        let form = form_dialog::open_sized(
             window,
             cx,
             spec,
+            form_dialog::WIDE_FORM,
             |v| init_target(v).map(|_| ()),
             |v, window, cx| {
                 if let (Ok((path, branch)), Some(shell)) = (init_target(&v), super::shell_of(cx)) {
@@ -187,6 +188,8 @@ impl Shell {
             );
             // Browse... right of the folder, as the terminal UI's.
             f.tool_beside(form_dialog::Tool::Browse, 0, cx);
+            // The terminal UI's label column (at least 16) left of each field.
+            f.set_beside(16, cx);
             f.set_hints(
                 || form_dialog::keys_hint(msg::dialog::HINT_CREATE.get(), true),
                 cx,
@@ -204,6 +207,10 @@ impl Shell {
                 }),
                 cx,
             );
+        });
+        // The caret starts in Name, as the terminal UI's (the folder is already filled in).
+        window.defer(cx, move |window, cx| {
+            form.update(cx, |f, cx| f.focus_field(1, window, cx))
         });
     }
 

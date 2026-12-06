@@ -242,6 +242,8 @@ impl LogPanel {
         form.update(cx, |f, cx| {
             // The terminal UI's order: Copy, then Close.
             f.set_submit_first(cx);
+            // The terminal UI's label column left of Scope, Detail and Direction.
+            f.set_beside(0, cx);
             f.set_body(preview.into(), cx);
             f.set_hints(
                 || {

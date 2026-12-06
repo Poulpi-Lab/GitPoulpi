@@ -288,6 +288,30 @@ impl ImagePanel {
         }
     }
 
+    /// One viewport for both sides: the setting, and always inline (the terminal UI's `synced`), so the
+    /// other side shows the same part of the picture at the same size.
+    pub(super) fn synced(&self) -> bool {
+        self.sync || !self.two_panes()
+    }
+
+    /// The side the shared viewport's scale is measured in: the after when synced (the terminal UI's
+    /// `shared_idx`), so the before flipped to inline is drawn at the after's size, else the side the
+    /// zoom commands act on.
+    pub(super) fn reference(&self) -> usize {
+        if self.is_diff() && self.synced() && self.pic(1).is_some() {
+            1
+        } else {
+            self.primary()
+        }
+    }
+
+    /// The reference picture's size in the pane of the side the zoom commands act on.
+    fn reference_geometry(&self) -> Option<(Size, Size)> {
+        let (_, pane) = self.geometry(self.primary())?;
+        let r = self.pic(self.reference())?;
+        Some((Size::px(r.info.width, r.info.height), pane))
+    }
+
     /// Both panes side by side: a diff, the split layout, and room for two (a split too narrow is drawn
     /// inline without changing the setting).
     pub(super) fn two_panes(&self) -> bool {
@@ -315,16 +339,22 @@ impl ImagePanel {
 
     /// The zoom as a percentage.
     pub fn zoom_text(&self) -> String {
-        match self.geometry(self.primary()) {
-            Some((img, pane)) => text::zoom_percent(self.viewport.scale(img, pane, false)),
-            None => String::new(),
-        }
+        let Some((img, pane)) = self.geometry(self.primary()) else {
+            return String::new();
+        };
+        let scale = match self.reference_geometry() {
+            Some((r, _)) if self.primary() != self.reference() => {
+                self.viewport.view_synced(img, r, pane, false).scale
+            }
+            _ => self.viewport.scale(img, pane, false),
+        };
+        text::zoom_percent(scale)
     }
 
     // -- zoom and scroll -------------------------------------------------------------------------------
 
     pub(super) fn zoom(&mut self, factor: f32, anchor: Option<(f32, f32)>, cx: &mut Context<Self>) {
-        if let Some((img, pane)) = self.geometry(self.primary()) {
+        if let Some((img, pane)) = self.reference_geometry() {
             self.viewport = self.viewport.zoom_by(factor, img, pane, false, anchor);
             cx.notify();
         }
@@ -349,7 +379,7 @@ impl ImagePanel {
     }
 
     pub(super) fn pan(&mut self, dx: f32, dy: f32, cx: &mut Context<Self>) {
-        if let Some((img, pane)) = self.geometry(self.primary()) {
+        if let Some((img, pane)) = self.reference_geometry() {
             self.viewport = self.viewport.pan_by((dx, dy), img, pane, false);
             cx.notify();
         }

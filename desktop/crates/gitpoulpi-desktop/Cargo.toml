@@ -80,6 +80,8 @@ gitpoulpi-testkit = { path = "../../../crates/gitpoulpi-testkit" }
 # The in-memory hosting host (no socket) the Radar tests use.
 tempfile = "3"
 async-trait = "0.1"
+# Reads the bundled fonts' weight and style in the font test (already in the lock file through the toolkit).
+ttf-parser = "0.25"
 gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["test-support", "radar", "github", "gitlab", "conversation"] }
 
 # The integration tests are grouped into a few binaries: every test binary links the whole GPUI toolkit

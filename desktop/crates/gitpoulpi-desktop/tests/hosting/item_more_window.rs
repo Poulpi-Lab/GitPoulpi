@@ -284,6 +284,36 @@ fn preview_and_split_show_the_text_as_the_host_will_and_the_keys_toggle_them(
     assert_eq!(v.read_with(cx, |v, _| v.mode()), ComposerMode::Write);
 }
 
+/// Each of the Markdown editor's send keys (`md_editor.submit`: Ctrl+Enter, Ctrl+S, Alt+Enter) posts the
+/// comment, as in the terminal UI.
+#[gpui_kit::test]
+fn the_comment_box_sends_with_ctrl_s(cx: &mut TestAppContext) {
+    sends_with(cx, "ctrl-s");
+}
+
+#[gpui_kit::test]
+fn the_comment_box_sends_with_alt_enter(cx: &mut TestAppContext) {
+    sends_with(cx, "alt-enter");
+}
+
+fn sends_with(cx: &mut TestAppContext, chord: &'static str) {
+    {
+        let host = Host::new();
+        let (window, ws, _repo) = open_issue(cx, &host, None);
+        let v = item(cx, &ws);
+        cx.update_window(window, |_, w, cx| {
+            v.update(cx, |v, cx| {
+                v.start_new(w, cx);
+                v.set_composer_text("A reply", w, cx);
+            })
+        })
+        .unwrap();
+        cx.run_until_parked();
+        key(cx, window, chord);
+        wait_until(cx, chord, |_| host.saw("post 10") == 1);
+    }
+}
+
 #[gpui_kit::test]
 fn the_comment_box_sends_with_the_markdown_editors_key(cx: &mut TestAppContext) {
     let host = Host::new();

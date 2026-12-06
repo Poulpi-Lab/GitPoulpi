@@ -833,6 +833,23 @@ fn ctrl_enter_in_the_summary_commits_and_c_focuses_it(cx: &mut TestAppContext) {
     });
 }
 
+/// Alt+Enter is the commit key's second binding (`composer.commit`), for terminals that cannot tell
+/// Ctrl+Enter apart: it commits from the summary as in the terminal UI.
+#[gpui_kit::test]
+fn alt_enter_in_the_summary_commits_too(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = dirty();
+    repo.git(&["add", "b.txt"]);
+    let (window, ws) = open_dirty(cx, &repo, 2, 1);
+    stage_and_message(cx, window, &ws, "Alt commit", "");
+    run(cx, window, "palette.focus_status");
+    press(cx, window, "c");
+    press(cx, window, "alt-enter");
+    wait_until(cx, "the commit", |_| {
+        repo.git(&["log", "-1", "--format=%s"]).trim() == "Alt commit"
+    });
+}
+
 #[gpui_kit::test]
 fn tree_mode_folds_and_unfolds_the_folders(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();

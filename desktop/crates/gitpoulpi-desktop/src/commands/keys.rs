@@ -98,6 +98,8 @@ fn is_field_editing(chord: KeyChord) -> bool {
         Key::Char(c) if chord.mods.ctrl && !chord.mods.alt => "acvxzy".contains(c),
         Key::Char(_) | Key::Space => false,
         Key::F(_) => false,
+        // Alt+Enter is a send key (`md_editor.submit`, `composer.commit`, `compose.apply`), not editing.
+        Key::Enter if chord.mods.alt => false,
         _ => true,
     }
 }

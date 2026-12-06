@@ -309,3 +309,69 @@ fn the_reword_popup_of_a_row_asks_before_discarding_an_edit_like_the_terminal_ui
     assert!(!dialog_open(cx, window), "the second Esc discards");
     assert!(!view(cx).read_with(cx, |v, _| v.is_editing_message()));
 }
+
+/// The popup's keys pressed one by one, as the terminal UI's (`rebase` context): each key and the plan it
+/// leaves behind.
+#[gpui_kit::test]
+fn every_rebase_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg::rebase_ui;
+    use RebaseAction::{Drop, Edit, Fixup, Pick, Reword};
+    let repo = linear();
+    let (window, _ws) = open_popup(cx, &repo, "HEAD~3");
+    type Want = (
+        Option<[RebaseAction; 3]>,
+        Option<[&'static str; 3]>,
+        Option<&'static str>,
+    );
+    let none = (None, None, None);
+    let steps: Vec<(&'static str, Want)> = vec![
+        ("f", (Some([Fixup, Pick, Pick]), None, None)),
+        ("down d", (Some([Fixup, Drop, Pick]), None, None)),
+        ("down e", (Some([Fixup, Drop, Edit]), None, None)),
+        // The oldest row has nothing below it to fold into.
+        ("s", (None, None, Some(rebase_ui::ERR_OLDEST.get()))),
+        ("ctrl-up", (None, Some(["three", "one", "two"]), None)),
+        ("ctrl-down", (None, Some(["three", "two", "one"]), None)),
+        ("alt-up", (None, Some(["three", "one", "two"]), None)),
+        ("alt-down", (None, Some(["three", "two", "one"]), None)),
+        (
+            "ctrl-r",
+            (
+                Some([Pick, Pick, Pick]),
+                Some(["three", "two", "one"]),
+                None,
+            ),
+        ),
+        ("d", none),
+        ("p", none),
+        ("r", (Some([Reword, Pick, Pick]), None, None)),
+        ("escape", none),
+        // The plan was edited: split asks for a second press.
+        ("t", (None, None, Some(rebase_ui::SPLIT_CONFIRM.get()))),
+    ];
+    for (i, (keys, (acts, sums, error))) in steps.iter().enumerate() {
+        press(cx, window, keys);
+        if let Some(want) = acts {
+            assert_eq!(actions(cx), want.to_vec(), "step {i} `{keys}`");
+        }
+        if let Some(want) = sums {
+            assert_eq!(summaries(cx), want.to_vec(), "step {i} `{keys}`");
+        }
+        if let Some(want) = error {
+            let got = view(cx).read_with(cx, |v, _| v.error().map(str::to_owned));
+            assert_eq!(got.as_deref(), Some(*want), "step {i} `{keys}`");
+        }
+        match *keys {
+            "r" => assert!(view(cx).read_with(cx, |v, _| v.is_editing_message())),
+            "p" => assert_eq!(actions(cx)[0], Pick, "step {i}: p after d"),
+            "d" => assert_eq!(actions(cx)[0], Drop, "step {i}"),
+            _ => {}
+        }
+    }
+    // `a` previews the autosquash and back.
+    press(cx, window, "a");
+    assert!(view(cx).read_with(cx, |v, _| v.autosquash()));
+    press(cx, window, "a");
+    assert!(!view(cx).read_with(cx, |v, _| v.autosquash()));
+    assert!(rebase_open(cx, window));
+}

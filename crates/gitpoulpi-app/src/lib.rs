@@ -21,6 +21,7 @@ pub mod clone_form;
 pub mod commit_follow;
 pub mod commit_form;
 pub mod compare;
+pub mod compose_plan;
 pub mod confirm_word;
 pub mod dates;
 pub mod diagnostics;

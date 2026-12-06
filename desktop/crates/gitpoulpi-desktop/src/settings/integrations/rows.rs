@@ -438,7 +438,7 @@ mod tests {
             .find(|i| i.key.as_deref() == Some("@integration:a"))
             .expect("the profile line");
         match &line.row.control {
-            Control::Buttons(b) => assert_eq!(b.len(), 4, "edit, check, disconnect, remove"),
+            Control::Buttons(b) => assert_eq!(b.len(), 3, "edit, disconnect, remove"),
             other => panic!("{other:?}"),
         }
         let text = format!("{:?}", line.row);

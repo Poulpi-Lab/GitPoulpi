@@ -251,6 +251,46 @@ fn the_secrets_tab_lights_its_scan_button_and_keeps_the_actions_at_the_bottom(
     assert!(head.top() < remove.top() && head.top() > pane.top() + pane.size.height / 2.0);
 }
 
+/// While a scan runs, its progress stands right of the preview's tabs (the terminal UI's bar and
+/// "<what>: done / total"), not in the tab's body; it goes when the scan ends.
+#[gpui_kit::test]
+fn a_running_scan_shows_its_progress_beside_the_tabs(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, drawn};
+    let repo = repo();
+    // Enough file versions that the scan is still running while the window draws.
+    let dir = repo.root().join("many");
+    std::fs::create_dir_all(&dir).unwrap();
+    for i in 0..4000 {
+        std::fs::write(
+            dir.join(format!("f{i}.txt")),
+            format!("line {i}\n").repeat(40),
+        )
+        .unwrap();
+    }
+    repo.git(&["add", "-A"]);
+    repo.git(&["commit", "-q", "-m", "many files"]);
+    let (window, ws) = open_log(cx, &repo, 5);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    with_view(cx, window, &ws, |v, _, cx| v.set_tab(Tab::Secrets, cx));
+    let v = view(cx, &ws);
+    cx.update_window(window, |_, _, cx| v.update(cx, |v, cx| v.start_scan(cx)))
+        .unwrap();
+    assert!(view(cx, &ws).read_with(cx, |v, _| v.scanning()));
+    {
+        let shown = drawn(cx, window, "rewrite-progress");
+        let still = view(cx, &ws).read_with(cx, |v, _| v.scanning());
+        assert!(shown || !still, "the bar while scanning");
+        let strip = bounds(cx, window, "rewrite-progress");
+        let tab = bounds(cx, window, &format!("rewrite-tab-{}", Tab::Size as usize));
+        assert!(strip.left() > tab.right(), "right of the tabs: {strip:?}");
+        assert!((strip.center().y - tab.center().y).abs() < gpui_kit::px(4.0));
+    }
+    wait_until(cx, "the scan", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.secrets().result.is_some())
+    });
+    assert!(!drawn(cx, window, "rewrite-progress"));
+}
+
 /// The Size tab after an analysis: the detail of the row under the cursor and the actions at the bottom of
 /// the preview pane, as in the terminal UI.
 #[gpui_kit::test]

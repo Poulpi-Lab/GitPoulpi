@@ -706,12 +706,12 @@ impl RewriteView {
             match &self.run {
                 Run::Previewing { .. } => div()
                     .text_sm()
-                    .text_color(muted)
+                    .text_color(skin.text)
                     .child(t::PREVIEW_RUNNING.get())
                     .into_any_element(),
                 Run::Applying { .. } => div()
                     .text_sm()
-                    .text_color(muted)
+                    .text_color(skin.text)
                     .child(t::APPLYING.get())
                     .into_any_element(),
                 // The result panel (the terminal UI's `paint_result`, `rewrite_view/push.rs`): what was
@@ -778,7 +778,17 @@ impl RewriteView {
             skin,
         )
         .size_full()
-        .when(!matches!(self.run, Run::Done(_)), |d| d.child(tabs))
+        .when(!matches!(self.run, Run::Done(_)), |d| {
+            d.child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .justify_between()
+                    // The tabs keep their room; the progress gives way (the terminal UI shortens it).
+                    .child(tabs.flex_none())
+                    .children(self.analysis_strip(skin)),
+            )
+        })
         .when(
             self.plan.is_some()
                 && !self.tab.is_analysis()
@@ -787,7 +797,8 @@ impl RewriteView {
             |d| {
                 d.child(
                     div()
-                        .text_xs()
+                        .debug_selector(|| "rewrite-stale-banner".into())
+                        .text_sm()
                         .text_color(skin.warning)
                         .child(match self.plan_state {
                             PlanState::Stale => t::B_STALE.get(),

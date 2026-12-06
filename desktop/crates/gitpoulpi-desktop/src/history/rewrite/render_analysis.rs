@@ -137,11 +137,45 @@ impl RewriteView {
         }
     }
 
-    fn progress_line(&self, label: &str) -> String {
-        match self.analysis_progress() {
-            Some(p) if p.total > 0 => format!("{label} {}/{}", p.done, p.total),
-            _ => label.to_string(),
-        }
+    /// The progress of a scan or a size analysis, right of the preview's tabs as the terminal UI's
+    /// `paint_progress`: a bar of 14 cells in the accent, then "<what>: done / total" dim.
+    pub(super) fn analysis_strip(&self, skin: &Skin) -> Option<AnyElement> {
+        let label = if self.scanning() {
+            s::SCANNING.get()
+        } else if self.analysing() {
+            z::ANALYSING.get()
+        } else {
+            return None;
+        };
+        let (done, total) = self
+            .analysis_progress()
+            .map(|p| (p.done, p.total))
+            .unwrap_or((0, 0));
+        const CELLS: u64 = 14;
+        let filled = if total == 0 {
+            0
+        } else {
+            done.min(total) * CELLS / total
+        };
+        let bar: String = (0..CELLS)
+            .map(|i| if i < filled { '\u{2593}' } else { '\u{2591}' })
+            .collect();
+        Some(
+            h_flex()
+                .id("rewrite-progress")
+                .debug_selector(|| "rewrite-progress".into())
+                .min_w_0()
+                .overflow_x_hidden()
+                .justify_end()
+                .gap_2()
+                .items_center()
+                .text_sm()
+                .child(div().text_color(skin.accent).child(bar))
+                .child(div().text_color(skin.muted).child(
+                    gitpoulpi_i18n::msg::rewrite_view::progress(label, done, total),
+                ))
+                .into_any_element(),
+        )
     }
 
     // ---- Secrets ---------------------------------------------------------------------------------------
@@ -169,9 +203,6 @@ impl RewriteView {
                         |this, cx| this.start_scan(cx),
                     )),
             );
-        if self.scanning() {
-            body = body.child(line(self.progress_line(s::SCANNING.get()), muted));
-        }
         if let Some(r) = &st.result {
             let mut parts = vec![s::summary(r.scan.commits, r.scan.blobs_scanned)];
             if r.scan.blobs_skipped_binary > 0 {
@@ -295,9 +326,7 @@ impl RewriteView {
                     |this, cx| this.start_analysis(cx),
                 )),
         );
-        if self.analysing() {
-            body = body.child(line(self.progress_line(z::ANALYSING.get()), muted));
-        }
+        if self.analysing() {}
         if let Some(r) = &st.result {
             let a = &r.analysis;
             body = body

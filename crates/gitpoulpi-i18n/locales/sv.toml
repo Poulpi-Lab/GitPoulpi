@@ -11064,8 +11064,6 @@ history_no_host = "Ingen värd kan anges för det här repositoryt: det har inge
 history_purge_busy = "Vänta först tills förhandsgranskningen eller tillämpningen är klar"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Alla verktyg som reglerna behöver är installerade"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Att plocka ut en undermapp till ett nytt repository finns inte i skrivbordsappen än"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Detaljer"
 # context: header button of the file History: the file's diff of the selected commit

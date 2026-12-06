@@ -13710,8 +13710,6 @@ history_no_host = "No host can be named for this repository: it has no remote on
 history_purge_busy = "Wait for the preview or the apply to finish first"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Every tool the rules need is installed"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Extracting a subdirectory into a new repository is not available in the desktop app yet"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Details"
 # context: header button of the file History: the file's diff of the selected commit

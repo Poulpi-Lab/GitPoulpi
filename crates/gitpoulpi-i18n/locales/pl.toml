@@ -11047,8 +11047,6 @@ history_no_host = "Nie można nazwać hosta dla tego repozytorium: nie ma zdalne
 history_purge_busy = "Najpierw poczekaj na koniec podglądu lub zastosowania"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Wszystkie narzędzia potrzebne regułom są zainstalowane"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Wyodrębnianie podkatalogu do nowego repozytorium nie jest jeszcze dostępne w aplikacji desktopowej"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Szczegóły"
 # context: header button of the file History: the file's diff of the selected commit

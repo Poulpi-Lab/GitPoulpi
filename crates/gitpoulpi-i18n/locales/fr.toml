@@ -11076,8 +11076,6 @@ history_no_host = "Aucun hébergeur ne peut être nommé pour ce dépôt : il n
 history_purge_busy = "Attendez d'abord la fin de l'aperçu ou de l'application"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Tous les outils dont les règles ont besoin sont installés"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Extraire un sous-dossier dans un nouveau dépôt n'est pas encore disponible dans l'application de bureau"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Détails"
 # context: header button of the file History: the file's diff of the selected commit

@@ -11060,8 +11060,6 @@ history_no_host = "このリポジトリのホストを特定できません：�
 history_purge_busy = "先にプレビューまたは適用の完了を待ってください"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "ルールに必要なツールはすべてインストールされています"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "サブディレクトリを新しいリポジトリに切り出す機能は、デスクトップアプリではまだ利用できません"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "詳細"
 # context: header button of the file History: the file's diff of the selected commit

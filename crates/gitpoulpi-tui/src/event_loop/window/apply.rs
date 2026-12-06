@@ -106,10 +106,7 @@ impl WindowState {
                 ));
             }
         }
-        if self.should_quit {
-            return true;
-        }
-        false
+        self.should_quit
     }
 
     /// Applies every outcome the link has queued.

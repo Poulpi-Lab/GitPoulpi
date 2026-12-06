@@ -535,3 +535,29 @@ fn the_type_is_a_dropdown_and_the_main_button_comes_first(cx: &mut TestAppContex
     );
     assert!(main.left() < back.left(), "{main:?} then {back:?}");
 }
+
+/// The Start form puts its labels beside the fields, in the terminal UI's 16-cell column: the Type band
+/// and the branch name start at the same x, right of the label column.
+///
+/// Falsified: with the labels above (a column instead of a row) the name starts at its row's left.
+#[gpui_kit::test]
+fn the_start_form_puts_its_labels_beside_the_fields(cx: &mut TestAppContext) {
+    use crate::gesture_common::bounds;
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, _ws) = open(cx, &repo, true);
+    run(cx, window, "palette.flow_start_any");
+    assert!(dialog_open(cx, window));
+    let row = bounds(cx, window, "flow-name-row");
+    let name = bounds(cx, window, "flow-name");
+    let band = bounds(cx, window, "flow-type-box");
+    let column = gpui_kit::px(dialog::LABEL_COLUMN);
+    assert!(name.left() - row.left() >= column, "{name:?} in {row:?}");
+    assert!(
+        name.top() < row.bottom(),
+        "on the label's line: {name:?} {row:?}"
+    );
+    assert!(
+        (band.left() - name.left()).abs() < gpui_kit::px(1.0),
+        "the fields share their column: {band:?} {name:?}"
+    );
+}

@@ -23,6 +23,9 @@ use super::trust::Event;
 use super::{FlowDialog, FlowKind, Phase, SPIN_AFTER};
 use crate::theme::Skin;
 
+/// The terminal UI's label column: 16 cells.
+pub const LABEL_COLUMN: f32 = 16.0 * 8.0;
+
 fn text(s: impl Into<SharedString>) -> gpui_kit::Div {
     div().text_sm().child(s.into())
 }
@@ -35,12 +38,29 @@ impl FlowDialog {
             .child(SharedString::from(s.to_string()))
     }
 
-    /// A branch name shown as a fixed value under its label.
+    /// A label in the column left of its field, as the terminal UI's 16-cell label column.
+    fn side_label(skin: &Skin, s: &str) -> gpui_kit::Div {
+        div()
+            .flex_none()
+            .w(zpx(LABEL_COLUMN))
+            .text_sm()
+            .text_color(skin.muted)
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .child(SharedString::from(s.to_string()))
+    }
+
+    /// One row of the form: the label beside its field.
+    fn beside(skin: &Skin, label: &str, field: impl IntoElement) -> gpui_kit::Div {
+        h_flex()
+            .items_center()
+            .child(Self::side_label(skin, label))
+            .child(div().flex_1().min_w_0().child(field))
+    }
+
+    /// A branch name shown as a fixed value beside its label.
     fn value_row(skin: &Skin, label: &str, value: &str) -> gpui_kit::Div {
-        v_flex()
-            .gap_1()
-            .child(Self::label(skin, label))
-            .child(text(value.to_string()))
+        Self::beside(skin, label, text(value.to_string()))
     }
 
     /// An exclusive choice: the terminal UI's dropdown. A band with the chosen value and a `▾` opens the
@@ -86,9 +106,10 @@ impl FlowDialog {
                 cx.notify();
             }))
             .nav_spot();
-        let mut col = v_flex().gap_1().child(Self::label(skin, label)).child(band);
+        let mut col = v_flex().gap_1().child(Self::beside(skin, label, band));
         if open {
             let mut list = v_flex()
+                .ml(zpx(LABEL_COLUMN))
                 .border_1()
                 .border_color(skin.border)
                 .rounded(zpx(3.0));
@@ -157,23 +178,23 @@ impl FlowDialog {
                 }
                 for (i, input) in self.inputs.fields.iter().enumerate() {
                     let token = self.form.fields[i].token;
-                    body = body.child(
-                        v_flex()
-                            .gap_1()
-                            .child(Self::label(skin, label_of(token)))
-                            .child(div().child(Input::new(input).cleanable(true)).nav_spot()),
-                    );
+                    body = body.child(Self::beside(
+                        skin,
+                        label_of(token),
+                        div().child(Input::new(input).cleanable(true)).nav_spot(),
+                    ));
                 }
                 if let Some(point) = &self.inputs.point {
-                    body = body.child(
-                        v_flex()
-                            .gap_1()
-                            .child(Self::label(skin, msg::FIELD_START_FROM.get()))
-                            .child(div().child(Input::new(point).cleanable(true)).nav_spot()),
-                    );
+                    body = body.child(Self::beside(
+                        skin,
+                        msg::FIELD_START_FROM.get(),
+                        div().child(Input::new(point).cleanable(true)).nav_spot(),
+                    ));
                 }
                 body = body.child(
                     div()
+                        .ml(zpx(LABEL_COLUMN))
+                        .mb_2()
                         .child(
                             Checkbox::new("flow-publish")
                                 .label(msg::PUBLISH.get())
@@ -187,22 +208,29 @@ impl FlowDialog {
                     Err(why) => (why, skin.warning),
                 };
                 body = body
-                    .child(Self::label(skin, msg::FIELD_NAME.get()))
                     .child(
-                        div()
-                            .id("flow-name")
-                            .text_sm()
-                            .font_weight(gpui_kit::FontWeight::BOLD)
-                            .text_color(color)
-                            .child(SharedString::from(name)),
+                        Self::beside(
+                            skin,
+                            msg::FIELD_NAME.get(),
+                            div()
+                                .id("flow-name")
+                                .debug_selector(|| "flow-name".into())
+                                .text_sm()
+                                .font_weight(gpui_kit::FontWeight::BOLD)
+                                .text_color(color)
+                                .child(SharedString::from(name)),
+                        )
+                        .debug_selector(|| "flow-name-row".into())
+                        .mb_2(),
                     )
                     .child(Self::label(skin, msg::TOKEN_HELP.get()));
             }
             FlowKind::Sync => {
                 body = body
-                    .child(Self::value_row(skin, msg::FIELD_BRANCH.get(), &self.branch))
+                    .child(Self::value_row(skin, msg::FIELD_BRANCH.get(), &self.branch).mb_2())
                     .child(
                         div()
+                            .ml(zpx(LABEL_COLUMN))
                             .child(
                                 Checkbox::new("flow-children")
                                     .label(msg::WITH_CHILDREN.get())
@@ -228,20 +256,20 @@ impl FlowDialog {
                 ));
             }
             FlowKind::SetParent => {
-                body = body.child(Self::value_row(skin, msg::FIELD_BRANCH.get(), &self.branch));
+                body =
+                    body.child(Self::value_row(skin, msg::FIELD_BRANCH.get(), &self.branch).mb_2());
                 if let Some(point) = &self.inputs.point {
-                    body = body.child(
-                        v_flex()
-                            .gap_1()
-                            .child(Self::label(skin, msg::FIELD_PARENT.get()))
-                            .child(div().child(Input::new(point).cleanable(true)).nav_spot()),
-                    );
+                    body = body.child(Self::beside(
+                        skin,
+                        msg::FIELD_PARENT.get(),
+                        div().child(Input::new(point).cleanable(true)).nav_spot(),
+                    ));
                 }
             }
             FlowKind::Finish if self.finish_asks => {
                 let options: Vec<String> = self.targets.iter().map(|(l, _)| l.clone()).collect();
                 body = body
-                    .child(Self::value_row(skin, msg::FIELD_BRANCH.get(), &self.branch))
+                    .child(Self::value_row(skin, msg::FIELD_BRANCH.get(), &self.branch).mb_2())
                     .child(Self::choice_row(
                         skin,
                         "flow-target",

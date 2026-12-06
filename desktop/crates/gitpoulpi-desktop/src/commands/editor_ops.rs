@@ -32,6 +32,8 @@ pub enum EditorOp {
     Find,
     /// F3: the next match (Shift: the previous).
     FindNext,
+    /// Shift+F3: the previous match (the key of `FindNext` with Shift held, as in the terminal UI).
+    FindPrev,
     Paste,
     GoToLine,
     Menu(StatusMenu),

@@ -666,6 +666,12 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         }
         return;
     };
+    // `Find Next (Shift: Previous)`: the terminal UI's editor reads the Shift of its find key itself.
+    if action == Action::EditorFindNext && chord.mods.shift {
+        cx.stop_propagation();
+        super::editor_ops::run(super::editor_ops::EditorOp::FindPrev, window, cx);
+        return;
+    }
     let implemented = op_for(Command::Action(action)).is_some();
     if implemented || is_command_chord(chord) {
         cx.stop_propagation();

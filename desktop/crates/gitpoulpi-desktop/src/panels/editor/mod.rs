@@ -351,10 +351,20 @@ impl EditorPanel {
 
     /// Ctrl+V / the palette's Paste: the clipboard's text at the caret.
     pub fn paste_clipboard(&mut self, cx: &mut Context<Self>) {
-        if let Some(text) = cx.read_from_clipboard().and_then(|c| c.text()) {
-            ime::insert_str(self, &text);
-            self.surface.follow = true;
-            TextHost::edited(self, cx);
+        match cx.read_from_clipboard().and_then(|c| c.text()) {
+            Some(text) => {
+                ime::insert_str(self, &text);
+                self.surface.follow = true;
+                TextHost::edited(self, cx);
+            }
+            // The terminal UI's line, with the reason its clipboard library gives for an empty clipboard.
+            None => self.say(
+                gitpoulpi_i18n::msg::input::nothing_to_paste(
+                    "The clipboard contents were not available in the requested format or the \
+                     clipboard is empty.",
+                ),
+                cx,
+            ),
         }
     }
 

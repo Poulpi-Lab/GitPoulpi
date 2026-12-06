@@ -695,6 +695,7 @@ impl Workspace {
             E::Redo => p.redo_edit(cx),
             E::Find => p.open_find(window, cx),
             E::FindNext => p.find_step(true, window, cx),
+            E::FindPrev => p.find_step(false, window, cx),
             E::Paste => p.paste_clipboard(cx),
             E::GoToLine => p.open_goto(window, cx),
             E::Menu(menu) => p.open_menu(menu, window, cx),

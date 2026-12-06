@@ -11212,8 +11212,6 @@ about_tagline = "Lehký klient Gitu pro ty, kdo dávají přednost desktopovému
 info_hint = "1-3 nebo Enter: vybrat   Esc: zavřít"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = "Tento {$diff} nelze číst v jiném kódování: jeho dvě strany tu nejsou známy"
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Tento soubor není ukazatel Git LFS"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: celý soubor"
 # context: status line after the key that shows the diff as the hunks only

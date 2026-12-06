@@ -619,3 +619,83 @@ fn the_editor_minimap_row_flips_the_shared_setting(cx: &mut TestAppContext) {
     run(cx, window, "editor.toggle_minimap");
     assert!(!on(cx));
 }
+
+/// The editor's keys pressed one by one, as the terminal UI's (`editor` context): each key and what it
+/// leaves behind. `Shift+F3` steps back (the find key read with its Shift), and `Ctrl+V` on an empty
+/// clipboard says why nothing was pasted.
+#[gpui_kit::test]
+fn every_editor_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let editor = open_editor(cx, window, &ws, "notes.txt");
+    cx.update_window(window, |_, w, cx| {
+        editor.update(cx, |e, cx| e.focus_text(w, cx))
+    })
+    .unwrap();
+    type_text(cx, window, &editor, "Z");
+    assert_eq!(text(cx, &editor), "Zone\ntwo\nthree\n");
+    let path = repo.root().join("notes.txt");
+    type Check = Box<dyn Fn(&mut TestAppContext) -> bool>;
+    let (e, w) = (editor.clone(), ws.clone());
+    let text_is = |want: &'static str| -> Check {
+        let e = e.clone();
+        Box::new(move |cx| text(cx, &e) == want)
+    };
+    let said = |want: String| -> Check {
+        let w = w.clone();
+        Box::new(move |cx| notice(cx, &w) == want)
+    };
+    let matched = |at: usize| -> Check {
+        let e = e.clone();
+        Box::new(move |cx| e.read_with(cx, |e, _| e.match_count()) == (3, Some(at)))
+    };
+    let find_open = |open: bool| -> Check {
+        let e = e.clone();
+        Box::new(move |cx| e.read_with(cx, |e, _| e.find_open()) == open)
+    };
+    let checks: Vec<(&'static str, Check)> = vec![
+        ("ctrl-z", text_is("one\ntwo\nthree\n")),
+        ("ctrl-y", text_is("Zone\ntwo\nthree\n")),
+        ("ctrl-s", {
+            let (w, p) = (w.clone(), path.clone());
+            Box::new(move |cx| {
+                notice(cx, &w) == "saved notes.txt"
+                    && std::fs::read_to_string(&p).unwrap() == "Zone\ntwo\nthree\n"
+            })
+        }),
+        ("ctrl-f", find_open(true)),
+        // The e of "one" and the two of "three" (three matches, so forward and back differ): the first
+        // is selected.
+        ("e", matched(1)),
+        ("f3", matched(2)),
+        ("shift-f3", matched(1)),
+        ("escape", find_open(false)),
+        (
+            "alt-m",
+            said(gitpoulpi_i18n::msg::diff_actions::MINIMAP_ON.get().into()),
+        ),
+        (
+            "alt-m",
+            said(gitpoulpi_i18n::msg::diff_actions::MINIMAP_OFF.get().into()),
+        ),
+        // Nothing on the clipboard: the terminal UI's line, and the text stays.
+        ("ctrl-v", {
+            let (w, e) = (w.clone(), e.clone());
+            Box::new(move |cx| {
+                notice(cx, &w).starts_with("nothing to paste: ")
+                    && text(cx, &e) == "Zone\ntwo\nthree\n"
+            })
+        }),
+    ];
+    for (i, (k, check)) in checks.iter().enumerate() {
+        press(cx, window, k);
+        frames(cx, window, 1);
+        assert!(
+            check(cx),
+            "step {i} `{k}`: said {:?}, match {:?}, text {:?}",
+            notice(cx, &ws),
+            editor.read_with(cx, |e, _| e.match_count()),
+            text(cx, &editor)
+        );
+    }
+}

@@ -11091,8 +11091,6 @@ about_tagline = "Masaüstü ortamını tercih edenler için hafif bir Git istemc
 info_hint = "1-3 veya Enter: seç   Esc: kapat"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = "Bu {$diff} başka bir kodlamayla okunamaz: iki tarafı burada bilinmiyor"
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Bu dosya bir Git LFS işaretçisi değil"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: tüm dosya"
 # context: status line after the key that shows the diff as the hunks only

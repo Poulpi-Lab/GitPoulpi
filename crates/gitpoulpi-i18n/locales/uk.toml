@@ -11090,8 +11090,6 @@ about_tagline = "Легкий клієнт Git для тих, хто відда�
 info_hint = "1-3 або Enter: вибрати   Esc: закрити"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = { git = "Цей diff не можна прочитати в іншому кодуванні: тут невідомі його обидві сторони", local = "Цю різницю не можна прочитати в іншому кодуванні: тут невідомі її обидві сторони" }
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Цей файл не є вказівником Git LFS"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: увесь файл"
 # context: status line after the key that shows the diff as the hunks only

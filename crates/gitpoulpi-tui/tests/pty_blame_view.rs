@@ -199,6 +199,35 @@ fn hunk_keys_move_and_the_card_acts_on_the_commit() {
     term.stop().unwrap();
 }
 
+/// `g` opens "Go to line": the digits typed are the line, not a count prefix, and Enter goes there
+/// (line 3 is Bob's hunk, so the card is his).
+#[test]
+fn go_to_line_takes_the_digits_typed() {
+    let repo = repo();
+    let head = repo.git(&["rev-parse", "HEAD"]);
+    let head = head.trim();
+    let (mut term, _config) = launch(repo.root(), "pty-blame-goto", "");
+    open_blame(&mut term);
+
+    term.send_keys("g").unwrap();
+    term.wait_for("the prompt", STEP, |s| s.contains("Go to line:"))
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.send_text("3").unwrap();
+    term.wait_for("the digit in the prompt", STEP, |s| {
+        s.contains("Go to line: 3")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.send_keys("Enter").unwrap();
+    term.wait_for("the prompt gone", STEP, |s| !s.contains("Go to line:"))
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.send_keys("i").unwrap();
+    term.wait_for("Bob's card", STEP, |s| {
+        s.contains(head) && s.contains("Bob Builder <bob@example.com>") && s.contains(BLAME_TITLE)
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.stop().unwrap();
+}
+
 /// The same card opens by itself when the pointer rests on an annotation.
 #[test]
 fn the_card_opens_when_the_pointer_rests_on_an_annotation() {

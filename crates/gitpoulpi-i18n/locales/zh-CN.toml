@@ -11088,8 +11088,6 @@ about_tagline = "一款为偏爱桌面环境的人打造的轻量 Git 客户端�
 info_hint = "1-3 或 Enter：选择   Esc：关闭"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = { git = "此 {$diff} 无法用其他编码读取：这里不知道它的两侧", local = "此{$diff}无法用其他编码读取：这里不知道它的两侧" }
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "此文件不是 Git LFS 指针"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}：整个文件"
 # context: status line after the key that shows the diff as the hunks only

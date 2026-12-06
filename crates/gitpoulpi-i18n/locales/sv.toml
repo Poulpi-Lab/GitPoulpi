@@ -11092,8 +11092,6 @@ about_tagline = "En lätt Git-klient för dig som föredrar en skrivbordsmiljö.
 info_hint = "1-3 eller Enter: välj   Esc: stäng"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = "Den här {$diff}en kan inte läsas i en annan teckenkodning: de två sidorna är inte kända här"
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Den här filen är inte en Git LFS-pekare"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: hela filen"
 # context: status line after the key that shows the diff as the hunks only

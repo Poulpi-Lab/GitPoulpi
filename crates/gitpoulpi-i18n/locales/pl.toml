@@ -11075,8 +11075,6 @@ about_tagline = "Lekki klient Git dla osób, które wolą środowisko graficzne.
 info_hint = "1-3 lub Enter: wybierz   Esc: zamknij"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = { git = "Ten diff nie może być odczytany w innym kodowaniu: jego dwie strony nie są tu znane", local = "Te różnice nie mogą być odczytane w innym kodowaniu: ich dwie strony nie są tu znane" }
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Ten plik nie jest wskaźnikiem Git LFS"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: cały plik"
 # context: status line after the key that shows the diff as the hunks only

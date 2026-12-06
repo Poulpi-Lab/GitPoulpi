@@ -21,7 +21,7 @@ fn numbered(n: usize) -> String {
 
 /// Three committed files, each edited in the working tree: `notes.txt` (a long text, one line in the
 /// middle rewritten), `big.bin` (an LFS pointer for another object) and `latin.txt` (read as Latin-1 now).
-fn repo() -> FixtureRepo {
+pub(crate) fn repo() -> FixtureRepo {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -44,7 +44,7 @@ fn repo() -> FixtureRepo {
     repo
 }
 
-fn frames(cx: &mut TestAppContext, window: AnyWindowHandle, n: usize) {
+pub(crate) fn frames(cx: &mut TestAppContext, window: AnyWindowHandle, n: usize) {
     for _ in 0..n {
         cx.update_window(window, |_, w, cx| {
             w.refresh();
@@ -56,7 +56,7 @@ fn frames(cx: &mut TestAppContext, window: AnyWindowHandle, n: usize) {
 }
 
 /// Opens the window and the working-tree diff of `file` (its row in the Unstaged list).
-fn open_diff(
+pub(crate) fn open_diff(
     cx: &mut TestAppContext,
     repo: &FixtureRepo,
     file: &str,
@@ -110,7 +110,7 @@ fn text_of(cx: &mut TestAppContext, pane: &Entity<DiffPane>, row: usize) -> Stri
     })
 }
 
-fn all_text(cx: &mut TestAppContext, pane: &Entity<DiffPane>) -> String {
+pub(crate) fn all_text(cx: &mut TestAppContext, pane: &Entity<DiffPane>) -> String {
     (0..pane.read_with(cx, |p, _| p.row_count()))
         .map(|r| text_of(cx, pane, r))
         .collect::<Vec<_>>()
@@ -152,33 +152,29 @@ fn shift_h_shows_the_whole_file_with_the_hunk_in_place_and_back(cx: &mut TestApp
 }
 
 #[gpui_kit::test]
-fn r_shows_a_pointer_as_raw_text_and_says_so_for_a_file_that_is_not_one(cx: &mut TestAppContext) {
+fn r_shows_a_pointer_as_raw_text_and_the_palette_row_back(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, ws, pane) = open_diff(cx, &repo, "big.bin");
     let card = pane.read_with(cx, |p, _| p.row_count());
     assert!(!all_text(cx, &pane).contains("version https"), "the card");
     press(cx, window, "r");
     assert!(pane.read_with(cx, |p, _| p.lfs_raw()));
-    assert_eq!(notice(cx, &ws), msg::input::SHOWING_RAW_POINTER.get());
+    assert_eq!(
+        notice(cx, &ws),
+        msg::input::showing_raw_pointer_hint(" (r: back to the LFS card)")
+    );
     let raw = all_text(cx, &pane);
     wait_until(cx, "the raw rows", |cx| {
         all_text(cx, &pane).contains("oid sha256:2222")
     });
     assert!(raw.contains("version https") || all_text(cx, &pane).contains("version https"));
     assert_ne!(pane.read_with(cx, |p, _| p.row_count()), card);
-    run(cx, window, "diff.lfs_raw");
+    // The palette's row says it without the key, as the terminal UI's does.
+    run(cx, window, "palette.lfs_toggle_raw_pointer");
     assert_eq!(notice(cx, &ws), msg::input::SHOWING_LFS_CARD.get());
     wait_until(cx, "the card again", |cx| {
         pane.read_with(cx, |p, _| p.row_count()) == card
     });
-    // A text file is no pointer.
-    let (window, ws, pane) = {
-        let repo = self::repo();
-        open_diff(cx, &repo, "notes.txt")
-    };
-    press(cx, window, "r");
-    assert_eq!(notice(cx, &ws), "This file is not a Git LFS pointer");
-    assert!(!pane.read_with(cx, |p, _| p.lfs_raw()));
 }
 
 #[gpui_kit::test]

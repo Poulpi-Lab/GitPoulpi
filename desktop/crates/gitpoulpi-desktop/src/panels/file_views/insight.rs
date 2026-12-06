@@ -364,7 +364,7 @@ impl InsightPanel {
                 if let Some(c) = self.commit_here(cx) {
                     cx.write_to_clipboard(ClipboardItem::new_string(c.to_hex()));
                     self.say(
-                        gitpoulpi_i18n::msg::input::copied(bv::WHAT_SHA.get(), short(c)),
+                        gitpoulpi_i18n::msg::input::copied(bv::WHAT_SHA.get(), c.to_hex()),
                         cx,
                     );
                 }

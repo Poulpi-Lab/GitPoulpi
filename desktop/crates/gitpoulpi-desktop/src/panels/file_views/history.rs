@@ -355,7 +355,7 @@ impl HistoryPanel {
                 cx.write_to_clipboard(ClipboardItem::new_string(entry.commit.to_hex()));
                 say(
                     cx,
-                    gitpoulpi_i18n::msg::input::copied(hv::WHAT_SHA.get(), short(entry.commit)),
+                    gitpoulpi_i18n::msg::input::copied(hv::WHAT_SHA.get(), entry.commit.to_hex()),
                 );
             }
             A::CopySummary => {

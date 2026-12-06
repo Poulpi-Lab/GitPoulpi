@@ -11088,8 +11088,6 @@ about_tagline = "デスクトップ環境を好む人のための、軽量な Gi
 info_hint = "1-3 または Enter：選択   Esc：閉じる"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = "この{$diff}は別のエンコーディングで読み取れません：ここでは両側が分かりません"
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "このファイルは Git LFS ポインターではありません"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}：ファイル全体"
 # context: status line after the key that shows the diff as the hunks only

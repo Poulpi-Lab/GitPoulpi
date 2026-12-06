@@ -278,12 +278,14 @@ fn in_a_narrow_window_a_side_pane_still_resizes_from_its_divider(cx: &mut TestAp
     let x = refs.right() + px(6.0);
     let y = refs.bottom() + px(150.0);
     let from = Point::new(x, y);
-    let to = Point::new(x - px(40.0), y);
+    // The centre keeps 45 % of a 900 px window, so the Refs pane is squeezed close to its least width:
+    // a short drag still narrows it.
+    let to = Point::new(x - px(16.0), y);
     press_move(cx, window, from, to);
     release(cx, window, to);
     let after = widths(cx, &w);
     assert!(
-        (before[0] - after[0] - 40.0).abs() <= 4.0,
+        (before[0] - after[0] - 16.0).abs() <= 4.0,
         "the Refs pane narrowed by the drag: {before:?} -> {after:?}"
     );
     assert!(after[1] > before[1], "the centre took the room: {after:?}");

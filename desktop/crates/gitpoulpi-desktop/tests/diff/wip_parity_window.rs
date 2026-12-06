@@ -706,11 +706,20 @@ fn nothing_leaves_the_pane_at_a_wide_and_a_narrow_window(cx: &mut TestAppContext
         v.run_until_parked();
         settle(cx, window);
         let edge = bounds(cx, window, "wip-box-unstaged").right();
+        // A narrow pane folds "View all files" into the header's "..." as the terminal UI does.
+        let view_all = if gpui_kit::VisualTestContext::from_window(window, cx)
+            .debug_bounds("view-all")
+            .is_some()
+        {
+            "view-all"
+        } else {
+            "wip-more"
+        };
         for sel in [
             "composer-box",
             "composer-commit",
             "wip-controls",
-            "view-all",
+            view_all,
             "composer-amend",
             "stage-all",
         ] {

@@ -197,6 +197,8 @@ pub struct RefsPanel {
     split: Option<size::SplitDrag>,
     /// The selected row: its section and `Row::key`, so a rebuild keeps it.
     cursor: Option<(Kind, String)>,
+    /// Whether the pane had the keyboard when it was last drawn (the selected row's bold).
+    pane_focused: bool,
     /// A line the last action wants to say (a hide that did nothing, and why).
     note: Option<String>,
     /// Bumped by every change made here: a read of the stored sets taken under an older value is
@@ -310,6 +312,7 @@ impl RefsPanel {
             fitted,
             split: None,
             cursor: None,
+            pane_focused: false,
             note: None,
             vis_gen: 0,
             vis_pending: 0,
@@ -533,6 +536,8 @@ impl Render for RefsPanel {
         // The sections are stacked in a column that scrolls when they do not fit, with a splitter under each
         // one (child `2 * i` is section `i`, `2 * i + 1` its splitter: `reveal_section` relies on it).
         self.fit_sections(cx);
+        // The terminal UI bolds the selected row only while the pane has the keyboard.
+        self.pane_focused = self.focus.contains_focused(window, cx);
         let mut stack = v_flex()
             .id("refs-sections")
             .debug_selector(|| "refs-sections".into())
@@ -575,7 +580,7 @@ impl Render for RefsPanel {
                             .min_w_0()
                             .truncate()
                             .text_sm()
-                            .font_weight(FontWeight::SEMIBOLD)
+                            // Plain, as the terminal UI's pane title.
                             .text_color(skin.text)
                             .child(title),
                     )

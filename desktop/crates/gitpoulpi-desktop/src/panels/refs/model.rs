@@ -121,7 +121,12 @@ pub fn tag_glyph(w: TagWhere) -> &'static str {
 /// The text a row draws: a `/`-folder keeps its slash (`feature/`, as in the terminal UI), a remote's own
 /// node (`origin`) and every other row show the plain label.
 pub fn shown_label(row: &Row) -> String {
-    match row.kind {
+    match &row.kind {
+        // A workflow's group (`Feature (2)`) is no ref folder: no slash, as the terminal UI's
+        // `group_folder_label`.
+        RowKind::Folder { path, .. } if gitpoulpi_app::flow::view::is_group_path(path) => {
+            row.label.clone()
+        }
         RowKind::Folder {
             is_remote_root: false,
             ..
@@ -761,6 +766,23 @@ TAGS (0)
             .find(|r| matches!(r.kind, RowKind::Ref { .. }))
             .expect("a branch row");
         assert_eq!(shown_label(leaf), leaf.label);
+    }
+
+    /// A workflow's group (`Feature (2)`) is drawn without a slash, as the terminal UI's
+    /// `group_folder_label`. Falsified: the group drawn as a plain folder, `Feature (2)/` (red).
+    #[test]
+    fn a_workflow_group_is_drawn_without_a_slash() {
+        let group = Row {
+            key: "dir:group".into(),
+            label: "Feature (2)".into(),
+            depth: 0,
+            kind: RowKind::Folder {
+                path: format!("{}feature", gitpoulpi_app::flow::view::GROUP_PREFIX),
+                is_remote_root: false,
+                expanded: true,
+            },
+        };
+        assert_eq!(shown_label(&group), "Feature (2)");
     }
 
     #[test]

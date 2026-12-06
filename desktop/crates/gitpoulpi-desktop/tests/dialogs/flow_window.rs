@@ -535,3 +535,44 @@ fn the_type_is_a_dropdown_and_the_main_button_comes_first(cx: &mut TestAppContex
     );
     assert!(main.left() < back.left(), "{main:?} then {back:?}");
 }
+
+/// A branch row of the Refs pane under a workflow says, on hover, its kind, its parent and how far behind
+/// it the branch is (the terminal UI's `flow::view::hover_tooltip`): the pointer rests on the row's label.
+///
+/// Falsified: dropping the flow tooltip from the ref rows (red).
+#[gpui_kit::test]
+fn a_branch_row_under_a_workflow_says_its_type_and_parent_on_hover(cx: &mut TestAppContext) {
+    use crate::gesture_common::{refs_row_centre, settle};
+    use gitpoulpi_desktop::panels::log::tips;
+    use gitpoulpi_desktop::panels::refs::SectionKind;
+    let repo = flow_repo(Some(&git_flow()));
+    let (window, ws) = open(cx, &repo, true);
+    let view = ws.read_with(cx, |ws, _| ws.flow_view()).unwrap();
+    let want = gitpoulpi_app::flow::view::branch_tooltip(&view, "develop")
+        .expect("develop is in the report")
+        .join("\n");
+    assert!(want.lines().count() >= 2, "{want}");
+    // The row's label carries the workflow's words (`develop  [base]`).
+    let label = |cx: &mut TestAppContext| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs
+                .read(cx)
+                .row_labels(SectionKind::Local)
+                .into_iter()
+                .find(|l| l.starts_with("develop"))
+        })
+    };
+    wait_until(cx, "the develop row", |cx| label(cx).is_some());
+    let shown = label(cx).unwrap();
+    tips::forget_last();
+    let at = refs_row_centre(cx, window, &ws, SectionKind::Local, &shown);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, Default::default());
+    for _ in 0..3 {
+        v.executor()
+            .advance_clock(std::time::Duration::from_millis(900));
+        v.run_until_parked();
+    }
+    settle(cx, window);
+    assert_eq!(tips::last_shown().as_deref(), Some(want.as_str()));
+}

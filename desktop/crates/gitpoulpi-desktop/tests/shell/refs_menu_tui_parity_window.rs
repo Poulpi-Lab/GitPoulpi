@@ -237,6 +237,22 @@ fn the_gutter_in_front_of_a_name_hides_it_and_while_soloing_solos_it(cx: &mut Te
     assert!(hidden(cx, local("main")).1);
     left_click(cx, window, cell.center());
     assert_eq!(hidden(cx, local("topic")), (false, true), "solo, not hide");
+    // The rings are the size of the names' letters (the terminal UI's glyphs fill a cell), not specks.
+    // Falsified: the rings at half the size (red).
+    frames(cx, window, 3);
+    let mut v = VisualTestContext::from_window(window, cx);
+    let mark = (0..12)
+        .find_map(|ix| {
+            let id: &'static str =
+                Box::leak(format!("ref-solo-mark-{}", 1_000_000 + ix).into_boxed_str());
+            v.debug_bounds(id)
+        })
+        .expect("a ring is drawn while soloing");
+    assert!(
+        mark.size.height >= gpui_kit::px(10.0) && mark.size.height <= label.size.height,
+        "ring {mark:?} vs name {label:?}"
+    );
+    assert_eq!(mark.size.width, mark.size.height, "a round ring");
 }
 
 /// While soloing, the Log draws only the soloed refs' pills (branches and tags alike), the terminal UI's

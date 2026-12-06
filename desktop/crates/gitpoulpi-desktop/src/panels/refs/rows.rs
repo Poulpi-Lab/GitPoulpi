@@ -87,6 +87,11 @@ impl RefsPanel {
                 .tags
                 .get(full_name)
                 .map(|info| tooltip_lines(full_name, info).join("\n")),
+            // A branch under a workflow: its type, its parent and how far behind it (the terminal UI's
+            // `flow::view::hover_tooltip`).
+            RowKind::Ref { full_name, .. } if refish => crate::flow::store::configured()
+                .and_then(|view| gitpoulpi_app::flow::view::branch_tooltip(&view, full_name))
+                .map(|lines| lines.join("\n")),
             _ => None,
         };
         // A local branch with extra push targets carries the remotes badge: health in colour, the forms of the
@@ -121,7 +126,10 @@ impl RefsPanel {
         let sel_bg = pal.selection;
         let label_color = if hidden {
             muted
-        } else if folder || sub_glyph.is_some() {
+        } else if folder {
+            // A folder row is muted and bold, as the terminal UI draws it.
+            muted
+        } else if sub_glyph.is_some() {
             pal.text
         } else {
             color
@@ -158,12 +166,28 @@ impl RefsPanel {
             if !refish {
                 cell
             } else if soloing {
-                cell.text_color(if soloed { accent } else { muted })
-                    .child(if soloed { "\u{25CE}" } else { "\u{25CB}" })
-                    .on_mouse_down(MouseButton::Left, move |_, _, cx| {
-                        cx.stop_propagation();
-                        let _ = me.update(cx, |this, cx| this.solo_row(&section, &row, cx));
-                    })
+                // The terminal UI's `○` / `◎`, drawn as rings the size of the row's letters: the
+                // interface font has no `◎` of its own and the fallback one is a speck.
+                let ring = if soloed { accent } else { muted };
+                cell.child(
+                    div()
+                        .debug_selector(move || format!("ref-solo-mark-{}", salt + ix))
+                        .flex_none()
+                        .size(zpx(11.0))
+                        .rounded_full()
+                        .border(px(1.5))
+                        .border_color(ring)
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .when(soloed, |d| {
+                            d.child(div().size(zpx(5.0)).rounded_full().bg(ring))
+                        }),
+                )
+                .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+                    cx.stop_propagation();
+                    let _ = me.update(cx, |this, cx| this.solo_row(&section, &row, cx));
+                })
             } else {
                 cell.when(!shown, |d| {
                     d.opacity(0.0).group_hover("ref-row", |s| s.opacity(1.0))
@@ -256,7 +280,11 @@ impl RefsPanel {
                     .truncate()
                     .text_sm()
                     .text_color(label_color)
-                    .when(is_head, |d| d.font_weight(FontWeight::BOLD))
+                    // Bold as the terminal UI: a folder, the checked-out branch, and the selected row of the
+                    // pane with the keyboard (`is_checked_out || (is_active && selected)`).
+                    .when(folder || is_head || (selected && view.focused), |d| {
+                        d.font_weight(FontWeight::BOLD)
+                    })
                     .when(hidden, |d| d.opacity(0.6))
                     .when(pending, |d| d.italic().opacity(0.6))
                     // The terminal UI draws a `/`-folder with its slash (`feature/`); a remote's own node
@@ -320,6 +348,7 @@ impl RefsPanel {
             .child(div().flex_1())
             .when_some(tip, |d, tip| {
                 d.tooltip(move |window, cx| {
+                    crate::panels::log::tips::note(&tip);
                     crate::util::tip::guard(gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx), window, cx)
                 })
             })
@@ -428,6 +457,7 @@ impl RefsPanel {
                 .as_ref()
                 .filter(|(k, _)| *k == kind)
                 .map(|(_, key)| key.clone()),
+            focused: self.pane_focused,
         };
         let me = cx.entity().downgrade();
         let salt = (ki + 1) * 1_000_000;
@@ -638,6 +668,8 @@ pub(super) struct RowView {
     /// The local branches with extra push targets, by name: the remotes badge.
     pub(super) multi: Arc<HashMap<String, Vec<gitpoulpi_core::domain::RemoteTargetState>>>,
     pub(super) cursor: Option<String>,
+    /// The pane has the keyboard: the selected row is drawn bold, as the terminal UI's active section.
+    pub(super) focused: bool,
 }
 
 #[cfg(test)]

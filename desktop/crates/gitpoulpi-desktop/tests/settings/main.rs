@@ -56,6 +56,7 @@ mod settings_repo_window;
 mod settings_sequences_ai_window;
 mod settings_sequences_window;
 mod settings_shortcut_window;
+mod settings_wheel_window;
 mod settings_window;
 mod settings_workflow_window;
 mod updates_window;

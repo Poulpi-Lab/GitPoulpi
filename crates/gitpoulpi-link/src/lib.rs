@@ -167,6 +167,8 @@ pub mod review_model;
 #[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_patchset;
 #[cfg(all(feature = "review", feature = "hosting"))]
+pub mod review_resume;
+#[cfg(all(feature = "review", feature = "hosting"))]
 pub mod review_source;
 pub mod rewrite_analysis;
 pub mod rewrite_host;

@@ -272,6 +272,9 @@ fn the_profile_field_says_nothing_over_its_open_list(cx: &mut TestAppContext) {
 
 /// Below 1000 px the side panes give way so the Log keeps the columns the terminal UI keeps at the same
 /// window width: Ref goes first, then Date; Graph, Message, Author and SHA stay.
+///
+/// Falsified: with the Author floor back at 4 cells less its padding (40 px), the Author column is 40 px at
+/// 800 px and the last assertion fails.
 #[gpui_kit::test]
 fn a_narrow_window_keeps_the_terminal_uis_log_columns(cx: &mut TestAppContext) {
     let repo = repo_with(2);
@@ -293,5 +296,10 @@ fn a_narrow_window_keeps_the_terminal_uis_log_columns(cx: &mut TestAppContext) {
     assert!(
         l.graph_w > 0.0 && l.author_w > 0.0 && l.sha_w > 0.0 && l.message_w > 0.0,
         "Graph, Message, Author and SHA stay at 800 px: {l:?}"
+    ); // The terminal UI's 4 Author cells show 4 letters of the name ("Dana"): past its two paddings (16 px)
+       // the desktop's column keeps 4 cells of text, not an ellipsis alone.
+    assert!(
+        l.author_w >= 4.0 * 10.0 + 16.0 - 0.5,
+        "Author keeps 4 letters past its padding at 800 px: {l:?}"
     );
 }

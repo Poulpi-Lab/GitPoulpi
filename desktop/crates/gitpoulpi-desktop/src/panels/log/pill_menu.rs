@@ -8,7 +8,7 @@ use gitpoulpi_app::palette::vocab::ref_menu::RefField;
 use gitpoulpi_app::palette::PaletteCommand as C;
 use gitpoulpi_i18n::msg::{menu_log, menu_pill as m, menu_ref};
 
-use super::menu_items::{build, ref_rows, row, rule, sub, Item, Kind, MenuCtx};
+use super::menu_items::{build, g, ref_rows, row, rule, sub, Item, Kind, MenuCtx};
 use crate::commands::refs_ops::RefOp;
 use crate::commands::repo_ops::RepoOp;
 use crate::commands::Command;
@@ -43,7 +43,7 @@ fn take_cmd(rows: &mut Vec<Item>, want: C) -> Option<Item> {
 fn take_sub(rows: &mut Vec<Item>, label: &str) -> Option<Vec<Item>> {
     let at = rows
         .iter()
-        .position(|i| matches!(i.kind, Kind::Sub(_)) && i.label.starts_with(label))?;
+        .position(|i| matches!(i.kind, Kind::Sub(_)) && i.label.contains(label))?;
     match rows.remove(at).kind {
         Kind::Sub(items) => Some(items),
         _ => None,
@@ -190,7 +190,10 @@ pub fn build_pill(
     let delete_both = take_ref(&mut r, rr(RefOp::DeleteBranchAndRemote));
     let hide = take_ref(&mut r, rr(RefOp::ToggleHide));
     let solo = take_ref(&mut r, rr(RefOp::ToggleSolo));
+    // The ref menu's Copy submenu carries its glyph in its label: matched as the terminal UI's
+    // `take_submenu` does, by what the label contains.
     let copy_name = take_sub(&mut r, menu_ref::COPY.get());
+    let branch_link = take_ref(&mut r, rr(RefOp::CopyBranchLink));
     let mut edits = vec![rename, delete, delete_remote, delete_both];
     edits.extend(std::mem::take(&mut r).into_iter().map(Some));
     group(&mut out, edits);
@@ -201,19 +204,26 @@ pub fn build_pill(
     group(
         &mut out,
         vec![
-            Some(Item {
-                kind: Kind::Ref(Some(RefOp::Copy(RefField::Name)), target.clone()),
-                ..plain(m::COPY_BRANCH_NAME.get())
-            }),
-            Some(row(
-                m::COPY_COMMIT_SHA.get(),
-                C::CopyCommitField(CommitField::LongSha),
-                ctx,
+            Some(g(
+                "\u{2398}",
+                Item {
+                    kind: Kind::Ref(Some(RefOp::Copy(RefField::Name)), target.clone()),
+                    ..plain(m::COPY_BRANCH_NAME.get())
+                },
             )),
+            Some(g(
+                "\u{2398}",
+                row(
+                    m::COPY_COMMIT_SHA.get(),
+                    C::CopyCommitField(CommitField::LongSha),
+                    ctx,
+                ),
+            )),
+            branch_link,
             take_cmd(&mut c, C::CopySelectedCommitLink),
             take_cmd(&mut c, C::CreatePatchAtSelectedCommit),
             take_cmd(&mut c, C::CreatePatchFromSelectedCommitToHead),
-            Some(sub(m::COPY_MORE.get().to_string(), copies)),
+            Some(g("\u{2398}", sub(m::COPY_MORE.get().to_string(), copies))),
         ],
     );
     group(&mut out, vec![hide, solo]);

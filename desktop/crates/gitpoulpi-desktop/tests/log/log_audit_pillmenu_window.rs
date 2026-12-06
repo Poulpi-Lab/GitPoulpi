@@ -96,3 +96,42 @@ fn the_pill_menu_keeps_the_pull_request_row_grayed_with_its_reason(cx: &mut Test
     let revert = rows.iter().position(|r| r == m::REVERT.get()).unwrap();
     assert!(revert < at_pr && at_pr < patch, "{rows:?}");
 }
+
+#[gpui_kit::test]
+fn the_pill_menus_copy_rows_and_branch_link_sit_in_the_copy_group(cx: &mut TestAppContext) {
+    // The terminal UI's `pill_menu`: the ref's Copy submenu folds into "Copy..." and "Copy link to branch on
+    // remote" follows "Copy commit SHA"; neither is left among the rename and delete rows.
+    let repo = branches_repo();
+    let bare = tempfile::tempdir().unwrap();
+    let bare_path = bare.path().join("origin.git");
+    let bare_str = bare_path.to_str().unwrap();
+    repo.git(&["init", "-q", "--bare", bare_str]);
+    repo.git(&["remote", "add", "origin", bare_str]);
+    repo.git(&["push", "-q", "-u", "origin", "side"]);
+    let mut win = open_drawn(cx, repo, 3);
+    let at = bounds(&mut win, "log-pill-1").center();
+    right_click_at(cx, &mut win, at);
+    let rows = menu_rows(cx, &win).expect("the pill menu opened");
+    let pos = |label: &str| -> usize {
+        rows.iter()
+            .position(|r| r.contains(label))
+            .unwrap_or_else(|| panic!("no row {label:?} in {rows:?}"))
+    };
+    let copy_sha = pos(p::COPY_COMMIT_SHA.get());
+    let branch_link = pos(menu_ref::COPY_BRANCH_LINK.get());
+    let copy_more = pos(p::COPY_MORE.get());
+    assert!(
+        copy_sha < branch_link && branch_link < copy_more,
+        "{rows:?}"
+    );
+    let copy_subs = rows
+        .iter()
+        .filter(|r| r.ends_with(" >") && r.contains(menu_ref::COPY.get()))
+        .count();
+    assert_eq!(copy_subs, 1, "only Copy...: {rows:?}");
+    // No rule splits the copy group.
+    assert!(
+        !rows[copy_sha..=copy_more].iter().any(|r| r == "-"),
+        "{rows:?}"
+    );
+}

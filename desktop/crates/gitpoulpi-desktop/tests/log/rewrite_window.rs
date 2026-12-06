@@ -832,3 +832,51 @@ fn the_result_pushes_the_ticked_branches_back(cx: &mut TestAppContext) {
     let on_remote = repo.git_at(remote.path(), &["rev-parse", "feature"]);
     assert_eq!(on_remote.trim(), oid_of_head(&repo).to_hex());
 }
+
+/// The Scope bar is a keyboard zone, as the terminal UI's `Focus::Scope`: Shift+Tab from the rules (or a
+/// press on the bar) gives it the keys, Left / Right step the kind, Space includes the tags, Enter opens the
+/// list, Tab hands the keys back to the rules.
+#[gpui_kit::test]
+fn the_scope_bar_takes_the_keys_and_steps_its_kind(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    let v = view(cx, &ws);
+    let kind = |cx: &mut TestAppContext| v.read_with(cx, |v, _| v.scope_kind());
+    let recipe = |cx: &mut TestAppContext| v.read_with(cx, |v, _| v.recipe().clone());
+    assert!(bounds_of(cx, window, "rewrite-scope-label").is_some());
+    press(cx, window, "shift-tab");
+    assert!(
+        bounds_of(cx, window, "rewrite-scope-label-focused").is_some(),
+        "the Scope bar has the keys"
+    );
+    let kinds = v.read_with(cx, |v, _| v.scope_kinds());
+    assert!(kinds.len() > 1, "more than one kind offered: {kinds:?}");
+    let before = kind(cx);
+    press(cx, window, "right");
+    assert_ne!(kind(cx), before, "Right steps the kind");
+    press(cx, window, "left");
+    assert_eq!(kind(cx), before, "Left steps it back");
+    let r = recipe(cx);
+    press(cx, window, "space");
+    assert_ne!(recipe(cx), r, "Space includes or leaves out the tags");
+    assert_eq!(rule_count(cx, &ws), 0, "and switches no rule");
+    press(cx, window, "space");
+    assert_eq!(recipe(cx), r);
+    press(cx, window, "enter");
+    assert!(
+        v.read_with(cx, |v, _| v.scope_menu_open()),
+        "Enter opens the list"
+    );
+    press(cx, window, "escape");
+    press(cx, window, "tab");
+    assert!(
+        bounds_of(cx, window, "rewrite-scope-label").is_some(),
+        "Tab gives the keys back to the rules"
+    );
+    press(cx, window, "right");
+    assert_eq!(kind(cx), before, "Right no longer steps the kind");
+    // A press on the bar gives it the keys too.
+    click_on(cx, window, "rewrite-scope-label");
+    assert!(bounds_of(cx, window, "rewrite-scope-label-focused").is_some());
+}

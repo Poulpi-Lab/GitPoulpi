@@ -68,6 +68,8 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     crate::folder_picker::init(cx);
     crate::history::split::init(cx);
     panels::file_views::insight::init(cx);
+    #[cfg(feature = "history-rewrite")]
+    crate::history::rewrite::init(cx);
     crate::clone_view::init(cx);
     panels::diff::init(cx);
     panels::activity::init(cx);

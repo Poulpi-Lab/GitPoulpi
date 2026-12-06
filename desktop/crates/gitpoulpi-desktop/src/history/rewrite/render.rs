@@ -308,14 +308,32 @@ impl RewriteView {
                 t::counts_commits(c.commits)
             )
         });
+        // The label shows which zone has the keys, as the terminal UI draws a focused Scope bar.
+        let focused = self.scope_focused();
         h_flex()
             .id("rewrite-scope-row")
             .gap_2()
             .items_center()
             .px_2()
+            .on_mouse_down(
+                gpui_kit::MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.focus_scope(cx)),
+            )
             .child(
                 div()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .debug_selector(move || {
+                        if focused {
+                            "rewrite-scope-label-focused".into()
+                        } else {
+                            "rewrite-scope-label".into()
+                        }
+                    })
+                    .font_weight(if focused {
+                        gpui_kit::FontWeight::BOLD
+                    } else {
+                        gpui_kit::FontWeight::SEMIBOLD
+                    })
+                    .when(focused, |d| d.text_color(skin.border_focused))
                     .text_sm()
                     .child(t::SCOPE_LABEL.get()),
             )
@@ -1330,7 +1348,7 @@ impl Render for RewriteView {
         // rule, else the rules list unless the keys are on the preview's list.
         let detail_focused = self.detail_has_focus(window, cx);
         let preview_focused = !detail_focused && self.keys_in_preview();
-        let rules_focused = !detail_focused && !preview_focused;
+        let rules_focused = !detail_focused && !preview_focused && !self.scope_focused();
         v_flex()
             .id("rewrite")
             .relative()
@@ -1347,6 +1365,19 @@ impl Render for RewriteView {
                 let in_field = !this.focus.is_focused(window);
                 if this.own_key(ks.key.as_str(), in_field, window, cx) {
                     cx.stop_propagation();
+                }
+            }))
+            // Tab / Shift+Tab: the zones, unless a text field has the keys (it keeps the focus walk).
+            .on_action(cx.listener(|this, _: &super::ZoneNext, window, cx| {
+                let in_field = !this.focus.is_focused(window);
+                if !this.own_key("tab", in_field, window, cx) {
+                    cx.propagate();
+                }
+            }))
+            .on_action(cx.listener(|this, _: &super::ZonePrev, window, cx| {
+                let in_field = !this.focus.is_focused(window);
+                if !this.own_key("shift-tab", in_field, window, cx) {
+                    cx.propagate();
                 }
             }))
             .children(overlay)

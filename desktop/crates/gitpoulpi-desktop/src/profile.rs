@@ -6,56 +6,73 @@
 //! complete identity is then offered to be written into the repository's git config (`user.name`,
 //! `user.email`); "no" keeps it in GitPoulpi only. The command needs two or more profiles.
 //!
-//! Restated from the terminal UI's `profile_bar` (who wins, the labels, the storing): see the extraction
-//! requests. The workspace default of a profile is not read here yet.
+//! The model (who wins, the labels) is `gitpoulpi_link::profile_choice`, shared with the terminal UI; the
+//! field and its list are drawn by the toolbar (`app/workspace/profile_field.rs`).
 
 use std::path::Path;
 
 use gitpoulpi_config::{Config, Profile};
 use gitpoulpi_i18n::msg::{self, profile_bar as pb};
-use gpui_kit::{App, AppContext as _, Window};
+use gitpoulpi_link::profile_choice::{self, ProfileChoice};
+use gpui_kit::{App, Window};
 
 use crate::commands::status;
 use crate::dialogs::{self, Choice, Spec};
 
-/// One answer of the chooser: the id it stores (`""` inherits) and its label.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Pick {
-    pub id: String,
-    pub label: String,
+/// The resolution's inputs read from disk: this repository's own choice and the active workspace (its
+/// name and default profile) when the repository is one of its members. Read once per window and after a
+/// pick, never while painting.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RepoSide {
+    pub repo: Option<String>,
+    pub workspace: Option<(String, Option<String>)>,
+}
+
+/// Reads this repository's stored choice and the session's active workspace.
+pub fn read_side(repo_root: &Path, session: &str) -> RepoSide {
+    let workspace = (!session.is_empty())
+        .then(|| gitpoulpi_link::workspaces_store::active(session))
+        .flatten()
+        .filter(|w| w.contains(repo_root))
+        .map(|w| (w.name, w.profile));
+    RepoSide {
+        repo: profile_choice::stored(repo_root),
+        workspace,
+    }
+}
+
+/// The toolbar field's model: the profiles and the global default from the settings, the rest from
+/// [`RepoSide`].
+pub fn choice(config: &Config, side: &RepoSide) -> ProfileChoice {
+    ProfileChoice {
+        profiles: config.profiles.clone(),
+        global: config.general.active_profile.clone(),
+        repo: side.repo.clone(),
+        workspace: side.workspace.clone(),
+    }
+}
+
+/// The field's rows: "Default (...)" (`""`), then every profile; the one in force marked.
+pub fn rows(choice: &ProfileChoice) -> Vec<crate::combo_popup::ComboRow> {
+    let on = choice.selected_value();
+    choice
+        .options()
+        .into_iter()
+        .map(|(label, value)| {
+            let current = value == on;
+            crate::combo_popup::ComboRow::new(label, value, current)
+        })
+        .collect()
+}
+
+/// This repository's own choice (`None` inherits).
+pub fn stored(repo_root: &Path) -> Option<String> {
+    profile_choice::stored(repo_root)
 }
 
 /// The profile `general.active_profile` names, when it exists.
 fn global(config: &Config) -> Option<&Profile> {
     config.profile_for(None)
-}
-
-/// The first answer's label: what inheriting gives now.
-pub fn default_label(config: &Config) -> String {
-    match global(config) {
-        Some(p) => pb::default_named(&p.name),
-        None => pb::DEFAULT_GIT.get().to_string(),
-    }
-}
-
-/// The answers, in order: the default, then every profile.
-pub fn options(config: &Config) -> Vec<Pick> {
-    let mut out = vec![Pick {
-        id: String::new(),
-        label: default_label(config),
-    }];
-    out.extend(config.profiles.iter().map(|p| Pick {
-        id: p.id.clone(),
-        label: p.name.clone(),
-    }));
-    out
-}
-
-/// This repository's own choice (`None` inherits).
-pub fn stored(repo_root: &Path) -> Option<String> {
-    gitpoulpi_session::RepoState::load(&gitpoulpi_link::repo_state_path::repo_state_path(repo_root))
-        .ok()
-        .and_then(|s| s.preferences.profile)
 }
 
 /// The profile the repository's commits use: its own choice if it still names a profile, else the
@@ -96,75 +113,22 @@ pub fn choose(config: &Config, repo_root: &Path, id: &str) -> Result<Chosen, Str
     Ok(Chosen { message, identity })
 }
 
-/// The chooser's texts.
-pub fn spec_of(config: &Config, repo_root: &Path) -> Spec {
-    let current = stored(repo_root);
-    let options = options(config);
-    Spec {
-        title: pb::TOOLTIP.get().to_string(),
-        lines: Vec::new(),
-        choices: options
-            .iter()
-            .map(|o| {
-                let on = current.as_deref().unwrap_or("") == o.id;
-                Choice::new(if on {
-                    format!("{}  (*)", o.label)
-                } else {
-                    o.label.clone()
-                })
-            })
-            .collect(),
-        hint: msg::footer::CONFIRM_HINT.get().trim().to_string(),
-        highlight_first: false,
-        yes_no_keys: false,
-    }
-}
-
-/// `Repository: Change Profile...`.
-pub fn change(window: &mut Window, cx: &mut App) {
+/// What a pick in the profile field does: stores the choice for this repository, then asks whether to
+/// write the identity into its git config too.
+pub fn apply_pick(backend: crate::daemon::Shared, id: String, window: &mut Window, cx: &mut App) {
     let config = crate::prefs::PrefsStore::get(cx).common().clone();
-    let Some(ws) = crate::app::workspace_of(cx) else {
-        status::set(cx, msg::desktop::OPEN_A_REPOSITORY_FIRST.get());
-        return;
-    };
-    if config.profiles.len() < 2 {
-        status::set(cx, pb::NOT_ENOUGH.get());
-        return;
-    }
-    let backend = ws.read(cx).backend().clone();
     let root = backend.repo_root();
-    let options = options(&config);
-    let spec = spec_of(&config, &root);
-    dialogs::open(
-        window,
-        cx,
-        spec,
-        {
-            let handle = window.window_handle();
-            move |ix, cx| {
-                let Some(pick) = options.get(ix) else {
-                    return;
-                };
-                match choose(&config, &root, &pick.id) {
-                    Ok(Chosen {
-                        message,
-                        identity: Some((name, email)),
-                    }) if !pick.id.is_empty() => {
-                        status::set(cx, message);
-                        cx.spawn(async move |cx| {
-                            let _ = cx.update_window(handle, |_, window, cx| {
-                                ask_write(backend, name, email, window, cx)
-                            });
-                        })
-                        .detach();
-                    }
-                    Ok(chosen) => status::set(cx, chosen.message),
-                    Err(why) => status::set_error(cx, why),
-                }
-            }
-        },
-        || {},
-    );
+    match choose(&config, &root, &id) {
+        Ok(Chosen {
+            message,
+            identity: Some((name, email)),
+        }) => {
+            status::set(cx, message);
+            ask_write(backend, name, email, window, cx);
+        }
+        Ok(chosen) => status::set(cx, chosen.message),
+        Err(why) => status::set_error(cx, why),
+    }
 }
 
 /// The identity question: write it into the repository's git config, or keep it in GitPoulpi only.

@@ -60,6 +60,7 @@ mod issue_watch;
 mod nav;
 mod nav_badges;
 mod pane_menu;
+mod profile_field;
 mod ref_forms;
 mod ref_menu_host;
 mod refs;
@@ -178,6 +179,18 @@ pub struct Workspace {
     pub(super) pending_autostash: Option<gitpoulpi_link::Action>,
     /// Where the toolbar's Push button was drawn: the question menus open at it.
     pub(super) push_bounds: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    /// Where the toolbar itself, its profile field and its dropdown buttons (`tb-lfs`, `tb-flow`, `tb-more`)
+    /// were drawn: a list opened from the keyboard hangs from them as a click would.
+    pub(super) toolbar_bounds: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    pub(super) profile_bounds: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    pub(super) bar_buttons: std::rc::Rc<
+        std::cell::RefCell<
+            std::collections::HashMap<&'static str, gpui_kit::Bounds<gpui_kit::Pixels>>,
+        >,
+    >,
+    /// The profile field's open list, and the field's inputs read from disk (`profile_field.rs`).
+    pub(super) profile_combo: Option<crate::combo_popup::Open<()>>,
+    pub(super) profile_side: std::cell::RefCell<Option<crate::profile::RepoSide>>,
     /// A drop on a multi-ref Log row whose target is being picked (`RefOp::DropPick` picks one).
     pub(super) pending_drop_pick: Option<ref_menu_host::DropPick>,
     /// What the worktree, remote, LFS and file commands remember (`workspace/repo.rs`).
@@ -537,6 +550,11 @@ impl Workspace {
             question_ticket: None,
             pending_autostash: None,
             push_bounds: Default::default(),
+            toolbar_bounds: Default::default(),
+            profile_bounds: Default::default(),
+            bar_buttons: Default::default(),
+            profile_combo: None,
+            profile_side: Default::default(),
             pending_drop_pick: None,
             repo: Default::default(),
             summary: None,
@@ -1404,6 +1422,7 @@ impl Render for Workspace {
             .children(row_bottom)
             .children(status_last)
             .children(self.menu_overlay(cx))
+            .children(self.profile_overlay(window, cx))
             .children(self.encoding_overlay())
     }
 }

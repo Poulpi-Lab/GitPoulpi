@@ -42,6 +42,7 @@ pub mod app;
 pub mod check;
 pub mod cli;
 pub mod clone_view;
+pub mod combo_popup;
 pub mod commands;
 pub mod crash;
 pub mod daemon;

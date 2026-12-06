@@ -99,6 +99,12 @@ fn the_history_rows_have_one_icon_column_with_the_terminals_glyph_per_family(
         crate::gesture_common::bounds(cx, window, &format!("safety-age-{}", rows[0])),
     );
     assert!(icon.right() < age.left());
+    // The age is painted in the row's tag colour, as the terminal UI's: the accent on an undoable entry.
+    let skin = crate::gesture_common::window_skin(cx);
+    assert_eq!(
+        crate::gesture_common::text_color_of(cx, window, &format!("safety-age-{}", rows[0])),
+        skin.accent
+    );
     // The glyph of a family is the terminal's.
     use gitpoulpi_link::undo_label::Family;
     let glyph = gitpoulpi_desktop::panels::activity::safety_model::family_glyph;

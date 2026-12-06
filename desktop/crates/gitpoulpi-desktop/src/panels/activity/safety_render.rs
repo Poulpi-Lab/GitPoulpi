@@ -485,7 +485,12 @@ impl SafetyView {
                     .debug_selector(move || format!("safety-age-{ix}"))
                     .flex()
                     .justify_end()
-                    .text_color(skin.muted)
+                    // The terminal UI paints the age in the row's tag colour (`safety_panel/render.rs`):
+                    // the accent on an undoable entry, muted once undone, the warning when blocked.
+                    .text_color(crate::weight::note_color(
+                        &format!("safety-age-{ix}"),
+                        tag_color,
+                    ))
                     .child(SharedString::from(when)),
             )
             .when(tag_w > 0, |d| {

@@ -192,10 +192,17 @@ impl ItemView {
 
     /// The links and diagrams of the selected entry.
     pub fn selected_links(&self) -> Vec<Link> {
-        let Some(entry) = self.cursor.and_then(|c| self.shown().get(c).copied()) else {
-            return Vec::new();
+        let text = if self.opening_selected() {
+            self.page
+                .as_ref()
+                .map(|p| p.header.body.text.clone())
+                .unwrap_or_default()
+        } else {
+            let Some(entry) = self.cursor.and_then(|c| self.shown().get(c).copied()) else {
+                return Vec::new();
+            };
+            entry_text(entry)
         };
-        let text = entry_text(entry);
         let mut links = links_of(&text);
         // The references the repository's linked sources give a meaning to (`#7`, `ABC-12`).
         let ctx = XrefContext {
@@ -307,15 +314,17 @@ impl ItemView {
     /// A link was activated: an item of the linked sources opens here and this one waits on the Back
     /// stack; a diagram opens in the viewer; an address is shown first and opens on a yes.
     fn follow(&mut self, link: Link, window: &mut Window, cx: &mut Context<Self>) {
+        // Inside the review the page the reviewer is on is not replaced: the address is asked (the
+        // terminal's `activate_link` with `embedded`).
         if let Some(XrefTarget::InApp(x)) = &link.xref {
-            if let Some(target) = self.resolve(x) {
+            if let Some(target) = self.resolve(x).filter(|_| !self.embedded) {
                 return self.push_item(target, cx);
             }
         }
         // A commit reveals in the Log when the repository is here, else it is an address like the rest
         // (the terminal's `activate_link`).
         if let Some(XrefTarget::Commit { sha, url }) = &link.xref {
-            if self.target.repo_root.is_some() && sha.len() >= 7 {
+            if self.target.repo_root.is_some() && sha.len() >= 7 && !self.embedded {
                 return cx.emit(super::ItemEvent::ShowCommit(sha.to_ascii_lowercase()));
             }
             if let Some(u) = url.clone().filter(|u| !u.is_empty()) {
@@ -663,7 +672,7 @@ pub(crate) fn ask_open(url: String, window: &mut Window, cx: &mut App) {
 }
 
 /// The diagram's script in a dialog, with a Copy answer: the viewer of the terminal UI shows the script too.
-fn show_diagram(source: String, window: &mut Window, cx: &mut App) {
+pub(super) fn show_diagram(source: String, window: &mut Window, cx: &mut App) {
     let lines: Vec<String> = source.lines().map(|l| l.replace('\t', "    ")).collect();
     let spec = Spec {
         title: msg::item_view::PALETTE_OPEN_DIAGRAM.get().to_string(),

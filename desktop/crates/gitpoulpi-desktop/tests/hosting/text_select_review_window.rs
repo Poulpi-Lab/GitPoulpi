@@ -37,7 +37,7 @@ fn a_drag_over_a_comment_of_the_overview_selects_it_and_ctrl_c_copies_it(cx: &mu
     mark_clipboard(cx);
 
     let b = VisualTestContext::from_window(window, cx)
-        .debug_bounds("rv-conv-text-0")
+        .debug_bounds("item-body-text-0-1")
         .expect("the conversation's comment is drawn");
     let y = b.top() + gpui_kit::px(8.0);
     drag(
@@ -46,13 +46,13 @@ fn a_drag_over_a_comment_of_the_overview_selects_it_and_ctrl_c_copies_it(cx: &mu
         Point::new(b.left() + gpui_kit::px(1.0), y),
         Point::new(b.right() - gpui_kit::px(2.0), y),
     );
-    assert_eq!(selected(cx, window).trim(), "Overall comment");
+    assert_eq!(selected(cx, window).trim(), "Why change b?");
     assert_eq!(focused(cx, window), before, "the drag keeps the keyboard");
     copy(cx, window);
-    assert_eq!(clipboard(cx).as_deref(), Some("Overall comment"));
+    assert_eq!(clipboard(cx).as_deref(), Some("Why change b?"));
     assert_eq!(
         status(cx),
-        msg::input::copied(msg::item_view::NOUN_TEXT.get(), "Overall comment")
+        msg::input::copied(msg::item_view::NOUN_TEXT.get(), "Why change b?")
     );
 
     // Esc drops the selection first; the review stays open on its Overview.
@@ -117,13 +117,13 @@ fn a_drag_over_a_note_in_the_diff_selects_its_words_and_ctrl_c_copies_them(
     assert!(review(cx, &ws).is_some());
     assert_eq!(focused(cx, window), after_drag, "Esc keeps the keyboard");
 
-    // The thread's head: "lib".
-    let head = run_with(cx, window, "rv-note-text-", "src/lib.rs:");
-    let at = run_text(&head).find("lib").unwrap();
+    // The thread's head (`author · date`, as the terminal's band): "lee".
+    let head = run_with(cx, window, "rv-note-text-", "lee \u{b7} 2026");
+    let at = run_text(&head).find("lee").unwrap();
     drag_over(cx, window, &head, at..at + 3);
-    assert_eq!(lit(cx, window), vec![(head.clone(), "lib".into())]);
+    assert_eq!(lit(cx, window), vec![(head.clone(), "lee".into())]);
     copy(cx, window);
-    assert_eq!(clipboard(cx).as_deref(), Some("lib"));
+    assert_eq!(clipboard(cx).as_deref(), Some("lee"));
     esc(cx, window);
 
     // A plain click on the pending comment still picks it, and selects no text.

@@ -12,7 +12,10 @@ use super::{ReviewView, ReviewViewEvent};
 
 impl ReviewView {
     pub(super) fn say(&mut self, text: impl Into<String>, cx: &mut Context<Self>) {
-        cx.emit(ReviewViewEvent::Say(text.into()));
+        let text = text.into();
+        self.message = Some(text.clone());
+        cx.emit(ReviewViewEvent::Say(text));
+        cx.notify();
     }
 
     /// The notes of the file the diff shows, by line.
@@ -202,6 +205,8 @@ impl ReviewView {
                 self.dismiss_write(cx);
                 self.save();
                 self.load();
+                // The review is an entry of the conversation now.
+                self.conversation.update(cx, |c, cx| c.reload(cx));
                 self.say(msg::review_submitted(outcome.comments as u64), cx);
             }
             Done::ChangeSubmitted | Done::ChangeAbandoned => {
@@ -222,6 +227,7 @@ impl ReviewView {
                 self.compose = None;
                 self.dismiss_write(cx);
                 self.load();
+                self.conversation.update(cx, |c, cx| c.reload(cx));
                 self.say(msg::REPLY_POSTED.get(), cx);
             }
         }
@@ -274,6 +280,30 @@ impl ReviewView {
         self.note = None;
         self.save();
         cx.notify();
+    }
+
+    /// A suggestion's own Dismiss (the Overview's ✦ block).
+    pub fn dismiss_at(&mut self, i: usize, cx: &mut Context<Self>) {
+        if i >= self.ai.items.len() {
+            return;
+        }
+        self.ai.dismiss(i);
+        self.note = None;
+        self.save();
+        cx.notify();
+    }
+
+    /// A suggestion's own Edit: its words in the box, accepted with the change on save.
+    pub fn edit_suggestion_at(
+        &mut self,
+        i: usize,
+        window: &mut gpui_kit::Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(body) = self.ai.items.get(i).map(|s| s.body.clone()) else {
+            return;
+        };
+        self.open_composer(super::Compose::EditSuggestion(i), &body, window, cx);
     }
 
     /// `Shift+A`: every suggestion that has a place becomes a pending comment.

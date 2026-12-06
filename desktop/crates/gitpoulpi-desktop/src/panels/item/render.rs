@@ -54,9 +54,24 @@ pub(crate) fn button(
     label: String,
     skin: &Skin,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
-    let hover = skin.hover;
+    lit_button(id, label, false, skin)
+}
+
+/// A button that is `lit` sits on the accent and keeps it under the pointer (a lit page or mode, as the
+/// terminal's lit tab); the others are [`button`]s.
+pub(crate) fn lit_button(
+    id: impl Into<gpui_kit::ElementId>,
+    label: String,
+    lit: bool,
+    skin: &Skin,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let hover = if lit { skin.accent } else { skin.hover };
+    let id: gpui_kit::ElementId = id.into();
+    let name = id.clone();
     div()
         .id(id)
+        // Tests find a button by its id.
+        .debug_selector(move || name.to_string())
         .flex_none()
         .px(zpx(8.0))
         .h(zpx(24.0))
@@ -68,6 +83,7 @@ pub(crate) fn button(
         .text_xs()
         .text_color(skin.text)
         .cursor_pointer()
+        .when(lit, |d| d.bg(skin.accent).text_color(skin.on_accent))
         .hover(move |d| d.bg(hover))
         .child(SharedString::from(label))
 }
@@ -296,6 +312,10 @@ impl ItemView {
             .items_center()
             .text_color(muted)
             .child(SharedString::from(who));
+        // Inside the review: the "Posting as" line only (the terminal's `render_embedded`).
+        if self.embedded {
+            return identity.into_any_element();
+        }
         v_flex()
             .flex_none()
             .child(title_line)
@@ -370,7 +390,9 @@ impl ItemView {
     }
 
     /// The timeline's first entry, as the terminal UI draws it: "<author>  opened this  <date>", the
-    /// description (or "No description."), and Reply, which starts a new comment quoting it.
+    /// description (or "No description."), "Open diagram" under its Mermaid blocks. It is the item selected
+    /// when the conversation opens (the terminal's `sel: 0`): then it carries the selection's background
+    /// and, right-aligned on its head row, Reply (a new comment quoting it) and Links when it has some.
     fn opening(&self, h: &ItemHeader, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let head = format!(
             "{}  {}  {}",
@@ -378,53 +400,81 @@ impl ItemView {
             msg::item_view::OPENED_THIS.get(),
             when(&h.created_at)
         );
-        h_flex()
+        let selected = self.opening_selected();
+        let links = selected && !self.selected_links().is_empty();
+        v_flex()
             .id("item-opening")
             .debug_selector(|| "item-opening".into())
-            .items_start()
-            .gap(zpx(8.0))
+            .gap(zpx(4.0))
             .px(zpx(10.0))
             .py(zpx(6.0))
             .border_b_1()
             .border_color(skin.border)
-            .bg(skin.selection)
+            .cursor_pointer()
+            .when(selected, |d| d.bg(skin.selection))
+            .on_click(cx.listener(|this, _, window, cx| {
+                if !crate::util::select_text::dragged(window, cx) {
+                    this.select_opening(cx)
+                }
+            }))
             .child(
-                v_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .gap(zpx(4.0))
+                h_flex()
+                    .items_center()
+                    .gap(zpx(6.0))
                     .child(
                         div()
+                            .flex_1()
+                            .min_w_0()
                             .text_xs()
                             .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                             .text_color(skin.muted)
                             .child(SharedString::from(head)),
                     )
-                    .child(if h.body.text.trim().is_empty() {
-                        div()
-                            .text_sm()
-                            .italic()
-                            .text_color(skin.muted)
-                            .child(msg::item_view::NO_DESCRIPTION.get())
-                            .into_any_element()
-                    } else {
-                        crate::util::select_text::conversation(div())
-                            .child(
-                                TextView::markdown("item-description", h.body.text.clone())
-                                    .selectable(true),
+                    .when(selected, |d| {
+                        d.child(
+                            button(
+                                "item-opening-reply",
+                                msg::conversation_ui::BTN_REPLY.get().to_string(),
+                                skin,
                             )
-                            .into_any_element()
+                            .debug_selector(|| "item-opening-reply".into())
+                            .on_click(
+                                cx.listener(|this, _, window, cx| {
+                                    this.reply_to_opening(window, cx)
+                                }),
+                            ),
+                        )
+                    })
+                    .when(links, |d| {
+                        d.child(
+                            button(
+                                "item-opening-links",
+                                msg::conversation_ui::BTN_LINKS.get().to_string(),
+                                skin,
+                            )
+                            .debug_selector(|| "item-opening-links".into())
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.open_links(window, cx)),
+                            ),
+                        )
                     }),
             )
-            .child(
-                button(
-                    "item-opening-reply",
-                    msg::conversation_ui::BTN_REPLY.get().to_string(),
-                    skin,
-                )
-                .debug_selector(|| "item-opening-reply".into())
-                .on_click(cx.listener(|this, _, window, cx| this.reply_to_opening(window, cx))),
-            )
+            .child(if h.body.text.trim().is_empty() {
+                div()
+                    .text_sm()
+                    .italic()
+                    .text_color(skin.muted)
+                    .child(msg::item_view::NO_DESCRIPTION.get())
+                    .into_any_element()
+            } else {
+                crate::util::select_text::conversation(div())
+                    .child(
+                        TextView::markdown("item-description", h.body.text.clone())
+                            .selectable(true),
+                    )
+                    .into_any_element()
+            })
+            .children(self.diagram_buttons(9_999_999, &h.body.text, skin, cx))
             .into_any_element()
     }
 
@@ -470,19 +520,41 @@ impl ItemView {
                 .p(zpx(8.0))
                 .border_t_1()
                 .border_color(skin.border)
+                // The rule with its title, as the terminal's `─ New comment ───`.
                 .child(
-                    div()
-                        .id("item-dock-title")
-                        .debug_selector(|| "item-dock-title".into())
-                        .text_xs()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(skin.text)
-                        .child(SharedString::from(title)),
+                    h_flex()
+                        .items_center()
+                        .gap(zpx(6.0))
+                        .child(div().w(zpx(10.0)).h(zpx(1.0)).bg(skin.border))
+                        .child(
+                            div()
+                                .id("item-dock-title")
+                                .debug_selector(|| "item-dock-title".into())
+                                .text_xs()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(skin.text)
+                                .child(SharedString::from(title)),
+                        )
+                        .child(div().flex_1().h(zpx(1.0)).bg(skin.border)),
+                )
+                // Over the text: the modes at the left, ✦ Write with AI at the right (the terminal's
+                // `MdEditor` bar).
+                .child(
+                    h_flex()
+                        .debug_selector(|| "item-dock-modes".into())
+                        .gap(zpx(8.0))
+                        .items_center()
+                        .child(self.mode_buttons(skin, cx))
+                        .child(div().flex_1())
+                        .children(self.ai_button(skin, cx)),
                 )
                 .child(self.composer_body(skin, cx))
                 .children(self.ai_panel_element())
+                // Under it: the markup the host takes (and the length, the internal-note switch) at the
+                // left; the send key, Cancel and Send at the right.
                 .child(
                     h_flex()
+                        .debug_selector(|| "item-dock-footer".into())
                         .gap(zpx(8.0))
                         .items_center()
                         .flex_wrap()
@@ -520,9 +592,17 @@ impl ItemView {
                                 .on_click(cx.listener(|this, _, _, cx| this.run_cmd_internal(cx))),
                             )
                         })
-                        .child(self.mode_buttons(skin, cx))
-                        .children(self.ai_button(skin, cx))
                         .child(div().flex_1())
+                        .child(
+                            div()
+                                .debug_selector(|| "item-send-key".into())
+                                .text_xs()
+                                .text_color(skin.accent)
+                                .child(SharedString::from(
+                                    gitpoulpi_app::keymap::current()
+                                        .shown(gitpoulpi_app::keymap::Action::MdEditorSubmit),
+                                )),
+                        )
                         .child(
                             button(
                                 "item-cancel",
@@ -540,7 +620,9 @@ impl ItemView {
                                 .when(send_reason.is_some(), move |d| {
                                     d.text_color(muted).cursor_default()
                                 })
-                                .when(send_reason.is_none(), |d| d.bg(skin.button))
+                                .when(send_reason.is_none(), |d| {
+                                    d.bg(skin.accent).text_color(skin.on_accent)
+                                })
                                 .on_click(cx.listener(|this, _, window, cx| this.send(window, cx))),
                         ),
                 )
@@ -589,22 +671,14 @@ impl ItemView {
     /// Write, Preview and Split: the buttons of `Alt+P` and `Alt+L`.
     fn mode_buttons(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let on = |mode: super::ComposerMode| self.mode == mode;
-        let mark = |label: &str, active: bool| {
-            if active {
-                format!("\u{25CF} {label}")
-            } else {
-                label.to_string()
-            }
-        };
+        // The lit mode sits on the accent, as the terminal's `MdEditor` tabs.
         h_flex()
             .gap(zpx(4.0))
             .child(
-                button(
+                lit_button(
                     "item-mode-write",
-                    mark(
-                        msg::md_editor::MODE_WRITE.get(),
-                        on(super::ComposerMode::Write),
-                    ),
+                    msg::md_editor::MODE_WRITE.get().to_string(),
+                    on(super::ComposerMode::Write),
                     skin,
                 )
                 .on_click(
@@ -612,23 +686,19 @@ impl ItemView {
                 ),
             )
             .child(
-                button(
+                lit_button(
                     "item-mode-preview",
-                    mark(
-                        msg::md_editor::MODE_PREVIEW.get(),
-                        on(super::ComposerMode::Preview),
-                    ),
+                    msg::md_editor::MODE_PREVIEW.get().to_string(),
+                    on(super::ComposerMode::Preview),
                     skin,
                 )
                 .on_click(cx.listener(|this, _, _, cx| this.toggle_preview(cx))),
             )
             .child(
-                button(
+                lit_button(
                     "item-mode-split",
-                    mark(
-                        msg::md_editor::MODE_SPLIT.get(),
-                        on(super::ComposerMode::Split),
-                    ),
+                    msg::md_editor::MODE_SPLIT.get().to_string(),
+                    on(super::ComposerMode::Split),
                     skin,
                 )
                 .on_click(cx.listener(|this, _, _, cx| this.toggle_split(cx))),
@@ -669,7 +739,9 @@ impl ItemView {
                     .track_scroll(&self.scroll)
                     .overflow_y_scroll()
                     .size_full();
-                col = col.children(self.header(skin));
+                if !self.embedded {
+                    col = col.children(self.header(skin));
+                }
                 let opening = page.header.clone();
                 col = col.child(self.opening(&opening, skin, cx));
                 if let Some(cursor) = page.older.as_ref() {
@@ -767,6 +839,6 @@ impl Render for ItemView {
                     .child(body),
             )
             .children(composer)
-            .child(self.footer(&skin))
+            .when(!self.embedded, |d| d.child(self.footer(&skin)))
     }
 }

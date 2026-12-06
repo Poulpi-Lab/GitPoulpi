@@ -102,6 +102,9 @@ impl ReviewView {
         if !loaded.host.detail.capabilities.allows(self.verdict) {
             self.verdict = ReviewEvent::Comment;
         }
+        self.finish_error = None;
+        self.verdict_open = false;
+        self.finish_mode = super::SummaryMode::Write;
         self.open_composer(Compose::Finish, "", window, cx);
     }
 
@@ -232,8 +235,8 @@ impl ReviewView {
                     head_sha: Some(loaded.host.detail.head_sha.clone()).filter(|s| !s.is_empty()),
                     votes: Vec::new(),
                 };
+                self.finish_error = None;
                 self.send_call(Call::Submit(review), cx);
-                self.focus.focus(window, cx);
             }
             None => {}
         }

@@ -163,6 +163,10 @@ pub struct ItemView {
     /// The session the window's requests run in; `None` derives it from the repository.
     #[cfg_attr(not(feature = "ai"), allow(dead_code))]
     session: Option<String>,
+    /// Shown inside the review's Overview (the terminal's `ItemView::open_embedded`): no title, bar or
+    /// footer of its own (the review has them), its messages go to the review, a link to an item or a
+    /// commit is asked as an address, and Esc closes the review.
+    embedded: bool,
     /// The "Write with AI" panel of the comment box (made when it first opens).
     #[cfg(feature = "ai")]
     ai: Option<Entity<crate::ai::write::WriteAi>>,
@@ -275,6 +279,7 @@ impl ItemView {
             _pump: None,
             _subs: subs,
             session: None,
+            embedded: false,
             #[cfg(feature = "ai")]
             ai: None,
             #[cfg(feature = "ai")]
@@ -283,6 +288,15 @@ impl ItemView {
         this.read(Mode::Open);
         this.start_pump(cx);
         this
+    }
+
+    /// The conversation inside the review's Overview (see [`Self::embedded`]).
+    pub fn embed(&mut self) {
+        self.embedded = true;
+    }
+
+    pub fn is_embedded(&self) -> bool {
+        self.embedded
     }
 
     fn source(&self) -> Source {
@@ -342,11 +356,10 @@ impl ItemView {
                     self.ensure_composer();
                 }
                 Msg::Fresh(page) => {
+                    // The opening stays the selected item until the user moves (the terminal's
+                    // `sel: 0`): no entry is picked for them.
                     self.page = Some(*page);
                     self.phase = Phase::Ready;
-                    if self.cursor.is_none() && !self.shown().is_empty() {
-                        self.cursor = Some(self.shown().len() - 1);
-                    }
                 }
                 Msg::Older(older) => {
                     self.loading_older = false;
@@ -496,7 +509,7 @@ impl ItemView {
         let sel = self.selected_comment();
         let reply_why = if !composer {
             Some(msg::item_view::WHY_NO_COMMENT.get())
-        } else if sel.is_none() {
+        } else if sel.is_none() && !self.opening_selected() {
             Some(msg::item_view::WHY_NO_REPLY.get())
         } else {
             None
@@ -587,6 +600,15 @@ impl ItemView {
         cx.notify();
     }
 
+    /// Reads the conversation again without a word: the review that embeds it has said what happened
+    /// (a posted review, a reply), which "Refreshing..." would cover.
+    pub fn reload(&mut self, cx: &mut Context<Self>) {
+        if self.read_rx.is_none() {
+            self.read(Mode::Refresh);
+            cx.notify();
+        }
+    }
+
     pub fn load_older(&mut self, cx: &mut Context<Self>) {
         let Some(cursor) = self.page.as_ref().and_then(|p| p.older.clone()) else {
             return self.say(msg::item_view::WHY_NO_OLDER.get().to_string(), cx);
@@ -605,14 +627,32 @@ impl ItemView {
         if n == 0 {
             return;
         }
-        let at = self.cursor.map_or(if delta >= 0 { 0 } else { n - 1 }, |c| {
-            (c as isize + delta).clamp(0, n as isize - 1) as usize
-        });
+        // The opening is the item before the first entry (`cursor` `None`), as in the terminal UI's list.
+        let at = match self.cursor {
+            None if delta < 0 => return,
+            None => 0,
+            Some(c) if c as isize + delta < 0 => {
+                self.cursor = None;
+                return cx.notify();
+            }
+            Some(c) => (c as isize + delta).min(n as isize - 1) as usize,
+        };
         self.select(at, cx);
+    }
+
+    /// The opening (the description) is the selected item: nothing below it is.
+    pub fn opening_selected(&self) -> bool {
+        self.cursor.is_none() && self.page.is_some()
     }
 
     pub fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
         self.cursor = Some(ix);
+        cx.notify();
+    }
+
+    /// Selects the opening (the description), the item above the first entry.
+    pub fn select_opening(&mut self, cx: &mut Context<Self>) {
+        self.cursor = None;
         cx.notify();
     }
 

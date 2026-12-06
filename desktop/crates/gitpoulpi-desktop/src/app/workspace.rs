@@ -1254,9 +1254,9 @@ impl Render for Workspace {
         let log_badge = (self.column_state(window, cx) != ColumnState::Graph)
             .then(|| crate::commands::nav_badges::char_for(NavTarget::Log, cx))
             .flatten();
-        // An issue or a request's conversation takes the whole window, as the terminal UI's item view does:
-        // no side panes, no toolbar.
-        let full_window = self.center == Center::Item && self.item.is_some();
+        // An issue or a request's conversation, and a review, take the whole window, as the terminal UI's
+        // item view and review do: no side panes, no toolbar, no status line (the shell hides the tabs).
+        let full_window = self.full_window();
         let (center, full_centre) = if full_window {
             let whole = div()
                 .debug_selector(|| "pane-centre".into())
@@ -1325,7 +1325,9 @@ impl Render for Workspace {
         // the tab bar on top the shell draws it (`Shell::render`), so it is not drawn here.
         let tabs_on_top =
             crate::app::tabs::Shell::tabs_position(cx) == gitpoulpi_config::TabsPosition::Top;
-        let (status_first, status_last) = if status_top {
+        let (status_first, status_last) = if full_window {
+            (None, None)
+        } else if status_top {
             ((!tabs_on_top).then_some(status), None)
         } else {
             (None, Some(status))

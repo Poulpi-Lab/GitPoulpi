@@ -67,6 +67,10 @@ impl ItemView {
 
     /// `r` (reply) or `Shift+Q` (reply with the entry's text quoted).
     pub fn start_reply(&mut self, quote: bool, window: &mut Window, cx: &mut Context<Self>) {
+        // On the opening a reply is a new comment quoting it (its Reply button).
+        if self.opening_selected() {
+            return self.reply_to_opening(window, cx);
+        }
         let avail = self.avail(cx);
         if let Some(why) = if quote { avail.quote } else { avail.reply } {
             return self.say(why.to_string(), cx);

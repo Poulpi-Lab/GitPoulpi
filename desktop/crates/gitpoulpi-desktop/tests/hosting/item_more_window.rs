@@ -100,7 +100,7 @@ fn entries_after_the_last_visit_by_others_are_unread_and_n_jumps_to_them(cx: &mu
         vec![false, true]
     );
     assert!(v.read_with(cx, |v, _| v.has_unread()));
-    // The selection starts on the newest entry; "next" wraps around to the one unread entry.
+    // From the first entry, "next" goes to the one unread entry.
     v.update(cx, |v, cx| v.select(0, cx));
     key(cx, window, "n");
     assert_eq!(v.read_with(cx, |v, _| v.selected_index()), Some(1));

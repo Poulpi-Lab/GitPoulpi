@@ -84,6 +84,17 @@ pub fn offered_chords() -> Vec<(Action, Ctx, &'static str, KeyChord)> {
     out
 }
 
+/// What `action`'s default chord runs: its own action, except the undo offer's `Alt+Shift+Z`, which opens
+/// the Undo history as in the terminal UI (`event_loop/input/keys_normal.rs:130` tests the history's
+/// lenient chord first, and `Alt+Z` is a subset of `Alt+Shift+Z`).
+fn runs(action: Action) -> Action {
+    if action == Action::GlobalUndoOffer {
+        Action::GlobalUndoHistory
+    } else {
+        action
+    }
+}
+
 #[test]
 fn every_default_chord_can_be_typed_and_resolves_to_its_action() {
     let km = Keymap::defaults();
@@ -118,7 +129,7 @@ fn every_default_chord_can_be_typed_and_resolves_to_its_action() {
                 Resolved::Nothing => None,
             },
         };
-        if found != Some(action) {
+        if found != Some(runs(action)) {
             problems.push(format!("{id} {chord}: resolves to {found:?}"));
         }
     }
@@ -227,7 +238,7 @@ fn every_default_chord_pressed_in_its_pane_runs_its_action(cx: &mut TestAppConte
             }
             checked += 1;
             let seen = press_chord(cx, window, chord);
-            if seen != vec![Command::Action(action)] {
+            if seen != vec![Command::Action(runs(action))] {
                 problems.push(format!("[{pane:?}] {id} {chord}: dispatched {seen:?}"));
             }
         }

@@ -535,11 +535,22 @@ fn an_explanation_opens_in_a_popup_that_copies(cx: &mut TestAppContext) {
         "the popup stays open"
     );
     assert!(notice(cx, &ws).starts_with("copied"), "{}", notice(cx, &ws));
-    cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(String::new()));
-    // The first answer copies the result.
-    answer(cx, window, 0);
-    let copied = cx.read_from_clipboard().and_then(|c| c.text());
-    assert_eq!(copied.as_deref(), Some("It edits two files and adds one."));
+    // As the terminal UI's popup (`ai_ui.rs` `AiPopup::render`): no buttons, the title marked with the
+    // AI sign, the copy hint at the bottom (falsified: with the Copy / Close answers back, the choices are
+    // not empty).
+    let view = cx.update(|cx| dialogs::current(cx)).unwrap();
+    let (choices, title, hint) = view.read_with(cx, |v, _| {
+        let s = v.spec();
+        (s.choices.len(), s.title.clone(), s.hint.clone())
+    });
+    assert_eq!(choices, 0, "no Copy / Close buttons");
+    assert_eq!(title, "\u{2726} Explain working changes");
+    assert_eq!(hint, "\u{2191}/\u{2193} scroll \u{2502} c: copy");
+    // Enter closes it, as `q` and Escape do in the terminal UI.
+    assert!(dialog_open(cx, window));
+    press(cx, window, "enter");
+    cx.run_until_parked();
+    assert!(!dialog_open(cx, window), "Enter closes");
 }
 
 #[gpui_kit::test]

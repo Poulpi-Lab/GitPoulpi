@@ -376,6 +376,27 @@ fn lost_work_finds_a_commit_no_branch_reaches_and_keeps_it_under_a_tag(cx: &mut 
 
 // ---- opening it ------------------------------------------------------------------------------------
 
+/// `Alt+Shift+Z` opens the Undo history as in the terminal UI, whose `Alt+Z` chord is tested first and
+/// leniently (`keys_normal.rs`); the palette's offer row keeps asking for the offer. Falsified: without the
+/// rule in `commands::keys::resolve` the panel never opens ("no blocked action offers a branch to restore").
+#[gpui_kit::test]
+fn the_offer_key_opens_the_history_as_in_the_terminal_ui(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    press(cx, window, "alt-shift-z");
+    let mut tries = 0;
+    while cx
+        .update(|cx| gitpoulpi_desktop::panels::activity::safety::current(cx))
+        .is_none()
+    {
+        tries += 1;
+        assert!(tries < 200, "the panel did not open: {:?}", notice(cx, &ws));
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        cx.run_until_parked();
+    }
+    assert_eq!(safety_view(cx).read_with(cx, |v, _| v.tab), Tab::History);
+}
+
 #[gpui_kit::test]
 fn the_panel_opens_from_the_key_the_palette_and_the_toolbar_menu_commands(cx: &mut TestAppContext) {
     let repo = repo();

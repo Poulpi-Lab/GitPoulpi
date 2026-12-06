@@ -73,3 +73,36 @@ fn the_notes_stay_under_their_line_when_the_layout_changes(cx: &mut TestAppConte
         "{card:?} under {above:?}"
     );
 }
+
+/// A thread is the terminal's band: the fold arrow, `author · date` in bold, and Reply at the right of
+/// that same row, then the text after a `│` bar; the arrow folds it to one line. Falsified: with the
+/// buttons back under the text, Reply is below the head.
+#[gpui_kit::test]
+fn a_thread_is_a_band_with_its_buttons_on_its_head_row(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::util::select_text::painted;
+    let host = Host::new();
+    let repo = repo();
+    let (window, _ws) = open_review(cx, &host, &repo);
+    g::settle(cx, window);
+    let head = painted("rv-note-text-0-head").expect("the thread's head");
+    assert_eq!(head.text, "lee \u{b7} 2026-09-29");
+    let start = head.point_at(0).unwrap();
+    let end = head.point_at(head.text.len()).unwrap();
+    let reply = g::bounds(cx, window, "rv-reply-0");
+    let fold = g::bounds(cx, window, "rv-fold-0");
+    assert!(
+        reply.top() <= start.y && start.y <= reply.bottom(),
+        "Reply {reply:?} on the head row at {start:?}"
+    );
+    assert!(fold.right() <= start.x && end.x < reply.left());
+    assert!(painted("rv-note-text-0-0-0").is_some(), "the text under it");
+    let at = fold.center();
+    g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    g::settle(cx, window);
+    let head = painted("rv-note-text-0-head").unwrap();
+    assert!(
+        head.text.starts_with("lee: "),
+        "folded to its head: {}",
+        head.text
+    );
+}

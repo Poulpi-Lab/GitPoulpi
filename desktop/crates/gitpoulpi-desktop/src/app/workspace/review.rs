@@ -31,7 +31,7 @@ impl Workspace {
         };
         let view = cx.new(|cx| ReviewView::new(target, factory, store, window, cx));
         let session = self.backend.session().to_string();
-        view.update(cx, |v, _| v.set_session(&session));
+        view.update(cx, |v, cx| v.set_session(&session, cx));
         let sub = cx.subscribe_in(
             &view,
             window,
@@ -95,6 +95,13 @@ impl Workspace {
     /// The review is on screen.
     pub fn review_is_open(&self) -> bool {
         self.center == Center::Review
+    }
+
+    /// A conversation or a review is on screen: it takes the whole window below the title bar, as the
+    /// terminal UI's full-window views (`RepoDialog::Review`, the item view).
+    pub fn full_window(&self) -> bool {
+        (self.center == Center::Item && self.item.is_some())
+            || (self.center == Center::Review && self.review.is_some())
     }
 
     /// Runs a `Review:` command on the open review.

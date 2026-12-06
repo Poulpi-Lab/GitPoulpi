@@ -160,6 +160,40 @@ impl ReviewView {
                 chip.text_color(skin.muted).cursor_default()
             });
         }
+        // Row 1 (the terminal's): the request's title, bold, and its state as a chip at the right end.
+        let title_row = h_flex()
+            .debug_selector(|| "rv-heading".to_string())
+            .w_full()
+            .items_center()
+            .gap(zpx(8.0))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .text_sm()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(skin.text)
+                    .child(SharedString::from(format!(
+                        "{} {}",
+                        s.iid_label,
+                        clean(&s.title)
+                    ))),
+            )
+            .children(self.state_look(skin).map(|(word, color)| {
+                div()
+                    .id("rv-state")
+                    .debug_selector(|| "rv-state".to_string())
+                    .flex_none()
+                    .px(zpx(6.0))
+                    .rounded(zpx(3.0))
+                    .bg(color)
+                    .text_xs()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(skin.on_bright)
+                    .child(word)
+            }));
+        let actions = self.action_row(skin, cx);
         Some(
             v_flex()
                 .debug_selector(|| "rv-header".to_string())
@@ -169,8 +203,10 @@ impl ReviewView {
                 .py(zpx(5.0))
                 .border_b_1()
                 .border_color(skin.border)
+                .child(title_row)
                 .child(facts)
                 .child(chips)
+                .child(actions)
                 .into_any_element(),
         )
     }

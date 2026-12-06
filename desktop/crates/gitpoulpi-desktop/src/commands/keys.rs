@@ -239,6 +239,16 @@ pub fn resolve(km: &Keymap, pane: Ctx, chord: KeyChord) -> Resolved {
         (km.action_exact(Ctx::Palette, chord) == Some(Action::PaletteArrange))
             .then_some(Action::PaletteArrange)
     });
+    // The terminal UI tests the Undo history's chord before the undo offer's, leniently
+    // (`event_loop/input/keys_normal.rs`, `km.is(GlobalUndoHistory)` first): `Alt+Z` is a subset of
+    // `Alt+Shift+Z`, so the offer's own chord opens the history there. The key does the same here; the
+    // palette's `Undo: Restore the Branch...` row still asks for the offer.
+    let found = match found {
+        Some(Action::GlobalUndoOffer) if km.chord_is(Action::GlobalUndoHistory, chord) => {
+            Some(Action::GlobalUndoHistory)
+        }
+        other => other,
+    };
     found.map_or(Resolved::Nothing, Resolved::Command)
 }
 
@@ -757,6 +767,27 @@ mod tests {
         assert_eq!(
             resolve(&km, Ctx::Global, want("Ctrl+Shift+P")),
             Resolved::Command(Action::GlobalPalette)
+        );
+    }
+
+    #[test]
+    fn the_undo_offer_chord_opens_the_history_as_in_the_terminal_ui() {
+        let km = Keymap::defaults();
+        // `Alt+Z` (the history) is matched leniently before `Alt+Shift+Z` (the offer), as in the
+        // terminal's `keys_normal.rs`.
+        assert_eq!(
+            resolve(&km, Ctx::Log, want("Alt+Shift+Z")),
+            Resolved::Command(Action::GlobalUndoHistory)
+        );
+        assert_eq!(
+            resolve(&km, Ctx::Log, want("Alt+Z")),
+            Resolved::Command(Action::GlobalUndoHistory)
+        );
+        // Rebound away from Alt+Z, the offer's own chord asks for the offer.
+        let km = keymap::test_keymap(&[("global", "undo_history", &["F9"])]);
+        assert_eq!(
+            resolve(&km, Ctx::Log, want("Alt+Shift+Z")),
+            Resolved::Command(Action::GlobalUndoOffer)
         );
     }
 

@@ -11091,12 +11091,6 @@ patch_no_folder = "Esa carpeta no existe"
 patch_bad_name = "Indica un nombre de archivo sin carpeta"
 # context: refusal of the Apply patch form: the patch file typed does not exist
 patch_no_file = "Ese archivo de parche no existe"
-# context: label of the check box of the New branch form
-checkout_after_create = "Cambiar a la nueva rama"
-# context: label of the message field of the New tag form; a message makes the tag annotated
-tag_message_optional = { git = "Mensaje (opcional: un mensaje hace el {$tag} anotado)", local = "Mensaje (opcional: un mensaje hace la {$tag} anotada)" }
-# context: label of the message field of an annotated tag form
-tag_message = "Mensaje"
 # context: label of the upstream field of the Set upstream form
 upstream_label = "Upstream (una rama remota, por ejemplo origin/main)"
 # context: line under the upstream field of the Set upstream form

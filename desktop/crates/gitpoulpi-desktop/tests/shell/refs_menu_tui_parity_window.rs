@@ -145,6 +145,36 @@ fn a_stash_menu_is_pop_apply_and_drop_with_nothing_else(cx: &mut TestAppContext)
 }
 
 #[gpui_kit::test]
+fn each_way_to_drop_a_stash_asks_the_terminal_uis_question(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg;
+    let repo = repo();
+    dirty(&repo);
+    repo.git(&["stash"]);
+    let (window, ws) = open(cx, &repo);
+    frames(cx, window, 3);
+    // The palette's Stash Drop: the plain question, no undo key (`commands/git.rs`).
+    run(cx, window, "palette.stash_drop");
+    assert_eq!(question_title(cx), msg::input::drop_stash(0));
+    answer(cx, window, 1);
+    // The menu's Drop row, clicked: the question says the undo key (`ref_menu/apply.rs`).
+    let (_, labels) = menu_of(cx, window, &ws, RefTarget::Stash(0));
+    let drop = row_of(&labels, "Drop");
+    let id: &'static str = Box::leak(format!("ref-menu-row-{drop}").into_boxed_str());
+    let at = VisualTestContext::from_window(window, cx)
+        .debug_bounds(id)
+        .expect("the Drop row was drawn")
+        .center();
+    left_click(cx, window, at);
+    let key = gitpoulpi_app::keymap::current().shown(gitpoulpi_app::keymap::Action::GlobalUndo);
+    assert_eq!(
+        question_title(cx),
+        msg::menu_ref::confirm_drop_stash(0, key)
+    );
+    answer(cx, window, 1);
+    assert_eq!(stashes(&repo), 1, "cancel keeps it");
+}
+
+#[gpui_kit::test]
 fn the_default_remote_is_not_offered_to_be_made_the_default(cx: &mut TestAppContext) {
     use gitpoulpi_i18n::msg::remotes as r;
     let repo = repo();

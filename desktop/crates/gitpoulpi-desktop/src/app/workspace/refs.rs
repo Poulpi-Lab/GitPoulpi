@@ -54,6 +54,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let snap = self.snapshot(cx);
+        let from_menu = target.is_some();
         // The leader keys act on the Refs pane's selection as the terminal UI's, which always has one.
         let selected = match op {
             RefOp::Rebase | RefOp::DeleteSelected => {
@@ -129,7 +130,10 @@ impl Workspace {
                     self.carry_out(rules::delete_remote_plan(&snap, &t, false), window, cx)
                 }
                 Some(RefTarget::Tag(n)) => self.start_tag_delete(n, false, snap, window, cx),
-                Some(RefTarget::Stash(id)) => self.drop_stash(id, window, cx),
+                // The terminal UI's `Ctrl+G d` in STASHES: `drop_stash_final`.
+                Some(RefTarget::Stash(id)) => {
+                    self.drop_stash(id, msg::input::drop_stash_final(id), window, cx)
+                }
                 Some(_) | None => say(self, msg::input::NO_REF_TO_DELETE.get(), cx),
             },
             RefOp::DeleteRemoteBranch | RefOp::DeleteBranchAndRemote => match selected {
@@ -215,6 +219,11 @@ impl Workspace {
                 };
                 match id {
                     None => say(self, msg::input::NO_STASH_TO_POP.get(), cx),
+                    // The palette's Stash Drop (no menu target) asks the terminal UI's plain question;
+                    // the stash menu's row says the undo key (`run_stash`).
+                    Some(id) if op == RefOp::StashDrop && !from_menu => {
+                        self.drop_stash(id, msg::input::drop_stash(id), window, cx)
+                    }
                     Some(id) => self.run_stash(op, id, &snap, window, cx),
                 }
             }
@@ -548,10 +557,17 @@ impl Workspace {
         }
     }
 
-    pub(super) fn drop_stash(&mut self, id: u32, window: &mut Window, cx: &mut Context<Self>) {
-        let key = gitpoulpi_app::keymap::current().shown(gitpoulpi_app::keymap::Action::GlobalUndo);
+    /// Drops stash `id` after the question `title`: the terminal UI asks it in three words, by route
+    /// (the stash menu's `confirm_drop_stash`, the palette's `drop_stash`, `Ctrl+G d`'s `drop_stash_final`).
+    pub(super) fn drop_stash(
+        &mut self,
+        id: u32,
+        title: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let plan = Plan::Confirm {
-            title: msg::menu_ref::confirm_drop_stash(id, key),
+            title,
             lines: Vec::new(),
             word: gitpoulpi_app::confirm_word::ConfirmWord::StashDrop,
             danger: true,
@@ -579,7 +595,11 @@ impl Workspace {
                 self.backend.submit(Action::StashApply(sid));
                 self.say(msg::menu_ref::applying_stash(id), cx);
             }
-            RefOp::StashDrop => self.drop_stash(id, window, cx),
+            RefOp::StashDrop => {
+                let key = gitpoulpi_app::keymap::current()
+                    .shown(gitpoulpi_app::keymap::Action::GlobalUndo);
+                self.drop_stash(id, msg::menu_ref::confirm_drop_stash(id, key), window, cx)
+            }
             _ => self.show_stash(snap.stash(id).and_then(|s| s.commit), cx),
         }
     }

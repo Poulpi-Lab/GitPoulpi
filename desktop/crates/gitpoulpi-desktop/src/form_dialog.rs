@@ -1862,7 +1862,7 @@ impl FormView {
         let b = self.hidden_box.as_ref().filter(|b| b.field == ix)?;
         let (run_me, hide_me) = (me.clone(), me.clone());
         let button = |id: &'static str, label: String, primary: bool| {
-            div()
+            let el = div()
                 .id(id)
                 .debug_selector(move || id.to_string())
                 .px_3()
@@ -1871,13 +1871,21 @@ impl FormView {
                 .items_center()
                 .rounded(zpx(3.0))
                 .border_1()
-                .border_color(if primary { skin.accent } else { skin.border })
+                .border_color(skin.border)
                 .text_sm()
                 .text_color(skin.text)
                 .cursor_pointer()
-                .hover(|d| d.bg(skin.hover))
+                .hover({
+                    let h = skin.button_hover(primary);
+                    move |d| d.bg(h)
+                })
                 .child(label)
-                .nav_spot()
+                .nav_spot();
+            if primary {
+                crate::theme::primary_button(el, skin)
+            } else {
+                el
+            }
         };
         let status = if b.running {
             Some((
@@ -2763,7 +2771,8 @@ impl Render for FormView {
 }
 
 /// A button of the form's bottom row; `off`: greyed, the pointer stays an arrow (the click is refused by
-/// the form itself); `lit`: filled with the accent.
+/// the form itself); `primary`: filled with the accent, as the terminal UI paints a primary button (`lit`
+/// says the same for the submit button and stays for the callers that ask for it).
 fn styled_button(
     id: &'static str,
     label: String,
@@ -2772,8 +2781,8 @@ fn styled_button(
     lit: bool,
     skin: &Skin,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
-    let hover = if lit { skin.accent } else { skin.hover };
-    div()
+    let hover = skin.button_hover((primary || lit) && !off);
+    let el = div()
         .id(id)
         .debug_selector(move || id.to_string())
         .px_3()
@@ -2782,19 +2791,17 @@ fn styled_button(
         .items_center()
         .rounded(zpx(3.0))
         .border_1()
-        .border_color(if primary { skin.accent } else { skin.border })
+        .border_color(skin.border)
         .text_sm()
-        .text_color(if off {
-            skin.muted
-        } else if lit {
-            skin.on_accent
-        } else {
-            skin.text
-        })
-        .when(lit, |d| d.bg(skin.accent))
+        .text_color(if off { skin.muted } else { skin.text })
         .when(!off, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
         .child(label)
-        .nav_spot()
+        .nav_spot();
+    if (primary || lit) && !off {
+        crate::theme::primary_button(el, skin)
+    } else {
+        el
+    }
 }
 
 /// Opens the form. `on_submit` runs with the values once the dialog is gone and `validate` passed.

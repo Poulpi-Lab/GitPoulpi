@@ -187,6 +187,28 @@ impl Skin {
         rgb_hsla((m(r, t.0), m(g, t.1), m(b, t.2)))
     }
 
+    /// The fill of a hovered or focused primary button: the accent leaning 30 towards its label colour (the
+    /// terminal UI's `hover_fill(accent, on_accent, 30)`).
+    pub fn primary_hover(&self) -> Hsla {
+        let tc = |c: Hsla| {
+            let (r, g, b) = rgb_of(c);
+            ThemeColor::Rgb(r, g, b)
+        };
+        hsla_of(
+            gitpoulpi_config::theme::hover_fill(tc(self.accent), tc(self.on_accent), 30),
+            self.accent,
+        )
+    }
+
+    /// The hover fill of a dialog button: [`Self::primary_hover`] for a primary one, else the hover colour.
+    pub fn button_hover(&self, primary: bool) -> Hsla {
+        if primary {
+            self.primary_hover()
+        } else {
+            self.hover
+        }
+    }
+
     /// `contrasting_fg`.
     pub fn contrasting_fg(&self, bg: Hsla) -> Hsla {
         let (r, g, b) = rgb_of(bg);
@@ -197,6 +219,16 @@ impl Skin {
             self.on_dark
         }
     }
+}
+
+/// Paints `el` as the terminal UI paints a primary button (`ButtonState::Primary`): filled with the accent,
+/// its label bold in the on-accent colour. Every primary button of a dialog goes through here; its hover
+/// fill is [`Skin::button_hover`] (the element takes one hover style only).
+pub fn primary_button<E: gpui_kit::Styled>(el: E, skin: &Skin) -> E {
+    el.bg(skin.accent)
+        .border_color(skin.accent)
+        .text_color(skin.on_accent)
+        .font_weight(gpui_kit::FontWeight::BOLD)
 }
 
 pub(crate) fn hsla_of(c: ThemeColor, fallback: Hsla) -> Hsla {

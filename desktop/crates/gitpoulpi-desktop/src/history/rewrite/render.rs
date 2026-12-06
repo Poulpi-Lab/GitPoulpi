@@ -28,8 +28,8 @@ pub(super) fn button(
     label: impl Into<SharedString>,
     primary: bool,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
-    let (accent, border, text, hover) = (skin.accent, skin.border, skin.text, skin.hover);
-    div()
+    let (border, text, hover) = (skin.border, skin.text, skin.button_hover(primary));
+    let el = div()
         .id(id)
         .px_3()
         .h(zpx(26.0))
@@ -37,12 +37,17 @@ pub(super) fn button(
         .items_center()
         .rounded(zpx(3.0))
         .border_1()
-        .border_color(if primary { accent } else { border })
+        .border_color(border)
         .text_sm()
         .text_color(text)
         .cursor_pointer()
         .hover(move |d| d.bg(hover))
-        .child(label.into())
+        .child(label.into());
+    if primary {
+        crate::theme::primary_button(el, skin)
+    } else {
+        el
+    }
 }
 
 pub(super) fn short(oid: &gitpoulpi_core::domain::Oid) -> String {
@@ -769,6 +774,7 @@ impl RewriteView {
         .child(
             div()
                 .id("rewrite-preview-body")
+                .debug_selector(|| "rewrite-preview-body".into())
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
@@ -1234,7 +1240,7 @@ impl RewriteView {
                     skin,
                     "rewrite-preview-btn",
                     t::BTN_PREVIEW.get(),
-                    !can_apply,
+                    !can_apply && can_preview,
                 )
                 .debug_selector(|| "rewrite-preview-btn".into())
                 .on_click(cx.listener(|this, _, _, cx| this.preview(cx))),

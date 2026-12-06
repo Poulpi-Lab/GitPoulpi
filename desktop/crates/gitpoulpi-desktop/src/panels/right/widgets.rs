@@ -39,7 +39,7 @@ pub(super) fn boxed(
         .child(
             div()
                 .text_sm()
-                .font_weight(FontWeight::SEMIBOLD)
+                // A box title is plain, as the terminal UI's block titles are.
                 .text_color(skin.text)
                 .child(title),
         )
@@ -126,7 +126,10 @@ impl RightPanel {
                                 .pl(px(crate::zoom::scale(8.0 + r.depth as f32 * 14.0)))
                                 .gap(zpx(6.0))
                                 .items_center()
-                                .when(is_selected, |d| d.bg(selection))
+                                // The terminal UI's highlight: the selection's colour, in bold.
+                                .when(is_selected, |d| {
+                                    d.bg(selection).font_weight(FontWeight::BOLD)
+                                })
                                 .hover(|d| d.bg(hover))
                                 .child(if r.folder {
                                     Icon::new(AssetIcon::FolderOpen)
@@ -138,7 +141,6 @@ impl RightPanel {
                                         .w(zpx(14.0))
                                         .flex_none()
                                         .text_color(color)
-                                        .font_weight(FontWeight::BOLD)
                                         .child(if r.unchanged { "" } else { glyph })
                                         .into_any_element()
                                 })
@@ -148,6 +150,8 @@ impl RightPanel {
                                         .min_w_0()
                                         .truncate()
                                         .text_sm()
+                                        // The terminal UI's folder rows: muted and bold (`file_rows.rs`).
+                                        .font_weight(FontWeight::BOLD)
                                         .text_color(muted)
                                         .child(r.label())
                                         .into_any_element()

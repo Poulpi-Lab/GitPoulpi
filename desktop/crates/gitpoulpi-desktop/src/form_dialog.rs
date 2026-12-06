@@ -449,6 +449,8 @@ pub struct FormView {
     /// The form is drawn inside a page (the Integrations page's connect form), not in a dialog: closing it
     /// (Esc, Cancel, a submit) runs this instead of closing a dialog.
     inline_close: Option<InlineClose>,
+    /// The dialog is centred in the window ([`open_framed`] with a `.centered()` frame).
+    centered: bool,
     /// The submit button comes before Cancel (the terminal UI's "Next  Cancel" of the grouped push).
     submit_first: bool,
     /// The footer keys get their own line under the buttons (the terminal UI's dialogs that carry a long
@@ -753,6 +755,7 @@ impl FormView {
             web_button: true,
             hidden_box: None,
             inline_close: None,
+            centered: false,
             submit_first: false,
             hints_below: false,
             beside_labels: None,
@@ -861,6 +864,11 @@ impl FormView {
     }
 
     /// Whether the submit button is drawn lit (tests).
+    /// The dialog is centred in the window, as the terminal UI's `dialog_kit::centered` ones.
+    pub fn centered(&self) -> bool {
+        self.centered
+    }
+
     pub fn submit_lit(&self) -> bool {
         self.submit_lit
     }
@@ -2825,7 +2833,33 @@ pub fn open_sized(
     validate: impl Fn(&Values) -> Result<(), String> + 'static,
     on_submit: impl FnOnce(Values, &mut Window, &mut App) + 'static,
 ) -> Entity<FormView> {
-    let view = cx.new(|cx| FormView::new(spec, Rc::new(validate), Box::new(on_submit), window, cx));
+    open_framed(
+        window,
+        cx,
+        spec,
+        width,
+        crate::movable::Frame::movable("form"),
+        validate,
+        on_submit,
+    )
+}
+
+/// [`open_sized`] in `frame`: a dialog the terminal UI centres in the window (`dialog_kit::centered`)
+/// passes a `.centered()` frame of its own id.
+pub fn open_framed(
+    window: &mut Window,
+    cx: &mut App,
+    spec: FormSpec,
+    width: f32,
+    frame: crate::movable::Frame,
+    validate: impl Fn(&Values) -> Result<(), String> + 'static,
+    on_submit: impl FnOnce(Values, &mut Window, &mut App) + 'static,
+) -> Entity<FormView> {
+    let view = cx.new(|cx| {
+        let mut form = FormView::new(spec, Rc::new(validate), Box::new(on_submit), window, cx);
+        form.centered = frame.is_centered();
+        form
+    });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
     window.open_dialog(cx, move |dialog, window, cx| {
@@ -2837,9 +2871,10 @@ pub fn open_sized(
             .close_button(true)
             .overlay_closable(outside)
             .on_cancel(move |_, window, cx| guard.update(cx, |f, cx| f.try_dismiss(window, cx)))
+            .when(frame.is_centered(), |d| d.centered())
             .w(zpx(width))
             .p_0()
-            .movable("form", view.clone(), window, cx)
+            .framed(frame, view.clone(), window, cx)
     });
     let focus = view.clone();
     window.defer(cx, move |window, cx| {

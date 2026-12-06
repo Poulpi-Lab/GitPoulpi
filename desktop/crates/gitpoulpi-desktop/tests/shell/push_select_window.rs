@@ -90,6 +90,9 @@ fn push_to_selected_ticks_the_upstream_offers_remember_and_esc_closes(cx: &mut T
     let (window, ws) = open(cx, &repo);
 
     open_select(cx, window, &ws);
+    // Centred in the window, as the terminal UI's push group dialog (`dialog_kit::centered`). The test
+    // window's dialogs all snap to its edge margin, so the frame is asked, not the pixels.
+    assert!(form(cx).read_with(cx, |f, _| f.centered()), "a centred dialog");
     let f = form(cx);
     let (buttons, hints) = f.read_with(cx, |f, _| (f.footer_buttons(), f.hint_line()));
     assert_eq!(

@@ -634,8 +634,34 @@ pub fn item_labels(
     hosting(cx, ws).read_with(cx, |h, _| h.item_labels(list))
 }
 
-/// Chooses the row of the open chooser whose label contains `text`.
+/// The open list of a field (the filter or the provider of a section), if any.
+fn open_combo(
+    cx: &mut TestAppContext,
+) -> Option<Entity<gitpoulpi_desktop::combo_popup::ComboPopup>> {
+    cx.update(|cx| gitpoulpi_desktop::combo_popup::current(cx))
+}
+
+/// Chooses the row of the open chooser whose label contains `text`: a field's list by a click on the row,
+/// else the searchable chooser.
 pub fn choose(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str) {
+    if let Some(combo) = open_combo(cx) {
+        let (prefix, at) = combo.read_with(cx, |c, _| {
+            (
+                c.prefix(),
+                c.rows()
+                    .iter()
+                    .position(|r| r.label.to_lowercase().contains(&text.to_lowercase())),
+            )
+        });
+        let at = at.unwrap_or_else(|| panic!("{text} is offered"));
+        let sel: &'static str = Box::leak(format!("{prefix}-row-{at}").into_boxed_str());
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.run_until_parked();
+        let row = v.debug_bounds(sel).expect("the row is drawn");
+        v.simulate_click(row.center(), gpui_kit::Modifiers::default());
+        v.run_until_parked();
+        return;
+    }
     let p = cx
         .update(|cx| picker::current(cx))
         .expect("a chooser is open");
@@ -656,6 +682,11 @@ pub fn choose(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str) {
 }
 
 pub fn chooser_labels(cx: &mut TestAppContext) -> Vec<String> {
+    if let Some(combo) = open_combo(cx) {
+        return combo.read_with(cx, |c, _| {
+            c.rows().iter().map(|r| r.label.clone()).collect()
+        });
+    }
     let p = cx
         .update(|cx| picker::current(cx))
         .expect("a chooser is open");

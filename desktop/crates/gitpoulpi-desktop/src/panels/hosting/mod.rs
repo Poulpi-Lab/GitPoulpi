@@ -69,6 +69,35 @@ pub struct Cursor {
     pub row: HostingRow,
 }
 
+/// Where every field was drawn last, by list key and field.
+type FieldBounds = std::rc::Rc<std::cell::RefCell<HashMap<(u8, Field), gpui_kit::Bounds<Pixels>>>>;
+
+/// The fields a section draws as a combobox.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FieldKind {
+    Filter,
+    Provider,
+    Repo,
+}
+
+impl FieldKind {
+    /// The fields whose list hangs from them (the repository still opens its searchable chooser).
+    fn field(self) -> Option<Field> {
+        match self {
+            FieldKind::Filter => Some(Field::Filter),
+            FieldKind::Provider => Some(Field::Provider),
+            FieldKind::Repo => None,
+        }
+    }
+}
+
+/// A combobox field of a section: the state filter or the provider.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Field {
+    Filter,
+    Provider,
+}
+
 pub struct HostingSections {
     pub(crate) ui: HostingUi,
     /// The sections the user hid (`ui.sidebar_sections_hidden`).
@@ -79,6 +108,12 @@ pub struct HostingSections {
     scrolls: HashMap<u8, UniformListScrollHandle>,
     searches: HashMap<u8, Entity<InputState>>,
     row_origin: std::rc::Rc<std::cell::RefCell<Option<Point<Pixels>>>>,
+    /// Where each list's filter and provider fields were drawn: their lists hang from them.
+    fields: FieldBounds,
+    /// The bodies' heights the Refs pane's height leaves the sections (`refs/fit.rs`).
+    pub(crate) fitted: crate::panels::refs::fit::Fitted,
+    /// The open list of a filter or provider field (the terminal UI's combobox).
+    combo: Option<crate::combo_popup::Open<(HostingList, Field)>>,
     /// The open repository chooser, refreshed when the project list lands.
     repo_picker: Option<gpui_kit::WeakEntity<crate::commands::picker::Picker>>,
     repo_choices: std::rc::Rc<std::cell::RefCell<picks::RepoChoices>>,
@@ -152,6 +187,9 @@ impl HostingSections {
             scrolls: HashMap::new(),
             searches,
             row_origin: Default::default(),
+            fields: Default::default(),
+            fitted: Default::default(),
+            combo: None,
             repo_picker: None,
             repo_choices: Default::default(),
             repo_profile: None,

@@ -159,8 +159,12 @@ fn the_chip_menus_profile_submenu_lists_the_profiles_and_automatic_and_runs_a_ro
     assert_eq!(labels[1], msg::hosting_ui::AUTOMATIC_PROFILE.get());
     // The row of the second level runs its own act, not the first level's.
     menu_run(cx, &ws, msg::hosting_ui::AUTOMATIC_PROFILE.get());
+    // Said in the words of the host it was linked to: once unlinked, the window's terms may already be
+    // back to "pull request", so only what follows the term is compared.
+    let tail = |t: &str| t.split_once(':').map(|(_, r)| r.trim().to_string());
+    let want = tail(msg::hosting_ui::PULLS_UNLINKED.get());
     wait_until(cx, "the unlink notice", |cx| {
-        notice(cx, &ws) == msg::hosting_ui::PULLS_UNLINKED.get()
+        want.is_some() && tail(&notice(cx, &ws)) == want
     });
 }
 

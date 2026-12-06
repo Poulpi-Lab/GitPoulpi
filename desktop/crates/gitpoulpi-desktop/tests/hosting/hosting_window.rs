@@ -325,6 +325,75 @@ fn the_forms_open_the_providers_web_form_with_the_web_key_and_stay_open(cx: &mut
     assert!(url.contains("Typed") && url.contains("new"), "{url}");
 }
 
+// -- the sections in the pane ------------------------------------------------------------------------------
+
+/// The PULL REQUESTS and ISSUES sections share the Refs pane's height with the sections above them (the
+/// terminal UI's sidebar): in a short window both stay in view, each scrolling on its own, and a click on
+/// a field (the provider of ISSUES) opens its list at the field, the choice in force marked.
+#[gpui_kit::test]
+fn both_sections_stay_in_view_and_a_field_opens_its_list_at_it(cx: &mut TestAppContext) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(gpui_kit::px(1200.0), gpui_kit::px(640.0)));
+    for _ in 0..6 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let pane = v.debug_bounds("refs-sections").expect("the Refs pane");
+    let field = v
+        .debug_bounds("hosting-field-1-1")
+        .expect("the ISSUES provider field");
+    assert!(
+        field.top() >= pane.top() && field.bottom() <= pane.bottom() + gpui_kit::px(1.0),
+        "the ISSUES section is in view: {field:?} in {pane:?}"
+    );
+    // A taller window gives the rows back: the sections grow again, so the ISSUES field moves down.
+    let grown = |v: &mut gpui_kit::VisualTestContext, h: f32| {
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(1200.0), gpui_kit::px(h)));
+        for _ in 0..6 {
+            v.update(|w, _| w.refresh());
+            v.run_until_parked();
+        }
+        v.debug_bounds("hosting-field-1-1").expect("the field")
+    };
+    let tall = grown(&mut v, 1000.0);
+    assert!(
+        tall.top() > field.top() + gpui_kit::px(24.0),
+        "the sections grow back: {tall:?} vs {field:?}"
+    );
+    let field = grown(&mut v, 640.0);
+    v.simulate_click(field.center(), gpui_kit::Modifiers::default());
+    for _ in 0..3 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let combo = hosting(cx, &ws)
+        .read_with(cx, |h, _| h.combo().cloned())
+        .expect("the click opens the field's list");
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx).is_none()),
+        "no centred chooser"
+    );
+    let rows = combo.read_with(cx, |c, _| c.rows().to_vec());
+    assert!(
+        rows.iter()
+            .any(|r| r.current && r.label.to_lowercase().contains("gitlab")),
+        "the linked provider is marked: {rows:?}"
+    );
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let list = v
+        .debug_bounds("hosting-combo-list")
+        .expect("the list is drawn");
+    let touch = |a: gpui_kit::Pixels, b: gpui_kit::Pixels| (a - b).abs() <= gpui_kit::px(3.0);
+    assert!(
+        (touch(list.top(), field.bottom()) || touch(list.bottom(), field.top()))
+            && touch(list.left(), field.left()),
+        "{list:?} hangs from {field:?}"
+    );
+}
+
 // -- the palette and the keyboard ----------------------------------------------------------------------------
 
 #[gpui_kit::test]

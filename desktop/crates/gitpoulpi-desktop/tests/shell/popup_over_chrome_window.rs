@@ -96,9 +96,9 @@ fn a_context_menu_over_the_tab_bar_takes_the_click_and_the_hover(cx: &mut TestAp
     let (t1, t2) = (tab_at(cx, 1).expect("tab 1"), tab_at(cx, 2).expect("tab 2"));
     hover(cx, window, t1);
     assert_eq!(hovered_tab(cx, &r), Some(1), "a bare tab is hovered");
-    // The branch's menu: no room below, it is pushed to the top of the window, over the tabs.
-    let row =
-        crate::gesture_common::refs_row_centre(cx, window, &r.ws, SectionKind::Local, "other");
+    // The branch's menu: no room below, it is pushed to the top of the window, over the tabs. The
+    // window is so short that LOCAL keeps one row in view (the sections share the pane): its first.
+    let row = crate::gesture_common::refs_row_centre(cx, window, &r.ws, SectionKind::Local, "main");
     right_click_at(cx, window, row);
     let menu =
         r.ws.read_with(cx, |ws, _| ws.ref_menu().cloned())

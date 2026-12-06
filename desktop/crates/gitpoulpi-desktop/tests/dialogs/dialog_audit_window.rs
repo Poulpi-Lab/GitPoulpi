@@ -324,16 +324,15 @@ fn a_message_form_asks_before_it_throws_typed_work_away(cx: &mut TestAppContext)
     // Nothing typed: Escape closes at once.
     press(cx, window, "escape");
     assert!(!dialog_open(cx, window), "an untouched form just closes");
-    run(cx, window, "git_prefix.new_tag");
-    wait_until(cx, "the form", |cx| dialog_open(cx, window));
-    cx.simulate_input(window, "v2");
-    typed(cx, window, 1, "a message nobody wants to lose");
+    // The annotated tag's message dialog (after its name box).
+    annotated_tag_message_dialog(cx, window, "v2");
+    typed(cx, window, 0, "a message nobody wants to lose");
     // Escape asks; "Keep editing" (the safe default) goes back to the form with its text.
     press(cx, window, "escape");
     assert_eq!(question_title(cx), "Discard changes?");
     answer(cx, window, 0);
     assert!(dialog_open(cx, window));
-    assert_eq!(texts(cx)[1], "a message nobody wants to lose");
+    assert_eq!(texts(cx)[0], "a message nobody wants to lose");
     // The Cancel button asks the same; Discard closes the form and nothing was created.
     click(cx, window, "form-cancel");
     assert_eq!(question_title(cx), "Discard changes?");

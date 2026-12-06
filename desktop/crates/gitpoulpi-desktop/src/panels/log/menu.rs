@@ -195,7 +195,15 @@ impl CommitMenu {
                 if let Some(op) = op {
                     window.defer(cx, move |window, cx| {
                         if let Some(ws) = crate::app::workspace_of(cx) {
-                            ws.update(cx, |ws, cx| ws.run_ref_op(op, Some(target), window, cx));
+                            ws.update(cx, |ws, cx| match (op, target) {
+                                // From the Log, a branch is renamed on its pill (the terminal UI's
+                                // `RenameSpot::Pill`).
+                                (
+                                    crate::commands::refs_ops::RefOp::Rename,
+                                    crate::ref_target::RefTarget::Local(name),
+                                ) => ws.start_rename_in_log(name, window, cx),
+                                (op, target) => ws.run_ref_op(op, Some(target), window, cx),
+                            });
                         }
                     });
                 }

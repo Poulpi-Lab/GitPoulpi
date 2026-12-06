@@ -186,15 +186,20 @@ fn the_tag_message_is_a_message_area_with_its_keys_line(cx: &mut TestAppContext)
     });
     // The name box (the inline one needs the Ref column).
     w.run(cx, "palette.toggle_column_ref");
-    w.run(cx, "git_prefix.new_tag");
-    wait_until(cx, "the form", |cx| {
-        cx.update(|cx| form_dialog::current(cx)).is_some()
-    });
+    // An annotated tag: the name box (the name only, as the terminal UI's), then the message dialog.
+    crate::refs_ops_common::annotated_tag_message_dialog(cx, w.window, "v9");
     let f = form_now(cx);
-    let spec = f.read_with(cx, |f, _| format!("{:?}", f.spec().fields));
+    let (spec, title) = f.read_with(cx, |f, _| {
+        (format!("{:?}", f.spec().fields), f.spec().title.clone())
+    });
     assert!(
         spec.contains("Area"),
         "the message is several lines: {spec}"
+    );
+    let head = repo.git(&["rev-parse", "HEAD"]);
+    assert_eq!(
+        title,
+        gitpoulpi_i18n::msg::prompt_dialog::tag_new_title("v9", &head[..7])
     );
 }
 

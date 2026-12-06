@@ -20,7 +20,7 @@ use crate::history::{reword, split::SplitView};
 #[derive(Default)]
 pub struct State {
     /// The form dialog (new branch, new tag) the proposal opened.
-    form: Option<WeakEntity<FormView>>,
+    pub(super) form: Option<WeakEntity<FormView>>,
     /// The split editor waits for the daemon to number the commit's changes.
     split_pending: bool,
     /// A proposal the editor could not take (the file moved, the plan did not fit): why.

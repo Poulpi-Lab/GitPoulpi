@@ -87,27 +87,21 @@ fn a_badge_presses_the_forms_fields_and_buttons_and_the_questions_answers(cx: &m
     let repo = repo();
     let (window, _ws) = open(cx, &repo);
     roomy(cx, window);
-    // The name box (the inline one needs the Ref column).
+    // An annotated tag's message dialog (its name box first; the inline one needs the Ref column).
     run(cx, window, "palette.toggle_column_ref");
-    run(cx, window, "git_prefix.new_tag");
-    wait_until(cx, "the form", |cx| dialog_open(cx, window));
-    cx.simulate_input(window, "v2");
-    // Tab to the message, then the first field's badge brings the keyboard back to the name.
-    keys_in(cx, window, "tab");
+    annotated_tag_message_dialog(cx, window, "v2");
     cx.simulate_input(window, "y");
+    // Tab away from the message, then the field's badge brings the keyboard back to it.
+    keys_in(cx, window, "tab");
     keys_in(cx, window, "ctrl-n");
-    // In reading order: the cross, the name, the message, Cancel, the confirming button.
-    assert_eq!(shown(cx, window), vec!['1', '2', '3', '4', '5']);
-    assert_eq!(badge_on(cx, window, "form-cancel"), '4');
-    assert_eq!(badge_on(cx, window, "form-submit"), '5');
+    // In reading order: the cross, the message, Cancel, the confirming button.
+    assert_eq!(shown(cx, window), vec!['1', '2', '3', '4']);
+    assert_eq!(badge_on(cx, window, "form-cancel"), '3');
+    assert_eq!(badge_on(cx, window, "form-submit"), '4');
     keys_in(cx, window, "2");
     cx.simulate_input(window, "x");
     let texts = form(cx).read_with(cx, |f, cx| f.values(cx).texts);
-    assert_eq!(
-        texts[..2],
-        ["v2x".to_string(), "y".to_string()],
-        "the name field had the keyboard"
-    );
+    assert_eq!(texts[0], "yx", "the message field had the keyboard");
     // Cancel's badge: the form asks before throwing the typed name away.
     keys_in(cx, window, "ctrl-n");
     let cancel = badge_on(cx, window, "form-cancel");
@@ -118,7 +112,7 @@ fn a_badge_presses_the_forms_fields_and_buttons_and_the_questions_answers(cx: &m
     let discard = badge_on(cx, window, "choice-1");
     press_char(cx, window, discard);
     wait_until(cx, "the dialogs to close", |cx| !dialog_open(cx, window));
-    assert!(repo.git(&["tag", "--list", "v2x"]).trim().is_empty());
+    assert!(repo.git(&["tag", "--list", "v2"]).trim().is_empty());
 }
 
 fn surface(cx: &mut TestAppContext, window: AnyWindowHandle) -> Bounds<Pixels> {

@@ -201,6 +201,14 @@ fn the_commit_of_a_hunk_is_copied_shown_in_the_log_and_its_diff_of_the_file_open
     // Shift+Y: the hunk's commit, not the file's.
     press(cx, window, "shift-y");
     assert_eq!(clipboard(cx), Some(ben.to_hex()));
+    // The line says what went on the clipboard, the whole SHA, as the terminal UI's.
+    assert_eq!(
+        notice(cx, &ws),
+        gitpoulpi_i18n::msg::input::copied(
+            gitpoulpi_i18n::msg::blame_view::WHAT_SHA.get(),
+            ben.to_hex()
+        )
+    );
 
     // `d`: the commit's diff of this file, through the shared pending wish.
     press(cx, window, "d");

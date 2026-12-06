@@ -279,6 +279,15 @@ impl Workspace {
             RefOp::Repo(op) => self.run_repo_op(op, selected, window, cx),
             RefOp::DiffMenu(op) => self.run_diff_menu(op, window, cx),
             RefOp::BarButton(id) => self.bar_click(id, window, cx),
+            RefOp::FlowRow(flow_cmd) => {
+                window.defer(cx, move |window, cx| {
+                    crate::commands::flow_ops::run(
+                        crate::commands::flow_ops::FlowOp(flow_cmd),
+                        window,
+                        cx,
+                    )
+                });
+            }
             RefOp::TransferRow(i) => {
                 if let Some(act) = self.pending_transfer.get(i as usize).cloned() {
                     self.run_transfer(act, window, cx);

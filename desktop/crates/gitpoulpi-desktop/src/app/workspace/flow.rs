@@ -15,7 +15,6 @@ use gitpoulpi_i18n::msg::flow as msg;
 use gpui_kit::{Context, Window};
 
 use super::Workspace;
-use crate::commands::picker::{self, PickRow};
 use crate::flow::dialog::{self, FlowKind, FlowSeed};
 use crate::flow::{cmd, store};
 use crate::ref_target::RefTarget;
@@ -155,41 +154,36 @@ impl Workspace {
         }
     }
 
-    /// The `Flow` menu: its rows in a list with a filter (the keyboard's way to the toolbar's dropdown).
+    /// The toolbar's `Flow` dropdown (the terminal UI's `open_flow_menu`): one row per command, at the Flow
+    /// button (the `...` when it is hidden there, else the toolbar's start) whether a click, a key or the
+    /// palette opened it. Every row runs; one that cannot run now says why (the terminal UI's rule).
     fn open_flow_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rows: Vec<(String, FlowCmd)> = cmd::menu_rows();
         if rows.is_empty() {
             return self.say(msg::WHY_NOT_CONFIGURED.get(), cx);
         }
-        let provider: picker::Provider = std::rc::Rc::new(move |query, _| {
-            let rows = rows
-                .iter()
-                .map(|(label, flow_cmd)| {
-                    let flow_cmd = *flow_cmd;
-                    let why = cmd::unavailable(flow_cmd);
-                    PickRow {
-                        label: label.clone().into(),
-                        shortcut: "".into(),
-                        reason: why.map(Into::into),
-                        dim: why.is_some(),
-                        rule_above: false,
-                        run: std::rc::Rc::new(move |window, cx| {
-                            crate::commands::flow_ops::run(
-                                crate::commands::flow_ops::FlowOp(flow_cmd),
-                                window,
-                                cx,
-                            )
-                        }),
-                    }
-                })
-                .collect();
-            crate::commands::palette::filtered(rows, query)
-        });
-        picker::open(
+        let items = rows
+            .into_iter()
+            .map(|(label, flow_cmd)| {
+                crate::ref_menu::Item::act(
+                    label,
+                    crate::commands::refs_ops::RefOp::FlowRow(flow_cmd),
+                )
+            })
+            .collect::<Vec<_>>();
+        let (at, corner) = self.bar_anchor("tb-flow", window);
+        let title = msg::TOOLBAR.get().to_string();
+        self.show_menu(
+            move |cx| {
+                crate::ref_menu::RefMenu::new(items, at, cx)
+                    .with_title(title)
+                    .with_anchor(corner)
+                    .with_selectors("tb-flow")
+            },
+            crate::ref_target::RefTarget::Local(String::new()),
+            None,
             window,
             cx,
-            crate::commands::palette::simple_texts(msg::TOOLBAR.get(), msg::TOOLBAR_TIP.get()),
-            provider,
         );
     }
 

@@ -147,7 +147,7 @@ impl Render for UpdatePanel {
                 .pl(px(crate::zoom::scale(16.0 * f32::from(row.indent))))
                 .text_sm()
                 .text_color(color)
-                .when(bold, |d| d.font_weight(gpui_kit::FontWeight::SEMIBOLD))
+                .when(bold, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
                 .child(SharedString::from(row.text))
         });
         let buttons = buttons.into_iter().map(|(act, label)| {

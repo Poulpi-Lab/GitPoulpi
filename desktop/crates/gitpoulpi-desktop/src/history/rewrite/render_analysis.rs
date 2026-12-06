@@ -54,6 +54,36 @@ fn cell(text: impl Into<SharedString>, color: gpui_kit::Hsla) -> AnyElement {
         .into_any_element()
 }
 
+/// A cell of a fixed width, cut with an ellipsis (the terminal UI's columns); `right`: aligned right.
+fn col(
+    text: impl Into<SharedString>,
+    color: gpui_kit::Hsla,
+    width: f32,
+    right: bool,
+) -> AnyElement {
+    div()
+        .flex_none()
+        .w(zpx(width))
+        .min_w_0()
+        .truncate()
+        .text_xs()
+        .text_color(color)
+        .when(right, |d| d.flex().justify_end())
+        .child(text.into())
+        .into_any_element()
+}
+
+/// The bold first line of the detail under a list: what the cursor's row is about.
+fn heading(text: impl Into<SharedString>, color: gpui_kit::Hsla) -> AnyElement {
+    div()
+        .debug_selector(|| "rewrite-detail-head".into())
+        .text_xs()
+        .font_weight(gpui_kit::FontWeight::BOLD)
+        .text_color(color)
+        .child(text.into())
+        .into_any_element()
+}
+
 fn line(text: impl Into<SharedString>, color: gpui_kit::Hsla) -> AnyElement {
     div()
         .text_sm()
@@ -99,6 +129,7 @@ impl RewriteView {
                 .into_any_element()
         } else {
             button(skin, "rewrite-analysis-run", label, primary)
+                .debug_selector(|| "rewrite-analysis-run".into())
                 .when(self.busy(), |d| d.opacity(0.5))
                 .on_click(cx.listener(move |this, _, _, cx| start(this, cx)))
                 .into_any_element()
@@ -120,6 +151,7 @@ impl RewriteView {
         let n = st.ticked_count();
         let mut body = v_flex()
             .id("rewrite-secrets")
+            .size_full()
             .gap_1()
             .child(line(s::ROTATE_FIRST.get(), skin.warning))
             .child(
@@ -185,8 +217,8 @@ impl RewriteView {
                     on,
                     ix == cursor,
                     vec![
-                        cell(rule_text(f), skin.text),
-                        cell(f.preview.clone(), skin.accent),
+                        col(rule_text(f), skin.text, 170.0, false),
+                        col(f.preview.clone(), skin.accent, 170.0, false),
                         cell(path, muted),
                     ],
                     cx,
@@ -194,8 +226,14 @@ impl RewriteView {
             })
             .collect();
         let f = &st.findings()[cursor];
+        let path = if f.more_paths > 0 {
+            s::finding_files(u64::from(f.more_paths), &f.path)
+        } else {
+            f.path.clone()
+        };
         body = body
             .child(self.list_box(rows))
+            .child(heading(path, skin.text))
             .child(cell(
                 s::detail_span(short(&f.first_commit), short(&f.last_commit)),
                 muted,
@@ -212,6 +250,7 @@ impl RewriteView {
                 .flex_wrap()
                 .child(
                     button(skin, "rewrite-secrets-remove", remove, n > 0)
+                        .debug_selector(|| "rewrite-secrets-remove".into())
                         .when(n == 0, |d| d.opacity(0.5))
                         .on_click(
                             cx.listener(|this, _, window, cx| this.remove_findings(window, cx)),
@@ -227,7 +266,8 @@ impl RewriteView {
         v_flex()
             .id("rewrite-list")
             .gap_0p5()
-            .max_h(zpx(300.0))
+            .flex_1()
+            .min_h(zpx(60.0))
             .overflow_y_scroll()
             .track_scroll(&self.list_scroll)
             .children(rows)
@@ -239,10 +279,7 @@ impl RewriteView {
     fn size_tab(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let muted = skin.muted;
         let st = &self.size;
-        let mut body = v_flex()
-            .id("rewrite-size")
-            .gap_1()
-            .child(cell(z::INTRO.get(), muted));
+        let mut body = v_flex().id("rewrite-size").size_full().gap_1();
         body = body.child(
             h_flex()
                 .gap_2()
@@ -292,13 +329,17 @@ impl RewriteView {
         }
         if st.result.is_none() {
             if !self.analysing() {
-                body = body.child(line(z::IDLE.get(), skin.text));
+                body = body
+                    .child(line(z::INTRO.get(), skin.text))
+                    .child(line(z::IDLE.get(), muted));
             }
             return body.into_any_element();
         }
-        let (accent, border, hover, sel) = (skin.accent, skin.border, skin.hover, skin.selection);
+        // The selected view and order are lit as the terminal UI's primary buttons.
+        let (border, primary, plain) = (skin.border, skin.button_hover(true), skin.hover);
+        let lit = skin.clone();
         let chip = move |id: (&'static str, usize), on: bool, label: &'static str| {
-            div()
+            let el = div()
                 .id(id)
                 .px_2()
                 .h(zpx(22.0))
@@ -306,12 +347,16 @@ impl RewriteView {
                 .items_center()
                 .rounded(zpx(3.0))
                 .border_1()
-                .border_color(if on { accent } else { border })
+                .border_color(border)
                 .text_xs()
                 .cursor_pointer()
-                .hover(move |d| d.bg(hover))
-                .when(on, move |d| d.bg(sel))
-                .child(label)
+                .hover(move |d| d.bg(if on { primary } else { plain }))
+                .child(label);
+            if on {
+                crate::theme::primary_button(el, &lit)
+            } else {
+                el
+            }
         };
         body = body.child(
             h_flex()
@@ -347,13 +392,14 @@ impl RewriteView {
                         BlobState::Deleted => z::STATE_DELETED.get(),
                     },
                     Row::Folder(f) if !f.in_head => z::FOLDER_GONE.get(),
-                    Row::Folder(_) => z::STATE_HEAD.get(),
+                    Row::Folder(_) => "",
                     Row::Deleted(_) => z::STATE_DELETED.get(),
                 };
                 let path = match row {
                     Row::Blob(b) if b.more_paths > 0 => {
                         z::paths_more(u64::from(b.more_paths), &b.path)
                     }
+                    Row::Folder(f) => format!("{}/", f.path),
                     _ => row.path().to_string(),
                 };
                 list_row(
@@ -362,14 +408,20 @@ impl RewriteView {
                     st.ticked.contains(&row.key()),
                     ix == cursor,
                     vec![
-                        cell(human_size(row.size()), skin.text),
-                        cell(state, if row.gone() { skin.warning } else { muted }),
+                        col(human_size(row.size()), skin.accent, 64.0, true),
+                        col(
+                            state,
+                            if row.gone() { skin.warning } else { muted },
+                            90.0,
+                            false,
+                        ),
                         cell(path, skin.text),
                     ],
                     cx,
                 )
             })
             .collect();
+        let head = heading(rows[cursor].path().to_string(), skin.text);
         let detail = match rows[cursor] {
             Row::Blob(b) => vec![
                 z::detail_span(short(&b.first_commit), short(&b.last_commit)),
@@ -383,19 +435,20 @@ impl RewriteView {
         };
         let n = st.ticked_count();
         let over = st.over_limit();
-        body = body
-            .child(self.list_box(elements))
-            .children(detail.into_iter().map(|d| cell(d, muted)));
+        body = body.child(self.list_box(elements));
         if n > 0 {
             body = body.child(cell(
                 z::estimate(n as u64, human_size(st.ticked_bytes())),
-                muted,
+                skin.warning,
             ));
             if let Some(limit) = over {
                 let (count, bytes) = st.over_estimate(limit);
                 body = body.child(cell(z::estimate_over(count, human_size(bytes)), muted));
             }
         }
+        body = body
+            .child(head)
+            .children(detail.into_iter().map(|d| cell(d, muted)));
         let remove = if n == 0 {
             z::BTN_REMOVE.get().to_string()
         } else {
@@ -411,6 +464,7 @@ impl RewriteView {
                 .flex_wrap()
                 .child(
                     button(skin, "rewrite-size-remove", remove, n > 0)
+                        .debug_selector(|| "rewrite-size-remove".into())
                         .when(n == 0, |d| d.opacity(0.5))
                         .on_click(
                             cx.listener(|this, _, window, cx| this.remove_ticked_paths(window, cx)),
@@ -435,6 +489,7 @@ impl RewriteView {
         let total = st.rows().len() as u64;
         let mut body = v_flex()
             .id("rewrite-identities")
+            .size_full()
             .gap_1()
             .child(cell(m::INTRO.get(), muted))
             .child(
@@ -503,6 +558,7 @@ impl RewriteView {
                 if let Some(to) = &row.mapped_to {
                     cells.push(cell(m::mapped(ident_model::show(to)), muted));
                 }
+                cells.push(div().flex_1().into_any_element());
                 cells.push(cell(m::counts(row.as_author, row.as_committer), muted));
                 list_row(
                     skin,

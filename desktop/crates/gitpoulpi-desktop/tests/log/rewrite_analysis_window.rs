@@ -189,3 +189,83 @@ fn a_click_on_a_preview_tab_puts_the_keyboard_on_the_preview_pane(cx: &mut TestA
     );
     assert!(!view(cx, &ws).read_with(cx, |v, _| v.refused()));
 }
+
+/// Whether a fill of `color` covers most of the element drawn under `sel` (its button face).
+fn filled_with(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    sel: &str,
+    color: gpui_kit::Hsla,
+) -> bool {
+    use crate::gesture_common::{bounds, fills, within};
+    let b = bounds(cx, window, sel);
+    let near = |a: gpui_kit::Hsla| {
+        (a.h - color.h).abs() < 0.01 && (a.s - color.s).abs() < 0.01 && (a.l - color.l).abs() < 0.01
+    };
+    fills(cx, window)
+        .iter()
+        .any(|p| near(p.color) && within(&p.bounds, &b) && p.bounds.size.width > b.size.width * 0.8)
+}
+
+/// The Secrets tab as the terminal UI draws it: the scan button is a primary button (filled with the
+/// accent) until a scan ran; after a click on it, the finding under the cursor (its path in bold, then its
+/// commits) and the actions sit at the bottom of the preview pane, under the list.
+#[gpui_kit::test]
+fn the_secrets_tab_lights_its_scan_button_and_keeps_the_actions_at_the_bottom(
+    cx: &mut TestAppContext,
+) {
+    use crate::gesture_common::{bounds, centre, click_at, drawn, window_skin};
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    let at = centre(
+        cx,
+        window,
+        &format!("rewrite-tab-{}", Tab::Secrets as usize),
+    );
+    click_at(cx, window, at, Default::default());
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.tab()), Tab::Secrets);
+    let skin = window_skin(cx);
+    assert!(
+        filled_with(cx, window, "rewrite-analysis-run", skin.accent),
+        "the scan button is filled with the accent"
+    );
+    let at = centre(cx, window, "rewrite-analysis-run");
+    click_at(cx, window, at, Default::default());
+    wait_until(cx, "the scan", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.secrets().result.is_some())
+    });
+    assert!(drawn(cx, window, "rewrite-detail-head"), "the path in bold");
+    let pane = bounds(cx, window, "rewrite-preview-body");
+    let remove = bounds(cx, window, "rewrite-secrets-remove");
+    let head = bounds(cx, window, "rewrite-detail-head");
+    assert!(
+        pane.bottom() - remove.bottom() < gpui_kit::px(12.0),
+        "the actions close the pane: {remove:?} in {pane:?}"
+    );
+    assert!(head.top() < remove.top() && head.top() > pane.top() + pane.size.height / 2.0);
+}
+
+/// The Size tab after an analysis: the detail of the row under the cursor and the actions at the bottom of
+/// the preview pane, as in the terminal UI.
+#[gpui_kit::test]
+fn the_size_tab_keeps_its_detail_and_actions_at_the_bottom(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, centre, click_at, drawn};
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    let at = centre(cx, window, &format!("rewrite-tab-{}", Tab::Size as usize));
+    click_at(cx, window, at, Default::default());
+    let at = centre(cx, window, "rewrite-analysis-run");
+    click_at(cx, window, at, Default::default());
+    wait_until(cx, "the analysis", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.size().result.is_some())
+    });
+    assert!(drawn(cx, window, "rewrite-detail-head"));
+    let pane = bounds(cx, window, "rewrite-preview-body");
+    let remove = bounds(cx, window, "rewrite-size-remove");
+    assert!(
+        pane.bottom() - remove.bottom() < gpui_kit::px(12.0),
+        "the actions close the pane: {remove:?} in {pane:?}"
+    );
+}

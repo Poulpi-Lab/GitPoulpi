@@ -279,6 +279,13 @@ fn settings_open_edit_and_write_where_the_model_says(cx: &mut TestAppContext) {
         .search_focus(cx)
         .is_focused(w)));
     assert_eq!(on_view(cx, window, |v, _, _| v.selected_key()), at);
+    // `/` is the search's other key (`preferences.search`).
+    press(cx, window, "/");
+    assert!(on_view(cx, window, |v, w, cx| v
+        .search_focus(cx)
+        .is_focused(w)));
+    press(cx, window, "escape");
+    assert!(dialog_open(cx, window));
 
     // ---- The palette's `Settings: ...` rows: a switch flips without opening anything new.
     let toggle = palette_rows::entries()

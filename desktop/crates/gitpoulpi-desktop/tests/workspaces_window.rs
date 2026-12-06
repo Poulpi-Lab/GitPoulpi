@@ -1346,3 +1346,72 @@ fn the_new_workspace_form_has_the_terminal_rows_comboboxes_and_key_line(cx: &mut
         .update(|cx| gitpoulpi_desktop::folder_picker::current(cx))
         .is_some());
 }
+
+/// The terminal UI's result rows (`item_line`): each row leads with its kind's glyph (a remote branch's
+/// globe apart from a local branch's computer) and the matched characters of its label are highlighted; a
+/// heading names its kind apart from its count.
+#[gpui_kit::test]
+fn the_search_rows_carry_their_glyph_and_the_matched_letters(cx: &mut TestAppContext) {
+    use gitpoulpi_core::domain::{SearchKind, SearchTarget};
+    use gitpoulpi_desktop::panels::workspaces::search::{item_icon, match_ranges};
+    use gitpoulpi_link::workspace_search::model::{Item, Row};
+    let a = repo_with_origin();
+    let (w, _o) = window_with(cx, &[a.root()]);
+    w.activate(cx, Which::Repo(0));
+    let ws = w.ws(cx, 0);
+    wait_commits(cx, &ws, 2);
+    press(cx, w.window, "ctrl-alt-f");
+    type_query(cx, &w, "main");
+    let branch_rows = |cx: &mut TestAppContext| -> Vec<(usize, Item)> {
+        search_view(cx).read_with(cx, |v, _| {
+            v.rows()
+                .iter()
+                .enumerate()
+                .filter_map(|(ix, r)| match r {
+                    Row::Item(i) if v.items()[*i].kind == SearchKind::Branch => {
+                        Some((ix, v.items()[*i].clone()))
+                    }
+                    _ => None,
+                })
+                .collect()
+        })
+    };
+    let is_remote = |i: &Item| matches!(&i.target, SearchTarget::Ref { name } if name.starts_with("refs/remotes/"));
+    wait_clock(cx, "a local and a remote main", |cx| {
+        let rows = branch_rows(cx);
+        rows.iter().any(|(_, i)| is_remote(i)) && rows.iter().any(|(_, i)| !is_remote(i))
+    });
+    frames(cx, &w);
+    let rows = branch_rows(cx);
+    let local = rows.iter().find(|(_, i)| !is_remote(i)).unwrap().clone();
+    let remote = rows.iter().find(|(_, i)| is_remote(i)).unwrap().clone();
+    assert_eq!(
+        item_icon(&local.1),
+        "\u{1F4BB}",
+        "a local branch's computer"
+    );
+    assert_eq!(item_icon(&remote.1), "\u{1F310}", "a remote branch's globe");
+    let heading = search_view(cx).read_with(cx, |v, _| {
+        v.rows()
+            .iter()
+            .position(|r| matches!(r, Row::Heading(SearchKind::Branch, _)))
+            .unwrap()
+    });
+    let mut v = gpui_kit::VisualTestContext::from_window(w.window, cx);
+    for ix in [local.0, remote.0] {
+        assert!(
+            v.debug_bounds(format!("ws-search-icon-{ix}").leak())
+                .is_some(),
+            "row {ix} draws its glyph"
+        );
+    }
+    assert!(v
+        .debug_bounds(format!("ws-search-heading-{heading}").leak())
+        .is_some());
+    // "main" is matched in the local branch's label: those letters are highlighted.
+    let lit: String = match_ranges(&local.1.label, &local.1.positions)
+        .into_iter()
+        .map(|r| local.1.label[r].to_string())
+        .collect();
+    assert_eq!(lit, "main", "{:?} {:?}", local.1.label, local.1.positions);
+}

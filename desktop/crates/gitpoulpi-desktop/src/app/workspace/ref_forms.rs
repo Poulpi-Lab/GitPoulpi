@@ -49,12 +49,12 @@ impl Workspace {
     ) {
         match at {
             Some(at) => {
-                if !self.begin_inline_name(NameKind::Branch, at, true, window, cx) {
+                if !self.begin_inline_name(NameKind::Branch, at, true, None, window, cx) {
                     self.new_branch_form(at, true, window, cx)
                 }
             }
             None => self.with_head(window, cx, |this, at, window, cx| {
-                if !this.begin_inline_name(NameKind::Branch, at, false, window, cx) {
+                if !this.begin_inline_name(NameKind::Branch, at, false, None, window, cx) {
                     this.new_branch_form(at, false, window, cx)
                 }
             }),
@@ -68,6 +68,7 @@ impl Workspace {
         kind: NameKind,
         at: Oid,
         at_commit: bool,
+        old: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
@@ -75,25 +76,64 @@ impl Workspace {
             return false;
         }
         self.log.update(cx, |l, cx| {
-            l.begin_inline_name(kind, at, at_commit, window, cx)
+            l.begin_inline_name(kind, at, at_commit, old, window, cx)
         })
+    }
+
+    /// Rename from the Log (a pill's menu, or a commit menu's ref submenu): the box in the Ref column of the
+    /// branch tip's row with the name typed, as the terminal UI's `RenameSpot::Pill`; the name box when the
+    /// row cannot carry it.
+    pub fn start_rename_in_log(
+        &mut self,
+        old: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let snap = self.snapshot(cx);
+        let tip = snap.refs.iter().find_map(|r| match &r.kind {
+            gitpoulpi_core::domain::RefKind::LocalBranch { name } if *name == old => Some(r.target),
+            _ => None,
+        });
+        let inline = tip.is_some_and(|at| {
+            self.begin_inline_name(NameKind::Rename, at, true, Some(old.clone()), window, cx)
+        });
+        if !inline {
+            self.start_rename(old, snap, window, cx);
+        }
     }
 
     /// Enter in the inline box: a refused name stays in the box with the reason on its row (the terminal
     /// UI's), an accepted one closes it and the ref is created as from the name box.
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::app) fn name_ref_inline(
         &mut self,
         kind: NameKind,
         at: Oid,
         at_commit: bool,
+        old: Option<String>,
         name: &str,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let refs = self.snapshot(cx).refs;
+        if let (NameKind::Rename, Some(old)) = (kind, old) {
+            // Keeping the name is not an error: the box closes and nothing changes.
+            if name.trim() == old {
+                self.log.update(cx, |l, cx| l.end_inline_name(window, cx));
+                return;
+            }
+            match rules::validate_rename(&old, name, &refs) {
+                Err(why) => self.log.update(cx, |l, cx| l.refuse_inline_name(why, cx)),
+                Ok(new_name) => {
+                    self.log.update(cx, |l, cx| l.end_inline_name(window, cx));
+                    self.rename_branch(old, new_name, cx);
+                }
+            }
+            return;
+        }
         let what = match kind {
-            NameKind::Branch => NewRef::Branch,
-            NameKind::Tag => NewRef::Tag,
+            NameKind::Branch | NameKind::Rename => NewRef::Branch,
+            NameKind::Tag | NameKind::AnnotatedTag => NewRef::Tag,
         };
         if let Err(why) = rules::validate_new_ref(what, name, &refs) {
             self.log.update(cx, |l, cx| l.refuse_inline_name(why, cx));
@@ -103,7 +143,11 @@ impl Workspace {
         self.log.update(cx, |l, cx| l.end_inline_name(window, cx));
         match kind {
             // The terminal UI's `Action::BranchCreate`: created and checked out.
-            NameKind::Branch => self.create_branch(name, at, at_commit, true, cx),
+            NameKind::Branch | NameKind::Rename => self.create_branch(name, at, at_commit, cx),
+            // The message next, in its own dialog (the terminal UI's `PromptDialog::tag_message`).
+            NameKind::AnnotatedTag => {
+                self.tag_message_form(at, at_commit, name, "", None, window, cx)
+            }
             NameKind::Tag => {
                 self.backend.create_tag(name.clone(), at, None);
                 let said = if at_commit {
@@ -160,10 +204,12 @@ impl Workspace {
         let spec = FormSpec {
             title,
             intro: Vec::new(),
-            fields: vec![
-                Field::text(msg::desktop::NAME_LABEL.get(), m::PLACEHOLDER_BRANCH, name),
-                Field::check(msg::desktop::CHECKOUT_AFTER_CREATE.get(), true),
-            ],
+            // The terminal UI's name box: the name only; the branch is created and checked out.
+            fields: vec![Field::text(
+                msg::desktop::NAME_LABEL.get(),
+                m::PLACEHOLDER_BRANCH,
+                name,
+            )],
             submit: m::CREATE_BUTTON.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
         };
@@ -176,22 +222,20 @@ impl Workspace {
                 if let Some(mark) = &mark {
                     mark.confirm(v.text(0));
                 }
-                let (name, checkout) = (v.text(0).to_string(), v.check(1));
+                let name = v.text(0).trim().to_string();
                 with_workspace(cx, move |ws, _, cx| {
-                    ws.create_branch(name, at, at_commit, checkout, cx)
+                    ws.create_branch(name, at, at_commit, cx)
                 });
             },
         )
     }
 
-    /// Creates the branch. Checked out as well, it is the terminal UI's action (create, then check
-    /// out); otherwise HEAD stays where it is.
+    /// Creates the branch and checks it out: the terminal UI's `Action::BranchCreate`.
     pub(super) fn create_branch(
         &mut self,
         name: String,
         at: Oid,
         at_commit: bool,
-        checkout: bool,
         cx: &mut Context<Self>,
     ) {
         let said = if at_commit {
@@ -199,20 +243,16 @@ impl Workspace {
         } else {
             msg::input::creating_branch(&name)
         };
-        if checkout {
-            self.backend.create_branch_and_checkout(name, at);
-        } else {
-            let created = self.backend.create_branch_only(&name, at);
-            cx.spawn(async move |this, cx| {
-                if let Err(why) = created.await {
-                    let _ = this.update(cx, |_, cx| {
-                        crate::commands::status::set_error(cx, why);
-                    });
-                }
-            })
-            .detach();
-        }
+        self.backend.create_branch_and_checkout(name, at);
         self.say(said, cx);
+    }
+
+    fn rename_branch(&mut self, old: String, new_name: String, cx: &mut Context<Self>) {
+        self.backend.submit(Action::BranchRename {
+            old_name: old.clone(),
+            new_name: new_name.clone(),
+        });
+        self.say(msg::input::renaming(&old, &new_name), cx);
     }
 
     pub(super) fn start_new_tag(
@@ -223,15 +263,19 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         match at {
-            // The annotated tag asks for a message too: its form.
-            Some(at) if annotated => self.new_tag_form(at, true, true, window, cx),
+            // The annotated tag: its name first (inline, else the name box), then its message.
             Some(at) => {
-                if !self.begin_inline_name(NameKind::Tag, at, true, window, cx) {
-                    self.new_tag_form(at, true, false, window, cx)
+                let kind = if annotated {
+                    NameKind::AnnotatedTag
+                } else {
+                    NameKind::Tag
+                };
+                if !self.begin_inline_name(kind, at, true, None, window, cx) {
+                    self.new_tag_form(at, true, annotated, window, cx)
                 }
             }
             None => self.with_head(window, cx, |this, at, window, cx| {
-                if !this.begin_inline_name(NameKind::Tag, at, false, window, cx) {
+                if !this.begin_inline_name(NameKind::Tag, at, false, None, window, cx) {
                     this.new_tag_form(at, false, false, window, cx)
                 }
             }),
@@ -249,8 +293,9 @@ impl Workspace {
         self.new_tag_form_marked(at, at_commit, annotated, ("", ""), None, window, cx);
     }
 
-    /// The new-tag form with `(name, message)` typed; an agent's proposal (`mark`) marks the title and hears
-    /// what the user submits.
+    /// The new-tag name box with `(name, message)` typed; an agent's proposal (`mark`) marks the title and
+    /// hears what the user submits. The terminal UI's name box: the name only. An annotated tag asks for its
+    /// message next, in its own dialog (filled with `typed.1`).
     #[allow(clippy::too_many_arguments)]
     pub(super) fn new_tag_form_marked(
         &mut self,
@@ -274,50 +319,108 @@ impl Workspace {
         let spec = FormSpec {
             title,
             intro: Vec::new(),
-            fields: vec![
-                Field::text(msg::desktop::NAME_LABEL.get(), m::PLACEHOLDER_TAG, typed.0),
-                // The tag's message is several lines, as in the terminal UI's message area.
-                Field::area(
-                    if annotated {
-                        msg::desktop::TAG_MESSAGE.get()
-                    } else {
-                        msg::desktop::TAG_MESSAGE_OPTIONAL.get()
-                    },
-                    msg::prompt_dialog::TAG_PLACEHOLDER,
-                    typed.1,
-                ),
-            ],
+            fields: vec![Field::text(
+                msg::desktop::NAME_LABEL.get(),
+                m::PLACEHOLDER_TAG,
+                typed.0,
+            )],
             submit: m::CREATE_BUTTON.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
         };
+        let message = typed.1.to_string();
         form_dialog::open(
             window,
             cx,
             spec,
-            move |v| {
-                rules::validate_new_ref(NewRef::Tag, v.text(0), &refs)?;
-                if annotated && v.text(1).is_empty() {
-                    return Err(msg::input::ANNOTATED_TAG_NEEDS_MESSAGE.get().to_string());
-                }
-                Ok(())
-            },
+            move |v| rules::validate_new_ref(NewRef::Tag, v.text(0), &refs).map(|_| ()),
             move |v, _, cx| {
-                if let Some(mark) = &mark {
-                    mark.confirm(&format!("{}\n{}", v.text(0), v.text(1)));
+                let name = v.text(0).trim().to_string();
+                let (mark, message) = (mark.clone(), message.clone());
+                if annotated {
+                    // The message dialog, once this box has closed (`with_workspace` defers).
+                    with_workspace(cx, move |ws, window, cx| {
+                        ws.tag_message_form(at, at_commit, name, &message, mark, window, cx)
+                    });
+                    return;
                 }
-                let name = v.text(0).to_string();
-                let message = Some(v.text(1).to_string()).filter(|m| !m.is_empty());
+                if let Some(mark) = &mark {
+                    mark.confirm(&format!("{name}\n"));
+                }
                 with_workspace(cx, move |ws, _, cx| {
-                    ws.backend.create_tag(name.clone(), at, message.clone());
-                    let said = match (at_commit, &message) {
-                        (false, _) => msg::input::creating_tag(&name),
-                        (true, None) => msg::input::creating_tag_at(&name, &sha),
-                        (true, Some(_)) => msg::input::creating_annotated_tag_at(&name, &sha),
+                    ws.backend.create_tag(name.clone(), at, None);
+                    let said = if at_commit {
+                        msg::input::creating_tag_at(&name, &sha)
+                    } else {
+                        msg::input::creating_tag(&name)
                     };
                     ws.say(said, cx);
                 });
             },
         )
+    }
+
+    /// The annotated tag's message, once its name is given: the terminal UI's `PromptDialog::tag_message`
+    /// (titled with the tag's name and commit, the Create tag button).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn tag_message_form(
+        &mut self,
+        at: Oid,
+        at_commit: bool,
+        name: String,
+        prefill: &str,
+        mark: Option<Mark>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let sha = gitpoulpi_core::domain::short(at);
+        let title = proposed_title(
+            msg::prompt_dialog::tag_new_title(&name, &sha),
+            mark.as_ref(),
+        );
+        let spec = FormSpec {
+            title,
+            intro: Vec::new(),
+            fields: vec![Field::area(
+                msg::desktop::TAG_MESSAGE.get(),
+                msg::prompt_dialog::TAG_PLACEHOLDER,
+                prefill,
+            )],
+            submit: msg::prompt_dialog::TAG_CREATE_BUTTON.get().to_string(),
+            cancel: msg::dialog::CANCEL.get().to_string(),
+        };
+        let tracked = mark.is_some();
+        let form = form_dialog::open(
+            window,
+            cx,
+            spec,
+            |v| {
+                if v.text(0).is_empty() {
+                    Err(msg::input::ANNOTATED_TAG_NEEDS_MESSAGE.get().to_string())
+                } else {
+                    Ok(())
+                }
+            },
+            move |v, _, cx| {
+                let message = v.text(0).to_string();
+                if let Some(mark) = &mark {
+                    mark.confirm(&format!("{name}\n{message}"));
+                }
+                let name = name.clone();
+                with_workspace(cx, move |ws, _, cx| {
+                    ws.backend
+                        .create_tag(name.clone(), at, Some(message.clone()));
+                    let said = if at_commit {
+                        msg::input::creating_annotated_tag_at(&name, &sha)
+                    } else {
+                        msg::input::creating_tag(&name)
+                    };
+                    ws.say(said, cx);
+                });
+            },
+        );
+        if tracked {
+            self.agent_prop.form = Some(form.downgrade());
+        }
     }
 
     pub(super) fn start_annotate(
@@ -429,13 +532,8 @@ impl Workspace {
                 if new_name == old {
                     return;
                 }
-                with_workspace(cx, move |ws, _, cx| {
-                    ws.backend.submit(Action::BranchRename {
-                        old_name: old.clone(),
-                        new_name: new_name.clone(),
-                    });
-                    ws.say(msg::input::renaming(&old, &new_name), cx);
-                });
+                let old = old.clone();
+                with_workspace(cx, move |ws, _, cx| ws.rename_branch(old, new_name, cx));
             },
         );
     }

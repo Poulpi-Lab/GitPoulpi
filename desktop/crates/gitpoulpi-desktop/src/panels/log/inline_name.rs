@@ -1,4 +1,4 @@
-//! Naming a new branch or tag inline in the Log, as the terminal UI does (`log_inline_ref.rs`,
+//! Naming a new branch or tag (or renaming a branch from its pill) inline in the Log, as the terminal UI does (`log_inline_ref.rs`,
 //! `InputMode::InlineName`): a text box in the Ref column of the row of the commit the new ref will point
 //! at, over the pills that commit carries. Enter confirms, Esc cancels; a name git would refuse (or a ref
 //! that exists) is said on the same row and the box stays open. When the row cannot carry it (another
@@ -34,6 +34,10 @@ pub fn init(cx: &mut gpui_kit::App) {
 pub enum NameKind {
     Branch,
     Tag,
+    /// The name of an annotated tag: its message is asked next (the terminal UI's `NewAnnotatedTagAt`).
+    AnnotatedTag,
+    /// A new name for the local branch the box was opened with (the terminal UI's `RenameSpot::Pill`).
+    Rename,
 }
 
 /// The narrowest Ref column the box is drawn in (below it, the name box takes over).
@@ -44,6 +48,8 @@ pub(super) struct InlineName {
     pub at: Oid,
     /// Named from a commit's menu ("Create branch here..."), not at HEAD.
     pub at_commit: bool,
+    /// The branch being renamed ([`NameKind::Rename`]): the box opens with its name typed.
+    pub old: Option<String>,
     pub input: Entity<InputState>,
     /// Why the typed name was refused, said on the row.
     pub error: Option<String>,
@@ -66,6 +72,7 @@ impl LogPanel {
         kind: NameKind,
         at: Oid,
         at_commit: bool,
+        old: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
@@ -78,10 +85,17 @@ impl LogPanel {
             return false;
         }
         let placeholder = match kind {
-            NameKind::Branch => m::PLACEHOLDER_BRANCH.get(),
-            NameKind::Tag => m::PLACEHOLDER_TAG.get(),
+            NameKind::Branch | NameKind::Rename => m::PLACEHOLDER_BRANCH.get(),
+            NameKind::Tag | NameKind::AnnotatedTag => m::PLACEHOLDER_TAG.get(),
         };
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+        let typed = old.clone().unwrap_or_default();
+        let input = cx.new(|cx| {
+            let mut state = InputState::new(window, cx).placeholder(placeholder);
+            if !typed.is_empty() {
+                state.set_value(typed, window, cx);
+            }
+            state
+        });
         // A new keystroke takes the refusal away: it was about the name before it.
         let subs = vec![
             cx.subscribe(&input, |this: &mut LogPanel, _, ev: &InputEvent, cx| {
@@ -98,6 +112,7 @@ impl LogPanel {
             kind,
             at,
             at_commit,
+            old,
             input: input.clone(),
             error: None,
             _subs: subs,
@@ -127,6 +142,12 @@ impl LogPanel {
         self.inline_name
             .as_ref()
             .is_some_and(|n| n.input.read(cx).focus_handle(cx).is_focused(window))
+    }
+
+    /// What the inline box holds, while it is open.
+    pub fn inline_name_text(&self, cx: &gpui_kit::App) -> Option<String> {
+        let n = self.inline_name.as_ref()?;
+        Some(n.input.read(cx).value().to_string())
     }
 
     /// What the inline box says it refused, if it did.
@@ -160,6 +181,7 @@ impl LogPanel {
             kind: n.kind,
             at: n.at,
             at_commit: n.at_commit,
+            old: n.old.clone(),
             name,
         });
     }

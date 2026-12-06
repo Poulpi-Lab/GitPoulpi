@@ -52,15 +52,16 @@ fn a_new_branch_is_created_at_head_after_its_name_passes_the_checks_and_undo_rem
 }
 
 #[gpui_kit::test]
-fn the_check_box_checks_the_new_branch_out(cx: &mut TestAppContext) {
+fn the_name_box_asks_the_name_only_and_checks_the_new_branch_out(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, ws) = open(cx, &repo);
     // Without a Ref column the Log cannot carry the inline box: the name box (a form) takes over.
     run(cx, window, "palette.toggle_column_ref");
     run(cx, window, "git_prefix.new_branch");
+    // The terminal UI's name box: one field, no checkout choice (its `BranchCreate` always checks out).
+    let fields = form(cx).read_with(cx, |f, _| f.spec().fields.len());
+    assert_eq!(fields, 1, "the name only");
     type_into(cx, window, 0, "go");
-    let checked = form(cx).read_with(cx, |f, cx| f.values(cx).checks[1]);
-    assert!(checked, "checked out by default, as the terminal UI does");
     submit(cx, window);
     wait_until(cx, "HEAD on the new branch", |_| head(&repo) == "go");
     undo(cx, window, &ws);

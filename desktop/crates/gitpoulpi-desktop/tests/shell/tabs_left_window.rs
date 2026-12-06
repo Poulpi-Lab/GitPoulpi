@@ -52,3 +52,37 @@ fn with_the_tabs_on_the_left_the_repository_fills_the_height(cx: &mut TestAppCon
         "the right pane sits level with the Log"
     );
 }
+
+#[gpui_kit::test]
+fn the_new_tab_button_sits_right_under_the_last_tab_and_opens_its_menu(cx: &mut TestAppContext) {
+    // The terminal UI's tab column: the `+` is the row after the last tab, not the window's bottom.
+    let repo = repo_with(2);
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    DesktopConfig::set_in_file(&paths, "ui.tabs_position", "left").unwrap();
+    let w = open_on_in(cx, repo.root(), dir);
+    let ws = w.ws(cx, 0);
+    wait_commits(cx, &ws, 2);
+    let last = bounds(cx, &w, "tab-0");
+    let plus = bounds(cx, &w, "tab-new");
+    let window_h = cx
+        .update_window(w.window, |_, window, _| window.viewport_size().height)
+        .unwrap();
+    let gap = plus.origin.y - (last.origin.y + last.size.height);
+    assert!(
+        gap >= gpui_kit::px(0.0) && gap <= gpui_kit::px(12.0),
+        "the `+` follows the last tab: tab {last:?}, + {plus:?}"
+    );
+    assert!(
+        plus.origin.y + plus.size.height < window_h - gpui_kit::px(100.0),
+        "the `+` is not pushed to the window's bottom: {plus:?} of {window_h:?}"
+    );
+    // A real click on it opens its menu.
+    let mut v = VisualTestContext::from_window(w.window, cx);
+    v.simulate_click(plus.center(), gpui_kit::Modifiers::default());
+    v.run_until_parked();
+    assert!(
+        w.shell.read_with(cx, |s, _| s.tab_menu().is_some()),
+        "the + menu opened"
+    );
+}

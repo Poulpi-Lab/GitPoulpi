@@ -6,7 +6,7 @@ use crate::refs_ops_common;
 use gitpoulpi_desktop::commands::refs_ops::RefOp;
 use gitpoulpi_desktop::ref_target::RefTarget;
 use gitpoulpi_desktop::{dialogs, panels::refs::SectionKind};
-use gpui_kit::TestAppContext;
+use gpui_kit::{AppContext as _, TestAppContext};
 use refs_ops_common::*;
 
 // -- tags
@@ -37,11 +37,53 @@ fn tags_are_created_lightweight_or_annotated_and_undo_removes_them(cx: &mut Test
         repo.try_git(&["rev-parse", "refs/tags/v2"]).is_none()
     });
 
-    // The name box (no Ref column for the inline one) also takes a message: an annotated tag.
+    // An annotated tag, the terminal UI's two steps: the name inline, then the message in its own dialog.
+    let annotated = || {
+        gitpoulpi_desktop::commands::Command::Palette(
+            gitpoulpi_app::palette::PaletteCommand::CreateAnnotatedTagAtSelectedCommit,
+        )
+    };
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::commands::run(annotated(), w, cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(inline_open(cx, &ws), "the name is asked inline");
+    name_inline(cx, window, "v4");
+    assert!(dialog_open(cx, window), "then the message");
+    let fields = form(cx).read_with(cx, |f, _| f.spec().fields.len());
+    assert_eq!(fields, 1, "the message only");
+    type_into(cx, window, 0, "release four");
+    submit(cx, window);
+    wait_until(cx, "the inline annotated tag", |_| {
+        repo.try_git(&["rev-parse", "refs/tags/v4"]).is_some()
+    });
+    assert_eq!(repo.git(&["cat-file", "-t", "refs/tags/v4"]).trim(), "tag");
+
+    // The name box (no Ref column for the inline one) asks for the name only, as the terminal UI's.
     run(cx, window, "palette.toggle_column_ref");
     run(cx, window, "git_prefix.new_tag");
+    let fields = form(cx).read_with(cx, |f, _| f.spec().fields.len());
+    assert_eq!(fields, 1, "the name only: a lightweight tag");
+    type_into(cx, window, 0, "v5");
+    submit(cx, window);
+    wait_until(cx, "the boxed tag", |_| {
+        repo.try_git(&["rev-parse", "refs/tags/v5"]).is_some()
+    });
+    assert_eq!(
+        repo.git(&["cat-file", "-t", "refs/tags/v5"]).trim(),
+        "commit"
+    );
+    // The annotated one from the box: name, then message.
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::commands::run(annotated(), w, cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
     type_into(cx, window, 0, "v3");
-    type_into(cx, window, 1, "release three");
+    submit(cx, window);
+    assert!(dialog_open(cx, window), "the message dialog");
+    type_into(cx, window, 0, "release three");
     submit(cx, window);
     wait_until(cx, "the annotated tag", |_| {
         repo.try_git(&["rev-parse", "refs/tags/v3"]).is_some()

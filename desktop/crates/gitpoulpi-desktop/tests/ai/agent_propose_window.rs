@@ -323,10 +323,26 @@ fn an_annotated_tag_proposal_carries_its_message_and_a_renamed_one_is_accepted_e
         auto(),
     );
     expect_proposed(&out, "p-tag");
-    let values = form(cx).read_with(cx, |f, cx| f.values(cx));
-    assert_eq!((values.text(0), values.text(1)), ("v9.0", "release nine"));
+    // The terminal UI's two steps: the name box, then the message dialog filled with the proposal's message.
+    let name = form(cx).read_with(cx, |f, cx| f.values(cx).text(0).to_string());
+    assert_eq!(name, "v9.0");
     assert!(repo.git(&["tag", "-l"]).trim().is_empty(), "no tag yet");
     type_into(cx, w.window, 0, "v9.0-rc");
+    submit(cx, w.window);
+    assert!(dialog_open(cx, w.window), "the message dialog");
+    let (title, message) = form(cx).read_with(cx, |f, cx| {
+        (f.spec().title.clone(), f.values(cx).text(0).to_string())
+    });
+    assert!(
+        title.contains("v9.0-rc") && title.contains("claude-code"),
+        "{title}"
+    );
+    assert_eq!(message, "release nine");
+    assert!(repo.git(&["tag", "-l"]).trim().is_empty(), "no tag yet");
+    assert_eq!(
+        status_of(&ui_state(cx, repo.root()), "p-tag"),
+        Some(ProposalStatus::Open)
+    );
     submit(cx, w.window);
     wait_until(cx, "the tag", |_| {
         repo.git(&["tag", "-l"]).contains("v9.0-rc")

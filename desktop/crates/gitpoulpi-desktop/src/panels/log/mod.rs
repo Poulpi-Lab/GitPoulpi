@@ -144,6 +144,8 @@ pub enum LogEvent {
         kind: inline_name::NameKind,
         at: Oid,
         at_commit: bool,
+        /// The branch renamed ([`inline_name::NameKind::Rename`]).
+        old: Option<String>,
         name: String,
     },
 }

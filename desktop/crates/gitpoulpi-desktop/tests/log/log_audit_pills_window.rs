@@ -138,6 +138,100 @@ fn a_double_click_on_a_pill_checks_the_branch_out_and_a_right_click_opens_its_me
 }
 
 #[gpui_kit::test]
+fn a_right_clicked_pill_keeps_the_selection_and_its_rows_act_on_the_pills_commit(
+    cx: &mut TestAppContext,
+) {
+    // The terminal UI's `mouse_right.rs`: the pill's menu carries its commit; nothing selects it.
+    let mut win = open_drawn(cx, branches_repo(), 3);
+    let at = message_point(&mut win, 0);
+    click_at(cx, &mut win, at, NO_MODS);
+    let before = selected(cx, &win);
+    assert_eq!(before, 0);
+    let at = bounds(&mut win, "log-pill-1").center();
+    right_click_at(cx, &mut win, at);
+    let rows = menu_rows(cx, &win).expect("the pill menu opened");
+    assert_eq!(
+        selected(cx, &win),
+        before,
+        "the right click selected nothing"
+    );
+    // A commit row of the menu acts on the pill's commit (`side`), not on the selection.
+    let copy = menu_ix(&rows, gitpoulpi_i18n::msg::menu_pill::COPY_COMMIT_SHA.get());
+    click_menu_row(cx, &mut win, copy);
+    redraw(cx, &mut win);
+    let side = win.repo.git(&["rev-parse", "side"]).trim().to_string();
+    let copied = cx.update(|cx| cx.read_from_clipboard().and_then(|c| c.text()));
+    assert_eq!(copied.as_deref(), Some(side.as_str()), "the pill's commit");
+    assert_eq!(
+        selected(cx, &win),
+        before,
+        "running the row kept the selection"
+    );
+}
+
+fn inline_text(cx: &mut TestAppContext, win: &Win) -> Option<String> {
+    win.ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).inline_name_text(cx))
+}
+
+fn rename_from_the_pill(cx: &mut TestAppContext, win: &mut Win) {
+    let at = bounds(win, "log-pill-1").center();
+    right_click_at(cx, win, at);
+    let rows = menu_rows(cx, win).expect("the pill menu opened");
+    let label = gitpoulpi_i18n::msg::menu_ref::rename("side");
+    let rename = rows
+        .iter()
+        .position(|r| r.contains(&label))
+        .unwrap_or_else(|| panic!("no {label:?} in {rows:?}"));
+    click_menu_row(cx, win, rename);
+    redraw(cx, win);
+}
+
+#[gpui_kit::test]
+fn renaming_from_a_pill_types_the_new_name_on_the_pill_itself(cx: &mut TestAppContext) {
+    // The terminal UI's `RenameSpot::Pill`: the box opens over the branch's pill with its name typed.
+    let mut win = open_drawn(cx, branches_repo(), 3);
+    rename_from_the_pill(cx, &mut win);
+    assert_eq!(
+        inline_text(cx, &win).as_deref(),
+        Some("side"),
+        "on the pill"
+    );
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_none(),
+        "no name box"
+    );
+    // The same name closes it and changes nothing.
+    press_key(cx, &mut win, "enter");
+    assert_eq!(inline_text(cx, &win), None);
+    // A taken name stays in the box with its reason.
+    rename_from_the_pill(cx, &mut win);
+    press_key(cx, &mut win, "ctrl-a");
+    win.v.simulate_input("main");
+    press_key(cx, &mut win, "enter");
+    assert!(inline_text(cx, &win).is_some(), "refused, still open");
+    assert!(win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).inline_name_error().is_some()));
+    press_key(cx, &mut win, "escape");
+    assert_eq!(inline_text(cx, &win), None);
+    // A new name renames the branch.
+    rename_from_the_pill(cx, &mut win);
+    win.v.simulate_input("-2");
+    press_key(cx, &mut win, "enter");
+    commit_ops_common::wait_until(cx, "the rename", |_| {
+        win.repo
+            .try_git(&["rev-parse", "--verify", "refs/heads/side-2"])
+            .is_some()
+    });
+    assert!(win
+        .repo
+        .try_git(&["rev-parse", "--verify", "refs/heads/side"])
+        .is_none());
+}
+
+#[gpui_kit::test]
 fn right_clicking_the_wip_row_opens_the_whole_tree_menu(cx: &mut TestAppContext) {
     let repo = branches_repo();
     std::fs::write(repo.root().join("new.txt"), "x\n").unwrap();

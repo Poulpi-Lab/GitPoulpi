@@ -301,10 +301,12 @@ impl Workspace {
                     kind,
                     at,
                     at_commit,
+                    old,
                     name,
                 } = ev
                 {
-                    this.name_ref_inline(*kind, *at, *at_commit, name, window, cx);
+                    let old = old.clone();
+                    this.name_ref_inline(*kind, *at, *at_commit, old, name, window, cx);
                 }
                 this.on_log_event(ev, cx);
                 if let LogEvent::Selected(Selection::Commit(node)) = ev {

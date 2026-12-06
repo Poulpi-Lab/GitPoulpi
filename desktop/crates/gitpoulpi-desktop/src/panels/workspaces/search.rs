@@ -328,7 +328,7 @@ fn kind_label(kind: SearchKind) -> &'static str {
 fn kind_icon(kind: SearchKind) -> &'static str {
     match kind {
         SearchKind::Repo => "\u{1F4C1}",        // file folder
-        SearchKind::Branch => "\u{1F4BB}",      // computer: a local branch
+        SearchKind::Branch => LOCAL_ICON,       // computer: a local branch
         SearchKind::Tag => "\u{1F516}",         // bookmark
         SearchKind::Worktree => "\u{1F33F}",    // herb
         SearchKind::Stash => "\u{1F4E6}",       // package
@@ -336,6 +336,42 @@ fn kind_icon(kind: SearchKind) -> &'static str {
         SearchKind::PullRequest => "\u{1F500}", // shuffle arrows
         SearchKind::Issue => "\u{1F41B}",       // bug
     }
+}
+
+const LOCAL_ICON: &str = "\u{1F4BB}";
+/// A remote-tracking branch's row: the terminal UI's globe.
+const REMOTE_ICON: &str = "\u{1F310}";
+
+/// A result row's glyph: the kind's, a remote branch's globe for a branch under `refs/remotes/` (the terminal
+/// UI's `icon`).
+pub fn item_icon(item: &Item) -> &'static str {
+    match (&item.kind, &item.target) {
+        (SearchKind::Branch, SearchTarget::Ref { name }) if name.starts_with("refs/remotes/") => {
+            REMOTE_ICON
+        }
+        (kind, _) => kind_icon(*kind),
+    }
+}
+
+/// The byte ranges of `label` the query matched (`positions` index its characters), merged into runs: the
+/// terminal UI's `highlighted`, which paints them in the accent, bold. Nothing when lower-casing changes the
+/// character count (the positions would not index the label).
+pub fn match_ranges(label: &str, positions: &[u32]) -> Vec<std::ops::Range<usize>> {
+    if label.to_lowercase().chars().count() != label.chars().count() {
+        return Vec::new();
+    }
+    let mut out: Vec<std::ops::Range<usize>> = Vec::new();
+    for (i, (at, c)) in label.char_indices().enumerate() {
+        if positions.binary_search(&(i as u32)).is_err() {
+            continue;
+        }
+        let end = at + c.len_utf8();
+        match out.last_mut() {
+            Some(last) if last.end == at => last.end = end,
+            _ => out.push(at..end),
+        }
+    }
+    out
 }
 
 /// How a kind chip is painted.
@@ -443,6 +479,19 @@ impl Render for SearchView {
                         .unwrap_or_default();
                     let (sel, hover) = (skin.selection, skin.hover);
                     let me = me.clone();
+                    let selected = ix == self.search.selected;
+                    // The matched characters in the accent, bold (the terminal UI's `highlighted`).
+                    let hi = gpui_kit::HighlightStyle {
+                        color: Some(skin.accent),
+                        font_weight: Some(gpui_kit::FontWeight::BOLD),
+                        ..Default::default()
+                    };
+                    let label = gpui_kit::StyledText::new(SharedString::from(item.label.clone()))
+                        .with_highlights(
+                            match_ranges(&item.label, &item.positions)
+                                .into_iter()
+                                .map(|r| (r, hi)),
+                        );
                     list = list.child(
                         h_flex()
                             .id(("ws-search-row", ix))
@@ -452,18 +501,24 @@ impl Render for SearchView {
                             .items_center()
                             .text_sm()
                             .cursor_pointer()
-                            .when(ix == self.search.selected, |d| d.bg(sel))
+                            .when(selected, |d| d.bg(sel))
                             .hover(move |d| d.bg(hover))
                             // The selected row's label is bold (the terminal UI's highlight).
+                            .child(
+                                div()
+                                    .debug_selector(move || format!("ws-search-icon-{ix}"))
+                                    .flex_none()
+                                    .child(item_icon(item)),
+                            )
                             .child(
                                 crate::weight::set(
                                     div(),
                                     format!("ws-search-label-{ix}"),
-                                    ix == self.search.selected,
+                                    selected,
                                 )
                                 .min_w_0()
                                 .truncate()
-                                .child(SharedString::from(item.label.clone())),
+                                .child(label),
                             )
                             .child(
                                 div()
@@ -478,7 +533,8 @@ impl Render for SearchView {
                                 div()
                                     .flex_none()
                                     .text_xs()
-                                    .text_color(skin.muted)
+                                    // The repository in the accent, as the terminal UI's chip.
+                                    .text_color(skin.accent)
                                     .child(repo),
                             )
                             .nav_spot_row("ws-search-rows")

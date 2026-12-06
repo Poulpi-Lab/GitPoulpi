@@ -127,6 +127,33 @@ pub fn run(cx: &mut TestAppContext, window: AnyWindowHandle, id: &'static str) {
     cx.run_until_parked();
 }
 
+/// Runs a palette command (one with no id of its own, such as a commit menu's row).
+pub fn run_palette(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    command: gitpoulpi_app::palette::PaletteCommand,
+) {
+    cx.update_window(window, |_, w, cx| {
+        commands::run(commands::Command::Palette(command), w, cx)
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+/// An annotated tag at the selected commit, from the name box (the Ref column hidden): the name, then
+/// the message dialog opens (the terminal UI's two steps).
+pub fn annotated_tag_message_dialog(cx: &mut TestAppContext, window: AnyWindowHandle, name: &str) {
+    run_palette(
+        cx,
+        window,
+        gitpoulpi_app::palette::PaletteCommand::CreateAnnotatedTagAtSelectedCommit,
+    );
+    wait_until(cx, "the name box", |cx| dialog_open(cx, window));
+    type_into(cx, window, 0, name);
+    submit(cx, window);
+    wait_until(cx, "the message dialog", |cx| dialog_open(cx, window));
+}
+
 pub fn press(cx: &mut TestAppContext, window: AnyWindowHandle, keys: &'static str) {
     for key in keys.split(' ') {
         cx.update_window(window, |_, w, cx| {

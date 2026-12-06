@@ -81,21 +81,22 @@ pub(crate) enum FieldKind {
 }
 
 impl FieldKind {
-    /// The fields whose list hangs from them (the repository still opens its searchable chooser).
+    /// The field whose list hangs from it.
     fn field(self) -> Option<Field> {
-        match self {
-            FieldKind::Filter => Some(Field::Filter),
-            FieldKind::Provider => Some(Field::Provider),
-            FieldKind::Repo => None,
-        }
+        Some(match self {
+            FieldKind::Filter => Field::Filter,
+            FieldKind::Provider => Field::Provider,
+            FieldKind::Repo => Field::Repo,
+        })
     }
 }
 
-/// A combobox field of a section: the state filter or the provider.
+/// A combobox field of a section: the state filter, the provider or the repository.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Field {
     Filter,
     Provider,
+    Repo,
 }
 
 pub struct HostingSections {
@@ -115,9 +116,6 @@ pub struct HostingSections {
     /// The open list of a filter or provider field (the terminal UI's combobox).
     combo: Option<crate::combo_popup::Open<(HostingList, Field)>>,
     /// The open repository chooser, refreshed when the project list lands.
-    repo_picker: Option<gpui_kit::WeakEntity<crate::commands::picker::Picker>>,
-    repo_choices: std::rc::Rc<std::cell::RefCell<picks::RepoChoices>>,
-    repo_profile: Option<String>,
     /// What the Radar carried here, until it ran (`carried.rs`).
     carried: Option<(gitpoulpi_link::radar::pending::Pending, std::time::Instant)>,
     /// The subject of the Log's first commit (the Create pull request title).
@@ -190,9 +188,6 @@ impl HostingSections {
             fields: Default::default(),
             fitted: Default::default(),
             combo: None,
-            repo_picker: None,
-            repo_choices: Default::default(),
-            repo_profile: None,
             carried: None,
             subject_of: None,
             focus: cx.focus_handle(),
@@ -227,10 +222,7 @@ impl HostingSections {
         self.schedule(cx);
         self.run_carried(cx);
         if changed {
-            self.sync_repo_choices();
-            if let Some(picker) = self.repo_picker.as_ref().and_then(|p| p.upgrade()) {
-                picker.update(cx, |p, cx| p.refresh(cx));
-            }
+            self.sync_repo_list(cx);
             cx.notify();
         }
     }

@@ -473,9 +473,15 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         cx.stop_propagation();
         return;
     }
+    // An open list hanging from its field takes its keys before any pane binding.
+    if crate::combo_popup::on_keystroke(event, cx) {
+        cx.stop_propagation();
+        return;
+    }
     if in_popup(event, window, cx) {
         return;
     }
+
     let Some(chord) = chord_of(&event.keystroke) else {
         return;
     };

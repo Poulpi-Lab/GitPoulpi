@@ -239,6 +239,54 @@ fn the_gutter_in_front_of_a_name_hides_it_and_while_soloing_solos_it(cx: &mut Te
     assert_eq!(hidden(cx, local("topic")), (false, true), "solo, not hide");
 }
 
+/// While soloing, the Log draws only the soloed refs' pills (branches and tags alike), the terminal UI's
+/// `refs_for_pills`: on `main`'s commit the tag `v1` and the remote twin `origin/main` are gone. A click
+/// on `topic`'s gutter (solo owns it while soloing) brings `topic`'s pill back.
+///
+/// Falsified: with every ref indexed for the pills again, `v1` stays on `main`'s commit (red).
+#[gpui_kit::test]
+fn while_soloing_the_log_draws_only_the_soloed_refs_pills(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    frames(cx, window, 3);
+    let main = gitpoulpi_core::domain::Oid::from_hex(repo.git(&["rev-parse", "main"]).trim()).unwrap();
+    let topic =
+        gitpoulpi_core::domain::Oid::from_hex(repo.git(&["rev-parse", "topic"]).trim()).unwrap();
+    let pills = |cx: &mut TestAppContext, oid| {
+        ws.read_with(cx, |ws, cx| {
+            ws.log
+                .read(cx)
+                .pills_of(oid)
+                .into_iter()
+                .map(|p| (p.name, p.combined_remote))
+                .collect::<Vec<_>>()
+        })
+    };
+    wait_until(cx, "the tag's pill", |cx| {
+        pills(cx, main).iter().any(|(n, _)| n == "v1")
+    });
+    let topic_at = row_point(cx, window, &ws, local("topic"));
+    run_op(cx, window, &ws, RefOp::ToggleSolo, Some(local("main")));
+    wait_until(cx, "only main's own pill", |cx| {
+        pills(cx, main) == [("main".to_string(), false)]
+    });
+    assert!(pills(cx, topic).is_empty(), "topic is not soloed");
+
+    // The gutter in front of `topic` (solo owns it while soloing).
+    frames(cx, window, 3);
+    let (_, cell) = gutters(cx, window)
+        .into_iter()
+        .min_by(|a, b| {
+            let d = |c: &Bounds<Pixels>| (c.center().y - topic_at.y - gpui_kit::px(10.0)).abs();
+            d(&a.1).partial_cmp(&d(&b.1)).unwrap()
+        })
+        .expect("the rows have a gutter");
+    left_click(cx, window, cell.center());
+    wait_until(cx, "topic's pill", |cx| {
+        pills(cx, topic).iter().any(|(n, _)| n == "topic")
+    });
+}
+
 // -- menu captions and the sections checklist ---------------------------------------------------------
 
 fn title_of(

@@ -47,7 +47,9 @@ pub struct LogData {
     /// The commits the Log shows: `held`, or only what the soloed refs reach.
     pub nodes: Arc<Vec<CommitNode>>,
     pub refs: Arc<Vec<Ref>>,
-    /// Indices into `refs`, by the commit they point at.
+    /// The hidden and the soloed refs: which of `refs` the Log draws ([`pill_refs`]).
+    pub visibility: Arc<(HashSet<String>, HashSet<String>)>,
+    /// Indices into `refs` of the drawn ones, by the commit they point at.
     pub refs_by_commit: Arc<HashMap<Oid, Vec<usize>>>,
     pub stashes: Arc<Vec<Stash>>,
     pub status: Arc<Vec<StatusEntry>>,
@@ -100,8 +102,20 @@ impl LogData {
     fn deduce_ghosts(&mut self) {
         self.ghosts = Arc::new(gitpoulpi_app::graph::ghost_ref::deduce(
             &self.nodes,
-            &self.refs,
+            &self.drawn_refs(),
         ));
+    }
+
+    /// The refs the Log draws: [`pill_refs`] of `refs`.
+    pub fn drawn_refs(&self) -> Vec<Ref> {
+        pill_refs(&self.refs, &self.visibility.0, &self.visibility.1)
+    }
+
+    /// The hidden or soloed refs changed: the pills follow.
+    pub fn set_visibility(&mut self, hidden: HashSet<String>, solo: HashSet<String>) {
+        self.visibility = Arc::new((hidden, solo));
+        self.index_refs();
+        self.deduce_ghosts();
     }
 
     /// The ref commit `ci` of `nodes` is deduced to belong to, if any.
@@ -119,8 +133,11 @@ impl LogData {
 
     fn index_refs(&mut self) {
         let mut by: HashMap<Oid, Vec<usize>> = HashMap::new();
+        let (hidden, solo) = &*self.visibility;
         for (i, r) in self.refs.iter().enumerate() {
-            by.entry(r.target).or_default().push(i);
+            if drawn(r, hidden, solo) {
+                by.entry(r.target).or_default().push(i);
+            }
         }
         self.refs_by_commit = Arc::new(by);
         self.head_branch = self
@@ -254,6 +271,23 @@ pub fn shown_nodes(
     } else {
         Arc::new(kept)
     }
+}
+
+/// The refs the Log draws (pills, graph, search): every ref but the ones hidden from the graph, and while
+/// soloing only the soloed ones (branches and tags alike, even on a shown ancestor of a soloed branch), the
+/// terminal UI's `refs_for_pills`. The Refs pane still lists every ref.
+pub fn pill_refs(refs: &[Ref], hidden: &HashSet<String>, solo: &HashSet<String>) -> Vec<Ref> {
+    refs.iter()
+        .filter(|r| drawn(r, hidden, solo))
+        .cloned()
+        .collect()
+}
+
+fn drawn(r: &Ref, hidden: &HashSet<String>, solo: &HashSet<String>) -> bool {
+    use gitpoulpi_app::refs_tree::{hidden_in_graph, ref_full_name};
+    let name = ref_full_name(r);
+    !hidden_in_graph(hidden, &name, matches!(r.kind, RefKind::RemoteBranch { .. }))
+        && (solo.is_empty() || solo.contains(&name))
 }
 
 /// The graph layout for a set of loaded commits. Run on a background thread: it is the one heavy step

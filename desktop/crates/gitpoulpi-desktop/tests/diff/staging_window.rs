@@ -615,6 +615,23 @@ fn a_sensitive_file_asks_and_cancel_stages_nothing_while_stage_anyway_stages_it(
     .unwrap();
     cx.run_until_parked();
     assert!(dialog_open(cx, window), "no answer is highlighted yet");
+    // The answers are numbered rows stacked as the terminal UI's (`stage_guard_dialog.rs`), not a row of
+    // buttons: the second one is under the first.
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, _| w.refresh()).ok();
+        cx.run_until_parked();
+    }
+    let (first, second) = {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        (
+            v.debug_bounds("choice-0").expect("the first answer"),
+            v.debug_bounds("choice-1").expect("the second answer"),
+        )
+    };
+    assert!(
+        second.top() >= first.bottom() && second.left() == first.left(),
+        "stacked rows: {first:?} {second:?}"
+    );
 
     answer(cx, window, 1);
     assert!(!dialog_open(cx, window));

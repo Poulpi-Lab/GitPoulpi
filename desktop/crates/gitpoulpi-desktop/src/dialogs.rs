@@ -722,6 +722,18 @@ pub fn open_list(
     )
 }
 
+/// [`open_list`] with no row selected: Enter answers nothing until Up / Down chose one (the terminal UI's
+/// sensitive-files question, `stage_guard_dialog.rs`).
+pub fn open_list_unselected(
+    window: &mut Window,
+    cx: &mut App,
+    spec: Spec,
+    on_answer: impl FnOnce(usize, &mut App) + 'static,
+    on_dismiss: impl FnOnce() + 'static,
+) {
+    open_with(window, cx, spec, None, false, true, on_answer, on_dismiss)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn open_with(
     window: &mut Window,

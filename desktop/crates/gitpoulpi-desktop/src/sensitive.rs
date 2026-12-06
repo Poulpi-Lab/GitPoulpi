@@ -104,7 +104,9 @@ pub fn ask(prompt: SensitivePrompt, backend: Shared, window: &mut Window, cx: &m
     let spec = spec_of(&files);
     let handle = window.window_handle();
     OPEN.store(true, Ordering::SeqCst);
-    dialogs::open(
+    // The answers are numbered rows, none selected so a stray Enter answers nothing (the terminal UI's
+    // `stage_guard_dialog.rs`: "1. Stage anyway", "2. Cancel, stage nothing", `cursor: None`).
+    dialogs::open_list_unselected(
         window,
         cx,
         spec,

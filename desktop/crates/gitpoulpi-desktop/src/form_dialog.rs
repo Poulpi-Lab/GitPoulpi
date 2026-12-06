@@ -1674,7 +1674,7 @@ fn beside_label(label: &str, alt: Option<char>) -> String {
 
 /// The footer keys as the terminal UI draws them (`dialog_kit::hints`): each key in the accent colour, what
 /// it does in the muted one, the pairs parted by " \u{00b7} "; a pair that does not fit is left out whole.
-fn key_line(pairs: &[(String, String)], skin: &Skin) -> gpui_kit::AnyElement {
+pub(crate) fn key_line(pairs: &[(String, String)], skin: &Skin) -> gpui_kit::AnyElement {
     // The pairs wrap inside a box one line high: a pair that does not fit goes to the hidden second line,
     // whole, as the terminal UI leaves it out.
     let mut row = h_flex()

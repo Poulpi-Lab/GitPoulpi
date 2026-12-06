@@ -19,7 +19,8 @@ impl Render for MetaView {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let single = self.field.is_single();
-        let rows: Vec<(String, String, Option<u32>, bool)> = self
+        type Row = (String, String, Option<u32>, Option<(String, u32)>, bool);
+        let rows: Vec<Row> = self
             .shown
             .iter()
             .map(|i| {
@@ -28,6 +29,7 @@ impl Render for MetaView {
                     it.label.clone(),
                     it.detail.clone(),
                     it.color,
+                    it.badge.clone(),
                     self.checked.contains(&it.value)
                         || (single && it.value.is_empty() && self.checked.is_empty()),
                 )
@@ -41,26 +43,28 @@ impl Render for MetaView {
             move |range, _window, _cx| {
                 range
                     .map(|ix| {
-                        let (label, detail, color, on) = rows[ix].clone();
+                        let (label, detail, color, badge, on) = rows[ix].clone();
                         let me = me.clone();
                         let glyph = match (single, on) {
                             (true, true) => "\u{25C9}",
                             (true, false) => "\u{25CB}",
-                            (false, true) => "\u{2611}",
-                            (false, false) => "\u{2610}",
+                            // The terminal UI's checkbox marks.
+                            (false, true) => "[x]",
+                            (false, false) => "[ ]",
                         };
                         h_flex()
                             .id(("meta-row", ix))
                             .debug_selector(move || format!("meta-row-{ix}"))
                             .h(zpx(26.0))
+                            .w_full()
                             .px_3()
                             .gap_2()
                             .items_center()
                             .text_sm()
                             .text_color(skin.text)
-                            .when(ix == cursor, |d| d.bg(skin.selection))
+                            // The cursor shows while the list has the keyboard, as the terminal UI's.
                             .when(ix == cursor && list_focus, |d| {
-                                d.border_l_2().border_color(skin.accent)
+                                d.bg(skin.selection).border_l_2().border_color(skin.accent)
                             })
                             .hover(|d| d.bg(skin.hover))
                             .cursor_pointer()
@@ -74,7 +78,23 @@ impl Render for MetaView {
                                         .bg(rgb(c)),
                                 )
                             })
-                            .child(div().flex_none().child(SharedString::from(label)))
+                            .when_some(badge, |d, (initials, c)| {
+                                d.child(
+                                    div()
+                                        .flex_none()
+                                        .font_weight(gpui_kit::FontWeight::BOLD)
+                                        .text_color(rgb(c))
+                                        .child(SharedString::from(initials)),
+                                )
+                            })
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .when(on && !single, |d| {
+                                        d.font_weight(gpui_kit::FontWeight::BOLD)
+                                    })
+                                    .child(SharedString::from(label)),
+                            )
                             .child(
                                 div()
                                     .flex_1()
@@ -103,11 +123,25 @@ impl Render for MetaView {
             Status::Ready => list.into_any_element(),
         };
         let focus = self.focus;
+        let ready = self.status == Status::Ready && self.send_rx.is_none();
+        // The terminal UI's `dialog_kit::button`: a filled cell, lighter when focused; Apply is the primary
+        // one on the accent, greyed until the candidates are in.
         let button = |id: &'static str, label: String, primary: bool| {
             let focused = matches!(
                 (id, focus),
                 ("meta-apply", Focus::Apply) | ("meta-cancel", Focus::Cancel)
             );
+            let (fill, fg, lifted) = if primary && !ready {
+                (skin.tb_disabled_bg, skin.disabled, skin.tb_disabled_bg)
+            } else if primary {
+                (
+                    skin.accent,
+                    skin.on_accent,
+                    skin.accent.blend(skin.on_accent.opacity(0.12)),
+                )
+            } else {
+                (skin.button, skin.on_button, skin.button_hover)
+            };
             div()
                 .id(id)
                 .debug_selector(move || id.to_string())
@@ -116,20 +150,18 @@ impl Render for MetaView {
                 .flex()
                 .items_center()
                 .rounded(zpx(3.0))
-                .border_1()
-                .border_color(if primary || focused {
-                    skin.accent
-                } else {
-                    skin.border
+                .bg(if focused { lifted } else { fill })
+                .when(focused || (primary && ready), |d| {
+                    d.font_weight(gpui_kit::FontWeight::BOLD)
                 })
-                .when(focused, |d| d.bg(skin.selection))
                 .text_sm()
-                .text_color(skin.text)
+                .text_color(fg)
                 .cursor_pointer()
-                .hover(|d| d.bg(skin.hover))
+                .hover(move |d| d.bg(lifted))
                 .child(label)
                 .nav_spot()
         };
+        let note = self.note();
         let (me_ok, me_cancel) = (me.clone(), me);
         // The keys the focus answers to, said while the footer has no message: Space only toggles in the list.
         let mut hints: Vec<(String, String)> = Vec::new();
@@ -143,11 +175,6 @@ impl Render for MetaView {
             msg::meta_picker::KEY_ENTER.get().to_string(),
             msg::meta_picker::HINT_APPLY.get().to_string(),
         ));
-        let hint_line = hints
-            .iter()
-            .map(|(k, what)| format!("{k} {what}"))
-            .collect::<Vec<_>>()
-            .join("   ");
         v_flex()
             .key_context(CONTEXT)
             .track_focus(&self.keys)
@@ -159,12 +186,21 @@ impl Render for MetaView {
                     .pt_2()
                     .pr(zpx(40.0))
                     .text_sm()
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .text_color(skin.text)
+                    .child(SharedString::from(self.field.title())),
+            )
+            // What is edited, on its own muted line under the title (the terminal UI's caption).
+            .child(
+                div()
+                    .id("meta-caption")
+                    .debug_selector(|| "meta-caption".to_string())
+                    .px_3()
+                    .pr(zpx(40.0))
+                    .truncate()
+                    .text_sm()
                     .text_color(skin.muted)
-                    .child(SharedString::from(format!(
-                        "{}: {}",
-                        self.field.title(),
-                        self.target.caption
-                    ))),
+                    .child(SharedString::from(self.target.caption.clone())),
             )
             .child(
                 div().p_2().border_b_1().border_color(skin.border).child(
@@ -180,32 +216,40 @@ impl Render for MetaView {
                     .flex()
                     .child(body),
             )
+            // The line under the list (the problem, else the count), then the keys at the left of the
+            // buttons' row, as the terminal UI's footer.
+            .child(
+                div()
+                    .id("meta-message")
+                    .debug_selector(|| "meta-message".to_string())
+                    .px_3()
+                    .pt_2()
+                    // Kept one line high when empty (loading, the milestone), as the terminal UI's line.
+                    .min_h(zpx(24.0))
+                    .min_w_0()
+                    .truncate()
+                    .text_xs()
+                    .border_t_1()
+                    .border_color(skin.border)
+                    .when(self.message.is_some(), |d| d.text_color(skin.danger))
+                    .when(self.message.is_none(), |d| d.text_color(skin.muted))
+                    .child(SharedString::from(note)),
+            )
             .child(
                 h_flex()
                     .px_3()
-                    .py_2()
+                    .pb_2()
+                    .pt_1()
                     .gap_2()
                     .items_center()
-                    .border_t_1()
-                    .border_color(skin.border)
-                    .child(
-                        div()
-                            .id("meta-message")
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .text_xs()
-                            .text_color(skin.danger)
-                            .child(SharedString::from(self.message.clone().unwrap_or_default())),
-                    )
                     .child(
                         div()
                             .id("meta-hints")
                             .debug_selector(|| "meta-hints".to_string())
-                            .flex_none()
+                            .flex_1()
+                            .min_w_0()
                             .text_xs()
-                            .text_color(skin.muted)
-                            .child(SharedString::from(hint_line)),
+                            .child(crate::form_dialog::key_line(&hints, &skin)),
                     )
                     .child(
                         button("meta-cancel", msg::dialog::CANCEL.get().to_string(), false)

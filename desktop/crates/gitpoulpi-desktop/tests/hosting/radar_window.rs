@@ -1286,3 +1286,54 @@ fn a_pending_key_prefix_shows_its_hint_on_the_radar_footer(cx: &mut TestAppConte
     press(cx, f.w.window, "escape");
     assert_eq!(footer(cx), (msg::radar::HINT.get().to_string(), false));
 }
+
+/// Ctrl+N on the Radar puts the terminal UI's lettered badges on its controls, in its order (the filter,
+/// the combo fields, the check boxes, Refresh and Back, the visible headings), drawn on each control; a
+/// letter then acts as a click on its control. Real gestures: the keystrokes on the window.
+#[gpui_kit::test]
+fn ctrl_n_letters_the_radar_controls_and_a_letter_acts(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::panels::radar::NavSpot;
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    assert!(view.read_with(cx, |v, cx| v.nav_badges(cx)).is_empty());
+    press(cx, f.w.window, "ctrl-n");
+    g::settle(cx, f.w.window);
+    let badges = view.read_with(cx, |v, cx| v.nav_badges(cx));
+    let spots: Vec<NavSpot> = badges.iter().map(|(_, s)| *s).collect();
+    assert_eq!(
+        &spots[..5],
+        &[
+            NavSpot::Filter,
+            NavSpot::Scope,
+            NavSpot::View,
+            NavSpot::Who,
+            NavSpot::Profile
+        ],
+        "{spots:?}"
+    );
+    assert!(
+        spots.iter().any(|s| matches!(s, NavSpot::Heading(_))),
+        "{spots:?}"
+    );
+    // Each badge is painted, the filter's inside the filter field.
+    for (c, _) in &badges {
+        assert!(
+            g::drawn(cx, f.w.window, &format!("nav-badge-{c}")),
+            "badge {c}"
+        );
+    }
+    let field = g::bounds(cx, f.w.window, "radar-filter");
+    let chip = g::bounds(cx, f.w.window, &format!("nav-badge-{}", badges[0].0));
+    assert!(field.contains(&chip.center()), "{field:?} {chip:?}");
+    // The filter's letter focuses the filter, and the badges go.
+    let key: &'static str = Box::leak(badges[0].0.to_string().into_boxed_str());
+    press(cx, f.w.window, key);
+    g::settle(cx, f.w.window);
+    assert!(f
+        .w
+        .window
+        .update(cx, |_, w, cx| view.read(cx).filter_focused(w, cx))
+        .unwrap());
+    assert!(view.read_with(cx, |v, cx| v.nav_badges(cx)).is_empty());
+}

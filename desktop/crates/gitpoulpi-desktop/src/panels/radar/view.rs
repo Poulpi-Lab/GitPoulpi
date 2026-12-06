@@ -25,7 +25,7 @@ use super::combo::{Combo, Outcome as ComboOutcome, Target};
 use super::geo::{self, display_width, Geo, Measured};
 use super::labels::{act_label, heading_title, row_title, status_words};
 use super::menu::Entry;
-use super::{Pick, RadarEvent, RadarView, CONTEXT};
+use super::{NavSpot, Pick, RadarEvent, RadarView, CONTEXT};
 use crate::theme::Skin;
 
 /// The height of one line of the Radar (a terminal row).
@@ -78,6 +78,11 @@ impl RadarView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (bg, hover, fg) = (skin.button, skin.button_hover, skin.on_button);
+        let spot = if cmd == RadarCommand::Back {
+            NavSpot::Back
+        } else {
+            NavSpot::Refresh
+        };
         at(x, w)
             .id(id)
             .debug_selector(move || id.to_string())
@@ -87,6 +92,7 @@ impl RadarView {
             .cursor_pointer()
             .hover(move |d| d.bg(hover))
             .child(SharedString::from(text))
+            .children(self.badge(spot, skin, cx))
             .on_click(cx.listener(move |this, _, window, cx| this.command(cmd, window, cx)))
             .into_any_element()
     }
@@ -101,7 +107,7 @@ impl RadarView {
                 .font_weight(gpui_kit::FontWeight::BOLD)
                 .child(msg::radar::TITLE.get()),
         );
-        if width > back_w + refresh_w + 24.0 {
+        if Self::title_buttons_fit(width) {
             let back_x = width - back_w - 1.0;
             let refresh_x = back_x - refresh_w - 1.0;
             row = row
@@ -166,6 +172,16 @@ impl RadarView {
                     .text_color(if open { accent } else { muted })
                     .child("\u{25BE}"),
             )
+            .children(self.badge(
+                match which {
+                    Pick::Scope => NavSpot::Scope,
+                    Pick::View => NavSpot::View,
+                    Pick::Who => NavSpot::Who,
+                    Pick::Profile => NavSpot::Profile,
+                },
+                skin,
+                cx,
+            ))
             .on_click(cx.listener(move |this, _, window, cx| {
                 if this.combo_recently_closed() {
                     return;
@@ -329,8 +345,43 @@ impl RadarView {
         row.into_any_element()
     }
 
-    /// The filter line: `/ `, the field, then the two account checkboxes when an account-wide list is asked.
-    fn filter_line(&self, width: f32, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+    /// The `Ctrl+N` badge `spot` wears now, drawn on the part's first cell.
+    fn badge(&self, spot: NavSpot, skin: &Skin, cx: &App) -> Option<AnyElement> {
+        let c = self.badge_of(spot, cx)?;
+        Some(crate::commands::nav_badges::chip(c, skin).into_any_element())
+    }
+
+    /// Notes which parts this frame draws, for the `Ctrl+N` badges: the title buttons, the check boxes, the
+    /// list rows on screen and the first `[Turn on]` button among them.
+    fn note_shown(&mut self, width: f32, row_px: f32) {
+        let (_, boxes) = self.filter_layout(width);
+        let first = (-f32::from(self.scroll.offset().y) / row_px)
+            .floor()
+            .max(0.0) as usize;
+        let end = (first + self.list_rows).min(self.model.rows.len());
+        let turn_on_w = display_width(&format!(" {} ", msg::radar::ACT_TURN_ON.get())) as f32;
+        let turn_on_row = (first..end)
+            .find(|ix| matches!(self.model.rows.get(*ix), Some(Row::Hint(_))))
+            .filter(|_| width - 1.0 > turn_on_w + 8.0);
+        self.shown = super::badges::Shown {
+            title_buttons: Self::title_buttons_fit(width),
+            not_cloned: boxes.iter().any(|b| b.2 == RadarCommand::NotCloned),
+            drafts: boxes.iter().any(|b| b.2 == RadarCommand::Drafts),
+            rows: first..end,
+            turn_on_row,
+        };
+    }
+
+    /// Whether Back and Refresh fit on the title line of a window `width` cells wide.
+    fn title_buttons_fit(width: f32) -> bool {
+        let back = format!(" {} ", msg::radar::BTN_BACK.get());
+        let refresh = format!(" {} ", msg::radar::BTN_REFRESH.get());
+        width > display_width(&back) as f32 + display_width(&refresh) as f32 + 24.0
+    }
+
+    /// The filter field's width and the account check boxes that fit after it, with their first cells.
+    #[allow(clippy::type_complexity)]
+    fn filter_layout(&self, width: f32) -> (f32, Vec<(&'static str, String, RadarCommand, f32)>) {
         let boxes: Vec<(&'static str, String, RadarCommand)> = if self.model.active.is_empty() {
             Vec::new()
         } else {
@@ -363,6 +414,22 @@ impl RadarView {
         let fw = (width - 4.0 - boxes_w)
             .min(64.0)
             .max(10f32.min(width - 4.0));
+        let mut bx = 3.0 + fw + 2.0;
+        let mut placed = Vec::new();
+        for (id, text, cmd) in boxes {
+            let w = display_width(&text) as f32;
+            if bx + w > width {
+                break;
+            }
+            placed.push((id, text, cmd, bx));
+            bx += w + 2.0;
+        }
+        (fw, placed)
+    }
+
+    /// The filter line: `/ `, the field, then the two account checkboxes when an account-wide list is asked.
+    fn filter_line(&self, width: f32, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+        let (fw, boxes) = self.filter_layout(width);
         let focused = self.input_focused;
         let (muted, accent, hover) = (skin.muted, skin.accent, skin.hover);
         let mut row = line()
@@ -395,14 +462,16 @@ impl RadarView {
                         div()
                             .size_full()
                             .child(Input::new(&self.input).appearance(false).bordered(false)),
-                    ),
+                    )
+                    .children(self.badge(NavSpot::Filter, skin, cx)),
             );
-        let mut bx = 3.0 + fw + 2.0;
-        for (id, text, cmd) in boxes {
+        for (id, text, cmd, bx) in boxes {
             let w = display_width(&text) as f32;
-            if bx + w > width {
-                break;
-            }
+            let spot = if cmd == RadarCommand::NotCloned {
+                NavSpot::NotCloned
+            } else {
+                NavSpot::Drafts
+            };
             row = row.child(
                 at(bx, w)
                     .id(id)
@@ -410,11 +479,11 @@ impl RadarView {
                     .cursor_pointer()
                     .hover(move |d| d.bg(hover))
                     .child(SharedString::from(text))
+                    .children(self.badge(spot, skin, cx))
                     .on_click(
                         cx.listener(move |this, _, window, cx| this.command(cmd, window, cx)),
                     ),
             );
-            bx += w + 2.0;
         }
         row.into_any_element()
     }
@@ -593,6 +662,7 @@ impl RadarView {
                             .child(SharedString::from(count.to_string())),
                     ),
             )
+            .children(self.badge(NavSpot::Heading(ix), skin, cx))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.model.selected = ix;
                 this.model.toggle_fold();
@@ -1035,6 +1105,10 @@ impl RadarView {
                     .cursor_pointer()
                     .hover(move |d| d.bg(bh))
                     .child(SharedString::from(label))
+                    .children(
+                        self.badge(NavSpot::TurnOn, skin, cx)
+                            .filter(|_| self.shown.turn_on_row == Some(ix)),
+                    )
                     .on_click(cx.listener(move |this, _, window, cx| {
                         cx.stop_propagation();
                         this.model.selected = ix;
@@ -1403,6 +1477,7 @@ impl Render for RadarView {
             .floor()
             .max(1.0)) as usize;
         self.input_focused = self.input.read(cx).focus_handle(cx).is_focused(window);
+        self.note_shown(width, row_px);
 
         // The columns' widths measured over every item, so they do not jump while scrolling.
         let items = self.model.board.items.clone();

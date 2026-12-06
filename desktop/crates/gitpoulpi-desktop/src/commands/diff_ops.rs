@@ -51,7 +51,8 @@ pub fn run(op: DiffOp, window: &mut Window, cx: &mut App) {
     if op == DiffOp::Minimap {
         let next = !PrefsStore::get(cx).ui().minimap;
         let text = match PrefsStore::set_setting(cx, "desktop.ui.minimap", &next.to_string()) {
-            Ok(()) => format!("ui.minimap = {next}"),
+            Ok(()) if next => msg::diff_actions::MINIMAP_ON.get().to_string(),
+            Ok(()) => msg::diff_actions::MINIMAP_OFF.get().to_string(),
             Err(why) => format!("ui.minimap: {why}"),
         };
         return status::set(cx, text);
@@ -78,9 +79,9 @@ pub fn run(op: DiffOp, window: &mut Window, cx: &mut App) {
                 });
                 ws.say(
                     if whole {
-                        msg::desktop::DIFF_WHOLE_FILE.get()
+                        msg::input::DIFF_WHOLE_FILE.get()
                     } else {
-                        msg::desktop::DIFF_HUNKS_ONLY.get()
+                        msg::input::DIFF_HUNKS_ONLY.get()
                     },
                     cx,
                 );

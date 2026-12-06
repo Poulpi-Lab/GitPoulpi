@@ -469,7 +469,11 @@ impl MergePanel {
                     }),
             )
         });
+        if self.full_file && self.side_diffs.is_none() {
+            self.side_diffs = Some(std::sync::Arc::new(super::rows::side_diffs(&self.merge)));
+        }
         let paint = TopPaint {
+            diffs: self.side_diffs.clone().filter(|_| self.full_file),
             merge: self.merge.clone(),
             aligned: self.aligned.clone(),
             top: self.top.clone(),
@@ -480,7 +484,6 @@ impl MergePanel {
             focused_side: (self.focus_pane != MergePane::Output).then(|| self.focused_side()),
             sides,
             weights: self.weights,
-            full_file: self.full_file,
             skin: skin.clone(),
             cw,
             editable: !self.model.is_outside(),
@@ -759,6 +762,7 @@ fn card_headline(card: &Card, skin: &Skin) -> Stateful<gpui_kit::Div> {
 
 impl Render for MergePanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.save_sizes();
         let skin = cx.global::<Skin>().clone();
         let bounds = self.bounds.clone();
         let me = cx.weak_entity();

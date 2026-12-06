@@ -527,6 +527,18 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         // Not a key of the mode: a badge the panes wore focuses its pane.
         if prefix == Ctx::NavPrefix {
             if let Key::Char(c) = chord.key {
+                // The Radar's own parts wear the badges while it is the tab on screen.
+                if let Some(radar) = crate::app::tabs::shell_of(cx).and_then(|s| {
+                    let s = s.read(cx);
+                    (s.active_tab() == crate::app::tabs::model::Which::Radar)
+                        .then(|| s.radar().cloned())
+                        .flatten()
+                }) {
+                    // Not one of its letters: the tab strip's badges below still answer.
+                    if radar.update(cx, |r, cx| r.nav_press(c, window, cx)) {
+                        return;
+                    }
+                }
                 if let Some(target) = super::nav_badges::target_of(c, cx) {
                     if let Some(ws) = crate::app::workspace_of(cx) {
                         ws.update(cx, |ws, cx| ws.focus_nav_target(target, window, cx));

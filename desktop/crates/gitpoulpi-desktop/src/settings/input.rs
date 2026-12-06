@@ -72,6 +72,22 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
     }
     let in_field = event.context_stack.iter().any(|c| c.contains("Input"));
     let command_chord = chord.mods.ctrl || chord.mods.alt;
+    // The window-level chords that open a popup over Settings, as the terminal UI's: help, the command
+    // palette (it greys what would act behind Settings) and the workspace search.
+    if command_chord || !in_field {
+        let km = keymap::current();
+        let global = [
+            keymap::Action::GlobalHelp,
+            keymap::Action::GlobalPalette,
+            keymap::Action::GlobalWorkspaceSearch,
+        ]
+        .into_iter()
+        .find(|a| km.action_exact(Ctx::Global, chord) == Some(*a));
+        if let Some(action) = global.filter(|a| op_for(Command::Action(*a)).is_some()) {
+            exec::run(Command::Action(action), window, cx);
+            return true;
+        }
+    }
     // The registry's keys of the Settings context: search, the previous and next page, the list
     // commands; on the Integrations page also its own keys (`a`, `e`, `o`, `d`).
     if !in_field || command_chord {

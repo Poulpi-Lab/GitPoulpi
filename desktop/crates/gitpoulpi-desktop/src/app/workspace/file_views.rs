@@ -545,6 +545,32 @@ impl Workspace {
             .filter(|_| self.center == Center::Image)
     }
 
+    /// The File View, Blame or History in the centre (`None`: none is).
+    pub(crate) fn open_insight(
+        &self,
+        cx: &gpui_kit::App,
+    ) -> Option<gpui_kit::Entity<InsightPanel>> {
+        match self.center {
+            Center::Insight => self.views.insight.clone(),
+            Center::FileHistory => self
+                .views
+                .history
+                .as_ref()
+                .and_then(|h| h.read(cx).insight().cloned()),
+            _ => None,
+        }
+    }
+
+    /// Text is dragged over in the open diff, File View, Blame or History (the palette's `Copy Selected Text`).
+    pub(crate) fn has_text_selection(&self, cx: &gpui_kit::App) -> bool {
+        match self.center {
+            Center::Diff => self.diff.read(cx).text_selection().is_some(),
+            _ => self
+                .open_insight(cx)
+                .is_some_and(|i| i.read(cx).text_selection().is_some()),
+        }
+    }
+
     pub(crate) fn file_view_facts(&self, cx: &gpui_kit::App) -> FileViewFacts {
         let blame = match self.center {
             Center::Insight => self

@@ -889,6 +889,10 @@ impl Workspace {
             group: crate::panels::activity::group_state(&self.backend),
             board: self.board_facts(cx),
             lfs: self.lfs_facts(),
+            ref_marked: self.repo.ref_mark.is_some(),
+            ref_popup_row: self.log.read(cx).popup_from_keyboard(),
+            text_selection: self.has_text_selection(cx),
+            auto_stash_pending: self.pending_auto_stash().is_some(),
             ..WindowState::default()
         }
     }

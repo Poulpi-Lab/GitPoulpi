@@ -235,17 +235,49 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
             if ws.set_image_layout(mode.map(|m| m == DiffViewMode::Split), cx) {
                 return;
             }
-            ws.diff.update(cx, |d, cx| {
+            let split = ws.diff.update(cx, |d, cx| {
                 if mode.is_none_or(|m| d.is_split() != (m == DiffViewMode::Split)) {
                     d.toggle_layout(cx)
                 }
-            })
+                d.is_split()
+            });
+            // The status line says what the toggle did, in the terminal UI's words.
+            if ws.diff_is_open() {
+                let said = if split {
+                    gitpoulpi_i18n::msg::input::DIFF_LAYOUT_SPLIT
+                } else {
+                    gitpoulpi_i18n::msg::input::DIFF_LAYOUT_INLINE
+                };
+                ws.say(said.get(), cx);
+            }
         }),
         Op::DiffToggleWrap => with_workspace(window, cx, |ws, _, cx| {
-            ws.diff.update(cx, |d, cx| d.toggle_wrap(cx))
+            let on = ws.diff.update(cx, |d, cx| {
+                d.toggle_wrap(cx);
+                d.wraps()
+            });
+            if ws.diff_is_open() {
+                let said = if on {
+                    gitpoulpi_i18n::msg::input::WORD_WRAP_ON
+                } else {
+                    gitpoulpi_i18n::msg::input::WORD_WRAP_OFF
+                };
+                ws.say(said.get(), cx);
+            }
         }),
         Op::DiffToggleWhitespace => with_workspace(window, cx, |ws, _, cx| {
-            ws.diff.update(cx, |d, cx| d.toggle_whitespace(cx))
+            let shown = ws.diff.update(cx, |d, cx| {
+                d.toggle_whitespace(cx);
+                d.shows_whitespace()
+            });
+            if ws.diff_is_open() {
+                let said = if shown {
+                    gitpoulpi_i18n::msg::input::WHITESPACE_SHOWN
+                } else {
+                    gitpoulpi_i18n::msg::input::WHITESPACE_HIDDEN
+                };
+                ws.say(said.get(), cx);
+            }
         }),
         Op::DiffStepHunk { forward } => with_workspace(window, cx, move |ws, _, cx| {
             ws.diff.update(cx, |d, cx| d.step_hunk(forward, cx))

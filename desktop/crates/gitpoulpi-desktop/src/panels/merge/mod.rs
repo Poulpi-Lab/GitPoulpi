@@ -176,6 +176,9 @@ pub struct MergePanel {
     pub file_pos: (usize, usize),
     show_base: bool,
     full_file: bool,
+    /// Each side diffed against the base (slot 0), for `Full file`: computed on first use (the terminal
+    /// UI's `side_diffs`).
+    side_diffs: Option<Arc<rows::SideDiffs>>,
     /// The narrow layout's tab.
     tab: ConflictSide,
     focus_pane: MergePane,
@@ -187,6 +190,10 @@ pub struct MergePanel {
     /// The widths of the panes, by slot `[base, ours, theirs]`.
     weights: [f32; 3],
     out_pct: u16,
+    /// The session whose file remembers the sizes (the terminal UI's `merge_cols` and
+    /// `merge_output_pct`), and what it holds now.
+    sizes_session: Option<String>,
+    sizes_saved: (Option<[u16; 3]>, u16),
     drag: Option<Drag>,
     /// The context menu of a conflict (right click), and what closes it.
     menu: Option<Entity<crate::panels::log::menu::CommitMenu>>,
@@ -250,6 +257,7 @@ impl MergePanel {
             file_pos: (1, 1),
             show_base: false,
             full_file: false,
+            side_diffs: None,
             tab: ConflictSide::Ours,
             focus_pane: MergePane::A,
             sides_focus: cx.focus_handle(),
@@ -259,6 +267,8 @@ impl MergePanel {
             list,
             weights: [1.0; 3],
             out_pct: DEFAULT_OUT_PCT,
+            sizes_session: None,
+            sizes_saved: (None, 0),
             drag: None,
             menu: None,
             _menu_sub: None,
@@ -283,6 +293,69 @@ impl MergePanel {
     /// The Output's share of the height, in percent.
     pub fn out_pct(&self) -> u16 {
         self.out_pct
+    }
+
+    /// Adopts the sizes session `session` remembers and saves there the ones changed from now on (the
+    /// terminal UI's `persist_sizes`).
+    pub fn remember_sizes_in(&mut self, session: &str) {
+        let layout = gitpoulpi_link::session_store::layout(session);
+        self.apply_layout_pref(&layout.merge_cols, layout.merge_output_pct);
+        self.sizes_saved = self.layout_pref();
+        self.sizes_session = Some(session.to_string());
+    }
+
+    /// The sizes worth remembering, in the terminal UI's terms: the weights `[A, Base, B]` (`None` while
+    /// they are equal) and the Output's share (`0` = the default).
+    fn layout_pref(&self) -> (Option<[u16; 3]>, u16) {
+        let w = self.weights;
+        let cols = (w != [1.0; 3]).then(|| {
+            let of =
+                |s: ConflictSide| (w[rows::slot(s)] * 5000.0).round().clamp(1.0, 10_000.0) as u16;
+            [
+                of(ConflictSide::Ours),
+                of(ConflictSide::Base),
+                of(ConflictSide::Theirs),
+            ]
+        });
+        let pct = if self.out_pct == DEFAULT_OUT_PCT {
+            0
+        } else {
+            self.out_pct
+        };
+        (cols, pct)
+    }
+
+    fn apply_layout_pref(&mut self, cols: &[u16], pct: u16) {
+        self.weights = match cols {
+            [a, base, b] => {
+                let w = |v: u16| f32::from(v.clamp(1, 10_000)) / 5000.0;
+                let mut out = [1.0; 3];
+                out[rows::slot(ConflictSide::Ours)] = w(*a);
+                out[rows::slot(ConflictSide::Base)] = w(*base);
+                out[rows::slot(ConflictSide::Theirs)] = w(*b);
+                out
+            }
+            _ => [1.0; 3],
+        };
+        self.out_pct = if pct == 0 {
+            DEFAULT_OUT_PCT
+        } else {
+            pct.clamp(OUT_PCT_RANGE.0, OUT_PCT_RANGE.1)
+        };
+    }
+
+    /// Writes the sizes when they changed, never mid-drag.
+    pub(super) fn save_sizes(&mut self) {
+        if self.drag.is_some() {
+            return;
+        }
+        let now = self.layout_pref();
+        if now != self.sizes_saved {
+            if let Some(session) = &self.sizes_session {
+                gitpoulpi_link::session_store::save_merge_layout(session, now.0, now.1);
+            }
+            self.sizes_saved = now;
+        }
     }
 
     /// The panes' width weights `[A, Base, B]`.
@@ -450,9 +523,8 @@ impl MergePanel {
     }
 
     fn say(&mut self, text: impl Into<String>, cx: &mut Context<Self>) {
-        let text = text.into();
-        self.note = Some(text.clone());
-        cx.emit(MergeEvent::Say(text));
+        // The status line says it; the key hints stay (the terminal UI's `Outcome::say`).
+        cx.emit(MergeEvent::Say(text.into()));
         cx.notify();
     }
 

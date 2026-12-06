@@ -227,6 +227,11 @@ impl LogPanel {
             .map(target_of)
     }
 
+    /// The `+N` popup is open from the keyboard: the mark and drop commands act on its selected row.
+    pub fn popup_from_keyboard(&self) -> bool {
+        self.ref_popup.as_ref().is_some_and(|p| p.lane.is_none())
+    }
+
     pub fn close_ref_popup(&mut self, cx: &mut Context<Self>) {
         if self.ref_popup.take().is_some() {
             cx.notify();

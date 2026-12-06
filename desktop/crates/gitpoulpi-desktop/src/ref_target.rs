@@ -91,6 +91,15 @@ pub struct SelectionFacts {
     pub has_stash: bool,
     /// The repository has at least one remote.
     pub has_remotes: bool,
+    /// A linked worktree's row, or a submodule's row, is selected.
+    pub worktree: bool,
+    pub submodule: bool,
+    /// The repository has submodules.
+    pub has_submodules: bool,
+    /// Some ref is soloed, some is hidden from the graph, the name filter is set.
+    pub soloing: bool,
+    pub hidden_refs: bool,
+    pub filtered: bool,
 }
 
 /// Whether two folder paths, as text, name the same folder, without touching the disk: equal, or on

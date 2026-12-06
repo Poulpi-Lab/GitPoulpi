@@ -92,7 +92,13 @@ fn toggle_minimap(cx: &mut App) {
     let next = !crate::prefs::PrefsStore::get(cx).ui().minimap;
     let text =
         match crate::prefs::PrefsStore::set_setting(cx, "desktop.ui.minimap", &next.to_string()) {
-            Ok(()) => format!("ui.minimap = {next}"),
+            // The terminal UI's words (`diff_actions::toggle_minimap`).
+            Ok(()) if next => gitpoulpi_i18n::msg::diff_actions::MINIMAP_ON
+                .get()
+                .to_string(),
+            Ok(()) => gitpoulpi_i18n::msg::diff_actions::MINIMAP_OFF
+                .get()
+                .to_string(),
             Err(why) => format!("ui.minimap: {why}"),
         };
     super::status::set(cx, text);

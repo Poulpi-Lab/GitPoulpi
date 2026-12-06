@@ -92,6 +92,16 @@ pub struct WindowState {
     pub compose_file: bool,
     /// `(git.lfs_enabled resolved for the repository, it has LFS files, git-lfs is usable)`.
     pub lfs: (bool, bool, bool),
+    /// The Settings screen is open over the window.
+    pub settings_open: bool,
+    /// A ref is marked as a keyboard drop source; the Log's `+N` popup was opened from the keyboard.
+    pub ref_marked: bool,
+    pub ref_popup_row: bool,
+    /// Text is dragged over in the open diff or file view, or in the commit message block.
+    pub text_selection: bool,
+    pub commit_text_selection: bool,
+    /// The repository has a pending auto-stash (its banner is up).
+    pub auto_stash_pending: bool,
 }
 
 impl Default for WindowState {
@@ -138,6 +148,12 @@ impl Default for WindowState {
             compose_open: false,
             compose_file: false,
             lfs: (false, false, true),
+            settings_open: false,
+            ref_marked: false,
+            ref_popup_row: false,
+            text_selection: false,
+            commit_text_selection: false,
+            auto_stash_pending: false,
         }
     }
 }
@@ -155,6 +171,17 @@ impl WindowState {
             selected_tag_differs: self.refs.tag_differs,
             selected_stash: self.refs.stash,
             selected_folder: self.refs.folder,
+            selected_worktree: self.refs.worktree,
+            selected_submodule: self.refs.submodule,
+            has_submodules: self.refs.has_submodules,
+            soloing: self.refs.soloing,
+            has_hidden_refs: self.refs.hidden_refs,
+            has_refs_filter: self.refs.filtered,
+            ref_marked: self.ref_marked,
+            ref_popup_row: self.ref_popup_row,
+            has_text_selection: self.text_selection,
+            commit_text_selection: self.commit_text_selection,
+            auto_stash_pending: self.auto_stash_pending,
             in_repository_management: self.in_home || self.in_workspaces,
             workspace_active: self.workspaces.active,
             workspaces_known: self.workspaces.known,
@@ -207,7 +234,7 @@ impl WindowState {
             lfs_has_files: self.lfs.1,
             lfs_program_ok: self.lfs.2,
             ..PaletteContext::from_summary(PaletteSummary {
-                settings_open: false,
+                settings_open: self.settings_open,
                 in_refs_pane: self.pane == Ctx::Refs,
                 in_diff_view: self.diff_open,
                 in_file_view: false,
@@ -285,6 +312,7 @@ fn window_state_with(
     };
     fill_shell(&mut state, cx);
     state.stage_guard_open = crate::sensitive::question_open();
+    state.settings_open = crate::settings::current(cx).is_some();
     #[cfg(feature = "ai")]
     if let Some(compose) = crate::ai::compose::current(cx) {
         state.compose_open = true;

@@ -154,6 +154,9 @@ impl MergePanel {
 
     /// The one place every surface's action lands: a key, a button, a menu row and a palette entry.
     pub fn run_cmd(&mut self, cmd: MergeCmd, window: &mut Window, cx: &mut Context<Self>) {
+        // The one-time note (a pick that replaced a typed edit, the AI's) lasts until the next key, as
+        // in the terminal UI.
+        self.note = None;
         let c = self.model.current();
         // A vim count is spent by the command that follows it: `3n` goes three conflicts on.
         let count = self.take_count();

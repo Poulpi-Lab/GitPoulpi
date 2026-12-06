@@ -10,7 +10,7 @@ use gitpoulpi_config::{
 use gitpoulpi_hosting::TrustGate;
 use gitpoulpi_i18n::msg::{
     integrations as msg, integrations_page as msg2, list_editor, local_issues,
-    settings_screen as screen,
+    settings_screen as screen, trust_dialog as tmsg,
 };
 use gpui_kit::{Context, Window};
 
@@ -314,7 +314,7 @@ impl SettingsView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let (mut spec, layout) = form_spec(kind, editing.as_ref());
+        let (mut spec, layout, notes) = form_spec(kind, editing.as_ref());
         // Drawn in the detail pane under the product's header, as the terminal UI's form: no title of
         // its own.
         spec.title = String::new();
@@ -365,6 +365,36 @@ impl SettingsView {
                 });
             },
         );
+        // The terminal UI's lines under the trust switches, each switch offered only while the address
+        // calls for it (strict pinning for https://, "Allow plain http" for http:// to another machine).
+        let (strict, plain) = layout.trust_boxes();
+        let show = move |f: &mut form_dialog::FormView, cx: &mut Context<form_dialog::FormView>| {
+            let (strict_on, plain_on) = super::form::trust_offered(kind, layout, &f.values(cx));
+            if let Some(ix) = strict {
+                f.set_hidden(ix, !strict_on, cx);
+            }
+            if let Some(ix) = plain {
+                f.set_hidden(ix, !plain_on, cx);
+            }
+        };
+        let weak = form.downgrade();
+        form.update(cx, |f, cx| {
+            for (ix, note) in notes {
+                f.set_note(ix, Some(note), cx);
+            }
+            if let Some(ix) = strict {
+                f.set_note(ix, Some(tmsg::STRICT_HELP.get().to_string()), cx);
+            }
+            if let Some(ix) = plain {
+                f.set_warning(ix, Some(tmsg::PLAIN_WARNING.get().to_string()), cx);
+            }
+            show(f, cx);
+            f.set_on_edit(std::rc::Rc::new(move |_, _window, cx| {
+                if let Some(form) = weak.upgrade() {
+                    form.update(cx, |f, cx| show(f, cx));
+                }
+            }));
+        });
         self.int_form = Some(form);
         cx.notify();
     }

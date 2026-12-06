@@ -14,25 +14,32 @@
 //! The Script rule's editor (live check, test on selection, the AI that writes one) is `script.rs` and
 //! `script_ai.rs`.
 //!
-//! The purge screen is `purge.rs`, the host's branch-protection how-to `howto.rs`.
+//! The purge screen is `purge.rs`, the host's branch-protection how-to `howto.rs`, the Commits tab's blob diff
+//! drill-in `drill.rs`, extracting a folder into a new repository (its question and folder) `paths.rs`.
 //!
-//! What stayed in the terminal UI: the push screen and the script file load and save.
+//! The result's push list (push with leases, the note for collaborators, the commit map) is `push.rs`.
+//!
+//! What stayed in the terminal UI: the script file load and save.
 
 #[cfg(feature = "ai")]
 mod ai_rules;
 mod analysis;
 mod detail;
+pub mod drill;
 mod howto;
 mod menus;
+pub mod paths;
 mod preview_text;
 mod purge;
-mod question;
+pub mod push;
+pub mod question;
 mod render;
 mod render_analysis;
 pub mod scope;
 mod script;
 #[cfg(feature = "ai")]
 mod script_ai;
+pub mod tools;
 
 use std::time::Instant;
 
@@ -85,6 +92,8 @@ const SAMPLE_MAX: usize = 20;
 pub enum RewriteEvent {
     Close,
     Say(String),
+    /// The repository an extraction made: it opens in a tab.
+    OpenRepo(std::path::PathBuf),
 }
 
 /// What the daemon is doing for this workbench.
@@ -156,10 +165,15 @@ pub struct Rows {
     /// Rows matching the filter in the whole plan (as the daemon counted).
     pub total: usize,
     pub loaded: Vec<CommitChange>,
+    /// The row under the cursor (the terminal UI's `RowsState::cursor`).
+    pub cursor: usize,
     pending: bool,
     /// A page came back for this filter: `total` is the daemon's count, not the plan's guess.
     answered: bool,
 }
+
+/// How close to the end of the loaded rows the cursor asks for the next page (the terminal UI's `LOOKAHEAD`).
+const LOOKAHEAD: usize = 40;
 
 /// The filters of the Commits tab, in menu order (the terminal UI's `ROW_FILTERS`,
 /// `crates/gitpoulpi-tui/src/rewrite_view/popup.rs`).
@@ -224,6 +238,12 @@ pub struct RewriteView {
     script: script::ScriptState,
     /// The purge screen, in place of the body while it is open.
     purge: Option<PurgeScreen>,
+    /// The blob diff drill-in of the Commits tab, when open.
+    drill: Option<drill::Drill>,
+    /// The extract question's answer and where the new repository goes.
+    paths: paths::PathsState,
+    /// The result's push list, once an apply finished.
+    push: push::PushPanel,
     /// The host's branch protection and its how-to.
     host: HostState,
     /// Follows the cursor of the list of an analysis tab.
@@ -308,6 +328,9 @@ impl RewriteView {
             refused: false,
             script: Default::default(),
             purge: None,
+            drill: None,
+            paths: paths::PathsState::default(),
+            push: push::PushPanel::default(),
             host: HostState::default(),
             list_scroll: gpui_kit::ScrollHandle::new(),
             pumping: false,
@@ -587,6 +610,11 @@ impl RewriteView {
             self.touch();
         }
         if self.script_ref().is_some() {
+            // Only text typed into the script is vouched for: a template a language choice put there is
+            // not (the terminal UI's `note_authored`, called by the editor's keys alone).
+            if id == Some(FieldId::ScriptText) {
+                self.note_authored();
+            }
             self.script_edited(cx);
         }
         // A choice may add or remove fields: the widgets follow; a text keeps its own.
@@ -719,7 +747,7 @@ impl RewriteView {
                     this.tools = Some(tools);
                     if fresh {
                         let text = match this.missing_tool_for_run() {
-                            Some(name) => t::needs_tool(name),
+                            Some(line) => line,
                             None => msg::desktop::HISTORY_TOOLS_OK.get().to_string(),
                         };
                         this.notice = Some(Notice { text, error: false });
@@ -736,18 +764,29 @@ impl RewriteView {
         self.request_tools(true, cx);
     }
 
-    /// The first tool an enabled rule needs that the machine lacks.
-    fn missing_tool_for_run(&self) -> Option<String> {
-        let tools = self.tools.as_ref()?;
+    /// The tools the whole run (its rules and its signature choice) needs that the machine lacks (the
+    /// terminal UI's `missing_tools_for_run`).
+    pub fn missing_tools_for_run(&self) -> Vec<tools::MissingTool> {
+        let format = self
+            .tools
+            .as_ref()
+            .map(|t| t.signing_format)
+            .unwrap_or_default();
+        tools::missing_for_recipe(self.tools.as_ref(), &self.request_recipe(), format)
+    }
+
+    /// The tools rule `index` needs that the machine lacks: the rule is greyed and says so.
+    pub fn missing_tools(&self, index: usize) -> Vec<tools::MissingTool> {
         self.recipe
             .rules
-            .iter()
-            .filter(|r| r.enabled)
-            .find_map(|r| {
-                rules_model::rule_tools_unmet(r, tools)
-                    .first()
-                    .map(|t| format!("{t:?}"))
-            })
+            .get(index)
+            .map(|r| tools::missing_for_rule(self.tools.as_ref(), r))
+            .unwrap_or_default()
+    }
+
+    /// The first tool the run needs that the machine lacks, as the terminal UI's line.
+    fn missing_tool_for_run(&self) -> Option<String> {
+        self.missing_tools_for_run().first().map(|m| m.line())
     }
 
     // ---- preview ---------------------------------------------------------------------------------------
@@ -760,6 +799,16 @@ impl RewriteView {
         }
         // What the host protects counts as protected names (only once it was asked).
         recipe.scope_options.host_protection = self.host().filter(|h| h.asked).cloned();
+        if let Some(mode) = self.paths.mode {
+            for rule in &mut recipe.rules {
+                if let RuleKind::MovePaths(
+                    gitpoulpi_core::domain::rewrite::PathMove::ExtractSubdir { mode: m, .. },
+                ) = &mut rule.kind
+                {
+                    m.get_or_insert(mode);
+                }
+            }
+        }
         recipe
     }
 
@@ -771,13 +820,14 @@ impl RewriteView {
         self.notice = None;
         match self.validation() {
             Validation::Invalid { text, .. } => return self.say(text, true, cx),
-            Validation::NeedsExtractMode => {
-                return self.say(msg::desktop::HISTORY_EXTRACT_NOT_HERE.get(), true, cx)
+            // How to extract is asked first (the terminal UI's `preview`).
+            Validation::NeedsExtractMode if self.paths.mode.is_none() => {
+                return self.open_question(question::Question::ExtractMode { cursor: 0 }, cx)
             }
-            Validation::Ok => {}
+            Validation::Ok | Validation::NeedsExtractMode => {}
         }
-        if let Some(name) = self.missing_tool_for_run() {
-            return self.say(t::needs_tool(name), true, cx);
+        if let Some(line) = self.missing_tool_for_run() {
+            return self.say(line, true, cx);
         }
         self.generation += 1;
         let generation = self.generation;
@@ -849,6 +899,14 @@ impl RewriteView {
             {
                 self.secrets.stale = true;
                 self.say(crate::daemon::host::failure_text(error), true, cx);
+            }
+            Some(TypedError::RewriteRefused(RewriteRefusal::ExtractModeNeeded, _)) => {
+                self.open_question(question::Question::ExtractMode { cursor: 0 }, cx)
+            }
+            // A script nobody trusted yet: asked, then the preview runs again (the terminal UI's
+            // `classify_error`).
+            Some(TypedError::RewriteRefused(RewriteRefusal::ScriptNotTrusted, hash)) => {
+                self.ask_trust(hash, question::AfterTrust::Preview, cx)
             }
             Some(TypedError::NeedsConfirmation(prompt)) => {
                 self.open_question(question::Question::ConfirmPushed { prompt }, cx)
@@ -927,6 +985,42 @@ impl RewriteView {
         .detach();
     }
 
+    /// Moves the Commits tab's cursor by `delta` rows (the terminal UI's `move_preview_cursor`); the next
+    /// page is asked for when the cursor nears the end of what is loaded.
+    pub fn move_commit_cursor(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let last = self
+            .rows
+            .total
+            .max(self.rows.loaded.len())
+            .saturating_sub(1);
+        self.rows.cursor = (self.rows.cursor as isize + delta).clamp(0, last as isize) as usize;
+        if self.rows.cursor + LOOKAHEAD >= self.rows.loaded.len() {
+            self.want_rows(cx);
+        }
+        self.list_scroll.scroll_to_item(self.rows.cursor);
+        cx.notify();
+    }
+
+    /// A press on row `index` of the Commits tab: the keys go to the preview, the cursor to that row.
+    pub fn click_commit_row(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.preview_focus = true;
+        self.rows.cursor = index;
+        cx.notify();
+    }
+
+    /// A key of the Commits tab's list; `true` when it was used.
+    fn commit_key(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
+        match key {
+            "up" | "k" => self.move_commit_cursor(-1, cx),
+            "down" | "j" => self.move_commit_cursor(1, cx),
+            "pageup" => self.move_commit_cursor(-10, cx),
+            "pagedown" => self.move_commit_cursor(10, cx),
+            "enter" => self.open_drill(self.rows.cursor, cx),
+            _ => return false,
+        }
+        true
+    }
+
     /// "Load more" of the Commits tab.
     pub fn more_rows(&mut self, cx: &mut Context<Self>) {
         self.want_rows(cx);
@@ -968,7 +1062,7 @@ impl RewriteView {
             run: plan.run.clone(),
             digest: plan.digest.clone(),
             confirmed,
-            target: None,
+            target: self.extract_target(),
         };
         self.run = Run::Applying {
             since: Instant::now(),
@@ -987,7 +1081,10 @@ impl RewriteView {
                 this.run = Run::Idle;
                 match answer {
                     Ok(outcome) => this.finish_apply(outcome, cx),
-                    Err(error) => this.on_error(&error, cx),
+                    Err(error) => {
+                        this.paths_apply_failed();
+                        this.on_error(&error, cx)
+                    }
                 }
                 cx.notify();
             });
@@ -998,7 +1095,12 @@ impl RewriteView {
 
     fn finish_apply(&mut self, outcome: RewriteOutcome, cx: &mut Context<Self>) {
         self.backend.with_link(|l| l.request_refresh());
-        cx.emit(RewriteEvent::Say(t::done_summary(outcome.commits_changed)));
+        let lfs = self.plan.as_ref().is_some_and(|p| p.counts.lfs_run);
+        self.push = push::PushPanel::of(&outcome, lfs);
+        self.paths_applied(cx);
+        cx.emit(RewriteEvent::Say(
+            self.result_headline(outcome.commits_changed),
+        ));
         self.run = Run::Done(outcome);
         self.plan_state = PlanState::None;
         self.signatures = None;
@@ -1149,7 +1251,11 @@ impl RewriteView {
         cx: &mut Context<Self>,
     ) -> bool {
         if self.question_open() {
-            self.question_key(key, cx);
+            self.question_key(key, window, cx);
+            return true;
+        }
+        if self.drill.is_some() {
+            self.drill_key(key, cx);
             return true;
         }
         if self.purge_open() && self.purge_key(key, cx) {
@@ -1215,6 +1321,12 @@ impl RewriteView {
         if self.preview_focused() && self.list_key(key, window, cx) {
             return true;
         }
+        if self.result_key(key, window, cx) {
+            return true;
+        }
+        if self.keys_in_preview() && self.tab == Tab::Commits && self.commit_key(key, cx) {
+            return true;
+        }
         match key {
             "up" => self.move_cursor(-1, window, cx),
             "down" => self.move_cursor(1, window, cx),
@@ -1277,6 +1389,29 @@ impl RewriteView {
             .iter()
             .map(|f| f.title().to_string())
             .collect()
+    }
+
+    /// The daemon's last answer about the tools (tests).
+    pub fn tools(&self) -> Option<&RewriteTools> {
+        self.tools.as_ref()
+    }
+
+    /// Puts `tools` in place of the daemon's answer, as if the machine had them (tests).
+    pub fn set_tools(&mut self, tools: RewriteTools, cx: &mut Context<Self>) {
+        self.tools = Some(tools);
+        cx.notify();
+    }
+
+    /// The text of the detail field labelled `label`, `None` when it is not a text field (tests).
+    pub fn field_text(&self, label: &str) -> Option<String> {
+        self.detail
+            .fields
+            .iter()
+            .find(|f| f.title() == label)
+            .and_then(|f| match &f.value {
+                FieldValue::Text(text) => Some(text.clone()),
+                _ => None,
+            })
     }
 
     /// Types `text` into the detail field whose label is `label` (tests).

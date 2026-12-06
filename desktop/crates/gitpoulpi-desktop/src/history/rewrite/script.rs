@@ -278,13 +278,77 @@ impl RewriteView {
                 }
                 this.script.test = match answer {
                     Ok(rows) => TestState::Done { rows, count },
-                    Err(error) => TestState::Failed(crate::daemon::host::failure_text(&error)),
+                    Err(error) => match error.typed() {
+                        Some(gitpoulpi_core::TypedError::RewriteRefused(
+                            gitpoulpi_core::domain::rewrite::RewriteRefusal::ScriptNotTrusted,
+                            hash,
+                        )) => {
+                            this.ask_trust(hash, super::question::AfterTrust::Test, cx);
+                            TestState::Idle
+                        }
+                        _ => TestState::Failed(crate::daemon::host::failure_text(&error)),
+                    },
                 };
                 cx.notify();
             });
         })
         .detach();
         cx.notify();
+    }
+
+    /// The daemon refused a script nobody trusted: asks. No answer is preselected.
+    pub(super) fn ask_trust(
+        &mut self,
+        hash: String,
+        then: super::question::AfterTrust,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_question(
+            super::question::Question::TrustScript {
+                hash,
+                then,
+                cursor: None,
+            },
+            cx,
+        );
+    }
+
+    /// "Trust it": the daemon keeps the hash for this repository, then the refused action runs again (the
+    /// terminal UI's `trust_script`).
+    pub(super) fn trust_script(
+        &mut self,
+        hash: String,
+        then: super::question::AfterTrust,
+        cx: &mut Context<Self>,
+    ) {
+        let fut = self.backend.call_typed::<serde_json::Value>(
+            OperationKind::RewriteTrustScript,
+            serde_json::to_value(gitpoulpi_ipc::rewrite::TrustArgs {
+                hash,
+                label: "workbench".to_string(),
+            })
+            .unwrap_or_default(),
+        );
+        cx.spawn(async move |this, cx| {
+            let answer = fut.await;
+            let _ = this.update(cx, |this, cx| {
+                match answer {
+                    Ok(_) => {
+                        // The check line was about an untrusted script.
+                        this.script.answer = None;
+                        this.script.asked = None;
+                        this.schedule_check(cx);
+                        match then {
+                            super::question::AfterTrust::Preview => this.preview(cx),
+                            super::question::AfterTrust::Test => this.start_script_test(cx),
+                        }
+                    }
+                    Err(error) => this.say(crate::daemon::host::failure_text(&error), true, cx),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Cancel: the answer is forgotten when it comes.
@@ -304,7 +368,6 @@ impl RewriteView {
         ) {
             self.script.test = TestState::Idle;
         }
-        self.note_authored();
         self.schedule_check(cx);
     }
 

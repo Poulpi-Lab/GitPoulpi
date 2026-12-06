@@ -13,10 +13,10 @@ use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _,
+    StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-pub use gitpoulpi_link::rewrite_model::Question;
+pub use gitpoulpi_link::rewrite_model::{AfterTrust, Question};
 
 use super::preview_text::time_text;
 use super::RewriteView;
@@ -68,6 +68,10 @@ fn signing_hint(tool: Tool) -> Option<M> {
 impl RewriteView {
     pub fn question_open(&self) -> bool {
         self.question.is_some()
+    }
+
+    pub fn question(&self) -> Option<&Question> {
+        self.question.as_ref()
     }
 
     /// Opens `question` (the run waits on it).
@@ -135,8 +139,26 @@ impl RewriteView {
                 options: vec![t::Q_PUSHED_YES, t::Q_PUSHED_NO],
                 cursor: Some(0),
             },
-            // Not asked by this window (the run's error line says it instead).
-            Question::ExtractMode { .. } | Question::TrustScript { .. } => return None,
+            Question::ExtractMode { cursor } => QuestionView {
+                title: t::Q_EXTRACT_TITLE,
+                prompt: super::paths::extract_prompt(*cursor),
+                options: super::paths::EXTRACT_CHOICES
+                    .iter()
+                    .map(|(_, m)| *m)
+                    .collect(),
+                cursor: Some(*cursor),
+            },
+            // No answer is preselected: Enter picks nothing until a row is moved to or a digit pressed.
+            Question::TrustScript { hash, cursor, .. } => QuestionView {
+                title: t::Q_TRUST_TITLE,
+                prompt: format!(
+                    "{}  (sha256 {})",
+                    t::Q_TRUST_PROMPT.get(),
+                    hash.get(..12).unwrap_or(hash)
+                ),
+                options: vec![t::Q_TRUST_YES, t::Q_TRUST_NO],
+                cursor: *cursor,
+            },
         })
     }
 
@@ -145,7 +167,7 @@ impl RewriteView {
     }
 
     /// Answers the open question with its `choice`-th option (the terminal UI's `answer`).
-    pub fn answer_question(&mut self, choice: usize, cx: &mut Context<Self>) {
+    pub fn answer_question(&mut self, choice: usize, window: &mut Window, cx: &mut Context<Self>) {
         if matches!(self.question, Some(Question::Signatures { .. }))
             && choice == SIGNATURE_CHOICES.len()
         {
@@ -158,7 +180,15 @@ impl RewriteView {
                     self.preview(cx);
                 }
             }
+            Some(Question::ExtractMode { .. }) => {
+                if let Some((mode, _)) = super::paths::EXTRACT_CHOICES.get(choice) {
+                    self.choose_extract_mode(*mode, window, cx);
+                }
+            }
             Some(Question::ConfirmPushed { .. }) if choice == 0 => self.send_apply(true, cx),
+            Some(Question::TrustScript { hash, then, .. }) if choice == 0 => {
+                self.trust_script(hash, then, cx)
+            }
             _ => {}
         }
         cx.notify();
@@ -198,30 +228,49 @@ impl RewriteView {
     }
 
     /// A key while the question is open; it takes every key (the terminal UI's `on_question_key`).
-    pub(super) fn question_key(&mut self, key: &str, cx: &mut Context<Self>) {
+    pub(super) fn question_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
         let n = self.question_len();
+        let up = matches!(key, "up" | "k");
+        let step = |cursor: usize| {
+            if up {
+                cursor.saturating_sub(1)
+            } else {
+                (cursor + 1).min(n.saturating_sub(1))
+            }
+        };
         match key {
             "escape" => return self.dismiss_question(cx),
-            "up" | "k" | "down" | "j" => {
-                if let Some(Question::Signatures { cursor, .. }) = &mut self.question {
-                    *cursor = if matches!(key, "up" | "k") {
-                        cursor.saturating_sub(1)
-                    } else {
-                        (*cursor + 1).min(n.saturating_sub(1))
-                    };
+            "up" | "k" | "down" | "j" => match &mut self.question {
+                Some(Question::Signatures { cursor, .. } | Question::ExtractMode { cursor }) => {
+                    *cursor = step(*cursor)
                 }
-            }
+                // Nothing highlighted yet: the first move lands on the first row (or the last, going up).
+                Some(Question::TrustScript { cursor, .. }) => {
+                    *cursor = Some(match cursor {
+                        Some(c) => step(*c),
+                        None if up => n.saturating_sub(1),
+                        None => 0,
+                    })
+                }
+                _ => {}
+            },
             "enter" => {
                 let at = match &self.question {
-                    Some(Question::Signatures { cursor, .. }) => *cursor,
+                    Some(
+                        Question::Signatures { cursor, .. } | Question::ExtractMode { cursor },
+                    ) => *cursor,
+                    Some(Question::TrustScript { cursor, .. }) => match cursor {
+                        Some(c) => *c,
+                        None => return,
+                    },
                     _ => 0,
                 };
-                return self.answer_question(at, cx);
+                return self.answer_question(at, window, cx);
             }
             d if d.len() == 1 && ("1"..="9").contains(&d) => {
                 let at = d.as_bytes()[0] as usize - b'1' as usize;
                 if at < n {
-                    return self.answer_question(at, cx);
+                    return self.answer_question(at, window, cx);
                 }
             }
             _ => {}
@@ -246,7 +295,9 @@ impl RewriteView {
                 .hover(move |d| d.bg(hover))
                 .when(q.cursor == Some(i), move |d| d.bg(sel))
                 .child(format!("{}  {}", i + 1, option.get()))
-                .on_click(cx.listener(move |this, _, _, cx| this.answer_question(i, cx)))
+                .on_click(
+                    cx.listener(move |this, _, window, cx| this.answer_question(i, window, cx)),
+                )
         });
         let panel = v_flex()
             .id("rewrite-question")

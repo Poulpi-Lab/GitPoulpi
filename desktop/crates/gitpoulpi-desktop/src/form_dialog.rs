@@ -421,6 +421,10 @@ pub struct FormView {
     preview: Option<Preview>,
     /// A muted note under the `n`th field (an example, what an empty entry means).
     notes: Vec<(usize, String)>,
+    /// A warning under the `n`th field, in the danger colour (the plain http box's).
+    warnings: Vec<(usize, String)>,
+    /// Fields not drawn now (the plain http box while the address is not an http:// one).
+    hidden: Vec<usize>,
     /// The "Write with AI" help of a description (made when the form is opened over one).
     #[cfg(feature = "ai")]
     write: Option<ai::FormAi>,
@@ -698,6 +702,8 @@ impl FormView {
             esc_closes: false,
             preview: None,
             notes: Vec::new(),
+            warnings: Vec::new(),
+            hidden: Vec::new(),
             #[cfg(feature = "ai")]
             write: None,
             md: None,
@@ -842,6 +848,38 @@ impl FormView {
             self.notes.push((ix, note));
         }
         cx.notify();
+    }
+
+    /// Replaces the warning under field `ix`, drawn in the danger colour (`None` removes it).
+    pub fn set_warning(&mut self, ix: usize, warning: Option<String>, cx: &mut Context<Self>) {
+        self.warnings.retain(|(at, _)| *at != ix);
+        if let Some(warning) = warning {
+            self.warnings.push((ix, warning));
+        }
+        cx.notify();
+    }
+
+    /// Hides field `ix` (or shows it again). A hidden check box is cleared: what is not shown is not
+    /// chosen.
+    pub fn set_hidden(&mut self, ix: usize, hidden: bool, cx: &mut Context<Self>) {
+        let was = self.hidden.contains(&ix);
+        if hidden == was {
+            return;
+        }
+        if hidden {
+            self.hidden.push(ix);
+            if let Some(Field::Check { .. }) = self.spec.fields.get(ix) {
+                self.checks[ix] = false;
+            }
+        } else {
+            self.hidden.retain(|at| *at != ix);
+        }
+        cx.notify();
+    }
+
+    /// Whether field `ix` is drawn (tests).
+    pub fn field_shown(&self, ix: usize) -> bool {
+        !self.hidden.contains(&ix)
     }
 
     /// Gives the keyboard to the text box of field `ix`.
@@ -1720,6 +1758,9 @@ impl Render for FormView {
             }
         };
         for (ix, field) in self.spec.fields.iter().enumerate() {
+            if self.hidden.contains(&ix) {
+                continue;
+            }
             if self
                 .hidden_box
                 .as_ref()
@@ -1818,6 +1859,7 @@ impl Render for FormView {
                                 .children(notes.into_iter().enumerate().map(|(n, note)| {
                                     div()
                                         .id(("form-note", ix * 8 + n))
+                                        .debug_selector(move || format!("form-note-{ix}-{n}"))
                                         .text_xs()
                                         .text_color(skin.muted)
                                         .child(note)
@@ -1825,7 +1867,7 @@ impl Render for FormView {
                         );
                     }
                 }
-                Field::Combo { label, custom, .. } => {
+                Field::Combo { label, .. } => {
                     let Slot::Line(input) = &self.inputs[ix] else {
                         continue;
                     };
@@ -1835,6 +1877,9 @@ impl Render for FormView {
                     let listed = state
                         .map(|c| c.listed(&self.inputs[ix].value(cx)))
                         .unwrap_or_default();
+                    // Only a combo that takes a typed value has the clear mark: emptying a closed list
+                    // leaves no answer, and the terminal UI's dropdowns have none.
+                    let typed = state.is_some_and(|c| c.custom);
                     let from = hi.saturating_sub(COMBO_ROWS - 1);
                     let mut list = v_flex()
                         .id(("form-combo-list", ix))
@@ -1888,9 +1933,9 @@ impl Render for FormView {
                                             .flex_1()
                                             .min_w_0()
                                             .key_context("GpCombo")
-                                            // A pick-only combo has nothing to clear, as the terminal
-                                            // UI's: the cross is for one that takes typed text.
-                                            .child(Input::new(input).cleanable(*custom).suffix({
+                                            // Only a typed value has a cross to clear, as the terminal
+                                            // UI's: a picked choice has nothing to clear.
+                                            .child(Input::new(input).cleanable(typed).suffix({
                                                 // The terminal UI's `▾`: a click opens the list.
                                                 let me = me.clone();
                                                 div()
@@ -1923,6 +1968,7 @@ impl Render for FormView {
                                     .map(|(n, (_, note))| {
                                         div()
                                             .id(("form-note", ix * 8 + n))
+                                            .debug_selector(move || format!("form-note-{ix}-{n}"))
                                             .text_xs()
                                             .text_color(skin.muted)
                                             .child(SharedString::from(note.clone()))
@@ -1992,6 +2038,30 @@ impl Render for FormView {
                             )
                             .nav_spot(),
                     );
+                    // Its help, indented under the box, and its warning in the danger colour (the
+                    // terminal UI's lines under the trust switches).
+                    let lines = self
+                        .notes
+                        .iter()
+                        .filter(|(at, _)| *at == ix)
+                        .map(|(_, n)| (n.clone(), skin.muted))
+                        .chain(
+                            self.warnings
+                                .iter()
+                                .filter(|(at, _)| *at == ix)
+                                .map(|(_, n)| (n.clone(), skin.danger)),
+                        );
+                    for (n, (text, color)) in lines.enumerate() {
+                        body = body.child(
+                            div()
+                                .id(("form-check-note", ix * 8 + n))
+                                .debug_selector(move || format!("form-check-note-{ix}-{n}"))
+                                .pl(zpx(24.0))
+                                .text_xs()
+                                .text_color(color)
+                                .child(SharedString::from(text)),
+                        );
+                    }
                 }
             }
         }

@@ -96,3 +96,33 @@ fn the_leader_keys_act_with_a_log_commit_selected(cx: &mut gpui_kit::TestAppCont
         "Ctrl+G r acts on the Refs selection"
     );
 }
+
+/// A clean tree has no working-changes row to show: `Ctrl+G c` and `Ctrl+G Enter` with a commit selected
+/// answer that nothing is staged, as the terminal UI's composer (always there) does, not a request to
+/// select a file.
+///
+/// Falsified: with `commit_now` saying `SELECT_FILE_STATUS_OR_COMMIT` again off the working changes, the
+/// notice is the file request.
+#[gpui_kit::test]
+fn the_commit_keys_on_a_clean_tree_say_nothing_is_staged(cx: &mut gpui_kit::TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "one\n", "add a")
+        .unwrap()
+        .build();
+    let (window, ws) = open_log(cx, &repo, 2);
+    let head = oid_of_head(&repo);
+    for key in ["ctrl-g c", "ctrl-g enter"] {
+        select(cx, &ws, head);
+        press(cx, window, key);
+        assert_eq!(
+            notice(cx, &ws),
+            msg::composer::NEED_STAGED.get(),
+            "{key} on a clean tree"
+        );
+    }
+}

@@ -288,6 +288,12 @@ fn shift_y_copies_the_selected_commits_as_a_mermaid_git_graph(cx: &mut TestAppCo
     );
     assert_eq!(v.text(1), "refs");
     assert_eq!(v.text(2), "lr");
+    // Copy comes first, as the terminal UI draws it.
+    let (copy, close) = (
+        centre(cx, window, "form-submit"),
+        centre(cx, window, "form-cancel"),
+    );
+    assert!(copy.x < close.x, "Copy left of Close: {copy:?} {close:?}");
     let before = preview_of(cx);
     assert!(before.contains("gitGraph"), "{before}");
     assert!(!before.contains("```mermaid"), "{before}");

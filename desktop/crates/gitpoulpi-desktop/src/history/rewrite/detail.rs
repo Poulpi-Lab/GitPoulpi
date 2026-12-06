@@ -132,6 +132,37 @@ impl RewriteView {
                 )
                 .into_any_element();
         }
+        // A tool the rule needs is missing: the line with its install hint, "Check again" at the right
+        // (the terminal UI's `paint_detail` first row).
+        if let Some(missing) = self.missing_tools(self.cursor()).first() {
+            pane = pane.child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(
+                        div()
+                            .id("rewrite-tool-missing")
+                            .debug_selector(|| "rewrite-tool-missing".into())
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_sm()
+                            .text_color(skin.warning)
+                            .child(missing.line()),
+                    )
+                    .child(
+                        super::render::button(
+                            skin,
+                            "rewrite-check-tools",
+                            gitpoulpi_i18n::msg::rewrite_view::CHECK_AGAIN.get(),
+                            false,
+                        )
+                        .debug_selector(|| "rewrite-check-tools".into())
+                        .flex_none()
+                        .on_click(cx.listener(|this, _, _, cx| this.check_tools(cx))),
+                    ),
+            );
+        }
         // The terminal UI's rule editor: one row per field, its label at the left (in the danger colour while
         // the field holds an error) and its value at the right; a choice of more than two values is a
         // dropdown. The hint stands in an empty text field, right of a choice; a check box has no room for
@@ -219,7 +250,13 @@ impl RewriteView {
                     .items_center()
                     .min_h(zpx(26.0))
                     .child(label)
-                    .child(div().flex_1().min_w_0().child(value)),
+                    .child(
+                        div()
+                            .debug_selector(move || format!("rewrite-field-value-{at}"))
+                            .flex_1()
+                            .min_w_0()
+                            .child(value),
+                    ),
             );
             if let Some(why) = &field.error {
                 block = block.child(

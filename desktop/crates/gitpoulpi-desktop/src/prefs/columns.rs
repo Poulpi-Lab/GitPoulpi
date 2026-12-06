@@ -110,11 +110,15 @@ pub const MESSAGE_FLOOR: f32 = 8.0 * CELL;
 pub const MESSAGE_MIN: f32 = 16.0 * CELL;
 /// The Changes column's floor (the terminal UI's 6 cells).
 pub const CHANGES_FLOOR: f32 = 6.0 * CELL;
+/// A text cell's two `px_2` paddings at 100 % (`panels::log::cell_text::CELL_PAD_REMS` on both sides).
+pub const CELL_PADDING: f32 = 16.0;
 
 /// What Message is reserved in a pane `available` wide (the terminal UI's `message_reservation`: 45 %,
-/// between 8 and 16 cells).
+/// between 8 and 16 cells), less the padding the Author floor keeps ([`Col::floor`]): the floors and the
+/// reservation add up as the terminal UI's, so columns are given up at the same widths and the Graph keeps
+/// what it had.
 pub fn message_reservation(available: f32) -> f32 {
-    (available * 0.45).clamp(MESSAGE_FLOOR, MESSAGE_MIN)
+    ((available * 0.45).clamp(MESSAGE_FLOOR, MESSAGE_MIN) - CELL_PADDING).max(MESSAGE_FLOOR)
 }
 
 /// A column the automatic layout sizes: one of the five, or Changes (the Log's, fixed width).
@@ -145,13 +149,18 @@ const GROWTH_ORDER: [Slot; 6] = [
 ];
 
 impl Col {
-    /// The floor of the automatic layout: the terminal UI's `min_width` in cells.
+    /// The floor of the automatic layout: the terminal UI's `min_width` in cells. The Author column also
+    /// keeps its cell's padding ([`CELL_PADDING`]): a terminal cell has none, so its 4 cells show 4 letters
+    /// of the name ("Dana"), where 40 px less the padding showed only an ellipsis.
     pub const fn floor(self) -> f32 {
         let cells = match self {
             Col::Ref | Col::Date => 10.0,
             Col::Graph | Col::Author | Col::Sha => 4.0,
         };
-        cells * CELL
+        match self {
+            Col::Author => cells * CELL + CELL_PADDING,
+            _ => cells * CELL,
+        }
     }
 }
 
@@ -369,7 +378,7 @@ mod tests {
     #[test]
     fn a_narrow_pane_grows_sha_date_ref_graph_author_in_that_order_and_message_keeps_its_share() {
         let prefs = ColumnWidths::default();
-        // Floors 320 + Message's 160 = 480; of the 120 px left SHA takes 32, Date 32, Ref the last 56.
+        // Floors 336 + Message's 160 - 16 = 480; of the 120 px left SHA takes 32, Date 32, Ref the last 56.
         let l = resolve(&prefs, 600.0);
         assert_eq!(l.sha_w, prefs.sha_w);
         assert_eq!(l.date_w, prefs.date_w);
@@ -377,7 +386,7 @@ mod tests {
         assert_eq!(l.graph_w, Col::Graph.floor());
         assert_eq!(l.author_w, Col::Author.floor());
         assert!(
-            (l.message_w - MESSAGE_MIN).abs() < 0.01,
+            (l.message_w - (MESSAGE_MIN - CELL_PADDING)).abs() < 0.01,
             "message {}",
             l.message_w
         );

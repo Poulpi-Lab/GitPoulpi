@@ -1,6 +1,8 @@
-//! The choosers of the hosting sections: the state filter, the provider and the repository of each list,
-//! and the lists of requests and issues the palette offers (check out, open, conversation). Each is the
-//! shared searchable list dialog (`commands::picker`); choosing a row runs on the sections entity.
+//! The choosers of the hosting sections: the state filter, the provider and the repository of each list
+//! hang from their field (`combo_popup`, the repository's taking a typed value as the terminal UI's
+//! `allow_custom` combo), and the lists of requests and issues the palette offers (check out, open,
+//! conversation) are the shared searchable list dialog (`commands::picker`). Choosing a row runs on the
+//! sections entity.
 
 use std::rc::Rc;
 
@@ -30,56 +32,54 @@ fn row(label: String, shortcut: String, run: impl Fn(&mut Window, &mut App) + 's
     }
 }
 
-fn dim(label: String, why: String) -> PickRow {
-    PickRow {
-        label: label.into(),
-        shortcut: "".into(),
-        reason: Some(why.into()),
-        dim: true,
-        rule_above: false,
-        run: Rc::new(|_, _| {}),
-    }
-}
-
-/// The project list of the profile whose repository chooser is open, as the chooser sees it.
-#[derive(Clone, Default)]
-pub(super) struct RepoChoices {
-    pub(super) names: Vec<String>,
-    pub(super) loading: bool,
-    pub(super) failed: Option<String>,
-}
-
 /// What a chooser's rows do on the sections entity.
 type Choose = Rc<dyn Fn(&mut HostingSections, &str, &mut Context<HostingSections>)>;
 
-fn chooser(
-    me: &Entity<HostingSections>,
-    value: String,
-    choose: Choose,
-) -> impl Fn(&mut Window, &mut App) + 'static {
-    let me = me.downgrade();
-    move |_, cx| {
-        let (value, choose) = (value.clone(), choose.clone());
-        let _ = me.update(cx, |this, cx| choose(this, &value, cx));
-    }
-}
-
 impl HostingSections {
-    /// Copies the open chooser's project list from the state.
-    pub(super) fn sync_repo_choices(&self) {
-        let Some(profile) = self.repo_profile.as_deref() else {
+    /// The repository list's rows for `profile` and whether more are coming (the terminal UI's
+    /// `repo_options` and `loading`), the repository in force marked.
+    fn repo_rows(&self, profile: &str, current: &str) -> (Vec<ComboRow>, bool) {
+        match self.ui.projects_of(profile) {
+            Some(ProjectsState::Ready(list)) => (
+                list.iter()
+                    .map(|p| ComboRow::new(&p.full_name, &p.full_name, p.full_name == current))
+                    .collect(),
+                false,
+            ),
+            Some(ProjectsState::Failed(_)) => (Vec::new(), false),
+            _ => (Vec::new(), true),
+        }
+    }
+
+    /// The open repository list takes the project list that just landed.
+    pub(super) fn sync_repo_list(&mut self, cx: &mut Context<Self>) {
+        let Some(open) = &self.combo else {
             return;
         };
-        let mut cell = self.repo_choices.borrow_mut();
-        match self.ui.projects_of(profile) {
-            Some(ProjectsState::Ready(list)) => {
-                cell.names = list.iter().map(|p| p.full_name.clone()).collect();
-                cell.loading = false;
-                cell.failed = None;
-            }
-            Some(ProjectsState::Failed(why)) => cell.failed = Some(why.clone()),
-            _ => cell.loading = true,
+        let (list, field) = open.target;
+        if field != Field::Repo {
+            return;
         }
+        let Some((profile, current)) = self.repo_target(list) else {
+            return;
+        };
+        let (rows, loading) = self.repo_rows(&profile, &current);
+        let view = open.view.clone();
+        view.update(cx, |v, cx| v.set_rows(rows, loading, cx));
+    }
+
+    /// The profile and the repository the list `list` comes from.
+    fn repo_target(&self, list: HostingList) -> Option<(String, String)> {
+        self.ui
+            .snapshot()
+            .and_then(|s| {
+                if list == HostingList::Pulls {
+                    s.pulls_target.as_ref()
+                } else {
+                    s.issues_target.as_ref()
+                }
+            })
+            .map(|t| (t.profile.id.clone(), t.project.clone()))
     }
 
     fn me(&self, cx: &mut Context<Self>) -> Entity<Self> {
@@ -205,6 +205,21 @@ impl HostingSections {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.open_list(list, field, rows, false, choose, window, cx)
+    }
+
+    /// [`Self::open_combo`], the list taking a typed value when `custom` (the repository).
+    #[allow(clippy::too_many_arguments)]
+    fn open_list(
+        &mut self,
+        list: HostingList,
+        field: Field,
+        rows: Vec<ComboRow>,
+        custom: bool,
+        choose: Choose,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         use gpui_kit::{AppContext as _, Focusable as _};
         let at = self
             .fields
@@ -219,7 +234,14 @@ impl HostingSections {
                 gpui_kit::Bounds::new(origin, gpui_kit::size(zpx(220.0), zpx(24.0)))
             });
         let back_to = window.focused(cx);
-        let view = cx.new(|cx| ComboPopup::new(rows, at, "hosting-combo", cx));
+        let view = cx.new(|cx| {
+            let popup = ComboPopup::new(rows, at, "hosting-combo", cx);
+            if custom {
+                popup.with_custom()
+            } else {
+                popup
+            }
+        });
         let sub = cx.subscribe_in(
             &view,
             window,
@@ -311,20 +333,11 @@ impl HostingSections {
 
     // -- the repository ---------------------------------------------------------------------------------
 
+    /// The repository list under its field: the profile's projects (loading until they land), the one in
+    /// force marked, and a typed path no row holds taken as typed (the terminal UI's custom combo).
     pub fn pick_repo(&mut self, list: HostingList, window: &mut Window, cx: &mut Context<Self>) {
         let pulls = list == HostingList::Pulls;
-        let target = self
-            .ui
-            .snapshot()
-            .and_then(|s| {
-                if pulls {
-                    s.pulls_target.as_ref()
-                } else {
-                    s.issues_target.as_ref()
-                }
-            })
-            .map(|t| (t.profile.id.clone(), t.project.clone()));
-        let Some((profile, current)) = target else {
+        let Some((profile, current)) = self.repo_target(list) else {
             let why = if pulls {
                 msg::hosting_ui::WHY_PULLS_PICK_PROVIDER.get()
             } else {
@@ -333,76 +346,29 @@ impl HostingSections {
             return self.say(why.to_string(), cx);
         };
         self.ui.ensure_projects(&profile);
-        let me = self.me(cx);
         let choose: Choose = Rc::new(move |this, value, cx| {
-            let profile_id = this
-                .ui
-                .snapshot()
-                .and_then(|s| {
-                    if pulls {
-                        s.pulls_target.as_ref()
-                    } else {
-                        s.issues_target.as_ref()
-                    }
-                })
-                .map(|t| t.profile.id.clone());
-            if let Some(profile_id) = profile_id {
-                let said = if pulls {
-                    this.ui.set_pulls_source(&profile_id, value.to_string());
-                    msg::hosting_ui::pulls_come_from(value)
-                } else {
-                    this.ui.set_issues_source(&profile_id, value.to_string());
-                    msg::hosting_ui::issues_come_from(value)
-                };
-                this.say(said, cx);
-                this.kick(cx);
-            }
-        });
-        // The chooser reads the project list from a shared cell the sections keep up to date: the
-        // sections entity is being updated while the chooser is built, so it cannot be read from here.
-        let hosting = me.clone();
-        let cell = self.repo_choices.clone();
-        *cell.borrow_mut() = RepoChoices::default();
-        self.repo_profile = Some(profile.clone());
-        self.sync_repo_choices();
-        let provider: Provider = Rc::new(move |q, _| {
-            let choices = cell.borrow().clone();
-            let mut rows = if let Some(why) = choices.failed {
-                vec![dim(msg::hosting_ui::SELECT.get().to_string(), why)]
-            } else if choices.loading {
-                vec![dim(
-                    msg::pull_request::LOADING.get().to_string(),
-                    String::new(),
-                )]
-            } else {
-                choices
-                    .names
-                    .iter()
-                    .map(|name| {
-                        let mark = if *name == current { "\u{2713}" } else { "" };
-                        row(
-                            name.clone(),
-                            mark.to_string(),
-                            chooser(&hosting, name.clone(), choose.clone()),
-                        )
-                    })
-                    .collect::<Vec<_>>()
+            let Some((profile_id, _)) = this.repo_target(list) else {
+                return;
             };
-            rows = filtered(rows, q);
-            // A repository the list does not hold (a path typed in) is taken as typed.
-            let typed = q.trim();
-            if !typed.is_empty() && !rows.iter().any(|r| r.label.as_ref() == typed) {
-                rows.push(row(
-                    typed.to_string(),
-                    String::new(),
-                    chooser(&hosting, typed.to_string(), choose.clone()),
-                ));
-            }
-            rows
+            let said = if pulls {
+                this.ui.set_pulls_source(&profile_id, value.to_string());
+                msg::hosting_ui::pulls_come_from(value)
+            } else {
+                this.ui.set_issues_source(&profile_id, value.to_string());
+                msg::hosting_ui::issues_come_from(value)
+            };
+            this.say(said, cx);
+            this.kick(cx);
         });
-        let title = msg::hosting_ui::SELECT_REPOSITORY.get();
-        let picker = picker::open(window, cx, simple_texts(title, title), provider);
-        self.repo_picker = Some(picker.downgrade());
+        let (rows, loading) = self.repo_rows(&profile, &current);
+        self.open_list(list, Field::Repo, rows, true, choose, window, cx);
+        if let Some(open) = &self.combo {
+            let view = open.view.clone();
+            view.update(cx, |v, cx| {
+                let rows = v.rows().to_vec();
+                v.set_rows(rows, loading, cx)
+            });
+        }
     }
 
     // -- the requests and issues of a list ------------------------------------------------------------

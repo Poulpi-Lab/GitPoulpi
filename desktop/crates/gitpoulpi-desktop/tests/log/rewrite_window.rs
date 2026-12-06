@@ -339,6 +339,11 @@ fn bounds_of(
 }
 
 fn click_on(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &'static str) {
+    press_on(cx, window, sel, 1);
+}
+
+/// The `count`th press of a run on `sel` (2 = the second press of a double click).
+fn press_on(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &'static str, count: usize) {
     let at = bounds_of(cx, window, sel)
         .unwrap_or_else(|| panic!("{sel} is drawn"))
         .center();
@@ -349,16 +354,76 @@ fn click_on(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &'static str)
         position: at,
         modifiers: m,
         button: gpui_kit::MouseButton::Left,
-        click_count: 1,
+        click_count: count,
         first_mouse: false,
     });
     v.simulate_event(gpui_kit::MouseUpEvent {
         position: at,
         modifiers: m,
         button: gpui_kit::MouseButton::Left,
-        click_count: 1,
+        click_count: count,
     });
     cx.run_until_parked();
+}
+
+/// A double press on a Commits tab row opens the drill-in as in the terminal UI: the files the content rule
+/// changed in that commit and the diff of the first; Esc closes it, Enter on a row opens it again.
+#[gpui_kit::test]
+fn a_double_press_on_a_commit_opens_its_file_diffs(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "palette.rewrite_rule_content_replace");
+    type_into(cx, window, &ws, t::F_FIND.get(), "2");
+    type_into(cx, window, &ws, t::F_WITH.get(), "deux");
+    press(cx, window, "f5");
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    click_on(cx, window, "rewrite-tab-1");
+    wait_until(cx, "the rows", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| !v.rows().loaded.is_empty())
+    });
+    let at = view(cx, &ws)
+        .read_with(cx, |v, _| {
+            v.rows().loaded.iter().position(|r| !r.paths.is_empty())
+        })
+        .expect("a commit whose content changed");
+    let row: &'static str = Box::leak(format!("rewrite-commit-row-{at}").into_boxed_str());
+    press_on(cx, window, row, 1);
+    press_on(cx, window, row, 2);
+    assert!(
+        bounds_of(cx, window, "rewrite-drill").is_some(),
+        "the drill-in is drawn"
+    );
+    wait_until(cx, "the diff", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| {
+            matches!(
+                v.drill().map(|d| &d.diff),
+                Some(gitpoulpi_desktop::history::rewrite::drill::DrillDiff::Ready(_))
+            )
+        })
+    });
+    let lines = view(cx, &ws).read_with(cx, |v, _| match v.drill().map(|d| &d.diff) {
+        Some(gitpoulpi_desktop::history::rewrite::drill::DrillDiff::Ready(c)) => {
+            gitpoulpi_desktop::history::rewrite::drill::diff_lines(c)
+        }
+        _ => vec![],
+    });
+    use gitpoulpi_desktop::history::rewrite::drill::DiffLine;
+    assert!(lines.contains(&DiffLine::Removed("2".into())), "{lines:?}");
+    assert!(lines.contains(&DiffLine::Added("deux".into())), "{lines:?}");
+    assert!(bounds_of(cx, window, "rewrite-drill-path-0").is_some());
+    press(cx, window, "escape");
+    assert!(view(cx, &ws).read_with(cx, |v, _| v.drill().is_none()));
+    assert!(bounds_of(cx, window, "rewrite-drill").is_none());
+    assert!(
+        ws.read_with(cx, |ws, _| ws.history_open()),
+        "Esc closed only the drill-in"
+    );
+    press(cx, window, "enter");
+    assert!(view(cx, &ws).read_with(cx, |v, _| v.drill().is_some()));
+    click_on(cx, window, "rewrite-drill-close");
+    assert!(view(cx, &ws).read_with(cx, |v, _| v.drill().is_none()));
 }
 
 #[gpui_kit::test]
@@ -488,4 +553,228 @@ fn the_commits_tab_filter_picks_which_commits_it_lists(cx: &mut TestAppContext) 
     wait_until(cx, "the changed rows again", |cx| {
         view(cx, &ws).read_with(cx, |v, _| v.rows().loaded.len() == 3)
     });
+}
+
+/// The Commits tab has a cursor as in the terminal UI: a press on a row puts it there, Up / Down move it,
+/// and the row under it has the selection colour (the rules list keeps its own cursor).
+#[gpui_kit::test]
+fn the_commits_tab_has_a_cursor_the_arrows_move(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = replace_one_with_uno(cx, &repo);
+    press(cx, window, "f5");
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    click_on(cx, window, "rewrite-tab-1");
+    wait_until(cx, "the rows", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.rows().loaded.len() == 3)
+    });
+    let sel = cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().selection);
+    let lit = |cx: &mut TestAppContext, row: &'static str| {
+        let b = bounds_of(cx, window, row).expect("the row is drawn");
+        crate::gesture_common::fills(cx, window)
+            .iter()
+            .any(|f| f.color == sel && f.bounds.contains(&b.center()))
+    };
+    assert!(
+        lit(cx, "rewrite-commit-row-0"),
+        "the cursor starts on the first row"
+    );
+    click_on(cx, window, "rewrite-commit-row-1");
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.rows().cursor), 1);
+    press(cx, window, "down");
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.rows().cursor), 2);
+    assert!(lit(cx, "rewrite-commit-row-2"));
+    assert!(!lit(cx, "rewrite-commit-row-0"));
+    press(cx, window, "up");
+    press(cx, window, "up");
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.rows().cursor), 0);
+    assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.cursor()), 0);
+}
+
+/// Extracting a folder asks how first, as the terminal UI does: Preview opens the question (nothing is
+/// sent), the arrows move the highlight and its note, a press on "in place" previews with that answer; a
+/// clone into a picked folder goes to a free folder named after the directory, and the Summary says so.
+#[gpui_kit::test]
+fn an_extract_rule_asks_how_before_the_preview(cx: &mut TestAppContext) {
+    use gitpoulpi_core::domain::rewrite::ExtractMode;
+    use gitpoulpi_desktop::history::rewrite::question::Question;
+    gitpoulpi_testkit::isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("docs/a.txt", "a\n", "docs")
+        .unwrap()
+        .commit_file("src/b.txt", "b\n", "src")
+        .unwrap()
+        .build();
+    let (window, ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.rewrite_rule_move_paths");
+    let v = view(cx, &ws);
+    cx.update_window(window, |_, w, cx| {
+        v.update(cx, |v, cx| {
+            v.edit_field(
+                0,
+                gitpoulpi_app::rewrite_rules::form::FieldInput::Choice(2),
+                w,
+                cx,
+            )
+        })
+    })
+    .unwrap();
+    type_into(cx, window, &ws, t::F_MOVE_DIR.get(), "docs");
+    press(cx, window, "f5");
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.question().cloned()),
+        Some(Question::ExtractMode { cursor: 0 })
+    );
+    assert_eq!(plan_state(cx, &ws), PlanState::None, "nothing was sent");
+    assert!(bounds_of(cx, window, "rewrite-question").is_some());
+    press(cx, window, "down");
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.question().cloned()),
+        Some(Question::ExtractMode { cursor: 1 })
+    );
+    click_on(cx, window, "rewrite-answer-1");
+    assert!(!question_open(cx, &ws));
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.extraction_choice().0),
+        Some(ExtractMode::InPlace)
+    );
+    // A clone into a picked folder: a free folder of it named after the directory.
+    let parent = tempfile::tempdir().unwrap();
+    std::fs::create_dir(parent.path().join("docs")).unwrap();
+    std::fs::write(parent.path().join("docs/taken"), "").unwrap();
+    let dir = parent.path().to_path_buf();
+    view(cx, &ws).update(cx, |v, cx| {
+        v.extract_into(ExtractMode::Clone, &dir, "docs", cx)
+    });
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    let (mode, target) = view(cx, &ws).read_with(cx, |v, _| {
+        let (m, t) = v.extraction_choice();
+        (m, t.map(|p| p.to_path_buf()))
+    });
+    assert_eq!(mode, Some(ExtractMode::Clone));
+    assert_eq!(target, Some(dir.join("docs-2")));
+    let summary = view(cx, &ws).read_with(cx, |v, _| v.extract_summary());
+    assert_eq!(
+        summary.first().map(String::as_str),
+        Some(gitpoulpi_i18n::msg::rewrite_paths::SUM_EXTRACT_CLONE.get())
+    );
+}
+
+/// A rule that needs a tool the machine lacks says so as the terminal UI does: the rule's line names the
+/// tool, the Rule pane starts with "<tool> is needed and was not found. <hint>" and "Check again", the
+/// preview is refused with that line; "Check again" asks the daemon to look again.
+#[gpui_kit::test]
+fn a_missing_tool_greys_its_rule_and_check_again_looks_again(cx: &mut TestAppContext) {
+    use gitpoulpi_core::domain::rewrite::{OsFamily, RewriteTools, Tool, ToolCheck, ToolStatus};
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "palette.rewrite_rule_lfs_import");
+    let v = view(cx, &ws);
+    wait_until(cx, "the tool check", |cx| {
+        v.read_with(cx, |v, _| v.tools().is_some())
+    });
+    let lacking = RewriteTools {
+        external_scripts: None,
+        signing_format: Default::default(),
+        tools: vec![ToolCheck::new(
+            Tool::GitLfs,
+            ToolStatus::Missing,
+            OsFamily::current(),
+        )],
+    };
+    v.update(cx, |v, cx| v.set_tools(lacking.clone(), cx));
+    assert!(bounds_of(cx, window, "rewrite-tool-missing").is_some());
+    let line = v.read_with(cx, |v, _| v.missing_tools(0)[0].line());
+    assert!(line.starts_with("git-lfs"), "{line}");
+    let patterns = v.read_with(cx, |v, _| v.field_labels()[0].clone());
+    type_into(cx, window, &ws, &patterns, "*.bin");
+    press(cx, window, "f5");
+    let notice = v.read_with(cx, |v, _| v.notice().map(|n| n.text.clone()));
+    assert_eq!(notice.as_deref(), Some(line.as_str()));
+    // Check again: the daemon's own answer replaces the one put in place above.
+    click_on(cx, window, "rewrite-check-tools");
+    wait_until(cx, "the second tool check", |cx| {
+        v.read_with(cx, |v, _| v.tools() != Some(&lacking))
+    });
+    let lacks = v.read_with(cx, |v, _| !v.missing_tools(0).is_empty());
+    assert_eq!(
+        bounds_of(cx, window, "rewrite-tool-missing").is_some(),
+        lacks
+    );
+}
+
+/// A click on a text field of the rule puts the keyboard in it: what is typed then lands in the field,
+/// whole (not the workbench's own keys, which would open the Add rule list on `a`).
+#[gpui_kit::test]
+fn a_click_on_a_rule_field_types_into_it(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "palette.rewrite_rule_message_replace");
+    let at = view(cx, &ws)
+        .read_with(cx, |v, _| v.field_labels())
+        .iter()
+        .position(|l| l == t::F_WITH.get())
+        .expect("the With field");
+    let sel: &'static str = Box::leak(format!("rewrite-field-value-{at}").into_boxed_str());
+    click_on(cx, window, sel);
+    cx.simulate_input(window, "a la");
+    cx.run_until_parked();
+    let text = view(cx, &ws).read_with(cx, |v, _| v.field_text(t::F_WITH.get()));
+    assert_eq!(text.as_deref(), Some("a la"));
+    assert!(!view(cx, &ws).read_with(cx, |v, _| v.add_menu_open()));
+}
+
+/// After an Apply that moved a pushed branch, the result lists it ticked as the terminal UI does; a press on
+/// its row unticks it (Push then says nothing is ticked), a press again ticks it, and "Push rewritten
+/// branches" sends it with its lease: the row says it was pushed and the remote has the new commit.
+#[gpui_kit::test]
+fn the_result_pushes_the_ticked_branches_back(cx: &mut TestAppContext) {
+    use gitpoulpi_core::domain::rewrite::PushRefStatus;
+    let (repo, remote) = pushed();
+    let (window, ws) = replace_one_with_uno(cx, &repo);
+    press(cx, window, "f5");
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    press(cx, window, "ctrl-s");
+    wait_until(cx, "the question", |cx| question_open(cx, &ws));
+    click_on(cx, window, "rewrite-answer-0");
+    wait_until(cx, "the result panel", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| matches!(v.run_state(), Run::Done(_)))
+    });
+    let picks = view(cx, &ws).read_with(cx, |v, _| v.push_panel().picks.clone());
+    assert_eq!(picks.len(), 1, "{picks:?}");
+    assert!(picks[0].ticked && picks[0].name == "refs/heads/feature");
+    assert!(bounds_of(cx, window, "rewrite-push-row-0").is_some());
+    click_on(cx, window, "rewrite-push-row-0");
+    assert!(!view(cx, &ws).read_with(cx, |v, _| v.push_panel().picks[0].ticked));
+    click_on(cx, window, "rewrite-push-send");
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.notice().map(|n| n.text.clone())),
+        Some(
+            gitpoulpi_i18n::msg::rewrite_push::NONE_TICKED
+                .get()
+                .to_string()
+        )
+    );
+    click_on(cx, window, "rewrite-push-row-0");
+    click_on(cx, window, "rewrite-push-send");
+    wait_until(cx, "the push's answer", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.push_panel().sent.is_some())
+    });
+    let sent = view(cx, &ws).read_with(cx, |v, _| v.push_panel().sent.clone().unwrap());
+    assert_eq!(sent.results.len(), 1);
+    assert_eq!(sent.results[0].status, PushRefStatus::Pushed);
+    assert!(bounds_of(cx, window, "rewrite-push-result-0").is_some());
+    let on_remote = repo.git_at(remote.path(), &["rev-parse", "feature"]);
+    assert_eq!(on_remote.trim(), oid_of_head(&repo).to_hex());
 }

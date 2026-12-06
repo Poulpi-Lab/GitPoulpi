@@ -288,3 +288,103 @@ fn connect_check_disconnect_and_remove_keep_the_token_in_the_store(cx: &mut Test
     assert!(any_buttons, "the Add rows remain");
     assert!(!paths.tui_file().exists());
 }
+
+/// The connect form offers each trust switch only while the address calls for it, as the terminal UI's
+/// form (`strict_offered`, `plain_http_offered`): "Allow plain http" with its red warning for an http://
+/// address to another machine, strict pinning with its help line for an https:// one, neither before an
+/// address is typed.
+///
+/// Falsified: with `set_hidden` never hiding (both boxes always drawn), the first assertion fails.
+#[gpui_kit::test]
+fn the_plain_http_box_shows_only_for_an_http_address(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg::trust_dialog as tmsg;
+    gitpoulpi_desktop::process_lock::exclusive();
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    let backend = gitpoulpi_desktop::daemon::Backend::start(repo.root()).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| app::init(cx, Some(paths.clone()), &Overrides::default()).unwrap());
+    cx.update(|cx| {
+        integrations::install(
+            cx,
+            Env {
+                tokens: Arc::new(InMemoryTokens::default()),
+                transport: Some(Arc::new(RecordedTransport::new())),
+            },
+        )
+    });
+    let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
+        cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.run_until_parked();
+    cx.update_window(window, |_, w, cx| {
+        settings::open(Some(Page::Integrations), w, cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    on_view(cx, window, |v, w, cx| {
+        v.open_form(IntegrationKind::GitlabSelfManaged, None, w, cx)
+    });
+    let form = cx
+        .update(|cx| form_dialog::current(cx))
+        .expect("the form is open");
+    // Host, token, strict pinning, plain http.
+    let drawn = |cx: &mut TestAppContext, sel: &'static str| {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+        v.debug_bounds(sel).is_some()
+    };
+    // The example sits under the address and the scopes under the token, not above the form.
+    {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+        let host = v.debug_bounds("form-field-0").expect("the host field");
+        let token = v.debug_bounds("form-field-1").expect("the token field");
+        let example = v.debug_bounds("form-note-0-0").expect("the example line");
+        let scopes = v.debug_bounds("form-note-1-0").expect("the scopes line");
+        assert!(example.top() >= host.bottom() && example.bottom() <= token.top());
+        assert!(scopes.top() >= token.bottom());
+        // The profile strip stays above the open form, "+ Add profile" in it.
+        let add = v.debug_bounds("int-add-chip").expect("+ Add profile stays");
+        assert!(add.bottom() <= host.top());
+    }
+    assert!(
+        !drawn(cx, "form-check-3"),
+        "no plain http box for no address"
+    );
+    assert!(
+        !drawn(cx, "form-check-2"),
+        "no strict pinning box for no address"
+    );
+    // Typed into the host field: an http:// address to another machine.
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let field = v.debug_bounds("form-field-0").expect("the host field");
+    v.simulate_click(field.center(), gpui_kit::Modifiers::default());
+    v.run_until_parked();
+    v.simulate_input("http://git.example.org");
+    v.run_until_parked();
+    assert!(drawn(cx, "form-check-3"), "offered for an http:// address");
+    assert!(drawn(cx, "form-check-note-3-0"), "with its warning");
+    assert!(!drawn(cx, "form-check-2"), "no pinning for http://");
+    assert!(form.read_with(cx, |f, _| f.field_shown(3)));
+    let _ = tmsg::PLAIN_WARNING;
+    // An https address takes it away again.
+    cx.update_window(window, |_, w, cx| {
+        form.update(cx, |f, cx| f.set_text(0, "https://git.example.org", w, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(!drawn(cx, "form-check-3"), "gone for an https address");
+    assert!(
+        drawn(cx, "form-check-2"),
+        "the strict pinning box for https://"
+    );
+    assert!(drawn(cx, "form-check-note-2-0"), "with its help line");
+}

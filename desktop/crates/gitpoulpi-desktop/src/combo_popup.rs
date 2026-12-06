@@ -7,6 +7,11 @@
 //! row is banded. Up / Down move, Enter picks, Esc and Tab close, a click away closes; a list longer than
 //! [`SEARCH_ABOVE`] rows gets a search line that typing fills.
 //!
+//! A list that takes a typed value ([`ComboPopup::with_custom`], the terminal UI's `allow_custom`: the
+//! hosting sections' repository) always has the search line, which says "type your own value" while
+//! empty; typed text no row holds adds a last row `Use "text"` that picks it. While its rows are still
+//! loading and there are none, the list says so.
+//!
 //! The owner keeps the [`ComboPopup`] entity, subscribes to its [`ComboEvent`] and draws [`overlay`].
 
 use gpui_kit::component::v_flex;
@@ -73,6 +78,10 @@ pub struct ComboPopup {
     focus: FocusHandle,
     /// The list's selector prefix: `{prefix}-list`, `{prefix}-row-{n}`.
     prefix: &'static str,
+    /// A typed value no row holds may be picked.
+    custom: bool,
+    /// The rows are still coming.
+    loading: bool,
 }
 
 impl EventEmitter<ComboEvent> for ComboPopup {}
@@ -109,7 +118,43 @@ impl ComboPopup {
             field,
             focus: cx.focus_handle(),
             prefix,
+            custom: false,
+            loading: false,
         }
+    }
+
+    /// The list takes a typed value too.
+    pub fn with_custom(mut self) -> Self {
+        self.custom = true;
+        self
+    }
+
+    /// New rows (a list that finished loading); `loading` while more are coming.
+    pub fn set_rows(&mut self, rows: Vec<ComboRow>, loading: bool, cx: &mut Context<Self>) {
+        if self.rows != rows || self.loading != loading {
+            self.rows = rows;
+            self.loading = loading;
+            self.cursor = self.cursor.min(self.total().saturating_sub(1));
+            cx.notify();
+        }
+    }
+
+    /// The typed text the `Use "text"` row offers: a custom list, something typed, and no row with that
+    /// label or value (the terminal UI's `custom_row`).
+    pub fn custom_row(&self) -> Option<String> {
+        let q = self.filter.trim();
+        (self.custom
+            && !q.is_empty()
+            && !self
+                .rows
+                .iter()
+                .any(|r| r.label.eq_ignore_ascii_case(q) || r.value.eq_ignore_ascii_case(q)))
+        .then(|| q.to_string())
+    }
+
+    /// The rows drawn: the ones the search keeps and the `Use "text"` row.
+    fn total(&self) -> usize {
+        self.shown().len() + usize::from(self.custom_row().is_some())
     }
 
     /// The rows, in order.
@@ -138,7 +183,7 @@ impl ComboPopup {
 
     /// Whether the list has a search line.
     pub fn searchable(&self) -> bool {
-        self.rows.len() > SEARCH_ABOVE
+        self.custom || self.rows.len() > SEARCH_ABOVE
     }
 
     /// The rows the search keeps (substring of the label, any case), as indexes into `rows`.
@@ -153,27 +198,40 @@ impl ComboPopup {
     }
 
     fn pick_at(&mut self, shown_ix: usize, cx: &mut Context<Self>) {
-        if let Some(row) = self.shown().get(shown_ix).and_then(|i| self.rows.get(*i)) {
+        let shown = self.shown();
+        if let Some(row) = shown.get(shown_ix).and_then(|i| self.rows.get(*i)) {
             cx.emit(ComboEvent::Picked(row.value.clone()));
+        } else if shown_ix == shown.len() {
+            if let Some(text) = self.custom_row() {
+                cx.emit(ComboEvent::Picked(text));
+            }
         }
     }
 
     fn key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
-        let ks = &ev.keystroke;
+        if self.keystroke(&ev.keystroke, cx) {
+            cx.stop_propagation();
+        }
+    }
+
+    /// A key while the list has the keyboard; `true` when the list used it. The keystroke interceptor
+    /// calls this first ([`on_keystroke`]): the panes' own bindings (Refs' `h` / `j` / `k` / `l`, the
+    /// hosting rows' Up / Down / Enter) would otherwise take the key before the list sees it.
+    fn keystroke(&mut self, ks: &gpui_kit::Keystroke, cx: &mut Context<Self>) -> bool {
         let ctrl = ks.modifiers.control;
         if ks.modifiers.alt || ks.modifiers.platform {
-            return;
+            return false;
         }
-        let n = self.shown().len();
+        let n = self.total();
         let last = n.saturating_sub(1);
         match ks.key.as_str() {
             "escape" | "tab" => {
-                cx.stop_propagation();
-                return cx.emit(ComboEvent::Closed);
+                cx.emit(ComboEvent::Closed);
+                return true;
             }
             "enter" => {
-                cx.stop_propagation();
-                return self.pick_at(self.cursor, cx);
+                self.pick_at(self.cursor, cx);
+                return true;
             }
             "down" => self.cursor = (self.cursor + 1).min(last),
             "up" => self.cursor = self.cursor.saturating_sub(1),
@@ -194,20 +252,20 @@ impl ComboPopup {
             _ if !ctrl && self.searchable() => {
                 let typed = ks.key_char.as_deref().unwrap_or("");
                 if typed.is_empty() || typed.chars().any(char::is_control) {
-                    return;
+                    return false;
                 }
                 self.filter.push_str(typed);
                 self.cursor = 0;
             }
-            _ => return,
+            _ => return false,
         }
-        cx.stop_propagation();
         cx.notify();
+        true
     }
 
     /// The list's height: its rows, the search line and the border.
     fn height(&self) -> Pixels {
-        let rows = self.shown().len().max(1) + usize::from(self.searchable());
+        let rows = self.total().max(1) + usize::from(self.searchable());
         zpx(ROW_H * rows as f32 + 2.0)
     }
 
@@ -222,6 +280,20 @@ impl ComboPopup {
             (self.field.origin, gpui_kit::Anchor::BottomLeft)
         }
     }
+}
+
+/// The key context of an open list (with `GpMenu`, which keeps the global keys out of the way).
+pub const CONTEXT: &str = "GpMenuCombo";
+
+/// The keystroke interceptor's turn: a key while an open list has the keyboard goes to the list first.
+pub fn on_keystroke(event: &gpui_kit::KeystrokeEvent, cx: &mut App) -> bool {
+    if !event.context_stack.iter().any(|c| c.contains(CONTEXT)) {
+        return false;
+    }
+    let Some(view) = current(cx) else {
+        return false;
+    };
+    view.update(cx, |v, cx| v.keystroke(&event.keystroke, cx))
 }
 
 /// The open list drawn over the window, hanging from its field.
@@ -248,8 +320,10 @@ impl Render for ComboPopup {
         let mut list = v_flex()
             .id(SharedString::from(format!("{prefix}-list")))
             .debug_selector(move || format!("{prefix}-list"))
-            // `GpMenu...`: a tooltip is never drawn while the list has the keyboard (`util::tip`).
-            .key_context("GpMenuCombo")
+            // `GpMenu`: the global keys stay out of the way while the list has the keyboard (the
+            // interceptor's `in_popup` looks for that identifier, so a letter typed into the search is
+            // not a shortcut), and no tooltip is drawn over it (`util::tip`).
+            .key_context("GpMenu GpMenuCombo")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, _, cx| this.key(ev, cx)))
             .on_mouse_down_out(cx.listener(|_, _, _, cx| cx.emit(ComboEvent::Closed)))
@@ -263,13 +337,12 @@ impl Render for ComboPopup {
             .text_color(skin.text);
         if self.searchable() {
             let (text, color) = if self.filter.is_empty() {
-                (
-                    format!(
-                        "\u{2315} {}",
-                        gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
-                    ),
-                    skin.muted,
-                )
+                let hint = if self.custom {
+                    gitpoulpi_i18n::msg::combo::TYPE_TO_USE_OWN.get()
+                } else {
+                    gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
+                };
+                (format!("\u{2315} {hint}"), skin.muted)
             } else {
                 (format!("\u{2315} {}\u{2588}", self.filter), skin.text)
             };
@@ -285,20 +358,32 @@ impl Render for ComboPopup {
                     .child(SharedString::from(text)),
             );
         }
-        if shown.is_empty() {
+        let custom = self.custom_row();
+        if shown.is_empty() && custom.is_none() {
+            let (text, color) = if self.loading {
+                (gitpoulpi_i18n::msg::combo::LOADING.get(), skin.muted)
+            } else {
+                (gitpoulpi_i18n::msg::combo::NO_MATCH.get(), skin.disabled)
+            };
             list = list.child(
                 div()
                     .h(row_h)
                     .px(zpx(6.0))
                     .flex()
                     .items_center()
-                    .text_color(skin.disabled)
-                    .child(gitpoulpi_i18n::msg::combo::NO_MATCH.get()),
+                    .text_color(color)
+                    .child(text),
             );
         }
-        for (n, i) in shown.into_iter().enumerate() {
-            let row = &self.rows[i];
-            let mark = if row.current { "\u{2713}" } else { "" };
+        let labels = shown
+            .into_iter()
+            .map(|i| {
+                let row = &self.rows[i];
+                (row.label.clone(), row.current, row.swatch)
+            })
+            .chain(custom.map(|text| (gitpoulpi_i18n::msg::combo::use_value(text), false, None)));
+        for (n, (label, current, swatch)) in labels.enumerate() {
+            let mark = if current { "\u{2713}" } else { "" };
             let me = me.clone();
             let (sel, hover) = (skin.selection, skin.hover);
             let highlighted = n == self.cursor;
@@ -324,10 +409,10 @@ impl Render for ComboPopup {
                             .flex_1()
                             .min_w_0()
                             .truncate()
-                            .child(SharedString::from(row.label.clone())),
+                            .child(SharedString::from(label)),
                     )
                     // The colour chip ends the row (the terminal UI's two-cell swatch).
-                    .when_some(row.swatch, |d, color| {
+                    .when_some(swatch, |d, color| {
                         d.child(div().flex_none().w(zpx(16.0)).h(zpx(14.0)).bg(color))
                     })
                     .on_click(move |_, _, cx| {

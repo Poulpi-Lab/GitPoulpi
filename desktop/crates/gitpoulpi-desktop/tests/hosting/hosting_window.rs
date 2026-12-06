@@ -531,3 +531,75 @@ fn sim_event<E: gpui_kit::InputEvent>(
     v.simulate_event(event);
     v.run_until_parked();
 }
+
+/// The repository field opens its list at the field, as the terminal UI's custom combo: the linked
+/// repository marked, the search line saying "type your own value", and a typed path the list does not
+/// hold offered as `Use "..."` and taken as typed.
+///
+/// Falsified: with `pick_repo` opening the list without `custom`, the typed path offers no row (only the
+/// search's "no match"); without the keystroke interceptor handing the keys to the list first, the Refs
+/// pane's `h` binding eats a letter ("team/oter").
+#[gpui_kit::test]
+fn the_repository_field_opens_a_list_that_takes_a_typed_path(cx: &mut TestAppContext) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    wait_until(cx, "the issues", |cx| {
+        item_labels(cx, &ws, HostingList::Issues).len() == 2
+    });
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    for _ in 0..3 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let field = v
+        .debug_bounds("hosting-field-1-2")
+        .expect("the ISSUES repository field");
+    v.simulate_click(field.center(), gpui_kit::Modifiers::default());
+    v.run_until_parked();
+    wait_until(cx, "the repositories", |cx| {
+        cx.run_until_parked();
+        hosting(cx, &ws)
+            .read_with(cx, |h, _| h.combo().cloned())
+            .is_some_and(|c| c.read_with(cx, |c, _| !c.rows().is_empty()))
+    });
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx).is_none()),
+        "no centred chooser"
+    );
+    let combo = hosting(cx, &ws)
+        .read_with(cx, |h, _| h.combo().cloned())
+        .expect("the field's list");
+    let rows = combo.read_with(cx, |c, _| c.rows().to_vec());
+    assert!(
+        rows.iter().any(|r| r.current && r.label == "g/p"),
+        "the linked repository is marked: {rows:?}"
+    );
+    assert!(combo.read_with(cx, |c, _| c.searchable()));
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    for _ in 0..3 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    assert!(
+        v.debug_bounds("hosting-combo-list").is_some(),
+        "the list is drawn"
+    );
+    v.simulate_keystrokes("t e a m / o t h e r");
+    v.run_until_parked();
+    assert_eq!(
+        combo.read_with(cx, |c, _| c.custom_row()),
+        Some("team/other".to_string())
+    );
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_keystrokes("enter");
+    v.run_until_parked();
+    wait_until(cx, "the typed repository to be remembered", |_| {
+        gitpoulpi_session::RepoState::load(&gitpoulpi_link::repo_state_path::repo_state_path(
+            repo.root(),
+        ))
+        .ok()
+        .and_then(|s| s.issues_source)
+        .is_some_and(|s| s.project == "team/other")
+    });
+}

@@ -44,15 +44,17 @@ fn host_texts(kind: IntegrationKind) -> (&'static str, &'static str, &'static st
     (name.get(), example.get(), placeholder)
 }
 
-/// The form of a product, filled from `editing` when a profile is edited.
+/// The form of a product, filled from `editing` when a profile is edited, and the lines drawn under
+/// its fields (the example under the address, the scopes under the token, as the terminal UI's form).
 pub(super) fn form_spec(
     kind: IntegrationKind,
     editing: Option<&Integration>,
-) -> (FormSpec, Layout) {
+) -> (FormSpec, Layout, Vec<(usize, String)>) {
     let caps = kind.capabilities();
     let mut fields = Vec::new();
     let mut layout = Layout::default();
-    let mut intro = Vec::new();
+    let intro = Vec::new();
+    let mut notes: Vec<(usize, String)> = Vec::new();
     let current_url = editing.map(|e| e.url.clone()).unwrap_or_default();
     if caps.local_folder {
         layout.host = Some(fields.len());
@@ -61,7 +63,10 @@ pub(super) fn form_spec(
             "docs/issues",
             &current_url,
         ));
-        intro.push(local_issues::FOLDER_EXAMPLE.get().to_string());
+        notes.push((
+            fields.len() - 1,
+            local_issues::FOLDER_EXAMPLE.get().to_string(),
+        ));
     } else if caps.needs_host {
         let (name, example, placeholder) = host_texts(kind);
         layout.host = Some(fields.len());
@@ -70,13 +75,13 @@ pub(super) fn form_spec(
             .unwrap_or(&current_url)
             .to_string();
         fields.push(Field::text(name, placeholder, &shown));
-        intro.push(example.to_string());
+        notes.push((fields.len() - 1, example.to_string()));
     }
     if caps.org {
         layout.org = Some(fields.len());
         let org = editing.and_then(|e| e.azure_org()).unwrap_or_default();
         fields.push(Field::text(msg2::ORG_LABEL.get(), "contoso", &org));
-        intro.push(msg2::ORG_EXAMPLE.get().to_string());
+        notes.push((fields.len() - 1, msg2::ORG_EXAMPLE.get().to_string()));
     }
     if let Some(account) = caps.account {
         let (name, example) = match account {
@@ -90,7 +95,7 @@ pub(super) fn form_spec(
             "",
             editing.map(|e| e.account.as_str()).unwrap_or(""),
         ));
-        intro.push(example.get().to_string());
+        notes.push((fields.len() - 1, example.get().to_string()));
     }
     if !caps.local_folder {
         layout.token = Some(fields.len());
@@ -98,11 +103,16 @@ pub(super) fn form_spec(
             msg::TOKEN_LABEL.get(),
             msg::TOKEN_PLACEHOLDER,
         ));
+        let token_ix = fields.len() - 1;
+        let mut under = Vec::new();
         if editing.is_some() {
-            intro.push(msg::TOKEN_KEPT.get().to_string());
+            under.push(msg::TOKEN_KEPT.get().to_string());
         }
         if let Some(help) = kind.token_help() {
-            intro.push(format!("{}{}", msg::SCOPES.get(), help.scopes.join(", ")));
+            under.push(format!("{}{}", msg::SCOPES.get(), help.scopes.join(", ")));
+        }
+        if !under.is_empty() {
+            notes.push((token_ix, under.join("\n")));
         }
         layout.strict = Some(fields.len());
         fields.push(Field::check(tmsg::STRICT_LABEL.get(), false));
@@ -122,6 +132,7 @@ pub(super) fn form_spec(
             cancel: screen::CANCEL.get().to_string(),
         },
         layout,
+        notes,
     )
 }
 
@@ -144,6 +155,34 @@ fn typed(layout: Layout, values: &Values) -> Typed {
             .map(|i| values.texts.get(i).cloned().unwrap_or_default())
             .unwrap_or_default(),
     }
+}
+
+impl Layout {
+    /// The strict pinning box and the plain http box, where the form has them.
+    pub(super) fn trust_boxes(&self) -> (Option<usize>, Option<usize>) {
+        (self.strict, self.plain)
+    }
+}
+
+/// Which trust switches the typed address offers: strict pinning for an https:// address, "Allow plain
+/// http" for a plain http one to another machine (the terminal UI's `strict_offered` and
+/// `plain_http_offered`).
+pub(super) fn trust_offered(
+    kind: IntegrationKind,
+    layout: Layout,
+    values: &Values,
+) -> (bool, bool) {
+    let t = typed(layout, values);
+    let form = shared::ConnectForm {
+        kind,
+        host: &t.host,
+        org: &t.org,
+        account: &t.account,
+    };
+    let plain = form
+        .url()
+        .is_some_and(|u| gitpoulpi_hosting::trust::origin::is_plain_http_remote(&u));
+    (form.strict_offered(), plain)
 }
 
 /// Plans a Connect from the typed values, against the profiles in the file.

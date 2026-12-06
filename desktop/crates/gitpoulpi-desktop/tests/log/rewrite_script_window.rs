@@ -136,3 +136,59 @@ fn a_test_on_a_selection_runs_on_those_commits_and_cancel_forgets_the_answer(
     cx.run_until_parked();
     assert!(v.read_with(cx, |v, _| !v.test_running() && v.test_lines().is_empty()));
 }
+
+/// A script nobody wrote here (the shell template) is asked about as in the terminal UI: Preview opens the
+/// question with nothing highlighted (Enter picks nothing), a press on "Trust it" trusts it and the preview
+/// runs again.
+#[gpui_kit::test]
+fn a_script_nobody_trusted_is_asked_about_and_trusting_it_previews(cx: &mut TestAppContext) {
+    use crate::gesture_common::{centre, click_at, drawn};
+    use gitpoulpi_desktop::history::rewrite::question::{AfterTrust, Question};
+    use gitpoulpi_desktop::history::rewrite::PlanState;
+    if cfg!(windows) || !std::path::Path::new("/bin/sh").exists() {
+        eprintln!("skipped: no sh for the shell template on this machine");
+        return;
+    }
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.rewrite_rule_script");
+    let v = view(cx, &ws);
+    // The shell language: its template, which nobody typed here.
+    cx.update_window(window, |_, w, cx| {
+        v.update(cx, |v, cx| {
+            v.edit_field(
+                0,
+                gitpoulpi_app::rewrite_rules::form::FieldInput::Choice(1),
+                w,
+                cx,
+            )
+        })
+    })
+    .unwrap();
+    cx.run_until_parked();
+    press(cx, window, "f5");
+    wait_until(cx, "the trust question", |cx| {
+        v.read_with(cx, |v, _| {
+            matches!(
+                v.question(),
+                Some(Question::TrustScript {
+                    then: AfterTrust::Preview,
+                    cursor: None,
+                    ..
+                })
+            )
+        })
+    });
+    assert!(drawn(cx, window, "rewrite-question"));
+    press(cx, window, "enter");
+    assert!(
+        v.read_with(cx, |v, _| v.question_open()),
+        "Enter picks nothing"
+    );
+    let at = centre(cx, window, "rewrite-answer-0");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+    assert!(!v.read_with(cx, |v, _| v.question_open()));
+    wait_until(cx, "the preview", |cx| {
+        v.read_with(cx, |v, _| v.plan_state() == PlanState::Current)
+    });
+}

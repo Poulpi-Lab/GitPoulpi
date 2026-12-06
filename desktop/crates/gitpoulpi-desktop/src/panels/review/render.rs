@@ -154,22 +154,42 @@ impl ReviewView {
                     .on_click(cx.listener(|this, _, _, cx| this.back_to_comment(cx))),
                 )
             })
+            // Compare, then the patch set, as the terminal UI's title bar; each opens its list under it.
             .when(self.has_patch_sets(), |d| {
+                let (cmp_at, ps_at) = (self.compare_at.clone(), self.patch_set_at.clone());
                 d.child(
-                    button("rv-patch-set", self.patch_set_label(), skin).on_click(
-                        cx.listener(|this, _, window, cx| this.open_patch_sets(window, cx)),
-                    ),
-                )
-                .child(
                     button(
                         "rv-compare",
-                        self.target.compare_patch_set.map_or_else(
-                            || msg::COMPARE_BASE.get().to_string(),
-                            |k| msg::compare_item(u64::from(k)),
+                        format!(
+                            "{} \u{25BE}",
+                            self.target.compare_patch_set.map_or_else(
+                                || msg::COMPARE_BASE.get().to_string(),
+                                |k| msg::compare_item(u64::from(k)),
+                            )
                         ),
                         skin,
                     )
+                    .relative()
+                    .child(
+                        gpui_kit::canvas(move |b, _, _| cmp_at.set(b), |_, _, _, _| {})
+                            .absolute()
+                            .inset_0(),
+                    )
                     .on_click(cx.listener(|this, _, window, cx| this.open_compare(window, cx))),
+                )
+                .child(
+                    button(
+                        "rv-patch-set",
+                        format!("{} \u{25BE}", self.patch_set_label()),
+                        skin,
+                    )
+                    .relative()
+                    .child(
+                        gpui_kit::canvas(move |b, _, _| ps_at.set(b), |_, _, _, _| {})
+                            .absolute()
+                            .inset_0(),
+                    )
+                    .on_click(cx.listener(|this, _, window, cx| this.open_patch_sets(window, cx))),
                 )
             })
             .child(
@@ -511,6 +531,7 @@ impl Render for ReviewView {
         let header = self.header(&skin, cx);
         let body = self.body(&skin, window, cx);
         let bar_more = self.bar_more_overlay(window, cx);
+        let patch_list = self.patch_list_overlay(window, cx);
         let finish = self.compose_overlay(&skin, window, cx);
         v_flex()
             .relative()
@@ -660,6 +681,7 @@ impl Render for ReviewView {
             .child(self.footer(&skin))
             .children(finish)
             .children(bar_more)
+            .children(patch_list)
     }
 }
 

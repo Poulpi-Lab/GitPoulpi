@@ -514,6 +514,40 @@ fn add_rule_and_apply_to_are_dropdowns_as_in_the_terminal_ui(cx: &mut TestAppCon
     assert!(bounds_of(cx, window, "rewrite-dropdown-5-1").is_none());
 }
 
+/// The mouse wheel over the "+ Add rule" list scrolls it (a wheel notch arrives as `ScrollDelta::Lines`),
+/// and the list stays open; a click on a row reached that way still adds its rule.
+#[gpui_kit::test]
+fn the_wheel_scrolls_the_add_rule_list(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "git_prefix.rewrite_workbench");
+    click_on(cx, window, "rewrite-add");
+    let menu = bounds_of(cx, window, "rewrite-add-menu").expect("the list");
+    let first = bounds_of(cx, window, "rewrite-template-0").expect("its first row");
+    let at = bounds_of(cx, window, "rewrite-template-3")
+        .expect("a row")
+        .center();
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+    v.simulate_event(gpui_kit::ScrollEvent {
+        position: at,
+        delta: gpui_kit::ScrollDelta::Lines(gpui_kit::point(0.0, -6.0)),
+        ..Default::default()
+    });
+    v.run_until_parked();
+    let moved = bounds_of(cx, window, "rewrite-template-0").expect("still laid out");
+    assert!(
+        moved.top() < first.top(),
+        "two notches down scroll the list: {first:?} -> {moved:?} in {menu:?}"
+    );
+    assert!(
+        bounds_of(cx, window, "rewrite-add-menu").is_some(),
+        "still open"
+    );
+    click_on(cx, window, "rewrite-template-5");
+    assert_eq!(rule_count(cx, &ws), 1);
+}
+
 /// A rule row is the terminal UI's: "<n> <name>" and the rule's detail after it on the same line.
 #[gpui_kit::test]
 fn a_rule_row_reads_number_name_and_detail_on_one_line(cx: &mut TestAppContext) {

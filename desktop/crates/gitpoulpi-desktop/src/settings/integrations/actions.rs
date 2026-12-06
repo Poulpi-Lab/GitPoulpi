@@ -399,6 +399,30 @@ impl SettingsView {
                 f.set_warning(ix, Some(tmsg::PLAIN_WARNING.get().to_string()), cx);
             }
             show(f, cx);
+            // The terminal UI's connect form: bold labels above the fields, the scopes line in the warning
+            // colour under the switches with the "Generate a token" button under it, then Connect (greyed
+            // until the form can connect) and Cancel at the left.
+            f.set_labels_bold(cx);
+            f.set_buttons_left(cx);
+            f.set_submit_first(cx);
+            f.set_live_check_quiet(cx);
+            if let Some(scopes) = super::form::scopes_line(kind) {
+                f.set_preview(std::rc::Rc::new(move |_| Some((scopes.clone(), true))), cx);
+            }
+            if !kind.capabilities().local_folder {
+                f.set_link_button(
+                    std::rc::Rc::new(move |values| {
+                        let (label, url) = super::form::token_link(kind, layout, values);
+                        (label, url.is_some())
+                    }),
+                    std::rc::Rc::new(move |values, _window, cx| {
+                        if let (_, Some(url)) = super::form::token_link(kind, layout, values) {
+                            cx.open_url(&url);
+                        }
+                    }),
+                    cx,
+                );
+            }
             f.set_on_edit(std::rc::Rc::new(move |_, _window, cx| {
                 if let Some(form) = weak.upgrade() {
                     form.update(cx, |f, cx| show(f, cx));

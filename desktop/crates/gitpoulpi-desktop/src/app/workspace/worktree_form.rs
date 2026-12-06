@@ -284,8 +284,9 @@ impl Workspace {
             );
             // Browse... right of the folder, as the terminal UI's.
             f.tool_beside(form_dialog::Tool::Browse, 1, cx);
-            // The terminal UI's label column (at least 14) left of Name, Folder, From and Branch.
-            f.set_beside_only(vec![NAME, FOLDER, REF, BRANCH], 14, cx);
+            // The terminal UI's label column (at least 14) left of Name, Folder, From and Branch, and
+            // the "Open as a tab" box in the fields' column under them.
+            f.set_beside_only(vec![NAME, FOLDER, REF, BRANCH, open_ix], 14, cx);
             // The terminal UI's footer: Tab next, Enter create, Browse, Space toggles the box.
             f.set_hints(
                 || {

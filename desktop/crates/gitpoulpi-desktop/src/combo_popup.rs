@@ -298,6 +298,16 @@ pub fn on_keystroke(event: &gpui_kit::KeystrokeEvent, cx: &mut App) -> bool {
 
 /// The open list drawn over the window, hanging from its field.
 pub fn overlay(view: &Entity<ComboPopup>, window: &Window, cx: &App) -> AnyElement {
+    overlay_at(view, 3, window, cx)
+}
+
+/// The open list of a field inside a dialog: drawn over the dialog's layer, which paints above the
+/// window's own lists.
+pub fn overlay_in_dialog(view: &Entity<ComboPopup>, window: &Window, cx: &App) -> AnyElement {
+    overlay_at(view, gpui_kit::base::POPUP_PRIORITY, window, cx)
+}
+
+fn overlay_at(view: &Entity<ComboPopup>, priority: usize, window: &Window, cx: &App) -> AnyElement {
     let (at, corner) = view.read(cx).placement(window);
     deferred(
         anchored()
@@ -306,7 +316,7 @@ pub fn overlay(view: &Entity<ComboPopup>, window: &Window, cx: &App) -> AnyEleme
             .snap_to_window_with_margin(zpx(2.0))
             .child(div().occlude().child(view.clone())),
     )
-    .with_priority(3)
+    .with_priority(priority)
     .into_any_element()
 }
 

@@ -394,6 +394,13 @@ fn connect_opens_the_form_in_the_detail_pane_and_esc_closes_it(cx: &mut TestAppC
         .update(|cx| form_dialog::current(cx))
         .is_some_and(|f| cx.read(|cx| f.read(cx).is_inline()));
     assert!(inline);
+    // The empty state's Connect button carries the strip's action too: it goes with the other rows, and
+    // the form is not drawn a second time under it (falsified: a click on Connect showed the form twice,
+    // the button between them).
+    assert!(
+        !drawn(cx, window, &format!("set-btn-{ix}-0")),
+        "one form, no Connect button under it"
+    );
     // The form has no title of its own: its first label starts at the form's padding, the one blank
     // line the terminal UI leaves under "+ Add profile" (falsified: the empty title row and its gap
     // pushed it 50 px down).
@@ -403,6 +410,43 @@ fn connect_opens_the_form_in_the_detail_pane_and_esc_closes_it(cx: &mut TestAppC
         label.top() - form.top() <= gpui_kit::px(16.0),
         "no blank title row: {form:?} {label:?}"
     );
+    // The terminal UI's form: the scopes line in the warning colour under the fields, the "Generate a
+    // token" button under it (GitHub needs no host: it opens on github.com), then Connect before Cancel at
+    // the left, Connect greyed while there is no token and no reason line until a try.
+    let f = cx.update(|cx| form_dialog::current(cx)).expect("the form");
+    let scopes = cx.read(|cx| f.read(cx).message_line(cx));
+    assert!(
+        scopes.as_ref().is_some_and(
+            |(t, warn)| *warn && t.starts_with(gitpoulpi_i18n::msg::integrations::SCOPES.get())
+        ),
+        "{scopes:?}"
+    );
+    let link = cx.read(|cx| f.read(cx).link_button(cx));
+    assert!(
+        link.as_ref()
+            .is_some_and(|(l, on)| *on && l.contains("github.com")),
+        "{link:?}"
+    );
+    assert!(drawn(cx, window, "form-link"));
+    let buttons = cx.read(|cx| f.read(cx).footer_buttons());
+    assert_eq!(
+        buttons.first().map(String::as_str),
+        Some(gitpoulpi_i18n::msg::integrations::CONNECT.get()),
+        "Connect first: {buttons:?}"
+    );
+    let submit = bounds(cx, window, "form-submit");
+    assert!(
+        submit.left() < form.left() + gpui_kit::px(40.0),
+        "the buttons start at the left: {submit:?} in {form:?}"
+    );
+    assert!(!cx.read(|cx| f.read(cx).can_submit()), "no token yet");
+    assert!(
+        !drawn(cx, window, "form-error"),
+        "no reason line before a try"
+    );
+    crate::gesture_common::reveal_in(cx, window, "settings-rows", "form-submit");
+    click(cx, window, "form-submit");
+    assert!(drawn(cx, window, "form-error"), "a refused try says why");
     // Esc cancels the form; Settings stays open.
     press(cx, window, "escape");
     assert!(!drawn(cx, window, "int-inline-form"));

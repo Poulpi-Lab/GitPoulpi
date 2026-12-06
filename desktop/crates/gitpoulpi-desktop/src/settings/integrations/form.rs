@@ -108,9 +108,6 @@ pub(super) fn form_spec(
         if editing.is_some() {
             under.push(msg::TOKEN_KEPT.get().to_string());
         }
-        if let Some(help) = kind.token_help() {
-            under.push(format!("{}{}", msg::SCOPES.get(), help.scopes.join(", ")));
-        }
         if !under.is_empty() {
             notes.push((token_ix, under.join("\n")));
         }
@@ -183,6 +180,49 @@ pub(super) fn trust_offered(
         .url()
         .is_some_and(|u| gitpoulpi_hosting::trust::origin::is_plain_http_remote(&u));
     (form.strict_offered(), plain)
+}
+
+/// The scopes line of the product, drawn under the switches in the warning colour (the terminal UI's hint
+/// box), when it has one.
+pub(super) fn scopes_line(kind: IntegrationKind) -> Option<String> {
+    kind.token_help()
+        .map(|h| format!("{}{}", msg::SCOPES.get(), h.scopes.join(", ")))
+}
+
+/// The "Generate a token" button under the scopes line: its words and the page it opens, `None` while the
+/// typed values do not say where yet (the terminal UI's link: the host it opens on, else what to type first).
+pub(super) fn token_link(
+    kind: IntegrationKind,
+    layout: Layout,
+    values: &Values,
+) -> (String, Option<String>) {
+    let t = typed(layout, values);
+    let form = shared::ConnectForm {
+        kind,
+        host: &t.host,
+        org: &t.org,
+        account: &t.account,
+    };
+    let url = form.token_url();
+    let host = url.as_ref().map(|u| {
+        let rest = u.split_once("://").map_or(u.as_str(), |(_, r)| r);
+        let host = rest.split(['/', '?']).next().unwrap_or(rest);
+        if host.chars().count() > 30 {
+            let mut cut: String = host.chars().take(29).collect();
+            cut.push('\u{2026}');
+            cut
+        } else {
+            host.to_string()
+        }
+    });
+    let label = match &host {
+        Some(h) => msg::generate_on(h),
+        None if kind.capabilities().account == Some(AccountField::ApiKey) => {
+            msg2::GENERATE_NEED_KEY.get().to_string()
+        }
+        None => msg::GENERATE_NEED_HOST.get().to_string(),
+    };
+    (label, url)
 }
 
 /// Plans a Connect from the typed values, against the profiles in the file.

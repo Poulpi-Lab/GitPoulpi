@@ -340,7 +340,8 @@ fn the_plain_http_box_shows_only_for_an_http_address(cx: &mut TestAppContext) {
         v.run_until_parked();
         v.debug_bounds(sel).is_some()
     };
-    // The example sits under the address and the scopes under the token, not above the form.
+    // The example sits under the address and the scopes line under the token and its switches (the
+    // terminal UI's hint box), not above the form.
     {
         let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
         v.update(|w, _| w.refresh());
@@ -348,7 +349,7 @@ fn the_plain_http_box_shows_only_for_an_http_address(cx: &mut TestAppContext) {
         let host = v.debug_bounds("form-field-0").expect("the host field");
         let token = v.debug_bounds("form-field-1").expect("the token field");
         let example = v.debug_bounds("form-note-0-0").expect("the example line");
-        let scopes = v.debug_bounds("form-note-1-0").expect("the scopes line");
+        let scopes = v.debug_bounds("form-preview").expect("the scopes line");
         assert!(example.top() >= host.bottom() && example.bottom() <= token.top());
         assert!(scopes.top() >= token.bottom());
         // The profile strip stays above the open form, "+ Add profile" in it.

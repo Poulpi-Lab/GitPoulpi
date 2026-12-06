@@ -96,6 +96,22 @@ fn the_worktree_form_has_the_terminal_uis_footer_and_plan_line(cx: &mut TestAppC
     for ix in 0..4 {
         gesture_common::assert_label_beside(cx, w.window, ix, true);
     }
+    // The box stands in the fields' column, as the terminal UI draws it at `field_x` (falsified: at the
+    // label column it started 100 px left of the fields).
+    let open_ix = f.read_with(cx, |f, _| f.spec().fields.len() - 1);
+    let check = gesture_common::bounds(cx, w.window, &format!("form-check-{open_ix}"));
+    let field = gesture_common::bounds(cx, w.window, "form-field-0");
+    assert!(
+        (check.left() - field.left()).abs() < gpui_kit::px(4.0),
+        "the box under the fields: {check:?} {field:?}"
+    );
+    // The key line on the buttons' row, one piece per key (each key in the accent, as the terminal UI's).
+    let key = gesture_common::bounds(cx, w.window, "form-key-0");
+    let cancel = gesture_common::bounds(cx, w.window, "form-cancel");
+    assert!(
+        key.top() < cancel.bottom() && cancel.top() < key.bottom(),
+        "the keys share the buttons' row: {key:?} {cancel:?}"
+    );
 }
 
 #[gpui_kit::test]

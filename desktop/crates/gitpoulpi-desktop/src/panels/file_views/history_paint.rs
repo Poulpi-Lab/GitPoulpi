@@ -265,10 +265,17 @@ impl HistoryPanel {
             .border_b_1()
             .border_color(skin.border)
             .child(
-                div()
-                    .debug_selector(|| "history-title-text".to_string())
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(if focused { skin.text } else { skin.muted })
+                // The terminal UI's border title (`history_view/render.rs`): plain, in the border's
+                // colour, the focused one's while the list has the keys.
+                crate::weight::set(div(), "history-title-text", false)
+                    .text_color(crate::weight::note_color(
+                        "history-title-text",
+                        if focused {
+                            skin.border_focused
+                        } else {
+                            skin.border
+                        },
+                    ))
                     .truncate()
                     .min_w_0()
                     .child(title),

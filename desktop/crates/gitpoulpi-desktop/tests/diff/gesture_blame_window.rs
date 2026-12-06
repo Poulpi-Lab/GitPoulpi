@@ -231,6 +231,17 @@ fn the_blame_title_names_the_enter_key_and_the_heat_legend_follows_it(cx: &mut T
     // Drawn: the title sits in the header bar.
     let title = bounds(cx, window, "insight-title-text");
     assert!(title.size.width > gpui_kit::px(100.0), "{title:?}");
+    // Plain, in the focused border's colour, as the terminal UI's border title.
+    assert!(!crate::gesture_common::is_bold(
+        cx,
+        window,
+        "insight-title-text"
+    ));
+    let skin = crate::gesture_common::window_skin(cx);
+    assert_eq!(
+        crate::gesture_common::text_color_of(cx, window, "insight-title-text"),
+        skin.border_focused
+    );
     let bar = bounds(cx, window, "insight-title");
     assert!(
         title.right() <= bar.right() && title.origin.y >= bar.origin.y,

@@ -254,7 +254,8 @@ fn a_dropdown_over_the_tab_bar_takes_the_click_and_the_hover(cx: &mut TestAppCon
     wait_until(cx, "the diff", |cx| {
         ws.read_with(cx, |ws, _| ws.diff_is_open())
     });
-    // A short window: the list has no room and is pushed to the top, over the tab bar.
+    // A short window: the list, at its least height, has no room below its button and is pushed to the top,
+    // over the tab bar.
     // A narrow window: the button is behind the `...`, where the list hangs from; then the window is cut
     // short, the list has no room and is pushed to the top, over the tab bar.
     resize(cx, window, 640.0, 800.0);
@@ -277,7 +278,7 @@ fn a_dropdown_over_the_tab_bar_takes_the_click_and_the_hover(cx: &mut TestAppCon
         ws.read_with(cx, |ws, _| ws.encoding_menu().is_some()),
         "the dropdown opens"
     );
-    resize(cx, window, 640.0, 300.0);
+    resize(cx, window, 640.0, 120.0);
     settle(cx, window);
     let list = bounds(cx, window, "encoding-menu");
     // A tab under the list, other than the active one.

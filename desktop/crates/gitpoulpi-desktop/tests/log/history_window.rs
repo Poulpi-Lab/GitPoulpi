@@ -361,9 +361,10 @@ fn the_file_history_has_the_one_bar_with_the_tabs_and_no_second_diff_bar(cx: &mu
         !drawn(cx, window, "view-bar-mode-inline"),
         "the Diff's controls go with the Diff"
     );
+    // "File View - path @ sha" over the half, as the terminal UI's `render_file_panel_in` draws it.
     assert!(
-        !drawn(cx, window, "insight-title"),
-        "no header over the File View"
+        drawn(cx, window, "insight-title"),
+        "the File View half has its title"
     );
     let p = centre(cx, window, "view-bar-blame");
     click_at(cx, window, p, NONE);
@@ -372,7 +373,10 @@ fn the_file_history_has_the_one_bar_with_the_tabs_and_no_second_diff_bar(cx: &mu
     });
     settle(cx, window);
     assert_eq!(lit(cx), None, "no tab lit over the Blame of the History");
-    assert!(!drawn(cx, window, "insight-title"));
+    assert!(
+        drawn(cx, window, "insight-title"),
+        "the Blame half has its title"
+    );
     assert!(
         !drawn(cx, window, "blame-prev"),
         "no Blame actions in a header"

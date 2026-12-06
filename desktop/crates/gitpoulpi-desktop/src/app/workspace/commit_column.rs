@@ -430,8 +430,15 @@ impl Workspace {
         else {
             return false;
         };
+        // The right side keeps what it showed: a Blame stays a Blame beside the commits, as in the terminal
+        // UI (its `All` only changes the list).
+        let kind = match h.read(cx).mode() {
+            ViewMode::Diff => Kind::Diff,
+            ViewMode::File => Kind::Content,
+            ViewMode::Blame => Kind::Blame,
+        };
         self.log.update(cx, |l, cx| l.select_oid(commit, cx));
-        self.show_file_at(commit, path, Kind::Diff, window, cx);
+        self.show_file_at(commit, path, kind, window, cx);
         true
     }
 

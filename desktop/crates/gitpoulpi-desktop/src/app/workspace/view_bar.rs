@@ -474,6 +474,7 @@ impl Workspace {
         let file_bar = tab != Some(Tab::Diff);
         let rank = |diff: u8, file: u8| if file_bar { file } else { diff };
         let mut entries: Vec<Entry> = Vec::new();
+        let mut encoding_shown: Option<String> = None;
         let mut push = |key: &'static str, priority: u8, menu: String, el: AnyElement| {
             entries.push(Entry {
                 key,
@@ -525,14 +526,26 @@ impl Workspace {
                 .into_any_element(),
             );
         }
+        // One control of two segments with a rule between them, the way the terminal UI draws ` File │ All `
+        // (`commit_column::selector`): no gap, the rule on the button colour.
         let column = h_flex()
-            .gap(zpx(2.0))
+            .items_center()
+            .h(zpx(22.0))
+            .rounded(zpx(3.0))
+            .bg(skin.button)
             .child(seg(
                 "column-file",
                 msg::diff_view::B_COLUMN_FILE.get(),
                 Mode::File,
                 cx,
             ))
+            .child(
+                div()
+                    .flex_none()
+                    .w(gpui_kit::px(1.0))
+                    .h(zpx(14.0))
+                    .bg(skin.on_button),
+            )
             .child(seg(
                 "column-all",
                 msg::diff_view::B_COLUMN_ALL.get(),
@@ -616,6 +629,14 @@ impl Workspace {
                 ("encoding", encoding, f.encoding.is_some(), 7),
             ] {
                 let (id, p, menu, el) = toggle(id, &label, lit, p, cx);
+                // Behind the `...` the encoding row says what it chooses, not the choice (the terminal UI's
+                // `bar_label`, `Encoding ▾`); the button on the bar names the encoding.
+                let menu = if id == "encoding" {
+                    encoding_shown = Some(label.clone());
+                    format!("{} \u{25BE}", d::B_ENCODING.get())
+                } else {
+                    menu
+                };
                 push(id, p, menu, el);
             }
         }
@@ -651,6 +672,8 @@ impl Workspace {
                     msg::diff_view::B_COLUMN_ALL.get(),
                 ];
                 both.iter().map(|w| measure(w, true) + pad).sum::<f32>() + zpx(2.0).as_f32()
+            } else if e.key == "encoding" {
+                measure(encoding_shown.as_deref().unwrap_or(&e.menu), true) + pad
             } else {
                 measure(&e.menu, true) + pad
             };

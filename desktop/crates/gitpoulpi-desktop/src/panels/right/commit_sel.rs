@@ -33,7 +33,7 @@ impl RightPanel {
     }
 
     /// The row index of the single cursor (the file whose diff is open or was last clicked).
-    fn commit_cursor_row(&self) -> Option<usize> {
+    pub(super) fn commit_cursor_row(&self) -> Option<usize> {
         let ix = self.selected?;
         self.rows.iter().position(|r| r.ix == ix && !r.folder)
     }

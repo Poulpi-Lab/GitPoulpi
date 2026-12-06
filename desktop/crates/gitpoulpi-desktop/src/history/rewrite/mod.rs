@@ -79,6 +79,17 @@ use scope::{ProtectedEntry, ScopeContext, ScopeKind};
 /// The key context of the workbench.
 pub const CONTEXT: &str = "GpRewrite";
 
+gpui_kit::actions!(gp_rewrite, [ZoneNext, ZonePrev]);
+
+/// Tab and Shift+Tab walk the workbench's zones (Scope, Rules, Preview) as the terminal UI's `cycle_focus`;
+/// they win over the framework's focus walk, which a text field keeps.
+pub fn init(cx: &mut gpui_kit::App) {
+    cx.bind_keys([
+        gpui_kit::KeyBinding::new("tab", ZoneNext, Some(CONTEXT)),
+        gpui_kit::KeyBinding::new("shift-tab", ZonePrev, Some(CONTEXT)),
+    ]);
+}
+
 /// How many of the newest commits "Test on selection" runs on when nothing is selected.
 const TEST_SAMPLE: usize = 20;
 
@@ -235,6 +246,9 @@ pub struct RewriteView {
     preview_focus: bool,
     /// The rule's settings pane is the one in focus (a rule was just picked from the Add list).
     detail_focus: bool,
+    /// The Scope bar has the keys (the terminal UI's `Focus::Scope`): Left / Right change the kind, Enter or
+    /// Down open its list, Space includes the tags, `r` the branches and tags list, `o` "since".
+    scope_focus: bool,
     script: script::ScriptState,
     /// The purge screen, in place of the body while it is open.
     purge: Option<PurgeScreen>,
@@ -325,6 +339,7 @@ impl RewriteView {
             identities: Default::default(),
             preview_focus: false,
             detail_focus: false,
+            scope_focus: false,
             refused: false,
             script: Default::default(),
             purge: None,
@@ -563,6 +578,7 @@ impl RewriteView {
     pub fn select_rule(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
         self.preview_focus = false;
         self.detail_focus = false;
+        self.scope_focus = false;
         let last = self.recipe.rules.len().saturating_sub(1);
         self.rules.cursor = ix.min(last);
         self.sync_detail(window, cx);
@@ -663,6 +679,34 @@ impl RewriteView {
             });
         }
         cx.notify();
+    }
+
+    /// Whether the Scope bar has the keys (a click or Tab put them on the preview or a rule's settings since
+    /// takes them away).
+    pub fn scope_focused(&self) -> bool {
+        self.scope_focus && !self.preview_focus && !self.detail_focus
+    }
+
+    /// The Scope bar has the keys (a click on it, as the terminal UI's).
+    pub fn focus_scope(&mut self, cx: &mut Context<Self>) {
+        self.preview_focus = false;
+        self.detail_focus = false;
+        self.scope_focus = true;
+        cx.notify();
+    }
+
+    /// Left / Right in the Scope bar: the previous or next kind the dropdown offers, round the end.
+    pub fn step_scope_kind(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let kinds = self.scope_kinds();
+        if kinds.is_empty() {
+            return;
+        }
+        let at = kinds
+            .iter()
+            .position(|k| Some(*k) == self.scope_kind())
+            .unwrap_or(0) as isize;
+        let next = kinds[(at + delta).rem_euclid(kinds.len() as isize) as usize];
+        self.set_scope_kind(next, cx);
     }
 
     pub fn toggle_since(&mut self, cx: &mut Context<Self>) {
@@ -1311,6 +1355,40 @@ impl RewriteView {
         if in_field {
             return false;
         }
+        if self.scope_focused() {
+            match key {
+                // The terminal UI's cycle: Scope, Rules, (Detail), Preview, back to Scope.
+                "tab" => self.scope_focus = false,
+                "shift-tab" => {
+                    self.scope_focus = false;
+                    self.preview_focus = true;
+                }
+                "left" => self.step_scope_kind(-1, cx),
+                "right" => self.step_scope_kind(1, cx),
+                "enter" | "down" => self.toggle_scope_menu(cx),
+                "space" => self.toggle_tags(cx),
+                "r" => self.toggle_refs_menu(cx),
+                "o" => self.toggle_since(cx),
+                _ => return false,
+            }
+            cx.notify();
+            return true;
+        }
+        // Shift+Tab from the rules, and Tab from the preview, go to the Scope bar.
+        if (key == "shift-tab" && !self.preview_focus && !self.detail_focus)
+            || (key == "tab" && self.preview_focus)
+        {
+            self.preview_focus = false;
+            self.detail_focus = false;
+            self.scope_focus = true;
+            cx.notify();
+            return true;
+        }
+        if key == "shift-tab" && self.preview_focus {
+            self.preview_focus = false;
+            cx.notify();
+            return true;
+        }
         // Tab moves the keys between the rules and the list of an analysis tab.
         if key == "tab" && self.tab.is_analysis() {
             self.preview_focus = !self.preview_focus;
@@ -1344,6 +1422,8 @@ impl RewriteView {
             RewriteCmd::Cancel => self.cancel(cx),
             RewriteCmd::AddRule => self.open_add_menu(cx),
             // Space ticks the row of the analysis list that has the keys, else it switches the rule.
+            // Space in the Scope bar includes (or leaves out) the tags.
+            RewriteCmd::ToggleRule if self.scope_focused() => self.toggle_tags(cx),
             RewriteCmd::ToggleRule if self.preview_focused() => {
                 let at = self.list_cursor();
                 self.toggle_row(at, cx)

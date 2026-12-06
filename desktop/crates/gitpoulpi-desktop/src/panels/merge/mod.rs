@@ -376,6 +376,18 @@ impl MergePanel {
         self.model.output_text()
     }
 
+    /// The letter the Output's gutter shows on `line` (the terminal UI's): the side it came from (A, B, O),
+    /// a pencil for a typed line, none for a line both sides share.
+    pub fn output_line_letter(&self, line: usize) -> Option<&'static str> {
+        match self.model.origin_of_line(line) {
+            Origin::Side(ConflictSide::Ours) => Some("A"),
+            Origin::Side(ConflictSide::Theirs) => Some("B"),
+            Origin::Side(ConflictSide::Base) => Some("O"),
+            Origin::Edited => Some("\u{270e}"),
+            Origin::Common => None,
+        }
+    }
+
     pub fn has_card(&self) -> bool {
         self.card.is_some()
     }
@@ -650,12 +662,22 @@ impl TextHost for MergePanel {
     }
     fn line_tint(&self, line: usize, skin: &Skin) -> Option<Hsla> {
         match self.model.origin_of_line(line) {
-            Origin::Side(ConflictSide::Ours) => Some(skin.success.opacity(0.14)),
-            Origin::Side(ConflictSide::Theirs) => Some(skin.info.opacity(0.14)),
-            Origin::Side(ConflictSide::Base) => Some(skin.muted.opacity(0.14)),
-            Origin::Edited => Some(skin.warning.opacity(0.14)),
+            Origin::Side(side) => Some(rows::side_color(side, skin).opacity(0.14)),
+            Origin::Edited => Some(skin.merge_edit.opacity(0.14)),
             Origin::Common => None,
         }
+    }
+    fn line_marks(&self) -> bool {
+        true
+    }
+    /// The side an Output line came from (the terminal UI's gutter letter): A, B or O in the side's
+    /// colour, a pencil for a typed line, nothing for a line both sides share.
+    fn line_mark(&self, line: usize, skin: &Skin) -> Option<(&'static str, Hsla)> {
+        let letter = self.output_line_letter(line)?;
+        Some(match self.model.origin_of_line(line) {
+            Origin::Side(side) => (letter, rows::side_color(side, skin)),
+            _ => (letter, skin.merge_edit),
+        })
     }
     fn matches(&self) -> (&[Range<usize>], Option<usize>) {
         (&[], None)

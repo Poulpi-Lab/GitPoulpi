@@ -203,6 +203,22 @@ impl Rows {
                     cx.stop_propagation();
                     let _ = me.update(cx, |p, cx| p.begin_handle_drag(cx));
                 });
+                // Too narrow a pane for the annotation: only the code and the two strips, as the terminal
+                // UI's layout leaves them (`effective_ann` gave 0, and no border to drag either).
+                if self.ann_px <= 0.0 {
+                    let r = if self.ann_left {
+                        row.child(strip(bar, 3.0, "bar"))
+                            .child(strip(heat, 3.0, "heat"))
+                            .child(number)
+                            .child(code)
+                    } else {
+                        row.child(number)
+                            .child(code)
+                            .child(strip(heat, 3.0, "heat"))
+                            .child(strip(bar, 3.0, "bar"))
+                    };
+                    return r.into_any_element();
+                }
                 let ann = self.annotation(ix, hi, hunk, b);
                 if self.ann_left {
                     row.child(ann)
@@ -394,71 +410,54 @@ pub(super) fn notice(skin: &Skin, text: String) -> AnyElement {
 impl InsightPanel {
     pub(super) fn header(&self, skin: &Skin, cw: f32, cx: &mut Context<Self>) -> AnyElement {
         let blame = self.mode == Mode::Blame;
-        if !self.embedded {
-            // As the terminal UI's border title: `File View - path @ rev`, a Blame's age ramp, and the
-            // close cross. The view tabs, the column selector and Edit are on the bar over the view
-            // (`app/workspace/view_bar.rs`); the Blame's other actions are its keys and its menu.
-            // The legend sits in the middle of the title row when the title leaves room for it, as in the
-            // terminal UI (`file_panel`: the body wider than title + legend + 3 + 12 cells).
-            let title = self.header_title();
-            let cells = |t: &str| t.chars().count();
-            let legend_cells = cells(bv::LEGEND_OLD.get()) + cells(bv::LEGEND_NEW.get()) + 4 + 5;
-            let body_cells = self.body_area.get().size.width.as_f32() / cw.max(1.0);
-            let room = body_cells > (cells(&title) + 2 + legend_cells + 3 + 12) as f32;
-            return h_flex()
-                .debug_selector(|| "insight-title".to_string())
-                .relative()
-                .flex_none()
-                .min_h(zpx(26.0))
-                .px(zpx(8.0))
-                .gap(zpx(8.0))
-                .items_center()
-                .border_b_1()
-                .border_color(skin.border)
-                .child(
+        // As the terminal UI's border title, in the File History's right half too (`file_panel`'s
+        // `render_file_panel_in` draws it there as well): `File View - path @ rev`, a Blame's age ramp, and
+        // the close cross. The view tabs, the column selector and Edit are on the bar over the view
+        // (`app/workspace/view_bar.rs`); the Blame's other actions are its keys and its menu.
+        // The legend sits in the middle of the title row when the title leaves room for it, as in the
+        // terminal UI (`file_panel`: the body wider than title + legend + 3 + 12 cells).
+        let title = self.header_title();
+        let cells = |t: &str| t.chars().count();
+        let legend_cells = cells(bv::LEGEND_OLD.get()) + cells(bv::LEGEND_NEW.get()) + 4 + 5;
+        let body_cells = self.body_area.get().size.width.as_f32() / cw.max(1.0);
+        let room = body_cells > (cells(&title) + 2 + legend_cells + 3 + 12) as f32;
+        h_flex()
+            .debug_selector(|| "insight-title".to_string())
+            .relative()
+            .flex_none()
+            .min_h(zpx(26.0))
+            .px(zpx(8.0))
+            .gap(zpx(8.0))
+            .items_center()
+            .border_b_1()
+            .border_color(skin.border)
+            .child(
+                div()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .truncate()
+                    .min_w_0()
+                    .debug_selector(|| "insight-title-text".to_string())
+                    // The terminal UI's title: Blame names its Enter key (`file_panel::goto_commit`).
+                    .child(title),
+            )
+            .when(blame && room, |d| {
+                d.child(
                     div()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .truncate()
-                        .min_w_0()
-                        .debug_selector(|| "insight-title-text".to_string())
-                        // The terminal UI's title: Blame names its Enter key (`file_panel::goto_commit`).
-                        .child(title),
+                        .debug_selector(|| "insight-legend".to_string())
+                        .absolute()
+                        .inset_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(legend(skin)),
                 )
-                .when(blame && room, |d| {
-                    d.child(
-                        div()
-                            .debug_selector(|| "insight-legend".to_string())
-                            .absolute()
-                            .inset_0()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .child(legend(skin)),
-                    )
-                })
-                .child(div().flex_1())
-                .child(
-                    crate::panels::editor::view::close_cross("insight-close", skin)
-                        .on_click(cx.listener(|_, _, _, cx| cx.emit(ViewEvent::Close))),
-                )
-                .into_any_element();
-        }
-        // Inside the File History the view has no header, as in the terminal UI: the list's title names the
-        // file, and a Blame keeps only its age ramp. The Blame's actions are its keys and its menu.
-        if blame {
-            h_flex()
-                .debug_selector(|| "insight-legend".to_string())
-                .flex_none()
-                .min_h(zpx(22.0))
-                .px(zpx(8.0))
-                .items_center()
-                .border_b_1()
-                .border_color(skin.border)
-                .child(legend(skin))
-                .into_any_element()
-        } else {
-            div().into_any_element()
-        }
+            })
+            .child(div().flex_1())
+            .child(
+                crate::panels::editor::view::close_cross("insight-close", skin)
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(ViewEvent::Close))),
+            )
+            .into_any_element()
     }
 
     /// The detail card of the cursor line's hunk, when it is pinned.

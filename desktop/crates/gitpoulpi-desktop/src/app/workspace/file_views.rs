@@ -416,17 +416,15 @@ impl Workspace {
         match settle(Some(&outcome)) {
             Some(Ready::Open { file_index, .. }) => {
                 if let Ok(files) = outcome.files {
-                    // The image of a picture opens as before and after, as any commit file does.
-                    let files = Arc::new(files);
-                    if self.open_image_diff(&files, file_index, DiffSource::Commit, window, cx) {
-                        return;
-                    }
-                    self.diff.update(cx, |d, cx| {
-                        d.show(files, file_index, DiffSource::Commit, cx)
-                    });
-                    self.center = Center::Diff;
-                    self.diff.read(cx).focus_handle(cx).focus(window, cx);
-                    cx.notify();
+                    // As any commit's file: the image of a picture as before and after, and the diff knows
+                    // its commit, so the commit column stays beside it (the terminal UI keeps it there).
+                    self.show_commit_file_diff(
+                        Arc::new(files),
+                        file_index,
+                        outcome.commit,
+                        window,
+                        cx,
+                    );
                 }
             }
             Some(Ready::Refused(why)) => self.say(why.get(), cx),

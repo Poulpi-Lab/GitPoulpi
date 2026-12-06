@@ -196,6 +196,14 @@ pub trait TextHost: EntityInputHandler {
     fn occurrences(&self, _line: usize) -> Vec<Range<usize>> {
         Vec::new()
     }
+    /// Whether the gutter has a mark column after the numbers (the merge Output's origin letters).
+    fn line_marks(&self) -> bool {
+        false
+    }
+    /// The mark of `line` in that column and its colour (the side a merge Output line came from).
+    fn line_mark(&self, _line: usize, _skin: &Skin) -> Option<(&'static str, Hsla)> {
+        None
+    }
     /// Show line numbers.
     fn line_numbers(&self) -> bool {
         true
@@ -338,8 +346,14 @@ fn line_text(
 pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) -> AnyElement {
     let skin = cx.global::<Skin>().clone();
     let cw = cell_width(window);
+    // The mark column (a letter and a space, the terminal UI's Output gutter) follows the numbers.
+    let mark_cols = if h.line_numbers() && h.line_marks() {
+        2
+    } else {
+        0
+    };
     let digits = if h.line_numbers() {
-        h.doc().line_count().max(1).to_string().len() + 2
+        h.doc().line_count().max(1).to_string().len() + 2 + mark_cols
     } else {
         0
     };
@@ -454,6 +468,7 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
             tint.unwrap_or(skin.input_bg),
         );
         let is_cursor_line = line == cursor_line;
+        let mark = (mark_cols > 0).then(|| h.line_mark(line, &skin));
         lines.push(
             div()
                 .debug_selector(move || format!("edline-{line}"))
@@ -466,7 +481,7 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
                     d.child(
                         div()
                             .flex_none()
-                            .w(px(digits as f32 * cw))
+                            .w(px((digits - mark_cols) as f32 * cw))
                             .pr(px(cw))
                             .flex()
                             .justify_end()
@@ -476,6 +491,18 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
                                 skin.muted
                             })
                             .child((line + 1).to_string()),
+                    )
+                })
+                .when_some(mark, |d, mark| {
+                    let (letter, color) = mark.unwrap_or((" ", skin.muted));
+                    d.child(
+                        div()
+                            .debug_selector(move || format!("edmark-{line}"))
+                            .flex_none()
+                            .w(px(mark_cols as f32 * cw))
+                            .font_weight(gpui_kit::FontWeight::BOLD)
+                            .text_color(color)
+                            .child(letter),
                     )
                 })
                 .child(

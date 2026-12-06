@@ -622,7 +622,7 @@ impl Render for WsForm {
                 div()
                     .pr(zpx(32.0))
                     .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(title),
             )
             // Name, Color, Description, Profile: the terminal UI's rows, in its order.

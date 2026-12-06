@@ -85,4 +85,5 @@ pub mod theme;
 pub mod trust_review;
 pub mod updates;
 pub mod util;
+pub mod weight;
 pub mod zoom;

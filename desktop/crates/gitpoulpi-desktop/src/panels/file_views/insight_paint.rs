@@ -310,7 +310,7 @@ impl Rows {
         let strong = |t: String| {
             div()
                 .truncate()
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::BOLD)
                 .text_color(skin.text)
                 .child(t)
         };
@@ -431,12 +431,15 @@ impl InsightPanel {
             .items_center()
             .border_b_1()
             .border_color(skin.border)
+            // The terminal UI's border title: plain, in the focused border's colour.
             .child(
-                div()
-                    .font_weight(FontWeight::SEMIBOLD)
+                crate::weight::set(div(), "insight-title-text", false)
+                    .text_color(crate::weight::note_color(
+                        "insight-title-text",
+                        skin.border_focused,
+                    ))
                     .truncate()
                     .min_w_0()
-                    .debug_selector(|| "insight-title-text".to_string())
                     // The terminal UI's title: Blame names its Enter key (`file_panel::goto_commit`).
                     .child(title),
             )
@@ -500,7 +503,7 @@ impl InsightPanel {
                         .justify_between()
                         .child(
                             div()
-                                .font_weight(FontWeight::SEMIBOLD)
+                                .font_weight(FontWeight::BOLD)
                                 .text_color(hunk.color)
                                 .child(head),
                         )

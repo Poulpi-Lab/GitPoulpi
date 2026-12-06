@@ -1117,7 +1117,7 @@ impl Render for SettingsView {
             lines = lines.child(
                 div()
                     .text_sm()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(gitpoulpi_i18n::msg::repo_auth::RESULTS_TITLE.get()),
             );
             for line in results {
@@ -1168,7 +1168,7 @@ impl Render for SettingsView {
                         div()
                             .flex_1()
                             .text_base()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_weight(gpui_kit::FontWeight::BOLD)
                             .child(screen::TITLE.get()),
                     )
                     .child(

@@ -251,9 +251,9 @@ impl HelpView {
         };
         match line {
             Line::Gap => div().h(zpx(10.0)).into_any_element(),
+            // The terminal UI's shortcuts body is plain text, its section titles included.
             Line::Section(t) => div()
                 .text_sm()
-                .font_weight(FontWeight::SEMIBOLD)
                 .text_color(skin.text)
                 .child(run(0, t))
                 .into_any_element(),

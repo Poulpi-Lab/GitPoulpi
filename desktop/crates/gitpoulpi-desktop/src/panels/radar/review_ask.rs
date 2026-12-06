@@ -353,7 +353,7 @@ impl super::RadarView {
                     .child(
                         div()
                             .text_base()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_weight(gpui_kit::FontWeight::BOLD)
                             .child(msg::radar::CHOICE_TITLE.get()),
                     )
                     .child(

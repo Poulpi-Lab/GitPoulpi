@@ -210,6 +210,32 @@ fn side_by_side_shows_both_halves_in_the_pane_with_word_wrap_on_or_off(cx: &mut 
     assert!(!saved.diff_word_wrap);
 }
 
+/// The view titles as the terminal UI draws them on the border: plain, in the focused border's colour
+/// (not the text's), for the Diff and then the editor opened from it.
+///
+/// Falsified: with the old semibold titles in the text colour, it fails.
+#[gpui_kit::test]
+fn the_diff_and_editor_titles_are_plain_in_the_focused_border_colour(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws, _pane) = open_diff(cx, &repo);
+    let skin = window_skin(cx);
+    assert_ne!(skin.border_focused, skin.text, "the theme tells them apart");
+    assert!(!is_bold(cx, window, "diff-title-weight"));
+    assert_eq!(
+        text_color_of(cx, window, "diff-title-text"),
+        skin.border_focused
+    );
+    bar(cx, window, "edit");
+    wait_until(cx, "the editor", |cx| {
+        ws.read_with(cx, |ws, _| ws.editor_view().is_some())
+    });
+    assert!(!is_bold(cx, window, "editor-title-text"));
+    assert_eq!(
+        text_color_of(cx, window, "editor-title-text"),
+        skin.border_focused
+    );
+}
+
 #[gpui_kit::test]
 fn the_editor_has_its_bar_over_its_frame_and_closes_with_a_cross_back_to_the_diff(
     cx: &mut TestAppContext,

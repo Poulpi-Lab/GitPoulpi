@@ -394,11 +394,16 @@ impl ItemView {
     /// when the conversation opens (the terminal's `sel: 0`): then it carries the selection's background
     /// and, right-aligned on its head row, Reply (a new comment quoting it) and Links when it has some.
     fn opening(&self, h: &ItemHeader, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let head = format!(
-            "{}  {}  {}",
+        let head = super::cards::entry_head(
+            "item-opening-author".into(),
+            "",
             clean(&h.author.display),
-            msg::item_view::OPENED_THIS.get(),
-            when(&h.created_at)
+            format!(
+                "  {}  {}",
+                msg::item_view::OPENED_THIS.get(),
+                when(&h.created_at)
+            ),
+            skin,
         );
         let selected = self.opening_selected();
         let links = selected && !self.selected_links().is_empty();
@@ -421,15 +426,7 @@ impl ItemView {
                 h_flex()
                     .items_center()
                     .gap(zpx(6.0))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .text_xs()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                            .text_color(skin.muted)
-                            .child(SharedString::from(head)),
-                    )
+                    .child(head)
                     .when(selected, |d| {
                         d.child(
                             button(
@@ -531,7 +528,7 @@ impl ItemView {
                                 .id("item-dock-title")
                                 .debug_selector(|| "item-dock-title".into())
                                 .text_xs()
-                                .font_weight(FontWeight::SEMIBOLD)
+                                .font_weight(FontWeight::BOLD)
                                 .text_color(skin.text)
                                 .child(SharedString::from(title)),
                         )

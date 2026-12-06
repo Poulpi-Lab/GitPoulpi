@@ -185,3 +185,37 @@ fn a_bar_without_room_folds_the_chip_into_the_more_menu_first(cx: &mut TestAppCo
         "the chip's row comes first: {labels:?}"
     );
 }
+
+/// In the Refs pane's list the checked-out branch's request is bold (in the accent) and the others plain,
+/// as the terminal UI's `hosting_ui/rows.rs` draws them.
+///
+/// Falsified: with every request row plain, the first is not bold.
+#[gpui_kit::test]
+fn the_checked_out_branchs_request_row_is_bold_and_the_others_plain(cx: &mut TestAppContext) {
+    let host = with_head();
+    use gitpoulpi_link::hosting_rows::{HostingList, HostingRow, PrGroup};
+    use gpui_kit::AppContext as _;
+    let (window, ws, _repo) = opened(cx, &host, "");
+    // The "All" group starts folded: unfold it.
+    let h = hosting(cx, &ws);
+    h.update(cx, |h, cx| {
+        h.select(HostingList::Pulls, HostingRow::Group(PrGroup::All), cx)
+    });
+    cx.update_window(window, |_, w, cx| h.update(cx, |h, cx| h.activate(w, cx)))
+        .unwrap();
+    cx.run_until_parked();
+    // Tall enough for every row of the section to be drawn.
+    resize(cx, window, 1600.0, 2400.0);
+    let labels = item_labels(cx, &ws, HostingList::Pulls);
+    let head = host.head_pr.as_ref().unwrap();
+    let head_row = format!("{} {}", head.iid_label, head.title);
+    assert!(labels.contains(&head_row), "{labels:?}");
+    let other = labels
+        .iter()
+        .find(|l| **l != head_row)
+        .expect("another request")
+        .clone();
+    let sel = |t: &str| format!("hosting-row-text-{t}");
+    assert!(crate::gesture_common::is_bold(cx, window, &sel(&head_row)));
+    assert!(!crate::gesture_common::is_bold(cx, window, &sel(&other)));
+}

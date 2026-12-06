@@ -512,11 +512,16 @@ impl FlowDialog {
                 LineKind::Blank => div().h(zpx(8.0)),
             });
         }
-        let heading = if ui.pane.changed {
-            trust_msg::HEADING_CHANGED.get()
-        } else {
-            trust_msg::QUESTION.get()
-        };
+        // The terminal UI (`hook_trust.rs`): a changed hook first gets its heading on its own line, bold in
+        // the warning colour; the question itself is plain.
+        let changed = ui.pane.changed.then(|| {
+            crate::weight::set(
+                text(trust_msg::HEADING_CHANGED.get()),
+                "flow-trust-changed",
+                true,
+            )
+            .text_color(skin.warning)
+        });
         let cursor = ui.pane.cursor();
         let waiting = ui.pending.is_some();
         let answer = |id: &'static str, n: usize, label: &str, pick: Pick| {
@@ -554,7 +559,12 @@ impl FlowDialog {
         };
         v_flex()
             .gap_2()
-            .child(text(heading).font_weight(gpui_kit::FontWeight::BOLD))
+            .children(changed)
+            .child(crate::weight::set(
+                text(trust_msg::QUESTION.get()),
+                "flow-trust-question",
+                false,
+            ))
             .child(
                 div()
                     .id("flow-trust-pane")
@@ -767,7 +777,7 @@ impl Render for FlowDialog {
                 div()
                     .pr(zpx(32.0))
                     .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(SharedString::from(self.title())),
             )
             .child(body_scroll)

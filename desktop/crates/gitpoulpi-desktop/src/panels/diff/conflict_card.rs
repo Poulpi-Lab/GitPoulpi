@@ -59,7 +59,7 @@ impl DiffPane {
                     .items_center()
                     .rounded(zpx(3.0))
                     .text_xs()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .bg(accent)
                     .text_color(on_accent)
                     .cursor_pointer()

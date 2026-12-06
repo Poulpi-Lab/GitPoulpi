@@ -57,6 +57,16 @@ fn ctrl_n_u_opens_the_update_panel_and_its_palette_twin_reuses_it(cx: &mut TestA
     assert!(acts
         .iter()
         .any(|(a, _)| *a == gitpoulpi_desktop::updates::model::Act::Close));
+    // The terminal UI's buttons name no key (its hint line does): no `[u]` chip on any of them.
+    // Falsified: with `act.key()` back on the buttons, Close shows its key.
+    crate::gesture_common::settle(cx, window);
+    for (a, _) in &acts {
+        let sel = format!("chip-key-{}", a.key());
+        assert!(
+            !crate::gesture_common::drawn(cx, window, &sel),
+            "{a:?} shows its key"
+        );
+    }
     run(cx, window, "nav_prefix.updates");
     assert!(dialog_open(cx, window));
     press(cx, window, "q");

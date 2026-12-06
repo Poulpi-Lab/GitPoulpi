@@ -274,6 +274,15 @@ fn a_failed_request_is_reported_as_in_the_terminal_ui(cx: &mut TestAppContext) {
         .filter(|j| j.state == gitpoulpi_ipc::JobState::Failed && j.label.starts_with('\u{2726}'))
         .collect();
     assert_eq!(failed.len(), 1, "the request is a failed job");
+    // And the status line shows it for a moment, `✕ ✦ Commit message via ... (Failed)`, as the
+    // terminal UI's (`jobs_ui::flash` counts its local jobs). Falsified: with `ended_job` reading the
+    // daemon's jobs only, nothing shows.
+    let ended = ws
+        .read_with(cx, |ws, _| ws.backend().host().ended_job())
+        .expect("the failed request shows in the status line");
+    assert_eq!(ended.state, gitpoulpi_ipc::JobState::Failed);
+    assert!(ended.label.starts_with('\u{2726}'), "{}", ended.label);
+    assert!(crate::gesture_common::drawn(cx, window, "status-job-ended"));
 }
 
 fn sent_view(cx: &mut TestAppContext) -> Entity<ai::sent_view::SentView> {

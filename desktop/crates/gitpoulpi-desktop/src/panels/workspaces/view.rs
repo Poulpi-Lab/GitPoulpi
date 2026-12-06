@@ -209,7 +209,7 @@ impl WorkspacesView {
                         div()
                             .min_w_0()
                             .truncate()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_weight(gpui_kit::FontWeight::BOLD)
                             .text_color(text)
                             .child(entry.name.clone()),
                     )
@@ -243,7 +243,7 @@ impl WorkspacesView {
                             div()
                                 .flex_none()
                                 .text_xs()
-                                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                                .font_weight(gpui_kit::FontWeight::BOLD)
                                 .text_color(accent)
                                 .child(m::ACTIVE.get()),
                         )
@@ -636,13 +636,10 @@ impl Render for WorkspacesView {
             .text_color(skin.text)
             // The terminal UI's page title row.
             .child(
-                div()
-                    .id("ws-title")
-                    .debug_selector(|| "ws-title".into())
+                crate::weight::set(div().id("ws-title"), "ws-title", true)
                     .flex_none()
                     .px_3()
                     .pt_2()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                     .child(m::PAGE_WORKSPACES.get()),
             )
             .child(self.toolbar(&skin, cx))

@@ -219,7 +219,16 @@ impl RefsPanel {
             .pl(px(crate::zoom::scale(8.0 + row.depth as f32 * 14.0)))
             .pr(zpx(4.0))
             .cursor_pointer()
-            .when(selected, |d| d.bg(sel_bg))
+            // Only the focused pane paints its selection (`sidebar.rs`: three highlights at once read
+            // as three selected rows).
+            .when(selected && view.focused, |d| {
+                d.bg(sel_bg).child(
+                    div()
+                        .absolute()
+                        .size_0()
+                        .debug_selector(|| "refs-selection-bg".into()),
+                )
+            })
             .hover(move |d| d.bg(hover_bg))
             .when(selected, |d| {
                 d.child(
@@ -275,9 +284,9 @@ impl RefsPanel {
             .child(
                 div()
                     .debug_selector(move || format!("ref-label-{}", salt + ix))
-                    .flex_shrink(1.0)
-                    .min_w_0()
-                    .truncate()
+                    // Never cut with "...": the section scrolls sideways to it, as the terminal UI's.
+                    .flex_none()
+                    .whitespace_nowrap()
                     .text_sm()
                     .text_color(label_color)
                     // Bold as the terminal UI: a folder, the checked-out branch, and the selected row of the
@@ -463,6 +472,14 @@ impl RefsPanel {
         let salt = (ki + 1) * 1_000_000;
         let pal_rows = pal.clone();
         let rows_section = section.clone();
+        // The terminal UI scrolls a section sideways rather than cut a long name (`hscroll.rs`): the
+        // list is as wide as its widest row (measured on the longest label) and scrolls on the x axis.
+        let widest = section
+            .rows
+            .iter()
+            .enumerate()
+            .max_by_key(|(_, r)| model::shown_label(r).chars().count() + usize::from(r.depth) * 3)
+            .map(|(ix, _)| ix);
         let list = uniform_list(
             SharedString::from(format!("refs-{ki}")),
             rows,
@@ -473,6 +490,8 @@ impl RefsPanel {
             },
         )
         .size_full()
+        .with_width_from_item(widest)
+        .with_horizontal_sizing_behavior(gpui_kit::ListHorizontalSizingBehavior::Unconstrained)
         .track_scroll(&scroll);
         let header = h_flex()
             .id(("sec-head", si))
@@ -515,7 +534,7 @@ impl RefsPanel {
                     .min_w_0()
                     .truncate()
                     .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::BOLD)
                     .text_color(pal.text)
                     .child(count_text),
             )

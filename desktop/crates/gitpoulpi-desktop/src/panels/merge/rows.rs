@@ -439,7 +439,7 @@ impl TopPaint {
                         .flex_none()
                         .whitespace_nowrap()
                         .text_color(color)
-                        .when(current, |d| d.font_weight(gpui_kit::FontWeight::SEMIBOLD))
+                        .when(current, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
                         .child(title),
                 )
                 .child(

@@ -466,7 +466,7 @@ impl LogPanel {
             .relative()
             // A header is carried to another place (the open hand; the closed one while carried).
             .grab_hover()
-            .font_weight(FontWeight::SEMIBOLD)
+            .font_weight(FontWeight::BOLD)
             .text_color(if picked { accent } else { skin.header_fg })
             .hover(move |s| s.bg(hover))
             .child(div().truncate().child(label));

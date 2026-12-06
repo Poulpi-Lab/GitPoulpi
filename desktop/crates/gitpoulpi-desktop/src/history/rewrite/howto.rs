@@ -302,7 +302,7 @@ impl RewriteView {
             let mut section = v_flex().gap_1().pt_2().child(
                 div()
                     .text_sm()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(way_label(way.way).get().to_string()),
             );
             for step in &way.steps {
@@ -359,7 +359,7 @@ impl RewriteView {
                         div()
                             .flex_1()
                             .text_base()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_weight(gpui_kit::FontWeight::BOLD)
                             .child(h::TITLE.get().to_string()),
                     )
                     .child(

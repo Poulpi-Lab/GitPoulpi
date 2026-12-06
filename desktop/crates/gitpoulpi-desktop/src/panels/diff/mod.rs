@@ -32,9 +32,9 @@ use gpui_kit::component::{h_flex, scroll::Scrollbar, spinner::Spinner, v_flex, I
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     actions, div, list, px, AnyElement, App, AppContext as _, Context, EventEmitter, FocusHandle,
-    Focusable, FontWeight, InteractiveElement as _, IntoElement, KeyBinding, ListAlignment,
-    ListOffset, ListState, ParentElement as _, Render, ScrollHandle,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Task, Window,
+    Focusable, InteractiveElement as _, IntoElement, KeyBinding, ListAlignment, ListOffset,
+    ListState, ParentElement as _, Render, ScrollHandle, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Task, Window,
 };
 use paint::{char_width, Paint};
 use rows::{Opts, Rows};
@@ -764,9 +764,9 @@ impl Render for DiffPane {
             .items_center()
             .border_b_1()
             .border_color(border)
+            // The terminal UI's view title is on the border: plain, in the focused border's colour.
             .child(
-                div()
-                    .font_weight(FontWeight::SEMIBOLD)
+                crate::weight::set(div(), "diff-title-weight", false)
                     .flex_1()
                     .min_w_0()
                     .h(zpx(26.0))
@@ -777,7 +777,7 @@ impl Render for DiffPane {
                             title_path,
                             title_pre,
                             title_post,
-                            text,
+                            crate::weight::note_color("diff-title-text", skin.border_focused),
                         ),
                     )),
             )

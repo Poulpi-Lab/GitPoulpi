@@ -9,8 +9,8 @@ use gitpoulpi_i18n::msg::review_view as msg;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+    div, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::*;
@@ -133,13 +133,12 @@ impl ReviewView {
             .border_b_1()
             .border_color(skin.accent)
             .child(
-                div()
-                    .debug_selector(|| "rv-title".to_string())
+                // The terminal UI's panel title (`dialog_kit::panel`): bold.
+                crate::weight::set(div(), "rv-title", true)
                     .flex_1()
                     .min_w(zpx(120.0))
                     .truncate()
                     .text_sm()
-                    .font_weight(FontWeight::SEMIBOLD)
                     .text_color(skin.text)
                     .child(SharedString::from(title)),
             )
@@ -413,14 +412,14 @@ impl ReviewView {
             .h_full()
             .border_r_1()
             .border_color(skin.border)
+            // The terminal UI's block title (`review_view/draw.rs` `block`): plain, the text colour.
             .child(
-                div()
+                crate::weight::set(div(), "rv-files-title", false)
                     .flex_none()
                     .px(zpx(8.0))
                     .py(zpx(6.0))
                     .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(skin.muted)
+                    .text_color(skin.text)
                     .border_b_1()
                     .border_color(skin.border)
                     .child(SharedString::from(title)),

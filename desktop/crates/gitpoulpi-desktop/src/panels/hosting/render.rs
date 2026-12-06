@@ -40,6 +40,8 @@ struct RowView {
     /// and a `▾` (the terminal UI's `combo_line`).
     field: Option<super::FieldKind>,
     placeholder: bool,
+    /// The request of the checked-out branch: bold in the accent (the terminal UI's `is_head`).
+    head: bool,
 }
 
 fn pr_glyph(state: PullRequestState, skin: &Skin) -> (&'static str, Hsla) {
@@ -95,6 +97,7 @@ impl HostingSections {
             depth: 0,
             field: None,
             placeholder: false,
+            head: false,
         };
         let field = |text: Option<String>, placeholder: &str, kind: super::FieldKind| RowView {
             field: Some(kind),
@@ -132,7 +135,9 @@ impl HostingSections {
             }
             HostingRow::Pull(_, i) => {
                 let pr = snap.and_then(|s| s.prs.get(*i));
+                let head = self.ui.head_pr().map(|h| h.number);
                 RowView {
+                    head: pr.is_some_and(|p| Some(p.number) == head),
                     glyph: pr.map(|p| pr_glyph(p.state, skin)),
                     note: pr
                         .map(|p| checks_note(p.checks).to_string())
@@ -285,9 +290,10 @@ impl HostingSections {
                         text
                     },
                 )
-                .when(matches!(rv.row, HostingRow::Group(_)), |d| {
-                    d.font_weight(FontWeight::SEMIBOLD)
-                })
+                // A group row is plain, the checked-out branch's request bold in the accent
+                // (`hosting_ui/rows.rs`).
+                .when(rv.head, |d| d.text_color(skin.accent))
+                .map(|d| crate::weight::set(d, format!("hosting-row-text-{}", rv.text), rv.head))
                 .child(SharedString::from(rv.text.clone())),
         )
         .when(!rv.note.is_empty(), |d| {
@@ -498,7 +504,7 @@ impl HostingSections {
                     .min_w_0()
                     .truncate()
                     .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::BOLD)
                     .text_color(skin.text)
                     .child(SharedString::from(title)),
             )

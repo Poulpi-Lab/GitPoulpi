@@ -658,7 +658,7 @@ impl RewriteView {
                         body = body.child(
                             text(p::UNDO_LOST.get().to_string())
                                 .pt_2()
-                                .font_weight(gpui_kit::FontWeight::SEMIBOLD),
+                                .font_weight(gpui_kit::FontWeight::BOLD),
                         );
                         for e in &check.entries {
                             body = body.child(
@@ -727,13 +727,13 @@ impl RewriteView {
                     body = body.child(
                         text(p::HOSTS_HEADING.get().to_string())
                             .pt_3()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD),
+                            .font_weight(gpui_kit::FontWeight::BOLD),
                     );
                     for (i, host) in check.hosts.iter().enumerate() {
                         body = body.child(
                             text(p::host_title(&host.remote, host_name(host.host).get()))
                                 .pt_1()
-                                .font_weight(gpui_kit::FontWeight::SEMIBOLD),
+                                .font_weight(gpui_kit::FontWeight::BOLD),
                         );
                         for step in &host.steps {
                             body = body
@@ -788,7 +788,7 @@ impl RewriteView {
                         div()
                             .flex_1()
                             .text_base()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                            .font_weight(gpui_kit::FontWeight::BOLD)
                             .child(p::SCREEN_TITLE.get().to_string()),
                     )
                     .child(

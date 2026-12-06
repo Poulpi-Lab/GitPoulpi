@@ -1026,7 +1026,7 @@ impl Render for SplitView {
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(title),
             )
             .child(

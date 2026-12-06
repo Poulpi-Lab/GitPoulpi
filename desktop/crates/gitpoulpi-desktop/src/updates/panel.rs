@@ -154,7 +154,8 @@ impl Render for UpdatePanel {
             chip(
                 ("update-act", act as usize),
                 label,
-                act.key(),
+                // The terminal UI's update buttons name no key (`updates/panel.rs`); the hint line does.
+                "",
                 true,
                 false,
                 &skin,
@@ -179,7 +180,7 @@ impl Render for UpdatePanel {
                 div()
                     .pr(zpx(32.0))
                     .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(msg::PANEL_TITLE.get()),
             )
             .child(

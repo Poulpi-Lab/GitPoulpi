@@ -1709,16 +1709,18 @@ impl Render for FolderPicker {
                     this.cycle_zone(true, window, cx);
                 }
             }))
-            .on_action(cx.listener(|this, _: &ZoneNext, window, cx| {
-                this.cycle_zone(true, window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &ZonePrev, window, cx| {
-                this.cycle_zone(false, window, cx)
-            }))
+            .on_action(
+                cx.listener(|this, _: &ZoneNext, window, cx| this.cycle_zone(true, window, cx)),
+            )
+            .on_action(
+                cx.listener(|this, _: &ZonePrev, window, cx| this.cycle_zone(false, window, cx)),
+            )
             .on_action(cx.listener(|this, _: &IntoList, window, cx| this.enter_list(window, cx)))
-            .on_action(cx.listener(|this, _: &FilterUp, window, cx| {
-                this.focus_zone(Zone::Path, window, cx)
-            }))
+            .on_action(
+                cx.listener(|this, _: &FilterUp, window, cx| {
+                    this.focus_zone(Zone::Path, window, cx)
+                }),
+            )
             .on_action(cx.listener(|this, _: &PickerEscape, window, cx| this.escape(window, cx)))
             .on_action(cx.listener(|this, _: &SplitLeft, _, cx| {
                 this.set_left_width(this.left_width() - SPLIT_STEP, cx)
@@ -1740,26 +1742,34 @@ impl Render for FolderPicker {
                     this.choose(window, cx);
                 }
             }))
+            // The terminal UI's dialog title (`dialog_kit::panel`): bold.
             .child(
-                div()
-                    .pr(zpx(32.0))
-                    .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .child(self.spec.title.clone()),
+                h_flex().pr(zpx(32.0)).child(
+                    crate::weight::set(div(), "picker-title", true)
+                        .min_w_0()
+                        .truncate()
+                        .text_base()
+                        .child(self.spec.title.clone()),
+                ),
             )
             .child(
                 h_flex()
                     .gap_2()
                     .child(
                         div().debug_selector(|| "picker-up".into()).child(
-                            div().child(Button::new("picker-up")
-                                .small()
-                                .label("\u{2191}")
-                                .tooltip(msg::folder_picker::UP_ONE_LEVEL.get())
-                                .disabled(at_top)
-                                .on_click(move |_, window, cx| {
-                                    let _ = me_up.update(cx, |this, cx| this.go_up(window, cx));
-                                })).nav_spot(),
+                            div()
+                                .child(
+                                    Button::new("picker-up")
+                                        .small()
+                                        .label("\u{2191}")
+                                        .tooltip(msg::folder_picker::UP_ONE_LEVEL.get())
+                                        .disabled(at_top)
+                                        .on_click(move |_, window, cx| {
+                                            let _ =
+                                                me_up.update(cx, |this, cx| this.go_up(window, cx));
+                                        }),
+                                )
+                                .nav_spot(),
                         ),
                     )
                     .child(
@@ -1767,7 +1777,11 @@ impl Render for FolderPicker {
                             .flex_1()
                             .debug_selector(|| "picker-path".into())
                             .key_context("GpPathBox")
-                            .child(div().child(Input::new(&self.path_in).cleanable(true)).nav_spot()),
+                            .child(
+                                div()
+                                    .child(Input::new(&self.path_in).cleanable(true))
+                                    .nav_spot(),
+                            ),
                     ),
             )
             .children(dropdown)
@@ -1777,23 +1791,32 @@ impl Render for FolderPicker {
                     .items_center()
                     .child(
                         div().debug_selector(|| "picker-hidden".into()).child(
-                            div().child(Checkbox::new("picker-hidden")
-                                .label(msg::folder_picker::SHOW_HIDDEN.get().to_string())
-                                .checked(self.show_hidden)
-                                .on_click(move |_, _, cx| {
-                                    let _ = me_hidden.update(cx, |this, cx| this.toggle_hidden(cx));
-                                })).nav_spot(),
+                            div()
+                                .child(
+                                    Checkbox::new("picker-hidden")
+                                        .label(msg::folder_picker::SHOW_HIDDEN.get().to_string())
+                                        .checked(self.show_hidden)
+                                        .on_click(move |_, _, cx| {
+                                            let _ = me_hidden
+                                                .update(cx, |this, cx| this.toggle_hidden(cx));
+                                        }),
+                                )
+                                .nav_spot(),
                         ),
                     )
                     .child(
                         div().debug_selector(|| "picker-siblings".into()).child(
-                            div().child(Checkbox::new("picker-siblings")
-                                .label(msg::folder_picker::SHOW_SIBLINGS.get().to_string())
-                                .checked(self.show_siblings)
-                                .on_click(move |_, _, cx| {
-                                    let _ = me_siblings
-                                        .update(cx, |this, cx| this.toggle_siblings(cx));
-                                })).nav_spot(),
+                            div()
+                                .child(
+                                    Checkbox::new("picker-siblings")
+                                        .label(msg::folder_picker::SHOW_SIBLINGS.get().to_string())
+                                        .checked(self.show_siblings)
+                                        .on_click(move |_, _, cx| {
+                                            let _ = me_siblings
+                                                .update(cx, |this, cx| this.toggle_siblings(cx));
+                                        }),
+                                )
+                                .nav_spot(),
                         ),
                     )
                     .child(div().flex_1())
@@ -1807,12 +1830,18 @@ impl Render for FolderPicker {
                     })
                     .when(!self.new_folder, |d| {
                         d.child(
-                            div().child(Button::new("picker-new")
-                                .small()
-                                .label(msg::folder_picker::NEW_FOLDER_BUTTON.get())
-                                .on_click(move |_, window, cx| {
-                                    let _ = me_new.update(cx, |this, cx| this.open_new_folder(window, cx));
-                                })).nav_spot(),
+                            div()
+                                .child(
+                                    Button::new("picker-new")
+                                        .small()
+                                        .label(msg::folder_picker::NEW_FOLDER_BUTTON.get())
+                                        .on_click(move |_, window, cx| {
+                                            let _ = me_new.update(cx, |this, cx| {
+                                                this.open_new_folder(window, cx)
+                                            });
+                                        }),
+                                )
+                                .nav_spot(),
                         )
                     })
                     .child(
@@ -1820,7 +1849,11 @@ impl Render for FolderPicker {
                             .w(zpx(160.0))
                             .debug_selector(|| "picker-filter".into())
                             .key_context("GpFilterBox")
-                            .child(div().child(Input::new(&self.filter_in).cleanable(true)).nav_spot()),
+                            .child(
+                                div()
+                                    .child(Input::new(&self.filter_in).cleanable(true))
+                                    .nav_spot(),
+                            ),
                     ),
             )
             .child(
@@ -1843,7 +1876,11 @@ impl Render for FolderPicker {
                                         move |e: &gpui_kit::MouseMoveEvent, phase, _, cx| {
                                             if phase.bubble() {
                                                 let _ = me.update(cx, |p, cx| {
-                                                    p.drag_to(e.position, e.pressed_button.is_some(), cx)
+                                                    p.drag_to(
+                                                        e.position,
+                                                        e.pressed_button.is_some(),
+                                                        cx,
+                                                    )
                                                 });
                                             }
                                         },
@@ -1887,21 +1924,21 @@ impl Render for FolderPicker {
                             &skin,
                         )
                         .on_mouse_down(
-                                gpui_kit::MouseButton::Left,
-                                cx.listener(|this, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                                    cx.stop_propagation();
-                                    if ev.click_count >= 2 {
-                                        // A second press: back to the default width.
-                                        this.splitter = None;
-                                        this.restored = None;
-                                        SPLIT.with(|s| s.set(None));
-                                        save_permille(0);
-                                    } else {
-                                        this.dragging = true;
-                                    }
-                                    cx.notify();
-                                }),
-                            ),
+                            gpui_kit::MouseButton::Left,
+                            cx.listener(|this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                                cx.stop_propagation();
+                                if ev.click_count >= 2 {
+                                    // A second press: back to the default width.
+                                    this.splitter = None;
+                                    this.restored = None;
+                                    SPLIT.with(|s| s.set(None));
+                                    save_permille(0);
+                                } else {
+                                    this.dragging = true;
+                                }
+                                cx.notify();
+                            }),
+                        ),
                     )
                     .child(
                         div()
@@ -1927,21 +1964,38 @@ impl Render for FolderPicker {
                             .child(
                                 v_flex()
                                     .size_full()
+                                    // The terminal UI's header row: "Name" bold on the left, the
+                                    // counts plain on the right.
                                     .child(
-                                        div()
+                                        h_flex()
                                             .h(zpx(ROW_H))
                                             .px_2()
-                                            .flex()
+                                            .gap_2()
+                                            .justify_between()
                                             .items_center()
                                             .text_xs()
                                             .text_color(skin.muted)
-                                            .child(match &listing {
-                                                Some(l) => msg::folder_picker::summary(
-                                                    msg::folder_picker::folders(l.dirs.len() as u64),
-                                                    msg::folder_picker::files(l.files.len() as u64),
-                                                ),
-                                                None => msg::folder_picker::NAME.get().to_string(),
-                                            }),
+                                            .child(
+                                                crate::weight::set(
+                                                    div(),
+                                                    "folder-picker-name-head",
+                                                    true,
+                                                )
+                                                .flex_none()
+                                                .child(msg::folder_picker::NAME.get()),
+                                            )
+                                            .children(listing.as_ref().map(|l| {
+                                                div().min_w_0().truncate().child(
+                                                    msg::folder_picker::summary(
+                                                        msg::folder_picker::folders(
+                                                            l.dirs.len() as u64
+                                                        ),
+                                                        msg::folder_picker::files(
+                                                            l.files.len() as u64
+                                                        ),
+                                                    ),
+                                                )
+                                            })),
                                     )
                                     .child(div().flex_1().min_h_0().child(content)),
                             ),
@@ -1981,7 +2035,11 @@ impl Render for FolderPicker {
                     .id("picker-message")
                     .h(zpx(18.0))
                     .text_xs()
-                    .text_color(if status_line.1 { skin.danger } else { skin.muted })
+                    .text_color(if status_line.1 {
+                        skin.danger
+                    } else {
+                        skin.muted
+                    })
                     .child(status_line.0),
             )
             .child(
@@ -2001,21 +2059,30 @@ impl Render for FolderPicker {
                     )
                     .child(
                         div().debug_selector(|| "picker-cancel".into()).child(
-                            div().child(Button::new("picker-cancel")
-                                .small()
-                                .label(msg::dialog::CANCEL.get())
-                                .on_click(|_, window, cx| window.close_dialog(cx))).nav_spot(),
+                            div()
+                                .child(
+                                    Button::new("picker-cancel")
+                                        .small()
+                                        .label(msg::dialog::CANCEL.get())
+                                        .on_click(|_, window, cx| window.close_dialog(cx)),
+                                )
+                                .nav_spot(),
                         ),
                     )
                     .child(
                         div().debug_selector(|| "picker-choose".into()).child(
-                            div().child(Button::new("picker-choose")
-                                .small()
-                                .primary()
-                                .label(self.spec.confirm.clone())
-                                .on_click(move |_, window, cx| {
-                                    let _ = me_ok.update(cx, |this, cx| this.choose(window, cx));
-                                })).nav_spot(),
+                            div()
+                                .child(
+                                    Button::new("picker-choose")
+                                        .small()
+                                        .primary()
+                                        .label(self.spec.confirm.clone())
+                                        .on_click(move |_, window, cx| {
+                                            let _ = me_ok
+                                                .update(cx, |this, cx| this.choose(window, cx));
+                                        }),
+                                )
+                                .nav_spot(),
                         ),
                     ),
             )

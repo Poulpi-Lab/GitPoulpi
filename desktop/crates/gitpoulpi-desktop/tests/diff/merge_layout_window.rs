@@ -78,6 +78,28 @@ fn the_title_row_the_toolbar_row_the_panes_the_output_and_the_hint_row_stack_in_
     );
 }
 
+/// A side pane's title is bold while that pane is focused, plain otherwise (`merge_view/render.rs`); a
+/// click on the other title moves the bold there.
+///
+/// Falsified: with the titles always plain, the clicked one is not bold.
+#[gpui_kit::test]
+fn the_focused_side_pane_title_is_bold(cx: &mut TestAppContext) {
+    let repo = conflicting_merge();
+    let (window, _ws, _panel) = open_by_click(cx, &repo);
+    // Wide enough for the side panes to sit side by side under their titles.
+    let v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(px(1800.0), px(1000.0)));
+    v.run_until_parked();
+    paint(cx, window);
+    for (on, off) in [(1, 2), (2, 1)] {
+        let at = centre(cx, window, &format!("merge-side-title-{on}"));
+        click_at(cx, window, at, crate::commit_ops_common::NONE);
+        paint(cx, window);
+        assert!(is_bold(cx, window, &format!("merge-side-title-{on}")));
+        assert!(!is_bold(cx, window, &format!("merge-side-title-{off}")));
+    }
+}
+
 #[gpui_kit::test]
 fn the_arrow_walks_the_conflicts_and_the_cross_closes_the_view(cx: &mut TestAppContext) {
     let repo = conflicting_merge();

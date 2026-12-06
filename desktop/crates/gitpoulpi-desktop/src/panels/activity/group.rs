@@ -298,11 +298,13 @@ impl Render for GroupView {
                         chip(
                             "group-retry",
                             m::BTN_RETRY.get(),
-                            "r",
+                            // No `[r]`: the terminal UI's Retry names no key; the hint line does.
+                            "",
                             can_retry,
                             false,
                             &skin,
                         )
+                        .debug_selector(|| "group-retry-button".into())
                         .on_click(cx.listener(|this, _, _, cx| this.retry(cx))),
                     )
                     .child(div().flex_1())

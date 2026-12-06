@@ -208,14 +208,14 @@ impl Render for CaptureView {
             .child(
                 div()
                     .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(msg::CAPTURE_TITLE.get()),
             )
             .child(div().text_sm().child(SharedString::from(press)))
             .child(
                 div()
                     .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .text_color(skin.accent)
                     .child(SharedString::from(shown)),
             );

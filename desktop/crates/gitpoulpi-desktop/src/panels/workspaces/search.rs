@@ -204,6 +204,11 @@ impl SearchView {
         self.search.selected_item()
     }
 
+    /// The row the cursor is on (an index in [`Self::rows`]).
+    pub fn selected(&self) -> usize {
+        self.search.selected
+    }
+
     pub fn set_query(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.input
             .update(cx, |i, cx| i.set_value(text.to_string(), window, cx));
@@ -411,16 +416,20 @@ impl Render for SearchView {
         for (ix, row) in self.search.rows().iter().enumerate() {
             match *row {
                 Row::Heading(kind, count) => {
+                    // The terminal UI's heading: the kind bold in the accent, its count plain and dim.
                     list = list.child(
-                        div()
+                        h_flex()
                             .px_3()
+                            .gap_1()
                             .h(zpx(24.0))
-                            .flex()
                             .items_center()
                             .text_xs()
-                            .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                            .text_color(skin.muted)
-                            .child(format!("{} ({count})", kind_label(kind))),
+                            .child(
+                                crate::weight::set(div(), format!("ws-search-heading-{ix}"), true)
+                                    .text_color(skin.accent)
+                                    .child(kind_label(kind)),
+                            )
+                            .child(div().text_color(skin.muted).child(format!("({count})"))),
                     );
                 }
                 Row::Item(i) => {
@@ -445,11 +454,16 @@ impl Render for SearchView {
                             .cursor_pointer()
                             .when(ix == self.search.selected, |d| d.bg(sel))
                             .hover(move |d| d.bg(hover))
+                            // The selected row's label is bold (the terminal UI's highlight).
                             .child(
-                                div()
-                                    .min_w_0()
-                                    .truncate()
-                                    .child(SharedString::from(item.label.clone())),
+                                crate::weight::set(
+                                    div(),
+                                    format!("ws-search-label-{ix}"),
+                                    ix == self.search.selected,
+                                )
+                                .min_w_0()
+                                .truncate()
+                                .child(SharedString::from(item.label.clone())),
                             )
                             .child(
                                 div()
@@ -501,7 +515,7 @@ impl Render for SearchView {
                 div()
                     .pr(zpx(32.0))
                     .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .child(title),
             )
             .child(

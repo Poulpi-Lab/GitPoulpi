@@ -20,9 +20,9 @@ use gitpoulpi_link::{
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    canvas, div, AnyElement, Bounds, Context, EventEmitter, FocusHandle, Focusable, FontWeight,
-    Image, ImageFormat, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _,
-    Pixels, Render, StatefulInteractiveElement as _, Styled as _, Window,
+    canvas, div, AnyElement, Bounds, Context, EventEmitter, FocusHandle, Focusable, Image,
+    ImageFormat, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels,
+    Render, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
 use super::{ViewEvent, IMAGE_CONTEXT};
@@ -576,8 +576,12 @@ impl Render for ImagePanel {
                     .border_b_1()
                     .border_color(skin.border)
                     .child(
-                        div()
-                            .font_weight(FontWeight::SEMIBOLD)
+                        // The view title: plain, in the focused border's colour.
+                        crate::weight::set(div(), "image-title-text", false)
+                            .text_color(crate::weight::note_color(
+                                "image-title-text",
+                                skin.border_focused,
+                            ))
                             .truncate()
                             .min_w_0()
                             .child(self.spec.path.display().to_string()),

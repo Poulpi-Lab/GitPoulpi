@@ -1007,3 +1007,16 @@ fn esc_in_the_new_folder_field_keeps_the_zone_and_the_path_field_selects_all(
         assert!(!drawn(cx, w.window, "picker-new-field"));
     }
 }
+
+/// Bold where the terminal UI is bold: the dialog's title (`dialog_kit::panel`) and the "Name" head of
+/// the folder's list (`folder_picker/render.rs`), the counts beside it plain.
+///
+/// Falsified: with the old semibold title or the old header (the counts alone, no "Name"), it fails.
+#[gpui_kit::test]
+fn the_title_and_the_name_head_are_bold_as_the_terminal_ui(cx: &mut TestAppContext) {
+    let (w, _o) = home(cx);
+    let t = tree();
+    let _p = browse(cx, &w, t.path());
+    assert!(is_bold(cx, w.window, "picker-title"));
+    assert!(is_bold(cx, w.window, "folder-picker-name-head"));
+}

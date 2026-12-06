@@ -166,3 +166,51 @@ fn a_drop_on_a_refs_row_skips_the_question(cx: &mut TestAppContext) {
     press_key(cx, &mut win, "escape");
     assert!(ref_menu(cx, &win).is_none());
 }
+
+/// The drop menu is as wide as its longest row, as the terminal UI's (`context_menu.rs` sizes the popup
+/// to its labels): two long branch names give rows far past the old 460 px cap, and none is cut.
+///
+/// Falsified: with the menu capped at 460 px again, it is narrower than its longest row.
+#[gpui_kit::test]
+fn the_drop_menu_widens_to_its_longest_row(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let long_side = "feature/a-very-long-branch-name-that-keeps-going-for-a-while";
+    let long_other = "release/another-rather-long-branch-name-for-the-target";
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .commit_file("b.txt", "b\n", "add b")
+        .unwrap()
+        .build();
+    repo.git(&["branch", long_side, "HEAD~1"]);
+    repo.git(&["branch", long_other]);
+    let mut win = open_drawn(cx, repo, 3);
+    win.v.simulate_resize(gpui_kit::size(px(1600.0), px(900.0)));
+    redraw(cx, &mut win);
+    let found = win.ws.update(cx, |ws, cx| {
+        ws.refs.update(cx, |r, cx| {
+            r.select_target(&RefTarget::Local(long_other.into()), cx)
+        })
+    });
+    assert!(found);
+    redraw(cx, &mut win);
+    let origin = win
+        .ws
+        .read_with(cx, |ws, cx| ws.refs.read(cx).selected_row_origin())
+        .expect("the row was drawn");
+    let target_row = point(origin.x + px(60.0), origin.y - px(10.0));
+    let from = bounds(&mut win, "log-pill-1").center();
+    drag(cx, &mut win, from, target_row);
+    let (_, labels, _) = ref_menu(cx, &win).expect("the drop menu opened");
+    let longest = labels.iter().map(|l| l.chars().count()).max().unwrap_or(0);
+    let menu = bounds(&mut win, "ref-menu");
+    // Every glyph of the test text system has the same advance: the longest label alone is wider than
+    // the old cap, and the menu holds all of it.
+    let row = bounds(&mut win, "ref-menu-row-0");
+    assert!(longest > 70, "{labels:?}");
+    assert!(menu.size.width > px(600.0), "{menu:?} for {labels:?}");
+    assert!(row.size.width <= menu.size.width, "{row:?} {menu:?}");
+}

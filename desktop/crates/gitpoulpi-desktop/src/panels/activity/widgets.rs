@@ -42,8 +42,10 @@ pub fn chip(
         .when(enabled, |d| d.cursor_pointer().hover(|d| d.bg(skin.hover)))
         .child(div().child(label.into()))
         .when(!key.is_empty(), |d| {
+            let sel = format!("chip-key-{key}");
             d.child(
                 div()
+                    .debug_selector(move || sel.clone())
                     .text_xs()
                     .text_color(skin.muted)
                     .child(format!("[{key}]")),

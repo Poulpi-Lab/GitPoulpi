@@ -447,7 +447,7 @@ impl ReviewView {
                         div()
                             .flex_1()
                             .text_sm()
-                            .font_weight(FontWeight::SEMIBOLD)
+                            .font_weight(FontWeight::BOLD)
                             .text_color(skin.text)
                             .child(SharedString::from(title)),
                     )

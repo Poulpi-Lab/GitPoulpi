@@ -83,7 +83,7 @@ fn chip(id: &'static str, label: &str, on: bool, lit: bool, skin: &Skin) -> Stat
         .when(lit, |d| {
             d.bg(skin.accent)
                 .text_color(skin.on_accent)
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::BOLD)
         })
 }
 
@@ -330,9 +330,13 @@ impl Render for EditorPanel {
             .items_center()
             .border_b_1()
             .border_color(skin.border)
+            // The terminal UI's border title: plain, in the focused border's colour.
             .child(
-                div()
-                    .font_weight(FontWeight::SEMIBOLD)
+                crate::weight::set(div(), "editor-title-text", false)
+                    .text_color(crate::weight::note_color(
+                        "editor-title-text",
+                        skin.border_focused,
+                    ))
                     .truncate()
                     .min_w_0()
                     .child(msg::title(self.path.display())),

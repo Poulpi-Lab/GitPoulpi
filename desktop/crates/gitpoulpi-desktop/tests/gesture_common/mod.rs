@@ -423,3 +423,28 @@ pub fn assert_opaque_on_top(cx: &mut TestAppContext, window: AnyWindowHandle, se
         "painted over `{sel}` {popup:?} after its fill {ground:?}: {over:?}"
     );
 }
+
+/// Whether the element drawn under `sel` (through `gitpoulpi_desktop::weight::set`) was bold in the
+/// last frame. The test text system sets every weight at the same advance, so the width cannot tell.
+pub fn is_bold(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> bool {
+    gitpoulpi_desktop::weight::forget();
+    settle(cx, window);
+    gitpoulpi_desktop::weight::drawn_bold(sel)
+        .unwrap_or_else(|| panic!("`{sel}` was not drawn through weight::set"))
+}
+
+/// The colour the last frame gave the text noted under `sel` (`gitpoulpi_desktop::weight::note_color`).
+pub fn text_color_of(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    sel: &str,
+) -> gpui_kit::Hsla {
+    gitpoulpi_desktop::weight::forget();
+    settle(cx, window);
+    gitpoulpi_desktop::weight::drawn_color(sel).unwrap_or_else(|| panic!("`{sel}` noted no colour"))
+}
+
+/// The theme's colours as the window has them.
+pub fn window_skin(cx: &mut TestAppContext) -> gitpoulpi_desktop::theme::Skin {
+    cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().clone())
+}

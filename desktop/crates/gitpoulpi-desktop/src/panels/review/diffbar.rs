@@ -151,7 +151,7 @@ impl ReviewView {
         let size = zpx(12.0);
         let font = {
             let mut f = window.text_style().font();
-            f.weight = FontWeight::SEMIBOLD;
+            f.weight = FontWeight::BOLD;
             f
         };
         let measure = |text: &str| -> f32 {
@@ -241,7 +241,7 @@ impl ReviewView {
             .when(lit, |d| {
                 d.bg(skin.accent)
                     .text_color(skin.on_accent)
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::BOLD)
             })
             .on_click(cx.listener(move |this, _, window, cx| {
                 if !noop {

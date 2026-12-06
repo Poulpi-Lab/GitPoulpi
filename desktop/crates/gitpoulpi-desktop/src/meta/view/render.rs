@@ -46,8 +46,9 @@ impl Render for MetaView {
                         let (label, detail, color, badge, on) = rows[ix].clone();
                         let me = me.clone();
                         let glyph = match (single, on) {
-                            (true, true) => "\u{25C9}",
-                            (true, false) => "\u{25CB}",
+                            // The milestone is one choice: the terminal UI's combo ticks it.
+                            (true, true) => "\u{2713}",
+                            (true, false) => " ",
                             // The terminal UI's checkbox marks.
                             (false, true) => "[x]",
                             (false, false) => "[ ]",
@@ -68,7 +69,12 @@ impl Render for MetaView {
                             })
                             .hover(|d| d.bg(skin.hover))
                             .cursor_pointer()
-                            .child(div().flex_none().child(glyph))
+                            .child(
+                                div()
+                                    .flex_none()
+                                    .when(single, |d| d.w(zpx(12.0)))
+                                    .child(glyph),
+                            )
                             .when_some(color, |d, c| {
                                 d.child(
                                     div()
@@ -90,9 +96,7 @@ impl Render for MetaView {
                             .child(
                                 div()
                                     .flex_none()
-                                    .when(on && !single, |d| {
-                                        d.font_weight(gpui_kit::FontWeight::BOLD)
-                                    })
+                                    .when(on, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
                                     .child(SharedString::from(label)),
                             )
                             .child(
@@ -212,7 +216,8 @@ impl Render for MetaView {
             .child(
                 div()
                     .debug_selector(|| "meta-body".to_string())
-                    .frame_body(zpx(300.0))
+                    // The milestone's box is about half the lists' (the terminal UI's 11 rows against 22).
+                    .frame_body(zpx(if single { 156.0 } else { 300.0 }))
                     .flex()
                     .child(body),
             )

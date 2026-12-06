@@ -96,3 +96,29 @@ fn the_picker_is_drawn_as_the_terminal_uis(cx: &mut TestAppContext) {
     assert_eq!(p.read_with(cx, |p, _| p.focus()), view::Focus::Cancel);
     assert!(fills_in(cx, window, "meta-cancel").contains(&skin.button_hover));
 }
+
+/// The milestone is one choice in a box about half the lists' height, as the terminal UI's 11-row combo
+/// dialog against the 22-row lists.
+///
+/// Falsified: with the milestone's box at the lists' 300 px, the height check fails.
+#[gpui_kit::test]
+fn the_milestone_box_is_the_compact_one(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_set_milestone");
+    choose(cx, window, "#11");
+    let p = cx.update(|cx| view::current(cx)).expect("a picker is open");
+    wait_until(cx, "the candidates", |cx| {
+        p.read_with(cx, |p, _| p.status() == &Status::Ready)
+    });
+    gesture_common::settle(cx, window);
+    let body = gesture_common::bounds(cx, window, "meta-body");
+    assert!(
+        body.size.height < gpui_kit::px(200.0),
+        "the milestone's box is the compact one: {body:?}"
+    );
+    // Still every choice, "No milestone" first.
+    assert_eq!(p.read_with(cx, |p, _| p.labels().len()), 3);
+}

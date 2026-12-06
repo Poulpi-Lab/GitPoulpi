@@ -249,7 +249,8 @@ fn while_soloing_the_log_draws_only_the_soloed_refs_pills(cx: &mut TestAppContex
     let repo = repo();
     let (window, ws) = open(cx, &repo);
     frames(cx, window, 3);
-    let main = gitpoulpi_core::domain::Oid::from_hex(repo.git(&["rev-parse", "main"]).trim()).unwrap();
+    let main =
+        gitpoulpi_core::domain::Oid::from_hex(repo.git(&["rev-parse", "main"]).trim()).unwrap();
     let topic =
         gitpoulpi_core::domain::Oid::from_hex(repo.git(&["rev-parse", "topic"]).trim()).unwrap();
     let pills = |cx: &mut TestAppContext, oid| {

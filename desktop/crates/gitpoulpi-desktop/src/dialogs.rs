@@ -192,7 +192,9 @@ impl ChoiceView {
         if n == 0 {
             return;
         }
-        let at = self.highlighted.and_then(|h| rows.iter().position(|r| *r == h));
+        let at = self
+            .highlighted
+            .and_then(|h| rows.iter().position(|r| *r == h));
         let next = match at {
             Some(h) => h.saturating_add_signed(delta).min(n - 1),
             None if delta < 0 => n - 1,
@@ -622,7 +624,9 @@ impl Render for ChoiceView {
                     .child(self.spec.title.clone()),
             )
             .child(self.body(&skin))
-            .when(!self.findings.is_empty(), |d| d.child(self.findings_frame(&skin)))
+            .when(!self.findings.is_empty(), |d| {
+                d.child(self.findings_frame(&skin))
+            })
             .when_some(lead_button, |d, b| d.child(h_flex().child(b)))
             .child(if list {
                 v_flex().gap_1().children(buttons).into_any_element()

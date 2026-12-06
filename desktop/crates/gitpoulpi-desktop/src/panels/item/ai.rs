@@ -183,8 +183,8 @@ impl ItemView {
         skin: &crate::theme::Skin,
         cx: &mut Context<Self>,
     ) -> Option<gpui_kit::AnyElement> {
-        use gpui_kit::IntoElement as _;
         use gpui_kit::InteractiveElement as _;
+        use gpui_kit::IntoElement as _;
         use gpui_kit::StatefulInteractiveElement as _;
         if !self.ai_offered() {
             return None;

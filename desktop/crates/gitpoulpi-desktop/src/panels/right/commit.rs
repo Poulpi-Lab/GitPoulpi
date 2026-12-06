@@ -167,17 +167,19 @@ impl RightPanel {
                             // The terminal UI's click on a reference: it opens in the browser and the
                             // status line says so (the same key). Only references that resolve are links.
                             // A typed address first asks "Open this link?", as there.
-                            .on_link_click(move |url, _, window, cx| {
-                                if typed.iter().any(|t| t == url.as_ref()) {
-                                    crate::panels::item::ask_open(url.to_string(), window, cx);
-                                    return;
-                                }
-                                cx.open_url(url);
-                                crate::commands::status::set(
-                                    cx,
-                                    gitpoulpi_i18n::msg::input::opened_in_browser(url),
-                                );
-                            }),
+                            .on_link_click(
+                                move |url, _, window, cx| {
+                                    if typed.iter().any(|t| t == url.as_ref()) {
+                                        crate::panels::item::ask_open(url.to_string(), window, cx);
+                                        return;
+                                    }
+                                    cx.open_url(url);
+                                    crate::commands::status::set(
+                                        cx,
+                                        gitpoulpi_i18n::msg::input::opened_in_browser(url),
+                                    );
+                                },
+                            ),
                         )
                 })
         };

@@ -76,7 +76,8 @@ mod tests {
             .iter()
             .filter(|f| f.family == family)
             .min_by_key(|f| {
-                (if f.italic == italic { 0 } else { 1000 }) + (f.weight as i32 - weight as i32).unsigned_abs()
+                (if f.italic == italic { 0 } else { 1000 })
+                    + (f.weight as i32 - weight as i32).unsigned_abs()
             })
             .expect("the family is bundled")
     }

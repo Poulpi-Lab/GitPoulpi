@@ -751,7 +751,10 @@ fn the_question_frames_the_files_and_show_in_file_is_a_button_above_the_answers(
     let show = bounds(cx, window, "choice-2");
     let first = bounds(cx, window, "choice-0");
     assert!(show.top() >= frame.bottom(), "under the frame");
-    assert!(show.bottom() <= first.top(), "above the answers: {show:?} {first:?}");
+    assert!(
+        show.bottom() <= first.top(),
+        "above the answers: {show:?} {first:?}"
+    );
     // The numbers are the two answers': 3 answers nothing.
     press(cx, window, "3");
     assert!(dialog_open(cx, window), "3 is no answer");

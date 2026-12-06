@@ -466,13 +466,18 @@ fn open_link_in_message_asks_before_opening_and_says_when_there_is_none(
 ///
 /// Falsified: with the addresses left out of the marked-up message, no click asks (red).
 #[gpui_kit::test]
-fn a_click_on_a_web_address_in_the_message_asks_before_opening(
-    cx: &mut gpui_kit::TestAppContext,
-) {
+fn a_click_on_a_web_address_in_the_message_asks_before_opening(cx: &mut gpui_kit::TestAppContext) {
     let repo = repo();
     std::fs::write(repo.root().join("l.txt"), "l\n").unwrap();
     repo.git(&["add", "l.txt"]);
-    repo.git(&["commit", "-q", "-m", "docs: link", "-m", "https://example.com/guide"]);
+    repo.git(&[
+        "commit",
+        "-q",
+        "-m",
+        "docs: link",
+        "-m",
+        "https://example.com/guide",
+    ]);
     let head = Oid::from_hex(repo.git(&["rev-parse", "HEAD"]).trim()).unwrap();
     let (window, ws) = open(cx, &repo);
     wait_until(cx, "the commit selected", |cx| {

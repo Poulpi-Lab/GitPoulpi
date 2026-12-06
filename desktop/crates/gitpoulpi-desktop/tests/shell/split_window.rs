@@ -311,7 +311,10 @@ fn the_sign_box_sits_at_the_foot_of_the_commits_column_and_a_click_ticks_it(
     click_at(
         cx,
         window,
-        gpui_kit::point(sign.left() + gpui_kit::px(8.0), sign.top() + gpui_kit::px(8.0)),
+        gpui_kit::point(
+            sign.left() + gpui_kit::px(8.0),
+            sign.top() + gpui_kit::px(8.0),
+        ),
         gpui_kit::Modifiers::default(),
     );
     let after = view.read_with(cx, |v, _| v.model().map(|m| m.sign()));

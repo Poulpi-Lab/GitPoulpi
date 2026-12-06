@@ -286,8 +286,11 @@ pub fn pill_refs(refs: &[Ref], hidden: &HashSet<String>, solo: &HashSet<String>)
 fn drawn(r: &Ref, hidden: &HashSet<String>, solo: &HashSet<String>) -> bool {
     use gitpoulpi_app::refs_tree::{hidden_in_graph, ref_full_name};
     let name = ref_full_name(r);
-    !hidden_in_graph(hidden, &name, matches!(r.kind, RefKind::RemoteBranch { .. }))
-        && (solo.is_empty() || solo.contains(&name))
+    !hidden_in_graph(
+        hidden,
+        &name,
+        matches!(r.kind, RefKind::RemoteBranch { .. }),
+    ) && (solo.is_empty() || solo.contains(&name))
 }
 
 /// The graph layout for a set of loaded commits. Run on a background thread: it is the one heavy step

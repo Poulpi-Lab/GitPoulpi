@@ -293,6 +293,12 @@ fn with_ai_off_nothing_offers_it() {
     let text = term.text();
     assert!(!text.contains("Create with AI"), "{text}");
     term.send_keys("Esc").unwrap();
+    // Wait for the palette to close before the gear is clicked: an Esc and a
+    // click read in one go reach crossterm as `ESC ESC [<...M`, which it
+    // reads as one Escape and the press as typed characters, so the click
+    // is lost.
+    term.wait_for_text_to_go("create with", STEP)
+        .unwrap_or_else(|e| panic!("{e}"));
 
     open_settings_sequences_by_mouse(&mut term);
     term.wait_for("the page", STEP, |s| s.contains("Edit steps"))

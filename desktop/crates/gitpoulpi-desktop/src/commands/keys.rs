@@ -591,8 +591,13 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         && matches!(chord.key, Key::Enter | Key::Char('l'))
         && km.action_exact(Ctx::Log, chord).is_none()
         && km.action_exact(Ctx::Global, chord).is_none()
-        && crate::app::workspace_of(cx)
-            .is_some_and(|ws| ws.update(cx, |ws, cx| ws.browse_commit_files(window, cx)))
+        // Only the list itself: a menu, popup or dialog over it (its own Enter runs the row) keeps the key.
+        && !window.has_active_dialog(cx)
+        && crate::app::workspace_of(cx).is_some_and(|ws| {
+            gpui_kit::Focusable::focus_handle(ws.read(cx).log.read(cx), cx).is_focused(window)
+                && ws.read(cx).log.read(cx).ref_popup().is_none()
+                && ws.update(cx, |ws, cx| ws.browse_commit_files(window, cx))
+        })
     {
         cx.stop_propagation();
         return;

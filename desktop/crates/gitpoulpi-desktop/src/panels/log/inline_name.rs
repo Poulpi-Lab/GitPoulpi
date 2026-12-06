@@ -117,11 +117,11 @@ impl LogPanel {
             error: None,
             _subs: subs,
         });
-        // The box's commit becomes the selection, as the terminal UI's first frame of the prompt selects
-        // it (`frame.rs`, "brings that commit into view (and selects it)"): the box is never typed into
-        // beside another commit's details.
+        // The box's commit becomes the Log's selection, as the terminal UI's first frame of the prompt
+        // selects it (`frame.rs`, "brings that commit into view (and selects it)"); the right pane stays
+        // what it showed (the terminal UI moves only the Log's cursor).
         if self.selected != row {
-            self.select(row, cx);
+            self.select_row(row, false, cx);
         }
         self.scroll
             .scroll_to_item(row, gpui_kit::ScrollStrategy::Nearest);

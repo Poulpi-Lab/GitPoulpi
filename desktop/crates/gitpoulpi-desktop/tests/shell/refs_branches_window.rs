@@ -52,6 +52,34 @@ fn a_new_branch_is_created_at_head_after_its_name_passes_the_checks_and_undo_rem
 }
 
 #[gpui_kit::test]
+fn the_inline_box_moves_the_log_cursor_but_the_right_pane_stays(cx: &mut TestAppContext) {
+    // The terminal UI's inline name box selects its commit's row (`frame.rs`) and the pane beside the Log
+    // keeps what it showed: with the WIP row selected, the working changes stay there.
+    let repo = repo();
+    dirty(&repo);
+    let (window, ws) = open(cx, &repo);
+    wait_until(cx, "the working changes on the right", |cx| {
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).shows_working_changes())
+    });
+    run(cx, window, "git_prefix.new_branch");
+    assert!(inline_open(cx, &ws), "the inline box is open");
+    frames(cx, window, 3);
+    let head_at = repo.git(&["rev-parse", "HEAD"]);
+    let selected = ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_commit());
+    assert_eq!(
+        selected.map(|o| o.to_string()),
+        Some(head_at.trim().to_string()),
+        "the Log's cursor is on HEAD's row"
+    );
+    assert!(
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).shows_working_changes()),
+        "the right pane still shows the working changes"
+    );
+    press(cx, window, "escape");
+    assert!(ws.read_with(cx, |ws, cx| ws.right.read(cx).shows_working_changes()));
+}
+
+#[gpui_kit::test]
 fn the_name_box_asks_the_name_only_and_checks_the_new_branch_out(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, ws) = open(cx, &repo);

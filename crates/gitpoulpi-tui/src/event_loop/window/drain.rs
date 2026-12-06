@@ -294,7 +294,13 @@ impl WindowState {
                             || (self.central_view == CentralView::Diff
                                 && crate::image_view::split::active())
                             || (self.central_view == CentralView::Merge
-                                && self.merge.as_ref().is_some_and(|m| m.types_text())),
+                                && self.merge.as_ref().is_some_and(|m| m.types_text()))
+                            // The Blame view's "Go to line" prompt types the line number.
+                            || self
+                                .file_insight
+                                .as_ref()
+                                .and_then(|f| f.blame.as_ref())
+                                .is_some_and(|b| b.goto.is_some()),
                     )
                     && !key
                         .modifiers

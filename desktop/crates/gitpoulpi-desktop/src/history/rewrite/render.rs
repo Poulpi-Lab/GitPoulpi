@@ -206,7 +206,7 @@ pub(super) fn pane(
             div()
                 .pt_1()
                 .text_sm()
-                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                .font_weight(gpui_kit::FontWeight::BOLD)
                 .text_color(if focused { skin.accent } else { skin.text })
                 .child(title),
         )
@@ -222,8 +222,7 @@ impl RewriteView {
             .px_2()
             .pt_1()
             .child(
-                div()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                crate::weight::set(div(), "rewrite-title", true)
                     .child(t::TITLE.get().trim().to_string()),
             )
             .when_some(self.proposal.as_ref(), |d, mark| {
@@ -328,11 +327,8 @@ impl RewriteView {
                             "rewrite-scope-label".into()
                         }
                     })
-                    .font_weight(if focused {
-                        gpui_kit::FontWeight::BOLD
-                    } else {
-                        gpui_kit::FontWeight::SEMIBOLD
-                    })
+                    // The terminal UI's label is bold either way, in the accent when focused.
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .when(focused, |d| d.text_color(skin.border_focused))
                     .text_sm()
                     .child(t::SCOPE_LABEL.get()),
@@ -424,7 +420,7 @@ impl RewriteView {
                         .h(zpx(22.0))
                         .flex()
                         .items_center()
-                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .font_weight(gpui_kit::FontWeight::BOLD)
                         .text_color(accent)
                         .child(template.group().label().get().to_string()),
                 );
@@ -649,29 +645,30 @@ impl RewriteView {
         let (hover, sel, muted) = (skin.hover, skin.selection, skin.muted);
         // The terminal UI's tabs: " Label " cells, the one on screen bold on the selection colour, the others
         // dim (`rewrite_view/preview.rs`, `paint_preview`).
-        let text = skin.text;
+        let (text, accent) = (skin.text, skin.accent);
         let tabs = h_flex()
             .gap_1()
             .overflow_x_hidden()
             .children(Tab::ALL.into_iter().map(|tab| {
                 let on = tab == self.tab;
-                div()
-                    .id(("rewrite-tab", tab as usize))
-                    .debug_selector(move || format!("rewrite-tab-{}", tab as usize))
-                    .flex_none()
-                    .px_2()
-                    .h(zpx(22.0))
-                    .flex()
-                    .items_center()
-                    .text_sm()
-                    .cursor_pointer()
-                    .text_color(if on { text } else { muted })
-                    .hover(move |d| d.bg(hover).text_color(text))
-                    .when(on, move |d| {
-                        d.bg(sel).font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    })
-                    .child(tab.label())
-                    .on_click(cx.listener(move |this, _, _, cx| this.set_tab(tab, cx)))
+                crate::weight::set(
+                    div().id(("rewrite-tab", tab as usize)),
+                    format!("rewrite-tab-{}", tab as usize),
+                    on,
+                )
+                .flex_none()
+                .px_2()
+                .h(zpx(22.0))
+                .flex()
+                .items_center()
+                .text_sm()
+                .cursor_pointer()
+                .text_color(if on { text } else { muted })
+                .hover(move |d| d.bg(hover).text_color(text))
+                // The terminal UI's lit tab: bold in the accent on the selection.
+                .when(on, move |d| d.bg(sel).text_color(accent))
+                .child(tab.label())
+                .on_click(cx.listener(move |this, _, _, cx| this.set_tab(tab, cx)))
             }));
         let body: AnyElement = if self.tab.is_analysis() {
             self.analysis_tab(skin, cx)

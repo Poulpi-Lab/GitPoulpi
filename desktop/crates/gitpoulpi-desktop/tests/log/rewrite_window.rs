@@ -880,3 +880,22 @@ fn the_scope_bar_takes_the_keys_and_steps_its_kind(cx: &mut TestAppContext) {
     click_on(cx, window, "rewrite-scope-label");
     assert!(bounds_of(cx, window, "rewrite-scope-label-focused").is_some());
 }
+
+/// Bold where the terminal UI is bold: the workbench's title and the preview's lit tab (`preview.rs`:
+/// bold on the selection), the other tabs plain; a click moves the bold to the tab clicked.
+///
+/// Falsified: with the old semibold title, or the lit tab drawn plain, it fails.
+#[gpui_kit::test]
+fn the_title_and_the_lit_preview_tab_are_bold(cx: &mut TestAppContext) {
+    use crate::gesture_common::is_bold;
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "palette.rewrite_rule_content_replace");
+    let _ = view(cx, &ws);
+    assert!(is_bold(cx, window, "rewrite-title"));
+    assert!(is_bold(cx, window, "rewrite-tab-0"));
+    assert!(!is_bold(cx, window, "rewrite-tab-1"));
+    click_on(cx, window, "rewrite-tab-1");
+    assert!(is_bold(cx, window, "rewrite-tab-1"));
+    assert!(!is_bold(cx, window, "rewrite-tab-0"));
+}

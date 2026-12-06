@@ -65,6 +65,21 @@ fn edit_message_rewrites_the_selected_commit_and_one_undo_takes_it_back(cx: &mut
     wait_until(cx, "undo", |_| oid_of_head(&repo) == before);
 }
 
+/// Ctrl+Enter is `reword.apply`'s other key, as in the terminal UI.
+#[gpui_kit::test]
+fn ctrl_enter_applies_the_new_message_too(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 3);
+    select(cx, &ws, oid_of_head(&repo));
+    run(cx, window, "git_prefix.edit_message");
+    type_message(cx, window, "two, by ctrl enter");
+    press(cx, window, "ctrl-enter");
+    assert!(!dialog_open(cx, window));
+    wait_until(cx, "the new message", |_| {
+        subjects(&repo)[0] == "two, by ctrl enter"
+    });
+}
+
 #[gpui_kit::test]
 fn an_empty_or_unchanged_message_is_refused_in_the_popup(cx: &mut TestAppContext) {
     let repo = linear();

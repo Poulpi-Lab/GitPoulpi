@@ -163,6 +163,49 @@ fn closing_with_unsaved_changes_asks_and_discard_leaves(cx: &mut TestAppContext)
     assert!(!ws.read_with(cx, |ws, _| ws.view_open()));
 }
 
+/// The unsaved-changes question's letter keys, as the terminal UI's (`editor_prompt.*`): `c` / `Shift+C`
+/// keep editing, `d` / `Shift+D` close without writing, `s` / `Shift+S` write and close.
+#[gpui_kit::test]
+fn every_unsaved_changes_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open_log(cx, &repo, 3);
+    let file = repo.root().join("notes.txt");
+    let original = std::fs::read_to_string(&file).unwrap();
+    for (key, open_after, written) in [
+        ("c", true, false),
+        ("shift-c", true, false),
+        ("d", false, false),
+        ("shift-d", false, false),
+        ("s", false, true),
+        ("shift-s", false, true),
+    ] {
+        std::fs::write(&file, &original).unwrap();
+        if !ws.read_with(cx, |ws, _| ws.view_open()) {
+            let _ = open_editor(cx, window, &ws, "notes.txt");
+        }
+        let editor = ws
+            .read_with(cx, |ws, _| ws.editor_view().cloned())
+            .expect("the editor");
+        type_text(cx, window, &editor, "x");
+        press(cx, window, "escape");
+        assert!(dialog_open(cx, window), "{key}: the question");
+        press(cx, window, key);
+        assert!(!dialog_open(cx, window), "{key}: the question is answered");
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.view_open()),
+            open_after,
+            "{key}: the editor"
+        );
+        let now = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(now != original, written, "{key}: written {now:?}");
+        if open_after {
+            // Leave without writing, for the next key.
+            press(cx, window, "escape");
+            answer(cx, window, 1);
+        }
+    }
+}
+
 /// A bar too narrow for its whole status drops parts in the terminal UI's order (`editor/render.rs`): the
 /// grammar goes before the position and the chips; a wide bar shows it last.
 #[gpui_kit::test]

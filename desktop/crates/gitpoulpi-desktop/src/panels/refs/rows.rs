@@ -515,7 +515,7 @@ impl RefsPanel {
                     .min_w_0()
                     .truncate()
                     .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::BOLD)
                     .text_color(pal.text)
                     .child(count_text),
             )

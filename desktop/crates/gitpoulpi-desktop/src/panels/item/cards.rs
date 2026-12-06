@@ -8,7 +8,7 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, text::TextView, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement as _,
+    div, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     SharedString, StatefulInteractiveElement as _, Styled as _,
 };
 

@@ -60,7 +60,7 @@ impl CommitColumn {
                 .items_center()
                 .px_2()
                 .cursor_pointer()
-                .font_weight(FontWeight::SEMIBOLD)
+                .font_weight(FontWeight::BOLD)
                 .text_color(if picked { accent } else { skin.header_fg })
                 .hover(move |s| s.bg(hover))
                 .child(div().truncate().child(label))

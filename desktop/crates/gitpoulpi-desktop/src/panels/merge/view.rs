@@ -420,26 +420,25 @@ impl MergePanel {
             .children(sides.iter().map(|&side| {
                 let total: f32 = sides.iter().map(|s| self.weights[slot(*s)]).sum();
                 let focused = self.focus_pane.side() == Some(side);
-                div()
-                    .id(("mside", slot(side)))
-                    .w(relative(self.weights[slot(side)] / total.max(0.001)))
-                    .px(zpx(6.0))
-                    .h(zpx(22.0))
-                    .flex()
-                    .items_center()
-                    .truncate()
-                    .text_xs()
-                    .cursor_pointer()
-                    .font_weight(if focused {
-                        FontWeight::SEMIBOLD
-                    } else {
-                        FontWeight::NORMAL
-                    })
-                    .text_color(side_color(side, skin))
-                    .child(self.side_title(side))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.focus_pane_now(MergePane::of_side(side), window, cx)
-                    }))
+                // The terminal UI's pane title: the side's colour, bold while focused.
+                crate::weight::set(
+                    div().id(("mside", slot(side))),
+                    format!("merge-side-title-{}", slot(side)),
+                    focused,
+                )
+                .w(relative(self.weights[slot(side)] / total.max(0.001)))
+                .px(zpx(6.0))
+                .h(zpx(22.0))
+                .flex()
+                .items_center()
+                .truncate()
+                .text_xs()
+                .cursor_pointer()
+                .text_color(side_color(side, skin))
+                .child(self.side_title(side))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.focus_pane_now(MergePane::of_side(side), window, cx)
+                }))
             }));
         let tabs = narrow.then(|| {
             h_flex().flex_none().gap(zpx(4.0)).px(zpx(6.0)).children(
@@ -685,7 +684,7 @@ impl MergePanel {
                         .border_color(side_color(side.side, skin))
                         .child(
                             div()
-                                .font_weight(FontWeight::SEMIBOLD)
+                                .font_weight(FontWeight::BOLD)
                                 .text_color(side_color(side.side, skin))
                                 .child(side.title.clone()),
                         )
@@ -755,8 +754,8 @@ const THUMB_H: f32 = 180.0;
 fn card_headline(card: &Card, skin: &Skin) -> Stateful<gpui_kit::Div> {
     div()
         .id("card-headline")
-        .text_color(skin.warning)
-        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(skin.text)
+        .font_weight(FontWeight::BOLD)
         .child(card.headline.clone())
 }
 

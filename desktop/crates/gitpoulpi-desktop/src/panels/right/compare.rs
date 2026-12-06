@@ -81,12 +81,15 @@ impl RightPanel {
                     h_flex()
                         .gap(zpx(6.0))
                         .items_center()
-                        .child(div().font_weight(FontWeight::SEMIBOLD).truncate().child(
-                            match c.kind {
-                                CardKind::Wip => msg::compare::WORKING_TREE.get().to_string(),
-                                _ => c.author_name.clone(),
-                            },
-                        ))
+                        .child(
+                            div()
+                                .font_weight(FontWeight::BOLD)
+                                .truncate()
+                                .child(match c.kind {
+                                    CardKind::Wip => msg::compare::WORKING_TREE.get().to_string(),
+                                    _ => c.author_name.clone(),
+                                }),
+                        )
                         .child(div().text_xs().text_color(skin.muted).child(age))
                         .child(div().flex_1())
                         .when_some(tag, |d, t| {

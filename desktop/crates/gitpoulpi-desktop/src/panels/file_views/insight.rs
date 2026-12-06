@@ -27,6 +27,17 @@ use super::blame::{BlameState, Hunk};
 use super::look::{char_width, line_h, now_secs, syntax_for};
 use super::{ViewEvent, INSIGHT_CONTEXT};
 use crate::daemon::Shared;
+
+gpui_kit::actions!(gp_insight, [KeepKeys]);
+
+/// Tab in a File View or a Blame: the view keeps the keys (it wins over the framework's focus walk).
+pub fn init(cx: &mut gpui_kit::App) {
+    cx.bind_keys([gpui_kit::KeyBinding::new(
+        "tab",
+        KeepKeys,
+        Some(INSIGHT_CONTEXT),
+    )]);
+}
 use crate::panels::diff::syntax::Syntax;
 use crate::panels::log::menu::CommitMenu;
 use crate::panels::log::menu_items::{Item, Kind};
@@ -712,6 +723,17 @@ impl InsightPanel {
         self.ann_cols
     }
 
+    /// The annotation's width as drawn: the saved width, capped to what the pane leaves it, 0 when the pane
+    /// is too narrow to show it (the terminal UI's `effective_ann`). The saved width is not touched.
+    pub fn shown_ann_cols(&self, cw: f32) -> u16 {
+        let width = self.body_area.get().size.width.as_f32();
+        if width <= 0.0 || cw <= 0.0 {
+            // Not laid out yet: the saved width until the first paint says how wide the pane is.
+            return self.ann_cols;
+        }
+        super::blame::effective_ann((width / cw) as u16, self.rows(), self.ann_cols)
+    }
+
     /// The annotation column is on the left of the code (`ui.blame_side`).
     pub fn annotation_on_left(&self) -> bool {
         self.ann_left
@@ -779,7 +801,7 @@ impl Render for InsightPanel {
                     cw,
                     cursor: self.cursor,
                     highlight: self.highlight,
-                    ann_px: self.ann_cols as f32 * cw,
+                    ann_px: self.shown_ann_cols(cw) as f32 * cw,
                     ann_left: self.ann_left,
                     digits: self.rows().to_string().len(),
                     now: now_secs(),
@@ -796,13 +818,25 @@ impl Render for InsightPanel {
                 let area = self.body_area.clone();
                 let me = cx.weak_entity();
                 let me_up = me.clone();
+                let resized = me.clone();
                 div()
                     .relative()
                     .flex_1()
                     .min_h_0()
                     .child(
                         gpui_kit::canvas(
-                            move |b, _, _| area.set(b),
+                            move |b, _, cx| {
+                                // A new width can show or hide the annotation: paint again with it.
+                                if area.get().size.width != b.size.width {
+                                    area.set(b);
+                                    let me = resized.clone();
+                                    cx.defer(move |cx| {
+                                        let _ = me.update(cx, |_, cx| cx.notify());
+                                    });
+                                } else {
+                                    area.set(b);
+                                }
+                            },
                             move |_, _, window, _| {
                                 let me = me.clone();
                                 window.on_mouse_event(
@@ -847,6 +881,14 @@ impl Render for InsightPanel {
             .size_full()
             .key_context(INSIGHT_CONTEXT)
             .track_focus(&self.focus)
+            // The File View and the Blame keep the keyboard on Tab, as the terminal UI's do (its pane focus
+            // moves underneath, but the open view still takes every key); the File History's half passes
+            // it on to the History.
+            .on_action(cx.listener(|this, _: &KeepKeys, _, cx| {
+                if this.embedded {
+                    cx.propagate();
+                }
+            }))
             .on_key_down(
                 cx.listener(|this, ev: &KeyDownEvent, window, cx| this.on_key(ev, window, cx)),
             )

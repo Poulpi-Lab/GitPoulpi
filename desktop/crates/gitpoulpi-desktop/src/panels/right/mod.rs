@@ -264,7 +264,7 @@ impl RightPanel {
         let subs = vec![
             cx.subscribe(&filter, |this, _, ev: &InputEvent, cx| {
                 if matches!(ev, InputEvent::Change) {
-                    this.rebuild_rows(cx);
+                    this.refilter_rows(cx);
                 }
             }),
             cx.subscribe_in(
@@ -544,6 +544,30 @@ impl RightPanel {
             gitpoulpi_i18n::msg::input::FILES_SORTED_ASC.get()
         } else {
             gitpoulpi_i18n::msg::input::FILES_SORTED_DESC.get()
+        }
+    }
+
+    /// The files filter changed: the rows are built again and the cursor keeps its row, not its file, as the
+    /// terminal UI's list keeps its selected index (clamped to the rows left). A folder row there gives the
+    /// cursor to the first file below it (the desktop's cursor is always on a file).
+    fn refilter_rows(&mut self, cx: &mut Context<Self>) {
+        let at = matches!(self.mode, Mode::Commit(..) | Mode::Compare(..))
+            .then(|| self.commit_cursor_row())
+            .flatten();
+        self.rebuild_rows(cx);
+        let Some(at) = at else { return };
+        if self.rows.is_empty() {
+            return;
+        }
+        let at = at.min(self.rows.len() - 1);
+        let file = self.rows[at..]
+            .iter()
+            .chain(self.rows[..at].iter().rev())
+            .find(|r| !r.folder)
+            .map(|r| r.ix);
+        if let Some(ix) = file {
+            self.selected = Some(ix);
+            cx.notify();
         }
     }
 

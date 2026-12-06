@@ -116,6 +116,32 @@ impl BlameState {
     }
 }
 
+/// The annotation column is never narrower than this when it is shown; below it only the heat and author
+/// strips remain (the terminal UI's `blame_view::layout::MIN_ANN`).
+const MIN_ANN: u16 = 12;
+/// The code keeps at least this many columns when the annotation is shown (`MIN_TEXT`).
+const MIN_TEXT: u16 = 40;
+/// The share of the pane, in percent, the annotation may take (`MAX_SHARE`); the saved width is never
+/// rewritten.
+const MAX_SHARE: u16 = 40;
+/// The columns between the code and the annotation: the border, the heat strip and the author bar.
+const STRIP: u16 = 3;
+
+/// The annotation's width in a pane `width` columns wide with `lines` lines, `want` being the saved width:
+/// capped to a share of the pane and so that the code keeps [`MIN_TEXT`] columns; 0 (no annotation, only
+/// the strips) when less than [`MIN_ANN`] is left. The terminal UI's `blame_view::layout::effective_ann`.
+pub fn effective_ann(width: u16, lines: usize, want: u16) -> u16 {
+    let digits = lines.max(1).to_string().len() as u16;
+    let room = width.saturating_sub(digits + 1 + STRIP);
+    let share = room * MAX_SHARE / 100;
+    let eff = want.min(share).min(room.saturating_sub(MIN_TEXT));
+    if eff >= MIN_ANN {
+        eff
+    } else {
+        0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,6 +174,18 @@ mod tests {
         assert!(s.step(BlameOp::PrevHunk, 0).is_err());
         assert!(s.step(BlameOp::NextHunk, 3).is_err());
         assert!(s.step(BlameOp::NextSame, 2).is_err());
+    }
+
+    #[test]
+    fn the_annotation_shrinks_to_its_share_then_goes_in_a_narrow_pane() {
+        // Wide: the saved width.
+        assert_eq!(effective_ann(200, 19, 40), 40);
+        // A share of the pane: 40 % of what is left after the gutter and the strips.
+        assert_eq!(effective_ann(100, 19, 40), 37);
+        // The code keeps 40 columns: 70 - 6 = 64 left, 24 for the annotation.
+        assert_eq!(effective_ann(70, 19, 40), 24);
+        // Too narrow for 12 columns: no annotation.
+        assert_eq!(effective_ann(50, 19, 40), 0);
     }
 
     #[test]

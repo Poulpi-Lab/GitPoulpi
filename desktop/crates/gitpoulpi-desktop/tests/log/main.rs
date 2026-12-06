@@ -50,4 +50,5 @@ mod sequence_run_window;
 mod sequence_steps_window;
 mod status_failure_window;
 mod tooltip_rules_window;
+mod views_parity_window;
 mod wip_header_window;

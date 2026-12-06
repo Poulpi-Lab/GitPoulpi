@@ -400,3 +400,43 @@ fn the_new_issue_form_of_a_relative_notes_folder_names_it_from_the_repository(
         .read_with(cx, |f, _| f.hint_line())
         .contains(msg::issue_form::HINT_WEB.get()));
 }
+
+// -- the New issue form ---------------------------------------------------------------------------------------------
+
+/// A notes folder linked relative to the repository is read against the repository root, as the terminal
+/// UI's form: the Status choices are asked of that folder (not of the app's working directory, where it is
+/// "No such file or directory"), and the form's head names the profile and the folder.
+///
+/// Falsified: with the seed keeping the relative folder, the host is asked for `notes` (red).
+#[gpui_kit::test]
+fn a_relative_notes_folder_is_read_against_the_repository_in_the_new_issue_form(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let host = Host::new();
+    std::fs::create_dir_all(repo.root().join("notes")).unwrap();
+    let path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
+    let state = gitpoulpi_session::RepoState {
+        issues_source: Some(gitpoulpi_session::IssuesSource {
+            integration: "notes".into(),
+            project: "notes".into(),
+            filter: None,
+        }),
+        ..Default::default()
+    };
+    state.save(&path).unwrap();
+    let mut notes = notes();
+    notes.name = "Notes".into();
+    let (window, _ws) = open_with(cx, &repo, &host, false, vec![profile(), notes]);
+    run(cx, window, "palette.hosting_create_issue");
+    assert!(dialog_open(cx, window));
+    let folder = gitpoulpi_hosting::resolve_local_folder(repo.root(), "notes")
+        .to_string_lossy()
+        .into_owned();
+    let intro = form(cx).read_with(cx, |f, _| f.spec().intro.clone());
+    assert_eq!(intro, vec![format!("Notes \u{2192} {folder}")]);
+    let asked = format!("issue_options {folder}");
+    wait_until(cx, "the choices of the folder", |_| {
+        host.calls().contains(&asked)
+    });
+}

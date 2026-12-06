@@ -45,6 +45,7 @@ impl LogPanel {
         let pictures = self.pictures.clone();
         let filter = self.filter.clone();
         let solo = self.solo.clone();
+        let hidden = self.hidden.clone();
         let depth = self.lazy.refresh_depth();
         let palette_len = Self::palette_len(cx);
         let show_stashes = gitpoulpi_app::graph::stash_rows_shown(
@@ -78,7 +79,9 @@ impl LogPanel {
             let dirty = !status.is_empty();
             let (held, refs, stashes) = (Arc::new(held), Arc::new(refs), Arc::new(stashes));
             let shown = shown_nodes(&held, &refs, &solo);
-            let (shown_bg, refs_bg, stashes_bg) = (shown.clone(), refs.clone(), stashes.clone());
+            // The graph is laid out with the refs it draws (the terminal UI's `refs_for_pills`).
+            let refs_bg = Arc::new(super::data::pill_refs(&refs, &hidden, &solo));
+            let (shown_bg, stashes_bg) = (shown.clone(), stashes.clone());
             let layout = cx
                 .background_spawn(async move {
                     compute_layout(
@@ -114,6 +117,8 @@ impl LogPanel {
                     head,
                     layout,
                 );
+                this.data
+                    .set_visibility(this.hidden.clone(), this.solo.clone());
                 // Everything the old list had in flight (a page, the "end of history" latch) described it.
                 this.lazy.restart();
                 this.lazy.on_refresh_asked(loaded, asked);
@@ -144,6 +149,8 @@ impl LogPanel {
         let solo_changed = solo != self.solo;
         self.hidden = hidden;
         self.solo = solo;
+        self.data
+            .set_visibility(self.hidden.clone(), self.solo.clone());
         if walk_changed {
             self.filter = filter;
             self.lazy.restart();
@@ -212,7 +219,7 @@ impl LogPanel {
     pub(super) fn relayout(&mut self, cx: &mut Context<Self>) {
         let generation = self.generation;
         let held = self.data.held.clone();
-        let (refs, stashes) = (self.data.refs.clone(), self.data.stashes.clone());
+        let (refs, stashes) = (Arc::new(self.data.drawn_refs()), self.data.stashes.clone());
         let shown = shown_nodes(&held, &refs, &self.solo);
         let dirty = self.data.dirty();
         let head = self.data.head_target();

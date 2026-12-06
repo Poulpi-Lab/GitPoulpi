@@ -44,6 +44,19 @@ fn trim_tail(chars: &[char], start: usize, mut end: usize) -> usize {
 pub fn find(text: &str) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let mut out: Vec<String> = Vec::new();
+    for (start, end) in spans(text) {
+        let url: String = chars[start..end].iter().collect();
+        if !out.contains(&url) {
+            out.push(url);
+        }
+    }
+    out
+}
+
+/// Where each web address of `text` sits, in characters (`start..end`), in order.
+pub fn spans(text: &str) -> Vec<(usize, usize)> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out: Vec<(usize, usize)> = Vec::new();
     let mut i = 0;
     while i < chars.len() {
         let Some(scheme) = scheme_at(&chars, i) else {
@@ -61,10 +74,7 @@ pub fn find(text: &str) -> Vec<String> {
         }
         end = trim_tail(&chars, i, end);
         if end > i + scheme {
-            let url: String = chars[i..end].iter().collect();
-            if !out.contains(&url) {
-                out.push(url);
-            }
+            out.push((i, end));
             i = end;
         } else {
             i += scheme;

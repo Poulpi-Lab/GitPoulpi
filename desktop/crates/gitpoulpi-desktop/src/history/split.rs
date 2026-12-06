@@ -644,7 +644,10 @@ impl SplitView {
         let parts =
             v_flex()
                 .id("split-parts")
+                .debug_selector(|| "split-parts".to_string())
                 .flex_1()
+                .border_r_1()
+                .border_color(skin.border)
                 .min_w(zpx(240.0))
                 .gap_1()
                 .p_2()
@@ -749,20 +752,27 @@ impl SplitView {
                             }
                         })),
                 )
+                // The sign box sits at the foot of the column, as the terminal UI's.
+                .child(div().flex_1())
                 .child(
-                    Checkbox::new("split-sign")
-                        .label(t::SIGN.get())
-                        .checked(model.sign())
-                        .on_click(cx.listener(|this, _, _, cx| this.toggle_sign(cx))),
-                )
-                .when(!model.sign(), |d| {
-                    d.child(
-                        div()
-                            .text_xs()
-                            .text_color(muted)
-                            .child(t::SIGN_OFF_NOTE.get()),
-                    )
-                });
+                    v_flex()
+                        .debug_selector(|| "split-sign-box".to_string())
+                        .gap_1()
+                        .child(
+                            Checkbox::new("split-sign")
+                                .label(t::SIGN.get())
+                                .checked(model.sign())
+                                .on_click(cx.listener(|this, _, _, cx| this.toggle_sign(cx))),
+                        )
+                        .when(!model.sign(), |d| {
+                            d.child(
+                                div()
+                                    .text_xs()
+                                    .text_color(muted)
+                                    .child(t::SIGN_OFF_NOTE.get()),
+                            )
+                        }),
+                );
 
         let rows = model.rows();
         let selected_rows = model.selection();
@@ -888,7 +898,8 @@ impl SplitView {
             }));
         h_flex()
             .id("split-body")
-            .items_start()
+            .flex_1()
+            .items_stretch()
             .flex_wrap()
             .child(parts)
             .child(changes)
@@ -1111,8 +1122,11 @@ impl Render for SplitView {
                     .id("split-scroll")
                     .flex_1()
                     .min_h_0()
+                    .flex()
+                    .flex_col()
                     .overflow_y_scroll()
-                    .child(body),
+                    // The panes fill the height, so the sign box can sit at the column's foot.
+                    .child(v_flex().flex_grow(1.0).flex_shrink_0().child(body)),
             )
             .child(foot)
             .child(

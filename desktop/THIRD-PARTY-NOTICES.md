@@ -8,7 +8,11 @@ Crate dependencies carry their own licences; `cargo metadata` run in this folder
 
 ## Adwaita Sans (UI font)
 
-Files: `AdwaitaSans-Regular.ttf`, `AdwaitaSans-Italic.ttf` (variable fonts covering every weight used).
+Files: `AdwaitaSans-Regular.ttf`, `AdwaitaSans-Italic.ttf` (the upstream variable fonts),
+`AdwaitaSans-SemiBold.ttf`, `AdwaitaSans-Bold.ttf`, `AdwaitaSans-BoldItalic.ttf` (static instances of
+those variable fonts, made with fontTools' `varLib.instancer` at `wght` 600 / 700 and `opsz` 14, name
+table set to the weight; the text system draws a variable font at its default weight only). The
+family has no Reserved Font Name, so the instances keep its name and stay under the same licence.
 
 ```text
 Copyright (c) 2016, The Inter Project Authors (https://github.com/rsms/inter)

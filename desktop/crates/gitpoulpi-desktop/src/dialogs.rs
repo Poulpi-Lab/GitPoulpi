@@ -135,6 +135,12 @@ pub struct ChoiceView {
     /// Up / Down / `j` / `k` / PageUp / PageDown / Space / Home / End and the wheel, Enter / `q` / Escape
     /// close it, the hint sits at the bottom right.
     reader: Option<gpui_kit::ScrollHandle>,
+    /// Findings listed in a frame of their own under the lines: a name, then why on its own line in the
+    /// warning colour (the terminal UI's sensitive-files pane).
+    findings: Vec<(String, Vec<String>)>,
+    /// An answer drawn as a button above the numbered rows and left out of their numbers, Up / Down and
+    /// the digits (the terminal UI's "Show in file [S]"); its letter and a click answer it.
+    lead: Option<usize>,
 }
 
 /// The scrolling body of a dialog (see [`ChoiceView::scrolling`]).
@@ -192,15 +198,45 @@ impl ChoiceView {
     }
 
     fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let n = self.spec.choices.len();
+        let rows = self.numbered();
+        let n = rows.len();
         if n == 0 {
             return;
         }
-        self.highlighted = Some(match self.highlighted {
+        let at = self
+            .highlighted
+            .and_then(|h| rows.iter().position(|r| *r == h));
+        let next = match at {
             Some(h) => h.saturating_add_signed(delta).min(n - 1),
             None if delta < 0 => n - 1,
             None => 0,
-        });
+        };
+        self.highlighted = Some(rows[next]);
+        cx.notify();
+    }
+
+    /// The findings listed in the frame (tests).
+    pub fn findings(&self) -> &[(String, Vec<String>)] {
+        &self.findings
+    }
+
+    /// The answers that are numbered rows, in order (all but the [`ChoiceView::lead`] button).
+    fn numbered(&self) -> Vec<usize> {
+        (0..self.spec.choices.len())
+            .filter(|ix| Some(*ix) != self.lead)
+            .collect()
+    }
+
+    /// Lists `findings` in a frame under the lines and draws answer `lead` as a button above the numbered
+    /// rows (the terminal UI's sensitive-files question).
+    pub fn set_findings(
+        &mut self,
+        findings: Vec<(String, Vec<String>)>,
+        lead: Option<usize>,
+        cx: &mut Context<Self>,
+    ) {
+        self.findings = findings;
+        self.lead = lead;
         cx.notify();
     }
 
@@ -305,9 +341,9 @@ impl ChoiceView {
                     return;
                 }
                 if let Some(d) = k.parse::<usize>().ok().filter(|d| *d >= 1) {
-                    if d <= self.spec.choices.len() {
-                        self.highlighted = Some(d - 1);
-                        self.answer(d - 1, window, cx);
+                    if let Some(ix) = self.numbered().get(d - 1).copied() {
+                        self.highlighted = Some(ix);
+                        self.answer(ix, window, cx);
                     }
                 }
             }
@@ -434,6 +470,42 @@ impl ChoiceView {
     }
 }
 
+impl ChoiceView {
+    /// The findings' frame: each name, then its reason indented on its own line in the warning colour.
+    fn findings_frame(&self, skin: &Skin) -> AnyElement {
+        v_flex()
+            .id("choice-findings")
+            .debug_selector(|| "choice-findings".to_string())
+            .min_h(zpx(72.0))
+            .max_h(zpx(200.0))
+            .overflow_y_scroll()
+            .px_3()
+            .py_2()
+            .rounded(zpx(4.0))
+            .border_1()
+            .border_color(skin.muted)
+            .text_sm()
+            .children(self.findings.iter().enumerate().map(|(i, (name, why))| {
+                v_flex()
+                    .child(
+                        div()
+                            .debug_selector(move || format!("choice-finding-{i}"))
+                            .font_weight(gpui_kit::FontWeight::BOLD)
+                            .text_color(skin.text)
+                            .child(SharedString::from(name.clone())),
+                    )
+                    .children(why.iter().enumerate().map(move |(j, w)| {
+                        div()
+                            .debug_selector(move || format!("choice-finding-why-{i}-{j}"))
+                            .ml(zpx(16.0))
+                            .text_color(skin.warning)
+                            .child(SharedString::from(w.clone()))
+                    }))
+            }))
+            .into_any_element()
+    }
+}
+
 impl Focusable for ChoiceView {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
@@ -452,7 +524,12 @@ impl Render for ChoiceView {
             .get(highlighted.unwrap_or(0))
             .and_then(|c| c.detail.clone());
         let list = self.list;
+        let lead = self.lead;
+        let numbered = self.numbered();
+        let mut lead_button = None;
         let buttons = self.spec.choices.iter().enumerate().map(|(ix, c)| {
+            let is_lead = lead == Some(ix);
+            let number = numbered.iter().position(|r| *r == ix).unwrap_or(ix) + 1;
             let me = me.clone();
             let hover_me = me.clone();
             let lit = c.primary;
@@ -470,7 +547,7 @@ impl Render for ChoiceView {
                 .h(zpx(28.0))
                 .flex()
                 .items_center()
-                .when(list, |d| d.w_full())
+                .when(list && !is_lead, |d| d.w_full())
                 .rounded(zpx(3.0))
                 .border_1()
                 .border_color(if highlighted == Some(ix) {
@@ -484,7 +561,7 @@ impl Render for ChoiceView {
                 .hover(move |d| d.bg(if lit { skin.accent } else { skin.hover }))
                 .when(highlighted == Some(ix), |d| d.bg(skin.selection))
                 .when(lit, |d| d.bg(skin.accent))
-                .when(list, |d| {
+                .when(list && !is_lead, |d| {
                     d.on_hover(move |over, _, cx| {
                         if *over {
                             let _ = hover_me.update(cx, |this, cx| {
@@ -496,18 +573,29 @@ impl Render for ChoiceView {
                         }
                     })
                 })
-                .child(if self.buttons {
+                .child(if self.buttons || is_lead {
                     c.label.clone()
                 } else if list {
-                    format!("{}  {}", ix + 1, c.label)
+                    format!("{number}  {}", c.label)
                 } else {
-                    format!("{}. {}", ix + 1, c.label)
+                    format!("{number}. {}", c.label)
                 })
                 .on_click(move |_, window, cx| {
                     let _ = me.update(cx, |this, cx| this.answer(ix, window, cx));
                 })
                 .nav_spot()
         });
+        let buttons: Vec<_> = buttons
+            .enumerate()
+            .filter_map(|(ix, b)| {
+                if lead == Some(ix) {
+                    lead_button = Some(b);
+                    None
+                } else {
+                    Some(b)
+                }
+            })
+            .collect();
         v_flex()
             .debug_selector(|| "choice-view".to_string())
             .key_context("GpChoice")
@@ -551,6 +639,10 @@ impl Render for ChoiceView {
                     .child(self.spec.title.clone()),
             )
             .child(self.body(&skin))
+            .when(!self.findings.is_empty(), |d| {
+                d.child(self.findings_frame(&skin))
+            })
+            .when_some(lead_button, |d, b| d.child(h_flex().child(b)))
             .child(if list {
                 v_flex().gap_1().children(buttons).into_any_element()
             } else {
@@ -691,6 +783,8 @@ pub fn open_reader(window: &mut Window, cx: &mut App, title: String, text: &str,
         scrolling: None,
         side_key: None,
         reader: Some(gpui_kit::ScrollHandle::new()),
+        findings: Vec::new(),
+        lead: None,
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();
@@ -924,6 +1018,8 @@ fn open_inner(
         scrolling,
         side_key: None,
         reader: None,
+        findings: Vec::new(),
+        lead: None,
     });
     cx.set_global(Open(view.downgrade()));
     let held = view.clone();

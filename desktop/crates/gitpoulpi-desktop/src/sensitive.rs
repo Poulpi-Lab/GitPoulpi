@@ -4,8 +4,8 @@
 //!
 //! Nothing is highlighted until an arrow key or a digit is pressed, so a stray Enter answers nothing;
 //! Escape, the close control and a click outside cancel. Cancelling stages nothing, not even the
-//! ordinary files of the same stage. "Show in file" (`S`, the third answer, the palette's `Sensitive Files:
-//! Show in File`) opens the first finding in the File View, on its line, and asks again once the view
+//! ordinary files of the same stage. "Show in file" (`S`, the third answer drawn as a button above the
+//! two numbered ones, the palette's `Sensitive Files: Show in File`) opens the first finding in the File View, on its line, and asks again once the view
 //! closes (the terminal UI's focus on a finding with `Tab` is not offered: the first one is shown).
 
 use gitpoulpi_core::privacy::{Reason, Sensitive};
@@ -17,31 +17,52 @@ use crate::daemon::host::SensitivePrompt;
 use crate::daemon::Shared;
 use crate::dialogs::{self, Choice, Spec};
 
-/// One line of the list: the path (with the line of a secret) and why it was flagged.
-pub fn line_of(file: &Sensitive) -> String {
-    let place = match file.line {
+/// Where a finding is: the path, with the line of a secret.
+fn place_of(file: &Sensitive) -> String {
+    match file.line {
         Some(n) => format!("{}:{n}", file.path),
         None => file.path.clone(),
-    };
-    let why = match &file.reason {
-        Reason::Pattern(p) => msg::reason_pattern(p),
-        Reason::Secret { rule, preview } => msg::reason_secret(rule, preview),
-    };
-    format!("{place}  -  {why}")
+    }
 }
 
-/// The dialog's texts.
-pub fn spec_of(files: &[Sensitive]) -> Spec {
+/// Why a file was flagged.
+fn why_of(file: &Sensitive) -> String {
+    match &file.reason {
+        Reason::Pattern(p) => msg::reason_pattern(p),
+        Reason::Secret { rule, preview } => msg::reason_secret(rule, preview),
+    }
+}
+
+/// One line of the list: the path (with the line of a secret) and why it was flagged.
+pub fn line_of(file: &Sensitive) -> String {
+    format!("{}  -  {}", place_of(file), why_of(file))
+}
+
+/// The framed list, as the terminal UI's pane: each place once, then every reason found there on its own
+/// line (`stage_guard_dialog::lines_of`).
+pub fn findings_of(files: &[Sensitive]) -> Vec<(String, Vec<String>)> {
+    let mut out: Vec<(String, Vec<String>)> = Vec::new();
+    for file in files {
+        let place = place_of(file);
+        match out.iter_mut().find(|(p, _)| *p == place) {
+            Some((_, why)) => why.push(why_of(file)),
+            None => out.push((place, vec![why_of(file)])),
+        }
+    }
+    out
+}
+
+/// The dialog's texts: the question, the answers (the files go in the frame, [`findings_of`]).
+pub fn spec_of(_files: &[Sensitive]) -> Spec {
     Spec {
         title: msg::TITLE.get().to_string(),
-        lines: std::iter::once(msg::QUESTION.get().to_string())
-            .chain(files.iter().map(line_of))
-            .collect(),
+        lines: vec![msg::QUESTION.get().to_string()],
         choices: vec![
             Choice::new(msg::ANSWER_STAGE.get()),
             Choice::new(msg::ANSWER_CANCEL.get()),
-            // Looks at the first finding in the File View first; the question comes back afterwards.
-            Choice::new(format!("{} (S)", msg::SHOW_IN_FILE.get())).key('s'),
+            // Looks at the first finding in the File View first; the question comes back afterwards. A
+            // button above the numbered answers, as the terminal UI's.
+            Choice::new(format!("{} [S]", msg::SHOW_IN_FILE.get())).key('s'),
         ],
         hint: msg::HINT.get().to_string(),
         highlight_first: false,
@@ -102,6 +123,7 @@ pub fn ask(prompt: SensitivePrompt, backend: Shared, window: &mut Window, cx: &m
         ..
     } = prompt;
     let spec = spec_of(&files);
+    let findings = findings_of(&files);
     let handle = window.window_handle();
     OPEN.store(true, Ordering::SeqCst);
     // The answers are numbered rows, none selected so a stray Enter answers nothing (the terminal UI's
@@ -141,6 +163,9 @@ pub fn ask(prompt: SensitivePrompt, backend: Shared, window: &mut Window, cx: &m
             report_ticket(ticket, StepOutcome::Canceled)
         },
     );
+    if let Some(view) = dialogs::current(cx) {
+        view.update(cx, |v, cx| v.set_findings(findings, Some(SHOW_IX), cx));
+    }
 }
 
 #[cfg(test)]

@@ -179,6 +179,7 @@ impl ItemView {
         skin: &crate::theme::Skin,
         cx: &mut Context<Self>,
     ) -> Option<gpui_kit::AnyElement> {
+        use gpui_kit::InteractiveElement as _;
         use gpui_kit::IntoElement as _;
         use gpui_kit::StatefulInteractiveElement as _;
         if !crate::ai::enabled() || !self.embedded {
@@ -193,6 +194,7 @@ impl ItemView {
         );
         Some(
             super::render::button("item-ai", label, skin)
+                .debug_selector(|| "item-ai".into())
                 .on_click(cx.listener(|this, _, window, cx| this.toggle_ai(window, cx)))
                 .into_any_element(),
         )

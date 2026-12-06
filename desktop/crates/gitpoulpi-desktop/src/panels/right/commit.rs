@@ -146,6 +146,11 @@ impl RightPanel {
                     // family, with no paragraph gap, so the two look alike.
                     let linked = crate::hosting::refs::linked_markdown(&text, &self.ref_ctx);
                     let marked = linked.is_some();
+                    // The web addresses typed in the message: untrusted, so their click asks first.
+                    let typed: Vec<String> = crate::commands::message_links::find(&text)
+                        .iter()
+                        .map(|u| crate::hosting::refs::link_target(u))
+                        .collect();
                     div()
                         .when(marked, |d| {
                             d.font_family(family.clone())
@@ -161,13 +166,20 @@ impl RightPanel {
                             .selectable(true)
                             // The terminal UI's click on a reference: it opens in the browser and the
                             // status line says so (the same key). Only references that resolve are links.
-                            .on_link_click(|url, _, _, cx| {
-                                cx.open_url(url);
-                                crate::commands::status::set(
-                                    cx,
-                                    gitpoulpi_i18n::msg::input::opened_in_browser(url),
-                                );
-                            }),
+                            // A typed address first asks "Open this link?", as there.
+                            .on_link_click(
+                                move |url, _, window, cx| {
+                                    if typed.iter().any(|t| t == url.as_ref()) {
+                                        crate::panels::item::ask_open(url.to_string(), window, cx);
+                                        return;
+                                    }
+                                    cx.open_url(url);
+                                    crate::commands::status::set(
+                                        cx,
+                                        gitpoulpi_i18n::msg::input::opened_in_browser(url),
+                                    );
+                                },
+                            ),
                         )
                 })
         };
@@ -560,7 +572,6 @@ impl RightPanel {
                                 .id("detail-author-name")
                                 .debug_selector(|| "detail-author-name".to_string())
                                 .cursor_text()
-                                .font_weight(FontWeight::SEMIBOLD)
                                 .child(name)
                                 .when(!email.is_empty(), |d| {
                                     d.tooltip(move |window, cx| {
@@ -598,12 +609,8 @@ impl RightPanel {
                                 .text_color(skin.muted)
                                 .child(msg::commit_detail::AUTHORED.get()),
                         )
-                        .child(
-                            div()
-                                .cursor_text()
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(date),
-                        ),
+                        // Name and date are plain text, as in the terminal UI (only the summary is bold).
+                        .child(div().cursor_text().child(date)),
                 )
                 .child(self.counts_row(modified, added, deleted, renamed, skin))
                 .child(v_flex().mt(zpx(6.0)).child(self.message_block(

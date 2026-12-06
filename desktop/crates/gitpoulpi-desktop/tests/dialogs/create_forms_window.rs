@@ -550,3 +550,46 @@ fn the_new_issue_description_has_write_preview_and_split(cx: &mut TestAppContext
     );
     assert!(!gesture_common::drawn(cx, window, "form-md-rendered"));
 }
+
+/// Esc on a New issue form holding typed text asks "Discard changes?" as the terminal's `DiscardGuard`:
+/// Keep editing highlighted (the safe default), Discard lit on the accent and not in the danger colour; a
+/// click on Discard closes the form.
+///
+/// Falsified: with Discard back to `Choice::destructive` it is not lit.
+#[gpui_kit::test]
+fn discard_changes_has_keep_editing_highlighted_and_discard_lit(cx: &mut TestAppContext) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_issue");
+    type_into(cx, window, 0, "Moons overlay flickers");
+    key(cx, window, "escape");
+    let ask = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .expect("Discard changes? is open");
+    let (highlighted, lit, red) = ask.read_with(cx, |d, _| {
+        (
+            d.highlighted(),
+            d.spec()
+                .choices
+                .iter()
+                .map(|c| c.primary)
+                .collect::<Vec<_>>(),
+            d.spec()
+                .choices
+                .iter()
+                .map(|c| c.destructive)
+                .collect::<Vec<_>>(),
+        )
+    });
+    assert_eq!(highlighted, Some(0), "Keep editing is highlighted");
+    assert_eq!(lit, [false, true], "Discard is lit");
+    assert_eq!(red, [false, false], "nothing in the danger colour");
+    click(cx, window, "choice-1");
+    cx.run_until_parked();
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_none(),
+        "Discard closed the form"
+    );
+}

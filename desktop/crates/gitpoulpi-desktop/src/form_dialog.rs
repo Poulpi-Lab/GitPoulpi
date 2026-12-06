@@ -1489,10 +1489,10 @@ impl FormView {
             crate::dialogs::Spec {
                 title: d::TITLE.get().to_string(),
                 lines: vec![d::BODY.get().to_string()],
-                // Keep editing is the safe default.
+                // Keep editing is the safe default; Discard is lit, as the terminal's `DiscardGuard`.
                 choices: vec![
                     crate::dialogs::Choice::new(d::KEEP.get()),
-                    crate::dialogs::Choice::destructive(d::DISCARD.get()),
+                    crate::dialogs::Choice::new(d::DISCARD.get()).lit(),
                 ],
                 hint: String::new(),
                 highlight_first: true,

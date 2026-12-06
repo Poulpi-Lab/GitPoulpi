@@ -423,29 +423,6 @@ impl SettingsView {
                     }
                 }
             }
-            Control::Area(text) if super::workflow_page::hook_target(item).is_some() => {
-                let (me, key) = (me.clone(), key.clone());
-                let first = text.lines().next().unwrap_or_default();
-                let shown = if first.is_empty() {
-                    screen::EMPTY.get().to_string()
-                } else {
-                    first.to_string()
-                };
-                button(("set-hook", ix), shown, false, skin)
-                    .on_click(move |_, window, cx| {
-                        let key = key.clone();
-                        let _ = me.update(cx, |v, cx| {
-                            if let Some(t) = v
-                                .item_of(&key)
-                                .and_then(|(p, i)| v.item(p, i))
-                                .and_then(super::workflow_page::hook_target)
-                            {
-                                v.open_hook_editor(t, window, cx);
-                            }
-                        });
-                    })
-                    .into_any_element()
-            }
             Control::Text(status) if super::view::is_secret_row(item) => {
                 // The key is typed in a masked form and never shown: the row says whether one is stored.
                 let me = me.clone();
@@ -601,6 +578,91 @@ impl SettingsView {
                     .text_color(skin.muted)
                     .child(screen::NOT_WIRED.get()),
             );
+        }
+        // A Workflow hook: the label on its own line, then its commands behind a gutter (at most 5 lines,
+        // "(empty)" when none), then the help, all indented, as the terminal UI's `area_lines`. A click
+        // opens the hook's editor.
+        if let (Control::Area(text), Some(target)) =
+            (&row.control, super::workflow_page::hook_target(item))
+        {
+            const MAX: usize = 5;
+            let mut body: Vec<String> = text.lines().map(str::to_string).collect();
+            let empty = body.iter().all(|l| l.trim().is_empty());
+            if empty {
+                body = vec![screen::EMPTY.get().to_string()];
+            }
+            let more = body.len().saturating_sub(MAX);
+            body.truncate(MAX);
+            if more > 0 {
+                body.push(format!("... (+{more})"));
+            }
+            let flashing = self.flash == Some(ix) && !selected;
+            let open = {
+                let me = me.clone();
+                move |_: &gpui_kit::ClickEvent, window: &mut Window, cx: &mut App| {
+                    let _ = me.update(cx, |v, cx| {
+                        v.select_row(ix, cx);
+                        v.open_hook_editor(target, window, cx);
+                    });
+                }
+            };
+            let text_color = if empty {
+                skin.muted
+            } else if selected {
+                skin.text
+            } else {
+                skin.accent
+            };
+            return div()
+                .id(("set-row", ix))
+                .debug_selector(move || format!("set-row-{ix}"))
+                .w_full()
+                .px(cells(1))
+                .py(zpx(3.0))
+                .text_sm()
+                .text_color(skin.text)
+                .on_click(select)
+                .child(
+                    v_flex()
+                        .gap_0p5()
+                        .child(
+                            h_flex()
+                                .gap(cells(1))
+                                .child(
+                                    div()
+                                        .debug_selector(move || format!("set-label-{ix}"))
+                                        .when(flashing, |d| d.bg(skin.hover))
+                                        .when(selected, |d| d.bg(skin.selection))
+                                        .child(SharedString::from(
+                                            crate::terminology::tr(&row.label).into_owned(),
+                                        )),
+                                )
+                                .when(selected, |d| {
+                                    d.child(
+                                        div()
+                                            .text_color(skin.muted)
+                                            .child(screen::ENTER_EDIT.get()),
+                                    )
+                                }),
+                        )
+                        .child(
+                            div().pl(cells(1)).child(
+                                v_flex()
+                                    .id(("set-hook", ix))
+                                    .debug_selector(move || format!("set-hook-{ix}"))
+                                    .cursor_pointer()
+                                    .pl(cells(1))
+                                    .border_l_1()
+                                    .border_color(if selected { skin.accent } else { skin.muted })
+                                    .text_color(text_color)
+                                    .hover(|d| d.bg(skin.hover))
+                                    .children(body.into_iter().map(SharedString::from))
+                                    .on_click(open),
+                            ),
+                        )
+                        .child(div().pl(cells(1)).child(notes)),
+                )
+                .into_any_element();
         }
         // A several-line row (the AI instructions and the like): the label, then the framed text rows under
         // it, as the terminal's `area_lines` and the Radar's Namespaces row.
@@ -871,6 +933,12 @@ impl Render for SettingsView {
         let keys_tab =
             self.page() == Page::Keybindings && self.sub_tab() == super::view::SubTab::List;
         let mut last_ctx = None;
+        // The Workflow page's save bar (its last row) is pinned under the scrolling rows, always in
+        // view, as the terminal UI's (`wf_sticky_rows`).
+        let pinned_ix = (self.page() == Page::Workflow)
+            .then(|| vis.iter().rposition(|v| matches!(v, Vis::Item(..))))
+            .flatten();
+        let mut pinned: Option<AnyElement> = None;
         if keys_tab {
             list = list.child(self.keys_header(&skin, &me));
         }
@@ -913,6 +981,17 @@ impl Render for SettingsView {
                                 }
                                 Some(_) => {}
                             }
+                        } else if pinned_ix == Some(ix) {
+                            pinned = Some(
+                                div()
+                                    .debug_selector(|| "settings-pinned".into())
+                                    .flex_none()
+                                    .w_full()
+                                    .pt_1()
+                                    .pb_3()
+                                    .child(line)
+                                    .into_any_element(),
+                            );
                         } else {
                             list = list.child(line);
                         }
@@ -1015,6 +1094,15 @@ impl Render for SettingsView {
                 .child(self.keys_details(&skin))
                 .into_any_element(),
             None => list.into_any_element(),
+        };
+        let content = match pinned {
+            Some(bar) => v_flex()
+                .flex_1()
+                .min_h_0()
+                .child(content)
+                .child(bar)
+                .into_any_element(),
+            None => content,
         };
         let results = self.auth_results().to_vec();
         let results_panel = (!results.is_empty() && self.page() == Page::RepoAuth).then(|| {

@@ -168,3 +168,81 @@ fn the_workflow_page_edits_a_draft_and_saves_it_where_asked(cx: &mut TestAppCont
     let state = gitpoulpi_session::RepoState::load(&state_path).unwrap();
     assert!(state.workflow.is_none(), "the override is dropped");
 }
+
+/// The save bar of the Workflow page stays in view under the scrolling rows, as the terminal UI pins
+/// it (`wf_sticky_rows`): a long General tab does not push it out of the window.
+///
+/// Falsified: with the bar left as the last scrolled row, `settings-pinned` is not drawn.
+#[gpui_kit::test]
+fn the_workflow_save_bar_stays_in_view_under_the_rows(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    let backend = Backend::start(repo.root()).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| app::init(cx, Some(paths.clone()), &Overrides::default()).unwrap());
+    let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
+        cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.run_until_parked();
+    cx.update_window(window, |_, w, cx| {
+        let view = settings::open(Some(Page::Workflow), w, cx);
+        view.update(cx, |v, cx| v.set_sub_tab(settings::SubTab::General, w, cx));
+    })
+    .unwrap();
+    settle(cx, 4);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.update(|w, _| w.refresh());
+    v.run_until_parked();
+    let bar = v
+        .debug_bounds("settings-pinned")
+        .expect("the pinned save bar");
+    let rows = v.debug_bounds("settings-rows").expect("the scrolling rows");
+    let height = v.update(|w, _| w.viewport_size().height);
+    assert!(
+        bar.top() >= rows.bottom(),
+        "under the rows: {bar:?} {rows:?}"
+    );
+    assert!(
+        bar.bottom() <= height,
+        "inside the window: {bar:?} {height:?}"
+    );
+
+    // A hook: its label on its own line, its commands indented under it ("(empty)"), as the terminal
+    // UI's `area_lines`; a click on them opens the hook's editor.
+    let hook_ix = on_view(cx, window, |v, _, _| {
+        v.visible().iter().position(|l| match l {
+            Vis::Item(p, i) => v
+                .item(*p, *i)
+                .is_some_and(|it| it.row.target == Target::Workflow(WfTarget::HookAfterStart)),
+            _ => false,
+        })
+    })
+    .expect("the After start hook row");
+    let label_sel = format!("set-label-{hook_ix}");
+    let hook_sel = format!("set-hook-{hook_ix}");
+    crate::gesture_common::reveal(cx, window, &hook_sel);
+    let label = crate::gesture_common::bounds(cx, window, &label_sel);
+    let lines = crate::gesture_common::bounds(cx, window, &hook_sel);
+    assert!(
+        lines.top() >= label.bottom(),
+        "under its label: {label:?} {lines:?}"
+    );
+    assert!(lines.left() > label.left(), "indented: {label:?} {lines:?}");
+    assert!(cx
+        .update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+        .is_none());
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_click(lines.center(), gpui_kit::Modifiers::default());
+    v.run_until_parked();
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some(),
+        "the hook's editor opens"
+    );
+}

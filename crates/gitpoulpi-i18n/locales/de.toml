@@ -11196,8 +11196,6 @@ history_no_host = "Für dieses Repository lässt sich kein Host bestimmen: Es ha
 history_purge_busy = "Warten Sie zuerst, bis die Vorschau oder das Anwenden fertig ist"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Alle von den Regeln benötigten Werkzeuge sind installiert"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Ein Unterverzeichnis in ein neues Repository auszulagern ist in der Desktop-App noch nicht verfügbar"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Details"
 # context: header button of the file History: the file's diff of the selected commit
@@ -11254,8 +11252,6 @@ ai_compose_button = "In {$commits} aufteilen"
 ai_no_result = "Es gibt kein KI-Ergebnis zum Kopieren"
 # context: button of a drafting request's form that shows exactly what would be sent to the AI
 ai_review_sent_button = "Gesendetes prüfen..."
-# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
-ai_rules_button = "Regeln mit KI erstellen..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

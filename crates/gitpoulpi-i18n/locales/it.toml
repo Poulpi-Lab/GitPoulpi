@@ -11061,8 +11061,6 @@ history_no_host = "Non si può individuare un host per questo repository: non ha
 history_purge_busy = "Aspetta prima che l'anteprima o l'applicazione finisca"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Tutti gli strumenti richiesti dalle regole sono installati"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Estrarre una sottodirectory in un nuovo repository non è ancora disponibile nell'app desktop"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Dettagli"
 # context: header button of the file History: the file's diff of the selected commit
@@ -11119,8 +11117,6 @@ ai_compose_button = "Dividi in {$commits}"
 ai_no_result = "Non c'è nessun risultato IA da copiare"
 # context: button of a drafting request's form that shows exactly what would be sent to the AI
 ai_review_sent_button = "Rivedi ciò che viene inviato..."
-# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
-ai_rules_button = "Crea regole con l'IA..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

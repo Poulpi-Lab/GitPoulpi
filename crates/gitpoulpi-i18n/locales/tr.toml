@@ -11067,8 +11067,6 @@ history_no_host = "Bu depo için bir barındırıcı belirlenemiyor: bilinen bir
 history_purge_busy = "Önce önizlemenin veya uygulamanın bitmesini bekleyin"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Kuralların ihtiyaç duyduğu her araç kurulu"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Bir alt klasörü yeni bir depoya ayıklamak masaüstü uygulamasında henüz yok"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Ayrıntılar"
 # context: header button of the file History: the file's diff of the selected commit
@@ -11125,8 +11123,6 @@ ai_compose_button = "Böl: {$commits}"
 ai_no_result = "Kopyalanacak YZ sonucu yok"
 # context: button of a drafting request's form that shows exactly what would be sent to the AI
 ai_review_sent_button = "Gönderilenleri incele..."
-# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
-ai_rules_button = "YZ ile Kural Oluştur..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

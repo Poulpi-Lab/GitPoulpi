@@ -136,7 +136,9 @@ pub fn open(
     };
     let form = form_dialog::open(window, cx, spec, |_| Ok(()), on_submit);
     let weak = form.downgrade();
-    form.update(cx, |f, _| {
+    form.update(cx, |f, cx| {
+        // The terminal UI's twelve-wide label column left of For and Mode.
+        f.set_beside_only(vec![SCOPE, MODE], 12, cx);
         f.set_on_edit(Rc::new(move |ix, window, cx| {
             if ix != SCOPE {
                 return;

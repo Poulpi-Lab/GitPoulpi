@@ -285,25 +285,40 @@ impl Workspace {
         };
         let path = s.wt.path.clone();
         let own_branch = s.wt.branch.clone();
-        let form = form_dialog::open(window, cx, spec, move |v| commit_of(v).map(|_| ()), {
-            let path = path.clone();
-            let me = me.clone();
-            move |v, _, cx| {
-                if let Ok(commit) = commit_of(&v) {
-                    let opts = WorktreeRemoveOptions {
-                        commit: Some(commit),
-                        ..Default::default()
-                    };
-                    // The commit makes the branch newer than anything it was merged into: it never
-                    // goes with the worktree.
-                    on_ws(me.clone(), cx, move |ws, _, cx| {
-                        ws.submit_worktree_remove(path, opts, None, cx)
-                    });
+        let form = form_dialog::open_sized(
+            window,
+            cx,
+            spec,
+            form_dialog::WIDE_FORM,
+            move |v| commit_of(v).map(|_| ()),
+            {
+                let path = path.clone();
+                let me = me.clone();
+                move |v, _, cx| {
+                    if let Ok(commit) = commit_of(&v) {
+                        let opts = WorktreeRemoveOptions {
+                            commit: Some(commit),
+                            ..Default::default()
+                        };
+                        // The commit makes the branch newer than anything it was merged into: it never
+                        // goes with the worktree.
+                        on_ws(me.clone(), cx, move |ws, _, cx| {
+                            ws.submit_worktree_remove(path, opts, None, cx)
+                        });
+                    }
                 }
-            }
-        });
+            },
+        );
         form.update(cx, |f, cx| {
             f.set_hints(remove_hints, cx);
+            // The terminal UI's label column, as wide as the widest of its three labels.
+            let widest = [m::COMMIT_FIELD, m::STASH_FIELD, m::BRANCH_FIELD]
+                .iter()
+                .map(|l| l.get().chars().count() + 2)
+                .max()
+                .unwrap_or(0);
+            let texts = std::iter::once(0).chain(branch_ix).chain([stash_ix]);
+            f.set_beside_only(texts.collect(), widest, cx);
             f.add_note(stash_ix, m::STASH_NOTE.get().to_string(), cx);
             // Stash and remove.
             f.add_button(

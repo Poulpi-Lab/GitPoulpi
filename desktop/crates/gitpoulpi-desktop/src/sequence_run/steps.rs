@@ -609,19 +609,32 @@ fn worktree_form(
         }
     };
     gitpoulpi_link::arm(ticket, exec::accepts(Plan::Action));
-    form_dialog::open(window, cx, spec, check, move |v, _, cx| {
-        if let Ok((path, opts)) =
-            crate::daemon::repo_ops::plan_worktree(&seed, v.text(0), v.text(1), &refs, &worktrees)
-        {
-            status::set(cx, msg::repo_dialogs::creating_worktree(path.display()));
-            submit_as(
-                cx,
-                ticket,
-                crate::daemon::repo_ops::worktree_add_action(path, opts),
-            );
-            gitpoulpi_link::disarm();
-        }
-    });
+    let form = form_dialog::open_sized(
+        window,
+        cx,
+        spec,
+        form_dialog::WIDE_FORM,
+        check,
+        move |v, _, cx| {
+            if let Ok((path, opts)) = crate::daemon::repo_ops::plan_worktree(
+                &seed,
+                v.text(0),
+                v.text(1),
+                &refs,
+                &worktrees,
+            ) {
+                status::set(cx, msg::repo_dialogs::creating_worktree(path.display()));
+                submit_as(
+                    cx,
+                    ticket,
+                    crate::daemon::repo_ops::worktree_add_action(path, opts),
+                );
+                gitpoulpi_link::disarm();
+            }
+        },
+    );
+    // The terminal UI's worktree dialog: labels left of the fields, at least fourteen wide.
+    form.update(cx, |f, cx| f.set_beside(14, cx));
     ExecResult::Dialog(DialogKind::Other)
 }
 

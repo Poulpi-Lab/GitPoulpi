@@ -461,6 +461,9 @@ fn the_run_choice_is_a_dropdown_and_browse_is_beside_the_extra_file(
         other => panic!("not a dropdown: {other:?}"),
     });
     assert_eq!(label, gitpoulpi_i18n::msg::review_options::RUN_LABEL.get());
+    // Its label is left of it (the terminal UI's `label_w`); Extra file keeps its label above.
+    crate::gesture_common::assert_label_beside(cx, window, 0, true);
+    crate::gesture_common::assert_label_beside(cx, window, 3, false);
     let at = centre(cx, window, "form-combo-arrow-0");
     click_at(cx, window, at, gpui_kit::Modifiers::default());
     let rows = form.read_with(cx, |f, cx| f.combo_rows(0, cx));

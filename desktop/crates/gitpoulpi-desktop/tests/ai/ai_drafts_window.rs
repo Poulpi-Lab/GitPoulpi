@@ -216,7 +216,15 @@ fn the_rules_ai_asks_what_is_sent_then_fills_the_recipe_without_previewing(
     assert!(agent.prompts().is_empty());
     assert_eq!(view.read_with(cx, |v, _| v.recipe().rules.len()), 0);
 
-    run(cx, window, "rewrite.ai_rules");
+    // The workbench's button is the terminal UI's "✦ Create Rules with AI..." (falsified: the desktop's
+    // own label had no sparkle); a click on it opens the form.
+    use crate::gesture_common::{centre, click_at, drawn};
+    assert!(
+        drawn(cx, window, "rewrite-ai-rules-spark"),
+        "the button's sparkle"
+    );
+    let at = centre(cx, window, "rewrite-ai-rules");
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
     open_form_text(cx, window, "remove a.txt from the history", false);
     wait_dialog(cx);
     answer(cx, window, 0);

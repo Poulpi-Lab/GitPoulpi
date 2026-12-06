@@ -18,6 +18,7 @@
 
 mod trust;
 mod view;
+pub use view::LABEL_COLUMN;
 
 use crate::movable::Movable as _;
 use crate::zoom::zpx;
@@ -1000,7 +1001,7 @@ pub fn open(
         d.close_button(true)
             .overlay_closable(false)
             .keyboard(false)
-            .w(zpx(580.0))
+            .w(zpx(crate::form_dialog::WIDE_FORM))
             .p_0()
             .movable("flow", view.clone(), window, cx)
     });

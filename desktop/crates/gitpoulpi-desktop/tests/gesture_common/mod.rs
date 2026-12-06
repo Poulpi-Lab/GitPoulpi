@@ -36,6 +36,31 @@ pub fn size_of(
     bounds(cx, window, sel).size
 }
 
+/// Form field `ix` has its label left of it, on the same line (the terminal UI's label column), or above
+/// it when `beside` is false.
+pub fn assert_label_beside(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    ix: usize,
+    beside: bool,
+) {
+    let label = bounds(cx, window, &format!("form-label-{ix}"));
+    let field = bounds(cx, window, &format!("form-field-{ix}"));
+    let same_line = label.center().y > field.origin.y && label.center().y < field.bottom();
+    let left = label.right() <= field.origin.x;
+    if beside {
+        assert!(
+            same_line && left,
+            "field {ix}: the label is left of the field: {label:?} {field:?}"
+        );
+    } else {
+        assert!(
+            label.bottom() <= field.origin.y,
+            "field {ix}: the label is above the field: {label:?} {field:?}"
+        );
+    }
+}
+
 /// The centre of the element drawn with `debug_selector` `sel`.
 pub fn centre(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> Point<Pixels> {
     bounds(cx, window, sel).center()

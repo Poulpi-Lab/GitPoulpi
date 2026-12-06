@@ -288,6 +288,10 @@ fn shift_y_copies_the_selected_commits_as_a_mermaid_git_graph(cx: &mut TestAppCo
     );
     assert_eq!(v.text(1), "refs");
     assert_eq!(v.text(2), "lr");
+    // The terminal UI's label column: Commits, Detail and Direction left of their dropdowns.
+    for ix in 0..3 {
+        crate::gesture_common::assert_label_beside(cx, window, ix, true);
+    }
     // Copy comes first, as the terminal UI draws it.
     let (copy, close) = (
         centre(cx, window, "form-submit"),

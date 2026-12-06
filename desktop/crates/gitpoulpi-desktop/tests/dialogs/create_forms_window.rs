@@ -153,6 +153,10 @@ fn the_new_issue_form_of_jira_has_a_type_dropdown_from_the_host_and_a_labels_lin
     wait_until(cx, "the default type", |cx| {
         form(cx).read_with(cx, |f, cx| f.values(cx).texts[1] == "10002")
     });
+    // The terminal UI draws only the Type dropdown's label left of it; Title and Labels keep theirs above.
+    crate::gesture_common::assert_label_beside(cx, window, 1, true);
+    crate::gesture_common::assert_label_beside(cx, window, 0, false);
+    crate::gesture_common::assert_label_beside(cx, window, 3, false);
     // Typing in the dropdown filters it and a row picks: the host's id is what is sent.
     let f = form(cx);
     cx.update_window(window, |_, w, cx| {

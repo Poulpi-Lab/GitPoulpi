@@ -11066,8 +11066,6 @@ history_no_host = "Для цього репозиторію не вдаєтьс�
 history_purge_busy = "Спершу дочекайтеся завершення попереднього перегляду або застосування"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Усі потрібні правилам інструменти встановлено"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Виокремлення підпапки в новий репозиторій у настільному застосунку поки що недоступне"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Деталі"
 # context: header button of the file History: the file's diff of the selected commit
@@ -11124,8 +11122,6 @@ ai_compose_button = "Розділити на {$commits}"
 ai_no_result = "Немає результату ШІ для копіювання"
 # context: button of a drafting request's form that shows exactly what would be sent to the AI
 ai_review_sent_button = "Переглянути, що надсилається..."
-# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
-ai_rules_button = "Створити правила за допомогою ШІ..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

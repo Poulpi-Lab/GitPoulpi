@@ -44,6 +44,14 @@ fn the_init_form_has_the_terminal_uis_footer_plan_line_and_branch_note(cx: &mut 
         f.read_with(cx, |f, _| f.notes()),
         ["defaults to `general.default_branch_name`"]
     );
+    // The terminal UI's label column (sixteen wide at least) left of each field, and the caret in Name.
+    for ix in 0..3 {
+        gesture_common::assert_label_beside(cx, w.window, ix, true);
+    }
+    let focused = cx
+        .update_window(w.window, |_, win, cx| f.read(cx).focused_field(win, cx))
+        .unwrap();
+    assert_eq!(focused, Some(1), "the caret starts in Name");
     // The line under the fields says what Create will do, or why it cannot.
     type_into(cx, w.window, 0, parent.path().to_str().unwrap());
     type_into(cx, w.window, 1, "fresh");
@@ -84,6 +92,10 @@ fn the_worktree_form_has_the_terminal_uis_footer_and_plan_line(cx: &mut TestAppC
     );
     let line = f.read_with(cx, |f, cx| f.preview_line(cx)).unwrap();
     assert!(line.starts_with("Will create "), "{line}");
+    // The terminal UI's label column left of Name, Folder, Ref and Branch; the box keeps its own line.
+    for ix in 0..4 {
+        gesture_common::assert_label_beside(cx, w.window, ix, true);
+    }
 }
 
 #[gpui_kit::test]

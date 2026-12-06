@@ -264,7 +264,7 @@ impl Workspace {
             let state = state.clone();
             move |v: &Values| state.borrow().plan(v).map(|_| ())
         };
-        let form = form_dialog::open(window, cx, spec, check, {
+        let form = form_dialog::open_sized(window, cx, spec, form_dialog::WIDE_FORM, check, {
             let state = state.clone();
             move |v, _, cx| {
                 let planned = state.borrow().plan(&v);
@@ -284,6 +284,8 @@ impl Workspace {
             );
             // Browse... right of the folder, as the terminal UI's.
             f.tool_beside(form_dialog::Tool::Browse, 1, cx);
+            // The terminal UI's label column (at least 14) left of Name, Folder, From and Branch.
+            f.set_beside_only(vec![NAME, FOLDER, REF, BRANCH], 14, cx);
             // The terminal UI's footer: Tab next, Enter create, Browse, Space toggles the box.
             f.set_hints(
                 || {

@@ -11064,8 +11064,6 @@ history_no_host = "无法确定此仓库的托管服务：它没有指向已知�
 history_purge_busy = "请先等待预览或应用完成"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "规则所需的工具均已安装"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "桌面应用暂不支持将子目录提取为新仓库"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "详情"
 # context: header button of the file History: the file's diff of the selected commit
@@ -11122,8 +11120,6 @@ ai_compose_button = { git = "拆分为多个 {$commits}", local = "拆分为多�
 ai_no_result = "没有可复制的 AI 结果"
 # context: button of a drafting request's form that shows exactly what would be sent to the AI
 ai_review_sent_button = "查看将发送的内容…"
-# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
-ai_rules_button = "用 AI 创建规则…"
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

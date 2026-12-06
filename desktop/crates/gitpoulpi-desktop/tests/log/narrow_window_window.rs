@@ -84,3 +84,20 @@ fn at_1000_by_700_the_log_gives_up_the_ref_column_and_keeps_the_graph(cx: &mut T
     .count();
     assert_eq!(cells, drawn, "one header per drawn column");
 }
+
+/// At 800 x 600 the Author column keeps four letters of a name and the ellipsis ("Dana..."), as the terminal
+/// UI's cells show "Dana": its floor carries the cell's padding and the ellipsis' room.
+///
+/// Falsified: without the ellipsis room in the floor the column is 56 px and draws "Da...".
+#[gpui_kit::test]
+fn at_800_by_600_the_author_column_keeps_four_letters(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx, small_repo(), 3);
+    resize(cx, &mut win, 800.0, 600.0);
+    let layout = win
+        .ws
+        .read_with(&win.v, |ws, cx| ws.log.read(cx).column_layout());
+    assert_eq!(layout.ref_w, 0.0, "Ref is given up: {layout:?}");
+    assert!(layout.author_w > 0.0, "Author stays: {layout:?}");
+    // Four 10 px cells, the 16 px padding and the 16 px ellipsis.
+    assert!(layout.author_w >= 72.0, "Author is {}", layout.author_w);
+}

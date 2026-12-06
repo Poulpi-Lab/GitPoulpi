@@ -13716,8 +13716,6 @@ history_no_host = "No host can be named for this repository: it has no remote on
 history_purge_busy = "Wait for the preview or the apply to finish first"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Every tool the rules need is installed"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Extracting a subdirectory into a new repository is not available in the desktop app yet"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Details"
 # context: header button of the file History: the file's diff of the selected commit
@@ -13774,8 +13772,6 @@ ai_compose_button = "Split into {$commits}"
 ai_no_result = "There is no AI result to copy"
 # context: button of a drafting request's form that shows exactly what would be sent to the AI
 ai_review_sent_button = "Review what is sent..."
-# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
-ai_rules_button = "Create Rules with AI..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

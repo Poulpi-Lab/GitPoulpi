@@ -366,7 +366,13 @@ mod worker_side {
             );
             let extra = crate::panels::review::options::extra_field(&defaults);
             let root = defaults.repo_root.clone();
+            let run_field = defaults.run_blocked.is_none();
             form.update(cx, |f, cx| {
+                // The terminal UI's "Run the agent in the repository" left of its dropdown; the extra
+                // file keeps its label above.
+                if run_field {
+                    f.set_beside_only(vec![0], 0, cx);
+                }
                 f.add_tool(
                     crate::form_dialog::Tool::Browse,
                     gitpoulpi_i18n::msg::dialog::BROWSE.get().to_string(),

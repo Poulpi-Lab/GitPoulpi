@@ -117,6 +117,25 @@ fn an_empty_field_says_not_set_over_it_and_the_hooks_line_stays_blank(cx: &mut T
     );
 
     // The empty Issue title field: "(not set)" is drawn over it while it does not have the keyboard.
+    // Scrolled into view first: under the hooks it can sit behind the pinned save bar.
+    for _ in 0..20 {
+        let field = bounds_of(cx, window, "set-blank").expect("an empty field");
+        let bar = bounds_of(cx, window, "settings-pinned").expect("the save bar");
+        if field.bottom() <= bar.top() {
+            break;
+        }
+        let rows = bounds_of(cx, window, "settings-rows").expect("the rows");
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_event(gpui_kit::ScrollEvent {
+            position: rows.center(),
+            delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::point(
+                gpui_kit::px(0.0),
+                gpui_kit::px(-120.0),
+            )),
+            ..Default::default()
+        });
+        v.run_until_parked();
+    }
     let blank = bounds_of(cx, window, "set-blank").expect("an empty field says (not set)");
     // A click in the field gives it the keyboard: the words go, the caret is in an empty field.
     click_at(cx, window, blank.center());

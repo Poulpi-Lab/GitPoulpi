@@ -11188,8 +11188,6 @@ history_no_host = "이 저장소에 이름을 붙일 호스트가 없습니다: 
 history_purge_busy = "먼저 미리보기 또는 적용이 끝날 때까지 기다리세요"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "규칙에 필요한 도구가 모두 설치되어 있습니다"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "하위 디렉터리를 새 저장소로 추출하는 기능은 데스크톱 앱에서 아직 사용할 수 없습니다"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "상세"
 # context: header button of the file History: the file's diff of the selected commit
@@ -11246,8 +11244,6 @@ ai_compose_button = "{$commits}로 나누기"
 ai_no_result = "복사할 AI 결과가 없습니다"
 # context: button of a drafting request's form that shows exactly what would be sent to the AI
 ai_review_sent_button = "전송 내용 검토..."
-# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
-ai_rules_button = "AI로 규칙 만들기..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

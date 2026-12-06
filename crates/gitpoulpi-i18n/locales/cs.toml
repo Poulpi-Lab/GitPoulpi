@@ -11188,8 +11188,6 @@ history_no_host = "Pro tento repozitář nelze určit hostitele: nemá remote na
 history_purge_busy = "Nejdřív počkejte, až skončí náhled nebo provedení"
 # context: status line when the tools check found every tool the enabled rules need
 history_tools_ok = "Všechny nástroje, které pravidla potřebují, jsou nainstalovány"
-# context: refusal of a recipe that extracts a subdirectory into a new repository
-history_extract_not_here = "Vyjmutí podsložky do nového repozitáře zatím není v desktopové aplikaci k dispozici"
 # context: header button of the Blame view that shows or hides the detail card of the cursor line's hunk
 file_views_card = "Podrobnosti"
 # context: header button of the file History: the file's diff of the selected commit
@@ -11246,8 +11244,6 @@ ai_compose_button = "Rozdělit na {$commits}"
 ai_no_result = "Není žádný výsledek AI ke zkopírování"
 # context: button of a drafting request's form that shows exactly what would be sent to the AI
 ai_review_sent_button = "Zkontrolovat, co se odešle..."
-# context: label of the workbench's button that drafts rewrite rules with the AI; the AI star is drawn before it by the code
-ai_rules_button = "Vytvořit pravidla pomocí AI..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

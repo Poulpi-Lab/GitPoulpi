@@ -441,9 +441,19 @@ pub struct FormView {
     /// The footer keys get their own line under the buttons (the terminal UI's dialogs that carry a long
     /// key line), instead of sharing the buttons' row.
     hints_below: bool,
-    /// The labels stand in a column left of their fields, and these tabs head the form (the terminal UI's
-    /// Add / Edit remote popup: a "URL" tab, then one row per field). `None`: labels above the fields.
+    /// The labels stand in a column left of their fields, and these tabs (none for most forms) head the
+    /// form (the terminal UI's Add / Edit remote popup: a "URL" tab, then one row per field). `None`:
+    /// labels above the fields.
     beside_labels: Option<Vec<String>>,
+    /// The narrowest label column, in characters (the remote form's eleven, the init dialog's sixteen...).
+    label_min: usize,
+    /// The beside labels are in the muted colour (most terminal UI dialogs) rather than the text colour
+    /// (the remote form).
+    label_muted: bool,
+    /// Only these fields put their label beside them, the others keep it above (the terminal UI's review
+    /// options: "Run the agent in the repository" beside its dropdown, "Extra file" above its box). `None`:
+    /// every field.
+    beside_only: Option<Vec<usize>>,
     /// The submit button is lit (filled with the accent), the terminal UI's `ButtonState::Primary` of the
     /// dialogs that draw their confirming button that way ("✦ Review options"' Run).
     submit_lit: bool,
@@ -713,6 +723,9 @@ impl FormView {
             submit_first: false,
             hints_below: false,
             beside_labels: None,
+            label_min: 0,
+            label_muted: false,
+            beside_only: None,
             submit_lit: false,
             _subs: subs,
         }
@@ -748,28 +761,59 @@ impl FormView {
         cx.notify();
     }
 
-    /// Draws each label left of its field, under a row of `tabs` (the current one first, in the accent).
+    /// Draws each label left of its field, under a row of `tabs` (the current one first, in the accent),
+    /// with a label column of at least eleven characters (the terminal UI's remote form).
     pub fn set_labels_beside(&mut self, tabs: Vec<String>, cx: &mut Context<Self>) {
         self.beside_labels = Some(tabs);
+        self.label_min = 11;
         cx.notify();
     }
 
-    /// The width of the label column: the longest label plus two characters, at least eleven (the
-    /// terminal UI's `remotes_ui/form.rs` `label_w`).
+    /// Draws each label left of its field, muted, in a column as wide as the longest label plus two
+    /// characters and at least `min` characters: the terminal UI's dialogs that put a `label_w` column
+    /// before their fields (Copy as Mermaid gitGraph, the worktree and init dialogs...).
+    pub fn set_beside(&mut self, min: usize, cx: &mut Context<Self>) {
+        self.beside_labels = Some(Vec::new());
+        self.label_min = min;
+        self.label_muted = true;
+        cx.notify();
+    }
+
+    /// As [`Self::set_beside`], for `fields` only: the others keep their label above them.
+    pub fn set_beside_only(&mut self, fields: Vec<usize>, min: usize, cx: &mut Context<Self>) {
+        self.beside_only = Some(fields);
+        self.set_beside(min, cx);
+    }
+
+    /// Field `ix` has its label left of it (tests read it too).
+    pub fn label_beside(&self, ix: usize) -> bool {
+        self.beside_labels.is_some()
+            && self
+                .beside_only
+                .as_ref()
+                .is_none_or(|only| only.contains(&ix))
+    }
+
+    /// The width of the label column: the longest label plus two characters (the terminal UI's
+    /// `label_w`), at least [`Self::label_min`].
     fn label_column(&self) -> gpui_kit::Pixels {
         let longest = self
             .spec
             .fields
             .iter()
-            .map(|f| match f {
+            .enumerate()
+            .filter(|(ix, _)| self.label_beside(*ix))
+            .map(|(_, f)| match f {
                 Field::Text { label, .. }
                 | Field::Area { label, .. }
-                | Field::Secret { label, .. } => label.chars().count(),
-                _ => 0,
+                | Field::Secret { label, .. }
+                | Field::Combo { label, .. }
+                | Field::Choice { label, .. } => label.chars().count(),
+                Field::Check { .. } => 0,
             })
             .max()
             .unwrap_or(0);
-        zpx(((longest + 2).max(11)) as f32 * 8.0)
+        zpx(((longest + 2).max(self.label_min)) as f32 * 8.0)
     }
 
     /// Draws the submit button lit, on the accent.
@@ -949,6 +993,13 @@ impl FormView {
     }
 
     /// The field that is a combo and has the keyboard.
+    /// The field that has the keyboard, if one does (tests).
+    pub fn focused_field(&self, window: &Window, cx: &App) -> Option<usize> {
+        self.inputs
+            .iter()
+            .position(|i| i.focus(cx).is_some_and(|h| h.is_focused(window)))
+    }
+
     fn focused_combo(&self, window: &Window, cx: &App) -> Option<usize> {
         self.combos.iter().enumerate().find_map(|(ix, c)| {
             let focused = self.inputs[ix]
@@ -1594,6 +1645,53 @@ impl Focusable for FormView {
 
 impl FormView {
     /// The Run (or Stop) and Hide buttons and the status line under the hidden box's field.
+    /// A field's label and its content: left of it in the label column when the labels stand beside
+    /// their fields (on the content's first line), else above it, small and muted.
+    fn labelled(
+        &self,
+        ix: usize,
+        label: &str,
+        content: impl IntoElement,
+        skin: &Skin,
+    ) -> gpui_kit::AnyElement {
+        let text = SharedString::from(label.to_string());
+        if self.label_beside(ix) {
+            h_flex()
+                .items_start()
+                .child(
+                    div()
+                        .flex_none()
+                        .w(self.label_column())
+                        // The height of one input line: the label sits on the field's first line.
+                        .h(zpx(32.0))
+                        .flex()
+                        .items_center()
+                        .text_sm()
+                        .text_color(if self.label_muted {
+                            skin.muted
+                        } else {
+                            skin.text
+                        })
+                        .debug_selector(move || format!("form-label-{ix}"))
+                        .child(text),
+                )
+                .child(content)
+                .into_any_element()
+        } else {
+            v_flex()
+                .gap_1()
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .debug_selector(move || format!("form-label-{ix}"))
+                        .child(text),
+                )
+                .child(content)
+                .into_any_element()
+        }
+    }
+
     fn box_row(
         &self,
         ix: usize,
@@ -1695,7 +1793,7 @@ impl Render for FormView {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity().downgrade();
         let mut body = v_flex().gap_2();
-        if let Some(tabs) = &self.beside_labels {
+        if let Some(tabs) = self.beside_labels.as_ref().filter(|t| !t.is_empty()) {
             body = body.child(h_flex().gap_1().children(tabs.iter().enumerate().map(
                 |(i, tab)| {
                     div()
@@ -1811,22 +1909,6 @@ impl Render for FormView {
                             .filter(|(at, _)| *at == ix)
                             .map(|(_, n)| SharedString::from(n.clone()))
                             .collect();
-                        let beside = self.beside_labels.is_some();
-                        let label_el = if beside {
-                            div()
-                                .flex_none()
-                                .w(self.label_column())
-                                .text_sm()
-                                .text_color(skin.text)
-                                .debug_selector(move || format!("form-label-{ix}"))
-                                .child(SharedString::from(label.clone()))
-                        } else {
-                            div()
-                                .text_xs()
-                                .text_color(skin.muted)
-                                .debug_selector(move || format!("form-label-{ix}"))
-                                .child(SharedString::from(label.clone()))
-                        };
                         let editor_row = h_flex()
                             .gap_2()
                             .child(
@@ -1838,33 +1920,21 @@ impl Render for FormView {
                                     .nav_spot(),
                             )
                             .children(self.beside_row(ix, &skin, &me));
-                        let line = if beside {
-                            h_flex()
-                                .items_center()
-                                .child(label_el)
-                                .child(div().flex_1().min_w_0().child(editor_row))
-                                .into_any_element()
-                        } else {
-                            v_flex()
-                                .gap_1()
-                                .child(label_el)
-                                .child(editor_row)
-                                .into_any_element()
-                        };
-                        body = body.child(
-                            v_flex()
-                                .gap_1()
-                                .child(line)
-                                .children(self.box_row(ix, &skin, &me))
-                                .children(notes.into_iter().enumerate().map(|(n, note)| {
-                                    div()
-                                        .id(("form-note", ix * 8 + n))
-                                        .debug_selector(move || format!("form-note-{ix}-{n}"))
-                                        .text_xs()
-                                        .text_color(skin.muted)
-                                        .child(note)
-                                })),
-                        );
+                        let column = v_flex()
+                            .gap_1()
+                            .flex_1()
+                            .min_w_0()
+                            .child(editor_row)
+                            .children(self.box_row(ix, &skin, &me))
+                            .children(notes.into_iter().enumerate().map(|(n, note)| {
+                                div()
+                                    .id(("form-note", ix * 8 + n))
+                                    .debug_selector(move || format!("form-note-{ix}-{n}"))
+                                    .text_xs()
+                                    .text_color(skin.muted)
+                                    .child(note)
+                            }));
+                        body = body.child(self.labelled(ix, label, column, &skin));
                     }
                 }
                 Field::Combo { label, .. } => {
@@ -1916,65 +1986,61 @@ impl Render for FormView {
                                 .nav_spot(),
                         );
                     }
-                    body = body.child(
-                        v_flex()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(skin.muted)
-                                    .child(SharedString::from(label.clone())),
-                            )
-                            .child(
-                                h_flex()
-                                    .gap_2()
-                                    .child(
-                                        div()
-                                            .flex_1()
-                                            .min_w_0()
-                                            .key_context("GpCombo")
-                                            // Only a typed value has a cross to clear, as the terminal
-                                            // UI's: a picked choice has nothing to clear.
-                                            .child(Input::new(input).cleanable(typed).suffix({
-                                                // The terminal UI's `▾`: a click opens the list.
-                                                let me = me.clone();
-                                                div()
-                                                    .id(("form-combo-arrow", ix))
-                                                    .debug_selector(move || {
-                                                        format!("form-combo-arrow-{ix}")
-                                                    })
-                                                    .px_1()
-                                                    .text_color(skin.muted)
-                                                    .cursor_pointer()
-                                                    .child("\u{25BE}")
-                                                    .on_click(move |_, window, cx| {
-                                                        cx.stop_propagation();
-                                                        let _ = me.update(cx, |this, cx| {
-                                                            this.focus_field(ix, window, cx);
-                                                            this.open_combo(ix, cx);
-                                                        });
-                                                    })
-                                            }))
-                                            .nav_spot(),
-                                    )
-                                    .children(self.beside_row(ix, &skin, &me)),
-                            )
-                            .when(!rows.is_empty(), |d| d.child(list))
-                            .children(
-                                self.notes
-                                    .iter()
-                                    .filter(|(at, _)| *at == ix)
-                                    .enumerate()
-                                    .map(|(n, (_, note))| {
-                                        div()
-                                            .id(("form-note", ix * 8 + n))
-                                            .debug_selector(move || format!("form-note-{ix}-{n}"))
-                                            .text_xs()
-                                            .text_color(skin.muted)
-                                            .child(SharedString::from(note.clone()))
-                                    }),
-                            ),
-                    );
+                    let column = v_flex()
+                        .gap_1()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .debug_selector(move || format!("form-field-{ix}"))
+                                        .key_context("GpCombo")
+                                        // Only a typed value has a cross to clear, as the terminal
+                                        // UI's: a picked choice has nothing to clear.
+                                        .child(Input::new(input).cleanable(typed).suffix({
+                                            // The terminal UI's `▾`: a click opens the list.
+                                            let me = me.clone();
+                                            div()
+                                                .id(("form-combo-arrow", ix))
+                                                .debug_selector(move || {
+                                                    format!("form-combo-arrow-{ix}")
+                                                })
+                                                .px_1()
+                                                .text_color(skin.muted)
+                                                .cursor_pointer()
+                                                .child("\u{25BE}")
+                                                .on_click(move |_, window, cx| {
+                                                    cx.stop_propagation();
+                                                    let _ = me.update(cx, |this, cx| {
+                                                        this.focus_field(ix, window, cx);
+                                                        this.open_combo(ix, cx);
+                                                    });
+                                                })
+                                        }))
+                                        .nav_spot(),
+                                )
+                                .children(self.beside_row(ix, &skin, &me)),
+                        )
+                        .when(!rows.is_empty(), |d| d.child(list))
+                        .children(
+                            self.notes
+                                .iter()
+                                .filter(|(at, _)| *at == ix)
+                                .enumerate()
+                                .map(|(n, (_, note))| {
+                                    div()
+                                        .id(("form-note", ix * 8 + n))
+                                        .debug_selector(move || format!("form-note-{ix}-{n}"))
+                                        .text_xs()
+                                        .text_color(skin.muted)
+                                        .child(SharedString::from(note.clone()))
+                                }),
+                        );
+                    body = body.child(self.labelled(ix, label, column, &skin));
                 }
                 Field::Choice { label, options, .. } => {
                     let mut row = h_flex().gap_3().flex_wrap().flex_1();
@@ -1999,24 +2065,15 @@ impl Render for FormView {
                                 ),
                         );
                     }
-                    body = body.child(
-                        v_flex()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(skin.muted)
-                                    .child(SharedString::from(label.clone())),
-                            )
-                            .child(
-                                h_flex()
-                                    .items_center()
-                                    .gap_3()
-                                    .child(row)
-                                    // The provider tabs' row ends with "Create on <provider>".
-                                    .when(web_in_tabs && ix == 0, |d| d.child(web_button())),
-                            ),
-                    );
+                    let line = h_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .items_center()
+                        .gap_3()
+                        .child(row)
+                        // The provider tabs' row ends with "Create on <provider>".
+                        .when(web_in_tabs && ix == 0, |d| d.child(web_button()));
+                    body = body.child(self.labelled(ix, label, line, &skin));
                 }
                 Field::Check { label, .. } => {
                     let me = me.clone();
@@ -2191,13 +2248,16 @@ impl Render for FormView {
             .w_full()
             .p_3()
             .gap_3()
-            .child(
-                div()
-                    .pr(zpx(32.0))
-                    .text_base()
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                    .child(self.spec.title.clone()),
-            )
+            // A form drawn in a page under its product's header has no title: no blank row for it.
+            .when(!self.spec.title.is_empty(), |d| {
+                d.child(
+                    div()
+                        .pr(zpx(32.0))
+                        .text_base()
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .child(self.spec.title.clone()),
+                )
+            })
             .children(self.spec.intro.iter().enumerate().map(|(n, l)| {
                 h_flex()
                     .items_center()
@@ -2414,6 +2474,10 @@ fn styled_button(
 }
 
 /// Opens the form. `on_submit` runs with the values once the dialog is gone and `validate` passed.
+/// The width of a form whose labels stand left of its fields (the terminal UI's 90-column worktree and init
+/// dialogs): wide enough for the label column and a readable field, still inside an 800 px window.
+pub const WIDE_FORM: f32 = 720.0;
+
 pub fn open(
     window: &mut Window,
     cx: &mut App,

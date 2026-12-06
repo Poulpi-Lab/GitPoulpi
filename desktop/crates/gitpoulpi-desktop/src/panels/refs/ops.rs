@@ -148,6 +148,10 @@ impl RefsPanel {
         let mut facts = SelectionFacts {
             has_stash: !self.stashes.is_empty(),
             has_remotes: self.has_remotes,
+            has_submodules: !self.submodules.is_empty(),
+            soloing: !self.solo.is_empty(),
+            hidden_refs: !self.hidden.is_empty(),
+            filtered: !self.query().is_empty(),
             ..SelectionFacts::default()
         };
         let Some((_, row)) = self.cursor_row() else {
@@ -161,6 +165,12 @@ impl RefsPanel {
             Some(RefTarget::Local(_)) => facts.local_branch = true,
             Some(RefTarget::Remote(_)) => facts.remote_branch = true,
             Some(RefTarget::Stash(_)) => facts.stash = true,
+            // The terminal UI's rule: the main worktree alone offers nothing to open, merge or remove.
+            Some(RefTarget::Worktree(_)) => {
+                facts.worktree =
+                    gitpoulpi_app::refs_sections::linked_worktree_count(&self.worktrees) > 0
+            }
+            Some(RefTarget::Submodule(_)) => facts.submodule = true,
             Some(RefTarget::Tag(name)) => {
                 facts.tag = true;
                 let place = self.snapshot().tag_place(&name).place;

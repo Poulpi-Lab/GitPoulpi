@@ -92,7 +92,10 @@ fn palette_texts() -> Texts {
 
 /// Opens the command palette.
 pub fn open(window: &mut Window, cx: &mut App) {
-    let state = window_state(window, cx);
+    let mut state = window_state(window, cx);
+    // Text dragged over in a read-only block (the commit message, a conversation): `Copy Selected Text`
+    // copies it.
+    state.commit_text_selection = crate::util::select_text::dragged(window, cx);
     open_with_state(state, window, cx);
 }
 

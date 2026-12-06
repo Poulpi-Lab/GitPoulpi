@@ -646,6 +646,25 @@ impl Workspace {
             };
         }
         if let E::Copy(what) = op {
+            use crate::panels::diff::CopyWhat;
+            // As the terminal UI: text dragged over in the commit message block first, then the File View,
+            // Blame or History (Copy Line: the cursor line; the others: the selection or the line), then the
+            // diff.
+            if what == Some(CopyWhat::Selection)
+                && crate::util::select_text::copy(
+                    gitpoulpi_i18n::msg::diff_view::WHAT_SELECTION.get(),
+                    window,
+                    cx,
+                )
+            {
+                return;
+            }
+            if let Some(panel) = self.open_insight(cx) {
+                return panel.update(cx, |p, cx| match what {
+                    Some(CopyWhat::Line) => p.copy_line(cx),
+                    _ => p.copy_row(cx),
+                });
+            }
             if !self.diff_is_open() {
                 let why = gitpoulpi_i18n::msg::palette::WHY_THE_DIFF_VIEW_ISN_T_OPEN.get();
                 return self.say(why, cx);

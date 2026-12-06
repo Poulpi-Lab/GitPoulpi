@@ -243,3 +243,39 @@ fn the_file_of_a_file_history_selects_and_copies_and_esc_drops_the_selection_fir
         "Esc dropped the selection, the File side stays"
     );
 }
+
+/// The palette inside the File View as the terminal UI's: `Copy Selected Text` is greyed until text is
+/// dragged over (it read no selection before), then copies it; `Copy Line` copies the cursor line whatever
+/// is selected.
+#[gpui_kit::test]
+fn the_palette_copy_rows_follow_the_file_views_selection(cx: &mut TestAppContext) {
+    use gitpoulpi_app::palette::availability::unavailable_reason;
+    use gitpoulpi_app::palette::PaletteCommand as P;
+    use gitpoulpi_desktop::commands::{self, context::window_state, Command};
+    use gpui_kit::AppContext as _;
+    let repo = file_repo();
+    let (window, _ws, panel) = open_view(cx, &repo, "palette.file_view");
+    let reason = |cx: &mut TestAppContext, c: P| {
+        cx.update_window(window, |_, w, cx| {
+            unavailable_reason(c, window_state(w, cx).palette_context())
+        })
+        .unwrap()
+    };
+    assert_eq!(
+        reason(cx, P::CopySelectedText),
+        Some(msg::palette::WHY_NO_TEXT_SELECTED_DRAG_OVER_THE_TEXT_FIRST.get())
+    );
+    let (from, to) = (point(cx, &panel, 0, 6), point(cx, &panel, 0, 9));
+    drag(cx, window, from, to);
+    assert_eq!(reason(cx, P::CopySelectedText), None);
+    mark_clipboard(cx);
+    let run = |cx: &mut TestAppContext, c: P| {
+        cx.update_window(window, |_, w, cx| commands::run(Command::Palette(c), w, cx))
+            .unwrap();
+        cx.run_until_parked();
+    };
+    run(cx, P::CopySelectedText);
+    assert_eq!(clipboard(cx).as_deref(), Some("beta"));
+    run(cx, P::CopyLine);
+    assert_eq!(clipboard(cx).as_deref(), Some("alpha beta gamma"));
+}

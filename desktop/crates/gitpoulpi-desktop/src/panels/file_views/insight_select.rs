@@ -217,7 +217,17 @@ impl InsightPanel {
     /// `y` / `Ctrl+C`: the text selection when there is one, else the cursor line, and the status line says
     /// what went to the clipboard (the terminal UI's `FileInsight::yank`).
     pub fn copy_row(&mut self, cx: &mut Context<Self>) {
-        let what = match self.selected_text() {
+        self.copy_what(true, cx);
+    }
+
+    /// The palette's `Copy Line`: the cursor line, whatever is selected (the terminal UI's
+    /// `FileInsight::copy_line`).
+    pub fn copy_line(&mut self, cx: &mut Context<Self>) {
+        self.copy_what(false, cx);
+    }
+
+    fn copy_what(&mut self, selection_first: bool, cx: &mut Context<Self>) {
+        let what = match self.selected_text().filter(|_| selection_first) {
             Some(text) => Some((gitpoulpi_i18n::msg::diff_view::WHAT_SELECTION.get(), text)),
             None => self
                 .line_text(self.cursor)

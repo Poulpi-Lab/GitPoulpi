@@ -368,3 +368,75 @@ fn the_file_selection_commands_say_what_they_did_or_what_to_do_first(cx: &mut Te
     run_palette(cx, window, "Files: Select All");
     assert_eq!(status_text(cx), "2 files selected (Esc clears)");
 }
+
+fn reason(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    c: gitpoulpi_app::palette::PaletteCommand,
+) -> Option<&'static str> {
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_app::palette::availability::unavailable_reason(
+            c,
+            window_state(w, cx).palette_context(),
+        )
+    })
+    .unwrap()
+}
+
+/// `Stop Soloing` and `Show All Hidden Refs` light up once a ref is soloed or hidden, as in the terminal UI
+/// (the desktop never told the palette, so both stayed greyed).
+#[gpui_kit::test]
+fn stop_soloing_and_show_hidden_follow_the_refs(cx: &mut TestAppContext) {
+    use gitpoulpi_app::palette::PaletteCommand as P;
+    let repo = fixture();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), dir.path());
+    assert!(reason(cx, window, P::StopSoloing).is_some());
+    assert!(reason(cx, window, P::ShowAllHiddenRefs).is_some());
+    let main = repo
+        .git(&["rev-parse", "--abbrev-ref", "HEAD"])
+        .trim()
+        .to_string();
+    let full = format!("refs/heads/{main}");
+    ws.update(cx, |ws, cx| {
+        ws.refs.update(cx, |r, cx| r.toggle_solo(&full, cx))
+    });
+    cx.run_until_parked();
+    assert_eq!(reason(cx, window, P::StopSoloing), None);
+    run_palette(cx, window, "Refs: Stop Soloing (clear every soloed ref)");
+    assert!(
+        reason(cx, window, P::StopSoloing).is_some(),
+        "the solo ended"
+    );
+    ws.update(cx, |ws, cx| {
+        ws.refs.update(cx, |r, cx| r.toggle_hidden(&full, cx))
+    });
+    cx.run_until_parked();
+    assert_eq!(reason(cx, window, P::ShowAllHiddenRefs), None);
+}
+
+/// With Settings open, the palette greys what would act behind it and keeps the app-wide rows, as the
+/// terminal UI's (the desktop never said Settings was open).
+#[gpui_kit::test]
+fn settings_greys_the_rows_that_act_behind_it(cx: &mut TestAppContext) {
+    use gitpoulpi_app::palette::PaletteCommand as P;
+    let repo = fixture();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, _ws) = open(cx, repo.root(), dir.path());
+    assert_eq!(reason(cx, window, P::Refresh), None);
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::settings::open(None, w, cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(
+        reason(cx, window, P::Refresh),
+        Some(gitpoulpi_i18n::msg::palette::WHY_CLOSE_SETTINGS_FIRST.get())
+    );
+    assert_eq!(reason(cx, window, P::ChangeTheme), None);
+    // Ctrl+P opens the palette over Settings, as in the terminal UI.
+    press(cx, window, "ctrl-p");
+    assert!(cx
+        .update_window(window, |_, w, cx| w.has_active_dialog(cx))
+        .unwrap());
+}

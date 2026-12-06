@@ -436,3 +436,33 @@ fn the_head_and_the_footer_are_laid_out_like_the_terminals_and_their_buttons_wor
     g::click_at(cx, window, at, Default::default());
     assert!(!ws.read_with(cx, |ws, _| ws.item_is_open()));
 }
+
+/// "Load older" sits above the opening post, as wide as its words, and counts what is not loaded yet
+/// (the host's total less the entries held), as the terminal UI's button; a click on it loads them.
+#[gpui_kit::test]
+fn load_older_sits_above_the_opening_and_counts_what_is_left(cx: &mut TestAppContext) {
+    use crate::gesture_common as g;
+    let host = Host::new();
+    let (window, ws, _repo) = open_issue(cx, &host);
+    let v = item(cx, &ws);
+    assert_eq!(
+        v.read_with(cx, |v, _| v.older_count()),
+        Some(1),
+        "three in all, two held"
+    );
+    g::settle(cx, window);
+    let older = g::bounds(cx, window, "item-older");
+    let opening = g::bounds(cx, window, "item-opening");
+    assert!(
+        older.bottom() <= opening.origin.y,
+        "above the opening: {older:?} {opening:?}"
+    );
+    assert!(
+        older.size.width < opening.size.width / 2.0,
+        "as wide as its words: {older:?}"
+    );
+    let at = g::centre(cx, window, "item-older");
+    g::click_at(cx, window, at, Default::default());
+    wait_until(cx, "the older entries", |cx| entries(cx, &ws) == 3);
+    assert_eq!(v.read_with(cx, |v, _| v.older_count()), None);
+}

@@ -745,6 +745,41 @@ pub fn retry_until(
     panic!("{}", last.expect("tries must be at least 1"));
 }
 
+/// Presses Escape, one at a time, until `predicate` holds: for a state
+/// that takes several Escapes (empty a field, then close the dialog, then
+/// Settings), where the count depends on what had focus.
+///
+/// Each Escape waits for the screen change it causes before the next key
+/// goes out. Two Escapes, or an Escape and a click, read in one go reach
+/// crossterm as `ESC ESC ...`: it takes both ESC bytes as one Escape (and a
+/// click's press as typed text), so a key sent too soon is lost. No Escape
+/// is sent once `predicate` holds.
+pub fn escape_until(
+    term: &mut Terminal,
+    what: &str,
+    mut predicate: impl FnMut(&Screen) -> bool,
+) -> Screen {
+    for _ in 0..6 {
+        let before = term
+            .wait_for_stable(Duration::from_millis(150), Duration::from_secs(2))
+            .unwrap_or_else(|_| term.screen());
+        if predicate(&before) {
+            return before;
+        }
+        let before = before.text();
+        term.send_keys("Escape").expect("press Escape");
+        // An Escape with nothing to show (a field losing focus) times out
+        // here; by then it has long been read.
+        let _ = term.wait_for(
+            "the screen to change after Escape",
+            Duration::from_secs(3),
+            |s| s.text() != before,
+        );
+    }
+    term.wait_for(what, Duration::from_secs(20), predicate)
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()))
+}
+
 /// Right-clicks the text `needle` (one cell in) until `predicate` holds.
 ///
 /// A right-click sent as soon as the row is drawn can be dropped: the row is

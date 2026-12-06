@@ -77,11 +77,17 @@ fn open_sequences_by_keyboard(term: &mut Terminal) {
     })
     .unwrap_or_else(|e| panic!("{e}"));
     for _ in 0..30 {
-        if term.text().contains("Sequences - global") {
+        let before = term.text();
+        if before.contains("Sequences - global") {
             break;
         }
         term.send_keys("Down").unwrap();
-        std::thread::sleep(Duration::from_millis(120));
+        // Wait for the page this Down brings up before looking again: a
+        // fixed pause can end before a slow frame, and the next Down then
+        // steps past Sequences for good.
+        let _ = term.wait_for("the next page", Duration::from_secs(3), |s| {
+            s.text() != before
+        });
     }
     term.wait_for("the Sequences page", STEP, |s| {
         s.contains("Sequences - global")
@@ -182,11 +188,7 @@ fn the_backup_preset_is_added_reordered_paused_and_bound_by_keyboard_alone() {
     );
 
     // The palette lists the row with its key (Settings closes first).
-    term.send_keys("Esc").unwrap();
-    term.send_keys("Esc").unwrap();
-    term.send_keys("Esc").unwrap();
-    term.wait_for("the main window", STEP, |s| s.contains("Message"))
-        .unwrap_or_else(|e| panic!("{e}"));
+    common::escape_until(&mut term, "the main window", |s| s.contains("Message"));
     term.send_keys("C-p").unwrap();
     term.send_text("Sequence: Backup").unwrap();
     term.wait_for("the row with its key", STEP, |s| {

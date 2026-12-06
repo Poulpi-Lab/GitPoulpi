@@ -267,9 +267,10 @@ fn the_settings_page_turns_ai_on_and_adds_a_profile() {
     let raw = std::fs::read_to_string(&path).unwrap();
     assert!(raw.contains("token_ref = \"ai:profile\""), "{raw}");
 
-    term.send_keys("Escape").expect("close Settings");
-    term.send_keys("Escape")
-        .expect("close Settings if a field had focus");
+    // Close Settings (a field with focus takes one Escape more).
+    common::escape_until(&mut term, "Settings closed", |s| {
+        !s.contains("Repo-specific settings") && generate_pos(s).is_some()
+    });
     let (col, row) = wait_generate(&term);
     term.click(col + 1, row).expect("click Generate");
     // The status line's error (no card); its entry has the cause.

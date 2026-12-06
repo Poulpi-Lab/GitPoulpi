@@ -339,6 +339,11 @@ fn bounds_of(
 }
 
 fn click_on(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &'static str) {
+    press_on(cx, window, sel, 1);
+}
+
+/// The `count`th press of a run on `sel` (2 = the second press of a double click).
+fn press_on(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &'static str, count: usize) {
     let at = bounds_of(cx, window, sel)
         .unwrap_or_else(|| panic!("{sel} is drawn"))
         .center();
@@ -349,16 +354,76 @@ fn click_on(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &'static str)
         position: at,
         modifiers: m,
         button: gpui_kit::MouseButton::Left,
-        click_count: 1,
+        click_count: count,
         first_mouse: false,
     });
     v.simulate_event(gpui_kit::MouseUpEvent {
         position: at,
         modifiers: m,
         button: gpui_kit::MouseButton::Left,
-        click_count: 1,
+        click_count: count,
     });
     cx.run_until_parked();
+}
+
+/// A double press on a Commits tab row opens the drill-in as in the terminal UI: the files the content rule
+/// changed in that commit and the diff of the first; Esc closes it, Enter on a row opens it again.
+#[gpui_kit::test]
+fn a_double_press_on_a_commit_opens_its_file_diffs(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 4);
+    run(cx, window, "palette.rewrite_rule_content_replace");
+    type_into(cx, window, &ws, t::F_FIND.get(), "2");
+    type_into(cx, window, &ws, t::F_WITH.get(), "deux");
+    press(cx, window, "f5");
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    click_on(cx, window, "rewrite-tab-1");
+    wait_until(cx, "the rows", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| !v.rows().loaded.is_empty())
+    });
+    let at = view(cx, &ws)
+        .read_with(cx, |v, _| {
+            v.rows().loaded.iter().position(|r| !r.paths.is_empty())
+        })
+        .expect("a commit whose content changed");
+    let row: &'static str = Box::leak(format!("rewrite-commit-row-{at}").into_boxed_str());
+    press_on(cx, window, row, 1);
+    press_on(cx, window, row, 2);
+    assert!(
+        bounds_of(cx, window, "rewrite-drill").is_some(),
+        "the drill-in is drawn"
+    );
+    wait_until(cx, "the diff", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| {
+            matches!(
+                v.drill().map(|d| &d.diff),
+                Some(gitpoulpi_desktop::history::rewrite::drill::DrillDiff::Ready(_))
+            )
+        })
+    });
+    let lines = view(cx, &ws).read_with(cx, |v, _| match v.drill().map(|d| &d.diff) {
+        Some(gitpoulpi_desktop::history::rewrite::drill::DrillDiff::Ready(c)) => {
+            gitpoulpi_desktop::history::rewrite::drill::diff_lines(c)
+        }
+        _ => vec![],
+    });
+    use gitpoulpi_desktop::history::rewrite::drill::DiffLine;
+    assert!(lines.contains(&DiffLine::Removed("2".into())), "{lines:?}");
+    assert!(lines.contains(&DiffLine::Added("deux".into())), "{lines:?}");
+    assert!(bounds_of(cx, window, "rewrite-drill-path-0").is_some());
+    press(cx, window, "escape");
+    assert!(view(cx, &ws).read_with(cx, |v, _| v.drill().is_none()));
+    assert!(bounds_of(cx, window, "rewrite-drill").is_none());
+    assert!(
+        ws.read_with(cx, |ws, _| ws.history_open()),
+        "Esc closed only the drill-in"
+    );
+    press(cx, window, "enter");
+    assert!(view(cx, &ws).read_with(cx, |v, _| v.drill().is_some()));
+    click_on(cx, window, "rewrite-drill-close");
+    assert!(view(cx, &ws).read_with(cx, |v, _| v.drill().is_none()));
 }
 
 #[gpui_kit::test]
@@ -511,7 +576,10 @@ fn the_commits_tab_has_a_cursor_the_arrows_move(cx: &mut TestAppContext) {
             .iter()
             .any(|f| f.color == sel && f.bounds.contains(&b.center()))
     };
-    assert!(lit(cx, "rewrite-commit-row-0"), "the cursor starts on the first row");
+    assert!(
+        lit(cx, "rewrite-commit-row-0"),
+        "the cursor starts on the first row"
+    );
     click_on(cx, window, "rewrite-commit-row-1");
     assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.rows().cursor), 1);
     press(cx, window, "down");
@@ -561,7 +629,10 @@ fn a_missing_tool_greys_its_rule_and_check_again_looks_again(cx: &mut TestAppCon
         v.read_with(cx, |v, _| v.tools() != Some(&lacking))
     });
     let lacks = v.read_with(cx, |v, _| !v.missing_tools(0).is_empty());
-    assert_eq!(bounds_of(cx, window, "rewrite-tool-missing").is_some(), lacks);
+    assert_eq!(
+        bounds_of(cx, window, "rewrite-tool-missing").is_some(),
+        lacks
+    );
 }
 
 /// A click on a text field of the rule puts the keyboard in it: what is typed then lands in the field,

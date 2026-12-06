@@ -963,7 +963,13 @@ impl RewriteView {
                             .text_sm()
                             .hover(move |d| d.bg(hover))
                             .when(cursor == Some(ix), move |d| d.bg(sel))
-                            .on_click(cx.listener(move |this, _, _, cx| this.click_commit_row(ix, cx)))
+                            .on_click(cx.listener(move |this, ev: &gpui_kit::ClickEvent, _, cx| {
+                                this.click_commit_row(ix, cx);
+                                // A double press opens the drill-in, as Enter does.
+                                if ev.click_count() >= 2 {
+                                    this.open_drill(ix, cx);
+                                }
+                            }))
                             .child(
                                 div()
                                     .flex_none()
@@ -1416,5 +1422,6 @@ impl Render for RewriteView {
             .child(self.notice_row(&skin, cx))
             .child(self.actions_row(&skin, cx))
             .children(self.question_box(&skin, cx))
+            .children(self.drill_panel(&skin, cx))
     }
 }

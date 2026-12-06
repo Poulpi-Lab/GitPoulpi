@@ -14,7 +14,8 @@
 //! The Script rule's editor (live check, test on selection, the AI that writes one) is `script.rs` and
 //! `script_ai.rs`.
 //!
-//! The purge screen is `purge.rs`, the host's branch-protection how-to `howto.rs`.
+//! The purge screen is `purge.rs`, the host's branch-protection how-to `howto.rs`, the Commits tab's blob diff
+//! drill-in `drill.rs`.
 //!
 //! What stayed in the terminal UI: the push screen and the script file load and save.
 
@@ -22,6 +23,7 @@
 mod ai_rules;
 mod analysis;
 mod detail;
+pub mod drill;
 mod howto;
 mod menus;
 mod preview_text;
@@ -230,6 +232,8 @@ pub struct RewriteView {
     script: script::ScriptState,
     /// The purge screen, in place of the body while it is open.
     purge: Option<PurgeScreen>,
+    /// The blob diff drill-in of the Commits tab, when open.
+    drill: Option<drill::Drill>,
     /// The host's branch protection and its how-to.
     host: HostState,
     /// Follows the cursor of the list of an analysis tab.
@@ -314,6 +318,7 @@ impl RewriteView {
             refused: false,
             script: Default::default(),
             purge: None,
+            drill: None,
             host: HostState::default(),
             list_scroll: gpui_kit::ScrollHandle::new(),
             pumping: false,
@@ -947,7 +952,11 @@ impl RewriteView {
     /// Moves the Commits tab's cursor by `delta` rows (the terminal UI's `move_preview_cursor`); the next
     /// page is asked for when the cursor nears the end of what is loaded.
     pub fn move_commit_cursor(&mut self, delta: isize, cx: &mut Context<Self>) {
-        let last = self.rows.total.max(self.rows.loaded.len()).saturating_sub(1);
+        let last = self
+            .rows
+            .total
+            .max(self.rows.loaded.len())
+            .saturating_sub(1);
         self.rows.cursor = (self.rows.cursor as isize + delta).clamp(0, last as isize) as usize;
         if self.rows.cursor + LOOKAHEAD >= self.rows.loaded.len() {
             self.want_rows(cx);
@@ -970,6 +979,7 @@ impl RewriteView {
             "down" | "j" => self.move_commit_cursor(1, cx),
             "pageup" => self.move_commit_cursor(-10, cx),
             "pagedown" => self.move_commit_cursor(10, cx),
+            "enter" => self.open_drill(self.rows.cursor, cx),
             _ => return false,
         }
         true
@@ -1198,6 +1208,10 @@ impl RewriteView {
     ) -> bool {
         if self.question_open() {
             self.question_key(key, cx);
+            return true;
+        }
+        if self.drill.is_some() {
+            self.drill_key(key, cx);
             return true;
         }
         if self.purge_open() && self.purge_key(key, cx) {

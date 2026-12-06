@@ -17,6 +17,7 @@
 //! ([`offered`]); the view is created when the tab is first shown, and dropped when it is closed.
 
 pub mod acts;
+mod badges;
 pub mod columns;
 pub mod combo;
 pub mod geo;
@@ -49,6 +50,7 @@ use crate::dialogs::{self, Choice, Spec};
 use crate::panels::item::{ItemEvent, ItemView};
 use crate::panels::review::{ReviewView, ReviewViewEvent};
 use acts::{HostCall, Out};
+pub use badges::NavSpot;
 use gitpoulpi_link::item_target::ItemTarget;
 use gitpoulpi_link::review_model::DraftStore;
 pub use host_call::{real_runner, HostRunner};
@@ -141,6 +143,8 @@ pub struct RadarView {
     item: Option<(Entity<ItemView>, Subscription)>,
     /// The review of a row's request, shown in place of the list (its close cross or `Esc` goes back).
     review: Option<(Entity<ReviewView>, Subscription)>,
+    /// What the last frame drew, for the `Ctrl+N` badges.
+    shown: badges::Shown,
     _subs: Vec<Subscription>,
 }
 
@@ -197,6 +201,7 @@ impl RadarView {
             factory,
             item: None,
             review: None,
+            shown: badges::Shown::default(),
             _subs: subs,
         }
     }
@@ -236,6 +241,11 @@ impl RadarView {
 
     pub fn is_active(&self) -> bool {
         self.active
+    }
+
+    /// The question "how do you want to review this request?" is up.
+    pub fn is_asking(&self) -> bool {
+        self.asking.is_some()
     }
 
     pub fn focus_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {

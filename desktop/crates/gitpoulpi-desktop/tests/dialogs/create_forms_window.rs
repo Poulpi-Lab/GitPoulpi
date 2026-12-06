@@ -397,6 +397,26 @@ fn the_create_on_button_is_at_the_right_of_the_top_row_and_its_tip_takes_the_mes
     );
 }
 
+/// The form's keys, as the terminal UI's (`dialog.*`): `Alt+W` opens the provider's own web form, `Ctrl+S`
+/// sends the form from its title field.
+#[gpui_kit::test]
+fn alt_w_opens_the_web_form_and_ctrl_s_sends_the_issue(cx: &mut TestAppContext) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_issue");
+    key(cx, window, "alt-w");
+    let url = cx.opened_url().expect("Alt+W opened the provider's form");
+    assert!(url.contains("issues/new"), "{url}");
+    // The form stays, as the terminal UI's.
+    assert!(cx
+        .update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+        .is_some());
+    type_into(cx, window, 0, "Sent by key");
+    key(cx, window, "ctrl-s");
+    wait_until(cx, "the issue created", |_| host.saw("create_issue") == 1);
+}
+
 #[gpui_kit::test]
 fn both_forms_have_the_create_on_provider_button_its_tip_and_the_footer_keys(
     cx: &mut TestAppContext,

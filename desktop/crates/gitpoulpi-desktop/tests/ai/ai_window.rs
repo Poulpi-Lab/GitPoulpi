@@ -851,6 +851,34 @@ fn the_stash_form_takes_a_drafted_name_and_stashes_with_it(cx: &mut TestAppConte
     });
 }
 
+/// Ctrl+G in the stash form drafts its name (`prompt.ai_stash_message`), as in the terminal UI's prompt.
+#[gpui_kit::test]
+fn ctrl_g_in_the_stash_form_drafts_the_name(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&["stash_message"]);
+    let _fake = Fake::new("wip: by key");
+    use_client(&_fake);
+    let repo = dirty();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    run(cx, window, "git_prefix.stash_message");
+    wait_until(cx, "the stash form", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx).is_some())
+    });
+    press(cx, window, "ctrl-g");
+    wait_until(cx, "the drafted name", |cx| {
+        cx.update(|cx| {
+            gitpoulpi_desktop::form_dialog::current(cx).is_some_and(|f| {
+                f.read(cx)
+                    .values(cx)
+                    .texts
+                    .first()
+                    .is_some_and(|t| t == "wip: by key")
+            })
+        })
+    });
+}
+
 fn conflicting_merge() -> FixtureRepo {
     isolate_process_env();
     let base = "fn one() {}\nfn two() {}\nfn three() {}\n";

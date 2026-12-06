@@ -259,6 +259,28 @@ fn space_selects_and_ctrl_space_stages_in_the_working_changes() {
     });
 }
 
+/// A diff opened by a click on its Status row has the keyboard (its `j`/`k`
+/// move its cursor): Space there stages the hunk under the cursor, as the
+/// diff's key says, rather than selecting the row the diff shows.
+#[test]
+fn space_in_a_diff_opened_from_the_status_pane_stages_the_hunk() {
+    let repo = three_files();
+    let (mut term, _config) = launch(repo.root(), "pty-filepane-diff-space", "add three");
+    show_changes(&mut term, "one.txt");
+    let (c, r) = row_of(&term, "two.txt");
+    term.click(c, r).unwrap();
+    term.wait_for("the diff of two.txt", STEP, |s| {
+        s.contains("two.txt - unstaged") && s.contains("2 changed")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // Onto the hunk's changed lines.
+    term.send_keys("j").unwrap();
+    term.send_keys("Space").unwrap();
+    wait_until("two.txt staged by the diff's Space", || {
+        staged(repo.root()) == ["two.txt"]
+    });
+}
+
 #[test]
 fn ignoring_a_selection_through_the_picker_writes_every_pattern() {
     let repo = three_files();

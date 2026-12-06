@@ -431,7 +431,7 @@ impl RadarView {
                 return row;
             }
             let lit = col.is_some() && picked == col;
-            let el = at(x, w as f32)
+            let el = at(x, w as f32 + 1.0)
                 .font_weight(gpui_kit::FontWeight::BOLD)
                 .text_color(if lit { accent } else { muted })
                 .truncate()
@@ -529,7 +529,8 @@ impl RadarView {
                     format!("radar-divider-{}", col as usize),
                     crate::util::splitter::Line::Vertical,
                     sizing,
-                    None,
+                    // Drawn at rest, as the terminal UI's `│` between the titles.
+                    Some(skin.border),
                     skin,
                 )
                 .absolute()
@@ -574,15 +575,23 @@ impl RadarView {
                     .text_color(accent)
                     .child(if folded { "\u{25B8}" } else { "\u{25BE}" }),
             )
+            // The count follows the title's drawn end: a bold capital is wider than a cell, so a count
+            // placed by cells would sit on the title's last letters.
             .child(
-                at(3.0, title_w + 1.0)
-                    .font_weight(gpui_kit::FontWeight::BOLD)
-                    .child(SharedString::from(title)),
-            )
-            .child(
-                at(3.0 + title_w, 8.0)
-                    .text_color(muted)
-                    .child(SharedString::from(format!("  {count}"))),
+                at(3.0, title_w + 12.0)
+                    .child(
+                        div()
+                            .debug_selector(move || format!("radar-heading-name-{ix}"))
+                            .font_weight(gpui_kit::FontWeight::BOLD)
+                            .child(SharedString::from(title)),
+                    )
+                    .child(
+                        div()
+                            .debug_selector(move || format!("radar-heading-count-{ix}"))
+                            .ml(cell(2.0))
+                            .text_color(muted)
+                            .child(SharedString::from(count.to_string())),
+                    ),
             )
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.model.selected = ix;
@@ -657,7 +666,9 @@ impl RadarView {
         color: gpui_kit::Hsla,
     ) -> gpui_kit::Stateful<Div> {
         let cut = display_width(&text) > w;
-        let mut el = at(x, w as f32)
+        // The text is cut by cells; a proportional glyph run is a little wider than its cells, so the box
+        // takes the gap cell every column keeps after it rather than clip the last character.
+        let mut el = at(x, w as f32 + 1.0)
             .id(id)
             .debug_selector(move || format!("{}-{}", id.0, id.1))
             .text_color(color)
@@ -1355,14 +1366,38 @@ impl Render for RadarView {
         if let Some(view) = self.review() {
             return view.clone().into_any_element();
         }
-        if let Some(view) = self.item() {
-            return view.clone().into_any_element();
-        }
         let skin = cx.global::<Skin>().clone();
         let size = window.viewport_size();
         let cell_px = f32::from(zpx(CELL_PX));
         let width = (f32::from(size.width) / cell_px).floor().max(1.0);
         self.cells_wide = width;
+        if let Some(view) = self.item().cloned() {
+            // The terminal UI hosts the conversation of a row inside the Radar: the Radar's title line and
+            // its footer stay, the conversation is a framed panel between them.
+            return v_flex()
+                .id("radar")
+                .debug_selector(|| "radar".into())
+                .size_full()
+                .bg(skin.bg)
+                .text_color(skin.text)
+                .text_sm()
+                .child(self.title_line(width, &skin, cx))
+                .child(
+                    div()
+                        .id("radar-item-frame")
+                        .debug_selector(|| "radar-item-frame".into())
+                        .flex_1()
+                        .min_h_0()
+                        .mx(cell(1.0))
+                        .border_1()
+                        .border_color(skin.accent)
+                        .rounded(zpx(4.0))
+                        .overflow_hidden()
+                        .child(view),
+                )
+                .child(self.footer_line(width, &skin, cx))
+                .into_any_element();
+        }
         let row_px = scale(ROW_H);
         self.list_rows = (((f32::from(size.height) / row_px) - CHROME_ROWS)
             .floor()
@@ -1433,10 +1468,6 @@ impl Render for RadarView {
             }
             None => self.model.status_line(),
         };
-        let (footer, footer_color) = match self.model.message.clone() {
-            Some(message) => (format!(" {message}"), skin.warning),
-            None => (format!(" {}", msg::radar::HINT.get()), skin.muted),
-        };
         let overlay = self.menu_overlay(&skin, cx);
         let ask = self.ask_overlay(&skin, cx);
         v_flex()
@@ -1485,30 +1516,7 @@ impl Render for RadarView {
                     .track_scroll(&self.scroll)
                     .child(list),
             )
-            .child(
-                line()
-                    .child(
-                        at(0.0, (width - ACTIVITY_CELLS).max(0.0))
-                            .text_color(footer_color)
-                            .truncate()
-                            .child(SharedString::from(footer)),
-                    )
-                    // The terminal UI's footer ends with the Activity button on every page.
-                    .child(
-                        div()
-                            .absolute()
-                            .top_0()
-                            .right(cell(1.0))
-                            .h(zpx(ROW_H))
-                            .flex()
-                            .items_center()
-                            .child(crate::panels::activity::status_button(
-                                "radar-activity",
-                                crate::panels::activity::unread_errors(cx),
-                                cx,
-                            )),
-                    ),
-            )
+            .child(self.footer_line(width, &skin, cx))
             .children(overlay)
             .children(ask)
             .into_any_element()
@@ -1516,6 +1524,36 @@ impl Render for RadarView {
 }
 
 impl RadarView {
+    /// The last line: the message of the moment, else the keys; the Activity button at its right end.
+    fn footer_line(&self, width: f32, skin: &Skin, cx: &mut Context<Self>) -> Div {
+        let (footer, footer_color) = match self.model.message.clone() {
+            Some(message) => (format!(" {message}"), skin.warning),
+            None => (format!(" {}", msg::radar::HINT.get()), skin.muted),
+        };
+        line()
+            .child(
+                at(0.0, (width - ACTIVITY_CELLS).max(0.0))
+                    .text_color(footer_color)
+                    .truncate()
+                    .child(SharedString::from(footer)),
+            )
+            // The terminal UI's footer ends with the Activity button on every page.
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .right(cell(1.0))
+                    .h(zpx(ROW_H))
+                    .flex()
+                    .items_center()
+                    .child(crate::panels::activity::status_button(
+                        "radar-activity",
+                        crate::panels::activity::unread_errors(cx),
+                        cx,
+                    )),
+            )
+    }
+
     /// A workspace colour name or `#rrggbb` as the chip colour of a repository; the accent when unknown.
     fn repo_color(&self, path: &std::path::Path, skin: &Skin) -> gpui_kit::Hsla {
         let name = self

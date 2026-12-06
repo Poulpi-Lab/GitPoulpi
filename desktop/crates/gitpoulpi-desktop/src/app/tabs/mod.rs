@@ -861,6 +861,11 @@ impl Render for Shell {
         let proposal_banner = self.agent_proposal_banner(cx);
         let skin = cx.global::<Skin>().clone();
         let position = Self::tabs_position(cx);
+        // `ui.pr_terminology = auto` follows the shown repository's host; a tab with no repository (Home,
+        // Radar, Workspaces, Notes) has none, so it says "pull request" as the terminal UI does there.
+        if !matches!(self.active, Which::Repo(_)) && crate::terminology::set_host(false) {
+            window.refresh();
+        }
         let (content, menu_bar, path) = match self.active {
             Which::Home => (
                 self.home.clone().into_any_element(),

@@ -1131,3 +1131,140 @@ fn the_filter_and_a_searchable_combobox_take_a_paste_on_one_line(cx: &mut TestAp
         "a short list has no search line"
     );
 }
+
+// ---- parity with the terminal UI's Radar: hints, headings, columns, the host questions, the conversation --
+
+/// A hint row and an account job are named as the terminal UI names them: the host's name, not the
+/// profile's id (`GitLab: list the requests...`, `GitLab: review requests turned on`).
+#[test]
+fn a_hint_row_names_the_host_as_the_terminal_does() {
+    let plan = gitpoulpi_desktop::panels::radar::prepare::plan_of(vec![profile()], None);
+    assert_eq!(
+        plan.offers.len(),
+        1,
+        "the GitLab profile has no list on yet"
+    );
+    assert_eq!(plan.offers[0].label, "GitLab");
+}
+
+/// A heading's count is drawn after its title, never over it (a bold capital is wider than a cell); the
+/// column titles are separated by a visible line at every boundary that can be dragged, as the terminal's `│`.
+#[gpui_kit::test]
+fn a_heading_count_follows_its_title_and_the_column_boundaries_are_drawn(cx: &mut TestAppContext) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    let ix = view.read_with(cx, |v, _| {
+        v.model
+            .rows
+            .iter()
+            .position(|r| matches!(r, Row::Heading(..)))
+            .expect("a heading")
+    });
+    let name = g::bounds(cx, w, &format!("radar-heading-name-{ix}"));
+    let count = g::bounds(cx, w, &format!("radar-heading-count-{ix}"));
+    assert!(
+        count.origin.x >= name.right(),
+        "the count starts after the title's end: {name:?} {count:?}"
+    );
+    let fills = g::fills(cx, w);
+    for n in 0..5 {
+        let line = g::bounds(cx, w, &format!("radar-divider-{n}-line"));
+        assert!(
+            fills
+                .iter()
+                .any(|p| g::within(&p.bounds, &line) || p.bounds == line),
+            "the boundary {n} is drawn at rest: {line:?}"
+        );
+    }
+}
+
+/// On a tab with no repository the requests are "pull requests", as in the terminal UI, whatever the
+/// repository shown before was linked to.
+#[gpui_kit::test]
+fn the_radar_says_pull_request_after_a_gitlab_repository(cx: &mut TestAppContext) {
+    use gitpoulpi_link::radar::model::Group;
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    cx.update(|_| gitpoulpi_desktop::terminology::set_host(true));
+    assert!(
+        gitpoulpi_desktop::terminology::is_merge(),
+        "a GitLab repository says merge"
+    );
+    let _view = open_radar(cx, &f);
+    g::settle(cx, f.w.window);
+    assert!(!gitpoulpi_desktop::terminology::is_merge());
+    let mine = gitpoulpi_desktop::panels::radar::labels::heading_title(Heading::Group(Group::Mine));
+    assert!(mine.to_lowercase().contains("pull"), "{mine}");
+}
+
+/// Merge asks with its methods as a column of answers, the first one focused (the terminal's stacked
+/// `Confirm`); the click on the request's merge button opens it.
+#[gpui_kit::test]
+fn the_merge_question_is_a_column_of_answers_the_first_focused(cx: &mut TestAppContext) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    select(cx, &view, "alpha !1");
+    press(cx, w, "m");
+    assert!(dialog_open(cx, w), "Merge asks first");
+    g::settle(cx, w);
+    let q = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .expect("the question");
+    assert_eq!(q.read_with(cx, |q, _| q.highlighted()), Some(0));
+    let first = g::bounds(cx, w, "choice-0");
+    let second = g::bounds(cx, w, "choice-1");
+    assert!(second.origin.y > first.origin.y, "one under the other");
+    assert_eq!(first.origin.x, second.origin.x);
+}
+
+/// The review question has the dialog's closing cross: a click on it closes the question.
+#[gpui_kit::test]
+fn the_review_question_closes_by_its_cross(cx: &mut TestAppContext) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    mark_account_rows(cx, &view);
+    select(cx, &view, "alpha !1");
+    press(cx, w, "e");
+    g::settle(cx, w);
+    assert!(g::drawn(cx, w, "radar-ask"));
+    click(cx, w, "radar-ask-close");
+    g::settle(cx, w);
+    assert!(!g::drawn(cx, w, "radar-ask"), "the cross closes it");
+}
+
+/// The conversation of a row is hosted inside the Radar, as the terminal UI does: the Radar's title line
+/// (Refresh, Back) stays above it, its footer under it, the conversation in a frame between them.
+#[gpui_kit::test]
+fn the_conversation_of_a_row_is_framed_between_the_radars_title_and_footer(
+    cx: &mut TestAppContext,
+) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    select(cx, &view, "alpha !1");
+    press(cx, w, "i");
+    cx.run_until_parked();
+    assert!(view.read_with(cx, |v, _| v.item().is_some()));
+    g::settle(cx, w);
+    let back = g::bounds(cx, w, "radar-back");
+    let frame = g::bounds(cx, w, "radar-item-frame");
+    let title = g::bounds(cx, w, "item-title");
+    let footer = g::bounds(cx, w, "radar-activity");
+    assert!(frame.origin.y >= back.bottom(), "under the title line");
+    assert!(footer.origin.y >= frame.bottom(), "the footer under it");
+    assert!(
+        g::within(&title, &frame),
+        "the conversation is inside the frame"
+    );
+}

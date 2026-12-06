@@ -234,6 +234,23 @@ fn the_workflow_save_bar_stays_in_view_under_the_rows(cx: &mut TestAppContext) {
         "under its label: {label:?} {lines:?}"
     );
     assert!(lines.left() > label.left(), "indented: {label:?} {lines:?}");
+    // A blank line parts the two hooks, as the terminal UI's rows: under After start's commands come
+    // its help line and that blank line, then Before finish (falsified: without the row's bottom room
+    // Before finish follows the help line at once, 30 px under the commands).
+    let next_ix = on_view(cx, window, |v, _, _| {
+        v.visible().iter().position(|l| match l {
+            Vis::Item(p, i) => v
+                .item(*p, *i)
+                .is_some_and(|it| it.row.target == Target::Workflow(WfTarget::HookBeforeFinish)),
+            _ => false,
+        })
+    })
+    .expect("the Before finish hook row");
+    let next = crate::gesture_common::bounds(cx, window, &format!("set-label-{next_ix}"));
+    assert!(
+        next.top() - lines.bottom() >= gpui_kit::px(45.0),
+        "a blank line between the hooks: {lines:?} {next:?}"
+    );
     assert!(cx
         .update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
         .is_none());

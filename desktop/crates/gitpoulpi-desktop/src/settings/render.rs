@@ -618,7 +618,9 @@ impl SettingsView {
                 .debug_selector(move || format!("set-row-{ix}"))
                 .w_full()
                 .px(cells(1))
-                .py(zpx(3.0))
+                .pt(zpx(3.0))
+                // The blank line the terminal UI leaves under each row's help.
+                .pb(zpx(3.0 + 20.0))
                 .text_sm()
                 .text_color(skin.text)
                 .on_click(select)
@@ -646,7 +648,7 @@ impl SettingsView {
                                 }),
                         )
                         .child(
-                            div().pl(cells(1)).child(
+                            div().pl(cells(2)).child(
                                 v_flex()
                                     .id(("set-hook", ix))
                                     .debug_selector(move || format!("set-hook-{ix}"))
@@ -660,7 +662,7 @@ impl SettingsView {
                                     .on_click(open),
                             ),
                         )
-                        .child(div().pl(cells(1)).child(notes)),
+                        .child(div().pl(cells(2)).child(notes)),
                 )
                 .into_any_element();
         }

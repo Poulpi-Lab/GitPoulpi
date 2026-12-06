@@ -201,7 +201,11 @@ impl SettingsView {
             }
             IntOp::Edit | IntOp::OpenToken | IntOp::Remove => {
                 let Some(id) = self.selected_profile().or_else(|| self.only_profile(cx)) else {
-                    self.say(Notice::error(screen::NONE.get()), cx);
+                    // No profile: the terminal UI's `o` opens the token page of the product on show (its
+                    // empty connect form), `e` and `d` do nothing.
+                    if op == IntOp::OpenToken {
+                        self.open_kind_token_page(cx);
+                    }
                     return;
                 };
                 self.integration_press(&id, rows_name(op), window, cx);
@@ -209,9 +213,11 @@ impl SettingsView {
         }
     }
 
+    /// The profile of the account card on show (the terminal UI's selected chip of the product).
     fn only_profile(&self, cx: &Context<Self>) -> Option<String> {
-        let list = &PrefsStore::get(cx).common().integrations;
-        (list.len() == 1).then(|| list[0].id.clone())
+        let facts = &self.extras.integrations;
+        rows::focus_profile(PrefsStore::get(cx).common(), facts, rows::selected_kind(facts))
+            .map(|p| p.id.clone())
     }
 
     /// A button of a profile line or of an Add row (`key` names which).
@@ -576,6 +582,24 @@ impl SettingsView {
     }
 
     /// Opens the page of the host that mints a token for the profile.
+    /// `o` with no profile: the token page of the product on show, from an empty connect form (the
+    /// terminal UI's `open_token_page`), or why it has nothing to open yet.
+    fn open_kind_token_page(&mut self, cx: &mut Context<Self>) {
+        let form = shared::ConnectForm {
+            kind: rows::selected_kind(&self.extras.integrations),
+            host: "",
+            org: "",
+            account: "",
+        };
+        match form.token_url() {
+            Some(url) => {
+                cx.open_url(&url);
+                self.say(Notice::info(msg::opened_url(url)), cx);
+            }
+            None => self.say(Notice::error(form.token_link_missing().get()), cx),
+        }
+    }
+
     fn open_token_page(&mut self, profile: &Integration, cx: &mut Context<Self>) {
         match profile.token_link_url(&profile.url) {
             Some(url) => {

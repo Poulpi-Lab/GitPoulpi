@@ -1,6 +1,7 @@
 mod files;
 mod messages;
 mod refs;
+mod stat_cache;
 
 #[cfg(feature = "submodule")]
 pub use files::submodules;
@@ -23,16 +24,47 @@ use gitpoulpi_core::Result;
 
 use crate::repo::{map_err, open, to_domain_oid, to_git2_oid};
 
-pub fn status(repo: &RepoRef) -> Result<WorkingTree> {
-    let git_repo = open(repo)?;
+fn status_options() -> git2::StatusOptions {
     let mut opts = git2::StatusOptions::new();
     opts.include_untracked(true)
         .recurse_untracked_dirs(true)
         // A staged rename is one entry at its new path, as git's own status.
         .renames_head_to_index(true);
-    let statuses = git_repo.statuses(Some(&mut opts)).map_err(map_err)?;
+    opts
+}
 
-    let mut files: Vec<StatusEntry> = statuses
+pub fn status(repo: &RepoRef) -> Result<WorkingTree> {
+    let git_repo = open(repo)?;
+    let statuses = git_repo
+        .statuses(Some(&mut status_options()))
+        .map_err(map_err)?;
+    let mut files = status_entries(&statuses);
+    // Stale stat data (a copied checkout, a `touch`): refresh it, as
+    // `git status` does, so the next status does not read every file again.
+    if stat_cache::has_stale_entries(&statuses) {
+        let index_path = git_repo
+            .index()
+            .ok()
+            .and_then(|i| i.path().map(PathBuf::from));
+        if let Some(refreshed) = index_path.and_then(|path| {
+            stat_cache::refresh(repo, &path, &mut status_options(), status_entries)
+        }) {
+            files = refreshed;
+        }
+    }
+    drop(statuses);
+
+    pair_worktree_renames(&git_repo, &mut files);
+
+    Ok(WorkingTree {
+        files,
+        ..WorkingTree::default()
+    })
+}
+
+/// A libgit2 status list as the domain's entries.
+fn status_entries(statuses: &git2::Statuses<'_>) -> Vec<StatusEntry> {
+    statuses
         .iter()
         .filter_map(|entry| {
             let s = entry.status();
@@ -84,14 +116,7 @@ pub fn status(repo: &RepoRef) -> Result<WorkingTree> {
                 worktree,
             })
         })
-        .collect();
-
-    pair_worktree_renames(&git_repo, &mut files);
-
-    Ok(WorkingTree {
-        files,
-        ..WorkingTree::default()
-    })
+        .collect()
 }
 
 /// Pairs the working tree's deleted tracked files with its new ones (what

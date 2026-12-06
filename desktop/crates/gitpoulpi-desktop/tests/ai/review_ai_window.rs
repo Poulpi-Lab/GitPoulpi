@@ -475,3 +475,48 @@ fn the_run_choice_is_a_dropdown_and_browse_is_beside_the_extra_file(
         "Browse is on a field's row: {browse:?} vs {submit:?}"
     );
 }
+
+/// The Review options carry the terminal UI's key line (`Tab next · Enter run · Ctrl+B browse`, no "clear
+/// field") and its lit Run: the fill under the Run button is the accent, the line is drawn on the form.
+///
+/// Falsified: without `set_hints` the line is the generic `... Esc cancel` one; without `set_submit_lit`
+/// the fill under Run is not the accent.
+#[gpui_kit::test]
+fn the_review_options_show_the_terminals_key_line_and_a_lit_run(cx: &mut gpui_kit::TestAppContext) {
+    use crate::gesture_common::{bounds, drawn, fills, within};
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    ai_config(true, false);
+    let host = Host::new();
+    let repo = repo();
+    let runs = Arc::new(AtomicUsize::new(0));
+    let (window, _ws) = start(cx, &host, &repo, &runs);
+    key(cx, window, "s");
+    let form = hosting::form(cx);
+    let line = form.read_with(cx, |f, _| f.hint_line());
+    let want = format!(
+        "Tab next \u{00b7} Enter {} \u{00b7} Ctrl+B browse",
+        gitpoulpi_i18n::msg::review_options::HINT_RUN.get()
+    );
+    assert_eq!(line, want);
+    assert!(drawn(cx, window, "form-hints"), "the key line is drawn");
+    // Past the dialog's fade-in, so its own fills are painted.
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(600));
+    let run = bounds(cx, window, "form-submit");
+    let accent = cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().accent);
+    let last = fills(cx, window)
+        .into_iter()
+        // The button's own fill (the dialog's scrim covers the whole window).
+        .filter(|p| within(&p.bounds, &run))
+        .filter(|p| p.bounds.contains(&run.center()))
+        .max_by_key(|p| p.index)
+        .unwrap_or_else(|| {
+            let all: Vec<_> = fills(cx, window)
+                .into_iter()
+                .filter(|p| p.bounds.contains(&run.center()))
+                .collect();
+            panic!("no fill under Run {run:?}: {all:?}")
+        });
+    assert_eq!(last.color, accent, "Run is lit: {last:?}");
+}

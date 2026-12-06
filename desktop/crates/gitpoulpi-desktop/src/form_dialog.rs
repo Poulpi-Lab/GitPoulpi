@@ -432,6 +432,9 @@ pub struct FormView {
     /// The footer keys get their own line under the buttons (the terminal UI's dialogs that carry a long
     /// key line), instead of sharing the buttons' row.
     hints_below: bool,
+    /// The submit button is lit (filled with the accent), the terminal UI's `ButtonState::Primary` of the
+    /// dialogs that draw their confirming button that way ("✦ Review options"' Run).
+    submit_lit: bool,
     _subs: Vec<Subscription>,
 }
 
@@ -693,6 +696,7 @@ impl FormView {
             inline_close: None,
             submit_first: false,
             hints_below: false,
+            submit_lit: false,
             _subs: subs,
         }
     }
@@ -719,6 +723,17 @@ impl FormView {
     pub fn set_hints_below(&mut self, cx: &mut Context<Self>) {
         self.hints_below = true;
         cx.notify();
+    }
+
+    /// Draws the submit button lit, on the accent.
+    pub fn set_submit_lit(&mut self, cx: &mut Context<Self>) {
+        self.submit_lit = true;
+        cx.notify();
+    }
+
+    /// Whether the submit button is drawn lit (tests).
+    pub fn submit_lit(&self) -> bool {
+        self.submit_lit
     }
 
     /// Draws the submit button before Cancel.
@@ -1697,7 +1712,7 @@ impl Render for FormView {
                         );
                     }
                 }
-                Field::Combo { label, .. } => {
+                Field::Combo { label, custom, .. } => {
                     let Slot::Line(input) = &self.inputs[ix] else {
                         continue;
                     };
@@ -1760,7 +1775,9 @@ impl Render for FormView {
                                             .flex_1()
                                             .min_w_0()
                                             .key_context("GpCombo")
-                                            .child(Input::new(input).cleanable(true).suffix({
+                                            // A pick-only combo has nothing to clear, as the terminal
+                                            // UI's: the cross is for one that takes typed text.
+                                            .child(Input::new(input).cleanable(*custom).suffix({
                                                 // The terminal UI's `▾`: a click opens the list.
                                                 let me = me.clone();
                                                 div()
@@ -1866,7 +1883,7 @@ impl Render for FormView {
             }
         }
         let button = |id: &'static str, label: String, primary: bool| {
-            styled_button(id, label, primary, false, &skin)
+            styled_button(id, label, primary, false, false, &skin)
         };
         let (me_ok, me_cancel) = (me.clone(), me.clone());
         let live = self.live;
@@ -2127,11 +2144,13 @@ impl Render for FormView {
                                 let _ = me_cancel
                                     .update(cx, |this, cx| this.request_cancel(window, cx));
                             });
+                        let lit = self.submit_lit && !submit_off;
                         let submit = styled_button(
                             "form-submit",
                             self.spec.submit.clone(),
                             !submit_off,
                             submit_off,
+                            lit,
                             &skin,
                         )
                         .on_click(move |_, window, cx| {
@@ -2159,15 +2178,16 @@ impl Render for FormView {
 }
 
 /// A button of the form's bottom row; `off`: greyed, the pointer stays an arrow (the click is refused by
-/// the form itself).
+/// the form itself); `lit`: filled with the accent.
 fn styled_button(
     id: &'static str,
     label: String,
     primary: bool,
     off: bool,
+    lit: bool,
     skin: &Skin,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
-    let hover = skin.hover;
+    let hover = if lit { skin.accent } else { skin.hover };
     div()
         .id(id)
         .debug_selector(move || id.to_string())
@@ -2179,7 +2199,14 @@ fn styled_button(
         .border_1()
         .border_color(if primary { skin.accent } else { skin.border })
         .text_sm()
-        .text_color(if off { skin.muted } else { skin.text })
+        .text_color(if off {
+            skin.muted
+        } else if lit {
+            skin.on_accent
+        } else {
+            skin.text
+        })
+        .when(lit, |d| d.bg(skin.accent))
         .when(!off, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
         .child(label)
         .nav_spot()

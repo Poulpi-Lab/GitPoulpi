@@ -406,6 +406,16 @@ pub struct FormView {
     buttons: Vec<(String, ExtraRun)>,
     /// Choosers under the fields (the pickers of assignees, labels, milestone): a row of small buttons.
     chips: Vec<(String, ExtraRun)>,
+    /// The chips stand right before this field instead of under the fields (the pull request form's
+    /// draft box).
+    chips_before: Option<usize>,
+    /// Fields drawn side by side, (left, right, arrow between): the pull request form's From and To.
+    pairs: Vec<(usize, usize, bool)>,
+    /// A row of tabs on top, the current one in the accent and underlined; the choice field it stands
+    /// for, if any, is hidden and follows a click (the terminal UI's provider tabs).
+    tab_row: Option<(Vec<String>, Option<usize>)>,
+    /// The combo boxes never show a cross to clear them.
+    no_clear: bool,
     /// The footer keys (`key`, what it does), left of the buttons: read again at each paint, so they follow
     /// a language switch while the form is open.
     hints: Rc<dyn Fn() -> Vec<(String, String)>>,
@@ -723,6 +733,10 @@ impl FormView {
             extra: None,
             buttons: Vec::new(),
             chips: Vec::new(),
+            chips_before: None,
+            pairs: Vec::new(),
+            tab_row: None,
+            no_clear: false,
             tool_tips: Vec::new(),
             hints: Rc::new(Vec::new),
             body: None,
@@ -1243,6 +1257,49 @@ impl FormView {
             chip.0 = label;
             cx.notify();
         }
+    }
+
+    /// Puts the chips right before field `ix`.
+    pub fn set_chips_before(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.chips_before = Some(ix);
+        cx.notify();
+    }
+
+    /// Draws field `left` and field `right` side by side (their labels above them), with an arrow between
+    /// when `arrow`; the pair takes the place of `right`.
+    pub fn add_pair(&mut self, left: usize, right: usize, arrow: bool, cx: &mut Context<Self>) {
+        self.pairs.push((left, right, arrow));
+        cx.notify();
+    }
+
+    /// A row of `tabs` on top; `choice`, a choice field, is hidden and set by a click on a tab.
+    pub fn set_tab_row(
+        &mut self,
+        tabs: Vec<String>,
+        choice: Option<usize>,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(ix) = choice {
+            if !self.hidden.contains(&ix) {
+                self.hidden.push(ix);
+            }
+        }
+        self.tab_row = Some((tabs, choice));
+        cx.notify();
+    }
+
+    /// The combo boxes keep no cross to clear them.
+    pub fn set_no_clear(&mut self, cx: &mut Context<Self>) {
+        self.no_clear = true;
+        cx.notify();
+    }
+
+    /// Multi-line field `ix` shows `rows` rows at least.
+    pub fn set_area_rows(&mut self, ix: usize, rows: usize, cx: &mut Context<Self>) {
+        if let Some(Slot::Area(area)) = self.inputs.get(ix) {
+            area.update(cx, |s, cx| s.set_auto_grow(rows, rows.max(8), cx));
+        }
+        cx.notify();
     }
 
     /// The labels of the chips under the fields (tests).
@@ -1892,6 +1949,36 @@ impl FormView {
     }
 }
 
+impl FormView {
+    /// The row of chips (the pickers of assignees, labels, milestone).
+    fn chips_row(&self, skin: &Skin) -> gpui_kit::AnyElement {
+        h_flex()
+            .gap_2()
+            .flex_wrap()
+            .children(self.chips.iter().enumerate().map(|(n, (label, run))| {
+                let run = run.clone();
+                div()
+                    .id(("form-chip", n))
+                    .debug_selector(move || format!("form-chip-{n}"))
+                    .px_2()
+                    .h(zpx(24.0))
+                    .flex()
+                    .items_center()
+                    .rounded(zpx(3.0))
+                    .border_1()
+                    .border_color(skin.border)
+                    .text_xs()
+                    .text_color(skin.text)
+                    .cursor_pointer()
+                    .hover(|d| d.bg(skin.hover))
+                    .child(label.clone())
+                    .on_click(move |_, window, cx| run(window, cx))
+                    .nav_spot()
+            }))
+            .into_any_element()
+    }
+}
+
 impl Render for FormView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
@@ -1959,6 +2046,57 @@ impl Render for FormView {
                     .nav_spot()
             }
         };
+        // The terminal UI's provider tabs: the current one in the accent, bold and underlined, the
+        // provider's own form at the right end, a rule under the row.
+        if let Some((tabs, choice)) = &self.tab_row {
+            let current = choice.map_or(0, |ix| self.choices.get(ix).copied().unwrap_or(0));
+            let choice = *choice;
+            body = body.child(
+                v_flex()
+                    .child(
+                        h_flex()
+                            .items_end()
+                            .gap_1()
+                            .children(tabs.iter().enumerate().map(|(i, tab)| {
+                                let on = i == current;
+                                let me = me.clone();
+                                div()
+                                    .id(("form-tab-row", i))
+                                    .debug_selector(move || format!("form-tab-row-{i}"))
+                                    .px_1()
+                                    .pb(zpx(2.0))
+                                    .text_sm()
+                                    .cursor_pointer()
+                                    .border_b_2()
+                                    .border_color(if on {
+                                        skin.accent
+                                    } else {
+                                        gpui_kit::transparent_black()
+                                    })
+                                    .when(on, |d| {
+                                        d.text_color(skin.accent)
+                                            .font_weight(gpui_kit::FontWeight::BOLD)
+                                    })
+                                    .when(!on, |d| {
+                                        d.text_color(skin.text).hover(|d| d.bg(skin.hover))
+                                    })
+                                    .child(SharedString::from(tab.clone()))
+                                    .on_click(move |_, window, cx| {
+                                        if let Some(ix) = choice {
+                                            let _ = me.update(cx, |this, cx| {
+                                                this.set_choice(ix, i, cx);
+                                                this.edited(ix, window, cx);
+                                            });
+                                        }
+                                    })
+                            }))
+                            .child(div().flex_1())
+                            .when(web_label.is_some(), |d| d.child(web_button())),
+                    )
+                    .child(div().h(zpx(1.0)).bg(skin.hover)),
+            );
+        }
+        let mut pending: Vec<(usize, gpui_kit::AnyElement)> = Vec::new();
         for (ix, field) in self.spec.fields.iter().enumerate() {
             if self.hidden.contains(&ix) {
                 continue;
@@ -1970,6 +2108,14 @@ impl Render for FormView {
             {
                 continue;
             }
+            if matches!(field, Field::Combo { .. }) && !matches!(self.inputs[ix], Slot::Line(_)) {
+                continue;
+            }
+            if self.chips_before == Some(ix) && !self.chips.is_empty() {
+                body = body.child(self.chips_row(&skin));
+            }
+            // Each field is drawn on its own first, so that a pair can put two of them side by side.
+            let outer = std::mem::replace(&mut body, v_flex().gap_2());
             match field {
                 // The description of the New issue / Create pull request forms: the Markdown editor.
                 Field::Area { label, .. } if self.is_markdown(ix) => {
@@ -2105,26 +2251,30 @@ impl Render for FormView {
                                         .key_context("GpCombo")
                                         // Only a typed value has a cross to clear, as the terminal
                                         // UI's: a picked choice has nothing to clear.
-                                        .child(Input::new(input).cleanable(typed).suffix({
-                                            // The terminal UI's `▾`: a click opens the list.
-                                            let me = me.clone();
-                                            div()
-                                                .id(("form-combo-arrow", ix))
-                                                .debug_selector(move || {
-                                                    format!("form-combo-arrow-{ix}")
-                                                })
-                                                .px_1()
-                                                .text_color(skin.muted)
-                                                .cursor_pointer()
-                                                .child("\u{25BE}")
-                                                .on_click(move |_, window, cx| {
-                                                    cx.stop_propagation();
-                                                    let _ = me.update(cx, |this, cx| {
-                                                        this.focus_field(ix, window, cx);
-                                                        this.open_combo(ix, cx);
-                                                    });
-                                                })
-                                        }))
+                                        .child(
+                                            Input::new(input)
+                                                .cleanable(typed && !self.no_clear)
+                                                .suffix({
+                                                    // The terminal UI's `▾`: a click opens the list.
+                                                    let me = me.clone();
+                                                    div()
+                                                        .id(("form-combo-arrow", ix))
+                                                        .debug_selector(move || {
+                                                            format!("form-combo-arrow-{ix}")
+                                                        })
+                                                        .px_1()
+                                                        .text_color(skin.muted)
+                                                        .cursor_pointer()
+                                                        .child("\u{25BE}")
+                                                        .on_click(move |_, window, cx| {
+                                                            cx.stop_propagation();
+                                                            let _ = me.update(cx, |this, cx| {
+                                                                this.focus_field(ix, window, cx);
+                                                                this.open_combo(ix, cx);
+                                                            });
+                                                        })
+                                                }),
+                                        )
                                         .nav_spot(),
                                 )
                                 .children(self.beside_row(ix, &skin, &me)),
@@ -2234,6 +2384,42 @@ impl Render for FormView {
                     }
                 }
             }
+            let drawn = std::mem::replace(&mut body, outer).into_any_element();
+            if self.pairs.iter().any(|(left, _, _)| *left == ix) {
+                pending.push((ix, drawn));
+            } else if let Some(&(left, _, arrow)) = self.pairs.iter().find(|(_, r, _)| *r == ix) {
+                let left_el = pending
+                    .iter()
+                    .position(|(at, _)| *at == left)
+                    .map(|at| pending.remove(at).1);
+                body = body.child(
+                    h_flex()
+                        .id(("form-pair", ix))
+                        .debug_selector(move || format!("form-pair-{ix}"))
+                        .items_end()
+                        .children(left_el.map(|el| div().flex_1().min_w_0().child(el)))
+                        .child(
+                            div()
+                                .w(zpx(28.0))
+                                .flex_none()
+                                .h(zpx(28.0))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .text_color(skin.text)
+                                .when(arrow, |d| {
+                                    d.debug_selector(move || format!("form-pair-arrow-{ix}"))
+                                        .child("\u{2192}")
+                                }),
+                        )
+                        .child(div().flex_1().min_w_0().child(drawn)),
+                );
+            } else {
+                body = body.child(drawn);
+            }
+        }
+        for (_, el) in pending {
+            body = body.child(el);
         }
         let button = |id: &'static str, label: String, primary: bool| {
             styled_button(id, label, primary, false, false, &skin)
@@ -2388,37 +2574,14 @@ impl Render for FormView {
                             .text_sm()
                             .child(SharedString::from(l.clone())),
                     )
-                    .when(n == 0 && web_label.is_some() && !web_in_tabs, |d| {
-                        d.child(web_button())
-                    })
+                    .when(
+                        n == 0 && web_label.is_some() && !web_in_tabs && self.tab_row.is_none(),
+                        |d| d.child(web_button()),
+                    )
             }))
             .child(body)
-            .when(!self.chips.is_empty(), |d| {
-                d.child(
-                    h_flex()
-                        .gap_2()
-                        .flex_wrap()
-                        .children(self.chips.iter().enumerate().map(|(n, (label, run))| {
-                            let run = run.clone();
-                            div()
-                                .id(("form-chip", n))
-                                .debug_selector(move || format!("form-chip-{n}"))
-                                .px_2()
-                                .h(zpx(24.0))
-                                .flex()
-                                .items_center()
-                                .rounded(zpx(3.0))
-                                .border_1()
-                                .border_color(skin.border)
-                                .text_xs()
-                                .text_color(skin.text)
-                                .cursor_pointer()
-                                .hover(|d| d.bg(skin.hover))
-                                .child(label.clone())
-                                .on_click(move |_, window, cx| run(window, cx))
-                                .nav_spot()
-                        })),
-                )
+            .when(!self.chips.is_empty() && self.chips_before.is_none(), |d| {
+                d.child(self.chips_row(&skin))
             })
             .children(self.body.clone())
             .children(self.write_panel_element())

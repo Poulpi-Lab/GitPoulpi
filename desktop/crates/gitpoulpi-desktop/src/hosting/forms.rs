@@ -641,10 +641,8 @@ pub fn pull_spec(seed: &PullSeed) -> FormSpec {
     ]);
     FormSpec {
         title: msg::pull_request::TITLE.get().to_string(),
-        intro: vec![format!(
-            "{}  {} \u{2192} {}",
-            seed.project, seed.source_branch, seed.target
-        )],
+        // No line above the tabs: the From and To fields say it (the terminal UI's form).
+        intro: Vec::new(),
         fields,
         submit: msg::pull_request::TITLE.get().to_string(),
         cancel: msg::pull_request::CANCEL.get().to_string(),

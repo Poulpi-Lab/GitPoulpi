@@ -318,6 +318,25 @@ pub fn open_pull_form(
     form.update(cx, |f, cx| {
         f.set_submit_lit(cx);
         f.set_markdown(layout.body, PULL_FORM_WIDTH, cx);
+        // The terminal UI's layout: the provider tabs on top (one tab for one provider), From and To side
+        // by side with an arrow between the repositories, each branch under its repository, no cross on
+        // the lists, a description eight rows tall, the pickers right before the draft box.
+        let tabs = seed
+            .tabs
+            .iter()
+            .map(|t| t.label.clone())
+            .collect::<Vec<_>>();
+        let tabs = if tabs.is_empty() {
+            vec![gitpoulpi_link::hosting_rows::provider_name(seed.integration.kind).to_string()]
+        } else {
+            tabs
+        };
+        f.set_tab_row(tabs, layout.tab, cx);
+        f.add_pair(layout.from_repo, layout.to_repo, true, cx);
+        f.add_pair(layout.from_branch, layout.to_branch, false, cx);
+        f.set_no_clear(cx);
+        f.set_area_rows(layout.body, 8, cx);
+        f.set_chips_before(layout.draft, cx);
     });
     forms::add_web_tool(
         &form,

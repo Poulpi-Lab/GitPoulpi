@@ -47,25 +47,30 @@ impl MetaSel {
         }
     }
 
-    /// The line a form shows under its description: `Assignees: kai, lou  Labels: bug`.
-    pub fn summary(&self) -> Option<String> {
-        let parts: Vec<String> = MetaField::ALL
-            .into_iter()
-            .filter_map(|f| {
-                let shown = match f {
-                    MetaField::Milestone => self.milestone.as_ref().map(|m| m.title.clone())?,
-                    _ => {
-                        let l = self.values(f);
-                        if l.is_empty() {
-                            return None;
-                        }
-                        l.join(", ")
-                    }
-                };
-                Some(format!("{}: {shown}", f.title()))
-            })
-            .collect();
-        (!parts.is_empty()).then(|| parts.join("   "))
+    /// What a form's chip for `field` says, the terminal UI's `Assignees: none` / `Labels: bug +1`.
+    pub fn chip_label(&self, field: MetaField) -> String {
+        use gitpoulpi_i18n::msg::meta_picker as m;
+        let name = match field {
+            MetaField::Assignees => m::CHIP_ASSIGNEES.get(),
+            MetaField::Reviewers => m::CHIP_REVIEWERS.get(),
+            MetaField::Labels => m::CHIP_LABELS.get(),
+            MetaField::Milestone => m::CHIP_MILESTONE.get(),
+        };
+        let shown = match field {
+            MetaField::Milestone => self.milestone.as_ref().map(|m| m.title.clone()),
+            _ => {
+                let list = self.values(field);
+                match list.as_slice() {
+                    [] => None,
+                    [only] => Some(only.clone()),
+                    [first, rest @ ..] => Some(format!("{first} +{}", rest.len())),
+                }
+            }
+        };
+        format!(
+            "{name}: {}",
+            shown.unwrap_or_else(|| m::NONE.get().to_string())
+        )
     }
 }
 

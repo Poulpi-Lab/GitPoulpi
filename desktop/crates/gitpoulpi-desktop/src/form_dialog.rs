@@ -1051,6 +1051,14 @@ impl FormView {
         cx.notify();
     }
 
+    /// Replaces the label of chip `ix` (a picker's choice shown in its chip).
+    pub fn set_chip_label(&mut self, ix: usize, label: String, cx: &mut Context<Self>) {
+        if let Some(chip) = self.chips.get_mut(ix) {
+            chip.0 = label;
+            cx.notify();
+        }
+    }
+
     /// The labels of the chips under the fields (tests).
     pub fn chip_labels(&self) -> Vec<String> {
         self.chips.iter().map(|(l, _)| l.clone()).collect()

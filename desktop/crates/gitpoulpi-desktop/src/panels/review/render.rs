@@ -429,7 +429,7 @@ impl ReviewView {
             .into_any_element()
     }
 
-    fn files_page(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+    fn files_page(&self, skin: &Skin, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let empty = self.files.is_empty();
         let notes = self.notes(cx);
         self.sync_inline(&notes, cx);
@@ -446,12 +446,12 @@ impl ReviewView {
                     .child(msg::NO_FILES.get())
                     .into_any_element()
             } else {
-                self.code_frame(skin, cx)
+                self.code_frame(skin, window, cx)
             }))
             .into_any_element()
     }
 
-    fn body(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+    fn body(&self, skin: &Skin, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         match &self.phase {
             Phase::Loading => div()
                 .p(zpx(12.0))
@@ -476,7 +476,7 @@ impl ReviewView {
                 )
                 .into_any_element(),
             Phase::Ready => match self.tab {
-                Tab::Files => self.files_page(skin, cx),
+                Tab::Files => self.files_page(skin, window, cx),
                 Tab::Commits => self.commits_page(skin, cx),
                 _ => self.overview_page(skin, cx),
             },
@@ -517,7 +517,8 @@ impl Render for ReviewView {
         let focused = self.focus.contains_focused(window, cx);
         let bar = self.bar(&skin, cx);
         let header = self.header(&skin, cx);
-        let body = self.body(&skin, cx);
+        let body = self.body(&skin, window, cx);
+        let bar_more = self.bar_more_overlay(window, cx);
         let finish = self.compose_overlay(&skin, window, cx);
         v_flex()
             .relative()
@@ -665,6 +666,7 @@ impl Render for ReviewView {
             .child(self.message_row(&skin))
             .child(self.footer(&skin))
             .children(finish)
+            .children(bar_more)
     }
 }
 

@@ -243,3 +243,56 @@ fn the_lit_page_keeps_the_accent_under_the_pointer(cx: &mut gpui_kit::TestAppCon
         .expect("a fill under the lit tab");
     assert_eq!(last.color, accent, "{last:?}");
 }
+
+/// A window too narrow for the whole diff bar puts the least important buttons behind a `⋯` (Encoding, Map
+/// and WS first, the hunk arrows last, the terminal UI's priorities); a click on the `⋯` lists them in bar
+/// order and a row runs what the button's own click runs. Falsified: without the fit the `⋯` is never
+/// drawn.
+#[gpui_kit::test]
+fn a_narrow_diff_bar_puts_buttons_behind_the_more_button(cx: &mut gpui_kit::TestAppContext) {
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open_review(cx, &host, &repo);
+    g::settle(cx, window);
+    assert!(!g::drawn(cx, window, "rv-bar-more"), "wide: no `⋯`");
+    {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(640.0), gpui_kit::px(900.0)));
+    }
+    g::settle(cx, window);
+    g::settle(cx, window);
+    assert!(g::drawn(cx, window, "rv-bar-more"), "the `⋯` button");
+    assert!(g::drawn(cx, window, "rv-bar-prev-hunk"));
+    assert!(g::drawn(cx, window, "rv-bar-next-hunk"));
+    assert!(!g::drawn(cx, window, "rv-bar-encoding"));
+    let at = g::centre(cx, window, "rv-bar-more");
+    g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    g::settle(cx, window);
+    let v = view(cx, &ws);
+    let rows = v
+        .read_with(cx, |v, cx| v.bar_more_labels(cx))
+        .expect("the list opens");
+    assert_eq!(
+        rows.last().map(String::as_str),
+        Some("Auto \u{25BE}"),
+        "in bar order: {rows:?}"
+    );
+    assert!(g::drawn(cx, window, "rv-bar-more-list"));
+    // A row runs the button: the WS row shows the whitespace.
+    let ix = rows
+        .iter()
+        .position(|r| r.contains("WS"))
+        .unwrap_or_else(|| panic!("WS is hidden: {rows:?}"));
+    let ws_on = |cx: &mut gpui_kit::TestAppContext| {
+        v.read_with(cx, |v, cx| v.diff().read(cx).shows_whitespace())
+    };
+    let before = ws_on(cx);
+    let at = g::centre(cx, window, &format!("rv-bar-more-row-{ix}"));
+    g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    g::settle(cx, window);
+    assert_ne!(ws_on(cx), before, "the hidden WS toggle ran");
+    assert!(
+        v.read_with(cx, |v, cx| v.bar_more_labels(cx)).is_none(),
+        "the list closed"
+    );
+}

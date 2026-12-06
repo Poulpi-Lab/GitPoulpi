@@ -260,6 +260,11 @@ pub struct ReviewView {
     goto: Option<gitpoulpi_app::palette::vocab::item::CodeRef>,
     /// Threads folded to their first line, by id.
     folded: HashSet<String>,
+    /// The Files page's diff bar: the width it was last painted at, where its `⋯` was, and the list of the
+    /// buttons it had no room for while it is open (the terminal UI's `BarMenu::overflow`).
+    bar_width: std::rc::Rc<std::cell::Cell<f32>>,
+    bar_more_at: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    bar_more: Option<crate::combo_popup::Open<()>>,
     load_rx: Option<mpsc::Receiver<Result<Loaded, String>>>,
     call_rx: Option<mpsc::Receiver<Result<Done, String>>>,
     calling: bool,
@@ -434,6 +439,9 @@ impl ReviewView {
             shown: 0,
             goto: None,
             folded: HashSet::new(),
+            bar_width: Default::default(),
+            bar_more_at: std::rc::Rc::new(std::cell::Cell::new(gpui_kit::Bounds::default())),
+            bar_more: None,
             load_rx: None,
             call_rx: None,
             calling: false,

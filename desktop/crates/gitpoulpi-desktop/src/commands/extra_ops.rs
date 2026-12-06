@@ -77,6 +77,12 @@ pub fn run(op: ExtraOp, window: &mut Window, cx: &mut App) {
 #[cfg(feature = "ai")]
 fn composer_move(window: &mut Window, cx: &mut App) {
     match crate::ai::compose::current(cx) {
+        // The palette row wants a selected file, as the terminal UI's (`compose_file`); the key `m` also
+        // takes a selected proposal's first file.
+        Some(view) if !view.read(cx).file_selected() => status::set(
+            cx,
+            gitpoulpi_i18n::msg::palette::WHY_SELECT_A_FILE_IN_THE_REVIEW_FIRST.get(),
+        ),
         Some(view) => {
             view.update(cx, |v, cx| v.start_move(window, cx));
         }

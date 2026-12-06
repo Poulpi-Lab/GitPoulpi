@@ -218,9 +218,10 @@ fn the_composer_opens_its_proposals_as_composer_files_says(cx: &mut TestAppConte
         .update_window(window, |_, w, cx| {
             compose::open(plan(), w, cx, |_, _, _| {})
         })
+        .unwrap()
         .unwrap();
     settle(cx, window);
-    assert!(drawn(cx, window, "compose-files-0") && drawn(cx, window, "compose-files-1"));
+    assert!(drawn(cx, window, "compose-file-0-0") && drawn(cx, window, "compose-file-1-0"));
     cx.update_window(window, |_, w, cx| view.update(cx, |v, cx| v.cancel(w, cx)))
         .unwrap();
     settle(cx, window);
@@ -230,18 +231,19 @@ fn the_composer_opens_its_proposals_as_composer_files_says(cx: &mut TestAppConte
         .update_window(window, |_, w, cx| {
             compose::open(plan(), w, cx, |_, _, _| {})
         })
+        .unwrap()
         .unwrap();
     settle(cx, window);
     assert!(
-        !drawn(cx, window, "compose-files-0"),
+        !drawn(cx, window, "compose-file-0-0"),
         "folded to its commit row"
     );
-    assert!(!drawn(cx, window, "compose-files-1"));
+    assert!(!drawn(cx, window, "compose-file-1-0"));
     click(cx, window, "compose-fold-0");
-    assert!(drawn(cx, window, "compose-files-0"), "the arrow opens it");
+    assert!(drawn(cx, window, "compose-file-0-0"), "the arrow opens it");
     assert!(view.read_with(cx, |v, _| v.expanded(0) && !v.expanded(1)));
     click(cx, window, "compose-fold-0");
-    assert!(!drawn(cx, window, "compose-files-0"), "and folds it again");
+    assert!(!drawn(cx, window, "compose-file-0-0"), "and folds it again");
     cx.update_window(window, |_, w, cx| view.update(cx, |v, cx| v.cancel(w, cx)))
         .unwrap();
     settle(cx, window);

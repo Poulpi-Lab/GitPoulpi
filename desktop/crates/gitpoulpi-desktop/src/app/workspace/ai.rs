@@ -394,9 +394,11 @@ impl Workspace {
             }
             (_, AiAnswer::Plan(plan)) => {
                 let this = cx.entity().downgrade();
-                ai::compose::open(plan, window, cx, move |commits, _, cx| {
-                    let _ = this.update(cx, |ws, cx| ws.create_composed(commits, cx));
-                });
+                let view =
+                    ai::compose::build(plan, self.backend.clone(), cx, move |commits, _, cx| {
+                        let _ = this.update(cx, |ws, cx| ws.create_composed(commits, cx));
+                    });
+                self.show_compose(view, window, cx);
                 self.say(w::AI_PROPOSED_PLAN.get(), cx);
             }
             (AiRequest::ResolveConflict { path, conflict, .. }, AiAnswer::Resolution(lines)) => {

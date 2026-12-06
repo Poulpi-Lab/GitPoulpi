@@ -61,6 +61,7 @@ fn composer_move_file_lists_the_other_commits_and_a_new_one_and_the_key_m_opens_
     ];
     let view = cx
         .update_window(window, |_, w, cx| compose::open(plan, w, cx, |_, _, _| {}))
+        .unwrap()
         .unwrap();
     cx.run_until_parked();
     let state = |cx: &mut TestAppContext| {
@@ -71,10 +72,13 @@ fn composer_move_file_lists_the_other_commits_and_a_new_one_and_the_key_m_opens_
     assert!(s.compose_open && !s.compose_file, "no file is selected yet");
     let ctx = s.palette_context();
     assert!(ctx.compose_open && !ctx.compose_file);
-    // Without a selected file the review says so and opens no list.
+    // Without a selected file the row says so and opens no list.
     run(cx, window, "palette.composer_move_file");
     assert!(!dialogs_open(cx));
-    assert!(view.read_with(cx, |v, _| v.error().is_some()));
+    assert_eq!(
+        notice(cx, &ws),
+        gitpoulpi_i18n::msg::palette::WHY_SELECT_A_FILE_IN_THE_REVIEW_FIRST.get()
+    );
     // A click on a file selects it: the row is available and lists the other commit and a new one.
     cx.update_window(window, |_, w, cx| {
         view.update(cx, |v, cx| v.select_file(0, 0, w, cx))
@@ -90,9 +94,9 @@ fn composer_move_file_lists_the_other_commits_and_a_new_one_and_the_key_m_opens_
         ]
     );
     answer(cx, window, 0);
-    let plan = view.read_with(cx, |v, cx| v.plan(cx));
-    assert_eq!(plan.items[0].files, ["b.txt"]);
-    assert_eq!(plan.items[1].files, ["c.txt", "a.txt"]);
+    let plan = view.read_with(cx, |v, _| v.plan().clone());
+    assert_eq!(plan.commits[0].files, ["b.txt"]);
+    assert_eq!(plan.commits[1].files, ["c.txt", "a.txt"]);
     assert_eq!(view.read_with(cx, |v, _| v.selected()), Some((1, 1)));
     // The key m, with the review holding the keyboard, opens the list again; "a new commit" splits it out.
     press(cx, window, "m");
@@ -105,12 +109,12 @@ fn composer_move_file_lists_the_other_commits_and_a_new_one_and_the_key_m_opens_
     );
     answer(cx, window, 1);
     cx.run_until_parked();
-    let plan = view.read_with(cx, |v, cx| v.plan(cx));
-    assert_eq!(plan.items.len(), 3);
-    assert_eq!(plan.items[1].files, ["c.txt"]);
-    assert_eq!(plan.items[2].files, ["a.txt"]);
+    let plan = view.read_with(cx, |v, _| v.plan().clone());
+    assert_eq!(plan.commits.len(), 3);
+    assert_eq!(plan.commits[1].files, ["c.txt"]);
+    assert_eq!(plan.commits[2].files, ["a.txt"]);
     assert_eq!(
-        plan.items
+        plan.commits
             .iter()
             .map(|i| i.message.clone())
             .collect::<Vec<_>>(),

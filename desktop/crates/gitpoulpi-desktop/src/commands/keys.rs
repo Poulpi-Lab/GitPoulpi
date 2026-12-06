@@ -463,6 +463,21 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         }
         return;
     }
+    #[cfg(feature = "ai")]
+    if event
+        .context_stack
+        .iter()
+        .any(|c| c.contains(crate::ai::compose::CONTEXT))
+    {
+        // The commit composer's review owns its keys (and swallows the other plain ones); a command chord it
+        // does not use (Ctrl+P ...) goes on to the window.
+        if let Some(chord) = chord_of(&event.keystroke) {
+            if crate::ai::compose::on_keystroke(chord, window, cx) {
+                cx.stop_propagation();
+                return;
+            }
+        }
+    }
     // Escape in a form's "Write with AI" panel belongs to the panel, not to the dialog around it.
     if event.keystroke.key == "escape"
         && !event.keystroke.modifiers.modified()

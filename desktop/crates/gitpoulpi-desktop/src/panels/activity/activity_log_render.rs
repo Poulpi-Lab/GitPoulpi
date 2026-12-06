@@ -744,7 +744,9 @@ impl Render for ActivityView {
                     .pt_2()
                     .pr(zpx(40.0))
                     .text_sm()
-                    .text_color(skin.muted)
+                    // The terminal UI's dialog title (`dialog_kit::panel`): the text colour, bold.
+                    .font_weight(gpui_kit::FontWeight::BOLD)
+                    .text_color(skin.text)
                     .child(m::TITLE.get()),
             )
             .child(h_flex().px_2().child(tabs))

@@ -139,7 +139,7 @@ impl RightPanel {
                         });
                     }),
                 )
-                .when(bold, |d| d.font_weight(FontWeight::SEMIBOLD))
+                .when(bold, |d| d.font_weight(FontWeight::BOLD))
                 .child({
                     // A message with a reference that resolves is marked up (the token is a link); any
                     // other stays in its verbatim block. The marked-up text reads in the same size and

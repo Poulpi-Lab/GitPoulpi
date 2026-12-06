@@ -637,7 +637,7 @@ impl Render for SafetyView {
                     .px_3()
                     .pt_2()
                     .pr(zpx(40.0))
-                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .font_weight(gpui_kit::FontWeight::BOLD)
                     .text_color(skin.text)
                     .child(self.title()),
             )

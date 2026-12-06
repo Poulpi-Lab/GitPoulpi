@@ -679,7 +679,7 @@ impl RewriteView {
                             .text_sm()
                             .font_weight(gpui_kit::FontWeight::BOLD)
                             .text_color(skin.accent)
-                            .child(t::done_summary(outcome.commits_changed)),
+                            .child(self.result_headline(outcome.commits_changed)),
                     )
                     .child(
                         v_flex()
@@ -820,6 +820,9 @@ impl RewriteView {
                     t::sum_refs(u64::from(c.refs_moved), u64::from(c.tags_moved)),
                     text,
                 ));
+                for line in self.extract_summary() {
+                    lines.push(say(line, muted));
+                }
                 if c.blobs_changed > 0 {
                     lines.push(say(t::sum_blobs_changed(c.blobs_changed), text));
                 }

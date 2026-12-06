@@ -346,6 +346,7 @@ impl Workspace {
             |this, _, ev: &RewriteEvent, window, cx| match ev {
                 RewriteEvent::Close => this.close_history(window, cx),
                 RewriteEvent::Say(text) => this.say(text.clone(), cx),
+                RewriteEvent::OpenRepo(path) => this.open_repo(path, cx),
             },
         ));
         self.hist.split = None;

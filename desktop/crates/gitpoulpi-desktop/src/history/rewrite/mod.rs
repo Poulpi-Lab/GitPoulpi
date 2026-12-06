@@ -15,7 +15,7 @@
 //! `script_ai.rs`.
 //!
 //! The purge screen is `purge.rs`, the host's branch-protection how-to `howto.rs`, the Commits tab's blob diff
-//! drill-in `drill.rs`.
+//! drill-in `drill.rs`, extracting a folder into a new repository (its question and folder) `paths.rs`.
 //!
 //! What stayed in the terminal UI: the push screen and the script file load and save.
 
@@ -26,9 +26,10 @@ mod detail;
 pub mod drill;
 mod howto;
 mod menus;
+pub mod paths;
 mod preview_text;
 mod purge;
-mod question;
+pub mod question;
 mod render;
 mod render_analysis;
 pub mod scope;
@@ -88,6 +89,8 @@ const SAMPLE_MAX: usize = 20;
 pub enum RewriteEvent {
     Close,
     Say(String),
+    /// The repository an extraction made: it opens in a tab.
+    OpenRepo(std::path::PathBuf),
 }
 
 /// What the daemon is doing for this workbench.
@@ -234,6 +237,8 @@ pub struct RewriteView {
     purge: Option<PurgeScreen>,
     /// The blob diff drill-in of the Commits tab, when open.
     drill: Option<drill::Drill>,
+    /// The extract question's answer and where the new repository goes.
+    paths: paths::PathsState,
     /// The host's branch protection and its how-to.
     host: HostState,
     /// Follows the cursor of the list of an analysis tab.
@@ -319,6 +324,7 @@ impl RewriteView {
             script: Default::default(),
             purge: None,
             drill: None,
+            paths: paths::PathsState::default(),
             host: HostState::default(),
             list_scroll: gpui_kit::ScrollHandle::new(),
             pumping: false,
@@ -598,6 +604,11 @@ impl RewriteView {
             self.touch();
         }
         if self.script_ref().is_some() {
+            // Only text typed into the script is vouched for: a template a language choice put there is
+            // not (the terminal UI's `note_authored`, called by the editor's keys alone).
+            if id == Some(FieldId::ScriptText) {
+                self.note_authored();
+            }
             self.script_edited(cx);
         }
         // A choice may add or remove fields: the widgets follow; a text keeps its own.
@@ -782,6 +793,16 @@ impl RewriteView {
         }
         // What the host protects counts as protected names (only once it was asked).
         recipe.scope_options.host_protection = self.host().filter(|h| h.asked).cloned();
+        if let Some(mode) = self.paths.mode {
+            for rule in &mut recipe.rules {
+                if let RuleKind::MovePaths(
+                    gitpoulpi_core::domain::rewrite::PathMove::ExtractSubdir { mode: m, .. },
+                ) = &mut rule.kind
+                {
+                    m.get_or_insert(mode);
+                }
+            }
+        }
         recipe
     }
 
@@ -793,10 +814,11 @@ impl RewriteView {
         self.notice = None;
         match self.validation() {
             Validation::Invalid { text, .. } => return self.say(text, true, cx),
-            Validation::NeedsExtractMode => {
-                return self.say(msg::desktop::HISTORY_EXTRACT_NOT_HERE.get(), true, cx)
+            // How to extract is asked first (the terminal UI's `preview`).
+            Validation::NeedsExtractMode if self.paths.mode.is_none() => {
+                return self.open_question(question::Question::ExtractMode { cursor: 0 }, cx)
             }
-            Validation::Ok => {}
+            Validation::Ok | Validation::NeedsExtractMode => {}
         }
         if let Some(line) = self.missing_tool_for_run() {
             return self.say(line, true, cx);
@@ -871,6 +893,14 @@ impl RewriteView {
             {
                 self.secrets.stale = true;
                 self.say(crate::daemon::host::failure_text(error), true, cx);
+            }
+            Some(TypedError::RewriteRefused(RewriteRefusal::ExtractModeNeeded, _)) => {
+                self.open_question(question::Question::ExtractMode { cursor: 0 }, cx)
+            }
+            // A script nobody trusted yet: asked, then the preview runs again (the terminal UI's
+            // `classify_error`).
+            Some(TypedError::RewriteRefused(RewriteRefusal::ScriptNotTrusted, hash)) => {
+                self.ask_trust(hash, question::AfterTrust::Preview, cx)
             }
             Some(TypedError::NeedsConfirmation(prompt)) => {
                 self.open_question(question::Question::ConfirmPushed { prompt }, cx)
@@ -1026,7 +1056,7 @@ impl RewriteView {
             run: plan.run.clone(),
             digest: plan.digest.clone(),
             confirmed,
-            target: None,
+            target: self.extract_target(),
         };
         self.run = Run::Applying {
             since: Instant::now(),
@@ -1045,7 +1075,10 @@ impl RewriteView {
                 this.run = Run::Idle;
                 match answer {
                     Ok(outcome) => this.finish_apply(outcome, cx),
-                    Err(error) => this.on_error(&error, cx),
+                    Err(error) => {
+                        this.paths_apply_failed();
+                        this.on_error(&error, cx)
+                    }
                 }
                 cx.notify();
             });
@@ -1056,7 +1089,10 @@ impl RewriteView {
 
     fn finish_apply(&mut self, outcome: RewriteOutcome, cx: &mut Context<Self>) {
         self.backend.with_link(|l| l.request_refresh());
-        cx.emit(RewriteEvent::Say(t::done_summary(outcome.commits_changed)));
+        self.paths_applied(cx);
+        cx.emit(RewriteEvent::Say(
+            self.result_headline(outcome.commits_changed),
+        ));
         self.run = Run::Done(outcome);
         self.plan_state = PlanState::None;
         self.signatures = None;
@@ -1207,7 +1243,7 @@ impl RewriteView {
         cx: &mut Context<Self>,
     ) -> bool {
         if self.question_open() {
-            self.question_key(key, cx);
+            self.question_key(key, window, cx);
             return true;
         }
         if self.drill.is_some() {

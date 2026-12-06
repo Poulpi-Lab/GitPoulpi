@@ -592,6 +592,83 @@ fn the_commits_tab_has_a_cursor_the_arrows_move(cx: &mut TestAppContext) {
     assert_eq!(view(cx, &ws).read_with(cx, |v, _| v.cursor()), 0);
 }
 
+/// Extracting a folder asks how first, as the terminal UI does: Preview opens the question (nothing is
+/// sent), the arrows move the highlight and its note, a press on "in place" previews with that answer; a
+/// clone into a picked folder goes to a free folder named after the directory, and the Summary says so.
+#[gpui_kit::test]
+fn an_extract_rule_asks_how_before_the_preview(cx: &mut TestAppContext) {
+    use gitpoulpi_core::domain::rewrite::ExtractMode;
+    use gitpoulpi_desktop::history::rewrite::question::Question;
+    gitpoulpi_testkit::isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("docs/a.txt", "a\n", "docs")
+        .unwrap()
+        .commit_file("src/b.txt", "b\n", "src")
+        .unwrap()
+        .build();
+    let (window, ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.rewrite_rule_move_paths");
+    let v = view(cx, &ws);
+    cx.update_window(window, |_, w, cx| {
+        v.update(cx, |v, cx| {
+            v.edit_field(
+                0,
+                gitpoulpi_app::rewrite_rules::form::FieldInput::Choice(2),
+                w,
+                cx,
+            )
+        })
+    })
+    .unwrap();
+    type_into(cx, window, &ws, t::F_MOVE_DIR.get(), "docs");
+    press(cx, window, "f5");
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.question().cloned()),
+        Some(Question::ExtractMode { cursor: 0 })
+    );
+    assert_eq!(plan_state(cx, &ws), PlanState::None, "nothing was sent");
+    assert!(bounds_of(cx, window, "rewrite-question").is_some());
+    press(cx, window, "down");
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.question().cloned()),
+        Some(Question::ExtractMode { cursor: 1 })
+    );
+    click_on(cx, window, "rewrite-answer-1");
+    assert!(!question_open(cx, &ws));
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    assert_eq!(
+        view(cx, &ws).read_with(cx, |v, _| v.extraction_choice().0),
+        Some(ExtractMode::InPlace)
+    );
+    // A clone into a picked folder: a free folder of it named after the directory.
+    let parent = tempfile::tempdir().unwrap();
+    std::fs::create_dir(parent.path().join("docs")).unwrap();
+    std::fs::write(parent.path().join("docs/taken"), "").unwrap();
+    let dir = parent.path().to_path_buf();
+    view(cx, &ws).update(cx, |v, cx| {
+        v.extract_into(ExtractMode::Clone, &dir, "docs", cx)
+    });
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    let (mode, target) = view(cx, &ws).read_with(cx, |v, _| {
+        let (m, t) = v.extraction_choice();
+        (m, t.map(|p| p.to_path_buf()))
+    });
+    assert_eq!(mode, Some(ExtractMode::Clone));
+    assert_eq!(target, Some(dir.join("docs-2")));
+    let summary = view(cx, &ws).read_with(cx, |v, _| v.extract_summary());
+    assert_eq!(
+        summary.first().map(String::as_str),
+        Some(gitpoulpi_i18n::msg::rewrite_paths::SUM_EXTRACT_CLONE.get())
+    );
+}
+
 /// A rule that needs a tool the machine lacks says so as the terminal UI does: the rule's line names the
 /// tool, the Rule pane starts with "<tool> is needed and was not found. <hint>" and "Check again", the
 /// preview is refused with that line; "Check again" asks the daemon to look again.

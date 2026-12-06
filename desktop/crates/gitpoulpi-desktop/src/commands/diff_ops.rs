@@ -3,7 +3,7 @@
 //! is read in (`Shift+C`). The ids map to a [`DiffOp`] here; the work is the diff pane's
 //! (`panels/diff/source.rs`, `minimap.rs`).
 
-use gitpoulpi_app::keymap::Action;
+use gitpoulpi_app::keymap::{self, Action};
 use gitpoulpi_app::palette::PaletteCommand;
 use gitpoulpi_i18n::msg;
 use gpui_kit::{App, Window};
@@ -15,7 +15,10 @@ use crate::prefs::PrefsStore;
 /// What a diff toggle does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DiffOp {
-    LfsRaw,
+    /// `key`: the `r` key, whose line names the key that goes back (the palette row's does not).
+    LfsRaw {
+        key: bool,
+    },
     HunksOnly,
     Minimap,
     /// Mark the changed words of a changed line, or not (`ui.diff_intraline`).
@@ -26,7 +29,7 @@ pub enum DiffOp {
 /// The op of a key action, if the desktop implements it as a diff toggle.
 pub fn for_action(action: Action) -> Option<DiffOp> {
     Some(match action {
-        Action::DiffLfsRaw => DiffOp::LfsRaw,
+        Action::DiffLfsRaw => DiffOp::LfsRaw { key: true },
         Action::DiffToggleHunksOnly => DiffOp::HunksOnly,
         Action::DiffToggleMinimap => DiffOp::Minimap,
         Action::DiffChooseEncoding => DiffOp::ChooseEncoding,
@@ -37,7 +40,7 @@ pub fn for_action(action: Action) -> Option<DiffOp> {
 /// The op of a palette command, if the desktop implements it as a diff toggle.
 pub fn for_palette(command: PaletteCommand) -> Option<DiffOp> {
     Some(match command {
-        PaletteCommand::LfsToggleRawPointer => DiffOp::LfsRaw,
+        PaletteCommand::LfsToggleRawPointer => DiffOp::LfsRaw { key: false },
         PaletteCommand::ToggleDiffHunksOnly => DiffOp::HunksOnly,
         PaletteCommand::ToggleMinimap => DiffOp::Minimap,
         PaletteCommand::ToggleDiffIntraline => DiffOp::Intraline,
@@ -86,18 +89,25 @@ pub fn run(op: DiffOp, window: &mut Window, cx: &mut App) {
                     cx,
                 );
             }
-            DiffOp::LfsRaw => {
-                let shown = ws
-                    .diff
-                    .update(cx, |d, cx| d.toggle_lfs_raw(cx).then(|| d.lfs_raw()));
-                ws.say(
-                    match shown {
-                        Some(true) => msg::input::SHOWING_RAW_POINTER.get(),
-                        Some(false) => msg::input::SHOWING_LFS_CARD.get(),
-                        None => msg::desktop::DIFF_NOT_LFS.get(),
-                    },
-                    cx,
-                );
+            DiffOp::LfsRaw { key } => {
+                let raw = ws.diff.update(cx, |d, cx| d.toggle_lfs_raw(cx));
+                // The terminal UI's words: the key's line also names the key that goes back, the palette's
+                // does not.
+                let text = match (key, raw) {
+                    (false, true) => msg::input::SHOWING_RAW_POINTER.get().to_string(),
+                    (false, false) => msg::input::SHOWING_LFS_CARD.get().to_string(),
+                    (true, true) => msg::input::showing_raw_pointer_hint(keymap::hint(
+                        &keymap::current(),
+                        Action::DiffLfsRaw,
+                        msg::input::HINT_BACK_TO_LFS_CARD.get(),
+                    )),
+                    (true, false) => msg::input::showing_lfs_card_hint(keymap::hint(
+                        &keymap::current(),
+                        Action::DiffLfsRaw,
+                        msg::input::HINT_RAW_POINTER.get(),
+                    )),
+                };
+                ws.say(text, cx);
             }
             DiffOp::ChooseEncoding => {
                 ws.open_encoding_menu(window, cx);

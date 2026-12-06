@@ -11220,8 +11220,6 @@ about_tagline = "Ein schlanker Git-Client für Menschen, die eine Desktop-Umgebu
 info_hint = "1-3 oder Enter: wählen   Esc: schließen"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = { git = "Dieser {$diff} lässt sich nicht in einer anderen Kodierung lesen: Seine beiden Seiten sind hier nicht bekannt", local = "Diese {$diff} lassen sich nicht in einer anderen Kodierung lesen: Ihre beiden Seiten sind hier nicht bekannt" }
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Diese Datei ist kein Git-LFS-Zeiger"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: die ganze Datei"
 # context: status line after the key that shows the diff as the hunks only

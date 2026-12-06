@@ -205,18 +205,13 @@ impl DiffPane {
         self.opts.hunks_only
     }
 
-    /// `r`: a Git LFS pointer as its card, or as the raw text git stores. `false` when the file is not one.
+    /// `r`: a Git LFS pointer as its card, or as the raw text git stores. As the terminal UI's key, it flips
+    /// the switch on any file (it only changes how a pointer is drawn) and starts the cursor over; the new
+    /// state comes back.
     pub fn toggle_lfs_raw(&mut self, cx: &mut Context<Self>) -> bool {
-        let is_lfs = self
-            .files
-            .get(self.selected)
-            .is_some_and(|f| gitpoulpi_core::domain::lfs_change(f).is_some());
-        if !is_lfs {
-            return false;
-        }
         self.opts.lfs_raw = !self.opts.lfs_raw;
         self.rebuild(cx);
-        true
+        self.opts.lfs_raw
     }
 
     pub fn lfs_raw(&self) -> bool {

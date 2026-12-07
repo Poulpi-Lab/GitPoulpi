@@ -227,7 +227,7 @@ impl HistoryPanel {
                     also: spec.also.clone(),
                 };
                 if let Some(files) = self.model.cached(&request) {
-                    return self.show_diff(files, cx);
+                    return self.show_diff(files, request.target, cx);
                 }
                 // The link reads it (a renamed file's two names come back as one diff) and answers
                 // through `offer_diff`; only the newest request is waited for.
@@ -249,15 +249,29 @@ impl HistoryPanel {
         match outcome.files {
             Ok(files) => {
                 self.model.remember(&request, &files);
-                self.show_diff(files, cx);
+                self.show_diff(files, request.target, cx);
             }
             Err(e) => cx.emit(ViewEvent::Say(e.to_string())),
         }
     }
 
-    pub(super) fn show_diff(&mut self, files: Vec<FileDiff>, cx: &mut Context<Self>) {
+    /// Shows the diff read for `target`, which the pane keeps: the whole-file layout and another encoding
+    /// read the file's sides from it (without it, the Hunks and encoding choices could do nothing).
+    pub(super) fn show_diff(
+        &mut self,
+        files: Vec<FileDiff>,
+        target: gitpoulpi_core::domain::DiffTarget,
+        cx: &mut Context<Self>,
+    ) {
         self.diff.update(cx, |d, cx| {
-            d.show(Arc::new(files), 0, DiffSource::Commit, cx)
+            d.show_at(
+                Arc::new(files),
+                0,
+                DiffSource::Commit,
+                None,
+                Some(target),
+                cx,
+            )
         });
     }
 

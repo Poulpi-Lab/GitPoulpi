@@ -15,6 +15,7 @@ mod minimap;
 mod paint;
 pub mod review;
 mod rows;
+pub mod ruler;
 mod select;
 mod source;
 mod stage;
@@ -218,6 +219,8 @@ pub struct DiffPane {
     /// Where the body (the text and the minimap) was painted: the minimap needs room for itself.
     outer_bounds: Rc<Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     minimap_drag: bool,
+    /// The changed rows the scrollbar's overview ruler marks (`ruler.rs`).
+    ruler_cache: ruler::Cache,
     /// The band an agent tinted.
     agent_band: Option<Band>,
     focus: FocusHandle,
@@ -282,6 +285,7 @@ impl DiffPane {
             minimap_cache: Rc::default(),
             outer_bounds: Rc::default(),
             minimap_drag: false,
+            ruler_cache: Default::default(),
             agent_band: None,
             focus: cx.focus_handle(),
             embedded: false,
@@ -539,12 +543,18 @@ impl DiffPane {
         if opts != self.defaults || wrap != self.wrap_default {
             self.defaults = opts;
             self.wrap_default = wrap;
-            self.opts = Opts {
+            let opts = Opts {
                 lfs_raw: self.opts.lfs_raw,
                 ..opts
             };
             self.wrap = wrap;
-            self.rebuild(cx);
+            // A toggle of this pane saved its own choice: the rows already follow it, and building a big
+            // file twice for one click doubled the wait.
+            if opts != self.opts {
+                self.opts = opts;
+                self.rebuild(cx);
+            }
+            cx.notify();
         }
     }
 
@@ -725,6 +735,11 @@ impl DiffPane {
         self.rows.lines.len()
     }
 
+    /// How many times the rows were laid out, for tests: one click must not lay a big file out twice.
+    pub fn builds(&self) -> u64 {
+        self.revision
+    }
+
     pub fn focus_diff(&self, window: &mut Window, cx: &mut App) {
         self.focus.focus(window, cx);
     }
@@ -887,6 +902,9 @@ impl Render for DiffPane {
                     .id("diff-x")
                     .size_full()
                     .overflow_x_scroll()
+                    // A vertical wheel scrolls the rows only: unrestricted, the toolkit also spent it on
+                    // this sideways scroll and the text slid out of view.
+                    .restrict_scroll_to_axis()
                     .track_scroll(&self.hscroll)
                     .child(div().h_full().w_full().min_w(px(content_w)).child(items))
                     .into_any_element()
@@ -928,6 +946,8 @@ impl Render for DiffPane {
                 .when(!self.wrap, |d| {
                     d.child(Scrollbar::horizontal(&self.hscroll))
                 });
+            let ruler = self.ruler_shown().then(|| self.ruler(skin.minimap));
+            let text = text.children(ruler);
             let outer = self.outer_bounds.clone();
             h_flex()
                 .relative()

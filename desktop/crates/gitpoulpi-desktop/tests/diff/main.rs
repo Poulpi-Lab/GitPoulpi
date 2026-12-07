@@ -22,6 +22,7 @@ mod diff_keys_window;
 mod diff_text_window;
 mod diff_toggles_window;
 mod diff_tui_parity_window;
+mod diff_whole_file_window;
 mod editor_window;
 mod external_diff_window;
 mod file_views_parity_window;

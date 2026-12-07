@@ -20,6 +20,7 @@ mod gesture_column_window;
 mod git_timings_window;
 mod grab_cursor_window;
 mod history_rows_window;
+mod history_whole_file_window;
 mod history_window;
 mod idle_poll_window;
 mod leader_keys_commit_selected_window;

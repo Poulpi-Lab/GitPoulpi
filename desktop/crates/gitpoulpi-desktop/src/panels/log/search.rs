@@ -368,21 +368,25 @@ impl LogPanel {
                 MouseButton::Left,
                 cx.listener(|_, _, _, cx| cx.stop_propagation()),
             );
-        h_flex()
+        // Floating over the top of the Log, right-aligned (the terminal UI paints it over the table's top
+        // border, after the table): it takes no row, the header and the rows stay where they are. Deferred
+        // above the column edges' grab bands (priority 1), so a press on the bar never grabs an edge.
+        let float = h_flex()
+            .id("log-search-float")
             .debug_selector(|| "log-search-row".into())
-            .flex_none()
-            .w_full()
+            .absolute()
+            .top(zpx(1.0))
+            .right(zpx(8.0))
             .h(zpx(SEARCH_BAR_H))
-            .py(zpx(1.0))
-            .pr(zpx(8.0))
-            .justify_end()
-            .border_b_1()
-            .border_color(skin.border)
-            .child(bar)
+            .rounded(zpx(2.0))
+            .shadow_md()
+            .occlude()
+            .child(bar);
+        gpui_kit::deferred(float).with_priority(2)
     }
 }
 
-/// The find bar's row at 100 %: one terminal row (the terminal UI's bar is one row of its border).
+/// The find bar's height at 100 %: one terminal row (the terminal UI's bar is one row of its border).
 const SEARCH_BAR_H: f32 = 24.0;
 
 #[cfg(test)]

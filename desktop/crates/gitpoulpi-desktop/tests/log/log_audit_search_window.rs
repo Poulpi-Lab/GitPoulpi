@@ -104,3 +104,32 @@ fn enter_and_the_arrows_go_from_hit_to_hit_and_escape_leaves(cx: &mut TestAppCon
     press_key(cx, &mut win, "escape");
     assert!(hits(cx, &win).is_empty());
 }
+
+/// The find bar floats over the top of the Log, right-aligned, as the terminal UI paints it over the table's
+/// top border: opening it moves neither the header nor the rows, and it is on top of the header it covers
+/// (its own buttons take the click).
+#[gpui_kit::test]
+fn the_find_bar_floats_over_the_top_of_the_log_and_takes_no_row(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx, repo(), 11);
+    let head = bounds(&mut win, "log-head-0");
+    let row = bounds(&mut win, "log-row-0");
+    press_key(cx, &mut win, "f");
+    let open = win.ws.read_with(cx, |ws, cx| ws.log.read(cx).search_is_open());
+    assert!(open, "`f` opens the find bar");
+    assert_eq!(bounds(&mut win, "log-head-0"), head, "the header stays where it was");
+    assert_eq!(bounds(&mut win, "log-row-0"), row, "the rows stay where they were");
+    let bar = bounds(&mut win, "log-search-bar");
+    let log = bounds(&mut win, "log-head-5");
+    assert!(
+        bar.top() < head.bottom() && bar.bottom() > head.top(),
+        "over the header row: {bar:?} {head:?}"
+    );
+    assert!(
+        bar.right() <= log.right() && bar.right() > log.left(),
+        "at the right end: {bar:?} {log:?}"
+    );
+    let close = bounds(&mut win, "log-search-close").center();
+    click_at(cx, &mut win, close, NO_MODS);
+    let open = win.ws.read_with(cx, |ws, cx| ws.log.read(cx).search_is_open());
+    assert!(!open, "the bar's own cross took the click");
+}

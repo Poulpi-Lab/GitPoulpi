@@ -679,6 +679,7 @@ pub(super) fn init(
         // in `chrome.rs`).
         pending_count: None,
         queued_events: std::collections::VecDeque::new(),
+        late_replies: crate::late_reply::LateReplies::after(crate::startup_probe::reply()),
         key_paste: crate::paste_key::Recent::default(),
         // --- third pane, presentation state ---
         // The Path/Tree toggle is per-mode: which layout suits the working

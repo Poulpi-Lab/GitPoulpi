@@ -68,6 +68,15 @@ fn runs(doc: &toml::Table) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// The line with the title of the Settings page in front
+/// (`<page> - global` / `<page> - repo-specific`).
+fn page_title(text: &str) -> String {
+    text.lines()
+        .find(|l| l.contains(" - global") || l.contains(" - repo-specific"))
+        .unwrap_or_default()
+        .to_string()
+}
+
 /// Steps down the sidebar with `Down` until the Sequences page is in front,
 /// then hands the keyboard to its list.
 fn open_sequences_by_keyboard(term: &mut Terminal) {
@@ -77,17 +86,24 @@ fn open_sequences_by_keyboard(term: &mut Terminal) {
     })
     .unwrap_or_else(|e| panic!("{e}"));
     for _ in 0..30 {
-        let before = term.text();
+        let before = page_title(&term.text());
         if before.contains("Sequences - global") {
             break;
         }
         term.send_keys("Down").unwrap();
-        // Wait for the page this Down brings up before looking again: a
-        // fixed pause can end before a slow frame, and the next Down then
-        // steps past Sequences for good.
-        let _ = term.wait_for("the next page", Duration::from_secs(3), |s| {
-            s.text() != before
-        });
+        // Wait for the page this Down brings up before the next one: under
+        // load a frame came after the 3 s this waited once, the next Down
+        // was sent with this one still queued, and the walk stepped past
+        // Sequences for good. Any other change of the screen is not it
+        // either: only the page title says the Down was handled.
+        term.wait_for("the next page", STEP, |s| page_title(&s.text()) != before)
+            .unwrap_or_else(|e| {
+                panic!(
+                    "{e}
+{}",
+                    term.text()
+                )
+            });
     }
     term.wait_for("the Sequences page", STEP, |s| {
         s.contains("Sequences - global")

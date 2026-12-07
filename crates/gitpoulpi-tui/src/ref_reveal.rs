@@ -29,7 +29,15 @@ pub(crate) struct PendingReveal {
     pub(crate) target: RevealTarget,
     pub(crate) label: String,
     pub(crate) started: Instant,
+    /// The commits the Log held when it last grew, and when: a reveal gives
+    /// up once the Log stops growing, never while pages still arrive (a deep
+    /// history pages for longer than any fixed bound on a loaded machine).
+    pub(crate) progress: (usize, Instant),
+    /// Pages asked for this reveal: only a page deeper than any asked
+    /// before counts (a page dropped because a refresh moved the offsets
+    /// is asked again, and counting it gave up early under load).
     pub(crate) pages: u32,
+    pub(crate) deepest_skip: Option<usize>,
     pub(crate) noted: bool,
     /// Also select the commit and leave the view that asked (the File
     /// History's "Show in Log"), rather than only scroll to it.
@@ -44,6 +52,11 @@ pub(crate) struct PendingReveal {
 pub(crate) struct RevealState {
     pub(crate) pending: Option<PendingReveal>,
     pub(crate) flash: Option<(usize, Instant)>,
+    /// The reveal that just scrolled, and the Log generation it scrolled
+    /// in, while its row flashes: a refresh asked before the last pages
+    /// came can land right after and replace the Log with a shorter one,
+    /// which takes the row away again; the reveal then starts over.
+    pub(crate) settle: Option<(PendingReveal, u64)>,
 }
 
 /// What a sidebar row's reveal reads: refs and stashes for the commit, the
@@ -94,7 +107,9 @@ impl RevealState {
             target,
             label,
             started: Instant::now(),
+            progress: (0, Instant::now()),
             pages: 0,
+            deepest_skip: None,
             noted: false,
             select: false,
             keep_view: false,
@@ -109,7 +124,9 @@ impl RevealState {
             target: RevealTarget::Commit(commit),
             label: commit.to_hex()[..8].to_string(),
             started: Instant::now(),
+            progress: (0, Instant::now()),
             pages: 0,
+            deepest_skip: None,
             noted: false,
             select: true,
             keep_view: false,
@@ -147,6 +164,7 @@ impl RevealState {
     pub(crate) fn expire(&mut self, now: Instant) {
         if self.flash.is_some_and(|(_, until)| until <= now) {
             self.flash = None;
+            self.settle = None;
         }
     }
 }

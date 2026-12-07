@@ -108,6 +108,13 @@ fn the_security_rows_work_by_mouse_and_keyboard() {
     .unwrap_or_else(|e| panic!("{e}"));
     term.click(col + 1, row).expect("click the switch again");
     wait_stored(config.path(), "http_auth = true");
+    // The file is written before the page redraws: until the warning line
+    // is gone the rows below it sit one line lower, and a click aimed from
+    // that screen (Create, under load) landed on the row above.
+    term.wait_for("the danger warning gone", STEP, |s| {
+        !s.contains("Authentication is off")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
 
     // No token yet: Create makes one, masked on screen.
     assert!(

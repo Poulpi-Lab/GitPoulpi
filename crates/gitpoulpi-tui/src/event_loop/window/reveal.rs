@@ -8,6 +8,7 @@ use gitpoulpi_i18n::msg;
 use init::WindowState;
 
 const FEEDBACK_AFTER: Duration = Duration::from_millis(150);
+/// How long a reveal waits for the Log to grow before it gives up.
 const GIVE_UP_AFTER: Duration = Duration::from_secs(20);
 
 /// Where `target` is in the Log as drawn.
@@ -40,17 +41,22 @@ impl WindowState {
     pub(in crate::event_loop) fn tick_reveal(&mut self) {
         let now = Instant::now();
         self.reveal.expire(now);
+        self.resume_unsettled_reveal(now);
         let Some(mut p) = self.reveal.pending.take() else {
             return;
         };
-        if now.duration_since(p.started) > GIVE_UP_AFTER {
+        let loaded = self.lazy_log.loaded();
+        if loaded != p.progress.0 {
+            p.progress = (loaded, now);
+        }
+        if now.duration_since(p.progress.1) > GIVE_UP_AFTER {
             self.last_message = Some(msg::input::reveal_not_loaded(&p.label));
             return;
         }
         let visible = log_visible_rows(self.log_area);
         let facts = plan::LogFacts {
             presence: presence(self, p.target),
-            loaded: self.lazy_log.loaded(),
+            loaded,
             pages: p.pages,
             loading: self.lazy_log.is_loading(),
             can_page: self.lazy_log.next_page(0, visible).is_some(),
@@ -78,6 +84,9 @@ impl WindowState {
                 }
                 self.scroll_log_to(row);
                 self.reveal.flash = Some((row, now + FLASH_FOR));
+                if !p.select {
+                    self.reveal.settle = Some((p.clone(), self.log_gen));
+                }
                 if p.noted {
                     self.last_message = None;
                 }
@@ -93,14 +102,52 @@ impl WindowState {
                     if let Some(request) = self.lazy_log.next_page(0, visible) {
                         self.lazy_log.mark_requested(request);
                         self.link.request_log_page(request);
+                        if p.deepest_skip.is_none_or(|d| request.skip > d) {
+                            p.deepest_skip = Some(request.skip);
+                            p.pages += 1;
+                        }
                     }
-                    p.pages += 1;
                 }
                 if !p.noted && now.duration_since(p.started) > FEEDBACK_AFTER {
                     p.noted = true;
                     self.last_message = Some(msg::input::reveal_loading(&p.label));
                 }
                 self.reveal.pending = Some(p);
+            }
+        }
+    }
+
+    /// The reveal that scrolled last, while its row flashes: when a refresh
+    /// replaced the Log since and the row is no longer in view (a refresh
+    /// asked before the last pages landed brings a shorter Log), it starts
+    /// over and pages the commit in again.
+    fn resume_unsettled_reveal(&mut self, now: Instant) {
+        if self.reveal.pending.is_some() {
+            return;
+        }
+        let Some((p, gen)) = self.reveal.settle.take() else {
+            return;
+        };
+        if gen == self.log_gen {
+            self.reveal.settle = Some((p, gen));
+            return;
+        }
+        let offset = self.log_state.offset();
+        let visible = log_visible_rows(self.log_area).max(1);
+        match presence(self, p.target) {
+            plan::Presence::Shown(row) if row >= offset && row < offset + visible => {
+                self.reveal.settle = Some((p, self.log_gen));
+            }
+            _ => {
+                self.reveal.flash = None;
+                self.reveal.pending = Some(crate::ref_reveal::PendingReveal {
+                    started: now,
+                    progress: (self.lazy_log.loaded(), now),
+                    pages: 0,
+                    deepest_skip: None,
+                    noted: false,
+                    ..p
+                });
             }
         }
     }

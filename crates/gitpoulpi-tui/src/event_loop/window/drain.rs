@@ -71,7 +71,18 @@ impl WindowState {
                         self.queued_events.extend(after);
                         now
                     }
-                    Ok(event) => event,
+                    // A start-up probe reply that came too late reads as
+                    // keys (`late_reply`): dropped, not typed. The keys a
+                    // run that only looked like one held back are handed
+                    // over in order, the rest through the queue.
+                    Ok(event) => {
+                        let mut events = self.late_replies.feed(event).into_iter();
+                        let Some(first) = events.next() else {
+                            continue;
+                        };
+                        self.queued_events.extend(events);
+                        first
+                    }
                     Err(err) => {
                         exit_log::tolerate_input_error(err, &mut self.input_errors)
                             .map_err(exit_log::io_context("reading terminal input"))?;

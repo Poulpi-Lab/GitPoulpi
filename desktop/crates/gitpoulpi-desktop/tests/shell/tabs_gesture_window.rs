@@ -198,3 +198,40 @@ fn the_plus_opens_the_new_menu_and_the_tab_menu_is_the_terminal_uis_with_its_tit
     cx.run_until_parked();
     assert_eq!(w.active(cx), Which::Home);
 }
+
+#[gpui_kit::test]
+fn a_file_diff_left_open_is_gone_when_its_tab_comes_back(cx: &mut TestAppContext) {
+    // The terminal UI's window starts over on each tab it shows: back on the tab, the Log, not the diff.
+    use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
+    let (a, b) = (repo_with(2), repo_with(2));
+    std::fs::write(a.root().join("f1.txt"), "changed\n").unwrap();
+    let w = open_on(cx, a.root());
+    w.open_path(cx, b.root());
+    let p = at(cx, &w, "tab-0");
+    click(cx, &w, p, MouseButton::Left);
+    let ws = w.ws(cx, 0);
+    wait_until(cx, "the working changes", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).section_len(StatusSection::Unstaged)
+        }) == 1
+    });
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.click_row(StatusSection::Unstaged, 0, Modifiers::default(), cx)
+        })
+    });
+    w.run(cx, "status.open_diff");
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open())
+    });
+    let p = at(cx, &w, "tab-1");
+    click(cx, &w, p, MouseButton::Left);
+    assert_eq!(w.active(cx), Which::Repo(1));
+    let p = at(cx, &w, "tab-0");
+    click(cx, &w, p, MouseButton::Left);
+    assert_eq!(w.active(cx), Which::Repo(0));
+    assert!(
+        ws.read_with(cx, |ws, _| !ws.diff_is_open()),
+        "the Log is back, not the diff"
+    );
+}

@@ -176,8 +176,13 @@ impl Workspace {
                     }
                 }
             }
+            // The terminal UI's `InputMode::InlineName` with the name typed: the box in the Log's Ref column
+            // on HEAD's row, as the Branch button's; the name box when the row cannot carry it.
             Effect::NewBranch(name) => self.with_head(window, cx, move |this, at, window, cx| {
-                this.new_branch_form_named(at, false, &name, window, cx)
+                let kind = crate::panels::log::inline_name::NameKind::Branch;
+                if !this.begin_inline_name(kind, at, false, Some(name.clone()), window, cx) {
+                    this.new_branch_form_named(at, false, &name, window, cx)
+                }
             }),
             Effect::Item(target) => self.open_item(*target, window, cx),
             Effect::Review(target) => self.open_review(*target, window, cx),

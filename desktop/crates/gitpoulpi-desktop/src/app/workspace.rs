@@ -359,6 +359,9 @@ impl Workspace {
                         window,
                         cx,
                     ),
+                    RefsEvent::Rename { old, new } => {
+                        this.rename_in_refs(old.clone(), new.clone(), window, cx)
+                    }
                     RefsEvent::VisibilityChanged { hidden, solo } => {
                         let (hidden, solo) = (hidden.clone(), solo.clone());
                         this.log
@@ -606,6 +609,11 @@ impl Workspace {
             return;
         }
         self.active = active;
+        if !active && self.center == Center::Diff {
+            // The terminal UI's window starts over on each tab it shows, so a file diff left open is gone
+            // when its tab comes back: the Log is shown.
+            self.center = Center::Log;
+        }
         if active {
             self.fetch_on_open(cx);
             self.show_flow_report();

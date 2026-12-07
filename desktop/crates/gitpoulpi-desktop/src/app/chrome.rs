@@ -392,6 +392,7 @@ impl Workspace {
     pub fn mode_hint(&self, window: &gpui_kit::Window, cx: &gpui_kit::App) -> Option<String> {
         if self.log.read(cx).inline_name_focused(window, cx)
             || self.right.read(cx).new_file_focused(window, cx)
+            || self.refs.read(cx).rename_focused(window, cx)
         {
             return Some(msg::footer::CONFIRM_HINT.get().trim().to_string());
         }

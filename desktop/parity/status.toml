@@ -3677,6 +3677,14 @@ id = "refs.reveal"
 status = "done"
 
 [[action]]
+id = "refs.scroll_left"
+status = "done"
+
+[[action]]
+id = "refs.scroll_right"
+status = "done"
+
+[[action]]
 id = "refs.show_all"
 status = "done"
 

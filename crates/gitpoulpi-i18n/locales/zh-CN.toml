@@ -10964,12 +10964,6 @@ patch_no_folder = "该文件夹不存在"
 patch_bad_name = "请提供不含文件夹的文件名"
 # context: refusal of the Apply patch form: the patch file typed does not exist
 patch_no_file = "该补丁文件不存在"
-# context: label of the check box of the New branch form
-checkout_after_create = "检出新分支"
-# context: label of the message field of the New tag form; a message makes the tag annotated
-tag_message_optional = { git = "消息（可选：填写消息则为附注 {$tag}）", local = "消息（可选：填写消息则为附注{$tag}）" }
-# context: label of the message field of an annotated tag form
-tag_message = "消息"
 # context: label of the upstream field of the Set upstream form
 upstream_label = "上游（远程分支，例如 origin/main）"
 # context: line under the upstream field of the Set upstream form

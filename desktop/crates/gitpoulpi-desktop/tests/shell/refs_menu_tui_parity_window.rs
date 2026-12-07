@@ -120,7 +120,9 @@ fn the_hide_row_wears_the_circled_dot_of_the_terminal_ui(cx: &mut TestAppContext
 }
 
 #[gpui_kit::test]
-fn a_stash_menu_is_reveal_pop_apply_and_drop_with_nothing_else(cx: &mut TestAppContext) {
+fn a_stash_menu_is_pop_apply_and_drop_with_nothing_else(cx: &mut TestAppContext) {
+    // The terminal UI's `stash_context_menu` (a right click on a STASHES row, as on a Log stash row)
+    // drops the Reveal row: Pop, Apply, a rule, Drop.
     let repo = repo();
     dirty(&repo);
     repo.git(&["stash"]);
@@ -132,15 +134,44 @@ fn a_stash_menu_is_reveal_pop_apply_and_drop_with_nothing_else(cx: &mut TestAppC
         .filter(|l| !l.is_empty())
         .map(String::as_str)
         .collect();
-    assert_eq!(shown.len(), 4, "{labels:?}");
-    assert!(shown[0].contains("Reveal"), "{labels:?}");
-    assert!(shown[1].contains("Pop"), "{labels:?}");
-    assert!(shown[2].contains("Apply"), "{labels:?}");
-    assert!(shown[3].contains("Drop"), "{labels:?}");
-    // The rules sit after Reveal and after Apply.
-    assert_eq!(labels[1], "");
-    assert_eq!(labels[4], "");
+    assert_eq!(shown.len(), 3, "{labels:?}");
+    assert!(shown[0].contains("Pop"), "{labels:?}");
+    assert!(shown[1].contains("Apply"), "{labels:?}");
+    assert!(shown[2].contains("Drop"), "{labels:?}");
+    // The one rule sits after Apply.
+    assert_eq!(labels.len(), 4, "{labels:?}");
+    assert_eq!(labels[2], "");
     press(cx, window, "escape");
+}
+
+#[gpui_kit::test]
+fn each_way_to_drop_a_stash_asks_the_terminal_uis_question(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg;
+    let repo = repo();
+    dirty(&repo);
+    repo.git(&["stash"]);
+    let (window, ws) = open(cx, &repo);
+    frames(cx, window, 3);
+    // The palette's Stash Drop: the plain question, no undo key (`commands/git.rs`).
+    run(cx, window, "palette.stash_drop");
+    assert_eq!(question_title(cx), msg::input::drop_stash(0));
+    answer(cx, window, 1);
+    // The menu's Drop row, clicked: the question says the undo key (`ref_menu/apply.rs`).
+    let (_, labels) = menu_of(cx, window, &ws, RefTarget::Stash(0));
+    let drop = row_of(&labels, "Drop");
+    let id: &'static str = Box::leak(format!("ref-menu-row-{drop}").into_boxed_str());
+    let at = VisualTestContext::from_window(window, cx)
+        .debug_bounds(id)
+        .expect("the Drop row was drawn")
+        .center();
+    left_click(cx, window, at);
+    let key = gitpoulpi_app::keymap::current().shown(gitpoulpi_app::keymap::Action::GlobalUndo);
+    assert_eq!(
+        question_title(cx),
+        msg::menu_ref::confirm_drop_stash(0, key)
+    );
+    answer(cx, window, 1);
+    assert_eq!(stashes(&repo), 1, "cancel keeps it");
 }
 
 #[gpui_kit::test]

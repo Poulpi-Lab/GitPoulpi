@@ -284,16 +284,14 @@ fn an_issue_menu_copies_opens_and_offers_a_branch_named_after_the_issue(cx: &mut
     menu_run(cx, &ws, "Open in browser");
     assert!(notice(cx, &ws).contains("issues/10"), "{}", notice(cx, &ws));
 
-    // The branch name is the number and the title, in the new-branch form.
+    // The branch name is the number and the title, typed in the inline box on HEAD's row in the Log's
+    // Ref column (the terminal UI's `HostingEffect::NewBranch`), not the name box.
     key(cx, window, "shift-f10");
     menu_run(cx, &ws, "branch from issue");
-    wait_until(cx, "the form", |cx| {
-        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
-            .is_some()
-    });
-    let name = form(cx).read_with(cx, |f, cx| f.values(cx).text(0).to_string());
-    assert_eq!(name, "10-fix-the-thing-10");
-    submit(cx, window);
+    assert!(!dialog_open(cx, window), "no name box");
+    let name = ws.read_with(cx, |ws, cx| ws.log.read(cx).inline_name_text(cx));
+    assert_eq!(name.as_deref(), Some("10-fix-the-thing-10"));
+    key(cx, window, "enter");
     wait_until(cx, "the branch", |_| head(&repo) == "10-fix-the-thing-10");
     refs_undo(cx, window, &ws);
     wait_until(cx, "the creation undone", |_| head(&repo) == "topic");
@@ -408,9 +406,16 @@ fn the_palette_grays_out_what_the_state_does_not_allow(cx: &mut TestAppContext) 
     let repo = repo();
     let host = Host::new();
     let (window, _ws) = open(cx, &repo, &host, false);
-    let ctx = cx
-        .update_window(window, |_, w, cx| window_state(w, cx).palette_context())
-        .unwrap();
+    let context = |cx: &mut TestAppContext| {
+        cx.update_window(window, |_, w, cx| window_state(w, cx).palette_context())
+            .unwrap()
+    };
+    // The command is offered once the profiles are known to the window (they load on their own thread):
+    // the state is waited for, not a time.
+    wait_until(cx, "the hosting commands", |cx| {
+        !palette::rows("Pull Requests: Create Pull Request", context(cx)).is_empty()
+    });
+    let ctx = context(cx);
     let rows = palette::rows("Pull Requests: Create Pull Request", ctx);
     assert!(
         !rows[0].dim,

@@ -63,7 +63,7 @@ impl Workspace {
 
     /// The inline box on the Log row of `at`, while the Log is in the centre. `false`: the row cannot carry
     /// it (the caller opens the name box).
-    fn begin_inline_name(
+    pub(super) fn begin_inline_name(
         &mut self,
         kind: NameKind,
         at: Oid,
@@ -99,6 +99,83 @@ impl Workspace {
         });
         if !inline {
             self.start_rename(old, snap, window, cx);
+        }
+    }
+
+    /// Rename from the Refs pane's menu (the terminal UI's `RenameSpot::Refs`): the box over the branch's
+    /// LOCAL row; the name box when the pane does not draw that row.
+    pub(super) fn start_rename_in_refs(
+        &mut self,
+        old: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.begin_rename_in_refs(&old, window, cx) {
+            let snap = self.snapshot(cx);
+            self.start_rename(old, snap, window, cx);
+        }
+    }
+
+    /// The palette's Rename (the terminal UI's `RenameSpot::Auto`): the LOCAL row if the Refs pane draws
+    /// it, else the pill on the Log row if it is on screen (the Log is not scrolled to it), else the name
+    /// box.
+    pub(super) fn start_rename_anywhere(
+        &mut self,
+        old: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.begin_rename_in_refs(&old, window, cx) {
+            return;
+        }
+        let snap = self.snapshot(cx);
+        let tip = snap.refs.iter().find_map(|r| match &r.kind {
+            gitpoulpi_core::domain::RefKind::LocalBranch { name } if *name == old => Some(r.target),
+            _ => None,
+        });
+        let on_screen = tip.is_some_and(|at| self.log.read(cx).commit_on_screen(at));
+        let inline = on_screen
+            && tip.is_some_and(|at| {
+                self.begin_inline_name(NameKind::Rename, at, true, Some(old.clone()), window, cx)
+            });
+        if !inline {
+            self.start_rename(old, snap, window, cx);
+        }
+    }
+
+    /// The box over `old`'s LOCAL row, while the Refs pane is shown. `false`: the pane does not draw it.
+    fn begin_rename_in_refs(
+        &mut self,
+        old: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        self.left_pane_shown()
+            && self
+                .refs
+                .update(cx, |r, cx| r.begin_rename(old, window, cx))
+    }
+
+    /// Enter in the Refs pane's rename box: a refused name stays with its reason under the row, the same
+    /// name closes it, an accepted one closes it and renames.
+    pub(in crate::app) fn rename_in_refs(
+        &mut self,
+        old: String,
+        name: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if name.trim() == old {
+            self.refs.update(cx, |r, cx| r.end_rename(window, cx));
+            return;
+        }
+        let refs = self.snapshot(cx).refs;
+        match rules::validate_rename(&old, &name, &refs) {
+            Err(why) => self.refs.update(cx, |r, cx| r.refuse_rename(why, cx)),
+            Ok(new_name) => {
+                self.refs.update(cx, |r, cx| r.end_rename(window, cx));
+                self.rename_branch(old, new_name, cx);
+            }
         }
     }
 
@@ -380,8 +457,9 @@ impl Workspace {
         let spec = FormSpec {
             title,
             intro: Vec::new(),
+            // The terminal UI's `PromptDialog`: the message area alone, no label.
             fields: vec![Field::area(
-                msg::desktop::TAG_MESSAGE.get(),
+                "",
                 msg::prompt_dialog::TAG_PLACEHOLDER,
                 prefill,
             )],
@@ -432,11 +510,8 @@ impl Workspace {
         let spec = FormSpec {
             title: msg::prompt_dialog::tag_annotate_title(&tag),
             intro: Vec::new(),
-            fields: vec![Field::area(
-                msg::desktop::TAG_MESSAGE.get(),
-                msg::prompt_dialog::TAG_PLACEHOLDER,
-                "",
-            )],
+            // The terminal UI's `PromptDialog`: the message area alone, no label.
+            fields: vec![Field::area("", msg::prompt_dialog::TAG_PLACEHOLDER, "")],
             submit: msg::prompt_dialog::TAG_ANNOTATE_BUTTON.get().to_string(),
             cancel: msg::dialog::CANCEL.get().to_string(),
         };

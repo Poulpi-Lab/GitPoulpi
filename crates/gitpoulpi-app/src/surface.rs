@@ -85,10 +85,9 @@ pub const fn action_surface(id: &str) -> Surface {
         | b"log.details_scroll_right"
         | b"log_files.scroll_left"
         | b"log_files.scroll_right" => Surface::TerminalOnly(SCROLL_REASON),
-        b"refs.scroll_left"
-        | b"refs.scroll_right"
-        | b"status.scroll_left"
-        | b"status.scroll_right" => Surface::TerminalOnly(PANE_SCROLL_REASON),
+        // The desktop scrolls a Refs section sideways as the terminal does (its horizontal scrollbar, Alt+Left /
+        // Alt+Right): `refs.scroll_left` / `refs.scroll_right` are for both.
+        b"status.scroll_left" | b"status.scroll_right" => Surface::TerminalOnly(PANE_SCROLL_REASON),
         _ => Surface::Any,
     }
 }

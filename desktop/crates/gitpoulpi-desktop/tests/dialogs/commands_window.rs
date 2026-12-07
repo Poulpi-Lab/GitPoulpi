@@ -81,7 +81,7 @@ fn a_terminal_only_command_answers_in_the_status_line(cx: &mut TestAppContext) {
     let (window, _ws) = open(cx, repo.root(), dir.path());
     let outcome = cx
         .update_window(window, |_, w, cx| {
-            commands::run_id("refs.scroll_left", w, cx)
+            commands::run_id("status.scroll_left", w, cx)
         })
         .unwrap();
     assert_eq!(outcome, Outcome::Declined);
@@ -223,14 +223,14 @@ fn the_palette_filters_moves_and_runs_a_row(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(dialog_open(cx, window));
     cx.update_window(window, |_, w, cx| {
-        picker.update(cx, |p, cx| p.set_query("scroll the pane left", w, cx))
+        picker.update(cx, |p, cx| p.set_query("quit & cd", w, cx))
     })
     .unwrap();
     // A terminal-only command has no row in the desktop's palette.
     let listed = picker.read_with(cx, |p, _| {
         p.rows()
             .iter()
-            .any(|r| r.label.to_lowercase().contains("scroll the pane left"))
+            .any(|r| r.label.to_lowercase().contains("quit & cd here"))
     });
     assert!(!listed, "terminal-only commands are not listed");
     assert!(

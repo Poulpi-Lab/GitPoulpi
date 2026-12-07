@@ -657,18 +657,22 @@ fn a_refused_push_of_a_branch_with_extra_targets_opens_the_push_group_plan(
         gitpoulpi_desktop::commands::refs_ops::RefOp::PushToTarget(0),
         Some(local("main")),
     );
-    wait_until(cx, "the push group's plan", |cx| {
-        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
-            .is_some()
+    // The status line names the diverged branch as the plan opens. A message ends on the next refresh once
+    // it has been showing a while (`status::clear_if_stale`), so it is read as it comes, not after the
+    // frames below.
+    let said = msg::remotes::diverged_title("origin", "main");
+    wait_until(cx, "the diverged branch named", |cx| {
+        notice(cx, &ws) == said
     });
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some(),
+        "the push group's plan is open"
+    );
     frames(cx, window, 3);
     assert!(
         question_menu(cx, &ws).is_none(),
         "no single-remote question for a grouped branch"
-    );
-    assert_eq!(
-        notice(cx, &ws),
-        msg::remotes::diverged_title("origin", "main")
     );
 }
 

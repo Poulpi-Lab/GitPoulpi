@@ -429,11 +429,13 @@ impl Workspace {
         };
         let ok = table.read(cx).ok.clone();
         let chosen = table.clone();
-        let form = form_dialog::open_sized(
+        // Centred in the window, as the terminal UI's push group dialog (`push_group_ui/render.rs`).
+        let form = form_dialog::open_framed(
             window,
             cx,
             spec,
             PUSH_DIALOG_WIDTH,
+            crate::movable::Frame::movable("push_group").centered(),
             move |_| {
                 if ok.get() {
                     Ok(())
@@ -582,11 +584,13 @@ impl Workspace {
         };
         let ok = table.read(cx).ok.clone();
         let run = table.clone();
-        let form = form_dialog::open_sized(
+        // Centred in the window, as the terminal UI's push group dialog (`push_group_ui/render.rs`).
+        let form = form_dialog::open_framed(
             window,
             cx,
             spec,
             PUSH_DIALOG_WIDTH,
+            crate::movable::Frame::movable("push_group").centered(),
             move |_| {
                 if ok.get() {
                     Ok(())

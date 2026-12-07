@@ -497,6 +497,12 @@ impl LogPanel {
     }
 
     pub fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.select_row(ix, true, cx);
+    }
+
+    /// Moves the cursor to row `ix`; `tell` false keeps the right pane where it is (the terminal UI's
+    /// inline name box selects its commit's row in the Log only: the pane beside it does not follow).
+    pub(super) fn select_row(&mut self, ix: usize, tell: bool, cx: &mut Context<Self>) {
         let total = self.data.entry_count();
         if total == 0 {
             return;
@@ -514,7 +520,7 @@ impl LogPanel {
         self.ref_popup = None;
         self.drop_marks();
         self.scroll.scroll_to_item(ix, ScrollStrategy::Nearest);
-        if let Some(sel) = self.data.selection_at(ix) {
+        if let Some(sel) = self.data.selection_at(ix).filter(|_| tell) {
             cx.emit(LogEvent::Selected(sel));
         }
         cx.notify();

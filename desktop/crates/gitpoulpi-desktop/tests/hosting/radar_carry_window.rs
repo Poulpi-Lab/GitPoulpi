@@ -85,9 +85,13 @@ fn carried_start_work_and_worktree_open_their_forms(cx: &mut TestAppContext) {
             branch: "10-fix-it".into(),
         },
     );
-    wait_until(cx, "the new-branch form", |cx| dialog_open(cx, window));
-    let name = form(cx).read_with(cx, |f, cx| f.values(cx).text(0).to_string());
-    assert_eq!(name, "10-fix-it");
+    // The terminal UI's `HostingEffect::NewBranch`: the inline box on HEAD's row, the name typed.
+    wait_until(cx, "the new-branch box", |cx| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).inline_name_open())
+    });
+    assert!(!dialog_open(cx, window));
+    let name = ws.read_with(cx, |ws, cx| ws.log.read(cx).inline_name_text(cx));
+    assert_eq!(name.as_deref(), Some("10-fix-it"));
     key(cx, window, "escape");
     carry(
         cx,

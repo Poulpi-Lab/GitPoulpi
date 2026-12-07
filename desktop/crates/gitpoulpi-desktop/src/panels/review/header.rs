@@ -150,14 +150,36 @@ impl ReviewView {
         .into_iter()
         .enumerate()
         {
-            let chip = button(("rv-meta", i), format!("{name}: {value}"), skin)
-                .debug_selector(move || format!("rv-meta-{i}"));
+            let text = format!("{name}: {value}");
             chips = chips.child(if editable {
-                chip.on_click(
-                    cx.listener(move |this, _, window, cx| this.edit_meta(field, window, cx)),
-                )
+                button(("rv-meta", i), text, skin)
+                    .debug_selector(move || format!("rv-meta-{i}"))
+                    .border_color(crate::weight::note_color(
+                        &format!("rv-meta-{i}-frame"),
+                        skin.border,
+                    ))
+                    .on_click(
+                        cx.listener(move |this, _, window, cx| this.edit_meta(field, window, cx)),
+                    )
             } else {
-                chip.text_color(skin.muted).cursor_default()
+                // Plain muted text, as the terminal UI's: no button frame where nothing can be edited.
+                crate::weight::note_color(
+                    &format!("rv-meta-{i}-frame"),
+                    gpui_kit::transparent_black(),
+                );
+                div()
+                    .id(("rv-meta", i))
+                    .debug_selector(move || format!("rv-meta-{i}"))
+                    .flex_none()
+                    .h(zpx(24.0))
+                    .flex()
+                    .items_center()
+                    .text_xs()
+                    .text_color(crate::weight::note_color(
+                        &format!("rv-meta-{i}"),
+                        skin.muted,
+                    ))
+                    .child(SharedString::from(text))
             });
         }
         // Row 1 (the terminal's): the request's title, bold, and its state as a chip at the right end.

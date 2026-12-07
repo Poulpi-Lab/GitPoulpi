@@ -5,11 +5,11 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**979 rows: 961 done, 18 terminal only, 0 to do.**
+**979 rows: 963 done, 16 terminal only, 0 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 367 | 8 | 0 |
+| action | 375 | 369 | 6 | 0 |
 | palette command | 590 | 589 | 1 | 0 |
 | family | 14 | 5 | 9 | 0 |
 
@@ -121,8 +121,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `refs.collapse_all` | refs | Collapse All Folders | - | done |
 | `refs.expand_below` | refs | Expand the Folder and Its Subfolders | * / Shift+Right | done |
 | `refs.collapse_below` | refs | Collapse the Folder and Its Subfolders | _ / Shift+Left | done |
-| `refs.scroll_left` | refs | Scroll the Pane Left | Alt+Left | terminal only: The terminal scrolls panes sideways; desktop panes ellipsize and resize instead. |
-| `refs.scroll_right` | refs | Scroll the Pane Right | Alt+Right | terminal only: The terminal scrolls panes sideways; desktop panes ellipsize and resize instead. |
+| `refs.scroll_left` | refs | Scroll the Pane Left | Alt+Left | done |
+| `refs.scroll_right` | refs | Scroll the Pane Right | Alt+Right | done |
 | `log.toggle_file_mode` | log | Files: Path or Tree | m | done |
 | `log.lfs_only` | log | Files: LFS Only | o | done |
 | `log.view_all_files` | log | Files: View All Files | a | done |

@@ -117,11 +117,11 @@ impl LogPanel {
             error: None,
             _subs: subs,
         });
-        // The box's commit becomes the selection, as the terminal UI's first frame of the prompt selects
-        // it (`frame.rs`, "brings that commit into view (and selects it)"): the box is never typed into
-        // beside another commit's details.
+        // The box's commit becomes the Log's selection, as the terminal UI's first frame of the prompt
+        // selects it (`frame.rs`, "brings that commit into view (and selects it)"); the right pane stays
+        // what it showed (the terminal UI moves only the Log's cursor).
         if self.selected != row {
-            self.select(row, cx);
+            self.select_row(row, false, cx);
         }
         self.scroll
             .scroll_to_item(row, gpui_kit::ScrollStrategy::Nearest);
@@ -130,6 +130,21 @@ impl LogPanel {
         });
         cx.notify();
         true
+    }
+
+    /// Whether the row of `at` is in the Log's view now (loaded and not scrolled away): the palette's
+    /// rename takes the pill only when it is on screen, it never scrolls to it (`frame.rs`).
+    pub fn commit_on_screen(&self, at: Oid) -> bool {
+        let Some(row) = self.row_of(at) else {
+            return false;
+        };
+        let state = self.scroll.0.borrow();
+        let (bounds, offset) = (state.base_handle.bounds(), state.base_handle.offset());
+        let ch = crate::graph::ch();
+        let first = (-offset.y.as_f32() / ch).max(0.0);
+        let shown = bounds.size.height.as_f32() / ch;
+        let row = row as f32;
+        row >= first.floor() && row + 1.0 <= first + shown + 0.5
     }
 
     /// The inline box is open.

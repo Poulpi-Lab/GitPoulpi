@@ -422,22 +422,14 @@ mod tests {
             .map(|m| format!("{:?}", m.entry.command))
             .collect();
         names.sort();
-        assert_eq!(
-            names,
-            ["PaneScroll(Left)", "PaneScroll(Right)", "TabDir(QuitCd)",]
-        );
+        assert_eq!(names, ["TabDir(QuitCd)"]);
     }
 
     #[test]
     fn a_terminal_only_command_is_not_listed() {
-        // The terminal scrolls its panes sideways: the desktop has no such command.
-        let rows = rows(
-            "scroll the pane left",
-            WindowState::default().palette_context(),
-        );
-        assert!(rows
-            .iter()
-            .all(|r| !r.label.contains("Scroll the pane left")));
+        // Leaving the shell in the tab's folder needs a terminal: the desktop has no such command.
+        let rows = rows("quit & cd", WindowState::default().palette_context());
+        assert!(rows.iter().all(|r| !r.label.contains("Quit & cd here")));
     }
 
     #[test]

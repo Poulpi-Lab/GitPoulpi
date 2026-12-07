@@ -117,6 +117,11 @@ impl Frame {
         self
     }
 
+    /// Whether the toolkit centres this dialog (the caller asks `Dialog::centered` too).
+    pub const fn is_centered(&self) -> bool {
+        self.centered
+    }
+
     fn min_px(&self) -> (f32, f32) {
         let (c, r) = self.min.unwrap_or((1, 1));
         (

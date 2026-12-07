@@ -222,6 +222,9 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
         Op::RefsToggleSection => with_workspace(window, cx, |ws, _, cx| {
             ws.refs.update(cx, |r, cx| r.toggle_selected_section(cx))
         }),
+        Op::RefsScroll { right } => with_workspace(window, cx, move |ws, _, cx| {
+            ws.refs.update(cx, |r, cx| r.scroll_sideways(right, cx))
+        }),
         Op::DiffClose => with_workspace(window, cx, |ws, window, cx| ws.close_diff(window, cx)),
         Op::DiffCloseKey => with_workspace(window, cx, |ws, window, cx| {
             if ws.diff_is_open() {

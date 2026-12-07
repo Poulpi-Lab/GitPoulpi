@@ -3,25 +3,23 @@
 //! row dims; a text search open at the same time narrows the hits further. Nothing is removed from the
 //! graph and nothing is fetched: the authors are those of the commits the Log holds.
 //!
-//! The choice is per repository and kept in its state file (`log_author_filter`, the terminal UI's own
+//! The list is the popup of `author_popup.rs`. The choice is per repository and kept in its state file (`log_author_filter`, the terminal UI's own
 //! list), so it survives a restart and both frontends agree.
 
 use crate::zoom::zpx;
 use gpui_kit::{px, Hsla};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::rc::Rc;
 
 use gitpoulpi_core::domain::CommitNode;
 use gitpoulpi_i18n::msg::author_filter as m;
 use gitpoulpi_session::RepoState;
 use gpui_kit::{
     div, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, WeakEntity, Window,
+    StatefulInteractiveElement as _, Styled as _,
 };
 
 use super::LogPanel;
-use crate::commands::picker::{self, PickRow, Provider, RunFn};
 use crate::theme::Skin;
 
 /// The funnel of the Author header, as fractions of its square: a wide rim, the cone, the spout. The
@@ -97,6 +95,8 @@ pub(super) struct AuthorEntry {
     pub email: String,
     /// Loaded commits by this author (0: chosen earlier, none loaded now).
     pub commits: usize,
+    /// The newest loaded commit by this author (what the picture lookup asks the hosts about).
+    pub sha: String,
 }
 
 /// What identifies an author: the lower-cased email, else the lower-cased name.
@@ -123,6 +123,7 @@ pub(super) fn build_authors(nodes: &[CommitNode], chosen: &BTreeSet<String>) -> 
                 name: c.author_name.clone(),
                 email: c.author_email.clone(),
                 commits: 1,
+                sha: c.id.to_hex(),
             });
     }
     for key in chosen {
@@ -131,6 +132,7 @@ pub(super) fn build_authors(nodes: &[CommitNode], chosen: &BTreeSet<String>) -> 
             name: key.clone(),
             email: String::new(),
             commits: 0,
+            sha: String::new(),
         });
     }
     let mut out: Vec<AuthorEntry> = by_key.into_values().collect();
@@ -252,83 +254,18 @@ impl LogPanel {
         m::STATUS_CLEARED.get().to_string()
     }
 
-    /// The rows of the author list: Clear, then every author with a mark on the chosen ones.
-    fn author_rows(&self, me: WeakEntity<LogPanel>) -> Vec<(String, String, RunFn)> {
-        let mut rows: Vec<(String, String, RunFn)> = Vec::new();
-        let clear_me = me.clone();
-        rows.push((
-            m::CLEAR.get().to_string(),
-            String::new(),
-            Rc::new(move |_, cx| {
-                let _ = clear_me.update(cx, |this, cx| {
-                    let text = this.clear_author_filter(cx);
-                    this.say(text, cx);
-                });
-            }),
-        ));
-        for a in build_authors(&self.data.nodes, &self.authors) {
-            let mark = if self.authors.contains(&a.key) {
-                "*"
-            } else {
-                ""
-            };
-            let label = if a.email.is_empty() {
-                a.name.clone()
-            } else {
-                format!("{} <{}>", a.name, a.email)
-            };
-            let who = me.clone();
-            let key = a.key.clone();
-            rows.push((
-                label,
-                format!("{mark} {}", a.commits).trim().to_string(),
-                Rc::new(move |window, cx| {
-                    let _ = who.update(cx, |this, cx| {
-                        let text = this.toggle_author(&key, cx);
-                        this.say(text, cx);
-                        // Several authors can be chosen: the list comes back.
-                        this.open_author_filter(window, cx);
-                    });
-                }),
-            ));
-        }
-        rows
-    }
-
-    /// Opens the list of authors: Enter on one adds or removes it, Clear drops the filter.
-    pub fn open_author_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let me = cx.entity().downgrade();
-        let provider: Provider = Rc::new(move |query, cx| {
-            let rows: Vec<PickRow> = me
-                .upgrade()
-                .map(|panel| panel.read(cx).author_rows(me.clone()))
-                .unwrap_or_default()
-                .into_iter()
-                .map(|(label, shortcut, run)| PickRow {
-                    label: label.into(),
-                    shortcut: shortcut.into(),
-                    reason: None,
-                    dim: false,
-                    rule_above: false,
-                    run,
-                })
-                .collect();
-            crate::commands::palette::filtered(rows, query)
-        });
-        let texts = picker::Texts {
-            title: Rc::new(|shown, total| format!("{} ({shown}/{total})", m::TITLE.get())),
-            placeholder: m::PLACEHOLDER.get().into(),
-            empty: m::EMPTY.get().into(),
-        };
-        window.defer(cx, move |window, cx| {
-            picker::open(window, cx, texts, provider);
-        });
-    }
-
     /// The funnel in the Author header: filled while a filter is on.
     pub(super) fn funnel(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         let colors = (skin.accent, skin.muted, skin.hover);
+        let at = self.funnel_at.clone();
         funnel_button(self.author_filter_on(), colors)
+            // Where it is painted: the popup hangs under it.
+            .relative()
+            .child(
+                gpui_kit::canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {})
+                    .absolute()
+                    .size_full(),
+            )
             // The press stays on the funnel: the header around it would take it as the start of a column
             // carry (and its click as picking the column). The funnel's own click still fires: gpui
             // records the pending click before the element's mouse-down listeners run.
@@ -416,7 +353,11 @@ mod tests {
         use gpui_kit::{div, ParentElement as _, Styled as _};
         struct Header;
         impl gpui_kit::Render for Header {
-            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            fn render(
+                &mut self,
+                _: &mut gpui_kit::Window,
+                _: &mut Context<Self>,
+            ) -> impl IntoElement {
                 let c = Hsla::default();
                 div()
                     .flex()

@@ -37,6 +37,7 @@ pub(super) fn interactive(
     pill: &Pill,
     all: Vec<String>,
     on_row: bool,
+    lit: (&[RefTarget], gpui_kit::Hsla),
     element: impl IntoElement,
 ) -> impl IntoElement {
     let target = target_of(pill);
@@ -65,8 +66,9 @@ pub(super) fn interactive(
         // A ref pill is picked up like a Refs sidebar row and dropped on another pill or a sidebar row:
         // the drop opens the menu of what to do with the pair.
         .when(draggable, |d| {
-            d.grab_drag(DraggedRef(dragged, combined), move |_, _, _, cx| {
-                cx.new(|_| DragPreview(preview.clone()))
+            d.grab_drag(DraggedRef(dragged, combined), move |v, at, _, cx| {
+                crate::panels::refs::drop_lit::note(&v.0);
+                cx.new(|_| DragPreview(preview.clone(), at))
             })
         })
         .on_drop(move |source: &DraggedRef, window, cx| {
@@ -118,7 +120,14 @@ pub(super) fn interactive(
                 }
             }
         })
-        .child(element);
+        .child(element)
+        // While a ref is carried: lit when this pill (one of its row's refs, for a row's pill) can take it.
+        .children(crate::panels::refs::drop_lit::overlay(
+            ("log-pill-lit", ix),
+            format!("log-pill-{ix}"),
+            lit.0,
+            lit.1,
+        ));
     super::tips::with_tip(el, tip)
 }
 

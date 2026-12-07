@@ -59,13 +59,13 @@ fn the_find_bar_sits_on_the_logs_top_border_and_its_buttons_step_and_close(
     redraw(cx, &mut win);
     let lit = hits(cx, &win);
     assert_eq!(lit.len(), 3);
-    // A compact strip at the right end of a border row of its own, one terminal row high, above the
-    // header: never over the column titles.
+    // A compact strip floating over the top of the Log at its right end, one terminal row high (the
+    // terminal UI paints it over the table's top border): it takes no row, the header stays at the top.
     let bar = bounds(&mut win, "log-search-bar");
     let head = bounds(&mut win, "log-head-0");
     assert!(
-        bar.bottom() <= head.top(),
-        "the bar {bar:?} sits above the header {head:?}, not over its titles"
+        bar.top() < head.bottom() && bar.left() > head.right(),
+        "the bar {bar:?} floats over the top row, right of the first title {head:?}"
     );
     assert!(
         bar.size.height.as_f32() >= 20.0,

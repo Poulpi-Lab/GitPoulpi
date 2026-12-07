@@ -10,6 +10,10 @@
 //! | `composer` | the commit form: rules, commit, amend, skip hooks, the template |
 //! | `commit`   | the selected commit's details and files |
 
+/// The room the pane's first title row leaves at its start for the workspace's collapse chevron (the
+/// terminal UI's `>` before the pane's title, on its border row).
+pub const CHEVRON_ROOM: f32 = 12.0;
+
 mod cfold;
 mod commit;
 pub use commit::{message_style, split_message};

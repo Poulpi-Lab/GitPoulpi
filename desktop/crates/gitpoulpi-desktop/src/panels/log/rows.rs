@@ -312,8 +312,10 @@ impl RowsContext {
                                         skin,
                                         &self.pictures,
                                     ));
-                                // No tooltip: the terminal UI's Graph column has none.
-                                dot.into_any_element()
+                                match cells.tips.author.clone() {
+                                    Some(tip) => with_tip(dot, tip).into_any_element(),
+                                    None => dot.into_any_element(),
+                                }
                             });
                     el.child(
                         gpui_kit::canvas(
@@ -630,6 +632,9 @@ impl RowsContext {
             .then(|| self.data.ghost_for(ci))
             .flatten()
             .map(|g| ghost_pill(g, ci, lane, skin));
+        // The refs a drop on the row's pill can mean (the drop asks which when several can take it).
+        let row_targets: Vec<crate::ref_target::RefTarget> =
+            pills.iter().map(super::ref_menu::target_of).collect();
         let ref_cell = h_flex()
             .items_center()
             .pl(zpx(4.0))
@@ -642,6 +647,7 @@ impl RowsContext {
                     p,
                     pills.iter().map(|p| p.full.clone()).collect(),
                     true,
+                    (&row_targets, skin.accent),
                     div()
                         .rounded(zpx(4.0))
                         .border_1()

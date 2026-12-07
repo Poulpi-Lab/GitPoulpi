@@ -214,7 +214,7 @@ fn the_title_carries_the_build_hash_the_path_and_open_in_only_on_a_repository(
 // -- G2: the tab bar ----------------------------------------------------------------------------------
 
 #[gpui_kit::test]
-fn the_tab_bar_has_no_overflow_controls_until_the_tabs_overflow_and_the_plus_follows_the_tabs(
+fn the_tab_bar_keeps_its_ellipsis_at_the_far_right_and_the_arrows_only_when_the_tabs_overflow(
     cx: &mut TestAppContext,
 ) {
     let (a, b) = (repo_with(1), repo_with(1));
@@ -225,7 +225,7 @@ fn the_tab_bar_has_no_overflow_controls_until_the_tabs_overflow_and_the_plus_fol
     });
     draw(cx, w.window);
     draw(cx, w.window);
-    for id in ["tab-left", "tab-right", "tab-list"] {
+    for id in ["tab-left", "tab-right"] {
         assert!(
             bounds(cx, w.window, id).is_none(),
             "{id} is only drawn when tabs overflow (the terminal UI's rule)"
@@ -238,8 +238,23 @@ fn the_tab_bar_has_no_overflow_controls_until_the_tabs_overflow_and_the_plus_fol
             && plus.origin.x - (last.origin.x + last.size.width) < px(40.0),
         "the + sits right after the last tab: {plus:?} / {last:?}"
     );
+    // The `...` (the tab list) is always there, at the bar's far right end, past the +.
+    let at_far_right = |cx: &mut TestAppContext, width: f32| {
+        let list = must(cx, w.window, "tab-list");
+        let plus = must(cx, w.window, "tab-new");
+        assert!(
+            list.origin.x >= plus.origin.x + plus.size.width,
+            "the `...` comes after the +: {list:?} / {plus:?}"
+        );
+        assert!(
+            (px(width) - (list.origin.x + list.size.width)) < px(12.0),
+            "the `...` ends at the bar's right end ({width}): {list:?}"
+        );
+    };
+    let wide = window_width(cx, &w);
+    at_far_right(cx, wide);
 
-    // A narrow window: the tabs scroll between two arrows and the `...` opens the picker.
+    // A narrow window: the tabs scroll between two arrows; the `...` is still at the end and opens the picker.
     let v = VisualTestContext::from_window(w.window, cx);
     v.simulate_resize(size(px(230.0), px(600.0)));
     draw(cx, w.window);
@@ -251,16 +266,24 @@ fn the_tab_bar_has_no_overflow_controls_until_the_tabs_overflow_and_the_plus_fol
         );
     }
     let right = must(cx, w.window, "tab-right");
-    let list = must(cx, w.window, "tab-list");
     let plus = must(cx, w.window, "tab-new");
     assert!(
-        right.origin.x < list.origin.x && list.origin.x < plus.origin.x,
-        "order: arrows, the `...`, then the +"
+        right.origin.x < plus.origin.x,
+        "order: the arrows, the +, then the `...`"
     );
+    at_far_right(cx, 230.0);
     // The `...` opens the searchable tab list (a picker dialog).
     click(cx, w.window, "tab-list");
     assert!(dialog_open(cx, w.window), "the `...` opens the tab list");
     press(cx, w.window, "escape");
+}
+
+/// The window's width now.
+fn window_width(cx: &mut TestAppContext, w: &Win) -> f32 {
+    cx.update_window(w.window, |_, window, _| {
+        window.viewport_size().width.as_f32()
+    })
+    .unwrap()
 }
 
 // -- H1: the Home -------------------------------------------------------------------------------------

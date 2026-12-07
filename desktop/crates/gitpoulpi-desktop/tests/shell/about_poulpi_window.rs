@@ -333,6 +333,141 @@ fn the_colour_list_is_an_opaque_popup_over_the_facts(cx: &mut TestAppContext) {
     crate::gesture_common::assert_opaque_on_top(cx, window, "about-picker");
 }
 
+/// Typing in the colour list's search line, then Enter: the highlighted colour is applied and the About stays
+/// open (the terminal UI's combobox: Enter picks, Esc leaves), whether the list was opened by a right click on
+/// the octopus or by `c`.
+#[gpui_kit::test]
+fn enter_after_typing_in_the_colour_list_applies_the_colour_and_keeps_the_about(
+    cx: &mut TestAppContext,
+) {
+    for by_click in [true, false] {
+        let (window, view) = open_about(cx);
+        draw(cx, window);
+        if by_click {
+            let logo = center(cx, window, "about-logo");
+            let mut v = VisualTestContext::from_window(window, cx);
+            v.simulate_mouse_move(logo, None, Modifiers::default());
+            v.simulate_mouse_down(logo, MouseButton::Right, Modifiers::default());
+            v.simulate_mouse_up(logo, MouseButton::Right, Modifiers::default());
+            v.run_until_parked();
+        } else {
+            let mut v = VisualTestContext::from_window(window, cx);
+            v.simulate_keystrokes("c");
+            v.run_until_parked();
+        }
+        draw(cx, window);
+        assert!(
+            view.read_with(cx, |v, _| v.picker().is_some()),
+            "the list is open (by click: {by_click})"
+        );
+        let target = (view.read_with(cx, |v, _| v.way()) + 1) % colors::ways().len();
+        let name = colors::name(&colors::ways()[target].slug).to_lowercase();
+        let typed: String = name
+            .chars()
+            .filter(|c| c.is_alphanumeric())
+            .take(4)
+            .collect();
+        let keys = typed
+            .chars()
+            .map(|c| c.to_string())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let mut v = VisualTestContext::from_window(window, cx);
+        v.simulate_keystrokes(&keys);
+        v.run_until_parked();
+        draw(cx, window);
+        assert_eq!(
+            view.read_with(cx, |v, _| v.picker_filter().to_string()),
+            typed,
+            "the letters went to the search line (by click: {by_click})"
+        );
+        let shown = view.read_with(cx, |v, _| v.shown_ways());
+        assert!(shown.contains(&target), "{typed}: {shown:?}");
+        let highlighted = view.read_with(cx, |v, _| v.picker()).expect("open");
+        let mut v = VisualTestContext::from_window(window, cx);
+        v.simulate_keystrokes("enter");
+        v.run_until_parked();
+        draw(cx, window);
+        assert!(
+            dialog_open(cx, window),
+            "the About stays open (by click: {by_click})"
+        );
+        assert_eq!(
+            view.read_with(cx, |v, _| v.picker()),
+            None,
+            "the list is closed"
+        );
+        assert_eq!(
+            view.read_with(cx, |v, _| v.way()),
+            highlighted,
+            "the highlighted colour is applied (by click: {by_click})"
+        );
+    }
+}
+
+/// The About is modal, as the terminal UI's: with the keyboard left outside it (here on the Log behind
+/// it), its keys are still its own. `c` opens the colour list, the letters filter it, Enter applies the
+/// colour and the About stays open, Esc closes it; nothing reaches the Log.
+#[gpui_kit::test]
+fn the_about_takes_its_keys_even_when_the_keyboard_is_outside_it(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    let title = center(cx, window, "title-about");
+    click(cx, window, title);
+    assert!(dialog_open(cx, window));
+    let view = about(cx);
+    // The keyboard goes to the Log behind the About.
+    cx.update_window(window, |_, w, cx| {
+        let log = gpui_kit::Focusable::focus_handle(ws.read(cx).log.read(cx), cx);
+        log.focus(w, cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    let selected = ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_row());
+    let target = (view.read_with(cx, |v, _| v.way()) + 1) % colors::ways().len();
+    let name = colors::name(&colors::ways()[target].slug).to_lowercase();
+    let typed: String = name
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .take(4)
+        .collect();
+    let keys = std::iter::once("c".to_string())
+        .chain(typed.chars().map(|c| c.to_string()))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_keystrokes(&keys);
+    v.run_until_parked();
+    draw(cx, window);
+    assert_eq!(
+        view.read_with(cx, |v, _| v.picker_filter().to_string()),
+        typed,
+        "the list opened and the letters filtered it"
+    );
+    let highlighted = view
+        .read_with(cx, |v, _| v.picker())
+        .expect("the list is open");
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_keystrokes("enter");
+    v.run_until_parked();
+    draw(cx, window);
+    assert!(dialog_open(cx, window), "the About stays open");
+    assert_eq!(
+        view.read_with(cx, |v, _| v.way()),
+        highlighted,
+        "the colour is applied"
+    );
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_row()),
+        selected,
+        "nothing reached the Log"
+    );
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_keystrokes("escape");
+    v.run_until_parked();
+    assert!(!dialog_open(cx, window), "Esc closes the About");
+}
+
 #[gpui_kit::test]
 fn the_animation_ends_with_the_window(cx: &mut TestAppContext) {
     let (window, view) = open_about(cx);

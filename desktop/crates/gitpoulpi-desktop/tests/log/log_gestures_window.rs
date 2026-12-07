@@ -428,15 +428,10 @@ fn held(cx: &mut TestAppContext, win: &Win) -> bool {
         .read_with(cx, |ws, cx| ws.log.read(cx).column_gesture_held())
 }
 
-/// Whether the author list (the funnel's filter) is open.
-fn author_list_open(cx: &mut TestAppContext) -> bool {
-    let Some(list) = cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx)) else {
-        return false;
-    };
-    list.read_with(cx, |p, _| {
-        p.rows().first().map(|r| r.label.to_string())
-            == Some(gitpoulpi_i18n::msg::author_filter::CLEAR.get().to_string())
-    })
+/// Whether the author filter popup (the funnel's) is open.
+fn author_list_open(cx: &mut TestAppContext, win: &Win) -> bool {
+    win.ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).author_popup_open())
 }
 
 /// A press on the Author header's funnel is the funnel's: released where it was pressed, it opens the
@@ -461,7 +456,10 @@ fn a_press_on_the_author_funnel_opens_the_filter_and_never_drags_the_column(
     win.v
         .simulate_mouse_up(at, MouseButton::Left, Default::default());
     redraw(cx, &mut win);
-    assert!(author_list_open(cx), "the funnel opens the author filter");
+    assert!(
+        author_list_open(cx, &win),
+        "the funnel opens the author filter"
+    );
     assert!(!held(cx, &win));
     assert_eq!(shown(cx, &win), order);
     let picked = win
@@ -470,7 +468,7 @@ fn a_press_on_the_author_funnel_opens_the_filter_and_never_drags_the_column(
     assert_eq!(picked, None, "the funnel does not pick the column");
     win.v.simulate_keystrokes("escape");
     redraw(cx, &mut win);
-    assert!(!author_list_open(cx), "Esc closes the list");
+    assert!(!author_list_open(cx, &win), "Esc closes the list");
 
     // Pressed, then moved a few pixels (past the carry distance) with the button down: nothing is carried.
     let at = bounds(&mut win, "author-funnel").center();
@@ -663,4 +661,33 @@ fn header_mode_grabs_an_edge_on_the_next_columns_first_header_cell_only(cx: &mut
     drag(cx, &mut win, from, from + point(px(60.0), px(0.0)));
     let wider = graph_w(cx, &win);
     assert!(wider > before + 20.0, "wider: {before} -> {wider}");
+}
+
+/// A click on a column header (the Graph one here) has no action, as in the terminal UI: no column is picked,
+/// nothing stays lit, and the pointer moved afterwards with the button up carries nothing (a quick click used
+/// to leave the header armed, so the next move picked it up).
+#[gpui_kit::test]
+fn a_click_on_a_column_header_lights_nothing_and_carries_nothing(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx);
+    let order = shown(cx, &win);
+    let at = head_center(&mut win, 1);
+    win.v.simulate_mouse_move(at, None, Default::default());
+    redraw(cx, &mut win);
+    win.v
+        .simulate_mouse_down(at, MouseButton::Left, Default::default());
+    win.v
+        .simulate_mouse_up(at, MouseButton::Left, Default::default());
+    redraw(cx, &mut win);
+    let picked = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).picked_column());
+    assert_eq!(picked, None, "a click picks no column");
+    for dx in [20.0, 60.0, 200.0] {
+        win.v
+            .simulate_mouse_move(at + point(px(dx), px(30.0)), None, Default::default());
+        redraw(cx, &mut win);
+        assert!(!held(cx, &win), "moved {dx} px, button up: no header held");
+        assert!(win.v.debug_bounds("log-head-ghost").is_none(), "no ghost");
+    }
+    assert_eq!(shown(cx, &win), order, "the column order is unchanged");
 }

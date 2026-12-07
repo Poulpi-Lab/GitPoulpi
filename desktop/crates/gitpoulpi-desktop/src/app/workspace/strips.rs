@@ -58,11 +58,19 @@ impl Workspace {
             .id(id)
             .debug_selector(move || id.to_string())
             .absolute()
-            .when(right, |d| d.top(zpx(2.0)).left(zpx(4.0)))
+            // The Status pane's chevron: at the start of the pane's first title row (the terminal UI's `>`
+            // before the pane's title, on its border row), centred on it (the header of the working changes,
+            // the commit's details box: 6 px of padding, a 26 px row); the row leaves it the room
+            // (`right::CHEVRON_ROOM`), so it covers nothing of the row.
+            .when(right, |d| {
+                d.top(zpx(12.0))
+                    .left(zpx(0.0))
+                    .w(zpx(crate::panels::right::CHEVRON_ROOM))
+            })
             // The Refs pane's one chevron: at the end of its title row (6 px of padding, a 22 px row),
             // centred on it; the row leaves it the room.
             .when(!right, |d| d.top(zpx(10.0)).right(zpx(6.0)))
-            .w(zpx(14.0))
+            .when(!right, |d| d.w(zpx(14.0)))
             .h(zpx(14.0))
             .flex()
             .items_center()

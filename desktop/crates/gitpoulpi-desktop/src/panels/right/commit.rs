@@ -564,7 +564,14 @@ impl RightPanel {
         if let Some(a) = &avatars {
             a.flush(cx);
         }
-        let details = boxed(skin, msg::commit_detail::TITLE.get().into(), None).child(
+        // The pane's first title: it leaves the collapse chevron its room.
+        let details = super::widgets::boxed_lead(
+            skin,
+            msg::commit_detail::TITLE.get().into(),
+            None,
+            super::CHEVRON_ROOM,
+        )
+        .child(
             v_flex()
                 .px(zpx(8.0))
                 .pb(zpx(8.0))

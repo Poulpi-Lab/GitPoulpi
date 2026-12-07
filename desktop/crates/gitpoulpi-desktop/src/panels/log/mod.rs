@@ -9,6 +9,7 @@
 //! Split by concern: `data` (what is loaded), `load` (fetching and paging), `search` (find bar),
 //! `columns` (widths, header, resize), `rows` (one row's cells), `pills` (ref pills).
 
+mod author_popup;
 mod authors;
 pub mod avatar;
 pub(crate) mod cell_text;
@@ -100,6 +101,7 @@ const KEYS_OUTSIDE_TEXT: &str = "GpLog && !Input";
 pub fn init(cx: &mut App) {
     menu::init(cx);
     chooser::init(cx);
+    author_popup::init(cx);
     inline_name::init(cx);
     cx.bind_keys([
         KeyBinding::new("up", RowUp, Some(CONTEXT)),
@@ -228,6 +230,9 @@ pub struct LogPanel {
     _layout: Option<Task<()>>,
     /// The columns chooser, while it is open (`chooser.rs`).
     chooser: Option<chooser::Chooser>,
+    /// The author filter popup, while it is open (`author_popup.rs`), and where its funnel was painted.
+    author_popup: Option<author_popup::AuthorPopup>,
+    funnel_at: author_popup::FunnelAt,
     /// The chooser's target and cursor across a box flip (the chooser opens again where it was).
     chooser_kept: Option<(Option<order::LogColumn>, usize)>,
     /// The inline name box, while a new branch or tag is named in the Ref column (`inline_name.rs`).
@@ -305,6 +310,8 @@ impl LogPanel {
             stats: stats::Stats::default(),
             search,
             chooser: None,
+            author_popup: None,
+            funnel_at: Default::default(),
             chooser_kept: None,
             inline_name: None,
             authors: authors::load(&root),
@@ -692,8 +699,6 @@ impl Render for LogPanel {
             .relative()
             // While a column edge or a header is held, the pointer is followed window-wide.
             .when(self.columns.dragging(), |d| d.child(self.drag_tracker(cx)))
-            // The find bar's row over the header (`search_bar`).
-            .when(self.search.open, |d| d.child(self.search_bar(&skin, cx)))
             // The header and the list in one box, so the column edges' grab bands run over both.
             .child(
                 gpui_kit::component::v_flex()
@@ -712,9 +717,13 @@ impl Render for LogPanel {
                     )
                     .children(self.edge_grips(&skin, cx)),
             )
+            // The find bar, floating over the top of the Log (`search_bar`): drawn after the header and the
+            // rows, so it is on top of them.
+            .when(self.search.open, |d| d.child(self.search_bar(&skin, cx)))
             .children(self.menu.clone())
             .children(self.ref_popup_overlay(&skin, cx))
             .children(self.chooser_overlay(&skin, cx))
+            .children(self.author_popup_overlay(&skin, cx))
     }
 }
 

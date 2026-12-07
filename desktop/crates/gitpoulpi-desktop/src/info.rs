@@ -26,7 +26,7 @@ use gitpoulpi_app::about::{
 use gitpoulpi_app::features::Feature;
 use gitpoulpi_i18n::msg::about as msg;
 use gitpoulpi_link::logo_colors as colors;
-use gpui_kit::base::actions::Cancel;
+use gpui_kit::base::actions::{Cancel, Confirm};
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -109,6 +109,8 @@ pub struct AboutView {
     lic_scroll: UniformListScrollHandle,
     lic_top: usize,
     focus: FocusHandle,
+    /// The window it was opened in (its keys are its own there, `takes_window_keys`).
+    window: Option<gpui_kit::AnyWindowHandle>,
     _anim: Task<()>,
 }
 
@@ -144,6 +146,7 @@ impl AboutView {
             lic_scroll: UniformListScrollHandle::new(),
             lic_top: 0,
             focus: cx.focus_handle(),
+            window: None,
             _anim: anim,
         }
     }
@@ -378,8 +381,44 @@ impl AboutView {
         cx.notify();
     }
 
-    fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let ks = &ev.keystroke;
+    /// Enter, however it arrives (the key, or the kit's Confirm bound to it): the highlighted colour while
+    /// the color list is up (the About stays open), the highlighted crate in the crate list, nothing in the
+    /// licenses, and from the facts it closes.
+    fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(sel) = self.picker {
+            if self.shown_ways().contains(&sel) {
+                self.choose(sel, cx);
+            }
+            cx.notify();
+            return;
+        }
+        match self.mode {
+            Mode::Facts => window.close_dialog(cx),
+            Mode::Crates => self.open_crate(self.crates_sel, cx),
+            Mode::Licenses => {}
+        }
+    }
+
+    /// Whether a key typed in `window` is the About's although the keyboard is not inside it: the About is
+    /// modal there, as the terminal UI's (`about::on_key` sees every key while it is open), so a focus left
+    /// outside it (a click on its body, a refresh behind it) never sends its keys elsewhere or to nobody.
+    pub fn takes_window_keys(&self, window: &Window, cx: &App) -> bool {
+        self.window == Some(window.window_handle()) && !self.focus.contains_focused(window, cx)
+    }
+
+    /// A key of the About (see [`AboutView::takes_window_keys`]): the keyboard comes back to it, then the key
+    /// does what it does inside it.
+    pub fn take_key(
+        &mut self,
+        ks: &gpui_kit::Keystroke,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.focus.focus(window, cx);
+        self.key(ks, window, cx);
+    }
+
+    fn key(&mut self, ks: &gpui_kit::Keystroke, window: &mut Window, cx: &mut Context<Self>) {
         if self.picker.is_some() && crate::paste::is_paste_key(ks) {
             if let Some(text) = crate::paste::clipboard_text(cx) {
                 self.picker_paste(&text, cx);
@@ -402,11 +441,7 @@ impl AboutView {
                 "down" => self.picker = go((at + 1).min(last)),
                 "home" => self.picker = go(0),
                 "end" => self.picker = go(last),
-                "enter" => {
-                    if shown.contains(&sel) {
-                        self.choose(sel, cx)
-                    }
-                }
+                "enter" => self.enter(window, cx),
                 "escape" => {
                     self.picker = None;
                     self.filter.clear();
@@ -451,12 +486,13 @@ impl AboutView {
                 "pagedown" => self.crates_move(CRATES_ROWS as isize, cx),
                 "home" => self.crates_move(isize::MIN / 2, cx),
                 "end" => self.crates_move(isize::MAX / 2, cx),
-                "enter" => self.open_crate(self.crates_sel, cx),
+                "enter" => self.enter(window, cx),
                 "q" => window.close_dialog(cx),
                 _ => {}
             },
             Mode::Facts => match key {
-                "escape" | "enter" | "q" => window.close_dialog(cx),
+                "enter" => self.enter(window, cx),
+                "escape" | "q" => window.close_dialog(cx),
                 "space" => self.start_spin(cx),
                 "c" => self.open_picker(cx),
                 other => {
@@ -796,7 +832,9 @@ impl Render for AboutView {
             .id("about")
             .key_context("GpAbout")
             .track_focus(&self.focus)
-            .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
+            .on_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
+                this.key(&ev.keystroke, window, cx)
+            }))
             // Esc (the kit's Cancel) closes the color list, then goes back to the facts, then closes.
             .on_action(cx.listener(|this, _: &Cancel, window, cx| {
                 if this.picker.take().is_some() {
@@ -806,6 +844,13 @@ impl Render for AboutView {
                 } else {
                     window.close_dialog(cx);
                 }
+                cx.stop_propagation();
+            }))
+            // Enter (the kit's Confirm, which would close the dialog) is the About's own key: it picks the
+            // highlighted colour and keeps the About open while the color list is up, opens the highlighted
+            // crate in the crate list, and closes from the facts (the terminal UI's `about::on_key`).
+            .on_action(cx.listener(|this, _: &Confirm, window, cx| {
+                this.enter(window, cx);
                 cx.stop_propagation();
             }))
             .w_full()
@@ -921,6 +966,8 @@ fn open_on(mode: Mode, window: &mut Window, cx: &mut App) -> Entity<AboutView> {
         return view;
     }
     let view = cx.new(|cx| AboutView::new(mode, cx));
+    let handle = window.window_handle();
+    view.update(cx, |v, _| v.window = Some(handle));
     cx.set_global(OpenAbout(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();

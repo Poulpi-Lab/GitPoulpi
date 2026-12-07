@@ -106,13 +106,20 @@ impl super::RefsPanel {
         let next = if view <= 0.0 || wants.is_empty() {
             HashMap::new()
         } else {
-            let drawn: f32 = wants
-                .iter()
-                .map(|w| prev.get(&w.slot).map_or(w.body, |h| h.min(w.body)))
-                .sum();
+            // The bodies the last frame drew, whatever the sections ask for now: after a fold (or rows that
+            // came) the stack measured is still the last frame's, and only its own bodies tell its chrome.
+            let drawn: f32 = if self.fit_drawn.is_empty() {
+                wants.iter().map(|w| w.body).sum()
+            } else {
+                self.fit_drawn.values().sum()
+            };
             let chrome = (content - drawn).max(0.0);
             fit(view - chrome, &wants, step)
         };
+        self.fit_drawn = wants
+            .iter()
+            .map(|w| (w.slot, next.get(&w.slot).map_or(w.body, |h| h.min(w.body))))
+            .collect();
         if next != prev {
             *self.fitted.borrow_mut() = next;
             self.hosting.update(cx, |_, cx| cx.notify());

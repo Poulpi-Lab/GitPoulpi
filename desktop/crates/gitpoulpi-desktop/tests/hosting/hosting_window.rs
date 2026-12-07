@@ -398,6 +398,103 @@ fn both_sections_stay_in_view_and_a_field_opens_its_list_at_it(cx: &mut TestAppC
     );
 }
 
+/// Linking a GitLab project with the two fields, by clicks: the search field's hint and the status line
+/// say "merge requests" as the terminal UI does (it reads the wording each time it draws them), not the
+/// "pull requests" of the moment before the link.
+#[gpui_kit::test]
+fn a_gitlab_link_made_by_clicks_says_merge_requests_in_the_hint_and_the_status_line(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_i18n::msg::hosting_ui as m;
+    let repo = repo();
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, false);
+    let frames = |cx: &mut TestAppContext| {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        for _ in 0..3 {
+            v.update(|w, _| w.refresh());
+            v.run_until_parked();
+        }
+    };
+    let click = |cx: &mut TestAppContext, sel: &'static str| {
+        frames(cx);
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        let at = v.debug_bounds(sel).expect(sel).center();
+        v.simulate_click(at, gpui_kit::Modifiers::default());
+        v.run_until_parked();
+    };
+    click(cx, "hosting-field-0-1");
+    frames(cx);
+    choose(cx, window, "gitlab");
+    // The repository is picked at once, before the window drew the provider's link: the message is said
+    // while the wording is still "pull requests".
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let at = v
+        .debug_bounds("hosting-field-0-2")
+        .expect("the repository field")
+        .center();
+    v.simulate_click(at, gpui_kit::Modifiers::default());
+    wait_until(cx, "the projects", |cx| {
+        cx.run_until_parked();
+        host.saw("projects") >= 1
+    });
+    choose(cx, window, "g/p");
+    wait_until(cx, "the link", |cx| {
+        hosting(cx, &ws).read_with(cx, |h, _| h.ui().linked_snapshot().is_some())
+    });
+    frames(cx);
+    let hint = hosting(cx, &ws).read_with(cx, |h, cx| h.search_hint(HostingList::Pulls, cx));
+    assert_eq!(hint, "Search merge requests");
+    assert_eq!(hint, m::SEARCH_PRS.get(), "the catalog says the same now");
+    let said = ws
+        .update(cx, |ws, cx| ws.status_line_text(cx))
+        .unwrap_or_default();
+    assert_eq!(said, "merge requests now come from g/p");
+}
+
+/// A section cut for want of room grows back as soon as a fold above it gives the room, without waiting
+/// for some other repaint (the terminal UI lays the sidebar out again on the fold).
+#[gpui_kit::test]
+fn a_fold_above_gives_the_room_back_to_a_cut_section_at_once(cx: &mut TestAppContext) {
+    let repo = repo();
+    let mut host = Host::new();
+    host.issues = (10..22)
+        .map(gitpoulpi_link::hosting_task::fake::issue)
+        .collect();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(gpui_kit::px(1200.0), gpui_kit::px(560.0)));
+    for _ in 0..6 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let body = |v: &mut gpui_kit::VisualTestContext| {
+        v.debug_bounds("hosting-body-1")
+            .expect("the ISSUES rows")
+            .size
+            .height
+    };
+    let cut = body(&mut v);
+    // The folds, clicked on the LOCAL and REMOTE headers; nothing else repaints the window.
+    for head in ["sec-head-0", "sec-head-1"] {
+        let at = v.debug_bounds(head).expect(head).center();
+        v.simulate_click(at, gpui_kit::Modifiers::default());
+        v.run_until_parked();
+    }
+    let after = body(&mut v);
+    // What the same layout settles at once repainted again and again.
+    for _ in 0..6 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let settled = body(&mut v);
+    assert!(settled > cut, "the folds give room: {cut:?} -> {settled:?}");
+    assert_eq!(
+        after, settled,
+        "the section grew at once, not on a later repaint"
+    );
+}
+
 // -- the palette and the keyboard ----------------------------------------------------------------------------
 
 #[gpui_kit::test]

@@ -362,7 +362,9 @@ impl Workspace {
     /// result) first, else a running action or job. `true` marks a failure.
     fn activity_text(&self, cx: &Context<Self>) -> Option<(String, bool)> {
         if let Some(Notice { text, error }) = status::notice(cx) {
-            return Some((text, error));
+            // `ui.pr_terminology`: rewritten as it is drawn, as the terminal UI's footer does, so a message
+            // said just before the linked host's wording came in follows it.
+            return Some((crate::terminology::tr(&text).into_owned(), error));
         }
         let running = self.backend.with_link(|l| {
             l.activity_handle()
@@ -372,6 +374,11 @@ impl Workspace {
             return Some((text, false));
         }
         None
+    }
+
+    /// The text the status line draws (tests).
+    pub fn status_line_text(&self, cx: &Context<Self>) -> Option<String> {
+        self.activity_text(cx).map(|(text, _)| text)
     }
 
     /// The status line's jobs indicator: how many background jobs run, a click opens the panel and the

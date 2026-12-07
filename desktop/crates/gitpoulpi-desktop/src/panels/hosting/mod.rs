@@ -381,6 +381,14 @@ impl HostingSections {
         cx.notify();
     }
 
+    /// The hint the search field of `list` shows while it is empty (tests).
+    pub fn search_hint(&self, list: HostingList, cx: &gpui_kit::App) -> String {
+        self.searches
+            .get(&key(list))
+            .map(|i| i.read(cx).presentation().placeholder().to_string())
+            .unwrap_or_default()
+    }
+
     pub fn cursor(&self) -> Option<&Cursor> {
         self.cursor.as_ref()
     }

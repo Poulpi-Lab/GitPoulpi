@@ -543,6 +543,7 @@ impl HostingSections {
         if open && n > 0 {
             boxed = boxed.child(
                 div()
+                    .debug_selector(move || format!("hosting-body-{}", list as usize))
                     .relative()
                     .h(px(body_h))
                     .child(list_el)

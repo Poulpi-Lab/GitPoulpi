@@ -36,6 +36,28 @@ fn apply(cx: &mut TestAppContext, window: AnyWindowHandle, p: &Entity<view::Meta
 
 // -- the palette ---------------------------------------------------------------------------------------------
 
+/// A host that refuses the edit: the picker stays with the reason, and the Activity Log has the error entry
+/// the terminal UI's `meta_picker::edit` reports.
+#[gpui_kit::test]
+fn a_refused_edit_stays_in_the_picker_and_is_an_activity_log_error(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = repo();
+    let mut host = Host::new();
+    host.refuse_writes = true;
+    let (window, ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_edit_labels");
+    choose(cx, window, "#10");
+    let p = wait_loaded(cx);
+    toggle(cx, &p, "docs");
+    let at = crate::gesture_common::centre(cx, window, "meta-apply");
+    crate::gesture_common::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    wait_until(cx, "the refusal", |_| host.saw("update_issue") == 1);
+    wait_until(cx, "the Activity entry", |cx| {
+        hosting_entry(cx, &ws, "the host said no")
+    });
+    assert!(dialog_open(cx, window), "the picker stays open");
+}
+
 #[gpui_kit::test]
 fn the_assignees_of_a_request_are_chosen_from_the_palette_and_sent_to_the_host(
     cx: &mut TestAppContext,

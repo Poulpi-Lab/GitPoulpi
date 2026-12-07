@@ -59,6 +59,8 @@ pub struct Host {
     pub current: gitpoulpi_hosting::ItemMeta,
     /// The host refuses to change an issue's state (a refused board move).
     pub refuse_state: bool,
+    /// The host refuses to create an issue and to edit an item's people, labels or milestone.
+    pub refuse_writes: bool,
     /// While set, a change of state waits (a move in flight).
     pub hold_state: Arc<std::sync::atomic::AtomicBool>,
     /// The types and lists the New issue form of Jira, Trello and the like offers.
@@ -112,6 +114,7 @@ impl Host {
                 ..Default::default()
             },
             refuse_state: false,
+            refuse_writes: false,
             hold_state: Arc::default(),
             options: Default::default(),
             label_board: false,
@@ -268,6 +271,9 @@ impl HostingClient for Client {
             "issue_extra assignees={:?} milestone={:?} type={:?} list={:?}",
             req.assignees, req.milestone, req.issue_type, req.list_id
         ));
+        if self.host.refuse_writes {
+            return Err(HostingError::Unsupported("the host said no".into()));
+        }
         Ok(CreatedIssue {
             number: 12,
             web_url: "https://gitlab.example.com/g/p/-/issues/12".into(),
@@ -399,6 +405,9 @@ impl HostingClient for Client {
             "update_issue {project} {number} assignees={:?} labels={:?} milestone={:?}",
             edit.assignees, edit.labels, edit.milestone
         ));
+        if self.host.refuse_writes {
+            return Err(HostingError::Unsupported("the host said no".into()));
+        }
         Ok(())
     }
     async fn update_pull_request(
@@ -487,6 +496,21 @@ impl HostingClient for Client {
 // -- the fixture and the window ------------------------------------------------------------------------
 
 /// A repository on `topic` (pushed, tracking its remote twin), with a local bare repository as `origin`.
+/// The status line says a hosting request failed and the Activity Log has its error entry holding `words`
+/// (the terminal UI's `report_problem` for a hosting request).
+pub fn failed_with(cx: &mut TestAppContext, ws: &Entity<Workspace>, words: &str) -> bool {
+    let title = gitpoulpi_i18n::msg::failure_card::TITLE_HOSTING.get();
+    notice(cx, ws).starts_with(title) && hosting_entry(cx, ws, words)
+}
+
+/// The Activity Log has a "Hosting request failed" error entry holding `words`.
+pub fn hosting_entry(cx: &mut TestAppContext, ws: &Entity<Workspace>, words: &str) -> bool {
+    let title = gitpoulpi_i18n::msg::failure_card::TITLE_HOSTING.get();
+    ws.read_with(cx, |ws, _| ws.backend().host().feed())
+        .iter()
+        .any(|e| e.title == title && e.details.iter().any(|d| d.contains(words)))
+}
+
 pub fn repo() -> FixtureRepo {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()

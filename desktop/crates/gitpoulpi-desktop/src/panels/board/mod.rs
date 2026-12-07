@@ -346,6 +346,16 @@ impl BoardView {
             }
         });
         for (number, result) in done {
+            if let Err(why) = &result {
+                crate::problem::report_as(
+                    cx,
+                    crate::problem::Source::Hosting,
+                    "Hosting request: move issue", // i18n-english
+                    "",
+                    why,
+                    None,
+                );
+            }
             if let Some((text, follow)) = self.model.finish_move(number, result) {
                 self.say(text, cx);
                 if let Some(next) = follow {

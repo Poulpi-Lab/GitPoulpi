@@ -138,20 +138,6 @@ fn a_host_that_refuses_the_write_is_heard_in_the_status_line(cx: &mut TestAppCon
     });
 }
 
-/// The status line says a hosting request failed and the Activity Log's error entry holds `words`.
-fn failed_with(
-    cx: &mut TestAppContext,
-    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
-    words: &str,
-) -> bool {
-    let title = gitpoulpi_i18n::msg::failure_card::TITLE_HOSTING.get();
-    notice(cx, ws).starts_with(title)
-        && ws
-            .read_with(cx, |ws, _| ws.backend().host().feed())
-            .iter()
-            .any(|e| e.title == title && e.details.iter().any(|d| d.contains(words)))
-}
-
 #[gpui_kit::test]
 fn a_source_that_is_not_a_notes_folder_has_none_of_these_rows(cx: &mut TestAppContext) {
     let repo = repo();

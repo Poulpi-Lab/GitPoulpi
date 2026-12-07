@@ -384,6 +384,11 @@ pub fn any_live(cx: &mut App) -> bool {
     !store(cx).live.is_empty()
 }
 
+/// [`any_live`] where the app is only read.
+pub fn any_live_in(cx: &App) -> bool {
+    cx.try_global::<Store>().is_some_and(|s| !s.live.is_empty())
+}
+
 /// Whether the arrange mode is on.
 pub fn is_arranging(cx: &mut App) -> bool {
     store(cx).arrange.is_some()

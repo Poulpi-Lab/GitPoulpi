@@ -39,7 +39,7 @@ fn ctrl_n_over_the_palette_badges_its_cross_filter_and_first_row(cx: &mut TestAp
     assert_eq!(shown(cx, window), vec!['1', '2', '3']);
     assert_eq!(
         cx.update(|cx| keys::pending_hint(cx)),
-        Some(dialog_badges::hint())
+        Some(cx.update(|cx| dialog_badges::hint(cx)))
     );
     assert!(
         !cx.update(|cx| keys::nav_pending(cx)),

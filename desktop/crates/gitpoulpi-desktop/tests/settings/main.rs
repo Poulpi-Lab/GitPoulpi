@@ -28,6 +28,7 @@ mod meta_look_window;
 mod meta_window;
 mod settings_ai_window;
 mod settings_audit_window;
+mod settings_badges_window;
 mod settings_blank_values_window;
 mod settings_close_guard_window;
 mod settings_effects_window;

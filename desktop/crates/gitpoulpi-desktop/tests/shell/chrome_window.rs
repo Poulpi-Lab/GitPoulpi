@@ -259,9 +259,11 @@ fn the_open_in_button_lists_the_entries_with_the_default_marked_and_configure_op
     click(cx, window, at);
     let shell = cx.update(|cx| gitpoulpi_desktop::app::tabs::shell_of(cx).expect("the shell"));
     let menu = shell
-        .read_with(cx, |s, _| s.tab_menu().cloned())
+        .read_with(cx, |s, _| s.open_in_combo().cloned())
         .expect("the button opens the Open in popup");
-    let labels = menu.read_with(cx, |m, _| m.labels());
+    let labels: Vec<String> = menu.read_with(cx, |m, _| {
+        m.rows().iter().map(|r| r.label.clone()).collect()
+    });
     let last = labels.last().expect("at least the Configure row");
     assert!(last.contains("Configure"), "{labels:?}");
     // Every entry row carries the default mark or its blank (the terminal UI's popup).

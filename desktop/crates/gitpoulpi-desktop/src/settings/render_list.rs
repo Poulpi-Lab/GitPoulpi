@@ -99,6 +99,11 @@ impl SettingsView {
             let ghost = label.clone();
             rows = rows.child(
                 h_flex()
+                    // The list wears one badge, on its selected row (the terminal UI's `nav_hits`).
+                    .when(on, |d| {
+                        use crate::commands::dialog_badges::NavSpot as _;
+                        d.nav_spot_ranked(crate::commands::dialog_badges::rank::LIST)
+                    })
                     .id(("set-list-row", i))
                     .w_full()
                     .h(zpx(28.0))
@@ -158,7 +163,9 @@ impl SettingsView {
         let cmd = |id: &'static str, label: String, cmd: ListCmd| {
             let enabled = self.list_can(cmd);
             let me = me.clone();
-            button((id, ix), label, false, skin)
+            // The list's buttons that can run wear badges after its row (the terminal UI's `nav_hits`).
+            let rank = enabled.then_some(crate::commands::dialog_badges::rank::LIST);
+            super::render::button_ranked((id, ix), label, false, skin, rank)
                 .when(!enabled, |d| d.opacity(0.4).cursor_default())
                 .on_click(move |_, window, cx| {
                     let _ = me.update(cx, |v, cx| {

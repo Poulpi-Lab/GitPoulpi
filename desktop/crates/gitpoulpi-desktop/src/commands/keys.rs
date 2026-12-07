@@ -121,7 +121,7 @@ pub fn begin_prefix(ctx: Ctx, cx: &mut App) {
 /// it does and Esc to cancel. `None` while no prefix waits.
 pub fn pending_hint(cx: &App) -> Option<String> {
     if super::dialog_badges::armed(cx) {
-        return Some(super::dialog_badges::hint());
+        return Some(super::dialog_badges::hint(cx));
     }
     let ctx = cx.try_global::<PendingPrefix>().and_then(|p| p.0)?;
     #[cfg(feature = "ai")]
@@ -140,7 +140,7 @@ pub fn pending_hint(cx: &App) -> Option<String> {
 pub fn pending_hint_rows(cols: usize, cx: &App) -> Option<Vec<String>> {
     if super::dialog_badges::armed(cx) {
         return Some(super::prefix_hint::wrap_hint(
-            &super::dialog_badges::hint(),
+            &super::dialog_badges::hint(cx),
             cols.max(1),
         ));
     }
@@ -266,11 +266,13 @@ fn in_popup(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -> bool {
 /// reads the key: `Alt+G` (`palette.arrange`) arranges the dialog on top; `Ctrl+N` over a dialog puts a
 /// badge on each of its controls (`dialog_badges`), and the key after it presses that control, `m`
 /// (`nav_prefix.arrange_dialog`) arranges the dialog, anything else (Esc included) cancels.
-fn dialog_frame_key(ks: &Keystroke, window: &mut Window, cx: &mut App) -> bool {
+fn dialog_frame_key(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -> bool {
     use super::dialog_badges;
     use gitpoulpi_i18n::msg::dialog_frame as frame;
     use gitpoulpi_i18n::msg::input as input_msg;
-    if !crate::movable::any_live(cx) {
+    let ks = &event.keystroke;
+    let framed = crate::movable::any_live(cx);
+    if !framed && !settings_badges(event, cx) {
         dialog_badges::disarm(window, cx);
         return false;
     }
@@ -278,7 +280,7 @@ fn dialog_frame_key(ks: &Keystroke, window: &mut Window, cx: &mut App) -> bool {
         return false;
     };
     let km = keymap::current();
-    if km.action_exact(Ctx::Palette, chord) == Some(Action::PaletteArrange) {
+    if framed && km.action_exact(Ctx::Palette, chord) == Some(Action::PaletteArrange) {
         dialog_badges::disarm(window, cx);
         crate::movable::arrange_top(window, cx);
         status::set(cx, frame::ARRANGING.get());
@@ -288,7 +290,7 @@ fn dialog_frame_key(ks: &Keystroke, window: &mut Window, cx: &mut App) -> bool {
         dialog_badges::disarm(window, cx);
         status::clear(cx);
         match km.action_for(Ctx::NavPrefix, chord) {
-            Some(Action::NavArrangeDialog) => {
+            Some(Action::NavArrangeDialog) if framed => {
                 status::set(cx, frame::ARRANGING.get());
                 crate::movable::arrange_top(window, cx);
             }
@@ -315,6 +317,30 @@ fn dialog_frame_key(ks: &Keystroke, window: &mut Window, cx: &mut App) -> bool {
     false
 }
 
+/// Whether `Ctrl+N` badges the Settings screen's controls (the terminal UI's Settings `nav_targets`):
+/// Settings is open with the keyboard and none of its own surfaces owns the keys (a field being typed into,
+/// an open dropdown, the search popup, a form or the shortcut capture keep their own `Ctrl+N`, as the
+/// terminal's `nav_blocked`). While the badges are up the next key is theirs, wherever it lands.
+fn settings_badges(event: &KeystrokeEvent, cx: &mut App) -> bool {
+    let Some(view) = crate::settings::current(cx) else {
+        return false;
+    };
+    if super::dialog_badges::armed(cx) {
+        return true;
+    }
+    let stack = &event.context_stack;
+    let v = view.read(cx);
+    stack.iter().any(|c| c.contains(crate::settings::CONTEXT))
+        && !stack.iter().any(|c| {
+            c.contains("Input")
+                || c.contains("GpForm")
+                || c.contains("GpMenu")
+                || c.contains(crate::settings::capture::CONTEXT)
+        })
+        && v.dropdown().is_none()
+        && v.popup().is_none()
+}
+
 fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
     // Ctrl+V and Shift+Insert paste into the text input that has the keyboard, with that field's rules (a
     // Settings dropdown has its own search line: it takes the key itself).
@@ -337,7 +363,7 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         return;
     }
     // Alt+G and `Ctrl+N m` arrange the dialog on top, the palette and the pickers included.
-    if dialog_frame_key(&event.keystroke, window, cx) {
+    if dialog_frame_key(event, window, cx) {
         cx.stop_propagation();
         return;
     }

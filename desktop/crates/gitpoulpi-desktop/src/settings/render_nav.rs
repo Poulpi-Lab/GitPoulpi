@@ -1,6 +1,7 @@
 //! Drawing what moves between the settings: the sub-tab strip under a page's title (the terminal's
 //! `sub_tabs.rs`: `General | Profiles  Alt+Left / Alt+Right`) and the search popup under the search box.
 
+use crate::commands::dialog_badges::NavSpot as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_i18n::msg::settings_screen as screen;
@@ -53,6 +54,7 @@ impl SettingsView {
             let on = tab == front;
             row = row.child(
                 div()
+                    .nav_spot_ranked(crate::commands::dialog_badges::rank::LIST)
                     .id(("set-tab", n))
                     .debug_selector(move || format!("set-tab-{n}"))
                     .px(zpx(CELL))
@@ -174,6 +176,7 @@ impl SettingsView {
             let me = me.clone();
             col = col.child(
                 h_flex()
+                    .nav_spot_ranked(crate::commands::dialog_badges::rank::CONTROL)
                     .id(("set-kind", n))
                     .debug_selector(move || format!("set-kind-{n}"))
                     .h(zpx(22.0))

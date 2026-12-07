@@ -123,6 +123,15 @@ impl ComboPopup {
         }
     }
 
+    /// The highlight starts on the row whose value is `value` (a list with no `✓` row, such as the "Open in"
+    /// list, which starts on its last-used or default entry).
+    pub fn with_cursor_on(mut self, value: &str) -> Self {
+        if let Some(i) = self.rows.iter().position(|r| r.value == value) {
+            self.cursor = i;
+        }
+        self
+    }
+
     /// The list takes a typed value too.
     pub fn with_custom(mut self) -> Self {
         self.custom = true;

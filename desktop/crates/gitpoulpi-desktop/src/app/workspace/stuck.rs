@@ -98,6 +98,7 @@ impl Workspace {
                         label: b.label,
                         danger: b.danger,
                         act: StripAct::Stuck(b.op),
+                        disabled: false,
                     })
                     .collect(),
             });
@@ -113,6 +114,7 @@ impl Workspace {
                         label: label.to_string(),
                         danger: b.is_danger(),
                         act: StripAct::Stuck(StuckOp::IndexLockRemove),
+                        disabled: false,
                     })
                     .collect(),
             });

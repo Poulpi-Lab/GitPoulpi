@@ -23,6 +23,7 @@ pub use actions::{
 pub use chrome::version_label;
 pub use tabs::{Launch, Shell};
 pub use workspace::agent::DiffWant;
+pub use workspace::group_strip;
 pub use workspace::views::View;
 pub use workspace::{
     badge_text, banner_text, banner_texts, BannerButton, SidePane, TabMarks, TabNote, Workspace,

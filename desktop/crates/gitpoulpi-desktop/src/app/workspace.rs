@@ -52,6 +52,7 @@ mod flow;
 mod folder_menu;
 mod git_patch;
 mod git_sync;
+pub mod group_strip;
 mod stuck;
 pub(in crate::app) use stuck::load_pending as load_pending_stash;
 mod branch_sync;
@@ -152,6 +153,8 @@ pub struct Workspace {
     pub(super) link_failure: Option<String>,
     /// The auto-stash the daemon has not put back, from the repository's state file.
     pub(super) pending_stash: Option<gitpoulpi_session::PendingAutoStash>,
+    /// A grouped push or pull paused on conflicts (`group_strip.rs`).
+    pub(super) group_strip: group_strip::GroupStrip,
     /// The proactive conflict badge's answer (`banner_strips.rs`).
     pub(super) badge: banner_strips::ConflictBadge,
     /// An "Open with" / "Edit image in" waiting for the bytes of a commit's version (`pane_menu.rs`).
@@ -550,6 +553,7 @@ impl Workspace {
             link_failure: None,
             pending_stash: None,
             badge: Default::default(),
+            group_strip: Default::default(),
             pending_copy: None,
             item: None,
             review: None,

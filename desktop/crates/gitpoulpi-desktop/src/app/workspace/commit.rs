@@ -396,6 +396,7 @@ impl Workspace {
                 label,
                 danger: button == BannerButton::Abort,
                 act: StripAct::Banner(button),
+                disabled: false,
             })
             .collect();
         Some(Strip {

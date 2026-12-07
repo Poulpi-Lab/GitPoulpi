@@ -39,6 +39,7 @@ mod extra_ops_window;
 mod extra_window;
 mod flow_window;
 mod git_sync_window;
+mod group_strip_window;
 mod help_window;
 mod identity_window;
 mod operation_banner_window;

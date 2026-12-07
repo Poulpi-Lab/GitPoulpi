@@ -11,7 +11,7 @@ use gesture_common::*;
 use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
 use gitpoulpi_i18n::Lang;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
-use gpui_kit::{AppContext as _, TestAppContext, VisualTestContext};
+use gpui_kit::{TestAppContext, VisualTestContext};
 
 #[gpui_kit::test]
 fn a_bulk_button_without_room_becomes_a_more_button_with_the_same_action(cx: &mut TestAppContext) {

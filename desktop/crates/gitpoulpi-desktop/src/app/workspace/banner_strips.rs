@@ -45,6 +45,8 @@ pub(in crate::app) enum StripAct {
     Badge,
     /// Review, Trust or Ignore of the repository's own sequences: the palette commands' twins.
     RepoSequences(crate::commands::sequence_ops::SequenceOp),
+    /// Continue or Abort group of a grouped push or pull paused on conflicts (`group_strip.rs`).
+    Group(super::group_strip::GroupBtn),
 }
 
 pub(in crate::app) struct StripBtn {
@@ -52,6 +54,8 @@ pub(in crate::app) struct StripBtn {
     pub label: String,
     pub danger: bool,
     pub act: StripAct,
+    /// Greyed and inert (the paused group's Continue until the daemon says the resolution is concluded).
+    pub disabled: bool,
 }
 
 pub(in crate::app) struct Strip {
@@ -191,6 +195,7 @@ impl Workspace {
                 label: t::BADGE_BUTTON.get().to_string(),
                 danger: false,
                 act: StripAct::Badge,
+                disabled: false,
             }],
         })
     }
@@ -205,6 +210,7 @@ impl Workspace {
             label: label.to_string(),
             danger: false,
             act: StripAct::RepoSequences(op),
+            disabled: false,
         };
         Some(Strip {
             id: "repo-sequences",
@@ -238,6 +244,7 @@ impl Workspace {
             StripAct::Banner(b) => self.banner_click(b, window, cx),
             StripAct::Stuck(op) => self.run_stuck_op(op, window, cx),
             StripAct::Badge => self.show_predicted_conflicts(cx),
+            StripAct::Group(b) => self.group_strip_click(b, window, cx),
             // Run after this update: the review opens a dialog and the answers rebuild the keymap.
             StripAct::RepoSequences(op) => window.defer(cx, move |window, cx| {
                 crate::commands::sequence_ops::run(op, window, cx);
@@ -258,7 +265,16 @@ impl Workspace {
             strips.push(self.paint_strip(s, window, cx));
         }
         strips.extend(self.sequence_strip(cx));
-        for s in self.stuck_strips(cx) {
+        // The terminal UI's order: the pending auto-stash, the paused grouped push, the stale index lock.
+        let mut stuck = self.stuck_strips(cx);
+        let lock_at = stuck
+            .iter()
+            .position(|s| s.id == "stuck-lock")
+            .unwrap_or(stuck.len());
+        if let Some(group) = self.group_strip() {
+            stuck.insert(lock_at, group);
+        }
+        for s in stuck {
             strips.push(self.paint_strip(s, window, cx));
         }
         if let Some(s) = self.badge_strip(cx) {
@@ -383,7 +399,8 @@ impl Workspace {
                 } else {
                     skin.button
                 };
-                div()
+                let disabled = b.disabled;
+                let button = div()
                     .debug_selector(move || id.to_string())
                     .id(id)
                     .flex_none()
@@ -392,15 +409,23 @@ impl Workspace {
                     .flex()
                     .items_center()
                     .rounded(zpx(3.0))
-                    .cursor_pointer()
                     .bg(rest)
-                    .text_color(skin.on_button)
                     .text_xs()
-                    .hover(move |d| d.bg(hover))
-                    .child(b.label)
-                    .on_click(
-                        cx.listener(move |this, _, window, cx| this.strip_click(act, window, cx)),
-                    )
+                    .child(b.label);
+                // A disabled button is greyed and inert (the terminal UI's `disabled` strip button).
+                if disabled {
+                    button.text_color(skin.muted)
+                } else {
+                    button
+                        .cursor_pointer()
+                        .text_color(skin.on_button)
+                        .hover(move |d| d.bg(hover))
+                        .on_click(
+                            cx.listener(move |this, _, window, cx| {
+                                this.strip_click(act, window, cx)
+                            }),
+                        )
+                }
             }))
             .into_any_element()
     }

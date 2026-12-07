@@ -285,18 +285,23 @@ fn the_card_menu_lists_the_card_rows_and_a_row_runs_its_command(cx: &mut TestApp
             .map(|r| r.label.clone())
             .collect()
     });
-    for want in [
+    // In the terminal UI's order (falsified: Move to and Copy reference right after Open).
+    let want = [
         "Open",
-        "Move to...",
-        "Copy reference",
         "Edit assignees",
         "Edit labels",
         "Set milestone",
-    ] {
-        assert!(rows.iter().any(|r| r.contains(want)), "{want}: {rows:?}");
+        "Move to",
+        "Copy reference",
+    ];
+    assert_eq!(rows.len(), want.len(), "{rows:?}");
+    for (row, want) in rows.iter().zip(want) {
+        assert!(row.starts_with(want), "{want}: {rows:?}");
     }
     // Down to "Move to..." and Enter: the column chooser opens, the menu is gone.
-    key(cx, window, "down");
+    for _ in 0..4 {
+        key(cx, window, "down");
+    }
     key(cx, window, "enter");
     assert!(b.read_with(cx, |b, _| b.menu().is_none()));
     assert_eq!(chooser_labels(cx).len(), 2);

@@ -406,9 +406,16 @@ fn the_palette_grays_out_what_the_state_does_not_allow(cx: &mut TestAppContext) 
     let repo = repo();
     let host = Host::new();
     let (window, _ws) = open(cx, &repo, &host, false);
-    let ctx = cx
-        .update_window(window, |_, w, cx| window_state(w, cx).palette_context())
-        .unwrap();
+    let context = |cx: &mut TestAppContext| {
+        cx.update_window(window, |_, w, cx| window_state(w, cx).palette_context())
+            .unwrap()
+    };
+    // The command is offered once the profiles are known to the window (they load on their own thread):
+    // the state is waited for, not a time.
+    wait_until(cx, "the hosting commands", |cx| {
+        !palette::rows("Pull Requests: Create Pull Request", context(cx)).is_empty()
+    });
+    let ctx = context(cx);
     let rows = palette::rows("Pull Requests: Create Pull Request", ctx);
     assert!(
         !rows[0].dim,

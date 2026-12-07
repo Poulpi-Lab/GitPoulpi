@@ -368,6 +368,37 @@ fn a_host_with_no_conversation_says_so_and_the_view_still_closes(cx: &mut TestAp
     assert!(ws.read_with(cx, |ws, _| ws.item().is_none()));
 }
 
+/// The terminal UI's row menu of a request on a provider with a review (`hosting_ui/actions.rs`): Review...
+/// first, then the browser rows, and no Open conversation row.
+#[gpui_kit::test]
+fn a_requests_menu_leads_with_the_review_and_has_no_conversation_row(cx: &mut TestAppContext) {
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open(cx, &repo, &host, true);
+    let h = hosting(cx, &ws);
+    h.update(cx, |h, cx| {
+        h.select(HostingList::Pulls, HostingRow::Group(PrGroup::All), cx)
+    });
+    cx.update_window(window, |_, w, cx| h.update(cx, |h, cx| h.activate(w, cx)))
+        .unwrap();
+    cx.run_until_parked();
+    select_item(cx, &ws, "Add the topic");
+    focus_sections(cx, window, &ws);
+    key(cx, window, "shift-f10");
+    let labels = menu_labels(cx, &ws);
+    assert_eq!(
+        labels.first().map(String::as_str),
+        Some(gitpoulpi_i18n::msg::hosting_ui::REVIEW.get()),
+        "{labels:?}"
+    );
+    assert!(
+        !labels
+            .iter()
+            .any(|l| l == gitpoulpi_i18n::msg::item_view::OPEN_CONVERSATION.get()),
+        "{labels:?}"
+    );
+}
+
 #[gpui_kit::test]
 fn a_requests_conversation_checks_its_branch_out(cx: &mut TestAppContext) {
     let host = Host::new();
@@ -383,13 +414,17 @@ fn a_requests_conversation_checks_its_branch_out(cx: &mut TestAppContext) {
     cx.run_until_parked();
     select_item(cx, &ws, "Add the topic");
     focus_sections(cx, window, &ws);
-    // Enter opens the review of a request where one exists; the conversation is a row of its menu.
-    key(cx, window, "shift-f10");
-    menu_run(
-        cx,
-        &ws,
-        gitpoulpi_i18n::msg::item_view::OPEN_CONVERSATION.get(),
-    );
+    // Enter and the row menu open the review of a request where one exists (the terminal UI's menu has
+    // no conversation row then); the conversation is still the hosting panel's act.
+    h.update(cx, |h, cx| {
+        h.run(
+            gitpoulpi_desktop::hosting::HostingAct::Conversation {
+                number: 1,
+                pr: true,
+            },
+            cx,
+        )
+    });
     wait_until(cx, "the conversation", |cx| ready(cx, &ws));
     let v = item(cx, &ws);
     v.read_with(cx, |v, _| {

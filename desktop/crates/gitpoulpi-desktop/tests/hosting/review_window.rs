@@ -833,6 +833,17 @@ fn the_overview_block_has_a_titled_frame_and_buttons_per_suggestion(
     for b in ["rv-sug-edit-0", "rv-sug-dismiss-0", "rv-sug-accept-1"] {
         assert!(g::drawn(cx, window, b), "{b}");
     }
+    // The terminal UI's buttons are filled cells (`dialog_kit::button`), no frame.
+    let skin = g::window_skin(cx);
+    for b in ["rv-sug-accept-0", "rv-sug-edit-0", "rv-sug-dismiss-0"] {
+        let at = g::bounds(cx, window, b);
+        assert!(
+            g::fills(cx, window).iter().any(|p| p.color == skin.button
+                && g::within(&p.bounds, &at)
+                && p.bounds.size.width > at.size.width * 0.8),
+            "{b} is a filled cell"
+        );
+    }
     let at = g::centre(cx, window, "rv-sug-dismiss-1");
     g::click_at(cx, window, at, Default::default());
     g::settle(cx, window);

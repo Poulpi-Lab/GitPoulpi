@@ -97,26 +97,22 @@ pub fn pull_menu(snap: &HostingSnapshot, pr: &PullRequestSummary) -> HostingMenu
         .kind
         .map_or(msg::hosting_ui::PROVIDER.get(), provider_name);
     let mut rows = Vec::new();
-    // Where a review exists, it comes first (the terminal UI's order).
-    if snap
-        .kind
-        .is_some_and(gitpoulpi_app::provider_caps::supports_review)
-    {
-        rows.push(act(
-            msg::hosting_ui::REVIEW.get(),
-            HostingAct::Review { number: pr.number },
-        ));
+    // The terminal UI's first row: the review, else the conversation (none where only the page opens).
+    use gitpoulpi_link::hosting_menu::{pull_opening, PullOpening};
+    let opening = pull_opening(snap.kind);
+    let first = match opening {
+        PullOpening::Review => Some(HostingAct::Review { number: pr.number }),
+        PullOpening::Conversation => Some(HostingAct::Conversation {
+            number: pr.number,
+            pr: true,
+        }),
+        PullOpening::Page => None,
+    };
+    if let (Some(label), Some(first)) = (opening.menu_label(), first) {
+        rows.push(act(label, first));
         rows.push(sep());
     }
     rows.extend(vec![
-        act(
-            msg::item_view::OPEN_CONVERSATION.get(),
-            HostingAct::Conversation {
-                number: pr.number,
-                pr: true,
-            },
-        ),
-        sep(),
         act(
             msg::hosting_ui::OPEN_BROWSER.get(),
             HostingAct::OpenUrl(pr.web_url.clone()),

@@ -98,6 +98,34 @@ fn the_open_in_popup_hangs_under_its_button_not_at_the_pointer(cx: &mut TestAppC
     );
 }
 
+/// The Status pane's collapse chevron stands in a gutter left of the pane, centred on the pane's first title
+/// row (the working changes' header): it covers nothing of that row and sits on its line, as the Refs
+/// pane's chevron sits on its title's line (the terminal UI's `>` before the pane's title, on one row).
+#[gpui_kit::test]
+fn the_status_pane_chevron_sits_on_the_first_title_row_and_covers_none_of_it(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo_with(2);
+    std::fs::write(repo.root().join("dirty.txt"), "x\n").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let w = open_on_in(cx, repo.root(), dir).keeping(repo);
+    resize(cx, w.window, 1600.0, 900.0);
+    let chevron = bounds(cx, w.window, "status-collapse");
+    let discard = bounds(cx, w.window, "discard-all");
+    let title = bounds(cx, w.window, "wip-title");
+    let near = gpui_kit::px(2.0);
+    assert!(
+        (chevron.center().y - title.center().y).abs() <= near,
+        "on the title's line: chevron {chevron:?}, title {title:?}"
+    );
+    assert!(
+        chevron.right() <= discard.left(),
+        "left of the row's first button, not over it: chevron {chevron:?}, button {discard:?}"
+    );
+    let pane = bounds(cx, w.window, "pane-right");
+    assert!(chevron.left() >= pane.left(), "inside the pane: {chevron:?} {pane:?}");
+}
+
 /// The pointer over a tab is the pointing hand (a click shows the tab), never the open hand; the closed hand
 /// only while the tab is really carried. Global search and the gear show the pointing hand of every button.
 #[gpui_kit::test]

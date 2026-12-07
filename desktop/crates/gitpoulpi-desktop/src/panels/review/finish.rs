@@ -217,7 +217,7 @@ impl ReviewView {
                         .child(gitpoulpi_i18n::msg::md_editor::PREVIEW_EMPTY.get())
                         .into_any_element()
                 } else {
-                    TextView::markdown("rv-finish-md", clean(&text)).into_any_element()
+                    TextView::markdown("rv-finish-md", crate::util::md_alerts::labelled(&clean(&text)).into_owned()).into_any_element()
                 })
         };
         let editor = div()

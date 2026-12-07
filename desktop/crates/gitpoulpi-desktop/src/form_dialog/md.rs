@@ -169,7 +169,7 @@ impl FormView {
                     .child(msg::md_editor::PREVIEW_EMPTY.get())
                     .into_any_element()
             } else {
-                TextView::markdown("form-md-text", text.clone())
+                TextView::markdown("form-md-text", crate::util::md_alerts::labelled(&text).into_owned())
                     .selectable(true)
                     .into_any_element()
             };

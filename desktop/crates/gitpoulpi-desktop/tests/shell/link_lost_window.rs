@@ -33,18 +33,17 @@ fn a_lost_link_is_said_and_r_reconnects(cx: &mut TestAppContext) {
     let reason = ws
         .read_with(cx, |ws, _| ws.link_failure().map(str::to_string))
         .unwrap();
-    let line = cx.update(|cx| gitpoulpi_desktop::commands::status::current(cx));
-    assert_eq!(
-        line.as_deref(),
-        Some(gitpoulpi_i18n::msg::window::link_lost(&reason).as_str()),
+    let lost = gitpoulpi_i18n::msg::window::link_lost(&reason);
+    assert!(
+        said(cx, |t| t == lost),
         "the status line says the link was lost, as the terminal UI's footer"
     );
     press(cx, window, "r");
-    let line = cx.update(|cx| gitpoulpi_desktop::commands::status::current(cx));
+    // What the status line said, not what it shows: a fresh link may already be up and the line gone.
+    let reconnecting = gitpoulpi_i18n::msg::window::RECONNECTING.get();
     assert!(
-        line.as_deref() == Some(gitpoulpi_i18n::msg::window::RECONNECTING.get())
-            || ws.read_with(cx, |ws, _| ws.link_failure().is_some()),
-        "r retries: {line:?}"
+        said(cx, |t| t == reconnecting) || ws.read_with(cx, |ws, _| ws.link_failure().is_some()),
+        "r retries"
     );
     // The old daemon may still be on its way out when the first retry reaches it: the retry then fails
     // as it does in the terminal UI, and `r` again gets through once a fresh daemon runs.

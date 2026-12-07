@@ -290,10 +290,7 @@ fn the_file_view_of_a_picture_is_one_pane_at_the_revision(cx: &mut TestAppContex
     // The committed version: select the commit, its file, then the palette's File View.
     let head = oid_of_head(&repo);
     select(cx, &ws, head);
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("pic.png", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "pic.png");
     run(cx, window, "palette.file_view");
     wait_until(cx, "the picture", |cx| {
         ws.read_with(cx, |ws, cx| {

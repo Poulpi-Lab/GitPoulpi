@@ -12,7 +12,6 @@ use gitpoulpi_core::domain::Oid;
 use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::panels::commit_column::ColumnEvent;
 use gitpoulpi_desktop::panels::log::order::LogColumn;
-use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Focusable as _, TestAppContext};
 
@@ -61,10 +60,7 @@ fn blame_with_column(
     let (window, ws) = open_log(cx, repo, 4);
     remember_all(cx, &ws);
     select(cx, &ws, oid_of_head(repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, "palette.blame");
     wait_until(cx, "the blame", |cx| {
         ws.read_with(cx, |ws, cx| {

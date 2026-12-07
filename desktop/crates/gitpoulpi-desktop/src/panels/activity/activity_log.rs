@@ -86,6 +86,9 @@ pub struct ActivityView {
     pub(super) scroll: UniformListScrollHandle,
     last_read: Option<Instant>,
     reading: bool,
+    /// A read was asked while one ran: it may have started before the lines it is asked for were written, so
+    /// another follows it.
+    read_again: bool,
     read_task: Option<Task<()>>,
     clear_task: Option<Task<()>>,
     _watch: Option<Task<()>>,
@@ -147,6 +150,7 @@ impl ActivityView {
             scroll: UniformListScrollHandle::new(),
             last_read: None,
             reading: false,
+            read_again: false,
             read_task: None,
             clear_task: None,
             _watch: None,
@@ -206,6 +210,7 @@ impl ActivityView {
     /// Reads the application log's files on the background executor.
     pub fn read_app(&mut self, cx: &mut Context<Self>) {
         if self.reading {
+            self.read_again = true;
             return;
         }
         self.reading = true;
@@ -219,6 +224,9 @@ impl ActivityView {
                 this.app_all = records;
                 this.dir = dir;
                 this.refilter();
+                if std::mem::take(&mut this.read_again) {
+                    this.read_app(cx);
+                }
                 cx.notify();
             });
         }));

@@ -255,7 +255,7 @@ fn the_secrets_tab_lights_its_scan_button_and_keeps_the_actions_at_the_bottom(
 /// "<what>: done / total"), not in the tab's body; it goes when the scan ends.
 #[gpui_kit::test]
 fn a_running_scan_shows_its_progress_beside_the_tabs(cx: &mut TestAppContext) {
-    use crate::gesture_common::{bounds, drawn};
+    use crate::gesture_common::drawn;
     let repo = repo();
     // Enough file versions that the scan is still running while the window draws.
     let dir = repo.root().join("many");
@@ -280,8 +280,16 @@ fn a_running_scan_shows_its_progress_beside_the_tabs(cx: &mut TestAppContext) {
         let shown = drawn(cx, window, "rewrite-progress");
         let still = view(cx, &ws).read_with(cx, |v, _| v.scanning());
         assert!(shown || !still, "the bar while scanning");
-        let strip = bounds(cx, window, "rewrite-progress");
-        let tab = bounds(cx, window, &format!("rewrite-tab-{}", Tab::Size as usize));
+    }
+    // Where the bar sits, read while it is drawn (a scan that ended before the frame has no bar to place).
+    let tab_sel: &'static str =
+        Box::leak(format!("rewrite-tab-{}", Tab::Size as usize).into_boxed_str());
+    let placed = {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.debug_bounds("rewrite-progress")
+            .zip(v.debug_bounds(tab_sel))
+    };
+    if let Some((strip, tab)) = placed {
         assert!(strip.left() > tab.right(), "right of the tabs: {strip:?}");
         assert!((strip.center().y - tab.center().y).abs() < gpui_kit::px(4.0));
     }

@@ -94,6 +94,29 @@ pub fn wait_until(
     }
 }
 
+/// Selects `path` in the selected commit's file list once the list has it: the commit's files arrive on
+/// their own a moment after the commit is selected (later on a loaded machine), and a selection asked
+/// before then finds no row.
+pub fn select_commit_file(cx: &mut TestAppContext, ws: &Entity<Workspace>, path: &str) {
+    use gitpoulpi_desktop::ref_target::FileSide;
+    wait_until(
+        cx,
+        &format!("{path} selected in the commit's files"),
+        |cx| {
+            ws.update(cx, |ws, cx| {
+                ws.right
+                    .update(cx, |r, cx| r.select_file(path, FileSide::Commit, cx))
+            });
+            ws.read_with(cx, |ws, cx| {
+                ws.right
+                    .read(cx)
+                    .current_file()
+                    .is_some_and(|(p, side)| p == path && side == FileSide::Commit)
+            })
+        },
+    );
+}
+
 /// Opens the window on `repo` and waits for the Log's rows.
 pub fn open_log(cx: &mut TestAppContext, repo: &FixtureRepo, rows: usize) -> Opened {
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
@@ -158,6 +181,14 @@ pub fn notice(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> String {
     ws.read_with(cx, |ws, cx| {
         ws.notice(cx).map(|n| n.text).unwrap_or_default()
     })
+}
+
+/// Whether the status line has said a message matching `want`, even one a refresh has ended since (a
+/// message lasts three seconds once a refresh lands: a loaded machine can read it late).
+pub fn said(cx: &mut TestAppContext, want: impl Fn(&str) -> bool) -> bool {
+    cx.update(|cx| gitpoulpi_desktop::commands::status::said(cx))
+        .iter()
+        .any(|n| want(&n.text))
 }
 
 pub fn click_row(

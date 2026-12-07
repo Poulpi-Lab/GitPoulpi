@@ -8,7 +8,6 @@ use crate::gesture_common;
 
 use commit_ops_common::*;
 use gesture_common::{centre, click_at};
-use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::TestAppContext;
 
@@ -49,10 +48,7 @@ fn the_hunks_button_shows_the_whole_file_in_the_file_history(cx: &mut TestAppCon
     let repo = repo();
     let (window, ws) = open_log(cx, &repo, 3);
     select(cx, &ws, oid_of_head(&repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("notes.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "notes.txt");
     run(cx, window, "palette.history");
     let pane = ws.read_with(cx, |ws, _| ws.diff.clone());
     wait(cx, "the history and its diff", |cx| {

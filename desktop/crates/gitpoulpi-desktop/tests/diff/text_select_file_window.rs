@@ -10,7 +10,6 @@ use crate::select_common::{clipboard, copy_key, drag, frames, key, mark_clipboar
 
 use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::panels::file_views::insight::InsightPanel;
-use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::history_model::ViewMode;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
@@ -53,10 +52,7 @@ fn open_view(
     // The column shows every commit: a remembered File list would turn the view into a History.
     remember_all(cx, &ws);
     select(cx, &ws, oid_of_head(repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, palette);
     wait(cx, "the file's lines", |cx| {
         ws.read_with(cx, |ws, cx| {
@@ -204,10 +200,7 @@ fn the_file_of_a_file_history_selects_and_copies_and_esc_drops_the_selection_fir
     let repo = file_repo();
     let (window, ws) = open_log(cx, &repo, 2);
     select(cx, &ws, oid_of_head(&repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, "palette.history");
     wait(cx, "the history", |cx| {
         ws.read_with(cx, |ws, cx| {

@@ -302,7 +302,8 @@ fn off_fetches_nothing(cx: &mut TestAppContext) {
     assert!(v.debug_bounds("log-avatar-picture-0").is_none());
 }
 
-/// Rests the pointer on `sel` long enough for its tooltip and says what the tooltip read.
+/// Rests the pointer on `sel` until its tooltip shows (the tooltip's delay runs on the test clock, the row it
+/// reads may still be on its way from the daemon) and says what the tooltip read; `None` when none came.
 fn tip_on(
     cx: &mut TestAppContext,
     window: gpui_kit::AnyWindowHandle,
@@ -316,12 +317,21 @@ fn tip_on(
         .unwrap_or_else(|| panic!("{sel}"))
         .center();
     v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
-    for _ in 0..3 {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
         redraw(cx, window);
         cx.executor().advance_clock(Duration::from_millis(900));
+        if let Some(tip) = tips::last_shown() {
+            return Some(tip);
+        }
+        if Instant::now() > deadline {
+            return None;
+        }
+        // The pointer is put back on the avatar (a redraw that moved the rows leaves no hover).
+        let at = v.debug_bounds(sel).map(|b| b.center()).unwrap_or(at);
+        v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+        std::thread::sleep(Duration::from_millis(10));
     }
-    redraw(cx, window);
-    tips::last_shown()
 }
 
 #[gpui_kit::test]

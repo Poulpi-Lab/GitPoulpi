@@ -27,7 +27,7 @@ use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, TestAppConte
 
 #[path = "../refs_ops_common/mod.rs"]
 pub mod refs;
-pub use refs::{dialog_open, form, form_error, head, notice, submit, type_into, wait_until};
+pub use refs::{dialog_open, form, form_error, head, notice, said, submit, type_into, wait_until};
 
 pub type Log = Arc<Mutex<Vec<String>>>;
 

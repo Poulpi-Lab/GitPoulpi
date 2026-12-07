@@ -152,6 +152,14 @@ struct State {
 
 /// How long an ended job stays in the status line (the terminal UI's `jobs_ui::FLASH`).
 pub const JOB_FLASH: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Keeps every ended job in the status line until the next one ends, instead of [`JOB_FLASH`]: for the
+/// headless tests, which read the indicator when a loaded machine lets them, not within five seconds.
+pub fn keep_ended_jobs() {
+    KEEP_ENDED.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+static KEEP_ENDED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// A job that ended well sooner than this never shows (an auto-fetch of 200 ms is not news).
 pub(crate) const JOB_FLASH_MIN_RUN: std::time::Duration = std::time::Duration::from_millis(1000);
 
@@ -234,7 +242,8 @@ impl DesktopHost {
             }
             (d, l) => d.or(l)?,
         };
-        (at.elapsed() < JOB_FLASH).then_some(job)
+        (KEEP_ENDED.load(std::sync::atomic::Ordering::Relaxed) || at.elapsed() < JOB_FLASH)
+            .then_some(job)
     }
 
     /// Every job the daemon still lists, the running ones first (then by id): the jobs panel.

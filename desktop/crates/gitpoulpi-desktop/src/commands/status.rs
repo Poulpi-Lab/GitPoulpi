@@ -44,6 +44,32 @@ struct Shown {
 }
 impl Global for Shown {}
 
+/// The last messages set, oldest first, even those a refresh has ended since: what was said, for a reader
+/// that comes late (the headless tests on a loaded machine).
+#[derive(Default)]
+struct Said(std::collections::VecDeque<(u64, Notice)>);
+impl Global for Said {}
+
+/// How many messages [`said`] remembers.
+const SAID_LEN: usize = 64;
+
+/// The last messages set, oldest first (at most 64), whether or not they are still on show.
+pub fn said(cx: &App) -> Vec<Notice> {
+    said_since(cx, 0)
+}
+
+/// The messages set after the one numbered `serial` ([`serial`]), oldest first (of the last 64).
+pub fn said_since(cx: &App, serial: u64) -> Vec<Notice> {
+    cx.try_global::<Said>()
+        .map(|s| {
+            s.0.iter()
+                .filter(|(n, _)| *n > serial)
+                .map(|(_, notice)| notice.clone())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// How long a message is immune to the refresh that ends it (the terminal UI's `MESSAGE_MIN_LIFETIME`).
 pub const MIN_LIFETIME: Duration = Duration::from_secs(3);
 
@@ -66,6 +92,11 @@ pub fn set_notice(cx: &mut App, notice: Notice) {
         serial,
         at: Some(Instant::now()),
     });
+    let said = &mut cx.default_global::<Said>().0;
+    if said.len() == SAID_LEN {
+        said.pop_front();
+    }
+    said.push_back((serial, notice.clone()));
     cx.set_global(Message(Some(notice)));
     cx.refresh_windows();
 }

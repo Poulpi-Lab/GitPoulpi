@@ -12,7 +12,6 @@ use gitpoulpi_app::palette::vocab::commit_column::ColumnState;
 use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
 use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::panels::commit_column::{Mode, Pref};
-use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 
@@ -88,10 +87,7 @@ fn a_hidden_column_beside_a_commits_view_leaves_a_strip_that_brings_it_back(
     commit_ops_common::remember_all(cx, &ws);
     let head = commit_ops_common::oid_of_head(&repo);
     commit_ops_common::select(cx, &ws, head);
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("a.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "a.txt");
     run(cx, window, "palette.blame");
     wait_until(cx, "the blame", |cx| {
         ws.read_with(cx, |ws, cx| {

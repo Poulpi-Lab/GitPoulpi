@@ -603,16 +603,30 @@ fn the_lfs_menu_lists_its_rows_and_the_transfers_run_as_one_action_each(cx: &mut
     assert_eq!(labels.len(), 5, "{labels:?}");
     press(cx, window, "escape");
     // The toolbar's button and the Ctrl+G chord reach the same menu.
+    // Each answer is read from what the status line said after its own command (the next message or a
+    // refresh a few seconds later ends the line).
+    let serial =
+        |cx: &mut TestAppContext| cx.update(|cx| gitpoulpi_desktop::commands::status::serial(cx));
+    let said_since = |cx: &mut TestAppContext, from: u64, want: &dyn Fn(&str) -> bool| {
+        cx.update(|cx| gitpoulpi_desktop::commands::status::said_since(cx, from))
+            .iter()
+            .any(|n| want(&n.text))
+    };
+    let from = serial(cx);
     run(cx, window, "git_prefix.lfs_prune");
     wait_until(cx, "the prune said", |cx| {
-        notice(cx, &ws).to_lowercase().contains("lfs")
+        said_since(cx, from, &|t| t.to_lowercase().contains("lfs"))
     });
+    let from = serial(cx);
     run(cx, window, "git_prefix.lfs_checkout");
     wait_until(cx, "the checkout said", |cx| {
-        notice(cx, &ws).to_lowercase().contains("lfs")
+        said_since(cx, from, &|t| t.to_lowercase().contains("lfs"))
     });
+    let from = serial(cx);
     run(cx, window, "git_prefix.lfs_push_all");
-    wait_until(cx, "the push's note", |cx| notice(cx, &ws).contains("LFS"));
+    wait_until(cx, "the push's note", |cx| {
+        said_since(cx, from, &|t| t.contains("LFS"))
+    });
     run(cx, window, "git_prefix.lfs_fetch_all");
     run(cx, window, "git_prefix.lfs_pull");
 }

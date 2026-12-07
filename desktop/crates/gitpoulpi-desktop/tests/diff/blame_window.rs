@@ -90,10 +90,7 @@ fn open_blame(
     let (window, ws) = open_log(cx, repo, 4);
     remember_all(cx, &ws);
     select(cx, &ws, oid_of_head(repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, "palette.blame");
     wait_until(cx, "the blame", |cx| {
         ws.read_with(cx, |ws, cx| {
@@ -361,10 +358,7 @@ fn the_file_view_shows_the_file_at_the_commit_and_the_hunk_menu_runs_registry_co
     let (window, ws) = open_log(cx, &repo, 4);
     remember_all(cx, &ws);
     select(cx, &ws, head);
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, "palette.file_view");
     wait_until(cx, "the file view", |cx| {
         ws.read_with(cx, |ws, cx| {
@@ -397,10 +391,7 @@ fn the_file_view_shows_the_file_at_the_commit_and_the_hunk_menu_runs_registry_co
     let _ = Oid([0; 20]);
 
     // Blame again; the hunk menu lists the card's rows and a row runs its command.
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, "palette.blame");
     wait_until(cx, "the blame", |cx| {
         ws.read_with(cx, |ws, cx| {

@@ -137,12 +137,19 @@ fn a_right_click_opens_the_chip_menu_like_the_terminal_uis(cx: &mut TestAppConte
     assert_eq!(labels.len(), 5, "{labels:?}");
     // A row of it runs: Copy URL.
     menu_run(cx, &ws, msg::hosting_ui::COPY_URL.get());
+    // The noun follows the process-wide term ("pull request" or "merge request"), which the tests running
+    // beside this one may flip: the copied text is what is compared, in what the status line said.
     let url = "https://gitlab.example.com/g/p/-/merge_requests/1";
-    let want = msg::input::copied(
-        msg::hosting_ui::NOUN_PR_URL.get(),
-        url.chars().take(24).collect::<String>().as_str(),
-    );
-    wait_until(cx, "the copy notice", |cx| notice(cx, &ws) == want);
+    let head: String = url.chars().take(24).collect();
+    let terms = [false, true].map(|merge| {
+        msg::input::copied(
+            gitpoulpi_app::terminology::rewrite("pull request URL", merge),
+            &head,
+        )
+    });
+    wait_until(cx, "the copy notice", |cx| {
+        said(cx, |t| terms.iter().any(|w| w == t))
+    });
 }
 
 #[gpui_kit::test]
@@ -164,7 +171,7 @@ fn the_chip_menus_profile_submenu_lists_the_profiles_and_automatic_and_runs_a_ro
     let tail = |t: &str| t.split_once(':').map(|(_, r)| r.trim().to_string());
     let want = tail(msg::hosting_ui::PULLS_UNLINKED.get());
     wait_until(cx, "the unlink notice", |cx| {
-        want.is_some() && tail(&notice(cx, &ws)) == want
+        want.is_some() && said(cx, |t| tail(t) == want)
     });
 }
 
@@ -179,9 +186,11 @@ fn a_bar_without_room_folds_the_chip_into_the_more_menu_first(cx: &mut TestAppCo
     let at = crate::gesture_common::centre(cx, window, "tb-more");
     crate::gesture_common::click_at(cx, window, at, Default::default());
     let labels = menu_labels(cx, &ws);
-    assert_eq!(
-        labels.first().map(String::as_str),
-        Some(msg::hosting_ui::PR_ABBR.get()),
+    // "PR" or "MR": the process-wide term the tests running beside this one may flip.
+    assert!(
+        labels
+            .first()
+            .is_some_and(|l| ["PR", "MR"].contains(&l.as_str())),
         "the chip's row comes first: {labels:?}"
     );
 }

@@ -11,8 +11,10 @@
   .\build-custom -Last -DryRun        # reuse the previous choices, print only
   .\build-custom -Preset mine -NoAi -Save mine2   # saved selections (outside target\)
   .\build-custom -ListPresets ; .\build-custom -DeletePreset mine
+  .\build-custom -Desktop [...]       # the desktop window (build-desktop-custom): only the
+                                      # choices it takes; output desktop\target\custom\
 
-  Any parameter = non-interactive. Extra cargo arguments: -CargoArgs '--target','x'.
+  Any parameter (but -Desktop) = non-interactive. Extra cargo arguments: -CargoArgs '--target','x'.
 #>
 [CmdletBinding()]
 param(
@@ -26,18 +28,22 @@ param(
     [string]$Preset, [string]$Save, [switch]$ListPresets, [string]$DeletePreset,
     [switch]$Last, [switch]$Full, [switch]$DryRun,
     [ValidateSet('custom', 'dist', 'release')][string]$Profile = 'custom',
-    [string[]]$CargoArgs
+    [string[]]$CargoArgs,
+    [switch]$Desktop
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 
+# The desktop mode passes --desktop to every build and save. `@(...)` keeps it an array: an `if` alone
+# yields a bare string, which splatting would pass one character at a time.
+$mode = @(if ($Desktop) { '--desktop' })
 function Invoke-Xtask([string[]]$XtaskArgs) {
-    & cargo run -q -p xtask -- build-custom @XtaskArgs
+    & cargo run -q -p xtask -- build-custom @mode @XtaskArgs
     exit $LASTEXITCODE
 }
 
-# Non-interactive: any parameter at all.
-if ($PSBoundParameters.Count -gt 0) {
+# Non-interactive: any parameter at all (but -Desktop, the mode).
+if (($PSBoundParameters.Keys | Where-Object { $_ -ne 'Desktop' }).Count -gt 0) {
     $a = @()
     if ($Langs) { $a += '--langs', $Langs }
     if ($Integrations) { $a += '--integrations', $Integrations }
@@ -73,7 +79,7 @@ if ($PSBoundParameters.Count -gt 0) {
     Invoke-Xtask $a
 }
 
-$envFile = 'target\custom-build\last-choices.env'
+$envFile = if ($Desktop) { 'target\custom-build\last-choices-desktop.env' } else { 'target\custom-build\last-choices.env' }
 function Get-Saved([string]$Key, [string]$Default) {
     if (Test-Path $envFile) {
         $line = Get-Content $envFile | Where-Object { $_ -like "$Key=*" } | Select-Object -First 1
@@ -155,7 +161,9 @@ $langItems = foreach ($row in (& cargo run -q -p xtask -- build-custom --list-la
 Write-Host 'English is always included.'
 $langSel = Select-Items 'Languages' @($langItems)
 
-# Screen 2: integrations.
+# Screen 2: integrations (the desktop always has every one: no screen).
+$intSel = @()
+if (-not $Desktop) {
 $savedInt = Get-Saved 'INTEGRATIONS' 'github,gitlab,azure-devops,bitbucket,jira,trello,gitea,linear,youtrack,redmine,gerrit,local-issues'
 $intItems = @(
     [pscustomobject]@{ Tag = 'github'; Name = 'GitHub'; On = (Test-Has $savedInt 'github') },
@@ -172,6 +180,7 @@ $intItems = @(
     [pscustomobject]@{ Tag = 'local-issues'; Name = 'Local Markdown issues (a folder or Obsidian vault)'; On = (Test-Has $savedInt 'local-issues') }
 )
 $intSel = Select-Items 'Hosting integrations (none: clone by URL only, no issues or PR/MR)' $intItems
+}
 
 # Screen 3: themes (GitPoulpi Dark, Light and Terminal are always built).
 $savedThemes = Get-Saved 'THEMES' 'all'
@@ -200,9 +209,13 @@ $savedDef = Get-Saved 'LOGO_DEFAULT' 'auto'
 if ($savedDef -eq 'auto') { $savedDef = $officialDefault }
 if ($logoSel -notcontains $savedDef) { $savedDef = $logoSel[0] }
 $logoDef = Select-One 'Default logo color (About, and the fallback of a stored color that is not compiled)' $selItems $savedDef
-$savedIcon = Get-Saved 'ICON_COLOR' 'auto'
-if ($savedIcon -eq 'auto') { $savedIcon = $logoDef }
-$iconSel = Select-One 'Windows executable icon color' @($logoItems) $savedIcon
+# The desktop embeds no executable icon.
+$iconSel = $null
+if (-not $Desktop) {
+    $savedIcon = Get-Saved 'ICON_COLOR' 'auto'
+    if ($savedIcon -eq 'auto') { $savedIcon = $logoDef }
+    $iconSel = Select-One 'Windows executable icon color' @($logoItems) $savedIcon
+}
 
 # Screen 5: features.
 $feat = @(
@@ -223,6 +236,10 @@ $feat = @(
     @('workspaces', 'Workspaces (named groups of repositories; off: only the default tab list)', 'WORKSPACES'),
     @('rewrite-scripts', 'Embedded Lua for rewrite scripts (needs the History workbench)', 'REWRITE_SCRIPTS')
 )
+if ($Desktop) {
+    # What the desktop can leave out; every other view is always built into it.
+    $feat = @($feat | Where-Object { $_[0] -in 'ai', 'history-rewrite', 'rewrite-scripts' })
+}
 $featItems = foreach ($f in $feat) {
     [pscustomobject]@{ Tag = $f[0]; Name = $f[1]; On = ((Get-Saved $f[2] '1') -eq '1') }
 }
@@ -230,10 +247,11 @@ $featSel = Select-Items 'Features' @($featItems)
 
 $a = @()
 $a += '--logo-colors', $(if ($logoSel.Count -eq @($logoItems).Count) { 'all' } else { $logoSel -join ',' })
-$a += '--logo-default', $logoDef, '--icon-color', $iconSel
+$a += '--logo-default', $logoDef
+if ($iconSel) { $a += '--icon-color', $iconSel }
 $a += '--themes', $(if ($themeSel.Count -eq @($themeItems).Count) { 'all' } elseif ($themeSel.Count) { $themeSel -join ',' } else { 'none' })
 $a += '--langs', $(if ($langSel.Count) { $langSel -join ',' } else { 'en' })
-$a += '--integrations', $(if ($intSel.Count) { $intSel -join ',' } else { 'none' })
+if (-not $Desktop) { $a += '--integrations', $(if ($intSel.Count) { $intSel -join ',' } else { 'none' }) }
 foreach ($f in $feat) {
     # Lua without the rewrite it plugs into is meaningless: not passed at all.
     if ($f[0] -eq 'rewrite-scripts' -and $featSel -notcontains 'history-rewrite') { continue }
@@ -242,7 +260,7 @@ foreach ($f in $feat) {
 Write-Host ""; Write-Host "Summary: $($a -join ' ')"
 $saveName = Read-Host 'Save this selection as (name, Enter to skip)'
 if ($saveName) {
-    & cargo run -q -p xtask -- build-custom @a --save $saveName --print-choices | Out-Null
+    & cargo run -q -p xtask -- build-custom @mode @a --save $saveName --print-choices | Out-Null
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 $answer = Read-Host 'Build now? [Y/n]'

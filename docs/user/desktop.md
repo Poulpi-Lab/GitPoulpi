@@ -74,6 +74,10 @@ cargo build --release
 ```
 
 The program is `desktop/target/release/gitpoulpi-desktop` (`.exe` on Windows).
+From the root of the clone, `./build-desktop.sh` (Windows: `build-desktop`)
+does the same and prints its size; `build-desktop-opti` and
+`build-desktop-custom` make the optimized and the custom builds (see
+[Custom builds](custom-builds.md#the-desktop-window)).
 The first build compiles the user interface toolkit and takes several minutes.
 The desktop code has its own Cargo workspace in `desktop/`, so it is not part of
 the build of the root folder. A build made from source does not update itself

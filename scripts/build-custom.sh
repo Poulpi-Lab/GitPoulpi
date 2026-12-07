@@ -15,10 +15,26 @@
 #   scripts/build-custom.sh --preset mine --no-ai --save mine2
 #       saved selections (outside target/): --save, --preset (a name or a
 #       file path), --list-presets, --delete-preset
+#   scripts/build-custom.sh --desktop [...]
+#       the desktop window instead (scripts/build-desktop-custom.sh): only the
+#       screens that apply to it (languages, themes, logo colors, and the AI,
+#       History workbench and Lua features); output in desktop/target/custom/
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-xt() { cargo run -q -p xtask -- build-custom "$@"; }
+DESKTOP=0
+if [ "${1:-}" = --desktop ]; then
+    DESKTOP=1
+    shift
+fi
+
+xt() {
+    if [ "$DESKTOP" = 1 ]; then
+        cargo run -q -p xtask -- build-custom --desktop "$@"
+    else
+        cargo run -q -p xtask -- build-custom "$@"
+    fi
+}
 
 if [ "$#" -gt 0 ]; then
     xt "$@"
@@ -26,6 +42,7 @@ if [ "$#" -gt 0 ]; then
 fi
 
 ENVFILE=target/custom-build/last-choices.env
+[ "$DESKTOP" = 1 ] && ENVFILE=target/custom-build/last-choices-desktop.env
 LOCALES=crates/gitpoulpi-i18n/locales
 
 # Saved choice with a default of "everything on".
@@ -159,7 +176,10 @@ echo "English is always included." >&2
 # shellcheck disable=SC2046
 LANGS_SEL=$(pick "Languages" "$SAVED_LANGS" "${LANG_ITEMS[@]}") || exit 1
 
-# Screen 2: integrations (none = clone by URL only, no issues, no PR/MR).
+# Screen 2: integrations (none = clone by URL only, no issues, no PR/MR). The
+# desktop always has every integration: no screen.
+INT_SEL=""
+if [ "$DESKTOP" = 0 ]; then
 SAVED_INT=$(saved INTEGRATIONS github,gitlab,azure-devops,bitbucket,jira,trello,gitea,linear,youtrack,redmine,gerrit,local-issues)
 INT_SEL=$(pick "Hosting integrations (none: clone by URL only, no issues or PR/MR)" "$SAVED_INT" \
     "github|GitHub" "gitlab|GitLab (incl. self-managed)" \
@@ -169,6 +189,7 @@ INT_SEL=$(pick "Hosting integrations (none: clone by URL only, no issues or PR/M
     "linear|Linear (issues)" "youtrack|YouTrack (issues, Cloud and Server)" \
     "redmine|Redmine (issues)" "gerrit|Gerrit Code Review (review only)" \
     "local-issues|Local Markdown issues (a folder or Obsidian vault)") || exit 1
+fi
 
 # Screen 3: themes (GitPoulpi Dark, Light and Terminal are always built).
 THEME_ITEMS=()
@@ -210,15 +231,28 @@ SAVED_DEF=$(saved LOGO_DEFAULT auto)
 [ "$SAVED_DEF" = auto ] && SAVED_DEF=$LOGO_DEFAULT_SLUG
 has "$(echo $LOGO_SEL | tr ' ' ',')" "$SAVED_DEF" || SAVED_DEF=$(echo $LOGO_SEL | cut -d' ' -f1)
 LOGO_DEF=$(pick1 "Default logo color (About, and the fallback of a stored color that is not compiled)" "$SAVED_DEF" "${SEL_ITEMS[@]}") || exit 1
-SAVED_ICON=$(saved ICON_COLOR auto)
-[ "$SAVED_ICON" = auto ] && SAVED_ICON=$LOGO_DEF
-ICON_SEL=$(pick1 "Windows executable icon color (used when building for Windows)" "$SAVED_ICON" "${LOGO_ITEMS[@]}") || exit 1
+# The desktop embeds no executable icon.
+ICON_SEL=""
+if [ "$DESKTOP" = 0 ]; then
+    SAVED_ICON=$(saved ICON_COLOR auto)
+    [ "$SAVED_ICON" = auto ] && SAVED_ICON=$LOGO_DEF
+    ICON_SEL=$(pick1 "Windows executable icon color (used when building for Windows)" "$SAVED_ICON" "${LOGO_ITEMS[@]}") || exit 1
+fi
 
 # Screen 5: features.
 FEAT_PRE=""
 for pair in ai:AI mcp:MCP lfs:LFS worktree:WORKTREE submodules:SUBMODULES avatar-fetch:AVATAR_FETCH image-view:IMAGE_VIEW radar:RADAR mermaid:MERMAID board:BOARD review:REVIEW conversation:CONVERSATION history-rewrite:HISTORY_REWRITE global-search:GLOBAL_SEARCH workspaces:WORKSPACES rewrite-scripts:REWRITE_SCRIPTS; do
     [ "$(saved "${pair#*:}" 1)" = 1 ] && FEAT_PRE="$FEAT_PRE,${pair%%:*}"
 done
+if [ "$DESKTOP" = 1 ]; then
+    # What the desktop can leave out; every other view is always built into it.
+    FEAT_LIST="ai history-rewrite rewrite-scripts"
+    FEAT_SEL=$(pick "Features (the desktop always has every other view)" "$FEAT_PRE" \
+        "ai|AI assistance (commit messages, conflicts...)" \
+        "history-rewrite|History workbench (advanced history rewriting: authors, dates, messages, content)" \
+        "rewrite-scripts|Embedded Lua for rewrite scripts (needs the History workbench)") || exit 1
+else
+FEAT_LIST="ai mcp lfs worktree submodules avatar-fetch image-view radar mermaid board review conversation history-rewrite global-search workspaces rewrite-scripts"
 FEAT_SEL=$(pick "Features" "$FEAT_PRE" \
     "ai|AI assistance (commit messages, conflicts...)" \
     "mcp|MCP server (gitpoulpi-mcp binary)" \
@@ -236,6 +270,7 @@ FEAT_SEL=$(pick "Features" "$FEAT_PRE" \
     "global-search|Global search (title-bar button, Ctrl+Alt+F, search command)" \
     "workspaces|Workspaces (named groups of repositories; off: only the default tab list)" \
     "rewrite-scripts|Embedded Lua for rewrite scripts (needs the History workbench)") || exit 1
+fi
 
 ARGS=()
 # shellcheck disable=SC2086
@@ -245,12 +280,15 @@ ARGS+=(--themes "${THEMES_CSV:-none}")
 # shellcheck disable=SC2086
 LOGO_CSV=$(csv $LOGO_SEL)
 if [ "$(echo "$LOGO_SEL" | wc -w)" -eq "$LOGO_COUNT" ]; then LOGO_CSV=all; fi
-ARGS+=(--logo-colors "$LOGO_CSV" --logo-default "$LOGO_DEF" --icon-color "$ICON_SEL")
+ARGS+=(--logo-colors "$LOGO_CSV" --logo-default "$LOGO_DEF")
+[ -n "$ICON_SEL" ] && ARGS+=(--icon-color "$ICON_SEL")
 # shellcheck disable=SC2086
 LANGS_CSV=$(csv $LANGS_SEL); ARGS+=(--langs "${LANGS_CSV:-en}")
 # shellcheck disable=SC2086
-INT_CSV=$(csv $INT_SEL); ARGS+=(--integrations "${INT_CSV:-none}")
-for feat in ai mcp lfs worktree submodules avatar-fetch image-view radar mermaid board review conversation history-rewrite global-search workspaces rewrite-scripts; do
+if [ "$DESKTOP" = 0 ]; then
+    INT_CSV=$(csv $INT_SEL); ARGS+=(--integrations "${INT_CSV:-none}")
+fi
+for feat in $FEAT_LIST; do
     # Lua without the rewrite it plugs into is meaningless: not passed at all.
     if [ "$feat" = rewrite-scripts ] && ! has "$(echo "$FEAT_SEL" | tr ' ' ',')" history-rewrite; then continue; fi
     if has "$(echo "$FEAT_SEL" | tr ' ' ',')" "$feat"; then ARGS+=("--$feat"); else ARGS+=("--no-$feat"); fi

@@ -27,3 +27,13 @@ lto = false
 incremental = false
 debug = 0
 strip = "symbols"
+
+# The packaging build (`build-desktop-opti`), as the terminal workspace's: thin LTO.
+[profile.dist]
+inherits = "release"
+lto = "thin"
+
+# Custom builds (`cargo run -p xtask -- build-custom --desktop`): the packaging profile in its own
+# `target/custom/`, so a `target/dist/` binary is never overwritten by a subset build.
+[profile.custom]
+inherits = "dist"

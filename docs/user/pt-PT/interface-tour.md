@@ -219,7 +219,7 @@ botões para seguir em frente. Cada botão é também um comando da paleta.
 | Um rebase em curso | **Resolver conflitos...**, **Continuar**, **Saltar**, **Abortar** |
 | **A aplicar patches (git am)** | **Resolver conflitos**, **Continuar**, **Saltar**, **Abortar** |
 | Um `index.lock` esquecido bloqueia todas as alterações | **Remover index.lock** (pergunta primeiro) |
-| Um auto-stash não foi reposto | **Pop agora**, **Mostrar stash**, **Recomeçar**, **Drop** (as opções dependem do estado) |
+| Um auto-stash não foi reposto | **Aplicar stash**, **Manter como stash**, **Ver stash**, **Anular e reaplicar**, **Eliminar stash** (as opções dependem do estado) |
 
 Consulte [Resolver conflitos de merge](merge-conflicts.md) e
 [Resolução de problemas](troubleshooting.md).

@@ -218,7 +218,7 @@ için düğmeleri vardır. Her düğme aynı zamanda bir palet komutudur.
 | Süren bir rebase | **Çakışmaları çöz...**, **Devam et**, **Atla**, **İptal et** |
 | **Yamalar uygulanıyor (git am)** | **Çakışmaları çöz**, **Devam et**, **Atla**, **İptal et** |
 | Kalıntı bir `index.lock` her değişikliği engelliyor | **index.lock dosyasını sil** (önce sorar) |
-| Bir otomatik stash geri konmadı | **Şimdi pop et**, **Stash göster**, **Baştan başla**, **At** (seçenekler duruma bağlıdır) |
+| Bir otomatik stash geri konmadı | **Stash'i uygula**, **Stash olarak tut**, **Stash'i göster**, **Geri al ve yeniden uygula**, **Stash'i sil** (seçenekler duruma bağlıdır) |
 
 Bkz. [Merge çakışmalarını çözmek](merge-conflicts.md) ve
 [Sorun giderme ve SSS](troubleshooting.md).

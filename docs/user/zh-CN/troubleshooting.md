@@ -111,7 +111,7 @@ GitPoulpi 会捕获鼠标，以便点击能到达它。要用终端自身选择�
 
 **设置中的某个选项是灰色的。** 它依赖于另一个选项。该行会说明是哪一个（例如，*行着色强度*需要把*图泳道背景*设为*行着色*）。
 
-**Log 上方出现“Auto-stash pending”。** GitPoulpi 为了执行某个操作 stash 了你的更改，却无法把它们放回去。请使用横幅上的 **立即 Pop**、**Show stash**、**重新开始**（撤销该操作并放回你的更改）或 **Drop**；参见 [Auto-stash](log-and-history.md#自动-stash)。
+**Log 上方出现“自动 stash 待处理”。** GitPoulpi 为了执行某个操作 stash 了你的更改，却无法把它们放回去。请使用横幅上的 **应用 stash**、**保留为 stash**（不再等待，把 stash 留到以后）、**撤销并重新应用**（撤销该操作并放回你的更改）或 **删除 stash**；参见 [Auto-stash](log-and-history.md#自动-stash)。
 
 **代理报告 `no_viewer` 或 `deferred`。** `no_viewer`：该仓库没有打开任何 GitPoulpi 窗口（或者*允许 AI 代理控制视图*已关闭）。`deferred`：窗口显示了一个提示块；`Ctrl+N Enter` 接受它。参见 [MCP 与代理](mcp-and-agents.md#向用户展示内容)。
 

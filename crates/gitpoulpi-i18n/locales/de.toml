@@ -3414,7 +3414,7 @@ banner_pop_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} anwenden"
 banner_finish_pending_auto_stash = "Banner: Änderungen behalten und ausstehenden Auto-{$Stash} löschen"
 banner_ai_resolve_pending_auto_stash = "Banner: Konflikte des ausstehenden Auto-{$Stash} mit KI lösen..."
 banner_keep_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} als {$Stash} behalten"
-banner_show_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} zeigen"
+banner_show_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} anzeigen"
 banner_drop_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} löschen..."
 banner_start_over_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} rückgängig machen und neu anwenden..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = "Git: Branch auf ausgewählten Commit zurücksetzen (soft - Index und Arbeitsverzeichnis behalten)"
@@ -3609,7 +3609,7 @@ why_undo_is_turned_off_settings_general = "Rückgängig ist ausgeschaltet (Einst
 why_nothing_to_redo = "nichts zu wiederholen"
 why_changed_outside_gitpoulpi_since_hover_the_undo = "seither außerhalb von GitPoulpi geändert - mit der Maus über die Schaltfläche Rückgängig fahren, um zu sehen, was sich bewegt hat"
 why_changed_outside_gitpoulpi_since_hover_the_redo = "seither außerhalb von GitPoulpi geändert - mit der Maus über die Schaltfläche Wiederholen fahren, um zu sehen, was sich bewegt hat"
-why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "ein Auto-Stash steht aus - zuerst „Jetzt poppen“, „Stash zeigen“ oder „Verwerfen“ im Banner verwenden", local = "ein Auto-Zwischenspeicher steht aus - zuerst „Jetzt wiederherstellen“, „Zwischenspeicher zeigen“ oder „Verwerfen“ im Banner verwenden" }
+why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "ein Auto-Stash steht aus - zuerst „Stash anwenden“, „Stash anzeigen“ oder „Stash löschen“ im Banner verwenden", local = "ein Auto-Zwischenspeicher steht aus - zuerst „Zwischenspeicher anwenden“, „Zwischenspeicher anzeigen“ oder „Zwischenspeicher löschen“ im Banner verwenden" }
 why_no_auto_stash_is_pending_in_this_repository = { git = "in diesem Repository steht kein Auto-Stash aus", local = "in diesem Repository steht kein Auto-Zwischenspeicher aus" }
 # context: reason a command is grayed out in the palette while the Settings screen is open
 why_close_settings_first = "zuerst die Einstellungen schließen"
@@ -4780,7 +4780,7 @@ tip_drop = "Löscht den {$Stash}. Sind Ihre Änderungen nicht im Arbeitsverzeich
 tip_start_over = "Macht den Vorgang rückgängig, der Ihre Änderungen beiseitegelegt hat, und wendet den {$Stash} dort an, wo er erstellt wurde. Die Änderungen an seinen Dateien im Arbeitsverzeichnis werden zuerst verworfen (eine Kopie bleibt unter refs/gitpoulpi-backup/). Fragt vorher."
 tip_show = "Wählt den {$Stash} in der {$Stash}-Liste aus. Nichts ändert sich."
 tip_keep = "Hört auf, die Änderungen zurückzulegen: Die Dateien des {$Stash} werden wieder so, wie der Vorgang sie hinterlassen hat (eine Kopie bleibt unter refs/gitpoulpi-backup/), der {$Stash} bleibt in der Liste für später, und dieses Banner schließt sich."
-tip_finish = "Behält das Arbeitsverzeichnis, wie es ist (Ihre Änderungen, Konflikte gelöst, nicht gestaged), und löscht den {$Stash}, der jetzt nur noch eine Kopie ist. Rückgängig holt den {$Stash} zurück."
+tip_finish = "Behält das Arbeitsverzeichnis, wie es ist (Ihre Änderungen, Konflikte gelöst), und löscht den {$Stash}, der jetzt nur noch eine Kopie ist. Rückgängig holt den {$Stash} zurück."
 tip_pop = "Wendet den {$Stash} auf das Arbeitsverzeichnis an. Er wird gelöscht, wenn er sich sauber anwenden lässt, und behalten, wenn es Konflikte gibt."
 tip_ai_resolve = "Öffnet den Merge-Editor mit der ersten Konfliktdatei und bittet die KI um eine Lösung. Sie prüfen den Vorschlag; nichts wird von selbst gespeichert, und der {$Stash} bleibt erhalten."
 tip_resolve = "Öffnet den Merge-Editor mit den Konfliktdateien. Ihre Änderungen bleiben im Arbeitsverzeichnis, und der {$Stash} bleibt erhalten, bis Sie entscheiden, was damit geschieht."
@@ -4795,11 +4795,11 @@ banner_discarded = { git = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {
 banner_resolved = { git = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} sind wieder im Arbeitsverzeichnis, Konflikte gelöst - stash@{{{id}}} hält noch eine Kopie", local = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} sind wieder im Arbeitsverzeichnis, Konflikte gelöst - der Zwischenspeicher Nr. {id} hält noch eine Kopie" }
 start_over = "Rückgängig und neu anwenden"
 finish = "Änderungen behalten, {$Stash} löschen"
-finish_conflicts_left = "lösen Sie zuerst die Konfliktdateien (noch {n} - Auflösen), dann Änderungen behalten"
+finish_conflicts_left = "lösen Sie zuerst die Konfliktdateien (noch {n} - Konflikte lösen), dann Änderungen behalten"
 finishing = "Ihre Änderungen sind wieder im Arbeitsverzeichnis - die nun überflüssige Kopie ({$Stash}) wird verworfen..."
 not_back_yet = "Ihre Änderungen sind noch nicht zurück - „{$Stash} anwenden“ legt sie zurück"
 stray_conflicts = "Konfliktdateien liegen im Arbeitsverzeichnis, ohne laufenden {$Merge} oder {$Rebase} - sie stehen im rechten Bereich"
-show_stash = "{$Stash} zeigen"
+show_stash = "{$Stash} anzeigen"
 drop = "{$Stash} löschen"
 
 [wip]
@@ -4864,11 +4864,11 @@ no_autostash = "kein Auto-{$Stash} steht aus"
 autostash_selected = { git = "Auto-{$Stash}: stash@{{{id}}}", local = "Auto-{$Stash}: Nr. {id}" }
 autostash_gone = { git = "stash@{{{id}}} ist nicht mehr in der {$Stash}-Liste", local = "Zwischenspeicher {id} ist nicht mehr in der Liste" }
 autostash_removed = "der Auto-{$Stash} wurde außerhalb von GitPoulpi verworfen oder angewendet - das Banner wurde entfernt"
-drop_autostash = { git = "Auto-{$Stash} (stash@{{{id}}}) verwerfen? Die darin enthaltenen Änderungen gehen verloren.", local = "Auto-{$Stash} (Nr. {id}) verwerfen? Die darin enthaltenen Änderungen gehen verloren." }
-drop_autostash_conflicted = "Auto-{$Stash} verwerfen? Ihre Änderungen sind bereits wieder im Arbeitsverzeichnis (mit den Konflikten); er enthält nur eine Kopie."
-drop_autostash_pop_failed = "Auto-{$Stash} verwerfen? Nichts wurde wiederhergestellt: Ihre Änderungen existieren NUR darin und gehen endgültig verloren."
-start_over_autostash = "Neu beginnen? Die Änderungen im Arbeitsverzeichnis an den Dateien des Auto-{$Stash} werden verworfen (eine Kopie bleibt unter refs/gitpoulpi-backup/), die Operation, die ihn beiseitegelegt hat, wird rückgängig gemacht, dann wird der Auto-{$Stash} dort zurückgespielt, wo er herkam."
-starting_over_autostash = "Neustart..."
+drop_autostash = { git = "Auto-{$Stash} (stash@{{{id}}}) löschen? Die darin enthaltenen Änderungen gehen verloren.", local = "Auto-{$Stash} (Nr. {id}) löschen? Die darin enthaltenen Änderungen gehen verloren." }
+drop_autostash_conflicted = "Auto-{$Stash} löschen? Ihre Änderungen sind bereits wieder im Arbeitsverzeichnis (mit den Konflikten); er enthält nur eine Kopie."
+drop_autostash_pop_failed = "Auto-{$Stash} löschen? Nichts wurde wiederhergestellt: Ihre Änderungen existieren NUR darin und gehen endgültig verloren."
+start_over_autostash = "Rückgängig machen und neu anwenden? Die Änderungen im Arbeitsverzeichnis an den Dateien des Auto-{$Stash} werden verworfen (eine Kopie bleibt unter refs/gitpoulpi-backup/), der Vorgang, der ihn beiseitegelegt hat, wird rückgängig gemacht, dann wird der Auto-{$Stash} dort neu angewendet, wo er erstellt wurde."
+starting_over_autostash = "wird rückgängig gemacht und neu angewendet..."
 no_stash_selected = "kein {$Stash} zum Verwerfen ausgewählt"
 continuing_rebase = "{$Rebase} wird fortgesetzt..."
 aborting_rebase = "{$Rebase} wird abgebrochen..."
@@ -5973,7 +5973,7 @@ close_tabs = "Tabs schließen"
 create_branch = "Branch erstellen"
 open_install_page = "Installationsseite öffnen"
 undo_anyway = "Trotzdem rückgängig"
-start_over = "Neu beginnen"
+start_over = "Rückgängig und neu anwenden"
 redo_anyway = "Trotzdem wiederholen"
 move_tag = "Verschieben"
 

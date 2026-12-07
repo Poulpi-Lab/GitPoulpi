@@ -7,7 +7,8 @@
 
 use gitpoulpi_app::palette::{PaletteCommand, SettingOp};
 
-/// Every setting of a full build in English, in the Settings order.
+/// Every setting of a full build in English, in the Settings order (the rows
+/// of one OS only are added by [`keys`]).
 const KEYS: &[&str] = &[
     "general.auto_fetch_interval_minutes",
     "general.fetch_on_tab_open",
@@ -159,14 +160,25 @@ const KEYS: &[&str] = &[
     "mcp.behind_proxy",
 ];
 
+/// [`KEYS`] with the rows of this OS: on Windows the WSL distribution follows
+/// the main backend (git in WSL).
+fn keys() -> Vec<&'static str> {
+    let mut keys = KEYS.to_vec();
+    if cfg!(windows) {
+        let main = keys.iter().position(|k| *k == "git_backend.main").unwrap();
+        keys.insert(main + 1, "git_backend.wsl_distro");
+    }
+    keys
+}
+
 #[test]
 fn the_settings_rows_are_the_pinned_list() {
     gitpoulpi_i18n::with_lang(gitpoulpi_i18n::Lang::En, || {
-        let keys: Vec<&str> = gitpoulpi_app::settings::rows()
+        let listed: Vec<&str> = gitpoulpi_app::settings::rows()
             .iter()
             .map(|r| r.key)
             .collect();
-        assert_eq!(keys, KEYS);
+        assert_eq!(listed, keys());
     });
 }
 
@@ -182,10 +194,10 @@ fn the_palette_lists_one_entry_per_setting_and_one_per_choice() {
             .iter()
             .filter(|e| matches!(e.command, PaletteCommand::Setting(SettingOp::Choose(..))))
             .count();
-        assert_eq!(entries.len() - chosen, KEYS.len());
+        assert_eq!(entries.len() - chosen, keys().len());
         assert_eq!(
             gitpoulpi_app::settings::palette_rows::listed_count(),
-            KEYS.len()
+            keys().len()
         );
     });
 }

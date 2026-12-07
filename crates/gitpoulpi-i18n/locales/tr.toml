@@ -3408,13 +3408,13 @@ git_interactively_rebase_from_selected_commit = "Git: Seçili Commit'ten Etkile�
 rebase_continue = "Rebase: Devam Et"
 rebase_skip = "Rebase: Atla"
 rebase_abort = "Rebase: İptal Et"
-banner_pop_pending_auto_stash = "Banner: Bekleyen auto-{$stash} uygula"
-banner_finish_pending_auto_stash = "Banner: Değişiklikleri tut ve bekleyen auto-{$stash} sil"
-banner_ai_resolve_pending_auto_stash = "Banner: Bekleyen auto-{$stash} çakışmalarını yapay zekâ ile çöz..."
-banner_keep_pending_auto_stash = "Banner: Bekleyen auto-{$stash} {$stash} olarak tut"
-banner_show_pending_auto_stash = "Banner: Bekleyen auto-{$stash} göster"
-banner_drop_pending_auto_stash = "Banner: Bekleyen auto-{$stash} sil..."
-banner_start_over_pending_auto_stash = "Banner: Bekleyen auto-{$stash} geri al ve yeniden uygula..."
+banner_pop_pending_auto_stash = { git = "Banner: Bekleyen Otomatik Stash'i Uygula", local = "Banner: Bekleyen Otomatik Saklamayı Uygula" }
+banner_finish_pending_auto_stash = { git = "Banner: Değişiklikleri Tut ve Bekleyen Otomatik Stash'i Sil", local = "Banner: Değişiklikleri Tut ve Bekleyen Otomatik Saklamayı Sil" }
+banner_ai_resolve_pending_auto_stash = { git = "Banner: Bekleyen Otomatik Stash'in Çakışmalarını Yapay Zekâ ile Çöz...", local = "Banner: Bekleyen Otomatik Saklamanın Çakışmalarını Yapay Zekâ ile Çöz..." }
+banner_keep_pending_auto_stash = { git = "Banner: Bekleyen Otomatik Stash'i Sıradan Stash Olarak Tut", local = "Banner: Bekleyen Otomatik Saklamayı Sıradan Saklama Olarak Tut" }
+banner_show_pending_auto_stash = { git = "Banner: Bekleyen Otomatik Stash'i Göster", local = "Banner: Bekleyen Otomatik Saklamayı Göster" }
+banner_drop_pending_auto_stash = { git = "Banner: Bekleyen Otomatik Stash'i Sil...", local = "Banner: Bekleyen Otomatik Saklamayı Sil..." }
+banner_start_over_pending_auto_stash = { git = "Banner: Geri Al ve Bekleyen Otomatik Stash'i Yeniden Uygula...", local = "Banner: Geri Al ve Bekleyen Otomatik Saklamayı Yeniden Uygula..." }
 git_reset_branch_to_selected_commit_soft_keep_index_and = "Git: Dalı Seçili Commit'e Reset Et (soft - indeksi ve çalışma ağacını koru)"
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = "Git: Dalı Seçili Commit'e Reset Et (mixed - çalışma ağacını koru)"
 git_reset_branch_to_selected_commit_hard_discard_everything = "Git: Dalı Seçili Commit'e Reset Et (hard - her şeyi at)..."
@@ -3608,7 +3608,7 @@ why_undo_is_turned_off_settings_general = "Geri alma kapalı (Ayarlar > Genel)"
 why_nothing_to_redo = "yinelenecek bir şey yok"
 why_changed_outside_gitpoulpi_since_hover_the_undo = "o zamandan beri GitPoulpi dışında değişti - neyin değiştiğini görmek için Geri Al düğmesinin üzerine gelin"
 why_changed_outside_gitpoulpi_since_hover_the_redo = "o zamandan beri GitPoulpi dışında değişti - neyin değiştiğini görmek için Yinele düğmesinin üzerine gelin"
-why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "bekleyen bir otomatik stash var - önce banner'ın Şimdi pop et, Stash'i göster veya At düğmesini kullanın", local = "bekleyen bir otomatik saklama var - önce banner'ın Şimdi pop et, Saklama göster veya At düğmesini kullanın" }
+why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "bekleyen bir otomatik stash var - önce banner'daki Stash'i uygula, Stash'i göster veya Stash'i sil düğmesini kullanın", local = "bekleyen bir otomatik saklama var - önce banner'daki Saklamayı uygula, Saklamayı göster veya Saklamayı sil düğmesini kullanın" }
 why_no_auto_stash_is_pending_in_this_repository = { git = "bu depoda bekleyen otomatik stash yok", local = "bu depoda bekleyen otomatik saklama yok" }
 # context: reason a command is grayed out in the palette while the Settings screen is open
 why_close_settings_first = "önce Ayarlar'ı kapatın"
@@ -4773,33 +4773,33 @@ reason_operation = "işlem"
 banner_conflicted = "Otomatik {$stash} bekliyor: {word} öncesindeki değişiklikleriniz stash@{{{id}}} içinde - çakışmalı olarak geri konuluyor"
 banner_applied = "Otomatik {$stash} bekliyor: {word} öncesindeki değişiklikleriniz stash@{{{id}}} içinde ve henüz geri yüklenmedi"
 banner_pop_failed = "Otomatik {$stash} bekliyor: {word} öncesindeki değişiklikleriniz stash@{{{id}}} içinde - geri koyma başarısız oldu, hiçbir şey geri yüklenmedi"
-pop_now = "{$Stash} uygula"
+pop_now = { git = "Stash'i uygula", local = "Saklamayı uygula" }
 retry_pop = "Uygulamayı yeniden dene"
 tip_drop = "{$Stash} silinir. Değişiklikleriniz çalışma ağacında değilse onların tek kopyasıdır ve onunla birlikte giderler (Geri al onu geri getirir). Önce sorar."
-tip_start_over = "Değişikliklerinizi kenara koyan işlemi geri alır ve {$stash} oluşturulduğu yere uygulanır. Önce dosyalarının çalışma ağacındaki değişiklikleri atılır (bir kopyası refs/gitpoulpi-backup/ altında tutulur). Önce sorar."
+tip_start_over = { git = "Değişikliklerinizi kenara koyan işlemi geri alır ve Stash'i oluşturulduğu yerde uygular. Önce dosyalarının çalışma ağacındaki değişiklikleri atılır (bir kopyası refs/gitpoulpi-backup/ altında tutulur). Önce sorar.", local = "Değişikliklerinizi kenara koyan işlemi geri alır ve Saklamayı oluşturulduğu yerde uygular. Önce dosyalarının çalışma ağacındaki değişiklikleri atılır (bir kopyası refs/gitpoulpi-backup/ altında tutulur). Önce sorar." }
 tip_show = "{$Stash} {$stashes} listesinde seçilir. Hiçbir şey değişmez."
 tip_keep = "Değişiklikleri geri koymayı bırakır: {$stash} içindeki dosyalar işlemin bıraktığı hâline döner (bir kopyası refs/gitpoulpi-backup/ altında tutulur), {$stash} daha sonrası için listede kalır ve bu banner kapanır."
-tip_finish = "Çalışma ağacını olduğu gibi tutar (değişiklikleriniz, çakışmalar çözülmüş, hazırlanmamış) ve artık yalnızca bir kopya olan {$stash} silinir. Geri al {$stash} geri getirir."
+tip_finish = { git = "Çalışma ağacını olduğu gibi tutar (değişiklikleriniz, çakışmalar çözülmüş) ve artık yalnızca bir kopya olan Stash'i siler. Geri al, Stash'i geri getirir.", local = "Çalışma ağacını olduğu gibi tutar (değişiklikleriniz, çakışmalar çözülmüş) ve artık yalnızca bir kopya olan Saklamayı siler. Geri al, Saklamayı geri getirir." }
 tip_pop = "{$Stash} çalışma ağacına uygulanır. Temiz uygulanırsa silinir, çakışma olursa tutulur."
 tip_ai_resolve = "İlk çakışan dosyada birleştirme düzenleyicisini açar ve yapay zekâdan bir çözüm ister. Öneriyi siz incelersiniz; hiçbir şey kendiliğinden kaydedilmez ve {$stash} tutulur."
 tip_resolve = "Çakışan dosyalarda birleştirme düzenleyicisini açar. Değişiklikleriniz çalışma ağacında kalır ve ne yapacağınıza karar verene kadar {$stash} tutulur."
 ai_no_conflicts = "çakışan dosya kalmadı - yapay zekâ ile çözülecek bir şey yok"
-keep_confirm = "{$Stash} olarak tutulsun mu? Auto-{$stash} tarafından geri konan değişiklikler dosyalarından çıkarılır; dosyalar işlemin bıraktığı hâline döner (bir kopyası refs/gitpoulpi-backup/ altında tutulur). stash@{{{id}}} daha sonra uygulamanız için {$stashes} listesinde kalır."
-keeping = "auto-{$stash} sıradan bir {$stash} olarak tutuluyor..."
-finish_nothing_back = "değişiklikleriniz artık çalışma ağacında değil, yani {$stash} onların tek kopyası - {$Stash} yeniden uygula ya da {$Stash} olarak tut"
+keep_confirm = "{$Stash} olarak tutulsun mu? Otomatik {$stash} tarafından geri konan değişiklikler dosyalarından çıkarılır; dosyalar işlemin bıraktığı hâline döner (bir kopyası refs/gitpoulpi-backup/ altında tutulur). stash@{{{id}}} daha sonra uygulamanız için {$stashes} listesinde kalır."
+keeping = "otomatik {$stash} sıradan bir {$stash} olarak tutuluyor..."
+finish_nothing_back = { git = "değişiklikleriniz artık çalışma ağacında değil, yani Stash onların tek kopyası - Stash'i yeniden uygula ya da Stash olarak tut", local = "değişiklikleriniz artık çalışma ağacında değil, yani Saklama onların tek kopyası - Saklamayı yeniden uygula ya da Saklama olarak tut" }
 ai_resolve = "Yapay zekâ ile çöz"
 keep = "{$Stash} olarak tut"
-pop_again = "{$Stash} yeniden uygula"
-banner_discarded = "Auto-{$stash} bekliyor: {word} öncesindeki değişiklikleriniz artık çalışma ağacında değil - yalnızca stash@{{{id}}} içinde"
-banner_resolved = "Auto-{$stash} bekliyor: {word} öncesindeki değişiklikleriniz çalışma ağacına geri döndü, çakışmalar çözüldü - stash@{{{id}}} hâlâ bir kopyasını tutuyor"
+pop_again = { git = "Stash'i yeniden uygula", local = "Saklamayı yeniden uygula" }
+banner_discarded = "Otomatik {$stash} bekliyor: {word} öncesindeki değişiklikleriniz artık çalışma ağacında değil - yalnızca stash@{{{id}}} içinde"
+banner_resolved = "Otomatik {$stash} bekliyor: {word} öncesindeki değişiklikleriniz çalışma ağacına geri döndü, çakışmalar çözüldü - stash@{{{id}}} hâlâ bir kopyasını tutuyor"
 start_over = "Geri al ve yeniden uygula"
-finish = "Değişiklikleri tut, {$stash} sil"
-finish_conflicts_left = "önce çakışan dosyaları çözün ({n} kaldı - Çöz), sonra Değişiklikleri tut"
+finish = { git = "Değişiklikleri tut, Stash'i sil", local = "Değişiklikleri tut, Saklamayı sil" }
+finish_conflicts_left = "önce çakışan dosyaları çözün ({n} kaldı - Çakışmaları çöz), sonra Değişiklikleri tut"
 finishing = "değişiklikleriniz çalışma ağacına geri döndü - artık gereksiz kopya ({$stash}) siliniyor..."
-not_back_yet = "değişiklikleriniz henüz geri gelmedi - {$Stash} uygula onları geri koyar"
+not_back_yet = { git = "değişiklikleriniz henüz geri gelmedi - Stash'i uygula onları geri koyar", local = "değişiklikleriniz henüz geri gelmedi - Saklamayı uygula onları geri koyar" }
 stray_conflicts = "çalışma ağacında devam eden bir {$merge} ya da {$rebase} olmadan çakışan dosyalar kaldı - sağ panelde listeleniyorlar"
-show_stash = "{$Stash} göster"
-drop = "{$Stash} sil"
+show_stash = { git = "Stash'i göster", local = "Saklamayı göster" }
+drop = { git = "Stash'i sil", local = "Saklamayı sil" }
 
 [wip]
 not_committed = "Henüz commit'lenmedi"
@@ -4863,11 +4863,11 @@ no_autostash = "bekleyen otomatik {$stash} yok"
 autostash_selected = "otomatik {$stash}: stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}} artık {$stash} listesinde değil"
 autostash_removed = "otomatik {$stash} GitPoulpi dışında silindi veya uygulandı - başlık kaldırıldı"
-drop_autostash = "Otomatik {$stash} (stash@{{{id}}}) atılsın mı? İçerdiği değişiklikler kaybolur."
+drop_autostash = "Otomatik {$stash} (stash@{{{id}}}) silinsin mi? İçerdiği değişiklikler kaybolur."
 drop_autostash_conflicted = "Otomatik {$stash} silinsin mi? Değişiklikleriniz zaten çalışma ağacına döndü (çakışmalarla); yalnızca bir kopya tutuyor."
 drop_autostash_pop_failed = "Otomatik {$stash} silinsin mi? Hiçbir şey geri yüklenmedi: değişiklikleriniz YALNIZCA orada duruyor ve kalıcı olarak kaybolacak."
-start_over_autostash = "Baştan başlansın mı? Otomatik {$stash} dosyalarındaki çalışma ağacı değişiklikleri atılır (bir kopya refs/gitpoulpi-backup/ altında kalır), onu kenara alan işlem geri alınır, sonra otomatik {$stash} geldiği yere geri konur."
-starting_over_autostash = "baştan başlanıyor..."
+start_over_autostash = "Geri alınıp yeniden uygulansın mı? Otomatik {$stash} dosyalarındaki çalışma ağacı değişiklikleri atılır (bir kopya refs/gitpoulpi-backup/ altında kalır), onu kenara alan işlem geri alınır, sonra otomatik {$stash} oluşturulduğu yerde yeniden uygulanır."
+starting_over_autostash = "geri alınıyor ve yeniden uygulanıyor..."
 no_stash_selected = "atılacak {$stash} seçilmedi"
 continuing_rebase = "{$rebase} sürdürülüyor..."
 aborting_rebase = "{$rebase} iptal ediliyor..."
@@ -5972,7 +5972,7 @@ close_tabs = "Sekmeleri kapat"
 create_branch = "Dal oluştur"
 open_install_page = "Kurulum sayfasını aç"
 undo_anyway = "Yine de geri al"
-start_over = "Baştan başla"
+start_over = "Geri al ve yeniden uygula"
 redo_anyway = "Yine de yinele"
 move_tag = "Taşı"
 

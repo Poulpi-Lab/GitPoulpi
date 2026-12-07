@@ -583,21 +583,31 @@ sont chacun annulables.
 Si le stash ne peut pas être remis (il entre en conflit avec le résultat, ou un
 merge ou un rebase s'est arrêté sur son propre conflit), il reste dans la liste
 des stashes. Un **bandeau au-dessus du Log** dit *Auto-stash en attente : vos
-modifications d'avant le checkout sont dans stash@{n}*. Ses boutons :
+modifications d'avant le checkout sont dans stash@{n}*. Il suit ce que contient
+l'arbre de travail à cet instant : après un pop en conflit, il dit s'il reste des
+conflits, s'ils sont résolus, ou si les modifications remises ont été abandonnées
+ou retirées de l'index (le stash en est alors la seule copie, et le bandeau le
+dit). Ses boutons, selon le cas :
 
 | Bouton | Fait |
 |---|---|
-| **Résoudre les conflits...** | Ouvre l'éditeur de merge (seulement après un pop en conflit) |
-| **Garder le résultat** | Garde l'arbre de travail tel quel et abandonne la copie du stash (seulement après un pop en conflit, une fois qu'aucun fichier n'est en conflit) |
-| **Pop maintenant** (**Réessayer le pop** après un pop échoué) | Remet le stash |
+| **Résoudre les conflits...** | Ouvre l'éditeur de merge (tant que des fichiers sont en conflit) |
+| **✦ Résoudre avec l'IA** | Ouvre l'éditeur de merge et demande à l'IA de résoudre le premier conflit ; vous relisez sa proposition (tant que des fichiers sont en conflit, seulement avec l'IA activée) |
+| **Garder les changements, supprimer le stash** | Garde l'arbre de travail tel quel et supprime la copie du stash (une fois les conflits résolus) |
+| **Appliquer le stash** (**Réappliquer le stash** une fois les modifications abandonnées, **Réessayer d'appliquer** après un échec) | Remet le stash |
+| **Garder comme stash** | Arrête d'attendre : retire de ses fichiers l'application partielle du stash (demande d'abord, une copie est gardée sous `refs/gitpoulpi-backup/autostash-keep-<heure>`) et laisse le stash dans la liste des stashes, à appliquer plus tard. Non annulable, et rien n'est perdu |
 | **Voir le stash** | Montre les modifications du stash |
-| **Repartir de zéro** | Voir plus bas |
-| **Abandonner** | Abandonne le stash (demande d'abord) |
+| **Annuler et réappliquer** | Voir plus bas |
+| **Supprimer le stash** | Supprime le stash (demande d'abord) |
 
-Chaque bouton a une commande de palette (*Bandeau : Restaurer l'auto-stash en attente (pop)*, *Bandeau :
-Repartir de zéro...*, ...). Rien n'est réessayé ni abandonné à votre place.
+Dans une fenêtre étroite, les boutons qui ne tiennent pas passent dans un menu
+**⋯**. Chaque bouton a une commande de palette (*Bandeau : Appliquer l'auto-stash
+en attente*, *Bandeau : Garder l'auto-stash en attente comme stash*, *Bandeau :
+Annuler et réappliquer l'auto-stash en attente...*, ...). Rien n'est réessayé ni
+supprimé à votre place. Les scripts utilisent `gitpoulpi autostash keep-as-stash
+[--yes]` (code de sortie 3 sans `--yes`).
 
-**Repartir de zéro** demande d'abord confirmation. Puis il :
+**Annuler et réappliquer** demande d'abord confirmation. Puis il :
 
 1. garde une copie de l'état actuel des fichiers stashés sous
    `refs/gitpoulpi-backup/autostash-start-over-<heure>` ;

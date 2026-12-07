@@ -601,22 +601,31 @@ alınabilir.
 Stash geri konamazsa (sonuçla çakışır veya bir merge ya da rebase kendi
 çakışmasında durmuştur), stash listesinde kalır. **Log'un üstündeki bir
 banner** *Otomatik stash bekliyor: checkout öncesindeki değişikliklerin
-stash@{n} içinde* der. Düğmeleri:
+stash@{n} içinde* der. Banner, çalışma ağacında o an ne olduğunu izler: çakışmalı
+bir pop'tan sonra çakışma kalıp kalmadığını, çözülüp çözülmediğini ya da geri
+konan değişikliklerin atılıp atılmadığını veya hazırlık alanından çıkarılıp
+çıkarılmadığını söyler (o durumda tek kopya stash'tir ve banner bunu söyler).
+Buna göre düğmeleri:
 
 | Düğme | Yaptığı |
 |---|---|
-| **Çakışmaları çöz...** | Merge düzenleyicisini açar (yalnızca çakışmalı bir pop'tan sonra) |
-| **Sonucu koru** | Çalışma ağacını olduğu gibi tutar ve stash kopyasını atar (yalnızca çakışmalı bir pop'tan sonra, hiçbir dosya çakışmalı kalmayınca) |
-| **Şimdi pop et** (başarısız bir pop'tan sonra **Pop'u yeniden dene**) | Stash'i geri koyar |
-| **Stash göster** | Stash'in değişikliklerini gösterir |
-| **Baştan başla** | Aşağıya bakın |
-| **At** | Stash'i atar (önce sorar) |
+| **Çakışmaları çöz...** | Merge düzenleyicisini açar (çakışan dosyalar varken) |
+| **✦ Yapay zekâ ile çöz** | Merge düzenleyicisini açar ve ilk çakışma için yapay zekâya sorar; öneriyi siz incelersiniz (çakışan dosyalar varken, yalnızca yapay zekâ açıkken) |
+| **Değişiklikleri tut, Stash'i sil** | Çalışma ağacını olduğu gibi tutar ve stash kopyasını siler (çakışmalar çözülünce) |
+| **Stash'i uygula** (değişiklikler atıldıysa **Stash'i yeniden uygula**, başarısız bir denemeden sonra **Uygulamayı yeniden dene**) | Stash'i geri koyar |
+| **Stash olarak tut** | Beklemeyi bırakır: stash'in kısmi uygulamasını dosyalarından çıkarır (önce sorar, bir kopyası `refs/gitpoulpi-backup/autostash-keep-<zaman>` altında tutulur) ve stash'i daha sonra uygulamak için stash listesinde bırakır. Geri alınamaz ve hiçbir şey kaybolmaz |
+| **Stash'i göster** | Stash'in değişikliklerini gösterir |
+| **Geri al ve yeniden uygula** | Aşağıya bakın |
+| **Stash'i sil** | Stash'i siler (önce sorar) |
 
-Her düğmenin bir palet komutu vardır (*Banner: Bekleyen otomatik stash'i pop
-et*, *Banner: Baştan Başla...*, ...). Sizin yerinize hiçbir şey yeniden
-denenmez veya atılmaz.
+Dar bir pencerede sığmayan düğmeler bir **⋯** menüsüne geçer. Her düğmenin bir
+palet komutu vardır (*Banner: Bekleyen Otomatik Stash'i Uygula*, *Banner:
+Bekleyen Otomatik Stash'i Sıradan Stash Olarak Tut*, *Banner: Geri Al ve Bekleyen
+Otomatik Stash'i Yeniden Uygula...*, ...). Sizin yerinize hiçbir şey yeniden
+denenmez veya silinmez. Betikler `gitpoulpi autostash keep-as-stash [--yes]`
+kullanır (`--yes` olmadan çıkış kodu 3).
 
-**Baştan başla** önce sorar. Sonra:
+**Geri al ve yeniden uygula** önce sorar. Sonra:
 
 1. stash'lenen dosyaların güncel durumunun bir kopyasını
    `refs/gitpoulpi-backup/autostash-start-over-<time>` altında tutar;

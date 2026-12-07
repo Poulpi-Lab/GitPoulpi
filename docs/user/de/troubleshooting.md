@@ -140,9 +140,10 @@ Die Zeile sagt, von welcher (zum Beispiel braucht *Stärke der Zeilentönung*, d
 der Graph-Spuren* auf *Zeilentönung* steht).
 
 **„Auto-Stash ausstehend“ über dem Log.** GitPoulpi hat Ihre Änderungen gestasht, um eine
-Operation auszuführen, und konnte sie nicht zurückspielen. Nutzen Sie **Jetzt poppen**,
-**Stash zeigen**, **Neu beginnen** (die Operation rückgängig machen und Ihre Änderungen
-zurückholen) oder **Drop** des Banners; siehe [Auto-Stash](log-and-history.md#auto-stash).
+Operation auszuführen, und konnte sie nicht zurückspielen. Nutzen Sie **Stash anwenden**,
+**Als Stash behalten** (nicht mehr warten, den Stash für später behalten), **Rückgängig
+und neu anwenden** (die Operation rückgängig machen und Ihre Änderungen zurückholen) oder
+**Stash löschen** des Banners; siehe [Auto-Stash](log-and-history.md#auto-stash).
 
 **Ein Agent meldet `no_viewer` oder `deferred`.** `no_viewer`: Für dieses Repository ist kein
 GitPoulpi-Fenster offen (oder *KI-Agenten die Ansicht steuern lassen* ist aus). `deferred`:

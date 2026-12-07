@@ -110,7 +110,14 @@ impl Facts for TuiFacts<'_> {
 
     /// Never waits: the first call starts a background check and answers
     /// `None` ("checking"); the rows show the result once it is there.
+    /// Unit tests never probe `wsl.exe`: the rows they build stay at
+    /// "checking", whatever the machine has and whichever test ran first
+    /// (on Windows a finished probe added "Git in WSL" to the choices).
     fn wsl_status(&self, distro: &str) -> Option<gitpoulpi_core::domain::WslStatus> {
+        if cfg!(test) {
+            let _ = distro;
+            return None;
+        }
         gitpoulpi_cli_backend::wsl::status_cached(distro)
     }
 }

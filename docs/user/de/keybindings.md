@@ -758,7 +758,7 @@ die Standardtasten.
 | Banner: Änderungen behalten und ausstehenden Auto-Stash löschen |  |
 | Banner: Ausstehenden Auto-Stash als Stash behalten |  |
 | ✦ Banner: Konflikte des ausstehenden Auto-Stash mit KI lösen... |  |
-| Banner: Ausstehenden Auto-Stash zeigen |  |
+| Banner: Ausstehenden Auto-Stash anzeigen |  |
 | Konflikte: Vorhergesagte Konflikte zeigen |  |
 | Banner: Ausstehenden Auto-Stash löschen... |  |
 | Banner: Ausstehenden Auto-Stash rückgängig machen und neu anwenden... |  |

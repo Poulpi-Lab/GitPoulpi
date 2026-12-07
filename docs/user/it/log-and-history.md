@@ -617,21 +617,30 @@ ciascuno annullabile.
 Se lo stash non può essere rimesso a posto (va in conflitto con il risultato, o un
 merge o rebase si è fermato su un suo conflitto), resta nell'elenco degli stash. Un
 **banner sopra il Log** dice *Auto-stash in sospeso: le tue modifiche precedenti al
-checkout sono in stash@{n}*. I suoi pulsanti:
+checkout sono in stash@{n}*. Segue quello che c'è ora nell'albero di lavoro: dopo
+un pop in conflitto dice se restano conflitti, se sono risolti o se le modifiche
+rimesse sono state scartate o tolte dallo stage (allora lo stash è l'unica copia, e
+il banner lo dice). I suoi pulsanti, a seconda dei casi:
 
 | Pulsante | Fa |
 |---|---|
-| **Risolvi i conflitti...** | Apre l'editor di merge (solo dopo un pop in conflitto) |
-| **Mantieni risultato** | Mantiene la directory di lavoro com'è e scarta la copia nello stash (solo dopo un pop in conflitto, quando nessun file è più in conflitto) |
-| **Pop ora** (**Riprova pop** dopo un pop fallito) | Rimette a posto lo stash |
-| **Mostra lo stash** | Mostra le modifiche dello stash |
-| **Ricomincia** | Vedi sotto |
-| **Drop** | Scarta lo stash (chiede prima) |
+| **Risolvi i conflitti...** | Apre l'editor di merge (finché ci sono file in conflitto) |
+| **✦ Risolvi con l'IA** | Apre l'editor di merge e chiede all'IA il primo conflitto; rivedi tu la proposta (finché ci sono file in conflitto, solo con l'IA attiva) |
+| **Tieni le modifiche, elimina stash** | Tiene l'albero di lavoro com'è ed elimina la copia nello stash (quando i conflitti sono risolti) |
+| **Applica stash** (**Applica di nuovo stash** se le modifiche sono state scartate, **Riprova ad applicare** dopo un errore) | Rimette a posto lo stash |
+| **Tieni come stash** | Smette di aspettare: toglie dai suoi file l'applicazione parziale dello stash (chiede prima, una copia resta in `refs/gitpoulpi-backup/autostash-keep-<ora>`) e lascia lo stash nell'elenco degli stash, da applicare più tardi. Non annullabile, e non si perde nulla |
+| **Mostra stash** | Mostra le modifiche dello stash |
+| **Annulla e riapplica** | Vedi sotto |
+| **Elimina stash** | Elimina lo stash (chiede prima) |
 
-Ogni pulsante ha un comando della palette (*Banner: Pop dell'auto-stash in
-sospeso*, *Banner: Ricomincia...*, ...). Nulla viene riprovato o scartato per te.
+In una finestra stretta i pulsanti che non ci stanno finiscono in un menu **⋯**.
+Ogni pulsante ha un comando della palette (*Banner: Applica l'auto-stash in
+sospeso*, *Banner: Tieni l'auto-stash in sospeso come stash*, *Banner: Annulla e
+riapplica l'auto-stash in sospeso...*, ...). Nulla viene riprovato o eliminato per
+te. Gli script usano `gitpoulpi autostash keep-as-stash [--yes]` (codice di uscita
+3 senza `--yes`).
 
-**Ricomincia** chiede prima. Poi:
+**Annulla e riapplica** chiede prima. Poi:
 
 1. conserva una copia dello stato attuale dei file messi in stash sotto
    `refs/gitpoulpi-backup/autostash-start-over-<time>`;

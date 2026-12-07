@@ -142,8 +142,9 @@ mówi, od której (na przykład *Intensywność podbarwienia* wymaga, by *Tło �
 było ustawione na *Podbarwienie wiersza*).
 
 **„Auto-stash oczekuje” nad Logiem.** GitPoulpi zrobił stash twoich zmian, by wykonać
-operację, i nie mógł ich przywrócić. Użyj przycisków banera: **Pop teraz**, **Pokaż
-stash**, **Zacznij od nowa** (cofa operację i przywraca twoje zmiany) lub **Drop**; zob. [Auto-stash](log-and-history.md#auto-stash).
+operację, i nie mógł ich przywrócić. Użyj przycisków banera: **Zastosuj stash**,
+**Zachowaj jako stash** (przestań czekać i zostaw stash na później), **Cofnij i
+zastosuj ponownie** (cofa operację i przywraca twoje zmiany) lub **Usuń stash**; zob. [Auto-stash](log-and-history.md#auto-stash).
 
 **Agent zgłasza `no_viewer` lub `deferred`.** `no_viewer`: nie jest otwarte żadne okno GitPoulpi
 dla tego repozytorium (albo *Pozwól agentom AI sterować widokiem* jest wyłączone).

@@ -185,7 +185,7 @@ Palettenbefehl.
 | Ein laufender Rebase | **Konflikte lösen...**, **Fortsetzen**, **Überspringen**, **Abbrechen** |
 | **Patches werden angewendet (git am)** | **Konflikte lösen**, **Fortsetzen**, **Überspringen**, **Abbrechen** |
 | Eine übrig gebliebene `index.lock` blockiert jede Änderung | **index.lock entfernen** (fragt vorher nach) |
-| Ein Auto-Stash wurde nicht zurückgespielt | **Jetzt poppen**, **Stash zeigen**, **Neu beginnen**, **Drop** (die Auswahl hängt vom Zustand ab) |
+| Ein Auto-Stash wurde nicht zurückgespielt | **Stash anwenden**, **Als Stash behalten**, **Stash anzeigen**, **Rückgängig und neu anwenden**, **Stash löschen** (die Auswahl hängt vom Zustand ab) |
 
 Siehe [Merge-Konflikte lösen](merge-conflicts.md) und
 [Fehlerbehebung](troubleshooting.md).

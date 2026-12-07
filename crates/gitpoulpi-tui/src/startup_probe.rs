@@ -24,8 +24,10 @@
 //! whose blocked `read` cannot be canceled and eats keystrokes. This is a
 //! `poll` with a deadline on the calling thread, finished before the event
 //! reader starts, so there is nothing left running to eat a key. A late reply
-//! after the deadline reaches crossterm as an unknown escape sequence, which
-//! it drops. The render thread is not running yet.
+//! after the deadline reaches crossterm: the flags and the device attributes
+//! it takes for itself, but the OSC 11 and XTVERSION strings it reads as keys
+//! (`Alt+]`, then one key per character), so the window drops those
+//! (`late_reply`). The render thread is not running yet.
 //!
 //! Unix only. On Windows crossterm reads console input records, where a
 //! reply is not even bytes; the result there is empty and behaviour is the

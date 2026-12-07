@@ -145,8 +145,9 @@ dice cuál (por ejemplo, *Intensidad del tinte de fila* necesita que *Fondo de l
 carriles del grafo* esté en *Tinte de fila*).
 
 **«Auto-stash pendiente» sobre el Log.** GitPoulpi hizo stash de tus cambios para
-ejecutar una operación y no pudo devolverlos. Usa **Pop now**, **Show stash**,
-**Empezar de nuevo** (deshace la operación y devuelve tus cambios) o **Drop** del
+ejecutar una operación y no pudo devolverlos. Usa **Aplicar stash**, **Conservar
+como stash** (deja de esperar y guarda el stash para más tarde), **Deshacer y volver
+a aplicar** (deshace la operación y devuelve tus cambios) o **Borrar stash** del
 aviso; consulta [Auto-stash](log-and-history.md#auto-stash).
 
 **Un agente dice `no_viewer` o `deferred`.** `no_viewer`: no hay ninguna ventana de

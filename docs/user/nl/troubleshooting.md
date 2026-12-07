@@ -144,10 +144,10 @@ zegt van welke (bijvoorbeeld: *Sterkte van rijtint* heeft *Achtergrond van
 grafiekbanen* op *Rijtint* nodig).
 
 **"Auto-stash openstaand" boven de Log.** GitPoulpi heeft je wijzigingen gestasht om
-een bewerking uit te voeren en kon ze niet terugzetten. Gebruik **Nu poppen**,
-**Stash tonen**, **Opnieuw beginnen** (de bewerking ongedaan maken en je
-wijzigingen terugzetten) of **Drop** van de banner; zie
-[Auto-stash](log-and-history.md#auto-stash).
+een bewerking uit te voeren en kon ze niet terugzetten. Gebruik **Stash toepassen**,
+**Bewaren als stash** (niet meer wachten, de stash voor later bewaren), **Ongedaan maken
+en opnieuw toepassen** (de bewerking ongedaan maken en je wijzigingen terugzetten) of
+**Stash verwijderen** van de banner; zie [Auto-stash](log-and-history.md#auto-stash).
 
 **Een agent meldt `no_viewer` of `deferred`.** `no_viewer`: er is geen
 GitPoulpi-venster open voor die repository (of *AI-agents de weergave laten

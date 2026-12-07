@@ -560,21 +560,29 @@ maken.
 Kan de stash niet worden teruggezet (hij conflicteert met het resultaat, of een merge of
 rebase stopte op een eigen conflict), dan blijft hij in de stash-lijst staan. Een **banner
 boven de Log** zegt *Auto-stash openstaand: je wijzigingen van vóór de checkout staan in
-stash@{n} en zijn nog niet hersteld*. De knoppen:
+stash@{n} en zijn nog niet hersteld*. Hij volgt wat er nu in de werkmap staat: na een pop
+met conflict zegt hij of er nog conflicten zijn, of ze opgelost zijn, of dat de
+teruggezette wijzigingen zijn weggegooid of uit de index gehaald (dan is de stash de enige
+kopie, en de banner zegt dat). De knoppen, afhankelijk daarvan:
 
 | Knop | Doet |
 |---|---|
-| **Conflicten oplossen...** | Opent de merge-editor (alleen na een pop met conflict) |
-| **Resultaat behouden** | Laat de werkmap zoals hij is en laat de kopie in de stash vallen (alleen na een pop met conflict, zodra geen bestand meer conflicteert) |
-| **Nu poppen** (**Pop opnieuw proberen** na een mislukte pop) | Zet de stash terug |
-| **Stash tonen** | Toont de wijzigingen van de stash |
-| **Opnieuw beginnen** | Zie hieronder |
-| **Drop** | Laat de stash vallen (vraagt eerst) |
+| **Conflicten oplossen...** | Opent de merge-editor (zolang er bestanden met conflicten zijn) |
+| **✦ Oplossen met AI** | Opent de merge-editor en vraagt de AI om het eerste conflict; je bekijkt zelf het voorstel (zolang er bestanden met conflicten zijn, alleen met AI aan) |
+| **Wijzigingen houden, stash verwijderen** | Laat de werkmap zoals hij is en verwijdert de kopie in de stash (zodra de conflicten opgelost zijn) |
+| **Stash toepassen** (**Stash opnieuw toepassen** als de wijzigingen zijn weggegooid, **Toepassen opnieuw proberen** na een mislukking) | Zet de stash terug |
+| **Bewaren als stash** | Stopt met wachten: haalt de gedeeltelijke toepassing van de stash uit zijn bestanden (vraagt eerst, een kopie blijft onder `refs/gitpoulpi-backup/autostash-keep-<tijd>`) en laat de stash in de stash-lijst staan om later toe te passen. Niet ongedaan te maken, en er gaat niets verloren |
+| **Stash bekijken** | Toont de wijzigingen van de stash |
+| **Ongedaan maken en opnieuw toepassen** | Zie hieronder |
+| **Stash verwijderen** | Verwijdert de stash (vraagt eerst) |
 
-Elke knop heeft een opdracht in het palet (*Banner: Openstaande auto-stash poppen*, *Banner:
-Opnieuw beginnen...*, ...). Er wordt niets voor je opnieuw geprobeerd of gedropt.
+In een smal venster gaan de knoppen die niet passen naar een **⋯**-menu. Elke knop heeft
+een opdracht in het palet (*Banner: Wachtende auto-stash toepassen*, *Banner: Wachtende
+auto-stash bewaren als stash*, *Banner: Wachtende auto-stash ongedaan maken en opnieuw
+toepassen...*, ...). Er wordt niets voor je opnieuw geprobeerd of verwijderd. Scripts
+gebruiken `gitpoulpi autostash keep-as-stash [--yes]` (afsluitcode 3 zonder `--yes`).
 
-**Opnieuw beginnen** vraagt eerst bevestiging. Daarna:
+**Ongedaan maken en opnieuw toepassen** vraagt eerst bevestiging. Daarna:
 
 1. bewaart het een kopie van de huidige staat van de gestashte bestanden onder
    `refs/gitpoulpi-backup/autostash-start-over-<tijd>`;

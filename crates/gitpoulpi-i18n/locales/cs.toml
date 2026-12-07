@@ -3407,13 +3407,13 @@ git_interactively_rebase_from_selected_commit = "Git: Interaktivní rebase od vy
 rebase_continue = "Rebase: Pokračovat"
 rebase_skip = "Rebase: Přeskočit"
 rebase_abort = "Rebase: Přerušit"
-banner_pop_pending_auto_stash = "Banner: Použít čekající auto-{$stash}"
-banner_finish_pending_auto_stash = "Banner: Ponechat změny a smazat čekající auto-{$stash}"
-banner_ai_resolve_pending_auto_stash = "Banner: Vyřešit konflikty čekajícího auto-{$stash} s AI..."
-banner_keep_pending_auto_stash = "Banner: Ponechat čekající auto-{$stash} jako {$stash}"
-banner_show_pending_auto_stash = "Banner: Zobrazit čekající auto-{$stash}"
-banner_drop_pending_auto_stash = "Banner: Smazat čekající auto-{$stash}..."
-banner_start_over_pending_auto_stash = "Banner: Vrátit zpět a znovu použít čekající auto-{$stash}..."
+banner_pop_pending_auto_stash = { git = "Banner: Použít čekající auto-stash", local = "Banner: Použít čekající automatické odložení" }
+banner_finish_pending_auto_stash = { git = "Banner: Ponechat změny a smazat čekající auto-stash", local = "Banner: Ponechat změny a smazat čekající automatické odložení" }
+banner_ai_resolve_pending_auto_stash = { git = "Banner: Vyřešit konflikty čekajícího auto-stashe s AI...", local = "Banner: Vyřešit konflikty čekajícího automatického odložení s AI..." }
+banner_keep_pending_auto_stash = { git = "Banner: Ponechat čekající auto-stash jako běžný stash", local = "Banner: Ponechat čekající automatické odložení jako běžné odložení" }
+banner_show_pending_auto_stash = { git = "Banner: Zobrazit čekající auto-stash", local = "Banner: Zobrazit čekající automatické odložení" }
+banner_drop_pending_auto_stash = { git = "Banner: Smazat čekající auto-stash...", local = "Banner: Smazat čekající automatické odložení..." }
+banner_start_over_pending_auto_stash = { git = "Banner: Vrátit zpět a znovu použít čekající auto-stash...", local = "Banner: Vrátit zpět a znovu použít čekající automatické odložení..." }
 git_reset_branch_to_selected_commit_soft_keep_index_and = "Git: Reset větve na vybraný commit (soft - ponechá index a pracovní strom)"
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = "Git: Reset větve na vybraný commit (mixed - ponechá pracovní strom)"
 git_reset_branch_to_selected_commit_hard_discard_everything = "Git: Reset větve na vybraný commit (hard - zahodí vše)..."
@@ -3607,7 +3607,7 @@ why_undo_is_turned_off_settings_general = "Zpět je vypnuto (Nastavení > Obecn�
 why_nothing_to_redo = "není co zopakovat"
 why_changed_outside_gitpoulpi_since_hover_the_undo = "od té doby změněno mimo GitPoulpi - najeďte na tlačítko Zpět a uvidíte, co se změnilo"
 why_changed_outside_gitpoulpi_since_hover_the_redo = "od té doby změněno mimo GitPoulpi - najeďte na tlačítko Znovu a uvidíte, co se změnilo"
-why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "čeká auto-stash - nejdřív použijte Pop teď, Zobrazit stash nebo Drop v banneru", local = "čeká automatické odložení - nejdřív použijte Obnovit teď, Zobrazit odložené změny nebo Zahodit v banneru" }
+why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "čeká auto-stash - nejdřív použijte v banneru Použít stash, Zobrazit stash nebo Smazat stash", local = "čeká automatické odložení - nejdřív použijte v banneru Použít odložení, Zobrazit odložení nebo Smazat odložení" }
 why_no_auto_stash_is_pending_in_this_repository = { git = "v tomto repozitáři nečeká žádný auto-stash", local = "v tomto repozitáři nečeká žádné automatické odložení" }
 # context: reason a command is grayed out in the palette while the Settings screen is open
 why_close_settings_first = "nejdřív zavřete Nastavení"
@@ -4772,33 +4772,33 @@ reason_operation = "operací"
 banner_conflicted = { git = "Čeká auto-stash: vaše změny před {word} jsou v stash@{{{id}}} - jejich vrácení skončilo konfliktem", local = "Čeká automatické odložení: vaše změny před {word} jsou v stash@{{{id}}} - jejich vrácení skončilo konfliktem" }
 banner_applied = { git = "Čeká auto-stash: vaše změny před {word} jsou v stash@{{{id}}} a ještě nejsou obnoveny", local = "Čeká automatické odložení: vaše změny před {word} jsou v stash@{{{id}}} a ještě nejsou obnoveny" }
 banner_pop_failed = { git = "Čeká auto-stash: vaše změny před {word} jsou v stash@{{{id}}} - jejich vrácení selhalo, nic nebylo obnoveno", local = "Čeká automatické odložení: vaše změny před {word} jsou v stash@{{{id}}} - jejich vrácení selhalo, nic nebylo obnoveno" }
-pop_now = "Použít {$stash}"
+pop_now = { git = "Použít stash", local = "Použít odložení" }
 retry_pop = "Zkusit použít znovu"
-tip_drop = "Smaže {$stash}. Pokud vaše změny nejsou v pracovním stromu, je jejich jedinou kopií a zmizí s ním (Zpět ho vrátí). Nejdřív se zeptá."
-tip_start_over = "Vrátí zpět operaci, která odložila vaše změny, a použije {$stash} tam, kde vznikl. Nejdřív se zahodí změny jeho souborů v pracovním stromu (kopie zůstane v refs/gitpoulpi-backup/). Nejdřív se zeptá."
-tip_show = "Vybere {$stash} v seznamu {$stashes}. Nic se nezmění."
-tip_keep = "Přestane vracet změny: soubory ze {$stash} budou zase takové, jak je operace nechala (kopie zůstane v refs/gitpoulpi-backup/), {$stash} zůstane v seznamu na později a tento banner se zavře."
-tip_finish = "Ponechá pracovní strom tak, jak je (vaše změny, konflikty vyřešeny, mimo index) a smaže {$stash}, který je teď jen kopií. Zpět vrátí {$stash}."
-tip_pop = "Použije {$stash} na pracovní strom. Smaže se, pokud se použije čistě, a ponechá se při konfliktu."
-tip_ai_resolve = "Otevře editor sloučení s prvním souborem v konfliktu a požádá AI o řešení. Návrh si zkontrolujete sami; nic se samo neuloží a {$stash} se ponechá."
-tip_resolve = "Otevře editor sloučení se soubory v konfliktu. Vaše změny zůstanou v pracovním stromu a {$stash} se ponechá, dokud se nerozhodnete, co s ním."
+tip_drop = { git = "Smaže stash. Pokud vaše změny nejsou v pracovním stromu, je jejich jedinou kopií a zmizí s ním (Zpět ho vrátí). Předem se zeptá.", local = "Smaže odložení. Pokud vaše změny nejsou v pracovním stromu, je jejich jedinou kopií a zmizí s ním (Zpět ho vrátí). Předem se zeptá." }
+tip_start_over = { git = "Vrátí zpět operaci, která odložila vaše změny, a použije stash tam, kde vznikl. Nejdřív se zahodí změny jeho souborů v pracovním stromu (kopie zůstane v refs/gitpoulpi-backup/). Předem se zeptá.", local = "Vrátí zpět operaci, která odložila vaše změny, a použije odložení tam, kde vzniklo. Nejdřív se zahodí změny jeho souborů v pracovním stromu (kopie zůstane v refs/gitpoulpi-backup/). Předem se zeptá." }
+tip_show = { git = "Vybere stash v seznamu stashů. Nic se nezmění.", local = "Vybere odložení v seznamu odložených změn. Nic se nezmění." }
+tip_keep = { git = "Přestane vracet změny: soubory ze stashe budou zase takové, jak je operace nechala (kopie zůstane v refs/gitpoulpi-backup/), stash zůstane v seznamu na později a tento banner se zavře.", local = "Přestane vracet změny: soubory z odložení budou zase takové, jak je operace nechala (kopie zůstane v refs/gitpoulpi-backup/), odložení zůstane v seznamu na později a tento banner se zavře." }
+tip_finish = { git = "Ponechá pracovní strom tak, jak je (vaše změny, konflikty vyřešeny), a smaže stash, který je teď jen kopií. Zpět stash vrátí.", local = "Ponechá pracovní strom tak, jak je (vaše změny, konflikty vyřešeny), a smaže odložení, které je teď jen kopií. Zpět odložení vrátí." }
+tip_pop = { git = "Použije stash na pracovní strom. Když se použije čistě, smaže se; při konfliktu se ponechá.", local = "Použije odložení na pracovní strom. Když se použije čistě, smaže se; při konfliktu se ponechá." }
+tip_ai_resolve = { git = "Otevře editor sloučení s prvním souborem v konfliktu a požádá AI o řešení. Návrh si zkontrolujete sami; nic se samo neuloží a stash se ponechá.", local = "Otevře editor sloučení s prvním souborem v konfliktu a požádá AI o řešení. Návrh si zkontrolujete sami; nic se samo neuloží a odložení se ponechá." }
+tip_resolve = { git = "Otevře editor sloučení se soubory v konfliktu. Vaše změny zůstanou v pracovním stromu a stash se ponechá, dokud se nerozhodnete, co s ním.", local = "Otevře editor sloučení se soubory v konfliktu. Vaše změny zůstanou v pracovním stromu a odložení se ponechá, dokud se nerozhodnete, co s ním." }
 ai_no_conflicts = "nezbývá žádný soubor v konfliktu - s AI není co řešit"
-keep_confirm = "Ponechat jako {$stash}? Změny vrácené z auto-{$stash} se odeberou z jeho souborů, které budou zase takové, jak je operace nechala (kopie zůstane v refs/gitpoulpi-backup/). stash@{{{id}}} zůstane v seznamu {$stashes}, abyste ho mohli použít později."
-keeping = "auto-{$stash} zůstává jako běžný {$stash}..."
-finish_nothing_back = "vaše změny už nejsou v pracovním stromu, takže {$stash} je jejich jediná kopie - Použít {$stash} znovu, nebo Ponechat jako {$stash}"
+keep_confirm = { git = "Ponechat jako stash? Změny, které auto-stash vrátil, se odeberou z jeho souborů a ty budou zase takové, jak je operace nechala (kopie zůstane v refs/gitpoulpi-backup/). stash@{{{id}}} zůstane v seznamu stashů, abyste ho mohli použít později.", local = "Ponechat jako odložení? Změny, které automatické odložení vrátilo, se odeberou z jeho souborů a ty budou zase takové, jak je operace nechala (kopie zůstane v refs/gitpoulpi-backup/). stash@{{{id}}} zůstane v seznamu odložených změn, abyste ho mohli použít později." }
+keeping = { git = "auto-stash zůstává jako běžný stash...", local = "automatické odložení zůstává jako běžné odložení..." }
+finish_nothing_back = { git = "vaše změny už nejsou v pracovním stromu, takže stash je jejich jedinou kopií - Použít stash znovu, nebo Ponechat jako stash", local = "vaše změny už nejsou v pracovním stromu, takže odložení je jejich jedinou kopií - Použít odložení znovu, nebo Ponechat jako odložení" }
 ai_resolve = "Vyřešit s AI"
-keep = "Ponechat jako {$stash}"
-pop_again = "Použít {$stash} znovu"
-banner_discarded = "Čeká auto-{$stash}: vaše změny před {word} už nejsou v pracovním stromu - jsou jen ve stash@{{{id}}}"
-banner_resolved = "Čeká auto-{$stash}: vaše změny před {word} jsou zpět v pracovním stromu, konflikty vyřešeny - stash@{{{id}}} stále drží kopii"
+keep = { git = "Ponechat jako stash", local = "Ponechat jako odložení" }
+pop_again = { git = "Použít stash znovu", local = "Použít odložení znovu" }
+banner_discarded = { git = "Čeká auto-stash: vaše změny před {word} už nejsou v pracovním stromu - jsou jen ve stash@{{{id}}}", local = "Čeká automatické odložení: vaše změny před {word} už nejsou v pracovním stromu - jsou jen ve stash@{{{id}}}" }
+banner_resolved = { git = "Čeká auto-stash: vaše změny před {word} jsou zpět v pracovním stromu, konflikty vyřešeny - stash@{{{id}}} stále obsahuje kopii", local = "Čeká automatické odložení: vaše změny před {word} jsou zpět v pracovním stromu, konflikty vyřešeny - stash@{{{id}}} stále obsahuje kopii" }
 start_over = "Vrátit zpět a použít znovu"
-finish = "Ponechat změny, smazat {$stash}"
-finish_conflicts_left = "nejdřív vyřešte soubory v konfliktu (zbývá {n} - Vyřešit), pak Ponechat změny"
-finishing = { git = "vaše změny jsou zpět v pracovním stromu - zahazování už zbytečné kopie (stash)...", local = "vaše změny jsou zpět v pracovním stromu - zahazování už zbytečné kopie (odložené změny)..." }
-not_back_yet = "vaše změny ještě nejsou zpět - „Použít {$stash}“ je vrátí"
+finish = { git = "Ponechat změny, smazat stash", local = "Ponechat změny, smazat odložení" }
+finish_conflicts_left = "nejdřív vyřešte soubory v konfliktu (zbývá {n} - Vyřešit konflikty), pak Ponechat změny"
+finishing = { git = "vaše změny jsou zpět v pracovním stromu - mazání stashe, který je teď jen kopií...", local = "vaše změny jsou zpět v pracovním stromu - mazání odložení, které je teď jen kopií..." }
+not_back_yet = { git = "vaše změny ještě nejsou zpět - „Použít stash“ je vrátí", local = "vaše změny ještě nejsou zpět - „Použít odložení“ je vrátí" }
 stray_conflicts = { git = "v pracovním stromu zůstaly soubory v konfliktu bez probíhajícího merge ani rebase - jsou v pravém panelu", local = "v pracovním stromu zůstaly soubory v konfliktu bez probíhajícího sloučení ani rebase - jsou v pravém panelu" }
-show_stash = "Zobrazit {$stash}"
-drop = "Smazat {$stash}"
+show_stash = { git = "Zobrazit stash", local = "Zobrazit odložení" }
+drop = { git = "Smazat stash", local = "Smazat odložení" }
 
 [wip]
 not_committed = "Zatím necommitnuto"
@@ -4861,11 +4861,11 @@ no_autostash = { git = "nečeká žádný auto-stash", local = "nečeká žádn�
 autostash_selected = { git = "auto-stash: stash@{{{id}}}", local = "automatické odložení: stash@{{{id}}}" }
 autostash_gone = { git = "stash@{{{id}}} už není v seznamu stashů", local = "stash@{{{id}}} už není v seznamu odložených změn" }
 autostash_removed = { git = "auto-stash byl odstraněn nebo aplikován mimo GitPoulpi - banner byl odstraněn", local = "automatické odložení bylo odstraněno nebo použito mimo GitPoulpi - banner byl odstraněn" }
-drop_autostash = { git = "Zahodit auto-stash (stash@{{{id}}})? Změny, které obsahuje, se ztratí.", local = "Zahodit automatické odložení (stash@{{{id}}})? Změny, které obsahuje, se ztratí." }
-drop_autostash_conflicted = { git = "Zahodit auto-stash? Vaše změny už jsou zpět v pracovním stromu (s konflikty); obsahuje jen kopii.", local = "Zahodit automatické odložení? Vaše změny už jsou zpět v pracovním stromu (s konflikty); obsahuje jen kopii." }
-drop_autostash_pop_failed = { git = "Zahodit auto-stash? Nic nebylo obnoveno: vaše změny existují POUZE v něm a budou nenávratně ztraceny.", local = "Zahodit automatické odložení? Nic nebylo obnoveno: vaše změny existují POUZE v něm a budou nenávratně ztraceny." }
-start_over_autostash = { git = "Začít znovu? Změny v pracovním stromu u souborů auto-stashe se zahodí (kopie zůstane v refs/gitpoulpi-backup/), operace, která je odložila, se vrátí a poté se auto-stash vrátí tam, odkud pochází.", local = "Začít znovu? Změny v pracovním stromu u souborů automatického odložení se zahodí (kopie zůstane v refs/gitpoulpi-backup/), operace, která je odložila, se vrátí a poté se odložené změny vrátí tam, odkud pocházejí." }
-starting_over_autostash = "znovu od začátku..."
+drop_autostash = { git = "Smazat auto-stash (stash@{{{id}}})? Změny, které obsahuje, se ztratí.", local = "Smazat automatické odložení (stash@{{{id}}})? Změny, které obsahuje, se ztratí." }
+drop_autostash_conflicted = { git = "Smazat auto-stash? Vaše změny už jsou zpět v pracovním stromu (s konflikty); obsahuje jen kopii.", local = "Smazat automatické odložení? Vaše změny už jsou zpět v pracovním stromu (s konflikty); obsahuje jen kopii." }
+drop_autostash_pop_failed = { git = "Smazat auto-stash? Nic nebylo obnoveno: vaše změny existují POUZE v něm a budou nenávratně ztraceny.", local = "Smazat automatické odložení? Nic nebylo obnoveno: vaše změny existují POUZE v něm a budou nenávratně ztraceny." }
+start_over_autostash = { git = "Vrátit zpět a použít znovu? Změny v pracovním stromu u souborů auto-stashe se zahodí (kopie zůstane v refs/gitpoulpi-backup/), operace, která je odložila, se vrátí zpět a auto-stash se znovu použije tam, kde vznikl.", local = "Vrátit zpět a použít znovu? Změny v pracovním stromu u souborů automatického odložení se zahodí (kopie zůstane v refs/gitpoulpi-backup/), operace, která je odložila, se vrátí zpět a automatické odložení se znovu použije tam, kde vzniklo." }
+starting_over_autostash = "vracení zpět a opětovné použití..."
 no_stash_selected = { git = "není vybrán žádný stash k zahození", local = "nejsou vybrány žádné odložené změny k zahození" }
 continuing_rebase = "pokračování v {$rebase}..."
 aborting_rebase = "přerušování {$rebase}..."
@@ -5966,7 +5966,7 @@ close_tabs = "Zavřít karty"
 create_branch = "Vytvořit větev"
 open_install_page = "Otevřít stránku instalace"
 undo_anyway = "Přesto vrátit"
-start_over = "Začít znovu"
+start_over = "Vrátit zpět a použít znovu"
 redo_anyway = "Přesto zopakovat"
 move_tag = "Přesunout"
 

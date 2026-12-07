@@ -3611,7 +3611,7 @@ why_undo_is_turned_off_settings_general = "l'annulation est désactivée (Param�
 why_nothing_to_redo = "rien à rétablir"
 why_changed_outside_gitpoulpi_since_hover_the_undo = "modifié hors de GitPoulpi depuis - survolez le bouton Annuler pour voir quoi"
 why_changed_outside_gitpoulpi_since_hover_the_redo = "modifié hors de GitPoulpi depuis - survolez le bouton Rétablir pour voir quoi"
-why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "un auto-stash est en attente - utilisez d'abord Pop maintenant, Voir le stash ou Drop du bandeau", local = "une auto-remise est en attente - utilisez d'abord Dépiler maintenant, Voir la remise ou Supprimer du bandeau" }
+why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "un auto-stash est en attente - utilisez d'abord Appliquer le stash, Voir le stash ou Supprimer le stash du bandeau", local = "une auto-remise est en attente - utilisez d'abord Appliquer la remise, Voir la remise ou Supprimer la remise du bandeau" }
 why_no_auto_stash_is_pending_in_this_repository = "aucun auto-{$stash} en attente dans ce dépôt"
 # context: reason a command is grayed out in the palette while the Settings screen is open
 why_close_settings_first = "fermez d'abord les Paramètres"
@@ -4786,7 +4786,7 @@ tip_drop = { git = "Supprime le stash. Si vos modifications ne sont pas dans l'a
 tip_start_over = { git = "Annule l'opération qui a mis vos modifications de côté, puis applique le stash là où il a été fait. Les modifications de ses fichiers dans l'arbre de travail sont d'abord abandonnées (une copie est gardée sous refs/gitpoulpi-backup/). Demande d'abord.", local = "Annule l'opération qui a mis vos modifications de côté, puis applique la remise là où elle a été faite. Les modifications de ses fichiers dans l'arbre de travail sont d'abord abandonnées (une copie est gardée sous refs/gitpoulpi-backup/). Demande d'abord." }
 tip_show = { git = "Sélectionne le stash dans la liste des stashes. Rien ne change.", local = "Sélectionne la remise dans la liste des remises. Rien ne change." }
 tip_keep = { git = "Arrête de remettre les modifications : les fichiers du stash reviennent à l'état laissé par l'opération (une copie est gardée sous refs/gitpoulpi-backup/), le stash reste dans la liste pour plus tard, et ce bandeau se ferme.", local = "Arrête de remettre les modifications : les fichiers de la remise reviennent à l'état laissé par l'opération (une copie est gardée sous refs/gitpoulpi-backup/), la remise reste dans la liste pour plus tard, et ce bandeau se ferme." }
-tip_finish = { git = "Garde l'arbre de travail tel quel (vos modifications, conflits résolus, non indexées) et supprime le stash, qui n'est plus qu'une copie. Annuler le fait revenir.", local = "Garde l'arbre de travail tel quel (vos modifications, conflits résolus, non indexées) et supprime la remise, qui n'est plus qu'une copie. Annuler la fait revenir." }
+tip_finish = { git = "Garde l'arbre de travail tel quel (vos modifications, conflits résolus) et supprime le stash, qui n'est plus qu'une copie. Annuler le fait revenir.", local = "Garde l'arbre de travail tel quel (vos modifications, conflits résolus) et supprime la remise, qui n'est plus qu'une copie. Annuler la fait revenir." }
 tip_pop = { git = "Applique le stash à l'arbre de travail. Il est supprimé s'il s'applique proprement, et gardé en cas de conflit.", local = "Applique la remise à l'arbre de travail. Elle est supprimée si elle s'applique proprement, et gardée en cas de conflit." }
 tip_ai_resolve = { git = "Ouvre l'éditeur de fusion sur le premier fichier en conflit et demande une résolution à l'IA. Vous relisez sa proposition ; rien n'est enregistré tout seul, et le stash est gardé.", local = "Ouvre l'éditeur de fusion sur le premier fichier en conflit et demande une résolution à l'IA. Vous relisez sa proposition ; rien n'est enregistré tout seul, et la remise est gardée." }
 tip_resolve = { git = "Ouvre l'éditeur de fusion sur les fichiers en conflit. Vos modifications restent dans l'arbre de travail et le stash est gardé jusqu'à ce que vous choisissiez quoi en faire.", local = "Ouvre l'éditeur de fusion sur les fichiers en conflit. Vos modifications restent dans l'arbre de travail et la remise est gardée jusqu'à ce que vous choisissiez quoi en faire." }
@@ -4801,7 +4801,7 @@ banner_discarded = { git = "Auto-stash en attente : vos modifications d'avant {
 banner_resolved = { git = "Auto-stash en attente : vos modifications d'avant {word} sont revenues dans l'arbre de travail, conflits résolus - stash@{{{id}}} en garde une copie", local = "Auto-remise en attente : vos modifications d'avant {word} sont revenues dans l'arbre de travail, conflits résolus - stash@{{{id}}} en garde une copie" }
 start_over = "Annuler et réappliquer"
 finish = { git = "Garder les changements, supprimer le stash", local = "Garder les changements, supprimer la remise" }
-finish_conflicts_left = "résolvez d'abord les fichiers en conflit (encore {n} - Résoudre), puis Garder les changements"
+finish_conflicts_left = "résolvez d'abord les fichiers en conflit (encore {n} - Résoudre les conflits), puis Garder les changements"
 finishing = "vos modifications sont revenues dans l'arbre de travail - suppression de la copie devenue inutile ({$stash})..."
 not_back_yet = { git = "vos modifications ne sont pas encore revenues - « Appliquer le stash » les restaure", local = "vos modifications ne sont pas encore revenues - « Appliquer la remise » les restaure" }
 stray_conflicts = { git = "des fichiers en conflit restent dans l'arbre de travail sans {$merge} ni {$rebase} en cours - ils sont listés dans le volet de droite", local = "des fichiers en conflit restent dans l'arbre de travail sans fusion ni rebasage en cours - ils sont listés dans le volet de droite" }
@@ -4872,10 +4872,10 @@ autostash_selected = { git = "auto-stash : stash@{{{id}}}", local = "auto-remis
 autostash_gone = { git = "stash@{{{id}}} n'est plus dans la liste des stashes", local = "stash@{{{id}}} n'est plus dans la liste des remises" }
 autostash_removed = "l'auto-{$stash} a été supprimé ou restauré hors de GitPoulpi - la bannière est retirée"
 drop_autostash = { git = "Supprimer l'auto-stash (stash@{{{id}}}) ? Les modifications qu'il contient seront perdues.", local = "Supprimer l'auto-remise (stash@{{{id}}}) ? Les modifications qu'elle contient seront perdues." }
-drop_autostash_conflicted = "Supprimer l'auto-{$stash} ? Vos modifications sont déjà revenues dans l'arbre de travail (avec les conflits) ; il n'en garde qu'une copie."
+drop_autostash_conflicted = { git = "Supprimer l'auto-stash ? Vos modifications sont déjà revenues dans l'arbre de travail (avec les conflits) ; il n'en garde qu'une copie.", local = "Supprimer l'auto-remise ? Vos modifications sont déjà revenues dans l'arbre de travail (avec les conflits) ; elle n'en garde qu'une copie." }
 drop_autostash_pop_failed = "Supprimer l'auto-{$stash} ? Rien n'a été restauré : vos modifications n'existent QUE dedans et seront définitivement perdues."
-start_over_autostash = "Repartir de zéro ? Les modifications de l'arbre de travail sur les fichiers de l'auto-{$stash} sont abandonnées (une copie reste sous refs/gitpoulpi-backup/), l'opération qui l'a mis de côté est annulée, puis l'auto-{$stash} est remis là où il était."
-starting_over_autostash = "on repart de zéro..."
+start_over_autostash = { git = "Annuler et réappliquer ? Les modifications de l'arbre de travail sur les fichiers de l'auto-stash sont abandonnées (une copie reste sous refs/gitpoulpi-backup/), l'opération qui l'a mis de côté est annulée, puis l'auto-stash est réappliqué là où il a été créé.", local = "Annuler et réappliquer ? Les modifications de l'arbre de travail sur les fichiers de l'auto-remise sont abandonnées (une copie reste sous refs/gitpoulpi-backup/), l'opération qui l'a mise de côté est annulée, puis l'auto-remise est réappliquée là où elle a été créée." }
+starting_over_autostash = "annulation et réapplication..."
 no_stash_selected = { git = "aucun stash sélectionné à supprimer", local = "aucune remise sélectionnée à supprimer" }
 continuing_rebase = { git = "reprise du rebase...", local = "reprise du rebasage..." }
 aborting_rebase = { git = "abandon du rebase...", local = "abandon du rebasage..." }
@@ -5984,7 +5984,7 @@ close_tabs = "Fermer les onglets"
 create_branch = "Créer la branche"
 open_install_page = "Ouvrir la page d'installation"
 undo_anyway = "Annuler quand même"
-start_over = "Repartir de zéro"
+start_over = "Annuler et réappliquer"
 redo_anyway = "Rétablir quand même"
 move_tag = "Déplacer"
 

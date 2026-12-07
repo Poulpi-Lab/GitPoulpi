@@ -218,8 +218,10 @@ fn a_narrow_banner_folds_its_buttons_into_a_more_menu() {
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     let (col, row) = screen.find("Undo and re-apply").unwrap();
     term.click(col + 1, row).unwrap();
-    term.wait_for("Start over's question", STEP, |s| s.contains("Start over?"))
-        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.wait_for("Undo and re-apply's question", STEP, |s| {
+        s.contains("Undo and re-apply?")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.send_keys("n").unwrap();
     assert_eq!(stash_count(&repo), 1);
 }

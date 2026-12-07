@@ -134,3 +134,43 @@ fn a_terminal_that_answers_nothing_stays_text_and_the_start_is_bounded() {
     assert_eq!(count(&raw, b"\x1bP0;1;0q"), 0, "a sixel picture was sent");
     assert_eq!(count(&raw, b"_Ga="), 0);
 }
+
+/// A terminal that answers after the probe stopped listening (kitty on a slow
+/// start): its background color and XTVERSION replies reach the app as keys.
+/// They are dropped; before, the `/` of the color opened the Refs filter and
+/// the rest was typed into it. Keys typed after them work as usual.
+#[test]
+#[cfg_attr(windows, ignore = "the start-up probe is Unix only")]
+fn a_reply_that_comes_after_the_probe_gave_up_is_not_typed() {
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit(MESSAGE)
+        .unwrap()
+        .build();
+    let config = tempfile::tempdir().unwrap();
+    let mut term = common::launch(repo.root())
+        .session("pty-probe-late")
+        .config_dir(config.path())
+        .size(200, 50)
+        .mute_attributes()
+        .ready(MESSAGE)
+        .spawn();
+    term.send_text("\x1b]11;rgb:1e1e/2e2e/3e3e\x1b\\\x1bP>|kitty(0.35.2)\x1b\\")
+        .unwrap();
+    // Read in order: once the filter shows what is typed next, the replies
+    // have been through the input.
+    term.send_keys("/").unwrap();
+    term.send_text("zq").unwrap();
+    let screen = term
+        .wait_for("the Refs filter holding zq", STEP, |s| s.contains("zq"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let text = screen.text();
+    for leak in ["2e2e", "rgb:", "kitty(", "11;"] {
+        assert!(!text.contains(leak), "{leak:?} was typed:\n{text}");
+    }
+    let line = text.lines().find(|l| l.contains("zq")).unwrap();
+    assert!(
+        line.split("zq").next().unwrap().trim_end().ends_with("│ /"),
+        "the filter holds more than zq: {line}"
+    );
+}

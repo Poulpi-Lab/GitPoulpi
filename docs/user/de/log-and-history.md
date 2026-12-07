@@ -581,21 +581,31 @@ und der Pop lassen sich jeweils rückgängig machen.
 Lässt sich der Stash nicht zurückspielen (er kollidiert mit dem Ergebnis, oder ein
 Merge oder Rebase hielt bei einem eigenen Konflikt an), bleibt er in der Stash-Liste.
 Ein **Banner über dem Log** sagt *Auto-Stash ausstehend: Ihre Änderungen von vor dem
-Checkout liegen in stash@{n}*. Seine Schaltflächen:
+Checkout liegen in stash@{n}*. Es folgt dem, was gerade im Arbeitsverzeichnis ist:
+Nach einem Pop mit Konflikten sagt es, ob noch Konflikte offen sind, ob sie gelöst
+sind oder ob die zurückgelegten Änderungen verworfen oder aus dem Index genommen
+wurden (dann ist der Stash die einzige Kopie, und das Banner sagt es). Seine
+Schaltflächen, je nach Lage:
 
 | Schaltfläche | Wirkung |
 |---|---|
-| **Konflikte lösen...** | Öffnet den Merge-Editor (nur nach einem Pop mit Konflikten) |
-| **Ergebnis behalten** | Behält das Arbeitsverzeichnis, wie es ist, und verwirft die Stash-Kopie (nur nach einem Pop mit Konflikten, sobald keine Datei mehr im Konflikt ist) |
-| **Jetzt poppen** (**Erneut poppen** nach einem fehlgeschlagenen Pop) | Spielt den Stash zurück |
-| **Stash zeigen** | Zeigt die Änderungen des Stashs |
-| **Neu beginnen** | Siehe unten |
-| **Drop** | Verwirft den Stash (fragt vorher) |
+| **Konflikte lösen...** | Öffnet den Merge-Editor (solange Dateien im Konflikt sind) |
+| **✦ Mit KI lösen** | Öffnet den Merge-Editor und bittet die KI um den ersten Konflikt; Sie prüfen den Vorschlag (solange Dateien im Konflikt sind, nur mit eingeschalteter KI) |
+| **Änderungen behalten, Stash löschen** | Behält das Arbeitsverzeichnis, wie es ist, und löscht die Stash-Kopie (sobald die Konflikte gelöst sind) |
+| **Stash anwenden** (**Stash erneut anwenden**, wenn die Änderungen verworfen wurden, **Anwenden wiederholen** nach einem Fehlschlag) | Spielt den Stash zurück |
+| **Als Stash behalten** | Hört auf zu warten: nimmt die teilweise Anwendung des Stash aus seinen Dateien (fragt vorher, eine Kopie bleibt unter `refs/gitpoulpi-backup/autostash-keep-<Zeit>`) und lässt den Stash in der Stash-Liste, um ihn später anzuwenden. Nicht rückgängig zu machen, und nichts geht verloren |
+| **Stash anzeigen** | Zeigt die Änderungen des Stashs |
+| **Rückgängig und neu anwenden** | Siehe unten |
+| **Stash löschen** | Löscht den Stash (fragt vorher) |
 
-Jede Schaltfläche hat einen Palettenbefehl (*Banner: Ausstehenden Auto-Stash poppen*, *Banner:
-Neu beginnen...*, ...). Nichts wird für Sie wiederholt oder verworfen.
+In einem schmalen Fenster wandern die Schaltflächen, die nicht passen, in ein
+**⋯**-Menü. Jede Schaltfläche hat einen Palettenbefehl (*Banner: Ausstehenden
+Auto-Stash anwenden*, *Banner: Ausstehenden Auto-Stash als Stash behalten*, *Banner:
+Ausstehenden Auto-Stash rückgängig machen und neu anwenden...*, ...). Nichts wird für
+Sie wiederholt oder gelöscht. Skripte nutzen `gitpoulpi autostash keep-as-stash
+[--yes]` (Exit-Code 3 ohne `--yes`).
 
-**Neu beginnen** fragt zuerst nach. Dann:
+**Rückgängig und neu anwenden** fragt zuerst nach. Dann:
 
 1. bewahrt es eine Kopie des aktuellen Zustands der gestashten Dateien unter
    `refs/gitpoulpi-backup/autostash-start-over-<Zeit>` auf;

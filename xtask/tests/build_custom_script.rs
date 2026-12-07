@@ -31,6 +31,10 @@ fn dry_run(args: &[&str]) -> String {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "`bash` there is WSL's (System32 comes first): it mangles the Windows path and would run cargo inside WSL; the Windows twin is build-custom.ps1"
+)]
 fn script_dry_run_prints_the_cargo_command() {
     if !bash_available() {
         eprintln!("bash missing; skipping");
@@ -58,6 +62,10 @@ fn script_dry_run_prints_the_cargo_command() {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "`bash` there is WSL's (System32 comes first): it mangles the Windows path and would run cargo inside WSL; the Windows twin is build-custom.ps1"
+)]
 fn script_rejects_an_unknown_language() {
     if !bash_available() {
         return;
@@ -74,6 +82,10 @@ fn script_rejects_an_unknown_language() {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "`bash` there is WSL's (System32 comes first): it mangles the Windows path and would run cargo inside WSL; the Windows twin is build-custom.ps1"
+)]
 fn script_dry_run_shows_the_theme_selection() {
     if !bash_available() {
         return;
@@ -99,6 +111,10 @@ fn script_dry_run_shows_the_theme_selection() {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "`bash` there is WSL's (System32 comes first): it mangles the Windows path and would run cargo inside WSL; the Windows twin is build-custom.ps1"
+)]
 fn script_rejects_an_unknown_theme_family() {
     if !bash_available() {
         return;
@@ -115,6 +131,10 @@ fn script_rejects_an_unknown_theme_family() {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "`bash` there is WSL's (System32 comes first): it mangles the Windows path and would run cargo inside WSL; the Windows twin is build-custom.ps1"
+)]
 fn script_dry_run_shows_the_logo_selection() {
     if !bash_available() {
         return;
@@ -144,6 +164,10 @@ fn script_dry_run_shows_the_logo_selection() {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "`bash` there is WSL's (System32 comes first): it mangles the Windows path and would run cargo inside WSL; the Windows twin is build-custom.ps1"
+)]
 fn script_rejects_a_default_logo_color_that_is_not_compiled() {
     if !bash_available() {
         return;

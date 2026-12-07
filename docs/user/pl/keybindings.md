@@ -759,8 +759,8 @@ zastosowania. Klawisze są domyślne.
 | Repozytorium: Usuń nieaktualny index.lock |  |
 | Baner: Zastosuj oczekujący auto-stash |  |
 | Baner: Zachowaj zmiany i usuń oczekujący auto-stash |  |
-| Baner: Zachowaj oczekujący auto-stash jako stash |  |
-| ✦ Baner: Rozwiąż z AI konflikty oczekującego auto-stash... |  |
+| Baner: Zachowaj oczekujący auto-stash jako zwykły stash |  |
+| ✦ Baner: Rozwiąż z AI konflikty oczekującego auto-stasha... |  |
 | Baner: Pokaż oczekujący auto-stash |  |
 | Konflikty: Pokaż przewidywane konflikty |  |
 | Baner: Usuń oczekujący auto-stash... |  |

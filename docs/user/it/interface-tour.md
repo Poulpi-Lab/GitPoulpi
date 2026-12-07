@@ -218,7 +218,7 @@ Ha pulsanti per proseguire. Ogni pulsante è anche un comando della palette.
 | Un rebase in corso | **Risolvi i conflitti...**, **Continua**, **Salta**, **Interrompi** |
 | **Applicazione delle patch (git am)** | **Risolvi i conflitti...**, **Continua**, **Salta**, **Interrompi** |
 | Un `index.lock` rimasto blocca ogni modifica | **Rimuovi index.lock** (chiede prima) |
-| Un auto-stash non è stato ripristinato | **Pop ora**, **Mostra lo stash**, **Ricomincia**, **Drop** (le scelte dipendono dallo stato) |
+| Un auto-stash non è stato ripristinato | **Applica stash**, **Tieni come stash**, **Mostra stash**, **Annulla e riapplica**, **Elimina stash** (le scelte dipendono dallo stato) |
 
 Vedi [Risolvere i conflitti di merge](merge-conflicts.md) e
 [Risoluzione dei problemi](troubleshooting.md).

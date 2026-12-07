@@ -3607,7 +3607,7 @@ why_undo_is_turned_off_settings_general = "Annulla è disattivato (Impostazioni 
 why_nothing_to_redo = "niente da ripetere"
 why_changed_outside_gitpoulpi_since_hover_the_undo = "modificato fuori da GitPoulpi da allora - passa sul pulsante Annulla per vedere cosa è cambiato"
 why_changed_outside_gitpoulpi_since_hover_the_redo = "modificato fuori da GitPoulpi da allora - passa sul pulsante Ripeti per vedere cosa è cambiato"
-why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "c'è un auto-stash in sospeso - usa prima Pop ora, Mostra lo stash o Drop del banner", local = "c'è un auto-accantonamento in sospeso - usa prima Estrai ora, Mostra l'accantonamento o Scarta del banner" }
+why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "c'è un auto-stash in sospeso - usa prima Applica stash, Mostra stash o Elimina stash del banner", local = "c'è un auto-accantonamento in sospeso - usa prima Applica accantonamento, Mostra accantonamento o Elimina accantonamento del banner" }
 why_no_auto_stash_is_pending_in_this_repository = { git = "nessun auto-stash in sospeso in questo repository", local = "nessun auto-accantonamento in sospeso in questo repository" }
 # context: reason a command is grayed out in the palette while the Settings screen is open
 why_close_settings_first = "chiudi prima le Impostazioni"
@@ -4774,26 +4774,26 @@ banner_applied = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} s
 banner_pop_failed = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} sono in stash@{{{id}}} - il ripristino è fallito, nulla è stato ripristinato"
 pop_now = "Applica {$stash}"
 retry_pop = "Riprova ad applicare"
-tip_drop = "Elimina lo {$stash}. Se le tue modifiche non sono nell'albero di lavoro, è la loro unica copia e se ne vanno con lui (Annulla lo riporta). Chiede prima."
-tip_start_over = "Annulla l'operazione che ha messo da parte le tue modifiche e applica lo {$stash} dove è stato creato. Prima vengono scartate le modifiche dei suoi file nell'albero di lavoro (una copia resta in refs/gitpoulpi-backup/). Chiede prima."
-tip_show = "Seleziona lo {$stash} nell'elenco degli {$stashes}. Non cambia nulla."
-tip_keep = "Smette di rimettere le modifiche: i file dello {$stash} tornano come li ha lasciati l'operazione (una copia resta in refs/gitpoulpi-backup/), lo {$stash} resta nell'elenco per dopo, e questo banner si chiude."
-tip_finish = "Tiene l'albero di lavoro così com'è (le tue modifiche, conflitti risolti, non in stage) ed elimina lo {$stash}, che ora è solo una copia. Annulla riporta lo {$stash}."
-tip_pop = "Applica lo {$stash} all'albero di lavoro. Viene eliminato se si applica senza problemi e tenuto se ci sono conflitti."
-tip_ai_resolve = "Apre l'editor di merge sul primo file in conflitto e chiede all'IA una risoluzione. Rivedi tu la proposta; nulla viene salvato da solo, e lo {$stash} viene tenuto."
-tip_resolve = "Apre l'editor di merge sui file in conflitto. Le tue modifiche restano nell'albero di lavoro e lo {$stash} viene tenuto finché non scegli cosa farne."
+tip_drop = { git = "Elimina lo stash. Se le tue modifiche non sono nell'albero di lavoro, è la loro unica copia e se ne vanno con esso (Annulla lo riporta). Chiede prima.", local = "Elimina l'accantonamento. Se le tue modifiche non sono nell'albero di lavoro, è la loro unica copia e se ne vanno con esso (Annulla lo riporta). Chiede prima." }
+tip_start_over = { git = "Annulla l'operazione che ha messo da parte le tue modifiche e applica lo stash dove è stato creato. Prima vengono scartate le modifiche dei suoi file nell'albero di lavoro (una copia resta in refs/gitpoulpi-backup/). Chiede prima.", local = "Annulla l'operazione che ha messo da parte le tue modifiche e applica l'accantonamento dove è stato creato. Prima vengono scartate le modifiche dei suoi file nell'albero di lavoro (una copia resta in refs/gitpoulpi-backup/). Chiede prima." }
+tip_show = { git = "Seleziona lo stash nell'elenco degli stash. Non cambia nulla.", local = "Seleziona l'accantonamento nell'elenco degli accantonamenti. Non cambia nulla." }
+tip_keep = { git = "Smette di rimettere le modifiche: i file dello stash tornano come li ha lasciati l'operazione (una copia resta in refs/gitpoulpi-backup/), lo stash resta nell'elenco per dopo, e questo banner si chiude.", local = "Smette di rimettere le modifiche: i file dell'accantonamento tornano come li ha lasciati l'operazione (una copia resta in refs/gitpoulpi-backup/), l'accantonamento resta nell'elenco per dopo, e questo banner si chiude." }
+tip_finish = { git = "Tiene l'albero di lavoro così com'è (le tue modifiche, conflitti risolti) ed elimina lo stash, che ora è solo una copia. Annulla riporta lo stash.", local = "Tiene l'albero di lavoro così com'è (le tue modifiche, conflitti risolti) ed elimina l'accantonamento, che ora è solo una copia. Annulla riporta l'accantonamento." }
+tip_pop = { git = "Applica lo stash all'albero di lavoro. Viene eliminato se si applica senza problemi e tenuto se ci sono conflitti.", local = "Applica l'accantonamento all'albero di lavoro. Viene eliminato se si applica senza problemi e tenuto se ci sono conflitti." }
+tip_ai_resolve = { git = "Apre l'editor di merge sul primo file in conflitto e chiede all'IA una risoluzione. Rivedi tu la proposta; nulla viene salvato da solo, e lo stash viene tenuto.", local = "Apre l'editor di merge sul primo file in conflitto e chiede all'IA una risoluzione. Rivedi tu la proposta; nulla viene salvato da solo, e l'accantonamento viene tenuto." }
+tip_resolve = { git = "Apre l'editor di merge sui file in conflitto. Le tue modifiche restano nell'albero di lavoro e lo stash viene tenuto finché non scegli cosa farne.", local = "Apre l'editor di merge sui file in conflitto. Le tue modifiche restano nell'albero di lavoro e l'accantonamento viene tenuto finché non scegli cosa farne." }
 ai_no_conflicts = "non resta alcun file in conflitto - niente da risolvere con l'IA"
-keep_confirm = "Tenere come {$stash}? Le modifiche rimesse dallo auto-{$stash} vengono tolte dai suoi file, che tornano come li ha lasciati l'operazione (una copia resta in refs/gitpoulpi-backup/). stash@{{{id}}} resta nell'elenco degli {$stashes}, da applicare più tardi."
-keeping = "lo auto-{$stash} viene tenuto come {$stash} normale..."
-finish_nothing_back = "le tue modifiche non sono più nell'albero di lavoro, quindi lo {$stash} è la loro unica copia - Applica di nuovo {$stash}, oppure Tieni come {$stash}"
+keep_confirm = "Tenere come {$stash}? Le modifiche rimesse dall'auto-{$stash} vengono tolte dai suoi file, che tornano come li ha lasciati l'operazione (una copia resta in refs/gitpoulpi-backup/). stash@{{{id}}} resta nell'elenco degli {$stashes}, da applicare più tardi."
+keeping = "l'auto-{$stash} viene tenuto come {$stash} normale..."
+finish_nothing_back = { git = "le tue modifiche non sono più nell'albero di lavoro, quindi lo stash è la loro unica copia - Applica di nuovo stash, oppure Tieni come stash", local = "le tue modifiche non sono più nell'albero di lavoro, quindi l'accantonamento è la loro unica copia - Applica di nuovo accantonamento, oppure Tieni come accantonamento" }
 ai_resolve = "Risolvi con l'IA"
 keep = "Tieni come {$stash}"
 pop_again = "Applica di nuovo {$stash}"
-banner_discarded = "Auto-{$stash} in sospeso: le tue modifiche di prima di {word} non sono più nell'albero di lavoro - sono solo in stash@{{{id}}}"
-banner_resolved = "Auto-{$stash} in sospeso: le tue modifiche di prima di {word} sono di nuovo nell'albero di lavoro, conflitti risolti - stash@{{{id}}} ne conserva ancora una copia"
+banner_discarded = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} non sono più nell'albero di lavoro - sono solo in stash@{{{id}}}"
+banner_resolved = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} sono di nuovo nell'albero di lavoro, conflitti risolti - stash@{{{id}}} ne conserva ancora una copia"
 start_over = "Annulla e riapplica"
 finish = "Tieni le modifiche, elimina {$stash}"
-finish_conflicts_left = "risolvi prima i file in conflitto (ne restano {n} - Risolvi), poi Tieni le modifiche"
+finish_conflicts_left = "risolvi prima i file in conflitto (ne restano {n} - Risolvi i conflitti), poi Tieni le modifiche"
 finishing = "le tue modifiche sono tornate nell'albero di lavoro - scarto la copia ormai inutile ({$stash})..."
 not_back_yet = "le tue modifiche non sono ancora tornate - Applica {$stash} le rimette a posto"
 stray_conflicts = "restano file in conflitto nell'albero di lavoro senza {$merge} né {$rebase} in corso - sono elencati nel pannello di destra"
@@ -4861,11 +4861,11 @@ no_autostash = { git = "nessun auto-{$stash} in sospeso", local = "nessun auto-a
 autostash_selected = "auto-{$stash}: stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}} non è più nell'elenco degli {$stashes}"
 autostash_removed = "l'auto-{$stash} è stato scartato o applicato fuori da GitPoulpi - il banner è stato rimosso"
-drop_autostash = { git = "Fare il drop dell'auto-{$stash} (stash@{{{id}}})? Le modifiche che contiene andranno perse.", local = "Scartare l'auto-accantonamento (stash@{{{id}}})? Le modifiche che contiene andranno perse." }
-drop_autostash_conflicted = "Scartare l'auto-{$stash}? Le tue modifiche sono già tornate nell'albero di lavoro (con i conflitti); ne tiene solo una copia."
-drop_autostash_pop_failed = "Scartare l'auto-{$stash}? Nulla è stato ripristinato: le tue modifiche esistono SOLO lì e andranno perse per sempre."
-start_over_autostash = "Ricominciare? Le modifiche della directory di lavoro sui file dell'auto-{$stash} vengono scartate (una copia resta in refs/gitpoulpi-backup/), l'operazione che l'ha messo da parte viene annullata, poi l'auto-{$stash} viene rimesso dov'era."
-starting_over_autostash = "si ricomincia..."
+drop_autostash = "Eliminare l'auto-{$stash} (stash@{{{id}}})? Le modifiche che contiene andranno perse."
+drop_autostash_conflicted = "Eliminare l'auto-{$stash}? Le tue modifiche sono già tornate nell'albero di lavoro (con i conflitti); ne tiene solo una copia."
+drop_autostash_pop_failed = "Eliminare l'auto-{$stash}? Nulla è stato ripristinato: le tue modifiche esistono SOLO lì e andranno perse per sempre."
+start_over_autostash = "Annullare e riapplicare? Le modifiche dell'albero di lavoro sui file dell'auto-{$stash} vengono scartate (una copia resta in refs/gitpoulpi-backup/), l'operazione che l'ha messo da parte viene annullata, poi l'auto-{$stash} viene riapplicato dove è stato creato."
+starting_over_autostash = "annullamento e riapplicazione..."
 no_stash_selected = { git = "nessuno stash selezionato da scartare", local = "nessun accantonamento selezionato da scartare" }
 continuing_rebase = { git = "ripresa del {$rebase}...", local = "ripresa del ribasamento..." }
 aborting_rebase = { git = "interruzione del {$rebase}...", local = "interruzione del ribasamento..." }
@@ -5966,7 +5966,7 @@ close_tabs = "Chiudi schede"
 create_branch = "Crea branch"
 open_install_page = "Apri pagina di installazione"
 undo_anyway = "Annulla comunque"
-start_over = "Ricomincia"
+start_over = "Annulla e riapplica"
 redo_anyway = "Ripristina comunque"
 move_tag = "Sposta"
 

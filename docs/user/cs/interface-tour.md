@@ -200,7 +200,7 @@ tlačítka pro další postup. Každé tlačítko je také příkaz v paletě.
 | Probíhající rebase | **Vyřešit konflikty…**, **Pokračovat**, **Přeskočit**, **Přerušit** |
 | **Aplikace patchů (git am)** | **Vyřešit konflikty…**, **Pokračovat**, **Přeskočit**, **Přerušit** |
 | Zbylý `index.lock` blokuje každou změnu | **Odstranit index.lock** (nejdřív se zeptá) |
-| Auto-stash nebyl vrácen zpět | **Pop teď**, **Zobrazit stash**, **Začít znovu**, **Drop** (nabídka závisí na stavu) |
+| Auto-stash nebyl vrácen zpět | **Použít stash**, **Ponechat jako stash**, **Zobrazit stash**, **Vrátit zpět a použít znovu**, **Smazat stash** (nabídka závisí na stavu) |
 
 Viz [Řešení konfliktů merge](merge-conflicts.md) a
 [Řešení potíží](troubleshooting.md).

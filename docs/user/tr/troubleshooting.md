@@ -144,10 +144,10 @@ olduğunu söyler (örneğin *Satır tonu gücü*, *Grafik şerit arka planı*'n
 *Satır tonu* olarak ayarlanmasını ister).
 
 **Log'un üstünde "Otomatik stash bekliyor".** GitPoulpi bir işlemi çalıştırmak
-için değişikliklerinizi stash'ledi ve geri koyamadı. Banner'ın **Şimdi pop et**,
-**Stash göster**, **Baştan başla** (işlemi geri alıp değişikliklerinizi geri
-koyar) veya **At** düğmesini kullanın; bkz. [Otomatik
-stash](log-and-history.md#otomatik-stash).
+için değişikliklerinizi stash'ledi ve geri koyamadı. Banner'ın **Stash'i uygula**,
+**Stash olarak tut** (beklemeyi bırakır, stash'i sonrası için saklar), **Geri al ve
+yeniden uygula** (işlemi geri alıp değişikliklerinizi geri koyar) veya **Stash'i
+sil** düğmesini kullanın; bkz. [Otomatik stash](log-and-history.md#otomatik-stash).
 
 **Bir ajan `no_viewer` veya `deferred` diyor.** `no_viewer`: o depo için açık
 bir GitPoulpi penceresi yok (ya da *YZ ajanlarının görünümü yönetmesine izin

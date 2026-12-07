@@ -177,7 +177,7 @@ knoppen voor de weg vooruit. Elke knop is ook een opdracht in het palet.
 | Een rebase is bezig | **Conflicten oplossen...**, **Doorgaan**, **Overslaan**, **Afbreken** |
 | **Patches toepassen (git am)** | **Conflicten oplossen**, **Doorgaan**, **Overslaan**, **Afbreken** |
 | Een achtergebleven `index.lock` blokkeert elke wijziging | **index.lock verwijderen** (vraagt eerst) |
-| Een auto-stash is niet teruggezet | **Nu poppen**, **Stash tonen**, **Opnieuw beginnen**, **Drop** (de keuzes hangen van de staat af) |
+| Een auto-stash is niet teruggezet | **Stash toepassen**, **Bewaren als stash**, **Stash bekijken**, **Ongedaan maken en opnieuw toepassen**, **Stash verwijderen** (de keuzes hangen van de staat af) |
 
 Zie [Merge-conflicten oplossen](merge-conflicts.md) en
 [Probleemoplossing](troubleshooting.md).

@@ -758,14 +758,14 @@ Tuşlar varsayılanlardır.
 | git am: Bu yamayı atla |  |
 | git am: İptal et |  |
 | Depo: Eski index.lock dosyasını sil |  |
-| Banner: Bekleyen auto-Stash uygula |  |
-| Banner: Değişiklikleri tut ve bekleyen auto-Stash sil |  |
-| Banner: Bekleyen auto-Stash Stash olarak tut |  |
-| ✦ Banner: Bekleyen auto-Stash çakışmalarını yapay zekâ ile çöz... |  |
-| Banner: Bekleyen auto-Stash göster |  |
+| Banner: Bekleyen Otomatik Stash'i Uygula |  |
+| Banner: Değişiklikleri Tut ve Bekleyen Otomatik Stash'i Sil |  |
+| Banner: Bekleyen Otomatik Stash'i Sıradan Stash Olarak Tut |  |
+| ✦ Banner: Bekleyen Otomatik Stash'in Çakışmalarını Yapay Zekâ ile Çöz... |  |
+| Banner: Bekleyen Otomatik Stash'i Göster |  |
 | Çakışmalar: Tahmin Edilen Çakışmaları Göster |  |
-| Banner: Bekleyen auto-Stash sil... |  |
-| Banner: Bekleyen auto-Stash geri al ve yeniden uygula... |  |
+| Banner: Bekleyen Otomatik Stash'i Sil... |  |
+| Banner: Geri Al ve Bekleyen Otomatik Stash'i Yeniden Uygula... |  |
 | Git: Dalı Seçili Commit'e Reset Et (soft - indeksi ve çalışma ağacını koru) |  |
 | Git: Dalı Seçili Commit'e Reset Et (mixed - çalışma ağacını koru) | `Ctrl+G R` |
 | Git: Dalı Seçili Commit'e Reset Et (hard - her şeyi at)... |  |

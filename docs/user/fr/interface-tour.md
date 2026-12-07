@@ -206,7 +206,7 @@ commande de palette.
 | Un rebase en cours | **Résoudre les conflits...**, **Continuer**, **Passer**, **Annuler** |
 | **Application de patchs (git am)** | **Résoudre les conflits**, **Continuer**, **Passer**, **Annuler** |
 | Un `index.lock` oublié bloque toute modification | **Supprimer index.lock** (demande d'abord) |
-| Un auto-stash n'a pas été remis | **Pop maintenant**, **Voir le stash**, **Repartir de zéro**, **Abandonner** (les choix dépendent de l'état) |
+| Un auto-stash n'a pas été remis | **Appliquer le stash**, **Garder comme stash**, **Voir le stash**, **Annuler et réappliquer**, **Supprimer le stash** (les choix dépendent de l'état) |
 
 Voir [Résoudre les conflits de merge](merge-conflicts.md) et
 [Dépannage](troubleshooting.md).

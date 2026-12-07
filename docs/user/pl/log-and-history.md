@@ -575,22 +575,30 @@ cofalne.
 Jeśli stasha nie da się przywrócić (koliduje z wynikiem albo merge lub rebase
 zatrzymał się na własnym konflikcie), zostaje na liście stashy. **Baner nad
 Logiem** informuje: *Auto-stash oczekuje: twoje zmiany sprzed checkoutu są w
-stash@{n}*. Jego przyciski:
+stash@{n}*. Śledzi to, co jest teraz w drzewie roboczym: po pop z konfliktem
+mówi, czy zostały konflikty, czy są rozwiązane, czy też przywrócone zmiany
+zostały porzucone lub wycofane z indeksu (wtedy stash jest ich jedyną kopią, a
+baner o tym mówi). Jego przyciski, zależnie od tego:
 
 | Przycisk | Co robi |
 |---|---|
-| **Rozwiąż konflikty...** | Otwiera edytor merge (tylko po pop z konfliktem) |
-| **Zachowaj wynik** | Zostawia drzewo robocze, jakie jest, i usuwa kopię stasha (tylko po pop z konfliktem, gdy żaden plik nie ma już konfliktu) |
-| **Pop teraz** (**Ponów pop** po nieudanym pop) | Przywraca stash |
+| **Rozwiąż konflikty...** | Otwiera edytor merge (dopóki pliki mają konflikty) |
+| **✦ Rozwiąż z AI** | Otwiera edytor merge i prosi AI o pierwszy konflikt; sam przeglądasz propozycję (dopóki pliki mają konflikty, tylko z włączonym AI) |
+| **Zachowaj zmiany, usuń stash** | Zostawia drzewo robocze, jakie jest, i usuwa kopię stasha (gdy konflikty są rozwiązane) |
+| **Zastosuj stash** (**Zastosuj stash ponownie**, gdy zmiany zostały porzucone, **Ponów zastosowanie** po niepowodzeniu) | Przywraca stash |
+| **Zachowaj jako stash** | Przestaje czekać: usuwa z jego plików częściowe zastosowanie stasha (najpierw pyta, kopia zostaje w `refs/gitpoulpi-backup/autostash-keep-<czas>`) i zostawia stash na liście stashy do późniejszego zastosowania. Nie można cofnąć, i nic nie ginie |
 | **Pokaż stash** | Pokazuje zmiany ze stasha |
-| **Zacznij od nowa** | Zob. niżej |
-| **Drop** | Usuwa stash (najpierw pyta) |
+| **Cofnij i zastosuj ponownie** | Zob. niżej |
+| **Usuń stash** | Usuwa stash (najpierw pyta) |
 
-Każdy przycisk ma polecenie palety (*Baner: Pop oczekującego auto-stasha*,
-*Baner: Zacznij od nowa...*, ...). Nic nie jest ponawiane ani usuwane za
-ciebie.
+W wąskim oknie przyciski, które się nie mieszczą, trafiają do menu **⋯**. Każdy
+przycisk ma polecenie palety (*Baner: Zastosuj oczekujący auto-stash*, *Baner:
+Zachowaj oczekujący auto-stash jako zwykły stash*, *Baner: Cofnij i ponownie
+zastosuj oczekujący auto-stash...*, ...). Nic nie jest ponawiane ani usuwane za
+ciebie. Skrypty używają `gitpoulpi autostash keep-as-stash [--yes]` (kod wyjścia 3
+bez `--yes`).
 
-**Zacznij od nowa** najpierw pyta. Potem:
+**Cofnij i zastosuj ponownie** najpierw pyta. Potem:
 
 1. zachowuje kopię bieżącego stanu plików ze stasha pod
    `refs/gitpoulpi-backup/autostash-start-over-<time>`;

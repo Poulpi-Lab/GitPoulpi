@@ -108,7 +108,7 @@ Log 上方的一条带子会告诉你仓库处于特殊状态。它带有指明�
 | 正在进行 rebase | **解决冲突…**、**继续**、**跳过**、**中止** |
 | **正在应用补丁（git am）** | **解决冲突**、**继续**、**跳过**、**中止** |
 | 残留的 `index.lock` 阻止了每一次更改 | **删除 index.lock**（会先询问） |
-| auto-stash 没有被放回 | **立即 Pop**、**Show stash**、**重新开始**、**Drop**（可选项取决于状态） |
+| auto-stash 没有被放回 | **应用 stash**、**保留为 stash**、**查看 stash**、**撤销并重新应用**、**删除 stash**（可选项取决于状态） |
 
 参见[解决 merge 冲突](merge-conflicts.md)和[故障排除](troubleshooting.md)。
 

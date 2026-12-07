@@ -141,9 +141,10 @@ alternativ. Raden säger vilket (till exempel kräver *Styrka på radfärgning* 
 *Bakgrund för grafspår* är satt till *Radfärg*).
 
 **”Auto-stash väntar” över Log.** GitPoulpi stashade dina ändringar för att köra
-en operation och kunde inte lägga tillbaka dem. Använd bannerns **Poppa nu**,
-**Visa stash**, **Börja om** (ångra operationen och lägg tillbaka dina ändringar)
-eller **Drop**; se [Auto-stash](log-and-history.md#auto-stash).
+en operation och kunde inte lägga tillbaka dem. Använd bannerns **Tillämpa stash**,
+**Behåll som stash** (sluta vänta och behåll stashen till senare), **Ångra och
+tillämpa igen** (ångra operationen och lägg tillbaka dina ändringar) eller **Ta bort
+stash**; se [Auto-stash](log-and-history.md#auto-stash).
 
 **En agent säger `no_viewer` eller `deferred`.** `no_viewer`: inget
 GitPoulpi-fönster är öppet för det repositoryt (eller *Låt AI-agenter styra

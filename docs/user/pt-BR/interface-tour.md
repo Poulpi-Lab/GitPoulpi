@@ -216,7 +216,7 @@ tem botões para o caminho a seguir. Cada botão também é um comando da paleta
 | Um rebase em andamento | **Resolver conflitos...**, **Continuar**, **Pular**, **Abortar** |
 | **Aplicando patches (git am)** | **Resolver conflitos**, **Continuar**, **Pular**, **Abortar** |
 | Um `index.lock` deixado para trás bloqueia qualquer alteração | **Remover index.lock** (pergunta antes) |
-| Um auto-stash não foi recolocado | **Pop agora**, **Mostrar stash**, **Recomeçar**, **Drop** (as opções dependem do estado) |
+| Um auto-stash não foi recolocado | **Aplicar stash**, **Manter como stash**, **Ver stash**, **Desfazer e reaplicar**, **Apagar stash** (as opções dependem do estado) |
 
 Veja [Resolver conflitos de merge](merge-conflicts.md) e
 [Solução de problemas](troubleshooting.md).

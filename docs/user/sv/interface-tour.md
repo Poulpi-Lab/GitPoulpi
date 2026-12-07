@@ -210,7 +210,7 @@ har knappar för vägen framåt. Varje knapp är också ett palettkommando.
 | En rebase pågår | **Lös konflikter...**, **Fortsätt**, **Hoppa över**, **Avbryt** |
 | **Tillämpar patchar (git am)** | **Lös konflikter...**, **Fortsätt**, **Hoppa över**, **Avbryt** |
 | En kvarlämnad `index.lock` blockerar alla ändringar | **Ta bort index.lock** (frågar först) |
-| En auto-stash lades inte tillbaka | **Poppa nu**, **Visa stash**, **Börja om**, **Drop** (valen beror på tillståndet) |
+| En auto-stash lades inte tillbaka | **Tillämpa stash**, **Behåll som stash**, **Visa stash**, **Ångra och tillämpa igen**, **Ta bort stash** (valen beror på tillståndet) |
 
 Se [Lösa merge-konflikter](merge-conflicts.md) och
 [Felsökning](troubleshooting.md).

@@ -760,8 +760,8 @@ Klávesy jsou výchozí.
 | Repozitář: Odstranit zastaralý index.lock |  |
 | Banner: Použít čekající auto-stash |  |
 | Banner: Ponechat změny a smazat čekající auto-stash |  |
-| Banner: Ponechat čekající auto-stash jako stash |  |
-| ✦ Banner: Vyřešit konflikty čekajícího auto-stash s AI... |  |
+| Banner: Ponechat čekající auto-stash jako běžný stash |  |
+| ✦ Banner: Vyřešit konflikty čekajícího auto-stashe s AI... |  |
 | Banner: Zobrazit čekající auto-stash |  |
 | Konflikty: Zobrazit předpokládané konflikty |  |
 | Banner: Smazat čekající auto-stash... |  |

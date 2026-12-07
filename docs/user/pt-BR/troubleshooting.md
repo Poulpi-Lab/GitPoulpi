@@ -140,9 +140,10 @@ diz qual (por exemplo, *Intensidade do tom da linha* precisa de *Fundo das faixa
 grafo* definido como *Tom da linha*).
 
 **“Auto-stash pendente” sobre o Log.** O GitPoulpi fez stash das suas alterações para
-executar uma operação e não conseguiu recolocá-las. Use **Pop agora**, **Mostrar
-stash**, **Recomeçar** (desfaz a operação e recoloca suas alterações) ou **Drop** do
-aviso; veja [Auto-stash](log-and-history.md#auto-stash).
+executar uma operação e não conseguiu recolocá-las. Use **Aplicar stash**, **Manter
+como stash** (para de esperar e guarda o stash para depois), **Desfazer e reaplicar**
+(desfaz a operação e recoloca suas alterações) ou **Apagar stash** do aviso; veja
+[Auto-stash](log-and-history.md#auto-stash).
 
 **Um agente diz `no_viewer` ou `deferred`.** `no_viewer`: nenhuma janela do GitPoulpi
 está aberta para esse repositório (ou *Permitir que agentes de IA controlem a

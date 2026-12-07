@@ -144,8 +144,9 @@ laquelle (par exemple, *Force de la teinte* demande que *Fond des voies du graph
 sur *Teinte de ligne*).
 
 **« Auto-stash en attente » au-dessus du Log.** GitPoulpi a stashé vos modifications pour
-lancer une opération et n'a pas pu les remettre. Utilisez **Pop maintenant**, **Voir le
-stash**, **Repartir de zéro** (annule l'opération et remet vos modifications) ou **Abandonner**
+lancer une opération et n'a pas pu les remettre. Utilisez **Appliquer le stash**, **Garder
+comme stash** (arrêter d'attendre, garder le stash pour plus tard), **Annuler et
+réappliquer** (annule l'opération et remet vos modifications) ou **Supprimer le stash**
 du bandeau ; voir [Auto-stash](log-and-history.md#auto-stash).
 
 **Un agent dit `no_viewer` ou `deferred`.** `no_viewer` : aucune fenêtre GitPoulpi n'est

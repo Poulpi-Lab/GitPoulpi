@@ -573,21 +573,30 @@ vrátí (pop). *Nastavení > Synchronizace > Auto-stash před checkoutem, pull, 
 Pokud stash nelze vrátit (koliduje s výsledkem, nebo se merge či rebase
 zastavil na vlastním konfliktu), zůstane v seznamu stashů. **Banner nad
 Logem** oznámí *Čeká auto-stash: vaše změny před checkoutem jsou
-v stash@{n}*. Jeho tlačítka:
+v stash@{n}*. Sleduje, co je právě v pracovním stromu: po popu s konflikty
+řekne, zda konflikty zbývají, zda jsou vyřešené, nebo zda byly vrácené změny
+zahozeny či vyjmuty z indexu (pak je stash jejich jedinou kopií a banner to
+řekne). Jeho tlačítka podle situace:
 
 | Tlačítko | Co dělá |
 |---|---|
-| **Vyřešit konflikty…** | Otevře editor merge (jen po popu s konflikty) |
-| **Ponechat výsledek** | Ponechá pracovní strom, jak je, a zahodí kopii ve stashi (jen po popu s konflikty, když už žádný soubor není v konfliktu) |
-| **Pop teď** (**Zkusit pop znovu** po neúspěšném popu) | Vrátí stash zpět |
+| **Vyřešit konflikty...** | Otevře editor merge (dokud jsou soubory v konfliktu) |
+| **✦ Vyřešit s AI** | Otevře editor merge a požádá AI o první konflikt; návrh si zkontrolujete (dokud jsou soubory v konfliktu, jen se zapnutou AI) |
+| **Ponechat změny, smazat stash** | Ponechá pracovní strom, jak je, a smaže kopii ve stashi (jakmile jsou konflikty vyřešené) |
+| **Použít stash** (**Použít stash znovu**, když byly změny zahozeny, **Zkusit použít znovu** po neúspěchu) | Vrátí stash zpět |
+| **Ponechat jako stash** | Přestane čekat: odebere z jeho souborů částečné použití stashe (nejdřív se zeptá, kopie zůstane v `refs/gitpoulpi-backup/autostash-keep-<čas>`) a nechá stash v seznamu stashů k pozdějšímu použití. Nelze vrátit zpět a nic se neztratí |
 | **Zobrazit stash** | Zobrazí změny stashe |
-| **Začít znovu** | Viz níže |
-| **Drop** | Zahodí stash (nejdřív se zeptá) |
+| **Vrátit zpět a použít znovu** | Viz níže |
+| **Smazat stash** | Smaže stash (nejdřív se zeptá) |
 
-Každé tlačítko má příkaz v paletě (*Banner: Pop čekajícího auto-stash*,
-*Banner: Začít znovu...*, ...). Nic se za vás nezkouší znovu ani nezahazuje.
+V úzkém okně se tlačítka, která se nevejdou, přesunou do nabídky **⋯**. Každé
+tlačítko má příkaz v paletě (*Banner: Použít čekající auto-stash*, *Banner:
+Ponechat čekající auto-stash jako běžný stash*, *Banner: Vrátit zpět a znovu
+použít čekající auto-stash...*, ...). Nic se za vás nezkouší znovu ani nemaže.
+Skripty používají `gitpoulpi autostash keep-as-stash [--yes]` (návratový kód 3
+bez `--yes`).
 
-**Začít znovu** se nejdřív zeptá. Potom:
+**Vrátit zpět a použít znovu** se nejdřív zeptá. Potom:
 
 1. uloží kopii aktuálního stavu odložených souborů pod
    `refs/gitpoulpi-backup/autostash-start-over-<čas>`;

@@ -143,10 +143,11 @@ výsledek ukazuje svou zkratku. `?` vypíše vše.
 (například *Síla podbarvení řádku* potřebuje, aby *Pozadí drah grafu* bylo nastaveno na
 *Podbarvení řádku*).
 
-**„Auto-stash pending“ nad Logem.** GitPoulpi stashnul vaše změny, aby mohl
-provést operaci, a nedokázal je vrátit. Použijte tlačítka banneru **Pop teď**,
-**Zobrazit stash**, **Začít znovu** (vrátí operaci a vrátí vaše změny) nebo
-**Drop**; viz [Auto-stash](log-and-history.md#auto-stash).
+**„Čeká auto-stash“ nad Logem.** GitPoulpi stashnul vaše změny, aby mohl
+provést operaci, a nedokázal je vrátit. Použijte tlačítka banneru **Použít
+stash**, **Ponechat jako stash** (přestat čekat a nechat si stash na později),
+**Vrátit zpět a použít znovu** (vrátí operaci a vrátí vaše změny) nebo **Smazat
+stash**; viz [Auto-stash](log-and-history.md#auto-stash).
 
 **Agent hlásí `no_viewer` nebo `deferred`.** `no_viewer`: pro daný repozitář
 není otevřeno žádné okno GitPoulpi (nebo je vypnuto *Povolit AI agentům

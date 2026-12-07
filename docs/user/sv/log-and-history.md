@@ -577,21 +577,29 @@ arbetskatalog berörs aldrig av en stash. Stashen, operationen och poppen kan va
 Om stashen inte kan läggas tillbaka (den ger konflikt med resultatet, eller en
 merge eller rebase stannade på sin egen konflikt) blir den kvar i stash-listan.
 En **banner över Log** säger *Auto-stash väntar: dina ändringar från före
-checkouten ligger i stash@{n}*. Dess knappar:
+checkouten ligger i stash@{n}*. Den följer vad som finns i arbetskatalogen just nu:
+efter en pop med konflikt säger den om det finns konflikter kvar, om de är lösta
+eller om de tillbakalagda ändringarna har kastats eller tagits bort ur indexet (då
+är stashen den enda kopian, och bannern säger det). Dess knappar, beroende på det:
 
 | Knapp | Gör |
 |---|---|
-| **Lös konflikter...** | Öppnar merge-redigeraren (bara efter en pop med konflikt) |
-| **Behåll resultatet** | Behåller arbetskatalogen som den är och släpper stash-kopian (bara efter en pop med konflikt, när ingen fil längre är i konflikt) |
-| **Poppa nu** (**Försök pop igen** efter en misslyckad pop) | Lägger tillbaka stashen |
+| **Lös konflikter...** | Öppnar merge-redigeraren (så länge filer är i konflikt) |
+| **✦ Lös med AI** | Öppnar merge-redigeraren och ber AI om den första konflikten; du granskar förslaget (så länge filer är i konflikt, bara med AI på) |
+| **Behåll ändringar, ta bort stash** | Behåller arbetskatalogen som den är och tar bort stash-kopian (när konflikterna är lösta) |
+| **Tillämpa stash** (**Tillämpa stash igen** när ändringarna har kastats, **Försök tillämpa igen** efter ett misslyckande) | Lägger tillbaka stashen |
+| **Behåll som stash** | Slutar vänta: tar bort stashens delvisa tillämpning ur dess filer (frågar först, en kopia sparas under `refs/gitpoulpi-backup/autostash-keep-<tid>`) och lämnar stashen i stash-listan så att den kan tillämpas senare. Kan inte ångras, och inget går förlorat |
 | **Visa stash** | Visar stashens ändringar |
-| **Börja om** | Se nedan |
-| **Drop** | Släpper stashen (frågar först) |
+| **Ångra och tillämpa igen** | Se nedan |
+| **Ta bort stash** | Tar bort stashen (frågar först) |
 
-Varje knapp har ett palettkommando (*Banner: Pop väntande auto-stash*, *Banner:
-Börja om...*, ...). Ingenting görs om eller släpps åt dig.
+I ett smalt fönster hamnar knapparna som inte får plats i en **⋯**-meny. Varje knapp
+har ett palettkommando (*Banner: Tillämpa väntande auto-stash*, *Banner: Behåll
+väntande auto-stash som stash*, *Banner: Ångra och tillämpa väntande auto-stash
+igen...*, ...). Ingenting görs om eller tas bort åt dig. Skript använder `gitpoulpi
+autostash keep-as-stash [--yes]` (slutkod 3 utan `--yes`).
 
-**Börja om** frågar först. Sedan:
+**Ångra och tillämpa igen** frågar först. Sedan:
 
 1. behåller den en kopia av de stashade filernas nuvarande tillstånd under
    `refs/gitpoulpi-backup/autostash-start-over-<tid>`;

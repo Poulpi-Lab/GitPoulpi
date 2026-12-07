@@ -229,7 +229,7 @@ la paleta.
 | Un rebase en curso | **Resolver conflictos...**, **Continuar**, **Omitir**, **Abortar** |
 | **Aplicando parches (git am)** | **Resolver conflictos**, **Continuar**, **Omitir**, **Abortar** |
 | Un `index.lock` residual bloquea todos los cambios | **Eliminar index.lock** (pregunta antes) |
-| Un auto-stash no se restauró | **Pop now**, **Show stash**, **Empezar de nuevo**, **Drop** (las opciones dependen del estado) |
+| Un auto-stash no se restauró | **Aplicar stash**, **Conservar como stash**, **Ver stash**, **Deshacer y volver a aplicar**, **Borrar stash** (las opciones dependen del estado) |
 
 Consulta [Resolver conflictos de merge](merge-conflicts.md) y
 [Solución de problemas](troubleshooting.md).

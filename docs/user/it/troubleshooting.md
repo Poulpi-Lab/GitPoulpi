@@ -144,8 +144,9 @@ corsie del grafo* sia impostato su *Tinta di riga*).
 
 **«Auto-stash in sospeso» sopra il Log.** GitPoulpi ha messo in stash le tue
 modifiche per eseguire un'operazione e non è riuscito a rimetterle a posto. Usa i
-pulsanti del banner **Pop ora**, **Mostra lo stash**, **Ricomincia** (annulla
-l'operazione e rimette a posto le tue modifiche) o **Drop**; vedi
+pulsanti del banner **Applica stash**, **Tieni come stash** (smetti di aspettare e
+tieni lo stash per dopo), **Annulla e riapplica** (annulla l'operazione e rimette a
+posto le tue modifiche) o **Elimina stash**; vedi
 [Auto-stash](log-and-history.md#auto-stash).
 
 **Un agente dice `no_viewer` o `deferred`.** `no_viewer`: nessuna finestra di

@@ -198,7 +198,7 @@ w palecie.
 | Trwa rebase | **Rozwiąż konflikty...**, **Kontynuuj**, **Pomiń**, **Przerwij** |
 | **Stosowanie patchy (git am)** | **Rozwiąż konflikty**, **Kontynuuj**, **Pomiń**, **Przerwij** |
 | Pozostały `index.lock` blokuje każdą zmianę | **Usuń index.lock** (najpierw pyta) |
-| Auto-stash nie został przywrócony | **Pop teraz**, **Pokaż stash**, **Zacznij od nowa**, **Drop** (wybór zależy od stanu) |
+| Auto-stash nie został przywrócony | **Zastosuj stash**, **Zachowaj jako stash**, **Pokaż stash**, **Cofnij i zastosuj ponownie**, **Usuń stash** (wybór zależy od stanu) |
 
 Zob. [Rozwiązywanie konfliktów merge](merge-conflicts.md) i
 [Rozwiązywanie problemów](troubleshooting.md).

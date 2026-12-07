@@ -405,6 +405,33 @@ fn a_requests_conversation_checks_its_branch_out(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_branch_from_an_issue_is_named_in_the_log_ref_column_with_its_name_typed(
+    cx: &mut TestAppContext,
+) {
+    // The terminal UI's `HostingEffect::NewBranch`: the inline box on HEAD's row with the issue's branch
+    // name typed, not the name box; Enter creates it.
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open(cx, &repo, &host, true);
+    focus_sections(cx, window, &ws);
+    select_item(cx, &ws, "#10");
+    key(cx, window, "shift-f10");
+    menu_run(
+        cx,
+        &ws,
+        gitpoulpi_i18n::msg::hosting_ui::BRANCH_FROM_ISSUE.get(),
+    );
+    assert!(!dialog_open(cx, window), "no name box");
+    let typed = ws.read_with(cx, |ws, cx| ws.log.read(cx).inline_name_text(cx));
+    let typed = typed.expect("the box in the Log's Ref column");
+    assert!(typed.starts_with("10"), "the issue's branch name: {typed}");
+    key(cx, window, "enter");
+    wait_until(cx, "the branch", |_| {
+        repo.git(&["branch", "--list", &typed]).contains(&typed)
+    });
+}
+
+#[gpui_kit::test]
 fn a_view_and_a_conversation_never_hide_each_other(cx: &mut TestAppContext) {
     use gitpoulpi_desktop::app::View;
     let host = Host::new();

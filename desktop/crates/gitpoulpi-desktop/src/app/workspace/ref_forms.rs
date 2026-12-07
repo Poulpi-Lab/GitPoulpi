@@ -63,7 +63,7 @@ impl Workspace {
 
     /// The inline box on the Log row of `at`, while the Log is in the centre. `false`: the row cannot carry
     /// it (the caller opens the name box).
-    fn begin_inline_name(
+    pub(super) fn begin_inline_name(
         &mut self,
         kind: NameKind,
         at: Oid,

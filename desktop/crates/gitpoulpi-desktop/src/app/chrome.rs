@@ -265,21 +265,56 @@ fn open_in_button(cx: &gpui_kit::App) -> gpui_kit::Div {
         .child(
             div()
                 .id("open-in-tip")
+                .relative()
                 .tooltip(crate::util::tip::text(open_in_tip(cx)))
+                // The bar under the button is the window's drag area: on Windows a press there is the
+                // system's caption, whose move loop swallows the release (the click never came). Taking the
+                // button out of the drag area (`occlude`) and keeping the press from the bar (as the gear's
+                // group does) makes every press a click.
+                .occlude()
+                .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
+                    cx.stop_propagation()
+                })
+                // A press while the list is open closes it (its click away) and is spent there, as the
+                // terminal UI's modal popup: the release must not open it again.
+                .capture_any_mouse_down(|_, _, cx| {
+                    let open = super::tabs::shell_of(cx)
+                        .is_some_and(|s| s.read(cx).open_in_combo().is_some());
+                    cx.set_global(OpenInPressClosed(open));
+                })
                 .child(
                     Button::new("open-in")
                         .ghost()
                         .small()
                         .label(format!("{} \u{25BE}", msg::open_in_bar::BUTTON.get()))
                         .on_click(|_, window, cx| {
-                            window.dispatch_action(
-                                Box::new(RunCommand("palette.tab_open_in".into())),
-                                cx,
-                            )
+                            let spent = cx.try_global::<OpenInPressClosed>().is_some_and(|p| p.0);
+                            cx.set_global(OpenInPressClosed(false));
+                            if !spent {
+                                window.dispatch_action(
+                                    Box::new(RunCommand("palette.tab_open_in".into())),
+                                    cx,
+                                )
+                            }
                         }),
+                )
+                // The pointing hand over the whole button (the toolkit's ghost button asks for the arrow),
+                // as the terminal UI's combobox fields: a layer over it that takes no press.
+                .child(
+                    div()
+                        .debug_selector(|| "title-open-in-hand".into())
+                        .absolute()
+                        .inset_0()
+                        .cursor_pointer(),
                 ),
         )
 }
+
+/// The press on the "Open in" button found its list open (the press closed it): the click that follows does
+/// not open it again.
+struct OpenInPressClosed(bool);
+
+impl gpui_kit::Global for OpenInPressClosed {}
 
 /// A tooltip with the effective binding of its key twin appended (`" (Ctrl+,)"`), the terminal UI's
 /// `tooltip::hint_text`.

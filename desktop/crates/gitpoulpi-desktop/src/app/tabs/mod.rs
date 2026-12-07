@@ -131,6 +131,8 @@ pub struct Shell {
     menu: Option<OpenMenu>,
     /// The workspace chip's open list (`workspaces.rs`).
     pub(crate) ws_combo: Option<crate::combo_popup::Open<()>>,
+    /// The title bar's "Open in" list (`Alt+O`), for the folder it was opened on.
+    pub(crate) open_in_combo: Option<crate::combo_popup::Open<PathBuf>>,
     group_seen: bool,
     /// Clones in flight (destination folders), so a second one into the same folder is refused.
     pub(crate) cloning: Vec<PathBuf>,
@@ -200,6 +202,7 @@ impl Shell {
             bar: BarState::default(),
             menu: None,
             ws_combo: None,
+            open_in_combo: None,
             group_seen,
             cloning: Vec::new(),
             clone_then: None,
@@ -1015,6 +1018,11 @@ impl Render for Shell {
             .children(self.menu_overlay(cx))
             .children(
                 self.ws_combo
+                    .as_ref()
+                    .map(|o| crate::combo_popup::overlay(&o.view, window, cx)),
+            )
+            .children(
+                self.open_in_combo
                     .as_ref()
                     .map(|o| crate::combo_popup::overlay(&o.view, window, cx)),
             )

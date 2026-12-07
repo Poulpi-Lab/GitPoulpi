@@ -86,8 +86,8 @@ fn the_open_in_popup_hangs_under_its_button_not_at_the_pointer(cx: &mut TestAppC
     // Click the button's right end: a popup placed at the pointer would start there.
     let at = gpui_kit::Point::new(button.right() - gpui_kit::px(4.0), button.center().y);
     click_at(cx, w.window, at, Modifiers::default());
-    assert!(drawn(cx, w.window, "pop-menu"), "the popup is open");
-    let popup = bounds(cx, w.window, "pop-menu");
+    assert!(drawn(cx, w.window, "open-in-list"), "the popup is open");
+    let popup = bounds(cx, w.window, "open-in-list");
     assert!(
         (popup.origin.x - button.origin.x).abs() < gpui_kit::px(2.0),
         "left edges aligned: popup {popup:?}, button {button:?}"

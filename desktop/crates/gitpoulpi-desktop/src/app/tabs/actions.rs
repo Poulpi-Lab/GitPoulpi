@@ -3,6 +3,7 @@
 
 use crate::zoom::zpx;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use gitpoulpi_i18n::msg;
 use gitpoulpi_session::same_repo_path;
@@ -19,8 +20,15 @@ use crate::commands::status;
 use crate::panels::home::HomeEvent;
 use crate::prefs::PrefsStore;
 
-/// The row of the "Open in" popup that opens Settings (after the entries).
+/// The row of the tab menu's "Open in" entries that opens Settings (after the entries).
 const CONFIGURE_ROW: usize = usize::MAX;
+/// The value of the "Open in" list's last row, "Configure..." (the terminal UI's `open_in_bar::CONFIGURE`).
+const CONFIGURE_VALUE: &str = "configure";
+/// The selector prefix of the "Open in" list: `open-in-list`, `open-in-row-{n}`.
+pub const OPEN_IN_PREFIX: &str = "open-in";
+/// The entry run last from the "Open in" list, for the session (the list's starting highlight, the
+/// terminal UI's `LAST_USED`); `usize::MAX` until one is run.
+static OPEN_IN_LAST: AtomicUsize = AtomicUsize::new(usize::MAX);
 
 impl Shell {
     // ---- menus and pickers -----------------------------------------------------------------------------
@@ -264,6 +272,9 @@ impl Shell {
             Some(i) => entries.get(i),
             None => entries.get(file_ops::tab_default_index(ui, &entries)),
         };
+        if let Some(i) = i.filter(|i| *i < entries.len()) {
+            OPEN_IN_LAST.store(i, Ordering::Relaxed);
+        }
         match pick {
             Some(e) => match file_ops::run_open_in(e, path, "") {
                 Ok(label) => status::set(cx, msg::open_in_run::opening(&label)),
@@ -475,35 +486,91 @@ impl Shell {
         status::set(cx, text);
     }
 
-    /// `Alt+O`: the "Open in" entries (`ui.open_in`) for the current tab's folder, as a small menu.
+    /// `Alt+O` and the title bar's button: the "Open in" entries (`ui.open_in`) for the current tab's folder,
+    /// as the terminal UI's combobox (`open_in_bar::open`): every entry with the default marked `•`, then
+    /// "Configure...", the highlight on the entry run last (else the default), a search line once the list
+    /// is longer than the combobox's limit. A second press closes it.
     pub fn open_in_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        use gitpoulpi_app::palette::vocab::repo_menu::RepoMenuAction as A;
+        use crate::combo_popup::{ComboEvent, ComboPopup, ComboRow};
+        if self.open_in_combo.take().is_some() {
+            cx.notify();
+            return;
+        }
         let Some(path) = self.active_path().or_else(|| self.selected_home_path(cx)) else {
             return self.say_no_tab(cx);
         };
-        // The terminal UI's popup: every entry with the default marked, then "Configure...".
         let ui = &PrefsStore::get(cx).common().ui;
         let entries = file_ops::tab_open_in_entries(ui);
         let default = file_ops::tab_default_index(ui, &entries);
-        let mut rows: Vec<super::menu::MenuRow> = entries
+        let mut rows: Vec<ComboRow> = entries
             .iter()
             .enumerate()
             .map(|(i, e)| {
                 let mark = if i == default { "\u{2022} " } else { "  " };
-                super::menu::MenuRow::act(format!("{mark}{}", e.label), A::OpenIn(i))
+                ComboRow::new(format!("{mark}{}", e.label), i.to_string(), false)
             })
             .collect();
-        rows.push(super::menu::MenuRow::act(
+        rows.push(ComboRow::new(
             format!("  {}", msg::open_in_bar::CONFIGURE.get()),
-            A::OpenIn(CONFIGURE_ROW),
+            CONFIGURE_VALUE,
+            false,
         ));
+        let last = OPEN_IN_LAST.load(Ordering::Relaxed);
+        let start = if last < entries.len() { last } else { default };
         // Under the button, left edges aligned; when the button is not drawn (the Home tab, a narrow bar)
-        // the bar's right end, like the terminal UI.
-        let at = match cx.try_global::<super::super::chrome::OpenInAnchor>() {
-            Some(a) if self.active_path().is_some() => a.0.bottom_left(),
-            _ => gpui_kit::point(window.viewport_size().width - zpx(120.0), zpx(32.0)),
+        // from the bar's right end, like the terminal UI.
+        let field = match cx.try_global::<super::super::chrome::OpenInAnchor>() {
+            Some(a) if self.active_path().is_some() => a.0,
+            _ => gpui_kit::Bounds::new(
+                gpui_kit::point(window.viewport_size().width - zpx(120.0), zpx(0.0)),
+                gpui_kit::size(zpx(120.0), zpx(32.0)),
+            ),
         };
-        self.open_rows(path, rows, at, window, cx);
+        let back_to = window.focused(cx);
+        let view = cx.new(|cx| {
+            ComboPopup::new(rows, field, OPEN_IN_PREFIX, cx).with_cursor_on(&start.to_string())
+        });
+        let sub = cx.subscribe_in(&view, window, |this, _, ev: &ComboEvent, window, cx| {
+            let ev = ev.clone();
+            let Some(open) = this.open_in_combo.take() else {
+                return;
+            };
+            if let Some(back) = open.back_to {
+                window.focus(&back, cx);
+            }
+            cx.notify();
+            if let ComboEvent::Picked(value) = ev {
+                let path = open.target;
+                let me = cx.weak_entity();
+                window.defer(cx, move |window, cx| {
+                    let _ = me.update(cx, |s, cx| {
+                        if value == CONFIGURE_VALUE {
+                            let _ = crate::settings::open(
+                                Some(gitpoulpi_app::settings::Page::OpenIn),
+                                window,
+                                cx,
+                            );
+                        } else if let Ok(i) = value.parse::<usize>() {
+                            s.open_in_entry(&path, Some(i), cx);
+                        }
+                    });
+                });
+            }
+        });
+        let focus = view.read(cx).focus_handle(cx);
+        self.open_in_combo = Some(crate::combo_popup::Open {
+            view,
+            target: path,
+            back_to,
+            _sub: sub,
+        });
+        window.defer(cx, move |window, cx| focus.focus(window, cx));
+        cx.notify();
+    }
+
+    /// The "Open in" list while it is open, for tests and the window.
+    pub fn open_in_combo(&self) -> Option<&gpui_kit::Entity<crate::combo_popup::ComboPopup>> {
+        self.open_in_combo.as_ref().map(|o| &o.view)
     }
 
     pub(super) fn menu_overlay(&self, cx: &App) -> Option<AnyElement> {

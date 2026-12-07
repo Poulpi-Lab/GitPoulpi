@@ -337,9 +337,13 @@ fn temp_machine(root: &Path) -> crate::launcher::Env {
     }
 }
 
-/// Polls until the background installation job has been applied.
+/// Polls until the background installation job has been applied. The bound
+/// only catches a job that hangs: on Windows the shortcuts are written by real
+/// PowerShell runs (seconds each, more under load), so a job of a role change
+/// takes 4 to 11 s there.
 fn settle_install(st: &mut PreferencesState) {
-    for _ in 0..500 {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
+    while std::time::Instant::now() < deadline {
         st.poll_install();
         if !st.install.busy() {
             return;
@@ -509,11 +513,17 @@ fn windows_machine(root: &Path) -> crate::launcher::Env {
 }
 
 /// A state whose installation is not the primary, on a Windows machine whose
-/// folder is `machine`.
+/// folder is `machine`. Its folder menu and aliases are fakes too: on Windows
+/// the real ones are the user's registry and PATH, read through PowerShell
+/// (seconds per job, past what `settle_install` waits).
 fn windows_state(dir: &Path) -> PreferencesState {
     let mut st = install_state(dir);
     let root = dir.join("machine");
+    let (menu_root, alias_root) = (root.clone(), root.clone());
     st.set_launcher_env(move || windows_machine(&root));
+    let registry = std::sync::Arc::new(MemoryRegistry::new());
+    st.set_folder_menu_env(move |_| windows_menu_env(&menu_root, registry.clone()));
+    st.set_tools_machine(move || alias_machine(&alias_root));
     st
 }
 
@@ -780,7 +790,6 @@ fn a_script_folder_entry_is_replaced_never_deleted_by_the_handover() {
 }
 
 /// An alias machine under `root`, as `ctx` writes (never the real home).
-#[cfg(unix)]
 fn alias_machine(root: &Path) -> crate::preferences::launcher_alias::Machine {
     use gitpoulpi_config::desktop::path as user_path;
     struct Nothing;

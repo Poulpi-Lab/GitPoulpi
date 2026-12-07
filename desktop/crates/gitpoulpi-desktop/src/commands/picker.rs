@@ -14,6 +14,7 @@ use std::rc::Rc;
 use gpui_kit::component::{
     h_flex,
     input::{Input, InputEvent, InputState},
+    scroll::Scrollbar,
     v_flex, WindowExt as _,
 };
 use gpui_kit::prelude::FluentBuilder as _;
@@ -393,6 +394,11 @@ impl Picker {
         self.no_match = Some(text.into());
     }
 
+    /// What the empty field shows (the command palette's is empty, as the terminal UI's).
+    pub fn placeholder(&self) -> &SharedString {
+        &self.texts.placeholder
+    }
+
     /// Whether this is the command palette.
     pub fn is_palette(&self) -> bool {
         self.palette
@@ -632,7 +638,25 @@ impl Render for Picker {
                 .child(self.texts.empty.clone())
                 .into_any_element()
         } else {
-            list.into_any_element()
+            // The list's scrollbar on its right edge, as the terminal UI's list popups draw one.
+            div()
+                .relative()
+                .flex_1()
+                .min_h_0()
+                .size_full()
+                .flex()
+                .child(list)
+                .child(
+                    div()
+                        .debug_selector(|| "picker-scrollbar".into())
+                        .absolute()
+                        .top_0()
+                        .bottom_0()
+                        .right_0()
+                        .w(zpx(12.0))
+                        .child(Scrollbar::vertical(&self.scroll)),
+                )
+                .into_any_element()
         };
         v_flex()
             .key_context(CONTEXT)

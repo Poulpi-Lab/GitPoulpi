@@ -85,7 +85,8 @@ fn zoom_rows(query: &str) -> Vec<PickRow> {
 fn palette_texts() -> Texts {
     Texts {
         title: Rc::new(|shown, total| msg::palette::title(shown as u64, total as u64)),
-        placeholder: msg::palette::HINT.get().into(),
+        // The terminal UI's field is empty: the hint is the band under the list only.
+        placeholder: SharedString::default(),
         empty: msg::palette::NO_MATCH.get().into(),
     }
 }

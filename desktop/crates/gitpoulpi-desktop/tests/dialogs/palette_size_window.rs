@@ -79,6 +79,34 @@ fn the_palette_takes_the_terminal_uis_share_of_the_window(cx: &mut TestAppContex
     assert!((left - right).abs() < 4.0, "centred: {left} / {right}");
 }
 
+/// The terminal UI's palette field is empty: the key hint is the band under the list only, never the
+/// field's placeholder.
+#[gpui_kit::test]
+fn the_palette_field_is_empty_and_the_hint_is_the_band_under_the_list(cx: &mut TestAppContext) {
+    let (window, _dir, _repo) = setup(cx);
+    press(cx, window, "ctrl-p");
+    draw(cx, window);
+    let (placeholder, footer) = cx.update(|cx| {
+        let p = picker::current(cx).expect("the palette is open");
+        let p = p.read(cx);
+        (p.placeholder().to_string(), p.footer_text().map(|t| t.to_string()))
+    });
+    assert_eq!(placeholder, "", "no hint in the field");
+    assert!(
+        footer.is_some_and(|f| !f.is_empty()),
+        "the band under the list keeps the hint"
+    );
+    // The list has its scrollbar on the right edge, as the terminal UI's.
+    let mut v = VisualTestContext::from_window(window, cx);
+    let bar = v.debug_bounds("picker-scrollbar").expect("the list's scrollbar");
+    let popup = v.debug_bounds("picker-popup").expect("the palette");
+    assert!(
+        (popup.origin.x + popup.size.width - (bar.origin.x + bar.size.width)).abs()
+            < gpui_kit::px(16.0),
+        "on the right edge: {bar:?} in {popup:?}"
+    );
+}
+
 #[gpui_kit::test]
 fn the_count_is_the_whole_catalogue_of_a_full_build(cx: &mut TestAppContext) {
     let (window, _dir, _repo) = setup(cx);

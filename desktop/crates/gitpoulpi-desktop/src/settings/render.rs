@@ -27,6 +27,7 @@ use super::layout::{
 use super::edit::Edit;
 use super::model::Item;
 use super::view::{SettingsView, Vis, Zone, CONTEXT};
+use crate::commands::dialog_badges::{rank as badge_rank, NavSpot as _};
 use crate::prefs::PrefsStore;
 use crate::theme::Skin;
 
@@ -36,6 +37,18 @@ pub(super) fn button(
     label: String,
     on: bool,
     skin: &Skin,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    // `Ctrl+N` badges every button of the screen (the terminal UI's `btn_rects`).
+    button_ranked(id, label, on, skin, Some(badge_rank::CONTROL))
+}
+
+/// [`button`] with its place in the `Ctrl+N` order, `None`: no badge (a list command that cannot run).
+pub(super) fn button_ranked(
+    id: impl Into<gpui_kit::ElementId>,
+    label: String,
+    on: bool,
+    skin: &Skin,
+    rank: Option<i8>,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
     div()
         .id(id)
@@ -52,6 +65,7 @@ pub(super) fn button(
         .when(on, |d| d.bg(skin.selection))
         .hover(|d| d.bg(skin.hover))
         .child(label)
+        .when_some(rank, |d, r| d.nav_spot_ranked(r))
 }
 
 /// A value band: the input background, the accent ink, the text clipped to the band.
@@ -376,6 +390,7 @@ impl SettingsView {
                 let (me, key, on) = (me.clone(), key, *on);
                 // The shared box (`crate::check`): its edge shows in every theme, unticked included.
                 crate::check::mark(on, skin)
+                    .nav_spot_ranked(badge_rank::CONTROL)
                     .id(("set-toggle", ix))
                     .debug_selector(move || format!("set-toggle-{ix}"))
                     .cursor_pointer()
@@ -389,7 +404,10 @@ impl SettingsView {
                 let labels: Vec<String> = options.iter().map(|o| row.option_label(o)).collect();
                 let text = row.value_text(|t| t.to_string());
                 let cells_wide = pick_only_cells(&labels, &text).min(room);
-                self.dropdown_band(ix, &key, text, cells_wide, skin, me)
+                div()
+                    .nav_spot_ranked(badge_rank::CONTROL)
+                    .child(self.dropdown_band(ix, &key, text, cells_wide, skin, me))
+                    .into_any_element()
             }
             Control::Combo {
                 options, custom, ..
@@ -400,6 +418,7 @@ impl SettingsView {
                     Some(input) => {
                         let arrow = 4;
                         h_flex()
+                            .nav_spot_ranked(badge_rank::CONTROL)
                             .child(
                                 div()
                                     .relative()
@@ -419,7 +438,10 @@ impl SettingsView {
                         } else {
                             pick_only_cells(&labels, &text).min(room)
                         };
-                        self.dropdown_band(ix, &key, text, cells_wide, skin, me)
+                        div()
+                            .nav_spot_ranked(badge_rank::CONTROL)
+                            .child(self.dropdown_band(ix, &key, text, cells_wide, skin, me))
+                            .into_any_element()
                     }
                 }
             }
@@ -453,6 +475,7 @@ impl SettingsView {
                     .bg(skin.input_bg)
                     .child(Input::new(input).appearance(false).bordered(false))
                     .children(self.blank_text(&key, item, skin))
+                    .nav_spot_ranked(badge_rank::CONTROL)
                     .into_any_element()
             }
             Control::Quantity { unit, units, .. } => {
@@ -463,6 +486,7 @@ impl SettingsView {
                 let labels: Vec<String> = units.iter().map(|u| u.label.clone()).collect();
                 h_flex()
                     .gap_1()
+                    .nav_spot_ranked(badge_rank::CONTROL)
                     .when_some(self.inputs.get(&key), |d, input| {
                         d.child(
                             div()
@@ -650,6 +674,7 @@ impl SettingsView {
                         .child(
                             div().pl(cells(2)).child(
                                 v_flex()
+                                    .nav_spot_ranked(badge_rank::CONTROL)
                                     .id(("set-hook", ix))
                                     .debug_selector(move || format!("set-hook-{ix}"))
                                     .cursor_pointer()
@@ -706,6 +731,7 @@ impl SettingsView {
                             // The text first, then the notes, as the terminal UI's `area_lines`.
                             .child(
                                 div()
+                                    .nav_spot_ranked(badge_rank::CONTROL)
                                     .debug_selector(move || format!("set-area-{ix}"))
                                     .w(cells(geo.width.saturating_sub(2).clamp(8, 80)))
                                     .bg(skin.input_bg)
@@ -875,6 +901,8 @@ impl Render for SettingsView {
                     .when(on && keyboard_here, |d| d.bg(skin.selection))
                     .when(on && !keyboard_here, |d| d.bg(skin.hover))
                     .hover(|d| d.bg(skin.hover).text_color(skin.text))
+                    // The section list wears one badge, on the current section (the terminal UI's).
+                    .when(on, |d| d.nav_spot_ranked(badge_rank::SECTION))
                     .child(page_title(page))
                     .on_click(move |_, window, cx| {
                         let _ = me.update(cx, |v, cx| v.choose_page(page, window, cx));
@@ -1145,6 +1173,16 @@ impl Render for SettingsView {
         });
         v_flex()
             .debug_selector(|| "settings-root".into())
+            .relative()
+            // `Ctrl+N`: the controls painted from here on wear the Settings screen's badges.
+            .child(
+                gpui_kit::canvas(
+                    |b, _, cx| crate::commands::dialog_badges::begin_settings(b, cx),
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
             .on_mouse_down(
                 gpui_kit::MouseButton::Left,
                 cx.listener(|this, _, _, cx| this.clear_flash(cx)),
@@ -1179,6 +1217,7 @@ impl Render for SettingsView {
                             .rounded(zpx(3.0))
                             .cursor_pointer()
                             .hover(|d| d.bg(skin.hover))
+                            .nav_spot_ranked(badge_rank::CROSS)
                             // The terminal UI's frame cross (`chrome::widgets`), as the other panels.
                             .child("\u{00D7}")
                             .on_click(|_, window, cx| {
@@ -1202,9 +1241,20 @@ impl Render for SettingsView {
                             .border_color(skin.border)
                             .child({
                                 let bounds = self.search_bounds.clone();
+                                // Its badge gives the field the keyboard (a click may land in the padding).
+                                let focus = me.clone();
+                                let press: crate::commands::dialog_badges::Press =
+                                    std::rc::Rc::new(move |window, cx| {
+                                        focus.update(cx, |v, cx| v.focus_search(window, cx)).ok();
+                                    });
                                 div()
                                     .debug_selector(|| "settings-search".into())
                                     .relative()
+                                    .child(crate::commands::dialog_badges::ranked_spot(
+                                        None,
+                                        Some(press),
+                                        badge_rank::SEARCH,
+                                    ))
                                     .flex_none()
                                     .p_2()
                                     .child(Input::new(&self.search).cleanable(true))
@@ -1269,6 +1319,10 @@ impl Render for SettingsView {
                         message.map(|m| m.text).unwrap_or_default(),
                     ))
             }))
+            .children(crate::commands::dialog_badges::overlay(
+                crate::commands::dialog_badges::SETTINGS,
+                cx,
+            ))
     }
 }
 

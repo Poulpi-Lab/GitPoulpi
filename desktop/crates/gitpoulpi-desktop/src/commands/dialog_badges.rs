@@ -44,7 +44,25 @@ struct Spot {
     press: Option<Press>,
     /// The frame's close cross.
     cross: bool,
+    /// Where it comes in the badge order: lower ranks first, reading order within a rank. A dialog's
+    /// controls are all rank 0 (reading order alone); Settings ranks its parts as the terminal UI orders
+    /// them ([`rank`]).
+    rank: i8,
 }
+
+/// The ranks of the Settings screen's parts, in the terminal UI's order (`preferences/nav.rs`): the search
+/// box, the section list, the sub-tabs and the list pane, the page's controls, the close cross.
+pub mod rank {
+    pub const SEARCH: i8 = -3;
+    pub const SECTION: i8 = -2;
+    pub const LIST: i8 = -1;
+    pub const CONTROL: i8 = 0;
+    pub const CROSS: i8 = 1;
+}
+
+/// The surface id of the Settings screen: a full panel, not a framed dialog, whose controls wear badges the
+/// same way (the terminal UI's Settings `nav_targets`).
+pub const SETTINGS: &str = "settings";
 
 #[derive(Default)]
 struct Store {
@@ -90,14 +108,31 @@ pub fn begin(id: &'static str, content: Bounds<Pixels>, surface: Bounds<Pixels>,
             list: None,
             press: None,
             cross: true,
+            rank: 0,
         }],
     );
+}
+
+/// Settings is about to paint in `bounds`: the spots recorded from here on are its own (it has no frame
+/// cross; its own cross records itself with [`rank::CROSS`]).
+pub fn begin_settings(bounds: Bounds<Pixels>, cx: &mut App) {
+    let s = store(cx);
+    s.painting = Some(SETTINGS);
+    s.content.insert(SETTINGS, bounds);
+    s.surface.insert(SETTINGS, bounds);
+    s.spots.insert(SETTINGS, Vec::new());
+}
+
+/// The surface whose controls wear the badges: the framed dialog on top, else Settings while it is open.
+fn top(cx: &mut App) -> Option<&'static str> {
+    crate::movable::top_id(cx).or_else(|| crate::settings::current(cx).map(|_| SETTINGS))
 }
 
 fn record_spot(
     bounds: Bounds<Pixels>,
     list: Option<&'static str>,
     press: Option<Press>,
+    rank: i8,
     window: &mut Window,
     cx: &mut App,
 ) {
@@ -113,14 +148,20 @@ fn record_spot(
         list,
         press,
         cross: false,
+        rank,
     });
 }
 
 /// The recorder laid over a control (`list`: the list the row belongs to): it takes no room and no
 /// pointer.
 pub fn spot(list: Option<&'static str>, press: Option<Press>) -> impl IntoElement {
+    ranked_spot(list, press, 0)
+}
+
+/// [`spot`] with its place in the badge order ([`rank`]).
+pub fn ranked_spot(list: Option<&'static str>, press: Option<Press>, rank: i8) -> impl IntoElement {
     canvas(
-        move |b, window, cx| record_spot(b, list, press, window, cx),
+        move |b, window, cx| record_spot(b, list, press, rank, window, cx),
         |_, _, _, _| {},
     )
     .absolute()
@@ -144,6 +185,11 @@ pub trait NavSpot: ParentElement + Styled + Sized {
     /// A badge that runs `press` instead of clicking (a list's badge that focuses the list).
     fn nav_spot_press(self, press: Press) -> Self {
         self.relative().child(spot(None, Some(press)))
+    }
+
+    /// A control with its place in the badge order ([`rank`], the Settings screen's parts).
+    fn nav_spot_ranked(self, rank: i8) -> Self {
+        self.relative().child(ranked_spot(None, None, rank))
     }
 }
 
@@ -170,7 +216,7 @@ impl<T: ParentElement + Styled> NavSpot for T {}
 /// The badges of the dialog on top: each control with its character, in reading order, and what its press
 /// runs instead of a click.
 fn badges(cx: &mut App) -> Vec<(char, Bounds<Pixels>, Option<Press>)> {
-    let Some(id) = crate::movable::top_id(cx) else {
+    let Some(id) = top(cx) else {
         return Vec::new();
     };
     let s = store(cx);
@@ -196,17 +242,24 @@ fn badges(cx: &mut App) -> Vec<(char, Bounds<Pixels>, Option<Press>)> {
         }
     }
     spots.extend(lists.into_iter().map(|(_, sp)| sp));
-    let mut order: Vec<Bounds<Pixels>> = spots.iter().map(|sp| sp.bounds).collect();
-    reading_order(&mut order);
-    let ordered: Vec<Spot> = order
-        .iter()
-        .filter_map(|b| {
+    let mut ranks: Vec<i8> = spots.iter().map(|sp| sp.rank).collect();
+    ranks.sort_unstable();
+    ranks.dedup();
+    let mut ordered: Vec<Spot> = Vec::new();
+    for r in ranks {
+        let mut order: Vec<Bounds<Pixels>> = spots
+            .iter()
+            .filter(|sp| sp.rank == r)
+            .map(|sp| sp.bounds)
+            .collect();
+        reading_order(&mut order);
+        ordered.extend(order.iter().filter_map(|b| {
             spots
                 .iter()
-                .find(|sp| sp.bounds.origin == b.origin)
+                .find(|sp| sp.rank == r && sp.bounds.origin == b.origin)
                 .cloned()
-        })
-        .collect();
+        }));
+    }
     let ixs: Vec<usize> = (0..ordered.len()).collect();
     assign_navigation_badges(&ixs)
         .into_iter()
@@ -256,12 +309,13 @@ pub fn disarm(window: &mut Window, cx: &mut App) {
 }
 
 /// The hint while the badges are up (the terminal footer's `form_badges_hint`): only what they answer to.
-pub fn hint() -> String {
+pub fn hint(cx: &App) -> String {
     use gitpoulpi_i18n::msg::footer_hint as h;
     let km = keymap::current();
     let mut parts = vec![format!("<badge>={}", h::FOCUS_SUBPANE.get())];
     let key = km.shown_key(Action::NavArrangeDialog);
-    if !key.is_empty() {
+    // Settings is no framed dialog: nothing to arrange.
+    if !key.is_empty() && crate::movable::any_live_in(cx) {
         parts.push(format!("{key}={}", h::ARRANGE.get()));
     }
     parts.push(h::ESC_CANCEL.get().to_string());
@@ -333,7 +387,7 @@ pub fn overlay(id: &'static str, cx: &mut App) -> Option<impl IntoElement> {
         .size_0();
     let mut layer = div().absolute().top_0().left_0().size_full().child(end);
     let origin = store(cx).content.get(id).map(|b| b.origin);
-    if let (true, Some(origin)) = (armed(cx) && crate::movable::top_id(cx) == Some(id), origin) {
+    if let (true, Some(origin)) = (armed(cx) && top(cx) == Some(id), origin) {
         let skin = cx.global::<crate::theme::Skin>().clone();
         let chips = badges(cx).into_iter().map(move |(c, r, _)| {
             div()

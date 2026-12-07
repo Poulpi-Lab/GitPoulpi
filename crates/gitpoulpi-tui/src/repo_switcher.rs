@@ -154,8 +154,8 @@ pub struct TabBar {
     pub folder: Option<Rect>,
     /// The `+` after the last tab; `None` when it did not fit.
     pub plus: Option<Rect>,
-    /// The overflow button drawn when tabs did not fit (opens the tab
-    /// picker); `None` when every tab fit.
+    /// The `...` button at the bar's far right (opens the tab picker);
+    /// `None` when the bar was too narrow to draw it.
     pub more: Option<Rect>,
     /// The workspace chip; `None` when there is none or it did not fit.
     pub chip: Option<Rect>,
@@ -399,17 +399,19 @@ pub fn tab_bar_with(
     let new_label = format!(" {} ", gitpoulpi_i18n::msg::tab_bar::NEW_TAB.get());
     let new_w = (crate::ui_kit::display_width(&new_label) + 2) as u16;
     let wanted = plus_w + 1 + if new_tab.open { new_w } else { 0 };
-    let reserve = if x + wanted + 8 <= area.x + area.width {
-        wanted
+    // The `...` button (the tab picker) always ends the bar, at its far
+    // right, when the bar has room for it.
+    let more_w = if x + OVERFLOW_BUTTON_W + 8 <= area.x + area.width {
+        OVERFLOW_BUTTON_W
     } else {
         0
     };
-    let limit = area.x + area.width - reserve;
+    let bar_end = area.x + area.width - more_w;
+    let reserve = if x + wanted + 8 <= bar_end { wanted } else { 0 };
+    let limit = bar_end - reserve;
 
     // When the tabs overflow, they scroll: a window of them between two
-    // arrow buttons (`tab_scroll`), then the `...` button (the tab picker)
-    // when there is room for it too. The `...` gives way first, then the
-    // arrows; the remaining tabs are still reachable by keyboard and through
+    // arrow buttons (`tab_scroll`), when there is room for them; the remaining tabs are still reachable by keyboard and through
     // the tab picker, so the bar scrolls rather than shrinking every label
     // into illegibility.
     let widths: Vec<u16> = tabs
@@ -421,9 +423,7 @@ pub fn tab_bar_with(
     let overflow = all_w > u32::from(room);
     let arrow_w = crate::tab_scroll::ARROW_W;
     let arrows = overflow && room >= 2 * arrow_w + 4;
-    let with_more = arrows && room >= 2 * arrow_w + OVERFLOW_BUTTON_W + 8;
-    let strip_w =
-        room - if arrows { 2 * arrow_w } else { 0 } - if with_more { OVERFLOW_BUTTON_W } else { 0 };
+    let strip_w = room - if arrows { 2 * arrow_w } else { 0 };
     let offset = if overflow {
         crate::tab_scroll::window_start(
             &widths,
@@ -531,7 +531,6 @@ pub fn tab_bar_with(
         end = index + 1;
     }
     let mut scroll_right = None;
-    let mut more = None;
     if arrows {
         // The right arrow stays at the strip's end, so it does not move
         // while the window scrolls.
@@ -550,24 +549,6 @@ pub fn tab_bar_with(
         });
         x += arrow_w;
     }
-    if with_more {
-        // A real button (it opens the tab picker): padded like the `+`.
-        let style = Style::default()
-            .fg(if new_tab.more_hovered {
-                th().ui.text
-            } else {
-                th().ui.accent
-            })
-            .bg(if new_tab.more_hovered {
-                th().ui.selection
-            } else {
-                th().ui.hover
-            });
-        spans.push(Span::styled(OVERFLOW_BUTTON, style));
-        more = Some(Rect::new(x, area.y, OVERFLOW_BUTTON_W, 1));
-        x += OVERFLOW_BUTTON_W;
-    }
-
     if tabs.is_empty() && !new_tab.open {
         let text = format!(" {} ", gitpoulpi_i18n::msg::tab_bar::NO_REPO.get());
         x += crate::ui_kit::display_width(&text) as u16;
@@ -608,10 +589,32 @@ pub fn tab_bar_with(
             });
         spans.push(Span::styled(" ", Style::default()));
         spans.push(Span::styled(NEW_TAB_BUTTON, style));
-        Some(Rect::new(x + 1, area.y, plus_w, 1))
+        x += 1 + plus_w;
+        Some(Rect::new(x - plus_w, area.y, plus_w, 1))
     } else {
         None
     };
+
+    // The `...` (it opens the tab picker): a real button, padded like the
+    // `+`, at the bar's far right whether the tabs overflow or not.
+    let more = (more_w > 0).then(|| {
+        if x < bar_end {
+            spans.push(Span::raw(" ".repeat(usize::from(bar_end - x))));
+        }
+        let style = Style::default()
+            .fg(if new_tab.more_hovered {
+                th().ui.text
+            } else {
+                th().ui.accent
+            })
+            .bg(if new_tab.more_hovered {
+                th().ui.selection
+            } else {
+                th().ui.hover
+            });
+        spans.push(Span::styled(OVERFLOW_BUTTON, style));
+        Rect::new(bar_end, area.y, OVERFLOW_BUTTON_W, 1)
+    });
 
     TabBar {
         line: Line::from(spans),
@@ -968,11 +971,13 @@ mod tests {
             .iter()
             .map(|s| crate::ui_kit::display_width(&s.content))
             .sum();
-        // The walk ends with the `+`: its extent is the drawn width.
+        // The walk ends with the `...` at the far right: its extent is the
+        // drawn width.
         let plus = bar.plus.unwrap();
+        let more = bar.more.unwrap();
         assert_eq!(
             drawn as u16,
-            plus.x + plus.width,
+            more.x + more.width,
             "drawn width = hit extent"
         );
         let last = bar.hits.last().unwrap().tab;
@@ -1181,26 +1186,33 @@ mod tests {
         }
     }
 
-    /// Overflowing tabs leave a drawn, registered `...` button after the
-    /// right scroll arrow and before the `+`; a bar where everything fits
-    /// has none.
+    /// The bar always ends with a drawn, registered `...` button at its far
+    /// right: after the tabs, the right scroll arrow and the `+` when the
+    /// tabs overflow, and as well when every tab fits.
     #[test]
-    fn overflowing_tabs_end_in_a_registered_ellipsis_button() {
-        let area = Rect::new(0, 0, 40, 1);
-        let bar = tab_bar(&many(8), 0, area, false);
-        let more = bar.more.expect("the ... button");
-        let buf = drawn(&bar, area);
-        assert_eq!(buf[(more.x + 1, more.y)].symbol(), "\u{2026}");
-        for hit in &bar.hits {
-            assert!(hit.tab.x + hit.tab.width <= more.x, "{hit:?} {more:?}");
+    fn the_bar_always_ends_in_a_registered_ellipsis_button_at_the_far_right() {
+        for (tabs, area) in [
+            (many(8), Rect::new(0, 0, 40, 1)),
+            (tabs(), bar_area()),
+            (tabs(), Rect::new(0, 0, 20, 1)),
+        ] {
+            let bar = tab_bar(&tabs, 0, area, false);
+            let more = bar.more.expect("the ... button");
+            assert_eq!(more.right(), area.right(), "at the far right: {more:?}");
+            let buf = drawn(&bar, area);
+            assert_eq!(buf[(more.x + 1, more.y)].symbol(), "\u{2026}");
+            for hit in &bar.hits {
+                assert!(hit.tab.x + hit.tab.width <= more.x, "{hit:?} {more:?}");
+            }
+            if let Some(right) = bar.scroll_right {
+                assert!(right.rect.right() <= more.x);
+            }
+            if let Some(plus) = bar.plus {
+                assert!(plus.right() <= more.x, "{plus:?} {more:?}");
+            }
         }
-        assert!(bar.scroll_right.unwrap().rect.right() <= more.x);
-        assert!(more.x + more.width <= bar.plus.unwrap().x);
-        let wide = tab_bar(&tabs(), 0, bar_area(), false);
-        assert!(wide.more.is_none());
-        // Short of room, the `...` gives way first and the arrows stay.
-        let short = tab_bar(&tabs(), 0, Rect::new(0, 0, 20, 1), false);
-        assert!(short.more.is_none() && short.scroll_right.is_some());
+        let overflowing = tab_bar(&many(8), 0, Rect::new(0, 0, 40, 1), false);
+        assert!(overflowing.scroll_right.is_some() && overflowing.plus.is_some());
     }
 
     fn many(n: usize) -> Vec<RepoTab> {

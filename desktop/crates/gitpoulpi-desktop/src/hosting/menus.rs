@@ -96,27 +96,23 @@ pub fn pull_menu(snap: &HostingSnapshot, pr: &PullRequestSummary) -> HostingMenu
     let provider = snap
         .kind
         .map_or(msg::hosting_ui::PROVIDER.get(), provider_name);
+    // What Enter does comes first (the terminal UI's `pull_opening`): the review where one exists, else the
+    // conversation; a host with neither leads with the page.
+    use gitpoulpi_link::hosting_menu::{pull_opening, PullOpening};
     let mut rows = Vec::new();
-    // Where a review exists, it comes first (the terminal UI's order).
-    if snap
-        .kind
-        .is_some_and(gitpoulpi_app::provider_caps::supports_review)
-    {
-        rows.push(act(
-            msg::hosting_ui::REVIEW.get(),
-            HostingAct::Review { number: pr.number },
-        ));
+    let lead = match pull_opening(snap.kind) {
+        PullOpening::Review => Some(HostingAct::Review { number: pr.number }),
+        PullOpening::Conversation => Some(HostingAct::Conversation {
+            number: pr.number,
+            pr: true,
+        }),
+        PullOpening::Page => None,
+    };
+    if let (Some(label), Some(lead)) = (pull_opening(snap.kind).menu_label(), lead) {
+        rows.push(act(label, lead));
         rows.push(sep());
     }
     rows.extend(vec![
-        act(
-            msg::item_view::OPEN_CONVERSATION.get(),
-            HostingAct::Conversation {
-                number: pr.number,
-                pr: true,
-            },
-        ),
-        sep(),
         act(
             msg::hosting_ui::OPEN_BROWSER.get(),
             HostingAct::OpenUrl(pr.web_url.clone()),
@@ -158,59 +154,65 @@ pub fn issue_menu(snap: &HostingSnapshot, issue: &IssueSummary, local: bool) -> 
     let kind = snap.issues_target.as_ref().map(|t| t.profile.kind);
     HostingMenu {
         title: format!("{} {}", issue.iid_label, issue.title),
-        rows: vec![
-            act(
-                msg::item_view::OPEN_CONVERSATION.get(),
-                HostingAct::Conversation {
-                    number: issue.number,
-                    pr: false,
-                },
-            ),
-            act(
-                if local {
-                    msg::local_issues::OPEN_NOTE.get()
-                } else {
-                    msg::hosting_ui::OPEN_BROWSER.get()
-                },
-                HostingAct::OpenUrl(issue.web_url.clone()),
-            ),
-            act(
-                msg::hosting_ui::COPY_URL.get(),
-                HostingAct::CopyText {
-                    what: msg::hosting_ui::NOUN_ISSUE_URL.get().into(),
-                    text: issue.web_url.clone(),
-                },
-            ),
-            act(
-                msg::hosting_ui::COPY_NUMBER.get(),
-                HostingAct::CopyText {
-                    what: msg::hosting_ui::NOUN_ISSUE_NUMBER.get().into(),
-                    text: issue.iid_label.clone(),
-                },
-            ),
-            sep(),
-            act(
-                msg::hosting_ui::BRANCH_FROM_ISSUE.get(),
-                HostingAct::NewBranchFromIssue(issue_branch_for(
-                    snap.issues_target.as_ref().map(|t| t.profile.kind.family()),
-                    issue,
-                )),
-            ),
-        ]
-        .into_iter()
-        .chain(
-            local
-                .then(|| std::iter::once(sep()).chain(local_rows(issue)))
-                .into_iter()
-                .flatten(),
-        )
-        .chain(
-            kind.is_some_and(crate::meta::supports)
-                .then(|| std::iter::once(sep()).chain(meta_rows(kind, false, issue.number)))
-                .into_iter()
-                .flatten(),
-        )
-        .collect(),
+        // The conversation only where the host's issues can be read in the app (the terminal UI's
+        // `conversation_issues`).
+        rows: kind
+            .is_some_and(gitpoulpi_link::hosting_menu::issue_opens_conversation)
+            .then(|| {
+                act(
+                    msg::item_view::OPEN_CONVERSATION.get(),
+                    HostingAct::Conversation {
+                        number: issue.number,
+                        pr: false,
+                    },
+                )
+            })
+            .into_iter()
+            .chain(vec![
+                act(
+                    if local {
+                        msg::local_issues::OPEN_NOTE.get()
+                    } else {
+                        msg::hosting_ui::OPEN_BROWSER.get()
+                    },
+                    HostingAct::OpenUrl(issue.web_url.clone()),
+                ),
+                act(
+                    msg::hosting_ui::COPY_URL.get(),
+                    HostingAct::CopyText {
+                        what: msg::hosting_ui::NOUN_ISSUE_URL.get().into(),
+                        text: issue.web_url.clone(),
+                    },
+                ),
+                act(
+                    msg::hosting_ui::COPY_NUMBER.get(),
+                    HostingAct::CopyText {
+                        what: msg::hosting_ui::NOUN_ISSUE_NUMBER.get().into(),
+                        text: issue.iid_label.clone(),
+                    },
+                ),
+                sep(),
+                act(
+                    msg::hosting_ui::BRANCH_FROM_ISSUE.get(),
+                    HostingAct::NewBranchFromIssue(issue_branch_for(
+                        snap.issues_target.as_ref().map(|t| t.profile.kind.family()),
+                        issue,
+                    )),
+                ),
+            ])
+            .chain(
+                local
+                    .then(|| std::iter::once(sep()).chain(local_rows(issue)))
+                    .into_iter()
+                    .flatten(),
+            )
+            .chain(
+                kind.is_some_and(crate::meta::supports)
+                    .then(|| std::iter::once(sep()).chain(meta_rows(kind, false, issue.number)))
+                    .into_iter()
+                    .flatten(),
+            )
+            .collect(),
     }
 }
 

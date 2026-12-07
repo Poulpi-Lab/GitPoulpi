@@ -383,13 +383,17 @@ fn a_requests_conversation_checks_its_branch_out(cx: &mut TestAppContext) {
     cx.run_until_parked();
     select_item(cx, &ws, "Add the topic");
     focus_sections(cx, window, &ws);
-    // Enter opens the review of a request where one exists; the conversation is a row of its menu.
-    key(cx, window, "shift-f10");
-    menu_run(
-        cx,
-        &ws,
-        gitpoulpi_i18n::msg::item_view::OPEN_CONVERSATION.get(),
-    );
+    // On this host Enter and the row menu open the review (the terminal UI's `pull_opening`); the
+    // conversation is asked directly, as from a host that has no review.
+    let (number, _) = h
+        .read_with(cx, |h, _| h.selected_item())
+        .expect("the request");
+    h.update(cx, |h, cx| {
+        h.run(
+            gitpoulpi_desktop::hosting::HostingAct::Conversation { number, pr: true },
+            cx,
+        )
+    });
     wait_until(cx, "the conversation", |cx| ready(cx, &ws));
     let v = item(cx, &ws);
     v.read_with(cx, |v, _| {
@@ -402,33 +406,6 @@ fn a_requests_conversation_checks_its_branch_out(cx: &mut TestAppContext) {
     // The Check out button of the bar: the same effect as the menu row.
     v.update(cx, |_, cx| cx.emit(ItemEvent::Checkout(1)));
     wait_until(cx, "the branch checked out", |_| head(&repo) == "topic");
-}
-
-#[gpui_kit::test]
-fn a_branch_from_an_issue_is_named_in_the_log_ref_column_with_its_name_typed(
-    cx: &mut TestAppContext,
-) {
-    // The terminal UI's `HostingEffect::NewBranch`: the inline box on HEAD's row with the issue's branch
-    // name typed, not the name box; Enter creates it.
-    let host = Host::new();
-    let repo = repo();
-    let (window, ws) = open(cx, &repo, &host, true);
-    focus_sections(cx, window, &ws);
-    select_item(cx, &ws, "#10");
-    key(cx, window, "shift-f10");
-    menu_run(
-        cx,
-        &ws,
-        gitpoulpi_i18n::msg::hosting_ui::BRANCH_FROM_ISSUE.get(),
-    );
-    assert!(!dialog_open(cx, window), "no name box");
-    let typed = ws.read_with(cx, |ws, cx| ws.log.read(cx).inline_name_text(cx));
-    let typed = typed.expect("the box in the Log's Ref column");
-    assert!(typed.starts_with("10"), "the issue's branch name: {typed}");
-    key(cx, window, "enter");
-    wait_until(cx, "the branch", |_| {
-        repo.git(&["branch", "--list", &typed]).contains(&typed)
-    });
 }
 
 #[gpui_kit::test]

@@ -146,6 +146,10 @@ name = "shell"
 path = "tests/shell/main.rs"
 
 [[test]]
+name = "console_start"
+path = "tests/console_start.rs"
+
+[[test]]
 name = "crash_hook"
 path = "tests/crash_hook.rs"
 

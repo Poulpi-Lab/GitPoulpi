@@ -236,6 +236,39 @@ pub fn look_toward(pointer: (f32, f32), logo: (f32, f32, f32, f32), slack: f32) 
     (step(pointer.0 - ex), step(pointer.1 - ey))
 }
 
+/// A colour in OKLab (perceptual lightness and the two colour axes).
+fn oklab((r, g, b): (u8, u8, u8)) -> [f32; 3] {
+    let lin = |c: u8| {
+        let c = f32::from(c) / 255.0;
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let (r, g, b) = (lin(r), lin(g), lin(b));
+    let l = (0.412_221_46 * r + 0.536_332_55 * g + 0.051_445_995 * b).cbrt();
+    let m = (0.211_903_5 * r + 0.680_699_5 * g + 0.107_396_96 * b).cbrt();
+    let s = (0.088_302_46 * r + 0.281_718_85 * g + 0.629_978_7 * b).cbrt();
+    [
+        0.210_454_26 * l + 0.793_617_8 * m - 0.004_072_047 * s,
+        1.977_998_5 * l - 2.428_592_2 * m + 0.450_593_7 * s,
+        0.025_904_037 * l + 0.782_771_77 * m - 0.808_675_77 * s,
+    ]
+}
+
+/// Whether a tentacle tip of colour `tip` stands out on an octopus of colour `body` outlined in `ink`: a
+/// vivid colour (OKLCH chroma of at least 0.10: no grey, no washed-out pastel), clearly apart from the body
+/// it sits on and from the outline around it (OKLab distance of at least 0.115 and 0.15).
+pub fn tip_stands_out(tip: (u8, u8, u8), body: (u8, u8, u8), ink: (u8, u8, u8)) -> bool {
+    let [_, a, b] = oklab(tip);
+    let dist = |o: (u8, u8, u8)| {
+        let (p, q) = (oklab(tip), oklab(o));
+        ((p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2) + (p[2] - q[2]).powi(2)).sqrt()
+    };
+    a.hypot(b) >= 0.10 && dist(body) >= 0.115 && dist(ink) >= 0.15
+}
+
 /// The build-time selection logic (`gitpoulpi-logo-build`, shared with
 /// `build.rs` and `xtask`), also exercised here.
 #[cfg(test)]
@@ -291,6 +324,32 @@ mod tests {
         for w in ways() {
             assert!(!name(&w.slug).is_empty(), "{}", w.slug);
         }
+    }
+
+    #[test]
+    fn every_colourways_tips_stand_out_from_its_body_and_outline() {
+        let full: serde_json::Value = serde_json::from_str(logo_build::TABLE_JSON).unwrap();
+        let all: Table = serde_json::from_value(full).unwrap();
+        let dull: Vec<String> = all
+            .ways
+            .iter()
+            .flat_map(|w| {
+                w.tips
+                    .iter()
+                    .filter(|t| !tip_stands_out(hex(t), hex(&w.body), hex(&w.ink)))
+                    .map(move |t| format!("{} {t}", w.slug))
+            })
+            .collect();
+        assert!(dull.is_empty(), "tips that do not stand out: {dull:?}");
+    }
+
+    #[test]
+    fn a_grey_a_pastel_or_a_body_coloured_tip_does_not_stand_out() {
+        let (body, ink) = ((0xA7, 0x8B, 0xFA), (0x2E, 0x10, 0x65));
+        assert!(tip_stands_out((0x14, 0xB8, 0xA6), body, ink));
+        assert!(!tip_stands_out((0x94, 0xA3, 0xB8), body, ink), "grey");
+        assert!(!tip_stands_out((0x8D, 0xB4, 0xE2), body, ink), "pastel");
+        assert!(!tip_stands_out(body, body, ink), "the body itself");
     }
 
     /// The pixel at `(x, y)` of a 128-pixel frame, as RGBA.

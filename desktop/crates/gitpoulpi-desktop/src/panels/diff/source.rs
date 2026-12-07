@@ -46,6 +46,10 @@ impl DiffPane {
             DiffSource::Commit => match self.compare {
                 Some(DiffTarget::CommitRange(a, b)) => (Side::CommitAt(a), Side::CommitAt(b), b),
                 Some(DiffTarget::CommitSpan(o, n)) => (Side::ParentOf(o), Side::CommitAt(n), n),
+                Some(DiffTarget::CommitVsParent(c)) => (Side::ParentOf(c), Side::CommitAt(c), c),
+                Some(DiffTarget::CommitVsWorkingTree(c)) => {
+                    (Side::CommitAt(c), Side::WorkingTree, ZERO)
+                }
                 Some(_) => return None,
                 None => (Side::Parent, Side::Commit, self.commit?),
             },
@@ -119,19 +123,22 @@ impl DiffPane {
 
     /// The new side's lines when the whole-file layout is on, asking for them when they are not here yet.
     fn full_for(&mut self, orig: &FileDiff, cx: &mut Context<Self>) -> Option<Arc<Vec<String>>> {
-        let wanted = !self.opts.hunks_only
-            && !orig.hunks.is_empty()
+        let readable = !orig.hunks.is_empty()
             && !matches!(
                 orig.status,
                 FileStatus::Added | FileStatus::Untracked | FileStatus::Deleted
             );
-        let request = wanted.then(|| self.content_request(orig)).flatten();
+        let request = readable.then(|| self.content_request(orig)).flatten();
         let Some(request) = request else {
             self.full_key = None;
             self.full_lines = None;
             self.full_diff = None;
             return None;
         };
+        if self.opts.hunks_only {
+            // Kept for the way back: the whole file again is one layout, not a read and two layouts.
+            return None;
+        }
         let same = self.full_key.as_ref() == Some(&request);
         if !(same && self.full_diff.as_ref() == Some(orig)) {
             // A different file, or the same one after a refresh: read it again. What is held stays on
@@ -166,10 +173,12 @@ impl DiffPane {
                 let note = match outcome.result {
                     Ok(FileInsightPayload::Content(blob)) => match blob.content {
                         BlobContent::Text { lines, .. } => {
-                            let same = self.full_lines.as_deref() == Some(&lines);
-                            if !same {
-                                self.full_lines = Some(Arc::new(lines));
+                            if self.full_lines.as_deref() == Some(&lines) {
+                                // A read again after a refresh that found the same text: the rows on
+                                // screen were laid out with it already.
+                                return None;
                             }
+                            self.full_lines = Some(Arc::new(lines));
                             None
                         }
                         BlobContent::Binary => Some(msg::diff_content::BINARY.get().to_string()),

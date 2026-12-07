@@ -109,6 +109,7 @@ pub(super) fn build(spec: &ThemeSpec, fallback: Hsla, lane_choice: Option<&str>)
             add: c(spec.scrollbar.marks_add),
             del: c(spec.scrollbar.marks_del),
             modified: c(spec.scrollbar.marks_modified),
+            cursor: c(spec.scrollbar.marks_cursor),
         },
     }
 }

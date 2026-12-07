@@ -952,8 +952,11 @@ impl Workspace {
                         return this.say(msg::desktop::SELECT_FILE.get(), cx);
                     };
                     let files = Arc::new(files);
-                    this.diff
-                        .update(cx, |d, cx| d.show(files, ix, DiffSource::Commit, cx));
+                    // The comparison goes along: the whole-file layout reads the file on disk.
+                    let target = Some(DiffTarget::CommitVsWorkingTree(commit));
+                    this.diff.update(cx, |d, cx| {
+                        d.show_at(files, ix, DiffSource::Commit, None, target, cx)
+                    });
                     this.center = super::Center::Diff;
                     this.diff.read(cx).focus_handle(cx).focus(window, cx);
                     cx.notify();

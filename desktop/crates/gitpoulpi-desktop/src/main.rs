@@ -1,8 +1,14 @@
 //! `gitpoulpi-desktop`: the desktop frontend. See `desktop/README.md`.
+//!
+//! Built for the Windows GUI subsystem, so a start from a shortcut opens no console window; `console::settle`
+//! gives it back the terminal it was started from, or a hidden console for the programs it starts.
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 use gitpoulpi_desktop::{app, cli};
 
 fn main() {
+    // First: what follows may print, and the first git call needs a console to hand down.
+    gitpoulpi_desktop::console::settle();
     // Before anything can fail: a crash from a launcher (no terminal) still leaves its trace in the log.
     gitpoulpi_desktop::crash::install_panic_hook();
     // The viewer id this window registers with names this frontend (`ui viewers` lists `desktop-...`).

@@ -44,6 +44,7 @@ pub mod cli;
 pub mod clone_view;
 pub mod combo_popup;
 pub mod commands;
+pub mod console;
 pub mod crash;
 pub mod daemon;
 pub mod dialogs;

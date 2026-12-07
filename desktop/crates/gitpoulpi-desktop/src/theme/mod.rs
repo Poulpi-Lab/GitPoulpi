@@ -127,6 +127,8 @@ pub struct MinimapColors {
     pub add: Hsla,
     pub del: Hsla,
     pub modified: Hsla,
+    /// The cursor row's tick on the diff's overview ruler (`scrollbar.marks_cursor`).
+    pub cursor: Hsla,
 }
 
 /// The theme's diff colours: added and removed lines, the stronger background of a changed word, the

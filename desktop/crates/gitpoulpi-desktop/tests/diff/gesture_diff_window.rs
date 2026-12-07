@@ -342,6 +342,12 @@ fn the_mouse_wheel_scrolls_the_diff_and_shift_wheel_scrolls_long_lines_sideways(
     }
     settle(cx, window);
     assert!(top(cx) > before, "the wheel scrolled down");
+    // Only down: a vertical wheel does not also slide the long lines sideways out of view.
+    assert_eq!(
+        pane.read_with(cx, |p, _| p.scrolled_x()),
+        0.0,
+        "a vertical wheel left the lines where they start"
+    );
     // Sideways: a horizontal wheel moves the unwrapped long line.
     let was = pane.read_with(cx, |p, _| p.scrolled_x());
     {

@@ -393,6 +393,41 @@ fn ctrl_space_after_clicking_a_working_file_stages_it(cx: &mut TestAppContext) {
     wait_until(cx, "b.txt staged", |_| staged(&repo) == ["b.txt"]);
 }
 
+/// A plain click on a Status file keeps the Status list the focused pane, as the terminal UI's click
+/// (`Focus::Status`; the freshly opened diff owns the diff keys, `lists_have_keys == false`): the Unstaged box
+/// keeps its accent border while the diff it opened has the keys, and loses it once the keyboard goes
+/// elsewhere (the summary box).
+///
+/// Falsified: with the box lit only while the list itself has the keyboard, the border is plain after the
+/// click.
+#[gpui_kit::test]
+fn a_click_on_a_status_file_keeps_the_status_list_the_focused_pane(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws) = open_dirty(cx, &repo, 3, 0);
+    let u = StatusSection::Unstaged;
+    let skin = window_skin(cx);
+    let boxed = |cx: &mut TestAppContext| {
+        let title = bounds(cx, window, "wip-box-unstaged-title");
+        border_lines(cx, window).into_iter().any(|p| {
+            p.color == skin.accent
+                && p.bounds.left() <= title.left()
+                && p.bounds.right() >= title.right()
+                && p.bounds.bottom() <= title.top()
+                && title.top() - p.bounds.bottom() < gpui_kit::px(16.0)
+        })
+    };
+    let b = row(cx, &ws, u, "b.txt");
+    let p = centre(cx, window, &b);
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open())
+    });
+    assert!(boxed(cx), "the Status list stays the focused pane");
+    let p = centre(cx, window, "composer-summary");
+    click_at(cx, window, p, NONE);
+    assert!(!boxed(cx), "the keyboard in the summary: the box is plain");
+}
+
 /// The text of every row of the diff on show.
 fn diff_text(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> Vec<String> {
     let pane = ws.read_with(cx, |ws, _| ws.diff.clone());

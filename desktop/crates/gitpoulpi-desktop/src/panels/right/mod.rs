@@ -257,6 +257,10 @@ pub struct RightPanel {
     /// while its diff has the keyboard, as the terminal UI's Status cursor stays lit with the diff open.
     diff_focus: Option<gpui_kit::FocusHandle>,
     diff_has_keys: bool,
+    /// A plain click on a Status file opened its diff: the Status list stays the focused pane (its title and
+    /// border in the accent) while that diff has the keys, as the terminal UI keeps `Focus::Status` after the
+    /// click and lets the fresh diff own the keys. Dropped once the keyboard is in neither.
+    status_held: bool,
     /// The new-file name box over the Unstaged list (`new_file.rs`).
     new_file: Option<new_file::NewFile>,
     _task: Option<Task<()>>,
@@ -389,6 +393,7 @@ impl RightPanel {
             composer_has_focus: false,
             diff_focus: None,
             diff_has_keys: false,
+            status_held: false,
             new_file: None,
             log: None,
             _task: None,
@@ -758,6 +763,9 @@ impl Render for RightPanel {
             .diff_focus
             .as_ref()
             .is_some_and(|f| f.contains_focused(window, cx));
+        if !self.files_focused && !self.diff_has_keys {
+            self.status_held = false;
+        }
         let body = match &self.mode {
             // Nothing to show (an empty repository): the commit details' title and what to do, as the
             // terminal UI's right pane says it.

@@ -165,7 +165,10 @@ impl RightPanel {
                 match rows.get(ix) {
                     Some(row) if row.folder => self.toggle_folder(section, &row.path.clone()),
                     // A conflicted row opens the merge editor, its diff has nothing to show.
-                    Some(_) => self.open_cursor_file(true, cx),
+                    Some(_) => {
+                        self.status_held = true;
+                        self.open_cursor_file(true, cx)
+                    }
                     None => {}
                 }
             }

@@ -80,6 +80,7 @@ lfs_tip = "Git LFS: {$fetch}, checkout, {$pull} o {$push} dei file grandi, oppur
 [settings]
 language = "Lingua"
 language_env_override = "GITPOULPI_LANG è impostata qui: ha la precedenza su questa scelta."
+language_cli_override = "--lang è stato indicato sulla riga di comando: ha la precedenza su questa scelta finché non scegli una lingua qui."
 language_help = "La lingua dell'interfaccia. Auto segue il sistema. Si applica subito. GITPOULPI_LANG ha la precedenza."
 language_auto = "Auto ({name})"
 language_soon = "{name} (in arrivo)"
@@ -9081,7 +9082,6 @@ host_server_gc = "Host self-hosted o sconosciuto: nel repository bare sul server
 button_open = "Elimina la vecchia cronologia..."
 screen_title = "Elimina la vecchia cronologia"
 checking = "Controllo di cosa trattiene ancora la vecchia cronologia..."
-check_failed = "Controllo non riuscito: {why}"
 # context: button; runs the check of the purge again
 button_check = "Ricontrolla"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

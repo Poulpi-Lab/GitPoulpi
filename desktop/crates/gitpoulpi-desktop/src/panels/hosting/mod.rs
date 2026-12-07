@@ -219,6 +219,16 @@ impl HostingSections {
         if let Some(text) = self.ui.take_notice() {
             cx.emit(HostingEvent::Say(text));
         }
+        for (profile, why) in self.ui.take_failed_listings() {
+            crate::problem::report_as(
+                cx,
+                crate::problem::Source::Hosting,
+                "Hosting request: list projects", // i18n-english
+                &format!("profile={profile}"),
+                &why,
+                None,
+            );
+        }
         self.schedule(cx);
         self.run_carried(cx);
         if changed {

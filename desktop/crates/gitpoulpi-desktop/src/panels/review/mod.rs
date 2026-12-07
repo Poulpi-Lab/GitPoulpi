@@ -515,6 +515,7 @@ impl ReviewView {
             match result {
                 Ok(loaded) => self.take_loaded(loaded, cx),
                 Err(why) => {
+                    crate::problem::report(cx, crate::problem::Source::Hosting, &why, None);
                     if self.resume_failed(&why, cx) {
                         // A reopened review that cannot be read again closes (`resume.rs`).
                     } else if self.loaded.is_none() {
@@ -536,6 +537,7 @@ impl ReviewView {
             match result {
                 Ok(done) => self.apply(done, cx),
                 Err(why) => {
+                    crate::problem::report(cx, crate::problem::Source::Hosting, &why, None);
                     // The Finish box keeps the host's refusal in it, as it came, and the status row
                     // stays as it was (the terminal's `poll_call`: `dialog.message = Some(why)`), less
                     // the "sending..." the terminal only draws while the call is in flight.

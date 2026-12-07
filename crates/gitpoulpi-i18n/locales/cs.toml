@@ -80,6 +80,7 @@ lfs_tip = { git = "Git LFS: fetch, checkout, pull nebo push velkých souborů, n
 [settings]
 language = "Jazyk"
 language_env_override = "Je zde nastaveno GITPOULPI_LANG, které má přednost před touto volbou."
+language_cli_override = "Na příkazové řádce bylo zadáno --lang, které má přednost před touto volbou, dokud zde nevyberete jazyk."
 language_help = "Jazyk rozhraní. Auto se řídí systémem. Platí okamžitě. Přednost má GITPOULPI_LANG."
 language_auto = "Automaticky ({name})"
 language_soon = "{name} (brzy)"
@@ -9078,7 +9079,6 @@ host_server_gc = "Vlastní hosting nebo neznámý hostitel: v bare repozitáři 
 button_open = "Vymazat starou historii..."
 screen_title = "Vymazání staré historie"
 checking = "Zjišťování, co ještě drží starou historii..."
-check_failed = "Kontrola selhala: {why}"
 # context: button; runs the check of the purge again
 button_check = "Zkontrolovat znovu"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

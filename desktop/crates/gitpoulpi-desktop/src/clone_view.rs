@@ -564,6 +564,7 @@ impl CloneView {
                 self.check_chosen(id, cx);
             }
             (ListPhase::Final, Err(why)) => {
+                crate::problem::report(cx, crate::problem::Source::Hosting, &why, None);
                 self.refreshing.remove(id);
                 if showing && !unauthorized {
                     // The saved list stays; the label row says the refresh failed.

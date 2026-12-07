@@ -81,6 +81,7 @@ lfs_tip = { git = "Git LFS: fetch, checkout, pull или push больших ф�
 [settings]
 language = "Язык"
 language_env_override = "Здесь задана переменная GITPOULPI_LANG, поэтому она имеет приоритет над этим выбором."
+language_cli_override = "В командной строке указан --lang, поэтому он имеет приоритет над этим выбором, пока вы не выберете язык здесь."
 language_help = "Язык интерфейса. Авто следует системе. Применяется сразу. GITPOULPI_LANG переопределяет выбор."
 language_auto = "Авто ({name})"
 language_soon = "{name} (скоро)"
@@ -9089,7 +9090,6 @@ host_server_gc = "Собственный или неизвестный хост:
 button_open = "Очистить старую историю..."
 screen_title = "Очистка старой истории"
 checking = "Проверка: что ещё удерживает старую историю..."
-check_failed = "Проверка не удалась: {why}"
 # context: button; runs the check of the purge again
 button_check = "Проверить снова"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

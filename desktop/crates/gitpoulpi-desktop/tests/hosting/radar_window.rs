@@ -1437,6 +1437,53 @@ fn a_hovered_column_boundary_is_lit_down_the_whole_list(cx: &mut TestAppContext)
     );
 }
 
+/// `ui.column_resize = "header"`, as the terminal UI's (`column_resize::grab_rect` for the Radar): a boundary
+/// is grabbed on the next column's first title cell only, with no resting mark and no line down the list;
+/// the hovered cell lights as a block, and a drag there sizes the column as in line mode.
+///
+/// Falsified: with the line-mode grip kept in header mode, the grab sits on the gap and the line is drawn.
+#[gpui_kit::test]
+fn header_mode_grabs_a_radar_boundary_on_the_next_title_cell_only(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::panels::radar::columns::Col;
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    cx.update(|cx| {
+        gitpoulpi_desktop::prefs::PrefsStore::set_setting(cx, "desktop.ui.column_resize", "header")
+    })
+    .unwrap();
+    resize(cx, &f, 1920.0, 1200.0);
+    let grab = g::bounds(cx, w, "radar-divider-0");
+    let titles = g::bounds(cx, w, "radar-columns");
+    assert!(
+        (f32::from(grab.size.width) - CELL_PX).abs() < 1.5,
+        "one cell wide: {grab:?}"
+    );
+    assert!(
+        grab.bottom() <= titles.bottom() + px(1.0),
+        "the titles' row only: {grab:?} vs {titles:?}"
+    );
+    assert!(!g::drawn(cx, w, "radar-divider-0-line"), "no resting mark");
+    // On the cell after the gap: the repository column ends one cell before it.
+    let auto = view.read_with(cx, |v, _| v.model.width_of(Col::Repo));
+    let at = grab.center();
+    let mut v = gpui_kit::VisualTestContext::from_window(w, cx);
+    v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+    g::settle(cx, w);
+    assert!(
+        !g::drawn(cx, w, "radar-divider-line-0"),
+        "no line down the list in header mode"
+    );
+    let to = gpui_kit::point(at.x + px(3.0 * CELL_PX), at.y);
+    g::drag(cx, w, at, to);
+    assert_eq!(
+        state(&f).columns.repo,
+        Some((auto + 3) as u16),
+        "three cells wider, kept"
+    );
+}
+
 /// Rests the real pointer at `at` long enough for a tooltip to come; whether one is drawn.
 fn tooltip_after_rest(
     cx: &mut TestAppContext,

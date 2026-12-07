@@ -80,6 +80,7 @@ lfs_tip = { git = "Git LFS: {$fetch}, checkout, {$pull} ou {$push} dos arquivos 
 [settings]
 language = "Idioma"
 language_env_override = "GITPOULPI_LANG está definida aqui e tem prioridade sobre esta escolha."
+language_cli_override = "--lang foi informado na linha de comando e tem prioridade sobre esta escolha até você escolher um idioma aqui."
 language_help = "O idioma da interface. Auto segue o seu sistema. Aplicado imediatamente. GITPOULPI_LANG tem prioridade."
 language_auto = "Auto ({name})"
 language_soon = "{name} (em breve)"
@@ -9105,7 +9106,6 @@ host_server_gc = "Host próprio ou desconhecido: no repositório bare do servido
 button_open = "Apagar o histórico antigo..."
 screen_title = "Apagar o histórico antigo"
 checking = "Verificando o que ainda guarda o histórico antigo..."
-check_failed = "A verificação falhou: {why}"
 # context: button; runs the check of the purge again
 button_check = "Verificar de novo"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

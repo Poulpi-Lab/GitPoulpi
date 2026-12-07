@@ -255,6 +255,13 @@ impl Selection {
             .contains(file_list(section), Path::new(&row.path), row.folder)
     }
 
+    /// The row was gathered with Ctrl, Shift or Space, so it keeps the selection fill when the list loses the
+    /// keyboard (the terminal UI's picked rows). A row a plain click or an arrow selected is the cursor row:
+    /// lit only while the list has the keyboard.
+    pub fn is_picked(&self, section: StatusSection, row: &FileRow) -> bool {
+        self.gathered && self.contains(section, row)
+    }
+
     pub fn is_cursor(&self, section: StatusSection, row: &FileRow) -> bool {
         matches!(&self.cursor, Some((s, p)) if *s == section && *p == row.path)
     }

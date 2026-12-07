@@ -80,6 +80,7 @@ lfs_tip = "Git LFS：大きなファイルを{$fetch}・チェックアウト・
 [settings]
 language = "言語"
 language_env_override = "ここでは GITPOULPI_LANG が設定されているため、この選択より優先されます。"
+language_cli_override = "コマンドラインで --lang が指定されているため、ここで言語を選ぶまではこの選択より優先されます。"
 language_help = "インターフェースの言語です。自動はシステムの設定に従います。すぐに反映されます。GITPOULPI_LANG で上書きできます。"
 language_auto = "自動（{name}）"
 language_soon = "{name}（準備中）"
@@ -9084,7 +9085,6 @@ host_server_gc = "セルフホスト、または不明なホスト：サーバ�
 button_open = "古い履歴を消去..."
 screen_title = "古い履歴を消去"
 checking = "古い履歴を保持しているものを確認中..."
-check_failed = "確認に失敗しました：{why}"
 # context: button; runs the check of the purge again
 button_check = "再確認"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

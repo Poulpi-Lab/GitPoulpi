@@ -220,6 +220,11 @@ impl PrefsStore {
         )
     }
 
+    /// `--lang` chose the language for this run (until a language is picked in Settings).
+    pub fn language_from_command_line(&self) -> bool {
+        self.overrides.lang.is_some()
+    }
+
     /// The interface language: the command line, then `GITPOULPI_LANG`, then `ui.language` (`auto`
     /// follows the system).
     pub fn language(&self) -> Lang {

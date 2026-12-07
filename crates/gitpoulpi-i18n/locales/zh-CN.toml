@@ -80,6 +80,7 @@ lfs_tip = { git = "Git LFS：对大文件执行 {$fetch}、检出、{$pull} 或 
 [settings]
 language = "语言"
 language_env_override = "此处已设置 GITPOULPI_LANG，因此它优先于此选项。"
+language_cli_override = "命令行中指定了 --lang，因此在你于此处选择语言之前，它优先于此选项。"
 language_help = "界面语言。“自动”跟随系统。立即生效。GITPOULPI_LANG 可覆盖此设置。"
 language_auto = "自动（{name}）"
 language_soon = "{name}（即将推出）"
@@ -9084,7 +9085,6 @@ host_server_gc = { git = "自托管或未知的托管平台：先删除仍指向
 button_open = "清除旧历史…"
 screen_title = "清除旧历史"
 checking = "正在检查哪些内容仍保留着旧历史…"
-check_failed = "检查失败：{why}"
 # context: button; runs the check of the purge again
 button_check = "重新检查"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

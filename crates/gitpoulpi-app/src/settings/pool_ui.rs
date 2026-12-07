@@ -53,7 +53,10 @@ fn language_field(cx: &PoolCtx) -> Row {
     use gitpoulpi_i18n::msg::settings as m;
     let current = cx.config.ui.language;
     let mut help = m::LANGUAGE_HELP.get().to_string();
-    if gitpoulpi_i18n::env_override().is_some() {
+    if cx.facts.language_from_command_line() {
+        help.push(' ');
+        help.push_str(m::LANGUAGE_CLI_OVERRIDE.get());
+    } else if gitpoulpi_i18n::env_override().is_some() {
         help.push(' ');
         help.push_str(m::LANGUAGE_ENV_OVERRIDE.get());
     }
@@ -682,4 +685,36 @@ fn theme_swatch_row(cx: &PoolCtx) -> Row {
         Control::Swatches(cx.facts.theme_swatches()),
         Target::None,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::{Facts, NoFacts};
+    use gitpoulpi_config::Config;
+
+    struct FromCommandLine;
+    impl Facts for FromCommandLine {
+        fn language_from_command_line(&self) -> bool {
+            true
+        }
+    }
+
+    fn help(facts: &dyn Facts) -> String {
+        let config = Config::default();
+        let cx = PoolCtx {
+            config: &config,
+            own: &config,
+            facts,
+        };
+        language_field(&cx).help.unwrap_or_default()
+    }
+
+    #[test]
+    fn the_language_row_says_when_the_command_line_chose_the_language() {
+        let note = msg::settings::LANGUAGE_CLI_OVERRIDE.get();
+        let given = help(&FromCommandLine);
+        assert!(given.ends_with(note), "{given}");
+        assert!(!help(&NoFacts).contains(note));
+    }
 }

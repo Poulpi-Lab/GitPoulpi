@@ -66,8 +66,10 @@ pub struct HostingUi {
     projects_rx: Vec<ProjectsReceiver>,
     in_flight: bool,
     in_flight_since: Option<Instant>,
-    /// Something the status line should say (a failed project listing, a rate limit).
+    /// Something the status line should say (a rate limit).
     notice: Option<String>,
+    /// Project listings that failed since the last look, as (profile id, reason): each is an Activity entry.
+    failed_listings: Vec<(String, String)>,
     last_rate_note: Option<String>,
 }
 
@@ -113,6 +115,7 @@ impl HostingUi {
             in_flight: false,
             in_flight_since: None,
             notice: None,
+            failed_listings: Vec::new(),
             last_rate_note: None,
         };
         ui.load_cache();
@@ -173,6 +176,11 @@ impl HostingUi {
     /// Takes the line the status line should say, once.
     pub fn take_notice(&mut self) -> Option<String> {
         self.notice.take()
+    }
+
+    /// Takes the project listings that failed, as (profile id, reason), once.
+    pub fn take_failed_listings(&mut self) -> Vec<(String, String)> {
+        std::mem::take(&mut self.failed_listings)
     }
 
     // -- refresh ------------------------------------------------------------
@@ -290,7 +298,9 @@ impl HostingUi {
                 match answer.result {
                     Ok(list) => ProjectsState::Ready(list),
                     Err(why) => {
-                        self.notice = Some(why.clone());
+                        // The report's error line says it (the terminal UI's `report_problem_as`).
+                        self.failed_listings
+                            .push((answer.profile_id.clone(), why.clone()));
                         ProjectsState::Failed(why)
                     }
                 },

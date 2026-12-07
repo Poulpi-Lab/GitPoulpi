@@ -62,6 +62,24 @@ fn with_ai_off_the_issue_form_has_no_panel(cx: &mut TestAppContext) {
     assert_eq!(host.saw("create_issue"), 0);
 }
 
+/// The form's "✦ Write with AI" button has its sparkle in the AI colour, the words in the button's colour, as
+/// the terminal UI tints the sparkle of its AI buttons.
+#[gpui_kit::test]
+fn the_write_with_ai_button_has_a_purple_sparkle(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    let fake = Fake::new("never asked");
+    let repo = repo();
+    configure(true, &fake);
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_issue");
+    let skin = crate::gesture_common::window_skin(cx);
+    let spark = crate::gesture_common::text_color_of(cx, window, "form-write-ai-spark");
+    assert_eq!(spark, skin.ai, "the sparkle is in the AI colour");
+    assert_ne!(skin.ai, skin.on_button);
+}
+
 #[gpui_kit::test]
 fn the_issue_description_is_drafted_from_the_title_in_one_undo_step(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();

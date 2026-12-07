@@ -142,6 +142,10 @@ fn a_refused_move_puts_the_card_back_and_says_why(cx: &mut TestAppContext) {
         "{}",
         message(cx, &b)
     );
+    // As the terminal UI's `report_problem_as("Hosting request: move issue")`: an Activity Log error entry.
+    wait_until(cx, "the Activity entry", |cx| {
+        hosting_entry(cx, &ws, "the host said no")
+    });
 }
 
 #[gpui_kit::test]

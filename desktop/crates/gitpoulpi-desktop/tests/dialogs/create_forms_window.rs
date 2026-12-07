@@ -72,6 +72,24 @@ fn link_issues(repo: &gitpoulpi_testkit::FixtureRepo) {
 
 // -- New issue ---------------------------------------------------------------------------------------------------
 
+/// A host that refuses the new issue: the status line says a hosting request failed and the Activity Log has
+/// its error entry with the host's words, as the terminal UI's `report_problem_as("Hosting request: create
+/// issue")`.
+#[gpui_kit::test]
+fn a_refused_new_issue_is_an_activity_log_error(cx: &mut TestAppContext) {
+    let repo = repo();
+    let mut host = Host::new();
+    host.refuse_writes = true;
+    let (window, ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_issue");
+    type_into(cx, window, 0, "A new problem");
+    submit(cx, window);
+    wait_until(cx, "the refusal", |_| host.saw("create_issue") == 1);
+    wait_until(cx, "the Activity entry", |cx| {
+        failed_with(cx, &ws, "the host said no")
+    });
+}
+
 #[gpui_kit::test]
 fn the_new_issue_form_of_gitlab_picks_assignees_labels_and_milestone_from_the_project(
     cx: &mut TestAppContext,

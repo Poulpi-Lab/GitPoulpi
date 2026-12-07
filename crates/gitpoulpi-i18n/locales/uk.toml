@@ -81,6 +81,7 @@ lfs_tip = "Git LFS: {$fetch}, checkout, {$pull} або {$push} великих ф
 [settings]
 language = "Мова"
 language_env_override = "Змінну GITPOULPI_LANG задано, тож вона має пріоритет над цим вибором."
+language_cli_override = "У командному рядку задано --lang, тож він має пріоритет над цим вибором, доки ви не виберете мову тут."
 language_help = "Мова інтерфейсу. Авто - за мовою системи. Застосовується одразу. GITPOULPI_LANG має пріоритет."
 language_auto = "Авто ({name})"
 language_soon = "{name} (незабаром)"
@@ -9086,7 +9087,6 @@ host_server_gc = { git = "Власний чи невідомий хост: у ba
 button_open = "Очистити стару історію..."
 screen_title = "Очищення старої історії"
 checking = "Перевірка, що ще тримає стару історію..."
-check_failed = "Перевірка не вдалася: {why}"
 # context: button; runs the check of the purge again
 button_check = "Перевірити ще раз"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

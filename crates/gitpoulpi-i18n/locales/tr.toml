@@ -81,6 +81,7 @@ lfs_tip = "Git LFS: büyük dosyalar {$fetch} / checkout / {$pull} / {$push} ya 
 [settings]
 language = "Dil"
 language_env_override = "GITPOULPI_LANG burada ayarlı, bu yüzden bu seçimden önceliklidir."
+language_cli_override = "--lang komut satırında verildi, bu yüzden burada bir dil seçene kadar bu seçimden önceliklidir."
 language_help = "Arayüz dili. Otomatik sistemi izler. Hemen uygulanır. GITPOULPI_LANG bunu geçersiz kılar."
 language_auto = "Otomatik ({name})"
 language_soon = "{name} (yakında)"
@@ -9087,7 +9088,6 @@ host_server_gc = "Kendi barındırdığınız veya bilinmeyen sunucu: sunucudaki
 button_open = "Eski geçmişi temizle..."
 screen_title = "Eski geçmişi temizle"
 checking = "Eski geçmişi hâlâ neyin tuttuğu denetleniyor..."
-check_failed = "Denetim başarısız oldu: {why}"
 # context: button; runs the check of the purge again
 button_check = "Yeniden denetle"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

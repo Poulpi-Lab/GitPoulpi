@@ -525,7 +525,6 @@ impl Render for ReviewView {
             let own = self.focus.clone();
             window.defer(cx, move |window, cx| own.focus(window, cx));
         }
-        let focused = self.focus.contains_focused(window, cx);
         let bar = self.bar(&skin, cx);
         let header = self.header(&skin, cx);
         let body = self.body(&skin, window, cx);
@@ -668,12 +667,7 @@ impl Render for ReviewView {
                             cx,
                         );
                     }))
-                    .border_1()
-                    .border_color(if focused {
-                        skin.border_focused
-                    } else {
-                        gpui_kit::transparent_black()
-                    })
+                    // No frame around the body, focused or not: the terminal UI draws none there.
                     .child(body),
             )
             .child(self.message_row(&skin))

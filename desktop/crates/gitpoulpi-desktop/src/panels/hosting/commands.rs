@@ -239,7 +239,14 @@ impl HostingSections {
                         this.kick(cx);
                         on_created(cx);
                     }
-                    Err(why) => this.say(why, cx),
+                    Err(why) => crate::problem::report_as(
+                        cx,
+                        crate::problem::Source::Hosting,
+                        "Hosting request: create issue", // i18n-english
+                        "",
+                        &why,
+                        None,
+                    ),
                 };
             });
         })

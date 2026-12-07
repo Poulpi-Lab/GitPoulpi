@@ -465,6 +465,7 @@ pub fn open_pull_form(
                             }
                         }
                         Err(why) => {
+                            crate::problem::report(cx, crate::problem::Source::Hosting, &why, None);
                             f.set_error(Some(msg::pull_request::repos_list_failed(&why)), cx)
                         }
                     });

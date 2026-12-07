@@ -92,12 +92,16 @@ pub fn own_item(row: Row) -> Item {
     Item { row, key }
 }
 
-/// What the shared builders ask the desktop.
-struct DesktopFacts<'a>(&'a [shared::Swatch]);
+/// What the shared builders ask the desktop: the Colors row's chips and whether `--lang` chose the language.
+struct DesktopFacts<'a>(&'a [shared::Swatch], bool);
 
 impl Facts for DesktopFacts<'_> {
     fn theme_swatches(&self) -> Vec<shared::Swatch> {
         self.0.to_vec()
+    }
+
+    fn language_from_command_line(&self) -> bool {
+        self.1
     }
 
     fn theme_options(&self) -> Vec<(String, String)> {
@@ -162,7 +166,7 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
     let cx = PoolCtx {
         config: common,
         own: common,
-        facts: &DesktopFacts(&extras.swatches),
+        facts: &DesktopFacts(&extras.swatches, store.language_from_command_line()),
     };
     let pool = shared::pool(&cx);
     let tables = pages::tables();

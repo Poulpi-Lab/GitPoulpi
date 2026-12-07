@@ -276,6 +276,7 @@ impl MetaView {
                     cx.emit(Closed(text));
                 }
                 (Err(why), _) => {
+                    crate::problem::report(cx, crate::problem::Source::Hosting, &why, None);
                     self.message = Some(msg::meta_picker::failed(&self.target.caption, &why));
                 }
                 _ => {}

@@ -258,6 +258,7 @@ confirm.
 | `alias_status` | `gitpoulpi alias status` | read |
 | `amend` | `gitpoulpi amend` | destructive |
 | `apply_commit` | `gitpoulpi apply-commit` | write |
+| `autostash_keep_as_stash` | `gitpoulpi autostash keep-as-stash` | destructive |
 | `autostash_start_over` | `gitpoulpi autostash start-over` | destructive |
 | `blame` | `gitpoulpi blame` | read |
 | `branch_create` | `gitpoulpi branch create` | write |

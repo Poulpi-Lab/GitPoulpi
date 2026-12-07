@@ -265,7 +265,8 @@ fn hover_style_for(target: &HitTarget) -> HoverKind {
              plain_button_style(true); operation_banner's tests",
         ),
         HitTarget::AutoStashBanner(_) => Required(
-            "autostash_banner::render(hovered) - Pop now/Show stash/Drop light with              plain_button_style(true); autostash_banner's render test",
+            "autostash_banner::render(hovered) - its buttons light with plain_button_style(true); \
+             autostash_banner's render test",
         ),
         HitTarget::PushGroupStrip(_) => Required(
             "push_group_ui::strip::render(hovered) - Continue/Abort group light with plain_button_style(true); the strip's render test",

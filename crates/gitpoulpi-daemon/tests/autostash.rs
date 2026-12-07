@@ -1229,3 +1229,131 @@ async fn a_rebase_finished_with_plain_git_pops_on_the_next_read() {
 
 // No test reads or writes the real config, data dir or credentials of whoever runs it.
 gitpoulpi_testkit::isolate_binary!();
+
+/// *Keep as stash* on a conflicted pop: asks first, then takes the partial
+/// apply out of the working tree (backed up under `refs/gitpoulpi-backup/`),
+/// keeps the stash entry and clears the record. Not journaled: the undo
+/// stack is the same before and after.
+#[tokio::test]
+async fn keep_as_stash_takes_the_partial_apply_out_and_keeps_the_stash() {
+    let _env = ENV_LOCK.lock().await;
+    std::env::set_var(ENV, "always");
+    for (name, backend) in backends() {
+        let (mut rig, _) = conflicted_pull_rig(backend.clone()).await;
+        assert!(
+            record(&rig).contains("a.txt"),
+            "{name}: paths recorded: {}",
+            record(&rig)
+        );
+        let conflicted = rig.file();
+        let undo_before = rig
+            .call(OperationKind::JournalState, json!({}))
+            .await
+            .unwrap()["undo_count"]
+            .clone();
+        let e = rig
+            .call(OperationKind::AutoStashKeep, json!({}))
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(&e.kind, Some(TypedError::NeedsConfirmation(p)) if p.contains("refs/gitpoulpi-backup/")),
+            "{name}: {e:?}"
+        );
+        assert_eq!(rig.file(), conflicted, "{name}: nothing changed yet");
+        let out = rig
+            .call(OperationKind::AutoStashKeep, json!({ "confirmed": true }))
+            .await
+            .unwrap_or_else(|e| panic!("{name}: {}", e.message));
+        assert_eq!(out["restored"], json!(["a.txt"]), "{name}: {out}");
+        let backup = out["backup"].as_str().unwrap_or_default().to_string();
+        assert!(
+            backup.starts_with("refs/gitpoulpi-backup/"),
+            "{name}: {out}"
+        );
+        assert_eq!(
+            rig.file(),
+            "1\n2\n3\n4\n5 remote\n",
+            "{name}: back to what the pull left"
+        );
+        assert!(
+            rig.repo.git(&["status", "--porcelain"]).trim().is_empty(),
+            "{name}: clean tree"
+        );
+        assert!(
+            rig.stashes().contains("stash@{0}"),
+            "{name}: the stash stays"
+        );
+        assert!(
+            !record(&rig).contains("pending_auto_stash"),
+            "{name}: {}",
+            record(&rig)
+        );
+        assert!(
+            !rig.repo
+                .git(&["rev-parse", "--verify", &backup])
+                .trim()
+                .is_empty(),
+            "{name}"
+        );
+        let undo_after = rig
+            .call(OperationKind::JournalState, json!({}))
+            .await
+            .unwrap()["undo_count"]
+            .clone();
+        assert_eq!(
+            undo_before, undo_after,
+            "{name}: Keep as stash is not journaled"
+        );
+        // The stash still applies on the commit it was made on: nothing lost.
+        rig.repo.git(&["checkout", "-q", "HEAD~1"]);
+        rig.repo.git(&["stash", "apply", "-q", "stash@{0}"]);
+        assert_eq!(rig.file(), "1\n2\n3\n4\n5 local\n", "{name}");
+        rig.stop().await;
+    }
+    std::env::remove_var(ENV);
+}
+
+/// *Keep as stash* once the user discarded the partial apply (the stuck
+/// state): nothing of the stash is in the tree, so no question and no
+/// backup, only the record goes; a record written without paths gets them
+/// from the stash.
+#[tokio::test]
+async fn keep_as_stash_after_a_discard_only_clears_the_record() {
+    let _env = ENV_LOCK.lock().await;
+    std::env::set_var(ENV, "always");
+    for (name, backend) in backends() {
+        let (mut rig, _) = conflicted_pull_rig(backend.clone()).await;
+        // An older record, written before the paths were kept.
+        let path = rig.repo.state_dir().join("repo-state.toml");
+        let old: String = record(&rig)
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("paths"))
+            .map(|l| format!("{l}\n"))
+            .collect();
+        std::fs::write(&path, old).unwrap();
+        rig.repo.git(&["reset", "-q"]);
+        rig.repo.git(&["checkout", "--", "a.txt"]);
+        let out = rig
+            .call(OperationKind::AutoStashKeep, json!({}))
+            .await
+            .unwrap_or_else(|e| panic!("{name}: {}", e.message));
+        assert_eq!(out["restored"], json!([]), "{name}: {out}");
+        assert!(out["backup"].is_null(), "{name}: {out}");
+        assert!(
+            rig.stashes().contains("stash@{0}"),
+            "{name}: the stash stays"
+        );
+        assert!(!record(&rig).contains("pending_auto_stash"), "{name}");
+        let again = rig
+            .call(OperationKind::AutoStashKeep, json!({}))
+            .await
+            .unwrap_err();
+        assert!(
+            again.message.contains("no pending auto-stash"),
+            "{name}: {}",
+            again.message
+        );
+        rig.stop().await;
+    }
+    std::env::remove_var(ENV);
+}

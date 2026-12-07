@@ -566,7 +566,9 @@ pub(super) fn handle(
         let cmd = match button {
             AutoStashBannerButton::Resolve => PaletteCommand::OpenMergeEditor,
             AutoStashBannerButton::Pop => PaletteCommand::AutoStashPop,
+            AutoStashBannerButton::AiResolve => PaletteCommand::AutoStashAiResolve,
             AutoStashBannerButton::Finish => PaletteCommand::AutoStashFinish,
+            AutoStashBannerButton::Keep => PaletteCommand::AutoStashKeep,
             AutoStashBannerButton::Show => PaletteCommand::AutoStashShow,
             AutoStashBannerButton::Drop => PaletteCommand::AutoStashDrop,
             AutoStashBannerButton::StartOver => PaletteCommand::AutoStashStartOver,

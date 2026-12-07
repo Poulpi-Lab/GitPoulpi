@@ -212,7 +212,7 @@ pub fn pending_autostash(operation: &str, stash: u32) -> String {
         operation,
         stash,
         msg::autostash::POP_NOW,
-        msg::autostash::SHOW_STASH,
+        msg::autostash::KEEP,
         msg::autostash::DROP,
     )
 }
@@ -528,7 +528,7 @@ mod tests {
                 assert_eq!(
                     shown,
                     "merge is blocked: auto-stash stash@{2} is still waiting - \
-                     use the banner's Pop now, Show stash or Drop first"
+                     use the banner's Apply stash, Keep as stash or Delete stash first"
                 );
                 continue;
             }

@@ -658,6 +658,18 @@ pub enum AutoStashAction {
         #[arg(long)]
         yes: bool,
     },
+    /// Keep as stash: take the stash's partial apply out of the working
+    /// tree (a copy is kept under `refs/gitpoulpi-backup/`) and stop
+    /// tracking the pending auto-stash; the stash entry stays in the list to
+    /// apply later. Not undoable (nothing is lost: the stash and the backup
+    /// hold everything). When nothing of the stash is in the working tree it
+    /// only clears the pending state. Exit code 1 when refused, 3 when it
+    /// needs `--yes`.
+    KeepAsStash {
+        /// Go ahead; without it nothing changes and the exit code is 3.
+        #[arg(long)]
+        yes: bool,
+    },
 }
 
 #[derive(Debug, Subcommand)]

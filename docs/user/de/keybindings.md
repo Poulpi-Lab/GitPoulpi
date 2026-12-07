@@ -754,12 +754,14 @@ die Standardtasten.
 | git am: Diesen Patch überspringen |  |
 | git am: Abbrechen |  |
 | Repository: Veraltete index.lock entfernen |  |
-| Banner: Ausstehenden Auto-Stash poppen |  |
-| Banner: Ausstehenden Auto-Stash abschließen (Ergebnis behalten) |  |
+| Banner: Ausstehenden Auto-Stash anwenden |  |
+| Banner: Änderungen behalten und ausstehenden Auto-Stash löschen |  |
+| Banner: Ausstehenden Auto-Stash als Stash behalten |  |
+| ✦ Banner: Konflikte des ausstehenden Auto-Stash mit KI lösen... |  |
 | Banner: Ausstehenden Auto-Stash zeigen |  |
 | Konflikte: Vorhergesagte Konflikte zeigen |  |
-| Banner: Ausstehenden Auto-Stash verwerfen... |  |
-| Banner: Neu beginnen... |  |
+| Banner: Ausstehenden Auto-Stash löschen... |  |
+| Banner: Ausstehenden Auto-Stash rückgängig machen und neu anwenden... |  |
 | Git: Branch auf ausgewählten Commit zurücksetzen (soft - Index und Arbeitsverzeichnis behalten) |  |
 | Git: Branch auf ausgewählten Commit zurücksetzen (mixed - Arbeitsverzeichnis behalten) | `Ctrl+G R` |
 | Git: Branch auf ausgewählten Commit zurücksetzen (hard - alles verwerfen)... |  |

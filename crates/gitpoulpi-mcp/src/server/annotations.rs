@@ -21,6 +21,7 @@ const TOOLS: &[(&str, &str, bool)] = &[
     ("ai_prompt", "read", false),
     // Shows, or with a setting flag saves, the `[ai.review]` defaults.
     ("ai_review_context", "write", false),
+    ("autostash_keep_as_stash", "destructive", false),
     ("autostash_start_over", "destructive", false),
     ("blame", "read", false),
     ("branch_create", "write", false),

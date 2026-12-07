@@ -1440,6 +1440,16 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         PaletteCommand::AutoStashFinish,
     ),
     entry(
+        msg::palette::BANNER_KEEP_PENDING_AUTO_STASH,
+        "",
+        PaletteCommand::AutoStashKeep,
+    ),
+    entry(
+        msg::palette::BANNER_AI_RESOLVE_PENDING_AUTO_STASH,
+        "",
+        PaletteCommand::AutoStashAiResolve,
+    ),
+    entry(
         msg::palette::BANNER_SHOW_PENDING_AUTO_STASH,
         "",
         PaletteCommand::AutoStashShow,

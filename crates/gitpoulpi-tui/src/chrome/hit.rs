@@ -415,8 +415,8 @@ pub(crate) enum HitTarget {
     StuckBanner(crate::stuck_banner::StuckBannerButton),
     /// The Diff view's `Merge Editor` button, on a conflicted file.
     MergeEditorButton,
-    /// Pop now / Show stash / Drop on the pending auto-stash strip
-    /// (`autostash_banner.rs`).
+    /// A button of the pending auto-stash strip (Apply stash, Keep as
+    /// stash, Delete stash...; `autostash_banner.rs`).
     AutoStashBanner(crate::autostash_banner::AutoStashBannerButton),
     /// Continue / Abort group on the paused grouped-push strip
     /// (`push_group_ui/strip.rs`).

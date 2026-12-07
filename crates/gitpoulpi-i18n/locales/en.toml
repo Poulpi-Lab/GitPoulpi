@@ -4336,11 +4336,13 @@ git_interactively_rebase_from_selected_commit = "Git: Interactively Rebase from 
 rebase_continue = "Rebase: Continue"
 rebase_skip = "Rebase: Skip"
 rebase_abort = "Rebase: Abort"
-banner_pop_pending_auto_stash = "Banner: Pop Pending Auto-Stash"
-banner_finish_pending_auto_stash = "Banner: Keep the Result of the Pending Auto-{$stash}"
-banner_show_pending_auto_stash = "Banner: Show Pending Auto-Stash"
-banner_drop_pending_auto_stash = "Banner: Drop Pending Auto-Stash..."
-banner_start_over_pending_auto_stash = "Banner: Start Over..."
+banner_pop_pending_auto_stash = "Banner: Apply Pending Auto-{$Stash}"
+banner_finish_pending_auto_stash = "Banner: Keep Changes and Delete Pending Auto-{$Stash}"
+banner_keep_pending_auto_stash = "Banner: Keep Pending Auto-{$Stash} as a {$Stash}"
+banner_ai_resolve_pending_auto_stash = "Banner: Resolve Pending Auto-{$Stash} Conflicts with AI..."
+banner_show_pending_auto_stash = "Banner: View Pending Auto-{$Stash}"
+banner_drop_pending_auto_stash = "Banner: Delete Pending Auto-{$Stash}..."
+banner_start_over_pending_auto_stash = "Banner: Undo and Re-Apply Pending Auto-{$Stash}..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = "Git: Reset Branch to Selected Commit (soft - keep index and working tree)"
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = "Git: Reset Branch to Selected Commit (mixed - keep working tree)"
 git_reset_branch_to_selected_commit_hard_discard_everything = "Git: Reset Branch to Selected Commit (hard - discard everything)..."
@@ -5834,16 +5836,46 @@ reason_operation = "the operation"
 banner_conflicted = "Auto-{$stash} pending: your changes from before {word} are in stash@{{{id}}} - putting them back conflicted"
 banner_applied = "Auto-{$stash} pending: your changes from before {word} are in stash@{{{id}}} and not restored yet"
 banner_pop_failed = "Auto-{$stash} pending: your changes from before {word} are in stash@{{{id}}} - putting them back failed, nothing was restored"
-pop_now = "{$Pop} now"
-retry_pop = "Retry {$pop}"
-start_over = "Start over"
-finish = "Keep result"
-finish_conflicts_left = "resolve the conflicted files first ({n} left - Resolve), then Keep result"
+# context: banner after a conflicted re-apply whose conflicts are all resolved: the working tree holds the changes, the stash is a spare copy
+banner_resolved = "Auto-{$stash} pending: your changes from before {word} are back in the working tree, conflicts resolved - stash@{{{id}}} still holds a copy"
+# context: banner after a conflicted re-apply whose files were then discarded or reset: the stash is the only copy left
+banner_discarded = "Auto-{$stash} pending: your changes from before {word} are no longer in the working tree - they are only in stash@{{{id}}}"
+# context: banner button; applies the stash to the working tree (deleted if it applies cleanly)
+pop_now = "Apply {$stash}"
+# context: banner button after the re-applied changes were discarded; applies the stash once more
+pop_again = "Apply {$stash} again"
+# context: banner button after applying the stash failed with nothing applied
+retry_pop = "Retry apply"
+# context: banner button; undoes the operation that set the changes aside, then applies the stash where it was made
+start_over = "Undo and re-apply"
+# context: banner button; keeps the resolved working tree and deletes the stash (now only a copy)
+finish = "Keep changes, delete {$stash}"
+# context: banner button; stops re-applying: the stash stays in the stash list as an ordinary one
+keep = "Keep as {$stash}"
+# context: banner button (shown with the AI star in front); opens the merge editor and asks the AI for a resolution
+ai_resolve = "Resolve with AI"
+finish_conflicts_left = "resolve the conflicted files first ({n} left - Resolve), then Keep changes"
 finishing = "your changes are back in the working tree - dropping the now useless {$stash} copy..."
-not_back_yet = "your changes are not back yet - {$Pop} now puts them back"
+not_back_yet = "your changes are not back yet - Apply {$stash} puts them back"
+# context: status line when "Keep changes, delete stash" is asked while the changes are no longer in the working tree
+finish_nothing_back = "your changes are no longer in the working tree, so the {$stash} is their only copy - Apply {$stash} again, or Keep as {$stash}"
+keeping = "keeping the auto-{$stash} as an ordinary {$stash}..."
+keep_confirm = "Keep as {$stash}? The changes the auto-{$stash} put back are taken out of its files, which go back to how the operation left them (a copy of them is kept under refs/gitpoulpi-backup/). stash@{{{id}}} stays in the {$stash} list for you to apply later."
+# context: status line when Resolve with AI is asked with no conflicted file left
+ai_no_conflicts = "no conflicted file is left - nothing to resolve with AI"
 stray_conflicts = "conflicted files are left in the working tree with no {$merge} or {$rebase} in progress - they are listed in the right pane"
-show_stash = "Show {$stash}"
-drop = "{$Stash_drop}"
+# context: banner button; selects the stash in the Stashes list
+show_stash = "View {$stash}"
+# context: banner button and its confirmation button; deletes the stash
+drop = "Delete {$stash}"
+tip_resolve = "Open the conflicted files in the conflict editor. Your changes stay in the working tree and the {$stash} is kept until you choose what to do with it."
+tip_ai_resolve = "Open the first conflicted file in the conflict editor and ask the AI for a resolution. You review what it suggests; nothing is saved by itself, and the {$stash} is kept."
+tip_pop = "Apply the {$stash} to the working tree. It is deleted when it applies cleanly and kept when it conflicts."
+tip_finish = "Keep the working tree as it is now (your changes, conflicts resolved) and delete the {$stash}, which is only a copy now. Undo brings the {$stash} back."
+tip_keep = "Stop putting the changes back: the files the {$stash} holds go back to how the operation left them (a copy is kept under refs/gitpoulpi-backup/), the {$stash} stays in the {$stash} list to apply later, and this banner closes."
+tip_show = "Select the {$stash} in the Stashes list. Nothing changes."
+tip_start_over = "Undo the operation that set your changes aside, then apply the {$stash} where it was made. The working-tree changes to its files are discarded first (a copy is kept under refs/gitpoulpi-backup/). Asks first."
+tip_drop = "Delete the {$stash}. When your changes are not in the working tree, it is their only copy and they go with it (Undo brings it back). Asks first."
 
 # Blame
 [wip]

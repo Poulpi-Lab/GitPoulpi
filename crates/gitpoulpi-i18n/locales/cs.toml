@@ -3404,11 +3404,13 @@ git_interactively_rebase_from_selected_commit = "Git: Interaktivní rebase od vy
 rebase_continue = "Rebase: Pokračovat"
 rebase_skip = "Rebase: Přeskočit"
 rebase_abort = "Rebase: Přerušit"
-banner_pop_pending_auto_stash = { git = "Banner: Pop čekajícího auto-stash", local = "Banner: Obnovit čekající automatické odložení" }
-banner_finish_pending_auto_stash = { git = "Banner: Dokončit čekající auto-stash (ponechat výsledek)", local = "Banner: Dokončit čekající automatické odložení (ponechat výsledek)" }
-banner_show_pending_auto_stash = { git = "Banner: Zobrazit čekající auto-stash", local = "Banner: Zobrazit čekající automatické odložení" }
-banner_drop_pending_auto_stash = { git = "Banner: Drop čekajícího auto-stash...", local = "Banner: Zahodit čekající automatické odložení..." }
-banner_start_over_pending_auto_stash = "Banner: Začít znovu..."
+banner_pop_pending_auto_stash = "Banner: Použít čekající auto-{$stash}"
+banner_finish_pending_auto_stash = "Banner: Ponechat změny a smazat čekající auto-{$stash}"
+banner_ai_resolve_pending_auto_stash = "Banner: Vyřešit konflikty čekajícího auto-{$stash} s AI..."
+banner_keep_pending_auto_stash = "Banner: Ponechat čekající auto-{$stash} jako {$stash}"
+banner_show_pending_auto_stash = "Banner: Zobrazit čekající auto-{$stash}"
+banner_drop_pending_auto_stash = "Banner: Smazat čekající auto-{$stash}..."
+banner_start_over_pending_auto_stash = "Banner: Vrátit zpět a znovu použít čekající auto-{$stash}..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = "Git: Reset větve na vybraný commit (soft - ponechá index a pracovní strom)"
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = "Git: Reset větve na vybraný commit (mixed - ponechá pracovní strom)"
 git_reset_branch_to_selected_commit_hard_discard_everything = "Git: Reset větve na vybraný commit (hard - zahodí vše)..."
@@ -4767,16 +4769,33 @@ reason_operation = "operací"
 banner_conflicted = { git = "Čeká auto-stash: vaše změny před {word} jsou v stash@{{{id}}} - jejich vrácení skončilo konfliktem", local = "Čeká automatické odložení: vaše změny před {word} jsou v stash@{{{id}}} - jejich vrácení skončilo konfliktem" }
 banner_applied = { git = "Čeká auto-stash: vaše změny před {word} jsou v stash@{{{id}}} a ještě nejsou obnoveny", local = "Čeká automatické odložení: vaše změny před {word} jsou v stash@{{{id}}} a ještě nejsou obnoveny" }
 banner_pop_failed = { git = "Čeká auto-stash: vaše změny před {word} jsou v stash@{{{id}}} - jejich vrácení selhalo, nic nebylo obnoveno", local = "Čeká automatické odložení: vaše změny před {word} jsou v stash@{{{id}}} - jejich vrácení selhalo, nic nebylo obnoveno" }
-pop_now = { git = "Pop teď", local = "Obnovit teď" }
-retry_pop = { git = "Zkusit pop znovu", local = "Zkusit obnovení znovu" }
-start_over = "Začít znovu"
-finish = "Ponechat výsledek"
-finish_conflicts_left = "nejdřív vyřešte soubory v konfliktu (zbývá {n} - Vyřešit), pak Ponechat výsledek"
+pop_now = "Použít {$stash}"
+retry_pop = "Zkusit použít znovu"
+tip_drop = "Smaže {$stash}. Pokud vaše změny nejsou v pracovním stromu, je jejich jedinou kopií a zmizí s ním (Zpět ho vrátí). Nejdřív se zeptá."
+tip_start_over = "Vrátí zpět operaci, která odložila vaše změny, a použije {$stash} tam, kde vznikl. Nejdřív se zahodí změny jeho souborů v pracovním stromu (kopie zůstane v refs/gitpoulpi-backup/). Nejdřív se zeptá."
+tip_show = "Vybere {$stash} v seznamu {$stashes}. Nic se nezmění."
+tip_keep = "Přestane vracet změny: soubory ze {$stash} budou zase takové, jak je operace nechala (kopie zůstane v refs/gitpoulpi-backup/), {$stash} zůstane v seznamu na později a tento banner se zavře."
+tip_finish = "Ponechá pracovní strom tak, jak je (vaše změny, konflikty vyřešeny, mimo index) a smaže {$stash}, který je teď jen kopií. Zpět vrátí {$stash}."
+tip_pop = "Použije {$stash} na pracovní strom. Smaže se, pokud se použije čistě, a ponechá se při konfliktu."
+tip_ai_resolve = "Otevře editor sloučení s prvním souborem v konfliktu a požádá AI o řešení. Návrh si zkontrolujete sami; nic se samo neuloží a {$stash} se ponechá."
+tip_resolve = "Otevře editor sloučení se soubory v konfliktu. Vaše změny zůstanou v pracovním stromu a {$stash} se ponechá, dokud se nerozhodnete, co s ním."
+ai_no_conflicts = "nezbývá žádný soubor v konfliktu - s AI není co řešit"
+keep_confirm = "Ponechat jako {$stash}? Změny vrácené z auto-{$stash} se odeberou z jeho souborů, které budou zase takové, jak je operace nechala (kopie zůstane v refs/gitpoulpi-backup/). stash@{{{id}}} zůstane v seznamu {$stashes}, abyste ho mohli použít později."
+keeping = "auto-{$stash} zůstává jako běžný {$stash}..."
+finish_nothing_back = "vaše změny už nejsou v pracovním stromu, takže {$stash} je jejich jediná kopie - Použít {$stash} znovu, nebo Ponechat jako {$stash}"
+ai_resolve = "Vyřešit s AI"
+keep = "Ponechat jako {$stash}"
+pop_again = "Použít {$stash} znovu"
+banner_discarded = "Čeká auto-{$stash}: vaše změny před {word} už nejsou v pracovním stromu - jsou jen ve stash@{{{id}}}"
+banner_resolved = "Čeká auto-{$stash}: vaše změny před {word} jsou zpět v pracovním stromu, konflikty vyřešeny - stash@{{{id}}} stále drží kopii"
+start_over = "Vrátit zpět a použít znovu"
+finish = "Ponechat změny, smazat {$stash}"
+finish_conflicts_left = "nejdřív vyřešte soubory v konfliktu (zbývá {n} - Vyřešit), pak Ponechat změny"
 finishing = { git = "vaše změny jsou zpět v pracovním stromu - zahazování už zbytečné kopie (stash)...", local = "vaše změny jsou zpět v pracovním stromu - zahazování už zbytečné kopie (odložené změny)..." }
-not_back_yet = "vaše změny ještě nejsou zpět - „Pop teď“ je vrátí"
+not_back_yet = "vaše změny ještě nejsou zpět - „Použít {$stash}“ je vrátí"
 stray_conflicts = { git = "v pracovním stromu zůstaly soubory v konfliktu bez probíhajícího merge ani rebase - jsou v pravém panelu", local = "v pracovním stromu zůstaly soubory v konfliktu bez probíhajícího sloučení ani rebase - jsou v pravém panelu" }
-show_stash = { git = "Zobrazit stash", local = "Zobrazit odložené změny" }
-drop = { git = "Drop", local = "Zahodit" }
+show_stash = "Zobrazit {$stash}"
+drop = "Smazat {$stash}"
 
 [wip]
 not_committed = "Zatím necommitnuto"

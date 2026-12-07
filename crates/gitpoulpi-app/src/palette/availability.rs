@@ -501,10 +501,22 @@ fn base_reason(command: PaletteCommand, ctx: PaletteContext) -> Option<&'static 
         // The pending auto-stash banner's actions.
         C::AutoStashPop
         | C::AutoStashFinish
+        | C::AutoStashKeep
         | C::AutoStashShow
         | C::AutoStashDrop
         | C::AutoStashStartOver => (!ctx.auto_stash_pending)
             .then_some(msg::palette::WHY_NO_AUTO_STASH_IS_PENDING_IN_THIS_REPOSITORY.get()),
+        C::AutoStashAiResolve => {
+            if !ctx.auto_stash_pending {
+                Some(msg::palette::WHY_NO_AUTO_STASH_IS_PENDING_IN_THIS_REPOSITORY.get())
+            } else if !ctx.ai_enabled {
+                Some(msg::palette::WHY_AI_IS_TURNED_OFF_SETTINGS_AI.get())
+            } else if !ctx.has_conflicts {
+                Some(msg::palette::WHY_THE_REPOSITORY_HAS_NO_UNRESOLVED_CONFLICTS.get())
+            } else {
+                None
+            }
+        }
 
         // Copying text.
         C::CopySelectedText => {

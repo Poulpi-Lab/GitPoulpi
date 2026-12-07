@@ -105,6 +105,111 @@ pub(crate) fn paint_strip(
     hits
 }
 
+/// What [`paint_strip_folding`] drew: each button's rect with its index, and
+/// the `⋯` with the indexes of the buttons it holds, when some did not fit.
+pub(crate) struct FoldedStrip {
+    pub hits: Vec<(Rect, usize)>,
+    pub more: Option<(Rect, Vec<usize>)>,
+}
+
+/// [`paint_strip`], except that the buttons that do not fit are never lost:
+/// they fold into a `⋯` at the end of the row (`button_bar::fit_bar`, least
+/// important first by `priority`, 0 = kept longest), whose menu runs the
+/// same click. The words keep half the row (at least [`MIN_TEXT_ROOM`]
+/// columns) while any button can still fold.
+pub(crate) fn paint_strip_folding(
+    frame: &mut Frame,
+    area: Rect,
+    texts: &[String],
+    buttons: &[StripButton<'_>],
+    priority: &[u8],
+    more_hovered: bool,
+) -> FoldedStrip {
+    if area.height == 0 {
+        return FoldedStrip {
+            hits: Vec::new(),
+            more: None,
+        };
+    }
+    let row = Rect::new(area.x, area.y, area.width, 1);
+    frame.render_widget(crate::wide_edge::Clear, row);
+    frame.render_clipped(
+        Block::default().style(Style::default().bg(th().chrome.banner_bg)),
+        row,
+    );
+    let items: Vec<crate::button_bar::BarItem<usize>> = buttons
+        .iter()
+        .enumerate()
+        .map(|(i, b)| crate::button_bar::BarItem {
+            key: i,
+            width: display_width(&format!(" {} ", b.label)) as u16,
+            gap_before: 1,
+            priority: priority.get(i).copied().unwrap_or(u8::MAX),
+        })
+        .collect();
+    // One column of padding on the left, one space before the buttons. The
+    // words keep up to half the row (they say what is true now), at least
+    // `MIN_TEXT_ROOM`: the buttons fold before the words are cut shorter.
+    let words = texts
+        .iter()
+        .map(|t| display_width(t) as u16)
+        .max()
+        .unwrap_or(0);
+    let keep = words.min(row.width / 2).max(MIN_TEXT_ROOM);
+    let room = row.width.saturating_sub(keep + 2);
+    let fit = crate::button_bar::fit_bar(&items, room, 1);
+    let bar_width = fit.end();
+    let start = row.x + row.width.saturating_sub(bar_width);
+    let text_room = row.width.saturating_sub(bar_width + 2);
+    let text = match texts
+        .iter()
+        .find(|t| display_width(t) <= usize::from(text_room))
+    {
+        Some(fits) => fits.clone(),
+        None => truncate_with_ellipsis(
+            texts.last().map_or("", String::as_str),
+            usize::from(text_room),
+        ),
+    };
+    frame.render_clipped(
+        Paragraph::new(Span::styled(text, Style::default().fg(th().status.warning))),
+        Rect::new(row.x + 1, row.y, text_room, 1),
+    );
+    let mut hits = Vec::new();
+    for (x, item) in &fit.visible {
+        let b = &buttons[item.key];
+        let style = if b.disabled {
+            crate::dialog_kit::button_style(crate::dialog_kit::ButtonState::Disabled)
+        } else if b.hovered {
+            crate::theme::plain_button_style(true)
+        } else {
+            Style::default().fg(th().ui.on_button).bg(if b.danger {
+                th().chrome.banner_danger_bg
+            } else {
+                th().ui.button
+            })
+        };
+        let rect = Rect::new(start + x, row.y, item.width, 1);
+        frame.render_clipped(
+            Paragraph::new(Span::styled(format!(" {} ", b.label), style)),
+            rect,
+        );
+        hits.push((rect, item.key));
+    }
+    let more = fit.overflow_button.map(|(x, w)| {
+        let rect = Rect::new(start + x, row.y, w, 1);
+        frame.render_clipped(
+            Paragraph::new(Span::styled(
+                crate::button_bar::OVERFLOW_LABEL,
+                crate::button_bar::chip_overflow_style(more_hovered),
+            )),
+            rect,
+        );
+        (rect, fit.overflow.clone())
+    });
+    FoldedStrip { hits, more }
+}
+
 /// Where the `slot`th banner goes on the Log pane `log`: the first on its
 /// top border row, a second one on its bottom border row. Never the
 /// column-title row below the top border, which the Log needs, and never
@@ -237,6 +342,7 @@ mod tests {
             state: gitpoulpi_session::PendingAutoStashState::Conflicted,
             error: None,
             after_operation: false,
+            paths: Vec::new(),
         };
         for width in [80u16, 100, 160] {
             for kind in 0..3 {
@@ -253,10 +359,22 @@ mod tests {
                                 .into_iter()
                                 .map(|h| h.0)
                                 .collect(),
-                            _ => crate::autostash_banner::render(f, f.area(), &pending, None)
-                                .into_iter()
-                                .map(|h| h.0)
-                                .collect(),
+                            _ => {
+                                let drawn = crate::autostash_banner::render(
+                                    f,
+                                    f.area(),
+                                    &pending,
+                                    crate::autostash_banner::Situation::Conflicts(1),
+                                    true,
+                                    None,
+                                );
+                                drawn
+                                    .hits
+                                    .into_iter()
+                                    .map(|h| h.0)
+                                    .chain(drawn.more.map(|m| m.0))
+                                    .collect()
+                            }
                         };
                     })
                     .unwrap();
@@ -274,7 +392,10 @@ mod tests {
                 let candidates = match kind {
                     0 => banner_texts(&merge(), 2),
                     1 => vec![crate::rebase_banner::banner_text(&rebase)],
-                    _ => vec![crate::autostash_banner::banner_text(&pending)],
+                    _ => vec![crate::autostash_banner::banner_text(
+                        &pending,
+                        crate::autostash_banner::Situation::Conflicts(1),
+                    )],
                 };
                 // One of the forms, whole, or the shortest cut with an
                 // ellipsis.

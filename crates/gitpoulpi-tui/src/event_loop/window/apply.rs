@@ -119,6 +119,20 @@ impl WindowState {
         self.apply_merge_message(refreshed);
         self.apply_commit_settings(refreshed);
         self.apply_merge_replies();
+        // The auto-stash banner's Resolve with AI: the file is open now, so
+        // the editor's own suggestion runs (same request, same privacy path).
+        if self.merge_flow.take_suggest_ready() && self.merge.is_some() {
+            // The tick syncs this flag later; the view refuses ✦ without it.
+            let ai = self.ai_ui.enabled();
+            if let Some(view) = self.merge.as_mut() {
+                view.ai_enabled = ai;
+            }
+            let mut cx = self.command_ctx();
+            crate::event_loop::input::commands::run_command(
+                &mut cx,
+                PaletteCommand::Merge(crate::merge_view::MergeCmd::AiSuggest),
+            );
+        }
         self.apply_detail_reads(refreshed);
         self.apply_pending_split_select();
     }

@@ -3407,11 +3407,13 @@ git_interactively_rebase_from_selected_commit = "Git: Interaktiver Rebase ab aus
 rebase_continue = "Rebase: Fortsetzen"
 rebase_skip = "Rebase: Überspringen"
 rebase_abort = "Rebase: Abbrechen"
-banner_pop_pending_auto_stash = { git = "Banner: Ausstehenden Auto-Stash poppen", local = "Banner: Ausstehenden Auto-Zwischenspeicher wiederherstellen" }
-banner_finish_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} abschließen (Ergebnis behalten)"
-banner_show_pending_auto_stash = { git = "Banner: Ausstehenden Auto-Stash zeigen", local = "Banner: Ausstehenden Auto-Zwischenspeicher zeigen" }
-banner_drop_pending_auto_stash = { git = "Banner: Ausstehenden Auto-Stash verwerfen...", local = "Banner: Ausstehenden Auto-Zwischenspeicher verwerfen..." }
-banner_start_over_pending_auto_stash = "Banner: Neu beginnen..."
+banner_pop_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} anwenden"
+banner_finish_pending_auto_stash = "Banner: Änderungen behalten und ausstehenden Auto-{$Stash} löschen"
+banner_ai_resolve_pending_auto_stash = "Banner: Konflikte des ausstehenden Auto-{$Stash} mit KI lösen..."
+banner_keep_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} als {$Stash} behalten"
+banner_show_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} zeigen"
+banner_drop_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} löschen..."
+banner_start_over_pending_auto_stash = "Banner: Ausstehenden Auto-{$Stash} rückgängig machen und neu anwenden..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = "Git: Branch auf ausgewählten Commit zurücksetzen (soft - Index und Arbeitsverzeichnis behalten)"
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = "Git: Branch auf ausgewählten Commit zurücksetzen (mixed - Arbeitsverzeichnis behalten)"
 git_reset_branch_to_selected_commit_hard_discard_everything = "Git: Branch auf ausgewählten Commit zurücksetzen (hard - alles verwerfen)..."
@@ -4769,16 +4771,33 @@ reason_operation = "den Vorgang"
 banner_conflicted = { git = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} liegen in stash@{{{id}}} - sie werden mit Konflikt zurückgelegt", local = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} liegen im Zwischenspeicher Nr. {id} - sie werden mit Konflikt zurückgelegt" }
 banner_applied = { git = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} liegen in stash@{{{id}}} und sind noch nicht wiederhergestellt", local = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} liegen im Zwischenspeicher Nr. {id} und sind noch nicht wiederhergestellt" }
 banner_pop_failed = { git = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} liegen in stash@{{{id}}} - das Zurücklegen ist fehlgeschlagen, nichts wurde wiederhergestellt", local = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} liegen im Zwischenspeicher Nr. {id} - das Zurücklegen ist fehlgeschlagen, nichts wurde wiederhergestellt" }
-pop_now = { git = "Jetzt poppen", local = "Jetzt wiederherstellen" }
-retry_pop = { git = "Erneut poppen", local = "Erneut wiederherstellen" }
-start_over = "Neu beginnen"
-finish = "Ergebnis behalten"
-finish_conflicts_left = "lösen Sie zuerst die Konfliktdateien (noch {n} - Auflösen), dann Ergebnis behalten"
+pop_now = "{$Stash} anwenden"
+retry_pop = "Anwenden wiederholen"
+tip_drop = "Löscht den {$Stash}. Sind Ihre Änderungen nicht im Arbeitsverzeichnis, ist er ihre einzige Kopie, und sie gehen mit ihm (Rückgängig holt ihn zurück). Fragt vorher."
+tip_start_over = "Macht den Vorgang rückgängig, der Ihre Änderungen beiseitegelegt hat, und wendet den {$Stash} dort an, wo er erstellt wurde. Die Änderungen an seinen Dateien im Arbeitsverzeichnis werden zuerst verworfen (eine Kopie bleibt unter refs/gitpoulpi-backup/). Fragt vorher."
+tip_show = "Wählt den {$Stash} in der {$Stash}-Liste aus. Nichts ändert sich."
+tip_keep = "Hört auf, die Änderungen zurückzulegen: Die Dateien des {$Stash} werden wieder so, wie der Vorgang sie hinterlassen hat (eine Kopie bleibt unter refs/gitpoulpi-backup/), der {$Stash} bleibt in der Liste für später, und dieses Banner schließt sich."
+tip_finish = "Behält das Arbeitsverzeichnis, wie es ist (Ihre Änderungen, Konflikte gelöst, nicht gestaged), und löscht den {$Stash}, der jetzt nur noch eine Kopie ist. Rückgängig holt den {$Stash} zurück."
+tip_pop = "Wendet den {$Stash} auf das Arbeitsverzeichnis an. Er wird gelöscht, wenn er sich sauber anwenden lässt, und behalten, wenn es Konflikte gibt."
+tip_ai_resolve = "Öffnet den Merge-Editor mit der ersten Konfliktdatei und bittet die KI um eine Lösung. Sie prüfen den Vorschlag; nichts wird von selbst gespeichert, und der {$Stash} bleibt erhalten."
+tip_resolve = "Öffnet den Merge-Editor mit den Konfliktdateien. Ihre Änderungen bleiben im Arbeitsverzeichnis, und der {$Stash} bleibt erhalten, bis Sie entscheiden, was damit geschieht."
+ai_no_conflicts = "keine Konfliktdatei mehr - nichts mit KI zu lösen"
+keep_confirm = { git = "Als {$Stash} behalten? Die vom Auto-{$Stash} zurückgelegten Änderungen werden aus seinen Dateien genommen, die wieder so sind, wie der Vorgang sie hinterlassen hat (eine Kopie bleibt unter refs/gitpoulpi-backup/). stash@{{{id}}} bleibt in der {$Stash}-Liste, um ihn später anzuwenden.", local = "Als {$Stash} behalten? Die vom Auto-{$Stash} zurückgelegten Änderungen werden aus seinen Dateien genommen, die wieder so sind, wie der Vorgang sie hinterlassen hat (eine Kopie bleibt unter refs/gitpoulpi-backup/). Der Zwischenspeicher Nr. {id} bleibt in der {$Stash}-Liste, um ihn später anzuwenden." }
+keeping = "der Auto-{$Stash} wird als gewöhnlicher {$Stash} behalten..."
+finish_nothing_back = "Ihre Änderungen sind nicht mehr im Arbeitsverzeichnis, der {$Stash} ist ihre einzige Kopie - {$Stash} erneut anwenden oder Als {$Stash} behalten"
+ai_resolve = "Mit KI lösen"
+keep = "Als {$Stash} behalten"
+pop_again = "{$Stash} erneut anwenden"
+banner_discarded = { git = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} sind nicht mehr im Arbeitsverzeichnis - sie liegen nur noch in stash@{{{id}}}", local = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} sind nicht mehr im Arbeitsverzeichnis - sie liegen nur noch im Zwischenspeicher Nr. {id}" }
+banner_resolved = { git = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} sind wieder im Arbeitsverzeichnis, Konflikte gelöst - stash@{{{id}}} hält noch eine Kopie", local = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {word} sind wieder im Arbeitsverzeichnis, Konflikte gelöst - der Zwischenspeicher Nr. {id} hält noch eine Kopie" }
+start_over = "Rückgängig und neu anwenden"
+finish = "Änderungen behalten, {$Stash} löschen"
+finish_conflicts_left = "lösen Sie zuerst die Konfliktdateien (noch {n} - Auflösen), dann Änderungen behalten"
 finishing = "Ihre Änderungen sind wieder im Arbeitsverzeichnis - die nun überflüssige Kopie ({$Stash}) wird verworfen..."
-not_back_yet = { git = "Ihre Änderungen sind noch nicht zurück - „Jetzt poppen“ legt sie zurück", local = "Ihre Änderungen sind noch nicht zurück - „Jetzt wiederherstellen“ legt sie zurück" }
+not_back_yet = "Ihre Änderungen sind noch nicht zurück - „{$Stash} anwenden“ legt sie zurück"
 stray_conflicts = "Konfliktdateien liegen im Arbeitsverzeichnis, ohne laufenden {$Merge} oder {$Rebase} - sie stehen im rechten Bereich"
 show_stash = "{$Stash} zeigen"
-drop = "Verwerfen"
+drop = "{$Stash} löschen"
 
 [wip]
 not_committed = "Noch nicht committet"

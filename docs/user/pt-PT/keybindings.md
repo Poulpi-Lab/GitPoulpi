@@ -757,12 +757,14 @@ As teclas são as predefinidas.
 | git am: saltar este patch |  |
 | git am: abortar |  |
 | Repositório: remover index.lock obsoleto |  |
-| Aviso: pop do auto-stash pendente |  |
-| Aviso: concluir o auto-stash pendente (manter o resultado) |  |
-| Aviso: mostrar o auto-stash pendente |  |
+| Aviso: Aplicar o auto-stash pendente |  |
+| Aviso: Manter as alterações e eliminar o auto-stash pendente |  |
+| Aviso: Manter o auto-stash pendente como stash |  |
+| ✦ Aviso: Resolver com IA os conflitos do auto-stash pendente... |  |
+| Aviso: Ver o auto-stash pendente |  |
 | Conflitos: mostrar os conflitos previstos |  |
-| Aviso: descartar o auto-stash pendente... |  |
-| Aviso: recomeçar... |  |
+| Aviso: Eliminar o auto-stash pendente... |  |
+| Aviso: Anular e reaplicar o auto-stash pendente... |  |
 | Git: reset da branch para o commit selecionado (soft - mantém índice e árvore de trabalho) |  |
 | Git: reset da branch para o commit selecionado (mixed - mantém a árvore de trabalho) | `Ctrl+G R` |
 | Git: reset da branch para o commit selecionado (hard - descarta tudo)... |  |

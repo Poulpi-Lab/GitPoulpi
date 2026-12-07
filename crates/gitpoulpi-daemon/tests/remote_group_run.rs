@@ -935,6 +935,7 @@ fn write_pending_record(rig: &Rig) {
         state: PendingAutoStashState::Applied,
         error: None,
         after_operation: false,
+        paths: Vec::new(),
     });
     state.save(&path).unwrap();
 }

@@ -420,31 +420,16 @@ impl Render for SentView {
                     });
                 })
         };
+        // The terminal UI's `dialog_kit::button`s: filled cells with no frame, Send the lit one (filled with
+        // the accent, its sparkle in the AI colour); the focused one takes its hover fill (and is bold).
         let button = |id: &'static str, which: Focus, label: String, primary: bool| {
             let me = me.clone();
-            div()
-                .id(id)
-                .debug_selector(move || id.to_string())
-                .px_3()
-                .h(zpx(28.0))
-                .flex()
-                .items_center()
-                .rounded(zpx(3.0))
-                .border_1()
-                .border_color(if focus == which {
-                    skin.text
-                } else if primary {
-                    skin.accent
-                } else {
-                    skin.border
+            let focused = focus == which;
+            crate::form_dialog::styled_button(id, label, primary, false, false, &skin)
+                .when(focused, |d| {
+                    d.bg(skin.button_hover(primary))
+                        .font_weight(gpui_kit::FontWeight::BOLD)
                 })
-                .text_sm()
-                .text_color(if primary { skin.on_accent } else { skin.text })
-                .cursor_pointer()
-                // Send is the terminal UI's lit button: filled with the accent.
-                .when(primary, |d| d.bg(skin.accent))
-                .when(!primary, |d| d.hover(|d| d.bg(skin.hover)))
-                .child(label)
                 .on_click(move |_, window, cx| {
                     let _ = me.update(cx, |this, cx| this.press(which, window, cx));
                 })

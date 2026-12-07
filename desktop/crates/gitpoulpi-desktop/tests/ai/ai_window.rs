@@ -344,6 +344,62 @@ fn what_is_sent_pane_follows_a_grip_drag(cx: &mut TestAppContext) {
     assert!(fake.calls().is_empty(), "nothing was sent");
 }
 
+/// The question's buttons are the terminal UI's `dialog_kit::button`s: Cancel a filled grey cell with no frame,
+/// Send lit with its sparkle in the AI colour.
+///
+/// Falsified: with Cancel framed on the dialog (the old style), the frame check fails.
+#[gpui_kit::test]
+fn what_is_sent_buttons_are_filled_cells_and_send_has_a_purple_sparkle(cx: &mut TestAppContext) {
+    use crate::gesture_common::bounds;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&[]);
+    let fake = Fake::agent("fix: shown first");
+    use_client(&fake);
+    let repo = dirty();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.ai_generate_commit_message");
+    wait_sent(cx);
+    // The terminal UI's buttons: filled cells (Cancel on the button colour, not an outline on the dialog),
+    // Send's sparkle in the AI colour.
+    let skin = crate::gesture_common::window_skin(cx);
+    // Past the dialog's fade-in, so its own fills are painted.
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(600));
+    let b = bounds(cx, window, "sent-cancel");
+    let cancel_fills: Vec<_> = crate::gesture_common::fills(cx, window)
+        .into_iter()
+        .filter(|p| {
+            crate::gesture_common::within(&p.bounds, &b) && p.bounds.size.width >= b.size.width * 0.9
+        })
+        .collect();
+    let grey = cancel_fills.iter().find(|p| p.color == skin.button);
+    assert!(
+        grey.is_some(),
+        "Cancel is a filled grey cell: {cancel_fills:?}"
+    );
+    // A frame of its own is painted with the cell (the panes behind the dialog come earlier).
+    let from = grey.map_or(0, |p| p.index);
+    let frames = crate::gesture_common::border_lines(cx, window)
+        .into_iter()
+        .filter(|p| p.index >= from && crate::gesture_common::within(&p.bounds, &b))
+        .collect::<Vec<_>>();
+    assert!(frames.is_empty(), "no frame on Cancel: {b:?} {frames:?}");
+    assert_eq!(
+        crate::gesture_common::text_color_of(cx, window, "sent-send-spark"),
+        skin.ai,
+        "Send's sparkle in the AI colour"
+    );
+    let at = crate::gesture_common::centre(cx, window, "sent-cancel");
+    crate::gesture_common::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    wait_until(cx, "the request to end", |cx| {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(100));
+        !ai::running()
+    });
+    assert!(fake.calls().is_empty(), "Cancel sends nothing");
+}
+
 #[gpui_kit::test]
 fn what_is_sent_shows_the_real_prompt_and_cancel_sends_nothing(cx: &mut TestAppContext) {
     use crate::gesture_common::{bounds, centre, click_at, drawn};

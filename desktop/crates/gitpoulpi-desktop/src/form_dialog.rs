@@ -2840,7 +2840,7 @@ pub(crate) fn styled_button(
         .text_sm()
         .text_color(if off { skin.disabled } else { skin.on_button })
         .when(!off, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
-        .child(spark_label(id, label, !off && !primary && !lit, skin))
+        .child(spark_label(id, label, !off, skin))
         .nav_spot();
     if (primary || lit) && !off {
         crate::theme::primary_button(el, skin)
@@ -2850,7 +2850,7 @@ pub(crate) fn styled_button(
 }
 
 /// A button's label; one that starts with the AI sparkle has it in the AI colour when `tint` (the terminal
-/// UI's AI buttons: `tint_spark` over a plain button), the words in the button's own colour.
+/// UI's AI buttons: `tint_spark` over the button, a lit one too), the words in the button's own colour.
 fn spark_label(id: &str, label: String, tint: bool, skin: &Skin) -> gpui_kit::AnyElement {
     match label.strip_prefix(crate::agent_view::SPARK) {
         Some(rest) if tint => gpui_kit::component::h_flex()

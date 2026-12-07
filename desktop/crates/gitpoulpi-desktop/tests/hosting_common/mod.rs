@@ -580,6 +580,19 @@ pub fn open_with_ui(
     profiles: Vec<Integration>,
     ui_toml: &str,
 ) -> Opened {
+    open_with_config(cx, repo, host, linked, profiles, ui_toml, &[])
+}
+
+/// [`open_with_ui`] with these profiles written in `config.toml` (what Settings lists).
+pub fn open_with_config(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+    host: &Host,
+    linked: bool,
+    profiles: Vec<Integration>,
+    ui_toml: &str,
+    stored: &[Integration],
+) -> Opened {
     if linked {
         link_both(repo);
     }
@@ -590,6 +603,11 @@ pub fn open_with_ui(
             format!("[ui]\n{ui_toml}\n"),
         )
         .unwrap();
+    }
+    if !stored.is_empty() {
+        let file = gitpoulpi_config::ConfigPaths::for_dir(prefs.path()).config_file();
+        std::fs::write(&file, "").unwrap();
+        gitpoulpi_config::set_list_in_file(&file, "integrations", stored).unwrap();
     }
     let backend = gitpoulpi_desktop::daemon::Backend::start(repo.root()).unwrap();
     cx.executor().allow_parking();

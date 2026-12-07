@@ -136,7 +136,19 @@ pub fn run(op: SettingsOp, window: &mut Window, cx: &mut App) {
             view.update(cx, |v, cx| v.integration_op(op, window, cx));
         }
         SettingsOp::ManageProfile => {
-            settings::open_integrations(None, false, window, cx);
+            // The repository's own profile, as the terminal UI's (`HostingEffect::Preferences(profile)`);
+            // with none linked, the first connected one.
+            let profile = crate::app::workspace_of(cx).and_then(|ws| {
+                ws.read(cx)
+                    .refs
+                    .read(cx)
+                    .hosting()
+                    .read(cx)
+                    .ui()
+                    .linked_snapshot()
+                    .and_then(|s| s.profile_id.clone())
+            });
+            settings::open_integrations(profile.as_deref(), false, window, cx);
         }
         SettingsOp::RadarOptions => {
             settings::open_integrations(None, true, window, cx);

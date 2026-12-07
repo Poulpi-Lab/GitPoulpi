@@ -711,3 +711,50 @@ fn the_repository_field_opens_a_list_that_takes_a_typed_path(cx: &mut TestAppCon
         .is_some_and(|s| s.project == "team/other")
     });
 }
+
+/// "Integrations: Manage This Repository's Profile" opens Settings on the profile the repository's lists
+/// come from, as the terminal UI's (`HostingEffect::Preferences(profile)`), not on the first connected one.
+/// Falsified: with the command opening on the first connected profile, the page is on `first`.
+#[gpui_kit::test]
+fn manage_this_repositorys_profile_opens_on_the_linked_profile(cx: &mut TestAppContext) {
+    use gitpoulpi_app::palette::vocab::hosting_command::HostingCommand;
+    use gitpoulpi_app::palette::PaletteCommand;
+    let repo = repo();
+    let host = Host::new();
+    // Two connected profiles in Settings, the repository's second.
+    let connected = |id: &str, kind, url: &str| {
+        let mut i = gitpoulpi_config::Integration::new(id, kind, url);
+        i.user = Some(gitpoulpi_config::ConnectedUser {
+            login: "kai".into(),
+            name: String::new(),
+            id: "1".into(),
+        });
+        i
+    };
+    let stored = [
+        connected(
+            "first",
+            gitpoulpi_config::IntegrationKind::Github,
+            "https://github.com",
+        ),
+        connected(
+            "corp",
+            gitpoulpi_config::IntegrationKind::GitlabSelfManaged,
+            "https://gitlab.example.com",
+        ),
+    ];
+    let (window, _ws) = open_with_config(cx, &repo, &host, true, vec![profile()], "", &stored);
+    hosting_common::refs::run_palette(
+        cx,
+        window,
+        PaletteCommand::Hosting(HostingCommand::IntegrationsPreferences),
+    );
+    let view = cx
+        .update(|cx| gitpoulpi_desktop::settings::current(cx))
+        .expect("Settings opened");
+    crate::gesture_common::settle(cx, window);
+    assert_eq!(
+        view.read_with(cx, |v, _| v.selected_profile()),
+        Some("corp".to_string())
+    );
+}

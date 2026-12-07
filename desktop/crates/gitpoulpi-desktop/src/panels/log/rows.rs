@@ -312,8 +312,10 @@ impl RowsContext {
                                         skin,
                                         &self.pictures,
                                     ));
-                                // No tooltip: the terminal UI's Graph column has none.
-                                dot.into_any_element()
+                                match cells.tips.author.clone() {
+                                    Some(tip) => with_tip(dot, tip).into_any_element(),
+                                    None => dot.into_any_element(),
+                                }
                             });
                     el.child(
                         gpui_kit::canvas(

@@ -1314,6 +1314,9 @@ impl RadarView {
         if ks.modifiers.alt || (ks.modifiers.platform && !paste) {
             return false;
         }
+        // Any key ends the message of the moment, as the terminal UI's `on_key` (a key that says something
+        // says it again).
+        self.model.message = None;
         let key = ks.key.as_str();
         // The question is modal (a Cmd+V on it is no key of the question).
         if self.asking.is_some() && !(paste && ks.modifiers.platform) {
@@ -1620,6 +1623,12 @@ impl Render for RadarView {
             .on_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
                 if this.key(ev, window, cx) {
                     cx.stop_propagation();
+                }
+            }))
+            // So does any click, before what is clicked has its say (the terminal UI's `click`).
+            .capture_any_mouse_down(cx.listener(|this, _, _, cx| {
+                if this.model.message.take().is_some() {
+                    cx.notify();
                 }
             }))
             .on_mouse_move(cx.listener(|this, ev: &gpui_kit::MouseMoveEvent, _, cx| {

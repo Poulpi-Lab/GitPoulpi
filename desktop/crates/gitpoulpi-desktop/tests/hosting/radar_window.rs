@@ -940,6 +940,34 @@ fn the_star_menu_button_and_title_buttons_do_what_their_keys_do(cx: &mut TestApp
     assert_ne!(f.w.active(cx), Which::Radar);
 }
 
+/// "refreshing..." is the message of the moment, not a state: the next key or click ends it, as the terminal
+/// UI's `on_key` and `click` do (it used to stay until a row's action said something else).
+///
+/// Falsified: without the clearing on a key and a click, the message stays (red).
+#[gpui_kit::test]
+fn the_refreshing_message_ends_with_the_next_key_or_click(cx: &mut TestAppContext) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    let message = |cx: &mut TestAppContext| view.read_with(cx, |v, _| v.model.message.clone());
+    let refreshing = Some(msg::hosting_ui::REFRESHING.get().to_string());
+    click(cx, w, "radar-refresh");
+    assert_eq!(message(cx), refreshing);
+    press(cx, w, "down");
+    assert_eq!(message(cx), None, "a key ends it");
+    press(cx, w, "r");
+    assert_eq!(
+        message(cx),
+        refreshing,
+        "the key that says it says it again"
+    );
+    let ix = row_of(cx, &view, "alpha !2");
+    click(cx, w, &format!("radar-row-{ix}"));
+    assert_eq!(message(cx), None, "a click ends it");
+}
+
 #[gpui_kit::test]
 fn a_column_boundary_is_dragged_to_size_and_double_clicked_to_fit_and_a_title_right_click_offers_the_fit(
     cx: &mut TestAppContext,

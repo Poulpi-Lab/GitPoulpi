@@ -25,6 +25,8 @@ mod on {
     use crate::ai::write::{WriteAi, WriteEvent};
     use crate::form_dialog::{FormView, Slot, Values};
     use crate::theme::Skin;
+    use crate::zoom::zpx;
+    use gpui_kit::Styled as _;
 
     /// What the helper is told when a draft is asked for: from what the fields hold now.
     pub type SourceFor = Rc<dyn Fn(&Values) -> Result<Box<dyn AiContextSource>, String>>;
@@ -183,9 +185,19 @@ mod on {
                 msg::md_editor::AI_BUTTON.get()
             );
             Some(
-                crate::panels::item::render::button("form-write-ai", label, skin)
-                    .on_click(cx.listener(|this, _, window, cx| this.toggle_write_ai(window, cx)))
-                    .into_any_element(),
+                crate::form_dialog::styled_button(
+                    "form-write-ai",
+                    label,
+                    false,
+                    false,
+                    false,
+                    skin,
+                )
+                .h(zpx(24.0))
+                .px(zpx(8.0))
+                .text_xs()
+                .on_click(cx.listener(|this, _, window, cx| this.toggle_write_ai(window, cx)))
+                .into_any_element(),
             )
         }
 

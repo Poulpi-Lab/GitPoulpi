@@ -160,6 +160,37 @@ mod generate {
         gitpoulpi_desktop::ai::set_test_client(None);
     }
 
+    /// The terminal UI draws the button at the right end of the Title row (`pull_request/render.rs`), not
+    /// beside Cancel.
+    #[gpui_kit::test]
+    fn the_generate_button_stands_at_the_right_end_of_the_title_row(cx: &mut TestAppContext) {
+        let _g = serial();
+        let fake = Fake::new("never asked");
+        let repo = repo();
+        ai(true, &fake);
+        let host = Host::new();
+        let (window, _ws) = open(cx, &repo, &host, true);
+        run(cx, window, "palette.hosting_create_pull_request");
+        gesture_common::settle(cx, window);
+        let b = |cx: &mut TestAppContext, sel: &str| gesture_common::bounds(cx, window, sel);
+        let (button, label, title) = (
+            b(cx, "form-extra"),
+            b(cx, "form-label-4"),
+            b(cx, "form-field-4"),
+        );
+        let cancel = b(cx, "form-cancel");
+        assert!(
+            button.bottom() <= title.top() + gpui_kit::px(1.0) && button.bottom() > label.top(),
+            "on the label row: {button:?} {label:?} {title:?}"
+        );
+        assert!(
+            (button.right() - title.right()).abs() < gpui_kit::px(4.0),
+            "at its right end: {button:?} {title:?}"
+        );
+        assert!(button.bottom() < cancel.top(), "not beside Cancel");
+        gitpoulpi_desktop::ai::set_test_client(None);
+    }
+
     #[gpui_kit::test]
     fn the_generate_button_checks_the_branches_then_fills_title_and_description(
         cx: &mut TestAppContext,

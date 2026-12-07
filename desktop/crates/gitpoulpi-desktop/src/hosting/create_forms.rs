@@ -89,8 +89,8 @@ pub struct IssueStart {
 /// The New issue form's width: the terminal's 80 columns.
 const ISSUE_FORM_WIDTH: f32 = 680.0;
 
-/// The Create pull request form's width (the form's default).
-const PULL_FORM_WIDTH: f32 = 460.0;
+/// The Create pull request form's width: the terminal's 86 columns.
+const PULL_FORM_WIDTH: f32 = 730.0;
 
 /// Opens the New issue form. `on_submit` gets the request and the board column to start in when the
 /// dropdown has not said (it may not have arrived yet).
@@ -305,7 +305,7 @@ pub fn open_pull_form(
         let seed = seed.clone();
         move |v: &form_dialog::Values| forms::pull_check(&seed, v)
     };
-    let form = form_dialog::open(window, cx, spec, check, {
+    let form = form_dialog::open_sized(window, cx, spec, PULL_FORM_WIDTH, check, {
         let (seed, state) = (seed.clone(), state.clone());
         move |values, _, cx| {
             let request = forms::pull_request(&seed, &values, &state.borrow());
@@ -337,6 +337,8 @@ pub fn open_pull_form(
         f.set_no_clear(cx);
         f.set_area_rows(layout.body, 8, cx);
         f.set_chips_before(layout.draft, cx);
+        // "Generate title and description" at the right end of the Title row, as the terminal UI's.
+        f.set_extra_on_label(layout.title, cx);
     });
     forms::add_web_tool(
         &form,

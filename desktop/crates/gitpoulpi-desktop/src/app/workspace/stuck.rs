@@ -1,11 +1,12 @@
 //! The stuck-state strips and their commands: a stale `.git/index.lock` that makes every write fail
-//! (Remove, asks first), and an auto-stash GitPoulpi made and has not put back (Pop, Keep result, Show,
-//! Start over, Drop). Each button is a palette command, so the keyboard reaches them all.
+//! (Remove, asks first), and an auto-stash GitPoulpi made and has not put back. Its words and buttons follow
+//! what is true now (`Situation`: the record and the working tree, as in the terminal UI); a narrow strip
+//! folds its buttons into a `...`. Each button is a palette command, so the keyboard reaches them all.
 //!
 //! The lock comes with every refresh; the auto-stash record lives in the repository's state file, written
 //! by the daemon, and is read again on every refresh and on its change event.
 
-use gitpoulpi_app::autostash_banner::{self, AutoStashBannerButton};
+use gitpoulpi_app::autostash_banner::{self, AutoStashBannerButton, Situation};
 use gitpoulpi_app::confirm_word::ConfirmWord;
 use gitpoulpi_app::stuck_banner;
 use gitpoulpi_core::domain::IndexLock;
@@ -28,11 +29,21 @@ pub fn load_pending(root: &std::path::Path) -> Option<PendingAutoStash> {
         .and_then(|s| s.pending_auto_stash)
 }
 
+/// The AI is built in and turned on (Resolve with AI is offered only then).
+fn ai_on() -> bool {
+    #[cfg(feature = "ai")]
+    return crate::ai::enabled();
+    #[cfg(not(feature = "ai"))]
+    false
+}
+
 /// One button of a strip.
 struct Button {
     id: &'static str,
     label: String,
     danger: bool,
+    /// When the strip is too narrow: 0 is the last to fold into the `...`.
+    priority: u8,
     op: StuckOp,
 }
 
@@ -55,52 +66,59 @@ impl Workspace {
             .collect()
     }
 
-    /// The banner's situation as the desktop knows it today: conflicts left, else the put-back result
-    /// (the terminal UI also reads the working tree to tell a discarded apply apart).
-    fn pending_situation(
-        pending: &gitpoulpi_session::PendingAutoStash,
-        conflicts: usize,
-    ) -> autostash_banner::Situation {
-        use autostash_banner::Situation;
-        match Situation::of(pending, conflicts, std::iter::once("")) {
-            Situation::Discarded => Situation::Resolved,
-            other => other,
-        }
+    /// What is true now, from the record, the conflicted files and the working tree (the terminal UI's
+    /// `autostash_banner::situation`): a conflicted pop whose files were then discarded or reset says the
+    /// stash is the only copy again. Until the first status arrives a conflicted record stays "conflicted".
+    pub fn auto_stash_situation(
+        &self,
+        pending: &PendingAutoStash,
+        cx: &gpui_kit::App,
+    ) -> Situation {
+        let Some(summary) = self.summary.as_ref() else {
+            let conflicts = self.right.read(cx).conflict_count();
+            return match pending.state {
+                PendingAutoStashState::Conflicted => Situation::Conflicts(conflicts),
+                _ => Situation::of(pending, conflicts, std::iter::empty()),
+            };
+        };
+        let status = &summary.status;
+        let conflicts = status
+            .iter()
+            .filter(|e| gitpoulpi_app::status_rows::entry_is_conflicted(e))
+            .count();
+        let changed: Vec<String> = status
+            .iter()
+            .filter(|f| f.index.is_some() || f.worktree.is_some())
+            .map(|f| f.path.to_string_lossy().replace('\\', "/"))
+            .collect();
+        Situation::of(pending, conflicts, changed.iter().map(String::as_str))
     }
 
     fn pending_buttons(&self, cx: &gpui_kit::App) -> Vec<Button> {
         let Some(pending) = self.pending_stash.as_ref() else {
             return Vec::new();
         };
-        let conflicts = self.right.read(cx).conflict_count();
-        autostash_banner::buttons(Self::pending_situation(pending, conflicts), false)
+        let situation = self.auto_stash_situation(pending, cx);
+        autostash_banner::buttons(situation, ai_on())
             .into_iter()
-            // Keep as a stash and Resolve with AI have no desktop operation yet (the desktop follow-up of
-            // the terminal UI's banner states).
-            .filter(|(b, _)| {
-                !matches!(
-                    b,
-                    AutoStashBannerButton::Keep | AutoStashBannerButton::AiResolve
-                )
-            })
-            // Resolve opens the merge editor: only while the pop left conflicts to resolve.
-            .filter(|(b, _)| *b != AutoStashBannerButton::Resolve || conflicts > 0)
             .map(|(b, label)| {
                 let (id, op) = match b {
                     AutoStashBannerButton::Resolve => ("stash-resolve", StuckOp::ResolveConflicts),
+                    AutoStashBannerButton::AiResolve => {
+                        ("stash-ai-resolve", StuckOp::AutoStashAiResolve)
+                    }
                     AutoStashBannerButton::Pop => ("stash-pop", StuckOp::AutoStashPop),
                     AutoStashBannerButton::Finish => ("stash-finish", StuckOp::AutoStashFinish),
+                    AutoStashBannerButton::Keep => ("stash-keep", StuckOp::AutoStashKeep),
                     AutoStashBannerButton::Show => ("stash-show", StuckOp::AutoStashShow),
                     AutoStashBannerButton::StartOver => ("stash-over", StuckOp::AutoStashStartOver),
                     AutoStashBannerButton::Drop => ("stash-drop", StuckOp::AutoStashDrop),
-                    AutoStashBannerButton::Keep | AutoStashBannerButton::AiResolve => {
-                        unreachable!("filtered out above")
-                    }
                 };
                 Button {
                     id,
                     label: label.to_string(),
                     danger: b.is_danger(),
+                    priority: autostash_banner::priority(b),
                     op,
                 }
             })
@@ -111,14 +129,15 @@ impl Workspace {
     pub(in crate::app) fn stuck_strips(&self, cx: &mut Context<Self>) -> Vec<Strip> {
         let mut out = Vec::new();
         if let Some(pending) = self.pending_stash.as_ref() {
+            let buttons = self.pending_buttons(cx);
             out.push(Strip {
                 id: "stuck-autostash",
+                fold: buttons.iter().map(|b| b.priority).collect(),
                 texts: vec![autostash_banner::banner_text(
                     pending,
-                    Self::pending_situation(pending, self.right.read(cx).conflict_count()),
+                    self.auto_stash_situation(pending, cx),
                 )],
-                buttons: self
-                    .pending_buttons(cx)
+                buttons: buttons
                     .into_iter()
                     .map(|b| StripBtn {
                         id: b.id,
@@ -133,6 +152,7 @@ impl Workspace {
         if let Some(lock) = self.index_lock.as_ref().filter(|l| l.stale) {
             out.push(Strip {
                 id: "stuck-lock",
+                fold: Vec::new(),
                 texts: vec![stuck_banner::lock_text(lock)],
                 buttons: stuck_banner::lock_buttons()
                     .into_iter()
@@ -194,6 +214,10 @@ impl Workspace {
                 if left > 0 {
                     return self.say(msg::autostash::finish_conflicts_left(left), cx);
                 }
+                // Never once the stash's files were discarded or reset: the stash is then the only copy.
+                if self.auto_stash_situation(&pending, cx) == Situation::Discarded {
+                    return self.say(msg::autostash::FINISH_NOTHING_BACK.get(), cx);
+                }
                 self.backend.submit(Action::UnstageAll);
                 self.backend.submit(Action::AutoStashDrop(id, commit));
                 self.say(msg::autostash::FINISHING.get(), cx);
@@ -212,6 +236,37 @@ impl Workspace {
                         self.say(msg::input::autostash_selected(id.0), cx);
                     }
                     None => self.say(msg::input::autostash_gone(id.0), cx),
+                }
+            }
+            // Keep as a stash: asks first when the working tree holds the stash's partial apply (it is taken
+            // out, backed up); otherwise only the record goes and nothing needs a question.
+            StuckOp::AutoStashKeep => {
+                if self.auto_stash_situation(&pending, cx).tree_holds_changes() {
+                    self.ask(
+                        msg::autostash::keep_confirm(id.0),
+                        ConfirmWord::KeepAsStash,
+                        false,
+                        Action::AutoStashKeep { confirmed: true },
+                        window,
+                        cx,
+                    );
+                } else {
+                    let action = Action::AutoStashKeep { confirmed: false };
+                    let said = action.activity_label();
+                    self.backend.submit(action);
+                    self.say(said, cx);
+                }
+            }
+            // Resolve with AI: the merge view on the first conflicted file, and the AI's suggestion for its
+            // first conflict once it is open (the view's own request, privacy pipeline and review).
+            StuckOp::AutoStashAiResolve => {
+                if self.right.read(cx).conflict_count() == 0 {
+                    self.say(msg::autostash::AI_NO_CONFLICTS.get(), cx);
+                } else if !ai_on() {
+                    self.say(msg::merge::MSG_AI_OFF.get(), cx);
+                } else {
+                    self.views.suggest_on_open = true;
+                    self.open_view(super::views::View::Merge(None), window, cx);
                 }
             }
             StuckOp::AutoStashStartOver => self.ask(

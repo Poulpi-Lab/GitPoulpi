@@ -291,6 +291,7 @@ impl Workspace {
             RefOp::Repo(op) => self.run_repo_op(op, selected, window, cx),
             RefOp::DiffMenu(op) => self.run_diff_menu(op, window, cx),
             RefOp::BarButton(id) => self.bar_click(id, window, cx),
+            RefOp::Stuck(op) => self.run_stuck_op(op, window, cx),
             RefOp::FlowRow(flow_cmd) => {
                 window.defer(cx, move |window, cx| {
                     crate::commands::flow_ops::run(

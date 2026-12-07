@@ -20,6 +20,11 @@ pub enum StuckOp {
     AutoStashShow,
     AutoStashDrop,
     AutoStashStartOver,
+    /// Keep the pending auto-stash as an ordinary stash (asks first when the working tree holds its partial
+    /// apply).
+    AutoStashKeep,
+    /// The merge view on the first conflicted file, then the AI's suggestion for its first conflict.
+    AutoStashAiResolve,
     /// A strip's Resolve button: the merge view on the first conflicted file.
     ResolveConflicts,
 }
@@ -121,6 +126,8 @@ pub fn for_palette(command: PaletteCommand) -> Option<GitOp> {
         C::AutoStashShow => GitOp::Stuck(StuckOp::AutoStashShow),
         C::AutoStashDrop => GitOp::Stuck(StuckOp::AutoStashDrop),
         C::AutoStashStartOver => GitOp::Stuck(StuckOp::AutoStashStartOver),
+        C::AutoStashKeep => GitOp::Stuck(StuckOp::AutoStashKeep),
+        C::AutoStashAiResolve => GitOp::Stuck(StuckOp::AutoStashAiResolve),
         C::EditWipMessage => GitOp::EditWipMessage,
         _ => return None,
     })

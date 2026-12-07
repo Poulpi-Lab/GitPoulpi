@@ -1195,3 +1195,66 @@ fn escape_on_the_conflict_too_large_box_says_canceled(cx: &mut TestAppContext) {
     });
     assert!(fake.calls().is_empty(), "nothing is sent");
 }
+
+/// The pending auto-stash strip's "Resolve with AI" (the terminal UI's `AutoStashAiResolve`): the merge view
+/// on the conflicted file, then the AI's suggestion for its first conflict once the file is open, as the
+/// view's own Suggest does.
+#[gpui_kit::test]
+fn resolve_with_ai_on_the_auto_stash_strip_opens_the_merge_view_and_suggests(
+    cx: &mut TestAppContext,
+) {
+    use crate::gesture_common::{centre, click_at, drawn, settle};
+    use gitpoulpi_core::domain::{Oid, OperationKind, StashId};
+    use gitpoulpi_session::{PendingAutoStash, PendingAutoStashState, RepoState};
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&["conflict_resolve"]);
+    let fake = Fake::new("```\nfn two_both() {}\n```");
+    use_client(&fake);
+    let repo = conflicting_merge();
+    // A stash of another file and the record of a conflicted put-back of `app.rs`.
+    repo.git(&["merge", "--abort"]);
+    std::fs::write(repo.root().join("note.txt"), "note\n").unwrap();
+    repo.git(&["stash", "push", "-q", "-u"]);
+    assert!(repo.try_git(&["merge", "side"]).is_none());
+    let commit = Oid::from_hex(repo.git(&["rev-parse", "stash@{0}"]).trim()).unwrap();
+    let path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
+    let mut file = RepoState::load(&path).unwrap_or_default();
+    file.pending_auto_stash = Some(PendingAutoStash {
+        paths: vec!["app.rs".into()],
+        stash_id: StashId(0),
+        stash_commit: Some(commit),
+        reason: OperationKind::Merge,
+        created_at: 0,
+        state: PendingAutoStashState::Conflicted,
+        error: None,
+        after_operation: false,
+    });
+    file.save(&path).unwrap();
+    let (window, ws) = open_log(cx, &repo, 3);
+    wait_until(cx, "the record and the conflict", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.pending_auto_stash().is_some() && ws.right.read(cx).conflict_count() == 1
+        })
+    });
+    {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(1920.0), gpui_kit::px(1200.0)));
+    }
+    settle(cx, window);
+    assert!(drawn(cx, window, "stash-ai-resolve"), "AI on: offered");
+    let p = centre(cx, window, "stash-ai-resolve");
+    click_at(cx, window, p, gpui_kit::Modifiers::default());
+    wait_until(cx, "the merge view", |cx| {
+        ws.read_with(cx, |ws, _| ws.merge_view().is_some() && ws.view_open())
+    });
+    let panel = ws.read_with(cx, |ws, _| ws.merge_view().cloned()).unwrap();
+    wait_until(cx, "the suggestion", |cx| {
+        panel.read_with(cx, |p, _| p.output_text().contains("fn two_both() {}"))
+    });
+    assert_eq!(fake.calls().len(), 1, "one request");
+    assert!(
+        fake.calls()[0].1.contains("two_main"),
+        "the conflict is sent"
+    );
+}

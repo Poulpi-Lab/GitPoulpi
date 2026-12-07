@@ -205,7 +205,7 @@ impl ScriptAiDialog {
         cx.notify();
     }
 
-    fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
         let ks = &ev.keystroke;
         let m = ks.modifiers;
         match ks.key.as_str() {
@@ -319,7 +319,7 @@ impl Render for ScriptAiDialog {
         v_flex()
             .key_context("GpScriptAi")
             .track_focus(&self.focus_handle)
-            .capture_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
+            .capture_key_down(cx.listener(|this, ev, _, cx| this.key(ev, cx)))
             .w_full()
             .fills_frame()
             .p_3()
@@ -414,13 +414,12 @@ pub(super) fn open(seed: Seed, window: &mut Window, cx: &mut App) {
         let subs = vec![cx.subscribe_in(
             &text,
             window,
-            |this: &mut ScriptAiDialog, _, ev: &InputEvent, window, cx| match ev {
-                InputEvent::Change => {
+            |this: &mut ScriptAiDialog, _, ev: &InputEvent, _, cx| {
+                if let InputEvent::Change = ev {
                     this.note = None;
                     this.send_focused = false;
                     cx.notify();
                 }
-                _ => {}
             },
         )];
         ScriptAiDialog {

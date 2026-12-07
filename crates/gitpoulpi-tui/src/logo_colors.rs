@@ -46,3 +46,33 @@ pub(crate) fn sprite_bitmap(way: &Way, px: u32) -> Bitmap {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The colour of sprite cell `(col, row)` in the drawn 128-pixel frame.
+    fn cell(b: &Bitmap, col: u32, row: u32) -> (u8, u8, u8) {
+        let (r, g, bl, a) = b.rgba(col * 8 + 4, row * 8 + 4).unwrap();
+        assert_eq!(a, 255, "cell {col},{row} is drawn");
+        (r, g, bl)
+    }
+
+    #[test]
+    fn the_drawn_tentacle_tips_stand_out_in_every_colourway() {
+        use gitpoulpi_link::logo_colors::tip_stands_out;
+        for way in ways() {
+            let b = bitmap(way, 1.0, false, 0.0, (0, 0));
+            // Sprite row 14 is `OTO.ORO..OSO.OBO`: the body above each tip, the outline beside it.
+            let (body, ink) = (cell(&b, 1, 13), cell(&b, 0, 14));
+            for col in [1, 5, 10, 14] {
+                let tip = cell(&b, col, 14);
+                assert!(
+                    tip_stands_out(tip, body, ink),
+                    "{}: the tip at column {col} ({tip:?}) is lost on {body:?} / {ink:?}",
+                    way.slug
+                );
+            }
+        }
+    }
+}

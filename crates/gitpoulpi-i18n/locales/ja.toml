@@ -11131,8 +11131,6 @@ ai_message_button = "AI メッセージ"
 ai_compose_button = "{$commits}に分割"
 # context: refusal when there is no AI result to copy
 ai_no_result = "コピーする AI の結果がありません"
-# context: button of a drafting request's form that shows exactly what would be sent to the AI
-ai_review_sent_button = "送信内容を確認..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

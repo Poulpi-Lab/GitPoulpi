@@ -45,6 +45,41 @@ fn the_overview_has_the_four_metadata_chips_each_a_picker(cx: &mut gpui_kit::Tes
 }
 
 #[gpui_kit::test]
+fn where_nothing_can_be_edited_the_four_are_plain_muted_text(cx: &mut gpui_kit::TestAppContext) {
+    // The terminal UI draws them as buttons only where the host takes edits; a Gerrit change's are plain
+    // muted text, no frame, and a click opens nothing.
+    let host = Host::gerrit();
+    let gerrit_repo = repo();
+    let gerrit = gitpoulpi_config::Integration::new(
+        "corp",
+        gitpoulpi_config::IntegrationKind::Gerrit,
+        "https://gitlab.example.com",
+    );
+    let (window, ws) = open_review_on_overview_as(cx, &host, &gerrit_repo, gerrit);
+    let skin = g::window_skin(cx);
+    assert!(!view(cx, &ws).read_with(cx, |v, _| v.can_edit_meta()));
+    for i in 0..4 {
+        assert_eq!(
+            g::text_color_of(cx, window, &format!("rv-meta-{i}")),
+            skin.muted
+        );
+        let frame = gitpoulpi_desktop::weight::drawn_color(&format!("rv-meta-{i}-frame"));
+        assert_eq!(frame.map(|c| c.a), Some(0.0), "no frame on {i}");
+    }
+    let at = g::centre(cx, window, "rv-meta-0");
+    g::click_at(cx, window, at, Default::default());
+    assert!(cx.update(|cx| gitpoulpi_desktop::meta::view::current(cx).is_none()));
+    // Where the host takes edits, each is a framed button.
+    let host = Host::new();
+    let repo2 = repo();
+    let (window, _ws) = open_review_on_overview(cx, &host, &repo2);
+    gitpoulpi_desktop::weight::forget();
+    g::settle(cx, window);
+    let frame = gitpoulpi_desktop::weight::drawn_color("rv-meta-0-frame");
+    assert_eq!(frame, Some(skin.border));
+}
+
+#[gpui_kit::test]
 fn the_pending_counter_shows_beside_the_pages_only_while_comments_wait(
     cx: &mut gpui_kit::TestAppContext,
 ) {

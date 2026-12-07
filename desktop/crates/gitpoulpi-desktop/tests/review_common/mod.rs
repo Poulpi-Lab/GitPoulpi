@@ -571,6 +571,16 @@ pub type Opened = (AnyWindowHandle, Entity<Workspace>);
 
 /// Opens the window over `host` and waits until the pull request list shows request 1.
 pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo, host: &Host) -> Opened {
+    open_as(cx, repo, host, profile())
+}
+
+/// [`open`] with the list linked through `integration` (the same id, another provider kind).
+pub fn open_as(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+    host: &Host,
+    integration: gitpoulpi_config::Integration,
+) -> Opened {
     link_both(repo);
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let backend = gitpoulpi_desktop::daemon::Backend::start(repo.root()).unwrap();
@@ -583,7 +593,7 @@ pub fn open(cx: &mut TestAppContext, repo: &FixtureRepo, host: &Host) -> Opened 
             &Overrides::default(),
         )
         .unwrap();
-        testing::install(factory, Arc::new(|| vec![profile()]), cx);
+        testing::install(factory, Arc::new(move || vec![integration.clone()]), cx);
     });
     std::mem::forget(prefs);
     let opened = cx.update(|cx| app::open_main_window(backend, cx).unwrap());
@@ -657,7 +667,17 @@ pub fn open_review(cx: &mut TestAppContext, host: &Host, repo: &FixtureRepo) -> 
 
 /// [`open_review`] left on the page it opens on (the Overview, as the terminal UI's).
 pub fn open_review_on_overview(cx: &mut TestAppContext, host: &Host, repo: &FixtureRepo) -> Opened {
-    let (window, ws) = open(cx, repo, host);
+    open_review_on_overview_as(cx, host, repo, profile())
+}
+
+/// [`open_review_on_overview`] through `integration`.
+pub fn open_review_on_overview_as(
+    cx: &mut TestAppContext,
+    host: &Host,
+    repo: &FixtureRepo,
+    integration: gitpoulpi_config::Integration,
+) -> Opened {
+    let (window, ws) = open_as(cx, repo, host, integration);
     hosting::focus_sections(cx, window, &ws);
     hosting::select_item(cx, &ws, "Add the topic");
     key(cx, window, "enter");

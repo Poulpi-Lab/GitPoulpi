@@ -234,7 +234,7 @@ has buttons for the way forward. Each button is also a palette command.
 | A rebase in progress | **Resolve conflicts...**, **Continue**, **Skip**, **Abort** |
 | **Applying patches (git am)** | **Resolve conflicts**, **Continue**, **Skip**, **Abort** |
 | A leftover `index.lock` blocks every change | **Remove index.lock** (asks first) |
-| An auto-stash was not put back | **Pop now**, **Show stash**, **Start over**, **Drop** (the choices depend on the state) |
+| An auto-stash was not put back | **Apply stash**, **Keep as stash**, **View stash**, **Undo and re-apply**, **Delete stash** (the choices depend on the state) |
 
 See [Resolving merge conflicts](merge-conflicts.md) and
 [Troubleshooting](troubleshooting.md).

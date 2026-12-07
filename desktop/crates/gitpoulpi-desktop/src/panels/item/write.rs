@@ -246,25 +246,28 @@ impl ItemView {
             return;
         };
         use crate::dialogs::{self, Choice, Spec};
+        use msg::item_view as m;
         let me = cx.entity().downgrade();
+        // The terminal UI's question (`item_view::input::ask_delete`): [Keep] [Delete], the focus on Keep
+        // (a stray Enter keeps the comment), Delete drawn as the primary button.
         let spec = Spec {
-            title: msg::item_view::PALETTE_DELETE.get().to_string(),
-            lines: vec![c.body.text.lines().next().unwrap_or("").to_string()],
+            title: m::DELETE_TITLE.get().to_string(),
+            lines: vec![m::DELETE_BODY.get().to_string()],
             choices: vec![
-                Choice::destructive(msg::item_view::PALETTE_DELETE.get().to_string()),
-                Choice::new(msg::dialog::CANCEL.get()),
+                Choice::new(m::DELETE_KEEP.get()),
+                Choice::new(m::DELETE_CONFIRM.get()).lit(),
             ],
-            hint: msg::diff_actions::CONFIRM_HINT.get().to_string(),
-            // A destructive answer is never the default: a stray Enter answers nothing.
-            highlight_first: false,
-            yes_no_keys: true,
+            hint: String::new(),
+            highlight_first: true,
+            yes_no_keys: false,
         };
-        dialogs::open(
+        dialogs::open_buttons(
             window,
             cx,
             spec,
+            0,
             move |ix, cx| {
-                if ix == 0 {
+                if ix == 1 {
                     let _ = me.update(cx, |this, cx| this.confirm_delete(c.id.clone(), cx));
                 }
             },

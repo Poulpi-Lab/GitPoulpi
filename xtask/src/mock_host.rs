@@ -37,6 +37,9 @@
 //! resolved), conversation comments, and accept comments, replies,
 //! resolution and review submissions (see [`review`]).
 //!
+//! Every GitLab project protects `main` and `release-*`
+//! (`/protected_branches`), for the history rewrite's host lookup.
+//!
 //! The library half is for the workspace's tests (`xtask::mock_host::start`,
 //! and [`http::serve`], the tiny HTTP loop `pty_hosting/mock.rs` reuses).
 
@@ -76,6 +79,9 @@ Prints `PORT` on the first line, then serves until killed. Connect profiles:
 
 /// The signed-in user of the GitHub side.
 pub const GITHUB_LOGIN: &str = "mara-quinn";
+/// The branch names every GitLab project protects: one exact name, one wildcard.
+const GITLAB_PROTECTED: &[&str] = &["main", "release-*"];
+
 /// The signed-in user of the GitLab side.
 pub const GITLAB_LOGIN: &str = "mara";
 
@@ -505,6 +511,14 @@ fn route(
         }
         p if p.starts_with("/api/v4/projects/") && p.ends_with("/issues") => {
             (200, meta.decorate_issues(p, gitlab_issues(p, port), query))
+        }
+        // The branches every project protects (the history rewrite's host lookup).
+        p if p.starts_with("/api/v4/projects/") && p.ends_with("/protected_branches") => {
+            let rows = GITLAB_PROTECTED
+                .iter()
+                .map(|n| json!({ "name": n }))
+                .collect();
+            (200, page_of(rows, query))
         }
         "/api/v4/todos" => (200, gitlab_todos(query, port)),
         _ => (404, r#"{"message":"404 Not Found"}"#.into()),
@@ -986,6 +1000,19 @@ mod tests {
         );
         assert_eq!(issues[0]["iid"], 214);
         assert!(mrs[0]["updated_at"].as_str().unwrap().ends_with('Z'));
+    }
+
+    #[test]
+    fn gitlab_serves_the_protected_branches_of_a_project() {
+        let host = start(Options::default()).unwrap();
+        let (status, rows) = get(
+            host.port,
+            "/api/v4/projects/o%2Forbit/protected_branches?per_page=100&page=1",
+            "t",
+        );
+        assert_eq!(status, 200);
+        assert_eq!(rows[0]["name"], "main");
+        assert_eq!(rows[1]["name"], "release-*");
     }
 
     fn send(port: u16, method: &str, target: &str, body: &str) -> (u16, serde_json::Value) {

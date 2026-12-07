@@ -109,6 +109,8 @@ pub struct AboutView {
     lic_scroll: UniformListScrollHandle,
     lic_top: usize,
     focus: FocusHandle,
+    /// The window it was opened in (its keys are its own there, `takes_window_keys`).
+    window: Option<gpui_kit::AnyWindowHandle>,
     _anim: Task<()>,
 }
 
@@ -144,6 +146,7 @@ impl AboutView {
             lic_scroll: UniformListScrollHandle::new(),
             lic_top: 0,
             focus: cx.focus_handle(),
+            window: None,
             _anim: anim,
         }
     }
@@ -396,8 +399,26 @@ impl AboutView {
         }
     }
 
-    fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let ks = &ev.keystroke;
+    /// Whether a key typed in `window` is the About's although the keyboard is not inside it: the About is
+    /// modal there, as the terminal UI's (`about::on_key` sees every key while it is open), so a focus left
+    /// outside it (a click on its body, a refresh behind it) never sends its keys elsewhere or to nobody.
+    pub fn takes_window_keys(&self, window: &Window, cx: &App) -> bool {
+        self.window == Some(window.window_handle()) && !self.focus.contains_focused(window, cx)
+    }
+
+    /// A key of the About (see [`AboutView::takes_window_keys`]): the keyboard comes back to it, then the key
+    /// does what it does inside it.
+    pub fn take_key(
+        &mut self,
+        ks: &gpui_kit::Keystroke,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.focus.focus(window, cx);
+        self.key(ks, window, cx);
+    }
+
+    fn key(&mut self, ks: &gpui_kit::Keystroke, window: &mut Window, cx: &mut Context<Self>) {
         if self.picker.is_some() && crate::paste::is_paste_key(ks) {
             if let Some(text) = crate::paste::clipboard_text(cx) {
                 self.picker_paste(&text, cx);
@@ -811,7 +832,9 @@ impl Render for AboutView {
             .id("about")
             .key_context("GpAbout")
             .track_focus(&self.focus)
-            .on_key_down(cx.listener(|this, ev, window, cx| this.key(ev, window, cx)))
+            .on_key_down(cx.listener(|this, ev: &KeyDownEvent, window, cx| {
+                this.key(&ev.keystroke, window, cx)
+            }))
             // Esc (the kit's Cancel) closes the color list, then goes back to the facts, then closes.
             .on_action(cx.listener(|this, _: &Cancel, window, cx| {
                 if this.picker.take().is_some() {
@@ -943,6 +966,8 @@ fn open_on(mode: Mode, window: &mut Window, cx: &mut App) -> Entity<AboutView> {
         return view;
     }
     let view = cx.new(|cx| AboutView::new(mode, cx));
+    let handle = window.window_handle();
+    view.update(cx, |v, _| v.window = Some(handle));
     cx.set_global(OpenAbout(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();

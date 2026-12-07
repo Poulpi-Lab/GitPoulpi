@@ -341,6 +341,18 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         cx.stop_propagation();
         return;
     }
+    // The About is modal: its keys are its own while it is open, even when the keyboard is not inside it.
+    if let Some(about) = crate::info::current(cx) {
+        let ks = &event.keystroke;
+        let plain = !(ks.modifiers.control || ks.modifiers.alt || ks.modifiers.platform)
+            || crate::paste::is_paste_key(ks);
+        if plain && window.has_active_dialog(cx) && about.read(cx).takes_window_keys(window, cx) {
+            let ks = ks.clone();
+            about.update(cx, |v, cx| v.take_key(&ks, window, cx));
+            cx.stop_propagation();
+            return;
+        }
+    }
     // Ctrl+Plus / Ctrl+Minus / Ctrl+0 zoom the window wherever the focus is (a dialog, the palette,
     // Settings, a text field).
     if let Some(step) = crate::zoom::step_of(&event.keystroke) {

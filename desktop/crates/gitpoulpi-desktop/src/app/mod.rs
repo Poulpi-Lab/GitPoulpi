@@ -23,6 +23,7 @@ pub use actions::{
 pub use chrome::version_label;
 pub use tabs::{Launch, Shell};
 pub use workspace::agent::DiffWant;
+pub use workspace::group_strip;
 pub use workspace::views::View;
 pub use workspace::{
     badge_text, banner_text, banner_texts, BannerButton, SidePane, TabMarks, TabNote, Workspace,
@@ -50,6 +51,9 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     crate::settings::values::refresh(PrefsStore::get(cx));
 
     crate::paste::install(cx);
+    // A rejected token or an unreachable host read by the hosting layer: remembered by its words, so its
+    // Activity entry offers the right remedy (the terminal UI installs the same hook).
+    gitpoulpi_link::hosting_task::install_failure_kind_hook(crate::problem::remember_kind);
     actions::init(cx);
     commands::keys::install(&issues, cx);
     panels::log::init(cx);

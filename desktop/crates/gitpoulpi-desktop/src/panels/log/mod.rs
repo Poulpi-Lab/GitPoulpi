@@ -11,7 +11,7 @@
 
 mod authors;
 pub mod avatar;
-mod cell_text;
+pub(crate) mod cell_text;
 mod chooser;
 mod cols_ops;
 mod columns;

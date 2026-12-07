@@ -395,6 +395,7 @@ impl Workspace {
             self.ask_worktree_retry(offer, cx);
         }
         self.tick_conflict_badge(cx);
+        self.tick_group_strip(cx);
         cx.notify();
     }
 

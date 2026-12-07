@@ -223,3 +223,39 @@ fn ctrl_n_minus_and_plus_move_a_capped_section_by_one_drawn_row(cx: &mut TestApp
     assert_eq!(shown(cx), start);
     assert_eq!(rows_drawn(cx), start);
 }
+
+/// At 960 x 700 the crowded sections share the pane in whole rows, as the terminal UI's: a section given
+/// fewer rows than it holds shows none of the next one's top under its frame.
+#[gpui_kit::test]
+fn a_shortened_section_shows_whole_rows_only(cx: &mut TestAppContext) {
+    let repo = crowded();
+    let (window, _ws) = open(cx, &repo);
+    VisualTestContext::from_window(window, cx).simulate_resize(size(px(960.0), px(700.0)));
+    draw(cx, window);
+    draw(cx, window);
+    let body = bounds(cx, window, "sec-body-0").expect("LOCAL's body");
+    let rows: Vec<Bounds<Pixels>> = (0..12)
+        .filter_map(|ix| {
+            let id: &'static str =
+                Box::leak(format!("ref-row-{}", 1_000_000 + ix).into_boxed_str());
+            bounds(cx, window, id)
+        })
+        .collect();
+    assert!(rows.len() >= 2, "LOCAL draws rows: {}", rows.len());
+    let strip = (body.size.height.as_f32() - 8.0) / 24.0;
+    assert!(
+        (strip - strip.round()).abs() < 0.01,
+        "the body is whole rows and its bottom strip: {body:?}"
+    );
+    assert!(
+        rows.len() < 10,
+        "LOCAL is shortened (it holds more than it shows): {}",
+        rows.len()
+    );
+    for r in &rows {
+        assert!(
+            r.bottom() <= body.bottom() + px(0.5),
+            "a row runs under the section's frame: {r:?} in {body:?}"
+        );
+    }
+}

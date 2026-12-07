@@ -281,10 +281,15 @@ impl Workspace {
             } => self.on_merge_saved(path, stage, result, window, cx),
             MergeReply::Unresolved { path, result } => match result {
                 Ok(()) => self.request_merge_file(path, cx),
-                Err(e) => crate::commands::status::set_error(
-                    cx,
-                    tr::msg_save_failed(path.display(), e.to_string()),
-                ),
+                Err(e) => {
+                    let repo = self.backend.repo_root();
+                    crate::problem::report(
+                        cx,
+                        crate::problem::Source::Save,
+                        &tr::msg_save_failed(path.display(), e.to_string()),
+                        Some(&repo),
+                    )
+                }
             },
         }
     }
@@ -551,7 +556,13 @@ impl Workspace {
             }
             Saved::Stale => self.say(tr::msg_stale(path.display()), cx),
             Saved::Failed(why) => {
-                crate::commands::status::set_error(cx, tr::msg_save_failed(path.display(), why))
+                let repo = self.backend.repo_root();
+                crate::problem::report(
+                    cx,
+                    crate::problem::Source::Save,
+                    &tr::msg_save_failed(path.display(), why),
+                    Some(&repo),
+                )
             }
         }
     }

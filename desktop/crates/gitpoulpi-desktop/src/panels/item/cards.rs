@@ -163,7 +163,7 @@ impl ItemView {
                     .child(
                         TextView::markdown(
                             SharedString::from(format!("item-body-{ix}-{sub}")),
-                            c.body.text.clone(),
+                            crate::util::md_alerts::labelled(&c.body.text).into_owned(),
                         )
                         .selectable(true),
                     ),
@@ -313,7 +313,7 @@ impl ItemView {
                         crate::util::select_text::conversation(div()).child(
                             TextView::markdown(
                                 SharedString::from(format!("item-review-{ix}")),
-                                r.body.text.clone(),
+                                crate::util::md_alerts::labelled(&r.body.text).into_owned(),
                             )
                             .selectable(true),
                         ),

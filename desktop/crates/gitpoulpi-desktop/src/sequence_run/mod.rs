@@ -402,8 +402,11 @@ fn carry_out(
     cx: &mut App,
 ) {
     match effect {
-        // The failure is on the status line (`Say`); the Activity Log entry is the terminal UI's.
-        RunEffect::ShowStrip | RunEffect::ApplyCompose | RunEffect::LogFailure(_) => {}
+        RunEffect::ShowStrip | RunEffect::ApplyCompose => {}
+        // A step that failed: the Activity Log's "Sequence stopped" entry (the terminal UI's).
+        RunEffect::LogFailure(text) => {
+            crate::problem::report(cx, crate::problem::Source::Sequence, &text, None)
+        }
         RunEffect::Say(text) => status::set(cx, text),
         RunEffect::CancelJob => {
             if let Some(ticket) = run.ticket {

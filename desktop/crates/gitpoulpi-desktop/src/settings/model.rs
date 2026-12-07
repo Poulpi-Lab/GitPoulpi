@@ -362,6 +362,19 @@ fn item_of(mut row: Row, store: &PrefsStore, host: &super::host_page::HostFacts)
                     .to_string()
             });
     }
+    // The developer-mode Build row (the shared row only says it is a choice): the terminal UI's two
+    // builds, with the stored one chosen (`preferences/launcher_page.rs`).
+    if shared_key == "ui.launcher_build" {
+        use gitpoulpi_i18n::msg::launcher as t;
+        row.control = Control::Combo {
+            options: vec![
+                (t::BUILD_CURRENT.get().to_string(), "current".to_string()),
+                (t::BUILD_NEWEST.get().to_string(), "newest".to_string()),
+            ],
+            value: store.common().ui.launcher_build.as_str().to_string(),
+            custom: false,
+        };
+    }
     Some(Item {
         row,
         key: Some(key),

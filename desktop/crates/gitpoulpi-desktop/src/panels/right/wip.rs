@@ -455,29 +455,56 @@ impl RightPanel {
         };
         let views = self.row_views(section, rows, &files);
         let title_color = if active { skin.accent } else { skin.muted };
-        let bulk = match section {
-            StatusSection::Unstaged => div()
-                .id("stage-all")
-                .debug_selector(|| "stage-all".to_string())
-                .on_click(cx.listener(|this, _, _, cx| {
+        let more = self.bulk_more.get()[section_slot(section)];
+        let bulk = if more {
+            let list = match section {
+                StatusSection::Unstaged => crate::pane_menu::PaneList::Unstaged,
+                StatusSection::Staged => crate::pane_menu::PaneList::Staged,
+            };
+            let id: &'static str = match section {
+                StatusSection::Unstaged => "stage-all-more",
+                StatusSection::Staged => "unstage-all-more",
+            };
+            div()
+                .id(id)
+                .debug_selector(move || id.to_string())
+                .on_click(cx.listener(move |_, ev: &gpui_kit::ClickEvent, _, cx| {
                     cx.stop_propagation();
-                    this.stage_all(cx)
-                })),
-            StatusSection::Staged => div()
-                .id("unstage-all")
-                .debug_selector(|| "unstage-all".to_string())
-                .on_click(cx.listener(|this, _, _, cx| {
-                    cx.stop_propagation();
-                    this.unstage_all(cx)
-                })),
-        }
-        .px_1()
-        .rounded(zpx(2.0))
-        .text_xs()
-        .text_color(skin.accent)
-        .cursor_pointer()
-        .hover(|d| d.bg(skin.hover))
-        .child(section.bulk_label());
+                    let at = ev.position();
+                    cx.emit(super::RightEvent::StatusBulkMenu { list, at })
+                }))
+                .px_1()
+                .rounded(zpx(2.0))
+                .text_xs()
+                .text_color(skin.accent)
+                .cursor_pointer()
+                .hover(|d| d.bg(skin.hover))
+                .child("\u{22EF}")
+        } else {
+            match section {
+                StatusSection::Unstaged => div()
+                    .id("stage-all")
+                    .debug_selector(|| "stage-all".to_string())
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.stage_all(cx)
+                    })),
+                StatusSection::Staged => div()
+                    .id("unstage-all")
+                    .debug_selector(|| "unstage-all".to_string())
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.unstage_all(cx)
+                    })),
+            }
+            .px_1()
+            .rounded(zpx(2.0))
+            .text_xs()
+            .text_color(skin.accent)
+            .cursor_pointer()
+            .hover(|d| d.bg(skin.hover))
+            .child(section.bulk_label())
+        };
         let accent = skin.accent;
         let box_id: &'static str = match section {
             StatusSection::Unstaged => "wip-box-unstaged",
@@ -674,10 +701,17 @@ impl RightPanel {
         };
         let cell = self.wip_band.clone();
         let me = cx.entity().downgrade();
+        let more_cell = self.bulk_more.clone();
+        let titles = StatusSection::ORDER.map(|s| (self.section_title_text(s), s.bulk_label()));
         let probe = gpui_kit::canvas(
-            move |b, _, cx| {
+            move |b, window, cx| {
                 let h = b.size.height.as_f32();
-                if (cell.get() - h).abs() > 0.5 {
+                let more = titles.clone().map(|(title, bulk)| {
+                    !bulk_fits(b.size.width.as_f32(), &title, bulk, window, cx)
+                });
+                let moved = more != more_cell.get();
+                more_cell.set(more);
+                if (cell.get() - h).abs() > 0.5 || moved {
                     cell.set(h);
                     let me = me.clone();
                     cx.defer(move |cx| {
@@ -807,4 +841,24 @@ fn new_file_row(
                 ),
         )
         .into_any_element()
+}
+
+/// The slot of `section` in `RightPanel::bulk_more`.
+fn section_slot(section: StatusSection) -> usize {
+    match section {
+        StatusSection::Unstaged => 0,
+        StatusSection::Staged => 1,
+    }
+}
+
+/// Whether a box `width` wide holds its bulk button's label beside its `title` (the terminal UI's
+/// `status_bulk_button_layout`, in pixels): the header's paddings and borders, the bold title, the label
+/// and its button padding, and a little air between them.
+fn bulk_fits(width: f32, title: &str, bulk: &str, window: &Window, cx: &gpui_kit::App) -> bool {
+    use crate::panels::log::cell_text::shaped;
+    let rem = window.rem_size();
+    let title_w = shaped(window, cx, title, rem * 0.875, true);
+    let bulk_w = shaped(window, cx, bulk, rem * 0.75, false) + 2.0 * rem.as_f32() * 0.25;
+    let frame = 2.0 * crate::zoom::scale(8.0) + 2.0;
+    width - frame - title_w - crate::zoom::scale(8.0) >= bulk_w
 }

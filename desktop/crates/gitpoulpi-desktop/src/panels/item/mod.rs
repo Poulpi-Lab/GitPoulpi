@@ -154,6 +154,12 @@ pub struct ItemView {
     sending: bool,
     /// Loading the entries before the first one.
     loading_older: bool,
+    /// The saved copy is on show because the host could not be reached: when it was saved (Unix seconds,
+    /// 0 when unknown) and why (empty while the host has not answered yet). The terminal UI's `Offline`.
+    offline: Option<(i64, String)>,
+    /// A line above the timeline: the host asked to slow down, or a refresh failed (the terminal UI's
+    /// `notice`).
+    notice: Option<String>,
     read_rx: Option<mpsc::Receiver<Msg>>,
     write_rx: Option<mpsc::Receiver<Result<(), String>>>,
     scroll: ScrollHandle,
@@ -276,6 +282,8 @@ impl ItemView {
             internal: false,
             sending: false,
             loading_older: false,
+            offline: None,
+            notice: None,
             read_rx: None,
             write_rx: None,
             scroll: ScrollHandle::new(),
@@ -349,10 +357,11 @@ impl ItemView {
             changed = true;
             match m {
                 // The saved copy shows until the host answers (and stays when it cannot).
-                Msg::Cached(page, _) => {
+                Msg::Cached(page, saved_at) => {
                     if self.page.is_none() {
                         self.page = Some(*page);
                         self.phase = Phase::Ready;
+                        self.offline = Some((saved_at, String::new()));
                     }
                 }
                 Msg::Caps(caps) => {
@@ -364,6 +373,8 @@ impl ItemView {
                     // `sel: 0`): no entry is picked for them.
                     self.page = Some(*page);
                     self.phase = Phase::Ready;
+                    self.offline = None;
+                    self.notice = None;
                 }
                 Msg::Older(older) => {
                     self.loading_older = false;
@@ -381,10 +392,15 @@ impl ItemView {
                 Msg::Identity(Err(_)) => {}
                 Msg::Failed(f) => {
                     self.loading_older = false;
-                    if self.page.is_none() {
-                        self.phase = Phase::Failed(f);
-                    } else {
-                        cx.emit(ItemEvent::Say(msg::item_view::load_failed(f.text())));
+                    // As the terminal UI's `Conversation::failed`: with a page on show, an unreachable host
+                    // turns the saved copy's banner on, any other failure is the notice line.
+                    match f {
+                        _ if self.page.is_none() => self.phase = Phase::Failed(f),
+                        worker::Failure::Offline(why) => {
+                            let saved_at = self.offline.as_ref().map_or(0, |o| o.0);
+                            self.offline = Some((saved_at, why));
+                        }
+                        other => self.notice = Some(other.text().to_string()),
                     }
                 }
                 Msg::Done => {
@@ -416,6 +432,24 @@ impl ItemView {
     }
 
     // -- what is shown ----------------------------------------------------------------------------------
+
+    /// The offline banner's words while the saved copy is on show because the host cannot be reached (the
+    /// terminal UI's `paint.rs` banner): "Offline: showing the copy saved 5 min ago (...)".
+    pub fn offline_banner(&self) -> Option<String> {
+        let (saved_at, why) = self.offline.as_ref().filter(|(_, why)| !why.is_empty())?;
+        let why = why.replace(['\n', '\r'], " ");
+        Some(if *saved_at > 0 {
+            let age = conversation_age(gitpoulpi_link::conversation_cache::now() - saved_at);
+            msg::item_view::offline_banner(&age, &why)
+        } else {
+            msg::item_view::offline_banner_unknown(&why)
+        })
+    }
+
+    /// The notice line above the timeline (a refresh failed, the host asked to slow down).
+    pub fn notice(&self) -> Option<&str> {
+        self.notice.as_deref()
+    }
 
     pub fn phase(&self) -> &Phase {
         &self.phase
@@ -554,6 +588,9 @@ impl ItemView {
             ),
             send: if !composer {
                 Some(msg::item_view::WHY_NO_COMMENT.get())
+            } else if self.offline_banner().is_some() {
+                // The host cannot be reached: nothing can be sent (the terminal UI's `WHY_OFFLINE`).
+                Some(msg::item_view::WHY_OFFLINE.get())
             } else if empty {
                 Some(msg::item_view::WHY_EMPTY.get())
             } else {
@@ -722,5 +759,20 @@ impl ItemView {
             }
             None => self.say(msg::item_view::WHY_NO_REPLY.get().to_string(), cx),
         }
+    }
+}
+
+/// `3 min`, `2 h`, `4 days`: how old a saved copy is (the terminal UI's `conversation_ui::age`).
+fn conversation_age(secs: i64) -> String {
+    use gitpoulpi_i18n::msg::item_view as m;
+    let secs = secs.max(0);
+    if secs < 90 {
+        m::AGE_NOW.get().to_string()
+    } else if secs < 90 * 60 {
+        m::age_minutes((secs / 60) as u64)
+    } else if secs < 36 * 3600 {
+        m::age_hours((secs / 3600) as u64)
+    } else {
+        m::age_days((secs / 86_400) as u64)
     }
 }

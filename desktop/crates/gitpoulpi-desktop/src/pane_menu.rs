@@ -9,6 +9,7 @@
 
 use std::path::Path;
 
+use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
 use gitpoulpi_app::palette::vocab::tree_fold::{FoldCtx, TreeFold};
 use gitpoulpi_core::domain::Oid;
 use gitpoulpi_core::textconv::ConvertOp;
@@ -45,6 +46,8 @@ pub enum PaneKind {
     Empty,
     /// Two or more selected rows (Ctrl or Shift click).
     Selection,
+    /// A box's `⋯`, its bulk button folded for want of room: the button's action alone.
+    Bulk,
 }
 
 /// Everything an action of the menu acts on, resolved when the menu opened (the lists move on under an open
@@ -154,7 +157,7 @@ pub fn caption(target: &PaneTarget) -> String {
     match target.kind {
         PaneKind::Folder => cut(&format!("{}/", target.folder.as_deref().unwrap_or(""))),
         PaneKind::File => cut(target.first()),
-        PaneKind::Empty => msg::status_list::WORKING_CHANGES.get().to_string(),
+        PaneKind::Empty | PaneKind::Bulk => msg::status_list::WORKING_CHANGES.get().to_string(),
         PaneKind::Selection => pm::title_files(target.paths.len() as u64),
     }
 }
@@ -306,6 +309,14 @@ pub fn pane_items(input: &PaneMenuInput<'_>) -> Vec<Item> {
             out
         }
         (PaneKind::Selection, list) => selection_items(input, list),
+        // The `⋯` of a box too narrow for its bulk button: the same action (the terminal UI's
+        // `OverflowItem::StatusBulk`).
+        (PaneKind::Bulk, PaneList::Staged) => vec![row(
+            "\u{2212}",
+            StatusSection::Staged.bulk_label(),
+            A::UnstageAll,
+        )],
+        (PaneKind::Bulk, _) => vec![row("+", StatusSection::Unstaged.bulk_label(), A::StageAll)],
         (PaneKind::Empty, _) => {
             let mut out = vec![
                 row("+", sp::EMPTY_CREATE_FILE.get(), A::CreateFile),

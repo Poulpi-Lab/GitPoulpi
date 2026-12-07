@@ -1273,10 +1273,21 @@ impl Render for SettingsView {
 }
 
 /// A group header of the section menu (muted, bold, as the terminal UI draws it).
-fn group_header(text: &str, skin: &Skin, _repo: bool) -> gpui_kit::Div {
+/// A heading of the section menu: one line, cut at the menu's edge as the terminal UI's (a long one, the
+/// German "Repository-spezifische Einstellungen", never wraps onto a second line).
+fn group_header(text: &str, skin: &Skin, repo: bool) -> gpui_kit::Div {
     div()
+        .debug_selector(move || {
+            if repo {
+                "settings-head-repo".into()
+            } else {
+                "settings-head".into()
+            }
+        })
         .px_3()
         .text_sm()
+        .whitespace_nowrap()
+        .overflow_hidden()
         .font_weight(gpui_kit::FontWeight::BOLD)
         .text_color(skin.muted)
         .child(SharedString::from(text.to_string()))

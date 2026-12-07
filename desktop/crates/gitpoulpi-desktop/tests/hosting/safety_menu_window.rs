@@ -1,0 +1,113 @@
+//! The undo-safety panel's row menu, as the terminal UI's (`safety_panel::input`): `.` opens it on the
+//! selected row with the row's actions in the button row's order, Enter runs the highlighted one; a
+//! right-click on another row selects it and opens its menu; Esc closes it and the panel stays.
+
+use crate::activity_common;
+use crate::refs_ops_common;
+
+use activity_common::*;
+use gitpoulpi_desktop::panels::activity::safety_model::Tab;
+use gitpoulpi_i18n::msg::undo_safety as m;
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext, VisualTestContext};
+use refs_ops_common::*;
+
+use gitpoulpi_desktop::panels::activity::safety::SafetyView;
+
+fn key(cx: &mut TestAppContext, window: AnyWindowHandle, k: &'static str) {
+    cx.update_window(window, |_, w, cx| {
+        w.dispatch_keystroke(gpui_kit::Keystroke::parse(k).unwrap(), cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+fn menu_labels(cx: &mut TestAppContext, view: &Entity<SafetyView>) -> Option<Vec<String>> {
+    let menu = view.read_with(cx, |v, _| v.row_menu().cloned())?;
+    Some(menu.read_with(cx, |m, _| m.labels()))
+}
+
+#[gpui_kit::test]
+fn dot_opens_the_reflog_row_menu_and_enter_runs_its_action(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    let view = open_safety(cx, window, "palette.reflog_head", Tab::Reflog);
+    assert_eq!(menu_labels(cx, &view), None);
+    key(cx, window, ".");
+    let labels = menu_labels(cx, &view).expect("`.` opens the row menu");
+    // The terminal UI's menu of a reflog position: its actions, in the buttons' order.
+    assert_eq!(
+        &labels[..5],
+        &[
+            m::BTN_SHOW_IN_LOG.get(),
+            m::BTN_CREATE_BRANCH.get(),
+            m::BTN_CREATE_TAG.get(),
+            m::BTN_APPLY.get(),
+            m::BTN_STASH.get(),
+        ]
+    );
+    assert!(labels.contains(&m::MENU_RESTORE_REF.get().to_string()));
+    // Esc closes the menu, the panel stays.
+    key(cx, window, "escape");
+    assert_eq!(menu_labels(cx, &view), None);
+    assert!(cx
+        .update(|cx| gitpoulpi_desktop::panels::activity::safety::current(cx))
+        .is_some());
+    // Down to Create branch, Enter: its name form opens.
+    key(cx, window, ".");
+    key(cx, window, "down");
+    key(cx, window, "enter");
+    wait_until(cx, "the name form", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some()
+    });
+    assert_eq!(
+        menu_labels(cx, &view),
+        None,
+        "the menu closed with its choice"
+    );
+}
+
+#[gpui_kit::test]
+fn a_right_click_on_a_history_row_selects_it_and_opens_its_menu(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    new_branch(cx, &ws, &repo, "one");
+    new_branch(cx, &ws, &repo, "two");
+    let view = open_safety(cx, window, "global.undo_history", Tab::History);
+    draw_frames(cx, window);
+    // The second action row (the older branch): the line under the newest one, past any day heading.
+    let (first, second) = view.read_with(cx, |v, _| {
+        let rows: Vec<usize> = (0..v.history.lines.len())
+            .filter(|ix| v.history.row_at(*ix).is_some())
+            .collect();
+        (rows[0], rows[1])
+    });
+    assert_eq!(view.read_with(cx, |v, _| v.history.selected), first);
+    let id: &'static str = Box::leak(format!("safety-row-{second}").into_boxed_str());
+    let row = VisualTestContext::from_window(window, cx)
+        .debug_bounds(id)
+        .expect("the row is drawn");
+    let at = row.center();
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+    v.simulate_mouse_down(
+        at,
+        gpui_kit::MouseButton::Right,
+        gpui_kit::Modifiers::default(),
+    );
+    v.simulate_mouse_up(
+        at,
+        gpui_kit::MouseButton::Right,
+        gpui_kit::Modifiers::default(),
+    );
+    cx.run_until_parked();
+    assert_eq!(
+        view.read_with(cx, |v, _| v.history.selected),
+        second,
+        "the right-click selected the row"
+    );
+    let labels = menu_labels(cx, &view).expect("the right-click opens the row menu");
+    assert_eq!(labels[0], m::BTN_UNDO_TO.get());
+    // Not the newest row: no "Restore the ... position" offer, as in the terminal UI.
+    assert!(!labels.contains(&m::MENU_OFFER.get().to_string()));
+}

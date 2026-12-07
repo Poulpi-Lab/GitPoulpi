@@ -613,3 +613,54 @@ fn the_column_edges_rest_as_header_ticks_and_light_down_the_list_only_when_hover
         );
     }
 }
+
+/// `ui.column_resize = "header"`, as the terminal UI's (`column_resize::grab_rect`): the only grab place is
+/// the next column's first header cell (no band down the list, no resting tick), and dragging it sizes the
+/// column as in line mode.
+#[gpui_kit::test]
+fn header_mode_grabs_an_edge_on_the_next_columns_first_header_cell_only(cx: &mut TestAppContext) {
+    let repo = repo();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
+    let path = prefs.path().to_path_buf();
+    std::mem::forget(prefs);
+    std::fs::write(
+        path.join("desktop.toml"),
+        "[ui]\ncolumn_resize = \"header\"\n",
+    )
+    .unwrap();
+    let (window, ws) = open(cx, repo.root(), &path);
+    wait_until(cx, "the Log", |cx| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count()) >= 3
+    });
+    let v = VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(px(1920.0), px(1200.0)));
+    let mut win = Win {
+        window,
+        ws,
+        v,
+        prefs: path,
+        _repo: repo,
+    };
+    redraw(cx, &mut win);
+    let head = bounds(&mut win, "log-head-1");
+    let graph = bounds(&mut win, "log-graph-0");
+    let band = bounds(&mut win, "log-handle-1");
+    assert!(
+        band.bottom() <= head.bottom() + px(1.5),
+        "the header row only: {band:?} vs {head:?}"
+    );
+    assert!(
+        (f32::from(band.left()) - f32::from(graph.right())).abs() < 0.5,
+        "on the next column's first cell: {band:?}, the Graph column ends at {:?}",
+        graph.right()
+    );
+    assert!(
+        win.v.debug_bounds("log-handle-1-tick").is_none(),
+        "no resting tick"
+    );
+    let before = graph_w(cx, &win);
+    let from = band.center();
+    drag(cx, &mut win, from, from + point(px(60.0), px(0.0)));
+    let wider = graph_w(cx, &win);
+    assert!(wider > before + 20.0, "wider: {before} -> {wider}");
+}

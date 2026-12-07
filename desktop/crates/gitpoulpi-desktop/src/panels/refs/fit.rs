@@ -84,7 +84,7 @@ impl super::RefsPanel {
                 let user = self.user_rows(kind);
                 let body = match user {
                     Some(n) => Self::body_px(usize::from(n)),
-                    None => Self::body_px(rows).min(crate::zoom::scale(240.0)),
+                    None => Self::auto_body_px(rows),
                 };
                 wants.push(Want {
                     slot: Slot::Refs(ki),

@@ -228,14 +228,36 @@ fn only_your_own_comment_is_edited_and_deleting_asks_first(cx: &mut TestAppConte
         "edit 10 c3 \"Edited text\""
     );
 
-    // Delete asks, and the cancelling answer deletes nothing.
+    // Delete asks the terminal UI's question: [Keep] [Delete], the focus on Keep, so Enter keeps it.
+    use gitpoulpi_i18n::msg::item_view as m;
     focus_item(cx, window, &ws);
     key(cx, window, "d");
     assert!(dialog_open(cx, window));
-    answer_question(cx, window, 1);
-    assert_eq!(host.saw("delete"), 0);
+    let (title, lines, labels, focused) = cx.update(|cx| {
+        let d = gitpoulpi_desktop::dialogs::current(cx).expect("the question");
+        let d = d.read(cx);
+        let spec = d.spec();
+        (
+            spec.title.clone(),
+            spec.lines.clone(),
+            spec.choices
+                .iter()
+                .map(|c| c.label.clone())
+                .collect::<Vec<_>>(),
+            d.highlighted(),
+        )
+    });
+    assert_eq!(title, m::DELETE_TITLE.get());
+    assert_eq!(lines, vec![m::DELETE_BODY.get().to_string()]);
+    assert_eq!(labels, vec![m::DELETE_KEEP.get(), m::DELETE_CONFIRM.get()]);
+    assert_eq!(focused, Some(0), "Keep is the default");
+    key(cx, window, "enter");
+    assert!(!dialog_open(cx, window));
+    assert_eq!(host.saw("delete"), 0, "Enter kept the comment");
+    // Right moves to Delete, Enter presses it.
     key(cx, window, "d");
-    answer_question(cx, window, 0);
+    key(cx, window, "right");
+    key(cx, window, "enter");
     wait_until(cx, "the delete", |_| host.saw("delete 10 c3") == 1);
 }
 

@@ -163,7 +163,11 @@ impl ReviewView {
                     .child(dim(ai::DRAFT_TEXT_LABEL.get().to_string()))
                     .child(
                         crate::util::select_text::keep_focus(div().pl(zpx(12.0))).child(
-                            TextView::markdown("rv-draft-body", clean(&d.body)).selectable(true),
+                            TextView::markdown(
+                                "rv-draft-body",
+                                crate::util::md_alerts::labelled(&clean(&d.body)).into_owned(),
+                            )
+                            .selectable(true),
                         ),
                     );
             }
@@ -202,7 +206,11 @@ impl ReviewView {
         if !d.summary.trim().is_empty() && d.summary.trim() != d.body.trim() {
             card = card.child(dim(ai::SUMMARY_LABEL.get().to_string())).child(
                 crate::util::select_text::keep_focus(div().pl(zpx(12.0))).child(
-                    TextView::markdown("rv-draft-summary", clean(&d.summary)).selectable(true),
+                    TextView::markdown(
+                        "rv-draft-summary",
+                        crate::util::md_alerts::labelled(&clean(&d.summary)).into_owned(),
+                    )
+                    .selectable(true),
                 ),
             );
         }

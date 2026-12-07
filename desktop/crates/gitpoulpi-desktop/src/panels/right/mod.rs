@@ -125,6 +125,11 @@ pub enum RightEvent {
         list: crate::pane_menu::PaneList,
         at: gpui_kit::Point<gpui_kit::Pixels>,
     },
+    /// A click on a box's `⋯`, the bulk button folded for want of room: its one-row menu.
+    StatusBulkMenu {
+        list: crate::pane_menu::PaneList,
+        at: gpui_kit::Point<gpui_kit::Pixels>,
+    },
 }
 
 enum Mode {
@@ -217,6 +222,9 @@ pub struct RightPanel {
     wip_room: std::rc::Rc<std::cell::Cell<f32>>,
     /// The height the Unstaged / Staged band was last painted in, for its halves (`wip.rs`).
     wip_band: std::rc::Rc<std::cell::Cell<f32>>,
+    /// Whether each box's bulk button (Unstaged, Staged) is folded into its `⋯`: its label did not fit
+    /// beside the box's title when the band was last painted (the terminal UI's `status_bulk_button_layout`).
+    bulk_more: std::rc::Rc<std::cell::Cell<[bool; 2]>>,
     /// The multi-selection of the working tree's View all files list (Ctrl or Shift click).
     all_sel: gitpoulpi_app::file_selection::FileSelection,
     scroll_all: UniformListScrollHandle,
@@ -356,6 +364,7 @@ impl RightPanel {
             all_cursor: None,
             wip_room: Default::default(),
             wip_band: Default::default(),
+            bulk_more: Default::default(),
             all_sel: Default::default(),
             scroll_all: UniformListScrollHandle::new(),
             commit_collapsed: HashSet::new(),

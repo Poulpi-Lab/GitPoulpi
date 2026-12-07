@@ -527,6 +527,14 @@ impl LogPanel {
             || self.columns.hovered_edge == Some(col);
         let name = format!("log-handle-{}", col as usize);
         let tick_selector = format!("{name}-tick");
+        // `ui.column_resize = "header"` (the terminal UI's `column_resize::grab_rect`): the only grab place
+        // is the next column's first header cell, with no resting tick, and it lights as a block.
+        let header_mode = crate::prefs::PrefsStore::get(cx).ui().column_resize
+            == gitpoulpi_config::ColumnResize::Header;
+        if header_mode {
+            return gpui_kit::deferred(header_grip(name, lit, x, skin, cx, col, left_edge))
+                .with_priority(1);
+        }
         let handle = crate::util::splitter::grip(
             name,
             crate::util::splitter::Line::Vertical,
@@ -766,6 +774,61 @@ impl LogPanel {
         .absolute()
         .size_0()
     }
+}
+
+/// The header-mode grab place of the edge at `x`: one cell wide on the next column's first header cell (the
+/// header row only), no resting mark, filled with the accent while hovered or dragged (the terminal UI's
+/// resize-strip block). A press drags the edge, a double press fits the column, as in line mode.
+fn header_grip(
+    name: String,
+    lit: bool,
+    x: f32,
+    skin: &Skin,
+    cx: &mut Context<LogPanel>,
+    col: Col,
+    left_edge: bool,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let cell = crate::zoom::scale(crate::util::splitter::GRIP);
+    div()
+        .id(gpui_kit::ElementId::Name(name.clone().into()))
+        .debug_selector(move || name.clone())
+        .absolute()
+        .top_0()
+        .h(zpx(HEADER_H))
+        .w(px(cell))
+        .left(px(x))
+        .cursor_col_resize()
+        .when(lit, |d| d.bg(skin.accent))
+        .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+            let now = if *over {
+                Some(col)
+            } else {
+                this.columns.hovered_edge.filter(|c| *c != col)
+            };
+            if this.columns.hovered_edge != now {
+                this.columns.hovered_edge = now;
+                cx.notify();
+            }
+        }))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, window, cx| {
+                if ev.click_count >= 2 {
+                    this.fit(col, window, cx);
+                    this.persist_columns(cx);
+                    cx.notify();
+                } else {
+                    let start_w = this.columns.layout().get(col);
+                    this.columns.drag = Some(Drag {
+                        col,
+                        start_x: ev.position.x.as_f32(),
+                        start_w,
+                        left_edge,
+                    });
+                }
+                cx.stop_propagation();
+            }),
+        )
 }
 
 #[cfg(test)]

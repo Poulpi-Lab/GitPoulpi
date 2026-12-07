@@ -466,8 +466,11 @@ impl ItemView {
             } else {
                 crate::util::select_text::conversation(div())
                     .child(
-                        TextView::markdown("item-description", h.body.text.clone())
-                            .selectable(true),
+                        TextView::markdown(
+                            "item-description",
+                            crate::util::md_alerts::labelled(&h.body.text).into_owned(),
+                        )
+                        .selectable(true),
                     )
                     .into_any_element()
             })
@@ -657,7 +660,13 @@ impl ItemView {
                     .into_any_element()
             } else {
                 crate::util::select_text::keep_focus(div())
-                    .child(TextView::markdown("item-preview", text.clone()).selectable(true))
+                    .child(
+                        TextView::markdown(
+                            "item-preview",
+                            crate::util::md_alerts::labelled(&text).into_owned(),
+                        )
+                        .selectable(true),
+                    )
                     .into_any_element()
             };
             div()
@@ -755,6 +764,30 @@ impl ItemView {
                     .size_full();
                 if !self.embedded {
                     col = col.children(self.header(skin));
+                }
+                // The banners above the timeline, as the terminal UI's: the saved copy is on show (the
+                // warning colour), then the notice of a failed refresh (the danger colour).
+                if let Some(text) = self.offline_banner() {
+                    col = col.child(
+                        div()
+                            .debug_selector(|| "item-offline".into())
+                            .px(zpx(8.0))
+                            .pt(zpx(4.0))
+                            .text_sm()
+                            .text_color(skin.warning)
+                            .child(SharedString::from(text)),
+                    );
+                }
+                if let Some(text) = self.notice() {
+                    col = col.child(
+                        div()
+                            .debug_selector(|| "item-notice".into())
+                            .px(zpx(8.0))
+                            .pt(zpx(4.0))
+                            .text_sm()
+                            .text_color(skin.danger)
+                            .child(SharedString::from(text.replace(['\n', '\r'], " "))),
+                    );
                 }
                 let opening = page.header.clone();
                 // "Load older" comes first, above the opening post, as in the terminal UI; its count is

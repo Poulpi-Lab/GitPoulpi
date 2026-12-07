@@ -15,9 +15,7 @@ use review_common::*;
 /// Falsified: with the framed buttons back, the frame check fails. (The frames around the body and the
 /// timeline, also gone, are not in the headless scene's border quads, so they are not checked here.)
 #[gpui_kit::test]
-fn the_review_buttons_are_filled_cells(
-    cx: &mut gpui_kit::TestAppContext,
-) {
+fn the_review_buttons_are_filled_cells(cx: &mut gpui_kit::TestAppContext) {
     let host = Host::new();
     let repo = repo();
     let (window, _ws) = open_review_on_overview(cx, &host, &repo);

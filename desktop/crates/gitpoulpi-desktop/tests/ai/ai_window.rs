@@ -370,7 +370,8 @@ fn what_is_sent_buttons_are_filled_cells_and_send_has_a_purple_sparkle(cx: &mut 
     let cancel_fills: Vec<_> = crate::gesture_common::fills(cx, window)
         .into_iter()
         .filter(|p| {
-            crate::gesture_common::within(&p.bounds, &b) && p.bounds.size.width >= b.size.width * 0.9
+            crate::gesture_common::within(&p.bounds, &b)
+                && p.bounds.size.width >= b.size.width * 0.9
         })
         .collect();
     let grey = cancel_fills.iter().find(|p| p.color == skin.button);

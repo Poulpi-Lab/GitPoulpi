@@ -160,11 +160,17 @@ fn a_clicked_row_is_lit_only_while_the_list_or_its_diff_has_the_keyboard(cx: &mu
     };
     away(cx);
     settle(cx, window);
-    assert!(lit(cx, &b), "the clicked row is lit while its diff has the keyboard");
+    assert!(
+        lit(cx, &b),
+        "the clicked row is lit while its diff has the keyboard"
+    );
     let p = centre(cx, window, "composer-summary");
     click_at(cx, window, p, NONE);
     settle(cx, window);
-    assert!(!lit(cx, &b), "the keyboard in the summary: the row is plain");
+    assert!(
+        !lit(cx, &b),
+        "the keyboard in the summary: the row is plain"
+    );
     // Rows gathered with Ctrl keep the fill.
     let a = row(cx, &ws, u, "a.txt");
     let n = row(cx, &ws, u, "n.txt");

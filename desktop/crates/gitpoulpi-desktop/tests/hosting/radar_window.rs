@@ -1450,11 +1450,7 @@ fn header_mode_grabs_a_radar_boundary_on_the_next_title_cell_only(cx: &mut TestA
     let view = open_radar(cx, &f);
     let w = f.w.window;
     cx.update(|cx| {
-        gitpoulpi_desktop::prefs::PrefsStore::set_setting(
-            cx,
-            "desktop.ui.column_resize",
-            "header",
-        )
+        gitpoulpi_desktop::prefs::PrefsStore::set_setting(cx, "desktop.ui.column_resize", "header")
     })
     .unwrap();
     resize(cx, &f, 1920.0, 1200.0);
@@ -1468,10 +1464,7 @@ fn header_mode_grabs_a_radar_boundary_on_the_next_title_cell_only(cx: &mut TestA
         grab.bottom() <= titles.bottom() + px(1.0),
         "the titles' row only: {grab:?} vs {titles:?}"
     );
-    assert!(
-        !g::drawn(cx, w, "radar-divider-0-line"),
-        "no resting mark"
-    );
+    assert!(!g::drawn(cx, w, "radar-divider-0-line"), "no resting mark");
     // On the cell after the gap: the repository column ends one cell before it.
     let auto = view.read_with(cx, |v, _| v.model.width_of(Col::Repo));
     let at = grab.center();

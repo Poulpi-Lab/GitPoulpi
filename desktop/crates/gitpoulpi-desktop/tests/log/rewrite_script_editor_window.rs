@@ -101,7 +101,8 @@ fn a_button_that_cannot_act_is_flat_on_the_disabled_fill(cx: &mut TestAppContext
     let colors: Vec<_> = crate::gesture_common::fills(cx, window)
         .into_iter()
         .filter(|p| {
-            crate::gesture_common::within(&p.bounds, &b) && p.bounds.size.width >= b.size.width * 0.9
+            crate::gesture_common::within(&p.bounds, &b)
+                && p.bounds.size.width >= b.size.width * 0.9
         })
         .map(|p| p.color)
         .collect();

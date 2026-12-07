@@ -1109,23 +1109,31 @@ impl RewriteView {
                     )
                     .when(ai_offered, |d| {
                         d.child(
-                            super::render::button_or_off(skin, "rewrite-script-ai", "", false, !ai_busy)
-                                .debug_selector(|| "rewrite-script-ai".into())
-                                .flex_none()
-                                .gap_1()
-                                .when(focus == ScriptFocus::Ai && !ai_busy, |d| {
-                                    d.bg(skin.selection)
-                                })
-                                .child(
-                                    div()
-                                        .text_color(if ai_busy { skin.muted } else { skin.ai })
-                                        .child(crate::agent_view::SPARK),
-                                )
-                                .child(gitpoulpi_i18n::msg::rewrite_ai::BTN_WRITE.get())
-                                .on_click(cx.listener(|this, _, window, cx| {
+                            super::render::button_or_off(
+                                skin,
+                                "rewrite-script-ai",
+                                "",
+                                false,
+                                !ai_busy,
+                            )
+                            .debug_selector(|| "rewrite-script-ai".into())
+                            .flex_none()
+                            .gap_1()
+                            .when(focus == ScriptFocus::Ai && !ai_busy, |d| {
+                                d.bg(skin.selection)
+                            })
+                            .child(
+                                div()
+                                    .text_color(if ai_busy { skin.muted } else { skin.ai })
+                                    .child(crate::agent_view::SPARK),
+                            )
+                            .child(gitpoulpi_i18n::msg::rewrite_ai::BTN_WRITE.get())
+                            .on_click(cx.listener(
+                                |this, _, window, cx| {
                                     this.script_focus(ScriptFocus::Ai, window, cx);
                                     this.open_ai_script(window, cx);
-                                })),
+                                },
+                            )),
                         )
                     }),
             )
@@ -1314,4 +1322,3 @@ fn ai_busy() -> bool {
         false
     }
 }
-

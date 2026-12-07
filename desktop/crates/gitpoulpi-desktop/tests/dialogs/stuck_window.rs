@@ -21,6 +21,7 @@ fn stashed_with_record(repo: &FixtureRepo, state: PendingAutoStashState) {
     let path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
     let mut file = RepoState::load(&path).unwrap_or_default();
     file.pending_auto_stash = Some(PendingAutoStash {
+        paths: Vec::new(),
         stash_id: StashId(0),
         stash_commit: Some(commit),
         reason: OperationKind::Pull,

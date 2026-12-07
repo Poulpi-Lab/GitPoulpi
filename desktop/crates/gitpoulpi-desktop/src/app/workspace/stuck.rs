@@ -55,13 +55,34 @@ impl Workspace {
             .collect()
     }
 
+    /// The banner's situation as the desktop knows it today: conflicts left, else the put-back result
+    /// (the terminal UI also reads the working tree to tell a discarded apply apart).
+    fn pending_situation(
+        pending: &gitpoulpi_session::PendingAutoStash,
+        conflicts: usize,
+    ) -> autostash_banner::Situation {
+        use autostash_banner::Situation;
+        match Situation::of(pending, conflicts, std::iter::once("")) {
+            Situation::Discarded => Situation::Resolved,
+            other => other,
+        }
+    }
+
     fn pending_buttons(&self, cx: &gpui_kit::App) -> Vec<Button> {
         let Some(pending) = self.pending_stash.as_ref() else {
             return Vec::new();
         };
         let conflicts = self.right.read(cx).conflict_count();
-        autostash_banner::buttons(pending)
+        autostash_banner::buttons(Self::pending_situation(pending, conflicts), false)
             .into_iter()
+            // Keep as a stash and Resolve with AI have no desktop operation yet (the desktop follow-up of
+            // the terminal UI's banner states).
+            .filter(|(b, _)| {
+                !matches!(
+                    b,
+                    AutoStashBannerButton::Keep | AutoStashBannerButton::AiResolve
+                )
+            })
             // Resolve opens the merge editor: only while the pop left conflicts to resolve.
             .filter(|(b, _)| *b != AutoStashBannerButton::Resolve || conflicts > 0)
             .map(|(b, label)| {
@@ -72,6 +93,9 @@ impl Workspace {
                     AutoStashBannerButton::Show => ("stash-show", StuckOp::AutoStashShow),
                     AutoStashBannerButton::StartOver => ("stash-over", StuckOp::AutoStashStartOver),
                     AutoStashBannerButton::Drop => ("stash-drop", StuckOp::AutoStashDrop),
+                    AutoStashBannerButton::Keep | AutoStashBannerButton::AiResolve => {
+                        unreachable!("filtered out above")
+                    }
                 };
                 Button {
                     id,
@@ -89,7 +113,10 @@ impl Workspace {
         if let Some(pending) = self.pending_stash.as_ref() {
             out.push(Strip {
                 id: "stuck-autostash",
-                texts: vec![autostash_banner::banner_text(pending)],
+                texts: vec![autostash_banner::banner_text(
+                    pending,
+                    Self::pending_situation(pending, self.right.read(cx).conflict_count()),
+                )],
                 buttons: self
                     .pending_buttons(cx)
                     .into_iter()

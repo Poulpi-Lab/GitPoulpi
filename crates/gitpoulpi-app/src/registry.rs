@@ -319,8 +319,6 @@ mod tests {
                                 | "log.details_scroll_right"
                                 | "log_files.scroll_left"
                                 | "log_files.scroll_right"
-                                | "refs.scroll_left"
-                                | "refs.scroll_right"
                                 | "status.scroll_left"
                                 | "status.scroll_right"
                                 | "nav_prefix.arrange_dialog"
@@ -349,7 +347,8 @@ mod tests {
         assert!(terminal("log_files.scroll_right"));
         assert!(terminal("palette.scroll_commit_message_up"));
         assert!(terminal("folder_picker.choose"));
-        assert!(terminal("refs.scroll_left"));
+        assert!(!terminal("refs.scroll_left") && !terminal("refs.scroll_right"));
+        assert!(terminal("status.scroll_left"));
         assert!(terminal("palette.tab_dir_quit_cd"));
         assert!(terminal("palette.safety_reset_dialog"));
         assert!(!terminal("log.scroll_left"));

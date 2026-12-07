@@ -97,8 +97,11 @@ impl Workspace {
                 }
                 _ => say(self, msg::input::SELECT_LOCAL_BRANCH_REBASE.get(), cx),
             },
+            // The menu's Rename puts the box over the row (`RenameSpot::Refs`), the palette's over
+            // whichever spot is on screen (`RenameSpot::Auto`).
             RefOp::Rename => match selected {
-                Some(RefTarget::Local(n)) => self.start_rename(n, snap, window, cx),
+                Some(RefTarget::Local(n)) if from_menu => self.start_rename_in_refs(n, window, cx),
+                Some(RefTarget::Local(n)) => self.start_rename_anywhere(n, window, cx),
                 _ => say(self, msg::input::SELECT_BRANCH_REFS.get(), cx),
             },
             RefOp::SetUpstream => {

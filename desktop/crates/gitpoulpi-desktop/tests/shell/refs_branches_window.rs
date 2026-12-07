@@ -173,25 +173,129 @@ fn a_tag_checks_out_detached(cx: &mut TestAppContext) {
     wait_until(cx, "on main again", |_| head(&repo) == "main");
 }
 
+/// Replaces what the focused field holds with `text` and presses Enter.
+fn retype(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, text: &str) {
+    draw_frames(cx, window);
+    press(cx, window, "ctrl-a");
+    cx.simulate_input(window, text);
+    draw_frames(cx, window);
+    press(cx, window, "enter");
+    draw_frames(cx, window);
+}
+
+fn refs_rename_open(
+    cx: &mut TestAppContext,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+) -> bool {
+    ws.read_with(cx, |ws, cx| ws.refs.read(cx).rename_open())
+}
+
+/// A click on the drawn element `sel`.
+fn click_on(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &'static str) {
+    frames(cx, window, 3);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let at = v.debug_bounds(sel).expect("drawn").center();
+    v.simulate_click(at, Default::default());
+    v.run_until_parked();
+}
+
 #[gpui_kit::test]
 fn renaming_validates_the_name_and_undo_restores_it(cx: &mut TestAppContext) {
+    // The palette's rename (the terminal UI's `RenameSpot::Auto`): the box over the branch's LOCAL row,
+    // the name typed; a refused name keeps it open with the reason.
     let repo = repo();
     let (window, ws) = open(cx, &repo);
     select(cx, &ws, local("topic"));
     run(cx, window, "palette.rename_selected_branch");
-    assert!(dialog_open(cx, window));
-    let prefilled = form(cx).read_with(cx, |f, cx| f.values(cx).texts[0].clone());
-    assert_eq!(prefilled, "topic", "the form starts on the current name");
-    type_into(cx, window, 0, "main");
-    submit(cx, window);
-    assert!(form_error(cx).is_some(), "a taken name is refused");
-    type_into(cx, window, 0, "renamed");
-    submit(cx, window);
+    assert!(!dialog_open(cx, window), "no name box");
+    assert!(refs_rename_open(cx, &ws), "the box over the LOCAL row");
+    assert!(!inline_open(cx, &ws), "not in the Log");
+    let typed = ws.read_with(cx, |ws, cx| ws.refs.read(cx).rename_text(cx));
+    assert_eq!(typed.as_deref(), Some("topic"), "it starts on the name");
+    draw_frames(cx, window);
+    let drawn = gpui_kit::VisualTestContext::from_window(window, cx).debug_bounds("refs-rename");
+    assert!(drawn.is_some(), "the box is drawn on the row");
+    retype(cx, window, "main");
+    assert!(refs_rename_open(cx, &ws), "a taken name keeps it open");
+    assert!(
+        ws.read_with(cx, |ws, cx| ws.refs.read(cx).rename_error().is_some()),
+        "and says why"
+    );
+    retype(cx, window, "renamed");
+    assert!(!refs_rename_open(cx, &ws));
     wait_until(cx, "renamed", |_| {
         has_branch(&repo, "renamed") && !has_branch(&repo, "topic")
     });
     undo(cx, window, &ws);
     wait_until(cx, "renamed back", |_| has_branch(&repo, "topic"));
+}
+
+#[gpui_kit::test]
+fn the_refs_menu_renames_over_the_row_and_letters_stay_typing(cx: &mut TestAppContext) {
+    // The menu's Rename row, clicked (the terminal UI's `RenameSpot::Refs`). The rows' letter keys type
+    // into the box; Esc closes it and nothing is renamed.
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    let at = row_point(cx, window, &ws, local("topic"));
+    sim(
+        cx,
+        window,
+        gpui_kit::MouseDownEvent {
+            position: at,
+            modifiers: Default::default(),
+            button: gpui_kit::MouseButton::Right,
+            click_count: 1,
+            first_mouse: false,
+        },
+    );
+    cx.run_until_parked();
+    let menu = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("the menu");
+    let labels = menu.read_with(cx, |m, _| m.labels());
+    let ix = labels
+        .iter()
+        .position(|l| l.contains("Rename"))
+        .unwrap_or_else(|| panic!("no Rename row in {labels:?}"));
+    click_on(
+        cx,
+        window,
+        Box::leak(format!("ref-menu-row-{ix}").into_boxed_str()),
+    );
+    assert!(refs_rename_open(cx, &ws), "the box over the LOCAL row");
+    draw_frames(cx, window);
+    let hint = cx
+        .update_window(window, |_, w, cx| ws.read(cx).mode_hint(w, cx))
+        .unwrap();
+    assert_eq!(
+        hint.as_deref(),
+        Some("(Enter: confirm, Esc: cancel)"),
+        "the footer names its keys"
+    );
+    cx.simulate_input(window, "jkhl");
+    draw_frames(cx, window);
+    let typed = ws.read_with(cx, |ws, cx| ws.refs.read(cx).rename_text(cx));
+    assert_eq!(typed.as_deref(), Some("topicjkhl"), "the letters are typed");
+    press(cx, window, "escape");
+    assert!(!refs_rename_open(cx, &ws));
+    assert!(has_branch(&repo, "topic"));
+}
+
+#[gpui_kit::test]
+fn with_local_folded_the_palette_rename_takes_the_pill_then_the_name_box(cx: &mut TestAppContext) {
+    // `RenameSpot::Auto`: LOCAL folded (a click on its header), the pill on screen takes the box; with
+    // the Ref column hidden too, the name box.
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    select(cx, &ws, local("topic"));
+    click_on(cx, window, "sec-head-0");
+    run(cx, window, "palette.rename_selected_branch");
+    assert!(!refs_rename_open(cx, &ws));
+    assert!(inline_open(cx, &ws), "the pill's box in the Log");
+    press(cx, window, "escape");
+    run(cx, window, "palette.toggle_column_ref");
+    run(cx, window, "palette.rename_selected_branch");
+    assert!(dialog_open(cx, window), "the name box");
 }
 
 #[gpui_kit::test]

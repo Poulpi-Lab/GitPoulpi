@@ -17,6 +17,7 @@ pub(crate) mod fit;
 mod model;
 mod navigation;
 mod ops;
+mod rename;
 mod rows;
 mod section_menu;
 mod size;
@@ -86,6 +87,7 @@ const FILTER_CONTEXT: &str = "GpRefsFilter > Input";
 /// the shared keymap resolves their keys and `commands::run` runs them, the same way for the toolbar,
 /// the menus and the palette.
 pub fn init(cx: &mut App) {
+    rename::init(cx);
     cx.bind_keys([
         KeyBinding::new("up", RowUp, Some(CONTEXT)),
         KeyBinding::new("k", RowUp, Some(CONTEXT)),
@@ -150,6 +152,8 @@ pub enum RefsEvent {
     /// A single click on a ref or stash row: revealed in the Log when `ui.reveal_on_ref_click` is on and
     /// the Log is the central view.
     Clicked(Oid),
+    /// Enter in the rename box over a LOCAL row: the window checks `new` and renames `old`.
+    Rename { old: String, new: String },
     /// The hidden or soloed refs changed; the Log re-reads its walk.
     VisibilityChanged {
         hidden: HashSet<String>,
@@ -218,6 +222,8 @@ pub struct RefsPanel {
     query: String,
     /// The PULL REQUESTS and ISSUES sections, drawn below the ref sections.
     hosting: Entity<super::hosting::HostingSections>,
+    /// A branch renamed in place over its LOCAL row (`rename.rs`).
+    rename: Option<rename::Rename>,
     focus: FocusHandle,
     _task: Option<Task<()>>,
     _subs: Vec<Subscription>,
@@ -254,6 +260,9 @@ struct Palette {
     accent: Hsla,
     selection: Hsla,
     hover: Hsla,
+    input_bg: Hsla,
+    border_focused: Hsla,
+    bg: Hsla,
     section: [Hsla; 6],
 }
 
@@ -322,6 +331,7 @@ impl RefsPanel {
             filter,
             query: String::new(),
             hosting,
+            rename: None,
             focus: cx.focus_handle(),
             _task: None,
             _subs: subs,
@@ -521,6 +531,9 @@ impl Render for RefsPanel {
             warning: skin.warning,
             success: skin.success,
             danger: skin.danger,
+            input_bg: skin.input_bg,
+            border_focused: skin.border_focused,
+            bg: skin.bg,
             accent: skin.accent,
             selection: skin.selection,
             hover: skin.hover,
@@ -707,7 +720,9 @@ impl Render for RefsPanel {
                     .min_h_0()
                     .flex()
                     .flex_col()
-                    .key_context(CONTEXT)
+                    // While a branch is renamed in place its field has the keyboard: the rows' letter keys
+                    // (`j`, `k`, `h`, `l`, Space) stay typing.
+                    .when(self.rename.is_none(), |d| d.key_context(CONTEXT))
                     .track_focus(&self.focus)
                     .on_action(cx.listener(|this, _: &RowUp, _, cx| this.move_selection(-1, cx)))
                     .on_action(cx.listener(|this, _: &RowDown, _, cx| this.move_selection(1, cx)))

@@ -359,6 +359,9 @@ impl Workspace {
                         window,
                         cx,
                     ),
+                    RefsEvent::Rename { old, new } => {
+                        this.rename_in_refs(old.clone(), new.clone(), window, cx)
+                    }
                     RefsEvent::VisibilityChanged { hidden, solo } => {
                         let (hidden, solo) = (hidden.clone(), solo.clone());
                         this.log

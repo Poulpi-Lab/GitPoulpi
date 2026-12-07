@@ -132,6 +132,21 @@ impl LogPanel {
         true
     }
 
+    /// Whether the row of `at` is in the Log's view now (loaded and not scrolled away): the palette's
+    /// rename takes the pill only when it is on screen, it never scrolls to it (`frame.rs`).
+    pub fn commit_on_screen(&self, at: Oid) -> bool {
+        let Some(row) = self.row_of(at) else {
+            return false;
+        };
+        let state = self.scroll.0.borrow();
+        let (bounds, offset) = (state.base_handle.bounds(), state.base_handle.offset());
+        let ch = crate::graph::ch();
+        let first = (-offset.y.as_f32() / ch).max(0.0);
+        let shown = bounds.size.height.as_f32() / ch;
+        let row = row as f32;
+        row >= first.floor() && row + 1.0 <= first + shown + 0.5
+    }
+
     /// The inline box is open.
     pub fn inline_name_open(&self) -> bool {
         self.inline_name.is_some()

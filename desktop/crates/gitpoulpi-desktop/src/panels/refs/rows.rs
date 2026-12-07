@@ -137,6 +137,78 @@ impl RefsPanel {
         let me_row = me.clone();
         let (sec_idx, row_idx) = (section.clone(), ix);
         let target = ops::target_of(section, row);
+        // The rename box over this branch's row: from the label to the row's end (`sidebar.rs`).
+        let renaming = view.rename.as_ref().and_then(|(name, input, error)| {
+            matches!(&target, Some(crate::ref_target::RefTarget::Local(n)) if n == name)
+                .then(|| (input.clone(), error.clone()))
+        });
+        let rename_box = renaming.clone().map(|(input, error)| {
+            use gpui_kit::component::input::Input;
+            use gpui_kit::component::Sizable as _;
+            let (me_ok, me_esc) = (me.clone(), me.clone());
+            let refused = error.is_some();
+            // The refusal on the row below, painted over it (the terminal UI writes it there).
+            let refusal = error.map(|why| {
+                gpui_kit::deferred(
+                    div()
+                        .debug_selector(|| "refs-rename-error".into())
+                        .absolute()
+                        .top(px(super::row_h()))
+                        .left_0()
+                        .right_0()
+                        .h(px(super::row_h()))
+                        .px(zpx(4.0))
+                        .flex()
+                        .items_center()
+                        .bg(pal.bg)
+                        .text_sm()
+                        .text_color(pal.danger)
+                        .whitespace_nowrap()
+                        .overflow_hidden()
+                        .child(why),
+                )
+                .with_priority(1)
+            });
+            h_flex()
+                .id(("refs-rename", salt + ix))
+                .debug_selector(|| "refs-rename".into())
+                .key_context(super::rename::CONTEXT)
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .items_center()
+                .on_action(move |_: &super::rename::RenameConfirm, _, cx| {
+                    let _ = me_ok.update(cx, |this, cx| this.confirm_rename(cx));
+                })
+                .on_action(move |_: &super::rename::RenameCancel, window, cx| {
+                    let _ = me_esc.update(cx, |this, cx| this.end_rename(window, cx));
+                })
+                // A click in the box is the field's, not the row's.
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .on_click(|_, _, cx| cx.stop_propagation())
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .h(zpx(20.0))
+                        .flex()
+                        .items_center()
+                        .bg(pal.input_bg)
+                        .border_1()
+                        .border_color(if refused {
+                            pal.danger
+                        } else {
+                            pal.border_focused
+                        })
+                        .child(
+                            Input::new(&input)
+                                .xsmall()
+                                .appearance(false)
+                                .bordered(false),
+                        ),
+                )
+                .children(refusal)
+        });
         let draggable = matches!(
             target,
             Some(
@@ -281,7 +353,8 @@ impl RefsPanel {
                     .text_color(if remote_root { color } else { pal.folder }),
                 )
             })
-            .child(
+            .when_some(rename_box, |d, b| d.child(b))
+            .when(renaming.is_none(), |d| d.child(
                 div()
                     .debug_selector(move || format!("ref-label-{}", salt + ix))
                     // Never cut with "...": the section scrolls sideways to it, as the terminal UI's.
@@ -303,7 +376,7 @@ impl RefsPanel {
                     } else {
                         model::shown_label(row)
                     })),
-            )
+            ))
             .when(
                 remote_root
                     && matches!(&row.kind, RowKind::Folder { path, .. } if view.leftovers.contains(path)),
@@ -317,7 +390,7 @@ impl RefsPanel {
                     )
                 },
             )
-            .when_some(badge, |d, (text, color, tip, command)| {
+            .when_some(badge.filter(|_| renaming.is_none()), |d, (text, color, tip, command)| {
                 let me = me.clone();
                 let kind = section.kind;
                 d.child(
@@ -354,7 +427,7 @@ impl RefsPanel {
                 )
             })
             // The marker sits right after the tag's name, as in the terminal UI.
-            .child(div().flex_1())
+            .when(renaming.is_none(), |d| d.child(div().flex_1()))
             .when_some(tip, |d, tip| {
                 d.tooltip(move |window, cx| {
                     crate::panels::log::tips::note(&tip);
@@ -467,6 +540,7 @@ impl RefsPanel {
                 .filter(|(k, _)| *k == kind)
                 .map(|(_, key)| key.clone()),
             focused: self.pane_focused,
+            rename: self.rename_cell().filter(|_| kind == Kind::Local),
         };
         let me = cx.entity().downgrade();
         let salt = (ki + 1) * 1_000_000;
@@ -689,6 +763,12 @@ pub(super) struct RowView {
     pub(super) cursor: Option<String>,
     /// The pane has the keyboard: the selected row is drawn bold, as the terminal UI's active section.
     pub(super) focused: bool,
+    /// The branch renamed in place (LOCAL only): its name, its field and the refusal (`rename.rs`).
+    pub(super) rename: Option<(
+        String,
+        Entity<gpui_kit::component::input::InputState>,
+        Option<String>,
+    )>,
 }
 
 #[cfg(test)]

@@ -1305,11 +1305,19 @@ id = "palette.arrange"
 status = "done"
 
 [[action]]
+id = "palette.auto_stash_ai_resolve"
+status = "done"
+
+[[action]]
 id = "palette.auto_stash_drop"
 status = "done"
 
 [[action]]
 id = "palette.auto_stash_finish"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_keep"
 status = "done"
 
 [[action]]

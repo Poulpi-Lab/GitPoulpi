@@ -100,6 +100,8 @@ pub enum RefOp {
     DiffMenu(crate::panels::diff::menu::MenuOp),
     /// A row of the view bar's `...` menu: the hidden button's own click (`view_bar.rs`).
     BarButton(&'static str),
+    /// A row of a stuck-state strip's `...` menu: the folded button's own command (`stuck.rs`).
+    Stuck(super::git_ops::StuckOp),
     /// A row of a toolbar arrow's menu shown from the `...` menu: the `i`th of the rows last offered.
     TransferRow(u8),
     /// A row of the toolbar's `Flow` dropdown: its Flow command.

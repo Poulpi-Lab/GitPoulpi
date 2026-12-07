@@ -56,6 +56,9 @@ pub struct Views {
     /// The diff an agent asked for and how its opening stands (`agent.rs`).
     pub(super) agent_diff: Option<super::agent::DiffWish>,
     pub(super) subs: Vec<Subscription>,
+    /// The auto-stash strip's Resolve with AI: the next file the merge view opens asks the AI for its
+    /// first conflict (the terminal UI's `merge_flow.suggest_on_open`).
+    pub(super) suggest_on_open: bool,
 }
 
 impl Workspace {
@@ -168,6 +171,7 @@ impl Workspace {
 
     /// Closes the open view and goes back to what it replaced.
     pub fn close_view(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.views.suggest_on_open = false;
         if let Some(panel) = self.views.merge.take() {
             let model = panel.read(cx).model();
             self.views.cache.forget(model);
@@ -388,6 +392,10 @@ impl Workspace {
         crate::commands::status::clear(cx);
         let focus = panel.read(cx).focus_handle(cx);
         focus.focus(window, cx);
+        if std::mem::take(&mut self.views.suggest_on_open) {
+            #[cfg(feature = "ai")]
+            self.run_ai_op(crate::commands::ai_ops::AiOp::MergeSuggest, window, cx);
+        }
         cx.notify();
     }
 

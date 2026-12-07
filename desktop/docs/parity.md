@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**979 rows: 963 done, 16 terminal only, 0 to do.**
+**981 rows: 965 done, 16 terminal only, 0 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 369 | 6 | 0 |
-| palette command | 590 | 589 | 1 | 0 |
+| palette command | 592 | 591 | 1 | 0 |
 | family | 14 | 5 | 9 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -605,12 +605,14 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.am_skip` | palette | git am: Skip This Patch |  | done |
 | `palette.am_abort` | palette | git am: Abort |  | done |
 | `palette.index_lock_remove` | palette | Repository: Remove Stale index.lock |  | done |
-| `palette.auto_stash_pop` | palette | Banner: Pop Pending Auto-Stash |  | done |
-| `palette.auto_stash_finish` | palette | Banner: Keep the Result of the Pending Auto-stash |  | done |
-| `palette.auto_stash_show` | palette | Banner: Show Pending Auto-Stash |  | done |
+| `palette.auto_stash_pop` | palette | Banner: Apply Pending Auto-Stash |  | done |
+| `palette.auto_stash_finish` | palette | Banner: Keep Changes and Delete Pending Auto-Stash |  | done |
+| `palette.auto_stash_keep` | palette | Banner: Keep Pending Auto-Stash as a Stash |  | done |
+| `palette.auto_stash_ai_resolve` | palette | Banner: Resolve Pending Auto-Stash Conflicts with AI... |  | done |
+| `palette.auto_stash_show` | palette | Banner: View Pending Auto-Stash |  | done |
 | `palette.conflicts_show` | palette | Conflicts: Show Predicted Conflicts |  | done |
-| `palette.auto_stash_drop` | palette | Banner: Drop Pending Auto-Stash... |  | done |
-| `palette.auto_stash_start_over` | palette | Banner: Start Over... |  | done |
+| `palette.auto_stash_drop` | palette | Banner: Delete Pending Auto-Stash... |  | done |
+| `palette.auto_stash_start_over` | palette | Banner: Undo and Re-Apply Pending Auto-Stash... |  | done |
 | `palette.reset_to_selected_commit_soft` | palette | Git: Reset Branch to Selected Commit (soft - keep index and working tree) |  | done |
 | `palette.reset_to_selected_commit_hard` | palette | Git: Reset Branch to Selected Commit (hard - discard everything)... |  | done |
 | `palette.resolve_conflict_with_ours` | palette | Git: Resolve Conflict Using Ours (this branch) |  | done |

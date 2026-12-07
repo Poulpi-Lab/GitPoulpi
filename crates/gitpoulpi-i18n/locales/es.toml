@@ -9079,7 +9079,6 @@ host_server_gc = { git = "Host autoalojado o desconocido: en el repositorio bare
 button_open = "Purgar el historial antiguo..."
 screen_title = "Purgar el historial antiguo"
 checking = "Comprobando qué retiene aún el historial antiguo..."
-check_failed = "La comprobación falló: {why}"
 # context: button; runs the check of the purge again
 button_check = "Comprobar de nuevo"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

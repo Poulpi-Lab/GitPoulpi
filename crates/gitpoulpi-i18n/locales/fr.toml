@@ -9098,7 +9098,6 @@ host_server_gc = "Hébergeur auto-géré ou inconnu : dans le dépôt nu sur le
 button_open = "Purger l'ancien historique..."
 screen_title = "Purger l'ancien historique"
 checking = "Vérification de ce qui retient encore l'ancien historique..."
-check_failed = "La vérification a échoué : {why}"
 # context: button; runs the check of the purge again
 button_check = "Revérifier"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

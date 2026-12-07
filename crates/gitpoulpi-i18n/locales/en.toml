@@ -11329,7 +11329,6 @@ host_server_gc = "Self-hosted or unknown host: in the bare repository on the ser
 button_open = "Purge old history..."
 screen_title = "Purge old history"
 checking = "Checking what still holds the old history..."
-check_failed = "The check failed: {why}"
 # context: button; runs the check of the purge again
 button_check = "Check again"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

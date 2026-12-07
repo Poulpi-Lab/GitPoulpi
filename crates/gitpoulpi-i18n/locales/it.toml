@@ -9079,7 +9079,6 @@ host_server_gc = "Host self-hosted o sconosciuto: nel repository bare sul server
 button_open = "Elimina la vecchia cronologia..."
 screen_title = "Elimina la vecchia cronologia"
 checking = "Controllo di cosa trattiene ancora la vecchia cronologia..."
-check_failed = "Controllo non riuscito: {why}"
 # context: button; runs the check of the purge again
 button_check = "Ricontrolla"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

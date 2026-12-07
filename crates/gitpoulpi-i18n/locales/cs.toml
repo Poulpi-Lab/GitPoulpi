@@ -9076,7 +9076,6 @@ host_server_gc = "Vlastní hosting nebo neznámý hostitel: v bare repozitáři 
 button_open = "Vymazat starou historii..."
 screen_title = "Vymazání staré historie"
 checking = "Zjišťování, co ještě drží starou historii..."
-check_failed = "Kontrola selhala: {why}"
 # context: button; runs the check of the purge again
 button_check = "Zkontrolovat znovu"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

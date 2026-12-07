@@ -40,8 +40,7 @@ impl RefsPanel {
             return n;
         }
         let rows = self.section(kind).map_or(1, |s| s.rows.len());
-        (((Self::body_px(rows).min(crate::zoom::scale(240.0)) - crate::zoom::scale(8.0)) / row_h())
-            .round() as u16)
+        (((Self::auto_body_px(rows) - crate::zoom::scale(8.0)) / row_h()).round() as u16)
             .clamp(MIN_ROWS, MAX_ROWS)
     }
 
@@ -154,6 +153,14 @@ impl RefsPanel {
     /// The pixels of a section's body for `rows` rows.
     pub(super) fn body_px(rows: usize) -> f32 {
         rows.max(1) as f32 * row_h() + crate::zoom::scale(8.0)
+    }
+
+    /// The pixels of an automatic section's body: its rows up to a limit of about 240 pixels, in whole rows
+    /// (a cap between two rows left the top of the next one under the frame once the pane shortened it).
+    pub(super) fn auto_body_px(rows: usize) -> f32 {
+        let cap =
+            ((crate::zoom::scale(240.0) - crate::zoom::scale(8.0)) / row_h()).floor() as usize;
+        Self::body_px(rows.min(cap.max(1)))
     }
 
     /// Grows (`delta > 0`) or shrinks the active section by `delta` rows. Returns the status line.

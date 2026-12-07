@@ -432,7 +432,7 @@ impl RefsPanel {
         let user = self.user_rows(kind);
         let body_h = match user {
             Some(n) => Self::body_px(usize::from(n)),
-            None => Self::body_px(rows).min(crate::zoom::scale(240.0)),
+            None => Self::auto_body_px(rows),
         };
         // What the pane's height leaves it (`fit.rs`): the sections share the pane as the terminal UI's.
         let body_h = self
@@ -490,6 +490,10 @@ impl RefsPanel {
             },
         )
         .size_full()
+        // The body is its rows plus a strip at the bottom (`body_px`): a section given fewer rows than it
+        // holds shows whole rows over that strip, never the top of the next one (the terminal UI keeps
+        // whole rows in every section).
+        .pb(px(crate::zoom::scale(8.0)))
         .with_width_from_item(widest)
         .with_horizontal_sizing_behavior(gpui_kit::ListHorizontalSizingBehavior::Unconstrained)
         .track_scroll(&scroll);

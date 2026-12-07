@@ -187,6 +187,49 @@ pub fn commits(
     rx
 }
 
+/// What a whole-file read brings: where (`at`, `path`) and the lines, or why there are none.
+pub type WholeText = (String, String, Result<Vec<String>, String>);
+
+/// One file's text at `at` (the request's head or a commit), for the whole-file layout: the host's
+/// `file_content`, as the terminal UI's API source reads it (`review_source::blob`, `blob_lines`).
+pub fn file_text(
+    factory: Arc<dyn ClientFactory>,
+    target: ReviewTarget,
+    at: String,
+    path: String,
+) -> mpsc::Receiver<WholeText> {
+    use gitpoulpi_core::domain::{BlobContent, MAX_TEXT_BLOB_BYTES};
+    use gitpoulpi_i18n::msg;
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let result = runtime().and_then(|rt| {
+            let raw = rt
+                .block_on(async {
+                    let client = factory
+                        .client(&target.integration, &target.all)
+                        .map_err(|e| error_text(&e))?;
+                    client
+                        .file_content(&target.project, &path, Some(&at))
+                        .await
+                        .map_err(|e| error_text(&e))
+                })?
+                .ok_or_else(|| msg::review_view::API_FILE_MISSING.get().to_string())?;
+            let size = raw.len() as u64;
+            if size > MAX_TEXT_BLOB_BYTES {
+                return Err(msg::diff_content::too_large(size));
+            }
+            match BlobContent::from_bytes(&raw) {
+                BlobContent::Text { lines, .. } => Ok(lines),
+                BlobContent::Binary => Err(msg::diff_content::BINARY.get().to_string()),
+                BlobContent::LfsPointer(_) => Err(msg::diff_content::LFS_OBJECT.get().to_string()),
+                BlobContent::TooLarge => Err(msg::diff_content::too_large(size)),
+            }
+        });
+        let _ = tx.send_notify((at, path, result));
+    });
+    rx
+}
+
 /// What one commit of the request changed (against its first parent), with the commit's id.
 pub fn commit_diff(
     factory: Arc<dyn ClientFactory>,

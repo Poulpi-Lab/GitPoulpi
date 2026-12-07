@@ -472,6 +472,21 @@ impl HostingClient for Client {
             commit("2222222bbbb", "1111111aaaa", "second step"),
         ])
     }
+    /// `src/lib.rs` as the request leaves it: the patch's four lines, then four more the patch does not
+    /// show (the whole-file layout reads them).
+    async fn file_content(
+        &self,
+        _: &str,
+        path: &str,
+        rev: Option<&str>,
+    ) -> gitpoulpi_hosting::Result<Option<Vec<u8>>> {
+        self.note(format!("file {path} {}", rev.unwrap_or("")));
+        Ok((path == "src/lib.rs").then(|| {
+            "fn a() {}\nfn b() { 1 }\nfn c() {}\nfn d() {}\nfn e() {}\nfn f() {}\nfn g() {}\nfn h() {}\n"
+                .as_bytes()
+                .to_vec()
+        }))
+    }
     async fn commit_diff(&self, _: &str, sha: &str) -> gitpoulpi_hosting::Result<Vec<ApiFileDiff>> {
         self.note(format!("commit_diff {sha}"));
         let (path, patch) = if sha.starts_with("1111111") {

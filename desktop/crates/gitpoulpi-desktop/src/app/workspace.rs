@@ -528,6 +528,8 @@ impl Workspace {
                         let request = request.clone();
                         this.backend.with_link(|l| l.request_file_insight(request));
                     }
+                    // The window's own diff pane reads through the link, never through its owner.
+                    DiffPaneEvent::WantWhole { .. } => {}
                 },
             ),
             cx.subscribe(&panes, |this, _, _: &ResizablePanelEvent, cx| {

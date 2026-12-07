@@ -126,8 +126,11 @@ impl ReviewView {
             if self.commits.shown.as_deref() != Some("compare") {
                 self.commits.shown = Some("compare".to_string());
                 let files = self.files.clone();
-                self.commit_diff
-                    .update(cx, |d, cx| d.show(files, 0, DiffSource::Commit, cx));
+                let at = self.loaded.as_ref().map(|l| l.host.detail.head_sha.clone());
+                self.commit_diff.update(cx, |d, cx| {
+                    d.read_whole_from_owner(at, cx);
+                    d.show(files, 0, DiffSource::Commit, cx)
+                });
             }
             return;
         }
@@ -144,10 +147,13 @@ impl ReviewView {
             return;
         }
         if let Some(files) = self.commits.diffs.get(&sha).cloned() {
-            self.commits.shown = Some(sha);
+            self.commits.shown = Some(sha.clone());
             self.commits.diff_err = None;
-            self.commit_diff
-                .update(cx, |d, cx| d.show(files, 0, DiffSource::Commit, cx));
+            // The whole-file layout reads the commit's files at the commit.
+            self.commit_diff.update(cx, |d, cx| {
+                d.read_whole_from_owner(Some(sha), cx);
+                d.show(files, 0, DiffSource::Commit, cx)
+            });
             return;
         }
         if self.commits.diff_rx.is_none() {
@@ -157,6 +163,36 @@ impl ReviewView {
                 self.target.clone(),
                 sha,
             ));
+        }
+    }
+
+    // ---- the whole-file layout -------------------------------------------------------------------------
+
+    /// A pane asked for `path`'s text at `at` (the Hunks toggle off): read through the host, as the terminal
+    /// UI's review without a clone does (`whole.rs`).
+    pub(super) fn read_whole(&mut self, commits: bool, at: String, path: String) {
+        let rx = worker::file_text(self.factory.clone(), self.target.clone(), at, path);
+        self.wholes.push((commits, rx));
+    }
+
+    /// Hands each text that came to the pane that asked for it.
+    pub(super) fn drain_wholes(&mut self, cx: &mut Context<Self>) {
+        let mut came = Vec::new();
+        self.wholes.retain(|(commits, rx)| match rx.try_recv() {
+            Ok(text) => {
+                came.push((*commits, text));
+                false
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => true,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => false,
+        });
+        for (commits, (at, path, lines)) in came {
+            let pane = if commits {
+                self.commit_diff.clone()
+            } else {
+                self.diff.clone()
+            };
+            pane.update(cx, |d, cx| d.give_whole(&at, &path, lines, cx));
         }
     }
 

@@ -109,6 +109,12 @@ pub enum DiffPaneEvent {
     /// A read the pane needs (the file's whole text, or its two sides for another encoding): the window
     /// sends it to the link and hands the answer back to [`DiffPane::offer`].
     Read(gitpoulpi_link::FileInsightRequest),
+    /// The whole-file layout needs `path`'s new side at `at`, and the owner reads the files
+    /// ([`DiffPane::read_whole_from_owner`]): it answers through [`DiffPane::give_whole`].
+    WantWhole {
+        at: String,
+        path: String,
+    },
 }
 
 /// Height of one text row.
@@ -213,6 +219,11 @@ pub struct DiffPane {
     full_key: Option<gitpoulpi_link::FileInsightRequest>,
     full_lines: Option<Arc<Vec<String>>>,
     full_diff: Option<FileDiff>,
+    /// The whole-file layout's new sides when the owner reads them (`source.rs`): where they are read,
+    /// what came (or why it did not), what was asked.
+    owner_at: Option<String>,
+    owner_held: std::collections::HashMap<(String, String), Result<Arc<Vec<String>>, String>>,
+    owner_asked: std::collections::HashSet<(String, String)>,
     /// Where the minimap was painted, and whether the button is down on it (`minimap.rs`).
     minimap_at: minimap::Placed,
     minimap_cache: Rc<minimap::Cache>,
@@ -281,6 +292,9 @@ impl DiffPane {
             full_key: None,
             full_lines: None,
             full_diff: None,
+            owner_at: None,
+            owner_held: Default::default(),
+            owner_asked: Default::default(),
             minimap_at: Rc::default(),
             minimap_cache: Rc::default(),
             outer_bounds: Rc::default(),

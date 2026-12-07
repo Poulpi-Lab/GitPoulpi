@@ -297,6 +297,45 @@ fn a_narrow_diff_bar_puts_buttons_behind_the_more_button(cx: &mut gpui_kit::Test
     );
 }
 
+/// The bar's Hunks button off shows the whole file with the hunks in place, as the terminal UI's review
+/// without a clone does (`whole.rs`): the new side is read from the host at the request's head, and the
+/// lines past the hunk appear. Falsified: with the review not handing the pane its reads, the pane keeps the
+/// hunk alone (red).
+#[gpui_kit::test]
+fn the_hunks_button_off_shows_the_whole_file_read_from_the_host(cx: &mut gpui_kit::TestAppContext) {
+    use gitpoulpi_hosting::DiffSide;
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open_review(cx, &host, &repo);
+    g::settle(cx, window);
+    let v = view(cx, &ws);
+    let shows = |cx: &mut gpui_kit::TestAppContext, line| {
+        v.read_with(cx, |v, cx| {
+            v.diff().read(cx).shows_line(DiffSide::New, line)
+        })
+    };
+    if !v.read_with(cx, |v, cx| v.diff().read(cx).hunks_only()) {
+        let at = g::centre(cx, window, "rv-bar-hunks");
+        g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+        g::settle(cx, window);
+    }
+    assert!(shows(cx, 4), "the hunk's last line");
+    assert!(!shows(cx, 7), "hunks only: line 7 is not in the patch");
+    let at = g::centre(cx, window, "rv-bar-hunks");
+    g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    wait_until(cx, "the whole file", |cx| {
+        cx.run_until_parked();
+        g::settle(cx, window);
+        shows(cx, 7)
+    });
+    assert!(shows(cx, 8), "to the end of the file");
+    assert!(
+        host.calls().iter().any(|c| c == "file src/lib.rs abc123"),
+        "read at the request's head: {:?}",
+        host.calls()
+    );
+}
+
 /// In the Overview a code thread's place is a link, as the terminal UI's: a click opens the Files page on
 /// that thread (with the way back), and the thread says "unresolved" on its own.
 ///

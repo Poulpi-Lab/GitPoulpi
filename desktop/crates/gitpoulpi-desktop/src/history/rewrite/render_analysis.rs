@@ -152,11 +152,7 @@ impl RewriteView {
             .map(|p| (p.done, p.total))
             .unwrap_or((0, 0));
         const CELLS: u64 = 14;
-        let filled = if total == 0 {
-            0
-        } else {
-            done.min(total) * CELLS / total
-        };
+        let filled = (done.min(total) * CELLS).checked_div(total).unwrap_or(0);
         let bar: String = (0..CELLS)
             .map(|i| if i < filled { '\u{2593}' } else { '\u{2591}' })
             .collect();
@@ -326,7 +322,6 @@ impl RewriteView {
                     |this, cx| this.start_analysis(cx),
                 )),
         );
-        if self.analysing() {}
         if let Some(r) = &st.result {
             let a = &r.analysis;
             body = body

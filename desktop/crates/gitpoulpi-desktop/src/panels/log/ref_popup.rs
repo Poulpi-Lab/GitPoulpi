@@ -299,7 +299,10 @@ impl LogPanel {
                     vec![pill.full.clone()],
                     // A popup row names its ref exactly: a drop on it needs no picking.
                     false,
-                    (std::slice::from_ref(&super::ref_menu::target_of(&pill)), skin.accent),
+                    (
+                        std::slice::from_ref(&super::ref_menu::target_of(&pill)),
+                        skin.accent,
+                    ),
                     div()
                         .rounded(px(4.0))
                         .border_1()

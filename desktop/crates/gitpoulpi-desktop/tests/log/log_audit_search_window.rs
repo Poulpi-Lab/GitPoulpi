@@ -114,10 +114,20 @@ fn the_find_bar_floats_over_the_top_of_the_log_and_takes_no_row(cx: &mut TestApp
     let head = bounds(&mut win, "log-head-0");
     let row = bounds(&mut win, "log-row-0");
     press_key(cx, &mut win, "f");
-    let open = win.ws.read_with(cx, |ws, cx| ws.log.read(cx).search_is_open());
+    let open = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).search_is_open());
     assert!(open, "`f` opens the find bar");
-    assert_eq!(bounds(&mut win, "log-head-0"), head, "the header stays where it was");
-    assert_eq!(bounds(&mut win, "log-row-0"), row, "the rows stay where they were");
+    assert_eq!(
+        bounds(&mut win, "log-head-0"),
+        head,
+        "the header stays where it was"
+    );
+    assert_eq!(
+        bounds(&mut win, "log-row-0"),
+        row,
+        "the rows stay where they were"
+    );
     let bar = bounds(&mut win, "log-search-bar");
     let log = bounds(&mut win, "log-head-5");
     assert!(
@@ -130,6 +140,8 @@ fn the_find_bar_floats_over_the_top_of_the_log_and_takes_no_row(cx: &mut TestApp
     );
     let close = bounds(&mut win, "log-search-close").center();
     click_at(cx, &mut win, close, NO_MODS);
-    let open = win.ws.read_with(cx, |ws, cx| ws.log.read(cx).search_is_open());
+    let open = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).search_is_open());
     assert!(!open, "the bar's own cross took the click");
 }

@@ -218,14 +218,16 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
                             msg::toolbar::SETTINGS_TIP.get(),
                             Action::GlobalSettings,
                         )))
-                        .child(title_button("gear", AssetIcon::Settings, hover, text).on_click(
-                            |_, window, cx| {
-                                window.dispatch_action(
-                                    Box::new(RunCommand("global.settings".into())),
-                                    cx,
-                                )
-                            },
-                        )),
+                        .child(
+                            title_button("gear", AssetIcon::Settings, hover, text).on_click(
+                                |_, window, cx| {
+                                    window.dispatch_action(
+                                        Box::new(RunCommand("global.settings".into())),
+                                        cx,
+                                    )
+                                },
+                            ),
+                        ),
                 ),
         )
 }

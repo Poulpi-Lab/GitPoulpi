@@ -71,7 +71,10 @@ fn a_carried_branch_lights_the_refs_that_can_take_it_and_the_one_under_the_point
         format!("ref-row-{}", (ki + 1) * 1_000_000 + ix)
     };
     // At rest nothing is lit.
-    assert!(lit(&mut win, "log-pill-0").is_none(), "nothing carried, nothing lit");
+    assert!(
+        lit(&mut win, "log-pill-0").is_none(),
+        "nothing carried, nothing lit"
+    );
 
     // `side` (row 1) picked up and carried right, the button still down.
     let from = bounds(&mut win, "log-pill-1").center();
@@ -91,8 +94,14 @@ fn a_carried_branch_lights_the_refs_that_can_take_it_and_the_one_under_the_point
         lit(&mut win, &refs_main).is_some(),
         "main's Refs row can take it: lit"
     );
-    assert!(lit(&mut win, "log-pill-1").is_none(), "the pill carried stays dark");
-    assert!(lit(&mut win, "log-pill-2").is_none(), "a branch is never dropped on a tag: dark");
+    assert!(
+        lit(&mut win, "log-pill-1").is_none(),
+        "the pill carried stays dark"
+    );
+    assert!(
+        lit(&mut win, "log-pill-2").is_none(),
+        "a branch is never dropped on a tag: dark"
+    );
     assert!(
         !strong_over(cx, &win, main_lit, accent),
         "away from the pointer: the soft frame only"

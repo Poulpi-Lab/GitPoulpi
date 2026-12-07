@@ -41,9 +41,8 @@ pub(crate) fn takes(source: &RefTarget, takers: &[RefTarget]) -> bool {
     };
     let name = source.name();
     takers.iter().any(|t| {
-        t.kind().is_some_and(|tk| {
-            gitpoulpi_link::ref_drop::drop_is_valid(&name, sk, &t.name(), tk)
-        })
+        t.kind()
+            .is_some_and(|tk| gitpoulpi_link::ref_drop::drop_is_valid(&name, sk, &t.name(), tk))
     })
 }
 

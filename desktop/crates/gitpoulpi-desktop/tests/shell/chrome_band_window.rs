@@ -123,7 +123,10 @@ fn the_status_pane_chevron_sits_on_the_first_title_row_and_covers_none_of_it(
         "left of the row's first button, not over it: chevron {chevron:?}, button {discard:?}"
     );
     let pane = bounds(cx, w.window, "pane-right");
-    assert!(chevron.left() >= pane.left(), "inside the pane: {chevron:?} {pane:?}");
+    assert!(
+        chevron.left() >= pane.left(),
+        "inside the pane: {chevron:?} {pane:?}"
+    );
 }
 
 /// The pointer over a tab is the pointing hand (a click shows the tab), never the open hand; the closed hand
@@ -143,8 +146,10 @@ fn a_tab_and_the_title_buttons_show_the_pointing_hand_and_a_carried_tab_the_clos
     resize(cx, w.window, 1600.0, 900.0);
     let window = w.window;
     let probe = |cx: &mut TestAppContext| {
-        cx.update_window(window, |_, win, cx| (grab::pointing(win, cx), grab::shown(win, cx)))
-            .unwrap()
+        cx.update_window(window, |_, win, cx| {
+            (grab::pointing(win, cx), grab::shown(win, cx))
+        })
+        .unwrap()
     };
     let hover = |cx: &mut TestAppContext, at: gpui_kit::Point<gpui_kit::Pixels>| {
         let mut v = VisualTestContext::from_window(window, cx);
@@ -155,7 +160,11 @@ fn a_tab_and_the_title_buttons_show_the_pointing_hand_and_a_carried_tab_the_clos
     for sel in ["tab-0", "global-search", "gear"] {
         let at = bounds(cx, window, sel).center();
         hover(cx, at);
-        assert_eq!(probe(cx), (true, None), "{sel}: the pointing hand, no open hand");
+        assert_eq!(
+            probe(cx),
+            (true, None),
+            "{sel}: the pointing hand, no open hand"
+        );
     }
     // Carried toward the other tab, the button still down: the closed hand.
     let from = bounds(cx, window, "tab-0").center();
@@ -169,7 +178,10 @@ fn a_tab_and_the_title_buttons_show_the_pointing_hand_and_a_carried_tab_the_clos
         v.run_until_parked();
     }
     settle(cx, window);
-    assert!(cx.update(|cx| cx.has_active_drag()), "the tab is really carried");
+    assert!(
+        cx.update(|cx| cx.has_active_drag()),
+        "the tab is really carried"
+    );
     assert_eq!(probe(cx).1, Some(grab::HELD), "carried: the closed hand");
     let mut v = VisualTestContext::from_window(window, cx);
     v.simulate_mouse_up(to, gpui_kit::MouseButton::Left, Modifiers::default());

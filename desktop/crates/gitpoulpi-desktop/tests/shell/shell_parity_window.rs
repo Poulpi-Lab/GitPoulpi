@@ -280,8 +280,10 @@ fn the_tab_bar_keeps_its_ellipsis_at_the_far_right_and_the_arrows_only_when_the_
 
 /// The window's width now.
 fn window_width(cx: &mut TestAppContext, w: &Win) -> f32 {
-    cx.update_window(w.window, |_, window, _| window.viewport_size().width.as_f32())
-        .unwrap()
+    cx.update_window(w.window, |_, window, _| {
+        window.viewport_size().width.as_f32()
+    })
+    .unwrap()
 }
 
 // -- H1: the Home -------------------------------------------------------------------------------------

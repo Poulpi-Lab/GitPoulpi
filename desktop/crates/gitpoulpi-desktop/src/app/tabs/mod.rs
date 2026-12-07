@@ -870,7 +870,6 @@ impl Render for Shell {
         // `ui.pr_terminology = auto` follows the shown repository's host; a tab with no repository (Home,
         // Radar, Workspaces, Notes) has none, so it says "pull request" as the terminal UI does there.
         if !matches!(self.active, Which::Repo(_)) && crate::terminology::set_host(false) {
-            crate::hints::refresh(cx);
             window.refresh();
         }
         let (content, menu_bar, path) = match self.active {

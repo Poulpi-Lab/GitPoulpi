@@ -1275,8 +1275,6 @@ impl Render for Workspace {
             .and_then(|s| s.kind)
             .is_some_and(|k| k.family() == gitpoulpi_config::ApiFamily::Gitlab);
         if crate::terminology::set_host(gitlab) {
-            // The fields' hints say the term too ("Search merge requests").
-            crate::hints::refresh(cx);
             window.refresh();
         }
         if !self.show_left

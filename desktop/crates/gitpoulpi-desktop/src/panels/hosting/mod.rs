@@ -381,6 +381,22 @@ impl HostingSections {
         cx.notify();
     }
 
+    /// The search fields' hints say the window's term ("Search merge requests" once a GitLab project is
+    /// linked), as the terminal UI reads it each time it draws. Set from this panel's own render, so only
+    /// this window's fields change: a refresh of every field from the window's render would make two
+    /// windows on different hosts redraw each other without end.
+    pub(super) fn sync_hints(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        for list in [HostingList::Pulls, HostingList::Issues] {
+            let Some(input) = self.searches.get(&key(list)).cloned() else {
+                continue;
+            };
+            let want = placeholder(list);
+            if input.read(cx).presentation().placeholder() != want {
+                input.update(cx, |i, cx| i.set_placeholder(want, window, cx));
+            }
+        }
+    }
+
     /// The hint the search field of `list` shows while it is empty (tests).
     pub fn search_hint(&self, list: HostingList, cx: &gpui_kit::App) -> String {
         self.searches

@@ -588,6 +588,7 @@ impl HostingSections {
 
 impl Render for HostingSections {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_hints(window, cx);
         let skin = cx.global::<Skin>().clone();
         let focused = self.focus.contains_focused(window, cx);
         let mut col = v_flex()

@@ -400,7 +400,7 @@ impl ItemView {
     fn opening(&self, h: &ItemHeader, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
         let head = super::cards::entry_head(
             "item-opening-author".into(),
-            "",
+            false,
             clean(&h.author.display),
             format!(
                 "  {}  {}",
@@ -812,7 +812,12 @@ impl ItemView {
                 col = col.child(self.opening(&opening, skin, cx));
                 let shown: Vec<TimelineEntry> = self.shown().into_iter().cloned().collect();
                 for (ix, entry) in shown.iter().enumerate() {
-                    col = col.child(self.entry(ix, entry, skin, cx));
+                    let el = self.entry(ix, entry, skin, cx);
+                    col = col.child(if self.is_unread_at(ix) {
+                        super::cards::unread_bar(ix, el, skin)
+                    } else {
+                        el
+                    });
                 }
                 col.into_any_element()
             }

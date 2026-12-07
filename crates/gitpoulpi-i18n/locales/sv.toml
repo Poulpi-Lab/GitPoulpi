@@ -82,6 +82,7 @@ lfs_tip = { git = "Git LFS: stora filer {$fetch} / checka ut / {$pull} / {$push}
 [settings]
 language = "Språk"
 language_env_override = "GITPOULPI_LANG är satt här och går före detta val."
+language_cli_override = "--lang angavs på kommandoraden och går före detta val tills du väljer ett språk här."
 language_help = "Gränssnittets språk. Auto följer systemet. Gäller direkt. GITPOULPI_LANG åsidosätter det."
 language_auto = "Auto ({name})"
 language_soon = "{name} (snart)"

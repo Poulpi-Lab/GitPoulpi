@@ -80,6 +80,7 @@ lfs_tip = "Git LFS: grote bestanden {$fetch} / uitchecken / {$pull} / {$push}, o
 [settings]
 language = "Taal"
 language_env_override = "GITPOULPI_LANG is hier ingesteld en gaat daarom voor op deze keuze."
+language_cli_override = "--lang is op de opdrachtregel opgegeven en gaat daarom voor op deze keuze tot je hier een taal kiest."
 language_help = "De taal van de interface. Auto volgt je systeem. Geldt meteen. GITPOULPI_LANG overschrijft dit."
 language_auto = "Auto ({name})"
 language_soon = "{name} (binnenkort)"

@@ -346,14 +346,14 @@ Esc: close   c: color   Space: spin   s…
 0 sprite 16 285a01dad06ff90f
 0 sprite 32 185d898b228994d5
 0 sprite 48 36ef28b70033416b
-1 snow 1 false 0 (0, 0) 128x128 34540da99bfaa525
-1 snow 0.6 true 0.3 (-1, 1) 128x128 505cd4543902d555
-1 snow 0.2 false 0.85 (1, -1) 128x128 90005d4b5d06d245
+1 snow 1 false 0 (0, 0) 128x128 afa3bdd06ea1dea5
+1 snow 0.6 true 0.3 (-1, 1) 128x128 050c71bbecda1e85
+1 snow 0.2 false 0.85 (1, -1) 128x128 b788cf21480cceb5
 1 snow 0 false 0.5 (0, 0) 128x128 eb05052ea5b62325
-1 snow 1 true 0.00000011920929 (-1, -1) 128x128 d8790fc0412ec525
-1 sprite 16 1ed9b38901b9f2a2
-1 sprite 32 12f8d057d8b02f95
-1 sprite 48 c5003b065396d4c2
+1 snow 1 true 0.00000011920929 (-1, -1) 128x128 b825a03b2984caa5
+1 sprite 16 d5c89e2a8c0531b0
+1 sprite 32 8f7a894a1fb40fdd
+1 sprite 48 79e898988c7c7fac
 2 orange 1 false 0 (0, 0) 128x128 1998b8fcdb215925
 2 orange 0.6 true 0.3 (-1, 1) 128x128 171a731b5c294845
 2 orange 0.2 false 0.85 (1, -1) 128x128 108bdb8a4485a3e5
@@ -370,14 +370,14 @@ Esc: close   c: color   Space: spin   s…
 3 sprite 16 fbdf5606eff30d84
 3 sprite 32 795344634277ee6d
 3 sprite 48 45d9a9d509c9c174
-4 charcoal 1 false 0 (0, 0) 128x128 9f710845cff64525
-4 charcoal 0.6 true 0.3 (-1, 1) 128x128 1ce83a905faec7c5
-4 charcoal 0.2 false 0.85 (1, -1) 128x128 7f801be0f9a01a95
+4 charcoal 1 false 0 (0, 0) 128x128 a345f8f4ee2f8aa5
+4 charcoal 0.6 true 0.3 (-1, 1) 128x128 50dab3a6625bbd55
+4 charcoal 0.2 false 0.85 (1, -1) 128x128 c0879b7f3e5046a5
 4 charcoal 0 false 0.5 (0, 0) 128x128 eb05052ea5b62325
-4 charcoal 1 true 0.00000011920929 (-1, -1) 128x128 ac9ef026f46e9f25
-4 sprite 16 de6b8a445df3d9ec
-4 sprite 32 2e5c5ceaf8bb60e5
-4 sprite 48 a79821faddab2760
+4 charcoal 1 true 0.00000011920929 (-1, -1) 128x128 05db47e19af534a5
+4 sprite 16 699ae0585587c775
+4 sprite 32 ca7b06a553ceb1bd
+4 sprite 48 7c722ca6dbd770f9
 5 ocean 1 false 0 (0, 0) 128x128 5df3abe74b680625
 5 ocean 0.6 true 0.3 (-1, 1) 128x128 b986168550073c75
 5 ocean 0.2 false 0.85 (1, -1) 128x128 5777d1d73441f095
@@ -394,14 +394,14 @@ Esc: close   c: color   Space: spin   s…
 6 sprite 16 ea8cfbeb236ac651
 6 sprite 32 2a7711f47c63f78d
 6 sprite 48 54fd2dc603e16d65
-7 ivory 1 false 0 (0, 0) 128x128 7bce2aa033adec25
-7 ivory 0.6 true 0.3 (-1, 1) 128x128 b156018cb3d158d5
-7 ivory 0.2 false 0.85 (1, -1) 128x128 6c5bec8f33142bc5
+7 ivory 1 false 0 (0, 0) 128x128 aa6f1867d159e5a5
+7 ivory 0.6 true 0.3 (-1, 1) 128x128 c591a5c8f0bc29c5
+7 ivory 0.2 false 0.85 (1, -1) 128x128 6226aaf193f072d5
 7 ivory 0 false 0.5 (0, 0) 128x128 eb05052ea5b62325
-7 ivory 1 true 0.00000011920929 (-1, -1) 128x128 10f9ebfb7feb9e25
-7 sprite 16 f3362a692aabe310
-7 sprite 32 7b840e38fbb26415
-7 sprite 48 c602db4b37159aec
+7 ivory 1 true 0.00000011920929 (-1, -1) 128x128 edfd25bf848545a5
+7 sprite 16 9e339aef4696c6a0
+7 sprite 32 ebb89d9b820511ed
+7 sprite 48 05a43957f2ecbf1c
 8 candy 1 false 0 (0, 0) 128x128 e6905c9aa1fce6a5
 8 candy 0.6 true 0.3 (-1, 1) 128x128 bbfdeb07907c7095
 8 candy 0.2 false 0.85 (1, -1) 128x128 a7a0e52c85310ae5
@@ -418,14 +418,14 @@ Esc: close   c: color   Space: spin   s…
 9 sprite 16 d8a075f47d184a72
 9 sprite 32 084717a94e8e653d
 9 sprite 48 d5e4ce1be2f7173a
-10 midnight 1 false 0 (0, 0) 128x128 52cea50b29de7325
-10 midnight 0.6 true 0.3 (-1, 1) 128x128 cca607b4c2978d15
-10 midnight 0.2 false 0.85 (1, -1) 128x128 4bcf2223f376cc75
+10 midnight 1 false 0 (0, 0) 128x128 10c927fa579aaca5
+10 midnight 0.6 true 0.3 (-1, 1) 128x128 871381d5318cc385
+10 midnight 0.2 false 0.85 (1, -1) 128x128 82d8097a24b0ef85
 10 midnight 0 false 0.5 (0, 0) 128x128 eb05052ea5b62325
-10 midnight 1 true 0.00000011920929 (-1, -1) 128x128 831c7dd98f297325
-10 sprite 16 c3788b7e39a83d83
-10 sprite 32 52090d0041b47c85
-10 sprite 48 cb8d1f9e9b9541eb
+10 midnight 1 true 0.00000011920929 (-1, -1) 128x128 691cf3f60d5132a5
+10 sprite 16 0f7a00a857fd11ef
+10 sprite 32 53fb1df45f72f0ad
+10 sprite 48 84d34a9c412f4213
 11 green 1 false 0 (0, 0) 128x128 58d50dbb768eeda5
 11 green 0.6 true 0.3 (-1, 1) 128x128 c5237c5435037765
 11 green 0.2 false 0.85 (1, -1) 128x128 ff71e23f9b8f2ce5
@@ -442,14 +442,14 @@ Esc: close   c: color   Space: spin   s…
 12 sprite 16 2cd922bde049e514
 12 sprite 32 d95584ecd280a79d
 12 sprite 48 fabbffebd674ec70
-13 pearl 1 false 0 (0, 0) 128x128 79743bc272994825
-13 pearl 0.6 true 0.3 (-1, 1) 128x128 d849fa7d17cbaee5
-13 pearl 0.2 false 0.85 (1, -1) 128x128 893255bc61dc92b5
+13 pearl 1 false 0 (0, 0) 128x128 883034175ff405a5
+13 pearl 0.6 true 0.3 (-1, 1) 128x128 6a1ac857241cdd05
+13 pearl 0.2 false 0.85 (1, -1) 128x128 a6decabed0f5a6d5
 13 pearl 0 false 0.5 (0, 0) 128x128 eb05052ea5b62325
-13 pearl 1 true 0.00000011920929 (-1, -1) 128x128 137f2568dcddb025
-13 sprite 16 aa22782e6c0407d4
-13 sprite 32 278a9c2f05872ba5
-13 sprite 48 a0d5e8b00d4a98a4
+13 pearl 1 true 0.00000011920929 (-1, -1) 128x128 8a3f05d34b3f73a5
+13 sprite 16 e64a6fcb5877e614
+13 sprite 32 4a355a33ffe1ff0d
+13 sprite 48 bf0cc52ee57a8530
 14 indigo 1 false 0 (0, 0) 128x128 ecc8619bb9999a25
 14 indigo 0.6 true 0.3 (-1, 1) 128x128 a6f1cebb970eed25
 14 indigo 0.2 false 0.85 (1, -1) 128x128 5c49544eab0f4e55

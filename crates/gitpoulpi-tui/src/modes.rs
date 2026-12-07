@@ -281,6 +281,9 @@ pub(crate) enum ConfirmAction {
     /// *Start over* for the pending auto-stash; confirming submits it
     /// with `confirmed`.
     AutoStashStartOver,
+    /// *Keep as a stash* for the pending auto-stash when the working tree
+    /// holds its partial apply; confirming submits it with `confirmed`.
+    AutoStashKeep,
     /// Drop the blocked latest undo entry from the journal.
     UndoForget { expect: Option<u64> },
     /// Move a branch back to the reflog position a blocked undo offered.
@@ -368,6 +371,7 @@ impl ConfirmAction {
             ConfirmAction::UndoSequence { .. } => W::UndoAnyway,
             ConfirmAction::UndoRedo { .. } => W::RedoAnyway,
             ConfirmAction::AutoStashStartOver => W::StartOver,
+            ConfirmAction::AutoStashKeep => W::KeepAsStash,
             ConfirmAction::UndoForget { .. } => W::Forget,
             ConfirmAction::ReflogRestore { .. } => W::Restore,
             ConfirmAction::WriteProfileIdentity { .. } => W::WriteIdentity,

@@ -3404,11 +3404,13 @@ git_interactively_rebase_from_selected_commit = { git = "Git: Rebase interattivo
 rebase_continue = { git = "Rebase: Continua", local = "Ribasamento: Continua" }
 rebase_skip = { git = "Rebase: Salta", local = "Ribasamento: Salta" }
 rebase_abort = { git = "Rebase: Interrompi", local = "Ribasamento: Interrompi" }
-banner_pop_pending_auto_stash = { git = "Banner: Pop dell'auto-stash in sospeso", local = "Banner: Estrai l'auto-accantonamento in sospeso" }
-banner_finish_pending_auto_stash = "Banner: Termina l'auto-{$stash} in sospeso (mantieni il risultato)"
-banner_show_pending_auto_stash = { git = "Banner: Mostra l'auto-stash in sospeso", local = "Banner: Mostra l'auto-accantonamento in sospeso" }
-banner_drop_pending_auto_stash = { git = "Banner: Drop dell'auto-stash in sospeso...", local = "Banner: Scarta l'auto-accantonamento in sospeso..." }
-banner_start_over_pending_auto_stash = "Banner: Ricomincia..."
+banner_pop_pending_auto_stash = "Banner: Applica l'auto-{$stash} in sospeso"
+banner_finish_pending_auto_stash = "Banner: Tieni le modifiche ed elimina l'auto-{$stash} in sospeso"
+banner_ai_resolve_pending_auto_stash = "Banner: Risolvi con l'IA i conflitti dell'auto-{$stash} in sospeso..."
+banner_keep_pending_auto_stash = "Banner: Tieni l'auto-{$stash} in sospeso come {$stash}"
+banner_show_pending_auto_stash = "Banner: Mostra l'auto-{$stash} in sospeso"
+banner_drop_pending_auto_stash = "Banner: Elimina l'auto-{$stash} in sospeso..."
+banner_start_over_pending_auto_stash = "Banner: Annulla e riapplica l'auto-{$stash} in sospeso..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = { git = "Git: Reset del branch al commit selezionato (soft - mantiene indice e directory di lavoro)", local = "Git: Reimposta il branch al commit selezionato (leggero - mantiene indice e directory di lavoro)" }
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = { git = "Git: Reset del branch al commit selezionato (mixed - mantiene la directory di lavoro)", local = "Git: Reimposta il branch al commit selezionato (misto - mantiene la directory di lavoro)" }
 git_reset_branch_to_selected_commit_hard_discard_everything = { git = "Git: Reset del branch al commit selezionato (hard - scarta tutto)...", local = "Git: Reimposta il branch al commit selezionato (completo - scarta tutto)..." }
@@ -4767,16 +4769,33 @@ reason_operation = "all'operazione"
 banner_conflicted = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} sono in stash@{{{id}}} - il ripristino ha causato conflitti"
 banner_applied = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} sono in stash@{{{id}}} e non ancora ripristinate"
 banner_pop_failed = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} sono in stash@{{{id}}} - il ripristino è fallito, nulla è stato ripristinato"
-pop_now = { git = "Pop ora", local = "Estrai ora" }
-retry_pop = { git = "Riprova il pop", local = "Riprova l'estrazione" }
-start_over = "Ricomincia"
-finish = "Mantieni risultato"
-finish_conflicts_left = "risolvi prima i file in conflitto (ne restano {n} - Risolvi), poi Mantieni risultato"
+pop_now = "Applica {$stash}"
+retry_pop = "Riprova ad applicare"
+tip_drop = "Elimina lo {$stash}. Se le tue modifiche non sono nell'albero di lavoro, è la loro unica copia e se ne vanno con lui (Annulla lo riporta). Chiede prima."
+tip_start_over = "Annulla l'operazione che ha messo da parte le tue modifiche e applica lo {$stash} dove è stato creato. Prima vengono scartate le modifiche dei suoi file nell'albero di lavoro (una copia resta in refs/gitpoulpi-backup/). Chiede prima."
+tip_show = "Seleziona lo {$stash} nell'elenco degli {$stashes}. Non cambia nulla."
+tip_keep = "Smette di rimettere le modifiche: i file dello {$stash} tornano come li ha lasciati l'operazione (una copia resta in refs/gitpoulpi-backup/), lo {$stash} resta nell'elenco per dopo, e questo banner si chiude."
+tip_finish = "Tiene l'albero di lavoro così com'è (le tue modifiche, conflitti risolti, non in stage) ed elimina lo {$stash}, che ora è solo una copia. Annulla riporta lo {$stash}."
+tip_pop = "Applica lo {$stash} all'albero di lavoro. Viene eliminato se si applica senza problemi e tenuto se ci sono conflitti."
+tip_ai_resolve = "Apre l'editor di merge sul primo file in conflitto e chiede all'IA una risoluzione. Rivedi tu la proposta; nulla viene salvato da solo, e lo {$stash} viene tenuto."
+tip_resolve = "Apre l'editor di merge sui file in conflitto. Le tue modifiche restano nell'albero di lavoro e lo {$stash} viene tenuto finché non scegli cosa farne."
+ai_no_conflicts = "non resta alcun file in conflitto - niente da risolvere con l'IA"
+keep_confirm = "Tenere come {$stash}? Le modifiche rimesse dallo auto-{$stash} vengono tolte dai suoi file, che tornano come li ha lasciati l'operazione (una copia resta in refs/gitpoulpi-backup/). stash@{{{id}}} resta nell'elenco degli {$stashes}, da applicare più tardi."
+keeping = "lo auto-{$stash} viene tenuto come {$stash} normale..."
+finish_nothing_back = "le tue modifiche non sono più nell'albero di lavoro, quindi lo {$stash} è la loro unica copia - Applica di nuovo {$stash}, oppure Tieni come {$stash}"
+ai_resolve = "Risolvi con l'IA"
+keep = "Tieni come {$stash}"
+pop_again = "Applica di nuovo {$stash}"
+banner_discarded = "Auto-{$stash} in sospeso: le tue modifiche di prima di {word} non sono più nell'albero di lavoro - sono solo in stash@{{{id}}}"
+banner_resolved = "Auto-{$stash} in sospeso: le tue modifiche di prima di {word} sono di nuovo nell'albero di lavoro, conflitti risolti - stash@{{{id}}} ne conserva ancora una copia"
+start_over = "Annulla e riapplica"
+finish = "Tieni le modifiche, elimina {$stash}"
+finish_conflicts_left = "risolvi prima i file in conflitto (ne restano {n} - Risolvi), poi Tieni le modifiche"
 finishing = "le tue modifiche sono tornate nell'albero di lavoro - scarto la copia ormai inutile ({$stash})..."
-not_back_yet = { git = "le tue modifiche non sono ancora tornate - «Pop ora» le ripristina", local = "le tue modifiche non sono ancora tornate - «Estrai ora» le ripristina" }
+not_back_yet = "le tue modifiche non sono ancora tornate - Applica {$stash} le rimette a posto"
 stray_conflicts = "restano file in conflitto nell'albero di lavoro senza {$merge} né {$rebase} in corso - sono elencati nel pannello di destra"
-show_stash = { git = "Mostra lo stash", local = "Mostra l'accantonamento" }
-drop = { git = "Drop", local = "Scarta" }
+show_stash = "Mostra {$stash}"
+drop = "Elimina {$stash}"
 
 [wip]
 not_committed = "Non ancora committato"

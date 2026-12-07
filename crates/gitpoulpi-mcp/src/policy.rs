@@ -146,6 +146,9 @@ const DESTRUCTIVE: &[&[&str]] = &[
     // Discards the stash's files' changes and undoes the operation that
     // auto-stashed (a copy is kept under `refs/gitpoulpi-backup/`).
     &["autostash", "start-over"],
+    // Takes the stash's partial apply out of the working tree (backed up);
+    // not undoable.
+    &["autostash", "keep-as-stash"],
     &["reset"],
     &["discard"],
     &["rm-file"],
@@ -520,6 +523,7 @@ mod tests {
             "redo",
             "reflog_restore",
             "autostash_start_over",
+            "autostash_keep_as_stash",
             "stash_drop",
             "remote_remove",
             "rebase",
@@ -545,7 +549,7 @@ mod tests {
             .map(|s| s.name)
             .collect();
         got.sort();
-        assert_eq!(got.len(), 46, "destructive set changed: {got:?}");
+        assert_eq!(got.len(), 47, "destructive set changed: {got:?}");
     }
 
     #[cfg(feature = "full")]

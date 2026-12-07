@@ -250,6 +250,12 @@ pub(crate) fn confirm_now(
             link.submit_action(*action);
             Some(said)
         }
+        ConfirmAction::AutoStashKeep => {
+            let action = Action::AutoStashKeep { confirmed: true };
+            let said = action.activity_label();
+            link.submit_action(action);
+            Some(said)
+        }
         ConfirmAction::AutoStashStartOver => {
             link.submit_action(Action::AutoStashStartOver { confirmed: true });
             Some(

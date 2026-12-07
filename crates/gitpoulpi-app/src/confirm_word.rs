@@ -41,6 +41,8 @@ pub enum ConfirmWord {
     UndoAnyway,
     RedoAnyway,
     StartOver,
+    /// Keep the pending auto-stash as an ordinary stash.
+    KeepAsStash,
     /// Forget an undo entry.
     Forget,
     /// Write the profile's identity into the repository.
@@ -74,6 +76,7 @@ impl ConfirmWord {
             ConfirmWord::UndoAnyway => b::UNDO_ANYWAY,
             ConfirmWord::RedoAnyway => b::REDO_ANYWAY,
             ConfirmWord::StartOver => b::START_OVER,
+            ConfirmWord::KeepAsStash => msg::autostash::KEEP,
             ConfirmWord::Forget => msg::undo_journal::FORGET_BUTTON,
             ConfirmWord::WriteIdentity => msg::profile_bar::WRITE_BUTTON,
             ConfirmWord::MoveTag => b::MOVE_TAG,

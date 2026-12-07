@@ -322,6 +322,13 @@ pub enum OperationKind {
     /// undo the operation that stashed, pop the stash at the original commit
     /// (see `gitpoulpi-daemon::autostash_start_over`).
     AutoStashStartOver,
+    /// *Keep as a stash* for the pending auto-stash: stop putting it back,
+    /// return the stash's paths to how the operation left them (a copy kept
+    /// under `refs/gitpoulpi-backup/`), leave the stash in the list and
+    /// clear the record (see `gitpoulpi-daemon::autostash_keep`). Not
+    /// journaled: nothing is lost (the stash and the backup hold it all) and
+    /// the unmerged index stages a conflicted pop left cannot be recorded.
+    AutoStashKeep,
     Fetch,
     /// Fetch every configured remote in one operation (see
     /// `GitBackend::fetch_all`). Network.
@@ -681,6 +688,7 @@ impl OperationKind {
             | K::Outside
             | K::ReflogRestore
             | K::AutoStashStartOver
+            | K::AutoStashKeep
             | K::Redo
             | K::Shutdown => OpTraits::NONE,
             // View control: no repository effect at all, so nothing for a
@@ -936,7 +944,7 @@ impl OperationKind {
 
 impl OperationKind {
     /// Every variant, for tests and tools that must visit each one.
-    pub const ALL: [OperationKind; 194] = [
+    pub const ALL: [OperationKind; 195] = [
         OperationKind::Discover,
         OperationKind::Init,
         OperationKind::Status,
@@ -1053,6 +1061,7 @@ impl OperationKind {
         OperationKind::StashDrop,
         OperationKind::StashFromCommit,
         OperationKind::AutoStashStartOver,
+        OperationKind::AutoStashKeep,
         OperationKind::Fetch,
         OperationKind::FetchAll,
         OperationKind::FetchRefAsBranch,

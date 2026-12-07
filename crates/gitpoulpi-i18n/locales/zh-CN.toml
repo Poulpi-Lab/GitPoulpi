@@ -3402,11 +3402,13 @@ git_interactively_rebase_from_selected_commit = { git = "Git：从所选 {$Commi
 rebase_continue = "{$Rebase}：继续"
 rebase_skip = "{$Rebase}：跳过"
 rebase_abort = "{$Rebase}：中止"
-banner_pop_pending_auto_stash = { git = "横幅：Pop 待处理的自动 {$stash}", local = "横幅：弹出待处理的自动{$stash}" }
-banner_finish_pending_auto_stash = { git = "横幅：完成待处理的自动 {$stash}（保留结果）", local = "横幅：完成待处理的自动{$stash}（保留结果）" }
-banner_show_pending_auto_stash = { git = "横幅：显示待处理的自动 {$stash}", local = "横幅：显示待处理的自动{$stash}" }
-banner_drop_pending_auto_stash = { git = "横幅：Drop 待处理的自动 {$stash}…", local = "横幅：丢弃待处理的自动{$stash}…" }
-banner_start_over_pending_auto_stash = "横幅：重新开始…"
+banner_pop_pending_auto_stash = "横幅：应用待处理的自动{$stash}"
+banner_finish_pending_auto_stash = "横幅：保留更改并删除待处理的自动{$stash}"
+banner_ai_resolve_pending_auto_stash = "横幅：用 AI 解决待处理自动{$stash}的冲突..."
+banner_keep_pending_auto_stash = "横幅：将待处理的自动{$stash}保留为{$stash}"
+banner_show_pending_auto_stash = "横幅：查看待处理的自动{$stash}"
+banner_drop_pending_auto_stash = "横幅：删除待处理的自动{$stash}..."
+banner_start_over_pending_auto_stash = "横幅：撤销并重新应用待处理的自动{$stash}..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = { git = "Git：将分支重置到所选 {$Commit}（soft - 保留索引和工作区）", local = "Git：将分支重置到所选{$Commit}（soft - 保留索引和工作区）" }
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = { git = "Git：将分支重置到所选 {$Commit}（mixed - 保留工作区）", local = "Git：将分支重置到所选{$Commit}（mixed - 保留工作区）" }
 git_reset_branch_to_selected_commit_hard_discard_everything = { git = "Git：将分支重置到所选 {$Commit}（hard - 丢弃一切）…", local = "Git：将分支重置到所选{$Commit}（hard - 丢弃一切）…" }
@@ -4769,16 +4771,33 @@ reason_operation = "该操作"
 banner_conflicted = { git = "自动 {$stash} 待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中 - 正在带冲突地放回", local = "自动{$stash}待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中 - 正在带冲突地放回" }
 banner_applied = { git = "自动 {$stash} 待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中，尚未恢复", local = "自动{$stash}待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中，尚未恢复" }
 banner_pop_failed = { git = "自动 {$stash} 待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中 - 放回失败，没有恢复任何内容", local = "自动{$stash}待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中 - 放回失败，没有恢复任何内容" }
-pop_now = { git = "立即 Pop", local = "立即弹出" }
-retry_pop = { git = "重试 Pop", local = "重试弹出" }
-start_over = "重新开始"
-finish = "保留结果"
-finish_conflicts_left = "请先解决冲突文件（剩余 {n} 个 - 解决），然后保留结果"
+pop_now = "应用{$stash}"
+retry_pop = "重试应用"
+tip_drop = "删除{$stash}。如果你的更改不在工作区，它就是唯一的副本，更改会随之丢失（撤销可找回）。执行前会先询问。"
+tip_start_over = "撤销把你的更改放到一边的操作，并在{$stash}创建时的位置应用它。会先丢弃工作区中其文件的更改（副本保存在 refs/gitpoulpi-backup/ 下）。执行前会先询问。"
+tip_show = "在{$stash}列表中选中该{$stash}。不会改变任何内容。"
+tip_keep = "停止放回更改：{$stash}中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash}留在列表中供以后使用，此横幅关闭。"
+tip_finish = "保持工作区现状（你的更改，冲突已解决，未暂存），并删除现在只是副本的{$stash}。撤销可找回{$stash}。"
+tip_pop = "将{$stash}应用到工作区。若干净应用则删除，若有冲突则保留。"
+tip_ai_resolve = "在合并编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash}也会保留。"
+tip_resolve = "在合并编辑器中打开冲突文件。你的更改留在工作区，{$stash}会保留到你决定如何处理它。"
+ai_no_conflicts = "已没有冲突文件 - 无需用 AI 解决"
+keep_confirm = "保留为{$stash}？自动{$stash}放回的更改将从其文件中移除，这些文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下）。stash@{{{id}}} 留在{$stash}列表中，供你稍后应用。"
+keeping = "正在将自动{$stash}保留为普通{$stash}..."
+finish_nothing_back = "你的更改已不在工作区，{$stash}是它们唯一的副本 - 请重新应用{$stash}，或保留为{$stash}"
+ai_resolve = "用 AI 解决"
+keep = "保留为{$stash}"
+pop_again = "重新应用{$stash}"
+banner_discarded = "自动{$stash}待处理：{word}之前的更改已不在工作区 - 只在 stash@{{{id}}} 中"
+banner_resolved = "自动{$stash}待处理：{word}之前的更改已回到工作区，冲突已解决 - stash@{{{id}}} 仍保留一份副本"
+start_over = "撤销并重新应用"
+finish = "保留更改，删除{$stash}"
+finish_conflicts_left = "请先解决冲突文件（还剩 {n} 个 - 解决），然后保留更改"
 finishing = "你的更改已回到工作区 - 正在丢弃已无用的副本（{$stash}）…"
-not_back_yet = { git = "你的更改还没有回来 - 用“立即 Pop”恢复", local = "你的更改还没有回来 - 用“立即弹出”恢复" }
+not_back_yet = "你的更改还没有回来 - “应用{$stash}”会放回它们"
 stray_conflicts = { git = "工作区中留有冲突文件，但没有进行中的 {$merge} 或 {$rebase} - 它们显示在右侧面板中", local = "工作区中留有冲突文件，但没有进行中的{$merge}或{$rebase} - 它们显示在右侧面板中" }
-show_stash = { git = "显示 {$stash}", local = "显示{$stash}" }
-drop = { git = "Drop", local = "丢弃" }
+show_stash = "查看{$stash}"
+drop = "删除{$stash}"
 
 [wip]
 not_committed = { git = "尚未 {$commit}", local = "尚未提交" }

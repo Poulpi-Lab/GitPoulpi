@@ -177,6 +177,8 @@ pub(crate) enum OverflowBar {
     StatusBulk(StatusSection),
     /// The commit composer's summary row: Generate and `#` when it is narrow.
     Composer,
+    /// The pending auto-stash strip over the Log (`autostash_banner.rs`).
+    AutoStashBanner,
 }
 
 /// One row of an overflow menu: a hidden button. Running it means
@@ -205,6 +207,8 @@ pub(crate) enum OverflowItem {
         /// The `GL !53` chip (a linked request), else the dim `+ PR` one.
         linked: bool,
     },
+    /// A button of the pending auto-stash strip.
+    AutoStashBanner(crate::autostash_banner::AutoStashBannerButton),
 }
 
 impl OverflowItem {
@@ -227,6 +231,7 @@ impl OverflowItem {
             OverflowItem::HostingChip { linked: false } => {
                 HitTarget::Hosting(crate::hosting_ui::HostingHit::NewPrChip)
             }
+            OverflowItem::AutoStashBanner(b) => HitTarget::AutoStashBanner(b),
         }
     }
 
@@ -304,6 +309,7 @@ impl OverflowItem {
             OverflowItem::HostingChip { linked: false } => {
                 gitpoulpi_i18n::msg::hosting_ui::NEW_PR.get().into()
             }
+            OverflowItem::AutoStashBanner(b) => crate::autostash_banner::overflow_label(b),
             OverflowItem::LfsOnly => {
                 gitpoulpi_i18n::msg::button_bar::lfs_only(crate::keymap::paren(
                     &crate::keymap::current(),

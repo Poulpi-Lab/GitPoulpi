@@ -760,12 +760,14 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | git am : Ignorer ce patch |  |
 | git am : Abandonner |  |
 | Dépôt : Supprimer l'index.lock périmé |  |
-| Bandeau : Restaurer l'auto-stash en attente (pop) |  |
-| Bandeau : Garder le résultat de l'auto-stash |  |
-| Bandeau : Afficher l'auto-stash en attente |  |
+| Bandeau : Appliquer l'auto-stash en attente |  |
+| Bandeau : Garder les changements et supprimer l'auto-stash en attente |  |
+| Bandeau : Garder l'auto-stash en attente comme stash |  |
+| ✦ Bandeau : Résoudre avec l'IA les conflits de l'auto-stash en attente... |  |
+| Bandeau : Voir l'auto-stash en attente |  |
 | Conflits : Afficher les conflits prévus |  |
 | Bandeau : Supprimer l'auto-stash en attente... |  |
-| Bandeau : Repartir de zéro... |  |
+| Bandeau : Annuler et réappliquer l'auto-stash en attente... |  |
 | Git : Réinitialiser sur le commit sélectionné (soft : garde index et fichiers) |  |
 | Git : Réinitialiser sur le commit sélectionné (mixed : garde les fichiers) | `Ctrl+G R` |
 | Git : Réinitialiser sur le commit sélectionné (hard : abandonne tout)... |  |

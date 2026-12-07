@@ -948,6 +948,7 @@ fn dispatch_inner(backend: &dyn GitBackend, request: &Request) -> Dispatched {
         OperationKind::AutoStashStartOver => {
             Some(crate::autostash_start_over::start_over(backend, request))
         }
+        OperationKind::AutoStashKeep => Some(crate::autostash_keep::keep(backend, request)),
         // `forget` drops a blocked journal entry: never Start over.
         OperationKind::Undo
             if request.args.get("forget").and_then(|v| v.as_bool()) != Some(true) =>

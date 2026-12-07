@@ -409,3 +409,40 @@ pub(super) async fn lost_commits(
     };
     Ok(emitted(to_value(&page)?, human))
 }
+
+/// `autostash keep-as-stash`: the answer's JSON is the daemon's
+/// (`{"stash": {"id", "commit"}, "restored": [paths], "backup": ref|null}`);
+/// a needed confirmation is exit code 3 with `{"needs_confirmation"}`, like
+/// `autostash start-over`.
+pub(super) async fn autostash_keep(
+    session: &mut Session,
+    confirmed: bool,
+) -> Result<Emitted, String> {
+    let answer = session
+        .call_typed::<serde_json::Value>(
+            OperationKind::AutoStashKeep,
+            json!({ "confirmed": confirmed }),
+        )
+        .await?;
+    match answer {
+        Ok(out) => {
+            let id = out["stash"]["id"].as_u64().unwrap_or(0);
+            let restored = out["restored"].as_array().map_or(0, Vec::len);
+            let human = match out["backup"].as_str() {
+                Some(backup) => format!(
+                    "kept stash@{{{id}}} as a stash; took {restored} file(s) back to before the apply (copy in {backup})"
+                ),
+                None => format!("kept stash@{{{id}}} as a stash; the working tree was not touched"),
+            };
+            Ok(emitted(out, human))
+        }
+        Err(e) => match e.kind {
+            Some(TypedError::NeedsConfirmation(prompt)) => Ok(Emitted {
+                json: json!({ "needs_confirmation": { "prompt": prompt } }),
+                human: format!("{prompt}\nNothing was changed; repeat with --yes to go ahead."),
+                exit_code: 3,
+            }),
+            _ => Err(e.message),
+        },
+    }
+}

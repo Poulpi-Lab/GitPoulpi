@@ -763,12 +763,14 @@ applicano. I tasti sono quelli predefiniti.
 | git am: Salta questa patch |  |
 | git am: Interrompi |  |
 | Repository: Rimuovi index.lock obsoleto |  |
-| Banner: Pop dell'auto-stash in sospeso |  |
-| Banner: Termina l'auto-stash in sospeso (mantieni il risultato) |  |
+| Banner: Applica l'auto-stash in sospeso |  |
+| Banner: Tieni le modifiche ed elimina l'auto-stash in sospeso |  |
+| Banner: Tieni l'auto-stash in sospeso come stash |  |
+| ✦ Banner: Risolvi con l'IA i conflitti dell'auto-stash in sospeso... |  |
 | Banner: Mostra l'auto-stash in sospeso |  |
 | Conflitti: Mostra i conflitti previsti |  |
-| Banner: Drop dell'auto-stash in sospeso... |  |
-| Banner: Ricomincia... |  |
+| Banner: Elimina l'auto-stash in sospeso... |  |
+| Banner: Annulla e riapplica l'auto-stash in sospeso... |  |
 | Git: Reset del branch al commit selezionato (soft - mantiene indice e directory di lavoro) |  |
 | Git: Reset del branch al commit selezionato (mixed - mantiene la directory di lavoro) | `Ctrl+G R` |
 | Git: Reset del branch al commit selezionato (hard - scarta tutto)... |  |

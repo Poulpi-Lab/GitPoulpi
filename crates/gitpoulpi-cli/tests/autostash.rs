@@ -355,5 +355,62 @@ fn autostash_start_over_takes_a_conflicted_pull_back() {
     assert_eq!(again.status.code(), Some(1));
 }
 
+#[test]
+fn autostash_keep_as_stash_takes_the_partial_apply_out_and_keeps_the_stash() {
+    let repo = blocked_pull_repo("1\n2\n3\n4\n5 remote\n");
+    let session = "cli-test-autostash-keep";
+    let done = run(repo.root(), session, &["pull", "--autostash"]);
+    assert!(!done.status.success(), "the pop must conflict");
+    let conflicted = std::fs::read_to_string(repo.root().join("a.txt")).unwrap();
+
+    // Without --yes: exit code 3, nothing changed.
+    let asked = run(repo.root(), session, &["autostash", "keep-as-stash"]);
+    assert_eq!(asked.status.code(), Some(3));
+    let json: Value = serde_json::from_slice(&asked.stdout).unwrap();
+    assert!(json["needs_confirmation"]["prompt"].is_string(), "{json}");
+    assert_eq!(
+        std::fs::read_to_string(repo.root().join("a.txt")).unwrap(),
+        conflicted
+    );
+
+    let done = run(
+        repo.root(),
+        session,
+        &["autostash", "keep-as-stash", "--yes"],
+    );
+    assert!(
+        done.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&done.stdout),
+        String::from_utf8_lossy(&done.stderr)
+    );
+    let json: Value = serde_json::from_slice(&done.stdout).unwrap();
+    assert_eq!(json["restored"], serde_json::json!(["a.txt"]), "{json}");
+    assert_eq!(json["stash"]["id"], 0, "{json}");
+    let backup = json["backup"].as_str().unwrap_or_default().to_string();
+    assert!(backup.starts_with("refs/gitpoulpi-backup/"), "{json}");
+    assert!(!repo
+        .git(&["rev-parse", "--verify", &backup])
+        .trim()
+        .is_empty());
+    assert!(repo.git(&["status", "--porcelain"]).trim().is_empty());
+    assert_eq!(
+        repo.git(&["stash", "list"]).lines().count(),
+        1,
+        "the stash stays"
+    );
+    let state = std::fs::read_to_string(repo.root().join(".git/gitpoulpi/repo-state.toml"))
+        .unwrap_or_default();
+    assert!(!state.contains("pending_auto_stash"), "{state}");
+
+    // Nothing pending any more: refused, exit code 1.
+    let again = run(
+        repo.root(),
+        session,
+        &["autostash", "keep-as-stash", "--yes"],
+    );
+    assert_eq!(again.status.code(), Some(1));
+}
+
 // No test reads or writes the real config, data dir or credentials of whoever runs it.
 gitpoulpi_testkit::isolate_binary!();

@@ -763,12 +763,14 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | git am: Deze patch overslaan |  |
 | git am: Afbreken |  |
 | Repository: Verouderde index.lock verwijderen |  |
-| Banner: Openstaande auto-stash poppen |  |
-| Banner: Openstaande auto-stash afronden (resultaat behouden) |  |
-| Banner: Openstaande auto-stash tonen |  |
+| Banner: Wachtende auto-stash toepassen |  |
+| Banner: Wijzigingen houden en wachtende auto-stash verwijderen |  |
+| Banner: Wachtende auto-stash bewaren als stash |  |
+| ✦ Banner: Conflicten van wachtende auto-stash oplossen met AI... |  |
+| Banner: Wachtende auto-stash bekijken |  |
 | Conflicten: Voorspelde conflicten tonen |  |
-| Banner: Openstaande auto-stash droppen... |  |
-| Banner: Opnieuw beginnen... |  |
+| Banner: Wachtende auto-stash verwijderen... |  |
+| Banner: Wachtende auto-stash ongedaan maken en opnieuw toepassen... |  |
 | Git: Branch resetten naar geselecteerde commit (soft - index en werkmap behouden) |  |
 | Git: Branch resetten naar geselecteerde commit (mixed - werkmap behouden) | `Ctrl+G R` |
 | Git: Branch resetten naar geselecteerde commit (hard - alles verwerpen)... |  |

@@ -1,6 +1,7 @@
 mod account_source;
 mod auto_resolve;
 mod autostash;
+mod autostash_keep;
 mod autostash_start_over;
 mod backend;
 mod branch_sync;

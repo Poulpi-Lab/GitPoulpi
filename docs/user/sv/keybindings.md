@@ -761,12 +761,14 @@ Tangenterna är standardvärdena.
 | git am: Hoppa över den här patchen |  |
 | git am: Avbryt |  |
 | Repository: Ta bort föråldrad index.lock |  |
-| Banner: Pop väntande auto-stash |  |
-| Banner: Slutför väntande auto-stash (behåll resultatet) |  |
+| Banner: Tillämpa väntande auto-stash |  |
+| Banner: Behåll ändringarna och ta bort väntande auto-stash |  |
+| Banner: Behåll väntande auto-stash som stash |  |
+| ✦ Banner: Lös konflikterna i väntande auto-stash med AI... |  |
 | Banner: Visa väntande auto-stash |  |
 | Konflikter: Visa förutsedda konflikter |  |
-| Banner: Drop väntande auto-stash... |  |
-| Banner: Börja om... |  |
+| Banner: Ta bort väntande auto-stash... |  |
+| Banner: Ångra och tillämpa väntande auto-stash igen... |  |
 | Git: Reset gren till vald commit (soft - behåll index och arbetskatalog) |  |
 | Git: Reset gren till vald commit (mixed - behåll arbetskatalog) | `Ctrl+G R` |
 | Git: Reset gren till vald commit (hard - förkasta allt)... |  |

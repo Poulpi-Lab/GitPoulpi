@@ -254,8 +254,9 @@ fn a_blocked_pull_asks_and_always_pulls_and_remembers_the_answer() {
 
 /// The maintainer's trap: an auto-stashed pull whose pop conflicts. The
 /// conflicted file must be on screen (WIP selected), the banner must offer
-/// a way out that keeps the work - *Finish*, refused while a conflict is
-/// left, then: changes kept (unstaged), stash dropped, banner gone.
+/// a way out that keeps the work - *Keep changes, delete stash*, offered
+/// only once no conflict is left: changes kept (unstaged), stash dropped,
+/// banner gone.
 #[test]
 fn a_conflicted_auto_stash_pop_shows_the_conflict_and_finish_keeps_the_work() {
     let repo = blocked_pull_fixture();
@@ -284,29 +285,22 @@ fn a_conflicted_auto_stash_pop_shows_the_conflict_and_finish_keeps_the_work() {
     let (col, row) = screen.find("Pull").expect("the toolbar's Pull button");
     term.click(col + 1, row).unwrap();
     let screen = term
-        .wait_for(
-            "the conflicted banner, Finish, and the file in WIP",
-            STEP,
-            |s| s.contains("Keep result") && s.contains("a.txt") && s.contains("Unstaged Files"),
-        )
+        .wait_for("the conflicted banner and the file in WIP", STEP, |s| {
+            s.contains("Resolve conflicts") && s.contains("a.txt") && s.contains("Unstaged Files")
+        })
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(git(repo.root(), &["rev-parse", "HEAD"]), upstream, "pulled");
     assert_eq!(git(repo.root(), &["stash", "list"]).lines().count(), 1);
 
-    // A conflict is left: Finish refuses and drops nothing.
-    let (col, row) = screen.find("Keep result").unwrap();
-    term.click(col + 1, row).unwrap();
-    term.wait_for("Finish refused", STEP, |s| {
-        s.contains("resolve the conflicted files first")
-    })
-    .unwrap_or_else(|e| panic!("{e}"));
+    // A conflict is left: no way to drop the stash that looks like keeping.
+    assert!(!screen.contains("Keep changes"), "{}", screen.text());
     assert_eq!(git(repo.root(), &["stash", "list"]).lines().count(), 1);
 
     // Resolved (here outside the app): Finish keeps the tree, drops the stash.
     std::fs::write(repo.root().join("a.txt"), "1 upstream mine\n2\n3\n4\n5\n").unwrap();
     git(repo.root(), &["add", "a.txt"]);
-    term.wait_for("the conflict gone from the list", STEP, |s| {
-        !s.contains("resolve the conflicted files first")
+    term.wait_for("the conflict gone and Keep changes offered", STEP, |s| {
+        s.contains("Keep changes")
             && git_try(repo.root(), &["diff", "--name-only", "--diff-filter=U"])
                 .is_some_and(|l| l.is_empty())
     })
@@ -314,10 +308,10 @@ fn a_conflicted_auto_stash_pop_shows_the_conflict_and_finish_keeps_the_work() {
     let screen = term
         .wait_for_stable(Duration::from_secs(3), STEP)
         .unwrap_or_else(|e| panic!("{e}"));
-    let (col, row) = screen.find("Keep result").unwrap();
+    let (col, row) = screen.find("Keep changes").unwrap();
     term.click(col + 1, row).unwrap();
     term.wait_for("banner gone, stash dropped", STEP, |s| {
-        !s.contains("Keep result")
+        !s.contains("Auto-stash pending")
             && git_try(repo.root(), &["stash", "list"]).is_some_and(|l| l.is_empty())
     })
     .unwrap_or_else(|e| panic!("{e}"));

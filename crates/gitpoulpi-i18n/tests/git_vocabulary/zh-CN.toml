@@ -4,7 +4,10 @@ git_mode = [
 local_mode = [
   "autostash.banner_applied",
   "autostash.banner_conflicted",
+  "autostash.banner_discarded",
   "autostash.banner_pop_failed",
+  "autostash.banner_resolved",
+  "autostash.keep_confirm",
   "help_keys.diff_view_replaces_22_keys",
   "help_keys.diff_view_replaces_2_keys",
   "help_text.git_actions_then_10",

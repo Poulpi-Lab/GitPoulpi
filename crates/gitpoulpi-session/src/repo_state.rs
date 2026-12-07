@@ -44,6 +44,24 @@ pub struct PendingAutoStash {
     /// ended. Set only after the operation's re-run, never while it runs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub after_operation: bool,
+    /// The repo-relative paths the stash holds changes for (`/`-separated,
+    /// untracked files included when the stash took them): what putting it
+    /// back touches. Lets a frontend tell, from the status alone, whether a
+    /// conflicted pop's partial apply is still in the working tree. Empty
+    /// in a record written before this field existed; the daemon fills it
+    /// in when it reconciles the record.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub paths: Vec<String>,
+}
+
+impl PendingAutoStash {
+    /// Whether `file` (repo-relative, `/`-separated) is one of the stash's
+    /// paths or below one of them.
+    pub fn covers(&self, file: &str) -> bool {
+        self.paths
+            .iter()
+            .any(|p| p == file || file.starts_with(&format!("{p}/")))
+    }
 }
 
 /// The repo scope of the Preferences screen: settings that belong to

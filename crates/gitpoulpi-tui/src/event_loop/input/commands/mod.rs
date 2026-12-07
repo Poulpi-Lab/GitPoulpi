@@ -268,6 +268,8 @@ pub(in crate::event_loop) fn run_command(cx: &mut CommandCtx<'_>, cmd: PaletteCo
         | PaletteCommand::IndexLockRemove
         | PaletteCommand::AutoStashPop
         | PaletteCommand::AutoStashFinish
+        | PaletteCommand::AutoStashKeep
+        | PaletteCommand::AutoStashAiResolve
         | PaletteCommand::AutoStashShow
         | PaletteCommand::ConflictsShow
         | PaletteCommand::AutoStashDrop

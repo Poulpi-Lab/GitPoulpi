@@ -410,11 +410,20 @@ pub enum PaletteCommand {
     AmAbort,
     /// Delete a stale `.git/index.lock` (asks first).
     IndexLockRemove,
-    /// Pop the pending auto-stash back onto the working tree.
+    /// Pop the pending auto-stash back onto the working tree (the banner's
+    /// Apply stash / Apply stash again / Retry apply).
     AutoStashPop,
     /// The pop conflicted and the conflicts are resolved: keep the working
-    /// tree as it is (unstaged) and drop the now redundant auto-stash.
+    /// tree as it is (unstaged) and drop the now redundant auto-stash (the
+    /// banner's Keep changes, delete stash).
     AutoStashFinish,
+    /// Keep the pending auto-stash as an ordinary stash: the stash stays in
+    /// the list, a conflicted pop's partial apply leaves the working tree
+    /// (backed up first; asks), the banner closes.
+    AutoStashKeep,
+    /// Open the merge editor on the auto-stash's first conflicted file and
+    /// ask the AI for a resolution (AI on only).
+    AutoStashAiResolve,
     /// Select the pending auto-stash in the STASHES section.
     AutoStashShow,
     /// Open the popup of the predicted conflicts with the base branch (the
@@ -1516,6 +1525,7 @@ impl PaletteCommand {
                     crate::palette::vocab::rewrite_view::RewriteEntry::RulesAi
                 )
                 | PaletteCommand::SequenceCreateAi
+                | PaletteCommand::AutoStashAiResolve
         )
     }
 

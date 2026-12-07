@@ -141,6 +141,7 @@ pub(crate) fn hint_for(target: &crate::chrome::HitTarget) -> Option<&'static str
         H::GlobalSearchButton => Some(msg::tooltip::GLOBAL_SEARCH.get()),
         H::WorkspaceChip => Some(gitpoulpi_i18n::msg::workspaces::CHIP_TOOLTIP.get()),
         H::OpenRepositoryButton => Some(msg::tooltip::REPO_MANAGEMENT.get()),
+        H::AutoStashBanner(b) => Some(b.tooltip()),
         H::TabDir(crate::tab_dir::TabDirButton::QuitCd) => Some(msg::tooltip::QUIT_CD.get()),
         H::TabDir(crate::tab_dir::TabDirButton::Terminal) => Some(crate::open_in_bar::tooltip()),
         _ => None,

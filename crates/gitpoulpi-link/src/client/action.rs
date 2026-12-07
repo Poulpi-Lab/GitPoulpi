@@ -273,6 +273,14 @@ pub enum Action {
     AutoStashStartOver {
         confirmed: bool,
     },
+    /// *Keep as a stash* for the pending auto-stash: the stash stays in the
+    /// list, a conflicted pop's partial apply is taken out of the working
+    /// tree (backed up first), the record is cleared. `confirmed` after the
+    /// user agreed; the daemon would otherwise answer `NeedsConfirmation`
+    /// when the working tree is touched.
+    AutoStashKeep {
+        confirmed: bool,
+    },
     /// Drop the blocked latest undo entry from the journal (the user
     /// confirmed; the repository is not touched).
     UndoForget {
@@ -805,6 +813,10 @@ impl Action {
                 OperationKind::StashDrop,
                 json!({ "id": id, "commit": commit }),
             ),
+            Action::AutoStashKeep { confirmed } => (
+                OperationKind::AutoStashKeep,
+                json!({ "confirmed": confirmed }),
+            ),
             Action::BranchCreateTracking {
                 local_name,
                 upstream,
@@ -1015,6 +1027,7 @@ impl Action {
             Action::Revert { .. } => plain(l::ACT_REVERTING),
             Action::Reset { .. } => plain(l::ACT_RESETTING),
             Action::AutoStashStartOver { .. } => plain(l::ACT_STARTING_OVER),
+            Action::AutoStashKeep { .. } => plain(gitpoulpi_i18n::msg::autostash::KEEPING),
             Action::UndoForget { .. } => plain(gitpoulpi_i18n::msg::undo_journal::FORGETTING),
             Action::ReflogRestore { .. } => plain(gitpoulpi_i18n::msg::undo_safety::RUNNING),
             Action::Undo { .. } => plain(gitpoulpi_i18n::msg::undo_ui::UNDOING),

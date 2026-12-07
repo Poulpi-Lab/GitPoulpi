@@ -633,21 +633,29 @@ never sees a stash. The stash, the operation and the pop are each undoable.
 If the stash cannot be put back (it conflicts with the result, or a merge or
 rebase stopped on its own conflict), it stays in the stash list. A **banner
 over the Log** says *Auto-stash pending: your changes from before the checkout
-are in stash@{n}*. Its buttons:
+are in stash@{n}*. It follows what is in the working tree now: after a
+conflicted pop it says whether conflicts are left, whether they are resolved,
+or whether the put-back changes were discarded or unstaged (then the stash is
+the only copy, and the banner says so). Its buttons, depending on that:
 
 | Button | Does |
 |---|---|
-| **Resolve conflicts...** | Opens the merge editor (only after a conflicted pop) |
-| **Keep result** | Keeps the working tree as it is and drops the stash copy (only after a conflicted pop, once no file is conflicted) |
-| **Pop now** (**Retry pop** after a failed pop) | Puts the stash back |
-| **Show stash** | Shows the stash's changes |
-| **Start over** | See below |
-| **Drop** | Drops the stash (asks first) |
+| **Resolve conflicts...** | Opens the merge editor (while files are conflicted) |
+| **✦ Resolve with AI** | Opens the merge editor and asks the AI for the first conflict; you review the suggestion (while files are conflicted, only with AI on) |
+| **Keep changes, delete stash** | Keeps the working tree as it is and deletes the stash copy (once the conflicts are resolved) |
+| **Apply stash** (**Apply stash again** once the changes were discarded, **Retry apply** after a failed apply) | Puts the stash back |
+| **Keep as stash** | Stops waiting: takes the stash's partial apply out of its files (asks first, a copy is kept under `refs/gitpoulpi-backup/autostash-keep-<time>`) and leaves the stash in the stash list to apply later. Not undoable, and nothing is lost |
+| **View stash** | Shows the stash's changes |
+| **Undo and re-apply** | See below |
+| **Delete stash** | Deletes the stash (asks first) |
 
-Each button has a palette command (*Banner: Pop Pending Auto-Stash*, *Banner:
-Start Over...*, ...). Nothing is retried or dropped for you.
+On a narrow window the buttons that do not fit go into a **⋯** menu. Each button
+has a palette command (*Banner: Apply Pending Auto-Stash*, *Banner: Keep Pending
+Auto-Stash as a Stash*, *Banner: Undo and Re-Apply Pending Auto-Stash...*, ...).
+Nothing is retried or deleted for you. Scripts use `gitpoulpi autostash
+keep-as-stash [--yes]` (exit code 3 without `--yes`).
 
-**Start over** asks first. Then it:
+**Undo and re-apply** (*Start over*) asks first. Then it:
 
 1. keeps a copy of the stashed files' current state under
    `refs/gitpoulpi-backup/autostash-start-over-<time>`;

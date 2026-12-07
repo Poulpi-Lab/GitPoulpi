@@ -42,6 +42,10 @@ pub(in crate::event_loop) struct OverlaysDrawCtx<'a> {
     pub(in crate::event_loop) conflict_count: usize,
     pub(in crate::event_loop) index_lock: &'a Option<gitpoulpi_core::domain::IndexLock>,
     pub(in crate::event_loop) pending_auto_stash: &'a Option<gitpoulpi_session::PendingAutoStash>,
+    /// What is true of the pending auto-stash now (`autostash_banner::situation`).
+    pub(in crate::event_loop) auto_stash_situation: Option<crate::autostash_banner::Situation>,
+    /// The `⋯` buttons the frame drew (the auto-stash strip adds its own).
+    pub(in crate::event_loop) overflow_slots: &'a mut OverflowSlots,
     pub(in crate::event_loop) repo_root: &'a std::path::Path,
     /// The predicted conflicts to badge (`conflict_badge`), already checked
     /// against the HEAD that is checked out.
@@ -100,6 +104,7 @@ pub(in crate::event_loop) fn draw_overlays(frame: &mut Frame, ctx: &mut Overlays
     let conflict_count = ctx.conflict_count;
     let index_lock = ctx.index_lock;
     let pending_auto_stash = ctx.pending_auto_stash;
+    let auto_stash_situation = ctx.auto_stash_situation;
     let repo_root = ctx.repo_root;
     let conflict_prediction = ctx.conflict_prediction;
     let refs_filter_area = ctx.refs_filter_area;
@@ -923,19 +928,35 @@ pub(in crate::event_loop) fn draw_overlays(frame: &mut Frame, ctx: &mut Overlays
         // The top border row, or the bottom one when another banner has
         // the top: never the column-title row under it.
         let slot = run_slots;
-        if let (Some(pending), Some(strip)) = (
+        if let (Some(pending), Some(situation), Some(strip)) = (
             &pending_auto_stash,
+            auto_stash_situation,
             crate::operation_banner::strip_rect(log_area, slot),
         ) {
-            let hovered_button = match &hovered_target {
-                Some(HitTarget::AutoStashBanner(button)) => Some(*button),
-                _ => None,
-            };
-            let front: Vec<(Rect, HitTarget)> =
-                crate::autostash_banner::render(frame, strip, pending, hovered_button)
-                    .into_iter()
-                    .map(|(rect, button)| (rect, HitTarget::AutoStashBanner(button)))
-                    .collect();
+            let drawn = crate::autostash_banner::render(
+                frame,
+                strip,
+                pending,
+                situation,
+                palette_ctx.ai_enabled,
+                hovered_target.as_ref(),
+            );
+            let mut front: Vec<(Rect, HitTarget)> = drawn
+                .hits
+                .into_iter()
+                .map(|(rect, button)| (rect, HitTarget::AutoStashBanner(button)))
+                .collect();
+            if let Some((rect, hidden)) = drawn.more {
+                front.push((rect, HitTarget::BarOverflow(OverflowBar::AutoStashBanner)));
+                ctx.overflow_slots.push((
+                    OverflowBar::AutoStashBanner,
+                    rect,
+                    hidden
+                        .into_iter()
+                        .map(OverflowItem::AutoStashBanner)
+                        .collect(),
+                ));
+            }
             frame_hits.splice(0..0, front);
         }
     }

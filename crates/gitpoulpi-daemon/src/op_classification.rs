@@ -124,6 +124,7 @@ const GOLDEN: &[(OperationKind, &str, &str)] = &[
     (K::StashDrop, "", "INDEX|WORKTREE|LOG|STASHES|CONFLICTS"),
     (K::StashFromCommit, "", "LOG|STASHES"),
     (K::AutoStashStartOver, "", "ALL"),
+    (K::AutoStashKeep, "", "ALL"),
     (K::Fetch, "NS", "ALL"),
     (K::FetchAll, "NS", "ALL"),
     (K::FetchRefAsBranch, "NJ", "ALL"),

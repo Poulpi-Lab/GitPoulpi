@@ -129,14 +129,21 @@ fn the_autostash_banner_is_french_and_keeps_the_stash_handle() {
         state,
         error: None,
         after_operation: false,
+        paths: Vec::new(),
     };
     let _t = override_git_terms(false);
-    let t = crate::autostash_banner::banner_text(&p(PendingAutoStashState::Conflicted));
+    let t = crate::autostash_banner::banner_text(
+        &p(PendingAutoStashState::Conflicted),
+        crate::autostash_banner::Situation::Conflicts(1),
+    );
     assert!(
         t.contains("stash@{3}") && t.contains("le pull") && t.contains("conflits"),
         "{t}"
     );
     let _t = override_git_terms(true);
-    let t = crate::autostash_banner::banner_text(&p(PendingAutoStashState::Applied));
+    let t = crate::autostash_banner::banner_text(
+        &p(PendingAutoStashState::Applied),
+        crate::autostash_banner::Situation::NotRestored,
+    );
     assert!(t.contains("Auto-remise") && t.contains("le tirage"), "{t}");
 }

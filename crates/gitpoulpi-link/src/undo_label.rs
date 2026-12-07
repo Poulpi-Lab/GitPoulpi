@@ -97,7 +97,8 @@ pub fn family(kind: OperationKind) -> Family {
         | K::StashPop
         | K::StashApply
         | K::StashDrop
-        | K::AutoStashStartOver => Family::Stash,
+        | K::AutoStashStartOver
+        | K::AutoStashKeep => Family::Stash,
         K::Reset | K::JournalRestore | K::ReflogRestore | K::Undo | K::Redo => Family::Move,
         K::Merge
         | K::Rebase
@@ -541,6 +542,7 @@ fn parse(kind: OperationKind, body: &str) -> Option<String> {
         | K::TagForcePush
         | K::TagFetch
         | K::AutoStashStartOver
+        | K::AutoStashKeep
         | K::Undo
         | K::Redo
         | K::RebaseContinue

@@ -185,14 +185,27 @@ pub fn reconcile(backend: &dyn GitBackend, repo: &RepoRef) -> Reconciled {
         return Reconciled::Cleared(pending.stash_id);
     };
     let commit = found.commit.or(pending.stash_commit);
-    if found.id == pending.stash_id && commit == pending.stash_commit {
+    // A record written before the paths were kept: read them once from the
+    // stash itself, so a frontend can tell from the status whether a
+    // conflicted pop's partial apply is still in the tree.
+    let paths = match (pending.paths.is_empty(), commit) {
+        (true, Some(c)) => backend.stash_paths(repo, c).unwrap_or_default(),
+        _ => Vec::new(),
+    };
+    if found.id == pending.stash_id && commit == pending.stash_commit && paths.is_empty() {
         return Reconciled::Untouched;
     }
+    let paths = if paths.is_empty() {
+        pending.paths.clone()
+    } else {
+        paths
+    };
     write_pending(
         &path,
         Some(PendingAutoStash {
             stash_id: found.id,
             stash_commit: commit,
+            paths,
             ..pending
         }),
     );
@@ -441,7 +454,7 @@ pub fn after_first(
             args: json!({
                 "message": format!("GitPoulpi auto-stash before {operation}"),
                 "include_untracked": include_untracked,
-                "paths_hint": paths,
+                "paths_hint": &paths,
             }),
             ..request.clone()
         },
@@ -463,12 +476,13 @@ pub fn after_first(
             state: PendingAutoStashState::Applied,
             error: None,
             after_operation: false,
+            paths,
         }),
     );
     Some(Armed { id, state_path })
 }
 
-/// After a stash pop, apply or drop (the banner's "Pop now" / "Drop", the
+/// After a stash pop, apply or drop (the banner's "Apply stash" / "Delete stash", the
 /// keyboard, or `gitpoulpi stash ...`): reconciles the record - cleared
 /// when the stash it pointed at is gone, its index following any shift.
 /// Either way clients are told (`pending_auto_stash_changed`), so the
@@ -540,7 +554,7 @@ fn record_failed_pop(
         return false;
     }
     let (next, error) = failed_pop_state(backend, repo, message);
-    // Conflicted stays Conflicted: Keep result is still the way out.
+    // Conflicted stays Conflicted: the banner works out what is true now.
     let next = if pending.state == PendingAutoStashState::Conflicted {
         PendingAutoStashState::Conflicted
     } else {

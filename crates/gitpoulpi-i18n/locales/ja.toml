@@ -3405,11 +3405,13 @@ git_interactively_rebase_from_selected_commit = { git = "Git: 選択中の{$Comm
 rebase_continue = "{$Rebase}: 続行"
 rebase_skip = "{$Rebase}: スキップ"
 rebase_abort = "{$Rebase}: 中止"
-banner_pop_pending_auto_stash = { git = "バナー: 保留中の自動{$stash}を Pop", local = "バナー: 保留中の自動スタッシュを復元" }
-banner_finish_pending_auto_stash = "バナー: 保留中の自動{$stash}を完了（結果を保持）"
-banner_show_pending_auto_stash = { git = "バナー: 保留中の自動{$stash}を表示", local = "バナー: 保留中の自動スタッシュを表示" }
-banner_drop_pending_auto_stash = { git = "バナー: 保留中の自動{$stash}を{$Drop}...", local = "バナー: 保留中の自動スタッシュを破棄..." }
-banner_start_over_pending_auto_stash = "バナー: やり直す..."
+banner_pop_pending_auto_stash = "バナー: 保留中の自動{$stash}を適用"
+banner_finish_pending_auto_stash = "バナー: 変更を保持して保留中の自動{$stash}を削除"
+banner_ai_resolve_pending_auto_stash = "バナー: 保留中の自動{$stash}の競合を AI で解決..."
+banner_keep_pending_auto_stash = "バナー: 保留中の自動{$stash}を{$stash}として保持"
+banner_show_pending_auto_stash = "バナー: 保留中の自動{$stash}を表示"
+banner_drop_pending_auto_stash = "バナー: 保留中の自動{$stash}を削除..."
+banner_start_over_pending_auto_stash = "バナー: 保留中の自動{$stash}を取り消して再適用..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = { git = "Git: ブランチを選択中の{$Commit}にリセット（soft - インデックスと作業ツリーを保持）", local = "Git: ブランチを選択中の{$Commit}にリセット（soft - インデックスと作業ツリーを保持）" }
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = { git = "Git: ブランチを選択中の{$Commit}にリセット（mixed - 作業ツリーを保持）", local = "Git: ブランチを選択中の{$Commit}にリセット（mixed - 作業ツリーを保持）" }
 git_reset_branch_to_selected_commit_hard_discard_everything = { git = "Git: ブランチを選択中の{$Commit}にリセット（hard - すべて破棄）...", local = "Git: ブランチを選択中の{$Commit}にリセット（hard - すべて破棄）..." }
@@ -4770,16 +4772,33 @@ reason_operation = "操作"
 banner_conflicted = "自動{$stash}が保留中：{word}の前の変更は stash@{{{id}}} にあります - 競合状態で戻しています"
 banner_applied = "自動{$stash}が保留中：{word}の前の変更は stash@{{{id}}} にあり、まだ復元されていません"
 banner_pop_failed = "自動{$stash}が保留中：{word}の前の変更は stash@{{{id}}} にあります - 戻す処理に失敗し、何も復元されていません"
-pop_now = { git = "Pop now", local = "今すぐ復元" }
-retry_pop = { git = "pop を再試行", local = "復元を再試行" }
-start_over = "やり直す"
-finish = "結果を保持"
-finish_conflicts_left = "先に競合ファイルを解決してください（残り {n} 件）。そのあと「結果を保持」を押します"
+pop_now = "{$stash}を適用"
+retry_pop = "適用を再試行"
+tip_drop = "{$stash}を削除します。変更が作業ツリーにない場合は唯一のコピーなので、変更も一緒に失われます（元に戻すで戻せます）。実行前に確認します。"
+tip_start_over = "変更を退避した操作を取り消し、{$stash}を作成された場所で適用します。先に作業ツリー上のそのファイルの変更を破棄します（コピーは refs/gitpoulpi-backup/ に保存）。実行前に確認します。"
+tip_show = "{$stash}一覧でこの{$stash}を選択します。何も変わりません。"
+tip_keep = "変更を戻すのをやめます：{$stash}のファイルは操作直後の状態に戻り（コピーは refs/gitpoulpi-backup/ に保存）、{$stash}はあとで使えるよう一覧に残り、このバナーは閉じます。"
+tip_finish = "作業ツリーを今のまま保持し（競合を解決した変更、未ステージ）、今はコピーにすぎない{$stash}を削除します。元に戻すで{$stash}は戻ります。"
+tip_pop = "{$stash}を作業ツリーに適用します。きれいに適用できれば削除され、競合すれば保持されます。"
+tip_ai_resolve = "最初の競合ファイルをマージエディターで開き、AI に解決案を求めます。提案は自分で確認します。勝手に保存されることはなく、{$stash}も保持されます。"
+tip_resolve = "競合ファイルをマージエディターで開きます。変更は作業ツリーに残り、どうするか決めるまで{$stash}は保持されます。"
+ai_no_conflicts = "競合ファイルはもうありません - AI で解決するものはありません"
+keep_confirm = "{$stash}として保持しますか？自動{$stash}が戻した変更はそのファイルから取り除かれ、操作直後の状態に戻ります（コピーは refs/gitpoulpi-backup/ に保存されます）。stash@{{{id}}} はあとで適用できるよう{$stash}一覧に残ります。"
+keeping = "自動{$stash}を通常の{$stash}として保持しています..."
+finish_nothing_back = "変更はもう作業ツリーになく、{$stash}が唯一のコピーです - 「{$stash}を再適用」か「{$stash}として保持」を選んでください"
+ai_resolve = "AI で解決"
+keep = "{$stash}として保持"
+pop_again = "{$stash}を再適用"
+banner_discarded = "自動{$stash}が保留中：{word}の前の変更はもう作業ツリーにありません - stash@{{{id}}} にしかありません"
+banner_resolved = "自動{$stash}が保留中：{word}の前の変更は作業ツリーに戻り、競合は解決済みです - stash@{{{id}}} にはまだコピーがあります"
+start_over = "取り消して再適用"
+finish = "変更を保持し{$stash}を削除"
+finish_conflicts_left = "先に競合ファイルを解決してください（残り {n} 件）。そのあと「変更を保持」を押します"
 finishing = "変更は作業ツリーに戻っています - 不要になったコピー（{$stash}）を破棄しています..."
-not_back_yet = { git = "変更はまだ戻っていません - Pop now で戻せます", local = "変更はまだ戻っていません - 「今すぐ復元」で戻せます" }
+not_back_yet = "変更はまだ戻っていません - 「{$stash}を適用」で戻せます"
 stray_conflicts = "{$merge}も{$rebase}も進行中でないのに、作業ツリーに競合ファイルが残っています - 右ペインに表示されています"
-show_stash = { git = "Show {$stash}", local = "{$stash}を表示" }
-drop = "{$Drop}"
+show_stash = "{$stash}を表示"
+drop = "{$stash}を削除"
 
 [wip]
 not_committed = "未{$commit}"

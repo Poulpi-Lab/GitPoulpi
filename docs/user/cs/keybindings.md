@@ -758,12 +758,14 @@ Klávesy jsou výchozí.
 | git am: Přeskočit tento patch |  |
 | git am: Přerušit |  |
 | Repozitář: Odstranit zastaralý index.lock |  |
-| Banner: Pop čekajícího auto-stash |  |
-| Banner: Dokončit čekající auto-stash (ponechat výsledek) |  |
+| Banner: Použít čekající auto-stash |  |
+| Banner: Ponechat změny a smazat čekající auto-stash |  |
+| Banner: Ponechat čekající auto-stash jako stash |  |
+| ✦ Banner: Vyřešit konflikty čekajícího auto-stash s AI... |  |
 | Banner: Zobrazit čekající auto-stash |  |
 | Konflikty: Zobrazit předpokládané konflikty |  |
-| Banner: Drop čekajícího auto-stash... |  |
-| Banner: Začít znovu... |  |
+| Banner: Smazat čekající auto-stash... |  |
+| Banner: Vrátit zpět a znovu použít čekající auto-stash... |  |
 | Git: Reset větve na vybraný commit (soft - ponechá index a pracovní strom) |  |
 | Git: Reset větve na vybraný commit (mixed - ponechá pracovní strom) | `Ctrl+G R` |
 | Git: Reset větve na vybraný commit (hard - zahodí vše)... |  |

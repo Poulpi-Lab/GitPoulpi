@@ -3406,11 +3406,13 @@ git_interactively_rebase_from_selected_commit = { git = "Git: інтеракти
 rebase_continue = { git = "Rebase: продовжити", local = "Перебазування: продовжити" }
 rebase_skip = { git = "Rebase: пропустити", local = "Перебазування: пропустити" }
 rebase_abort = { git = "Rebase: перервати", local = "Перебазування: перервати" }
-banner_pop_pending_auto_stash = { git = "Банер: pop відкладеного auto-stash", local = "Банер: pop відкладеної автосхованки" }
-banner_finish_pending_auto_stash = { git = "Банер: завершити відкладений auto-stash (залишити результат)", local = "Банер: завершити відкладену автосхованку (залишити результат)" }
-banner_show_pending_auto_stash = { git = "Банер: показати відкладений auto-stash", local = "Банер: показати відкладену автосхованку" }
-banner_drop_pending_auto_stash = { git = "Банер: drop відкладеного auto-stash...", local = "Банер: drop відкладеної автосхованки..." }
-banner_start_over_pending_auto_stash = "Банер: почати спочатку..."
+banner_pop_pending_auto_stash = "Банер: застосувати очікуваний auto-{$stash}"
+banner_finish_pending_auto_stash = "Банер: залишити зміни й видалити очікуваний auto-{$stash}"
+banner_ai_resolve_pending_auto_stash = "Банер: вирішити конфлікти очікуваного auto-{$stash} з ШІ..."
+banner_keep_pending_auto_stash = "Банер: залишити очікуваний auto-{$stash} як {$stash}"
+banner_show_pending_auto_stash = "Банер: показати очікуваний auto-{$stash}"
+banner_drop_pending_auto_stash = "Банер: видалити очікуваний auto-{$stash}..."
+banner_start_over_pending_auto_stash = "Банер: скасувати й знову застосувати очікуваний auto-{$stash}..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = { git = "Git: reset гілки до вибраного commit'у (soft - залишити індекс і дерево)", local = "Git: reset гілки до вибраного коміту (soft - залишити індекс і дерево)" }
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = { git = "Git: reset гілки до вибраного commit'у (mixed - залишити дерево)", local = "Git: reset гілки до вибраного коміту (mixed - залишити дерево)" }
 git_reset_branch_to_selected_commit_hard_discard_everything = { git = "Git: reset гілки до вибраного commit'у (hard - відкинути все)...", local = "Git: reset гілки до вибраного коміту (hard - відкинути все)..." }
@@ -4769,16 +4771,33 @@ reason_operation = "операції"
 banner_conflicted = "Автосхованка ({$stash}): ваші зміни до {word} у stash@{{{id}}} - їх повернуто з конфліктами"
 banner_applied = "Автосхованка ({$stash}): ваші зміни до {word} у stash@{{{id}}} і ще не відновлені"
 banner_pop_failed = "Автосхованка ({$stash}): ваші зміни до {word} у stash@{{{id}}} - повернути їх не вдалося, нічого не відновлено"
-pop_now = { git = "Pop зараз", local = "Повернути зараз" }
-retry_pop = { git = "Повторити pop", local = "Повторити повернення" }
-start_over = "Почати спочатку"
-finish = "Залишити результат"
-finish_conflicts_left = "спочатку вирішіть файли з конфліктами (залишилось {n} - Вирішити), потім Залишити результат"
+pop_now = "Застосувати {$stash}"
+retry_pop = "Повторити застосування"
+tip_drop = "Видаляє {$stash}. Якщо ваших змін немає в робочому дереві, він - їхня єдина копія, і вони зникнуть разом із ним (Скасування поверне його). Спершу питає."
+tip_start_over = "Скасовує операцію, яка відклала ваші зміни, і застосовує {$stash} там, де його створено. Спершу зміни його файлів у робочому дереві відкидаються (копія зберігається в refs/gitpoulpi-backup/). Спершу питає."
+tip_show = "Виділяє {$stash} у списку {$stashes}. Нічого не змінюється."
+tip_keep = "Припиняє повертати зміни: файли з {$stash} стають такими, якими їх лишила операція (копія зберігається в refs/gitpoulpi-backup/), {$stash} лишається в списку на потім, і цей банер закривається."
+tip_finish = "Залишає робоче дерево як є (ваші зміни, конфлікти вирішено, не в індексі) і видаляє {$stash}, який тепер лише копія. Скасування поверне {$stash}."
+tip_pop = "Застосовує {$stash} до робочого дерева. Він видаляється, якщо застосувався чисто, і лишається при конфлікті."
+tip_ai_resolve = "Відкриває редактор злиття з першим файлом у конфлікті й просить ШІ запропонувати рішення. Ви самі переглядаєте пропозицію; нічого не зберігається саме, і {$stash} зберігається."
+tip_resolve = "Відкриває редактор злиття з файлами в конфлікті. Ваші зміни лишаються в робочому дереві, а {$stash} зберігається, доки ви не вирішите, що з ним робити."
+ai_no_conflicts = "файлів із конфліктами не лишилося - вирішувати з ШІ нічого"
+keep_confirm = "Залишити як {$stash}? Зміни, повернуті auto-{$stash}, прибираються з його файлів, і вони стають такими, якими їх лишила операція (копія зберігається в refs/gitpoulpi-backup/). stash@{{{id}}} лишається в списку {$stashes}, щоб застосувати його пізніше."
+keeping = "auto-{$stash} лишається звичайним {$stash}..."
+finish_nothing_back = "ваших змін більше немає в робочому дереві, {$stash} - їхня єдина копія: Застосувати {$stash} знову або Залишити як {$stash}"
+ai_resolve = "Вирішити з ШІ"
+keep = "Залишити як {$stash}"
+pop_again = "Застосувати {$stash} знову"
+banner_discarded = "Очікує auto-{$stash}: ваших змін до операції ({word}) більше немає в робочому дереві - вони є лише в stash@{{{id}}}"
+banner_resolved = "Очікує auto-{$stash}: ваші зміни до операції ({word}) знову в робочому дереві, конфлікти вирішено - у stash@{{{id}}} лишається копія"
+start_over = "Скасувати й застосувати знову"
+finish = "Залишити зміни, видалити {$stash}"
+finish_conflicts_left = "спершу вирішіть файли з конфліктами (лишилося {n} - Вирішити), потім Залишити зміни"
 finishing = "ваші зміни повернулися в робоче дерево - видалення непотрібної тепер копії ({$stash})..."
-not_back_yet = { git = "ваші зміни ще не повернулися - «Pop зараз» поверне їх", local = "ваші зміни ще не повернулися - «Повернути зараз» поверне їх" }
+not_back_yet = "ваші зміни ще не повернуто - «Застосувати {$stash}» поверне їх"
 stray_conflicts = "у робочому дереві залишилися файли з конфліктами без поточного {$merge} чи {$rebase} - вони в правій панелі"
-show_stash = { git = "Показати stash", local = "Показати схованку" }
-drop = { git = "Drop", local = "Видалити" }
+show_stash = "Показати {$stash}"
+drop = "Видалити {$stash}"
 
 [wip]
 not_committed = "Ще не закомічено"

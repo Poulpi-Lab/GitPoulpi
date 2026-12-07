@@ -3407,11 +3407,13 @@ git_interactively_rebase_from_selected_commit = "Git: Interactief rebasen vanaf 
 rebase_continue = "Rebase: Doorgaan"
 rebase_skip = "Rebase: Overslaan"
 rebase_abort = "Rebase: Afbreken"
-banner_pop_pending_auto_stash = { git = "Banner: Openstaande auto-stash poppen", local = "Banner: Openstaande auto-berging terugzetten" }
-banner_finish_pending_auto_stash = "Banner: Openstaande auto-{$stash} afronden (resultaat behouden)"
-banner_show_pending_auto_stash = { git = "Banner: Openstaande auto-stash tonen", local = "Banner: Openstaande auto-berging tonen" }
-banner_drop_pending_auto_stash = { git = "Banner: Openstaande auto-stash droppen...", local = "Banner: Openstaande auto-berging verwijderen..." }
-banner_start_over_pending_auto_stash = "Banner: Opnieuw beginnen..."
+banner_pop_pending_auto_stash = "Banner: Wachtende auto-{$stash} toepassen"
+banner_finish_pending_auto_stash = "Banner: Wijzigingen houden en wachtende auto-{$stash} verwijderen"
+banner_ai_resolve_pending_auto_stash = "Banner: Conflicten van wachtende auto-{$stash} oplossen met AI..."
+banner_keep_pending_auto_stash = "Banner: Wachtende auto-{$stash} bewaren als {$stash}"
+banner_show_pending_auto_stash = "Banner: Wachtende auto-{$stash} bekijken"
+banner_drop_pending_auto_stash = "Banner: Wachtende auto-{$stash} verwijderen..."
+banner_start_over_pending_auto_stash = "Banner: Wachtende auto-{$stash} ongedaan maken en opnieuw toepassen..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = "Git: Branch resetten naar geselecteerde commit (soft - index en werkmap behouden)"
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = "Git: Branch resetten naar geselecteerde commit (mixed - werkmap behouden)"
 git_reset_branch_to_selected_commit_hard_discard_everything = "Git: Branch resetten naar geselecteerde commit (hard - alles verwerpen)..."
@@ -4770,16 +4772,33 @@ reason_operation = "de bewerking"
 banner_conflicted = { git = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan in stash@{{{id}}} - ze worden teruggezet met conflict", local = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan in berging {id} - ze worden teruggezet met conflict" }
 banner_applied = { git = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan in stash@{{{id}}} en zijn nog niet hersteld", local = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan in berging {id} en zijn nog niet hersteld" }
 banner_pop_failed = { git = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan in stash@{{{id}}} - terugzetten mislukte, er is niets hersteld", local = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan in berging {id} - terugzetten mislukte, er is niets hersteld" }
-pop_now = { git = "Nu poppen", local = "Nu terugzetten" }
-retry_pop = { git = "Pop opnieuw proberen", local = "Terugzetten opnieuw proberen" }
-start_over = "Opnieuw beginnen"
-finish = "Resultaat behouden"
-finish_conflicts_left = "los eerst de conflictbestanden op (nog {n} - Oplossen), daarna Resultaat behouden"
+pop_now = "{$Stash} toepassen"
+retry_pop = "Toepassen opnieuw proberen"
+tip_drop = "Verwijdert de {$stash}. Staan je wijzigingen niet in de werkmap, dan is hij hun enige kopie en gaan ze mee (Ongedaan maken haalt hem terug). Vraagt eerst."
+tip_start_over = "Maakt de bewerking ongedaan die je wijzigingen opzij zette en past de {$stash} toe waar hij gemaakt is. Eerst worden de wijzigingen aan zijn bestanden in de werkmap verworpen (een kopie blijft onder refs/gitpoulpi-backup/). Vraagt eerst."
+tip_show = "Selecteert de {$stash} in de lijst met {$stashes}. Er verandert niets."
+tip_keep = "Stopt met het terugzetten van de wijzigingen: de bestanden van de {$stash} worden weer zoals de bewerking ze achterliet (een kopie blijft onder refs/gitpoulpi-backup/), de {$stash} blijft in de lijst voor later, en deze banner sluit."
+tip_finish = "Houdt de werkmap zoals hij nu is (je wijzigingen, conflicten opgelost, niet gestaged) en verwijdert de {$stash}, die nu alleen nog een kopie is. Ongedaan maken haalt de {$stash} terug."
+tip_pop = "Past de {$stash} toe op de werkmap. Hij wordt verwijderd als hij zonder problemen toepast, en bewaard bij conflicten."
+tip_ai_resolve = "Opent de merge-editor met het eerste bestand met conflicten en vraagt de AI om een oplossing. Je bekijkt zelf het voorstel; er wordt niets vanzelf opgeslagen, en de {$stash} blijft bewaard."
+tip_resolve = "Opent de merge-editor met de bestanden met conflicten. Je wijzigingen blijven in de werkmap en de {$stash} blijft bewaard tot je kiest wat ermee gebeurt."
+ai_no_conflicts = "er is geen bestand met conflicten meer - niets op te lossen met AI"
+keep_confirm = { git = "Bewaren als {$stash}? De wijzigingen die de auto-{$stash} terugzette, worden uit zijn bestanden gehaald; die worden weer zoals de bewerking ze achterliet (een kopie blijft onder refs/gitpoulpi-backup/). stash@{{{id}}} blijft in de lijst met {$stashes} om later toe te passen.", local = "Bewaren als {$stash}? De wijzigingen die de auto-{$stash} terugzette, worden uit zijn bestanden gehaald; die worden weer zoals de bewerking ze achterliet (een kopie blijft onder refs/gitpoulpi-backup/). Berging {id} blijft in de lijst met {$stashes} om later toe te passen." }
+keeping = "de auto-{$stash} wordt bewaard als gewone {$stash}..."
+finish_nothing_back = "je wijzigingen staan niet meer in de werkmap, dus de {$stash} is hun enige kopie - {$Stash} opnieuw toepassen, of Bewaren als {$stash}"
+ai_resolve = "Oplossen met AI"
+keep = "Bewaren als {$stash}"
+pop_again = "{$Stash} opnieuw toepassen"
+banner_discarded = { git = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan niet meer in de werkmap - ze staan alleen nog in stash@{{{id}}}", local = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan niet meer in de werkmap - ze staan alleen nog in berging {id}" }
+banner_resolved = { git = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan weer in de werkmap, conflicten opgelost - stash@{{{id}}} bewaart nog een kopie", local = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan weer in de werkmap, conflicten opgelost - berging {id} bewaart nog een kopie" }
+start_over = "Ongedaan maken en opnieuw toepassen"
+finish = "Wijzigingen houden, {$stash} verwijderen"
+finish_conflicts_left = "los eerst de bestanden met conflicten op (nog {n} - Oplossen), daarna Wijzigingen houden"
 finishing = "je wijzigingen staan weer in de werkmap - de nu overbodige kopie ({$stash}) wordt verwijderd..."
-not_back_yet = { git = "je wijzigingen zijn nog niet terug - \"Nu poppen\" zet ze terug", local = "je wijzigingen zijn nog niet terug - \"Nu terugzetten\" zet ze terug" }
+not_back_yet = "je wijzigingen zijn nog niet terug - {$Stash} toepassen zet ze terug"
 stray_conflicts = "er staan conflictbestanden in de werkmap zonder lopende {$merge} of {$rebase} - ze staan in het rechterpaneel"
-show_stash = "{$Stash} tonen"
-drop = { git = "Drop", local = "Verwijderen" }
+show_stash = "{$Stash} bekijken"
+drop = "{$Stash} verwijderen"
 
 [wip]
 not_committed = "Nog niet gecommit"

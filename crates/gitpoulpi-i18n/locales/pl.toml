@@ -3405,11 +3405,13 @@ git_interactively_rebase_from_selected_commit = { git = "Git: Interaktywny rebas
 rebase_continue = "Rebase: Kontynuuj"
 rebase_skip = "Rebase: Pomiń"
 rebase_abort = "Rebase: Przerwij"
-banner_pop_pending_auto_stash = { git = "Baner: Pop oczekującego auto-stasha", local = "Baner: Przywróć oczekujący automatyczny schowek" }
-banner_finish_pending_auto_stash = { git = "Baner: Zakończ oczekujący auto-stash (zachowaj wynik)", local = "Baner: Zakończ oczekujący automatyczny schowek (zachowaj wynik)" }
-banner_show_pending_auto_stash = { git = "Baner: Pokaż oczekujący auto-stash", local = "Baner: Pokaż oczekujący automatyczny schowek" }
-banner_drop_pending_auto_stash = { git = "Baner: Drop oczekującego auto-stasha...", local = "Baner: Porzuć oczekujący automatyczny schowek..." }
-banner_start_over_pending_auto_stash = "Baner: Zacznij od nowa..."
+banner_pop_pending_auto_stash = "Baner: Zastosuj oczekujący auto-{$stash}"
+banner_finish_pending_auto_stash = "Baner: Zachowaj zmiany i usuń oczekujący auto-{$stash}"
+banner_ai_resolve_pending_auto_stash = "Baner: Rozwiąż z AI konflikty oczekującego auto-{$stash}..."
+banner_keep_pending_auto_stash = "Baner: Zachowaj oczekujący auto-{$stash} jako {$stash}"
+banner_show_pending_auto_stash = "Baner: Pokaż oczekujący auto-{$stash}"
+banner_drop_pending_auto_stash = "Baner: Usuń oczekujący auto-{$stash}..."
+banner_start_over_pending_auto_stash = "Baner: Cofnij i ponownie zastosuj oczekujący auto-{$stash}..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = { git = "Git: Reset gałęzi do zaznaczonego commita (soft - zachowaj indeks i drzewo robocze)", local = "Git: Reset gałęzi do zaznaczonego zatwierdzenia (soft - zachowaj indeks i drzewo robocze)" }
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = { git = "Git: Reset gałęzi do zaznaczonego commita (mixed - zachowaj drzewo robocze)", local = "Git: Reset gałęzi do zaznaczonego zatwierdzenia (mixed - zachowaj drzewo robocze)" }
 git_reset_branch_to_selected_commit_hard_discard_everything = { git = "Git: Reset gałęzi do zaznaczonego commita (hard - odrzuć wszystko)...", local = "Git: Reset gałęzi do zaznaczonego zatwierdzenia (hard - odrzuć wszystko)..." }
@@ -4768,16 +4770,33 @@ reason_operation = "operacji"
 banner_conflicted = { git = "Auto-stash oczekuje: twoje zmiany sprzed {word} są w stash@{{{id}}} - przywracanie z konfliktem", local = "Automatyczny schowek oczekuje: twoje zmiany sprzed {word} są w stash@{{{id}}} - przywracanie z konfliktem" }
 banner_applied = { git = "Auto-stash oczekuje: twoje zmiany sprzed {word} są w stash@{{{id}}} i jeszcze nie zostały przywrócone", local = "Automatyczny schowek oczekuje: twoje zmiany sprzed {word} są w stash@{{{id}}} i jeszcze nie zostały przywrócone" }
 banner_pop_failed = { git = "Auto-stash oczekuje: twoje zmiany sprzed {word} są w stash@{{{id}}} - przywracanie nie powiodło się, nic nie zostało przywrócone", local = "Automatyczny schowek oczekuje: twoje zmiany sprzed {word} są w stash@{{{id}}} - przywracanie nie powiodło się, nic nie zostało przywrócone" }
-pop_now = { git = "Pop teraz", local = "Przywróć teraz" }
-retry_pop = { git = "Ponów pop", local = "Ponów przywracanie" }
-start_over = "Zacznij od nowa"
-finish = "Zachowaj wynik"
-finish_conflicts_left = "najpierw rozwiąż pliki z konfliktami (zostało {n} - Rozwiąż), potem Zachowaj wynik"
+pop_now = "Zastosuj {$stash}"
+retry_pop = "Ponów zastosowanie"
+tip_drop = "Usuwa {$stash}. Jeśli twoich zmian nie ma w drzewie roboczym, jest ich jedyną kopią i znikną razem z nim (Cofnij go przywraca). Najpierw pyta."
+tip_start_over = "Cofa operację, która odłożyła twoje zmiany, i stosuje {$stash} tam, gdzie został utworzony. Najpierw zmiany jego plików w drzewie roboczym są porzucane (kopia zostaje w refs/gitpoulpi-backup/). Najpierw pyta."
+tip_show = "Zaznacza {$stash} na liście {$stashes}. Nic się nie zmienia."
+tip_keep = "Przestaje przywracać zmiany: pliki z {$stash} wracają do stanu, w jakim zostawiła je operacja (kopia zostaje w refs/gitpoulpi-backup/), {$stash} zostaje na liście na później, a ten baner się zamyka."
+tip_finish = "Zachowuje drzewo robocze takie, jakie jest (twoje zmiany, konflikty rozwiązane, poza indeksem) i usuwa {$stash}, który jest teraz tylko kopią. Cofnij przywraca {$stash}."
+tip_pop = "Stosuje {$stash} do drzewa roboczego. Jest usuwany, jeśli zastosuje się czysto, i zachowany przy konflikcie."
+tip_ai_resolve = "Otwiera edytor scalania z pierwszym plikiem w konflikcie i prosi AI o rozwiązanie. Sam przeglądasz propozycję; nic nie zapisuje się samo, a {$stash} jest zachowany."
+tip_resolve = "Otwiera edytor scalania z plikami w konflikcie. Twoje zmiany zostają w drzewie roboczym, a {$stash} jest zachowany, dopóki nie zdecydujesz, co z nim zrobić."
+ai_no_conflicts = "nie został żaden plik z konfliktem - nie ma czego rozwiązywać z AI"
+keep_confirm = "Zachować jako {$stash}? Zmiany przywrócone przez auto-{$stash} są usuwane z jego plików, które wracają do stanu, w jakim zostawiła je operacja (kopia zostaje w refs/gitpoulpi-backup/). stash@{{{id}}} zostaje na liście {$stashes}, by zastosować go później."
+keeping = "auto-{$stash} zostaje zwykłym {$stash}..."
+finish_nothing_back = "twoich zmian nie ma już w drzewie roboczym, więc {$stash} to ich jedyna kopia - Zastosuj {$stash} ponownie albo Zachowaj jako {$stash}"
+ai_resolve = "Rozwiąż z AI"
+keep = "Zachowaj jako {$stash}"
+pop_again = "Zastosuj {$stash} ponownie"
+banner_discarded = "Oczekujący auto-{$stash}: twoich zmian sprzed operacji ({word}) nie ma już w drzewie roboczym - są tylko w stash@{{{id}}}"
+banner_resolved = "Oczekujący auto-{$stash}: twoje zmiany sprzed operacji ({word}) są z powrotem w drzewie roboczym, konflikty rozwiązane - stash@{{{id}}} nadal ma kopię"
+start_over = "Cofnij i zastosuj ponownie"
+finish = "Zachowaj zmiany, usuń {$stash}"
+finish_conflicts_left = "najpierw rozwiąż pliki z konfliktami (zostało {n} - Rozwiąż), potem Zachowaj zmiany"
 finishing = "twoje zmiany wróciły do drzewa roboczego - usuwanie niepotrzebnej już kopii ({$stash})..."
-not_back_yet = { git = "twoje zmiany jeszcze nie wróciły - „Pop teraz” je przywraca", local = "twoje zmiany jeszcze nie wróciły - „Przywróć teraz” je przywraca" }
+not_back_yet = "twoje zmiany jeszcze nie wróciły - „Zastosuj {$stash}” je przywróci"
 stray_conflicts = { git = "w drzewie roboczym zostały pliki z konfliktami bez trwającego merge ani rebase - są w prawym panelu", local = "w drzewie roboczym zostały pliki z konfliktami bez trwającego scalania ani rebase - są w prawym panelu" }
 show_stash = "Pokaż {$stash}"
-drop = { git = "Drop", local = "Porzuć" }
+drop = "Usuń {$stash}"
 
 [wip]
 not_committed = "Jeszcze nie zatwierdzono"

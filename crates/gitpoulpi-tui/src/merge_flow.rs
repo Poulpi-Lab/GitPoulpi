@@ -65,6 +65,11 @@ pub(crate) struct MergeFlow {
     /// (the UI thread would stall for a tenth of a second or more).
     building: Option<PathBuf>,
     built: Option<(mpsc::Sender<Built>, mpsc::Receiver<Built>)>,
+    /// The next file that opens gets the AI's suggestion for its current
+    /// conflict (the auto-stash banner's Resolve with AI).
+    suggest_on_open: bool,
+    /// ... and that file is open now: the window starts the request.
+    suggest_ready: bool,
 }
 
 /// A big file's view, built off the UI thread.
@@ -122,6 +127,17 @@ impl MergeFlow {
     /// An agent's request is waiting for its file.
     pub(crate) fn agent_pending(&self) -> bool {
         self.agent.is_some()
+    }
+
+    /// Asks for the AI's suggestion as soon as the next file is open.
+    pub(crate) fn suggest_on_open(&mut self) {
+        self.suggest_on_open = true;
+    }
+
+    /// The file opened after [`Self::suggest_on_open`] is in the editor:
+    /// `true` once, and the window runs the editor's own AI suggestion.
+    pub(crate) fn take_suggest_ready(&mut self) -> bool {
+        std::mem::take(&mut self.suggest_ready)
     }
 
     /// A file is being read: a spinner may show (the loop keeps drawing).
@@ -195,6 +211,8 @@ impl MergeFlow {
 
     /// Closes the editor, forgetting what was in it.
     pub(crate) fn close(&mut self, env: &mut Env<'_>) {
+        self.suggest_on_open = false;
+        self.suggest_ready = false;
         if let Some(view) = env.merge.take() {
             self.full_file = view.full_file;
             self.cache.forget(&view.model);
@@ -389,6 +407,7 @@ impl MergeFlow {
         *env.merge = Some(view);
         *env.last_message = None;
         self.apply_agent_request(env, &path);
+        self.suggest_ready = std::mem::take(&mut self.suggest_on_open);
     }
 
     /// The file an agent asked for is open: bring its conflict into view

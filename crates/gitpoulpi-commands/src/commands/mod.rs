@@ -931,6 +931,9 @@ async fn dispatch(session: &mut Session, command: Commands) -> Result<Emitted, S
                 )
                 .await
             }
+            crate::cli::AutoStashAction::KeepAsStash { yes } => {
+                undo::autostash_keep(session, yes).await
+            }
         },
         Commands::Remote { action } => remote(session, action).await,
         Commands::RemoteGroup { action } => upstream::remote_group(session, action).await,

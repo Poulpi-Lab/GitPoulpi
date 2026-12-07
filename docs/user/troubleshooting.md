@@ -137,8 +137,9 @@ says which one (for example, *Row tint strength* needs *Graph lane background*
 set to *Row tint*).
 
 **"Auto-stash pending" over the Log.** GitPoulpi stashed your changes to run an
-operation and could not put them back. Use the banner's **Pop now**, **Show
-stash**, **Start over** (undo the operation and put your changes back) or **Drop**; see [Auto-stash](log-and-history.md#auto-stash).
+operation and could not put them back. Use the banner's **Apply stash**, **Keep
+as stash** (stop waiting, keep the stash for later), **Undo and re-apply** (undo
+the operation and put your changes back) or **Delete stash**; see [Auto-stash](log-and-history.md#auto-stash).
 
 **An agent says `no_viewer` or `deferred`.** `no_viewer`: no GitPoulpi window
 is open for that repository (or *Allow AI agents to drive the view* is off).

@@ -159,7 +159,7 @@ mod tests {
     use std::collections::HashSet;
 
     /// The MCP palette entry exists only in builds with the `mcp` feature.
-    const PINNED_ROWS: usize = 1199 + cfg!(feature = "mcp") as usize;
+    const PINNED_ROWS: usize = 1201 + cfg!(feature = "mcp") as usize;
 
     #[test]
     fn ids_are_unique() {

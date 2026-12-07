@@ -1,6 +1,7 @@
 //! The pending auto-stash banner: a checkout whose stash cannot be put
 //! back (the pop conflicts) leaves a record; the TUI shows a strip with
-//! "Pop now" / "Show stash" / "Drop", each also a palette command, and the
+//! "Apply stash" / "View stash" / "Delete stash" (and more, by state), each
+//! also a palette command, and the
 //! strip vanishes live once the stash is popped or dropped.
 
 mod common;
@@ -73,7 +74,7 @@ fn launch_with_banner(repo: &Path, session: &str) -> (Terminal, common::ConfigDi
     let (mut term, config) = common::launch(repo)
         .session(session)
         .config("[general]\nauto_stash = \"always\"\n")
-        .size(240, 50)
+        .size(360, 50)
         .no_exit_pause()
         .ready_when("the fixture's log", |s| {
             s.contains("topic edit") && s.contains("base commit")
@@ -86,19 +87,19 @@ fn launch_with_banner(repo: &Path, session: &str) -> (Terminal, common::ConfigDi
     // and dismiss it, so the test starts from a quiet screen.
     double_click_topic_until(&mut term, "the banner and the failure dialog", |s| {
         s.contains("Auto-stash pending")
-            && s.contains("Pop now")
-            && s.contains("Drop")
+            && s.contains("Delete stash")
             && s.contains("Checkout failed")
     });
     term.send_keys("Escape").unwrap();
     term.wait_for("the dialog closed", STEP, |s| {
-        !s.contains("Checkout failed") && s.contains("Pop now")
+        !s.contains("Checkout failed") && s.contains("Delete stash")
     })
     .unwrap_or_else(|e| panic!("{e}"));
     (term, config)
 }
 
-/// Back to a tree the stash applies to cleanly, so "Pop now" can succeed.
+/// Back to a tree the stash applies to cleanly, so "Apply stash again" can
+/// succeed (the banner then says the stash is the only copy).
 fn make_poppable(repo: &Path) {
     git_ok(repo, &["reset", "-q", "--hard"]);
     git_ok(repo, &["checkout", "-q", "main"]);
@@ -111,7 +112,7 @@ fn pop_now_restores_the_changes_and_the_banner_vanishes() {
     assert!(git_try(repo.root(), &["stash", "list"]).is_some_and(|l| !l.is_empty()));
     make_poppable(repo.root());
 
-    let (col, row) = settled(&term, "Pop now");
+    let (col, row) = settled(&term, "Apply stash again");
     term.click(col + 1, row).unwrap();
     term.wait_for("the banner gone", STEP, |s| {
         !s.contains("Auto-stash pending")
@@ -132,10 +133,10 @@ fn drop_asks_then_drops_and_the_banner_vanishes() {
 
     let (col, row) = term
         .screen()
-        .find_all("Drop")
+        .find_all("Delete stash")
         .into_iter()
         .next()
-        .expect("the Drop button");
+        .expect("the Delete stash button");
     term.click(col + 1, row).unwrap();
     term.wait_for("the confirmation", STEP, |s| s.contains("auto-stash"))
         .unwrap_or_else(|e| panic!("{e}"));
@@ -155,9 +156,9 @@ fn the_palette_reaches_show_stash_and_pop() {
     let (mut term, _config) = launch_with_banner(repo.root(), "pty-autostash-banner-palette");
 
     term.send_keys("C-p").unwrap();
-    term.send_text("Show pending").unwrap();
+    term.send_text("View pending").unwrap();
     term.wait_for("the palette entry", STEP, |s| {
-        s.contains("Banner: Show Pending Auto-Stash")
+        s.contains("Banner: View Pending Auto-Stash")
     })
     .unwrap_or_else(|e| panic!("{e}"));
     term.send_keys("Enter").unwrap();
@@ -168,9 +169,9 @@ fn the_palette_reaches_show_stash_and_pop() {
 
     make_poppable(repo.root());
     term.send_keys("C-p").unwrap();
-    term.send_text("Pop pending").unwrap();
+    term.send_text("Apply pending").unwrap();
     term.wait_for("the palette entry", STEP, |s| {
-        s.contains("Banner: Pop Pending Auto-Stash")
+        s.contains("Banner: Apply Pending Auto-Stash")
     })
     .unwrap_or_else(|e| panic!("{e}"));
     term.send_keys("Enter").unwrap();
@@ -215,7 +216,7 @@ fn a_checkout_is_refused_while_the_banner_shows_and_works_again_after_the_pop() 
     .unwrap_or_else(|e| panic!("{e}"));
 
     // Pop it; the block lifts.
-    let (col, row) = settled(&term, "Pop now");
+    let (col, row) = settled(&term, "Apply stash again");
     term.click(col + 1, row).unwrap();
     term.wait_for("the banner gone", STEP, |s| {
         !s.contains("Auto-stash pending")
@@ -260,7 +261,7 @@ fn a_stash_dropped_outside_clears_the_banner_and_says_so() {
 }
 
 /// Stuck state #2: another stash is pushed on top, shifting the index. The
-/// banner's "Pop now" still restores the auto-stash, not the other one.
+/// banner's "Apply stash again" still restores the auto-stash, not the other one.
 #[test]
 fn pop_now_takes_the_right_stash_after_the_index_shifted() {
     let repo = conflicting_fixture();
@@ -269,7 +270,7 @@ fn pop_now_takes_the_right_stash_after_the_index_shifted() {
     std::fs::write(repo.root().join("a.txt"), "1\n2\n3\n4\n5 foreign\n").unwrap();
     git_ok(repo.root(), &["stash", "push", "-q", "-m", "foreign"]);
 
-    let (col, row) = settled(&term, "Pop now");
+    let (col, row) = settled(&term, "Apply stash again");
     term.click(col + 1, row).unwrap();
     term.wait_for("the banner gone", STEP, |s| {
         !s.contains("Auto-stash pending")
@@ -309,7 +310,7 @@ fn a_failed_pop_with_nothing_applied_says_so_and_retry_pop_restores() {
     let (mut term, _config) = common::launch(repo.root())
         .session("pty-autostash-banner-popfailed")
         .config("[general]\nauto_stash = \"always\"\ninclude_untracked_in_autostash = true\n")
-        .size(240, 50)
+        .size(360, 50)
         .no_exit_pause()
         .ready_when("the fixture's log", |s| {
             s.contains("topic adds u") && s.contains("base commit")
@@ -318,20 +319,20 @@ fn a_failed_pop_with_nothing_applied_says_so_and_retry_pop_restores() {
     double_click_topic_until(&mut term, "the failed-pop banner", |s| {
         s.contains("Auto-stash pending")
             && s.contains("failed")
-            && s.contains("Retry pop")
+            && s.contains("Retry apply")
             && s.contains("already exists")
     });
     let screen = term.screen();
-    assert!(!screen.contains("Keep result") && !screen.contains("Resolve conflicts"));
+    assert!(!screen.contains("Keep changes") && !screen.contains("Resolve conflicts"));
     assert!(git_try(repo.root(), &["stash", "list"]).is_some_and(|l| !l.is_empty()));
 
     // Drop warns that the stash is the only copy, and nothing is dropped
     // before the answer.
     let (col, row) = screen
-        .find_all("Drop")
+        .find_all("Delete stash")
         .into_iter()
         .next()
-        .expect("the Drop button");
+        .expect("the Delete stash button");
     term.click(col + 1, row).unwrap();
     term.wait_for("the strong warning", STEP, |s| s.contains("ONLY"))
         .unwrap_or_else(|e| panic!("{e}"));
@@ -340,7 +341,7 @@ fn a_failed_pop_with_nothing_applied_says_so_and_retry_pop_restores() {
 
     // Remove the obstacle with plain git (u.txt is tracked on topic only).
     git_ok(repo.root(), &["checkout", "-q", "main"]);
-    let (col, row) = settled(&term, "Retry pop");
+    let (col, row) = settled(&term, "Retry apply");
     term.click(col + 1, row).unwrap();
     term.wait_for("the banner gone", STEP, |s| {
         !s.contains("Auto-stash pending")
@@ -366,11 +367,7 @@ fn start_over_asks_then_takes_the_checkout_back_and_pops_the_stash() {
             .trim(),
         "topic"
     );
-    let (col, row) = term
-        .screen()
-        .find("Start over")
-        .expect("the Start over button");
-    term.click(col + 1, row).unwrap();
+    click_banner_button(&mut term, "Undo and re-apply");
     term.wait_for("the confirmation", STEP, |s| s.contains("Start over?"))
         .unwrap_or_else(|e| panic!("{e}"));
     // Nothing changed before the answer.
@@ -385,9 +382,9 @@ fn start_over_asks_then_takes_the_checkout_back_and_pops_the_stash() {
 
     // The palette is the keyboard twin.
     term.send_keys("C-p").unwrap();
-    term.send_text("Start over").unwrap();
+    term.send_text("Undo and re-apply").unwrap();
     term.wait_for("the palette entry", STEP, |s| {
-        s.contains("Banner: Start Over")
+        s.contains("Banner: Undo and Re-Apply")
     })
     .unwrap_or_else(|e| panic!("{e}"));
     term.send_keys("Enter").unwrap();
@@ -478,6 +475,25 @@ fn a_stash_waiting_for_an_operation_that_ended_outside_is_popped_on_refresh() {
 /// a slow success repeated would be a second effect). The banner sits under
 /// rows the daemon's refreshes (the HEAD change a test makes outside) can
 /// still move.
+/// Clicks a banner button, through the banner's `⋯` menu when the strip
+/// folded it there.
+fn click_banner_button(term: &mut Terminal, label: &str) {
+    let screen = term
+        .wait_for("the banner's buttons", STEP, |s| s.contains("Delete stash"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    if !screen.contains(label) {
+        let banner_row = screen.find("Delete stash").unwrap().1;
+        let (col, row) = screen
+            .find_all("\u{22EF}")
+            .into_iter()
+            .find(|(_, r)| *r == banner_row)
+            .unwrap_or_else(|| panic!("{label} is neither on the banner nor behind a ⋯"));
+        term.click(col, row).unwrap();
+    }
+    let (col, row) = settled(term, label);
+    term.click(col + 1, row).unwrap();
+}
+
 fn settled(term: &Terminal, text: &str) -> (u16, u16) {
     term.wait_for_settled_text(text, Duration::from_millis(300), STEP)
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()))

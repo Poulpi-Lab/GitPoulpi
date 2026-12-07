@@ -764,12 +764,14 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | git am: Skip This Patch |  |
 | git am: Abort |  |
 | Repository: Remove Stale index.lock |  |
-| Banner: Pop Pending Auto-Stash |  |
-| Banner: Keep the Result of the Pending Auto-stash |  |
-| Banner: Show Pending Auto-Stash |  |
+| Banner: Apply Pending Auto-Stash |  |
+| Banner: Keep Changes and Delete Pending Auto-Stash |  |
+| Banner: Keep Pending Auto-Stash as a Stash |  |
+| ✦ Banner: Resolve Pending Auto-Stash Conflicts with AI... |  |
+| Banner: View Pending Auto-Stash |  |
 | Conflicts: Show Predicted Conflicts |  |
-| Banner: Drop Pending Auto-Stash... |  |
-| Banner: Start Over... |  |
+| Banner: Delete Pending Auto-Stash... |  |
+| Banner: Undo and Re-Apply Pending Auto-Stash... |  |
 | Git: Reset Branch to Selected Commit (soft - keep index and working tree) |  |
 | Git: Reset Branch to Selected Commit (mixed - keep working tree) | `Ctrl+G R` |
 | Git: Reset Branch to Selected Commit (hard - discard everything)... |  |

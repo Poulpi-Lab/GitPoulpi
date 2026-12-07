@@ -119,6 +119,7 @@ const WITHOUT_WORDS: &[K] = &[
     K::TagForcePush,
     K::TagFetch,
     K::AutoStashStartOver,
+    K::AutoStashKeep,
     K::Undo,
     K::Redo,
     K::RebaseContinue,

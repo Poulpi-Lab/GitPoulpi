@@ -615,12 +615,23 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
         // A conflicted pop already put the changes back: once the conflicts
         // are resolved the stash is only a copy. Unstaged, as a clean pop
         // leaves them; then the drop, which clears the record (`settle_manual`).
+        // Never once the stash's files were discarded or reset: the stash is
+        // then the only copy, and dropping it would lose the changes.
         PaletteCommand::AutoStashFinish => match cx.pending_auto_stash.as_ref() {
             Some(pending) if pending.state != PendingAutoStashState::Conflicted => {
                 *cx.last_message = Some(msg::autostash::NOT_BACK_YET.get().into());
             }
             Some(_) if !cx.conflicts.is_empty() => {
                 *cx.last_message = Some(msg::autostash::finish_conflicts_left(cx.conflicts.len()));
+            }
+            Some(pending)
+                if crate::autostash_banner::situation(
+                    pending,
+                    cx.conflicts.len(),
+                    &*cx.status_result,
+                ) == crate::autostash_banner::Situation::Discarded =>
+            {
+                *cx.last_message = Some(msg::autostash::FINISH_NOTHING_BACK.get().into());
             }
             Some(pending) => {
                 cx.link.submit_action(Action::UnstageAll);
@@ -675,6 +686,44 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
             }
             None => *cx.last_message = Some(msg::input::NO_AUTOSTASH.get().into()),
         },
+        // Keep as a stash: asks first when the working tree holds the
+        // stash's partial apply (it is taken out, backed up); otherwise only
+        // the record goes and nothing needs a question.
+        PaletteCommand::AutoStashKeep => match cx.pending_auto_stash.as_ref() {
+            Some(pending) => {
+                let situation = crate::autostash_banner::situation(
+                    pending,
+                    cx.conflicts.len(),
+                    &*cx.status_result,
+                );
+                if situation.tree_holds_changes() {
+                    *cx.input_mode = InputMode::Confirm {
+                        prompt: msg::autostash::keep_confirm(pending.stash_id.0),
+                        action: ConfirmAction::AutoStashKeep,
+                    };
+                } else {
+                    let action = Action::AutoStashKeep { confirmed: false };
+                    *cx.last_message = Some(action.activity_label());
+                    cx.link.submit_action(action);
+                }
+            }
+            None => *cx.last_message = Some(msg::input::NO_AUTOSTASH.get().into()),
+        },
+        // Resolve with AI: the merge editor on the first conflicted file, and
+        // the AI's suggestion for its first conflict once it is open (the same
+        // request, privacy pipeline and review as the editor's own ✦).
+        PaletteCommand::AutoStashAiResolve => {
+            if cx.pending_auto_stash.is_none() {
+                *cx.last_message = Some(msg::input::NO_AUTOSTASH.get().into());
+            } else if cx.conflicts.is_empty() {
+                *cx.last_message = Some(msg::autostash::AI_NO_CONFLICTS.get().into());
+            } else if !cx.ai_ui.enabled() {
+                *cx.last_message = Some(msg::merge::MSG_AI_OFF.get().into());
+            } else {
+                cx.merge_flow.suggest_on_open();
+                super::conflicts::open_selected(cx);
+            }
+        }
         PaletteCommand::AutoStashStartOver => {
             if cx.pending_auto_stash.is_some() {
                 *cx.input_mode = InputMode::Confirm {

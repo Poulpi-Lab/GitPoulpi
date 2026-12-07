@@ -3406,11 +3406,13 @@ git_interactively_rebase_from_selected_commit = { git = "Git: Rebase interactivo
 rebase_continue = "{$Rebase}: Continuar"
 rebase_skip = "{$Rebase}: Omitir"
 rebase_abort = "{$Rebase}: Abortar"
-banner_pop_pending_auto_stash = { git = "Aviso: Pop del auto-stash pendiente", local = "Aviso: Sacar el guardado automático pendiente" }
-banner_finish_pending_auto_stash = "Aviso: Terminar el auto-{$stash} pendiente (conservar el resultado)"
-banner_show_pending_auto_stash = { git = "Aviso: Mostrar el auto-stash pendiente", local = "Aviso: Mostrar el guardado automático pendiente" }
-banner_drop_pending_auto_stash = { git = "Aviso: Descartar el auto-stash pendiente...", local = "Aviso: Descartar el guardado automático pendiente..." }
-banner_start_over_pending_auto_stash = "Aviso: Empezar de nuevo..."
+banner_pop_pending_auto_stash = "Aviso: Aplicar el auto-{$stash} pendiente"
+banner_finish_pending_auto_stash = "Aviso: Conservar los cambios y borrar el auto-{$stash} pendiente"
+banner_ai_resolve_pending_auto_stash = "Aviso: Resolver con IA los conflictos del auto-{$stash} pendiente..."
+banner_keep_pending_auto_stash = "Aviso: Conservar el auto-{$stash} pendiente como {$stash}"
+banner_show_pending_auto_stash = "Aviso: Ver el auto-{$stash} pendiente"
+banner_drop_pending_auto_stash = "Aviso: Borrar el auto-{$stash} pendiente..."
+banner_start_over_pending_auto_stash = "Aviso: Deshacer y volver a aplicar el auto-{$stash} pendiente..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = { git = "Git: Reset de la rama al commit seleccionado (soft - conserva índice y árbol de trabajo)", local = "Git: Restablecer la rama a la confirmación seleccionada (suave - conserva índice y árbol de trabajo)" }
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = { git = "Git: Reset de la rama al commit seleccionado (mixed - conserva el árbol de trabajo)", local = "Git: Restablecer la rama a la confirmación seleccionada (mixto - conserva el árbol de trabajo)" }
 git_reset_branch_to_selected_commit_hard_discard_everything = { git = "Git: Reset de la rama al commit seleccionado (hard - descarta todo)...", local = "Git: Restablecer la rama a la confirmación seleccionada (duro - descarta todo)..." }
@@ -4769,16 +4771,33 @@ reason_operation = "de la operación"
 banner_conflicted = { git = "Auto-{$stash} pendiente: tus cambios de antes {word} están en stash@{{{id}}} - se están restaurando con conflictos", local = "Guardado rápido automático pendiente: tus cambios de antes {word} están en el guardado rápido {id} - se están restaurando con conflictos" }
 banner_applied = { git = "Auto-{$stash} pendiente: tus cambios de antes {word} están en stash@{{{id}}} y aún no se han restaurado", local = "Guardado rápido automático pendiente: tus cambios de antes {word} están en el guardado rápido {id} y aún no se han restaurado" }
 banner_pop_failed = { git = "Auto-{$stash} pendiente: tus cambios de antes {word} están en stash@{{{id}}} - no se pudieron restaurar, no se restauró nada", local = "Guardado rápido automático pendiente: tus cambios de antes {word} están en el guardado rápido {id} - no se pudieron restaurar, no se restauró nada" }
-pop_now = { git = "Pop ahora", local = "Sacar ahora" }
-retry_pop = { git = "Reintentar pop", local = "Reintentar sacar" }
-start_over = "Empezar de nuevo"
-finish = "Conservar resultado"
-finish_conflicts_left = "resuelve primero los archivos en conflicto (quedan {n} - Resolver) y luego Conservar resultado"
+pop_now = "Aplicar {$stash}"
+retry_pop = "Reintentar aplicar"
+tip_drop = "Borra el {$stash}. Si tus cambios no están en el árbol de trabajo, es su única copia y se van con él (Deshacer lo recupera). Pregunta antes."
+tip_start_over = "Deshace la operación que apartó tus cambios y aplica el {$stash} donde se creó. Antes se descartan los cambios de sus archivos en el árbol de trabajo (se guarda una copia en refs/gitpoulpi-backup/). Pregunta antes."
+tip_show = "Selecciona el {$stash} en la lista de {$stashes}. No cambia nada."
+tip_keep = "Deja de devolver los cambios: los archivos del {$stash} vuelven a como los dejó la operación (se guarda una copia en refs/gitpoulpi-backup/), el {$stash} sigue en la lista para más tarde, y este aviso se cierra."
+tip_finish = "Conserva el árbol de trabajo tal como está (tus cambios, conflictos resueltos, sin preparar) y borra el {$stash}, que ahora solo es una copia. Deshacer recupera el {$stash}."
+tip_pop = "Aplica el {$stash} al árbol de trabajo. Se borra si se aplica sin problemas y se conserva si hay conflictos."
+tip_ai_resolve = "Abre el editor de fusión con el primer archivo en conflicto y pide a la IA una resolución. Tú revisas lo que propone; nada se guarda solo, y el {$stash} se conserva."
+tip_resolve = "Abre el editor de fusión con los archivos en conflicto. Tus cambios siguen en el árbol de trabajo y el {$stash} se conserva hasta que decidas qué hacer con él."
+ai_no_conflicts = "no queda ningún archivo en conflicto - nada que resolver con IA"
+keep_confirm = { git = "¿Conservar como {$stash}? Los cambios que el auto-{$stash} devolvió se quitan de sus archivos, que vuelven a como los dejó la operación (se guarda una copia en refs/gitpoulpi-backup/). stash@{{{id}}} sigue en la lista de {$stashes} para aplicarlo más tarde.", local = "¿Conservar como {$stash}? Los cambios que el auto-{$stash} devolvió se quitan de sus archivos, que vuelven a como los dejó la operación (se guarda una copia en refs/gitpoulpi-backup/). El guardado rápido {id} sigue en la lista de {$stashes} para aplicarlo más tarde." }
+keeping = "conservando el auto-{$stash} como un {$stash} normal..."
+finish_nothing_back = "tus cambios ya no están en el árbol de trabajo, así que el {$stash} es su única copia - Aplicar {$stash} de nuevo, o Conservar como {$stash}"
+ai_resolve = "Resolver con IA"
+keep = "Conservar como {$stash}"
+pop_again = "Aplicar {$stash} de nuevo"
+banner_discarded = { git = "Auto-{$stash} pendiente: tus cambios de antes {word} ya no están en el árbol de trabajo - solo están en stash@{{{id}}}", local = "Guardado rápido automático pendiente: tus cambios de antes {word} ya no están en el árbol de trabajo - solo están en el guardado rápido {id}" }
+banner_resolved = { git = "Auto-{$stash} pendiente: tus cambios de antes {word} vuelven a estar en el árbol de trabajo, conflictos resueltos - stash@{{{id}}} aún guarda una copia", local = "Guardado rápido automático pendiente: tus cambios de antes {word} vuelven a estar en el árbol de trabajo, conflictos resueltos - el guardado rápido {id} aún guarda una copia" }
+start_over = "Deshacer y volver a aplicar"
+finish = "Conservar cambios, borrar {$stash}"
+finish_conflicts_left = "resuelve primero los archivos en conflicto (quedan {n} - Resolver) y luego Conservar cambios"
 finishing = "tus cambios han vuelto al árbol de trabajo - descartando la copia ya inútil ({$stash})..."
-not_back_yet = { git = "tus cambios aún no han vuelto - «Pop ahora» los restaura", local = "tus cambios aún no han vuelto - «Sacar ahora» los restaura" }
+not_back_yet = "tus cambios aún no han vuelto - Aplicar {$stash} los restaura"
 stray_conflicts = "quedan archivos en conflicto en el árbol de trabajo sin {$merge} ni {$rebase} en curso - aparecen en el panel derecho"
-show_stash = "Mostrar {$stash}"
-drop = { git = "Drop", local = "Descartar" }
+show_stash = "Ver {$stash}"
+drop = "Borrar {$stash}"
 
 [wip]
 not_committed = "Aún sin confirmar"

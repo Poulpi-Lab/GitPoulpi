@@ -763,12 +763,14 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | git am: Omitir este parche |  |
 | git am: Abortar |  |
 | Repositorio: Eliminar index.lock obsoleto |  |
-| Aviso: Pop del auto-stash pendiente |  |
-| Aviso: Terminar el auto-stash pendiente (conservar el resultado) |  |
-| Aviso: Mostrar el auto-stash pendiente |  |
+| Aviso: Aplicar el auto-stash pendiente |  |
+| Aviso: Conservar los cambios y borrar el auto-stash pendiente |  |
+| Aviso: Conservar el auto-stash pendiente como stash |  |
+| ✦ Aviso: Resolver con IA los conflictos del auto-stash pendiente... |  |
+| Aviso: Ver el auto-stash pendiente |  |
 | Conflictos: Mostrar conflictos previstos |  |
-| Aviso: Descartar el auto-stash pendiente... |  |
-| Aviso: Empezar de nuevo... |  |
+| Aviso: Borrar el auto-stash pendiente... |  |
+| Aviso: Deshacer y volver a aplicar el auto-stash pendiente... |  |
 | Git: Reset de la rama al commit seleccionado (soft - conserva índice y árbol de trabajo) |  |
 | Git: Reset de la rama al commit seleccionado (mixed - conserva el árbol de trabajo) | `Ctrl+G R` |
 | Git: Reset de la rama al commit seleccionado (hard - descarta todo)... |  |

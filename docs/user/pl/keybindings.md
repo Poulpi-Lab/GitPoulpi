@@ -757,12 +757,14 @@ zastosowania. Klawisze są domyślne.
 | git am: Pomiń ten patch |  |
 | git am: Przerwij |  |
 | Repozytorium: Usuń nieaktualny index.lock |  |
-| Baner: Pop oczekującego auto-stasha |  |
-| Baner: Zakończ oczekujący auto-stash (zachowaj wynik) |  |
+| Baner: Zastosuj oczekujący auto-stash |  |
+| Baner: Zachowaj zmiany i usuń oczekujący auto-stash |  |
+| Baner: Zachowaj oczekujący auto-stash jako stash |  |
+| ✦ Baner: Rozwiąż z AI konflikty oczekującego auto-stash... |  |
 | Baner: Pokaż oczekujący auto-stash |  |
 | Konflikty: Pokaż przewidywane konflikty |  |
-| Baner: Drop oczekującego auto-stasha... |  |
-| Baner: Zacznij od nowa... |  |
+| Baner: Usuń oczekujący auto-stash... |  |
+| Baner: Cofnij i ponownie zastosuj oczekujący auto-stash... |  |
 | Git: Reset gałęzi do zaznaczonego commita (soft - zachowaj indeks i drzewo robocze) |  |
 | Git: Reset gałęzi do zaznaczonego commita (mixed - zachowaj drzewo robocze) | `Ctrl+G R` |
 | Git: Reset gałęzi do zaznaczonego commita (hard - odrzuć wszystko)... |  |

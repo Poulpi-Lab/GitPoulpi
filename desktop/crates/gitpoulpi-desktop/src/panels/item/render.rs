@@ -756,6 +756,30 @@ impl ItemView {
                 if !self.embedded {
                     col = col.children(self.header(skin));
                 }
+                // The banners above the timeline, as the terminal UI's: the saved copy is on show (the
+                // warning colour), then the notice of a failed refresh (the danger colour).
+                if let Some(text) = self.offline_banner() {
+                    col = col.child(
+                        div()
+                            .debug_selector(|| "item-offline".into())
+                            .px(zpx(8.0))
+                            .pt(zpx(4.0))
+                            .text_sm()
+                            .text_color(skin.warning)
+                            .child(SharedString::from(text)),
+                    );
+                }
+                if let Some(text) = self.notice() {
+                    col = col.child(
+                        div()
+                            .debug_selector(|| "item-notice".into())
+                            .px(zpx(8.0))
+                            .pt(zpx(4.0))
+                            .text_sm()
+                            .text_color(skin.danger)
+                            .child(SharedString::from(text.replace(['\n', '\r'], " "))),
+                    );
+                }
                 let opening = page.header.clone();
                 // "Load older" comes first, above the opening post, as in the terminal UI; its count is
                 // what is not loaded yet (the host's total less the entries held).

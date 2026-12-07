@@ -67,6 +67,8 @@ pub struct Host {
     pub label_board: bool,
     /// The request the host reports for the checked-out branch (the toolbar's chip).
     pub head_pr: Option<PullRequestSummary>,
+    /// While set, reading a conversation fails as an unreachable host does (a transport error).
+    pub offline: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Host {
@@ -114,6 +116,7 @@ impl Host {
             options: Default::default(),
             label_board: false,
             head_pr: None,
+            offline: Arc::default(),
         }
     }
 
@@ -296,6 +299,9 @@ impl HostingClient for Client {
             key.number,
             older.map_or("newest", |_| "older")
         ));
+        if self.host.offline.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(HostingError::Http("connection refused".into()));
+        }
         let header = ItemHeader {
             key: key.clone(),
             reference: format!("#{}", key.number),

@@ -1397,9 +1397,6 @@ impl Render for Workspace {
                             .debug_selector(|| "pane-right".into())
                             .relative()
                             .size_full()
-                            // The gutter the collapse chevron stands in, left of the pane's title rows (the
-                            // terminal UI's `>` before the pane's title): it never covers the first row.
-                            .pl(zpx(strips::COLLAPSE_GUTTER))
                             .bg(skin.side_bg)
                             .child(right_pane)
                             .child(self.collapse_button(true, cx)),

@@ -31,10 +31,21 @@ pub(super) fn boxed(
     title: SharedString,
     right: Option<gpui_kit::AnyElement>,
 ) -> gpui_kit::Div {
+    boxed_lead(skin, title, right, 8.0)
+}
+
+/// [`boxed`] with `lead` px before the title (the pane's first box leaves the collapse chevron its room).
+pub(super) fn boxed_lead(
+    skin: &Skin,
+    title: SharedString,
+    right: Option<gpui_kit::AnyElement>,
+    lead: f32,
+) -> gpui_kit::Div {
     let head = h_flex()
         .flex_none()
         .h(zpx(26.0))
-        .px(zpx(8.0))
+        .pl(zpx(lead))
+        .pr(zpx(8.0))
         .items_center()
         .child(
             div()

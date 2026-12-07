@@ -98,7 +98,7 @@ fn the_open_in_popup_hangs_under_its_button_not_at_the_pointer(cx: &mut TestAppC
     );
 }
 
-/// The Status pane's collapse chevron stands in a gutter left of the pane, centred on the pane's first title
+/// The Status pane's collapse chevron stands at the start of the pane's first title row, centred on the pane's first title
 /// row (the working changes' header): it covers nothing of that row and sits on its line, as the Refs
 /// pane's chevron sits on its title's line (the terminal UI's `>` before the pane's title, on one row).
 #[gpui_kit::test]

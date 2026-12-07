@@ -15,9 +15,6 @@ use crate::zoom::zpx;
 /// The strip's width.
 pub(in crate::app) const STRIP_WIDTH: f32 = 16.0;
 
-/// The gutter left of the Status pane its collapse chevron stands in.
-pub(in crate::app) const COLLAPSE_GUTTER: f32 = 12.0;
-
 impl Workspace {
     /// The restore strip of the Refs pane, while the pane is hidden.
     pub(in crate::app) fn refs_strip(
@@ -61,13 +58,19 @@ impl Workspace {
             .id(id)
             .debug_selector(move || id.to_string())
             .absolute()
-            // The Status pane's chevron: in the gutter left of the pane, centred on its first title row (the
-            // header of the working changes, the commit's details box: 6 px of padding, a 26 px row).
-            .when(right, |d| d.top(zpx(12.0)).left(zpx(0.0)))
+            // The Status pane's chevron: at the start of the pane's first title row (the terminal UI's `>`
+            // before the pane's title, on its border row), centred on it (the header of the working changes,
+            // the commit's details box: 6 px of padding, a 26 px row); the row leaves it the room
+            // (`right::CHEVRON_ROOM`), so it covers nothing of the row.
+            .when(right, |d| {
+                d.top(zpx(12.0))
+                    .left(zpx(0.0))
+                    .w(zpx(crate::panels::right::CHEVRON_ROOM))
+            })
             // The Refs pane's one chevron: at the end of its title row (6 px of padding, a 22 px row),
             // centred on it; the row leaves it the room.
             .when(!right, |d| d.top(zpx(10.0)).right(zpx(6.0)))
-            .w(zpx(14.0))
+            .when(!right, |d| d.w(zpx(14.0)))
             .h(zpx(14.0))
             .flex()
             .items_center()

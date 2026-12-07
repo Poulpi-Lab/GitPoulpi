@@ -26,7 +26,7 @@ use gitpoulpi_app::about::{
 use gitpoulpi_app::features::Feature;
 use gitpoulpi_i18n::msg::about as msg;
 use gitpoulpi_link::logo_colors as colors;
-use gpui_kit::base::actions::Cancel;
+use gpui_kit::base::actions::{Cancel, Confirm};
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -378,6 +378,24 @@ impl AboutView {
         cx.notify();
     }
 
+    /// Enter, however it arrives (the key, or the kit's Confirm bound to it): the highlighted colour while
+    /// the color list is up (the About stays open), the highlighted crate in the crate list, nothing in the
+    /// licenses, and from the facts it closes.
+    fn enter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(sel) = self.picker {
+            if self.shown_ways().contains(&sel) {
+                self.choose(sel, cx);
+            }
+            cx.notify();
+            return;
+        }
+        match self.mode {
+            Mode::Facts => window.close_dialog(cx),
+            Mode::Crates => self.open_crate(self.crates_sel, cx),
+            Mode::Licenses => {}
+        }
+    }
+
     fn key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let ks = &ev.keystroke;
         if self.picker.is_some() && crate::paste::is_paste_key(ks) {
@@ -402,11 +420,7 @@ impl AboutView {
                 "down" => self.picker = go((at + 1).min(last)),
                 "home" => self.picker = go(0),
                 "end" => self.picker = go(last),
-                "enter" => {
-                    if shown.contains(&sel) {
-                        self.choose(sel, cx)
-                    }
-                }
+                "enter" => self.enter(window, cx),
                 "escape" => {
                     self.picker = None;
                     self.filter.clear();
@@ -451,12 +465,13 @@ impl AboutView {
                 "pagedown" => self.crates_move(CRATES_ROWS as isize, cx),
                 "home" => self.crates_move(isize::MIN / 2, cx),
                 "end" => self.crates_move(isize::MAX / 2, cx),
-                "enter" => self.open_crate(self.crates_sel, cx),
+                "enter" => self.enter(window, cx),
                 "q" => window.close_dialog(cx),
                 _ => {}
             },
             Mode::Facts => match key {
-                "escape" | "enter" | "q" => window.close_dialog(cx),
+                "enter" => self.enter(window, cx),
+                "escape" | "q" => window.close_dialog(cx),
                 "space" => self.start_spin(cx),
                 "c" => self.open_picker(cx),
                 other => {
@@ -806,6 +821,13 @@ impl Render for AboutView {
                 } else {
                     window.close_dialog(cx);
                 }
+                cx.stop_propagation();
+            }))
+            // Enter (the kit's Confirm, which would close the dialog) is the About's own key: it picks the
+            // highlighted colour and keeps the About open while the color list is up, opens the highlighted
+            // crate in the crate list, and closes from the facts (the terminal UI's `about::on_key`).
+            .on_action(cx.listener(|this, _: &Confirm, window, cx| {
+                this.enter(window, cx);
                 cx.stop_propagation();
             }))
             .w_full()

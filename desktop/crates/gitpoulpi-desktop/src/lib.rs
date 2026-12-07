@@ -70,6 +70,7 @@ pub mod pending_refs;
 pub mod poulpi;
 pub mod poulpi_paint;
 pub mod prefs;
+pub mod problem;
 pub mod process_lock;
 pub mod profile;
 pub mod push_plan;

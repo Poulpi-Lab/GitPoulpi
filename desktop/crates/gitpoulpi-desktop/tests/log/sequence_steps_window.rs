@@ -297,6 +297,28 @@ fn the_steps_use_the_shared_executor_and_the_users_terminal(cx: &mut TestAppCont
     let strip = sequence_run::strip().unwrap();
     assert!(strip.text.contains("Nope"), "{}", strip.text);
     assert!(strip.details.is_some(), "a failed run offers its details");
+    // The terminal UI's "Sequence stopped" error entry of the Activity Log, with its reason and next step.
+    let title = gitpoulpi_i18n::msg::failure_card::TITLE_SEQUENCE.get();
+    let entry = ws
+        .read_with(cx, |ws, _| ws.backend().host().feed())
+        .into_iter()
+        .rev()
+        .find(|e| e.title == title)
+        .expect("the failed step is an Activity Log entry");
+    assert_eq!(entry.level, gitpoulpi_log::Level::Error);
+    assert!(
+        entry.details.iter().any(|d| d.contains("Nope")),
+        "{:?}",
+        entry.details
+    );
+    assert!(
+        entry
+            .failure
+            .as_ref()
+            .is_some_and(|f| f.summary.is_some() && f.hint.is_some()),
+        "its reason and next step"
+    );
+    assert!(entry.context.is_some(), "what failed, for the report");
     sequence_run::request_cancel();
     drive(cx, window, "the dismissal", || !sequence_run::visible());
 }

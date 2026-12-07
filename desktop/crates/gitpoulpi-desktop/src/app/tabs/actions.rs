@@ -246,7 +246,12 @@ impl Shell {
     fn open_with_default(&mut self, path: &Path, cx: &mut Context<Self>) {
         match file_ops::open_in_default(path) {
             Ok(_) => status::set(cx, msg::menu_repo::opened_in_file_manager(path.display())),
-            Err(e) => status::set_error(cx, msg::menu_repo::start_failed("xdg-open", e)),
+            Err(e) => crate::problem::report(
+                cx,
+                crate::problem::Source::Tool,
+                &msg::menu_repo::start_failed("xdg-open", e),
+                Some(path),
+            ),
         }
     }
 
@@ -262,7 +267,9 @@ impl Shell {
         match pick {
             Some(e) => match file_ops::run_open_in(e, path, "") {
                 Ok(label) => status::set(cx, msg::open_in_run::opening(&label)),
-                Err(why) => status::set_error(cx, why),
+                Err(why) => {
+                    crate::problem::report(cx, crate::problem::Source::Tool, &why, Some(path))
+                }
             },
             None => status::set(cx, msg::open_in_run::no_entry(i.map_or(1, |i| i + 1))),
         }

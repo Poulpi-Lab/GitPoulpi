@@ -244,7 +244,15 @@ impl Workspace {
             let _ = this.update(cx, |ws, cx| {
                 match result {
                     Ok(text) => ws.say(text, cx),
-                    Err(why) => ws.say(msg::local_issues::failed(why), cx),
+                    Err(why) => {
+                        let repo = ws.backend.repo_root();
+                        crate::problem::report(
+                            cx,
+                            crate::problem::Source::Hosting,
+                            &msg::local_issues::failed(why),
+                            Some(&repo),
+                        )
+                    }
                 }
                 // The list shows what the folder holds now.
                 let hosting = ws.refs.read(cx).hosting().clone();

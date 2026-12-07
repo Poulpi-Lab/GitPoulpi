@@ -319,7 +319,17 @@ impl BoardView {
                     self.model.rebuild();
                     self.sync_scrolls();
                 }
-                Err(why) => self.load_err = Some(msg::load_failed(&why)),
+                Err(why) => {
+                    crate::problem::report_as(
+                        cx,
+                        crate::problem::Source::Hosting,
+                        "Hosting request: load board issues", // i18n-english
+                        "",
+                        &why,
+                        None,
+                    );
+                    self.load_err = Some(msg::load_failed(&why));
+                }
             }
             cx.notify();
         }

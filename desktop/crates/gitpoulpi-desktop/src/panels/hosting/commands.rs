@@ -374,7 +374,14 @@ impl HostingSections {
                         this.ui.demand();
                         this.kick(cx);
                     }
-                    Err(why) => this.say(why, cx),
+                    Err(why) => crate::problem::report_as(
+                        cx,
+                        crate::problem::Source::Hosting,
+                        "Hosting request: create pull request", // i18n-english
+                        "",
+                        &why,
+                        None,
+                    ),
                 };
             });
         })

@@ -88,7 +88,7 @@ pub fn problem_of(entry: &FeedEntry) -> Problem {
                 entry
                     .failure
                     .as_ref()
-                    .map(|f| gitpoulpi_link::friendly::action_text(&f.retry))
+                    .and_then(|f| f.retry.as_ref().map(gitpoulpi_link::friendly::action_text))
             })
             .flatten(),
         duration_ms: None,

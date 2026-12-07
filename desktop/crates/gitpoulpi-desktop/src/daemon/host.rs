@@ -383,6 +383,42 @@ impl DesktopHost {
         self.notifier.bump();
     }
 
+    /// A failure that is not a git action of the daemon (`problem.rs`): an error entry with the reason and
+    /// next step, its context, and the remedies its kind allows (Open Integrations for a rejected token).
+    #[allow(clippy::too_many_arguments)]
+    pub fn note_report(
+        &self,
+        title: String,
+        message: String,
+        summary: String,
+        hint: String,
+        kind: gitpoulpi_core::FailureKind,
+        repo: Option<&Path>,
+        context: gitpoulpi_core::OpContext,
+    ) {
+        let where_ = repo.map(|r| r.display().to_string()).unwrap_or_default();
+        tracing::warn!(target: "desktop", repo = where_.as_str(), "{}", context.failure_line(&message));
+        let mut slot = self.lock();
+        slot.feed.push(
+            gitpoulpi_log::Level::Error,
+            title,
+            vec![message],
+            repo.map(Path::to_path_buf),
+            None,
+        );
+        slot.feed.set_failure(super::activity::Failure {
+            summary: Some(summary),
+            hint: Some(hint),
+            kind,
+            retry: None,
+            auth: Default::default(),
+        });
+        slot.feed
+            .set_context(context, repo.unwrap_or(Path::new("")));
+        drop(slot);
+        self.notifier.bump();
+    }
+
     /// What an operation completed without doing (`Response::warnings`) as a warning line of the Activity
     /// Log's Git operations tab. The status line says it with the operation's message.
     pub fn note_warning(&self, text: String, repo: &Path) {
@@ -694,7 +730,7 @@ impl LinkHost for DesktopHost {
                     summary,
                     hint,
                     kind,
-                    retry: action.clone(),
+                    retry: Some(action.clone()),
                     auth: gitpoulpi_link::friendly::auth_context(
                         kind,
                         gitpoulpi_link::friendly::is_repo_auth_error(error),
@@ -772,7 +808,7 @@ impl LinkHost for DesktopHost {
                     summary,
                     hint,
                     kind,
-                    retry: action.clone(),
+                    retry: Some(action.clone()),
                     auth: gitpoulpi_link::friendly::auth_context(
                         kind,
                         false,

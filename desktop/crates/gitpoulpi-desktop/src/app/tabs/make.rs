@@ -270,10 +270,18 @@ impl Shell {
             Err(e) if e.to_lowercase().contains("cancel") => {
                 status::set(cx, msg::repo_dialogs::clone_canceled(dest.display()))
             }
-            Err(e) if cloned => {
-                status::set_error(cx, msg::repo_dialogs::clone_failed(dest.display(), e))
-            }
-            Err(e) => status::set_error(cx, msg::repo_dialogs::create_failed(dest.display(), e)),
+            Err(e) if cloned => crate::problem::report(
+                cx,
+                crate::problem::Source::Clone,
+                &msg::repo_dialogs::clone_failed(dest.display(), e),
+                Some(&dest),
+            ),
+            Err(e) => crate::problem::report(
+                cx,
+                crate::problem::Source::Create,
+                &msg::repo_dialogs::create_failed(dest.display(), e),
+                Some(&dest),
+            ),
         }
     }
 }

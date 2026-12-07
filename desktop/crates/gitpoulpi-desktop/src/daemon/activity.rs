@@ -201,7 +201,8 @@ pub struct Failure {
     pub summary: Option<String>,
     pub hint: Option<String>,
     pub kind: gitpoulpi_core::FailureKind,
-    pub retry: gitpoulpi_link::Action,
+    /// The action to run again (`None`: a failure that is not a git action, `problem.rs`).
+    pub retry: Option<gitpoulpi_link::Action>,
     pub auth: gitpoulpi_link::friendly::AuthContext,
 }
 
@@ -209,7 +210,7 @@ impl FeedEntry {
     /// The buttons that can do something about this failure, the first being the main one.
     pub fn remedies(&self) -> Vec<gitpoulpi_link::friendly::Remedy> {
         self.failure.as_ref().map_or_else(Vec::new, |f| {
-            gitpoulpi_link::friendly::offered_remedies(f.kind, Some(&f.retry), f.auth, false)
+            gitpoulpi_link::friendly::offered_remedies(f.kind, f.retry.as_ref(), f.auth, false)
         })
     }
 

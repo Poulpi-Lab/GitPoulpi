@@ -10,6 +10,35 @@ use gitpoulpi_i18n::msg::review_view as msg;
 use gitpoulpi_session::{AiDraft, AiItem, AiPlace, ReviewDraft};
 use review_common::*;
 
+/// The review's buttons are the terminal UI's `dialog_kit::button`s: filled cells, no frame.
+///
+/// Falsified: with the framed buttons back, the frame check fails. (The frames around the body and the
+/// timeline, also gone, are not in the headless scene's border quads, so they are not checked here.)
+#[gpui_kit::test]
+fn the_review_buttons_are_filled_cells(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let host = Host::new();
+    let repo = repo();
+    let (window, _ws) = open_review_on_overview(cx, &host, &repo);
+    g::settle(cx, window);
+    let skin = g::window_skin(cx);
+    for sel in ["rv-refresh", "rv-checkout", "rv-close"] {
+        let b = g::bounds(cx, window, sel);
+        let fill = g::fills(cx, window)
+            .into_iter()
+            .filter(|p| g::within(&p.bounds, &b) && p.bounds.size.width >= b.size.width * 0.9)
+            .find(|p| p.color == skin.button);
+        assert!(fill.is_some(), "{sel} is a filled cell");
+        let from = fill.map_or(0, |p| p.index);
+        let frames = g::border_lines(cx, window)
+            .into_iter()
+            .filter(|p| p.index >= from && g::within(&p.bounds, &b))
+            .count();
+        assert_eq!(frames, 0, "{sel} has no frame");
+    }
+}
+
 #[gpui_kit::test]
 fn the_overview_has_the_four_metadata_chips_each_a_picker(cx: &mut gpui_kit::TestAppContext) {
     let host = Host::new();

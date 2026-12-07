@@ -48,7 +48,8 @@ fn flavor_name(flavor: gitpoulpi_hosting::conversation::MarkupFlavor) -> &'stati
     }
 }
 
-/// A small button: a hand cursor, a hover fill, `label`.
+/// A small button, as the terminal UI's `dialog_kit::button`: a filled cell with no frame, a hand cursor and
+/// a lighter fill under the pointer, `label`.
 pub(crate) fn button(
     id: impl Into<gpui_kit::ElementId>,
     label: String,
@@ -65,10 +66,10 @@ pub(crate) fn lit_button(
     lit: bool,
     skin: &Skin,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
-    let hover = if lit { skin.accent } else { skin.hover };
+    let hover = if lit { skin.accent } else { skin.button_hover };
     let id: gpui_kit::ElementId = id.into();
     let name = id.clone();
-    div()
+    let el = div()
         .id(id)
         // Tests find a button by its id.
         .debug_selector(move || name.to_string())
@@ -78,14 +79,17 @@ pub(crate) fn lit_button(
         .flex()
         .items_center()
         .rounded(zpx(3.0))
-        .border_1()
-        .border_color(skin.border)
+        .bg(skin.button)
         .text_xs()
-        .text_color(skin.text)
+        .text_color(skin.on_button)
         .cursor_pointer()
-        .when(lit, |d| d.bg(skin.accent).text_color(skin.on_accent))
         .hover(move |d| d.bg(hover))
-        .child(SharedString::from(label))
+        .child(SharedString::from(label));
+    if lit {
+        crate::theme::primary_button(el, skin)
+    } else {
+        el
+    }
 }
 
 /// "Posting as ..." for `id`: who a post would be made as, always shown (the terminal's `identity_line`).
@@ -882,7 +886,8 @@ impl Render for ItemView {
                     .on_action(cx.listener(|this, _: &Code, _, cx| this.open_code(cx)))
                     .on_action(cx.listener(|this, _: &Back, _, cx| this.back(cx)))
                     .border_1()
-                    .border_color(if focused {
+                    // Inside a review the terminal UI draws no frame around the timeline.
+                    .border_color(if focused && !self.embedded {
                         skin.border_focused
                     } else {
                         gpui_kit::transparent_black()

@@ -49,6 +49,7 @@ mod sparse;
 mod split;
 mod staging;
 mod stash;
+mod stat_cache;
 mod stuck_states;
 mod tag_differs;
 mod tag_where;
@@ -98,6 +99,7 @@ pub use sparse::*;
 pub use split::*;
 pub use staging::*;
 pub use stash::*;
+pub use stat_cache::*;
 pub use stuck_states::*;
 pub use tag_differs::*;
 pub use tag_where::*;
@@ -121,6 +123,10 @@ macro_rules! for_each_contract_check {
     ($callback:ident) => {
         $callback! {
             check_status_and_log,
+            check_status_refreshes_a_stale_stat_cache,
+            check_status_with_a_locked_index_leaves_it_alone,
+            check_status_of_a_read_only_repository_still_answers,
+            check_status_refresh_keeps_conflicts_and_operations,
             check_commit_message_body,
             check_log_all_refs_includes_every_branch_tip,
             check_log_skip_pages_history,
@@ -786,6 +792,7 @@ mod meta_tests {
             include_str!("log_refs.rs"),
             include_str!("log_hidden.rs"),
             include_str!("staging.rs"),
+            include_str!("stat_cache.rs"),
             include_str!("history.rs"),
             include_str!("stash.rs"),
             include_str!("remotes_network.rs"),

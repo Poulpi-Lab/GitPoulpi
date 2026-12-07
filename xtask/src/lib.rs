@@ -20,6 +20,7 @@ pub mod perf;
 pub mod perf_merge;
 pub mod perf_rewrite;
 pub mod perf_search;
+pub mod perf_stale_index;
 pub mod perf_tui;
 pub mod perf_tuning;
 pub mod pty;

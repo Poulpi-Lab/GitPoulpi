@@ -9087,7 +9087,6 @@ host_server_gc = "Kendi barındırdığınız veya bilinmeyen sunucu: sunucudaki
 button_open = "Eski geçmişi temizle..."
 screen_title = "Eski geçmişi temizle"
 checking = "Eski geçmişi hâlâ neyin tuttuğu denetleniyor..."
-check_failed = "Denetim başarısız oldu: {why}"
 # context: button; runs the check of the purge again
 button_check = "Yeniden denetle"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

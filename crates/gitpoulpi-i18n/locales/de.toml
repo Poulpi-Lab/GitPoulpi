@@ -9085,7 +9085,6 @@ host_server_gc = "Selbst gehosteter oder unbekannter Host: Im Bare-Repository au
 button_open = "Alten Verlauf bereinigen..."
 screen_title = "Alten Verlauf bereinigen"
 checking = "Es wird geprüft, was den alten Verlauf noch festhält..."
-check_failed = "Die Prüfung ist fehlgeschlagen: {why}"
 # context: button; runs the check of the purge again
 button_check = "Erneut prüfen"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

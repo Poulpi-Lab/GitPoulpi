@@ -9082,7 +9082,6 @@ host_server_gc = "Zelf gehoste of onbekende host: laat in de bare repository op 
 button_open = "Oude geschiedenis opruimen..."
 screen_title = "Oude geschiedenis opruimen"
 checking = "Controleren wat de oude geschiedenis nog vasthoudt..."
-check_failed = "De controle is mislukt: {why}"
 # context: button; runs the check of the purge again
 button_check = "Opnieuw controleren"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

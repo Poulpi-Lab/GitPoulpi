@@ -9089,7 +9089,6 @@ host_server_gc = "Собственный или неизвестный хост:
 button_open = "Очистить старую историю..."
 screen_title = "Очистка старой истории"
 checking = "Проверка: что ещё удерживает старую историю..."
-check_failed = "Проверка не удалась: {why}"
 # context: button; runs the check of the purge again
 button_check = "Проверить снова"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

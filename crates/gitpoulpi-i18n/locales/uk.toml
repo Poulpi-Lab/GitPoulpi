@@ -9086,7 +9086,6 @@ host_server_gc = { git = "Власний чи невідомий хост: у ba
 button_open = "Очистити стару історію..."
 screen_title = "Очищення старої історії"
 checking = "Перевірка, що ще тримає стару історію..."
-check_failed = "Перевірка не вдалася: {why}"
 # context: button; runs the check of the purge again
 button_check = "Перевірити ще раз"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

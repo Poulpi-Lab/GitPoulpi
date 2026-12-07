@@ -9088,7 +9088,6 @@ host_server_gc = "Egen driftad eller okänd värd: kör en reflog-utgång och en
 button_open = "Rensa gammal historik..."
 screen_title = "Rensa gammal historik"
 checking = "Kontrollerar vad som fortfarande håller kvar den gamla historiken..."
-check_failed = "Kontrollen misslyckades: {why}"
 # context: button; runs the check of the purge again
 button_check = "Kontrollera igen"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

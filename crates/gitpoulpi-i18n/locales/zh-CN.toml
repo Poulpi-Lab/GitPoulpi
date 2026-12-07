@@ -9084,7 +9084,6 @@ host_server_gc = { git = "自托管或未知的托管平台：先删除仍指向
 button_open = "清除旧历史…"
 screen_title = "清除旧历史"
 checking = "正在检查哪些内容仍保留着旧历史…"
-check_failed = "检查失败：{why}"
 # context: button; runs the check of the purge again
 button_check = "重新检查"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

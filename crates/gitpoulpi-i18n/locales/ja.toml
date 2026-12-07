@@ -9084,7 +9084,6 @@ host_server_gc = "セルフホスト、または不明なホスト：サーバ�
 button_open = "古い履歴を消去..."
 screen_title = "古い履歴を消去"
 checking = "古い履歴を保持しているものを確認中..."
-check_failed = "確認に失敗しました：{why}"
 # context: button; runs the check of the purge again
 button_check = "再確認"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

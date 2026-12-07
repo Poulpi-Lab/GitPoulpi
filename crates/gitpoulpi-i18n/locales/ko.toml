@@ -9078,7 +9078,6 @@ host_server_gc = "자체 호스팅 또는 알 수 없는 호스트: 이전 {$com
 button_open = "이전 기록 영구 삭제..."
 screen_title = "이전 기록 영구 삭제"
 checking = "이전 기록을 붙들고 있는 것을 확인하는 중..."
-check_failed = "확인하지 못했습니다: {why}"
 # context: button; runs the check of the purge again
 button_check = "다시 확인"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

@@ -9105,7 +9105,6 @@ host_server_gc = "Host próprio ou desconhecido: no repositório bare do servido
 button_open = "Apagar o histórico antigo..."
 screen_title = "Apagar o histórico antigo"
 checking = "Verificando o que ainda guarda o histórico antigo..."
-check_failed = "A verificação falhou: {why}"
 # context: button; runs the check of the purge again
 button_check = "Verificar de novo"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

@@ -9071,7 +9071,6 @@ host_server_gc = "Host własny lub nieznany: w repozytorium bare na serwerze uru
 button_open = "Usuń starą historię na stałe..."
 screen_title = "Trwałe usunięcie starej historii"
 checking = "Sprawdzanie, co nadal trzyma starą historię..."
-check_failed = "Sprawdzenie nie powiodło się: {why}"
 # context: button; runs the check of the purge again
 button_check = "Sprawdź ponownie"
 # context: button on a blocker row; updates the remote-tracking refs from the remotes

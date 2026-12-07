@@ -13,6 +13,8 @@
 //!   cursor of their own keep theirs) and the closed hand as the drag's cursor from the moment it starts.
 //! - A drag tracked by hand (mouse down / move / up) puts [`Grab::grab_hover`] on the element and
 //!   [`carrying`] in its tree while the thing is carried.
+//! - A thing a click also acts on (a tab) uses [`Grab::point_drag`]: the pointing hand at rest, the closed
+//!   hand only while the drag is under way.
 //!
 //! [`shown`] answers which of these shapes the window asks for now (tests).
 //!
@@ -57,30 +59,44 @@ const KEPT: usize = 2048;
 thread_local! {
     static PAINTED: RefCell<VecDeque<HitboxId>> = const { RefCell::new(VecDeque::new()) };
     static CARRIED: RefCell<HashMap<SharedString, bool>> = RefCell::new(HashMap::new());
+    static POINTED: RefCell<VecDeque<HitboxId>> = const { RefCell::new(VecDeque::new()) };
+}
+
+/// Remembers a painted hitbox in `list` (bounded, newest last).
+fn note(list: &'static std::thread::LocalKey<RefCell<VecDeque<HitboxId>>>, id: HitboxId) {
+    list.with(|p| {
+        let mut p = p.borrow_mut();
+        if p.len() >= KEPT {
+            p.pop_front();
+        }
+        p.push_back(id);
+    })
+}
+
+/// A full-size hitbox over the element, remembered in `list` once painted.
+fn marker(list: &'static std::thread::LocalKey<RefCell<VecDeque<HitboxId>>>) -> impl IntoElement {
+    canvas(
+        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+        move |_, hitbox, window, _| {
+            watch(window);
+            note(list, hitbox.id)
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
 }
 
 pub trait Grab: ParentElement + Styled + Sized {
     /// The open hand while the pointer is on this element.
     fn grab_hover(self) -> Self {
-        self.cursor(HOVER).child(
-            canvas(
-                |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
-                |_, hitbox, window, _| {
-                    watch(window);
-                    PAINTED.with(|p| {
-                        let mut p = p.borrow_mut();
-                        if p.len() >= KEPT {
-                            p.pop_front();
-                        }
-                        p.push_back(hitbox.id);
-                    })
-                },
-            )
-            .absolute()
-            .top_0()
-            .left_0()
-            .size_full(),
-        )
+        self.cursor(HOVER).child(marker(&PAINTED))
+    }
+
+    /// The pointing hand while the pointer is on this element, as on every button ([`pointing`] tells).
+    fn point_hover(self) -> Self {
+        self.cursor_pointer().child(marker(&POINTED))
     }
 
     /// `on_drag` with the open hand on hover and the closed hand while the drag is on.
@@ -93,6 +109,23 @@ pub trait Grab: ParentElement + Styled + Sized {
         Self: StatefulInteractiveElement,
     {
         self.grab_hover()
+            .on_drag(value, move |value, at, window, cx| {
+                held(window, cx);
+                constructor(value, at, window, cx)
+            })
+    }
+
+    /// `on_drag` for a thing a click also acts on (a tab: a click shows it): the pointing hand at rest, as
+    /// on every button, and the closed hand once the drag is under way.
+    fn point_drag<T: 'static, W: 'static + Render>(
+        self,
+        value: T,
+        constructor: impl Fn(&T, Point<Pixels>, &mut Window, &mut App) -> Entity<W> + 'static,
+    ) -> Self
+    where
+        Self: StatefulInteractiveElement,
+    {
+        self.point_hover()
             .on_drag(value, move |value, at, window, cx| {
                 held(window, cx);
                 constructor(value, at, window, cx)
@@ -128,6 +161,13 @@ pub fn carrying(key: impl Into<SharedString>, on: bool) -> impl IntoElement {
     )
     .absolute()
     .size_0()
+}
+
+/// Whether the pointer rests on an element that shows the pointing hand through [`Grab::point_hover`], with
+/// nothing carried (tests).
+pub fn pointing(window: &Window, cx: &App) -> bool {
+    shown(window, cx).is_none()
+        && POINTED.with(|p| p.borrow().iter().rev().any(|id| id.is_hovered(window)))
 }
 
 /// The carried-thing shape the window asks for now, in GPUI's order: a drag's cursor first, then a drag

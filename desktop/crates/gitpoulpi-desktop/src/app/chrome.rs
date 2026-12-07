@@ -1,5 +1,6 @@
 //! The window's chrome around the panes: title bar, tab row, toolbar row and status line.
 
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::assets::IconName as AssetIcon;
@@ -73,7 +74,7 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
     // The smooth octopus in the installation's colorway (the one About saves), as the shortcut icons wear it.
     let (slug, logo) =
         crate::poulpi_paint::title_icon(&crate::settings::installation_page::logo_color(cx));
-    let (text, muted) = (skin.text, skin.muted);
+    let (text, muted, hover) = (skin.text, skin.muted, skin.hover);
     let on_home = path.is_empty();
     // The open tab's folder, then ` - Open in` only when the whole path leaves room for it, as the terminal
     // UI's header: the two sit in a one-line box that wraps, so the button goes to a second, clipped line
@@ -196,11 +197,8 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
                             Action::GlobalWorkspaceSearch,
                         )))
                         .child(
-                            Button::new("global-search")
-                                .ghost()
-                                .small()
-                                .icon(AssetIcon::Search)
-                                .label(msg::tab_bar::SEARCH.get())
+                            title_button("global-search", AssetIcon::Search, hover, text)
+                                .child(msg::tab_bar::SEARCH.get())
                                 // The workspace search (`Ctrl+Alt+F`), as in the terminal UI; the command palette
                                 // is `Ctrl+P`.
                                 .on_click(|_, window, cx| {
@@ -220,20 +218,39 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
                             msg::toolbar::SETTINGS_TIP.get(),
                             Action::GlobalSettings,
                         )))
-                        .child(
-                            Button::new("gear")
-                                .ghost()
-                                .small()
-                                .icon(AssetIcon::Settings)
-                                .on_click(|_, window, cx| {
-                                    window.dispatch_action(
-                                        Box::new(RunCommand("global.settings".into())),
-                                        cx,
-                                    )
-                                }),
-                        ),
+                        .child(title_button("gear", AssetIcon::Settings, hover, text).on_click(
+                            |_, window, cx| {
+                                window.dispatch_action(
+                                    Box::new(RunCommand("global.settings".into())),
+                                    cx,
+                                )
+                            },
+                        )),
                 ),
         )
+}
+
+/// A button of the title bar's right end (Global search, the gear): an icon, then the caller's words if any,
+/// with the pointing hand every other button of the window shows.
+fn title_button(
+    id: &'static str,
+    icon: AssetIcon,
+    hover: gpui_kit::Hsla,
+    text: gpui_kit::Hsla,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    h_flex()
+        .id(id)
+        .debug_selector(move || id.to_string())
+        .h(zpx(24.0))
+        .px(zpx(8.0))
+        .gap(zpx(6.0))
+        .items_center()
+        .rounded(zpx(4.0))
+        .text_sm()
+        .text_color(text)
+        .point_hover()
+        .hover(move |d| d.bg(hover))
+        .child(Icon::new(icon).size(zpx(14.0)).text_color(text))
 }
 
 /// The title bar's "Open in" combobox (the terminal UI's): the entries of `ui.open_in` (the default

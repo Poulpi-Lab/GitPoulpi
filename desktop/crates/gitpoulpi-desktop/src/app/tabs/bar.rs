@@ -216,7 +216,7 @@ impl Shell {
                         this.request_close(vec![ix], window, cx)
                     }),
                 )
-                .grab_drag(
+                .point_drag(
                     DraggedTab {
                         from: ix,
                         name: name.clone(),

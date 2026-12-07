@@ -5,7 +5,7 @@
 use crate::gesture_common::{bounds, click_at, drawn, settle};
 use crate::tabs_common::*;
 
-use gpui_kit::{AnyWindowHandle, Modifiers, TestAppContext, VisualTestContext};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Modifiers, TestAppContext, VisualTestContext};
 
 fn resize(cx: &mut TestAppContext, window: AnyWindowHandle, w: f32, h: f32) {
     let v = VisualTestContext::from_window(window, cx);
@@ -96,4 +96,56 @@ fn the_open_in_popup_hangs_under_its_button_not_at_the_pointer(cx: &mut TestAppC
         (popup.origin.y - button.bottom()).abs() < gpui_kit::px(4.0),
         "directly under the button: popup {popup:?}, button {button:?}"
     );
+}
+
+/// The pointer over a tab is the pointing hand (a click shows the tab), never the open hand; the closed hand
+/// only while the tab is really carried. Global search and the gear show the pointing hand of every button.
+#[gpui_kit::test]
+fn a_tab_and_the_title_buttons_show_the_pointing_hand_and_a_carried_tab_the_closed_hand(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_desktop::util::grab;
+    let (a, b) = (repo_with(1), repo_with(1));
+    let w = open_on(cx, a.root()).keeping(a);
+    w.open_path(cx, b.root());
+    wait_until(cx, "two tabs", |cx| {
+        w.shell.read_with(cx, |s, _| s.tab_count()) == 2
+    });
+    let w = w.keeping(b);
+    resize(cx, w.window, 1600.0, 900.0);
+    let window = w.window;
+    let probe = |cx: &mut TestAppContext| {
+        cx.update_window(window, |_, win, cx| (grab::pointing(win, cx), grab::shown(win, cx)))
+            .unwrap()
+    };
+    let hover = |cx: &mut TestAppContext, at: gpui_kit::Point<gpui_kit::Pixels>| {
+        let mut v = VisualTestContext::from_window(window, cx);
+        v.simulate_mouse_move(at, None, Modifiers::default());
+        v.run_until_parked();
+        settle(cx, window);
+    };
+    for sel in ["tab-0", "global-search", "gear"] {
+        let at = bounds(cx, window, sel).center();
+        hover(cx, at);
+        assert_eq!(probe(cx), (true, None), "{sel}: the pointing hand, no open hand");
+    }
+    // Carried toward the other tab, the button still down: the closed hand.
+    let from = bounds(cx, window, "tab-0").center();
+    let to = bounds(cx, window, "tab-1").center();
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_down(from, gpui_kit::MouseButton::Left, Modifiers::default());
+    for i in 1..=8 {
+        let t = i as f32 / 8.0;
+        let p = gpui_kit::Point::new(from.x + (to.x - from.x) * t, from.y);
+        v.simulate_mouse_move(p, gpui_kit::MouseButton::Left, Modifiers::default());
+        v.run_until_parked();
+    }
+    settle(cx, window);
+    assert!(cx.update(|cx| cx.has_active_drag()), "the tab is really carried");
+    assert_eq!(probe(cx).1, Some(grab::HELD), "carried: the closed hand");
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_up(to, gpui_kit::MouseButton::Left, Modifiers::default());
+    v.run_until_parked();
+    settle(cx, window);
+    assert_ne!(probe(cx).1, Some(grab::HELD), "let go: no closed hand");
 }

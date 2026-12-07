@@ -613,3 +613,32 @@ fn the_column_edges_rest_as_header_ticks_and_light_down_the_list_only_when_hover
         );
     }
 }
+
+/// A click on a column header (the Graph one here) has no action, as in the terminal UI: no column is picked,
+/// nothing stays lit, and the pointer moved afterwards with the button up carries nothing (a quick click used
+/// to leave the header armed, so the next move picked it up).
+#[gpui_kit::test]
+fn a_click_on_a_column_header_lights_nothing_and_carries_nothing(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx);
+    let order = shown(cx, &win);
+    let at = head_center(&mut win, 1);
+    win.v.simulate_mouse_move(at, None, Default::default());
+    redraw(cx, &mut win);
+    win.v
+        .simulate_mouse_down(at, MouseButton::Left, Default::default());
+    win.v
+        .simulate_mouse_up(at, MouseButton::Left, Default::default());
+    redraw(cx, &mut win);
+    let picked = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).picked_column());
+    assert_eq!(picked, None, "a click picks no column");
+    for dx in [20.0, 60.0, 200.0] {
+        win.v
+            .simulate_mouse_move(at + point(px(dx), px(30.0)), None, Default::default());
+        redraw(cx, &mut win);
+        assert!(!held(cx, &win), "moved {dx} px, button up: no header held");
+        assert!(win.v.debug_bounds("log-head-ghost").is_none(), "no ghost");
+    }
+    assert_eq!(shown(cx, &win), order, "the column order is unchanged");
+}

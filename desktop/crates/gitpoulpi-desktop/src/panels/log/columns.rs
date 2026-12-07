@@ -635,7 +635,8 @@ impl LogPanel {
             let carried = self.columns.head.is_some_and(|h| h.started && h.col == col);
             let cell = cell
                 .when(carried, |c| c.opacity(0.45))
-                .on_click(cx.listener(move |this, _, _, cx| this.pick_column(Some(col), cx)))
+                // No click action (the terminal UI's header has none): a click leaves nothing lit. The press
+                // only arms the carry; `Shift+C` picks a column.
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, _| {
@@ -648,6 +649,11 @@ impl LogPanel {
                             slot: None,
                         });
                     }),
+                )
+                // Released where it was pressed: a click, the press's gesture ends with it.
+                .on_mouse_up(
+                    MouseButton::Left,
+                    cx.listener(|this, _, _, cx| this.pointer_released(cx)),
                 )
                 .on_mouse_down(
                     MouseButton::Right,
@@ -751,7 +757,13 @@ impl LogPanel {
                 window.on_mouse_event(move |ev: &gpui_kit::MouseMoveEvent, phase, _, cx| {
                     if phase.bubble() {
                         moving.update(cx, |this, cx| {
-                            this.pointer_moved(ev.position.x.as_f32(), cx)
+                            // The button is already up (a quick click can end before these listeners are
+                            // in place): the gesture ends here, it never carries a header unpressed.
+                            if ev.pressed_button != Some(MouseButton::Left) {
+                                this.pointer_released(cx)
+                            } else {
+                                this.pointer_moved(ev.position.x.as_f32(), cx)
+                            }
                         });
                     }
                 });

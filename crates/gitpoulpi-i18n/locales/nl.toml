@@ -11127,8 +11127,6 @@ ai_message_button = "AI-bericht"
 ai_compose_button = "Splitsen in {$commits}"
 # context: refusal when there is no AI result to copy
 ai_no_result = "Er is geen AI-resultaat om te kopiëren"
-# context: button of a drafting request's form that shows exactly what would be sent to the AI
-ai_review_sent_button = "Verzonden inhoud bekijken..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

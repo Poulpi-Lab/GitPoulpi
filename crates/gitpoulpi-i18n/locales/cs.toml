@@ -11253,8 +11253,6 @@ ai_message_button = "Zpráva od AI"
 ai_compose_button = "Rozdělit na {$commits}"
 # context: refusal when there is no AI result to copy
 ai_no_result = "Není žádný výsledek AI ke zkopírování"
-# context: button of a drafting request's form that shows exactly what would be sent to the AI
-ai_review_sent_button = "Zkontrolovat, co se odešle..."
 
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]

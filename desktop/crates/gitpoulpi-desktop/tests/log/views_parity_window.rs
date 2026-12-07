@@ -12,7 +12,6 @@ use gesture_common::{bounds, centre, click_at, drawn, settle};
 use gitpoulpi_app::palette::vocab::commit_column::ColumnState;
 use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::panels::file_views::insight::InsightPanel;
-use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_link::history_model::ViewMode;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
@@ -37,10 +36,7 @@ fn open_blame(
     let (window, ws) = open_log(cx, repo, 5);
     remember_all(cx, &ws);
     select(cx, &ws, oid_of_head(repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("b.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "b.txt");
     run(cx, window, "palette.blame");
     wait_until(cx, "the blame", |cx| blame_ready(cx, &ws));
     settle(cx, window);
@@ -165,10 +161,7 @@ fn filtering_the_files_keeps_the_cursor_row_not_its_file(cx: &mut TestAppContext
         .find(|&i| kept[i.min(kept.len() - 1)] != before[i])
         .expect("a row that moves");
     let picked = before[row].clone();
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file(&picked, FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, &picked);
     settle(cx, window);
     let p = centre(cx, window, "detail-filter");
     click_at(cx, window, p, NONE);

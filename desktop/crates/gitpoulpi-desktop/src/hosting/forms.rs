@@ -245,23 +245,31 @@ impl HostingUi {
             .linked_snapshot()
             .ok_or_else(|| msg::hosting_ui::WHY_NOT_LINKED.get().to_string())?;
         let id = snap.profile_id.clone().unwrap_or_default();
-        let integration = all
+        let linked = all
             .iter()
             .find(|i| i.id == id)
             .ok_or_else(|| msg::pull_request::CONNECT_FIRST.get().to_string())?
             .clone();
-        let tab = seed
+        // The terminal UI's tab: the provider the remote belongs to, else the first one (the linked profile
+        // does not choose it). The repository is the linked one on its own tab, else the remote's.
+        let tab = seed.tab;
+        let integration = seed
             .tabs
-            .iter()
-            .position(|t| t.integration.id == integration.id)
-            .unwrap_or(seed.tab);
+            .get(tab)
+            .map(|t| t.integration.clone())
+            .unwrap_or_else(|| linked.clone());
+        let project = if integration.id == linked.id {
+            snap.project.clone()
+        } else {
+            seed.project.clone().unwrap_or_default()
+        };
         Ok(PullSeed {
             tabs: seed.tabs,
             tab,
             branches: seed.branches,
             integration,
             all,
-            project: snap.project.clone(),
+            project,
             local_branch,
             source_branch,
             target: seed.target,

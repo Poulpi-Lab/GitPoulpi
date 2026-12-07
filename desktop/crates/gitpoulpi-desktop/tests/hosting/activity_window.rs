@@ -202,11 +202,10 @@ fn undo_up_to_here_asks_with_the_list_then_undoes_them_and_redo_up_to_here_bring
     wait_until(cx, "u2 and u3 back", |_| {
         has_tag(&repo, "u2") && has_tag(&repo, "u3")
     });
-    settle(cx, &view);
-    assert!(
-        !notice(cx, &ws).is_empty(),
-        "the status line says what was redone"
-    );
+    // The refs move on disk before the daemon's answer reaches the window: wait for the answer itself.
+    wait_until(cx, "the status line says what was redone", |cx| {
+        !notice(cx, &ws).is_empty()
+    });
 }
 
 #[gpui_kit::test]

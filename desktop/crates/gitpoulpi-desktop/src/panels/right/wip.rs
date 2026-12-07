@@ -451,7 +451,9 @@ impl RightPanel {
         let (rows, files) = self.section_view(section);
         let count = files.len();
         let folded = self.collapsed_sections.contains(&section);
-        let active = self.files_focused && self.active_section() == section;
+        // The list it opened a diff from stays the focused pane while that diff has the keys (`status_held`).
+        let active = (self.files_focused || (self.status_held && self.diff_has_keys))
+            && self.active_section() == section;
         let cell = match section {
             StatusSection::Unstaged => self.new_file_cell(&rows),
             StatusSection::Staged => None,

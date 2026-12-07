@@ -9,7 +9,6 @@ use commit_ops_common::{notice, open_log, press, remember_all, run, select, NONE
 use gesture_common::*;
 use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::panels::file_views::insight::InsightPanel;
-use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, Entity, TestAppContext};
 
@@ -75,10 +74,7 @@ pub(crate) fn open_blame(
     let (window, ws) = open_log(cx, repo, 4);
     remember_all(cx, &ws);
     select(cx, &ws, commit_ops_common::oid_of_head(repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, "palette.blame");
     wait_until(cx, "the blame", |cx| {
         ws.read_with(cx, |ws, cx| {
@@ -267,10 +263,7 @@ fn a_narrow_annotation_column_keeps_its_text_inside_it(cx: &mut TestAppContext) 
     run(cx, window, "palette.focus_log");
     remember_all(cx, &ws);
     select(cx, &ws, commit_ops_common::oid_of_head(&repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, "palette.blame");
     wait_until(cx, "the blame", |cx| {
         ws.read_with(cx, |ws, cx| {

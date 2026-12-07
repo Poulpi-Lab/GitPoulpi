@@ -12,7 +12,6 @@ use gitpoulpi_core::domain::Oid;
 use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::panels::commit_column::ColumnEvent;
 use gitpoulpi_desktop::panels::log::order::LogColumn;
-use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Focusable as _, TestAppContext};
 
@@ -61,10 +60,7 @@ fn blame_with_column(
     let (window, ws) = open_log(cx, repo, 4);
     remember_all(cx, &ws);
     select(cx, &ws, oid_of_head(repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, "palette.blame");
     wait_until(cx, "the blame", |cx| {
         ws.read_with(cx, |ws, cx| {
@@ -424,4 +420,79 @@ fn the_menu_of_the_selected_commit_starts_with_the_columns_rows(cx: &mut TestApp
         ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_commit()),
         Some(oid_of_head(&repo))
     );
+}
+
+/// The parts' boundaries are dragged with the pointer, as in the terminal UI's commit column
+/// (`commit_column::drag_boundary`, `column_resize`): a part left of Message holds its grab on its right
+/// edge, a part right of it on its left edge; the drag sizes that part only, a double press fits it to its
+/// content (`=`'s twin). In `line` mode the grab has a resting tick on the header; in `header` mode it is
+/// one cell on the header row, with no tick.
+///
+/// Falsified: with no boundary grips in the column, the drags size nothing (red).
+#[gpui_kit::test]
+fn a_parts_boundary_is_dragged_wider_and_a_double_press_fits_it(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, double_click_at, drag, drawn};
+    use gitpoulpi_desktop::prefs::Col;
+    use gpui_kit::{point, px};
+    let repo = repo();
+    let (window, ws) = blame_with_column(cx, &repo);
+    let width = |cx: &mut TestAppContext, col: Col| {
+        ws.read_with(cx, |ws, cx| ws.column.read(cx).part_width(col))
+    };
+    let edge = |col: Col| format!("commit-col-edge-{}", col as usize);
+    assert!(
+        drawn(cx, window, &format!("{}-tick", edge(Col::Graph))),
+        "line mode: a resting tick on the header"
+    );
+    let (graph, author) = (width(cx, Col::Graph), width(cx, Col::Author));
+    // The Graph's right edge, 40 px to the right: the Graph is that much wider, Author is left alone.
+    let at = bounds(cx, window, &edge(Col::Graph)).center();
+    drag(cx, window, at, point(at.x + px(40.0), at.y));
+    paint(cx, window);
+    let wider = width(cx, Col::Graph);
+    assert!((wider - graph - 40.0).abs() < 2.0, "{graph} -> {wider}");
+    assert!((width(cx, Col::Author) - author).abs() < 0.5);
+    // Author is right of Message: its grab is its left edge, and a drag to the left widens it.
+    let at = bounds(cx, window, &edge(Col::Author)).center();
+    drag(cx, window, at, point(at.x - px(30.0), at.y));
+    paint(cx, window);
+    let author_wider = width(cx, Col::Author);
+    assert!(
+        (author_wider - author - 30.0).abs() < 2.0,
+        "{author} -> {author_wider}"
+    );
+    assert!(
+        (width(cx, Col::Graph) - wider).abs() < 0.5,
+        "the Graph keeps its width"
+    );
+    // A double press fits the part to its content and says so.
+    let at = bounds(cx, window, &edge(Col::Author)).center();
+    double_click_at(cx, window, at);
+    paint(cx, window);
+    assert!(said(cx, |t| t.contains("fitted")));
+    assert_eq!(
+        picked(cx, &ws),
+        LogColumn::Author,
+        "the keys size the part last grabbed"
+    );
+
+    // `header`: one cell on the header row, no resting tick, and a drag there sizes the part too (Author:
+    // the fit scrolled the row to it).
+    cx.update(|cx| {
+        gitpoulpi_desktop::prefs::PrefsStore::set_setting(cx, "desktop.ui.column_resize", "header")
+    })
+    .unwrap();
+    paint(cx, window);
+    assert!(!drawn(cx, window, &format!("{}-tick", edge(Col::Author))));
+    let grab = bounds(cx, window, &edge(Col::Author));
+    assert!(
+        f32::from(grab.size.height) < 40.0,
+        "the header row only: {grab:?}"
+    );
+    let author = width(cx, Col::Author);
+    let at = grab.center();
+    drag(cx, window, at, point(at.x - px(20.0), at.y));
+    paint(cx, window);
+    let now = width(cx, Col::Author);
+    assert!((now - author - 20.0).abs() < 2.0, "{author} -> {now}");
 }

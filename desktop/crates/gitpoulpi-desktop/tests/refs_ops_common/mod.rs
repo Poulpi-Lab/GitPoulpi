@@ -198,12 +198,23 @@ pub fn undo(cx: &mut TestAppContext, window: AnyWindowHandle, ws: &Entity<Worksp
 pub fn undo_latest(cx: &mut TestAppContext, window: AnyWindowHandle, ws: &Entity<Workspace>) {
     let stale = |text: &str| text.contains("is no longer the latest");
     for _ in 0..40 {
-        let before = notice(cx, ws);
+        // What the status line says from the press on (read from what it said: the answer may be gone by
+        // the time a loaded machine looks, or read the same as the previous undo's).
+        let before = cx.update(|cx| gitpoulpi_desktop::commands::status::serial(cx));
         undo(cx, window, ws);
         let mut said = String::new();
         wait_until(cx, "the undo's answer", |cx| {
-            said = notice(cx, ws);
-            said != before && (said.starts_with("undid") || stale(&said))
+            let since = cx.update(|cx| gitpoulpi_desktop::commands::status::said_since(cx, before));
+            match since
+                .into_iter()
+                .find(|n| n.text.starts_with("undid") || stale(&n.text))
+            {
+                Some(n) => {
+                    said = n.text;
+                    true
+                }
+                None => false,
+            }
         });
         if !stale(&said) {
             return;
@@ -301,6 +312,14 @@ pub fn notice(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> String {
     ws.read_with(cx, |ws, cx| {
         ws.notice(cx).map(|n| n.text).unwrap_or_default()
     })
+}
+
+/// Whether the status line has said a message matching `want`, even one a refresh has ended since (a
+/// message lasts three seconds once a refresh lands: a loaded machine can read it late).
+pub fn said(cx: &mut TestAppContext, want: impl Fn(&str) -> bool) -> bool {
+    cx.update(|cx| gitpoulpi_desktop::commands::status::said(cx))
+        .iter()
+        .any(|n| want(&n.text))
 }
 
 pub fn head(repo: &FixtureRepo) -> String {

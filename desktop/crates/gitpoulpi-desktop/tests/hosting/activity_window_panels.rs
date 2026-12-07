@@ -230,6 +230,13 @@ fn the_application_tab_reads_the_log_files_and_clearing_asks_first(cx: &mut Test
     logger.emit(Level::Warn, "test", "a line the log tab must show");
     logger.emit(Level::Debug, "test", "a debug line");
     logger.flush();
+    // The writer thread may still hold them (its flush gives up after a while): wait until the log has them.
+    wait_until(cx, "the lines in the application log", |_| {
+        let (records, _) = gitpoulpi_desktop::daemon::activity::app_records(
+            gitpoulpi_desktop::daemon::activity::APP_RECORDS,
+        );
+        records.iter().any(|r| r.to_line().contains("a debug line"))
+    });
     run(cx, window, "palette.activity_level_app_tab");
     let view = activity_view(cx);
     wait_until(cx, "the lines", |cx| {
@@ -529,6 +536,8 @@ fn a_refused_push_leaves_the_failed_job_in_the_status_line(cx: &mut TestAppConte
     let repo = repo();
     other_pushes(&repo, "theirs.txt");
     local_commit(&repo, "mine.txt", "my commit");
+    // The ended job stays until read (a loaded machine may come back to it after its five seconds).
+    gitpoulpi_desktop::daemon::host::keep_ended_jobs();
     let (window, ws) = open(cx, &repo);
     run(cx, window, "git_prefix.push");
     wait_until(cx, "the question", |cx| question_menu(cx, &ws).is_some());
@@ -602,11 +611,10 @@ fn a_push_a_server_hook_refused_asks_nothing_and_says_the_refusal(cx: &mut TestA
     let said = "origin rejected the push of main:";
     // Plain words, as the terminal UI's: no "error:" in front (falsified: the refusal as an error line, red).
     wait_until(cx, "the refusal on the status line", |cx| {
-        notice(cx, &ws).starts_with(said)
+        refs_ops_common::said(cx, |t| t.starts_with(said))
     });
     frames(cx, window, 3);
     assert!(question_menu(cx, &ws).is_none(), "nothing to ask");
-    assert!(notice(cx, &ws).starts_with(said), "{}", notice(cx, &ws));
     assert_eq!(origin_main(&repo), before);
     // The Activity Log's entry, as the terminal UI's `note_rejection`: the friendly reason, Retry, and
     // what produced it, then the git command's own lines with the hook's words (falsified: the bare
@@ -658,11 +666,10 @@ fn a_refused_push_of_a_branch_with_extra_targets_opens_the_push_group_plan(
         Some(local("main")),
     );
     // The status line names the diverged branch as the plan opens. A message ends on the next refresh once
-    // it has been showing a while (`status::clear_if_stale`), so it is read as it comes, not after the
-    // frames below.
-    let said = msg::remotes::diverged_title("origin", "main");
+    // it has been showing a while (`status::clear_if_stale`), so what it said is read, not what it shows.
+    let named = msg::remotes::diverged_title("origin", "main");
     wait_until(cx, "the diverged branch named", |cx| {
-        notice(cx, &ws) == said
+        refs_ops_common::said(cx, |t| t == named)
     });
     assert!(
         cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))

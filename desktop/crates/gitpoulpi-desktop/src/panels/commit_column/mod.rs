@@ -13,8 +13,10 @@
 //! |------------|------|
 //! | `parts.rs` | the shared `Part` as a Log column, and the two saved lists as an order |
 //! | `keys.rs`  | the column's own commands: sizing, moving, fitting, showing parts, the chooser |
+//! | `edges.rs` | the parts' boundaries, dragged with the pointer |
 //! | `paint.rs` | the header and the render |
 
+mod edges;
 mod keys;
 mod paint;
 pub mod parts;
@@ -154,6 +156,10 @@ pub struct CommitColumn {
     /// The row last scrolled to, so the list follows a selection and leaves the wheel alone.
     followed: Cell<Option<usize>>,
     drag: Option<Drag>,
+    /// A part's boundary held by the pointer.
+    edge: Option<edges::EdgeDrag>,
+    /// The boundary under the pointer (lit).
+    hovered_edge: Option<crate::prefs::Col>,
     _sub: Subscription,
 }
 
@@ -194,6 +200,8 @@ impl CommitColumn {
             focus: cx.focus_handle(),
             followed: Cell::new(None),
             drag: None,
+            edge: None,
+            hovered_edge: None,
             _sub: sub,
         }
     }

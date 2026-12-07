@@ -94,9 +94,12 @@ fn the_focused_side_pane_title_is_bold(cx: &mut TestAppContext) {
     for (on, off) in [(1, 2), (2, 1)] {
         let at = centre(cx, window, &format!("merge-side-title-{on}"));
         click_at(cx, window, at, crate::commit_ops_common::NONE);
-        paint(cx, window);
-        assert!(is_bold(cx, window, &format!("merge-side-title-{on}")));
-        assert!(!is_bold(cx, window, &format!("merge-side-title-{off}")));
+        // The focus lands with the click; the titles follow on a later frame (more of them when loaded).
+        crate::commit_ops_common::wait_until(cx, "the clicked title bold, the other plain", |cx| {
+            paint(cx, window);
+            is_bold(cx, window, &format!("merge-side-title-{on}"))
+                && !is_bold(cx, window, &format!("merge-side-title-{off}"))
+        });
     }
 }
 

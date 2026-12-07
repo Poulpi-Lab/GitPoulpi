@@ -4,7 +4,6 @@
 use crate::commit_ops_common::*;
 use gitpoulpi_core::domain::short;
 use gitpoulpi_desktop::panels::file_views::history::HistoryPanel;
-use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::history_model::{Pane, ViewMode};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
@@ -36,10 +35,7 @@ fn every_history_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, ws) = open_log(cx, &repo, 4);
     select(cx, &ws, oid_of_head(&repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, "palette.history");
     wait_until(cx, "the history", |cx| {
         ws.read_with(cx, |ws, cx| {
@@ -179,10 +175,7 @@ fn the_file_view_keys_reach_the_history_list(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, ws) = open_log(cx, &repo, 4);
     select(cx, &ws, oid_of_head(&repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, "palette.history");
     wait_until(cx, "the history", |cx| {
         ws.read_with(cx, |ws, cx| {

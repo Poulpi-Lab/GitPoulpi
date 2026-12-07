@@ -1,8 +1,8 @@
 //! Headless tests of the AI drafts that land in the history tools: the AI split of the selected commit (the
 //! plan is loaded into the split editor, nothing is split until the user applies it) and the rewrite workbench's
-//! "Create Rules with AI" (a form, "What is sent" first, the proposal fills the recipe and is never previewed
-//! or applied). A fake agent program stands in for the model (the real subprocess path, no socket); the config
-//! is a temporary directory's.
+//! "Create Rules with AI" and "Write a script with AI" (one dialog each, "What is sent" first; the answer fills
+//! the recipe or the script and is never previewed or applied). A fake agent program stands in for the model
+//! (the real subprocess path, no socket); the config is a temporary directory's.
 #![cfg(all(feature = "ai", feature = "history-rewrite"))]
 
 use crate::commit_ops_common;
@@ -14,7 +14,6 @@ use gitpoulpi_core::domain::rewrite::RuleKind;
 use gitpoulpi_desktop::ai;
 use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::dialogs;
-use gitpoulpi_desktop::form_dialog;
 use gitpoulpi_desktop::history::rewrite;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
@@ -312,25 +311,28 @@ fn the_rules_ai_is_refused_while_ai_is_off(cx: &mut TestAppContext) {
     assert!(view.read_with(cx, |v, _| v.notice().is_some_and(|n| n.error)));
 }
 
-fn open_script_form(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str, sample: bool) {
-    wait_until(cx, "the form", |cx| {
-        cx.update(|cx| form_dialog::current(cx).is_some())
+fn script_dialog(cx: &mut TestAppContext) -> Entity<rewrite::script_ai_dialog::ScriptAiDialog> {
+    wait_until(cx, "the script dialog", |cx| {
+        cx.update(|cx| rewrite::script_ai_dialog::current(cx).is_some())
     });
-    let form = cx.update(|cx| form_dialog::current(cx)).unwrap();
-    let text = text.to_string();
-    cx.update_window(window, |_, w, cx| {
-        form.update(cx, |f, cx| {
-            f.set_text(0, &text, w, cx);
-            f.set_check(1, sample, cx);
-            f.submit(w, cx);
-        })
-    })
-    .unwrap();
-    cx.run_until_parked();
+    cx.update(|cx| rewrite::script_ai_dialog::current(cx))
+        .unwrap()
 }
 
+fn type_keys(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str) {
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_input(text);
+    v.run_until_parked();
+}
+
+/// One dialog, as the terminal UI's (`rewrite_view/script_ai.rs`): the request field, the sample box with what
+/// "off" means, the folded "What is sent" pane and Send / Cancel; Send is its own privacy step (nothing leaves
+/// before it, no second dialog), Enter in the field moves to Send, and the answer closes the dialog and fills
+/// the script, never tested or previewed.
+///
+/// Falsified: with the old flow (a form, then a separate "What is sent" dialog) no script dialog opens.
 #[gpui_kit::test]
-fn the_script_ai_asks_what_is_sent_then_writes_the_script_without_testing_or_previewing(
+fn the_script_ai_dialog_shows_what_is_sent_then_writes_the_script_without_testing_or_previewing(
     cx: &mut TestAppContext,
 ) {
     gitpoulpi_desktop::process_lock::exclusive();
@@ -347,33 +349,71 @@ fn the_script_ai_asks_what_is_sent_then_writes_the_script_without_testing_or_pre
     let view = ws
         .read_with(cx, |ws, _| ws.rewrite_view().cloned())
         .expect("the workbench is open");
-    // A new Script rule is there, with the AI button on offer.
+    // A new Script rule is there, with the AI button on offer, and the dialog over it.
     assert!(view.read_with(cx, |v, _| v.script_ref().is_some() && v.script_ai_offered()));
+    let dialog = script_dialog(cx);
+    assert!(crate::gesture_common::drawn(
+        cx,
+        window,
+        "script-ai-sample-off"
+    ));
 
-    // The description goes, the sample box off: "What is sent" shows the request and no author.
-    open_script_form(cx, window, "add an exclamation mark", false);
-    wait_dialog(cx);
-    let shown = cx
-        .update(|cx| dialogs::current(cx))
-        .unwrap()
-        .read_with(cx, |v, _| v.spec().lines.join("\n"));
+    // Nothing typed: Send says why and sends nothing.
+    click(cx, window, "script-ai-send");
+    assert!(agent.prompts().is_empty());
+    assert!(dialog.read_with(cx, |d, _| d.note().is_some_and(|n| n.1)));
+
+    // Typed into the field; the folded pane opens on a click and shows the request, without any author
+    // while the sample box is off.
+    click(cx, window, "script-ai-text");
+    type_keys(cx, window, "add an exclamation mark");
+    assert_eq!(
+        dialog.read_with(cx, |d, cx| d.text(cx)),
+        "add an exclamation mark"
+    );
+    click(cx, window, "script-ai-sent-head");
+    assert!(dialog.read_with(cx, |d, _| d.sent_open()));
+    let shown = cx.update(|cx| {
+        dialog
+            .read(cx)
+            .sent_lines(cx)
+            .into_iter()
+            .map(|l| l.0)
+            .collect::<Vec<_>>()
+            .join("\n")
+    });
     assert!(shown.contains("add an exclamation mark"), "{shown}");
     assert!(!shown.contains("poulpi"), "no author without the box");
     // Cancel: nothing leaves, the script is the starter.
-    answer(cx, window, 1);
+    click(cx, window, "script-ai-cancel");
+    assert!(cx.update(|cx| rewrite::script_ai_dialog::current(cx).is_none()));
     assert!(agent.prompts().is_empty());
     assert!(!view.read_with(cx, |v, _| v.ai_mark_visible()));
 
-    cx.update_window(window, |_, w, cx| {
-        view.update(cx, |v, cx| v.open_ai_script(w, cx))
-    })
-    .unwrap();
-    open_script_form(cx, window, "add an exclamation mark", false);
-    wait_dialog(cx);
-    answer(cx, window, 0);
+    // The editor's "Write with AI..." button opens it again; Enter in the field moves to Send, Enter sends.
+    click(cx, window, "rewrite-script-ai");
+    let dialog = script_dialog(cx);
+    type_keys(cx, window, "add an exclamation mark");
+    press(cx, window, "enter");
+    assert!(dialog.read_with(cx, |d, _| d.send_focused()));
+    assert!(
+        cx.update_window(window, |_, w, cx| dialog.read(cx).field_focused(w, cx))
+            .unwrap(),
+        "the dialog is still open, its field still has the keyboard"
+    );
+    assert!(
+        agent.prompts().is_empty(),
+        "Enter in the field does not send"
+    );
+    press(cx, window, "enter");
     wait_until(cx, "the written script", |cx| {
         view.read_with(cx, |v, _| v.ai_mark_visible())
     });
+    assert!(cx.update(|cx| rewrite::script_ai_dialog::current(cx).is_none()));
+    assert!(
+        cx.update(|cx| dialogs::current(cx).is_none()),
+        "no second dialog"
+    );
     assert_eq!(agent.prompts().len(), 1);
     let text = view.read_with(cx, |v, _| match &v.script_ref().unwrap().source {
         gitpoulpi_core::domain::rewrite::ScriptSource::Inline { text } => text.clone(),

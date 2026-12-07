@@ -253,6 +253,15 @@ fn the_activity_log_is_laid_out_like_the_terminal_ui_on_both_tabs(cx: &mut TestA
     logger.emit(Level::Warn, "test", "a line the log tab must show");
     logger.emit(Level::Debug, "test", "a debug line");
     logger.flush();
+    // The writer thread may still hold them (its flush gives up after a while): wait until the log has them.
+    wait_until(cx, "the lines in the application log", |_| {
+        gitpoulpi_desktop::daemon::activity::app_records(
+            gitpoulpi_desktop::daemon::activity::APP_RECORDS,
+        )
+        .0
+        .iter()
+        .any(|r| r.to_line().contains("a debug line"))
+    });
     // `p` is the terminal UI's letter for the Application tab (`g` goes back to Git operations).
     press(cx, window, "p");
     assert_eq!(view.read_with(cx, |v, _| v.tab), LogTab::App);

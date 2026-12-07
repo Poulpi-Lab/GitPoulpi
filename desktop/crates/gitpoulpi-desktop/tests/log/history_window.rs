@@ -10,7 +10,6 @@ use commit_ops_common::*;
 use gitpoulpi_core::domain::Oid;
 use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::panels::file_views::history::HistoryPanel;
-use gitpoulpi_desktop::ref_target::FileSide;
 use gitpoulpi_link::history_model::{Pane, ViewMode, DEFAULT_SPLIT_PCT};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
@@ -53,10 +52,7 @@ pub(crate) fn open_history(
     let head = oid_of_head(repo);
     select(cx, &ws, head);
     // The file of the selected commit, then the palette's File History: the dispatcher's own path.
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("b.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "b.txt");
     run(cx, window, "palette.history");
     wait_until(cx, "the history", |cx| {
         ws.read_with(cx, |ws, cx| {

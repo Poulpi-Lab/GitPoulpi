@@ -468,6 +468,30 @@ fn with_two_providers_the_form_has_tabs_and_switching_one_forgets_the_other_ones
         .any(|c| c.starts_with("pr_extra") && c.contains("assignees=[]")));
 }
 
+/// The terminal UI's `build_seed` chooses the tab: the provider the remote belongs to, else the first tab. The
+/// linked profile does not: here the remote (a local bare repository) matches no provider, so the section's
+/// `+` opens the form on the first tab (GitHub) although the lists are linked to the GitLab profile.
+#[gpui_kit::test]
+fn the_form_opens_on_the_remotes_provider_else_the_first_tab_not_the_linked_one(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open_with(cx, &repo, &host, true, vec![github(), profile()]);
+    click(cx, window, "hosting-plus-0");
+    wait_until(cx, "the form", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_some()
+    });
+    let v = form(cx).read_with(cx, |f, cx| f.values(cx));
+    assert_eq!(v.choice(0), 0, "the first tab, as the terminal UI");
+    assert_eq!(
+        (v.text(1), v.text(3)),
+        ("", ""),
+        "no repository of the linked profile on another provider's tab"
+    );
+}
+
 // -- The words the terminal's forms have around the fields -------------------------------------------------------
 
 /// "Create on <provider>" sits at the right end of the form's top row (the terminal's tab row) and its tip

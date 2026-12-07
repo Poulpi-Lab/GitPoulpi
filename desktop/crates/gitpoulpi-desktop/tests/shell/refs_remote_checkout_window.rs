@@ -104,17 +104,18 @@ fn a_double_click_on_a_remote_branch_it_is_behind_checks_out_and_fast_forwards_i
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
     assert_eq!(entries(cx, &ws), before + 1, "one journal entry");
-    wait_until(cx, "the status line", |cx| {
-        notice(cx, &ws)
-            == gitpoulpi_i18n::msg::link::checked_out_fast_forwarded(1, "topic", "origin/topic")
-    });
+    let done = gitpoulpi_i18n::msg::link::checked_out_fast_forwarded(1, "topic", "origin/topic");
+    wait_until(cx, "the status line", |cx| said(cx, |t| t == done));
     // One Undo goes back to the old HEAD and the old tip.
     undo(cx, window, &ws);
     wait_until(cx, "the undo", |_| {
         head(&repo) == "main" && sha(&repo, "topic") == old_tip
     });
-    assert_eq!(entries(cx, &ws), before);
-    assert!(ws.read_with(cx, |ws, _| ws.backend().can_undo_redo(Direction::Redo)));
+    // The window learns the journal's new state a moment after the repository changed.
+    wait_until(cx, "the journal back where it was, with a redo", |cx| {
+        entries(cx, &ws) == before
+            && ws.read_with(cx, |ws, _| ws.backend().can_undo_redo(Direction::Redo))
+    });
 }
 
 #[gpui_kit::test]
@@ -130,7 +131,9 @@ fn on_the_local_branch_already_it_is_only_fast_forwarded(cx: &mut TestAppContext
     wait_until(cx, "the journal", |cx| entries(cx, &ws) > before);
     assert_eq!(entries(cx, &ws), before + 1);
     wait_until(cx, "the status line", |cx| {
-        notice(cx, &ws).starts_with("fast-forwarded topic to origin/topic")
+        said(cx, |t| {
+            t.starts_with("fast-forwarded topic to origin/topic")
+        })
     });
 }
 
@@ -143,18 +146,11 @@ fn a_diverged_branch_is_checked_out_then_a_menu_asks_merge_rebase_or_cancel(
     let (window, ws) = open(cx, &repo);
     double_click(cx, window, &ws, remote("origin/topic"));
     wait_until(cx, "the checkout", |_| head(&repo) == "topic");
-    // The status line is read in the same look as the menu: both come from one update, and a refresh may
-    // end the line a few seconds later (as in the terminal UI), so a later read on a loaded machine could
-    // find it gone.
-    let mut said = String::new();
-    // The notice and the menu come from separate updates, in either order, and a refresh can clear the
-    // notice a little later: keep the first one seen, and wait for both.
+    // The notice and the menu come from separate updates, in either order, and a refresh can end the
+    // notice a few seconds later (as in the terminal UI): what the status line said is read.
+    let message = g::diverged_checkout_message("topic", "origin/topic");
     wait_until(cx, "the question and its notice", |cx| {
-        let now = notice(cx, &ws);
-        if said.is_empty() && !now.is_empty() {
-            said = now;
-        }
-        ws.read_with(cx, |ws, _| ws.ref_menu().is_some()) && !said.is_empty()
+        ws.read_with(cx, |ws, _| ws.ref_menu().is_some()) && said(cx, |t| t == message)
     });
     // Nothing is reset silently.
     assert_eq!(sha(&repo, "topic"), local_tip);
@@ -180,7 +176,6 @@ fn a_diverged_branch_is_checked_out_then_a_menu_asks_merge_rebase_or_cancel(
             gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string(),
         ]
     );
-    assert_eq!(said, g::diverged_checkout_message("topic", "origin/topic"));
     // Cancel closes it and changes nothing.
     let m = menu.clone();
     cx.update_window(window, |_, _, cx| m.update(cx, |m, cx| m.activate(3, cx)))
@@ -209,19 +204,26 @@ fn up_to_date_is_the_plain_checkout_and_the_keyboard_routes_do_the_same(cx: &mut
     let (window, ws) = open(cx, &repo);
     // Up to date: the plain checkout of the local branch, with the plain status line.
     double_click(cx, window, &ws, remote("origin/topic"));
-    // Said as it starts (a refresh a few seconds later ends the line, as in the terminal UI).
-    assert_eq!(
-        notice(cx, &ws),
-        g::checking_out_tracks("topic", "origin/topic")
-    );
+    // Said as it starts (the next message or a refresh a few seconds later ends the line, as in the
+    // terminal UI): what the status line said is read.
+    let starts = g::checking_out_tracks("topic", "origin/topic");
+    wait_until(cx, "the plain checkout said", |cx| {
+        said(cx, |t| t == starts)
+    });
     wait_until(cx, "the checkout", |_| head(&repo) == "topic");
     // Already on it, nothing to move: it says so (once the sidebar knows it).
     wait_until(cx, "the sidebar on topic", |cx| {
         shown_head(cx, &ws).as_deref() == Some("topic")
     });
     select(cx, &ws, remote("origin/topic"));
+    let before = cx.update(|cx| gitpoulpi_desktop::commands::status::serial(cx));
     run(cx, window, "palette.checkout_selected_ref");
-    assert_eq!(notice(cx, &ws), g::already_on("topic", "origin/topic"));
+    let already = g::already_on("topic", "origin/topic");
+    wait_until(cx, "already on it said", |cx| {
+        cx.update(|cx| gitpoulpi_desktop::commands::status::said_since(cx, before))
+            .iter()
+            .any(|n| n.text == already)
+    });
     let _ = window;
 }
 
@@ -248,11 +250,12 @@ fn a_local_branch_ahead_of_its_remote_one_is_the_plain_checkout(cx: &mut TestApp
     let tip = sha(&repo, "topic");
     let (window, ws) = open(cx, &repo);
     double_click(cx, window, &ws, remote("origin/topic"));
-    // Said as it starts (a refresh a few seconds later ends the line, as in the terminal UI).
-    assert_eq!(
-        notice(cx, &ws),
-        g::checking_out_tracks("topic", "origin/topic")
-    );
+    // Said as it starts (the next message or a refresh a few seconds later ends the line, as in the
+    // terminal UI): what the status line said is read.
+    let starts = g::checking_out_tracks("topic", "origin/topic");
+    wait_until(cx, "the plain checkout said", |cx| {
+        said(cx, |t| t == starts)
+    });
     wait_until(cx, "the checkout", |_| head(&repo) == "topic");
     assert_eq!(sha(&repo, "topic"), tip, "nothing moved");
 }

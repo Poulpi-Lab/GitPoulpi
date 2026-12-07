@@ -415,7 +415,6 @@ fn commit_as(repo: &FixtureRepo, who: &str, date: &str, text: &str, message: &st
 }
 
 fn blame_gestures_at(cx: &mut TestAppContext, percent: u32) {
-    use gitpoulpi_desktop::ref_target::FileSide;
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -446,10 +445,7 @@ fn blame_gestures_at(cx: &mut TestAppContext, percent: u32) {
     let (window, ws) = open_log(cx, &repo, 4);
     remember_all(cx, &ws);
     select(cx, &ws, oid_of_head(&repo));
-    ws.update(cx, |ws, cx| {
-        ws.right
-            .update(cx, |r, cx| r.select_file("f.txt", FileSide::Commit, cx))
-    });
+    crate::commit_ops_common::select_commit_file(cx, &ws, "f.txt");
     run(cx, window, "palette.blame");
     wait_until(cx, "the blame", |cx| {
         cx.executor()

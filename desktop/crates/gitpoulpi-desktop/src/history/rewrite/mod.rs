@@ -41,6 +41,8 @@ pub mod scope;
 mod script;
 #[cfg(feature = "ai")]
 mod script_ai;
+#[cfg(feature = "ai")]
+pub mod script_ai_dialog;
 pub mod script_editor;
 pub mod tools;
 

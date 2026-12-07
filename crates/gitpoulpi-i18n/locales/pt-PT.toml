@@ -80,6 +80,7 @@ lfs_tip = { git = "Git LFS: {$fetch}, checkout, {$pull} ou {$push} dos ficheiros
 [settings]
 language = "Idioma"
 language_env_override = "GITPOULPI_LANG está definida aqui e tem prioridade sobre esta escolha."
+language_cli_override = "--lang foi indicado na linha de comandos e tem prioridade sobre esta escolha até escolher um idioma aqui."
 language_help = "O idioma da interface. Auto segue o seu sistema. Aplica-se de imediato. GITPOULPI_LANG tem prioridade."
 language_auto = "Auto ({name})"
 language_soon = "{name} (em breve)"

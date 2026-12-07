@@ -80,6 +80,7 @@ lfs_tip = "Git LFS：大きなファイルを{$fetch}・チェックアウト・
 [settings]
 language = "言語"
 language_env_override = "ここでは GITPOULPI_LANG が設定されているため、この選択より優先されます。"
+language_cli_override = "コマンドラインで --lang が指定されているため、ここで言語を選ぶまではこの選択より優先されます。"
 language_help = "インターフェースの言語です。自動はシステムの設定に従います。すぐに反映されます。GITPOULPI_LANG で上書きできます。"
 language_auto = "自動（{name}）"
 language_soon = "{name}（準備中）"

@@ -61,6 +61,13 @@ pub trait Facts {
         ))
     }
 
+    /// The interface language was given on this frontend's command line (the
+    /// desktop's `--lang`): the Language row then says that it wins over the
+    /// stored choice, as it says for `GITPOULPI_LANG`.
+    fn language_from_command_line(&self) -> bool {
+        false
+    }
+
     /// The MCP bind this installation serves on (its own override, else
     /// `[mcp] bind`).
     fn mcp_bind_in_force(&self, config: &Config) -> String {

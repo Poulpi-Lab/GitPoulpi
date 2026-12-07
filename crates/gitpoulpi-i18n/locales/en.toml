@@ -119,6 +119,8 @@ lfs_tip = "Git LFS: {$fetch}, check out, {$pull} or {$push} the large files, or 
 language = "Language"
 # context: appended to the Language help when the GITPOULPI_LANG environment variable is set
 language_env_override = "GITPOULPI_LANG is set here, so it wins over this choice."
+# context: appended to the Language help when the desktop was started with --lang (a command-line option; keep it as is)
+language_cli_override = "--lang was given on the command line, so it wins over this choice until you pick a language here."
 language_help = "The language of the interface. Auto follows your system. Applies at once. GITPOULPI_LANG overrides it."
 # context: {name} is the language detection picked, in its own language
 language_auto = "Auto ({name})"

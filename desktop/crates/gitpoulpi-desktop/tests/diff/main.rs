@@ -40,6 +40,7 @@ mod merge_window;
 mod repo_files_window;
 mod staging_window;
 mod text_select_file_window;
+mod wip_bulk_more_window;
 mod wip_menus_window;
 mod wip_parity_window;
 mod wip_split_window;

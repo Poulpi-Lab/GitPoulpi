@@ -51,7 +51,7 @@ impl Workspace {
                 .folder
                 .as_ref()
                 .is_some_and(|f| root.join(f).is_dir()),
-            PaneKind::Empty | PaneKind::Selection => true,
+            PaneKind::Empty | PaneKind::Selection | PaneKind::Bulk => true,
         };
         // Only a single file reads the hint; `None` until git has answered.
         let binary = match target.kind {
@@ -230,6 +230,29 @@ impl Workspace {
             PaneTarget {
                 list,
                 kind: PaneKind::Empty,
+                commit: None,
+                paths: Vec::new(),
+                folder: None,
+                file_index: None,
+            },
+            at,
+            window,
+            cx,
+        );
+    }
+
+    /// A click on a box's `⋯` (its bulk button folded for want of room): the button's action as a menu.
+    pub fn open_status_bulk_menu(
+        &mut self,
+        list: PaneList,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.show_pane_menu(
+            PaneTarget {
+                list,
+                kind: PaneKind::Bulk,
                 commit: None,
                 paths: Vec::new(),
                 folder: None,

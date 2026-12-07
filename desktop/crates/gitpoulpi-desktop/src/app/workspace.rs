@@ -487,6 +487,9 @@ impl Workspace {
                     RightEvent::StatusEmptyMenu { list, at } => {
                         this.open_status_empty_menu(*list, *at, window, cx)
                     }
+                    RightEvent::StatusBulkMenu { list, at } => {
+                        this.open_status_bulk_menu(*list, *at, window, cx)
+                    }
                     RightEvent::CreateFile { folder, name } => {
                         this.create_file_inline(folder.clone(), name.clone(), window, cx)
                     }

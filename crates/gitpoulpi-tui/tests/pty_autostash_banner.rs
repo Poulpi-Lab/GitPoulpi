@@ -368,8 +368,10 @@ fn start_over_asks_then_takes_the_checkout_back_and_pops_the_stash() {
         "topic"
     );
     click_banner_button(&mut term, "Undo and re-apply");
-    term.wait_for("the confirmation", STEP, |s| s.contains("Start over?"))
-        .unwrap_or_else(|e| panic!("{e}"));
+    term.wait_for("the confirmation", STEP, |s| {
+        s.contains("Undo and re-apply?")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
     // Nothing changed before the answer.
     assert!(git_try(repo.root(), &["stash", "list"]).is_some_and(|l| !l.is_empty()));
     term.send_keys("n").unwrap();
@@ -388,8 +390,10 @@ fn start_over_asks_then_takes_the_checkout_back_and_pops_the_stash() {
     })
     .unwrap_or_else(|e| panic!("{e}"));
     term.send_keys("Enter").unwrap();
-    term.wait_for("the confirmation", STEP, |s| s.contains("Start over?"))
-        .unwrap_or_else(|e| panic!("{e}"));
+    term.wait_for("the confirmation", STEP, |s| {
+        s.contains("Undo and re-apply?")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
     term.send_keys("y").unwrap();
     term.wait_for("the banner gone", STEP, |s| {
         !s.contains("Auto-stash pending")

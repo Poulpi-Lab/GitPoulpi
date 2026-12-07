@@ -3402,13 +3402,13 @@ git_interactively_rebase_from_selected_commit = { git = "Git：从所选 {$Commi
 rebase_continue = "{$Rebase}：继续"
 rebase_skip = "{$Rebase}：跳过"
 rebase_abort = "{$Rebase}：中止"
-banner_pop_pending_auto_stash = "横幅：应用待处理的自动{$stash}"
-banner_finish_pending_auto_stash = "横幅：保留更改并删除待处理的自动{$stash}"
-banner_ai_resolve_pending_auto_stash = "横幅：用 AI 解决待处理自动{$stash}的冲突..."
-banner_keep_pending_auto_stash = "横幅：将待处理的自动{$stash}保留为{$stash}"
-banner_show_pending_auto_stash = "横幅：查看待处理的自动{$stash}"
-banner_drop_pending_auto_stash = "横幅：删除待处理的自动{$stash}..."
-banner_start_over_pending_auto_stash = "横幅：撤销并重新应用待处理的自动{$stash}..."
+banner_pop_pending_auto_stash = { git = "横幅：应用待处理的自动 {$stash}", local = "横幅：应用待处理的自动{$stash}" }
+banner_finish_pending_auto_stash = { git = "横幅：保留更改并删除待处理的自动 {$stash}", local = "横幅：保留更改并删除待处理的自动{$stash}" }
+banner_ai_resolve_pending_auto_stash = { git = "横幅：用 AI 解决待处理自动 {$stash} 的冲突…", local = "横幅：用 AI 解决待处理自动{$stash}的冲突…" }
+banner_keep_pending_auto_stash = { git = "横幅：将待处理的自动 {$stash} 保留为普通 {$stash}", local = "横幅：将待处理的自动{$stash}保留为普通{$stash}" }
+banner_show_pending_auto_stash = { git = "横幅：查看待处理的自动 {$stash}", local = "横幅：查看待处理的自动{$stash}" }
+banner_drop_pending_auto_stash = { git = "横幅：删除待处理的自动 {$stash}…", local = "横幅：删除待处理的自动{$stash}…" }
+banner_start_over_pending_auto_stash = { git = "横幅：撤销并重新应用待处理的自动 {$stash}…", local = "横幅：撤销并重新应用待处理的自动{$stash}…" }
 git_reset_branch_to_selected_commit_soft_keep_index_and = { git = "Git：将分支重置到所选 {$Commit}（soft - 保留索引和工作区）", local = "Git：将分支重置到所选{$Commit}（soft - 保留索引和工作区）" }
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = { git = "Git：将分支重置到所选 {$Commit}（mixed - 保留工作区）", local = "Git：将分支重置到所选{$Commit}（mixed - 保留工作区）" }
 git_reset_branch_to_selected_commit_hard_discard_everything = { git = "Git：将分支重置到所选 {$Commit}（hard - 丢弃一切）…", local = "Git：将分支重置到所选{$Commit}（hard - 丢弃一切）…" }
@@ -3595,7 +3595,7 @@ why_undo_is_turned_off_settings_general = "撤销已关闭（设置 > 常规）"
 why_nothing_to_redo = "没有可重做的操作"
 why_changed_outside_gitpoulpi_since_hover_the_undo = "此后已在 GitPoulpi 之外发生更改 - 将鼠标悬停在撤销按钮上查看变化内容"
 why_changed_outside_gitpoulpi_since_hover_the_redo = "此后已在 GitPoulpi 之外发生更改 - 将鼠标悬停在重做按钮上查看变化内容"
-why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "有待处理的自动 {$stash} - 请先使用横幅中的“立即 Pop”、“显示 {$stash}”或“Drop”", local = "有待处理的自动{$stash} - 请先使用横幅中的“立即弹出”、“显示{$stash}”或“丢弃”" }
+why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "有待处理的自动 {$stash} - 请先使用横幅中的“应用 {$stash}”、“查看 {$stash}”或“删除 {$stash}”", local = "有待处理的自动{$stash} - 请先使用横幅中的“应用{$stash}”、“查看{$stash}”或“删除{$stash}”" }
 why_no_auto_stash_is_pending_in_this_repository = { git = "此仓库没有待处理的自动 {$stash}", local = "此仓库没有待处理的自动{$stash}" }
 # context: reason a command is grayed out in the palette while the Settings screen is open
 why_close_settings_first = "请先关闭设置"
@@ -4771,33 +4771,33 @@ reason_operation = "该操作"
 banner_conflicted = { git = "自动 {$stash} 待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中 - 正在带冲突地放回", local = "自动{$stash}待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中 - 正在带冲突地放回" }
 banner_applied = { git = "自动 {$stash} 待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中，尚未恢复", local = "自动{$stash}待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中，尚未恢复" }
 banner_pop_failed = { git = "自动 {$stash} 待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中 - 放回失败，没有恢复任何内容", local = "自动{$stash}待处理：你在 {word} 之前的更改在 stash@{{{id}}} 中 - 放回失败，没有恢复任何内容" }
-pop_now = "应用{$stash}"
+pop_now = { git = "应用 {$stash}", local = "应用{$stash}" }
 retry_pop = "重试应用"
-tip_drop = "删除{$stash}。如果你的更改不在工作区，它就是唯一的副本，更改会随之丢失（撤销可找回）。执行前会先询问。"
-tip_start_over = "撤销把你的更改放到一边的操作，并在{$stash}创建时的位置应用它。会先丢弃工作区中其文件的更改（副本保存在 refs/gitpoulpi-backup/ 下）。执行前会先询问。"
-tip_show = "在{$stash}列表中选中该{$stash}。不会改变任何内容。"
-tip_keep = "停止放回更改：{$stash}中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash}留在列表中供以后使用，此横幅关闭。"
-tip_finish = "保持工作区现状（你的更改，冲突已解决，未暂存），并删除现在只是副本的{$stash}。撤销可找回{$stash}。"
-tip_pop = "将{$stash}应用到工作区。若干净应用则删除，若有冲突则保留。"
-tip_ai_resolve = "在合并编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash}也会保留。"
-tip_resolve = "在合并编辑器中打开冲突文件。你的更改留在工作区，{$stash}会保留到你决定如何处理它。"
+tip_drop = { git = "删除 {$stash}。如果你的更改不在工作区，它就是唯一的副本，更改会随之丢失（撤销可找回）。执行前会先询问。", local = "删除{$stash}。如果你的更改不在工作区，它就是唯一的副本，更改会随之丢失（撤销可找回）。执行前会先询问。" }
+tip_start_over = { git = "撤销把你的更改放到一边的操作，并在 {$stash} 创建时的位置应用它。会先丢弃工作区中其文件的更改（副本保存在 refs/gitpoulpi-backup/ 下）。执行前会先询问。", local = "撤销把你的更改放到一边的操作，并在{$stash}创建时的位置应用它。会先丢弃工作区中其文件的更改（副本保存在 refs/gitpoulpi-backup/ 下）。执行前会先询问。" }
+tip_show = { git = "在 {$stash} 列表中选中该 {$stash}。不会改变任何内容。", local = "在{$stash}列表中选中该{$stash}。不会改变任何内容。" }
+tip_keep = { git = "停止放回更改：{$stash} 中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash} 留在列表中供以后使用，此横幅关闭。", local = "停止放回更改：{$stash}中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash}留在列表中供以后使用，此横幅关闭。" }
+tip_finish = { git = "保持工作区现状（你的更改，冲突已解决），并删除现在只是副本的 {$stash}。撤销可找回 {$stash}。", local = "保持工作区现状（你的更改，冲突已解决），并删除现在只是副本的{$stash}。撤销可找回{$stash}。" }
+tip_pop = { git = "将 {$stash} 应用到工作区。若干净应用则删除，若有冲突则保留。", local = "将{$stash}应用到工作区。若干净应用则删除，若有冲突则保留。" }
+tip_ai_resolve = { git = "在合并编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash} 也会保留。", local = "在合并编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash}也会保留。" }
+tip_resolve = { git = "在合并编辑器中打开冲突文件。你的更改留在工作区，{$stash} 会保留到你决定如何处理它。", local = "在合并编辑器中打开冲突文件。你的更改留在工作区，{$stash}会保留到你决定如何处理它。" }
 ai_no_conflicts = "已没有冲突文件 - 无需用 AI 解决"
-keep_confirm = "保留为{$stash}？自动{$stash}放回的更改将从其文件中移除，这些文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下）。stash@{{{id}}} 留在{$stash}列表中，供你稍后应用。"
-keeping = "正在将自动{$stash}保留为普通{$stash}..."
-finish_nothing_back = "你的更改已不在工作区，{$stash}是它们唯一的副本 - 请重新应用{$stash}，或保留为{$stash}"
+keep_confirm = { git = "保留为 {$stash}？自动 {$stash} 放回的更改将从其文件中移除，这些文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下）。stash@{{{id}}} 留在 {$stash} 列表中，供你稍后应用。", local = "保留为{$stash}？自动{$stash}放回的更改将从其文件中移除，这些文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下）。stash@{{{id}}} 留在{$stash}列表中，供你稍后应用。" }
+keeping = { git = "正在将自动 {$stash} 保留为普通 {$stash}…", local = "正在将自动{$stash}保留为普通{$stash}…" }
+finish_nothing_back = { git = "你的更改已不在工作区，{$stash} 是它们唯一的副本 - 请重新应用 {$stash}，或保留为 {$stash}", local = "你的更改已不在工作区，{$stash}是它们唯一的副本 - 请重新应用{$stash}，或保留为{$stash}" }
 ai_resolve = "用 AI 解决"
-keep = "保留为{$stash}"
-pop_again = "重新应用{$stash}"
-banner_discarded = "自动{$stash}待处理：{word}之前的更改已不在工作区 - 只在 stash@{{{id}}} 中"
-banner_resolved = "自动{$stash}待处理：{word}之前的更改已回到工作区，冲突已解决 - stash@{{{id}}} 仍保留一份副本"
+keep = { git = "保留为 {$stash}", local = "保留为{$stash}" }
+pop_again = { git = "重新应用 {$stash}", local = "重新应用{$stash}" }
+banner_discarded = { git = "自动 {$stash} 待处理：你在 {word} 之前的更改已不在工作区 - 只在 stash@{{{id}}} 中", local = "自动{$stash}待处理：你在 {word} 之前的更改已不在工作区 - 只在 stash@{{{id}}} 中" }
+banner_resolved = { git = "自动 {$stash} 待处理：你在 {word} 之前的更改已回到工作区，冲突已解决 - stash@{{{id}}} 仍保留一份副本", local = "自动{$stash}待处理：你在 {word} 之前的更改已回到工作区，冲突已解决 - stash@{{{id}}} 仍保留一份副本" }
 start_over = "撤销并重新应用"
-finish = "保留更改，删除{$stash}"
-finish_conflicts_left = "请先解决冲突文件（还剩 {n} 个 - 解决），然后保留更改"
-finishing = "你的更改已回到工作区 - 正在丢弃已无用的副本（{$stash}）…"
-not_back_yet = "你的更改还没有回来 - “应用{$stash}”会放回它们"
+finish = { git = "保留更改，删除 {$stash}", local = "保留更改，删除{$stash}" }
+finish_conflicts_left = "请先解决冲突文件（还剩 {n} 个 - 解决冲突），然后保留更改"
+finishing = "你的更改已回到工作区 - 正在删除已无用的副本（{$stash}）…"
+not_back_yet = { git = "你的更改还没有回来 - “应用 {$stash}”会放回它们", local = "你的更改还没有回来 - “应用{$stash}”会放回它们" }
 stray_conflicts = { git = "工作区中留有冲突文件，但没有进行中的 {$merge} 或 {$rebase} - 它们显示在右侧面板中", local = "工作区中留有冲突文件，但没有进行中的{$merge}或{$rebase} - 它们显示在右侧面板中" }
-show_stash = "查看{$stash}"
-drop = "删除{$stash}"
+show_stash = { git = "查看 {$stash}", local = "查看{$stash}" }
+drop = { git = "删除 {$stash}", local = "删除{$stash}" }
 
 [wip]
 not_committed = { git = "尚未 {$commit}", local = "尚未提交" }
@@ -4860,11 +4860,11 @@ no_autostash = { git = "没有待处理的自动 {$stash}", local = "没有待�
 autostash_selected = { git = "自动 {$stash}：stash@{{{id}}}", local = "自动{$stash}：stash@{{{id}}}" }
 autostash_gone = { git = "stash@{{{id}}} 已不在 {$stash} 列表中", local = "stash@{{{id}}} 已不在{$stash}列表中" }
 autostash_removed = { git = "自动 {$stash} 已在 GitPoulpi 之外被丢弃或应用 - 横幅已清除", local = "自动{$stash}已在 GitPoulpi 之外被丢弃或应用 - 横幅已清除" }
-drop_autostash = { git = "Drop 自动 {$stash}（stash@{{{id}}}）？它所保存的更改将会丢失。", local = "丢弃自动{$stash}（stash@{{{id}}}）？它所保存的更改将会丢失。" }
-drop_autostash_conflicted = { git = "丢弃自动 {$stash}？你的更改已回到工作区（含冲突），它只保存一份副本。", local = "丢弃自动{$stash}？你的更改已回到工作区（含冲突），它只保存一份副本。" }
-drop_autostash_pop_failed = { git = "丢弃自动 {$stash}？没有恢复任何内容：你的更改只存在于其中，将永久丢失。", local = "丢弃自动{$stash}？没有恢复任何内容：你的更改只存在于其中，将永久丢失。" }
-start_over_autostash = { git = "重新开始？自动 {$stash} 所含文件在工作区中的更改将被丢弃（副本保存在 refs/gitpoulpi-backup/ 下），把这些更改搁置起来的那个操作会被撤销，然后自动 {$stash} 会重新放回原处。", local = "重新开始？自动{$stash}所含文件在工作区中的更改将被丢弃（副本保存在 refs/gitpoulpi-backup/ 下），把这些更改搁置起来的那个操作会被撤销，然后自动{$stash}会重新放回原处。" }
-starting_over_autostash = "正在重新开始…"
+drop_autostash = { git = "删除自动 {$stash}（stash@{{{id}}}）？它所保存的更改将会丢失。", local = "删除自动{$stash}（stash@{{{id}}}）？它所保存的更改将会丢失。" }
+drop_autostash_conflicted = { git = "删除自动 {$stash}？你的更改已回到工作区（含冲突），它只保存一份副本。", local = "删除自动{$stash}？你的更改已回到工作区（含冲突），它只保存一份副本。" }
+drop_autostash_pop_failed = { git = "删除自动 {$stash}？没有恢复任何内容：你的更改只存在于其中，将永久丢失。", local = "删除自动{$stash}？没有恢复任何内容：你的更改只存在于其中，将永久丢失。" }
+start_over_autostash = { git = "撤销并重新应用？自动 {$stash} 所含文件在工作区中的更改将被丢弃（副本保存在 refs/gitpoulpi-backup/ 下），把这些更改搁置起来的那个操作会被撤销，然后自动 {$stash} 会在创建它的位置重新应用。", local = "撤销并重新应用？自动{$stash}所含文件在工作区中的更改将被丢弃（副本保存在 refs/gitpoulpi-backup/ 下），把这些更改搁置起来的那个操作会被撤销，然后自动{$stash}会在创建它的位置重新应用。" }
+starting_over_autostash = "正在撤销并重新应用…"
 no_stash_selected = { git = "没有选中要 drop 的 {$stash}", local = "没有选中要丢弃的{$stash}" }
 continuing_rebase = { git = "正在继续 {$rebase}…", local = "正在继续{$rebase}…" }
 aborting_rebase = { git = "正在中止 {$rebase}…", local = "正在中止{$rebase}…" }
@@ -5966,7 +5966,7 @@ close_tabs = "关闭标签页"
 create_branch = "创建分支"
 open_install_page = "打开安装页面"
 undo_anyway = "仍要撤销"
-start_over = "重新开始"
+start_over = "撤销并重新应用"
 redo_anyway = "仍要重做"
 move_tag = "移动"
 

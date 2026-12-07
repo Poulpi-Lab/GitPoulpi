@@ -3596,7 +3596,7 @@ why_undo_is_turned_off_settings_general = "元に戻す機能がオフです（�
 why_nothing_to_redo = "やり直す操作がありません"
 why_changed_outside_gitpoulpi_since_hover_the_undo = "その後 GitPoulpi の外で変更されました - 変更内容は元に戻すボタンにカーソルを合わせて確認してください"
 why_changed_outside_gitpoulpi_since_hover_the_redo = "その後 GitPoulpi の外で変更されました - 変更内容はやり直すボタンにカーソルを合わせて確認してください"
-why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "自動{$stash}が保留中です - 先にバナーの Pop now、Show stash、Drop を使ってください", local = "自動スタッシュが保留中です - 先にバナーの「今すぐ復元」、「スタッシュを表示」、「破棄」を使ってください" }
+why_an_auto_stash_is_pending_use_the_banner_s_pop_now = "自動{$stash}が保留中です - 先にバナーの「{$stash}を適用」、「{$stash}を表示」、「{$stash}を削除」を使ってください"
 why_no_auto_stash_is_pending_in_this_repository = { git = "このリポジトリに保留中の自動{$stash}はありません", local = "このリポジトリに保留中の自動スタッシュはありません" }
 # context: reason a command is grayed out in the palette while the Settings screen is open
 why_close_settings_first = "先に設定を閉じてください"
@@ -4776,7 +4776,7 @@ tip_drop = "{$stash}を削除します。変更が作業ツリーにない場合
 tip_start_over = "変更を退避した操作を取り消し、{$stash}を作成された場所で適用します。先に作業ツリー上のそのファイルの変更を破棄します（コピーは refs/gitpoulpi-backup/ に保存）。実行前に確認します。"
 tip_show = "{$stash}一覧でこの{$stash}を選択します。何も変わりません。"
 tip_keep = "変更を戻すのをやめます：{$stash}のファイルは操作直後の状態に戻り（コピーは refs/gitpoulpi-backup/ に保存）、{$stash}はあとで使えるよう一覧に残り、このバナーは閉じます。"
-tip_finish = "作業ツリーを今のまま保持し（競合を解決した変更、未ステージ）、今はコピーにすぎない{$stash}を削除します。元に戻すで{$stash}は戻ります。"
+tip_finish = "作業ツリーを今のまま保持し（競合を解決した変更）、今はコピーにすぎない{$stash}を削除します。元に戻すで{$stash}は戻ります。"
 tip_pop = "{$stash}を作業ツリーに適用します。きれいに適用できれば削除され、競合すれば保持されます。"
 tip_ai_resolve = "最初の競合ファイルをマージエディターで開き、AI に解決案を求めます。提案は自分で確認します。勝手に保存されることはなく、{$stash}も保持されます。"
 tip_resolve = "競合ファイルをマージエディターで開きます。変更は作業ツリーに残り、どうするか決めるまで{$stash}は保持されます。"
@@ -4859,11 +4859,11 @@ no_autostash = { git = "保留中の自動{$stash}はありません", local = "
 autostash_selected = "自動{$stash}：stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}} はもう{$stash}の一覧にありません"
 autostash_removed = "自動{$stash}は GitPoulpi の外で破棄または適用されました - バナーを消しました"
-drop_autostash = "自動{$stash}（stash@{{{id}}}）を破棄しますか？ 含まれる変更は失われます。"
-drop_autostash_conflicted = "自動{$stash}を破棄しますか？ 変更はすでに作業ツリーに戻っています（競合あり）。これはコピーにすぎません。"
-drop_autostash_pop_failed = "自動{$stash}を破棄しますか？ 何も復元されていません。変更はここにだけ存在し、完全に失われます。"
-start_over_autostash = "最初からやり直しますか？ 自動{$stash}のファイルに対する作業ツリーの変更は破棄され（コピーは refs/gitpoulpi-backup/ に残ります）、それを退避した操作が取り消され、その後、自動{$stash}が元の場所に戻されます。"
-starting_over_autostash = "最初からやり直しています..."
+drop_autostash = "自動{$stash}（stash@{{{id}}}）を削除しますか？ 含まれる変更は失われます。"
+drop_autostash_conflicted = "自動{$stash}を削除しますか？ 変更はすでに作業ツリーに戻っています（競合あり）。これはコピーにすぎません。"
+drop_autostash_pop_failed = "自動{$stash}を削除しますか？ 何も復元されていません。変更はここにだけ存在し、完全に失われます。"
+start_over_autostash = "取り消して再適用しますか？ 自動{$stash}のファイルに対する作業ツリーの変更は破棄され（コピーは refs/gitpoulpi-backup/ に残ります）、それを退避した操作が取り消され、その後、自動{$stash}が作成された場所で再適用されます。"
+starting_over_autostash = "取り消して再適用しています..."
 no_stash_selected = { git = "破棄する{$stash}が選択されていません", local = "破棄する{$stash}が選択されていません" }
 continuing_rebase = { git = "{$rebase}を続行中...", local = "{$rebase}を続行中..." }
 aborting_rebase = { git = "{$rebase}を中止中...", local = "{$rebase}を中止中..." }
@@ -5964,7 +5964,7 @@ close_tabs = "タブを閉じる"
 create_branch = "ブランチを作成"
 open_install_page = "インストールページを開く"
 undo_anyway = "それでも元に戻す"
-start_over = "やり直す"
+start_over = "取り消して再適用"
 redo_anyway = "それでもやり直す"
 move_tag = "移動"
 

@@ -3605,7 +3605,7 @@ why_undo_is_turned_off_settings_general = "Ongedaan maken staat uit (Instellinge
 why_nothing_to_redo = "niets om opnieuw te doen"
 why_changed_outside_gitpoulpi_since_hover_the_undo = "sindsdien buiten GitPoulpi gewijzigd - beweeg over de knop Ongedaan maken om te zien wat er is verschoven"
 why_changed_outside_gitpoulpi_since_hover_the_redo = "sindsdien buiten GitPoulpi gewijzigd - beweeg over de knop Opnieuw om te zien wat er is verschoven"
-why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "er staat een auto-stash open - gebruik eerst Nu poppen, Stash tonen of Drop van de banner", local = "er staat een auto-berging open - gebruik eerst Nu terugzetten, Berging tonen of Verwijderen van de banner" }
+why_an_auto_stash_is_pending_use_the_banner_s_pop_now = { git = "er staat een auto-stash open - gebruik eerst Stash toepassen, Stash bekijken of Stash verwijderen van de banner", local = "er staat een auto-berging open - gebruik eerst Berging toepassen, Berging bekijken of Berging verwijderen van de banner" }
 why_no_auto_stash_is_pending_in_this_repository = { git = "er staat geen auto-stash open in deze repository", local = "er staat geen auto-berging open in deze repository" }
 # context: reason a command is grayed out in the palette while the Settings screen is open
 why_close_settings_first = "sluit eerst de Instellingen"
@@ -4776,7 +4776,7 @@ tip_drop = "Verwijdert de {$stash}. Staan je wijzigingen niet in de werkmap, dan
 tip_start_over = "Maakt de bewerking ongedaan die je wijzigingen opzij zette en past de {$stash} toe waar hij gemaakt is. Eerst worden de wijzigingen aan zijn bestanden in de werkmap verworpen (een kopie blijft onder refs/gitpoulpi-backup/). Vraagt eerst."
 tip_show = "Selecteert de {$stash} in de lijst met {$stashes}. Er verandert niets."
 tip_keep = "Stopt met het terugzetten van de wijzigingen: de bestanden van de {$stash} worden weer zoals de bewerking ze achterliet (een kopie blijft onder refs/gitpoulpi-backup/), de {$stash} blijft in de lijst voor later, en deze banner sluit."
-tip_finish = "Houdt de werkmap zoals hij nu is (je wijzigingen, conflicten opgelost, niet gestaged) en verwijdert de {$stash}, die nu alleen nog een kopie is. Ongedaan maken haalt de {$stash} terug."
+tip_finish = "Houdt de werkmap zoals hij nu is (je wijzigingen, conflicten opgelost) en verwijdert de {$stash}, die nu alleen nog een kopie is. Ongedaan maken haalt de {$stash} terug."
 tip_pop = "Past de {$stash} toe op de werkmap. Hij wordt verwijderd als hij zonder problemen toepast, en bewaard bij conflicten."
 tip_ai_resolve = "Opent de merge-editor met het eerste bestand met conflicten en vraagt de AI om een oplossing. Je bekijkt zelf het voorstel; er wordt niets vanzelf opgeslagen, en de {$stash} blijft bewaard."
 tip_resolve = "Opent de merge-editor met de bestanden met conflicten. Je wijzigingen blijven in de werkmap en de {$stash} blijft bewaard tot je kiest wat ermee gebeurt."
@@ -4791,7 +4791,7 @@ banner_discarded = { git = "Auto-{$stash} openstaand: je wijzigingen van vóór 
 banner_resolved = { git = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan weer in de werkmap, conflicten opgelost - stash@{{{id}}} bewaart nog een kopie", local = "Auto-{$stash} openstaand: je wijzigingen van vóór {word} staan weer in de werkmap, conflicten opgelost - berging {id} bewaart nog een kopie" }
 start_over = "Ongedaan maken en opnieuw toepassen"
 finish = "Wijzigingen houden, {$stash} verwijderen"
-finish_conflicts_left = "los eerst de bestanden met conflicten op (nog {n} - Oplossen), daarna Wijzigingen houden"
+finish_conflicts_left = "los eerst de bestanden met conflicten op (nog {n} - Conflicten oplossen), daarna Wijzigingen houden"
 finishing = "je wijzigingen staan weer in de werkmap - de nu overbodige kopie ({$stash}) wordt verwijderd..."
 not_back_yet = "je wijzigingen zijn nog niet terug - {$Stash} toepassen zet ze terug"
 stray_conflicts = "er staan conflictbestanden in de werkmap zonder lopende {$merge} of {$rebase} - ze staan in het rechterpaneel"
@@ -4859,11 +4859,11 @@ no_autostash = "er staat geen auto-{$stash} open"
 autostash_selected = { git = "auto-{$stash}: stash@{{{id}}}", local = "auto-{$stash}: nr. {id}" }
 autostash_gone = { git = "stash@{{{id}}} staat niet meer in de {$stash}-lijst", local = "berging {id} staat niet meer in de lijst met bergingen" }
 autostash_removed = "de auto-{$stash} is buiten GitPoulpi om verwijderd of toegepast - de banner is weggehaald"
-drop_autostash = { git = "De auto-{$stash} (stash@{{{id}}}) droppen? De wijzigingen erin gaan verloren.", local = "De auto-{$stash} (nr. {id}) verwijderen? De wijzigingen erin gaan verloren." }
+drop_autostash = { git = "De auto-{$stash} (stash@{{{id}}}) verwijderen? De wijzigingen erin gaan verloren.", local = "De auto-{$stash} (nr. {id}) verwijderen? De wijzigingen erin gaan verloren." }
 drop_autostash_conflicted = "De auto-{$stash} verwijderen? Je wijzigingen staan al weer in de werkmap (met de conflicten); hij bewaart alleen een kopie."
 drop_autostash_pop_failed = "De auto-{$stash} verwijderen? Er is niets hersteld: je wijzigingen bestaan ALLEEN daarin en gaan definitief verloren."
-start_over_autostash = "Opnieuw beginnen? De wijzigingen in de werkmap op de bestanden van de auto-{$stash} worden weggegooid (een kopie blijft onder refs/gitpoulpi-backup/), de bewerking die hem opzijzette wordt ongedaan gemaakt en daarna komt de auto-{$stash} terug waar hij vandaan kwam."
-starting_over_autostash = "opnieuw beginnen..."
+start_over_autostash = "Ongedaan maken en opnieuw toepassen? De wijzigingen in de werkmap op de bestanden van de auto-{$stash} worden weggegooid (een kopie blijft onder refs/gitpoulpi-backup/), de bewerking die hem opzijzette wordt ongedaan gemaakt en daarna wordt de auto-{$stash} opnieuw toegepast waar hij gemaakt is."
+starting_over_autostash = "ongedaan maken en opnieuw toepassen..."
 no_stash_selected = "geen {$stash} geselecteerd om te droppen"
 continuing_rebase = "de {$rebase} voortzetten..."
 aborting_rebase = "de {$rebase} afbreken..."
@@ -5964,7 +5964,7 @@ close_tabs = "Tabbladen sluiten"
 create_branch = "Branch maken"
 open_install_page = "Installatiepagina openen"
 undo_anyway = "Toch ongedaan maken"
-start_over = "Opnieuw beginnen"
+start_over = "Ongedaan maken en opnieuw toepassen"
 redo_anyway = "Toch opnieuw doen"
 move_tag = "Verplaatsen"
 

@@ -89,7 +89,10 @@ fn the_palette_field_is_empty_and_the_hint_is_the_band_under_the_list(cx: &mut T
     let (placeholder, footer) = cx.update(|cx| {
         let p = picker::current(cx).expect("the palette is open");
         let p = p.read(cx);
-        (p.placeholder().to_string(), p.footer_text().map(|t| t.to_string()))
+        (
+            p.placeholder().to_string(),
+            p.footer_text().map(|t| t.to_string()),
+        )
     });
     assert_eq!(placeholder, "", "no hint in the field");
     assert!(
@@ -98,7 +101,9 @@ fn the_palette_field_is_empty_and_the_hint_is_the_band_under_the_list(cx: &mut T
     );
     // The list has its scrollbar on the right edge, as the terminal UI's.
     let mut v = VisualTestContext::from_window(window, cx);
-    let bar = v.debug_bounds("picker-scrollbar").expect("the list's scrollbar");
+    let bar = v
+        .debug_bounds("picker-scrollbar")
+        .expect("the list's scrollbar");
     let popup = v.debug_bounds("picker-popup").expect("the palette");
     assert!(
         (popup.origin.x + popup.size.width - (bar.origin.x + bar.size.width)).abs()

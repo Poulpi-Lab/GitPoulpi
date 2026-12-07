@@ -37,7 +37,7 @@ use super::safety_panes::{Divider, Pane};
 use super::widgets::{chip, tab_chip};
 use crate::theme::Skin;
 
-const ROW_H: f32 = 24.0;
+pub(super) const ROW_H: f32 = 24.0;
 
 /// Room left around the panel, which otherwise takes the whole window.
 const PANEL_MARGIN: f32 = 8.0;
@@ -105,6 +105,9 @@ impl SafetyView {
             "home" => self.move_selection(-100_000, cx),
             "end" | "G" => self.move_selection(100_000, cx),
             "escape" => window.close_dialog(cx),
+            // The row menu (the terminal UI's `.`, Menu and Shift+F10).
+            "." | "menu" => self.open_row_menu(None, window, cx),
+            "f10" if ks.modifiers.shift => self.open_row_menu(None, window, cx),
             "1" => self.set_tab(Tab::History, cx),
             "2" => self.set_tab(Tab::Reflog, cx),
             "3" => self.set_tab(Tab::Lost, cx),
@@ -417,6 +420,7 @@ impl SafetyView {
         use crate::settings::layout::cells;
         let base = h_flex()
             .id(("safety-row", ix))
+            .debug_selector(move || format!("safety-row-{ix}"))
             .w_full()
             .h(px(crate::zoom::scale(ROW_H)))
             .px_3()
@@ -499,6 +503,15 @@ impl SafetyView {
                 )
             })
             .on_click(cx.listener(move |this, _, _, cx| this.select(ix, cx)))
+            // A right-click selects the row and opens its menu under the pointer (the terminal UI's).
+            .on_mouse_down(
+                gpui_kit::MouseButton::Right,
+                cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, window, cx| {
+                    this.select(ix, cx);
+                    this.open_row_menu(Some(ev.position), window, cx);
+                    cx.stop_propagation();
+                }),
+            )
             .into_any_element()
     }
 
@@ -718,6 +731,7 @@ impl Render for SafetyView {
                     ),
             )
             .child(self.hints_row(&skin))
+            .children(self.row_menu().cloned())
     }
 }
 

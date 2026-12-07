@@ -26,9 +26,10 @@ use crate::daemon::Shared;
 use crate::dialogs::{self, Choice, Spec};
 use crate::form_dialog::{self, Field, FormSpec};
 
-/// How many reflog positions one request fetches.
 mod actions;
+mod menu;
 
+/// How many reflog positions one request fetches.
 const REFLOG_PAGE: usize = 200;
 /// How many lost commits one request fetches.
 const LOST_PAGE: usize = 200;
@@ -74,6 +75,9 @@ pub struct SafetyView {
     job: Option<Task<()>>,
     loads: Vec<Task<()>>,
     _watch: Option<Task<()>>,
+    /// The row menu while it is open (`.`, the menu key, a right-click on a row).
+    menu: Option<Entity<crate::panels::log::menu::CommitMenu>>,
+    _menu_sub: Option<gpui_kit::Subscription>,
 }
 
 impl SafetyView {
@@ -111,6 +115,8 @@ impl SafetyView {
             job: None,
             loads: Vec::new(),
             _watch: None,
+            menu: None,
+            _menu_sub: None,
         };
         this.load(tab, cx);
         // The undo journal moving (a toolbar Undo, another frontend) reloads the history.

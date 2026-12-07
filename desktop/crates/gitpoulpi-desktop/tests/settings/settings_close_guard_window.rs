@@ -178,8 +178,8 @@ fn answer(cx: &mut TestAppContext, window: AnyWindowHandle, ix: usize) {
 fn closing_settings_also_asks_for_the_template_the_credentials_and_a_profile_without_email(
     cx: &mut TestAppContext,
 ) {
-    use gitpoulpi_app::settings::repo_auth::RaTarget;
     use gitpoulpi_app::settings::repo::RpTarget;
+    use gitpoulpi_app::settings::repo_auth::RaTarget;
     use gitpoulpi_i18n::msg::settings_screen as screen;
     gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
@@ -213,7 +213,10 @@ fn closing_settings_also_asks_for_the_template_the_credentials_and_a_profile_wit
     // "Go to it" lands on the template page.
     answer(cx, window, 0);
     assert!(is_open(cx, window));
-    assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::CommitTemplate);
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.page()),
+        Page::CommitTemplate
+    );
     // "Discard and close" drops the typed text.
     escape(cx, window);
     assert_eq!(question(cx), screen::CLOSE_TEMPLATE.get());
@@ -239,7 +242,10 @@ fn closing_settings_also_asks_for_the_template_the_credentials_and_a_profile_wit
     assert!(on_view(cx, window, |v, _, _| v.auth().dirty()));
     escape(cx, window);
     assert!(is_open(cx, window));
-    assert_eq!(question(cx), gitpoulpi_i18n::msg::repo_auth::CLOSE_BODY.get());
+    assert_eq!(
+        question(cx),
+        gitpoulpi_i18n::msg::repo_auth::CLOSE_BODY.get()
+    );
     // Cancel keeps the draft.
     answer(cx, window, 2);
     assert!(is_open(cx, window));

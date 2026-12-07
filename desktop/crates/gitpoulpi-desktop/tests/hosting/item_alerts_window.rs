@@ -44,7 +44,10 @@ fn an_alert_block_in_a_comment_is_labelled_not_shown_as_its_marker(cx: &mut Test
         cx,
         window,
         Point::new(b.left() + gpui_kit::px(20.0), b.top() + gpui_kit::px(8.0)),
-        Point::new(b.right() - gpui_kit::px(2.0), b.bottom() - gpui_kit::px(2.0)),
+        Point::new(
+            b.right() - gpui_kit::px(2.0),
+            b.bottom() - gpui_kit::px(2.0),
+        ),
     );
     let text = selected(cx, window);
     assert!(text.contains("Mind the gap."), "{text:?}");

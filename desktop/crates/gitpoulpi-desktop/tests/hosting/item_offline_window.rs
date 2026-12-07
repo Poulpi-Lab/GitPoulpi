@@ -44,7 +44,11 @@ fn why() -> String {
 }
 
 /// The banner as drawn, if it is.
-fn banner(cx: &mut TestAppContext, window: AnyWindowHandle, ws: &Entity<Workspace>) -> Option<String> {
+fn banner(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    ws: &Entity<Workspace>,
+) -> Option<String> {
     for _ in 0..3 {
         cx.update_window(window, |_, w, cx| {
             w.refresh();

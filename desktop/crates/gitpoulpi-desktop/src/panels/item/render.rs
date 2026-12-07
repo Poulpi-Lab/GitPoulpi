@@ -466,8 +466,11 @@ impl ItemView {
             } else {
                 crate::util::select_text::conversation(div())
                     .child(
-                        TextView::markdown("item-description", crate::util::md_alerts::labelled(&h.body.text).into_owned())
-                            .selectable(true),
+                        TextView::markdown(
+                            "item-description",
+                            crate::util::md_alerts::labelled(&h.body.text).into_owned(),
+                        )
+                        .selectable(true),
                     )
                     .into_any_element()
             })
@@ -657,7 +660,13 @@ impl ItemView {
                     .into_any_element()
             } else {
                 crate::util::select_text::keep_focus(div())
-                    .child(TextView::markdown("item-preview", crate::util::md_alerts::labelled(&text).into_owned()).selectable(true))
+                    .child(
+                        TextView::markdown(
+                            "item-preview",
+                            crate::util::md_alerts::labelled(&text).into_owned(),
+                        )
+                        .selectable(true),
+                    )
                     .into_any_element()
             };
             div()

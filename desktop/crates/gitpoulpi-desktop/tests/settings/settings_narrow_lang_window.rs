@@ -52,7 +52,8 @@ fn a_long_settings_heading_stays_on_one_line_in_german(cx: &mut TestAppContext) 
         plain_head.size.height
     );
     assert!(
-        repo_head.origin.x + repo_head.size.width <= menu.origin.x + menu.size.width + gpui_kit::px(1.0),
+        repo_head.origin.x + repo_head.size.width
+            <= menu.origin.x + menu.size.width + gpui_kit::px(1.0),
         "cut at the menu's edge"
     );
 }

@@ -1547,7 +1547,35 @@ mod tests {
         );
         let dir = tempfile::tempdir().unwrap();
         let folder = std::fs::canonicalize(dir.path()).unwrap();
-        let session = format!("gp-catalog-{}", std::process::id());
+        let session = format!("gp{}", std::process::id());
+        // A private home: herdr keeps its sessions, sockets and state under
+        // `$XDG_CONFIG_HOME/herdr` / `$XDG_STATE_HOME/herdr` and reads the
+        // user's `config.toml` there, so with the real ones the server ran
+        // with the user's settings beside the user's running sessions. Short
+        // path: the sockets go under it and a Unix socket path is limited to
+        // about 100 bytes (the test runner's temp dir is long).
+        let short_tmp = std::env::temp_dir();
+        let home = if short_tmp.as_os_str().len() <= 40 {
+            tempfile::Builder::new().prefix("gph").tempdir_in(short_tmp)
+        } else {
+            tempfile::Builder::new().prefix("gph").tempdir_in("/tmp")
+        }
+        .unwrap();
+        let private: Vec<(&str, std::path::PathBuf)> = ["c", "d", "s", "k", "r"]
+            .iter()
+            .zip([
+                "XDG_CONFIG_HOME",
+                "XDG_DATA_HOME",
+                "XDG_STATE_HOME",
+                "XDG_CACHE_HOME",
+                "XDG_RUNTIME_DIR",
+            ])
+            .map(|(sub, var)| {
+                let p = home.path().join(sub);
+                std::fs::create_dir_all(&p).unwrap();
+                (var, p)
+            })
+            .collect();
         let clean = |c: &mut Command| {
             for k in [
                 "HERDR_ENV",
@@ -1556,8 +1584,15 @@ mod tests {
                 "HERDR_WORKSPACE_ID",
                 "HERDR_SOCKET_PATH",
                 "HERDR_SESSION",
+                "HC_SCOPE",
+                "HC_TERMINAL_ID",
+                "HC_TERMINAL_SOCKET",
             ] {
                 c.env_remove(k);
+            }
+            c.env("HOME", home.path());
+            for (var, p) in &private {
+                c.env(var, p);
             }
             c.env("PATH", &path);
             // Panes start `$SHELL`; a login-style rc file (the dev machine's
@@ -1578,13 +1613,25 @@ mod tests {
             return;
         };
         let mut socket = None;
-        for _ in 0..100 {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        while std::time::Instant::now() < deadline {
             let text = std::fs::read_to_string(&log).unwrap_or_default();
             if let Some(line) = text.lines().find_map(|l| l.strip_prefix("api socket: ")) {
                 socket = Some(line.trim().to_string());
                 break;
             }
+            if matches!(child.try_wait(), Ok(Some(_))) {
+                break;
+            }
             std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        // Never the user's server: the socket is under the private home.
+        if let Some(s) = &socket {
+            if !std::path::Path::new(s).starts_with(home.path()) {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("herdr put its socket outside the private home: {s}");
+            }
         }
         let stop = |child: &mut std::process::Child| {
             let mut c = Command::new("herdr");
@@ -1674,29 +1721,41 @@ mod tests {
                 markers.push((id, marker));
             }
         }
+        // The panes' shells start the stubs on their own time (seconds under a
+        // loaded test run): read until every stub has printed, a fixed sleep
+        // read them too early. A pane wraps a line at its width, so a marker
+        // with a long temp path came back cut in two (the test runner's temp
+        // dir is longer than the system one): the lines are joined first.
+        let want = |m: &str| format!("{m}:{}", folder.display());
+        let ran = |joined: &str| joined.matches(&want("STUB-RAN-lazygit")).count();
         let mut panes_text = String::new();
+        let mut joined = String::new();
         if failure.is_none() {
-            std::thread::sleep(std::time::Duration::from_millis(2500));
-            let list = herdr(&["pane", "list"], &[]);
-            for part in list.split("\"pane_id\":\"").skip(1) {
-                let id = part.split('"').next().unwrap_or_default();
-                panes_text.push_str(&herdr(&["pane", "read", id], &[]));
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+            loop {
+                panes_text.clear();
+                joined.clear();
+                let list = herdr(&["pane", "list"], &[]);
+                for part in list.split("\"pane_id\":\"").skip(1) {
+                    let id = part.split('"').next().unwrap_or_default();
+                    let read = herdr(&["pane", "read", id], &[]);
+                    joined.push_str(&read.replace(['\n', '\r'], ""));
+                    joined.push('\n');
+                    panes_text.push_str(&read);
+                }
+                let done = ran(&joined) >= 2 && joined.contains(&want("STUB-RAN-ed-stub"));
+                if done || std::time::Instant::now() > deadline {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(200));
             }
         }
         stop(&mut child);
         if let Some(f) = failure {
             panic!("{f}");
         }
-        let want = |m: &str| format!("{m}:{}", folder.display());
-        assert_eq!(
-            panes_text.matches(&want("STUB-RAN-lazygit")).count(),
-            2,
-            "{panes_text}"
-        );
-        assert!(
-            panes_text.contains(&want("STUB-RAN-ed-stub")),
-            "{panes_text}"
-        );
+        assert_eq!(ran(&joined), 2, "{panes_text}");
+        assert!(joined.contains(&want("STUB-RAN-ed-stub")), "{panes_text}");
     }
 
     #[test]

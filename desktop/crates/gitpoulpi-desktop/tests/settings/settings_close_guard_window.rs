@@ -141,3 +141,133 @@ fn closing_settings_asks_before_dropping_a_workflow_draft(cx: &mut TestAppContex
         "the draft was dropped"
     );
 }
+
+/// The key of the first visible row whose target is `want`.
+fn key_of(cx: &mut TestAppContext, window: AnyWindowHandle, want: Target) -> String {
+    on_view(cx, window, |v, _, _| {
+        v.visible().iter().find_map(|l| match l {
+            Vis::Item(p, i) => v
+                .item(*p, *i)
+                .filter(|it| it.row.target == want)
+                .and_then(|it| it.key.clone()),
+            _ => None,
+        })
+    })
+    .unwrap_or_else(|| panic!("a row for {want:?}"))
+}
+
+/// The body of the question that is up.
+fn question(cx: &mut TestAppContext) -> String {
+    cx.update(|cx| dialogs::current(cx).map(|d| d.read(cx).spec().lines.join("\n")))
+        .expect("a question is up")
+}
+
+/// Answers the question that is up with its answer `ix` (the click on that button).
+fn answer(cx: &mut TestAppContext, window: AnyWindowHandle, ix: usize) {
+    cx.update_window(window, |_, w, cx| dialogs::answer_open(ix, w, cx))
+        .unwrap();
+    for _ in 0..40 {
+        settle(cx, 1);
+        if cx.update(|cx| dialogs::current(cx)).is_none() {
+            break;
+        }
+    }
+}
+
+#[gpui_kit::test]
+fn closing_settings_also_asks_for_the_template_the_credentials_and_a_profile_without_email(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_app::settings::repo_auth::RaTarget;
+    use gitpoulpi_app::settings::repo::RpTarget;
+    use gitpoulpi_i18n::msg::settings_screen as screen;
+    gitpoulpi_desktop::process_lock::exclusive();
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    // A profile with no author email: the terminal UI's warning item.
+    std::fs::write(
+        paths.config_file(),
+        "[[profiles]]\nid = \"work\"\nname = \"Work\"\nauthor_name = \"A\"\nauthor_email = \"\"\n",
+    )
+    .unwrap();
+    let backend = Backend::start(repo.root()).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| app::init(cx, Some(paths), &Overrides::default()).unwrap());
+    let (window, _ws) = cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.run_until_parked();
+
+    // ---- The commit template: typed and not saved.
+    open_settings(cx, window, Page::CommitTemplate);
+    let summary = key_of(cx, window, Target::RepoPage(RpTarget::TemplateSummary));
+    on_view(cx, window, |v, w, cx| v.type_in(&summary, "feat: ", w, cx));
+    on_view(cx, window, |v, w, cx| v.set_page(Page::General, w, cx));
+    escape(cx, window);
+    assert!(is_open(cx, window), "the question keeps Settings open");
+    assert_eq!(question(cx), screen::CLOSE_TEMPLATE.get());
+    // "Go to it" lands on the template page.
+    answer(cx, window, 0);
+    assert!(is_open(cx, window));
+    assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::CommitTemplate);
+    // "Discard and close" drops the typed text.
+    escape(cx, window);
+    assert_eq!(question(cx), screen::CLOSE_TEMPLATE.get());
+    answer(cx, window, 1);
+    open_settings(cx, window, Page::CommitTemplate);
+    assert!(
+        !on_view(cx, window, |v, _, _| v.repo().unwrap().template.dirty),
+        "the template edits were dropped"
+    );
+
+    // ---- SSH & credentials: an edited draft.
+    open_settings(cx, window, Page::RepoAuth);
+    settle(cx, 5);
+    // A token command as the HTTPS source (System, Account, Helper, Token command), not saved.
+    let source = key_of(cx, window, Target::RepoAuth(RaTarget::HttpsSource));
+    on_view(cx, window, |v, w, cx| {
+        v.edit(&source, Edit::Index(3), w, cx)
+    });
+    let command = key_of(cx, window, Target::RepoAuth(RaTarget::Command));
+    on_view(cx, window, |v, w, cx| {
+        v.type_in(&command, "echo secret-token", w, cx)
+    });
+    assert!(on_view(cx, window, |v, _, _| v.auth().dirty()));
+    escape(cx, window);
+    assert!(is_open(cx, window));
+    assert_eq!(question(cx), gitpoulpi_i18n::msg::repo_auth::CLOSE_BODY.get());
+    // Cancel keeps the draft.
+    answer(cx, window, 2);
+    assert!(is_open(cx, window));
+    assert!(on_view(cx, window, |v, _, _| v.auth().dirty()));
+    escape(cx, window);
+    answer(cx, window, 1);
+
+    // ---- The profile without an author email: a warning, "Close anyway".
+    open_settings(cx, window, Page::General);
+    escape(cx, window);
+    assert!(is_open(cx, window));
+    assert_eq!(question(cx), screen::CLOSE_PROFILE.get());
+    let second = cx.update(|cx| {
+        dialogs::current(cx)
+            .map(|d| d.read(cx).spec().choices[1].label.clone())
+            .unwrap()
+    });
+    assert_eq!(second, screen::CLOSE_ANYWAY.get());
+    // "Go to it" shows the Profiles page.
+    answer(cx, window, 0);
+    assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::Profiles);
+    escape(cx, window);
+    answer(cx, window, 1);
+    for _ in 0..40 {
+        if !is_open(cx, window) {
+            break;
+        }
+        settle(cx, 1);
+    }
+    assert!(!is_open(cx, window), "Close anyway closes");
+}

@@ -609,6 +609,11 @@ impl Workspace {
             return;
         }
         self.active = active;
+        if !active && self.center == Center::Diff {
+            // The terminal UI's window starts over on each tab it shows, so a file diff left open is gone
+            // when its tab comes back: the Log is shown.
+            self.center = Center::Log;
+        }
         if active {
             self.fetch_on_open(cx);
             self.show_flow_report();

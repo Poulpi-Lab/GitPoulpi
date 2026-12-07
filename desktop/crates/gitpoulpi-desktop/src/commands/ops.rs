@@ -55,6 +55,10 @@ pub enum Op {
     RefsFold(TreeFold),
     /// Fold or unfold the section the Refs selection is in.
     RefsToggleSection,
+    /// Scroll the section the Refs selection is in sideways (`right`: towards the ends of long names).
+    RefsScroll {
+        right: bool,
+    },
     /// Close the file diff and go back to the Log.
     DiffClose,
     /// `q` in the Diff: leaves the line selection first, then closes (the terminal UI's ladder).
@@ -210,6 +214,8 @@ pub fn op_for_action(action: Action) -> Option<Op> {
         A::RefsExpandBelow => Op::RefsFold(TreeFold::ExpandBelow),
         A::RefsCollapseBelow => Op::RefsFold(TreeFold::CollapseBelow),
         A::RefsCollapseAll => Op::RefsFold(TreeFold::CollapseAll),
+        A::RefsScrollLeft => Op::RefsScroll { right: false },
+        A::RefsScrollRight => Op::RefsScroll { right: true },
         A::DiffClose => Op::DiffCloseKey,
         A::DiffNextHunk => Op::DiffStepHunk { forward: true },
         A::DiffPrevHunk => Op::DiffStepHunk { forward: false },
@@ -300,6 +306,13 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
         C::ShowAllHiddenRefs => Op::RefsShowAllHidden,
         C::FilterRefs => Op::FocusRefsFilter,
         C::RefsFold(f) => Op::RefsFold(f),
+        // The desktop scrolls only the Refs sections sideways: the palette's pane scroll is theirs.
+        C::PaneScroll(gitpoulpi_app::palette::vocab::hscroll::Dir::Left) => {
+            Op::RefsScroll { right: false }
+        }
+        C::PaneScroll(gitpoulpi_app::palette::vocab::hscroll::Dir::Right) => {
+            Op::RefsScroll { right: true }
+        }
         C::ToggleSectionCollapse => Op::RefsToggleSection,
         C::OpenDiff => Op::Status(StatusOp::OpenDiff),
         C::CloseDiff => Op::DiffClose,
@@ -486,7 +499,7 @@ mod tests {
     /// A terminal-only command is answered honestly, never with a "not available yet".
     #[test]
     fn a_command_without_an_op_says_it_is_the_terminals() {
-        let c = command_for_id("refs.scroll_left").expect("a terminal-only action");
+        let c = command_for_id("status.scroll_left").expect("a terminal-only action");
         assert!(op_for(c).is_none());
         let text = super::super::exec::why_no_op(c);
         assert!(

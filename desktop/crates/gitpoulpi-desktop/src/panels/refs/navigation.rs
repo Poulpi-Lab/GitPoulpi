@@ -147,6 +147,38 @@ impl RefsPanel {
         }
     }
 
+    /// Alt+Left / Alt+Right (`refs.scroll_left` / `refs.scroll_right`): the selection's section moves
+    /// sideways by the terminal UI's step (`hscroll::STEP`, four cells), stopping at either end.
+    pub fn scroll_sideways(&mut self, right: bool, cx: &mut Context<Self>) {
+        const STEP_CELLS: f32 = 4.0;
+        let Some((kind, _)) = self.cursor.clone() else {
+            return;
+        };
+        let Some(scroll) = self.scrolls.get(&kind) else {
+            return;
+        };
+        let handle = scroll.0.borrow().base_handle.clone();
+        let (offset, max) = (handle.offset(), handle.max_offset().x);
+        let step = crate::zoom::scale(crate::settings::layout::CELL * STEP_CELLS);
+        let x = if right {
+            offset.x - gpui_kit::px(step)
+        } else {
+            offset.x + gpui_kit::px(step)
+        };
+        let x = x.clamp(-max, gpui_kit::px(0.0));
+        if x != offset.x {
+            handle.set_offset(gpui_kit::point(x, offset.y));
+            cx.notify();
+        }
+    }
+
+    /// How far the section `kind` is scrolled sideways, in pixels (0 at the start of its names).
+    pub fn section_scrolled_x(&self, kind: Kind) -> f32 {
+        self.scrolls
+            .get(&kind)
+            .map_or(0.0, |s| -s.0.borrow().base_handle.offset().x.as_f32())
+    }
+
     pub(super) fn toggle_section(&mut self, kind: Kind, cx: &mut Context<Self>) {
         if !self.closed.remove(&kind) {
             self.closed.insert(kind);

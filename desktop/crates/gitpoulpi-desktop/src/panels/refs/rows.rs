@@ -671,6 +671,9 @@ impl RefsPanel {
                 })
                 .child(list)
                 .child(Scrollbar::vertical(&scroll))
+                // The terminal UI's sideways bar on the section's bottom edge, there while a name is wider
+                // than the section (`hscroll.rs`).
+                .child(Scrollbar::horizontal(&scroll))
                 .child(self.width_probe(cx));
             // A maximized section takes the pane: its body fills what the folded ones leave.
             boxed = if self.maximized_kind() == Some(kind) {

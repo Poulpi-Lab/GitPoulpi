@@ -282,6 +282,59 @@ fn the_refs_menu_renames_over_the_row_and_letters_stay_typing(cx: &mut TestAppCo
 }
 
 #[gpui_kit::test]
+fn alt_right_and_alt_left_scroll_the_selected_section_sideways(cx: &mut TestAppContext) {
+    // The terminal UI's `refs.scroll_right` / `refs.scroll_left`: a name wider than the section is reached
+    // by scrolling it sideways, four cells a press, never past either end.
+    use gitpoulpi_desktop::panels::refs::SectionKind;
+    let repo = repo();
+    let long = "feature/a-very-long-branch-name-that-is-much-wider-than-the-refs-pane-is";
+    repo.git(&["branch", long]);
+    let (window, ws) = open(cx, &repo);
+    // A right click on the row gives the rows the keyboard (its menu, closed with Esc, hands it back).
+    let at = row_point(cx, window, &ws, local(long));
+    sim(
+        cx,
+        window,
+        gpui_kit::MouseDownEvent {
+            position: at,
+            modifiers: Default::default(),
+            button: gpui_kit::MouseButton::Right,
+            click_count: 1,
+            first_mouse: false,
+        },
+    );
+    cx.run_until_parked();
+    press(cx, window, "escape");
+    let scrolled = |cx: &mut TestAppContext| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs.read(cx).section_scrolled_x(SectionKind::Local)
+        })
+    };
+    draw_frames(cx, window);
+    assert_eq!(scrolled(cx), 0.0);
+    press(cx, window, "alt-right");
+    draw_frames(cx, window);
+    let once = scrolled(cx);
+    assert!(once > 0.0, "it moved right");
+    press(cx, window, "alt-right");
+    draw_frames(cx, window);
+    assert!(scrolled(cx) > once, "a press is one step");
+    for _ in 0..200 {
+        press(cx, window, "alt-right");
+    }
+    draw_frames(cx, window);
+    let end = scrolled(cx);
+    press(cx, window, "alt-right");
+    draw_frames(cx, window);
+    assert_eq!(scrolled(cx), end, "it stops at the end");
+    for _ in 0..200 {
+        press(cx, window, "alt-left");
+    }
+    draw_frames(cx, window);
+    assert_eq!(scrolled(cx), 0.0, "and back at the start");
+}
+
+#[gpui_kit::test]
 fn with_local_folded_the_palette_rename_takes_the_pill_then_the_name_box(cx: &mut TestAppContext) {
     // `RenameSpot::Auto`: LOCAL folded (a click on its header), the pill on screen takes the box; with
     // the Ref column hidden too, the name box.

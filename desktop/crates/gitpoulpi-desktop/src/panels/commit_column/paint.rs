@@ -107,7 +107,7 @@ impl CommitColumn {
         h_flex()
             .relative()
             .flex_none()
-            .h(zpx(26.0))
+            .h(zpx(super::edges::HEADER_H))
             .w_full()
             .items_center()
             .overflow_hidden()
@@ -169,35 +169,62 @@ impl CommitColumn {
             }),
         )
     }
+
+    /// The window-wide pointer listeners while the splitter or a part's boundary is held, so the drag
+    /// follows the pointer off the column and ends wherever the button goes up. Listeners are registered
+    /// while painting, so they live in a canvas.
+    fn drag_tracker(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let entity = cx.entity();
+        let held = self.drag.is_some() || self.edge.is_some();
+        gpui_kit::canvas(
+            |_, _, _| (),
+            move |_, _, window, _| {
+                if !held {
+                    return;
+                }
+                let moving = entity.clone();
+                window.on_mouse_event(move |ev: &MouseMoveEvent, phase, _, cx| {
+                    if !phase.bubble() {
+                        return;
+                    }
+                    moving.update(cx, |this, cx| {
+                        if ev.pressed_button != Some(MouseButton::Left) {
+                            this.pointer_up(cx);
+                            return;
+                        }
+                        let x = ev.position.x.as_f32();
+                        if let Some(drag) = this.drag {
+                            let w = drag.start_w + x - drag.start_x;
+                            this.width = (w / crate::zoom::live_factor()).max(MIN_WIDTH);
+                            cx.notify();
+                        }
+                        this.edge_moved(x, cx);
+                    });
+                });
+                let up = entity.clone();
+                window.on_mouse_event(move |_: &MouseUpEvent, phase, _, cx| {
+                    if phase.bubble() {
+                        up.update(cx, |this, cx| this.pointer_up(cx));
+                    }
+                });
+            },
+        )
+        .absolute()
+        .size_0()
+    }
+
+    /// The button went up: the splitter or the boundary lets go.
+    fn pointer_up(&mut self, cx: &mut Context<Self>) {
+        if self.drag.take().is_some() {
+            cx.notify();
+        }
+        self.edge_released(cx);
+    }
 }
 
 impl Render for CommitColumn {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
-        if let Some(drag) = self.drag {
-            // Track the pointer window-wide while the splitter is held.
-            let entity = cx.entity();
-            window.on_mouse_event({
-                let entity = entity.clone();
-                move |ev: &MouseMoveEvent, phase, _window, cx| {
-                    if phase.bubble() {
-                        entity.update(cx, |this, cx| {
-                            let w = drag.start_w + ev.position.x.as_f32() - drag.start_x;
-                            this.width = (w / crate::zoom::live_factor()).max(MIN_WIDTH);
-                            cx.notify();
-                        });
-                    }
-                }
-            });
-            window.on_mouse_event(move |_: &MouseUpEvent, phase, _window, cx| {
-                if phase.bubble() {
-                    entity.update(cx, |this, cx| {
-                        this.drag = None;
-                        cx.notify();
-                    });
-                }
-            });
-        }
         // The list is the commits: no row for the working changes nor for the stashes.
         let (commit_rows, selected) = {
             let log = self.log.read(cx);
@@ -269,18 +296,28 @@ impl Render for CommitColumn {
             })
             .rounded(zpx(3.0))
             .child(self.title_row(&skin, cx))
-            .child(self.header(&skin, cx))
             .child(
-                div()
+                // The header and the rows, with the parts' boundaries over both.
+                v_flex()
                     .relative()
                     .flex_1()
                     .min_h_0()
-                    .child(list)
-                    .child(Scrollbar::vertical(&self.scroll)),
+                    .overflow_hidden()
+                    .child(self.header(&skin, cx))
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_h_0()
+                            .child(list)
+                            .child(Scrollbar::vertical(&self.scroll)),
+                    )
+                    .children(self.edge_grips(&skin, cx)),
             )
             // Deferred: the half of its band past the edge is over the view beside the column, painted
             // later in the tree.
             .child(gpui_kit::deferred(self.splitter(&skin, cx)))
+            .child(self.drag_tracker(cx))
             .children(self.log.read(cx).menu().cloned())
     }
 }

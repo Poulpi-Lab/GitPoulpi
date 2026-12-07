@@ -29,7 +29,7 @@ impl CommitColumn {
     }
 
     /// The layout at 100 % zoom (what the widths hold) for the pane measured in screen pixels.
-    fn layout_base(&self) -> (ColumnLayout, Option<f32>) {
+    pub(super) fn layout_base(&self) -> (ColumnLayout, Option<f32>) {
         let show = self.order.shown_sized();
         // The Changes part has its fixed width, as in the Log; the others share what is left.
         let changes = self.changes_width_base();
@@ -104,7 +104,7 @@ impl CommitColumn {
         self.part
     }
 
-    fn part_width_line(&self, col: order::LogColumn) -> String {
+    pub(super) fn part_width_line(&self, col: order::LogColumn) -> String {
         let (layout, _) = self.layout();
         let w = order::sized(col).map_or(layout.message_w, |c| layout.get(c));
         msg::desktop::column_width_px(

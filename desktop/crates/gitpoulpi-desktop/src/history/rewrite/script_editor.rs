@@ -638,11 +638,10 @@ impl RewriteView {
         enabled: bool,
         focused: bool,
     ) -> gpui_kit::Stateful<gpui_kit::Div> {
-        super::render::button(skin, id, label, primary && enabled)
+        super::render::button_or_off(skin, id, label, primary, enabled)
             .debug_selector(move || id.to_string())
             .flex_none()
             .when(focused && enabled, |d| d.bg(skin.selection))
-            .when(!enabled, |d| d.opacity(0.5).cursor_default())
     }
 
     /// The overlay and the shield over the rest of the workbench, while it is open.
@@ -1110,14 +1109,13 @@ impl RewriteView {
                     )
                     .when(ai_offered, |d| {
                         d.child(
-                            super::render::button(skin, "rewrite-script-ai", "", false)
+                            super::render::button_or_off(skin, "rewrite-script-ai", "", false, !ai_busy)
                                 .debug_selector(|| "rewrite-script-ai".into())
                                 .flex_none()
                                 .gap_1()
                                 .when(focus == ScriptFocus::Ai && !ai_busy, |d| {
                                     d.bg(skin.selection)
                                 })
-                                .when(ai_busy, |d| d.opacity(0.5))
                                 .child(
                                     div()
                                         .text_color(if ai_busy { skin.muted } else { skin.ai })
@@ -1316,3 +1314,4 @@ fn ai_busy() -> bool {
         false
     }
 }
+

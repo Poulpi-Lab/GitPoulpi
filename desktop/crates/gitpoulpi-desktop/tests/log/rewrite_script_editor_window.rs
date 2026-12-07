@@ -81,6 +81,36 @@ fn wait_check_ok(cx: &mut TestAppContext, v: &Entity<RewriteView>) {
 const UPPER: &str =
     "function rewrite_commit(c, ctx)\nreturn { message = string.upper(c.message) }\nend";
 
+/// A button of the overlay that cannot act (Test on a blank script) is the terminal UI's disabled button: flat
+/// on the disabled fill, not the normal button faded.
+///
+/// Falsified: with the faded look back (`opacity(0.5)` over the normal fill), the disabled fill is missing.
+#[gpui_kit::test]
+fn a_button_that_cannot_act_is_flat_on_the_disabled_fill(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.rewrite_rule_script");
+    let v = view(cx, &ws);
+    replace_text(cx, window, "");
+    assert!(
+        v.read_with(cx, |v, _| v.test_blocker().is_some()),
+        "a blank script cannot be tested"
+    );
+    let skin = crate::gesture_common::window_skin(cx);
+    let b = crate::gesture_common::bounds(cx, window, "rewrite-script-test");
+    let colors: Vec<_> = crate::gesture_common::fills(cx, window)
+        .into_iter()
+        .filter(|p| {
+            crate::gesture_common::within(&p.bounds, &b) && p.bounds.size.width >= b.size.width * 0.9
+        })
+        .map(|p| p.color)
+        .collect();
+    assert!(
+        colors.contains(&skin.tb_disabled_bg),
+        "Test sits on the disabled fill: {colors:?}"
+    );
+}
+
 #[gpui_kit::test]
 fn a_new_script_opens_the_overlay_typing_goes_in_and_tab_f5_and_esc_work(cx: &mut TestAppContext) {
     let repo = linear();

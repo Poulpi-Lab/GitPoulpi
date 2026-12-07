@@ -361,9 +361,10 @@ pub(crate) fn read_merged(config_file: &Path) -> Result<Option<(toml::Value, Opt
 /// Creates `tui.toml` from `config.toml` unless it exists. Returns whether
 /// this call created it.
 ///
-/// The file is written to a temporary name and hard-linked into place, which
-/// refuses to replace an existing file, so a racing process that lost never
-/// overwrites a `tui.toml` that already received edits. Where hard links are
+/// The file is written to a temporary name and moved into place by a step
+/// that refuses to replace an existing file (a hard link on Unix, a
+/// no-replace rename on Windows), so a racing process that lost never
+/// overwrites a `tui.toml` that already received edits. Where that step is
 /// not available it falls back to `create_new`. `config.toml` is only read.
 ///
 /// Called by the interface writers (before their first write) and by the
@@ -508,13 +509,14 @@ pub(crate) fn create_new_file(target: &Path, bytes: &[u8]) -> std::io::Result<bo
         let _ = std::fs::remove_file(&tmp);
         return Err(err);
     }
-    let linked = std::fs::hard_link(&tmp, target);
+    let linked = place_no_clobber(&tmp, target);
     let _ = std::fs::remove_file(&tmp);
     match linked {
         Ok(()) => Ok(true),
         Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
         Err(_) => {
-            // No hard links here (some network or FAT file systems).
+            // No hard links or no-replace rename here (some network or FAT
+            // file systems).
             match open_new(target) {
                 Ok(mut file) => {
                     let written = file.write_all(bytes).and_then(|()| file.flush());
@@ -529,6 +531,40 @@ pub(crate) fn create_new_file(target: &Path, bytes: &[u8]) -> std::io::Result<bo
             }
         }
     }
+}
+
+/// Puts the staged file `tmp` at `target` unless `target` exists
+/// (`AlreadyExists` then), atomically, so it never replaces a file.
+///
+/// Unix: a hard link (`tmp` is removed by the caller). Windows: a rename
+/// without `MOVEFILE_REPLACE_EXISTING`. Not a hard link there: NTFS
+/// sometimes leaves a file whose sibling link was just deleted refusing
+/// every later rename over it ("Access is denied", for good, with no
+/// handle open), so the first settings write after the creation failed.
+#[cfg(not(windows))]
+fn place_no_clobber(tmp: &Path, target: &Path) -> std::io::Result<()> {
+    std::fs::hard_link(tmp, target)
+}
+
+#[cfg(windows)]
+fn place_no_clobber(tmp: &Path, target: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::MoveFileExW;
+
+    fn wide(path: &Path) -> Vec<u16> {
+        path.as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
+    }
+    let (from, to) = (wide(tmp), wide(target));
+    // SAFETY: both strings are NUL-terminated and outlive the call; flags 0
+    // asks for a plain rename that fails when `to` exists.
+    if unsafe { MoveFileExW(from.as_ptr(), to.as_ptr(), 0) } == 0 {
+        // ERROR_ALREADY_EXISTS / ERROR_FILE_EXISTS map to `AlreadyExists`.
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(())
 }
 
 #[cfg(test)]

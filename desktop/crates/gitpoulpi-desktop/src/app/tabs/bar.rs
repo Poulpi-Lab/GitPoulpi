@@ -513,7 +513,8 @@ impl Shell {
                 this.open_new_menu(at, window, cx)
             }));
         let (before, after) = self.bar.hidden(vertical);
-        // The terminal UI draws the scroll arrows and the "..." (tab picker) only when the tabs overflow.
+        // The terminal UI draws the scroll arrows only when the tabs overflow; the horizontal bar's "..." (the
+        // tab picker) is always there, at the bar's far right end.
         let overflow = before || after;
         let list = div()
             .id("tab-list")
@@ -637,10 +638,11 @@ impl Shell {
                 .child(strip)
                 .when(overflow, |d| {
                     d.child(arrow("tab-right", "\u{203A}", after, -STEP))
-                        .child(list)
                 })
                 .children(new_tab)
                 .child(plus)
+                .child(div().flex_1().min_w_0())
+                .child(list)
                 .into_any_element()
         }
     }

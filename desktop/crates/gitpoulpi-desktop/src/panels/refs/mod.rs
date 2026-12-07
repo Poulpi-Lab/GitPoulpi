@@ -13,6 +13,7 @@
 //! RefsPanel::toggle_solo) and friends, which the keys below call and a shared keymap can call too.
 
 mod commands;
+pub(crate) mod drop_lit;
 pub(crate) mod fit;
 mod model;
 mod navigation;

@@ -24,12 +24,25 @@ use crate::theme::Skin;
 #[derive(Clone)]
 pub(crate) struct DraggedRef(pub(crate) crate::ref_target::RefTarget, pub(crate) bool);
 
-/// What follows the pointer while a ref is dragged.
-pub(crate) struct DragPreview(pub(crate) String);
+/// What follows the pointer while a ref is dragged: its name, and where the pointer was in the thing picked
+/// up (the toolkit draws the preview from there).
+pub(crate) struct DragPreview(pub(crate) String, pub(crate) Point<Pixels>);
 
 impl Render for DragPreview {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
+        // Just below-right of the pointer, as the terminal UI's ghost label: never over the ref aimed at,
+        // whose lit drop highlight must stay in view.
+        let lead = crate::zoom::scale(12.0);
+        div()
+            .pl(self.1.x + gpui_kit::px(lead))
+            .pt(self.1.y + gpui_kit::px(lead))
+            .child(self.label(&skin))
+    }
+}
+
+impl DragPreview {
+    fn label(&self, skin: &Skin) -> gpui_kit::Div {
         div()
             .px(zpx(8.0))
             .py(zpx(3.0))

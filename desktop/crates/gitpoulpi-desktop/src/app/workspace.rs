@@ -1077,8 +1077,18 @@ impl Workspace {
         gpui_kit::canvas(
             |_, _, _| (),
             move |bounds, _, window, _| {
+                // A carried ref lights its drop targets until the button goes up; a new press starts a new
+                // gesture.
+                window.on_mouse_event(|_: &gpui_kit::MouseUpEvent, phase, _, _| {
+                    if phase.bubble() {
+                        crate::panels::refs::drop_lit::forget();
+                    }
+                });
                 let press_me = me.clone();
                 window.on_mouse_event(move |e: &gpui_kit::MouseDownEvent, phase, _, cx| {
+                    if !phase.bubble() {
+                        crate::panels::refs::drop_lit::forget();
+                    }
                     if phase.bubble() {
                         let x = (e.position.x - bounds.left()).as_f32();
                         let width = bounds.size.width.as_f32();

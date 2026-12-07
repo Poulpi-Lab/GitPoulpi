@@ -447,10 +447,20 @@ impl RefsPanel {
             })
             .when_some(target.clone().filter(|_| draggable), |d, t| {
                 let name = t.name();
-                d.grab_drag(DraggedRef(t, false), move |_, _, _, cx| {
-                    cx.new(|_| DragPreview(name.clone()))
+                d.grab_drag(DraggedRef(t, false), move |v, at, _, cx| {
+                    super::drop_lit::note(&v.0);
+                    cx.new(|_| DragPreview(name.clone(), at))
                 })
             })
+            // While a ref is carried: lit when this row can take it.
+            .children(target.as_ref().and_then(|t| {
+                super::drop_lit::overlay(
+                    ("ref-row-lit", salt + ix),
+                    format!("ref-row-{}", salt + ix),
+                    std::slice::from_ref(t),
+                    pal.accent,
+                )
+            }))
             .on_drop({
                 let (me, section) = (me.clone(), section.clone());
                 move |dragged: &DraggedRef, window, cx| {

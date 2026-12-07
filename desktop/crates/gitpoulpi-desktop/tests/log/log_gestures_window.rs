@@ -428,15 +428,10 @@ fn held(cx: &mut TestAppContext, win: &Win) -> bool {
         .read_with(cx, |ws, cx| ws.log.read(cx).column_gesture_held())
 }
 
-/// Whether the author list (the funnel's filter) is open.
-fn author_list_open(cx: &mut TestAppContext) -> bool {
-    let Some(list) = cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx)) else {
-        return false;
-    };
-    list.read_with(cx, |p, _| {
-        p.rows().first().map(|r| r.label.to_string())
-            == Some(gitpoulpi_i18n::msg::author_filter::CLEAR.get().to_string())
-    })
+/// Whether the author filter popup (the funnel's) is open.
+fn author_list_open(cx: &mut TestAppContext, win: &Win) -> bool {
+    win.ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).author_popup_open())
 }
 
 /// A press on the Author header's funnel is the funnel's: released where it was pressed, it opens the
@@ -461,7 +456,10 @@ fn a_press_on_the_author_funnel_opens_the_filter_and_never_drags_the_column(
     win.v
         .simulate_mouse_up(at, MouseButton::Left, Default::default());
     redraw(cx, &mut win);
-    assert!(author_list_open(cx), "the funnel opens the author filter");
+    assert!(
+        author_list_open(cx, &win),
+        "the funnel opens the author filter"
+    );
     assert!(!held(cx, &win));
     assert_eq!(shown(cx, &win), order);
     let picked = win
@@ -470,7 +468,7 @@ fn a_press_on_the_author_funnel_opens_the_filter_and_never_drags_the_column(
     assert_eq!(picked, None, "the funnel does not pick the column");
     win.v.simulate_keystrokes("escape");
     redraw(cx, &mut win);
-    assert!(!author_list_open(cx), "Esc closes the list");
+    assert!(!author_list_open(cx, &win), "Esc closes the list");
 
     // Pressed, then moved a few pixels (past the carry distance) with the button down: nothing is carried.
     let at = bounds(&mut win, "author-funnel").center();

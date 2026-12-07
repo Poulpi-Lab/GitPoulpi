@@ -211,48 +211,154 @@ fn shift_a_filters_the_log_by_author_dims_the_rest_and_keeps_the_choice(cx: &mut
         |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).author_filter_on());
     let hits =
         |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).match_rows().len());
+    let open =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).author_popup_open());
+    let rows =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).author_popup_rows());
+    let selected = |cx: &mut TestAppContext| {
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).author_popup_selected())
+    };
+    let query =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).author_popup_query());
     assert!(!on(cx));
     press(cx, window, "shift-a");
-    let list = cx
-        .update(|cx| picker::current(cx))
-        .expect("the author list");
-    let labels: Vec<String> = list.read_with(cx, |p, _| {
-        p.rows().iter().map(|r| r.label.to_string()).collect()
-    });
-    assert_eq!(labels[0], msg::author_filter::CLEAR.get());
+    assert!(open(cx), "Shift+A opens the popup");
     assert!(
-        labels.iter().any(|l| l.contains("zed@example.org")),
+        cx.update(|cx| picker::current(cx)).is_none(),
+        "not the command list"
+    );
+    let labels = rows(cx);
+    assert_eq!(
+        labels[0],
+        format!("\u{2715} {}", msg::author_filter::CLEAR.get())
+    );
+    assert!(
+        labels
+            .iter()
+            .any(|l| l.contains("Zed") && l.ends_with("zed@example.org")),
         "{labels:?}"
     );
-    cx.update_window(window, |_, w, cx| {
-        list.update(cx, |p, cx| p.set_query("zed", w, cx));
-        list.update(cx, |p, cx| p.confirm(w, cx));
-    })
-    .unwrap();
-    cx.run_until_parked();
+    assert_eq!(selected(cx), Some(1), "the first author is highlighted");
+    // Letters are text in the field, not the Log's keys.
+    press(cx, window, "z e d");
+    assert_eq!(query(cx), "zed");
+    let labels = rows(cx);
+    assert_eq!(labels.len(), 2, "Clear and Zed: {labels:?}");
+    assert_eq!(selected(cx), Some(1));
+    press(cx, window, "enter");
     assert!(on(cx));
     assert_eq!(hits(cx), 1, "Zed made one commit");
     assert_eq!(notice(cx, &ws), msg::author_filter::status_on(1));
-    // The list came back for another author; the filter is on disk.
-    assert!(cx.update(|cx| picker::current(cx)).is_some());
+    assert!(open(cx), "Enter on an author keeps the popup");
+    assert!(
+        rows(cx)[1].starts_with('\u{2713}'),
+        "a tick on the chosen author: {:?}",
+        rows(cx)
+    );
     let saved = gitpoulpi_session::RepoState::load(
         &gitpoulpi_link::repo_state_path::repo_state_path(repo.root()),
     )
     .unwrap();
     assert_eq!(saved.log_author_filter, ["zed@example.org"]);
-    cx.update_window(window, |_, w, cx| {
-        use gpui_kit::component::WindowExt as _;
-        w.close_dialog(cx)
-    })
-    .unwrap();
-    cx.run_until_parked();
-    // Clearing from the palette drops it.
-    run(cx, window, "palette.clear_author_filter");
+    // Esc: the text first, then the popup; the filter stays.
+    press(cx, window, "escape");
+    assert!(
+        open(cx) && query(cx).is_empty(),
+        "the first Esc clears the text"
+    );
+    assert_eq!(selected(cx), Some(1));
+    press(cx, window, "escape");
+    assert!(!open(cx), "the second closes");
+    assert!(on(cx), "the filter stays");
+    // Enter on Clear drops the filter and closes.
+    press(cx, window, "shift-a");
+    press(cx, window, "home enter");
     assert!(!on(cx));
+    assert!(!open(cx), "Clear closes the popup");
     assert_eq!(hits(cx), 0);
     assert_eq!(notice(cx, &ws), msg::author_filter::STATUS_CLEARED.get());
     run(cx, window, "palette.clear_author_filter");
     assert_eq!(notice(cx, &ws), msg::author_filter::STATUS_NONE.get());
+}
+
+/// The popup hangs under the Author header's funnel, 54 terminal cells wide, the field above the rows; a
+/// click on an author row toggles it and the popup stays, a click on Clear drops the filter and closes, a
+/// click away closes.
+#[gpui_kit::test]
+fn the_author_popup_hangs_under_the_funnel_and_a_click_toggles_an_author(cx: &mut TestAppContext) {
+    use crate::log_audit_common::{bounds, click_at, redraw, Win, NO_MODS};
+    let repo = repo();
+    let prefs = tempfile::tempdir().unwrap();
+    let (window, ws) = open_log_in(cx, &repo, prefs.path());
+    let v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let mut win = Win {
+        window,
+        ws: ws.clone(),
+        v,
+        prefs: prefs.path().to_path_buf(),
+        repo,
+    };
+    redraw(cx, &mut win);
+    let open =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).author_popup_open());
+    let on =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).author_filter_on());
+    let funnel = bounds(&mut win, "author-funnel");
+    click_at(cx, &mut win, funnel.center(), NO_MODS);
+    assert!(open(cx), "the funnel opens the popup");
+    let popup = bounds(&mut win, "author-popup");
+    assert!(
+        popup.top() >= funnel.bottom() - gpui_kit::px(1.0)
+            && popup.top() < funnel.bottom() + gpui_kit::px(12.0),
+        "under the funnel: {popup:?} {funnel:?}"
+    );
+    assert!(
+        (popup.size.width.as_f32() - 54.0 * 8.0).abs() < 2.0,
+        "54 cells wide: {popup:?}"
+    );
+    for sel in [
+        "author-popup-hint",
+        "author-popup-close",
+        "author-popup-row-1",
+    ] {
+        bounds(&mut win, sel);
+    }
+    // Opened by the click, it has the keyboard: typing goes to its field, Esc takes the text back.
+    win.v.simulate_keystrokes("c h");
+    redraw(cx, &mut win);
+    let query = ws.read_with(cx, |ws, cx| ws.log.read(cx).author_popup_query());
+    assert_eq!(query, "ch", "the typing went to the field");
+    win.v.simulate_keystrokes("escape");
+    redraw(cx, &mut win);
+    assert!(open(cx));
+    let field = bounds(&mut win, "author-popup-field");
+    let clear = bounds(&mut win, "author-popup-row-0");
+    assert!(
+        field.bottom() <= clear.top(),
+        "the field first, then the rows"
+    );
+    // A click on an author toggles it; the popup stays.
+    for want in [true, false] {
+        let at = bounds(&mut win, "author-popup-row-1").center();
+        click_at(cx, &mut win, at, NO_MODS);
+        assert_eq!(on(cx), want, "toggled");
+        assert!(open(cx), "still open");
+    }
+    let at = bounds(&mut win, "author-popup-row-1").center();
+    click_at(cx, &mut win, at, NO_MODS);
+    // A click on Clear drops it and closes.
+    let at = bounds(&mut win, "author-popup-row-0").center();
+    click_at(cx, &mut win, at, NO_MODS);
+    assert!(!on(cx) && !open(cx), "Clear: no filter, closed");
+    // A click away closes.
+    click_at(cx, &mut win, funnel.center(), NO_MODS);
+    assert!(open(cx));
+    let away = gpui_kit::point(
+        popup.right() + gpui_kit::px(40.0),
+        popup.bottom() + gpui_kit::px(40.0),
+    );
+    click_at(cx, &mut win, away, NO_MODS);
+    assert!(!open(cx), "a click away closes");
 }
 
 /// The terminal UI's popup: Commits, Detail and Direction dropdowns, the fence box, a live preview of the

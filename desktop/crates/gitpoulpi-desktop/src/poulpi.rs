@@ -200,12 +200,26 @@ fn ellipse(c: Pt, rx: f32, ry: f32, deg: f32, n: usize) -> Vec<Pt> {
 }
 
 fn circle(c: Pt, r: f32) -> Vec<Pt> {
-    ellipse(c, r, r, 0.0, 24)
+    ellipse(c, r, r, 0.0, 48)
 }
 
-/// A line of `width` along `pts` with round caps and joins, as polygons: a quad per segment, a disc at the
-/// ends and wherever the line turns noticeably (a smooth curve flattened finely needs no disc at every
-/// vertex). `closed` joins the last point to the first.
+/// Radius of a tentacle's round coloured tip, and how far its centre sits back from the tentacle's end:
+/// a disc a little wider than the tentacle (15), inside the ink outline (30).
+const TIP_R: f32 = 9.0;
+const TIP_BACK: f32 = 2.5;
+
+/// The round tip of a tentacle whose last segment is `tip` (`[inner point, end]`).
+pub fn tip_disc(tip: [Pt; 2]) -> (Pt, f32) {
+    let [a, e] = tip;
+    let (dx, dy) = (e.0 - a.0, e.1 - a.1);
+    let n = dx.hypot(dy).max(1e-6);
+    ((e.0 - dx / n * TIP_BACK, e.1 - dy / n * TIP_BACK), TIP_R)
+}
+
+/// A line of `width` along `pts` with round caps and joins, as polygons: a quad per segment and a disc at
+/// every vertex. Even a slight turn leaves a wedge-shaped notch between two quads on its outer side: a disc
+/// at each vertex fills it, so a flattened curve keeps a smooth edge. `closed` joins the last point to the
+/// first.
 fn stroke(layer: &mut Layer, pts: &[Pt], width: f32, closed: bool) {
     let h = width / 2.0;
     let n = pts.len();
@@ -228,28 +242,14 @@ fn stroke(layer: &mut Layer, pts: &[Pt], width: f32, closed: bool) {
             (a.0 - nx, a.1 - ny),
         ]);
     }
-    let turn = |i: usize| -> f32 {
-        let prev = pts[(i + n - 1) % n];
-        let (p, next) = (pts[i], pts[(i + 1) % n]);
-        let (ax, ay) = (p.0 - prev.0, p.1 - prev.1);
-        let (bx, by) = (next.0 - p.0, next.1 - p.1);
-        let (la, lb) = (ax.hypot(ay), bx.hypot(by));
-        if la < 1e-6 || lb < 1e-6 {
-            return 0.0;
-        }
-        ((ax * bx + ay * by) / (la * lb)).clamp(-1.0, 1.0).acos()
-    };
-    for (i, p) in pts.iter().enumerate() {
-        let end = !closed && (i == 0 || i == n - 1);
-        if end || turn(i) > 0.25 {
-            layer.push(circle(*p, h));
-        }
+    for p in pts {
+        layer.push(circle(*p, h));
     }
 }
 
 /// The head: a closed shape of cubics and one quadratic, flattened.
 fn head() -> Vec<Pt> {
-    let c = |a: [Pt; 4]| flatten(a, 14);
+    let c = |a: [Pt; 4]| flatten(a, 24);
     let mut v = Vec::new();
     let mut part = |mut p: Vec<Pt>| {
         p.pop();
@@ -264,7 +264,7 @@ fn head() -> Vec<Pt> {
     ]));
     part(flatten(
         quad_to_cubic((28.0, 106.0), (80.0, 124.0), (132.0, 106.0)),
-        20,
+        32,
     ));
     part(c([
         (132.0, 106.0),
@@ -345,7 +345,7 @@ pub fn scene(f: &Frame) -> Scene {
     let mut curves = Vec::new();
     for i in 0..4 {
         let (curve, tip) = tentacle(i, f.sway);
-        curves.push((flatten(curve, 10), tip));
+        curves.push((flatten(curve, 20), tip));
     }
     // Outlines: the tentacles at 30, the head filled and stroked at 14, all in the ink.
     for (c, _) in &curves {
@@ -353,13 +353,15 @@ pub fn scene(f: &Frame) -> Scene {
     }
     ink.push(head.clone());
     stroke(&mut ink, &head, 14.0, true);
-    // Fills: the tentacles at 15 and the head, in the body colour; the tips over them.
+    // Fills: the tentacles at 15 and the head, in the body colour; the round tips over them.
     for (c, _) in &curves {
         stroke(&mut body, c, 15.0, false);
     }
     body.push(head);
+    // Round tips: a disc each (a stroke along the last segment drew an oval).
     for (i, (_, tip)) in curves.iter().enumerate() {
-        stroke(&mut tips[i], tip, 15.0, false);
+        let (c, r) = tip_disc(*tip);
+        tips[i].push(circle(c, r));
     }
     light.push(ellipse((48.0, 30.0), 13.0, 7.0, -38.0, 24));
     // Eyes: white, an ink ring of 3.5 over the edge, the pupils; cheeks; the mouth.
@@ -744,6 +746,65 @@ mod tests {
             let d = (tip[1].0 - tip[0].0).hypot(tip[1].1 - tip[0].1);
             assert!((d - 10.0).abs() < 1e-3, "{d}");
         }
+    }
+
+    fn inside(p: Pt, poly: &[Pt]) -> bool {
+        let mut hit = false;
+        for i in 0..poly.len() {
+            let (a, b) = (poly[i], poly[(i + 1) % poly.len()]);
+            if (a.1 > p.1) != (b.1 > p.1) && p.0 < a.0 + (p.1 - a.1) / (b.1 - a.1) * (b.0 - a.0) {
+                hit = !hit;
+            }
+        }
+        hit
+    }
+
+    #[test]
+    fn each_tip_is_a_round_disc() {
+        let p = pal(0);
+        let s = scene(&Frame::rest(p));
+        for (i, colour) in p.tips.iter().enumerate() {
+            let layer = s.layers.iter().find(|l| l.color == *colour).unwrap();
+            let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+            for q in layer.polys.iter().flatten() {
+                (x0, y0, x1, y1) = (x0.min(q.0), y0.min(q.1), x1.max(q.0), y1.max(q.1));
+            }
+            let (w, h) = (x1 - x0, y1 - y0);
+            assert!((w - h).abs() < 0.2, "tip {i} is {w} x {h}: an oval");
+        }
+    }
+
+    #[test]
+    fn the_outlines_have_no_notches_where_the_curve_turns() {
+        // Just inside the outer edge of the head's outline, along the outward bisector of each vertex: a
+        // quad per segment alone leaves a wedge-shaped gap there.
+        let s = scene(&Frame::rest(pal(0)));
+        let ink = &s.layers[0];
+        let head = head();
+        let n = head.len();
+        let mut gaps = Vec::new();
+        for i in 0..n {
+            let (prev, p, next) = (head[(i + n - 1) % n], head[i], head[(i + 1) % n]);
+            let norm = |a: Pt, b: Pt| {
+                let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+                let l = dx.hypot(dy).max(1e-6);
+                (dx / l, dy / l)
+            };
+            let (d1, d2) = (norm(prev, p), norm(p, next));
+            // Both sides of the bisector: the inner one is under the filled head anyway.
+            let (bx, by) = (d1.1 + d2.1, -(d1.0 + d2.0));
+            let bl = bx.hypot(by);
+            if bl < 1e-3 {
+                continue;
+            }
+            for side in [6.8, -6.8] {
+                let probe = (p.0 + bx / bl * side, p.1 + by / bl * side);
+                if !ink.polys.iter().any(|poly| inside(probe, poly)) {
+                    gaps.push(i);
+                }
+            }
+        }
+        assert!(gaps.is_empty(), "notches at vertices {gaps:?}");
     }
 
     #[test]

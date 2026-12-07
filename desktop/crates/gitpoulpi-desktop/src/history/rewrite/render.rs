@@ -28,7 +28,40 @@ pub(super) fn button(
     label: impl Into<SharedString>,
     primary: bool,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
-    let (accent, border, text, hover) = (skin.accent, skin.border, skin.text, skin.hover);
+    // The terminal UI's `dialog_kit::button`: a filled cell, no frame.
+    let (fill, text, hover) = (skin.button, skin.on_button, skin.button_hover(primary));
+    let hover = if primary { hover } else { skin.button_hover };
+    let el = div()
+        .id(id)
+        .px_3()
+        .h(zpx(26.0))
+        .flex()
+        .items_center()
+        .rounded(zpx(3.0))
+        .bg(fill)
+        .text_sm()
+        .text_color(text)
+        .cursor_pointer()
+        .hover(move |d| d.bg(hover))
+        .child(label.into());
+    if primary {
+        crate::theme::primary_button(el, skin)
+    } else {
+        el
+    }
+}
+
+/// [`button`], or the terminal UI's disabled button when `enabled` is false: flat and dim, no hover.
+pub(super) fn button_or_off(
+    skin: &Skin,
+    id: impl Into<gpui_kit::ElementId>,
+    label: impl Into<SharedString>,
+    primary: bool,
+    enabled: bool,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    if enabled {
+        return button(skin, id, label, primary);
+    }
     div()
         .id(id)
         .px_3()
@@ -36,12 +69,9 @@ pub(super) fn button(
         .flex()
         .items_center()
         .rounded(zpx(3.0))
-        .border_1()
-        .border_color(if primary { accent } else { border })
+        .bg(skin.tb_disabled_bg)
         .text_sm()
-        .text_color(text)
-        .cursor_pointer()
-        .hover(move |d| d.bg(hover))
+        .text_color(skin.disabled)
         .child(label.into())
 }
 
@@ -676,12 +706,12 @@ impl RewriteView {
             match &self.run {
                 Run::Previewing { .. } => div()
                     .text_sm()
-                    .text_color(muted)
+                    .text_color(skin.text)
                     .child(t::PREVIEW_RUNNING.get())
                     .into_any_element(),
                 Run::Applying { .. } => div()
                     .text_sm()
-                    .text_color(muted)
+                    .text_color(skin.text)
                     .child(t::APPLYING.get())
                     .into_any_element(),
                 // The result panel (the terminal UI's `paint_result`, `rewrite_view/push.rs`): what was
@@ -748,7 +778,17 @@ impl RewriteView {
             skin,
         )
         .size_full()
-        .when(!matches!(self.run, Run::Done(_)), |d| d.child(tabs))
+        .when(!matches!(self.run, Run::Done(_)), |d| {
+            d.child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .justify_between()
+                    // The tabs keep their room; the progress gives way (the terminal UI shortens it).
+                    .child(tabs.flex_none())
+                    .children(self.analysis_strip(skin)),
+            )
+        })
         .when(
             self.plan.is_some()
                 && !self.tab.is_analysis()
@@ -757,7 +797,8 @@ impl RewriteView {
             |d| {
                 d.child(
                     div()
-                        .text_xs()
+                        .debug_selector(|| "rewrite-stale-banner".into())
+                        .text_sm()
                         .text_color(skin.warning)
                         .child(match self.plan_state {
                             PlanState::Stale => t::B_STALE.get(),
@@ -769,6 +810,7 @@ impl RewriteView {
         .child(
             div()
                 .id("rewrite-preview-body")
+                .debug_selector(|| "rewrite-preview-body".into())
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
@@ -1234,7 +1276,7 @@ impl RewriteView {
                     skin,
                     "rewrite-preview-btn",
                     t::BTN_PREVIEW.get(),
-                    !can_apply,
+                    !can_apply && can_preview,
                 )
                 .debug_selector(|| "rewrite-preview-btn".into())
                 .on_click(cx.listener(|this, _, _, cx| this.preview(cx))),
@@ -1431,8 +1473,11 @@ impl Render for RewriteView {
                             .child(self.preview_pane(preview_focused, &skin, cx)),
                     )
             })
-            .child(self.notice_row(&skin, cx))
-            .child(self.actions_row(&skin, cx))
+            // The purge screen takes the whole workbench, its bottom rows too (the terminal UI's).
+            .when(!self.purge_open(), |d| {
+                d.child(self.notice_row(&skin, cx))
+                    .child(self.actions_row(&skin, cx))
+            })
             .children(script_panel)
             .children(self.question_box(&skin, cx))
             .children(self.drill_panel(&skin, cx))

@@ -6,14 +6,12 @@
 
 use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, input::Textarea, text::TextView};
-use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _,
 };
 
 use super::{FormView, Slot};
-use crate::panels::item::render::lit_button;
 use crate::theme::Skin;
 use crate::zoom::zpx;
 
@@ -106,8 +104,14 @@ impl FormView {
         let mode = md.mode;
         let split_fits = md.split_fits;
         let note = md.note.clone();
+        // The terminal UI's view buttons: filled cells, the current one on the accent, Split dim when it
+        // does not fit.
         let mode_button = |id: &'static str, label: &str, this: MdMode| {
-            lit_button(id, label.to_string(), mode == this, skin)
+            let off = this == MdMode::Split && !split_fits;
+            super::styled_button(id, label.to_string(), false, off, mode == this, skin)
+                .h(zpx(24.0))
+                .px(zpx(8.0))
+                .text_xs()
         };
         h_flex()
             .debug_selector(|| "form-md-bar".into())
@@ -135,8 +139,6 @@ impl FormView {
                     msg::md_editor::MODE_SPLIT.get(),
                     MdMode::Split,
                 )
-                // Too narrow for Split: greyed, as the terminal's disabled button.
-                .when(!split_fits, |d| d.opacity(0.45))
                 .on_click(cx.listener(|this, _, _, cx| this.set_md_mode(MdMode::Split, cx))),
             )
             .child(

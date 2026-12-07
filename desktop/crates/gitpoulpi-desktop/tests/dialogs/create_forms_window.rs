@@ -309,6 +309,63 @@ fn the_pull_request_form_is_laid_out_as_the_terminal_uis(cx: &mut TestAppContext
     );
 }
 
+/// The terminal UI's buttons are filled cells (`dialog_kit::button`): the pickers, Cancel, the provider's
+/// form and the description's views (the current one on the accent), Create on the accent or dim.
+/// The form is the terminal's 86 columns wide, so the four pickers stand on one row and the buttons share
+/// the footer keys' row.
+#[gpui_kit::test]
+fn the_pull_request_forms_buttons_are_filled_cells_on_one_row(cx: &mut TestAppContext) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_pull_request");
+    gesture_common::settle(cx, window);
+    // Past the dialog's fade-in, so its own fills are painted.
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(600));
+    let skin = gesture_common::window_skin(cx);
+    let filled = |cx: &mut TestAppContext, sel: &str, color: gpui_kit::Hsla| {
+        use gesture_common::{bounds, fills, within};
+        let b = bounds(cx, window, sel);
+        let near = |a: gpui_kit::Hsla| {
+            (a.h - color.h).abs() < 0.01
+                && (a.s - color.s).abs() < 0.01
+                && (a.l - color.l).abs() < 0.01
+        };
+        fills(cx, window).iter().any(|p| {
+            near(p.color) && within(&p.bounds, &b) && p.bounds.size.width > b.size.width * 0.8
+        })
+    };
+    for sel in [
+        "form-chip-0",
+        "form-chip-3",
+        "form-cancel",
+        "form-tool-web",
+        "form-md-preview",
+    ] {
+        assert!(filled(cx, sel, skin.button), "{sel} is a filled cell");
+    }
+    assert!(
+        filled(cx, "form-md-write", skin.accent),
+        "the current view is lit"
+    );
+    assert!(
+        filled(cx, "form-submit", skin.tb_disabled_bg) || filled(cx, "form-submit", skin.accent),
+        "Create is a filled cell: on the accent, or dim while it cannot be sent"
+    );
+    let b = |cx: &mut TestAppContext, sel: &str| gesture_common::bounds(cx, window, sel);
+    let (first, last) = (b(cx, "form-chip-0"), b(cx, "form-chip-3"));
+    assert!(
+        (first.top() - last.top()).abs() < gpui_kit::px(1.0),
+        "{first:?} {last:?}"
+    );
+    let (cancel, submit) = (b(cx, "form-cancel"), b(cx, "form-submit"));
+    assert!(
+        (cancel.top() - submit.top()).abs() < gpui_kit::px(1.0),
+        "{cancel:?} {submit:?}"
+    );
+}
+
 #[gpui_kit::test]
 fn a_pull_request_from_another_repository_carries_the_draft_box_and_the_pickers(
     cx: &mut TestAppContext,

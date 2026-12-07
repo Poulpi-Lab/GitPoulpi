@@ -218,7 +218,13 @@ fn a_request_menu_has_the_terminal_uis_rows_and_checks_the_branch_out(cx: &mut T
             .position(|l| l.contains(needle))
             .unwrap_or_else(|| panic!("{needle} in {labels:?}"))
     };
-    assert!(at("conversation") < at("Open in browser"));
+    // The terminal UI's first row on a provider with a review: Review..., and no conversation row.
+    assert_eq!(at("Review"), 0, "{labels:?}");
+    assert!(
+        !labels.iter().any(|l| l.contains("conversation")),
+        "{labels:?}"
+    );
+    assert!(at("Review") < at("Open in browser"));
     assert!(at("Open in browser") < at("Edit on"));
     assert!(at("Edit on") < at("Copy URL") && at("Copy URL") < at("Copy number"));
     assert!(at("Copy number") < at("Check out") && at("Check out") < at("View"));

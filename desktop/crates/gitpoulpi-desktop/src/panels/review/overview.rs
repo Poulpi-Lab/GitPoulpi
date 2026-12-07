@@ -14,7 +14,7 @@ use gpui_kit::{
 
 use super::ReviewView;
 use crate::panels::item::cards::clean;
-use crate::panels::item::render::button;
+use crate::panels::item::render::button as framed_button;
 use crate::theme::Skin;
 
 impl ReviewView {
@@ -288,4 +288,16 @@ impl ReviewView {
         }
         card.into_any_element()
     }
+}
+
+/// A button of the AI review draft: a filled cell, no frame, as the terminal UI's `dialog_kit::button`.
+fn button(
+    id: impl Into<gpui_kit::ElementId>,
+    label: String,
+    skin: &Skin,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    framed_button(id, label, skin)
+        .bg(skin.button)
+        .text_color(skin.on_button)
+        .border_color(gpui_kit::transparent_black())
 }

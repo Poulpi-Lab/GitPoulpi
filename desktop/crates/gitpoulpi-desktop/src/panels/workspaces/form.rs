@@ -557,11 +557,15 @@ impl Render for WsForm {
                 .items_center()
                 .rounded(zpx(3.0))
                 .border_1()
-                .border_color(if primary { skin.accent } else { skin.border })
+                .border_color(skin.border)
                 .text_sm()
                 .text_color(skin.text)
                 .cursor_pointer()
-                .hover(|d| d.bg(skin.hover))
+                .hover({
+                    let h = skin.button_hover(primary);
+                    move |d| d.bg(h)
+                })
+                .when(primary, |d| crate::theme::primary_button(d, &skin))
                 .child(text)
         };
         let ai_block = self.ai.is_some().then(|| {

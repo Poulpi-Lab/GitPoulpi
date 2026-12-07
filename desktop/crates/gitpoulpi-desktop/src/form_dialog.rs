@@ -402,6 +402,9 @@ pub struct FormView {
     focus: FocusHandle,
     /// A button beside Cancel that runs something on the open form (the stash form's AI message).
     extra: Option<(String, ExtraRun)>,
+    /// The extra button stands at the right end of this field's label row instead of beside Cancel (the
+    /// pull request form's "Generate title and description", on the Title row as in the terminal UI).
+    extra_on_label: Option<usize>,
     /// Buttons beside Cancel with no key of their own (the sparse dialog's "Disable").
     buttons: Vec<(String, ExtraRun)>,
     /// Choosers under the fields (the pickers of assignees, labels, milestone): a row of small buttons.
@@ -414,7 +417,7 @@ pub struct FormView {
     /// A row of tabs on top, the current one in the accent and underlined; the choice field it stands
     /// for, if any, is hidden and follows a click (the terminal UI's provider tabs).
     tab_row: Option<(Vec<String>, Option<usize>)>,
-    /// The combo boxes never show a cross to clear them.
+    /// The combo boxes and the one-line fields never show a cross to clear them.
     no_clear: bool,
     /// The footer keys (`key`, what it does), left of the buttons: read again at each paint, so they follow
     /// a language switch while the form is open.
@@ -731,6 +734,7 @@ impl FormView {
             on_submit: Some(on_submit),
             focus: cx.focus_handle(),
             extra: None,
+            extra_on_label: None,
             buttons: Vec::new(),
             chips: Vec::new(),
             chips_before: None,
@@ -1130,6 +1134,12 @@ impl FormView {
         cx.notify();
     }
 
+    /// Draws the extra button at the right end of field `ix`'s label row.
+    pub fn set_extra_on_label(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.extra_on_label = Some(ix);
+        cx.notify();
+    }
+
     /// Hides field `field` behind the extra button: the button (`toggle_box`) shows it with its `run_label`
     /// and `hide_label` buttons; `run` is what the first one does.
     pub fn set_hidden_box(
@@ -1288,7 +1298,8 @@ impl FormView {
         cx.notify();
     }
 
-    /// The combo boxes keep no cross to clear them.
+    /// The combo boxes and the one-line fields keep no cross to clear them (the terminal UI has none; Ctrl+U
+    /// empties a field).
     pub fn set_no_clear(&mut self, cx: &mut Context<Self>) {
         self.no_clear = true;
         cx.notify();
@@ -1835,18 +1846,34 @@ impl FormView {
                 .into_any_element()
         } else {
             let bold = self.labels_bold;
+            let extra = self
+                .extra
+                .clone()
+                .filter(|_| self.extra_on_label == Some(ix));
             v_flex()
                 .gap_1()
                 .child(
-                    div()
-                        .when(bold, |d| {
-                            d.text_sm()
-                                .font_weight(gpui_kit::FontWeight::BOLD)
-                                .text_color(skin.text)
-                        })
-                        .when(!bold, |d| d.text_xs().text_color(skin.muted))
-                        .debug_selector(move || format!("form-label-{ix}"))
-                        .child(text),
+                    h_flex()
+                        .items_end()
+                        .justify_between()
+                        .child(
+                            div()
+                                .when(bold, |d| {
+                                    d.text_sm()
+                                        .font_weight(gpui_kit::FontWeight::BOLD)
+                                        .text_color(skin.text)
+                                })
+                                .when(!bold, |d| d.text_xs().text_color(skin.muted))
+                                .debug_selector(move || format!("form-label-{ix}"))
+                                .child(text),
+                        )
+                        .children(extra.map(|(label, run)| {
+                            styled_button("form-extra", label, false, false, false, skin)
+                                .h(zpx(24.0))
+                                .px(zpx(8.0))
+                                .text_xs()
+                                .on_click(move |_, window, cx| run(window, cx))
+                        })),
                 )
                 .child(content)
                 .into_any_element()
@@ -1862,7 +1889,7 @@ impl FormView {
         let b = self.hidden_box.as_ref().filter(|b| b.field == ix)?;
         let (run_me, hide_me) = (me.clone(), me.clone());
         let button = |id: &'static str, label: String, primary: bool| {
-            div()
+            let el = div()
                 .id(id)
                 .debug_selector(move || id.to_string())
                 .px_3()
@@ -1871,13 +1898,21 @@ impl FormView {
                 .items_center()
                 .rounded(zpx(3.0))
                 .border_1()
-                .border_color(if primary { skin.accent } else { skin.border })
+                .border_color(skin.border)
                 .text_sm()
                 .text_color(skin.text)
                 .cursor_pointer()
-                .hover(|d| d.bg(skin.hover))
+                .hover({
+                    let h = skin.button_hover(primary);
+                    move |d| d.bg(h)
+                })
                 .child(label)
-                .nav_spot()
+                .nav_spot();
+            if primary {
+                crate::theme::primary_button(el, skin)
+            } else {
+                el
+            }
         };
         let status = if b.running {
             Some((
@@ -1965,12 +2000,12 @@ impl FormView {
                     .flex()
                     .items_center()
                     .rounded(zpx(3.0))
-                    .border_1()
-                    .border_color(skin.border)
+                    // The terminal UI's chips are plain buttons: filled cells.
+                    .bg(skin.button)
                     .text_xs()
-                    .text_color(skin.text)
+                    .text_color(skin.on_button)
                     .cursor_pointer()
-                    .hover(|d| d.bg(skin.hover))
+                    .hover(|d| d.bg(skin.button_hover))
                     .child(label.clone())
                     .on_click(move |_, window, cx| run(window, cx))
                     .nav_spot()
@@ -2022,12 +2057,12 @@ impl Render for FormView {
                     .flex()
                     .items_center()
                     .rounded(zpx(3.0))
-                    .border_1()
-                    .border_color(skin.border)
+                    // A filled cell, as the terminal UI's buttons.
+                    .bg(skin.button)
                     .text_sm()
-                    .text_color(skin.text)
+                    .text_color(skin.on_button)
                     .cursor_pointer()
-                    .hover(|d| d.bg(skin.hover))
+                    .hover(|d| d.bg(skin.button_hover))
                     .child(label.clone())
                     .on_hover(move |over, _, cx| {
                         let over = *over;
@@ -2146,9 +2181,11 @@ impl Render for FormView {
                         Slot::Line(input) if secret => {
                             Some(Input::new(input).mask_toggle().into_any_element())
                         }
-                        Slot::Line(input) => {
-                            Some(Input::new(input).cleanable(true).into_any_element())
-                        }
+                        Slot::Line(input) => Some(
+                            Input::new(input)
+                                .cleanable(!self.no_clear)
+                                .into_any_element(),
+                        ),
                         Slot::Area(area) => Some(Textarea::new(area).into_any_element()),
                         Slot::None => None,
                     };
@@ -2427,7 +2464,7 @@ impl Render for FormView {
         let (me_ok, me_cancel) = (me.clone(), me.clone());
         let live = self.live;
         let submit_off = !self.can_submit();
-        let extra = self.extra.clone();
+        let extra = self.extra.clone().filter(|_| self.extra_on_label.is_none());
         let extra_key = self.extra.as_ref().map(|(_, run)| run.clone());
         let me_keys = me.clone();
         // A Markdown editor carries "Write with AI" on its own bar, as the terminal's.
@@ -2763,8 +2800,9 @@ impl Render for FormView {
 }
 
 /// A button of the form's bottom row; `off`: greyed, the pointer stays an arrow (the click is refused by
-/// the form itself); `lit`: filled with the accent.
-fn styled_button(
+/// the form itself); `primary`: filled with the accent, as the terminal UI paints a primary button (`lit`
+/// says the same for the submit button and stays for the callers that ask for it).
+pub(crate) fn styled_button(
     id: &'static str,
     label: String,
     primary: bool,
@@ -2772,8 +2810,9 @@ fn styled_button(
     lit: bool,
     skin: &Skin,
 ) -> gpui_kit::Stateful<gpui_kit::Div> {
-    let hover = if lit { skin.accent } else { skin.hover };
-    div()
+    // The terminal UI's `dialog_kit::button`: a filled cell, no frame; a disabled one flat and dim.
+    let hover = skin.button_hover((primary || lit) && !off);
+    let el = div()
         .id(id)
         .debug_selector(move || id.to_string())
         .px_3()
@@ -2781,20 +2820,21 @@ fn styled_button(
         .flex()
         .items_center()
         .rounded(zpx(3.0))
-        .border_1()
-        .border_color(if primary { skin.accent } else { skin.border })
-        .text_sm()
-        .text_color(if off {
-            skin.muted
-        } else if lit {
-            skin.on_accent
+        .bg(if off {
+            skin.tb_disabled_bg
         } else {
-            skin.text
+            skin.button
         })
-        .when(lit, |d| d.bg(skin.accent))
+        .text_sm()
+        .text_color(if off { skin.disabled } else { skin.on_button })
         .when(!off, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
         .child(label)
-        .nav_spot()
+        .nav_spot();
+    if (primary || lit) && !off {
+        crate::theme::primary_button(el, skin)
+    } else {
+        el
+    }
 }
 
 /// Opens the form. `on_submit` runs with the values once the dialog is gone and `validate` passed.

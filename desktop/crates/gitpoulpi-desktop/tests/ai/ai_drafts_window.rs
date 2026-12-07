@@ -15,6 +15,7 @@ use gitpoulpi_desktop::ai;
 use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_desktop::dialogs;
 use gitpoulpi_desktop::form_dialog;
+use gitpoulpi_desktop::history::rewrite;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 
@@ -161,31 +162,41 @@ fn the_ai_split_off_does_nothing(cx: &mut TestAppContext) {
     assert!(agent.prompts().is_empty());
 }
 
-fn open_form_text(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str, context: bool) {
-    wait_until(cx, "the form", |cx| {
-        cx.update(|cx| form_dialog::current(cx).is_some())
+fn rules_dialog(cx: &mut TestAppContext) -> Entity<rewrite::rules_ai_dialog::RulesAiDialog> {
+    wait_until(cx, "the rules dialog", |cx| {
+        cx.update(|cx| rewrite::rules_ai_dialog::current(cx).is_some())
     });
-    let form = cx.update(|cx| form_dialog::current(cx)).unwrap();
+    cx.update(|cx| rewrite::rules_ai_dialog::current(cx))
+        .unwrap()
+}
+
+fn type_rules(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str) {
+    let dialog = rules_dialog(cx);
     let text = text.to_string();
     cx.update_window(window, |_, w, cx| {
-        form.update(cx, |f, cx| {
-            f.set_text(0, &text, w, cx);
-            f.set_check(1, context, cx);
-            f.submit(w, cx);
-        })
+        dialog.update(cx, |d, cx| d.set_text(&text, w, cx))
     })
     .unwrap();
     cx.run_until_parked();
 }
 
+fn click(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) {
+    use crate::gesture_common::{centre, click_at};
+    let at = centre(cx, window, sel);
+    click_at(cx, window, at, gpui_kit::Modifiers::default());
+}
+
+/// One dialog, as the terminal UI's: the description, the boxes, the folded "What is sent" pane and Send /
+/// Cancel; Send is its own privacy step (nothing leaves before it, no second dialog), and the answer is shown
+/// in the same dialog.
 #[gpui_kit::test]
-fn the_rules_ai_asks_what_is_sent_then_fills_the_recipe_without_previewing(
+fn the_rules_ai_dialog_shows_what_is_sent_then_fills_the_recipe_without_previewing(
     cx: &mut TestAppContext,
 ) {
     gitpoulpi_desktop::process_lock::exclusive();
     let _g = serial();
     let agent = Agent::new(
-        r#"{"rules":[{"label":"Drop it","kind":{"type":"remove_paths","globs":["a.txt"]}}]}"#,
+        r#"{"rules":[{"label":"Drop it","kind":{"type":"remove_paths","globs":["a.txt"]}}],"notes":["Tags move with them."]}"#,
     );
     config_with(&agent);
     let repo = repo();
@@ -197,46 +208,83 @@ fn the_rules_ai_asks_what_is_sent_then_fills_the_recipe_without_previewing(
         .read_with(cx, |ws, _| ws.rewrite_view().cloned())
         .expect("the workbench is open");
 
-    // An empty description is refused by the form and sends nothing.
-    open_form_text(cx, window, "", false);
+    // Nothing typed: Send says why and sends nothing.
+    let dialog = rules_dialog(cx);
+    assert!(crate::gesture_common::drawn(
+        cx,
+        window,
+        "rules-ai-context-off"
+    ));
+    click(cx, window, "rules-ai-send");
     assert!(agent.prompts().is_empty());
-    assert!(cx.update(|cx| form_dialog::current(cx).is_some()));
+    assert!(dialog.read_with(cx, |d, _| d.note().is_some_and(|n| n.1)));
 
-    // The description goes, the context box off: "What is sent" shows the request without any author or ref.
-    open_form_text(cx, window, "remove a.txt from the history", false);
-    wait_dialog(cx);
-    let shown = cx
-        .update(|cx| dialogs::current(cx))
-        .unwrap()
-        .read_with(cx, |v, _| v.spec().lines.join("\n"));
+    // The folded pane opens on a click and shows the request, without any author while the box is off.
+    type_rules(cx, window, "remove a.txt from the history");
+    click(cx, window, "rules-ai-sent-head");
+    assert!(dialog.read_with(cx, |d, _| d.sent_open()));
+    let pane = crate::gesture_common::size_of(cx, window, "rules-ai-sent");
+    assert!(
+        pane.height > gpui_kit::px(100.0),
+        "the pane shows its lines: {pane:?}"
+    );
+    let shown = cx.update(|cx| {
+        dialog
+            .read(cx)
+            .sent_lines(cx)
+            .into_iter()
+            .map(|l| l.0)
+            .collect::<Vec<_>>()
+            .join("\n")
+    });
     assert!(shown.contains("remove a.txt from the history"), "{shown}");
     assert!(!shown.contains("poulpi"), "no author without the box");
     // Cancel: nothing leaves, nothing is added.
-    answer(cx, window, 1);
+    click(cx, window, "rules-ai-cancel");
+    assert!(cx.update(|cx| rewrite::rules_ai_dialog::current(cx).is_none()));
     assert!(agent.prompts().is_empty());
     assert_eq!(view.read_with(cx, |v, _| v.recipe().rules.len()), 0);
 
     // The workbench's button is the terminal UI's "✦ Create Rules with AI..." (falsified: the desktop's
-    // own label had no sparkle); a click on it opens the form.
-    use crate::gesture_common::{centre, click_at, drawn};
+    // own label had no sparkle); a click on it opens the dialog, and Send sends at once.
     assert!(
-        drawn(cx, window, "rewrite-ai-rules-spark"),
+        crate::gesture_common::drawn(cx, window, "rewrite-ai-rules-spark"),
         "the button's sparkle"
     );
-    let at = centre(cx, window, "rewrite-ai-rules");
-    click_at(cx, window, at, gpui_kit::Modifiers::default());
-    open_form_text(cx, window, "remove a.txt from the history", false);
-    wait_dialog(cx);
-    answer(cx, window, 0);
+    click(cx, window, "rewrite-ai-rules");
+    type_rules(cx, window, "remove a.txt from the history");
+    click(cx, window, "rules-ai-send");
     wait_until(cx, "the proposed rule", |cx| {
         view.read_with(cx, |v, _| !v.recipe().rules.is_empty())
     });
+    assert!(
+        cx.update(|cx| dialogs::current(cx).is_none()),
+        "no second dialog"
+    );
     let kind = view.read_with(cx, |v, _| v.current_rule().map(|r| r.kind.clone()));
     assert!(
         matches!(kind, Some(RuleKind::RemovePaths { .. })),
         "{kind:?}"
     );
     assert_eq!(agent.prompts().len(), 1);
+    // The same dialog says what went in and what the AI says; Close closes it.
+    let dialog = rules_dialog(cx);
+    wait_until(cx, "the result", |cx| {
+        dialog.read_with(cx, |d, _| d.result().is_some())
+    });
+    let result = dialog.read_with(cx, |d, _| {
+        d.result()
+            .unwrap()
+            .iter()
+            .map(|l| l.0.clone())
+            .collect::<Vec<_>>()
+    });
+    assert!(
+        result.iter().any(|l| l == "Tags move with them."),
+        "{result:?}"
+    );
+    click(cx, window, "rules-ai-close");
+    assert!(cx.update(|cx| rewrite::rules_ai_dialog::current(cx).is_none()));
     // The AI only prepares: no preview ran, and the history is untouched.
     assert!(view.read_with(cx, |v, _| v.plan().is_none()));
     assert_eq!(oid_of_head(&repo), head);
@@ -257,7 +305,7 @@ fn the_rules_ai_is_refused_while_ai_is_off(cx: &mut TestAppContext) {
     let (window, ws) = open_log(cx, &repo, 3);
     run(cx, window, "git_prefix.rewrite_workbench");
     run(cx, window, "rewrite.ai_rules");
-    assert!(cx.update(|cx| form_dialog::current(cx).is_none()));
+    assert!(cx.update(|cx| rewrite::rules_ai_dialog::current(cx).is_none()));
     let view = ws
         .read_with(cx, |ws, _| ws.rewrite_view().cloned())
         .unwrap();

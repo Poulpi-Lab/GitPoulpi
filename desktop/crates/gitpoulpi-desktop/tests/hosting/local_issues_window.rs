@@ -131,9 +131,25 @@ fn a_host_that_refuses_the_write_is_heard_in_the_status_line(cx: &mut TestAppCon
     let (window, ws) = open_local(cx, &repo, &host, &v);
     run(cx, window, "palette.hosting_close_issue");
     choose(cx, window, "#10");
+    // As the terminal UI's `report_problem_clear`: the status line names what failed, the Activity Log's
+    // error entry keeps the host's words.
     wait_until(cx, "the refusal", |cx| {
-        notice(cx, &ws).contains("the host said no")
+        failed_with(cx, &ws, "the host said no")
     });
+}
+
+/// The status line says a hosting request failed and the Activity Log's error entry holds `words`.
+fn failed_with(
+    cx: &mut TestAppContext,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    words: &str,
+) -> bool {
+    let title = gitpoulpi_i18n::msg::failure_card::TITLE_HOSTING.get();
+    notice(cx, ws).starts_with(title)
+        && ws
+            .read_with(cx, |ws, _| ws.backend().host().feed())
+            .iter()
+            .any(|e| e.title == title && e.details.iter().any(|d| d.contains(words)))
 }
 
 #[gpui_kit::test]
@@ -205,7 +221,7 @@ fn the_base_is_written_once_and_never_over_a_file(cx: &mut TestAppContext) {
     std::fs::write(v.folder.join("issues.base"), "mine\n").unwrap();
     run(cx, window, "palette.hosting_create_obsidian_base");
     wait_until(cx, "the refusal", |cx| {
-        notice(cx, &ws).contains("already exists")
+        failed_with(cx, &ws, "already exists")
     });
     assert_eq!(
         std::fs::read_to_string(v.folder.join("issues.base")).unwrap(),

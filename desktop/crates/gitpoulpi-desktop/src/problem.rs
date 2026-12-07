@@ -116,12 +116,23 @@ pub fn report_as(
     let (summary, hint) =
         gitpoulpi_link::friendly::wording(kind, &redacted).unwrap_or_else(|| source.wording());
     let line = format!("{title}: {summary}");
-    if let Some(ws) = crate::app::workspace_of(cx) {
-        let backend = ws.read(cx).backend().clone();
-        let context = gitpoulpi_core::OpContext::named(label, args);
-        backend
-            .host()
-            .note_report(title, redacted, summary, hint, kind, repo, context);
-    }
+    // A caller is often inside an update of the workspace (a job's answer), which cannot be read then: the
+    // entry is added once that update is over.
+    let context = gitpoulpi_core::OpContext::named(label, args);
+    let repo = repo.map(Path::to_path_buf);
+    cx.defer(move |cx| {
+        if let Some(ws) = crate::app::workspace_of(cx) {
+            let host = ws.read(cx).backend().host();
+            host.note_report(
+                title,
+                redacted,
+                summary,
+                hint,
+                kind,
+                repo.as_deref(),
+                context,
+            );
+        }
+    });
     status::set_error(cx, line);
 }

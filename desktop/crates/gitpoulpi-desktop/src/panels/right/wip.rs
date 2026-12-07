@@ -138,7 +138,10 @@ impl RightPanel {
                     })
                     .flatten();
                 RowView {
-                    selected,
+                    // A gathered row keeps its fill; the row a plain click or an arrow selected is lit only
+                    // while the list or its diff has the keyboard (the terminal UI's cursor row).
+                    selected: self.selection.is_picked(section, &row)
+                        || (selected && self.diff_has_keys),
                     cursor: active && self.selection.is_cursor(section, &row),
                     drag: Arc::new(DraggedFiles {
                         from: section,

@@ -126,6 +126,59 @@ fn clicking_rows_selects_ctrl_toggles_shift_ranges_and_a_plain_click_opens_the_d
     });
 }
 
+/// The row a plain click lit is the cursor row: lit while the list or the diff it opened has the keyboard,
+/// plain once the keyboard goes elsewhere (a tab switch, the summary box), as the terminal UI's Status list.
+/// Rows gathered with Ctrl keep their fill.
+///
+/// Falsified: with every selected row filled (the old look), the row stays lit in the summary box.
+#[gpui_kit::test]
+fn a_clicked_row_is_lit_only_while_the_list_or_its_diff_has_the_keyboard(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws) = open_dirty(cx, &repo, 3, 0);
+    let u = StatusSection::Unstaged;
+    let skin = window_skin(cx);
+    let lit = |cx: &mut TestAppContext, sel: &str| {
+        let b = bounds(cx, window, sel);
+        fills(cx, window).into_iter().any(|p| {
+            p.color == skin.selection
+                && within(&p.bounds, &b)
+                && p.bounds.size.width >= b.size.width * 0.9
+        })
+    };
+    let b = row(cx, &ws, u, "b.txt");
+    let p = centre(cx, window, &b);
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the diff", |cx| {
+        ws.read_with(cx, |ws, _| ws.diff_is_open())
+    });
+    // The pointer off the rows, so no hover fill stands in for the selection.
+    let away = |cx: &mut TestAppContext| {
+        let at = centre(cx, window, "composer-summary");
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_mouse_move(at, None, NONE);
+        v.run_until_parked();
+    };
+    away(cx);
+    settle(cx, window);
+    assert!(lit(cx, &b), "the clicked row is lit while its diff has the keyboard");
+    let p = centre(cx, window, "composer-summary");
+    click_at(cx, window, p, NONE);
+    settle(cx, window);
+    assert!(!lit(cx, &b), "the keyboard in the summary: the row is plain");
+    // Rows gathered with Ctrl keep the fill.
+    let a = row(cx, &ws, u, "a.txt");
+    let n = row(cx, &ws, u, "n.txt");
+    for r in [&a, &n] {
+        let p = centre(cx, window, r);
+        click_at(cx, window, p, CTRL);
+    }
+    let p = centre(cx, window, "composer-summary");
+    click_at(cx, window, p, NONE);
+    away(cx);
+    settle(cx, window);
+    assert!(lit(cx, &a) && lit(cx, &n), "gathered rows keep the fill");
+}
+
 #[gpui_kit::test]
 fn the_hover_button_stages_the_row_and_the_staged_one_unstages_it(cx: &mut TestAppContext) {
     let repo = dirty();

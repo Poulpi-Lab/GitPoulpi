@@ -270,6 +270,11 @@ impl Workspace {
         let right = cx.new(|cx| RightPanel::new(backend.clone(), window, cx));
         right.update(cx, |r, _| r.set_log(log.clone()));
         let diff = cx.new(|cx| DiffPane::new(window, cx));
+        {
+            use gpui_kit::Focusable as _;
+            let keys = diff.read(cx).focus_handle(cx);
+            right.update(cx, |r, _| r.set_diff_focus(keys));
+        }
         let column = cx.new(|cx| {
             crate::panels::commit_column::CommitColumn::new(log.clone(), backend.session(), cx)
         });

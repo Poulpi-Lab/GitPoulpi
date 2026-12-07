@@ -253,6 +253,10 @@ pub struct RightPanel {
     files_focused: bool,
     /// The summary or the description has the keyboard: the form's box takes the focused border.
     composer_has_focus: bool,
+    /// The diff's keyboard (set by the workspace) and whether it has it: a row a plain click opened stays lit
+    /// while its diff has the keyboard, as the terminal UI's Status cursor stays lit with the diff open.
+    diff_focus: Option<gpui_kit::FocusHandle>,
+    diff_has_keys: bool,
     /// The new-file name box over the Unstaged list (`new_file.rs`).
     new_file: Option<new_file::NewFile>,
     _task: Option<Task<()>>,
@@ -383,6 +387,8 @@ impl RightPanel {
             focus: cx.focus_handle(),
             files_focused: false,
             composer_has_focus: false,
+            diff_focus: None,
+            diff_has_keys: false,
             new_file: None,
             log: None,
             _task: None,
@@ -735,12 +741,23 @@ impl Focusable for RightPanel {
     }
 }
 
+impl RightPanel {
+    /// The diff's keyboard, so a row whose diff has it stays lit.
+    pub fn set_diff_focus(&mut self, focus: gpui_kit::FocusHandle) {
+        self.diff_focus = Some(focus);
+    }
+}
+
 impl Render for RightPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         self.persist_file_views();
         self.composer_has_focus = self.composer_focused(window, cx);
         self.files_focused = self.focus.contains_focused(window, cx) && !self.composer_has_focus;
+        self.diff_has_keys = self
+            .diff_focus
+            .as_ref()
+            .is_some_and(|f| f.contains_focused(window, cx));
         let body = match &self.mode {
             // Nothing to show (an empty repository): the commit details' title and what to do, as the
             // terminal UI's right pane says it.

@@ -229,6 +229,7 @@ impl RowEnv {
 
 pub(super) fn message(skin: &Skin, text: String) -> AnyElement {
     div()
+        .debug_selector(|| "history-message".to_string())
         .p(zpx(12.0))
         .text_color(skin.muted)
         .child(SharedString::from(text))

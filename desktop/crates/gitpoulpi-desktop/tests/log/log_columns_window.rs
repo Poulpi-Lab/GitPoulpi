@@ -323,6 +323,9 @@ fn the_author_popup_hangs_under_the_funnel_and_a_click_toggles_an_author(cx: &mu
     ] {
         bounds(&mut win, sel);
     }
+    // The field's title sits in a notch of its border line, as the terminal UI's, and the placeholder under
+    // it is the one word the title does not repeat.
+    crate::gesture_common::assert_title_notched(cx, window, "author-popup-title");
     // Opened by the click, it has the keyboard: typing goes to its field, Esc takes the text back.
     win.v.simulate_keystrokes("c h");
     redraw(cx, &mut win);

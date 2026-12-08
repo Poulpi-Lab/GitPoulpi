@@ -156,3 +156,7 @@ path = "tests/crash_hook.rs"
 [[test]]
 name = "workspaces_window"
 path = "tests/workspaces_window.rs"
+
+[[test]]
+name = "history_loading_window"
+path = "tests/history_loading_window.rs"

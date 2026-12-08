@@ -763,3 +763,38 @@ fn manage_this_repositorys_profile_opens_on_the_linked_profile(cx: &mut TestAppC
         Some("corp".to_string())
     );
 }
+
+/// A request row ends with the terminal UI's pencil (`HostingHit::EditRow`), not a checks mark: a click on it
+/// opens the request's edit page on the host. Falsified: without the pencil the click finds nothing (red).
+#[gpui_kit::test]
+fn the_pencil_at_a_request_rows_end_opens_its_edit_page(cx: &mut TestAppContext) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    // Room for the section's every row.
+    let v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(gpui_kit::px(1400.0), gpui_kit::px(1600.0)));
+    v.run_until_parked();
+    let h = hosting(cx, &ws);
+    // The "All" group starts folded: unfolded, the requests are listed.
+    h.update(cx, |h, cx| {
+        h.select(HostingList::Pulls, HostingRow::Group(PrGroup::All), cx);
+    });
+    cx.update_window(window, |_, w, cx| h.update(cx, |h, cx| h.activate(w, cx)))
+        .unwrap();
+    cx.run_until_parked();
+    crate::gesture_common::settle(cx, window);
+    let rows = h.read_with(cx, |h, _| h.rows(HostingList::Pulls));
+    let ix = rows
+        .iter()
+        .position(|r| matches!(r, HostingRow::Pull(..)))
+        .expect("a request row");
+    let at = crate::gesture_common::centre(cx, window, &format!("hosting-edit-{ix}"));
+    crate::gesture_common::click_at(cx, window, at, Default::default());
+    wait_until(cx, "the edit page", |cx| {
+        notice(cx, &ws).contains("merge_requests/1/edit")
+    });
+    // The click selected the row, as the terminal UI's.
+    let cursor = h.read_with(cx, |h, _| h.cursor().map(|c| c.row.clone()));
+    assert_eq!(cursor, Some(rows[ix].clone()));
+}

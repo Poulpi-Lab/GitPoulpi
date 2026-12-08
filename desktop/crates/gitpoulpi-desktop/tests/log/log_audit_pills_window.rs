@@ -314,3 +314,30 @@ fn resting_on_a_cell_shows_the_terminal_uis_tooltip(cx: &mut TestAppContext) {
     let full = win.repo.git(&["rev-parse", "HEAD"]);
     assert_eq!(tips::last_shown().as_deref(), Some(full.trim()));
 }
+
+/// A name too long for the Ref column shows its end with the caret after it, as the terminal UI's prompt
+/// (`…er-are-missing`), not its start.
+#[gpui_kit::test]
+fn a_long_name_in_the_inline_box_shows_its_end(cx: &mut TestAppContext) {
+    let long = "side-with-a-name-far-too-long-for-the-ref-column-of-the-log";
+    let repo = branches_repo();
+    repo.git(&["branch", "-m", "side", long]);
+    let mut win = open_drawn(cx, repo, 3);
+    let at = bounds(&mut win, "log-pill-1").center();
+    right_click_at(cx, &mut win, at);
+    let rows = menu_rows(cx, &win).expect("the pill menu opened");
+    let label = gitpoulpi_i18n::msg::menu_ref::rename(long);
+    let rename = rows
+        .iter()
+        .position(|r| r.contains(&label))
+        .unwrap_or_else(|| panic!("no {label:?} in {rows:?}"));
+    click_menu_row(cx, &mut win, rename);
+    redraw(cx, &mut win);
+    redraw(cx, &mut win);
+    assert_eq!(inline_text(cx, &win).as_deref(), Some(long));
+    let scrolled = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).inline_name_scrolled(cx))
+        .expect("the box is open");
+    assert!(scrolled > 0.0, "the end of the name shows: {scrolled}");
+}

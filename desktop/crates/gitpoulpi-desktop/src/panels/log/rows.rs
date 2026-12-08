@@ -466,6 +466,29 @@ impl RowsContext {
                                     .bordered(false),
                             ),
                     )
+                    .child({
+                        // After the box painted (so it has a layout): the caret after the typed name.
+                        let (input, pending) = (c.input.clone(), c.caret_end.clone());
+                        gpui_kit::canvas(
+                            |_, _, _| {},
+                            move |_, _, window, cx| {
+                                if !pending.get() || input.read(cx).text_bounds().is_none() {
+                                    return;
+                                }
+                                pending.set(false);
+                                input.update(cx, |s, cx| {
+                                    s.set_cursor_position(
+                                        gpui_kit::component::input::Position::new(0, u32::MAX),
+                                        window,
+                                        cx,
+                                    )
+                                });
+                                window.refresh();
+                            },
+                        )
+                        .absolute()
+                        .size_0()
+                    })
                     .into_any_element()
             }
             None => cells

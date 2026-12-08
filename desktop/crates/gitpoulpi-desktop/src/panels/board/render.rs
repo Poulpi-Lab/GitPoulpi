@@ -7,7 +7,6 @@ use gitpoulpi_app::palette::vocab::board::BoardCmd;
 use gitpoulpi_hosting::IssueState;
 use gitpoulpi_hosting::IssueSummary;
 use gitpoulpi_i18n::msg::board as msg;
-use gitpoulpi_link::hosting_rows::provider_name;
 use gpui_kit::component::{h_flex, input::Input, v_flex, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::AppContext as _;
@@ -76,8 +75,19 @@ fn button(
 }
 
 impl BoardView {
+    /// "Issue board - <source>": the source's profile name (its id when it has none), as the terminal
+    /// UI's `issue_seed`.
+    pub fn title(&self) -> String {
+        let profile = &self.target.seed.integration;
+        msg::title(if profile.name.trim().is_empty() {
+            &profile.id
+        } else {
+            &profile.name
+        })
+    }
+
     fn bar(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
-        let provider = provider_name(self.target.seed.integration.kind);
+        let title = self.title();
         let shown: usize = self.model.cards.iter().map(Vec::len).sum();
         let info = msg::info(self.target.project_label(), self.model.issues.len(), shown);
         h_flex()
@@ -96,7 +106,7 @@ impl BoardView {
                     .text_sm()
                     .font_weight(FontWeight::BOLD)
                     .text_color(skin.text)
-                    .child(SharedString::from(msg::title(provider))),
+                    .child(SharedString::from(title)),
             )
             .child(
                 div()

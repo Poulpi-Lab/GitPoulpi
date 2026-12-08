@@ -524,3 +524,15 @@ fn the_board_ends_with_the_terminals_row_of_key_hints(cx: &mut TestAppContext) {
     let columns = g::bounds(cx, window, "board-scroll");
     assert!(footer.origin.y >= columns.origin.y + columns.size.height);
 }
+
+/// The title names the issue source by its profile, as the terminal UI's board (`Issue board - corp`), not
+/// by the kind of host.
+#[gpui_kit::test]
+fn the_title_names_the_profile_of_the_issue_source(cx: &mut TestAppContext) {
+    let repo = repo();
+    let host = host();
+    let (window, ws) = open(cx, &repo, &host, true);
+    let b = open_board(cx, window, &ws);
+    let title = b.read_with(cx, |b, _| b.title());
+    assert_eq!(title, gitpoulpi_i18n::msg::board::title("corp"));
+}

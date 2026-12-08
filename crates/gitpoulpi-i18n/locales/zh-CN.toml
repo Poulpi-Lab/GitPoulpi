@@ -11094,7 +11094,13 @@ file_views_not_shown = "没有可显示的图片"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "此格式可识别，但无法绘制。"
 # context: the About window's one-line description
-about_tagline = "一款为偏爱桌面环境的人打造的轻量 Git 客户端。"
+about_tagline = "适用于桌面的轻量原生 Git 客户端。"
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: Settings > Launcher row (desktop window only): the name of this installation's desktop launchers
+launcher_name = "桌面启动器名称"
+# context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
+launcher_name_help = "此安装的桌面启动器（应用菜单、开始菜单、桌面文件夹）的名称。留空则为 GitPoulpi Desktop，若其他安装已使用该名称则加编号。开启版本开关后显示为 GitPoulpi Desktop 1.5。立即生效。"
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 或 Enter：选择   Esc：关闭"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
@@ -11157,10 +11163,10 @@ both_intro = "“继承”跟随主后端。行下方的说明会指出 libgit2 
 inherit = "继承主后端"
 reset_all = "重置所有操作"
 reset_all_help = "将上方所有操作恢复为“继承”。"
-heading_locked = "只有系统 git 能执行的操作"
-locked_intro = "libgit2 无法执行这些操作，或无法与 git 完全一致，因此它们总是使用系统 git。"
-locked_value = "仅系统 git"
-repo_backend_help = "仅此仓库。（继承）：设置 > Git 后端中的主后端。此处的选择也优先于那里为各操作所做的选择；只有系统 git 能做的操作，以及 libgit2 会做错的情况，仍使用系统 git。"
+heading_locked = "只有 git 程序能执行的操作"
+locked_intro = "libgit2 无法执行这些操作，或无法与 git 完全一致，因此它们使用 git 程序：系统 git，或 WSL 中的 git（仅 Windows）。“继承”在主后端是 git 程序时跟随主后端，否则使用系统 git。"
+locked_value = "仅 git 程序"
+repo_backend_help = "仅此仓库。（继承）：设置 > Git 后端中的主后端。此处的选择也优先于那里为各操作所做的选择；只有 git 程序能做的操作，以及 libgit2 会做错的情况，仍使用 git 程序（系统 git，或 WSL 中的 git）。"
 op_repository = "打开和创建仓库"
 op_status = "状态"
 op_log = "日志与图"

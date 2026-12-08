@@ -1280,3 +1280,89 @@ fn a_handover_routes_the_colours_to_tui_toml_and_the_aliases_stay_in_config_toml
     assert_eq!(common["ui"]["command_alias"].as_str(), Some("gp"));
     assert_eq!(Config::load(&path).unwrap().ui.theme, "nord");
 }
+
+fn entry_with_desktop(name: &str) -> InstallationEntry {
+    InstallationEntry {
+        desktop_name: name.to_string(),
+        ..InstallationEntry::default()
+    }
+}
+
+#[test]
+fn a_desktop_launcher_defaults_to_gitpoulpi_desktop_and_a_second_installation_is_numbered() {
+    let mut config = Config::default();
+    config.installation.primary = Some("p".into());
+    for id in ["p", "a", "b"] {
+        config
+            .installation
+            .settings
+            .insert(id.into(), InstallationEntry::default());
+    }
+    let names = desktop_names(&config, "p");
+    // The primary first, then by id; nothing is stored.
+    assert_eq!(names["p"], "GitPoulpi Desktop");
+    assert_eq!(names["a"], "GitPoulpi Desktop 2");
+    assert_eq!(names["b"], "GitPoulpi Desktop 3");
+    assert!(config.installation.settings["a"].desktop_name.is_empty());
+    // An explicit name claims its own and frees the default for the others.
+    config
+        .installation
+        .settings
+        .insert("p".into(), entry_with_desktop("Work Poulpi"));
+    let names = desktop_names(&config, "p");
+    assert_eq!(names["p"], "Work Poulpi");
+    assert_eq!(names["a"], "GitPoulpi Desktop");
+    // An installation with no entry yet counts too.
+    assert_eq!(desktop_names(&config, "new")["new"], "GitPoulpi Desktop 3");
+    // The case of a name never matters.
+    config
+        .installation
+        .settings
+        .insert("b".into(), entry_with_desktop("gitpoulpi desktop"));
+    assert_eq!(desktop_names(&config, "a")["a"], "GitPoulpi Desktop 2");
+}
+
+#[test]
+fn the_desktop_launcher_name_carries_the_version_at_its_end() {
+    assert_eq!(
+        desktop_launcher_name("GitPoulpi Desktop", false, "1.5.2"),
+        "GitPoulpi Desktop"
+    );
+    assert_eq!(
+        desktop_launcher_name("GitPoulpi Desktop", true, "1.5.2"),
+        "GitPoulpi Desktop 1.5"
+    );
+}
+
+#[test]
+fn the_windowed_writer_uses_its_own_name_and_remembers_the_old_one() {
+    use crate::desktop::{InstallCtx, WindowNames};
+    let mut ctx = InstallCtx::legacy();
+    ctx.name = "GitPoulpi (portable)".into();
+    // No names from the config: the older rule.
+    assert_eq!(ctx.for_window().name, "GitPoulpi (portable) Desktop");
+    ctx.window = Some(WindowNames {
+        name: "GitPoulpi Desktop 2".into(),
+        legacy: "GitPoulpi (portable) Desktop".into(),
+    });
+    let w = ctx.for_window();
+    assert_eq!(w.name, "GitPoulpi Desktop 2");
+    assert_eq!(
+        w.window.unwrap().legacy,
+        "GitPoulpi (portable) Desktop",
+        "the sync renames what the old name left"
+    );
+    // The effective values carry the desktop name of the entry.
+    let mut config = Config::default();
+    let identity = Identity {
+        id: "me".into(),
+        kind: Kind::Portable,
+        root: "/x".into(),
+        channel: None,
+    };
+    config
+        .installation
+        .settings
+        .insert("me".into(), entry_with_desktop("My Desktop"));
+    assert_eq!(effective(&config, &identity).desktop_name, "My Desktop");
+}

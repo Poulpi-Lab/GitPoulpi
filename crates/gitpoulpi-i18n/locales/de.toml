@@ -11226,7 +11226,13 @@ file_views_not_shown = "Kein Bild zum Anzeigen"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Dieses Format wird erkannt, aber nicht dargestellt."
 # context: the About window's one-line description
-about_tagline = "Ein schlanker Git-Client für Menschen, die eine Desktop-Umgebung bevorzugen."
+about_tagline = "Ein schlanker, nativer Git-Client für den Desktop."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: Settings > Launcher row (desktop window only): the name of this installation's desktop launchers
+launcher_name = "Name des Desktop-Starters"
+# context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
+launcher_name_help = "Der Name der Desktop-Starter dieser Installation (Anwendungsmenü, Startmenü, Desktop-Ordner). Leer lassen für GitPoulpi Desktop, nummeriert, wenn eine andere Installation den Namen schon hat. Mit dem Versionsschalter: GitPoulpi Desktop 1.5. Gilt sofort."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 oder Enter: wählen   Esc: schließen"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
@@ -11289,10 +11295,10 @@ both_intro = "Erben folgt dem Haupt-Backend. Ein Hinweis unter einer Zeile sagt,
 inherit = "Haupt-Backend erben"
 reset_all = "Alle Operationen zurücksetzen"
 reset_all_help = "Setzt alle Operationen oben wieder auf Erben."
-heading_locked = "Operationen, die nur System-Git kann"
-locked_intro = "libgit2 kann sie nicht, oder nicht genau wie git, daher verwenden sie immer System-Git."
-locked_value = "Nur System-Git"
-repo_backend_help = "Nur dieses Repository. (geerbt): das Haupt-Backend unter Einstellungen > Git-Backend. Eine Wahl hier hat auch Vorrang vor den dort gewählten Operationen; was nur System-Git kann und was libgit2 falsch machen würde, verwendet weiterhin System-Git."
+heading_locked = "Operationen, die nur ein Git-Programm kann"
+locked_intro = "libgit2 kann sie nicht, oder nicht genau wie git, daher verwenden sie ein Git-Programm: System-Git oder Git in WSL (Windows). Erben folgt dem Haupt-Backend, wenn es ein Git-Programm ist, sonst System-Git."
+locked_value = "Nur ein Git-Programm"
+repo_backend_help = "Nur dieses Repository. (geerbt): das Haupt-Backend unter Einstellungen > Git-Backend. Eine Wahl hier hat auch Vorrang vor den dort gewählten Operationen; was nur ein Git-Programm kann und was libgit2 falsch machen würde, verwendet weiterhin ein Git-Programm (System-Git oder Git in WSL)."
 op_repository = "Repositorys öffnen und anlegen"
 op_status = "Status"
 op_log = "Verlauf und Graph"

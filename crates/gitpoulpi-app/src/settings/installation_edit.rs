@@ -111,6 +111,14 @@ pub fn clean(field: &str, value: &str, facts: &Facts<'_>) -> Result<Cleaned, Ref
             }
             Cleaned::Text(value.to_string())
         }
+        // The desktop launcher's own name: empty goes back to the computed default. Whether another
+        // installation holds the name is the desktop's check (it knows their desktop names).
+        "desktop_name" => {
+            if !value.is_empty() && installation::validate_name(value).is_err() {
+                return Err(Refusal::NameInvalid);
+            }
+            Cleaned::Text(value.to_string())
+        }
         "name_with_version" => Cleaned::Text(value.to_string()),
         "logo_color" => {
             if !facts.logo_slugs.iter().any(|s| s == value) {
@@ -168,6 +176,7 @@ pub fn apply(entry: &mut InstallationEntry, field: &str, text: &str, value: &str
     let flag = value.trim() == "true";
     match field {
         "name" => entry.name = text.to_string(),
+        "desktop_name" => entry.desktop_name = text.to_string(),
         "name_with_version" => entry.name_with_version = flag,
         "logo_color" => entry.logo_color = text.to_string(),
         "command_alias" => entry.command_alias = text.to_string(),

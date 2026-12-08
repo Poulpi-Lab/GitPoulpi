@@ -66,7 +66,20 @@ pub struct InstallCtx {
     pub alias_claims: Vec<(String, String)>,
     /// What this writer's shortcuts start ([`App`]).
     pub app: App,
+    /// The windowed program's launcher names, when the config gave them: its own name (with the version
+    /// when asked) and the name older builds gave it (`<terminal name> Desktop`), which a sync renames away.
+    pub window: Option<WindowNames>,
 }
+
+/// The launcher names of a windowed program ([`InstallCtx::window`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WindowNames {
+    pub name: String,
+    pub legacy: String,
+}
+
+/// The default launcher name of the windowed program.
+pub const WINDOW_NAME: &str = "GitPoulpi Desktop";
 
 /// What a shortcut starts.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -100,7 +113,10 @@ impl InstallCtx {
             } else {
                 format!("desktop-{}", self.short)
             },
-            name: format!("{} Desktop", self.name),
+            name: match &self.window {
+                Some(w) => w.name.clone(),
+                None => format!("{} Desktop", self.name),
+            },
             primary: None,
             known: self
                 .known
@@ -112,6 +128,7 @@ impl InstallCtx {
                 .collect(),
             alias_claims: Vec::new(),
             app: App::Window,
+            window: self.window.clone(),
         }
     }
 
@@ -127,6 +144,7 @@ impl InstallCtx {
             known: Vec::new(),
             alias_claims: Vec::new(),
             app: Default::default(),
+            window: None,
         }
     }
 
@@ -157,7 +175,7 @@ impl InstallCtx {
         Self {
             id: identity.id.clone(),
             short: identity.short(),
-            name: eff.name,
+            name: eff.name.clone(),
             primary: config.installation.primary.clone(),
             known: config
                 .installation
@@ -170,6 +188,10 @@ impl InstallCtx {
                 .collect(),
             alias_claims: crate::installation::alias_claims(config),
             app: Default::default(),
+            window: Some(WindowNames {
+                name: eff.desktop_name.clone(),
+                legacy: format!("{} Desktop", eff.name),
+            }),
         }
     }
 

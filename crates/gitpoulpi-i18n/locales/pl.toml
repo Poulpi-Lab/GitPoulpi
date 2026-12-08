@@ -11081,7 +11081,13 @@ file_views_not_shown = "Brak obrazu do pokazania"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Ten format jest rozpoznawany, ale nie jest rysowany."
 # context: the About window's one-line description
-about_tagline = "Lekki klient Git dla osób, które wolą środowisko graficzne."
+about_tagline = "Lekki, natywny klient Git na pulpit."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: Settings > Launcher row (desktop window only): the name of this installation's desktop launchers
+launcher_name = "Nazwa skrótu wersji desktopowej"
+# context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
+launcher_name_help = "Nazwa skrótów desktopowych tej instalacji (menu aplikacji, menu Start, folder Pulpit). Zostaw puste dla GitPoulpi Desktop, z numerem, jeśli inna instalacja ma już tę nazwę. Z przełącznikiem wersji: GitPoulpi Desktop 1.5. Działa od razu."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 lub Enter: wybierz   Esc: zamknij"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
@@ -11144,10 +11150,10 @@ both_intro = "Dziedzicz podąża za backendem głównym. Uwaga pod wierszem mów
 inherit = "Dziedzicz główny"
 reset_all = "Przywróć wszystkie operacje"
 reset_all_help = "Ustawia wszystkie operacje powyżej z powrotem na Dziedzicz."
-heading_locked = "Operacje, które potrafi tylko systemowy git"
-locked_intro = "libgit2 ich nie potrafi albo nie dokładnie tak jak git, więc zawsze używają systemowego gita."
-locked_value = "Tylko systemowy git"
-repo_backend_help = "Tylko to repozytorium. (dziedziczone): backend główny z Ustawienia > Backend gita. Wybór tutaj ma też pierwszeństwo przed operacjami wybranymi tam; to, co potrafi tylko systemowy git, i to, co libgit2 zrobiłby źle, nadal używa systemowego gita."
+heading_locked = "Operacje, które potrafi tylko program git"
+locked_intro = "libgit2 ich nie potrafi albo nie dokładnie tak jak git, więc używają programu git: systemowego gita lub gita w WSL (Windows). Dziedzicz podąża za backendem głównym, jeśli jest programem git, w przeciwnym razie za systemowym gitem."
+locked_value = "Tylko program git"
+repo_backend_help = "Tylko to repozytorium. (dziedziczone): backend główny z Ustawienia > Backend gita. Wybór tutaj ma też pierwszeństwo przed operacjami wybranymi tam; to, co potrafi tylko program git, i to, co libgit2 zrobiłby źle, nadal używa programu git (systemowego gita lub gita w WSL)."
 op_repository = "Otwieranie i tworzenie repozytoriów"
 op_status = "Status"
 op_log = "Log i graf"

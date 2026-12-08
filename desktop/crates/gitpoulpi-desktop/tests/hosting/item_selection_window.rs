@@ -131,7 +131,7 @@ fn a_selected_comments_buttons_are_on_its_head_row(cx: &mut TestAppContext) {
 }
 
 /// A comment with links has Links on its head row; a Mermaid block has Open diagram under it, selected or
-/// not. Falsified: without `diagram_buttons` the button is not drawn.
+/// not. Falsified: without `markdown_with_diagrams` the button is not drawn.
 #[gpui_kit::test]
 fn links_and_diagrams_have_their_buttons(cx: &mut TestAppContext) {
     let mut host = Host::new();
@@ -147,6 +147,27 @@ fn links_and_diagrams_have_their_buttons(cx: &mut TestAppContext) {
     v.update(cx, |v, cx| v.select(2, cx));
     g::settle(cx, window);
     assert!(g::drawn(cx, window, "item-links"));
+}
+
+/// "Open diagram" is right under its Mermaid block, as the terminal's `md_render` puts it: the paragraph
+/// after the block comes under the button, not over it.
+#[gpui_kit::test]
+fn the_diagram_button_is_right_under_its_block(cx: &mut TestAppContext) {
+    let mut host = Host::new();
+    host.newest.push(TimelineEntry::Comment(comment(
+        "c5",
+        "lee",
+        "Before.\n\n```mermaid\ngraph TD; A-->B\n```\n\nParagraph after the block.\n\nAnd one more.",
+        None,
+    )));
+    let (window, _ws) = open_issue(cx, &host);
+    g::settle(cx, window);
+    let body = g::bounds(cx, window, "item-body-text-2-0");
+    let button = g::bounds(cx, window, "item-diagram-200-0");
+    assert!(
+        body.bottom() - button.bottom() > gpui_kit::px(30.0),
+        "the two paragraphs after the block are under the button: {button:?} in {body:?}"
+    );
 }
 
 /// The comment box is the terminal's: the titled rule first, the modes over the text (Write lit), the

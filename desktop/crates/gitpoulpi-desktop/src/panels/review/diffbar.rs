@@ -70,6 +70,48 @@ impl ReviewView {
             .into_any_element()
     }
 
+    /// The code frame of a request whose code could not be read: the selected file's name as the frame's
+    /// title, then why in the danger colour (the terminal UI's diff pane with an error `waiting`: no bar).
+    pub(super) fn code_missing_frame(
+        &self,
+        why: &str,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let path = if self.files.is_empty() {
+            String::new()
+        } else {
+            self.diff.read(cx).title()
+        };
+        v_flex()
+            .debug_selector(|| "rv-code-frame".to_string())
+            .flex_1()
+            .min_h_0()
+            .border_1()
+            .border_color(skin.border)
+            .rounded(zpx(3.0))
+            .child(
+                div()
+                    .debug_selector(|| "rv-code-title".to_string())
+                    .flex_none()
+                    .px(zpx(8.0))
+                    .pt(zpx(2.0))
+                    .text_xs()
+                    .text_color(skin.muted)
+                    .child(SharedString::from(path)),
+            )
+            .child(
+                div()
+                    .debug_selector(|| "rv-code-missing".into())
+                    .px(zpx(8.0))
+                    .pt(zpx(2.0))
+                    .text_xs()
+                    .text_color(crate::weight::note_color("rv-code-missing", skin.danger))
+                    .child(SharedString::from(why.to_string())),
+            )
+            .into_any_element()
+    }
+
     fn bar_items(&self, cx: &Context<Self>) -> Vec<BarItem> {
         let pane = self.diff.read(cx);
         let split = pane.is_split();

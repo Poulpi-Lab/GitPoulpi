@@ -395,9 +395,11 @@ fn a_whole_file_the_host_cannot_give_leaves_a_notice_over_the_hunks(
 }
 
 /// A request whose code the host will not give still opens: its host half is there, the status row says
-/// "could not read the code of the request: ..." in the warning colour and the Files page says why where the
-/// code goes, as the terminal UI's review keeps its host half when the code's half fails (`git_err`).
-/// Falsified: with the code's failure failing the whole load, the review shows the load error only (red).
+/// "could not read the code of the request: ..." in the warning colour and the Files page (a click on its
+/// tab) lists the host's files and says why in red where the code goes, under the clicked file's name, as
+/// the terminal UI's review keeps its host half when the code's half fails (`git_err`). Falsified: with the
+/// code's failure failing the whole load, the review shows the load error only (red); with the file list
+/// built from the code read, it is empty.
 #[gpui_kit::test]
 fn a_request_whose_code_cannot_be_read_keeps_its_host_half_and_says_why(
     cx: &mut gpui_kit::TestAppContext,
@@ -423,11 +425,28 @@ fn a_request_whose_code_cannot_be_read_keeps_its_host_half_and_says_why(
         g::drawn(cx, window, "rv-conversation"),
         "the host's half shows"
     );
-    v.update(cx, |v, cx| {
-        v.set_tab(gitpoulpi_app::palette::vocab::review::Tab::Files, cx)
-    });
+    let tab = g::centre(cx, window, "rv-tab-files");
+    g::click_at(cx, window, tab, gpui_kit::Modifiers::default());
     g::settle(cx, window);
+    assert_eq!(v.read_with(cx, |v, _| v.tab()), Tab::Files);
+    // The host's files are listed, with the host's counts.
+    for row in ["rv-file-status-0", "rv-file-status-1"] {
+        assert!(
+            g::drawn(cx, window, row),
+            "{row}: the host's files are listed"
+        );
+    }
     assert!(g::drawn(cx, window, "rv-code-missing"), "{why}");
+    let second = g::centre(cx, window, "rv-file-status-1");
+    g::click_at(cx, window, second, gpui_kit::Modifiers::default());
+    g::settle(cx, window);
+    assert_eq!(
+        v.read_with(cx, |v, cx| v.diff().read(cx).title()),
+        "README.md"
+    );
+    assert!(g::drawn(cx, window, "rv-code-title"));
+    let skin = g::window_skin(cx);
+    assert_eq!(g::text_color_of(cx, window, "rv-code-missing"), skin.danger);
 }
 
 /// The bar's encoding button opens the encoding list, as the terminal UI's review of a cloned repository

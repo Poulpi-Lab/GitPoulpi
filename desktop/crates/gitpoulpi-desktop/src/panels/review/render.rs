@@ -337,9 +337,21 @@ impl ReviewView {
             .min_h_0();
         for (ix, f) in self.files.iter().enumerate() {
             let path = f.path.to_string_lossy().into_owned();
+            // The counts of the code read, else the host's file list's own (the code could not be read).
             let (adds, dels) = loaded
-                .and_then(|l| l.diffs.get(ix))
-                .map_or((0, 0), |d| (d.additions, d.deletions));
+                .and_then(|l| {
+                    l.diffs
+                        .get(ix)
+                        .map(|d| (d.additions, d.deletions))
+                        .or_else(|| {
+                            l.host
+                                .files
+                                .iter()
+                                .find(|h| h.path == path)
+                                .map(|h| (h.additions, h.deletions))
+                        })
+                })
+                .unwrap_or((0, 0));
             let seen = self.is_viewed(&path);
             let threads = loaded.map_or(0, |l| {
                 l.host
@@ -453,26 +465,25 @@ impl ReviewView {
         let notes = self.notes(cx);
         self.sync_inline(&notes, cx);
         self.sync_trailer(&notes, cx);
-        // The code could not be read: why, where the code goes (the terminal UI's diff pane `waiting`).
-        let (empty_text, empty_color) = match self.code_err() {
-            Some(why) => (why.to_string(), skin.danger),
-            None => (msg::NO_FILES.get().to_string(), skin.muted),
+        let right = if let Some(why) = self.code_err() {
+            // The code could not be read: the host's files still list, and why shows in red where the code
+            // goes, under the file's name and without the diff's bar (the terminal UI's diff pane `waiting`).
+            self.code_missing_frame(why, skin, cx)
+        } else if empty {
+            div()
+                .flex_1()
+                .p(zpx(12.0))
+                .text_sm()
+                .text_color(skin.muted)
+                .child(msg::NO_FILES.get())
+                .into_any_element()
+        } else {
+            self.code_frame(skin, window, cx)
         };
         h_flex()
             .size_full()
             .child(self.file_list(skin, cx))
-            .child(v_flex().flex_1().min_w_0().h_full().child(if empty {
-                div()
-                    .debug_selector(|| "rv-code-missing".into())
-                    .flex_1()
-                    .p(zpx(12.0))
-                    .text_sm()
-                    .text_color(empty_color)
-                    .child(SharedString::from(empty_text))
-                    .into_any_element()
-            } else {
-                self.code_frame(skin, window, cx)
-            }))
+            .child(v_flex().flex_1().min_w_0().h_full().child(right))
             .into_any_element()
     }
 

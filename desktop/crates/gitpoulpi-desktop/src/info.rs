@@ -730,10 +730,17 @@ fn licenses_view(
 }
 
 impl Render for AboutView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let me = cx.entity();
         let logo_bounds = self.logo.clone();
+        // The color list runs from under the logo down to the window's bottom, as the terminal UI's
+        // combobox takes the room below its field (all 24 colorways at the usual size).
+        let list_room = {
+            let logo = self.logo.get();
+            let below = window.viewport_size().height - logo.origin.y - zpx(LOGO) - zpx(8.0);
+            below.max(zpx(120.0))
+        };
         let with_logo = self.mode != Mode::Licenses;
         let scene = self.poulpi.scene();
         let painted = self.painted.clone();
@@ -752,69 +759,67 @@ impl Render for AboutView {
             self.filter.clone(),
             self.shown_ways(),
         );
+        let current = self.way;
         let picker = self.picker.map(|sel| {
             let hover = skin.hover;
             let ways = colors::ways();
-            let list =
-                v_flex()
-                    .id("about-picker")
-                    .debug_selector(|| "about-picker".into())
-                    .occlude()
-                    .w(zpx(200.0))
-                    .max_h(zpx(300.0))
-                    .overflow_y_scroll()
-                    .py_1()
-                    .bg(skin.bg)
-                    .border_1()
-                    .border_color(skin.border)
-                    .rounded(zpx(4.0))
-                    .shadow_md()
-                    .when(searchable, |d| {
-                        let (text, color) = if filter.is_empty() {
-                            (
-                                format!(
-                                    "\u{2315} {}",
-                                    gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
-                                ),
-                                skin.muted,
-                            )
-                        } else {
-                            (format!("\u{2315} {filter}\u{2588}"), skin.text)
-                        };
-                        d.child(
-                            div()
-                                .debug_selector(|| "about-picker-search".into())
-                                .h(zpx(24.0))
-                                .flex_none()
-                                .px_2()
-                                .flex()
-                                .items_center()
-                                .text_color(color)
-                                .child(SharedString::from(text)),
+            let list = v_flex()
+                .id("about-picker")
+                .debug_selector(|| "about-picker".into())
+                .occlude()
+                .w(zpx(200.0))
+                .max_h(list_room)
+                .overflow_y_scroll()
+                .py_1()
+                .bg(skin.bg)
+                .border_1()
+                .border_color(skin.border)
+                .rounded(zpx(4.0))
+                .shadow_md()
+                .when(searchable, |d| {
+                    let (text, color) = if filter.is_empty() {
+                        (
+                            format!(
+                                "\u{2315} {}",
+                                gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
+                            ),
+                            skin.muted,
                         )
-                    })
-                    .children(shown.iter().map(|&ix| (ix, &ways[ix])).map(|(ix, w)| {
-                        h_flex()
-                            .id(("about-way", ix))
-                            .debug_selector(move || format!("about-way-{ix}"))
-                            .px_2()
+                    } else {
+                        (format!("\u{2315} {filter}\u{2588}"), skin.text)
+                    };
+                    d.child(
+                        div()
+                            .debug_selector(|| "about-picker-search".into())
                             .h(zpx(24.0))
+                            .flex_none()
+                            .px_2()
+                            .flex()
                             .items_center()
-                            .gap(zpx(8.0))
-                            .cursor_pointer()
-                            .when(ix == sel, |d| d.bg(skin.selection))
-                            .hover(move |d| d.bg(hover))
-                            .child(
-                                div().w(zpx(10.0)).h(zpx(10.0)).rounded(zpx(5.0)).bg(
-                                    gpui_kit::rgb(
-                                        u32::from_str_radix(w.body.trim_start_matches('#'), 16)
-                                            .unwrap_or(0),
-                                    ),
-                                ),
-                            )
-                            .child(colors::name(&w.slug))
-                            .on_click(cx.listener(move |this, _, _, cx| this.choose(ix, cx)))
-                    }));
+                            .text_color(color)
+                            .child(SharedString::from(text)),
+                    )
+                })
+                .children(shown.iter().map(|&ix| (ix, &ways[ix])).map(|(ix, w)| {
+                    h_flex()
+                        .id(("about-way", ix))
+                        .debug_selector(move || format!("about-way-{ix}"))
+                        .px_2()
+                        .h(zpx(24.0))
+                        .items_center()
+                        .gap(zpx(8.0))
+                        .cursor_pointer()
+                        .when(ix == sel, |d| d.bg(skin.selection))
+                        .hover(move |d| d.bg(hover))
+                        // The colorway in force carries the terminal UI's check mark (no swatch:
+                        // its list is names only).
+                        .child(div().w(zpx(12.0)).flex_none().when(ix == current, |d| {
+                            d.debug_selector(|| "about-way-check".into())
+                                .child("\u{2713}")
+                        }))
+                        .child(colors::name(&w.slug))
+                        .on_click(cx.listener(move |this, _, _, cx| this.choose(ix, cx)))
+                }));
             // Under the logo, painted after the rest of the window (the facts beside the logo
             // are drawn later in the tree and showed through a list painted in tree order).
             div().absolute().left(zpx(0.0)).top(zpx(LOGO)).child(
@@ -976,9 +981,16 @@ fn open_on(mode: Mode, window: &mut Window, cx: &mut App) -> Entity<AboutView> {
             dialog
                 .close_button(true)
                 .overlay_closable(true)
+                // Centred, as the terminal UI's About (`dialog_kit::centered`).
+                .centered()
                 .w(zpx(820.0))
                 .p_0()
-                .movable("about", view.clone(), window, cx)
+                .framed(
+                    crate::movable::Frame::movable("about").centered(),
+                    view.clone(),
+                    window,
+                    cx,
+                )
         }
     });
     let focus = view.read(cx).focus.clone();

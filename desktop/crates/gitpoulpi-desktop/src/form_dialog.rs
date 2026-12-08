@@ -2895,7 +2895,8 @@ pub fn open_sized(
         cx,
         spec,
         width,
-        crate::movable::Frame::movable("form"),
+        // Centred in the window, as the terminal UI draws its forms (`dialog_kit::centered`).
+        crate::movable::Frame::movable("form").centered(),
         validate,
         on_submit,
     )

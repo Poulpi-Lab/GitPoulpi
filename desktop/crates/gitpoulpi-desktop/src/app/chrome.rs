@@ -45,8 +45,9 @@ pub fn version_label() -> String {
     }
 }
 
-/// The title bar: the logo, the app's name and version, the open tab's repository path with its "Open in"
-/// menu, the global search button and the settings menu. `path` is empty on the Home tab.
+/// How far under the logo's top the About flag hangs: below the title bar, on the tab row.
+const FLAG_TOP: f32 = 26.0;
+
 /// The About key's flag under the logo while the navigation prefix waits, when the key is one plain
 /// character (the terminal UI's rule).
 fn about_flag(cx: &gpui_kit::App) -> Option<gpui_kit::Div> {
@@ -60,16 +61,28 @@ fn about_flag(cx: &gpui_kit::App) -> Option<gpui_kit::Div> {
         return None;
     };
     let skin = cx.global::<Skin>().clone();
+    // Just under the title bar, on the tab row (the terminal UI's row 1 under the logo). Deferred: the bar
+    // clips what it holds, and the flag hangs below it.
     Some(
         div()
             .absolute()
-            .top(zpx(16.0))
+            .top(zpx(FLAG_TOP))
             .left(gpui_kit::px(0.))
-            .child(crate::commands::nav_badges::chip(c, &skin)),
+            .child(
+                gpui_kit::deferred(div().child(crate::commands::nav_badges::chip(c, &skin)))
+                    .with_priority(1),
+            ),
     )
 }
 
-pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
+/// The title bar: the logo, the app's name and version, the open tab's repository path with its "Open in"
+/// menu, the global search button and the settings menu. `path` is empty on the Home tab.
+pub(super) fn title_bar(
+    path: String,
+    window: &gpui_kit::Window,
+    cx: &gpui_kit::App,
+) -> impl IntoElement {
+    let search_label = search_label_fits(&path, window);
     let skin = cx.global::<Skin>();
     // The smooth octopus in the installation's colorway (the one About saves), as the shortcut icons wear it.
     let (slug, logo) =
@@ -198,7 +211,7 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
                         )))
                         .child(
                             title_button("global-search", AssetIcon::Search, hover, text)
-                                .child(msg::tab_bar::SEARCH.get())
+                                .when(search_label, |d| d.child(msg::tab_bar::SEARCH.get()))
                                 // The workspace search (`Ctrl+Alt+F`), as in the terminal UI; the command palette
                                 // is `Ctrl+P`.
                                 .on_click(|_, window, cx| {
@@ -234,6 +247,66 @@ pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
 
 /// A button of the title bar's right end (Global search, the gear): an icon, then the caller's words if any,
 /// with the pointing hand every other button of the window shows.
+/// The width of `text` in the window's text, in pixels.
+fn text_width(window: &gpui_kit::Window, text: &str) -> f32 {
+    let style = window.text_style();
+    let run = gpui_kit::TextRun {
+        len: text.len(),
+        font: style.font(),
+        color: gpui_kit::Hsla::default(),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    window
+        .text_system()
+        .shape_line(
+            text.to_string().into(),
+            style.font_size.to_pixels(window.rem_size()),
+            &[run],
+            None,
+        )
+        .width
+        .as_f32()
+}
+
+/// Whether "Global search" keeps its words: the terminal UI's button gives way first, to the icon alone,
+/// once the title (logo, name, version, the path and "- Open in") leaves no room for its words before the
+/// gear (`render_search_button`).
+fn search_label_fits(path: &str, window: &gpui_kit::Window) -> bool {
+    let gap = zpx(8.0).as_f32();
+    let on_home = path.is_empty();
+    let path = if on_home {
+        gitpoulpi_link::no_repository::NO_REPOSITORY
+    } else {
+        path
+    };
+    let open_in = if on_home {
+        0.0
+    } else {
+        gap + text_width(window, "-")
+            + gap
+            + text_width(window, msg::open_in_bar::BUTTON.get())
+            + zpx(28.0).as_f32()
+    };
+    let title = zpx(10.0 + 18.0).as_f32()
+        + gap
+        + text_width(window, "GitPoulpi")
+        + gap
+        + text_width(window, &version_label())
+        + zpx(8.0).as_f32()
+        + gap
+        + text_width(window, "--")
+        + gap
+        + text_width(window, path)
+        + open_in;
+    // The gear, then the button with its words, and the bar's padding.
+    let right = zpx(6.0 + 4.0 + 30.0 + 4.0 + 6.0).as_f32()
+        + zpx(16.0 + 14.0 + 6.0).as_f32()
+        + text_width(window, msg::tab_bar::SEARCH.get());
+    title + right <= window.viewport_size().width.as_f32()
+}
+
 fn title_button(
     id: &'static str,
     icon: AssetIcon,

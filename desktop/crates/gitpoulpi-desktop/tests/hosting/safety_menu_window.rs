@@ -111,3 +111,26 @@ fn a_right_click_on_a_history_row_selects_it_and_opens_its_menu(cx: &mut TestApp
     // Not the newest row: no "Restore the ... position" offer, as in the terminal UI.
     assert!(!labels.contains(&m::MENU_OFFER.get().to_string()));
 }
+
+/// The panel's tabs are a row of filled buttons (the terminal UI's `button_row`: the lit tab on the accent,
+/// the others grey), not plain words; a click on one switches the view.
+#[gpui_kit::test]
+fn the_tabs_are_filled_buttons_and_a_click_switches(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    let view = open_safety(cx, window, "palette.reflog_head", Tab::Reflog);
+    let mut v = VisualTestContext::from_window(window, cx);
+    for id in [
+        "safety-tab-history-filled",
+        "safety-tab-reflog-filled",
+        "safety-tab-lost-filled",
+    ] {
+        assert!(v.debug_bounds(id).is_some(), "{id}: a filled button");
+    }
+    let at = v.debug_bounds("safety-tab-lost-filled").unwrap().center();
+    v.simulate_mouse_move(at, None, Default::default());
+    v.simulate_mouse_down(at, gpui_kit::MouseButton::Left, Default::default());
+    v.simulate_mouse_up(at, gpui_kit::MouseButton::Left, Default::default());
+    v.run_until_parked();
+    assert_eq!(view.read_with(cx, |v, _| v.tab), Tab::Lost);
+}

@@ -469,16 +469,15 @@ impl ItemView {
                     .into_any_element()
             } else {
                 crate::util::select_text::conversation(div())
-                    .child(
-                        TextView::markdown(
-                            "item-description",
-                            crate::util::md_alerts::labelled(&h.body.text).into_owned(),
-                        )
-                        .selectable(true),
-                    )
+                    .children(self.markdown_with_diagrams(
+                        "item-description",
+                        9_999_999,
+                        &h.body.text,
+                        skin,
+                        cx,
+                    ))
                     .into_any_element()
             })
-            .children(self.diagram_buttons(9_999_999, &h.body.text, skin, cx))
             .into_any_element()
     }
 

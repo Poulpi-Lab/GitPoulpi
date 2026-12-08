@@ -774,7 +774,7 @@ impl RightPanel {
                     .on_click(|_, _, cx| cx.open_url(gitpoulpi_core::domain::LFS_INSTALL_URL))
             }))
             .child(boxes)
-            .child(self.composer_view(skin, cx))
+            .child(self.composer_view(window, skin, cx))
     }
 }
 

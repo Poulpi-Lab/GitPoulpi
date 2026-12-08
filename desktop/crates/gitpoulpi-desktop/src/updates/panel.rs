@@ -223,9 +223,16 @@ pub fn open(window: &mut Window, cx: &mut App) {
             dialog
                 .close_button(true)
                 .overlay_closable(true)
+                // Centred, as the terminal UI's panel (`dialog_kit::centered`).
+                .centered()
                 .w(zpx(640.0))
                 .p_0()
-                .movable("updates", view.clone(), window, cx)
+                .framed(
+                    crate::movable::Frame::movable("updates").centered(),
+                    view.clone(),
+                    window,
+                    cx,
+                )
         }
     });
     let focus = view.read(cx).focus.clone();

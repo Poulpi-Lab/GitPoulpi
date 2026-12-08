@@ -314,6 +314,14 @@ pub fn open_pull_form(
     });
     // The terminal UI's form says why it cannot be created yet and greys Create meanwhile.
     form.update(cx, |f, cx| f.set_live_check(cx));
+    // The keyboard starts on the Title, as the terminal UI's: the lists stay closed until asked for (the
+    // form's own first focus, on the From repository list, comes before this one).
+    {
+        let (form, title) = (form.clone(), layout.title);
+        window.defer(cx, move |window, cx| {
+            form.update(cx, |f, cx| f.focus_field(title, window, cx))
+        });
+    }
     let provider = gitpoulpi_link::hosting_rows::provider_name(seed.integration.kind).to_string();
     form.update(cx, |f, cx| {
         f.set_submit_lit(cx);

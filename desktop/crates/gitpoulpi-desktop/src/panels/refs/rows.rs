@@ -439,8 +439,16 @@ impl RefsPanel {
                 move |ev, window, cx| {
                     cx.stop_propagation();
                     let at = ev.position;
+                    // The terminal UI takes the keyboard to the pane only for a folder's menu (a remote's
+                    // own row included); a ref, stash, submodule or worktree row leaves it where it was.
+                    let folder = matches!(
+                        section.rows.get(ix).map(|r| &r.kind),
+                        Some(RowKind::Folder { .. })
+                    );
                     let _ = me.update(cx, |this, cx| {
-                        window.focus(&this.focus, cx);
+                        if folder {
+                            window.focus(&this.focus, cx);
+                        }
                         this.row_menu(section.kind, ix, at, cx)
                     });
                 }

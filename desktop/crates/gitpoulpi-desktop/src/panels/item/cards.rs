@@ -190,15 +190,14 @@ impl ItemView {
             .child(
                 crate::util::select_text::conversation(div())
                     .debug_selector(move || format!("item-body-text-{ix}-{sub}"))
-                    .child(
-                        TextView::markdown(
-                            SharedString::from(format!("item-body-{ix}-{sub}")),
-                            crate::util::md_alerts::labelled(&c.body.text).into_owned(),
-                        )
-                        .selectable(true),
-                    ),
+                    .children(self.markdown_with_diagrams(
+                        &format!("item-body-{ix}-{sub}"),
+                        ix * 100 + sub,
+                        &c.body.text,
+                        skin,
+                        cx,
+                    )),
             )
-            .children(self.diagram_buttons(ix * 100 + sub, &c.body.text, skin, cx))
             .into_any_element()
     }
 
@@ -268,39 +267,58 @@ impl ItemView {
         out
     }
 
-    /// "Open diagram" under a text's Mermaid blocks, one per block, whether or not the entry is selected
-    /// (the terminal's `md_render` puts the button under each block).
-    pub(super) fn diagram_buttons(
+    /// A text's Markdown with "Open diagram" right under each of its Mermaid blocks, whether or not the
+    /// entry is selected (the terminal's `md_render` puts the button on the line after the block): the text
+    /// is cut after each block, so the paragraphs that follow come under the button.
+    pub(super) fn markdown_with_diagrams(
         &self,
+        id: &str,
         key: usize,
         text: &str,
         skin: &Skin,
         cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
-        let diagrams: Vec<String> = super::extras::links_of(text)
-            .into_iter()
-            .filter_map(|l| l.diagram)
-            .collect();
-        if diagrams.is_empty() {
-            return None;
+    ) -> Vec<AnyElement> {
+        let mut out = Vec::new();
+        for (n, (part, diagram)) in split_at_diagrams(text).into_iter().enumerate() {
+            if !part.trim().is_empty() {
+                out.push(
+                    TextView::markdown(
+                        SharedString::from(if n == 0 {
+                            id.to_string()
+                        } else {
+                            format!("{id}-{n}")
+                        }),
+                        crate::util::md_alerts::labelled(&part).into_owned(),
+                    )
+                    .selectable(true)
+                    .into_any_element(),
+                );
+            }
+            if let Some(source) = diagram {
+                out.push(
+                    div()
+                        .flex()
+                        .pb(zpx(6.0))
+                        .child(
+                            button(
+                                ("item-diagram", key * 10 + n),
+                                msg::item_view::OPEN_DIAGRAM.get().to_string(),
+                                skin,
+                            )
+                            .debug_selector(move || format!("item-diagram-{key}-{n}"))
+                            .bg(skin.accent)
+                            .text_color(skin.on_accent)
+                            .on_click(cx.listener(
+                                move |_, _, window, cx| {
+                                    super::extras::show_diagram(source.clone(), window, cx)
+                                },
+                            )),
+                        )
+                        .into_any_element(),
+                );
+            }
         }
-        let mut row = h_flex().gap(zpx(6.0));
-        for (n, source) in diagrams.into_iter().enumerate() {
-            row = row.child(
-                button(
-                    ("item-diagram", key * 10 + n),
-                    msg::item_view::OPEN_DIAGRAM.get().to_string(),
-                    skin,
-                )
-                .debug_selector(move || format!("item-diagram-{key}-{n}"))
-                .bg(skin.accent)
-                .text_color(skin.on_accent)
-                .on_click(cx.listener(move |_, _, window, cx| {
-                    super::extras::show_diagram(source.clone(), window, cx)
-                })),
-            );
-        }
-        Some(row.into_any_element())
+        out
     }
 
     pub(super) fn entry(
@@ -472,5 +490,50 @@ impl ItemView {
                 d.child(new_tag(format!("item-event-{ix}-new"), skin))
             })
             .into_any_element()
+    }
+}
+
+/// The text cut after each Mermaid block (the same fences `extras::links_of` finds): each part with the
+/// block's source when it ends on one.
+pub(super) fn split_at_diagrams(text: &str) -> Vec<(String, Option<String>)> {
+    let mut out = Vec::new();
+    let mut part = String::new();
+    let mut fence: Option<Vec<&str>> = None;
+    for line in text.split_inclusive('\n') {
+        part.push_str(line);
+        let trimmed = line.trim_start();
+        if let Some(lines) = fence.as_mut() {
+            if trimmed.starts_with("```") {
+                let source = lines.join("").trim_end_matches('\n').to_string();
+                out.push((std::mem::take(&mut part), Some(source)));
+                fence = None;
+            } else {
+                lines.push(line);
+            }
+        } else if trimmed.starts_with("```mermaid") {
+            fence = Some(Vec::new());
+        }
+    }
+    if !part.is_empty() || out.is_empty() {
+        out.push((part, None));
+    }
+    out
+}
+
+#[cfg(test)]
+mod split_tests {
+    use super::split_at_diagrams;
+
+    #[test]
+    fn the_text_is_cut_right_after_each_diagram() {
+        let parts = split_at_diagrams("Intro\n```mermaid\ngraph TD\nA-->B\n```\nAfter.\n");
+        assert_eq!(parts.len(), 2);
+        assert_eq!(parts[0].0, "Intro\n```mermaid\ngraph TD\nA-->B\n```\n");
+        assert_eq!(parts[0].1.as_deref(), Some("graph TD\nA-->B"));
+        assert_eq!(parts[1], ("After.\n".to_string(), None));
+        assert_eq!(
+            split_at_diagrams("plain"),
+            vec![("plain".to_string(), None)]
+        );
     }
 }

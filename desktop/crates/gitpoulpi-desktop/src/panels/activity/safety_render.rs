@@ -34,7 +34,7 @@ use super::safety_model::{
     age, day_heading, history_detail, person, row_state, tag, Act, Line, RowState, Tab,
 };
 use super::safety_panes::{Divider, Pane};
-use super::widgets::{chip, tab_chip};
+use super::widgets::{button_tab, chip};
 use crate::theme::Skin;
 
 pub(super) const ROW_H: f32 = 24.0;
@@ -547,7 +547,7 @@ impl Render for SafetyView {
         let tabs = h_flex()
             .gap_1()
             .child(
-                tab_chip(
+                button_tab(
                     "safety-tab-history",
                     m::TAB_HISTORY.get(),
                     self.tab == Tab::History,
@@ -557,7 +557,7 @@ impl Render for SafetyView {
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::History, cx))),
             )
             .child(
-                tab_chip(
+                button_tab(
                     "safety-tab-reflog",
                     m::tab_reflog(self.reflog.refname.trim_start_matches("refs/heads/")),
                     self.tab == Tab::Reflog,
@@ -567,7 +567,7 @@ impl Render for SafetyView {
                 .on_click(cx.listener(|this, _, _, cx| this.set_tab(Tab::Reflog, cx))),
             )
             .child(
-                tab_chip(
+                button_tab(
                     "safety-tab-lost",
                     m::TAB_LOST.get(),
                     self.tab == Tab::Lost,

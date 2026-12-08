@@ -1053,7 +1053,26 @@ fn the_form_edits_the_ai_instructions_in_a_popup_only_while_ai_is_on_and_saves_t
         f.update(cx, |f, cx| f.set_name("Acme", win, cx))
     })
     .unwrap();
-    // The form has the row (the field's name, "Edit...", "none") and no text area of its own.
+    // The form has the row (the field's name, "Edit...", "none") and no text area of its own, right under
+    // Profile and over the repositories, in the terminal UI's order; its Edit... button is in the fields'
+    // column.
+    let (profile, ai_row, add) = (
+        bounds_of(cx, &w, "ws-row-profile"),
+        bounds_of(cx, &w, "ws-row-ai"),
+        bounds_of(cx, &w, "ws-add-folder"),
+    );
+    assert!(
+        profile.bottom() <= ai_row.top() && ai_row.bottom() <= add.top(),
+        "{profile:?} {ai_row:?} {add:?}"
+    );
+    let (color, edit) = (
+        bounds_of(cx, &w, "ws-color-field"),
+        bounds_of(cx, &w, "ws-ai-edit"),
+    );
+    assert!(
+        (edit.left() - color.left()).abs() < gpui_kit::px(2.0),
+        "{edit:?} {color:?}"
+    );
     assert_eq!(f.read_with(cx, |f, _| f.ai_sets()), 0);
     click_selector(cx, &w, "ws-ai-edit");
 
@@ -1419,4 +1438,26 @@ fn the_search_rows_carry_their_glyph_and_the_matched_letters(cx: &mut TestAppCon
         .map(|r| local.1.label[r].to_string())
         .collect();
     assert_eq!(lit, "main", "{:?} {:?}", local.1.label, local.1.positions);
+}
+
+/// `Alt+W` with no workspace yet (no chip on the tab bar) only says so, as the terminal UI's: no switch list
+/// with nothing to switch to. Once one exists the key opens the chip's list.
+#[gpui_kit::test]
+fn alt_w_with_no_workspace_only_says_to_create_one(cx: &mut TestAppContext) {
+    let a = repo_with_origin();
+    let (w, _o) = window_with(cx, &[a.root()]);
+    w.activate(cx, Which::Repo(0));
+    press(cx, w.window, "alt-w");
+    assert!(
+        w.shell.read_with(cx, |s, _| s.ws_combo().is_none()),
+        "no switch list"
+    );
+    assert_eq!(notice(cx), m::WHY_NONE_YET.get());
+    write_workspaces(&config(&w), &[("Acme", &[a.root()])]);
+    w.with(cx, |s, _, cx| s.refresh_ws_chip(cx));
+    press(cx, w.window, "alt-w");
+    assert!(
+        w.shell.read_with(cx, |s, _| s.ws_combo().is_some()),
+        "the chip's list"
+    );
 }

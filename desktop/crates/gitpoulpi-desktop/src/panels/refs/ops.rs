@@ -216,6 +216,17 @@ impl RefsPanel {
             .map(|b| Point::new(b.origin.x + Pixels::from(24.0), b.origin.y + b.size.height))
     }
 
+    /// Just inside the pane's top left corner, under its title (the terminal UI's `refs_area.x + 2`,
+    /// `refs_area.y + 1`): where the palette's show/hide checklist hangs, as a right click there would.
+    pub fn pane_top_origin(&self) -> Option<Point<Pixels>> {
+        self.pane_bounds.borrow().map(|b| {
+            Point::new(
+                b.origin.x + crate::zoom::zpx(8.0),
+                b.origin.y + crate::zoom::zpx(34.0),
+            )
+        })
+    }
+
     /// Selects the row of `target`, wherever its section is, and scrolls it into view.
     pub fn select_target(&mut self, target: &RefTarget, cx: &mut Context<Self>) -> bool {
         let found = self.sections.iter().find_map(|s| {

@@ -138,6 +138,8 @@ struct Live {
     /// Where the surface was drawn.
     rect: Geo,
     min: Option<(f32, f32)>,
+    /// The toolkit centres it in the window.
+    centered: bool,
 }
 
 struct Drag {
@@ -377,6 +379,15 @@ pub fn reset_top(window: &mut Window, cx: &mut App) -> bool {
 /// The id of the dialog on top.
 pub fn top_id(cx: &mut App) -> Option<&'static str> {
     store(cx).live.last().map(|l| l.id)
+}
+
+/// Where the dialog on top was drawn (`x, y, w, h`, window pixels) and whether the toolkit centres it in
+/// the window (the terminal UI's `dialog_kit::centered`).
+pub fn top_place(cx: &mut App) -> Option<((f32, f32, f32, f32), bool)> {
+    store(cx)
+        .live
+        .last()
+        .map(|l| ((l.rect.x, l.rect.y, l.rect.w, l.rect.h), l.centered))
 }
 
 /// Whether a framed dialog is open.
@@ -641,6 +652,7 @@ fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>) {
         id: frame.id,
         rect,
         min: frame.min.map(|_| frame.min_px()),
+        centered: frame.centered,
     };
     // The `Ctrl+N` badges: the controls the content records from here on are this dialog's.
     let surface = Bounds::new(

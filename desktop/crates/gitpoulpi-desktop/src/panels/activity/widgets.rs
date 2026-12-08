@@ -53,6 +53,48 @@ pub fn chip(
         })
 }
 
+/// The fill and the text of a [`button_tab`]: the terminal UI's `ButtonState::Primary` for the lit tab (the
+/// accent), `ButtonState::Normal` for the others (a filled grey button).
+pub fn button_tab_colors(active: bool, skin: &Skin) -> (gpui_kit::Hsla, gpui_kit::Hsla) {
+    if active {
+        (skin.accent, skin.on_accent)
+    } else {
+        (skin.button, skin.on_button)
+    }
+}
+
+/// A tab drawn as a row of buttons, the terminal UI's Undo history panel tabs (`dialog_kit::button_row`):
+/// every tab a filled button, the lit one on the accent and bold.
+pub fn button_tab(
+    id: &'static str,
+    label: impl Into<SharedString>,
+    active: bool,
+    skin: &Skin,
+) -> Stateful<gpui_kit::Div> {
+    let (fill, text) = button_tab_colors(active, skin);
+    // Says the tab is drawn as a filled button (the window tests read it; colours are not readable there).
+    let filled = format!("{id}-filled");
+    let hover = if active {
+        skin.button_hover(true)
+    } else {
+        skin.button_hover
+    };
+    h_flex()
+        .id(id)
+        .h(zpx(24.0))
+        .px_2()
+        .items_center()
+        .rounded(zpx(3.0))
+        .text_sm()
+        .cursor_pointer()
+        .bg(fill)
+        .text_color(text)
+        .when(active, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
+        .hover(move |d| d.bg(hover))
+        .debug_selector(move || filled.clone())
+        .child(label.into())
+}
+
 /// A tab of a panel: the active one is highlighted.
 pub fn tab_chip(
     id: impl Into<ElementId>,

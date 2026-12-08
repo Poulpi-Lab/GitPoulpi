@@ -2280,7 +2280,21 @@ impl Render for FormView {
                         .bg(skin.side_bg)
                         .rounded(zpx(3.0))
                         .border_1()
-                        .border_color(skin.accent);
+                        .border_color(skin.accent)
+                        // A press away from the list closes it, as a popup does.
+                        .on_mouse_down_out({
+                            let me = me.clone();
+                            move |_, _, cx| {
+                                let _ = me.update(cx, |this, cx| {
+                                    if let Some(Some(c)) = this.combos.get_mut(ix) {
+                                        if c.open {
+                                            c.open = false;
+                                            cx.notify();
+                                        }
+                                    }
+                                });
+                            }
+                        });
                     for (pos, label) in rows.iter().enumerate() {
                         let option = listed[pos];
                         let marked = state.is_some_and(|c| c.options[option].marked);

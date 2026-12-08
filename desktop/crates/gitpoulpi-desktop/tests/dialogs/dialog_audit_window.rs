@@ -98,6 +98,8 @@ fn the_push_and_pull_boxes_apply_as_one_undoable_entry_and_unset_drops_the_upstr
     run(cx, window, "palette.set_upstream");
     wait_table(cx, window);
     // Click the Push box of the origin row, then Apply (Enter in the box would pick: the list is open).
+    // A press on the field puts the open list away, the table is under it.
+    click(cx, window, "form-field-0");
     click(cx, window, "remotes-push-0");
     click(cx, window, "form-submit");
     wait_until(cx, "the push target", |_| {
@@ -140,6 +142,7 @@ fn rename_on_remote_asks_for_the_name_on_the_selected_row(cx: &mut TestAppContex
     select(cx, &ws, local("topic"));
     run(cx, window, "palette.set_upstream");
     wait_table(cx, window);
+    click(cx, window, "form-field-0");
     click(cx, window, "remotes-row-0");
     click(cx, window, "form-button-0");
     let nested = form(cx);

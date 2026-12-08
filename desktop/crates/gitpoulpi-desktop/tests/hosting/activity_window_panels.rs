@@ -595,7 +595,6 @@ fn pull_first_then_push_integrates_their_commit_and_sends_ours(cx: &mut TestAppC
 /// refusal in the terminal UI's words, `<remote> rejected the push of <branch>: ...`.
 #[gpui_kit::test]
 fn a_push_a_server_hook_refused_asks_nothing_and_says_the_refusal(cx: &mut TestAppContext) {
-    use std::os::unix::fs::PermissionsExt as _;
     let repo = repo();
     let url = repo
         .git(&["remote", "get-url", "origin"])
@@ -603,7 +602,12 @@ fn a_push_a_server_hook_refused_asks_nothing_and_says_the_refusal(cx: &mut TestA
         .to_string();
     let hook = std::path::Path::new(&url).join("hooks").join("pre-receive");
     std::fs::write(&hook, "#!/bin/sh\necho 'no pushes today' >&2\nexit 1\n").unwrap();
-    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    // Git for Windows runs a hook through its own sh whatever the mode bits; elsewhere it must be executable.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
     local_commit(&repo, "mine.txt", "my commit");
     let before = origin_main(&repo);
     let (window, ws) = open(cx, &repo);

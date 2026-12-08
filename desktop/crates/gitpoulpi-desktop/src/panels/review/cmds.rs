@@ -134,7 +134,7 @@ impl ReviewView {
             C::BackToComment => self.back_to_comment(cx),
             C::SubmitChange => self.ask_change(extra::Change::Submit, window, cx),
             C::AbandonChange => self.ask_change(extra::Change::Abandon, window, cx),
-            C::ChooseEncoding => self.choose_encoding(cx),
+            C::ChooseEncoding => self.choose_encoding(window, cx),
             C::AddComment => self.start_comment(window, cx),
             C::ConversationComment => self.start_conversation(window, cx),
             C::Reply => self.start_reply(window, cx),

@@ -115,6 +115,13 @@ pub enum DiffPaneEvent {
         at: String,
         path: String,
     },
+    /// A chosen encoding needs both sides of `path` (its new side at `at`) read in `charset`, and the owner
+    /// reads the files: it answers through [`DiffPane::give_recoded`].
+    WantRecoded {
+        at: String,
+        path: String,
+        charset: gitpoulpi_core::textconv::Charset,
+    },
 }
 
 /// Height of one text row.
@@ -174,6 +181,10 @@ fn locate(at: &[(usize, usize)], ix: usize) -> Item {
 
 /// A whole file as its owner read it, or why it could not be read.
 type OwnerText = Result<Arc<Vec<String>>, String>;
+/// `(at, path, encoding)` of a file the owner reads again in another encoding.
+type RecodeKey = (String, String, gitpoulpi_core::textconv::Charset);
+/// A file read again in another encoding by its owner: its diff and new side, or why it could not be.
+type OwnerRecoded = Result<(FileDiff, Arc<Vec<String>>), String>;
 
 pub struct DiffPane {
     files: Arc<Vec<FileDiff>>,
@@ -222,11 +233,19 @@ pub struct DiffPane {
     full_key: Option<gitpoulpi_link::FileInsightRequest>,
     full_lines: Option<Arc<Vec<String>>>,
     full_diff: Option<FileDiff>,
+    /// Why the link could not read `full_key`'s text (the hunks stay, under a notice).
+    full_failed: Option<String>,
+    /// The notice over the rows: the whole file on its way, or why it cannot be read (the terminal UI's
+    /// `with_notice_on_top`). Set each time the rows are built.
+    top_note: Option<String>,
     /// The whole-file layout's new sides when the owner reads them (`source.rs`): where they are read,
     /// what came (or why it did not), what was asked.
     owner_at: Option<String>,
     owner_held: std::collections::HashMap<(String, String), OwnerText>,
     owner_asked: std::collections::HashSet<(String, String)>,
+    /// The files the owner read again in a chosen encoding: what came (or why not), what was asked.
+    owner_recoded: std::collections::HashMap<RecodeKey, OwnerRecoded>,
+    owner_recode_asked: std::collections::HashSet<RecodeKey>,
     /// Where the minimap was painted, and whether the button is down on it (`minimap.rs`).
     minimap_at: minimap::Placed,
     minimap_cache: Rc<minimap::Cache>,
@@ -295,9 +314,13 @@ impl DiffPane {
             full_key: None,
             full_lines: None,
             full_diff: None,
+            full_failed: None,
+            top_note: None,
             owner_at: None,
             owner_held: Default::default(),
             owner_asked: Default::default(),
+            owner_recoded: Default::default(),
+            owner_recode_asked: Default::default(),
             minimap_at: Rc::default(),
             minimap_cache: Rc::default(),
             outer_bounds: Rc::default(),
@@ -507,7 +530,9 @@ impl DiffPane {
                 .syntax_highlighting,
             ..self.opts
         };
+        self.top_note = None;
         let (file, full) = self.resolve_source(orig, cx);
+        let note = self.top_note.clone();
         // The cursor and the selection are row numbers of that layout: a new layout starts them over.
         self.anchor = None;
         self.text_sel = None;
@@ -515,7 +540,11 @@ impl DiffPane {
         self._task = Some(cx.spawn(async move |this, cx| {
             let built = cx
                 .background_spawn(async move {
-                    rows::build_with(&file, opts, full.as_deref().map(Vec::as_slice))
+                    let built = rows::build_with(&file, opts, full.as_deref().map(Vec::as_slice));
+                    match note {
+                        Some(note) => rows::with_notice_on_top(built, note),
+                        None => built,
+                    }
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {

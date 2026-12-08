@@ -57,6 +57,35 @@ fn message(cx: &mut TestAppContext, b: &Entity<BoardView>) -> String {
 
 // -- opening and closing ------------------------------------------------------------------------------------------
 
+/// The ISSUES header's Board button opens the board over the whole window, as the terminal UI's full-window
+/// `RepoDialog::Board`: no tab bar, no Refs or Changes pane, no toolbar; Esc gives the window back.
+/// Falsified: with the board left out of `Workspace::full_window`, the panes and the toolbar stay (red).
+#[gpui_kit::test]
+fn the_board_button_opens_the_board_over_the_whole_window(cx: &mut TestAppContext) {
+    let g =
+        |cx: &mut TestAppContext, window, sel: &str| crate::gesture_common::drawn(cx, window, sel);
+    let repo = repo();
+    let host = host();
+    let (window, ws) = open(cx, &repo, &host, true);
+    crate::gesture_common::settle(cx, window);
+    let at = crate::gesture_common::centre(cx, window, "hosting-board");
+    crate::gesture_common::click_at(cx, window, at, Default::default());
+    let b = board(cx, &ws);
+    wait_until(cx, "the cards", |cx| {
+        b.read_with(cx, |b, _| b.model().loaded)
+    });
+    crate::gesture_common::settle(cx, window);
+    for gone in ["pane-refs", "pane-right", "toolbar", "tab-home"] {
+        assert!(!g(cx, window, gone), "{gone} is under the board");
+    }
+    key(cx, window, "escape");
+    crate::gesture_common::settle(cx, window);
+    assert!(!ws.read_with(cx, |ws, _| ws.board_is_open()));
+    for back in ["pane-refs", "toolbar", "tab-home"] {
+        assert!(g(cx, window, back), "{back} is back");
+    }
+}
+
 #[gpui_kit::test]
 fn the_board_lists_the_issues_by_column_and_escape_closes_it(cx: &mut TestAppContext) {
     let repo = repo();

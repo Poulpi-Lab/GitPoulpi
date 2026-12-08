@@ -156,13 +156,24 @@ fn submit_and_abandon_say_why_when_the_server_does_not_allow_them(cx: &mut TestA
     let _ = ws;
 }
 
+/// The palette's encoding row and `Shift+E` open the encoding list on the Files page, as the terminal UI's
+/// review of a cloned repository; Esc closes it with nothing changed.
 #[gpui_kit::test]
-fn the_encoding_row_says_a_review_read_through_the_host_needs_a_clone(cx: &mut TestAppContext) {
+fn the_encoding_row_and_its_key_open_the_encoding_list(cx: &mut TestAppContext) {
     let host = Host::new();
     let repo = repo();
     let (window, ws) = open_review(cx, &host, &repo);
     focus_review(cx, window, &ws);
+    let v = view(cx, &ws);
     run(cx, window, "palette.review_choose_encoding");
-    assert_eq!(notice(cx), msg::NO_CLONE_ENCODING.get());
-    let _ = ws;
+    assert!(v.read_with(cx, |v, cx| v.encoding_labels(cx)).is_some());
+    key(cx, window, "escape");
+    assert!(v.read_with(cx, |v, cx| v.encoding_labels(cx)).is_none());
+    assert!(
+        ws.read_with(cx, |ws, _| ws.review_is_open()),
+        "Esc closed the list only"
+    );
+    key(cx, window, "shift-e");
+    assert!(v.read_with(cx, |v, cx| v.encoding_labels(cx)).is_some());
+    assert_eq!(v.read_with(cx, |v, cx| v.diff().read(cx).encoding()), None);
 }

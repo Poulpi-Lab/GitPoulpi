@@ -5,7 +5,7 @@
 use crate::zoom::zpx;
 use std::ops::Range;
 
-use gitpoulpi_hosting::{ChecksState, IssueState, PullRequestState};
+use gitpoulpi_hosting::{IssueState, PullRequestState};
 use gitpoulpi_i18n::msg;
 use gitpoulpi_link::hosting_rows::{provider_name, HostingList, HostingRow, PrGroup};
 use gpui_kit::assets::IconName as AssetIcon;
@@ -57,15 +57,6 @@ fn issue_glyph(state: IssueState, skin: &Skin) -> (&'static str, Hsla) {
     match state {
         IssueState::Open => ("\u{25CF}", skin.local),
         _ => ("\u{2715}", skin.muted),
-    }
-}
-
-fn checks_note(checks: Option<ChecksState>) -> &'static str {
-    match checks {
-        Some(ChecksState::Passing) => "\u{2713}",
-        Some(ChecksState::Failing) => "\u{2717}",
-        Some(ChecksState::Pending) => "\u{2026}",
-        _ => "",
     }
 }
 
@@ -136,12 +127,10 @@ impl HostingSections {
             HostingRow::Pull(_, i) => {
                 let pr = snap.and_then(|s| s.prs.get(*i));
                 let head = self.ui.head_pr().map(|h| h.number);
+                // No checks mark at the end: that place is the edit pencil's (the terminal UI's row).
                 RowView {
                     head: pr.is_some_and(|p| Some(p.number) == head),
                     glyph: pr.map(|p| pr_glyph(p.state, skin)),
-                    note: pr
-                        .map(|p| checks_note(p.checks).to_string())
-                        .unwrap_or_default(),
                     depth: 1,
                     ..plain(self.item_text(row).unwrap_or_default(), false)
                 }
@@ -226,8 +215,10 @@ impl HostingSections {
         } else {
             5_000_000
         };
+        let group = SharedString::from(format!("hosting-row-g{}", salt + ix));
         let base = h_flex()
             .id(("hosting-row", salt + ix))
+            .group(group.clone())
             .w_full()
             .h(px(crate::zoom::scale(ROW_H)))
             .flex_none()
@@ -303,6 +294,37 @@ impl HostingSections {
                     .text_xs()
                     .text_color(muted)
                     .child(SharedString::from(rv.note.clone())),
+            )
+        })
+        // The pencil at the end of a request row, shown while the row is hovered or selected: its edit page
+        // on the host (the terminal UI's `HostingHit::EditRow`). Always clickable, as the terminal's.
+        .when(matches!(rv.row, HostingRow::Pull(..)), |d| {
+            let (me, row) = (me.clone(), row.clone());
+            let (accent, button_hover, on_button) =
+                (skin.accent, skin.button_hover, skin.on_button);
+            d.child(
+                div()
+                    .id(("hosting-edit", salt + ix))
+                    .debug_selector(move || format!("hosting-edit-{ix}"))
+                    .flex_none()
+                    .px(zpx(3.0))
+                    .rounded(zpx(3.0))
+                    .text_sm()
+                    .text_color(accent)
+                    .when(!selected, |d| {
+                        d.opacity(0.0)
+                            .group_hover(group.clone(), |s| s.opacity(1.0))
+                    })
+                    .hover(move |s| s.opacity(1.0).bg(button_hover).text_color(on_button))
+                    .child("\u{270E}")
+                    .on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        let _ = me.update(cx, |this, cx| {
+                            window.focus(&this.focus, cx);
+                            this.select(list, row.clone(), cx);
+                            this.edit_here(cx);
+                        });
+                    }),
             )
         })
         .on_mouse_down(MouseButton::Right, {
@@ -472,6 +494,11 @@ impl HostingSections {
             HostingList::Pulls => Some("refs.new_pull_request"),
             HostingList::Issues => Some("palette.hosting_create_issue"),
         };
+        let board = list == HostingList::Issues
+            && self
+                .ui
+                .issues_source()
+                .is_some_and(|s| !s.project.is_empty());
         let header = h_flex()
             .id(("hosting-head", list as usize))
             .flex_none()
@@ -509,6 +536,31 @@ impl HostingSections {
                     .child(SharedString::from(title)),
             )
             .child(div().flex_1())
+            // The Board button, left of the ISSUES `+`, once a provider and a project are chosen (the terminal
+            // UI's `HostingHit::Board`).
+            .when(board, |d| {
+                let hover = skin.hover;
+                d.child(
+                    div()
+                        .id("hosting-board")
+                        .debug_selector(|| "hosting-board".into())
+                        .flex_none()
+                        .px(zpx(4.0))
+                        .rounded(zpx(3.0))
+                        .cursor_pointer()
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .hover(move |s| s.bg(hover))
+                        .tooltip(crate::util::tip::text(
+                            msg::board::BUTTON_TIP.get().to_string(),
+                        ))
+                        .child(SharedString::from(msg::board::BUTTON.get()))
+                        .on_click(move |_, window, cx| {
+                            cx.stop_propagation();
+                            crate::commands::run_id("palette.hosting_open_board", window, cx);
+                        }),
+                )
+            })
             .when_some(plus, |d, command| {
                 let hover = skin.hover;
                 d.child(

@@ -1473,8 +1473,9 @@ impl Render for RewriteView {
                             .child(self.preview_pane(preview_focused, &skin, cx)),
                     )
             })
-            // The purge screen takes the whole workbench, its bottom rows too (the terminal UI's).
-            .when(!self.purge_open(), |d| {
+            // The purge screen and the how-to take the whole workbench, its bottom rows too (the terminal
+            // UI paints both over the whole view).
+            .when(!overlay_open, |d| {
                 d.child(self.notice_row(&skin, cx))
                     .child(self.actions_row(&skin, cx))
             })

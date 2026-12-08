@@ -52,6 +52,8 @@ pub struct Host {
     pub meta: Arc<Mutex<gitpoulpi_hosting::ItemMeta>>,
     /// A Gerrit change: three patch sets, the newest shown unless one is asked for.
     pub gerrit: bool,
+    /// The request's code cannot be read: its diff is refused (the host's half still answers).
+    pub no_code: bool,
 }
 
 pub fn thread(id: &str, path: &str, line: u32, text: &str) -> ReviewThread {
@@ -96,6 +98,7 @@ impl Host {
                 resolve: true,
             },
             gerrit: false,
+            no_code: false,
             seen: Arc::default(),
             refuse: Arc::default(),
             meta: Arc::new(Mutex::new(gitpoulpi_hosting::ItemMeta {
@@ -441,6 +444,9 @@ impl HostingClient for Client {
         base: Option<u32>,
     ) -> gitpoulpi_hosting::Result<Vec<ApiFileDiff>> {
         self.note(format!("diff ps={patch_set:?} base={base:?}"));
+        if self.host.no_code {
+            return Err(HostingError::Unsupported("diff".into()));
+        }
         let file = |path: &str, patch: &str, adds, dels| ApiFileDiff {
             diff: parse_hunks(path, FileStatus::Modified, patch),
             previous_path: None,

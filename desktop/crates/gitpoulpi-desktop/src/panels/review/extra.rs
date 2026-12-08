@@ -196,6 +196,63 @@ impl ReviewView {
         }
     }
 
+    /// A pane asked for `path` read in `charset`, its new side at `at`: both sides through the host. The old
+    /// side is the request's base on the Files page (and for a comparison), the commit's first parent on the
+    /// Commits page, as the terminal UI's `sides_of`.
+    pub(super) fn read_recoded(
+        &mut self,
+        commits: bool,
+        at: String,
+        path: String,
+        charset: gitpoulpi_core::textconv::Charset,
+    ) {
+        let base = self.loaded.as_ref().map(|l| l.host.detail.base_sha.clone());
+        let parent = commits
+            .then(|| {
+                self.commits
+                    .list
+                    .as_ref()?
+                    .iter()
+                    .find(|c| c.sha == at)
+                    .map(|c| c.parents.first().cloned())
+            })
+            .flatten();
+        let old = match parent {
+            Some(parent) => parent,
+            None => base,
+        };
+        let rx = worker::recoded(
+            self.factory.clone(),
+            self.target.clone(),
+            old,
+            at,
+            path,
+            charset,
+        );
+        self.recodes.push((commits, rx));
+    }
+
+    /// Hands each file read in another encoding to the pane that asked for it.
+    pub(super) fn drain_recodes(&mut self, cx: &mut Context<Self>) {
+        let mut came = Vec::new();
+        self.recodes.retain(|(commits, rx)| match rx.try_recv() {
+            Ok(read) => {
+                came.push((*commits, read));
+                false
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => true,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => false,
+        });
+        for (commits, (at, path, charset, read)) in came {
+            let pane = if commits {
+                self.commit_diff.clone()
+            } else {
+                self.diff.clone()
+            };
+            pane.update(cx, |d, cx| d.give_recoded(&at, &path, charset, read, cx));
+        }
+    }
+
     /// Takes what the Commits page's workers answered.
     pub(super) fn drain_commits(&mut self, cx: &mut Context<Self>) {
         if let Some(result) = self.commits.rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
@@ -340,10 +397,17 @@ impl ReviewView {
         } else if self.commits.shown.is_none() {
             note(msg::FETCHING.get().to_string(), skin.muted).into_any_element()
         } else {
+            let at = self.code_at.clone();
             div()
                 .flex_1()
                 .min_h_0()
+                .relative()
                 .child(self.commit_diff.clone())
+                .child(
+                    gpui_kit::canvas(move |b, _, _| at.set(b), |_, _, _, _| {})
+                        .absolute()
+                        .inset_0(),
+                )
                 .into_any_element()
         };
         h_flex()
@@ -418,9 +482,108 @@ impl ReviewView {
 
     // ---- the encoding ----------------------------------------------------------------------------------
 
-    /// `E`: a file of a review read through the host's API cannot be read in another encoding (it needs a
-    /// clone).
-    pub fn choose_encoding(&mut self, cx: &mut Context<Self>) {
-        self.say(msg::NO_CLONE_ENCODING.get(), cx);
+    /// `E` (or the bar's encoding button): the encoding list, hung under the button (or under the `⋯` that
+    /// hides it), for the open file on the Files page or the shown file on the Commits page, as the terminal
+    /// UI's review of a cloned repository (`open_encoding_menu`). Auto-detect leads, then the editor's
+    /// encodings, the one in force marked. The file's two sides are then read from the host in that encoding.
+    pub fn choose_encoding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use gpui_kit::{AppContext as _, Focusable as _};
+        let commits = match self.tab {
+            Tab::Files => false,
+            Tab::Commits if self.commits.shown.is_some() => true,
+            _ => return self.say(msg::WHY_NOT_ON_CODE.get(), cx),
+        };
+        let pane = if commits {
+            self.commit_diff.clone()
+        } else {
+            self.diff.clone()
+        };
+        if pane.read(cx).current_path().is_none() {
+            return self.say(msg::WHY_NOT_ON_CODE.get(), cx);
+        }
+        let current = pane.read(cx).encoding();
+        let mut rows = vec![crate::combo_popup::ComboRow::new(
+            gitpoulpi_i18n::msg::diff_view::ENC_AUTO_DETECT.get(),
+            "",
+            current.is_none(),
+        )];
+        rows.extend(
+            gitpoulpi_core::textconv::ALL.iter().map(|c| {
+                crate::combo_popup::ComboRow::new(c.name(), c.name(), current == Some(*c))
+            }),
+        );
+        let field = [self.bar_enc_at.get(), self.bar_more_at.get()]
+            .into_iter()
+            .find(|b| !commits && b.size.width > gpui_kit::px(0.0))
+            .unwrap_or(self.code_at.get());
+        let back_to = window.focused(cx);
+        let view = cx.new(|cx| crate::combo_popup::ComboPopup::new(rows, field, "rv-encoding", cx));
+        let sub = cx.subscribe_in(
+            &view,
+            window,
+            move |this, _, ev: &crate::combo_popup::ComboEvent, window, cx| {
+                let ev = ev.clone();
+                this.close_encoding(window, cx);
+                let crate::combo_popup::ComboEvent::Picked(value) = ev else {
+                    return;
+                };
+                let pick = if value.is_empty() {
+                    None
+                } else {
+                    match gitpoulpi_core::textconv::Charset::from_name(&value) {
+                        Some(c) => Some(c),
+                        None => return,
+                    }
+                };
+                let pane = if commits {
+                    this.commit_diff.clone()
+                } else {
+                    this.diff.clone()
+                };
+                let said = pane.update(cx, |d, cx| d.set_encoding(pick, cx));
+                this.say(said, cx);
+            },
+        );
+        let focus = view.read(cx).focus_handle(cx);
+        self.enc_menu = Some(crate::combo_popup::Open {
+            view,
+            target: commits,
+            back_to,
+            _sub: sub,
+        });
+        window.defer(cx, move |window, cx| focus.focus(window, cx));
+        cx.notify();
+    }
+
+    fn close_encoding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(open) = self.enc_menu.take() {
+            if let Some(back) = open.back_to {
+                window.focus(&back, cx);
+            }
+            cx.notify();
+        }
+    }
+
+    /// The encoding list while it is open.
+    pub(super) fn encoding_overlay(
+        &self,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        self.enc_menu
+            .as_ref()
+            .map(|o| crate::combo_popup::overlay(&o.view, window, cx))
+    }
+
+    /// The encoding list's labels while it is open (tests).
+    pub fn encoding_labels(&self, cx: &gpui_kit::App) -> Option<Vec<String>> {
+        self.enc_menu.as_ref().map(|o| {
+            o.view
+                .read(cx)
+                .rows()
+                .iter()
+                .map(|r| r.label.clone())
+                .collect()
+        })
     }
 }

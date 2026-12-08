@@ -83,6 +83,9 @@ impl DiffPane {
         cx: &mut Context<Self>,
     ) -> (FileDiff, Option<Arc<Vec<String>>>) {
         if let Some(charset) = self.encoding {
+            if let Some(at) = self.owner_at.clone() {
+                return self.owner_recode(at, charset, orig, cx);
+            }
             let want = self.sides().map(|(old, new, at)| Want {
                 path: orig.path.clone(),
                 old,
@@ -134,7 +137,7 @@ impl DiffPane {
     }
 
     /// The owner's answer to a [`DiffPaneEvent::WantWhole`]: `path`'s new side at `at`, or why it could
-    /// not be read (the hunks stay, and the status line says why, as the terminal UI's notice does).
+    /// not be read (the hunks stay, under a notice that says why, as the terminal UI's review draws it).
     pub fn give_whole(
         &mut self,
         at: &str,
@@ -142,11 +145,6 @@ impl DiffPane {
         lines: Result<Vec<String>, String>,
         cx: &mut Context<Self>,
     ) {
-        if let Err(why) = &lines {
-            cx.emit(DiffPaneEvent::Say(
-                msg::diff_content::whole_unavailable(why).to_string(),
-            ));
-        }
         let key = (at.to_string(), path.to_string());
         self.owner_held.insert(key, lines.map(Arc::new));
         let shown = self
@@ -161,7 +159,80 @@ impl DiffPane {
         }
     }
 
-    /// The owner's new side of `orig`, asking for it once when it is not here yet.
+    /// `orig` read again in `charset` by the owner (a review: both sides from the host), asking for it once
+    /// when it is not here yet. Until it comes, and when it could not be read, the file shows as it came.
+    fn owner_recode(
+        &mut self,
+        at: String,
+        charset: Charset,
+        orig: FileDiff,
+        cx: &mut Context<Self>,
+    ) -> (FileDiff, Option<Arc<Vec<String>>>) {
+        let key = (at, orig.path.display().to_string(), charset);
+        match self.owner_recoded.get(&key) {
+            Some(Ok((diff, lines))) => {
+                self.reading = false;
+                // The read guesses the status from the two sides: the host's own stays.
+                let diff = FileDiff {
+                    status: orig.status,
+                    renamed_from: orig.renamed_from.clone(),
+                    similarity: orig.similarity,
+                    ..diff.clone()
+                };
+                (diff, Some(lines.clone()))
+            }
+            Some(Err(_)) => {
+                self.reading = false;
+                (orig, None)
+            }
+            None => {
+                self.reading = true;
+                if self.owner_recode_asked.insert(key.clone()) {
+                    cx.emit(DiffPaneEvent::WantRecoded {
+                        at: key.0,
+                        path: key.1,
+                        charset,
+                    });
+                }
+                (orig, None)
+            }
+        }
+    }
+
+    /// The owner's answer to a [`DiffPaneEvent::WantRecoded`]: `path` read in `charset` (its diff and new
+    /// side), or why it could not be (said once; the file stays as it came).
+    pub fn give_recoded(
+        &mut self,
+        at: &str,
+        path: &str,
+        charset: Charset,
+        read: Result<(FileDiff, Vec<String>), String>,
+        cx: &mut Context<Self>,
+    ) {
+        if let Err(why) = &read {
+            cx.emit(DiffPaneEvent::Say(msg::diff_view::enc_failed(
+                charset.name(),
+                why,
+            )));
+        }
+        let key = (at.to_string(), path.to_string(), charset);
+        self.owner_recoded
+            .insert(key, read.map(|(diff, lines)| (diff, Arc::new(lines))));
+        let shown = self
+            .files
+            .get(self.selected)
+            .map(|f| f.path.display().to_string());
+        if self.owner_at.as_deref() == Some(at)
+            && shown.as_deref() == Some(path)
+            && self.encoding == Some(charset)
+        {
+            self.rebuild(cx);
+        }
+    }
+
+    /// The owner's new side of `orig`, asking for it once when it is not here yet. Until it comes the hunks
+    /// show under "loading the whole file...", and a read that failed puts why over them (the terminal UI's
+    /// review: `render_prepared`).
     fn owner_full(
         &mut self,
         at: String,
@@ -170,8 +241,13 @@ impl DiffPane {
     ) -> Option<Arc<Vec<String>>> {
         let key = (at, orig.path.display().to_string());
         match self.owner_held.get(&key) {
-            Some(held) => held.as_ref().ok().cloned(),
+            Some(Ok(lines)) => Some(lines.clone()),
+            Some(Err(why)) => {
+                self.top_note = Some(msg::diff_content::whole_unavailable(why).to_string());
+                None
+            }
             None => {
+                self.top_note = Some(msg::diff_content::LOADING_WHOLE.get().to_string());
                 if self.owner_asked.insert(key.clone()) {
                     cx.emit(DiffPaneEvent::WantWhole {
                         at: key.0,
@@ -213,9 +289,14 @@ impl DiffPane {
             if !same {
                 self.full_lines = None;
             }
+            self.full_failed = None;
             self.full_key = Some(request.clone());
             self.full_diff = Some(orig.clone());
             cx.emit(DiffPaneEvent::Read(request));
+        }
+        if let Some(why) = &self.full_failed {
+            // The hunks, under why the whole file is not there (the terminal UI's Diff view).
+            self.top_note = Some(msg::diff_content::whole_unavailable(why).to_string());
         }
         self.full_lines.clone()
     }
@@ -257,9 +338,10 @@ impl DiffPane {
                     Ok(_) => Some(msg::diff_content::UNEXPECTED.get().to_string()),
                     Err(e) => Some(e.to_string()),
                 };
-                if let Some(text) = note {
-                    cx.emit(DiffPaneEvent::Say(text));
+                if note.is_some() {
+                    self.full_lines = None;
                 }
+                self.full_failed = note;
                 self.rebuild(cx);
                 None
             }

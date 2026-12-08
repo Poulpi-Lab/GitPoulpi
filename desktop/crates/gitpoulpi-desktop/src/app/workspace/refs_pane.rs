@@ -71,7 +71,12 @@ impl Workspace {
             RefsPaneOp::ToggleSection(section) => self.toggle_section_shown(section, cx),
             RefsPaneOp::ShowWorktrees => self.show_worktrees(window, cx),
             RefsPaneOp::SectionsMenu => {
-                let at = self.menu_origin(cx);
+                // The terminal UI opens it under the pane's top left, not at the selected row.
+                let at = self
+                    .refs
+                    .read(cx)
+                    .pane_top_origin()
+                    .unwrap_or_else(|| self.menu_origin(cx));
                 self.open_sections_menu(at, window, cx)
             }
             RefsPaneOp::MaximizeSection(section) => {

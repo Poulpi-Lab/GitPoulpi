@@ -219,6 +219,8 @@ pub struct RefsPanel {
     vis_stale: bool,
     /// Where the selected row was drawn (a menu opened by the keyboard appears there).
     row_bounds: RowBounds,
+    /// Where the whole pane was drawn (the show/hide checklist opened by the palette hangs from its top left).
+    pane_bounds: RowBounds,
     /// The width of the sections' body in cells, as last painted: the remotes badge picks its form from it.
     body_cells: std::rc::Rc<std::cell::Cell<usize>>,
     filter: Entity<InputState>,
@@ -331,6 +333,7 @@ impl RefsPanel {
             vis_pending: 0,
             vis_stale: false,
             row_bounds: RowBounds::default(),
+            pane_bounds: RowBounds::default(),
             body_cells: Default::default(),
             filter,
             query: String::new(),
@@ -576,11 +579,23 @@ impl Render for RefsPanel {
         let (title, button) = self.title_parts();
         let soloing = !self.solo.is_empty();
         let button = button.map(|label| (label, soloing));
+        let pane_bounds = self.pane_bounds.clone();
         v_flex()
             .size_full()
+            .relative()
             .bg(skin.side_bg)
             .p(zpx(6.0))
             .gap(zpx(6.0))
+            .child(
+                canvas(
+                    move |b, _, _| {
+                        *pane_bounds.borrow_mut() = Some(b);
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
             .child(
                 h_flex()
                     .debug_selector(|| "refs-header".into())

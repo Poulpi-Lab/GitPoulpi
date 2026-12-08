@@ -669,7 +669,51 @@ impl RightPanel {
     /// The commit form, laid out as the terminal UI's composer: a rule, "[ ] Amend previous commit" (the AI
     /// compose button at its right end), "[ ] Skip hooks", the box holding Summary (with `#`, the sparkle and
     /// the counter) over Description, and the full-width commit button.
-    pub(super) fn composer_view(&self, skin: &Skin, cx: &mut Context<Self>) -> gpui_kit::Div {
+    /// "Compose commits with AI" at a width, the terminal UI's `render_compose_button`: the long label when
+    /// it fits after the whole Amend label, then the short one, then the sparkle alone (the Amend label
+    /// keeps its words; the button shrinks, never the other way round).
+    fn compose_label(&self, window: &gpui_kit::Window) -> String {
+        let room = self.wip_room.get();
+        let style = window.text_style();
+        let measure = |text: &str, size: f32| -> f32 {
+            let run = gpui_kit::TextRun {
+                len: text.len(),
+                font: style.font(),
+                color: gpui_kit::Hsla::default(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            window
+                .text_system()
+                .shape_line(text.to_string().into(), zpx(size), &[run], None)
+                .width
+                .as_f32()
+        };
+        let amend =
+            measure("[x]", 14.0) + zpx(6.0).as_f32() + measure(msg::composer::AMEND.get(), 14.0);
+        let fits = |label: &str| {
+            room <= 0.0
+                || amend + zpx(12.0).as_f32() + measure(label, 12.0) + zpx(8.0).as_f32() <= room
+        };
+        let long = format!("{SPARK} {}", msg::composer::COMPOSE_LONG.get());
+        let short = format!("{SPARK} {}", msg::composer::COMPOSE_SHORT.get());
+        if fits(&long) {
+            long
+        } else if fits(&short) {
+            short
+        } else {
+            SPARK.to_string()
+        }
+    }
+
+    pub(super) fn composer_view(
+        &self,
+        window: &gpui_kit::Window,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::Div {
+        let compose_text = self.compose_label(window);
         let staged = self.section_len(StatusSection::Staged);
         let blocker = self.commit_blocker(cx);
         let ready = blocker.is_none() && self.commit_ticket.is_none();
@@ -714,7 +758,7 @@ impl RightPanel {
                                 .text_color(skin.ai)
                                 .cursor_pointer()
                                 .hover(|d| d.bg(skin.hover))
-                                .child(format!("{SPARK} {}", msg::composer::COMPOSE_LONG.get()))
+                                .child(compose_text)
                                 .on_click(cx.listener(|_, _, window, cx| {
                                     crate::commands::run_later(
                                         crate::commands::Command::Palette(

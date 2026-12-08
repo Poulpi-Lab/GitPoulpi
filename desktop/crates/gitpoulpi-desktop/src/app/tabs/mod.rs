@@ -924,7 +924,7 @@ impl Render for Shell {
             .read(cx)
             .is_shown(window.modifiers().alt, cx)
             .then_some(menu_bar);
-        let title = super::chrome::title_bar(path, cx);
+        let title = super::chrome::title_bar(path, window, cx);
         let vertical = position == TabsPosition::Left;
         let mut bar = Some(self.tab_bar(vertical, cx));
         let top = if position == TabsPosition::Top {

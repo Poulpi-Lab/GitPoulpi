@@ -133,6 +133,31 @@ fn form_open(cx: &mut TestAppContext) -> bool {
         .is_some()
 }
 
+/// The title bar's "Global search" gives way first, as the terminal UI's: in a window too narrow for the
+/// whole title and its words it is the magnifier alone (still a button), in a wide one it has its words.
+#[gpui_kit::test]
+fn global_search_shrinks_to_its_icon_when_the_title_leaves_no_room(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    let resize = |cx: &mut TestAppContext, w: f32| {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(w), gpui_kit::px(800.0)));
+        v.run_until_parked();
+    };
+    resize(cx, 2400.0);
+    let wide = bounds(cx, window, "global-search");
+    resize(cx, 700.0);
+    let narrow = bounds(cx, window, "global-search");
+    assert!(
+        wide.size.width > gpui_kit::px(60.0),
+        "the words in a wide window: {wide:?}"
+    );
+    assert!(
+        narrow.size.width < gpui_kit::px(40.0),
+        "the icon alone in a narrow one: {narrow:?}"
+    );
+}
+
 /// A right click on a branch row opens its menu without taking the keyboard to the Refs pane (the terminal
 /// UI keeps its focus for a ref, stash, submodule or worktree row): after Esc, Shift+F10 opens the menu of
 /// the pane that had the keyboard (the Log's WIP row), not the branch's again.
@@ -170,4 +195,31 @@ fn a_right_click_on_a_branch_row_leaves_the_keyboard_where_it_was(cx: &mut TestA
         ws.read_with(cx, |ws, _| ws.ref_menu().is_none()),
         "Shift+F10 does not reopen the branch's menu"
     );
+}
+
+/// The About opened from the keyboard (`Ctrl+N a`) takes its own keys at once: `c` opens its color list.
+#[gpui_kit::test]
+fn the_about_opened_by_its_key_takes_c_at_once(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    press(cx, window, "ctrl-n");
+    press(cx, window, "a");
+    assert!(dialog_open(cx, window), "About opened");
+    press(cx, window, "c");
+    let about = cx
+        .update(|cx| gitpoulpi_desktop::info::current(cx))
+        .expect("the About");
+    assert!(
+        about.read_with(cx, |v, _| v.picker().is_some()),
+        "c opened the color list"
+    );
+    // Typed letters search it; Esc closes the list, a second Esc the About.
+    press(cx, window, "e");
+    press(cx, window, "escape");
+    assert!(
+        about.read_with(cx, |v, _| v.picker().is_none()),
+        "Esc closed the color list"
+    );
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window), "the second Esc closed the About");
 }

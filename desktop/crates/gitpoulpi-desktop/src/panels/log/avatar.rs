@@ -57,7 +57,8 @@ pub fn avatar(
             .child(img(image).size_full().rounded(px(size / 2.0)))
             .into_any_element()
     };
-    match pictures.shown(key, who.sha, fallback) {
+    // Made at the device pixels the avatar covers: one picture pixel is one screen pixel.
+    match pictures.shown_at(key, who.sha, fallback, super::pictures::device_px(size)) {
         Shown::Picture(image) => picture(image, "picture"),
         Shown::Identicon(image) => picture(image, "identicon"),
         Shown::Initials => base()

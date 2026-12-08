@@ -498,7 +498,7 @@ fn the_palette_rows_span_the_list_align_their_shortcut_dim_unavailable_rows_and_
         .expect("the palette is open");
     assert!(picker.read_with(cx, |p, _| p.is_palette()));
     cx.update_window(w.window, |_, window, cx| {
-        picker.update(cx, |p, cx| p.set_query("push", window, cx))
+        picker.update(cx, |p, cx| p.set_query("git: push", window, cx))
     })
     .unwrap();
     draw(cx, w.window);

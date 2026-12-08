@@ -271,7 +271,7 @@ pub(super) async fn run_file_insight(
                     "path": request.path,
                     "start": request.at,
                     "skip": skip,
-                    "limit": HISTORY_PAGE,
+                    "limit": if skip == 0 { HISTORY_FIRST_PAGE } else { HISTORY_PAGE },
                 }),
             )
             .await
@@ -324,3 +324,7 @@ pub(super) async fn run_file_insight(
 
 /// Entries of one page of a file's history.
 pub const HISTORY_PAGE: usize = 100;
+/// Entries of the first page: the log walk costs about what it returns, so a short first page puts the first
+/// rows on screen in a fraction of the time on a big history; the next page follows at once while the cursor is
+/// near the end.
+pub const HISTORY_FIRST_PAGE: usize = 25;

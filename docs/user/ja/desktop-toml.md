@@ -28,7 +28,6 @@
 | `ui.dialog_geometry` | `"session"` | `session`、`saved`、`never`：移動またはサイズ変更したダイアログの位置を、GitPoulpi を閉じるまで保つか（既定）、次回の起動のためにディスクに保存するか、まったく保たないか。 |
 | `ui.graph_show_stashes` | `true` | ログに stash ごとの行を表示します。 |
 | `ui.ref_connector` | `true` | ref のラベルからその commit まで細い線を引きます。 |
-| `ui.column_resize` | `"line"` | ログ、Radar、commit 列で列の境界をつかむ方法：`line`（境界を全高にわたる線で示し、その線のどこをドラッグしても幅が変わります）または `header`（ヘッダーからのドラッグのみ）。 |
 | `ui.ref_tree` | `true` | Refs サイドバーで、`/` を含むブランチ名とタグ名をフォルダーにまとめます。 |
 | `ui.tree_folders_first` | `true` | ファイルペインのツリー表示で、フォルダーの中のサブフォルダーをファイルより先に並べます。`false` はパスの順のままにします。 |
 | `ui.graph_ghost_ref` | `true` | ポインターを合わせた commit に独自の ref がないとき、ログの Ref 列にその commit が属するブランチを薄いラベルで表示します。 |

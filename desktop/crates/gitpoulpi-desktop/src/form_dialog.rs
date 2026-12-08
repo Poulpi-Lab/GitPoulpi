@@ -180,6 +180,12 @@ struct ComboState {
     hi: usize,
     /// The label of the row last picked: the change that put it in the box does not reopen the list.
     picked: Option<String>,
+    /// The list's own scroll (wheel, and the highlight kept in view).
+    scroll: gpui_kit::ScrollHandle,
+    /// Where the field was drawn last frame: the list hangs from it.
+    field: Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    /// The highlight the list was last scrolled to.
+    scrolled_to: std::cell::Cell<Option<usize>>,
 }
 
 impl ComboState {
@@ -654,6 +660,9 @@ impl FormView {
                         open: false,
                         hi: 0,
                         picked: None,
+                        scroll: gpui_kit::ScrollHandle::new(),
+                        field: Rc::default(),
+                        scrolled_to: std::cell::Cell::new(None),
                     };
                     let shown = options
                         .iter()
@@ -2249,13 +2258,44 @@ impl Render for FormView {
                     // Only a combo that takes a typed value has the clear mark: emptying a closed list
                     // leaves no answer, and the terminal UI's dropdowns have none.
                     let typed = state.is_some_and(|c| c.custom);
-                    let from = hi.saturating_sub(COMBO_ROWS - 1);
+                    // The list is an overlay under the field, as tall as its rows up to COMBO_ROWS, scrolled by
+                    // the wheel and kept on the highlighted row; it never pushes the form down.
+                    let (scroll, field_at) = state
+                        .map(|c| (c.scroll.clone(), c.field.clone()))
+                        .unwrap_or_default();
+                    if let Some(c) = state {
+                        if c.scrolled_to.get() != Some(hi) {
+                            c.scrolled_to.set(Some(hi));
+                            c.scroll.scroll_to_item(hi);
+                        }
+                    }
                     let mut list = v_flex()
                         .id(("form-combo-list", ix))
+                        .debug_selector(move || format!("form-combo-list-{ix}"))
+                        .occlude()
+                        .w(field_at.get().size.width)
+                        .max_h(zpx(22.0 * COMBO_ROWS as f32 + 2.0))
+                        .overflow_y_scroll()
+                        .track_scroll(&scroll)
+                        .bg(skin.side_bg)
                         .rounded(zpx(3.0))
                         .border_1()
-                        .border_color(skin.border);
-                    for (pos, label) in rows.iter().enumerate().skip(from).take(COMBO_ROWS) {
+                        .border_color(skin.accent)
+                        // A press away from the list closes it, as a popup does.
+                        .on_mouse_down_out({
+                            let me = me.clone();
+                            move |_, _, cx| {
+                                let _ = me.update(cx, |this, cx| {
+                                    if let Some(Some(c)) = this.combos.get_mut(ix) {
+                                        if c.open {
+                                            c.open = false;
+                                            cx.notify();
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    for (pos, label) in rows.iter().enumerate() {
                         let option = listed[pos];
                         let marked = state.is_some_and(|c| c.options[option].marked);
                         let me = me.clone();
@@ -2263,6 +2303,7 @@ impl Render for FormView {
                             div()
                                 .id(("form-combo-row", ix * 1024 + pos))
                                 .debug_selector(move || format!("form-combo-{ix}-{pos}"))
+                                .flex_none()
                                 .px_2()
                                 .h(zpx(22.0))
                                 .flex()
@@ -2285,6 +2326,23 @@ impl Render for FormView {
                                 .nav_spot(),
                         );
                     }
+                    let overlay = (!rows.is_empty()).then(|| {
+                        let at = field_at.get();
+                        gpui_kit::deferred(
+                            gpui_kit::anchored()
+                                .position(at.bottom_left())
+                                .anchor(gpui_kit::Anchor::TopLeft)
+                                .snap_to_window_with_margin(zpx(2.0))
+                                .child(list),
+                        )
+                        .with_priority(gpui_kit::base::POPUP_PRIORITY)
+                    });
+                    let measure = {
+                        let field_at = field_at.clone();
+                        gpui_kit::canvas(move |b, _, _| field_at.set(b), |_, _, _, _| {})
+                            .absolute()
+                            .size_full()
+                    };
                     let column = v_flex()
                         .gap_1()
                         .flex_1()
@@ -2296,7 +2354,9 @@ impl Render for FormView {
                                     div()
                                         .flex_1()
                                         .min_w_0()
+                                        .relative()
                                         .debug_selector(move || format!("form-field-{ix}"))
+                                        .child(measure)
                                         .key_context("GpCombo")
                                         // Only a typed value has a cross to clear, as the terminal
                                         // UI's: a picked choice has nothing to clear.
@@ -2314,6 +2374,7 @@ impl Render for FormView {
                                                         .px_1()
                                                         .text_color(skin.muted)
                                                         .cursor_pointer()
+                                                        .hover(|d| d.bg(skin.hover))
                                                         .child("\u{25BE}")
                                                         .on_click(move |_, window, cx| {
                                                             cx.stop_propagation();
@@ -2328,7 +2389,7 @@ impl Render for FormView {
                                 )
                                 .children(self.beside_row(ix, &skin, &me)),
                         )
-                        .when(!rows.is_empty(), |d| d.child(list))
+                        .children(overlay)
                         .children(
                             self.notes
                                 .iter()

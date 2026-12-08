@@ -280,10 +280,22 @@ impl Render for CommitColumn {
             .size_full()
             .key_context(CONTEXT)
             .track_focus(&self.focus)
-            .on_action(cx.listener(|this, _: &RowUp, _, cx| this.step(-1, cx)))
-            .on_action(cx.listener(|this, _: &RowDown, _, cx| this.step(1, cx)))
-            .on_action(cx.listener(|this, _: &PageUp, _, cx| this.step(-20, cx)))
-            .on_action(cx.listener(|this, _: &PageDown, _, cx| this.step(20, cx)))
+            .on_action(cx.listener(|this, _: &RowUp, _, cx| {
+                let n = crate::commands::count::take(cx);
+                this.step(-n, cx)
+            }))
+            .on_action(cx.listener(|this, _: &RowDown, _, cx| {
+                let n = crate::commands::count::take(cx);
+                this.step(n, cx)
+            }))
+            .on_action(cx.listener(|this, _: &PageUp, _, cx| {
+                let n = crate::commands::count::take(cx);
+                this.step(-20 * n, cx)
+            }))
+            .on_action(cx.listener(|this, _: &PageDown, _, cx| {
+                let n = crate::commands::count::take(cx);
+                this.step(20 * n, cx)
+            }))
             .on_action(cx.listener(|this, _: &RowHome, _, cx| this.jump(false, cx)))
             .on_action(cx.listener(|this, _: &RowEnd, _, cx| this.jump(true, cx)))
             .on_action(cx.listener(|_, _: &OpenMenu, _, cx| cx.emit(ColumnEvent::Menu)))

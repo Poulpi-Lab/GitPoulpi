@@ -108,6 +108,33 @@ fn ctrl_n_over_settings_badges_search_section_controls_and_cross_in_the_terminal
 }
 
 #[gpui_kit::test]
+fn ctrl_n_t_over_settings_opens_the_theme_picker_and_a_pane_key_of_the_mode_does_not(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_desktop::commands::picker;
+    let (window, _dir, _repo) = open(cx);
+    // The pane keys of the mode do nothing over Settings (the terminal UI says "close Settings first").
+    keys_in(cx, window, "ctrl-n shift-h");
+    settle(cx, window);
+    assert!(
+        cx.update(|cx| picker::current(cx)).is_none(),
+        "a pane key opens nothing"
+    );
+    assert!(cx.update(|cx| settings::current(cx)).is_some());
+    // The app-wide keys work: `t` is the theme picker, over Settings.
+    keys_in(cx, window, "ctrl-n t");
+    settle(cx, window);
+    assert!(
+        cx.update(|cx| picker::current(cx)).is_some(),
+        "Ctrl+N t opened the theme picker over Settings"
+    );
+    assert!(
+        cx.update(|cx| settings::current(cx)).is_some(),
+        "Settings stays open under it"
+    );
+}
+
+#[gpui_kit::test]
 fn a_settings_badge_presses_its_control(cx: &mut TestAppContext) {
     let (window, dir, _repo) = open(cx);
     // A check box of the page: its badge ticks it as a click does (the setting is written).

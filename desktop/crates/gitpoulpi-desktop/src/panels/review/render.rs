@@ -557,6 +557,8 @@ impl Render for ReviewView {
                 div()
                     .flex_1()
                     .min_h_0()
+                    // What the page holds never paints over the status row and the keys below it.
+                    .overflow_hidden()
                     .key_context(CONTEXT)
                     .track_focus(&self.focus)
                     .on_action(cx.listener(|this, _: &Close, window, cx| {
@@ -715,13 +717,13 @@ impl ReviewView {
         div()
             .id("review-message")
             .debug_selector(|| "review-message".into())
+            // Its own full-height row: a long text wraps and the row grows, nothing overlaps it.
             .flex_none()
-            .h(zpx(20.0))
+            .min_h(zpx(20.0))
             .px(zpx(15.0))
+            .py(zpx(2.0))
             .flex()
             .items_center()
-            .overflow_hidden()
-            .whitespace_nowrap()
             .text_xs()
             .text_color(color)
             .children(text.map(|t| SharedString::from(crate::panels::item::cards::clean(&t))))

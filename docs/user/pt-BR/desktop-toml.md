@@ -30,7 +30,6 @@ Estas chaves têm os mesmos nomes, valores e significado que no `tui.toml`, e os
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: um diálogo que você moveu ou redimensionou mantém o lugar até o GitPoulpi fechar (padrão), em disco para a próxima abertura, ou nunca. |
 | `ui.graph_show_stashes` | `true` | Uma linha por stash no Log. |
 | `ui.ref_connector` | `true` | Uma linha fina de um rótulo de ref até o seu commit. |
-| `ui.column_resize` | `"line"` | Como se pega a divisa de uma coluna no Log, no Radar e na coluna de commits: `line` (uma linha marca a divisa em toda a altura e arrastar em qualquer ponto dela redimensiona) ou `header` (arrastar só pelo cabeçalho). |
 | `ui.ref_tree` | `true` | Agrupa branches e tags por `/` em pastas na barra lateral Refs. |
 | `ui.tree_folders_first` | `true` | Na visualização em árvore dos painéis de arquivos, uma pasta lista as subpastas antes dos arquivos; `false` mantém a ordem dos caminhos. |
 | `ui.graph_ghost_ref` | `true` | A coluna Ref do Log mostra um rótulo esmaecido com a branch à qual pertence o commit sob o ponteiro, quando esse commit não tem ref própria. |

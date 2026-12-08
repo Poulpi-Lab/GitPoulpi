@@ -10933,7 +10933,7 @@ shortcut_repo_untrusted_help = "Una sequenza del repository riceve una scorciato
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Filtra per autore"
-placeholder = "filtra per autore"
+placeholder = "Filtro"
 clear = "Rimuovi il filtro"
 empty = "Nessun autore corrisponde"
 hint = "Enter attiva/disattiva  Su/Giù sposta  Esc chiudi"
@@ -11091,7 +11091,13 @@ file_views_not_shown = "Nessuna immagine da mostrare"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Questo formato è riconosciuto ma non viene disegnato."
 # context: the About window's one-line description
-about_tagline = "Un client Git leggero per chi preferisce un ambiente desktop."
+about_tagline = "Un client Git leggero e nativo per il desktop."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: Settings > Launcher row (desktop window only): the name of this installation's desktop launchers
+launcher_name = "Nome del lanciatore desktop"
+# context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
+launcher_name_help = "Il nome dei lanciatori desktop di questa installazione (menu applicazioni, menu Start, cartella Desktop). Lascia vuoto per GitPoulpi Desktop, numerato se un'altra installazione ha già quel nome. Con l'opzione versione: GitPoulpi Desktop 1.5. Si applica subito."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 o Enter: scegli   Esc: chiudi"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
@@ -11154,10 +11160,10 @@ both_intro = "Eredita segue il backend principale. Una nota sotto una riga dice 
 inherit = "Eredita il principale"
 reset_all = "Ripristina tutte le operazioni"
 reset_all_help = "Rimette tutte le operazioni qui sopra su Eredita."
-heading_locked = "Operazioni che solo Git di sistema sa fare"
-locked_intro = "libgit2 non sa farle, o non esattamente come git, quindi usano sempre Git di sistema."
-locked_value = "Solo Git di sistema"
-repo_backend_help = "Solo questo repository. (ereditato): il backend principale di Impostazioni > Backend di git. Una scelta qui prevale anche sulle operazioni scelte lì; ciò che solo Git di sistema sa fare, e ciò che libgit2 sbaglierebbe, usa comunque Git di sistema."
+heading_locked = "Operazioni che solo un programma git sa fare"
+locked_intro = "libgit2 non sa farle, o non esattamente come git, quindi usano un programma git: Git di sistema o git in WSL (Windows). Ereditato segue il backend principale se è un programma git, altrimenti Git di sistema."
+locked_value = "Solo un programma git"
+repo_backend_help = "Solo questo repository. (ereditato): il backend principale di Impostazioni > Backend di git. Una scelta qui prevale anche sulle operazioni scelte lì; ciò che solo un programma git sa fare, e ciò che libgit2 sbaglierebbe, usa comunque un programma git (Git di sistema o git in WSL)."
 op_repository = "Aprire e creare repository"
 op_status = "Stato"
 op_log = "Log e grafo"

@@ -29,7 +29,6 @@
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: 옮기거나 크기를 바꾼 대화 상자의 자리를 GitPoulpi를 닫을 때까지 유지할지(기본값), 다음 실행을 위해 디스크에 저장할지, 전혀 유지하지 않을지 정합니다. |
 | `ui.graph_show_stashes` | `true` | Log에 stash마다 한 행을 표시합니다. |
 | `ui.ref_connector` | `true` | ref 라벨에서 해당 commit까지 가는 선을 그립니다. |
-| `ui.column_resize` | `"line"` | Log, Radar, commit 열에서 열 경계를 잡는 방식: `line`(선이 경계를 전체 높이에 걸쳐 표시하고, 그 선의 어느 지점에서든 드래그하면 너비가 바뀜) 또는 `header`(머리글에서만 드래그). |
 | `ui.ref_tree` | `true` | Refs 사이드바에서 브랜치와 tag를 `/` 기준으로 폴더로 묶습니다. |
 | `ui.tree_folders_first` | `true` | 파일 창의 트리 보기에서 폴더가 하위 폴더를 파일보다 먼저 나열합니다. `false`이면 경로 순서를 그대로 둡니다. |
 | `ui.graph_ghost_ref` | `true` | 포인터를 올린 commit에 자체 ref가 없으면, Log의 Ref 열에 그 commit이 속한 브랜치를 흐린 라벨로 표시합니다. |

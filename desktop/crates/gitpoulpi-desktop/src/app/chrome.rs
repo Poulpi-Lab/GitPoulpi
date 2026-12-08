@@ -138,7 +138,10 @@ pub(super) fn title_bar(
             div()
                 .id("title-about")
                 .debug_selector(|| "title-about".into())
+                .rounded(zpx(3.0))
+                .p(zpx(2.0))
                 .cursor_pointer()
+                .hover(move |d| d.bg(hover))
                 .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
                     cx.stop_propagation()
                 })

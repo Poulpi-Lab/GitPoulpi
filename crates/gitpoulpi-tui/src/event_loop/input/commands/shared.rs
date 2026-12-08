@@ -662,6 +662,7 @@ pub(in crate::event_loop) fn open_api_review(
         remote: String::new(),
         web_url: request.web_url,
         source_branch: request.source_branch,
+        source_project: None,
         target_branch: request.target_branch,
         patch_set: None,
         compare_patch_set: None,

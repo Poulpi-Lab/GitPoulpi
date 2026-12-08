@@ -596,6 +596,81 @@ fn escape_leaves_the_line_selection_first_and_only_then_the_view(cx: &mut TestAp
     );
 }
 
+/// Esc closes the diff at once wherever the keyboard is (the terminal UI's key): never a first Esc that only
+/// moves the keyboard or the panes about.
+#[gpui_kit::test]
+fn one_escape_in_a_diff_goes_straight_back_from_the_refs_pane(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws, _pane) = open_diff(cx, &repo);
+    commit_ops_common::run(cx, window, "palette.focus_refs");
+    assert!(ws.read_with(cx, |ws, _| ws.diff_is_open()));
+    commit_ops_common::press(cx, window, "escape");
+    assert!(
+        !ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "one Escape with the keyboard in the Refs pane leaves the diff"
+    );
+}
+
+/// The scrollbar's thumb is sized from the line count, not from the rows painted so far: one drag from the top
+/// to the bottom of the track puts the last line on screen.
+#[gpui_kit::test]
+fn one_drag_of_the_scrollbar_thumb_to_the_bottom_reaches_the_last_line(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let long: String = (1..=600).map(|i| format!("line {i}\n")).collect();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", &long, "add a")
+        .unwrap()
+        .build();
+    std::fs::write(
+        repo.root().join("a.txt"),
+        (1..=600)
+            .map(|i| match i % 3 {
+                0 => format!("changed {i}\n"),
+                _ => format!("line {i}\n"),
+            })
+            .collect::<String>(),
+    )
+    .unwrap();
+    let (window, _ws, pane) = open_diff(cx, &repo);
+    let body = bounds(cx, window, "diff-body");
+    let last = pane.read_with(cx, |p, _| p.row_count()) - 1;
+    assert!(
+        !drawn(cx, window, &format!("drow-{last}")),
+        "the last row starts below the fold"
+    );
+    // The bar shows once the pane has been scrolled (the wheel, as under a real mouse).
+    {
+        let mut v = VisualTestContext::from_window(window, cx);
+        v.simulate_event(ScrollEvent {
+            position: body.center(),
+            delta: ScrollDelta::Pixels(gpui_kit::Point::new(gpui_kit::px(0.0), gpui_kit::px(-5.0))),
+            ..Default::default()
+        });
+        v.run_until_parked();
+    }
+    settle(cx, window);
+    let thumb = gpui_kit::Point::new(
+        body.right() - gpui_kit::px(6.0),
+        body.top() + gpui_kit::px(20.0),
+    );
+    let to = gpui_kit::Point::new(thumb.x, body.bottom() - gpui_kit::px(2.0));
+    {
+        let mut v = VisualTestContext::from_window(window, cx);
+        v.simulate_mouse_move(thumb, None, NONE);
+    }
+    settle(cx, window);
+    gesture_common::drag(cx, window, thumb, to);
+    settle(cx, window);
+    assert!(
+        drawn(cx, window, &format!("drow-{last}")),
+        "the last row (row {last}) is on screen after one drag; the top row is {}",
+        pane.read_with(cx, |p, _| p.top_row())
+    );
+}
+
 #[gpui_kit::test]
 fn the_terminal_uis_movement_keys_move_the_cursor_and_scroll_sideways(cx: &mut TestAppContext) {
     let repo = dirty();

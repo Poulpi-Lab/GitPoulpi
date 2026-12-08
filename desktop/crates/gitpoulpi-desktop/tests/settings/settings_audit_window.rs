@@ -176,6 +176,12 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
             // per-place launchers, the alias status, PATH, the other installations) the desktop builds.
             Page::Launcher => {
                 let want = labels(&tidy(table_rows(page), false));
+                // The desktop's own rows (its launcher name) sit among the table's, not part of it.
+                let shown: Vec<String> = shown
+                    .iter()
+                    .filter(|l| **l != gitpoulpi_i18n::msg::desktop::LAUNCHER_NAME.get())
+                    .cloned()
+                    .collect();
                 assert!(shown.len() > want.len(), "the machine's rows follow");
                 assert_eq!(shown[..want.len()], want[..], "Launcher: the table's rows");
                 audited.push(page);

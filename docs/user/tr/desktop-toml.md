@@ -30,7 +30,6 @@ Bu anahtarların adları, değerleri ve anlamları `tui.toml` dosyasındakilerle
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: taşıdığınız ya da boyutunu değiştirdiğiniz bir iletişim kutusu yerini GitPoulpi kapanana kadar (varsayılan) ya da bir sonraki açılış için diskte korur, veya hiç korumaz. |
 | `ui.graph_show_stashes` | `true` | Log'da her stash için bir satır. |
 | `ui.ref_connector` | `true` | Bir ref etiketinden commit'ine ince bir çizgi. |
-| `ui.column_resize` | `"line"` | Log'da, Radar'da ve commit sütununda bir sütun sınırının nasıl tutulduğu: `line` (bir çizgi sınırı tüm yükseklik boyunca işaretler ve çizginin herhangi bir yerinden sürüklemek genişliği değiştirir) ya da `header` (yalnızca başlıktan sürükleme). |
 | `ui.ref_tree` | `true` | Refs kenar çubuğunda dalları ve tag'leri `/` ile klasörlere gruplar. |
 | `ui.tree_folders_first` | `true` | Dosya panellerinin ağaç görünümünde bir klasör alt klasörlerini dosyalarından önce listeler; `false` düz yol sırasını korur. |
 | `ui.graph_ghost_ref` | `true` | İşaretçinin altındaki commit'in kendi ref'i yoksa, Log'un Ref sütunu bu commit'in ait olduğu dalı soluk bir etiketle gösterir. |

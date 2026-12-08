@@ -1073,6 +1073,7 @@ impl Shell {
                 .bg(skin.marker)
                 .text_color(skin.on_bright)
                 .cursor_pointer()
+                .hover(|d| d.opacity(0.85))
                 .child(format!("{} {text}", agent_view::SPARK))
                 .on_click(cx.listener(|this, _, window, cx| this.agent_show(window, cx)))
                 .into_any_element(),

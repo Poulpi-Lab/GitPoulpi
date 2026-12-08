@@ -31,6 +31,9 @@ pub const SEARCH_ABOVE: usize = 7;
 /// The height of one row, in logical pixels (zoomed).
 const ROW_H: f32 = 22.0;
 
+/// Rows the list shows at once; a longer one scrolls (wheel, and the highlight is kept in view).
+pub const MAX_ROWS: usize = 12;
+
 /// One row of the list.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ComboRow {
@@ -82,6 +85,10 @@ pub struct ComboPopup {
     custom: bool,
     /// The rows are still coming.
     loading: bool,
+    /// The rows' own scroll.
+    scroll: gpui_kit::ScrollHandle,
+    /// The highlight the rows were last scrolled to.
+    scrolled_to: std::cell::Cell<Option<usize>>,
 }
 
 impl EventEmitter<ComboEvent> for ComboPopup {}
@@ -120,6 +127,8 @@ impl ComboPopup {
             prefix,
             custom: false,
             loading: false,
+            scroll: gpui_kit::ScrollHandle::new(),
+            scrolled_to: std::cell::Cell::new(None),
         }
     }
 
@@ -274,7 +283,7 @@ impl ComboPopup {
 
     /// The list's height: its rows, the search line and the border.
     fn height(&self) -> Pixels {
-        let rows = self.total().max(1) + usize::from(self.searchable());
+        let rows = self.total().clamp(1, MAX_ROWS) + usize::from(self.searchable());
         zpx(ROW_H * rows as f32 + 2.0)
     }
 
@@ -378,13 +387,23 @@ impl Render for ComboPopup {
             );
         }
         let custom = self.custom_row();
+        if self.scrolled_to.get() != Some(self.cursor) {
+            self.scrolled_to.set(Some(self.cursor));
+            self.scroll.scroll_to_item(self.cursor);
+        }
+        let mut body = v_flex()
+            .id(SharedString::from(format!("{prefix}-rows")))
+            .debug_selector(move || format!("{prefix}-rows"))
+            .max_h(zpx(ROW_H * MAX_ROWS as f32))
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll);
         if shown.is_empty() && custom.is_none() {
             let (text, color) = if self.loading {
                 (gitpoulpi_i18n::msg::combo::LOADING.get(), skin.muted)
             } else {
                 (gitpoulpi_i18n::msg::combo::NO_MATCH.get(), skin.disabled)
             };
-            list = list.child(
+            body = body.child(
                 div()
                     .h(row_h)
                     .px(zpx(6.0))
@@ -406,7 +425,7 @@ impl Render for ComboPopup {
             let me = me.clone();
             let (sel, hover) = (skin.selection, skin.hover);
             let highlighted = n == self.cursor;
-            list = list.child(
+            body = body.child(
                 div()
                     .id(SharedString::from(format!("{prefix}-row-{n}")))
                     .debug_selector(move || format!("{prefix}-row-{n}"))
@@ -439,7 +458,7 @@ impl Render for ComboPopup {
                     }),
             );
         }
-        list
+        list.child(body)
     }
 }
 

@@ -355,11 +355,7 @@ impl SettingsView {
                             .w(cells(30))
                             .h(zpx(22.0))
                             .bg(skin.input_bg)
-                            .child(
-                                Input::new(&self.keys.search)
-                                    .appearance(false)
-                                    .bordered(false),
-                            ),
+                            .child(crate::util::flat_input::flat(Input::new(&self.keys.search))),
                     ),
             )
             .child(

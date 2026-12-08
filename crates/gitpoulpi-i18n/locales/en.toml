@@ -13589,8 +13589,8 @@ shortcut_repo_untrusted_help = "A repository sequence gets a shortcut once you t
 [author_filter]
 # context: title of the author filter popup's search field, over the Log header (lowercase hint style)
 title = "Filter by author"
-# context: placeholder of the author filter popup's search field (lowercase)
-placeholder = "filter by author"
+# context: placeholder of the author filter popup's search field (just the word Filter: the field's title already says by author)
+placeholder = "Filter"
 # context: first row of the author filter list: drops the whole filter
 clear = "Clear filter"
 # context: shown in the author filter list when the search field matches no author
@@ -13761,7 +13761,13 @@ file_views_not_shown = "No picture to show"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "This format is recognised but not drawn."
 # context: the About window's one-line description
-about_tagline = "A lightweight Git client for people who prefer a desktop environment."
+about_tagline = "A lightweight, native Git client for the desktop."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: Settings > Launcher row (desktop window only): the name of this installation's desktop launchers
+launcher_name = "Desktop launcher name"
+# context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
+launcher_name_help = "The name of this installation's desktop launchers (app menu, Start menu, Desktop folder). Leave it empty for GitPoulpi Desktop, numbered when another installation already has that name. With the version switch it reads GitPoulpi Desktop 1.5. Applies at once."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 or Enter: choose   Esc: close"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
@@ -13828,11 +13834,11 @@ both_intro = "Inherit follows the main backend. A note under a row says when lib
 inherit = "Inherit main"
 reset_all = "Reset all operations"
 reset_all_help = "Puts every operation above back on Inherit."
-heading_locked = "Operations only system git can do"
-locked_intro = "libgit2 cannot do these, or cannot do them exactly like git, so they always use system git."
-# context: shown grayed in place of a dropdown: this operation can only use the system git program
-locked_value = "System git only"
-repo_backend_help = "This repository only. (inherited): the main backend of Settings > Git backend. A choice here also wins over the operations chosen there; what only system git can do, and what libgit2 would get wrong, still use system git."
+heading_locked = "Operations only a git program can do"
+locked_intro = "libgit2 cannot do these, or cannot do them exactly like git, so they use a git program: system git, or git in WSL (Windows). Inherit follows the main backend when it is a git program, else system git."
+# context: the note of an operation that only a git program can do (it has no libgit2 choice)
+locked_value = "A git program only"
+repo_backend_help = "This repository only. (inherited): the main backend of Settings > Git backend. A choice here also wins over the operations chosen there; what only a git program can do, and what libgit2 would get wrong, still use a git program (system git, or git in WSL)."
 op_repository = "Open and create repositories"
 op_status = "Status"
 op_log = "Log and graph"

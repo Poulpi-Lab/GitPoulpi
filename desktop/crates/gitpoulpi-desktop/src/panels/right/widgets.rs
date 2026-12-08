@@ -72,8 +72,18 @@ fn segment(label: String, on: bool, skin: &Skin) -> gpui_kit::Div {
         .items_center()
         .text_xs()
         .rounded(zpx(2.0))
-        .when(on, |d| d.bg(skin.accent).text_color(skin.on_button))
-        .when(!on, |d| d.text_color(skin.text))
+        .cursor_pointer()
+        .when(on, |d| {
+            d.bg(skin.accent)
+                .text_color(skin.on_button)
+                .hover(|d| d.opacity(0.85))
+        })
+        .when(!on, |d| {
+            d.text_color(skin.text).hover({
+                let hover = skin.hover;
+                move |d| d.bg(hover)
+            })
+        })
         .child(label)
 }
 

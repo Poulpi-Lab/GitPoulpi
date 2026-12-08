@@ -304,30 +304,33 @@ impl LogPanel {
                 .text_color(text)
                 .child(SharedString::from(format!("{}\u{2588}", p.draft)))
         };
+        // The terminal UI's box: the rounded frame is an overlay with the title in a notch of its top line, so
+        // no line runs through the text; the field has no border of its own (one pixel more padding instead).
         let field = div()
             .debug_selector(|| "author-popup-field".into())
             .relative()
             .h(zpx(34.0))
-            .px(zpx(10.0))
+            .px(zpx(10.0) + gpui_kit::px(1.0))
             .flex()
             .items_center()
             .bg(field_bg)
-            .border_1()
-            .border_color(accent)
             .rounded(zpx(6.0))
             .child(field_text)
-            .child(
+            .child(crate::util::titled_frame::border(
+                "author-popup-frame",
                 div()
-                    .absolute()
-                    .top(zpx(-8.0))
-                    .left(zpx(8.0))
-                    .h(zpx(16.0))
-                    .line_height(zpx(16.0))
-                    .px(zpx(4.0))
-                    .bg(panel)
+                    .debug_selector(|| "author-popup-title".into())
+                    .h(zpx(14.0))
+                    .line_height(zpx(14.0))
+                    .px(zpx(3.0))
+                    .text_xs()
                     .text_color(accent)
                     .child(m::TITLE.get()),
-            );
+                zpx(14.0),
+                zpx(8.0),
+                accent,
+                zpx(6.0),
+            ));
 
         let nothing = rows.len() <= 1 && !p.draft.trim().is_empty();
         let mut list = v_flex().py(zpx(2.0));

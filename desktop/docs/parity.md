@@ -5,13 +5,13 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**981 rows: 965 done, 16 terminal only, 0 to do.**
+**982 rows: 965 done, 17 terminal only, 0 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 375 | 369 | 6 | 0 |
 | palette command | 592 | 591 | 1 | 0 |
-| family | 14 | 5 | 9 | 0 |
+| family | 15 | 5 | 10 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
 
@@ -993,6 +993,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `settings.ui.mouse_enabled` | settings | Settings: ui mouse enabled |  | terminal only: Whether the terminal reports the mouse; a desktop window always has it. |
 | `settings.ui.launch_terminal` | settings | Settings: ui launch terminal |  | terminal only: Which terminal the launcher starts the terminal UI in. |
 | `settings.ui.relaunch_in_terminal` | settings | Settings: ui relaunch in terminal |  | terminal only: Restarting the terminal UI inside another terminal window. |
+| `settings.ui.column_resize` | settings | Settings: ui column resize |  | terminal only: How a column boundary is grabbed in a terminal's character grid; a desktop window always draws a line in the gap. |
 | `settings.ui.tab_dir_follow` | settings | Settings: ui tab dir follow |  | terminal only: Following the active tab's folder is the shell wrapper's cd on quit and a terminal pane; a desktop window has neither. |
 | `flow.start.*` | flow | Flow: Start <type> |  | done |
 | `flow.new_issue.*` | flow | Flow: New issue <type> |  | done |

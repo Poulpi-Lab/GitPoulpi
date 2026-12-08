@@ -120,7 +120,7 @@ fn owner_lines(ctx: &InstallCtx) -> String {
 
 /// The `Comment=` of a terminal entry and of a windowed program's entry.
 const TERMINAL_COMMENT: &str = "Git client for the terminal";
-const WINDOW_COMMENT: &str = "Git client";
+const WINDOW_COMMENT: &str = "A lightweight, native Git client for the desktop";
 
 #[allow(clippy::too_many_arguments)]
 fn entry_text_owned(
@@ -853,6 +853,7 @@ mod tests {
             name: name.into(),
             primary: primary.map(str::to_string),
             alias_claims: Vec::new(),
+            window: None,
             app: Default::default(),
             known: [A, B]
                 .iter()
@@ -1088,7 +1089,7 @@ mod tests {
             // `--launcher`: the start tab of a start from the launcher.
             "Exec=/opt/gp/gitpoulpi-desktop --launcher",
             "Terminal=false",
-            "Comment=Git client",
+            "Comment=A lightweight, native Git client for the desktop",
             "StartupWMClass=gitpoulpi-desktop",
         ] {
             assert!(l.contains(&want), "{want}: {text}");

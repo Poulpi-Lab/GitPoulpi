@@ -98,6 +98,9 @@ pub fn host_item(
                 row = row.coming(t::NAME_PRIMARY.get());
             }
         }
+        "installation.desktop_name" => {
+            row.control = Control::Text(eff.desktop_name);
+        }
         "installation.name_with_version" => {
             row.control = Control::Toggle(eff.name_with_version);
         }
@@ -265,12 +268,30 @@ impl SettingsView {
             other_names: &others,
             logo_slugs: &slugs,
         };
+        // The desktop launcher's name is unique among the installations' desktop names.
+        if field == "desktop_name" {
+            let mine = store.identity().id.clone();
+            let taken = installation::desktop_names(store.common(), &mine);
+            let want = value.trim();
+            if !want.is_empty()
+                && taken
+                    .iter()
+                    .any(|(id, n)| *id != mine && n.trim().eq_ignore_ascii_case(want))
+            {
+                return Err(shared::Refusal::NameTaken(want.to_string()).text());
+            }
+        }
         let text = match shared::clean(field, value.trim(), &facts) {
             Ok(Cleaned::Text(text)) => text,
             Ok(Cleaned::Nothing | Cleaned::Primary(_)) => return Ok(()),
             Err(refusal) => return Err(refusal.text()),
         };
         let value = value.to_string();
+        let old_window = installation::desktop_launcher_name(
+            &eff.desktop_name,
+            eff.name_with_version,
+            env!("CARGO_PKG_VERSION"),
+        );
         let old_name = installation::launcher_name(
             &eff.name,
             eff.name_with_version,
@@ -286,6 +307,10 @@ impl SettingsView {
         // The shortcuts carry the launcher name: they move to the new one now.
         if shared::renames_launcher(field) {
             self.host_rename(old_name, cx);
+        }
+        // The desktop's own launchers follow its name (or the version in it).
+        if field == "desktop_name" || field == "name_with_version" {
+            self.host_rename_window(old_window, cx);
         }
         self.say(
             crate::commands::status::Notice::info(shared::written_text(field, &value)),

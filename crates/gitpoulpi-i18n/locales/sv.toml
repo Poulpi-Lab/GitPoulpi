@@ -10940,7 +10940,7 @@ shortcut_repo_untrusted_help = "En repositorysekvens får en genväg när du lit
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Filtrera efter författare"
-placeholder = "filtrera efter författare"
+placeholder = "Filter"
 clear = "Rensa filter"
 empty = "Ingen författare matchar"
 hint = "Enter växla  Upp/Ned flytta  Esc stäng"
@@ -11098,7 +11098,13 @@ file_views_not_shown = "Ingen bild att visa"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Formatet känns igen men kan inte ritas."
 # context: the About window's one-line description
-about_tagline = "En lätt Git-klient för dig som föredrar en skrivbordsmiljö."
+about_tagline = "En lätt, nativ Git-klient för skrivbordet."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: Settings > Launcher row (desktop window only): the name of this installation's desktop launchers
+launcher_name = "Namn på skrivbordsstartaren"
+# context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
+launcher_name_help = "Namnet på den här installationens skrivbordsstartare (programmenyn, Startmenyn, mappen Skrivbord). Lämna tomt för GitPoulpi Desktop, numrerat om en annan installation redan har namnet. Med versionsreglaget: GitPoulpi Desktop 1.5. Gäller direkt."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 eller Enter: välj   Esc: stäng"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
@@ -11161,10 +11167,10 @@ both_intro = "Ärv följer huvudbackenden. En anteckning under en rad säger nä
 inherit = "Ärv huvudbackend"
 reset_all = "Återställ alla åtgärder"
 reset_all_help = "Sätter tillbaka alla åtgärder ovan på Ärv."
-heading_locked = "Åtgärder som bara System-git kan"
-locked_intro = "libgit2 kan inte göra dessa, eller inte exakt som git, så de använder alltid System-git."
-locked_value = "Bara System-git"
-repo_backend_help = "Bara det här repositoryt. (ärvt): huvudbackenden i Inställningar > Git-backend. Ett val här går också före åtgärderna som valts där; det som bara System-git kan, och det libgit2 skulle göra fel, använder fortfarande System-git."
+heading_locked = "Åtgärder som bara ett git-program kan"
+locked_intro = "libgit2 kan inte göra dessa, eller inte exakt som git, så de använder ett git-program: System-git eller git i WSL (Windows). Ärv följer huvudbackenden om den är ett git-program, annars System-git."
+locked_value = "Bara ett git-program"
+repo_backend_help = "Bara det här repositoryt. (ärvt): huvudbackenden i Inställningar > Git-backend. Ett val här går också före åtgärderna som valts där; det som bara ett git-program kan, och det libgit2 skulle göra fel, använder fortfarande ett git-program (System-git eller git i WSL)."
 op_repository = "Öppna och skapa repositoryn"
 op_status = "Status"
 op_log = "Logg och graf"

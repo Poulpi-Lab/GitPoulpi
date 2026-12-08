@@ -594,6 +594,9 @@ impl Render for HistoryPanel {
             message(&skin, hv::failed(why))
         } else if self.model.first_loaded && self.model.entries.is_empty() {
             message(&skin, hv::EMPTY.get().to_string())
+        } else if self.model.entries.is_empty() {
+            // The first page is still being read: the terminal UI's line, not an empty pane.
+            message(&skin, hv::LOADING.get().to_string())
         } else {
             div()
                 .relative()

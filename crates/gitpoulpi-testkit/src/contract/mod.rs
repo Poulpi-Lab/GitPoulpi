@@ -454,6 +454,7 @@ macro_rules! for_each_contract_check {
             check_a_canceled_clone_keeps_a_destination_that_existed,
             check_fetch_ref_as_branch_tracks_a_pull_ref,
             check_fetch_refspec_lands_in_the_gitpoulpi_namespace,
+            check_a_missing_request_head_ref_fails_recognisably_and_the_source_branch_stands_in,
             check_push_to_a_chosen_remote_sets_the_upstream,
             check_push_for_review_pushes_head_to_the_review_ref,
             check_a_diverged_push_is_a_typed_rejection,

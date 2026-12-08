@@ -204,6 +204,14 @@ pub fn ctx_in(
     });
     ctx.name =
         gitpoulpi_config::installation::launcher_name(&eff.name, eff.name_with_version, VERSION);
+    if let Some(w) = ctx.window.as_mut() {
+        w.name = gitpoulpi_config::installation::desktop_launcher_name(
+            &eff.desktop_name,
+            eff.name_with_version,
+            VERSION,
+        );
+        w.legacy = format!("{} Desktop", ctx.name);
+    }
     ctx
 }
 
@@ -348,6 +356,23 @@ pub fn refresh_icons(env: &Env, setting: &str, logo: &str) -> bool {
 /// creates. Blocking.
 pub fn sync_shortcuts(env: &Env, setting: &str, logo: &str) -> bool {
     let mut changed = false;
+    // Launchers an older build named `<terminal name> Desktop` move to the desktop's own name, once.
+    if env.ctx.app == desktop::App::Window {
+        if let Some(w) = env.ctx.window.as_ref() {
+            // Only where the new name's file is missing (Windows and macOS name the file after the launcher);
+            // Linux's one file is rewritten in place by the loop below.
+            let missing = snapshot(env, setting, logo)
+                .rows
+                .iter()
+                .any(|r| r.status.state == desktop::State::NotInstalled);
+            if missing && w.legacy != env.ctx.name {
+                let mut old = env.ctx.clone();
+                old.name = w.legacy.clone();
+                let fe = folder_menu_env(env, Some(logo));
+                changed |= rename_launchers(env, &fe, setting, logo, &old, &env.ctx);
+            }
+        }
+    }
     if let Some(terminal) = env.shortcut_terminal(setting) {
         let terminal_exe = terminal_exe(env, terminal);
         let icons = (env.icons)(logo);
@@ -700,5 +725,41 @@ mod tests {
             !sync_shortcuts(&env, "auto", "violet"),
             "nothing left to do"
         );
+    }
+
+    #[test]
+    fn a_desktop_launcher_an_older_build_named_after_the_terminal_one_takes_the_desktops_own_name()
+    {
+        let tmp = tempfile::tempdir().unwrap();
+        let gui = tmp.path().join("bin/gitpoulpi-desktop");
+        // What an older build wrote: `<terminal name> Desktop`.
+        let mut terminal = temp_env(tmp.path(), |_| false);
+        terminal.ctx.name = "GitPoulpi (portable)".to_string();
+        let old_env = terminal.windowed(gui.clone());
+        assert!(matches!(
+            run(&old_env, "auto", "violet", Op::Install(Place::Launcher)),
+            Done::Installed(Place::Launcher)
+        ));
+        let entry = tmp.path().join("applications/gitpoulpi-desktop.desktop");
+        let before = std::fs::read_to_string(&entry).unwrap();
+        let legacy = old_env.ctx.name.clone();
+        assert!(before.contains(&format!("\nName={legacy}\n")), "{before}");
+        // The config now gives the desktop its own name.
+        let mut env = old_env.clone();
+        env.ctx.name = "GitPoulpi Desktop".to_string();
+        env.ctx.window = Some(desktop::WindowNames {
+            name: "GitPoulpi Desktop".to_string(),
+            legacy: legacy.clone(),
+        });
+        assert!(sync_shortcuts(&env, "auto", "violet"), "renamed");
+        let after = std::fs::read_to_string(&entry).unwrap();
+        assert!(after.contains("\nName=GitPoulpi Desktop\n"), "{after}");
+        assert!(!after.contains(&format!("Name={legacy}\n")), "{after}");
+        let entries: Vec<_> = std::fs::read_dir(tmp.path().join("applications"))
+            .unwrap()
+            .flatten()
+            .collect();
+        assert_eq!(entries.len(), 1, "no orphan entry: {entries:?}");
+        assert!(!sync_shortcuts(&env, "auto", "violet"), "settled");
     }
 }

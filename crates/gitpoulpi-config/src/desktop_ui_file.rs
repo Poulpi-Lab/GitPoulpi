@@ -66,7 +66,6 @@ pub const DESKTOP_LIVE_KEYS: &[&str] = &[
     "desktop.ui.composer_files",
     "desktop.ui.sidebar_sections_scope",
     "desktop.ui.blame_side",
-    "desktop.ui.column_resize",
     "desktop.ui.log_columns_layout",
     "desktop.ui.diff_layout",
     "desktop.ui.pr_terminology",

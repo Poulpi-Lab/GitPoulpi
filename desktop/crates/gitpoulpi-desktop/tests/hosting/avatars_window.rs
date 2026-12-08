@@ -355,3 +355,44 @@ fn the_avatar_in_the_author_column_says_its_author_on_hover(cx: &mut TestAppCont
         "name and email: {tip:?}"
     );
 }
+
+/// An avatar is made at the device pixels it covers (its logical size times the window's scale factor), from
+/// the picture's source and never enlarged: a 2x window gets a picture twice as wide as a 1x one, the
+/// identicon is drawn at that size too, and the commit details' avatar is about two text lines high.
+///
+/// Falsified: with `shown_at` ignoring the side, both widths are the stored 64 px and this is red.
+#[gpui_kit::test]
+fn an_avatar_is_made_at_the_device_pixels_it_covers(cx: &mut TestAppContext) {
+    let (w, mut v, log, _, _repo) = open_full(cx, "graph", "identicon", Some(gravatar_red()), "");
+    wait_for_selector(cx, w, &mut v, "log-avatar-picture-0");
+    let pictures = log.read_with(cx, |l, _| l.pictures());
+    let width = |side: u32| match pictures.shown_at(
+        EMAIL,
+        "",
+        gitpoulpi_config::AvatarFallback::Identicon,
+        side,
+    ) {
+        Shown::Picture(image) => decode(&image).0,
+        _ => panic!("the author has a picture"),
+    };
+    use gitpoulpi_desktop::panels::log::pictures::{device_px, set_device_scale};
+    set_device_scale(1.0);
+    assert_eq!(device_px(17.0), 17);
+    set_device_scale(2.0);
+    assert_eq!(device_px(17.0), 34);
+    // The canned picture is 8 px wide: scaled down to the side asked, never enlarged past its source.
+    assert_eq!(width(6), 6, "made at the device pixels");
+    assert_eq!(width(4), 4);
+    assert_eq!(width(34), 8, "never enlarged");
+    set_device_scale(1.0);
+    // The identicon of an author with no picture is drawn at the requested size.
+    let (w2, mut v2, log2, _, _repo2) = open_full(cx, "graph", "identicon", None, "");
+    wait_for_selector(cx, w2, &mut v2, "log-avatar-identicon-0");
+    let pictures = log2.read_with(cx, |l, _| l.pictures());
+    let Shown::Identicon(image) =
+        pictures.shown_at(EMAIL, "", gitpoulpi_config::AvatarFallback::Identicon, 34)
+    else {
+        panic!("the identicon stands in");
+    };
+    assert_eq!(decode(&image).0, 34);
+}

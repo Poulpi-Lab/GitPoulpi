@@ -20,28 +20,25 @@ fn every_family_has_a_row_and_nothing_disappears() {
             .iter()
             .find(|r| r.label == label(*family))
             .unwrap_or_else(|| panic!("{family:?} has no row"));
-        match family.config_key() {
-            Some(key) => {
-                assert_eq!(row.target, Target::Global(key));
-                assert!(row.coming.is_none(), "{family:?} is editable");
-                // Git in WSL only once a check found it usable (NoFacts
-                // knows nothing yet).
-                let want: &[&str] = &["inherit", "libgit2", "system-git"];
-                assert!(
-                    matches!(&row.control, Control::Choice { options, index: 0 } if options == want),
-                    "{family:?}: {:?}",
-                    row.control
-                );
-                assert!(row.live, "{family:?} is read by the daemon");
-            }
-            None => {
-                assert_eq!(row.coming.as_deref(), Some(t::LOCKED_VALUE.get()));
-                assert!(!row.selectable(), "{family:?} cannot be changed");
-                assert_eq!(row.help.as_deref(), reason(*family));
-                assert!(reason(*family).is_some(), "{family:?} says why");
-                // Shown as is, not as an unfinished setting.
-                assert_eq!(row.value_text(|s| s.to_string()), t::LOCKED_VALUE.get());
-            }
+        let key = family.config_key().expect("every family has a choice");
+        assert_eq!(row.target, Target::Global(key));
+        assert!(row.coming.is_none(), "{family:?} is editable");
+        // Git in WSL only once a check found it usable (NoFacts knows nothing yet); a family only a git
+        // program does never offers libgit2.
+        let want: &[&str] = if family.is_locked() {
+            &["inherit", "system-git"]
+        } else {
+            &["inherit", "libgit2", "system-git"]
+        };
+        assert!(
+            matches!(&row.control, Control::Choice { options, index: 0 } if options == want),
+            "{family:?}: {:?}",
+            row.control
+        );
+        assert!(row.live, "{family:?} is read by the daemon");
+        if family.is_locked() {
+            assert_eq!(row.help.as_deref(), reason(*family));
+            assert!(reason(*family).is_some(), "{family:?} says why");
         }
     }
     // The correctness fallbacks are spelled out under their rows.
@@ -121,7 +118,7 @@ fn a_reset_clears_the_keys_and_a_pick_writes_or_clears() {
     assert_eq!(reset_keys(GbButton::ResetMain), vec![MAIN_KEY, LEGACY_KEY]);
     assert_eq!(
         reset_keys(GbButton::ResetAll).len(),
-        OperationFamily::BOTH.len()
+        OperationFamily::ALL.len()
     );
     assert_eq!(
         write_plan(MAIN_KEY, "system-git").unwrap(),

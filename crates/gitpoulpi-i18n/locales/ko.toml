@@ -11060,7 +11060,7 @@ shortcut_repo_untrusted_help = "이 저장소의 시퀀스를 신뢰하면 저�
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "작성자로 필터"
-placeholder = "작성자로 필터"
+placeholder = "필터"
 clear = "필터 해제"
 empty = "일치하는 작성자가 없습니다"
 hint = "Enter 전환  Up/Down 이동  Esc 닫기"
@@ -11218,7 +11218,13 @@ file_views_not_shown = "표시할 그림이 없습니다"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "인식되는 형식이지만 그릴 수 없습니다."
 # context: the About window's one-line description
-about_tagline = "데스크톱 환경을 선호하는 사람을 위한 가벼운 Git 클라이언트."
+about_tagline = "데스크톱용 가볍고 네이티브한 Git 클라이언트."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: Settings > Launcher row (desktop window only): the name of this installation's desktop launchers
+launcher_name = "데스크톱 실행기 이름"
+# context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
+launcher_name_help = "이 설치의 데스크톱 실행기(앱 메뉴, 시작 메뉴, 바탕 화면 폴더) 이름입니다. 비워 두면 GitPoulpi Desktop이 되며, 다른 설치가 이미 그 이름을 쓰면 번호가 붙습니다. 버전 스위치를 켜면 GitPoulpi Desktop 1.5처럼 표시됩니다. 즉시 적용됩니다."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 또는 Enter: 선택   Esc: 닫기"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
@@ -11281,10 +11287,10 @@ both_intro = "'상속'은 기본 백엔드를 따릅니다. 행 아래의 메모
 inherit = "기본 백엔드 상속"
 reset_all = "모든 작업 재설정"
 reset_all_help = "위의 모든 작업을 '상속'으로 되돌립니다."
-heading_locked = "시스템 git만 할 수 있는 작업"
-locked_intro = "libgit2는 이 작업을 할 수 없거나 git과 똑같이 할 수 없으므로 항상 시스템 git을 사용합니다."
-locked_value = "시스템 git 전용"
-repo_backend_help = "이 저장소 전용. (상속됨): 설정 > Git 백엔드의 기본 백엔드. 여기서의 선택은 그곳에서 작업별로 고른 것보다도 우선합니다. 시스템 git만 할 수 있는 작업과 libgit2가 잘못 처리할 경우는 계속 시스템 git을 사용합니다."
+heading_locked = "git 프로그램만 할 수 있는 작업"
+locked_intro = "libgit2는 이 작업을 할 수 없거나 git과 똑같이 할 수 없으므로 git 프로그램(시스템 git 또는 WSL의 git, Windows 전용)을 사용합니다. 상속은 기본 백엔드가 git 프로그램이면 그것을 따르고, 아니면 시스템 git을 사용합니다."
+locked_value = "git 프로그램 전용"
+repo_backend_help = "이 저장소 전용. (상속됨): 설정 > Git 백엔드의 기본 백엔드. 여기서의 선택은 그곳에서 작업별로 고른 것보다도 우선합니다. git 프로그램만 할 수 있는 작업과 libgit2가 잘못 처리할 경우는 계속 git 프로그램(시스템 git 또는 WSL의 git)을 사용합니다."
 op_repository = "저장소 열기 및 만들기"
 op_status = "상태"
 op_log = "로그 및 그래프"

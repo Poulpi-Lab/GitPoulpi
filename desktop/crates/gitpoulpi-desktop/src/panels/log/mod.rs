@@ -670,10 +670,22 @@ impl Render for LogPanel {
             .on_action(
                 cx.listener(|this, _: &ref_popup::PopupClose, _, cx| this.close_ref_popup(cx)),
             )
-            .on_action(cx.listener(|this, _: &RowUp, _, cx| this.step_rows(-1, false, cx)))
-            .on_action(cx.listener(|this, _: &RowDown, _, cx| this.step_rows(1, false, cx)))
-            .on_action(cx.listener(|this, _: &PageUp, _, cx| this.step_rows(-1, true, cx)))
-            .on_action(cx.listener(|this, _: &PageDown, _, cx| this.step_rows(1, true, cx)))
+            .on_action(cx.listener(|this, _: &RowUp, _, cx| {
+                let n = crate::commands::count::take(cx);
+                this.step_rows(-n, false, cx)
+            }))
+            .on_action(cx.listener(|this, _: &RowDown, _, cx| {
+                let n = crate::commands::count::take(cx);
+                this.step_rows(n, false, cx)
+            }))
+            .on_action(cx.listener(|this, _: &PageUp, _, cx| {
+                let n = crate::commands::count::take(cx);
+                this.step_rows(-n, true, cx)
+            }))
+            .on_action(cx.listener(|this, _: &PageDown, _, cx| {
+                let n = crate::commands::count::take(cx);
+                this.step_rows(n, true, cx)
+            }))
             .on_action(cx.listener(|this, _: &RowHome, _, cx| this.jump_rows(false, cx)))
             .on_action(cx.listener(|this, _: &RowEnd, _, cx| this.jump_rows(true, cx)))
             .on_action(cx.listener(|this, _: &CloseSearch, window, cx| {

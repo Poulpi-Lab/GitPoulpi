@@ -425,8 +425,7 @@ fn the_menu_of_the_selected_commit_starts_with_the_columns_rows(cx: &mut TestApp
 /// The parts' boundaries are dragged with the pointer, as in the terminal UI's commit column
 /// (`commit_column::drag_boundary`, `column_resize`): a part left of Message holds its grab on its right
 /// edge, a part right of it on its left edge; the drag sizes that part only, a double press fits it to its
-/// content (`=`'s twin). In `line` mode the grab has a resting tick on the header; in `header` mode it is
-/// one cell on the header row, with no tick.
+/// content (`=`'s twin). The grab has a resting tick on the header.
 ///
 /// Falsified: with no boundary grips in the column, the drags size nothing (red).
 #[gpui_kit::test]
@@ -442,7 +441,7 @@ fn a_parts_boundary_is_dragged_wider_and_a_double_press_fits_it(cx: &mut TestApp
     let edge = |col: Col| format!("commit-col-edge-{}", col as usize);
     assert!(
         drawn(cx, window, &format!("{}-tick", edge(Col::Graph))),
-        "line mode: a resting tick on the header"
+        "a resting tick on the header"
     );
     let (graph, author) = (width(cx, Col::Graph), width(cx, Col::Author));
     // The Graph's right edge, 40 px to the right: the Graph is that much wider, Author is left alone.
@@ -475,24 +474,4 @@ fn a_parts_boundary_is_dragged_wider_and_a_double_press_fits_it(cx: &mut TestApp
         LogColumn::Author,
         "the keys size the part last grabbed"
     );
-
-    // `header`: one cell on the header row, no resting tick, and a drag there sizes the part too (Author:
-    // the fit scrolled the row to it).
-    cx.update(|cx| {
-        gitpoulpi_desktop::prefs::PrefsStore::set_setting(cx, "desktop.ui.column_resize", "header")
-    })
-    .unwrap();
-    paint(cx, window);
-    assert!(!drawn(cx, window, &format!("{}-tick", edge(Col::Author))));
-    let grab = bounds(cx, window, &edge(Col::Author));
-    assert!(
-        f32::from(grab.size.height) < 40.0,
-        "the header row only: {grab:?}"
-    );
-    let author = width(cx, Col::Author);
-    let at = grab.center();
-    drag(cx, window, at, point(at.x - px(20.0), at.y));
-    paint(cx, window);
-    let now = width(cx, Col::Author);
-    assert!((now - author - 20.0).abs() < 2.0, "{author} -> {now}");
 }

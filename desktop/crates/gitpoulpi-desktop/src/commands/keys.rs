@@ -294,6 +294,23 @@ fn dialog_frame_key(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
                 status::set(cx, frame::ARRANGING.get());
                 crate::movable::arrange_top(window, cx);
             }
+            // Settings covers the window: only the app-wide keys of the mode work over it (the terminal
+            // UI's `navigation`: theme, language, graph colours and tints, About, help); the others say
+            // why they do nothing.
+            Some(
+                action @ (Action::NavChangeTheme
+                | Action::NavChangeLanguage
+                | Action::NavChangeGraphColorTheme
+                | Action::NavToggleGraphRowTints
+                | Action::NavOpenAbout
+                | Action::NavToggleHelp),
+            ) if !framed => {
+                exec::run(Command::Action(action), window, cx);
+            }
+            Some(_) if !framed => status::set(
+                cx,
+                gitpoulpi_i18n::msg::palette::WHY_CLOSE_SETTINGS_FIRST.get(),
+            ),
             // Another key of the mode means nothing over a dialog.
             Some(_) => status::set(cx, input_msg::CANCELED.get()),
             None => match chord.key {
@@ -544,12 +561,21 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         return;
     }
     if in_popup(event, window, cx) {
+        super::count::clear(cx);
         return;
     }
 
     let Some(chord) = chord_of(&event.keystroke) else {
         return;
     };
+    // A digit in a list pane starts or extends a vim count (`3j`); any other key spends it (the key after
+    // a `Ctrl+G` / `Ctrl+N` prefix is the prefix's, it carries none).
+    if cx.try_global::<PendingPrefix>().and_then(|p| p.0).is_some() {
+        super::count::clear(cx);
+    } else if super::count::on_key(event, cx) {
+        cx.stop_propagation();
+        return;
+    }
     // Esc stops a running AI request ("Esc cancels" in its status line).
     #[cfg(feature = "ai")]
     if chord.key == Key::Esc && !chord.mods.ctrl && !chord.mods.alt && crate::ai::cancel() {
@@ -684,6 +710,26 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
                     }
                     filtered
                 })
+            })
+        })
+    {
+        cx.stop_propagation();
+        return;
+    }
+    // `Esc` with the keyboard in the Refs pane or the Log while a diff fills the centre goes straight back to
+    // the main view (the terminal UI's key), not to the diff first.
+    if matches!(pane, Ctx::Refs | Ctx::Log)
+        && chord.key == Key::Esc
+        && !chord.mods.ctrl
+        && !chord.mods.alt
+        && !window.has_active_dialog(cx)
+        && crate::app::workspace_of(cx).is_some_and(|ws| {
+            ws.update(cx, |ws, cx| {
+                let open = ws.diff_is_open();
+                if open {
+                    ws.close_diff(window, cx);
+                }
+                open
             })
         })
     {

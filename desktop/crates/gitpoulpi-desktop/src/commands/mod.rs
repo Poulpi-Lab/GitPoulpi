@@ -42,6 +42,7 @@ pub mod catalog;
 pub mod commit_column_ops;
 pub mod commit_ops;
 pub mod context;
+pub mod count;
 pub mod dialog_badges;
 pub mod diff_ops;
 pub mod editor_ops;

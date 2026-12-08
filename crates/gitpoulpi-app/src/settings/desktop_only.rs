@@ -26,6 +26,23 @@ pub const MENU_BAR_ID: &str = "menu_bar";
 /// The id of the zoom row.
 pub const ZOOM_ID: &str = "zoom_percent";
 
+/// The key of the desktop launcher name row (an installation entry's `desktop_name`).
+pub const DESKTOP_NAME_KEY: &str = "installation.desktop_name";
+
+/// The desktop launcher's name row of Settings > Launcher (the terminal UI names its launchers on its own
+/// row). Its value is filled by the desktop from the installation's effective names.
+pub fn desktop_launcher_name_row(name: &str) -> Row {
+    use gitpoulpi_i18n::msg::desktop as d;
+    let mut row = Row::global(
+        d::LAUNCHER_NAME.get(),
+        DESKTOP_NAME_KEY,
+        Control::Text(name.to_string()),
+    )
+    .with_help(d::LAUNCHER_NAME_HELP.get());
+    row.live = true;
+    row
+}
+
 /// Every desktop-only row, in page order, holding the current values.
 pub fn desktop_only_rows(menu_bar: MenuBarPref, zoom_percent: u32) -> Vec<DesktopOnlyRow> {
     let options: Vec<String> = ["auto", "always"].map(String::from).to_vec();

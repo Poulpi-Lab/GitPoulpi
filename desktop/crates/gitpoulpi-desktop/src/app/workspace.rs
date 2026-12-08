@@ -1264,6 +1264,7 @@ impl Workspace {
 
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        crate::panels::log::pictures::set_device_scale(window.scale_factor());
         self.renders.set(self.renders.get() + 1);
         // Git timings: a traced refresh is shown by this frame.
         self.finish_refresh_trace();

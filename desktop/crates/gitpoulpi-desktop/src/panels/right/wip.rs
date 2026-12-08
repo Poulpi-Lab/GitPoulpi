@@ -522,6 +522,7 @@ impl RightPanel {
             .px(zpx(8.0))
             .items_center()
             .cursor_pointer()
+            .hover(|d| d.bg(skin.hover))
             .child(
                 div()
                     .debug_selector(move || format!("{box_id}-title"))
@@ -620,6 +621,7 @@ impl RightPanel {
                     .text_color(skin.danger)
                     .text_xs()
                     .cursor_pointer()
+                    .hover(|d| d.bg(skin.hover))
                     .tooltip(tip(msg::status_list::DISCARD_ALL.get()))
                     .child(DISCARD_GLYPH)
                     .on_click(cx.listener(|this, _, window, cx| this.discard_all(window, cx))),
@@ -656,6 +658,7 @@ impl RightPanel {
                 .text_color(skin.info)
                 .text_xs()
                 .cursor_pointer()
+                .hover(|d| d.bg(skin.hover))
                 .child(crate::ai::SPARK)
                 .on_click(cx.listener(|_, _, window, cx| {
                     crate::commands::run_later(

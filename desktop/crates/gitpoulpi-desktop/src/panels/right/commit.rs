@@ -5,6 +5,9 @@
 //! bordered box. Copying a field is the Log menu's and the palette's. The changed files list (Path or Tree,
 //! filter, sort) opens a file's diff on a click or Enter; Up / Down walk it.
 
+/// The author picture of the commit details, in logical px: about two text lines high.
+const DETAIL_AVATAR: f32 = 40.0;
+
 use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::log_menu::CommitField;
 use gitpoulpi_app::palette::vocab::reword_ui::AmendScope;
@@ -556,8 +559,9 @@ impl RightPanel {
                 &node.author_name,
                 &node.author_email,
                 &node.id.to_hex(),
-                0,
-                18.0,
+                // Its own name for the tests: the Log's rows are numbered from 0.
+                9000,
+                DETAIL_AVATAR,
                 skin,
             )
         });

@@ -580,6 +580,7 @@ impl Render for RemotesTable {
                                                     format!("remotes-remove-{ix}")
                                                 })
                                                 .cursor_pointer()
+                                                .hover(|d| d.bg(skin.hover))
                                                 .text_color(skin.text)
                                                 .child(m::REMOVE_BUTTON.get().to_string())
                                                 .on_click(move |_, _, cx| {

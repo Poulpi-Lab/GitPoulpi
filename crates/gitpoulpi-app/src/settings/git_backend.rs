@@ -190,13 +190,15 @@ fn main_row(config: &Config, status: Option<&WslStatus>) -> Row {
     .with_help(t::MAIN_HELP.get())
 }
 
-/// The row of a both-capable family.
+/// The row of a family: a both-capable one chooses between every backend, one only a git program does
+/// between system git and git in WSL (libgit2 is never offered for it).
 fn family_row(config: &Config, family: OperationFamily, status: Option<&WslStatus>) -> Option<Row> {
     let key = family.config_key()?;
     let now = config.git_backend.operations.get(family);
     let choices: Vec<OperationBackend> = OperationBackend::ALL
         .iter()
         .copied()
+        .filter(|c| !(family.is_locked() && *c == OperationBackend::Libgit2))
         .filter(|c| *c != OperationBackend::Wsl || wsl_offered(status) || *c == now)
         .collect();
     let mut row = Row::global(
@@ -207,7 +209,7 @@ fn family_row(config: &Config, family: OperationFamily, status: Option<&WslStatu
             index: choices.iter().position(|c| *c == now).unwrap_or(0),
         },
     );
-    if let Some(note) = note(family) {
+    if let Some(note) = note(family).or_else(|| reason(family)) {
         row = row.with_help(note);
     }
     Some(row)
@@ -254,15 +256,14 @@ fn wsl_row(config: &Config, status: Option<&WslStatus>) -> Option<Row> {
     Some(row)
 }
 
-/// The choice rows (the main backend, the WSL distribution, every
-/// both-capable family), for the pool.
+/// The choice rows (the main backend, the WSL distribution, every family), for the pool.
 pub fn pool_rows(cx: &PoolCtx) -> Vec<Row> {
     let status = cx.facts.wsl_status(&cx.config.git_backend.wsl_distro);
     let status = status.as_ref();
     std::iter::once(main_row(cx.config, status))
         .chain(wsl_row(cx.config, status))
         .chain(
-            OperationFamily::BOTH
+            OperationFamily::ALL
                 .iter()
                 .filter_map(|f| family_row(cx.config, *f, status)),
         )
@@ -306,26 +307,13 @@ pub fn operations_extras(config: &Config) -> Vec<Row> {
     vec![Row::buttons("", vec![reset]).with_help(t::RESET_ALL_HELP.get())]
 }
 
-/// The heading, its note and one grayed row per family only system git
-/// implements, each with its reason.
-pub fn locked_rows() -> Vec<Row> {
-    let mut rows = vec![
-        Row::heading(t::HEADING_LOCKED.get()),
-        Row::plain(
-            t::LOCKED_INTRO.get(),
-            Control::Info(String::new()),
-            Target::None,
-        ),
-    ];
-    for family in OperationFamily::LOCKED {
-        let mut row = Row::plain(label(*family), Control::Info(String::new()), Target::None)
-            .coming(t::LOCKED_VALUE.get());
-        if let Some(why) = reason(*family) {
-            row = row.with_help(why);
-        }
-        rows.push(row);
-    }
-    rows
+/// The note under the heading of the families only a git program does.
+pub fn locked_intro() -> Row {
+    Row::plain(
+        t::LOCKED_INTRO.get(),
+        Control::Info(String::new()),
+        Target::None,
+    )
 }
 
 /// The whole page, in order, for a frontend that draws the shared rows as
@@ -337,8 +325,8 @@ pub fn page_rows(cx: &PoolCtx) -> Vec<Row> {
 
 /// Places the page's own rows among the picked choice rows: after the main
 /// backend its reset button and the commit count, before the first family
-/// the note, after the last family the reset-all button, then the locked
-/// families. `key_of` names a row's config key, `convert` turns a shared row
+/// the note, after the last both-capable family the reset-all button, before the first
+/// family only a git program does its note. `key_of` names a row's config key, `convert` turns a shared row
 /// into the frontend's own.
 pub fn assemble<R>(
     mut picked: Vec<R>,
@@ -370,7 +358,13 @@ pub fn assemble<R>(
             .collect();
         picked.splice(i + 1..i + 1, extras);
     }
-    picked.extend(locked_rows().into_iter().map(convert));
+    let first_locked = OperationFamily::LOCKED
+        .iter()
+        .filter_map(|f| f.config_key())
+        .find_map(|k| at(&picked, k));
+    if let Some(i) = first_locked {
+        picked.insert(i, convert(locked_intro()));
+    }
     picked
 }
 
@@ -378,7 +372,7 @@ pub fn assemble<R>(
 pub fn reset_keys(button: GbButton) -> Vec<&'static str> {
     match button {
         GbButton::ResetMain => vec![MAIN_KEY, LEGACY_KEY],
-        GbButton::ResetAll => OperationFamily::BOTH
+        GbButton::ResetAll => OperationFamily::ALL
             .iter()
             .filter_map(|f| f.config_key())
             .collect(),

@@ -476,6 +476,55 @@ pub fn major_minor(version: &str) -> String {
     )
 }
 
+/// The desktop launcher name of every installation of `config` (and of `extra`, an installation that has no
+/// entry yet): the entry's own `desktop_name`, else `GitPoulpi Desktop`, or `GitPoulpi Desktop 2`... when
+/// another installation holds it. Explicit names claim theirs first; the others take the default in the
+/// order primary first, then by id, so the result never depends on who asks.
+pub fn desktop_names(config: &Config, extra: &str) -> BTreeMap<String, String> {
+    let mut out: BTreeMap<String, String> = BTreeMap::new();
+    let mut ids: Vec<&str> = config
+        .installation
+        .settings
+        .keys()
+        .map(String::as_str)
+        .collect();
+    if !ids.contains(&extra) {
+        ids.push(extra);
+    }
+    for id in &ids {
+        if let Some(e) = config.installation.settings.get(*id) {
+            if !e.desktop_name.trim().is_empty() {
+                out.insert((*id).to_string(), e.desktop_name.trim().to_string());
+            }
+        }
+    }
+    let primary = config.installation.primary.as_deref();
+    let mut rest: Vec<&str> = ids
+        .iter()
+        .copied()
+        .filter(|id| !out.contains_key(*id))
+        .collect();
+    rest.sort_by_key(|id| (Some(*id) != primary, id.to_string()));
+    for id in rest {
+        let taken: Vec<String> = out.values().cloned().collect();
+        out.insert(
+            id.to_string(),
+            unique_name(crate::desktop::WINDOW_NAME, &taken),
+        );
+    }
+    out
+}
+
+/// The name a desktop launcher shows: `base`, with ` <major>.<minor>` after it when `with_version`
+/// (`GitPoulpi Desktop 1.5`).
+pub fn desktop_launcher_name(base: &str, with_version: bool, version: &str) -> String {
+    if with_version {
+        format!("{base} {}", major_minor(version))
+    } else {
+        base.to_string()
+    }
+}
+
 /// The name a launcher shows: `base` as is, or, when `with_version`, with
 /// `<major>.<minor>` after a leading "GitPoulpi" (`GitPoulpi 1.2 (Scoop)`),
 /// else appended. Only the base is ever stored, so an update causes no config
@@ -583,6 +632,9 @@ pub struct Effective {
     pub primary: bool,
     /// The base launcher name (see [`launcher_name`] for the version).
     pub name: String,
+    /// The base launcher name of the desktop frontend: the entry's own, else `GitPoulpi Desktop` made
+    /// unique among the installations (see [`desktop_names`]).
+    pub desktop_name: String,
     pub name_with_version: bool,
     pub logo_color: String,
     /// The colour keys in force, by [`LOOK_KEYS`] name.
@@ -642,6 +694,9 @@ fn effective_from(
         } else {
             e.name.clone()
         },
+        desktop_name: desktop_names(config, id)
+            .remove(id)
+            .unwrap_or_else(|| crate::desktop::WINDOW_NAME.to_string()),
         name_with_version: e.name_with_version,
         logo_color: pick(&e.logo_color, &config.ui.logo_color, kind_color),
         look: LOOK_KEYS

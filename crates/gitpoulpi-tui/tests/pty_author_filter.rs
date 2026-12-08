@@ -100,8 +100,13 @@ fn the_funnel_opens_a_popup_with_one_avatar_per_author_and_a_pick_dims_the_rest(
     let mut term = launch(&repo, config.path(), "author-filter-mouse");
     open_with_funnel(&mut term);
     let s = term.screen();
+    // The title sits on the field's border and the placeholder under it is the one word "Filter".
+    let (_, title_row) = s
+        .find("Filter by author")
+        .unwrap_or_else(|| panic!("the title:\n{}", s.text()));
+    let field = s.line(title_row + 1);
     assert!(
-        s.contains("filter by author"),
+        field.contains("Filter") && !field.contains("by author"),
         "the placeholder:\n{}",
         s.text()
     );
@@ -407,7 +412,10 @@ fn esc_in_the_popup_clears_the_text_then_closes_and_esc_in_the_log_drops_the_fil
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.send_keys("Escape").unwrap();
     term.wait_for("the text cleared, the popup still open", STEP, |s| {
-        s.contains("Clear filter") && s.contains("filter by author")
+        s.contains("Clear filter")
+            && s.find("Filter by author").is_some_and(|(_, r)| {
+                s.line(r + 1).contains("Filter") && !s.line(r + 1).contains("by author")
+            })
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.send_keys("Escape").unwrap();

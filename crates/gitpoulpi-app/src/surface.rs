@@ -59,6 +59,10 @@ pub const TERMINAL_ONLY_SETTINGS: &[(&str, &str)] = &[
         "Restarting the terminal UI inside another terminal window.",
     ),
     (
+        "ui.column_resize",
+        "How a column boundary is grabbed in a terminal's character grid; a desktop window always draws a line in the gap.",
+    ),
+    (
         "ui.tab_dir_follow",
         "Following the active tab's folder is the shell wrapper's cd on quit and a terminal pane; a desktop window has neither.",
     ),

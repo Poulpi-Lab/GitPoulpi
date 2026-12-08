@@ -612,11 +612,11 @@ fn the_column_edges_rest_as_header_ticks_and_light_down_the_list_only_when_hover
     }
 }
 
-/// `ui.column_resize = "header"`, as the terminal UI's (`column_resize::grab_rect`): the only grab place is
-/// the next column's first header cell (no band down the list, no resting tick), and dragging it sizes the
-/// column as in line mode.
+/// The desktop has no "Column resizing" setting any more: a `desktop.toml` an older build wrote with
+/// `column_resize = "header"` is ignored and the edges stay the line ones (a resting tick in the header's
+/// gap), still dragged to size a column.
 #[gpui_kit::test]
-fn header_mode_grabs_an_edge_on_the_next_columns_first_header_cell_only(cx: &mut TestAppContext) {
+fn an_old_header_column_resize_value_is_ignored_and_the_edges_stay_lines(cx: &mut TestAppContext) {
     let repo = repo();
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let path = prefs.path().to_path_buf();
@@ -640,21 +640,10 @@ fn header_mode_grabs_an_edge_on_the_next_columns_first_header_cell_only(cx: &mut
         _repo: repo,
     };
     redraw(cx, &mut win);
-    let head = bounds(&mut win, "log-head-1");
-    let graph = bounds(&mut win, "log-graph-0");
     let band = bounds(&mut win, "log-handle-1");
     assert!(
-        band.bottom() <= head.bottom() + px(1.5),
-        "the header row only: {band:?} vs {head:?}"
-    );
-    assert!(
-        (f32::from(band.left()) - f32::from(graph.right())).abs() < 0.5,
-        "on the next column's first cell: {band:?}, the Graph column ends at {:?}",
-        graph.right()
-    );
-    assert!(
-        win.v.debug_bounds("log-handle-1-tick").is_none(),
-        "no resting tick"
+        win.v.debug_bounds("log-handle-1-tick").is_some(),
+        "the line mode's resting tick is there: {band:?}"
     );
     let before = graph_w(cx, &win);
     let from = band.center();

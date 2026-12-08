@@ -398,6 +398,86 @@ fn both_sections_stay_in_view_and_a_field_opens_its_list_at_it(cx: &mut TestAppC
     );
 }
 
+/// A field's list with many rows is no taller than twelve rows and the search line, scrolls with the wheel
+/// and keeps the highlight in view (it used to grow to the window's height).
+#[gpui_kit::test]
+fn a_long_field_list_stops_at_twelve_rows_and_scrolls(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::combo_popup::ComboRow;
+    let repo = repo();
+    let host = Host::new();
+    let (window, ws) = open(cx, &repo, &host, true);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(gpui_kit::px(1200.0), gpui_kit::px(1000.0)));
+    for _ in 0..6 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let field = v
+        .debug_bounds("hosting-field-1-1")
+        .expect("the ISSUES provider field");
+    v.simulate_click(field.center(), gpui_kit::Modifiers::default());
+    for _ in 0..3 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let combo = hosting(cx, &ws)
+        .read_with(cx, |h, _| h.combo().cloned())
+        .expect("the click opens the field's list");
+    let many: Vec<ComboRow> = (0..80)
+        .map(|n| ComboRow::new(format!("group/project-{n:02}"), format!("p{n}"), false))
+        .collect();
+    combo.update(cx, |c, cx| c.set_rows(many, false, cx));
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    for _ in 0..4 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let list = v.debug_bounds("hosting-combo-list").expect("the list");
+    assert!(
+        list.size.height <= gpui_kit::px(13.0 * 22.0 + 4.0),
+        "twelve rows and the search line at most, not {:?}",
+        list.size.height
+    );
+    let first = v
+        .debug_bounds("hosting-combo-row-0")
+        .expect("the first row");
+    v.simulate_event(gpui_kit::ScrollEvent {
+        position: list.center(),
+        delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::point(
+            gpui_kit::px(0.0),
+            gpui_kit::px(-120.0),
+        )),
+        ..Default::default()
+    });
+    for _ in 0..3 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let moved = v
+        .debug_bounds("hosting-combo-row-0")
+        .expect("the first row");
+    assert!(
+        moved.top() < first.top() - gpui_kit::px(20.0),
+        "the wheel scrolls the rows: {first:?} -> {moved:?}"
+    );
+    // Down moves the highlight past the visible rows: it stays inside the list.
+    for _ in 0..30 {
+        v.simulate_keystrokes("down");
+    }
+    for _ in 0..3 {
+        v.update(|w, _| w.refresh());
+        v.run_until_parked();
+    }
+    let list = v.debug_bounds("hosting-combo-list").expect("the list");
+    let row = v
+        .debug_bounds("hosting-combo-row-30")
+        .expect("the highlighted row is drawn");
+    assert!(
+        row.top() >= list.top() && row.bottom() <= list.bottom() + gpui_kit::px(1.0),
+        "row 30 {row:?} is inside the list {list:?}"
+    );
+}
+
 /// Linking a GitLab project with the two fields, by clicks: the search field's hint and the status line
 /// say "merge requests" as the terminal UI does (it reads the wording each time it draws them), not the
 /// "pull requests" of the moment before the link.

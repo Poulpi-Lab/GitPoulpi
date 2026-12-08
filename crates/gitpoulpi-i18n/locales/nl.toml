@@ -10934,7 +10934,7 @@ shortcut_repo_untrusted_help = "Een repositoryreeks krijgt een sneltoets zodra j
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Filteren op auteur"
-placeholder = "filteren op auteur"
+placeholder = "Filter"
 clear = "Filter wissen"
 empty = "Geen enkele auteur komt overeen"
 hint = "Enter wisselt  Omhoog/omlaag verplaatst  Esc sluit"
@@ -11092,7 +11092,13 @@ file_views_not_shown = "Geen afbeelding om te tonen"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Dit formaat wordt herkend maar niet getekend."
 # context: the About window's one-line description
-about_tagline = "Een lichtgewicht Git-client voor mensen die liever een desktopomgeving gebruiken."
+about_tagline = "Een lichtgewicht, native Git-client voor het bureaublad."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: Settings > Launcher row (desktop window only): the name of this installation's desktop launchers
+launcher_name = "Naam van de desktopstarter"
+# context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
+launcher_name_help = "De naam van de desktopstarters van deze installatie (programmamenu, Startmenu, Bureaublad-map). Laat leeg voor GitPoulpi Desktop, genummerd als een andere installatie die naam al heeft. Met de versieschakelaar: GitPoulpi Desktop 1.5. Geldt meteen."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 of Enter: kiezen   Esc: sluiten"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
@@ -11155,10 +11161,10 @@ both_intro = "Overnemen volgt het hoofdbackend. Een opmerking onder een rij zegt
 inherit = "Hoofdbackend overnemen"
 reset_all = "Alle bewerkingen herstellen"
 reset_all_help = "Zet alle bewerkingen hierboven terug op Overnemen."
-heading_locked = "Bewerkingen die alleen Systeem-git kan"
-locked_intro = "libgit2 kan deze niet, of niet precies zoals git, dus ze gebruiken altijd Systeem-git."
-locked_value = "Alleen Systeem-git"
-repo_backend_help = "Alleen deze repository. (overgenomen): het hoofdbackend van Instellingen > Git-backend. Een keuze hier gaat ook voor de daar gekozen bewerkingen; wat alleen Systeem-git kan, en wat libgit2 fout zou doen, gebruikt nog steeds Systeem-git."
+heading_locked = "Bewerkingen die alleen een git-programma kan"
+locked_intro = "libgit2 kan deze niet, of niet precies zoals git, dus ze gebruiken een git-programma: Systeem-git of git in WSL (Windows). Overnemen volgt het hoofdbackend als dat een git-programma is, anders Systeem-git."
+locked_value = "Alleen een git-programma"
+repo_backend_help = "Alleen deze repository. (overgenomen): het hoofdbackend van Instellingen > Git-backend. Een keuze hier gaat ook voor de daar gekozen bewerkingen; wat alleen een git-programma kan, en wat libgit2 fout zou doen, gebruikt nog steeds een git-programma (Systeem-git of git in WSL)."
 op_repository = "Repository's openen en aanmaken"
 op_status = "Status"
 op_log = "Log en grafiek"

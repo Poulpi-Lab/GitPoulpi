@@ -511,6 +511,7 @@ impl InsightPanel {
                             div()
                                 .id("card-close")
                                 .cursor_pointer()
+                                .hover(|d| d.bg(skin.hover))
                                 .px(zpx(4.0))
                                 .child("\u{d7}")
                                 .on_click(cx.listener(|this, _, _, cx| {

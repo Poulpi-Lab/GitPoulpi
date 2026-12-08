@@ -466,6 +466,7 @@ impl ItemView {
             .as_ref()
             .map(|r| (r.source_branch.clone(), r.target_branch.clone()))
             .unwrap_or_default();
+        let source_project = self.request.as_ref().and_then(|r| r.source_project.clone());
         gitpoulpi_link::review_model::ReviewTarget {
             integration: t.integration.clone(),
             all: t.all.clone(),
@@ -476,6 +477,7 @@ impl ItemView {
             remote: String::new(),
             web_url: t.web_url.clone(),
             source_branch: source,
+            source_project,
             target_branch: target,
             patch_set: None,
             compare_patch_set: None,

@@ -289,7 +289,17 @@ fn the_popup_paints_one_avatar_per_author_and_ticks_the_chosen() {
     let (buf, rects) = draw(&popup);
     let text = screen(&buf);
     assert!(text.contains("Clear filter"), "{text}");
-    assert!(text.contains("filter by author"), "{text}");
+    // The title sits on the field's border, the placeholder (just "Filter") inside it, not the title twice.
+    assert!(!text.contains("filter by author"), "{text}");
+    let title_row = text
+        .lines()
+        .position(|l| l.contains("Filter by author"))
+        .unwrap_or_else(|| panic!("the title:\n{text}"));
+    let field = text.lines().nth(title_row + 1).unwrap_or_default();
+    assert!(
+        field.contains("Filter") && !field.contains("by author"),
+        "the placeholder is the one word:\n{text}"
+    );
     for who in ["Alice Example", "Bob Example", "Carol Example"] {
         assert_eq!(text.matches(who).count(), 1, "{who} once:\n{text}");
     }

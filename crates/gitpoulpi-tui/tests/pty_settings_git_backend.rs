@@ -1,6 +1,6 @@
 //! Settings > Git backend, through a pty: change the main backend, force one
 //! operation family, reset that row (Inherit main), reset all the families,
-//! reset the main backend; the families only system git implements are
+//! reset the main backend; the families only a git program does have their own dropdown, and are
 //! listed grayed with their reason. Every pick lands in `config.toml` at
 //! once (the daemon reads it with the next request). Fixture repo and temp
 //! config dir only.
@@ -164,17 +164,26 @@ fn change_main_force_a_row_reset_it_reset_all_and_the_locked_rows_say_why() {
         !t.contains("operations")
     });
 
-    // A family only system git implements: grayed, its reason under it.
+    // A family only a git program does: a dropdown too (no libgit2 among its choices), its note under the heading.
     let (_, row) = common::scroll_settings_to(&mut term, "File history", STEP);
     let screen = term
-        .wait_for("the File history reason", STEP, |s| {
-            s.contains("libgit2 cannot follow renames")
+        .wait_for("the File history dropdown", STEP, |s| {
+            band_on_row(s, "File history", "Inherit main").is_some()
         })
         .unwrap_or_else(|e| panic!("{e}"));
     assert!(
-        screen.line(row).contains("System git only"),
-        "the locked row's value: {}",
+        screen.line(row).contains("Inherit main") && screen.line(row).contains('\u{25BE}'),
+        "the row is a dropdown: {}",
         screen.line(row)
+    );
+    pick(&mut term, "File history", "Inherit main", "System git");
+    wait_config(config.path(), "file history chosen", |t| {
+        t.contains("file_history = \"system-git\"")
+    });
+    assert!(
+        !term.text().contains("System git only"),
+        "no grayed row is left:\n{}",
+        term.text()
     );
     let _ = term.stop();
 }

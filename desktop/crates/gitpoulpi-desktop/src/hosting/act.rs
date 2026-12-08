@@ -197,9 +197,11 @@ impl HostingUi {
             number,
             iid_label: pr.iid_label.clone(),
             title: pr.title.clone(),
-            remote: self.remote_name(),
+            // Empty when the list names none: the review picks the remote of the request's project.
+            remote: snap.remote.clone(),
             web_url: pr.web_url.clone(),
             source_branch: pr.source_branch.clone(),
+            source_project: pr.source_project.clone(),
             target_branch: pr.target_branch.clone(),
             patch_set: None,
             compare_patch_set: None,

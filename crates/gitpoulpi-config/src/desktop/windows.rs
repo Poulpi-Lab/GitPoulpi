@@ -2161,6 +2161,7 @@ otepad.exe",
             name: name.to_string(),
             primary: primary.map(str::to_string),
             alias_claims: Vec::new(),
+            window: None,
             app: Default::default(),
             known: vec![exists(ID_A), exists(ID_B)],
         }

@@ -602,6 +602,18 @@ pub fn open_as(
     host: &Host,
     integration: gitpoulpi_config::Integration,
 ) -> Opened {
+    open_with_code(cx, repo, host, integration, false)
+}
+
+/// [`open_as`]; `from_git`: the review fetches the request's refs from the remote (the remote must hold
+/// them) instead of reading the code through the fake host.
+pub fn open_with_code(
+    cx: &mut TestAppContext,
+    repo: &FixtureRepo,
+    host: &Host,
+    integration: gitpoulpi_config::Integration,
+    from_git: bool,
+) -> Opened {
     link_both(repo);
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let backend = gitpoulpi_desktop::daemon::Backend::start(repo.root()).unwrap();
@@ -615,6 +627,11 @@ pub fn open_as(
         )
         .unwrap();
         testing::install(factory, Arc::new(move || vec![integration.clone()]), cx);
+        // The fake host serves the request's code and the bare remote has no request refs: the review
+        // reads its code through the host (`review_git_window` covers the fetch from git).
+        if !from_git {
+            testing::review_code_from_host(cx);
+        }
     });
     std::mem::forget(prefs);
     let opened = cx.update(|cx| app::open_main_window(backend, cx).unwrap());

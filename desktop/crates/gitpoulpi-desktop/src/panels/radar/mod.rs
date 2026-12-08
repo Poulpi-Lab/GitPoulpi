@@ -425,7 +425,9 @@ impl RadarView {
             }
             (None, None) => DraftStore::Remote(None),
         };
-        let view = cx.new(|cx| ReviewView::new(target, factory, store, window, cx));
+        // Not cloned: the code comes from the host's API (the terminal UI's `ReviewView::open_api`).
+        let code = crate::panels::review::worker::Code::Api;
+        let view = cx.new(|cx| ReviewView::new(target, factory, code, store, window, cx));
         let sub = cx.subscribe_in(
             &view,
             window,

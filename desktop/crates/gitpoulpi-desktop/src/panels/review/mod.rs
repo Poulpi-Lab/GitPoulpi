@@ -10,8 +10,9 @@
 //! review sends them with the verdict in one call. Replies, resolving and conversation comments go to the
 //! host at once and say so. None of it is journaled: the host owns the result, as in the terminal UI.
 //!
-//! The code of the request is read through the host's API (the terminal UI's no-clone path), so the
-//! diff's lines are the host's own. Every mouse gesture has a key (`GpReview`, the same keys the
+//! The code of the request comes from git in a repository's window (the request's refs fetched and diffed
+//! by the daemon, the terminal UI's `CodeSource::Git`), else through the host's API (the Radar, no clone:
+//! the diff's lines are the host's own). Every mouse gesture has a key (`GpReview`, the same keys the
 //! palette's `Review:` rows list) and a palette command through the one dispatcher.
 
 mod ai;
@@ -55,7 +56,7 @@ use gpui_kit::{
 
 use crate::panels::diff::{DiffPane, DiffPaneEvent, DiffSource};
 use model::NoteKind;
-use worker::{Done, Loaded};
+use worker::{Code, Done, Loaded};
 
 actions!(
     gp_review,
@@ -220,6 +221,10 @@ pub enum Compose {
 pub struct ReviewView {
     target: ReviewTarget,
     factory: Arc<dyn ClientFactory>,
+    /// Where the request's code comes from: the window's clone, or the host's API.
+    code: Code,
+    /// Stops the code's half (a fetch through the daemon) when the view is gone.
+    cancel: Arc<std::sync::atomic::AtomicBool>,
     store: DraftStore,
     phase: Phase,
     loaded: Option<Loaded>,
@@ -318,6 +323,13 @@ pub struct ReviewView {
 
 impl EventEmitter<ReviewViewEvent> for ReviewView {}
 
+impl Drop for ReviewView {
+    fn drop(&mut self) {
+        self.cancel
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
 impl Focusable for ReviewView {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
@@ -325,9 +337,12 @@ impl Focusable for ReviewView {
 }
 
 impl ReviewView {
+    /// `code`: [`Code::Git`] for a request of the window's repository (its clone), [`Code::Api`] without
+    /// one (the Radar).
     pub fn new(
         target: ReviewTarget,
         factory: Arc<dyn ClientFactory>,
+        code: Code,
         store: DraftStore,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -464,6 +479,8 @@ impl ReviewView {
             ai_fake: None,
             target,
             factory,
+            code,
+            cancel: Arc::default(),
             store,
             phase: Phase::Loading,
             loaded: None,
@@ -519,7 +536,12 @@ impl ReviewView {
     }
 
     fn load(&mut self) {
-        self.load_rx = Some(worker::start(self.factory.clone(), self.target.clone()));
+        self.load_rx = Some(worker::start(
+            self.factory.clone(),
+            self.target.clone(),
+            self.code.clone(),
+            self.cancel.clone(),
+        ));
     }
 
     fn start_pump(&mut self, cx: &mut Context<Self>) {
@@ -590,27 +612,7 @@ impl ReviewView {
         let files: Vec<FileDiff> = if loaded.code_err.is_some() {
             // The code could not be read: the host's file list still shows, each file without its code,
             // as the terminal UI's file list comes from the host's half (`h.files`).
-            loaded
-                .host
-                .files
-                .iter()
-                .map(|f| FileDiff {
-                    path: f.path.clone().into(),
-                    status: {
-                        use gitpoulpi_core::domain::FileStatus as S;
-                        use gitpoulpi_hosting::FileStatus as H;
-                        match f.status {
-                            H::Added => S::Added,
-                            H::Removed => S::Deleted,
-                            H::Renamed => S::Renamed,
-                            H::Modified => S::Modified,
-                        }
-                    },
-                    hunks: Vec::new(),
-                    renamed_from: f.previous_path.clone().map(Into::into),
-                    similarity: None,
-                })
-                .collect()
+            loaded.host.files.iter().map(worker::bare_file).collect()
         } else {
             loaded.diffs.iter().map(|d| d.diff.clone()).collect()
         };
@@ -636,8 +638,8 @@ impl ReviewView {
         for t in loaded.host.threads.iter().filter(|t| t.resolved) {
             self.folded.insert(t.id.clone());
         }
-        // The whole-file layout reads the files at the request's head, through the host (no clone).
-        let at = loaded.host.detail.head_sha.clone();
+        // The whole-file layout reads the files at the request's head (the fetched one with a clone).
+        let at = loaded.head_at();
         self.diff
             .update(cx, |d, cx| d.read_whole_from_owner(Some(at), cx));
         self.loaded = Some(loaded);

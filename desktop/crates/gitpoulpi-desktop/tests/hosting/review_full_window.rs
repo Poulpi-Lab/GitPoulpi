@@ -394,6 +394,42 @@ fn a_whole_file_the_host_cannot_give_leaves_a_notice_over_the_hunks(
     assert!(second.starts_with("@@"), "{second}");
 }
 
+/// A request whose code the host will not give still opens: its host half is there, the status row says
+/// "could not read the code of the request: ..." in the warning colour and the Files page says why where the
+/// code goes, as the terminal UI's review keeps its host half when the code's half fails (`git_err`).
+/// Falsified: with the code's failure failing the whole load, the review shows the load error only (red).
+#[gpui_kit::test]
+fn a_request_whose_code_cannot_be_read_keeps_its_host_half_and_says_why(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let mut host = Host::new();
+    host.no_code = true;
+    let repo = repo();
+    let (window, ws) = open_as(cx, &repo, &host, profile());
+    hosting::focus_sections(cx, window, &ws);
+    hosting::select_item(cx, &ws, "Add the topic");
+    key(cx, window, "enter");
+    wait_until(cx, "the review", |cx| {
+        review(cx, &ws).is_some_and(|v| v.read_with(cx, |v, _| v.loaded().is_some()))
+    });
+    let v = view(cx, &ws);
+    let why = v
+        .read_with(cx, |v, _| v.code_err().map(str::to_string))
+        .expect("the code's failure is kept");
+    assert!(v.read_with(cx, |v, _| v.message().is_none()));
+    g::settle(cx, window);
+    assert!(g::drawn(cx, window, "review-message"));
+    assert!(
+        g::drawn(cx, window, "rv-conversation"),
+        "the host's half shows"
+    );
+    v.update(cx, |v, cx| {
+        v.set_tab(gitpoulpi_app::palette::vocab::review::Tab::Files, cx)
+    });
+    g::settle(cx, window);
+    assert!(g::drawn(cx, window, "rv-code-missing"), "{why}");
+}
+
 /// The bar's encoding button opens the encoding list, as the terminal UI's review of a cloned repository
 /// does (`open_encoding_menu`), instead of saying a clone is needed: Auto-detect first, then the editor's
 /// encodings. A pick reads both sides of the file from the host (the request's base and head) in that

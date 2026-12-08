@@ -17,6 +17,9 @@ use gitpoulpi_link::review_model::{HostData, ReviewTarget};
 pub struct Loaded {
     pub host: HostData,
     pub diffs: Vec<ApiFileDiff>,
+    /// Why the request's code could not be read: the host's half still shows, as the terminal UI's review
+    /// keeps its host half when the code's half fails (`git_err`).
+    pub code_err: Option<String>,
 }
 
 pub(super) fn runtime() -> Result<tokio::runtime::Runtime, String> {
@@ -53,6 +56,10 @@ async fn load(factory: &dyn ClientFactory, target: &ReviewTarget) -> Result<Load
         client.item_meta(project, number, MetaKind::PullRequest),
         client.pull_request_diff(project, number, patch_set, target.compare_patch_set),
     );
+    let (diffs, code_err) = match diffs {
+        Ok(diffs) => (diffs, None),
+        Err(e) => (Vec::new(), Some(error_text(&e))),
+    };
     Ok(Loaded {
         host: HostData {
             detail: detail.map_err(|e| error_text(&e))?,
@@ -61,7 +68,8 @@ async fn load(factory: &dyn ClientFactory, target: &ReviewTarget) -> Result<Load
             conversation: conversation.map_err(|e| error_text(&e))?,
             meta: meta.ok(),
         },
-        diffs: diffs.map_err(|e| error_text(&e))?,
+        diffs,
+        code_err,
     })
 }
 

@@ -715,4 +715,9 @@ impl ReviewView {
     pub fn message(&self) -> Option<&str> {
         self.message.as_deref()
     }
+
+    /// Why the request's code could not be read, when it could not (the host's half still shows).
+    pub fn code_err(&self) -> Option<&str> {
+        self.loaded.as_ref().and_then(|l| l.code_err.as_deref())
+    }
 }

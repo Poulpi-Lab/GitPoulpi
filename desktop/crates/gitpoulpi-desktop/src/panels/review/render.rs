@@ -453,16 +453,22 @@ impl ReviewView {
         let notes = self.notes(cx);
         self.sync_inline(&notes, cx);
         self.sync_trailer(&notes, cx);
+        // The code could not be read: why, where the code goes (the terminal UI's diff pane `waiting`).
+        let (empty_text, empty_color) = match self.code_err() {
+            Some(why) => (why.to_string(), skin.danger),
+            None => (msg::NO_FILES.get().to_string(), skin.muted),
+        };
         h_flex()
             .size_full()
             .child(self.file_list(skin, cx))
             .child(v_flex().flex_1().min_w_0().h_full().child(if empty {
                 div()
+                    .debug_selector(|| "rv-code-missing".into())
                     .flex_1()
                     .p(zpx(12.0))
                     .text_sm()
-                    .text_color(skin.muted)
-                    .child(msg::NO_FILES.get())
+                    .text_color(empty_color)
+                    .child(SharedString::from(empty_text))
                     .into_any_element()
             } else {
                 self.code_frame(skin, window, cx)
@@ -684,10 +690,18 @@ impl ReviewView {
     /// The status row above the keys (the terminal's `status_line`): the call in flight, else what the view
     /// said last.
     fn message_row(&self, skin: &Skin) -> AnyElement {
+        // With nothing else to say, a request whose code could not be read says so in the warning colour
+        // (the terminal UI's status line: `git_failed`).
+        let mut color = skin.accent;
         let text = if self.calling {
             Some(msg::SENDING.get().to_string())
-        } else {
+        } else if self.message.is_some() {
             self.message.clone()
+        } else {
+            self.code_err().map(|why| {
+                color = skin.warning;
+                msg::git_failed(why)
+            })
         };
         div()
             .id("review-message")
@@ -700,7 +714,7 @@ impl ReviewView {
             .overflow_hidden()
             .whitespace_nowrap()
             .text_xs()
-            .text_color(skin.accent)
+            .text_color(color)
             .children(text.map(|t| SharedString::from(crate::panels::item::cards::clean(&t))))
             .into_any_element()
     }

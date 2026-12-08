@@ -278,52 +278,11 @@ impl Workspace {
         .detach();
     }
 
-    /// The Pull button's dropdown as a question: the three modes, Fetch All and Pull all branches.
+    /// The palette's Pull options, as the terminal UI's `ChoosePullButtonAction`: the Pull button's own
+    /// dropdown (Fetch All, the modes, Pull all branches), hanging from the Pull button.
     fn pull_options(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        use msg::remotes as m;
-        let rows: [(String, GitOp); 5] = [
-            (
-                m::PULL_MERGE.get().to_string(),
-                GitOp::PullMode(PullButtonMode::Merge),
-            ),
-            (
-                m::PULL_FF_ONLY.get().to_string(),
-                GitOp::PullMode(PullButtonMode::FfOnly),
-            ),
-            (
-                m::PULL_REBASE.get().to_string(),
-                GitOp::PullMode(PullButtonMode::Rebase),
-            ),
-            (
-                m::PULL_ALL_BRANCHES.get().to_string(),
-                GitOp::PullAllBranches(None),
-            ),
-            (m::FETCH_ALL.get().to_string(), GitOp::RefreshAll),
-        ];
-        let spec = question(
-            m::PULL_TITLE.get().to_string(),
-            Vec::new(),
-            rows.iter().map(|(l, _)| Choice::new(l.clone())).collect(),
-            false,
-        );
-        dialogs::open(
-            window,
-            cx,
-            spec,
-            move |ix, cx| {
-                let op = rows[ix].1;
-                if op == GitOp::RefreshAll {
-                    // The dropdown's Fetch All only fetches.
-                    with_workspace(cx, |ws, _, cx| {
-                        ws.backend.submit(Action::FetchAll);
-                        ws.say(msg::remotes::FETCHING_ALL.get(), cx);
-                    });
-                } else {
-                    with_workspace(cx, move |ws, window, cx| ws.run_git_op(op, window, cx));
-                }
-            },
-            || {},
-        );
+        let (at, corner) = self.bar_anchor("tb-pull", window);
+        self.open_transfer_menu(super::transfer_menu::Menu::Pull, at, corner, window, cx);
     }
 
     /// A question listing the remotes (the branch's own marked as the default); `then` runs on the

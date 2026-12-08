@@ -178,15 +178,25 @@ fn refresh_all_fetches_every_remote(cx: &mut TestAppContext) {
     });
 }
 
+/// The palette's Git: Pull Options... is the terminal UI's `ChoosePullButtonAction`: the Pull button's own
+/// dropdown (Fetch All, the modes, Pull all branches), hanging from the Pull button, not a question box.
 #[gpui_kit::test]
-fn the_pull_options_list_the_modes_and_pull_all_branches(cx: &mut TestAppContext) {
+fn the_pull_options_open_the_pull_dropdown_at_the_pull_button(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, _ws) = open(cx, &repo);
+    draw_frames(cx, window);
     run(cx, window, "palette.choose_pull_button_action");
-    assert!(dialog_open(cx, window));
-    let spec = cx
-        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
-        .unwrap()
-        .read_with(cx, |q, _| q.spec().choices.len());
-    assert_eq!(spec, 5);
+    draw_frames(cx, window);
+    assert!(!dialog_open(cx, window), "a menu, not a question");
+    let button = crate::gesture_common::bounds(cx, window, "tb-pull");
+    let first = crate::gesture_common::bounds(cx, window, "tb-pull-row-0");
+    let last = crate::gesture_common::bounds(cx, window, "tb-pull-row-7");
+    assert!(
+        (first.left() - button.left()).abs() < gpui_kit::px(16.0),
+        "hangs from the Pull button: {first:?} / {button:?}"
+    );
+    assert!(
+        last.bottom() <= button.top() + gpui_kit::px(1.0),
+        "above the bottom toolbar: {last:?} / {button:?}"
+    );
 }

@@ -138,6 +138,24 @@ const KEYS: &[&str] = &[
     "git_backend.operations.reword",
     "git_backend.operations.config",
     "git_backend.operations.snapshots",
+    "git_backend.operations.network",
+    "git_backend.operations.checkout",
+    "git_backend.operations.merge",
+    "git_backend.operations.rebase",
+    "git_backend.operations.cherry_pick_revert",
+    "git_backend.operations.stash",
+    "git_backend.operations.worktrees",
+    "git_backend.operations.submodules",
+    "git_backend.operations.rewrite",
+    "git_backend.operations.lfs",
+    "git_backend.operations.patches",
+    "git_backend.operations.file_history",
+    "git_backend.operations.patch_ids",
+    "git_backend.operations.remotes",
+    "git_backend.operations.conflict_resolution",
+    "git_backend.operations.sparse_checkout",
+    "git_backend.operations.file_edits",
+    "git_backend.operations.recovery",
     "installation.name",
     "installation.name_with_version",
     "installation.logo_color",
@@ -188,7 +206,7 @@ fn the_palette_lists_one_entry_per_setting_and_one_per_choice() {
         let entries = gitpoulpi_app::settings::palette_rows::entries();
         // Some choices exist on one OS only (the Open in editors, for one).
         if cfg!(target_os = "linux") {
-            assert_eq!(entries.len(), 326);
+            assert_eq!(entries.len(), 380);
         }
         let chosen = entries
             .iter()

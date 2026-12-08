@@ -446,7 +446,7 @@ pub const KEYBOARD: &[Entry] = &[
 ];
 
 /// The Git backend page's choice rows; its buttons, notes and the families
-/// only system git implements are placed by `git_backend::assemble`.
+/// only a git program does, after their heading, are choices too; `git_backend::assemble` places the rest.
 pub const GIT_BACKEND: &[Entry] = &[
     Heading(|| msg::settings_backend::HEADING_MAIN.get()),
     Key("git_backend.main"),
@@ -468,6 +468,25 @@ pub const GIT_BACKEND: &[Entry] = &[
     Key("git_backend.operations.reword"),
     Key("git_backend.operations.config"),
     Key("git_backend.operations.snapshots"),
+    Heading(|| msg::settings_backend::HEADING_LOCKED.get()),
+    Key("git_backend.operations.network"),
+    Key("git_backend.operations.checkout"),
+    Key("git_backend.operations.merge"),
+    Key("git_backend.operations.rebase"),
+    Key("git_backend.operations.cherry_pick_revert"),
+    Key("git_backend.operations.stash"),
+    Key("git_backend.operations.worktrees"),
+    Key("git_backend.operations.submodules"),
+    Key("git_backend.operations.rewrite"),
+    Key("git_backend.operations.lfs"),
+    Key("git_backend.operations.patches"),
+    Key("git_backend.operations.file_history"),
+    Key("git_backend.operations.patch_ids"),
+    Key("git_backend.operations.remotes"),
+    Key("git_backend.operations.conflict_resolution"),
+    Key("git_backend.operations.sparse_checkout"),
+    Key("git_backend.operations.file_edits"),
+    Key("git_backend.operations.recovery"),
 ];
 
 /// Every table with the page it belongs to (a page can have several: the

@@ -172,6 +172,9 @@ fn locate(at: &[(usize, usize)], ix: usize) -> Item {
     Item::Row(ix - at.len())
 }
 
+/// A whole file as its owner read it, or why it could not be read.
+type OwnerText = Result<Arc<Vec<String>>, String>;
+
 pub struct DiffPane {
     files: Arc<Vec<FileDiff>>,
     selected: usize,
@@ -222,7 +225,7 @@ pub struct DiffPane {
     /// The whole-file layout's new sides when the owner reads them (`source.rs`): where they are read,
     /// what came (or why it did not), what was asked.
     owner_at: Option<String>,
-    owner_held: std::collections::HashMap<(String, String), Result<Arc<Vec<String>>, String>>,
+    owner_held: std::collections::HashMap<(String, String), OwnerText>,
     owner_asked: std::collections::HashSet<(String, String)>,
     /// Where the minimap was painted, and whether the button is down on it (`minimap.rs`).
     minimap_at: minimap::Placed,

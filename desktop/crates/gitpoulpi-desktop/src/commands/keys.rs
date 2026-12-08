@@ -690,6 +690,26 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         cx.stop_propagation();
         return;
     }
+    // `Esc` with the keyboard in the Refs pane or the Log while a diff fills the centre goes straight back to
+    // the main view (the terminal UI's key), not to the diff first.
+    if matches!(pane, Ctx::Refs | Ctx::Log)
+        && chord.key == Key::Esc
+        && !chord.mods.ctrl
+        && !chord.mods.alt
+        && !window.has_active_dialog(cx)
+        && crate::app::workspace_of(cx).is_some_and(|ws| {
+            ws.update(cx, |ws, cx| {
+                let open = ws.diff_is_open();
+                if open {
+                    ws.close_diff(window, cx);
+                }
+                open
+            })
+        })
+    {
+        cx.stop_propagation();
+        return;
+    }
     // The Log's `+N` popup: the Refs keys that mark a drop source and drop the marked ref act on its
     // selected row (`m` is the Log's own file-mode key otherwise).
     if event

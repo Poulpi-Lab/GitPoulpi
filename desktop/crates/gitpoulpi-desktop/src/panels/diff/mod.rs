@@ -16,6 +16,7 @@ mod paint;
 pub mod review;
 mod rows;
 pub mod ruler;
+mod scroll;
 mod select;
 mod source;
 mod stage;
@@ -988,7 +989,10 @@ impl Render for DiffPane {
                     .size_full(),
                 )
                 .child(scroller)
-                .child(Scrollbar::vertical(&self.list))
+                .child(Scrollbar::vertical(&scroll::StableScroll::new(
+                    &self.list,
+                    line_h(),
+                )))
                 .when(!self.wrap, |d| {
                     d.child(Scrollbar::horizontal(&self.hscroll))
                 });

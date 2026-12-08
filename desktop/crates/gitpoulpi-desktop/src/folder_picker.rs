@@ -1860,7 +1860,7 @@ impl Render for FolderPicker {
                 h_flex()
                     .debug_selector(|| "picker-panes".into())
                     .relative()
-                    .frame_body(zpx(ROW_H * 12.0))
+                    .frame_body(zpx(panes_height(window.viewport_size().height.as_f32())))
                     .child(
                         gpui_kit::canvas(
                             {
@@ -2089,6 +2089,17 @@ impl Render for FolderPicker {
     }
 }
 
+/// The panes' height in pixels at zoom 1 for a window `view_h` tall: the terminal UI's picker is as tall
+/// as the window leaves (two rows short of it) up to 32 rows (`picker_rect`); the rest of the dialog (its
+/// title, the path, the options, the selected line and the keys) takes about `CHROME` of it.
+fn panes_height(view_h: f32) -> f32 {
+    const CELL_H: f32 = 18.0;
+    const CHROME: f32 = 80.0;
+    let zoom = crate::zoom::zpx(1.0).as_f32();
+    let total = (view_h / zoom - 2.0 * CELL_H).min(32.0 * CELL_H);
+    (total - CHROME).max(ROW_H * 6.0)
+}
+
 /// Opens the picker on `start`; `on_choose` runs with the chosen path once the dialog is gone.
 pub fn open(
     window: &mut Window,
@@ -2105,10 +2116,12 @@ pub fn open(
         dialog
             .close_button(true)
             .overlay_closable(true)
+            // Centred, as the terminal UI's picker (`picker_rect`).
+            .centered()
             .w(zpx(860.0))
             .p_0()
             .framed(
-                crate::movable::Frame::resizable("folder_picker", 44, 12),
+                crate::movable::Frame::resizable("folder_picker", 44, 12).centered(),
                 view.clone(),
                 window,
                 cx,

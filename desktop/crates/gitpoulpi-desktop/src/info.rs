@@ -976,9 +976,16 @@ fn open_on(mode: Mode, window: &mut Window, cx: &mut App) -> Entity<AboutView> {
             dialog
                 .close_button(true)
                 .overlay_closable(true)
+                // Centred, as the terminal UI's About (`dialog_kit::centered`).
+                .centered()
                 .w(zpx(820.0))
                 .p_0()
-                .movable("about", view.clone(), window, cx)
+                .framed(
+                    crate::movable::Frame::movable("about").centered(),
+                    view.clone(),
+                    window,
+                    cx,
+                )
         }
     });
     let focus = view.read(cx).focus.clone();

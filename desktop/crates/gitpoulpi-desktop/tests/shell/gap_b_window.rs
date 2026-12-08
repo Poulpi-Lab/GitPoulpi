@@ -37,6 +37,102 @@ fn the_palettes_sections_checklist_hangs_from_the_top_of_the_refs_pane(cx: &mut 
     assert!(at.y < tag.y, "not down at the rows: {at:?} {tag:?}");
 }
 
+/// While `Ctrl+N` waits, the About key's flag hangs under the logo, wholly below the title bar (the bar
+/// clips what it holds: the flag was cut in half), on the tab row as the terminal UI's row 1.
+#[gpui_kit::test]
+fn the_about_flag_hangs_under_the_title_bar_whole(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    press(cx, window, "ctrl-n");
+    let flag = bounds(cx, window, "nav-badge-a");
+    let bar = bounds(cx, window, "title-left");
+    let logo = bounds(cx, window, "title-about");
+    assert!(
+        flag.top() >= bar.bottom() - gpui_kit::px(0.5),
+        "below the bar: {flag:?} {bar:?}"
+    );
+    assert!(
+        flag.size.height > gpui_kit::px(8.0),
+        "the flag has its height: {flag:?}"
+    );
+    assert!(
+        flag.left() >= logo.left() - gpui_kit::px(8.0) && flag.left() <= logo.right(),
+        "under the logo: {flag:?} {logo:?}"
+    );
+    press(cx, window, "escape");
+}
+
+/// Where the dialog on top was drawn, whether it is centred in the window, and the window's size. (The
+/// headless window lays a dialog out at the window's edge margin whatever its anchor, so the frame's own
+/// record is read: what the toolkit was asked for and the size drawn.)
+fn top_dialog(
+    cx: &mut TestAppContext,
+    window: gpui_kit::AnyWindowHandle,
+) -> ((f32, f32, f32, f32), bool, gpui_kit::Size<gpui_kit::Pixels>) {
+    for _ in 0..3 {
+        cx.update_window(window, |_, w, cx| w.draw(cx).clear(cx))
+            .unwrap();
+        cx.run_until_parked();
+    }
+    let (rect, centred) = cx
+        .update(gitpoulpi_desktop::movable::top_place)
+        .expect("a framed dialog is open");
+    let view = cx
+        .update_window(window, |_, w, _| w.viewport_size())
+        .unwrap();
+    (rect, centred, view)
+}
+
+/// About (a click on the octopus), a form (the palette's Add Remote) and the folder picker (Create Patch)
+/// are centred in the window, as the terminal UI draws them (`dialog_kit::centered`); the picker is as tall
+/// as the terminal UI's (the window less two rows, up to 32 rows), so the open folder's children show.
+#[gpui_kit::test]
+fn about_the_forms_and_the_folder_picker_are_centred(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    let logo = bounds(cx, window, "title-about").center();
+    crate::gesture_common::click_at(cx, window, logo, Default::default());
+    assert!(dialog_open(cx, window), "About opened");
+    let (_, centred, _) = top_dialog(cx, window);
+    assert!(centred, "About is centred");
+    press(cx, window, "escape");
+    assert!(!dialog_open(cx, window));
+
+    press(cx, window, "ctrl-p");
+    cx.simulate_input(window, "Remote: Add Remote");
+    cx.run_until_parked();
+    press(cx, window, "enter");
+    assert!(form_open(cx), "the Add remote form opened");
+    let (_, centred, _) = top_dialog(cx, window);
+    assert!(centred, "the form is centred");
+    press(cx, window, "escape");
+
+    // The update panel (`Ctrl+N u`).
+    press(cx, window, "ctrl-n u");
+    let (_, centred, _) = top_dialog(cx, window);
+    assert!(centred, "the update panel is centred");
+    press(cx, window, "escape");
+
+    run(cx, window, "palette.create_patch_from_wip");
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::folder_picker::current(cx))
+            .is_some(),
+        "the picker opened"
+    );
+    let (rect, centred, view) = top_dialog(cx, window);
+    assert!(centred, "the folder picker is centred");
+    let want = (view.height.as_f32() - 36.0).min(576.0);
+    assert!(
+        rect.3 >= want - 40.0,
+        "the picker takes the terminal UI's height: {rect:?} in {view:?}"
+    );
+}
+
+fn form_open(cx: &mut TestAppContext) -> bool {
+    cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+        .is_some()
+}
+
 /// A right click on a branch row opens its menu without taking the keyboard to the Refs pane (the terminal
 /// UI keeps its focus for a ref, stash, submodule or worktree row): after Esc, Shift+F10 opens the menu of
 /// the pane that had the keyboard (the Log's WIP row), not the branch's again.

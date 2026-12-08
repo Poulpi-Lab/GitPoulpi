@@ -45,8 +45,9 @@ pub fn version_label() -> String {
     }
 }
 
-/// The title bar: the logo, the app's name and version, the open tab's repository path with its "Open in"
-/// menu, the global search button and the settings menu. `path` is empty on the Home tab.
+/// How far under the logo's top the About flag hangs: below the title bar, on the tab row.
+const FLAG_TOP: f32 = 26.0;
+
 /// The About key's flag under the logo while the navigation prefix waits, when the key is one plain
 /// character (the terminal UI's rule).
 fn about_flag(cx: &gpui_kit::App) -> Option<gpui_kit::Div> {
@@ -60,15 +61,22 @@ fn about_flag(cx: &gpui_kit::App) -> Option<gpui_kit::Div> {
         return None;
     };
     let skin = cx.global::<Skin>().clone();
+    // Just under the title bar, on the tab row (the terminal UI's row 1 under the logo). Deferred: the bar
+    // clips what it holds, and the flag hangs below it.
     Some(
         div()
             .absolute()
-            .top(zpx(16.0))
+            .top(zpx(FLAG_TOP))
             .left(gpui_kit::px(0.))
-            .child(crate::commands::nav_badges::chip(c, &skin)),
+            .child(
+                gpui_kit::deferred(div().child(crate::commands::nav_badges::chip(c, &skin)))
+                    .with_priority(1),
+            ),
     )
 }
 
+/// The title bar: the logo, the app's name and version, the open tab's repository path with its "Open in"
+/// menu, the global search button and the settings menu. `path` is empty on the Home tab.
 pub(super) fn title_bar(path: String, cx: &gpui_kit::App) -> impl IntoElement {
     let skin = cx.global::<Skin>();
     // The smooth octopus in the installation's colorway (the one About saves), as the shortcut icons wear it.

@@ -463,7 +463,7 @@ impl SettingsView {
                                     .w(cells(room.saturating_sub(arrow)))
                                     .h(zpx(22.0))
                                     .bg(skin.input_bg)
-                                    .child(Input::new(input).appearance(false).bordered(false))
+                                    .child(crate::util::flat_input::flat(Input::new(input)))
                                     .children(self.blank_text(&key, item, skin)),
                             )
                             .child(self.dropdown_band(ix, &key, String::new(), arrow, skin, me))
@@ -511,7 +511,7 @@ impl SettingsView {
                     .w(cells(wide))
                     .h(zpx(22.0))
                     .bg(skin.input_bg)
-                    .child(Input::new(input).appearance(false).bordered(false))
+                    .child(crate::util::flat_input::flat(Input::new(input)))
                     .children(self.blank_text(&key, item, skin))
                     .nav_spot_ranked(badge_rank::CONTROL)
                     .into_any_element()
@@ -531,7 +531,7 @@ impl SettingsView {
                                 .w(cells(QUANTITY_NUMBER))
                                 .h(zpx(22.0))
                                 .bg(skin.input_bg)
-                                .child(Input::new(input).appearance(false).bordered(false)),
+                                .child(crate::util::flat_input::flat(Input::new(input))),
                         )
                     })
                     .child(self.dropdown_band(

@@ -1,6 +1,7 @@
 //! Small pure helpers shared by the panels.
 
 pub mod bar_fit;
+pub mod flat_input;
 pub mod grab;
 pub mod md_alerts;
 pub mod patch;

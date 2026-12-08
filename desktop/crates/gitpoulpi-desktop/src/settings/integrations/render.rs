@@ -226,7 +226,7 @@ impl SettingsView {
                                     .w(cells(FIELD_CELLS.min(geo.width.max(8))))
                                     .h(zpx(22.0))
                                     .bg(skin.input_bg)
-                                    .child(Input::new(input).appearance(false).bordered(false)),
+                                    .child(crate::util::flat_input::flat(Input::new(input))),
                             ),
                     )
                     .on_click(select)

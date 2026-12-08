@@ -442,7 +442,12 @@ fn a_gitlab_link_made_by_clicks_says_merge_requests_in_the_hint_and_the_status_l
     wait_until(cx, "the link", |cx| {
         hosting(cx, &ws).read_with(cx, |h, _| h.ui().linked_snapshot().is_some())
     });
-    frames(cx);
+    // The panel takes the provider's wording when it draws (under load, a few frames after the link).
+    wait_until(cx, "the merge request wording", |cx| {
+        frames(cx);
+        hosting(cx, &ws).read_with(cx, |h, cx| h.search_hint(HostingList::Pulls, cx))
+            == "Search merge requests"
+    });
     let hint = hosting(cx, &ws).read_with(cx, |h, cx| h.search_hint(HostingList::Pulls, cx));
     assert_eq!(hint, "Search merge requests");
     assert_eq!(hint, m::SEARCH_PRS.get(), "the catalog says the same now");

@@ -650,8 +650,14 @@ impl Render for HostingSections {
             .gap(zpx(6.0))
             .key_context(CONTEXT)
             .track_focus(&self.focus)
-            .on_action(cx.listener(|this, _: &RowUp, _, cx| this.move_selection(-1, cx)))
-            .on_action(cx.listener(|this, _: &RowDown, _, cx| this.move_selection(1, cx)))
+            .on_action(cx.listener(|this, _: &RowUp, _, cx| {
+                let n = crate::commands::count::take(cx);
+                this.move_selection(-n, cx)
+            }))
+            .on_action(cx.listener(|this, _: &RowDown, _, cx| {
+                let n = crate::commands::count::take(cx);
+                this.move_selection(n, cx)
+            }))
             .on_action(cx.listener(|this, _: &Activate, window, cx| this.activate(window, cx)))
             .on_action(cx.listener(|this, _: &Collapse, _, cx| this.set_fold(true, cx)))
             .on_action(cx.listener(|this, _: &Expand, _, cx| this.set_fold(false, cx)))

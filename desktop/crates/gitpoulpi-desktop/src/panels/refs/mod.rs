@@ -743,8 +743,14 @@ impl Render for RefsPanel {
                     // (`j`, `k`, `h`, `l`, Space) stay typing.
                     .when(self.rename.is_none(), |d| d.key_context(CONTEXT))
                     .track_focus(&self.focus)
-                    .on_action(cx.listener(|this, _: &RowUp, _, cx| this.move_selection(-1, cx)))
-                    .on_action(cx.listener(|this, _: &RowDown, _, cx| this.move_selection(1, cx)))
+                    .on_action(cx.listener(|this, _: &RowUp, _, cx| {
+                        let n = crate::commands::count::take(cx);
+                        this.move_selection(-n, cx)
+                    }))
+                    .on_action(cx.listener(|this, _: &RowDown, _, cx| {
+                        let n = crate::commands::count::take(cx);
+                        this.move_selection(n, cx)
+                    }))
                     .on_action(cx.listener(|this, _: &RowLeft, _, cx| this.collapse_selected(cx)))
                     .on_action(cx.listener(|this, _: &RowRight, _, cx| this.expand_selected(cx)))
                     .on_action(cx.listener(|this, _: &Activate, _, cx| this.activate(cx)))

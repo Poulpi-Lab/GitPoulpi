@@ -455,6 +455,7 @@ impl RadarModel {
             remote: String::new(),
             web_url: item.url.clone(),
             source_branch: item.branch.clone().unwrap_or_default(),
+            source_project: None,
             target_branch: item.target.clone(),
             patch_set: None,
             compare_patch_set: None,

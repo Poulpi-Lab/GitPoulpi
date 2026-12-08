@@ -421,6 +421,17 @@ fn a_request_whose_code_cannot_be_read_keeps_its_host_half_and_says_why(
     assert!(v.read_with(cx, |v, _| v.message().is_none()));
     g::settle(cx, window);
     assert!(g::drawn(cx, window, "review-message"));
+    // The status row is a full row of its own: whole (a text line high at least) and above the keys, never
+    // painted over by them.
+    let (message, footer) = (
+        g::bounds(cx, window, "review-message"),
+        g::bounds(cx, window, "review-footer"),
+    );
+    assert!(f32::from(message.size.height) >= 16.0, "{message:?}");
+    assert!(
+        message.bottom() <= footer.top() + gpui_kit::px(0.5),
+        "{message:?} over {footer:?}"
+    );
     assert!(
         g::drawn(cx, window, "rv-conversation"),
         "the host's half shows"

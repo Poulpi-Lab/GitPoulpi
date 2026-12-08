@@ -602,20 +602,13 @@ fn escape_leaves_the_line_selection_first_and_only_then_the_view(cx: &mut TestAp
 fn one_escape_in_a_diff_goes_straight_back_from_the_refs_pane(cx: &mut TestAppContext) {
     let repo = dirty();
     let (window, ws, _pane) = open_diff(cx, &repo);
-    for focus_on in ["palette.focus_refs"] {
-        commit_ops_common::run(cx, window, focus_on);
-        assert!(ws.read_with(cx, |ws, _| ws.diff_is_open()), "{focus_on}");
-        commit_ops_common::press(cx, window, "escape");
-        assert!(
-            !ws.read_with(cx, |ws, _| ws.diff_is_open()),
-            "one Escape after {focus_on} leaves the diff"
-        );
-        let p = centre(cx, window, "wip-row-ufiles-0");
-        click_at(cx, window, p, NONE);
-        wait_until(cx, "the diff again", |cx| {
-            ws.read_with(cx, |ws, _| ws.diff_is_open())
-        });
-    }
+    commit_ops_common::run(cx, window, "palette.focus_refs");
+    assert!(ws.read_with(cx, |ws, _| ws.diff_is_open()));
+    commit_ops_common::press(cx, window, "escape");
+    assert!(
+        !ws.read_with(cx, |ws, _| ws.diff_is_open()),
+        "one Escape with the keyboard in the Refs pane leaves the diff"
+    );
 }
 
 /// The scrollbar's thumb is sized from the line count, not from the rows painted so far: one drag from the top

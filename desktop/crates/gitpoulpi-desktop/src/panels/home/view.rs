@@ -467,7 +467,16 @@ impl HomeView {
                     .w(zpx(180.0))
                     .gap_1()
                     .items_center()
-                    .text_color(if known.available() { accent } else { danger })
+                    // The terminal UI's colours: a local branch's green, a placeholder (gone, not a
+                    // repository, not probed yet) dimmed.
+                    .text_color(crate::weight::note_color(
+                        &format!("home-branch-{ix}"),
+                        if known.available() && known.facts.is_some() {
+                            skin.local
+                        } else {
+                            muted
+                        },
+                    ))
                     .when(known.available(), |d| {
                         d.child(
                             gpui_kit::component::Icon::new(gpui_kit::assets::IconName::GitBranch)
@@ -584,7 +593,9 @@ impl HomeView {
             .into_any_element()
     }
 
-    fn status_line(&self, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+    /// A running job or a notice, under the key hints; nothing at all otherwise (the terminal UI's page has
+    /// no line of its own for the session).
+    fn status_line(&self, skin: &Skin, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (muted, text, warning, accent, border) = (
             skin.muted,
             skin.text,
@@ -594,8 +605,12 @@ impl HomeView {
         );
         let live = self.backend.host().live_jobs();
         let notice = status::notice(cx);
+        if live.is_empty() && notice.is_none() {
+            return None;
+        }
         let backend = self.backend.clone();
-        h_flex()
+        let line = h_flex()
+            .debug_selector(|| "home-status".into())
             .flex_none()
             .h(zpx(24.0))
             .px(zpx(10.0))
@@ -605,11 +620,6 @@ impl HomeView {
             .border_color(border)
             .text_xs()
             .text_color(muted)
-            .child(
-                div()
-                    .text_color(text)
-                    .child(msg::footer::session(self.backend.session())),
-            )
             .when(!live.is_empty(), |d| {
                 d.child(
                     h_flex()
@@ -638,7 +648,8 @@ impl HomeView {
                         .child(n.text),
                 )
             })
-            .into_any_element()
+            .into_any_element();
+        Some(line)
     }
 }
 
@@ -716,6 +727,6 @@ impl Render for HomeView {
                 )
             })
             .child(self.hints_line(searching, &skin, cx))
-            .child(self.status_line(&skin, cx))
+            .children(self.status_line(&skin, cx))
     }
 }

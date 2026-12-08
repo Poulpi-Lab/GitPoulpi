@@ -389,6 +389,53 @@ fn the_home_has_the_terminal_uis_layout_rows_buttons_columns_and_key_hints(
     assert!(bounds(cx, w.window, "home-hints").is_some());
 }
 
+/// The page ends on its key hints, as the terminal UI's does: no line of its own for the session under
+/// them. A repository's branch is in the local branches' green (`refs.local`), not the accent.
+#[gpui_kit::test]
+fn the_home_ends_on_its_hints_and_a_branch_is_green(cx: &mut TestAppContext) {
+    let repo = gitpoulpi_testkit::FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let (w, _o) = home_with(cx, &[repo.root()], &[]);
+    let home = w.shell.read_with(cx, |s, _| s.home().clone());
+    home.update(cx, |h, cx| h.reload(cx));
+    let row = (0..200)
+        .find_map(|_| {
+            draw(cx, w.window);
+            let found = home.read_with(cx, |h, _| {
+                h.model.rows().iter().position(|r| match *r {
+                    Row::Repo { repo, .. } => h.model.repos[repo].facts.is_some(),
+                    _ => false,
+                })
+            });
+            if found.is_none() {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            found
+        })
+        .expect("the repository was probed");
+    let skin = crate::gesture_common::window_skin(cx);
+    let color = crate::gesture_common::text_color_of(cx, w.window, &format!("home-branch-{row}"));
+    assert_eq!(
+        color, skin.local,
+        "the branch is in the local branches' colour"
+    );
+    assert!(
+        bounds(cx, w.window, "home-status").is_none(),
+        "no session line under the hints"
+    );
+    let hints = must(cx, w.window, "home-hints");
+    let view = cx
+        .update_window(w.window, |_, win, _| win.viewport_size())
+        .unwrap();
+    assert!(
+        view.height - hints.bottom() < px(2.0),
+        "the hints are the page's last line: {hints:?} in {view:?}"
+    );
+}
+
 #[gpui_kit::test]
 fn the_home_row_buttons_work_without_a_hover(cx: &mut TestAppContext) {
     let (a, b) = (repo_with(2), repo_with(2));

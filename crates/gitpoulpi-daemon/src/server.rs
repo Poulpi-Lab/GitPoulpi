@@ -578,9 +578,15 @@ async fn handle_connection(
         // (see `TransferLocks`). Pull and Clone stay exclusive.
         let traits = command.traits();
         let admission = match &repo {
-            Some(repo) if traits.read => Some(Admission::Read(
+            // A File History walk starts from the commit it is given and only reads objects, so it takes
+            // no lock: on a big history it can run for a long time, and holding the shared lock that long
+            // kept every mutation (and, behind the waiting mutation, every other read) from running.
+            Some(_) if traits.read && command == OperationKind::FileHistory => {
+                Some(Admission::Read(None))
+            }
+            Some(repo) if traits.read => Some(Admission::Read(Some(
                 repo_lock(&repo_locks, repo).read_owned().await,
-            )),
+            ))),
             Some(repo) if traits.shared_network => {
                 Some(Admission::Transfer(repo_lock(&transfer_locks, repo)))
             }
@@ -851,9 +857,9 @@ async fn handle_connection(
 
 /// How an admitted request holds its lock.
 enum Admission {
-    /// A read: the shared repo lock, already taken in arrival order;
-    /// answered from the read cache when it can.
-    Read(tokio::sync::OwnedRwLockReadGuard<()>),
+    /// A read: the shared repo lock, already taken in arrival order (none for the reads that run
+    /// unlocked); answered from the read cache when it can.
+    Read(Option<tokio::sync::OwnedRwLockReadGuard<()>>),
     /// A transfer touching only refs and objects: the repository's transfer
     /// lock, taken on the request's own task, and the change events once it
     /// has answered.

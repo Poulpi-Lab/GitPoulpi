@@ -322,6 +322,32 @@ fn discard_asks_first_and_one_undo_brings_the_changes_back(cx: &mut TestAppConte
     });
 }
 
+/// The file menu's Discard on one file is the terminal UI's: the question names the file, and a staged
+/// file goes back to HEAD too (every uncommitted change to it), not only its Unstaged half.
+#[gpui_kit::test]
+fn discarding_one_file_names_it_and_takes_a_staged_file_back_to_head(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let repo = dirty();
+    repo.git(&["add", "b.txt"]);
+    let (window, ws) = open_dirty(cx, &repo, 2, 1);
+    let ix = row_of(cx, &ws, StatusSection::Staged, "b.txt");
+    click(cx, &ws, StatusSection::Staged, ix, NONE);
+
+    run(cx, window, "palette.file_menu_discard");
+    let lines = cx
+        .update(|cx| dialogs::current(cx).map(|d| d.read(cx).spec().lines.join(" ")))
+        .expect("discarding asks first");
+    assert_eq!(
+        lines,
+        gitpoulpi_i18n::msg::status_list::discard_file_prompt("b.txt")
+    );
+    answer(cx, window, 0);
+    wait_until(cx, "b.txt back to HEAD", |_| {
+        std::fs::read_to_string(repo.root().join("b.txt")).unwrap() == "b\n"
+            && staged_names(&repo).is_empty()
+    });
+}
+
 #[gpui_kit::test]
 fn discard_all_says_how_many_are_untracked(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();

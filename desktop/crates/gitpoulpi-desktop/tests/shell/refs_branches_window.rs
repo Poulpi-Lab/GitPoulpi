@@ -11,7 +11,7 @@ use gitpoulpi_desktop::commands::refs_ops::RefOp;
 use gitpoulpi_desktop::dialogs;
 use gitpoulpi_desktop::ref_target::RefTarget;
 use gitpoulpi_i18n::msg;
-use gpui_kit::{AppContext as _, TestAppContext};
+use gpui_kit::{AppContext as _, Focusable as _, TestAppContext};
 use refs_ops_common::*;
 
 // -- branches ---------------------------------------------------------------------------------------
@@ -290,21 +290,15 @@ fn alt_right_and_alt_left_scroll_the_selected_section_sideways(cx: &mut TestAppC
     let long = "feature/a-very-long-branch-name-that-is-much-wider-than-the-refs-pane-is";
     repo.git(&["branch", long]);
     let (window, ws) = open(cx, &repo);
-    // A right click on the row gives the rows the keyboard (its menu, closed with Esc, hands it back).
-    let at = row_point(cx, window, &ws, local(long));
-    sim(
-        cx,
-        window,
-        gpui_kit::MouseDownEvent {
-            position: at,
-            modifiers: Default::default(),
-            button: gpui_kit::MouseButton::Right,
-            click_count: 1,
-            first_mouse: false,
-        },
-    );
+    // The row selected and the Refs pane holding the keyboard (a right click on a branch row keeps the
+    // keyboard where it was, as the terminal UI's does, so the pane is given it here).
+    select(cx, &ws, local(long));
+    cx.update_window(window, |_, w, cx| {
+        let handle = ws.read(cx).refs.read(cx).focus_handle(cx);
+        handle.focus(w, cx);
+    })
+    .unwrap();
     cx.run_until_parked();
-    press(cx, window, "escape");
     let scrolled = |cx: &mut TestAppContext| {
         ws.read_with(cx, |ws, cx| {
             ws.refs.read(cx).section_scrolled_x(SectionKind::Local)

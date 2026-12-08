@@ -481,3 +481,28 @@ fn the_animation_ends_with_the_window(cx: &mut TestAppContext) {
         "the view, and the task that animates it, are gone with the window"
     );
 }
+
+/// The colour list (`c`) is as long as the room under the logo allows, as the terminal UI's combobox: all
+/// the colorways show without scrolling in a window of the usual size, and the one in force carries the
+/// check mark.
+#[gpui_kit::test]
+fn the_colour_list_shows_every_colorway_and_checks_the_one_in_force(cx: &mut TestAppContext) {
+    let (window, view) = open_about(cx);
+    press(cx, window, "c");
+    assert!(view.read_with(cx, |v, _| v.picker()).is_some());
+    draw(cx, window);
+    let list = crate::gesture_common::bounds(cx, window, "about-picker");
+    let last = colors::ways().len() - 1;
+    let row = crate::gesture_common::bounds(cx, window, &format!("about-way-{last}"));
+    assert!(
+        row.bottom() <= list.bottom() + gpui_kit::px(0.5),
+        "the last colorway is shown in the list: {row:?} {list:?}"
+    );
+    let way = view.read_with(cx, |v, _| v.way());
+    let check = crate::gesture_common::bounds(cx, window, "about-way-check");
+    let current = crate::gesture_common::bounds(cx, window, &format!("about-way-{way}"));
+    assert!(
+        check.center().y > current.top() && check.center().y < current.bottom(),
+        "the check is on the colorway in force: {check:?} {current:?}"
+    );
+}

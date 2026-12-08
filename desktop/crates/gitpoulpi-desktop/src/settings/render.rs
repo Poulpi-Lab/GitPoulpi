@@ -113,6 +113,44 @@ fn swatch_color(s: &gitpoulpi_app::settings::Swatch) -> gpui_kit::Hsla {
 }
 
 impl SettingsView {
+    /// `line` (the selected row of a profile's block) with a probe that, once laid out after a keyboard
+    /// move, scrolls the rows just enough to show it whole.
+    fn revealing(&self, line: AnyElement) -> AnyElement {
+        let scroll = self.scroll.clone();
+        let pending = self.reveal.clone();
+        div()
+            .debug_selector(|| "settings-block-selected".into())
+            .relative()
+            .w_full()
+            .child(line)
+            .child(
+                gpui_kit::canvas(
+                    move |row, window, _| {
+                        if !pending.replace(false) {
+                            return;
+                        }
+                        let view = scroll.bounds();
+                        let off = scroll.offset();
+                        let max = scroll.max_offset().y;
+                        let shift = if row.bottom() > view.bottom() {
+                            -(row.bottom() - view.bottom()).min(row.top() - view.top())
+                        } else if row.top() < view.top() {
+                            view.top() - row.top()
+                        } else {
+                            return;
+                        };
+                        let y = (off.y + shift).clamp(-max, px(0.0));
+                        scroll.set_offset(gpui_kit::point(off.x, y));
+                        window.refresh();
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
+            .into_any_element()
+    }
+
     /// A dropdown band `value v` with its list under it while it is open.
     pub(super) fn dropdown_band(
         &self,
@@ -994,6 +1032,13 @@ impl Render for SettingsView {
                             .unwrap_or_else(|| {
                                 self.item_line(ix, item, selected, &geo, &skin, &me)
                             });
+                        // A profile's rows are one block of the scrolling list: the selected one is
+                        // brought into view by its own bounds (the terminal UI scrolls its card).
+                        let line = if kinds_block.is_some() && selected {
+                            self.revealing(line)
+                        } else {
+                            line
+                        };
                         if kinds_block.is_some() {
                             // The open connect form takes the detail pane under the profile strip
                             // (which stays, as the terminal UI's), in place of the profile's rows: the

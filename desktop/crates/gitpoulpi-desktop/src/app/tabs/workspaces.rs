@@ -537,6 +537,9 @@ impl Shell {
             return status::set(cx, m::WHY_NONE_YET.get());
         }
         match cmd {
+            // The terminal UI's `Alt+W` with no chip on the tab bar (no workspace yet, none active) only
+            // says so.
+            C::Switch if !self.ws_chip.visible() => status::set(cx, m::WHY_NONE_YET.get()),
             C::Switch => {
                 self.workspace_switcher(window, cx);
             }

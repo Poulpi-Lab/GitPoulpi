@@ -1420,3 +1420,25 @@ fn the_search_rows_carry_their_glyph_and_the_matched_letters(cx: &mut TestAppCon
         .collect();
     assert_eq!(lit, "main", "{:?} {:?}", local.1.label, local.1.positions);
 }
+
+/// `Alt+W` with no workspace yet (no chip on the tab bar) only says so, as the terminal UI's: no switch list
+/// with nothing to switch to. Once one exists the key opens the chip's list.
+#[gpui_kit::test]
+fn alt_w_with_no_workspace_only_says_to_create_one(cx: &mut TestAppContext) {
+    let a = repo_with_origin();
+    let (w, _o) = window_with(cx, &[a.root()]);
+    w.activate(cx, Which::Repo(0));
+    press(cx, w.window, "alt-w");
+    assert!(
+        w.shell.read_with(cx, |s, _| s.ws_combo().is_none()),
+        "no switch list"
+    );
+    assert_eq!(notice(cx), m::WHY_NONE_YET.get());
+    write_workspaces(&config(&w), &[("Acme", &[a.root()])]);
+    w.with(cx, |s, _, cx| s.refresh_ws_chip(cx));
+    press(cx, w.window, "alt-w");
+    assert!(
+        w.shell.read_with(cx, |s, _| s.ws_combo().is_some()),
+        "the chip's list"
+    );
+}

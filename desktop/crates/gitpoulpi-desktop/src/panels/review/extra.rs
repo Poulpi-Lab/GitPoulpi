@@ -3,8 +3,9 @@
 //! Gerrit "Submit" and "Abandon" (asked first: outward, nothing in GitPoulpi undoes them) and the encoding
 //! choice (which needs a clone: a review read through the host's API says so).
 //!
-//! The commits and a commit's diff come from the host's API, like the rest of the review; a host that
-//! cannot list the commits still gets the Files page and says so on this one.
+//! The commits and a commit's diff come from where the rest of the review's code does: git with a clone
+//! (the commits the fetch found), else the host's API; a host that cannot list the commits still gets the
+//! Files page and says so on this one.
 
 use crate::zoom::zpx;
 use std::collections::HashMap;
@@ -21,7 +22,7 @@ use gpui_kit::{
     ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use super::worker::{self, Call};
+use super::worker::{self, Call, Loaded};
 use super::{Phase, ReviewView};
 use crate::dialogs::{self, Choice, Spec};
 use crate::panels::diff::DiffSource;
@@ -113,10 +114,21 @@ impl ReviewView {
             return;
         }
         if self.commits.list.is_none() {
-            if self.commits.rx.is_none() && self.commits.err.is_none() {
-                self.commits.rx = Some(worker::commits(self.factory.clone(), self.target.clone()));
+            // With a clone the fetch already read them (the terminal UI's `GitData::commits`).
+            let fetched = self
+                .loaded
+                .as_ref()
+                .and_then(|l| l.git.as_ref())
+                .map(worker::git_commits);
+            if let Some(list) = fetched {
+                self.take_commits(Ok(list));
+            } else {
+                if self.commits.rx.is_none() && self.commits.err.is_none() {
+                    self.commits.rx =
+                        Some(worker::commits(self.factory.clone(), self.target.clone()));
+                }
+                return;
             }
-            return;
         }
         self.ensure_commit_diff(cx);
     }
@@ -126,7 +138,7 @@ impl ReviewView {
             if self.commits.shown.as_deref() != Some("compare") {
                 self.commits.shown = Some("compare".to_string());
                 let files = self.files.clone();
-                let at = self.loaded.as_ref().map(|l| l.host.detail.head_sha.clone());
+                let at = self.loaded.as_ref().map(Loaded::head_at);
                 self.commit_diff.update(cx, |d, cx| {
                     d.read_whole_from_owner(at, cx);
                     d.show(files, 0, DiffSource::Commit, cx)
@@ -161,6 +173,7 @@ impl ReviewView {
             self.commits.diff_rx = Some(worker::commit_diff(
                 self.factory.clone(),
                 self.target.clone(),
+                self.code.clone(),
                 sha,
             ));
         }
@@ -168,10 +181,16 @@ impl ReviewView {
 
     // ---- the whole-file layout -------------------------------------------------------------------------
 
-    /// A pane asked for `path`'s text at `at` (the Hunks toggle off): read through the host, as the terminal
-    /// UI's review without a clone does (`whole.rs`).
+    /// A pane asked for `path`'s text at `at` (the Hunks toggle off): read from the clone, else through the
+    /// host, as the terminal UI's review does (`whole.rs`).
     pub(super) fn read_whole(&mut self, commits: bool, at: String, path: String) {
-        let rx = worker::file_text(self.factory.clone(), self.target.clone(), at, path);
+        let rx = worker::file_text(
+            self.factory.clone(),
+            self.target.clone(),
+            self.code.clone(),
+            at,
+            path,
+        );
         self.wholes.push((commits, rx));
     }
 
@@ -196,9 +215,10 @@ impl ReviewView {
         }
     }
 
-    /// A pane asked for `path` read in `charset`, its new side at `at`: both sides through the host. The old
-    /// side is the request's base on the Files page (and for a comparison), the commit's first parent on the
-    /// Commits page, as the terminal UI's `sides_of`.
+    /// A pane asked for `path` read in `charset`, its new side at `at`: both sides from the clone, else
+    /// through the host. The old side is the request's base on the Files page (and for a comparison), the
+    /// commit's first parent on the Commits page, as the terminal UI's `sides_of`; an added file has no old
+    /// side to read, a deleted one no new side (its `recode::Key`).
     pub(super) fn read_recoded(
         &mut self,
         commits: bool,
@@ -206,7 +226,7 @@ impl ReviewView {
         path: String,
         charset: gitpoulpi_core::textconv::Charset,
     ) {
-        let base = self.loaded.as_ref().map(|l| l.host.detail.base_sha.clone());
+        let base = self.loaded.as_ref().map(Loaded::base_at);
         let parent = commits
             .then(|| {
                 self.commits
@@ -217,15 +237,34 @@ impl ReviewView {
                     .map(|c| c.parents.first().cloned())
             })
             .flatten();
+        let status = if commits {
+            self.commits.diffs.get(&at).and_then(|files| {
+                files
+                    .iter()
+                    .find(|f| f.path.to_string_lossy() == path.as_str())
+                    .map(|f| f.status)
+            })
+        } else {
+            self.files
+                .iter()
+                .find(|f| f.path.to_string_lossy() == path.as_str())
+                .map(|f| f.status)
+        };
+        use gitpoulpi_core::domain::FileStatus as S;
+        let old_wanted = !matches!(status, Some(S::Added | S::Untracked));
+        let new_wanted = status != Some(S::Deleted);
         let old = match parent {
             Some(parent) => parent,
             None => base,
-        };
+        }
+        .filter(|_| old_wanted);
         let rx = worker::recoded(
             self.factory.clone(),
             self.target.clone(),
+            self.code.clone(),
             old,
             at,
+            new_wanted,
             path,
             charset,
         );
@@ -257,18 +296,7 @@ impl ReviewView {
     pub(super) fn drain_commits(&mut self, cx: &mut Context<Self>) {
         if let Some(result) = self.commits.rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
             self.commits.rx = None;
-            match result {
-                // Newest first; compared with an older patch set only the head one.
-                Ok(mut list) => {
-                    list.reverse();
-                    if self.comparing() {
-                        list.truncate(1);
-                    }
-                    self.commits.sel = self.commits.sel.min(list.len().saturating_sub(1));
-                    self.commits.list = Some(list);
-                }
-                Err(why) => self.commits.err = Some(why),
-            }
+            self.take_commits(result);
             cx.notify();
             self.ensure_commits(cx);
         }
@@ -289,6 +317,22 @@ impl ReviewView {
             cx.notify();
             // The selection may have moved while it was read.
             self.ensure_commits(cx);
+        }
+    }
+
+    /// Keeps the request's commits (oldest first, as the host lists them): newest first; compared with an
+    /// older patch set only the head one.
+    fn take_commits(&mut self, result: Result<Vec<ApiCommit>, String>) {
+        match result {
+            Ok(mut list) => {
+                list.reverse();
+                if self.comparing() {
+                    list.truncate(1);
+                }
+                self.commits.sel = self.commits.sel.min(list.len().saturating_sub(1));
+                self.commits.list = Some(list);
+            }
+            Err(why) => self.commits.err = Some(why),
         }
     }
 

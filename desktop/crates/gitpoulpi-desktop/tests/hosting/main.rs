@@ -49,6 +49,7 @@ mod radar_window;
 mod review_extra_window;
 mod review_fold_window;
 mod review_full_window;
+mod review_git_window;
 mod review_header_window;
 mod review_inline_notes_window;
 mod review_link_window;

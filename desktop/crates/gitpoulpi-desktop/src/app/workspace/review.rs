@@ -9,6 +9,7 @@ use gpui_kit::{AppContext as _, Context, Entity, Focusable as _, Window};
 
 use super::{Center, Workspace};
 use crate::hosting::HostingAct;
+use crate::panels::review::worker::Code;
 use crate::panels::review::{ReviewView, ReviewViewEvent};
 
 impl Workspace {
@@ -29,7 +30,15 @@ impl Workspace {
             Some(root) => DraftStore::Repo(root),
             None => DraftStore::Remote(None),
         };
-        let view = cx.new(|cx| ReviewView::new(target, factory, store, window, cx));
+        // A request of this repository: its code is fetched and diffed by git, as the terminal UI's
+        // `ReviewView::open` (`CodeSource::Git`).
+        let code =
+            if target.repo_root.is_some() && !crate::hosting::testing::reviews_code_from_host(cx) {
+                Code::Git(self.backend.requester())
+            } else {
+                Code::Api
+            };
+        let view = cx.new(|cx| ReviewView::new(target, factory, code, store, window, cx));
         let session = self.backend.session().to_string();
         view.update(cx, |v, cx| v.set_session(&session, cx));
         let sub = cx.subscribe_in(

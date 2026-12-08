@@ -292,6 +292,12 @@ impl Workspace {
         }
         let ref_sections = refs.read(cx).hosting().clone();
         let subs = vec![
+            // The WIP row shows the commit form's summary as it is typed (the terminal UI's WIP field is
+            // the composer's summary).
+            cx.observe(&right, |this, right, cx| {
+                let summary = right.read(cx).summary_text(cx);
+                this.log.update(cx, |l, cx| l.set_wip_summary(summary, cx));
+            }),
             // The linked sources decide which `#123` of a commit message is a link.
             cx.observe(&ref_sections, |this, sections, cx| {
                 let ctx = sections.read(cx).ui().ref_context();

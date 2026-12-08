@@ -345,6 +345,53 @@ fn copying_a_field_puts_it_on_the_clipboard_and_says_so(cx: &mut TestAppContext)
 
 // ---- several rows and the comparison ----------------------------------------------------------------
 
+/// The terminal UI's comparison header: "Comparing" with Swap on its line, then the counts of what changed
+/// between the two ends (`✎ n modified`, `+ n added`), then the cards; no "From:" / "To:" lines.
+#[gpui_kit::test]
+fn the_comparison_says_comparing_and_counts_what_changed_above_the_cards(cx: &mut TestAppContext) {
+    let repo = repo_with_side();
+    repo.git(&["checkout", "-q", "side"]);
+    git_commit(&repo, "a.txt", "a\nmore\n", "side three");
+    repo.git(&["checkout", "-q", "-"]);
+    let (window, ws) = open_log(cx, &repo, 6);
+    click_row(cx, &ws, window, oid(&repo, "side"), NONE);
+    click_row(cx, &ws, window, oid(&repo, "side~2"), CTRL);
+    wait_until(cx, "the comparison files", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).compare_spec().is_some()
+                && ws.right.read(cx).commit_file_paths().len() == 2
+        })
+    });
+    // side~2 -> side: s2.txt added, a.txt modified.
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).shown_counts()),
+        (1, 1, 0, 0)
+    );
+    let header = gesture_common::bounds(cx, window, "compare-header");
+    let swap = gesture_common::bounds(cx, window, "compare-swap");
+    let counts = gesture_common::bounds(cx, window, "detail-counts");
+    let cards = gesture_common::bounds(cx, window, "compare-cards");
+    assert!(
+        swap.center().y > header.origin.y - gpui_kit::px(6.0)
+            && swap.center().y < header.bottom() + gpui_kit::px(6.0),
+        "Swap sits on the Comparing line: {header:?} {swap:?}"
+    );
+    assert!(
+        header.bottom() <= counts.origin.y && counts.bottom() <= cards.origin.y,
+        "Comparing, then the counts, then the cards: {header:?} {counts:?} {cards:?}"
+    );
+    // The Swap button on that line still swaps.
+    let at = swap.center();
+    gesture_common::click_at(cx, window, at, NONE);
+    assert!(ws
+        .read_with(cx, |ws, cx| ws
+            .right
+            .read(cx)
+            .compare_spec()
+            .map(|s| s.swapped))
+        .unwrap());
+}
+
 #[gpui_kit::test]
 fn ctrl_click_and_shift_click_select_rows_and_the_right_pane_compares_them(
     cx: &mut TestAppContext,

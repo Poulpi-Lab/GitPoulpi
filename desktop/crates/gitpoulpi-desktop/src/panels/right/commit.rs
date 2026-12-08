@@ -359,7 +359,7 @@ impl RightPanel {
 
     /// The counts row: `N files` first while the whole tree is listed, then `✎ n modified`, `+ n added`,
     /// `- n deleted`, `> n renamed` (only the kinds there are), or "no file changes".
-    fn counts_row(
+    pub(super) fn counts_row(
         &self,
         modified: u64,
         added: u64,

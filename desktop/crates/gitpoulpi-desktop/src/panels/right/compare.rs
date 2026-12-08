@@ -1,5 +1,5 @@
-//! The right pane while two or more Log rows are selected: a header with the two ends and a Swap
-//! button, one card per selected row (a click moves the Log cursor to that row), then the usual changed
+//! The right pane while two or more Log rows are selected: "Comparing" with a Swap button, the counts of
+//! what changed, one card per selected row (a click moves the Log cursor to that row), then the usual changed
 //! files list of what differs between the oldest and the newest.
 
 use crate::zoom::zpx;
@@ -7,7 +7,7 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, Context, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    div, Context, FontWeight, InteractiveElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _,
 };
 
@@ -42,6 +42,7 @@ impl RightPanel {
         let swappable = spec.can_swap;
         let swap = div()
             .id("compare-swap")
+            .debug_selector(|| "compare-swap".to_string())
             .px(zpx(8.0))
             .h(zpx(20.0))
             .flex()
@@ -121,42 +122,49 @@ impl RightPanel {
                 )
                 .on_click(cx.listener(move |_, _, _, cx| cx.emit(RightEvent::GoToRow(row))))
         });
-        let header = boxed(
-            skin,
-            msg::compare::TITLE.get().into(),
-            Some(swap.into_any_element()),
-        )
-        .child(
+        // The terminal UI's comparison (`commit_detail.rs` with `compare_cards`): "Comparing" with Swap on
+        // its right, the counts of what changed between the two ends, then the cards (the range note
+        // first when three or more rows are selected). The ends are named on their cards, not on lines
+        // of their own.
+        let (modified, added, deleted, renamed) = self.shown_counts();
+        let header = boxed(skin, msg::compare::TITLE.get().into(), None).child(
             v_flex()
                 .px(zpx(8.0))
                 .pb(zpx(6.0))
                 .gap(zpx(3.0))
                 .child(
-                    div()
-                        .truncate()
-                        .child(msg::compare::from_line(&spec.from_label)),
+                    h_flex()
+                        .items_center()
+                        .child(
+                            div()
+                                .debug_selector(|| "compare-header".to_string())
+                                .text_color(skin.accent)
+                                .child(msg::compare::HEADER.get()),
+                        )
+                        .child(div().flex_1())
+                        .child(swap),
                 )
-                .child(
-                    div()
-                        .truncate()
-                        .child(msg::compare::to_line(&spec.to_label)),
-                )
-                .when(spec.rows > 2, |d| {
-                    d.child(
-                        div()
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(msg::compare::range_note(spec.rows as u64)),
-                    )
-                })
+                .child(self.counts_row(modified, added, deleted, renamed, skin))
                 .child(
                     v_flex()
                         .id("compare-cards")
+                        .debug_selector(|| "compare-cards".to_string())
                         .max_h(zpx(180.0))
                         .overflow_y_scroll()
                         .border_1()
                         .border_color(skin.border)
                         .rounded(zpx(3.0))
+                        .when(spec.rows > 2, |d| {
+                            d.child(
+                                div()
+                                    .px(zpx(8.0))
+                                    .py(zpx(3.0))
+                                    .text_xs()
+                                    .text_color(skin.muted)
+                                    .truncate()
+                                    .child(msg::compare::range_note(spec.rows as u64)),
+                            )
+                        })
                         .children(cards),
                 ),
         );

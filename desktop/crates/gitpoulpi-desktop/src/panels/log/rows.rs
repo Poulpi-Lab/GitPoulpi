@@ -53,6 +53,8 @@ pub(super) struct RowsContext {
     /// `ui.log_wip_counts_in_message`: the WIP row's counts go in its message while the Changes column is
     /// hidden.
     pub wip_counts_in_message: bool,
+    /// The commit form's summary: the WIP row shows it, else `// WIP` (dimmed, italic).
+    pub wip_summary: String,
     /// The share of the lane colour a row is tinted with (`graph_lane_background = row_tint`), or none.
     pub tint: Option<f32>,
     /// `ui.avatars` and `ui.avatar_fallback`: where author avatars are drawn, and what stands in for a picture.
@@ -820,12 +822,20 @@ impl RowsContext {
             .min_w_0()
             .px_2()
             .items_center()
-            .child(
-                div()
+            // The terminal UI's `wip_message_line`: the summary as typed in the commit form, bold in the
+            // text colour; while it is empty, `// WIP` dimmed and italic.
+            .child(if self.wip_summary.is_empty() {
+                crate::weight::set(div(), "log-wip-message", false)
                     .italic()
-                    .text_color(skin.muted)
-                    .child(strings::WIP_PLACEHOLDER),
-            )
+                    .text_color(crate::weight::note_color("log-wip-message", skin.muted))
+                    .child(strings::WIP_PLACEHOLDER)
+            } else {
+                crate::weight::set(div(), "log-wip-message", true)
+                    .min_w_0()
+                    .truncate()
+                    .text_color(crate::weight::note_color("log-wip-message", skin.text))
+                    .child(self.wip_summary.clone())
+            })
             .child(div().flex_1())
             .when_some(in_message, |d, counts| {
                 d.child(counts.debug_selector(|| "log-wip-counts-message".into()))

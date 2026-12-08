@@ -798,3 +798,34 @@ fn the_pencil_at_a_request_rows_end_opens_its_edit_page(cx: &mut TestAppContext)
     let cursor = h.read_with(cx, |h, _| h.cursor().map(|c| c.row.clone()));
     assert_eq!(cursor, Some(rows[ix].clone()));
 }
+
+/// In a short window every section of the Refs pane gives rows back until the last one, the ISSUES list,
+/// ends inside the pane, as the terminal UI's sidebar shrinks its sections (`sidebar_layout::
+/// section_heights`) instead of pushing the last ones out of view.
+#[gpui_kit::test]
+fn a_short_window_shrinks_the_refs_sections_until_the_issues_end_inside_the_pane(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let mut host = Host::new();
+    host.issues = (10..22)
+        .map(gitpoulpi_link::hosting_task::fake::issue)
+        .collect();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    for h in [900.0, 700.0] {
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(1400.0), gpui_kit::px(h)));
+        for _ in 0..6 {
+            v.update(|w, _| w.refresh());
+            v.run_until_parked();
+        }
+        let pane = v.debug_bounds("refs-sections").expect("the Refs stack");
+        let issues = v.debug_bounds("hosting-body-1").expect("the ISSUES rows");
+        assert!(
+            issues.bottom() <= pane.bottom() + gpui_kit::px(0.5),
+            "at {h}: the ISSUES rows end at {:?}, the pane at {:?}",
+            issues.bottom(),
+            pane.bottom()
+        );
+    }
+}

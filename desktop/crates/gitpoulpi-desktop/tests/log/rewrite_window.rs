@@ -1025,3 +1025,42 @@ fn the_howto_covers_the_workbench_down_to_its_bottom_rows(cx: &mut TestAppContex
     assert!(!view(cx, &ws).read_with(cx, |v, _| v.howto_open()));
     assert!(bounds_of(cx, window, "rewrite-preview-btn").is_some());
 }
+
+/// The Branches and tags page pins the protected branches to the bottom of the preview, as the terminal
+/// UI's `paint_refs` (the refs that move fill the pane above, the protected block takes at most half of
+/// it): a click on the page's tab shows the block's last row on the preview's last row, under the list of
+/// the refs that move. Falsified: with the block right under the moving refs, it sits at the top (red).
+#[gpui_kit::test]
+fn the_protected_branches_are_pinned_to_the_bottom_of_the_refs_page(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = replace_one_with_uno(cx, &repo);
+    press(cx, window, "f5");
+    wait_until(cx, "the preview", |cx| {
+        plan_state(cx, &ws) == PlanState::Current
+    });
+    assert!(
+        !view(cx, &ws).read_with(cx, |v, _| v.protected().is_empty()),
+        "the default branch is protected"
+    );
+    click_on(cx, window, "rewrite-tab-2");
+    let body = bounds_of(cx, window, "rewrite-preview-body").expect("the preview's body");
+    let block = bounds_of(cx, window, "rewrite-refs-protected").expect("the protected block");
+    let moving = bounds_of(cx, window, "rewrite-refs-moving").expect("the moving refs");
+    let px = f32::from;
+    assert!(
+        (px(body.bottom()) - px(block.bottom())).abs() < 2.0,
+        "the block ends on the preview's last row: {block:?} in {body:?}"
+    );
+    assert!(
+        px(block.top()) > px(body.top()) + px(body.size.height) / 3.0,
+        "the block is pinned low, not under the moving refs: {block:?} in {body:?}"
+    );
+    assert!(
+        px(moving.bottom()) <= px(block.top()) + 1.0,
+        "{moving:?} {block:?}"
+    );
+    assert!(
+        px(block.size.height) <= px(body.size.height) / 2.0 + 1.0,
+        "at most half the pane"
+    );
+}

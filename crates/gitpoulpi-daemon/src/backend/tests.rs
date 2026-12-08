@@ -361,6 +361,53 @@ fn git_in_wsl_is_its_own_slot_per_distribution_and_tagged_wsl() {
     assert_eq!(backend.name(), "wsl");
 }
 
+/// A family only a git program does has its own choice: git in WSL for the Stash family alone (a libgit2
+/// main), the other such families staying on system git, the repository's own choice winning, and libgit2
+/// never being an answer for them.
+#[cfg(unix)]
+#[test]
+fn a_family_only_a_git_program_does_follows_its_own_choice() {
+    let repo = repo();
+    let r = repo.repo_ref();
+    let source = Arc::new(FixedSource::new(choices(
+        BackendKind::Libgit2,
+        &[
+            (OperationFamily::Stash, OperationBackend::Wsl),
+            (OperationFamily::Merge, OperationBackend::Libgit2),
+        ],
+    )));
+    let backend = router(&source).with_wsl(Box::new(|_| {
+        Arc::new(SystemGitBackend::with_runner(Arc::new(
+            gitpoulpi_cli_backend::wsl::WslRunner::in_process(),
+        )))
+    }));
+    assert_eq!(
+        backend.kind_for(Some(&r), OperationFamily::Stash),
+        BackendKind::Wsl
+    );
+    backend.stash_push(&r, None, false).unwrap();
+    assert_eq!(
+        backend.last(),
+        Some((OperationFamily::Stash, BackendKind::Wsl))
+    );
+    for family in [OperationFamily::Merge, OperationFamily::Network] {
+        assert_eq!(
+            backend.kind_for(Some(&r), family),
+            BackendKind::SystemGit,
+            "{family:?}"
+        );
+    }
+    // The repository's own choice wins over the global one.
+    let mut own = GitBackendConfig::default();
+    own.operations
+        .set(OperationFamily::Stash, OperationBackend::SystemGit);
+    *source.repo.lock().unwrap() = Some(own);
+    assert_eq!(
+        backend.kind_for(Some(&r), OperationFamily::Stash),
+        BackendKind::SystemGit
+    );
+}
+
 /// Off Windows (no test factory), a `wsl` choice synced from a Windows
 /// machine is answered by system git.
 #[cfg(not(windows))]

@@ -28,6 +28,7 @@ mod write_ai_common;
 mod autostash_strip_window;
 mod banner_strips_window;
 mod clone_dialog_window;
+mod combo_overlay_window;
 mod commands_window;
 mod conflict_popup_window;
 mod create_forms_leftovers_window;

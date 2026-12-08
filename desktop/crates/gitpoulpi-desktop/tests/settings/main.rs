@@ -53,6 +53,7 @@ mod settings_live_more_window;
 mod settings_live_window;
 mod settings_narrow_lang_window;
 mod settings_nav_window;
+mod settings_no_column_resize_window;
 mod settings_parity_batch_window;
 mod settings_reload_window;
 mod settings_repo_ai_window;

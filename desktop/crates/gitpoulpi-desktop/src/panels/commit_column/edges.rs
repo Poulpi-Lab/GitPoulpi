@@ -126,8 +126,6 @@ impl CommitColumn {
 
     /// Every sized part's grab, placed in the box that holds the header and the rows.
     pub(super) fn edge_grips(&self, skin: &Skin, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let header_mode = crate::prefs::PrefsStore::get(cx).ui().column_resize
-            == gitpoulpi_config::ColumnResize::Header;
         let spans = self.part_spans();
         let message_at = spans.iter().position(|(c, ..)| *c == LogColumn::Message);
         spans
@@ -137,11 +135,7 @@ impl CommitColumn {
                 let sized = order::sized(*col)?;
                 let left_edge = message_at.is_some_and(|m| i > m);
                 let x = if left_edge { *at } else { at + w } - self.hscroll;
-                Some(if header_mode {
-                    self.header_grip(*col, sized, left_edge, x, skin, cx)
-                } else {
-                    self.line_grip(*col, sized, left_edge, x, skin, cx)
-                })
+                Some(self.line_grip(*col, sized, left_edge, x, skin, cx))
             })
             .collect()
     }
@@ -237,37 +231,5 @@ impl CommitColumn {
             Self::press_listener(part, col, left_edge, cx.entity().downgrade()),
         );
         gpui_kit::deferred(band).with_priority(1).into_any_element()
-    }
-
-    /// `header`: one cell on the next part's first header cell, no resting mark, filled while hovered or
-    /// held (the terminal UI's resize-strip block).
-    fn header_grip(
-        &self,
-        part: LogColumn,
-        col: Col,
-        left_edge: bool,
-        x: f32,
-        skin: &Skin,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let lit = self.lit(col);
-        let name = format!("commit-col-edge-{}", col as usize);
-        let cell = crate::zoom::scale(crate::util::splitter::GRIP);
-        let grip = div()
-            .id(gpui_kit::ElementId::Name(name.clone().into()))
-            .debug_selector(move || name.clone())
-            .absolute()
-            .top_0()
-            .h(zpx(HEADER_H))
-            .w(px(cell))
-            .left(px(x))
-            .cursor_col_resize()
-            .when(lit, |d| d.bg(skin.accent))
-            .on_hover(Self::hover_listener(col, cx.entity().downgrade()))
-            .on_mouse_down(
-                MouseButton::Left,
-                Self::press_listener(part, col, left_edge, cx.entity().downgrade()),
-            );
-        gpui_kit::deferred(grip).with_priority(1).into_any_element()
     }
 }

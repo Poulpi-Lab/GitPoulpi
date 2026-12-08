@@ -68,11 +68,6 @@ fn column_edges(m: &Measured) -> Vec<(Col, f32)> {
     edges
 }
 
-/// `ui.column_resize = "header"`: a separator is grabbed on the next column's first title cell only.
-fn header_mode(cx: &App) -> bool {
-    crate::prefs::PrefsStore::get(cx).ui().column_resize == gitpoulpi_config::ColumnResize::Header
-}
-
 fn line() -> Div {
     div().relative().flex_none().w_full().h(zpx(ROW_H))
 }
@@ -600,37 +595,21 @@ impl RadarView {
         if let Some((x, w, _)) = g.actions {
             row = put(row, x as f32, w, msg::radar::COLUMN_ACTIONS.get(), None);
         }
-        let header_mode = header_mode(cx);
         for (col, x) in column_edges(m) {
             let sizing = self.edge_lit(col);
             let name = format!("radar-divider-{}", col as usize);
-            // `ui.column_resize = "header"` (the terminal UI's `column_resize::grab_rect`): the grab place is the
-            // next column's first title cell only, with no resting mark, lit as a block.
-            let grip = if header_mode {
-                div()
-                    .id(gpui_kit::ElementId::Name(name.clone().into()))
-                    .debug_selector(move || name.clone())
-                    .absolute()
-                    .top_0()
-                    .h(zpx(ROW_H))
-                    .w(cell(1.0))
-                    .left(cell(x + 0.5))
-                    .cursor_col_resize()
-                    .when(sizing, |d| d.bg(skin.accent))
-            } else {
-                crate::util::splitter::grip(
-                    name,
-                    crate::util::splitter::Line::Vertical,
-                    sizing,
-                    // Drawn at rest, as the terminal UI's `│` between the titles.
-                    Some(skin.border),
-                    skin,
-                )
-                .absolute()
-                .top_0()
-                .h(zpx(ROW_H))
-                .left(cell(x) - zpx(crate::util::splitter::GRIP / 2.0))
-            };
+            let grip = crate::util::splitter::grip(
+                name,
+                crate::util::splitter::Line::Vertical,
+                sizing,
+                // Drawn at rest, as the terminal UI's `│` between the titles.
+                Some(skin.border),
+                skin,
+            )
+            .absolute()
+            .top_0()
+            .h(zpx(ROW_H))
+            .left(cell(x) - zpx(crate::util::splitter::GRIP / 2.0));
             row = row.child(
                 grip.on_hover(cx.listener(move |this, over: &bool, _, cx| {
                     let now = if *over {
@@ -666,11 +645,7 @@ impl RadarView {
 
     /// The lit separator's accent line down the titles and the whole list (the terminal UI's
     /// `column_resize::paint_grab`); at rest only the titles' tick shows.
-    fn edge_line(&self, m: &Measured, skin: &Skin, cx: &App) -> Option<AnyElement> {
-        // Header mode lights the grabbed title cell only (the terminal UI's resize-strip block).
-        if header_mode(cx) {
-            return None;
-        }
+    fn edge_line(&self, m: &Measured, skin: &Skin) -> Option<AnyElement> {
         let (col, x) = column_edges(m)
             .into_iter()
             .find(|(col, _)| self.edge_lit(*col))?;
@@ -1672,7 +1647,7 @@ impl Render for RadarView {
                             .track_scroll(&self.scroll)
                             .child(list),
                     )
-                    .children(self.edge_line(&m, &skin, cx)),
+                    .children(self.edge_line(&m, &skin)),
             )
             .child(self.footer_line(width, &skin, cx))
             .children(overlay)

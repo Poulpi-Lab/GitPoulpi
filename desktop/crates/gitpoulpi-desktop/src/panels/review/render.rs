@@ -337,21 +337,16 @@ impl ReviewView {
             .min_h_0();
         for (ix, f) in self.files.iter().enumerate() {
             let path = f.path.to_string_lossy().into_owned();
-            // The counts of the code read, else the host's file list's own (the code could not be read).
-            let (adds, dels) = loaded
-                .and_then(|l| {
-                    l.diffs
-                        .get(ix)
-                        .map(|d| (d.additions, d.deletions))
-                        .or_else(|| {
-                            l.host
-                                .files
-                                .iter()
-                                .find(|h| h.path == path)
-                                .map(|h| (h.additions, h.deletions))
-                        })
+            // The row is the host's file list's (the terminal UI's `h.files`): its status and counts, also when
+            // the code came from git; the counts of the code read when the host's list lacks the file.
+            let host_file = loaded.and_then(|l| l.host.files.iter().find(|h| h.path == path));
+            let (adds, dels) = host_file
+                .map(|h| (h.additions, h.deletions))
+                .or_else(|| {
+                    loaded.and_then(|l| l.diffs.get(ix).map(|d| (d.additions, d.deletions)))
                 })
                 .unwrap_or((0, 0));
+            let status = host_file.map_or(f.status, |h| super::worker::bare_file(h).status);
             let seen = self.is_viewed(&path);
             let threads = loaded.map_or(0, |l| {
                 l.host
@@ -369,7 +364,7 @@ impl ReviewView {
             let toggle_path = path.clone();
             let (status_letter, status_color) = {
                 use gitpoulpi_core::domain::FileStatus as S;
-                match f.status {
+                match status {
                     S::Added | S::Untracked => ("A", skin.success),
                     S::Deleted => ("D", skin.danger),
                     S::Renamed => ("R", skin.info),
@@ -416,7 +411,10 @@ impl ReviewView {
                         div()
                             .debug_selector(move || format!("rv-file-status-{ix}"))
                             .text_xs()
-                            .text_color(status_color)
+                            .text_color(crate::weight::note_color(
+                                &format!("rv-file-status-{ix}"),
+                                status_color,
+                            ))
                             .child(status_letter),
                     )
                     .child(

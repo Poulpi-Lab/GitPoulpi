@@ -12,16 +12,14 @@ use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::TestAppContext;
 use review_common::*;
 
-/// `main` with the two files the fake host lists; the request (`topic`, two commits) changes both, with
-/// words the host's own patch does not have, and is on the remote as GitLab keeps it
-/// (`refs/merge-requests/1/head`).
+/// `main` with `src/lib.rs`; the request (`topic`, two commits) adds `README.md` (the fake host lists it as
+/// modified) and changes `src/lib.rs` with words the host's own patch does not have, and is on the remote as
+/// GitLab keeps it (`refs/merge-requests/1/head`).
 fn repo_with_request() -> FixtureRepo {
     isolate_process_env();
-    let repo = FixtureRepoBuilder::new()
+    FixtureRepoBuilder::new()
         .unwrap()
         .with_initial()
-        .unwrap()
-        .commit_file("README.md", "# Title\n", "readme")
         .unwrap()
         .commit_file("src/lib.rs", "fn a() {}\nfn b() {}\nfn d() {}\n", "lib")
         .unwrap()
@@ -47,8 +45,7 @@ fn repo_with_request() -> FixtureRepo {
         .unwrap()
         .checkout("main")
         .unwrap()
-        .build();
-    repo
+        .build()
 }
 
 fn click(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &str) {
@@ -86,6 +83,12 @@ fn a_repository_review_fetches_the_request_and_shows_its_code_and_commits_from_g
     // The Files page: the host's files, in its order, with git's diff of each.
     click(cx, window, "rv-tab-files");
     assert_eq!(v.read_with(cx, |v, _| v.tab()), Tab::Files);
+    // The list's rows are the host's: README.md is "modified" there though git added it.
+    let skin = g::window_skin(cx);
+    assert_eq!(
+        g::text_color_of(cx, window, "rv-file-status-1"),
+        skin.warning
+    );
     let lib = v.read_with(cx, |v, _| {
         let l = v.loaded().unwrap();
         l.diffs

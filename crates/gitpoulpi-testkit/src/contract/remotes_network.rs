@@ -1811,6 +1811,40 @@ pub fn check_fetch_refspec_lands_in_the_gitpoulpi_namespace(backend: &dyn GitBac
     );
 }
 
+/// A remote that does not advertise `refs/merge-requests/<n>/head` (a closed or fork request): the fetch
+/// fails with the message the review recognises (`gitpoulpi_hosting::is_missing_ref`), and fetching the
+/// source branch into the same `refs/gitpoulpi/pr/<n>` works instead.
+pub fn check_a_missing_request_head_ref_fails_recognisably_and_the_source_branch_stands_in(
+    backend: &dyn GitBackend,
+) {
+    let repo = TestRepoBuilder::new()
+        .with_initial()
+        .with_origin()
+        .push("main")
+        .branch("work")
+        .checkout("work")
+        .commit_file("mr.txt", "one", "mr commit")
+        .push("work")
+        .checkout("main")
+        .build();
+    let repo_ref = repo.repo_ref();
+    let tip = repo.git(&["rev-parse", "work"]);
+    let err = block_on(backend.fetch_refspec(
+        &repo_ref,
+        "origin",
+        "+refs/merge-requests/9/head:refs/gitpoulpi/pr/9",
+    ))
+    .expect_err("the remote has no merge request ref")
+    .to_string();
+    assert!(
+        err.to_lowercase().contains("remote ref") && err.contains("refs/merge-requests/9/head"),
+        "{err}"
+    );
+    block_on(backend.fetch_refspec(&repo_ref, "origin", "+refs/heads/work:refs/gitpoulpi/pr/9"))
+        .expect("the source branch stands in");
+    assert_eq!(repo.git(&["rev-parse", "refs/gitpoulpi/pr/9"]), tip);
+}
+
 /// The first push of a new branch creates it on the remote *named* --
 /// not necessarily `origin` - and `set_upstream` makes the local branch
 /// track it; `branch` pushes a branch other than the checked-out one.

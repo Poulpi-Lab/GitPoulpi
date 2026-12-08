@@ -543,6 +543,7 @@ fn target(dir: &std::path::Path) -> ReviewTarget {
         remote: "origin".into(),
         web_url: "https://gitlab.example.com/g/p/-/merge_requests/9".into(),
         source_branch: "feature/moons".into(),
+        source_project: None,
         target_branch: "main".into(),
         patch_set: None,
         compare_patch_set: None,

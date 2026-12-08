@@ -27,6 +27,8 @@ pub struct ReviewTarget {
     pub remote: String,
     pub web_url: String,
     pub source_branch: String,
+    /// The fork the source branch lives in, when it is not the target project (`None`: the same project).
+    pub source_project: Option<String>,
     pub target_branch: String,
     /// The patch set the reviewer picked (Gerrit); `None`: the newest.
     pub patch_set: Option<u32>,

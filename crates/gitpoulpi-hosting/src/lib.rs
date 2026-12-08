@@ -168,11 +168,11 @@ pub use request_actions::{request_actions, strip_draft_prefix, MergeMethod, Requ
 pub use resolve::{resolve_for_repo, suggest_for_repo, Resolution, ResolveRemote, Suggestion};
 #[cfg(feature = "hosting")]
 pub use review::{
-    review_base_ref, review_base_refspec, review_compare_ref, review_compare_refspec,
-    review_head_ref, review_head_refspec, review_head_refspec_at, DiffSide, FileStatus, MergeState,
-    PatchSet, PendingComment, PullRequestDetail, ReviewCapabilities, ReviewComment, ReviewEvent,
-    ReviewFile, ReviewOutcome, ReviewState, ReviewSubmission, ReviewThread, ReviewVote,
-    SubmittedReview, VoteLabel, VoteValue,
+    is_missing_ref, review_base_ref, review_base_refspec, review_compare_ref,
+    review_compare_refspec, review_head_ref, review_head_refspec, review_head_refspec_at,
+    review_source_refspec, DiffSide, FileStatus, MergeState, PatchSet, PendingComment,
+    PullRequestDetail, ReviewCapabilities, ReviewComment, ReviewEvent, ReviewFile, ReviewOutcome,
+    ReviewState, ReviewSubmission, ReviewThread, ReviewVote, SubmittedReview, VoteLabel, VoteValue,
 };
 pub use scope::{install as install_repo_scopes, RepoScopes};
 #[cfg(feature = "hosting")]

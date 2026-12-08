@@ -487,13 +487,18 @@ fn membership_commands_add_and_remove_the_current_tab_with_its_origin(cx: &mut T
     // The window is on `b`'s tab now; `a` joins through the tab menu's command on its own tab.
     w.with(cx, |s, window, cx| s.open_path(a.root(), window, cx));
     w.run(cx, "palette.workspace_add_tab");
+    // The origin comes from the daemon on its own thread: the write lands when that answer does.
+    wait_until(cx, "the member saved", |_| {
+        store::load_in(&config(&w))
+            .get("acme")
+            .is_some_and(|ws| ws.contains(a.root()))
+    });
     let all = store::load_in(&config(&w));
     let acme = all.get("acme").unwrap();
-    assert!(acme.contains(a.root()));
     let want = origin_of(&a);
     assert_eq!(acme.remote_of(a.root()), Some(want.to_str().unwrap()));
     w.run(cx, "palette.workspace_add_tab");
-    assert!(notice(cx).contains("already"), "{}", notice(cx));
+    wait_until(cx, "the already line", |cx| notice(cx).contains("already"));
     w.run(cx, "palette.workspace_remove_tab");
     assert!(!store::load_in(&config(&w))
         .get("acme")

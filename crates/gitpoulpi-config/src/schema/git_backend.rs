@@ -142,7 +142,7 @@ impl OperationBackend {
 macro_rules! families {
     (
         both { $( $(#[$bmeta:meta])* $both:ident => $bkey:ident ),+ $(,)? }
-        locked { $( $(#[$lmeta:meta])* $locked:ident => $lkey:literal ),+ $(,)? }
+        locked { $( $(#[$lmeta:meta])* $locked:ident => $lkey:ident ),+ $(,)? }
     ) => {
         /// A family of `GitBackend` operations, as Settings lists them.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -170,16 +170,16 @@ macro_rules! families {
             pub const fn id(self) -> &'static str {
                 match self {
                     $( OperationFamily::$both => stringify!($bkey), )+
-                    $( OperationFamily::$locked => $lkey, )+
+                    $( OperationFamily::$locked => stringify!($lkey), )+
                 }
             }
 
-            /// The dotted config key of a both-capable family
-            /// (`git_backend.operations.status`), `None` for a locked one.
+            /// The dotted config key of the family's choice
+            /// (`git_backend.operations.status`, `git_backend.operations.network`).
             pub const fn config_key(self) -> Option<&'static str> {
                 match self {
                     $( OperationFamily::$both => Some(concat!("git_backend.operations.", stringify!($bkey))), )+
-                    $( OperationFamily::$locked => None, )+
+                    $( OperationFamily::$locked => Some(concat!("git_backend.operations.", stringify!($lkey))), )+
                 }
             }
 
@@ -193,7 +193,7 @@ macro_rules! families {
 
             /// The family a dotted config key names.
             pub fn from_config_key(key: &str) -> Option<Self> {
-                Self::BOTH.iter().copied().find(|f| f.config_key() == Some(key))
+                Self::ALL.iter().copied().find(|f| f.config_key() == Some(key))
             }
         }
 
@@ -203,23 +203,24 @@ macro_rules! families {
         #[serde(default)]
         pub struct OperationBackends {
             $( pub $bkey: OperationBackend, )+
+            $( pub $lkey: OperationBackend, )+
         }
 
         impl OperationBackends {
-            /// The choice of `family` (`Inherit` for a locked one).
+            /// The choice of `family`. A locked family's choice only ever
+            /// names a git program (`backend_kind_for` ignores libgit2 there).
             pub fn get(&self, family: OperationFamily) -> OperationBackend {
                 match family {
                     $( OperationFamily::$both => self.$bkey, )+
-                    _ => OperationBackend::Inherit,
+                    $( OperationFamily::$locked => self.$lkey, )+
                 }
             }
 
-            /// Sets the choice of a both-capable family; a locked one is
-            /// left alone (it has no choice). `false` for a locked family.
+            /// Sets the choice of a family.
             pub fn set(&mut self, family: OperationFamily, choice: OperationBackend) -> bool {
                 match family {
                     $( OperationFamily::$both => { self.$bkey = choice; true } )+
-                    _ => false,
+                    $( OperationFamily::$locked => { self.$lkey = choice; true } )+
                 }
             }
         }
@@ -263,31 +264,31 @@ families! {
     }
     locked {
         /// Fetch, pull, push, clone, remote checks and remote refs.
-        Network => "network",
+        Network => network,
         /// Checkout, a tracking branch checked out, `reset --keep`.
-        Checkout => "checkout",
-        Merge => "merge",
-        Rebase => "rebase",
-        CherryPickRevert => "cherry_pick_revert",
-        Stash => "stash",
-        Worktrees => "worktrees",
-        Submodules => "submodules",
+        Checkout => checkout,
+        Merge => merge,
+        Rebase => rebase,
+        CherryPickRevert => cherry_pick_revert,
+        Stash => stash,
+        Worktrees => worktrees,
+        Submodules => submodules,
         /// History rewrite, split commit, mailmap edits.
-        Rewrite => "rewrite",
-        Lfs => "lfs",
+        Rewrite => rewrite,
+        Lfs => lfs,
         /// Patch files, `git am`, hunk discards.
-        Patches => "patches",
-        FileHistory => "file_history",
+        Patches => patches,
+        FileHistory => file_history,
         /// Patch-id equivalence (`git cherry`).
-        PatchIds => "patch_ids",
+        PatchIds => patch_ids,
         /// Add, rename, remove remotes.
-        Remotes => "remotes",
-        ConflictResolution => "conflict_resolution",
-        SparseCheckout => "sparse_checkout",
+        Remotes => remotes,
+        ConflictResolution => conflict_resolution,
+        SparseCheckout => sparse_checkout,
         /// Ignore, attribute and line-ending edits, deleting files.
-        FileEdits => "file_edits",
+        FileEdits => file_edits,
         /// Interrupted operations, the index lock, lost commits.
-        Recovery => "recovery",
+        Recovery => recovery,
     }
 }
 
@@ -362,8 +363,9 @@ pub fn mixes_wsl(
 
 /// Which kind answers `family`, from the choices in force.
 ///
-/// Strongest first: a locked family goes to a git program (the main backend
-/// when it is one, else system git); then the
+/// Strongest first: a locked family goes to a git program (its own choice,
+/// else the main backend when it is one, else system git; libgit2 is never
+/// an answer for it); then the
 /// repository's choice for the family, the repository's main backend, the
 /// global choice for the family, and the global main backend
 /// (`global_main`, already resolved: [`crate::Config::git_backend_main`] or
@@ -377,12 +379,16 @@ pub fn backend_kind_for(
     repo: Option<&GitBackendConfig>,
 ) -> BackendKind {
     if family.is_locked() {
-        // Only a git program can: the main backend when it is one (a future
-        // kind such as git in WSL), else system git.
+        // Only a git program can: the family's own choice when it names one (the repository's before
+        // the global one), else the main backend when it is a git program (system git, git in WSL),
+        // else system git.
+        let program = |k: &BackendKind| k.is_git_program();
         return repo
-            .and_then(|r| r.main)
-            .filter(|k| k.is_git_program())
-            .or_else(|| Some(global_main).filter(|k| k.is_git_program()))
+            .and_then(|r| r.operations.get(family).forced())
+            .filter(program)
+            .or_else(|| repo.and_then(|r| r.main).filter(program))
+            .or_else(|| global.get(family).forced().filter(program))
+            .or_else(|| Some(global_main).filter(program))
             .unwrap_or(BackendKind::SystemGit);
     }
     repo.and_then(|r| r.operations.get(family).forced())
@@ -413,6 +419,41 @@ mod tests {
                 want
             );
         }
+    }
+
+    #[test]
+    fn a_locked_family_has_its_own_choice_between_git_programs_and_never_libgit2() {
+        use BackendKind::*;
+        let family = OperationFamily::Network;
+        let mut global = OperationBackends::default();
+        // Inherit: the main backend when it is a git program, else system git.
+        assert_eq!(backend_kind_for(family, Wsl, &global, None), Wsl);
+        assert_eq!(backend_kind_for(family, Libgit2, &global, None), SystemGit);
+        // A global choice wins over the main backend.
+        assert!(global.set(family, OperationBackend::Wsl));
+        assert_eq!(backend_kind_for(family, SystemGit, &global, None), Wsl);
+        assert_eq!(backend_kind_for(family, Libgit2, &global, None), Wsl);
+        // Libgit2 is no answer for such a family: it reads as the main backend's rule.
+        global.set(family, OperationBackend::Libgit2);
+        assert_eq!(backend_kind_for(family, Libgit2, &global, None), SystemGit);
+        assert_eq!(backend_kind_for(family, Wsl, &global, None), Wsl);
+        // The repository's own choice wins over the global one, and the other families keep theirs.
+        global.set(family, OperationBackend::Wsl);
+        let mut repo = GitBackendConfig::default();
+        repo.operations.set(family, OperationBackend::SystemGit);
+        assert_eq!(
+            backend_kind_for(family, Wsl, &global, Some(&repo)),
+            SystemGit
+        );
+        assert_eq!(
+            backend_kind_for(OperationFamily::Merge, SystemGit, &global, Some(&repo)),
+            SystemGit
+        );
+        // The key of a locked family names it.
+        assert_eq!(
+            OperationFamily::from_config_key("git_backend.operations.network"),
+            Some(family)
+        );
     }
 
     #[test]
@@ -472,17 +513,11 @@ mod tests {
     }
 
     #[test]
-    fn every_both_capable_family_has_a_key_and_no_locked_one_does() {
+    fn every_family_has_a_key_that_names_it() {
         for family in OperationFamily::ALL {
-            assert_eq!(
-                family.config_key().is_none(),
-                family.is_locked(),
-                "{family:?}"
-            );
-            if let Some(key) = family.config_key() {
-                assert_eq!(OperationFamily::from_config_key(key), Some(*family));
-                assert!(key.ends_with(family.id()));
-            }
+            let key = family.config_key().expect("every family has a choice");
+            assert_eq!(OperationFamily::from_config_key(key), Some(*family));
+            assert!(key.ends_with(family.id()));
         }
         assert_eq!(
             OperationFamily::BOTH.len() + OperationFamily::LOCKED.len(),
@@ -491,7 +526,7 @@ mod tests {
     }
 
     #[test]
-    fn a_locked_family_is_system_git_whatever_is_chosen() {
+    fn a_locked_family_is_never_libgit2_whatever_is_chosen() {
         let mut all_libgit2 = OperationBackends::default();
         for family in OperationFamily::BOTH {
             all_libgit2.set(*family, OperationBackend::Libgit2);
@@ -507,9 +542,14 @@ mod tests {
                 BackendKind::SystemGit,
                 "{family:?}"
             );
-            // It has no choice to set either.
+            // Libgit2 is a choice it can hold, and is never its answer.
             let mut copy = all_libgit2;
-            assert!(!copy.set(*family, OperationBackend::Libgit2));
+            assert!(copy.set(*family, OperationBackend::Libgit2));
+            assert_eq!(
+                backend_kind_for(*family, BackendKind::Libgit2, &copy, None),
+                BackendKind::SystemGit,
+                "{family:?}"
+            );
         }
     }
 

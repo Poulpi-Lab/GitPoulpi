@@ -792,3 +792,31 @@ fn the_first_esc_from_a_typed_in_title_asks(cx: &mut TestAppContext) {
         .update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
         .is_some());
 }
+
+/// The Create pull request form opens as the terminal UI's: every list closed, the keyboard on the Title,
+/// also once the host's repositories have arrived in the From and To lists. Real gestures: the palette,
+/// then keystrokes typed.
+#[gpui_kit::test]
+fn the_pull_request_form_opens_with_its_lists_closed_and_the_keyboard_on_the_title(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let host = Host::new();
+    let (window, _ws) = open(cx, &repo, &host, true);
+    run(cx, window, "palette.hosting_create_pull_request");
+    wait_until(cx, "the repositories", |_| host.saw("projects") >= 1);
+    gesture_common::settle(cx, window);
+    gesture_common::settle(cx, window);
+    let f = form(cx);
+    for ix in 0..4 {
+        assert!(
+            f.read_with(cx, |f, cx| f.combo_rows(ix, cx)).is_empty(),
+            "list {ix} is closed"
+        );
+    }
+    let before = f.read_with(cx, |f, cx| f.values(cx).text(4).to_string());
+    cx.simulate_input(window, "!");
+    cx.run_until_parked();
+    let after = f.read_with(cx, |f, cx| f.values(cx).text(4).to_string());
+    assert_ne!(before, after, "the keys go to the Title");
+}

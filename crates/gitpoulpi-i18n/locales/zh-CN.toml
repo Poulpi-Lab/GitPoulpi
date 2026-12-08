@@ -10934,7 +10934,7 @@ shortcut_repo_untrusted_help = "信任此仓库的序列后，仓库序列才能
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "按作者筛选"
-placeholder = "按作者筛选"
+placeholder = "筛选"
 clear = "清除筛选"
 empty = "没有匹配的作者"
 hint = "Enter 切换  Up/Down 移动  Esc 关闭"

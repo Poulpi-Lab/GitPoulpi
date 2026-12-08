@@ -10937,7 +10937,7 @@ shortcut_repo_untrusted_help = "Bir depo dizisi, bu deponun dizilerine güvendi�
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Yazara göre filtrele"
-placeholder = "yazara göre filtrele"
+placeholder = "Filtre"
 clear = "Filtreyi temizle"
 empty = "Eşleşen yazar yok"
 hint = "Enter aç/kapat  Yukarı/Aşağı git  Esc kapat"

@@ -10938,7 +10938,7 @@ shortcut_repo_untrusted_help = "En repositorysekvens får en genväg när du lit
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Filtrera efter författare"
-placeholder = "filtrera efter författare"
+placeholder = "Filter"
 clear = "Rensa filter"
 empty = "Ingen författare matchar"
 hint = "Enter växla  Upp/Ned flytta  Esc stäng"

@@ -11066,7 +11066,7 @@ shortcut_repo_untrusted_help = "Eine Repository-Sequenz erhält ein Tastenkürze
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Nach Autor filtern"
-placeholder = "nach Autor filtern"
+placeholder = "Filter"
 clear = "Filter löschen"
 empty = "Kein Autor passt"
 hint = "Enter umschalten  Auf/Ab bewegen  Esc schließen"

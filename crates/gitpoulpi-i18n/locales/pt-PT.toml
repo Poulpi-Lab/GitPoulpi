@@ -11057,7 +11057,7 @@ shortcut_repo_untrusted_help = "Uma sequência de repositório só recebe um ata
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Filtrar por autor"
-placeholder = "filtrar por autor"
+placeholder = "Filtro"
 clear = "Limpar o filtro"
 empty = "Nenhum autor corresponde"
 hint = "Enter alterna  Cima/Baixo mover  Esc fechar"

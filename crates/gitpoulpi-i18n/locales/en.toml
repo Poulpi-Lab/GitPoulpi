@@ -13587,8 +13587,8 @@ shortcut_repo_untrusted_help = "A repository sequence gets a shortcut once you t
 [author_filter]
 # context: title of the author filter popup's search field, over the Log header (lowercase hint style)
 title = "Filter by author"
-# context: placeholder of the author filter popup's search field (lowercase)
-placeholder = "filter by author"
+# context: placeholder of the author filter popup's search field (just the word Filter: the field's title already says by author)
+placeholder = "Filter"
 # context: first row of the author filter list: drops the whole filter
 clear = "Clear filter"
 # context: shown in the author filter list when the search field matches no author

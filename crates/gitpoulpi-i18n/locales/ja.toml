@@ -10934,7 +10934,7 @@ shortcut_repo_untrusted_help = "リポジトリのシーケンスは、このリ
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "作成者で絞り込み"
-placeholder = "作成者で絞り込み"
+placeholder = "絞り込み"
 clear = "絞り込みを解除"
 empty = "一致する作成者はいません"
 hint = "Enter 切り替え  上下 移動  Esc 閉じる"

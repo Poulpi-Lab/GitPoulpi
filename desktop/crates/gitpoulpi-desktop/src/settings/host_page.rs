@@ -1207,6 +1207,22 @@ impl SettingsView {
         );
     }
 
+    /// The desktop's launchers move from `old_name` to the name the config gives them now, on a thread
+    /// (a rename of the shortcut files and a rewrite of their text; nothing is created).
+    pub(super) fn host_rename_window(&mut self, old_name: String, cx: &mut Context<Self>) {
+        let store = PrefsStore::get(cx);
+        let setting = store.common().ui.launch_terminal.clone();
+        let logo = this_view(store).logo_color;
+        std::thread::spawn(move || {
+            let env = Env::real(icon_set).windowed(window_exe());
+            let fe = launcher::folder_menu_env(&env, Some(&logo));
+            let mut old = env.ctx.clone();
+            old.name = old_name;
+            let new = env.ctx.clone();
+            launcher::rename_launchers(&env, &fe, &setting, &logo, &old, &new);
+        });
+    }
+
     /// Where this installation's MCP bind is written: its own entry (the primary only when it already has
     /// an override), else the shared `mcp.bind`.
     fn write_mcp_bind(&mut self, bind: &str, cx: &mut Context<Self>) -> Result<(), String> {

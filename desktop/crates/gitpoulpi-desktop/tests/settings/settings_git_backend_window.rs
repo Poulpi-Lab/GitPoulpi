@@ -1,7 +1,7 @@
 //! Settings > Git backend and the repository tuning rows through the real window, as the terminal UI has
 //! them (`pty_settings_git_backend`): the main backend and every family write `config.toml` (Inherit and
 //! the resets remove the key, the older `general.default_backend` goes with a main pick), the families
-//! only system git implements are listed greyed with their reason, git in WSL is not offered off Windows
+//! only a git program does are dropdowns without libgit2, with their reason, git in WSL is not offered off Windows
 //! and a pick of it is refused with the reason; the Git page's per-repository backend writes the
 //! repository's own file; the file system monitor and untracked cache switches write git's repository
 //! config through the daemon (on sets `true`, off removes the key).
@@ -159,13 +159,15 @@ fn the_git_backend_page_and_the_tuning_rows_write_where_the_terminal_ui_writes(
         ],
         "the reset buttons"
     );
-    let network = gitpoulpi_i18n::msg::settings_backend::OP_NETWORK.get();
-    let locked = page
+    // A family only a git program does is a dropdown too, without libgit2, its reason under it.
+    let nkey = "git_backend.operations.network";
+    assert_eq!(options_of(&page, nkey), ["inherit", "system-git"]);
+    let network = page
         .iter()
-        .find(|l| l.0 == network)
+        .find(|l| l.1.as_deref() == Some(nkey))
         .expect("the network family is listed");
-    assert!(locked.4.is_some(), "listed greyed: {locked:?}");
-    assert!(locked.5.is_some(), "with its reason");
+    assert!(network.4.is_none(), "not greyed: {network:?}");
+    assert!(network.5.is_some(), "with its reason");
 
     // ---- A main pick writes the new key and removes the older one.
     let to = main.iter().position(|o| o == "libgit2").unwrap();
@@ -176,6 +178,15 @@ fn the_git_backend_page_and_the_tuning_rows_write_where_the_terminal_ui_writes(
     let text = read(&paths.config_file());
     assert!(text.contains("main = \"libgit2\""), "{text}");
     assert!(!text.contains("default_backend"), "{text}");
+
+    // ---- A git-program family writes its own choice and Inherit removes it.
+    on_view(cx, window, |v, w, cx| v.edit(nkey, Edit::Index(1), w, cx));
+    assert_eq!(
+        config(&paths).git_backend.operations.network,
+        gitpoulpi_config::OperationBackend::SystemGit
+    );
+    on_view(cx, window, |v, w, cx| v.edit(nkey, Edit::Index(0), w, cx));
+    assert!(!read(&paths.config_file()).contains("network"));
 
     // ---- A family: a kind is written, Inherit removes the key.
     let key = "git_backend.operations.status";

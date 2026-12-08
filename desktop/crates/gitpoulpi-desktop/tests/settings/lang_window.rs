@@ -16,12 +16,16 @@ fn a_desktop_only_string_shows_in_french(cx: &mut gpui_kit::TestAppContext) {
     gitpoulpi_i18n::set(Lang::Fr);
     press(cx, window, "ctrl-n a");
     assert!(dialog_open(cx, window), "Ctrl+N a opens About");
-    let tagline = gitpoulpi_app::about::rows("", 0)[1].text.clone();
-    let french = msg::about::TAGLINE.get_in(Lang::Fr);
+    let tagline = gitpoulpi_desktop::info::desktop_rows("", 0)[1].text.clone();
+    assert_eq!(
+        gitpoulpi_desktop::info::desktop_rows("", 0)[0].text,
+        "GitPoulpi Desktop"
+    );
+    let french = msg::desktop::ABOUT_TAGLINE.get_in(Lang::Fr);
     assert_eq!(
         tagline, french,
         "the About tagline is the catalog's French text"
     );
-    assert_ne!(tagline, msg::about::TAGLINE.get_in(Lang::En));
+    assert_ne!(tagline, msg::desktop::ABOUT_TAGLINE.get_in(Lang::En));
     gitpoulpi_i18n::set(Lang::En);
 }

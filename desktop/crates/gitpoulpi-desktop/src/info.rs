@@ -560,8 +560,17 @@ fn link_row(
         .into_any_element()
 }
 
+/// The shared About lines with the desktop's own name and tagline (the terminal UI keeps its wording).
+pub fn desktop_rows(features: &str, crates: usize) -> Vec<gitpoulpi_app::about::Row> {
+    use gitpoulpi_i18n::msg::desktop as d;
+    let mut lines = rows(features, crates);
+    lines[0].text = d::ABOUT_NAME.get().to_string();
+    lines[1].text = d::ABOUT_TAGLINE.get().to_string();
+    lines
+}
+
 fn facts(view: &AboutView, skin: &Skin, cx: &mut Context<AboutView>) -> gpui_kit::AnyElement {
-    let lines = rows(&built_features(), crates().len());
+    let lines = desktop_rows(&built_features(), crates().len());
     let mut col = v_flex().flex_1().min_w_0().gap(zpx(2.0));
     let _ = view;
     for (ix, row) in lines.into_iter().enumerate() {

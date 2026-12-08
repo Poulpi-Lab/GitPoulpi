@@ -11,6 +11,9 @@
 //! The stand-ins are only swapped when they can only mean a hand: the crosshair (a multi-line field asks for
 //! it while Alt is held) only while Alt is up, the "not allowed" sign (a disabled switch or list row) only
 //! while a mouse button is down, as a carry always is.
+//!
+//! The same subclass also shows every cursor the toolkit picks at once ([`apply_now`]): the toolkit waits for
+//! the next pointer move, so a pointer at rest kept the shape of where it came from.
 
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashSet;
@@ -26,9 +29,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateIconIndirect, GetAncestor, GetCursor, GetCursorPos, LoadImageW, SetCursor,
-    WindowFromPoint, GA_ROOT, HCURSOR, ICONINFO, IDC_CROSS, IDC_NO, IMAGE_CURSOR, LR_DEFAULTSIZE,
-    LR_SHARED, SM_CXCURSOR, WM_SETCURSOR, WM_USER,
+    CreateIconIndirect, GetAncestor, GetCursor, GetCursorPos, LoadImageW, SendMessageW, SetCursor,
+    WindowFromPoint, GA_ROOT, HCURSOR, HTBOTTOMRIGHT, HTLEFT, ICONINFO, IDC_CROSS, IDC_NO,
+    IMAGE_CURSOR, LR_DEFAULTSIZE, LR_SHARED, SM_CXCURSOR, WM_NCHITTEST, WM_SETCURSOR, WM_USER,
 };
 
 /// The toolkit's "cursor style changed" message (`WM_GPUI_CURSOR_STYLE_CHANGED`, LPARAM = the new cursor).
@@ -220,6 +223,46 @@ fn pointer_on(hwnd: HWND) -> bool {
     }
 }
 
+/// Whether the pointer is on one of `hwnd`'s resize edges, where Windows shows its own arrows (the toolkit
+/// leaves `WM_SETCURSOR` to it there). Never while the pointer is captured.
+fn on_edge(hwnd: HWND) -> bool {
+    // SAFETY: plain queries; `WM_NCHITTEST` is answered by the window's own procedure on this thread.
+    unsafe {
+        if GetCapture() == hwnd {
+            return false;
+        }
+        let mut at = POINT::default();
+        if GetCursorPos(&mut at).is_err() {
+            return false;
+        }
+        let packed = ((at.y as u16 as u32) << 16 | at.x as u16 as u32) as isize;
+        let hit = SendMessageW(hwnd, WM_NCHITTEST, None, Some(LPARAM(packed))).0 as u32;
+        (HTLEFT..=HTBOTTOMRIGHT).contains(&hit)
+    }
+}
+
+/// The cursor to show at once when the toolkit picks `wanted` (its "cursor style changed" message), with
+/// `swapped` our hand for a stand-in and `current` the cursor on screen; `None` leaves the screen alone.
+///
+/// The toolkit only shows a new cursor at the next `WM_SETCURSOR`, that is the next pointer move: a pointer
+/// that came to rest on a tab or a button with the move that brought it there kept the shape of where it
+/// came from (the arrow, the text beam) until it moved again, and so did a still pointer under which a click
+/// changed the view. Nothing is shown while the pointer is elsewhere, on a resize edge (Windows' own arrows)
+/// or hidden (the toolkit hides it while typing; the next move brings it back).
+fn apply_now(
+    wanted: HCURSOR,
+    swapped: Option<HCURSOR>,
+    current: HCURSOR,
+    pointer_here: bool,
+    on_edge: bool,
+) -> Option<HCURSOR> {
+    if !pointer_here || on_edge || current.is_invalid() {
+        return None;
+    }
+    let now = swapped.unwrap_or(wanted);
+    (!now.is_invalid() && now != current).then_some(now)
+}
+
 unsafe extern "system" fn subclass(
     hwnd: HWND,
     msg: u32,
@@ -246,15 +289,17 @@ unsafe extern "system" fn subclass(
                 }
             } else {
                 // The toolkit only applies a new cursor on the next pointer move (and never while the
-                // pointer is captured): apply ours now, and take it back as soon as it is not wanted.
+                // pointer is captured): apply it now (our hand for a stand-in).
                 let wanted = HCURSOR(lparam.0 as _);
-                let current = GetCursor();
-                if let Some(hand) = swap_for(c, wanted) {
-                    if current != hand && pointer_on(hwnd) {
-                        SetCursor(Some(hand));
-                    }
-                } else if (current == c.open || current == c.closed) && pointer_on(hwnd) {
-                    SetCursor((!wanted.is_invalid()).then_some(wanted));
+                let here = pointer_on(hwnd);
+                if let Some(now) = apply_now(
+                    wanted,
+                    swap_for(c, wanted),
+                    GetCursor(),
+                    here,
+                    here && on_edge(hwnd),
+                ) {
+                    SetCursor(Some(now));
                 }
             }
         }
@@ -293,6 +338,48 @@ mod tests {
         assert!(and[16 * 4..].iter().all(|b| *b == 0xFF));
         let (and2, _) = masks(&OPEN, 2);
         assert_eq!(and2.len(), 8 * 64);
+    }
+
+    fn h(n: isize) -> HCURSOR {
+        HCURSOR(n as _)
+    }
+
+    #[test]
+    fn a_new_cursor_shows_at_once_where_the_toolkit_waits_for_the_next_move() {
+        let (arrow, hand, beam) = (h(1), h(2), h(3));
+        // The pointer came to rest on a button with the move that brought it there: the hand now, not the
+        // arrow of where it came from until it moves again.
+        assert_eq!(apply_now(hand, None, arrow, true, false), Some(hand));
+        assert_eq!(apply_now(arrow, None, beam, true, false), Some(arrow));
+        // A stand-in shows our hand.
+        assert_eq!(apply_now(h(9), Some(hand), arrow, true, false), Some(hand));
+        // Already shown: nothing to do.
+        assert_eq!(apply_now(hand, None, hand, true, false), None);
+    }
+
+    #[test]
+    fn the_screen_is_left_alone_elsewhere_on_an_edge_or_while_hidden() {
+        let (arrow, hand) = (h(1), h(2));
+        assert_eq!(
+            apply_now(hand, None, arrow, false, false),
+            None,
+            "pointer on another window"
+        );
+        assert_eq!(
+            apply_now(hand, None, arrow, true, true),
+            None,
+            "Windows' resize arrows"
+        );
+        assert_eq!(
+            apply_now(hand, None, h(0), true, false),
+            None,
+            "hidden while typing"
+        );
+        assert_eq!(
+            apply_now(h(0), None, arrow, true, false),
+            None,
+            "the toolkit hides it itself"
+        );
     }
 
     #[test]

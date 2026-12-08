@@ -30,7 +30,6 @@ Diese Schlüssel haben dieselben Namen, Werte und Bedeutungen wie in der `tui.to
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: Ein Dialog, den Sie verschoben oder in der Größe geändert haben, behält seinen Platz bis GitPoulpi schließt (Standard), auf der Festplatte für den nächsten Start oder gar nicht. |
 | `ui.graph_show_stashes` | `true` | Eine Zeile pro Stash im Log. |
 | `ui.ref_connector` | `true` | Eine dünne Linie von einer Ref-Pille zu ihrem Commit. |
-| `ui.column_resize` | `"line"` | Wie eine Spaltengrenze im Log, im Radar und in der Commit-Spalte gegriffen wird: `line` (eine Linie markiert die Grenze über die ganze Höhe, und Ziehen an einer beliebigen Stelle entlang der Linie ändert die Breite) oder `header` (Ziehen nur in der Kopfzeile). |
 | `ui.ref_tree` | `true` | Branches und Tags an `/` in Ordnern in der Refs-Seitenleiste gruppieren. |
 | `ui.tree_folders_first` | `true` | In der Baumansicht der Dateibereiche listet ein Ordner seine Unterordner vor seinen Dateien auf; `false` behält die einfache Pfadreihenfolge. |
 | `ui.graph_ghost_ref` | `true` | Die Ref-Spalte des Logs zeigt eine blasse Pille mit dem Branch, zu dem ein überfahrener Commit gehört, wenn der Commit keine eigene Ref hat. |

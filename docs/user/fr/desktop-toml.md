@@ -30,7 +30,6 @@ Ces clés ont les mêmes noms, valeurs et sens que dans `tui.toml`, et les même
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never` : un dialogue que vous avez déplacé ou redimensionné garde sa place jusqu'à la fermeture de GitPoulpi (par défaut), sur disque pour le prochain lancement, ou pas du tout. |
 | `ui.graph_show_stashes` | `true` | Une ligne par stash dans le Log. |
 | `ui.ref_connector` | `true` | Un trait fin d'une pastille de ref à son commit. |
-| `ui.column_resize` | `"line"` | Comment une frontière de colonne se saisit dans le Log, le Radar et la colonne des commits : `line` (un trait marque la frontière sur toute la hauteur et un glisser n'importe où le long de ce trait redimensionne) ou `header` (un glisser depuis l'en-tête seulement). |
 | `ui.ref_tree` | `true` | Regroupe les branches et les tags sur `/` en dossiers dans le panneau Refs. |
 | `ui.tree_folders_first` | `true` | Dans la vue arbre des volets de fichiers, un dossier liste ses sous-dossiers avant ses fichiers ; `false` garde l'ordre des chemins. |
 | `ui.graph_ghost_ref` | `true` | La colonne Ref du Log affiche une pastille estompée avec la branche à laquelle appartient un commit survolé, quand ce commit n'a pas de ref propre. |

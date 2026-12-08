@@ -29,7 +29,6 @@ These keys have the same names, values and meaning as in `tui.toml`, and the sam
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: whether a dialog you moved or resized keeps its place until GitPoulpi closes (default), on disk for the next launch, or not at all. |
 | `ui.graph_show_stashes` | `true` | A row per stash in the Log. |
 | `ui.ref_connector` | `true` | A thin line from a ref pill to its commit. |
-| `ui.column_resize` | `"line"` | How a column boundary is grabbed in the Log, the Radar and the commit column: `line` (a line marks the boundary over the full height and a drag anywhere along it resizes) or `header` (a drag from the header only). |
 | `ui.ref_tree` | `true` | Group branches and tags on `/` into folders in the Refs sidebar. |
 | `ui.tree_folders_first` | `true` | In the tree view of the file panes a folder lists its sub-folders before its files; `false` keeps the plain path order. |
 | `ui.graph_ghost_ref` | `true` | The Log's Ref column shows a faded pill with the branch a hovered commit belongs to, when the commit has no ref of its own. |

@@ -29,7 +29,6 @@ De här nycklarna har samma namn, värden och betydelse som i `tui.toml`, och sa
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: en dialog som du har flyttat eller ändrat storlek på behåller sin plats tills GitPoulpi stängs (standard), på disk till nästa start, eller inte alls. |
 | `ui.graph_show_stashes` | `true` | En rad per stash i loggen. |
 | `ui.ref_connector` | `true` | En tunn linje från en ref-etikett till dess commit. |
-| `ui.column_resize` | `"line"` | Hur en kolumngräns greppas i loggen, Radarn och commit-kolumnen: `line` (en linje markerar gränsen över hela höjden och ett drag var som helst längs den ändrar bredden) eller `header` (drag bara från rubriken). |
 | `ui.ref_tree` | `true` | Grupperar grenar och taggar på `/` i mappar i Refs-sidofältet. |
 | `ui.tree_folders_first` | `true` | I trädvyn i filpanelerna listar en mapp sina undermappar före sina filer; `false` behåller den vanliga sökvägsordningen. |
 | `ui.graph_ghost_ref` | `true` | Loggens Ref-kolumn visar en blek etikett med grenen som en commit under pekaren hör till, när den commiten saknar egen ref. |

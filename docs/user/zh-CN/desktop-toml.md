@@ -28,7 +28,6 @@
 | `ui.dialog_geometry` | `"session"` | `session`、`saved`、`never`：你移动过或改过大小的对话框，是保持位置到 GitPoulpi 关闭（默认）、保存到磁盘供下次启动使用，还是完全不保持。 |
 | `ui.graph_show_stashes` | `true` | Log 中每个 stash 占一行。 |
 | `ui.ref_connector` | `true` | 从引用标签到其 commit 画一条细线。 |
-| `ui.column_resize` | `"line"` | 在 Log、Radar 和 commit 列中如何抓取列边界：`line`（一条线在整个高度上标出边界，沿线任意位置拖动都可调整宽度）或 `header`（只能从表头拖动）。 |
 | `ui.ref_tree` | `true` | 在引用侧栏中按 `/` 将分支和 tag 分组为文件夹。 |
 | `ui.tree_folders_first` | `true` | 在文件窗格的树形视图中，文件夹先列出子文件夹再列出文件；`false` 保持普通的路径顺序。 |
 | `ui.graph_ghost_ref` | `true` | 当指针悬停的 commit 没有自己的引用时，Log 的 Ref 列用淡色标签显示该 commit 所属的分支。 |

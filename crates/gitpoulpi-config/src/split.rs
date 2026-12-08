@@ -102,7 +102,7 @@ pub const KEY_HOME: &[(&str, Home)] = &[
     ("ui.hide_finished_pr_chip", PerInterface),
     ("ui.composer_files", PerInterface),
     ("ui.blame_side", PerInterface),
-    ("ui.column_resize", PerInterface),
+    ("ui.column_resize", Tui),
     ("ui.log_columns_layout", PerInterface),
     ("ui.tab_dir_follow", PerInterface),
     // Diff.

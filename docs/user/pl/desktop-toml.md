@@ -30,7 +30,6 @@ Te klucze mają te same nazwy, wartości i znaczenie co w `tui.toml` oraz te sam
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: przesunięte lub zmienione okno dialogowe zachowuje swoje miejsce do zamknięcia GitPoulpi (domyślnie), na dysku do następnego uruchomienia albo wcale. |
 | `ui.graph_show_stashes` | `true` | Wiersz dla każdego stasha w Logu. |
 | `ui.ref_connector` | `true` | Cienka linia od etykiety refa do jego commita. |
-| `ui.column_resize` | `"line"` | Jak chwyta się granicę kolumny w Logu, w Radarze i w kolumnie commitów: `line` (linia zaznacza granicę na całej wysokości, a przeciągnięcie w dowolnym miejscu tej linii zmienia szerokość) lub `header` (przeciąganie tylko z nagłówka). |
 | `ui.ref_tree` | `true` | Grupuje gałęzie i tagi według `/` w foldery na pasku bocznym Refs. |
 | `ui.tree_folders_first` | `true` | W widoku drzewa paneli plików folder pokazuje podfoldery przed plikami; `false` zachowuje zwykłą kolejność ścieżek. |
 | `ui.graph_ghost_ref` | `true` | Kolumna Ref w Logu pokazuje przygaszoną etykietę z gałęzią, do której należy commit pod kursorem, gdy ten commit nie ma własnego refa. |

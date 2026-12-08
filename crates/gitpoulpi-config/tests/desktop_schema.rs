@@ -512,3 +512,20 @@ fn the_desktop_defaults_avatars_to_the_graph_and_the_terminal_stays_off() {
         assert_eq!(c.ui.avatars, Some(want));
     }
 }
+
+/// The desktop has no "Column resizing" setting any more (it always draws the line): a `desktop.toml` an
+/// older build wrote with the key still loads, the value is ignored and never written back, and the key is
+/// the terminal UI's alone.
+#[test]
+fn an_old_desktop_toml_with_column_resizing_still_loads_and_the_key_is_terminal_only() {
+    let raw = "[ui]\ntheme = \"dusk\"\ncolumn_resize = \"header\"\n";
+    let config = DesktopConfig::from_toml_str(raw).expect("an old file still loads");
+    assert_eq!(config.ui.theme, "dusk");
+    let written = toml::to_string(&config).unwrap();
+    assert!(!written.contains("column_resize"), "{written}");
+    assert!(!json_keys(&DesktopUiConfig::default()).contains(&"column_resize".to_string()));
+    assert_eq!(
+        KEY_HOME.iter().find(|(k, _)| *k == "ui.column_resize"),
+        Some(&("ui.column_resize", Home::Tui))
+    );
+}

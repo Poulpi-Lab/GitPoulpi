@@ -29,7 +29,6 @@ Tyto klíče mají stejné názvy, hodnoty a význam jako v `tui.toml` a stejné
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: dialog, který jste přesunuli nebo kterému jste změnili velikost, si drží své místo do zavření GitPoulpi (výchozí), na disku pro další spuštění, nebo vůbec ne. |
 | `ui.graph_show_stashes` | `true` | Řádek pro každý stash v Logu. |
 | `ui.ref_connector` | `true` | Tenká čára od štítku refu k jeho commitu. |
-| `ui.column_resize` | `"line"` | Jak se v Logu, v Radaru a ve sloupci commitů uchopí hranice sloupce: `line` (čára označí hranici po celé výšce a tažením kdekoli podél ní se mění šířka) nebo `header` (tažení jen ze záhlaví). |
 | `ui.ref_tree` | `true` | Seskupí větve a tagy podle `/` do složek v postranním panelu Refs. |
 | `ui.tree_folders_first` | `true` | Ve stromovém zobrazení panelů souborů uvádí složka podsložky před soubory; `false` ponechá prosté pořadí cest. |
 | `ui.graph_ghost_ref` | `true` | Sloupec Ref v Logu ukáže vybledlý štítek s větví, do které patří commit pod ukazatelem, když tento commit nemá vlastní ref. |

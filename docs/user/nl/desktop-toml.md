@@ -29,7 +29,6 @@ Deze sleutels hebben dezelfde namen, waarden en betekenis als in `tui.toml`, en 
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: een dialoog die je hebt verplaatst of waarvan je de grootte hebt veranderd, houdt zijn plek tot GitPoulpi sluit (standaard), op schijf voor de volgende start, of helemaal niet. |
 | `ui.graph_show_stashes` | `true` | Een rij per stash in de Log. |
 | `ui.ref_connector` | `true` | Een dunne lijn van een ref-label naar zijn commit. |
-| `ui.column_resize` | `"line"` | Hoe je een kolomgrens pakt in de Log, de Radar en de commit-kolom: `line` (een lijn markeert de grens over de hele hoogte en slepen waar dan ook langs die lijn verandert de breedte) of `header` (slepen alleen vanuit de kop). |
 | `ui.ref_tree` | `true` | Groepeert branches en tags op `/` in mappen in de Refs-zijbalk. |
 | `ui.tree_folders_first` | `true` | In de boomweergave van de bestandspanelen toont een map eerst zijn submappen en dan zijn bestanden; `false` houdt de gewone padvolgorde aan. |
 | `ui.graph_ghost_ref` | `true` | De Ref-kolom van de Log toont een vaag label met de branch waartoe een commit onder de aanwijzer behoort, als die commit geen eigen ref heeft. |

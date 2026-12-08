@@ -32,6 +32,7 @@ fn button(
         .items_center()
         .rounded(zpx(3.0))
         .cursor_pointer()
+        .hover(|d| d.opacity(0.85))
         .bg(skin.accent)
         .text_color(skin.on_button)
         .text_xs()

@@ -293,6 +293,7 @@ impl HomeView {
                         .text_xs()
                         .text_color(accent)
                         .cursor_pointer()
+                        .hover(|d| d.bg(skin.hover))
                         .child(label)
                         .on_click(cx.listener(move |this, _, window, cx| {
                             cx.stop_propagation();
@@ -434,6 +435,7 @@ impl HomeView {
                     .w(zpx(16.0))
                     .text_color(if favorite { warning } else { muted })
                     .cursor_pointer()
+                    .hover(|d| d.bg(skin.hover))
                     .child(if favorite { "\u{2605}" } else { "\u{2606}" })
                     .on_click(cx.listener(move |this, _, _, cx| {
                         cx.stop_propagation();
@@ -633,6 +635,7 @@ impl HomeView {
                                 .id("home-jobs-cancel")
                                 .text_color(accent)
                                 .cursor_pointer()
+                                .hover(|d| d.bg(skin.hover))
                                 .child("\u{00D7}")
                                 .on_click(move |_, _, cx| {
                                     cx.stop_propagation();

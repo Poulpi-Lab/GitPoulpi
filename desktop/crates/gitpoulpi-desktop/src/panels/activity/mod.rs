@@ -100,6 +100,7 @@ pub fn status_button(
         .text_color(if unread > 0 { skin.danger } else { skin.text })
         .when(unread > 0, |d| d.font_weight(gpui_kit::FontWeight::BOLD))
         .cursor_pointer()
+        .hover(|d| d.bg(skin.hover))
         .child(if unread > 0 {
             msg::activity_log::button_unread(unread as u64)
         } else {

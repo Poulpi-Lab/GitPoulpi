@@ -2314,6 +2314,7 @@ impl Render for FormView {
                                                         .px_1()
                                                         .text_color(skin.muted)
                                                         .cursor_pointer()
+                                                        .hover(|d| d.bg(skin.hover))
                                                         .child("\u{25BE}")
                                                         .on_click(move |_, window, cx| {
                                                             cx.stop_propagation();

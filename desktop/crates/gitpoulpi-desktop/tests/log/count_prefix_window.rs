@@ -38,7 +38,11 @@ fn a_count_before_j_or_down_moves_that_many_log_rows_and_is_spent_by_the_next_ke
     press(cx, window, "3 j");
     assert_eq!(row(cx, &ws), top + 3, "3j moves three rows");
     press(cx, window, "j");
-    assert_eq!(row(cx, &ws), top + 4, "the count was spent: a bare j moves one");
+    assert_eq!(
+        row(cx, &ws),
+        top + 4,
+        "the count was spent: a bare j moves one"
+    );
     press(cx, window, "2 down");
     assert_eq!(row(cx, &ws), top + 6, "2 then Down moves two rows");
     press(cx, window, "1 0 k");

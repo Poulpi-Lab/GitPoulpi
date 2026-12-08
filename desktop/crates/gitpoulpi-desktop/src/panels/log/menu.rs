@@ -459,6 +459,7 @@ impl Render for CommitMenu {
                                             .id("gp-log-menu-back")
                                             .debug_selector(|| "gp-log-menu-back".to_string())
                                             .cursor_pointer()
+                                            .hover(|d| d.bg(skin.hover))
                                             .child("\u{2039}")
                                             .on_click(cx.listener(|this, _, window, cx| {
                                                 if this.depth() > 0 {

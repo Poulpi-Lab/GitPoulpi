@@ -522,6 +522,7 @@ impl WorkspacesView {
                                 .id("ws-cancel")
                                 .text_color(accent)
                                 .cursor_pointer()
+                                .hover(|d| d.bg(skin.hover))
                                 .child("\u{00D7}")
                                 .on_click(cx.listener(|this, _, _, cx| this.cancel_job(cx))),
                         )

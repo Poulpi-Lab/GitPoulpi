@@ -461,6 +461,7 @@ impl ComposeView {
                     .debug_selector(move || format!("compose-fold-{i}"))
                     .flex_none()
                     .cursor_pointer()
+                    .hover(|d| d.bg(skin.hover))
                     .text_color(skin.accent)
                     .child(if c.expanded { "\u{25BE}" } else { "\u{25B8}" })
                     .on_click(cx.listener(move |this, _, _, cx| {

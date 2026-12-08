@@ -160,3 +160,24 @@ fn ctrl_n_arrows_move_the_dividers_and_the_layout_is_kept() {
     .unwrap_or_else(|e| panic!("{e}"));
     quit(term);
 }
+
+#[test]
+fn the_details_title_keeps_a_space_from_the_collapse_arrow() {
+    let config = tempfile::tempdir().unwrap();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit("notch commit")
+        .unwrap()
+        .build();
+    let term = common::launch(repo.root())
+        .session("details-title-space")
+        .config_dir(config.path())
+        .size(200, 60)
+        .ready_when("the fixture loaded", |s| s.contains("notch commit"))
+        .spawn();
+    term.wait_for("the title one space after the arrow", STEP, |s| {
+        s.contains("\u{203A} Commit details")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    quit(term);
+}

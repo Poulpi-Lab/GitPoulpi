@@ -10923,7 +10923,7 @@ shortcut_repo_untrusted_help = "Sekwencja repozytorium dostaje skrót, gdy zaufa
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Filtruj według autora"
-placeholder = "filtruj według autora"
+placeholder = "Filtr"
 clear = "Wyczyść filtr"
 empty = "Żaden autor nie pasuje"
 hint = "Enter przełącz  Góra/Dół przesuń  Esc zamknij"

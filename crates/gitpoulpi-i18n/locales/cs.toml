@@ -11060,7 +11060,7 @@ shortcut_repo_untrusted_help = "Sekvence repozitáře dostane zkratku, jakmile z
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Filtr podle autora"
-placeholder = "filtrovat podle autora"
+placeholder = "Filtr"
 clear = "Zrušit filtr"
 empty = "Žádný autor neodpovídá"
 hint = "Enter přepne  ↑/↓ přesun  Esc zavře"

@@ -894,8 +894,10 @@ pub(super) fn draw_commit_detail(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<
     let counts_line = crate::hscroll::cut_line(counts_line, info_off);
 
     let chrome = CommitDetailChrome {
+        // Two spaces before the title: the first is under the pane's collapse chevron (one cell in from the
+        // border), the second is the space between the chevron and the title.
         title: format!(
-            " {} ",
+            "  {} ",
             if compare.is_some() {
                 gitpoulpi_i18n::msg::compare::TITLE.get()
             } else {

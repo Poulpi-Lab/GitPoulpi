@@ -11060,7 +11060,7 @@ shortcut_repo_untrusted_help = "이 저장소의 시퀀스를 신뢰하면 저�
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "작성자로 필터"
-placeholder = "작성자로 필터"
+placeholder = "필터"
 clear = "필터 해제"
 empty = "일치하는 작성자가 없습니다"
 hint = "Enter 전환  Up/Down 이동  Esc 닫기"

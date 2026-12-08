@@ -10938,7 +10938,7 @@ shortcut_repo_untrusted_help = "Послідовність репозиторі�
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Фільтр за автором"
-placeholder = "фільтр за автором"
+placeholder = "Фільтр"
 clear = "Скинути фільтр"
 empty = "Немає відповідного автора"
 hint = "Enter перемкнути  Вгору/Вниз рух  Esc закрити"

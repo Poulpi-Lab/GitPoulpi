@@ -10934,7 +10934,7 @@ shortcut_repo_untrusted_help = "Een repositoryreeks krijgt een sneltoets zodra j
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Filteren op auteur"
-placeholder = "filteren op auteur"
+placeholder = "Filter"
 clear = "Filter wissen"
 empty = "Geen enkele auteur komt overeen"
 hint = "Enter wisselt  Omhoog/omlaag verplaatst  Esc sluit"

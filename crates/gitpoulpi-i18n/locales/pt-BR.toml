@@ -11196,7 +11196,7 @@ shortcut_repo_untrusted_help = "Uma sequência do repositório ganha um atalho d
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Filtrar por autor"
-placeholder = "filtrar por autor"
+placeholder = "Filtro"
 clear = "Limpar filtro"
 empty = "Nenhum autor corresponde"
 hint = "Enter alterna  Cima/Baixo move  Esc fecha"

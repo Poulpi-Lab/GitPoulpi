@@ -10952,7 +10952,7 @@ shortcut_repo_untrusted_help = "Une séquence de dépôt reçoit un raccourci un
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Filtrer par auteur"
-placeholder = "filtrer par auteur"
+placeholder = "Filtre"
 clear = "Effacer le filtre"
 empty = "Aucun auteur ne correspond"
 hint = "Entrée : cocher  Haut/Bas : naviguer  Échap : fermer"

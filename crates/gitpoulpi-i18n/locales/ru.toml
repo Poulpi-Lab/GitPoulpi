@@ -11071,7 +11071,7 @@ shortcut_repo_untrusted_help = "Последовательность репоз�
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Фильтр по автору"
-placeholder = "фильтр по автору"
+placeholder = "Фильтр"
 clear = "Сбросить фильтр"
 empty = "Нет подходящих авторов"
 hint = "Enter - выбрать  Вверх/Вниз - перемещение  Esc - закрыть"

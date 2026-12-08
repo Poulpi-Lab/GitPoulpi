@@ -571,13 +571,24 @@ impl Render for WsForm {
         let ai_block = self.ai.is_some().then(|| {
             let sets = self.ai_sets();
             let me = me.clone();
-            // The terminal UI's row: the sparkle and the field's name, the Edit... button, how many texts.
+            // The terminal UI's row, under Profile: the sparkle and the field's name in the names' column,
+            // then the Edit... button and how many texts.
             h_flex()
+                .debug_selector(|| "ws-row-ai".to_string())
                 .gap_2()
                 .items_center()
-                .child(label(
-                    format!("{} {}", crate::agent_view::SPARK, ai_m::FIELD.get()).into(),
-                ))
+                .child(
+                    div()
+                        .flex_none()
+                        .w(label_w)
+                        .text_sm()
+                        .text_color(skin.muted)
+                        .child(format!(
+                            "{} {}",
+                            crate::agent_view::SPARK,
+                            ai_m::FIELD.get()
+                        )),
+                )
                 .child(
                     button("ws-ai-edit", ai_m::EDIT.get().to_string(), false).on_click(
                         move |_, window, cx| {
@@ -648,6 +659,7 @@ impl Render for WsForm {
                     .into_any_element(),
             ))
             .child(row("ws-row-profile", m::FIELD_PROFILE.get(), profile_field))
+            .when_some(ai_block, |d, block| d.child(block))
             .child(
                 v_flex()
                     .gap_1()
@@ -683,7 +695,6 @@ impl Render for WsForm {
                             .into_any_element()
                     }),
             )
-            .when_some(ai_block, |d, block| d.child(block))
             .when_some(self.error.clone(), |d, why| {
                 d.child(
                     div()

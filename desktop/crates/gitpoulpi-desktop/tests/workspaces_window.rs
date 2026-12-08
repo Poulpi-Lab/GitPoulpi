@@ -1053,7 +1053,26 @@ fn the_form_edits_the_ai_instructions_in_a_popup_only_while_ai_is_on_and_saves_t
         f.update(cx, |f, cx| f.set_name("Acme", win, cx))
     })
     .unwrap();
-    // The form has the row (the field's name, "Edit...", "none") and no text area of its own.
+    // The form has the row (the field's name, "Edit...", "none") and no text area of its own, right under
+    // Profile and over the repositories, in the terminal UI's order; its Edit... button is in the fields'
+    // column.
+    let (profile, ai_row, add) = (
+        bounds_of(cx, &w, "ws-row-profile"),
+        bounds_of(cx, &w, "ws-row-ai"),
+        bounds_of(cx, &w, "ws-add-folder"),
+    );
+    assert!(
+        profile.bottom() <= ai_row.top() && ai_row.bottom() <= add.top(),
+        "{profile:?} {ai_row:?} {add:?}"
+    );
+    let (color, edit) = (
+        bounds_of(cx, &w, "ws-color-field"),
+        bounds_of(cx, &w, "ws-ai-edit"),
+    );
+    assert!(
+        (edit.left() - color.left()).abs() < gpui_kit::px(2.0),
+        "{edit:?} {color:?}"
+    );
     assert_eq!(f.read_with(cx, |f, _| f.ai_sets()), 0);
     click_selector(cx, &w, "ws-ai-edit");
 

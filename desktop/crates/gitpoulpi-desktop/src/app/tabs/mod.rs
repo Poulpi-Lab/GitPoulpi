@@ -681,7 +681,7 @@ impl Shell {
             window,
             cx,
             Spec {
-                title: msg::menu_repo::CLOSE_TAB.get().to_string(),
+                title: msg::overlays::CONFIRM_TITLE.get().to_string(),
                 lines: prompt.lines().map(str::to_string).collect(),
                 choices: vec![
                     Choice::new(msg::menu_repo::CLOSE_TAB.get()),

@@ -197,6 +197,31 @@ fn a_right_click_on_a_branch_row_leaves_the_keyboard_where_it_was(cx: &mut TestA
     );
 }
 
+/// `Ctrl+W` asks before closing the tab, under the terminal UI's title for every confirmation ("Confirm"),
+/// with "Close tab" and "Cancel".
+#[gpui_kit::test]
+fn ctrl_w_asks_under_the_confirm_title(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    press(cx, window, "ctrl-w");
+    let ask = cx
+        .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+        .expect("the confirmation");
+    let (title, choices) = ask.read_with(cx, |a, _| {
+        let s = a.spec();
+        (
+            s.title.clone(),
+            s.choices
+                .iter()
+                .map(|c| c.label.clone())
+                .collect::<Vec<_>>(),
+        )
+    });
+    use gitpoulpi_i18n::msg::{dialog, menu_repo, overlays};
+    assert_eq!(title, overlays::CONFIRM_TITLE.get());
+    assert_eq!(choices, [menu_repo::CLOSE_TAB.get(), dialog::CANCEL.get()]);
+}
+
 /// The About opened from the keyboard (`Ctrl+N a`) takes its own keys at once: `c` opens its color list.
 #[gpui_kit::test]
 fn the_about_opened_by_its_key_takes_c_at_once(cx: &mut TestAppContext) {

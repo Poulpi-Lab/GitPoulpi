@@ -526,16 +526,43 @@ impl RightPanel {
 
     // ---- discard -----------------------------------------------------------------------------------
 
-    /// "Discard Selected File...": asks, then throws the selected files' changes away.
+    /// "Discard Selected File...": asks, then throws the selected files' changes away. One file is the
+    /// terminal UI's file-menu Discard: the question names it and every uncommitted change to it goes,
+    /// staged ones too (the file back to HEAD); several selected Unstaged files are one `DiscardPaths`.
     pub fn discard_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.need_working(cx) {
             return;
         }
         let paths = self.selected_paths(StatusSection::Unstaged);
-        if paths.is_empty() {
-            return self.say(msg::input::SELECT_UNSTAGED_FILE.get(), cx);
+        if paths.len() > 1 {
+            return self.ask_discard(paths, window, cx);
         }
-        self.ask_discard(paths, window, cx);
+        let one = paths.into_iter().next().or_else(|| {
+            self.selected_paths(StatusSection::Staged)
+                .into_iter()
+                .next()
+        });
+        let Some(path) = one else {
+            return self.say(msg::input::SELECT_CHANGED_FILE.get(), cx);
+        };
+        let Some(source) = self.head else {
+            return self.say(msg::status_list::CANT_DISCARD.get(), cx);
+        };
+        let me = cx.weak_entity();
+        dialogs::confirm(
+            window,
+            cx,
+            msg::status_list::discard_file_prompt(path.display()),
+            gitpoulpi_app::confirm_word::ConfirmWord::Discard,
+            true,
+            move |cx| {
+                let _ = me.update(cx, |this, cx| {
+                    this.backend.submit(Action::DiscardFile { path, source });
+                    this.selection.clear();
+                    cx.notify();
+                });
+            },
+        );
     }
 
     /// "Discard all changes": every Unstaged file, always asked.

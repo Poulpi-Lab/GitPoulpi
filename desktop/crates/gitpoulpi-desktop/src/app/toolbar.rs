@@ -594,7 +594,7 @@ impl Workspace {
                 );
             }
             // The dropdown buttons' places: their menus opened from the keyboard hang from them.
-            if matches!(id, "tb-lfs" | "tb-flow") {
+            if matches!(id, "tb-lfs" | "tb-flow" | "tb-pull") {
                 let probe = self.bar_buttons.clone();
                 b = b.relative().child(
                     gpui_kit::canvas(

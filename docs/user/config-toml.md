@@ -197,14 +197,33 @@ status = "libgit2"            # absent or "inherit": the main backend
 | `git_backend.operations.config` | `"inherit"` | The repository's git config, its SSH command, remote URLs (a remote with no URL yet uses `git`). |
 | `git_backend.operations.snapshots` | `"inherit"` | The undo history's snapshots; the undo history itself tries libgit2 first whatever is chosen. |
 
-Each `git_backend.operations.*` key takes `inherit`, `libgit2`, `system-git` or
-`wsl` (Windows only). Network operations, checkout, merge, rebase, cherry-pick
-and revert, stash, worktrees, submodules, history rewrite, Git LFS, patches, file
-history, patch-id equivalence, adding/renaming/removing remotes, conflict
-resolution, sparse checkout, ignore/attribute edits and recovery have no key: only
-a `git` program does them (Settings lists them grayed, with the reason). They use
-the main backend when it is a git program (`system-git` or `wsl`), else
-`system-git`.
+Each `git_backend.operations.*` key above takes `inherit`, `libgit2`, `system-git` or
+`wsl` (Windows only).
+
+The families only a git program does take `inherit`, `system-git` or `wsl` (Windows
+only); `libgit2` is accepted but never answers for them. `inherit` uses the main
+backend when it is a git program (`system-git` or `wsl`), else `system-git`.
+
+| Key | Default | What it covers |
+|---|---|---|
+| `git_backend.operations.network` | `"inherit"` | Fetch, pull, push, clone, remote checks and remote refs. |
+| `git_backend.operations.checkout` | `"inherit"` | Checkout, a tracking branch checked out, `reset --keep`. |
+| `git_backend.operations.merge` | `"inherit"` | Merge. |
+| `git_backend.operations.rebase` | `"inherit"` | Rebase. |
+| `git_backend.operations.cherry_pick_revert` | `"inherit"` | Cherry-pick and revert. |
+| `git_backend.operations.stash` | `"inherit"` | Stash. |
+| `git_backend.operations.worktrees` | `"inherit"` | Worktrees. |
+| `git_backend.operations.submodules` | `"inherit"` | Submodules. |
+| `git_backend.operations.rewrite` | `"inherit"` | History rewrite, split commit, mailmap edits. |
+| `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
+| `git_backend.operations.patches` | `"inherit"` | Patch files, `git am`, hunk discards. |
+| `git_backend.operations.file_history` | `"inherit"` | The File History. |
+| `git_backend.operations.patch_ids` | `"inherit"` | Patch-id equivalence (`git cherry`). |
+| `git_backend.operations.remotes` | `"inherit"` | Add, rename, remove remotes. |
+| `git_backend.operations.conflict_resolution` | `"inherit"` | Conflict resolution. |
+| `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |
+| `git_backend.operations.file_edits` | `"inherit"` | Ignore, attribute and line-ending edits, deleting files. |
+| `git_backend.operations.recovery` | `"inherit"` | Interrupted operations, the index lock, lost commits. |
 
 `gitpoulpi config set` refuses `wsl` off Windows; a file that names it (synced from
 a Windows machine) still loads, and there system git does that work. The

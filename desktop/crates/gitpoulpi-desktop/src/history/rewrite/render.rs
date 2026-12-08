@@ -1049,44 +1049,46 @@ impl RewriteView {
                 let unknown = host
                     .as_ref()
                     .and_then(gitpoulpi_app::rewrite_host::unknown_line);
-                v_flex()
-                    .id("rewrite-refs")
+                // The terminal UI's `paint_refs`: the moving refs fill the pane, the protected branches are
+                // pinned to its bottom (at most half of it, scrolling on their own), and the line about the
+                // host's protection under them, on the pane's last row.
+                let moving_list = v_flex()
+                    .id("rewrite-refs-moving")
+                    .debug_selector(|| "rewrite-refs-moving".into())
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
                     .when(moving.is_empty() && protected.is_empty(), |d| {
                         d.child(say(t::REFS_NONE.get().to_string(), muted))
                     })
-                    .children(moving.iter().map(|r| say(ref_line(r), text)))
+                    .children(moving.iter().map(|r| say(ref_line(r), text)));
+                v_flex()
+                    .id("rewrite-refs")
+                    .size_full()
+                    .child(moving_list)
                     .when(!protected.is_empty(), |d| {
-                        d.child(
-                            h_flex()
-                                .pt_1()
-                                .gap_1()
-                                .items_center()
-                                .child(
-                                    div()
-                                        .flex_1()
-                                        .text_sm()
-                                        .font_weight(gpui_kit::FontWeight::BOLD)
-                                        .child(t::REFS_PROTECTED.get()),
-                                )
-                                .child(
-                                    button(skin, "rewrite-prot-all", t::PROTECTED_ALL.get(), false)
-                                        .on_click(
-                                            cx.listener(|this, _, _, cx| this.protected_all(cx)),
-                                        ),
-                                )
-                                .child(
-                                    button(
-                                        skin,
-                                        "rewrite-prot-none",
-                                        t::PROTECTED_NONE.get(),
-                                        false,
-                                    )
+                        let heading = h_flex()
+                            .pt_1()
+                            .gap_1()
+                            .items_center()
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .text_sm()
+                                    .font_weight(gpui_kit::FontWeight::BOLD)
+                                    .child(t::REFS_PROTECTED.get()),
+                            )
+                            .child(
+                                button(skin, "rewrite-prot-all", t::PROTECTED_ALL.get(), false)
+                                    .on_click(cx.listener(|this, _, _, cx| this.protected_all(cx))),
+                            )
+                            .child(
+                                button(skin, "rewrite-prot-none", t::PROTECTED_NONE.get(), false)
                                     .on_click(
                                         cx.listener(|this, _, _, cx| this.protected_none(cx)),
                                     ),
-                                ),
-                        )
-                        .children(protected.into_iter().enumerate().map(|(ix, e)| {
+                            );
+                        let rows = protected.into_iter().enumerate().map(|(ix, e)| {
                             let name = e.name.clone();
                             let mut label = ref_short(&e.name).to_string();
                             if e.pushed {
@@ -1106,9 +1108,23 @@ impl RewriteView {
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.toggle_protected(&name, cx)
                                 }))
-                        }))
+                        });
+                        d.child(
+                            v_flex()
+                                .debug_selector(|| "rewrite-refs-protected".into())
+                                .flex_none()
+                                .max_h(gpui_kit::relative(0.5))
+                                .child(heading)
+                                .child(
+                                    v_flex()
+                                        .id("rewrite-prot-list")
+                                        .min_h_0()
+                                        .overflow_y_scroll()
+                                        .children(rows),
+                                ),
+                        )
                     })
-                    .children(unknown.map(|line| say(line, muted)))
+                    .children(unknown.map(|line| div().flex_none().child(say(line, muted))))
                     .into_any_element()
             }
             Tab::Secrets | Tab::Identities | Tab::Size => self.analysis_tab(skin, cx),

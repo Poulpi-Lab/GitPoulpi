@@ -587,7 +587,33 @@ impl ReviewView {
 
     fn take_loaded(&mut self, loaded: Loaded, cx: &mut Context<Self>) {
         let keep = self.diff.read(cx).selected_index();
-        let files: Vec<FileDiff> = loaded.diffs.iter().map(|d| d.diff.clone()).collect();
+        let files: Vec<FileDiff> = if loaded.code_err.is_some() {
+            // The code could not be read: the host's file list still shows, each file without its code,
+            // as the terminal UI's file list comes from the host's half (`h.files`).
+            loaded
+                .host
+                .files
+                .iter()
+                .map(|f| FileDiff {
+                    path: f.path.clone().into(),
+                    status: {
+                        use gitpoulpi_core::domain::FileStatus as S;
+                        use gitpoulpi_hosting::FileStatus as H;
+                        match f.status {
+                            H::Added => S::Added,
+                            H::Removed => S::Deleted,
+                            H::Renamed => S::Renamed,
+                            H::Modified => S::Modified,
+                        }
+                    },
+                    hunks: Vec::new(),
+                    renamed_from: f.previous_path.clone().map(Into::into),
+                    similarity: None,
+                })
+                .collect()
+        } else {
+            loaded.diffs.iter().map(|d| d.diff.clone()).collect()
+        };
         self.files = Arc::new(files);
         let head = loaded.host.detail.head_sha.clone();
         // The target carries what the host says about the request.

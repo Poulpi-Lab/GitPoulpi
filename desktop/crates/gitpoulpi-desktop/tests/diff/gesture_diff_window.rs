@@ -653,16 +653,16 @@ fn one_drag_of_the_scrollbar_thumb_to_the_bottom_reaches_the_last_line(cx: &mut 
         let mut v = VisualTestContext::from_window(window, cx);
         v.simulate_event(ScrollEvent {
             position: body.center(),
-            delta: ScrollDelta::Pixels(gpui_kit::Point::new(
-                gpui_kit::px(0.0),
-                gpui_kit::px(-5.0),
-            )),
+            delta: ScrollDelta::Pixels(gpui_kit::Point::new(gpui_kit::px(0.0), gpui_kit::px(-5.0))),
             ..Default::default()
         });
         v.run_until_parked();
     }
     settle(cx, window);
-    let thumb = gpui_kit::Point::new(body.right() - gpui_kit::px(6.0), body.top() + gpui_kit::px(20.0));
+    let thumb = gpui_kit::Point::new(
+        body.right() - gpui_kit::px(6.0),
+        body.top() + gpui_kit::px(20.0),
+    );
     let to = gpui_kit::Point::new(thumb.x, body.bottom() - gpui_kit::px(2.0));
     {
         let mut v = VisualTestContext::from_window(window, cx);

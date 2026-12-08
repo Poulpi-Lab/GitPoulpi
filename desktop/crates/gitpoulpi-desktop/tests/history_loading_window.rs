@@ -36,8 +36,12 @@ fn the_history_says_it_is_reading_while_the_first_page_is_on_the_way(cx: &mut Te
         "the pane says something while the page is read"
     );
     let shown = ws.read_with(cx, |ws, cx| {
-        ws.history_view()
-            .map(|h| (h.read(cx).model().entries.len(), h.read(cx).model().loading()))
+        ws.history_view().map(|h| {
+            (
+                h.read(cx).model().entries.len(),
+                h.read(cx).model().loading(),
+            )
+        })
     });
     assert_eq!(shown, Some((0, true)), "no row yet, the page is in flight");
     // The window answers while the read is held: the status line takes a message.

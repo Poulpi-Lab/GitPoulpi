@@ -60,6 +60,47 @@ fn paths(cx: &mut TestAppContext, ws: &Entity<Workspace>, s: StatusSection) -> V
     ws.read_with(cx, |ws, cx| ws.right.read(cx).row_paths(s))
 }
 
+/// The WIP row of the Log shows the commit summary as it is typed (the terminal UI's WIP field is the
+/// composer's summary): bold in the text colour, and `// WIP` dimmed again once it is emptied.
+#[gpui_kit::test]
+fn the_wip_row_shows_the_summary_typed_in_the_commit_form(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws) = open_dirty(cx, &repo, 3, 0);
+    assert!(
+        !is_bold(cx, window, "log-wip-message"),
+        "`// WIP` while empty"
+    );
+    let p = centre(cx, window, "composer-summary");
+    click_at(cx, window, p, NONE);
+    {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_input("docs: tidy the notes");
+        v.run_until_parked();
+    }
+    settle(cx, window);
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).wip_text().to_string()),
+        "docs: tidy the notes"
+    );
+    assert!(
+        is_bold(cx, window, "log-wip-message"),
+        "the summary is bold"
+    );
+    let skin = window_skin(cx);
+    assert_eq!(text_color_of(cx, window, "log-wip-message"), skin.text);
+    // Emptied, the placeholder is back.
+    for _ in 0.."docs: tidy the notes".len() {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_keystrokes("backspace");
+    }
+    settle(cx, window);
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).wip_text().to_string()),
+        "// WIP"
+    );
+    assert_eq!(text_color_of(cx, window, "log-wip-message"), skin.muted);
+}
+
 fn ix_of(cx: &mut TestAppContext, ws: &Entity<Workspace>, s: StatusSection, p: &str) -> usize {
     paths(cx, ws, s)
         .iter()

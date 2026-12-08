@@ -214,6 +214,9 @@ pub struct LogPanel {
     /// The row a reveal brought into view, highlighted for [`FLASH_FOR`] (the terminal UI's
     /// `RevealState::flash`), and the timer that ends it.
     flash: Option<usize>,
+    /// The commit form's summary as typed: the WIP row shows it in place of `// WIP` (the terminal UI's
+    /// `wip_message_line`, whose field is the composer's summary).
+    wip_summary: String,
     _flash: Option<Task<()>>,
     /// The first load has landed: until then the Log says it is loading, since `load_started`
     /// (`notice.rs`).
@@ -335,6 +338,7 @@ impl LogPanel {
             _load: None,
             flash: None,
             _flash: None,
+            wip_summary: String::new(),
             loaded_once: false,
             load_started: std::time::Instant::now(),
             load_error: None,
@@ -728,6 +732,23 @@ impl Render for LogPanel {
 }
 
 impl LogPanel {
+    /// The commit form's summary changed: the WIP row follows it.
+    pub fn set_wip_summary(&mut self, summary: String, cx: &mut Context<Self>) {
+        if self.wip_summary != summary {
+            self.wip_summary = summary;
+            cx.notify();
+        }
+    }
+
+    /// What the WIP row's message shows: the typed summary, else `// WIP`.
+    pub fn wip_text(&self) -> &str {
+        if self.wip_summary.is_empty() {
+            crate::strings::WIP_PLACEHOLDER
+        } else {
+            &self.wip_summary
+        }
+    }
+
     /// What the rows of a list of this Log need, for the Log's own list (`None`) and for the
     /// commit column's (its focus handle: the same rows with that column's own widths and parts, and a menu that
     /// adds the column's rows).
@@ -764,6 +785,7 @@ impl LogPanel {
             wip_counts_in_message: crate::prefs::PrefsStore::get(cx)
                 .ui()
                 .log_wip_counts_in_message,
+            wip_summary: self.wip_summary.clone(),
             avatars: avatar::placement(crate::prefs::PrefsStore::get(cx).ui()),
             avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
             pictures: self.sync_pictures(cx),

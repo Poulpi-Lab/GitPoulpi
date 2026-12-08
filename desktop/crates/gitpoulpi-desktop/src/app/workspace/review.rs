@@ -102,11 +102,12 @@ impl Workspace {
         self.center == Center::Review
     }
 
-    /// A conversation or a review is on screen: it takes the whole window below the title bar, as the
-    /// terminal UI's full-window views (`RepoDialog::Review`, the item view).
+    /// A conversation, a review or the board is on screen: it takes the whole window below the title bar,
+    /// as the terminal UI's full-window views (`RepoDialog::Review`, `RepoDialog::Board`, the item view).
     pub fn full_window(&self) -> bool {
         (self.center == Center::Item && self.item.is_some())
             || (self.center == Center::Review && self.review.is_some())
+            || (self.center == Center::Board && self.board.is_some())
     }
 
     /// Runs a `Review:` command on the open review.

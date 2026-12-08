@@ -978,3 +978,50 @@ fn a_preview_refused_for_a_protected_branch_offers_the_howto(cx: &mut TestAppCon
     click_on(cx, window, "rewrite-howto-btn");
     assert!(view(cx, &ws).read_with(cx, |v, _| v.howto_open()));
 }
+
+/// The how-to covers the whole workbench, its notice row and its buttons too, as the terminal UI paints it
+/// over the whole view (`paint_howto` on the view's area): only its own buttons are left at the bottom.
+/// Falsified: with the bottom rows kept under the how-to, Preview and the notice row stay drawn (red).
+#[gpui_kit::test]
+fn the_howto_covers_the_workbench_down_to_its_bottom_rows(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, ws) = replace_one_with_uno(cx, &repo);
+    let host = gitpoulpi_core::domain::rewrite::HostProtection {
+        kind: gitpoulpi_core::domain::rewrite::HostKind::GitLab,
+        project: "northwind/billing".into(),
+        web_base: "https://gitlab.example.test".into(),
+        patterns: vec!["main".into()],
+        asked: true,
+        unknown: None,
+    };
+    view(cx, &ws).update(cx, |v, cx| {
+        v.set_host(
+            Some(gitpoulpi_desktop::hosting::state::HostWish {
+                base: host,
+                ask: None,
+            }),
+            cx,
+        )
+    });
+    cx.run_until_parked();
+    assert!(
+        bounds_of(cx, window, "rewrite-preview-btn").is_some(),
+        "the workbench's buttons are drawn before"
+    );
+    press(cx, window, "alt-h");
+    assert!(view(cx, &ws).read_with(cx, |v, _| v.howto_open()));
+    let panel = bounds_of(cx, window, "rewrite-howto").expect("the how-to");
+    let done = bounds_of(cx, window, "rewrite-howto-done").expect("the how-to's Close");
+    assert!(done.origin.y < panel.origin.y + panel.size.height);
+    assert!(
+        bounds_of(cx, window, "rewrite-preview-btn").is_none(),
+        "Preview is under the how-to"
+    );
+    assert!(
+        bounds_of(cx, window, "rewrite-notice").is_none(),
+        "the notice row is under the how-to"
+    );
+    click_on(cx, window, "rewrite-howto-done");
+    assert!(!view(cx, &ws).read_with(cx, |v, _| v.howto_open()));
+    assert!(bounds_of(cx, window, "rewrite-preview-btn").is_some());
+}

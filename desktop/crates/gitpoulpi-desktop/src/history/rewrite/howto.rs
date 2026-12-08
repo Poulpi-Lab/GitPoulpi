@@ -355,6 +355,7 @@ impl RewriteView {
         }
         v_flex()
             .id("howto")
+            .debug_selector(|| "rewrite-howto".into())
             .flex_1()
             .min_h_0()
             .child(
@@ -395,6 +396,7 @@ impl RewriteView {
                     )
                     .child(
                         button(skin, "howto-done", h::BTN_CLOSE.get(), true)
+                            .debug_selector(|| "rewrite-howto-done".into())
                             .on_click(cx.listener(|this, _, _, cx| this.close_howto(cx))),
                     )
                     .child(

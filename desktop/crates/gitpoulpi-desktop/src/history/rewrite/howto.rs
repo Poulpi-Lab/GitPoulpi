@@ -13,7 +13,7 @@ use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use std::time::Duration;
 
-use gitpoulpi_core::domain::rewrite::{HostProtection, HowStep, Loss, Way};
+use gitpoulpi_core::domain::rewrite::{HostProtection, HowStep, Loss, PushRefStatus, Way};
 use gitpoulpi_i18n::msg::rewrite_host as h;
 use gitpoulpi_i18n::M;
 use gpui_kit::component::{h_flex, v_flex};
@@ -38,6 +38,9 @@ pub struct HostState {
     pub(super) looking: bool,
     /// The how-to is open: the link that is picked.
     pub(super) howto: Option<usize>,
+    /// The last preview was refused because a protected branch is in its way (the terminal UI's
+    /// `HostState::refused`).
+    pub(super) refused: bool,
     pub(super) scroll: ScrollHandle,
 }
 
@@ -127,27 +130,33 @@ impl RewriteView {
         self.host.info.as_ref()
     }
 
-    /// The branches the host protects that stand in the way: the ones of the preview's protected list that
-    /// the host covers.
+    /// The branches the host protects that stand in the way: the ones of the preview's protected list, the
+    /// ones a push was refused for (the terminal UI's `howto_branches`).
     fn howto_branches(&self) -> Vec<String> {
         let Some(host) = self.host() else {
             return Vec::new();
         };
-        self.protected()
-            .iter()
-            .filter(|e| host.covers(&e.name))
-            .map(|e| {
-                e.name
-                    .strip_prefix("refs/heads/")
-                    .unwrap_or(&e.name)
-                    .to_string()
-            })
-            .collect()
+        let protected = self.protected();
+        let refused = self.push.sent.iter().flat_map(|sent| {
+            sent.results
+                .iter()
+                .filter(|r| r.status == PushRefStatus::RejectedProtectedByHost)
+                .map(|r| r.name.as_str())
+        });
+        gitpoulpi_app::rewrite_host::howto_branches(
+            host,
+            protected.iter().map(|e| e.name.as_str()),
+            refused,
+        )
     }
 
-    /// Whether the "How to get through" button is offered: a branch the host protects is excluded.
+    /// Whether the "How to get through" button is offered: a branch the host protects is excluded, a push
+    /// was refused by the host, or the preview was refused because a protected branch is in the way.
     pub fn howto_offered(&self) -> bool {
-        !self.howto_branches().is_empty()
+        let Some(host) = self.host() else {
+            return false;
+        };
+        gitpoulpi_app::rewrite_host::howto_offered(host, self.host.refused, &self.howto_branches())
     }
 
     // ---- the how-to ------------------------------------------------------------------------------------
@@ -403,6 +412,7 @@ impl RewriteView {
     pub(super) fn howto_button(&self, skin: &Skin, cx: &mut Context<Self>) -> Option<AnyElement> {
         self.howto_offered().then(|| {
             button(skin, "rewrite-howto-btn", h::BTN_HOWTO.get(), false)
+                .debug_selector(|| "rewrite-howto-btn".into())
                 .on_click(cx.listener(|this, _, _: &mut Window, cx| this.open_howto(cx)))
                 .into_any_element()
         })

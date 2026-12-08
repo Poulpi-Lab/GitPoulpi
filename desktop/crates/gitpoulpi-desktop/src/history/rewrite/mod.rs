@@ -875,6 +875,7 @@ impl RewriteView {
             return;
         }
         self.notice = None;
+        self.host.refused = false;
         match self.validation() {
             Validation::Invalid { text, .. } => return self.say(text, true, cx),
             // How to extract is asked first (the terminal UI's `preview`).
@@ -967,6 +968,11 @@ impl RewriteView {
             }
             Some(TypedError::NeedsConfirmation(prompt)) => {
                 self.open_question(question::Question::ConfirmPushed { prompt }, cx)
+            }
+            // A protected ref in the way: when the host protects it, its how-to is the way out.
+            Some(TypedError::RewriteRefused(RewriteRefusal::ProtectedRef, _)) => {
+                self.host.refused = true;
+                self.say(crate::daemon::host::failure_text(error), true, cx);
             }
             Some(TypedError::Canceled { .. }) => self.say(t::PREVIEW_CANCELED.get(), false, cx),
             _ => self.say(crate::daemon::host::failure_text(error), true, cx),

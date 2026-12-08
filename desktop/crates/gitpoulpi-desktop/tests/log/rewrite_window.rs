@@ -937,3 +937,44 @@ fn the_title_and_the_lit_preview_tab_are_bold(cx: &mut TestAppContext) {
     assert!(is_bold(cx, window, "rewrite-tab-1"));
     assert!(!is_bold(cx, window, "rewrite-tab-0"));
 }
+
+/// A preview refused because a pushed branch the host protects is in scope offers "How to get through" next
+/// to the refusal, as the terminal UI's (`HostState::refused`); a click on it opens the how-to.
+#[gpui_kit::test]
+fn a_preview_refused_for_a_protected_branch_offers_the_howto(cx: &mut TestAppContext) {
+    let repo = linear();
+    let remote = tempfile::tempdir().unwrap();
+    let path = remote.path().to_str().unwrap().to_string();
+    repo.git(&["init", "-q", "--bare", &path]);
+    repo.git(&["remote", "add", "origin", &path]);
+    repo.git(&["checkout", "-q", "-B", "main"]);
+    repo.git(&["push", "-q", "-u", "origin", "main"]);
+    let (window, ws) = replace_one_with_uno(cx, &repo);
+    let host = gitpoulpi_core::domain::rewrite::HostProtection {
+        kind: gitpoulpi_core::domain::rewrite::HostKind::GitLab,
+        project: "northwind/billing".into(),
+        web_base: "https://gitlab.example.test".into(),
+        patterns: vec!["main".into(), "release-*".into()],
+        asked: true,
+        unknown: None,
+    };
+    view(cx, &ws).update(cx, |v, cx| {
+        v.set_host(
+            Some(gitpoulpi_desktop::hosting::state::HostWish {
+                base: host,
+                ask: None,
+            }),
+            cx,
+        )
+    });
+    press(cx, window, "f5");
+    wait_until(cx, "the refusal", |cx| {
+        view(cx, &ws).read_with(cx, |v, _| v.notice().is_some_and(|n| n.error))
+    });
+    assert!(
+        bounds_of(cx, window, "rewrite-howto-btn").is_some(),
+        "the how-to button is drawn"
+    );
+    click_on(cx, window, "rewrite-howto-btn");
+    assert!(view(cx, &ws).read_with(cx, |v, _| v.howto_open()));
+}

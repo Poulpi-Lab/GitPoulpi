@@ -5,6 +5,9 @@
 //! view is in the centre, the Ref column is hidden or too narrow, the commit is not loaded) the caller
 //! falls back to the small name box (`ref_forms.rs`), as the terminal UI's `ref_name_box.rs` does.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gitpoulpi_core::domain::Oid;
 use gitpoulpi_i18n::msg::menu_inline as m;
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -53,6 +56,8 @@ pub(super) struct InlineName {
     pub input: Entity<InputState>,
     /// Why the typed name was refused, said on the row.
     pub error: Option<String>,
+    /// The caret still has to go after the typed name (see [`InlineCell::caret_end`]).
+    caret_end: Rc<Cell<bool>>,
     _subs: Vec<Subscription>,
 }
 
@@ -62,6 +67,10 @@ pub(super) struct InlineCell {
     pub row: usize,
     pub input: Entity<InputState>,
     pub error: Option<String>,
+    /// Set while the caret has to go after the typed name, once the box was laid out: as the terminal
+    /// UI's prompt shows the end of a name too long for the column (`set_value` scrolls to the start,
+    /// and a box never drawn cannot scroll). The row clears it after painting the box.
+    pub caret_end: Rc<Cell<bool>>,
 }
 
 impl LogPanel {
@@ -89,6 +98,7 @@ impl LogPanel {
             NameKind::Tag | NameKind::AnnotatedTag => m::PLACEHOLDER_TAG.get(),
         };
         let typed = old.clone().unwrap_or_default();
+        let typed_empty = typed.is_empty();
         let input = cx.new(|cx| {
             let mut state = InputState::new(window, cx).placeholder(placeholder);
             if !typed.is_empty() {
@@ -115,6 +125,7 @@ impl LogPanel {
             old,
             input: input.clone(),
             error: None,
+            caret_end: Rc::new(Cell::new(!typed_empty)),
             _subs: subs,
         });
         // The box's commit becomes the Log's selection, as the terminal UI's first frame of the prompt
@@ -165,6 +176,12 @@ impl LogPanel {
         Some(n.input.read(cx).value().to_string())
     }
 
+    /// How far the inline box's text is scrolled to the left (zero: its start shows), while it is open.
+    pub fn inline_name_scrolled(&self, cx: &gpui_kit::App) -> Option<f32> {
+        let n = self.inline_name.as_ref()?;
+        Some(-f32::from(n.input.read(cx).scroll_offset().x))
+    }
+
     /// What the inline box says it refused, if it did.
     pub fn inline_name_error(&self) -> Option<&str> {
         self.inline_name.as_ref().and_then(|n| n.error.as_deref())
@@ -213,6 +230,7 @@ impl LogPanel {
             row: self.row_of(n.at)?,
             input: n.input.clone(),
             error: n.error.clone(),
+            caret_end: n.caret_end.clone(),
         })
     }
 }

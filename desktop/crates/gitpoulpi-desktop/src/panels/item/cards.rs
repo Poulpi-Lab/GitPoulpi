@@ -34,15 +34,16 @@ pub(crate) fn when(iso: &str) -> String {
 }
 
 /// An entry's head as the terminal UI draws it (`conversation_ui/paint.rs`): the author bold in the text
-/// colour, then the rest plain and dim; `mark` (the unread dot) before the author. `sel` names the author
-/// part for the window tests.
+/// colour, then the rest plain and dim, then "new" bold in the accent when the entry is unread. `sel` names
+/// the author part for the window tests.
 pub(super) fn entry_head(
     sel: String,
-    mark: &str,
+    unread: bool,
     author: String,
     rest: String,
     skin: &Skin,
 ) -> gpui_kit::Div {
+    let tag = format!("{sel}-new");
     h_flex()
         .flex_1()
         .min_w_0()
@@ -50,14 +51,46 @@ pub(super) fn entry_head(
         .whitespace_nowrap()
         .text_xs()
         .text_color(skin.muted)
-        .when(!mark.is_empty(), |d| d.child(mark.to_string()))
         .child(
             crate::weight::set(div(), sel, true)
                 .flex_none()
                 .text_color(skin.text)
                 .child(SharedString::from(author)),
         )
-        .child(div().min_w_0().truncate().child(SharedString::from(rest)))
+        .child(
+            div()
+                .min_w_0()
+                .truncate()
+                .child(SharedString::from(rest.trim_end().to_string())),
+        )
+        .when(unread, |d| d.child(new_tag(tag, skin)))
+}
+
+/// The terminal UI's unread tag (`conversation_ui/paint.rs`): "new" bold in the accent after the head.
+fn new_tag(sel: String, skin: &Skin) -> gpui_kit::Div {
+    crate::weight::set(div(), sel, true)
+        .flex_none()
+        .ml(zpx(12.0))
+        .text_color(skin.accent)
+        .child(SharedString::from(msg::conversation_ui::NEW.get()))
+}
+
+/// The terminal UI's unread bar: "▌" in the accent down the left edge of every row of an unread entry.
+pub(super) fn unread_bar(ix: usize, el: AnyElement, skin: &Skin) -> AnyElement {
+    div()
+        .relative()
+        .child(el)
+        .child(
+            div()
+                .debug_selector(move || format!("item-unread-bar-{ix}"))
+                .absolute()
+                .left_0()
+                .top_0()
+                .bottom_0()
+                .w(zpx(4.0))
+                .bg(skin.accent),
+        )
+        .into_any_element()
 }
 
 pub(super) fn event_label(kind: &EventKind) -> String {
@@ -120,15 +153,12 @@ impl ItemView {
         if c.internal {
             tags.push(m::INTERNAL.get().to_string());
         }
-        let mark = if sub <= 1 && self.is_unread_at(ix) {
-            "\u{25CF} "
-        } else {
-            ""
-        };
+        // In a thread the tag is on the thread's head row, as the terminal UI's.
+        let unread = sub == 0 && self.is_unread_at(ix);
         let rest = format!("  {}  {}", when(&c.created_at), tags.join(" \u{00B7} "));
         let head = entry_head(
             format!("item-entry-author-{}", ix * 100 + sub),
-            mark,
+            unread,
             clean(&c.author.display),
             rest,
             skin,
@@ -299,11 +329,7 @@ impl ItemView {
                 }))
                 .child(entry_head(
                     format!("item-entry-author-{}", ix * 100),
-                    if self.is_unread_at(ix) {
-                        "\u{25CF} "
-                    } else {
-                        ""
-                    },
+                    self.is_unread_at(ix),
                     clean(&r.author.display),
                     format!("  {}  {}", review_word(r.state), when(&r.submitted_at)),
                     skin,
@@ -386,6 +412,9 @@ impl ItemView {
                                         .text_color(skin.muted)
                                         .child(SharedString::from(m::OUTDATED.get())),
                                 )
+                            })
+                            .when(self.is_unread_at(ix), |d| {
+                                d.child(new_tag(format!("item-thread-{ix}-new"), skin))
                             }),
                     );
                 let last = t.comments.len().saturating_sub(1);
@@ -432,11 +461,16 @@ impl ItemView {
                     this.select(ix, cx)
                 }
             }))
+            .flex()
+            .whitespace_nowrap()
             .child(SharedString::from(format!(
                 "{who} {}  {}",
                 event_label(&e.kind),
                 when(&e.at)
             )))
+            .when(self.is_unread_at(ix), |d| {
+                d.child(new_tag(format!("item-event-{ix}-new"), skin))
+            })
             .into_any_element()
     }
 }

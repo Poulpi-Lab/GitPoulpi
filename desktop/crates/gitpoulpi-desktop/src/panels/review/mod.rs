@@ -301,6 +301,9 @@ pub struct ReviewView {
     finish_note: Option<String>,
     verdict_open: bool,
     finish_error: Option<String>,
+    /// The files' texts read for the whole-file layout (the Hunks toggle off): for the Commits page's
+    /// pane (`true`) or the Files page's, the read on its way.
+    wholes: Vec<(bool, std::sync::mpsc::Receiver<worker::WholeText>)>,
     focus: FocusHandle,
     _pump: Option<Task<()>>,
     _subs: Vec<Subscription>,
@@ -371,6 +374,9 @@ impl ReviewView {
                     }
                     DiffPaneEvent::Rebuilt => cx.notify(),
                     DiffPaneEvent::Say(text) => cx.emit(ReviewViewEvent::Say(text.clone())),
+                    DiffPaneEvent::WantWhole { at, path } => {
+                        this.read_whole(false, at.clone(), path.clone())
+                    }
                     DiffPaneEvent::Part(_)
                     | DiffPaneEvent::Read(_)
                     | DiffPaneEvent::MergeEditor
@@ -380,10 +386,12 @@ impl ReviewView {
             cx.subscribe_in(
                 &commit_diff,
                 window,
-                |this, _, ev: &DiffPaneEvent, _, cx| {
-                    if let DiffPaneEvent::Say(text) = ev {
-                        this.say(text.clone(), cx);
+                |this, _, ev: &DiffPaneEvent, _, cx| match ev {
+                    DiffPaneEvent::Say(text) => this.say(text.clone(), cx),
+                    DiffPaneEvent::WantWhole { at, path } => {
+                        this.read_whole(true, at.clone(), path.clone())
                     }
+                    _ => {}
                 },
             ),
             // The pane moved to another file (its arrows, `[` and `]`): the notes follow.
@@ -483,6 +491,7 @@ impl ReviewView {
             finish_note: None,
             verdict_open: false,
             finish_error: None,
+            wholes: Vec::new(),
             focus: cx.focus_handle(),
             _pump: None,
             _subs: subs,
@@ -530,6 +539,7 @@ impl ReviewView {
             cx.notify();
         }
         self.drain_commits(cx);
+        self.drain_wholes(cx);
         let done = self.call_rx.as_ref().and_then(|rx| rx.try_recv().ok());
         if let Some(result) = done {
             self.call_rx = None;
@@ -582,6 +592,10 @@ impl ReviewView {
         for t in loaded.host.threads.iter().filter(|t| t.resolved) {
             self.folded.insert(t.id.clone());
         }
+        // The whole-file layout reads the files at the request's head, through the host (no clone).
+        let at = loaded.host.detail.head_sha.clone();
+        self.diff
+            .update(cx, |d, cx| d.read_whole_from_owner(Some(at), cx));
         self.loaded = Some(loaded);
         self.phase = Phase::Ready;
         // The request was read again: so are its commits, when the page is open.

@@ -160,15 +160,10 @@ impl BoardView {
             },
             None => cmd(label, c),
         };
+        // The terminal UI's order (`board_view/input.rs`): Open, the metadata edits, Move to, Copy.
         let mut rows = Vec::new();
         if !edit_only {
             rows.push(gated(msg::MENU_OPEN.get().to_string(), BoardCmd::OpenCard));
-            rows.push(gated(msg::MENU_MOVE.get().to_string(), BoardCmd::MoveTo));
-            rows.push(MenuRow {
-                label: msg::MENU_COPY.get().to_string(),
-                cmd: Some(MenuCmd::Copy),
-                why: None,
-            });
         }
         if self.can_edit_meta() {
             let kind = self.target.seed.integration.kind;
@@ -181,6 +176,14 @@ impl BoardView {
                     rows.push(gated(field.menu_label().to_string(), c));
                 }
             }
+        }
+        if !edit_only {
+            rows.push(gated(msg::MENU_MOVE.get().to_string(), BoardCmd::MoveTo));
+            rows.push(MenuRow {
+                label: msg::MENU_COPY.get().to_string(),
+                cmd: Some(MenuCmd::Copy),
+                why: None,
+            });
         }
         rows
     }

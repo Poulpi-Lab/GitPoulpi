@@ -543,6 +543,7 @@ impl HostingSections {
         if open && n > 0 {
             boxed = boxed.child(
                 div()
+                    .debug_selector(move || format!("hosting-body-{}", list as usize))
                     .relative()
                     .h(px(body_h))
                     .child(list_el)
@@ -587,6 +588,7 @@ impl HostingSections {
 
 impl Render for HostingSections {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_hints(window, cx);
         let skin = cx.global::<Skin>().clone();
         let focused = self.focus.contains_focused(window, cx);
         let mut col = v_flex()

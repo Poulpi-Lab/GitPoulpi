@@ -198,6 +198,8 @@ pub struct RefsPanel {
     maximized: Option<section_menu::Maximized>,
     /// The bodies' heights the pane's height leaves them, shared with the hosting sections (`fit.rs`).
     fitted: fit::Fitted,
+    /// The body heights the last fit gave the sections, as they were drawn (`fit.rs`).
+    fit_drawn: HashMap<fit::Slot, f32>,
     /// A section's bottom splitter being dragged.
     split: Option<size::SplitDrag>,
     /// The selected row: its section and `Row::key`, so a rebuild keeps it.
@@ -320,6 +322,7 @@ impl RefsPanel {
             pane_scroll: gpui_kit::ScrollHandle::new(),
             maximized: None,
             fitted,
+            fit_drawn: HashMap::new(),
             split: None,
             cursor: None,
             pane_focused: false,

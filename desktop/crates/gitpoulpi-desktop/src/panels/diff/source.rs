@@ -121,6 +121,68 @@ impl DiffPane {
         (orig, full)
     }
 
+    /// The files' new sides come from the pane's owner, read at `at` (a review: the host's API, at the
+    /// request's head or at a commit), through [`DiffPaneEvent::WantWhole`] and [`DiffPane::give_whole`].
+    /// `None`: the link reads them, as for a diff of the repository.
+    pub fn read_whole_from_owner(&mut self, at: Option<String>, cx: &mut Context<Self>) {
+        if self.owner_at != at {
+            self.owner_at = at;
+            if !self.opts.hunks_only {
+                self.rebuild(cx);
+            }
+        }
+    }
+
+    /// The owner's answer to a [`DiffPaneEvent::WantWhole`]: `path`'s new side at `at`, or why it could
+    /// not be read (the hunks stay, and the status line says why, as the terminal UI's notice does).
+    pub fn give_whole(
+        &mut self,
+        at: &str,
+        path: &str,
+        lines: Result<Vec<String>, String>,
+        cx: &mut Context<Self>,
+    ) {
+        if let Err(why) = &lines {
+            cx.emit(DiffPaneEvent::Say(
+                msg::diff_content::whole_unavailable(why).to_string(),
+            ));
+        }
+        let key = (at.to_string(), path.to_string());
+        self.owner_held.insert(key, lines.map(Arc::new));
+        let shown = self
+            .files
+            .get(self.selected)
+            .map(|f| f.path.display().to_string());
+        if self.owner_at.as_deref() == Some(at)
+            && shown.as_deref() == Some(path)
+            && !self.opts.hunks_only
+        {
+            self.rebuild(cx);
+        }
+    }
+
+    /// The owner's new side of `orig`, asking for it once when it is not here yet.
+    fn owner_full(
+        &mut self,
+        at: String,
+        orig: &FileDiff,
+        cx: &mut Context<Self>,
+    ) -> Option<Arc<Vec<String>>> {
+        let key = (at, orig.path.display().to_string());
+        match self.owner_held.get(&key) {
+            Some(held) => held.as_ref().ok().cloned(),
+            None => {
+                if self.owner_asked.insert(key.clone()) {
+                    cx.emit(DiffPaneEvent::WantWhole {
+                        at: key.0,
+                        path: key.1,
+                    });
+                }
+                None
+            }
+        }
+    }
+
     /// The new side's lines when the whole-file layout is on, asking for them when they are not here yet.
     fn full_for(&mut self, orig: &FileDiff, cx: &mut Context<Self>) -> Option<Arc<Vec<String>>> {
         let readable = !orig.hunks.is_empty()
@@ -128,6 +190,11 @@ impl DiffPane {
                 orig.status,
                 FileStatus::Added | FileStatus::Untracked | FileStatus::Deleted
             );
+        if let Some(at) = self.owner_at.clone() {
+            return (readable && !self.opts.hunks_only)
+                .then(|| self.owner_full(at, orig, cx))
+                .flatten();
+        }
         let request = readable.then(|| self.content_request(orig)).flatten();
         let Some(request) = request else {
             self.full_key = None;

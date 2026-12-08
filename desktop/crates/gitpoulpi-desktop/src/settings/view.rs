@@ -120,6 +120,8 @@ pub struct SettingsView {
     pub(super) areas: HashMap<String, Entity<TextareaState>>,
     pub(super) message: Option<Notice>,
     pub(super) scroll: ScrollHandle,
+    /// A keyboard move inside a profile's block waits to be brought into view (`render::revealing`).
+    pub(super) reveal: std::rc::Rc<std::cell::Cell<bool>>,
     pub(super) focus: FocusHandle,
     seen_epoch: u64,
     /// The Integrations page's connect form, drawn in the detail pane while it is open (the terminal
@@ -215,6 +217,7 @@ impl SettingsView {
             areas: HashMap::new(),
             message: None,
             scroll: ScrollHandle::new(),
+            reveal: Default::default(),
             focus: cx.focus_handle(),
             seen_epoch: PrefsStore::get(cx).epoch(),
             int_form: None,
@@ -473,6 +476,7 @@ impl SettingsView {
         }
         self.selected = at as usize;
         self.scroll.scroll_to_item(self.selected);
+        self.reveal.set(true);
         cx.notify();
     }
 
@@ -513,6 +517,7 @@ impl SettingsView {
             self.selected = ix;
             self.flash = Some(ix);
             self.scroll.scroll_to_item(ix);
+            self.reveal.set(true);
         }
         cx.notify();
         true

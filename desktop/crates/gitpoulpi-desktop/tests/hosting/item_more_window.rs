@@ -100,6 +100,22 @@ fn entries_after_the_last_visit_by_others_are_unread_and_n_jumps_to_them(cx: &mu
         vec![false, true]
     );
     assert!(v.read_with(cx, |v, _| v.has_unread()));
+    // Drawn as the terminal UI's: the accent bar down the entry's left edge and "new" after its head
+    // (falsified: with the old dot before the author, neither is drawn).
+    {
+        use crate::gesture_common::{drawn, settle};
+        settle(cx, window);
+        assert!(drawn(cx, window, "item-unread-bar-1"), "the unread bar");
+        assert!(
+            drawn(cx, window, "item-entry-author-100-new"),
+            "the new tag"
+        );
+        assert!(
+            !drawn(cx, window, "item-unread-bar-0"),
+            "the read entry has none"
+        );
+        assert!(!drawn(cx, window, "item-entry-author-0-new"));
+    }
     // From the first entry, "next" goes to the one unread entry.
     v.update(cx, |v, cx| v.select(0, cx));
     key(cx, window, "n");

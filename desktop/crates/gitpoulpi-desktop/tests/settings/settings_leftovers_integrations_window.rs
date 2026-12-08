@@ -376,3 +376,31 @@ fn every_integrations_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext
     let url = cx.opened_url().expect("o opened the token page");
     assert!(url.starts_with("https://gitlab.com/"), "{url}");
 }
+
+/// Down through a profile's rows keeps the selected row in view, as the terminal UI scrolls its card:
+/// the rows of the block are one item of the list, so they are brought into view by their own bounds.
+/// Falsified: without the reveal, the selection goes under the window's bottom edge.
+#[gpui_kit::test]
+fn down_through_a_profiles_rows_keeps_the_selected_row_in_view(cx: &mut TestAppContext) {
+    let (window, _paths, _dir, _repo) = open(cx);
+    {
+        let v = VisualTestContext::from_window(window, cx);
+        v.simulate_resize(size(px(1200.0), px(560.0)));
+    }
+    settle(cx, window);
+    on_view(cx, window, |v, w, cx| v.focus_profile("gh1", false, w, cx));
+    let mut radar = false;
+    for _ in 0..12 {
+        press(cx, window, "down");
+        settle(cx, window);
+        let key = on_view(cx, window, |v, _, _| v.selected_key()).unwrap_or_default();
+        radar |= key.starts_with("@radar:");
+        let row = bounds(cx, window, "settings-block-selected");
+        let rows = bounds(cx, window, "settings-rows");
+        assert!(
+            row.top() >= rows.top() - px(1.0) && row.bottom() <= rows.bottom() + px(1.0),
+            "{key} at {row:?} outside {rows:?}"
+        );
+    }
+    assert!(radar, "the moves reached the Radar block, low in the card");
+}

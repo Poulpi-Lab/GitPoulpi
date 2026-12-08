@@ -309,6 +309,7 @@ fn hosted(ui: &mut RadarUi, config: &std::path::Path) {
         remote: String::new(),
         web_url: "https://github.com/acme/far/pull/20".into(),
         source_branch: "feat-20".into(),
+        source_project: None,
         target_branch: "main".into(),
         patch_set: None,
         compare_patch_set: None,

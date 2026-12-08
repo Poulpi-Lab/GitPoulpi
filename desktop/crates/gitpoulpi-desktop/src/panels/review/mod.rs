@@ -304,6 +304,13 @@ pub struct ReviewView {
     /// The files' texts read for the whole-file layout (the Hunks toggle off): for the Commits page's
     /// pane (`true`) or the Files page's, the read on its way.
     wholes: Vec<(bool, std::sync::mpsc::Receiver<worker::WholeText>)>,
+    /// The files read again in a chosen encoding, for the Commits page's pane (`true`) or the Files page's.
+    recodes: Vec<(bool, std::sync::mpsc::Receiver<worker::RecodedText>)>,
+    /// The bar's encoding button as last painted, and its list while it is open.
+    bar_enc_at: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    enc_menu: Option<crate::combo_popup::Open<bool>>,
+    /// Where the open page's code was last painted (the encoding list hangs there without a button).
+    code_at: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     focus: FocusHandle,
     _pump: Option<Task<()>>,
     _subs: Vec<Subscription>,
@@ -377,6 +384,9 @@ impl ReviewView {
                     DiffPaneEvent::WantWhole { at, path } => {
                         this.read_whole(false, at.clone(), path.clone())
                     }
+                    DiffPaneEvent::WantRecoded { at, path, charset } => {
+                        this.read_recoded(false, at.clone(), path.clone(), *charset)
+                    }
                     DiffPaneEvent::Part(_)
                     | DiffPaneEvent::Read(_)
                     | DiffPaneEvent::MergeEditor
@@ -390,6 +400,9 @@ impl ReviewView {
                     DiffPaneEvent::Say(text) => this.say(text.clone(), cx),
                     DiffPaneEvent::WantWhole { at, path } => {
                         this.read_whole(true, at.clone(), path.clone())
+                    }
+                    DiffPaneEvent::WantRecoded { at, path, charset } => {
+                        this.read_recoded(true, at.clone(), path.clone(), *charset)
                     }
                     _ => {}
                 },
@@ -492,6 +505,10 @@ impl ReviewView {
             verdict_open: false,
             finish_error: None,
             wholes: Vec::new(),
+            recodes: Vec::new(),
+            bar_enc_at: std::rc::Rc::new(std::cell::Cell::new(gpui_kit::Bounds::default())),
+            enc_menu: None,
+            code_at: std::rc::Rc::new(std::cell::Cell::new(gpui_kit::Bounds::default())),
             focus: cx.focus_handle(),
             _pump: None,
             _subs: subs,
@@ -540,6 +557,7 @@ impl ReviewView {
         }
         self.drain_commits(cx);
         self.drain_wholes(cx);
+        self.drain_recodes(cx);
         let done = self.call_rx.as_ref().and_then(|rx| rx.try_recv().ok());
         if let Some(result) = done {
             self.call_rx = None;

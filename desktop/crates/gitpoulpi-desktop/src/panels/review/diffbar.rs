@@ -41,8 +41,15 @@ impl ReviewView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let path = self.diff.read(cx).title();
+        let at = self.code_at.clone();
         v_flex()
             .debug_selector(|| "rv-code-frame".to_string())
+            .relative()
+            .child(
+                gpui_kit::canvas(move |b, _, _| at.set(b), |_, _, _, _| {})
+                    .absolute()
+                    .inset_0(),
+            )
             .flex_1()
             .min_h_0()
             .border_1()
@@ -147,6 +154,8 @@ impl ReviewView {
     /// `↑ ↓ | Inline | Split | Hunks | WS | Wrap | Map | Auto ▾`, and `⋯` when they do not all fit.
     fn diff_bar(&self, skin: &Skin, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let items = self.bar_items(cx);
+        // Set again below while the encoding button is drawn: hidden behind the `⋯`, its list hangs there.
+        self.bar_enc_at.set(gpui_kit::Bounds::default());
         // Which fit: measured at the width the bar was last painted at.
         let size = zpx(12.0);
         let font = {
@@ -248,6 +257,17 @@ impl ReviewView {
                     this.run_cmd(cmd, window, cx);
                 }
             }));
+            // The encoding list hangs from its button.
+            let b = if id == "encoding" {
+                let at = self.bar_enc_at.clone();
+                b.relative().child(
+                    gpui_kit::canvas(move |b, _, _| at.set(b), |_, _, _, _| {})
+                        .absolute()
+                        .inset_0(),
+                )
+            } else {
+                b
+            };
             row = row.child(b);
         }
         if !hidden.is_empty() {

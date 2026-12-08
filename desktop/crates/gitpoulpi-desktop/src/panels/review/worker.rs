@@ -230,6 +230,70 @@ pub fn file_text(
     rx
 }
 
+/// What a read in another encoding brings: where (`at`, `path`), the encoding, and the file's diff and new
+/// side read in it, or why it could not be.
+pub type RecodedText = (
+    String,
+    String,
+    gitpoulpi_core::textconv::Charset,
+    Result<(gitpoulpi_core::domain::FileDiff, Vec<String>), String>,
+);
+
+/// One file read again in `charset`: both its sides from the host (`old` at the request's base or the
+/// commit's parent, `None` for none; the new side at `at`), decoded and diffed by the code the terminal UI's
+/// clone path uses (`gitpoulpi_link::diff_recode::recode`).
+pub fn recoded(
+    factory: Arc<dyn ClientFactory>,
+    target: ReviewTarget,
+    old: Option<String>,
+    at: String,
+    path: String,
+    charset: gitpoulpi_core::textconv::Charset,
+) -> mpsc::Receiver<RecodedText> {
+    use gitpoulpi_core::domain::MAX_TEXT_BLOB_BYTES;
+    use gitpoulpi_i18n::msg;
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let result = runtime().and_then(|rt| {
+            let (old_bytes, new_bytes) = rt.block_on(async {
+                let client = factory
+                    .client(&target.integration, &target.all)
+                    .map_err(|e| error_text(&e))?;
+                let read = |rev: String| {
+                    let client = &client;
+                    let (project, path) = (target.project.clone(), path.clone());
+                    async move {
+                        client
+                            .file_content(&project, &path, Some(&rev))
+                            .await
+                            .map_err(|e| error_text(&e))
+                    }
+                };
+                let old = match old {
+                    Some(rev) => read(rev).await?,
+                    None => None,
+                };
+                let new = read(at.clone()).await?;
+                Ok::<_, String>((old, new))
+            })?;
+            for side in [&old_bytes, &new_bytes].into_iter().flatten() {
+                let size = side.len() as u64;
+                if size > MAX_TEXT_BLOB_BYTES {
+                    return Err(msg::diff_content::too_large(size));
+                }
+            }
+            gitpoulpi_link::diff_recode::recode(
+                std::path::Path::new(&path),
+                old_bytes.as_deref(),
+                new_bytes.as_deref(),
+                charset,
+            )
+        });
+        let _ = tx.send_notify((at, path, charset, result));
+    });
+    rx
+}
+
 /// What one commit of the request changed (against its first parent), with the commit's id.
 pub fn commit_diff(
     factory: Arc<dyn ClientFactory>,

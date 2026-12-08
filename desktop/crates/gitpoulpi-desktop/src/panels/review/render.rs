@@ -529,6 +529,7 @@ impl Render for ReviewView {
         let header = self.header(&skin, cx);
         let body = self.body(&skin, window, cx);
         let bar_more = self.bar_more_overlay(window, cx);
+        let encoding = self.encoding_overlay(window, cx);
         let patch_list = self.patch_list_overlay(window, cx);
         let finish = self.compose_overlay(&skin, window, cx);
         v_flex()
@@ -674,6 +675,7 @@ impl Render for ReviewView {
             .child(self.footer(&skin))
             .children(finish)
             .children(bar_more)
+            .children(encoding)
             .children(patch_list)
     }
 }

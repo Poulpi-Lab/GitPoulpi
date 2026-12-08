@@ -336,6 +336,120 @@ fn the_hunks_button_off_shows_the_whole_file_read_from_the_host(cx: &mut gpui_ki
     );
 }
 
+/// A file whose whole text the host cannot give keeps its hunks under the terminal UI's notice "(whole file
+/// unavailable: ... - showing only the hunks)" (`render_prepared`), first row of the diff, not a status line
+/// the full-window review does not have. Falsified: with the notice left out, the first row is the hunk's
+/// header (red).
+#[gpui_kit::test]
+fn a_whole_file_the_host_cannot_give_leaves_a_notice_over_the_hunks(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open_review(cx, &host, &repo);
+    focus_review(cx, window, &ws);
+    let v = view(cx, &ws);
+    // README.md: the fake host has no text for it.
+    key(cx, window, "]");
+    cx.run_until_parked();
+    assert_eq!(
+        v.read_with(cx, |v, cx| v.current_path(cx)).as_deref(),
+        Some("README.md")
+    );
+    g::settle(cx, window);
+    if !v.read_with(cx, |v, cx| v.diff().read(cx).hunks_only()) {
+        let at = g::centre(cx, window, "rv-bar-hunks");
+        g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+        g::settle(cx, window);
+    }
+    let first = |cx: &mut gpui_kit::TestAppContext| -> String {
+        v.read_with(cx, |v, cx| {
+            v.diff()
+                .read(cx)
+                .row_pieces(0, 0, cx)
+                .into_iter()
+                .map(|p| p.0)
+                .collect()
+        })
+    };
+    assert!(first(cx).starts_with("@@"), "hunks only: {}", first(cx));
+    let at = g::centre(cx, window, "rv-bar-hunks");
+    g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    let missing = gitpoulpi_i18n::msg::review_view::API_FILE_MISSING.get();
+    let want = gitpoulpi_i18n::msg::diff_content::whole_unavailable(missing).to_string();
+    wait_until(cx, "the notice", |cx| {
+        cx.run_until_parked();
+        g::settle(cx, window);
+        first(cx) == want
+    });
+    // The hunk is still there, under it.
+    let second: String = v.read_with(cx, |v, cx| {
+        v.diff()
+            .read(cx)
+            .row_pieces(1, 0, cx)
+            .into_iter()
+            .map(|p| p.0)
+            .collect()
+    });
+    assert!(second.starts_with("@@"), "{second}");
+}
+
+/// The bar's encoding button opens the encoding list, as the terminal UI's review of a cloned repository
+/// does (`open_encoding_menu`), instead of saying a clone is needed: Auto-detect first, then the editor's
+/// encodings. A pick reads both sides of the file from the host (the request's base and head) in that
+/// encoding and diffs them again. Falsified: with the old refusal back, no list opens (red).
+#[gpui_kit::test]
+fn the_encoding_button_opens_the_list_and_a_pick_reads_the_file_again(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    let host = Host::new();
+    let repo = repo();
+    let (window, ws) = open_review(cx, &host, &repo);
+    g::settle(cx, window);
+    let v = view(cx, &ws);
+    let at = g::centre(cx, window, "rv-bar-encoding");
+    g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    g::settle(cx, window);
+    let labels = v
+        .read_with(cx, |v, cx| v.encoding_labels(cx))
+        .expect("the encoding list is open");
+    assert_eq!(
+        labels[0],
+        gitpoulpi_i18n::msg::diff_view::ENC_AUTO_DETECT.get()
+    );
+    assert_eq!(labels.len(), gitpoulpi_core::textconv::ALL.len() + 1);
+    let ix = labels
+        .iter()
+        .position(|l| l == "Windows-1252")
+        .expect("Windows-1252 is listed");
+    let at = g::centre(cx, window, &format!("rv-encoding-row-{ix}"));
+    g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    g::settle(cx, window);
+    assert!(v.read_with(cx, |v, cx| v.encoding_labels(cx)).is_none());
+    assert_eq!(
+        v.read_with(cx, |v, cx| v.diff().read(cx).encoding()),
+        Some(gitpoulpi_core::textconv::Charset::Windows1252)
+    );
+    // Both sides were read at the request's base and head; the fake host gives the same text for both,
+    // so the file read again has no change left.
+    wait_until(cx, "the file read again", |cx| {
+        cx.run_until_parked();
+        g::settle(cx, window);
+        v.read_with(cx, |v, cx| {
+            let d = v.diff().read(cx);
+            !d.is_reading() && d.row_count() == 1
+        })
+    });
+    let calls = host.calls();
+    assert!(
+        calls.iter().any(|c| c == "file src/lib.rs def456")
+            && calls.iter().any(|c| c == "file src/lib.rs abc123"),
+        "{calls:?}"
+    );
+    // Back to Auto-detect: the host's own diff again.
+    gitpoulpi_link::diff_recode::remember(std::path::Path::new("src/lib.rs"), None);
+}
+
 /// In the Overview a code thread's place is a link, as the terminal UI's: a click opens the Files page on
 /// that thread (with the way back), and the thread says "unresolved" on its own.
 ///

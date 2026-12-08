@@ -120,6 +120,19 @@ fn single(text: String, role: DiffRole) -> Rows {
     }
 }
 
+/// `rows` under a notice row (the terminal UI's `DiffRender::with_notice_on_top`): the whole file on its way,
+/// or why it cannot be read.
+pub fn with_notice_on_top(rows: Rows, text: String) -> Rows {
+    let mut top = single(text, DiffRole::Notice);
+    top.max_chars = top.max_chars.max(rows.max_chars);
+    top.lines.extend(rows.lines);
+    top.meta.extend(rows.meta);
+    top.src.extend(rows.src);
+    top.hunk_starts = rows.hunk_starts.iter().map(|h| h + 1).collect();
+    top.syntax = rows.syntax;
+    top
+}
+
 /// Builds the rows of `file` from its hunks alone.
 #[cfg(test)]
 pub fn build(file: &FileDiff, opts: Opts) -> Rows {

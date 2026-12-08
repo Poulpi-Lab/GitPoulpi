@@ -13,11 +13,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
-use gitpoulpi_core::domain::{CommitGraph, FetchOutcome, LogOptions, Oid, OperationKind};
+use gitpoulpi_core::domain::{CommitGraph, FetchOutcome, LogOptions, Oid, OperationKind, Remote};
 use gitpoulpi_hosting::{
-    review_base_ref, review_base_refspec, review_compare_ref, review_compare_refspec,
-    review_head_ref, review_head_refspec, review_head_refspec_at, HostingClient, MetaKind,
-    ReviewComment, ReviewOutcome, ReviewSubmission,
+    is_missing_ref, review_base_ref, review_base_refspec, review_compare_ref,
+    review_compare_refspec, review_head_ref, review_head_refspec, review_head_refspec_at,
+    review_source_refspec, HostingClient, MetaKind, ReviewComment, ReviewOutcome, ReviewSubmission,
 };
 use serde_json::json;
 
@@ -110,6 +110,42 @@ fn wait<T>(reply: Reply<T>, cancel: &AtomicBool) -> Result<T, String> {
     }
 }
 
+/// The path of a remote's address (`group/sub/project`), without `.git`, in lower case.
+fn project_of(url: &str) -> Option<String> {
+    let (_, project) = gitpoulpi_hosting::remote_web_base(url)?;
+    Some(
+        project
+            .trim_matches('/')
+            .trim_end_matches(".git")
+            .to_lowercase(),
+    )
+}
+
+/// The remote a request's refs are fetched from: `named` when the caller knows it, else the remote whose
+/// address is the request's `project` (a repository with several remotes may have `origin` on another
+/// project), else `origin`, else the first one.
+pub fn review_remote(remotes: &[Remote], named: &str, project: &str) -> String {
+    if !named.trim().is_empty() {
+        return named.to_string();
+    }
+    let want = project.trim_matches('/').to_lowercase();
+    remotes
+        .iter()
+        .find(|r| project_of(&r.fetch_url).is_some_and(|p| p == want))
+        .or_else(|| remotes.iter().find(|r| r.name == "origin"))
+        .or_else(|| remotes.first())
+        .map_or_else(|| "origin".to_string(), |r| r.name.clone())
+}
+
+/// The remote whose address is the fork the source branch lives in, when the repository has one.
+pub fn source_remote(remotes: &[Remote], source_project: Option<&str>) -> Option<String> {
+    let want = source_project?.trim_matches('/').to_lowercase();
+    remotes
+        .iter()
+        .find(|r| project_of(&r.fetch_url).is_some_and(|p| p == want))
+        .map(|r| r.name.clone())
+}
+
 fn git_load(
     requester: &Requester,
     target: &ReviewTarget,
@@ -126,19 +162,52 @@ fn git_load(
     .or_else(|| review_head_refspec(kind, number))
     .ok_or_else(|| gitpoulpi_i18n::msg::review_view::no_head_ref(provider_name(kind)))?;
     let base_spec = review_base_refspec(&target.target_branch, number);
-    let mut specs = vec![head_spec, base_spec];
+    let mut specs = vec![head_spec.clone(), base_spec];
     // "Compare with patch set k" (Gerrit): that patch set is the diff's old side.
     if let Some(k) = target.compare_patch_set {
         specs.extend(review_compare_refspec(kind, number, k));
     }
+    // The remote the request belongs to: the one named, else the one whose address is the request's
+    // project, else `origin`.
+    let remotes = wait(
+        requester.call::<Vec<Remote>>(OperationKind::Remotes, json!({})),
+        cancel,
+    )
+    .unwrap_or_default();
+    let remote = review_remote(&remotes, &target.remote, &target.project);
     for spec in specs {
-        wait(
+        let fetched = wait(
             requester.call::<FetchOutcome>(
                 OperationKind::FetchRefspec,
-                json!({ "remote": target.remote, "refspec": spec }),
+                json!({ "remote": remote, "refspec": spec }),
             ),
             cancel,
-        )?;
+        );
+        match fetched {
+            Ok(_) => {}
+            // The host does not advertise the head ref (a closed request, a fork's): the source branch
+            // stands in for it, from the project it lives in.
+            Err(why)
+                if spec == head_spec
+                    && is_missing_ref(&why)
+                    && !target.source_branch.is_empty() =>
+            {
+                let from = source_remote(&remotes, target.source_project.as_deref())
+                    .unwrap_or_else(|| remote.clone());
+                wait(
+                    requester.call::<FetchOutcome>(
+                        OperationKind::FetchRefspec,
+                        json!({
+                            "remote": from,
+                            "refspec": review_source_refspec(&target.source_branch, number),
+                        }),
+                    ),
+                    cancel,
+                )
+                .map_err(|_| why)?;
+            }
+            Err(why) => return Err(why),
+        }
     }
     let head_ref = review_head_ref(number);
     let head = wait(
@@ -318,4 +387,49 @@ async fn perform(
             Done::ChangeAbandoned
         }
     })
+}
+
+#[cfg(test)]
+mod remote_tests {
+    use super::*;
+
+    fn remote(name: &str, url: &str) -> Remote {
+        Remote {
+            name: name.into(),
+            fetch_url: url.into(),
+            push_url: None,
+        }
+    }
+
+    /// A repository whose `origin` is another project than the request's: the request's refs are fetched from
+    /// the remote that holds its project, not from `origin`.
+    #[test]
+    fn the_remote_is_the_one_whose_address_is_the_requests_project() {
+        let remotes = [
+            remote("origin", "https://gitlab.example.com/me/fork.git"),
+            remote("upstream", "git@gitlab.example.com:group/sub/project.git"),
+        ];
+        assert_eq!(
+            review_remote(&remotes, "", "group/sub/project"),
+            "upstream",
+            "the address names the project"
+        );
+        assert_eq!(
+            review_remote(&remotes, "origin", "group/sub/project"),
+            "origin"
+        );
+        assert_eq!(
+            review_remote(&remotes, "", "other/none"),
+            "origin",
+            "no match: origin"
+        );
+        assert_eq!(review_remote(&[], "", "a/b"), "origin");
+        assert_eq!(
+            source_remote(&remotes, Some("me/fork")).as_deref(),
+            Some("origin"),
+            "the fork's remote"
+        );
+        assert_eq!(source_remote(&remotes, Some("zz/zz")), None);
+        assert_eq!(source_remote(&remotes, None), None);
+    }
 }

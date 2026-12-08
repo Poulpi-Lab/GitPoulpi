@@ -39,10 +39,8 @@ impl HostingUi {
             let all = (self.integrations)();
             let integration = all.iter().find(|i| i.id == profile)?.clone();
             hosting_menu::supports_review(integration.kind).then_some(())?;
-            let remote = match snap.remote.as_str() {
-                "" => "origin".to_string(),
-                r => r.to_string(),
-            };
+            // Empty: the review picks the remote whose address is the request's project.
+            let remote = snap.remote.clone();
             Some(ReviewTarget {
                 integration,
                 all,
@@ -53,6 +51,7 @@ impl HostingUi {
                 remote,
                 web_url: pr.web_url.clone(),
                 source_branch: pr.source_branch.clone(),
+                source_project: pr.source_project.clone(),
                 target_branch: pr.target_branch.clone(),
                 patch_set: None,
                 compare_patch_set: None,

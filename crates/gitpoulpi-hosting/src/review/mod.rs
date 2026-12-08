@@ -73,6 +73,19 @@ pub fn review_head_refspec(kind: crate::IntegrationKind, number: u64) -> Option<
     Some(format!("+{remote_ref}:{}", review_head_ref(number)))
 }
 
+/// The refspec that fetches the request's source branch into [`review_head_ref`]: what stands in for the
+/// head ref (`refs/pull/<n>/head`, `refs/merge-requests/<n>/head`) when the host does not advertise it
+/// (a closed or merged request, a fork's).
+pub fn review_source_refspec(source_branch: &str, number: u64) -> String {
+    format!("+refs/heads/{source_branch}:{}", review_head_ref(number))
+}
+
+/// Whether a failed fetch said the ref is not on the remote.
+pub fn is_missing_ref(why: &str) -> bool {
+    let why = why.to_lowercase();
+    why.contains("couldn't find remote ref") || why.contains("could not find remote ref")
+}
+
 /// The refspec that fetches patch set `patch_set` of Gerrit change `number`
 /// (`+refs/changes/NN/<change>/<ps>:refs/gitpoulpi/pr/<change>`). `None` for
 /// every other kind.

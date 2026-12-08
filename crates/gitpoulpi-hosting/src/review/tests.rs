@@ -796,3 +796,16 @@ fn gitlab_lists_its_approvals_as_approved_reviews() {
         ("ines", ReviewState::Approved)
     );
 }
+
+/// A closed or fork request whose head ref the host does not advertise is read from its source branch.
+#[test]
+fn a_missing_head_ref_is_told_apart_and_the_source_branch_stands_in() {
+    assert!(crate::is_missing_ref(
+        "backend error: git fetch --quiet --no-tags origin +refs/merge-requests/9/head:refs/gitpoulpi/pr/9 failed: fatal: couldn't find remote ref refs/merge-requests/9/head"
+    ));
+    assert!(!crate::is_missing_ref("fatal: unable to access the remote"));
+    assert_eq!(
+        crate::review_source_refspec("feature/x", 9),
+        "+refs/heads/feature/x:refs/gitpoulpi/pr/9"
+    );
+}

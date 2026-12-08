@@ -27,9 +27,31 @@ use gpui_kit::{App, Global, Image, ImageFormat, WeakEntity};
 
 use super::LogPanel;
 
-/// The square box, in pixels, a found picture is scaled to: enough for a 2x or 3x window scale of the
-/// biggest avatar the Log draws (about 17 px).
-pub const BOX_PX: u32 = 64;
+/// The square box, in pixels, a picture is asked for: enough for a 3x window scale of the biggest avatar
+/// (the commit details' one, about 40 px). What is drawn is scaled down from it to the device pixels the
+/// avatar covers ([`Pictures::shown_at`]), never enlarged.
+pub const BOX_PX: u32 = 128;
+/// The largest source picture kept in memory.
+const KEEP_PX: u32 = 256;
+
+static DEVICE_SCALE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1000);
+
+/// The window's scale factor, as the last frame saw it (thousandths): an avatar is made at its logical
+/// size times this, so one picture pixel is one screen pixel.
+pub fn set_device_scale(factor: f32) {
+    if factor.is_finite() && factor > 0.0 {
+        DEVICE_SCALE.store(
+            (factor * 1000.0).round() as u32,
+            std::sync::atomic::Ordering::Relaxed,
+        );
+    }
+}
+
+/// The device pixels an avatar of `logical` px covers.
+pub fn device_px(logical: f32) -> u32 {
+    let scale = DEVICE_SCALE.load(std::sync::atomic::Ordering::Relaxed) as f32 / 1000.0;
+    (logical * scale).round().max(1.0) as u32
+}
 /// The side of the identicon picture standing in for an author.
 pub const IDENTICON_PX: u32 = 50;
 
@@ -68,7 +90,7 @@ pub enum Shown {
 }
 
 enum Entry {
-    Ready(Arc<Image>),
+    Ready(Arc<RgbaImage>),
     /// No source has a picture, or none could answer.
     Unavailable,
 }
@@ -80,7 +102,10 @@ struct State {
     /// Lookups asked for since the last flush.
     wanted: Vec<Request>,
     hashes: HashMap<String, String>,
-    identicons: HashMap<String, Arc<Image>>,
+    /// The picture of an author scaled to a side in device pixels (0: the stored one), and the identicon at
+    /// one.
+    sized: HashMap<(String, u32), Arc<Image>>,
+    identicons: HashMap<(String, u32), Arc<Image>>,
     github_repo: Option<github::GitHubRepo>,
     hosting: Hosting,
 }
@@ -150,14 +175,35 @@ impl Pictures {
 
     /// What to draw for `email` now; a lookup is queued the first time an author is asked about.
     pub fn shown(&self, email: &str, sha: &str, fallback: AvatarFallback) -> Shown {
+        self.shown_at(email, sha, fallback, 0)
+    }
+
+    /// [`Pictures::shown`] made `side` device pixels wide: the picture scaled down from its source (never
+    /// enlarged), the identicon drawn at that size. `0`: the picture at its stored size and the identicon
+    /// at [`IDENTICON_PX`].
+    pub fn shown_at(&self, email: &str, sha: &str, fallback: AvatarFallback, side: u32) -> Shown {
         let mut st = self.state.lock().unwrap();
         let hash = st
             .hashes
             .entry(email.to_string())
             .or_insert_with(|| email_hash(email))
             .clone();
-        if let Some(Entry::Ready(image)) = st.memory.get(&hash) {
-            return Shown::Picture(image.clone());
+        if let Some(Entry::Ready(source)) = st.memory.get(&hash) {
+            let source = source.clone();
+            let key = (hash.clone(), side);
+            let image = st
+                .sized
+                .entry(key)
+                .or_insert_with(|| {
+                    let image = if side == 0 {
+                        scale_down(&source, BOX_PX)
+                    } else {
+                        scale_down(&source, side)
+                    };
+                    Arc::new(Image::from_bytes(ImageFormat::Png, encode_png(&image)))
+                })
+                .clone();
+            return Shown::Picture(image);
         }
         if !st.memory.contains_key(&hash) {
             if st.inflight.insert(hash.clone()) {
@@ -183,11 +229,12 @@ impl Pictures {
             AvatarFallback::Initials => Shown::Initials,
             AvatarFallback::Identicon => Shown::Identicon(
                 st.identicons
-                    .entry(hash)
+                    .entry((hash, side))
                     .or_insert_with(|| {
+                        let px = if side == 0 { IDENTICON_PX } else { side };
                         Arc::new(Image::from_bytes(
                             ImageFormat::Png,
-                            encode_png(&identicon::rgba(email, IDENTICON_PX)),
+                            encode_png(&identicon::rgba(email, px)),
                         ))
                     })
                     .clone(),
@@ -214,13 +261,7 @@ impl Pictures {
                 });
                 rt.spawn(async move {
                     let found = match resolve(&request, &ctx, SystemTime::now()).await {
-                        Resolution::Found(full) => {
-                            let small = scale_down(&full, BOX_PX);
-                            Some(Arc::new(Image::from_bytes(
-                                ImageFormat::Png,
-                                encode_png(&small),
-                            )))
-                        }
+                        Resolution::Found(full) => Some(Arc::new(scale_down(&full, KEEP_PX))),
                         Resolution::None | Resolution::Unknown => None,
                     };
                     let _ = tx.send(found);

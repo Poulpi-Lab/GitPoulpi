@@ -1,12 +1,9 @@
 //! The desktop's Settings has no Column resizing row (the terminal UI's setting).
 
-use std::path::Path;
-
-use gitpoulpi_app::settings::{Control, Page};
-use gitpoulpi_config::{Config, ConfigPaths};
+use gitpoulpi_app::settings::Page;
+use gitpoulpi_config::ConfigPaths;
 use gitpoulpi_desktop::app::{self, Overrides, Workspace};
 use gitpoulpi_desktop::daemon::Backend;
-use gitpoulpi_desktop::settings::edit::Edit;
 use gitpoulpi_desktop::settings::{self, SettingsView, Vis};
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
@@ -24,10 +21,6 @@ fn on_view<R>(
         .unwrap();
     cx.run_until_parked();
     out
-}
-
-fn read(path: &Path) -> String {
-    std::fs::read_to_string(path).unwrap_or_default()
 }
 
 fn settle(cx: &mut TestAppContext, turns: usize) {

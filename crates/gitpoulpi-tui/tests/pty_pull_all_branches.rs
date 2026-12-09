@@ -7,7 +7,8 @@
 //! moves; with the keymap's exact-chord lookup removed `Ctrl+G Ctrl+P` opens
 //! the palette (or runs a plain Pull) and topic stays behind; with the
 //! dialog's Update answer sending `skip` the worktree branch stays put; with
-//! the check removed the dialog never appears.
+//! the check removed the dialog never appears; with the folder cut at its
+//! end instead of its middle the long Windows temp path hides `orbit-wt`.
 
 mod common;
 

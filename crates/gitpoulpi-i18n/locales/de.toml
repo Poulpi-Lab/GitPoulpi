@@ -4794,7 +4794,7 @@ banner_resolved = { git = "Auto-{$Stash} ausstehend: Ihre Änderungen von vor {w
 start_over = "Rückgängig und neu anwenden"
 finish = "Änderungen behalten, {$Stash} löschen"
 finish_conflicts_left = "lösen Sie zuerst die Konfliktdateien (noch {n} - Konflikte lösen), dann Änderungen behalten"
-finishing = "Ihre Änderungen sind wieder im Arbeitsverzeichnis - die nun überflüssige Kopie ({$Stash}) wird verworfen..."
+finishing = "Ihre Änderungen sind wieder im Arbeitsverzeichnis - die nun überflüssige Kopie ({$Stash}) wird gelöscht..."
 not_back_yet = "Ihre Änderungen sind noch nicht zurück - „{$Stash} anwenden“ legt sie zurück"
 stray_conflicts = "Konfliktdateien liegen im Arbeitsverzeichnis, ohne laufenden {$Merge} oder {$Rebase} - sie stehen im rechten Bereich"
 show_stash = "{$Stash} anzeigen"

@@ -168,6 +168,7 @@ ve stash'i pop eder; `general.auto_stash` ne derse desin ([Otomatik stash](log-a
 | Komut | Ne yapar |
 |---|---|
 | `autostash start-over [--dry-run] [--yes]` | Bekleyen bir auto-stash varken: stash'in dosyalarındaki değişiklikleri at (bir kopya `refs/gitpoulpi-backup/` altında tutulur), auto-stash'i yapan işlemi geri al, stash'i özgün commit üzerinde pop et. Bir adım başarısız olursa stash bozulmadan durur. `--yes` olmadan çıkış kodu 3; bir ret, nedeniyle birlikte bir hatadır (çıkış 1). |
+| `autostash keep-as-stash [--yes]` | Bekleyen bir auto-stash varken: onu beklemeyi bırakır ve sıradan bir stash olarak tutar. Stash'in kısmi uygulaması dosyalarından çıkarılır (bir kopya `refs/gitpoulpi-backup/autostash-keep-<time>` altında saklanır; bu dosyalardaki çakışmalar temizlenir); stash kaydı listede kalır. Dosyalarının hiçbirinde değişiklik yoksa yalnızca bekleme durumunu temizler, sormadan. Geri alınamaz (hiçbir şey kaybolmaz). JSON: `{stash: {id, commit}, restored: [paths], backup: ref\|null}`. Dosyalar değişecekse `--yes` olmadan çıkış kodu 3; bir ret bir hatadır (çıkış 1). |
 
 **Uzak depolar**
 

@@ -257,11 +257,13 @@ Ihr Fenster; *propose* öffnet einen Dialog, den Sie bestätigen.
 | `ai_review_context` | `gitpoulpi ai review-context` | write |
 | `ai_rewrite_rules` | `gitpoulpi ai rewrite-rules` | read, network |
 | `ai_rewrite_script` | `gitpoulpi ai rewrite-script` | read, network |
+| `ai_sequence_draft` | `gitpoulpi ai sequence-draft` | read, network |
 | `ai_split_plan` | `gitpoulpi ai split-plan` | read, network |
 | `ai_worktree_name` | `gitpoulpi ai worktree-name` | read, network |
 | `alias_status` | `gitpoulpi alias status` | read |
 | `amend` | `gitpoulpi amend` | destructive |
 | `apply_commit` | `gitpoulpi apply-commit` | write |
+| `autostash_keep_as_stash` | `gitpoulpi autostash keep-as-stash` | destructive |
 | `autostash_start_over` | `gitpoulpi autostash start-over` | destructive |
 | `blame` | `gitpoulpi blame` | read |
 | `branch_create` | `gitpoulpi branch create` | write |
@@ -454,6 +456,10 @@ Ihr Fenster; *propose* öffnet einen Dialog, den Sie bestätigen.
 | `rewrite_tools` | `gitpoulpi rewrite tools` | read |
 | `rm_file` | `gitpoulpi rm-file` | destructive |
 | `search` | `gitpoulpi search` | read |
+| `sequence_list` | `gitpoulpi sequence list` | read |
+| `sequence_run` | `gitpoulpi sequence run` | destructive, network |
+| `sequence_show` | `gitpoulpi sequence show` | read |
+| `sequence_validate` | `gitpoulpi sequence validate` | read |
 | `session_delete` | `gitpoulpi session delete` | destructive |
 | `session_list` | `gitpoulpi session list` | read |
 | `session_new` | `gitpoulpi session new` | write |
@@ -484,8 +490,12 @@ Ihr Fenster; *propose* öffnet einen Dialog, den Sie bestätigen.
 | `tag_delete` | `gitpoulpi tag delete` | destructive, network |
 | `tag_delete_remote` | `gitpoulpi tag delete-remote` | destructive, network |
 | `tag_fetch` | `gitpoulpi tag fetch` | write, network |
+| `tag_force_push` | `gitpoulpi tag force-push` | destructive, network |
 | `tag_list` | `gitpoulpi tag list` | read |
+| `tag_merge_branch` | `gitpoulpi tag merge-branch` | write |
+| `tag_move` | `gitpoulpi tag move` | write |
 | `tag_push` | `gitpoulpi tag push` | write, network |
+| `tag_take_remote` | `gitpoulpi tag take-remote` | write |
 | `theme_export` | `gitpoulpi theme export` | read |
 | `theme_list` | `gitpoulpi theme list` | read |
 | `treat` | `gitpoulpi treat` | write |
@@ -547,6 +557,9 @@ Not exposed as tools:
 | `gitpoulpi desktop shortcut status` | launcher shortcuts are the user's desktop, not a repository; they need the TUI's icon renderer |
 | `gitpoulpi desktop shortcut install` | writes files into the user's launcher, Start menu and Desktop |
 | `gitpoulpi desktop shortcut remove` | deletes files from the user's launcher, Start menu and Desktop |
+| `gitpoulpi desktop folder-menu status` | das Dateimanager-Menü gehört zum Desktop des Benutzers, nicht zu einem Repository |
+| `gitpoulpi desktop folder-menu install` | schreibt Einträge in die Dateimanager-Menüs und die Registry des Benutzers |
+| `gitpoulpi desktop folder-menu remove` | löscht Einträge aus den Dateimanager-Menüs und der Registry des Benutzers |
 | `gitpoulpi alias create` | writes a command into the user's PATH; an agent never changes the user's shell |
 | `gitpoulpi alias remove` | deletes a command from the user's PATH; an agent never changes the user's shell |
 | `gitpoulpi installation show` | describes this machine's GitPoulpi installations (folders, environments); local, like desktop and alias |
@@ -566,6 +579,10 @@ Not exposed as tools:
 | `gitpoulpi hosting login` | takes a secret token on stdin; a token must not pass through an agent's tool-call transcript |
 | `gitpoulpi repo-auth set` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
 | `gitpoulpi repo-auth clear` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
+| `gitpoulpi sequence add` | eine Sequenz ist eine Liste von Befehlen, die später laufen (und an eine Taste gebunden werden kann): ein Agent darf keine eigenen Makros schreiben oder die Konfiguration ändern, die ihn einschränkt |
+| `gitpoulpi sequence remove` | entfernt eine Sequenz aus der Konfiguration des Benutzers; die Makros des Benutzers verwaltet der Benutzer selbst |
+| `gitpoulpi sequence trust` | den Sequenzen zu vertrauen, die ein Repository eincheckt (sie führen Befehle auf dem Rechner des Benutzers aus), ist die Entscheidung einer Person; ein Agent kann nur Sequenzen ausführen, denen eine Person vertraut hat |
+| `gitpoulpi sequence untrust` | das Vertrauen in die Sequenzen eines Repositorys zu entziehen ist wie das Erteilen die Entscheidung einer Person |
 | `gitpoulpi flow trust-hooks` | trusting the shell commands a repository commits is a person's decision; an agent can only run hooks a person trusted |
 <!-- mcp-tools:end -->
 

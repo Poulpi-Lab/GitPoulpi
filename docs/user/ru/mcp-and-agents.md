@@ -263,6 +263,7 @@ allow_history_purge = false    # true: агент видит rewrite_purge (на
 | `alias_status` | `gitpoulpi alias status` | read |
 | `amend` | `gitpoulpi amend` | destructive |
 | `apply_commit` | `gitpoulpi apply-commit` | write |
+| `autostash_keep_as_stash` | `gitpoulpi autostash keep-as-stash` | destructive |
 | `autostash_start_over` | `gitpoulpi autostash start-over` | destructive |
 | `blame` | `gitpoulpi blame` | read |
 | `branch_create` | `gitpoulpi branch create` | write |
@@ -542,17 +543,22 @@ allow_history_purge = false    # true: агент видит rewrite_purge (на
 | `worktree_changes` | `gitpoulpi worktree changes` | read |
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
+| `gitpoulpi hosting integrations trust` | принять изменившийся адрес, учётную запись или сертификат - решение пользователя; агенту сообщают, что для проверки безопасности нужен пользователь |
 
 Not exposed as tools:
 
 | CLI | Why |
 |---|---|
 | `gitpoulpi mcp serve` | the MCP server cannot spawn/serve a copy of itself |
+| `gitpoulpi mcp token` | выводит, копирует и меняет ключ, защищающий именно этот сервер: агент не должен ни читать его, ни заменять |
 | `gitpoulpi completions` | shell completion generation, not a GitBackend operation |
 | `gitpoulpi shell-init` | prints a wrapper function for the user's own shell, not a GitBackend operation |
 | `gitpoulpi desktop shortcut status` | launcher shortcuts are the user's desktop, not a repository; they need the TUI's icon renderer |
 | `gitpoulpi desktop shortcut install` | writes files into the user's launcher, Start menu and Desktop |
 | `gitpoulpi desktop shortcut remove` | deletes files from the user's launcher, Start menu and Desktop |
+| `gitpoulpi desktop folder-menu status` | меню файлового менеджера относится к рабочему столу пользователя, а не к репозиторию |
+| `gitpoulpi desktop folder-menu install` | записывает пункты в меню файлового менеджера и в реестр пользователя |
+| `gitpoulpi desktop folder-menu remove` | удаляет пункты из меню файлового менеджера и из реестра пользователя |
 | `gitpoulpi alias create` | writes a command into the user's PATH; an agent never changes the user's shell |
 | `gitpoulpi alias remove` | deletes a command from the user's PATH; an agent never changes the user's shell |
 | `gitpoulpi installation show` | describes this machine's GitPoulpi installations (folders, environments); local, like desktop and alias |
@@ -576,7 +582,9 @@ Not exposed as tools:
 | `gitpoulpi sequence remove` | removes a sequence from the user's config; the user's macros are theirs to manage |
 | `gitpoulpi sequence trust` | trusting the sequences a repository commits (they run commands on the user's machine) is a person's decision; an agent can only run sequences a person trusted |
 | `gitpoulpi sequence untrust` | withdrawing the trust of a repository's sequences is a person's decision, like granting it |
+| `gitpoulpi flow trust-hooks` | доверие командам оболочки, которые коммитит репозиторий, - решение человека; агент может запускать только хуки, которым человек доверил |
 | `gitpoulpi hosting integrations git-https` | выбор, токен какой учётной записи git использует по HTTPS, остаётся за пользователем; агент мог бы переключить репозитории на токен с большими правами (инструменты `hosting_integrations_list` и `repo_auth_show` сообщают об этом) |
+| `gitpoulpi ai trust` | привязка ключа API к другому адресу - решение пользователя |
 <!-- mcp-tools:end -->
 
 ### Действия рабочих процессов ветвления: сначала план, потом выполнение

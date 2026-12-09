@@ -170,6 +170,7 @@ esegue e fa il pop dello stash, qualunque cosa dica `general.auto_stash`
 | Comando | Cosa fa |
 |---|---|
 | `autostash start-over [--dry-run] [--yes]` | Con un auto-stash in sospeso: scarta le modifiche ai file dello stash (una copia viene conservata sotto `refs/gitpoulpi-backup/`), annulla l'operazione che ha fatto l'auto-stash, fa il pop dello stash sul commit originale. Si ferma con lo stash intatto se un passo fallisce. Codice di uscita 3 senza `--yes`; un rifiuto è un errore (uscita 1) con il motivo. |
+| `autostash keep-as-stash [--yes]` | Con un auto-stash in sospeso: smette di aspettarlo e lo tiene come stash normale. L'applicazione parziale dello stash viene tolta dai suoi file (una copia viene conservata sotto `refs/gitpoulpi-backup/autostash-keep-<time>`; i conflitti su di essi vengono cancellati); la voce dello stash resta nell'elenco. Se nessuno dei suoi file ha modifiche, cancella solo lo stato in sospeso, senza chiedere. Non annullabile (non si perde nulla). JSON: `{stash: {id, commit}, restored: [paths], backup: ref\|null}`. Codice di uscita 3 senza `--yes` quando dei file cambierebbero; un rifiuto è un errore (uscita 1). |
 
 **Remoti**
 

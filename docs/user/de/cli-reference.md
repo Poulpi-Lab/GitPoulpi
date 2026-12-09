@@ -169,6 +169,7 @@ poppt den Stash, unabhängig von `general.auto_stash` ([Auto-Stash](log-and-hist
 | Befehl | Was er tut |
 |---|---|
 | `autostash start-over [--dry-run] [--yes]` | Bei ausstehendem Auto-Stash: die Änderungen an den Dateien des Stashs verwerfen (eine Kopie bleibt unter `refs/gitpoulpi-backup/`), die Operation rückgängig machen, die den Auto-Stash erstellt hat, den Stash auf dem ursprünglichen Commit poppen. Hält mit intaktem Stash an, wenn ein Schritt fehlschlägt. Exit-Code 3 ohne `--yes`; eine Ablehnung ist ein Fehler (Exit 1) mit dem Grund. |
+| `autostash keep-as-stash [--yes]` | Bei ausstehendem Auto-Stash: nicht mehr darauf warten und ihn als gewöhnlichen Stash behalten. Das teilweise Anwenden des Stashs wird aus seinen Dateien herausgenommen (eine Kopie bleibt unter `refs/gitpoulpi-backup/autostash-keep-<time>`; Konflikte darin werden gelöscht); der Stash-Eintrag bleibt in der Liste. Hat keine seiner Dateien Änderungen, wird nur der Wartezustand aufgehoben, ohne Rückfrage. Nicht rückgängig zu machen (nichts geht verloren). JSON: `{stash: {id, commit}, restored: [paths], backup: ref\|null}`. Exit-Code 3 ohne `--yes`, wenn sich Dateien ändern würden; eine Ablehnung ist ein Fehler (Exit 1). |
 
 **Remotes**
 

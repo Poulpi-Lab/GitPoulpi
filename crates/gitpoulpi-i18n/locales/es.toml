@@ -4792,7 +4792,7 @@ banner_resolved = { git = "Auto-{$stash} pendiente: tus cambios de antes {word} 
 start_over = "Deshacer y volver a aplicar"
 finish = "Conservar cambios, borrar {$stash}"
 finish_conflicts_left = "resuelve primero los archivos en conflicto (quedan {n} - Resolver conflictos) y luego Conservar cambios"
-finishing = "tus cambios han vuelto al árbol de trabajo - descartando la copia ya inútil ({$stash})..."
+finishing = "tus cambios han vuelto al árbol de trabajo - borrando la copia ya inútil ({$stash})..."
 not_back_yet = "tus cambios aún no han vuelto - Aplicar {$stash} los restaura"
 stray_conflicts = "quedan archivos en conflicto en el árbol de trabajo sin {$merge} ni {$rebase} en curso - aparecen en el panel derecho"
 show_stash = "Ver {$stash}"

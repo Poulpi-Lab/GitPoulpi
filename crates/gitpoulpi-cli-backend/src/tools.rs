@@ -481,7 +481,17 @@ enum VersionAnswer {
 /// Runs `<path> --version`, waiting at most `budget`.
 fn run_version(path: &Path, flag: &str, budget: Duration) -> VersionAnswer {
     let mut child = match retry_busy(|| {
-        Command::new(path)
+        let mut command = Command::new(path);
+        // A console of its own (CREATE_NO_WINDOW): a probed program that
+        // shares the terminal UI's console can take the keys typed into the
+        // window while it runs, even with stdin null (Windows 11: keys typed
+        // as the rewrite workbench probed its tools never reached the TUI).
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x0800_0000);
+        }
+        command
             .arg(flag)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())

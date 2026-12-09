@@ -76,7 +76,6 @@ gitpoulpi-testkit = { path = "crates/gitpoulpi-testkit" }
 gitpoulpi-tui = { version = "1.6.0", path = "crates/gitpoulpi-tui", default-features = false }
 gitpoulpi-commands = { version = "1.6.0", path = "crates/gitpoulpi-commands", default-features = false }
 gitpoulpi-mcp = { version = "1.6.0", path = "crates/gitpoulpi-mcp", default-features = false }
-gitpoulpi-updater = { path = "crates/gitpoulpi-updater" }
 xtask = { path = "xtask" }
 
 async-trait = "0.1"
@@ -188,26 +187,6 @@ pulldown-cmark = { version = "0.13", default-features = false }
 # alive for the whole run, which is the shape arboard documents for a
 # long-running GUI/TUI. See `crates/gitpoulpi-tui/src/clipboard.rs`.
 arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"] }
-
-# Avatar fetch (`gitpoulpi-tui::avatar`), same crate and TLS backend
-# `gitpoulpi-hosting` already depends on -- one HTTP story, not two. Not
-# reused *through* `gitpoulpi-hosting::HttpTransport`: that trait's
-# `HttpResponse::body` is `String`, built via `reqwest::Response::text()`,
-# which is lossy for a binary PNG/JPEG (it is UTF-8-decoded, and an
-# arbitrary byte is not valid UTF-8). Making the trait carry bytes as well
-# as text is a reasonable follow-up but is a change to a crate two other
-# agents were mid-edit on for this same batch (`where-we-are.md`), so this
-# depends on `reqwest` directly instead, at the identical version and TLS
-# feature set.
-#
-# `rustls-tls-native-roots` as well as the bundled webpki roots
-# (2026-09-25): with the bundled roots only, a machine behind
-# a TLS-inspecting corporate proxy -- whose root certificate lives in the
-# OS store, not in webpki's list -- failed every avatar fetch with
-# `InvalidCertificate(UnknownIssuer)`, and the maintainer saw initials forever.
-# With both features reqwest loads both root sets. Feature unification
-# gives `gitpoulpi-hosting`'s own `reqwest` the same fix.
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "rustls-tls-native-roots"] }
 
 [profile.dev]
 debug = 1

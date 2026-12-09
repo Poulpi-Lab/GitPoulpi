@@ -8,7 +8,7 @@ if ($env:GITPOULPI_WSL_HELPER_BUILD -ne '0' -and (Get-Command rustup -ErrorActio
         Write-Host "Installing the Rust target $wslTarget (needed for git in WSL)..."
         rustup target add $wslTarget
         if ($LASTEXITCODE -ne 0) {
-            Write-Warning "rustup could not add $wslTarget: this build will not offer git in WSL."
+            Write-Warning "rustup could not add ${wslTarget}: this build will not offer git in WSL."
         }
     }
 }

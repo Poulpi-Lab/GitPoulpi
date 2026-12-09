@@ -1364,8 +1364,8 @@ touching date patterns).
   backend, `[git_backend]`). A new trait method gets a line in its `routed!`
   table; a family both backends implement gets a `git_backend.operations.*`
   key, a Settings row (label and, when libgit2 still hands some cases to
-  system git, a note) and a docs row; one only system git implements is a
-  locked family with a reason. Never route around `Git2Backend`: its
+  system git, a note) and a docs row; one only a git program implements is a
+  family with its own dropdown (inherit, system git, git in WSL). Never route around `Git2Backend`: its
   correctness fallbacks are why forcing libgit2 is safe.
 - **git2 must never write a working tree, or compare one with the index, in an
   LFS repository** (no LFS filter: pointer text on checkout, every stat-dirty

@@ -141,6 +141,7 @@
 | 命令 | 作用 |
 |---|---|
 | `autostash start-over [--dry-run] [--yes]` | 存在待处理的自动 stash 时：丢弃该 stash 所含文件的更改（副本保存在 `refs/gitpoulpi-backup/` 下），撤销触发自动 stash 的操作，并在原来的 commit 上弹出该 stash。若某一步失败，则停止并保持 stash 完好。没有 `--yes` 时退出码为 3；被拒绝时是带原因的错误（退出码 1）。 |
+| `autostash keep-as-stash [--yes]` | 存在待处理的自动 stash 时：不再等待它，将其保留为普通 stash。stash 的部分应用会从其文件中撤出（副本保存在 `refs/gitpoulpi-backup/autostash-keep-<time>` 下；这些文件上的冲突会被清除）；stash 条目仍留在列表中。如果它的文件都没有更改，则只清除待处理状态，不会询问。无法撤销（不会丢失任何内容）。JSON：`{stash: {id, commit}, restored: [paths], backup: ref\|null}`。若文件会发生变化，没有 `--yes` 时退出码为 3；被拒绝时是错误（退出码 1）。 |
 
 **远程**
 

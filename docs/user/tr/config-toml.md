@@ -181,7 +181,8 @@ status = "libgit2"            # yoksa ya da "inherit": ana arka uç
 
 | Anahtar | Varsayılan | Değerler ve etkisi |
 |---|---|---|
-| `git_backend.main` | ayarsız (libgit2) | `libgit2` (süreç içinde, okumaların çoğu için süreç yok; tam olarak git gibi yapamadığı işi yine `git` programına devreder) ya da `system-git` (kurulu `git`). Eski `git2` ve `system` sözcükleri de kabul edilir. |
+| `git_backend.main` | ayarsız (libgit2) | `libgit2` (süreç içinde, okumaların çoğu için süreç yok; tam olarak git gibi yapamadığı işi yine `git` programına devreder), `system-git` (kurulu `git`) veya `wsl` (bir WSL dağıtımının içindeki git, yalnızca Windows, bkz. [WSL'deki git](#wsldeki-git)). Eski `git2` ve `system` sözcükleri kabul edilir. |
+| `git_backend.wsl_distro` | `""` | `wsl`'nin git'i çalıştırdığı WSL dağıtımı, `wsl --list`'in adlandırdığı biçimde; boşsa: WSL'in varsayılan dağıtımı. Bir deponun kendi değeri üstün gelir. |
 | `git_backend.operations.repository` | `"inherit"` | Depo açma ve oluşturma (henüz depo yok, bu yüzden deponun kendi seçimi geçerli değildir). |
 | `git_backend.operations.status` | `"inherit"` | Durum ve rebase durumu. libgit2, bir LFS deposunda ve bir rebase sürerken yine `git` kullanır. |
 | `git_backend.operations.log` | `"inherit"` | Log, commit mesajları ve istatistikleri, reflog, mailmap adları. libgit2 yola göre süzülmüş bir log için yine `git` kullanır. Toplam commit sayısını `log.commit_count` belirler. |
@@ -199,18 +200,54 @@ status = "libgit2"            # yoksa ya da "inherit": ana arka uç
 | `git_backend.operations.config` | `"inherit"` | Deponun git yapılandırması, SSH komutu, uzak depo URL'leri (henüz URL'si olmayan bir uzak depo `git` kullanır). |
 | `git_backend.operations.snapshots` | `"inherit"` | Geri alma geçmişinin anlık görüntüleri; geri alma geçmişinin kendisi, ne seçilirse seçilsin önce libgit2'yi dener. |
 
-Her `git_backend.operations.*` anahtarı `inherit`, `libgit2` ya da `system-git` alır.
-Ağ işlemleri, checkout, merge, rebase, cherry-pick ve revert, stash,
-worktree'ler, alt modüller, geçmişi yeniden yazma, Git LFS, yamalar, dosya geçmişi,
-patch-id eşdeğerliği, uzak depo ekleme, yeniden adlandırma ve kaldırma, çakışma
-çözme, seyrek checkout, yok sayma ve öznitelik düzenlemeleri ve kurtarma için
-anahtar yoktur: bunları yalnızca `git` yapar (Ayarlar onları nedeniyle birlikte
-gri listeler). Bu sözcükler bir anahtar değil bir numaralandırmadır; böylece
-ileride mevcut bir dosyanın anlamı değişmeden başka bir uygulama eklenebilir.
+Yukarıdaki her `git_backend.operations.*` anahtarı `inherit`, `libgit2`, `system-git` veya `wsl` (yalnızca Windows) kabul eder.
+
+Yalnızca bir git programının yaptığı aileler `inherit`, `system-git` veya `wsl` (yalnızca Windows) kabul eder; `libgit2` kabul edilir ama bunlar için asla yanıt vermez. `inherit`, ana arka uç bir git programıysa (`system-git` veya `wsl`) onu, değilse `system-git` kullanır.
+
+| Anahtar | Varsayılan | Neleri kapsar |
+|---|---|---|
+| `git_backend.operations.network` | `"inherit"` | Fetch, pull, push, clone, uzak depo denetimleri ve uzak ref'ler. |
+| `git_backend.operations.checkout` | `"inherit"` | Checkout, çıkış yapılmış bir izleme dalı, `reset --keep`. |
+| `git_backend.operations.merge` | `"inherit"` | Merge. |
+| `git_backend.operations.rebase` | `"inherit"` | Rebase. |
+| `git_backend.operations.cherry_pick_revert` | `"inherit"` | Cherry-pick ve revert. |
+| `git_backend.operations.stash` | `"inherit"` | Stash. |
+| `git_backend.operations.worktrees` | `"inherit"` | Worktree'ler. |
+| `git_backend.operations.submodules` | `"inherit"` | Alt modüller. |
+| `git_backend.operations.rewrite` | `"inherit"` | Geçmişi yeniden yazma, commit bölme, mailmap düzenlemeleri. |
+| `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
+| `git_backend.operations.patches` | `"inherit"` | Yama dosyaları, `git am`, hunk atmaları. |
+| `git_backend.operations.file_history` | `"inherit"` | Dosya geçmişi. |
+| `git_backend.operations.patch_ids` | `"inherit"` | Patch-id denkliği (`git cherry`). |
+| `git_backend.operations.remotes` | `"inherit"` | Uzak depo ekleme, yeniden adlandırma, kaldırma. |
+| `git_backend.operations.conflict_resolution` | `"inherit"` | Çakışma çözümü. |
+| `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |
+| `git_backend.operations.file_edits` | `"inherit"` | Ignore, öznitelik ve satır sonu düzenlemeleri, dosya silme. |
+| `git_backend.operations.recovery` | `"inherit"` | Yarıda kalan işlemler, indeks kilidi, kaybolan commit'ler. |
+
+`gitpoulpi config set` Windows dışında `wsl` değerini reddeder; onu belirten bir dosya (bir Windows makinesinden eşitlenmiş) yine de yüklenir ve orada bu işi sistem git'i yapar. `--backend` seçeneği yalnızca `git2` ve `system` değerlerini bilir.
 
 Bir depo bunları kendi `repo-state.toml` dosyasında geçersiz kılar
 (`[preferences.git_backend]`, aynı yapı). En güçlüden başlayarak: deponun işlem
 için seçimi, deponun `main` değeri, işlem için genel seçim, genel `main`.
+
+### WSL'deki git
+
+`wsl`, git'i Linux için Windows Alt Sistemi'nin bir Linux dağıtımı içinde çalıştırır. WSL, bir dağıtım ve içinde git 2.34 veya daha yenisi gerekir; aksi halde oraya gönderilen her işlem neyin eksik olduğunu söyleyen bir iletiyle başarısız olur ve Ayarlar bu seçeneği sunmaz. GitPoulpi, tüm git komutları için dağıtım başına tek bir `wsl.exe` başlatır (`wsl.exe` başlatmak çoğu git komutundan çok daha pahalıdır) ve ilk kullanımda dağıtımdaki `~/.cache/gitpoulpi/` içine kopyalanan küçük bir yardımcıyı çalıştırır. Hem WSL 1 hem WSL 2 dağıtımları çalışır: GitPoulpi yalnızca `wsl.exe` ile konuşur. Bir Windows sürücüsündeki depo için git açısından genellikle WSL 1 daha hızlıdır (sürücüyü doğrudan okur, WSL 2 ise bir dosya paylaşım katmanından geçer); dağıtımın kendi dosya sistemindeki bir depo için WSL 2 daha hızlıdır.
+
+| Konu | Ne olur |
+|---|---|
+| Yollar | Windows yolları WSL yollarına ve geri dönüşür: `C:\x` `/mnt/c/x` olur, `\\wsl.localhost\<distro>\x` (veya `\\wsl$\...`) o dağıtımda `/x` olur. Başka bir dağıtımdaki veya bir ağ paylaşımındaki depoya ulaşılamaz. |
+| Satır sonları | Windows için Git genellikle `core.autocrlf` değerini kendi yapılandırmasında ayarlar; WSL'deki git bunu okumaz. Bir Windows sürücüsündeki çalışma ağacı için GitPoulpi, WSL'deki git'e Windows'un `core.autocrlf` ve `core.eol` değerlerini sistem yapılandırması olarak verir, böylece ikisi de aynı dosyaları görür; WSL'deki `~/.gitconfig` dosyanız ve deponun kendi yapılandırması yine de üstün gelir. |
+| Dosya kipleri | Bir Windows sürücüsünde dosyalar Linux'a çalıştırılabilir görünür; Windows için Git'in oluşturduğu depolarda `core.filemode = false` vardır ve WSL'deki git buna uyar. Bir Windows sürücüsünde WSL'deki git'in oluşturduğu depo, aynı yanıtı git'in kendisinden alır. |
+| Depo başına tek taraf | Windows için Git ile WSL'deki git indekse farklı dosya ayrıntıları kaydeder; biri indeksi tazeleyince diğeri her dosyayı yeniden okur. Bir depoyu tek tarafta tutun: bir deponun indeks işlemleri ikisi arasında bölündüğünde Ayarlar ve günlük uyarır. |
+| Uzak depolar ve yapılandırma | Deponun yapılandırmasına yazılan değerler yazımını korur, böylece Windows araçları onları kullanmaya devam edebilir: `C:\x\repo.git` olarak eklenen bir uzak depo öyle kalır ve WSL'deki git ona, GitPoulpi'nin her ağ komutu için verdiği bir URL yeniden yazımıyla ulaşır (Git LFS'nin `file:///C:/...` biçimi de). Windows yolları içeren diğer yapılandırma değerleri (bir kimlik bilgisi yardımcısı veya hook komutu, bir imza anahtarı, bir `lfs.url`) çevrilmez. |
+| İndeks tazeleme | İndeksin dosya ayrıntılarına denetlemeden güvenen komutlardan (`reset`, `read-tree`, `sparse-checkout`) önce GitPoulpi indeksi WSL'deki git için tazeler; böylece Windows için Git'in kaydettiği ayrıntılar bir dosyayı değiştirilmiş diye reddetmesine yol açmaz. |
+| Worktree'ler | WSL'deki git'in oluşturduğu bir worktree, `.git` dosyasına Linux yollarını kaydeder; Windows araçları bunları izleyemez (ve tersi). |
+| Reftable | Reftable biçimini kullanan bir depo, dağıtımda git 2.45 veya daha yenisini gerektirir. |
+| Kimlik bilgileri | WSL'deki git, kendi yapılandırmasındaki kimlik bilgisi yardımcısını kullanır. Windows için Git'in Kimlik Bilgisi Yöneticisi'ni paylaşmak için WSL'de `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"` ayarlayın. GitPoulpi'de ayarlanan bir deponun kendi girişi yine geçerlidir, program yolları çevrilir. |
+| SSH | Dağıtımın kendi `ssh`, anahtarları ve ajanı. Bir Windows sürücüsündeki anahtar dosyası orada genellikle ssh tarafından reddedilir (izinleri fazla açık görünür). |
+| Hook'lar, LFS, imzalama | Hook'lar Linux'ta çalışır (Linux araçlarıyla); Git LFS için dağıtıma kurulu `git-lfs` gerekir; imzalama dağıtımın `gpg` veya ssh programını kullanır. |
 
 ## `[[integrations]]` (barındırma ve issue takipçileri)
 

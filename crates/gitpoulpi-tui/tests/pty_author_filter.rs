@@ -413,8 +413,9 @@ fn esc_in_the_popup_clears_the_text_then_closes_and_esc_in_the_log_drops_the_fil
     term.send_keys("Escape").unwrap();
     term.wait_for("the text cleared, the popup still open", STEP, |s| {
         s.contains("Clear filter")
-            && s.find("Filter by author")
-                .is_some_and(|(_, r)| s.line(r + 1).contains("Filter") && !s.line(r + 1).contains("by author"))
+            && s.find("Filter by author").is_some_and(|(_, r)| {
+                s.line(r + 1).contains("Filter") && !s.line(r + 1).contains("by author")
+            })
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.send_keys("Escape").unwrap();

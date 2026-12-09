@@ -167,6 +167,7 @@ doet een pop van de stash, wat `general.auto_stash` ook zegt ([Auto-stash](log-a
 | Opdracht | Wat het doet |
 |---|---|
 | `autostash start-over [--dry-run] [--yes]` | Bij een openstaande auto-stash: de wijzigingen in de bestanden van de stash verwerpen (een kopie blijft bewaard onder `refs/gitpoulpi-backup/`), de bewerking die auto-stashte ongedaan maken, de stash terugzetten (pop) op de oorspronkelijke commit. Stopt met de stash intact als een stap mislukt. Afsluitcode 3 zonder `--yes`; een weigering is een fout (afsluitcode 1) met de reden. |
+| `autostash keep-as-stash [--yes]` | Bij een openstaande auto-stash: stopt met erop wachten en bewaart hem als gewone stash. De gedeeltelijke toepassing van de stash wordt uit zijn bestanden gehaald (een kopie blijft onder `refs/gitpoulpi-backup/autostash-keep-<time>`; conflicten daarin worden gewist); de stash-regel blijft in de lijst. Als geen van zijn bestanden wijzigingen heeft, wordt alleen de wachtstatus gewist, zonder te vragen. Niet ongedaan te maken (er gaat niets verloren). JSON: `{stash: {id, commit}, restored: [paths], backup: ref\|null}`. Afsluitcode 3 zonder `--yes` als bestanden zouden veranderen; een weigering is een fout (afsluitcode 1). |
 
 **Remotes**
 

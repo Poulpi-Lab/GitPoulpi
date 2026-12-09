@@ -174,7 +174,8 @@ status = "libgit2"            # 未设置或 "inherit"：主后端
 
 | 键 | 默认值 | 取值与作用 |
 |---|---|---|
-| `git_backend.main` | 未设置（libgit2） | `libgit2`（在进程内，大多数读取不启动进程；它无法做得与 git 完全一致的工作，仍会交给 `git` 程序）或 `system-git`（已安装的 `git`）。也接受旧的写法 `git2` 和 `system`。 |
+| `git_backend.main` | 未设置（libgit2） | `libgit2`（在进程内，大多数读取不启动进程；它无法做得与 git 完全一致的工作，仍会交给 `git` 程序）、`system-git`（已安装的 `git`）或 `wsl`（WSL 发行版中的 git，仅 Windows，见 [WSL 中的 git](#wsl-中的-git)）。旧的 `git2` 和 `system` 仍被接受。 |
+| `git_backend.wsl_distro` | `""` | `wsl` 运行 git 所在的 WSL 发行版，按 `wsl --list` 的名称；为空：WSL 的默认发行版。仓库自己的值优先。 |
 | `git_backend.operations.repository` | `"inherit"` | 打开和创建仓库（此时还没有仓库，所以仓库自己的选择不适用）。 |
 | `git_backend.operations.status` | `"inherit"` | 状态和 rebase 状态。在 LFS 仓库中以及 rebase 进行期间，libgit2 仍会使用 `git`。 |
 | `git_backend.operations.log` | `"inherit"` | Log、commit 消息和统计、reflog、mailmap 名字。带路径筛选的日志，libgit2 仍会使用 `git`。commit 总数由 `log.commit_count` 决定。 |
@@ -192,16 +193,54 @@ status = "libgit2"            # 未设置或 "inherit"：主后端
 | `git_backend.operations.config` | `"inherit"` | 仓库的 git 配置、它的 SSH 命令、远程 URL（还没有 URL 的远程使用 `git`）。 |
 | `git_backend.operations.snapshots` | `"inherit"` | 撤销历史的快照；无论选择什么，撤销历史本身都会先尝试 libgit2。 |
 
-每个 `git_backend.operations.*` 键接受 `inherit`、`libgit2` 或 `system-git`。
-网络操作、checkout、merge、rebase、cherry-pick 和 revert、stash、worktree、
-子模块、历史改写、Git LFS、补丁、文件历史、patch-id 等价、添加/重命名/移除远程、
-解决冲突、稀疏检出、忽略与属性的编辑以及恢复都没有键：它们只由 `git` 完成
-（设置中以灰色列出，并附原因）。这些取值是枚举而不是开关，所以以后可以加入另一种
-实现，而不会改变现有文件的含义。
+上面每个 `git_backend.operations.*` 键都接受 `inherit`、`libgit2`、`system-git` 或 `wsl`（仅 Windows）。
+
+只有 git 程序才能执行的类别接受 `inherit`、`system-git` 或 `wsl`（仅 Windows）；`libgit2` 也被接受，但从不负责这些操作。`inherit` 在主后端是 git 程序（`system-git` 或 `wsl`）时使用主后端，否则使用 `system-git`。
+
+| 键 | 默认值 | 涵盖内容 |
+|---|---|---|
+| `git_backend.operations.network` | `"inherit"` | fetch、pull、push、clone、远程检查和远程 ref。 |
+| `git_backend.operations.checkout` | `"inherit"` | checkout、已检出的跟踪分支、`reset --keep`。 |
+| `git_backend.operations.merge` | `"inherit"` | merge。 |
+| `git_backend.operations.rebase` | `"inherit"` | rebase。 |
+| `git_backend.operations.cherry_pick_revert` | `"inherit"` | cherry-pick 和 revert。 |
+| `git_backend.operations.stash` | `"inherit"` | stash。 |
+| `git_backend.operations.worktrees` | `"inherit"` | worktree。 |
+| `git_backend.operations.submodules` | `"inherit"` | 子模块。 |
+| `git_backend.operations.rewrite` | `"inherit"` | 历史改写、commit 拆分、mailmap 编辑。 |
+| `git_backend.operations.lfs` | `"inherit"` | Git LFS。 |
+| `git_backend.operations.patches` | `"inherit"` | 补丁文件、`git am`、hunk 丢弃。 |
+| `git_backend.operations.file_history` | `"inherit"` | 文件历史。 |
+| `git_backend.operations.patch_ids` | `"inherit"` | patch-id 等价（`git cherry`）。 |
+| `git_backend.operations.remotes` | `"inherit"` | 添加、重命名、移除远程。 |
+| `git_backend.operations.conflict_resolution` | `"inherit"` | 解决冲突。 |
+| `git_backend.operations.sparse_checkout` | `"inherit"` | 稀疏检出。 |
+| `git_backend.operations.file_edits` | `"inherit"` | 忽略、属性和行尾的编辑，删除文件。 |
+| `git_backend.operations.recovery` | `"inherit"` | 中断的操作、索引锁、丢失的 commit。 |
+
+`gitpoulpi config set` 在 Windows 以外会拒绝 `wsl`；指定了它的文件（从 Windows 机器同步而来）仍会加载，在那里由系统 git 完成这项工作。`--backend` 标志只认识 `git2` 和 `system`。
 
 仓库可以在自己的 `repo-state.toml` 中覆盖这些值（`[preferences.git_backend]`，结构
 相同）。从强到弱：仓库针对该操作的选择、仓库的 `main`、全局针对该操作的选择、
 全局的 `main`。
+
+### WSL 中的 git
+
+`wsl` 在适用于 Linux 的 Windows 子系统的 Linux 发行版中运行 git。它需要 WSL、一个发行版以及其中 git 2.34 或更高版本；否则发送到那里的每个操作都会失败，并给出说明缺少什么的消息，设置中也不提供这个选项。GitPoulpi 为每个发行版只启动一个 `wsl.exe`，用于它的所有 git 命令（启动 `wsl.exe` 的代价远高于大多数 git 命令），并运行首次使用时复制到发行版 `~/.cache/gitpoulpi/` 中的一个小助手。WSL 1 和 WSL 2 发行版都可以使用：GitPoulpi 只与 `wsl.exe` 通信。对于位于 Windows 驱动器上的仓库，WSL 1 通常对 git 更快（它直接读取驱动器，而 WSL 2 要经过文件共享层）；对于位于发行版自身文件系统内的仓库，则是 WSL 2 更快。
+
+| 主题 | 会发生什么 |
+|---|---|
+| 路径 | Windows 路径与 WSL 路径互相转换：`C:\x` 是 `/mnt/c/x`，`\\wsl.localhost\<distro>\x`（或 `\\wsl$\...`）是该发行版中的 `/x`。位于另一个发行版或网络共享上的仓库无法访问。 |
+| 行尾 | Git for Windows 通常在自己的配置中设置 `core.autocrlf`，WSL 中的 git 不会读取它。对于位于 Windows 驱动器上的工作树，GitPoulpi 把 Windows 的 `core.autocrlf` 和 `core.eol` 作为系统配置交给 WSL 中的 git，使两者看到相同的文件；你的 WSL `~/.gitconfig` 和仓库自己的配置仍然优先。 |
+| 文件模式 | 在 Windows 驱动器上，文件对 Linux 显示为可执行；Git for Windows 创建的仓库带有 `core.filemode = false`，WSL 中的 git 会遵循。在 Windows 驱动器上由 WSL 中的 git 创建的仓库，会从 git 本身得到相同的答案。 |
+| 每个仓库只用一侧 | Git for Windows 和 WSL 中的 git 在索引中记录的文件细节不同，所以一方刷新索引后，另一方会重新读取每个文件。请让一个仓库只留在一侧：当某个仓库的索引操作分散在两者之间时，设置和日志会发出警告。 |
+| 远程与配置 | 写入仓库配置的值保持原来的写法，因此 Windows 工具仍可使用：以 `C:\x\repo.git` 添加的远程保持原样，WSL 中的 git 通过 GitPoulpi 为每个网络命令交给它的 URL 重写来访问它（Git LFS 的 `file:///C:/...` 形式也一样）。其他包含 Windows 路径的配置值（凭据助手或钩子命令、签名密钥、`lfs.url`）不会被转换。 |
+| 索引刷新 | 在那些不经检查就信任索引中文件细节的命令（`reset`、`read-tree`、`sparse-checkout`）之前，GitPoulpi 会为 WSL 中的 git 刷新索引，这样 Git for Windows 记录的细节就不会让它把某个文件当作已修改而拒绝。 |
+| worktree | 由 WSL 中的 git 创建的 worktree 会在其 `.git` 文件中记录 Linux 路径，Windows 工具无法跟随（反之亦然）。 |
+| Reftable | 使用 reftable 格式的仓库需要发行版中有 git 2.45 或更高版本。 |
+| 凭据 | WSL 中的 git 使用它自己配置中的凭据助手。要共用 Git for Windows 的 Credential Manager，请在 WSL 中设置 `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`。在 GitPoulpi 中为仓库设置的专属登录仍然适用，其程序路径会被转换。 |
+| SSH | 使用发行版自己的 `ssh`、密钥和代理。位于 Windows 驱动器上的密钥文件通常会被那里的 ssh 拒绝（其权限看起来过于开放）。 |
+| 钩子、LFS、签名 | 钩子在 Linux 中运行（使用 Linux 工具）；Git LFS 需要在发行版中安装 `git-lfs`；签名使用发行版的 `gpg` 或 ssh。 |
 
 ## `[[integrations]]`（托管平台与议题跟踪器）
 

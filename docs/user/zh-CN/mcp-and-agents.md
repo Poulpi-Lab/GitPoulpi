@@ -153,6 +153,7 @@ allow_history_purge = false    # true: the agent sees rewrite_purge (deletes old
 | `alias_status` | `gitpoulpi alias status` | read |
 | `amend` | `gitpoulpi amend` | destructive |
 | `apply_commit` | `gitpoulpi apply-commit` | write |
+| `autostash_keep_as_stash` | `gitpoulpi autostash keep-as-stash` | destructive |
 | `autostash_start_over` | `gitpoulpi autostash start-over` | destructive |
 | `blame` | `gitpoulpi blame` | read |
 | `branch_create` | `gitpoulpi branch create` | write |
@@ -447,6 +448,9 @@ Not exposed as tools:
 | `gitpoulpi desktop shortcut status` | launcher shortcuts are the user's desktop, not a repository; they need the TUI's icon renderer |
 | `gitpoulpi desktop shortcut install` | writes files into the user's launcher, Start menu and Desktop |
 | `gitpoulpi desktop shortcut remove` | deletes files from the user's launcher, Start menu and Desktop |
+| `gitpoulpi desktop folder-menu status` | 文件管理器菜单属于用户的桌面，而不是仓库 |
+| `gitpoulpi desktop folder-menu install` | 向用户的文件管理器菜单和注册表写入条目 |
+| `gitpoulpi desktop folder-menu remove` | 从用户的文件管理器菜单和注册表中删除条目 |
 | `gitpoulpi desktop folder-menu status` | the file manager menu is the user's desktop, not a repository |
 | `gitpoulpi desktop folder-menu install` | writes entries into the user's file manager menus and registry |
 | `gitpoulpi desktop folder-menu remove` | deletes entries from the user's file manager menus and registry |

@@ -177,7 +177,8 @@ status = "libgit2"            # 없음 또는 "inherit": 기본 백엔드
 
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
-| `git_backend.main` | 설정 안 됨(libgit2) | `libgit2`(프로세스 안에서 동작하며 대부분의 읽기에서 프로세스를 시작하지 않음. git과 똑같이 할 수 없는 일은 여전히 `git` 프로그램에 넘김) 또는 `system-git`(설치된 `git`). 예전 단어 `git2`와 `system`도 받아들입니다. |
+| `git_backend.main` | 설정 안 됨(libgit2) | `libgit2`(프로세스 안에서 동작하며 대부분의 읽기에서 프로세스를 시작하지 않습니다. git과 똑같이 할 수 없는 일은 여전히 `git` 프로그램에 넘깁니다), `system-git`(설치된 `git`) 또는 `wsl`(WSL 배포판 안의 git, Windows 전용, [WSL의 git](#wsl의-git) 참조). 예전 단어 `git2`와 `system`도 받아들입니다. |
+| `git_backend.wsl_distro` | `""` | `wsl`이 git을 실행하는 WSL 배포판(`wsl --list`가 보여 주는 이름). 비어 있으면: WSL의 기본 배포판. 저장소 자체의 값이 우선합니다. |
 | `git_backend.operations.repository` | `"inherit"` | 저장소 열기 및 만들기(아직 저장소가 없으므로 저장소 자체의 선택은 적용되지 않음). |
 | `git_backend.operations.status` | `"inherit"` | 상태와 rebase 상태. LFS 저장소에서, 그리고 rebase가 진행 중일 때는 libgit2도 `git`을 씁니다. |
 | `git_backend.operations.log` | `"inherit"` | Log, commit 메시지와 통계, reflog, mailmap 이름. 경로로 거른 로그에는 libgit2도 `git`을 씁니다. 전체 commit 수는 `log.commit_count`입니다. |
@@ -195,17 +196,54 @@ status = "libgit2"            # 없음 또는 "inherit": 기본 백엔드
 | `git_backend.operations.config` | `"inherit"` | 저장소의 git 구성, SSH 명령, 리모트 URL(아직 URL이 없는 리모트는 `git`을 씀). |
 | `git_backend.operations.snapshots` | `"inherit"` | 실행 취소 기록의 스냅숏. 실행 취소 기록 자체는 무엇을 고르든 libgit2를 먼저 시도합니다. |
 
-각 `git_backend.operations.*` 키는 `inherit`, `libgit2`, `system-git` 중 하나를 받습니다.
-네트워크 작업, checkout, merge, rebase, cherry-pick과 revert, stash,
-worktree, 서브모듈, 기록 다시 쓰기, Git LFS, 패치, 파일 기록, patch-id 동등성,
-리모트 추가·이름 변경·제거, 충돌 해결, 스파스 체크아웃, 무시 파일과 속성 편집,
-복구에는 키가 없습니다. 이들은 `git`만 합니다(설정은 이유와 함께 회색으로
-나열합니다). 이 단어들은 스위치가 아니라 열거형이므로, 나중에 기존 파일의 의미를
-바꾸지 않고 다른 구현을 추가할 수 있습니다.
+위의 각 `git_backend.operations.*` 키는 `inherit`, `libgit2`, `system-git` 또는 `wsl`(Windows 전용)을 받습니다.
+
+git 프로그램만 하는 계열은 `inherit`, `system-git` 또는 `wsl`(Windows 전용)을 받습니다. `libgit2`도 받아들이지만 이 계열을 맡지는 않습니다. `inherit`는 기본 백엔드가 git 프로그램(`system-git` 또는 `wsl`)이면 그것을, 아니면 `system-git`을 사용합니다.
+
+| 키 | 기본값 | 대상 |
+|---|---|---|
+| `git_backend.operations.network` | `"inherit"` | fetch, pull, push, clone, 리모트 점검, 리모트 ref. |
+| `git_backend.operations.checkout` | `"inherit"` | checkout, 체크아웃된 추적 브랜치, `reset --keep`. |
+| `git_backend.operations.merge` | `"inherit"` | merge. |
+| `git_backend.operations.rebase` | `"inherit"` | rebase. |
+| `git_backend.operations.cherry_pick_revert` | `"inherit"` | cherry-pick과 revert. |
+| `git_backend.operations.stash` | `"inherit"` | stash. |
+| `git_backend.operations.worktrees` | `"inherit"` | worktree. |
+| `git_backend.operations.submodules` | `"inherit"` | 서브모듈. |
+| `git_backend.operations.rewrite` | `"inherit"` | 기록 다시 쓰기, commit 분할, mailmap 편집. |
+| `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
+| `git_backend.operations.patches` | `"inherit"` | 패치 파일, `git am`, hunk 폐기. |
+| `git_backend.operations.file_history` | `"inherit"` | 파일 기록. |
+| `git_backend.operations.patch_ids` | `"inherit"` | patch-id 동등성(`git cherry`). |
+| `git_backend.operations.remotes` | `"inherit"` | 리모트 추가, 이름 변경, 제거. |
+| `git_backend.operations.conflict_resolution` | `"inherit"` | 충돌 해결. |
+| `git_backend.operations.sparse_checkout` | `"inherit"` | 스파스 체크아웃. |
+| `git_backend.operations.file_edits` | `"inherit"` | ignore, 속성, 줄 끝 편집, 파일 삭제. |
+| `git_backend.operations.recovery` | `"inherit"` | 중단된 작업, 인덱스 잠금, 잃어버린 commit. |
+
+`gitpoulpi config set`은 Windows가 아닌 곳에서 `wsl`을 거부합니다. 그것을 지정한 파일(Windows 컴퓨터에서 동기화된 것)은 그래도 로드되며, 그 환경에서는 시스템 git이 그 작업을 합니다. `--backend` 플래그는 `git2`와 `system`만 압니다.
 
 저장소는 자신의 `repo-state.toml`(`[preferences.git_backend]`, 같은 형태)에서 이를
 재정의합니다. 강한 것부터: 작업에 대한 저장소의 선택, 저장소의 `main`, 작업에
 대한 전역 선택, 전역 `main`.
+
+### WSL의 git
+
+`wsl`은 Linux용 Windows 하위 시스템의 Linux 배포판 안에서 git을 실행합니다. WSL, 배포판, 그 안의 git 2.34 이상이 필요합니다. 그렇지 않으면 그곳으로 보낸 각 작업이 무엇이 없는지 알려 주는 메시지와 함께 실패하고, 설정에서도 이 선택지는 나타나지 않습니다. GitPoulpi는 모든 git 명령을 위해 배포판마다 `wsl.exe` 하나를 시작하며(`wsl.exe`를 시작하는 비용은 대부분의 git 명령보다 훨씬 큽니다), 처음 사용할 때 배포판의 `~/.cache/gitpoulpi/`에 복사한 작은 도우미를 실행합니다. WSL 1과 WSL 2 배포판 모두 동작합니다. GitPoulpi는 `wsl.exe`와만 통신합니다. Windows 드라이브에 있는 저장소에는 보통 WSL 1이 git에 더 빠르고(드라이브를 직접 읽습니다. WSL 2는 파일 공유 계층을 거칩니다), 배포판 자체 파일 시스템 안의 저장소에는 WSL 2가 더 빠릅니다.
+
+| 항목 | 동작 |
+|---|---|
+| 경로 | Windows 경로는 WSL 경로로, 또 그 반대로 바뀝니다. `C:\x`는 `/mnt/c/x`, `\\wsl.localhost\<distro>\x`(또는 `\\wsl$\...`)는 그 배포판의 `/x`입니다. 다른 배포판 안이나 네트워크 공유에 있는 저장소에는 접근할 수 없습니다. |
+| 줄 끝 | Git for Windows는 보통 자체 설정에 `core.autocrlf`를 두는데, WSL의 git은 이를 읽지 않습니다. Windows 드라이브의 작업 트리에서는 GitPoulpi가 Windows의 `core.autocrlf`와 `core.eol`을 WSL의 git에 시스템 설정으로 넘겨 둘이 같은 파일을 보게 합니다. WSL의 `~/.gitconfig`와 저장소 자체 설정은 여전히 우선합니다. |
+| 파일 모드 | Windows 드라이브에서는 파일이 Linux에 실행 가능으로 보입니다. Git for Windows가 만든 저장소는 `core.filemode = false`이며 WSL의 git도 이를 따릅니다. Windows 드라이브에서 WSL의 git이 만든 저장소는 git 자신에게서 같은 답을 얻습니다. |
+| 저장소마다 한쪽 | Git for Windows와 WSL의 git은 인덱스에 서로 다른 파일 세부 정보를 기록하므로, 한쪽이 갱신하면 다른 쪽은 모든 파일을 다시 읽습니다. 저장소는 한쪽에서만 쓰세요. 저장소의 인덱스 작업이 둘로 나뉘면 설정과 로그가 경고합니다. |
+| 리모트와 설정 | 저장소 설정에 쓰이는 값은 표기가 그대로 유지되므로 Windows 도구도 계속 쓸 수 있습니다. `C:\x\repo.git`로 추가한 리모트는 그대로 남고, WSL의 git은 GitPoulpi가 네트워크 명령마다 넘겨 주는 URL 재작성으로 그곳에 닿습니다(Git LFS의 `file:///C:/...` 형식도 마찬가지). Windows 경로가 들어 있는 다른 설정 값(자격 증명 도우미나 훅 명령, 서명 키, `lfs.url`)은 변환되지 않습니다. |
+| 인덱스 갱신 | 인덱스의 파일 세부 정보를 확인 없이 믿는 명령(`reset`, `read-tree`, `sparse-checkout`) 앞에서 GitPoulpi는 WSL의 git을 위해 인덱스를 갱신합니다. Git for Windows가 기록한 세부 정보 때문에 파일이 수정되었다며 거부되는 일을 막습니다. |
+| worktree | WSL의 git이 만든 worktree는 `.git` 파일에 Linux 경로를 기록하므로 Windows 도구가 따라갈 수 없습니다(반대도 마찬가지). |
+| Reftable | reftable 형식을 쓰는 저장소는 배포판에 git 2.45 이상이 필요합니다. |
+| 자격 증명 | WSL의 git은 자체 설정의 자격 증명 도우미를 사용합니다. Git for Windows의 Credential Manager를 공유하려면 WSL에서 `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`를 설정하세요. GitPoulpi에서 설정한 저장소 자체의 로그인은 계속 적용되며 프로그램 경로는 변환됩니다. |
+| SSH | 배포판 자체의 `ssh`, 키, 에이전트를 사용합니다. Windows 드라이브에 있는 키 파일은 그곳에서 보통 ssh가 거부합니다(권한이 너무 열려 보이기 때문). |
+| 훅, LFS, 서명 | 훅은 Linux에서(Linux 도구로) 실행됩니다. Git LFS에는 배포판에 설치된 `git-lfs`가 필요합니다. 서명에는 배포판의 `gpg` 또는 ssh를 사용합니다. |
 
 ## `[[integrations]]` (호스팅과 이슈 트래커)
 

@@ -1669,7 +1669,8 @@ dall'host*) e le loro finestre, la card di attesa e la card «è comparso un bra
 | `Enter` / `l` su una riga di file | Apre il diff del file al centro |
 | `Esc` / `h` | Torna ai commit |
 | `Destra` | (commit con più di un ref) Apre l'elenco dei suoi altri ref: `Su` / `Giù` si spostano, `Enter` fa il checkout, `m` segna il ref selezionato come origine del rilascio, `Shift+M` vi rilascia il ref segnato, `Esc` chiude |
-| `f` | Apre la barra di ricerca (vedi [Ricerca](#ricerca)) |
+| `f` | Apre la barra di ricerca (vedi [Ricerca](#ricerca)); non è mai stato `/`, quindi la ricerca del Log non cambia |
+| `/` | Porta il focus sul campo del filtro dei Refs (lo stesso tasto funziona quando il pannello Refs ha il focus); viene digitato come carattere quando un campo di testo ha il focus |
 | `c` | (con modifiche non committate) Seleziona la riga WIP e mette il cursore nel suo campo del messaggio |
 | `Enter` sulla riga WIP | Mette il cursore nel campo del messaggio della riga WIP |
 | `.`, `Menu`, `Shift+F10` | Il menu del commit. `Su` / `Giù` si spostano, `Destra` / `l` / `Enter` aprono un sottomenu, `Sinistra` / `h` / `Esc` tornano indietro |

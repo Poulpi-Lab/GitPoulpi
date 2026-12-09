@@ -609,12 +609,14 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         gitpoulpi_i18n::msg::rewrite_ai::PALETTE_WRITE_SCRIPT,
         "",
         PaletteCommand::Rewrite(crate::palette::vocab::rewrite_view::RewriteEntry::ScriptAi),
-    ),
+    )
+    .requires(crate::features::Feature::Ai),
     entry(
         gitpoulpi_i18n::msg::rewrite_rules_ai::PALETTE_CREATE,
         "",
         PaletteCommand::Rewrite(crate::palette::vocab::rewrite_view::RewriteEntry::RulesAi),
-    ),
+    )
+    .requires(crate::features::Feature::Ai),
     entry(
         msg::palette::REWRITE_FROM_SELECTED_COMMIT,
         "",
@@ -1448,7 +1450,8 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         msg::palette::BANNER_AI_RESOLVE_PENDING_AUTO_STASH,
         "",
         PaletteCommand::AutoStashAiResolve,
-    ),
+    )
+    .requires(crate::features::Feature::Ai),
     entry(
         msg::palette::BANNER_SHOW_PENDING_AUTO_STASH,
         "",
@@ -2211,7 +2214,8 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         msg::palette::TAB_OPEN_AI_AGENT_HERE,
         "",
         PaletteCommand::TabOpenAgentHere,
-    ),
+    )
+    .requires(crate::features::Feature::Ai),
     entry(
         msg::palette::TAB_OPEN_IN_DEFAULT,
         "",

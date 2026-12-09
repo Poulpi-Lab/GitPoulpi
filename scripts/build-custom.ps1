@@ -30,6 +30,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
+. (Join-Path $PSScriptRoot 'wsl-helper-target.ps1')
 
 function Invoke-Xtask([string[]]$XtaskArgs) {
     & cargo run -q -p xtask -- build-custom @XtaskArgs

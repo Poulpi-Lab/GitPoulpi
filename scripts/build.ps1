@@ -30,6 +30,7 @@ foreach ($bin in $bins) {
     }
 }
 
+. (Join-Path $PSScriptRoot 'wsl-helper-target.ps1')
 cargo build --release --locked -p gitpoulpi-cli -p gitpoulpi-updater -p gitpoulpi-shim @args
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

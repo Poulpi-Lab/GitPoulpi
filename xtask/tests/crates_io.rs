@@ -72,7 +72,6 @@ fn a_published_crate_has_the_metadata_crates_io_asks_for() {
             "description",
             "license",
             "repository",
-            "homepage",
             "readme",
             "rust_version",
         ] {

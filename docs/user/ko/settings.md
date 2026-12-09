@@ -139,7 +139,7 @@
 | **ref 변경을 바로 표시** | 기본값은 꺼짐([`general.optimistic_display`](config-toml.md#general), 즉시 적용). 켜면 브랜치 삭제, 이름 변경, 생성, fast-forward와 태그 생성, 이동, 삭제가 작업이 끝나기 전에 결과를 보여 줍니다. 필이 바로 사라지거나 옮겨지거나 나타나며, 실제 결과가 도착할 때까지 대기 중으로 기울임꼴로 그려집니다. 작업이 실패하면 Log와 Refs 창은 실제 상태로 돌아가고, 상태 표시줄이 미리 보여 준 변경을 되돌렸다고 알려 줍니다. ref가 대기 중인 동안에는 그 ref에 대한 다른 작업(checkout, merge, 그 태그의 push 등)을 보내지 않습니다. 상태 표시줄이 어떤 작업을 기다리는지 알려 줍니다. |
 | **로그 수준**, **로그 파일 보관 기간**, **로그 파일 최대 크기** | 활동 로그의 바탕이 되는 애플리케이션 로그: 기록하는 가장 상세한 수준([`log.level`](config-toml.md#log애플리케이션-로그)), 파일을 보관하는 기간(숫자와 단위(일, 주, 개월, 년)를 한 줄에 표시: 숫자를 클릭해 입력하고, 위/아래로 한 단계씩 바꾸고, Tab으로 단위로 가서 Enter로 목록을 엽니다. 최대 10년, 기본값 1주, [`log.retention_days`](config-toml.md#log애플리케이션-로그)와 [`log.retention_unit`](config-toml.md#log애플리케이션-로그)), 하루치 파일을 회전하는 크기(숫자와 MiB 또는 GiB, 1 MiB에서 1 GiB, [`log.max_file_mb`](config-toml.md#log애플리케이션-로그)와 [`log.max_file_unit`](config-toml.md#log애플리케이션-로그)). |
 | **작업 소요 시간 표시**, **확장 로깅** | 활동 로그의 "Git 작업" 탭: 각 작업의 소요 시간([`log.timings`](config-toml.md#log애플리케이션-로그), 기본값 켜짐)과 백그라운드 작업인 새로 고침과 자동 fetch([`log.extended`](config-toml.md#log애플리케이션-로그), 기본값 꺼짐). [무언가 실패했을 때](troubleshooting.md#활동-로그)를 참고하세요. |
-| **활동 로그에 git 소요 시간 표시** | 창이 하는 모든 git 호출을, 그것을 실행한 백엔드(libgit2 또는 시스템 git), 인수가 붙은 각 git 프로세스, 그 호출이 속한 작업, 걸린 시간과 함께 보여 주고, 작업의 응답부터 다시 그리기까지의 시간도 보여 줍니다([`log.git_timings`](config-toml.md#log애플리케이션-로그), 기본값 꺼짐, 즉시 적용). 한 컴퓨터에서 백엔드나 설정을 비교할 때 쓰세요. [무언가 실패했을 때](troubleshooting.md#활동-로그)를 참고하세요. |
+| **활동 로그에 git 소요 시간 표시** | 창이 하는 모든 git 호출을, 그것을 실행한 백엔드(libgit2, 시스템 git 또는 WSL의 git), 인수가 붙은 각 git 프로세스, 그 호출이 속한 작업, 걸린 시간과 함께 보여 주고, 작업의 응답부터 다시 그리기까지의 시간도 보여 줍니다([`log.git_timings`](config-toml.md#log애플리케이션-로그), 기본값 꺼짐, 즉시 적용). 한 컴퓨터에서 백엔드나 설정을 비교할 때 쓰세요. [무언가 실패했을 때](troubleshooting.md#활동-로그)를 참고하세요. |
 | **실행 취소 사용**, **실행 취소 기록 깊이**, **GitPoulpi 밖에서 한 변경 기록** | **실행 취소 기록** 그룹. 실행 취소를 켜거나 끄고, 보관할 작업 수를 설정합니다(기본값 100, `0`은 무제한). 실행 취소를 끄면 확인 후 실행 취소 기록이 지워집니다. 마지막 항목은 셸이나 에이전트가 브랜치, tag, stash, HEAD에 한 작업도 기록합니다. [실행 취소와 다시 실행](undo-redo.md)을 참고하세요. |
 
 팔레트 명령 **앱: 언어 변경...**(`Ctrl+N l`)은 같은 언어 목록을 엽니다. 거기서는 강조 표시한 언어가 실시간으로 미리 보기되며, `Enter`로 유지하고 `Esc`로 이전 언어를 복원합니다.
@@ -497,10 +497,11 @@ git 작업을 어떤 구현이 하는지 정합니다(`gitpoulpi ui show setting
 
 | 옵션 | 동작 |
 |---|---|
-| **기본 백엔드** | **libgit2**(기본값)는 GitPoulpi 안에서 동작하며 대부분의 읽기에서 프로세스를 시작하지 않습니다. git과 똑같이 할 수 없는 일은 여전히 시스템 git에 넘깁니다. **시스템 git**은 컴퓨터에 설치된 `git` 프로그램을 실행합니다. **기본값으로 재설정**은 libgit2로 되돌립니다(예전 [`general.default_backend`](config-toml.md#general)도 지웁니다). |
+| **기본 백엔드** | **libgit2**(기본값)는 GitPoulpi 안에서 동작하며 대부분의 읽기에서 프로세스를 시작하지 않습니다. git과 똑같이 할 수 없는 일은 여전히 시스템 git에 넘깁니다. **시스템 git**은 컴퓨터에 설치된 `git` 프로그램을 실행합니다. **WSL의 git**(Windows 전용)은 WSL Linux 배포판(WSL 1 또는 WSL 2) 안에서 git을 실행하며, 모든 명령을 `wsl.exe` 하나로 처리합니다. WSL, 배포판, 그 안의 git 2.34 이상이 갖춰져 있을 때만 선택할 수 있습니다. **기본값으로 재설정**은 libgit2로 되돌립니다(예전 [`general.default_backend`](config-toml.md#general)도 지웁니다). |
+| **WSL 배포판** | Windows 전용. WSL의 git이 실행되는 배포판(`wsl --list`가 보여 주는 이름). 비어 있으면: WSL의 기본 배포판([`git_backend.wsl_distro`](config-toml.md#git_backend-git-작업을-어떤-구현이-하는가)). 그 아래에 마지막 점검에서 확인된 내용(배포판과 git 버전, 또는 WSL의 git이 실행될 수 없는 이유: WSL이 설치되지 않았거나 다시 시작을 기다림, 배포판 없음, git이 없거나 너무 오래됨)이 표시됩니다. 인덱스를 읽는 작업이 WSL의 git과 Windows 백엔드로 나뉘어 있으면 경고가 나타납니다. 서로 상대가 갱신한 모든 파일을 다시 읽기 때문입니다. 경로, 줄 끝, 자격 증명, SSH, 훅, LFS는 [WSL의 git](config-toml.md#wsl의-git)를 참조하세요. |
 | **전체 commit 수** | 읽기 전용: 상태 표시줄이 commit을 세는 방법이며, [로그 및 그래프](#로그-및-그래프)(**전체 commits 수를 세는 방법**)에서 고릅니다. |
-| **두 백엔드 모두 할 수 있는 작업** | 계열마다 한 행: 저장소 열기 및 만들기, 상태, 로그 및 그래프, diff, blame, 파일 내용과 트리, 브랜치·태그·리모트 목록, 충돌 목록과 예측, 스테이징과 스테이징 해제, commit, 브랜치, 태그, reset, reword와 amend, 저장소 설정과 리모트 URL, 실행 취소 스냅숏. 각 행은 **기본 백엔드 상속**(기본값), **libgit2**, **시스템 git** 중 하나이며, **기본 백엔드 상속**을 고르면 그 행이 재설정됩니다. 행 아래의 메모는 libgit2가 잘못 처리할 수 있어 그래도 시스템 git에 일을 넘기는 경우를 알려 줍니다(LFS 저장소, commit 훅, merge 마무리, 파일 필터, hunk 스테이징, mixed와 hard reset 등). 이는 무엇을 고르든 그대로입니다. **모든 작업 재설정**은 모든 행을 기본 백엔드 상속으로 되돌립니다. |
-| **시스템 git만 할 수 있는 작업** | 회색으로 **시스템 git 전용**이라고 표시되며, 각각 이유가 붙습니다: 네트워크(fetch, pull, push, clone), checkout, merge, rebase, cherry-pick과 revert, stash, worktree, 서브모듈, 기록 다시 쓰기와 commit 분할, Git LFS, 패치와 부분 폐기, 파일 기록, patch-id 동등성, 리모트 추가·이름 변경·제거, 충돌 해결, 스파스 체크아웃, 무시·속성·줄 끝, 중단된 작업과 복구. |
+| **두 백엔드 모두 할 수 있는 작업** | 계열마다 한 행: 저장소 열기 및 만들기, 상태, 로그 및 그래프, diff, blame, 파일 내용과 트리, 브랜치·태그·리모트 목록, 충돌 목록과 예측, 스테이징과 스테이징 해제, commit, 브랜치, 태그, reset, reword와 amend, 저장소 설정과 리모트 URL, 실행 취소 스냅숏. 각 행은 **기본 백엔드 상속**(기본값), **libgit2**, **시스템 git** 중 하나이며, **기본 백엔드 상속**을 고르면 그 행이 재설정됩니다. 행 아래의 메모는 libgit2가 잘못 처리할 수 있어 그래도 시스템 git에 일을 넘기는 경우를 알려 줍니다(LFS 저장소, commit 훅, merge 마무리, 파일 필터, hunk 스테이징, mixed와 hard reset 등). 이는 무엇을 고르든 그대로입니다. Windows에서는 모든 계열에 **WSL의 git**도 선택지로 나타납니다. **모든 작업 재설정**은 모든 행을 기본 백엔드 상속으로 되돌립니다. |
+| **git 프로그램만 할 수 있는 작업** | 계열마다 한 행이며, 각각 **기본 백엔드 상속**(기본값), **시스템 git**, **WSL의 git**(Windows 전용) 중에서 고르는 드롭다운입니다. libgit2는 이 작업들을 맡지 않습니다. **기본 백엔드 상속**은 기본 백엔드가 git 프로그램(시스템 git 또는 WSL의 git)이면 그것을, 아니면 시스템 git을 사용합니다. 계열: 네트워크(fetch, pull, push, clone), checkout, merge, rebase, cherry-pick과 revert, stash, worktree, 서브모듈, 기록 다시 쓰기와 commit 분할, Git LFS, 패치와 부분 폐기, 파일 기록, patch-id 동등성, 리모트 추가·이름 변경·제거, 충돌 해결, 스파스 체크아웃, 무시·속성·줄 끝, 중단된 작업과 복구. |
 
 저장소는 자신의 [Git 및 인코딩](#저장소별-git-및-인코딩) 페이지에서 자체 기본 백엔드를 고를 수
 있습니다. `gitpoulpi config set git_backend.main system-git`과
@@ -523,7 +524,7 @@ git 작업을 어떤 구현이 하는지 정합니다(`gitpoulpi ui show setting
 
 | 옵션 | 동작 |
 |---|---|
-| **Git 백엔드** | 이 저장소 자체의 기본 Git 백엔드: **(상속됨)**([Git 백엔드](#git-백엔드)의 기본 백엔드), **libgit2** 또는 **시스템 git**. Git 백엔드 페이지에서 고른 작업보다도 우선합니다. 시스템 git만 할 수 있는 일과 libgit2가 잘못 처리할 일은 여전히 시스템 git을 씁니다. 다음 작업부터 적용됩니다(`repo-state.toml`의 `[preferences.git_backend]`). |
+| **Git 백엔드** | 이 저장소 자체의 기본 Git 백엔드: **(상속됨)**([Git 백엔드](#git-백엔드)의 기본 백엔드), **libgit2**, **시스템 git** 또는 **WSL의 git**(Windows 전용). Git 백엔드 페이지에서 고른 작업보다도 우선합니다. git 프로그램만 할 수 있는 작업은 항상 시스템 git 또는 WSL의 git을 사용하며 libgit2는 쓰지 않습니다. libgit2가 잘못 처리할 일은 여전히 시스템 git을 씁니다. 다음 작업부터 적용됩니다(`repo-state.toml`의 `[preferences.git_backend]`). |
 | **Pull 버튼** | Pull 버튼의 동작: merge(가능하면 fast-forward), fast-forward만, 또는 rebase. 전역. `▾` 항목은 이를 바꾸지 않습니다. |
 | **Push 버튼** | **바로**는 즉시 push하고, **묻기**는 먼저 리모트 메뉴를 표시합니다. 전역. |
 | **push 전에 모든 리모트 확인** | 기본값은 켜짐([`git.push_group_preflight`](config-toml.md#git-credentials-ssh)). 추가 push 대상이 있는 브랜치를 push하기 전에 모든 리모트를 먼저 살펴봅니다(빠른 조회이며, 해당 리모트와 다를 때만 내려받습니다). 그래서 세 번째 리모트의 문제가 첫 push가 시작되기 전에 드러납니다. 끄면 리모트마다 차례로 push하고 결과를 알려 줍니다. 전역. |

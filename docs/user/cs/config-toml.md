@@ -178,7 +178,8 @@ status = "libgit2"            # chybí nebo "inherit": hlavní backend
 
 | Klíč | Výchozí | Hodnoty a účinek |
 |---|---|---|
-| `git_backend.main` | nenastaveno (libgit2) | `libgit2` (v procesu, u většiny čtení bez procesu; co neumí udělat přesně jako git, dál předává programu `git`) nebo `system-git` (nainstalovaný `git`). Přijímají se i starší slova `git2` a `system`. |
+| `git_backend.main` | nenastaveno (libgit2) | `libgit2` (v procesu, u většiny čtení bez procesu; co neumí udělat přesně jako git, dál předává programu `git`), `system-git` (nainstalovaný `git`) nebo `wsl` (git v distribuci WSL, jen Windows, viz [Git ve WSL](#git-ve-wsl)). Starší slova `git2` a `system` se přijímají. |
+| `git_backend.wsl_distro` | `""` | Distribuce WSL, ve které `wsl` spouští git, tak, jak ji pojmenovává `wsl --list`; prázdné: výchozí distribuce WSL. Vlastní hodnota repozitáře má přednost. |
 | `git_backend.operations.repository` | `"inherit"` | Otevírání a vytváření repozitářů (repozitář ještě neexistuje, takže jeho vlastní volba neplatí). |
 | `git_backend.operations.status` | `"inherit"` | Stav a stav rebase. libgit2 dál používá `git` v repozitáři s LFS a během rebase. |
 | `git_backend.operations.log` | `"inherit"` | Log, zprávy a statistiky commitů, reflog, jména z mailmap. libgit2 dál používá `git` pro log omezený cestou. Celkový počet commitů určuje `log.commit_count`. |
@@ -196,18 +197,54 @@ status = "libgit2"            # chybí nebo "inherit": hlavní backend
 | `git_backend.operations.config` | `"inherit"` | Git konfigurace repozitáře, jeho příkaz SSH, URL remote (remote, který ještě nemá URL, používá `git`). |
 | `git_backend.operations.snapshots` | `"inherit"` | Snímky historie pro vracení zpět; samotná historie vracení zkouší nejdřív libgit2, ať je zvoleno cokoli. |
 
-Každý klíč `git_backend.operations.*` přijímá `inherit`, `libgit2` nebo `system-git`.
-Síťové operace, checkout, merge, rebase, cherry-pick a revert, stash,
-worktree, submoduly, přepis historie, Git LFS, patche, historie souboru, ekvivalence
-patch-id, přidání, přejmenování a odebrání remote, řešení konfliktů, částečný
-checkout, úpravy ignorovaných souborů a atributů a obnova klíč nemají: dělá je
-jen `git` (Nastavení je vypisuje šedě i s důvodem). Slova jsou výčet, ne
-přepínač, takže později lze přidat další implementaci, aniž by se změnil význam
-existujícího souboru.
+Každý klíč `git_backend.operations.*` výše přijímá `inherit`, `libgit2`, `system-git` nebo `wsl` (jen Windows).
+
+Skupiny, které dělá jen program git, přijímají `inherit`, `system-git` nebo `wsl` (jen Windows); `libgit2` se přijímá, ale nikdy za ně neodpovídá. `inherit` použije hlavní backend, pokud je to program git (`system-git` nebo `wsl`), jinak `system-git`.
+
+| Klíč | Výchozí | Co pokrývá |
+|---|---|---|
+| `git_backend.operations.network` | `"inherit"` | Fetch, pull, push, clone, kontroly vzdálených repozitářů a vzdálené refy. |
+| `git_backend.operations.checkout` | `"inherit"` | Checkout, vyznačená sledovaná větev, `reset --keep`. |
+| `git_backend.operations.merge` | `"inherit"` | Merge. |
+| `git_backend.operations.rebase` | `"inherit"` | Rebase. |
+| `git_backend.operations.cherry_pick_revert` | `"inherit"` | Cherry-pick a revert. |
+| `git_backend.operations.stash` | `"inherit"` | Stash. |
+| `git_backend.operations.worktrees` | `"inherit"` | Worktree. |
+| `git_backend.operations.submodules` | `"inherit"` | Submoduly. |
+| `git_backend.operations.rewrite` | `"inherit"` | Přepis historie, rozdělení commitu, úpravy mailmap. |
+| `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
+| `git_backend.operations.patches` | `"inherit"` | Soubory patchů, `git am`, zahazování hunků. |
+| `git_backend.operations.file_history` | `"inherit"` | Historie souboru. |
+| `git_backend.operations.patch_ids` | `"inherit"` | Ekvivalence podle patch-id (`git cherry`). |
+| `git_backend.operations.remotes` | `"inherit"` | Přidání, přejmenování a odebrání vzdálených repozitářů. |
+| `git_backend.operations.conflict_resolution` | `"inherit"` | Řešení konfliktů. |
+| `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |
+| `git_backend.operations.file_edits` | `"inherit"` | Úpravy ignore, atributů a konců řádků, mazání souborů. |
+| `git_backend.operations.recovery` | `"inherit"` | Přerušené operace, zámek indexu, ztracené commity. |
+
+`gitpoulpi config set` odmítne `wsl` mimo Windows; soubor, který ho uvádí (synchronizovaný z počítače s Windows), se přesto načte a tam tuto práci dělá systémový git. Přepínač `--backend` zná jen `git2` a `system`.
 
 Repozitář je přepisuje ve svém `repo-state.toml` (`[preferences.git_backend]`,
 stejný tvar). Od nejsilnější: volba repozitáře pro danou operaci, `main`
 repozitáře, globální volba pro operaci, globální `main`.
+
+### Git ve WSL
+
+`wsl` spouští git uvnitř linuxové distribuce Subsystému Windows pro Linux. Potřebuje WSL, distribuci a v ní git 2.34 nebo novější; jinak každá tam poslaná operace selže se zprávou, co chybí, a Nastavení tuto volbu nenabízí. GitPoulpi spouští jediný `wsl.exe` na distribuci pro všechny své příkazy gitu (spuštění `wsl.exe` stojí mnohem víc než většina příkazů gitu) a v něm běží malý pomocník, který se při prvním použití zkopíruje do `~/.cache/gitpoulpi/` v distribuci. Fungují distribuce WSL 1 i WSL 2: GitPoulpi komunikuje jen s `wsl.exe`. Pro repozitář na disku Windows bývá pro git rychlejší WSL 1 (čte disk přímo, zatímco WSL 2 jde přes vrstvu sdílení souborů); pro repozitář ve vlastním souborovém systému distribuce je to WSL 2.
+
+| Téma | Co se děje |
+|---|---|
+| Cesty | Cesty Windows se mění na cesty WSL a zpět: `C:\x` je `/mnt/c/x`, `\\wsl.localhost\<distro>\x` (nebo `\\wsl$\...`) je `/x` v dané distribuci. Repozitář v jiné distribuci nebo na síťovém sdílení nelze zpřístupnit. |
+| Konce řádků | Git pro Windows obvykle nastavuje `core.autocrlf` ve své vlastní konfiguraci, kterou Git ve WSL nečte. Pro pracovní strom na disku Windows GitPoulpi předá Gitu ve WSL windowsové `core.autocrlf` a `core.eol` jako jeho systémovou konfiguraci, aby oba viděly stejné soubory; váš `~/.gitconfig` ve WSL a konfigurace samotného repozitáře mají stále přednost. |
+| Režimy souborů | Na disku Windows se soubory Linuxu jeví jako spustitelné; repozitáře vytvořené Gitem pro Windows mají `core.filemode = false`, což Git ve WSL dodržuje. Repozitář vytvořený Gitem ve WSL na disku Windows dostane stejnou odpověď od samotného gitu. |
+| Jedna strana na repozitář | Git pro Windows a Git ve WSL ukládají do indexu jiné podrobnosti souborů, takže jakmile ho jeden obnoví, druhý znovu přečte každý soubor. Držte repozitář na jedné straně: Nastavení a log varují, když jsou operace s indexem repozitáře rozdělené mezi obě. |
+| Vzdálené repozitáře a konfigurace | Hodnoty zapsané do konfigurace repozitáře si ponechají svůj zápis, aby je nástroje Windows mohly dál používat: vzdálený repozitář přidaný jako `C:\x\repo.git` takový zůstane a Git ve WSL se k němu dostane přes přepis URL, který mu GitPoulpi předá při každém síťovém příkazu (stejně tak tvar `file:///C:/...` u Git LFS). Ostatní hodnoty konfigurace s cestami Windows (pomocník pro přihlašovací údaje nebo příkaz hooku, podpisový klíč, `lfs.url`) se nepřekládají. |
+| Obnovení indexu | Před příkazy, které důvěřují podrobnostem souborů v indexu bez ověření (`reset`, `read-tree`, `sparse-checkout`), GitPoulpi obnoví index pro Git ve WSL, aby podrobnosti zapsané Gitem pro Windows nezpůsobily, že odmítne soubor jako změněný. |
+| Worktree | Worktree vytvořený Gitem ve WSL zapisuje do svého souboru `.git` cesty Linuxu, které nástroje Windows nemohou sledovat (a naopak). |
+| Reftable | Repozitář ve formátu reftable vyžaduje v distribuci git 2.45 nebo novější. |
+| Přihlašovací údaje | Git ve WSL používá pomocníka pro přihlašovací údaje ze své vlastní konfigurace. Chcete-li sdílet Správce přihlašovacích údajů Gitu pro Windows, nastavte ve WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. Vlastní přihlášení repozitáře nastavené v GitPoulpi se dál uplatní, cesty programů se přeloží. |
+| SSH | Vlastní `ssh`, klíče a agent distribuce. Soubor klíče na disku Windows tam ssh obvykle odmítne (jeho oprávnění vypadají příliš otevřeně). |
+| Hooky, LFS, podepisování | Hooky běží v Linuxu (s linuxovými nástroji); Git LFS potřebuje `git-lfs` nainstalovaný v distribuci; podepisování používá `gpg` nebo ssh distribuce. |
 
 ## `[[integrations]]` (hosting a issue trackery)
 

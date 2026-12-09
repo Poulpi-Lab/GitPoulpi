@@ -175,7 +175,8 @@ status = "libgit2"            # 未指定または "inherit"：メインのバ�
 
 | キー | 既定値 | 値と効果 |
 |---|---|---|
-| `git_backend.main` | 未設定（libgit2） | `libgit2`（プロセス内で動き、ほとんどの読み取りでプロセスを起動しません。git とまったく同じにはできない処理は、引き続き `git` プログラムに任せます）または `system-git`（インストール済みの `git`）。古い語の `git2` と `system` も受け付けます。 |
+| `git_backend.main` | 未設定（libgit2） | `libgit2`（プロセス内で動き、ほとんどの読み取りでプロセスを起動しません。git とまったく同じにはできない処理は、引き続き `git` プログラムに任せます）、`system-git`（インストール済みの `git`）、`wsl`（WSL ディストリビューション内の git、Windows のみ、[WSL の git](#wsl-の-git) を参照）。古い語 `git2` と `system` も受け付けます。 |
+| `git_backend.wsl_distro` | `""` | `wsl` が git を実行する WSL ディストリビューション（`wsl --list` が示す名前）。空のとき：WSL の既定のディストリビューション。リポジトリ自身の値が優先されます。 |
 | `git_backend.operations.repository` | `"inherit"` | リポジトリを開く・作成する（まだリポジトリがないため、リポジトリ独自の選択は適用されません）。 |
 | `git_backend.operations.status` | `"inherit"` | ステータスと rebase の状態。LFS リポジトリと rebase の実行中は、libgit2 でも `git` を使います。 |
 | `git_backend.operations.log` | `"inherit"` | ログ、commit メッセージと統計、reflog、mailmap の名前。パスで絞り込んだログには、libgit2 でも `git` を使います。commit の総数は `log.commit_count` です。 |
@@ -193,17 +194,54 @@ status = "libgit2"            # 未指定または "inherit"：メインのバ�
 | `git_backend.operations.config` | `"inherit"` | リポジトリの git config、その SSH コマンド、リモート URL（まだ URL のないリモートは `git` を使います）。 |
 | `git_backend.operations.snapshots` | `"inherit"` | 元に戻す履歴のスナップショット。元に戻す履歴そのものは、何を選んでも先に libgit2 を試します。 |
 
-各 `git_backend.operations.*` キーは `inherit`、`libgit2`、`system-git` のいずれかを取ります。
-ネットワーク操作、チェックアウト、merge、rebase、cherry-pick と revert、stash、
-worktree、サブモジュール、履歴の書き換え、Git LFS、パッチ、ファイル履歴、patch-id
-の同等性、リモートの追加・名前変更・削除、競合の解決、スパースチェックアウト、
-無視ファイルと属性の編集、復旧にはキーがありません：これらは `git` だけが行います
-（設定ではグレー表示で、理由が示されます）。これらの語はスイッチではなく列挙値なので、
-既存のファイルの意味を変えずに、あとから別の実装を追加できます。
+上の各 `git_backend.operations.*` キーは、`inherit`、`libgit2`、`system-git`、`wsl`（Windows のみ）を受け付けます。
+
+git プログラムだけが行う系統は、`inherit`、`system-git`、`wsl`（Windows のみ）を受け付けます。`libgit2` も受け付けますが、これらを担当することはありません。`inherit` は、メインのバックエンドが git プログラム（`system-git` または `wsl`）のときはそれを、そうでなければ `system-git` を使います。
+
+| キー | 既定値 | 対象 |
+|---|---|---|
+| `git_backend.operations.network` | `"inherit"` | fetch、pull、push、clone、リモートのチェック、リモートの ref。 |
+| `git_backend.operations.checkout` | `"inherit"` | checkout、チェックアウトされた追跡ブランチ、`reset --keep`。 |
+| `git_backend.operations.merge` | `"inherit"` | merge。 |
+| `git_backend.operations.rebase` | `"inherit"` | rebase。 |
+| `git_backend.operations.cherry_pick_revert` | `"inherit"` | cherry-pick と revert。 |
+| `git_backend.operations.stash` | `"inherit"` | stash。 |
+| `git_backend.operations.worktrees` | `"inherit"` | worktree。 |
+| `git_backend.operations.submodules` | `"inherit"` | サブモジュール。 |
+| `git_backend.operations.rewrite` | `"inherit"` | 履歴の書き換え、commit の分割、mailmap の編集。 |
+| `git_backend.operations.lfs` | `"inherit"` | Git LFS。 |
+| `git_backend.operations.patches` | `"inherit"` | パッチファイル、`git am`、hunk の破棄。 |
+| `git_backend.operations.file_history` | `"inherit"` | ファイル履歴。 |
+| `git_backend.operations.patch_ids` | `"inherit"` | patch-id の同等性（`git cherry`）。 |
+| `git_backend.operations.remotes` | `"inherit"` | リモートの追加、名前変更、削除。 |
+| `git_backend.operations.conflict_resolution` | `"inherit"` | 競合の解決。 |
+| `git_backend.operations.sparse_checkout` | `"inherit"` | スパースチェックアウト。 |
+| `git_backend.operations.file_edits` | `"inherit"` | ignore、属性、改行コードの編集、ファイルの削除。 |
+| `git_backend.operations.recovery` | `"inherit"` | 中断された操作、インデックスのロック、失われた commit。 |
+
+`gitpoulpi config set` は Windows 以外で `wsl` を拒否します。それを指定したファイル（Windows のマシンから同期したもの）は読み込まれ、その環境ではシステムの git がその処理を行います。`--backend` フラグが知っているのは `git2` と `system` だけです。
 
 リポジトリは `repo-state.toml`（`[preferences.git_backend]`、同じ形）でこれらを上書き
 できます。強いものから順に：その操作に対するリポジトリの選択、リポジトリの `main`、
 その操作に対するグローバルの選択、グローバルの `main`。
+
+### WSL の git
+
+`wsl` は、Windows Subsystem for Linux の Linux ディストリビューションの中で git を実行します。WSL、ディストリビューション、その中の git 2.34 以降が必要です。そろっていないと、そこへ送られた各操作は足りないものを示すメッセージで失敗し、設定でもこの選択肢は表示されません。GitPoulpi はすべての git コマンドのためにディストリビューションごとに 1 つの `wsl.exe` を起動し（`wsl.exe` の起動はほとんどの git コマンドよりずっと高くつきます）、初回にディストリビューションの `~/.cache/gitpoulpi/` へコピーした小さなヘルパーを実行します。WSL 1 と WSL 2 のどちらのディストリビューションでも動きます。GitPoulpi が話すのは `wsl.exe` だけです。Windows ドライブ上のリポジトリでは、git には通常 WSL 1 のほうが速く（ドライブを直接読みます。WSL 2 はファイル共有の層を通ります）、ディストリビューション自身のファイルシステム内のリポジトリでは WSL 2 のほうが速くなります。
+
+| 項目 | 動作 |
+|---|---|
+| パス | Windows のパスは WSL のパスに、またその逆に変換されます。`C:\x` は `/mnt/c/x`、`\\wsl.localhost\<distro>\x`（または `\\wsl$\...`）はそのディストリビューションの `/x` です。別のディストリビューション内やネットワーク共有上のリポジトリには届きません。 |
+| 改行コード | Git for Windows は通常、自分の設定に `core.autocrlf` を持ちますが、WSL の git はそれを読みません。Windows ドライブ上の作業ツリーでは、GitPoulpi が Windows の `core.autocrlf` と `core.eol` を WSL の git にシステム設定として渡し、両方が同じファイルを見るようにします。WSL の `~/.gitconfig` とリポジトリ自身の設定は引き続き優先されます。 |
+| ファイルモード | Windows ドライブ上のファイルは Linux からは実行可能に見えます。Git for Windows が作ったリポジトリは `core.filemode = false` で、WSL の git もそれに従います。Windows ドライブ上で WSL の git が作ったリポジトリは、git 自身から同じ答えを得ます。 |
+| リポジトリごとに片側 | Git for Windows と WSL の git はインデックスに異なるファイルの詳細を記録するため、一方が更新すると他方はすべてのファイルを読み直します。1 つのリポジトリは片側だけで使ってください。リポジトリのインデックス操作が両者に分かれていると、設定とログが警告します。 |
+| リモートと設定 | リポジトリの設定に書かれる値は表記のまま残るので、Windows のツールもそのまま使えます。`C:\x\repo.git` として追加したリモートはそのままで、WSL の git は、GitPoulpi がネットワークコマンドごとに渡す URL の書き換えでそこへ届きます（Git LFS の `file:///C:/...` 形式も同様）。Windows のパスを含むその他の設定値（認証ヘルパーやフックのコマンド、署名キー、`lfs.url`）は変換されません。 |
+| インデックスの更新 | インデックスのファイルの詳細を確認せずに信頼するコマンド（`reset`、`read-tree`、`sparse-checkout`）の前に、GitPoulpi は WSL の git のためにインデックスを更新します。Git for Windows が記録した詳細のせいで、ファイルが変更されたとして拒否されることを防ぎます。 |
+| worktree | WSL の git が作った worktree は `.git` ファイルに Linux のパスを記録するため、Windows のツールはたどれません（逆も同様です）。 |
+| reftable | reftable 形式を使うリポジトリには、ディストリビューション内の git 2.45 以降が必要です。 |
+| 認証情報 | WSL の git は自分の設定にある認証ヘルパーを使います。Git for Windows の Credential Manager を共有するには、WSL で `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"` を設定してください。GitPoulpi で設定したリポジトリ固有のサインインは引き続き適用され、プログラムのパスは変換されます。 |
+| SSH | ディストリビューション自身の `ssh`、キー、エージェントを使います。Windows ドライブ上のキーファイルは、そこでは通常 ssh に拒否されます（パーミッションが開きすぎに見えるため）。 |
+| フック、LFS、署名 | フックは Linux で（Linux のツールを使って）動きます。Git LFS にはディストリビューションにインストールされた `git-lfs` が必要です。署名にはディストリビューションの `gpg` または ssh を使います。 |
 
 ## `[[integrations]]`（ホスティングと Issue トラッカー）
 

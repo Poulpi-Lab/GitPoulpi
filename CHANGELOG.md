@@ -7,6 +7,31 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-09
+
+### Added
+- **The operations only a git program can do have their own choice.** In Settings > Git backend, each of them (network, checkout, merge, rebase, cherry-pick and revert, stash, worktrees, submodules, history rewrite, LFS, patches, file history...) is now a dropdown between Inherit, System git and, on Windows, Git in WSL, instead of a grayed "System git only" row; `git_backend.operations.<family>` takes `inherit`, `system-git` or `wsl` for them. Inherit uses the main backend when it is a git program, else system git.
+- **Keep as stash in the auto-stash banner.** After a conflicted auto-stash put-back, the banner follows the working tree (it no longer says "conflicted" once the changes are unstaged or discarded), and **Keep as stash** keeps the stash instead of deleting it; `gitpoulpi autostash keep-as-stash` and its MCP tool do the same.
+
+### Changed
+- **A file's history shows its first rows sooner.** The File History asks for a first page of 25 entries, then pages of 100 as the cursor nears the end, and its read no longer holds the repository lock, so a long walk no longer holds back other actions and refreshes.
+- **The tab bar always ends with its ... button** at the far right, whether the tabs overflow or not.
+- **libgit2 refreshes a stale index stat cache during status** (a checkout copied with `cp -a`, or touched), so each idle poll no longer hashes every tracked file.
+- The author filter's placeholder is just "Filter", and the Commit details title keeps a space after its collapse arrow. Discard confirmations say Discard.
+
+### Fixed
+- **A review's refs come from the remote of its project**, and a missing head ref falls back to the source branch.
+- An idle refresh that read nothing new no longer piles up in memory in a frontend that waits to be woken.
+- A start-up probe reply that a slow terminal sends too late is no longer typed into the window (it opened the Refs filter).
+- Reveal in graph survives slow paging and a refresh arriving late.
+- Under the kitty keyboard protocol, Shift+letter is read as the capital (Shift+H in a diff toggles Hunks only again).
+- Space in a diff opened from the Status pane stages the hunk; the Blame's Go to line takes the digits typed; a picture opened from the Status pane keeps its own keys.
+- On Windows, creating `tui.toml` no longer leaves a file that refuses later writes.
+- The logo's tentacle tips stand out in the light and dark colourways.
+
+### Security
+- serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
+
 ## [1.5.0] - 2026-12-04
 
 ### Added

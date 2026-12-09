@@ -23,6 +23,7 @@ Get-ChildItem (Join-Path $out 'gitpoulpi-desktop.exe.*.old') -ErrorAction Silent
 if (Test-Path $exe) { Move-Item $exe "$exe.$([DateTime]::Now.Ticks).old" }
 
 # sccache cannot cache LTO'd final links and gains little here: build without it.
+. (Join-Path $PSScriptRoot 'wsl-helper-target.ps1')
 $env:RUSTC_WRAPPER = ''
 cargo build --profile dist --locked -p gitpoulpi-desktop @args
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -16,11 +16,10 @@ fn is_template_match(reason: &str, template: &str) -> bool {
 }
 
 /// Whether `reason` is one of the Settings pages' own notes: the undo-off
-/// note, the Git backend page's "System git only", the launcher page's, the
-/// installation rows', the alias and PATH rows' and the sparse checkout page's.
+/// note, the launcher page's, the installation rows', the alias and PATH rows'
+/// and the sparse checkout page's.
 pub fn is_note(reason: &str) -> bool {
     reason == settings_general::UNDO_OFF_NOTE.get()
-        || reason == gitpoulpi_i18n::msg::settings_backend::LOCKED_VALUE.get()
         || [
             t::CHECKING,
             t::STATE_NONE,

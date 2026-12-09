@@ -443,6 +443,19 @@ impl ListEditor {
         }
     }
 
+    /// A paste while the add dropdown is open goes into its search line (on
+    /// Windows typing that queued up arrives as one paste, `paste_burst`).
+    /// Whether the dropdown took it.
+    pub(crate) fn paste(&mut self, text: &str) -> bool {
+        match self.add_combo.as_mut().filter(|c| c.is_open()) {
+            Some(combo) => {
+                combo.paste(text);
+                true
+            }
+            None => false,
+        }
+    }
+
     fn combo_key(&mut self, key: KeyEvent) -> ListEvent {
         let Some(combo) = self.add_combo.as_mut() else {
             return ListEvent::Ignored;

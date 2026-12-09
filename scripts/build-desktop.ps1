@@ -24,6 +24,7 @@ Get-ChildItem (Join-Path $out 'gitpoulpi-desktop.exe.*.old') -ErrorAction Silent
     Remove-Item -Force -ErrorAction SilentlyContinue
 if (Test-Path $exe) { Move-Item $exe "$exe.$([DateTime]::Now.Ticks).old" }
 
+. (Join-Path $PSScriptRoot 'wsl-helper-target.ps1')
 cargo build --release --locked -p gitpoulpi-desktop @args
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

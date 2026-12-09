@@ -141,6 +141,7 @@
 | コマンド | 内容 |
 |---|---|
 | `autostash start-over [--dry-run] [--yes]` | 保留中の自動 stash がある場合：stash 対象ファイルの変更を破棄し（コピーは `refs/gitpoulpi-backup/` に残ります）、自動 stash を行った操作を取り消し、元の commit 上で stash を pop します。いずれかのステップが失敗した場合は、stash を保ったまま停止します。`--yes` がないと終了コード 3。拒否された場合は、理由付きのエラー（終了コード 1）になります。 |
+| `autostash keep-as-stash [--yes]` | 保留中の自動 stash がある場合：その待機をやめ、通常の stash として残します。stash の部分適用はそのファイルから取り除かれ（コピーは `refs/gitpoulpi-backup/autostash-keep-<time>` に残り、そのファイルの競合は解消されます）、stash のエントリは一覧に残ります。ファイルに変更が 1 つもないときは、確認せずに保留状態を解除するだけです。元に戻せません（失われるものはありません）。JSON：`{stash: {id, commit}, restored: [paths], backup: ref\|null}`。ファイルが変わる場合は `--yes` がないと終了コード 3。拒否された場合はエラー（終了コード 1）になります。 |
 
 **リモート**
 

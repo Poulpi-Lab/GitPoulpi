@@ -168,6 +168,7 @@ i przywraca stash, niezależnie od `general.auto_stash` ([Auto-stash](log-and-hi
 | Polecenie | Działanie |
 |---|---|
 | `autostash start-over [--dry-run] [--yes]` | Przy oczekującym auto-stash: odrzuca zmiany plików ze stash (kopia zostaje pod `refs/gitpoulpi-backup/`), cofa operację, która zrobiła auto-stash, i przywraca stash na pierwotnym commicie. Zatrzymuje się z nietkniętym stash, jeśli krok się nie powiedzie. Kod wyjścia 3 bez `--yes`; odmowa to błąd (kod 1) z powodem. |
+| `autostash keep-as-stash [--yes]` | Przy oczekującym auto-stash: przestaje na niego czekać i zachowuje go jako zwykły stash. Częściowe zastosowanie stasha jest zdejmowane z jego plików (kopia zostaje pod `refs/gitpoulpi-backup/autostash-keep-<time>`; konflikty w nich są czyszczone); wpis stasha zostaje na liście. Gdy żaden z jego plików nie ma zmian, tylko czyści stan oczekiwania, bez pytania. Nie można cofnąć (nic nie ginie). JSON: `{stash: {id, commit}, restored: [paths], backup: ref\|null}`. Kod wyjścia 3 bez `--yes`, gdy pliki by się zmieniły; odmowa to błąd (kod 1). |
 
 **Zdalne repozytoria**
 

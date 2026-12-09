@@ -202,7 +202,8 @@ status = "libgit2"            # absent or "inherit": the main backend
 
 | Chave | Padrão | Valores e efeito |
 |---|---|---|
-| `git_backend.main` | não definido (libgit2) | `libgit2` (dentro do processo, nenhum processo para a maioria das leituras; o que ele não consegue fazer exatamente como o git ainda é passado ao programa `git`) ou `system-git` (o `git` instalado). As palavras antigas `git2` e `system` são aceitas. |
+| `git_backend.main` | não definido (libgit2) | `libgit2` (no processo, sem processo para a maioria das leituras; o que ele não consegue fazer exatamente como o git ainda é passado ao programa `git`), `system-git` (o `git` instalado) ou `wsl` (git dentro de uma distribuição do WSL, somente Windows, veja [Git no WSL](#git-no-wsl)). As palavras antigas `git2` e `system` são aceitas. |
+| `git_backend.wsl_distro` | `""` | A distribuição do WSL em que `wsl` executa o git, como `wsl --list` a nomeia; vazio: a distribuição padrão do WSL. O valor próprio de um repositório prevalece. |
 | `git_backend.operations.repository` | `"inherit"` | Abrir e criar repositórios (ainda não há repositório, então a escolha própria de um repositório não se aplica). |
 | `git_backend.operations.status` | `"inherit"` | O status e o estado do rebase. O libgit2 ainda usa `git` em um repositório LFS e durante um rebase em andamento. |
 | `git_backend.operations.log` | `"inherit"` | O Log, as mensagens e estatísticas dos commits, o reflog, os nomes do mailmap. O libgit2 ainda usa `git` para um log filtrado por caminho. A contagem total de commits é `log.commit_count`. |
@@ -220,18 +221,54 @@ status = "libgit2"            # absent or "inherit": the main backend
 | `git_backend.operations.config` | `"inherit"` | A configuração do git do repositório, o comando SSH dele, as URLs dos remotos (um remoto ainda sem URL usa `git`). |
 | `git_backend.operations.snapshots` | `"inherit"` | Os snapshots do histórico de desfazer; o próprio histórico de desfazer tenta primeiro o libgit2, seja qual for a escolha. |
 
-Cada chave `git_backend.operations.*` aceita `inherit`, `libgit2` ou `system-git`.
-Operações de rede, checkout, merge, rebase, cherry-pick e revert, stash,
-worktrees, submódulos, reescrita do histórico, Git LFS, patches, histórico do arquivo, equivalência
-por patch-id, adicionar/renomear/remover remotos, resolução de conflitos, checkout
-parcial, edições de ignore e de atributos e recuperação não têm chave: só o `git` as faz
-(as Configurações as listam em cinza, com o motivo). As palavras são uma enumeração, não um
-interruptor, então outra implementação pode ser adicionada depois sem mudar o que um
-arquivo existente significa.
+Cada chave `git_backend.operations.*` acima aceita `inherit`, `libgit2`, `system-git` ou `wsl` (somente Windows).
+
+As famílias que só um programa git faz aceitam `inherit`, `system-git` ou `wsl` (somente Windows); `libgit2` é aceito, mas nunca responde por elas. `inherit` usa o backend principal quando ele é um programa git (`system-git` ou `wsl`); senão, `system-git`.
+
+| Chave | Padrão | O que cobre |
+|---|---|---|
+| `git_backend.operations.network` | `"inherit"` | Fetch, pull, push, clone, verificações de remotos e refs remotas. |
+| `git_backend.operations.checkout` | `"inherit"` | Checkout, um branch de rastreamento obtido, `reset --keep`. |
+| `git_backend.operations.merge` | `"inherit"` | Merge. |
+| `git_backend.operations.rebase` | `"inherit"` | Rebase. |
+| `git_backend.operations.cherry_pick_revert` | `"inherit"` | Cherry-pick e revert. |
+| `git_backend.operations.stash` | `"inherit"` | Stash. |
+| `git_backend.operations.worktrees` | `"inherit"` | Worktrees. |
+| `git_backend.operations.submodules` | `"inherit"` | Submódulos. |
+| `git_backend.operations.rewrite` | `"inherit"` | Reescrita do histórico, divisão de commit, edições do mailmap. |
+| `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
+| `git_backend.operations.patches` | `"inherit"` | Arquivos de patch, `git am`, descartes de hunks. |
+| `git_backend.operations.file_history` | `"inherit"` | O histórico de um arquivo. |
+| `git_backend.operations.patch_ids` | `"inherit"` | Equivalência por patch-id (`git cherry`). |
+| `git_backend.operations.remotes` | `"inherit"` | Adicionar, renomear, remover remotos. |
+| `git_backend.operations.conflict_resolution` | `"inherit"` | Resolução de conflitos. |
+| `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |
+| `git_backend.operations.file_edits` | `"inherit"` | Edições de ignore, atributos e fins de linha, exclusão de arquivos. |
+| `git_backend.operations.recovery` | `"inherit"` | Operações interrompidas, o bloqueio do índice, commits perdidos. |
+
+`gitpoulpi config set` recusa `wsl` fora do Windows; um arquivo que o nomeia (sincronizado de uma máquina Windows) ainda é carregado, e lá o git do sistema faz esse trabalho. A opção `--backend` só conhece `git2` e `system`.
 
 Um repositório as substitui no seu `repo-state.toml` (`[preferences.git_backend]`,
 mesmo formato). Da mais forte para a mais fraca: a escolha do repositório para a operação, o `main` do
 repositório, a escolha global para a operação, o `main` global.
+
+### Git no WSL
+
+`wsl` executa o git dentro de uma distribuição Linux do Subsistema do Windows para Linux. Precisa de WSL, uma distribuição e o git 2.34 ou mais novo nela; senão, cada operação enviada para lá falha com uma mensagem dizendo o que falta, e as Configurações não oferecem a escolha. O GitPoulpi inicia um único `wsl.exe` por distribuição para todos os seus comandos git (iniciar o `wsl.exe` custa bem mais que a maioria dos comandos git), executando um pequeno auxiliar copiado para `~/.cache/gitpoulpi/` na distribuição no primeiro uso. Distribuições WSL 1 e WSL 2 funcionam: o GitPoulpi só fala com o `wsl.exe`. Para um repositório em uma unidade do Windows, o WSL 1 costuma ser o mais rápido para o git (lê a unidade diretamente, enquanto o WSL 2 passa por uma camada de compartilhamento de arquivos); para um repositório no sistema de arquivos da própria distribuição, é o WSL 2.
+
+| Assunto | O que acontece |
+|---|---|
+| Caminhos | Caminhos do Windows viram caminhos do WSL e vice-versa: `C:\x` é `/mnt/c/x`, `\\wsl.localhost\<distro>\x` (ou `\\wsl$\...`) é `/x` nessa distribuição. Um repositório dentro de outra distribuição, ou em um compartilhamento de rede, não pode ser alcançado. |
+| Fins de linha | O Git para Windows costuma definir `core.autocrlf` na própria configuração, que o Git no WSL não lê. Para uma árvore de trabalho em uma unidade do Windows, o GitPoulpi entrega ao Git no WSL os `core.autocrlf` e `core.eol` do Windows como sua configuração de sistema, para que os dois vejam os mesmos arquivos; o seu `~/.gitconfig` do WSL e a configuração do próprio repositório ainda prevalecem. |
+| Modos de arquivo | Em uma unidade do Windows os arquivos aparecem como executáveis para o Linux; repositórios criados pelo Git para Windows têm `core.filemode = false`, que o Git no WSL respeita. Um repositório criado pelo Git no WSL em uma unidade do Windows recebe a mesma resposta do próprio git. |
+| Um lado por repositório | O Git para Windows e o Git no WSL registram detalhes de arquivo diferentes no índice, então depois que um o atualiza o outro relê todos os arquivos. Mantenha cada repositório de um só lado: as Configurações e o log avisam quando as operações de índice de um repositório se dividem entre os dois. |
+| Remotos e configuração | Os valores gravados na configuração do repositório mantêm a grafia, para que as ferramentas do Windows ainda possam usá-los: um remoto adicionado como `C:\x\repo.git` continua assim, e o Git no WSL o alcança por uma reescrita de URL que o GitPoulpi lhe entrega a cada comando de rede (a forma `file:///C:/...` do Git LFS também). Outros valores de configuração com caminhos do Windows (um credential helper ou comando de hook, uma chave de assinatura, um `lfs.url`) não são traduzidos. |
+| Atualização do índice | Antes dos comandos que confiam nos detalhes de arquivo do índice sem verificá-los (`reset`, `read-tree`, `sparse-checkout`), o GitPoulpi atualiza o índice para o Git no WSL, para que os detalhes gravados pelo Git para Windows não o façam recusar um arquivo como modificado. |
+| Worktrees | Um worktree criado pelo Git no WSL grava caminhos do Linux no seu arquivo `.git`, que as ferramentas do Windows não conseguem seguir (e vice-versa). |
+| Reftable | Um repositório no formato reftable precisa do git 2.45 ou mais novo na distribuição. |
+| Credenciais | O Git no WSL usa o credential helper da própria configuração. Para compartilhar o Gerenciador de Credenciais do Git para Windows, defina no WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. O login próprio de um repositório definido no GitPoulpi continua valendo, com os caminhos dos programas traduzidos. |
+| SSH | O `ssh`, as chaves e o agente da própria distribuição. Um arquivo de chave em uma unidade do Windows costuma ser recusado pelo ssh lá (as permissões parecem abertas demais). |
+| Hooks, LFS, assinatura | Os hooks rodam no Linux (com ferramentas do Linux); o Git LFS precisa do `git-lfs` instalado na distribuição; a assinatura usa o `gpg` ou o ssh da distribuição. |
 
 ## `[[integrations]]` (hospedagem e issue trackers)
 

@@ -140,7 +140,7 @@
 | **立即显示引用的变化** | 默认关闭（[`general.optimistic_display`](config-toml.md#general)，立即生效）。开启后，删除、重命名、创建或快进（fast-forward）分支，以及创建、移动或删除标签，会在操作完成之前就显示结果：标签立即消失、移动或出现，并以斜体绘制为待定状态，直到真正的结果到来。如果操作失败，Log 和引用窗格会回到真实状态，状态栏会说明预先显示的更改已被撤回。引用处于待定状态时，针对它的其他操作（checkout、merge、push 该标签等）不会发出：状态栏会说明它在等待哪个操作。 |
 | **日志级别**、**日志文件保留时长**、**单个日志文件的最大大小** | 活动日志背后的应用程序日志：记录的最详细的级别（[`log.level`](config-toml.md#log应用程序日志)）、文件保留多久（一个整数加一个单位，天、周、月或年，在同一行：点击数字即可输入，上下键步进，Tab 移到单位，Enter 打开它的列表；最多 10 年，默认 1 周，[`log.retention_days`](config-toml.md#log应用程序日志) 和 [`log.retention_unit`](config-toml.md#log应用程序日志)）以及一天的文件轮转的大小（一个数字加 MiB 或 GiB，1 MiB 到 1 GiB，[`log.max_file_mb`](config-toml.md#log应用程序日志) 和 [`log.max_file_unit`](config-toml.md#log应用程序日志)）。 |
 | **显示操作耗时**、**扩展日志** | 活动日志的“Git 操作”标签页：每个操作的耗时（[`log.timings`](config-toml.md#log应用程序日志)，默认开启），以及后台工作，即刷新和自动 fetch（[`log.extended`](config-toml.md#log应用程序日志)，默认关闭）。参见[出错时](troubleshooting.md#活动日志)。 |
-| **在活动日志中显示 git 耗时** | 窗口发起的每一次 git 调用，连同执行它的后端（libgit2 或系统 git）、每个 git 进程及其参数、它所属的操作和耗时，以及从操作应答到重绘的时间（[`log.git_timings`](config-toml.md#log应用程序日志)，默认关闭，立即生效）。用于在同一台机器上比较不同后端或设置。参见[出错时](troubleshooting.md#活动日志)。 |
+| **在活动日志中显示 git 耗时** | 窗口发起的每一次 git 调用，连同执行它的后端（libgit2、系统 git 或 WSL 中的 git）、每个 git 进程及其参数、它所属的操作和耗时，以及从操作应答到重绘的时间（[`log.git_timings`](config-toml.md#log应用程序日志)，默认关闭，立即生效）。用于在同一台机器上比较不同后端或设置。参见[出错时](troubleshooting.md#活动日志)。 |
 | **启用撤销**、**撤销历史深度**、**记录在 GitPoulpi 之外所做的更改** | **撤销历史** 组。开启或关闭撤销，并设置它保留多少次操作（默认 100，`0` 表示不限）。关闭撤销会在确认后清除撤销历史。最后一项还会记录 shell 或代理对分支、tag、stash 和 HEAD 所做的操作。参见[撤销与重做](undo-redo.md)。 |
 
 命令面板命令 **应用：更改语言…**（`Ctrl+N l`）会打开同一份语言列表。在其中，高亮的语言会实时预览；`Enter` 保留，`Esc` 恢复之前的语言。
@@ -490,10 +490,11 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 | 选项 | 作用 |
 |---|---|
-| **主后端** | **libgit2**（默认）在 GitPoulpi 内部工作，大多数读取都不启动进程；它无法做得与 git 完全一致的工作，仍会交给系统 git。**系统 git** 运行你电脑上安装的 `git` 程序。**恢复默认** 会回到 libgit2（并清除旧的 [`general.default_backend`](config-toml.md#general)）。 |
+| **主后端** | **libgit2**（默认）在 GitPoulpi 内部工作，大多数读取都不启动进程；它无法做得与 git 完全一致的工作，仍会交给系统 git。**系统 git** 运行你电脑上安装的 `git` 程序。**WSL 中的 git**（仅 Windows）在 WSL 的 Linux 发行版（WSL 1 或 WSL 2）中运行 git，所有命令共用一个 `wsl.exe`；只有 WSL、发行版以及其中 git 2.34 或更高版本都具备时才会提供。**恢复默认** 会回到 libgit2（并清除旧的 [`general.default_backend`](config-toml.md#general)）。 |
+| **WSL 发行版** | 仅 Windows。WSL 中的 git 所在的发行版，按 `wsl --list` 的名称；为空：WSL 的默认发行版（[`git_backend.wsl_distro`](config-toml.md#git_backend由哪种实现完成-git-的工作)）。其下显示上次检查的结果（发行版及其 git 版本，或 WSL 中的 git 无法运行的原因：WSL 未安装或等待重启、没有发行版、缺少 git 或版本过旧）。当读取索引的操作分散在 WSL 中的 git 和 Windows 后端之间时会出现警告：双方都会重新读取对方刷新过的所有文件。路径、行尾、凭据、SSH、钩子和 LFS 请参见 [WSL 中的 git](config-toml.md#wsl-中的-git)。 |
 | **commit 总数** | 只读：状态栏如何统计 commit，在 [日志与图](#日志与图) 页面上选择（**commits 总数的统计方式**）。 |
-| **两个后端都能执行的操作** | 每类一行：打开和创建仓库、状态、日志与图、diff、blame、文件内容和树、分支/标签/远程列表、冲突列表与预测、stage 和 unstage、commit、分支、标签、reset、reword 和 amend、仓库设置和远程 URL、撤销快照。每行可选 **继承主后端**（默认）、**libgit2** 或 **系统 git**；选择 **继承主后端** 即重置该行。行下方的说明会指出 libgit2 因为会做错而仍把工作交给系统 git 的情况（LFS 仓库、commit 钩子、完成 merge、文件筛选、按 hunk stage、mixed 和 hard reset 等）：无论你怎么选，这一点都不变。**重置所有操作** 会把每一行都改回继承主后端。 |
-| **只有系统 git 能执行的操作** | 以灰色列出，标为 **仅系统 git**，并各附原因：网络（fetch、pull、push、clone）、checkout、merge、rebase、cherry-pick 和 revert、stash、worktree、子模块、历史改写和 commit 拆分、Git LFS、补丁和部分丢弃、文件历史、patch-id 等价、添加/重命名/移除远程、解决冲突、稀疏检出、忽略/属性/行尾、中断的操作与恢复。 |
+| **两个后端都能执行的操作** | 每类一行：打开和创建仓库、状态、日志与图、diff、blame、文件内容和树、分支/标签/远程列表、冲突列表与预测、stage 和 unstage、commit、分支、标签、reset、reword 和 amend、仓库设置和远程 URL、撤销快照。每行可选 **继承主后端**（默认）、**libgit2** 或 **系统 git**；选择 **继承主后端** 即重置该行。行下方的说明会指出 libgit2 因为会做错而仍把工作交给系统 git 的情况（LFS 仓库、commit 钩子、完成 merge、文件筛选、按 hunk stage、mixed 和 hard reset 等）：无论你怎么选，这一点都不变。在 Windows 上，每类还提供 **WSL 中的 git**。**重置所有操作** 会把每一行都改回继承主后端。 |
+| **只有 git 程序能执行的操作** | 每类一行，各为一个下拉列表：**继承主后端**（默认）、**系统 git** 或 **WSL 中的 git**（仅 Windows）；libgit2 从不负责这些操作。**继承主后端** 在主后端是 git 程序（系统 git 或 WSL 中的 git）时使用主后端，否则使用系统 git。这些类别：网络（fetch、pull、push、clone）、checkout、merge、rebase、cherry-pick 和 revert、stash、worktree、子模块、历史改写和 commit 拆分、Git LFS、补丁和部分丢弃、文件历史、patch-id 等价、添加/重命名/移除远程、解决冲突、稀疏检出、忽略/属性/行尾、中断的操作与恢复。 |
 
 仓库可以在自己的 [Git 与编码](#仓库专属git-与编码) 页面上选择自己的主后端。
 `gitpoulpi config set git_backend.main system-git` 和
@@ -516,7 +517,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 | 选项 | 作用 |
 |---|---|
-| **Git 后端** | 此仓库自己的主 Git 后端：**（继承）**（[Git 后端](#git-后端) 页面的主后端）、**libgit2** 或 **系统 git**。它也优先于在 Git 后端页面上为各操作所做的选择；只有系统 git 能做的事，以及 libgit2 会做错的事，仍使用系统 git。从下一个操作起生效（`repo-state.toml` 中的 `[preferences.git_backend]`）。 |
+| **Git 后端** | 此仓库自己的主 Git 后端：**（继承）**（[Git 后端](#git-后端) 页面的主后端）、**libgit2**、**系统 git** 或 **WSL 中的 git**（仅 Windows）。它也优先于在 Git 后端 页面上为各操作所做的选择；只有 git 程序能做的操作始终使用系统 git 或 WSL 中的 git，从不使用 libgit2；libgit2 会做错的事，仍使用系统 git。从下一个操作起生效（`repo-state.toml` 中的 `[preferences.git_backend]`）。 |
 | **Pull 按钮** | Pull 按钮的行为：merge（可能时快进）、仅快进，或 rebase。全局。`▾` 菜单中的各项不会改变它。 |
 | **Push 按钮** | **直接** 立即 push；**询问** 先显示远程菜单。全局。 |
 | **push 前检查每个远程** | 默认开启（[`git.push_group_preflight`](config-toml.md#gitcredentialsssh)）。在 push 有额外 push 目标的分支之前，先查看每个远程（一次快速查询，仅当该远程有差异时才从中下载），这样第三个远程上的问题会在第一次 push 开始之前就显示出来。关闭后：依次向每个远程 push，并报告结果。全局。 |

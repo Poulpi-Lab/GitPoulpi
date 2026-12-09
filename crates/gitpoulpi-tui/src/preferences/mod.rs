@@ -887,6 +887,15 @@ impl PreferencesState {
             self.keys_paste(text);
             return;
         }
+        // An open dropdown is modal: its search line takes the text, as it
+        // takes the keys (`on_key`).
+        if let Some((_, combo)) = self.choice.as_mut() {
+            combo.paste(text);
+            return;
+        }
+        if self.list_shown() && self.list.paste(text) {
+            return;
+        }
         if self.current_section() == PrefSection::Integrations
             && self.focus == PrefFocus::Fields
             && !self.strip

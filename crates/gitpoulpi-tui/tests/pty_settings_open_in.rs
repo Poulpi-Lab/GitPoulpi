@@ -184,16 +184,20 @@ fn the_add_preset_picker_groups_presets_by_category() {
         .wait_for_text("+ Add", STEP)
         .unwrap_or_else(|e| panic!("{e}"));
     term.click(c + 1, r).unwrap();
+    // Typed in one write: on Windows the queued keys arrive as one paste
+    // (`paste_burst`), which the search line takes too. The search line
+    // echoes the query, so the list is checked by the rows it shows and
+    // hides (GitKraken is offered on every OS).
     term.send_text("Git tool: gitk").unwrap();
     term.wait_for("the Git tool category", STEP, |s| {
-        s.contains("Git tool: gitk")
+        s.contains("Git tool: GitKraken") && !s.contains("Editor: VS Code")
     })
-    .unwrap_or_else(|e| panic!("{e}"));
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     press(&mut term, "BSpace", "Git tool: gitk".len());
     term.send_text("Web: Repository").unwrap();
     term.wait_for("the Web category", STEP, |s| {
-        s.contains("Web: Repository page on the web")
+        s.contains("Web: Repository page on the web") && !s.contains("Git tool: GitKraken")
     })
-    .unwrap_or_else(|e| panic!("{e}"));
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     let _ = term.stop();
 }

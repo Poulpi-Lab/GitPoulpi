@@ -79,6 +79,10 @@ fn shift_h_as_text_toggles_hunks_only_under_the_kitty_protocol() {
 }
 
 #[test]
+#[cfg_attr(
+    windows,
+    ignore = "the console reports keys as records: ConPTY never hands a CSI u sequence to the app"
+)]
 fn shift_h_as_csi_u_toggles_hunks_only_under_the_kitty_protocol() {
     toggles_with("pty-diff-hunks-kitty-csi", "\x1b[104;2u");
 }

@@ -232,6 +232,7 @@ CLI 명령마다 도구가 하나씩 있으며, 이름은 경로를 `_`로 이�
 | `alias_status` | `gitpoulpi alias status` | read |
 | `amend` | `gitpoulpi amend` | destructive |
 | `apply_commit` | `gitpoulpi apply-commit` | write |
+| `autostash_keep_as_stash` | `gitpoulpi autostash keep-as-stash` | destructive |
 | `autostash_start_over` | `gitpoulpi autostash start-over` | destructive |
 | `blame` | `gitpoulpi blame` | read |
 | `branch_create` | `gitpoulpi branch create` | write |
@@ -526,6 +527,9 @@ Not exposed as tools:
 | `gitpoulpi desktop shortcut status` | launcher shortcuts are the user's desktop, not a repository; they need the TUI's icon renderer |
 | `gitpoulpi desktop shortcut install` | writes files into the user's launcher, Start menu and Desktop |
 | `gitpoulpi desktop shortcut remove` | deletes files from the user's launcher, Start menu and Desktop |
+| `gitpoulpi desktop folder-menu status` | 파일 관리자 메뉴는 저장소가 아니라 사용자의 데스크톱입니다 |
+| `gitpoulpi desktop folder-menu install` | 사용자의 파일 관리자 메뉴와 레지스트리에 항목을 씁니다 |
+| `gitpoulpi desktop folder-menu remove` | 사용자의 파일 관리자 메뉴와 레지스트리에서 항목을 삭제합니다 |
 | `gitpoulpi alias create` | writes a command into the user's PATH; an agent never changes the user's shell |
 | `gitpoulpi alias remove` | deletes a command from the user's PATH; an agent never changes the user's shell |
 | `gitpoulpi installation show` | describes this machine's GitPoulpi installations (folders, environments); local, like desktop and alias |

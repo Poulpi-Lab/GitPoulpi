@@ -89,9 +89,9 @@ fn open_history_of_f(term: &mut Terminal) {
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
 }
 
-/// The first page holds 100 commits; moving to its end asks for the next
-/// one, and the last commit of a 130-commit history is reachable. Red when
-/// the list stops at the first page.
+/// The first page holds 25 commits and the next ones 100; moving to the end
+/// asks for the older pages, and the last commit of a 130-commit history is
+/// reachable. Red when the list stops at the first page.
 #[test]
 fn older_pages_load_as_the_cursor_nears_the_end() {
     let repo = long_repo(130, true);
@@ -106,8 +106,8 @@ fn older_pages_load_as_the_cursor_nears_the_end() {
     // End goes to the last loaded row, which asks for the older page; End
     // again goes to the very last commit.
     term.send_keys("End").unwrap();
-    term.wait_for("the cursor at the end of the first page", STEP, |s| {
-        s.contains("M commit-0031") && !s.contains("M commit-0129")
+    term.wait_for("the list scrolled away from the newest rows", STEP, |s| {
+        !s.contains("M commit-0129")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     // The older page arrives behind it: End again reaches the very last

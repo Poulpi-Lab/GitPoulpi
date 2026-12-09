@@ -167,6 +167,7 @@ stash vrátí, bez ohledu na `general.auto_stash` ([Auto-stash](log-and-history.
 | Příkaz | Co dělá |
 |---|---|
 | `autostash start-over [--dry-run] [--yes]` | Při čekajícím auto-stash: zahodí změny souborů ze stashe (kopie zůstane pod `refs/gitpoulpi-backup/`), vrátí operaci, která auto-stash vytvořila, a vrátí stash na původním commitu. Při selhání kroku se zastaví s nedotčeným stashem. Kód 3 bez `--yes`; odmítnutí je chyba (kód 1) s důvodem. |
+| `autostash keep-as-stash [--yes]` | Při čekajícím auto-stash: přestane na něj čekat a ponechá ho jako běžný stash. Částečně aplikované změny stashe se z jeho souborů odeberou (kopie zůstane pod `refs/gitpoulpi-backup/autostash-keep-<time>`; konflikty v nich se vyčistí); záznam stashe zůstane v seznamu. Pokud žádný z jeho souborů nemá změny, jen se zruší stav čekání, bez dotazu. Nelze vrátit zpět (nic se neztratí). JSON: `{stash: {id, commit}, restored: [paths], backup: ref\|null}`. Kód 3 bez `--yes`, když by se soubory změnily; odmítnutí je chyba (kód 1). |
 
 **Remote**
 

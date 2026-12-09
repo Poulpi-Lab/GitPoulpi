@@ -65,6 +65,7 @@ Autoren-E-Mails an Gravatar und fragt Ihr verbundenes GitHub/GitLab-Konto)
 | `ui.diff_word_wrap` | `false` | Lange Diff-Zeilen umbrechen (`w`; Einstellungen > Diff & Editor). |
 | `ui.diff_intraline` | `true` | Die geänderten Wörter einer geänderten Zeile mit einem stärkeren Hintergrund hervorheben (Palette `Diff: Hervorhebung geänderter Wörter umschalten`; Einstellungen > Diff & Editor). |
 | `ui.minimap` | `false` | Eine Minimap neben der Bildlaufleiste von Diff und Editor (`M`). |
+| `ui.text_cursor` | `"terminal"` | Wo der Cursor eines fokussierten Textfelds angezeigt wird: `terminal` setzt dort den eigenen Cursor des Terminals (einen blinkenden Balken, sodass die Cursor-Einstellungen des Terminals und das Kandidatenfenster einer Eingabemethode ihm folgen; ausgeblendet, wenn kein Feld die Tastatur hat, und beim Beenden auf Ihren eigenen Cursorstil zurückgesetzt), `drawn` zeichnet GitPoulpis eigenes Cursor-Zeichen und hält den Terminal-Cursor ausgeblendet. Live. |
 | `ui.color_depth` | `"auto"` | `auto`, `truecolor`, `256` oder `16`: mit wie vielen Farben gezeichnet wird. `auto` ist Truecolor, außer auf Apple Terminal (256), der Linux-Konsole (16) und `*-256color`-Terminals ohne `COLORTERM` (256). Live. Siehe [Designs](themes.md). |
 | `ui.input_color` | `"theme"` | Hintergrund von Textfeldern: `theme` (der des Designs), `gray`, `blue`, `slate`, `dark`, `custom`. |
 | `ui.input_color_custom` | `"#2a2a2a"` | Die Farbe `custom`, `#rrggbb`. |

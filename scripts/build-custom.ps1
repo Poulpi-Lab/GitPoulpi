@@ -33,6 +33,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
+. (Join-Path $PSScriptRoot 'wsl-helper-target.ps1')
 
 # The desktop mode passes --desktop to every build and save. `@(...)` keeps it an array: an `if` alone
 # yields a bare string, which splatting would pass one character at a time.

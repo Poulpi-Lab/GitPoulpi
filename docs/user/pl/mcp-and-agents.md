@@ -263,6 +263,7 @@ tylko twoim oknem; *propozycja* otwiera okno dialogowe, które potwierdzasz.
 | `alias_status` | `gitpoulpi alias status` | read |
 | `amend` | `gitpoulpi amend` | destructive |
 | `apply_commit` | `gitpoulpi apply-commit` | write |
+| `autostash_keep_as_stash` | `gitpoulpi autostash keep-as-stash` | destructive |
 | `autostash_start_over` | `gitpoulpi autostash start-over` | destructive |
 | `blame` | `gitpoulpi blame` | read |
 | `branch_create` | `gitpoulpi branch create` | write |
@@ -542,18 +543,24 @@ tylko twoim oknem; *propozycja* otwiera okno dialogowe, które potwierdzasz.
 | `worktree_changes` | `gitpoulpi worktree changes` | read |
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
+| `gitpoulpi hosting integrations trust` | zaakceptowanie zmienionego adresu, konta lub certyfikatu to decyzja użytkownika; agent dostaje informację, że kontrola bezpieczeństwa wymaga użytkownika |
 
 Not exposed as tools:
 
 | CLI | Why |
 |---|---|
 | `gitpoulpi hosting integrations git-https` | to, którego konta tokena używa git przez HTTPS, jest decyzją użytkownika; agent mógłby przełączyć repozytoria na token o szerszych uprawnieniach (narzędzia `hosting_integrations_list` i `repo_auth_show` to zgłaszają) |
+| `gitpoulpi ai trust` | powiązanie klucza API z innym adresem to decyzja użytkownika |
 | `gitpoulpi mcp serve` | the MCP server cannot spawn/serve a copy of itself |
+| `gitpoulpi mcp token` | wypisuje, kopiuje i rotuje klucz chroniący sam ten serwer: agent nie może go odczytać ani zastąpić |
 | `gitpoulpi completions` | shell completion generation, not a GitBackend operation |
 | `gitpoulpi shell-init` | prints a wrapper function for the user's own shell, not a GitBackend operation |
 | `gitpoulpi desktop shortcut status` | launcher shortcuts are the user's desktop, not a repository; they need the TUI's icon renderer |
 | `gitpoulpi desktop shortcut install` | writes files into the user's launcher, Start menu and Desktop |
 | `gitpoulpi desktop shortcut remove` | deletes files from the user's launcher, Start menu and Desktop |
+| `gitpoulpi desktop folder-menu status` | menu menedżera plików to pulpit użytkownika, a nie repozytorium |
+| `gitpoulpi desktop folder-menu install` | zapisuje wpisy w menu menedżera plików i w rejestrze użytkownika |
+| `gitpoulpi desktop folder-menu remove` | usuwa wpisy z menu menedżera plików i z rejestru użytkownika |
 | `gitpoulpi alias create` | writes a command into the user's PATH; an agent never changes the user's shell |
 | `gitpoulpi alias remove` | deletes a command from the user's PATH; an agent never changes the user's shell |
 | `gitpoulpi installation show` | describes this machine's GitPoulpi installations (folders, environments); local, like desktop and alias |
@@ -577,6 +584,7 @@ Not exposed as tools:
 | `gitpoulpi sequence remove` | removes a sequence from the user's config; the user's macros are theirs to manage |
 | `gitpoulpi sequence trust` | trusting the sequences a repository commits (they run commands on the user's machine) is a person's decision; an agent can only run sequences a person trusted |
 | `gitpoulpi sequence untrust` | withdrawing the trust of a repository's sequences is a person's decision, like granting it |
+| `gitpoulpi flow trust-hooks` | zaufanie poleceniom powłoki zatwierdzonym w repozytorium to decyzja człowieka; agent może uruchamiać tylko hooki, którym człowiek zaufał |
 <!-- mcp-tools:end -->
 
 ### Akcje przepływu pracy z gałęziami działają w trybie plan, potem wykonanie

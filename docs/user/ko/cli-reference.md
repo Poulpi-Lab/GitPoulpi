@@ -141,6 +141,7 @@
 | 명령 | 동작 |
 |---|---|
 | `autostash start-over [--dry-run] [--yes]` | 보류 중인 자동 stash가 있을 때: stash된 파일의 변경 사항을 버리고(복사본은 `refs/gitpoulpi-backup/` 아래에 보관), 자동 stash를 일으킨 작업을 실행 취소하고, 원래 commit에서 stash를 pop합니다. 단계가 실패하면 stash를 그대로 둔 채 멈춥니다. `--yes`가 없으면 종료 코드 3이며, 거부는 이유가 붙은 오류(종료 코드 1)입니다. |
+| `autostash keep-as-stash [--yes]` | 보류 중인 자동 stash가 있을 때: 기다리기를 멈추고 일반 stash로 남깁니다. stash의 부분 적용은 해당 파일에서 제거되며(복사본은 `refs/gitpoulpi-backup/autostash-keep-<time>` 아래에 보관되고, 그 파일의 충돌은 지워집니다), stash 항목은 목록에 남습니다. 파일에 변경이 하나도 없으면 묻지 않고 보류 상태만 지웁니다. 실행 취소할 수 없습니다(잃는 것은 없습니다). JSON: `{stash: {id, commit}, restored: [paths], backup: ref\|null}`. 파일이 바뀔 때 `--yes`가 없으면 종료 코드 3이며, 거부는 오류(종료 코드 1)입니다. |
 
 **리모트**
 

@@ -167,6 +167,7 @@ pop:ar stashen, oavsett vad `general.auto_stash` säger ([Auto-stash](log-and-hi
 | Kommando | Vad det gör |
 |---|---|
 | `autostash start-over [--dry-run] [--yes]` | Med en väntande auto-stash: kasta ändringarna i stashens filer (en kopia sparas under `refs/gitpoulpi-backup/`), ångra operationen som auto-stashade, pop:a stashen på den ursprungliga committen. Stannar med stashen intakt om ett steg misslyckas. Slutkod 3 utan `--yes`; ett avvisande är ett fel (slutkod 1) med orsaken. |
+| `autostash keep-as-stash [--yes]` | Med en väntande auto-stash: slutar vänta på den och behåller den som en vanlig stash. Stashens delvisa tillämpning tas bort från dess filer (en kopia sparas under `refs/gitpoulpi-backup/autostash-keep-<time>`; konflikter i dem rensas); stashposten finns kvar i listan. Om ingen av dess filer har ändringar rensas bara det väntande läget, utan att fråga. Kan inte ångras (inget går förlorat). JSON: `{stash: {id, commit}, restored: [paths], backup: ref\|null}`. Slutkod 3 utan `--yes` när filer skulle ändras; ett avvisande är ett fel (slutkod 1). |
 
 **Remotes**
 

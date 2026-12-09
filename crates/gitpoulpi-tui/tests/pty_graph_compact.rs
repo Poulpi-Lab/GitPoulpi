@@ -62,6 +62,20 @@ fn graph_cells(s: &Screen, gx: u16, width: u16, header_row: u16) -> Vec<String> 
         .collect()
 }
 
+/// Moves the pointer off the column boundary it was dropped on and waits for
+/// the hover line (a `\u{2502}` down the gap cell, `column_resize`) to go: the
+/// Windows console reports the pointer still on the gap after the release, so
+/// the line would sit inside the Graph column's cells being checked.
+fn pointer_off(term: &mut xtask::pty::Terminal, gap_x: u16, header_row: u16) {
+    let probe = header_row + 15;
+    term.move_to(gap_x + 40, probe).unwrap();
+    term.wait_for("the boundary no longer hovered", STEP, |s| {
+        s.cell(gap_x, probe)
+            .is_some_and(|c| c.display() != "\u{2502}")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+}
+
 /// The screen once it has settled (a torn frame has half a header).
 fn snap(term: &xtask::pty::Terminal) -> Screen {
     term.wait_for_stable(
@@ -99,6 +113,7 @@ fn the_graph_at_its_least_width_is_one_dot_per_row_and_one_cell_more_brings_the_
         header(s, "Message").is_some_and(|(x, _)| x == gx + 2)
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    pointer_off(&mut term, gx + 1, row);
     let compact = graph_cells(&snap(&term), gx, 2, row);
     assert_eq!(compact.len(), 4);
     for cells in &compact {
@@ -118,6 +133,7 @@ fn the_graph_at_its_least_width_is_one_dot_per_row_and_one_cell_more_brings_the_
         header(s, "Message").is_some_and(|(x, _)| x == gx + 3)
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    pointer_off(&mut term, gx + 2, row);
     let three = graph_cells(&snap(&term), gx, 3, row);
     assert!(
         three.iter().any(|r| r.chars().any(|c| STROKES.contains(c))),

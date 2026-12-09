@@ -27,6 +27,8 @@ IPC surfaces are stable within a major version).
 - Under the kitty keyboard protocol, Shift+letter is read as the capital (Shift+H in a diff toggles Hunks only again).
 - Space in a diff opened from the Status pane stages the hunk; the Blame's Go to line takes the digits typed; a picture opened from the Status pane keeps its own keys.
 - On Windows, creating `tui.toml` no longer leaves a file that refuses later writes.
+- On Windows, the tool checks the history rewrite runs (gpg, python...) no longer swallow keys typed into the window.
+- Text typed into an open Settings dropdown while a frame is slow (Windows delivers it as a paste) now reaches its search.
 - The logo's tentacle tips stand out in the light and dark colourways.
 
 ### Security

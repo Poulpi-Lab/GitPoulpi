@@ -433,6 +433,16 @@ fn detail(answer: Answer) -> &'static str {
     }
 }
 
+/// One line of the list in `width` cells. An over-long folder is cut in its
+/// middle, not at its end: the end names the worktree (a temp or deep folder
+/// would otherwise show only its common prefix).
+fn list_row(branch: &str, path: &Path, width: usize) -> String {
+    let frame = crate::ui_kit::display_width(&msg::row(branch, ""));
+    let folder = path.display().to_string();
+    let folder = crate::ui_kit::fit_middle(&folder, width.saturating_sub(frame));
+    msg::row(branch, folder)
+}
+
 /// Paints the question, last, over the panes.
 pub(crate) fn render(frame: &mut Frame) {
     let mut slot = state();
@@ -480,7 +490,7 @@ pub(crate) fn render(frame: &mut Frame) {
     );
     let mut y = outer.y + 3;
     for item in open.list.iter().take(shown) {
-        let line = msg::row(&item.branch, item.path.display());
+        let line = list_row(&item.branch, &item.path, room.saturating_sub(2) as usize);
         dialog_kit::put(buf, outer.x + 4, y, &line, room.saturating_sub(2), text);
         y += 1;
     }

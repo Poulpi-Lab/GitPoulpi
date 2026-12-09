@@ -241,6 +241,30 @@ fn the_question_lists_the_branches_and_their_worktrees() {
 }
 
 #[test]
+fn a_long_worktree_folder_keeps_its_end_and_every_row_stays() {
+    let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    // A Windows temp folder is longer than the dialog: cutting its end left
+    // only the shared prefix, so the worktree could not be told apart.
+    let long = "C:/Users/someone/AppData/Local/Temp/gpx-16428-371/.tmpeO4Dcs/a/b/c/orbit-wt";
+    asking(vec![("wtbranch", long)]);
+    let text = screen();
+    let row = text
+        .lines()
+        .find(|l| l.contains("wtbranch  in  C:/"))
+        .unwrap_or_else(|| panic!("the row is missing:\n{text}"));
+    assert!(
+        row.contains("orbit-wt"),
+        "the folder's end is shown:\n{text}"
+    );
+    assert!(
+        row.contains('\u{2026}'),
+        "the folder is cut in its middle:\n{text}"
+    );
+    assert!(text.contains("3  Cancel"), "{text}");
+    *state() = None;
+}
+
+#[test]
 fn the_digits_answer_the_rows() {
     let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     asking(vec![("feature/x", "/work/feature")]);

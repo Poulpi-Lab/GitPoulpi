@@ -75,6 +75,28 @@ fn adding_a_preset_from_the_menu_appends_it_with_its_command() {
     crate::tab_dir::reset_for_tests();
 }
 
+/// On Windows typing that queued up during a slow frame arrives as one paste
+/// (`paste_burst`): the open add dropdown's search takes it, as it takes the
+/// keys. Red if the paste goes nowhere (the list keeps every preset and Enter
+/// adds the first one).
+#[test]
+fn a_paste_into_the_open_add_dropdown_narrows_its_search() {
+    use crossterm::event::{KeyEvent, KeyModifiers};
+    let _s = serial();
+    let dir = tempfile::tempdir().unwrap();
+    let mut st = open_in_state(dir.path());
+    st.focus = PrefFocus::List;
+    st.on_key(KeyEvent::new(KeyCode::Insert, KeyModifiers::NONE));
+    assert!(st.list.owns_pointer(), "Insert opens the add dropdown");
+    st.paste("Web: Repository");
+    st.on_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert_eq!(
+        labels(&saved(dir.path())).last().map(String::as_str),
+        Some("Repository page on the web")
+    );
+    crate::tab_dir::reset_for_tests();
+}
+
 #[test]
 fn the_first_edit_turns_an_absent_list_into_a_saved_one() {
     let _s = serial();

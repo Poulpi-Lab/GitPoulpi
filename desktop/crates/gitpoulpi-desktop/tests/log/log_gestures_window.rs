@@ -671,6 +671,19 @@ fn a_click_on_a_column_header_lights_nothing_and_carries_nothing(cx: &mut TestAp
         .ws
         .read_with(cx, |ws, cx| ws.log.read(cx).picked_column());
     assert_eq!(picked, None, "a click picks no column");
+    // The pointer still on the header after the click: no fill under it (the terminal UI's header has no
+    // hover fill, it has no click action).
+    let head = bounds(&mut win, "log-head-1");
+    let hover = crate::gesture_common::window_skin(cx).hover;
+    let lit: Vec<_> = crate::gesture_common::fills(cx, win.window)
+        .into_iter()
+        .filter(|p| {
+            crate::gesture_common::within(&p.bounds, &head)
+                && p.bounds.size.width * 2.0 > head.size.width
+                && p.color == hover
+        })
+        .collect();
+    assert!(lit.is_empty(), "the hovered header is lit: {lit:?}");
     for dx in [20.0, 60.0, 200.0] {
         win.v
             .simulate_mouse_move(at + point(px(dx), px(30.0)), None, Default::default());

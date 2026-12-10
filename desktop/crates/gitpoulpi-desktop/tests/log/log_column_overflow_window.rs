@@ -637,3 +637,92 @@ fn the_wheel_and_the_selection_still_scroll_the_rows_when_the_columns_overflow(
         "still scrolled sideways as it was"
     );
 }
+
+/// The wheel exactly as Windows delivers it (`gpui-pre-windows`): no pointer move with it, `Lines` deltas.
+/// A tilt wheel or a touchpad's sideways swipe right (`WM_MOUSEHWHEEL`, +120) is `x: -3` lines; Shift + the
+/// wheel down (`WM_MOUSEWHEEL`, -120, Shift held) is `x: -3` lines with Shift set (the toolkit swaps the axes).
+fn windows_wheel(
+    cx: &mut TestAppContext,
+    win: &mut Win,
+    at: Point<Pixels>,
+    lines_x: f32,
+    shift_held: bool,
+) {
+    let m = if shift_held {
+        shift()
+    } else {
+        Modifiers::default()
+    };
+    win.v.simulate_event(ScrollEvent {
+        position: at,
+        delta: ScrollDelta::Lines(point(lines_x, 0.0)),
+        modifiers: m,
+        touch_phase: gpui_kit::TouchPhase::Moved,
+        source: gpui_kit::ScrollSource::Pointer,
+    });
+    redraw(cx, win);
+}
+
+/// After a key press the wheel still scrolls the columns, over the rows and over the header, with the event
+/// shapes Windows sends and no pointer move in between (a wheel notch or a touchpad swipe moves none).
+///
+/// Falsified: with the catcher guarded by `is_hovered` (true only once the pointer moved after the last key),
+/// none of these scrolled anything, which is what the owner saw on Windows.
+#[gpui_kit::test]
+fn after_a_key_the_windows_wheel_shapes_scroll_the_columns_over_the_rows_and_the_header(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_overflowing(cx);
+    let start = row_start(&mut win);
+    let over_rows = bounds(&mut win, "log-row-1").center();
+    let over_head = bounds(&mut win, "log-head-1").center();
+    // The pointer rests over the rows; then a key in the Log (the selection moves down).
+    win.v
+        .simulate_mouse_move(over_rows, None, Modifiers::default());
+    redraw(cx, &mut win);
+    press(cx, win.window, "down");
+    redraw(cx, &mut win);
+    let first_row = bounds(&mut win, "log-row-0").top();
+
+    // A sideways swipe right over the rows.
+    windows_wheel(cx, &mut win, over_rows, -3.0, false);
+    let swiped = row_start(&mut win);
+    assert!(
+        swiped < start - 20.0,
+        "the sideways wheel scrolled: {start} -> {swiped}"
+    );
+    assert_eq!(
+        bounds(&mut win, "log-row-0").top(),
+        first_row,
+        "no row scrolled up or down"
+    );
+
+    // Shift + the wheel down over the rows: further right.
+    windows_wheel(cx, &mut win, over_rows, -3.0, true);
+    let shifted = row_start(&mut win);
+    assert!(
+        shifted < swiped - 20.0,
+        "Shift+wheel scrolled: {swiped} -> {shifted}"
+    );
+
+    // Another key, then the same over the header, back left (a swipe left, Shift + the wheel up).
+    press(cx, win.window, "down");
+    windows_wheel(cx, &mut win, over_head, 3.0, false);
+    let back = row_start(&mut win);
+    assert!(
+        back > shifted + 20.0,
+        "the sideways wheel over the header: {shifted} -> {back}"
+    );
+    windows_wheel(cx, &mut win, over_head, 3.0, true);
+    windows_wheel(cx, &mut win, over_head, 30.0, true);
+    assert_eq!(
+        row_start(&mut win),
+        start,
+        "back at the start over the header"
+    );
+    assert_eq!(
+        bounds(&mut win, "log-row-0").top(),
+        first_row,
+        "no row scrolled up or down"
+    );
+}

@@ -6,7 +6,9 @@
 
 use crate::activity_common;
 use crate::commit_ops_common::press;
-use crate::gesture_common::{bounds, centre, click_at, double_click_at, drawn};
+use crate::gesture_common::{
+    bounds, centre, click_at, double_click_at, drawn, hover_at, windows_side_wheel,
+};
 use crate::refs_ops_common::*;
 
 use activity_common::*;
@@ -512,4 +514,31 @@ fn left_and_right_scroll_the_activity_log_sideways(cx: &mut TestAppContext) {
     press(cx, window, "left");
     press(cx, window, "left");
     assert_eq!(h(cx), 0.0, "Left stops at the start");
+}
+
+/// A sideways wheel and Shift + the wheel over the lines scroll them sideways too (the terminal UI's
+/// `ScrollLeft` / `ScrollRight` over the panel), with the shapes Windows sends after a key press and no
+/// pointer move; never before the start. Falsified: the lines had no wheel of their own.
+#[gpui_kit::test]
+fn the_sideways_wheel_scrolls_the_activity_log_sideways(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = open(cx, &repo);
+    run(cx, window, "nav_prefix.activity_log");
+    let view = activity_view(cx);
+    cx.run_until_parked();
+    // Some lines to scroll: the Application tab always has the start-up ones.
+    if !drawn(cx, window, "activity-lines") {
+        press(cx, window, "tab");
+    }
+    let h = |cx: &mut TestAppContext| view.read_with(cx, |v, _| v.hscroll);
+    let over = centre(cx, window, "activity-lines");
+    hover_at(cx, window, over);
+    press(cx, window, "down");
+    windows_side_wheel(cx, window, over, 1.0, false);
+    let one = h(cx);
+    assert!(one > 0.0, "the sideways wheel scrolls");
+    windows_side_wheel(cx, window, over, 1.0, true);
+    assert!(h(cx) > one, "Shift + the wheel scrolls on");
+    windows_side_wheel(cx, window, over, -20.0, false);
+    assert_eq!(h(cx), 0.0, "never before the start");
 }

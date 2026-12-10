@@ -718,16 +718,28 @@ impl Workspace {
     /// Closes the file diff and returns to the Log.
     pub(crate) fn close_diff(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.center == Center::FileHistory {
-            // Esc in the File History's right half: the keyboard goes back to the list.
+            // Esc in the File History's right half: a File / Blame side goes back to the diff, the diff goes
+            // straight back to the graph (the terminal UI's Esc closes the diff and the History together).
             if let Some(h) = self.views.history.clone() {
-                h.update(cx, |h, cx| h.escape_from_right(window, cx));
+                if h.update(cx, |h, cx| h.escape_from_right(cx)) {
+                    return;
+                }
             }
-            return;
+            return self.leave_to_graph(window, cx);
         }
         if self.center == Center::Diff {
             self.center = Center::Log;
             self.log.read(cx).focus_handle(cx).focus(window, cx);
             cx.notify();
+        }
+    }
+
+    /// Esc out of a file's view: the view (the File History, a File View, a Blame) and the diff under it close,
+    /// the Log has the keyboard.
+    pub(crate) fn leave_to_graph(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_view(window, cx);
+        if self.center == Center::Diff {
+            self.close_diff(window, cx);
         }
     }
 

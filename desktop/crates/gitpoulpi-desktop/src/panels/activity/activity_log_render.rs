@@ -650,7 +650,7 @@ impl Render for ActivityView {
                 .into_any_element()
         } else {
             let rows = std::rc::Rc::new(rows);
-            uniform_list(
+            let list = uniform_list(
                 "activity-list",
                 count,
                 cx.processor(move |this, range: std::ops::Range<usize>, _window, cx| {
@@ -664,9 +664,21 @@ impl Render for ActivityView {
                 }),
             )
             .track_scroll(&self.scroll)
-            .flex_1()
-            .min_h_0()
-            .into_any_element()
+            .size_full();
+            // A sideways wheel or Shift + the wheel scrolls the lines sideways, as Left / Right do (the
+            // terminal UI's `ScrollLeft` / `ScrollRight` over the panel).
+            let me = cx.entity().downgrade();
+            div()
+                .debug_selector(|| "activity-lines".into())
+                .relative()
+                .flex_1()
+                .min_h_0()
+                .child(crate::util::side_wheel::catcher(move |dx, _, cx| {
+                    // Taken even at the start: the list under it would turn it into a vertical scroll.
+                    me.update(cx, |this, cx| this.scroll_by(-dx, cx)).is_ok()
+                }))
+                .child(list)
+                .into_any_element()
         };
         // The notice row: what the last action said, else (Application) how the toggles work.
         let notice = self

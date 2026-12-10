@@ -7,6 +7,7 @@ pub mod md_alerts;
 pub mod patch;
 pub mod path_label;
 pub mod select_text;
+pub mod side_wheel;
 pub mod splitter;
 pub mod tip;
 pub mod titled_frame;

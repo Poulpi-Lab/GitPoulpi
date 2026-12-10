@@ -802,53 +802,22 @@ impl LogPanel {
             })
     }
 
-    /// Over the header and the rows: catches the wheel before the list does (the capture phase), so a
-    /// sideways wheel or Shift + the wheel scrolls the columns and not the rows too (the list turns a
-    /// sideways delta into a vertical scroll of its own). Only where the Log is the topmost thing under the
-    /// pointer: a popup over it keeps its wheel.
+    /// Over the header and the rows: a sideways wheel or Shift + the wheel scrolls the columns, caught before
+    /// the list (`util::side_wheel`, which also says why it must not ask `is_hovered`: after a key press the
+    /// wheel was let through). A popup that blocks the mouse over the Log keeps its wheel.
     pub(super) fn wheel_catcher(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let entity = cx.entity();
-        gpui_kit::canvas(
-            |bounds, window, _| window.insert_hitbox(bounds, gpui_kit::HitboxBehavior::Normal),
-            move |_, hitbox, window, _| {
-                window.on_mouse_event(move |ev: &gpui_kit::ScrollEvent, phase, window, cx| {
-                    if !phase.capture() || !hitbox.is_hovered(window) {
-                        return;
-                    }
-                    let line = window.line_height();
-                    let took = entity.update(cx, |this, cx| this.scroll_sideways(ev, line, cx));
-                    if took {
-                        cx.stop_propagation();
-                    }
-                });
-            },
-        )
-        .absolute()
-        .top_0()
-        .left_0()
-        .size_full()
+        let entity = cx.entity().downgrade();
+        crate::util::side_wheel::catcher(move |dx, _, cx| {
+            entity
+                .update(cx, |this, cx| this.scroll_sideways(dx, cx))
+                .unwrap_or(false)
+        })
     }
 
-    /// The wheel over the Log: a sideways wheel, or Shift + the wheel, scrolls the row of columns when it is
-    /// wider than the pane (the `scroll` layout). `false` when it scrolled nothing sideways.
-    pub(super) fn scroll_sideways(
-        &mut self,
-        ev: &gpui_kit::ScrollEvent,
-        line: gpui_kit::Pixels,
-        cx: &mut Context<Self>,
-    ) -> bool {
+    /// The wheel's sideways part `dx` over the Log (`side_wheel::sideways`) scrolls the row of columns when it
+    /// is wider than the pane (the `scroll` layout). `false` when it scrolled nothing sideways.
+    pub(super) fn scroll_sideways(&mut self, dx: f32, cx: &mut Context<Self>) -> bool {
         if self.columns.max_scroll() <= 0.0 {
-            return false;
-        }
-        let delta = ev.delta.pixel_delta(line);
-        let dx = if delta.x.as_f32() != 0.0 {
-            delta.x.as_f32()
-        } else if ev.modifiers.shift {
-            delta.y.as_f32()
-        } else {
-            0.0
-        };
-        if dx == 0.0 {
             return false;
         }
         // A wheel turned down (a negative delta) moves the view right, as every sideways scroll does.

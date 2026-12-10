@@ -34,6 +34,8 @@ use gitpoulpi_core::domain::Oid;
 pub enum ViewEvent {
     /// Leave the view.
     Close,
+    /// Esc: leave the view and the diff under it for the graph (the column keeps its pick).
+    LeaveToGraph,
     /// A line for the status line.
     Say(String),
     /// Select this commit in the Log and leave the view.

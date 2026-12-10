@@ -373,3 +373,81 @@ fn the_editor_draws_the_whole_file_on_its_own_first_paints(cx: &mut TestAppConte
         "line 25 is drawn without a redraw from outside"
     );
 }
+
+/// The File View and the Blame scroll their code sideways as the terminal UI's File Insight: a sideways wheel
+/// and Shift + the wheel (the shapes Windows sends, after a key press and with no pointer move, as a touchpad
+/// swipe), and Left / Right; never before the start. Falsified: the code was cut with an ellipsis and nothing
+/// scrolled it (`side_scrolled` stayed 0).
+#[gpui_kit::test]
+fn the_file_view_and_the_blame_scroll_sideways_by_the_wheel_and_the_arrows(
+    cx: &mut TestAppContext,
+) {
+    for tab in ["file-view", "blame"] {
+        let repo = dirty();
+        let (window, ws, _pane) = open_diff(cx, &repo);
+        bar(cx, window, tab);
+        wait_until(cx, "the view", |cx| {
+            ws.read_with(cx, |ws, cx| {
+                ws.insight_view().is_some_and(|v| v.read(cx).rows() > 30)
+            })
+        });
+        settle(cx, window);
+        let view = ws.read_with(cx, |ws, _| ws.insight_view().unwrap().clone());
+        let scrolled = |cx: &mut TestAppContext| view.read_with(cx, |v, _| v.side_scrolled());
+        let over = centre(cx, window, "insight-body");
+        hover_at(cx, window, over);
+        commit_ops_common::press(cx, window, "down");
+        let text_x = bounds(cx, window, "blame-text-19").left();
+
+        windows_side_wheel(cx, window, over, 1.0, false);
+        let a = scrolled(cx);
+        assert!(a > 0.0, "{tab}: the sideways wheel scrolled the code");
+        assert!(
+            bounds(cx, window, "blame-text-19").left() < text_x,
+            "{tab}: the line moved left"
+        );
+        windows_side_wheel(cx, window, over, 1.0, true);
+        let b = scrolled(cx);
+        assert!(
+            b > a,
+            "{tab}: Shift + the wheel scrolled further: {a} -> {b}"
+        );
+        // Well into the long line, its text still runs past the cell's right end: it was not cut to the
+        // cell's width before it moved (Windows showed blank lines past the first notch).
+        windows_side_wheel(cx, window, over, 10.0, false);
+        let text = bounds(cx, window, "blame-text-19");
+        let cell = bounds(cx, window, "blame-code-19");
+        assert!(
+            text.right() > cell.right(),
+            "{tab}: the scrolled line is still drawn across the cell: {text:?} in {cell:?}"
+        );
+        let b = scrolled(cx);
+        commit_ops_common::press(cx, window, "left");
+        let c = scrolled(cx);
+        assert!(c < b, "{tab}: Left scrolls back: {b} -> {c}");
+        commit_ops_common::press(cx, window, "right");
+        assert!(scrolled(cx) > c, "{tab}: Right scrolls on");
+        windows_side_wheel(cx, window, over, -50.0, false);
+        assert_eq!(scrolled(cx), 0.0, "{tab}: never before the start");
+    }
+}
+
+/// The diff scrolls its lines sideways by the shapes Windows sends, after a key press and with no pointer
+/// move (a touchpad swipe moves none): its scroller asks `should_handle_scroll`, so the key does not stop it,
+/// as it stopped the Log's columns. A guard: the Log's catcher was the only one asking `is_hovered`.
+#[gpui_kit::test]
+fn the_diff_scrolls_sideways_by_the_windows_wheel_after_a_key(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, _ws, pane) = open_diff(cx, &repo);
+    let over = centre(cx, window, "diff-body");
+    hover_at(cx, window, over);
+    commit_ops_common::press(cx, window, "j");
+    let x0 = pane.read_with(cx, |p, _| p.scrolled_x());
+    windows_side_wheel(cx, window, over, 1.0, false);
+    let x1 = pane.read_with(cx, |p, _| p.scrolled_x());
+    assert!(x1 > x0, "the sideways wheel: {x0} -> {x1}");
+    commit_ops_common::press(cx, window, "j");
+    windows_side_wheel(cx, window, over, 1.0, true);
+    let x2 = pane.read_with(cx, |p, _| p.scrolled_x());
+    assert!(x2 > x1, "Shift + the wheel: {x1} -> {x2}");
+}

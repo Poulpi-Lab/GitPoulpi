@@ -452,18 +452,20 @@ impl HistoryPanel {
         cx.notify();
     }
 
-    /// Esc in the right half: the File / Blame side goes back to the diff, else the list gets the keyboard.
-    pub fn escape_from_right(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// Esc in the right half: the File / Blame side goes back to the diff (`true`). On the diff it is `false`:
+    /// the window goes straight back to the graph, as the terminal UI's Esc closes the diff and the History
+    /// with it (one press, not one to give the list the keyboard and another to leave).
+    pub fn escape_from_right(&mut self, cx: &mut Context<Self>) -> bool {
         if self.model.mode != ViewMode::Diff {
-            return self.set_mode(ViewMode::Diff, cx);
+            self.set_mode(ViewMode::Diff, cx);
+            return true;
         }
-        self.model.pane = Pane::List;
-        self.focus.focus(window, cx);
-        cx.notify();
+        false
     }
 
-    /// Esc: drops a range or a working-tree comparison, then goes back from File / Blame to the diff,
-    /// then closes.
+    /// Esc in the list: drops a range or a working-tree comparison, then goes back from File / Blame to the
+    /// diff, then back to the graph (the terminal UI's Esc; the column keeps its pick, only the cross turns
+    /// it off).
     pub fn escape(&mut self, cx: &mut Context<Self>) {
         if self.model.clear_extras() {
             self.sync(cx);
@@ -472,7 +474,7 @@ impl HistoryPanel {
         if self.model.mode != ViewMode::Diff {
             return self.set_mode(ViewMode::Diff, cx);
         }
-        cx.emit(ViewEvent::Close);
+        cx.emit(ViewEvent::LeaveToGraph);
     }
 
     pub(super) fn on_key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {

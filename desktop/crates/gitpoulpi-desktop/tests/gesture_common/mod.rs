@@ -473,3 +473,35 @@ pub fn text_color_of(
 pub fn window_skin(cx: &mut TestAppContext) -> gitpoulpi_desktop::theme::Skin {
     cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().clone())
 }
+
+/// The wheel exactly as Windows delivers it (`gpui-pre-windows`), with no pointer move: a tilt wheel or a
+/// touchpad's sideways swipe right (`WM_MOUSEHWHEEL` +120) is `Lines { x: -3 }`; Shift + the wheel down
+/// (`WM_MOUSEWHEEL` -120 with Shift) is the same `Lines { x: -3 }` with Shift set. `notches` > 0 goes right.
+pub fn windows_side_wheel(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    at: Point<Pixels>,
+    notches: f32,
+    shift: bool,
+) {
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_event(gpui_kit::ScrollEvent {
+        position: at,
+        delta: gpui_kit::ScrollDelta::Lines(gpui_kit::point(-3.0 * notches, 0.0)),
+        modifiers: Modifiers {
+            shift,
+            ..Default::default()
+        },
+        touch_phase: gpui_kit::TouchPhase::Moved,
+        source: gpui_kit::ScrollSource::Pointer,
+    });
+    v.run_until_parked();
+    settle(cx, window);
+}
+
+/// Moves the pointer to `at` (and nothing else).
+pub fn hover_at(cx: &mut TestAppContext, window: AnyWindowHandle, at: Point<Pixels>) {
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, Modifiers::default());
+    v.run_until_parked();
+}

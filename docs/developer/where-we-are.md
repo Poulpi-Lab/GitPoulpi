@@ -928,6 +928,18 @@ without the fix; keep it that way.
   `Ctrl+C` / `y` key; `Esc` in the view drops it first. `select_text::note_lit` records the colour they
   painted it in for tests.
 
+### Desktop wheel handlers ask `should_handle_scroll`, never `is_hovered`
+
+- The toolkit's `is_hovered` is `false` whenever the last input was a key press, until the pointer moves; a
+  wheel notch or a touchpad swipe moves no pointer. The Log's sideways catcher asked `is_hovered`, so after
+  any key the sideways wheel and Shift + the wheel did nothing on the owner's Windows machine while
+  headless tests (which moved the mouse before every wheel) passed. Every sideways wheel goes through
+  `util::side_wheel` (capture phase, `should_handle_scroll`), and a headless wheel test presses a key first
+  and sends the shapes Windows sends (`gesture_common::windows_side_wheel`: `Lines { x: -3 }` for a tilt
+  or swipe right and for Shift + the wheel down, no pointer move).
+- A vertical `list` / `uniform_list` under a sideways-scrolling view turns a sideways delta into a vertical
+  scroll of its own, so the catcher takes the event even when it is at an end.
+
 ### A view handed over is not read again
 
 - The remembered File list turns a File View into a History in the same tick (`apply_remembered_list`, then

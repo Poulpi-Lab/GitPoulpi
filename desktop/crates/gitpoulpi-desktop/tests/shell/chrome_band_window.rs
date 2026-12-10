@@ -129,6 +129,87 @@ fn the_status_pane_chevron_sits_on_the_first_title_row_and_covers_none_of_it(
     );
 }
 
+/// The Status pane's `›` mirrors the Refs pane's `‹` in every view the pane shows (the working changes, a
+/// commit's details, a comparison): the same square, the same inset from the pane's outer edge, centred on the
+/// pane's first title row, left of the title, and its glyph never on the line of a box's border (the
+/// owner's screenshot had it on the details box's left border, a vertical line through it).
+#[gpui_kit::test]
+fn the_status_pane_chevron_mirrors_the_refs_chevron_in_every_view(cx: &mut TestAppContext) {
+    let repo = repo_with(3);
+    std::fs::write(repo.root().join("dirty.txt"), "x\n").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let w = open_on_in(cx, repo.root(), dir).keeping(repo);
+    resize(cx, w.window, 1600.0, 900.0);
+    let window = w.window;
+    let refs_pane = bounds(cx, window, "pane-refs");
+    let refs = bounds(cx, window, "refs-collapse");
+    let refs_row = bounds(cx, window, "refs-header");
+    let refs_inset = refs_pane.right() - refs.right();
+    assert!(
+        (refs.center().y - refs_row.center().y).abs() <= gpui_kit::px(1.0),
+        "Refs: on its title row {refs:?} {refs_row:?}"
+    );
+    let ctrl = Modifiers {
+        control: true,
+        ..Modifiers::default()
+    };
+    // Row 0 is the working changes (a dirty tree), row 1 a commit; row 1 then Ctrl+row 2 compares them.
+    // Each view with a selector only it draws.
+    let views: [(&str, &str, &[(&str, Modifiers)]); 3] = [
+        (
+            "working changes",
+            "discard-all",
+            &[("log-row-0", Modifiers::default())],
+        ),
+        (
+            "commit details",
+            "detail-commit",
+            &[("log-row-1", Modifiers::default())],
+        ),
+        (
+            "comparison",
+            "compare-header",
+            &[("log-row-1", Modifiers::default()), ("log-row-2", ctrl)],
+        ),
+    ];
+    for (view, only, clicks) in views {
+        for (row, m) in clicks {
+            let at = crate::gesture_common::centre(cx, window, row);
+            click_at(cx, window, at, *m);
+        }
+        settle(cx, window);
+        assert!(drawn(cx, window, only), "{view} is shown");
+        let pane = bounds(cx, window, "pane-right");
+        let chevron = bounds(cx, window, "status-collapse");
+        let title = bounds(cx, window, "right-first-title");
+        let near = gpui_kit::px(1.0);
+        assert!(
+            ((chevron.left() - pane.left()) - refs_inset).abs() <= near,
+            "{view}: the same inset as the Refs chevron ({refs_inset:?}): {chevron:?} in {pane:?}"
+        );
+        assert!(
+            (chevron.size.width - refs.size.width).abs() <= near
+                && (chevron.size.height - refs.size.height).abs() <= near,
+            "{view}: the same square: {chevron:?} {refs:?}"
+        );
+        assert!(
+            (chevron.center().y - title.center().y).abs() <= near,
+            "{view}: centred on the first title row: {chevron:?} {title:?}"
+        );
+        // The glyph stands well inside the box's border line (the row's left edge, less the 1 px border, when
+        // the row is in a box) and the title starts after the chevron.
+        let border = title.left() - gpui_kit::px(1.0);
+        assert!(
+            chevron.center().x - border >= gpui_kit::px(6.0),
+            "{view}: the glyph is clear of the border line at {border:?}: {chevron:?}"
+        );
+        assert!(
+            chevron.right() <= pane.left() + gpui_kit::px(20.0) + near,
+            "{view}: the chevron ends before the title: {chevron:?}"
+        );
+    }
+}
+
 /// The pointer over a tab is the pointing hand (a click shows the tab), never the open hand; the closed hand
 /// only while the tab is really carried. Global search and the gear show the pointing hand of every button.
 #[gpui_kit::test]

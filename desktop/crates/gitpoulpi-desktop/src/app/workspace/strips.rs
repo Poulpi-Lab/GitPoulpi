@@ -47,7 +47,12 @@ impl Workspace {
         right: bool,
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
+        use crate::panels::right::{self, CHEVRON_SIZE as SIZE};
+        // The Refs pane's padding and title row (`panels/refs`).
+        const REFS_PAD: f32 = 6.0;
+        const REFS_ROW_H: f32 = 22.0;
         let skin = cx.global::<Skin>().clone();
+        let status_center = self.right.read(cx).first_title_center();
         let (id, glyph) = if right {
             ("status-collapse", "\u{203A}")
         } else {
@@ -58,20 +63,22 @@ impl Workspace {
             .id(id)
             .debug_selector(move || id.to_string())
             .absolute()
-            // The Status pane's chevron: at the start of the pane's first title row (the terminal UI's `>`
-            // before the pane's title, on its border row), centred on it (the header of the working changes,
-            // the commit's details box: 6 px of padding, a 26 px row); the row leaves it the room
-            // (`right::CHEVRON_ROOM`), so it covers nothing of the row.
+            // The Status pane's chevron mirrors the Refs pane's: the same square, the same inset from the
+            // pane's outer edge (the pane's padding, so the glyph stands 7 px inside the line of the boxes'
+            // borders, never on it), centred on the pane's first title row whichever view the pane shows (the
+            // terminal UI's `>` before the pane's title); the row leaves it the room (`right::CHEVRON_ROOM`).
             .when(right, |d| {
-                d.top(zpx(12.0))
-                    .left(zpx(0.0))
-                    .w(zpx(crate::panels::right::CHEVRON_ROOM))
+                d.top(zpx(status_center - SIZE / 2.0))
+                    .left(zpx(right::PANE_PAD))
             })
             // The Refs pane's one chevron: at the end of its title row (6 px of padding, a 22 px row),
             // centred on it; the row leaves it the room.
-            .when(!right, |d| d.top(zpx(10.0)).right(zpx(6.0)))
-            .when(!right, |d| d.w(zpx(14.0)))
-            .h(zpx(14.0))
+            .when(!right, |d| {
+                d.top(zpx(REFS_PAD + REFS_ROW_H / 2.0 - SIZE / 2.0))
+                    .right(zpx(REFS_PAD))
+            })
+            .w(zpx(SIZE))
+            .h(zpx(SIZE))
             .flex()
             .items_center()
             .justify_center()

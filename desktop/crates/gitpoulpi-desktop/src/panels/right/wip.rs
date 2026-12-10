@@ -607,10 +607,11 @@ impl RightPanel {
             }
         };
         h_flex()
+            .debug_selector(|| super::FIRST_TITLE.to_string())
             .flex_none()
-            .h(zpx(26.0))
-            // The pane's first title row: it leaves the collapse chevron its room.
-            .pl(zpx(super::CHEVRON_ROOM))
+            .h(zpx(super::TITLE_ROW_H))
+            // The pane's first title row: it leaves the collapse chevron its room (no box border here).
+            .pl(zpx(super::CHEVRON_ROOM - super::PANE_PAD))
             .gap(zpx(8.0))
             .items_center()
             .child(

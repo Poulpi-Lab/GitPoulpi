@@ -10,9 +10,19 @@
 //! | `composer` | the commit form: rules, commit, amend, skip hooks, the template |
 //! | `commit`   | the selected commit's details and files |
 
-/// The room the pane's first title row leaves at its start for the workspace's collapse chevron (the
-/// terminal UI's `>` before the pane's title, on its border row).
-pub const CHEVRON_ROOM: f32 = 12.0;
+/// The pane's padding: its boxes' borders stand this far from the pane's edges.
+pub const PANE_PAD: f32 = 6.0;
+/// The height of the pane's first title row (the working changes' header, the first box's title row).
+pub const TITLE_ROW_H: f32 = 26.0;
+/// The collapse chevron's square. It mirrors the Refs pane's: `PANE_PAD` from the pane's outer edge, so
+/// the glyph is centred 7 px inside the line of the boxes' borders, never on it.
+pub const CHEVRON_SIZE: f32 = 14.0;
+/// From the pane's outer edge to where its first title starts: the chevron and the 2 px the Refs pane
+/// leaves between its title row and its chevron (the terminal UI's `>` before the pane's title).
+pub const CHEVRON_ROOM: f32 = PANE_PAD + CHEVRON_SIZE + 2.0;
+/// The selector of the pane's first title row, whichever view the pane shows (tests measure the chevron
+/// against it).
+pub const FIRST_TITLE: &str = "right-first-title";
 
 mod cfold;
 mod commit;
@@ -751,6 +761,17 @@ impl RightPanel {
     pub fn set_diff_focus(&mut self, focus: gpui_kit::FocusHandle) {
         self.diff_focus = Some(focus);
     }
+
+    /// Where the centre of the pane's first title row is, down from the pane's top edge (unzoomed px): the
+    /// collapse chevron is centred on it, as the Refs pane's is on its title row. The first box's title row
+    /// starts under the box's 1 px border; the working changes' header and the empty pane's title have none.
+    pub fn first_title_center(&self) -> f32 {
+        let border = match self.mode {
+            Mode::Commit(..) | Mode::Compare(_) => 1.0,
+            Mode::Empty | Mode::Wip => 0.0,
+        };
+        PANE_PAD + border + TITLE_ROW_H / 2.0
+    }
 }
 
 impl Render for RightPanel {
@@ -772,10 +793,19 @@ impl Render for RightPanel {
             Mode::Empty => gpui_kit::component::v_flex()
                 .debug_selector(|| "right-select-a-commit".to_string())
                 .gap_1()
-                .px_1()
-                .child(gitpoulpi_i18n::msg::commit_detail::TITLE.get().to_string())
                 .child(
-                    div().text_color(skin.muted).child(
+                    // The pane's first title row: it leaves the collapse chevron its room.
+                    div()
+                        .debug_selector(|| FIRST_TITLE.to_string())
+                        .flex_none()
+                        .h(zpx(TITLE_ROW_H))
+                        .pl(zpx(CHEVRON_ROOM - PANE_PAD))
+                        .flex()
+                        .items_center()
+                        .child(gitpoulpi_i18n::msg::commit_detail::TITLE.get().to_string()),
+                )
+                .child(
+                    div().px_1().text_color(skin.muted).child(
                         gitpoulpi_i18n::msg::commit_detail::SELECT_A_COMMIT
                             .get()
                             .to_string(),
@@ -796,7 +826,7 @@ impl Render for RightPanel {
         div()
             .id("right-pane")
             .size_full()
-            .p(zpx(6.0))
+            .p(zpx(PANE_PAD))
             .bg(skin.side_bg)
             .key_context("GpStatusPane")
             .track_focus(&self.focus)

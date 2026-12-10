@@ -120,7 +120,7 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
         *cx.last_message = Some(msg::input::drag_canceled(title));
         *cx.dragging_log_header = None;
         cx.commit_col.cancel_header_drag();
-        if *cx.last_cursor_shape == CursorShape::Grab {
+        if *cx.last_cursor_shape == CursorShape::Grabbing {
             cursor::emit_cursor_shape(cx.terminal.backend_mut(), CursorShape::Default)
                 .map_err(exit_log::io_context("setting the pointer shape"))?;
             *cx.last_cursor_shape = CursorShape::Default;
@@ -147,7 +147,7 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
         // A keystroke carries no mouse position and the mouse
         // will report no motion of its own for this, so the
         // shape is restored from where the drag last saw the
-        // pointer -- otherwise the open hand stays up over a
+        // pointer -- otherwise the closed hand stays up over a
         // ref nobody is carrying until the user jiggles the
         // mouse.
         let (dcol, drow) = drag.at;

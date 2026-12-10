@@ -126,7 +126,7 @@ scrollbars. Click a mark to go there.
 - **Scroll the Log sideways** (the `scroll` column layout; Settings > Log & graph > Column layout, or the chooser's `Scroll sideways` checkbox): the horizontal wheel or `Shift`+wheel over the table, the bar on the bottom border (drag its thumb, press the bare track, click its end arrows), or `Shift+Left` / `Shift+Right`. In the default `fit` layout the columns fill the pane and there is nothing to scroll.
 - **Scroll a list pane sideways** when a row is wider than the pane: a Refs section (a long branch, tag or stash name), the Unstaged and Staged lists, the commit's (or a comparison's) changed files and the commit details' info lines (id, author, authored date, counts). The horizontal wheel or `Shift`+wheel over the pane scrolls it; a bar appears on the pane's bottom border only while something overflows (drag its thumb, press the bare track, click its end arrows), so it never takes a row. From the keyboard, `Alt+Left` / `Alt+Right` scroll the pane that has it (the Log scrolls the commit details; inside the changed files, the files); the palette has `View: Scroll the Pane Left/Right`. The whole row scrolls (indent, status marker, chevron and name together); the pane's title, its border, the scrollbars and a hovered Status row's Stage/Unstage button stay put. A name is no longer cut with an ellipsis: its tail is one scroll away (a branch with extra push targets keeps its `⇉` badge in view instead, so its name still gives way). The offset is per pane, stops at the widest row in view and is forgotten when you switch repository. The commit message block wraps its text, so it has nothing to scroll. While a section is scrolled sideways its bottom border carries the bar, so resize that section by its keyboard commands or from a section that fits.
 - **Drag a remote branch onto another branch of the same remote** (in the Refs pane or from a Log ref pill) and release: the drop menu offers *Start a pull request to <target> from <source>*, which opens the Create form with both branches filled in. Dragging a pushed local branch onto a remote branch of its remote offers it beside Push. The keyboard twin is `m` on the source, then `Shift+M` on the target (see "Dragging refs" in the Log and history page).
-- **Drag a Log header** to move the column: a ghost of its name follows the pointer, the header it left is dimmed and an accent bar marks the slot where it would land. The columns move when you release; `Esc` cancels, and the pointer shows the open hand while you carry it (the keyboard: `Shift+C` to pick a column, then `<` / `>`).
+- **Drag a Log header** to move the column: a ghost of its name follows the pointer, the header it left is dimmed and an accent bar marks the slot where it would land. The columns move when you release; `Esc` cancels; the pointer shows the open hand over a header name and the closed hand while you carry it (the keyboard: `Shift+C` to pick a column, then `<` / `>`).
 
 **Desktop:** [GitPoulpi Desktop](desktop.md) has no sideways scrolling of the list
 panes: long names end with an ellipsis, and dragging the pane's divider shows more.
@@ -609,8 +609,17 @@ The same kind of component gives the same pointer everywhere in the app: the but
   (the hand and a light mark them). The stats line only informs and keeps the
   arrow.
 
-The resize pointers stay over dividers and column boundaries, and the open hand
-shows only while you carry a ref.
+- **Drag and drop** has two hands. A name in the header of the Log or of the
+  commit column can only be dragged (a click there does nothing): it shows the
+  open hand. An item you can drag and also click keeps its pointing hand (a
+  tab, a ref pill), and a row keeps its arrow (a ref, a Settings list row, a
+  rebase step, a file of the commit composer, a board card). While you carry
+  any of them, the pointer is the closed hand, whatever it passes over, until
+  you drop it or press `Esc`. On Windows, a WezTerm build shows the plain hand
+  for both hands (Windows has no closed hand), and mintty shows its move
+  pointer for both.
+
+The resize pointers stay over dividers and column boundaries.
 
 ## Copying to the clipboard
 

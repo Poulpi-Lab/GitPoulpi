@@ -48,6 +48,10 @@ impl BoardView {
         match *self {}
     }
 
+    pub(crate) fn carrying(&self) -> bool {
+        match *self {}
+    }
+
     pub(crate) fn busy(&self) -> bool {
         match *self {}
     }

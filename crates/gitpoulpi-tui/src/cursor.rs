@@ -6,11 +6,12 @@
 //!
 //! Kitty defined `OSC 22 ; <css-cursor-name> ST` to set the OS pointer to
 //! one of ~30 standard CSS cursor names while it hovers the application's
-//! content area (a bare `OSC 22 ; ST` resets to the default arrow). WezTerm
-//! has an **open, unmerged** PR (wez/wezterm#6292) implementing the same
-//! protocol, supporting `pointer`, `text`, `row-resize`/`ns-resize` and
-//! `ew-resize`/`ns-resize` (anything else falls back to the plain arrow),
-//! so on a WezTerm build without it this is a no-op. It is not a
+//! content area (a bare `OSC 22 ; ST` resets to the default arrow). foot and
+//! Ghostty read the same names. WezTerm has an **open, unmerged** PR
+//! (wezterm/wezterm#8092) implementing the same protocol, with every name
+//! this enum requests (`grab` and `grabbing` included; its Windows build shows
+//! the plain hand for both, the OS having no closed-hand cursor), so on a
+//! WezTerm build without it this is a no-op. It is not a
 //! Windows-specific `SetCursor`/`user32.dll` hack: the terminal emulator
 //! owns its window's cursor handling and a child console process cannot
 //! reach past it, so OSC 22 is the only path. That is also why this needs no
@@ -27,9 +28,8 @@
 use std::io::Write;
 
 /// The OS pointer shapes this app has a reason to request. Kept narrow (not
-/// all ~30 CSS names) to match what WezTerm's OSC 22 PR supports, so nothing
-/// requested is silently dropped by the "unsupported value" fallback to the
-/// arrow once it ships.
+/// all ~30 CSS names): only names every `OSC 22` terminal above knows, so
+/// nothing requested is dropped by an "unsupported value" fallback.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CursorShape {
     /// The default OS arrow - nothing interactive under the pointer.
@@ -43,27 +43,26 @@ pub(crate) enum CursorShape {
     /// A vertical (row) resize zone: the border between two Refs sidebar
     /// sections.
     RowResize,
-    /// A ref is actually being *carried*: the open hand shows from the moment
-    /// a ref drag starts until it is dropped or canceled, and at no other
-    /// time.
+    /// The open hand (`grab`): over an item that can only be dragged, with no
+    /// click action of its own (a name in the Log's header or in the commit
+    /// column's header: a click there does nothing, a drag moves the column).
     ///
-    /// Hovering a ref is hovering a clickable thing, so it takes `Pointer`
-    /// like every other row and button; the open hand means "you are holding
-    /// this". The rule lives in `desired_cursor_shape` and is pinned by
+    /// An item that is dragged *and* clicked (a tab, a ref pill) keeps
+    /// `Pointer` at rest, and a list row keeps the arrow: the open hand would
+    /// say a click there does nothing. Pinned by
     /// `hovering_a_ref_shows_the_pointing_finger_not_the_open_hand`.
-    ///
-    /// No `Grabbing` (the closed hand CSS switches to while the button is
-    /// held) on purpose: the open hand is wanted *during* the drag, and this
-    /// enum is deliberately narrow, so `grabbing` would be a second name
-    /// today's terminals drop, at the price of a different glyph than wanted
-    /// on the terminals that do implement it.
-    ///
-    /// `grab` is already outside WezTerm PR 6292's supported set, so it falls
-    /// back to the plain arrow there while Kitty shows the real hand. That is
-    /// why the drag's in-content feedback (the lit drop target and the footer
-    /// banner, see `RefDrag` in `lib.rs`) carries the gesture, with the OS
-    /// pointer as the bonus.
     Grab,
+    /// The closed hand (`grabbing`): something is being carried, from the
+    /// moment a drag starts until it is dropped or canceled, whatever is under
+    /// the pointer meanwhile: a ref, a header name, a tab, a Settings list
+    /// row, a rebase step, a composed file, a board card
+    /// (`event_loop::input::pointer::carrying`).
+    ///
+    /// Every terminal that shows `OSC 22` shapes knows both hands (kitty,
+    /// foot, Ghostty, the WezTerm PR); mintty gets its move cross for both,
+    /// its nearest. The drag's in-content feedback (the lit drop target, the
+    /// ghost, the footer banner) carries the gesture everywhere else.
+    Grabbing,
     /// A dialog's title bar: it can be dragged (`move`).
     Move,
     /// A dialog's bottom right corner (`nwse-resize`).
@@ -89,6 +88,7 @@ impl CursorShape {
             CursorShape::ColResize => Some("ew-resize"),
             CursorShape::RowResize => Some("ns-resize"),
             CursorShape::Grab => Some("grab"),
+            CursorShape::Grabbing => Some("grabbing"),
             CursorShape::Text => Some("text"),
             CursorShape::Move => Some("move"),
             CursorShape::NwseResize => Some("nwse-resize"),
@@ -173,15 +173,15 @@ pub(crate) fn reset_pointer<W: Write>(w: &mut W) {
 /// mintty reads `OSC 22` too, but only its own list of Windows cursor names
 /// (`hand`, `ibeam`, `sizewe`, ...); a CSS name such as `pointer` falls back to
 /// the arrow there (measured on mintty 3.8.3, November 2026, and in its
-/// `set_cursor_style`). It has no open hand for a carried ref: the move cross
-/// is the nearest.
+/// `set_cursor_style`). It has neither the open nor the closed hand of a drag:
+/// the move cross is the nearest for both.
 fn mintty_name(shape: CursorShape) -> Option<&'static str> {
     match shape {
         CursorShape::Default => None,
         CursorShape::Pointer => Some("hand"),
         CursorShape::ColResize => Some("sizewe"),
         CursorShape::RowResize => Some("sizens"),
-        CursorShape::Grab | CursorShape::Move => Some("sizeall"),
+        CursorShape::Grab | CursorShape::Grabbing | CursorShape::Move => Some("sizeall"),
         CursorShape::NwseResize => Some("sizenwse"),
         CursorShape::NeswResize => Some("sizenesw"),
         CursorShape::Text => Some("ibeam"),
@@ -221,20 +221,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn css_names_match_wezterm_pr_6292s_supported_set() {
+    fn css_names_match_wezterm_pr_8092s_supported_set() {
         assert_eq!(CursorShape::Pointer.css_name(), Some("pointer"));
         assert_eq!(CursorShape::ColResize.css_name(), Some("ew-resize"));
         assert_eq!(CursorShape::RowResize.css_name(), Some("ns-resize"));
         assert_eq!(CursorShape::Default.css_name(), None);
     }
 
-    /// `grab` is the one name this enum requests that PR 6292 does not
-    /// implement (it falls back to the arrow there, and renders as a real
-    /// open hand on Kitty). Pinned so the day someone widens that set, the
-    /// trade-off recorded on `CursorShape::Grab` is re-read.
+    /// The two hands of a drag: open over a drag-only item, closed while
+    /// something is carried; mintty has neither and gets its move cross.
     #[test]
-    fn grab_is_the_css_open_hand_and_nothing_else() {
+    fn the_drag_hands_are_the_css_open_and_closed_hands() {
         assert_eq!(CursorShape::Grab.css_name(), Some("grab"));
+        assert_eq!(CursorShape::Grabbing.css_name(), Some("grabbing"));
+        let mut out = Vec::new();
+        write_osc_for(&mut out, CursorShape::Grabbing, false).unwrap();
+        assert_eq!(out, b"\x1b]22;grabbing\x1b\\");
+        let mut m = Vec::new();
+        write_osc_for(&mut m, CursorShape::Grabbing, true).unwrap();
+        assert_eq!(m, b"\x1b]22;sizeall\x1b\\");
     }
 
     #[test]
@@ -286,6 +291,7 @@ mod tests {
             CursorShape::ColResize,
             CursorShape::RowResize,
             CursorShape::Grab,
+            CursorShape::Grabbing,
             CursorShape::Move,
             CursorShape::NwseResize,
             CursorShape::NeswResize,

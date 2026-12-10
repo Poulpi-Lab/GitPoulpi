@@ -222,6 +222,12 @@ impl RebaseForm {
         }
     }
 
+    /// Whether a step is held to be moved up or down the plan (the closed hand
+    /// once the pointer moves).
+    pub(crate) fn carrying(&self) -> bool {
+        self.dragging
+    }
+
     pub(crate) fn on_release(&mut self) {
         self.dragging = false;
         if let Some(editing) = &mut self.editing {

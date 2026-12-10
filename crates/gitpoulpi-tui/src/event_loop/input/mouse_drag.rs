@@ -167,9 +167,9 @@ pub(super) fn drag(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::
                 }),
                 None => None,
             };
-            if *cx.last_cursor_shape != CursorShape::Grab {
-                cursor::emit_cursor_shape(cx.terminal.backend_mut(), CursorShape::Grab)?;
-                *cx.last_cursor_shape = CursorShape::Grab;
+            if *cx.last_cursor_shape != CursorShape::Grabbing {
+                cursor::emit_cursor_shape(cx.terminal.backend_mut(), CursorShape::Grabbing)?;
+                *cx.last_cursor_shape = CursorShape::Grabbing;
             }
         }
     }
@@ -394,9 +394,9 @@ pub(super) fn drag(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::
                 .iter()
                 .find(|(c, _, _)| *c == drag.col)
                 .map(|(_, x, w)| Rect::new(*x, header_row, *w, 1));
-            if *cx.last_cursor_shape != CursorShape::Grab {
-                cursor::emit_cursor_shape(cx.terminal.backend_mut(), CursorShape::Grab)?;
-                *cx.last_cursor_shape = CursorShape::Grab;
+            if *cx.last_cursor_shape != CursorShape::Grabbing {
+                cursor::emit_cursor_shape(cx.terminal.backend_mut(), CursorShape::Grabbing)?;
+                *cx.last_cursor_shape = CursorShape::Grabbing;
             }
         }
         *cx.dragging_log_header = Some(drag);
@@ -533,7 +533,7 @@ pub(super) fn up(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::Re
             }
             // A release produces no `Moved`, so
             // nothing else would ever take the
-            // open hand back down: restore the
+            // closed hand back down: restore the
             // shape for where the pointer is now.
             *cx.hovered_ref_row = sidebar_ref_at(
                 &*cx.sidebar_section_areas,

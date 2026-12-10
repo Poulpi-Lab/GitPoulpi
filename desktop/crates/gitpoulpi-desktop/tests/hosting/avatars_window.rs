@@ -396,3 +396,30 @@ fn an_avatar_is_made_at_the_device_pixels_it_covers(cx: &mut TestAppContext) {
     };
     assert_eq!(decode(&image).0, 34);
 }
+
+/// The commit details draw the author's avatar square, uncropped; the Log's rows keep their round ones.
+/// The same `Shape` decides both the corner radius and the element's name (`-square`).
+///
+/// Falsified: the details drawing a round avatar again (`draw` for `draw_square`) leaves no square one (red).
+#[gpui_kit::test]
+fn the_commit_details_avatar_is_square_and_the_log_rows_stay_round(cx: &mut TestAppContext) {
+    for fallback in ["initials", "identicon"] {
+        let (w, mut v, _repo) = open_with(cx, "author", fallback);
+        let kind = fallback;
+        let square: &'static str = format!("log-avatar-{kind}-9000-square").leak();
+        let round_details: &'static str = format!("log-avatar-{kind}-9000").leak();
+        let row: &'static str = format!("log-avatar-{kind}-0").leak();
+        let row_square: &'static str = format!("log-avatar-{kind}-0-square").leak();
+        let b = wait_for_selector(cx, w, &mut v, square);
+        assert!(b.size.width == b.size.height, "a square: {b:?}");
+        assert!(
+            bounds(&mut v, round_details).is_none(),
+            "no round crop in the details"
+        );
+        assert!(
+            bounds(&mut v, row).is_some(),
+            "the Log's row keeps its round avatar"
+        );
+        assert!(bounds(&mut v, row_square).is_none());
+    }
+}

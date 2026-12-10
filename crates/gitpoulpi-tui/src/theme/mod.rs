@@ -364,6 +364,22 @@ pub(crate) fn pill_blend_target() -> (u8, u8, u8) {
     rgb_of(th().ui.bg).unwrap_or((34, 36, 46))
 }
 
+/// The text color of a Log row that a search or the author filter leaves
+/// out: `ui.muted` halfway to the background (`pill_blend_target`), so it
+/// reads dimmer than the muted Author/Date/SHA of a lit row on every
+/// terminal, including those that ignore `DIM` (Windows Terminal, conhost).
+/// A `muted` that is no RGB color falls back to `ui.disabled`.
+pub(crate) fn log_dimmed_fg() -> Color {
+    match rgb_of(th().ui.muted) {
+        Some((r, g, b)) => {
+            let (br, bg, bb) = pill_blend_target();
+            let mix = |a: u8, b: u8| ((u16::from(a) + u16::from(b)) / 2) as u8;
+            Color::Rgb(mix(r, br), mix(g, bg), mix(b, bb))
+        }
+        None => th().ui.disabled,
+    }
+}
+
 /// The selection color baked into a non-alpha graph picture.
 pub(crate) fn backdrop_selection() -> (u8, u8, u8) {
     rgb_of(th().ui.selection).unwrap_or((52, 58, 90))

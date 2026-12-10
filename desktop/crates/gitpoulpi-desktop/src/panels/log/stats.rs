@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use gitpoulpi_core::domain::{CommitStat, Oid, OperationKind};
 use gitpoulpi_i18n::msg;
-use gpui_kit::{div, Context, Div, FontWeight, ParentElement as _, Styled as _};
+use gpui_kit::{div, Context, Div, FontWeight, Hsla, ParentElement as _, Styled as _};
 
 use super::LogPanel;
 use crate::theme::Skin;
@@ -60,26 +60,28 @@ impl LogPanel {
     }
 }
 
-/// The cell of one commit: `3 files +12 -4`, a muted `...` while the numbers are on their way.
-pub(super) fn cell(stat: Option<&CommitStat>, width: f32, skin: &Skin) -> Div {
+/// The cell of one commit: `3 files +12 -4`, a muted `...` while the numbers are on their way. `dim`: the
+/// row is left out by a search or the author filter, and every part of the cell takes that colour.
+pub(super) fn cell(stat: Option<&CommitStat>, width: f32, skin: &Skin, dim: Option<Hsla>) -> Div {
     let base = div().w(gpui_kit::px(width)).flex_none().px_2().truncate();
+    let muted = dim.unwrap_or(skin.muted);
     let Some(stat) = stat else {
-        return base.text_color(skin.muted).child("\u{2026}");
+        return base.text_color(muted).child("\u{2026}");
     };
     let files = msg::log_table::changes_files(u64::from(stat.files));
-    let mut cell = base.text_color(skin.muted).child(files);
+    let mut cell = base.text_color(muted).child(files);
     if stat.insertions > 0 || stat.deletions > 0 {
         cell = cell
             .child(
                 div()
                     .child(format!(" +{}", stat.insertions))
-                    .text_color(skin.success)
+                    .text_color(dim.unwrap_or(skin.success))
                     .font_weight(FontWeight::NORMAL),
             )
             .child(
                 div()
                     .child(format!(" -{}", stat.deletions))
-                    .text_color(skin.danger)
+                    .text_color(dim.unwrap_or(skin.danger))
                     .font_weight(FontWeight::NORMAL),
             );
     }

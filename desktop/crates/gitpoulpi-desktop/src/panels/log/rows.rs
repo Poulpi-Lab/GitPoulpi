@@ -853,6 +853,7 @@ impl RowsContext {
             WipCountsAt::Nowhere => (None, None),
         };
         let message = h_flex()
+            .debug_selector(|| "log-wip-message-cell".into())
             .flex_1()
             .min_w_0()
             .px_2()
@@ -887,6 +888,10 @@ impl RowsContext {
                 d.child(
                     counts
                         .ml_2()
+                        // Beside the WIP field they shrink, then vanish, before the field narrows.
+                        .when(self.in_column.is_none(), |c| {
+                            c.flex_shrink(1.0).min_w_0().overflow_hidden()
+                        })
                         .debug_selector(|| "log-wip-counts-message".into()),
                 )
             });

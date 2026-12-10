@@ -141,6 +141,7 @@ fn the_wip_row_message_cell_is_the_summary_field(cx: &mut TestAppContext) {
         text.size.height <= field.size.height,
         "the placeholder stays on one line in its box: {text:?} in {field:?}"
     );
+    assert_wip_field_fills(cx, window, "the default Message column");
     // A click in the cell: its field has the keyboard, and what is typed is the right pane's summary.
     let p = centre(cx, window, "log-wip-field");
     click_at(cx, window, p, NONE);
@@ -220,6 +221,52 @@ fn the_wip_row_message_cell_is_the_summary_field(cx: &mut TestAppContext) {
     assert!(
         wip_focused(cx, window, &ws),
         "the palette's Edit WIP commit message in the Log focuses the cell"
+    );
+    // A wide Message column (a wide window: the default layout's Message takes what the other columns leave),
+    // then a narrow one: the field fills the cell but the counts in both, and in the narrow one it keeps most
+    // of the cell (the counts give way).
+    commit_ops_common::press(cx, window, "escape");
+    resize(cx, window, 1920.0);
+    let wide = bounds(cx, window, "log-wip-message-cell").size.width;
+    assert_wip_field_fills(cx, window, "a wide Message column");
+    resize(cx, window, 900.0);
+    let narrow = bounds(cx, window, "log-wip-message-cell").size.width;
+    assert!(
+        narrow < wide - gpui_kit::px(40.0),
+        "the Message column narrowed: {wide:?} -> {narrow:?}"
+    );
+    assert_wip_field_fills(cx, window, "a narrow Message column");
+    let (field, head) = (
+        bounds(cx, window, "log-wip-field"),
+        bounds(cx, window, "log-wip-message-cell"),
+    );
+    assert!(
+        // The cell's own padding (px_2 on both sides) aside.
+        field.size.width >= (head.size.width - gpui_kit::px(16.0)) * 0.7,
+        "in a narrow column the field keeps most of the cell: {field:?} in {head:?}"
+    );
+}
+
+fn resize(cx: &mut TestAppContext, window: AnyWindowHandle, w: f32) {
+    let v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(gpui_kit::px(w), gpui_kit::px(900.0)));
+    settle(cx, window);
+}
+
+/// The WIP field fills the Message cell but the counts after it (the cell's padding and the counts' margin
+/// aside): at least the column's width minus the counts.
+fn assert_wip_field_fills(cx: &mut TestAppContext, window: AnyWindowHandle, when: &str) {
+    let head = bounds(cx, window, "log-wip-message-cell");
+    let field = bounds(cx, window, "log-wip-field");
+    let counts = bounds(cx, window, "log-wip-counts-message");
+    assert!(
+        field.origin.x >= head.origin.x && field.right() <= head.right() + gpui_kit::px(1.0),
+        "{when}: the field is in the Message cell: {field:?} in {head:?}"
+    );
+    let slack = gpui_kit::px(28.0); // the cell's px_2 on both sides and the counts' ml_2
+    assert!(
+        field.size.width + counts.size.width + slack >= head.size.width,
+        "{when}: the field fills the Message cell but the counts: field {field:?}, counts {counts:?}, column {head:?}"
     );
 }
 

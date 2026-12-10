@@ -169,9 +169,10 @@ pub(super) fn cell(
     div()
         .debug_selector(|| "log-wip-field".into())
         .key_context(CONTEXT)
+        // The whole Message cell but the counts after it; in a narrow column the field keeps most of the cell
+        // and the counts give way (cut, then gone), so the text stays readable.
         .flex_1()
-        // Wide enough for the placeholder whole in the default Message column (the counts after it give way).
-        .min_w(crate::zoom::zpx(64.0))
+        .min_w(gpui_kit::relative(0.75))
         .overflow_hidden()
         .h(crate::zoom::zpx(20.0))
         // The text's line fits the box (the row's own line height is taller than the box).

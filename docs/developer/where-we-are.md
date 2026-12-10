@@ -717,6 +717,11 @@ without the fix; keep it that way.
   installation's files. Folder-menu labels name the installation ("Open in {name}"),
   or a second installation reads the first's entry as foreign.
 - A shared submenu container is never `DeleteTree`d: `DeleteIfEmpty` / `rmdir`, last one out.
+- A launcher's icon is a file in one colourway: only a sync rewrites it. The desktop's title bar follows
+  the installation's colour live (About, Settings, another frontend writing the shared entry, the
+  migrated entry at start), so `settings::launcher_follow` re-syncs the desktop's launchers on its
+  `PrefsStore::check` tick whenever that colour is not the one they were last synced for (at once at
+  start, debounced after). Syncing only at start left the Start menu icon on the old colour.
 - `GITPOULPI_CONFIG_DIR` keeps the flat layout (no `sessions/env/`); tests needing the
   environment layout set `GITPOULPI_ENV` on the child only. PTY tests pin
   `GITPOULPI_INSTALL_ID` and declare `primary = "p-pty"` when they need the legacy names.

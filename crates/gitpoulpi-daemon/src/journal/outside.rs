@@ -225,6 +225,14 @@ fn taint(path: &Path) {
         .insert(path.to_path_buf());
 }
 
+fn tainted(path: &Path) -> bool {
+    TAINTED
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .is_some_and(|t| t.contains(path))
+}
+
 fn untaint(path: &Path) -> bool {
     TAINTED
         .lock()
@@ -308,6 +316,12 @@ pub fn sync(backend: &dyn GitBackend, repo: &RepoRef, caller: Caller) -> Option<
         return None;
     }
     let print = fingerprint(&dir);
+    // Nothing moved since the snapshot was confirmed and nothing is to be
+    // adopted: what the code below decides too, without opening the snapshot
+    // (the idle poll comes here every 2 s; a stat says it is still there).
+    if snap_path.exists() && !tainted(&snap_path) && unchanged_since(&snap_path, print) {
+        return None;
+    }
     let Some(before) = read_snapshot(&snap_path) else {
         // The first look at this repository: a baseline, nothing to report.
         let snap =

@@ -730,13 +730,57 @@ pub(crate) fn ensure_state_gitignore(dir: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The last parse of each state file and the stamp (time, size) it was read
+/// at: the daemon looks at the file for every request (the encoding, the
+/// pending auto-stash) and the link on every poll, and a folder with
+/// on-access file scanning makes each open expensive. A file written within
+/// [`LOAD_RACY_WINDOW`] of its stamp is always read again (a second write in
+/// the same clock tick would keep the stamp).
+static LOADED: std::sync::Mutex<Option<std::collections::HashMap<std::path::PathBuf, Loaded>>> =
+    std::sync::Mutex::new(None);
+
+/// A parse and the file's time and size when it was read.
+type Loaded = (std::time::SystemTime, u64, RepoState);
+
+const LOAD_RACY_WINDOW: std::time::Duration = std::time::Duration::from_secs(1);
+
 impl RepoState {
+    /// The state file at `path` (missing: the defaults). Answered from the
+    /// last parse while the file's time and size are unchanged (see
+    /// [`LOADED`]).
     pub fn load(path: &Path) -> Result<Self> {
-        if !path.exists() {
-            return Ok(Self::default());
+        let meta = match std::fs::metadata(path) {
+            Ok(meta) => meta,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(Self::default());
+            }
+            Err(e) => return Err(e.into()),
+        };
+        let stamp = meta.modified().ok().filter(|time| {
+            std::time::SystemTime::now()
+                .duration_since(*time)
+                .is_ok_and(|age| age >= LOAD_RACY_WINDOW)
+        });
+        if let Some(time) = stamp {
+            let loaded = LOADED.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some((t, len, state)) = loaded.as_ref().and_then(|m| m.get(path)) {
+                if *t == time && *len == meta.len() {
+                    return Ok(state.clone());
+                }
+            }
         }
         let raw = std::fs::read_to_string(path)?;
-        Ok(toml::from_str(&raw)?)
+        let state: Self = toml::from_str(&raw)?;
+        if let Some(time) = stamp {
+            let mut loaded = LOADED.lock().unwrap_or_else(|e| e.into_inner());
+            let map = loaded.get_or_insert_with(Default::default);
+            // Bounded: one entry per repository a process looked at.
+            if map.len() >= 256 {
+                map.clear();
+            }
+            map.insert(path.to_path_buf(), (time, meta.len(), state.clone()));
+        }
+        Ok(state)
     }
 
     /// Writes the file, and makes its directory ignore itself.
@@ -800,6 +844,56 @@ impl RepoState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The daemon loads the state file for every request: an unchanged file
+    /// (same time and size) is answered from the last parse without being
+    /// opened, a changed one is read again. Seen through content swapped
+    /// behind the cache's back (same size, time put back). Falsified by
+    /// removing the `LOADED` lookup in `load`.
+    #[test]
+    fn an_unchanged_state_file_is_not_read_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = RepoState::path_for(dir.path(), ".gitpoulpi");
+        let mut state = RepoState::default();
+        state.preferences.encoding = Some("utf-8".into());
+        state.save(&path).unwrap();
+        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(10);
+        let set_time = |time| {
+            std::fs::File::options()
+                .write(true)
+                .open(&path)
+                .unwrap()
+                .set_modified(time)
+                .unwrap()
+        };
+        set_time(old);
+        let first = RepoState::load(&path).unwrap();
+        assert_eq!(first.preferences.encoding.as_deref(), Some("utf-8"));
+
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, text.replace("utf-8", "latin")).unwrap();
+        set_time(old);
+        assert_eq!(
+            RepoState::load(&path)
+                .unwrap()
+                .preferences
+                .encoding
+                .as_deref(),
+            Some("utf-8"),
+            "same time and size: the last parse"
+        );
+
+        set_time(old + std::time::Duration::from_secs(1));
+        assert_eq!(
+            RepoState::load(&path)
+                .unwrap()
+                .preferences
+                .encoding
+                .as_deref(),
+            Some("latin"),
+            "a new time: read again"
+        );
+    }
 
     /// Saving state must not make the repository dirty: the state
     /// directory lives in the working tree.

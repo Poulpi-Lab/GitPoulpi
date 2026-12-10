@@ -35,6 +35,31 @@ static SCHEDULED: Mutex<Option<HashSet<PathBuf>>> = Mutex::new(None);
 static WRITES: AtomicU64 = AtomicU64::new(0);
 /// Passes that ran (whatever they found).
 static PASSES: AtomicU64 = AtomicU64::new(0);
+/// Passes that asked the backend (the others found nothing moved).
+static CHECKS: AtomicU64 = AtomicU64::new(0);
+
+/// The repository and [`current_print`] of the last pass that found the file
+/// current.
+static CHECKED: Mutex<Option<Print>> = Mutex::new(None);
+
+/// A repository, its ref fingerprint and its commit-graph file's stamp.
+type Print = (PathBuf, u64, Option<(SystemTime, u64)>);
+
+/// What a pass's answer depends on: the refs (the read cache's fingerprint,
+/// `None` while too fresh to trust) and the commit-graph file's stamp.
+fn current_print(repo: &RepoRef) -> Option<Print> {
+    let refs = crate::cache::fingerprint_of(&repo.root)?;
+    let file = gitpoulpi_core::paths::git_dir(&repo.root).map(|d| {
+        gitpoulpi_core::paths::common_dir(&d)
+            .join("objects")
+            .join("info")
+            .join("commit-graph")
+    })?;
+    let stamp = std::fs::metadata(file)
+        .ok()
+        .and_then(|m| Some((m.modified().ok()?, m.len())));
+    Some((repo.root.clone(), refs, stamp))
+}
 
 /// Test-only overrides: the delay, and the setting.
 static TEST_DELAY: Mutex<Option<Duration>> = Mutex::new(None);
@@ -87,8 +112,20 @@ pub fn pass(backend: &dyn GitBackend, repo: &RepoRef) -> Option<CommitGraphOutco
     if !enabled() || !repo.root.is_dir() {
         return None;
     }
+    // Nothing moved since a pass found the file current: the check would read
+    // `packed-refs` and the file again for the same answer (every request
+    // schedules a pass, so an idle window would check every few seconds).
+    let print = current_print(repo);
+    if print.is_some() && *CHECKED.lock().unwrap_or_else(|e| e.into_inner()) == print {
+        PASSES.fetch_add(1, Ordering::Relaxed);
+        return Some(CommitGraphOutcome::Fresh);
+    }
+    CHECKS.fetch_add(1, Ordering::Relaxed);
     let outcome = match backend.maintain_commit_graph(repo) {
         Ok(outcome) => {
+            if matches!(outcome, CommitGraphOutcome::Fresh) {
+                *CHECKED.lock().unwrap_or_else(|e| e.into_inner()) = print;
+            }
             if outcome == CommitGraphOutcome::Written {
                 WRITES.fetch_add(1, Ordering::Relaxed);
                 tracing::info!(repo = %repo.root.display(), "commit-graph written");
@@ -180,6 +217,34 @@ mod tests {
         repo.git(&["commit", "-q", "--allow-empty", "-m", "c3"]);
         assert_eq!(pass(&backend, &r), Some(CommitGraphOutcome::Written));
         assert_ne!(graph(repo.root()).as_ref(), Some(&first));
+        set_commit_graph_maintenance_for_tests(None, None);
+    }
+
+    /// An idle window schedules a pass every few seconds: once one found the
+    /// file current, the next ones ask the backend nothing until a ref or the
+    /// file moves. Falsified by removing the `CHECKED` shortcut in `pass`.
+    #[test]
+    fn a_pass_with_nothing_moved_checks_nothing() {
+        let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+        set_commit_graph_maintenance_for_tests(Some(true), None);
+        let backend = gitpoulpi_cli_backend::SystemGitBackend::new();
+        let repo = TestRepoBuilder::new().commit("c1").commit("c2").build();
+        let r = repo.repo_ref();
+        assert_eq!(pass(&backend, &r), Some(CommitGraphOutcome::Written));
+        // Past the racy window of the refs and of the file just written.
+        std::thread::sleep(crate::cache::RACY_WINDOW + Duration::from_millis(100));
+        assert_eq!(pass(&backend, &r), Some(CommitGraphOutcome::Fresh));
+        let checks = CHECKS.load(Ordering::Relaxed);
+        for _ in 0..3 {
+            assert_eq!(pass(&backend, &r), Some(CommitGraphOutcome::Fresh));
+        }
+        assert_eq!(CHECKS.load(Ordering::Relaxed), checks, "nothing moved");
+        std::fs::remove_file(repo.root().join(".git/objects/info/commit-graph")).unwrap();
+        assert_eq!(
+            pass(&backend, &r),
+            Some(CommitGraphOutcome::Written),
+            "the file went"
+        );
         set_commit_graph_maintenance_for_tests(None, None);
     }
 

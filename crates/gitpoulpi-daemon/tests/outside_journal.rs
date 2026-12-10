@@ -574,5 +574,42 @@ async fn an_outside_change_is_found_in_a_reftable_repository() {
     rig.stop().await;
 }
 
+/// An idle poll asks for the journal every 2 s: once the ref fingerprint has
+/// confirmed the snapshot, the sync does not open the snapshot file again while
+/// nothing moved. Seen through a snapshot replaced by garbage: left as it is
+/// (a read would find it unreadable and write a new baseline). Put back, a
+/// commit made afterwards is still recorded. Falsified by removing the early return in
+/// `outside::sync`.
+#[tokio::test]
+async fn an_idle_journal_read_does_not_open_the_snapshot() {
+    let backend: Arc<dyn GitBackend> = Arc::new(gitpoulpi_git2_backend::Git2Backend::new());
+    let mut rig = Rig::new(backend).await;
+    // Past the fingerprint's "too recent to tell" window, then confirmed.
+    tokio::time::sleep(std::time::Duration::from_millis(3200)).await;
+    rig.state().await;
+    let dir = rig.repo.root().join(".git").join("gitpoulpi");
+    let snapshot = std::fs::read_dir(&dir)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| {
+            p.file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with("refs-snapshot"))
+        })
+        .expect("the baseline snapshot");
+    let kept = std::fs::read(&snapshot).unwrap();
+    std::fs::write(&snapshot, "garbage").unwrap();
+    for _ in 0..3 {
+        rig.state().await;
+    }
+    assert_eq!(std::fs::read_to_string(&snapshot).unwrap(), "garbage");
+    std::fs::write(&snapshot, kept).unwrap();
+    rig.repo
+        .git(&["commit", "--allow-empty", "-m", "agent commit"]);
+    let entries = rig.entries().await;
+    assert_eq!(entries.len(), 1, "{:?}", kinds(&entries));
+    rig.stop().await;
+}
+
 // No test reads or writes the real config, data dir or credentials of whoever runs it.
 gitpoulpi_testkit::isolate_binary!();

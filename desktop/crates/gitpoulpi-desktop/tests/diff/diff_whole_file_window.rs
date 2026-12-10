@@ -1,7 +1,7 @@
 //! The bar's Hunks button on real pointer clicks: one click lays the rows out once (a big file was laid
-//! out twice, once for the click and once more when the saved choice came back), the whole file has the
-//! terminal UI's overview ruler on the scrollbar (a tick per changed row and the cursor), and with only
-//! the hunks it has none. Fixture repository, temporary config directory, no visible window.
+//! out twice, once for the click and once more when the saved choice came back), and both layouts have the
+//! terminal UI's overview ruler on the scrollbar (a tick per changed row and the cursor). Fixture
+//! repository, temporary config directory, no visible window.
 
 use crate::commit_ops_common;
 use crate::diff_toggles_window::{frames, open_diff, repo};
@@ -56,24 +56,40 @@ fn one_click_on_hunks_lays_the_rows_out_once(cx: &mut TestAppContext) {
     }
 }
 
+/// The change ticks painted in the ruler (a drawn strip with nothing in it reads as no change map).
+fn painted_ticks(cx: &mut TestAppContext, window: AnyWindowHandle) -> usize {
+    let skin = gesture_common::window_skin(cx);
+    let marks = [skin.minimap.add, skin.minimap.del, skin.minimap.modified];
+    let strip = gesture_common::bounds(cx, window, "diff-ruler");
+    gesture_common::fills(cx, window)
+        .iter()
+        .filter(|f| marks.contains(&f.color) && strip.intersects(&f.bounds))
+        .count()
+}
+
+/// The change map is on the scrollbar in both layouts (the default, only the hunks, had none, so the
+/// desktop's diff never showed it): a tick per changed row and the cursor, painted.
 #[gpui_kit::test]
-fn the_whole_file_has_an_overview_ruler_and_the_hunks_have_none(cx: &mut TestAppContext) {
+fn both_layouts_have_the_overview_ruler_with_its_ticks_painted(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, _ws, pane) = open_diff(cx, &repo, "notes.txt");
     frames(cx, window, 3);
     if !pane.read_with(cx, |p, _| p.hunks_only()) {
         toggle(cx, window, &pane);
     }
+    frames(cx, window, 2);
+    assert!(drawn(cx, window, "diff-ruler"), "only the hunks: the ruler");
     assert!(
-        !drawn(cx, window, "diff-ruler"),
-        "no ruler with only the hunks"
+        painted_ticks(cx, window) > 0,
+        "only the hunks: ticks painted"
     );
 
     assert!(!toggle(cx, window, &pane), "the whole file");
     frames(cx, window, 2);
+    assert!(drawn(cx, window, "diff-ruler"), "the whole file: the ruler");
     assert!(
-        drawn(cx, window, "diff-ruler"),
-        "the whole file has the ruler"
+        painted_ticks(cx, window) > 0,
+        "the whole file: ticks painted"
     );
     let marks = pane.read_with(cx, |p, _| p.ruler_rows());
     let changed: Vec<usize> = pane.read_with(cx, |p, _| p.changed_rows());
@@ -89,13 +105,6 @@ fn the_whole_file_has_an_overview_ruler_and_the_hunks_have_none(cx: &mut TestApp
     // The rows of the change sit in the middle of the 40 lines, so are their ticks.
     let rows = pane.read_with(cx, |p, _| p.row_count());
     assert!(changed.iter().all(|r| *r > rows / 4 && *r < rows * 3 / 4));
-
-    assert!(toggle(cx, window, &pane), "only the hunks again");
-    frames(cx, window, 2);
-    assert!(
-        !drawn(cx, window, "diff-ruler"),
-        "the ruler goes with the whole file"
-    );
 }
 
 /// The diff's scrollbar is on screen without scrolling first, as the terminal UI's is (the toolkit's

@@ -1,6 +1,7 @@
 //! The overview ruler on the diff's vertical scrollbar, the terminal UI's (`scroll_marks.rs`): a tick per
 //! changed row at its place in the file, and the cursor row, so where the changes are reads at a glance.
-//! Only the whole-file layout has one, as in the terminal UI (with hunks only, every row is near a change).
+//! Both layouts have one (the terminal UI's has it in the whole file only): with only the hunks, the ticks
+//! show where the changed lines fall among the hunks' rows, and the map is never missing.
 //!
 //! Purely visual: the strip takes no pointer events, so a press on a tick is a press on the scrollbar.
 
@@ -81,9 +82,9 @@ pub fn project(
 }
 
 impl DiffPane {
-    /// Whether the ruler is drawn: the whole-file layout, rows built.
+    /// Whether the ruler is drawn: rows built, in either layout.
     pub fn ruler_shown(&self) -> bool {
-        !self.opts.hunks_only && !self.loading && !self.rows.lines.is_empty()
+        !self.loading && !self.rows.lines.is_empty()
     }
 
     /// The rows the ruler marks, as `(row, tick)`: every changed row, then the cursor row.

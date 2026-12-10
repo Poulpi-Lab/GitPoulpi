@@ -803,7 +803,7 @@ pub struct UiConfig {
     pub date_time_format: String,
     pub date_verbose_format: String,
     /// Live: the Diff view's last-used layout (Inline/Split), hunks-only
-    /// toggle, whitespace-only-changes visibility and word wrap - written
+    /// toggle, whitespace glyphs, ignoring whitespace and word wrap - written
     /// back whenever the user changes one, from the keyboard, the mouse or
     /// the palette (`gitpoulpi_tui::lib`'s `persist_diff_view_toggle` is the
     /// one path all three funnel through). Global rather than
@@ -825,7 +825,24 @@ pub struct UiConfig {
     /// when the file does not say those two itself. Never written back.
     #[serde(skip_serializing)]
     pub diff_view_mode: Option<LegacyDiffViewMode>,
-    pub diff_show_whitespace: bool,
+    /// Live: the Diff view's WS toggle (`s`): draw a space as `·`, a tab as
+    /// `→` and a line's end as `¬`, in the muted colour, on the diff and File
+    /// View lines. Only the drawing changes: a copy gives the real text. Off
+    /// by default.
+    pub diff_whitespace_glyphs: bool,
+    /// Live: hide the changes that differ only in whitespace (a removed line
+    /// and the added line it became, equal once every blank is taken out,
+    /// show as one context line, and a hunk left with no real change goes
+    /// away). In the diff bar's `⋯` menu, `Shift+S`. Off by default:
+    /// whitespace-only changes show.
+    pub diff_ignore_whitespace: bool,
+    /// Legacy, read only: the old meaning of the WS toggle, "show
+    /// whitespace-only changes". [`UiConfig::migrate_legacy`] turns an
+    /// explicit `false` into `diff_ignore_whitespace = true` when the file
+    /// does not say that key itself. Never written back, and never read as
+    /// the glyphs (an old `true` was only the default written back).
+    #[serde(skip_serializing)]
+    pub diff_show_whitespace: Option<bool>,
     pub diff_word_wrap: bool,
     /// Live: highlight the changed words of a changed line (a removed line
     /// and the added line it became) with a stronger background, in every
@@ -969,17 +986,43 @@ impl UiConfig {
     /// user (or the Diff view) wrote always wins over the old one still
     /// sitting beside it. Called by every loader right after parsing
     /// (`Config::from_toml_str`), so no consumer ever sees the old key.
+    ///
+    /// Also folds the old `ui.diff_show_whitespace` ("show whitespace-only
+    /// changes", see [`legacy_ignore_whitespace`]) into
+    /// `diff_ignore_whitespace`.
     pub fn migrate_legacy(&mut self, file_ui: Option<&toml::Value>) {
-        let Some(legacy) = self.diff_view_mode else {
-            return;
-        };
         let file_says = |key: &str| file_ui.and_then(|ui| ui.get(key)).is_some();
-        if !file_says("diff_layout") {
-            self.diff_layout = legacy.layout();
+        if let Some(legacy) = self.diff_view_mode {
+            if !file_says("diff_layout") {
+                self.diff_layout = legacy.layout();
+            }
+            if !file_says("diff_hunks_only") {
+                self.diff_hunks_only = legacy.hunks_only();
+            }
         }
-        if !file_says("diff_hunks_only") {
-            self.diff_hunks_only = legacy.hunks_only();
+        if let Some(ignore) = legacy_ignore_whitespace(self.diff_show_whitespace, file_ui) {
+            self.diff_ignore_whitespace = ignore;
         }
+    }
+}
+
+/// The `diff_ignore_whitespace` an old `diff_show_whitespace` stands for,
+/// `None` when there is nothing to migrate.
+///
+/// Before the WS toggle drew whitespace glyphs, `diff_show_whitespace = false`
+/// meant "hide the whitespace-only changes": that is `diff_ignore_whitespace =
+/// true` now, with the glyphs off. A `true` was the default (written back when
+/// the user toggled it on again) and migrates to nothing. The new key in the
+/// same table (`table`, the raw `[ui]` of the file) always wins, so the old
+/// key counts only until the user, or the Diff view, writes the new one.
+/// Shared by the terminal UI's and the desktop's loaders.
+pub fn legacy_ignore_whitespace(old: Option<bool>, table: Option<&toml::Value>) -> Option<bool> {
+    let says_new = table
+        .and_then(|ui| ui.get("diff_ignore_whitespace"))
+        .is_some();
+    match old {
+        Some(false) if !says_new => Some(true),
+        _ => None,
     }
 }
 
@@ -1231,7 +1274,9 @@ impl Default for UiConfig {
             hide_finished_pr_chip: true,
             diff_hunks_only: true,
             diff_view_mode: None,
-            diff_show_whitespace: true,
+            diff_whitespace_glyphs: false,
+            diff_ignore_whitespace: false,
+            diff_show_whitespace: None,
             diff_word_wrap: false,
             diff_intraline: true,
             minimap: false,

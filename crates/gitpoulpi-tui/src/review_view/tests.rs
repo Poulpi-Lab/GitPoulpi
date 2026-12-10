@@ -572,7 +572,8 @@ fn open_with(dir: tempfile::TempDir, caps: ReviewCapabilities, ai: bool) -> Rig 
     // other tests change: these tests start from the defaults.
     view.diff_opts.mode = crate::diff_view::DiffViewMode::Inline;
     view.diff_opts.hunks_only = true;
-    view.diff_opts.show_whitespace = true;
+    view.diff_opts.whitespace_glyphs = false;
+    view.diff_opts.ignore_whitespace = false;
     view.diff_opts.word_wrap = false;
     // The options dialog reads the user's files: not in a test.
     view.sug.fake_defaults = Some(options::Defaults {
@@ -1883,9 +1884,14 @@ fn every_toggle_has_a_button_a_key_and_a_palette_command_and_is_remembered() {
     r.screen();
     let ws = r.rect_of(Hit::Bar(B::ToggleWhitespace));
     r.click(ws);
-    assert!(!r.view.diff_opts.show_whitespace);
+    assert!(r.view.diff_opts.whitespace_glyphs);
     r.key(plain(KeyCode::Char('S')));
-    assert!(r.view.diff_opts.show_whitespace);
+    assert!(!r.view.diff_opts.whitespace_glyphs);
+    // Ignore whitespace: `I`, and its palette twin.
+    r.key(plain(KeyCode::Char('I')));
+    assert!(r.view.diff_opts.ignore_whitespace);
+    r.view.run(ReviewCmd::ToggleIgnoreWhitespace);
+    assert!(!r.view.diff_opts.ignore_whitespace);
 
     r.screen();
     let wrap = r.rect_of(Hit::Bar(B::ToggleWordWrap));
@@ -1895,8 +1901,13 @@ fn every_toggle_has_a_button_a_key_and_a_palette_command_and_is_remembered() {
     assert!(!r.view.diff_opts.word_wrap);
     let prefs = crate::live_settings::diff_view_prefs();
     assert_eq!(
-        (prefs.hunks_only, prefs.show_whitespace, prefs.word_wrap),
-        (true, true, false)
+        (
+            prefs.hunks_only,
+            prefs.whitespace_glyphs,
+            prefs.ignore_whitespace,
+            prefs.word_wrap
+        ),
+        (true, false, false, false)
     );
 
     // Not on the Overview.
@@ -2496,7 +2507,8 @@ fn buttons_that_do_not_fit_go_behind_a_more_button_and_run_from_its_list() {
         (
             v.diff_opts.mode,
             v.diff_opts.hunks_only,
-            v.diff_opts.show_whitespace,
+            v.diff_opts.whitespace_glyphs,
+            v.diff_opts.ignore_whitespace,
             v.diff_opts.word_wrap,
         )
     };

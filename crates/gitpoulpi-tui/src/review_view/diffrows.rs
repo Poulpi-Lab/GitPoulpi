@@ -509,7 +509,8 @@ mod tests {
             &DiffRenderOpts {
                 mode,
                 hunks_only: full.is_none(),
-                show_whitespace: true,
+                ignore_whitespace: false,
+                whitespace_glyphs: false,
                 word_wrap: false,
                 width: 80,
                 h_offset: 0,
@@ -654,7 +655,8 @@ mod tests {
             &DiffRenderOpts {
                 mode: DiffViewMode::Inline,
                 hunks_only: true,
-                show_whitespace: true,
+                ignore_whitespace: false,
+                whitespace_glyphs: false,
                 word_wrap: false,
                 width: 80,
                 h_offset: 0,

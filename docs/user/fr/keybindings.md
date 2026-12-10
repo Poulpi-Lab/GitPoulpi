@@ -238,7 +238,8 @@ préfixe (`Ctrl+G s`).
 | `diff` | `toggle_minimap` | Basculer la minimap | `Shift+M` |
 | `diff` | `choose_encoding` | Choisir l'encodage | `Shift+C` |
 | `diff` | `toggle_wrap` | Basculer le retour à la ligne | `w` |
-| `diff` | `toggle_whitespace` | Afficher/masquer les modifications d'espaces | `s` |
+| `diff` | `toggle_whitespace` | Afficher/masquer les espaces | `s` |
+| `diff` | `toggle_ignore_whitespace` | Ignorer les modifications d'espaces | `Shift+S` |
 | `diff` | `merge_editor` | Ouvrir l'éditeur de merge (fichier en conflit) | `Shift+E` |
 | `file_insight` | `close` | Fermer la vue du fichier | `q` |
 | `file_insight` | `edit` | Modifier dans le dossier de travail | `e` |
@@ -995,7 +996,8 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | Revue : Abandonner le change... | `Q` |
 | Revue : Disposition unifiée ou côte à côte | `V` |
 | Revue : Hunks seulement ou fichier entier | `H` |
-| Revue : Afficher ou masquer les modifications d'espaces | `S` |
+| Revue : Afficher ou masquer les espaces | `S` |
+| Revue : Basculer Ignorer les espaces | `I` |
 | Revue : Activer ou désactiver le retour à la ligne | `W` |
 | Revue : Hunk suivant | `J` |
 | Revue : Hunk précédent | `K` |
@@ -1199,7 +1201,8 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | Historique du fichier : Réinitialiser la largeur de la liste | `Alt+0` |
 | Fichier : Ouvrir avec... | `O` |
 | Fichier : Ouvrir dans l'application par défaut | `o` |
-| Diff : Basculer les modifications d'espaces seuls | `s` |
+| Diff : Afficher ou masquer les espaces | `s` |
+| Diff : Basculer Ignorer les espaces | `S` |
 | ✦ IA : Générer le message de commit | `Ctrl+G i` |
 | ✦ IA : Générer le message de stash |  |
 | ✦ IA : Insérer une variable de prompt |  |

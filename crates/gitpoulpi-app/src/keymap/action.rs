@@ -669,6 +669,7 @@ actions! {
     DiffChooseEncoding => (Diff, "diff.choose_encoding", DIFF_CHOOSE_ENCODING, ["Shift+C"]),
     DiffToggleWrap => (Diff, "diff.toggle_wrap", DIFF_TOGGLE_WRAP, ["w"]),
     DiffToggleWhitespace => (Diff, "diff.toggle_whitespace", DIFF_TOGGLE_WHITESPACE, ["s"]),
+    DiffToggleIgnoreWhitespace => (Diff, "diff.toggle_ignore_whitespace", DIFF_TOGGLE_IGNORE_WHITESPACE, ["Shift+S"]),
     DiffMergeEditor => (Diff, "diff.merge_editor", DIFF_MERGE_EDITOR, ["Shift+E"]),
     // ---- file insight: File View, Blame, File History ----
     FileInsightClose => (FileInsight, "file_insight.close", FILE_INSIGHT_CLOSE, ["q"]),

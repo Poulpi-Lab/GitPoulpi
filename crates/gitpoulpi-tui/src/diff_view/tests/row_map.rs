@@ -18,7 +18,8 @@ fn the_row_map_has_exactly_one_entry_per_rendered_row() {
                         &DiffRenderOpts {
                             mode,
                             hunks_only,
-                            show_whitespace: true,
+                            ignore_whitespace: false,
+                            whitespace_glyphs: false,
                             word_wrap: wrap,
                             width,
                             h_offset: 0,

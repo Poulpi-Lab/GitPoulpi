@@ -43,6 +43,7 @@ pub(super) const BAR_BUTTONS: &[DiffBarButton] = &[
     DiffBarButton::Mode(DiffViewMode::Split),
     DiffBarButton::ToggleHunksOnly,
     DiffBarButton::ToggleWhitespace,
+    DiffBarButton::IgnoreWhitespace,
     DiffBarButton::ToggleWordWrap,
     DiffBarButton::ToggleMinimap,
     DiffBarButton::Encoding,

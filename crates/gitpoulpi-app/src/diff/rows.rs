@@ -1,4 +1,4 @@
-//! The diff's logical rows: which hunks survive the whitespace toggle, the
+//! The diff's logical rows: which hunks survive Ignore whitespace, the
 //! file line numbers of each line, and how Split pairs deletions with
 //! additions.
 
@@ -9,8 +9,8 @@ use gitpoulpi_core::domain::{DiffLine, FileDiff, Hunk, LineOrigin};
 /// backend sees it.
 ///
 /// `origin[i]` is the position of `hunk.lines[i]` in the original
-/// `FileDiff`'s hunk. The two numberings differ when the whitespace
-/// toggle is off and `effective_hunks` drops, rewrites and reorders
+/// `FileDiff`'s hunk. The two numberings differ when Ignore whitespace
+/// is on and `effective_hunks` drops, rewrites and reorders
 /// lines; the backend resolves a `LineSelector` against its own diff, so
 /// shipping the rewritten positions would stage lines the user never
 /// pointed at.
@@ -19,16 +19,49 @@ pub struct EffectiveHunk {
     pub origin: Vec<u32>,
 }
 
-/// Applies the whitespace toggle. With it on, hunks pass through
-/// untouched. With it off, each run of `-` lines followed by `+` lines is
-/// paired positionally; a pair whose contents match after `trim_end` is a
-/// whitespace-only change and collapses to one context line.
+/// Whether the changes that differ only in whitespace are shown
+/// (`ui.diff_ignore_whitespace`). A type rather than a `bool` because the
+/// flag once meant the opposite (`show_whitespace`): a caller still passing
+/// that `bool` does not compile instead of silently inverting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum WhitespaceChanges {
+    /// Every change shows (the default).
+    #[default]
+    Show,
+    /// A whitespace-only change collapses to context.
+    Ignore,
+}
+
+impl WhitespaceChanges {
+    /// `Ignore` when `ignore_whitespace` is on.
+    pub fn from_ignore(ignore_whitespace: bool) -> Self {
+        if ignore_whitespace {
+            Self::Ignore
+        } else {
+            Self::Show
+        }
+    }
+}
+
+/// Two lines that differ only in whitespace: equal once every blank is
+/// taken out (`git diff -w`), so a re-indented line counts, not only a
+/// trailing blank.
+pub fn same_but_whitespace(a: &str, b: &str) -> bool {
+    a.chars()
+        .filter(|c| !c.is_whitespace())
+        .eq(b.chars().filter(|c| !c.is_whitespace()))
+}
+
+/// Applies Ignore whitespace. With `Show`, hunks pass through untouched.
+/// With `Ignore`, each run of `-` lines followed by `+` lines is paired
+/// positionally; a pair that differs only in whitespace
+/// ([`same_but_whitespace`]) collapses to one context line.
 ///
 /// Within a change run the collapsed context lines are emitted ahead of
 /// the remaining `-`/`+` lines, which reorders rows only inside that run.
 /// Dropping them instead would lose lines that exist in the file.
-pub fn effective_hunks(file: &FileDiff, show_whitespace: bool) -> Vec<EffectiveHunk> {
-    if show_whitespace {
+pub fn effective_hunks(file: &FileDiff, whitespace: WhitespaceChanges) -> Vec<EffectiveHunk> {
+    if whitespace == WhitespaceChanges::Show {
         return file
             .hunks
             .iter()
@@ -67,7 +100,7 @@ pub fn effective_hunks(file: &FileDiff, show_whitespace: bool) -> Vec<EffectiveH
                 let mut kept_adds: Vec<(u32, DiffLine)> = Vec::new();
                 for n in 0..dels.len().max(adds.len()) {
                     match (dels.get(n), adds.get(n)) {
-                        (Some(d), Some(a)) if d.content.trim_end() == a.content.trim_end() => {
+                        (Some(d), Some(a)) if same_but_whitespace(&d.content, &a.content) => {
                             collapsed.push((
                                 (add_start + n) as u32,
                                 DiffLine {

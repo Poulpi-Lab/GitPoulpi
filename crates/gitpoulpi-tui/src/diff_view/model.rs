@@ -242,6 +242,7 @@ pub(crate) fn diff_bar_of(
     // what the column beside the view is doing.
     let items: Vec<BarItem<DiffBarButton>> = buttons
         .iter()
+        .filter(|button| !button.menu_only())
         .map(|button| BarItem {
             key: *button,
             width: display_width(&format!(" {} ", button.label_for(state))) as u16,
@@ -249,7 +250,8 @@ pub(crate) fn diff_bar_of(
             priority: button.priority(),
         })
         .collect();
-    let fit = fit_bar(&items, width, 1);
+    let menu_only: Vec<DiffBarButton> = buttons.iter().copied().filter(|b| b.menu_only()).collect();
+    let fit = fit_with_menu(&items, width, !menu_only.is_empty());
     let mut x: u16 = 0;
 
     for (bx, item) in &fit.visible {
@@ -302,12 +304,50 @@ pub(crate) fn diff_bar_of(
             chip_overflow_style(overflow_hovered),
         ));
     }
+    let mut hidden = fit.overflow;
+    hidden.extend(menu_only);
     DiffBarRender {
         line: Line::from(spans),
         buttons: hits,
         overflow: fit.overflow_button,
-        hidden: fit.overflow,
+        hidden,
     }
+}
+
+/// [`fit_bar`], with a `⋯` even when every button fits while the bar has
+/// menu-only rows (`DiffBarButton::menu_only`): right after the last button
+/// when there is room, else the bar is fitted again narrower so the `⋯`
+/// takes the place of what no longer fits. Too narrow for the `⋯` at all, the
+/// rows keep their key and palette entry.
+fn fit_with_menu(
+    items: &[BarItem<DiffBarButton>],
+    width: u16,
+    menu: bool,
+) -> crate::button_bar::BarFit<DiffBarButton> {
+    let mut fit = fit_bar(items, width, 1);
+    if !menu || fit.overflow_button.is_some() {
+        return fit;
+    }
+    let more = crate::button_bar::overflow_width();
+    let at = |fit: &crate::button_bar::BarFit<DiffBarButton>| {
+        if fit.visible.is_empty() {
+            0
+        } else {
+            fit.end() + 1
+        }
+    };
+    if u32::from(at(&fit)) + u32::from(more) <= u32::from(width) {
+        fit.overflow_button = Some((at(&fit), more));
+        return fit;
+    }
+    let mut narrower = fit_bar(items, width.saturating_sub(more + 1), 1);
+    if narrower.overflow_button.is_none() {
+        let x = at(&narrower);
+        if u32::from(x) + u32::from(more) <= u32::from(width) {
+            narrower.overflow_button = Some((x, more));
+        }
+    }
+    narrower
 }
 
 /// Everything `render_diff_with` needs besides the `FileDiff`.
@@ -315,7 +355,10 @@ pub(crate) fn diff_bar_of(
 pub(crate) struct DiffRenderOpts<'a> {
     pub(crate) mode: DiffViewMode,
     pub(crate) hunks_only: bool,
-    pub(crate) show_whitespace: bool,
+    /// Hide the whitespace-only changes (`ui.diff_ignore_whitespace`).
+    pub(crate) ignore_whitespace: bool,
+    /// Draw spaces, tabs and line ends as glyphs (WS, `ui.diff_whitespace_glyphs`).
+    pub(crate) whitespace_glyphs: bool,
     pub(crate) word_wrap: bool,
     /// The content width available (the block's inner width). A width of
     /// 0 still returns well-formed rows: ratatui hands over degenerate
@@ -346,7 +389,8 @@ impl<'a> DiffRenderOpts<'a> {
         Self {
             mode: state.mode,
             hunks_only: state.hunks_only,
-            show_whitespace: state.show_whitespace,
+            ignore_whitespace: state.ignore_whitespace,
+            whitespace_glyphs: state.whitespace_glyphs,
             word_wrap: state.word_wrap,
             width,
             h_offset: state.h_offset,
@@ -359,16 +403,17 @@ impl<'a> DiffRenderOpts<'a> {
 }
 
 /// Hunks-only convenience over `render_diff_with` for tests that do not
-/// care about horizontal scroll or the whole-file layout.
+/// care about horizontal scroll or the whole-file layout. `ws_changes`:
+/// whitespace-only changes shown (Ignore whitespace off); no glyphs.
 #[cfg(test)]
 pub(crate) fn render_diff(
     file: &FileDiff,
     mode: DiffViewMode,
-    show_whitespace: bool,
+    ws_changes: bool,
     word_wrap: bool,
     width: u16,
 ) -> DiffRender {
-    render_diff_scrolled(file, mode, show_whitespace, word_wrap, width, 0)
+    render_diff_scrolled(file, mode, ws_changes, word_wrap, width, 0)
 }
 
 /// `render_diff` plus the horizontal scroll (test convenience).
@@ -376,7 +421,7 @@ pub(crate) fn render_diff(
 pub(crate) fn render_diff_scrolled(
     file: &FileDiff,
     mode: DiffViewMode,
-    show_whitespace: bool,
+    ws_changes: bool,
     word_wrap: bool,
     width: u16,
     h_offset: usize,
@@ -386,7 +431,8 @@ pub(crate) fn render_diff_scrolled(
         &DiffRenderOpts {
             mode,
             hunks_only: true,
-            show_whitespace,
+            ignore_whitespace: !ws_changes,
+            whitespace_glyphs: false,
             word_wrap,
             width,
             h_offset,
@@ -450,7 +496,10 @@ pub(crate) fn render_diff_annotated(
         }
     }
     let h_offset = if opts.word_wrap { 0 } else { opts.h_offset };
-    let hunks = effective_hunks(file, opts.show_whitespace);
+    let hunks = effective_hunks(
+        file,
+        gitpoulpi_app::diff::WhitespaceChanges::from_ignore(opts.ignore_whitespace),
+    );
     let full = opts.full_file.filter(|_| !opts.hunks_only);
 
     if file.hunks.is_empty() {
@@ -472,6 +521,7 @@ pub(crate) fn render_diff_annotated(
         // Past this many changed lines in one file the emphasis is dropped
         // wholesale: the render runs on the UI thread.
         intraline: opts.intraline && changed_lines(&hunks) <= MAX_EMPHASIS_LINES,
+        glyphs: opts.whitespace_glyphs,
         annot: annotator,
     };
     // The next unchanged line on each side, 1-based.

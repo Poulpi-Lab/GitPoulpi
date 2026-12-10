@@ -32,7 +32,8 @@ pub(super) fn open_api_in(config: tempfile::TempDir, caps: ReviewCapabilities, a
     );
     view.diff_opts.mode = crate::diff_view::DiffViewMode::Inline;
     view.diff_opts.hunks_only = true;
-    view.diff_opts.show_whitespace = true;
+    view.diff_opts.whitespace_glyphs = false;
+    view.diff_opts.ignore_whitespace = false;
     view.diff_opts.word_wrap = false;
     view.sug.fake_defaults = Some(options::Defaults {
         run_blocked: Some("no clone".into()),

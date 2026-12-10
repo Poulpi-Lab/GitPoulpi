@@ -20,19 +20,19 @@ fn the_french_bar_fits_at_100_and_200_columns() {
     let english_total: usize = {
         DIFF_BAR_BUTTONS
             .iter()
+            .filter(|b| !b.menu_only())
             .map(|b| display_width(&format!(" {} ", b.bar_label())) + 1)
             .sum()
     };
     each_french(|terms| {
         let wide = diff_bar(&state, None, false, 200);
-        // The column selector is one item with two hits.
-        assert_eq!(
-            wide.buttons.len(),
-            DIFF_BAR_BUTTONS.len() + 1,
-            "terms={terms}"
-        );
+        // The column selector is one item with two hits, and Ignore
+        // whitespace is a row of the `⋯` menu.
+        assert_eq!(wide.buttons.len(), DIFF_BAR_BUTTONS.len(), "terms={terms}");
+        assert_eq!(wide.hidden, vec![DiffBarButton::IgnoreWhitespace]);
         let total: usize = DIFF_BAR_BUTTONS
             .iter()
+            .filter(|b| !b.menu_only())
             .map(|b| display_width(&format!(" {} ", b.bar_label())) + 1)
             .sum();
         // The maintainer chose "Côte à côte" over a shorter "Séparé", and "Vue

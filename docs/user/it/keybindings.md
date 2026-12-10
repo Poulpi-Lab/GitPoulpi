@@ -239,7 +239,8 @@ aggiornata). I tasti dopo un prefisso sono mostrati con il prefisso (`Ctrl+G s`)
 | `diff` | `toggle_minimap` | Mostra o nascondi la minimappa | `Shift+M` |
 | `diff` | `choose_encoding` | Scegli la codifica | `Shift+C` |
 | `diff` | `toggle_wrap` | Attiva o disattiva l'a capo automatico | `w` |
-| `diff` | `toggle_whitespace` | Mostra o nascondi le modifiche di soli spazi | `s` |
+| `diff` | `toggle_whitespace` | Mostra o nascondi gli spazi | `s` |
+| `diff` | `toggle_ignore_whitespace` | Ignora le modifiche di spazi | `Shift+S` |
 | `diff` | `merge_editor` | Apri l'editor di merge (file in conflitto) | `Shift+E` |
 | `file_insight` | `close` | Chiudi la vista del file | `q` |
 | `file_insight` | `edit` | Modifica nella directory di lavoro | `e` |
@@ -998,7 +999,8 @@ applicano. I tasti sono quelli predefiniti.
 | Revisione: Abbandona la richiesta... | `Q` |
 | Revisione: Layout unificato o affiancato | `V` |
 | Revisione: File intero o solo hunk | `H` |
-| Revisione: Mostra o nascondi le modifiche di soli spazi | `S` |
+| Revisione: Mostra o nascondi gli spazi | `S` |
+| Revisione: Attiva/disattiva Ignora gli spazi | `I` |
 | Revisione: Attiva o disattiva l'a capo automatico | `W` |
 | Revisione: Hunk successivo | `J` |
 | Revisione: Hunk precedente | `K` |
@@ -1202,7 +1204,8 @@ applicano. I tasti sono quelli predefiniti.
 | Cronologia del file: Reimposta la larghezza dell'elenco | `Alt+0` |
 | File: Apri con... | `O` |
 | File: Apri nell'app predefinita | `o` |
-| Diff: Mostra o nascondi le modifiche di soli spazi | `s` |
+| Diff: Mostra o nascondi gli spazi | `s` |
+| Diff: Attiva/disattiva Ignora gli spazi | `S` |
 | ✦ IA: Genera il messaggio di commit | `Ctrl+G i` |
 | ✦ IA: Genera il messaggio di stash |  |
 | ✦ IA: Inserisci variabile del prompt |  |

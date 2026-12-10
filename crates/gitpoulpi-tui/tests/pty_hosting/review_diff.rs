@@ -120,7 +120,7 @@ fn the_review_diff_has_split_the_whole_file_whitespace_the_ruler_and_comments_in
         screen.text()
     );
 
-    // Whitespace, by its key and by its button.
+    // Whitespace glyphs, on by their key and off by their button.
     term.send_text("S").expect("the whitespace toggle");
     let screen = term.screen();
     let (c, r) = screen.find("WS").unwrap();
@@ -130,7 +130,7 @@ fn the_review_diff_has_split_the_whole_file_whitespace_the_ruler_and_comments_in
         let text = std::fs::read_to_string(config.path().join("tui.toml")).unwrap_or_default();
         text.contains("diff_layout = \"split\"")
             && text.contains("diff_hunks_only = false")
-            && text.contains("diff_show_whitespace = true")
+            && text.contains("diff_whitespace_glyphs = false")
     });
 
     // A comment on a line, in Split: pending, under the line, in its half.

@@ -789,6 +789,121 @@ mod tests {
         );
     }
 
+    /// The old WS key meant "show whitespace-only changes". An explicit
+    /// `false` becomes `diff_ignore_whitespace = true` with the glyphs off;
+    /// an old `true` (the default written back) changes nothing; the new key
+    /// in the file wins; and the old key is never written back. Red without
+    /// the `legacy_ignore_whitespace` call in `UiConfig::migrate_legacy`.
+    #[test]
+    fn the_old_whitespace_toggle_migrates_to_ignore_whitespace_once() {
+        let load = |body: &str| crate::Config::from_toml_str(body).unwrap().0.ui;
+        let ui = load(
+            "[ui]
+diff_show_whitespace = false
+",
+        );
+        assert!(ui.diff_ignore_whitespace);
+        assert!(!ui.diff_whitespace_glyphs);
+        let ui = load(
+            "[ui]
+diff_show_whitespace = true
+",
+        );
+        assert!(!ui.diff_ignore_whitespace);
+        assert!(
+            !ui.diff_whitespace_glyphs,
+            "an old true never turns glyphs on"
+        );
+        let ui = load(
+            "[ui]
+diff_show_whitespace = false
+diff_ignore_whitespace = false
+",
+        );
+        assert!(!ui.diff_ignore_whitespace, "the new key wins");
+        let (config, _) = crate::Config::from_toml_str(
+            "[ui]
+diff_show_whitespace = false
+",
+        )
+        .unwrap();
+        let saved = toml::to_string_pretty(&config).unwrap();
+        assert!(!saved.contains("diff_show_whitespace"), "{saved}");
+        assert!(saved.contains("diff_ignore_whitespace = true"), "{saved}");
+    }
+
+    /// The migration on the paths that write: the user turns Ignore
+    /// whitespace off again after the migration, and it stays off (the new
+    /// key, once in the file, outranks the old one beside it); a `tui.toml`
+    /// carrying the old key migrates the same; the source is the file.
+    #[test]
+    fn the_whitespace_migration_survives_writes_and_tui_toml() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        std::fs::write(
+            &path,
+            "[ui]
+diff_show_whitespace = false
+",
+        )
+        .unwrap();
+        let resolve = || {
+            crate::Settings::resolve_from(Some(&path), |_| None, &crate::Overrides::default())
+                .unwrap()
+        };
+        let settings = resolve();
+        assert!(settings.config().ui.diff_ignore_whitespace);
+        assert_eq!(
+            settings.source_of("ui.diff_ignore_whitespace"),
+            crate::Source::File
+        );
+        // A glyphs write creates `tui.toml` (the old key copied into it)
+        // and changes nothing about ignoring.
+        crate::set_in_file(&path, "ui.diff_whitespace_glyphs", "true").unwrap();
+        let ui = resolve().config().ui.clone();
+        assert!(ui.diff_whitespace_glyphs && ui.diff_ignore_whitespace);
+        crate::set_in_file(&path, "ui.diff_ignore_whitespace", "false").unwrap();
+        let settings = resolve();
+        assert!(!settings.config().ui.diff_ignore_whitespace);
+        assert!(settings.config().ui.diff_whitespace_glyphs);
+        assert_eq!(
+            settings.source_of("ui.diff_ignore_whitespace"),
+            crate::Source::File
+        );
+    }
+
+    /// The old environment variable still means what it meant, unless the
+    /// new one is set; a value that is not a boolean names the variable.
+    #[test]
+    fn the_old_whitespace_variable_is_read_as_ignore_whitespace() {
+        let resolve = |vars: &'static [(&'static str, &'static str)]| {
+            crate::Settings::resolve_from(
+                None,
+                move |name| {
+                    vars.iter()
+                        .find(|(k, _)| *k == name)
+                        .map(|(_, v)| v.to_string())
+                },
+                &crate::Overrides::default(),
+            )
+        };
+        let s = resolve(&[("GITPOULPI_UI_DIFF_SHOW_WHITESPACE", "false")]).unwrap();
+        assert!(s.config().ui.diff_ignore_whitespace);
+        assert_eq!(s.source_of("ui.diff_ignore_whitespace"), crate::Source::Env);
+        let s = resolve(&[
+            ("GITPOULPI_UI_DIFF_SHOW_WHITESPACE", "false"),
+            ("GITPOULPI_UI_DIFF_IGNORE_WHITESPACE", "false"),
+        ])
+        .unwrap();
+        assert!(!s.config().ui.diff_ignore_whitespace);
+        let err = resolve(&[("GITPOULPI_UI_DIFF_SHOW_WHITESPACE", "maybe")]).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("GITPOULPI_UI_DIFF_SHOW_WHITESPACE"),
+            "{err}"
+        );
+    }
+
     /// The Pull button defaults to the usual choice, Push goes
     /// straight to the remote, and every spelling `as_str` produces is
     /// one `set_in_file` accepts back - the dropdown writes exactly that.
@@ -831,10 +946,15 @@ mod tests {
     }
 
     #[test]
-    fn diff_show_whitespace_defaults_true_and_diff_word_wrap_defaults_false() {
+    fn whitespace_glyphs_ignore_whitespace_and_word_wrap_default_off() {
         // A config-free install gets the Diff view's own defaults.
         let empty: UiConfig = toml::from_str("").unwrap();
-        assert!(empty.diff_show_whitespace);
+        assert!(!empty.diff_whitespace_glyphs, "WS draws no glyphs");
+        assert!(
+            !empty.diff_ignore_whitespace,
+            "whitespace-only changes show"
+        );
+        assert_eq!(empty.diff_show_whitespace, None);
         assert!(!empty.diff_word_wrap);
         assert!(empty.diff_intraline, "changed-word highlighting is on");
         assert!(!empty.minimap, "the minimap is opt-in");

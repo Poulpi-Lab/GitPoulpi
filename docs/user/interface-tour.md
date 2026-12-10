@@ -383,7 +383,8 @@ back. A bar of buttons runs along the top:
 | `↑` `↓` | Previous or next hunk. |
 | **Inline**, **Split** | One column, or side by side. |
 | **Hunks** | Only the changed hunks, or the whole file. |
-| **WS** | Show or hide whitespace-only changes. |
+| **WS** | Show the whitespace: `·` for a space, `→` for a tab, `¬` at the end of a line, in a muted color (off by default; a copy still gives the real text). |
+| **⋯** | The buttons that do not fit, and **Ignore whitespace** (`Shift+S`): hide changes that only differ in whitespace (off by default). |
 | **Wrap** | Wrap long lines. |
 | **Map** | A minimap of the whole file beside the scrollbar. |
 | **Encoding** | The encoding the file is read in (**Auto** first). |

@@ -601,8 +601,10 @@ diff_layout = "Domyślny układ"
 diff_layout_help = { git = "W linii (jedna kolumna) lub obok siebie (przed i po). Wznawiane z ostatnio oglądanego diffa, w tym oknie i między restartami - zmiana tutaj ustawia tylko punkt startu *nowej* sesji.", local = "W linii (jedna kolumna) lub obok siebie (przed i po). Wznawiane z ostatnio oglądanych różnic, w tym oknie i między restartami - zmiana tutaj ustawia tylko punkt startu *nowej* sesji." }
 diff_hunks_only = "Tylko hunki"
 diff_hunks_only_help = "Włączone pokazuje tylko zmienione hunki z kilkoma liniami kontekstu; wyłączone pokazuje cały plik ze zmianami podświetlonymi na miejscu. Wznawiane jak układ."
-diff_show_whitespace = "Pokaż zmiany tylko w białych znakach"
-diff_show_whitespace_help = "Wyłączone zwija hunk różniący się tylko białymi znakami do kontekstu."
+diff_whitespace_glyphs = "Pokaż białe znaki"
+diff_whitespace_glyphs_help = "Rysuje spację jako ·, tabulator jako → i koniec wiersza jako ¬ w różnicach i widoku pliku. Kopiowanie nadal daje prawdziwy tekst."
+diff_ignore_whitespace = "Ignoruj białe znaki"
+diff_ignore_whitespace_help = "Ukrywa zmiany różniące się tylko białymi znakami: takie wiersze są pokazywane jako niezmienione."
 input_color = "Kolor pól tekstowych"
 input_color_help = "Tło pól tekstowych. „Zgodnie z motywem” (domyślnie) używa koloru motywu; pozostałe to ciemne kolory, które go zastępują. Własny... używa koloru hex poniżej. Działa na żywo, bez restartu."
 input_color_custom = "Własny kolor pól tekstowych"
@@ -2592,7 +2594,8 @@ diff_toggle_layout = "Układ: W linii lub obok siebie"
 diff_toggle_hunks_only = "Tylko hunki lub cały plik"
 diff_toggle_minimap = "Przełącz minimapę"
 diff_toggle_wrap = "Przełącz zawijanie linii"
-diff_toggle_whitespace = "Pokaż lub ukryj zmiany tylko w białych znakach"
+diff_toggle_whitespace = "Pokaż lub ukryj białe znaki"
+diff_toggle_ignore_whitespace = "Ignoruj zmiany białych znaków"
 diff_merge_editor = { git = "Otwórz edytor merge (plik z konfliktem)", local = "Otwórz edytor scalania (plik z konfliktem)" }
 file_insight_close = "Zamknij widok pliku"
 file_insight_edit = "Edytuj w drzewie roboczym"
@@ -3550,7 +3553,8 @@ diff_toggle_word_wrap = { git = "Diff: Przełącz zawijanie linii", local = "Ró
 view_toggle_minimap = "Widok: Przełącz minimapę"
 diff_toggle_intraline = "{$Diff}: Przełącz podświetlanie zmienionych słów"
 editor_toggle_follow_selection = "Edytor: przełącz podążanie za zaznaczeniem"
-diff_toggle_whitespace_only_changes = { git = "Diff: Przełącz zmiany tylko w białych znakach", local = "Różnice: Przełącz zmiany tylko w białych znakach" }
+diff_toggle_whitespace = { git = "Diff: Pokaż lub ukryj białe znaki", local = "Różnice: Pokaż lub ukryj białe znaki" }
+diff_toggle_ignore_whitespace = { git = "Diff: Przełącz ignorowanie białych znaków", local = "Różnice: Przełącz ignorowanie białych znaków" }
 ai_generate_commit_message = { git = "AI: Wygeneruj opis commita", local = "AI: Wygeneruj opis zatwierdzenia" }
 ai_generate_stash_message = { git = "AI: Wygeneruj opis stasha", local = "AI: Wygeneruj opis schowka" }
 ai_explain_selected_commit = { git = "AI: Wyjaśnij zaznaczony commit", local = "AI: Wyjaśnij zaznaczone zatwierdzenie" }
@@ -3823,7 +3827,8 @@ review_abandon_change = "Przegląd: Porzuć zmianę..."
 hosting_push_for_review = "Hosting: {$Push} do przeglądu..."
 review_toggle_layout = "Przegląd: Przełącz układ w linii / obok siebie"
 review_toggle_hunks_only = "Przegląd: Przełącz cały plik / tylko hunki"
-review_toggle_whitespace = "Przegląd: Pokaż lub ukryj zmiany tylko w białych znakach"
+review_toggle_whitespace = "Przegląd: Pokaż lub ukryj białe znaki"
+review_toggle_ignore_whitespace = "Przegląd: Przełącz ignorowanie białych znaków"
 review_toggle_wrap = "Przegląd: Przełącz zawijanie linii"
 review_next_hunk = "Przegląd: Następny hunk"
 review_prev_hunk = "Przegląd: Poprzedni hunk"
@@ -4162,7 +4167,8 @@ diff_view_replaces_8 = "przełącz układ: W linii <-> Obok siebie"
 diff_view_replaces_9 = "przełącz Tylko hunki <-> cały plik (zmiany na miejscu)"
 diff_view_replaces_10 = "przełącz zawijanie linii"
 diff_view_replaces_11 = "przełącz minimapę (Ustawienia: `ui.minimap`)"
-diff_view_replaces_12 = "przełącz zmiany tylko w białych znakach"
+diff_view_replaces_12 = "pokaż lub ukryj białe znaki (· → ¬)"
+diff_view_ignore_whitespace = "ignoruj zmiany białych znaków (także w menu ⋯ paska)"
 diff_view_replaces_13 = { git = "stage/unstage hunk pod kursorem (tylko diffy drzewa roboczego)", local = "dodaj/usuń z poczekalni hunk pod kursorem (tylko różnice drzewa roboczego)" }
 diff_view_replaces_14 = "zaznaczanie linii w stylu visual: kotwiczy tu (lub porzuca), j/k je rozszerzają"
 diff_view_replaces_15 = { git = "stage/unstage zaznaczone linie lub linię pod kursorem", local = "dodaj/usuń z poczekalni zaznaczone linie lub linię pod kursorem" }
@@ -4443,7 +4449,7 @@ log_5 = { git = "Wiele commitów|Ctrl+klik przełącza commit, Shift+klik (Alt+k
 log_6 = { git = "Przeciąganie refów|Przeciągnij gałąź na inną, by zrobić merge, rebase lub fast-forward, albo na gałąź zdalną, by zrobić push; puść i wybierz z menu, Esc anuluje. Klawiatura: paleta, „Refs: Upuść zaznaczony ref na bieżącą gałąź...”.", local = "Przeciąganie refów|Przeciągnij gałąź na inną, by ją scalić, zrobić rebase lub fast-forward, albo na gałąź zdalną, by ją wypchnąć; puść i wybierz z menu, Esc anuluje. Klawiatura: paleta, „Refs: Upuść zaznaczony ref na bieżącą gałąź...”." }
 changes_1 = { git = "Bieżące zmiany|Zaznacz pierwszy wiersz Logu (WIP): pliki unstaged i staged pojawią się po prawej. m przełącza Ścieżka / Drzewo, a pokazuje wszystkie pliki, z zwija foldery.", local = "Bieżące zmiany|Zaznacz pierwszy wiersz Logu (WIP): pliki spoza poczekalni i z poczekalni pojawią się po prawej. m przełącza Ścieżka / Drzewo, a pokazuje wszystkie pliki, z zwija foldery." }
 changes_2 = { git = "Stage i unstage|Ctrl+Space na pliku, jego przycisk lub Ctrl+G s; Ctrl+G a dla wszystkiego, Ctrl+G u, by zrobić unstage. Prawy przycisk myszy na pliku: odrzuć, historia lub blame, otwórz w edytorze.", local = "Poczekalnia|Ctrl+Space na pliku, jego przycisk lub Ctrl+G s; Ctrl+G a dla wszystkiego, Ctrl+G u, by usunąć z poczekalni. Prawy przycisk myszy na pliku: odrzuć, historia lub blame, otwórz w edytorze." }
-changes_3 = { git = "Czytanie diffa|Kliknij plik lub naciśnij d. m przełącza układ w linii / obok siebie, w zawija wiersze, s pomija białe znaki, n / p skaczą między hunkami, Esc lub q wraca do Logu.", local = "Czytanie różnic|Kliknij plik lub naciśnij d. m przełącza układ w linii / obok siebie, w zawija wiersze, s pomija białe znaki, n / p skaczą między hunkami, Esc lub q wraca do Logu." }
+changes_3 = { git = "Czytanie diffa|Kliknij plik lub naciśnij d. m przełącza układ w linii / obok siebie, w zawija wiersze, s pokazuje białe znaki, Shift+S ignoruje zmiany białych znaków, n / p skaczą między hunkami, Esc lub q wraca do Logu.", local = "Czytanie różnic|Kliknij plik lub naciśnij d. m przełącza układ w linii / obok siebie, w zawija wiersze, s pokazuje białe znaki, Shift+S ignoruje zmiany białych znaków, n / p skaczą między hunkami, Esc lub q wraca do Logu." }
 changes_4 = { git = "Hunki i linie|W diffie: Space = stage hunka, v potem j / k potem Enter = stage zaznaczonych linii, x = odrzuć hunk. Odrzucenie pyta najpierw; Ctrl+Z przywraca.", local = "Hunki i linie|W różnicach: Space = dodaj hunk do poczekalni, v potem j / k potem Enter = dodaj zaznaczone linie, x = odrzuć hunk. Odrzucenie pyta najpierw; Ctrl+Z przywraca." }
 changes_5 = { git = "Pisanie commita|Wpisz podsumowanie i opis, potem Ctrl+Enter lub zielony przycisk. Shift+A poprawia ostatni commit. Ctrl+G c ustawia kursor w formularzu, Esc go opuszcza.", local = "Zatwierdzanie|Wpisz podsumowanie i opis, potem Ctrl+Enter lub zielony przycisk. Shift+A poprawia ostatnie zatwierdzenie. Ctrl+G c ustawia kursor w formularzu, Esc go opuszcza." }
 changes_6 = { git = "Konflikty merge|Baner proponuje „Rozwiąż konflikty...”. W edytorze merge wybierz A, B lub oba dla każdego konfliktu (a / b / c), edytuj Wynik, zapisz, potem Kontynuuj.", local = "Konflikty scalania|Baner proponuje „Rozwiąż konflikty...”. W edytorze scalania wybierz A, B lub oba dla każdego konfliktu (a / b / c), edytuj Wynik, zapisz, potem Kontynuuj." }
@@ -4974,8 +4980,10 @@ diff_hunks_only = { git = "diff: tylko hunki", local = "różnice: tylko hunki" 
 diff_whole_file = { git = "diff: cały plik", local = "różnice: cały plik" }
 word_wrap_on = "zawijanie włączone"
 word_wrap_off = "zawijanie wyłączone"
-whitespace_shown = "zmiany tylko w białych znakach widoczne"
-whitespace_hidden = "zmiany tylko w białych znakach ukryte"
+whitespace_shown = "białe znaki widoczne"
+whitespace_hidden = "białe znaki ukryte"
+ignore_whitespace_on = "zmiany tylko w białych znakach ignorowane"
+ignore_whitespace_off = "zmiany tylko w białych znakach widoczne"
 wip_menu_title = "niezatwierdzone zmiany"
 what_explanation = "wyjaśnienie"
 what_selection = "zaznaczenie"
@@ -5181,7 +5189,9 @@ t_diff_view = { git = "Widok diff: wróć do zmian", local = "Widok różnic: wr
 t_blame = "Blame: kto ostatnio ruszał każdą linię"
 t_layout = "Przełącz układ: w linii / obok siebie"
 t_hunks_only = "Tylko hunki / cały plik"
-t_whitespace = "Zmiany tylko w białych znakach"
+t_whitespace = "Pokaż białe znaki: · spacje, → tabulatory, ¬ końce wierszy"
+t_ignore_whitespace = "Ukryj zmiany różniące się tylko białymi znakami"
+b_ignore_ws = "Ignoruj białe znaki"
 t_wrap = "Zawijanie linii"
 t_minimap = "Przełącz minimapę"
 # context: tooltip of a segment of the column selector on the bar; the key of the toggle is appended in parentheses; no final period
@@ -5197,7 +5207,7 @@ what_hunk = "hunk"
 no_text_row = "brak tekstu w tym wierszu"
 no_text_hunk = "brak tekstu w tym hunku"
 notice_no_changes = "(brak zmian tekstowych - zawartość binarna lub sama zmiana trybu/nazwy)"
-notice_whitespace_only = "(tu są tylko zmiany w białych znakach - przełącznik białych znaków jest wyłączony)"
+notice_whitespace_only = "(tu są tylko zmiany w białych znakach - Ignoruj białe znaki jest włączone)"
 lfs_title = "Obiekt Git LFS"
 lfs_new = "nowy: {size}"
 lfs_removed = "usunięty: {size}"

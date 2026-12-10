@@ -236,7 +236,8 @@ prefiksem (`Ctrl+G s`).
 | `diff` | `toggle_minimap` | Przełącz minimapę | `Shift+M` |
 | `diff` | `choose_encoding` | Wybierz kodowanie | `Shift+C` |
 | `diff` | `toggle_wrap` | Przełącz zawijanie linii | `w` |
-| `diff` | `toggle_whitespace` | Pokaż lub ukryj zmiany tylko w białych znakach | `s` |
+| `diff` | `toggle_whitespace` | Pokaż lub ukryj białe znaki | `s` |
+| `diff` | `toggle_ignore_whitespace` | Ignoruj zmiany białych znaków | `Shift+S` |
 | `diff` | `merge_editor` | Otwórz edytor merge (plik z konfliktem) | `Shift+E` |
 | `file_insight` | `close` | Zamknij widok pliku | `q` |
 | `file_insight` | `edit` | Edytuj w drzewie roboczym | `e` |
@@ -992,7 +993,8 @@ zastosowania. Klawisze są domyślne.
 | Przegląd: Porzuć zmianę... | `Q` |
 | Przegląd: Przełącz układ w linii / obok siebie | `V` |
 | Przegląd: Przełącz cały plik / tylko hunki | `H` |
-| Przegląd: Pokaż lub ukryj zmiany tylko w białych znakach | `S` |
+| Przegląd: Pokaż lub ukryj białe znaki | `S` |
+| Przegląd: Przełącz ignorowanie białych znaków | `I` |
 | Przegląd: Przełącz zawijanie linii | `W` |
 | Przegląd: Następny hunk | `J` |
 | Przegląd: Poprzedni hunk | `K` |
@@ -1196,7 +1198,8 @@ zastosowania. Klawisze są domyślne.
 | Historia pliku: Zresetuj szerokość listy | `Alt+0` |
 | Plik: Otwórz za pomocą... | `O` |
 | Plik: Otwórz w aplikacji domyślnej | `o` |
-| Diff: Przełącz zmiany tylko w białych znakach | `s` |
+| Diff: Pokaż lub ukryj białe znaki | `s` |
+| Diff: Przełącz ignorowanie białych znaków | `S` |
 | ✦ AI: Wygeneruj opis commita | `Ctrl+G i` |
 | ✦ AI: Wygeneruj opis stasha |  |
 | ✦ AI: Wstaw zmienną promptu |  |

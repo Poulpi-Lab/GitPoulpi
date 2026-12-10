@@ -186,8 +186,10 @@ fn the_status_pane_chevron_mirrors_the_refs_chevron_in_every_view(cx: &mut TestA
         let chevron = bounds(cx, window, "status-collapse");
         let title = bounds(cx, window, "right-first-title");
         let near = gpui_kit::px(1.0);
-        // The pane's frame on the chevron's side: the first box's left border line when the view is boxed
-        // (a commit's details, a comparison), else the pane's own edge (the divider, as the Refs pane's).
+        // The pane's frame line on the chevron's side: the first box's left border line when the view is
+        // boxed (a commit's details, a comparison), else the divider, the pane's first column (the Refs
+        // pane's divider is the column after it).
+        let divider = pane.left() + gpui_kit::px(gitpoulpi_desktop::panels::right::DIVIDER_W);
         let frame = crate::gesture_common::border_lines(cx, window)
             .into_iter()
             .map(|l| l.bounds)
@@ -199,12 +201,15 @@ fn the_status_pane_chevron_mirrors_the_refs_chevron_in_every_view(cx: &mut TestA
                     && l.bottom() >= chevron.bottom()
             })
             .map(|l| l.right())
-            .fold(pane.left(), |a, b| if b > a { b } else { a });
+            .fold(divider, |a, b| if b > a { b } else { a });
+        // The square's gap to the line is the Refs square's, the `›` moved by the glyph's skew so the two
+        // inks stand as far from their lines (measured on Windows).
+        let skew = gpui_kit::px(gitpoulpi_desktop::panels::right::CHEVRON_GLYPH_SKEW);
         let gap = chevron.left() - frame;
         assert!(
-            (gap - refs_inset).abs() <= near,
+            (gap - refs_inset - skew).abs() <= gpui_kit::px(0.5),
             "{view}: inside its frame line at {frame:?} by the Refs chevron's gap to its pane's edge \
-             ({refs_inset:?}), not {gap:?}: {chevron:?} in {pane:?}"
+             ({refs_inset:?}) and the glyph skew, not {gap:?}: {chevron:?} in {pane:?}"
         );
         assert!(
             (chevron.size.width - refs.size.width).abs() <= near

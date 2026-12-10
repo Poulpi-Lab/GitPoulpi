@@ -220,6 +220,69 @@ mod tests {
         slugs(&table())
     }
 
+    /// CIE L*a*b* of a `#rrggbb` colour (D65).
+    fn lab(c: &str) -> [f64; 3] {
+        let lin = |v: u8| {
+            let v = f64::from(v) / 255.0;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        let [r, g, b] = hex(c).map(lin);
+        let x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+        let y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        let z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+        let f = |v: f64| {
+            if v > 0.008856 {
+                v.cbrt()
+            } else {
+                7.787 * v + 16.0 / 116.0
+            }
+        };
+        [
+            116.0 * f(y) - 16.0,
+            500.0 * (f(x) - f(y)),
+            200.0 * (f(y) - f(z)),
+        ]
+    }
+
+    /// The CIE76 distance between two colours: about 2 is barely seen, 40 is plainly another colour.
+    fn delta_e(a: &str, b: &str) -> f64 {
+        let (a, b) = (lab(a), lab(b));
+        ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+    }
+
+    /// The four tentacle tips are the logo's colour: each must stand out from the body (a blue tip on a
+    /// violet body melted into it) and from the other tips (four blues read as one).
+    #[test]
+    fn every_tip_stands_out_from_the_body_and_from_the_other_tips() {
+        for way in table()["ways"].as_array().unwrap() {
+            let slug = way["slug"].as_str().unwrap();
+            let body = way["body"].as_str().unwrap();
+            let tips: Vec<&str> = way["tips"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|t| t.as_str().unwrap())
+                .collect();
+            for tip in &tips {
+                let d = delta_e(tip, body);
+                assert!(
+                    d >= 40.0,
+                    "{slug}: tip {tip} on body {body} (delta E {d:.0})"
+                );
+            }
+            for (i, a) in tips.iter().enumerate() {
+                for b in &tips[i + 1..] {
+                    let d = delta_e(a, b);
+                    assert!(d >= 30.0, "{slug}: tips {a} and {b} (delta E {d:.0})");
+                }
+            }
+        }
+    }
+
     #[test]
     fn parsing_keeps_table_order_and_rejects_unknowns() {
         assert_eq!(parse_colors("", &all()).unwrap(), None);

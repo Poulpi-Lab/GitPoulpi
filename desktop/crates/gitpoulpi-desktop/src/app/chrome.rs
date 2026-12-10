@@ -24,6 +24,15 @@ use gitpoulpi_app::keymap::Action;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// The jobs indicator's redraw cadence while a job runs (the terminal UI's `jobs_ui::SPIN`).
+const JOBS_SPIN: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// The jobs indicator's spinner time base: since the first frame that asked (the terminal UI's).
+fn spin_since() -> std::time::Duration {
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    START.get_or_init(std::time::Instant::now).elapsed()
+}
+
 /// Where the title bar's "Open in" button was last painted: the list hangs under it, as the terminal UI's
 /// popup does (`open_in_bar::set_anchor`).
 pub struct OpenInAnchor(pub gpui_kit::Bounds<gpui_kit::Pixels>);
@@ -457,41 +466,104 @@ impl Workspace {
         self.activity_text(cx).map(|(text, _)| text)
     }
 
-    /// The status line's jobs indicator: how many background jobs run, a click opens the panel and the
-    /// cross asks to cancel the oldest one that can be.
+    /// The status line's jobs indicator while jobs run, as the terminal UI's `jobs_ui::indicator`: a
+    /// spinner, what runs and how far, the time it has run, and a cross that cancels. One job:
+    /// `⠋ Push: tool 42% 12s ×`; several: `⠋ Jobs: 3 42% 12s ×` (the oldest one's progress and time, and
+    /// the cross cancels the oldest that can be). A click on the text opens the jobs panel. With no job
+    /// running it shows the one that just ended, for a moment.
     fn jobs_indicator(&self, cx: &mut Context<Self>) -> Option<gpui_kit::AnyElement> {
-        let live = self.backend.host().live_jobs();
+        let host = self.backend.host();
+        let live = host.live_jobs();
         if live.is_empty() {
+            self.jobs_drawn.replace(None);
             return self.ended_job_indicator(cx);
         }
-        let (text, accent) = {
-            let skin = cx.global::<Skin>();
-            (skin.text, skin.accent)
-        };
+        let spinner = gitpoulpi_link::activity::spinner_frame(spin_since());
+        let running = gitpoulpi_link::jobs_wording::running_text(
+            &live,
+            crate::panels::activity::jobs::label,
+        )?;
+        let label = format!("{spinner} {running}");
+        // The time spent keeps its place when a long label is cut.
+        let ran = host
+            .job_seen_at(live[0].id)
+            .map(|at| gitpoulpi_link::jobs_wording::elapsed_text(at.elapsed()))
+            .unwrap_or_default();
+        self.jobs_drawn.replace(Some(if ran.is_empty() {
+            label.clone()
+        } else {
+            format!("{label} {ran}")
+        }));
+        self.tick_jobs_indicator(cx);
+        let cancellable = live
+            .iter()
+            .find(|j| j.is_cancellable())
+            .unwrap_or(&live[0])
+            .is_cancellable();
+        let skin = cx.global::<Skin>();
+        let (accent, hover, text, disabled) =
+            (skin.accent, skin.button_hover, skin.text, skin.disabled);
         let backend = self.backend.clone();
         Some(
             h_flex()
                 .id("status-jobs")
+                .debug_selector(|| "status-jobs".into())
                 .gap(zpx(6.0))
                 .items_center()
-                .text_color(text)
-                .cursor_pointer()
-                .child(msg::jobs::jobs_count(live.len() as u64))
+                .child(
+                    h_flex()
+                        .id("status-jobs-label")
+                        .debug_selector(|| "status-jobs-label".into())
+                        .gap(zpx(6.0))
+                        .px(zpx(4.0))
+                        .items_center()
+                        .text_color(accent)
+                        .font_weight(gpui_kit::FontWeight::BOLD)
+                        .cursor_pointer()
+                        .hover(move |d| d.bg(hover))
+                        .child(div().min_w_0().max_w(zpx(220.0)).truncate().child(label))
+                        .when(!ran.is_empty(), |d| d.child(div().flex_none().child(ran)))
+                        .on_click(|_, window, cx| {
+                            commands::run_id("nav_prefix.jobs", window, cx);
+                        }),
+                )
                 .child(
                     div()
                         .id("status-jobs-cancel")
-                        .text_color(accent)
+                        .debug_selector(|| "status-jobs-cancel".into())
+                        .font_weight(gpui_kit::FontWeight::BOLD)
+                        .text_color(if cancellable { text } else { disabled })
+                        .cursor_pointer()
+                        .when(cancellable, |d| d.hover(move |d| d.bg(hover)))
                         .child("\u{00D7}")
                         .on_click(move |_, _, cx| {
                             cx.stop_propagation();
                             crate::panels::activity::jobs::cancel_oldest(&backend, cx);
                         }),
                 )
-                .on_click(|_, window, cx| {
-                    commands::run_id("nav_prefix.jobs", window, cx);
-                })
                 .into_any_element(),
         )
+    }
+
+    /// Draws the status line again in a moment while a job runs: the spinner turns and the time ticks
+    /// even when the daemon says nothing (the terminal UI's `jobs_ui::SPIN`).
+    fn tick_jobs_indicator(&self, cx: &mut Context<Self>) {
+        if self.jobs_tick.borrow().is_some() {
+            return;
+        }
+        let task = cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(JOBS_SPIN).await;
+            let _ = this.update(cx, |ws, cx| {
+                ws.jobs_tick.replace(None);
+                cx.notify();
+            });
+        });
+        self.jobs_tick.replace(Some(task));
+    }
+
+    /// What the jobs indicator last drew while jobs ran (`⠋ Push: tool 12s`), `None` when it drew none.
+    pub fn jobs_indicator_text(&self) -> Option<String> {
+        self.jobs_drawn.borrow().clone()
     }
 
     /// A job that just ended, for a moment: `✓ Push: tool`, or `✗ Push: tool (Failed)` in the danger

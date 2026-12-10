@@ -156,6 +156,11 @@ pub fn all() -> Vec<JobInfo> {
     with(|s| s.jobs.values().cloned().collect())
 }
 
+/// When a running local job started (the jobs indicator's time).
+pub fn started(id: u64) -> Option<Instant> {
+    with(|s| s.started.get(&id).copied())
+}
+
 /// One local job.
 pub fn get(id: u64) -> Option<JobInfo> {
     with(|s| s.jobs.get(&id).cloned())

@@ -574,6 +574,149 @@ fn a_refused_push_leaves_the_failed_job_in_the_status_line(cx: &mut TestAppConte
     );
 }
 
+/// A push that takes a while shows in the status line's jobs indicator as the terminal UI's does: the
+/// spinner, `Push: <repo>` and the time it has run, ticking every second while the daemon says nothing
+/// (a server hook holds the push), at the right next to Activity; gone when the push ends, with
+/// `✓ Push: <repo>` for a moment instead. A local bare remote, no network.
+///
+/// Falsified: without the indicator's redraw timer the drawn time never reaches `2s` (red); without the
+/// time the text has no `1s` (red).
+#[gpui_kit::test]
+fn a_slow_push_shows_its_name_and_a_ticking_time_in_the_status_line_until_it_ends(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo();
+    let url = repo
+        .git(&["remote", "get-url", "origin"])
+        .trim()
+        .to_string();
+    let hook = std::path::Path::new(&url).join("hooks").join("pre-receive");
+    std::fs::write(&hook, "#!/bin/sh\nsleep 4\nexit 0\n").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    local_commit(&repo, "mine.txt", "my commit");
+    gitpoulpi_desktop::daemon::host::keep_ended_jobs();
+    let (window, ws) = open(cx, &repo);
+    let folder = repo
+        .root()
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    let name = msg::jobs::label(msg::jobs::KIND_PUSH.get(), folder);
+    run(cx, window, "git_prefix.push");
+    // Only the clock moves here: no `frames`, so a new text means the indicator drew itself again.
+    let drawn = |cx: &mut TestAppContext| ws.read_with(cx, |ws, _| ws.jobs_indicator_text());
+    let mut seen: Vec<String> = Vec::new();
+    let mut place = None;
+    wait_until(cx, "the push's time ticking to 2s", |cx| {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(100));
+        if let Some(text) = drawn(cx) {
+            if seen.last() != Some(&text) {
+                seen.push(text);
+            }
+            if place.is_none() {
+                let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+                place = v
+                    .debug_bounds("status-jobs")
+                    .zip(v.debug_bounds("status-activity"));
+            }
+        }
+        seen.iter().any(|t| t.ends_with(&format!("{name} 2s")))
+    });
+    assert!(
+        seen.iter().all(|t| t.contains(&name)),
+        "every drawn text names the push: {seen:?}"
+    );
+    assert!(
+        seen.iter().any(|t| t.ends_with(&format!("{name} 1s"))),
+        "the time ticked through 1s: {seen:?}"
+    );
+    let spinner = seen[0].chars().next().unwrap();
+    assert!(
+        ('\u{2800}'..='\u{28FF}').contains(&spinner),
+        "a spinner leads: {seen:?}"
+    );
+    let (jobs, activity) = place.expect("the indicator was drawn");
+    assert!(
+        jobs.right() <= activity.left() && activity.left() - jobs.right() < gpui_kit::px(24.0),
+        "the indicator sits just left of Activity: {jobs:?} / {activity:?}"
+    );
+    wait_until(cx, "the push ended", |cx| {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(100));
+        drawn(cx).is_none()
+    });
+    assert_eq!(origin_main(&repo), repo.git(&["rev-parse", "HEAD"]).trim());
+    wait_until(cx, "the ended push in the status line", |cx| {
+        frames(cx, window, 1);
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.debug_bounds("status-job-ended").is_some()
+    });
+}
+
+/// The indicator's time ticks on its own: a running job the daemon says nothing more about (no event, no
+/// wake) is drawn again every moment, `1s` then `2s`, as the terminal UI's `jobs_ui::SPIN` redraws; a
+/// second job turns the name into the count (`Jobs: 2`); when they end the running text goes.
+///
+/// Falsified: without the indicator's redraw timer the drawn text stays at its first time (red).
+#[gpui_kit::test]
+fn a_running_job_s_time_ticks_with_no_news_and_several_are_counted(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    frames(cx, window, 2);
+    feed_job(
+        cx,
+        &ws,
+        job(901, OperationKind::Pull, JobState::Running, "/work/tool"),
+    );
+    let name = msg::jobs::label(msg::jobs::KIND_PULL.get(), "tool");
+    let drawn = |cx: &mut TestAppContext| ws.read_with(cx, |ws, _| ws.jobs_indicator_text());
+    let mut seen: Vec<String> = Vec::new();
+    wait_until(cx, "the job's time ticking to 2s", |cx| {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(100));
+        if let Some(text) = drawn(cx) {
+            if seen.last() != Some(&text) {
+                seen.push(text);
+            }
+        }
+        seen.iter().any(|t| t.ends_with(&format!("{name} 2s")))
+    });
+    assert!(
+        seen.iter().any(|t| t.ends_with(&format!("{name} 1s"))),
+        "{seen:?}"
+    );
+    feed_job(
+        cx,
+        &ws,
+        job(902, OperationKind::Fetch, JobState::Queued, "/work/lib"),
+    );
+    frames(cx, window, 1);
+    let both = drawn(cx).expect("two jobs run");
+    assert!(both.contains(&msg::jobs::jobs_count(2u64)), "{both}");
+    assert!(
+        !both.contains(&name),
+        "several are counted, not named: {both}"
+    );
+    feed_job(
+        cx,
+        &ws,
+        job(901, OperationKind::Pull, JobState::Failed, "/work/tool"),
+    );
+    feed_job(
+        cx,
+        &ws,
+        job(902, OperationKind::Fetch, JobState::Done, "/work/lib"),
+    );
+    frames(cx, window, 1);
+    assert_eq!(drawn(cx), None, "nothing runs any more");
+}
+
 #[gpui_kit::test]
 fn pull_first_then_push_integrates_their_commit_and_sends_ours(cx: &mut TestAppContext) {
     let repo = repo();

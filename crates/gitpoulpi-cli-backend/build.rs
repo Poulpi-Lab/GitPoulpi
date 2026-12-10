@@ -28,6 +28,13 @@ fn main() {
     }
     let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
     let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+    // Rerun when the target's standard library appears or changes: a build
+    // made before `rustup target add` must not keep "no helper" forever. A
+    // missing path keeps this script dirty, so every build retries until the
+    // target is there.
+    if let Some(dir) = target_libdir(&rustc) {
+        println!("cargo::rerun-if-changed={}", dir.display());
+    }
     let output = out_dir.join("gitpoulpi-wsl-helper");
     let built = Command::new(rustc)
         .args([
@@ -70,4 +77,26 @@ fn main() {
         }
         Err(e) => println!("cargo::warning=the WSL helper was not built: {e}"),
     }
+}
+
+/// The folder rustup installs the helper target's standard library in
+/// (`<sysroot>/lib/rustlib/<target>/lib`), whether it exists yet or not.
+fn target_libdir(rustc: &std::ffi::OsStr) -> Option<PathBuf> {
+    let out = Command::new(rustc)
+        .args(["--print", "sysroot"])
+        .env_remove("CARGO_ENCODED_RUSTFLAGS")
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let sysroot = String::from_utf8(out.stdout).ok()?;
+    let sysroot = sysroot.trim();
+    (!sysroot.is_empty()).then(|| {
+        PathBuf::from(sysroot)
+            .join("lib")
+            .join("rustlib")
+            .join(TARGET)
+            .join("lib")
+    })
 }

@@ -55,6 +55,9 @@ pub struct HistoryPanel {
     pub(super) log: Entity<crate::panels::log::LogPanel>,
     /// Whether the title was last painted dimmed (the keyboard elsewhere), for tests.
     pub(super) title_dimmed: Cell<bool>,
+    /// When the selection last moved (a key, a click), until the right side shows that row: the step is
+    /// timed to its first paint (`util/step_timer.rs`).
+    pub(super) stepped_at: Option<Instant>,
 }
 
 impl EventEmitter<ViewEvent> for HistoryPanel {}
@@ -100,6 +103,7 @@ impl HistoryPanel {
             _subs: vec![cx.observe(&log, |_, _, cx| cx.notify())],
             log,
             title_dimmed: Cell::new(false),
+            stepped_at: None,
         };
         this.pump(cx);
         this
@@ -263,7 +267,11 @@ impl HistoryPanel {
         target: gitpoulpi_core::domain::DiffTarget,
         cx: &mut Context<Self>,
     ) {
+        let stepped_at = self.stepped_at.take();
         self.diff.update(cx, |d, cx| {
+            if let Some(at) = stepped_at {
+                d.time_step(at);
+            }
             d.show_at(
                 Arc::new(files),
                 0,
@@ -304,8 +312,14 @@ impl HistoryPanel {
         } else {
             Mode::File
         };
+        let stepped_at = self.stepped_at.take();
         match self.insight.clone() {
-            Some(panel) => panel.update(cx, |p, cx| p.retarget(target, mode, cx)),
+            Some(panel) => panel.update(cx, |p, cx| {
+                p.retarget(target, mode, cx);
+                if let Some(at) = stepped_at {
+                    p.time_step(at);
+                }
+            }),
             None => {
                 let backend = self.backend.clone();
                 let log = self.log.clone();
@@ -323,6 +337,7 @@ impl HistoryPanel {
     // -- selection -------------------------------------------------------------------------------------
 
     pub fn set_cursor(&mut self, row: usize, extend: bool, cx: &mut Context<Self>) {
+        self.stepped_at = Some(Instant::now());
         self.model.set_cursor(row, extend);
         self.model.clamp(self.viewport());
         self.list.scroll_to_reveal_item(self.model.cursor);
@@ -331,6 +346,7 @@ impl HistoryPanel {
     }
 
     pub fn move_by(&mut self, delta: isize, extend: bool, cx: &mut Context<Self>) {
+        self.stepped_at = Some(Instant::now());
         self.model.move_by(delta, extend);
         self.model.clamp(self.viewport());
         self.list.scroll_to_reveal_item(self.model.cursor);

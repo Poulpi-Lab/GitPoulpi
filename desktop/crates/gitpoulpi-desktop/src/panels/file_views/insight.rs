@@ -127,6 +127,8 @@ pub struct InsightPanel {
     /// Shift + the wheel, Left / Right and `h` / `l`), and the width of a character it was last painted with.
     pub(super) hscroll: f32,
     pub(super) cw: std::rc::Rc<std::cell::Cell<f32>>,
+    /// The File History step this view is reading for, timed until its lines are painted.
+    pub(super) step: Option<crate::util::step_timer::StepTimer>,
 }
 
 impl EventEmitter<ViewEvent> for InsightPanel {}
@@ -176,6 +178,7 @@ impl InsightPanel {
             painted: Default::default(),
             hscroll: 0.0,
             cw: std::rc::Rc::new(std::cell::Cell::new(8.0)),
+            step: None,
         };
         this.load(cx);
         this
@@ -230,6 +233,15 @@ impl InsightPanel {
         self.hscroll = 0.0;
         self.mode = mode;
         self.load(cx);
+    }
+
+    /// The File History stepped to the file this view now reads (`started`: the key or the click): timed
+    /// until the frame that paints it.
+    pub fn time_step(&mut self, started: std::time::Instant) {
+        self.step = Some(crate::util::step_timer::StepTimer::new(
+            started,
+            "File History (file)",
+        ));
     }
 
     pub fn target(&self) -> &Target {
@@ -288,6 +300,9 @@ impl InsightPanel {
             Ok(_) => Body::Notice(String::new()),
         };
         self.list.reset(self.rows());
+        if let Some(step) = self.step.as_mut() {
+            step.built_now();
+        }
         cx.notify();
         None
     }
@@ -862,6 +877,8 @@ impl Render for InsightPanel {
                 };
                 self.cw.set(cw);
                 let items = list(self.list.clone(), move |ix, _w, cx| rows.row(ix, cx)).size_full();
+                // A timed File History step: its line is written once this frame is painted.
+                let step = self.step.take_if(|s| s.is_built()).map(|s| s.probe());
                 let area = self.body_area.clone();
                 let me = cx.weak_entity();
                 let me_up = me.clone();
@@ -927,6 +944,7 @@ impl Render for InsightPanel {
                         })
                     })
                     .child(items)
+                    .children(step)
                     .child(Scrollbar::vertical(&self.list).mode(ScrollbarMode::Always))
                     .children(self.card_view(&skin, cx))
                     .into_any_element()

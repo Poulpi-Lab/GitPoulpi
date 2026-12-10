@@ -280,6 +280,8 @@ pub struct DiffPane {
     inline_at: Vec<(usize, usize)>,
     /// Drawn without its own frame (the host's box has one).
     bare: bool,
+    /// The File History step this diff is showing, timed until its rows are painted (`util/step_timer.rs`).
+    step: Option<crate::util::step_timer::StepTimer>,
     _task: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -342,6 +344,7 @@ impl DiffPane {
             inline: None,
             inline_at: Vec::new(),
             bare: false,
+            step: None,
             _task: None,
             _subs: Vec::new(),
         }
@@ -559,6 +562,9 @@ impl DiffPane {
                     return;
                 }
                 this.loading = false;
+                if let Some(step) = this.step.as_mut() {
+                    step.built_now();
+                }
                 this.rows = Arc::new(built);
                 this.place_inline();
                 this.list.reset(this.item_count());
@@ -841,6 +847,19 @@ impl DiffPane {
         self.revision
     }
 
+    /// The File History stepped to the diff about to be shown (`started`: the key or the click): the step is
+    /// timed until the frame that paints its rows.
+    pub fn time_step(&mut self, started: std::time::Instant) {
+        let mut step = crate::util::step_timer::StepTimer::new(started, "File History");
+        step.read_now();
+        self.step = Some(step);
+    }
+
+    /// The rows are being laid out off the UI thread (the spinner shows).
+    pub fn is_loading(&self) -> bool {
+        self.loading
+    }
+
     pub fn focus_diff(&self, window: &mut Window, cx: &mut App) {
         self.focus.focus(window, cx);
     }
@@ -1054,7 +1073,10 @@ impl Render for DiffPane {
                     d.child(Scrollbar::horizontal(&self.hscroll).mode(ScrollbarMode::Always))
                 });
             let ruler = self.ruler_shown().then(|| self.ruler(skin.minimap));
-            let text = text.children(ruler);
+            // A timed File History step: its line is written once this frame, the first with its rows, is
+            // painted.
+            let step = self.step.take_if(|s| s.is_built()).map(|s| s.probe());
+            let text = text.children(ruler).children(step);
             let outer = self.outer_bounds.clone();
             h_flex()
                 .relative()

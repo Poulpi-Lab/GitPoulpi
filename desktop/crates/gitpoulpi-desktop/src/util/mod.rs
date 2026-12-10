@@ -9,6 +9,7 @@ pub mod path_label;
 pub mod select_text;
 pub mod side_wheel;
 pub mod splitter;
+pub mod step_timer;
 pub mod tip;
 pub mod titled_frame;
 

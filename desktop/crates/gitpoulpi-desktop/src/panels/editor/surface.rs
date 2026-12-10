@@ -583,6 +583,7 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
     let focus = h.surface().focus.clone();
     let bounds_cell = h.surface().bounds.clone();
     let bar = h.surface().bar.clone();
+    let (track, track_edge) = (skin.minimap.track, skin.border);
     let (down, mv, up, scroll) = (cx.entity(), cx.entity(), cx.entity(), cx.entity());
     div()
         .debug_selector(|| "text-surface".to_string())
@@ -638,8 +639,14 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
         .on_scroll(move |ev, _, cx| {
             scroll.update(cx, |h, cx| wheel(h, ev, cx));
         })
-        // Always on screen, as the terminal UI's: the whole file's length and where the view is.
-        .child(Scrollbar::vertical(&bar).mode(ScrollbarMode::Always))
+        // Always on screen, as the terminal UI's: the whole file's length and where the view is, the thumb
+        // over a drawn track (the theme's `scrollbar.track`, as the terminal UI draws it) so the bar reads
+        // as one at rest, not only a faint thumb.
+        .child(
+            Scrollbar::vertical(&bar)
+                .mode(ScrollbarMode::Always)
+                .styles(move |s| s.track(move |t| t.bg(track).border_color(track_edge))),
+        )
         .into_any_element()
 }
 

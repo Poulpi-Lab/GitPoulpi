@@ -795,3 +795,50 @@ fn a_long_file_has_a_scrollbar_on_screen_and_its_thumb_scrolls(cx: &mut TestAppC
     });
     assert!(top > 50, "the drag left the view at line {top}");
 }
+
+fn long_file_editor(
+    cx: &mut TestAppContext,
+) -> (FixtureRepo, gpui_kit::AnyWindowHandle, Entity<EditorPanel>) {
+    isolate_process_env();
+    let long: String = (1..=300).map(|i| format!("line {i}\n")).collect();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("long.txt", &long, "add long")
+        .unwrap()
+        .build();
+    let (window, ws) = open_log(cx, &repo, 2);
+    let editor = open_editor(cx, window, &ws, "long.txt");
+    frames(cx, window, 2);
+    (repo, window, editor)
+}
+
+/// The editor's scrollbar reads as one at rest: its track is drawn the whole height of the text, in the
+/// theme's `scrollbar.track` colour (the terminal UI's track), with the thumb over it. A thumb alone, thin
+/// and faint, read as no scrollbar at all on Windows.
+#[gpui_kit::test]
+fn the_editor_scrollbar_draws_its_track_the_whole_height(cx: &mut TestAppContext) {
+    let (_repo, window, _editor) = long_file_editor(cx);
+    let track = crate::gesture_common::window_skin(cx).minimap.track;
+    let area = crate::gesture_common::bounds(cx, window, "text-surface");
+    let fills = crate::gesture_common::fills(cx, window);
+    let lane = |b: &gpui_kit::Bounds<gpui_kit::Pixels>| {
+        b.right() <= area.right() + gpui_kit::px(1.0)
+            && b.left() >= area.right() - gpui_kit::px(20.0)
+    };
+    let drawn = fills.iter().any(|f| {
+        f.color == track
+            && lane(&f.bounds)
+            && f.bounds.size.height >= area.size.height - gpui_kit::px(2.0)
+    });
+    let in_lane: Vec<_> = fills
+        .iter()
+        .filter(|f| lane(&f.bounds))
+        .map(|f| (f.bounds, f.color))
+        .collect();
+    assert!(drawn, "no track at the right of {area:?}: {in_lane:?}");
+    // The thumb is still there, over it.
+    let thumb = crate::gesture_common::scroll_thumb(&fills, area, &[track]);
+    assert!(thumb.is_some(), "the thumb over the track");
+}

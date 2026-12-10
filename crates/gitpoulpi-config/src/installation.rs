@@ -1421,15 +1421,22 @@ impl AliasEvidence for DiskAliases {
     }
 }
 
-/// True for `<...>/target/<profile>/deps`, where cargo puts test binaries. A
-/// test binary is not an installation: `identify` reads it as a `portable` one
-/// (it is not `target/<profile>/<file>`), and seeding it would add a bogus
-/// entry to the developer's real `config.toml` whenever a test reaches
-/// [`current`] without `GITPOULPI_CONFIG_DIR`.
+/// True for a folder where cargo puts test binaries: `deps` or anything under
+/// `build` below a `target` folder, whatever lies between (a custom target dir
+/// such as `target/desktop/debug/deps`, or the newer build-dir layout
+/// `target/debug/build/<crate>/<hash>/out`). A test binary is not an
+/// installation: `identify` reads it as a `portable` one (it is not
+/// `target/<profile>/<file>`), and seeding it would add a bogus entry to the
+/// developer's real `config.toml` whenever a test reaches [`current`] without
+/// `GITPOULPI_CONFIG_DIR`.
 fn is_cargo_test_root(root: &str) -> bool {
     let parts: Vec<&str> = root.split(['/', '\\']).filter(|p| !p.is_empty()).collect();
-    let n = parts.len();
-    n >= 3 && parts[n - 1] == "deps" && parts[n - 3] == "target"
+    let Some(target) = parts.iter().rposition(|p| *p == "target") else {
+        return false;
+    };
+    parts[target + 1..]
+        .iter()
+        .any(|p| *p == "deps" || *p == "build")
 }
 
 /// Writes a freshly seeded `entry` into the file; true when the caller may

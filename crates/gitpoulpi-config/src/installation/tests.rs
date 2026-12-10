@@ -1280,3 +1280,24 @@ fn a_handover_routes_the_colours_to_tui_toml_and_the_aliases_stay_in_config_toml
     assert_eq!(common["ui"]["command_alias"].as_str(), Some("gp"));
     assert_eq!(Config::load(&path).unwrap().ui.theme, "nord");
 }
+
+#[test]
+fn cargo_test_folders_are_never_installations() {
+    for root in [
+        "/src/gp/target/debug/deps",
+        "/src/gp/target/desktop/debug/deps",
+        "/src/gp/target/debug/build/gitpoulpi-tui/18f9bf4b581513b6/out",
+        "/src/gp/target/desk-refs/debug/build/gitpoulpi-desktop/e759ff90054676f9/out",
+        r"D:\src\gp\target\debug\deps",
+    ] {
+        assert!(is_cargo_test_root(root), "{root}");
+    }
+    for root in [
+        "/home/me/.local/opt/gitpoulpi",
+        "/src/gp",
+        "/home/me/target-practice/bin",
+        "/opt/build/gitpoulpi",
+    ] {
+        assert!(!is_cargo_test_root(root), "{root}");
+    }
+}

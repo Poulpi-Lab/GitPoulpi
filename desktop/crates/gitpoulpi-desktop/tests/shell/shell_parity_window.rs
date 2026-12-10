@@ -246,17 +246,21 @@ fn the_tab_bar_keeps_its_ellipsis_at_the_far_right_and_the_arrows_only_when_the_
             list.origin.x >= plus.origin.x + plus.size.width,
             "the `...` comes after the +: {list:?} / {plus:?}"
         );
+        let end = list.origin.x + list.size.width;
         assert!(
-            (px(width) - (list.origin.x + list.size.width)) < px(12.0),
-            "the `...` ends at the bar's right end ({width}): {list:?}"
+            end <= px(width) && (px(width) - end) < px(12.0),
+            "the `...` ends at the bar's right end, inside the window ({width}): {list:?}"
         );
     };
     let wide = window_width(cx, &w);
     at_far_right(cx, wide);
 
     // A narrow window: the tabs scroll between two arrows; the `...` is still at the end and opens the picker.
+    // Narrow, yet wide enough for the bar's fixed controls (the house, the Radar tab, the arrows, the +, the
+    // palette button and the `...`, about 280 px).
+    const NARROW: f32 = 300.0;
     let v = VisualTestContext::from_window(w.window, cx);
-    v.simulate_resize(size(px(230.0), px(600.0)));
+    v.simulate_resize(size(px(NARROW), px(600.0)));
     draw(cx, w.window);
     draw(cx, w.window);
     for id in ["tab-left", "tab-right", "tab-list"] {
@@ -267,15 +271,47 @@ fn the_tab_bar_keeps_its_ellipsis_at_the_far_right_and_the_arrows_only_when_the_
     }
     let right = must(cx, w.window, "tab-right");
     let plus = must(cx, w.window, "tab-new");
+    let palette = must(cx, w.window, "tab-palette");
     assert!(
-        right.origin.x < plus.origin.x,
-        "order: the arrows, the +, then the `...`"
+        right.origin.x < plus.origin.x && plus.origin.x < palette.origin.x,
+        "order: the arrows, the +, the palette button, then the `...`"
     );
-    at_far_right(cx, 230.0);
+    at_far_right(cx, NARROW);
     // The `...` opens the searchable tab list (a picker dialog).
     click(cx, w.window, "tab-list");
     assert!(dialog_open(cx, w.window), "the `...` opens the tab list");
     press(cx, w.window, "escape");
+}
+
+#[gpui_kit::test]
+fn a_click_on_the_palette_button_beside_the_ellipsis_opens_the_command_palette(
+    cx: &mut TestAppContext,
+) {
+    let repo = repo_with(1);
+    let w = open_on(cx, repo.root());
+    draw(cx, w.window);
+    // Beside the `...`, at its left, in the terminal UI's spot.
+    let palette = must(cx, w.window, "tab-palette");
+    let list = must(cx, w.window, "tab-list");
+    assert!(
+        palette.origin.x + palette.size.width <= list.origin.x + px(1.0)
+            && list.origin.x - (palette.origin.x + palette.size.width) < px(12.0),
+        "the palette button sits right before the `...`: {palette:?} / {list:?}"
+    );
+    let palette_open = |cx: &mut TestAppContext| {
+        cx.update(|cx| {
+            gitpoulpi_desktop::commands::picker::current(cx)
+                .is_some_and(|p| p.read(cx).is_palette())
+        })
+    };
+    assert!(!palette_open(cx));
+    click(cx, w.window, "tab-palette");
+    assert!(
+        palette_open(cx),
+        "a click opens the command palette, as Ctrl+P does"
+    );
+    press(cx, w.window, "escape");
+    assert!(!palette_open(cx), "Escape closes it");
 }
 
 /// The window's width now.

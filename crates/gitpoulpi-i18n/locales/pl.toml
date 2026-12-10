@@ -4500,6 +4500,7 @@ quit_cd = "Zakończ, zostawiając powłokę w folderze tej karty (wymaga wrapper
 repo_management = "Zarządzanie repozytoriami: otwórz, sklonuj lub utwórz repozytorium"
 insert_issue_ref = "Wstaw odwołanie do zgłoszenia"
 tab_overflow = "Wszystkie karty"
+command_palette = "Otwórz paletę poleceń"
 tab_scroll_left = "Przewiń karty w lewo"
 tab_scroll_right = "Przewiń karty w prawo"
 

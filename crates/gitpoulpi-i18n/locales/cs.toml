@@ -4501,6 +4501,7 @@ quit_cd = "Ukončit a nechat shell ve složce této karty (vyžaduje obal shellu
 repo_management = "Správa repozitářů: otevřít, naklonovat nebo vytvořit repozitář"
 insert_issue_ref = "Vložit odkaz na issue"
 tab_overflow = "Všechny karty"
+command_palette = "Otevřít paletu příkazů"
 tab_scroll_left = "Posunout karty doleva"
 tab_scroll_right = "Posunout karty doprava"
 

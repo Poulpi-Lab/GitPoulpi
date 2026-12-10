@@ -633,6 +633,15 @@ impl RepoDialogs {
         self.dialog.is_some()
     }
 
+    /// Whether the board's card is being carried to another column.
+    pub(crate) fn carrying(&self) -> bool {
+        #[cfg(feature = "hosting")]
+        if let Some(RepoDialog::Board(b)) = &self.dialog {
+            return b.carrying();
+        }
+        false
+    }
+
     /// Closes whatever is open. A running clone or init keeps running and
     /// still opens its repository when it lands.
     pub(crate) fn close(&mut self) {

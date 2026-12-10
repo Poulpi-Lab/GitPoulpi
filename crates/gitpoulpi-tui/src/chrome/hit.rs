@@ -506,10 +506,11 @@ pub(crate) fn find_hit_entry(
 /// below rather than answering for itself: two answers to "is this
 /// resizable" is how the shape and the highlight drifted apart before.
 ///
-/// The two hand shapes are *not* interchangeable and were once inverted
-/// here. A ref under the pointer is a clickable thing like every row and
-/// button in this UI, so it takes `Pointer`; `Grab`, the open hand, means
-/// "you are carrying this" and so belongs to `dragging_ref` alone. See
+/// The three hand shapes are *not* interchangeable. A ref pill or a tab is
+/// dragged *and* clicked, so it takes `Pointer` at rest; `Grab`, the open
+/// hand, is for an item that can only be dragged (a Log header name); and
+/// `Grabbing`, the closed hand, means "you are carrying this" and so belongs
+/// to `dragging_ref` here (the other carries: `pointer::carrying`). See
 /// `CursorShape::Grab`.
 pub(crate) fn desired_cursor_shape(
     hit: Option<&HitTarget>,
@@ -527,7 +528,7 @@ pub(crate) fn desired_cursor_shape(
     // (a pill, a toolbar button, nothing at all) must not change the fact
     // that something is being carried.
     if dragging_ref {
-        return CursorShape::Grab;
+        return CursorShape::Grabbing;
     }
     // The single predicate, ahead of the hit targets: exactly the cells
     // that light up and exactly the cells a press can grab, never a cell
@@ -552,6 +553,12 @@ pub(crate) fn desired_cursor_shape(
             | crate::remotes_ui::RemoteFormPart::FetchUrl
             | crate::remotes_ui::RemoteFormPart::PushUrl,
         ))) => return CursorShape::Text,
+        // A name in the Log's header or the commit column's: a drag moves the
+        // column, a click does nothing, so the open hand (drag only).
+        Some(
+            HitTarget::LogColumnHeader(_)
+            | HitTarget::CommitColumn(crate::commit_column::ColumnHit::Header(_)),
+        ) => return CursorShape::Grab,
         // A row of a dialog list (a rebase step, a proposed commit, a changed
         // file, a rewrite rule): the arrow, lit as a whole. Its buttons and
         // checkboxes are their own hit targets and keep the hand.
@@ -609,7 +616,6 @@ pub(crate) fn desired_cursor_shape(
             | HitTarget::StopSoloing
             | HitTarget::ShowAllHiddenRefs
             | HitTarget::TooltipRefPill { .. }
-            | HitTarget::LogColumnHeader(_)
             | HitTarget::LogAuthorFilter
             | HitTarget::ColumnMenuItem(_)
             | HitTarget::ColumnMenuAction(_)
@@ -729,8 +735,9 @@ pub(crate) fn desired_cursor_shape(
         Some(HitTarget::History(crate::history_view::HistoryHit::Row(_))) => {}
         Some(HitTarget::History(_)) => return CursorShape::Pointer,
         // A commit row is a plain table row like the Log's: the arrow (only
-        // a ref pill takes the hand). Its cross, its reopen strip, its header
-        // parts and the parts menu are clickable; the splitter and the
+        // a ref pill takes the hand). Its cross, its reopen strip and the parts
+        // menu are clickable (its header parts, drag only, took the open hand
+        // above); the splitter and the
         // boundaries are answered by `resize_grab` above.
         Some(HitTarget::CommitColumn(
             crate::commit_column::ColumnHit::Row(_)
@@ -756,7 +763,7 @@ pub(crate) fn desired_cursor_shape(
         None => {}
     }
     // A ref row is a row like every other: the arrow, with the row lit (the
-    // open hand stays reserved for a ref being carried).
+    // closed hand stays reserved for a ref being carried).
     let _ = hovered_ref_row;
     CursorShape::Default
 }

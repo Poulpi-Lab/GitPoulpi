@@ -23,6 +23,57 @@ pub(super) fn owned_surface(cx: &mut CommandCtx<'_>, col: u16, row: u16) -> io::
     Ok(())
 }
 
+/// Whether an item is being carried right now: a drag-and-drop that started
+/// and is not dropped or canceled yet. The closed hand shows for all of them,
+/// whatever is under the pointer meanwhile.
+pub(super) fn carrying(cx: &CommandCtx<'_>) -> bool {
+    cx.ref_drag.as_ref().is_some_and(|d| d.started)
+        || cx.dragging_log_header.is_some_and(|d| d.started)
+        || cx.commit_col.header_drag_at.is_some()
+        || cx.tab_drag.as_ref().is_some_and(|d| d.started)
+        || cx.preferences.as_ref().is_some_and(|p| p.carrying())
+        || cx.repo_dialogs.carrying()
+        || match &*cx.input_mode {
+            InputMode::InteractiveRebase(form) => form.carrying(),
+            InputMode::ComposeCommits(form) => form.dragging(),
+            _ => false,
+        }
+}
+
+/// After every mouse event: a drag that carries an item shows the closed hand
+/// (set on the drag's movement, so a plain press on a rebase step, armed at
+/// once, keeps its shape), and once it ends (dropped, canceled) the shape for
+/// where the pointer is comes back. The ordinary release already restores it
+/// for the drags it ends (`mouse_drag::up`); the surfaces that own the mouse
+/// are answered by `shape_over_owned_surface`; anything else falls back to the
+/// arrow until the next movement.
+pub(super) fn after_mouse(
+    cx: &mut CommandCtx<'_>,
+    mouse: crossterm::event::MouseEvent,
+    ordinary: bool,
+) -> io::Result<()> {
+    let shape = if carrying(cx) {
+        if !matches!(mouse.kind, MouseEventKind::Drag(_)) {
+            return Ok(());
+        }
+        CursorShape::Grabbing
+    } else if *cx.last_cursor_shape == CursorShape::Grabbing {
+        if ordinary {
+            CursorShape::Default
+        } else {
+            shape_over_owned_surface(cx, mouse.column, mouse.row)
+        }
+    } else {
+        return Ok(());
+    };
+    if shape != *cx.last_cursor_shape {
+        cursor::emit_cursor_shape(cx.terminal.backend_mut(), shape)
+            .map_err(exit_log::io_context("setting the pointer shape"))?;
+        *cx.last_cursor_shape = shape;
+    }
+    Ok(())
+}
+
 /// Whether the paint registered a control (a scrollbar, a button) here.
 fn registered_hand(col: u16, row: u16) -> bool {
     crate::pointer_map::at(col, row) == Some(crate::pointer_map::Kind::Hand)

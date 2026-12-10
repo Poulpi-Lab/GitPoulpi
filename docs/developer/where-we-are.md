@@ -964,7 +964,7 @@ the hidden button. No second copy of any action.
 
 ### Pointer and hover rules (one widget, one shape)
 
-Three rules, owned by the widgets, not by the screens:
+Four rules, owned by the widgets, not by the screens:
 
 1. **A row is the arrow and lights as a whole** (the Refs pane's wash,
    `th().ui.hover`): list rows of every pane and of every dialog (clone, folder
@@ -974,6 +974,16 @@ Three rules, owned by the widgets, not by the screens:
    cross, expand arrow (group and folder headers), tab, link, scrollbar. A
    control painted inside a row (a checkbox mark, a Cancel button) keeps the hand.
 3. **An input box is the I-beam**, the whole box, never its label.
+4. **Drag and drop**: an item that can only be dragged is the open hand
+   (`Grab`: the Log's and the commit column's header names, a click there
+   does nothing); an item dragged *and* clicked keeps its hand (tabs, ref
+   pills) or its arrow (rows: refs, Settings list rows, rebase steps, composed
+   files, board cards); every carried item is the closed hand (`Grabbing`)
+   until the drop or `Esc`. A held button reports `Drag`, never `Moved`, so
+   the closed hand is set after every mouse event by `pointer::after_mouse`
+   from one predicate, `pointer::carrying`: a new drag-and-drop surface adds
+   its "started" state there, or it keeps the press's shape while carried.
+   Pinned by `pty_pointer_drag`.
 
 How it is kept consistent: `pointer_map` is cleared each frame and every
 shared widget registers its own kind **when it paints**: `dialog_kit::button`,

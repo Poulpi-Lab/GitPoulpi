@@ -327,17 +327,26 @@ impl Shell {
 
     /// Browse: a typed path with completion, and the folder chooser of the operating system behind its
     /// Browse button. The chosen repository opens in a tab.
+    ///
+    /// It opens where the terminal UI's Browse does: `repos.browse_root` when set, else the last folder
+    /// chosen this run, else the home folder.
     pub fn browse(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let start = self
-            .active_path()
-            .and_then(|p| p.parent().map(|d| format!("{}/", d.display())))
+        let configured = PrefsStore::get(cx).common().repos.browse_root_override();
+        let last = LAST_BROWSED.lock().ok().and_then(|g| g.clone());
+        let start = browse_start(configured, last)
+            .map(|d| format!("{}/", d.display()))
             .unwrap_or_default();
         crate::folder_picker::open(
             window,
             cx,
             crate::folder_picker::Spec::open_repository(),
             &start,
-            |root, _, cx| open_in_tab(root, cx),
+            |root, _, cx| {
+                if let Ok(mut g) = LAST_BROWSED.lock() {
+                    *g = root.parent().map(std::path::Path::to_path_buf);
+                }
+                open_in_tab(root, cx)
+            },
         );
     }
 
@@ -601,4 +610,31 @@ fn tab_matches(names: &[String], query: &str) -> Vec<usize> {
         .collect();
     scored.sort_by_key(|(s, i)| (-*s, *i));
     scored.into_iter().map(|(_, i)| i).collect()
+}
+
+/// The folder holding the last repository Browse opened this run.
+static LAST_BROWSED: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
+
+/// Browse's start folder: the configured one wins, then the last one chosen this run; `None` lets the
+/// picker fall back to the home folder.
+fn browse_start(
+    configured: Option<std::path::PathBuf>,
+    last: Option<std::path::PathBuf>,
+) -> Option<std::path::PathBuf> {
+    configured.or(last)
+}
+
+#[cfg(test)]
+mod browse_start_tests {
+    use super::browse_start;
+    use std::path::PathBuf;
+
+    #[test]
+    fn the_configured_browse_folder_wins_then_the_last_one_chosen() {
+        let cfg = Some(PathBuf::from("/srv/projects"));
+        let last = Some(PathBuf::from("/home/me/work"));
+        assert_eq!(browse_start(cfg.clone(), last.clone()), cfg);
+        assert_eq!(browse_start(None, last.clone()), last);
+        assert_eq!(browse_start(None, None), None);
+    }
 }

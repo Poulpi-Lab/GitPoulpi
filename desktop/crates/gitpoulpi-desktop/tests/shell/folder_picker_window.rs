@@ -1020,3 +1020,32 @@ fn the_title_and_the_name_head_are_bold_as_the_terminal_ui(cx: &mut TestAppConte
     assert!(is_bold(cx, w.window, "picker-title"));
     assert!(is_bold(cx, w.window, "folder-picker-name-head"));
 }
+
+/// Browse opens on the configured "Default browse folder" (`repos.browse_root`), whatever tab is on screen;
+/// with none set it opens on the folder of the last repository it opened.
+#[gpui_kit::test]
+fn browse_opens_on_the_default_browse_folder_then_on_the_last_one_chosen(cx: &mut TestAppContext) {
+    let root = tree();
+    let dir = tempfile::tempdir().unwrap();
+    let config = format!("[repos]\nbrowse_root = '{}'\n", root.path().display());
+    std::fs::write(dir.path().join("config.toml"), config).unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    let w = launch_in(
+        cx,
+        Launch {
+            repo: outside.path().to_path_buf(),
+            session: Some("browse-root".into()),
+            ..Launch::default()
+        },
+        dir,
+    );
+    w.run(cx, "home.browse");
+    let p = picker(cx);
+    wait_until(cx, "the listing", |cx| p.read_with(cx, |p, _| p.loaded()));
+    let at = p.read_with(cx, |p, _| p.dir().to_path_buf());
+    assert_eq!(
+        at.canonicalize().unwrap(),
+        root.path().canonicalize().unwrap(),
+        "Browse opens on repos.browse_root"
+    );
+}

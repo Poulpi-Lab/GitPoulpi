@@ -20,11 +20,13 @@ use std::time::Instant;
 use gitpoulpi_app::diff::SyntaxStyle;
 use gitpoulpi_app::highlight::Run;
 use gitpoulpi_app::text::doc::{char_cells_in, visual_col_in, Doc};
+use gpui_kit::component::scroll::{Scrollbar, ScrollbarHandle, ScrollbarMode};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    canvas, div, px, AnyElement, Bounds, Context, ElementInputHandler, EntityInputHandler,
-    FocusHandle, FontStyle, FontWeight, HighlightStyle, Hsla, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Pixels, SharedString, Styled as _, StyledText, Window,
+    canvas, div, point, px, size, AnyElement, Bounds, Context, ElementInputHandler,
+    EntityInputHandler, FocusHandle, FontStyle, FontWeight, HighlightStyle, Hsla,
+    InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Point,
+    SharedString, Size, Styled as _, StyledText, Window,
 };
 
 use super::input::{mouse_down, mouse_move, mouse_up, wheel};
@@ -84,6 +86,46 @@ pub struct Surface {
     pub gutter: Cell<usize>,
     /// What each painted row showed, top to bottom (the mouse maps a row through it).
     pub painted: Rc<std::cell::RefCell<Vec<PaintedRow>>>,
+    /// The vertical scrollbar's view of [`Self::top`].
+    pub bar: TopScroll,
+}
+
+/// The scrollbar's handle on a surface: the content is the document's lines, the offset the first line
+/// shown. A drag asks for a line through `asked`; the next render takes it (the scrollbar notifies the
+/// view it was drawn in).
+#[derive(Clone, Default)]
+pub struct TopScroll {
+    /// `(top, line count)` as last rendered.
+    shown: Rc<Cell<(usize, usize)>>,
+    asked: Rc<Cell<Option<usize>>>,
+    bounds: Rc<Cell<Bounds<Pixels>>>,
+}
+
+impl TopScroll {
+    fn content_h(&self) -> f32 {
+        let h = self.bounds.get().size.height.as_f32();
+        (self.shown.get().1 as f32 * line_h()).max(h)
+    }
+}
+
+impl ScrollbarHandle for TopScroll {
+    fn viewport_bounds(&self) -> Bounds<Pixels> {
+        self.bounds.get()
+    }
+
+    fn offset(&self) -> Point<Pixels> {
+        point(px(0.0), px(-(self.shown.get().0 as f32 * line_h())))
+    }
+
+    fn set_offset(&self, offset: Point<Pixels>) {
+        let max = self.content_h() - self.bounds.get().size.height.as_f32();
+        let y = (-offset.y.as_f32()).clamp(0.0, max.max(0.0));
+        self.asked.set(Some((y / line_h()).round() as usize));
+    }
+
+    fn content_size(&self) -> Size<Pixels> {
+        size(self.bounds.get().size.width, px(self.content_h()))
+    }
 }
 
 /// What one painted row of a surface showed.
@@ -156,6 +198,7 @@ impl Surface {
             last_click: None,
             gutter: Cell::new(0),
             painted: Rc::default(),
+            bar: TopScroll::default(),
         }
     }
 }
@@ -368,6 +411,12 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
         (((bounds.size.width.as_f32() / cw).floor() as usize).saturating_sub(digits)).max(10);
     h.surface().rows.set(rows);
 
+    // A drag on the scrollbar moved the view: the caret stays where it is.
+    if let Some(top) = h.surface().bar.asked.take() {
+        let s = h.surface_mut();
+        s.top = top;
+        s.follow = false;
+    }
     // Scroll to keep the caret in view after a key.
     let (cursor_line, cursor_col) = {
         let doc = h.doc();
@@ -399,6 +448,8 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
     let line_count = h.doc().line_count();
     let top = h.surface().top.min(line_count.saturating_sub(1));
     h.surface_mut().top = top;
+    h.surface().bar.shown.set((top, line_count));
+    h.surface().bar.bounds.set(bounds);
     let left = h.surface().left;
     let last = (top + rows + 1).min(line_count);
     h.prepare_runs(top, last);
@@ -531,8 +582,10 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
     let entity = cx.entity();
     let focus = h.surface().focus.clone();
     let bounds_cell = h.surface().bounds.clone();
+    let bar = h.surface().bar.clone();
     let (down, mv, up, scroll) = (cx.entity(), cx.entity(), cx.entity(), cx.entity());
     div()
+        .debug_selector(|| "text-surface".to_string())
         .relative()
         .size_full()
         .overflow_hidden()
@@ -585,6 +638,8 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
         .on_scroll(move |ev, _, cx| {
             scroll.update(cx, |h, cx| wheel(h, ev, cx));
         })
+        // Always on screen, as the terminal UI's: the whole file's length and where the view is.
+        .child(Scrollbar::vertical(&bar).mode(ScrollbarMode::Always))
         .into_any_element()
 }
 

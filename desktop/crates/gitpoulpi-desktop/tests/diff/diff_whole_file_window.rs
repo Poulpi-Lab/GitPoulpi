@@ -97,3 +97,29 @@ fn the_whole_file_has_an_overview_ruler_and_the_hunks_have_none(cx: &mut TestApp
         "the ruler goes with the whole file"
     );
 }
+
+/// The diff's scrollbar is on screen without scrolling first, as the terminal UI's is (the toolkit's
+/// default showed it only while scrolling, which read as no scrollbar at all).
+#[gpui_kit::test]
+fn the_diff_scrollbar_is_on_screen_without_scrolling(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws, pane) = open_diff(cx, &repo, "notes.txt");
+    frames(cx, window, 3);
+    if pane.read_with(cx, |p, _| p.hunks_only()) {
+        toggle(cx, window, &pane);
+    }
+    frames(cx, window, 3);
+    let skin = gesture_common::window_skin(cx);
+    let marks = [
+        skin.minimap.add,
+        skin.minimap.del,
+        skin.minimap.modified,
+        skin.minimap.cursor,
+    ];
+    let body = gesture_common::bounds(cx, window, "diff-body");
+    let fills = gesture_common::fills(cx, window);
+    assert!(
+        gesture_common::scroll_thumb(&fills, body, &marks).is_some(),
+        "no scrollbar thumb on screen at the right of {body:?}"
+    );
+}

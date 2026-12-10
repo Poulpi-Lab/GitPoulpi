@@ -480,3 +480,33 @@ fn the_go_to_line_prompt_takes_a_paste_of_its_digits(cx: &mut TestAppContext) {
     press(cx, window, "enter");
     assert_eq!(cursor(cx, &panel), 2, "Enter goes to the pasted line");
 }
+
+/// A blame longer than the view has its scrollbar on screen without scrolling first, as the terminal
+/// UI's (the toolkit's default showed it only while scrolling).
+#[gpui_kit::test]
+fn a_long_blame_has_its_scrollbar_on_screen(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let long: String = (1..=300).map(|i| format!("line {i}\n")).collect();
+    commit_as(&repo, "Ada", "2019-01-01", "g.txt", "g\n", "Ada adds g");
+    commit_as(&repo, "Ada", "2020-01-01", "f.txt", &long, "Ada writes f");
+    commit_as(
+        &repo,
+        "Ben",
+        "2021-01-01",
+        "f.txt",
+        &long.replace("line 7\n", "line seven\n"),
+        "Ben edits f",
+    );
+    let (window, _ws, _panel) = open_blame(cx, &repo);
+    let area = crate::gesture_common::bounds(cx, window, "insight-body");
+    let fills = crate::gesture_common::fills(cx, window);
+    assert!(
+        crate::gesture_common::scroll_thumb(&fills, area, &[]).is_some(),
+        "no scrollbar thumb at the right of {area:?}"
+    );
+}

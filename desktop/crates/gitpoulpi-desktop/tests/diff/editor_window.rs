@@ -757,3 +757,41 @@ fn every_editor_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
         );
     }
 }
+
+/// A file longer than the view has a scrollbar on screen without scrolling first (the terminal UI's is
+/// always there), and a drag on its thumb moves the view.
+#[gpui_kit::test]
+fn a_long_file_has_a_scrollbar_on_screen_and_its_thumb_scrolls(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let long: String = (1..=300).map(|i| format!("line {i}\n")).collect();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("long.txt", &long, "add long")
+        .unwrap()
+        .build();
+    let (window, ws) = open_log(cx, &repo, 2);
+    let editor = open_editor(cx, window, &ws, "long.txt");
+    frames(cx, window, 2);
+    let area = crate::gesture_common::bounds(cx, window, "text-surface");
+    let fills = crate::gesture_common::fills(cx, window);
+    let thumb = crate::gesture_common::scroll_thumb(&fills, area, &[])
+        .unwrap_or_else(|| panic!("no scrollbar thumb at the right of {area:?}"));
+
+    // Drag the thumb half-way down: the view follows.
+    let from = thumb.center();
+    let to = gpui_kit::point(from.x, from.y + area.size.height / 2.0);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(from, None, NONE);
+    v.simulate_mouse_down(from, gpui_kit::MouseButton::Left, NONE);
+    v.simulate_mouse_move(to, Some(gpui_kit::MouseButton::Left), NONE);
+    v.simulate_mouse_up(to, gpui_kit::MouseButton::Left, NONE);
+    v.run_until_parked();
+    frames(cx, window, 2);
+    let top = editor.read_with(cx, |e, _| {
+        use gitpoulpi_desktop::panels::editor::surface::TextHost as _;
+        e.surface().top
+    });
+    assert!(top > 50, "the drag left the view at line {top}");
+}

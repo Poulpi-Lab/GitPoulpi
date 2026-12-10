@@ -211,6 +211,31 @@ pub struct Painted {
     pub index: usize,
 }
 
+/// The vertical scrollbar thumb `fills` hold at the right edge of `area`: a narrow fill in its last
+/// 16 pixels, shorter than the area (so not a row or the ground), in none of the colours of `not`.
+pub fn scroll_thumb(
+    fills: &[Painted],
+    area: gpui_kit::Bounds<Pixels>,
+    not: &[gpui_kit::Hsla],
+) -> Option<gpui_kit::Bounds<Pixels>> {
+    let px = gpui_kit::px;
+    let lane = gpui_kit::Bounds::new(
+        Point::new(area.right() - px(16.0), area.top()),
+        gpui_kit::size(px(16.0), area.size.height),
+    );
+    fills
+        .iter()
+        .rev()
+        .find(|f| {
+            !not.contains(&f.color)
+                && lane.contains(&f.bounds.center())
+                && f.bounds.size.width <= px(16.0)
+                && f.bounds.size.height > px(8.0)
+                && f.bounds.size.height < area.size.height - px(4.0)
+        })
+        .map(|f| f.bounds)
+}
+
 fn logical(b: gpui_kit::Bounds<gpui_kit::ScaledPixels>, s: f32) -> gpui_kit::Bounds<Pixels> {
     gpui_kit::Bounds::new(
         Point::new(

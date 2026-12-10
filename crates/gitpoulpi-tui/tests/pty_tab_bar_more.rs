@@ -72,3 +72,47 @@ fn the_ellipsis_ends_the_tab_bar_even_when_every_tab_fits() {
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.stop().unwrap();
 }
+
+/// The palette button sits right before the `...` on the tab bar, and a
+/// click on it opens the command palette (what `Ctrl+P` does); the `...`
+/// stays at the far right.
+#[test]
+fn the_palette_button_sits_before_the_ellipsis_and_opens_the_palette() {
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit_file("f.txt", "x\n", "palette-button-commit")
+        .unwrap()
+        .build();
+    let width = 100;
+    let (mut term, _config) = common::launch(repo.root())
+        .session("pty-tab-bar-palette")
+        .size(width, 30)
+        .no_exit_pause()
+        .ready_when("the fixture's log", |s| s.contains("palette-button-commit"))
+        .start();
+    term.wait_for_mouse_capture(STEP).unwrap();
+    let screen = term.screen();
+    let on_bar = |glyph: &str| {
+        screen
+            .find_all(glyph)
+            .into_iter()
+            .find(|(_, r)| *r == 1)
+            .unwrap_or_else(|| panic!("no {glyph} on the tab bar\n{}", term.text()))
+    };
+    let more = on_bar("\u{2026}");
+    let palette = on_bar("\u{2318}");
+    assert_eq!(
+        more.0,
+        width - 3,
+        "the ... at the far right\n{}",
+        term.text()
+    );
+    assert_eq!(palette.0, more.0 - 3, "the palette button right before it");
+    term.click(palette.0, palette.1).unwrap();
+    term.send_text("select tab").unwrap();
+    term.wait_for("the command palette", STEP, |s| {
+        s.contains("Repository: Select Tab")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.stop().unwrap();
+}

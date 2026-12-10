@@ -4520,6 +4520,7 @@ quit_cd = "Sair, deixando o shell na pasta desta aba (exige o wrapper do shell)"
 repo_management = "Gerenciamento de repositórios: abrir, clonar ou criar um repositório"
 insert_issue_ref = "Inserir uma referência de issue"
 tab_overflow = "Todas as abas"
+command_palette = "Paleta de comandos"
 tab_scroll_left = "Rolar as abas para a esquerda"
 tab_scroll_right = "Rolar as abas para a direita"
 

@@ -80,8 +80,11 @@ pub(crate) enum HitTarget {
     /// `Tab: New Tab`): a transient New tab. Registered from the rect the tab
     /// bar's paint walk produced, and not at all when it did not fit.
     NewTabButton,
-    /// The `...` after the last tab that fit: opens the tab picker.
+    /// The `...` at the tab bar's far right: opens the tab picker.
     TabOverflow,
+    /// The `⌘` left of the `...`: opens the command palette (`Ctrl+P`).
+    /// Registered from the tab bar's paint walk.
+    PaletteButton,
     /// The tab bar's left scroll arrow (only while tabs are hidden on its
     /// left): shows one more tab on that side (`tab_scroll`).
     TabScrollLeft,
@@ -587,6 +590,7 @@ pub(crate) fn desired_cursor_shape(
             | HitTarget::OpenRepositoryButton
             | HitTarget::NewTabButton
             | HitTarget::TabOverflow
+            | HitTarget::PaletteButton
             | HitTarget::TabScrollLeft
             | HitTarget::TabScrollRight
             | HitTarget::RadarTab

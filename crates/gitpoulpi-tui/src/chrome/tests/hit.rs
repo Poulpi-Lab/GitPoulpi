@@ -123,7 +123,7 @@ fn desired_cursor_shape_maps_hit_targets_and_falls_back_to_hover_state() {
     );
     // No hit target, but a Refs-sidebar leaf row is hovered (not
     // registered in `hit_targets` itself) -- a row: the arrow, lit, never
-    // the open hand. See the dedicated test below.
+    // a hand. See the dedicated test below.
     assert_eq!(
         desired_cursor_shape(None, Some("main"), None, None, false, None),
         CursorShape::Default
@@ -150,12 +150,10 @@ fn desired_cursor_shape_maps_hit_targets_and_falls_back_to_hover_state() {
 }
 
 /// The inversion this pins: a *hovered* ref row is a row like every other
-/// (the arrow, lit), only the pills take the pointing finger. The open hand is
-/// what a drag in progress means everywhere else in UI, and it had
-/// been wired to plain hover instead - so the one shape the user
-/// reads as "you are carrying something" was showing while nothing
-/// was being carried, and the shape that says "this is clickable"
-/// never showed on a ref at all.
+/// (the arrow, lit), only the pills take the pointing finger. A pill is
+/// dragged *and* clicked, so at rest it is the pointing finger, never the
+/// open hand (that one is for an item that can only be dragged, a header
+/// name), and the closed hand is for a ref in the air.
 #[test]
 fn hovering_a_ref_shows_the_pointing_finger_not_the_open_hand() {
     assert_eq!(
@@ -181,24 +179,24 @@ fn hovering_a_ref_shows_the_pointing_finger_not_the_open_hand() {
     }
 }
 
-/// The other half of the inversion: the open hand has to mean
+/// The other half of the inversion: the closed hand has to mean
 /// something, and what it means is "a ref is in the air right now".
 /// It outranks whatever the pointer happens to be over, exactly as an
 /// active resize drag does - carrying a branch across a toolbar
 /// button must not flicker the hand back to a finger.
 #[test]
-fn the_open_hand_shows_only_while_a_ref_is_actually_being_carried() {
+fn the_closed_hand_shows_only_while_a_ref_is_actually_being_carried() {
     let pill = HitTarget::LogRefPill {
         name: "main".into(),
         kind: RefRowKind::Local,
     };
     assert_eq!(
         desired_cursor_shape(None, Some("main"), None, None, true, None),
-        CursorShape::Grab
+        CursorShape::Grabbing
     );
     assert_eq!(
         desired_cursor_shape(Some(&pill), None, None, None, true, None),
-        CursorShape::Grab
+        CursorShape::Grabbing
     );
     assert_eq!(
         desired_cursor_shape(
@@ -209,13 +207,29 @@ fn the_open_hand_shows_only_while_a_ref_is_actually_being_carried() {
             true,
             None
         ),
-        CursorShape::Grab
+        CursorShape::Grabbing
     );
-    // Over empty chrome, still carrying: still the open hand.
+    // Over empty chrome, still carrying: still the closed hand.
     assert_eq!(
         desired_cursor_shape(None, None, None, None, true, None),
-        CursorShape::Grab
+        CursorShape::Grabbing
     );
+}
+
+/// A name in the Log's header or the commit column's header can only be
+/// dragged (a click does nothing): the open hand at rest, where a tab or a
+/// ref pill, dragged and clicked, keeps the pointing finger.
+#[test]
+fn a_drag_only_header_name_shows_the_open_hand() {
+    for hit in [
+        HitTarget::LogColumnHeader(LogColumn::Author),
+        HitTarget::CommitColumn(crate::commit_column::ColumnHit::Header(
+            crate::commit_column::Part::Author,
+        )),
+    ] {
+        assert_eq!(shape_of(Some(hit.clone())), CursorShape::Grab, "{hit:?}");
+    }
+    assert_eq!(shape_of(Some(HitTarget::RepoTab(0))), CursorShape::Pointer);
 }
 
 /// `find_hit_entry` exists to light the pill a drag is over, so it
@@ -319,7 +333,7 @@ fn rows_keep_the_arrow_and_light_on_hover() {
     for (what, hit) in rows {
         assert_eq!(shape_of(Some(hit)), CursorShape::Default, "{what}");
     }
-    // A hovered ref row of the Refs sidebar: the arrow too (the open hand is
+    // A hovered ref row of the Refs sidebar: the arrow too (the closed hand is
     // only for a ref in the air).
     assert_eq!(
         desired_cursor_shape(None, Some("main"), None, None, false, None),
@@ -393,7 +407,7 @@ fn resize_and_carry_shapes_outrank_the_hand() {
     let tab = HitTarget::RepoTab(0);
     assert_eq!(
         desired_cursor_shape(Some(&tab), None, None, None, true, None),
-        CursorShape::Grab
+        CursorShape::Grabbing
     );
     assert_eq!(
         desired_cursor_shape(

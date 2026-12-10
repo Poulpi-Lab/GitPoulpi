@@ -322,6 +322,9 @@ pub(in crate::event_loop) fn handle_mouse(
     if matches!(mouse.kind, MouseEventKind::Moved) && !ordinary {
         pointer::owned_surface(cx, mouse.column, mouse.row)?;
     }
+    // A carried item (a ref, a header, a tab, a list row, a card...): the
+    // closed hand, whichever surface runs the drag.
+    pointer::after_mouse(cx, mouse, ordinary)?;
     // A surface that owns the pointer (the Radar, the Workspaces body, a
     // popup...) returns before `mouse_moved` feeds the tooltip rule, which
     // would keep the tooltip of the target the pointer just left. Feed it

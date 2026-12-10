@@ -249,6 +249,11 @@ impl BoardView {
         }
     }
 
+    /// Whether a card is being carried to another column (the closed hand).
+    pub(crate) fn carrying(&self) -> bool {
+        self.drag.is_some_and(|d| d.moved)
+    }
+
     /// Something is moving: the spinner needs frames.
     pub(crate) fn busy(&self) -> bool {
         self.load_rx.is_some()

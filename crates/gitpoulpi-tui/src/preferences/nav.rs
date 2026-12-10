@@ -132,6 +132,11 @@ impl PreferencesState {
         crate::pointer_map::at(col, row) == Some(crate::pointer_map::Kind::Hand)
     }
 
+    /// Whether a list row is being carried to a new place (the closed hand).
+    pub(crate) fn carrying(&self) -> bool {
+        self.list.drag.is_some_and(|d| d.started)
+    }
+
     /// The pending prefix's hint (`None` when none waits).
     pub(crate) fn set_mode_hint(&mut self, hint: Option<String>) {
         self.mode_hint = hint;

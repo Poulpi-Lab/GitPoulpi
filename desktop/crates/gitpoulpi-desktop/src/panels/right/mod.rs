@@ -14,12 +14,15 @@
 pub const PANE_PAD: f32 = 6.0;
 /// The height of the pane's first title row (the working changes' header, the first box's title row).
 pub const TITLE_ROW_H: f32 = 26.0;
-/// The collapse chevron's square. It mirrors the Refs pane's: `PANE_PAD` from the pane's outer edge, so
-/// the glyph is centred 7 px inside the line of the boxes' borders, never on it.
+/// The collapse chevron's square, the Refs pane's size.
 pub const CHEVRON_SIZE: f32 = 14.0;
-/// From the pane's outer edge to where its first title starts: the chevron and the 2 px the Refs pane
-/// leaves between its title row and its chevron (the terminal UI's `>` before the pane's title).
-pub const CHEVRON_ROOM: f32 = PANE_PAD + CHEVRON_SIZE + 2.0;
+/// The chevron's gap to the pane's frame on its side (the first box's left border line when the view is
+/// boxed, else the pane's edge): the Refs chevron's gap to its pane's edge, so the two mirror each other and
+/// the glyph is never on a border line, outside it, or in the gap between the panes.
+pub const CHEVRON_INSET: f32 = PANE_PAD;
+/// From the frame to where the first title starts: the chevron and the 2 px the Refs pane leaves between
+/// its title row and its chevron (the terminal UI's `>` before the pane's title).
+pub const CHEVRON_ROOM: f32 = CHEVRON_INSET + CHEVRON_SIZE + 2.0;
 /// The selector of the pane's first title row, whichever view the pane shows (tests measure the chevron
 /// against it).
 pub const FIRST_TITLE: &str = "right-first-title";
@@ -766,11 +769,20 @@ impl RightPanel {
     /// collapse chevron is centred on it, as the Refs pane's is on its title row. The first box's title row
     /// starts under the box's 1 px border; the working changes' header and the empty pane's title have none.
     pub fn first_title_center(&self) -> f32 {
-        let border = match self.mode {
-            Mode::Commit(..) | Mode::Compare(_) => 1.0,
-            Mode::Empty | Mode::Wip => 0.0,
-        };
+        let border = if self.boxed() { 1.0 } else { 0.0 };
         PANE_PAD + border + TITLE_ROW_H / 2.0
+    }
+
+    /// Where the collapse chevron starts, right of the pane's left edge (unzoomed px): `CHEVRON_INSET` inside
+    /// the frame on that side, the first box's 1 px border line when the view is boxed, else the pane's edge.
+    pub fn chevron_left(&self) -> f32 {
+        let frame = if self.boxed() { PANE_PAD + 1.0 } else { 0.0 };
+        frame + CHEVRON_INSET
+    }
+
+    /// Whether the pane's first title row is a box's (a commit's details, a comparison).
+    fn boxed(&self) -> bool {
+        matches!(self.mode, Mode::Commit(..) | Mode::Compare(_))
     }
 }
 

@@ -47,12 +47,15 @@ impl Workspace {
         right: bool,
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
-        use crate::panels::right::{self, CHEVRON_SIZE as SIZE};
+        use crate::panels::right::CHEVRON_SIZE as SIZE;
         // The Refs pane's padding and title row (`panels/refs`).
         const REFS_PAD: f32 = 6.0;
         const REFS_ROW_H: f32 = 22.0;
         let skin = cx.global::<Skin>().clone();
-        let status_center = self.right.read(cx).first_title_center();
+        let (status_center, status_left) = {
+            let r = self.right.read(cx);
+            (r.first_title_center(), r.chevron_left())
+        };
         let (id, glyph) = if right {
             ("status-collapse", "\u{203A}")
         } else {
@@ -63,13 +66,14 @@ impl Workspace {
             .id(id)
             .debug_selector(move || id.to_string())
             .absolute()
-            // The Status pane's chevron mirrors the Refs pane's: the same square, the same inset from the
-            // pane's outer edge (the pane's padding, so the glyph stands 7 px inside the line of the boxes'
-            // borders, never on it), centred on the pane's first title row whichever view the pane shows (the
-            // terminal UI's `>` before the pane's title); the row leaves it the room (`right::CHEVRON_ROOM`).
+            // The Status pane's chevron mirrors the Refs pane's: the same square, inside the pane's frame
+            // (the first box's border line when the view is boxed, else the pane's edge) by the Refs
+            // chevron's gap to its pane's edge, never on the line, outside it or in the gap between the
+            // panes; centred on the pane's first title row whichever view the pane shows (the terminal UI's
+            // `>` before the pane's title). The row leaves it the room (`right::CHEVRON_ROOM`).
             .when(right, |d| {
                 d.top(zpx(status_center - SIZE / 2.0))
-                    .left(zpx(right::PANE_PAD))
+                    .left(zpx(status_left))
             })
             // The Refs pane's one chevron: at the end of its title row (6 px of padding, a 22 px row),
             // centred on it; the row leaves it the room.

@@ -41,8 +41,8 @@ pub(super) fn boxed_first(
     title: SharedString,
     right: Option<gpui_kit::AnyElement>,
 ) -> gpui_kit::Div {
-    // The row starts inside the box's 1 px border: the room is counted from the pane's edge.
-    let lead = super::CHEVRON_ROOM - super::PANE_PAD - 1.0;
+    // The row starts at the box's border line, the frame the chevron stands inside.
+    let lead = super::CHEVRON_ROOM;
     boxed_lead(skin, title, right, lead, true)
 }
 

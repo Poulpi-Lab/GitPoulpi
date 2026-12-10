@@ -131,8 +131,10 @@ fn the_status_pane_chevron_sits_on_the_first_title_row_and_covers_none_of_it(
 
 /// The Status pane's `›` mirrors the Refs pane's `‹` in every view the pane shows (the working changes, a
 /// commit's details, a comparison): the same square, the same inset from the pane's outer edge, centred on the
-/// pane's first title row, left of the title, and its glyph never on the line of a box's border (the
-/// owner's screenshot had it on the details box's left border, a vertical line through it).
+/// pane's first title row, left of the title. Inside the pane's frame (the first box's left border line when
+/// the view is boxed, else the pane's edge) by the Refs chevron's gap to its pane's edge: never on a border
+/// line, outside it, or in the gap between the panes (the owner's screenshot had it against the divider,
+/// left of the details box's border).
 #[gpui_kit::test]
 fn the_status_pane_chevron_mirrors_the_refs_chevron_in_every_view(cx: &mut TestAppContext) {
     let repo = repo_with(3);
@@ -183,9 +185,25 @@ fn the_status_pane_chevron_mirrors_the_refs_chevron_in_every_view(cx: &mut TestA
         let chevron = bounds(cx, window, "status-collapse");
         let title = bounds(cx, window, "right-first-title");
         let near = gpui_kit::px(1.0);
+        // The pane's frame on the chevron's side: the first box's left border line when the view is boxed
+        // (a commit's details, a comparison), else the pane's own edge (the divider, as the Refs pane's).
+        let frame = crate::gesture_common::border_lines(cx, window)
+            .into_iter()
+            .map(|l| l.bounds)
+            .filter(|l| {
+                l.size.width <= gpui_kit::px(2.0)
+                    && l.left() >= pane.left()
+                    && l.right() <= chevron.center().x
+                    && l.top() <= chevron.top()
+                    && l.bottom() >= chevron.bottom()
+            })
+            .map(|l| l.right())
+            .fold(pane.left(), |a, b| if b > a { b } else { a });
+        let gap = chevron.left() - frame;
         assert!(
-            ((chevron.left() - pane.left()) - refs_inset).abs() <= near,
-            "{view}: the same inset as the Refs chevron ({refs_inset:?}): {chevron:?} in {pane:?}"
+            (gap - refs_inset).abs() <= near,
+            "{view}: inside its frame line at {frame:?} by the Refs chevron's gap to its pane's edge \
+             ({refs_inset:?}), not {gap:?}: {chevron:?} in {pane:?}"
         );
         assert!(
             (chevron.size.width - refs.size.width).abs() <= near
@@ -196,16 +214,10 @@ fn the_status_pane_chevron_mirrors_the_refs_chevron_in_every_view(cx: &mut TestA
             (chevron.center().y - title.center().y).abs() <= near,
             "{view}: centred on the first title row: {chevron:?} {title:?}"
         );
-        // The glyph stands well inside the box's border line (the row's left edge, less the 1 px border, when
-        // the row is in a box) and the title starts after the chevron.
-        let border = title.left() - gpui_kit::px(1.0);
+        // In the title row's lead (the row leaves it the room; `..._covers_none_of_it` checks the text).
         assert!(
-            chevron.center().x - border >= gpui_kit::px(6.0),
-            "{view}: the glyph is clear of the border line at {border:?}: {chevron:?}"
-        );
-        assert!(
-            chevron.right() <= pane.left() + gpui_kit::px(20.0) + near,
-            "{view}: the chevron ends before the title: {chevron:?}"
+            chevron.left() >= title.left() - near && chevron.right() <= title.right(),
+            "{view}: in the first title row: {chevron:?} {title:?}"
         );
     }
 }

@@ -27,6 +27,7 @@ pub mod menu;
 pub mod menu_items;
 mod mermaid;
 pub mod notice;
+pub mod wip_field;
 pub use mermaid::current_preview as mermaid_preview;
 mod ops;
 pub mod order;
@@ -103,6 +104,7 @@ pub fn init(cx: &mut App) {
     chooser::init(cx);
     author_popup::init(cx);
     inline_name::init(cx);
+    wip_field::init(cx);
     cx.bind_keys([
         KeyBinding::new("up", RowUp, Some(CONTEXT)),
         KeyBinding::new("down", RowDown, Some(CONTEXT)),
@@ -149,6 +151,12 @@ pub enum LogEvent {
         /// The branch renamed ([`inline_name::NameKind::Rename`]).
         old: Option<String>,
         name: String,
+    },
+    /// The summary was typed in the WIP row's field: the commit form's Summary takes it (`wip_field.rs`).
+    WipSummaryTyped(String),
+    /// Enter (`secondary`: `Ctrl+Enter`) in the WIP row's field, as in the commit form's Summary.
+    WipEnter {
+        secondary: bool,
     },
 }
 
@@ -240,6 +248,8 @@ pub struct LogPanel {
     chooser_kept: Option<(Option<order::LogColumn>, usize)>,
     /// The inline name box, while a new branch or tag is named in the Ref column (`inline_name.rs`).
     inline_name: Option<inline_name::InlineName>,
+    /// The WIP row's Message cell, a field holding the commit form's summary (`wip_field.rs`).
+    wip_field: wip_field::WipField,
 }
 
 /// The status line's commit count: `500 commits`, `500 / 48213` or `500 / ...` while it is counted.
@@ -339,6 +349,7 @@ impl LogPanel {
             flash: None,
             _flash: None,
             wip_summary: String::new(),
+            wip_field: wip_field::WipField::new(window, cx),
             loaded_once: false,
             load_started: std::time::Instant::now(),
             load_error: None,
@@ -634,6 +645,8 @@ impl Render for LogPanel {
             None,
             cx,
         );
+        let mut rows = rows;
+        rows.wip = Some(self.wip_field_cell(window, cx));
         let list = uniform_list("log-rows", total, move |range, _window, cx| {
             rows.render(range, cx)
         })
@@ -747,12 +760,18 @@ impl Render for LogPanel {
 }
 
 impl LogPanel {
-    /// The commit form's summary changed: the WIP row follows it.
-    pub fn set_wip_summary(&mut self, summary: String, cx: &mut Context<Self>) {
+    /// The commit form's summary changed: the WIP row and its field follow it.
+    pub fn set_wip_summary(
+        &mut self,
+        summary: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.wip_summary != summary {
             self.wip_summary = summary;
             cx.notify();
         }
+        self.copy_into_wip_field(window, cx);
     }
 
     /// What the WIP row's message shows: the typed summary, else `// WIP`.
@@ -801,6 +820,7 @@ impl LogPanel {
                 .ui()
                 .log_wip_counts_in_message,
             wip_summary: self.wip_summary.clone(),
+            wip: None,
             avatars: avatar::placement(crate::prefs::PrefsStore::get(cx).ui()),
             avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
             pictures: self.sync_pictures(cx),

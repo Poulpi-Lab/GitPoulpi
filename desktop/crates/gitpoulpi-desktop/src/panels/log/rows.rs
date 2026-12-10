@@ -55,6 +55,8 @@ pub(super) struct RowsContext {
     pub wip_counts_in_message: bool,
     /// The commit form's summary: the WIP row shows it, else `// WIP` (dimmed, italic).
     pub wip_summary: String,
+    /// The WIP row's field (the Log's own list only; the commit column draws the summary as text).
+    pub wip: Option<super::wip_field::WipCell>,
     /// The share of the lane colour a row is tinted with (`graph_lane_background = row_tint`), or none.
     pub tint: Option<f32>,
     /// `ui.avatars` and `ui.avatar_fallback`: where author avatars are drawn, and what stands in for a picture.
@@ -823,22 +825,37 @@ impl RowsContext {
             .px_2()
             .items_center()
             // The terminal UI's `wip_message_line`: the summary as typed in the commit form, bold in the
-            // text colour; while it is empty, `// WIP` dimmed and italic.
-            .child(if self.wip_summary.is_empty() {
-                crate::weight::set(div(), "log-wip-message", false)
-                    .italic()
-                    .text_color(crate::weight::note_color("log-wip-message", skin.muted))
-                    .child(strings::WIP_PLACEHOLDER)
-            } else {
-                crate::weight::set(div(), "log-wip-message", true)
-                    .min_w_0()
-                    .truncate()
-                    .text_color(crate::weight::note_color("log-wip-message", skin.text))
-                    .child(self.wip_summary.clone())
+            // text colour; while it is empty, `// WIP` dimmed and italic. In the Log's own list it is the
+            // framed field a click types into (`wip_field.rs`).
+            .when(self.in_column.is_none(), |d| {
+                d.child(super::wip_field::cell(
+                    self.wip.as_ref(),
+                    &self.wip_summary,
+                    self.me.clone(),
+                    skin,
+                ))
             })
-            .child(div().flex_1())
+            .when(self.in_column.is_some(), |d| {
+                d.child(if self.wip_summary.is_empty() {
+                    crate::weight::set(div(), "log-wip-message", false)
+                        .italic()
+                        .text_color(crate::weight::note_color("log-wip-message", skin.muted))
+                        .child(strings::WIP_PLACEHOLDER)
+                } else {
+                    crate::weight::set(div(), "log-wip-message", true)
+                        .min_w_0()
+                        .truncate()
+                        .text_color(crate::weight::note_color("log-wip-message", skin.text))
+                        .child(self.wip_summary.clone())
+                })
+            })
+            .when(self.in_column.is_some(), |d| d.child(div().flex_1()))
             .when_some(in_message, |d, counts| {
-                d.child(counts.debug_selector(|| "log-wip-counts-message".into()))
+                d.child(
+                    counts
+                        .ml_2()
+                        .debug_selector(|| "log-wip-counts-message".into()),
+                )
             });
         Cells {
             ref_cell: h_flex(),

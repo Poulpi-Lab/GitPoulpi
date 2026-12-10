@@ -682,6 +682,27 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         cx.stop_propagation();
         return;
     }
+    // `c` in the Log: the WIP row's field takes the keyboard (the terminal UI's key, `keys_normal.rs`), unless
+    // a binding holds the key. The palette's "Edit WIP commit message in the Log" is its twin.
+    if pane == Ctx::Log
+        && chord.mods == Mods::NONE
+        && chord.key == Key::Char('c')
+        && km.action_exact(Ctx::Log, chord).is_none()
+        && km.action_exact(Ctx::Global, chord).is_none()
+        && !window.has_active_dialog(cx)
+        && crate::app::workspace_of(cx).is_some_and(|ws| {
+            let log = ws.read(cx).log.read(cx);
+            gpui_kit::Focusable::focus_handle(log, cx).is_focused(window)
+                && log.ref_popup().is_none()
+                && log.has_wip_row()
+        })
+    {
+        cx.stop_propagation();
+        if let Some(ws) = crate::app::workspace_of(cx) {
+            ws.update(cx, |ws, cx| ws.edit_wip_message(window, cx));
+        }
+        return;
+    }
     // A maximized Refs section: `Esc` in the pane puts the sections back (the terminal UI's key).
     if pane == Ctx::Refs
         && chord.key == Key::Esc

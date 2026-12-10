@@ -299,9 +299,10 @@ impl Workspace {
         let subs = vec![
             // The WIP row shows the commit form's summary as it is typed (the terminal UI's WIP field is
             // the composer's summary).
-            cx.observe(&right, |this, right, cx| {
+            cx.observe_in(&right, window, |this, right, window, cx| {
                 let summary = right.read(cx).summary_text(cx);
-                this.log.update(cx, |l, cx| l.set_wip_summary(summary, cx));
+                this.log
+                    .update(cx, |l, cx| l.set_wip_summary(summary, window, cx));
             }),
             // The linked sources decide which `#123` of a commit message is a link.
             cx.observe(&ref_sections, |this, sections, cx| {
@@ -326,6 +327,20 @@ impl Workspace {
                 {
                     let old = old.clone();
                     this.name_ref_inline(*kind, *at, *at_commit, old, name, window, cx);
+                }
+                // The WIP row's field is the commit form's Summary (`panels/log/wip_field.rs`).
+                match ev {
+                    LogEvent::WipSummaryTyped(text) => {
+                        let text = text.clone();
+                        this.right
+                            .update(cx, |r, cx| r.set_summary_text(&text, window, cx));
+                    }
+                    LogEvent::WipEnter { secondary } => {
+                        let secondary = *secondary;
+                        this.right
+                            .update(cx, |r, cx| r.summary_enter(secondary, window, cx));
+                    }
+                    _ => {}
                 }
                 this.on_log_event(ev, cx);
                 if let LogEvent::Selected(Selection::Commit(node)) = ev {
@@ -690,8 +705,9 @@ impl Workspace {
                 self.right.update(cx, |r, cx| r.show_compare(spec, cx));
             }
             LogEvent::Say(text) => self.say(text.clone(), cx),
-            // Handled with the window (`name_ref_inline`).
-            LogEvent::NameRef { .. } => {}
+            // Handled with the window (`name_ref_inline`, the WIP row's field).
+            LogEvent::NameRef { .. } | LogEvent::WipSummaryTyped(_) | LogEvent::WipEnter { .. } => {
+            }
             LogEvent::Loaded(s) => {
                 let status = s.status.clone();
                 let branch = s.branch.clone();
@@ -871,7 +887,10 @@ impl Workspace {
         {
             // The conversation's comment box is the Markdown editor of the shared keymap.
             Ctx::MdEditor
-        } else if right.composer_focused(window, cx) {
+        } else if right.composer_focused(window, cx)
+            || self.log.read(cx).wip_field_focused(window, cx)
+        {
+            // The WIP row's field is the commit form's Summary: the same keys (`Ctrl+Enter` commits).
             Ctx::Composer
         } else if has(self.column.read(cx).focus_handle(cx)) {
             Ctx::CommitColumn

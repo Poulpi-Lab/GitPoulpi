@@ -57,6 +57,21 @@ fn question(title: String, lines: Vec<String>, choices: Vec<Choice>, confirm: bo
 }
 
 impl Workspace {
+    /// "Edit WIP commit message in the Log" (the palette, `c` in the Log): the Log in the centre and the
+    /// WIP row's field takes the keyboard, as the terminal UI's `ComposerField::WipSummary`. A merge with
+    /// nothing changed has no WIP row: the commit form's summary then, with the merge's message.
+    pub(crate) fn edit_wip_message(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.right
+            .update(cx, |r, cx| r.fill_empty_with_merge_message(window, cx));
+        if self.center != super::Center::Log {
+            self.focus_log(window, cx);
+        }
+        if !self.log.update(cx, |l, cx| l.focus_wip_field(window, cx)) {
+            self.log.update(cx, |l, cx| l.select(0, cx));
+            self.right.update(cx, |r, cx| r.focus_summary(window, cx));
+        }
+    }
+
     /// Runs a pull, push or refresh command on the window's repository.
     pub fn run_git_op(&mut self, op: GitOp, window: &mut Window, cx: &mut Context<Self>) {
         let refs = self.snapshot(cx).refs;
@@ -92,14 +107,7 @@ impl Workspace {
                 self.banner_click(button, window, cx);
             }
             GitOp::Stuck(op) => self.run_stuck_op(op, window, cx),
-            GitOp::EditWipMessage => {
-                // The WIP row, then the commit form's summary (a merge with nothing changed has none).
-                self.log.update(cx, |l, cx| l.select(0, cx));
-                self.right.update(cx, |r, cx| {
-                    r.fill_empty_with_merge_message(window, cx);
-                    r.focus_summary(window, cx)
-                });
-            }
+            GitOp::EditWipMessage => self.edit_wip_message(window, cx),
             GitOp::PatchAtCommit => self.patch_at_commit(window, cx),
             GitOp::PatchToHead => self.patch_to_head(window, cx),
             GitOp::PatchFromWip => self.patch_from_wip(window, cx),

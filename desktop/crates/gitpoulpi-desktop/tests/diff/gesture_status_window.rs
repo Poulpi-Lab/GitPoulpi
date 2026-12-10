@@ -10,7 +10,7 @@ use gesture_common::*;
 use gitpoulpi_app::palette::vocab::status_pane::StatusSection;
 use gitpoulpi_desktop::app::Workspace;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
-use gpui_kit::{AnyWindowHandle, Entity, Modifiers, TestAppContext};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Modifiers, TestAppContext};
 
 type Opened = (AnyWindowHandle, Entity<Workspace>);
 
@@ -99,6 +99,128 @@ fn the_wip_row_shows_the_summary_typed_in_the_commit_form(cx: &mut TestAppContex
         "// WIP"
     );
     assert_eq!(text_color_of(cx, window, "log-wip-message"), skin.muted);
+}
+
+fn wip_focused(cx: &mut TestAppContext, window: AnyWindowHandle, ws: &Entity<Workspace>) -> bool {
+    cx.update_window(window, |_, w, cx| {
+        ws.read(cx).log.read(cx).wip_field_focused(w, cx)
+    })
+    .unwrap()
+}
+
+fn log_focused(cx: &mut TestAppContext, window: AnyWindowHandle, ws: &Entity<Workspace>) -> bool {
+    cx.update_window(window, |_, w, cx| {
+        gpui_kit::Focusable::focus_handle(ws.read(cx).log.read(cx), cx).is_focused(w)
+    })
+    .unwrap()
+}
+
+fn summary(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> String {
+    ws.read_with(cx, |ws, cx| ws.right.read(cx).summary_text(cx))
+}
+
+/// The WIP row's Message cell is a framed field holding the commit summary (the terminal UI's
+/// `ComposerField::WipSummary`): a click in it types the summary right there and the right pane's Summary
+/// shows it; typed in the right pane, the cell shows it; Esc gives the keyboard back to the graph; `c` in
+/// the Log and the palette's "Edit WIP commit message in the Log" are its keyboard twins, and Enter moves on
+/// to the description as in the Summary field.
+#[gpui_kit::test]
+fn the_wip_row_message_cell_is_the_summary_field(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws) = open_dirty(cx, &repo, 3, 0);
+    assert!(
+        drawn(cx, window, "log-wip-field"),
+        "the WIP row's message is a framed field"
+    );
+    // At rest the placeholder sits on one line inside the box, however narrow the Message column.
+    let (field, text) = (
+        bounds(cx, window, "log-wip-field"),
+        bounds(cx, window, "log-wip-message"),
+    );
+    assert!(
+        text.size.height <= field.size.height,
+        "the placeholder stays on one line in its box: {text:?} in {field:?}"
+    );
+    // A click in the cell: its field has the keyboard, and what is typed is the right pane's summary.
+    let p = centre(cx, window, "log-wip-field");
+    click_at(cx, window, p, NONE);
+    settle(cx, window);
+    assert!(wip_focused(cx, window, &ws), "the click focuses the cell");
+    type_text(cx, window, "feat: typed in the log");
+    settle(cx, window);
+    assert_eq!(summary(cx, &ws), "feat: typed in the log");
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).wip_text().to_string()),
+        "feat: typed in the log"
+    );
+    // Esc: the keyboard goes back to the graph, the text stays.
+    commit_ops_common::press(cx, window, "escape");
+    settle(cx, window);
+    assert!(!wip_focused(cx, window, &ws), "Esc leaves the cell");
+    assert!(
+        log_focused(cx, window, &ws),
+        "Esc gives the keyboard to the graph"
+    );
+    assert_eq!(summary(cx, &ws), "feat: typed in the log");
+    // Typed in the right pane's Summary: the cell shows it.
+    let p = centre(cx, window, "composer-summary");
+    click_at(cx, window, p, NONE);
+    commit_ops_common::press(cx, window, "end");
+    type_text(cx, window, " and the pane");
+    settle(cx, window);
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).wip_field_text(cx)),
+        "feat: typed in the log and the pane"
+    );
+    assert_eq!(
+        ws.read_with(cx, |ws, cx| ws.log.read(cx).wip_text().to_string()),
+        "feat: typed in the log and the pane"
+    );
+    assert!(
+        is_bold(cx, window, "log-wip-message"),
+        "the cell at rest shows the summary, bold"
+    );
+    // `c` in the Log: the cell again, its caret after the text; typing goes on there.
+    commit_ops_common::run(cx, window, "palette.focus_log");
+    commit_ops_common::press(cx, window, "c");
+    settle(cx, window);
+    assert!(
+        wip_focused(cx, window, &ws),
+        "`c` in the Log focuses the cell"
+    );
+    type_text(cx, window, "!");
+    settle(cx, window);
+    assert_eq!(summary(cx, &ws), "feat: typed in the log and the pane!");
+    // Enter: on to the description, as from the Summary field.
+    commit_ops_common::press(cx, window, "enter");
+    settle(cx, window);
+    assert!(!wip_focused(cx, window, &ws), "Enter leaves the cell");
+    assert!(
+        cx.update_window(window, |_, w, cx| ws
+            .read(cx)
+            .right
+            .read(cx)
+            .composer_focused(w, cx))
+            .unwrap(),
+        "Enter moves on to the description"
+    );
+    // The palette's command: the cell.
+    commit_ops_common::run(cx, window, "palette.focus_log");
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::commands::run(
+            gitpoulpi_desktop::commands::Command::Palette(
+                gitpoulpi_app::palette::PaletteCommand::EditWipMessage,
+            ),
+            w,
+            cx,
+        )
+    })
+    .unwrap();
+    settle(cx, window);
+    assert!(
+        wip_focused(cx, window, &ws),
+        "the palette's Edit WIP commit message in the Log focuses the cell"
+    );
 }
 
 fn ix_of(cx: &mut TestAppContext, ws: &Entity<Workspace>, s: StatusSection, p: &str) -> usize {

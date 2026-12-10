@@ -246,6 +246,27 @@ impl RightPanel {
         }
     }
 
+    /// What the summary says: the WIP row's field typed it (`panels/log/wip_field.rs`). The text is copied
+    /// without a change event, so it never comes back to the field it came from.
+    pub fn set_summary_text(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if self.summary.read(cx).value() == text {
+            return;
+        }
+        self.summary
+            .update(cx, |s, cx| s.set_value(text.to_string(), window, cx));
+        self.summary_len = text.chars().count();
+        cx.notify();
+    }
+
+    /// Enter in the summary (or the WIP row's field) moves on to the description; `Ctrl+Enter` commits.
+    pub fn summary_enter(&mut self, secondary: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if secondary {
+            self.commit(window, cx);
+        } else {
+            self.description.read(cx).focus_handle(cx).focus(window, cx);
+        }
+    }
+
     /// `c`: the keyboard goes to the summary.
     pub fn focus_summary(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.summary.read(cx).focus_handle(cx).focus(window, cx);

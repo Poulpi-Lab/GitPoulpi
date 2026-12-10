@@ -319,13 +319,8 @@ impl RightPanel {
                         this.summary_len = s.read(cx).value().chars().count();
                         cx.notify();
                     }
-                    // Enter in the summary moves on to the description; Ctrl+Enter commits.
                     InputEvent::PressEnter { secondary, .. } => {
-                        if *secondary {
-                            this.commit(window, cx);
-                        } else {
-                            this.description.read(cx).focus_handle(cx).focus(window, cx);
-                        }
+                        this.summary_enter(*secondary, window, cx)
                     }
                     _ => {}
                 },

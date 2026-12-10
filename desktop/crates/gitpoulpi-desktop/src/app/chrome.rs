@@ -84,9 +84,13 @@ pub(super) fn title_bar(
 ) -> impl IntoElement {
     let search_label = search_label_fits(&path, window);
     let skin = cx.global::<Skin>();
-    // The smooth octopus in the installation's colorway (the one About saves), as the shortcut icons wear it.
-    let (slug, logo) =
-        crate::poulpi_paint::title_icon(&crate::settings::installation_page::logo_color(cx));
+    // The smooth octopus in the installation's colorway (the one About saves), as the shortcut icons wear it,
+    // rasterised at exactly the pixels it covers (a picture the toolkit scales down comes out jagged).
+    let logo_px = zpx(crate::poulpi_paint::TITLE_SIZE);
+    let (slug, logo) = crate::poulpi_paint::title_icon(
+        &crate::settings::installation_page::logo_color(cx),
+        (logo_px.as_f32() * window.scale_factor()).round() as u32,
+    );
     let (text, muted, hover) = (skin.text, skin.muted, skin.hover);
     let on_home = path.is_empty();
     // The open tab's folder, then ` - Open in` only when the whole path leaves room for it, as the terminal
@@ -162,7 +166,7 @@ pub(super) fn title_bar(
                         .child(
                             div()
                                 .debug_selector(move || format!("title-logo-{slug}"))
-                                .child(img(logo.clone()).w(zpx(18.0)).h(zpx(18.0))),
+                                .child(img(logo.clone()).w(logo_px).h(logo_px)),
                         )
                         // The flag under the octopus while Ctrl+N waits: `Ctrl+N a` opens About
                         // (a fixed, rebindable key, so not one of the focus badges).

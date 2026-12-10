@@ -125,9 +125,13 @@ impl CommitColumn {
     }
 
     /// Every sized part's grab, placed in the box that holds the header and the rows.
+    /// A boundary outside the column (the parts scrolled sideways, or wider than it) is neither drawn nor
+    /// grabbed: the bands are deferred, so nothing would clip them to the column (the Log's rule).
     pub(super) fn edge_grips(&self, skin: &Skin, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let spans = self.part_spans();
         let message_at = spans.iter().position(|(c, ..)| *c == LogColumn::Message);
+        let view = self.avail.get();
+        let half = crate::zoom::scale(crate::util::splitter::GRIP) / 2.0;
         spans
             .iter()
             .enumerate()
@@ -135,6 +139,9 @@ impl CommitColumn {
                 let sized = order::sized(*col)?;
                 let left_edge = message_at.is_some_and(|m| i > m);
                 let x = if left_edge { *at } else { at + w } - self.hscroll;
+                if x - half < -0.5 || x + half > view + 0.5 {
+                    return None;
+                }
                 Some(self.line_grip(*col, sized, left_edge, x, skin, cx))
             })
             .collect()

@@ -74,6 +74,9 @@ pub(super) enum Body {
     Blame(BlameState),
 }
 
+/// Characters one Left / Right press scrolls the code sideways (the terminal UI's 4).
+const SIDE_STEP: f32 = 4.0;
+
 pub struct InsightPanel {
     pub(super) backend: Shared,
     pub(super) target: Target,
@@ -120,6 +123,10 @@ pub struct InsightPanel {
     pub(super) press_at: (usize, usize),
     /// The layouts of the code painted last, by row.
     pub(super) painted: super::insight_select::Painted,
+    /// How far the code is scrolled sideways, in pixels (the terminal UI's `h_offset`: a sideways wheel,
+    /// Shift + the wheel, Left / Right and `h` / `l`), and the width of a character it was last painted with.
+    pub(super) hscroll: f32,
+    pub(super) cw: std::rc::Rc<std::cell::Cell<f32>>,
 }
 
 impl EventEmitter<ViewEvent> for InsightPanel {}
@@ -167,6 +174,8 @@ impl InsightPanel {
             selecting: false,
             press_at: (0, 0),
             painted: Default::default(),
+            hscroll: 0.0,
+            cw: std::rc::Rc::new(std::cell::Cell::new(8.0)),
         };
         this.load(cx);
         this
@@ -218,6 +227,7 @@ impl InsightPanel {
             return;
         }
         self.target = target;
+        self.hscroll = 0.0;
         self.mode = mode;
         self.load(cx);
     }
@@ -646,6 +656,15 @@ impl InsightPanel {
             "pagedown" => self.step(page.max(1), cx),
             "home" => self.select(0, cx),
             "end" => self.last_row(cx),
+            // The code sideways, four characters a press (the terminal UI's File Insight keys).
+            "left" | "h" => {
+                let step = SIDE_STEP * self.cw.get();
+                self.scroll_sideways(-step, cx);
+            }
+            "right" | "l" => {
+                let step = SIDE_STEP * self.cw.get();
+                self.scroll_sideways(step, cx);
+            }
             "escape" => self.escape(window, cx),
             // The terminal UI's Enter on a hunk: its commit in the Log.
             "enter" if self.blame().is_some() && self.goto.is_none() => {
@@ -654,6 +673,28 @@ impl InsightPanel {
             _ => return,
         }
         cx.stop_propagation();
+    }
+
+    /// Scrolls the code sideways by `dx` pixels, never before its start nor past the longest line's last
+    /// character (the terminal UI's `scroll_h`).
+    pub fn scroll_sideways(&mut self, dx: f32, cx: &mut Context<Self>) {
+        let longest = match &self.body {
+            Body::Text(lines) => lines.iter().map(|l| l.chars().count()).max(),
+            Body::Blame(b) => b.lines.iter().map(|l| l.content.chars().count()).max(),
+            _ => None,
+        }
+        .unwrap_or(0);
+        let max = longest.saturating_sub(1) as f32 * self.cw.get();
+        let next = (self.hscroll + dx).clamp(0.0, max.max(0.0));
+        if next != self.hscroll {
+            self.hscroll = next;
+            cx.notify();
+        }
+    }
+
+    /// How far the code is scrolled sideways, in pixels.
+    pub fn side_scrolled(&self) -> f32 {
+        self.hscroll
     }
 
     // -- the menu --------------------------------------------------------------------------------------
@@ -816,8 +857,10 @@ impl Render for InsightPanel {
                     handle_lit: self.dragging_handle || self.handle_hot,
                     text_sel: self.text_sel,
                     painted: self.painted.clone(),
+                    h_off: self.hscroll,
                     me: cx.weak_entity(),
                 };
+                self.cw.set(cw);
                 let items = list(self.list.clone(), move |ix, _w, cx| rows.row(ix, cx)).size_full();
                 let area = self.body_area.clone();
                 let me = cx.weak_entity();
@@ -875,6 +918,14 @@ impl Render for InsightPanel {
                         .absolute()
                         .size_full(),
                     )
+                    // A sideways wheel or Shift + the wheel scrolls the code sideways (taken even at an end:
+                    // the list under it must not read it as a vertical scroll).
+                    .child({
+                        let me = cx.weak_entity();
+                        crate::util::side_wheel::catcher(move |dx, _, cx| {
+                            me.update(cx, |p, cx| p.scroll_sideways(-dx, cx)).is_ok()
+                        })
+                    })
                     .child(items)
                     .child(Scrollbar::vertical(&self.list).mode(ScrollbarMode::Always))
                     .children(self.card_view(&skin, cx))

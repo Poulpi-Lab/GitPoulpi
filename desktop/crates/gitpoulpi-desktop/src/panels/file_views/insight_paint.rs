@@ -48,6 +48,8 @@ pub(super) struct Rows {
     /// The text selection, painted under the code.
     pub(super) text_sel: Option<crate::panels::diff::TextSel>,
     pub(super) painted: super::insight_select::Painted,
+    /// How far the code is scrolled sideways, in pixels (`InsightPanel::hscroll`).
+    pub(super) h_off: f32,
     pub(super) me: WeakEntity<InsightPanel>,
 }
 
@@ -99,6 +101,14 @@ impl Rows {
             .child(
                 div()
                     .debug_selector(|| format!("blame-text-{ix}"))
+                    // Scrolled sideways: the text starts left of the cell, which clips it. The box takes the
+                    // whole line then, so it is not cut with an ellipsis to the cell's width before it moves
+                    // (the moved text was blank on Windows past the first notch).
+                    .when(self.h_off > 0.0, |d| {
+                        d.flex_none()
+                            .w(px((text.chars().count() as f32 + 1.0) * self.cw))
+                            .ml(px(-self.h_off))
+                    })
                     .child(styled)
                     // Where the row's code was laid out, once it is (a test's mouse aims with it).
                     .child(

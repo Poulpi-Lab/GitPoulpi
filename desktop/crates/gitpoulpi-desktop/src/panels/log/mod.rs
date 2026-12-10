@@ -630,7 +630,7 @@ impl Render for LogPanel {
             self.columns.drawn(),
             self.columns
                 .content_width()
-                .map(|w| (w, self.columns.hscroll)),
+                .map(|w| (w, self.columns.hscroll())),
             None,
             cx,
         );
@@ -721,6 +721,8 @@ impl Render for LogPanel {
                     .relative()
                     .flex_1()
                     .min_h_0()
+                    // A sideways wheel, or Shift + the wheel, over the header or the rows scrolls the columns.
+                    .child(self.wheel_catcher(cx))
                     .child(self.header(&skin, cx))
                     .child(
                         div()
@@ -729,6 +731,7 @@ impl Render for LogPanel {
                             .min_h_0()
                             .child(list)
                             .child(Scrollbar::vertical(&self.scroll))
+                            .child(self.side_bar())
                             .children(self.notice_overlay(&skin, cx)),
                     )
                     .children(self.edge_grips(&skin, cx)),

@@ -37,10 +37,28 @@ const ASSUMED_WIDTH: f32 = 900.0;
 /// The Changes column's width: fixed, taken off the pane before the other columns share what is left.
 pub const CHANGES_W: f32 = 150.0;
 
+/// A column edge that can be held: a sized column's, or Message's own (the `scroll` layout only, where
+/// Message keeps a width of its own once sized, as the terminal UI's scroll widths).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Edge {
+    Col(Col),
+    Message,
+}
+
+impl Edge {
+    /// The band's debug selector (`log-handle-<n>` for a sized column, `log-handle-message`).
+    fn selector(self) -> String {
+        match self {
+            Edge::Col(col) => format!("log-handle-{}", col as usize),
+            Edge::Message => "log-handle-message".to_string(),
+        }
+    }
+}
+
 /// A column edge held down: its width follows the pointer.
 #[derive(Clone, Copy)]
 pub(super) struct Drag {
-    col: Col,
+    edge: Edge,
     start_x: f32,
     start_w: f32,
     /// The handle sits on the column's left edge (the column is right of Message, which absorbs the
@@ -60,6 +78,17 @@ pub(super) struct HeadDrag {
     pub slot: Option<usize>,
 }
 
+/// The `scroll` layout leaves this much room past the row's end, in screen pixels: the last column's own
+/// edge (its band, kept inside the Log like every edge) stays clear of the vertical scrollbar over the
+/// rows' right end, whether the row fills the pane or is scrolled to its end.
+fn end_room() -> f32 {
+    crate::zoom::scale(crate::util::splitter::GRIP) + SCROLLBAR_W
+}
+
+/// A scrollbar's track width (`gpui_kit`'s), in screen pixels: the vertical one over the rows, the
+/// horizontal one under them.
+const SCROLLBAR_W: f32 = 16.0;
+
 /// How far the pointer must travel before a pressed header counts as carried.
 const CARRY_PX: f32 = 4.0;
 
@@ -73,7 +102,7 @@ pub(super) struct ColumnState {
     avail: Rc<Cell<f32>>,
     pub drag: Option<Drag>,
     /// The column edge under the pointer: its line is lit (`util::splitter`).
-    pub hovered_edge: Option<Col>,
+    pub hovered_edge: Option<Edge>,
     pub head: Option<HeadDrag>,
     /// Left edge of the header row as last measured (window coordinates).
     origin: Rc<Cell<f32>>,
@@ -81,9 +110,12 @@ pub(super) struct ColumnState {
     pub order: Order,
     /// The column the keys act on (`Shift+C`), while one is picked.
     pub picked: Option<LogColumn>,
-    /// The `scroll` layout is on, and how far the row is scrolled sideways.
+    /// The `scroll` layout is on, and how far the row is scrolled sideways (shared with the horizontal
+    /// scrollbar, which moves it: [`SideScroll`]).
     pub scrolling: bool,
-    pub hscroll: f32,
+    hscroll: Rc<Cell<f32>>,
+    /// The list's bounds as last painted (the horizontal scrollbar's viewport).
+    viewport: Rc<Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     /// The Date and SHA widths were fitted to their content once (the shared defaults are only a start).
     pub fitted_defaults: bool,
 }
@@ -100,7 +132,8 @@ impl ColumnState {
             order: Order::default().drawing_changes(),
             picked: None,
             scrolling: false,
-            hscroll: 0.0,
+            hscroll: Rc::new(Cell::new(0.0)),
+            viewport: Rc::new(Cell::new(gpui_kit::Bounds::default())),
             fitted_defaults: false,
         };
         this.read_layout(cx);
@@ -146,7 +179,8 @@ impl ColumnState {
         let pane = (self.avail.get() / f).max(0.0);
         if self.scrolling {
             let c = changes.unwrap_or(0.0);
-            (scroll_layout(&self.widths, (pane - c).max(0.0), &show).0, c)
+            let room = (pane - c - end_room() / f).max(0.0);
+            (scroll_layout(&self.widths, room, &show).0, c)
         } else {
             resolve_fit(&self.widths, pane, &show, changes)
         }
@@ -178,7 +212,7 @@ impl ColumnState {
     /// The whole row's width in the `scroll` layout (`None` while the columns fit the pane).
     pub fn content_width(&self) -> Option<f32> {
         let f = live_factor();
-        let room = (self.avail.get() / f - self.changes_width() / f).max(0.0);
+        let room = ((self.avail.get() - self.changes_width() - end_room()) / f).max(0.0);
         self.scrolling.then(|| {
             scroll_layout(&self.widths, room, &self.order.shown_sized()).1 * f
                 + self.changes_width()
@@ -230,18 +264,41 @@ impl ColumnState {
         self.avail.get()
     }
 
-    /// How far the row can be scrolled sideways.
+    /// How far the row can be scrolled sideways (to its end and the room past it, `end_room`).
     pub fn max_scroll(&self) -> f32 {
         self.content_width()
-            .map_or(0.0, |w| (w - self.avail.get()).max(0.0))
+            .map_or(0.0, |w| (w + end_room() - self.avail.get()).max(0.0))
+    }
+
+    /// How far the row is scrolled sideways, in screen pixels.
+    pub fn hscroll(&self) -> f32 {
+        self.hscroll.get()
+    }
+
+    /// Scrolls the row sideways to `x`, never past either end.
+    pub fn set_hscroll(&mut self, x: f32) {
+        self.hscroll.set(x.clamp(0.0, self.max_scroll()));
+    }
+
+    /// The row's sideways scroll as the horizontal scrollbar reads and moves it.
+    pub(super) fn side_scroll(&self) -> SideScroll {
+        SideScroll {
+            offset: self.hscroll.clone(),
+            viewport: self.viewport.clone(),
+            // The room past the row's end scrolls too (`max_scroll`).
+            content: self.content_width().map_or(0.0, |w| w + end_room()),
+        }
     }
 
     pub fn drag_to(&mut self, drag: Drag, x: f32) {
         let dx = x - drag.start_x;
-        // Right-edge handles (Ref, Graph) grow with the pointer, left-edge handles against it.
+        // Right-edge handles grow with the pointer, left-edge handles against it.
         let signed = if drag.left_edge { -dx } else { dx };
-        self.widths
-            .set(drag.col, (drag.start_w + signed) / live_factor());
+        let width = (drag.start_w + signed) / live_factor();
+        match drag.edge {
+            Edge::Col(col) => self.widths.set(col, width),
+            Edge::Message => self.widths.set_message(width.max(1.0)),
+        }
     }
 
     /// The pointer moved to window `x` while a column edge or a header is held.
@@ -255,7 +312,7 @@ impl ColumnState {
                 head.started = true;
             }
             if head.started {
-                head.slot = Some(self.drop_slot(x - self.origin.get() + self.hscroll));
+                head.slot = Some(self.drop_slot(x - self.origin.get() + self.hscroll()));
             }
             self.head = Some(head);
         }
@@ -264,6 +321,39 @@ impl ColumnState {
     /// Whether a pointer gesture of the header is in flight.
     pub fn dragging(&self) -> bool {
         self.drag.is_some() || self.head.is_some()
+    }
+}
+
+/// The Log's sideways scroll as the horizontal scrollbar sees it: the row's offset (the one the header and
+/// the rows are drawn at, so a thumb drag moves them), the list's bounds, the row's whole width and the room
+/// past its end.
+#[derive(Clone)]
+pub(super) struct SideScroll {
+    offset: Rc<Cell<f32>>,
+    viewport: Rc<Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
+    content: f32,
+}
+
+impl gpui_kit::component::scroll::ScrollbarHandle for SideScroll {
+    fn viewport_bounds(&self) -> gpui_kit::Bounds<gpui_kit::Pixels> {
+        self.viewport.get()
+    }
+
+    fn offset(&self) -> gpui_kit::Point<gpui_kit::Pixels> {
+        gpui_kit::point(px(-self.offset.get()), px(0.0))
+    }
+
+    fn set_offset(&self, offset: gpui_kit::Point<gpui_kit::Pixels>) {
+        let max = (self.content - self.viewport.get().size.width.as_f32()).max(0.0);
+        self.offset.set((-offset.x.as_f32()).clamp(0.0, max));
+    }
+
+    fn content_size(&self) -> gpui_kit::Size<gpui_kit::Pixels> {
+        let view = self.viewport.get().size;
+        gpui_kit::Size {
+            width: px(self.content.max(view.width.as_f32())),
+            height: view.height,
+        }
     }
 }
 
@@ -440,9 +530,39 @@ impl LogPanel {
         self.columns.widths.set(col, width);
     }
 
+    /// The width the Message column's content needs, in 100 % pixels: the widest subject of the commits held
+    /// (bold, as the cells draw them), plus the cell's padding.
+    pub(super) fn natural_message_width(&self, window: &Window, cx: &App) -> f32 {
+        let f = live_factor();
+        let size = cell_text::size(window);
+        let mut w = cell_text::shaped(window, cx, self.wip_text(), size, true);
+        for n in self.data.nodes.iter().take(2000) {
+            w = w.max(cell_text::shaped(window, cx, &n.summary, size, true));
+        }
+        (w + cell_text::padding(window)) / f
+    }
+
+    /// Fits the Message column to its content (the `scroll` layout's width of its own).
+    pub(super) fn fit_message(&mut self, window: &Window, cx: &App) {
+        let width = self.natural_message_width(window, cx);
+        self.columns.widths.set_message(width);
+    }
+
+    /// Fits the column whose edge is `edge`.
+    fn fit_edge(&mut self, edge: Edge, window: &Window, cx: &App) {
+        match edge {
+            Edge::Col(col) => self.fit(col, window, cx),
+            Edge::Message => self.fit_message(window, cx),
+        }
+    }
+
     pub fn fit_all(&mut self, window: &Window, cx: &mut Context<Self>) {
         for col in Col::ALL {
             self.fit(col, window, cx);
+        }
+        // In the `scroll` layout Message has a width of its own, fitted too (the terminal UI's fit-all).
+        if self.columns.scrolling {
+            self.fit_message(window, cx);
         }
         self.persist_columns(cx);
         cx.notify();
@@ -488,6 +608,13 @@ impl LogPanel {
     /// none: the terminal UI's resting tick sits in the header's gap cell and its body rows show the cells
     /// through the gap (`column_resize::paint_tick`), the accent line runs down the whole table only while
     /// the edge is hovered or dragged (`column_resize::paint_grab`).
+    ///
+    /// In the `fit` layout the columns after Message hold their edge on their left (Message absorbs the
+    /// change, so the edge follows the pointer); in the `scroll` layout the row is anchored on its left and
+    /// every column holds its right edge, Message included, as the terminal UI's grips: a double click on an
+    /// edge fits the column left of it. An edge outside the Log (the row scrolled sideways, or wider than the
+    /// pane) is neither drawn nor grabbed, as the terminal UI registers no grip scrolled out of view: the
+    /// bands are deferred, so nothing would clip them to the Log.
     pub(super) fn edge_grips(
         &self,
         skin: &Skin,
@@ -495,37 +622,53 @@ impl LogPanel {
     ) -> Vec<gpui_kit::AnyElement> {
         let spans = self.columns.spans();
         let message_at = spans.iter().position(|(c, ..)| *c == LogColumn::Message);
+        let scrolling = self.columns.scrolling;
+        let view = self.columns.measured();
+        let half = crate::zoom::scale(crate::util::splitter::GRIP) / 2.0;
+        let hscroll = self.columns.hscroll();
         spans
             .iter()
             .enumerate()
             .filter_map(|(i, (col, at, w))| {
-                let sized = order::sized(*col)?;
-                // Columns after Message hold their handle on the left edge: Message absorbs the change.
-                let left_edge = message_at.is_some_and(|m| i > m);
-                let x = if left_edge { *at } else { at + w } - self.columns.hscroll;
+                let edge = match order::sized(*col) {
+                    Some(sized) => Edge::Col(sized),
+                    None if scrolling && *col == LogColumn::Message => Edge::Message,
+                    None => return None,
+                };
+                let after_message = message_at.is_some_and(|m| i > m);
+                let left_edge = !scrolling && after_message;
+                let x = if left_edge { *at } else { at + w } - hscroll;
+                if x - half < -0.5 || x + half > view + 0.5 {
+                    return None;
+                }
                 Some(
-                    self.handle(sized, left_edge, x, skin, cx)
+                    self.handle(edge, left_edge, scrolling && after_message, x, skin, cx)
                         .into_any_element(),
                 )
             })
             .collect()
     }
 
-    /// A drag handle on a column edge, `x` pixels into the Log: right edge for columns left of Message,
-    /// left edge for those right of it (so the Message column always absorbs the change).
+    /// A drag handle on a column edge, `x` pixels into the Log: in the `fit` layout the right edge for columns
+    /// left of Message, the left edge for those right of it (so the Message column absorbs the change); in
+    /// the `scroll` layout every column's right edge (`edge_grips`).
+    /// `pin_message`: the `scroll` layout's column right of Message, whose drag first pins Message's width (as
+    /// the terminal UI pins every scroll width), so the row stays anchored on its left and the edge follows
+    /// the pointer instead of Message giving the width back.
     fn handle(
         &self,
-        col: Col,
+        edge: Edge,
         left_edge: bool,
+        pin_message: bool,
         x: f32,
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         // Lit while dragged, and while the pointer is on the band (tracked here rather than left to a
         // paint-time hover style, so the line is lit in the layout too).
-        let lit = self.columns.drag.is_some_and(|d| d.col == col)
-            || self.columns.hovered_edge == Some(col);
-        let name = format!("log-handle-{}", col as usize);
+        let lit = self.columns.drag.is_some_and(|d| d.edge == edge)
+            || self.columns.hovered_edge == Some(edge);
+        let name = edge.selector();
         let tick_selector = format!("{name}-tick");
         let handle = crate::util::splitter::grip(
             name,
@@ -556,9 +699,9 @@ impl LogPanel {
         .left(px(x - crate::zoom::scale(crate::util::splitter::GRIP) / 2.0))
         .on_hover(cx.listener(move |this, over: &bool, _, cx| {
             let now = if *over {
-                Some(col)
+                Some(edge)
             } else {
-                this.columns.hovered_edge.filter(|c| *c != col)
+                this.columns.hovered_edge.filter(|e| *e != edge)
             };
             if this.columns.hovered_edge != now {
                 this.columns.hovered_edge = now;
@@ -569,18 +712,32 @@ impl LogPanel {
             MouseButton::Left,
             cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, window, cx| {
                 if ev.click_count >= 2 {
-                    this.fit(col, window, cx);
+                    // A double press fits the column and holds nothing: the first press's hold ends here,
+                    // so no later pointer move can drag the fitted width away.
+                    this.columns.drag = None;
+                    this.fit_edge(edge, window, cx);
                     this.persist_columns(cx);
-                    cx.notify();
                 } else {
-                    let start_w = this.columns.layout().get(col);
+                    let layout = this.columns.layout();
+                    if pin_message && this.columns.widths.message_w <= 0.0 {
+                        this.columns
+                            .widths
+                            .set_message(layout.message_w / live_factor());
+                    }
+                    let start_w = match edge {
+                        Edge::Col(col) => layout.get(col),
+                        Edge::Message => layout.message_w,
+                    };
                     this.columns.drag = Some(Drag {
-                        col,
+                        edge,
                         start_x: ev.position.x.as_f32(),
                         start_w,
                         left_edge,
                     });
                 }
+                // Drawn at once: the edge lit as held, and the window-wide tracker that ends the hold wherever
+                // the button comes up.
+                cx.notify();
                 cx.stop_propagation();
             }),
         );
@@ -611,6 +768,91 @@ impl LogPanel {
         )
         .absolute()
         .size_full()
+    }
+
+    /// Over the list: its bounds recorded after layout (the horizontal scrollbar's viewport), and while the
+    /// row of columns is wider than the pane, the horizontal scrollbar on the list's bottom edge. Its thumb
+    /// drags the header and the rows sideways together; Shift + the wheel is its twin (`scroll_sideways`).
+    pub(super) fn side_bar(&self) -> impl IntoElement {
+        let viewport = self.columns.viewport.clone();
+        let probe = gpui_kit::canvas(move |bounds, _, _| viewport.set(bounds), |_, _, _, _| {})
+            .absolute()
+            .size_full();
+        let over = self.columns.max_scroll() > 0.5;
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .right_0()
+            .bottom_0()
+            .child(probe)
+            .when(over, |d| {
+                d.child(
+                    div()
+                        .debug_selector(|| "log-hscrollbar".to_string())
+                        .absolute()
+                        .left_0()
+                        .right_0()
+                        .bottom_0()
+                        .h(px(SCROLLBAR_W)),
+                )
+                .child(gpui_kit::component::scroll::Scrollbar::horizontal(
+                    &self.columns.side_scroll(),
+                ))
+            })
+    }
+
+    /// Over the header and the rows: catches the wheel before the list does (the capture phase), so a
+    /// sideways wheel or Shift + the wheel scrolls the columns and not the rows too (the list turns a
+    /// sideways delta into a vertical scroll of its own). Only where the Log is the topmost thing under the
+    /// pointer: a popup over it keeps its wheel.
+    pub(super) fn wheel_catcher(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let entity = cx.entity();
+        gpui_kit::canvas(
+            |bounds, window, _| window.insert_hitbox(bounds, gpui_kit::HitboxBehavior::Normal),
+            move |_, hitbox, window, _| {
+                window.on_mouse_event(move |ev: &gpui_kit::ScrollEvent, phase, window, cx| {
+                    if !phase.capture() || !hitbox.is_hovered(window) {
+                        return;
+                    }
+                    let line = window.line_height();
+                    let took = entity.update(cx, |this, cx| this.scroll_sideways(ev, line, cx));
+                    if took {
+                        cx.stop_propagation();
+                    }
+                });
+            },
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+    }
+
+    /// The wheel over the Log: a sideways wheel, or Shift + the wheel, scrolls the row of columns when it is
+    /// wider than the pane (the `scroll` layout). `false` when it scrolled nothing sideways.
+    pub(super) fn scroll_sideways(
+        &mut self,
+        ev: &gpui_kit::ScrollEvent,
+        line: gpui_kit::Pixels,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if self.columns.max_scroll() <= 0.0 {
+            return false;
+        }
+        let delta = ev.delta.pixel_delta(line);
+        let dx = if delta.x.as_f32() != 0.0 {
+            delta.x.as_f32()
+        } else if ev.modifiers.shift {
+            delta.y.as_f32()
+        } else {
+            0.0
+        };
+        if dx == 0.0 {
+            return false;
+        }
+        // A wheel turned down (a negative delta) moves the view right, as every sideways scroll does.
+        self.scroll_columns(-dx, cx)
     }
 
     pub(super) fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
@@ -664,7 +906,7 @@ impl LogPanel {
             cells = cells.child(cell);
         }
         let strip = match self.columns.content_width() {
-            Some(w) => cells.w(px(w)).ml(px(-self.columns.hscroll)),
+            Some(w) => cells.w(px(w)).ml(px(-self.columns.hscroll())),
             None => cells.w_full(),
         };
         let carried = self.columns.head.filter(|h| h.started);
@@ -688,7 +930,7 @@ impl LogPanel {
                     .top_0()
                     .h_full()
                     .w(zpx(2.0))
-                    .left(px(self.columns.slot_x(slot) - self.columns.hscroll - 1.0))
+                    .left(px(self.columns.slot_x(slot) - self.columns.hscroll() - 1.0))
                     .bg(skin.accent)
             }))
             .children(carried.map(|h| {
@@ -795,7 +1037,8 @@ mod tests {
             order: Order::default().drawing_changes(),
             picked: None,
             scrolling: false,
-            hscroll: 0.0,
+            hscroll: Rc::new(Cell::new(0.0)),
+            viewport: Rc::new(Cell::new(gpui_kit::Bounds::default())),
             fitted_defaults: true,
         }
     }
@@ -804,7 +1047,7 @@ mod tests {
     fn dragging_a_right_edge_handle_follows_the_pointer() {
         let mut s = state();
         let drag = Drag {
-            col: Col::Ref,
+            edge: Edge::Col(Col::Ref),
             start_x: 100.0,
             start_w: 190.0,
             left_edge: false,
@@ -817,7 +1060,7 @@ mod tests {
     fn dragging_a_left_edge_handle_goes_against_the_pointer() {
         let mut s = state();
         let drag = Drag {
-            col: Col::Author,
+            edge: Edge::Col(Col::Author),
             start_x: 500.0,
             start_w: 130.0,
             left_edge: true,
@@ -831,7 +1074,7 @@ mod tests {
         let mut s = state();
         s.drag_to(
             Drag {
-                col: Col::Ref,
+                edge: Edge::Col(Col::Ref),
                 start_x: 0.0,
                 start_w: 190.0,
                 left_edge: false,

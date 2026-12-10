@@ -439,6 +439,11 @@ fn a_parts_boundary_is_dragged_wider_and_a_double_press_fits_it(cx: &mut TestApp
         ws.read_with(cx, |ws, cx| ws.column.read(cx).part_width(col))
     };
     let edge = |col: Col| format!("commit-col-edge-{}", col as usize);
+    // The column widened first (its splitter): every part fits it, so no boundary falls past its end, where
+    // none is drawn or grabbed.
+    let at = bounds(cx, window, "commit-column-splitter").center();
+    drag(cx, window, at, point(at.x + px(300.0), at.y));
+    paint(cx, window);
     assert!(
         drawn(cx, window, &format!("{}-tick", edge(Col::Graph))),
         "a resting tick on the header"
@@ -473,5 +478,44 @@ fn a_parts_boundary_is_dragged_wider_and_a_double_press_fits_it(cx: &mut TestApp
         picked(cx, &ws),
         LogColumn::Author,
         "the keys size the part last grabbed"
+    );
+}
+
+/// Parts dragged wider than the column (it then scrolls sideways): the boundaries past its right end are
+/// neither drawn over the view beside it nor grabbed there, as the Log's.
+///
+/// Falsified: with every boundary drawn wherever it falls, the dragged Graph boundary is drawn over the blame
+/// (red).
+#[gpui_kit::test]
+fn the_parts_boundaries_past_the_column_are_not_drawn_over_the_view_beside_it(
+    cx: &mut TestAppContext,
+) {
+    use crate::gesture_common::{bounds, drag};
+    use gitpoulpi_desktop::prefs::Col;
+    use gpui_kit::{point, px};
+    let repo = repo();
+    let (window, _ws) = blame_with_column(cx, &repo);
+    let at = bounds(
+        cx,
+        window,
+        &format!("commit-col-edge-{}", Col::Graph as usize),
+    )
+    .center();
+    drag(cx, window, at, point(at.x + px(700.0), at.y));
+    paint(cx, window);
+    let end = bounds(cx, window, "commit-column-splitter").center().x;
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let stray: Vec<_> = Col::ALL
+        .into_iter()
+        .filter_map(|c| {
+            let sel: &'static str =
+                Box::leak(format!("commit-col-edge-{}", c as usize).into_boxed_str());
+            v.debug_bounds(sel).map(|b| (c, b))
+        })
+        .filter(|(_, b)| b.right() > end + px(1.0))
+        .collect();
+    assert!(
+        stray.is_empty(),
+        "boundaries drawn past the column (it ends at {end:?}): {stray:?}"
     );
 }

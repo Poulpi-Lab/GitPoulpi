@@ -63,7 +63,7 @@ impl LogPanel {
             return;
         };
         let view = self.columns.measured();
-        let at = self.columns.hscroll;
+        let at = self.columns.hscroll();
         let wanted = if x < at || w >= view {
             x
         } else if x + w > at + view {
@@ -71,7 +71,7 @@ impl LogPanel {
         } else {
             at
         };
-        self.columns.hscroll = wanted.clamp(0.0, self.columns.max_scroll());
+        self.columns.set_hscroll(wanted);
     }
 
     /// Scrolls the columns sideways by `dx` pixels. `false` in the `fit` layout, where there is nothing to
@@ -80,7 +80,7 @@ impl LogPanel {
         if !self.columns.scrolling {
             return false;
         }
-        self.columns.hscroll = (self.columns.hscroll + dx).clamp(0.0, self.columns.max_scroll());
+        self.columns.set_hscroll(self.columns.hscroll() + dx);
         cx.notify();
         true
     }
@@ -118,7 +118,7 @@ impl LogPanel {
         };
         PrefsStore::set_log_columns_layout(cx, next);
         self.columns.scrolling = next == LogColumnsLayout::Scroll;
-        self.columns.hscroll = self.columns.hscroll.clamp(0.0, self.columns.max_scroll());
+        self.columns.set_hscroll(self.columns.hscroll());
         cx.notify();
         match next {
             LogColumnsLayout::Fit => m::LAYOUT_NOW_FIT.get().to_string(),
@@ -192,19 +192,12 @@ impl LogPanel {
             }
             LogColumnCmd::Wider => self.resize_column(col, KEY_STEP, cx),
             LogColumnCmd::Narrower => self.resize_column(col, -KEY_STEP, cx),
-            LogColumnCmd::FitToContent => match order::sized(col) {
-                Some(sized) => {
-                    self.fit(sized, window, cx);
-                    self.persist_columns(cx);
-                    self.show_column(col);
-                    cx.notify();
-                    msg::desktop::column_fitted_px(
-                        title,
-                        self.columns.widths.get(sized).round() as u32,
-                    )
-                }
-                None => m::COLUMN_FIT_MESSAGE.get().to_string(),
-            },
+            LogColumnCmd::FitToContent
+                if order::sized(col).is_none() && !self.message_sized_here(col) =>
+            {
+                m::COLUMN_FIT_MESSAGE.get().to_string()
+            }
+            LogColumnCmd::FitToContent => self.fit_column(col, window, cx),
             _ => String::new(),
         }
     }
@@ -212,6 +205,19 @@ impl LogPanel {
     /// `[` / `]`: the picked column `dx` pixels wider or narrower (the twin of dragging its boundary).
     fn resize_column(&mut self, col: LogColumn, dx: f32, cx: &mut Context<Self>) -> String {
         let Some(sized) = order::sized(col) else {
+            // The `scroll` layout's Message has a width of its own (its edge's twin); the `fit` layout's
+            // takes what the others leave.
+            if self.message_sized_here(col) {
+                let now = self.columns.layout_base().message_w;
+                self.columns.widths.set_message(now + dx);
+                self.persist_columns(cx);
+                self.show_column(col);
+                cx.notify();
+                return msg::desktop::column_width_px(
+                    order::title(col),
+                    self.columns.widths.message_w.round() as u32,
+                );
+            }
             return m::COLUMN_FIT_MESSAGE.get().to_string();
         };
         // From what is drawn: a narrow window may be showing less than the preference.
@@ -237,9 +243,22 @@ impl LogPanel {
                 cx.notify();
                 msg::desktop::column_fitted_px(title, self.columns.widths.get(sized).round() as u32)
             }
+            None if self.message_sized_here(col) => {
+                self.fit_message(window, cx);
+                self.persist_columns(cx);
+                self.show_column(col);
+                cx.notify();
+                msg::desktop::column_fitted_px(title, self.columns.widths.message_w.round() as u32)
+            }
             None if col == LogColumn::Message => m::COLUMN_FIT_MESSAGE.get().to_string(),
             None => String::new(),
         }
+    }
+
+    /// `col` is Message in the `scroll` layout, where it has a width of its own (dragged, stepped, fitted),
+    /// as the terminal UI's scroll widths.
+    fn message_sized_here(&self, col: LogColumn) -> bool {
+        col == LogColumn::Message && self.columns.scrolling
     }
 
     /// The rows of the chooser, in the terminal UI's order: a check row per column (Message listed but
@@ -312,8 +331,9 @@ impl LogPanel {
                     });
                 }),
             );
-            // Message (and Changes) have no width of their own to fit: dimmed, like the terminal UI's.
-            if order::sized(col).is_none() {
+            // Message (outside the `scroll` layout) and Changes have no width of their own to fit: dimmed,
+            // like the terminal UI's.
+            if order::sized(col).is_none() && !self.message_sized_here(col) {
                 r.dim = true;
                 r.reason = (col == LogColumn::Message)
                     .then(|| m::COLUMN_FIT_MESSAGE.get().to_string().into());

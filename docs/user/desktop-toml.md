@@ -134,11 +134,12 @@ Written as you move, resize and maximize the window or drag a divider.
 | `ui.column_widths_px.author_w` | `130` | The Author column, 72 to 400. |
 | `ui.column_widths_px.date_w` | `132` | The Date column, 124 to 240. |
 | `ui.column_widths_px.sha_w` | `72` | The SHA column, 72 to 160. |
+| `ui.column_widths_px.message_w` | absent | The Message column in the `scroll` Log layout, 80 to 4000, once dragged or fitted there; absent, it takes what the others leave. The `fit` layout ignores it. |
 | `ui.commit_column` | `"auto"` | The commit column beside a diff, file or blame view: `auto` (shown when the window is wide enough), `on`, `off`. |
 | `ui.commit_column_mode` | `"file"` | Which list it shows: `file` (the commits of the open file) or `all` (every commit, with the graph). |
 | `ui.commit_column_widths_px` | empty | The dragged widths of the commit column's parts, by name (`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`), 24 to 800; a part left out is automatic and an unknown name is dropped. |
 
-The Message column takes what the others leave. `ui.column_widths_px` holds the
+The Message column takes what the others leave, except in the `scroll` layout once sized. `ui.column_widths_px` holds the
 widths of a repository with none of its own (see below).
 
 ## `[repos."<path>"]`

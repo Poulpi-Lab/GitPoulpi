@@ -838,6 +838,15 @@ fn the_editor_scrollbar_draws_its_track_the_whole_height(cx: &mut TestAppContext
         .map(|f| (f.bounds, f.color))
         .collect();
     assert!(drawn, "no track at the right of {area:?}: {in_lane:?}");
+    // Its inner edge is a 1 px line in the border colour, the whole height (the toolkit draws none).
+    let border = crate::gesture_common::window_skin(cx).border;
+    let edge = fills.iter().any(|f| {
+        f.color == border
+            && f.bounds.size.width <= gpui_kit::px(1.5)
+            && lane(&f.bounds)
+            && f.bounds.size.height >= area.size.height - gpui_kit::px(2.0)
+    });
+    assert!(edge, "no edge line on the track's inner side: {in_lane:?}");
     // The thumb is still there, over it.
     let thumb = crate::gesture_common::scroll_thumb(&fills, area, &[track]);
     assert!(thumb.is_some(), "the thumb over the track");

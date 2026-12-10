@@ -696,11 +696,23 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
         })
         // Always on screen, as the terminal UI's: the whole file's length and where the view is, the thumb
         // over a drawn track (the theme's `scrollbar.track`, as the terminal UI draws it) so the bar reads
-        // as one at rest, not only a faint thumb.
+        // as one at rest, not only a faint thumb. The toolkit draws no edge to its track (its border is 0 px
+        // wide), and a light theme's track is close to the text's ground: a 1 px line in the border colour
+        // marks the lane's inner edge, the whole height.
         .child(
             Scrollbar::vertical(&bar)
                 .mode(ScrollbarMode::Always)
-                .styles(move |s| s.track(move |t| t.bg(track).border_color(track_edge))),
+                .styles(move |s| s.track(move |t| t.bg(track))),
+        )
+        .child(
+            div()
+                .debug_selector(|| "text-scrollbar-edge".to_string())
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right(Scrollbar::width())
+                .w(px(1.0))
+                .bg(track_edge),
         )
         .into_any_element()
 }

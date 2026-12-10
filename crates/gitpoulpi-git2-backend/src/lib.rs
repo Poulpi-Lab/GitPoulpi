@@ -22,6 +22,8 @@ pub use repo::{kept_open_count, open_count, release_kept};
 mod reword;
 mod snapshot_ops;
 mod staging;
+mod status_dirs;
+pub use status_dirs::status_dirs;
 pub mod walk_inputs;
 
 use std::path::{Path, PathBuf};

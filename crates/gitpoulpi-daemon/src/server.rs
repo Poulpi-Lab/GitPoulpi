@@ -1421,6 +1421,8 @@ fn after_mutation(
     command: OperationKind,
 ) {
     let scope = command.traits().scope;
+    // Any mutation: the status, stashes and config are read again.
+    read_cache.forget_idle(&repo);
     if scope.intersects(ChangeScope::REFS | ChangeScope::LOG | ChangeScope::CONFIG) {
         read_cache.invalidate(&repo);
     } else if scope.intersects(ChangeScope::STASHES | ChangeScope::WORKTREES) {

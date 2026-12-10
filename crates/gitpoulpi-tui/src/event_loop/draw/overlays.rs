@@ -777,6 +777,17 @@ pub(in crate::event_loop) fn draw_overlays(frame: &mut Frame, ctx: &mut Overlays
                     .into_iter()
                     .map(|(rect, part)| (rect, HitTarget::ComposeForm(part))),
             );
+            // Its frame covered the pane's collapse chevron: painted again
+            // on top (the same rect, still under the same click).
+            if !right_pane_collapsed {
+                render_pane_collapse_button(
+                    frame,
+                    status_area,
+                    PaneSide::Status,
+                    hover(hovered_target).pane_collapse() == Some(PaneSide::Status),
+                    frame_hits,
+                );
+            }
         }
         let hovered_part = match &hovered_target {
             Some(HitTarget::ComposeForm(part)) => Some(*part),

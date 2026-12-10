@@ -330,7 +330,9 @@ fn the_plus_menu_offers_workspaces_when_the_narrow_bar_cannot_draw_its_tab() {
             x.contains("New workspace...") || x.contains("New workspace (n)")
         })
         .unwrap_or_else(|e| panic!("{e}\n{}", s.term.text()));
-    s.term.resize(42, 45).unwrap();
+    // Room for the Radar but not for the Workspaces tab, once the bar has
+    // kept its end buttons (the palette button and the `...`).
+    s.term.resize(48, 45).unwrap();
     let screen = s
         .term
         .wait_for("the narrow bar", STEP, |x| {

@@ -282,6 +282,8 @@ pub(crate) fn change_counts(
 /// framing here lets a `TestBackend` test assert the frame is unbroken
 /// without a daemon.
 pub(crate) struct CommitDetailChrome<'a> {
+    /// The bare title: the chevron's lead and the padding are added when it
+    /// is painted (`chrome::right_pane_title`).
     pub(crate) title: String,
     pub(crate) border_style: Style,
     pub(crate) header: Line<'a>,
@@ -309,7 +311,10 @@ pub(crate) fn render_commit_detail_chrome(
     let layout = commit_detail_layout(status_area, message_rows);
 
     let detail_block = Block::default()
-        .title(chrome.title.clone())
+        .title(crate::chrome::right_pane_title(
+            &chrome.title,
+            chrome.border_style,
+        ))
         .border_type(BorderType::Rounded)
         .borders(Borders::ALL)
         .border_style(chrome.border_style);
@@ -465,7 +470,7 @@ mod tests {
         ))
         .expect("test backend");
         let chrome = CommitDetailChrome {
-            title: " Commit details ".into(),
+            title: "Commit details".into(),
             border_style: Style::default(),
             header: Line::from("commit: fa477cb"),
             message: vec![Line::from("fix: a border with a hole in it")],
@@ -787,7 +792,7 @@ mod tests {
             terminal
                 .draw(|frame| {
                     let chrome = CommitDetailChrome {
-                        title: " 2 file changes ".into(),
+                        title: "2 file changes".into(),
                         border_style: Style::default(),
                         header: Line::from("commit: abc123"),
                         message: vec![Line::from("a commit message")],
@@ -924,7 +929,7 @@ mod tests {
         let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(50, 24))
             .expect("test backend");
         let chrome = CommitDetailChrome {
-            title: " Commit details ".into(),
+            title: "Commit details".into(),
             border_style: Style::default(),
             header: Line::from("commit: 561f80"),
             message: message_display_lines(

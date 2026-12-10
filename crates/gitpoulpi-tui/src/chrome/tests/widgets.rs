@@ -641,3 +641,58 @@ fn the_about_button_emoji_label_is_centered_and_filled_on_hover_across_all_its_c
         }
     }
 }
+
+/// The right pane's collapse chevron mirrors the Refs pane's: one cell in
+/// from the corner with the border line on its far side (`──‹╮` and
+/// `╭›──`), whatever title the right pane shows, and clickable where it is
+/// painted. It used to float in the title's padding (`╭›  Commit details`)
+/// and read as glued to the corner.
+#[test]
+fn the_right_pane_chevron_mirrors_the_refs_one_inside_the_border_line() {
+    use ratatui::backend::TestBackend;
+    use ratatui::widgets::{Block, BorderType, Borders};
+    let mut terminal = Terminal::new(TestBackend::new(60, 4)).unwrap();
+    let refs = Rect::new(0, 0, 20, 4);
+    let status = Rect::new(30, 0, 30, 4);
+    let mut hits = Vec::new();
+    terminal
+        .draw(|f| {
+            let block = |title: Line<'static>| {
+                Block::default()
+                    .title(title)
+                    .border_type(BorderType::Rounded)
+                    .borders(Borders::ALL)
+            };
+            f.render_widget(block(Line::from("Refs")), refs);
+            f.render_widget(
+                block(right_pane_title("Commit details", Style::default())),
+                status,
+            );
+            render_pane_collapse_button(f, refs, PaneSide::Refs, false, &mut hits);
+            render_pane_collapse_button(f, status, PaneSide::Status, false, &mut hits);
+        })
+        .unwrap();
+    let buf = terminal.backend().buffer();
+    let at = |x: u16| buf[(x, 0)].symbol().to_string();
+    let r = refs.right() - 1;
+    assert_eq!(
+        [at(r - 2), at(r - 1), at(r)],
+        ["\u{2500}", "\u{2039}", "\u{256E}"],
+        "Refs: the line, the chevron, the corner"
+    );
+    let s = status.x;
+    assert_eq!(
+        [at(s), at(s + 1), at(s + 2)],
+        ["\u{256D}", "\u{203A}", "\u{2500}"],
+        "right pane: the corner, the chevron, the line (the mirror)"
+    );
+    let title: String = (s + 3..s + 18).map(at).collect();
+    assert_eq!(title, " Commit details", "the title follows the segment");
+    for (side, x) in [(PaneSide::Refs, r - 1), (PaneSide::Status, s + 1)] {
+        assert!(
+            hits.iter()
+                .any(|(rect, t)| *t == HitTarget::CollapsePane(side) && rect.x == x),
+            "{side:?}: the click lands on the painted chevron"
+        );
+    }
+}

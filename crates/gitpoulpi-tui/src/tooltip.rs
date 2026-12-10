@@ -133,6 +133,7 @@ pub(crate) fn hint_for(target: &crate::chrome::HitTarget) -> Option<&'static str
         }
         H::NewTabButton => Some(msg::tooltip::NEW_TAB.get()),
         H::TabOverflow => Some(msg::tooltip::TAB_OVERFLOW.get()),
+        H::PaletteButton => Some(msg::tooltip::COMMAND_PALETTE.get()),
         H::TabScrollLeft => Some(msg::tooltip::TAB_SCROLL_LEFT.get()),
         H::TabScrollRight => Some(msg::tooltip::TAB_SCROLL_RIGHT.get()),
         H::RadarTab => Some(msg::tooltip::RADAR_TAB.get()),
@@ -192,6 +193,7 @@ pub(crate) fn hint_text(target: &crate::chrome::HitTarget) -> Option<String> {
         H::Merge(crate::merge_view::MergeHit::TakeAllA) => Some(K::MergeTakeAllA),
         H::Merge(crate::merge_view::MergeHit::TakeAllB) => Some(K::MergeTakeAllB),
         H::GlobalSearchButton => Some(K::GlobalWorkspaceSearch),
+        H::PaletteButton => Some(K::GlobalPalette),
         H::Gear => Some(K::GlobalSettings),
         H::CloseApp => Some(K::GlobalQuit),
         H::CommitColumn(crate::commit_column::ColumnHit::Reopen)

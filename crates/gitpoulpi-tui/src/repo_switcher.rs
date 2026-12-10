@@ -63,6 +63,32 @@ pub const NEW_TAB_BUTTON: &str = " + ";
 pub const OVERFLOW_BUTTON: &str = " \u{2026} ";
 const OVERFLOW_BUTTON_W: u16 = 3;
 
+/// The command palette button, left of the `...`: U+2318 (PLACE OF
+/// INTEREST SIGN, the "command" key sign), text presentation only and
+/// present in far more monospace fonts than the magnifier the title bar's
+/// Search already uses.
+pub const PALETTE_BUTTON: &str = " \u{2318} ";
+pub(crate) const PALETTE_BUTTON_W: u16 = 3;
+
+/// Which of the bar's end buttons fit in `width` cells: the `...` (the tab
+/// picker) and the palette button, in that order of precedence. They are
+/// laid out before anything else on the bar, so no tab, chip or folder can
+/// crowd them out ("nothing disappears when narrow"): only a bar narrower
+/// than the button itself loses it.
+pub(crate) fn end_button_widths(width: u16) -> (u16, u16) {
+    let more = if width >= OVERFLOW_BUTTON_W {
+        OVERFLOW_BUTTON_W
+    } else {
+        0
+    };
+    let palette = if width >= more + PALETTE_BUTTON_W {
+        PALETTE_BUTTON_W
+    } else {
+        0
+    };
+    (more, palette)
+}
+
 /// The transient New tab and its `+` button, as one draw of the bar sees
 /// them.
 #[derive(Debug, Clone, Default)]
@@ -73,6 +99,8 @@ pub struct NewTabSlot {
     pub plus_hovered: bool,
     /// The overflow `...` button is under the mouse.
     pub more_hovered: bool,
+    /// The command palette button is under the mouse.
+    pub palette_hovered: bool,
     /// The workspace chip after the `⌂`; `None` = no chip (no workspace
     /// exists).
     pub chip: Option<ChipSlot>,
@@ -155,8 +183,11 @@ pub struct TabBar {
     /// The `+` after the last tab; `None` when it did not fit.
     pub plus: Option<Rect>,
     /// The `...` button at the bar's far right (opens the tab picker);
-    /// `None` when the bar was too narrow to draw it.
+    /// `None` only when the bar is narrower than the button.
     pub more: Option<Rect>,
+    /// The command palette button, just left of the `...`; `None` only when
+    /// the bar has no room for both.
+    pub palette: Option<Rect>,
     /// The workspace chip; `None` when there is none or it did not fit.
     pub chip: Option<Rect>,
     /// The Radar tab; `None` when there is none or it did not fit.
@@ -228,6 +259,9 @@ pub fn tab_bar_with(
     let mut spans = Vec::new();
     let mut hits = Vec::new();
     let mut x = area.x;
+    // The end buttons are reserved first; everything else uses what is left.
+    let (more_w, palette_w) = end_button_widths(area.width);
+    let bar_end = area.x + area.width - more_w - palette_w;
 
     // The folder button leads the strip. It is drawn first
     // so the tabs start after it, and its rect comes out of this same walk:
@@ -239,7 +273,7 @@ pub fn tab_bar_with(
         crate::ui_kit::display_width(FOLDER_BUTTON) as u16,
         1,
     );
-    let folder = if folder.width < area.width {
+    let folder = if folder.width < bar_end - area.x {
         let style = if management {
             Style::default()
                 .fg(crate::th().ui.on_accent)
@@ -272,7 +306,7 @@ pub fn tab_bar_with(
     // The workspace chip, right after the `⌂`: dot and name, or just the dot
     // when the bar is short; neither drawn nor registered when even the dot
     // would crowd the tabs out.
-    let end = area.x + area.width;
+    let end = bar_end;
     let chip = new_tab.chip.as_ref().and_then(|c| {
         let name = crate::fit(&c.label, CHIP_LABEL_MAX);
         let full = format!(" {} {name} ", crate::workspace_ui::DOT);
@@ -399,14 +433,6 @@ pub fn tab_bar_with(
     let new_label = format!(" {} ", gitpoulpi_i18n::msg::tab_bar::NEW_TAB.get());
     let new_w = (crate::ui_kit::display_width(&new_label) + 2) as u16;
     let wanted = plus_w + 1 + if new_tab.open { new_w } else { 0 };
-    // The `...` button (the tab picker) always ends the bar, at its far
-    // right, when the bar has room for it.
-    let more_w = if x + OVERFLOW_BUTTON_W + 8 <= area.x + area.width {
-        OVERFLOW_BUTTON_W
-    } else {
-        0
-    };
-    let bar_end = area.x + area.width - more_w;
     let reserve = if x + wanted + 8 <= bar_end { wanted } else { 0 };
     let limit = bar_end - reserve;
 
@@ -595,25 +621,25 @@ pub fn tab_bar_with(
         None
     };
 
-    // The `...` (it opens the tab picker): a real button, padded like the
-    // `+`, at the bar's far right whether the tabs overflow or not.
+    // The palette button then the `...` (it opens the tab picker): real
+    // buttons, padded like the `+`, at the bar's far right whether the tabs
+    // overflow or not, at every width that can hold them.
+    if x < bar_end && more_w + palette_w > 0 {
+        spans.push(Span::raw(" ".repeat(usize::from(bar_end - x))));
+    }
+    let palette = (palette_w > 0).then(|| {
+        spans.push(Span::styled(
+            PALETTE_BUTTON,
+            end_button_style(new_tab.palette_hovered),
+        ));
+        Rect::new(bar_end, area.y, PALETTE_BUTTON_W, 1)
+    });
     let more = (more_w > 0).then(|| {
-        if x < bar_end {
-            spans.push(Span::raw(" ".repeat(usize::from(bar_end - x))));
-        }
-        let style = Style::default()
-            .fg(if new_tab.more_hovered {
-                th().ui.text
-            } else {
-                th().ui.accent
-            })
-            .bg(if new_tab.more_hovered {
-                th().ui.selection
-            } else {
-                th().ui.hover
-            });
-        spans.push(Span::styled(OVERFLOW_BUTTON, style));
-        Rect::new(bar_end, area.y, OVERFLOW_BUTTON_W, 1)
+        spans.push(Span::styled(
+            OVERFLOW_BUTTON,
+            end_button_style(new_tab.more_hovered),
+        ));
+        Rect::new(bar_end + palette_w, area.y, OVERFLOW_BUTTON_W, 1)
     });
 
     TabBar {
@@ -623,6 +649,7 @@ pub fn tab_bar_with(
         folder,
         plus,
         more,
+        palette,
         chip,
         radar,
         radar_close,
@@ -634,6 +661,22 @@ pub fn tab_bar_with(
         scroll_right,
         offset,
     }
+}
+
+/// The look of the bar's end buttons (the palette and the `...`), like the
+/// `+`: accent on the button fill, the selection fill hovered.
+pub(crate) fn end_button_style(hovered: bool) -> Style {
+    Style::default()
+        .fg(if hovered {
+            th().ui.text
+        } else {
+            th().ui.accent
+        })
+        .bg(if hovered {
+            th().ui.selection
+        } else {
+            th().ui.hover
+        })
 }
 
 /// The look of a tab: selected, hovered or resting. Shared by the horizontal
@@ -1215,6 +1258,55 @@ mod tests {
         assert!(overflowing.scroll_right.is_some() && overflowing.plus.is_some());
     }
 
+    /// Nothing crowds the `...` and the palette button out: with the chip,
+    /// the Radar and the Workspaces tab on the bar, at every width down to
+    /// the buttons' own, the `...` ends the bar and the `⌘` sits right
+    /// before it, both drawn where they are registered. They used to vanish
+    /// once the leading tabs left fewer than eight cells.
+    #[test]
+    fn the_ellipsis_and_the_palette_button_never_leave_a_narrow_bar() {
+        let slot = || NewTabSlot {
+            chip: Some(ChipSlot {
+                dot: ratatui::style::Color::Red,
+                label: "Workspace".into(),
+                none: false,
+                hovered: false,
+                open: false,
+            }),
+            radar: Some(RadarSlot::default()),
+            workspaces: Some(RadarSlot::default()),
+            ..NewTabSlot::default()
+        };
+        for width in 3..=60 {
+            let area = Rect::new(2, 0, width, 1);
+            let bar = tab_bar_with(&many(4), Some(0), area, false, false, None, None, slot());
+            let more = bar.more.unwrap_or_else(|| panic!("width {width}: no ..."));
+            assert_eq!(more.right(), area.right(), "width {width}");
+            let buf = drawn(&bar, area);
+            assert_eq!(buf[(more.x + 1, 0)].symbol(), "\u{2026}", "width {width}");
+            if width < 6 {
+                assert!(bar.palette.is_none(), "width {width}");
+                continue;
+            }
+            let palette = bar
+                .palette
+                .unwrap_or_else(|| panic!("width {width}: no palette button"));
+            assert_eq!(palette.right(), more.x, "width {width}");
+            assert_eq!(
+                buf[(palette.x + 1, 0)].symbol(),
+                "\u{2318}",
+                "width {width}"
+            );
+            for r in [bar.folder, bar.chip, bar.radar, bar.workspaces, bar.plus]
+                .into_iter()
+                .flatten()
+                .chain(bar.hits.iter().map(|h| h.tab))
+            {
+                assert!(r.right() <= palette.x, "width {width}: {r:?} {palette:?}");
+            }
+        }
+    }
+
     fn many(n: usize) -> Vec<RepoTab> {
         (0..n)
             .map(|i| RepoTab {
@@ -1332,6 +1424,7 @@ mod tests {
             open: true,
             plus_hovered: false,
             more_hovered: false,
+            palette_hovered: false,
             chip: None,
             radar: None,
             workspaces: None,

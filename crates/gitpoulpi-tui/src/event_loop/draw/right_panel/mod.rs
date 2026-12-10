@@ -99,13 +99,14 @@ pub(in crate::event_loop) fn draw_right_panel(frame: &mut Frame, ctx: &mut Right
         // *empty* state, and while the daemon round trip hasn't
         // landed yet, empty is not what this is. Or, once the
         // link has stopped, the failure and how to retry.
-        let title = format!(
-            " {} ",
+        // The collapse chevron is painted over this pane too.
+        let title = crate::chrome::right_pane_title(
             if ctx.link_failure.is_some() {
                 gitpoulpi_i18n::msg::commit_detail::LINK_LOST.get()
             } else {
                 gitpoulpi_i18n::msg::commit_detail::LOADING_TITLE.get()
-            }
+            },
+            Style::default(),
         );
         let block = Block::default().title(title).borders(Borders::ALL);
         let inner = block.inner(ctx.status_area);

@@ -52,6 +52,9 @@ fn hover_style_for(target: &HitTarget) -> HoverKind {
         HitTarget::OpenRepositoryButton => Required("repo_switcher::tab_bar_with folder_hovered"),
         HitTarget::NewTabButton => Required("repo_switcher::tab_bar_with new_tab.plus_hovered"),
         HitTarget::TabOverflow => Required("repo_switcher::tab_bar_with new_tab.more_hovered"),
+        HitTarget::PaletteButton => {
+            Required("repo_switcher::tab_bar_with new_tab.palette_hovered")
+        }
         HitTarget::TabScrollLeft => {
             Required("repo_switcher::tab_bar_with new_tab.scroll.left_hovered")
         }
@@ -378,6 +381,7 @@ fn every_toolbar_button_and_dropdown_has_a_tooltip() {
         HitTarget::OpenRepositoryButton,
         HitTarget::NewTabButton,
         HitTarget::TabOverflow,
+        HitTarget::PaletteButton,
         HitTarget::TabScrollLeft,
         HitTarget::TabScrollRight,
         HitTarget::RadarTab,
@@ -443,6 +447,7 @@ fn sample_hit_targets() -> Vec<HitTarget> {
         HitTarget::OpenRepositoryButton,
         HitTarget::NewTabButton,
         HitTarget::TabOverflow,
+        HitTarget::PaletteButton,
         HitTarget::TabScrollLeft,
         HitTarget::TabScrollRight,
         HitTarget::RadarTab,

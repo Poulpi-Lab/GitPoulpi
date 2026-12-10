@@ -20,7 +20,7 @@ use ratatui::text::{Line, Span};
 
 use crate::repo_switcher::{
     close_style, tab_style, NewTabSlot, RepoTab, TabBar, TabHit, FOLDER_BUTTON, NEW_TAB_BUTTON,
-    OVERFLOW_BUTTON,
+    OVERFLOW_BUTTON, PALETTE_BUTTON,
 };
 use crate::th;
 use crate::ui_kit::{display_width, fit};
@@ -151,7 +151,6 @@ pub(crate) fn tab_column(area: Rect, a: ColumnArgs<'_>) -> Column {
         tail.insert(0, Fixed::NewTab);
     }
     let want = n.clamp(1, 3);
-    let overflow_if = |room: usize| n > room;
     let mut drops = [
         Fixed::Chip,
         Fixed::Notes,
@@ -164,22 +163,18 @@ pub(crate) fn tab_column(area: Rect, a: ColumnArgs<'_>) -> Column {
     let (has_more, visible) = loop {
         // Rows for the tabs when the overflow row is (not) there.
         let fixed = head.len() + tail.len();
-        let room = h.saturating_sub(fixed);
-        let with_more = overflow_if(room);
-        let room = if with_more {
-            room.saturating_sub(1)
-        } else {
-            room
-        };
+        // The `...` row (with the palette button) is always there: it is
+        // never what gives way when the column is short.
+        let room = h.saturating_sub(fixed + 1);
         if room >= want {
-            break (with_more, room);
+            break (true, room);
         }
         match drops.next() {
             Some(d) => {
                 head.retain(|f| *f != d);
                 tail.retain(|f| *f != d);
             }
-            None => break (with_more, room),
+            None => break (true, room),
         }
     };
     let visible = visible.min(n);
@@ -201,6 +196,7 @@ pub(crate) fn tab_column(area: Rect, a: ColumnArgs<'_>) -> Column {
         folder: None,
         plus: None,
         more: None,
+        palette: None,
         chip: None,
         radar: None,
         radar_close: None,
@@ -363,26 +359,34 @@ pub(crate) fn tab_column(area: Rect, a: ColumnArgs<'_>) -> Column {
         y += 1;
     }
 
+    // The `...` row, always shown (the hidden counts only when tabs are
+    // hidden), with the palette button at its right end when the row holds
+    // both.
     if has_more && y < area.bottom() {
-        let hovered = a.new_tab.more_hovered;
-        let style = Style::default()
-            .fg(if hovered {
-                th().ui.text
-            } else {
-                th().ui.accent
-            })
-            .bg(if hovered {
-                th().ui.selection
-            } else {
-                th().ui.hover
-            });
-        let text = format!(
-            "{OVERFLOW_BUTTON}\u{25B2}{} \u{25BC}{}",
-            offset,
-            n.saturating_sub(offset + visible)
-        );
-        rows.push((row(y), Line::from(padded(&text, area.width, style))));
-        bar.more = Some(row(y));
+        let (more_w, palette_w) = crate::repo_switcher::end_button_widths(area.width);
+        let style = crate::repo_switcher::end_button_style(a.new_tab.more_hovered);
+        let text = if n > visible {
+            format!(
+                "{OVERFLOW_BUTTON}\u{25B2}{} \u{25BC}{}",
+                offset,
+                n.saturating_sub(offset + visible)
+            )
+        } else {
+            OVERFLOW_BUTTON.to_string()
+        };
+        let more_cells = area.width - palette_w;
+        let mut spans = vec![padded(&text, more_cells, style)];
+        if palette_w > 0 {
+            spans.push(Span::styled(
+                PALETTE_BUTTON,
+                crate::repo_switcher::end_button_style(a.new_tab.palette_hovered),
+            ));
+            bar.palette = Some(Rect::new(area.x + more_cells, y, palette_w, 1));
+        }
+        rows.push((row(y), Line::from(spans)));
+        if more_w > 0 {
+            bar.more = Some(Rect::new(area.x, y, more_cells, 1));
+        }
         y += 1;
     }
 
@@ -501,8 +505,35 @@ mod tests {
         assert_eq!(folder.y, AREA.y);
         let ys: Vec<u16> = col.bar.hits.iter().map(|h| h.tab.y).collect();
         assert_eq!(ys, vec![AREA.y + 1, AREA.y + 2, AREA.y + 3]);
-        assert_eq!(plus.y, AREA.y + 4);
-        assert!(col.bar.more.is_none());
+        // Every tab fits and the `...` row is still there, before the `+`.
+        let more = col.bar.more.expect("the ... row is always drawn");
+        assert_eq!(more.y, AREA.y + 4);
+        assert_eq!(plus.y, AREA.y + 5);
+    }
+
+    /// The `...` row is drawn even when every tab fits, with the palette
+    /// button at its right end; neither leaves when the column gets short.
+    #[test]
+    fn the_ellipsis_row_and_the_palette_button_are_always_there() {
+        let t = tabs(2);
+        for height in [3, 4, 8] {
+            let area = Rect { height, ..AREA };
+            let col = tab_column(area, args(&t, 0));
+            let more = col.bar.more.expect("the ... row");
+            let palette = col.bar.palette.expect("the palette button");
+            assert_eq!(palette.y, more.y);
+            assert_eq!(palette.right(), area.right());
+            assert_eq!(more.right(), palette.x, "side by side, no overlap");
+            let row = text(&col.bar.rows.iter().find(|(r, _)| r.y == more.y).unwrap().1);
+            assert!(row.starts_with(" \u{2026} "), "{row:?}");
+            assert!(row.ends_with(" \u{2318} "), "{row:?}");
+            if col.bar.hits.len() == t.len() {
+                assert!(
+                    !row.contains('\u{25BC}'),
+                    "nothing hidden: no counts {row:?}"
+                );
+            }
+        }
     }
 
     #[test]
@@ -533,7 +564,7 @@ mod tests {
         let t = tabs(30);
         let col = tab_column(AREA, args(&t, 0));
         let more = col.bar.more.expect("overflow row");
-        let drawn = text(&col.bar.rows.iter().find(|(r, _)| *r == more).unwrap().1);
+        let drawn = text(&col.bar.rows.iter().find(|(r, _)| r.y == more.y).unwrap().1);
         assert!(drawn.contains('\u{2026}'), "{drawn:?}");
         let visible = col.bar.hits.len();
         assert!((3..30).contains(&visible));

@@ -458,6 +458,12 @@ pub(super) fn handle(
     } else if let Some(HitTarget::TabOverflow) = &hit {
         // The same call `t` and `Repository: Select Tab...` make.
         commands::run_command(cx, PaletteCommand::SelectTab);
+    } else if let Some(HitTarget::PaletteButton) = &hit {
+        // What `Ctrl+P` (`GlobalPalette`) does.
+        *cx.input_mode = InputMode::CommandPalette {
+            draft: String::new(),
+            selected: 0,
+        };
     } else if let Some(HitTarget::TabScrollLeft) = &hit {
         // One tab per press; a held press repeats (`scrollbar_repeat`).
         crate::tab_scroll::scroll_by(-1);

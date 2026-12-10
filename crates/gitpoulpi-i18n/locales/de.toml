@@ -4501,6 +4501,7 @@ quit_cd = "Beenden und Ihre Shell im Ordner dieses Tabs lassen (braucht den Shel
 repo_management = "Repository-Verwaltung: ein Repository öffnen, klonen oder erstellen"
 insert_issue_ref = "Issue-Referenz einfügen"
 tab_overflow = "Alle Tabs"
+command_palette = "Befehlspalette"
 tab_scroll_left = "Tabs nach links scrollen"
 tab_scroll_right = "Tabs nach rechts scrollen"
 

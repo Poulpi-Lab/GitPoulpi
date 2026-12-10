@@ -132,3 +132,76 @@ fn the_diff_scrollbar_is_on_screen_without_scrolling(cx: &mut TestAppContext) {
         "no scrollbar thumb on screen at the right of {body:?}"
     );
 }
+
+/// Side by side, the diff's scrollbar is on screen as it is in one column: a thumb at the right of the body
+/// without scrolling first, a drag on it moves the rows, and a wheel over the rows moves the thumb. The
+/// changed line is longer than half the pane, so the rows scroll sideways too: the bar was drawn at the right
+/// edge of that wider content, off screen, so only Side by side (where half a pane is the column) lost it.
+#[gpui_kit::test]
+fn the_split_diff_scrollbar_is_on_screen_drags_and_follows(cx: &mut TestAppContext) {
+    let repo = repo();
+    let long = format!("line twenty {}\n", "and a long tail of words ".repeat(12));
+    let text: String = (1..=40)
+        .map(|i| match i {
+            20 => long.clone(),
+            _ => format!("line {i}\n"),
+        })
+        .collect();
+    std::fs::write(repo.root().join("notes.txt"), text).unwrap();
+    let (window, _ws, pane) = open_diff(cx, &repo, "notes.txt");
+    frames(cx, window, 3);
+    if pane.read_with(cx, |p, _| p.hunks_only()) {
+        toggle(cx, window, &pane);
+    }
+    let p = centre(cx, window, "view-bar-mode-split");
+    click_at(cx, window, p, NONE);
+    wait_until(cx, "the split layout", |cx| {
+        pane.read_with(cx, |p, _| p.is_split() && p.row_count() > 30)
+    });
+    frames(cx, window, 3);
+    let skin = gesture_common::window_skin(cx);
+    let marks = [
+        skin.minimap.add,
+        skin.minimap.del,
+        skin.minimap.modified,
+        skin.minimap.cursor,
+    ];
+    let body = gesture_common::bounds(cx, window, "diff-body");
+    let thumb = |cx: &mut TestAppContext| {
+        let fills = gesture_common::fills(cx, window);
+        gesture_common::scroll_thumb(&fills, body, &marks)
+    };
+    let at_rest =
+        thumb(cx).unwrap_or_else(|| panic!("no scrollbar thumb at the right of {body:?}"));
+    // A drag of the thumb down moves the rows.
+    let top = pane.read_with(cx, |p, _| p.top_row());
+    let to = gpui_kit::Point::new(at_rest.center().x, body.bottom() - gpui_kit::px(4.0));
+    gesture_common::drag(cx, window, at_rest.center(), to);
+    frames(cx, window, 3);
+    let after = pane.read_with(cx, |p, _| p.top_row());
+    assert!(after > top, "the drag scrolled the rows ({top} -> {after})");
+    let dragged = thumb(cx).expect("the thumb after the drag");
+    assert!(
+        dragged.center().y > at_rest.center().y + gpui_kit::px(10.0),
+        "the thumb went down with the drag: {at_rest:?} -> {dragged:?}"
+    );
+    // A wheel up over the rows brings the rows and the thumb back up.
+    {
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_event(gpui_kit::ScrollEvent {
+            position: body.center(),
+            delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::Point::new(
+                gpui_kit::px(0.0),
+                gpui_kit::px(2000.0),
+            )),
+            ..Default::default()
+        });
+        v.run_until_parked();
+    }
+    frames(cx, window, 3);
+    let back = thumb(cx).expect("the thumb after the wheel");
+    assert!(
+        back.center().y < dragged.center().y - gpui_kit::px(10.0),
+        "the thumb follows the wheel: {dragged:?} -> {back:?}"
+    );
+}

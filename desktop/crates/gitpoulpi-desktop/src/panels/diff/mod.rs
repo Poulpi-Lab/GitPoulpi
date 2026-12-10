@@ -1065,9 +1065,17 @@ impl Render for DiffPane {
                 .child(scroller)
                 // Always on screen, as the terminal UI's (the toolkit's default shows them only while
                 // scrolling, which read as no scrollbar at all).
+                // Over this body, not over the list's own bounds: the list sits in the sideways scroll's
+                // content, as wide as the longest line, so a bar placed on the list's right edge was off
+                // screen as soon as a line overflowed its column (Side by side, where a column is half the
+                // pane, nearly always). The bar takes its layer's box, pinned over the body's corner (an
+                // absolute box left where the flow put it would start below the rows).
                 .child(
-                    Scrollbar::vertical(&scroll::StableScroll::new(&self.list, line_h()))
-                        .mode(ScrollbarMode::Always),
+                    div().absolute().top_0().left_0().size_full().child(
+                        Scrollbar::vertical(&scroll::StableScroll::new(&self.list, line_h()))
+                            .mode(ScrollbarMode::Always)
+                            .viewport_from_layout(),
+                    ),
                 )
                 .when(!self.wrap, |d| {
                     d.child(Scrollbar::horizontal(&self.hscroll).mode(ScrollbarMode::Always))

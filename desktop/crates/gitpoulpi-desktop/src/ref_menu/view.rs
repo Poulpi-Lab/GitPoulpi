@@ -549,7 +549,7 @@ fn row(
         .items_center()
         .text_color(color)
         // A grayed row is never lit: a band would say "clickable" (the terminal UI's rule).
-        .when(live, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
+        .when(live, |d| d.hover(move |d| d.bg(hover)))
         .when(selected, |d| d.bg(sel))
         .child(
             div()

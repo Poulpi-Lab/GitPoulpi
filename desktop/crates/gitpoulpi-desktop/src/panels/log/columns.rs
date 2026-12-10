@@ -465,7 +465,7 @@ impl LogPanel {
             .px_2()
             .relative()
             // A header is carried to another place (the open hand; the closed one while carried).
-            .grab_hover()
+            .point_hover()
             .font_weight(FontWeight::BOLD)
             .text_color(if picked { accent } else { skin.header_fg })
             // No hover fill: the header has no click action (the terminal UI's `LogColumnHeader`, no fill).

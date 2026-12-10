@@ -376,9 +376,7 @@ impl Render for CommitMenu {
                     })
                     // A grayed row is never lit: a band would say "clickable" (the terminal UI's rule).
                     .when(cursor == ix && !disabled, |d| d.bg(skin.selection))
-                    .when(!disabled, |d| {
-                        d.cursor_pointer().hover(|d| d.bg(skin.hover))
-                    })
+                    .when(!disabled, |d| d.hover(|d| d.bg(skin.hover)))
                     .child(div().flex_1().truncate().child(row_text(item)))
                     .child(
                         div()

@@ -588,7 +588,7 @@ impl ComposeView {
                     }
                 }),
             )
-            .grab_drag(
+            .row_drag(
                 DragFile {
                     from: (i, j),
                     label: label.clone(),
@@ -694,7 +694,7 @@ impl ComposeView {
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.select_file(i, j, window, cx);
                     }))
-                    .grab_drag(
+                    .row_drag(
                         DragFile {
                             from: (i, j),
                             label: label.clone(),

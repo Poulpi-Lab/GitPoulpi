@@ -1,5 +1,6 @@
-//! The pointer over things that can be carried (`util::grab`): the open hand while a dialog's title bar or
-//! a Log ref pill is only hovered, the closed hand while it is really dragged (press, move in steps), and
+//! The pointer over things that can be carried (`util::grab`), the terminal UI's mapping: the open hand
+//! while a dialog's title bar is only hovered, the pointing hand over a Log ref pill (clickable), the arrow
+//! over a changed file's row (a row), the closed hand while it is really dragged (press, move in steps), and
 //! no closed hand once the button is up. A resize grip keeps its arrow during its drag. Real mouse events on
 //! the headless window.
 
@@ -63,14 +64,16 @@ fn dragging(cx: &mut TestAppContext) -> bool {
 }
 
 #[gpui_kit::test]
-fn a_ref_pill_shows_the_open_hand_on_hover_and_the_closed_hand_only_while_carried(
+fn a_ref_pill_shows_the_pointing_hand_on_hover_and_the_closed_hand_only_while_carried(
     cx: &mut TestAppContext,
 ) {
     let mut win = open_drawn(cx, two_pills(), 3);
     let pill = bounds(&mut win, "log-pill-1").center();
     assert_eq!(shown(cx, &win), None, "nothing carried, nothing hovered");
     hover(cx, &mut win, pill);
-    assert_eq!(shown(cx, &win), Some(grab::HOVER), "hovered: the open hand");
+    // A pill is clickable (the terminal UI's `LogRefPill`): the pointing hand, not the open one.
+    assert_eq!(shown(cx, &win), None, "hovered: no open hand");
+    assert!(pointing(cx, &win), "hovered: the pointing hand");
     // Carried down the Log, over other rows: the closed hand all the way.
     let away = point(pill.x + px(260.0), pill.y + px(70.0));
     press_and_carry(cx, &mut win, pill, away);
@@ -83,10 +86,10 @@ fn a_ref_pill_shows_the_open_hand_on_hover_and_the_closed_hand_only_while_carrie
     release(cx, &mut win, away);
     assert!(!dragging(cx));
     assert_ne!(shown(cx, &win), Some(grab::HELD), "let go: no closed hand");
-    // Whatever the drop opened goes; back on the pill, the open hand again.
+    // Whatever the drop opened goes; back on the pill, the pointing hand again.
     commit_ops_common::press(cx, win.window, "escape");
     hover(cx, &mut win, pill);
-    assert_eq!(shown(cx, &win), Some(grab::HOVER));
+    assert!(pointing(cx, &win));
 }
 
 #[gpui_kit::test]
@@ -149,4 +152,68 @@ fn the_carried_shapes_are_the_hands_or_their_windows_stand_ins() {
         (grab::HOVER, grab::HELD),
         (CursorStyle::Crosshair, CursorStyle::OperationNotAllowed)
     );
+}
+
+/// Whether the window shows the pointing hand of a button now.
+fn pointing(cx: &mut TestAppContext, win: &Win) -> bool {
+    cx.update_window(win.window, |_, w, cx| grab::pointing(w, cx))
+        .unwrap()
+}
+
+/// `two_pills` with a changed file, so the working changes list it.
+fn pills_and_a_change() -> FixtureRepo {
+    let repo = two_pills();
+    std::fs::write(repo.root().join("a.txt"), "a\nmore\n").unwrap();
+    repo
+}
+
+/// A row of the changed files is a row, as in the terminal UI: the plain arrow at rest (neither hand), the
+/// closed hand only while it is carried. A ref pill is clickable: the pointing hand, then the closed hand.
+#[gpui_kit::test]
+fn a_changed_file_row_shows_the_arrow_and_a_pill_the_pointing_hand_both_closed_while_carried(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx, pills_and_a_change(), 3);
+    let ws = win.ws.clone();
+    commit_ops_common::wait_until(cx, "the working changes", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right
+                .read(cx)
+                .section_len(gitpoulpi_app::palette::vocab::status_pane::StatusSection::Unstaged)
+                == 1
+                && ws.right.read(cx).shows_working_changes()
+        })
+    });
+    redraw(cx, &mut win);
+    let row = bounds(&mut win, "wip-row-ufiles-0");
+    // Over the file name, away from the row's Stage button.
+    let at = point(row.left() + px(60.0), row.center().y);
+    hover(cx, &mut win, at);
+    assert!(
+        !pointing(cx, &win),
+        "a file row is not a button: no pointing hand"
+    );
+    assert_eq!(shown(cx, &win), None, "a file row: no open hand either");
+    let away = point(at.x, at.y + px(120.0));
+    press_and_carry(cx, &mut win, at, away);
+    assert!(dragging(cx), "the row is really carried");
+    assert_eq!(
+        shown(cx, &win),
+        Some(grab::HELD),
+        "carried: the closed hand"
+    );
+    release(cx, &mut win, away);
+    commit_ops_common::press(cx, win.window, "escape");
+
+    let pill = bounds(&mut win, "log-pill-1").center();
+    hover(cx, &mut win, pill);
+    assert!(pointing(cx, &win), "a ref pill: the pointing hand");
+    let away = point(pill.x + px(260.0), pill.y + px(70.0));
+    press_and_carry(cx, &mut win, pill, away);
+    assert_eq!(
+        shown(cx, &win),
+        Some(grab::HELD),
+        "a carried pill: the closed hand"
+    );
+    release(cx, &mut win, away);
 }

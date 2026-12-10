@@ -734,7 +734,7 @@ impl RebaseView {
                     }
                 }),
             )
-            .grab_drag(
+            .row_drag(
                 DragRow {
                     from: ix,
                     label: ghost.clone(),
@@ -751,7 +751,7 @@ impl RebaseView {
                     .debug_selector(move || format!("rebase-handle-{ix}"))
                     .flex_none()
                     .text_color(muted)
-                    .cursor_pointer()
+                    .grab_hover()
                     .child("\u{2261}"),
             )
             .child(

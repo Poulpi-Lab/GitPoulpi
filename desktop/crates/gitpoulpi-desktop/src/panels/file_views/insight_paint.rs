@@ -275,7 +275,6 @@ impl Rows {
             .overflow_hidden()
             .whitespace_nowrap()
             .text_color(skin.muted)
-            .cursor_pointer()
             .when(tinted && ix != self.cursor, |d| d.bg(skin.hover))
             .when(closes, |d| d.border_b_1().border_color(skin.border))
             .on_mouse_down(MouseButton::Left, move |ev, window, cx| {

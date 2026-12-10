@@ -446,7 +446,6 @@ impl RightPanel {
                         .pl(px(crate::zoom::scale(8.0 + r.depth as f32 * 14.0)))
                         .gap(zpx(6.0))
                         .items_center()
-                        .cursor_pointer()
                         .when(
                             cursor == Some(i) || picked.contains(&(r.path.clone(), r.folder)),
                             |d| d.bg(selection),

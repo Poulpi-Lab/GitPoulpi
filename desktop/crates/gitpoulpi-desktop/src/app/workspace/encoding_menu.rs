@@ -213,7 +213,6 @@ impl Render for EncodingMenu {
                 .flex_none()
                 .px_2()
                 .items_center()
-                .cursor_pointer()
                 .text_color(skin.text)
                 .when(n == cursor, |d| {
                     d.bg(sel).font_weight(gpui_kit::FontWeight::BOLD)

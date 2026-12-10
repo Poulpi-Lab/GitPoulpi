@@ -13,8 +13,14 @@
 //!   cursor of their own keep theirs) and the closed hand as the drag's cursor from the moment it starts.
 //! - A drag tracked by hand (mouse down / move / up) puts [`Grab::grab_hover`] on the element and
 //!   [`carrying`] in its tree while the thing is carried.
-//! - A thing a click also acts on (a tab) uses [`Grab::point_drag`]: the pointing hand at rest, the closed
-//!   hand only while the drag is under way.
+//! - A thing a click also acts on (a tab, a Log ref pill, a folder of the changes) uses [`Grab::point_drag`]:
+//!   the pointing hand at rest, the closed hand only while the drag is under way.
+//! - A row of a list (a changed file, a Refs row, a rebase line, a card) uses [`Grab::row_drag`]: the plain
+//!   arrow at rest, as every row of the terminal UI (`chrome::hit::desired_cursor_shape`), the closed hand
+//!   while it is carried.
+//!
+//! The rest follows the same mapping: a button or a control is the pointing hand ([`Grab::point_hover`]
+//! or `cursor_pointer`), a row or a menu row is the arrow with its hover fill, a text field the I-beam.
 //!
 //! [`shown`] answers which of these shapes the window asks for now (tests).
 //!
@@ -113,6 +119,23 @@ pub trait Grab: ParentElement + Styled + Sized {
                 held(window, cx);
                 constructor(value, at, window, cx)
             })
+    }
+
+    /// `on_drag` for a row of a list (a changed file, a Refs row, a rebase line, a card): the plain arrow at
+    /// rest, as over every row in the terminal UI (a row is lit, it is not a button), and the closed hand
+    /// once the drag is under way.
+    fn row_drag<T: 'static, W: 'static + Render>(
+        self,
+        value: T,
+        constructor: impl Fn(&T, Point<Pixels>, &mut Window, &mut App) -> Entity<W> + 'static,
+    ) -> Self
+    where
+        Self: StatefulInteractiveElement,
+    {
+        self.on_drag(value, move |value, at, window, cx| {
+            held(window, cx);
+            constructor(value, at, window, cx)
+        })
     }
 
     /// `on_drag` for a thing a click also acts on (a tab: a click shows it): the pointing hand at rest, as

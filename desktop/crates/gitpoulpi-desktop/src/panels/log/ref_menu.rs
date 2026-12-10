@@ -62,11 +62,11 @@ pub(super) fn interactive(
         .min_w_0()
         .id(("log-pill", ix))
         .debug_selector(move || format!("log-pill-{ix}"))
-        .cursor_pointer()
+        .point_hover()
         // A ref pill is picked up like a Refs sidebar row and dropped on another pill or a sidebar row:
         // the drop opens the menu of what to do with the pair.
         .when(draggable, |d| {
-            d.grab_drag(DraggedRef(dragged, combined), move |v, at, _, cx| {
+            d.point_drag(DraggedRef(dragged, combined), move |v, at, _, cx| {
                 crate::panels::refs::drop_lit::note(&v.0);
                 cx.new(|_| DragPreview(preview.clone(), at))
             })

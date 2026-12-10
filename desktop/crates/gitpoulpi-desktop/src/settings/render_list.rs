@@ -117,7 +117,6 @@ impl SettingsView {
                     } else {
                         skin.text
                     })
-                    .cursor_pointer()
                     .when(on, |d| d.bg(skin.selection))
                     .hover(|d| d.bg(skin.hover))
                     .on_click(move |_, _, cx| {
@@ -128,7 +127,7 @@ impl SettingsView {
                     })
                     .when(pane.spec.reorder, |d| {
                         let accent = skin.accent;
-                        d.grab_drag(
+                        d.row_drag(
                             DragItem {
                                 from: i,
                                 label: ghost.clone(),

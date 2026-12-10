@@ -346,7 +346,6 @@ impl LogPanel {
                 .whitespace_nowrap()
                 .overflow_hidden()
                 .text_color(text)
-                .cursor_pointer()
                 .when(current, |d| {
                     d.bg(selection).font_weight(gpui_kit::FontWeight::BOLD)
                 })

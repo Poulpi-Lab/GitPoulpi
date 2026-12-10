@@ -79,6 +79,8 @@ pub struct EditorPanel {
     find: Option<FindBar>,
     goto: Option<Entity<InputState>>,
     line_numbers: bool,
+    /// The WS button: spaces, tabs and line ends drawn visible (off when the editor opens).
+    show_ws: bool,
     /// Where the minimap was painted, and whether the button is down on it (`minimap.rs`).
     minimap_at: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     minimap_drag: bool,
@@ -132,6 +134,7 @@ impl EditorPanel {
             find: None,
             goto: None,
             line_numbers: ed.line_numbers,
+            show_ws: false,
             minimap_at: Default::default(),
             minimap_drag: false,
             _subs: Vec::new(),
@@ -436,6 +439,22 @@ impl TextHost for EditorPanel {
     }
     fn line_numbers(&self) -> bool {
         self.line_numbers
+    }
+    fn show_whitespace(&self) -> bool {
+        self.show_ws
+    }
+}
+
+impl EditorPanel {
+    /// Whether the editor draws its whitespace (the WS button, `Ctrl+Shift+Space`).
+    pub fn whitespace_on(&self) -> bool {
+        self.show_ws
+    }
+
+    /// The WS button (or `Ctrl+Shift+Space`): spaces, tabs and line ends shown or hidden.
+    pub fn toggle_whitespace(&mut self, cx: &mut Context<Self>) {
+        self.show_ws = !self.show_ws;
+        cx.notify();
     }
 }
 

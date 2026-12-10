@@ -842,3 +842,72 @@ fn the_editor_scrollbar_draws_its_track_the_whole_height(cx: &mut TestAppContext
     let thumb = crate::gesture_common::scroll_thumb(&fills, area, &[track]);
     assert!(thumb.is_some(), "the thumb over the track");
 }
+
+/// A repository with `ws.txt`: a tab, spaces between words and two lines, open in the editor.
+fn whitespace_editor(
+    cx: &mut TestAppContext,
+) -> (FixtureRepo, gpui_kit::AnyWindowHandle, Entity<EditorPanel>) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("ws.txt", "\tif a  b\nend\n", "add ws")
+        .unwrap()
+        .build();
+    let (window, ws) = open_log(cx, &repo, 2);
+    let editor = open_editor(cx, window, &ws, "ws.txt");
+    frames(cx, window, 2);
+    (repo, window, editor)
+}
+
+fn shown_line(cx: &mut TestAppContext, editor: &Entity<EditorPanel>, line: usize) -> String {
+    editor.read_with(cx, |e, cx| {
+        let skin = cx.global::<gitpoulpi_desktop::theme::Skin>();
+        gitpoulpi_desktop::panels::editor::surface::shown_line(e, line, 80, skin)
+    })
+}
+
+/// The bar's WS shows the whitespace as the diff's does: a space as `·`, a tab as `→` (and blanks to its
+/// stop, so the columns stay), the line's end as `¬`. Off by default; the button and `Ctrl+Shift+Space` flip
+/// it (an Alt+letter is a menu mnemonic). The editor had no such control.
+#[gpui_kit::test]
+fn the_editor_ws_button_and_ctrl_shift_space_show_spaces_tabs_and_line_ends(
+    cx: &mut TestAppContext,
+) {
+    let (_repo, window, editor) = whitespace_editor(cx);
+    assert!(
+        !editor.read_with(cx, |e, _| e.whitespace_on()),
+        "off by default"
+    );
+    assert_eq!(shown_line(cx, &editor, 0), "    if a  b");
+
+    let at = crate::gesture_common::centre(cx, window, "editor-ws");
+    crate::gesture_common::click_at(cx, window, at, NONE);
+    frames(cx, window, 2);
+    assert!(
+        editor.read_with(cx, |e, _| e.whitespace_on()),
+        "the button turns it on"
+    );
+    assert_eq!(
+        shown_line(cx, &editor, 0),
+        "\u{2192}   if\u{00B7}a\u{00B7}\u{00B7}b\u{00AC}"
+    );
+    assert_eq!(shown_line(cx, &editor, 1), "end\u{00AC}");
+
+    // The click handed the keys back to the text: the chord works right after it.
+    let focused = cx
+        .update_window(window, |_, w, cx| {
+            use gitpoulpi_desktop::panels::editor::surface::TextHost as _;
+            editor.read(cx).surface().focus.is_focused(w)
+        })
+        .unwrap();
+    assert!(focused, "the text has the keys after the click");
+    press(cx, window, "ctrl-shift-space");
+    frames(cx, window, 2);
+    assert!(
+        !editor.read_with(cx, |e, _| e.whitespace_on()),
+        "Ctrl+Shift+Space turns it off"
+    );
+    assert_eq!(shown_line(cx, &editor, 0), "    if a  b");
+}

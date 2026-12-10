@@ -251,6 +251,10 @@ pub trait TextHost: EntityInputHandler {
     fn line_numbers(&self) -> bool {
         true
     }
+    /// Draw spaces, tabs and line ends as `·`, `→` and `¬` (the editor's WS button).
+    fn show_whitespace(&self) -> bool {
+        false
+    }
     /// Rows drawn between the lines that are not text, sorted by line.
     fn virtual_rows(&self) -> Vec<VirtualRow> {
         Vec::new()
@@ -284,7 +288,7 @@ fn run_style_at(runs: &[Run], byte: usize) -> Option<SyntaxStyle> {
 /// The pieces of one line's visible columns `left..left + cols`: each char with its syntax colour, and
 /// the background of a search match, the selection or the composition text on top.
 #[allow(clippy::too_many_arguments)]
-fn line_text(
+fn line_pieces(
     doc: &Doc,
     line: usize,
     left: usize,
@@ -297,7 +301,9 @@ fn line_text(
     occ: &[Range<usize>],
     skin: &Skin,
     base_bg: Hsla,
-) -> StyledText {
+    ws: bool,
+) -> Vec<(String, Look)> {
+    use crate::panels::diff::{WS_EOL, WS_SPACE, WS_TAB};
     let text = doc.line(line);
     let start = doc.line_start(line);
     let tab = doc.tab_cols();
@@ -347,19 +353,44 @@ fn line_text(
         if sel.as_ref().is_some_and(|r| r.start <= abs && abs < r.end) {
             look.bg = Some(skin.selection);
         }
-        let shown = if c == '\t' {
-            " ".repeat(cells)
-        } else {
-            c.to_string()
+        // Visible whitespace (the bar's WS): a space as `·`, a tab as `→` and blanks to its stop, in the
+        // muted colour; one glyph per cell, so the caret and the mouse keep their columns.
+        let shown = match (c, ws) {
+            ('\t', true) => {
+                look.fg = skin.muted;
+                format!("{WS_TAB}{}", " ".repeat(cells.saturating_sub(1)))
+            }
+            ('\t', false) => " ".repeat(cells),
+            (' ', true) => {
+                look.fg = skin.muted;
+                WS_SPACE.to_string()
+            }
+            _ => c.to_string(),
         };
         match pieces.last_mut() {
             Some((s, l)) if *l == look => s.push_str(&shown),
             _ => pieces.push((shown, look)),
         }
     }
+    // The line's end, when it is in view.
+    if ws && col >= left && col < left + cols {
+        let look = Look {
+            fg: skin.muted,
+            bold: false,
+            italic: false,
+            underline: false,
+            bg: None,
+        };
+        pieces.push((WS_EOL.to_string(), look));
+    }
+    pieces
+}
+
+/// `pieces` as the line's text, each with its look.
+fn styled(pieces: &[(String, Look)]) -> StyledText {
     let mut out = String::new();
     let mut runs_out: Vec<(Range<usize>, HighlightStyle)> = Vec::new();
-    for (s, l) in &pieces {
+    for (s, l) in pieces {
         let from = out.len();
         out.push_str(s);
         runs_out.push((
@@ -382,6 +413,28 @@ fn line_text(
         out.push(' ');
     }
     StyledText::new(SharedString::from(out)).with_highlights(runs_out)
+}
+
+/// The text line `line` is drawn with, its first `cols` columns (tests: what the whitespace toggle shows).
+pub fn shown_line<H: TextHost>(h: &H, line: usize, cols: usize, skin: &Skin) -> String {
+    line_pieces(
+        h.doc(),
+        line,
+        0,
+        cols,
+        None,
+        None,
+        None,
+        &[],
+        None,
+        &[],
+        skin,
+        skin.input_bg,
+        h.show_whitespace(),
+    )
+    .into_iter()
+    .map(|(s, _)| s)
+    .collect()
 }
 
 /// The surface as an element: the lines in view, the gutter, the caret, with mouse and wheel handlers
@@ -458,6 +511,7 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
     let marked = h.surface().marked.clone();
     let focused = h.surface().focus.is_focused(window);
     let (finds, current) = h.matches();
+    let ws = h.show_whitespace();
     let finds: Vec<Range<usize>> = finds.to_vec();
     let painted = rows_from(&virt, top, line_count, rows + 1);
     *h.surface().painted.borrow_mut() = painted.clone();
@@ -504,7 +558,7 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
         let tint = h.line_tint(line, &skin);
         let runs = h.line_runs(line);
         let occ = h.occurrences(line);
-        let text = line_text(
+        let text = styled(&line_pieces(
             h.doc(),
             line,
             left,
@@ -517,7 +571,8 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
             &occ,
             &skin,
             tint.unwrap_or(skin.input_bg),
-        );
+            ws,
+        ));
         let is_cursor_line = line == cursor_line;
         let mark = (mark_cols > 0).then(|| h.line_mark(line, &skin));
         lines.push(

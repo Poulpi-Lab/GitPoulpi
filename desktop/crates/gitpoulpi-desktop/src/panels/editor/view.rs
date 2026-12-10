@@ -107,6 +107,7 @@ impl Render for EditorPanel {
         let indent = status::indent_label(&self.doc);
         let (count, at) = self.match_count();
         let map_on = Self::minimap_on(cx);
+        let ws_on = self.whitespace_on();
         let follow = gitpoulpi_app::editor_prefs::follow_selection();
         let status_chip = |id: &'static str,
                            label: String,
@@ -193,6 +194,21 @@ impl Render for EditorPanel {
                         cx,
                     )
                 })
+                .into_any_element(),
+                // WS: spaces, tabs and line ends drawn as `·`, `→` and `¬` (`Ctrl+Shift+Space`).
+                chip(
+                    "editor-ws",
+                    &format!("\u{00B6} {}", gitpoulpi_i18n::msg::diff_view::B_WS.get()),
+                    true,
+                    ws_on,
+                    &skin,
+                )
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.toggle_whitespace(cx);
+                    // The text keeps the keys (Ctrl+Shift+Space, typing) after the click, once the click is done.
+                    let focus = this.surface.focus.clone();
+                    window.defer(cx, move |window, cx| focus.focus(window, cx));
+                }))
                 .into_any_element(),
                 div()
                     .id("editor-follow")
@@ -410,6 +426,14 @@ impl EditorPanel {
         if ks.modifiers.control && !ks.modifiers.alt && ks.key == "l" {
             cx.stop_propagation();
             self.open_goto(window, cx);
+            return;
+        }
+        // Ctrl+Shift+Space: the WS button (visible whitespace). The registry has no key for it; an Alt+letter
+        // is a menu mnemonic first (Alt+V opens View) and the Ctrl+letters are taken (Ctrl+Shift+W is read
+        // as Ctrl+W, Close tab).
+        if ks.modifiers.control && ks.modifiers.shift && !ks.modifiers.alt && ks.key == "space" {
+            cx.stop_propagation();
+            self.toggle_whitespace(cx);
             return;
         }
         if !self.surface.focus.is_focused(window) {

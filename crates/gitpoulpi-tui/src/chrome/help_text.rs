@@ -319,6 +319,7 @@ pub(crate) const HELP_TEXT: &[HelpEntry] = &[
     Item(keys!("{diff.toggle_minimap}"), msg::help_text::DIFF_VIEW_REPLACES_11),
     Item(keys!("{diff.choose_encoding}"), msg::help_text::DIFF_VIEW_ENCODING),
     Item(keys!("{diff.toggle_whitespace}"), msg::help_text::DIFF_VIEW_REPLACES_12),
+    Item(keys!("{diff.toggle_ignore_whitespace}"), msg::help_text::DIFF_VIEW_IGNORE_WHITESPACE),
     Item(keys!("{diff.stage_hunk}"), msg::help_text::DIFF_VIEW_REPLACES_13),
     Item(keys!("{diff.select_lines}"), msg::help_text::DIFF_VIEW_REPLACES_14),
     Item(keys!("{diff.stage_lines}"), msg::help_text::DIFF_VIEW_REPLACES_15),

@@ -625,15 +625,17 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
         _ if km.is(Bind::DiffToggleWhitespace, &key) && diff_owns_keys(cx) => {
             if let Some(s) = cx.diff_view_state.as_mut() {
                 persist_diff_view_toggle(DiffViewToggle::ToggleWhitespace, s, cx.diff_config_path);
-                *cx.last_message = Some(
-                    if s.show_whitespace {
-                        msg::input::WHITESPACE_SHOWN
-                    } else {
-                        msg::input::WHITESPACE_HIDDEN
-                    }
-                    .get()
-                    .into(),
+                *cx.last_message = Some(crate::diff_actions::whitespace_message(s).into());
+            }
+        }
+        _ if km.is(Bind::DiffToggleIgnoreWhitespace, &key) && diff_owns_keys(cx) => {
+            if let Some(s) = cx.diff_view_state.as_mut() {
+                persist_diff_view_toggle(
+                    DiffViewToggle::ToggleIgnoreWhitespace,
+                    s,
+                    cx.diff_config_path,
                 );
+                *cx.last_message = Some(crate::diff_actions::ignore_whitespace_message(s).into());
             }
         }
         _ => return Ok(Flow::Continue),

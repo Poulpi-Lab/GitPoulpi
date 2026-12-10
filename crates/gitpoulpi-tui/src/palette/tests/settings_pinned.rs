@@ -99,7 +99,8 @@ const KEYS: &[&str] = &[
     "ui.date_verbose_format",
     "ui.diff_layout",
     "ui.diff_hunks_only",
-    "ui.diff_show_whitespace",
+    "ui.diff_whitespace_glyphs",
+    "ui.diff_ignore_whitespace",
     "ui.input_color",
     "ui.input_color_custom",
     "ui.minimap",
@@ -206,7 +207,7 @@ fn the_palette_lists_one_entry_per_setting_and_one_per_choice() {
         let entries = gitpoulpi_app::settings::palette_rows::entries();
         // Some choices exist on one OS only (the Open in editors, for one).
         if cfg!(target_os = "linux") {
-            assert_eq!(entries.len(), 380);
+            assert_eq!(entries.len(), 381);
         }
         let chosen = entries
             .iter()

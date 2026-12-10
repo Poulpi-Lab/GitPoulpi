@@ -360,11 +360,33 @@ pub(crate) fn persist_diff_view_toggle(
     live_settings::install_diff_view_prefs(live_settings::DiffViewPrefs {
         layout: state.mode.into(),
         hunks_only: state.hunks_only,
-        show_whitespace: state.show_whitespace,
+        whitespace_glyphs: state.whitespace_glyphs,
+        ignore_whitespace: state.ignore_whitespace,
         word_wrap: state.word_wrap,
     });
     if let Some(path) = config_path {
         let _ = gitpoulpi_config::set_in_file(path, key, &value);
+    }
+}
+
+/// The status line after WS (`s`, the bar, the palette).
+pub(crate) fn whitespace_message(state: &DiffViewState) -> &'static str {
+    use gitpoulpi_i18n::msg::input;
+    if state.whitespace_glyphs {
+        input::WHITESPACE_SHOWN.get()
+    } else {
+        input::WHITESPACE_HIDDEN.get()
+    }
+}
+
+/// The status line after Ignore whitespace (`Shift+S`, the `⋯` menu, the
+/// palette).
+pub(crate) fn ignore_whitespace_message(state: &DiffViewState) -> &'static str {
+    use gitpoulpi_i18n::msg::input;
+    if state.ignore_whitespace {
+        input::IGNORE_WHITESPACE_ON.get()
+    } else {
+        input::IGNORE_WHITESPACE_OFF.get()
     }
 }
 
@@ -993,9 +1015,15 @@ mod tests {
             &mut first,
             &diff_config_path,
         );
+        persist_diff_view_toggle(
+            DiffViewToggle::ToggleIgnoreWhitespace,
+            &mut first,
+            &diff_config_path,
+        );
         let on_disk = gitpoulpi_config::Config::load(&config_path).unwrap();
         assert!(on_disk.ui.diff_word_wrap);
-        assert!(!on_disk.ui.diff_show_whitespace);
+        assert!(on_disk.ui.diff_whitespace_glyphs);
+        assert!(on_disk.ui.diff_ignore_whitespace);
         // The mode set earlier must survive: `set_in_file`'s load-modify-save
         // keeps an unrelated key's write from clobbering it.
         assert_eq!(on_disk.ui.diff_layout, gitpoulpi_config::DiffLayout::Split);
@@ -1239,7 +1267,8 @@ mod tests {
                 &diff_view::DiffRenderOpts {
                     mode,
                     hunks_only: false,
-                    show_whitespace: true,
+                    ignore_whitespace: false,
+                    whitespace_glyphs: false,
                     word_wrap: false,
                     width: 100,
                     h_offset: 0,
@@ -1574,7 +1603,8 @@ mod tests {
                     &diff_view::DiffRenderOpts {
                         mode,
                         hunks_only,
-                        show_whitespace: true,
+                        ignore_whitespace: false,
+                        whitespace_glyphs: false,
                         word_wrap: false,
                         width: 100,
                         h_offset: 0,

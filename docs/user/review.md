@@ -128,7 +128,8 @@ and the other way round):
   thread on a line outside the changes sits under its line instead of in *Comments outside the lines shown*.
   The file's text is read in the background; the hunks stay on screen with a line saying so until it arrives (on
   the Commits page, up to 40 files of a commit are read this way).
-- **WS**: show or ignore changes that only differ in whitespace.
+- **WS**: show the whitespace as glyphs (`·` space, `→` tab, `¬` line end).
+- **⋯** menu, **Ignore whitespace** (`I`): hide changes that only differ in whitespace.
 - **Wrap**: wrap long lines.
 - **Up / down arrows**: the previous and next hunk.
 - **Map** (**`M`**): the minimap beside the scrollbar, one setting with the Diff view's. Click or drag on it to
@@ -157,7 +158,7 @@ drag that starts **in the gutter** (the line numbers, the marker, the `+`) selec
 before, and a double-click in the gutter still starts a comment on that line.
 
 The Diff view's keys `n`, `p`, `m`, `w`, `s` are the review's own, so on the review the toggles are capital
-letters: **`V`** layout, **`H`** hunks or whole file, **`S`** whitespace, **`W`** wrap, **`J`** / **`K`** next and
+letters: **`V`** layout, **`H`** hunks or whole file, **`S`** whitespace glyphs, **`I`** ignore whitespace, **`W`** wrap, **`J`** / **`K`** next and
 previous hunk, **`E`** the encoding, **`M`** the minimap. Every one has a palette row (*Review: Toggle Inline / Split
 Layout*, ...).
 
@@ -324,7 +325,8 @@ Submitting the review spends the draft.
 | Mark the file as viewed | `v` | *Review: Mark File as Viewed* |
 | Inline / Split | `V` | *Review: Toggle Inline / Split Layout* |
 | Whole file / only the hunks | `H` | *Review: Toggle Whole File / Only the Hunks* |
-| Whitespace-only changes | `S` | *Review: Toggle Whitespace-Only Changes* |
+| Whitespace glyphs | `S` | *Review: Show or Hide Whitespace* |
+| Ignore whitespace changes | `I` | *Review: Toggle Ignore Whitespace* |
 | Word wrap | `W` | *Review: Toggle Word Wrap* |
 | Next / previous hunk | `J` / `K` | *Review: Next Hunk*, *Previous Hunk* |
 | Next / previous file | `]` / `[` | *Review: Next File*, *Previous File* |

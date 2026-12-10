@@ -239,7 +239,8 @@ prefix getoond (`Ctrl+G s`).
 | `diff` | `toggle_minimap` | Minimap omschakelen | `Shift+M` |
 | `diff` | `choose_encoding` | Codering kiezen | `Shift+C` |
 | `diff` | `toggle_wrap` | Regelafbreking omschakelen | `w` |
-| `diff` | `toggle_whitespace` | Alleen-witruimtewijzigingen tonen of verbergen | `s` |
+| `diff` | `toggle_whitespace` | Witruimte tonen of verbergen | `s` |
+| `diff` | `toggle_ignore_whitespace` | Witruimtewijzigingen negeren | `Shift+S` |
 | `diff` | `merge_editor` | Merge-editor openen (bestand met conflict) | `Shift+E` |
 | `file_insight` | `close` | Bestandsweergave sluiten | `q` |
 | `file_insight` | `edit` | Bewerken in werkmap | `e` |
@@ -998,7 +999,8 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Review: Wijziging opgeven... | `Q` |
 | Review: Lay-out inline / split omschakelen | `V` |
 | Review: Heel bestand / alleen hunks omschakelen | `H` |
-| Review: Alleen-witruimtewijzigingen omschakelen | `S` |
+| Review: Witruimte tonen of verbergen | `S` |
+| Review: Witruimte negeren omschakelen | `I` |
 | Review: Regelafbreking omschakelen | `W` |
 | Review: Volgende hunk | `J` |
 | Review: Vorige hunk | `K` |
@@ -1202,7 +1204,8 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Bestandsgeschiedenis: Lijstbreedte herstellen | `Alt+0` |
 | Bestand: Openen met... | `O` |
 | Bestand: Openen in standaardtoepassing | `o` |
-| Diff: Alleen-witruimtewijzigingen omschakelen | `s` |
+| Diff: Witruimte tonen of verbergen | `s` |
+| Diff: Witruimte negeren omschakelen | `S` |
 | ✦ AI: Commit-bericht genereren | `Ctrl+G i` |
 | ✦ AI: Stash-bericht genereren |  |
 | ✦ AI: Promptvariabele invoegen |  |

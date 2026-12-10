@@ -2688,6 +2688,12 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
     )
     .requires(crate::features::Feature::Review),
     entry(
+        msg::palette::REVIEW_TOGGLE_IGNORE_WHITESPACE,
+        "I",
+        PaletteCommand::Review(crate::palette::vocab::review::ReviewCmd::ToggleIgnoreWhitespace),
+    )
+    .requires(crate::features::Feature::Review),
+    entry(
         msg::palette::REVIEW_TOGGLE_WRAP,
         "W",
         PaletteCommand::Review(crate::palette::vocab::review::ReviewCmd::ToggleWrap),
@@ -3802,9 +3808,14 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         PaletteCommand::OpenWithDefault,
     ),
     entry(
-        msg::palette::DIFF_TOGGLE_WHITESPACE_ONLY_CHANGES,
+        msg::palette::DIFF_TOGGLE_WHITESPACE,
         "s",
         PaletteCommand::ToggleWhitespace,
+    ),
+    entry(
+        msg::palette::DIFF_TOGGLE_IGNORE_WHITESPACE,
+        "Shift+S",
+        PaletteCommand::ToggleIgnoreWhitespace,
     ),
     entry(
         msg::palette::AI_GENERATE_COMMIT_MESSAGE,

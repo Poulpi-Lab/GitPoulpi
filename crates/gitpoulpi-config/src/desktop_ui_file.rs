@@ -72,7 +72,8 @@ pub const DESKTOP_LIVE_KEYS: &[&str] = &[
     "desktop.ui.pr_terminology",
     "desktop.ui.hide_finished_pr_chip",
     "desktop.ui.diff_hunks_only",
-    "desktop.ui.diff_show_whitespace",
+    "desktop.ui.diff_whitespace_glyphs",
+    "desktop.ui.diff_ignore_whitespace",
     "desktop.ui.diff_word_wrap",
     "desktop.ui.diff_intraline",
     "desktop.ui.minimap",
@@ -464,6 +465,18 @@ impl DesktopSettings {
                 })?;
                 overridden.insert((*key).to_string(), ());
             }
+        }
+        // The old WS variable, as `Settings::resolve_from` reads it.
+        let ignore = "desktop.ui.diff_ignore_whitespace";
+        let legacy = crate::env_var_for("desktop.ui.diff_show_whitespace");
+        if let (Some(value), None) = (env(&legacy), env(&crate::env_var_for(ignore))) {
+            let show: bool = value.trim().parse().map_err(|_| Error::BadValue {
+                key: legacy.clone(),
+                value: value.clone(),
+                expected: "true or false".to_string(),
+            })?;
+            config.ui.diff_ignore_whitespace = !show;
+            overridden.insert(ignore.to_string(), ());
         }
         Ok(Self {
             config,

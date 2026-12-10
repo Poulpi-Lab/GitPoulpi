@@ -320,7 +320,12 @@ pub struct DesktopUiConfig {
     pub pr_terminology: PrTerminology,
     pub hide_finished_pr_chip: bool,
     pub diff_hunks_only: bool,
-    pub diff_show_whitespace: bool,
+    pub diff_whitespace_glyphs: bool,
+    pub diff_ignore_whitespace: bool,
+    /// Legacy, read only: see `UiConfig::diff_show_whitespace`; folded into
+    /// `diff_ignore_whitespace` by [`DesktopConfig::from_toml_str`].
+    #[serde(skip_serializing)]
+    pub diff_show_whitespace: Option<bool>,
     pub diff_word_wrap: bool,
     pub diff_intraline: bool,
     pub minimap: bool,
@@ -423,7 +428,9 @@ impl Default for DesktopUiConfig {
             pr_terminology: u.pr_terminology,
             hide_finished_pr_chip: u.hide_finished_pr_chip,
             diff_hunks_only: u.diff_hunks_only,
-            diff_show_whitespace: u.diff_show_whitespace,
+            diff_whitespace_glyphs: u.diff_whitespace_glyphs,
+            diff_ignore_whitespace: u.diff_ignore_whitespace,
+            diff_show_whitespace: None,
             diff_word_wrap: u.diff_word_wrap,
             diff_intraline: u.diff_intraline,
             minimap: u.minimap,
@@ -503,7 +510,14 @@ pub struct DesktopConfig {
 impl DesktopConfig {
     /// Parses `desktop.toml` text and clamps the pixel values.
     pub fn from_toml_str(raw: &str) -> Result<Self> {
-        let mut config: Self = toml::from_str(raw)?;
+        let doc: toml::Value = toml::from_str(raw)?;
+        let mut config: Self = doc.clone().try_into()?;
+        // The old WS meaning (`UiConfig::migrate_legacy` does the same).
+        if let Some(ignore) =
+            super::legacy_ignore_whitespace(config.ui.diff_show_whitespace, doc.get("ui"))
+        {
+            config.ui.diff_ignore_whitespace = ignore;
+        }
         config.sanitize();
         Ok(config)
     }

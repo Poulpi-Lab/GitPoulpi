@@ -237,7 +237,8 @@ tutar). Bir önekten sonraki tuşlar önekle birlikte gösterilir (`Ctrl+G s`).
 | `diff` | `toggle_minimap` | Minimap'i Aç/Kapat | `Shift+M` |
 | `diff` | `choose_encoding` | Kodlamayı Seç | `Shift+C` |
 | `diff` | `toggle_wrap` | Sözcük Kaydırmayı Aç/Kapat | `w` |
-| `diff` | `toggle_whitespace` | Yalnızca Boşluk Değişikliklerini Göster veya Gizle | `s` |
+| `diff` | `toggle_whitespace` | Boşlukları Göster veya Gizle | `s` |
+| `diff` | `toggle_ignore_whitespace` | Boşluk Değişikliklerini Yok Say | `Shift+S` |
 | `diff` | `merge_editor` | Merge Düzenleyiciyi Aç (Çakışmalı Dosya) | `Shift+E` |
 | `file_insight` | `close` | Dosya Görünümünü Kapat | `q` |
 | `file_insight` | `edit` | Çalışma Ağacında Düzenle | `e` |
@@ -993,7 +994,8 @@ Tuşlar varsayılanlardır.
 | İnceleme: Değişiklikten Vazgeç... | `Q` |
 | İnceleme: Satır İçi veya Bölünmüş Yerleşim | `V` |
 | İnceleme: Tüm Dosya veya Yalnızca Hunk'lar | `H` |
-| İnceleme: Yalnızca Boşluk Değişikliklerini Göster veya Gizle | `S` |
+| İnceleme: Boşlukları Göster veya Gizle | `S` |
+| İnceleme: Boşlukları Yok Saymayı Aç/Kapat | `I` |
 | İnceleme: Sözcük Kaydırmayı Aç/Kapat | `W` |
 | İnceleme: Sonraki Hunk | `J` |
 | İnceleme: Önceki Hunk | `K` |
@@ -1197,7 +1199,8 @@ Tuşlar varsayılanlardır.
 | Dosya Geçmişi: Liste Genişliğini Sıfırla | `Alt+0` |
 | Dosya: Birlikte Aç... | `O` |
 | Dosya: Varsayılan Uygulamayla Aç | `o` |
-| Diff: Yalnızca Boşluk Değişikliklerini Aç/Kapat | `s` |
+| Diff: Boşlukları Göster veya Gizle | `s` |
+| Diff: Boşlukları Yok Saymayı Aç/Kapat | `S` |
 | ✦ YZ: Commit Mesajı Oluştur | `Ctrl+G i` |
 | ✦ YZ: Stash Mesajı Oluştur |  |
 | ✦ YZ: İstem Değişkeni Ekle |  |

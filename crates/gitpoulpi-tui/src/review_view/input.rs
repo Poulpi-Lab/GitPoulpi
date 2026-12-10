@@ -77,10 +77,12 @@ pub(super) fn key_cmd(tab: Tab, key: &KeyEvent) -> Option<ReviewCmd> {
         KeyCode::Char('t') => ReviewCmd::EditDraftText,
         // The Diff view's toggles on the diff pane. Its own letters are the
         // review's (n, p, m, w, s), so these are the capitals: V(iew) layout,
-        // H(unks), S(pace), W(rap), and J / K for the next / previous hunk.
+        // H(unks), S(pace) for WS, I(gnore whitespace), W(rap), and J / K for
+        // the next / previous hunk.
         KeyCode::Char('V') if tab != Tab::Overview => ReviewCmd::ToggleLayout,
         KeyCode::Char('H') if tab != Tab::Overview => ReviewCmd::ToggleHunksOnly,
         KeyCode::Char('S') if tab != Tab::Overview => ReviewCmd::ToggleWhitespace,
+        KeyCode::Char('I') if tab != Tab::Overview => ReviewCmd::ToggleIgnoreWhitespace,
         KeyCode::Char('W') if tab != Tab::Overview => ReviewCmd::ToggleWrap,
         KeyCode::Char('J') if tab != Tab::Overview => ReviewCmd::NextHunk,
         KeyCode::Char('K') if tab != Tab::Overview => ReviewCmd::PrevHunk,
@@ -352,6 +354,9 @@ impl ReviewView {
             }
             ReviewCmd::ToggleHunksOnly => self.apply_toggle(DiffViewToggle::ToggleHunksOnly),
             ReviewCmd::ToggleWhitespace => self.apply_toggle(DiffViewToggle::ToggleWhitespace),
+            ReviewCmd::ToggleIgnoreWhitespace => {
+                self.apply_toggle(DiffViewToggle::ToggleIgnoreWhitespace)
+            }
             ReviewCmd::ToggleWrap => self.apply_toggle(DiffViewToggle::ToggleWordWrap),
             ReviewCmd::NextHunk => self.jump_hunk(true),
             ReviewCmd::PrevHunk => self.jump_hunk(false),
@@ -1282,6 +1287,9 @@ impl ReviewView {
                 }
                 DiffBarButton::ToggleHunksOnly => return self.run(ReviewCmd::ToggleHunksOnly),
                 DiffBarButton::ToggleWhitespace => return self.run(ReviewCmd::ToggleWhitespace),
+                DiffBarButton::IgnoreWhitespace => {
+                    return self.run(ReviewCmd::ToggleIgnoreWhitespace)
+                }
                 DiffBarButton::ToggleWordWrap => return self.run(ReviewCmd::ToggleWrap),
                 DiffBarButton::NextHunk => return self.run(ReviewCmd::NextHunk),
                 DiffBarButton::PrevHunk => return self.run(ReviewCmd::PrevHunk),

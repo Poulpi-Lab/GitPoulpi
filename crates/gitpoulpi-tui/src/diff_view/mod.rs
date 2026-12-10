@@ -43,6 +43,8 @@ mod term;
 pub(crate) use interaction::hunk_button;
 use layout::expand_tabs;
 #[cfg(test)]
+pub(crate) use layout::expand_tabs as expand_tabs_for_tests;
+#[cfg(test)]
 pub(crate) use model::render_diff;
 
 use crate::text_select::TextSelection;
@@ -73,7 +75,7 @@ mod mode;
 pub(crate) use mode::DiffViewMode;
 
 /// One of the Diff view's display toggles: layout, hunks only, word wrap,
-/// whitespace-only changes. `apply` is the only place any of them is
+/// whitespace glyphs, ignoring whitespace. `apply` is the only place any of them is
 /// mutated: keys, bar clicks and palette commands all build one and hand
 /// it over, and `lib.rs`'s `persist_diff_view_toggle` writes the
 /// `(key, value)` pair `apply` returns.
@@ -83,7 +85,11 @@ pub(crate) enum DiffViewToggle {
     /// Whole file <-> only the hunks.
     ToggleHunksOnly,
     ToggleWordWrap,
+    /// WS: whitespace drawn as glyphs. Only the drawing changes, so the
+    /// position stays.
     ToggleWhitespace,
+    /// Ignore whitespace: the whitespace-only changes collapse to context.
+    ToggleIgnoreWhitespace,
 }
 
 impl DiffViewToggle {
@@ -108,8 +114,19 @@ impl DiffViewToggle {
                 ("ui.diff_word_wrap", state.word_wrap.to_string())
             }
             DiffViewToggle::ToggleWhitespace => {
-                state.show_whitespace = !state.show_whitespace;
-                ("ui.diff_show_whitespace", state.show_whitespace.to_string())
+                state.whitespace_glyphs = !state.whitespace_glyphs;
+                // Same rows, same cells: the cursor and selection still hold.
+                return (
+                    "ui.diff_whitespace_glyphs",
+                    state.whitespace_glyphs.to_string(),
+                );
+            }
+            DiffViewToggle::ToggleIgnoreWhitespace => {
+                state.ignore_whitespace = !state.ignore_whitespace;
+                (
+                    "ui.diff_ignore_whitespace",
+                    state.ignore_whitespace.to_string(),
+                )
             }
         };
         state.reset_position();
@@ -140,6 +157,9 @@ pub(crate) enum DiffBarButton {
     Mode(DiffViewMode),
     ToggleHunksOnly,
     ToggleWhitespace,
+    /// Ignore whitespace: never drawn on the bar, always a row of its `⋯`
+    /// menu ([`DiffBarButton::menu_only`]); a click flips it.
+    IgnoreWhitespace,
     ToggleWordWrap,
     /// The minimap (`ui.minimap`, `M`): a global preference, so it is
     /// "active" from `live_settings::minimap()` rather than from the view state.
@@ -169,6 +189,12 @@ impl DiffBarButton {
         self.pending_reason().is_none()
     }
 
+    /// A button that lives in the bar's `⋯` menu only: the bar always draws
+    /// the `⋯` while one is in its set (`diff_bar_of`).
+    pub(crate) fn menu_only(self) -> bool {
+        self == DiffBarButton::IgnoreWhitespace
+    }
+
     /// How long the button survives a narrowing bar (0 = kept longest;
     /// `button_bar.rs`): the hunk arrows, then the layouts and the Hunks
     /// toggle, then wrap and whitespace, then the buttons that leave the
@@ -183,6 +209,8 @@ impl DiffBarButton {
             DiffBarButton::ToggleHunksOnly => 5,
             DiffBarButton::ToggleWordWrap => 6,
             DiffBarButton::ToggleWhitespace => 7,
+            // Never on the bar.
+            DiffBarButton::IgnoreWhitespace => 7,
             DiffBarButton::ToggleMinimap => 7,
             DiffBarButton::Encoding => 7,
             DiffBarButton::EditWorkingFile => 8,
@@ -203,6 +231,7 @@ impl DiffBarButton {
             DiffBarButton::Mode(_) => K::DiffToggleLayout,
             DiffBarButton::ToggleHunksOnly => K::DiffToggleHunksOnly,
             DiffBarButton::ToggleWhitespace => K::DiffToggleWhitespace,
+            DiffBarButton::IgnoreWhitespace => K::DiffToggleIgnoreWhitespace,
             DiffBarButton::ToggleWordWrap => K::DiffToggleWrap,
             DiffBarButton::ToggleMinimap => K::DiffToggleMinimap,
             DiffBarButton::EditWorkingFile => K::DiffEdit,
@@ -238,6 +267,15 @@ impl DiffBarButton {
             DiffBarButton::Mode(DiffViewMode::Split) => format!("\u{25A6} {}", msg::B_SPLIT.get()),
             DiffBarButton::ToggleHunksOnly => format!("\u{25A4} {}", msg::B_HUNKS.get()),
             DiffBarButton::ToggleWhitespace => format!("\u{00B6} {}", msg::B_WS.get()),
+            // A menu row: its state is the checkbox mark (`live_settings`
+            // holds the open view's toggles, republished on every change).
+            DiffBarButton::IgnoreWhitespace => format!(
+                "{} {}",
+                crate::dialog_kit::checkbox_mark(
+                    crate::live_settings::diff_view_prefs().ignore_whitespace
+                ),
+                msg::B_IGNORE_WS.get()
+            ),
             DiffBarButton::ToggleWordWrap => format!("\u{21B5} {}", msg::B_WRAP.get()),
             DiffBarButton::ToggleMinimap => format!("\u{25A7} {}", msg::B_MAP.get()),
             DiffBarButton::Encoding => format!("{} \u{25BE}", msg::B_ENCODING.get()),
@@ -272,6 +310,7 @@ impl DiffBarButton {
             DiffBarButton::Mode(_) => msg::T_LAYOUT.get(),
             DiffBarButton::ToggleHunksOnly => msg::T_HUNKS_ONLY.get(),
             DiffBarButton::ToggleWhitespace => msg::T_WHITESPACE.get(),
+            DiffBarButton::IgnoreWhitespace => msg::T_IGNORE_WHITESPACE.get(),
             DiffBarButton::ToggleWordWrap => msg::T_WRAP.get(),
             DiffBarButton::ToggleMinimap => msg::T_MINIMAP.get(),
             DiffBarButton::EditWorkingFile => msg::T_EDIT.get(),
@@ -301,7 +340,8 @@ impl DiffBarButton {
             }
             DiffBarButton::Mode(m) => state.mode == m,
             DiffBarButton::ToggleHunksOnly => state.hunks_only,
-            DiffBarButton::ToggleWhitespace => state.show_whitespace,
+            DiffBarButton::ToggleWhitespace => state.whitespace_glyphs,
+            DiffBarButton::IgnoreWhitespace => state.ignore_whitespace,
             DiffBarButton::ToggleWordWrap => state.word_wrap,
             DiffBarButton::ToggleMinimap => crate::live_settings::minimap(),
             DiffBarButton::Encoding => state.encoding.is_some(),
@@ -327,6 +367,7 @@ pub(crate) const DIFF_BAR_BUTTONS: &[DiffBarButton] = &[
     DiffBarButton::ToggleWordWrap,
     DiffBarButton::ToggleMinimap,
     DiffBarButton::Encoding,
+    DiffBarButton::IgnoreWhitespace,
 ];
 
 /// The Diff view's staging affordances, which live in the body rather
@@ -450,10 +491,13 @@ pub(crate) struct DiffViewState {
     /// `diff_content.rs`), the hunks highlighted in place.
     pub(crate) hunks_only: bool,
     pub(crate) word_wrap: bool,
-    /// When false, a `-`/`+` pair differing only in trailing whitespace
+    /// WS: spaces, tabs and line ends drawn as muted glyphs
+    /// (`ws_glyphs`). Changes no row.
+    pub(crate) whitespace_glyphs: bool,
+    /// Ignore whitespace: a `-`/`+` pair differing only in whitespace
     /// collapses to a single context line, and a hunk left with no real
     /// change disappears entirely.
-    pub(crate) show_whitespace: bool,
+    pub(crate) ignore_whitespace: bool,
     pub(crate) scroll: usize,
     /// First character column shown of each row's content span, never the
     /// fixed gutter. Forced back to 0 while `word_wrap` is on.
@@ -524,7 +568,8 @@ impl DiffViewState {
             mode: DiffViewMode::Inline,
             hunks_only: true,
             word_wrap: false,
-            show_whitespace: true,
+            whitespace_glyphs: false,
+            ignore_whitespace: false,
             scroll: 0,
             h_offset: 0,
             cursor: 0,
@@ -593,7 +638,8 @@ impl DiffViewState {
         let prefs = crate::live_settings::diff_view_prefs();
         self.mode = prefs.layout.into();
         self.hunks_only = prefs.hunks_only;
-        self.show_whitespace = prefs.show_whitespace;
+        self.whitespace_glyphs = prefs.whitespace_glyphs;
+        self.ignore_whitespace = prefs.ignore_whitespace;
         self.word_wrap = prefs.word_wrap;
         self.encoding = crate::diff_recode::remembered(&self.path);
         self

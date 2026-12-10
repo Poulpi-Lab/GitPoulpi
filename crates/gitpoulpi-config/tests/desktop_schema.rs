@@ -32,6 +32,10 @@ fn desktop_ui_holds_every_per_interface_key_and_no_terminal_only_one() {
             continue;
         };
         let present = desktop.iter().any(|k| k == name);
+        // Legacy, read only and never serialized: the old meaning of WS.
+        if name == "diff_show_whitespace" {
+            continue;
+        }
         match home {
             Home::PerInterface => {
                 // `diff_view_mode` is never serialized; it is TUI-only anyway.
@@ -511,4 +515,34 @@ fn the_desktop_defaults_avatars_to_the_graph_and_the_terminal_stays_off() {
         let c: DesktopConfig = toml::from_str(&format!("[ui]\navatars = \"{text}\"\n")).unwrap();
         assert_eq!(c.ui.avatars, Some(want));
     }
+}
+
+/// The desktop's `desktop.toml` migrates the old WS meaning like the
+/// terminal UI's file: an explicit `false` (hide whitespace-only changes) is
+/// Ignore whitespace, glyphs stay off; the new key wins; the old variable too.
+#[test]
+fn the_old_whitespace_toggle_migrates_in_desktop_toml() {
+    let c = DesktopConfig::from_toml_str("[ui]\ndiff_show_whitespace = false\n").unwrap();
+    assert!(c.ui.diff_ignore_whitespace && !c.ui.diff_whitespace_glyphs);
+    let c = DesktopConfig::from_toml_str("[ui]\ndiff_show_whitespace = true\n").unwrap();
+    assert!(!c.ui.diff_ignore_whitespace && !c.ui.diff_whitespace_glyphs);
+    let c = DesktopConfig::from_toml_str(
+        "[ui]\ndiff_show_whitespace = false\ndiff_ignore_whitespace = false\n",
+    )
+    .unwrap();
+    assert!(!c.ui.diff_ignore_whitespace);
+    let d = DesktopConfig::default();
+    assert!(!d.ui.diff_ignore_whitespace && !d.ui.diff_whitespace_glyphs);
+
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("desktop.toml");
+    let s = DesktopSettings::resolve_from(&file, |name| {
+        (name == "GITPOULPI_DESKTOP_UI_DIFF_SHOW_WHITESPACE").then(|| "false".to_string())
+    })
+    .unwrap();
+    assert!(s.config().ui.diff_ignore_whitespace);
+    assert_eq!(
+        s.source_of("desktop.ui.diff_ignore_whitespace"),
+        Source::Env
+    );
 }

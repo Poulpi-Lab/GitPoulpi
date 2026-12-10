@@ -685,6 +685,15 @@ pub(super) fn diff_targets(
                         cx.diff_config_path,
                     );
                 }
+                DiffBarButton::IgnoreWhitespace => {
+                    persist_diff_view_toggle(
+                        DiffViewToggle::ToggleIgnoreWhitespace,
+                        s,
+                        cx.diff_config_path,
+                    );
+                    *cx.last_message =
+                        Some(crate::diff_actions::ignore_whitespace_message(s).into());
+                }
                 DiffBarButton::ToggleHunksOnly => {
                     persist_diff_view_toggle(
                         DiffViewToggle::ToggleHunksOnly,

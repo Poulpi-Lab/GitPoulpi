@@ -239,7 +239,8 @@ se muestran con el prefijo (`Ctrl+G s`).
 | `diff` | `toggle_minimap` | Alternar el minimapa | `Shift+M` |
 | `diff` | `choose_encoding` | Elegir la codificación | `Shift+C` |
 | `diff` | `toggle_wrap` | Alternar el ajuste de línea | `w` |
-| `diff` | `toggle_whitespace` | Mostrar u ocultar cambios solo de espacios en blanco | `s` |
+| `diff` | `toggle_whitespace` | Mostrar u ocultar espacios en blanco | `s` |
+| `diff` | `toggle_ignore_whitespace` | Ignorar cambios de espacios en blanco | `Shift+S` |
 | `diff` | `merge_editor` | Abrir el editor de merge (archivo en conflicto) | `Shift+E` |
 | `file_insight` | `close` | Cerrar la vista de archivo | `q` |
 | `file_insight` | `edit` | Editar en el directorio de trabajo | `e` |
@@ -998,7 +999,8 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Revisión: Abandonar el cambio... | `Q` |
 | Revisión: Alternar vista en línea / dividida | `V` |
 | Revisión: Alternar archivo entero / solo los hunks | `H` |
-| Revisión: Alternar cambios solo de espacios en blanco | `S` |
+| Revisión: Mostrar u ocultar espacios en blanco | `S` |
+| Revisión: Alternar ignorar espacios en blanco | `I` |
 | Revisión: Alternar ajuste de línea | `W` |
 | Revisión: Hunk siguiente | `J` |
 | Revisión: Hunk anterior | `K` |
@@ -1202,7 +1204,8 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Historial del archivo: Restablecer el ancho de la lista | `Alt+0` |
 | Archivo: Abrir con... | `O` |
 | Archivo: Abrir en la aplicación predeterminada | `o` |
-| Diff: Alternar los cambios solo de espacios en blanco | `s` |
+| Diff: Mostrar u ocultar espacios en blanco | `s` |
+| Diff: Alternar ignorar espacios en blanco | `S` |
 | ✦ IA: Generar mensaje de commit | `Ctrl+G i` |
 | ✦ IA: Generar mensaje de stash |  |
 | ✦ IA: Insertar variable de prompt |  |

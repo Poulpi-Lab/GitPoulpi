@@ -1329,7 +1329,7 @@ touching date patterns).
 - The Diff view's Blame/File View/History on a working-tree half act on HEAD:
   `DiffViewState::commit` is an all-zero placeholder there
   (`diff_insight_revision` decides).
-- `LineSelector::line_indices` are the *backend's* numbering: hiding whitespace
+- `LineSelector::line_indices` are the *backend's* numbering: Ignore whitespace
   rewrites a hunk, so rows carry their original index.
 
 - **Outside changes (`journal/outside.rs`, `core/journal/outside.rs`): sync

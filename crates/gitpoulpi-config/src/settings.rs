@@ -193,7 +193,8 @@ pub const LIVE_KEYS: &[&str] = &[
     "ui.pr_terminology",
     "ui.hide_finished_pr_chip",
     "ui.diff_hunks_only",
-    "ui.diff_show_whitespace",
+    "ui.diff_whitespace_glyphs",
+    "ui.diff_ignore_whitespace",
     "ui.diff_word_wrap",
     "ui.diff_intraline",
     "ui.minimap",
@@ -303,6 +304,10 @@ pub fn env_var_for(key: &str) -> String {
     format!("{ENV_PREFIX}{}", key.replace('.', "_").to_uppercase())
 }
 
+/// `ui.diff_ignore_whitespace`, and the legacy key it is migrated from.
+const IGNORE_WS: &str = "ui.diff_ignore_whitespace";
+const LEGACY_SHOW_WS: &str = "ui.diff_show_whitespace";
+
 /// Which layer supplied the value currently in force for a key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -395,6 +400,16 @@ impl Settings {
             raw_file,
             overridden: BTreeMap::new(),
         };
+        // The file said the old WS key and the migration read it: the value
+        // in force came from the file, not from the defaults.
+        if settings.key_is_in_file("ui.diff_show_whitespace")
+            && !settings.key_is_in_file(IGNORE_WS)
+            && settings.config.ui.diff_ignore_whitespace
+        {
+            settings
+                .overridden
+                .insert(IGNORE_WS.to_string(), Source::File);
+        }
 
         // Env before flags, so a flag wins a tie.
         for key in LIVE_KEYS {
@@ -413,6 +428,24 @@ impl Settings {
                 })?;
                 settings.overridden.insert((*key).to_string(), Source::Env);
             }
+        }
+
+        // The old WS variable (`GITPOULPI_UI_DIFF_SHOW_WHITESPACE`, "show
+        // whitespace-only changes") still applies, as `diff_ignore_whitespace`
+        // reversed, unless the new one is set too.
+        if let (Some(value), None) = (
+            env(&env_var_for(LEGACY_SHOW_WS)),
+            env(&env_var_for(IGNORE_WS)),
+        ) {
+            let show: bool = value.trim().parse().map_err(|_| Error::BadValue {
+                key: env_var_for(LEGACY_SHOW_WS),
+                value: value.clone(),
+                expected: "true or false".to_string(),
+            })?;
+            settings.config.ui.diff_ignore_whitespace = !show;
+            settings
+                .overridden
+                .insert(IGNORE_WS.to_string(), Source::Env);
         }
 
         if let Some(backend) = overrides.default_backend {
@@ -686,7 +719,8 @@ mod tests {
     fn the_diff_view_toggles_are_advertised_as_implemented() {
         assert!(Settings::key_is_implemented("ui.diff_layout"));
         assert!(Settings::key_is_implemented("ui.diff_hunks_only"));
-        assert!(Settings::key_is_implemented("ui.diff_show_whitespace"));
+        assert!(Settings::key_is_implemented("ui.diff_whitespace_glyphs"));
+        assert!(Settings::key_is_implemented("ui.diff_ignore_whitespace"));
         assert!(Settings::key_is_implemented("ui.diff_word_wrap"));
     }
 

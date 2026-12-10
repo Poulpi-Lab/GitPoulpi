@@ -883,6 +883,7 @@ fn base_reason(command: PaletteCommand, ctx: PaletteContext) -> Option<&'static 
         | C::ToggleWordWrap
         | C::DiffChooseEncoding
         | C::ToggleWhitespace
+        | C::ToggleIgnoreWhitespace
         | C::SelectLines => {
             (!ctx.in_diff_view).then_some(msg::palette::WHY_THE_DIFF_VIEW_ISN_T_OPEN.get())
         }

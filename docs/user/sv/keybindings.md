@@ -238,7 +238,8 @@ Varje tangent du kan binda om, med id:t som används i
 | `diff` | `toggle_minimap` | Växla minikartan | `Shift+M` |
 | `diff` | `choose_encoding` | Välj teckenkodning | `Shift+C` |
 | `diff` | `toggle_wrap` | Växla radbrytning | `w` |
-| `diff` | `toggle_whitespace` | Visa eller dölj ändringar som bara rör blanksteg | `s` |
+| `diff` | `toggle_whitespace` | Visa eller dölj blanksteg | `s` |
+| `diff` | `toggle_ignore_whitespace` | Ignorera blankstegsändringar | `Shift+S` |
 | `diff` | `merge_editor` | Öppna merge-redigeraren (fil med konflikt) | `Shift+E` |
 | `file_insight` | `close` | Stäng filvyn | `q` |
 | `file_insight` | `edit` | Redigera i arbetskatalogen | `e` |
@@ -996,7 +997,8 @@ Tangenterna är standardvärdena.
 | Granskning: Överge ändring... | `Q` |
 | Granskning: Växla mellan inline och delad vy | `V` |
 | Granskning: Växla mellan hela filen och bara hunks | `H` |
-| Granskning: Växla ändringar med bara blanksteg | `S` |
+| Granskning: Visa eller dölj blanksteg | `S` |
+| Granskning: Växla Ignorera blanksteg | `I` |
 | Granskning: Växla radbrytning | `W` |
 | Granskning: Nästa hunk | `J` |
 | Granskning: Föregående hunk | `K` |
@@ -1200,7 +1202,8 @@ Tangenterna är standardvärdena.
 | Filhistorik: Återställ listans bredd | `Alt+0` |
 | Fil: Öppna med... | `O` |
 | Fil: Öppna i standardappen | `o` |
-| Diff: Växla ändringar som bara rör blanksteg | `s` |
+| Diff: Visa eller dölj blanksteg | `s` |
+| Diff: Växla Ignorera blanksteg | `S` |
 | ✦ AI: Generera commit-meddelande | `Ctrl+G i` |
 | ✦ AI: Generera stash-meddelande |  |
 | ✦ AI: Infoga promptvariabel |  |

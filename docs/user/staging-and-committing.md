@@ -133,7 +133,10 @@ The bar above it switches the view:
   side (`m` cycles the layouts).
 - **Hunks** (`Shift+H`) shows only the changed hunks with a line of context.
   Turn it off to see the whole file.
-- **WS** (`s`) hides changes that differ only in whitespace.
+- **WS** (`s`) shows the whitespace: `·` for a space, `→` for a tab, `¬` at
+  the end of a line (off by default; copying still gives the real text).
+- **Ignore whitespace** (`Shift+S`, in the bar's `⋯` menu) hides changes that
+  differ only in whitespace, re-indentation included (off by default).
 - **Wrap** (`w`) wraps long lines instead of truncating them.
 - **Map** (`Shift+M`) shows a minimap of the whole file beside the scrollbar.
   Click it to jump. Other occurrences of a selected word are tinted, and marked

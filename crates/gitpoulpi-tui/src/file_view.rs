@@ -329,15 +329,21 @@ pub(crate) fn insight_rows(insight: &FileInsight, width: usize, height: usize) -
             ],
             BlobContent::Text { lines, .. } => {
                 let number_width = digits(lines.len());
+                let glyphs = live_settings::diff_view_prefs().whitespace_glyphs;
                 windowed(insight, lines.len(), height)
                     .map(|i| {
                         let mut spans =
                             vec![Span::styled(format!("{:>number_width$} ", i + 1), dim)];
-                        spans.push(Span::raw(clip_scrolled(
-                            &lines[i],
-                            insight.h_offset,
-                            width.saturating_sub(number_width + 1),
-                        )));
+                        let text_width = width.saturating_sub(number_width + 1);
+                        if glyphs {
+                            spans.extend(glyph_text(&lines[i], insight.h_offset, text_width));
+                        } else {
+                            spans.push(Span::raw(clip_scrolled(
+                                &lines[i],
+                                insight.h_offset,
+                                text_width,
+                            )));
+                        }
                         styled_row(spans, i == insight.selected, insight.highlighted(i))
                     })
                     .collect()
@@ -584,6 +590,29 @@ fn clip_scrolled(text: &str, h_offset: usize, width: usize) -> String {
         out.push(if ch == '\t' { ' ' } else { ch });
     }
     out
+}
+
+/// A File View line with WS on (`ws_glyphs`): [`clip_scrolled`] with each
+/// space drawn as `·` and each tab (one cell here, see `clip`) as `→`, and
+/// `¬` after the line's last char when it has a cell left; the glyphs muted.
+/// Cell for cell the plain row, so the selection segments still hold.
+fn glyph_text(text: &str, h_offset: usize, width: usize) -> Vec<Span<'static>> {
+    let marked: String = text
+        .chars()
+        .map(|c| match c {
+            ' ' => crate::ws_glyphs::SPACE,
+            '\t' => crate::ws_glyphs::TAB,
+            c => c,
+        })
+        .collect();
+    let mut row = clip_scrolled(&marked, h_offset, width);
+    // The whole rest of the line is on screen: its end has a place.
+    let rest = text.chars().count().saturating_sub(h_offset);
+    let shown = row.chars().count() - usize::from(h_offset > 0);
+    if shown >= rest && row.chars().count() < width {
+        row.push(crate::ws_glyphs::EOL);
+    }
+    crate::ws_glyphs::mute(vec![Span::raw(row)])
 }
 
 fn pad(text: &str, width: usize) -> String {

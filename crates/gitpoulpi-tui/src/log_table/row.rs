@@ -104,6 +104,18 @@ pub(crate) fn commit_row_with_changes(ctx: RowCtx<'_>) -> Row<'static> {
             style
         }
     };
+    // A row a search or the author filter leaves out draws EVERY text column
+    // (Message, Author with its badge, Date, Changes, SHA) in one dimmed color,
+    // not bold; the graph and the ref pills keep their own colors. A color
+    // rather than `DIM`: Windows Terminal and conhost ignore `DIM` (next to
+    // `BOLD` they fold it into one intensity), so only an explicit color reads
+    // dimmed there, and the muted Author/Date/SHA of a lit row must still
+    // differ from a dimmed one.
+    let dim_fg = is_dimmed.then(crate::theme::log_dimmed_fg);
+    let text = |style: Style| match dim_fg {
+        Some(fg) => sel_bg(style.fg(fg).remove_modifier(Modifier::BOLD)),
+        None => sel_bg(style),
+    };
     let cells: Vec<Cell> = visible_order
         .iter()
         .map(|&col| {
@@ -147,16 +159,7 @@ pub(crate) fn commit_row_with_changes(ctx: RowCtx<'_>) -> Row<'static> {
                 // as one word.
                 LogColumn::Message => Cell::from(Span::styled(
                     truncate_with_ellipsis(&commit.summary, w.saturating_sub(1)),
-                    // A non-matching row must read dimmed even where the
-                    // terminal ignores `DIM` next to `BOLD` (Windows Terminal
-                    // / conhost fold the two into one intensity, so the
-                    // bold Message cell stayed bright until a hover repainted
-                    // it): drop the bold and use the muted color outright.
-                    if is_dimmed {
-                        sel_bg(Style::default().fg(th().ui.muted))
-                    } else {
-                        sel_bg(Style::default().add_modifier(Modifier::BOLD))
-                    },
+                    text(Style::default().add_modifier(Modifier::BOLD)),
                 )),
                 LogColumn::Author => {
                     if avatar_mode != avatar::LogAvatarMode::Off {
@@ -179,7 +182,7 @@ pub(crate) fn commit_row_with_changes(ctx: RowCtx<'_>) -> Row<'static> {
                         Cell::from(Line::from(vec![
                             Span::styled(
                                 glyph,
-                                sel_bg(
+                                text(
                                     Style::default()
                                         .fg(badge_color)
                                         .add_modifier(Modifier::BOLD),
@@ -188,13 +191,13 @@ pub(crate) fn commit_row_with_changes(ctx: RowCtx<'_>) -> Row<'static> {
                             Span::styled(" ", sel_bg(Style::default())),
                             Span::styled(
                                 truncate_with_ellipsis(&commit.author_name, name_budget),
-                                sel_bg(Style::default().fg(th().ui.muted)),
+                                text(Style::default().fg(th().ui.muted)),
                             ),
                         ]))
                     } else {
                         Cell::from(Span::styled(
                             truncate_with_ellipsis(&commit.author_name, w.saturating_sub(1)),
-                            sel_bg(Style::default().fg(th().ui.muted)),
+                            text(Style::default().fg(th().ui.muted)),
                         ))
                     }
                 }
@@ -203,16 +206,25 @@ pub(crate) fn commit_row_with_changes(ctx: RowCtx<'_>) -> Row<'static> {
                         &format_timestamp(commit.timestamp),
                         w.saturating_sub(1),
                     ),
-                    sel_bg(Style::default().fg(th().ui.muted)),
+                    text(Style::default().fg(th().ui.muted)),
                 )),
-                LogColumn::Changes => Cell::from(Line::from(changes_spans(
-                    changes,
-                    w.saturating_sub(1),
-                    sel_bg(Style::default().fg(th().ui.muted)),
-                ))),
+                LogColumn::Changes => {
+                    let mut spans = changes_spans(
+                        changes,
+                        w.saturating_sub(1),
+                        sel_bg(Style::default().fg(th().ui.muted)),
+                    );
+                    // The green/red counts dim too: they are text.
+                    if dim_fg.is_some() {
+                        for span in &mut spans {
+                            span.style = text(span.style);
+                        }
+                    }
+                    Cell::from(Line::from(spans))
+                }
                 LogColumn::Sha => Cell::from(Span::styled(
                     commit.id.to_hex()[..w.min(7)].to_string(),
-                    sel_bg(Style::default().fg(th().ui.muted)),
+                    text(Style::default().fg(th().ui.muted)),
                 )),
             };
             // The cell's own background covers the column past the end of
@@ -225,25 +237,14 @@ pub(crate) fn commit_row_with_changes(ctx: RowCtx<'_>) -> Row<'static> {
             }
         })
         .collect();
-    // Built as ONE style: `Row::style` replaces rather than merges, so
-    // chaining two calls would silently drop the first modifier.
-    //
-    // `DIM` is applied at the Row level rather than per-cell so it reaches
-    // the Ref column too -- that one deliberately bypasses `sel_bg` to
-    // keep its lane color, and a pill left at full brightness on a
-    // non-matching row is precisely what makes a dimmed table look broken.
-    let mut row_style = Style::default();
-    if is_dimmed {
-        row_style = row_style.add_modifier(Modifier::DIM);
-    }
-    if is_selected && !is_dimmed {
-        row_style = row_style.add_modifier(Modifier::BOLD);
-    }
+    // No row-level `DIM`: it would also fade the graph and the ref pills,
+    // which stay as they are on a left-out row (the text columns carry the
+    // dimmed color themselves, above).
     let row = Row::new(cells);
-    if row_style == Style::default() {
-        row
+    if is_selected && !is_dimmed {
+        row.style(Style::default().add_modifier(Modifier::BOLD))
     } else {
-        row.style(row_style)
+        row
     }
 }
 

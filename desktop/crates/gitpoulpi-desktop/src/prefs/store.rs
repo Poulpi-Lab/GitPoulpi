@@ -362,6 +362,8 @@ impl PrefsStore {
         }
         crate::sequence_run::follow_repository(cx);
         crate::updates::tick(cx);
+        // The launchers follow the colour the title bar wears (a no-op unless `main` asked for it).
+        crate::settings::launcher_follow::tick(cx);
         let store = cx.global_mut::<PrefsStore>();
         let Some(paths) = store.paths.clone() else {
             return;

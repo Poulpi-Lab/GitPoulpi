@@ -63,8 +63,10 @@ fn node_r() -> f32 {
 }
 /// [`connector_y`] at 100 %: the centre line of the ref connector, in the Graph and the Ref column.
 pub const CONNECTOR_Y: f32 = CH / 2.0;
-/// Node radius when the node holds an author avatar (a lane is two cells, 18 px, wide).
-pub const AVATAR_NODE_R: f32 = 8.5;
+/// Node radius when the node holds an author avatar (a lane is two cells, 18 px, wide): 19 px across at
+/// 100 %, so the picture is a little larger than the plain nodes' lane width and still leaves the row
+/// (22 px) a 1.5 px margin above and below.
+pub const AVATAR_NODE_R: f32 = 9.5;
 /// Breathing room between the Graph column's edge and the first lane's node.
 pub const EDGE_PAD: f32 = 2.0;
 /// Left offset of every lane: the first node (centre `CW / 2` into its cell) keeps its whole circle
@@ -86,8 +88,10 @@ pub enum Mark {
 }
 
 /// The node's radius: large to hold a picture (`big`, a node that takes one), else the plain size.
+/// The work-in-progress marker's dashed circle takes the avatar size too while avatars are in the nodes,
+/// so it is exactly as wide as the commit circles under it.
 fn node_radius(kind: NodeKind, big: bool) -> f32 {
-    if big && avatarable(kind) {
+    if big && (avatarable(kind) || kind == NodeKind::Wip) {
         avatar_r()
     } else {
         node_r()
@@ -774,6 +778,114 @@ mod tests {
             // Between two Graph pieces there is a gap exactly as wide as a lane's stroke.
             let gap = links[2].a.0 - links[1].b.0;
             assert!((gap - lane).abs() < 1e-3, "{gap} at {f}");
+        }
+    }
+
+    /// A `kind` node (a commit, the WIP marker) with its lane going up and down, on lane 1 (cell 2).
+    fn avatar_row_of(kind: NodeKind) -> GraphRow {
+        GraphRow {
+            cells: vec![
+                cell(TreePart::Vertical),
+                cell(TreePart::Empty),
+                cell(TreePart::Node {
+                    kind,
+                    sides: Sides::VERTICAL,
+                }),
+            ],
+            lane: 1,
+            color: ColorRef::Lane(1),
+        }
+    }
+
+    /// The lane lines `paint_row` hands the window for [`avatar_row_of`] with avatars in the nodes, at the
+    /// zoom `f`, the row drawn at the window's top left.
+    fn avatar_row_lines(cx: &mut gpui_kit::TestAppContext, kind: NodeKind, f: f32) -> Vec<Line> {
+        use gpui_kit::{canvas, point as pt, size as sz, Styled as _};
+        crate::zoom::set_factor_for_tests(f);
+        let (row, pal) = (avatar_row_of(kind), palette());
+        take_lines();
+        let cx = cx.add_empty_window();
+        cx.draw(pt(px(0.0), px(0.0)), sz(px(200.0), px(ch())), |_, _| {
+            canvas(
+                |_, _, _| (),
+                move |bounds, _, window, _| paint_row(window, bounds, &row, 0, false, true, &pal),
+            )
+            .size_full()
+        });
+        let lines = take_lines();
+        crate::zoom::set_factor_for_tests(1.0);
+        lines
+    }
+
+    /// The avatar in a commit circle is 2 px wider than it was (8.5 px node radius) at 100 %, scaled
+    /// with the zoom; the circle stays centred on its lane, leaves the row a clear margin above and
+    /// below, the lane's line still ends inside its ring, and a plain node keeps its size.
+    #[gpui_kit::test]
+    fn an_avatar_node_is_a_little_larger_and_still_fits_its_row(cx: &mut gpui_kit::TestAppContext) {
+        let picture_at = |r: f32| 2.0 * (r - 2.0 * ring_hw() + 0.5);
+        let (_, _, d1) = avatar_circle(&avatar_row_of(NodeKind::Commit)).unwrap();
+        let grew = d1 - picture_at(8.5);
+        assert!((2.0..=3.0).contains(&grew), "the picture grew by {grew} px");
+        for f in [1.0, 1.5, 2.0] {
+            crate::zoom::set_factor_for_tests(f);
+            let (x, y, d) = avatar_circle(&avatar_row_of(NodeKind::Commit)).unwrap();
+            let (r, rhw, plain) = (avatar_r(), ring_hw(), node_r());
+            let commit_plain = node_radius(NodeKind::Commit, false);
+            let (wip_big, wip_plain) = (
+                node_radius(NodeKind::Wip, true),
+                node_radius(NodeKind::Wip, false),
+            );
+            let (cw, ch, pad) = (cw(), ch(), pad_x());
+            crate::zoom::set_factor_for_tests(1.0);
+            // The circle scales exactly; the picture inside it about as much (the ring's width and the
+            // half pixel the picture runs under it do not follow the zoom exactly).
+            assert!(d > d1 * (f - 0.1), "the picture scales at {f}: {d} vs {d1}");
+            assert!(
+                (r - AVATAR_NODE_R * f).abs() < 1e-3,
+                "the circle scales at {f}"
+            );
+            assert!(d < 2.0 * r, "the picture sits inside the ring at {f}");
+            assert_eq!(
+                (x, y),
+                (pad + 2.0 * cw + cw / 2.0, ch / 2.0),
+                "centred at {f}"
+            );
+            let margin = (ch - 2.0 * r) / 2.0;
+            assert!(margin >= 1.0 * f, "a clear margin at {f}: {margin}");
+            assert_eq!(commit_plain, plain, "a plain node at {f}");
+            assert!(plain < r);
+            // The WIP marker's dashed circle is exactly as wide as an avatar circle (and as a plain
+            // node when the avatars are not in the graph).
+            assert_eq!(
+                wip_big, r,
+                "the WIP circle is the avatar circle's size at {f}"
+            );
+            assert_eq!(wip_plain, plain, "a plain WIP circle at {f}");
+            // The lane's two pieces through the node: from the row's edges to inside the ring, for a
+            // commit and for the WIP marker (same centre on the lane).
+            for kind in [NodeKind::Commit, NodeKind::Wip] {
+                let at_node: Vec<Line> = avatar_row_lines(cx, kind, f)
+                    .into_iter()
+                    .filter(|l| (l.a.0 - x).abs() < 1e-3 && (l.b.0 - x).abs() < 1e-3)
+                    .collect();
+                assert_eq!(
+                    at_node.len(),
+                    2,
+                    "{kind:?}: the lane above and below at {f}: {at_node:?}"
+                );
+                for l in &at_node {
+                    let (top, bottom) = (l.a.1.min(l.b.1), l.a.1.max(l.b.1));
+                    assert!(
+                        bottom - top > 0.5,
+                        "{kind:?}: a visible piece at {f}: {l:?}"
+                    );
+                    let inner = if top <= 0.0 { y - bottom } else { top - y };
+                    assert!(
+                        inner > r - 2.0 * rhw && inner < r,
+                        "{kind:?}: the line ends inside the ring at {f}: {inner} vs r {r}"
+                    );
+                }
+            }
         }
     }
 

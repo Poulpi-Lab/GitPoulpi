@@ -111,8 +111,9 @@ shows up in the window.
 [Settings](settings.md#launcher)), with one difference: the shortcuts created
 from the desktop window start the desktop window. **Launcher: Create Shortcut**
 and **Launcher: Create Desktop Shortcut** write the desktop program's own entry,
-named after the installation with ` Desktop` appended (for example
-`GitPoulpi Desktop`), in the app launcher or Start menu and on the Desktop. The
+named `GitPoulpi Desktop` (`GitPoulpi Desktop (dev)` for a build from a
+source checkout, a number after it when another installation already has the
+name; **Settings > Installation** can rename it), in the app launcher or Start menu and on the Desktop. The
 entry runs `gitpoulpi-desktop --launcher` directly, with no terminal, so
 **Start tab from the launcher** applies to it. Its files have their own names,
 so the terminal UI's shortcuts are never touched. On Linux the entry carries

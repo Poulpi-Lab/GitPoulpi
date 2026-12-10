@@ -237,10 +237,23 @@ fn checkout_root(exe: &str, env: &IdentityEnv) -> Option<String> {
         return None;
     }
     let root = parent(&target, w)?;
-    let crates = join(&root, "crates", w);
-    (env.fs.is_file(&join(&root, "Cargo.toml", w))
-        && env.fs.is_dir(&join(&crates, "gitpoulpi-tui", w)))
-    .then_some(root)
+    let is_checkout = |root: &str| {
+        env.fs.is_file(&join(root, "Cargo.toml", w))
+            && env
+                .fs
+                .is_dir(&join(&join(root, "crates", w), "gitpoulpi-tui", w))
+    };
+    if is_checkout(&root) {
+        return Some(root);
+    }
+    // The desktop workspace (`<checkout>/desktop`, its own `Cargo.toml` and
+    // `target`) builds the windowed program of the same checkout.
+    if same_text(file_name(&root, w), "desktop", w) && env.fs.is_file(&join(&root, "Cargo.toml", w))
+    {
+        let checkout = parent(&root, w)?;
+        return is_checkout(&checkout).then_some(checkout);
+    }
+    None
 }
 
 /// Scoop keeps each version in `apps\<app>\<ver>` beside a `current`
@@ -477,7 +490,8 @@ pub fn major_minor(version: &str) -> String {
 }
 
 /// The desktop launcher name of every installation of `config` (and of `extra`, an installation that has no
-/// entry yet): the entry's own `desktop_name`, else `GitPoulpi Desktop`, or `GitPoulpi Desktop 2`... when
+/// entry yet): the entry's own `desktop_name`, else `GitPoulpi Desktop` (`GitPoulpi Desktop (dev)` for a
+/// build from a checkout), or `GitPoulpi Desktop 2`... when
 /// another installation holds it. Explicit names claim theirs first; the others take the default in the
 /// order primary first, then by id, so the result never depends on who asks.
 pub fn desktop_names(config: &Config, extra: &str) -> BTreeMap<String, String> {
@@ -507,10 +521,21 @@ pub fn desktop_names(config: &Config, extra: &str) -> BTreeMap<String, String> {
     rest.sort_by_key(|id| (Some(*id) != primary, id.to_string()));
     for id in rest {
         let taken: Vec<String> = out.values().cloned().collect();
-        out.insert(
-            id.to_string(),
-            unique_name(crate::desktop::WINDOW_NAME, &taken),
-        );
+        let dev = config
+            .installation
+            .settings
+            .get(id)
+            .is_some_and(|e| e.kind == Kind::Dev);
+        let base = if dev {
+            format!(
+                "{} ({})",
+                crate::desktop::WINDOW_NAME,
+                label(Kind::Dev, None)
+            )
+        } else {
+            crate::desktop::WINDOW_NAME.to_string()
+        };
+        out.insert(id.to_string(), unique_name(&base, &taken));
     }
     out
 }

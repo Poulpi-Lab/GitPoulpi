@@ -106,6 +106,33 @@ fn a_dev_checkout_is_one_installation_for_dist_release_and_debug() {
 }
 
 #[test]
+fn the_desktop_workspace_build_is_the_same_dev_installation() {
+    for (windows, root, sep) in [
+        (false, "/src/gitpoulpi", "/"),
+        (true, r"D:\src\gitpoulpi", "\\"),
+    ] {
+        let mut fs = FakeFs::new(windows);
+        fs.checkout(root);
+        fs.files.insert(
+            fs.key(&format!("{root}{sep}desktop{sep}Cargo.toml")),
+            String::new(),
+        );
+        let tui = id_of(&fs, &format!("{root}{sep}target{sep}release{sep}gitpoulpi"));
+        let desk = id_of(
+            &fs,
+            &format!("{root}{sep}desktop{sep}target{sep}release{sep}gitpoulpi-desktop"),
+        );
+        assert_eq!(desk.kind, Kind::Dev, "{desk:?}");
+        assert_eq!(desk.id, tui.id);
+        assert_eq!(desk.root, root);
+    }
+    // A `desktop` folder outside a checkout stays portable.
+    let fs = FakeFs::new(false);
+    let lone = id_of(&fs, "/opt/desktop/target/release/gitpoulpi-desktop");
+    assert_eq!(lone.kind, Kind::Portable);
+}
+
+#[test]
 fn the_checkout_wins_over_a_marker_under_target() {
     let mut fs = FakeFs::new(false);
     fs.checkout("/src/gitpoulpi");
@@ -1320,6 +1347,30 @@ fn a_desktop_launcher_defaults_to_gitpoulpi_desktop_and_a_second_installation_is
         .settings
         .insert("b".into(), entry_with_desktop("gitpoulpi desktop"));
     assert_eq!(desktop_names(&config, "a")["a"], "GitPoulpi Desktop 2");
+}
+
+#[test]
+fn a_dev_build_names_its_desktop_launcher_gitpoulpi_desktop_dev() {
+    let mut config = Config::default();
+    config.installation.primary = Some("p".into());
+    config
+        .installation
+        .settings
+        .insert("p".into(), InstallationEntry::default());
+    let dev = InstallationEntry {
+        kind: Kind::Dev,
+        ..InstallationEntry::default()
+    };
+    config.installation.settings.insert("d".into(), dev.clone());
+    let names = desktop_names(&config, "d");
+    assert_eq!(names["p"], "GitPoulpi Desktop");
+    assert_eq!(names["d"], "GitPoulpi Desktop (dev)");
+    // A second checkout is numbered like any other name.
+    config.installation.settings.insert("e".into(), dev);
+    assert_eq!(
+        desktop_names(&config, "e")["e"],
+        "GitPoulpi Desktop (dev) 2"
+    );
 }
 
 #[test]

@@ -310,7 +310,9 @@ Special rows:
   Click it to stage and commit in the right pane.
 - **Stash rows**: a small square on a lane, beside the commit the stash was
   made on.
-- During a search, rows that do not match are dimmed.
+- During a search or an author filter, the text of the rows that do not match
+  (message, author, date, changes, SHA) is dimmed; their graph and ref pills
+  keep their colors.
 
 Hover a cell for a tooltip with the full text. Right-click a row for the
 [commit menu](log-and-history.md#the-commit-menu).

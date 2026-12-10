@@ -42,7 +42,8 @@ fn an_lfs_file_diff_is_a_card_with_sizes_not_pointer_text_and_has_no_hunk_button
         &DiffRenderOpts {
             mode: DiffViewMode::Inline,
             hunks_only: true,
-            show_whitespace: true,
+            ignore_whitespace: false,
+            whitespace_glyphs: false,
             word_wrap: false,
             width: 80,
             h_offset: 0,

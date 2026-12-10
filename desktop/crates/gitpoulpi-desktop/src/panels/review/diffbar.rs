@@ -19,7 +19,7 @@ use crate::combo_popup::{ComboEvent, ComboPopup, ComboRow};
 use crate::panels::diff::DiffPane;
 use crate::panels::editor::view::bar_button_hovering;
 use crate::theme::Skin;
-use crate::util::bar_fit::{fit_bar, Fit};
+use crate::util::bar_fit::{fit_bar_with_menu, Fit};
 use crate::zoom::zpx;
 
 /// One button of the bar: its id, label, whether it is lit, what it runs, and its priority (the terminal
@@ -30,6 +30,8 @@ struct BarItem {
     lit: bool,
     cmd: ReviewCmd,
     priority: u8,
+    /// A row of the `⋯` menu only, never a button (Ignore whitespace, as in the terminal UI).
+    menu_only: bool,
 }
 
 impl ReviewView {
@@ -122,6 +124,7 @@ impl ReviewView {
             lit,
             cmd,
             priority,
+            menu_only: false,
         };
         vec![
             item(
@@ -190,12 +193,31 @@ impl ReviewView {
                 ReviewCmd::ChooseEncoding,
                 7,
             ),
+            BarItem {
+                menu_only: true,
+                ..item(
+                    "ignore-ws",
+                    format!(
+                        "{} {}",
+                        if pane.ignores_whitespace() {
+                            "[x]"
+                        } else {
+                            "[ ]"
+                        },
+                        d::B_IGNORE_WS.get()
+                    ),
+                    pane.ignores_whitespace(),
+                    ReviewCmd::ToggleIgnoreWhitespace,
+                    7,
+                )
+            },
         ]
     }
 
     /// `↑ ↓ | Inline | Split | Hunks | WS | Wrap | Map | Auto ▾`, and `⋯` when they do not all fit.
     fn diff_bar(&self, skin: &Skin, window: &Window, cx: &mut Context<Self>) -> AnyElement {
-        let items = self.bar_items(cx);
+        let (menu_only, items): (Vec<BarItem>, Vec<BarItem>) =
+            self.bar_items(cx).into_iter().partition(|i| i.menu_only);
         // Set again below while the encoding button is drawn: hidden behind the `⋯`, its list hangs there.
         self.bar_enc_at.set(gpui_kit::Bounds::default());
         // Which fit: measured at the width the bar was last painted at.
@@ -228,7 +250,8 @@ impl ReviewView {
             .collect();
         let avail = self.bar_width.get();
         let fit = if avail > 0.0 {
-            fit_bar(
+            // The `⋯` is always there: its menu holds the rows no button stands for.
+            fit_bar_with_menu(
                 &widths,
                 avail - 2.0 * zpx(4.0).as_f32(),
                 gap,
@@ -312,6 +335,7 @@ impl ReviewView {
             };
             row = row.child(b);
         }
+        hidden.extend(menu_only.into_iter().map(|i| (i.id, i.label)));
         if !hidden.is_empty() {
             let at = self.bar_more_at.clone();
             row = row.child(

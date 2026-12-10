@@ -233,7 +233,8 @@ stage_file = "z"
 | `diff` | `toggle_minimap` | 미니맵 전환 | `Shift+M` |
 | `diff` | `choose_encoding` | 인코딩 선택 | `Shift+C` |
 | `diff` | `toggle_wrap` | 자동 줄바꿈 전환 | `w` |
-| `diff` | `toggle_whitespace` | 공백만 바뀐 변경 표시 또는 숨기기 | `s` |
+| `diff` | `toggle_whitespace` | 공백 표시 또는 숨기기 | `s` |
+| `diff` | `toggle_ignore_whitespace` | 공백 변경 무시 | `Shift+S` |
 | `diff` | `merge_editor` | merge 편집기 열기 (충돌한 파일) | `Shift+E` |
 | `file_insight` | `close` | 파일 보기 닫기 | `q` |
 | `file_insight` | `edit` | 작업 트리에서 편집 | `e` |
@@ -986,7 +987,8 @@ Windows 콘솔은 수정 키를 직접 보고하므로 프로토콜이 필요하
 | 리뷰: 변경 Abandon... | `Q` |
 | 리뷰: 인라인 / 분할 레이아웃 전환 | `V` |
 | 리뷰: 파일 전체 / 변경 부분만 전환 | `H` |
-| 리뷰: 공백만 바뀐 변경 전환 | `S` |
+| 리뷰: 공백 표시 또는 숨기기 | `S` |
+| 리뷰: 공백 무시 전환 | `I` |
 | 리뷰: 자동 줄바꿈 전환 | `W` |
 | 리뷰: 다음 hunk | `J` |
 | 리뷰: 이전 hunk | `K` |
@@ -1190,7 +1192,8 @@ Windows 콘솔은 수정 키를 직접 보고하므로 프로토콜이 필요하
 | 파일 기록: 목록 너비 초기화 | `Alt+0` |
 | 파일: 연결 프로그램... | `O` |
 | 파일: 기본 앱으로 열기 | `o` |
-| Diff: 공백만 바뀐 변경 전환 | `s` |
+| Diff: 공백 표시 또는 숨기기 | `s` |
+| Diff: 공백 무시 전환 | `S` |
 | ✦ AI: Commit 메시지 생성 | `Ctrl+G i` |
 | ✦ AI: Stash 메시지 생성 |  |
 | ✦ AI: 프롬프트 변수 삽입 |  |

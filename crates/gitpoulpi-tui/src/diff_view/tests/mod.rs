@@ -107,3 +107,4 @@ mod paint;
 mod row_map;
 mod ruler;
 mod state;
+mod whitespace;

@@ -282,6 +282,20 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
                 ws.say(said.get(), cx);
             }
         }),
+        Op::DiffToggleIgnoreWhitespace => with_workspace(window, cx, |ws, _, cx| {
+            let ignored = ws.diff.update(cx, |d, cx| {
+                d.toggle_ignore_whitespace(cx);
+                d.ignores_whitespace()
+            });
+            if ws.diff_is_open() {
+                let said = if ignored {
+                    gitpoulpi_i18n::msg::input::IGNORE_WHITESPACE_ON
+                } else {
+                    gitpoulpi_i18n::msg::input::IGNORE_WHITESPACE_OFF
+                };
+                ws.say(said.get(), cx);
+            }
+        }),
         Op::DiffStepHunk { forward } => with_workspace(window, cx, move |ws, _, cx| {
             ws.diff.update(cx, |d, cx| d.step_hunk(forward, cx))
         }),

@@ -41,6 +41,8 @@ struct DiffFacts {
     split: bool,
     hunks: bool,
     whitespace: bool,
+    /// Ignore whitespace, a row of the `...` menu only.
+    ignore_whitespace: bool,
     wrap: bool,
     map: bool,
     /// The encoding's name on its dropdown.
@@ -235,6 +237,7 @@ impl Workspace {
             split: d.is_split(),
             hunks: d.hunks_only(),
             whitespace: d.shows_whitespace(),
+            ignore_whitespace: d.ignores_whitespace(),
             wrap: d.wraps(),
             map: DiffPane::minimap_on(cx),
             encoding: d.encoding().map(|c| c.name()),
@@ -307,6 +310,7 @@ impl Workspace {
             }
             "hunks" => self.diff.update(cx, |d, cx| d.toggle_hunks_only(cx)),
             "ws" => self.diff.update(cx, |d, cx| d.toggle_whitespace(cx)),
+            "ignore-ws" => self.diff.update(cx, |d, cx| d.toggle_ignore_whitespace(cx)),
             "wrap" => self.diff.update(cx, |d, cx| d.toggle_wrap(cx)),
             "map" => window.defer(cx, |window, cx| {
                 crate::commands::run(
@@ -708,8 +712,25 @@ impl Workspace {
             avail -= merge_w + gap;
         }
         let widths: Vec<(f32, u8)> = entries.iter().map(|e| (e.width, e.priority)).collect();
+        // A Diff's `...` is always there: its menu holds Ignore whitespace, which has no button (the
+        // terminal UI's menu-only `IgnoreWhitespace`).
+        let menu_only = facts.map(|f| {
+            (
+                "ignore-ws",
+                format!(
+                    "{} {}",
+                    if f.ignore_whitespace { "[x]" } else { "[ ]" },
+                    msg::diff_view::B_IGNORE_WS.get()
+                ),
+            )
+        });
         let fit = if avail > 0.0 {
-            fit_bar(&widths, avail - 2.0 * zpx(6.0).as_f32(), gap, more_w)
+            let room = avail - 2.0 * zpx(6.0).as_f32();
+            if menu_only.is_some() {
+                crate::util::bar_fit::fit_bar_with_menu(&widths, room, gap, more_w)
+            } else {
+                fit_bar(&widths, room, gap, more_w)
+            }
         } else {
             Fit::all(widths.len())
         };
@@ -723,6 +744,7 @@ impl Workspace {
                 hidden.push((e.key, e.menu));
             }
         }
+        hidden.extend(menu_only);
         let measured = self.bar_width.clone();
         let me = cx.entity().downgrade();
         let probe = gpui_kit::canvas(

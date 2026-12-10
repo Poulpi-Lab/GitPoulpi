@@ -704,7 +704,11 @@ pub enum PaletteCommand {
     /// Move the Log cursor to the next row of the comparison.
     CompareGotoNext,
     ToggleWordWrap,
+    /// WS: draw the whitespace as glyphs (`ui.diff_whitespace_glyphs`).
     ToggleWhitespace,
+    /// Ignore whitespace (`ui.diff_ignore_whitespace`): hide the changes
+    /// that differ only in whitespace.
+    ToggleIgnoreWhitespace,
     /// The Diff view's encoding dropdown (`Shift+C`).
     DiffChooseEncoding,
     /// The minimap beside the vertical scrollbar of the diff and the editor
@@ -1411,6 +1415,8 @@ pub fn command_action(entry: &PaletteEntry) -> Option<crate::keymap::Action> {
         PaletteCommand::UndoOffer => Some(A::GlobalUndoOffer),
         PaletteCommand::Merge(cmd) => merge_action(cmd),
         PaletteCommand::ShowAllHiddenRefs => Some(A::RefsShowAll),
+        PaletteCommand::ToggleWhitespace => Some(A::DiffToggleWhitespace),
+        PaletteCommand::ToggleIgnoreWhitespace => Some(A::DiffToggleIgnoreWhitespace),
         PaletteCommand::FilesTogglePathTree => Some(A::StatusToggleFileMode),
         PaletteCommand::BlameOp(op) => Some(op.action()),
         PaletteCommand::ImageZoomIn => Some(A::ImageZoomIn),

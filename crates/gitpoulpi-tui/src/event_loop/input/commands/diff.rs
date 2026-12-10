@@ -182,6 +182,17 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand) -> bool {
         PaletteCommand::ToggleWhitespace => {
             if let Some(s) = cx.diff_view_state.as_mut() {
                 persist_diff_view_toggle(DiffViewToggle::ToggleWhitespace, s, cx.diff_config_path);
+                *cx.last_message = Some(crate::diff_actions::whitespace_message(s).into());
+            }
+        }
+        PaletteCommand::ToggleIgnoreWhitespace => {
+            if let Some(s) = cx.diff_view_state.as_mut() {
+                persist_diff_view_toggle(
+                    DiffViewToggle::ToggleIgnoreWhitespace,
+                    s,
+                    cx.diff_config_path,
+                );
+                *cx.last_message = Some(crate::diff_actions::ignore_whitespace_message(s).into());
             }
         }
         // Both directions run the same code:

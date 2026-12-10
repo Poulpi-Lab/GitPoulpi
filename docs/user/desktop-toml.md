@@ -57,7 +57,8 @@ and asks your connected GitHub/GitLab account)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` or `split`. |
 | `ui.diff_hunks_only` | `true` | `false` shows the whole file with the changes in place. |
-| `ui.diff_show_whitespace` | `true` | Show whitespace-only changes. |
+| `ui.diff_whitespace_glyphs` | `false` | WS: draw a space as `·`, a tab as `→` and the end of a line as `¬`, in a muted color. A copy still gives the real text. |
+| `ui.diff_ignore_whitespace` | `false` | Ignore whitespace (the diff bar's `...` menu, `Shift+S`): changes that only differ in whitespace show as unchanged lines. The old `ui.diff_show_whitespace` set to `false` reads as `true` here while this key is absent; the old key is never written back and never turns the glyphs on. |
 | `ui.diff_word_wrap` | `false` | Wrap long diff lines. |
 | `ui.diff_intraline` | `true` | Paint the changed words of a changed line with a stronger background. |
 | `ui.minimap` | `false` | A minimap beside the scrollbar of the diff and the editor. |

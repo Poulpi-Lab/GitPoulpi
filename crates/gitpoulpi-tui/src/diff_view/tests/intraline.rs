@@ -23,7 +23,8 @@ fn opts(
     DiffRenderOpts {
         mode,
         hunks_only: true,
-        show_whitespace: true,
+        ignore_whitespace: false,
+        whitespace_glyphs: false,
         word_wrap,
         width,
         h_offset,

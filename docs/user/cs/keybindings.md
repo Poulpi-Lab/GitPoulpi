@@ -236,7 +236,8 @@ předponou (`Ctrl+G s`).
 | `diff` | `toggle_minimap` | Přepnout minimapu | `Shift+M` |
 | `diff` | `choose_encoding` | Vybrat kódování | `Shift+C` |
 | `diff` | `toggle_wrap` | Přepnout zalamování řádků | `w` |
-| `diff` | `toggle_whitespace` | Zobrazit nebo skrýt změny jen v bílých znacích | `s` |
+| `diff` | `toggle_whitespace` | Zobrazit nebo skrýt bílé znaky | `s` |
+| `diff` | `toggle_ignore_whitespace` | Ignorovat změny bílých znaků | `Shift+S` |
 | `diff` | `merge_editor` | Otevřít editor merge (soubor v konfliktu) | `Shift+E` |
 | `file_insight` | `close` | Zavřít pohled na soubor | `q` |
 | `file_insight` | `edit` | Upravit v pracovním adresáři | `e` |
@@ -993,7 +994,8 @@ Klávesy jsou výchozí.
 | Kontrola: Abandon změny... | `Q` |
 | Kontrola: Přepnout sjednocené / vedle sebe | `V` |
 | Kontrola: Přepnout celý soubor / jen hunky | `H` |
-| Kontrola: Přepnout změny jen v bílých znacích | `S` |
+| Kontrola: Zobrazit nebo skrýt bílé znaky | `S` |
+| Kontrola: Přepnout ignorování bílých znaků | `I` |
 | Kontrola: Přepnout zalamování řádků | `W` |
 | Kontrola: Další hunk | `J` |
 | Kontrola: Předchozí hunk | `K` |
@@ -1197,7 +1199,8 @@ Klávesy jsou výchozí.
 | Historie souboru: Obnovit šířku seznamu | `Alt+0` |
 | Soubor: Otevřít pomocí... | `O` |
 | Soubor: Otevřít ve výchozí aplikaci | `o` |
-| Diff: Přepnout změny jen v bílých znacích | `s` |
+| Diff: Zobrazit nebo skrýt bílé znaky | `s` |
+| Diff: Přepnout ignorování bílých znaků | `S` |
 | ✦ AI: Vygenerovat zprávu commitu | `Ctrl+G i` |
 | ✦ AI: Vygenerovat zprávu stashe |  |
 | ✦ AI: Vložit proměnnou promptu |  |

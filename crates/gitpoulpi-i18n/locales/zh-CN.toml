@@ -601,8 +601,10 @@ diff_layout = "默认布局"
 diff_layout_help = { git = "内联（一列）或分栏（前后并排）。沿用你上次查看的 {$diff} 的设置，在此窗口中和重启后均如此 - 在此更改只会设置“新”会话的起点。", local = "内联（一列）或分栏（前后并排）。沿用你上次查看的{$diff}的设置，在此窗口中和重启后均如此 - 在此更改只会设置“新”会话的起点。" }
 diff_hunks_only = { git = "仅显示 hunk", local = "仅显示代码块" }
 diff_hunks_only_help = { git = "开启时只显示有改动的 hunk 及少量上下文；关闭时显示整个文件，并就地高亮改动。与布局一样沿用上次设置。", local = "开启时只显示有改动的代码块及少量上下文；关闭时显示整个文件，并就地高亮改动。与布局一样沿用上次设置。" }
-diff_show_whitespace = "显示仅空白字符的更改"
-diff_show_whitespace_help = { git = "关闭时，仅空白字符不同的 hunk 会折叠为上下文。", local = "关闭时，仅空白字符不同的代码块会折叠为上下文。" }
+diff_whitespace_glyphs = "显示空白字符"
+diff_whitespace_glyphs_help = "在差异和文件视图中把空格画成 ·、制表符画成 →、行尾画成 ¬。复制时仍得到真实文本。"
+diff_ignore_whitespace = "忽略空白字符"
+diff_ignore_whitespace_help = "隐藏仅空白字符不同的更改：这些行显示为未更改。"
 input_color = "输入框颜色"
 input_color_help = "文本输入框的背景。“跟随主题”（默认）使用主题自身的颜色；其他为覆盖它的深色。“自定义…”使用下面的十六进制颜色。实时生效，无需重启。"
 input_color_custom = "自定义输入框颜色"
@@ -2593,7 +2595,8 @@ diff_toggle_layout = "布局：统一或并排"
 diff_toggle_hunks_only = { git = "仅 hunk 或整个文件", local = "仅代码块或整个文件" }
 diff_toggle_minimap = "切换缩略图"
 diff_toggle_wrap = "切换自动换行"
-diff_toggle_whitespace = "显示或隐藏仅空白字符的更改"
+diff_toggle_whitespace = "显示或隐藏空白字符"
+diff_toggle_ignore_whitespace = "忽略空白字符的更改"
 diff_merge_editor = { git = "打开 {$merge} 编辑器（冲突文件）", local = "打开合并编辑器（冲突文件）" }
 file_insight_close = "关闭文件视图"
 file_insight_edit = "在工作区中编辑"
@@ -3544,7 +3547,8 @@ diff_toggle_word_wrap = "{$Diff}：切换自动换行"
 view_toggle_minimap = "视图：切换缩略图"
 diff_toggle_intraline = "{$Diff}：切换变更词高亮"
 editor_toggle_follow_selection = "编辑器：切换跟随选择"
-diff_toggle_whitespace_only_changes = "{$Diff}：切换仅空白字符的更改"
+diff_toggle_whitespace = "{$Diff}：显示或隐藏空白字符"
+diff_toggle_ignore_whitespace = "{$Diff}：切换忽略空白字符"
 ai_generate_commit_message = { git = "AI：生成 {$Commit} 消息", local = "AI：生成{$Commit}消息" }
 ai_generate_stash_message = { git = "AI：生成 {$Stash} 消息", local = "AI：生成{$Stash}消息" }
 ai_explain_selected_commit = { git = "AI：解释所选 {$Commit}", local = "AI：解释所选{$Commit}" }
@@ -3826,7 +3830,8 @@ review_abandon_change = "评审：放弃变更…"
 hosting_push_for_review = { git = "托管：{$Push} 以供评审…", local = "托管：{$Push}以供评审…" }
 review_toggle_layout = "评审：切换内联 / 分栏布局"
 review_toggle_hunks_only = { git = "评审：切换整个文件 / 仅 hunk", local = "评审：切换整个文件 / 仅代码块" }
-review_toggle_whitespace = "评审：切换仅空白字符的更改"
+review_toggle_whitespace = "评审：显示或隐藏空白字符"
+review_toggle_ignore_whitespace = "评审：切换忽略空白字符"
 review_toggle_wrap = "评审：切换自动换行"
 review_next_hunk = { git = "评审：下一个 hunk", local = "评审：下一个代码块" }
 review_prev_hunk = { git = "评审：上一个 hunk", local = "评审：上一个代码块" }
@@ -4165,7 +4170,8 @@ diff_view_replaces_8 = "切换布局：内联 <-> 分栏"
 diff_view_replaces_9 = { git = "切换仅 hunk <-> 整个文件（就地显示更改）", local = "切换仅代码块 <-> 整个文件（就地显示更改）" }
 diff_view_replaces_10 = "切换自动换行"
 diff_view_replaces_11 = "切换缩略图（设置：`ui.minimap`）"
-diff_view_replaces_12 = "切换仅空白字符的更改"
+diff_view_replaces_12 = "显示或隐藏空白字符（· → ¬）"
+diff_view_ignore_whitespace = "忽略空白字符的更改（也在工具栏的 ⋯ 菜单中）"
 diff_view_replaces_13 = { git = "{$stage}/{$unstage} 光标处的 hunk（仅限工作区 {$diff}）", local = "暂存/取消暂存光标处的代码块（仅限工作区{$diff}）" }
 diff_view_replaces_14 = "可视风格的行选择：在此处设定锚点（或取消），j/k 扩展"
 diff_view_replaces_15 = { git = "{$stage}/{$unstage} 所选行，或光标所在行", local = "暂存/取消暂存所选行，或光标所在行" }
@@ -4447,7 +4453,7 @@ log_5 = { git = "多个 {$commit}|Ctrl+点击切换某个 {$commit}，Shift+点�
 log_6 = { git = "拖动引用|把分支拖到另一个分支上可 {$merge}、{$rebase} 或快进，拖到远程分支上可 {$push}；松开后在菜单中选择，Esc 取消。键盘：面板中的“引用：放下所选引用……”。", local = "拖动引用|把分支拖到另一个分支上可{$merge}、{$rebase}或快进，拖到远程分支上可{$push}；松开后在菜单中选择，Esc 取消。键盘：面板中的“引用：放下所选引用……”。" }
 changes_1 = { git = "工作区更改|选中 Log 的第一行（WIP）：{$unstaged} 和 {$staged} 的文件显示在右侧。m 切换路径 / 树，a 显示所有文件，z 折叠文件夹。", local = "工作区更改|选中 Log 的第一行（WIP）：{$unstaged}和{$staged}的文件显示在右侧。m 切换路径 / 树，a 显示所有文件，z 折叠文件夹。" }
 changes_2 = { git = "{$Stage} 与 {$unstage}|在文件上按 Ctrl+空格、点其按钮或按 Ctrl+G s；全部用 Ctrl+G a，{$unstage} 用 Ctrl+G u。右键文件可丢弃、查看历史或 blame、用编辑器打开。", local = "{$Stage}与{$unstage}|在文件上按 Ctrl+空格、点其按钮或按 Ctrl+G s；全部用 Ctrl+G a，{$unstage}用 Ctrl+G u。右键文件可丢弃、查看历史或追溯、用编辑器打开。" }
-changes_3 = { git = "阅读 {$diff}|点击文件或按 d。m 切换内联 / 并排，w 自动换行，s 忽略空白，n / p 在代码块间跳转，Esc 或 q 返回 Log。", local = "阅读{$diff}|点击文件或按 d。m 切换内联 / 并排，w 自动换行，s 忽略空白，n / p 在代码块间跳转，Esc 或 q 返回 Log。" }
+changes_3 = { git = "阅读 {$diff}|点击文件或按 d。m 切换内联 / 并排，w 自动换行，s 显示空白，Shift+S 忽略空白更改，n / p 在代码块间跳转，Esc 或 q 返回 Log。", local = "阅读{$diff}|点击文件或按 d。m 切换内联 / 并排，w 自动换行，s 显示空白，Shift+S 忽略空白更改，n / p 在代码块间跳转，Esc 或 q 返回 Log。" }
 changes_4 = { git = "代码块与行|在 {$diff} 中：空格 = {$stage} 该代码块，v 然后 j / k 再 Enter = {$stage} 所选行，x = 丢弃该代码块。丢弃前会先询问，Ctrl+Z 可恢复。", local = "代码块与行|在{$diff}中：空格 = {$stage}该代码块，v 然后 j / k 再 Enter = {$stage}所选行，x = 丢弃该代码块。丢弃前会先询问，Ctrl+Z 可恢复。" }
 changes_5 = { git = "编写 {$commit}|输入摘要和说明，然后按 Ctrl+Enter 或点绿色按钮。Shift+A 修改上一个 {$commit}。Ctrl+G c 把光标移到表单，Esc 离开。", local = "编写{$commit}|输入摘要和说明，然后按 Ctrl+Enter 或点绿色按钮。Shift+A 修改上一个{$commit}。Ctrl+G c 把光标移到表单，Esc 离开。" }
 changes_6 = { git = "{$Merge} 冲突|横幅提供“解决冲突……”。在 {$merge} 编辑器中为每个冲突选择 A、B 或两者（a / b / c），编辑输出，保存，然后继续。", local = "{$Merge}冲突|横幅提供“解决冲突……”。在{$merge}编辑器中为每个冲突选择 A、B 或两者（a / b / c），编辑输出，保存，然后继续。" }
@@ -4976,8 +4982,10 @@ diff_hunks_only = { git = "{$diff}：仅 hunk", local = "{$diff}：仅代码块"
 diff_whole_file = "{$diff}：整个文件"
 word_wrap_on = "自动换行已开启"
 word_wrap_off = "自动换行已关闭"
-whitespace_shown = "已显示仅空白字符的更改"
-whitespace_hidden = "已隐藏仅空白字符的更改"
+whitespace_shown = "已显示空白字符"
+whitespace_hidden = "已隐藏空白字符"
+ignore_whitespace_on = "已忽略仅空白字符的更改"
+ignore_whitespace_off = "已显示仅空白字符的更改"
 wip_menu_title = { git = "未 {$commit} 的更改", local = "未提交的更改" }
 what_explanation = "解释"
 what_selection = "所选内容"
@@ -5182,7 +5190,9 @@ t_diff_view = { git = "{$Diff} 视图：回到更改", local = "{$Diff}视图：
 t_blame = { git = "Blame：每一行最后是谁修改的", local = "追溯：每一行最后是谁修改的" }
 t_layout = "切换布局：内联 / 分栏"
 t_hunks_only = { git = "仅 hunk / 整个文件", local = "仅代码块 / 整个文件" }
-t_whitespace = "仅空白字符的更改"
+t_whitespace = "显示空白字符：· 空格，→ 制表符，¬ 行尾"
+t_ignore_whitespace = "隐藏仅空白字符不同的更改"
+b_ignore_ws = "忽略空白字符"
 t_wrap = "自动换行"
 t_minimap = "切换缩略图"
 # context: tooltip of a segment of the column selector on the bar; the key of the toggle is appended in parentheses; no final period
@@ -5198,7 +5208,7 @@ what_hunk = { git = "该 hunk", local = "该代码块" }
 no_text_row = "此行没有文本"
 no_text_hunk = { git = "此 hunk 没有文本", local = "此代码块没有文本" }
 notice_no_changes = "（没有文本更改 - 二进制内容，或仅模式/重命名更改）"
-notice_whitespace_only = "（这里只有空白字符的更改 - 空白字符开关已关闭）"
+notice_whitespace_only = "（这里只有空白字符的更改 - 忽略空白字符已开启）"
 lfs_title = "Git LFS 对象"
 lfs_new = "新增：{size}"
 lfs_removed = "已移除：{size}"

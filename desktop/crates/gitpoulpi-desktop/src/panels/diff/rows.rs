@@ -5,7 +5,7 @@
 
 use gitpoulpi_app::diff::{
     effective_hunks, intraline, line_numbers, split_change, split_pairs, styled, DiffRole, DiffRow,
-    RowChange, StyledLine, StyledSpan,
+    RowChange, StyledLine, StyledSpan, WhitespaceChanges,
 };
 use gitpoulpi_core::domain::{lfs_change, FileDiff, LineOrigin};
 use gitpoulpi_i18n::msg::diff_view as msg;
@@ -23,8 +23,12 @@ use crate::theme::DiffColors;
 pub struct Opts {
     /// Side by side (`true`) or one column (`false`, "Inline").
     pub split: bool,
-    /// The whitespace toggle: `false` folds whitespace-only changes into context.
-    pub show_whitespace: bool,
+    /// WS: the code's spaces, tabs and line ends drawn as `·`, `→` and `¬` (`ui.diff_whitespace_glyphs`).
+    /// Drawing only: the rows are the same either way.
+    pub glyphs: bool,
+    /// Ignore whitespace: a change that only differs in whitespace folds into context
+    /// (`ui.diff_ignore_whitespace`).
+    pub ignore_whitespace: bool,
     pub line_numbers: bool,
     /// Colour the code with the file's grammar (`editor.syntax_highlighting`).
     pub syntax: bool,
@@ -37,11 +41,13 @@ pub struct Opts {
 }
 
 impl Opts {
-    /// The pane's starting choices: `diff_layout` and `diff_show_whitespace` of the desktop's `[ui]`.
+    /// The pane's starting choices: `diff_layout`, `diff_whitespace_glyphs` and `diff_ignore_whitespace` of
+    /// the desktop's `[ui]`.
     pub fn of(ui: &gitpoulpi_config::DesktopUiConfig) -> Self {
         Self {
             split: ui.diff_layout == gitpoulpi_config::DiffLayout::Split,
-            show_whitespace: ui.diff_show_whitespace,
+            glyphs: ui.diff_whitespace_glyphs,
+            ignore_whitespace: ui.diff_ignore_whitespace,
             line_numbers: true,
             syntax: true,
             hunks_only: ui.diff_hunks_only,
@@ -55,7 +61,8 @@ impl Default for Opts {
     fn default() -> Self {
         Self {
             split: true,
-            show_whitespace: true,
+            glyphs: false,
+            ignore_whitespace: false,
             line_numbers: true,
             syntax: true,
             hunks_only: true,
@@ -179,7 +186,7 @@ pub fn build_with(file: &FileDiff, opts: Opts, full: Option<&[String]>) -> Rows 
     if file.hunks.is_empty() {
         return single(msg::NOTICE_NO_CHANGES.get().to_string(), DiffRole::Notice);
     }
-    let hunks = effective_hunks(file, opts.show_whitespace);
+    let hunks = effective_hunks(file, WhitespaceChanges::from_ignore(opts.ignore_whitespace));
     let full = full.filter(|_| !opts.hunks_only);
     if hunks.is_empty() && full.is_none() {
         return single(
@@ -591,12 +598,12 @@ mod tests {
     }
 
     #[test]
-    fn turning_whitespace_off_folds_a_whitespace_only_change_into_context() {
+    fn ignore_whitespace_folds_a_whitespace_only_change_into_context() {
         let rows = build(
             &fixture(),
             Opts {
                 split: false,
-                show_whitespace: false,
+                ignore_whitespace: true,
                 ..Opts::default()
             },
         );
@@ -610,7 +617,7 @@ mod tests {
         let rows = build(
             &only_ws,
             Opts {
-                show_whitespace: false,
+                ignore_whitespace: true,
                 ..Opts::default()
             },
         );

@@ -236,7 +236,8 @@ As teclas depois de um prefixo são mostradas com o prefixo (`Ctrl+G s`).
 | `diff` | `toggle_minimap` | Alternar o minimapa | `Shift+M` |
 | `diff` | `choose_encoding` | Escolher a codificação | `Shift+C` |
 | `diff` | `toggle_wrap` | Alternar quebra de linha | `w` |
-| `diff` | `toggle_whitespace` | Mostrar ou ocultar alterações só de espaços em branco | `s` |
+| `diff` | `toggle_whitespace` | Mostrar ou ocultar espaços em branco | `s` |
+| `diff` | `toggle_ignore_whitespace` | Ignorar alterações de espaços em branco | `Shift+S` |
 | `diff` | `merge_editor` | Abrir o editor de merge (ficheiro em conflito) | `Shift+E` |
 | `file_insight` | `close` | Fechar a vista do ficheiro | `q` |
 | `file_insight` | `edit` | Editar no diretório de trabalho | `e` |
@@ -992,7 +993,8 @@ As teclas são as predefinidas.
 | Revisão: abandonar alteração... | `Q` |
 | Revisão: alternar layout inline / dividido | `V` |
 | Revisão: alternar ficheiro todo / só os hunks | `H` |
-| Revisão: alternar alterações só de espaços em branco | `S` |
+| Revisão: mostrar ou ocultar espaços em branco | `S` |
+| Revisão: alternar ignorar espaços em branco | `I` |
 | Revisão: alternar quebra de linha | `W` |
 | Revisão: próximo hunk | `J` |
 | Revisão: hunk anterior | `K` |
@@ -1196,7 +1198,8 @@ As teclas são as predefinidas.
 | Histórico do ficheiro: repor a largura da lista | `Alt+0` |
 | Ficheiro: abrir com... | `O` |
 | Ficheiro: abrir na aplicação predefinida | `o` |
-| Diff: alternar alterações só de espaços em branco | `s` |
+| Diff: mostrar ou ocultar espaços em branco | `s` |
+| Diff: alternar ignorar espaços em branco | `S` |
 | ✦ IA: gerar mensagem de commit | `Ctrl+G i` |
 | ✦ IA: gerar mensagem de stash |  |
 | ✦ IA: inserir variável de prompt |  |

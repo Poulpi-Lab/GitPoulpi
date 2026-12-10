@@ -28,14 +28,15 @@ fn the_bar_registers_a_hit_rect_per_drawn_button_and_clips_to_width() {
     // Every button, Edit included -- extended 2026-09-25 to offer
     // Edit on a commit's diff too (it opens the working-tree copy of
     // the path, refused at click time when that copy is missing).
-    // (The column selector is one item with two hits.)
-    assert_eq!(hits.len(), DIFF_BAR_BUTTONS.len() + 1);
+    // (The column selector is one item with two hits; Ignore whitespace
+    // lives in the `⋯` menu only.)
+    assert_eq!(hits.len(), DIFF_BAR_BUTTONS.len());
     assert!(hits
         .iter()
         .any(|(_, _, b)| *b == DiffBarButton::EditWorkingFile));
     let working = DiffViewState::for_working(DiffSource::Unstaged, PathBuf::from("a"));
     let working_hits = diff_bar(&working, None, false, 200).buttons;
-    assert_eq!(working_hits.len(), DIFF_BAR_BUTTONS.len() + 1);
+    assert_eq!(working_hits.len(), DIFF_BAR_BUTTONS.len());
     assert!(working_hits
         .iter()
         .any(|(_, _, b)| *b == DiffBarButton::EditWorkingFile));
@@ -94,18 +95,27 @@ fn draw_diff_bar(width: u16, overflow_hovered: bool) -> (String, Buffer, DiffBar
     (text, buf, out.unwrap())
 }
 
-/// Golden, wide: every button, the encoding dropdown last.
+/// Golden, wide: every button, the encoding dropdown, and the `⋯` whose menu
+/// always holds Ignore whitespace.
 #[test]
 fn the_diff_bar_at_a_wide_width_shows_every_button_and_the_encoding() {
-    let (text, _, bar) = draw_diff_bar(124, false);
+    let (text, _, bar) = draw_diff_bar(128, false);
     assert_eq!(
         text.trim_end(),
         " File View   Diff View   Blame   File \u{2502} All   Edit   \u{2191}   \u{2193}   \
          \u{25A5} Inline   \u{25A6} Split   \u{25A4} Hunks   \u{00B6} WS   \
-         \u{21B5} Wrap   \u{25A7} Map   Auto \u{25BE}"
+         \u{21B5} Wrap   \u{25A7} Map   Auto \u{25BE}   \u{22EF}"
     );
-    assert!(bar.overflow.is_none());
-    assert!(bar.hidden.is_empty());
+    assert!(bar.overflow.is_some());
+    assert_eq!(bar.hidden, vec![DiffBarButton::IgnoreWhitespace]);
+    // Four cells fewer: the `⋯` takes the place of the least important
+    // button rather than going missing.
+    let (text, _, bar) = draw_diff_bar(124, false);
+    assert!(text.trim_end().ends_with("\u{22EF}"), "{text}");
+    assert_eq!(
+        bar.hidden,
+        vec![DiffBarButton::DiffView, DiffBarButton::IgnoreWhitespace]
+    );
 }
 
 /// Golden, narrow: the hunk arrows stay, then the layouts; the rest
@@ -132,6 +142,7 @@ fn the_diff_bar_at_a_narrow_width_collapses_the_least_important_into_one_overflo
             DiffBarButton::ToggleWordWrap,
             DiffBarButton::ToggleMinimap,
             DiffBarButton::Encoding,
+            DiffBarButton::IgnoreWhitespace,
         ]
     );
     let (x, w) = bar.overflow.expect("an overflow button");

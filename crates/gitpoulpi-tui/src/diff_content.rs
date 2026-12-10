@@ -91,7 +91,8 @@ enum Loaded {
 struct RenderKey {
     mode: DiffViewMode,
     hunks_only: bool,
-    show_whitespace: bool,
+    ignore_whitespace: bool,
+    whitespace_glyphs: bool,
     word_wrap: bool,
     intraline: bool,
     width: u16,
@@ -324,7 +325,8 @@ impl DiffContent {
         let key = RenderKey {
             mode: state.mode,
             hunks_only: state.hunks_only,
-            show_whitespace: state.show_whitespace,
+            ignore_whitespace: state.ignore_whitespace,
+            whitespace_glyphs: state.whitespace_glyphs,
             word_wrap: state.word_wrap,
             intraline: crate::live_settings::diff_intraline(),
             width,

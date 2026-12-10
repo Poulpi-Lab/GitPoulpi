@@ -198,7 +198,7 @@ pub struct DiffPane {
     selected: usize,
     opts: Opts,
     wrap: bool,
-    /// What the settings said last (`diff_layout`, `diff_show_whitespace`, `diff_word_wrap`).
+    /// What the settings said last (`diff_layout`, the two whitespace toggles, `diff_word_wrap`).
     defaults: Opts,
     wrap_default: bool,
     rows: Arc<Rows>,
@@ -623,6 +623,11 @@ impl DiffPane {
         let mut at = self.hscroll.offset();
         at.x = px(0.0);
         self.hscroll.set_offset(at);
+        self.keep_choice(key, value, cx);
+    }
+
+    /// Keeps a toggle's choice in `desktop.toml`, once this update is done.
+    fn keep_choice(&mut self, key: &'static str, value: String, cx: &mut Context<Self>) {
         if !self.keeps_choices {
             return;
         }
@@ -639,11 +644,20 @@ impl DiffPane {
         self.rebuild(cx);
     }
 
-    /// `s`: show or fold whitespace-only changes.
+    /// `s` (WS): draw the whitespace as glyphs, or not. The rows stay as they are, so the view keeps its
+    /// place (the terminal UI's WS keeps the cursor too).
     pub fn toggle_whitespace(&mut self, cx: &mut Context<Self>) {
-        self.opts.show_whitespace = !self.opts.show_whitespace;
-        let on = self.opts.show_whitespace.to_string();
-        self.toggled("ui.diff_show_whitespace", on, cx);
+        self.opts.glyphs = !self.opts.glyphs;
+        let on = self.opts.glyphs.to_string();
+        self.keep_choice("ui.diff_whitespace_glyphs", on, cx);
+        cx.notify();
+    }
+
+    /// `Shift+S`, the bar's `...` menu: Ignore whitespace, folding whitespace-only changes into context.
+    pub fn toggle_ignore_whitespace(&mut self, cx: &mut Context<Self>) {
+        self.opts.ignore_whitespace = !self.opts.ignore_whitespace;
+        let on = self.opts.ignore_whitespace.to_string();
+        self.toggled("ui.diff_ignore_whitespace", on, cx);
         self.rebuild(cx);
     }
 
@@ -728,7 +742,7 @@ impl DiffPane {
         half: u8,
         cx: &App,
     ) -> Vec<(String, gpui_kit::Hsla, gpui_kit::Hsla)> {
-        self.pieces_drawn(row, half, self.opts.show_whitespace, cx)
+        self.pieces_drawn(row, half, self.opts.glyphs, cx)
     }
 
     fn pieces_drawn(
@@ -793,8 +807,14 @@ impl DiffPane {
         self.opts.split
     }
 
+    /// WS: the whitespace drawn as glyphs.
     pub fn shows_whitespace(&self) -> bool {
-        self.opts.show_whitespace
+        self.opts.glyphs
+    }
+
+    /// Ignore whitespace: whitespace-only changes folded into context.
+    pub fn ignores_whitespace(&self) -> bool {
+        self.opts.ignore_whitespace
     }
 
     pub fn wraps(&self) -> bool {
@@ -893,7 +913,7 @@ impl Render for DiffPane {
             rows: self.rows.clone(),
             colors: skin.diff,
             wrap: self.wrap,
-            whitespace: self.opts.show_whitespace,
+            whitespace: self.opts.glyphs,
             frame: None,
             text_w: (self.rows.max_chars as f32 + 2.0) * cw,
             cw,

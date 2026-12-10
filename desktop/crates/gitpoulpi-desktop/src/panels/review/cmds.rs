@@ -99,6 +99,7 @@ impl ReviewView {
                 | C::ScrollRight
                 | C::ToggleMinimap
                 | C::ToggleWhitespace
+                | C::ToggleIgnoreWhitespace
                 | C::ToggleWrap
                 | C::NextHunk
                 | C::PrevHunk
@@ -157,6 +158,9 @@ impl ReviewView {
             C::DismissAllSuggestions => self.dismiss_all_suggestions(cx),
             C::ToggleLayout => self.diff.update(cx, |d, cx| d.toggle_layout(cx)),
             C::ToggleWhitespace => self.diff.update(cx, |d, cx| d.toggle_whitespace(cx)),
+            C::ToggleIgnoreWhitespace => {
+                self.diff.update(cx, |d, cx| d.toggle_ignore_whitespace(cx))
+            }
             C::ToggleWrap => self.diff.update(cx, |d, cx| d.toggle_wrap(cx)),
             C::ToggleHunksOnly => self.diff.update(cx, |d, cx| d.toggle_hunks_only(cx)),
             C::ScrollLeft => self.diff.update(cx, |d, cx| d.scroll_x(-64.0, cx)),

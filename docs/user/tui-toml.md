@@ -60,7 +60,8 @@ emails to Gravatar, and asks your connected GitHub/GitLab account)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` or `split` (`m` in a diff). |
 | `ui.diff_hunks_only` | `true` | `false` shows the whole file with the changes in place (`H`). |
-| `ui.diff_show_whitespace` | `true` | Show whitespace-only changes (`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | WS (`s`): draw a space as `·`, a tab as `→` and the end of a line as `¬`, in a muted color, on diff and File View lines. A copy still gives the real text. |
+| `ui.diff_ignore_whitespace` | `false` | Ignore whitespace (the diff bar's `⋯` menu, `Shift+S`): a removed line and the added line it became, equal once their blanks are taken out, show as one unchanged line, and a hunk with no other change disappears. Off: whitespace-only changes show. |
 | `ui.diff_word_wrap` | `false` | Wrap long diff lines (`w`; Settings > Diff & editor). |
 | `ui.diff_intraline` | `true` | Paint the changed words of a changed line with a stronger background (palette `Diff: Toggle Changed Words Highlight`; Settings > Diff & editor). |
 | `ui.minimap` | `false` | A minimap beside the scrollbar of the diff and the editor (`M`). |
@@ -115,7 +116,11 @@ Chinese and Korean (`2024年3月5日`). `ui.date_locale` (`"system"`, the defaul
 `ui.graph_colorization` (removed from Settings;
 still accepted on load), `ui.date_word_format` (removed from Settings; still
 accepted on load). The old `ui.diff_view_mode`
-is read once as `diff_layout` / `diff_hunks_only`.
+is read once as `diff_layout` / `diff_hunks_only`. The old
+`ui.diff_show_whitespace` (which meant "show whitespace-only changes") is read
+as `diff_ignore_whitespace = true` when it is `false` and the file does not set
+`diff_ignore_whitespace` itself; it never turns the glyphs on, and is never
+written back. Its environment variable `GITPOULPI_UI_DIFF_SHOW_WHITESPACE` is read the same way.
 
 ## `[merge]`
 

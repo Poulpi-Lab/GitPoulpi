@@ -438,6 +438,7 @@ pub(in crate::event_loop) fn run_command(cx: &mut CommandCtx<'_>, cmd: PaletteCo
         | PaletteCommand::OpenWith
         | PaletteCommand::OpenWithDefault
         | PaletteCommand::ToggleWhitespace
+        | PaletteCommand::ToggleIgnoreWhitespace
         | PaletteCommand::StageHunk
         | PaletteCommand::UnstageHunk
         | PaletteCommand::StageLines

@@ -241,7 +241,8 @@ Keys after a prefix are shown with the prefix (`Ctrl+G s`).
 | `diff` | `toggle_minimap` | Toggle the Minimap | `Shift+M` |
 | `diff` | `choose_encoding` | Choose the Encoding | `Shift+C` |
 | `diff` | `toggle_wrap` | Toggle Word Wrap | `w` |
-| `diff` | `toggle_whitespace` | Show or Hide Whitespace-Only Changes | `s` |
+| `diff` | `toggle_whitespace` | Show or Hide Whitespace | `s` |
+| `diff` | `toggle_ignore_whitespace` | Ignore Whitespace Changes | `Shift+S` |
 | `diff` | `merge_editor` | Open the Merge Editor (Conflicted File) | `Shift+E` |
 | `file_insight` | `close` | Close the File View | `q` |
 | `file_insight` | `edit` | Edit in Working Directory | `e` |
@@ -999,7 +1000,8 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Review: Abandon Change... | `Q` |
 | Review: Toggle Inline / Split Layout | `V` |
 | Review: Toggle Whole File / Only the Hunks | `H` |
-| Review: Toggle Whitespace-Only Changes | `S` |
+| Review: Show or Hide Whitespace | `S` |
+| Review: Toggle Ignore Whitespace | `I` |
 | Review: Toggle Word Wrap | `W` |
 | Review: Next Hunk | `J` |
 | Review: Previous Hunk | `K` |
@@ -1203,7 +1205,8 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | File History: Reset the List Width | `Alt+0` |
 | File: Open With... | `O` |
 | File: Open in Default App | `o` |
-| Diff: Toggle Whitespace-Only Changes | `s` |
+| Diff: Show or Hide Whitespace | `s` |
+| Diff: Toggle Ignore Whitespace | `S` |
 | ✦ AI: Generate Commit Message | `Ctrl+G i` |
 | ✦ AI: Generate Stash Message |  |
 | ✦ AI: Insert Prompt Variable |  |

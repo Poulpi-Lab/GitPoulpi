@@ -669,6 +669,9 @@ impl Render for ReviewView {
                     .on_action(cx.listener(|this, _: &Whitespace, _, cx| {
                         this.diff.update(cx, |d, cx| d.toggle_whitespace(cx))
                     }))
+                    .on_action(cx.listener(|this, _: &IgnoreWhitespace, _, cx| {
+                        this.diff.update(cx, |d, cx| d.toggle_ignore_whitespace(cx))
+                    }))
                     .on_action(cx.listener(|this, _: &Wrap, _, cx| {
                         this.diff.update(cx, |d, cx| d.toggle_wrap(cx))
                     }))

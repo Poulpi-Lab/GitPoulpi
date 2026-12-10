@@ -246,15 +246,22 @@ fn the_lit_page_keeps_the_accent_under_the_pointer(cx: &mut gpui_kit::TestAppCon
 
 /// A window too narrow for the whole diff bar puts the least important buttons behind a `⋯` (Encoding, Map
 /// and WS first, the hunk arrows last, the terminal UI's priorities); a click on the `⋯` lists them in bar
-/// order and a row runs what the button's own click runs. Falsified: without the fit the `⋯` is never
-/// drawn.
+/// order, then Ignore whitespace (a row of the menu only, so the `⋯` is there at any width), and a row runs
+/// what the button's own click runs. Falsified: without the fit the `⋯` holds Ignore whitespace alone.
 #[gpui_kit::test]
 fn a_narrow_diff_bar_puts_buttons_behind_the_more_button(cx: &mut gpui_kit::TestAppContext) {
     let host = Host::new();
     let repo = repo();
     let (window, ws) = open_review(cx, &host, &repo);
     g::settle(cx, window);
-    assert!(!g::drawn(cx, window, "rv-bar-more"), "wide: no `⋯`");
+    assert!(
+        g::drawn(cx, window, "rv-bar-more"),
+        "wide: the `⋯` of Ignore whitespace"
+    );
+    assert!(
+        g::drawn(cx, window, "rv-bar-encoding"),
+        "wide: every button"
+    );
     {
         let v = gpui_kit::VisualTestContext::from_window(window, cx);
         v.simulate_resize(gpui_kit::size(gpui_kit::px(640.0), gpui_kit::px(900.0)));
@@ -273,9 +280,12 @@ fn a_narrow_diff_bar_puts_buttons_behind_the_more_button(cx: &mut gpui_kit::Test
         .read_with(cx, |v, cx| v.bar_more_labels(cx))
         .expect("the list opens");
     assert_eq!(
-        rows.last().map(String::as_str),
-        Some("Auto \u{25BE}"),
-        "in bar order: {rows:?}"
+        rows[rows.len() - 2..],
+        [
+            "Auto \u{25BE}".to_string(),
+            "[ ] Ignore whitespace".to_string()
+        ],
+        "in bar order, Ignore whitespace last: {rows:?}"
     );
     assert!(g::drawn(cx, window, "rv-bar-more-list"));
     // A row runs the button: the WS row shows the whitespace.
@@ -294,6 +304,29 @@ fn a_narrow_diff_bar_puts_buttons_behind_the_more_button(cx: &mut gpui_kit::Test
     assert!(
         v.read_with(cx, |v, cx| v.bar_more_labels(cx)).is_none(),
         "the list closed"
+    );
+    // The last row turns Ignore whitespace on, and the row says so next time.
+    let ignores = |cx: &mut gpui_kit::TestAppContext| {
+        v.read_with(cx, |v, cx| v.diff().read(cx).ignores_whitespace())
+    };
+    assert!(!ignores(cx), "off by default");
+    let at = g::centre(cx, window, "rv-bar-more");
+    g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    g::settle(cx, window);
+    let last = rows.len() - 1;
+    let at = g::centre(cx, window, &format!("rv-bar-more-row-{last}"));
+    g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    g::settle(cx, window);
+    assert!(ignores(cx), "the Ignore whitespace row ran");
+    let at = g::centre(cx, window, "rv-bar-more");
+    g::click_at(cx, window, at, gpui_kit::Modifiers::default());
+    g::settle(cx, window);
+    let rows = v
+        .read_with(cx, |v, cx| v.bar_more_labels(cx))
+        .expect("the list opens");
+    assert_eq!(
+        rows.last().map(String::as_str),
+        Some("[x] Ignore whitespace")
     );
 }
 

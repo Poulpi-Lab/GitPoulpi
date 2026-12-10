@@ -394,6 +394,7 @@ mod trust_dialog;
 mod ui_kit;
 #[cfg_attr(not(feature = "global-search"), path = "workspace_search_stub.rs")]
 mod workspace_search;
+mod ws_glyphs;
 
 // The terminal key half of `Caret::on_key`, in scope for every `use super::*` module.
 use ai_ui::{AiAnswer, AiOutcome, AiRequest, AiUi, ExplainTarget, PopupKey};

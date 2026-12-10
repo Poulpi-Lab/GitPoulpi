@@ -5,11 +5,11 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**982 rows: 965 done, 17 terminal only, 0 to do.**
+**983 rows: 966 done, 17 terminal only, 0 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 375 | 369 | 6 | 0 |
+| action | 376 | 370 | 6 | 0 |
 | palette command | 592 | 591 | 1 | 0 |
 | family | 15 | 5 | 10 | 0 |
 
@@ -207,7 +207,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `diff.toggle_minimap` | diff | Toggle the Minimap | Shift+M | done |
 | `diff.choose_encoding` | diff | Choose the Encoding | Shift+C | done |
 | `diff.toggle_wrap` | diff | Toggle Word Wrap | w | done |
-| `diff.toggle_whitespace` | diff | Show or Hide Whitespace-Only Changes | s | done |
+| `diff.toggle_whitespace` | diff | Show or Hide Whitespace | s | done |
+| `diff.toggle_ignore_whitespace` | diff | Ignore Whitespace Changes | Shift+S | done |
 | `diff.merge_editor` | diff | Open the Merge Editor (Conflicted File) | Shift+E | done |
 | `file_insight.close` | file_insight | Close the File View | q | done |
 | `file_insight.edit` | file_insight | Edit in Working Directory | e | done |
@@ -761,7 +762,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.review_abandon_change` | palette | Review: Abandon Change... | Q | done |
 | `palette.review_toggle_layout` | palette | Review: Toggle Inline / Split Layout | V | done |
 | `palette.review_toggle_hunks_only` | palette | Review: Toggle Whole File / Only the Hunks | H | done |
-| `palette.review_toggle_whitespace` | palette | Review: Toggle Whitespace-Only Changes | S | done |
+| `palette.review_toggle_whitespace` | palette | Review: Show or Hide Whitespace | S | done |
+| `palette.review_toggle_ignore_whitespace` | palette | Review: Toggle Ignore Whitespace | I | done |
 | `palette.review_toggle_wrap` | palette | Review: Toggle Word Wrap | W | done |
 | `palette.review_next_hunk` | palette | Review: Next Hunk | J | done |
 | `palette.review_prev_hunk` | palette | Review: Previous Hunk | K | done |
@@ -904,7 +906,6 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.image_edit_default` | palette | Image: Edit in Default Editor | o | done |
 | `palette.open_with` | palette | File: Open With... | O | done |
 | `palette.open_with_default` | palette | File: Open in Default App | o | done |
-| `palette.toggle_whitespace` | palette | Diff: Toggle Whitespace-Only Changes | s | done |
 | `palette.ai_generate_stash_message` | palette | AI: Generate Stash Message |  | done |
 | `palette.ai_insert_prompt_variable` | palette | AI: Insert Prompt Variable |  | done |
 | `palette.ai_edit_profile` | palette | AI: Edit Profile... |  | done |

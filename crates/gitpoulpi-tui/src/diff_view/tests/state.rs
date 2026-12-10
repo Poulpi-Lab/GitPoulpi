@@ -36,10 +36,20 @@ fn toggle_word_wrap_and_whitespace_flip_the_bool_and_report_their_key() {
     assert!(state.word_wrap);
     assert_eq!((key, value.as_str()), ("ui.diff_word_wrap", "true"));
 
-    assert!(state.show_whitespace);
+    // WS draws glyphs and changes no row: the position stays.
+    assert!(!state.whitespace_glyphs);
+    state.cursor = 3;
     let (key, value) = DiffViewToggle::ToggleWhitespace.apply(&mut state);
-    assert!(!state.show_whitespace);
-    assert_eq!((key, value.as_str()), ("ui.diff_show_whitespace", "false"));
+    assert!(state.whitespace_glyphs);
+    assert_eq!((key, value.as_str()), ("ui.diff_whitespace_glyphs", "true"));
+    assert_eq!(state.cursor, 3, "the glyphs keep the cursor");
+
+    // Ignore whitespace rewrites hunks: a relayout.
+    assert!(!state.ignore_whitespace);
+    let (key, value) = DiffViewToggle::ToggleIgnoreWhitespace.apply(&mut state);
+    assert!(state.ignore_whitespace);
+    assert_eq!((key, value.as_str()), ("ui.diff_ignore_whitespace", "true"));
+    assert_eq!(state.cursor, 0, "ignoring whitespace resets the position");
 
     assert!(state.hunks_only);
     state.cursor = 4;
@@ -60,13 +70,14 @@ fn resume_last_used_overwrites_the_constructors_own_defaults() {
     crate::live_settings::install_diff_view_prefs(crate::live_settings::DiffViewPrefs {
         layout: gitpoulpi_config::DiffLayout::Split,
         hunks_only: false,
-        show_whitespace: false,
+        whitespace_glyphs: true,
+        ignore_whitespace: true,
         word_wrap: true,
     });
     let state = DiffViewState::for_commit(test_oid(), 0, PathBuf::from("f.rs")).resume_last_used();
     assert_eq!(state.mode, DiffViewMode::Split);
     assert!(!state.hunks_only);
-    assert!(!state.show_whitespace);
+    assert!(state.whitespace_glyphs && state.ignore_whitespace);
     assert!(state.word_wrap);
     // Leave the process-wide static as every other test in this
     // binary expects to find it -- see `DiffViewPrefs::const_default`.

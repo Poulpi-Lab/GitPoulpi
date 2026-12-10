@@ -544,15 +544,16 @@ pub(crate) fn install_active_profile(config: &Config) {
     crate::profile_bar::install(config);
 }
 
-/// The Diff view's four display toggles (layout, hunks only, whitespace, word
-/// wrap) as last set by the user: published at startup from `config.toml`,
+/// The Diff view's display toggles (layout, hunks only, whitespace glyphs,
+/// ignoring whitespace, word wrap) as last set by the user: published at startup from `config.toml`,
 /// read by `DiffViewState::resume_last_used` whenever a diff opens, and
 /// republished by `crate::persist_diff_view_toggle` on every toggle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct DiffViewPrefs {
     pub(crate) layout: gitpoulpi_config::DiffLayout,
     pub(crate) hunks_only: bool,
-    pub(crate) show_whitespace: bool,
+    pub(crate) whitespace_glyphs: bool,
+    pub(crate) ignore_whitespace: bool,
     pub(crate) word_wrap: bool,
 }
 
@@ -563,7 +564,8 @@ impl DiffViewPrefs {
         Self {
             layout: gitpoulpi_config::DiffLayout::Inline,
             hunks_only: true,
-            show_whitespace: true,
+            whitespace_glyphs: false,
+            ignore_whitespace: false,
             word_wrap: false,
         }
     }

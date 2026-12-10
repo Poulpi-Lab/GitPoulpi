@@ -144,6 +144,10 @@ id = "diff.toggle_hunks_only"
 status = "done"
 
 [[action]]
+id = "diff.toggle_ignore_whitespace"
+status = "done"
+
+[[action]]
 id = "diff.toggle_layout"
 status = "done"
 
@@ -2940,6 +2944,10 @@ id = "palette.review_toggle_hunks_only"
 status = "done"
 
 [[action]]
+id = "palette.review_toggle_ignore_whitespace"
+status = "done"
+
+[[action]]
 id = "palette.review_toggle_layout"
 status = "done"
 
@@ -3434,10 +3442,6 @@ status = "done"
 
 [[action]]
 id = "palette.toggle_solo_selected_folder"
-status = "done"
-
-[[action]]
-id = "palette.toggle_whitespace"
 status = "done"
 
 [[action]]

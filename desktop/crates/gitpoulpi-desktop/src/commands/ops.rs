@@ -67,6 +67,7 @@ pub enum Op {
     DiffLayout(Option<DiffViewMode>),
     DiffToggleWrap,
     DiffToggleWhitespace,
+    DiffToggleIgnoreWhitespace,
     DiffStepHunk {
         forward: bool,
     },
@@ -222,6 +223,7 @@ pub fn op_for_action(action: Action) -> Option<Op> {
         A::DiffToggleLayout => Op::DiffLayout(None),
         A::DiffToggleWrap => Op::DiffToggleWrap,
         A::DiffToggleWhitespace => Op::DiffToggleWhitespace,
+        A::DiffToggleIgnoreWhitespace => Op::DiffToggleIgnoreWhitespace,
         A::GitStageFile => Op::Status(StatusOp::StageSelected),
         A::GitUnstageFile => Op::Status(StatusOp::UnstageSelected),
         A::GitStageAll => Op::Status(StatusOp::StageAll),
@@ -321,6 +323,7 @@ pub fn op_for_palette(command: PaletteCommand) -> Option<Op> {
         C::DiffMode(mode) => Op::DiffLayout(Some(mode)),
         C::ToggleWordWrap => Op::DiffToggleWrap,
         C::ToggleWhitespace => Op::DiffToggleWhitespace,
+        C::ToggleIgnoreWhitespace => Op::DiffToggleIgnoreWhitespace,
         C::StageSelectedFile | C::FileMenu(FileContextAction::Stage) => {
             Op::Status(StatusOp::StageSelected)
         }

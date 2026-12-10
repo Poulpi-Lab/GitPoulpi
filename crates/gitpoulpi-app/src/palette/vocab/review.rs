@@ -112,8 +112,10 @@ pub enum ReviewCmd {
     ToggleLayout,
     /// Only the hunks <-> the whole file.
     ToggleHunksOnly,
-    /// Show or ignore whitespace-only changes.
+    /// WS: draw the whitespace as glyphs.
     ToggleWhitespace,
+    /// Ignore whitespace: hide the whitespace-only changes.
+    ToggleIgnoreWhitespace,
     ToggleWrap,
     NextHunk,
     PrevHunk,
@@ -253,6 +255,7 @@ impl ReviewCmd {
             Self::ToggleLayout
             | Self::ToggleHunksOnly
             | Self::ToggleWhitespace
+            | Self::ToggleIgnoreWhitespace
             | Self::ToggleWrap
             | Self::NextHunk
             | Self::PrevHunk

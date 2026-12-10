@@ -13,7 +13,8 @@ pub use model::{
     RowChange,
 };
 pub use rows::{
-    effective_hunks, line_numbers, split_change, split_pairs, EffectiveHunk, SplitSide,
+    effective_hunks, line_numbers, same_but_whitespace, split_change, split_pairs, EffectiveHunk,
+    SplitSide, WhitespaceChanges,
 };
 pub use styled::{DiffRole, Rgb, StyledLine, StyledSpan, SyntaxStyle};
 

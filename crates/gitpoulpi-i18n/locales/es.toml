@@ -601,8 +601,10 @@ diff_layout = "Disposición por defecto"
 diff_layout_help = { git = "Inline (una columna) o Split (antes y después lado a lado). Se retoma del último diff que miraste, en esta ventana y entre reinicios - cambiarlo aquí solo fija desde dónde empieza una sesión *nueva*.", local = "Inline (una columna) o Split (antes y después lado a lado). Se retoma de las últimas diferencias que miraste, en esta ventana y entre reinicios - cambiarlo aquí solo fija desde dónde empieza una sesión *nueva*." }
 diff_hunks_only = "Solo hunks"
 diff_hunks_only_help = "Activado muestra solo los hunks cambiados con unas líneas de contexto; desactivado muestra el archivo entero con los cambios resaltados en su sitio. Se retoma como la disposición."
-diff_show_whitespace = "Mostrar cambios solo de espacios en blanco"
-diff_show_whitespace_help = "Desactivado reduce a contexto un hunk que solo difiere en espacios en blanco."
+diff_whitespace_glyphs = "Mostrar espacios en blanco"
+diff_whitespace_glyphs_help = "Dibuja un espacio como ·, un tabulador como → y el final de línea como ¬ en las diferencias y la vista de archivo. Al copiar se obtiene el texto real."
+diff_ignore_whitespace = "Ignorar espacios en blanco"
+diff_ignore_whitespace_help = "Oculta los cambios que solo difieren en espacios en blanco: esas líneas se muestran sin cambios."
 input_color = "Color de entrada"
 input_color_help = "Fondo de las entradas de texto. Seguir el tema (por defecto) usa el del tema; los demás son colores oscuros que lo reemplazan. Personalizado... usa el color hexadecimal de abajo. Se aplica en vivo, sin reiniciar."
 input_color_custom = "Color de entrada personalizado"
@@ -2595,7 +2597,8 @@ diff_toggle_layout = "Disposición: Unificada o lado a lado"
 diff_toggle_hunks_only = "Solo hunks o archivo entero"
 diff_toggle_minimap = "Alternar el minimapa"
 diff_toggle_wrap = "Alternar el ajuste de línea"
-diff_toggle_whitespace = "Mostrar u ocultar cambios solo de espacios en blanco"
+diff_toggle_whitespace = "Mostrar u ocultar espacios en blanco"
+diff_toggle_ignore_whitespace = "Ignorar cambios de espacios en blanco"
 diff_merge_editor = { git = "Abrir el editor de merge (archivo en conflicto)", local = "Abrir el editor de fusión (archivo en conflicto)" }
 file_insight_close = "Cerrar la vista de archivo"
 file_insight_edit = "Editar en el directorio de trabajo"
@@ -3553,7 +3556,8 @@ diff_toggle_word_wrap = { git = "Diff: Alternar el ajuste de línea", local = "D
 view_toggle_minimap = "Ver: Alternar el minimapa"
 diff_toggle_intraline = "{$Diff}: Alternar el resaltado de palabras cambiadas"
 editor_toggle_follow_selection = "Editor: Alternar seguir la selección"
-diff_toggle_whitespace_only_changes = { git = "Diff: Alternar los cambios solo de espacios en blanco", local = "Diferencias: Alternar los cambios solo de espacios en blanco" }
+diff_toggle_whitespace = { git = "Diff: Mostrar u ocultar espacios en blanco", local = "Diferencias: Mostrar u ocultar espacios en blanco" }
+diff_toggle_ignore_whitespace = { git = "Diff: Alternar ignorar espacios en blanco", local = "Diferencias: Alternar ignorar espacios en blanco" }
 ai_generate_commit_message = "IA: Generar mensaje de {$commit}"
 ai_generate_stash_message = "IA: Generar mensaje de {$stash}"
 ai_explain_selected_commit = { git = "IA: Explicar el commit seleccionado", local = "IA: Explicar la confirmación seleccionada" }
@@ -3826,7 +3830,8 @@ review_abandon_change = "Revisión: Abandonar el cambio..."
 hosting_push_for_review = "Alojamiento: {$Push} para revisión..."
 review_toggle_layout = "Revisión: Alternar vista en línea / dividida"
 review_toggle_hunks_only = "Revisión: Alternar archivo entero / solo los hunks"
-review_toggle_whitespace = "Revisión: Alternar cambios solo de espacios en blanco"
+review_toggle_whitespace = "Revisión: Mostrar u ocultar espacios en blanco"
+review_toggle_ignore_whitespace = "Revisión: Alternar ignorar espacios en blanco"
 review_toggle_wrap = "Revisión: Alternar ajuste de línea"
 review_next_hunk = "Revisión: Hunk siguiente"
 review_prev_hunk = "Revisión: Hunk anterior"
@@ -4165,7 +4170,8 @@ diff_view_replaces_8 = "cambia la disposición: En línea <-> Dividida"
 diff_view_replaces_9 = "alterna Solo hunks <-> archivo entero (los cambios en su sitio)"
 diff_view_replaces_10 = "alterna el ajuste de línea"
 diff_view_replaces_11 = "alterna el minimapa (Ajustes: `ui.minimap`)"
-diff_view_replaces_12 = "alterna los cambios solo de espacios en blanco"
+diff_view_replaces_12 = "muestra u oculta los espacios en blanco (· → ¬)"
+diff_view_ignore_whitespace = "ignora los cambios de espacios en blanco (también en el menú ⋯ de la barra)"
 diff_view_replaces_13 = { git = "stage/unstage del hunk bajo el cursor (solo diffs del árbol de trabajo)", local = "prepara/quita de la preparación el hunk bajo el cursor (solo diferencias del árbol de trabajo)" }
 diff_view_replaces_14 = "selección de líneas al estilo visual: ancla aquí (o la suelta), j/k la extienden"
 diff_view_replaces_15 = { git = "stage/unstage de las líneas seleccionadas, o la línea bajo el cursor", local = "prepara/quita de la preparación las líneas seleccionadas, o la línea bajo el cursor" }
@@ -4446,7 +4452,7 @@ log_5 = { git = "Varios {$commits}|Ctrl+clic alterna un {$commit}, Shift+clic (A
 log_6 = "Arrastrar refs|Arrastra una rama sobre otra para {$merge}, {$rebase} o avance rápido, o sobre una rama remota para {$push}; suelta para elegir en un menú, Esc cancela. Teclado: paleta, «Refs: Soltar la ref seleccionada...»."
 changes_1 = { git = "Cambios en curso|Selecciona la primera fila del Log (WIP): los archivos {$unstaged} y {$staged} aparecen a la derecha. m alterna ruta / árbol, a muestra todos los archivos, z pliega las carpetas.", local = "Cambios en curso|Selecciona la primera fila del Log (WIP): los archivos sin preparar y los preparados aparecen a la derecha. m alterna ruta / árbol, a muestra todos los archivos, z pliega las carpetas." }
 changes_2 = "{$Stage} y {$unstage}|Ctrl+Space sobre un archivo, o su botón, o Ctrl+G s; Ctrl+G a para todo, Ctrl+G u para {$unstage}. Clic derecho en un archivo para descartar, ver su historial o blame, o abrirlo en tu editor."
-changes_3 = { git = "Leer un {$diff}|Haz clic en un archivo o pulsa d. m alterna en línea / dividido, w ajusta líneas, s ignora espacios, n / p saltan entre hunks, Esc o q vuelve al Log.", local = "Leer las {$diff}|Haz clic en un archivo o pulsa d. m alterna en línea / dividido, w ajusta líneas, s ignora espacios, n / p saltan entre hunks, Esc o q vuelve al Log." }
+changes_3 = { git = "Leer un {$diff}|Haz clic en un archivo o pulsa d. m alterna en línea / dividido, w ajusta líneas, s muestra espacios, Shift+S ignora cambios de espacios, n / p saltan entre hunks, Esc o q vuelve al Log.", local = "Leer las {$diff}|Haz clic en un archivo o pulsa d. m alterna en línea / dividido, w ajusta líneas, s muestra espacios, Shift+S ignora cambios de espacios, n / p saltan entre hunks, Esc o q vuelve al Log." }
 changes_4 = { git = "Hunks y líneas|En un {$diff}: Space = {$stage} el hunk, v luego j / k luego Enter = {$stage} las líneas elegidas, x = descartar el hunk. Descartar pregunta antes; Ctrl+Z lo recupera.", local = "Hunks y líneas|En las {$diff}: Space = {$stage} el hunk, v luego j / k luego Enter = {$stage} las líneas elegidas, x = descartar el hunk. Descartar pregunta antes; Ctrl+Z lo recupera." }
 changes_5 = { git = "Escribir un {$commit}|Escribe un resumen y una descripción, luego Ctrl+Enter o el botón verde. Shift+A enmienda el último {$commit}. Ctrl+G c lleva el cursor al formulario, Esc lo deja.", local = "Escribir una {$commit}|Escribe un resumen y una descripción, luego Ctrl+Enter o el botón verde. Shift+A enmienda la última {$commit}. Ctrl+G c lleva el cursor al formulario, Esc lo deja." }
 changes_6 = { git = "Conflictos de {$merge}|Un aviso ofrece «Resolver conflictos...». En el editor de {$merge} elige A, B o ambos por conflicto (a / b / c), edita la Salida, guarda y pulsa Continuar.", local = "Conflictos de fusión|Un aviso ofrece «Resolver conflictos...». En el editor de fusión elige A, B o ambos por conflicto (a / b / c), edita la Salida, guarda y pulsa Continuar." }
@@ -4974,8 +4980,10 @@ diff_hunks_only = { git = "diff: solo los hunks", local = "diferencias: solo los
 diff_whole_file = { git = "diff: el archivo entero", local = "diferencias: el archivo entero" }
 word_wrap_on = "ajuste de línea activado"
 word_wrap_off = "ajuste de línea desactivado"
-whitespace_shown = "cambios solo de espacios en blanco visibles"
-whitespace_hidden = "cambios solo de espacios en blanco ocultos"
+whitespace_shown = "espacios en blanco visibles"
+whitespace_hidden = "espacios en blanco ocultos"
+ignore_whitespace_on = "cambios solo de espacios en blanco ignorados"
+ignore_whitespace_off = "cambios solo de espacios en blanco visibles"
 wip_menu_title = "cambios sin confirmar"
 what_explanation = "la explicación"
 what_selection = "la selección"
@@ -5180,7 +5188,9 @@ t_diff_view = "Vista de {$diff}: de vuelta a los cambios"
 t_blame = "Blame: quién tocó por última vez cada línea"
 t_layout = "Cambiar la disposición: En línea / Dividida"
 t_hunks_only = "Solo hunks / archivo entero"
-t_whitespace = "Cambios solo de espacios en blanco"
+t_whitespace = "Mostrar espacios en blanco: · espacios, → tabuladores, ¬ fines de línea"
+t_ignore_whitespace = "Ocultar los cambios que solo difieren en espacios en blanco"
+b_ignore_ws = "Ignorar espacios en blanco"
 t_wrap = "Ajuste de línea"
 t_minimap = "Alternar minimapa"
 # context: tooltip of a segment of the column selector on the bar; the key of the toggle is appended in parentheses; no final period
@@ -5196,7 +5206,7 @@ what_hunk = "el hunk"
 no_text_row = "no hay texto en esta fila"
 no_text_hunk = "no hay texto en este hunk"
 notice_no_changes = "(sin cambios de texto - contenido binario, o un cambio puro de modo/renombrado)"
-notice_whitespace_only = "(aquí solo hay cambios de espacios en blanco - el interruptor de espacios está desactivado)"
+notice_whitespace_only = "(aquí solo hay cambios de espacios en blanco - Ignorar espacios en blanco está activado)"
 lfs_title = "Objeto Git LFS"
 lfs_new = "nuevo: {size}"
 lfs_removed = "eliminado: {size}"

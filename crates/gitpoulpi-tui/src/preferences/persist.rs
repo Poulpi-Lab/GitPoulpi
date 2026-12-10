@@ -81,13 +81,15 @@ impl PreferencesState {
                     key,
                     "ui.diff_layout"
                         | "ui.diff_hunks_only"
-                        | "ui.diff_show_whitespace"
+                        | "ui.diff_whitespace_glyphs"
+                        | "ui.diff_ignore_whitespace"
                         | "ui.diff_word_wrap"
                 ) {
                     install_diff_view_prefs(DiffViewPrefs {
                         layout: self.config.ui.diff_layout,
                         hunks_only: self.config.ui.diff_hunks_only,
-                        show_whitespace: self.config.ui.diff_show_whitespace,
+                        whitespace_glyphs: self.config.ui.diff_whitespace_glyphs,
+                        ignore_whitespace: self.config.ui.diff_ignore_whitespace,
                         word_wrap: self.config.ui.diff_word_wrap,
                     });
                 }

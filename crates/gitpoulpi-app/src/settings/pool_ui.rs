@@ -499,11 +499,19 @@ pub fn ui_rows(cx: &PoolCtx) -> Vec<Row> {
     );
     fields.push(
         Row::global(
-            msg::settings_ui::DIFF_SHOW_WHITESPACE.get(),
-            "ui.diff_show_whitespace",
-            Control::Toggle(ui.diff_show_whitespace),
+            msg::settings_ui::DIFF_WHITESPACE_GLYPHS.get(),
+            "ui.diff_whitespace_glyphs",
+            Control::Toggle(ui.diff_whitespace_glyphs),
         )
-        .with_help(msg::settings_ui::DIFF_SHOW_WHITESPACE_HELP.get()),
+        .with_help(msg::settings_ui::DIFF_WHITESPACE_GLYPHS_HELP.get()),
+    );
+    fields.push(
+        Row::global(
+            msg::settings_ui::DIFF_IGNORE_WHITESPACE.get(),
+            "ui.diff_ignore_whitespace",
+            Control::Toggle(ui.diff_ignore_whitespace),
+        )
+        .with_help(msg::settings_ui::DIFF_IGNORE_WHITESPACE_HELP.get()),
     );
     let presets = super::INPUT_PRESETS;
     let input_labels: Vec<String> = presets.iter().map(|p| (*p).to_string()).collect();

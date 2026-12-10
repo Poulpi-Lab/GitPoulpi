@@ -206,7 +206,8 @@ pub(super) fn init(
     live_settings::install_diff_view_prefs(live_settings::DiffViewPrefs {
         layout: settings.config().ui.diff_layout,
         hunks_only: settings.config().ui.diff_hunks_only,
-        show_whitespace: settings.config().ui.diff_show_whitespace,
+        whitespace_glyphs: settings.config().ui.diff_whitespace_glyphs,
+        ignore_whitespace: settings.config().ui.diff_ignore_whitespace,
         word_wrap: settings.config().ui.diff_word_wrap,
     });
     let diff_config_path = settings.file().map(Path::to_path_buf);

@@ -235,7 +235,8 @@ impl DiffPane {
         let opts = DiffRenderOpts {
             mode: DiffViewMode::Inline,
             hunks_only: true,
-            show_whitespace: true,
+            ignore_whitespace: false,
+            whitespace_glyphs: false,
             word_wrap: true,
             width,
             h_offset: 0,

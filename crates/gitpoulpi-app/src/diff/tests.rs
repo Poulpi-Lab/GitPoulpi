@@ -57,7 +57,7 @@ fn line_numbers_run_per_side() {
 }
 
 #[test]
-fn whitespace_off_collapses_blank_changes_and_keeps_the_origin() {
+fn ignore_whitespace_collapses_blank_changes_and_keeps_the_origin() {
     let f = file(vec![hunk(vec![
         line(Context, "a"),
         line(Delete, "x  "),
@@ -65,9 +65,9 @@ fn whitespace_off_collapses_blank_changes_and_keeps_the_origin() {
         line(Delete, "y"),
         line(Add, "z"),
     ])]);
-    let on = effective_hunks(&f, true);
+    let on = effective_hunks(&f, WhitespaceChanges::Show);
     assert_eq!(on[0].origin, vec![0, 1, 2, 3, 4]);
-    let off = effective_hunks(&f, false);
+    let off = effective_hunks(&f, WhitespaceChanges::Ignore);
     // The whitespace-only pair becomes context, ahead of the real change.
     let kinds: Vec<_> = off[0].hunk.lines.iter().map(|l| l.origin.clone()).collect();
     assert_eq!(kinds, vec![Context, Context, Delete, Add]);
@@ -77,8 +77,24 @@ fn whitespace_off_collapses_blank_changes_and_keeps_the_origin() {
 #[test]
 fn a_whitespace_only_hunk_disappears() {
     let f = file(vec![hunk(vec![line(Delete, "x "), line(Add, "x")])]);
-    assert!(effective_hunks(&f, false).is_empty());
-    assert_eq!(effective_hunks(&f, true).len(), 1);
+    assert!(effective_hunks(&f, WhitespaceChanges::Ignore).is_empty());
+    assert_eq!(effective_hunks(&f, WhitespaceChanges::Show).len(), 1);
+}
+
+/// Re-indenting is a whitespace-only change too (`git diff -w`), not only
+/// a trailing blank: the old `trim_end` comparison let these through, so
+/// the toggle looked like it did nothing on the usual case.
+#[test]
+fn a_reindented_block_is_ignored_and_a_real_change_is_not() {
+    let f = file(vec![hunk(vec![
+        line(Delete, "fn a() {"),
+        line(Delete, "  b();"),
+        line(Add, "	fn a() {"),
+        line(Add, "		b( );"),
+    ])]);
+    assert!(effective_hunks(&f, WhitespaceChanges::Ignore).is_empty());
+    assert!(!same_but_whitespace("ab", "a-b"));
+    assert!(same_but_whitespace(" a b ", "ab	"));
 }
 
 #[test]

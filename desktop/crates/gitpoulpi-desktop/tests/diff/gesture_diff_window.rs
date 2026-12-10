@@ -507,11 +507,14 @@ fn a_narrow_bar_folds_the_least_important_buttons_behind_a_more_menu_and_a_row_r
         "map",
         "encoding",
     ];
-    // Wide: everything is on the bar and there is no `...`.
+    // Wide: every button is on the bar, and the `...` holds Ignore whitespace alone.
     for id in all {
         assert!(drawn(cx, window, &format!("view-bar-{id}")), "{id} fits");
     }
-    assert!(!drawn(cx, window, "view-bar-more"));
+    assert!(
+        drawn(cx, window, "view-bar-more"),
+        "the `...` of Ignore whitespace"
+    );
     {
         let v = VisualTestContext::from_window(window, cx);
         v.simulate_resize(gpui_kit::size(gpui_kit::px(1100.0), gpui_kit::px(1200.0)));
@@ -543,10 +546,11 @@ fn a_narrow_bar_folds_the_least_important_buttons_behind_a_more_menu_and_a_row_r
     assert_eq!(title.as_deref(), Some("More"));
     assert_eq!(
         rows.len(),
-        hidden.len(),
-        "one row per hidden button: {rows:?} {hidden:?}"
+        hidden.len() + 1,
+        "one row per hidden button, then Ignore whitespace: {rows:?} {hidden:?}"
     );
     assert_eq!(rows[0], "File View", "in bar order: {rows:?}");
+    assert_eq!(rows.last().unwrap(), "[ ] Ignore whitespace", "{rows:?}");
     // A row runs what the hidden button's own click runs: Hunks only goes back to the whole file.
     if let Some(ix) = hidden.iter().position(|id| *id == "hunks") {
         assert!(pane.read_with(cx, |p, _| p.hunks_only()));
@@ -703,4 +707,121 @@ fn the_terminal_uis_movement_keys_move_the_cursor_and_scroll_sideways(cx: &mut T
     commit_ops_common::press(cx, window, "h");
     commit_ops_common::press(cx, window, "left");
     assert!(pane.read_with(cx, |p, _| p.scrolled_x()) <= x1);
+}
+
+/// One line re-indented (spaces to a tab), one really changed.
+fn reindented() -> FixtureRepo {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file(
+            "a.txt",
+            "start\n    keep_me();\nold_call();\nend\n",
+            "add a",
+        )
+        .unwrap()
+        .build();
+    std::fs::write(
+        repo.root().join("a.txt"),
+        "start\n\tkeep_me();\nnew_call();\nend\n",
+    )
+    .unwrap();
+    repo
+}
+
+/// The rows whose code holds `needle`, as drawn (whitespace glyphs included).
+fn drawn_rows(cx: &mut TestAppContext, pane: &Entity<DiffPane>, needle: &str) -> Vec<String> {
+    let n = pane.read_with(cx, |p, _| p.row_count());
+    (0..n)
+        .map(|r| {
+            pane.read_with(cx, |p, cx| {
+                p.shown_row_pieces(r, 0, cx)
+                    .iter()
+                    .map(|(t, ..)| t.as_str())
+                    .collect::<String>()
+            })
+        })
+        .filter(|t| t.contains(needle))
+        .collect()
+}
+
+/// WS and Ignore whitespace by real gestures, both off by default (the terminal UI's split): the WS button
+/// draws the whitespace as `·`, `→` and `¬` and `s` takes them away; the bar's `...` (there at any width)
+/// lists Ignore whitespace last, a click on that row folds the re-indented line into context and keeps the
+/// real change, and `Shift+S` brings it back. Falsified: with Ignore whitespace not reaching the rows the
+/// re-indent stays two rows; with WS not reaching the painter no glyph is drawn.
+#[gpui_kit::test]
+fn ws_draws_the_whitespace_and_the_more_menu_ignores_whitespace_changes(cx: &mut TestAppContext) {
+    let repo = reindented();
+    let (window, ws, pane) = open_diff(cx, &repo);
+    assert!(
+        !pane.read_with(cx, |p, _| p.shows_whitespace()),
+        "WS off by default"
+    );
+    assert!(
+        !pane.read_with(cx, |p, _| p.ignores_whitespace()),
+        "Ignore whitespace off by default"
+    );
+    let keep = drawn_rows(cx, &pane, "keep_me");
+    assert_eq!(keep.len(), 2, "both sides of the re-indent: {keep:?}");
+    assert!(keep.iter().all(|r| !r.contains('\u{00AC}')), "{keep:?}");
+
+    // WS by its button: the glyphs, muted text the copy never sees.
+    bar(cx, window, "ws");
+    settle(cx, window);
+    assert!(pane.read_with(cx, |p, _| p.shows_whitespace()));
+    let keep = drawn_rows(cx, &pane, "keep_me");
+    assert!(
+        keep.iter()
+            .any(|r| r.ends_with("\u{00B7}\u{00B7}\u{00B7}\u{00B7}keep_me();\u{00AC}")),
+        "the spaces and the end drawn: {keep:?}"
+    );
+    assert!(
+        keep.iter().any(|r| r.contains("\u{2192}")),
+        "the tab drawn: {keep:?}"
+    );
+    focus(cx, window, &pane);
+    commit_ops_common::press(cx, window, "s");
+    settle(cx, window);
+    assert!(!pane.read_with(cx, |p, _| p.shows_whitespace()));
+    assert!(drawn_rows(cx, &pane, "keep_me")
+        .iter()
+        .all(|r| !r.contains('\u{00B7}')));
+
+    // Ignore whitespace: the `...`, then its last row.
+    let p = centre(cx, window, "view-bar-more");
+    click_at(cx, window, p, NONE);
+    settle(cx, window);
+    let rows = ws
+        .read_with(cx, |ws, cx| ws.ref_menu().map(|m| m.read(cx).labels()))
+        .expect("the menu opens");
+    assert_eq!(rows.last().unwrap(), "[ ] Ignore whitespace", "{rows:?}");
+    let p = centre(cx, window, &format!("ref-menu-row-{}", rows.len() - 1));
+    click_at(cx, window, p, NONE);
+    settle(cx, window);
+    assert!(pane.read_with(cx, |p, _| p.ignores_whitespace()));
+    wait_until(cx, "the re-indent folded", |cx| {
+        drawn_rows(cx, &pane, "keep_me").len() == 1
+    });
+    assert_eq!(
+        drawn_rows(cx, &pane, "new_call").len(),
+        1,
+        "the real change stays"
+    );
+    assert_eq!(
+        drawn_rows(cx, &pane, "old_call").len(),
+        1,
+        "the real change stays"
+    );
+
+    // Shift+S turns it off again.
+    focus(cx, window, &pane);
+    commit_ops_common::press(cx, window, "shift-s");
+    settle(cx, window);
+    assert!(!pane.read_with(cx, |p, _| p.ignores_whitespace()));
+    wait_until(cx, "both sides again", |cx| {
+        drawn_rows(cx, &pane, "keep_me").len() == 2
+    });
 }

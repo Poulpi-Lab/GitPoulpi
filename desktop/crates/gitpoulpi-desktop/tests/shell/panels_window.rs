@@ -510,19 +510,19 @@ fn the_diff_pane_builds_both_layouts_and_follows_the_toggles(cx: &mut TestAppCon
     assert!(pane.read_with(cx, |p, _| p.wraps()));
     frames(cx, window, 3);
 
-    // Whitespace off: a whitespace-only change folds into context and the pane says there is nothing.
+    // Ignore whitespace: a whitespace-only change folds into context and the pane says there is nothing.
     let ws_only = file_with(vec![
         diff_line(LineOrigin::Delete, "x  "),
         diff_line(LineOrigin::Add, "x"),
     ]);
     pane.update(cx, |p, cx| {
         p.show(Arc::new(vec![ws_only]), 0, DiffSource::Commit, cx);
-        p.toggle_whitespace(cx);
+        p.toggle_ignore_whitespace(cx);
     });
     wait_until(cx, "the notice", |cx| {
         pane.read_with(cx, |p, _| p.row_count()) == 1
     });
-    assert!(!pane.read_with(cx, |p, _| p.shows_whitespace()));
+    assert!(pane.read_with(cx, |p, _| p.ignores_whitespace()));
     frames(cx, window, 2);
 }
 

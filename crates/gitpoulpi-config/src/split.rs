@@ -108,7 +108,8 @@ pub const KEY_HOME: &[(&str, Home)] = &[
     // Diff.
     ("ui.diff_layout", PerInterface),
     ("ui.diff_hunks_only", PerInterface),
-    ("ui.diff_show_whitespace", PerInterface),
+    ("ui.diff_whitespace_glyphs", PerInterface),
+    ("ui.diff_ignore_whitespace", PerInterface),
     ("ui.diff_word_wrap", PerInterface),
     ("ui.diff_intraline", PerInterface),
     ("ui.minimap", PerInterface),
@@ -167,6 +168,10 @@ pub const KEY_HOME: &[(&str, Home)] = &[
     // exhaustiveness test cannot see it).
     ("ui.date_word_format", Tui),
     ("ui.diff_view_mode", Tui),
+    // Legacy: the old meaning of WS, read into `diff_ignore_whitespace` by
+    // `UiConfig::migrate_legacy` (never serialized either). Copied as it is,
+    // so an older build reading `tui.toml` keeps its own meaning.
+    ("ui.diff_show_whitespace", PerInterface),
     // External tools of this machine.
     ("ui.terminal_launch", Common),
     ("ui.terminal_launch_command", Common),
@@ -615,7 +620,7 @@ mod tests {
     fn every_classified_key_exists_in_the_schema() {
         let json = serde_json::to_value(Config::default()).unwrap();
         // Read but never serialized.
-        let legacy_only = ["ui.diff_view_mode"];
+        let legacy_only = ["ui.diff_view_mode", "ui.diff_show_whitespace"];
         for (key, _) in KEY_HOME {
             if *key == "keybindings" || legacy_only.contains(key) {
                 continue;

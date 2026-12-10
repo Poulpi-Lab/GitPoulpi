@@ -18,8 +18,11 @@ use ratatui::prelude::*;
 use crate::text_select::{RowSegs, Seg};
 use crate::truncate_with_ellipsis;
 
-pub(super) fn effective_hunks(file: &FileDiff, show_whitespace: bool) -> Vec<EffectiveHunk> {
-    app_effective_hunks(file, show_whitespace)
+pub(super) fn effective_hunks(
+    file: &FileDiff,
+    whitespace: gitpoulpi_app::diff::WhitespaceChanges,
+) -> Vec<EffectiveHunk> {
+    app_effective_hunks(file, whitespace)
 }
 
 fn gutter(old: Option<u32>, new: Option<u32>) -> String {
@@ -43,6 +46,8 @@ pub(super) struct LayoutOpts<'a> {
     pub(super) mode: DiffViewMode,
     /// Paint the changed words of paired removed/added lines stronger.
     pub(super) intraline: bool,
+    /// WS: draw spaces, tabs and line ends as muted glyphs (`whitespace_glyphs`).
+    pub(super) glyphs: bool,
     /// Rows another view wants under the code lines (the review's threads).
     pub(super) annot: Option<&'a dyn Annotator>,
 }
@@ -101,7 +106,10 @@ pub(super) fn push_unified_line(
                     Span::styled(m.to_string(), style),
                 ]
                 .into_iter()
-                .chain(content_spans(&piece, span, marked, origin, style))
+                .chain(glyphs_muted(
+                    content_spans(&piece, span, marked, origin, style),
+                    opts,
+                ))
                 .collect::<Vec<_>>(),
             ),
             if n == 0 {
@@ -208,8 +216,8 @@ pub(super) fn push_split_row(
             &mut spans,
             left,
             l.map(|(p, _, s)| (p, *s)),
-            n,
-            content_width,
+            (n, content_width),
+            opts,
         );
         spans.push(Span::styled(
             "\u{2502}",
@@ -219,8 +227,8 @@ pub(super) fn push_split_row(
             &mut spans,
             right,
             r.map(|(p, _, s)| (p, *s)),
-            n,
-            content_width,
+            (n, content_width),
+            opts,
         );
         sink.push(
             Line::from(spans),
@@ -482,10 +490,32 @@ impl PieceSpan {
 /// row standing for the rest of the line; with it on, the word-wrapped
 /// rows.
 fn row_pieces(raw: &str, width: usize, opts: LayoutOpts<'_>) -> Vec<(String, PieceSpan)> {
+    let mut pieces = row_pieces_plain(raw, width, opts);
+    // WS: the line's end, after its last row, where the row has a cell left.
+    if opts.glyphs {
+        if let Some((piece, span)) = pieces.last_mut() {
+            if span.last && cells(piece) < width {
+                piece.push(crate::ws_glyphs::EOL);
+            }
+        }
+    }
+    pieces
+}
+
+/// [`row_pieces`] before the line-end glyph. With WS on the rows are cut from
+/// the glyph expansion (`ws_glyphs::expand`), which has the plain
+/// expansion's chars cell for cell, while the wrap points are still found
+/// in the plain text (a `·` is not a blank to break at).
+fn row_pieces_plain(raw: &str, width: usize, opts: LayoutOpts<'_>) -> Vec<(String, PieceSpan)> {
     let shown = expand_tabs(raw);
+    let drawn = if opts.glyphs {
+        crate::ws_glyphs::expand(raw, tab_width())
+    } else {
+        shown.clone()
+    };
     let len = shown.chars().count();
     if !opts.word_wrap {
-        let (content, start, shift) = scroll_content(&shown, opts.h_offset);
+        let (content, start, shift) = scroll_content(&drawn, opts.h_offset);
         return vec![(
             truncate_with_ellipsis(&content, width),
             PieceSpan {
@@ -499,11 +529,12 @@ fn row_pieces(raw: &str, width: usize, opts: LayoutOpts<'_>) -> Vec<(String, Pie
         )];
     }
     let chars: Vec<char> = shown.chars().collect();
+    let drawn: Vec<char> = drawn.chars().collect();
     wrap_spans(&chars, width)
         .into_iter()
         .map(|(start, end, next)| {
             (
-                chars[start..end].iter().collect(),
+                drawn[start..end].iter().collect(),
                 PieceSpan {
                     start,
                     len: next - start,
@@ -615,8 +646,8 @@ fn push_side(
     spans: &mut Vec<Span<'static>>,
     side: Option<SideLine>,
     piece: Option<(&String, PieceSpan)>,
-    n: usize,
-    content_width: usize,
+    (n, content_width): (usize, usize),
+    opts: LayoutOpts<'_>,
 ) {
     match side {
         Some(SideLine {
@@ -637,18 +668,34 @@ fn push_side(
             spans.push(Span::styled(m.to_string(), style));
             match piece {
                 Some((p, span)) if !marked.is_empty() => {
-                    spans.extend(content_spans(p, span, marked, origin, style));
+                    spans.extend(glyphs_muted(
+                        content_spans(p, span, marked, origin, style),
+                        opts,
+                    ));
                     let pad = content_width.saturating_sub(cells(p));
                     if pad > 0 {
                         spans.push(Span::styled(" ".repeat(pad), style));
                     }
                 }
-                _ => spans.push(Span::styled(pad_to(&body, content_width), style)),
+                _ => spans.extend(glyphs_muted(
+                    vec![Span::styled(pad_to(&body, content_width), style)],
+                    opts,
+                )),
             }
         }
         None => {
             spans.push(Span::raw(" ".repeat(content_width + 7)));
         }
+    }
+}
+
+/// A row's text spans with the WS glyphs in the muted colour (`ws_glyphs`);
+/// untouched while WS is off.
+fn glyphs_muted(spans: Vec<Span<'static>>, opts: LayoutOpts<'_>) -> Vec<Span<'static>> {
+    if opts.glyphs {
+        crate::ws_glyphs::mute(spans)
+    } else {
+        spans
     }
 }
 
@@ -677,7 +724,7 @@ fn content_spans(
 /// Renders each tab as spaces up to the next tab stop: a raw `\t` in a
 /// `Span` advances to the terminal's own 8-column stop and shears indented
 /// lines out of alignment with the gutter.
-pub(super) fn expand_tabs(s: &str) -> String {
+pub(crate) fn expand_tabs(s: &str) -> String {
     if !s.contains('\t') {
         return s.to_string();
     }

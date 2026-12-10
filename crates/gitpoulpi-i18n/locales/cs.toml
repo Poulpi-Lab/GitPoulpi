@@ -601,8 +601,10 @@ diff_layout = "Výchozí rozvržení"
 diff_layout_help = { git = "Sjednocené (jeden sloupec) nebo vedle sebe (původní a nová verze). Pokračuje podle posledního diffu, který jste si prohlíželi, v tomto okně i po restartech - změna zde určuje jen výchozí stav *nové* relace.", local = "Sjednocené (jeden sloupec) nebo vedle sebe (původní a nová verze). Pokračuje podle posledního rozdílu, který jste si prohlíželi, v tomto okně i po restartech - změna zde určuje jen výchozí stav *nové* relace." }
 diff_hunks_only = "Jen hunky"
 diff_hunks_only_help = "Zapnuto ukáže jen změněné hunky s několika řádky kontextu; vypnuto celý soubor se změnami zvýrazněnými na místě. Pokračuje stejně jako rozvržení."
-diff_show_whitespace = "Zobrazit změny jen v bílých znacích"
-diff_show_whitespace_help = "Vypnuto sbalí hunk, který se liší jen v bílých znacích, do kontextu."
+diff_whitespace_glyphs = "Zobrazit bílé znaky"
+diff_whitespace_glyphs_help = "Mezeru kreslí jako ·, tabulátor jako → a konec řádku jako ¬ v rozdílech a v zobrazení souboru. Kopírování dál vrací skutečný text."
+diff_ignore_whitespace = "Ignorovat bílé znaky"
+diff_ignore_whitespace_help = "Skryje změny, které se liší jen v bílých znacích: takové řádky se zobrazí jako nezměněné."
 input_color = "Barva vstupů"
 input_color_help = "Pozadí textových vstupů. „Podle motivu“ (výchozí) použije barvu motivu; ostatní jsou tmavé barvy, které ji přepíší. Vlastní... použije barvu hex níže. Platí živě, bez restartu."
 input_color_custom = "Vlastní barva vstupů"
@@ -2595,7 +2597,8 @@ diff_toggle_layout = "Rozvržení: Sjednocené nebo vedle sebe"
 diff_toggle_hunks_only = "Jen hunky nebo celý soubor"
 diff_toggle_minimap = "Přepnout minimapu"
 diff_toggle_wrap = "Přepnout zalamování řádků"
-diff_toggle_whitespace = "Zobrazit nebo skrýt změny jen v bílých znacích"
+diff_toggle_whitespace = "Zobrazit nebo skrýt bílé znaky"
+diff_toggle_ignore_whitespace = "Ignorovat změny bílých znaků"
 diff_merge_editor = { git = "Otevřít editor merge (soubor v konfliktu)", local = "Otevřít editor sloučení (soubor v konfliktu)" }
 file_insight_close = "Zavřít pohled na soubor"
 file_insight_edit = "Upravit v pracovním adresáři"
@@ -3553,7 +3556,8 @@ diff_toggle_word_wrap = { git = "Diff: Přepnout zalamování řádků", local =
 view_toggle_minimap = "Zobrazení: Přepnout minimapu"
 diff_toggle_intraline = { git = "Diff: Přepnout zvýraznění změněných slov", local = "Rozdíly: Přepnout zvýraznění změněných slov" }
 editor_toggle_follow_selection = "Editor: Přepnout sledování výběru"
-diff_toggle_whitespace_only_changes = { git = "Diff: Přepnout změny jen v bílých znacích", local = "Rozdíly: Přepnout změny jen v bílých znacích" }
+diff_toggle_whitespace = { git = "Diff: Zobrazit nebo skrýt bílé znaky", local = "Rozdíly: Zobrazit nebo skrýt bílé znaky" }
+diff_toggle_ignore_whitespace = { git = "Diff: Přepnout ignorování bílých znaků", local = "Rozdíly: Přepnout ignorování bílých znaků" }
 ai_generate_commit_message = "AI: Vygenerovat zprávu commitu"
 ai_generate_stash_message = { git = "AI: Vygenerovat zprávu stashe", local = "AI: Vygenerovat zprávu odložených změn" }
 ai_explain_selected_commit = "AI: Vysvětlit vybraný commit"
@@ -3826,7 +3830,8 @@ review_abandon_change = "Kontrola: Abandon změny..."
 hosting_push_for_review = "Hosting: {$Push} ke kontrole..."
 review_toggle_layout = "Kontrola: Přepnout sjednocené / vedle sebe"
 review_toggle_hunks_only = "Kontrola: Přepnout celý soubor / jen hunky"
-review_toggle_whitespace = "Kontrola: Přepnout změny jen v bílých znacích"
+review_toggle_whitespace = "Kontrola: Zobrazit nebo skrýt bílé znaky"
+review_toggle_ignore_whitespace = "Kontrola: Přepnout ignorování bílých znaků"
 review_toggle_wrap = "Kontrola: Přepnout zalamování řádků"
 review_next_hunk = "Kontrola: Další hunk"
 review_prev_hunk = "Kontrola: Předchozí hunk"
@@ -4165,7 +4170,8 @@ diff_view_replaces_8 = "přepne rozvržení: Sjednocené <-> Vedle sebe"
 diff_view_replaces_9 = "přepne Jen hunky <-> celý soubor (změny na místě)"
 diff_view_replaces_10 = "přepne zalamování řádků"
 diff_view_replaces_11 = "přepne minimapu (Nastavení: `ui.minimap`)"
-diff_view_replaces_12 = "přepne změny jen v bílých znacích"
+diff_view_replaces_12 = "zobrazí nebo skryje bílé znaky (· → ¬)"
+diff_view_ignore_whitespace = "ignoruje změny bílých znaků (také v nabídce ⋯ na liště)"
 diff_view_replaces_13 = { git = "stage/unstage hunku pod kurzorem (jen diffy pracovního stromu)", local = "přidá/odebere hunk pod kurzorem do/z indexu (jen rozdíly pracovního stromu)" }
 diff_view_replaces_14 = "výběr řádků ve stylu vizuálního režimu: zde ukotví (nebo zruší), j/k rozšiřují"
 diff_view_replaces_15 = { git = "stage/unstage vybraných řádků, nebo řádku pod kurzorem", local = "přidá/odebere vybrané řádky, nebo řádek pod kurzorem, do/z indexu" }
@@ -4446,7 +4452,7 @@ log_5 = "Více commitů|Ctrl+klik přepne commit, Shift+klik (Alt+klik) vybere r
 log_6 = { git = "Tažení refů|Přetáhněte větev na jinou pro merge, rebase nebo fast-forward, nebo na vzdálenou větev pro push; pusťte a vyberte z nabídky, Esc zruší. Klávesnice: paleta, „Refs: Pustit vybraný ref na přepnutou větev...“.", local = "Tažení refů|Přetáhněte větev na jinou pro sloučení, rebase nebo fast-forward, nebo na vzdálenou větev pro odeslání; pusťte a vyberte z nabídky, Esc zruší. Klávesnice: paleta, „Refs: Pustit vybraný ref na přepnutou větev...“." }
 changes_1 = "Probíhající změny|Vyberte první řádek Logu (WIP): soubory {$unstaged} a {$staged} se objeví vpravo. m přepíná Cesta / Strom, a ukáže všechny soubory, z sbalí složky."
 changes_2 = { git = "Stage a unstage|Ctrl+Space na souboru, jeho tlačítko nebo Ctrl+G s; Ctrl+G a pro vše, Ctrl+G u pro unstage. Pravé tlačítko na souboru: zahodit, historie či blame, otevřít v editoru.", local = "Přidání a odebrání z indexu|Ctrl+Space na souboru, jeho tlačítko nebo Ctrl+G s; Ctrl+G a pro vše, Ctrl+G u pro odebrání z indexu. Pravé tlačítko na souboru: zahodit, historie či blame, otevřít v editoru." }
-changes_3 = { git = "Čtení diffu|Klikněte na soubor nebo stiskněte d. m přepíná sjednocené / vedle sebe, w zalamuje řádky, s ignoruje mezery, n / p skáčou mezi hunky, Esc nebo q vrátí do Logu.", local = "Čtení rozdílu|Klikněte na soubor nebo stiskněte d. m přepíná sjednocené / vedle sebe, w zalamuje řádky, s ignoruje mezery, n / p skáčou mezi hunky, Esc nebo q vrátí do Logu." }
+changes_3 = { git = "Čtení diffu|Klikněte na soubor nebo stiskněte d. m přepíná sjednocené / vedle sebe, w zalamuje řádky, s zobrazí bílé znaky, Shift+S ignoruje změny bílých znaků, n / p skáčou mezi hunky, Esc nebo q vrátí do Logu.", local = "Čtení rozdílu|Klikněte na soubor nebo stiskněte d. m přepíná sjednocené / vedle sebe, w zalamuje řádky, s zobrazí bílé znaky, Shift+S ignoruje změny bílých znaků, n / p skáčou mezi hunky, Esc nebo q vrátí do Logu." }
 changes_4 = { git = "Hunky a řádky|V diffu: Space = stage hunku, v pak j / k pak Enter = stage vybraných řádků, x = zahodit hunk. Zahození se nejprve ptá; Ctrl+Z vrátí.", local = "Hunky a řádky|V rozdílu: Space = přidat hunk do indexu, v pak j / k pak Enter = přidat vybrané řádky do indexu, x = zahodit hunk. Zahození se nejprve ptá; Ctrl+Z vrátí." }
 changes_5 = "Psaní commitu|Napište souhrn a popis, pak Ctrl+Enter nebo zelené tlačítko. Shift+A opraví poslední commit. Ctrl+G c přesune kurzor do formuláře, Esc ho opustí."
 changes_6 = { git = "Konflikty merge|Lišta nabízí „Vyřešit konflikty...“. V editoru merge vyberte A, B nebo obojí pro každý konflikt (a / b / c), upravte Výstup, uložte, pak Pokračovat.", local = "Konflikty při slučování|Lišta nabízí „Vyřešit konflikty...“. V editoru konfliktů vyberte A, B nebo obojí pro každý konflikt (a / b / c), upravte Výstup, uložte, pak Pokračovat." }
@@ -4974,8 +4980,10 @@ diff_hunks_only = { git = "diff: jen hunky", local = "rozdíl: jen hunky" }
 diff_whole_file = { git = "diff: celý soubor", local = "rozdíl: celý soubor" }
 word_wrap_on = "zalamování řádků zapnuto"
 word_wrap_off = "zalamování řádků vypnuto"
-whitespace_shown = "změny jen v bílých znacích zobrazeny"
-whitespace_hidden = "změny jen v bílých znacích skryty"
+whitespace_shown = "bílé znaky zobrazeny"
+whitespace_hidden = "bílé znaky skryty"
+ignore_whitespace_on = "změny jen v bílých znacích ignorovány"
+ignore_whitespace_off = "změny jen v bílých znacích zobrazeny"
 wip_menu_title = "necommitnuté změny"
 what_explanation = "vysvětlení"
 what_selection = "výběr"
@@ -5180,7 +5188,9 @@ t_diff_view = { git = "Zobrazení diffu: zpět na změny", local = "Zobrazení r
 t_blame = "Blame: kdo se naposledy dotkl kterého řádku"
 t_layout = "Přepnout rozvržení: sjednocené / vedle sebe"
 t_hunks_only = "Jen hunky / celý soubor"
-t_whitespace = "Změny jen v bílých znacích"
+t_whitespace = "Zobrazit bílé znaky: · mezery, → tabulátory, ¬ konce řádků"
+t_ignore_whitespace = "Skrýt změny, které se liší jen v bílých znacích"
+b_ignore_ws = "Ignorovat bílé znaky"
 t_wrap = "Zalamování řádků"
 t_minimap = "Přepnout minimapu"
 # context: tooltip of a segment of the column selector on the bar; the key of the toggle is appended in parentheses; no final period
@@ -5196,7 +5206,7 @@ what_hunk = "hunk"
 no_text_row = "na tomto řádku není text"
 no_text_hunk = "v tomto hunku není text"
 notice_no_changes = "(žádné textové změny - binární obsah, nebo čistá změna režimu/přejmenování)"
-notice_whitespace_only = "(zde jsou jen změny v bílých znacích - přepínač bílých znaků je vypnut)"
+notice_whitespace_only = "(zde jsou jen změny v bílých znacích - Ignorovat bílé znaky je zapnuto)"
 lfs_title = "Objekt Git LFS"
 lfs_new = "nový: {size}"
 lfs_removed = "odebraný: {size}"

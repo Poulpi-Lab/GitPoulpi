@@ -221,7 +221,8 @@ stage_file = "z"
 | `diff` | `toggle_minimap` | 切换缩略图 | `Shift+M` |
 | `diff` | `choose_encoding` | 选择编码 | `Shift+C` |
 | `diff` | `toggle_wrap` | 切换自动换行 | `w` |
-| `diff` | `toggle_whitespace` | 显示或隐藏仅空白字符的更改 | `s` |
+| `diff` | `toggle_whitespace` | 显示或隐藏空白字符 | `s` |
+| `diff` | `toggle_ignore_whitespace` | 忽略空白字符的更改 | `Shift+S` |
 | `diff` | `merge_editor` | 打开 merge 编辑器（冲突文件） | `Shift+E` |
 | `file_insight` | `close` | 关闭文件视图 | `q` |
 | `file_insight` | `edit` | 在工作区中编辑 | `e` |
@@ -959,7 +960,8 @@ Windows 控制台自己会报告修饰键，不需要该协议。
 | 评审：放弃变更… | `Q` |
 | 评审：切换内联 / 分栏布局 | `V` |
 | 评审：切换整个文件 / 仅 hunk | `H` |
-| 评审：切换仅空白字符的更改 | `S` |
+| 评审：显示或隐藏空白字符 | `S` |
+| 评审：切换忽略空白字符 | `I` |
 | 评审：切换自动换行 | `W` |
 | 评审：下一个 hunk | `J` |
 | 评审：上一个 hunk | `K` |
@@ -1163,7 +1165,8 @@ Windows 控制台自己会报告修饰键，不需要该协议。
 | 文件历史：重置列表宽度 | `Alt+0` |
 | 文件：打开方式… | `O` |
 | 文件：用默认应用打开 | `o` |
-| Diff：切换仅空白字符的更改 | `s` |
+| Diff：显示或隐藏空白字符 | `s` |
+| Diff：切换忽略空白字符 | `S` |
 | ✦ AI：生成 Commit 消息 | `Ctrl+G i` |
 | ✦ AI：生成 Stash 消息 |  |
 | ✦ AI：插入提示词变量 |  |

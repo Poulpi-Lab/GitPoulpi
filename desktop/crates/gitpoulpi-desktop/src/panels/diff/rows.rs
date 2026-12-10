@@ -9,6 +9,8 @@ use gitpoulpi_app::diff::{
 };
 use gitpoulpi_core::domain::{lfs_change, FileDiff, LineOrigin};
 use gitpoulpi_i18n::msg::diff_view as msg;
+use std::collections::HashMap;
+use std::ops::Range;
 use std::sync::Arc;
 
 use super::gap;
@@ -87,27 +89,43 @@ pub struct Rows {
     pub src: Vec<[Option<(u8, usize)>; 2]>,
     /// The lazily computed colours of the file's code, `None` for plain text or when switched off.
     pub syntax: Option<Arc<Syntax>>,
+    /// Where the tabs were in a line whose tabs were expanded, by its place in the syntax streams (the key
+    /// of [`Self::src`]): the columns each tab's spaces cover. The whitespace toggle draws a tab's first
+    /// column as `→` and leaves the rest blank; a line with no tab has no entry.
+    pub tabs: HashMap<(u8, usize), Vec<Range<usize>>>,
 }
 
 /// Tabs to spaces (4 columns), so emphasis ranges and the painted text agree.
 pub fn expand_tabs(text: &str) -> String {
+    expand_tabs_at(text).0
+}
+
+/// [`expand_tabs`], with the columns each tab's spaces cover.
+pub fn expand_tabs_at(text: &str) -> (String, Vec<Range<usize>>) {
     if !text.contains('\t') {
-        return text.to_string();
+        return (text.to_string(), Vec::new());
     }
     let mut out = String::with_capacity(text.len() + 8);
+    let mut tabs = Vec::new();
     let mut col = 0usize;
     for c in text.chars() {
         if c == '\t' {
             let n = 4 - col % 4;
             out.extend(std::iter::repeat_n(' ', n));
+            tabs.push(col..col + n);
             col += n;
         } else {
             out.push(c);
             col += 1;
         }
     }
-    out
+    (out, tabs)
 }
+
+/// The glyph a visible space is drawn with, a tab's first column, and a line's end (the whitespace toggle).
+pub const WS_SPACE: char = '\u{00B7}';
+pub const WS_TAB: char = '\u{2192}';
+pub const WS_EOL: char = '\u{00AC}';
 
 fn single(text: String, role: DiffRole) -> Rows {
     Rows {
@@ -117,6 +135,7 @@ fn single(text: String, role: DiffRole) -> Rows {
         hunk_starts: Vec::new(),
         src: vec![[None; 2]],
         syntax: None,
+        tabs: HashMap::new(),
     }
 }
 
@@ -130,6 +149,7 @@ pub fn with_notice_on_top(rows: Rows, text: String) -> Rows {
     top.src.extend(rows.src);
     top.hunk_starts = rows.hunk_starts.iter().map(|h| h + 1).collect();
     top.syntax = rows.syntax;
+    top.tabs = rows.tabs;
     top
 }
 
@@ -153,6 +173,7 @@ pub fn build_with(file: &FileDiff, opts: Opts, full: Option<&[String]>) -> Rows 
             hunk_starts: Vec::new(),
             max_chars: max.unwrap_or(0),
             syntax: None,
+            tabs: HashMap::new(),
         };
     }
     if file.hunks.is_empty() {
@@ -191,20 +212,20 @@ pub fn build_with(file: &FileDiff, opts: Opts, full: Option<&[String]>) -> Rows 
         rows.lines.push(Line::Full(styled::hunk_header(hunk)));
         rows.meta.push(DiffRow::header(hunk.id));
         rows.src.push([None; 2]);
-        let texts: Vec<String> = hunk
+        let (texts, tabs): (Vec<String>, Vec<Vec<Range<usize>>>) = hunk
             .lines
             .iter()
-            .map(|l| expand_tabs(l.content.trim_end_matches(['\n', '\r'])))
-            .collect();
+            .map(|l| expand_tabs_at(l.content.trim_end_matches(['\n', '\r'])))
+            .unzip();
         for t in &texts {
             rows.max_chars = rows.max_chars.max(t.chars().count());
         }
-        // Each line's place in the streams.
+        // Each line's place in the streams (and where its tabs were, by that place).
         let at: Vec<(Option<usize>, Option<usize>)> = hunk
             .lines
             .iter()
-            .zip(&texts)
-            .map(|(l, t)| {
+            .zip(texts.iter().zip(&tabs))
+            .map(|(l, (t, tab))| {
                 let old = (l.origin != LineOrigin::Add).then(|| {
                     streams[0].push(t.clone());
                     streams[0].len() - 1
@@ -213,6 +234,14 @@ pub fn build_with(file: &FileDiff, opts: Opts, full: Option<&[String]>) -> Rows 
                     streams[1].push(t.clone());
                     streams[1].len() - 1
                 });
+                if !tab.is_empty() {
+                    for key in [old.map(|n| (0, n)), new.map(|n| (1, n))]
+                        .into_iter()
+                        .flatten()
+                    {
+                        rows.tabs.insert(key, tab.clone());
+                    }
+                }
                 (old, new)
             })
             .collect();

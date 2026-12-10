@@ -31,19 +31,35 @@ pub(super) fn boxed(
     title: SharedString,
     right: Option<gpui_kit::AnyElement>,
 ) -> gpui_kit::Div {
-    boxed_lead(skin, title, right, 8.0)
+    boxed_lead(skin, title, right, 8.0, false)
 }
 
-/// [`boxed`] with `lead` px before the title (the pane's first box leaves the collapse chevron its room).
-pub(super) fn boxed_lead(
+/// The pane's first box (the commit's details, the comparison): its title row starts after the collapse
+/// chevron's room and carries the selector the chevron is measured against.
+pub(super) fn boxed_first(
+    skin: &Skin,
+    title: SharedString,
+    right: Option<gpui_kit::AnyElement>,
+) -> gpui_kit::Div {
+    // The row starts at the box's border line, the frame the chevron stands inside.
+    let lead = super::CHEVRON_ROOM;
+    boxed_lead(skin, title, right, lead, true)
+}
+
+/// [`boxed`] with `lead` px before the title; `first`: the pane's first title row.
+fn boxed_lead(
     skin: &Skin,
     title: SharedString,
     right: Option<gpui_kit::AnyElement>,
     lead: f32,
+    first: bool,
 ) -> gpui_kit::Div {
     let head = h_flex()
+        .when(first, |d| {
+            d.debug_selector(|| super::FIRST_TITLE.to_string())
+        })
         .flex_none()
-        .h(zpx(26.0))
+        .h(zpx(super::TITLE_ROW_H))
         .pl(zpx(lead))
         .pr(zpx(8.0))
         .items_center()

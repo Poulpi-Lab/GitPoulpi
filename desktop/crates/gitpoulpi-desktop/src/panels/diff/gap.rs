@@ -9,7 +9,7 @@
 use gitpoulpi_app::diff::{styled, DiffRow};
 use gitpoulpi_core::domain::LineOrigin;
 
-use super::rows::{expand_tabs, Line, Opts, Rows};
+use super::rows::{expand_tabs_at, Line, Opts, Rows};
 
 /// The first line a hunk covers on one side (1-based): an empty side points at the line after `start`.
 pub(super) fn first_line(start: u32, count: u32) -> u32 {
@@ -34,13 +34,17 @@ pub(super) fn emit(
     let end = (to_new as usize).saturating_sub(1).min(content.len());
     let start = (new_from as usize).saturating_sub(1).min(end);
     for (k, line) in content[start..end].iter().enumerate() {
-        let text = expand_tabs(line.trim_end_matches(['\n', '\r']));
+        let (text, tabs) = expand_tabs_at(line.trim_end_matches(['\n', '\r']));
         let (old, new) = (old_from + k as u32, new_from + k as u32);
         rows.max_chars = rows.max_chars.max(text.chars().count());
         // An unchanged line is part of both sides' text, so the colours of the code around it stay right.
         streams[0].push(text.clone());
         streams[1].push(text.clone());
         let (o_ix, n_ix) = (streams[0].len() - 1, streams[1].len() - 1);
+        if !tabs.is_empty() {
+            rows.tabs.insert((0, o_ix), tabs.clone());
+            rows.tabs.insert((1, n_ix), tabs);
+        }
         let meta = DiffRow {
             numbers: [Some(old), Some(new)],
             ..DiffRow::default()

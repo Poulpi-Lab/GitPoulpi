@@ -795,3 +795,192 @@ fn a_long_file_has_a_scrollbar_on_screen_and_its_thumb_scrolls(cx: &mut TestAppC
     });
     assert!(top > 50, "the drag left the view at line {top}");
 }
+
+fn long_file_editor(
+    cx: &mut TestAppContext,
+) -> (FixtureRepo, gpui_kit::AnyWindowHandle, Entity<EditorPanel>) {
+    isolate_process_env();
+    let long: String = (1..=300).map(|i| format!("line {i}\n")).collect();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("long.txt", &long, "add long")
+        .unwrap()
+        .build();
+    let (window, ws) = open_log(cx, &repo, 2);
+    let editor = open_editor(cx, window, &ws, "long.txt");
+    frames(cx, window, 2);
+    (repo, window, editor)
+}
+
+/// The editor's scrollbar reads as one at rest: its track is drawn the whole height of the text, in the
+/// theme's `scrollbar.track` colour (the terminal UI's track), with the thumb over it. A thumb alone, thin
+/// and faint, read as no scrollbar at all on Windows.
+#[gpui_kit::test]
+fn the_editor_scrollbar_draws_its_track_the_whole_height(cx: &mut TestAppContext) {
+    let (_repo, window, _editor) = long_file_editor(cx);
+    let track = crate::gesture_common::window_skin(cx).minimap.track;
+    let area = crate::gesture_common::bounds(cx, window, "text-surface");
+    let fills = crate::gesture_common::fills(cx, window);
+    let lane = |b: &gpui_kit::Bounds<gpui_kit::Pixels>| {
+        b.right() <= area.right() + gpui_kit::px(1.0)
+            && b.left() >= area.right() - gpui_kit::px(20.0)
+    };
+    let drawn = fills.iter().any(|f| {
+        f.color == track
+            && lane(&f.bounds)
+            && f.bounds.size.height >= area.size.height - gpui_kit::px(2.0)
+    });
+    let in_lane: Vec<_> = fills
+        .iter()
+        .filter(|f| lane(&f.bounds))
+        .map(|f| (f.bounds, f.color))
+        .collect();
+    assert!(drawn, "no track at the right of {area:?}: {in_lane:?}");
+    // Its inner edge is a 1 px line in the border colour, the whole height (the toolkit draws none).
+    let border = crate::gesture_common::window_skin(cx).border;
+    let edge = fills.iter().any(|f| {
+        f.color == border
+            && f.bounds.size.width <= gpui_kit::px(1.5)
+            && lane(&f.bounds)
+            && f.bounds.size.height >= area.size.height - gpui_kit::px(2.0)
+    });
+    assert!(edge, "no edge line on the track's inner side: {in_lane:?}");
+    // The thumb is still there, over it.
+    let thumb = crate::gesture_common::scroll_thumb(&fills, area, &[track]);
+    assert!(thumb.is_some(), "the thumb over the track");
+}
+
+/// A repository with `ws.txt`: a tab, spaces between words and two lines, open in the editor.
+fn whitespace_editor(
+    cx: &mut TestAppContext,
+) -> (FixtureRepo, gpui_kit::AnyWindowHandle, Entity<EditorPanel>) {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("ws.txt", "\tif a  b\nend\n", "add ws")
+        .unwrap()
+        .build();
+    let (window, ws) = open_log(cx, &repo, 2);
+    let editor = open_editor(cx, window, &ws, "ws.txt");
+    frames(cx, window, 2);
+    (repo, window, editor)
+}
+
+fn shown_line(cx: &mut TestAppContext, editor: &Entity<EditorPanel>, line: usize) -> String {
+    editor.read_with(cx, |e, cx| {
+        let skin = cx.global::<gitpoulpi_desktop::theme::Skin>();
+        gitpoulpi_desktop::panels::editor::surface::shown_line(e, line, 80, skin)
+    })
+}
+
+/// The bar's WS shows the whitespace as the diff's does: a space as `·`, a tab as `→` (and blanks to its
+/// stop, so the columns stay), the line's end as `¬`. Off by default; the button and `Ctrl+Shift+Space` flip
+/// it (an Alt+letter is a menu mnemonic). The editor had no such control.
+#[gpui_kit::test]
+fn the_editor_ws_button_and_ctrl_shift_space_show_spaces_tabs_and_line_ends(
+    cx: &mut TestAppContext,
+) {
+    let (_repo, window, editor) = whitespace_editor(cx);
+    assert!(
+        !editor.read_with(cx, |e, _| e.whitespace_on()),
+        "off by default"
+    );
+    assert_eq!(shown_line(cx, &editor, 0), "    if a  b");
+
+    let at = crate::gesture_common::centre(cx, window, "editor-ws");
+    crate::gesture_common::click_at(cx, window, at, NONE);
+    frames(cx, window, 2);
+    assert!(
+        editor.read_with(cx, |e, _| e.whitespace_on()),
+        "the button turns it on"
+    );
+    assert_eq!(
+        shown_line(cx, &editor, 0),
+        "\u{2192}   if\u{00B7}a\u{00B7}\u{00B7}b\u{00AC}"
+    );
+    assert_eq!(shown_line(cx, &editor, 1), "end\u{00AC}");
+
+    // The click handed the keys back to the text: the chord works right after it.
+    let focused = cx
+        .update_window(window, |_, w, cx| {
+            use gitpoulpi_desktop::panels::editor::surface::TextHost as _;
+            editor.read(cx).surface().focus.is_focused(w)
+        })
+        .unwrap();
+    assert!(focused, "the text has the keys after the click");
+    press(cx, window, "ctrl-shift-space");
+    frames(cx, window, 2);
+    assert!(
+        !editor.read_with(cx, |e, _| e.whitespace_on()),
+        "Ctrl+Shift+Space turns it off"
+    );
+    assert_eq!(shown_line(cx, &editor, 0), "    if a  b");
+}
+
+/// The encoding, line-ending and indentation chips are comboboxes: a click opens the list hanging from the
+/// chip (under it, at its left edge), the choice in force ticked, and a click on a row applies it. They
+/// opened a search dialog in the middle of the window.
+#[gpui_kit::test]
+fn the_editor_status_chips_open_their_list_under_the_chip_and_apply_a_row(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, click_at, drawn};
+    let click_on = |cx: &mut TestAppContext, window, sel: &str| {
+        let at = crate::gesture_common::centre(cx, window, sel);
+        click_at(cx, window, at, NONE);
+    };
+    let (_repo, window, editor) = whitespace_editor(cx);
+    for (chip, list) in [
+        ("chip-enc", "editor-enc-list"),
+        ("chip-eol", "editor-eol-list"),
+        ("chip-indent", "editor-indent-list"),
+    ] {
+        let at = bounds(cx, window, chip);
+        click_at(cx, window, at.center(), NONE);
+        frames(cx, window, 2);
+        assert!(drawn(cx, window, list), "{chip} opens {list}");
+        let shown = bounds(cx, window, list);
+        let near = gpui_kit::px(2.0);
+        let hangs = (shown.left() - at.left()).abs() <= near
+            && ((shown.top() - at.bottom()).abs() <= gpui_kit::px(6.0)
+                || (shown.bottom() - at.top()).abs() <= gpui_kit::px(6.0));
+        assert!(hangs, "{list} hangs from {chip}: {shown:?} {at:?}");
+        assert!(!drawn(cx, window, "pick-row-0"), "{chip}: no search dialog");
+        press(cx, window, "escape");
+        frames(cx, window, 2);
+        assert!(!drawn(cx, window, list), "Escape closes {list}");
+    }
+
+    // Line breaks: LF, then CRLF chosen in the list.
+    assert_eq!(
+        editor.read_with(cx, |e, _| format!("{:?}", e.doc().eol())),
+        "Lf"
+    );
+    click_on(cx, window, "chip-eol");
+    frames(cx, window, 2);
+    click_on(cx, window, "editor-eol-row-1");
+    frames(cx, window, 2);
+    assert_eq!(
+        editor.read_with(cx, |e, _| format!("{:?}", e.doc().eol())),
+        "Crlf"
+    );
+    assert!(!drawn(cx, window, "editor-eol-list"), "the list closed");
+
+    // Encoding: its first row opens the reopen list at the same chip; a row there reopens the file.
+    click_on(cx, window, "chip-enc");
+    frames(cx, window, 2);
+    click_on(cx, window, "editor-enc-row-0");
+    frames(cx, window, 3);
+    assert_eq!(
+        editor.read_with(cx, |e, _| e.open_status_list_kind()),
+        Some(StatusMenu::Reopen)
+    );
+    let chip = bounds(cx, window, "chip-enc");
+    let list = bounds(cx, window, "editor-enc-reopen-list");
+    assert!(
+        (list.left() - chip.left()).abs() <= gpui_kit::px(2.0),
+        "{list:?} {chip:?}"
+    );
+}

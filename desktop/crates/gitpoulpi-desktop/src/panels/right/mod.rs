@@ -10,9 +10,29 @@
 //! | `composer` | the commit form: rules, commit, amend, skip hooks, the template |
 //! | `commit`   | the selected commit's details and files |
 
-/// The room the pane's first title row leaves at its start for the workspace's collapse chevron (the
-/// terminal UI's `>` before the pane's title, on its border row).
-pub const CHEVRON_ROOM: f32 = 12.0;
+/// The pane's padding: its boxes' borders stand this far from the pane's edges.
+pub const PANE_PAD: f32 = 6.0;
+/// The height of the pane's first title row (the working changes' header, the first box's title row).
+pub const TITLE_ROW_H: f32 = 26.0;
+/// The collapse chevron's square, the Refs pane's size.
+pub const CHEVRON_SIZE: f32 = 14.0;
+/// The chevron's gap to the pane's frame line on its side (the first box's left border line when the view
+/// is boxed, else the divider, drawn as the pane's first column): the Refs chevron's gap to the divider at
+/// its pane's edge, so the two mirror each other and the glyph is never on a line, outside it, or in the gap
+/// between the panes.
+pub const CHEVRON_INSET: f32 = PANE_PAD;
+/// What the `›` glyph is moved by so its ink mirrors the `‹`'s: centred in their squares, the `‹` ink
+/// stands 1 px further from its square's outer side than the `›` ink from its own (measured on Windows:
+/// 5 px against 4).
+pub const CHEVRON_GLYPH_SKEW: f32 = 1.0;
+/// The divider between the centre and this pane: the pane's first column.
+pub const DIVIDER_W: f32 = 1.0;
+/// From the frame line to where the first title starts: the chevron and the 2 px the Refs pane leaves
+/// between its title row and its chevron (the terminal UI's `>` before the pane's title).
+pub const CHEVRON_ROOM: f32 = CHEVRON_INSET + CHEVRON_GLYPH_SKEW + CHEVRON_SIZE + 2.0;
+/// The selector of the pane's first title row, whichever view the pane shows (tests measure the chevron
+/// against it).
+pub const FIRST_TITLE: &str = "right-first-title";
 
 mod cfold;
 mod commit;
@@ -751,6 +771,31 @@ impl RightPanel {
     pub fn set_diff_focus(&mut self, focus: gpui_kit::FocusHandle) {
         self.diff_focus = Some(focus);
     }
+
+    /// Where the centre of the pane's first title row is, down from the pane's top edge (unzoomed px): the
+    /// collapse chevron is centred on it, as the Refs pane's is on its title row. The first box's title row
+    /// starts under the box's 1 px border; the working changes' header and the empty pane's title have none.
+    pub fn first_title_center(&self) -> f32 {
+        let border = if self.boxed() { 1.0 } else { 0.0 };
+        PANE_PAD + border + TITLE_ROW_H / 2.0
+    }
+
+    /// Where the collapse chevron starts, right of the pane's left edge (unzoomed px): `CHEVRON_INSET` inside
+    /// the frame line on that side (the first box's 1 px border line when the view is boxed, else the
+    /// divider), the glyph moved by `CHEVRON_GLYPH_SKEW`.
+    pub fn chevron_left(&self) -> f32 {
+        let frame = if self.boxed() {
+            PANE_PAD + 1.0
+        } else {
+            DIVIDER_W
+        };
+        frame + CHEVRON_INSET + CHEVRON_GLYPH_SKEW
+    }
+
+    /// Whether the pane's first title row is a box's (a commit's details, a comparison).
+    fn boxed(&self) -> bool {
+        matches!(self.mode, Mode::Commit(..) | Mode::Compare(_))
+    }
 }
 
 impl Render for RightPanel {
@@ -772,10 +817,19 @@ impl Render for RightPanel {
             Mode::Empty => gpui_kit::component::v_flex()
                 .debug_selector(|| "right-select-a-commit".to_string())
                 .gap_1()
-                .px_1()
-                .child(gitpoulpi_i18n::msg::commit_detail::TITLE.get().to_string())
                 .child(
-                    div().text_color(skin.muted).child(
+                    // The pane's first title row: it leaves the collapse chevron its room.
+                    div()
+                        .debug_selector(|| FIRST_TITLE.to_string())
+                        .flex_none()
+                        .h(zpx(TITLE_ROW_H))
+                        .pl(zpx(DIVIDER_W + CHEVRON_ROOM - PANE_PAD))
+                        .flex()
+                        .items_center()
+                        .child(gitpoulpi_i18n::msg::commit_detail::TITLE.get().to_string()),
+                )
+                .child(
+                    div().px_1().text_color(skin.muted).child(
                         gitpoulpi_i18n::msg::commit_detail::SELECT_A_COMMIT
                             .get()
                             .to_string(),
@@ -796,7 +850,7 @@ impl Render for RightPanel {
         div()
             .id("right-pane")
             .size_full()
-            .p(zpx(6.0))
+            .p(zpx(PANE_PAD))
             .bg(skin.side_bg)
             .key_context("GpStatusPane")
             .track_focus(&self.focus)

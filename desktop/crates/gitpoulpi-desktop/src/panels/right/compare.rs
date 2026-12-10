@@ -11,7 +11,6 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _,
 };
 
-use super::widgets::boxed;
 use super::{Mode, RightEvent, RightPanel};
 use crate::panels::log::compare::{CardKind, CompareSpec, EndMark};
 use crate::theme::Skin;
@@ -126,47 +125,49 @@ impl RightPanel {
         // first when three or more rows are selected). The ends are named on their cards, not on lines
         // of their own.
         let (modified, added, deleted, renamed) = self.shown_counts();
-        let header = boxed(skin, msg::compare::TITLE.get().into(), None).child(
-            v_flex()
-                .px(zpx(8.0))
-                .pb(zpx(6.0))
-                .gap(zpx(3.0))
-                .child(
-                    h_flex()
-                        .items_center()
-                        .child(
-                            div()
-                                .debug_selector(|| "compare-header".to_string())
-                                .text_color(skin.accent)
-                                .child(msg::compare::HEADER.get()),
-                        )
-                        .child(div().flex_1())
-                        .child(swap),
-                )
-                .child(self.counts_row(modified, added, deleted, renamed, skin))
-                .child(
-                    v_flex()
-                        .id("compare-cards")
-                        .debug_selector(|| "compare-cards".to_string())
-                        .max_h(zpx(180.0))
-                        .overflow_y_scroll()
-                        .border_1()
-                        .border_color(skin.border)
-                        .rounded(zpx(3.0))
-                        .when(spec.rows > 2, |d| {
-                            d.child(
+        // The pane's first box: its title leaves the collapse chevron its room.
+        let header = super::widgets::boxed_first(skin, msg::compare::TITLE.get().into(), None)
+            .child(
+                v_flex()
+                    .px(zpx(8.0))
+                    .pb(zpx(6.0))
+                    .gap(zpx(3.0))
+                    .child(
+                        h_flex()
+                            .items_center()
+                            .child(
                                 div()
-                                    .px(zpx(8.0))
-                                    .py(zpx(3.0))
-                                    .text_xs()
-                                    .text_color(skin.muted)
-                                    .truncate()
-                                    .child(msg::compare::range_note(spec.rows as u64)),
+                                    .debug_selector(|| "compare-header".to_string())
+                                    .text_color(skin.accent)
+                                    .child(msg::compare::HEADER.get()),
                             )
-                        })
-                        .children(cards),
-                ),
-        );
+                            .child(div().flex_1())
+                            .child(swap),
+                    )
+                    .child(self.counts_row(modified, added, deleted, renamed, skin))
+                    .child(
+                        v_flex()
+                            .id("compare-cards")
+                            .debug_selector(|| "compare-cards".to_string())
+                            .max_h(zpx(180.0))
+                            .overflow_y_scroll()
+                            .border_1()
+                            .border_color(skin.border)
+                            .rounded(zpx(3.0))
+                            .when(spec.rows > 2, |d| {
+                                d.child(
+                                    div()
+                                        .px(zpx(8.0))
+                                        .py(zpx(3.0))
+                                        .text_xs()
+                                        .text_color(skin.muted)
+                                        .truncate()
+                                        .child(msg::compare::range_note(spec.rows as u64)),
+                                )
+                            })
+                            .children(cards),
+                    ),
+            );
         self.changed_files(header, skin, cx)
     }
 }

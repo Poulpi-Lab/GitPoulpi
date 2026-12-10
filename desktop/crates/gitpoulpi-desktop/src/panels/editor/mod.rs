@@ -25,6 +25,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use gitpoulpi_app::highlight::{Highlight, Run};
+use gitpoulpi_app::palette::vocab::editor::StatusMenu;
 use gitpoulpi_app::text::doc::{Doc, MAX_EDIT_BYTES};
 use gitpoulpi_i18n::msg::editor as msg;
 use gpui_kit::component::input::InputState;
@@ -79,6 +80,13 @@ pub struct EditorPanel {
     find: Option<FindBar>,
     goto: Option<Entity<InputState>>,
     line_numbers: bool,
+    /// The WS button: spaces, tabs and line ends drawn visible (off when the editor opens).
+    show_ws: bool,
+    /// Where the status chips (encoding, line breaks, indentation) were painted this frame: their lists hang
+    /// from them (`status.rs`); a chip the bar dropped for room is zero, and its list opens as the dialog.
+    chip_at: [std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>; 3],
+    /// The open status list.
+    status_list: Option<crate::combo_popup::Open<StatusMenu>>,
     /// Where the minimap was painted, and whether the button is down on it (`minimap.rs`).
     minimap_at: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     minimap_drag: bool,
@@ -132,6 +140,9 @@ impl EditorPanel {
             find: None,
             goto: None,
             line_numbers: ed.line_numbers,
+            show_ws: false,
+            chip_at: Default::default(),
+            status_list: None,
             minimap_at: Default::default(),
             minimap_drag: false,
             _subs: Vec::new(),
@@ -436,6 +447,22 @@ impl TextHost for EditorPanel {
     }
     fn line_numbers(&self) -> bool {
         self.line_numbers
+    }
+    fn show_whitespace(&self) -> bool {
+        self.show_ws
+    }
+}
+
+impl EditorPanel {
+    /// Whether the editor draws its whitespace (the WS button, `Ctrl+Shift+Space`).
+    pub fn whitespace_on(&self) -> bool {
+        self.show_ws
+    }
+
+    /// The WS button (or `Ctrl+Shift+Space`): spaces, tabs and line ends shown or hidden.
+    pub fn toggle_whitespace(&mut self, cx: &mut Context<Self>) {
+        self.show_ws = !self.show_ws;
+        cx.notify();
     }
 }
 

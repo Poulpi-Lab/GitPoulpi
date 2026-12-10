@@ -91,6 +91,88 @@ pub(super) fn pieces_of(
         .collect()
 }
 
+/// The code's pieces (tabs already expanded) with their whitespace made visible, as the whitespace toggle
+/// draws it: a space as `·`, a tab's first column (`tabs`, from `expand_tabs_at`) as `→` with the rest of
+/// the tab blank, and `¬` at the line's end; the glyphs in `glyph`, on the piece's own background. Also
+/// the byte offset in the new text of every byte offset of the joined old text (one more for its end),
+/// so a range measured on the plain text (the selection) lands on the same characters.
+pub(super) fn visible_pieces(
+    pieces: &[Piece],
+    tabs: &[Range<usize>],
+    glyph: Hsla,
+) -> (Vec<Piece>, Vec<usize>) {
+    use super::rows::{WS_EOL, WS_SPACE, WS_TAB};
+    let total: usize = pieces.iter().map(|p| p.text.len()).sum();
+    let mut at = vec![0usize; total + 1];
+    let mut out: Vec<Piece> = Vec::new();
+    let mut new_len = 0usize;
+    let (mut old_at, mut col) = (0usize, 0usize);
+    let push = |out: &mut Vec<Piece>, p: &Piece, text: char, fg: Hsla| match out.last_mut() {
+        Some(last) if last.fg == fg && last.bg == p.bg && last.bold == p.bold => {
+            last.text.push(text)
+        }
+        _ => out.push(Piece {
+            text: text.to_string(),
+            fg,
+            ..p.clone()
+        }),
+    };
+    for p in pieces {
+        for c in p.text.chars() {
+            for b in 0..c.len_utf8() {
+                at[old_at + b] = new_len;
+            }
+            old_at += c.len_utf8();
+            let tab = tabs.iter().find(|t| t.contains(&col));
+            let (shown, fg) = match (c, tab) {
+                (' ', Some(t)) if t.start == col => (WS_TAB, glyph),
+                (' ', Some(_)) => (' ', p.fg),
+                (' ', None) => (WS_SPACE, glyph),
+                _ => (c, p.fg),
+            };
+            new_len += shown.len_utf8();
+            push(&mut out, p, shown, fg);
+            col += 1;
+        }
+    }
+    at[total] = new_len;
+    let end = Piece {
+        text: WS_EOL.to_string(),
+        fg: glyph,
+        bg: None,
+        bold: false,
+        italic: false,
+        underline: false,
+    };
+    out.push(end);
+    (out, at)
+}
+
+/// The code of row `ix`'s half as drawn: its `pieces`, with the whitespace made visible when the toggle is on
+/// (`glyph`: the glyphs' colour), and the selection moved onto that text.
+pub(super) fn shown_code(
+    rows: &Rows,
+    ix: usize,
+    half: u8,
+    pieces: Vec<Piece>,
+    selected: Option<Range<usize>>,
+    glyph: Option<Hsla>,
+) -> (Vec<Piece>, Option<Range<usize>>) {
+    let Some(glyph) = glyph else {
+        return (pieces, selected);
+    };
+    let tabs = rows
+        .src
+        .get(ix)
+        .and_then(|s| s[usize::from(half)])
+        .and_then(|key| rows.tabs.get(&key))
+        .map_or(&[][..], Vec::as_slice);
+    let (shown, at) = visible_pieces(&pieces, tabs, glyph);
+    let last = at.len() - 1;
+    let selected = selected.map(|r| at[r.start.min(last)]..at[r.end.min(last)]);
+    (shown, selected)
+}
+
 /// `pieces` as one text, with the stretch `selected` (a byte range of the joined text) shown selected.
 pub(super) fn styled_text(
     pieces: &[Piece],
@@ -182,6 +264,8 @@ pub(super) struct Paint {
     pub(super) rows: Arc<Rows>,
     pub(super) colors: DiffColors,
     pub(super) wrap: bool,
+    /// The whitespace toggle (WS): the code's spaces, tabs and line ends drawn as `·`, `→` and `¬`.
+    pub(super) whitespace: bool,
     /// One line per row: the width of the pane in view and how far the lines are scrolled sideways. The
     /// gutters, markers and headers stay in that frame; only the text slides (the terminal UI's layout,
     /// where Side by side is two halves of the pane, not two halves of the longest line).
@@ -274,7 +358,15 @@ impl Paint {
         // The marker keeps its own column: a wrapped line continues under its text, and a line scrolled
         // sideways keeps its `+` / `-` in place (the terminal UI's layout).
         let marker = styled_text(&pieces(&spans[..1]), None, selection_bg);
-        let text = styled_text(&pieces(&spans[1..]), selected, selection_bg);
+        let (shown, selected) = shown_code(
+            &self.rows,
+            ix,
+            half,
+            pieces(&spans[1..]),
+            selected,
+            self.whitespace.then_some(self.colors.muted),
+        );
+        let text = styled_text(&shown, selected, selection_bg);
         let marker = div()
             .flex_none()
             .w(px(self.cw))
@@ -600,5 +692,51 @@ impl Paint {
             }
             let _ = me.update(cx, |_, cx| cx.notify());
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::rows::expand_tabs_at;
+    use super::{visible_pieces, Piece};
+    use gpui_kit::Hsla;
+
+    fn piece(text: &str, fg: Hsla) -> Piece {
+        Piece {
+            text: text.to_string(),
+            fg,
+            bg: None,
+            bold: false,
+            italic: false,
+            underline: false,
+        }
+    }
+
+    #[test]
+    fn a_tab_expands_to_the_next_stop_and_says_where() {
+        let (text, tabs) = expand_tabs_at("a\tb\t\tc");
+        assert_eq!(text, "a   b       c");
+        assert_eq!(tabs, vec![1..4, 5..8, 8..12]);
+        assert_eq!(expand_tabs_at("plain"), ("plain".to_string(), Vec::new()));
+    }
+
+    #[test]
+    fn visible_whitespace_marks_spaces_tab_starts_and_the_end() {
+        let (fg, glyph) = (gpui_kit::black(), gpui_kit::red());
+        let (text, tabs) = expand_tabs_at("\tif a  b");
+        let (shown, at) = visible_pieces(&[piece(&text, fg)], &tabs, glyph);
+        let joined: String = shown.iter().map(|p| p.text.as_str()).collect();
+        assert_eq!(joined, "\u{2192}   if\u{00B7}a\u{00B7}\u{00B7}b\u{00AC}");
+        // The glyphs take the glyph colour, the tab's other columns and the code keep theirs.
+        let colour_of = |s: &str| shown.iter().find(|p| p.text.contains(s)).map(|p| p.fg);
+        assert_eq!(colour_of("\u{2192}"), Some(glyph));
+        assert_eq!(colour_of("if"), Some(fg));
+        assert_eq!(
+            shown.last().map(|p| (p.text.as_str(), p.fg)),
+            Some(("\u{00AC}", glyph))
+        );
+        // A byte of the plain text maps onto the shown text: `i` (byte 4) after the 3-byte arrow and 3 spaces.
+        assert_eq!(at[4], 6);
+        assert_eq!(at[text.len()], joined.len() - '\u{00AC}'.len_utf8());
     }
 }

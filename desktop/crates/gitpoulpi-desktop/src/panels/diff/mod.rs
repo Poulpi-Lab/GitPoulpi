@@ -15,6 +15,7 @@ mod minimap;
 mod paint;
 pub mod review;
 mod rows;
+pub use rows::{WS_EOL, WS_SPACE, WS_TAB};
 pub mod ruler;
 mod scroll;
 mod select;
@@ -709,11 +710,32 @@ impl DiffPane {
     }
 
     /// The pieces of half `half` of row `row` as painted with the current theme: `(text, colour, the
-    /// background it sits on)`. Asking also advances the lazy syntax colours, so repeated asks converge.
+    /// background it sits on)`, the code's own text (the whitespace glyphs left out: see
+    /// [`Self::shown_row_pieces`]). Asking also advances the lazy syntax colours, so repeated asks converge.
     pub fn row_pieces(
         &self,
         row: usize,
         half: u8,
+        cx: &App,
+    ) -> Vec<(String, gpui_kit::Hsla, gpui_kit::Hsla)> {
+        self.pieces_drawn(row, half, false, cx)
+    }
+
+    /// [`Self::row_pieces`] as drawn: with the whitespace glyphs when the toggle is on.
+    pub fn shown_row_pieces(
+        &self,
+        row: usize,
+        half: u8,
+        cx: &App,
+    ) -> Vec<(String, gpui_kit::Hsla, gpui_kit::Hsla)> {
+        self.pieces_drawn(row, half, self.opts.show_whitespace, cx)
+    }
+
+    fn pieces_drawn(
+        &self,
+        row: usize,
+        half: u8,
+        whitespace: bool,
         cx: &App,
     ) -> Vec<(String, gpui_kit::Hsla, gpui_kit::Hsla)> {
         let skin = cx.global::<Skin>();
@@ -723,9 +745,16 @@ impl DiffPane {
             None => None,
         };
         let Some(line) = line else { return Vec::new() };
-        let (spans, _) = paint::painted_spans(&self.rows, row, half, line);
+        let (spans, code) = paint::painted_spans(&self.rows, row, half, line);
         let row_bg = paint::body_bg(line, &skin.diff);
-        paint::pieces_of(&spans, &skin.diff, skin.bg)
+        let mut pieces = paint::pieces_of(&spans, &skin.diff, skin.bg);
+        if code && !pieces.is_empty() {
+            // The code after the marker, with its whitespace made visible as the painter shows it.
+            let text = pieces.split_off(1);
+            let glyph = whitespace.then_some(skin.diff.muted);
+            pieces.extend(paint::shown_code(&self.rows, row, half, text, None, glyph).0);
+        }
+        pieces
             .into_iter()
             .map(|p| {
                 let behind = p.bg.or(row_bg).unwrap_or(skin.bg);
@@ -864,6 +893,7 @@ impl Render for DiffPane {
             rows: self.rows.clone(),
             colors: skin.diff,
             wrap: self.wrap,
+            whitespace: self.opts.show_whitespace,
             frame: None,
             text_w: (self.rows.max_chars as f32 + 2.0) * cw,
             cw,

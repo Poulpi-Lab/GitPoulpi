@@ -110,6 +110,16 @@ fn text_of(cx: &mut TestAppContext, pane: &Entity<DiffPane>, row: usize) -> Stri
     })
 }
 
+/// Row `row` as drawn, whitespace glyphs included.
+fn shown_text(cx: &mut TestAppContext, pane: &Entity<DiffPane>, row: usize) -> String {
+    pane.read_with(cx, |p, cx| {
+        p.shown_row_pieces(row, 0, cx)
+            .iter()
+            .map(|(t, ..)| t.as_str())
+            .collect()
+    })
+}
+
 pub(crate) fn all_text(cx: &mut TestAppContext, pane: &Entity<DiffPane>) -> String {
     (0..pane.read_with(cx, |p, _| p.row_count()))
         .map(|r| text_of(cx, pane, r))
@@ -365,4 +375,50 @@ fn the_layout_wrap_and_whitespace_keys_say_what_they_did(cx: &mut TestAppContext
         msg::input::WHITESPACE_SHOWN
     };
     assert_eq!(notice(cx, &ws), said.get());
+}
+
+/// With whitespace shown (the terminal UI's default) the diff's lines draw their spaces as `·`, their tabs
+/// as `→` and their ends as `¬`, in the muted colour; `s` hides them and the plain text is back (the button
+/// did nothing visible on lines that differ by more than whitespace).
+#[gpui_kit::test]
+fn shown_whitespace_draws_spaces_tabs_and_line_ends(cx: &mut TestAppContext) {
+    let repo = repo();
+    std::fs::write(
+        repo.root().join("notes.txt"),
+        numbered(40).replace("line 20\n", "\tline twenty  \n"),
+    )
+    .unwrap();
+    let (window, _ws, pane) = open_diff(cx, &repo, "notes.txt");
+    assert!(
+        pane.read_with(cx, |p, _| p.shows_whitespace()),
+        "on by default"
+    );
+    let row_of = |cx: &mut TestAppContext| {
+        (0..pane.read_with(cx, |p, _| p.row_count()))
+            .find(|r| text_of(cx, &pane, *r).contains("twenty"))
+            .unwrap()
+    };
+    let row = row_of(cx);
+    let shown = shown_text(cx, &pane, row);
+    assert!(
+        shown.ends_with("\u{2192}   line\u{00B7}twenty\u{00B7}\u{00B7}\u{00AC}"),
+        "tab, spaces and the line end visible: {shown:?}"
+    );
+    let muted = cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().diff.muted);
+    let pieces = pane.read_with(cx, |p, cx| p.shown_row_pieces(row, 0, cx));
+    let eol = pieces.last().unwrap();
+    assert_eq!(
+        (eol.0.as_str(), eol.1),
+        ("\u{00AC}", muted),
+        "the glyphs are muted"
+    );
+
+    press(cx, window, "s");
+    frames(cx, window, 2);
+    let row = row_of(cx);
+    let plain = shown_text(cx, &pane, row);
+    assert!(
+        plain.ends_with("    line twenty  ") && !plain.contains('\u{00B7}'),
+        "hidden: the plain text {plain:?}"
+    );
 }

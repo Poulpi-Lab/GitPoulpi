@@ -129,6 +129,105 @@ fn the_status_pane_chevron_sits_on_the_first_title_row_and_covers_none_of_it(
     );
 }
 
+/// The Status pane's `›` mirrors the Refs pane's `‹` in every view the pane shows (the working changes, a
+/// commit's details, a comparison): the same square, the same inset from the pane's outer edge, centred on the
+/// pane's first title row, left of the title. Inside the pane's frame (the first box's left border line when
+/// the view is boxed, else the pane's edge) by the Refs chevron's gap to its pane's edge: never on a border
+/// line, outside it, or in the gap between the panes (the owner's screenshot had it against the divider,
+/// left of the details box's border).
+#[gpui_kit::test]
+fn the_status_pane_chevron_mirrors_the_refs_chevron_in_every_view(cx: &mut TestAppContext) {
+    let repo = repo_with(3);
+    std::fs::write(repo.root().join("dirty.txt"), "x\n").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let w = open_on_in(cx, repo.root(), dir).keeping(repo);
+    resize(cx, w.window, 1600.0, 900.0);
+    let window = w.window;
+    let refs_pane = bounds(cx, window, "pane-refs");
+    let refs = bounds(cx, window, "refs-collapse");
+    let refs_row = bounds(cx, window, "refs-header");
+    let refs_inset = refs_pane.right() - refs.right();
+    assert!(
+        (refs.center().y - refs_row.center().y).abs() <= gpui_kit::px(1.0),
+        "Refs: on its title row {refs:?} {refs_row:?}"
+    );
+    let ctrl = Modifiers {
+        control: true,
+        ..Modifiers::default()
+    };
+    // Row 0 is the working changes (a dirty tree), row 1 a commit; row 1 then Ctrl+row 2 compares them.
+    // Each view with a selector only it draws.
+    type Clicks<'a> = &'a [(&'a str, Modifiers)];
+    let views: [(&str, &str, Clicks); 3] = [
+        (
+            "working changes",
+            "discard-all",
+            &[("log-row-0", Modifiers::default())],
+        ),
+        (
+            "commit details",
+            "detail-commit",
+            &[("log-row-1", Modifiers::default())],
+        ),
+        (
+            "comparison",
+            "compare-header",
+            &[("log-row-1", Modifiers::default()), ("log-row-2", ctrl)],
+        ),
+    ];
+    for (view, only, clicks) in views {
+        for (row, m) in clicks {
+            let at = crate::gesture_common::centre(cx, window, row);
+            click_at(cx, window, at, *m);
+        }
+        settle(cx, window);
+        assert!(drawn(cx, window, only), "{view} is shown");
+        let pane = bounds(cx, window, "pane-right");
+        let chevron = bounds(cx, window, "status-collapse");
+        let title = bounds(cx, window, "right-first-title");
+        let near = gpui_kit::px(1.0);
+        // The pane's frame line on the chevron's side: the first box's left border line when the view is
+        // boxed (a commit's details, a comparison), else the divider, the pane's first column (the Refs
+        // pane's divider is the column after it).
+        let divider = pane.left() + gpui_kit::px(gitpoulpi_desktop::panels::right::DIVIDER_W);
+        let frame = crate::gesture_common::border_lines(cx, window)
+            .into_iter()
+            .map(|l| l.bounds)
+            .filter(|l| {
+                l.size.width <= gpui_kit::px(2.0)
+                    && l.left() >= pane.left()
+                    && l.right() <= chevron.center().x
+                    && l.top() <= chevron.top()
+                    && l.bottom() >= chevron.bottom()
+            })
+            .map(|l| l.right())
+            .fold(divider, |a, b| if b > a { b } else { a });
+        // The square's gap to the line is the Refs square's, the `›` moved by the glyph's skew so the two
+        // inks stand as far from their lines (measured on Windows).
+        let skew = gpui_kit::px(gitpoulpi_desktop::panels::right::CHEVRON_GLYPH_SKEW);
+        let gap = chevron.left() - frame;
+        assert!(
+            (gap - refs_inset - skew).abs() <= gpui_kit::px(0.5),
+            "{view}: inside its frame line at {frame:?} by the Refs chevron's gap to its pane's edge \
+             ({refs_inset:?}) and the glyph skew, not {gap:?}: {chevron:?} in {pane:?}"
+        );
+        assert!(
+            (chevron.size.width - refs.size.width).abs() <= near
+                && (chevron.size.height - refs.size.height).abs() <= near,
+            "{view}: the same square: {chevron:?} {refs:?}"
+        );
+        assert!(
+            (chevron.center().y - title.center().y).abs() <= near,
+            "{view}: centred on the first title row: {chevron:?} {title:?}"
+        );
+        // In the title row's lead (the row leaves it the room; `..._covers_none_of_it` checks the text).
+        assert!(
+            chevron.left() >= title.left() - near && chevron.right() <= title.right(),
+            "{view}: in the first title row: {chevron:?} {title:?}"
+        );
+    }
+}
+
 /// The pointer over a tab is the pointing hand (a click shows the tab), never the open hand; the closed hand
 /// only while the tab is really carried. Global search and the gear show the pointing hand of every button.
 #[gpui_kit::test]

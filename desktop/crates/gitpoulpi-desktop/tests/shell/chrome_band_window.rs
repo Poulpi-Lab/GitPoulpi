@@ -157,7 +157,8 @@ fn the_status_pane_chevron_mirrors_the_refs_chevron_in_every_view(cx: &mut TestA
     };
     // Row 0 is the working changes (a dirty tree), row 1 a commit; row 1 then Ctrl+row 2 compares them.
     // Each view with a selector only it draws.
-    let views: [(&str, &str, &[(&str, Modifiers)]); 3] = [
+    type Clicks<'a> = &'a [(&'a str, Modifiers)];
+    let views: [(&str, &str, Clicks); 3] = [
         (
             "working changes",
             "discard-all",

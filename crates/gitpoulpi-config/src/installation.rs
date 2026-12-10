@@ -932,6 +932,212 @@ pub fn seed(
     Some(entry)
 }
 
+// ------------------------------------------- desktop workspace migration
+
+/// What [`desktop_workspace_merge`] carries into a checkout's dev entry.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DesktopMerge {
+    /// The dev entry with the old entries' desktop settings folded in.
+    pub entry: InstallationEntry,
+    /// The old entries, preferred first: `(id, environment)`. Their entries go;
+    /// their environments' tab lists are copied into the dev one.
+    pub from: Vec<(String, String)>,
+    /// One of them was the primary: the dev installation takes it over.
+    pub primary: bool,
+}
+
+/// The rank of a profile folder among the old entries: the optimised build
+/// the launcher usually starts first.
+fn profile_rank(path: &str, w: bool) -> (u8, String) {
+    let name = norm(file_name(&tidy(path, w), w), w);
+    let rank = match name.as_str() {
+        "dist" => 0,
+        "release" => 1,
+        _ => 2,
+    };
+    (rank, name)
+}
+
+/// Builds under `<checkout>/desktop/target/<profile>/` used to be `portable`
+/// installations keyed by that folder; they are now the checkout's `dev`
+/// installation (see [`identify`]). The first run under the new identity folds
+/// the old entries in, so the desktop keeps its look, its octopus colour, its
+/// launcher name and (through [`DesktopMerge::from`]) its tabs:
+///
+/// - each `desktop_look` key the dev entry has no value for, or only the
+///   built-in default;
+/// - the logo colour, when the dev entry wears the dev default (`sun`);
+/// - the desktop launcher name, when the dev entry has none;
+/// - the primary role.
+///
+/// `None` when `identity` is not a checkout or no such entry is left.
+pub fn desktop_workspace_merge(
+    config: &Config,
+    identity: &Identity,
+    w: bool,
+) -> Option<DesktopMerge> {
+    if identity.kind != Kind::Dev {
+        return None;
+    }
+    let target = norm(&join(&join(&identity.root, "desktop", w), "target", w), w);
+    let mut old: Vec<(&String, &InstallationEntry)> = config
+        .installation
+        .settings
+        .iter()
+        .filter(|(id, e)| {
+            **id != identity.id
+                && e.kind == Kind::Portable
+                && parent(&tidy(&e.path, w), w).is_some_and(|p| norm(&p, w) == target)
+        })
+        .collect();
+    if old.is_empty() {
+        return None;
+    }
+    old.sort_by_key(|(_, e)| profile_rank(&e.path, w));
+
+    let mut entry = config
+        .installation
+        .settings
+        .get(&identity.id)
+        .cloned()
+        .unwrap_or_else(|| {
+            let mut e = new_entry(identity, default_name(identity.kind, identity.channel));
+            e.logo_color = DEV_LOGO_COLOR.to_string();
+            e
+        });
+    // The first desktop colour write freezes every key, so a key still at the
+    // built-in default was not chosen either.
+    let defaults = crate::DesktopUiConfig::default();
+    let unchosen = |k: &str, v: Option<&String>| {
+        v.is_none_or(|v| v.is_empty() || *v == desktop_look_value(&defaults, k))
+    };
+    for (_, e) in &old {
+        for (k, v) in &e.desktop_look {
+            if !unchosen(k, Some(v)) && unchosen(k, entry.desktop_look.get(k)) {
+                entry.desktop_look.insert(k.clone(), v.clone());
+            }
+        }
+        let default_color = entry.logo_color.is_empty() || entry.logo_color == DEV_LOGO_COLOR;
+        if default_color && !e.logo_color.is_empty() && e.logo_color != DEV_LOGO_COLOR {
+            entry.logo_color = e.logo_color.clone();
+        }
+        if entry.desktop_name.is_empty() && !e.desktop_name.is_empty() {
+            entry.desktop_name = e.desktop_name.clone();
+        }
+    }
+    let primary = old
+        .iter()
+        .any(|(id, _)| config.installation.primary.as_deref() == Some(id.as_str()));
+    let from = old
+        .iter()
+        .map(|(id, e)| {
+            let env = Some(sanitize(&e.env))
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| sanitize(id));
+            ((*id).clone(), env)
+        })
+        .collect();
+    Some(DesktopMerge {
+        entry,
+        from,
+        primary,
+    })
+}
+
+/// `merge` applied to an `[installation]` table: the dev entry stored, the old
+/// entries gone (so the merge runs once), the primary role moved over.
+pub fn apply_desktop_merge(inst: &mut InstallationConfig, id: &str, merge: &DesktopMerge) {
+    inst.settings.insert(id.to_string(), merge.entry.clone());
+    for (old, _) in &merge.from {
+        inst.settings.remove(old);
+    }
+    if merge.primary {
+        inst.primary = Some(id.to_string());
+    }
+}
+
+/// The repository path of a session file's tab, as text.
+fn tab_path(tab: &toml::Value) -> Option<&str> {
+    tab.get("repo_path").and_then(toml::Value::as_str)
+}
+
+/// The tab list of the session file `from` folded into `to`'s: a file `to`
+/// lacks is copied whole, else the tabs `to` has not got are appended
+/// (inactive, so the tab that was active stays so). Unreadable files are left
+/// alone.
+fn merge_session_file(from: &Path, to: &Path) {
+    if !to.exists() {
+        let _ = std::fs::copy(from, to);
+        return;
+    }
+    let read = |p: &Path| {
+        std::fs::read_to_string(p)
+            .ok()
+            .and_then(|t| toml::from_str::<toml::Value>(&t).ok())
+    };
+    let (Some(old), Some(mut new)) = (read(from), read(to)) else {
+        return;
+    };
+    let old_tabs = old
+        .get("tabs")
+        .and_then(toml::Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let Some(table) = new.as_table_mut() else {
+        return;
+    };
+    let tabs = table
+        .entry("tabs")
+        .or_insert_with(|| toml::Value::Array(Vec::new()));
+    let Some(tabs) = tabs.as_array_mut() else {
+        return;
+    };
+    // An empty list takes the old one as it was, its active tab included.
+    let keep_active = tabs.is_empty();
+    let mut changed = false;
+    for mut tab in old_tabs {
+        let Some(path) = tab_path(&tab).map(str::to_string) else {
+            continue;
+        };
+        if tabs.iter().any(|t| tab_path(t) == Some(path.as_str())) {
+            continue;
+        }
+        if let (false, Some(t)) = (keep_active, tab.as_table_mut()) {
+            t.insert("active".to_string(), toml::Value::Boolean(false));
+        }
+        tabs.push(tab);
+        changed = true;
+    }
+    if changed {
+        if let Ok(text) = toml::to_string(&new) {
+            let _ = secure_fs::write_private(to, text.as_bytes());
+        }
+    }
+}
+
+/// Folds the tab lists (`*.toml`) and `last-session` of the session folder
+/// `from` into `to` ([`merge_session_file`]); daemon discovery files stay.
+/// `from` is left as it was: older builds still read it. Best effort.
+pub fn merge_session_dirs(from: &Path, to: &Path) {
+    if from == to || !from.is_dir() || secure_fs::create_private_dir_all(to).is_err() {
+        return;
+    }
+    if let Ok(entries) = std::fs::read_dir(from) {
+        for path in entries.flatten().map(|e| e.path()) {
+            if path.is_file() && path.extension().is_some_and(|e| e == "toml") {
+                if let Some(name) = path.file_name() {
+                    merge_session_file(&path, &to.join(name));
+                }
+            }
+        }
+    }
+    let last = from.join("last-session");
+    let target = to.join("last-session");
+    if last.is_file() && !target.exists() {
+        let _ = std::fs::copy(last, target);
+    }
+}
+
 // ----------------------------------------------------------------- primary
 
 /// The legacy `ui.*` values the primary owns.
@@ -1535,6 +1741,31 @@ fn persist_seed(file: &Path, identity: &Identity, entry: &InstallationEntry) -> 
     .is_ok()
 }
 
+/// Carries out `merge` on disk: the old environments' tab lists into this
+/// installation's (unless `GITPOULPI_ENV` puts them all in one), then the
+/// entries in `config.toml`. A config folder named by `GITPOULPI_CONFIG_DIR`
+/// (the flat layout, no environments) only gets the entries.
+fn migrate_desktop_workspace(
+    file: Option<&Path>,
+    identity: &Identity,
+    env: &IdentityEnv,
+    merge: &DesktopMerge,
+) {
+    let Some(file) = file else {
+        return;
+    };
+    if env.env_override.is_none() {
+        if let Some(paths) = crate::ConfigPaths::discover().filter(|p| p.env().is_some()) {
+            let to = paths.sessions_dir();
+            for (_, old_env) in &merge.from {
+                let from = paths.legacy_sessions_dir().join("env").join(old_env);
+                merge_session_dirs(&from, &to);
+            }
+        }
+    }
+    let _ = set_installation_in_file(file, |i| apply_desktop_merge(i, &identity.id, merge));
+}
+
 /// Identifies the running exe, seeds its entry in `config.toml` the first time
 /// (or refreshes its path and channel) and returns the result, worked out once
 /// per process. Frontends (`alias`, `desktop`, `folder-menu`, `uninstall`)
@@ -1572,6 +1803,10 @@ pub fn current() -> &'static Current {
                         .insert(identity.id.clone(), entry);
                 }
             }
+        }
+        if let Some(merge) = desktop_workspace_merge(&config, &identity, env.windows) {
+            migrate_desktop_workspace(config_file.as_deref(), &identity, &env, &merge);
+            apply_desktop_merge(&mut config.installation, &identity.id, &merge);
         }
         let effective = effective(&config, &identity);
         let environment = environment(&config, &identity, &env);

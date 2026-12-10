@@ -1438,3 +1438,5 @@ fn cargo_test_folders_are_never_installations() {
         assert!(!is_cargo_test_root(root), "{root}");
     }
 }
+
+mod desktop_merge;

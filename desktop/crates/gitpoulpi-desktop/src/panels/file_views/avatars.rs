@@ -55,6 +55,27 @@ impl Avatars {
         )
     }
 
+    /// [`draw`](Self::draw) square, with no round crop (the commit details' author).
+    pub fn draw_square(
+        &self,
+        name: &str,
+        email: &str,
+        sha: &str,
+        ix: usize,
+        size: f32,
+        skin: &Skin,
+    ) -> AnyElement {
+        avatar::avatar_shaped(
+            &Who { name, email, sha },
+            ix,
+            self.fallback,
+            crate::zoom::scale(size),
+            skin,
+            &self.pictures,
+            avatar::Shape::Square,
+        )
+    }
+
     /// Starts the lookups the drawn rows asked for; the Log (watched by the view) repaints on each answer.
     pub fn flush(&self, cx: &mut App) {
         self.pictures.flush(&self.log, cx);

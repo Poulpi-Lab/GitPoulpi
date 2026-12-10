@@ -554,8 +554,9 @@ impl RightPanel {
             .log
             .as_ref()
             .and_then(|log| crate::panels::file_views::avatars::Avatars::of(log, cx));
+        // Square, uncropped: the picture as the author chose it (the Log's rows keep their round ones).
         let avatar = avatars.as_ref().map(|a| {
-            a.draw(
+            a.draw_square(
                 &node.author_name,
                 &node.author_email,
                 &node.id.to_hex(),

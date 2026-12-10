@@ -254,6 +254,15 @@ impl DesktopHost {
         jobs
     }
 
+    /// When the window first heard of job `id` (its start, near enough): the jobs indicator's time, as
+    /// the terminal UI's `jobs_ui::first_seen`.
+    pub fn job_seen_at(&self, id: u64) -> Option<std::time::Instant> {
+        if super::local_jobs::is_local(id) {
+            return super::local_jobs::started(id);
+        }
+        self.lock().first_seen.get(&id).copied()
+    }
+
     /// The job with this id, finished or not.
     pub fn job(&self, id: u64) -> Option<JobInfo> {
         if super::local_jobs::is_local(id) {
@@ -605,7 +614,15 @@ impl LinkHost for DesktopHost {
         {
             let mut s = self.lock();
             match event {
-                JobEvent::Seed(list) => s.jobs = list.into_iter().map(|j| (j.id, j)).collect(),
+                JobEvent::Seed(list) => {
+                    // A job already running when the link connected counts from now, as the terminal
+                    // UI's `jobs_ui::seed`.
+                    let now = std::time::Instant::now();
+                    for j in &list {
+                        s.first_seen.entry(j.id).or_insert(now);
+                    }
+                    s.jobs = list.into_iter().map(|j| (j.id, j)).collect();
+                }
                 JobEvent::Changed(info) => {
                     let now = std::time::Instant::now();
                     let first = *s.first_seen.entry(info.id).or_insert(now);
@@ -627,6 +644,7 @@ impl LinkHost for DesktopHost {
                 }
                 JobEvent::Removed(id) => {
                     s.jobs.remove(&id);
+                    s.first_seen.remove(&id);
                 }
                 JobEvent::Say(text) => s.said.push(text),
             }

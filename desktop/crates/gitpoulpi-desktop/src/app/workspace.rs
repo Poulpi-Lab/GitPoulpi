@@ -240,6 +240,11 @@ pub struct Workspace {
     /// What of the window's width is not the panes (strips, a toolbar at a side), and the window's width,
     /// as last laid out: the panes' width now is the window's minus that (`narrow`).
     pane_chrome: std::cell::Cell<(f32, f32)>,
+    /// The next redraw of the jobs indicator while a job runs: its spinner turns and its time ticks
+    /// (`chrome::jobs_indicator`, the terminal UI's `jobs_ui::SPIN`).
+    pub(super) jobs_tick: std::cell::RefCell<Option<Task<()>>>,
+    /// What the jobs indicator last drew while jobs ran, `None` when it drew none (tests).
+    pub(super) jobs_drawn: std::cell::RefCell<Option<String>>,
 }
 
 /// What the tab bar marks on a repository tab.
@@ -612,6 +617,8 @@ impl Workspace {
             active: true,
             deferred: Default::default(),
             renders: std::cell::Cell::new(0),
+            jobs_tick: std::cell::RefCell::new(None),
+            jobs_drawn: std::cell::RefCell::new(None),
             pane_chrome: std::cell::Cell::new((0.0, 0.0)),
         };
         this.start_pump(cx);

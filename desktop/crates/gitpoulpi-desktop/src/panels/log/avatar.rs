@@ -38,6 +38,46 @@ pub fn avatar(
     skin: &Skin,
     pictures: &Pictures,
 ) -> AnyElement {
+    avatar_shaped(who, ix, fallback, size, skin, pictures, Shape::Round)
+}
+
+/// How an avatar is cut: round (the Log, the file views) or square, uncropped (the commit details).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shape {
+    Round,
+    Square,
+}
+
+impl Shape {
+    /// The corner radius of an avatar `size` px wide.
+    pub fn radius(self, size: f32) -> f32 {
+        match self {
+            Shape::Round => size / 2.0,
+            Shape::Square => 0.0,
+        }
+    }
+
+    /// What its test name ends with: nothing for a round one, `-square` for a square one.
+    fn suffix(self) -> &'static str {
+        match self {
+            Shape::Round => "",
+            Shape::Square => "-square",
+        }
+    }
+}
+
+/// [`avatar`] cut as `shape` says; a square one's elements are named `log-avatar-<kind>-<ix>-square`.
+pub fn avatar_shaped(
+    who: &Who<'_>,
+    ix: usize,
+    fallback: AvatarFallback,
+    size: f32,
+    skin: &Skin,
+    pictures: &Pictures,
+    shape: Shape,
+) -> AnyElement {
+    let radius = shape.radius(size);
+    let suffix = shape.suffix();
     let key = if who.email.trim().is_empty() {
         who.name
     } else {
@@ -48,13 +88,13 @@ pub fn avatar(
             .flex_none()
             .w(px(size))
             .h(px(size))
-            .rounded(px(size / 2.0))
+            .rounded(px(radius))
             .overflow_hidden()
     };
     let picture = |image: Arc<gpui_kit::Image>, kind: &'static str| {
         base()
-            .debug_selector(move || format!("log-avatar-{kind}-{ix}"))
-            .child(img(image).size_full().rounded(px(size / 2.0)))
+            .debug_selector(move || format!("log-avatar-{kind}-{ix}{suffix}"))
+            .child(img(image).size_full().rounded(px(radius)))
             .into_any_element()
     };
     // Made at the device pixels the avatar covers: one picture pixel is one screen pixel.
@@ -62,7 +102,7 @@ pub fn avatar(
         Shown::Picture(image) => picture(image, "picture"),
         Shown::Identicon(image) => picture(image, "identicon"),
         Shown::Initials => base()
-            .debug_selector(move || format!("log-avatar-initials-{ix}"))
+            .debug_selector(move || format!("log-avatar-initials-{ix}{suffix}"))
             .flex()
             .items_center()
             .justify_center()
@@ -98,5 +138,11 @@ mod tests {
         assert_eq!(placement(&ui), AvatarPlacement::Author);
         ui.avatars = Some(AvatarPlacement::Graph);
         assert_eq!(placement(&ui), AvatarPlacement::Graph);
+    }
+
+    #[test]
+    fn a_square_avatar_has_no_rounding_and_a_round_one_is_a_circle() {
+        assert_eq!(Shape::Square.radius(40.0), 0.0);
+        assert_eq!(Shape::Round.radius(40.0), 20.0);
     }
 }

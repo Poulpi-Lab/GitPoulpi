@@ -13,7 +13,6 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
-use gitpoulpi_i18n::msg::jobs as m;
 use gitpoulpi_ipc::{JobInfo, JobState};
 
 use super::{active, flash, with, wording};
@@ -39,35 +38,13 @@ struct Parts {
     target: Option<JobInfo>,
 }
 
-fn progress_text(job: &JobInfo) -> String {
-    match (job.state, job.progress) {
-        (JobState::Queued, _) => format!(" {}", wording::state(JobState::Queued)),
-        (JobState::Cancelling, _) => format!(" {}", wording::state(JobState::Cancelling)),
-        (_, Some(p)) => format!(" {p}%"),
-        (_, None) => job
-            .phase
-            .as_deref()
-            .map(|p| format!(" {p}"))
-            .unwrap_or_default(),
-    }
-}
-
 /// Spinner time base: since the first frame that asked.
 fn since() -> std::time::Duration {
     static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
     START.get_or_init(Instant::now).elapsed()
 }
 
-/// How long a job has run: `12s`, `1m 05s`, `1h 02m`. Empty under a second.
-pub(super) fn elapsed_text(run: std::time::Duration) -> String {
-    let s = run.as_secs();
-    match s {
-        0 => String::new(),
-        1..=59 => format!("{s}s"),
-        60..=3599 => format!("{}m {:02}s", s / 60, s % 60),
-        _ => format!("{}h {:02}m", s / 3600, s % 3600 / 60),
-    }
-}
+pub(super) use gitpoulpi_link::jobs_wording::elapsed_text;
 
 fn parts(now: Instant) -> Option<Parts> {
     let jobs = active();
@@ -76,12 +53,8 @@ fn parts(now: Instant) -> Option<Parts> {
         .add_modifier(Modifier::BOLD);
     if let Some(first) = jobs.first() {
         let spinner = crate::activity::spinner_frame(since());
-        let name = if jobs.len() == 1 {
-            wording::label(first)
-        } else {
-            m::jobs_count(jobs.len())
-        };
-        let base = format!("{spinner} {name}{}", progress_text(first));
+        let running = gitpoulpi_link::jobs_wording::running_text(&jobs, wording::label)?;
+        let base = format!("{spinner} {running}");
         // The time spent keeps its place when a long label is cut.
         let ran = super::first_seen(first.id)
             .map(|at| elapsed_text(now.saturating_duration_since(at)))

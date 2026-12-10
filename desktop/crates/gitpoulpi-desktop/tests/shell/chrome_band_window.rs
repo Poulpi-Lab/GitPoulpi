@@ -189,3 +189,35 @@ fn a_tab_and_the_title_buttons_show_the_pointing_hand_and_a_carried_tab_the_clos
     settle(cx, window);
     assert_ne!(probe(cx).1, Some(grab::HELD), "let go: no closed hand");
 }
+
+/// Every control of the title bar covers the window's drag area under it: on Windows the system shows its
+/// own arrow over the drag area (the caption) and takes a press there for a window move, so Global search,
+/// the gear, the octopus and the version chip showed the arrow, unlike every other button. Between them,
+/// the bar is still the drag area.
+#[gpui_kit::test]
+fn the_title_bar_controls_cover_the_drag_area_so_they_keep_their_hand(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::util::grab;
+    let a = repo_with(1);
+    let w = open_on(cx, a.root()).keeping(a);
+    resize(cx, w.window, 1600.0, 900.0);
+    let window = w.window;
+    let caption = |cx: &mut TestAppContext, at: gpui_kit::Point<gpui_kit::Pixels>| {
+        let mut v = VisualTestContext::from_window(window, cx);
+        v.simulate_mouse_move(at, None, Modifiers::default());
+        v.run_until_parked();
+        settle(cx, window);
+        cx.update_window(window, |_, win, _| grab::caption_under_pointer(win))
+            .unwrap()
+    };
+    for sel in ["global-search", "gear", "title-about", "title-version"] {
+        let at = bounds(cx, window, sel).center();
+        assert!(
+            !caption(cx, at),
+            "{sel} leaves the drag area under the pointer"
+        );
+    }
+    // The bar between the name and the right end is still the drag area.
+    let name = bounds(cx, window, "title-name");
+    let at = gpui_kit::point(name.center().x, name.center().y);
+    assert!(caption(cx, at), "the plain bar is the drag area");
+}

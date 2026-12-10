@@ -137,6 +137,7 @@ pub(super) fn title_bar(
         .overflow_hidden()
         .items_center()
         .gap(zpx(8.0))
+        .child(crate::util::grab::caption_probe())
         // The octopus alone opens About, as the terminal UI's does; the name beside it is plain text.
         .child(
             div()
@@ -144,6 +145,8 @@ pub(super) fn title_bar(
                 .debug_selector(|| "title-about".into())
                 .rounded(zpx(3.0))
                 .p(zpx(2.0))
+                // Out of the window's drag area, as every control of the title bar (`title_button`).
+                .occlude()
                 .cursor_pointer()
                 .hover(move |d| d.bg(hover))
                 .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
@@ -205,9 +208,11 @@ pub(super) fn title_bar(
                 .justify_end()
                 .gap(zpx(4.0))
                 .px(zpx(6.0))
+                .relative()
                 .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
                     cx.stop_propagation()
                 })
+                .child(crate::util::grab::caption_probe())
                 .child(
                     div()
                         .id("title-search-tip")
@@ -330,6 +335,10 @@ fn title_button(
         .rounded(zpx(4.0))
         .text_sm()
         .text_color(text)
+        // The title bar under the button is the window's drag area: on Windows the system answers "the
+        // caption" there, which shows its own arrow (not our hand) and takes the press for a window move.
+        // Covering it (`occlude`) gives the button its pointer and its click, as the "Open in" button.
+        .occlude()
         .point_hover()
         .hover(move |d| d.bg(hover))
         .child(Icon::new(icon).size(zpx(14.0)).text_color(text))

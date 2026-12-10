@@ -186,6 +186,23 @@ pub fn carrying(key: impl Into<SharedString>, on: bool) -> impl IntoElement {
     .size_0()
 }
 
+thread_local! {
+    static CAPTION: RefCell<VecDeque<HitboxId>> = const { RefCell::new(VecDeque::new()) };
+}
+
+/// A layer under the title bar's controls that stands for the window's drag area there (tests): the
+/// system asks the window what is under the pointer, and the title bar answers "the caption" wherever its
+/// drag area is not covered by an occluding element. On Windows the caption shows the system's arrow and
+/// takes the press for a window move, so a button of the title bar must cover it (`occlude`).
+pub fn caption_probe() -> impl IntoElement {
+    marker(&CAPTION)
+}
+
+/// Whether the pointer is over the drag area under the title bar's controls (no control covers it there).
+pub fn caption_under_pointer(window: &Window) -> bool {
+    CAPTION.with(|p| p.borrow().iter().rev().any(|id| id.is_hovered(window)))
+}
+
 /// Whether the pointer rests on an element that shows the pointing hand through [`Grab::point_hover`], with
 /// nothing carried (tests).
 pub fn pointing(window: &Window, cx: &App) -> bool {

@@ -184,8 +184,105 @@ impl EditorPanel {
             StatusMenu::LineEndings => msg::EOL_TO_LF.get(),
             StatusMenu::Indentation => msg::IND_SPACES.get(),
         };
+        // A combobox: the list hangs from its chip (the terminal UI's status menus). A chip the bar dropped for
+        // room was not painted: the list opens as the searchable dialog (the palette's way in).
+        let chip = self.chip_at[chip_index(kind)].get();
+        if chip.size.width.as_f32() > 0.0 {
+            self.open_status_list(kind, rows, chip, window, cx);
+            return;
+        }
         let provider: Provider = Rc::new(move |q, _| filtered(rows.clone(), q));
         picker::open(window, cx, texts(title), provider);
+    }
+
+    /// The status list `kind` as a combobox under its chip: the rows' marks become the `✓` of the choice in
+    /// force; picking a row runs it once the list is gone.
+    fn open_status_list(
+        &mut self,
+        kind: StatusMenu,
+        rows: Vec<PickRow>,
+        chip: gpui_kit::Bounds<gpui_kit::Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use crate::combo_popup::{ComboEvent, ComboPopup, ComboRow};
+        use gpui_kit::{AppContext as _, Focusable as _};
+        self.close_status_list(window, cx);
+        let combo_rows = rows
+            .iter()
+            .enumerate()
+            .map(|(i, r)| ComboRow::new(r.label.to_string(), i.to_string(), !r.shortcut.is_empty()))
+            .collect();
+        let back_to = window.focused(cx);
+        let view = cx.new(|cx| ComboPopup::new(combo_rows, chip, list_prefix(kind), cx));
+        let sub = cx.subscribe_in(
+            &view,
+            window,
+            move |this, _, ev: &ComboEvent, window, cx| {
+                let ev = ev.clone();
+                this.close_status_list(window, cx);
+                if let ComboEvent::Picked(i) = ev {
+                    if let Some(run) = i
+                        .parse::<usize>()
+                        .ok()
+                        .and_then(|i| rows.get(i))
+                        .map(|r| r.run.clone())
+                    {
+                        // The row updates this editor: it runs once this event is done with it.
+                        window.defer(cx, move |window, cx| run(window, cx));
+                    }
+                }
+            },
+        );
+        let focus = view.read(cx).focus_handle(cx);
+        self.status_list = Some(crate::combo_popup::Open {
+            view,
+            target: kind,
+            back_to,
+            _sub: sub,
+        });
+        window.defer(cx, move |window, cx| focus.focus(window, cx));
+        cx.notify();
+    }
+
+    fn close_status_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(open) = self.status_list.take() {
+            if let Some(back) = open.back_to {
+                window.focus(&back, cx);
+            }
+            cx.notify();
+        }
+    }
+
+    /// The open status list, drawn over the window (`view.rs`).
+    pub(super) fn status_list_overlay(
+        &self,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> Option<gpui_kit::AnyElement> {
+        self.status_list
+            .as_ref()
+            .map(|o| crate::combo_popup::overlay(&o.view, window, cx))
+    }
+
+    /// Which status list is open, if one is (tests).
+    pub fn open_status_list_kind(&self) -> Option<StatusMenu> {
+        self.status_list.as_ref().map(|o| o.target)
+    }
+
+    /// Where the status chip of `kind` was painted (a cell its canvas fills each frame).
+    pub(super) fn chip_cell(
+        &self,
+        kind: StatusMenu,
+    ) -> std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>> {
+        self.chip_at[chip_index(kind)].clone()
+    }
+
+    /// Forgets where the chips were: the frame that paints them sets them again.
+    pub(super) fn forget_chips(&self) {
+        for c in &self.chip_at {
+            c.set(gpui_kit::Bounds::default());
+        }
     }
 
     fn edited(&mut self, cx: &mut Context<Self>) {
@@ -285,5 +382,25 @@ impl EditorPanel {
             }
             Err(why) => self.say(why.message(&shown), cx),
         }
+    }
+}
+
+/// The chip a status list hangs from: the encoding's lists (reopen, convert) hang from the encoding chip.
+fn chip_index(kind: StatusMenu) -> usize {
+    match kind {
+        StatusMenu::Encoding | StatusMenu::Reopen | StatusMenu::Convert => 0,
+        StatusMenu::LineEndings => 1,
+        StatusMenu::Indentation => 2,
+    }
+}
+
+/// The list's selector prefix (`{prefix}-list`, `{prefix}-row-{n}`).
+fn list_prefix(kind: StatusMenu) -> &'static str {
+    match kind {
+        StatusMenu::Encoding => "editor-enc",
+        StatusMenu::Reopen => "editor-enc-reopen",
+        StatusMenu::Convert => "editor-enc-convert",
+        StatusMenu::LineEndings => "editor-eol",
+        StatusMenu::Indentation => "editor-indent",
     }
 }

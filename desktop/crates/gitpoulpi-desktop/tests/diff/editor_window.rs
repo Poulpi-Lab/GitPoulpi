@@ -911,3 +911,67 @@ fn the_editor_ws_button_and_ctrl_shift_space_show_spaces_tabs_and_line_ends(
     );
     assert_eq!(shown_line(cx, &editor, 0), "    if a  b");
 }
+
+/// The encoding, line-ending and indentation chips are comboboxes: a click opens the list hanging from the
+/// chip (under it, at its left edge), the choice in force ticked, and a click on a row applies it. They
+/// opened a search dialog in the middle of the window.
+#[gpui_kit::test]
+fn the_editor_status_chips_open_their_list_under_the_chip_and_apply_a_row(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, click_at, drawn};
+    let click_on = |cx: &mut TestAppContext, window, sel: &str| {
+        let at = crate::gesture_common::centre(cx, window, sel);
+        click_at(cx, window, at, NONE);
+    };
+    let (_repo, window, editor) = whitespace_editor(cx);
+    for (chip, list) in [
+        ("chip-enc", "editor-enc-list"),
+        ("chip-eol", "editor-eol-list"),
+        ("chip-indent", "editor-indent-list"),
+    ] {
+        let at = bounds(cx, window, chip);
+        click_at(cx, window, at.center(), NONE);
+        frames(cx, window, 2);
+        assert!(drawn(cx, window, list), "{chip} opens {list}");
+        let shown = bounds(cx, window, list);
+        let near = gpui_kit::px(2.0);
+        let hangs = (shown.left() - at.left()).abs() <= near
+            && ((shown.top() - at.bottom()).abs() <= gpui_kit::px(6.0)
+                || (shown.bottom() - at.top()).abs() <= gpui_kit::px(6.0));
+        assert!(hangs, "{list} hangs from {chip}: {shown:?} {at:?}");
+        assert!(!drawn(cx, window, "pick-row-0"), "{chip}: no search dialog");
+        press(cx, window, "escape");
+        frames(cx, window, 2);
+        assert!(!drawn(cx, window, list), "Escape closes {list}");
+    }
+
+    // Line breaks: LF, then CRLF chosen in the list.
+    assert_eq!(
+        editor.read_with(cx, |e, _| format!("{:?}", e.doc().eol())),
+        "Lf"
+    );
+    click_on(cx, window, "chip-eol");
+    frames(cx, window, 2);
+    click_on(cx, window, "editor-eol-row-1");
+    frames(cx, window, 2);
+    assert_eq!(
+        editor.read_with(cx, |e, _| format!("{:?}", e.doc().eol())),
+        "Crlf"
+    );
+    assert!(!drawn(cx, window, "editor-eol-list"), "the list closed");
+
+    // Encoding: its first row opens the reopen list at the same chip; a row there reopens the file.
+    click_on(cx, window, "chip-enc");
+    frames(cx, window, 2);
+    click_on(cx, window, "editor-enc-row-0");
+    frames(cx, window, 3);
+    assert_eq!(
+        editor.read_with(cx, |e, _| e.open_status_list_kind()),
+        Some(StatusMenu::Reopen)
+    );
+    let chip = bounds(cx, window, "chip-enc");
+    let list = bounds(cx, window, "editor-enc-reopen-list");
+    assert!(
+        (list.left() - chip.left()).abs() <= gpui_kit::px(2.0),
+        "{list:?} {chip:?}"
+    );
+}

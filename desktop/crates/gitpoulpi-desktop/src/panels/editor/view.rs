@@ -109,14 +109,40 @@ impl Render for EditorPanel {
         let map_on = Self::minimap_on(cx);
         let ws_on = self.whitespace_on();
         let follow = gitpoulpi_app::editor_prefs::follow_selection();
-        let status_chip = |id: &'static str,
-                           label: String,
-                           kind: StatusMenu,
-                           cx: &mut Context<Self>| {
-            bar_button_hovering(id, &label, true, &skin, skin.button_hover)
+        // The status chips are comboboxes: `value ▾` on the button fill, the list hanging from where the chip
+        // was painted (`status.rs`).
+        self.forget_chips();
+        let cells = [
+            StatusMenu::Encoding,
+            StatusMenu::LineEndings,
+            StatusMenu::Indentation,
+        ]
+        .map(|k| (k, self.chip_cell(k)));
+        let status_chip =
+            |id: &'static str, label: String, kind: StatusMenu, cx: &mut Context<Self>| {
+                let cell = cells
+                    .iter()
+                    .find(|(k, _)| *k == kind)
+                    .map(|(_, c)| c.clone())
+                    .unwrap_or_default();
+                bar_button_hovering(
+                    id,
+                    &format!("{label} \u{25BE}"),
+                    true,
+                    &skin,
+                    skin.button_hover,
+                )
                 .debug_selector(move || id.to_string())
+                .bg(skin.button)
+                .text_color(skin.on_button)
+                .relative()
+                .child(
+                    gpui_kit::canvas(move |b, _, _| cell.set(b), |_, _, _, _| {})
+                        .absolute()
+                        .inset_0(),
+                )
                 .on_click(cx.listener(move |this, _, window, cx| this.open_menu(kind, window, cx)))
-        };
+            };
 
         // The left of the bar: the buttons, or the open search / go-to-line field in their place.
         let left: Vec<gpui_kit::AnyElement> = if let Some(f) = self.find.as_ref() {
@@ -239,7 +265,9 @@ impl Render for EditorPanel {
         let shown = {
             let (bar_w, left_w) = self.bar_fit.get();
             let text_w = |t: &str| crate::app::toolbar_text_width(window, t);
-            let chip_w = |t: &str| text_w(t) + zpx(16.0).as_f32() + zpx(4.0).as_f32();
+            // A status chip: its value and the dropdown mark on the button fill.
+            let chip_w =
+                |t: &str| text_w(&format!("{t} \u{25BE}")) + zpx(16.0).as_f32() + zpx(4.0).as_f32();
             let muted_w = |t: &str| text_w(t) + zpx(8.0).as_f32() + zpx(4.0).as_f32();
             let highlighting = msg::HIGHLIGHTING.get();
             let position = msg::position(line as u64, col as u64);
@@ -403,6 +431,7 @@ impl Render for EditorPanel {
             )
             .child(bar)
             .child(frame)
+            .children(self.status_list_overlay(window, cx))
     }
 }
 

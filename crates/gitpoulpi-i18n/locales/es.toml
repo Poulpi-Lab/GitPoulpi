@@ -4501,7 +4501,7 @@ quit_cd = "Salir, dejando tu shell en la carpeta de esta pestaña (necesita el w
 repo_management = "Gestión de repositorios: abrir, clonar o crear un repositorio"
 insert_issue_ref = "Insertar una referencia a un issue"
 tab_overflow = "Todas las pestañas"
-command_palette = "Abrir la paleta de comandos"
+command_palette = "Paleta de comandos"
 tab_scroll_left = "Desplazar las pestañas a la izquierda"
 tab_scroll_right = "Desplazar las pestañas a la derecha"
 

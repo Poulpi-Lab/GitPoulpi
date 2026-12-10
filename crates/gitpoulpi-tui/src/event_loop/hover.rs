@@ -139,6 +139,10 @@ impl Hover<'_> {
         matches!(self.0, Some(HitTarget::TabOverflow))
     }
 
+    pub(super) fn palette_button(self) -> bool {
+        matches!(self.0, Some(HitTarget::PaletteButton))
+    }
+
     pub(super) fn tab_scroll_left(self) -> bool {
         matches!(self.0, Some(HitTarget::TabScrollLeft))
     }

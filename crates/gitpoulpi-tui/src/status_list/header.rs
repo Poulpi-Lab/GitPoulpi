@@ -44,6 +44,23 @@ pub(crate) const DISCARD_GAP: u16 = 2;
 /// Columns the header reserves left of the title: the collapse chevron (1),
 /// the gap and the discard button (3).
 pub(crate) const HEADER_LEFT_RESERVE: u16 = 1 + DISCARD_GAP + 3;
+// The gap holds the border segment the chevron keeps after itself.
+const _: () = assert!(1 + DISCARD_GAP >= crate::chrome::RIGHT_PANE_CHEVRON_LEAD);
+
+/// The working-changes pane's title: the chevron and the gap as border line
+/// (`╭›──`, the same lead as every right-pane title, see
+/// `chrome::right_pane_title`), blanks under the discard button, then
+/// `title` (which carries its own padding).
+pub(crate) fn header_title(title: &str, border_style: Style) -> Line<'static> {
+    Line::from(vec![
+        Span::styled(
+            ratatui::symbols::line::HORIZONTAL.repeat(usize::from(1 + DISCARD_GAP)),
+            border_style,
+        ),
+        Span::raw(" ".repeat(usize::from(HEADER_LEFT_RESERVE - 1 - DISCARD_GAP))),
+        Span::raw(title.to_string()),
+    ])
+}
 /// The Explain sparkle is an icon already (3 cells): it stays until the pane
 /// has no room left for it beside the trash and a clipped title.
 const EXPLAIN_MIN_WIDTH: u16 = 20;

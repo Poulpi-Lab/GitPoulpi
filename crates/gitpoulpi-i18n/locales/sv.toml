@@ -4504,7 +4504,7 @@ quit_cd = "Avsluta och lämna ditt skal i den här flikens mapp (kräver skaloms
 repo_management = "Repositoryhantering: öppna, klona eller skapa ett repository"
 insert_issue_ref = "Infoga en ärendereferens"
 tab_overflow = "Alla flikar"
-command_palette = "Öppna kommandopaletten"
+command_palette = "Kommandopalett"
 tab_scroll_left = "Rulla flikarna åt vänster"
 tab_scroll_right = "Rulla flikarna åt höger"
 

@@ -175,8 +175,10 @@ fn the_details_title_keeps_a_space_from_the_collapse_arrow() {
         .size(200, 60)
         .ready_when("the fixture loaded", |s| s.contains("notch commit"))
         .spawn();
-    term.wait_for("the title one space after the arrow", STEP, |s| {
-        s.contains("\u{203A} Commit details")
+    // The arrow sits in the border line (`╭›─`, the mirror of Refs' `─‹╮`),
+    // and the title keeps a space from the line after it.
+    term.wait_for("the title one space after the arrow's border", STEP, |s| {
+        s.contains("\u{256D}\u{203A}\u{2500} Commit details")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     quit(term);

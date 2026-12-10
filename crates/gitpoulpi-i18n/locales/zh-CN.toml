@@ -4502,7 +4502,7 @@ quit_cd = "退出，并让你的 shell 停留在此标签页的文件夹（需�
 repo_management = "仓库管理：打开、克隆或创建仓库"
 insert_issue_ref = "插入议题引用"
 tab_overflow = "所有标签页"
-command_palette = "打开命令面板"
+command_palette = "命令面板"
 tab_scroll_left = "向左滚动标签页"
 tab_scroll_right = "向右滚动标签页"
 

@@ -4500,7 +4500,7 @@ quit_cd = "종료하고 셸을 이 탭의 폴더에 둠 (셸 래퍼 필요)"
 repo_management = "저장소 관리: 저장소 열기, 클론 또는 만들기"
 insert_issue_ref = "이슈 참조 삽입"
 tab_overflow = "모든 탭"
-command_palette = "명령 팔레트 열기"
+command_palette = "명령 팔레트"
 tab_scroll_left = "탭을 왼쪽으로 스크롤"
 tab_scroll_right = "탭을 오른쪽으로 스크롤"
 

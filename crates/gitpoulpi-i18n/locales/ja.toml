@@ -4502,7 +4502,7 @@ quit_cd = "終了して、シェルをこのタブのフォルダーに移動（
 repo_management = "リポジトリ管理：リポジトリを開く、クローン、作成"
 insert_issue_ref = "Issue の参照を挿入"
 tab_overflow = "すべてのタブ"
-command_palette = "コマンドパレットを開く"
+command_palette = "コマンドパレット"
 tab_scroll_left = "タブを左へスクロール"
 tab_scroll_right = "タブを右へスクロール"
 

@@ -4502,7 +4502,7 @@ quit_cd = "Afsluiten en je shell in de map van dit tabblad achterlaten (vereist 
 repo_management = "Repositorybeheer: een repository openen, klonen of maken"
 insert_issue_ref = "Een issue-verwijzing invoegen"
 tab_overflow = "Alle tabbladen"
-command_palette = "Opdrachtenpalet openen"
+command_palette = "Commandopalet"
 tab_scroll_left = "Tabbladen naar links scrollen"
 tab_scroll_right = "Tabbladen naar rechts scrollen"
 

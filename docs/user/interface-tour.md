@@ -111,12 +111,13 @@ An arrow is dimmed when no tab is hidden on its side. Click an arrow to show one
 more tab on that side (hold it down to keep scrolling), or use the wheel over the
 row (up or left shows the earlier tabs). Whenever the current tab changes (you
 switch tabs from the keyboard, the tab picker or the palette, open or close a
-tab, or resize the window), the row scrolls just enough to show it whole. With
-room for it, a `…` button after the right arrow opens the tab picker. Dragging a
+tab, or resize the window), the row scrolls just enough to show it whole. The
+row always ends with two buttons, at every window width: `⌘` opens the command
+palette (`Ctrl+P`) and `…` opens the tab picker (`t`). Dragging a
 tab onto an arrow scrolls the row while you hold it there, so you can drop it
 past the tabs on screen. `Ctrl+N` puts a badge on each live arrow.
 
-**Settings > Appearance > Tab bar position** moves this row to the bottom of the window (below the status line) or turns it into a column at the left edge: one tab per row, Home first, then the workspace chip, the Radar, the Workspaces tab, the tabs (a long name ends in `…`), and the `+`. When the tabs outnumber the rows, a `…` row shows how many are hidden above (`▲`) and below (`▼`) and opens the tab list; the wheel scrolls the column. Next to a column toolbar the tabs stay outermost. A window under 80 columns keeps the tabs on top. Clicks, the close cross, middle click, the right-click menu, dragging to reorder and the keyboard work the same in every position.
+**Settings > Appearance > Tab bar position** moves this row to the bottom of the window (below the status line) or turns it into a column at the left edge: one tab per row, Home first, then the workspace chip, the Radar, the Workspaces tab, the tabs (a long name ends in `…`), a `…` row that opens the tab list (with how many tabs are hidden above, `▲`, and below, `▼`, when they outnumber the rows) and ends with the `⌘` palette button, and the `+`. The wheel scrolls the column. Next to a column toolbar the tabs stay outermost. A window under 80 columns keeps the tabs on top. Clicks, the close cross, middle click, the right-click menu, dragging to reorder and the keyboard work the same in every position.
 
 - The **+** right after the last tab opens a small menu: **New tab** (`Alt+T`,
   palette **Tab: New Tab**) and, while their tabs are closed, **Radar** and
@@ -321,7 +322,9 @@ Hover a cell for a tooltip with the full text. Right-click a row for the
 
 ## The right pane
 
-The right pane follows the selection in the Log.
+The right pane follows the selection in the Log. The `›` at the left end of its
+title collapses it (`Ctrl+N Shift+L`), the mirror of the `‹` in the Refs
+sidebar's title; a thin strip at the window's edge brings it back.
 
 **Working changes** (the WIP row is selected):
 

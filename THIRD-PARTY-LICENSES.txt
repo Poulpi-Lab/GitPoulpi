@@ -14,7 +14,7 @@ GitKraken is a trademark of its respective owner. GitPoulpi is an independent
 project, not affiliated with, endorsed or sponsored by it; the name is
 mentioned only to describe compatibility and inspiration.
 
-Cargo.lock sha256: 11e2914107ae41061a035f9e3f03cdb9ac7968db9333d1becde3621805c3223b
+Cargo.lock sha256: 8e610df82786acfb81110fd94dee6c2aa959294beffe35dda2f33c5d1d9a54be
 
 
 
@@ -2045,10 +2045,10 @@ sec1 0.8.1 (Apache-2.0 OR MIT)
 security-framework 3.7.0 (MIT OR Apache-2.0)
 security-framework-sys 2.17.0 (MIT OR Apache-2.0)
 semver 1.0.28 (MIT OR Apache-2.0)
-serde 1.0.229 (MIT OR Apache-2.0)
+serde 1.0.230 (MIT OR Apache-2.0)
 serde-value 0.7.0 (MIT)
-serde_core 1.0.229 (MIT OR Apache-2.0)
-serde_derive 1.0.229 (MIT OR Apache-2.0)
+serde_core 1.0.230 (MIT OR Apache-2.0)
+serde_derive 1.0.230 (MIT OR Apache-2.0)
 serde_derive_internals 0.30.0 (MIT OR Apache-2.0)
 serde_json 1.0.157 (MIT OR Apache-2.0)
 serde_spanned 1.1.3 (MIT OR Apache-2.0)
@@ -2454,8 +2454,8 @@ erased-serde 0.4.10, fastrand 2.5.0, finl_unicode 1.5.1, group 0.14.0, indoc 2.0
 2.9.5, pest_derive 2.9.5, pest_generator 2.9.5, pest_meta 2.9.5, pest_stack_guard 1.0.1,
 pin-project-lite 0.2.19, portable-atomic 1.15.0, portable-atomic-util 0.2.8, proc-macro2
 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rsa 0.10.0, rustc-hash 2.1.3,
-rustix 1.1.6, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde_core 1.0.229,
-serde_derive 1.0.229, serde_derive_internals 0.30.0, serde_json 1.0.157, syn 1.0.109, syn
+rustix 1.1.6, rustversion 1.0.23, semver 1.0.28, serde 1.0.230, serde_core 1.0.230,
+serde_derive 1.0.230, serde_derive_internals 0.30.0, serde_json 1.0.157, syn 1.0.109, syn
 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69,
 thiserror-impl 2.0.21, typed-path 0.13.0, typeid 1.0.3, unicode-ident 1.0.24, wasi
 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wit-bindgen 0.57.1, zmij 1.0.23
@@ -2856,7 +2856,7 @@ Used by: allocator-api2 0.2.21, anyhow 1.0.104, async-trait 0.1.92, constant_tim
 dyn-clone 1.0.20, erased-serde 0.4.10, finl_unicode 1.5.1, indoc 2.0.7, itoa 1.0.18, libc
 0.2.191, litrs 1.0.1, pastey 0.2.3, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27,
 ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, ryu 1.0.23, semver 1.0.28, serde
-1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.30.0, serde_json
+1.0.230, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.30.0, serde_json
 1.0.157, serde_urlencoded 0.7.1, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror
 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, typeid 1.0.3,
 unicode-ident 1.0.24, utf8parse 0.2.2, vte 0.15.0

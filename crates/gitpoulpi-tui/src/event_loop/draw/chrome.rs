@@ -310,6 +310,7 @@ pub(in crate::event_loop) fn draw_chrome(
         open: management.as_ref().is_some_and(|m| m.new_tab),
         plus_hovered: hover(hovered_target).new_tab(),
         more_hovered: hover(hovered_target).tab_overflow(),
+        palette_hovered: hover(hovered_target).palette_button(),
         workspaces: crate::build_features::workspaces_tab_shown().then(|| {
             repo_switcher::RadarSlot {
                 open: management
@@ -422,6 +423,9 @@ pub(in crate::event_loop) fn draw_chrome(
     }
     if let Some(more) = bar.more {
         frame_hits.push((more, HitTarget::TabOverflow));
+    }
+    if let Some(palette) = bar.palette {
+        frame_hits.push((palette, HitTarget::PaletteButton));
     }
     // The scroll arrows: registered (and auto-repeating while held) only
     // while there are tabs to show on their side.

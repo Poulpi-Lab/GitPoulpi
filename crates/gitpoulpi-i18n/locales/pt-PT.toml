@@ -4500,7 +4500,7 @@ quit_cd = "Sair, a deixar o shell na pasta deste separador (exige o wrapper do s
 repo_management = "Gestão de repositórios: abrir, clonar ou criar um repositório"
 insert_issue_ref = "Inserir uma referência de issue"
 tab_overflow = "Todos os separadores"
-command_palette = "Abrir a paleta de comandos"
+command_palette = "Paleta de comandos"
 tab_scroll_left = "Deslocar os separadores para a esquerda"
 tab_scroll_right = "Deslocar os separadores para a direita"
 

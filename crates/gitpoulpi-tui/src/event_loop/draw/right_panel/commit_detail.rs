@@ -894,16 +894,13 @@ pub(super) fn draw_commit_detail(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<
     let counts_line = crate::hscroll::cut_line(counts_line, info_off);
 
     let chrome = CommitDetailChrome {
-        // Two spaces before the title: the first is under the pane's collapse chevron (one cell in from the
-        // border), the second is the space between the chevron and the title.
-        title: format!(
-            "  {} ",
-            if compare.is_some() {
-                gitpoulpi_i18n::msg::compare::TITLE.get()
-            } else {
-                gitpoulpi_i18n::msg::commit_detail::TITLE.get()
-            }
-        ),
+        // Bare: the chevron's lead and the padding come with the paint.
+        title: if compare.is_some() {
+            gitpoulpi_i18n::msg::compare::TITLE.get()
+        } else {
+            gitpoulpi_i18n::msg::commit_detail::TITLE.get()
+        }
+        .to_string(),
         border_style: detail_border_style,
         header: header_line,
         message: message_visible,

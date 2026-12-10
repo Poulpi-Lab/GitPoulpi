@@ -60,11 +60,12 @@ impl ComposeForm {
         };
         let dim = Style::default().fg(th().ui.muted);
         frame.render_clipped(Clear, area);
+        // The right pane: its title keeps the collapse chevron's lead.
         frame.render_clipped(
             Block::default()
-                .title(format!(
-                    " {} ",
-                    msg::pane_title(c.files.len() as u64, i + 1)
+                .title(crate::chrome::right_pane_title(
+                    &msg::pane_title(c.files.len() as u64, i + 1),
+                    Style::default().fg(th().ui.muted),
                 ))
                 .border_type(BorderType::Rounded)
                 .borders(Borders::ALL)

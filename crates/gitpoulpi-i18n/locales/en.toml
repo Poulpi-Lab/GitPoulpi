@@ -5501,8 +5501,8 @@ repo_management = "Repository Management: open, clone or create a repository"
 insert_issue_ref = "Insert an issue reference"
 # context: tooltip of the ... button that appears when not every tab fits; it opens the tab list
 tab_overflow = "All tabs"
-# context: tooltip of the tab bar's command palette button, beside the ... button; the shortcut follows
-command_palette = "Open the command palette"
+# context: tooltip of the button left of the tab bar's ... button; it opens the command palette (the searchable list of every command)
+command_palette = "Command palette"
 tab_scroll_left = "Scroll the tabs left"
 tab_scroll_right = "Scroll the tabs right"
 

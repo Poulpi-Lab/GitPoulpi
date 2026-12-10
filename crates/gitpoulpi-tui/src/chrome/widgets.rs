@@ -192,12 +192,41 @@ pub(crate) fn render_collapsed_pane_strip(
     hits.push((area, HitTarget::RestorePane(side)));
 }
 
+/// Cells at the start of a right-pane title that belong to the collapse
+/// chevron: the chevron itself (one cell in from the corner) and the border
+/// segment after it. Every title drawn on the right pane's top border starts
+/// with them ([`right_pane_title`]), so the chevron sits inside the border
+/// line (`╭›─ Title`), the mirror of the Refs pane's `Refs──‹╮`.
+pub(crate) const RIGHT_PANE_CHEVRON_LEAD: u16 = 2;
+
+/// A title for a block drawn on the right pane's top row: the
+/// [`RIGHT_PANE_CHEVRON_LEAD`] cells as border line (the chevron is painted
+/// over the first by [`render_pane_collapse_button`]), then ` title `.
+pub(crate) fn right_pane_title(title: &str, border_style: Style) -> Line<'static> {
+    Line::from(vec![
+        Span::styled(
+            symbols::line::HORIZONTAL.repeat(RIGHT_PANE_CHEVRON_LEAD as usize),
+            border_style,
+        ),
+        Span::raw(format!(" {title} ")),
+    ])
+}
+
 /// The collapse chevron drawn on an expanded pane's top border, at the
 /// edge nearest the center - the corner where collapse arrows usually
 /// sit. Suppressed when the pane is too narrow to draw it without
 /// overlapping the block's own corner glyph, the gear's own rule ("too
 /// narrow to draw means not registered" - a hit target with no glyph
 /// under it is a click that appears to do nothing).
+///
+/// Both sides sit one cell in from the corner, with the border line on
+/// their far side: `──‹╮` on Refs, `╭›──` on the right pane. The Refs
+/// title ends well before its corner, so the line before `‹` is the
+/// block's own; on the right pane the title starts right after the corner,
+/// so the segment after `›` is painted here too (in the corner's style,
+/// which follows the focus), over the [`RIGHT_PANE_CHEVRON_LEAD`] cells
+/// every right-pane title keeps for it. Without it the chevron floated in
+/// the title's padding and read as glued to the corner (owner report).
 pub(crate) fn render_pane_collapse_button(
     frame: &mut Frame,
     pane_area: Rect,
@@ -223,6 +252,17 @@ pub(crate) fn render_pane_collapse_button(
         PaneSide::Status => pane_area.x + 1,
     };
     let rect = Rect::new(x, pane_area.y, 1, 1);
+    if side == PaneSide::Status {
+        let buf = frame.buffer_mut();
+        let corner = (pane_area.x, pane_area.y);
+        let segment = (x + 1, pane_area.y);
+        if buf.area.contains(corner.into()) && buf.area.contains(segment.into()) {
+            let style = buf[corner].style();
+            buf[segment]
+                .set_symbol(symbols::line::HORIZONTAL)
+                .set_style(style);
+        }
+    }
     let fg = if hovered {
         th().ui.accent
     } else {

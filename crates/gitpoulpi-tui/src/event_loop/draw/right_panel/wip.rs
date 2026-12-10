@@ -49,10 +49,9 @@ pub(super) fn draw_wip(frame: &mut Frame, ctx: &mut RightPanelDrawCtx<'_>) {
         .map(|t| section_paths(t, StatusSection::Staged).len())
         .unwrap_or(0);
     let outer = Block::default()
-        .title(format!(
-            "{}{}",
-            " ".repeat(crate::status_list::HEADER_LEFT_RESERVE as usize),
-            working_changes_title(change_count, branch, conflicts.len())
+        .title(crate::status_list::header_title(
+            &working_changes_title(change_count, branch, conflicts.len()),
+            status_border_style,
         ))
         .border_type(BorderType::Rounded)
         .borders(Borders::ALL)

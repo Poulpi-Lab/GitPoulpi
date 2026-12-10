@@ -1366,3 +1366,24 @@ fn the_windowed_writer_uses_its_own_name_and_remembers_the_old_one() {
         .insert("me".into(), entry_with_desktop("My Desktop"));
     assert_eq!(effective(&config, &identity).desktop_name, "My Desktop");
 }
+
+#[test]
+fn cargo_test_folders_are_never_installations() {
+    for root in [
+        "/src/gp/target/debug/deps",
+        "/src/gp/target/desktop/debug/deps",
+        "/src/gp/target/debug/build/gitpoulpi-tui/18f9bf4b581513b6/out",
+        "/src/gp/target/desk-refs/debug/build/gitpoulpi-desktop/e759ff90054676f9/out",
+        r"D:\src\gp\target\debug\deps",
+    ] {
+        assert!(is_cargo_test_root(root), "{root}");
+    }
+    for root in [
+        "/home/me/.local/opt/gitpoulpi",
+        "/src/gp",
+        "/home/me/target-practice/bin",
+        "/opt/build/gitpoulpi",
+    ] {
+        assert!(!is_cargo_test_root(root), "{root}");
+    }
+}

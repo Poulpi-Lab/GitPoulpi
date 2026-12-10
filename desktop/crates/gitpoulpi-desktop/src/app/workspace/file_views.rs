@@ -347,6 +347,7 @@ impl Workspace {
                 // The sensitive-files question stepped aside for this file: it comes back.
                 crate::sensitive::peek_closed(self.backend.clone(), window, cx);
             }
+            ViewEvent::LeaveToGraph => self.leave_to_graph(window, cx),
             ViewEvent::Say(text) => self.say(text.clone(), cx),
             ViewEvent::ShowInLog(commit) => {
                 self.close_view(window, cx);

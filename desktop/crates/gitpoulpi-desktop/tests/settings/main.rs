@@ -21,6 +21,7 @@ mod tabs_common;
 
 mod keymap_config;
 mod lang_window;
+mod launcher_follow_window;
 mod lfs_default_window;
 mod link;
 mod meta_frame_window;

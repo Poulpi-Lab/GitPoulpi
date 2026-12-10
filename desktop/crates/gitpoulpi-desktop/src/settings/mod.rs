@@ -34,6 +34,7 @@ pub mod installation_page;
 pub mod integrations;
 pub mod keys_page;
 mod keys_ui;
+pub mod launcher_follow;
 pub(crate) mod layout;
 pub mod lists;
 pub mod model;

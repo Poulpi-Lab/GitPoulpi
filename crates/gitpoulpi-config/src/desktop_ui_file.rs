@@ -162,13 +162,18 @@ fn table(entries: Vec<(&str, toml::Value)>) -> toml::Value {
 }
 
 fn widths_value(w: DesktopColumnWidths) -> toml::Value {
-    table(vec![
+    let mut pairs = vec![
         ("ref_w", int(w.ref_w)),
         ("graph_w", int(w.graph_w)),
         ("author_w", int(w.author_w)),
         ("date_w", int(w.date_w)),
         ("sha_w", int(w.sha_w)),
-    ])
+    ];
+    // Message's `scroll` width, only once sized (0, automatic, writes nothing).
+    if w.message_w > 0 {
+        pairs.push(("message_w", int(w.message_w)));
+    }
+    table(pairs)
 }
 
 /// Whether the document at `path` says `key` (dotted).

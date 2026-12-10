@@ -237,6 +237,32 @@ fn column_widths_per_repository_fall_back_to_the_default_and_reset() {
     assert!(!text.contains("repos"), "{text}");
 }
 
+/// Message's `scroll` width: stored only once sized (`0`, automatic, writes nothing), kept inside its limits.
+#[test]
+fn the_message_scroll_width_is_written_only_once_sized_and_kept_in_its_limits() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    DesktopConfig::set_column_widths(&paths, Some("/work/a"), DesktopColumnWidths::default())
+        .unwrap();
+    let text = std::fs::read_to_string(paths.desktop_file()).unwrap();
+    assert!(!text.contains("message_w"), "{text}");
+    let sized = DesktopColumnWidths {
+        message_w: 99_999,
+        ..Default::default()
+    };
+    DesktopConfig::set_column_widths(&paths, Some("/work/a"), sized).unwrap();
+    let c = DesktopConfig::load(&paths).unwrap();
+    assert_eq!(
+        c.column_widths_for("/work/a").message_w,
+        DesktopColumnWidths::MESSAGE_MAX
+    );
+    assert_eq!(
+        DesktopColumnWidths::clamp_message(3),
+        DesktopColumnWidths::MESSAGE_MIN
+    );
+    assert_eq!(DesktopColumnWidths::clamp_message(0), 0);
+}
+
 #[test]
 fn the_generic_writer_refuses_bad_values_and_leaves_the_file_alone() {
     let dir = tempfile::tempdir().unwrap();

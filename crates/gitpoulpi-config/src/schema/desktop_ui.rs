@@ -165,7 +165,7 @@ impl DesktopColumn {
 }
 
 /// The preferred width of each fixed Log column, in logical pixels (Message
-/// takes what the others leave).
+/// takes what the others leave, except in the `scroll` layout once sized).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DesktopColumnWidths {
@@ -179,6 +179,17 @@ pub struct DesktopColumnWidths {
     pub date_w: u32,
     #[serde(deserialize_with = "lenient_u32")]
     pub sha_w: u32,
+    /// Message's width in the `scroll` layout (dragged or fitted there, as the
+    /// terminal UI's scroll widths), within
+    /// [`DesktopColumnWidths::MESSAGE_MIN`]..=[`DesktopColumnWidths::MESSAGE_MAX`];
+    /// `0`, the default, lets Message take what the others leave. The `fit`
+    /// layout never reads it.
+    #[serde(deserialize_with = "lenient_u32", skip_serializing_if = "is_zero")]
+    pub message_w: u32,
+}
+
+fn is_zero(v: &u32) -> bool {
+    *v == 0
 }
 
 impl Default for DesktopColumnWidths {
@@ -189,11 +200,26 @@ impl Default for DesktopColumnWidths {
             author_w: 130,
             date_w: 132,
             sha_w: 72,
+            message_w: 0,
         }
     }
 }
 
 impl DesktopColumnWidths {
+    /// The narrowest a sized Message may be (the terminal UI's 8 cells).
+    pub const MESSAGE_MIN: u32 = 80;
+    /// The widest a sized Message may be.
+    pub const MESSAGE_MAX: u32 = 4000;
+
+    /// Message's `scroll` width kept inside its limits, `0` (automatic) left alone.
+    pub fn clamp_message(width: u32) -> u32 {
+        if width == 0 {
+            0
+        } else {
+            width.clamp(Self::MESSAGE_MIN, Self::MESSAGE_MAX)
+        }
+    }
+
     pub fn get(&self, col: DesktopColumn) -> u32 {
         match col {
             DesktopColumn::Ref => self.ref_w,
@@ -222,6 +248,7 @@ impl DesktopColumnWidths {
         for col in DesktopColumn::ALL {
             out.set(col, self.get(col));
         }
+        out.message_w = Self::clamp_message(self.message_w);
         out
     }
 }

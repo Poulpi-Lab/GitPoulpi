@@ -12,8 +12,8 @@
 
 use gitpoulpi_config::{DesktopColumn, DesktopColumnWidths};
 
-/// The user's preferred width of each fixed column, in logical pixels. Message is not listed: it takes
-/// whatever the others leave.
+/// The user's preferred width of each fixed column, in logical pixels. Message takes whatever the others
+/// leave, except in the `scroll` layout once it was sized there (`message_w`, `0` until then).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ColumnWidths {
     pub ref_w: f32,
@@ -21,6 +21,8 @@ pub struct ColumnWidths {
     pub author_w: f32,
     pub date_w: f32,
     pub sha_w: f32,
+    /// Message's width in the `scroll` layout, `0` while automatic.
+    pub message_w: f32,
 }
 
 impl Default for ColumnWidths {
@@ -38,6 +40,7 @@ impl From<DesktopColumnWidths> for ColumnWidths {
             author_w: w.author_w as f32,
             date_w: w.date_w as f32,
             sha_w: w.sha_w as f32,
+            message_w: DesktopColumnWidths::clamp_message(w.message_w) as f32,
         }
     }
 }
@@ -55,6 +58,11 @@ impl From<ColumnWidths> for DesktopColumnWidths {
             };
             out.set(col.shared(), px);
         }
+        out.message_w = if w.message_w.is_finite() {
+            DesktopColumnWidths::clamp_message(w.message_w.round().max(0.0) as u32)
+        } else {
+            0
+        };
         out
     }
 }
@@ -201,7 +209,20 @@ impl ColumnWidths {
         for col in Col::ALL {
             out.set(col, self.get(col));
         }
+        out.set_message(self.message_w);
         out
+    }
+
+    /// Sizes Message for the `scroll` layout, kept inside its limits (`0` makes it automatic again).
+    pub fn set_message(&mut self, width: f32) {
+        self.message_w = if width.is_finite() && width > 0.0 {
+            width.clamp(
+                DesktopColumnWidths::MESSAGE_MIN as f32,
+                DesktopColumnWidths::MESSAGE_MAX as f32,
+            )
+        } else {
+            0.0
+        };
     }
 }
 
@@ -258,18 +279,23 @@ pub fn resolve(prefs: &ColumnWidths, available: f32) -> ColumnLayout {
     resolve_shown(prefs, available, &Col::ALL)
 }
 
-/// The `scroll` layout: every shown column keeps its preferred width, Message takes what is left but never
-/// less than [`SCROLL_MESSAGE_MIN`], and what does not fit scrolls. Returns the widths and the width of the
-/// whole row.
+/// The `scroll` layout: every shown column keeps its preferred width, Message its own once sized there, else
+/// what is left but never less than [`SCROLL_MESSAGE_MIN`], and what does not fit scrolls. Returns the
+/// widths and the width of the whole row.
 pub fn scroll_layout(prefs: &ColumnWidths, available: f32, show: &[Col]) -> (ColumnLayout, f32) {
-    let mut w = prefs.sanitized().to_array();
+    let prefs = prefs.sanitized();
+    let mut w = prefs.to_array();
     for c in Col::ALL {
         if !show.contains(&c) {
             w[c.ix()] = 0.0;
         }
     }
     let fixed: f32 = w.iter().sum();
-    let message_w = (available.max(0.0) - fixed).max(SCROLL_MESSAGE_MIN);
+    let message_w = if prefs.message_w > 0.0 {
+        prefs.message_w
+    } else {
+        (available.max(0.0) - fixed).max(SCROLL_MESSAGE_MIN)
+    };
     let layout = ColumnLayout {
         ref_w: w[0],
         graph_w: w[1],
@@ -471,6 +497,27 @@ mod tests {
     }
 
     #[test]
+    fn a_sized_message_keeps_its_width_in_the_scroll_layout_only() {
+        let mut prefs = ColumnWidths::default();
+        let (auto, row) = scroll_layout(&prefs, 500.0, &Col::ALL);
+        assert_eq!(
+            auto.message_w, SCROLL_MESSAGE_MIN,
+            "automatic: never under the floor"
+        );
+        prefs.set_message(900.0);
+        let (sized, wider) = scroll_layout(&prefs, 500.0, &Col::ALL);
+        assert_eq!(sized.message_w, 900.0);
+        assert!((wider - row - (900.0 - SCROLL_MESSAGE_MIN)).abs() < 0.01);
+        // The fit layout never reads it: Message takes what the others leave.
+        let fit = resolve(&prefs, 1400.0);
+        assert!((fit.message_w - (1400.0 - 704.0)).abs() < 0.01);
+        prefs.set_message(5.0);
+        assert_eq!(prefs.message_w, DesktopColumnWidths::MESSAGE_MIN as f32);
+        prefs.set_message(0.0);
+        assert_eq!(prefs.message_w, 0.0, "back to automatic");
+    }
+
+    #[test]
     fn set_clamps_to_the_column_limits() {
         let mut prefs = ColumnWidths::default();
         prefs.set(Col::Ref, 5.0);
@@ -489,6 +536,7 @@ mod tests {
             author_w: 0.0,
             date_w: 5.0,
             sha_w: 5000.0,
+            message_w: -7.0,
         };
         let l = resolve(&wild, 2000.0);
         for col in Col::ALL {

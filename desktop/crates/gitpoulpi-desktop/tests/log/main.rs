@@ -32,6 +32,7 @@ mod log_audit_pillmenu_window;
 mod log_audit_pills_window;
 mod log_audit_rows_window;
 mod log_audit_search_window;
+mod log_column_overflow_window;
 mod log_columns_window;
 mod log_commands_window;
 mod log_drop_pick_window;

@@ -226,7 +226,6 @@ impl HostingSections {
             .gap(zpx(5.0))
             .pl(px(crate::zoom::scale(8.0 + rv.depth as f32 * 12.0)))
             .pr(zpx(6.0))
-            .cursor_pointer()
             .when(selected, |d| d.bg(sel))
             .hover(move |d| d.bg(hover))
             .when(selected, |d| {

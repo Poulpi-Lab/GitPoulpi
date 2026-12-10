@@ -436,7 +436,6 @@ impl Render for ComboPopup {
                     .gap(zpx(6.0))
                     .items_center()
                     .whitespace_nowrap()
-                    .cursor_pointer()
                     .when(highlighted, |d| {
                         d.bg(sel).font_weight(gpui_kit::FontWeight::BOLD)
                     })

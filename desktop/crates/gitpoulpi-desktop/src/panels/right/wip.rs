@@ -269,7 +269,9 @@ impl RightPanel {
                                 .pl(px(crate::zoom::scale(8.0 + r.depth as f32 * 14.0)))
                                 .gap(zpx(6.0))
                                 .items_center()
-                                .cursor_pointer()
+                                // The terminal UI's pointer: a file row is a row (the arrow), a folder row
+                                // is clickable chrome (`StatusFolderRow`, the pointing hand).
+                                .when(r.folder, |d| d.point_hover())
                                 .when(v.selected, |d| d.bg(selection))
                                 .when(v.cursor, |d| d.bg(selection).font_weight(FontWeight::BOLD))
                                 .hover(|d| d.bg(hover))
@@ -384,7 +386,7 @@ impl RightPanel {
                                             });
                                         }),
                                 )
-                                .grab_drag(v.drag.clone(), {
+                                .row_drag(v.drag.clone(), {
                                     let label = if v.drag.paths.len() > 1 {
                                         format!("{} files", v.drag.paths.len())
                                     } else {

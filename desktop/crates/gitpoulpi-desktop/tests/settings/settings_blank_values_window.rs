@@ -146,3 +146,90 @@ fn an_empty_field_says_not_set_over_it_and_the_hooks_line_stays_blank(cx: &mut T
         "the field that has the keyboard no longer says (not set)"
     );
 }
+
+/// A typed Settings field keeps its text in the middle of its box (the owner saw "C:\Projets" sit low, its
+/// descender out of the box): the input's frame is as tall as the box, so the line it centres (its text
+/// element, one line tall) has its middle on the box's middle, within 1 px.
+/// Before the fix the frame kept the component's own 32 px row in the 22 px box and the line sat 5 px low.
+#[gpui_kit::test]
+fn the_text_of_a_typed_field_sits_in_the_middle_of_its_box(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    let backend = Backend::start(repo.root()).unwrap();
+    cx.executor().allow_parking();
+    cx.update(|cx| app::init(cx, Some(paths.clone()), &Overrides::default()).unwrap());
+    let (window, _ws): (AnyWindowHandle, Entity<Workspace>) =
+        cx.update(|cx| app::open_main_window(backend, cx).unwrap());
+    cx.run_until_parked();
+    cx.update_window(window, |_, w, cx| {
+        settings::open(Some(Page::Workflow), w, cx);
+    })
+    .unwrap();
+    frames(cx, window);
+    for _ in 0..20 {
+        let field = bounds_of(cx, window, "set-blank").expect("an empty field");
+        let bar = bounds_of(cx, window, "settings-pinned").expect("the save bar");
+        if field.bottom() <= bar.top() {
+            break;
+        }
+        let rows = bounds_of(cx, window, "settings-rows").expect("the rows");
+        let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_event(gpui_kit::ScrollEvent {
+            position: rows.center(),
+            delta: gpui_kit::ScrollDelta::Pixels(gpui_kit::point(
+                gpui_kit::px(0.0),
+                gpui_kit::px(-120.0),
+            )),
+            ..Default::default()
+        });
+        v.run_until_parked();
+    }
+    // The empty field's line (the input's own text element, one line tall) against its box (the field's
+    // input-coloured fill, 22 px): the middles agree within 1 px.
+    let field = bounds_of(cx, window, "set-blank").expect("an empty field");
+    let keys: Vec<String> = on_view(cx, window, |v, _, _| {
+        v.visible()
+            .iter()
+            .filter_map(|l| match l {
+                Vis::Item(p, i) => v.item(*p, *i).and_then(|it| match &it.row.control {
+                    Control::Text(_) => it.key.clone(),
+                    _ => None,
+                }),
+                _ => None,
+            })
+            .collect()
+    });
+    let line = keys
+        .iter()
+        .find_map(|k| {
+            on_view(cx, window, |v, _, cx| {
+                v.input_of(k).and_then(|i| i.read(cx).text_bounds())
+            })
+            .filter(|b| (b.top() - field.top()).as_f32().abs() < 30.0)
+        })
+        .expect("the empty field's text line");
+    let boxed = crate::gesture_common::fills(cx, window)
+        .into_iter()
+        .rev()
+        .find(|p| {
+            p.bounds.left() <= line.left()
+                && p.bounds.right() >= line.left()
+                && p.bounds.top() <= field.top() + gpui_kit::px(1.0)
+                && p.bounds.bottom() >= field.bottom() - gpui_kit::px(1.0)
+                && p.bounds.size.height <= gpui_kit::px(23.0)
+        })
+        .expect("the field's box");
+    let off = (line.center().y - boxed.bounds.center().y).as_f32();
+    assert!(
+        off.abs() <= 1.0,
+        "the text line sits {off:.1} px off the middle of its box (line {line:?}, box {:?})",
+        boxed.bounds
+    );
+}

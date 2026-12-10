@@ -456,7 +456,7 @@ impl LogPanel {
         picked: bool,
         skin: &Skin,
     ) -> gpui_kit::Stateful<gpui_kit::Div> {
-        let (accent, hover) = (skin.accent, skin.hover);
+        let accent = skin.accent;
         let cell = h_flex()
             .id(("col-head", id))
             .debug_selector(move || format!("log-head-{id}"))
@@ -465,10 +465,10 @@ impl LogPanel {
             .px_2()
             .relative()
             // A header is carried to another place (the open hand; the closed one while carried).
-            .grab_hover()
+            .point_hover()
             .font_weight(FontWeight::BOLD)
             .text_color(if picked { accent } else { skin.header_fg })
-            .hover(move |s| s.bg(hover))
+            // No hover fill: the header has no click action (the terminal UI's `LogColumnHeader`, no fill).
             .child(div().truncate().child(label));
         let cell = if picked {
             cell.border_b_2().border_color(accent)

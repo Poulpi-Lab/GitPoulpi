@@ -30,7 +30,12 @@ use std::sync::Arc;
 pub use agent::Band;
 use gitpoulpi_core::domain::FileDiff;
 use gpui_kit::assets::IconName as AssetIcon;
-use gpui_kit::component::{h_flex, scroll::Scrollbar, spinner::Spinner, v_flex, Icon};
+use gpui_kit::component::{
+    h_flex,
+    scroll::{Scrollbar, ScrollbarMode},
+    spinner::Spinner,
+    v_flex, Icon,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     actions, div, list, px, AnyElement, App, AppContext as _, Context, EventEmitter, FocusHandle,
@@ -989,12 +994,14 @@ impl Render for DiffPane {
                     .size_full(),
                 )
                 .child(scroller)
-                .child(Scrollbar::vertical(&scroll::StableScroll::new(
-                    &self.list,
-                    line_h(),
-                )))
+                // Always on screen, as the terminal UI's (the toolkit's default shows them only while
+                // scrolling, which read as no scrollbar at all).
+                .child(
+                    Scrollbar::vertical(&scroll::StableScroll::new(&self.list, line_h()))
+                        .mode(ScrollbarMode::Always),
+                )
                 .when(!self.wrap, |d| {
-                    d.child(Scrollbar::horizontal(&self.hscroll))
+                    d.child(Scrollbar::horizontal(&self.hscroll).mode(ScrollbarMode::Always))
                 });
             let ruler = self.ruler_shown().then(|| self.ruler(skin.minimap));
             let text = text.children(ruler);

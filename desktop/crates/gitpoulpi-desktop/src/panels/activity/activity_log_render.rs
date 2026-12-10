@@ -290,7 +290,6 @@ impl ActivityView {
                     .overflow_hidden()
                     .text_sm()
                     .when(self.selected == i, |d| d.bg(skin.selection))
-                    .cursor_pointer()
                     .hover(|d| d.bg(skin.hover))
                     .child(
                         div()
@@ -384,7 +383,6 @@ impl ActivityView {
                     .text_sm()
                     .text_color(color)
                     .when(self.selected == record, |d| d.bg(skin.selection))
-                    .cursor_pointer()
                     .hover(|d| d.bg(skin.hover))
                     .child(
                         div()
@@ -710,7 +708,6 @@ impl Render for ActivityView {
                         .flex()
                         .items_center()
                         .text_sm()
-                        .cursor_pointer()
                         .when(ix == at, |d| d.bg(skin.selection))
                         .hover(|d| d.bg(skin.hover))
                         .child(SharedString::from(label))

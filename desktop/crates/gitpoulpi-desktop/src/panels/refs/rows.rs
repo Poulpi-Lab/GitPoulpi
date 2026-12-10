@@ -290,7 +290,6 @@ impl RefsPanel {
             .gap(zpx(5.0))
             .pl(px(crate::zoom::scale(8.0 + row.depth as f32 * 14.0)))
             .pr(zpx(4.0))
-            .cursor_pointer()
             // Only the focused pane paints its selection (`sidebar.rs`: three highlights at once read
             // as three selected rows).
             .when(selected && view.focused, |d| {
@@ -455,7 +454,7 @@ impl RefsPanel {
             })
             .when_some(target.clone().filter(|_| draggable), |d, t| {
                 let name = t.name();
-                d.grab_drag(DraggedRef(t, false), move |v, at, _, cx| {
+                d.row_drag(DraggedRef(t, false), move |v, at, _, cx| {
                     super::drop_lit::note(&v.0);
                     cx.new(|_| DragPreview(name.clone(), at))
                 })

@@ -15,7 +15,11 @@ use gitpoulpi_core::domain::{short, BlameContent, BlobContent, Oid};
 use gitpoulpi_i18n::msg::{blame_view as bv, file_view as fv};
 use gitpoulpi_link::{FileInsightKind, FileInsightOutcome, FileInsightPayload, FileInsightRequest};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex};
+use gpui_kit::component::{
+    h_flex,
+    scroll::{Scrollbar, ScrollbarMode},
+    v_flex,
+};
 use gpui_kit::{
     div, list, AnyElement, AppContext as _, ClipboardItem, Context, Entity, EventEmitter,
     FocusHandle, Focusable, InteractiveElement as _, IntoElement, KeyDownEvent, ListAlignment,
@@ -820,6 +824,7 @@ impl Render for InsightPanel {
                 let me_up = me.clone();
                 let resized = me.clone();
                 div()
+                    .debug_selector(|| "insight-body".to_string())
                     .relative()
                     .flex_1()
                     .min_h_0()
@@ -871,7 +876,7 @@ impl Render for InsightPanel {
                         .size_full(),
                     )
                     .child(items)
-                    .child(Scrollbar::vertical(&self.list))
+                    .child(Scrollbar::vertical(&self.list).mode(ScrollbarMode::Always))
                     .children(self.card_view(&skin, cx))
                     .into_any_element()
             }

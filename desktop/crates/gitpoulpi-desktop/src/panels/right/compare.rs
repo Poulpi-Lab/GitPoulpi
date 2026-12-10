@@ -76,7 +76,6 @@ impl RightPanel {
                 .gap(zpx(1.0))
                 .border_b_1()
                 .border_color(skin.border)
-                .cursor_pointer()
                 .hover(|d| d.bg(skin.hover))
                 .child(
                     h_flex()

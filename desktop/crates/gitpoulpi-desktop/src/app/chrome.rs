@@ -93,9 +93,13 @@ pub(super) fn title_bar(
 ) -> impl IntoElement {
     let search_label = search_label_fits(&path, window);
     let skin = cx.global::<Skin>();
-    // The smooth octopus in the installation's colorway (the one About saves), as the shortcut icons wear it.
-    let (slug, logo) =
-        crate::poulpi_paint::title_icon(&crate::settings::installation_page::logo_color(cx));
+    // The smooth octopus in the installation's colorway (the one About saves), as the shortcut icons wear it,
+    // rasterised at exactly the pixels it covers (a picture the toolkit scales down comes out jagged).
+    let logo_px = zpx(crate::poulpi_paint::TITLE_SIZE);
+    let (slug, logo) = crate::poulpi_paint::title_icon(
+        &crate::settings::installation_page::logo_color(cx),
+        (logo_px.as_f32() * window.scale_factor()).round() as u32,
+    );
     let (text, muted, hover) = (skin.text, skin.muted, skin.hover);
     let on_home = path.is_empty();
     // The open tab's folder, then ` - Open in` only when the whole path leaves room for it, as the terminal
@@ -142,6 +146,7 @@ pub(super) fn title_bar(
         .overflow_hidden()
         .items_center()
         .gap(zpx(8.0))
+        .child(crate::util::grab::caption_probe())
         // The octopus alone opens About, as the terminal UI's does; the name beside it is plain text.
         .child(
             div()
@@ -149,6 +154,8 @@ pub(super) fn title_bar(
                 .debug_selector(|| "title-about".into())
                 .rounded(zpx(3.0))
                 .p(zpx(2.0))
+                // Out of the window's drag area, as every control of the title bar (`title_button`).
+                .occlude()
                 .cursor_pointer()
                 .hover(move |d| d.bg(hover))
                 .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
@@ -171,7 +178,7 @@ pub(super) fn title_bar(
                         .child(
                             div()
                                 .debug_selector(move || format!("title-logo-{slug}"))
-                                .child(img(logo.clone()).w(zpx(18.0)).h(zpx(18.0))),
+                                .child(img(logo.clone()).w(logo_px).h(logo_px)),
                         )
                         // The flag under the octopus while Ctrl+N waits: `Ctrl+N a` opens About
                         // (a fixed, rebindable key, so not one of the focus badges).
@@ -210,9 +217,11 @@ pub(super) fn title_bar(
                 .justify_end()
                 .gap(zpx(4.0))
                 .px(zpx(6.0))
+                .relative()
                 .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
                     cx.stop_propagation()
                 })
+                .child(crate::util::grab::caption_probe())
                 .child(
                     div()
                         .id("title-search-tip")
@@ -335,6 +344,10 @@ fn title_button(
         .rounded(zpx(4.0))
         .text_sm()
         .text_color(text)
+        // The title bar under the button is the window's drag area: on Windows the system answers "the
+        // caption" there, which shows its own arrow (not our hand) and takes the press for a window move.
+        // Covering it (`occlude`) gives the button its pointer and its click, as the "Open in" button.
+        .occlude()
         .point_hover()
         .hover(move |d| d.bg(hover))
         .child(Icon::new(icon).size(zpx(14.0)).text_color(text))

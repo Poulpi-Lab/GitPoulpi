@@ -209,7 +209,6 @@ impl RowEnv {
             .justify_center()
             .when(selected, |d| d.bg(selection))
             .when(!selected, |d| d.hover(move |d| d.bg(hover)))
-            .cursor_pointer()
             .child(first)
             .child(second)
             .on_click(move |ev, window, cx| {

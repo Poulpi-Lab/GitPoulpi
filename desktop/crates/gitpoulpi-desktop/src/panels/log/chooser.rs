@@ -192,12 +192,12 @@ impl LogPanel {
                 .text_color(if row.dim { muted } else { text })
                 .when(current, |d| d.bg(selection))
                 .when(!row.dim, |d| {
-                    d.cursor_pointer()
-                        .hover(move |d| d.bg(hover))
-                        .on_click(cx.listener(move |this, _, window, cx| {
+                    d.hover(move |d| d.bg(hover)).on_click(cx.listener(
+                        move |this, _, window, cx| {
                             cx.stop_propagation();
                             this.chooser_activate(ix, window, cx);
-                        }))
+                        },
+                    ))
                 })
                 .child(SharedString::from(row_text(row)));
             list = list.child(line);

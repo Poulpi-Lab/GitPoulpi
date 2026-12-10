@@ -60,6 +60,9 @@ png = "0.17"
 # The smooth octopus of the icons (title bar, shortcuts) is rasterised from the same geometry as the About
 # view. Already in the lock file through the toolkit's own SVG support (BSD-3-Clause, so no new crate).
 tiny-skia = "0.11"
+# The About octopus's live raster goes to the toolkit as an `image::Frame` (its picture type). Already in the
+# lock file through the toolkit itself, no new crate; no codec feature needed.
+image = { version = "0.25", default-features = false }
 # Pinned exactly: the toolkit moves fast and its API changes between minors.
 gpui-kit = { version = "=0.11.0", features = ["tree-sitter-rust", "tree-sitter-toml", "tree-sitter-markdown", "tree-sitter-bash", "tree-sitter-yaml", "tree-sitter-javascript", "tree-sitter-typescript"] }
 

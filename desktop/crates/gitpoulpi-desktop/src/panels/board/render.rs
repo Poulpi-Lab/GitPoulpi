@@ -285,7 +285,7 @@ impl BoardView {
                     this.open_menu(false, Some(ev.position), window, cx);
                 }),
             )
-            .grab_drag(DraggedCard { number }, move |_, _, _, cx| {
+            .row_drag(DraggedCard { number }, move |_, _, _, cx| {
                 let g = drag_caption.clone();
                 cx.new(|_| Ghost(g))
             })

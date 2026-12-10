@@ -73,6 +73,8 @@ pub fn element(cx: &App) -> impl IntoElement {
     let mut chip = div()
         .id("title-version")
         .debug_selector(|| "title-version".into())
+        // Out of the window's drag area (the title bar's buttons, `app::chrome`): the hand and the click.
+        .occlude()
         .cursor_pointer()
         .px(zpx(4.0))
         .rounded(zpx(3.0))

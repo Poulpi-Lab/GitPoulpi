@@ -389,7 +389,7 @@ impl Render for PopMenu {
                 .items_center()
                 .text_color(color)
                 // A grayed row is never lit (the terminal UI's rule).
-                .when(live, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
+                .when(live, |d| d.hover(move |d| d.bg(hover)))
                 .when(ix == selected && live, |d| d.bg(sel))
                 .child(div().flex_1().truncate().child(SharedString::from(
                     crate::menu::look::disabled_label(&r.label, r.disabled.as_deref()),

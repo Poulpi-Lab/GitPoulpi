@@ -10,9 +10,8 @@ use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, App, ClickEvent, FontWeight, InteractiveElement as _, IntoElement,
-    MouseButton, MouseDownEvent, ParentElement as _, StatefulInteractiveElement as _, Styled as _,
-    WeakEntity,
+    div, px, AnyElement, App, ClickEvent, Hsla, InteractiveElement as _, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement as _, StatefulInteractiveElement as _, Styled as _, WeakEntity,
 };
 
 use super::avatar;
@@ -78,6 +77,32 @@ pub(super) struct RowsContext {
 
 /// The group the hover of a Log row is known by (the ghost pill shows on it).
 const ROW_GROUP: &str = "log-row-hover";
+
+/// The text colour of a row a search or the author filter leaves out: `ui.muted` halfway to the
+/// background, the terminal UI's `theme::log_dimmed_fg`, so it reads dimmer than the muted Author, Date
+/// and SHA of a lit row. Every text column of such a row takes it; the graph and the pills keep theirs.
+pub fn dimmed_text(skin: &Skin) -> Hsla {
+    let m: gpui_kit::Rgba = skin.muted.into();
+    let (r, g, b) = skin.rgb_bg;
+    let half = |a: f32, bg: u8| (a + f32::from(bg) / 255.0) / 2.0;
+    gpui_kit::Rgba {
+        r: half(m.r, r),
+        g: half(m.g, g),
+        b: half(m.b, b),
+        a: 1.0,
+    }
+    .into()
+}
+
+/// `color`, noted under the selector `sel` builds (debug builds only: `weight::note_color`), so a
+/// window test can read the colour a cell's text was drawn in.
+fn noted(sel: impl FnOnce() -> String, color: Hsla) -> Hsla {
+    #[cfg(debug_assertions)]
+    crate::weight::note_color(&sel(), color);
+    #[cfg(not(debug_assertions))]
+    let _ = sel;
+    color
+}
 
 /// The cells of one row that differ by kind.
 struct Cells {
@@ -241,7 +266,7 @@ impl RowsContext {
         let in_column_menu = in_column.clone();
         let l = self.layout;
         let cells = match entry {
-            Entry::Commit(ci) => self.commit_cells(entry, ci, dim, skin),
+            Entry::Commit(ci) => self.commit_cells(entry, ci, ix, dim, skin),
             Entry::Wip => self.wip_cells(entry, skin),
             Entry::Stash(si) => self.stash_cells(entry, si, skin),
         };
@@ -333,6 +358,9 @@ impl RowsContext {
                 None => el,
             }
         };
+        // A left-out row draws every text column in the dimmed colour (the Message's is set in
+        // `commit_cells`).
+        let text_fg = if dim { dimmed_text(skin) } else { skin.muted };
         let text_cell = |name: &'static str, text: String, width: f32, tip: Option<String>| {
             let cell = div()
                 .id((name, ix))
@@ -341,7 +369,7 @@ impl RowsContext {
                 .flex_none()
                 .px_2()
                 .truncate()
-                .text_color(skin.muted)
+                .text_color(noted(|| format!("{name}-{ix}"), text_fg))
                 // The explicit style the column fit measures with (`cell_text`).
                 .font_family(family.clone())
                 .text_size(gpui_kit::rems(super::cell_text::CELL_REMS))
@@ -358,6 +386,7 @@ impl RowsContext {
                 self.stats.get(&oid),
                 crate::zoom::scale(super::columns::CHANGES_W),
                 skin,
+                dim.then(|| noted(|| format!("log-changes-text-{ix}"), text_fg)),
             ),
             (None, Some(counts)) => div()
                 .w(zpx(super::columns::CHANGES_W))
@@ -516,12 +545,14 @@ impl RowsContext {
                         .gap_1p5()
                         .items_center()
                         .overflow_hidden()
-                        .text_color(skin.muted)
+                        .text_color(noted(|| format!("log-author-tip-{ix}"), text_fg))
                         .font_family(family.clone())
                         .text_size(gpui_kit::rems(super::cell_text::CELL_REMS))
                         .child(
                             div()
                                 .debug_selector(move || format!("log-avatar-author-{ix}"))
+                                // The picture fades with the row's text, as the terminal UI's.
+                                .when(dim, |d| d.opacity(0.5))
                                 .child(avatar::avatar(
                                     &avatar::Who {
                                         name: n,
@@ -629,7 +660,8 @@ impl RowsContext {
             .into_any_element()
     }
 
-    fn commit_cells(&self, entry: Entry, ci: usize, dim: bool, skin: &Skin) -> Cells {
+    /// `ix` is the row: the Message's colour is noted under it, as the other cells' are.
+    fn commit_cells(&self, entry: Entry, ci: usize, ix: usize, dim: bool, skin: &Skin) -> Cells {
         let node = &self.data.nodes[ci];
         let graphic = self.data.layout.graphic(entry);
         let lane = graphic
@@ -749,15 +781,16 @@ impl RowsContext {
                 })
             })
             .when_some(ghost, |d, g| d.child(g));
-        // The terminal UI draws every Message cell bold, muted when the row is dimmed by a search.
-        let message = div()
-            .flex_1()
-            .min_w_0()
-            .px_2()
-            .truncate()
-            .when(!dim, |d| d.font_weight(FontWeight::BOLD))
-            .when(dim, |d| d.text_color(skin.muted))
-            .child(node.summary.clone());
+        // The terminal UI draws every Message cell bold, in the dimmed colour and plain when the row is
+        // left out by a search or the author filter.
+        let fg = if dim { dimmed_text(skin) } else { skin.text };
+        let message = crate::weight::set(
+            div().flex_1().min_w_0().px_2().truncate(),
+            format!("log-message-{ix}"),
+            !dim,
+        )
+        .text_color(noted(|| format!("log-message-{ix}"), fg))
+        .child(node.summary.clone());
         Cells {
             ref_cell,
             graphic: graphic.map(|g| (g, has_pill && self.connector)),

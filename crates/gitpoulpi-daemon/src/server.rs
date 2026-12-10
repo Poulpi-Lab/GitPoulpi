@@ -645,13 +645,13 @@ async fn handle_connection(
             };
             let admitted = received.elapsed();
             let started = std::time::Instant::now();
-            // No kept `cat-file` while a mutation runs: it holds pack files
-            // open, which a repack (`gc --auto` after a commit or a fetch)
-            // could not delete on Windows.
-            let _kept = repo
-                .as_ref()
-                .filter(|_| acquired.is_some())
-                .map(|r| gitpoulpi_cli_backend::kept::hold(std::path::Path::new(&r.0)));
+            // No kept `cat-file` nor kept libgit2 repository while a mutation
+            // runs: both hold pack files open, which a repack (`gc --auto`
+            // after a commit or a fetch) could not delete on Windows.
+            let _kept = repo.as_ref().filter(|_| acquired.is_some()).map(|r| {
+                gitpoulpi_git2_backend::release_kept();
+                gitpoulpi_cli_backend::kept::hold(std::path::Path::new(&r.0))
+            });
             let dispatched = if acquired.is_none() {
                 Ok(canceled_dispatch(
                     job.as_ref(),
@@ -841,6 +841,7 @@ async fn handle_connection(
     writer_task.abort();
     for repo in touched {
         gitpoulpi_cli_backend::kept::stop(std::path::Path::new(&repo.0));
+        gitpoulpi_git2_backend::release_kept();
     }
 
     // Windows this connection attached stay known for a short grace, so a
@@ -973,11 +974,12 @@ fn run_admitted(
                     None => Some(lock.lock_owned().await),
                 };
                 let started = std::time::Instant::now();
-                // A fetch can repack: no kept `cat-file` meanwhile (see the
-                // exclusive path).
-                let _kept = held
-                    .as_ref()
-                    .map(|_| gitpoulpi_cli_backend::kept::hold(std::path::Path::new(&repo.0)));
+                // A fetch can repack: no kept `cat-file` nor kept repository
+                // meanwhile (see the exclusive path).
+                let _kept = held.as_ref().map(|_| {
+                    gitpoulpi_git2_backend::release_kept();
+                    gitpoulpi_cli_backend::kept::hold(std::path::Path::new(&repo.0))
+                });
                 let mut result = if held.is_some() {
                     if let Some(job) = &job {
                         job.running();

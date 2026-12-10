@@ -561,9 +561,21 @@ pub fn diff_paths(repo: &RepoRef, target: DiffTarget, paths: &[PathBuf]) -> Resu
     if paths.is_empty() {
         return Ok(Vec::new());
     }
-    let git_repo = open(repo)?;
-    let diff = git_diff(&git_repo, target, Some(paths))?;
-    build_file_diffs(&git_repo, &diff)
+    // Between two commits the answer is the objects' alone: the kept repository serves it (a step through a
+    // file's history asks for one such diff per step).
+    let by_objects = matches!(
+        target,
+        DiffTarget::CommitVsParent(_) | DiffTarget::CommitRange(..) | DiffTarget::CommitSpan(..)
+    );
+    let read = |git_repo: &git2::Repository| {
+        let diff = git_diff(git_repo, target.clone(), Some(paths))?;
+        build_file_diffs(git_repo, &diff)
+    };
+    if by_objects {
+        crate::repo::with_kept(repo, read)
+    } else {
+        read(&open(repo)?)
+    }
 }
 
 /// `diff`'s file list without the hunks.

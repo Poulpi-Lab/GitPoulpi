@@ -61,6 +61,7 @@ pub mod error_text;
 mod events;
 mod failed_op;
 mod file_insight;
+pub use self::file_insight::content_cache::reads as file_view_reads;
 mod handle;
 pub mod host;
 mod link_ctx;

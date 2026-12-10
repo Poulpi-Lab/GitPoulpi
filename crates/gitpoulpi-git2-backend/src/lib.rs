@@ -18,6 +18,7 @@ mod predict;
 mod reads;
 mod reflog_ops;
 mod repo;
+pub use repo::{kept_open_count, open_count, release_kept};
 mod reword;
 mod snapshot_ops;
 mod staging;

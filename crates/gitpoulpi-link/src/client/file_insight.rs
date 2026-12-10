@@ -197,6 +197,14 @@ pub(super) async fn run_file_insight(
             } else {
                 BlobSource::Commit(request.at)
             };
+            // A commit's file never changes: one read already made is served again (a step back through
+            // the File History), with no request to the daemon.
+            let key = (!request.worktree)
+                .then(|| (conn.repo.root.clone(), request.path.clone(), request.at));
+            if let Some(blob) = key.as_ref().and_then(content_cache::get) {
+                return Ok(FileInsightPayload::Content(blob));
+            }
+            content_cache::count_read();
             let blob = conn
                 .call::<Blob>(
                     OperationKind::ReadBlob,
@@ -204,9 +212,13 @@ pub(super) async fn run_file_insight(
                 )
                 .await;
             match blob {
-                Ok(blob) => Ok(FileInsightPayload::Content(
-                    honour_text_attribute(conn, &source, blob).await,
-                )),
+                Ok(blob) => {
+                    let blob = honour_text_attribute(conn, &source, blob).await;
+                    if let Some(key) = key {
+                        content_cache::put(key, &blob);
+                    }
+                    Ok(FileInsightPayload::Content(blob))
+                }
                 // A WIP file the disk or the index no longer has is a
                 // state of the WIP, not a failure to report.
                 Err(_) if request.worktree => {
@@ -328,3 +340,47 @@ pub const HISTORY_PAGE: usize = 100;
 /// rows on screen in a fraction of the time on a big history; the next page follows at once while the cursor is
 /// near the end.
 pub const HISTORY_FIRST_PAGE: usize = 25;
+
+/// The last commit files the File view read, by repository, path and commit: a commit's file never changes,
+/// so a step back through the File History shows it again without a read.
+pub mod content_cache {
+    use super::*;
+    use std::sync::Mutex;
+
+    pub(crate) type Key = (PathBuf, PathBuf, Oid);
+
+    /// How many files are kept (a few steps either way; a text file is at most `MAX_TEXT_BLOB_BYTES`).
+    const KEEP: usize = 8;
+
+    static CACHE: Mutex<Vec<(Key, Blob)>> = Mutex::new(Vec::new());
+
+    /// The File view's file reads that went to the daemon (a cache miss), in this process.
+    static READS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+    pub(crate) fn count_read() {
+        READS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// How many File view file reads went to the daemon so far, in this process.
+    pub fn reads() -> u64 {
+        READS.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    pub(crate) fn get(key: &Key) -> Option<Blob> {
+        let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+        let at = cache.iter().position(|(k, _)| k == key)?;
+        let hit = cache.remove(at);
+        let blob = hit.1.clone();
+        cache.push(hit);
+        Some(blob)
+    }
+
+    pub(crate) fn put(key: Key, blob: &Blob) {
+        let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+        cache.retain(|(k, _)| k != &key);
+        if cache.len() >= KEEP {
+            cache.remove(0);
+        }
+        cache.push((key, blob.clone()));
+    }
+}

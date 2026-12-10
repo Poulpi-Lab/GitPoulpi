@@ -155,6 +155,10 @@ pub fn read_blob(repo: &RepoRef, path: &Path, source: &BlobSource) -> Result<Blo
                 (size, content, image)
             }
         }
+        // A commit's file: the kept repository (a step through a file's history reads one per step).
+        BlobSource::Commit(_) => crate::repo::with_kept(repo, |git_repo| {
+            read_odb_blob(git_repo, object_id(git_repo, &rel, source)?)
+        })?,
         _ => {
             let git_repo = open(repo)?;
             read_odb_blob(&git_repo, object_id(&git_repo, &rel, source)?)?
@@ -232,19 +236,24 @@ pub fn read_blob_bytes(
             (size, raw)
         }
         _ => {
-            let git_repo = open(repo)?;
-            let id = object_id(&git_repo, &rel, source)?;
-            let (len, _kind) = git_repo
-                .odb()
-                .map_err(map_err)?
-                .read_header(id)
-                .map_err(map_err)?;
-            let raw = if len as u64 > max {
-                None
-            } else {
-                Some(git_repo.find_blob(id).map_err(map_err)?.content().to_vec())
+            let read = |git_repo: &git2::Repository| -> Result<(u64, Option<Vec<u8>>)> {
+                let id = object_id(git_repo, &rel, source)?;
+                let (len, _kind) = git_repo
+                    .odb()
+                    .map_err(map_err)?
+                    .read_header(id)
+                    .map_err(map_err)?;
+                let raw = if len as u64 > max {
+                    None
+                } else {
+                    Some(git_repo.find_blob(id).map_err(map_err)?.content().to_vec())
+                };
+                Ok((len as u64, raw))
             };
-            (len as u64, raw)
+            match source {
+                BlobSource::Commit(_) => crate::repo::with_kept(repo, read)?,
+                _ => read(&open(repo)?)?,
+            }
         }
     };
     let body = match raw {

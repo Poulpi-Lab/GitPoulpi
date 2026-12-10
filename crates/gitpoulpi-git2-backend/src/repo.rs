@@ -1,8 +1,78 @@
 use gitpoulpi_core::domain::RepoRef;
 use gitpoulpi_core::{Error, Result};
 
+/// Every repository this process opened through [`open`] (an always-on relaxed counter: opening reads the
+/// repository's and the user's config files, `HEAD` and the pack indexes, which a folder with on-access file
+/// scanning makes slow, so "how many opens" is the deterministic stand-in for that cost).
+static OPENS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// How many repositories [`open`] opened so far, in this process.
+pub fn open_count() -> u64 {
+    OPENS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 pub fn open(repo: &RepoRef) -> Result<git2::Repository> {
+    OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     git2::Repository::open(&repo.root).map_err(map_err)
+}
+
+/// One repository kept open for the reads addressed by object id (a commit's file, a commit's diff): what a
+/// step through the File History asks for, again and again. Its answers depend on objects only, which never
+/// change, so the handle can outlive one read; libgit2 looks the packs up again when an object it does not
+/// know is asked for (a fetch). It holds pack files open, which on Windows a repack could not delete, so the
+/// daemon drops it before every mutation and transfer ([`release_kept`], next to the kept `cat-file`'s own
+/// stop), and it is dropped after [`KEPT_FOR`] without use, which also lets a config change (diff options,
+/// attributes) be seen soon. Never used for the index or the working tree, whose cached state a kept handle
+/// would serve stale.
+struct Kept {
+    root: std::path::PathBuf,
+    repo: git2::Repository,
+    used: std::time::Instant,
+}
+
+static KEPT: std::sync::Mutex<Option<Kept>> = std::sync::Mutex::new(None);
+
+/// How long the kept repository lives without a read.
+const KEPT_FOR: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Reads that wanted the kept repository and had to open one (its first read, another repository, a read
+/// while another one held it, or after [`KEPT_FOR`]).
+static KEPT_OPENS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// How many object-id reads opened a repository instead of reusing the kept one, in this process.
+pub fn kept_open_count() -> u64 {
+    KEPT_OPENS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Drops the kept repository (before a mutation or a transfer: see [`Kept`]). Whichever repository it is: the
+/// next commit read opens it again, and a caller's path never has to match its spelling.
+pub fn release_kept() {
+    *KEPT.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
+/// Runs `f` on the kept repository of `repo` (opening it when there is none), or on a fresh one while another
+/// read holds it: object-id reads only (see [`Kept`]).
+pub fn with_kept<R>(repo: &RepoRef, f: impl FnOnce(&git2::Repository) -> Result<R>) -> Result<R> {
+    let Ok(mut slot) = KEPT.try_lock() else {
+        KEPT_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        return f(&open(repo)?);
+    };
+    let now = std::time::Instant::now();
+    let reuse = slot
+        .as_ref()
+        .is_some_and(|k| k.root == repo.root && now.duration_since(k.used) < KEPT_FOR);
+    if !reuse {
+        KEPT_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        *slot = None;
+        *slot = Some(Kept {
+            root: repo.root.clone(),
+            repo: open(repo)?,
+            used: now,
+        });
+    }
+    let kept = slot.as_mut().expect("just kept");
+    kept.used = now;
+    f(&kept.repo)
 }
 
 /// `GitBackend::discover` over libgit2.

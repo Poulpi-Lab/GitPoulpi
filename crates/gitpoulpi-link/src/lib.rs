@@ -204,6 +204,7 @@ pub(crate) mod fetch_lock;
 pub(crate) mod history_rename;
 
 pub use client::error_text;
+pub use client::file_view_reads;
 pub use client::host;
 pub use client::refresh_trace;
 pub use client::{

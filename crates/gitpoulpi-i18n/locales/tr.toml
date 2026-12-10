@@ -4502,6 +4502,7 @@ quit_cd = "Çık ve kabuğunuzu bu sekmenin klasöründe bırak (kabuk sarmalay�
 repo_management = "Depo Yönetimi: depo aç, klonla veya oluştur"
 insert_issue_ref = "Issue referansı ekle"
 tab_overflow = "Tüm sekmeler"
+command_palette = "Komut paletini aç"
 tab_scroll_left = "Sekmeleri sola kaydır"
 tab_scroll_right = "Sekmeleri sağa kaydır"
 

@@ -763,6 +763,14 @@ pub struct UiConfig {
     /// Live: what an author with no picture anywhere gets. See
     /// [`AvatarFallback`]. `ui.avatar_fallback`.
     pub avatar_fallback: AvatarFallback,
+    /// Live: whether the Log's author tooltip (the Author cell, or the
+    /// picture in the Graph column with `avatars = "graph"`) shows the
+    /// author's avatar beside the name and email. Off by default: the
+    /// tooltip is the text alone, as before this setting. Has no effect while
+    /// [`UiConfig::avatar_placement`] is `off` (no avatar is ever looked up
+    /// then). A terminal that cannot draw images gets the fallback badge
+    /// instead of the picture. `ui.author_tooltip_avatar`.
+    pub author_tooltip_avatar: bool,
     /// Live: whether the commit composer's proposals open with their files
     /// listed under them (`expanded`, the default) or only the commit rows
     /// (`collapsed`). See [`ComposerFiles`]. `ui.composer_files`.
@@ -1258,6 +1266,7 @@ impl Default for UiConfig {
             avatars: None,
             avatar_sources: AvatarSources::default(),
             avatar_fallback: AvatarFallback::default(),
+            author_tooltip_avatar: false,
             composer_files: ComposerFiles::default(),
             blame_side: BlameSide::default(),
             column_resize: ColumnResize::default(),

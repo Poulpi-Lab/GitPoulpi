@@ -555,6 +555,26 @@ mod tests {
         assert!(on.show_avatars);
     }
 
+    /// `ui.author_tooltip_avatar` is off by default (the tooltip stays the
+    /// text it always was), parses both ways and is settable from a shell.
+    #[test]
+    fn author_tooltip_avatar_defaults_to_off_and_round_trips() {
+        assert!(!UiConfig::default().author_tooltip_avatar);
+        let empty: UiConfig = toml::from_str("").unwrap();
+        assert!(!empty.author_tooltip_avatar);
+        let on: UiConfig = toml::from_str("author_tooltip_avatar = true\n").unwrap();
+        assert!(on.author_tooltip_avatar);
+        let text = toml::to_string(&on).unwrap();
+        assert!(text.contains("author_tooltip_avatar = true"), "{text}");
+        let back: UiConfig = toml::from_str(&text).unwrap();
+        assert!(back.author_tooltip_avatar);
+        let mut config = crate::Config::default();
+        config.set("ui.author_tooltip_avatar", "true").unwrap();
+        assert!(config.ui.author_tooltip_avatar);
+        assert!(config.set("ui.author_tooltip_avatar", "maybe").is_err());
+        assert!(!desktop_ui::DesktopUiConfig::default().author_tooltip_avatar);
+    }
+
     /// The migration: the legacy bool is honoured while `avatars` is
     /// absent, and an explicit `avatars` wins over it either way.
     #[test]

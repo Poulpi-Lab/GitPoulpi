@@ -264,6 +264,18 @@ pub(crate) fn graph_ghost_ref() -> bool {
     GRAPH_GHOST_REF.load(Ordering::Relaxed)
 }
 
+/// `ui.author_tooltip_avatar`, published like `AUTO_PRUNE`: the Log's author
+/// tooltip shows the author's avatar beside the name and email.
+static AUTHOR_TOOLTIP_AVATAR: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn install_author_tooltip_avatar(on: bool) {
+    AUTHOR_TOOLTIP_AVATAR.store(on, Ordering::Relaxed);
+}
+
+pub(crate) fn author_tooltip_avatar() -> bool {
+    AUTHOR_TOOLTIP_AVATAR.load(Ordering::Relaxed)
+}
+
 // `ui.minimap`: whether the Diff view and the editor draw a minimap beside
 // their vertical scrollbar. Published like `AUTO_PRUNE`, so the two views
 // (which have no config in hand) and the palette/`M` toggle read one value.

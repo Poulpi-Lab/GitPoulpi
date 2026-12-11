@@ -117,6 +117,11 @@ impl PreferencesState {
                 if key == "ui.graph_ghost_ref" {
                     crate::live_settings::install_graph_ghost_ref(self.config.ui.graph_ghost_ref);
                 }
+                if key == "ui.author_tooltip_avatar" {
+                    crate::live_settings::install_author_tooltip_avatar(
+                        self.config.ui.author_tooltip_avatar,
+                    );
+                }
                 if key == "general.group_worktree_tabs" {
                     crate::live_settings::install_group_worktree_tabs(
                         self.config.general.group_worktree_tabs,

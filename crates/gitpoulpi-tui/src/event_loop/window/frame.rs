@@ -798,6 +798,17 @@ impl WindowState {
                         repo_menu: &self.repo_menu,
                         repo_menu_rects: &mut self.repo_menu_rects,
                         show_help: self.show_help,
+                        author_tooltip: AuthorTooltipAvatar {
+                            mode: avatar::tooltip_avatar(
+                                crate::live_settings::author_tooltip_avatar(),
+                                self.avatar_placement,
+                                self.avatar_capability,
+                            ),
+                            fallback: self.avatar_live.fallback,
+                            box_size: (self.detail_avatar_cols, self.detail_avatar_rows),
+                            service: &mut self.avatar_service,
+                            image: &mut self.tooltip_avatar_image,
+                        },
                         text_drag: &self.text_drag,
                         tooltip: &mut self.tooltip,
                         undo_busy,
@@ -845,6 +856,7 @@ impl WindowState {
                 self.log_avatar_images.keep_under_overlay(keep);
                 self.commit_graph_image.finish_frame(frame.buffer_mut());
                 self.detail_avatar_image.finish_frame(frame.buffer_mut());
+                self.tooltip_avatar_image.finish_frame(frame.buffer_mut());
                 minimap::finish_frame(frame.buffer_mut());
                 crate::about::finish_frame(frame.buffer_mut());
                 crate::title_logo::finish_frame(frame.buffer_mut());
@@ -1001,6 +1013,11 @@ impl WindowState {
         self.log_avatar_images
             .write_pending(self.terminal.backend_mut())
             .map_err(exit_log::io_context("sending the Log avatars"))?;
+        // After the Log's and the detail pane's pictures: the tooltip lies
+        // over them.
+        self.tooltip_avatar_image
+            .write_pending(self.terminal.backend_mut())
+            .map_err(exit_log::io_context("sending the author tooltip avatar"))?;
         minimap::write_pending(self.terminal.backend_mut())
             .map_err(exit_log::io_context("sending the minimap"))?;
         crate::about::write_pending(self.terminal.backend_mut())

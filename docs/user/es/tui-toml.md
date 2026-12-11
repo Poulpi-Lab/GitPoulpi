@@ -53,6 +53,7 @@ correos de los autores a Gravatar, y consulta a tu cuenta conectada de GitHub/Gi
 |---|---|---|
 | `ui.avatars` | `"off"` | `graph` (en el círculo del commit del grafo de imagen), `author` (en la columna Autor), `off`. El antiguo `ui.show_avatars` (`true`) se sigue leyendo como `author` mientras `ui.avatars` no exista. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generado localmente) o `initials`. En un terminal sin protocolo de imágenes se usa siempre la insignia con iniciales. |
+| `ui.author_tooltip_avatar` | `false` | `true` muestra el avatar del autor en el tooltip de la celda Autor del Log (y de la imagen en el grafo), junto al nombre y el correo; donde el terminal no puede dibujar imágenes, el avatar de reserva en su lugar. Sin efecto mientras `ui.avatars` sea `off`. |
 
 **Diff y editor**
 

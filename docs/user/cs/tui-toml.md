@@ -54,6 +54,7 @@ GitHub/GitLab)
 |---|---|---|
 | `ui.avatars` | `"off"` | `graph` (v kolečku commitu obrázkového grafu), `author` (ve sloupci Autor), `off`. Starý `ui.show_avatars` (`true`) se čte jako `author`, dokud `ui.avatars` chybí. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generovaný lokálně) nebo `initials`. Na terminálu bez protokolu obrázků se vždy použije odznak s iniciálami. |
+| `ui.author_tooltip_avatar` | `false` | `true` zobrazí avatar autora v popisku buňky Autor v Logu (i obrázku v grafu), vedle jména a e-mailu; kde terminál neumí kreslit obrázky, místo něj náhradní avatar. Bez účinku, dokud je `ui.avatars` `off`. |
 
 **Zobrazení diffu a editoru**
 

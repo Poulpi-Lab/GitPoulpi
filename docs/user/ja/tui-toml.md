@@ -52,6 +52,7 @@
 |---|---|---|
 | `ui.avatars` | `"off"` | `graph`（画像グラフの commit の円の中）、`author`（作成者列）、`off`。古い `ui.show_avatars`（`true`）は、`ui.avatars` がない間は `author` として読まれます。 |
 | `ui.avatar_fallback` | `"identicon"` | `identicon`（ローカルで生成）または `initials`。画像プロトコルのないターミナルでは、常にイニシャルのバッジが使われます。 |
+| `ui.author_tooltip_avatar` | `false` | `true` にすると、Log の作成者セル（およびグラフ内の画像）のツールチップで、名前とメールアドレスの横に作成者のアバターを表示します。画像を描画できないターミナルでは、代わりにアバターのフォールバックを表示します。`ui.avatars` が `off` の間は効果がありません。 |
 
 **diffとエディターの表示**
 

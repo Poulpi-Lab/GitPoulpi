@@ -278,8 +278,10 @@ fn escape_while_carrying_a_header_moves_nothing(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_resize_after_a_reorder_still_follows_the_edge_it_holds(cx: &mut TestAppContext) {
     let mut win = open_drawn(cx);
-    // Author (index 3) dropped before Message: its edge is now a right edge.
-    let from = head_center(&mut win, 3);
+    // Author (index 3) dropped before Message: its edge is now a right edge. Pressed on its label's
+    // start: the funnel beside the label is a button of its own.
+    let author = bounds(&mut win, "log-head-3");
+    let from = point(author.origin.x + px(12.0), author.center().y);
     let to = point(bounds(&mut win, "log-head-2").origin.x + px(6.0), from.y);
     drag(cx, &mut win, from, to);
     assert_eq!(

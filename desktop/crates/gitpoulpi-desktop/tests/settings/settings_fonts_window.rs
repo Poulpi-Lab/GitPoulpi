@@ -265,3 +265,51 @@ fn every_font_setting_is_a_settings_row_and_a_palette_row(cx: &mut TestAppContex
         );
     }
 }
+
+/// A font family's list opens inside the window. The family field fills the row, so its arrow sits at
+/// the window's right edge: a list hung from the arrow's left edge ran out of the window.
+#[gpui_kit::test]
+fn a_font_family_list_opens_inside_the_window(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, click_at, reveal};
+    use gitpoulpi_desktop::settings::{self, Vis};
+    let (window, _ws, _prefs, _repo) = window(cx, None);
+    cx.update_window(window, |_, w, cx| {
+        settings::open(None, w, cx);
+    })
+    .unwrap();
+    settle(cx, window);
+    let view = cx
+        .update(|cx| settings::current(cx))
+        .expect("Settings is open");
+    let key = "desktop.ui.font_log_family";
+    let line = cx
+        .update_window(window, |_, w, cx| {
+            view.update(cx, |v, cx| {
+                v.set_page(gitpoulpi_app::settings::Page::Appearance, w, cx);
+                v.visible().iter().position(|l| match l {
+                    Vis::Item(p, i) => v.item(*p, *i).and_then(|it| it.key.as_deref()) == Some(key),
+                    _ => false,
+                })
+            })
+        })
+        .unwrap()
+        .expect("a line writes the Log's family");
+    settle(cx, window);
+    let sel = format!("set-pick-{line}");
+    reveal(cx, window, &sel);
+    let arrow = bounds(cx, window, &sel);
+    click_at(cx, window, arrow.center(), gpui_kit::Modifiers::default());
+    settle(cx, window);
+    let open = cx.read(|cx| view.read(cx).dropdown().map(|d| d.key.clone()));
+    assert_eq!(open.as_deref(), Some(key), "the click opened the list");
+    let list = bounds(cx, window, "set-dropdown");
+    let width = cx
+        .update_window(window, |_, w, _| w.viewport_size().width)
+        .unwrap();
+    assert!(
+        list.right() <= width && list.left() >= gpui_kit::px(0.0),
+        "the list ({:?}..{:?}) stays in the window (width {width:?})",
+        list.left(),
+        list.right()
+    );
+}

@@ -418,6 +418,8 @@ fn the_drawn_date_and_sha_text_fits_inside_its_cells_without_an_ellipsis(cx: &mu
             let (shaped, rem) = cx
                 .update_window(window, |_, w, _| {
                     let rem = w.rem_size();
+                    // The Log's cells are drawn at the Log font's size (`desktop.ui.font_log_size`).
+                    let size = gitpoulpi_desktop::fonts::area(gitpoulpi_config::FontArea::Log).px();
                     let run = TextRun {
                         len: text.len(),
                         font: Font {
@@ -431,7 +433,7 @@ fn the_drawn_date_and_sha_text_fits_inside_its_cells_without_an_ellipsis(cx: &mu
                     };
                     (
                         w.text_system()
-                            .shape_line(text.clone().into(), rem, &[run], None)
+                            .shape_line(text.clone().into(), size, &[run], None)
                             .width
                             .as_f32(),
                         rem.as_f32(),

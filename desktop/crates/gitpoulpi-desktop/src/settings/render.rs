@@ -163,6 +163,9 @@ impl SettingsView {
     ) -> AnyElement {
         let open = self.dropdown().is_some_and(|d| d.key == key);
         let width = cells(cells_wide);
+        // A band with no text is the arrow at the end of a typed field (a font family, a custom combo):
+        // its list hangs to the left, under the field, so it never runs out of the window's right edge.
+        let from_right = text.is_empty();
         let (m_click, m_out) = (me.clone(), me.clone());
         let k = key.to_string();
         // Where the band is, every frame: the list knows on its first frame whether it fits below.
@@ -312,7 +315,8 @@ impl SettingsView {
                 .absolute()
                 .when(!above, |d| d.top(zpx(22.0)))
                 .when(above, |d| d.bottom(zpx(22.0)))
-                .left_0()
+                .when(!from_right, |d| d.left_0())
+                .when(from_right, |d| d.right_0())
                 .min_w(width)
                 .max_h(max_h + px(2.0))
                 .occlude()

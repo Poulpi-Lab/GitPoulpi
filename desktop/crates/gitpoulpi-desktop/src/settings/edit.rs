@@ -35,6 +35,10 @@ fn bool_text(on: bool) -> String {
 
 /// The key the desktop writes for the shared key `key` (a per-interface key goes to `desktop.toml`).
 pub fn stored_key(key: &str) -> String {
+    // The launcher name and octopus colour rows are the desktop's own name and colour here.
+    if let Some(own) = gitpoulpi_app::settings::desktop_only::desktop_key_of(key) {
+        return own.to_string();
+    }
     if home_of(key) == Home::PerInterface {
         desktop_key(key)
     } else {
@@ -192,5 +196,18 @@ mod tests {
     fn a_per_interface_unit_key_goes_to_the_desktop_file() {
         assert_eq!(stored_key("ui.minimap"), "desktop.ui.minimap");
         assert_eq!(stored_key("general.undo_depth"), "general.undo_depth");
+    }
+
+    #[test]
+    fn the_launcher_name_and_colour_are_the_desktops_own() {
+        assert_eq!(stored_key("installation.name"), "installation.desktop_name");
+        assert_eq!(
+            stored_key("installation.logo_color"),
+            "installation.desktop_logo_color"
+        );
+        assert_eq!(
+            stored_key("installation.name_with_version"),
+            "installation.name_with_version"
+        );
     }
 }

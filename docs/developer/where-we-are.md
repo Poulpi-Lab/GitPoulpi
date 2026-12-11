@@ -752,6 +752,10 @@ without the fix; keep it that way.
   `desktop_logo_color` wears the terminal colour (older entries keep their look). The file-manager
   entry is the terminal UI's: the desktop's Settings > Launcher draws it with the terminal octopus in the
   terminal colour (`host_page::folder_env`), never a desktop-drawn `.ico` under the terminal's name.
+  Each Settings shows ONE "Launcher name" and ONE "Octopus colour" row, with the same labels: the
+  terminal UI's write `name` / `logo_color`, the desktop's write `desktop_name` / `desktop_logo_color`
+  (`desktop_only::desktop_key_of` maps the shared row keys, so the palette's `Settings: Launcher name`
+  lands on the desktop's row). The desktop once listed the terminal name row next to its own.
   Tests: `launcher_follow_window.rs`, `about_click_leaves_the_desktop_colour_alone`,
   `installation_set_keeps_the_terminal_and_desktop_colours_apart`,
   `the_folder_menu_icon_is_the_terminal_uis_own`, `settings_host_launcher_window.rs`.

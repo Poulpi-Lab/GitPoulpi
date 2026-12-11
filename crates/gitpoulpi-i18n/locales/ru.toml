@@ -11288,11 +11288,8 @@ file_views_cannot_draw = "Формат распознан, но не отобр�
 about_tagline = "Лёгкий нативный Git-клиент для рабочего стола."
 # context: the About window's title line on the desktop: the product name, keep it as is
 about_name = "GitPoulpi Desktop"
-# context: Settings > Launcher row (desktop window only): the name of this installation's desktop launchers
-launcher_name = "Название ярлыка для рабочего стола"
-# context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
 launcher_name_help = "Название ярлыков этой установки для рабочего стола (меню приложений, меню Пуск, папка Рабочий стол). Оставьте пустым для GitPoulpi Desktop, с номером, если другая установка уже носит это название. С переключателем версии: GitPoulpi Desktop 1.5. Применяется сразу."
-logo_color = "Цвет осьминога для рабочего стола"
 logo_color_help = "Цвет осьминога настольной программы: в строке заголовка, в окне «О программе» и на её ярлыках. Терминальный интерфейс сохраняет свой цвет; ни один не меняет другой. Окно «О программе» меняет ту же настройку."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 или Enter: выбрать   Esc: закрыть"

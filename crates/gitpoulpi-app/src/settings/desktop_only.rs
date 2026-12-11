@@ -26,15 +26,17 @@ pub const MENU_BAR_ID: &str = "menu_bar";
 /// The id of the zoom row.
 pub const ZOOM_ID: &str = "zoom_percent";
 
-/// The key of the desktop launcher name row (an installation entry's `desktop_name`).
+/// The key of the desktop's launcher name row (an installation entry's `desktop_name`).
 pub const DESKTOP_NAME_KEY: &str = "installation.desktop_name";
 
-/// The desktop launcher's name row of Settings > Launcher (the terminal UI names its launchers on its own
-/// row). Its value is filled by the desktop from the installation's effective names.
+/// The desktop program's launcher name row of Settings > Launcher: it takes the place of the terminal
+/// UI's name row (`installation.name`) in the desktop window, under the same label, since each program
+/// names its own launchers and the desktop never writes the terminal name. Its value is the
+/// installation's effective desktop name.
 pub fn desktop_launcher_name_row(name: &str) -> Row {
-    use gitpoulpi_i18n::msg::desktop as d;
+    use gitpoulpi_i18n::msg::{desktop as d, launcher as t};
     let mut row = Row::global(
-        d::LAUNCHER_NAME.get(),
+        t::NAME.get(),
         DESKTOP_NAME_KEY,
         Control::Text(name.to_string()),
     )
@@ -43,17 +45,17 @@ pub fn desktop_launcher_name_row(name: &str) -> Row {
     row
 }
 
-/// The key of the desktop octopus colour row (an installation entry's `desktop_logo_color`).
+/// The key of the desktop's octopus colour row (an installation entry's `desktop_logo_color`).
 pub const DESKTOP_COLOR_KEY: &str = "installation.desktop_logo_color";
 
 /// The desktop program's octopus colour row of Settings > Launcher: it takes the place of the terminal
-/// UI's colour row (`installation.logo_color`) in the desktop window, since the two colours are
-/// independent and the desktop never writes the terminal one. Its options and value are filled by the
-/// desktop.
+/// UI's colour row (`installation.logo_color`) in the desktop window, under the same label, since the two
+/// colours are independent and the desktop never writes the terminal one. Its options and value are
+/// filled by the desktop.
 pub fn desktop_logo_color_row() -> Row {
-    use gitpoulpi_i18n::msg::desktop as d;
+    use gitpoulpi_i18n::msg::{desktop as d, launcher as t};
     let mut row = Row::global(
-        d::LOGO_COLOR.get(),
+        t::COLOR.get(),
         DESKTOP_COLOR_KEY,
         Control::Combo {
             options: Vec::new(),
@@ -64,6 +66,17 @@ pub fn desktop_logo_color_row() -> Row {
     .with_help(d::LOGO_COLOR_HELP.get());
     row.live = true;
     row
+}
+
+/// The key the desktop's row of the shared row `key` writes, when the two differ: the terminal UI's
+/// launcher name and octopus colour rows are the desktop's own name and colour in the desktop window (so a
+/// palette `Settings: Launcher name` lands on the desktop's row there).
+pub fn desktop_key_of(key: &str) -> Option<&'static str> {
+    match key {
+        "installation.name" => Some(DESKTOP_NAME_KEY),
+        "installation.logo_color" => Some(DESKTOP_COLOR_KEY),
+        _ => None,
+    }
 }
 
 /// Every desktop-only row, in page order, holding the current values.
@@ -309,4 +322,25 @@ pub fn font_rows(
         out.push((weight, Some(keys[2].1)));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gitpoulpi_i18n::msg::launcher as t;
+
+    /// The desktop's name and colour rows wear the terminal UI's labels (one row each in either
+    /// Settings) and stand for the shared keys; every other key is its own.
+    #[test]
+    fn the_desktop_name_and_colour_rows_stand_for_the_shared_ones() {
+        assert_eq!(desktop_launcher_name_row("x").label, t::NAME.get());
+        assert_eq!(desktop_logo_color_row().label, t::COLOR.get());
+        assert_eq!(desktop_key_of("installation.name"), Some(DESKTOP_NAME_KEY));
+        assert_eq!(
+            desktop_key_of("installation.logo_color"),
+            Some(DESKTOP_COLOR_KEY)
+        );
+        assert_eq!(desktop_key_of("installation.name_with_version"), None);
+        assert_eq!(desktop_key_of("ui.logo_color"), None);
+    }
 }

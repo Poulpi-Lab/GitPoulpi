@@ -11169,11 +11169,8 @@ file_views_cannot_draw = "Ce format est reconnu mais pas affiché."
 about_tagline = "Un client Git léger et natif pour le bureau."
 # context: the About window's title line on the desktop: the product name, keep it as is
 about_name = "GitPoulpi Desktop"
-# context: Settings > Launcher row (desktop window only): the name of this installation's desktop launchers
-launcher_name = "Nom du lanceur du bureau"
-# context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
 launcher_name_help = "Le nom des lanceurs de cette installation pour le bureau (menu des applications, menu Démarrer, dossier Bureau). Laissez vide pour GitPoulpi Desktop, numéroté si une autre installation porte déjà ce nom. Avec l'option de version : GitPoulpi Desktop 1.5. S'applique tout de suite."
-logo_color = "Couleur de la pieuvre du bureau"
 logo_color_help = "La couleur de la pieuvre du programme de bureau : sa barre de titre, sa fenêtre À propos et ses lanceurs. L'interface en terminal garde sa propre couleur ; aucune ne change l'autre. La fenêtre À propos modifie le même paramètre."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 ou Entrée : choisir   Échap : fermer"

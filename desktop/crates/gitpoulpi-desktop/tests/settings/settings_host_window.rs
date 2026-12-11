@@ -189,18 +189,23 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
         state_of(cx, window, Place::Launcher) == Some(State::NotInstalled)
     });
     let labels = row_labels(cx, window);
-    for wanted in [
-        "Desktop octopus colour",
-        "Command alias",
-        "Become the primary",
-    ] {
+    for wanted in ["Octopus colour", "Command alias", "Become the primary"] {
         assert!(
             labels.iter().any(|l| l.contains(wanted)),
             "{wanted} in {labels:?}"
         );
     }
-    // The terminal UI's colour row is the terminal UI's: the desktop shows its own colour in its place.
-    assert!(!labels.iter().any(|l| l == "Octopus colour"), "{labels:?}");
+    // One colour row: the desktop's own (the terminal UI's colour is the terminal UI's to pick).
+    assert_eq!(
+        labels.iter().filter(|l| *l == "Octopus colour").count(),
+        1,
+        "{labels:?}"
+    );
+    assert_eq!(
+        on_view(cx, window, |v, _, _| v.item_of("installation.logo_color")),
+        None,
+        "no terminal colour row in {labels:?}"
+    );
     // The terminal the terminal UI's launcher opens means nothing to a desktop window: no row for it.
     assert!(
         on_view(cx, window, |v, _, _| v.item_of("ui.launch_terminal")).is_none(),

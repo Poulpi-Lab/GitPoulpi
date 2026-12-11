@@ -11153,11 +11153,8 @@ file_views_cannot_draw = "この形式は認識されますが、描画されま
 about_tagline = "デスクトップ向けの軽量なネイティブ Git クライアント。"
 # context: the About window's title line on the desktop: the product name, keep it as is
 about_name = "GitPoulpi Desktop"
-# context: Settings > Launcher row (desktop window only): the name of this installation's desktop launchers
-launcher_name = "デスクトップ用ランチャーの名前"
-# context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
 launcher_name_help = "この環境のデスクトップ用ランチャー（アプリメニュー、スタートメニュー、デスクトップフォルダー）の名前です。空にすると GitPoulpi Desktop になり、同じ名前の環境が他にある場合は番号が付きます。バージョンのスイッチを入れると GitPoulpi Desktop 1.5 のようになります。すぐに反映されます。"
-logo_color = "デスクトップ版のタコの色"
 logo_color_help = "デスクトップ版のタコの色です。タイトルバー、バージョン情報ウィンドウ、ランチャーに使われます。ターミナル UI は独自の色を持ち、互いに影響しません。バージョン情報ウィンドウでも同じ設定を変更できます。"
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 または Enter：選択   Esc：閉じる"

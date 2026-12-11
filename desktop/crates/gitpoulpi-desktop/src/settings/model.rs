@@ -275,18 +275,6 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
             }
         }
         if page == Page::Launcher {
-            // The desktop launcher's own name sits under the terminal launcher's version switch.
-            let key = gitpoulpi_app::settings::desktop_only::DESKTOP_NAME_KEY;
-            let row = gitpoulpi_app::settings::desktop_only::desktop_launcher_name_row("");
-            if let Some(Some(item)) =
-                super::installation_page::host_item(&row, key, store, &extras.host)
-            {
-                let at = items
-                    .iter()
-                    .position(|i| i.key.as_deref() == Some("installation.name_with_version"))
-                    .map_or(items.len(), |i| i + 1);
-                items.insert(at, item);
-            }
             items.extend(super::host_page::launcher_items(&extras.host));
         }
         if page == Page::AgentsMcp {

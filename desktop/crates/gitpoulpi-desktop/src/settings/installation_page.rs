@@ -92,14 +92,13 @@ pub fn host_item(
                 ))
                 .with_ellipsis_of(&root);
         }
-        "installation.name" => {
-            row.control = Control::Text(eff.name);
-            if eff.primary {
-                row = row.coming(t::NAME_PRIMARY.get());
-            }
-        }
-        "installation.desktop_name" => {
-            row.control = Control::Text(eff.desktop_name);
+        // The desktop names its own launchers: the terminal UI's name row becomes the desktop's here, under
+        // the same label (the terminal name is the terminal UI's to pick, in its Settings).
+        "installation.name" | "installation.desktop_name" => {
+            let key = gitpoulpi_app::settings::desktop_only::DESKTOP_NAME_KEY;
+            let row =
+                gitpoulpi_app::settings::desktop_only::desktop_launcher_name_row(&eff.desktop_name);
+            return Some(Some(own_item_with_key(row, key)));
         }
         "installation.name_with_version" => {
             row.control = Control::Toggle(eff.name_with_version);

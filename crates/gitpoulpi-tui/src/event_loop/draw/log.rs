@@ -363,11 +363,14 @@ pub(in crate::event_loop) fn draw_log(frame: &mut Frame, ctx: &mut LogDrawCtx<'_
                             );
                             // `ui.graph_ghost_ref`: the hovered row's deduced ref,
                             // faded, where the commit has no pill. Selection does
-                            // not show it: only the pointer does.
-                            let ghost = (row_hovered
-                                && live_settings::graph_ghost_ref()
-                                && inline_ref.is_none()
-                                && layout.pills_for(c.id).is_empty())
+                            // not show it: only the pointer does (the rule shared
+                            // with the desktop, `ghost_ref::ghost_shows`).
+                            let ghost = gitpoulpi_app::graph::ghost_ref::ghost_shows(
+                                live_settings::graph_ghost_ref(),
+                                row_hovered,
+                                inline_ref.is_some(),
+                                !layout.pills_for(c.id).is_empty(),
+                            )
                             .then(|| layout.ghost_for(i))
                             .flatten();
                             commit_row_with_changes(RowCtx {

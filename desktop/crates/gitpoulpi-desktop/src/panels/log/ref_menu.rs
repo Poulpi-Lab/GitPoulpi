@@ -45,12 +45,10 @@ pub(super) fn interactive(
     let picked = target.clone();
     let dragged = target.clone();
     let dropped = target.clone();
-    // A single ref says its name; several (the `+N` chip) say every ref of the commit.
-    let tip = if all.len() > 1 {
-        all.join("\n")
-    } else {
-        pill.full.clone()
-    };
+    // Only a row with a single ref says its name on hover (the terminal UI's rule): a row with more opens
+    // the `+N` popup of the others instead, a real list to pick from, and a row of that popup is already
+    // its ref's name.
+    let tip = (on_row && all.len() == 1).then(|| pill.full.clone());
     let draggable = matches!(
         target,
         RefTarget::Local(_) | RefTarget::Remote(_) | RefTarget::Tag(_)
@@ -115,6 +113,12 @@ pub(super) fn interactive(
                 if let Some(ws) = workspace_of(cx) {
                     let picked = picked.clone();
                     ws.update(cx, |ws, cx| ws.pick_log_pill(commit, picked, cx));
+                    // A row of the `+N` popup: the click selects it (Enter then checks it out).
+                    if !on_row {
+                        let log = ws.read(cx).log.clone();
+                        let row = ix.saturating_sub(super::ref_popup::POPUP_ROW_BASE);
+                        log.update(cx, |l, cx| l.select_ref_popup_row(row, cx));
+                    }
                 }
             } else {
                 let target = double.clone();
@@ -138,7 +142,10 @@ pub(super) fn interactive(
             lit.0,
             lit.1,
         ));
-    super::tips::with_tip(el, tip)
+    match tip {
+        Some(tip) => super::tips::with_tip(el, tip).into_any_element(),
+        None => el.into_any_element(),
+    }
 }
 
 impl LogPanel {
@@ -174,7 +181,15 @@ impl LogPanel {
     /// The commit and pill the pill cursor is on, for painting.
     pub fn pill_cursor(&self) -> Option<(Oid, usize)> {
         let oid = self.selected_commit()?;
-        self.pill_ix.map(|i| (oid, i))
+        let i = self.pill_ix?;
+        // The picked ref, wherever it now sorts: a checkout reorders the pills (the checked-out one leads),
+        // and the index alone then named another ref.
+        let picked = self
+            .pill
+            .as_ref()
+            .filter(|(c, _)| *c == oid)
+            .and_then(|(_, t)| self.pills_of(oid).iter().position(|p| target_of(p) == *t));
+        Some((oid, picked.unwrap_or(i)))
     }
 
     /// Moves the pill cursor to the next (or previous) ref of the selected commit; it wraps. The menu key
@@ -189,7 +204,10 @@ impl LogPanel {
             return;
         }
         let n = pills.len();
-        let next = match (self.pill_ix.filter(|i| *i < n), forward) {
+        let next = match (
+            self.pill_cursor().map(|(_, i)| i).filter(|i| *i < n),
+            forward,
+        ) {
             (None, true) => 0,
             (None, false) => n - 1,
             (Some(i), true) => (i + 1) % n,

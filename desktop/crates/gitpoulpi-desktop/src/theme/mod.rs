@@ -193,6 +193,16 @@ impl Skin {
         rgb_hsla((m(r, t.0), m(g, t.1), m(b, t.2)))
     }
 
+    /// The ghost pill's fill (`ui.graph_ghost_ref`): the lane's pill colour faded a second time toward the
+    /// app background, opaque (the terminal UI's `ghost_pill_spans`, through the shared
+    /// `ghost_ref::ghost_fill`).
+    pub fn ghost_pill_bg(&self, lane: Hsla) -> Hsla {
+        rgb_hsla(gitpoulpi_app::graph::ghost_ref::ghost_fill(
+            rgb_of(self.pill_bg(lane)),
+            self.rgb_bg,
+        ))
+    }
+
     /// The fill of a hovered or focused primary button: the accent leaning 30 towards its label colour (the
     /// terminal UI's `hover_fill(accent, on_accent, 30)`).
     pub fn primary_hover(&self) -> Hsla {

@@ -1,6 +1,6 @@
 //! Real-gesture tests of the `+N` popup as a drop place: a ref carried over a Log row's `+N` chip opens the
 //! popup of the refs the Ref column hides, a drop on one of its rows names that ref exactly (no "which
-//! ref?" question), a ref is carried out of the popup onto another row, a popup the drag opened closes
+//! ref?" question), a ref is carried out of the popup onto another place, a popup the drag opened closes
 //! once the drag has left it, and the keyboard route (mark, then drop on the popup's selected row).
 
 use crate::commit_ops_common;
@@ -131,9 +131,16 @@ fn a_ref_is_carried_out_of_the_popup_onto_another_row(cx: &mut TestAppContext) {
     click_at(cx, &mut win, chip, NO_MODS);
     redraw(cx, &mut win);
     assert_eq!(popup_names(cx, &win), ["other", "v2"]);
-    // `other`, picked up in the popup, dropped on `side`'s pill (row 1).
+    // `other`, picked up in the popup, dropped on `side` in the Refs sidebar (the list hangs under its row
+    // over the Ref column, as the terminal UI's does, so it covers the pills of the rows below).
     let other = popup_row(&mut win, 0);
-    let side = bounds(&mut win, "log-pill-1").center();
+    let side = crate::gesture_common::refs_row_centre(
+        cx,
+        win.window,
+        &win.ws,
+        gitpoulpi_desktop::panels::refs::SectionKind::Local,
+        "side",
+    );
     press(cx, &mut win, other);
     assert!(popup_open(cx, &win), "a press on a popup row keeps it open");
     move_held(cx, &mut win, other, side);

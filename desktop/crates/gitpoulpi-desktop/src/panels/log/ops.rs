@@ -511,6 +511,8 @@ impl LogPanel {
     ) {
         // As the terminal UI's (`mouse_right.rs`): the pill's menu carries its commit, nothing selects it.
         self.focus.focus(window, cx);
+        // The `+N` list gives way to the menu (the terminal UI's `mouse_right.rs`).
+        self.close_ref_popup(cx);
         let snap = self.menu_snapshot();
         let name = target.name();
         let facts = crate::ref_menu::MenuFacts {

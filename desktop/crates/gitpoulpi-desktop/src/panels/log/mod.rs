@@ -87,7 +87,7 @@ actions!(
 );
 
 mod ref_popup;
-pub use ref_popup::{RefPopup, POPUP_CONTEXT, POPUP_ROW_BASE};
+pub use ref_popup::{PopupOpened, RefPopup, POPUP_CONTEXT, POPUP_ROW_BASE};
 
 /// Key context of the Log; shortcuts below only apply while it has focus.
 const CONTEXT: &str = "GpLog";
@@ -187,6 +187,12 @@ pub struct LogPanel {
     ref_popup_closed: Option<(Oid, gpui_kit::Point<gpui_kit::Pixels>)>,
     /// Where the popup was last drawn (`None` until it is): a ref carried inside it keeps it open.
     ref_popup_bounds: std::rc::Rc<std::cell::Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
+    /// Where each multi-ref commit's Ref cell was last drawn: the `+N` popup hangs from it.
+    ref_cells: ref_popup::RefCells,
+    /// Where the rows' list was last drawn: a hover popup stays while the pointer is on its row there.
+    list_bounds: std::rc::Rc<std::cell::Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
+    /// The row under the pointer (the ghost pill shows on it).
+    hovered_row: Option<usize>,
     /// The open commit menu.
     menu: Option<Entity<menu::CommitMenu>>,
     _menu_sub: Option<Subscription>,
@@ -314,6 +320,9 @@ impl LogPanel {
             ref_popup: None,
             ref_popup_closed: None,
             ref_popup_bounds: Default::default(),
+            ref_cells: Default::default(),
+            list_bounds: Default::default(),
+            hovered_row: None,
             menu: None,
             _menu_sub: None,
             acting: None,
@@ -646,6 +655,10 @@ impl Render for LogPanel {
         );
         let mut rows = rows;
         rows.wip = Some(self.wip_field_cell(window, cx));
+        // The Ref cells are noted again as the rows paint: a row scrolled away leaves none behind.
+        self.ref_cells.borrow_mut().clear();
+        rows.ref_cells = Some(self.ref_cells.clone());
+        rows.hovered = self.hovered_row;
         let list = uniform_list("log-rows", total, move |range, _window, cx| {
             rows.render(range, cx)
         })
@@ -736,6 +749,15 @@ impl Render for LogPanel {
                             .relative()
                             .flex_1()
                             .min_h_0()
+                            // Where the list is drawn: a hover popup stays while the pointer is on its row.
+                            .child({
+                                let at = self.list_bounds.clone();
+                                gpui_kit::canvas(move |b, _, _| at.set(Some(b)), |_, _, _, _| {})
+                                    .absolute()
+                                    .top_0()
+                                    .left_0()
+                                    .size_full()
+                            })
                             .child(list)
                             .child(Scrollbar::vertical(&self.scroll))
                             .child(self.side_bar())
@@ -829,6 +851,8 @@ impl LogPanel {
             ),
             ghost_ref: crate::prefs::PrefsStore::get(cx).ui().graph_ghost_ref,
             flash: self.flash.filter(|_| in_column.is_none()),
+            hovered: None,
+            ref_cells: None,
             order,
             in_column,
         }

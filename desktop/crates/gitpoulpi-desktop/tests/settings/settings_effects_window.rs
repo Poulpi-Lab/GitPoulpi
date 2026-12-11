@@ -57,9 +57,13 @@ fn a_commit_without_a_ref_shows_its_branch_as_a_ghost_pill_with_its_tooltip(
     // The last tooltip shown is process-wide: no other window may show one meanwhile.
     gitpoulpi_desktop::process_lock::exclusive();
     let mut win = open_drawn(cx, small_repo(), 3);
+    // The pointer on the row (the terminal UI's rule: only the hover shows the ghost).
+    let on_row = message_point(&mut win, 2);
+    win.v.simulate_mouse_move(on_row, None, NO_MODS);
+    redraw(cx, &mut win);
     assert!(
         on_screen(&mut win, "log-ghost-2"),
-        "the initial commit has no ref: its ghost pill is there for the hover"
+        "the initial commit has no ref: its ghost pill shows on the hovered row"
     );
     assert!(
         !on_screen(&mut win, "log-ghost-0"),

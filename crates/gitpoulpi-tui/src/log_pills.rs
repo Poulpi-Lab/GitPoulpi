@@ -402,8 +402,9 @@ pub(crate) fn ghost_pill_spans(
     let target = pill_blend_target();
     let bg = match muted_pill_bg(lane_color) {
         Color::Rgb(r, g, b) => {
-            let fade = |c: u8, t: u8| ((u16::from(c) * 35 + u16::from(t) * 65) / 100) as u8;
-            Color::Rgb(fade(r, target.0), fade(g, target.1), fade(b, target.2))
+            // Shared with the desktop's ghost pill.
+            let (r, g, b) = gitpoulpi_app::graph::ghost_ref::ghost_fill((r, g, b), target);
+            Color::Rgb(r, g, b)
         }
         other => other,
     };

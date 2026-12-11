@@ -211,10 +211,52 @@ fn infer_deleted(
     }
 }
 
+/// Whether a commit row shows its ghost pill, the rule both frontends draw by: the setting
+/// (`ui.graph_ghost_ref`) is on, the pointer is on the row (or a reveal is flashing it, which reads as
+/// hovered), no inline ref name box is open anywhere in the Log, and the commit carries no pill of its
+/// own. The selection alone never shows it.
+pub fn ghost_shows(
+    setting: bool,
+    row_hovered: bool,
+    inline_name_open: bool,
+    has_pills: bool,
+) -> bool {
+    setting && row_hovered && !inline_name_open && !has_pills
+}
+
+/// The ghost pill's fill, from the lane's pill colour (`pill`, itself the lane blended 45 / 55 toward the
+/// background) faded a second time toward the background `bg`: 35 parts pill, 65 parts background.
+/// Opaque, so the row's hover or selection under it does not change it.
+pub fn ghost_fill(pill: (u8, u8, u8), bg: (u8, u8, u8)) -> (u8, u8, u8) {
+    let fade = |c: u8, t: u8| ((u16::from(c) * 35 + u16::from(t) * 65) / 100) as u8;
+    (fade(pill.0, bg.0), fade(pill.1, bg.1), fade(pill.2, bg.2))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use gitpoulpi_core::domain::RefVisibility;
+
+    #[test]
+    fn the_ghost_shows_only_on_a_hovered_ref_less_row_with_no_inline_box_and_the_setting_on() {
+        assert!(ghost_shows(true, true, false, false));
+        assert!(!ghost_shows(false, true, false, false), "setting off");
+        assert!(!ghost_shows(true, false, false, false), "not hovered");
+        assert!(
+            !ghost_shows(true, true, true, false),
+            "an inline name box is open"
+        );
+        assert!(
+            !ghost_shows(true, true, false, true),
+            "the commit has a pill"
+        );
+    }
+
+    #[test]
+    fn the_ghost_fill_is_35_parts_pill_and_65_parts_background() {
+        assert_eq!(ghost_fill((200, 100, 0), (0, 0, 100)), (70, 35, 65));
+        assert_eq!(ghost_fill((10, 20, 30), (10, 20, 30)), (10, 20, 30));
+    }
 
     fn oid(n: u8) -> Oid {
         Oid([n; 20])

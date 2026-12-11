@@ -75,7 +75,6 @@ pub(super) fn build(spec: &ThemeSpec, fallback: Hsla, lane_choice: Option<&str>)
         input_bg: c(spec.ui.input_rest),
         tb_bg: c(spec.chrome.toolbar_bg),
         tb_bg_hover: c(spec.chrome.toolbar_bg_hover),
-        tb_arrow_bg: c(spec.chrome.toolbar_arrow_bg),
         tb_fg: c(spec.chrome.toolbar_fg),
         tb_disabled_bg: c(spec.chrome.disabled_button_bg),
         tb_disabled_fg: c(spec.chrome.toolbar_disabled_fg),

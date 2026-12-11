@@ -1,8 +1,8 @@
 //! The small arrows of the chrome under the pointer, driven by real pointer moves on the headless window: the
-//! `▾` of each split toolbar button (Undo, Pull, Push) shows the pointing hand and lights in the button's own
-//! hover fill, on its own (the button beside it stays as it was); the terminal UI paints the arrow chip in
-//! `toolbar_arrow_bg` at rest and `toolbar_bg_hover` under the pointer. The "Open in" button's `▾` and the
-//! Refs sections' chevrons (their headers) show the pointing hand and a hover fill too.
+//! `▾` of each split toolbar button (Undo, Pull, Push) shows the pointing hand and goes from the button's fill
+//! to the button's own hover fill, on its own (the button beside it stays as it was). Not the terminal UI's
+//! `toolbar_arrow_bg` at rest: in the light themes it is almost the hover fill. The "Open in" button's `▾`
+//! and the Refs sections' chevrons (their headers) show the pointing hand and a hover fill too.
 
 use crate::gesture_common::{bounds, fills, settle, window_skin, Painted};
 use crate::tabs_common::*;
@@ -83,6 +83,11 @@ fn each_split_buttons_arrow_shows_the_pointing_hand_and_its_own_hover_fill(
         let rest_at = away(cx, window);
         hover(cx, window, rest_at);
         let arrow_rest = fill_at(cx, window, arrow, arrow.center());
+        assert_eq!(
+            arrow_rest,
+            Some(skin.tb_bg),
+            "{id}-arrow: the button's fill at rest"
+        );
         let button_rest = fill_at(cx, window, button, button.center());
 
         // The button's own hover fill, the style the arrow follows (a dimmed button has none: nothing to

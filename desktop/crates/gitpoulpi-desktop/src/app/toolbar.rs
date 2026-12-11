@@ -1136,10 +1136,11 @@ fn transfer_arrow(
         })
 }
 
-/// The `▾` of a split button (`{id}-arrow`): the terminal UI's arrow chip, in `toolbar_arrow_bg` at rest and
-/// in the button's own hover fill under the pointer, with the pointing hand of the button. Drawn here rather
-/// than with the toolkit's ghost button: that one asks for the plain arrow and lights in a faint tint of its
-/// own.
+/// The `▾` of a split button (`{id}-arrow`): a part of the button of its own, in the button's fill at rest and
+/// the button's hover fill under the pointer, with the pointing hand of the button. Not the terminal UI's
+/// `toolbar_arrow_bg` at rest: in the light themes it is almost the hover fill, so the hover did not show.
+/// Drawn here rather than with the toolkit's ghost button: that one asks for the plain arrow and lights in a
+/// faint tint of its own.
 fn split_arrow(id: &'static str, skin: &Skin) -> gpui_kit::Stateful<gpui_kit::Div> {
     let hover = skin.tb_bg_hover;
     div()
@@ -1153,7 +1154,7 @@ fn split_arrow(id: &'static str, skin: &Skin) -> gpui_kit::Stateful<gpui_kit::Di
         .w(zpx(20.0))
         .h(zpx(24.0))
         .rounded(zpx(3.0))
-        .bg(skin.tb_arrow_bg)
+        .bg(skin.tb_bg)
         .hover(move |x| x.bg(hover))
         .point_hover()
         .child(

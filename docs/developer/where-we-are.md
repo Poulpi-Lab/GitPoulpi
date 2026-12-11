@@ -970,8 +970,9 @@ without the fix; keep it that way.
 - The toolkit's `Button` sets `cursor_default` on itself unless it is a link or text button, and its ghost
   hover is `ui.hover` (half strength in dark), not the button's `toolbar_bg_hover`: the `▾` drawn as ghost
   buttons showed the plain arrow and a faint tint of their own. A small clickable arrow is a plain element with
-  `Grab::point_hover` and an explicit hover fill (`toolbar::split_arrow`: `toolbar_arrow_bg` at rest,
-  `toolbar_bg_hover` under the pointer, as the terminal UI's chip); a ghost button kept for its look gets a
+  `Grab::point_hover` and an explicit hover fill (`toolbar::split_arrow`: the button's `toolbar_bg` at rest,
+  `toolbar_bg_hover` under the pointer; the terminal UI's `toolbar_arrow_bg` is almost that hover fill in the
+  light themes, so the hover did not show); a ghost button kept for its look gets a
   pointer layer over it (the "Open in" button).
 - The pointer tests read markers, not GPUI's resolved cursor (not public): `grab::under_pointer` takes the
   newest painted marker under the pointer, as GPUI takes the newest cursor request. A control drawn over a

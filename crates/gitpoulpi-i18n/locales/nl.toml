@@ -11102,6 +11102,8 @@ file_views_not_shown = "Geen afbeelding om te tonen"
 file_views_cannot_draw = "Dit formaat wordt herkend maar niet getekend."
 # context: the About window's one-line description
 about_tagline = "Een lichtgewicht Git-client voor mensen die liever een desktopomgeving gebruiken."
+logo_color = "Octopuskleur van de desktop"
+logo_color_help = "De kleur van de octopus van het desktopprogramma: in de titelbalk, het venster Over en op de starters. De terminalinterface houdt haar eigen kleur; geen van beide verandert de andere. Het venster Over wijzigt dezelfde instelling."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 of Enter: kiezen   Esc: sluiten"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

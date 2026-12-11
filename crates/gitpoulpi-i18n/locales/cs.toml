@@ -11228,6 +11228,8 @@ file_views_not_shown = "Žádný obrázek k zobrazení"
 file_views_cannot_draw = "Tento formát je rozpoznán, ale nelze ho vykreslit."
 # context: the About window's one-line description
 about_tagline = "Lehký klient Gitu pro ty, kdo dávají přednost desktopovému prostředí."
+logo_color = "Barva chobotnice pro desktop"
+logo_color_help = "Barva chobotnice desktopového programu: v záhlaví okna, v okně O aplikaci a na jeho spouštěčích. Terminálové rozhraní si ponechává vlastní barvu; žádná nemění tu druhou. Stejné nastavení mění i okno O aplikaci."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 nebo Enter: vybrat   Esc: zavřít"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

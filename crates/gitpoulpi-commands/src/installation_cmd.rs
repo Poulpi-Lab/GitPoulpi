@@ -44,6 +44,7 @@ fn settings_json(e: &installation::Effective) -> Value {
         "name": e.name,
         "name_with_version": e.name_with_version,
         "logo_color": e.logo_color,
+        "desktop_logo_color": e.desktop_logo_color,
         "command_alias": e.command_alias,
         "command_alias_add": e.command_alias_add,
         "folder_menu_submenu": e.folder_menu_submenu,
@@ -121,7 +122,7 @@ fn set(cur: &Current, field: &str, value: &str) -> Result<Emitted, String> {
             value.to_string()
         }
         "name_with_version" => String::new(),
-        "logo_color" => {
+        "logo_color" | "desktop_logo_color" => {
             if !valid_color(value) {
                 return Err(format!("{value:?} is not a colour name"));
             }
@@ -144,7 +145,7 @@ fn set(cur: &Current, field: &str, value: &str) -> Result<Emitted, String> {
         "folder_menu_submenu" | "mcp_bind" => value.to_string(),
         other => {
             return Err(format!(
-                "unknown field {other:?}; one of name, name_with_version, logo_color, command_alias, command_alias_add, folder_menu_submenu, env, mcp_bind"
+                "unknown field {other:?}; one of name, name_with_version, logo_color, desktop_logo_color, command_alias, command_alias_add, folder_menu_submenu, env, mcp_bind"
             ))
         }
     };
@@ -159,6 +160,7 @@ fn set(cur: &Current, field: &str, value: &str) -> Result<Emitted, String> {
     let id = cur.identity.id.clone();
     let identity = cur.identity.clone();
     let before = Config::load(file).unwrap_or_default();
+    let primary = cur.effective.primary;
     installation::set_installation_in_file(file, |config| {
         let entry =
             config
@@ -172,7 +174,12 @@ fn set(cur: &Current, field: &str, value: &str) -> Result<Emitted, String> {
         match field {
             "name" => entry.name = cleaned.clone(),
             "name_with_version" => entry.name_with_version = flag.unwrap_or(false),
-            "logo_color" => entry.logo_color = cleaned.clone(),
+            "logo_color" => {
+                // The desktop program keeps the colour it wears: the two colours are independent.
+                installation::pin_desktop_logo_color(entry, primary, &before.ui.logo_color);
+                entry.logo_color = cleaned.clone();
+            }
+            "desktop_logo_color" => entry.desktop_logo_color = cleaned.clone(),
             "command_alias" => entry.command_alias = cleaned.clone(),
             "command_alias_add" => entry.command_alias_add = cleaned.clone(),
             "folder_menu_submenu" => entry.folder_menu_submenu = cleaned.clone(),

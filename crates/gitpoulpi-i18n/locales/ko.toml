@@ -11228,6 +11228,8 @@ file_views_not_shown = "표시할 그림이 없습니다"
 file_views_cannot_draw = "인식되는 형식이지만 그릴 수 없습니다."
 # context: the About window's one-line description
 about_tagline = "데스크톱 환경을 선호하는 사람을 위한 가벼운 Git 클라이언트."
+logo_color = "데스크톱 문어 색상"
+logo_color_help = "데스크톱 프로그램의 문어 색상으로, 제목 표시줄, 정보 창, 실행기에 표시됩니다. 터미널 UI는 자체 색상을 유지하며 서로 영향을 주지 않습니다. 정보 창에서도 같은 설정을 바꿀 수 있습니다."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 또는 Enter: 선택   Esc: 닫기"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

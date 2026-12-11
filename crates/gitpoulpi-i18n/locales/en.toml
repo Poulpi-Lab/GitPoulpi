@@ -13774,6 +13774,10 @@ file_views_not_shown = "No picture to show"
 file_views_cannot_draw = "This format is recognised but not drawn."
 # context: the About window's one-line description
 about_tagline = "A lightweight Git client for people who prefer a desktop environment."
+# context: Settings > Launcher row (desktop window only): the colour of the desktop program's octopus, apart from the terminal UI's
+logo_color ="Desktop octopus colour"
+# context: help of the desktop octopus colour row
+logo_color_help = "The colour of the desktop program's octopus: its title bar, its About window and its launchers. The terminal UI keeps its own colour; neither changes the other. The About window changes the same setting."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 or Enter: choose   Esc: close"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

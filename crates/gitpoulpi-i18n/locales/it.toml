@@ -11101,6 +11101,8 @@ file_views_not_shown = "Nessuna immagine da mostrare"
 file_views_cannot_draw = "Questo formato è riconosciuto ma non viene disegnato."
 # context: the About window's one-line description
 about_tagline = "Un client Git leggero per chi preferisce un ambiente desktop."
+logo_color = "Colore del polpo desktop"
+logo_color_help = "Il colore del polpo del programma desktop: la sua barra del titolo, la sua finestra Informazioni e i suoi lanciatori. L'interfaccia da terminale mantiene il proprio colore; nessuno dei due cambia l'altro. La finestra Informazioni modifica la stessa impostazione."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 o Enter: scegli   Esc: chiudi"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

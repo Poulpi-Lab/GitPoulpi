@@ -11227,6 +11227,8 @@ file_views_not_shown = "Nenhuma imagem para mostrar"
 file_views_cannot_draw = "Este formato é reconhecido mas não é desenhado."
 # context: the About window's one-line description
 about_tagline = "Um cliente Git leve para quem prefere um ambiente de trabalho gráfico."
+logo_color = "Cor do polvo (ambiente de trabalho)"
+logo_color_help = "A cor do polvo da aplicação de ambiente de trabalho: na barra de título, na janela Acerca de e nos respetivos atalhos. A interface de terminal mantém a sua própria cor; nenhuma altera a outra. A janela Acerca de altera a mesma definição."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 ou Enter: escolher   Esc: fechar"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

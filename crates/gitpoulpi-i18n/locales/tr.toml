@@ -11107,6 +11107,8 @@ file_views_not_shown = "Gösterilecek resim yok"
 file_views_cannot_draw = "Bu biçim tanınıyor ama çizilemiyor."
 # context: the About window's one-line description
 about_tagline = "Masaüstü ortamını tercih edenler için hafif bir Git istemcisi."
+logo_color = "Masaüstü ahtapot rengi"
+logo_color_help = "Masaüstü programının ahtapot rengi: başlık çubuğunda, Hakkında penceresinde ve başlatıcılarında. Terminal arayüzü kendi rengini korur; biri diğerini değiştirmez. Hakkında penceresi aynı ayarı değiştirir."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 veya Enter: seç   Esc: kapat"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

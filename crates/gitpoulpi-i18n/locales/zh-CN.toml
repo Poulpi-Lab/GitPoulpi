@@ -11104,6 +11104,8 @@ file_views_not_shown = "没有可显示的图片"
 file_views_cannot_draw = "此格式可识别，但无法绘制。"
 # context: the About window's one-line description
 about_tagline = "一款为偏爱桌面环境的人打造的轻量 Git 客户端。"
+logo_color = "桌面版章鱼颜色"
+logo_color_help = "桌面程序的章鱼颜色，显示在标题栏、“关于”窗口和启动器上。终端界面保留自己的颜色，两者互不影响。“关于”窗口中修改的是同一项设置。"
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 或 Enter：选择   Esc：关闭"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

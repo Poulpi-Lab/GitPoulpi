@@ -28,6 +28,9 @@ pub struct Facts<'a> {
     pub other_names: &'a [String],
     /// The colorway slugs this build has.
     pub logo_slugs: &'a [String],
+    /// The file's `ui.logo_color` (the primary's terminal colour when its entry has none): what the
+    /// desktop wears before a terminal colour pick pins it.
+    pub ui_logo_color: &'a str,
 }
 
 /// What a checked value becomes.
@@ -48,7 +51,7 @@ pub enum Refusal {
     NamePrimary,
     NameInvalid,
     NameTaken(String),
-    /// `installation.logo_color: "<value>"`.
+    /// `installation.logo_color: "<value>"` (or `desktop_logo_color`).
     LogoColor(String),
     Alias(AliasError),
     /// `installation.env: "<value>"`.
@@ -112,7 +115,8 @@ pub fn clean(field: &str, value: &str, facts: &Facts<'_>) -> Result<Cleaned, Ref
             Cleaned::Text(value.to_string())
         }
         "name_with_version" => Cleaned::Text(value.to_string()),
-        "logo_color" => {
+        // The terminal UI's colour and the desktop program's, independent of each other.
+        "logo_color" | "desktop_logo_color" => {
             if !facts.logo_slugs.iter().any(|s| s == value) {
                 return Err(Refusal::LogoColor(value.to_string()));
             }
@@ -163,13 +167,25 @@ pub fn seed_entry<'a>(
 }
 
 /// Puts the checked value of `field` into the entry. `value` is the text as
-/// given to [`clean`] (the flag rows read it).
-pub fn apply(entry: &mut InstallationEntry, field: &str, text: &str, value: &str) {
+/// given to [`clean`] (the flag rows read it). A new terminal colour first pins
+/// the desktop colour to what the desktop wears (see
+/// [`installation::pin_desktop_logo_color`]); the desktop colour is its own.
+pub fn apply(
+    entry: &mut InstallationEntry,
+    field: &str,
+    text: &str,
+    value: &str,
+    facts: &Facts<'_>,
+) {
     let flag = value.trim() == "true";
+    if field == "logo_color" {
+        installation::pin_desktop_logo_color(entry, facts.primary, facts.ui_logo_color);
+    }
     match field {
         "name" => entry.name = text.to_string(),
         "name_with_version" => entry.name_with_version = flag,
         "logo_color" => entry.logo_color = text.to_string(),
+        "desktop_logo_color" => entry.desktop_logo_color = text.to_string(),
         "command_alias" => entry.command_alias = text.to_string(),
         "command_alias_add" => entry.command_alias_add = text.to_string(),
         "env" => entry.env = text.to_string(),
@@ -263,6 +279,7 @@ mod tests {
             primary,
             other_names: others,
             logo_slugs: slugs,
+            ui_logo_color: "",
         }
     }
 
@@ -311,12 +328,54 @@ mod tests {
     #[test]
     fn apply_fills_the_entry_and_the_primary_mirrors_the_look_keys() {
         let mut e = InstallationEntry::default();
-        apply(&mut e, "name_with_version", "true", "true");
-        apply(&mut e, "logo_color", "teal", "teal");
+        let f = facts(false, &[], &[]);
+        apply(&mut e, "name_with_version", "true", "true", &f);
+        apply(&mut e, "logo_color", "teal", "teal", &f);
         assert!(e.name_with_version && e.logo_color == "teal");
         assert_eq!(mirrored_key("logo_color"), Some("ui.logo_color"));
         assert_eq!(mirrored_key("name"), None);
         assert!(renames_launcher("name") && !renames_launcher("env"));
+    }
+
+    /// The terminal colour and the desktop colour are written apart: a terminal pick leaves the desktop on
+    /// the colour it wore (pinned), a desktop pick never touches the terminal colour.
+    #[test]
+    fn a_colour_pick_of_one_frontend_never_moves_the_others() {
+        let teal = vec!["teal".to_string(), "magenta".to_string(), "sun".to_string()];
+        let f = facts(false, &[], &teal);
+        assert_eq!(
+            clean("desktop_logo_color", "magenta", &f),
+            Ok(Cleaned::Text("magenta".into()))
+        );
+        assert_eq!(
+            clean("desktop_logo_color", "nope", &f),
+            Err(Refusal::LogoColor("nope".into()))
+        );
+        // The owner's dev entry: both frontends wore `magenta` (one colour for both before the split).
+        let mut e = InstallationEntry {
+            kind: gitpoulpi_config::Kind::Dev,
+            logo_color: "magenta".into(),
+            ..InstallationEntry::default()
+        };
+        apply(&mut e, "logo_color", "sun", "sun", &f);
+        assert_eq!(
+            (e.logo_color.as_str(), e.desktop_logo_color.as_str()),
+            ("sun", "magenta")
+        );
+        apply(&mut e, "desktop_logo_color", "teal", "teal", &f);
+        assert_eq!(
+            (e.logo_color.as_str(), e.desktop_logo_color.as_str()),
+            ("sun", "teal")
+        );
+        assert_eq!(mirrored_key("desktop_logo_color"), None);
+        // The primary with no entry colour wore `ui.logo_color` on both.
+        let ui = Facts {
+            ui_logo_color: "violet",
+            ..facts(true, &[], &teal)
+        };
+        let mut e = InstallationEntry::default();
+        apply(&mut e, "logo_color", "sun", "sun", &ui);
+        assert_eq!(e.desktop_logo_color, "violet");
     }
 
     #[test]

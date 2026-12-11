@@ -11239,6 +11239,8 @@ file_views_not_shown = "Нет изображения для показа"
 file_views_cannot_draw = "Формат распознан, но не отображается."
 # context: the About window's one-line description
 about_tagline = "Лёгкий Git-клиент для тех, кто предпочитает настольные приложения."
+logo_color = "Цвет осьминога для рабочего стола"
+logo_color_help = "Цвет осьминога настольной программы: в строке заголовка, в окне «О программе» и на её ярлыках. Терминальный интерфейс сохраняет свой цвет; ни один не меняет другой. Окно «О программе» меняет ту же настройку."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 или Enter: выбрать   Esc: закрыть"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

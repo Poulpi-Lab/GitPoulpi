@@ -11091,6 +11091,8 @@ file_views_not_shown = "Brak obrazu do pokazania"
 file_views_cannot_draw = "Ten format jest rozpoznawany, ale nie jest rysowany."
 # context: the About window's one-line description
 about_tagline = "Lekki klient Git dla osób, które wolą środowisko graficzne."
+logo_color = "Kolor ośmiornicy wersji desktopowej"
+logo_color_help = "Kolor ośmiornicy programu desktopowego: na pasku tytułu, w oknie O programie i na jego skrótach. Interfejs terminalowy ma własny kolor; żaden nie zmienia drugiego. Okno O programie zmienia to samo ustawienie."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 lub Enter: wybierz   Esc: zamknij"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

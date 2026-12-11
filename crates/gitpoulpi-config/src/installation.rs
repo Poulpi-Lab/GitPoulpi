@@ -34,6 +34,33 @@ pub const ENV_OVERRIDE_ENV: &str = "GITPOULPI_ENV";
 pub const DEV_LOGO_COLOR: &str = "sun";
 /// Colours given to a new installation whose preferred colour is taken, in order.
 pub const SEED_COLORS: [&str; 5] = ["teal", "orange", "magenta", "green", "ocean"];
+/// The desktop colour pinned when the installation wears no colour of its own (the build's default
+/// colourway): any slug a build does not have draws its default, and an empty one would follow the
+/// terminal colour again.
+pub const DESKTOP_DEFAULT_LOGO: &str = "default";
+
+/// Before the terminal colour of an installation changes (its entry's `logo_color`, or `ui.logo_color`
+/// while it is the `primary`): its desktop colour, when it still follows the terminal one (empty), is
+/// pinned to the colour it wears now, so a pick in the terminal UI never repaints the desktop program.
+/// `ui_logo_color` is the file's `ui.logo_color`. A desktop colour of its own is left alone.
+pub fn pin_desktop_logo_color(entry: &mut InstallationEntry, primary: bool, ui_logo_color: &str) {
+    if !entry.desktop_logo_color.is_empty() {
+        return;
+    }
+    let worn = [
+        entry.logo_color.as_str(),
+        if primary { ui_logo_color } else { "" },
+        if entry.kind == Kind::Dev {
+            DEV_LOGO_COLOR
+        } else {
+            ""
+        },
+    ]
+    .into_iter()
+    .find(|c| !c.is_empty())
+    .unwrap_or(DESKTOP_DEFAULT_LOGO);
+    entry.desktop_logo_color = worn.to_string();
+}
 
 // ---------------------------------------------------------------- identity
 
@@ -584,7 +611,11 @@ pub struct Effective {
     /// The base launcher name (see [`launcher_name`] for the version).
     pub name: String,
     pub name_with_version: bool,
+    /// The terminal UI's colour (its About, title bar and launchers).
     pub logo_color: String,
+    /// The desktop program's colour (its About, title bar and launchers): the entry's own, else
+    /// [`Self::logo_color`]. Never written by the terminal UI, never read by it.
+    pub desktop_logo_color: String,
     /// The colour keys in force, by [`LOOK_KEYS`] name.
     pub look: BTreeMap<String, String>,
     pub command_alias: String,
@@ -631,6 +662,7 @@ fn effective_from(
     } else {
         ""
     };
+    let logo_color = pick(&e.logo_color, &config.ui.logo_color, kind_color);
     Effective {
         primary,
         // `GitPoulpi` belongs to the primary; the entry's name waits for the
@@ -643,7 +675,12 @@ fn effective_from(
             e.name.clone()
         },
         name_with_version: e.name_with_version,
-        logo_color: pick(&e.logo_color, &config.ui.logo_color, kind_color),
+        desktop_logo_color: if e.desktop_logo_color.is_empty() {
+            logo_color.clone()
+        } else {
+            e.desktop_logo_color.clone()
+        },
+        logo_color,
         look: LOOK_KEYS
             .iter()
             .map(|k| {
@@ -957,6 +994,12 @@ pub fn plan_primary(config: &Config, new: &Identity) -> Option<PrimaryHandover> 
         .settings
         .entry(new.id.clone())
         .or_insert_with(|| new_entry(new, name));
+    // Its terminal colour goes to `ui.*`; its desktop keeps what it wears.
+    if entry.desktop_logo_color.is_empty() {
+        entry.desktop_logo_color = Some(wanted.desktop_logo_color.clone())
+            .filter(|c| !c.is_empty())
+            .unwrap_or_else(|| DESKTOP_DEFAULT_LOGO.to_string());
+    }
     entry.logo_color.clear();
     entry.look.clear();
     entry.command_alias.clear();

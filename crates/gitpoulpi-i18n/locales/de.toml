@@ -11236,6 +11236,8 @@ file_views_not_shown = "Kein Bild zum Anzeigen"
 file_views_cannot_draw = "Dieses Format wird erkannt, aber nicht dargestellt."
 # context: the About window's one-line description
 about_tagline = "Ein schlanker Git-Client für Menschen, die eine Desktop-Umgebung bevorzugen."
+logo_color = "Oktopus-Farbe des Desktop-Programms"
+logo_color_help = "Die Farbe des Oktopus des Desktop-Programms: in seiner Titelleiste, seinem Fenster „Über GitPoulpi“ und auf seinen Startern. Die Terminal-Oberfläche behält ihre eigene Farbe; keine ändert die andere. Das Fenster „Über GitPoulpi“ ändert dieselbe Einstellung."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 oder Enter: wählen   Esc: schließen"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

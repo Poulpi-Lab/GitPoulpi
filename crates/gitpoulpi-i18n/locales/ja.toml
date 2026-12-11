@@ -11104,6 +11104,8 @@ file_views_not_shown = "表示できる画像がありません"
 file_views_cannot_draw = "この形式は認識されますが、描画されません。"
 # context: the About window's one-line description
 about_tagline = "デスクトップ環境を好む人のための、軽量な Git クライアント。"
+logo_color = "デスクトップ版のタコの色"
+logo_color_help = "デスクトップ版のタコの色です。タイトルバー、バージョン情報ウィンドウ、ランチャーに使われます。ターミナル UI は独自の色を持ち、互いに影響しません。バージョン情報ウィンドウでも同じ設定を変更できます。"
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 または Enter：選択   Esc：閉じる"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

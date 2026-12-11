@@ -1083,9 +1083,10 @@ pub enum InstallationAction {
     /// other installations of this machine.
     Show,
     /// Sets one of this installation's own settings: `name`,
-    /// `name_with_version`, `logo_color`, `command_alias`,
-    /// `command_alias_add`, `folder_menu_submenu`, `env` or `mcp_bind`. An
-    /// empty value clears it. The primary's colour and aliases are also
+    /// `name_with_version`, `logo_color` (the terminal UI's colour),
+    /// `desktop_logo_color` (the desktop program's colour, empty: the terminal
+    /// one), `command_alias`, `command_alias_add`, `folder_menu_submenu`, `env`
+    /// or `mcp_bind`. An empty value clears it. The primary's colour and aliases are also
     /// written to the shared `ui.*` keys that older builds read.
     Set {
         /// The field to set.

@@ -660,8 +660,6 @@ log_row_spacing = "Řádkování"
 log_row_spacing_help = "Místo mezi dvěma řádky Logu. Kompaktní (výchozí) je hustý seznam; Pohodlné a Prostorné přidají místo a graf, kroužky i text zůstanou vystředěné. Projeví se okamžitě. Jen v desktopové aplikaci."
 log_node_size = "Velikost kroužků grafu"
 log_node_size_help = "Velikost kroužků v grafu Logu a avatarů v nich: Malá, Normální (výchozí) nebo Velká. Kroužek nikdy nepřeroste svůj řádek. Projeví se okamžitě. Jen v desktopové aplikaci."
-author_tooltip_avatar = "Zobrazit avatar v popisku autora"
-author_tooltip_avatar_help = "Zapnuto: popisek autora řádku Logu ukáže jeho avatar vedle jména a adresy. Vypnuto (výchozí): jen jméno a adresa. Projeví se okamžitě. Jen v desktopové aplikaci."
 
 
 [settings_git]

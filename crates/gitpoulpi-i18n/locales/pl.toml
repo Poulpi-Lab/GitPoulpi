@@ -660,8 +660,6 @@ log_row_spacing = "Odstęp między wierszami"
 log_row_spacing_help = "Odstęp między dwoma wierszami Logu. Zwarty (domyślny) to gęsta lista; Wygodny i Przestronny dodają miejsca, a graf, kółka i tekst pozostają wyśrodkowane. Działa od razu. Tylko w aplikacji desktopowej."
 log_node_size = "Rozmiar kółek grafu"
 log_node_size_help = "Rozmiar kółek w grafie Logu i rysowanych w nich awatarów: Mały, Normalny (domyślny) lub Duży. Kółko nigdy nie wychodzi poza swój wiersz. Działa od razu. Tylko w aplikacji desktopowej."
-author_tooltip_avatar = "Pokaż awatar w podpowiedzi autora"
-author_tooltip_avatar_help = "Włączone: podpowiedź autora wiersza Logu pokazuje jego awatar obok nazwy i adresu. Wyłączone (domyślnie): tylko nazwa i adres. Działa od razu. Tylko w aplikacji desktopowej."
 
 
 [settings_git]

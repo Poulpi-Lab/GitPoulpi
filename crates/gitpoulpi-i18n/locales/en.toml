@@ -888,8 +888,6 @@ log_row_spacing = "Row spacing"
 log_row_spacing_help = "The room between two Log rows. Compact (default) is the dense list; Comfortable and Spacious add space, and the graph, the circles and the text stay centred. Applies immediately. Desktop app only."
 log_node_size = "Graph circle size"
 log_node_size_help = "The size of the Log graph's circles and of the avatars drawn in them: Small, Normal (default) or Large. A circle never outgrows its row. Applies immediately. Desktop app only."
-author_tooltip_avatar = "Show the avatar in the author tooltip"
-author_tooltip_avatar_help = "On, the tooltip of a Log row's author shows the author's avatar beside the name and address. Off (default): the name and address only. Applies immediately. Desktop app only."
 
 
 [settings_git]

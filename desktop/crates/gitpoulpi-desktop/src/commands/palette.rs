@@ -60,15 +60,18 @@ pub fn rows(query: &str, ctx: PaletteContext) -> Vec<PickRow> {
     rows
 }
 
+/// What a desktop-only `Settings:` row runs.
+type SettingRun = Rc<dyn Fn(&mut Window, &mut App)>;
+
 /// The `Settings: ...` rows of the desktop-only settings the shared catalogue does not list (the fonts
-/// of the window's parts), made as the shared ones are (`settings::palette_rows`): a switch flips at
-/// once, a choice lists one row per choice (picked at once) and one opening its list, a number or a
-/// family opens Settings on its row, ready to type.
+/// of the window's parts, the Log's look), made as the shared ones are (`settings::palette_rows`): a
+/// switch flips at once, a choice lists one row per choice (picked at once) and one opening its list,
+/// a number or a family opens Settings on its row, ready to type.
 fn desktop_setting_rows(query: &str) -> Vec<PickRow> {
     use gitpoulpi_app::settings::Control;
     let q = query.trim().to_lowercase();
     let mut out = Vec::new();
-    let mut push = |label: String, english: String, run: Rc<dyn Fn(&mut Window, &mut App)>| {
+    let mut push = |label: String, english: String, run: SettingRun| {
         let hit = |text: &str| score(text, &q, Anchor::Whole).is_some();
         if q.is_empty() || hit(&label) || hit(&english) {
             out.push(PickRow {
@@ -87,7 +90,7 @@ fn desktop_setting_rows(query: &str) -> Vec<PickRow> {
         };
         let key = format!("desktop.{short}");
         let words = format!("Settings: {}", short.replace(['.', '_'], " "));
-        let open = |picker: bool| -> Rc<dyn Fn(&mut Window, &mut App)> {
+        let open = |picker: bool| -> SettingRun {
             let key = key.clone();
             Rc::new(move |window, cx| open_settings_on(key.clone(), picker, window, cx))
         };

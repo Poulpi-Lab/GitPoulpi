@@ -85,8 +85,8 @@ pub fn desktop_only_rows(menu_bar: MenuBarPref, zoom_percent: u32) -> Vec<Deskto
     ]
 }
 
-/// The Log's look rows of Settings > Log & Graph, holding `ui`'s values: the row spacing, the size of
-/// the graph's circles and the avatar in the author tooltip, each with the `desktop.toml` key it writes.
+/// The Log's look rows of Settings > Log & Graph, holding `ui`'s values: the row spacing and the size
+/// of the graph's circles, each with the `desktop.toml` key it writes.
 pub fn log_look_rows(ui: &DesktopUiConfig) -> Vec<(Row, &'static str)> {
     use gitpoulpi_config::{LogNodeSize, LogRowSpacing};
     let mut spacing = Row::global(
@@ -121,17 +121,9 @@ pub fn log_look_rows(ui: &DesktopUiConfig) -> Vec<(Row, &'static str)> {
     )
     .with_help(m::LOG_NODE_SIZE_HELP.get());
     node.live = true;
-    let mut tip = Row::global(
-        m::AUTHOR_TOOLTIP_AVATAR.get(),
-        "ui.author_tooltip_avatar",
-        Control::Toggle(ui.author_tooltip_avatar),
-    )
-    .with_help(m::AUTHOR_TOOLTIP_AVATAR_HELP.get());
-    tip.live = true;
     vec![
         (spacing, "desktop.ui.log_row_spacing"),
         (node, "desktop.ui.log_node_size"),
-        (tip, "desktop.ui.author_tooltip_avatar"),
     ]
 }
 

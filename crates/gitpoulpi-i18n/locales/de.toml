@@ -661,8 +661,6 @@ log_row_spacing = "Zeilenabstand"
 log_row_spacing_help = "Der Abstand zwischen zwei Zeilen des Logs. Kompakt (Standard) ist die dichte Liste; Bequem und Großzügig fügen Platz hinzu, Graph, Kreise und Text bleiben zentriert. Wirkt sofort. Nur Desktop-App."
 log_node_size = "Größe der Graph-Kreise"
 log_node_size_help = "Die Größe der Kreise im Graph des Logs und der darin gezeichneten Avatare: Klein, Normal (Standard) oder Groß. Ein Kreis wird nie größer als seine Zeile. Wirkt sofort. Nur Desktop-App."
-author_tooltip_avatar = "Avatar im Autor-Tooltip zeigen"
-author_tooltip_avatar_help = "Ein: Der Tooltip des Autors einer Log-Zeile zeigt den Avatar neben Name und Adresse. Aus (Standard): nur Name und Adresse. Wirkt sofort. Nur Desktop-App."
 
 
 [settings_git]

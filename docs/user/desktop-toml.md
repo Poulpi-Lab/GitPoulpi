@@ -148,7 +148,7 @@ default.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | The room between two Log rows: `compact` (22 px rows), `comfortable` (4 px more) or `spacious` (8 px more). The text, the graph's lanes and circles and the ref connectors stay centred. Settings > Log & graph > **Row spacing**. |
 | `ui.log_node_size` | `"normal"` | The size of the graph's circles and of the avatars in them: `small`, `normal` or `large`. A circle never outgrows its row: a large one gets its whole size with a roomier spacing. Settings > Log & graph > **Graph circle size**. |
-| `ui.author_tooltip_avatar` | `false` | The tooltip of a Log row's author shows the author's avatar beside the name and address. Off, the name and address only. Settings > Log & graph > **Show the avatar in the author tooltip**. |
+| `ui.author_tooltip_avatar` | `false` | The tooltip of a Log row's author shows the author's avatar beside the name and address. Off, the name and address only. Settings > Appearance > **Show the avatar in the author tooltip**. |
 
 ### Window and panes
 

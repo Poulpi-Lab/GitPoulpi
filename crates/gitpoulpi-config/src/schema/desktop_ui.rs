@@ -67,7 +67,6 @@ pub const DESKTOP_ONLY_KEYS: &[&str] = &[
     "font_code_weight",
     "log_row_spacing",
     "log_node_size",
-    "author_tooltip_avatar",
 ];
 
 /// The room between two Log rows (`desktop.ui.log_row_spacing`): the row is taller, the text, the lanes
@@ -718,9 +717,6 @@ pub struct DesktopUiConfig {
     /// other value is the default.
     #[serde(deserialize_with = "lenient_node_size")]
     pub log_node_size: LogNodeSize,
-    /// The Log's author tooltip shows the author's avatar beside the name and address (off by default:
-    /// the text alone, as before).
-    pub author_tooltip_avatar: bool,
 }
 
 impl Default for DesktopUiConfig {
@@ -820,7 +816,6 @@ impl Default for DesktopUiConfig {
             font_code_weight: FontWeightPref::Regular,
             log_row_spacing: LogRowSpacing::Compact,
             log_node_size: LogNodeSize::Normal,
-            author_tooltip_avatar: false,
         }
     }
 }

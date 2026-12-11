@@ -660,8 +660,6 @@ log_row_spacing = "Spaziatura delle righe"
 log_row_spacing_help = "Lo spazio tra due righe del Log. Compatta (predefinita) è l'elenco fitto; Comoda e Ampia aggiungono spazio, e il grafo, i cerchi e il testo restano centrati. Si applica subito. Solo app desktop."
 log_node_size = "Dimensione dei cerchi del grafo"
 log_node_size_help = "La dimensione dei cerchi del grafo del Log e degli avatar disegnati al loro interno: Piccola, Normale (predefinita) o Grande. Un cerchio non supera mai la sua riga. Si applica subito. Solo app desktop."
-author_tooltip_avatar = "Mostra l'avatar nel suggerimento dell'autore"
-author_tooltip_avatar_help = "Attivo, il suggerimento sull'autore di una riga del Log mostra il suo avatar accanto al nome e all'indirizzo. Disattivo (predefinito): solo nome e indirizzo. Si applica subito. Solo app desktop."
 
 
 [settings_git]

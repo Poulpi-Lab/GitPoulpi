@@ -662,8 +662,6 @@ log_row_spacing = "Radavstånd"
 log_row_spacing_help = "Utrymmet mellan två rader i loggen. Kompakt (standard) är den täta listan; Bekväm och Luftig lägger till utrymme, och grafen, cirklarna och texten förblir centrerade. Gäller direkt. Endast skrivbordsappen."
 log_node_size = "Storlek på grafens cirklar"
 log_node_size_help = "Storleken på cirklarna i loggens graf och på avatarerna i dem: Liten, Normal (standard) eller Stor. En cirkel blir aldrig större än sin rad. Gäller direkt. Endast skrivbordsappen."
-author_tooltip_avatar = "Visa avataren i författarens verktygstips"
-author_tooltip_avatar_help = "På: verktygstipset för författaren på en rad i loggen visar avataren bredvid namnet och adressen. Av (standard): bara namn och adress. Gäller direkt. Endast skrivbordsappen."
 
 
 [settings_git]

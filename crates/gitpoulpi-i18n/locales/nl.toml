@@ -660,8 +660,6 @@ log_row_spacing = "Regelafstand"
 log_row_spacing_help = "De ruimte tussen twee rijen van de Log. Compact (standaard) is de dichte lijst; Comfortabel en Ruim voegen ruimte toe, en de graaf, de cirkels en de tekst blijven gecentreerd. Wordt direct toegepast. Alleen in de desktop-app."
 log_node_size = "Grootte van de graafcirkels"
 log_node_size_help = "De grootte van de cirkels in de graaf van de Log en van de avatars erin: Klein, Normaal (standaard) of Groot. Een cirkel wordt nooit groter dan zijn rij. Wordt direct toegepast. Alleen in de desktop-app."
-author_tooltip_avatar = "Avatar tonen in de tooltip van de auteur"
-author_tooltip_avatar_help = "Aan: de tooltip van de auteur van een Log-rij toont de avatar naast de naam en het adres. Uit (standaard): alleen naam en adres. Wordt direct toegepast. Alleen in de desktop-app."
 
 
 [settings_git]

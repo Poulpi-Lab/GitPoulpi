@@ -148,7 +148,7 @@ vaut la valeur par défaut.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | L'espace entre deux lignes du Log : `compact` (lignes de 22 px), `comfortable` (4 px de plus) ou `spacious` (8 px de plus). Le texte, les voies et les cercles du graphe et les liens des refs restent centrés. Paramètres > Journal et graphe > **Espacement des lignes**. |
 | `ui.log_node_size` | `"normal"` | La taille des cercles du graphe et des avatars dedans : `small`, `normal` ou `large`. Un cercle ne dépasse jamais sa ligne : un grand cercle prend toute sa taille avec un espacement plus aéré. Paramètres > Journal et graphe > **Taille des cercles du graphe**. |
-| `ui.author_tooltip_avatar` | `false` | L'infobulle de l'auteur d'une ligne du Log montre son avatar à côté du nom et de l'adresse. Désactivé, le nom et l'adresse seuls. Paramètres > Journal et graphe > **Afficher l'avatar dans l'infobulle de l'auteur**. |
+| `ui.author_tooltip_avatar` | `false` | L'infobulle de l'auteur d'une ligne du Log montre son avatar à côté du nom et de l'adresse. Désactivé, le nom et l'adresse seuls. Paramètres > Apparence > **Afficher l'avatar dans l'infobulle de l'auteur**. |
 
 ### Fenêtre et volets
 

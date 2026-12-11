@@ -660,8 +660,6 @@ log_row_spacing = "Espacement des lignes"
 log_row_spacing_help = "L'espace entre deux lignes du Log. Compact (par défaut) est la liste dense ; Confortable et Aéré ajoutent de l'espace, et le graphe, les cercles et le texte restent centrés. S'applique immédiatement. Fenêtre de bureau uniquement."
 log_node_size = "Taille des cercles du graphe"
 log_node_size_help = "La taille des cercles du graphe du Log et des avatars dessinés dedans : Petite, Normale (par défaut) ou Grande. Un cercle ne dépasse jamais sa ligne. S'applique immédiatement. Fenêtre de bureau uniquement."
-author_tooltip_avatar = "Afficher l'avatar dans l'infobulle de l'auteur"
-author_tooltip_avatar_help = "Activé, l'infobulle de l'auteur d'une ligne du Log montre son avatar à côté du nom et de l'adresse. Désactivé (par défaut) : le nom et l'adresse seuls. S'applique immédiatement. Fenêtre de bureau uniquement."
 
 
 [settings_git]

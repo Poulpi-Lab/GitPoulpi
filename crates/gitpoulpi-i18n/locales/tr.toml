@@ -661,8 +661,6 @@ log_row_spacing = "Satır aralığı"
 log_row_spacing_help = "Log'daki iki satır arasındaki boşluk. Sıkışık (varsayılan) yoğun listedir; Rahat ve Geniş boşluk ekler, grafik, daireler ve metin ortada kalır. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 log_node_size = "Grafik dairelerinin boyutu"
 log_node_size_help = "Log grafiğindeki dairelerin ve içlerine çizilen avatarların boyutu: Küçük, Normal (varsayılan) veya Büyük. Bir daire satırından asla taşmaz. Hemen uygulanır. Yalnızca masaüstü uygulaması."
-author_tooltip_avatar = "Yazar ipucunda avatarı göster"
-author_tooltip_avatar_help = "Açık: bir Log satırının yazar ipucu, adın ve adresin yanında yazarın avatarını gösterir. Kapalı (varsayılan): yalnızca ad ve adres. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 
 
 [settings_git]

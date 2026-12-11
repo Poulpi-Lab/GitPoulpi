@@ -3,7 +3,7 @@
 //! (`desktop.ui.author_tooltip_avatar`). Their defaults keep the look as it was (22 px rows, the 19 px
 //! avatar circles, a text-only tooltip); every spacing and size keeps the circles, the lanes and the work
 //! in progress circle on the row's centre line; a value that cannot be read is the default; each is a
-//! Settings row and a palette row.
+//! Settings row and a palette row (the tooltip's avatar is the shared `ui.author_tooltip_avatar`).
 
 use crate::log_audit_common;
 use std::time::Duration;
@@ -199,13 +199,24 @@ fn the_look_settings_are_settings_rows_and_palette_rows(cx: &mut TestAppContext)
             .filter_map(|i| i.key)
             .collect()
     });
-    for key in [
-        "desktop.ui.log_row_spacing",
-        "desktop.ui.log_node_size",
-        "desktop.ui.author_tooltip_avatar",
-    ] {
+    for key in ["desktop.ui.log_row_spacing", "desktop.ui.log_node_size"] {
         assert!(keys.iter().any(|k| k == key), "{key} is on Log & Graph");
     }
+    // The tooltip's avatar is a shared row (both interfaces), on Appearance beside the avatars.
+    let appearance: Vec<String> = cx.update(|cx| {
+        gitpoulpi_desktop::settings::model::pages(gitpoulpi_desktop::prefs::PrefsStore::get(cx))
+            .into_iter()
+            .filter(|p| p.page == gitpoulpi_app::settings::Page::Appearance)
+            .flat_map(|p| p.items)
+            .filter_map(|i| i.key.or_else(|| i.row.key().map(str::to_string)))
+            .collect()
+    });
+    assert!(
+        appearance
+            .iter()
+            .any(|k| k.ends_with("ui.author_tooltip_avatar")),
+        "the tooltip's avatar is on Appearance: {appearance:?}"
+    );
     let rows: Vec<String> = cx
         .update_window(win.window, |_, w, cx| {
             let state = gitpoulpi_desktop::commands::context::window_state(w, cx);

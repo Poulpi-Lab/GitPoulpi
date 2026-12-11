@@ -660,8 +660,6 @@ log_row_spacing = "Espaçamento das linhas"
 log_row_spacing_help = "O espaço entre duas linhas do Log. Compacto (predefinição) é a lista densa; Confortável e Espaçoso acrescentam espaço, e o grafo, os círculos e o texto ficam centrados. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
 log_node_size = "Tamanho dos círculos do grafo"
 log_node_size_help = "O tamanho dos círculos do grafo do Log e dos avatares desenhados neles: Pequeno, Normal (predefinição) ou Grande. Um círculo nunca fica maior do que a linha. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
-author_tooltip_avatar = "Mostrar o avatar na dica do autor"
-author_tooltip_avatar_help = "Ativado, a dica do autor de uma linha do Log mostra o avatar ao lado do nome e do endereço. Desativado (predefinição): só o nome e o endereço. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
 
 
 [settings_git]

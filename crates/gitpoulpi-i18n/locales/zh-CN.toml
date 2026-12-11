@@ -660,8 +660,6 @@ log_row_spacing = "行间距"
 log_row_spacing_help = "Log 中两行之间的间距。紧凑（默认）为密集列表；舒适和宽松会增加间距，图形、圆圈和文字保持居中。立即生效。仅限桌面应用。"
 log_node_size = "图形圆圈大小"
 log_node_size_help = "Log 图形中圆圈及其中头像的大小：小、正常（默认）或大。圆圈不会超出所在行。立即生效。仅限桌面应用。"
-author_tooltip_avatar = "在作者提示中显示头像"
-author_tooltip_avatar_help = "开启后，Log 行的作者提示会在姓名和地址旁显示头像。关闭（默认）：只显示姓名和地址。立即生效。仅限桌面应用。"
 
 
 [settings_git]

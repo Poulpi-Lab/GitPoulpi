@@ -709,6 +709,26 @@ without the fix; keep it that way.
   turn it into an archive install. See "The updater owns the swap" in
   `docs/architecture/session-and-state.md`.
 
+### Windows build scripts: the launcher path is never missing
+
+- The `.ps1` build scripts move each binary that may be running aside
+  (`*.exe.<ticks>.old`) and then **copy it straight back** before `cargo
+  build`. Without the copy, the path shortcuts and taskbar pins name is missing
+  for the whole build, and when the shell resolves such a link it follows NTFS
+  link tracking (the file's object id) or its search to another name of the
+  same file and rewrites the `.lnk`. Cargo's build-dir layout makes
+  `target\<profile>\<bin>.exe` a hard link to
+  `target\<profile>\build\<crate>\<hash>\out\<bin>.exe` (`fsutil hardlink list`
+  shows both), so a pin was re-pointed into a hash folder the next build
+  emptied, and broke again after every build. The copy is not running, so
+  cargo can still replace it; only cargo's own remove + hard link leaves the
+  path missing, for an instant. The `.sh` twins move nothing aside (Linux
+  replaces a running binary, `.desktop` files have no link tracking).
+- Belt and braces in the writer: every `.lnk` of ours is saved with
+  `SLDF_FORCE_NO_LINKTRACK` and no tracker data block (the app-id helper in
+  `desktop/windows.rs`), and a pinned copy of ours that no longer names our
+  exe reads stale and is rewritten (`pinned_stale`).
+
 ### Installations and environments
 
 - Every writer acts as `installation::current()` and touches only `Mine` artifacts

@@ -4,12 +4,15 @@
 //! than one cargo profile (`release` and `dist`). It is `general.dev_mode`
 //! (never shown in Settings): absent means automatic, `true` / `false` wins.
 //! Automatic = the running exe sits in `<root>/target/<profile>/` and `<root>`
-//! is a GitPoulpi checkout.
+//! is a GitPoulpi checkout, or the checkout's desktop workspace
+//! (`<checkout>/desktop`, its own `Cargo.toml` and `target/`).
 //!
 //! In dev mode `ui.launcher_build = "newest"` makes the shortcuts and the
 //! command alias run the most recently built of `target/dist` and
-//! `target/release` ([`newest_build`]). Everything here is pure file-system
-//! reading, so tests use temp directories.
+//! `target/release` of the exe's own workspace ([`newest_build`]): the
+//! desktop program chooses between `desktop/target/dist` and
+//! `desktop/target/release`. Everything here is pure file-system reading, so
+//! tests use temp directories.
 
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -20,16 +23,39 @@ use crate::{Config, LauncherBuild};
 /// `custom`.
 pub const NEWEST_PROFILES: [&str; 2] = ["dist", "release"];
 
+fn is_checkout(root: &Path) -> bool {
+    root.join("Cargo.toml").is_file() && root.join("crates/gitpoulpi-tui").is_dir()
+}
+
 /// `<root>` when `exe` is `<root>/target/<profile>/<file>` and `<root>` is a
-/// GitPoulpi checkout (`Cargo.toml` and `crates/gitpoulpi-tui` exist).
-pub fn checkout_root(exe: &Path) -> Option<PathBuf> {
+/// GitPoulpi checkout (`Cargo.toml` and `crates/gitpoulpi-tui` exist) or the
+/// desktop workspace of one (`<checkout>/desktop` with its own `Cargo.toml`):
+/// the folder whose `target/<profile>/` holds the builds of `exe`.
+pub fn build_root(exe: &Path) -> Option<PathBuf> {
     let target = exe.parent()?.parent()?;
     if target.file_name()? != "target" {
         return None;
     }
     let root = target.parent()?;
-    (root.join("Cargo.toml").is_file() && root.join("crates/gitpoulpi-tui").is_dir())
-        .then(|| root.to_path_buf())
+    if is_checkout(root) {
+        return Some(root.to_path_buf());
+    }
+    let desktop = root.file_name()? == "desktop"
+        && root.join("Cargo.toml").is_file()
+        && root.parent().is_some_and(is_checkout);
+    desktop.then(|| root.to_path_buf())
+}
+
+/// The GitPoulpi checkout `exe` was built in: [`build_root`] itself, or the
+/// checkout around the desktop workspace (the same test as
+/// `installation::checkout_root`).
+pub fn checkout_root(exe: &Path) -> Option<PathBuf> {
+    let root = build_root(exe)?;
+    if is_checkout(&root) {
+        Some(root)
+    } else {
+        root.parent().map(Path::to_path_buf)
+    }
 }
 
 /// Whether dev mode is on: `explicit` (`general.dev_mode`) wins, else
@@ -65,12 +91,12 @@ fn modified(path: &Path) -> Option<SystemTime> {
         .and_then(|m| m.modified().ok())
 }
 
-/// The same file name in `<root>/target/dist/` or `<root>/target/release/`,
-/// whichever exists with the newest mtime (`dist` on a tie). `exe` itself when
-/// it is not under a GitPoulpi checkout's `target/<profile>/` or neither
-/// build exists.
+/// The same file name in `<root>/target/dist/` or `<root>/target/release/`
+/// ([`build_root`]), whichever exists with the newest mtime (`dist` on a
+/// tie). `exe` itself when it is not under such a `target/<profile>/` or
+/// neither build exists.
 pub fn newest_build(exe: &Path) -> PathBuf {
-    let (Some(root), Some(name)) = (checkout_root(exe), exe.file_name()) else {
+    let (Some(root), Some(name)) = (build_root(exe), exe.file_name()) else {
         return exe.to_path_buf();
     };
     let mut best: Option<(SystemTime, PathBuf)> = None;
@@ -86,9 +112,10 @@ pub fn newest_build(exe: &Path) -> PathBuf {
 }
 
 /// Every spelling of `exe` that "newest" mode treats as the same launcher:
-/// the `dist` and `release` copies of one checkout's file, else just `exe`.
+/// the `dist` and `release` copies of one workspace's file ([`build_root`]),
+/// else just `exe`.
 pub fn build_variants(exe: &Path) -> Vec<PathBuf> {
-    let (Some(root), Some(name)) = (checkout_root(exe), exe.file_name()) else {
+    let (Some(root), Some(name)) = (build_root(exe), exe.file_name()) else {
         return vec![exe.to_path_buf()];
     };
     NEWEST_PROFILES
@@ -235,6 +262,70 @@ mod tests {
             &a,
             Path::new("/elsewhere/gitpoulpi-tui")
         ));
+    }
+
+    /// The desktop workspace of a checkout: `<checkout>/desktop`, its own
+    /// `Cargo.toml` and `target/`.
+    fn desktop_workspace(checkout_dir: &Path) -> PathBuf {
+        checkout(checkout_dir);
+        let ws = checkout_dir.join("desktop");
+        std::fs::create_dir_all(&ws).unwrap();
+        std::fs::write(ws.join("Cargo.toml"), "[workspace]\n").unwrap();
+        ws
+    }
+
+    #[test]
+    fn a_desktop_build_of_a_checkout_is_dev_mode_and_follows_the_newest_build() {
+        let tmp = tempfile::tempdir().unwrap();
+        let ws = desktop_workspace(tmp.path());
+        let dist = build(&ws, "dist", "gitpoulpi-desktop.exe", 100);
+        let release = build(&ws, "release", "gitpoulpi-desktop.exe", 10);
+        assert_eq!(checkout_root(&dist).as_deref(), Some(tmp.path()));
+        assert!(is_dev_mode(None, &dist));
+        assert_eq!(newest_build(&dist), release);
+        build(&ws, "dist", "gitpoulpi-desktop.exe", 1);
+        assert_eq!(newest_build(&release), dist);
+        assert_eq!(
+            build_variants(&release),
+            vec![dist.clone(), release.clone()]
+        );
+        assert!(same_build_family(&dist, &release));
+        // Never the terminal's `target/` of the checkout.
+        let tui = build(tmp.path(), "release", "gitpoulpi-desktop.exe", 0);
+        assert!(!same_build_family(&dist, &tui));
+        // A tie goes to `dist`.
+        let when = SystemTime::now() - Duration::from_secs(50);
+        for p in [&dist, &release] {
+            std::fs::File::options()
+                .write(true)
+                .open(p)
+                .unwrap()
+                .set_modified(when)
+                .unwrap();
+        }
+        assert_eq!(newest_build(&release), dist);
+    }
+
+    #[test]
+    fn a_desktop_folder_outside_a_checkout_is_not_dev_mode() {
+        let tmp = tempfile::tempdir().unwrap();
+        // `desktop/` with its workspace but no checkout around it.
+        let ws = tmp.path().join("desktop");
+        std::fs::create_dir_all(&ws).unwrap();
+        std::fs::write(ws.join("Cargo.toml"), "[workspace]\n").unwrap();
+        let exe = build(&ws, "release", "gitpoulpi-desktop.exe", 0);
+        assert!(!is_dev_mode(None, &exe));
+        assert_eq!(newest_build(&exe), exe);
+        // A checkout around a `desktop/` with no workspace of its own.
+        let other = tempfile::tempdir().unwrap();
+        checkout(other.path());
+        let loose = build(
+            &other.path().join("desktop"),
+            "dist",
+            "gitpoulpi-desktop.exe",
+            0,
+        );
+        assert!(!is_dev_mode(None, &loose));
     }
 
     #[test]

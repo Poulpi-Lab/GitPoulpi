@@ -325,7 +325,7 @@ pub fn load_server_config(
     }
     let key_der = PrivateKeyDer::from_pem_file(key)
         .map_err(|e| format!("cannot read the key {}: {e}", key.display()))?;
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(ring_provider());
     let config = rustls::ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
         .map_err(|e| format!("TLS setup failed: {e}"))?
@@ -333,6 +333,14 @@ pub fn load_server_config(
         .with_single_cert(chain, key_der)
         .map_err(|e| format!("the certificate and key do not fit together: {e}"))?;
     Ok((Arc::new(config), mcp_secrets::fingerprint_of_file(cert)))
+}
+
+/// The *ring* crypto provider the TLS server runs on, the one the rest of the
+/// workspace links. rustls deprecates it for lacking post-quantum key
+/// exchange; moving to another provider is its own change.
+#[allow(deprecated)]
+fn ring_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
 }
 
 #[cfg(test)]
@@ -541,7 +549,7 @@ mod tests {
         for der in CertificateDer::pem_file_iter(&cert).unwrap() {
             roots.add(der.unwrap()).unwrap();
         }
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let provider = Arc::new(ring_provider());
         let client_config = rustls::ClientConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()
             .unwrap()

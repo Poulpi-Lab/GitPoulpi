@@ -21,6 +21,7 @@ use gpui_kit::{
 
 use super::LogPanel;
 use crate::theme::Skin;
+use crate::util::grab::Grab as _;
 
 /// The funnel of the Author header, as fractions of its square: a wide rim, the cone, the spout. The
 /// terminal UI can only print a triangle (`\u{25BD}` / `\u{25BC}`); here it is drawn as a real funnel,
@@ -291,7 +292,7 @@ fn funnel_button(
         .flex()
         .items_center()
         .rounded(zpx(2.0))
-        .cursor_pointer()
+        .point_hover()
         .hover(move |d| d.bg(hover))
         .child(funnel_icon(on, if on { accent } else { muted }))
 }

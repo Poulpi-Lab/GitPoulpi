@@ -21,6 +21,7 @@ use super::{
     Activate, Collapse, Cursor, Expand, HostingEvent, HostingSections, RowDown, RowUp, CONTEXT,
 };
 use crate::theme::Skin;
+use crate::util::grab::Grab as _;
 
 const ROW_H: f32 = 24.0;
 
@@ -498,41 +499,57 @@ impl HostingSections {
                 .ui
                 .issues_source()
                 .is_some_and(|s| !s.project.is_empty());
+        // As the Refs sections' headers: the pointing hand, and the title span (chevron, icon, name) lit
+        // while the pointer is on the header (the terminal UI's `hover_style`).
+        let group: SharedString = format!("hosting-head-{}", list as usize).into();
+        let title_hover = skin.hover;
         let header = h_flex()
             .id(("hosting-head", list as usize))
+            .debug_selector(move || format!("hosting-head-{}", list as usize))
+            .group(group.clone())
             .flex_none()
             .h(zpx(28.0))
-            .px(zpx(8.0))
+            .px(zpx(4.0))
             .gap(zpx(6.0))
             .items_center()
-            .cursor_pointer()
+            .point_hover()
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_section(list, cx)))
             .child(
-                Icon::new(if open {
-                    AssetIcon::ChevronDown
-                } else {
-                    AssetIcon::ChevronRight
-                })
-                .size(zpx(12.0))
-                .text_color(skin.muted),
-            )
-            .child(
-                Icon::new(if list == HostingList::Pulls {
-                    AssetIcon::GitBranch
-                } else {
-                    AssetIcon::Info
-                })
-                .size(zpx(15.0))
-                .text_color(skin.accent),
-            )
-            .child(
-                div()
+                h_flex()
                     .min_w_0()
-                    .truncate()
-                    .text_xs()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(skin.text)
-                    .child(SharedString::from(title)),
+                    .h(zpx(22.0))
+                    .px(zpx(4.0))
+                    .gap(zpx(6.0))
+                    .items_center()
+                    .rounded(zpx(3.0))
+                    .group_hover(group, move |s| s.bg(title_hover))
+                    .child(
+                        Icon::new(if open {
+                            AssetIcon::ChevronDown
+                        } else {
+                            AssetIcon::ChevronRight
+                        })
+                        .size(zpx(12.0))
+                        .text_color(skin.muted),
+                    )
+                    .child(
+                        Icon::new(if list == HostingList::Pulls {
+                            AssetIcon::GitBranch
+                        } else {
+                            AssetIcon::Info
+                        })
+                        .size(zpx(15.0))
+                        .text_color(skin.accent),
+                    )
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .text_xs()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(skin.text)
+                            .child(SharedString::from(title)),
+                    ),
             )
             .child(div().flex_1())
             // The Board button, left of the ISSUES `+`, once a provider and a project are chosen (the terminal

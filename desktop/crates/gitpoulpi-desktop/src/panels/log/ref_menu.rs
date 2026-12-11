@@ -62,10 +62,20 @@ pub(super) fn interactive(
         .min_w_0()
         .id(("log-pill", ix))
         .debug_selector(move || format!("log-pill-{ix}"))
-        .point_hover()
         // A ref pill is picked up like a Refs sidebar row and dropped on another pill or a sidebar row:
-        // the drop opens the menu of what to do with the pair.
-        .when(draggable, |d| {
+        // the drop opens the menu of what to do with the pair. A pill of the Log's Ref column shows the open
+        // hand (the owner's call: it is carried more than clicked); a row of the `+N` popup is a menu row,
+        // the pointing hand. Both take the closed hand while carried.
+        .when(!draggable, |d| d.point_hover())
+        .when(draggable && on_row, |d| {
+            let dragged = dragged.clone();
+            let preview = preview.clone();
+            d.grab_drag(DraggedRef(dragged, combined), move |v, at, _, cx| {
+                crate::panels::refs::drop_lit::note(&v.0);
+                cx.new(|_| DragPreview(preview.clone(), at))
+            })
+        })
+        .when(draggable && !on_row, |d| {
             d.point_drag(DraggedRef(dragged, combined), move |v, at, _, cx| {
                 crate::panels::refs::drop_lit::note(&v.0);
                 cx.new(|_| DragPreview(preview.clone(), at))

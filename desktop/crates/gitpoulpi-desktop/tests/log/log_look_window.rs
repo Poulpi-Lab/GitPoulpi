@@ -234,3 +234,185 @@ fn the_look_settings_are_settings_rows_and_palette_rows(cx: &mut TestAppContext)
         assert!(rows.iter().any(|r| r == label), "palette lists {label}");
     }
 }
+
+/// With the row tint on, at every spacing and circle size: each commit row's tint band starts at the
+/// node's centre in the Graph column, its selection band at the circle's right edge, both fill the
+/// row's whole height, and the bands of two rows meet with no gap.
+#[gpui_kit::test]
+fn the_row_tint_and_the_selection_start_at_the_node_and_fill_every_spacing(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx, dirty_repo(), 4);
+    set(cx, &mut win, "desktop.ui.graph_lane_background", "row_tint");
+    // A commit row selected (the first row is the work in progress).
+    press_key(cx, &mut win, "down");
+    press_key(cx, &mut win, "down");
+    for (spacing, node) in [
+        ("compact", "normal"),
+        ("comfortable", "normal"),
+        ("spacious", "normal"),
+        ("spacious", "large"),
+    ] {
+        set(cx, &mut win, "desktop.ui.log_row_spacing", spacing);
+        set(cx, &mut win, "desktop.ui.log_node_size", node);
+        let rows = commit_rows(cx, &mut win);
+        let mut last_bottom: Option<(usize, f32)> = None;
+        for &ix in &rows {
+            let row = bounds(&mut win, &format!("log-row-{ix}"));
+            let graph = bounds(&mut win, &format!("log-graph-{ix}"));
+            let tint = bounds(&mut win, &format!("log-tint-{ix}"));
+            let pic = bounds(&mut win, &format!("log-avatar-graph-{ix}"));
+            let at = format!("{spacing}/{node} row {ix}");
+            assert_eq!(
+                tint.top(),
+                row.top(),
+                "{at}: the tint starts at the row's top"
+            );
+            assert_eq!(
+                tint.size.height, row.size.height,
+                "{at}: the tint fills the row"
+            );
+            let dx = (f32::from(tint.left()) - f32::from(pic.center().x)).abs();
+            assert!(dx <= 0.5, "{at}: the tint starts {dx} px off the node");
+            assert!(
+                tint.right() <= graph.right(),
+                "{at}: the tint stays in the Graph column"
+            );
+            if let Some((prev, bottom)) = last_bottom.filter(|(p, _)| *p + 1 == ix) {
+                assert_eq!(
+                    f32::from(row.top()),
+                    bottom,
+                    "{at}: no gap under row {prev}"
+                );
+            }
+            last_bottom = Some((ix, f32::from(tint.bottom())));
+        }
+        // The selected row's band starts at its node too and fills its height.
+        let sel = selected(cx, &win);
+        if rows.contains(&sel) {
+            let row = bounds(&mut win, &format!("log-row-{sel}"));
+            let band = bounds(&mut win, &format!("log-band-{sel}"));
+            let mask = bounds(&mut win, &format!("log-node-mask-{sel}"));
+            assert_eq!(
+                band.size.height, row.size.height,
+                "{spacing}/{node}: selection height"
+            );
+            let dx = (f32::from(band.left()) - f32::from(mask.right())).abs();
+            assert!(
+                dx <= 0.5,
+                "{spacing}/{node}: the selection starts {dx} px off the circle's right edge"
+            );
+        } else {
+            panic!("the selected row {sel} is a commit row on screen: {rows:?}");
+        }
+    }
+}
+
+/// A repository with a merge on main, and a change in the working tree (the WIP row).
+fn merge_repo() -> gitpoulpi_testkit::FixtureRepo {
+    let repo = small_repo();
+    repo.git(&["checkout", "-q", "-b", "feat", "HEAD~1"]);
+    std::fs::write(repo.root().join("f.txt"), "f\n").unwrap();
+    repo.git(&["add", "f.txt"]);
+    repo.git(&["commit", "-q", "-m", "add f"]);
+    repo.git(&["checkout", "-q", "main"]);
+    repo.git(&["merge", "-q", "--no-ff", "feat", "-m", "merge feat"]);
+    std::fs::write(repo.root().join("wip.txt"), "wip\n").unwrap();
+    repo
+}
+
+/// Inside every circle of the graph (the work-in-progress ring, plain and avatar commits, merges) is
+/// the plain background: neither the row tint nor the selection or hover shows through, since a disc of
+/// the background sits under the circle and the selection and hover bands start at the circle's right
+/// edge. Checked at every spacing and circle size.
+#[gpui_kit::test]
+fn inside_every_circle_is_plain_and_the_highlight_starts_at_its_right_edge(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx, merge_repo(), 5);
+    set(cx, &mut win, "desktop.ui.graph_lane_background", "row_tint");
+    press_key(cx, &mut win, "down");
+    let bg = cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().bg);
+    for (spacing, node) in [
+        ("compact", "normal"),
+        ("comfortable", "normal"),
+        ("spacious", "normal"),
+        ("compact", "large"),
+        ("spacious", "large"),
+        ("compact", "small"),
+    ] {
+        set(cx, &mut win, "desktop.ui.log_row_spacing", spacing);
+        set(cx, &mut win, "desktop.ui.log_node_size", node);
+        let n = win.ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count());
+        let (mut wip, mut merge, mut avatar) = (false, false, false);
+        let mut avatar_d = None;
+        for ix in 0..n {
+            let Some(g) = win
+                .ws
+                .read_with(cx, |ws, cx| ws.log.read(cx).row_graphic(ix))
+            else {
+                continue;
+            };
+            let Some(node_x) = g.node_x() else { continue };
+            let at = format!("{spacing}/{node} row {ix}");
+            let sel = format!("log-node-mask-{ix}");
+            assert!(
+                on_screen(&mut win, &sel),
+                "{at}: a plain disc under the circle"
+            );
+            let row = bounds(&mut win, &format!("log-row-{ix}"));
+            let graph = bounds(&mut win, &format!("log-graph-{ix}"));
+            let mask = bounds(&mut win, &sel);
+            let dx = (f32::from(mask.center().x) - f32::from(graph.left()) - node_x).abs();
+            let dy = (f32::from(mask.center().y) - f32::from(row.center().y)).abs();
+            assert!(
+                dx <= 0.5 && dy <= 0.5,
+                "{at}: the disc is on the node ({dx}, {dy})"
+            );
+            assert_eq!(
+                gitpoulpi_desktop::weight::drawn_color(&sel),
+                Some(bg),
+                "{at}: the disc is the plain background"
+            );
+            let d = f32::from(mask.size.width);
+            // The disc covers the whole circle: its ring's outer edge, or the dashed work-in-progress
+            // ring, as wide as an avatar circle.
+            let outer = g
+                .node_marks(true)
+                .iter()
+                .map(|m| match *m {
+                    gitpoulpi_desktop::graph::Mark::Ring { r, half_w } => r + half_w,
+                    gitpoulpi_desktop::graph::Mark::Disc { r } => r,
+                })
+                .fold(0.0f32, f32::max);
+            assert!(
+                d + 0.5 >= 2.0 * outer,
+                "{at}: the disc ({d}) covers the circle ({outer})"
+            );
+            let marks = g.node_marks(true);
+            if marks.is_empty() {
+                wip = true;
+            } else if marks.len() == 2 {
+                merge = true;
+            }
+            if on_screen(&mut win, &format!("log-avatar-graph-{ix}")) {
+                avatar = true;
+                avatar_d = Some(d);
+            }
+            // The selection and hover band of the row starts at the circle's right edge.
+            let band = bounds(&mut win, &format!("log-band-{ix}"));
+            let gap = (f32::from(band.left()) - f32::from(mask.right())).abs();
+            assert!(
+                gap <= 0.5,
+                "{at}: the highlight starts {gap} px off the circle's right edge"
+            );
+        }
+        assert!(
+            wip && merge && avatar,
+            "{spacing}/{node}: every kind of node was checked"
+        );
+        // The work-in-progress disc is as wide as an avatar circle's.
+        let wip_d = f32::from(bounds(&mut win, "log-node-mask-0").size.width);
+        assert_eq!(Some(wip_d), avatar_d, "{spacing}/{node}: the WIP disc");
+    }
+}

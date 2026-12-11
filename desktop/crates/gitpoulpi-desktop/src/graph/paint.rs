@@ -112,7 +112,7 @@ pub enum Mark {
 /// The node's radius: large to hold a picture (`big`, a node that takes one), else the plain size.
 /// The work-in-progress marker's dashed circle takes the avatar size too while avatars are in the nodes,
 /// so it is exactly as wide as the commit circles under it.
-fn node_radius(kind: NodeKind, big: bool) -> f32 {
+pub(super) fn node_radius(kind: NodeKind, big: bool) -> f32 {
     if big && (avatarable(kind) || kind == NodeKind::Wip) {
         avatar_r()
     } else {

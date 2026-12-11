@@ -185,8 +185,8 @@ pub(super) fn band_of(
 }
 
 /// The stretch of a row the selection and hover bands leave out (x from the row's left edge): in the Graph
-/// column, the lanes left of the row's node, so the band starts at the node's centre like a tab running
-/// right from it (the terminal UI's raster: "the highlight starts at the circle, the lanes to its left
+/// column, the lanes left of the row's node and the node's circle (`node_x` is the circle's right edge),
+/// so the band starts beside the circle like a tab running right from it (the terminal UI's raster: "the highlight starts at the circle, the lanes to its left
 /// keep the plain background"). `None` (the whole row is highlighted) on a row without a node, with the
 /// Graph column hidden, when the node is past the column's width, or when the Message column (whose width
 /// follows the window) comes before the Graph column.
@@ -195,7 +195,7 @@ pub(super) fn highlight_gap(
     l: &ColumnLayout,
     node_x: Option<f32>,
 ) -> Option<(f32, f32)> {
-    let node_x = node_x.filter(|x| *x > 0.0 && *x < l.graph_w)?;
+    let node_x = node_x.filter(|x| *x > 0.0 && *x <= l.graph_w)?;
     let mut left = 0.0;
     for c in order {
         left += match c {
@@ -329,12 +329,15 @@ impl RowsContext {
             &self.palette,
             l.graph_w,
         );
-        let gap = highlight_gap(
-            &self.order,
-            &l,
-            cells.graphic.as_ref().and_then(|(g, _)| g.node_x()),
-        );
         let in_graph = self.avatars == gitpoulpi_config::AvatarPlacement::Graph;
+        // The node's centre and outer radius in the Graph cell: the plain disc under the circle, and the
+        // selection and hover bands starting at the circle's right edge.
+        let node = cells.graphic.as_ref().and_then(|(g, _)| {
+            g.node_x()
+                .filter(|x| *x < l.graph_w)
+                .zip(g.node_outer_r(in_graph))
+        });
+        let gap = highlight_gap(&self.order, &l, node.map(|(x, r)| (x + r).min(l.graph_w)));
         let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
         let graph_cell = {
             let el = div()
@@ -364,6 +367,21 @@ impl RowsContext {
                             .right_0()
                             .w(px(t.bar_w))
                             .bg(t.bar),
+                    )
+                })
+                // Inside the circle is the plain background: a disc of it under the circle hides the tint
+                // (and a highlight of the whole row) there, so a hollow ring stays hollow.
+                .when_some(node, |d, (x, r)| {
+                    let sel = move || format!("log-node-mask-{ix}");
+                    d.child(
+                        div()
+                            .debug_selector(sel)
+                            .absolute()
+                            .left(px(x - r))
+                            .top(px(ch() / 2.0 - r))
+                            .size(px(2.0 * r))
+                            .rounded_full()
+                            .bg(noted(sel, skin.bg)),
                     )
                 });
             match cells.graphic {
@@ -721,8 +739,18 @@ impl RowsContext {
                             .when(!selected, |d| d.group_hover(ROW_GROUP, |d| d.bg(hover)))
                     };
                     d.relative()
-                        .child(piece(div()).left_0().w(px(from)))
-                        .child(piece(div()).left(px(to)).right_0())
+                        .child(
+                            piece(div())
+                                .debug_selector(move || format!("log-band-left-{ix}"))
+                                .left_0()
+                                .w(px(from)),
+                        )
+                        .child(
+                            piece(div())
+                                .debug_selector(move || format!("log-band-{ix}"))
+                                .left(px(to))
+                                .right_0(),
+                        )
                 }
             })
             // A revealed row flashes in the hover colour even when selected (the terminal UI's rule:

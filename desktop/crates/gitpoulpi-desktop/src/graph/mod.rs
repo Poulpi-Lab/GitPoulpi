@@ -154,6 +154,15 @@ impl RowGraphic {
         Some(paint::pad_x() + ix as f32 * paint::cw() + paint::cw() / 2.0)
     }
 
+    /// The outer radius of the row's node circle (`big`: avatars in the circles), `None` on a row without
+    /// one. The plain disc under the circle and the start of the selection band use it.
+    pub fn node_outer_r(&self, big: bool) -> Option<f32> {
+        self.0.cells.iter().find_map(|c| match c.part {
+            app::TreePart::Node { kind, .. } => Some(paint::node_radius(kind, big)),
+            _ => None,
+        })
+    }
+
     /// Where the avatar goes in the row's graph cell (centre x, centre y, diameter), for a commit row.
     pub fn avatar_circle(&self) -> Option<(f32, f32, f32)> {
         paint::avatar_circle(&self.0)

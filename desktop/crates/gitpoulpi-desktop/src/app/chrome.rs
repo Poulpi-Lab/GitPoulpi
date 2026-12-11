@@ -5,7 +5,7 @@ use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::{Button, ButtonCustomVariant, ButtonVariants as _},
     h_flex, Icon, Sizable as _, TitleBar,
 };
 use gpui_kit::prelude::FluentBuilder as _;
@@ -91,7 +91,7 @@ pub(super) fn title_bar(
     window: &gpui_kit::Window,
     cx: &gpui_kit::App,
 ) -> impl IntoElement {
-    let search_label = search_label_fits(&path, window);
+    let labels = labels_fit(&path, window, cx);
     let skin = cx.global::<Skin>();
     // The smooth octopus in the installation's colorway (the one About saves), as the shortcut icons wear it,
     // rasterised at exactly the pixels it covers (a picture the toolkit scales down comes out jagged).
@@ -100,7 +100,9 @@ pub(super) fn title_bar(
         &crate::settings::installation_page::logo_color(cx),
         (logo_px.as_f32() * window.scale_factor()).round() as u32,
     );
-    let (text, muted, hover) = (skin.text, skin.muted, skin.hover);
+    // Every control of the title bar lights up in the toolbar buttons' hover fill: the theme's plain `hover`
+    // is almost the title bar's own colour (the bar wears the toolbar's background).
+    let (text, muted, hover) = (skin.text, skin.muted, skin.tb_bg_hover);
     let on_home = path.is_empty();
     // The open tab's folder, then ` - Open in` only when the whole path leaves room for it, as the terminal
     // UI's header: the two sit in a one-line box that wraps, so the button goes to a second, clipped line
@@ -156,7 +158,7 @@ pub(super) fn title_bar(
                 .p(zpx(2.0))
                 // Out of the window's drag area, as every control of the title bar (`title_button`).
                 .occlude()
-                .cursor_pointer()
+                .point_hover()
                 .hover(move |d| d.bg(hover))
                 .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
                     cx.stop_propagation()
@@ -217,11 +219,33 @@ pub(super) fn title_bar(
                 .justify_end()
                 .gap(zpx(4.0))
                 .px(zpx(6.0))
+                .h_full()
                 .relative()
                 .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
                     cx.stop_propagation()
                 })
                 .child(crate::util::grab::caption_probe())
+                .children(controls_layer(window, cx, hover, text))
+                .child(
+                    // The command palette (`Ctrl+P`), left of Global search and drawn as it is.
+                    div()
+                        .id("title-palette-tip")
+                        .debug_selector(|| "title-palette".into())
+                        .tooltip(crate::util::tip::text(palette_tooltip()))
+                        .child(
+                            title_button("palette-button", AssetIcon::Command, hover, text)
+                                .when(labels, |d| {
+                                    d.child(
+                                        div()
+                                            .debug_selector(|| "palette-button-label".into())
+                                            .child(msg::tab_bar::PALETTE.get()),
+                                    )
+                                })
+                                .on_click(|_, window, cx| {
+                                    commands::run_id_later("global.palette", window, cx)
+                                }),
+                        ),
+                )
                 .child(
                     div()
                         .id("title-search-tip")
@@ -232,7 +256,7 @@ pub(super) fn title_bar(
                         )))
                         .child(
                             title_button("global-search", AssetIcon::Search, hover, text)
-                                .when(search_label, |d| d.child(msg::tab_bar::SEARCH.get()))
+                                .when(labels, |d| d.child(msg::tab_bar::SEARCH.get()))
                                 // The workspace search (`Ctrl+Alt+F`), as in the terminal UI; the command palette
                                 // is `Ctrl+P`.
                                 .on_click(|_, window, cx| {
@@ -266,8 +290,6 @@ pub(super) fn title_bar(
         )
 }
 
-/// A button of the title bar's right end (Global search, the gear): an icon, then the caller's words if any,
-/// with the pointing hand every other button of the window shows.
 /// The width of `text` in the window's text, in pixels.
 fn text_width(window: &gpui_kit::Window, text: &str) -> f32 {
     let style = window.text_style();
@@ -291,10 +313,10 @@ fn text_width(window: &gpui_kit::Window, text: &str) -> f32 {
         .as_f32()
 }
 
-/// Whether "Global search" keeps its words: the terminal UI's button gives way first, to the icon alone,
-/// once the title (logo, name, version, the path and "- Open in") leaves no room for its words before the
-/// gear (`render_search_button`).
-fn search_label_fits(path: &str, window: &gpui_kit::Window) -> bool {
+/// Whether "Palette" and "Global search" keep their words: the terminal UI's search button gives way first,
+/// to the icon alone, once the title (logo, name, version, the path and "- Open in") leaves no room for its
+/// words before the gear (`render_search_button`); the Palette button gives way with it.
+fn labels_fit(path: &str, window: &gpui_kit::Window, cx: &gpui_kit::App) -> bool {
     let gap = zpx(8.0).as_f32();
     let on_home = path.is_empty();
     let path = if on_home {
@@ -321,13 +343,125 @@ fn search_label_fits(path: &str, window: &gpui_kit::Window) -> bool {
         + gap
         + text_width(window, path)
         + open_in;
-    // The gear, then the button with its words, and the bar's padding.
-    let right = zpx(6.0 + 4.0 + 30.0 + 4.0 + 6.0).as_f32()
-        + zpx(16.0 + 14.0 + 6.0).as_f32()
-        + text_width(window, msg::tab_bar::SEARCH.get());
-    title + right <= window.viewport_size().width.as_f32()
+    // The gear, then the two buttons with their words, and the bar's padding.
+    let button = zpx(4.0 + 16.0 + 14.0 + 6.0).as_f32();
+    let right = zpx(6.0 + 4.0 + 30.0 + 6.0).as_f32()
+        + button
+        + text_width(window, msg::tab_bar::SEARCH.get())
+        + button
+        + text_width(window, msg::tab_bar::PALETTE.get());
+    // The window's own controls at the bar's end.
+    let controls = window_controls(window, cx).len() as f32 * CONTROL_W.as_f32();
+    title + right + controls <= window.viewport_size().width.as_f32()
 }
 
+/// The width of one of the window's own controls (the toolkit's: one title bar height, not zoomed).
+const CONTROL_W: gpui_kit::Pixels = gpui_kit::component::TITLE_BAR_HEIGHT;
+
+/// The window controls the toolkit's title bar draws at its right end, in order: minimize, maximize and close
+/// on Windows; on Linux the desktop's layout (those the window manager supports) while the window draws its
+/// own frame; none on macOS (the traffic lights) or when the system draws the frame. Its left-end controls
+/// (a Linux layout that puts them there) get no layer.
+fn window_controls(window: &gpui_kit::Window, cx: &gpui_kit::App) -> Vec<gpui_kit::WindowButton> {
+    use gpui_kit::WindowButton;
+    let _ = (window, cx);
+    #[cfg(target_os = "windows")]
+    {
+        vec![
+            WindowButton::Minimize,
+            WindowButton::Maximize,
+            WindowButton::Close,
+        ]
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if !matches!(
+            window.window_decorations(),
+            gpui_kit::Decorations::Client { .. }
+        ) {
+            return Vec::new();
+        }
+        let supported = window.window_controls();
+        cx.button_layout()
+            .unwrap_or_else(gpui_kit::WindowButtonLayout::linux_default)
+            .right
+            .into_iter()
+            .flatten()
+            .filter(|b| match b {
+                WindowButton::Minimize => supported.minimize,
+                WindowButton::Maximize => supported.maximize,
+                WindowButton::Close => true,
+            })
+            .collect()
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    {
+        Vec::<WindowButton>::new()
+    }
+}
+
+/// A layer over the toolkit's window controls, which light up in the theme's faint `hover` and ask for the
+/// arrow: minimize and maximize light up in the title bar's hover fill, as its other buttons, and all three
+/// show the pointing hand (close keeps the toolkit's red). Drawn after the controls (deferred, under the
+/// dialogs), it takes no press: the control under it still answers the system (on Windows the press is the
+/// system's minimize, maximize or close, with the maximize button's snap layouts) and its click.
+fn controls_layer(
+    window: &gpui_kit::Window,
+    cx: &gpui_kit::App,
+    hover: gpui_kit::Hsla,
+    text: gpui_kit::Hsla,
+) -> Option<gpui_kit::AnyElement> {
+    use gpui_kit::component::{IconName, Sizable as _};
+    use gpui_kit::WindowButton;
+    let buttons = window_controls(window, cx);
+    if buttons.is_empty() {
+        return None;
+    }
+    let maximized = window.is_maximized();
+    let transparent = gpui_kit::hsla(0., 0., 0., 0.);
+    let cells = buttons.into_iter().map(move |b| {
+        let (id, icon): (&'static str, Option<IconName>) = match b {
+            WindowButton::Minimize => ("title-minimize", Some(IconName::WindowMinimize)),
+            WindowButton::Maximize if maximized => {
+                ("title-maximize", Some(IconName::WindowRestore))
+            }
+            WindowButton::Maximize => ("title-maximize", Some(IconName::WindowMaximize)),
+            // Close keeps the toolkit's red: the hand only.
+            WindowButton::Close => ("title-close", None),
+        };
+        div()
+            .id(id)
+            .debug_selector(move || id.to_string())
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(CONTROL_W)
+            .h_full()
+            .point_hover()
+            .when_some(icon, |d, icon| {
+                // Unlit, the toolkit's control shows through; lit, this one covers it, icon included.
+                d.text_color(transparent)
+                    .hover(move |d| d.bg(hover).text_color(text))
+                    .child(gpui_kit::component::Icon::new(icon).small())
+            })
+    });
+    Some(
+        gpui_kit::deferred(
+            h_flex()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .left(gpui_kit::relative(1.0))
+                .children(cells),
+        )
+        .with_priority(1)
+        .into_any_element(),
+    )
+}
+
+/// A button of the title bar's right end (Palette, Global search, the gear): an icon, then the caller's
+/// words if any, with the pointing hand every other button of the window shows.
 fn title_button(
     id: &'static str,
     icon: AssetIcon,
@@ -356,6 +490,7 @@ fn title_button(
 /// The title bar's "Open in" combobox (the terminal UI's): the entries of `ui.open_in` (the default
 /// marked, "Configure..." last) for the open tab's folder, the same list `Alt+O` opens.
 fn open_in_button(cx: &gpui_kit::App) -> gpui_kit::Div {
+    let skin = cx.global::<Skin>().clone();
     div()
         .relative()
         .debug_selector(|| "title-open-in".into())
@@ -401,7 +536,14 @@ fn open_in_button(cx: &gpui_kit::App) -> gpui_kit::Div {
                 })
                 .child(
                     Button::new("open-in")
-                        .ghost()
+                        // Flat at rest, lit in the title bar's hover fill as its other buttons (the
+                        // toolkit's ghost hover is the theme's faint `hover`).
+                        .custom(
+                            ButtonCustomVariant::new(cx)
+                                .foreground(skin.text)
+                                .hover(skin.tb_bg_hover)
+                                .active(skin.tb_bg_hover),
+                        )
                         .small()
                         .label(format!("{} \u{25BE}", msg::open_in_bar::BUTTON.get()))
                         .on_click(|_, window, cx| {
@@ -440,6 +582,11 @@ pub(crate) fn with_key(base: &str, action: Action) -> String {
         "{base}{}",
         gitpoulpi_app::keymap::paren(&gitpoulpi_app::keymap::current(), action)
     )
+}
+
+/// The tooltip of the title bar's Palette button: what it opens and its shortcut (`Command palette (Ctrl+P)`).
+pub fn palette_tooltip() -> String {
+    with_key(msg::tooltip::COMMAND_PALETTE.get(), Action::GlobalPalette)
 }
 
 /// The tooltip of the title bar's "Open in" button: "Open in <default entry>...", the plain label with no

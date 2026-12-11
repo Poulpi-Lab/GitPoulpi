@@ -6002,6 +6002,8 @@ retry = "Натисніть r, щоб повторити (або вийдіть 
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "Глобальний пошук"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "Палітра"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "Створити"
 # context: row of the + menu: a new repository tab

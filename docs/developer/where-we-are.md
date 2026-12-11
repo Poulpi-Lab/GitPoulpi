@@ -985,6 +985,15 @@ without the fix; keep it that way.
   newest painted marker under the pointer, as GPUI takes the newest cursor request. A control drawn over a
   carried thing must carry its own marker (`point_hover`, or `shape_probe` for a resize band), or the test
   reads the hand under it. `arrow_hover_window.rs`, `grab_cursor_window.rs`.
+- The title bar's controls light up in `tb_bg_hover` (the toolbar buttons' hover): the theme's `hover` is
+  almost the title bar's own colour, so nothing seemed to light. The toolkit draws minimize, maximize and
+  close itself (its `secondary_hover`, the arrow): `chrome::controls_layer` lays a deferred layer over them
+  (`window_controls` mirrors which ones the toolkit draws) that paints the fill and icon on hover and asks
+  for the hand, and takes no press, so the control under it keeps the system's hit test on Windows (snap
+  layouts) and its click on Linux. Close keeps the toolkit's red. Headless tests see these controls only
+  after `simulate_window_decorations_change(Client)` (`title_bar_hover_window.rs`).
+- A toolkit dialog slides down as it opens (`y * visibility`): a headless test that measures where it sits
+  advances the clock first, or it reads the dialog clamped at the top (`safety_size_window.rs`).
 - Desktop only, the owner's call: a pill of the Log's Ref column and a Log column header show the open hand
   (the terminal UI keeps the pointing hand on pills); the `+N` popup's rows keep the pointing hand.
 

@@ -7,8 +7,28 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-11
+
 ### Added
 - **The author tooltip can show the avatar.** Settings > Appearance > Show the avatar in the author tooltip (`ui.author_tooltip_avatar`, off by default) puts the author's picture beside the name and email when the pointer rests on a Log row's Author cell; a terminal without pictures shows the avatar fallback. It needs Author avatars on.
+- **WS shows whitespace, and Ignore whitespace is its own option.** WS (`s`, `S` in a review, `ui.diff_whitespace_glyphs`) now draws a space as a middle dot, a tab as an arrow and the end of a line as a not sign, in the muted colour, in the diff and the File View; copy and selection keep the real text. Hiding whitespace-only changes moved to **Ignore whitespace** in the diff bar's `...` menu (`Shift+S`, `I` in a review, the palette, `ui.diff_ignore_whitespace`), which now also folds a re-indented line, like `git diff -w`. Both are off by default; a config that turned whitespace changes off keeps them hidden.
+- **A palette button on the tab bar.** The tab bar ends with a `⌘` button that opens the command palette (`Ctrl+P`), next to the `…` tab list button, and no tab can crowd either of them out.
+- **Drag and drop pointer hands.** A column name in the Log's header, which can only be dragged, shows the open hand; anything being carried (refs, column names, tabs, Settings list rows, rebase steps, files, board cards) shows the closed hand until the drop or `Esc`, in terminals that change the pointer shape.
+- **A desktop colour of its own.** An installation keeps the desktop program's octopus colour (`desktop_logo_color`) apart from the terminal UI's (`logo_color`): a colour picked in the terminal UI's About or Settings > Launcher, or with `gitpoulpi installation set logo_color`, never moves the desktop's. Empty, the desktop colour follows the terminal one, so existing installations keep their look. `gitpoulpi installation show` lists it and `gitpoulpi installation set desktop_logo_color <colour>` sets it.
+- **Dev mode recognises the desktop builds of a checkout.** A desktop program built inside a checkout's desktop workspace is in dev mode on its own, and the newest-build choice picks among the desktop builds, never the terminal ones.
+
+### Changed
+- **A Log row left out by the search or the author filter dims every text column.** Message, Author, Date, Changes and SHA take one dimmed colour and lose the bold, also on terminals that ignore dim text (Windows Terminal, conhost); the graph and the ref pills keep their colours.
+- **The tab list button stays at every width.** The `…` button used to vanish once the tabs left it fewer than eight cells; now only a bar narrower than the button loses it, and the tab column always shows its `…` row.
+- **The right pane's collapse chevron sits inside the border line**, mirroring the Refs pane's, instead of floating in the title's padding.
+- **Logo tips stand out from the body.** The violet and lavender colourways end in yellow instead of a blue that melted into the purple, and porcelain's tips take the colourful tips of the other light colourways.
+- Dependencies: rustls 0.23.48, ssh-key 0.7.0, and ecdsa 0.17.1, since 0.17.0 is yanked.
+
+### Fixed
+- **Pull all branches cuts a long worktree folder in its middle**, so its name stays visible instead of only the shared start of the path.
+- **On Windows, shortcuts and taskbar pins stay put across builds.** The build scripts no longer leave the program's path missing during a build, and the shortcuts GitPoulpi saves no longer follow the file elsewhere; a pin already moved is repaired.
+- **The WSL helper builds once its target is installed**, even after a build made without it, with no `cargo clean`; the Windows build scripts install the target, and their warning names a variable PowerShell can read.
+- A test program built under any target folder no longer registers as an installation.
 
 ## [1.6.0] - 2026-12-09
 

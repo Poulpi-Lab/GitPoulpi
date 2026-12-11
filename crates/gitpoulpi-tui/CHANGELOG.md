@@ -7,6 +7,9 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### Added
+- **The author tooltip can show the avatar.** Settings > Appearance > Show the avatar in the author tooltip (`ui.author_tooltip_avatar`, off by default) puts the author's picture beside the name and email when the pointer rests on a Log row's Author cell; a terminal without pictures shows the avatar fallback. It needs Author avatars on.
+
 ## [1.6.0] - 2026-12-09
 
 ### Added

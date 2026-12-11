@@ -148,6 +148,9 @@ fn a_click_on_the_chip_pins_the_list_and_escape_or_a_click_elsewhere_closes_it(
 ) {
     let mut win = open_drawn(cx, multi_ref_repo(), 3);
     let chip = bounds(&mut win, "log-chip-0").center();
+    // The pointer comes to the chip first (the list opens), then clicks it: pinned, not closed.
+    move_to(cx, &mut win, chip);
+    assert_eq!(opened(cx, &win), Some(PopupOpened::Hover));
     click_at(cx, &mut win, chip, NO_MODS);
     assert_eq!(opened(cx, &win), Some(PopupOpened::Click));
     let away = message_point(&mut win, 2);
@@ -190,6 +193,65 @@ fn right_opens_the_list_under_the_selected_row(cx: &mut TestAppContext) {
         .read_with(cx, |ws, cx| ws.log.read(cx).ref_popup().map(|p| p.lane));
     assert!(row_lane.is_some());
     assert_eq!(lane, row_lane, "the row's lane colour");
+}
+
+/// `initial`, `add a`, then `side work` on a side lane (`side`, `side2`), then `add b` on main (`main`,
+/// `main2`): two rows with a `+1` chip on two lanes, so one of them is not in the accent's colour.
+fn side_lane_repo() -> FixtureRepo {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .build();
+    let trunk = repo.git(&["branch", "--show-current"]).trim().to_string();
+    repo.git(&["checkout", "-q", "-b", "side"]);
+    repo.git(&["commit", "-q", "--allow-empty", "-m", "side work"]);
+    repo.git(&["branch", "side2"]);
+    repo.git(&["checkout", "-q", &trunk]);
+    repo.git(&["commit", "-q", "--allow-empty", "-m", "add b"]);
+    repo.git(&["branch", "main2"]);
+    repo
+}
+
+#[gpui_kit::test]
+fn the_keyboards_list_wears_its_rows_lane_colour(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx, side_lane_repo(), 4);
+    let accent = cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().accent);
+    // The row whose list the pointer opens in a lane colour other than the accent.
+    let mut found = None;
+    for row in 0..4 {
+        let cell = bounds(&mut win, &format!("log-ref-cell-{row}"));
+        let at = gpui_kit::point(cell.right() - px(4.0), cell.center().y);
+        move_to(cx, &mut win, at);
+        let lane = win
+            .ws
+            .read_with(cx, |ws, cx| ws.log.read(cx).ref_popup().map(|p| p.lane));
+        let away = message_point(&mut win, 3);
+        move_to(cx, &mut win, away);
+        if let Some(lane) = lane.filter(|l| *l != accent) {
+            found = Some((row, lane));
+            break;
+        }
+    }
+    let (row, row_lane) =
+        found.expect("precondition: a list in a lane colour other than the accent");
+    let at = message_point(&mut win, row);
+    click_at(cx, &mut win, at, NO_MODS);
+    let away = message_point(&mut win, 3);
+    move_to(cx, &mut win, away);
+    press_key(cx, &mut win, "right");
+    assert_eq!(opened(cx, &win), Some(PopupOpened::Keyboard));
+    let lane = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).ref_popup().map(|p| p.lane));
+    assert_eq!(
+        lane,
+        Some(row_lane),
+        "the row's lane colour, not the accent"
+    );
 }
 
 #[gpui_kit::test]

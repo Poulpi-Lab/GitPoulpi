@@ -354,6 +354,7 @@ pub const APPEARANCE: &[Entry] = &[
     Key("ui.avatars"),
     Key("ui.avatar_sources"),
     Key("ui.avatar_fallback"),
+    Key("ui.author_tooltip_avatar"),
     Key("ui.input_color"),
     Key("ui.input_color_custom"),
     Key("ui.color_depth"),

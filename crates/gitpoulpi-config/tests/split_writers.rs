@@ -227,3 +227,20 @@ fn a_read_only_directory_reads_fine_and_refuses_writes_with_an_io_error() {
     }
     std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
 }
+
+/// `ui.author_tooltip_avatar` is an interface key: the write lands in
+/// `tui.toml`, `config.toml` keeps its bytes, and the next load reads it back.
+#[test]
+fn the_author_tooltip_avatar_round_trips_through_tui_toml() {
+    let (_dir, cfg, tui) = setup(OLD_STYLE);
+    assert!(!Config::load(&cfg).unwrap().ui.author_tooltip_avatar);
+    gitpoulpi_config::set_in_file(&cfg, "ui.author_tooltip_avatar", "true").unwrap();
+    assert_eq!(std::fs::read_to_string(&cfg).unwrap(), OLD_STYLE);
+    assert_eq!(
+        doc(&tui)["ui"]["author_tooltip_avatar"].as_bool(),
+        Some(true)
+    );
+    assert!(Config::load(&cfg).unwrap().ui.author_tooltip_avatar);
+    gitpoulpi_config::set_in_file(&cfg, "ui.author_tooltip_avatar", "false").unwrap();
+    assert!(!Config::load(&cfg).unwrap().ui.author_tooltip_avatar);
+}

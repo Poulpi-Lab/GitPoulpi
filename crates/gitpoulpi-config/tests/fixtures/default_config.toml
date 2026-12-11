@@ -89,6 +89,7 @@ logo_color = ""
 show_avatars = false
 avatar_sources = "gravatar_hosting"
 avatar_fallback = "identicon"
+author_tooltip_avatar = false
 composer_files = "expanded"
 blame_side = "right"
 column_resize = "line"

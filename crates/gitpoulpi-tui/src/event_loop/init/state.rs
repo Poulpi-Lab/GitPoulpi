@@ -22,6 +22,9 @@ pub(in crate::event_loop) struct WindowState {
     pub(in crate::event_loop) avatar_live: avatar::LiveSettings,
     pub(in crate::event_loop) zoom_check_size: Size,
     pub(in crate::event_loop) detail_avatar_image: avatar::DetailAvatarImage,
+    /// The author's picture in the Log's author tooltip
+    /// (`ui.author_tooltip_avatar`).
+    pub(in crate::event_loop) tooltip_avatar_image: avatar::DetailAvatarImage,
     pub(in crate::event_loop) log_avatar_images: avatar::LogAvatarImages,
     pub(in crate::event_loop) log_scroll_lines: i32,
     pub(in crate::event_loop) diff_config_path: Option<PathBuf>,

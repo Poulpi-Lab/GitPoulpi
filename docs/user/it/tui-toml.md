@@ -55,6 +55,7 @@ collegato)
 |---|---|---|
 | `ui.avatars` | `"off"` | `graph` (nel cerchio del commit del grafo a immagine), `author` (nella colonna Author), `off`. Il vecchio `ui.show_avatars` (`true`) vale ancora come `author` finché `ui.avatars` è assente. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generata in locale) o `initials`. Su un terminale senza protocollo di immagini si usa sempre il badge con le iniziali. |
+| `ui.author_tooltip_avatar` | `false` | `true` mostra l'avatar dell'autore nel tooltip della cella Autore del Log (e dell'immagine nel grafo), accanto a nome ed e-mail; dove il terminale non sa disegnare immagini, l'avatar di riserva al suo posto. Nessun effetto finché `ui.avatars` è `off`. |
 
 **Diff ed editor**
 

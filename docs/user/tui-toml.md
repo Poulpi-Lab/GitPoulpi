@@ -53,6 +53,7 @@ emails to Gravatar, and asks your connected GitHub/GitLab account)
 |---|---|---|
 | `ui.avatars` | `"off"` | `graph` (in the commit circle of the picture graph), `author` (in the Author column), `off`. The old `ui.show_avatars` (`true`) still reads as `author` while `ui.avatars` is absent. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generated locally) or `initials`. On a terminal with no picture protocol the initials badge is always used. |
+| `ui.author_tooltip_avatar` | `false` | `true` shows the author's avatar in the tooltip of the Log's Author cell (and of the picture in the graph), beside the name and email; where the terminal cannot draw images, the avatar fallback instead. No effect while `ui.avatars` is `off`. |
 
 **Diff and editor display**
 

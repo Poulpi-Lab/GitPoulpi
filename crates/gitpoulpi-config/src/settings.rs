@@ -183,6 +183,7 @@ pub const LIVE_KEYS: &[&str] = &[
     "ui.avatars",
     "ui.avatar_sources",
     "ui.avatar_fallback",
+    "ui.author_tooltip_avatar",
     "ui.composer_files",
     "ui.sidebar_sections_scope",
     "ui.blame_side",

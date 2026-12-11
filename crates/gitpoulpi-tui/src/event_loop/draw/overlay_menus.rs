@@ -60,6 +60,19 @@ pub(in crate::event_loop) struct OverlayMenusDrawCtx<'a> {
     pub(in crate::event_loop) text_drag: &'a Option<text_select::TextDrag>,
     pub(in crate::event_loop) tooltip: &'a mut tooltip::TooltipLifecycle,
     pub(in crate::event_loop) undo_busy: bool,
+    /// `ui.author_tooltip_avatar`: the avatar in the Log's author tooltip.
+    pub(in crate::event_loop) author_tooltip: AuthorTooltipAvatar<'a>,
+}
+
+/// What the Log's author tooltip needs to show the author's avatar
+/// (`avatar::tooltip`).
+pub(in crate::event_loop) struct AuthorTooltipAvatar<'a> {
+    pub(in crate::event_loop) mode: avatar::TooltipAvatar,
+    pub(in crate::event_loop) fallback: gitpoulpi_config::AvatarFallback,
+    /// The picture box in cells, the commit-detail pane's (`detail_size`).
+    pub(in crate::event_loop) box_size: (u16, u16),
+    pub(in crate::event_loop) service: &'a mut avatar::AvatarService,
+    pub(in crate::event_loop) image: &'a mut avatar::DetailAvatarImage,
 }
 
 pub(in crate::event_loop) fn draw_overlay_menus(
@@ -575,10 +588,13 @@ pub(in crate::event_loop) fn draw_overlay_menus(
                         .lines()
                         .map(|l| Line::from(l.to_string()))
                         .collect(),
-                    LogColumn::Author => vec![Line::from(format!(
-                        "{} <{}>",
-                        commit.author_name, commit.author_email
-                    ))],
+                    LogColumn::Author => avatar::author_lines(
+                        ctx.author_tooltip.mode,
+                        ctx.author_tooltip.fallback,
+                        ctx.author_tooltip.box_size,
+                        &commit.author_name,
+                        &commit.author_email,
+                    ),
                     // Only the full date + time.
                     LogColumn::Date => {
                         vec![Line::from(format_timestamp_full(commit.timestamp))]
@@ -612,8 +628,24 @@ pub(in crate::event_loop) fn draw_overlay_menus(
                 if !lines.is_empty() {
                     // Bounded by `log_area`, not `frame.area()`: a per-column tooltip never
                     // needs to leave the pane whose column it describes.
-                    tooltip_painted =
-                        Some(crate::tooltip::paint_box(frame, log_area, col, row, lines));
+                    let popup = crate::tooltip::paint_box(frame, log_area, col, row, lines);
+                    tooltip_painted = Some(popup);
+                    // The author's picture over the box's fallback text, once
+                    // it is fetched (`status` starts the fetch the first time).
+                    let tip = &mut ctx.author_tooltip;
+                    if hover_col == LogColumn::Author && tip.mode == avatar::TooltipAvatar::Picture
+                    {
+                        let sha = commit.id.to_hex();
+                        if let (Some(area), avatar::AvatarStatus::Ready(bitmap)) = (
+                            avatar::picture_area(popup, tip.box_size),
+                            tip.service.status(avatar::AvatarQuery {
+                                email: &commit.author_email,
+                                sha: &sha,
+                            }),
+                        ) {
+                            tip.image.render(frame.buffer_mut(), area, bitmap);
+                        }
+                    }
                 }
             }
         }

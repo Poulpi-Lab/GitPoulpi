@@ -7,7 +7,12 @@
 use gitpoulpi_desktop::{app, cli};
 
 fn main() {
-    // First: what follows may print, and the first git call needs a console to hand down.
+    // Dev mode, `ui.launcher_build = "newest"`: a start from a shortcut of an older build hands over to the
+    // build made last (same arguments, once), before any console, window or daemon work.
+    if gitpoulpi_desktop::newest_handoff::hand_over() {
+        return;
+    }
+    // Then: what follows may print, and the first git call needs a console to hand down.
     gitpoulpi_desktop::console::settle();
     // Before anything can fail: a crash from a launcher (no terminal) still leaves its trace in the log.
     gitpoulpi_desktop::crash::install_panic_hook();

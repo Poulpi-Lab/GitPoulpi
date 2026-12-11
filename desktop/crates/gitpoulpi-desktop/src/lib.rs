@@ -32,6 +32,7 @@
 //! | `prefs`   | `desktop.toml` (desktop-only settings) and the column layout rule |
 //! | `fonts`   | the bundled UI and monospace fonts |
 //! | `cli`     | the command line |
+//! | `newest_handoff` | dev mode's "newest build": a start from a shortcut hands over to the build made last |
 //! | `strings` | the few texts that are not catalog strings |
 //! | `util`    | dates and the diff patch bridge |
 
@@ -62,6 +63,7 @@ pub mod launch;
 pub mod menu;
 pub mod meta;
 pub mod movable;
+pub mod newest_handoff;
 pub mod open_with;
 pub mod pane_menu;
 pub mod panels;

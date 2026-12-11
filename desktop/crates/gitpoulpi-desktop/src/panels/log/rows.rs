@@ -182,6 +182,33 @@ pub(super) fn band_of(
     })
 }
 
+/// The stretch of a row the selection and hover bands leave out (x from the row's left edge): in the Graph
+/// column, the lanes left of the row's node, so the band starts at the node's centre like a tab running
+/// right from it (the terminal UI's raster: "the highlight starts at the circle, the lanes to its left
+/// keep the plain background"). `None` (the whole row is highlighted) on a row without a node, with the
+/// Graph column hidden, when the node is past the column's width, or when the Message column (whose width
+/// follows the window) comes before the Graph column.
+pub(super) fn highlight_gap(
+    order: &[LogColumn],
+    l: &ColumnLayout,
+    node_x: Option<f32>,
+) -> Option<(f32, f32)> {
+    let node_x = node_x.filter(|x| *x > 0.0 && *x < l.graph_w)?;
+    let mut left = 0.0;
+    for c in order {
+        left += match c {
+            LogColumn::Graph => return Some((left, left + node_x)),
+            LogColumn::Message => return None,
+            LogColumn::Ref => l.ref_w,
+            LogColumn::Author => l.author_w,
+            LogColumn::Date => l.date_w,
+            LogColumn::Sha => l.sha_w,
+            LogColumn::Changes => crate::zoom::scale(super::columns::CHANGES_W),
+        };
+    }
+    None
+}
+
 /// The faded pill naming the ref a commit with no ref of its own belongs to, invisible until its row is
 /// hovered; its tooltip says which ref and what kind (the terminal UI's `log_pills::ghost_pill_spans`:
 /// muted italic text on the lane's pill colour faded towards the background, struck through for a
@@ -279,6 +306,11 @@ impl RowsContext {
             cells.graphic.as_ref().map(|(g, _)| g),
             &self.palette,
             l.graph_w,
+        );
+        let gap = highlight_gap(
+            &self.order,
+            &l,
+            cells.graphic.as_ref().and_then(|(g, _)| g.node_x()),
         );
         let in_graph = self.avatars == gitpoulpi_config::AvatarPlacement::Graph;
         let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
@@ -625,7 +657,29 @@ impl RowsContext {
             .h(px(ch()))
             .flex_none()
             .items_center()
-            .when(selected, |d| d.bg(selection))
+            // The selection and hover bands: the whole row, or two pieces under the cells leaving out the
+            // lanes left of the node (`highlight_gap`).
+            .map(|d| match gap {
+                None => d.when(selected, |d| d.bg(selection)).hover(move |d| {
+                    if selected {
+                        d
+                    } else {
+                        d.bg(hover)
+                    }
+                }),
+                Some((from, to)) => {
+                    let piece = |d: gpui_kit::Div| {
+                        d.absolute()
+                            .top_0()
+                            .bottom_0()
+                            .when(selected, |d| d.bg(selection))
+                            .when(!selected, |d| d.group_hover(ROW_GROUP, |d| d.bg(hover)))
+                    };
+                    d.relative()
+                        .child(piece(div()).left_0().w(px(from)))
+                        .child(piece(div()).left(px(to)).right_0())
+                }
+            })
             // A revealed row flashes in the hover colour even when selected (the terminal UI's rule:
             // revealing the selected HEAD would show nothing otherwise).
             .when(self.flash == Some(ix), |d| {
@@ -635,7 +689,6 @@ impl RowsContext {
                         .debug_selector(move || format!("log-flash-{ix}")),
                 )
             })
-            .hover(move |d| if selected { d } else { d.bg(hover) })
             .on_click({
                 let me = me.clone();
                 move |ev: &ClickEvent, window, cx| {
@@ -972,6 +1025,41 @@ mod tint_tests {
             wip: c,
             stash: c,
         }
+    }
+
+    /// The selection and hover leave out the lanes left of the node: from the Graph column's left edge (the
+    /// widths of the columns before it) to the node's centre; the whole row when that cannot be said.
+    #[test]
+    fn the_highlight_leaves_out_the_lanes_left_of_the_node() {
+        let l = ColumnLayout {
+            ref_w: 100.0,
+            graph_w: 80.0,
+            author_w: 50.0,
+            date_w: 40.0,
+            sha_w: 30.0,
+            message_w: 300.0,
+        };
+        use LogColumn::*;
+        assert_eq!(
+            highlight_gap(&[Ref, Graph, Message], &l, Some(11.5)),
+            Some((100.0, 111.5))
+        );
+        assert_eq!(
+            highlight_gap(&[Author, Date, Graph], &l, Some(20.0)),
+            Some((90.0, 110.0))
+        );
+        assert_eq!(highlight_gap(&[Ref, Graph], &l, None), None, "no node");
+        assert_eq!(highlight_gap(&[Ref, Graph], &l, Some(90.0)), None, "past");
+        assert_eq!(
+            highlight_gap(&[Ref, Message], &l, Some(5.0)),
+            None,
+            "hidden"
+        );
+        assert_eq!(
+            highlight_gap(&[Message, Graph], &l, Some(5.0)),
+            None,
+            "after the Message"
+        );
     }
 
     /// The terminal UI's raster rule: a band only from a node, faded by the strength, the edge bar not;

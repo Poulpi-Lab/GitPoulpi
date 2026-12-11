@@ -34,6 +34,120 @@ fn open_dirty(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
     opened
 }
 
+/// Where row `row`'s band starts in its Graph cell (the node's centre, window x) and the cell.
+fn node_centre(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    ws: &Entity<gitpoulpi_desktop::app::Workspace>,
+    row: usize,
+) -> (f32, gpui_kit::Bounds<gpui_kit::Pixels>) {
+    let graph = bounds(cx, window, &format!("log-graph-{row}"));
+    let x = ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).row_graphic(row))
+        .and_then(|g| g.node_x())
+        .expect("the row has a node");
+    (f32::from(graph.left()) + x, graph)
+}
+
+/// The fills in `colours` the last frame painted over row `row`'s Graph cell left of `x`.
+fn painted_left_of(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    graph: gpui_kit::Bounds<gpui_kit::Pixels>,
+    x: f32,
+    colours: &[gpui_kit::Hsla],
+) -> Vec<Painted> {
+    let left = gpui_kit::Bounds::new(
+        graph.origin,
+        gpui_kit::size(
+            gpui_kit::px(x) - graph.left() - gpui_kit::px(0.5),
+            graph.size.height,
+        ),
+    );
+    fills(cx, window)
+        .into_iter()
+        .filter(|p| colours.contains(&p.color) && p.bounds.intersects(&left))
+        .collect()
+}
+
+/// Whether a fill in `colour` covers the whole height of `graph` from `x` to its right edge.
+fn band_from(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    graph: gpui_kit::Bounds<gpui_kit::Pixels>,
+    x: f32,
+    colour: gpui_kit::Hsla,
+) -> bool {
+    fills(cx, window).iter().any(|p| {
+        p.color == colour
+            && f32::from(p.bounds.left()) <= x + 0.5
+            && p.bounds.right() >= graph.right() - gpui_kit::px(0.5)
+            && p.bounds.top() <= graph.top()
+            && p.bounds.bottom() >= graph.bottom()
+    })
+}
+
+/// The selected or hovered row's band in the Graph column starts at the row's node (the WIP row's dashed
+/// circle as a commit's circle), like a tab running right from it: the lanes left of the node keep the
+/// plain background (the terminal UI's raster). The rest of the row is highlighted as before.
+#[gpui_kit::test]
+fn the_row_band_starts_at_the_node_in_the_graph_column(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws) = open_dirty(cx, &repo);
+    commit_ops_common::run(cx, window, "palette.toggle_graph_row_tints");
+    settle(cx, window);
+    let skin = window_skin(cx);
+    let band = ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).row_band(0, cx))
+        .expect("the WIP row is tinted")
+        .band;
+    let highlight = [skin.selection, skin.hover, band];
+    // The WIP row, selected.
+    assert_eq!(ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_row()), 0);
+    let (x, graph) = node_centre(cx, window, &ws, 0);
+    assert!(x > f32::from(graph.left()) + 1.0, "{x} in {graph:?}");
+    let over = painted_left_of(cx, window, graph, x, &highlight);
+    assert!(
+        over.is_empty(),
+        "nothing tints the WIP row's Graph cell left of its circle ({x}): {over:?}"
+    );
+    assert!(
+        band_from(cx, window, graph, x, skin.selection),
+        "the selection runs from the circle to the column's edge"
+    );
+    let message = bounds(cx, window, "log-wip-message-cell");
+    assert!(
+        fills(cx, window).iter().any(|p| p.color == skin.selection
+            && p.bounds.left() <= message.left()
+            && p.bounds.right() >= message.right()),
+        "the Message cell is still highlighted"
+    );
+    // A commit row, selected, and the WIP row hovered.
+    commit_ops_common::run(cx, window, "palette.focus_log");
+    commit_ops_common::press(cx, window, "down");
+    settle(cx, window);
+    assert_eq!(ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_row()), 1);
+    let (x1, graph1) = node_centre(cx, window, &ws, 1);
+    let over = painted_left_of(cx, window, graph1, x1, &highlight);
+    assert!(
+        over.is_empty(),
+        "nothing tints a selected commit row's Graph cell left of its circle ({x1}): {over:?}"
+    );
+    assert!(band_from(cx, window, graph1, x1, skin.selection));
+    let p = centre(cx, window, "log-wip-message-cell");
+    hover_at(cx, window, p);
+    settle(cx, window);
+    let over = painted_left_of(cx, window, graph, x, &highlight);
+    assert!(
+        over.is_empty(),
+        "nothing tints the hovered WIP row's Graph cell left of its circle ({x}): {over:?}"
+    );
+    assert!(
+        band_from(cx, window, graph, x, skin.hover),
+        "the hover runs from the circle to the column's edge"
+    );
+}
+
 fn type_text(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str) {
     let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
     v.simulate_input(text);

@@ -192,7 +192,7 @@ pub struct GuardedVerifier {
 impl GuardedVerifier {
     /// A verifier over `roots`.
     pub fn new(roots: RootCertStore) -> Result<Self, String> {
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let provider = Arc::new(ring_provider());
         let inner = WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider)
             .build()
             .map_err(|e| e.to_string())?;
@@ -292,7 +292,7 @@ impl ServerCertVerifier for GuardedVerifier {
 
 /// The `rustls` client configuration every real transport uses.
 pub fn client_config() -> Result<rustls::ClientConfig, String> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(ring_provider());
     let verifier = GuardedVerifier::system()?;
     Ok(rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
@@ -300,6 +300,15 @@ pub fn client_config() -> Result<rustls::ClientConfig, String> {
         .dangerous()
         .with_custom_certificate_verifier(verifier)
         .with_no_client_auth())
+}
+
+/// The *ring* crypto provider the TLS config and certificate checks run on:
+/// reqwest links the same one, and it needs no C toolchain on Windows. rustls
+/// deprecates it for lacking post-quantum key exchange; moving to another
+/// provider is its own change.
+#[allow(deprecated)]
+fn ring_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
 }
 
 #[cfg(test)]
@@ -455,7 +464,7 @@ mod tests {
     ) -> Result<(), String> {
         use rustls::pki_types::PrivatePkcs8KeyDer;
         use rustls::sign::CertifiedKey;
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let provider = Arc::new(ring_provider());
         let key_bytes: Vec<u8> = (0..key_hex.len())
             .step_by(2)
             .map(|i| u8::from_str_radix(&key_hex[i..i + 2], 16).unwrap())

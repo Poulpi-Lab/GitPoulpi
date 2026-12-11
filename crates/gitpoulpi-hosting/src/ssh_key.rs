@@ -326,7 +326,9 @@ mod tests {
                 "the private file matches the public line"
             );
             if let (Some(bits), Some(rsa)) = (bits, parsed.public_key().key_data().rsa()) {
-                assert_eq!(rsa.n().as_positive_bytes().unwrap().len() * 8, bits);
+                let modulus = rsa.n().as_bytes();
+                let modulus = modulus.strip_prefix(&[0]).unwrap_or(modulus);
+                assert_eq!(modulus.len() * 8, bits);
             }
         }
     }

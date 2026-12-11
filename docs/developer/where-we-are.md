@@ -738,17 +738,23 @@ without the fix; keep it that way.
   or a second installation reads the first's entry as foreign.
 - A shared submenu container is never `DeleteTree`d: `DeleteIfEmpty` / `rmdir`, last one out.
 - A launcher's icon is a file in one colourway: only a sync rewrites it. The desktop's title bar follows
-  the installation's colour live (About, Settings, another frontend writing the shared entry, the
+  the installation's desktop colour live (About, Settings, `installation set desktop_logo_color`, the
   migrated entry at start), so `settings::launcher_follow` re-syncs the desktop's launchers on its
   `PrefsStore::check` tick whenever that colour is not the one they were last synced for (at once at
   start, debounced after). Syncing only at start left the Start menu icon on the old colour.
-  The terminal program's launchers of the same installation wear the same colour (in dev mode the
-  checkout's `target/<profile>/` and `desktop/target/<profile>/` builds are one installation), so the
-  follower also rewrites their icons (`Env::terminal_beside`, `launcher::terminal_icon_set`, icons only,
-  never their command line); before, the "(dev)" terminal launchers kept the old colour until a terminal
-  UI started. Not with a hand-given config folder: its stand-in identity wears a colour of its own.
-  The other way round (a pick in the terminal UI) the desktop's launchers follow at the desktop's next
-  start: the terminal UI cannot draw the desktop's octopus.
+- The desktop colour (`desktop_logo_color`) and the terminal colour (`logo_color`) are independent, for
+  every installation kind. In dev mode the checkout's `target/<profile>/` and `desktop/target/<profile>/`
+  builds are one installation, and when they shared one colour the desktop's About repainted the "(dev)"
+  terminal launchers (and `desktop_workspace_merge` could overwrite a chosen `sun`). Now the desktop reads
+  and writes only `desktop_logo_color` and touches only its own launchers; the terminal UI, its Settings
+  and `installation set logo_color` write only `logo_color`, pinning an empty desktop colour first
+  (`installation::pin_desktop_logo_color`), so the desktop never follows a terminal pick. Empty
+  `desktop_logo_color` wears the terminal colour (older entries keep their look). The file-manager
+  entry is the terminal UI's: the desktop's Settings > Launcher draws it with the terminal octopus in the
+  terminal colour (`host_page::folder_env`), never a desktop-drawn `.ico` under the terminal's name.
+  Tests: `launcher_follow_window.rs`, `about_click_leaves_the_desktop_colour_alone`,
+  `installation_set_keeps_the_terminal_and_desktop_colours_apart`,
+  `the_folder_menu_icon_is_the_terminal_uis_own`, `settings_host_launcher_window.rs`.
 - `GITPOULPI_CONFIG_DIR` keeps the flat layout (no `sessions/env/`); tests needing the
   environment layout set `GITPOULPI_ENV` on the child only. PTY tests pin
   `GITPOULPI_INSTALL_ID` and declare `primary = "p-pty"` when they need the legacy names.

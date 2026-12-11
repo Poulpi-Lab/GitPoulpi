@@ -1,7 +1,8 @@
 //! The desktop's launcher wears the octopus the title bar draws: stale at start, after a pick in About or
-//! Settings, and after another frontend of the same installation wrote a new colour into `config.toml`.
-//! The launcher is a real `.desktop` entry and icon in temp directories; nothing of the machine's own is
-//! touched.
+//! Settings, and after the CLI of the same installation wrote a new desktop colour into `config.toml`.
+//! The terminal UI's colour and launchers are independent: a desktop pick never repaints them, a terminal
+//! pick never moves the desktop's. The launchers are real `.desktop` entries and icons in temp
+//! directories; nothing of the machine's own is touched.
 
 // Unix only: it simulates a Linux machine (`Os::Linux`, a `.desktop` entry and its PNG icon).
 #![cfg(unix)]
@@ -136,8 +137,8 @@ fn the_desktop_launcher_icon_follows_the_colour_the_title_bar_draws(cx: &mut Tes
     });
     assert_eq!(title_slug(cx), picked);
 
-    // Another frontend of the same installation (the terminal UI, the CLI) writes the entry: the title
-    // bar follows the file, and so does the launcher.
+    // The CLI of the same installation (`installation set desktop_logo_color`) writes the entry: the
+    // title bar follows the file, and so does the launcher.
     let outside = others[2].clone();
     let file = prefs.join("config.toml");
     let id = cx.update(|cx| {
@@ -150,7 +151,7 @@ fn the_desktop_launcher_icon_follows_the_colour_the_title_bar_draws(cx: &mut Tes
         i.settings
             .get_mut(&id)
             .expect("the entry the pick wrote")
-            .logo_color = outside.clone();
+            .desktop_logo_color = outside.clone();
     })
     .unwrap();
     until(
@@ -158,6 +159,21 @@ fn the_desktop_launcher_icon_follows_the_colour_the_title_bar_draws(cx: &mut Tes
         "the title bar and the launcher to take the outside colour",
         |cx| title_slug(cx) == outside && launcher_wears(&env, &outside),
     );
+
+    // The terminal UI's colour (its About, `installation set logo_color`) is another setting: the title
+    // bar and the desktop launcher stay where they are.
+    let terminal_pick = others[0].clone();
+    gitpoulpi_config::installation::set_installation_in_file(&file, |i| {
+        i.settings.get_mut(&id).unwrap().logo_color = terminal_pick.clone();
+    })
+    .unwrap();
+    for _ in 0..12 {
+        cx.executor().advance_clock(Duration::from_millis(250));
+        cx.run_until_parked();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(title_slug(cx), outside);
+    assert!(launcher_wears(&env, &outside));
 }
 
 /// `<root>` as a GitPoulpi checkout with its desktop workspace, both workspaces with a `dist` and a
@@ -202,6 +218,20 @@ fn dev_ctx() -> InstallCtx {
     }
 }
 
+/// Every file under `dir`, recursively.
+fn walk(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            out.extend(walk(&path));
+        } else {
+            out.push(path);
+        }
+    }
+    out
+}
+
 /// Both launchers `env` made (the app launcher and the Desktop copy) wear colourway `slug`.
 fn both_wear(env: &Env, setting: &str, slug: &str) -> bool {
     let snap = launcher::snapshot_with(env, setting, slug, false);
@@ -214,11 +244,11 @@ fn both_wear(env: &Env, setting: &str, slug: &str) -> bool {
 }
 
 /// Dev mode (the exe under the checkout's `desktop/target/<profile>/`, "newest build" launchers, "(dev)"
-/// names): a pick in About rewrites the icon of every launcher of the checkout's dev installation, the
-/// desktop program's own and the terminal program's (one installation, one colour), never leaving one on
-/// the colour it had.
+/// names): the checkout's desktop and terminal builds are one installation, but each program wears its
+/// own colour. A pick in the desktop's About rewrites the desktop program's launchers only; the terminal
+/// program's "(dev)" launchers keep the icon and the colour they had, and their colour setting too.
 #[gpui_kit::test]
-fn in_dev_mode_a_pick_repaints_every_dev_launcher_of_the_checkout(cx: &mut TestAppContext) {
+fn in_dev_mode_a_desktop_pick_leaves_the_terminal_launchers_alone(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();
     isolate_process_env();
     let prefs = PathBuf::from(std::env::var("GITPOULPI_CONFIG_DIR").unwrap());
@@ -270,28 +300,64 @@ fn in_dev_mode_a_pick_repaints_every_dev_launcher_of_the_checkout(cx: &mut TestA
         assert!(both_wear(env, setting, &others[0]));
     }
 
-    let (w, t) = (window.clone(), terminal.clone());
+    let terminal_icons = |env: &Env| -> Vec<Vec<u8>> {
+        let snap = launcher::snapshot_with(env, "kitty", &others[0], false);
+        assert!(snap.rows.iter().all(|r| !r.status.icon_stale));
+        let mut files: Vec<_> = walk(&machine.path().join("data"))
+            .into_iter()
+            .chain(walk(&machine.path().join("Desktop")))
+            .filter(|p| !p.to_string_lossy().contains("gitpoulpi-desktop"))
+            .collect();
+        files.sort();
+        files.iter().map(|p| std::fs::read(p).unwrap()).collect()
+    };
+    let terminal_before = terminal_icons(&terminal);
+    let terminal_colour = |cx: &mut TestAppContext| {
+        cx.update(|cx| {
+            let store = gitpoulpi_desktop::prefs::PrefsStore::get(cx);
+            gitpoulpi_config::installation::effective(store.common(), store.identity()).logo_color
+        })
+    };
+    let colour_before = terminal_colour(cx);
+
+    let w = window.clone();
     cx.update(|cx| {
-        launcher_follow::install_with_terminal(
-            cx,
-            Arc::new(move || w.clone()),
-            Arc::new(move || t.clone()),
-        );
+        launcher_follow::install(cx, Arc::new(move || w.clone()));
         launcher_follow::tick(cx);
     });
     until(
         cx,
-        "every dev launcher to wear the title bar's colour",
-        |_| both_wear(&window, "", &start) && both_wear(&terminal, "kitty", &start),
+        "the desktop launchers to wear the title bar's colour",
+        |_| both_wear(&window, "", &start),
     );
 
     let picked = others[1].clone();
     cx.update(|cx| installation_page::write_logo_color(cx, &picked))
         .unwrap();
     assert_eq!(title_slug(cx), picked);
-    until(cx, "every dev launcher to follow the pick", |_| {
-        both_wear(&window, "", &picked) && both_wear(&terminal, "kitty", &picked)
+    until(cx, "the desktop launchers to follow the pick", |_| {
+        both_wear(&window, "", &picked)
     });
+    // A few more ticks: nothing else is coming for the terminal's.
+    for _ in 0..8 {
+        cx.executor().advance_clock(Duration::from_millis(250));
+        cx.run_until_parked();
+    }
+    assert!(
+        both_wear(&terminal, "kitty", &others[0]),
+        "the terminal launchers keep their colour"
+    );
+    assert!(!both_wear(&terminal, "kitty", &picked));
+    assert_eq!(
+        terminal_icons(&terminal),
+        terminal_before,
+        "not one terminal file rewritten"
+    );
+    assert_eq!(
+        terminal_colour(cx),
+        colour_before,
+        "the terminal colour setting is untouched"
+    );
     // Still the newest build and the dev names: only the icon changed.
     let entries = machine.path().join("data/applications");
     let mut names: Vec<String> = std::fs::read_dir(&entries)

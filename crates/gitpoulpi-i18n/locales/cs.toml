@@ -11236,6 +11236,8 @@ about_name = "GitPoulpi Desktop"
 launcher_name = "Název spouštěče pro desktop"
 # context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
 launcher_name_help = "Název desktopových spouštěčů této instalace (nabídka aplikací, nabídka Start, složka Plocha). Nechte prázdné pro GitPoulpi Desktop, s číslem, pokud ten název už má jiná instalace. S přepínačem verze: GitPoulpi Desktop 1.5. Platí hned."
+logo_color = "Barva chobotnice pro desktop"
+logo_color_help = "Barva chobotnice desktopového programu: v záhlaví okna, v okně O aplikaci a na jeho spouštěčích. Terminálové rozhraní si ponechává vlastní barvu; žádná nemění tu druhou. Stejné nastavení mění i okno O aplikaci."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 nebo Enter: vybrat   Esc: zavřít"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

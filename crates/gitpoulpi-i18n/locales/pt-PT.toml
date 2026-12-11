@@ -11235,6 +11235,8 @@ about_name = "GitPoulpi Desktop"
 launcher_name = "Nome do atalho do ambiente de trabalho"
 # context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
 launcher_name_help = "O nome dos atalhos desta instalação para o ambiente de trabalho (menu de aplicações, menu Iniciar, pasta do ambiente de trabalho). Deixe vazio para GitPoulpi Desktop, numerado se outra instalação já tiver esse nome. Com o interruptor de versão: GitPoulpi Desktop 1.5. Aplica-se de imediato."
+logo_color = "Cor do polvo (ambiente de trabalho)"
+logo_color_help = "A cor do polvo da aplicação de ambiente de trabalho: na barra de título, na janela Acerca de e nos respetivos atalhos. A interface de terminal mantém a sua própria cor; nenhuma altera a outra. A janela Acerca de altera a mesma definição."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 ou Enter: escolher   Esc: fechar"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

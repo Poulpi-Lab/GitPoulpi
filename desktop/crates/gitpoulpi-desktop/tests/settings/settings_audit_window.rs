@@ -175,7 +175,18 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
             // The Launcher: the table's rows in the table's order, then the machine's own rows (the
             // per-place launchers, the alias status, PATH, the other installations) the desktop builds.
             Page::Launcher => {
-                let want = labels(&tidy(table_rows(page), false));
+                // The terminal UI's colour row is the desktop's own colour row here (the two colours are
+                // independent; the desktop never writes the terminal one).
+                let want: Vec<String> = labels(&tidy(table_rows(page), false))
+                    .into_iter()
+                    .map(|l| {
+                        if l == gitpoulpi_i18n::msg::launcher::COLOR.get() {
+                            desktop_only::desktop_logo_color_row().label
+                        } else {
+                            l
+                        }
+                    })
+                    .collect();
                 // The desktop's own rows (its launcher name) sit among the table's, not part of it.
                 let shown: Vec<String> = shown
                     .iter()

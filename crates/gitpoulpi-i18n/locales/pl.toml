@@ -11099,6 +11099,8 @@ about_name = "GitPoulpi Desktop"
 launcher_name = "Nazwa skrótu wersji desktopowej"
 # context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
 launcher_name_help = "Nazwa skrótów desktopowych tej instalacji (menu aplikacji, menu Start, folder Pulpit). Zostaw puste dla GitPoulpi Desktop, z numerem, jeśli inna instalacja ma już tę nazwę. Z przełącznikiem wersji: GitPoulpi Desktop 1.5. Działa od razu."
+logo_color = "Kolor ośmiornicy wersji desktopowej"
+logo_color_help = "Kolor ośmiornicy programu desktopowego: na pasku tytułu, w oknie O programie i na jego skrótach. Interfejs terminalowy ma własny kolor; żaden nie zmienia drugiego. Okno O programie zmienia to samo ustawienie."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 lub Enter: wybierz   Esc: zamknij"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

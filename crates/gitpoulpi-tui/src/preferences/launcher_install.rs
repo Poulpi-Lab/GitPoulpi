@@ -409,15 +409,13 @@ impl PreferencesState {
             .map(|w| w.slug.clone())
             .collect();
         // What the entry takes, after the checks.
-        let cleaned = match shared::clean(
-            field,
-            value,
-            &shared::Facts {
-                primary: eff.primary,
-                other_names: &others,
-                logo_slugs: &slugs,
-            },
-        ) {
+        let facts = shared::Facts {
+            primary: eff.primary,
+            other_names: &others,
+            logo_slugs: &slugs,
+            ui_logo_color: &self.config.ui.logo_color,
+        };
+        let cleaned = match shared::clean(field, value, &facts) {
             Ok(shared::Cleaned::Nothing) => return true,
             Ok(shared::Cleaned::Primary(on)) => return self.set_primary(on),
             Ok(shared::Cleaned::Text(text)) => text,
@@ -429,7 +427,7 @@ impl PreferencesState {
         let primary = eff.primary;
         let edit = |i: &mut gitpoulpi_config::InstallationConfig| {
             let entry = shared::seed_entry(i, &identity, &seeded);
-            shared::apply(entry, field, &cleaned, value);
+            shared::apply(entry, field, &cleaned, value, &facts);
         };
         if let Err(e) = installation::set_installation_in_file(&file, edit) {
             let text = format!("installation.{field}: {e}");

@@ -135,7 +135,11 @@ pub fn host_item(
                 row = row.coming(t::SUBMENU_UNAVAILABLE.get());
             }
         }
-        "installation.logo_color" => {
+        // The desktop wears a colour of its own: the terminal UI's colour row becomes the desktop's here
+        // (the terminal colour is the terminal UI's to pick, in its About or Settings).
+        "installation.logo_color" | "installation.desktop_logo_color" => {
+            let key = gitpoulpi_app::settings::desktop_only::DESKTOP_COLOR_KEY;
+            let mut row = gitpoulpi_app::settings::desktop_only::desktop_logo_color_row();
             row.control = Control::Combo {
                 options: gitpoulpi_link::logo_colors::ways()
                     .iter()
@@ -147,11 +151,12 @@ pub fn host_item(
                     })
                     .collect(),
                 value: gitpoulpi_link::logo_colors::ways()
-                    [gitpoulpi_link::logo_colors::index_of(&eff.logo_color)]
+                    [gitpoulpi_link::logo_colors::index_of(&eff.desktop_logo_color)]
                 .slug
                 .clone(),
                 custom: false,
             };
+            return Some(Some(own_item_with_key(row, key)));
         }
         "installation.primary" => {
             row.control = Control::Toggle(eff.primary);
@@ -263,10 +268,12 @@ impl SettingsView {
             .iter()
             .map(|w| w.slug.clone())
             .collect();
+        let ui_logo = store.common().ui.logo_color.clone();
         let facts = Facts {
             primary: eff.primary,
             other_names: &others,
             logo_slugs: &slugs,
+            ui_logo_color: &ui_logo,
         };
         // The desktop launcher's name is unique among the installations' desktop names.
         if field == "desktop_name" {
@@ -297,7 +304,9 @@ impl SettingsView {
             eff.name_with_version,
             env!("CARGO_PKG_VERSION"),
         );
-        self.write_entry(cx, |entry| shared::apply(entry, field, &text, &value))?;
+        self.write_entry(cx, |entry| {
+            shared::apply(entry, field, &text, &value, &facts)
+        })?;
         // The primary also owns the keys older builds read.
         if eff.primary {
             if let Some(key) = shared::mirrored_key(field) {
@@ -343,17 +352,19 @@ impl SettingsView {
     }
 }
 
-/// The colourway slug this installation wears (the About window's octopus).
+/// The colourway slug the desktop program of this installation wears (the About window's octopus, the
+/// title bar, the launchers): the entry's `desktop_logo_color`, else the terminal colour. Never the
+/// terminal UI's own setting once either was picked: the two are independent.
 pub fn logo_color(cx: &gpui_kit::App) -> String {
-    effective(PrefsStore::get(cx)).logo_color
+    effective(PrefsStore::get(cx)).desktop_logo_color
 }
 
-/// Saves `slug` as this installation's colourway, as the terminal UI's About window does: in its own
-/// entry, and in `ui.logo_color` too when it is the primary (the key older builds read).
+/// Saves `slug` as the desktop program's colourway (About, Settings): this installation's entry's
+/// `desktop_logo_color`, never its terminal colour (`logo_color`, `ui.logo_color`), so the terminal UI and
+/// its launchers keep theirs.
 pub fn write_logo_color(cx: &mut gpui_kit::App, slug: &str) -> Result<(), String> {
     let store = PrefsStore::get(cx);
     let identity = store.identity().clone();
-    let primary = effective(store).primary;
     let seeded = store
         .common()
         .installation
@@ -364,13 +375,9 @@ pub fn write_logo_color(cx: &mut gpui_kit::App, slug: &str) -> Result<(), String
     PrefsStore::write_config_file(cx, |path| {
         installation::set_installation_in_file(path, |table| {
             let entry = shared::seed_entry(table, &identity, &seeded);
-            shared::apply(entry, "logo_color", slug, slug);
+            entry.desktop_logo_color = slug.to_string();
         })
-    })?;
-    if primary {
-        let _ = PrefsStore::set_setting(cx, "ui.logo_color", slug);
-    }
-    Ok(())
+    })
 }
 
 /// The `config` as the entry of this installation says (tests read it back).

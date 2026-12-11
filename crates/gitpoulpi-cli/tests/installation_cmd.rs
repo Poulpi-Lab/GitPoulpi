@@ -238,3 +238,39 @@ fn the_primary_does_not_take_a_legacy_alias_the_dev_installation_claims() {
     );
     assert_eq!(std::fs::read_to_string(bin.join("gpda")).unwrap(), legacy);
 }
+
+/// `logo_color` is the terminal UI's colour and `desktop_logo_color` the desktop program's: setting one
+/// never moves the other. The desktop colour follows the terminal one only while it was never set or
+/// pinned; the first terminal pick pins it to what the desktop wore.
+#[test]
+fn installation_set_keeps_the_terminal_and_desktop_colours_apart() {
+    let tmp = tempfile::tempdir().unwrap();
+    let pinned = |args: &[&str]| {
+        let mut cmd = command(None, tmp.path());
+        cmd.env("GITPOULPI_INSTALL_ID", "tester");
+        json_of(cmd, args)
+    };
+    let (_, show) = pinned(&["installation", "show"]);
+    let worn = show["settings"]["desktop_logo_color"].clone();
+    assert_eq!(worn, show["settings"]["logo_color"], "{show}");
+    let (ok, set) = pinned(&["installation", "set", "logo_color", "magenta"]);
+    assert!(ok, "{set}");
+    let (_, show) = pinned(&["installation", "show"]);
+    assert_eq!(show["settings"]["logo_color"], "magenta");
+    assert_ne!(show["settings"]["desktop_logo_color"], "magenta", "{show}");
+
+    let (ok, set) = pinned(&["installation", "set", "desktop_logo_color", "teal"]);
+    assert!(ok, "{set}");
+    let (_, show) = pinned(&["installation", "show"]);
+    assert_eq!(show["settings"]["desktop_logo_color"], "teal");
+    assert_eq!(show["settings"]["logo_color"], "magenta");
+
+    let (ok, set) = pinned(&["installation", "set", "logo_color", "sun"]);
+    assert!(ok, "{set}");
+    let (_, show) = pinned(&["installation", "show"]);
+    assert_eq!(show["settings"]["desktop_logo_color"], "teal");
+    assert_eq!(show["settings"]["logo_color"], "sun");
+
+    let (ok, err) = pinned(&["installation", "set", "desktop_logo_color", "Not A Colour"]);
+    assert!(!ok, "{err}");
+}

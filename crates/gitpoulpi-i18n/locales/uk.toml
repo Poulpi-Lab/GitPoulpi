@@ -11114,6 +11114,8 @@ about_name = "GitPoulpi Desktop"
 launcher_name = "Назва ярлика для робочого стола"
 # context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
 launcher_name_help = "Назва ярликів цього встановлення для робочого стола (меню застосунків, меню Пуск, тека Робочий стіл). Залиште порожнім для GitPoulpi Desktop, з номером, якщо інше встановлення вже має цю назву. З перемикачем версії: GitPoulpi Desktop 1.5. Застосовується одразу."
+logo_color = "Колір восьминога для робочого стола"
+logo_color_help = "Колір восьминога настільної програми: у заголовку вікна, у вікні «Про програму» та на її ярликах. Термінальний інтерфейс зберігає власний колір; жоден не змінює інший. Вікно «Про програму» змінює те саме налаштування."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 або Enter: вибрати   Esc: закрити"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

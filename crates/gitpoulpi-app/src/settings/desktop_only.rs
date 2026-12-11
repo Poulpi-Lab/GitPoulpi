@@ -43,6 +43,29 @@ pub fn desktop_launcher_name_row(name: &str) -> Row {
     row
 }
 
+/// The key of the desktop octopus colour row (an installation entry's `desktop_logo_color`).
+pub const DESKTOP_COLOR_KEY: &str = "installation.desktop_logo_color";
+
+/// The desktop program's octopus colour row of Settings > Launcher: it takes the place of the terminal
+/// UI's colour row (`installation.logo_color`) in the desktop window, since the two colours are
+/// independent and the desktop never writes the terminal one. Its options and value are filled by the
+/// desktop.
+pub fn desktop_logo_color_row() -> Row {
+    use gitpoulpi_i18n::msg::desktop as d;
+    let mut row = Row::global(
+        d::LOGO_COLOR.get(),
+        DESKTOP_COLOR_KEY,
+        Control::Combo {
+            options: Vec::new(),
+            value: String::new(),
+            custom: false,
+        },
+    )
+    .with_help(d::LOGO_COLOR_HELP.get());
+    row.live = true;
+    row
+}
+
 /// Every desktop-only row, in page order, holding the current values.
 pub fn desktop_only_rows(menu_bar: MenuBarPref, zoom_percent: u32) -> Vec<DesktopOnlyRow> {
     let options: Vec<String> = ["auto", "always"].map(String::from).to_vec();

@@ -194,7 +194,8 @@ fn assert_fits_centred(
 }
 
 /// The WIP row's framed Message field reads the same at rest and while it is typed in: one family, size
-/// and style (the placeholder only dimmed), its glyphs whole inside the frame and centred in it.
+/// and style (the placeholder only dimmed), its glyphs whole inside the frame and centred in it, starting
+/// at the same x, in a frame of the same size (nothing jumps when the field takes the keyboard).
 #[gpui_kit::test]
 fn the_wip_field_has_one_font_at_rest_and_typed_in(cx: &mut TestAppContext) {
     let repo = dirty();
@@ -214,7 +215,8 @@ fn the_wip_field_has_one_font_at_rest_and_typed_in(cx: &mut TestAppContext) {
     let p = centre(cx, window, "log-wip-field");
     click_at(cx, window, p, commit_ops_common::NONE);
     settle(cx, window);
-    let text = "abcdefgh";
+    // Short enough that the field never scrolls it (the caret's margin past the end stays in view).
+    let text = "abcd";
     type_text(cx, window, text);
     settle(cx, window);
     let input = ws.read_with(cx, |ws, cx| ws.log.read(cx).wip_field_input());
@@ -222,7 +224,13 @@ fn the_wip_field_has_one_font_at_rest_and_typed_in(cx: &mut TestAppContext) {
         (s.range_to_bounds(&(0..text.len())), s.line_height())
     });
     let typed = typed.expect("the typed text is laid out");
+    let field_at_rest = field;
     let field = bounds(cx, window, "log-wip-field");
+    assert_eq!(field, field_at_rest, "the frame keeps its size and place");
+    assert!(
+        (f32::from(typed.left()) - f32::from(line.left())).abs() <= 0.5,
+        "the text starts at the same x typed in ({typed:?}) as at rest ({line:?})"
+    );
     assert_eq!(
         line_h.map(f32::from),
         Some(placeholder.line_height),
@@ -254,6 +262,11 @@ fn the_wip_field_has_one_font_at_rest_and_typed_in(cx: &mut TestAppContext) {
         (f32::from(rest.size.width) - f32::from(typed.size.width)).abs() <= 0.5,
         "the same size at rest ({rest:?}) as typed in ({typed:?})"
     );
+    assert!(
+        (f32::from(rest.left()) - f32::from(typed.left())).abs() <= 0.5,
+        "the summary at rest ({rest:?}) starts where it was typed ({typed:?})"
+    );
     let field = bounds(cx, window, "log-wip-field");
+    assert_eq!(field, field_at_rest, "the frame keeps its size and place");
     assert_fits_centred("the summary at rest", rest, summary.glyph_height, field);
 }

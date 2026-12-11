@@ -219,7 +219,10 @@ pub(super) fn cell(
                     Input::new(&c.input)
                         .xsmall()
                         .appearance(false)
-                        .bordered(false),
+                        .bordered(false)
+                        // The frame's own inset is the only one, as at rest: the text does not move
+                        // when the field takes the keyboard.
+                        .px_0(),
                 )),
             ),
             None => d.child(at_rest.min_w(px(0.0))),

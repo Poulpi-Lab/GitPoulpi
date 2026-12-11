@@ -584,8 +584,9 @@ impl LogPanel {
             .items_center()
             .px_2()
             .relative()
-            // A header is carried to another place (the open hand; the closed one while carried).
-            .point_hover()
+            // A header is carried to another place: the open hand (the closed one while carried, `carrying`
+            // in `header`). The filter inside keeps its pointing hand, the edges their resize arrow.
+            .grab_hover()
             // Small labels over the rows, in the Log's family: semibold so they read as headers.
             .font_family(crate::fonts::area(gitpoulpi_config::FontArea::Log).family)
             .text_size(cell_text::header_size())
@@ -827,7 +828,14 @@ impl LogPanel {
         self.scroll_columns(-dx, cx)
     }
 
-    pub(super) fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
+    /// The column headers; `focused`: the Log has the keyboard, the row wears the focus tint
+    /// (`util::focus_mark`, the bar is the Log's own).
+    pub(super) fn header(
+        &self,
+        skin: &Skin,
+        focused: bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
         let l = self.columns.layout();
         let shown = self.columns.drawn();
         let mut cells = h_flex().h_full().flex_none();
@@ -889,6 +897,7 @@ impl LogPanel {
             .w_full()
             .items_center()
             .overflow_hidden()
+            .when(focused, |d| d.bg(crate::util::focus_mark::tint(skin)))
             .border_b_1()
             .border_color(skin.border)
             .child(self.width_probe(cx))

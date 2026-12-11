@@ -4633,6 +4633,7 @@ section_submodules = "SUBMODULES"
 add_remote = "Remote toevoegen"
 filter_hint = "(klik of druk op / om te filteren)"
 filter_title = "Filter"
+desktop_filter_hint = "Filteren (/)"
 detached = "(losgekoppeld)"
 worktree_main = "(hoofd)"
 none = "(geen)"
@@ -6040,6 +6041,8 @@ retry = "Druk op r om opnieuw te proberen (of sluit af en start GitPoulpi opnieu
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "Globaal zoeken"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "Palet"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "Nieuw"
 # context: row of the + menu: a new repository tab
@@ -11152,6 +11155,8 @@ about_name = "GitPoulpi Desktop"
 launcher_name = "Naam van de desktopstarter"
 # context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
 launcher_name_help = "De naam van de desktopstarters van deze installatie (programmamenu, Startmenu, Bureaublad-map). Laat leeg voor GitPoulpi Desktop, genummerd als een andere installatie die naam al heeft. Met de versieschakelaar: GitPoulpi Desktop 1.5. Geldt meteen."
+logo_color = "Octopuskleur van de desktop"
+logo_color_help = "De kleur van de octopus van het desktopprogramma: in de titelbalk, het venster Over en op de starters. De terminalinterface houdt haar eigen kleur; geen van beide verandert de andere. Het venster Over wijzigt dezelfde instelling."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 of Enter: kiezen   Esc: sluiten"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

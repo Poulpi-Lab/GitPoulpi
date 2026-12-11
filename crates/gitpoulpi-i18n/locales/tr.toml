@@ -4633,6 +4633,7 @@ section_submodules = "ALT MODÜLLER"
 add_remote = "Uzak Depo Ekle"
 filter_hint = "(filtrelemek için tıklayın veya / basın)"
 filter_title = "Filtre"
+desktop_filter_hint = "Filtrele (/)"
 detached = "(ayrık)"
 worktree_main = "(ana)"
 none = "(yok)"
@@ -6045,6 +6046,8 @@ retry = "Yeniden denemek için r'ye basın (veya çıkıp GitPoulpi'yi yeniden b
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "Genel arama"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "Palet"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "Yeni"
 # context: row of the + menu: a new repository tab
@@ -11157,6 +11160,8 @@ about_name = "GitPoulpi Desktop"
 launcher_name = "Masaüstü başlatıcı adı"
 # context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
 launcher_name_help = "Bu kurulumun masaüstü başlatıcılarının adı (uygulama menüsü, Başlat menüsü, Masaüstü klasörü). GitPoulpi Desktop için boş bırakın; başka bir kurulum bu adı taşıyorsa numaralanır. Sürüm anahtarıyla: GitPoulpi Desktop 1.5. Hemen uygulanır."
+logo_color = "Masaüstü ahtapot rengi"
+logo_color_help = "Masaüstü programının ahtapot rengi: başlık çubuğunda, Hakkında penceresinde ve başlatıcılarında. Terminal arayüzü kendi rengini korur; biri diğerini değiştirmez. Hakkında penceresi aynı ayarı değiştirir."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 veya Enter: seç   Esc: kapat"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

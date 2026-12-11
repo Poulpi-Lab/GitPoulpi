@@ -151,9 +151,9 @@ impl RightPanel {
                             .debug_selector(|| "compare-cards".to_string())
                             .max_h(zpx(180.0))
                             .overflow_y_scroll()
-                            .border_1()
+                            // No box: a hairline above the cards, one under each.
+                            .border_t_1()
                             .border_color(skin.border)
-                            .rounded(zpx(3.0))
                             .when(spec.rows > 2, |d| {
                                 d.child(
                                     div()

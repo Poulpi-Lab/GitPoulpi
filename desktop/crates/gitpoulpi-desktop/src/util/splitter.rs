@@ -10,8 +10,9 @@ use crate::zoom::zpx;
 use gpui_kit::base::{ResizeHandleContext, ResizeHandleRenderer, ResizeHandleState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, App, Axis, Div, Hsla, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, Stateful, Styled as _, Window,
+    canvas, div, px, AnyElement, App, Axis, Div, HitboxBehavior, HitboxId, Hsla,
+    InteractiveElement as _, IntoElement as _, ParentElement as _, SharedString, Stateful,
+    Styled as _, Window,
 };
 
 /// How thick a splitter's grab band is, in pixels at 100 %.
@@ -54,22 +55,97 @@ pub fn grip(
         .id(gpui_kit::ElementId::Name(name.clone()))
         .debug_selector(move || selector.to_string())
         .group(group.clone())
+        .relative()
         .flex_none()
         .flex()
         .items_center()
-        .justify_center();
+        .justify_center()
+        .child(marker(line));
     match line {
-        Line::Vertical => band.w(zpx(GRIP)).h_full().cursor_col_resize().child(
-            mark.h_full()
-                .w(px(if held { 2.0 } else { 1.0 }))
-                .group_hover(group, move |s| s.bg(accent).w(px(2.0))),
-        ),
-        Line::Horizontal => band.h(zpx(GRIP)).w_full().cursor_row_resize().child(
-            mark.w_full()
-                .h(px(if held { 2.0 } else { 1.0 }))
-                .group_hover(group, move |s| s.bg(accent).h(px(2.0))),
-        ),
+        // The probe tells the tests the band shows its resize arrow over whatever lies under it (a Log
+        // header's open hand).
+        Line::Vertical => band
+            .w(zpx(GRIP))
+            .h_full()
+            .cursor_col_resize()
+            .child(
+                mark.h_full()
+                    .w(px(if held { 2.0 } else { 1.0 }))
+                    .group_hover(group, move |s| s.bg(accent).w(px(2.0))),
+            )
+            .child(crate::util::grab::shape_probe(
+                gpui_kit::CursorStyle::ResizeColumn,
+            )),
+        Line::Horizontal => band
+            .h(zpx(GRIP))
+            .w_full()
+            .cursor_row_resize()
+            .child(
+                mark.w_full()
+                    .h(px(if held { 2.0 } else { 1.0 }))
+                    .group_hover(group, move |s| s.bg(accent).h(px(2.0))),
+            )
+            .child(crate::util::grab::shape_probe(
+                gpui_kit::CursorStyle::ResizeRow,
+            )),
     }
+}
+
+thread_local! {
+    /// The splitter bands painted lately (newest last) and their line, so [`hovered`] can tell whether the
+    /// pointer rests on one. Bounded: a hitbox of an older frame is never hovered again.
+    static PAINTED: std::cell::RefCell<std::collections::VecDeque<(HitboxId, Line)>> =
+        const { std::cell::RefCell::new(std::collections::VecDeque::new()) };
+}
+
+/// How many painted bands [`PAINTED`] keeps.
+const KEPT: usize = 1024;
+
+/// A full-size hitbox over a band, remembered once painted.
+fn marker(line: Line) -> impl gpui_kit::IntoElement {
+    canvas(
+        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+        move |_, hitbox, _, _| {
+            PAINTED.with(|p| {
+                let mut p = p.borrow_mut();
+                if p.len() >= KEPT {
+                    p.pop_front();
+                }
+                p.push_back((hitbox.id, line));
+            })
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+}
+
+/// The splitter band the pointer rests on now, by the line it moves: where the window shows that band's
+/// resize arrows (tests). `None` over anything else.
+pub fn hovered(window: &Window) -> Option<Line> {
+    PAINTED.with(|p| {
+        p.borrow()
+            .iter()
+            .rev()
+            .find(|(id, _)| id.is_hovered(window))
+            .map(|(_, line)| *line)
+    })
+}
+
+/// A plain separator line between two stacked sub-panes that cannot be resized: the same hairline a
+/// splitter draws at rest, [`GRIP`] tall so the panes sit where they would beside a splitter.
+pub fn rule(name: impl Into<SharedString>, skin: &Skin) -> Div {
+    let name: SharedString = name.into();
+    let border = skin.border;
+    div()
+        .debug_selector(move || name.to_string())
+        .flex_none()
+        .w_full()
+        .h(zpx(GRIP))
+        .flex()
+        .items_center()
+        .child(div().flex_none().w_full().h(px(1.0)).bg(border))
 }
 
 /// The look of the panes' dividers (the kit's resize handles, whose band is already about [`GRIP`] wide):

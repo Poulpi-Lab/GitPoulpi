@@ -4631,6 +4631,7 @@ section_submodules = "서브모듈"
 add_remote = "리모트 추가"
 filter_hint = "(클릭 또는 /로 필터)"
 filter_title = "필터"
+desktop_filter_hint = "필터 (/)"
 detached = "(분리됨)"
 worktree_main = "(메인)"
 none = "(없음)"
@@ -6038,6 +6039,8 @@ retry = "r을 눌러 다시 시도하세요 (또는 GitPoulpi를 종료하고 �
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "전체 검색"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "팔레트"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "새로 만들기"
 # context: row of the + menu: a new repository tab
@@ -11278,6 +11281,8 @@ about_name = "GitPoulpi Desktop"
 launcher_name = "데스크톱 실행기 이름"
 # context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
 launcher_name_help = "이 설치의 데스크톱 실행기(앱 메뉴, 시작 메뉴, 바탕 화면 폴더) 이름입니다. 비워 두면 GitPoulpi Desktop이 되며, 다른 설치가 이미 그 이름을 쓰면 번호가 붙습니다. 버전 스위치를 켜면 GitPoulpi Desktop 1.5처럼 표시됩니다. 즉시 적용됩니다."
+logo_color = "데스크톱 문어 색상"
+logo_color_help = "데스크톱 프로그램의 문어 색상으로, 제목 표시줄, 정보 창, 실행기에 표시됩니다. 터미널 UI는 자체 색상을 유지하며 서로 영향을 주지 않습니다. 정보 창에서도 같은 설정을 바꿀 수 있습니다."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 또는 Enter: 선택   Esc: 닫기"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

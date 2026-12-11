@@ -1,9 +1,10 @@
 //! The desktop's launchers wear the octopus the title bar draws.
 //!
-//! The title bar paints the installation's effective colourway
-//! ([`super::installation_page::logo_color`]) live: a pick in About or Settings, an outside edit of
-//! `config.toml` (the terminal UI or the CLI of the same installation writes the same entry), or the first
-//! start after the entry was migrated all show at once. The shortcuts this program made (Start menu,
+//! The title bar paints the installation's desktop colourway
+//! ([`super::installation_page::logo_color`], the entry's `desktop_logo_color`) live: a pick in About or
+//! Settings, an outside edit of `config.toml` (`gitpoulpi installation set desktop_logo_color`), or the
+//! first start after the entry was migrated all show at once. The terminal UI's colour and launchers are
+//! another matter: this module never touches them, and a terminal pick never moves this colour. The shortcuts this program made (Start menu,
 //! Desktop, the Linux launcher) carry an icon file in a colourway and only a sync rewrites it, so this
 //! module runs the sync whenever that colourway is not the one they were last synced for: once at start
 //! (a launcher left stale while no desktop ran is healed), then on every change, after it has held still

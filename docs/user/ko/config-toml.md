@@ -528,7 +528,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
 | `installation.primary` | 없음 | 주 설치의 id. 없으면 주 설치가 없습니다. |
-| `installation.settings.<id>` | 없음 | 설치마다 테이블 하나: `path`(설치 폴더, 이동하면 갱신됨), `kind`(`dev`, `install`, `cargo`, `portable`, `pinned`), `channel`(참고용), `name`(런처 이름, `GitPoulpi (<label>)`, 첫 실행 때 고정됨), `name_with_version`(꺼짐: 이름에 `<major>.<minor>`를 붙임), `logo_color`, `command_alias`, `command_alias_add`, `folder_menu_submenu`(비어 있으면 폴더 메뉴 항목이 최상위에 놓임), `env`(비어 있으면 자기 id. 이름이 같은 설치끼리 데몬, 세션, 실행 취소 기록을 공유함), `mcp_bind`(비어 있으면 `mcp.bind`). 빈 값은 주 설치라면 `ui.*`로, 아니면 종류별 기본값으로 대체됩니다(개발 체크아웃은 `sun`). |
+| `installation.settings.<id>` | 없음 | 설치마다 테이블 하나: `path`(설치 폴더, 이동하면 갱신됨), `kind`(`dev`, `install`, `cargo`, `portable`, `pinned`), `channel`(참고용), `name`(런처 이름, `GitPoulpi (<label>)`, 첫 실행 때 고정됨), `name_with_version`(꺼짐: 이름에 `<major>.<minor>`를 붙임), `logo_color`(터미널 UI의 문어 색), `desktop_logo_color`(데스크톱 프로그램의 문어 색, 그 정보 창이나 설정에서 고름; 비어 있으면 터미널 색이 처음 바뀔 때까지 `logo_color`를 따르고 그 뒤로는 자기 색을 유지함: 한 프로그램에서 고른 색이 다른 프로그램의 색을 바꾸지 않음), `command_alias`, `command_alias_add`, `folder_menu_submenu`(비어 있으면 폴더 메뉴 항목이 최상위에 놓임), `env`(비어 있으면 자기 id. 이름이 같은 설치끼리 데몬, 세션, 실행 취소 기록을 공유함), `mcp_bind`(비어 있으면 `mcp.bind`). 빈 값은 주 설치라면 `ui.*`로, 아니면 종류별 기본값으로 대체됩니다(개발 체크아웃은 `sun`). |
 
 ## `[[sequences]]`
 

@@ -13,6 +13,7 @@ use gpui_kit::{
 };
 
 use crate::theme::Skin;
+use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 
 /// Whether the chip warns about a security notice for this build.
@@ -62,7 +63,8 @@ pub fn click(window: &mut Window, cx: &mut App) {
 /// The chip as the title bar draws it.
 pub fn element(cx: &App) -> impl IntoElement {
     let skin = cx.global::<Skin>();
-    let (muted, accent, danger, hover) = (skin.muted, skin.accent, skin.danger, skin.hover);
+    // The title bar's hover fill (`app::chrome`), the toolbar buttons' own.
+    let (muted, accent, danger, hover) = (skin.muted, skin.accent, skin.danger, skin.tb_bg_hover);
     let (color, bold) = if is_security() {
         (danger, true)
     } else if is_available() {
@@ -75,7 +77,7 @@ pub fn element(cx: &App) -> impl IntoElement {
         .debug_selector(|| "title-version".into())
         // Out of the window's drag area (the title bar's buttons, `app::chrome`): the hand and the click.
         .occlude()
-        .cursor_pointer()
+        .point_hover()
         .px(zpx(4.0))
         .rounded(zpx(3.0))
         .text_color(color)

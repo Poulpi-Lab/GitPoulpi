@@ -17,8 +17,8 @@ type Opened = (AnyWindowHandle, Entity<Workspace>);
 
 const U: StatusSection = StatusSection::Unstaged;
 const S: StatusSection = StatusSection::Staged;
-/// A folded box: its 26 px header and its two borders (zoom 100%).
-const FOLDED: f32 = 28.0;
+/// A folded box: its 26 px header, no frame (zoom 100%).
+const FOLDED: f32 = 26.0;
 /// An open box keeps its header and one 24 px row.
 const OPEN_MIN: f32 = FOLDED + 24.0;
 

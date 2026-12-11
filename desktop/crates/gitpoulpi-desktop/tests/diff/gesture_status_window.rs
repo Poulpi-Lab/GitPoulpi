@@ -605,10 +605,10 @@ fn ctrl_space_after_clicking_a_working_file_stages_it(cx: &mut TestAppContext) {
 
 /// A plain click on a Status file keeps the Status list the focused pane, as the terminal UI's click
 /// (`Focus::Status`; the freshly opened diff owns the diff keys, `lists_have_keys == false`): the Unstaged box
-/// keeps its accent border while the diff it opened has the keys, and loses it once the keyboard goes
-/// elsewhere (the summary box).
+/// keeps its focus mark (the accent bar over its header) while the diff it opened has the keys, and loses
+/// it once the keyboard goes elsewhere (the summary box).
 ///
-/// Falsified: with the box lit only while the list itself has the keyboard, the border is plain after the
+/// Falsified: with the box marked only while the list itself has the keyboard, the bar is gone after the
 /// click.
 #[gpui_kit::test]
 fn a_click_on_a_status_file_keeps_the_status_list_the_focused_pane(cx: &mut TestAppContext) {
@@ -617,13 +617,17 @@ fn a_click_on_a_status_file_keeps_the_status_list_the_focused_pane(cx: &mut Test
     let u = StatusSection::Unstaged;
     let skin = window_skin(cx);
     let boxed = |cx: &mut TestAppContext| {
+        if !drawn(cx, window, "wip-box-unstaged-focus") {
+            return false;
+        }
         let title = bounds(cx, window, "wip-box-unstaged-title");
-        border_lines(cx, window).into_iter().any(|p| {
+        let bar = bounds(cx, window, "wip-box-unstaged-focus");
+        fills(cx, window).into_iter().any(|p| {
             p.color == skin.accent
                 && p.bounds.left() <= title.left()
                 && p.bounds.right() >= title.right()
-                && p.bounds.bottom() <= title.top()
-                && title.top() - p.bounds.bottom() < gpui_kit::px(16.0)
+                && p.bounds.bottom() <= title.center().y
+                && p.bounds.intersects(&bar)
         })
     };
     let b = row(cx, &ws, u, "b.txt");

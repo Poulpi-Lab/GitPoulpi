@@ -738,10 +738,23 @@ without the fix; keep it that way.
   or a second installation reads the first's entry as foreign.
 - A shared submenu container is never `DeleteTree`d: `DeleteIfEmpty` / `rmdir`, last one out.
 - A launcher's icon is a file in one colourway: only a sync rewrites it. The desktop's title bar follows
-  the installation's colour live (About, Settings, another frontend writing the shared entry, the
+  the installation's desktop colour live (About, Settings, `installation set desktop_logo_color`, the
   migrated entry at start), so `settings::launcher_follow` re-syncs the desktop's launchers on its
   `PrefsStore::check` tick whenever that colour is not the one they were last synced for (at once at
   start, debounced after). Syncing only at start left the Start menu icon on the old colour.
+- The desktop colour (`desktop_logo_color`) and the terminal colour (`logo_color`) are independent, for
+  every installation kind. In dev mode the checkout's `target/<profile>/` and `desktop/target/<profile>/`
+  builds are one installation, and when they shared one colour the desktop's About repainted the "(dev)"
+  terminal launchers (and `desktop_workspace_merge` could overwrite a chosen `sun`). Now the desktop reads
+  and writes only `desktop_logo_color` and touches only its own launchers; the terminal UI, its Settings
+  and `installation set logo_color` write only `logo_color`, pinning an empty desktop colour first
+  (`installation::pin_desktop_logo_color`), so the desktop never follows a terminal pick. Empty
+  `desktop_logo_color` wears the terminal colour (older entries keep their look). The file-manager
+  entry is the terminal UI's: the desktop's Settings > Launcher draws it with the terminal octopus in the
+  terminal colour (`host_page::folder_env`), never a desktop-drawn `.ico` under the terminal's name.
+  Tests: `launcher_follow_window.rs`, `about_click_leaves_the_desktop_colour_alone`,
+  `installation_set_keeps_the_terminal_and_desktop_colours_apart`,
+  `the_folder_menu_icon_is_the_terminal_uis_own`, `settings_host_launcher_window.rs`.
 - `GITPOULPI_CONFIG_DIR` keeps the flat layout (no `sessions/env/`); tests needing the
   environment layout set `GITPOULPI_ENV` on the child only. PTY tests pin
   `GITPOULPI_INSTALL_ID` and declare `primary = "p-pty"` when they need the legacy names.
@@ -964,6 +977,31 @@ without the fix; keep it that way.
   or swipe right and for Shift + the wheel down, no pointer move).
 - A vertical `list` / `uniform_list` under a sideways-scrolling view turns a sideways delta into a vertical
   scroll of its own, so the catcher takes the event even when it is at an end.
+
+### Desktop pointer shapes: the toolkit's ghost button asks for the arrow
+
+- The toolkit's `Button` sets `cursor_default` on itself unless it is a link or text button, and its ghost
+  hover is `ui.hover` (half strength in dark), not the button's `toolbar_bg_hover`: the `▾` drawn as ghost
+  buttons showed the plain arrow and a faint tint of their own. A small clickable arrow is a plain element with
+  `Grab::point_hover` and an explicit hover fill (`toolbar::split_arrow`: the button's `toolbar_bg` at rest,
+  `toolbar_bg_hover` under the pointer; the terminal UI's `toolbar_arrow_bg` is almost that hover fill in the
+  light themes, so the hover did not show); a ghost button kept for its look gets a
+  pointer layer over it (the "Open in" button).
+- The pointer tests read markers, not GPUI's resolved cursor (not public): `grab::under_pointer` takes the
+  newest painted marker under the pointer, as GPUI takes the newest cursor request. A control drawn over a
+  carried thing must carry its own marker (`point_hover`, or `shape_probe` for a resize band), or the test
+  reads the hand under it. `arrow_hover_window.rs`, `grab_cursor_window.rs`.
+- The title bar's controls light up in `tb_bg_hover` (the toolbar buttons' hover): the theme's `hover` is
+  almost the title bar's own colour, so nothing seemed to light. The toolkit draws minimize, maximize and
+  close itself (its `secondary_hover`, the arrow): `chrome::controls_layer` lays a deferred layer over them
+  (`window_controls` mirrors which ones the toolkit draws) that paints the fill and icon on hover and asks
+  for the hand, and takes no press, so the control under it keeps the system's hit test on Windows (snap
+  layouts) and its click on Linux. Close keeps the toolkit's red. Headless tests see these controls only
+  after `simulate_window_decorations_change(Client)` (`title_bar_hover_window.rs`).
+- A toolkit dialog slides down as it opens (`y * visibility`): a headless test that measures where it sits
+  advances the clock first, or it reads the dialog clamped at the top (`safety_size_window.rs`).
+- Desktop only, the owner's call: a pill of the Log's Ref column and a Log column header show the open hand
+  (the terminal UI keeps the pointing hand on pills); the `+N` popup's rows keep the pointing hand.
 
 ### A view handed over is not read again
 

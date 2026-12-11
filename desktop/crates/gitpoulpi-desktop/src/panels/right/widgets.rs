@@ -30,39 +30,49 @@ pub(super) fn boxed(
     skin: &Skin,
     title: SharedString,
     right: Option<gpui_kit::AnyElement>,
+    mark: Option<&'static str>,
 ) -> gpui_kit::Div {
-    boxed_lead(skin, title, right, 8.0, false)
+    boxed_lead(skin, title, right, 8.0, false, mark)
 }
 
-/// The pane's first box (the commit's details, the comparison): its title row starts after the collapse
-/// chevron's room and carries the selector the chevron is measured against.
+/// The pane's first sub-pane (the commit's details, the comparison): its title row starts after the
+/// collapse chevron's room and carries the selector the chevron is measured against.
 pub(super) fn boxed_first(
     skin: &Skin,
     title: SharedString,
     right: Option<gpui_kit::AnyElement>,
 ) -> gpui_kit::Div {
-    // The row starts at the box's border line, the frame the chevron stands inside.
-    let lead = super::CHEVRON_ROOM;
-    boxed_lead(skin, title, right, lead, true)
+    // The row starts at the divider, the line the chevron stands beside.
+    let lead = super::DIVIDER_W + super::CHEVRON_ROOM;
+    boxed_lead(skin, title, right, lead, true, None)
 }
 
-/// [`boxed`] with `lead` px before the title; `first`: the pane's first title row.
+/// A sub-pane of the right pane: its title row and what the caller adds under it, across the pane's
+/// whole width with no frame (one hairline between two sub-panes, drawn by the pane). `lead` px before
+/// the title; `first`: the pane's first title row; `mark`: the sub-pane has the keyboard, the accent bar
+/// named `mark` (`util::focus_mark`) over its title row and the tint behind it.
 fn boxed_lead(
     skin: &Skin,
     title: SharedString,
     right: Option<gpui_kit::AnyElement>,
     lead: f32,
     first: bool,
+    mark: Option<&'static str>,
 ) -> gpui_kit::Div {
     let head = h_flex()
         .when(first, |d| {
             d.debug_selector(|| super::FIRST_TITLE.to_string())
         })
+        .relative()
         .flex_none()
         .h(zpx(super::TITLE_ROW_H))
         .pl(zpx(lead))
         .pr(zpx(8.0))
         .items_center()
+        .when_some(mark, |d, name| {
+            d.bg(crate::util::focus_mark::tint(skin))
+                .child(crate::util::focus_mark::bar(name, skin))
+        })
         .child(
             div()
                 .text_sm()
@@ -72,12 +82,7 @@ fn boxed_lead(
         )
         .child(div().flex_1())
         .when_some(right, |d, r| d.child(r));
-    v_flex()
-        .w_full()
-        .border_1()
-        .border_color(skin.border)
-        .rounded(zpx(3.0))
-        .child(head)
+    v_flex().w_full().child(head)
 }
 
 fn segment(label: String, on: bool, skin: &Skin) -> gpui_kit::Div {

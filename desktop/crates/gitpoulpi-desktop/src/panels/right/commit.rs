@@ -128,7 +128,6 @@ impl RightPanel {
         &self,
         message: &str,
         family: SharedString,
-        skin: &Skin,
         cx: &mut Context<Self>,
     ) -> impl gpui_kit::IntoElement {
         let (summary, description) = split_message(message);
@@ -195,11 +194,8 @@ impl RightPanel {
         let message = crate::util::select_text::keep_focus(div())
             .debug_selector(|| "detail-message".to_string())
             .id("commit-message")
-            // The one box of the message, as the terminal UI draws it: a single border on the pane's
-            // own background.
-            .border_1()
-            .border_color(skin.border)
-            .rounded(zpx(3.0))
+            // No box: the message reads on the details' own background, the hairline under the details
+            // (its splitter, `changed_files`) is its bottom edge.
             .px(zpx(8.0))
             .py(zpx(5.0))
             .when(self.message_rows == 0, |d| {
@@ -219,42 +215,39 @@ impl RightPanel {
                     false,
                 ))
             });
-        // The block's bottom border is a splitter: dragging it gives the message more or fewer rows (the
-        // terminal UI's `CommitMessageBoundary`), kept in the session's layout.
         let bounds = self.message_bounds.clone();
-        let half = crate::util::splitter::GRIP / 2.0;
-        div()
-            .relative()
-            .flex_none()
-            .child(message)
-            .child(
-                gpui_kit::canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full(),
-            )
-            .child(
-                crate::util::splitter::grip(
-                    "detail-message-split",
-                    crate::util::splitter::Line::Horizontal,
-                    self.message_drag,
-                    None,
-                    skin,
-                )
+        div().relative().flex_none().child(message).child(
+            gpui_kit::canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {})
                 .absolute()
-                .left(zpx(4.0))
-                .right(zpx(4.0))
-                .w_auto()
-                .bottom(-zpx(half))
-                .on_mouse_down(
-                    gpui_kit::MouseButton::Left,
-                    cx.listener(|this, _, _, cx| {
-                        cx.stop_propagation();
-                        this.start_message_drag(cx);
-                    }),
-                ),
-            )
+                .top_0()
+                .left_0()
+                .size_full(),
+        )
+    }
+
+    /// The hairline between the details and the changed files. For a commit it is the message's splitter:
+    /// dragging it gives the message more or fewer rows (the terminal UI's `CommitMessageBoundary`), kept
+    /// in the session's layout. A comparison has no message: a plain line.
+    fn details_separator(&self, skin: &Skin, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        use gpui_kit::IntoElement as _;
+        if !matches!(self.mode, Mode::Commit(..)) {
+            return crate::util::splitter::rule("detail-rule", skin).into_any_element();
+        }
+        crate::util::splitter::grip(
+            "detail-message-split",
+            crate::util::splitter::Line::Horizontal,
+            self.message_drag,
+            Some(skin.border),
+            skin,
+        )
+        .on_mouse_down(
+            gpui_kit::MouseButton::Left,
+            cx.listener(|this, _, _, cx| {
+                cx.stop_propagation();
+                this.start_message_drag(cx);
+            }),
+        )
+        .into_any_element()
     }
 
     /// Up / Down (and `j` / `k`, as the title says) walk the changed files, Enter opens the one under the
@@ -691,7 +684,6 @@ impl RightPanel {
                         .child(v_flex().mt(zpx(6.0)).child(self.message_block(
                             &node.message,
                             family,
-                            skin,
                             cx,
                         ))),
                 ),
@@ -816,7 +808,8 @@ impl RightPanel {
                 skin,
             ),
         };
-        let files_box = boxed(skin, self.files_title().into(), None)
+        let mark = self.files_focused.then_some("cfiles");
+        let files_box = boxed(skin, self.files_title().into(), None, mark)
             .flex_1()
             .min_h_0()
             .relative()
@@ -849,8 +842,8 @@ impl RightPanel {
             .child(list);
         v_flex()
             .size_full()
-            .gap(zpx(8.0))
             .child(details.flex_none())
+            .child(self.details_separator(skin, cx))
             .child(files_box)
     }
 }

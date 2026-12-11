@@ -4635,6 +4635,7 @@ section_submodules = "SUBMODULER"
 add_remote = "Lägg till remote"
 filter_hint = "(klicka eller tryck / för att filtrera)"
 filter_title = "Filter"
+desktop_filter_hint = "Filtrera (/)"
 detached = "(frånkopplad)"
 worktree_main = "(huvud)"
 none = "(inga)"
@@ -6046,6 +6047,8 @@ retry = "Tryck r för att försöka igen (eller avsluta och starta om GitPoulpi)
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "Global sökning"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "Palett"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "Ny"
 # context: row of the + menu: a new repository tab
@@ -11158,6 +11161,8 @@ about_name = "GitPoulpi Desktop"
 launcher_name = "Namn på skrivbordsstartaren"
 # context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
 launcher_name_help = "Namnet på den här installationens skrivbordsstartare (programmenyn, Startmenyn, mappen Skrivbord). Lämna tomt för GitPoulpi Desktop, numrerat om en annan installation redan har namnet. Med versionsreglaget: GitPoulpi Desktop 1.5. Gäller direkt."
+logo_color = "Bläckfiskens färg på skrivbordet"
+logo_color_help = "Färgen på skrivbordsprogrammets bläckfisk: i titelraden, i Om-fönstret och på dess startare. Terminalgränssnittet behåller sin egen färg; ingen av dem ändrar den andra. Om-fönstret ändrar samma inställning."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 eller Enter: välj   Esc: stäng"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

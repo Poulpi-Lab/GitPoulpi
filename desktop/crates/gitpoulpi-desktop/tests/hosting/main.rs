@@ -57,6 +57,7 @@ mod review_patchset_window;
 mod review_resume_window;
 mod review_window;
 mod safety_menu_window;
+mod safety_size_window;
 mod text_select_activity_window;
 mod text_select_item_window;
 mod text_select_review_window;

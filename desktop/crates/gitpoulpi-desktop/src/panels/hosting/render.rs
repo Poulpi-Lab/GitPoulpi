@@ -21,6 +21,7 @@ use super::{
     Activate, Collapse, Cursor, Expand, HostingEvent, HostingSections, RowDown, RowUp, CONTEXT,
 };
 use crate::theme::Skin;
+use crate::util::grab::Grab as _;
 
 const ROW_H: f32 = 24.0;
 
@@ -438,6 +439,7 @@ impl HostingSections {
     fn section_box(
         &mut self,
         list: HostingList,
+        focused: bool,
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -498,41 +500,73 @@ impl HostingSections {
                 .ui
                 .issues_source()
                 .is_some_and(|s| !s.project.is_empty());
+        // The list the keys act on (the cursor's, else the first), while the lists have the keyboard.
+        let marked = focused
+            && self
+                .cursor
+                .as_ref()
+                .map_or(self.visible_lists().first() == Some(&list), |c| {
+                    c.list == list
+                });
+        // As the Refs sections' headers: the pointing hand, and the title span (chevron, icon, name) lit
+        // while the pointer is on the header (the terminal UI's `hover_style`).
+        let group: SharedString = format!("hosting-head-{}", list as usize).into();
+        let title_hover = skin.hover;
         let header = h_flex()
             .id(("hosting-head", list as usize))
+            .debug_selector(move || format!("hosting-head-{}", list as usize))
+            .group(group.clone())
+            .relative()
+            .when(marked, |d| {
+                d.bg(crate::util::focus_mark::tint(skin))
+                    .child(crate::util::focus_mark::bar(
+                        format!("hosting-head-{}", list as usize),
+                        skin,
+                    ))
+            })
             .flex_none()
             .h(zpx(28.0))
-            .px(zpx(8.0))
+            .px(zpx(4.0))
             .gap(zpx(6.0))
             .items_center()
-            .cursor_pointer()
+            .point_hover()
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_section(list, cx)))
             .child(
-                Icon::new(if open {
-                    AssetIcon::ChevronDown
-                } else {
-                    AssetIcon::ChevronRight
-                })
-                .size(zpx(12.0))
-                .text_color(skin.muted),
-            )
-            .child(
-                Icon::new(if list == HostingList::Pulls {
-                    AssetIcon::GitBranch
-                } else {
-                    AssetIcon::Info
-                })
-                .size(zpx(15.0))
-                .text_color(skin.accent),
-            )
-            .child(
-                div()
+                h_flex()
                     .min_w_0()
-                    .truncate()
-                    .text_xs()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(skin.text)
-                    .child(SharedString::from(title)),
+                    .h(zpx(22.0))
+                    .px(zpx(4.0))
+                    .gap(zpx(6.0))
+                    .items_center()
+                    .rounded(zpx(3.0))
+                    .group_hover(group, move |s| s.bg(title_hover))
+                    .child(
+                        Icon::new(if open {
+                            AssetIcon::ChevronDown
+                        } else {
+                            AssetIcon::ChevronRight
+                        })
+                        .size(zpx(12.0))
+                        .text_color(skin.muted),
+                    )
+                    .child(
+                        Icon::new(if list == HostingList::Pulls {
+                            AssetIcon::GitBranch
+                        } else {
+                            AssetIcon::Info
+                        })
+                        .size(zpx(15.0))
+                        .text_color(skin.accent),
+                    )
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .text_xs()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(skin.text)
+                            .child(SharedString::from(title)),
+                    ),
             )
             .child(div().flex_1())
             // The Board button, left of the ISSUES `+`, once a provider and a project are chosen (the terminal
@@ -586,9 +620,6 @@ impl HostingSections {
         let mut boxed = v_flex()
             .w_full()
             .flex_none()
-            .border_1()
-            .border_color(skin.border)
-            .rounded(zpx(3.0))
             .overflow_hidden()
             .child(header);
         if open && n > 0 {
@@ -646,7 +677,6 @@ impl Render for HostingSections {
             .id("hosting-sections")
             .flex_none()
             .w_full()
-            .gap(zpx(6.0))
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &RowUp, _, cx| {
@@ -659,16 +689,17 @@ impl Render for HostingSections {
             }))
             .on_action(cx.listener(|this, _: &Activate, window, cx| this.activate(window, cx)))
             .on_action(cx.listener(|this, _: &Collapse, _, cx| this.set_fold(true, cx)))
-            .on_action(cx.listener(|this, _: &Expand, _, cx| this.set_fold(false, cx)))
-            .rounded(zpx(3.0))
-            .border_1()
-            .border_color(if focused {
-                skin.border_focused
-            } else {
-                gpui_kit::transparent_black()
-            });
-        for list in self.visible_lists() {
-            col = col.child(self.section_box(list, &skin, cx));
+            .on_action(cx.listener(|this, _: &Expand, _, cx| this.set_fold(false, cx)));
+        // No box around the lists: each spans the Refs pane under a hairline (the Refs sections' last
+        // splitter is the line above the first one). The list the keys act on wears the focus mark.
+        for (i, list) in self.visible_lists().into_iter().enumerate() {
+            if i > 0 {
+                col = col.child(crate::util::splitter::rule(
+                    format!("hosting-rule-{}", list as usize),
+                    &skin,
+                ));
+            }
+            col = col.child(self.section_box(list, focused, &skin, cx));
         }
         col.children(
             self.combo

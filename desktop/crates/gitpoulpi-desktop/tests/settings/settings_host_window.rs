@@ -189,12 +189,18 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
         state_of(cx, window, Place::Launcher) == Some(State::NotInstalled)
     });
     let labels = row_labels(cx, window);
-    for wanted in ["Octopus colour", "Command alias", "Become the primary"] {
+    for wanted in [
+        "Desktop octopus colour",
+        "Command alias",
+        "Become the primary",
+    ] {
         assert!(
             labels.iter().any(|l| l.contains(wanted)),
             "{wanted} in {labels:?}"
         );
     }
+    // The terminal UI's colour row is the terminal UI's: the desktop shows its own colour in its place.
+    assert!(!labels.iter().any(|l| l == "Octopus colour"), "{labels:?}");
     // The terminal the terminal UI's launcher opens means nothing to a desktop window: no row for it.
     assert!(
         on_view(cx, window, |v, _, _| v.item_of("ui.launch_terminal")).is_none(),
@@ -241,7 +247,8 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
     });
     assert!(!desktop_file.exists());
 
-    // ---- The colourways: a compiled one is written, another word is refused.
+    // ---- The colourways: the desktop's colour row writes the desktop colour (a compiled one; another word
+    // is refused), never the terminal UI's.
     let slugs: Vec<String> = gitpoulpi_link::logo_colors::ways()
         .iter()
         .map(|w| w.slug.clone())
@@ -252,14 +259,27 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
         .unwrap()
         .clone();
     let id = cx.update(|cx| PrefsStore::get(cx).identity().id.clone());
+    let terminal_before = Config::load(&prefs.join("config.toml"))
+        .ok()
+        .and_then(|c| {
+            c.installation
+                .settings
+                .get(&id)
+                .map(|e| e.logo_color.clone())
+        })
+        .unwrap_or_default();
+    let key = gitpoulpi_app::settings::desktop_only::DESKTOP_COLOR_KEY;
     on_view(cx, window, |v, _, cx| {
-        v.write_installation("logo_color", &other, cx).unwrap();
-        assert!(v
-            .write_installation("logo_color", "no-such-colour", cx)
-            .is_err());
+        let field = key.strip_prefix("installation.").unwrap();
+        v.write_installation(field, &other, cx).unwrap();
+        assert!(v.write_installation(field, "no-such-colour", cx).is_err());
     });
     let config = Config::load(&prefs.join("config.toml")).unwrap();
-    assert_eq!(config.installation.settings[&id].logo_color, other);
+    assert_eq!(config.installation.settings[&id].desktop_logo_color, other);
+    assert_eq!(
+        config.installation.settings[&id].logo_color, terminal_before,
+        "the terminal colour is the terminal UI's"
+    );
 
     // ---- The command alias: a name, Create writes the file in the temp bin folder, Remove takes it away.
     on_view(cx, window, |v, _, cx| {

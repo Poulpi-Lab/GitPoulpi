@@ -200,7 +200,7 @@ impl RightPanel {
     }
 
     /// The list the keyboard is in, Unstaged when there is none.
-    pub(super) fn active_section(&self) -> StatusSection {
+    pub fn active_section(&self) -> StatusSection {
         self.selection.section().unwrap_or(StatusSection::Unstaged)
     }
 

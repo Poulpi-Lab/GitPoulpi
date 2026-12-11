@@ -128,6 +128,95 @@ impl Env {
         self.launch_exe = None;
         self
     }
+
+    /// This environment for the terminal program's shortcuts of the
+    /// installation the windowed program `window_exe` belongs to
+    /// ([`terminal_exe_beside`]), drawn with `icons`: what the desktop
+    /// program uses to bring the terminal launchers' icons to the colour
+    /// picked in its About window ([`refresh_icons`] only, never a rewrite of
+    /// their command line).
+    pub fn terminal_beside(
+        mut self,
+        window_exe: &std::path::Path,
+        icons: fn(&str) -> IconSet,
+    ) -> Env {
+        self.exe = terminal_exe_beside(window_exe);
+        self.launch_exe = terminals::launch_helper(self.os, &self.exe, &|p| p.is_file());
+        self.icons = icons;
+        self
+    }
+}
+
+/// The terminal program's icon: the pixel octopus in colorway `slug` (the
+/// sprite of `logo_colors`, each sprite pixel scaled up, transparent around
+/// it), as the icon set its shortcuts use. Shared so the desktop program can
+/// rewrite the terminal launchers' icons when its About pick changes the
+/// installation's colour: both must draw the same bytes, or each start of
+/// the other would read the icon as stale.
+pub fn terminal_icon_set(slug: &str) -> IconSet {
+    use crate::logo_colors as colors;
+    /// Side of the frame the sprite is drawn at before scaling down.
+    const FRAME: u32 = 128;
+    let way = &colors::ways()[colors::index_of(slug)];
+    let sprite = colors::sprite_rgba(way, FRAME, 1.0, false, 0.0, (0, 0));
+    let mut pngs = Vec::new();
+    for side in [16u32, 32, 48, 256] {
+        let mut data = vec![0u8; (side * side * 4) as usize];
+        for y in 0..side {
+            for x in 0..side {
+                let (sx, sy) = (x * FRAME / side, y * FRAME / side);
+                let at = ((sy * FRAME + sx) * 4) as usize;
+                if sprite[at + 3] > 0 {
+                    let to = ((y * side + x) * 4) as usize;
+                    data[to..to + 3].copy_from_slice(&sprite[at..at + 3]);
+                    data[to + 3] = 255;
+                }
+            }
+        }
+        if let Some(png) = rgba_png(side, &data) {
+            pngs.push((side, png));
+        }
+    }
+    IconSet { pngs }
+}
+
+/// `side` x `side` RGBA pixels as PNG bytes (the cheap compression level: a
+/// few flat colours).
+fn rgba_png(side: u32, data: &[u8]) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut out, side, side);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.set_compression(png::Compression::Fast);
+        let mut writer = encoder.write_header().ok()?;
+        writer.write_image_data(data).ok()?;
+    }
+    Some(out)
+}
+
+/// The terminal program of the installation the windowed program
+/// `window_exe` belongs to: `gitpoulpi` beside it (an installation), else, for
+/// a build of a checkout's desktop workspace (`<checkout>/desktop/target/<profile>/`),
+/// the same profile's build of the checkout (`<checkout>/target/<profile>/`).
+/// Both are the checkout's one dev installation, so they wear one colour.
+pub fn terminal_exe_beside(window_exe: &std::path::Path) -> PathBuf {
+    let beside = gitpoulpi_config::desktop::alias::tui_exe(window_exe);
+    if beside != window_exe {
+        return beside;
+    }
+    let name = format!("gitpoulpi{}", std::env::consts::EXE_SUFFIX);
+    let profile = window_exe.parent().and_then(|d| d.file_name());
+    match (
+        gitpoulpi_config::dev_mode::build_root(window_exe),
+        gitpoulpi_config::dev_mode::checkout_root(window_exe),
+        profile,
+    ) {
+        (Some(build), Some(checkout), Some(profile)) if build != checkout => {
+            checkout.join("target").join(profile).join(name)
+        }
+        _ => window_exe.with_file_name(name),
+    }
 }
 
 fn mac_app_exists(app: &str, home: &std::path::Path) -> bool {
@@ -701,6 +790,51 @@ mod tests {
         env.newest = true;
         let env = env.windowed(tmp.path().join("bin/gitpoulpi-desktop"));
         assert!(env.newest);
+    }
+
+    #[test]
+    fn the_terminal_program_of_a_desktop_build_is_its_installations() {
+        let tmp = tempfile::tempdir().unwrap();
+        let exe = |p: &str| {
+            tmp.path()
+                .join(p)
+                .with_extension(std::env::consts::EXE_EXTENSION)
+        };
+        // An installation: `gitpoulpi` beside the desktop program.
+        std::fs::create_dir_all(tmp.path().join("app")).unwrap();
+        std::fs::write(exe("app/gitpoulpi"), b"").unwrap();
+        assert_eq!(
+            terminal_exe_beside(&exe("app/gitpoulpi-desktop")),
+            exe("app/gitpoulpi")
+        );
+        // A build of a checkout's desktop workspace: the checkout's build of the same profile.
+        let co = tmp.path().join("co");
+        std::fs::create_dir_all(&co).unwrap();
+        let (dist, release) = desktop_builds(&co);
+        assert_eq!(terminal_exe_beside(&dist), exe("co/target/dist/gitpoulpi"));
+        assert_eq!(
+            terminal_exe_beside(&release),
+            exe("co/target/release/gitpoulpi")
+        );
+        let env = temp_env(tmp.path(), |_| false).terminal_beside(&release, terminal_icon_set);
+        assert_eq!(env.exe, exe("co/target/release/gitpoulpi"));
+        assert_eq!(env.ctx.app, desktop::App::Terminal);
+    }
+
+    #[test]
+    fn the_terminal_icon_is_one_picture_per_colourway() {
+        let ways = crate::logo_colors::ways();
+        let a = terminal_icon_set(&ways[0].slug);
+        let sides: Vec<u32> = a.pngs.iter().map(|(s, _)| *s).collect();
+        assert_eq!(sides, [16, 32, 48, 256]);
+        assert_eq!(
+            a.pngs,
+            terminal_icon_set(&ways[0].slug).pngs,
+            "stable bytes"
+        );
+        if let Some(b) = ways.get(1) {
+            assert_ne!(a.pngs, terminal_icon_set(&b.slug).pngs);
+        }
     }
 
     #[test]

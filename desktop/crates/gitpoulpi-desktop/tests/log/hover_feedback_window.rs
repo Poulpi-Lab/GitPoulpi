@@ -1,5 +1,5 @@
 //! The small buttons of the changes pane's header and the title bar light up under the pointer, as the
-//! other desktop buttons do: a band in the theme's hover colour is painted over the element.
+//! other desktop buttons do: a band in the hover colour is painted over the element.
 
 use crate::commit_ops_common;
 use crate::gesture_common::{bounds, fills, settle, window_skin};
@@ -8,9 +8,15 @@ use commit_ops_common::*;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
 use gpui_kit::{AnyWindowHandle, Modifiers, TestAppContext, VisualTestContext};
 
-/// Whether a quad in the theme's hover colour covers the middle of `sel`.
+/// Whether a quad in the hover colour `sel` lights up in covers its middle: the theme's, or the toolbar
+/// buttons' for a control of the title bar.
 fn lit(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> bool {
-    let hover = window_skin(cx).hover;
+    let skin = window_skin(cx);
+    let hover = if sel.starts_with("title-") {
+        skin.tb_bg_hover
+    } else {
+        skin.hover
+    };
     let b = bounds(cx, window, sel);
     fills(cx, window).into_iter().any(|p| {
         (p.color.h - hover.h).abs() < 0.01

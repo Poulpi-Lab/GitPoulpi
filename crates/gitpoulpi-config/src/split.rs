@@ -123,6 +123,7 @@ pub const KEY_HOME: &[(&str, Home)] = &[
     ("ui.avatars", PerInterface),
     ("ui.show_avatars", PerInterface),
     ("ui.avatar_fallback", PerInterface),
+    ("ui.author_tooltip_avatar", PerInterface),
     // Dates follow the language.
     ("ui.date_locale", PerInterface),
     ("ui.date_format", PerInterface),

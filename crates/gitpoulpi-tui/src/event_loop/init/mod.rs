@@ -133,6 +133,7 @@ pub(super) fn init(
     // whenever Preferences closes or the remotes change.
     let avatar_live = avatar::LiveSettings::from_config(settings.config());
     let detail_avatar_image = avatar::DetailAvatarImage::new(avatar_capability);
+    let tooltip_avatar_image = avatar::DetailAvatarImage::new(avatar_capability);
     // One round picture per visible Log row, in the Author column
     // (`avatar::log_images`): same capability verdict as the Graph
     // column, so herdr/tmux/`ui.graph_renderer = "text"` keep the
@@ -174,6 +175,7 @@ pub(super) fn init(
             == gitpoulpi_config::SidebarSectionsScope::Global,
     );
     live_settings::install_graph_ghost_ref(settings.config().ui.graph_ghost_ref);
+    live_settings::install_author_tooltip_avatar(settings.config().ui.author_tooltip_avatar);
     live_settings::install_hide_finished_pr_chip(settings.config().ui.hide_finished_pr_chip);
     live_settings::install_group_worktree_tabs(settings.config().general.group_worktree_tabs);
     live_settings::request_regroup();
@@ -499,6 +501,7 @@ pub(super) fn init(
         // The frame size the cell pixel size was last measured at.
         zoom_check_size: ratatui::layout::Size::default(),
         detail_avatar_image,
+        tooltip_avatar_image,
         log_avatar_images,
         log_scroll_lines,
         diff_config_path,

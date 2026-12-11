@@ -54,6 +54,7 @@ e-maili autorów i odpytuje podłączone konto GitHub/GitLab)
 |---|---|---|
 | `ui.avatars` | `"off"` | `graph` (w kółku commita grafu obrazkowego), `author` (w kolumnie Autor), `off`. Dawne `ui.show_avatars` (`true`) jest nadal czytane jako `author`, dopóki brak `ui.avatars`. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generowany lokalnie) lub `initials`. W terminalu bez protokołu obrazów zawsze jest używana plakietka z inicjałami. |
+| `ui.author_tooltip_avatar` | `false` | `true` pokazuje awatar autora w tooltipie komórki Autor w Logu (i obrazu w grafie), obok nazwy i e-maila; tam, gdzie terminal nie potrafi rysować obrazów, zamiast tego awatar zapasowy. Bez skutku, dopóki `ui.avatars` ma wartość `off`. |
 
 **Wyświetlanie diff i edytora**
 

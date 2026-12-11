@@ -604,6 +604,7 @@ pub struct DesktopUiConfig {
     pub show_avatars: bool,
     pub avatars: Option<AvatarPlacement>,
     pub avatar_fallback: AvatarFallback,
+    pub author_tooltip_avatar: bool,
     pub composer_files: ComposerFiles,
     pub blame_side: BlameSide,
     pub log_columns_layout: LogColumnsLayout,
@@ -761,6 +762,7 @@ impl Default for DesktopUiConfig {
             // (the terminal UI's stays off). An explicit value in the file wins.
             avatars: Some(AvatarPlacement::Graph),
             avatar_fallback: u.avatar_fallback,
+            author_tooltip_avatar: u.author_tooltip_avatar,
             composer_files: u.composer_files,
             blame_side: u.blame_side,
             log_columns_layout: u.log_columns_layout,

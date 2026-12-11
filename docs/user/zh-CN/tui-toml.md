@@ -51,6 +51,7 @@
 |---|---|---|
 | `ui.avatars` | `"off"` | `graph`（在图片图的 commit 圆圈中）、`author`（在作者列中）、`off`。在 `ui.avatars` 不存在时，旧的 `ui.show_avatars`（`true`）仍按 `author` 读取。 |
 | `ui.avatar_fallback` | `"identicon"` | `identicon`（在本地生成）或 `initials`。在没有图片协议的终端上，始终使用首字母徽章。 |
+| `ui.author_tooltip_avatar` | `false` | `true` 会在 Log 的作者单元格（以及图中图片）的悬停提示中，于姓名和邮箱旁显示作者头像；终端无法绘制图像时，改为显示头像回退。`ui.avatars` 为 `off` 时无效。 |
 
 **Diff 与编辑器显示**
 

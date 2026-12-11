@@ -381,6 +381,12 @@ pub fn ui_rows(cx: &PoolCtx) -> Vec<Row> {
         )
         .with_help(msg::settings_ui::AVATAR_FALLBACK_HELP.get()),
         Row::global(
+            msg::settings_ui::AUTHOR_TOOLTIP_AVATAR.get(),
+            "ui.author_tooltip_avatar",
+            Control::Toggle(ui.author_tooltip_avatar),
+        )
+        .with_help(msg::settings_ui::AUTHOR_TOOLTIP_AVATAR_HELP.get()),
+        Row::global(
             msg::settings_ui::COMPOSER_FILES.get(),
             "ui.composer_files",
             Control::Choice {

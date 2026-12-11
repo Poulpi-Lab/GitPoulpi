@@ -573,6 +573,8 @@ avatar_sources = "头像来源"
 avatar_sources_help = { git = "按顺序查找作者图片的位置（GitHub noreply 地址总是先指明其账户）。hosting_gravatar：与仓库远程主机匹配的已连接 GitHub、GitLab 或 Bitbucket 集成（GitHub {$commit} 作者或用户搜索，GitLab 按邮箱查头像或用户 API），然后是 Gravatar；若没有匹配的集成连接，则 Gravatar 优先，github.com 远程仍会在最后以未认证方式查询。gravatar_hosting：相反。gravatar 或 hosting：仅用其中一个。都没有图片时，绘制下面的头像回退样式。对尚未查找的作者生效。", local = "按顺序查找作者图片的位置（GitHub noreply 地址总是先指明其账户）。hosting_gravatar：与仓库远程主机匹配的已连接 GitHub、GitLab 或 Bitbucket 集成（GitHub 提交作者或用户搜索，GitLab 按邮箱查头像或用户 API），然后是 Gravatar；若没有匹配的集成连接，则 Gravatar 优先，github.com 远程仍会在最后以未认证方式查询。gravatar_hosting：相反。gravatar 或 hosting：仅用其中一个。都没有图片时，绘制下面的头像回退样式。对尚未查找的作者生效。" }
 avatar_fallback = "头像回退"
 avatar_fallback_help = "没有图片的作者使用的样式。identicon：GitHub 风格的 5x5 镜像图案，颜色由其邮箱派生，在本地生成（无需网络），图像终端中为图片，其他终端中为方块字符。initials：带有其首字母的彩色徽章。"
+author_tooltip_avatar = "在作者悬停提示中显示头像"
+author_tooltip_avatar_help = "将指针停在作者列中的作者（或其在图中的图片）上，会显示其姓名和邮箱。开启后，悬停提示还会显示其图片。默认关闭。需要开启作者头像（关闭时不会查找任何图片）。无法绘制图像的终端会改为显示头像回退。"
 composer_files = "撰写器提议"
 composer_files_help = { git = "AI {$commit} 撰写器评审界面的打开方式。expanded：每个提议的 {$commit} 都列出其文件。collapsed：只显示 {$commit} 行；按 Right/Left（或点击箭头）展开一项。", local = "AI 提交撰写器评审界面的打开方式。expanded：每个提议的提交都列出其文件。collapsed：只显示提交行；按 Right/Left（或点击箭头）展开一项。" }
 blame_side = { git = "Blame 注释", local = "追溯注释" }

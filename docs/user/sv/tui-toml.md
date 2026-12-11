@@ -53,6 +53,7 @@ e-postadresser till Gravatar, och frågar ditt anslutna GitHub-/GitLab-konto)
 |---|---|---|
 | `ui.avatars` | `"off"` | `graph` (i commit-cirkeln i bildgrafen), `author` (i kolumnen Författare), `off`. Den gamla `ui.show_avatars` (`true`) läses fortfarande som `author` medan `ui.avatars` saknas. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (genereras lokalt) eller `initials`. På en terminal utan bildprotokoll används alltid initialmärket. |
+| `ui.author_tooltip_avatar` | `false` | `true` visar författarens avatar i tooltipen för Loggens Författare-cell (och för bilden i grafen), bredvid namn och e-post; där terminalen inte kan rita bilder visas avatarreserven i stället. Ingen effekt så länge `ui.avatars` är `off`. |
 
 **Diff- och redigerarvisning**
 

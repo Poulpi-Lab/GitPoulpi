@@ -54,6 +54,7 @@ Autoren-E-Mails an Gravatar und fragt Ihr verbundenes GitHub/GitLab-Konto)
 |---|---|---|
 | `ui.avatars` | `"off"` | `graph` (im Commit-Kreis des Bildgraphen), `author` (in der Spalte Autor), `off`. Das alte `ui.show_avatars` (`true`) wird weiterhin als `author` gelesen, solange `ui.avatars` fehlt. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (lokal erzeugt) oder `initials`. Auf einem Terminal ohne Bildprotokoll wird immer das Initialen-Abzeichen verwendet. |
+| `ui.author_tooltip_avatar` | `false` | `true` zeigt den Avatar des Autors im Tooltip der Autor-Zelle des Logs (und des Bilds im Graphen), neben Name und E-Mail; wo das Terminal keine Bilder zeichnen kann, stattdessen den Avatar-Ersatz. Ohne Wirkung, solange `ui.avatars` auf `off` steht. |
 
 **Anzeige von Diff und Editor**
 

@@ -62,16 +62,32 @@ pub fn grip(
         .justify_center()
         .child(marker(line));
     match line {
-        Line::Vertical => band.w(zpx(GRIP)).h_full().cursor_col_resize().child(
-            mark.h_full()
-                .w(px(if held { 2.0 } else { 1.0 }))
-                .group_hover(group, move |s| s.bg(accent).w(px(2.0))),
-        ),
-        Line::Horizontal => band.h(zpx(GRIP)).w_full().cursor_row_resize().child(
-            mark.w_full()
-                .h(px(if held { 2.0 } else { 1.0 }))
-                .group_hover(group, move |s| s.bg(accent).h(px(2.0))),
-        ),
+        // The probe tells the tests the band shows its resize arrow over whatever lies under it (a Log
+        // header's open hand).
+        Line::Vertical => band
+            .w(zpx(GRIP))
+            .h_full()
+            .cursor_col_resize()
+            .child(
+                mark.h_full()
+                    .w(px(if held { 2.0 } else { 1.0 }))
+                    .group_hover(group, move |s| s.bg(accent).w(px(2.0))),
+            )
+            .child(crate::util::grab::shape_probe(
+                gpui_kit::CursorStyle::ResizeColumn,
+            )),
+        Line::Horizontal => band
+            .h(zpx(GRIP))
+            .w_full()
+            .cursor_row_resize()
+            .child(
+                mark.w_full()
+                    .h(px(if held { 2.0 } else { 1.0 }))
+                    .group_hover(group, move |s| s.bg(accent).h(px(2.0))),
+            )
+            .child(crate::util::grab::shape_probe(
+                gpui_kit::CursorStyle::ResizeRow,
+            )),
     }
 }
 

@@ -584,8 +584,9 @@ impl LogPanel {
             .items_center()
             .px_2()
             .relative()
-            // A header is carried to another place (the open hand; the closed one while carried).
-            .point_hover()
+            // A header is carried to another place: the open hand (the closed one while carried, `carrying`
+            // in `header`). The filter inside keeps its pointing hand, the edges their resize arrow.
+            .grab_hover()
             .font_weight(FontWeight::BOLD)
             .text_color(if picked { accent } else { skin.header_fg })
             // No hover fill: the header has no click action (the terminal UI's `LogColumnHeader`, no fill).

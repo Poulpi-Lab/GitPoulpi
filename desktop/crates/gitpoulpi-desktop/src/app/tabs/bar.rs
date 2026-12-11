@@ -567,7 +567,7 @@ impl Shell {
                 .items_center()
                 .rounded(zpx(3.0))
                 .text_color(if on { text } else { muted })
-                .when(on, |d| d.cursor_pointer().hover(move |d| d.bg(hover)))
+                .when(on, |d| d.point_hover().hover(move |d| d.bg(hover)))
                 .child(glyph)
                 .tooltip(tip(if delta > 0.0 {
                     msg::tooltip::TAB_SCROLL_LEFT.get()

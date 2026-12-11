@@ -164,7 +164,19 @@ fn aumid_script_groups(groups: &[(&[PathBuf], &str)]) -> String {
 
 /// The C# helper (`Add-Type`): load the `.lnk` through `IPersistFile`, set
 /// PKEY_AppUserModel_ID (fmtid 9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3, pid 5)
-/// as a VT_LPWSTR, commit and save.
+/// as a VT_LPWSTR, commit, turn shell link tracking off and save.
+///
+/// Link tracking: when the target path is missing, resolving a link follows
+/// the NTFS object id (the tracker data block) or a search to another name of
+/// the same file and rewrites the `.lnk`. Cargo's build-dir layout makes
+/// `target\<profile>\<exe>` a hard link to a file under
+/// `target\<profile>\build\<crate>\<hash>\out\`, so a shortcut resolved
+/// while a build had the exe moved aside was re-pointed into a hash folder
+/// the next build empties. `IShellLinkDataList` sets
+/// `SLDF_FORCE_NO_LINKTRACK` (0x40000) and drops the tracker block
+/// (`TRACKER_PROPS`, 0xA0000003): our shortcuts always name the path we wrote.
+/// It runs after every `WScript.Shell` save of ours (which writes a tracker
+/// block again).
 const AUMID_TYPE: &str = r#"try {
 Add-Type -TypeDefinition @'
 using System;
@@ -191,6 +203,14 @@ public static class GpAumid {
     void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string f);
     void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string f);
   }
+  [ComImport, Guid("45e2b4ae-b1c3-11d0-b92f-00a0c90312e1"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IShellLinkDataList {
+    [PreserveSig] int AddDataBlock(IntPtr block);
+    [PreserveSig] int CopyDataBlock(uint sig, out IntPtr block);
+    [PreserveSig] int RemoveDataBlock(uint sig);
+    [PreserveSig] int GetFlags(out uint flags);
+    [PreserveSig] int SetFlags(uint flags);
+  }
   [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
   class ShellLink { }
   public static void Set(string path, string id) {
@@ -201,6 +221,10 @@ public static class GpAumid {
     var value = new PROPVARIANT { vt = 31, p = Marshal.StringToCoTaskMemUni(id) };
     store.SetValue(ref key, ref value);
     store.Commit();
+    var data = (IShellLinkDataList)link;
+    uint flags;
+    if (data.GetFlags(out flags) == 0) { data.SetFlags(flags | 0x40000); }
+    data.RemoveDataBlock(0xA0000003);
     ((IPersistFile)link).Save(path, true);
     Marshal.FreeCoTaskMem(value.p);
   }
@@ -896,7 +920,8 @@ pub(super) fn pinned_script(lnks: &[PathBuf], icon: &Path, aumid: &str) -> Strin
 
 /// [`pinned_script`] plus `legacy` pins (copies of the pre-1.1.0 shortcut that
 /// start this installation's exe): they get the icon and keep the plain
-/// legacy AppUserModelID they had, nothing else of them changes.
+/// legacy AppUserModelID they had (link tracking goes off, as on every link
+/// the helper saves), nothing else of them changes.
 pub(super) fn pinned_script_with(
     lnks: &[PathBuf],
     legacy: &[PathBuf],
@@ -1036,8 +1061,13 @@ pub(super) fn pinned_stale(dirs: &Dirs, req: &Request) -> Vec<(PathBuf, bool)> {
             let bytes = std::fs::read(&p).ok()?;
             let flag = contains_text(&bytes, terminals::LAUNCHER_FLAG);
             let launch = names_launch(&bytes, req);
+            // A copy of ours must still name our exe: shell link tracking
+            // may have re-pointed it at another name of the same file.
             let current = if owned {
-                flag && launch && !names_legacy_exe(&bytes, req) && contains_text(&bytes, &aumid)
+                flag && launch
+                    && names_exe(&bytes, req)
+                    && !names_legacy_exe(&bytes, req)
+                    && contains_text(&bytes, &aumid)
             } else {
                 flag
             };
@@ -1862,6 +1892,62 @@ otepad.exe",
         assert!(!s.contains("c-current.lnk") && !s.contains("d-other.lnk"));
         // Nothing is spawned without the cache-refresh switch (tests).
         assert!(!sync_pinned_args(&dirs, &r));
+    }
+
+    #[test]
+    fn a_pin_of_ours_the_shell_repointed_at_another_name_of_the_exe_is_rewritten() {
+        // Shell link tracking follows a missing target to another name of
+        // the same file (a cargo hard link under `build\...\out\`): the copy
+        // keeps our marker, flag and app id but no longer names our exe.
+        let tmp = tempfile::tempdir().unwrap();
+        let dirs = pinned_dirs(tmp.path());
+        let pins = dirs.taskbar_pinned.clone().unwrap();
+        std::fs::create_dir_all(&pins).unwrap();
+        let exe = PathBuf::from(r"C:\gp\target\dist\gitpoulpi.exe");
+        let icons = IconSet::default();
+        let r = req(&exe, "console", &icons);
+        let moved = r"C:\gp\target\dist\build\gitpoulpi\0123abcd\out\gitpoulpi.exe";
+        let body = |target: &str| {
+            utf16(&format!(
+                "{target} --launcher {} GitPoulpi {MARKER}",
+                terminals::AUMID
+            ))
+        };
+        std::fs::write(pins.join("a-repointed.lnk"), body(moved)).unwrap();
+        std::fs::write(pins.join("b-current.lnk"), body(&exe.to_string_lossy())).unwrap();
+        assert_eq!(
+            pinned_stale(&dirs, &r),
+            [(pins.join("a-repointed.lnk"), true)]
+        );
+    }
+
+    #[test]
+    fn every_shortcut_we_save_turns_shell_link_tracking_off() {
+        // The app-id helper runs after every `WScript.Shell` save of ours
+        // (new shortcut, pinned copy, icon repoint) and sets
+        // SLDF_FORCE_NO_LINKTRACK, so the shell never re-points the link.
+        let lnk = PathBuf::from(r"C:\x\GitPoulpi.lnk");
+        for s in [
+            script(
+                &lnk,
+                "gitpoulpi.exe",
+                "--launcher",
+                Path::new(r"C:\x"),
+                Path::new(r"C:\x\i.ico"),
+                "d",
+                terminals::AUMID,
+            ),
+            pinned_args_script(&[(lnk.clone(), true)], "p", "a", terminals::AUMID),
+            pinned_script(
+                std::slice::from_ref(&lnk),
+                Path::new(r"C:\x\i.ico"),
+                terminals::AUMID,
+            ),
+        ] {
+            assert!(s.contains("IShellLinkDataList"), "{s}");
+            assert!(s.contains("0x40000"), "{s}");
+            assert!(s.contains(r"[GpAumid]::Set('C:\x\GitPoulpi.lnk'"), "{s}");
+        }
     }
 
     fn launch_req<'a>(

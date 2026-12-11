@@ -19,14 +19,26 @@ $bins = 'gitpoulpi', 'gitpoulpi-tui', 'gitpoulpi-mcp', 'gitpoulpi-launch', 'gitp
 
 # Windows refuses to delete a running .exe (an open TUI, a session daemon) but
 # lets it be renamed: move the previous binaries aside before building so the
-# final copy never fails with "Accès refusé" after a long LTO link. The running
+# final copy never fails with "Access denied" after a long link. The running
 # processes keep their renamed image; the asides are swept on a later run.
+#
+# The aside is copied straight back to the old name (the copy is not running,
+# so cargo can still replace it): the launcher path must never be missing
+# during the build. Shortcuts and taskbar pins name that path, and when the
+# shell resolves a link whose target is missing it follows NTFS link tracking
+# (the file's object id) to another name of the same file and rewrites the
+# .lnk. Cargo's build-dir layout makes target\<profile>\<bin>.exe a hard link
+# to target\<profile>\build\<crate>\<hash>\out\<bin>.exe, so a pin resolved
+# mid-build was re-pointed into a hash folder a later build empties. Keep the
+# copy (docs/developer/where-we-are.md, "Conventions that bit us").
 Get-ChildItem 'target\dist\*.exe.*.old' -ErrorAction SilentlyContinue |
     Remove-Item -Force -ErrorAction SilentlyContinue
 foreach ($bin in $bins) {
     $f = Join-Path 'target\dist' "$bin.exe"
     if (Test-Path $f) {
-        Move-Item $f "$f.$([DateTime]::Now.Ticks).old"
+        $old = "$f.$([DateTime]::Now.Ticks).old"
+        Move-Item $f $old
+        Copy-Item $old $f
     }
 }
 

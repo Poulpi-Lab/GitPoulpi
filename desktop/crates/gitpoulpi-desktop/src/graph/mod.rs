@@ -17,8 +17,8 @@ use gitpoulpi_core::domain::{CommitNode, Oid, Ref, Stash};
 use gpui_kit::{Bounds, Hsla, Pixels, Window};
 
 pub use paint::{
-    avatar_r, ch, connector_y, cw, pad_x, paint_ref_link, Mark, Palette, AVATAR_NODE_R, CH,
-    CONNECTOR_Y, CW, PAD_X,
+    avatar_r, band_h, band_top, ch, connector_y, cw, pad_x, paint_ref_link, set_log_look, Mark,
+    Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X,
 };
 
 /// One row of the Log, in display order.
@@ -152,6 +152,15 @@ impl RowGraphic {
             .iter()
             .position(|c| matches!(c.part, app::TreePart::Node { .. }))?;
         Some(paint::pad_x() + ix as f32 * paint::cw() + paint::cw() / 2.0)
+    }
+
+    /// The outer radius of the row's node circle (`big`: avatars in the circles), `None` on a row without
+    /// one. The plain disc under the circle and the start of the selection band use it.
+    pub fn node_outer_r(&self, big: bool) -> Option<f32> {
+        self.0.cells.iter().find_map(|c| match c.part {
+            app::TreePart::Node { kind, .. } => Some(paint::node_radius(kind, big)),
+            _ => None,
+        })
     }
 
     /// Where the avatar goes in the row's graph cell (centre x, centre y, diameter), for a commit row.

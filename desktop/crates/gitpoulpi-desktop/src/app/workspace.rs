@@ -1432,7 +1432,10 @@ impl Render for Workspace {
                             .debug_selector(|| "pane-refs".into())
                             .relative()
                             .size_full()
-                            .child(self.refs.clone())
+                            .child(crate::fonts::scope(
+                                gitpoulpi_config::FontArea::Sidebar,
+                                self.refs.clone(),
+                            ))
                             .child(self.collapse_button(false, cx)),
                     ),
             )
@@ -1461,7 +1464,10 @@ impl Render for Workspace {
                             .relative()
                             .size_full()
                             .bg(skin.side_bg)
-                            .child(right_pane)
+                            .child(crate::fonts::scope(
+                                gitpoulpi_config::FontArea::Sidebar,
+                                right_pane,
+                            ))
                             .child(self.collapse_button(true, cx)),
                     ),
             );

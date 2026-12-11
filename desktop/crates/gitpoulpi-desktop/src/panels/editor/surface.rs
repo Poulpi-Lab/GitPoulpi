@@ -38,16 +38,18 @@ pub const TEXT_PX: f32 = 13.0;
 pub const LINE_H: f32 = 20.0;
 /// The text and row sizes at the window's zoom.
 pub fn line_h() -> f32 {
-    crate::zoom::scale(LINE_H)
+    // The Code font's size scales the row with the text (`fonts::code_scale`).
+    crate::zoom::scale((LINE_H * crate::fonts::code_scale()).round())
 }
 pub fn text_px() -> f32 {
-    crate::zoom::scale(TEXT_PX)
+    crate::zoom::scale(TEXT_PX * crate::fonts::code_scale())
 }
 
 /// The width of one monospace cell at the surface's text size.
 pub fn cell_width(window: &Window) -> f32 {
     let mut font = window.text_style().font();
-    font.family = fonts::MONO_FAMILY.into();
+    font.family = fonts::code_family();
+    font.weight = fonts::code_weight();
     let sample = "0000000000";
     let run = gpui_kit::TextRun {
         len: sample.len(),
@@ -647,7 +649,8 @@ pub fn render<H: TextHost>(h: &mut H, window: &mut Window, cx: &mut Context<H>) 
         .overflow_hidden()
         .bg(skin.input_bg)
         .cursor_text()
-        .font_family(fonts::MONO_FAMILY)
+        .font_family(crate::fonts::code_family())
+        .font_weight(crate::fonts::code_weight())
         .text_size(px(text_px()))
         .line_height(px(line_h()))
         .child(

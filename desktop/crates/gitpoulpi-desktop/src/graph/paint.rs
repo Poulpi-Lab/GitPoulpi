@@ -39,7 +39,34 @@ pub fn cw() -> f32 {
     scale(CW)
 }
 pub fn ch() -> f32 {
+    scale(CH + LOOK.with(|l| l.get().0))
+}
+/// The height of a row's tint, selection and hover bands: the compact row's, whatever the row spacing,
+/// centred on the row ([`band_top`]), so the extra spacing shows as plain background between two bands.
+pub fn band_h() -> f32 {
     scale(CH)
+}
+/// Where a row's bands start inside the row (see [`band_h`]).
+pub fn band_top() -> f32 {
+    (ch() - band_h()) / 2.0
+}
+
+thread_local! {
+    /// The Log's look (`desktop.ui.log_row_spacing`, `desktop.ui.log_node_size`): the pixels a row gains
+    /// over the compact [`CH`] at 100 %, and the share of the built-in node and avatar radius. Set with
+    /// the zoom and the fonts (`fonts::sync`), read by every row and node size below, so the lanes, the
+    /// circles, the work-in-progress circle and the ref connectors stay on one centre line.
+    static LOOK: std::cell::Cell<(f32, f32)> = const { std::cell::Cell::new((0.0, 1.0)) };
+}
+
+/// Sets the Log's look: `extra` pixels per row over the compact 22 (at 100 %), `node` the share of the
+/// built-in circle size.
+pub fn set_log_look(extra: f32, node: f32) {
+    LOOK.with(|l| l.set((extra.max(0.0), node.clamp(0.5, 2.0))));
+}
+
+fn node_factor() -> f32 {
+    LOOK.with(|l| l.get().1)
 }
 /// The centre line of the ref-to-commit connector inside a row: the row's middle, where the lanes'
 /// horizontal runs are stroked, so the connector is one of those lines.
@@ -47,7 +74,8 @@ pub fn connector_y() -> f32 {
     ch() / 2.0
 }
 pub fn avatar_r() -> f32 {
-    AVATAR_NODE_R * live_factor()
+    // Never wider than the row: a large circle in a compact row stops at the row's edges, less a margin.
+    (AVATAR_NODE_R * node_factor() * live_factor()).min(ch() / 2.0 - 0.5 * live_factor())
 }
 pub fn pad_x() -> f32 {
     avatar_r() + EDGE_PAD * live_factor() - cw() / 2.0
@@ -57,9 +85,12 @@ fn hw() -> f32 {
     (CW / 7.0).clamp(0.85, 9.0 / 7.0) * live_factor()
 }
 fn node_r() -> f32 {
-    let from_h = ch() * 0.3884 / 2.0;
+    // From the compact row's height, so a taller row (the spacing) keeps the circles' size.
+    let from_h = scale(CH) * 0.3884 / 2.0;
     let ceil_w = cw() * 0.44;
-    from_h.min(ceil_w).max(hw() * 2.4)
+    (from_h.min(ceil_w) * node_factor())
+        .min(cw() * 0.5)
+        .max(hw() * 2.4)
 }
 /// [`connector_y`] at 100 %: the centre line of the ref connector, in the Graph and the Ref column.
 pub const CONNECTOR_Y: f32 = CH / 2.0;
@@ -90,7 +121,7 @@ pub enum Mark {
 /// The node's radius: large to hold a picture (`big`, a node that takes one), else the plain size.
 /// The work-in-progress marker's dashed circle takes the avatar size too while avatars are in the nodes,
 /// so it is exactly as wide as the commit circles under it.
-fn node_radius(kind: NodeKind, big: bool) -> f32 {
+pub(super) fn node_radius(kind: NodeKind, big: bool) -> f32 {
     if big && (avatarable(kind) || kind == NodeKind::Wip) {
         avatar_r()
     } else {

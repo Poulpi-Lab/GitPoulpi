@@ -10,7 +10,7 @@ language_name = "English"
 
 # Git vocabulary. `git` is the English word developers search for and the
 # default. `local` is the translated vocabulary, used when the "Translate git
-# terms" setting is on (English: the same words). A message writes `{$name}`
+# terms" setting is on (English: the same words). A message writes `{name}`
 # (as is), `{$Name}` (first letter capitalized) or `{$NAME}` (upper case).
 # `pr`, `prs` and `pr_abbr` also depend on the host: { pull, merge }.
 [term]
@@ -794,6 +794,8 @@ avatar_sources = "Avatar sources"
 avatar_sources_help = "Where an author's picture is looked up, in order (a GitHub noreply address always names its account first). hosting_gravatar: the connected GitHub, GitLab or Bitbucket integration whose host matches the repository's remote (GitHub commit author or user search, GitLab avatar-by-email or users API), then Gravatar; with no matching integration connected, Gravatar comes first and a github.com remote is still asked last, unauthenticated. gravatar_hosting: the reverse. gravatar or hosting: just that one. When none has a picture, the avatar fallback below is drawn. Applies to authors not looked up yet."
 avatar_fallback = "Avatar fallback"
 avatar_fallback_help = "What an author with no picture gets. identicon: a GitHub-style 5x5 mirrored pattern in a color derived from their email, generated locally (no network), as a picture on an image terminal and as block characters elsewhere. initials: a colored badge with their initials."
+author_tooltip_avatar = "Show the avatar in the author tooltip"
+author_tooltip_avatar_help = "Resting the pointer on an author in the Author column (or on their picture in the graph) shows their name and email. On: the tooltip shows their picture too. Off by default. Needs Author avatars on (off looks up no picture). A terminal that cannot draw images shows the avatar fallback instead."
 composer_files = "Composer proposals"
 composer_files_help = "How the AI commit composer's review opens. expanded: every proposed commit lists its files. collapsed: only the commit rows; Right/Left (or a click on the arrow) opens one."
 blame_side = "Blame annotations"
@@ -853,6 +855,39 @@ menu_bar = "Menu bar"
 menu_bar_help = "Auto (default): the menu bar is hidden until you press Alt or F10. Always: it stays visible. Applies immediately. Desktop app only."
 zoom = "Zoom (%)"
 zoom_help = "The window zoom level in percent, from 50 to 300 (default 100). Ctrl+Plus, Ctrl+Minus and Ctrl+0 change it too. Applies immediately. Desktop app only."
+# context: heading of the desktop Settings rows that set the fonts of the window's parts
+fonts = "Fonts"
+# context: label of a desktop-only setting; the font family of the window's toolbar, menus, tabs and dialogs
+font_ui = "Interface font"
+font_ui_size = "Interface font size"
+font_ui_weight = "Interface font weight"
+font_ui_area = "The toolbar, menus, tabs, dialogs, Settings and the status line."
+font_log = "Log font"
+font_log_size = "Log font size"
+font_log_weight = "Log font weight"
+font_log_area = "The Log's rows (Message, Author, Date, SHA) and its column headers."
+font_sidebar = "Side panels font"
+font_sidebar_size = "Side panels font size"
+font_sidebar_weight = "Side panels font weight"
+font_sidebar_area = "The Refs pane and the lists of the right pane."
+font_details = "Details pane font"
+font_details_size = "Details pane font size"
+font_details_weight = "Details pane font weight"
+font_details_area = "The details pane: the selected item's header and its message."
+font_code = "Code font"
+font_code_size = "Code font size"
+font_code_weight = "Code font weight"
+font_code_area = "File contents, changes and the editors (monospace)."
+font_family_help = "The list shows the fonts installed on this computer; Default is the font built into the app. A font that is no longer installed is drawn in the built-in one. Applies immediately. Desktop app only."
+font_size_help = "In pixels at 100% zoom, from {min} to {max} (default {default}). Applies immediately. Desktop app only."
+font_weight_help = "Light, Regular, Medium, Semibold or Bold (default Regular). Text that is bold on purpose, such as a heading, stays bold. Applies immediately. Desktop app only."
+# context: first entry of a font family list; {name} is the built-in font's name
+font_default = "Default ({name})"
+# context: label of a desktop-only setting: the vertical room between two rows of the commit list
+log_row_spacing = "Row spacing"
+log_row_spacing_help = "The room between two Log rows. Compact (default) is the dense list; Comfortable and Spacious add space, and the graph, the circles and the text stay centred. Applies immediately. Desktop app only."
+log_node_size = "Graph circle size"
+log_node_size_help = "The size of the Log graph's circles and of the avatars drawn in them: Small, Normal (default) or Large. A circle never outgrows its row. Applies immediately. Desktop app only."
 
 
 [settings_git]
@@ -1052,6 +1087,28 @@ layout_scroll = "Scroll sideways"
 menu_bar_auto = "Auto (Alt or F10)"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Always visible"
+# context: dropdown choice: a font weight
+weight_light = "Light"
+# context: dropdown choice: a font weight
+weight_regular = "Regular"
+# context: dropdown choice: a font weight
+weight_medium = "Medium"
+# context: dropdown choice: a font weight
+weight_semibold = "Semibold"
+# context: dropdown choice: a font weight
+weight_bold = "Bold"
+# context: dropdown choice: a row spacing
+spacing_compact = "Compact"
+# context: dropdown choice: a row spacing
+spacing_comfortable = "Comfortable"
+# context: dropdown choice: a row spacing
+spacing_spacious = "Spacious"
+# context: dropdown choice: a size of the graph's circles
+node_small = "Small"
+# context: dropdown choice: a size of the graph's circles
+node_normal = "Normal"
+# context: dropdown choice: a size of the graph's circles
+node_large = "Large"
 
 
 [reltime]

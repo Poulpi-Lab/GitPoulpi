@@ -333,7 +333,15 @@ impl PrefsStore {
             }
         }
         crate::settings::values::refresh(Self::get(cx));
-        if Self::get(cx).ui().zoom_percent != before_ui.zoom_percent {
+        // The zoom and the areas' fonts (`desktop.ui.font_*`) are read again together.
+        let ui = Self::get(cx).ui();
+        if ui.zoom_percent != before_ui.zoom_percent
+            || ui.log_row_spacing != before_ui.log_row_spacing
+            || ui.log_node_size != before_ui.log_node_size
+            || gitpoulpi_config::FontArea::ALL
+                .iter()
+                .any(|a| ui.area_font(*a) != before_ui.area_font(*a))
+        {
             crate::zoom::sync_theme(cx);
         }
         if Self::get(cx).common().updates != before_updates {

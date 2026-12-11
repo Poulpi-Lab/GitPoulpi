@@ -35,6 +35,7 @@ mod settings_close_guard_window;
 mod settings_desktop_launcher_name_window;
 mod settings_effects_window;
 mod settings_every_row_window;
+mod settings_fonts_window;
 mod settings_git_backend_window;
 mod settings_git_https_window;
 mod settings_host_launcher_window;

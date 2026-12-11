@@ -74,6 +74,79 @@ pub(crate) fn with_tip<E: StatefulInteractiveElement>(el: E, text: String) -> E 
     })
 }
 
+/// The author whose avatar an author tooltip shows (`ui.author_tooltip_avatar`).
+pub struct AuthorPic {
+    pub name: String,
+    pub email: String,
+    pub sha: String,
+    pub fallback: gitpoulpi_config::AvatarFallback,
+    pub pictures: std::sync::Arc<super::pictures::Pictures>,
+}
+
+/// Whether the last author tooltip asked for showed the avatar (tests read it).
+static LAST_AVATAR: Mutex<Option<bool>> = Mutex::new(None);
+
+/// Whether the last author tooltip showed the avatar (`None`: none was asked for).
+pub fn last_author_avatar() -> Option<bool> {
+    LAST_AVATAR.lock().ok().and_then(|g| *g)
+}
+
+/// The author's tooltip: the text alone, or with `pic` the avatar beside it.
+pub(crate) fn with_author_tip<E: StatefulInteractiveElement>(
+    el: E,
+    text: String,
+    pic: Option<AuthorPic>,
+) -> E {
+    let Some(pic) = pic else {
+        return with_author_text_tip(el, text);
+    };
+    let pic = std::rc::Rc::new(pic);
+    el.tooltip(move |window, cx| {
+        if let Ok(mut g) = LAST.lock() {
+            *g = Some(text.clone());
+        }
+        if let Ok(mut g) = LAST_AVATAR.lock() {
+            *g = Some(true);
+        }
+        let (text, pic) = (text.clone(), pic.clone());
+        let tip = Tooltip::element(move |_, cx| {
+            use gpui_kit::{ParentElement as _, Styled as _};
+            let skin = cx.global::<crate::theme::Skin>().clone();
+            gpui_kit::component::h_flex()
+                .gap(crate::zoom::zpx(8.0))
+                .items_center()
+                .child(super::avatar::avatar(
+                    &super::avatar::Who {
+                        name: &pic.name,
+                        email: &pic.email,
+                        sha: &pic.sha,
+                    },
+                    9100,
+                    pic.fallback,
+                    crate::zoom::scale(32.0),
+                    &skin,
+                    &pic.pictures,
+                ))
+                .child(gpui_kit::div().child(text.clone()))
+        })
+        .build(window, cx);
+        crate::util::tip::guard(tip, window, cx)
+    })
+}
+
+/// [`with_tip`] for the author's text alone, noting that no avatar was shown.
+fn with_author_text_tip<E: StatefulInteractiveElement>(el: E, text: String) -> E {
+    el.tooltip(move |window, cx| {
+        if let Ok(mut g) = LAST.lock() {
+            *g = Some(text.clone());
+        }
+        if let Ok(mut g) = LAST_AVATAR.lock() {
+            *g = Some(false);
+        }
+        crate::util::tip::guard(Tooltip::new(text.clone()).build(window, cx), window, cx)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

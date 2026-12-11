@@ -113,6 +113,43 @@ refuse.
 | `ui.menu_bar` | `"auto"` | `auto` : la barre de menus est masquée jusqu'à `Alt` ou `F10`. `always` : toujours visible. Paramètres > Apparence > **Barre de menus**. |
 | `ui.zoom_percent` | `100` | Le zoom de toute la fenêtre (échelle de l'interface et taille de police), de 50 à 300. `Ctrl+Plus`, `Ctrl+Minus` et `Ctrl+0` le changent. Paramètres > Apparence > **Zoom (%)**. |
 
+### Polices
+
+Cinq parties de la fenêtre ont leur propre police, chacune avec trois clés :
+`ui.font_<zone>_family`, `ui.font_<zone>_size` et `ui.font_<zone>_weight`, où
+`<zone>` est l'un des mots ci-dessous. Elles sont dans Paramètres > Apparence,
+sous **Polices**, et s'appliquent aussitôt. Une clé absente vaut la valeur par
+défaut. Une valeur illisible (une graisse qui n'est pas l'un des cinq mots, une
+taille qui n'est pas un nombre ou sort de sa plage, une famille vide ou sur
+plusieurs lignes) vaut aussi la valeur par défaut, sans toucher au reste du
+fichier ; `gitpoulpi config set` la refuse. Une famille qui n'est pas installée
+sur cet ordinateur s'affiche avec la police intégrée.
+
+| Zone | Ce qu'elle couvre | Taille par défaut | Tailles |
+|---|---|---|---|
+| `ui` | La barre d'outils, les menus, les onglets, les dialogues, les Paramètres et la ligne d'état : le texte de base de la fenêtre, dont dérivent les libellés plus petits | `16` | 12 à 22 |
+| `log` | Les lignes du Log (Message, Auteur, Date, SHA) et ses en-têtes de colonnes | `13` | 10 à 18 |
+| `sidebar` | Le volet Refs et les listes du volet de droite (leur texte de base) | `16` | 12 à 22 |
+| `details` | Les détails et le message du commit sélectionné (le texte du message) | `13` | 10 à 20 |
+| `code` | Les diffs, les vues de fichier, l'éditeur et l'éditeur de fusion (chasse fixe ; les lignes grandissent avec le texte) | `12` | 9 à 24 |
+
+| Clé | Défaut | Valeurs et effet |
+|---|---|---|
+| `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | Une famille de police installée sur cet ordinateur ; vide, c'est la police intégrée (Adwaita Sans, JetBrains Mono pour `code`). |
+| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | voir ci-dessus | La taille en pixels logiques à 100 % de zoom (le zoom la multiplie). |
+| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` ou `bold`. Le texte gras pour une raison (un titre, la branche extraite) reste gras. |
+
+### Aspect du Log
+
+Dans Paramètres > Journal et graphe ; ils s'appliquent aussitôt. Une valeur illisible
+vaut la valeur par défaut.
+
+| Clé | Défaut | Valeurs et effet |
+|---|---|---|
+| `ui.log_row_spacing` | `"compact"` | L'espace entre deux lignes du Log : `compact` (lignes de 22 px), `comfortable` (4 px de plus) ou `spacious` (8 px de plus). Le texte, les voies et les cercles du graphe et les liens des refs restent centrés. Paramètres > Journal et graphe > **Espacement des lignes**. |
+| `ui.log_node_size` | `"normal"` | La taille des cercles du graphe et des avatars dedans : `small`, `normal` ou `large`. Un cercle ne dépasse jamais sa ligne : un grand cercle prend toute sa taille avec un espacement plus aéré. Paramètres > Journal et graphe > **Taille des cercles du graphe**. |
+| `ui.author_tooltip_avatar` | `false` | L'infobulle de l'auteur d'une ligne du Log montre son avatar à côté du nom et de l'adresse. Désactivé, le nom et l'adresse seuls. Paramètres > Apparence > **Afficher l'avatar dans l'infobulle de l'auteur**. |
+
 ### Fenêtre et volets
 
 Écrites quand vous déplacez, redimensionnez ou agrandissez la fenêtre, ou glissez un séparateur.

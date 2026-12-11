@@ -155,6 +155,27 @@ impl Facts for DesktopFacts<'_> {
     }
 }
 
+/// The desktop-only rows the palette lists itself (the shared catalogue has no row for them): the fonts
+/// of the window's parts and the Log's look, labels in the current language, values as built in.
+pub fn desktop_only_rows_for_palette() -> Vec<gitpoulpi_app::settings::Row> {
+    gitpoulpi_app::settings::desktop_only::font_rows(
+        &gitpoulpi_config::DesktopUiConfig::default(),
+        &[],
+        |a| crate::fonts::builtin_family(a).to_string(),
+    )
+    .into_iter()
+    .filter(|(_, key)| key.is_some())
+    .map(|(row, _)| row)
+    .chain(
+        gitpoulpi_app::settings::desktop_only::log_look_rows(
+            &gitpoulpi_config::DesktopUiConfig::default(),
+        )
+        .into_iter()
+        .map(|(row, _)| row),
+    )
+    .collect()
+}
+
 /// The pages the desktop lists, in the Settings order. A page with no row for the desktop is left out.
 pub fn pages(store: &PrefsStore) -> Vec<PageModel> {
     pages_with(store, &Extras::default())
@@ -210,6 +231,29 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
                 row: only.row,
                 key: Some(only.key.to_string()),
             });
+        }
+        // The fonts of the window's parts (`desktop.ui.font_*`), under their own heading.
+        if page == Page::Appearance {
+            let families = crate::fonts::family_choices();
+            for (row, key) in
+                gitpoulpi_app::settings::desktop_only::font_rows(store.ui(), &families, |a| {
+                    crate::fonts::builtin_family(a).to_string()
+                })
+            {
+                items.push(Item {
+                    row,
+                    key: key.map(str::to_string),
+                });
+            }
+        }
+        // The Log's look (row spacing, circle size, author tooltip avatar), desktop-only.
+        if page == Page::LogGraph {
+            for (row, key) in gitpoulpi_app::settings::desktop_only::log_look_rows(store.ui()) {
+                items.push(Item {
+                    row,
+                    key: Some(key.to_string()),
+                });
+            }
         }
         let repo_rows = extras
             .repo

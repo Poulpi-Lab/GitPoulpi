@@ -38,6 +38,7 @@ mod log_commands_window;
 mod log_dim_columns_window;
 mod log_drop_pick_window;
 mod log_gestures_window;
+mod log_look_window;
 mod log_popup_drop_window;
 mod log_pr_drop_window;
 mod log_tui_parity_window;

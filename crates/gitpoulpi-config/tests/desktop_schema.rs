@@ -519,6 +519,70 @@ fn the_menu_bar_key_round_trips_and_refuses() {
 }
 
 #[test]
+fn the_font_keys_round_trip_and_a_missing_key_is_the_default() {
+    use gitpoulpi_config::{FontArea, FontWeightPref};
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    let d = DesktopConfig::default();
+    assert_eq!(d.ui.area_font(FontArea::Log).size, 13);
+    assert_eq!(
+        d.ui.area_font(FontArea::Log).weight,
+        FontWeightPref::Regular
+    );
+    assert_eq!(d.ui.area_font(FontArea::Code).family, "");
+    DesktopConfig::set_in_file(&paths, "ui.font_log_family", "JetBrains Mono").unwrap();
+    DesktopConfig::set_in_file(&paths, "ui.font_log_size", "15").unwrap();
+    DesktopConfig::set_in_file(&paths, "ui.font_log_weight", "semibold").unwrap();
+    let raw = std::fs::read_to_string(paths.desktop_file()).unwrap();
+    assert!(raw.contains("font_log_size = 15"), "{raw}");
+    assert!(
+        !raw.contains("font_code"),
+        "only the keys written are stored: {raw}"
+    );
+    let c = DesktopConfig::load(&paths).unwrap();
+    let log = c.ui.area_font(FontArea::Log);
+    assert_eq!(
+        (log.family.as_str(), log.size, log.weight),
+        ("JetBrains Mono", 15, FontWeightPref::Semibold)
+    );
+    assert_eq!(c.get("ui.font_log_weight").unwrap(), "semibold");
+    assert_eq!(
+        c.ui.area_font(FontArea::Code),
+        d.ui.area_font(FontArea::Code)
+    );
+    assert!(gitpoulpi_config::desktop_ui_file::key_is_implemented(
+        "desktop.ui.font_code_size"
+    ));
+}
+
+#[test]
+fn bad_font_values_fall_back_to_the_default_on_load_and_are_refused_by_the_writer() {
+    use gitpoulpi_config::{FontArea, FontWeightPref};
+    let c = DesktopConfig::from_toml_str(
+        "[ui]\nzoom_percent = 120\nfont_log_size = 99\nfont_log_weight = \"heavy\"\n\
+         font_log_family = \"   \"\nfont_code_size = \"big\"\nfont_details_weight = 7\n\
+         font_sidebar_family = \"Line\\nBreak\"\n",
+    )
+    .expect("bad font values never break the file");
+    assert_eq!(c.ui.zoom_percent, 120, "the rest of the file is kept");
+    let log = c.ui.area_font(FontArea::Log);
+    assert_eq!((log.size, log.weight), (13, FontWeightPref::Regular));
+    assert_eq!(log.family, "");
+    assert_eq!(c.ui.area_font(FontArea::Code).size, 12);
+    assert_eq!(
+        c.ui.area_font(FontArea::Details).weight,
+        FontWeightPref::Regular
+    );
+    assert_eq!(c.ui.area_font(FontArea::Sidebar).family, "");
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    assert!(DesktopConfig::set_in_file(&paths, "ui.font_log_size", "99").is_err());
+    assert!(DesktopConfig::set_in_file(&paths, "ui.font_log_size", "big").is_err());
+    assert!(DesktopConfig::set_in_file(&paths, "ui.font_log_weight", "heavy").is_err());
+    assert!(!paths.desktop_file().exists(), "nothing was written");
+}
+
+#[test]
 fn the_desktop_defaults_avatars_to_the_graph_and_the_terminal_stays_off() {
     use gitpoulpi_config::{AvatarPlacement, UiConfig};
     let empty: DesktopConfig = toml::from_str("").unwrap();

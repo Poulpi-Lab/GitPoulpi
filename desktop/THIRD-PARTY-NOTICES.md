@@ -9,8 +9,9 @@ Crate dependencies carry their own licences; `cargo metadata` run in this folder
 ## Adwaita Sans (UI font)
 
 Files: `AdwaitaSans-Regular.ttf`, `AdwaitaSans-Italic.ttf` (the upstream variable fonts),
-`AdwaitaSans-SemiBold.ttf`, `AdwaitaSans-Bold.ttf`, `AdwaitaSans-BoldItalic.ttf` (static instances of
-those variable fonts, made with fontTools' `varLib.instancer` at `wght` 600 / 700 and `opsz` 14, name
+`AdwaitaSans-Light.ttf`, `AdwaitaSans-Medium.ttf`, `AdwaitaSans-SemiBold.ttf`, `AdwaitaSans-Bold.ttf`,
+`AdwaitaSans-BoldItalic.ttf` (static instances of those variable fonts, made with fontTools'
+`varLib.instancer` at `wght` 300 / 500 / 600 / 700 and `opsz` 14, name
 table set to the weight; the text system draws a variable font at its default weight only). The
 family has no Reserved Font Name, so the instances keep its name and stay under the same licence.
 
@@ -23,8 +24,9 @@ Copyright (c) 2025, Florian Müllner
 
 ## JetBrains Mono (monospace font)
 
-Files: `JetBrainsMono-Regular.ttf`, `JetBrainsMono-Bold.ttf`, `JetBrainsMono-Italic.ttf`,
-`JetBrainsMono-BoldItalic.ttf`.
+Files: `JetBrainsMono-Light.ttf`, `JetBrainsMono-Regular.ttf`, `JetBrainsMono-Medium.ttf`,
+`JetBrainsMono-SemiBold.ttf`, `JetBrainsMono-Bold.ttf`, `JetBrainsMono-Italic.ttf`,
+`JetBrainsMono-BoldItalic.ttf` (the upstream 2.304 static fonts).
 
 ```text
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)

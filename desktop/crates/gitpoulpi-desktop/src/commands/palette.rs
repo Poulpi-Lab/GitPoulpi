@@ -56,7 +56,110 @@ pub fn rows(query: &str, ctx: PaletteContext) -> Vec<PickRow> {
         })
         .collect();
     rows.extend(zoom_rows(query));
+    rows.extend(desktop_setting_rows(query));
     rows
+}
+
+/// What a desktop-only `Settings:` row runs.
+type SettingRun = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// The `Settings: ...` rows of the desktop-only settings the shared catalogue does not list (the fonts
+/// of the window's parts, the Log's look), made as the shared ones are (`settings::palette_rows`): a
+/// switch flips at once, a choice lists one row per choice (picked at once) and one opening its list,
+/// a number or a family opens Settings on its row, ready to type.
+fn desktop_setting_rows(query: &str) -> Vec<PickRow> {
+    use gitpoulpi_app::settings::Control;
+    let q = query.trim().to_lowercase();
+    let mut out = Vec::new();
+    let mut push = |label: String, english: String, run: SettingRun| {
+        let hit = |text: &str| score(text, &q, Anchor::Whole).is_some();
+        if q.is_empty() || hit(&label) || hit(&english) {
+            out.push(PickRow {
+                label: label.into(),
+                shortcut: SharedString::default(),
+                dim: false,
+                rule_above: false,
+                reason: None,
+                run,
+            });
+        }
+    };
+    for row in crate::settings::model::desktop_only_rows_for_palette() {
+        let gitpoulpi_app::settings::Target::Global(short) = row.target else {
+            continue;
+        };
+        let key = format!("desktop.{short}");
+        let words = format!("Settings: {}", short.replace(['.', '_'], " "));
+        let open = |picker: bool| -> SettingRun {
+            let key = key.clone();
+            Rc::new(move |window, cx| open_settings_on(key.clone(), picker, window, cx))
+        };
+        match &row.control {
+            Control::Toggle(_) => {
+                let (key, label) = (key.clone(), row.label.clone());
+                push(
+                    msg::palette::settings_toggle(&row.label),
+                    words.clone(),
+                    Rc::new(move |_, cx| {
+                        let on = crate::prefs::PrefsStore::get(cx)
+                            .desktop()
+                            .get(key.trim_start_matches("desktop."))
+                            .ok()
+                            .and_then(|v| v.as_bool())
+                            .unwrap_or(false);
+                        match crate::prefs::PrefsStore::set_setting(cx, &key, &(!on).to_string()) {
+                            Ok(()) => status::set(cx, label.clone()),
+                            Err(why) => status::set_error(cx, why),
+                        }
+                    }),
+                );
+            }
+            Control::Choice { options, .. } => {
+                push(
+                    msg::palette::settings_open(&row.label),
+                    words.clone(),
+                    open(true),
+                );
+                for raw in options {
+                    let shown = row.option_label(raw);
+                    let (key, raw, label) = (key.clone(), raw.clone(), row.label.clone());
+                    let done = format!("{label}: {shown}");
+                    push(
+                        msg::palette::settings_choice(&row.label, &shown),
+                        format!("{words}: {raw}"),
+                        Rc::new(move |_, cx| {
+                            match crate::prefs::PrefsStore::set_setting(cx, &key, &raw) {
+                                Ok(()) => status::set(cx, done.clone()),
+                                Err(why) => status::set_error(cx, why),
+                            }
+                        }),
+                    );
+                }
+            }
+            _ => push(
+                msg::palette::settings_open(&row.label),
+                words.clone(),
+                open(matches!(row.control, Control::Combo { .. })),
+            ),
+        }
+    }
+    out
+}
+
+/// Opens Settings on the row writing `key`: its list open (`picker`), else ready to edit.
+fn open_settings_on(key: String, picker: bool, window: &mut Window, cx: &mut App) {
+    let view = crate::settings::open(None, window, cx);
+    window.defer(cx, move |window, cx| {
+        view.update(cx, |v, cx| {
+            if v.select_key(&key, window, cx) {
+                if picker {
+                    v.open_picker(&key, window, cx);
+                } else {
+                    v.activate(window, cx);
+                }
+            }
+        });
+    });
 }
 
 /// The desktop's own View rows: Zoom In, Zoom Out and Reset Zoom (their keys are Ctrl+Plus, Ctrl+Minus

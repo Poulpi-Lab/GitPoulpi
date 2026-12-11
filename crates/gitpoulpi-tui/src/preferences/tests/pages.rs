@@ -124,6 +124,7 @@ fn each_setting_is_on_the_page_the_owner_chose() {
                 "ui.avatars",
                 "ui.avatar_sources",
                 "ui.avatar_fallback",
+                "ui.author_tooltip_avatar",
                 "ui.input_color",
                 "ui.input_color_custom",
                 "ui.color_depth",

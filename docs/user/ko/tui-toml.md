@@ -53,6 +53,7 @@ GitHub/GitLab 계정에도 질의합니다)
 |---|---|---|
 | `ui.avatars` | `"off"` | `graph`(그림 그래프의 commit 원 안), `author`(작성자 열 안), `off`. 예전 `ui.show_avatars`(`true`)는 `ui.avatars`가 없는 동안 `author`로 읽힙니다. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon`(로컬에서 생성) 또는 `initials`. 그림 프로토콜이 없는 터미널에서는 항상 이니셜 배지를 씁니다. |
+| `ui.author_tooltip_avatar` | `false` | `true`이면 Log의 작성자 셀(및 그래프의 그림) 툴팁에서 이름과 이메일 옆에 작성자 아바타를 표시합니다. 터미널이 이미지를 그릴 수 없으면 대신 아바타 대체 이미지를 표시합니다. `ui.avatars`가 `off`인 동안에는 효과가 없습니다. |
 
 **Diff와 편집기 표시**
 

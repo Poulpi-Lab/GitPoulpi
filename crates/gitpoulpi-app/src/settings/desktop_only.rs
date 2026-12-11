@@ -5,7 +5,7 @@
 //! and the desktop places each on the page named here.
 
 use super::{Control, Page, Row};
-use gitpoulpi_config::MenuBarPref;
+use gitpoulpi_config::{DesktopUiConfig, FontArea, FontWeightPref, MenuBarPref};
 use gitpoulpi_i18n::msg::settings_ui as m;
 
 /// A desktop-only row with where it goes.
@@ -106,4 +106,207 @@ pub fn desktop_only_rows(menu_bar: MenuBarPref, zoom_percent: u32) -> Vec<Deskto
             row: zoom,
         },
     ]
+}
+
+/// The Log's look rows of Settings > Log & Graph, holding `ui`'s values: the row spacing and the size
+/// of the graph's circles, each with the `desktop.toml` key it writes.
+pub fn log_look_rows(ui: &DesktopUiConfig) -> Vec<(Row, &'static str)> {
+    use gitpoulpi_config::{LogNodeSize, LogRowSpacing};
+    let mut spacing = Row::global(
+        m::LOG_ROW_SPACING.get(),
+        "ui.log_row_spacing",
+        Control::Choice {
+            options: LogRowSpacing::ALL
+                .iter()
+                .map(|v| v.word().to_string())
+                .collect(),
+            index: LogRowSpacing::ALL
+                .iter()
+                .position(|v| *v == ui.log_row_spacing)
+                .unwrap_or(0),
+        },
+    )
+    .with_help(m::LOG_ROW_SPACING_HELP.get());
+    spacing.live = true;
+    let mut node = Row::global(
+        m::LOG_NODE_SIZE.get(),
+        "ui.log_node_size",
+        Control::Choice {
+            options: LogNodeSize::ALL
+                .iter()
+                .map(|v| v.word().to_string())
+                .collect(),
+            index: LogNodeSize::ALL
+                .iter()
+                .position(|v| *v == ui.log_node_size)
+                .unwrap_or(1),
+        },
+    )
+    .with_help(m::LOG_NODE_SIZE_HELP.get());
+    node.live = true;
+    vec![
+        (spacing, "desktop.ui.log_row_spacing"),
+        (node, "desktop.ui.log_node_size"),
+    ]
+}
+
+/// The row key (`ui.font_log_size`) and the `desktop.toml` key the desktop writes
+/// (`desktop.ui.font_log_size`) of every font setting, by area: family, size, weight.
+const FONT_KEYS: [(FontArea, [(&str, &str); 3]); 5] = [
+    (
+        FontArea::Ui,
+        [
+            ("ui.font_ui_family", "desktop.ui.font_ui_family"),
+            ("ui.font_ui_size", "desktop.ui.font_ui_size"),
+            ("ui.font_ui_weight", "desktop.ui.font_ui_weight"),
+        ],
+    ),
+    (
+        FontArea::Log,
+        [
+            ("ui.font_log_family", "desktop.ui.font_log_family"),
+            ("ui.font_log_size", "desktop.ui.font_log_size"),
+            ("ui.font_log_weight", "desktop.ui.font_log_weight"),
+        ],
+    ),
+    (
+        FontArea::Sidebar,
+        [
+            ("ui.font_sidebar_family", "desktop.ui.font_sidebar_family"),
+            ("ui.font_sidebar_size", "desktop.ui.font_sidebar_size"),
+            ("ui.font_sidebar_weight", "desktop.ui.font_sidebar_weight"),
+        ],
+    ),
+    (
+        FontArea::Details,
+        [
+            ("ui.font_details_family", "desktop.ui.font_details_family"),
+            ("ui.font_details_size", "desktop.ui.font_details_size"),
+            ("ui.font_details_weight", "desktop.ui.font_details_weight"),
+        ],
+    ),
+    (
+        FontArea::Code,
+        [
+            ("ui.font_code_family", "desktop.ui.font_code_family"),
+            ("ui.font_code_size", "desktop.ui.font_code_size"),
+            ("ui.font_code_weight", "desktop.ui.font_code_weight"),
+        ],
+    ),
+];
+
+/// The `desktop.toml` keys of `area`'s family, size and weight (`desktop.ui.font_log_size`).
+pub fn font_keys(area: FontArea) -> [&'static str; 3] {
+    let (_, keys) = FONT_KEYS
+        .iter()
+        .find(|(a, _)| *a == area)
+        .expect("every area has keys");
+    keys.map(|(_, desktop)| desktop)
+}
+
+/// The labels of `area`'s family, size and weight rows, and the sentence saying what the area covers.
+fn font_texts(area: FontArea) -> [&'static str; 4] {
+    match area {
+        FontArea::Ui => [
+            m::FONT_UI.get(),
+            m::FONT_UI_SIZE.get(),
+            m::FONT_UI_WEIGHT.get(),
+            m::FONT_UI_AREA.get(),
+        ],
+        FontArea::Log => [
+            m::FONT_LOG.get(),
+            m::FONT_LOG_SIZE.get(),
+            m::FONT_LOG_WEIGHT.get(),
+            m::FONT_LOG_AREA.get(),
+        ],
+        FontArea::Sidebar => [
+            m::FONT_SIDEBAR.get(),
+            m::FONT_SIDEBAR_SIZE.get(),
+            m::FONT_SIDEBAR_WEIGHT.get(),
+            m::FONT_SIDEBAR_AREA.get(),
+        ],
+        FontArea::Details => [
+            m::FONT_DETAILS.get(),
+            m::FONT_DETAILS_SIZE.get(),
+            m::FONT_DETAILS_WEIGHT.get(),
+            m::FONT_DETAILS_AREA.get(),
+        ],
+        FontArea::Code => [
+            m::FONT_CODE.get(),
+            m::FONT_CODE_SIZE.get(),
+            m::FONT_CODE_WEIGHT.get(),
+            m::FONT_CODE_AREA.get(),
+        ],
+    }
+}
+
+/// The Fonts rows of Settings > Appearance, holding `ui`'s values: a heading, then per area
+/// ([`FontArea::ALL`]) its family (`Default`, which names the area's built-in font from `builtin`,
+/// then `families`, the fonts installed; a family not in the list can be typed), its size and its
+/// weight. Each row comes with the `desktop.toml` key it writes (none for the heading).
+pub fn font_rows(
+    ui: &DesktopUiConfig,
+    families: &[String],
+    builtin: impl Fn(FontArea) -> String,
+) -> Vec<(Row, Option<&'static str>)> {
+    let mut out = vec![(Row::heading(m::FONTS.get()), None)];
+    for (area, keys) in FONT_KEYS {
+        let now = ui.area_font(area);
+        let [family_label, size_label, weight_label, covers] = font_texts(area);
+        let mut options = vec![(m::font_default(builtin(area)), String::new())];
+        options.extend(families.iter().map(|f| (f.clone(), f.clone())));
+        if !now.family.is_empty() && !families.contains(&now.family) {
+            options.push((now.family.clone(), now.family.clone()));
+        }
+        let mut family = Row::global(
+            family_label,
+            keys[0].0,
+            Control::Combo {
+                options,
+                value: now.family.clone(),
+                custom: true,
+            },
+        )
+        .with_help(&format!("{covers} {}", m::FONT_FAMILY_HELP.get()));
+        family.live = true;
+        let (lo, hi) = area.size_range();
+        let mut size = Row::global(
+            size_label,
+            keys[1].0,
+            Control::Number {
+                value: i64::from(now.size),
+                min: i64::from(lo),
+                max: i64::from(hi),
+            },
+        )
+        .with_help(&format!(
+            "{covers} {}",
+            m::font_size_help(
+                lo.to_string(),
+                hi.to_string(),
+                area.default_size().to_string()
+            )
+        ));
+        size.live = true;
+        let mut weight = Row::global(
+            weight_label,
+            keys[2].0,
+            Control::Choice {
+                options: FontWeightPref::ALL
+                    .iter()
+                    .map(|w| w.word().to_string())
+                    .collect(),
+                index: FontWeightPref::ALL
+                    .iter()
+                    .position(|w| *w == now.weight)
+                    .unwrap_or(1),
+            },
+        )
+        .with_help(&format!("{covers} {}", m::FONT_WEIGHT_HELP.get()));
+        weight.live = true;
+        out.push((family, Some(keys[0].1)));
+        out.push((size, Some(keys[1].1)));
+        out.push((weight, Some(keys[2].1)));
+    }
+    out
 }

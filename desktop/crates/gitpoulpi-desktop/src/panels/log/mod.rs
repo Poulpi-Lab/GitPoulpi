@@ -820,6 +820,7 @@ impl LogPanel {
             wip: None,
             avatars: avatar::placement(crate::prefs::PrefsStore::get(cx).ui()),
             avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
+            author_tooltip_avatar: crate::prefs::PrefsStore::get(cx).ui().author_tooltip_avatar,
             pictures: self.sync_pictures(cx),
             inline: self.inline_cell(),
             connector: gitpoulpi_app::graph::ref_connector_applies(

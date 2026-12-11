@@ -20,7 +20,7 @@ use super::order::LogColumn;
 use super::pills::{pill_element, pills_for};
 use super::tips::with_tip;
 use super::LogPanel;
-use crate::graph::{ch, Entry, Palette, RowGraphic};
+use crate::graph::{band_h, band_top, ch, Entry, Palette, RowGraphic};
 use crate::prefs::ColumnLayout;
 use crate::strings;
 use crate::theme::Skin;
@@ -61,6 +61,8 @@ pub(super) struct RowsContext {
     /// `ui.avatars` and `ui.avatar_fallback`: where author avatars are drawn, and what stands in for a picture.
     pub avatars: gitpoulpi_config::AvatarPlacement,
     pub avatar_fallback: gitpoulpi_config::AvatarFallback,
+    /// `ui.author_tooltip_avatar`: the author's tooltip shows the avatar beside the name and address.
+    pub author_tooltip_avatar: bool,
     /// Where the authors' pictures come from (shared by the window's Log and its commit column).
     pub pictures: Arc<super::pictures::Pictures>,
     /// The rows are the commit column's: their menu adds the column's rows.
@@ -182,31 +184,86 @@ pub(super) fn band_of(
     })
 }
 
-/// The stretch of a row the selection and hover bands leave out (x from the row's left edge): in the Graph
-/// column, the lanes left of the row's node, so the band starts at the node's centre like a tab running
-/// right from it (the terminal UI's raster: "the highlight starts at the circle, the lanes to its left
-/// keep the plain background"). `None` (the whole row is highlighted) on a row without a node, with the
-/// Graph column hidden, when the node is past the column's width, or when the Message column (whose width
-/// follows the window) comes before the Graph column.
-pub(super) fn highlight_gap(
+/// One edge of a stretch of a row's selection and hover band: measured from the row's left edge, or,
+/// past the Message column (whose width follows the window), from its right edge.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum Edge {
+    Left(f32),
+    Right(f32),
+}
+
+/// One stretch of a row's selection and hover band; `at_node` for the one starting at the node's centre
+/// in the Graph column.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Stretch {
+    pub from: Edge,
+    pub to: Edge,
+    pub at_node: bool,
+}
+
+/// Where a row's selection and hover band goes, column by column in the shown `order`: never over the
+/// Ref column, which keeps the plain background beside its pills, and in the Graph column only from the
+/// row's node centre (`node_x`) rightwards, as the row tint does (the plain disc under the circle keeps
+/// its inside plain; the terminal UI's raster: "the lanes to its left keep the plain background"). The
+/// whole Graph column on a row without a node or with the node past the column. Every other column is
+/// highlighted across its width; neighbouring highlighted columns make one stretch.
+pub(super) fn highlight_stretches(
     order: &[LogColumn],
     l: &ColumnLayout,
     node_x: Option<f32>,
-) -> Option<(f32, f32)> {
-    let node_x = node_x.filter(|x| *x > 0.0 && *x < l.graph_w)?;
-    let mut left = 0.0;
+) -> Vec<Stretch> {
+    // (width, None for the Message column; highlighted; the stretch from the node)
+    let mut segs: Vec<(Option<f32>, bool, bool)> = Vec::new();
     for c in order {
-        left += match c {
-            LogColumn::Graph => return Some((left, left + node_x)),
-            LogColumn::Message => return None,
-            LogColumn::Ref => l.ref_w,
-            LogColumn::Author => l.author_w,
-            LogColumn::Date => l.date_w,
-            LogColumn::Sha => l.sha_w,
-            LogColumn::Changes => crate::zoom::scale(super::columns::CHANGES_W),
-        };
+        match c {
+            LogColumn::Ref => segs.push((Some(l.ref_w), false, false)),
+            LogColumn::Graph => match node_x.filter(|x| *x > 0.0 && *x < l.graph_w) {
+                Some(x) => {
+                    segs.push((Some(x), false, false));
+                    segs.push((Some(l.graph_w - x), true, true));
+                }
+                None => segs.push((Some(l.graph_w), true, false)),
+            },
+            LogColumn::Message => segs.push((None, true, false)),
+            LogColumn::Author => segs.push((Some(l.author_w), true, false)),
+            LogColumn::Date => segs.push((Some(l.date_w), true, false)),
+            LogColumn::Sha => segs.push((Some(l.sha_w), true, false)),
+            LogColumn::Changes => segs.push((
+                Some(crate::zoom::scale(super::columns::CHANGES_W)),
+                true,
+                false,
+            )),
+        }
     }
-    None
+    // The edge before segment `i` (`segs.len()`: the row's right edge).
+    let edge = |i: usize| -> Edge {
+        let before = &segs[..i];
+        if before.iter().all(|s| s.0.is_some()) && i < segs.len() {
+            Edge::Left(before.iter().filter_map(|s| s.0).sum())
+        } else if segs[i..].iter().all(|s| s.0.is_some()) {
+            Edge::Right(segs[i..].iter().filter_map(|s| s.0).sum())
+        } else {
+            Edge::Left(before.iter().filter_map(|s| s.0).sum())
+        }
+    };
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < segs.len() {
+        if !segs[i].1 {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < segs.len() && segs[i].1 {
+            i += 1;
+        }
+        out.push(Stretch {
+            from: edge(start),
+            to: edge(i),
+            at_node: segs[start].2,
+        });
+    }
+    out
 }
 
 /// The faded pill naming the ref a commit with no ref of its own belongs to, invisible until its row is
@@ -252,6 +309,26 @@ fn ghost_pill(
 }
 
 impl RowsContext {
+    /// `el` with the author's tooltip: the name and address, and the avatar beside them when
+    /// `ui.author_tooltip_avatar` is on.
+    fn author_tip<E: gpui_kit::StatefulInteractiveElement + IntoElement>(
+        &self,
+        el: E,
+        tip: String,
+        name: &str,
+        email: &str,
+        sha: &str,
+    ) -> AnyElement {
+        let pic = self.author_tooltip_avatar.then(|| super::tips::AuthorPic {
+            name: name.to_string(),
+            email: email.to_string(),
+            sha: sha.to_string(),
+            fallback: self.avatar_fallback,
+            pictures: self.pictures.clone(),
+        });
+        super::tips::with_author_tip(el, tip, pic).into_any_element()
+    }
+
     pub fn render(&self, range: Range<usize>, cx: &mut App) -> Vec<AnyElement> {
         let below = self.total.saturating_sub(range.end);
         let visible = range.len();
@@ -307,12 +384,15 @@ impl RowsContext {
             &self.palette,
             l.graph_w,
         );
-        let gap = highlight_gap(
-            &self.order,
-            &l,
-            cells.graphic.as_ref().and_then(|(g, _)| g.node_x()),
-        );
         let in_graph = self.avatars == gitpoulpi_config::AvatarPlacement::Graph;
+        // The node's centre and outer radius in the Graph cell: the plain disc under the circle; the
+        // selection and hover bands start at the centre, as the tint does, and go around the circle.
+        let node = cells.graphic.as_ref().and_then(|(g, _)| {
+            g.node_x()
+                .filter(|x| *x < l.graph_w)
+                .zip(g.node_outer_r(in_graph))
+        });
+        let stretches = highlight_stretches(&self.order, &l, node.map(|(x, _)| x));
         let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
         let graph_cell = {
             let el = div()
@@ -327,8 +407,8 @@ impl RowsContext {
                         div()
                             .debug_selector(move || format!("log-tint-{ix}"))
                             .absolute()
-                            .top_0()
-                            .bottom_0()
+                            .top(px(band_top()))
+                            .h(px(band_h()))
                             .left(px(t.from_x))
                             .right_0()
                             .bg(t.band),
@@ -337,11 +417,26 @@ impl RowsContext {
                         div()
                             .debug_selector(move || format!("log-tint-bar-{ix}"))
                             .absolute()
-                            .top_0()
-                            .bottom_0()
+                            .top(px(band_top()))
+                            .h(px(band_h()))
                             .right_0()
                             .w(px(t.bar_w))
                             .bg(t.bar),
+                    )
+                })
+                // Inside the circle is the plain background: a disc of it under the circle hides the tint
+                // (and a highlight of the whole row) there, so a hollow ring stays hollow.
+                .when_some(node, |d, (x, r)| {
+                    let sel = move || format!("log-node-mask-{ix}");
+                    d.child(
+                        div()
+                            .debug_selector(sel)
+                            .absolute()
+                            .left(px(x - r))
+                            .top(px(ch() / 2.0 - r))
+                            .size(px(2.0 * r))
+                            .rounded_full()
+                            .bg(noted(sel, skin.bg)),
                     )
                 });
             match cells.graphic {
@@ -374,7 +469,7 @@ impl RowsContext {
                                         &self.pictures,
                                     ));
                                 match cells.tips.author.clone() {
-                                    Some(tip) => with_tip(dot, tip).into_any_element(),
+                                    Some(tip) => self.author_tip(dot, tip, n, e, sha),
                                     None => dot.into_any_element(),
                                 }
                             });
@@ -394,7 +489,16 @@ impl RowsContext {
         };
         // A left-out row draws every text column in the dimmed colour (the Message's is set in
         // `commit_cells`).
-        let text_fg = if dim { dimmed_text(skin) } else { skin.muted };
+        // A selected row is brighter, never bolder: its Author, Date and SHA take the text colour.
+        let text_fg = if dim {
+            dimmed_text(skin)
+        } else if selected {
+            skin.text
+        } else {
+            skin.muted
+        };
+        let (cell_size, cell_weight) = (super::cell_text::size_now(), super::cell_text::weight());
+        let who = cells.who.clone();
         let text_cell = |name: &'static str, text: String, width: f32, tip: Option<String>| {
             let cell = div()
                 .id((name, ix))
@@ -406,11 +510,18 @@ impl RowsContext {
                 .text_color(noted(|| format!("{name}-{ix}"), text_fg))
                 // The explicit style the column fit measures with (`cell_text`).
                 .font_family(family.clone())
-                .text_size(gpui_kit::rems(super::cell_text::CELL_REMS))
+                .text_size(cell_size)
+                .font_weight(cell_weight)
+                .children(
+                    (cursor && name == "log-sha-tip")
+                        .then(|| crate::weight::text_probe("log-sha-text"))
+                        .flatten(),
+                )
                 .child(text);
-            match tip {
-                Some(tip) => with_tip(cell, tip).into_any_element(),
-                None => cell.into_any_element(),
+            match (tip, who.as_ref().filter(|_| name == "log-author-tip")) {
+                (Some(tip), Some((n, e, sha))) => self.author_tip(cell, tip, n, e, sha),
+                (Some(tip), None) => with_tip(cell, tip).into_any_element(),
+                (None, _) => cell.into_any_element(),
             }
         };
         let (selection, hover) = (skin.selection, skin.hover);
@@ -438,6 +549,12 @@ impl RowsContext {
                 None => cell.into_any_element(),
             }
         };
+        // The selected row's text style, for the window tests (debug builds only).
+        let message = cells.message.children(
+            cursor
+                .then(|| crate::weight::text_probe("log-message-text"))
+                .flatten(),
+        );
         let message_cell = match cells.tips.message.clone() {
             Some(tip) => with_tip(
                 div()
@@ -446,11 +563,11 @@ impl RowsContext {
                     .flex_1()
                     .min_w_0()
                     .overflow_hidden()
-                    .child(cells.message),
+                    .child(message),
                 tip,
             )
             .into_any_element(),
-            None => cells.message.into_any_element(),
+            None => message.into_any_element(),
         };
         // The inline name box takes the Ref cell of its row (over the pills), and its refusal the message.
         let inline = self
@@ -581,7 +698,8 @@ impl RowsContext {
                         .overflow_hidden()
                         .text_color(noted(|| format!("log-author-tip-{ix}"), text_fg))
                         .font_family(family.clone())
-                        .text_size(gpui_kit::rems(super::cell_text::CELL_REMS))
+                        .text_size(cell_size)
+                        .font_weight(cell_weight)
                         .child(
                             div()
                                 .debug_selector(move || format!("log-avatar-author-{ix}"))
@@ -602,7 +720,7 @@ impl RowsContext {
                         )
                         .child(div().flex_1().min_w_0().truncate().child(cells.author));
                     match cells.tips.author.clone() {
-                        Some(tip) => with_tip(cell, tip).into_any_element(),
+                        Some(tip) => self.author_tip(cell, tip, n, e, sha),
                         None => cell.into_any_element(),
                     }
                 }
@@ -657,29 +775,28 @@ impl RowsContext {
             .h(px(ch()))
             .flex_none()
             .items_center()
-            // The selection and hover bands: the whole row, or two pieces under the cells leaving out the
-            // lanes left of the node (`highlight_gap`).
-            .map(|d| match gap {
-                None => d.when(selected, |d| d.bg(selection)).hover(move |d| {
-                    if selected {
-                        d
-                    } else {
-                        d.bg(hover)
-                    }
-                }),
-                Some((from, to)) => {
-                    let piece = |d: gpui_kit::Div| {
-                        d.absolute()
-                            .top_0()
-                            .bottom_0()
-                            .when(selected, |d| d.bg(selection))
-                            .when(!selected, |d| d.group_hover(ROW_GROUP, |d| d.bg(hover)))
-                    };
-                    d.relative()
-                        .child(piece(div()).left_0().w(px(from)))
-                        .child(piece(div()).left(px(to)).right_0())
+            // The selection and hover bands, under the cells, as tall as a compact row and centred on it,
+            // leaving out the Ref column and the lanes left of the node (`highlight_stretches`).
+            .relative()
+            .children(stretches.into_iter().enumerate().map(|(k, st)| {
+                let piece = div()
+                    .absolute()
+                    .top(px(band_top()))
+                    .h(px(band_h()))
+                    .when(selected, |d| d.bg(selection))
+                    .when(!selected, |d| d.group_hover(ROW_GROUP, |d| d.bg(hover)));
+                let piece = match (st.from, st.to) {
+                    (Edge::Left(a), Edge::Left(b)) => piece.left(px(a)).w(px(b - a)),
+                    (Edge::Left(a), Edge::Right(b)) => piece.left(px(a)).right(px(b)),
+                    (Edge::Right(a), Edge::Right(b)) => piece.right(px(b)).w(px(a - b)),
+                    (Edge::Right(_), Edge::Left(_)) => piece,
+                };
+                if st.at_node {
+                    piece.debug_selector(move || format!("log-band-{ix}"))
+                } else {
+                    piece.debug_selector(move || format!("log-band-{ix}-{k}"))
                 }
-            })
+            }))
             // A revealed row flashes in the hover colour even when selected (the terminal UI's rule:
             // revealing the selected HEAD would show nothing otherwise).
             .when(self.flash == Some(ix), |d| {
@@ -836,13 +953,25 @@ impl RowsContext {
                 })
             })
             .when_some(ghost, |d, g| d.child(g));
-        // The terminal UI draws every Message cell bold, in the dimmed colour and plain when the row is
-        // left out by a search or the author filter.
+        // The Message cell in the Log font (regular by default: the terminal UI's bold read heavy in a
+        // window), in the dimmed colour and never heavier than regular when the row is left out by a
+        // search or the author filter.
         let fg = if dim { dimmed_text(skin) } else { skin.text };
-        let message = crate::weight::set(
-            div().flex_1().min_w_0().px_2().truncate(),
+        let weight = super::cell_text::weight();
+        let message = crate::weight::set_weight(
+            div()
+                .flex_1()
+                .min_w_0()
+                .px_2()
+                .truncate()
+                .font_family(super::cell_text::family_now())
+                .text_size(super::cell_text::size_now()),
             format!("log-message-{ix}"),
-            !dim,
+            if dim {
+                gpui_kit::FontWeight(weight.0.min(gpui_kit::FontWeight::NORMAL.0))
+            } else {
+                weight
+            },
         )
         .text_color(noted(|| format!("log-message-{ix}"), fg))
         .child(node.summary.clone());
@@ -1027,10 +1156,10 @@ mod tint_tests {
         }
     }
 
-    /// The selection and hover leave out the lanes left of the node: from the Graph column's left edge (the
-    /// widths of the columns before it) to the node's centre; the whole row when that cannot be said.
+    /// The selection and hover leave out the Ref column and the lanes left of the node; every other column
+    /// is highlighted, edges past the Message column measured from the row's right edge.
     #[test]
-    fn the_highlight_leaves_out_the_lanes_left_of_the_node() {
+    fn the_highlight_leaves_out_the_ref_column_and_the_lanes_left_of_the_node() {
         let l = ColumnLayout {
             ref_w: 100.0,
             graph_w: 80.0,
@@ -1039,26 +1168,46 @@ mod tint_tests {
             sha_w: 30.0,
             message_w: 300.0,
         };
+        use Edge::*;
         use LogColumn::*;
+        let st = |from, to, at_node| Stretch { from, to, at_node };
         assert_eq!(
-            highlight_gap(&[Ref, Graph, Message], &l, Some(11.5)),
-            Some((100.0, 111.5))
+            highlight_stretches(&[Ref, Graph, Message, Author, Date, Sha], &l, Some(11.5)),
+            vec![st(Left(111.5), Right(0.0), true)],
+            "the default order"
         );
         assert_eq!(
-            highlight_gap(&[Author, Date, Graph], &l, Some(20.0)),
-            Some((90.0, 110.0))
-        );
-        assert_eq!(highlight_gap(&[Ref, Graph], &l, None), None, "no node");
-        assert_eq!(highlight_gap(&[Ref, Graph], &l, Some(90.0)), None, "past");
-        assert_eq!(
-            highlight_gap(&[Ref, Message], &l, Some(5.0)),
-            None,
-            "hidden"
+            highlight_stretches(&[Ref, Graph, Message], &l, None),
+            vec![st(Left(100.0), Right(0.0), false)],
+            "no node: the whole Graph column"
         );
         assert_eq!(
-            highlight_gap(&[Message, Graph], &l, Some(5.0)),
-            None,
-            "after the Message"
+            highlight_stretches(&[Ref, Graph], &l, Some(90.0)),
+            vec![st(Left(100.0), Right(0.0), false)],
+            "the node past the column"
+        );
+        assert_eq!(
+            highlight_stretches(&[Author, Date, Graph, Ref, Message], &l, Some(20.0)),
+            vec![
+                st(Left(0.0), Left(90.0), false),
+                st(Left(110.0), Left(170.0), true),
+                st(Left(270.0), Right(0.0), false),
+            ],
+            "the Ref column between others"
+        );
+        assert_eq!(
+            highlight_stretches(&[Message, Graph, Ref, Sha], &l, Some(5.0)),
+            vec![
+                st(Left(0.0), Right(210.0), false),
+                st(Right(205.0), Right(130.0), true),
+                st(Right(30.0), Right(0.0), false),
+            ],
+            "after the Message, from the right edge"
+        );
+        assert_eq!(
+            highlight_stretches(&[Ref], &l, None),
+            vec![],
+            "only the Ref column"
         );
     }
 

@@ -45,13 +45,15 @@
 //! two-letter initials standing in until it is fetched. A text terminal
 //! keeps the one-cell glyph ([`LogAvatarMode::Glyph`]). `log_images`'
 //! header explains why it is one picture per row rather than one strip for
-//! the column.
+//! the column. With `ui.author_tooltip_avatar` on, the Log's author tooltip
+//! shows the avatar too ([`tooltip`]).
 
 mod detail_image;
 mod identicon;
 mod initials;
 mod log_images;
 mod service;
+mod tooltip;
 
 // The frontend-neutral parts live in the shared crates: the sources, the
 // plan and the identicon pattern in `gitpoulpi_app::avatar`, the cache and
@@ -73,6 +75,7 @@ pub(crate) use log_images::{
     PictureKey, RowTint, SLOT_COLS,
 };
 pub(crate) use service::{AvatarQuery, AvatarService, AvatarStatus};
+pub(crate) use tooltip::{author_lines, picture_area, tooltip_avatar, TooltipAvatar};
 
 /// Whether *anything* about avatars should be attempted at all (network,
 /// cache, decode). `false` short-circuits before a byte is hashed, which

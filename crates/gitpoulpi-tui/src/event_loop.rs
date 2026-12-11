@@ -21,7 +21,7 @@ use draw::central::{draw_central, CentralDrawCtx};
 use draw::chrome::{draw_chrome, ChromeAreas, ChromeDrawCtx};
 use draw::footer::{draw_footer, prefix_hint_rows, FooterDrawCtx};
 use draw::log::{draw_log, LogDrawCtx};
-use draw::overlay_menus::{draw_overlay_menus, OverlayMenusDrawCtx};
+use draw::overlay_menus::{draw_overlay_menus, AuthorTooltipAvatar, OverlayMenusDrawCtx};
 use draw::overlays::{draw_overlays, OverlaysDrawCtx};
 use draw::right_panel::{draw_right_panel, RightPanelDrawCtx};
 use draw::sidebar::{draw_sidebar, SidebarDrawCtx};
@@ -358,6 +358,7 @@ pub(crate) fn apply_live_settings(
                 config.ui.sidebar_sections_scope == gitpoulpi_config::SidebarSectionsScope::Global,
             );
             live_settings::install_graph_ghost_ref(config.ui.graph_ghost_ref);
+            live_settings::install_author_tooltip_avatar(config.ui.author_tooltip_avatar);
             live_settings::install_hide_finished_pr_chip(config.ui.hide_finished_pr_chip);
             live_settings::install_group_worktree_tabs(config.general.group_worktree_tabs);
             crate::editor_prefs::install(&config.editor);

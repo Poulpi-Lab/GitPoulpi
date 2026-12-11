@@ -137,10 +137,11 @@ const LINE_H: f32 = 18.0;
 const TEXT_PX: f32 = 12.0;
 /// The row and text sizes at the window's zoom.
 fn line_h() -> f32 {
-    crate::zoom::scale(LINE_H)
+    // The Code font's size scales the row with the text (`fonts::code_scale`).
+    crate::zoom::scale((LINE_H * crate::fonts::code_scale()).round())
 }
 fn text_px() -> f32 {
-    crate::zoom::scale(TEXT_PX)
+    crate::zoom::scale(TEXT_PX * crate::fonts::code_scale())
 }
 
 /// Makes row `k` of a [`Trailer`].

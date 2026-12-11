@@ -149,11 +149,27 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
                 .collect()
         });
         let config = cx.update(|cx| PrefsStore::get(cx).common().clone());
-        let desktop_extra: Vec<String> = desktop_only::desktop_only_rows(Default::default(), 100)
-            .into_iter()
-            .filter(|o| o.page == page)
-            .map(|o| o.row.label)
-            .collect();
+        let mut desktop_extra: Vec<String> =
+            desktop_only::desktop_only_rows(Default::default(), 100)
+                .into_iter()
+                .filter(|o| o.page == page)
+                .map(|o| o.row.label)
+                .collect();
+        // The desktop's own Fonts section closes Appearance; its Log look rows close Log & graph.
+        let ui = gitpoulpi_config::DesktopUiConfig::default();
+        match page {
+            Page::Appearance => desktop_extra.extend(
+                desktop_only::font_rows(&ui, &[], |_| String::new())
+                    .into_iter()
+                    .map(|(r, _)| r.label),
+            ),
+            Page::LogGraph => desktop_extra.extend(
+                desktop_only::log_look_rows(&ui)
+                    .into_iter()
+                    .map(|(r, _)| r.label),
+            ),
+            _ => {}
+        }
         let expected: Option<Vec<String>> = match page {
             // The pages that are a table of the shared pool, plus the desktop-only rows.
             Page::General

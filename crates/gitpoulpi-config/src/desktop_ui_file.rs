@@ -63,6 +63,7 @@ pub const DESKTOP_LIVE_KEYS: &[&str] = &[
     "desktop.ui.show_avatars",
     "desktop.ui.avatars",
     "desktop.ui.avatar_fallback",
+    "desktop.ui.author_tooltip_avatar",
     "desktop.ui.composer_files",
     "desktop.ui.sidebar_sections_scope",
     "desktop.ui.blame_side",

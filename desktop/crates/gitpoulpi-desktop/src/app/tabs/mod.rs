@@ -981,11 +981,16 @@ impl Render for Shell {
             .min_w_0()
             .child(content)
             .children(chip);
+        let ui_font = crate::fonts::area(gitpoulpi_config::FontArea::Ui);
         v_flex()
             .id("workspace")
             .size_full()
             .bg(skin.bg)
             .text_color(skin.text)
+            // The Interface font: its family and weight (its size is the window's rem, `zoom::sync_window`).
+            .font_family(ui_font.family)
+            .font_weight(ui_font.weight)
+            .children(crate::weight::text_probe("font-area-ui"))
             .on_modifiers_changed(cx.listener(|_, _, _, cx| cx.notify()))
             .child(title)
             .children(menu_bar)

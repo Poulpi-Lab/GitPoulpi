@@ -230,7 +230,7 @@ pub fn font_rows(
     for (area, keys) in FONT_KEYS {
         let now = ui.area_font(area);
         let [family_label, size_label, weight_label, covers] = font_texts(area);
-        let mut options = vec![(m::font_default(&builtin(area)), String::new())];
+        let mut options = vec![(m::font_default(builtin(area)), String::new())];
         options.extend(families.iter().map(|f| (f.clone(), f.clone())));
         if !now.family.is_empty() && !families.contains(&now.family) {
             options.push((now.family.clone(), now.family.clone()));
@@ -259,9 +259,9 @@ pub fn font_rows(
         .with_help(&format!(
             "{covers} {}",
             m::font_size_help(
-                &lo.to_string(),
-                &hi.to_string(),
-                &area.default_size().to_string()
+                lo.to_string(),
+                hi.to_string(),
+                area.default_size().to_string()
             )
         ));
         size.live = true;

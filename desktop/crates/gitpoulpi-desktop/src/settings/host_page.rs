@@ -206,8 +206,25 @@ pub fn window_exe() -> std::path::PathBuf {
 /// `--launcher`, a moved exe or a new colour is followed), as the terminal UI does at its start, and then
 /// again whenever the colour the title bar wears changes (`launcher_follow`). Never creates one.
 /// Settings > Launcher runs the same sync whenever it reads the machine.
+///
+/// The terminal program's launchers of the same installation (in dev mode the checkout's "(dev)" ones) wear
+/// the same colour, so their icons follow too; not with a config folder given by hand, whose stand-in
+/// identity wears a colour of its own.
 pub fn sync_at_start(cx: &mut gpui_kit::App) {
-    super::launcher_follow::install(cx, Arc::new(|| Env::real(icon_set).windowed(window_exe())));
+    let window: Arc<dyn Fn() -> Env + Send + Sync> =
+        Arc::new(|| Env::real(icon_set).windowed(window_exe()));
+    let own = cx
+        .try_global::<crate::prefs::PrefsStore>()
+        .is_some_and(|s| s.is_own_identity());
+    if own {
+        let terminal = Arc::new(|| {
+            Env::real(launcher::terminal_icon_set)
+                .terminal_beside(&window_exe(), launcher::terminal_icon_set)
+        });
+        super::launcher_follow::install_with_terminal(cx, window, terminal);
+    } else {
+        super::launcher_follow::install(cx, window);
+    }
     super::launcher_follow::tick(cx);
 }
 

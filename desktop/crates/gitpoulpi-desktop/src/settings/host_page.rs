@@ -204,28 +204,24 @@ pub fn window_exe() -> std::path::PathBuf {
 
 /// At start: the shortcuts this program made are brought up to date on a thread (an older version's get
 /// `--launcher`, a moved exe or a new colour is followed), as the terminal UI does at its start, and then
-/// again whenever the colour the title bar wears changes (`launcher_follow`). Never creates one.
+/// again whenever the desktop colour the title bar wears changes (`launcher_follow`). Never creates one.
 /// Settings > Launcher runs the same sync whenever it reads the machine.
 ///
-/// The terminal program's launchers of the same installation (in dev mode the checkout's "(dev)" ones) wear
-/// the same colour, so their icons follow too; not with a config folder given by hand, whose stand-in
-/// identity wears a colour of its own.
+/// Only this program's own launchers: the terminal UI's launchers of the same installation wear the
+/// terminal colour, which the desktop never writes, so they are never touched from here.
 pub fn sync_at_start(cx: &mut gpui_kit::App) {
-    let window: Arc<dyn Fn() -> Env + Send + Sync> =
-        Arc::new(|| Env::real(icon_set).windowed(window_exe()));
-    let own = cx
-        .try_global::<crate::prefs::PrefsStore>()
-        .is_some_and(|s| s.is_own_identity());
-    if own {
-        let terminal = Arc::new(|| {
-            Env::real(launcher::terminal_icon_set)
-                .terminal_beside(&window_exe(), launcher::terminal_icon_set)
-        });
-        super::launcher_follow::install_with_terminal(cx, window, terminal);
-    } else {
-        super::launcher_follow::install(cx, window);
-    }
+    super::launcher_follow::install(cx, Arc::new(|| Env::real(icon_set).windowed(window_exe())));
     super::launcher_follow::tick(cx);
+}
+
+/// `env` for the terminal UI's launchers of this installation: drawn with the terminal UI's pixel octopus
+/// (`launcher::terminal_icon_set`), byte for byte what the terminal UI writes, so neither program reads the
+/// other's icon as stale.
+fn terminal_env(env: Arc<dyn Fn() -> Env + Send + Sync>) -> Arc<dyn Fn() -> Env + Send + Sync> {
+    Arc::new(move || Env {
+        icons: launcher::terminal_icon_set,
+        ..env()
+    })
 }
 
 /// The smooth octopus of colorway `slug` as the icon set shortcuts use: the vector Poulpi of the About window
@@ -483,7 +479,7 @@ fn read_key(store: &PrefsStore) -> String {
     format!(
         "{}\n{}\n{}\n{}\n{}\n{}\n{}",
         store.common().ui.launch_terminal,
-        eff.logo_color,
+        eff.desktop_logo_color,
         installation::launcher_name(&eff.name, eff.name_with_version, env!("CARGO_PKG_VERSION")),
         eff.primary,
         eff.folder_menu_submenu,
@@ -763,14 +759,18 @@ impl SettingsView {
         let config = store.common().clone();
         let eff = this_view(store);
         let setting = config.ui.launch_terminal.clone();
-        let logo = eff.logo_color.clone();
+        // The desktop's own launchers and its folder-menu entry wear the desktop colour.
+        let logo = eff.desktop_logo_color.clone();
         let (name, name_add) = (eff.command_alias.clone(), eff.command_alias_add.clone());
         let job = JobMachine {
             file: store.paths().map(|p| p.config_file()),
             identity: store.identity().clone(),
             seeded: config.clone(),
             setting: setting.clone(),
-            launcher: self.host.env.clone(),
+            // The jobs (primary handover, renames, legacy launchers) act on the terminal UI's launchers of
+            // this installation: drawn as the terminal UI draws them, in the terminal colour the job reads
+            // from the file, so they never wear the desktop's octopus or colour.
+            launcher: terminal_env(self.host.env.clone()),
             folder: self.host.folder.clone(),
             aliases: self.host.machine.clone(),
         };
@@ -1225,7 +1225,7 @@ impl SettingsView {
     pub(super) fn host_rename_window(&mut self, old_name: String, cx: &mut Context<Self>) {
         let store = PrefsStore::get(cx);
         let setting = store.common().ui.launch_terminal.clone();
-        let logo = this_view(store).logo_color;
+        let logo = this_view(store).desktop_logo_color;
         std::thread::spawn(move || {
             let env = Env::real(icon_set).windowed(window_exe());
             let fe = launcher::folder_menu_env(&env, Some(&logo));

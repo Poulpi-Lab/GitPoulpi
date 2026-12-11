@@ -1,9 +1,10 @@
 //! The desktop's launchers wear the octopus the title bar draws.
 //!
-//! The title bar paints the installation's effective colourway
-//! ([`super::installation_page::logo_color`]) live: a pick in About or Settings, an outside edit of
-//! `config.toml` (the terminal UI or the CLI of the same installation writes the same entry), or the first
-//! start after the entry was migrated all show at once. The shortcuts this program made (Start menu,
+//! The title bar paints the installation's desktop colourway
+//! ([`super::installation_page::logo_color`], the entry's `desktop_logo_color`) live: a pick in About or
+//! Settings, an outside edit of `config.toml` (`gitpoulpi installation set desktop_logo_color`), or the
+//! first start after the entry was migrated all show at once. The terminal UI's colour and launchers are
+//! another matter: this module never touches them, and a terminal pick never moves this colour. The shortcuts this program made (Start menu,
 //! Desktop, the Linux launcher) carry an icon file in a colourway and only a sync rewrites it, so this
 //! module runs the sync whenever that colourway is not the one they were last synced for: once at start
 //! (a launcher left stale while no desktop ran is healed), then on every change, after it has held still
@@ -72,8 +73,6 @@ pub type MakeEnv = Arc<dyn Fn() -> Env + Send + Sync>;
 struct Follower {
     follow: Follow,
     env: MakeEnv,
-    /// The terminal program's launchers of the same installation, when they wear the same colour.
-    terminal: Option<MakeEnv>,
     /// One sync at a time: a colour picked while the previous one still writes waits for it.
     running: Arc<Mutex<()>>,
 }
@@ -85,19 +84,8 @@ pub fn install(cx: &mut App, env: MakeEnv) {
     cx.set_global(Follower {
         follow: Follow::default(),
         env,
-        terminal: None,
         running: Arc::new(Mutex::new(())),
     });
-}
-
-/// [`install`], plus the terminal program's launchers of the same installation (`Env::terminal_beside`):
-/// one installation wears one colour, so a pick here repaints them too. Only their icons are rewritten
-/// (`launcher::refresh_icons`); their command line stays the terminal program's own business. The
-/// checkout's dev builds are one installation (`desktop/target/<profile>/` and `target/<profile>/`), so
-/// the "(dev)" terminal launchers follow the desktop's About as well.
-pub fn install_with_terminal(cx: &mut App, env: MakeEnv, terminal: MakeEnv) {
-    install(cx, env);
-    cx.global_mut::<Follower>().terminal = Some(terminal);
 }
 
 /// The colourway the launchers were last synced for (`None`: not following, or not synced yet).
@@ -119,13 +107,9 @@ pub fn tick(cx: &mut App) {
         return;
     };
     let (env, running) = (follower.env.clone(), follower.running.clone());
-    let terminal = follower.terminal.clone();
     std::thread::spawn(move || {
         let _one = running.lock().unwrap_or_else(|e| e.into_inner());
         launcher::sync_shortcuts(&env(), &setting, &slug);
-        if let Some(terminal) = terminal {
-            launcher::refresh_icons(&terminal(), &setting, &slug);
-        }
     });
 }
 

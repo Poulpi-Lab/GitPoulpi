@@ -100,12 +100,6 @@ impl PrefsStore {
         &self.identity
     }
 
-    /// The identity is this installation's own, not the stand-in a config folder given by hand gets: the
-    /// colour it wears is then the one every frontend of the installation wears.
-    pub fn is_own_identity(&self) -> bool {
-        self.real_identity
-    }
-
     pub fn paths(&self) -> Option<&ConfigPaths> {
         self.paths.as_ref()
     }

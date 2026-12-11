@@ -5628,6 +5628,8 @@ add_remote = "Add remote"
 filter_hint = "(click or press / to filter)"
 # context: frame title of the Refs filter box
 filter_title = "Filter"
+# context: hint inside the desktop's Refs filter field: the field's name and its / shortcut; keep it this short
+desktop_filter_hint = "Filter (/)"
 # context: a worktree or HEAD with no branch
 detached = "(detached)"
 # context: marks the main worktree in the list

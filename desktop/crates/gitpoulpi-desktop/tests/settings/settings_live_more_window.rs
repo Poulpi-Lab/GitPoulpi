@@ -91,7 +91,7 @@ fn hints(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> [String; 4] {
 
 fn hints_in(lang: Lang) -> [String; 4] {
     [
-        msg::sidebar::FILTER_HINT.get_in(lang).to_string(),
+        msg::sidebar::DESKTOP_FILTER_HINT.get_in(lang).to_string(),
         msg::composer::SUMMARY.get_in(lang).to_string(),
         msg::composer::DESCRIPTION.get_in(lang).to_string(),
         msg::search::EMPTY_NOTHING_YET.get_in(lang).to_string(),

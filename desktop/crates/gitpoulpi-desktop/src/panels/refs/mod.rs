@@ -284,9 +284,14 @@ impl RefsPanel {
     }
 
     pub fn new(backend: Shared, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let filter =
-            cx.new(|cx| InputState::new(window, cx).placeholder(msg::sidebar::FILTER_HINT.get()));
-        crate::hints::follow(&filter, || msg::sidebar::FILTER_HINT.get().to_string(), cx);
+        let filter = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(msg::sidebar::DESKTOP_FILTER_HINT.get())
+        });
+        crate::hints::follow(
+            &filter,
+            || msg::sidebar::DESKTOP_FILTER_HINT.get().to_string(),
+            cx,
+        );
         // As in the terminal UI the rows follow the filter once it is applied (Enter), not while it is typed;
         // leaving the box another way (a click elsewhere) applies it too, as the terminal UI's outside click.
         let subs = vec![cx.subscribe(&filter, |this, input, ev: &InputEvent, cx| {
@@ -667,66 +672,31 @@ impl Render for RefsPanel {
                         .child(note),
                 )
             })
-            // The terminal UI's filter box, without its frame: a row across the pane, its title, a " / "
-            // before the text (lit while the box is edited or holds a filter), the accent bar while it is
-            // edited, and the hairline under it.
-            .child({
-                let editing = self.filter.focus_handle(cx).is_focused(window);
-                let lit = editing || !self.query.is_empty();
+            // The filter: a framed text field across the row, as the right pane's Filter files field. Its
+            // hint names it and its / shortcut; the field's own frame lights while it is edited.
+            .child(
                 h_flex()
                     .debug_selector(|| "refs-filter-box".into())
                     .relative()
                     .flex_none()
-                    .h(zpx(28.0))
-                    .px(zpx(10.0))
-                    .gap(zpx(8.0))
+                    .px(zpx(8.0))
+                    .pb(zpx(6.0))
+                    .gap(zpx(6.0))
                     .items_center()
-                    .when(editing, |d| {
-                        d.bg(crate::util::focus_mark::tint(&skin))
-                            .child(crate::util::focus_mark::bar("refs-filter", &skin))
-                    })
                     .child(
                         div()
-                            .debug_selector(|| "refs-filter-title".into())
-                            .flex_none()
-                            .text_xs()
-                            .text_color(if editing { skin.accent } else { skin.muted })
-                            .child(msg::sidebar::FILTER_TITLE.get()),
-                    )
-                    .child(
-                        h_flex()
+                            .debug_selector(|| "refs-filter-field".into())
+                            .key_context("GpRefsFilter")
                             .flex_1()
                             .min_w_0()
-                            .items_center()
-                            .gap(zpx(4.0))
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .text_sm()
-                                    .text_color(if lit { skin.text } else { skin.muted })
-                                    .child("/"),
-                            )
-                            .child(
-                                div()
-                                    .debug_selector(|| "refs-filter-field".into())
-                                    .key_context("GpRefsFilter")
-                                    .flex_1()
-                                    .min_w_0()
-                                    .on_action(cx.listener(|this, _: &FilterApply, window, cx| {
-                                        this.apply_filter(window, cx)
-                                    }))
-                                    .on_action(cx.listener(|this, _: &FilterCancel, window, cx| {
-                                        this.cancel_filter(window, cx)
-                                    }))
-                                    // No clear button: the terminal UI's box has none (Esc in the pane
-                                    // clears the filter).
-                                    .child(
-                                        Input::new(&self.filter)
-                                            .small()
-                                            .appearance(false)
-                                            .bordered(false),
-                                    ),
-                            ),
+                            .on_action(cx.listener(|this, _: &FilterApply, window, cx| {
+                                this.apply_filter(window, cx)
+                            }))
+                            .on_action(cx.listener(|this, _: &FilterCancel, window, cx| {
+                                this.cancel_filter(window, cx)
+                            }))
+                            // No clear button: Esc in the pane clears the filter, as in the terminal UI.
+                            .child(Input::new(&self.filter).small()),
                     )
                     .children(
                         crate::commands::nav_badges::char_for(
@@ -734,8 +704,8 @@ impl Render for RefsPanel {
                             cx,
                         )
                         .map(|c| crate::commands::nav_badges::chip(c, &skin)),
-                    )
-            })
+                    ),
+            )
             .child(crate::util::splitter::rule("refs-filter-rule", &skin).h(gpui_kit::px(1.0)))
             .child(
                 div()

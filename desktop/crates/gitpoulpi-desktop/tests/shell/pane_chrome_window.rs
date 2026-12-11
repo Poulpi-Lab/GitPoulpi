@@ -1,9 +1,10 @@
 //! The panes' chrome with real gestures on the headless window: the Refs pane's title row (one chevron, the
-//! Filter row's title beside its field), the pane dividers (a wide grab zone lit under the pointer and while
+//! Filter row's framed field with its short hint), the pane dividers (a wide grab zone lit under the pointer and while
 //! dragged) and the layout of a narrow or short window (the side panes yield before the centre).
 
-use crate::gesture_common::{bounds, fills, settle};
+use crate::gesture_common::{border_lines, bounds, fills, settle};
 use crate::tabs_common::*;
+use gitpoulpi_i18n::{msg, Lang};
 
 use gpui_kit::{px, AnyWindowHandle, Modifiers, Pixels, Point, TestAppContext, VisualTestContext};
 
@@ -31,7 +32,7 @@ fn hover(cx: &mut TestAppContext, window: AnyWindowHandle, at: Point<Pixels>) {
 // -- the Refs pane's title row ------------------------------------------------------------------------------
 
 #[gpui_kit::test]
-fn the_refs_title_row_has_one_chevron_and_the_filter_title_sits_beside_its_field(
+fn the_refs_title_row_has_one_chevron_and_the_filter_is_a_framed_field_with_a_short_hint(
     cx: &mut TestAppContext,
 ) {
     let w = window_of(cx, 1400.0, 900.0);
@@ -50,17 +51,34 @@ fn the_refs_title_row_has_one_chevron_and_the_filter_title_sits_beside_its_field
         "centred on the title row: {chevron:?} {header:?}"
     );
     assert!(chevron.right() <= header.right() + px(1.0) && chevron.left() > header.left());
-    // The Filter row: no frame, its title left of the field on the same line, the hairline under it.
+    // The Filter row: a framed text field across the row, as the right pane's Filter files field, its hint
+    // the short desktop string (the field's name and its / shortcut), not the terminal UI's long one.
     let row = bounds(cx, window, "refs-filter-box");
-    let title = bounds(cx, window, "refs-filter-title");
     let field = bounds(cx, window, "refs-filter-field");
-    assert!(
-        title.right() <= field.left()
-            && title.top() < field.bottom()
-            && field.top() < title.bottom(),
-        "the title is beside the field: {title:?} {field:?}"
-    );
     assert!(field.bottom() <= row.bottom() && field.top() >= row.top());
+    let near = |x: Pixels, at: Pixels| (x - at).abs() <= px(1.5);
+    let sides: Vec<_> = border_lines(cx, window)
+        .into_iter()
+        .filter(|p| {
+            p.bounds.size.width <= px(2.5)
+                && p.bounds.top() <= field.top() + px(6.0)
+                && p.bounds.bottom() >= field.bottom() - px(6.0)
+                && p.bounds.top() >= field.top() - px(1.5)
+        })
+        .collect();
+    assert!(
+        sides.iter().any(|p| near(p.bounds.left(), field.left()))
+            && sides.iter().any(|p| near(p.bounds.right(), field.right())),
+        "the field is framed on both sides: {field:?} {sides:?}"
+    );
+    let hint = w
+        .ws(cx, 0)
+        .read_with(cx, |ws, cx| ws.refs.read(cx).filter_hint(cx));
+    assert_eq!(hint, msg::sidebar::DESKTOP_FILTER_HINT.get_in(Lang::En));
+    assert_eq!(
+        hint, "Filter (/)",
+        "the field and its shortcut, nothing more"
+    );
     let rule = bounds(cx, window, "refs-filter-rule");
     assert!(
         rule.top() >= row.bottom() - px(1.0),

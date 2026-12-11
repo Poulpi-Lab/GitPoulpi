@@ -235,11 +235,12 @@ fn the_look_settings_are_settings_rows_and_palette_rows(cx: &mut TestAppContext)
     }
 }
 
-/// With the row tint on, at every spacing and circle size: each commit row's tint band starts at the
-/// node's centre in the Graph column, its selection band at the circle's right edge, both fill the
-/// row's whole height, and the bands of two rows meet with no gap.
+/// With the row tint on, at every spacing and circle size: each commit row's tint band and its selection
+/// and hover band start at the node's centre in the Graph column, and every band keeps the compact row's
+/// height, centred on the row. So in Compact the bands of two rows touch, and with more spacing the extra
+/// height shows as a gap of plain background between two bands.
 #[gpui_kit::test]
-fn the_row_tint_and_the_selection_start_at_the_node_and_fill_every_spacing(
+fn the_row_tint_and_the_selection_start_at_the_node_and_keep_the_compact_height(
     cx: &mut TestAppContext,
 ) {
     let mut win = open_drawn(cx, dirty_repo(), 4);
@@ -247,6 +248,7 @@ fn the_row_tint_and_the_selection_start_at_the_node_and_fill_every_spacing(
     // A commit row selected (the first row is the work in progress).
     press_key(cx, &mut win, "down");
     press_key(cx, &mut win, "down");
+    let mut compact_h: Option<f32> = None;
     for (spacing, node) in [
         ("compact", "normal"),
         ("comfortable", "normal"),
@@ -256,55 +258,79 @@ fn the_row_tint_and_the_selection_start_at_the_node_and_fill_every_spacing(
         set(cx, &mut win, "desktop.ui.log_row_spacing", spacing);
         set(cx, &mut win, "desktop.ui.log_node_size", node);
         let rows = commit_rows(cx, &mut win);
-        let mut last_bottom: Option<(usize, f32)> = None;
+        let row_h = f32::from(
+            bounds(&mut win, &format!("log-row-{}", rows[0]))
+                .size
+                .height,
+        );
+        let band_h = *compact_h.get_or_insert(row_h);
+        if spacing != "compact" {
+            assert!(
+                row_h > band_h,
+                "{spacing}: the rows grow ({row_h} over {band_h})"
+            );
+        }
+        let mut last: Option<(usize, f32, f32)> = None;
         for &ix in &rows {
             let row = bounds(&mut win, &format!("log-row-{ix}"));
             let graph = bounds(&mut win, &format!("log-graph-{ix}"));
-            let tint = bounds(&mut win, &format!("log-tint-{ix}"));
             let pic = bounds(&mut win, &format!("log-avatar-graph-{ix}"));
+            let node_x = f32::from(pic.center().x);
             let at = format!("{spacing}/{node} row {ix}");
-            assert_eq!(
-                tint.top(),
-                row.top(),
-                "{at}: the tint starts at the row's top"
-            );
-            assert_eq!(
-                tint.size.height, row.size.height,
-                "{at}: the tint fills the row"
-            );
-            let dx = (f32::from(tint.left()) - f32::from(pic.center().x)).abs();
+            for what in ["tint", "tint-bar", "band", "band-left"] {
+                let b = bounds(&mut win, &format!("log-{what}-{ix}"));
+                assert!(
+                    (f32::from(b.size.height) - band_h).abs() <= 0.01,
+                    "{at}: the {what} keeps the compact height ({} for {band_h})",
+                    f32::from(b.size.height)
+                );
+                let dy = (f32::from(b.center().y) - f32::from(row.center().y)).abs();
+                assert!(
+                    dy <= 0.01,
+                    "{at}: the {what} is centred on the row ({dy} off)"
+                );
+            }
+            let tint = bounds(&mut win, &format!("log-tint-{ix}"));
+            let dx = (f32::from(tint.left()) - node_x).abs();
             assert!(dx <= 0.5, "{at}: the tint starts {dx} px off the node");
             assert!(
                 tint.right() <= graph.right(),
                 "{at}: the tint stays in the Graph column"
             );
-            if let Some((prev, bottom)) = last_bottom.filter(|(p, _)| *p + 1 == ix) {
-                assert_eq!(
-                    f32::from(row.top()),
-                    bottom,
-                    "{at}: no gap under row {prev}"
-                );
-            }
-            last_bottom = Some((ix, f32::from(tint.bottom())));
-        }
-        // The selected row's band starts at its node too and fills its height.
-        let sel = selected(cx, &win);
-        if rows.contains(&sel) {
-            let row = bounds(&mut win, &format!("log-row-{sel}"));
-            let band = bounds(&mut win, &format!("log-band-{sel}"));
-            let mask = bounds(&mut win, &format!("log-node-mask-{sel}"));
-            assert_eq!(
-                band.size.height, row.size.height,
-                "{spacing}/{node}: selection height"
-            );
-            let dx = (f32::from(band.left()) - f32::from(mask.right())).abs();
+            // The selection and hover band starts at the node's centre too, and the piece left of the
+            // Graph column ends where that column starts.
+            let band = bounds(&mut win, &format!("log-band-{ix}"));
+            let dx = (f32::from(band.left()) - node_x).abs();
             assert!(
                 dx <= 0.5,
-                "{spacing}/{node}: the selection starts {dx} px off the circle's right edge"
+                "{at}: the highlight starts {dx} px off the node's centre"
             );
-        } else {
-            panic!("the selected row {sel} is a commit row on screen: {rows:?}");
+            let left = bounds(&mut win, &format!("log-band-left-{ix}"));
+            assert_eq!(
+                left.right(),
+                graph.left(),
+                "{at}: the left piece stops at the Graph column"
+            );
+            // Two rows' bands touch in Compact; with more spacing a gap as tall as the extra height.
+            if let Some((prev, bottom, prev_row_bottom)) = last.filter(|(p, _, _)| *p + 1 == ix) {
+                assert_eq!(
+                    f32::from(row.top()),
+                    prev_row_bottom,
+                    "{at}: rows {prev} and {ix} touch"
+                );
+                let gap = f32::from(tint.top()) - bottom;
+                assert!(
+                    (gap - (row_h - band_h)).abs() <= 0.01,
+                    "{at}: {gap} px of plain background between the bands of rows {prev} and {ix}"
+                );
+            }
+            last = Some((ix, f32::from(tint.bottom()), f32::from(row.bottom())));
         }
+        let sel = selected(cx, &win);
+        assert!(
+            rows.contains(&sel),
+            "the selected row {sel} is a commit row on screen: {rows:?}"
+        );
     }
 }
 
@@ -323,12 +349,10 @@ fn merge_repo() -> gitpoulpi_testkit::FixtureRepo {
 
 /// Inside every circle of the graph (the work-in-progress ring, plain and avatar commits, merges) is
 /// the plain background: neither the row tint nor the selection or hover shows through, since a disc of
-/// the background sits under the circle and the selection and hover bands start at the circle's right
-/// edge. Checked at every spacing and circle size.
+/// the background sits under the circle; the selection and hover bands start at the node's centre, as
+/// the tint does, and go around the circle. Checked at every spacing and circle size.
 #[gpui_kit::test]
-fn inside_every_circle_is_plain_and_the_highlight_starts_at_its_right_edge(
-    cx: &mut TestAppContext,
-) {
+fn inside_every_circle_is_plain_and_the_highlight_starts_at_its_centre(cx: &mut TestAppContext) {
     let mut win = open_drawn(cx, merge_repo(), 5);
     set(cx, &mut win, "desktop.ui.graph_lane_background", "row_tint");
     press_key(cx, &mut win, "down");
@@ -399,12 +423,12 @@ fn inside_every_circle_is_plain_and_the_highlight_starts_at_its_right_edge(
                 avatar = true;
                 avatar_d = Some(d);
             }
-            // The selection and hover band of the row starts at the circle's right edge.
+            // The selection and hover band of the row starts at the node's centre, as the tint does.
             let band = bounds(&mut win, &format!("log-band-{ix}"));
-            let gap = (f32::from(band.left()) - f32::from(mask.right())).abs();
+            let gap = (f32::from(band.left()) - f32::from(mask.center().x)).abs();
             assert!(
                 gap <= 0.5,
-                "{at}: the highlight starts {gap} px off the circle's right edge"
+                "{at}: the highlight starts {gap} px off the node's centre"
             );
         }
         assert!(

@@ -49,21 +49,6 @@ fn node_centre(
     (f32::from(graph.left()) + x, graph)
 }
 
-/// The window x of the right edge of row `row`'s node circle (avatars in the circles, the default).
-fn node_edge(
-    cx: &mut TestAppContext,
-    window: AnyWindowHandle,
-    ws: &Entity<gitpoulpi_desktop::app::Workspace>,
-    row: usize,
-) -> f32 {
-    let (x, _) = node_centre(cx, window, ws, row);
-    let r = ws
-        .read_with(cx, |ws, cx| ws.log.read(cx).row_graphic(row))
-        .and_then(|g| g.node_outer_r(true))
-        .expect("the row has a node");
-    x + r
-}
-
 /// The fills in `colours` the last frame painted over row `row`'s Graph cell left of `x`.
 fn painted_left_of(
     cx: &mut TestAppContext,
@@ -102,10 +87,9 @@ fn band_from(
     })
 }
 
-/// The selected or hovered row's band in the Graph column starts at the right edge of the row's circle
-/// (the WIP row's dashed circle as a commit's circle), like a tab running right from it: the lanes left
-/// of the node and the circle itself keep the plain background, and the row tint starts at the node's
-/// centre. The rest of the row is highlighted as before.
+/// The selected or hovered row's band in the Graph column starts at the row's node centre (the WIP row's
+/// dashed circle as a commit's circle), as the row tint does, like a tab running right from it: the lanes
+/// left of the node keep the plain background. The rest of the row is highlighted as before.
 #[gpui_kit::test]
 fn the_row_band_starts_at_the_node_in_the_graph_column(cx: &mut TestAppContext) {
     let repo = dirty();
@@ -121,7 +105,7 @@ fn the_row_band_starts_at_the_node_in_the_graph_column(cx: &mut TestAppContext) 
     // The WIP row, selected.
     assert_eq!(ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_row()), 0);
     let (x, graph) = node_centre(cx, window, &ws, 0);
-    let edge = node_edge(cx, window, &ws, 0);
+    let edge = node_centre(cx, window, &ws, 0).0;
     assert!(x > f32::from(graph.left()) + 1.0, "{x} in {graph:?}");
     let over = painted_left_of(cx, window, graph, x, &[band]);
     assert!(
@@ -131,11 +115,11 @@ fn the_row_band_starts_at_the_node_in_the_graph_column(cx: &mut TestAppContext) 
     let over = painted_left_of(cx, window, graph, edge, &highlight);
     assert!(
         over.is_empty(),
-        "nothing highlights the WIP row's Graph cell left of its circle's right edge ({edge}): {over:?}"
+        "nothing highlights the WIP row's Graph cell left of its circle's centre ({edge}): {over:?}"
     );
     assert!(
         band_from(cx, window, graph, edge, skin.selection),
-        "the selection runs from the circle's right edge to the column's edge"
+        "the selection runs from the circle's centre to the column's edge"
     );
     let message = bounds(cx, window, "log-wip-message-cell");
     assert!(
@@ -150,11 +134,11 @@ fn the_row_band_starts_at_the_node_in_the_graph_column(cx: &mut TestAppContext) 
     settle(cx, window);
     assert_eq!(ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_row()), 1);
     let (_, graph1) = node_centre(cx, window, &ws, 1);
-    let edge1 = node_edge(cx, window, &ws, 1);
+    let edge1 = node_centre(cx, window, &ws, 1).0;
     let over = painted_left_of(cx, window, graph1, edge1, &highlight);
     assert!(
         over.is_empty(),
-        "nothing highlights a selected commit row's Graph cell left of its circle's edge ({edge1}): {over:?}"
+        "nothing highlights a selected commit row's Graph cell left of its circle's centre ({edge1}): {over:?}"
     );
     assert!(band_from(cx, window, graph1, edge1, skin.selection));
     let p = centre(cx, window, "log-wip-message-cell");
@@ -163,11 +147,11 @@ fn the_row_band_starts_at_the_node_in_the_graph_column(cx: &mut TestAppContext) 
     let over = painted_left_of(cx, window, graph, edge, &highlight);
     assert!(
         over.is_empty(),
-        "nothing highlights the hovered WIP row's Graph cell left of its circle's edge ({edge}): {over:?}"
+        "nothing highlights the hovered WIP row's Graph cell left of its circle's centre ({edge}): {over:?}"
     );
     assert!(
         band_from(cx, window, graph, edge, skin.hover),
-        "the hover runs from the circle's right edge to the column's edge"
+        "the hover runs from the circle's centre to the column's edge"
     );
 }
 

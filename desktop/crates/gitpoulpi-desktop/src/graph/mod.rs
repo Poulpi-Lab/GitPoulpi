@@ -17,8 +17,8 @@ use gitpoulpi_core::domain::{CommitNode, Oid, Ref, Stash};
 use gpui_kit::{Bounds, Hsla, Pixels, Window};
 
 pub use paint::{
-    avatar_r, ch, connector_y, cw, pad_x, paint_ref_link, set_log_look, Mark, Palette,
-    AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X,
+    avatar_r, band_h, band_top, ch, connector_y, cw, pad_x, paint_ref_link, set_log_look, Mark,
+    Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X,
 };
 
 /// One row of the Log, in display order.

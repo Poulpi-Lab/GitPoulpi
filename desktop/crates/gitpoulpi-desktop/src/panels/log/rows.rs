@@ -20,7 +20,7 @@ use super::order::LogColumn;
 use super::pills::{pill_element, pills_for};
 use super::tips::with_tip;
 use super::LogPanel;
-use crate::graph::{ch, Entry, Palette, RowGraphic};
+use crate::graph::{band_h, band_top, ch, Entry, Palette, RowGraphic};
 use crate::prefs::ColumnLayout;
 use crate::strings;
 use crate::theme::Skin;
@@ -185,8 +185,8 @@ pub(super) fn band_of(
 }
 
 /// The stretch of a row the selection and hover bands leave out (x from the row's left edge): in the Graph
-/// column, the lanes left of the row's node and the node's circle (`node_x` is the circle's right edge),
-/// so the band starts beside the circle like a tab running right from it (the terminal UI's raster: "the highlight starts at the circle, the lanes to its left
+/// column, the lanes left of the row's node, so the band starts at the node's centre like a tab running
+/// right from it, as the row tint does (the plain disc under the circle keeps its inside plain) (the terminal UI's raster: "the highlight starts at the circle, the lanes to its left
 /// keep the plain background"). `None` (the whole row is highlighted) on a row without a node, with the
 /// Graph column hidden, when the node is past the column's width, or when the Message column (whose width
 /// follows the window) comes before the Graph column.
@@ -195,7 +195,7 @@ pub(super) fn highlight_gap(
     l: &ColumnLayout,
     node_x: Option<f32>,
 ) -> Option<(f32, f32)> {
-    let node_x = node_x.filter(|x| *x > 0.0 && *x <= l.graph_w)?;
+    let node_x = node_x.filter(|x| *x > 0.0 && *x < l.graph_w)?;
     let mut left = 0.0;
     for c in order {
         left += match c {
@@ -330,14 +330,14 @@ impl RowsContext {
             l.graph_w,
         );
         let in_graph = self.avatars == gitpoulpi_config::AvatarPlacement::Graph;
-        // The node's centre and outer radius in the Graph cell: the plain disc under the circle, and the
-        // selection and hover bands starting at the circle's right edge.
+        // The node's centre and outer radius in the Graph cell: the plain disc under the circle; the
+        // selection and hover bands start at the centre, as the tint does, and go around the circle.
         let node = cells.graphic.as_ref().and_then(|(g, _)| {
             g.node_x()
                 .filter(|x| *x < l.graph_w)
                 .zip(g.node_outer_r(in_graph))
         });
-        let gap = highlight_gap(&self.order, &l, node.map(|(x, r)| (x + r).min(l.graph_w)));
+        let gap = highlight_gap(&self.order, &l, node.map(|(x, _)| x));
         let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
         let graph_cell = {
             let el = div()
@@ -352,8 +352,8 @@ impl RowsContext {
                         div()
                             .debug_selector(move || format!("log-tint-{ix}"))
                             .absolute()
-                            .top_0()
-                            .bottom_0()
+                            .top(px(band_top()))
+                            .h(px(band_h()))
                             .left(px(t.from_x))
                             .right_0()
                             .bg(t.band),
@@ -362,8 +362,8 @@ impl RowsContext {
                         div()
                             .debug_selector(move || format!("log-tint-bar-{ix}"))
                             .absolute()
-                            .top_0()
-                            .bottom_0()
+                            .top(px(band_top()))
+                            .h(px(band_h()))
                             .right_0()
                             .w(px(t.bar_w))
                             .bg(t.bar),
@@ -720,25 +720,25 @@ impl RowsContext {
             .h(px(ch()))
             .flex_none()
             .items_center()
-            // The selection and hover bands: the whole row, or two pieces under the cells leaving out the
-            // lanes left of the node (`highlight_gap`).
-            .map(|d| match gap {
-                None => d.when(selected, |d| d.bg(selection)).hover(move |d| {
-                    if selected {
-                        d
-                    } else {
-                        d.bg(hover)
-                    }
-                }),
-                Some((from, to)) => {
-                    let piece = |d: gpui_kit::Div| {
-                        d.absolute()
-                            .top_0()
-                            .bottom_0()
-                            .when(selected, |d| d.bg(selection))
-                            .when(!selected, |d| d.group_hover(ROW_GROUP, |d| d.bg(hover)))
-                    };
-                    d.relative()
+            // The selection and hover bands, under the cells, as tall as a compact row and centred on it: the
+            // whole row, or two pieces leaving out the lanes left of the node (`highlight_gap`).
+            .relative()
+            .map(|d| {
+                let piece = |d: gpui_kit::Div| {
+                    d.absolute()
+                        .top(px(band_top()))
+                        .h(px(band_h()))
+                        .when(selected, |d| d.bg(selection))
+                        .when(!selected, |d| d.group_hover(ROW_GROUP, |d| d.bg(hover)))
+                };
+                match gap {
+                    None => d.child(
+                        piece(div())
+                            .debug_selector(move || format!("log-band-{ix}"))
+                            .left_0()
+                            .right_0(),
+                    ),
+                    Some((from, to)) => d
                         .child(
                             piece(div())
                                 .debug_selector(move || format!("log-band-left-{ix}"))
@@ -750,7 +750,7 @@ impl RowsContext {
                                 .debug_selector(move || format!("log-band-{ix}"))
                                 .left(px(to))
                                 .right_0(),
-                        )
+                        ),
                 }
             })
             // A revealed row flashes in the hover colour even when selected (the terminal UI's rule:

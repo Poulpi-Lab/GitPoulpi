@@ -41,6 +41,15 @@ pub fn cw() -> f32 {
 pub fn ch() -> f32 {
     scale(CH + LOOK.with(|l| l.get().0))
 }
+/// The height of a row's tint, selection and hover bands: the compact row's, whatever the row spacing,
+/// centred on the row ([`band_top`]), so the extra spacing shows as plain background between two bands.
+pub fn band_h() -> f32 {
+    scale(CH)
+}
+/// Where a row's bands start inside the row (see [`band_h`]).
+pub fn band_top() -> f32 {
+    (ch() - band_h()) / 2.0
+}
 
 thread_local! {
     /// The Log's look (`desktop.ui.log_row_spacing`, `desktop.ui.log_node_size`): the pixels a row gains

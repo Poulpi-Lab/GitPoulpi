@@ -20,28 +20,11 @@ pub(crate) fn real_env() -> Env {
     Env::real(icon_set)
 }
 
-/// The pixel octopus in colorway `slug` as the icon set shortcuts use.
+/// The pixel octopus in colorway `slug` as the icon set shortcuts use
+/// (`terminal_icon_set`, shared: the desktop program draws the same bytes when
+/// it brings this program's launchers to a colour picked in its About window).
 pub(crate) fn icon_set(slug: &str) -> IconSet {
-    let way = &crate::logo_colors::ways()[crate::logo_colors::index_of(slug)];
-    let sprite = crate::logo_colors::bitmap(way, 1.0, false, 0.0, (0, 0));
-    let mut pngs = Vec::new();
-    for side in [16u32, 32, 48, 256] {
-        let mut scaled = crate::terminal_image::Bitmap::transparent(side, side);
-        for y in 0..side {
-            for x in 0..side {
-                let (sx, sy) = (x * sprite.width / side, y * sprite.height / side);
-                if let Some((r, g, b, a)) = sprite.rgba(sx, sy) {
-                    if a > 0 {
-                        scaled.set_pixel(x, y, (r, g, b));
-                    }
-                }
-            }
-        }
-        if let Some(png) = crate::terminal_image::png_bytes(&scaled) {
-            pngs.push((side, png));
-        }
-    }
-    IconSet { pngs }
+    terminal_icon_set(slug)
 }
 
 #[cfg(test)]

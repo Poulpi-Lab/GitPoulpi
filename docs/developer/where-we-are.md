@@ -742,6 +742,13 @@ without the fix; keep it that way.
   migrated entry at start), so `settings::launcher_follow` re-syncs the desktop's launchers on its
   `PrefsStore::check` tick whenever that colour is not the one they were last synced for (at once at
   start, debounced after). Syncing only at start left the Start menu icon on the old colour.
+  The terminal program's launchers of the same installation wear the same colour (in dev mode the
+  checkout's `target/<profile>/` and `desktop/target/<profile>/` builds are one installation), so the
+  follower also rewrites their icons (`Env::terminal_beside`, `launcher::terminal_icon_set`, icons only,
+  never their command line); before, the "(dev)" terminal launchers kept the old colour until a terminal
+  UI started. Not with a hand-given config folder: its stand-in identity wears a colour of its own.
+  The other way round (a pick in the terminal UI) the desktop's launchers follow at the desktop's next
+  start: the terminal UI cannot draw the desktop's octopus.
 - `GITPOULPI_CONFIG_DIR` keeps the flat layout (no `sessions/env/`); tests needing the
   environment layout set `GITPOULPI_ENV` on the child only. PTY tests pin
   `GITPOULPI_INSTALL_ID` and declare `primary = "p-pty"` when they need the legacy names.

@@ -104,6 +104,9 @@ pub struct Skin {
     pub input_bg: Hsla,
     pub tb_bg: Hsla,
     pub tb_bg_hover: Hsla,
+    /// A split button's `▾` chip at rest (the terminal UI's `toolbar_arrow_bg`); under the pointer it takes
+    /// the button's own hover fill, `tb_bg_hover`.
+    pub tb_arrow_bg: Hsla,
     pub tb_fg: Hsla,
     pub tb_disabled_bg: Hsla,
     pub tb_disabled_fg: Hsla,

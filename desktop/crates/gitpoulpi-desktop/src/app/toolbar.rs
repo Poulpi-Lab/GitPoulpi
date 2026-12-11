@@ -11,10 +11,7 @@ use gitpoulpi_config::{ToolbarAlign, ToolbarPosition};
 use gitpoulpi_core::domain::{Direction, JournalState};
 use gitpoulpi_i18n::msg;
 use gpui_kit::assets::IconName as AssetIcon;
-use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
-    h_flex, v_flex, Icon, Sizable as _,
-};
+use gpui_kit::component::{h_flex, v_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, AnyElement, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -28,6 +25,7 @@ use crate::hosting::chip::ToolbarChip;
 use crate::hosting::HostingAct;
 use crate::prefs::PrefsStore;
 use crate::theme::Skin;
+use crate::util::grab::Grab as _;
 
 /// The terminal UI's glyph of a button: the `...` menu lists the buttons as text (`⇧ Push`).
 fn glyph_of(id: &str) -> &'static str {
@@ -622,19 +620,11 @@ impl Workspace {
                     );
                     // The arrow opens the undo history (the safety panel's History tab), as in the
                     // terminal UI.
-                    div()
-                        .id("tb-undo-arrow-tip")
-                        .debug_selector(|| "tb-undo-arrow".to_string())
+                    split_arrow("tb-undo", &skin)
                         .tooltip(crate::util::tip::text(tip_text))
-                        .child(
-                            Button::new("tb-undo-menu")
-                                .ghost()
-                                .xsmall()
-                                .icon(AssetIcon::ChevronDown)
-                                .on_click(|_, window, cx| {
-                                    commands::run_id("global.undo_history", window, cx);
-                                }),
-                        )
+                        .on_click(|_, window, cx| {
+                            commands::run_id("global.undo_history", window, cx);
+                        })
                         .into_any_element()
                 } else {
                     let menu = if id == "tb-pull" {
@@ -642,7 +632,7 @@ impl Workspace {
                     } else {
                         Menu::Push
                     };
-                    transfer_arrow(id, menu, cx.entity()).into_any_element()
+                    transfer_arrow(id, menu, &skin, cx.entity()).into_any_element()
                 };
                 shown.push(
                     h_flex()
@@ -1110,6 +1100,7 @@ impl Workspace {
 fn transfer_arrow(
     id: &'static str,
     menu: Menu,
+    skin: &Skin,
     ws: gpui_kit::Entity<Workspace>,
 ) -> impl IntoElement {
     let tip_text = if menu == Menu::Pull {
@@ -1122,33 +1113,53 @@ fn transfer_arrow(
         gpui_kit::Bounds::<gpui_kit::Pixels>::default(),
     ));
     let probe = drawn.clone();
-    div()
-        .id(gpui_kit::SharedString::from(format!("{id}-arrow-tip")))
-        .relative()
-        .debug_selector(move || format!("{id}-arrow"))
+    split_arrow(id, skin)
         .tooltip(crate::util::tip::text(tip_text))
         .child(
             gpui_kit::canvas(move |b, _, _| probe.set(b), |_, _, _, _| {})
                 .absolute()
+                .top_0()
+                .left_0()
                 .size_full(),
         )
+        .on_click(move |_, window, cx| {
+            let b = drawn.get();
+            let low = b.origin.y > window.viewport_size().height / 2.0;
+            let (at, corner) = if low {
+                (b.origin, gpui_kit::Anchor::BottomLeft)
+            } else {
+                (b.bottom_left(), gpui_kit::Anchor::TopLeft)
+            };
+            ws.update(cx, |w, cx| {
+                w.open_transfer_menu(menu, at, corner, window, cx)
+            });
+        })
+}
+
+/// The `▾` of a split button (`{id}-arrow`): the terminal UI's arrow chip, in `toolbar_arrow_bg` at rest and
+/// in the button's own hover fill under the pointer, with the pointing hand of the button. Drawn here rather
+/// than with the toolkit's ghost button: that one asks for the plain arrow and lights in a faint tint of its
+/// own.
+fn split_arrow(id: &'static str, skin: &Skin) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let hover = skin.tb_bg_hover;
+    div()
+        .id(gpui_kit::SharedString::from(format!("{id}-arrow-tip")))
+        .debug_selector(move || format!("{id}-arrow"))
+        .relative()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .w(zpx(20.0))
+        .h(zpx(24.0))
+        .rounded(zpx(3.0))
+        .bg(skin.tb_arrow_bg)
+        .hover(move |x| x.bg(hover))
+        .point_hover()
         .child(
-            Button::new(id)
-                .ghost()
-                .xsmall()
-                .icon(AssetIcon::ChevronDown)
-                .on_click(move |_, window, cx| {
-                    let b = drawn.get();
-                    let low = b.origin.y > window.viewport_size().height / 2.0;
-                    let (at, corner) = if low {
-                        (b.origin, gpui_kit::Anchor::BottomLeft)
-                    } else {
-                        (b.bottom_left(), gpui_kit::Anchor::TopLeft)
-                    };
-                    ws.update(cx, |w, cx| {
-                        w.open_transfer_menu(menu, at, corner, window, cx)
-                    });
-                }),
+            Icon::new(AssetIcon::ChevronDown)
+                .size(zpx(12.0))
+                .text_color(skin.tb_fg),
         )
 }
 

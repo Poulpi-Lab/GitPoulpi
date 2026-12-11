@@ -965,6 +965,21 @@ without the fix; keep it that way.
 - A vertical `list` / `uniform_list` under a sideways-scrolling view turns a sideways delta into a vertical
   scroll of its own, so the catcher takes the event even when it is at an end.
 
+### Desktop pointer shapes: the toolkit's ghost button asks for the arrow
+
+- The toolkit's `Button` sets `cursor_default` on itself unless it is a link or text button, and its ghost
+  hover is `ui.hover` (half strength in dark), not the button's `toolbar_bg_hover`: the `▾` drawn as ghost
+  buttons showed the plain arrow and a faint tint of their own. A small clickable arrow is a plain element with
+  `Grab::point_hover` and an explicit hover fill (`toolbar::split_arrow`: `toolbar_arrow_bg` at rest,
+  `toolbar_bg_hover` under the pointer, as the terminal UI's chip); a ghost button kept for its look gets a
+  pointer layer over it (the "Open in" button).
+- The pointer tests read markers, not GPUI's resolved cursor (not public): `grab::under_pointer` takes the
+  newest painted marker under the pointer, as GPUI takes the newest cursor request. A control drawn over a
+  carried thing must carry its own marker (`point_hover`, or `shape_probe` for a resize band), or the test
+  reads the hand under it. `arrow_hover_window.rs`, `grab_cursor_window.rs`.
+- Desktop only, the owner's call: a pill of the Log's Ref column and a Log column header show the open hand
+  (the terminal UI keeps the pointing hand on pills); the `+N` popup's rows keep the pointing hand.
+
 ### A view handed over is not read again
 
 - The remembered File list turns a File View into a History in the same tick (`apply_remembered_list`, then

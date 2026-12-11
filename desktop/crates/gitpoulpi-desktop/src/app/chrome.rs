@@ -422,7 +422,7 @@ fn open_in_button(cx: &gpui_kit::App) -> gpui_kit::Div {
                         .debug_selector(|| "title-open-in-hand".into())
                         .absolute()
                         .inset_0()
-                        .cursor_pointer(),
+                        .point_hover(),
                 ),
         )
 }

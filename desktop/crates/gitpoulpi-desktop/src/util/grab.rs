@@ -13,8 +13,10 @@
 //!   cursor of their own keep theirs) and the closed hand as the drag's cursor from the moment it starts.
 //! - A drag tracked by hand (mouse down / move / up) puts [`Grab::grab_hover`] on the element and
 //!   [`carrying`] in its tree while the thing is carried.
-//! - A thing a click also acts on (a tab, a Log ref pill, a folder of the changes) uses [`Grab::point_drag`]:
-//!   the pointing hand at rest, the closed hand only while the drag is under way.
+//! - A thing a click also acts on (a tab, a row of the Log's `+N` refs popup, a folder of the changes) uses
+//!   [`Grab::point_drag`]: the pointing hand at rest, the closed hand only while the drag is under way. A
+//!   pill of the Log's Ref column and a Log column header show the open hand all the same (the owner's call:
+//!   they are carried more than clicked); a control inside them keeps its pointing hand.
 //! - A row of a list (a changed file, a Refs row, a rebase line, a card) uses [`Grab::row_drag`]: the plain
 //!   arrow at rest, as every row of the terminal UI (`chrome::hit::desired_cursor_shape`), the closed hand
 //!   while it is carried.
@@ -22,7 +24,9 @@
 //! The rest follows the same mapping: a button or a control is the pointing hand ([`Grab::point_hover`]
 //! or `cursor_pointer`), a row or a menu row is the arrow with its hover fill, a text field the I-beam.
 //!
-//! [`shown`] answers which of these shapes the window asks for now (tests).
+//! [`shown`], [`pointing`] and [`under_pointer`] answer which of these shapes the window asks for now (tests),
+//! from the markers the hands and [`shape_probe`] leave: the newest painted marker under the pointer wins, as
+//! GPUI's own cursor requests do, so a control drawn over a carried thing is told apart from it.
 //!
 //! On Windows the toolkit shows both hands as the plain arrow: [`HOVER`] and [`HELD`] are stand-in styles
 //! there, which `win_cursor` turns into our own hand cursors (see that module).
@@ -63,29 +67,30 @@ fn watch(_window: &Window) {
 const KEPT: usize = 2048;
 
 thread_local! {
-    static PAINTED: RefCell<VecDeque<HitboxId>> = const { RefCell::new(VecDeque::new()) };
+    /// Every shape marker painted, in paint order (newest last), with the shape it stands for: the newest
+    /// hovered one is the shape GPUI shows, as GPUI's own cursor requests (the last painted hovered wins).
+    static SHAPES: RefCell<VecDeque<(HitboxId, CursorStyle)>> = const { RefCell::new(VecDeque::new()) };
     static CARRIED: RefCell<HashMap<SharedString, bool>> = RefCell::new(HashMap::new());
-    static POINTED: RefCell<VecDeque<HitboxId>> = const { RefCell::new(VecDeque::new()) };
 }
 
-/// Remembers a painted hitbox in `list` (bounded, newest last).
-fn note(list: &'static std::thread::LocalKey<RefCell<VecDeque<HitboxId>>>, id: HitboxId) {
-    list.with(|p| {
+/// Remembers a painted hitbox and its shape (bounded, newest last).
+fn note(id: HitboxId, style: CursorStyle) {
+    SHAPES.with(|p| {
         let mut p = p.borrow_mut();
         if p.len() >= KEPT {
             p.pop_front();
         }
-        p.push_back(id);
+        p.push_back((id, style));
     })
 }
 
-/// A full-size hitbox over the element, remembered in `list` once painted.
-fn marker(list: &'static std::thread::LocalKey<RefCell<VecDeque<HitboxId>>>) -> impl IntoElement {
+/// A full-size hitbox over the element, remembered with `style` once painted.
+fn marker(style: CursorStyle) -> impl IntoElement {
     canvas(
         |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
         move |_, hitbox, window, _| {
             watch(window);
-            note(list, hitbox.id)
+            note(hitbox.id, style)
         },
     )
     .absolute()
@@ -94,15 +99,22 @@ fn marker(list: &'static std::thread::LocalKey<RefCell<VecDeque<HitboxId>>>) -> 
     .size_full()
 }
 
+/// Tells [`under_pointer`] that the element it is put in shows `style` (a resize band, ...), so a hand of an
+/// element under it is not taken for the shape shown there (tests). Put it after the element's own cursor.
+pub fn shape_probe(style: CursorStyle) -> impl IntoElement {
+    marker(style)
+}
+
 pub trait Grab: ParentElement + Styled + Sized {
     /// The open hand while the pointer is on this element.
     fn grab_hover(self) -> Self {
-        self.cursor(HOVER).child(marker(&PAINTED))
+        self.cursor(HOVER).child(marker(HOVER))
     }
 
     /// The pointing hand while the pointer is on this element, as on every button ([`pointing`] tells).
     fn point_hover(self) -> Self {
-        self.cursor_pointer().child(marker(&POINTED))
+        self.cursor_pointer()
+            .child(marker(CursorStyle::PointingHand))
     }
 
     /// `on_drag` with the open hand on hover and the closed hand while the drag is on.
@@ -195,7 +207,23 @@ thread_local! {
 /// drag area is not covered by an occluding element. On Windows the caption shows the system's arrow and
 /// takes the press for a window move, so a button of the title bar must cover it (`occlude`).
 pub fn caption_probe() -> impl IntoElement {
-    marker(&CAPTION)
+    canvas(
+        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+        |_, hitbox, window, _| {
+            watch(window);
+            CAPTION.with(|p| {
+                let mut p = p.borrow_mut();
+                if p.len() >= KEPT {
+                    p.pop_front();
+                }
+                p.push_back(hitbox.id);
+            })
+        },
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
 }
 
 /// Whether the pointer is over the drag area under the title bar's controls (no control covers it there).
@@ -204,23 +232,37 @@ pub fn caption_under_pointer(window: &Window) -> bool {
 }
 
 /// Whether the pointer rests on an element that shows the pointing hand through [`Grab::point_hover`], with
-/// nothing carried (tests).
+/// nothing carried and nothing with a shape of its own painted over it there (tests).
 pub fn pointing(window: &Window, cx: &App) -> bool {
-    shown(window, cx).is_none()
-        && POINTED.with(|p| p.borrow().iter().rev().any(|id| id.is_hovered(window)))
+    under_pointer(window, cx) == Some(CursorStyle::PointingHand)
 }
 
-/// The carried-thing shape the window asks for now, in GPUI's order: a drag's cursor first, then a drag
-/// tracked by hand, then the open hand of the thing under the pointer. `None`: the pointer is over nothing
-/// that can be carried and nothing is carried.
-pub fn shown(window: &Window, cx: &App) -> Option<CursorStyle> {
+/// The shape the window asks for now, as far as the markers tell, in GPUI's order: a drag's cursor first,
+/// then a drag tracked by hand, then the newest painted marker under the pointer (the open hand of a thing
+/// that can be carried, the pointing hand of a button, a [`shape_probe`]). `None`: no marked element under
+/// the pointer and nothing carried (tests).
+pub fn under_pointer(window: &Window, cx: &App) -> Option<CursorStyle> {
     if let Some(style) = cx.active_drag_cursor_style() {
         return Some(style);
     }
     if CARRIED.with(|c| c.borrow().values().any(|on| *on)) {
         return Some(HELD);
     }
-    PAINTED
-        .with(|p| p.borrow().iter().rev().any(|id| id.is_hovered(window)))
-        .then_some(HOVER)
+    SHAPES.with(|p| {
+        p.borrow()
+            .iter()
+            .rev()
+            .find(|(id, _)| id.is_hovered(window))
+            .map(|(_, style)| *style)
+    })
+}
+
+/// The carried-thing shape the window asks for now: a drag's cursor, the closed hand of a drag tracked by
+/// hand, or the open hand of the thing under the pointer. `None`: the pointer is over nothing that can be
+/// carried (or over a control drawn over it) and nothing is carried.
+pub fn shown(window: &Window, cx: &App) -> Option<CursorStyle> {
+    if let Some(style) = cx.active_drag_cursor_style() {
+        return Some(style);
+    }
+    under_pointer(window, cx).filter(|s| *s == HOVER || *s == HELD)
 }

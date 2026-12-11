@@ -588,15 +588,20 @@ impl RefsPanel {
         .with_width_from_item(widest)
         .with_horizontal_sizing_behavior(gpui_kit::ListHorizontalSizingBehavior::Unconstrained)
         .track_scroll(&scroll);
+        // The terminal UI lifts the header's title span (chevron, icon, name) while the pointer is on the
+        // header (`hover_style`): the same here, the header's group lighting its title.
+        let group: SharedString = format!("sec-head-{si}").into();
+        let title_hover = pal.hover;
         let header = h_flex()
             .id(("sec-head", si))
             .debug_selector(move || format!("sec-head-{si}"))
+            .group(group.clone())
             .flex_none()
             .h(zpx(28.0))
-            .px(zpx(8.0))
+            .px(zpx(4.0))
             .gap(zpx(6.0))
             .items_center()
-            .cursor_pointer()
+            .point_hover()
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_section(kind, cx)))
             // The terminal UI: every section's header opens the section's own menu (fold, maximize, hide all),
             // which leads on to the checklist.
@@ -611,27 +616,38 @@ impl RefsPanel {
                 }),
             )
             .child(
-                Icon::new(if open {
-                    AssetIcon::ChevronDown
-                } else {
-                    AssetIcon::ChevronRight
-                })
-                .size(zpx(12.0))
-                .text_color(pal.muted),
-            )
-            .child(
-                Icon::new(section_icon(kind))
-                    .size(zpx(15.0))
-                    .text_color(color),
-            )
-            .child(
-                div()
+                h_flex()
+                    .debug_selector(move || format!("sec-title-{si}"))
                     .min_w_0()
-                    .truncate()
-                    .text_xs()
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(pal.text)
-                    .child(count_text),
+                    .h(zpx(22.0))
+                    .px(zpx(4.0))
+                    .gap(zpx(6.0))
+                    .items_center()
+                    .rounded(zpx(3.0))
+                    .group_hover(group, move |s| s.bg(title_hover))
+                    .child(
+                        Icon::new(if open {
+                            AssetIcon::ChevronDown
+                        } else {
+                            AssetIcon::ChevronRight
+                        })
+                        .size(zpx(12.0))
+                        .text_color(pal.muted),
+                    )
+                    .child(
+                        Icon::new(section_icon(kind))
+                            .size(zpx(15.0))
+                            .text_color(color),
+                    )
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .text_xs()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(pal.text)
+                            .child(count_text),
+                    ),
             )
             .child(div().flex_1())
             .when_some(ops::plus_command(kind), |d, command| {

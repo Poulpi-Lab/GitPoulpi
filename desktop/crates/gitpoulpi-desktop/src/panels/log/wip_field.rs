@@ -76,6 +76,11 @@ impl LogPanel {
             .is_focused(window)
     }
 
+    /// The WIP row's field (tests read where it laid its text out).
+    pub fn wip_field_input(&self) -> Entity<InputState> {
+        self.wip_field.input.clone()
+    }
+
     /// What the WIP row's field holds.
     pub fn wip_field_text(&self, cx: &gpui_kit::App) -> String {
         self.wip_field.input.read(cx).value().to_string()
@@ -138,8 +143,17 @@ pub(super) struct WipCell {
     pub editing: bool,
 }
 
-/// The framed field of the WIP row's Message cell: `shown` (the summary in bold, or `// WIP` dimmed and
-/// italic) at rest, the field itself while it is typed in. A press in it is the field's: it takes the
+/// The field's text, at rest as typed in: the Input's own `xsmall` size and line (`text_xs`, 1.25 rem),
+/// upright. The frame and the Input both take it, so the two states can never drift apart (the Input sets
+/// its size on its own frame, so inheriting it is not enough).
+fn field_text<E: gpui_kit::Styled>(e: E) -> E {
+    e.text_size(gpui_kit::rems(0.75))
+        .line_height(gpui_kit::rems(1.25))
+        .not_italic()
+}
+
+/// The framed field of the WIP row's Message cell: `shown` (the summary in bold, or `// WIP` dimmed) at
+/// rest, the field itself while it is typed in, in one font ([`field_text`]), centred in the frame. A press in it is the field's: it takes the
 /// keyboard there, never the row's click.
 pub(super) fn cell(
     cell: Option<&WipCell>,
@@ -155,15 +169,16 @@ pub(super) fn cell(
         crate::weight::set(div(), "log-wip-message", false)
             .min_w_0()
             .truncate()
-            .italic()
             .text_color(crate::weight::note_color("log-wip-message", skin.muted))
             .child(crate::strings::WIP_PLACEHOLDER)
+            .children(crate::weight::text_probe("log-wip-message"))
     } else {
         crate::weight::set(div(), "log-wip-message", true)
             .min_w_0()
             .truncate()
             .text_color(crate::weight::note_color("log-wip-message", skin.text))
             .child(summary.to_string())
+            .children(crate::weight::text_probe("log-wip-message"))
     };
     let (me_esc, me_click) = (me.clone(), me);
     div()
@@ -175,8 +190,6 @@ pub(super) fn cell(
         .min_w(gpui_kit::relative(0.75))
         .overflow_hidden()
         .h(crate::zoom::zpx(20.0))
-        // The text's line fits the box (the row's own line height is taller than the box).
-        .line_height(crate::zoom::zpx(16.0))
         .px(crate::zoom::zpx(4.0))
         .flex()
         .items_center()
@@ -198,14 +211,16 @@ pub(super) fn cell(
                 let _ = me_click.update(cx, |this, cx| this.focus_wip_field(window, cx));
             }
         })
+        // The text's line is centred in the box (`items_center`), at rest as typed in.
+        .map(field_text)
         .map(|d| match cell.filter(|c| c.editing) {
             Some(c) => d.child(
-                div().flex_1().min_w_0().child(
+                div().flex_1().min_w_0().child(field_text(
                     Input::new(&c.input)
                         .xsmall()
                         .appearance(false)
                         .bordered(false),
-                ),
+                )),
             ),
             None => d.child(at_rest.min_w(px(0.0))),
         })

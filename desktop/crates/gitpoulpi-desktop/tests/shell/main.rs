@@ -48,6 +48,7 @@ mod nav_window;
 mod new_tab_window;
 mod open_in_menu_window;
 mod pane_chrome_window;
+mod pane_lines_window;
 mod panels_window;
 mod paste_lists_window;
 mod path_elide_window;

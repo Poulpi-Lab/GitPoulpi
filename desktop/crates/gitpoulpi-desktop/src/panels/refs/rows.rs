@@ -588,6 +588,9 @@ impl RefsPanel {
         .with_width_from_item(widest)
         .with_horizontal_sizing_behavior(gpui_kit::ListHorizontalSizingBehavior::Unconstrained)
         .track_scroll(&scroll);
+        // The section the keys act on, while the pane has the keyboard: the accent bar and tint over its
+        // header (the sections have no frame to light).
+        let marked = self.mark_sections && self.active_kind() == Some(kind);
         // The terminal UI lifts the header's title span (chevron, icon, name) while the pointer is on the
         // header (`hover_style`): the same here, the header's group lighting its title.
         let group: SharedString = format!("sec-head-{si}").into();
@@ -596,6 +599,12 @@ impl RefsPanel {
             .id(("sec-head", si))
             .debug_selector(move || format!("sec-head-{si}"))
             .group(group.clone())
+            .relative()
+            .when(marked, |d| {
+                d.bg(crate::util::focus_mark::tint_of(pal.accent)).child(
+                    crate::util::focus_mark::bar_of(format!("sec-head-{si}"), pal.accent),
+                )
+            })
             .flex_none()
             .h(zpx(28.0))
             .px(zpx(4.0))
@@ -680,13 +689,12 @@ impl RefsPanel {
                         }),
                 )
             });
+        // No box: the section spans the pane, a hairline (its splitter) under it.
+        let _ = border;
         let mut boxed = v_flex()
             .relative()
             .flex_none()
             .w_full()
-            .border_1()
-            .border_color(border)
-            .rounded(zpx(3.0))
             .overflow_hidden()
             .child(header);
         if open && rows > 0 {

@@ -10,7 +10,7 @@
 //! | `composer` | the commit form: rules, commit, amend, skip hooks, the template |
 //! | `commit`   | the selected commit's details and files |
 
-/// The pane's padding: its boxes' borders stand this far from the pane's edges.
+/// The pane's padding above its first title row and below its last sub-pane (the sub-panes span its width).
 pub const PANE_PAD: f32 = 6.0;
 /// The height of the pane's first title row (the working changes' header, the first box's title row).
 pub const TITLE_ROW_H: f32 = 26.0;
@@ -768,28 +768,16 @@ impl RightPanel {
     }
 
     /// Where the centre of the pane's first title row is, down from the pane's top edge (unzoomed px): the
-    /// collapse chevron is centred on it, as the Refs pane's is on its title row. The first box's title row
-    /// starts under the box's 1 px border; the working changes' header and the empty pane's title have none.
+    /// collapse chevron is centred on it, as the Refs pane's is on its title row. No sub-pane has a frame,
+    /// so the first title row starts at the pane's top padding.
     pub fn first_title_center(&self) -> f32 {
-        let border = if self.boxed() { 1.0 } else { 0.0 };
-        PANE_PAD + border + TITLE_ROW_H / 2.0
+        PANE_PAD + TITLE_ROW_H / 2.0
     }
 
-    /// Where the collapse chevron starts, right of the pane's left edge (unzoomed px): `CHEVRON_INSET` inside
-    /// the frame line on that side (the first box's 1 px border line when the view is boxed, else the
-    /// divider), the glyph moved by `CHEVRON_GLYPH_SKEW`.
+    /// Where the collapse chevron starts, right of the pane's left edge (unzoomed px): `CHEVRON_INSET`
+    /// inside the divider, the glyph moved by `CHEVRON_GLYPH_SKEW`.
     pub fn chevron_left(&self) -> f32 {
-        let frame = if self.boxed() {
-            PANE_PAD + 1.0
-        } else {
-            DIVIDER_W
-        };
-        frame + CHEVRON_INSET + CHEVRON_GLYPH_SKEW
-    }
-
-    /// Whether the pane's first title row is a box's (a commit's details, a comparison).
-    fn boxed(&self) -> bool {
-        matches!(self.mode, Mode::Commit(..) | Mode::Compare(_))
+        DIVIDER_W + CHEVRON_INSET + CHEVRON_GLYPH_SKEW
     }
 }
 
@@ -818,13 +806,13 @@ impl Render for RightPanel {
                         .debug_selector(|| FIRST_TITLE.to_string())
                         .flex_none()
                         .h(zpx(TITLE_ROW_H))
-                        .pl(zpx(DIVIDER_W + CHEVRON_ROOM - PANE_PAD))
+                        .pl(zpx(DIVIDER_W + CHEVRON_ROOM))
                         .flex()
                         .items_center()
                         .child(gitpoulpi_i18n::msg::commit_detail::TITLE.get().to_string()),
                 )
                 .child(
-                    div().px_1().text_color(skin.muted).child(
+                    div().px(zpx(8.0)).text_color(skin.muted).child(
                         gitpoulpi_i18n::msg::commit_detail::SELECT_A_COMMIT
                             .get()
                             .to_string(),
@@ -845,7 +833,8 @@ impl Render for RightPanel {
         div()
             .id("right-pane")
             .size_full()
-            .p(zpx(PANE_PAD))
+            // Top and bottom only: the sub-panes span the pane's width (no box, a hairline between two).
+            .py(zpx(PANE_PAD))
             .bg(skin.side_bg)
             .key_context("GpStatusPane")
             .track_focus(&self.focus)

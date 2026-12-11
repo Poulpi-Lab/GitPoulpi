@@ -206,6 +206,8 @@ pub struct RefsPanel {
     cursor: Option<(Kind, String)>,
     /// Whether the pane had the keyboard when it was last drawn (the selected row's bold).
     pane_focused: bool,
+    /// Whether the active section wears the focus mark (the pane has the keys, not a hosting list).
+    mark_sections: bool,
     /// A line the last action wants to say (a hide that did nothing, and why).
     note: Option<String>,
     /// Bumped by every change made here: a read of the stored sets taken under an older value is
@@ -282,9 +284,14 @@ impl RefsPanel {
     }
 
     pub fn new(backend: Shared, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let filter =
-            cx.new(|cx| InputState::new(window, cx).placeholder(msg::sidebar::FILTER_HINT.get()));
-        crate::hints::follow(&filter, || msg::sidebar::FILTER_HINT.get().to_string(), cx);
+        let filter = cx.new(|cx| {
+            InputState::new(window, cx).placeholder(msg::sidebar::DESKTOP_FILTER_HINT.get())
+        });
+        crate::hints::follow(
+            &filter,
+            || msg::sidebar::DESKTOP_FILTER_HINT.get().to_string(),
+            cx,
+        );
         // As in the terminal UI the rows follow the filter once it is applied (Enter), not while it is typed;
         // leaving the box another way (a click elsewhere) applies it too, as the terminal UI's outside click.
         let subs = vec![cx.subscribe(&filter, |this, input, ev: &InputEvent, cx| {
@@ -328,6 +335,7 @@ impl RefsPanel {
             split: None,
             cursor: None,
             pane_focused: false,
+            mark_sections: false,
             note: None,
             vis_gen: 0,
             vis_pending: 0,
@@ -558,6 +566,9 @@ impl Render for RefsPanel {
         self.fit_sections(cx);
         // The terminal UI bolds the selected row only while the pane has the keyboard.
         self.pane_focused = self.focus.contains_focused(window, cx);
+        // The hosting lists sit inside the same keyboard area: while one of them has the keys, the Refs
+        // section is not the one marked.
+        self.mark_sections = self.pane_focused && !self.hosting.read(cx).has_focus(window, cx);
         let mut stack = v_flex()
             .id("refs-sections")
             .debug_selector(|| "refs-sections".into())
@@ -575,7 +586,6 @@ impl Render for RefsPanel {
             .min_h_0()
             .child(stack)
             .child(Scrollbar::vertical(&self.pane_scroll));
-        let focused = self.focus.contains_focused(window, cx);
         let (title, button) = self.title_parts();
         let soloing = !self.solo.is_empty();
         let button = button.map(|label| (label, soloing));
@@ -584,8 +594,9 @@ impl Render for RefsPanel {
             .size_full()
             .relative()
             .bg(skin.side_bg)
-            .p(zpx(6.0))
-            .gap(zpx(6.0))
+            // The title row and the note keep a margin; the filter and the sections span the pane, one
+            // hairline between two of them (no box around any).
+            .pt(zpx(6.0))
             .child(
                 canvas(
                     move |b, _, _| {
@@ -601,9 +612,11 @@ impl Render for RefsPanel {
                     .debug_selector(|| "refs-header".into())
                     .flex_none()
                     .h(zpx(22.0))
+                    .pl(zpx(6.0))
+                    .mb(zpx(6.0))
                     // The pane's collapse button (the workspace's, at the top right corner like the
                     // terminal UI's) sits at the end of this row: the row's own content stops before it.
-                    .pr(zpx(16.0))
+                    .pr(zpx(22.0))
                     .items_center()
                     .justify_between()
                     .gap(zpx(6.0))
@@ -652,78 +665,38 @@ impl Render for RefsPanel {
                 d.child(
                     div()
                         .flex_none()
-                        .px(zpx(4.0))
+                        .px(zpx(10.0))
+                        .pb(zpx(6.0))
                         .text_xs()
                         .text_color(skin.muted)
                         .child(note),
                 )
             })
-            // The terminal UI's box: a rounded frame titled "Filter" on its top border, a " / " before the
-            // text (lit while the box is edited or holds a filter), the border lit while it is edited.
-            .child({
-                let editing = self.filter.focus_handle(cx).is_focused(window);
-                let lit = editing || !self.query.is_empty();
-                v_flex()
+            // The filter: a framed text field across the row, as the right pane's Filter files field. Its
+            // hint names it and its / shortcut; the field's own frame lights while it is edited.
+            .child(
+                h_flex()
                     .debug_selector(|| "refs-filter-box".into())
                     .relative()
                     .flex_none()
-                    .mt(zpx(7.0))
-                    // Room above the field for the title on the border: the title never covers it.
-                    // (One pixel more on every side than the paddings: the border is the overlay's.)
-                    .pt(zpx(8.0) + gpui_kit::px(1.0))
-                    .pb(zpx(3.0) + gpui_kit::px(1.0))
-                    .px(zpx(6.0) + gpui_kit::px(1.0))
-                    .justify_center()
-                    // The rounded frame, the title in a notch of its top line.
-                    .child(crate::util::titled_frame::border(
-                        "refs-filter-frame",
-                        div()
-                            .debug_selector(|| "refs-filter-title".into())
-                            // A line box as tall as the text, not the default one (half as tall
-                            // again), which reached down over the field.
-                            .h(zpx(14.0))
-                            .line_height(zpx(14.0))
-                            .px(zpx(3.0))
-                            .text_xs()
-                            .text_color(if editing { skin.accent } else { skin.muted })
-                            .child(msg::sidebar::FILTER_TITLE.get()),
-                        zpx(14.0),
-                        zpx(10.0),
-                        if editing { skin.accent } else { skin.border },
-                        zpx(6.0),
-                    ))
+                    .px(zpx(8.0))
+                    .pb(zpx(6.0))
+                    .gap(zpx(6.0))
+                    .items_center()
                     .child(
-                        h_flex()
-                            .items_center()
-                            .gap(zpx(4.0))
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .text_sm()
-                                    .text_color(if lit { skin.text } else { skin.muted })
-                                    .child("/"),
-                            )
-                            .child(
-                                div()
-                                    .debug_selector(|| "refs-filter-field".into())
-                                    .key_context("GpRefsFilter")
-                                    .flex_1()
-                                    .min_w_0()
-                                    .on_action(cx.listener(|this, _: &FilterApply, window, cx| {
-                                        this.apply_filter(window, cx)
-                                    }))
-                                    .on_action(cx.listener(|this, _: &FilterCancel, window, cx| {
-                                        this.cancel_filter(window, cx)
-                                    }))
-                                    // No clear button: the terminal UI's box has none (Esc in the pane
-                                    // clears the filter).
-                                    .child(
-                                        Input::new(&self.filter)
-                                            .small()
-                                            .appearance(false)
-                                            .bordered(false),
-                                    ),
-                            ),
+                        div()
+                            .debug_selector(|| "refs-filter-field".into())
+                            .key_context("GpRefsFilter")
+                            .flex_1()
+                            .min_w_0()
+                            .on_action(cx.listener(|this, _: &FilterApply, window, cx| {
+                                this.apply_filter(window, cx)
+                            }))
+                            .on_action(cx.listener(|this, _: &FilterCancel, window, cx| {
+                                this.cancel_filter(window, cx)
+                            }))
+                            // No clear button: Esc in the pane clears the filter, as in the terminal UI.
+                            .child(Input::new(&self.filter).small()),
                     )
                     .children(
                         crate::commands::nav_badges::char_for(
@@ -731,8 +704,9 @@ impl Render for RefsPanel {
                             cx,
                         )
                         .map(|c| crate::commands::nav_badges::chip(c, &skin)),
-                    )
-            })
+                    ),
+            )
+            .child(crate::util::splitter::rule("refs-filter-rule", &skin).h(gpui_kit::px(1.0)))
             .child(
                 div()
                     .flex_1()
@@ -757,13 +731,8 @@ impl Render for RefsPanel {
                     .on_action(cx.listener(|this, _: &ToggleSection, _, cx| {
                         this.toggle_selected_section(cx)
                     }))
-                    .rounded(zpx(3.0))
-                    .border_1()
-                    .border_color(if focused {
-                        skin.border_focused
-                    } else {
-                        gpui_kit::transparent_black()
-                    })
+                    // No frame when the pane has the keyboard: the active section's header wears the
+                    // accent bar (`section_box`).
                     .child(sections),
             )
             .on_mouse_down(MouseButton::Left, |_, _, _| {})

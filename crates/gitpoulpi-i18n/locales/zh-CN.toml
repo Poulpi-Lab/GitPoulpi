@@ -4592,6 +4592,7 @@ add_remote = "添加远程"
 filter_hint = "（点击或按 / 筛选）"
 
 filter_title = "筛选"
+desktop_filter_hint = "筛选 (/)"
 detached = { git = "（detached）", local = "（已分离）" }
 worktree_main = "（主）"
 none = "（无）"

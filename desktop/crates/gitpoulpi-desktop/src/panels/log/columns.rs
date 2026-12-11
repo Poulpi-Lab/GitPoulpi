@@ -531,13 +531,13 @@ impl LogPanel {
     }
 
     /// The width the Message column's content needs, in 100 % pixels: the widest subject of the commits held
-    /// (bold, as the cells draw them), plus the cell's padding.
+    /// (in the Log font, as the cells draw them), plus the cell's padding.
     pub(super) fn natural_message_width(&self, window: &Window, cx: &App) -> f32 {
         let f = live_factor();
         let size = cell_text::size(window);
         let mut w = cell_text::shaped(window, cx, self.wip_text(), size, true);
         for n in self.data.nodes.iter().take(2000) {
-            w = w.max(cell_text::shaped(window, cx, &n.summary, size, true));
+            w = w.max(cell_text::cell_shaped(window, cx, &n.summary, size));
         }
         (w + cell_text::padding(window)) / f
     }
@@ -586,7 +586,10 @@ impl LogPanel {
             .relative()
             // A header is carried to another place (the open hand; the closed one while carried).
             .point_hover()
-            .font_weight(FontWeight::BOLD)
+            // Small labels over the rows, in the Log's family: semibold so they read as headers.
+            .font_family(crate::fonts::area(gitpoulpi_config::FontArea::Log).family)
+            .text_size(cell_text::header_size())
+            .font_weight(FontWeight::SEMIBOLD)
             .text_color(if picked { accent } else { skin.header_fg })
             // No hover fill: the header has no click action (the terminal UI's `LogColumnHeader`, no fill).
             .child(div().truncate().child(label));

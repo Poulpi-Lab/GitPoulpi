@@ -140,7 +140,10 @@ pub fn factor(cx: &App) -> f32 {
 pub fn sync_theme(cx: &mut App) {
     let f = factor(cx);
     set_factor(f);
+    crate::fonts::sync(cx);
+    let family = crate::fonts::area(gitpoulpi_config::FontArea::Ui).family;
     Theme::update(cx, |t| {
+        t.font_family = family;
         t.font_size = px(BASE_FONT * f);
         t.mono_font_size = px(BASE_MONO * f);
     });
@@ -149,7 +152,9 @@ pub fn sync_theme(cx: &mut App) {
 /// Gives the window the rem the text sizes are relative to. Called by the shell's every render.
 pub fn sync_window(window: &mut Window, cx: &App) {
     set_factor(factor(cx));
-    let rem = px(BASE_REM * factor(cx));
+    // The Interface font's size is the window's rem (16 px built in): every relative text size follows.
+    let ui = crate::fonts::area(gitpoulpi_config::FontArea::Ui).size;
+    let rem = px(BASE_REM * factor(cx) * ui / BASE_REM);
     if window.rem_size() != rem {
         window.set_rem_size(rem);
     }

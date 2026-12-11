@@ -26,6 +26,40 @@ pub struct DrawnText {
     pub line_height: f32,
     /// The font's ascent plus descent at that size: how tall its glyphs can be.
     pub glyph_height: f32,
+    /// The weight class (400 regular, 700 bold).
+    pub weight: f32,
+}
+
+/// In a debug build, remembers under `sel` the text style `window` lays text out in now (what
+/// [`text_probe`] reads, for an element that lays out its child itself).
+pub fn note_text(sel: &str, window: &gpui_kit::Window) {
+    #[cfg(debug_assertions)]
+    {
+        let drawn = read_text(window);
+        TEXTS.with_borrow_mut(|m| {
+            m.insert(sel.to_string(), drawn);
+        });
+    }
+    #[cfg(not(debug_assertions))]
+    let _ = (sel, window);
+}
+
+#[cfg(debug_assertions)]
+fn read_text(window: &gpui_kit::Window) -> DrawnText {
+    let style = window.text_style();
+    let rem = window.rem_size();
+    let size = style.font_size.to_pixels(rem);
+    let font = window.text_system().resolve_font(&style.font());
+    let glyph_height =
+        window.text_system().ascent(font, size) - window.text_system().descent(font, size);
+    DrawnText {
+        family: style.font_family.clone(),
+        size: size.as_f32(),
+        italic: style.font_style == gpui_kit::FontStyle::Italic,
+        line_height: style.line_height_in_pixels(rem).as_f32(),
+        glyph_height: glyph_height.as_f32(),
+        weight: style.font_weight.0,
+    }
 }
 
 /// In a debug build, a child that takes no room and remembers under `sel` the text style the frame has
@@ -38,19 +72,7 @@ pub fn text_probe(sel: &'static str) -> Option<gpui_kit::AnyElement> {
         Some(
             gpui_kit::canvas(
                 move |_, window, _| {
-                    let style = window.text_style();
-                    let rem = window.rem_size();
-                    let size = style.font_size.to_pixels(rem);
-                    let font = window.text_system().resolve_font(&style.font());
-                    let glyph_height = window.text_system().ascent(font, size)
-                        - window.text_system().descent(font, size);
-                    let drawn = DrawnText {
-                        family: style.font_family.clone(),
-                        size: size.as_f32(),
-                        italic: style.font_style == gpui_kit::FontStyle::Italic,
-                        line_height: style.line_height_in_pixels(rem).as_f32(),
-                        glyph_height: glyph_height.as_f32(),
-                    };
+                    let drawn = read_text(window);
                     TEXTS.with_borrow_mut(|m| {
                         m.insert(sel.to_string(), drawn);
                     });
@@ -95,6 +117,20 @@ pub fn set<E: Styled + InteractiveElement>(el: E, sel: impl Into<String>, bold: 
     } else {
         FontWeight::NORMAL
     })
+}
+
+/// `el` at `weight` under the debug selector `sel`; it reads as bold ([`drawn_bold`]) from semibold up.
+pub fn set_weight<E: Styled + InteractiveElement>(
+    el: E,
+    sel: impl Into<String>,
+    weight: FontWeight,
+) -> E {
+    let sel: String = sel.into();
+    #[cfg(debug_assertions)]
+    DRAWN.with_borrow_mut(|m| {
+        m.insert(sel.clone(), weight.0 >= FontWeight::SEMIBOLD.0);
+    });
+    el.debug_selector(move || sel.clone()).font_weight(weight)
 }
 
 /// Remembers (debug builds) that the text drawn under `sel` has `color`; returns the colour.

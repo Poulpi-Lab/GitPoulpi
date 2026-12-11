@@ -111,9 +111,14 @@ pub fn message_style(family: SharedString) -> gpui_kit::component::text::TextVie
             .p_0()
             .bg(gpui_kit::transparent_black())
             .font_family(family)
-            .text_size(px(crate::zoom::scale(13.0)))
+            .text_size(details_text_px())
             .line_height(gpui_kit::relative(1.4)),
     )
+}
+
+/// The message's text size: the Details font's size (13 px built in) at the zoom.
+fn details_text_px() -> gpui_kit::Pixels {
+    crate::fonts::area(gitpoulpi_config::FontArea::Details).px()
 }
 
 impl RightPanel {
@@ -157,7 +162,7 @@ impl RightPanel {
                     div()
                         .when(marked, |d| {
                             d.font_family(family.clone())
-                                .text_size(px(crate::zoom::scale(13.0)))
+                                .text_size(details_text_px())
                                 .line_height(gpui_kit::relative(1.4))
                         })
                         .child(
@@ -572,118 +577,124 @@ impl RightPanel {
         // The pane's first title: it leaves the collapse chevron its room.
         let details =
             super::widgets::boxed_first(skin, msg::commit_detail::TITLE.get().into(), None).child(
-                v_flex()
-                    .px(zpx(8.0))
-                    .pb(zpx(8.0))
-                    .gap(zpx(3.0))
-                    .child(
-                        // The id line: a click copies the short id (the terminal UI's `CommitIdLine`).
-                        h_flex()
-                            .debug_selector(|| "detail-commit".to_string())
-                            .id("detail-commit")
-                            .gap(zpx(6.0))
-                            .items_center()
-                            .cursor_pointer()
-                            .hover(|d| d.bg(skin.hover))
-                            .tooltip(crate::util::path_label::text_tip(msg::tooltip::COPY.get()))
-                            .on_click(|_, window, cx| {
-                                crate::commands::run(
-                                    crate::commands::Command::Palette(
-                                        PaletteCommand::CopyCommitField(CommitField::ShortSha),
+                // The Details font: the header lines' relative sizes and the message follow it.
+                crate::fonts::scope(
+                    gitpoulpi_config::FontArea::Details,
+                    v_flex()
+                        .px(zpx(8.0))
+                        .pb(zpx(8.0))
+                        .gap(zpx(3.0))
+                        .child(
+                            // The id line: a click copies the short id (the terminal UI's `CommitIdLine`).
+                            h_flex()
+                                .debug_selector(|| "detail-commit".to_string())
+                                .id("detail-commit")
+                                .gap(zpx(6.0))
+                                .items_center()
+                                .cursor_pointer()
+                                .hover(|d| d.bg(skin.hover))
+                                .tooltip(crate::util::path_label::text_tip(
+                                    msg::tooltip::COPY.get(),
+                                ))
+                                .on_click(|_, window, cx| {
+                                    crate::commands::run(
+                                        crate::commands::Command::Palette(
+                                            PaletteCommand::CopyCommitField(CommitField::ShortSha),
+                                        ),
+                                        window,
+                                        cx,
+                                    );
+                                })
+                                .child(
+                                    div().text_color(skin.muted).child(
+                                        msg::commit_detail::header("").trim_end().to_string(),
                                     ),
-                                    window,
-                                    cx,
-                                );
-                            })
-                            .child(
-                                div()
-                                    .text_color(skin.muted)
-                                    .child(msg::commit_detail::header("").trim_end().to_string()),
-                            )
-                            .child(
-                                div()
-                                    .text_color(skin.accent)
-                                    .font_family(mono.clone())
-                                    .child(head),
-                            ),
-                    )
-                    .child(
-                        h_flex()
-                            .debug_selector(|| "detail-author".to_string())
-                            .id("detail-author")
-                            .on_click(amend_on_double(AmendScope::Author))
-                            .on_mouse_down(
-                                gpui_kit::MouseButton::Right,
-                                cx.listener(|_, ev: &gpui_kit::MouseDownEvent, _, cx| {
-                                    cx.stop_propagation();
-                                    cx.emit(RightEvent::AmendMenu {
-                                        scope: AmendScope::Author,
-                                        at: ev.position,
-                                    });
-                                }),
-                            )
-                            .gap(zpx(6.0))
-                            .items_center()
-                            .children(avatar)
-                            .child({
-                                let email = node.author_email.clone();
-                                let name = if node.author_name.is_empty() {
-                                    email.clone()
-                                } else {
-                                    node.author_name.clone()
-                                };
-                                // The author's address is the name's tooltip, as in the terminal UI.
-                                div()
-                                    .id("detail-author-name")
-                                    .debug_selector(|| "detail-author-name".to_string())
-                                    .cursor_text()
-                                    .child(name)
-                                    .when(!email.is_empty(), |d| {
-                                        d.tooltip(move |window, cx| {
-                                            crate::util::tip::guard(
-                                                gpui_kit::component::tooltip::Tooltip::new(
-                                                    email.clone(),
-                                                )
-                                                .build(window, cx),
-                                                window,
-                                                cx,
-                                            )
-                                        })
-                                    })
-                            })
-                            .child(div().flex_1())
-                            .when(stash.is_none(), |d| {
-                                d.child(
-                                    h_flex()
-                                        .debug_selector(|| "detail-parents".to_string())
-                                        .gap(zpx(4.0))
-                                        .items_center()
-                                        .child(div().text_color(skin.muted).child(parent_label))
-                                        .children(first_parent),
                                 )
-                            }),
-                    )
-                    .child(
-                        h_flex()
-                            .debug_selector(|| "detail-date".to_string())
-                            .id("detail-date")
-                            .on_click(amend_on_double(AmendScope::Date))
-                            .gap(zpx(6.0))
-                            .child(
-                                div()
-                                    .text_color(skin.muted)
-                                    .child(msg::commit_detail::AUTHORED.get()),
-                            )
-                            // Name and date are plain text, as in the terminal UI (only the summary is bold).
-                            .child(div().cursor_text().child(date)),
-                    )
-                    .child(self.counts_row(modified, added, deleted, renamed, skin))
-                    .child(v_flex().mt(zpx(6.0)).child(self.message_block(
-                        &node.message,
-                        family,
-                        skin,
-                        cx,
-                    ))),
+                                .child(
+                                    div()
+                                        .text_color(skin.accent)
+                                        .font_family(mono.clone())
+                                        .child(head),
+                                ),
+                        )
+                        .child(
+                            h_flex()
+                                .debug_selector(|| "detail-author".to_string())
+                                .id("detail-author")
+                                .on_click(amend_on_double(AmendScope::Author))
+                                .on_mouse_down(
+                                    gpui_kit::MouseButton::Right,
+                                    cx.listener(|_, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                                        cx.stop_propagation();
+                                        cx.emit(RightEvent::AmendMenu {
+                                            scope: AmendScope::Author,
+                                            at: ev.position,
+                                        });
+                                    }),
+                                )
+                                .gap(zpx(6.0))
+                                .items_center()
+                                .children(avatar)
+                                .child({
+                                    let email = node.author_email.clone();
+                                    let name = if node.author_name.is_empty() {
+                                        email.clone()
+                                    } else {
+                                        node.author_name.clone()
+                                    };
+                                    // The author's address is the name's tooltip, as in the terminal UI.
+                                    div()
+                                        .id("detail-author-name")
+                                        .debug_selector(|| "detail-author-name".to_string())
+                                        .cursor_text()
+                                        .child(name)
+                                        .when(!email.is_empty(), |d| {
+                                            d.tooltip(move |window, cx| {
+                                                crate::util::tip::guard(
+                                                    gpui_kit::component::tooltip::Tooltip::new(
+                                                        email.clone(),
+                                                    )
+                                                    .build(window, cx),
+                                                    window,
+                                                    cx,
+                                                )
+                                            })
+                                        })
+                                })
+                                .child(div().flex_1())
+                                .when(stash.is_none(), |d| {
+                                    d.child(
+                                        h_flex()
+                                            .debug_selector(|| "detail-parents".to_string())
+                                            .gap(zpx(4.0))
+                                            .items_center()
+                                            .child(div().text_color(skin.muted).child(parent_label))
+                                            .children(first_parent),
+                                    )
+                                }),
+                        )
+                        .child(
+                            h_flex()
+                                .debug_selector(|| "detail-date".to_string())
+                                .id("detail-date")
+                                .on_click(amend_on_double(AmendScope::Date))
+                                .gap(zpx(6.0))
+                                .child(
+                                    div()
+                                        .text_color(skin.muted)
+                                        .child(msg::commit_detail::AUTHORED.get()),
+                                )
+                                // Name and date are plain text, as in the terminal UI (only the summary is bold).
+                                .child(div().cursor_text().child(date)),
+                        )
+                        .child(self.counts_row(modified, added, deleted, renamed, skin))
+                        .child(v_flex().mt(zpx(6.0)).child(self.message_block(
+                            &node.message,
+                            family,
+                            skin,
+                            cx,
+                        ))),
+                ),
             );
         self.changed_files(details, skin, cx)
     }

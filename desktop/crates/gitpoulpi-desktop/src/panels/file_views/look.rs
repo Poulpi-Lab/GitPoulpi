@@ -19,16 +19,18 @@ pub const TEXT_PX: f32 = 12.0;
 pub const LINE_H: f32 = 18.0;
 /// The text and row sizes at the window's zoom.
 pub fn line_h() -> f32 {
-    crate::zoom::scale(LINE_H)
+    // The Code font's size scales the row with the text (`fonts::code_scale`).
+    crate::zoom::scale((LINE_H * crate::fonts::code_scale()).round())
 }
 pub fn text_px() -> f32 {
-    crate::zoom::scale(TEXT_PX)
+    crate::zoom::scale(TEXT_PX * crate::fonts::code_scale())
 }
 
 /// The width of one monospace character at [`TEXT_PX`].
 pub fn char_width(window: &Window) -> f32 {
     let mut font = window.text_style().font();
-    font.family = fonts::MONO_FAMILY.into();
+    font.family = fonts::code_family();
+    font.weight = fonts::code_weight();
     let sample = "0000000000";
     let run = TextRun {
         len: sample.len(),

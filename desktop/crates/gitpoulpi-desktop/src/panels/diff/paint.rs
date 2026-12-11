@@ -24,7 +24,8 @@ use crate::theme::{DiffColors, Skin};
 /// The width of one monospace character at the diff's size.
 pub(super) fn char_width(window: &Window) -> f32 {
     let mut font = window.text_style().font();
-    font.family = fonts::MONO_FAMILY.into();
+    font.family = fonts::code_family();
+    font.weight = fonts::code_weight();
     let sample = "0000000000";
     let run = TextRun {
         len: sample.len(),
@@ -634,7 +635,8 @@ impl Paint {
     fn row_content(&self, ix: usize) -> AnyElement {
         let base = div()
             .w_full()
-            .font_family(fonts::MONO_FAMILY)
+            .font_family(crate::fonts::code_family())
+            .font_weight(crate::fonts::code_weight())
             .text_size(px(text_px()))
             .line_height(px(line_h()));
         // One line per row: the row is laid out in the pane's frame, which stays in view while the content

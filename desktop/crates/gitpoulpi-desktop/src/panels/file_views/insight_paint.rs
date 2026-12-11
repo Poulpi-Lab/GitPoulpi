@@ -21,7 +21,6 @@ use super::blame::{BlameState, Hunk};
 use super::insight::{InsightPanel, Mode};
 use super::look::{code_text, heat_color, line_h, text_px};
 use super::ViewEvent;
-use crate::fonts;
 use crate::panels::diff::syntax::Syntax;
 use crate::panels::editor::view::bar_button;
 use crate::theme::Skin;
@@ -133,7 +132,8 @@ impl Rows {
             .w_full()
             .h(px(line_h()))
             .items_center()
-            .font_family(fonts::MONO_FAMILY)
+            .font_family(crate::fonts::code_family())
+            .font_weight(crate::fonts::code_weight())
             .text_size(px(text_px()))
             .border_l_2()
             .border_color(if selected {

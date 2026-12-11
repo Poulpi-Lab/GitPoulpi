@@ -61,6 +61,8 @@ pub(super) struct RowsContext {
     /// `ui.avatars` and `ui.avatar_fallback`: where author avatars are drawn, and what stands in for a picture.
     pub avatars: gitpoulpi_config::AvatarPlacement,
     pub avatar_fallback: gitpoulpi_config::AvatarFallback,
+    /// `ui.author_tooltip_avatar`: the author's tooltip shows the avatar beside the name and address.
+    pub author_tooltip_avatar: bool,
     /// Where the authors' pictures come from (shared by the window's Log and its commit column).
     pub pictures: Arc<super::pictures::Pictures>,
     /// The rows are the commit column's: their menu adds the column's rows.
@@ -252,6 +254,26 @@ fn ghost_pill(
 }
 
 impl RowsContext {
+    /// `el` with the author's tooltip: the name and address, and the avatar beside them when
+    /// `ui.author_tooltip_avatar` is on.
+    fn author_tip<E: gpui_kit::StatefulInteractiveElement + IntoElement>(
+        &self,
+        el: E,
+        tip: String,
+        name: &str,
+        email: &str,
+        sha: &str,
+    ) -> AnyElement {
+        let pic = self.author_tooltip_avatar.then(|| super::tips::AuthorPic {
+            name: name.to_string(),
+            email: email.to_string(),
+            sha: sha.to_string(),
+            fallback: self.avatar_fallback,
+            pictures: self.pictures.clone(),
+        });
+        super::tips::with_author_tip(el, tip, pic).into_any_element()
+    }
+
     pub fn render(&self, range: Range<usize>, cx: &mut App) -> Vec<AnyElement> {
         let below = self.total.saturating_sub(range.end);
         let visible = range.len();
@@ -374,7 +396,7 @@ impl RowsContext {
                                         &self.pictures,
                                     ));
                                 match cells.tips.author.clone() {
-                                    Some(tip) => with_tip(dot, tip).into_any_element(),
+                                    Some(tip) => self.author_tip(dot, tip, n, e, sha),
                                     None => dot.into_any_element(),
                                 }
                             });
@@ -394,7 +416,16 @@ impl RowsContext {
         };
         // A left-out row draws every text column in the dimmed colour (the Message's is set in
         // `commit_cells`).
-        let text_fg = if dim { dimmed_text(skin) } else { skin.muted };
+        // A selected row is brighter, never bolder: its Author, Date and SHA take the text colour.
+        let text_fg = if dim {
+            dimmed_text(skin)
+        } else if selected {
+            skin.text
+        } else {
+            skin.muted
+        };
+        let (cell_size, cell_weight) = (super::cell_text::size_now(), super::cell_text::weight());
+        let who = cells.who.clone();
         let text_cell = |name: &'static str, text: String, width: f32, tip: Option<String>| {
             let cell = div()
                 .id((name, ix))
@@ -406,11 +437,18 @@ impl RowsContext {
                 .text_color(noted(|| format!("{name}-{ix}"), text_fg))
                 // The explicit style the column fit measures with (`cell_text`).
                 .font_family(family.clone())
-                .text_size(gpui_kit::rems(super::cell_text::CELL_REMS))
+                .text_size(cell_size)
+                .font_weight(cell_weight)
+                .children(
+                    (cursor && name == "log-sha-tip")
+                        .then(|| crate::weight::text_probe("log-sha-text"))
+                        .flatten(),
+                )
                 .child(text);
-            match tip {
-                Some(tip) => with_tip(cell, tip).into_any_element(),
-                None => cell.into_any_element(),
+            match (tip, who.as_ref().filter(|_| name == "log-author-tip")) {
+                (Some(tip), Some((n, e, sha))) => self.author_tip(cell, tip, n, e, sha),
+                (Some(tip), None) => with_tip(cell, tip).into_any_element(),
+                (None, _) => cell.into_any_element(),
             }
         };
         let (selection, hover) = (skin.selection, skin.hover);
@@ -438,6 +476,12 @@ impl RowsContext {
                 None => cell.into_any_element(),
             }
         };
+        // The selected row's text style, for the window tests (debug builds only).
+        let message = cells.message.children(
+            cursor
+                .then(|| crate::weight::text_probe("log-message-text"))
+                .flatten(),
+        );
         let message_cell = match cells.tips.message.clone() {
             Some(tip) => with_tip(
                 div()
@@ -446,11 +490,11 @@ impl RowsContext {
                     .flex_1()
                     .min_w_0()
                     .overflow_hidden()
-                    .child(cells.message),
+                    .child(message),
                 tip,
             )
             .into_any_element(),
-            None => cells.message.into_any_element(),
+            None => message.into_any_element(),
         };
         // The inline name box takes the Ref cell of its row (over the pills), and its refusal the message.
         let inline = self
@@ -581,7 +625,8 @@ impl RowsContext {
                         .overflow_hidden()
                         .text_color(noted(|| format!("log-author-tip-{ix}"), text_fg))
                         .font_family(family.clone())
-                        .text_size(gpui_kit::rems(super::cell_text::CELL_REMS))
+                        .text_size(cell_size)
+                        .font_weight(cell_weight)
                         .child(
                             div()
                                 .debug_selector(move || format!("log-avatar-author-{ix}"))
@@ -602,7 +647,7 @@ impl RowsContext {
                         )
                         .child(div().flex_1().min_w_0().truncate().child(cells.author));
                     match cells.tips.author.clone() {
-                        Some(tip) => with_tip(cell, tip).into_any_element(),
+                        Some(tip) => self.author_tip(cell, tip, n, e, sha),
                         None => cell.into_any_element(),
                     }
                 }
@@ -836,13 +881,25 @@ impl RowsContext {
                 })
             })
             .when_some(ghost, |d, g| d.child(g));
-        // The terminal UI draws every Message cell bold, in the dimmed colour and plain when the row is
-        // left out by a search or the author filter.
+        // The Message cell in the Log font (regular by default: the terminal UI's bold read heavy in a
+        // window), in the dimmed colour and never heavier than regular when the row is left out by a
+        // search or the author filter.
         let fg = if dim { dimmed_text(skin) } else { skin.text };
-        let message = crate::weight::set(
-            div().flex_1().min_w_0().px_2().truncate(),
+        let weight = super::cell_text::weight();
+        let message = crate::weight::set_weight(
+            div()
+                .flex_1()
+                .min_w_0()
+                .px_2()
+                .truncate()
+                .font_family(super::cell_text::family_now())
+                .text_size(super::cell_text::size_now()),
             format!("log-message-{ix}"),
-            !dim,
+            if dim {
+                gpui_kit::FontWeight(weight.0.min(gpui_kit::FontWeight::NORMAL.0))
+            } else {
+                weight
+            },
         )
         .text_color(noted(|| format!("log-message-{ix}"), fg))
         .child(node.summary.clone());

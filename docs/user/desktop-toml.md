@@ -113,6 +113,43 @@ refuses it instead.
 | `ui.menu_bar` | `"auto"` | `auto`: the menu bar is hidden until `Alt` or `F10`. `always`: always visible. Settings > Appearance > **Menu bar**. |
 | `ui.zoom_percent` | `100` | The zoom of the whole window (interface scale and font size), 50 to 300. `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` change it. Settings > Appearance > **Zoom (%)**. |
 
+### Fonts
+
+Five parts of the window have a font of their own, each with three keys:
+`ui.font_<area>_family`, `ui.font_<area>_size` and `ui.font_<area>_weight`, where
+`<area>` is one of the words below. They are on Settings > Appearance, under
+**Fonts**, and apply at once. A missing key is the default. A value that cannot
+be read (a weight that is not one of the five words, a size that is not a number
+or is out of its range, a family that is blank or on several lines) is the
+default too, without touching the rest of the file; `gitpoulpi config set`
+refuses it instead. A family that is not installed on this computer draws in
+the built-in font.
+
+| Area | What it covers | Default size | Sizes |
+|---|---|---|---|
+| `ui` | The toolbar, menus, tabs, dialogs, Settings and the status line: the window's base text, the one smaller labels are sized from | `16` | 12 to 22 |
+| `log` | The Log's rows (Message, Author, Date, SHA) and its column headers | `13` | 10 to 18 |
+| `sidebar` | The Refs pane and the right pane's lists (its base text) | `16` | 12 to 22 |
+| `details` | The selected commit's details and message (the message's text) | `13` | 10 to 20 |
+| `code` | Diffs, file views, the editor and the merge editor (monospace; rows grow with the text) | `12` | 9 to 24 |
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | A font family installed on this computer; empty is the built-in font (Adwaita Sans, JetBrains Mono for `code`). |
+| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | see above | The size in logical pixels at 100 % zoom (the zoom scales it). |
+| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` or `bold`. Text that is bold for a reason (a heading, the checked-out branch) stays bold. |
+
+### Log look
+
+On Settings > Log & graph; they apply at once. A value that cannot be read is the
+default.
+
+| Key | Default | Values and effect |
+|---|---|---|
+| `ui.log_row_spacing` | `"compact"` | The room between two Log rows: `compact` (22 px rows), `comfortable` (4 px more) or `spacious` (8 px more). The text, the graph's lanes and circles and the ref connectors stay centred. Settings > Log & graph > **Row spacing**. |
+| `ui.log_node_size` | `"normal"` | The size of the graph's circles and of the avatars in them: `small`, `normal` or `large`. A circle never outgrows its row: a large one gets its whole size with a roomier spacing. Settings > Log & graph > **Graph circle size**. |
+| `ui.author_tooltip_avatar` | `false` | The tooltip of a Log row's author shows the author's avatar beside the name and address. Off, the name and address only. Settings > Log & graph > **Show the avatar in the author tooltip**. |
+
 ### Window and panes
 
 Written as you move, resize and maximize the window or drag a divider.

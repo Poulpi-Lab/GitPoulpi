@@ -740,10 +740,14 @@ impl Render for Picker {
 /// Opens a picker in a dialog with a close button; the field has the keyboard.
 pub fn open(window: &mut Window, cx: &mut App, texts: Texts, provider: Provider) -> Entity<Picker> {
     let picker = cx.new(|cx| Picker::new(texts, provider, window, cx));
+    crate::movable::opens_again(cx, "palette");
+    crate::movable::opens_again(cx, "picker");
     cx.set_global(ActivePicker(picker.downgrade()));
     let host = picker.clone();
     window
         .subscribe(&picker, cx, |_, _: &Chosen, window, cx| {
+            // The row runs with the dialog under the picker on top (arrange or reset it).
+            crate::movable::top_leaves(cx);
             window.close_dialog(cx)
         })
         .detach();

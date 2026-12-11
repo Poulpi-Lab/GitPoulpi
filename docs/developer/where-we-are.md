@@ -1002,6 +1002,13 @@ without the fix; keep it that way.
   for the hand, and takes no press, so the control under it keeps the system's hit test on Windows (snap
   layouts) and its click on Linux. Close keeps the toolkit's red. Headless tests see these controls only
   after `simulate_window_decorations_change(Client)` (`title_bar_hover_window.rs`).
+- The dialog frame (`movable.rs`) keeps a dialog whole inside the window and never bigger than the window
+  less the toolkit's edge margin (16 px a side, `spacing_tokens().lg`): the toolkit caps a dialog's width and
+  height there itself, so a frame that allowed more drew a dialog cut short. A closing dialog is still painted
+  during its exit transition and its frame state dies only after it, so the palette calls
+  `movable::top_leaves` before a row runs: else "Reset Position and Size" / "Arrange" picked in the palette
+  acted on the closing palette, not on the dialog under it (`undo_dialog_frame_window.rs`). A view entity a
+  test still holds keeps `safety::current` alive, and the open command then only brings it forward.
 - A toolkit dialog slides down as it opens (`y * visibility`): a headless test that measures where it sits
   advances the clock first, or it reads the dialog clamped at the top (`safety_size_window.rs`).
 - Desktop only, the owner's call: a pill of the Log's Ref column and a Log column header show the open hand

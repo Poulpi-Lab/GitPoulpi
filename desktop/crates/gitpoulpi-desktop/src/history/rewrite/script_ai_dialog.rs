@@ -369,9 +369,10 @@ impl Render for ScriptAiDialog {
                     v_flex()
                         .id("script-ai-sent")
                         .debug_selector(|| "script-ai-sent".into())
-                        // Shown at least a few lines high: the frame does not squeeze it away.
-                        .flex_shrink_0()
-                        .h(zpx(240.0))
+                        // 240 px at the dialog's own size, then what the user gives or takes by the frame's grips,
+                        // never squeezed under a few lines.
+                        .frame_body(zpx(240.0))
+                        .min_h(zpx(72.0))
                         .overflow_y_scroll()
                         .px_2()
                         .bg(skin.hover)
@@ -466,7 +467,12 @@ pub(super) fn open(seed: Seed, window: &mut Window, cx: &mut App) {
             })
             .w(zpx(640.0))
             .p_0()
-            .movable("rewrite_script_ai", view, window, cx)
+            .framed(
+                crate::movable::Frame::resizable("rewrite_script_ai", 50, 12),
+                view,
+                window,
+                cx,
+            )
     });
     let field = view.read(cx).text.clone();
     window.defer(cx, move |window, cx| {

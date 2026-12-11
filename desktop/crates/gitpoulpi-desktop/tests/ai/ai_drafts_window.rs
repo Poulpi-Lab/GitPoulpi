@@ -424,3 +424,48 @@ fn the_script_ai_dialog_shows_what_is_sent_then_writes_the_script_without_testin
     assert!(view.read_with(cx, |v, _| v.plan().is_none() && v.test_lines().is_empty()));
     assert_eq!(oid_of_head(&repo), head);
 }
+
+/// The rules dialog is resizable (the shared dialog frame, as the terminal UI's `Win::resizable`): a real
+/// drag on its bottom right corner grows the "What is sent" pane by what the dialog was given.
+#[gpui_kit::test]
+fn the_rules_ai_dialog_resizes_by_its_corner_and_the_sent_pane_follows(cx: &mut TestAppContext) {
+    use crate::gesture_common::{bounds, drag};
+    use gpui_kit::{px, Point};
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    let agent = Agent::new(r#"{"rules":[],"notes":[]}"#);
+    config_with(&agent);
+    let repo = repo();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(px(1920.0), px(1200.0)));
+        v.run_until_parked();
+    }
+    run(cx, window, "palette.rewrite_rules_ai");
+    let _dialog = rules_dialog(cx);
+    click(cx, window, "rules-ai-sent-head");
+    let (s0, p0) = (
+        bounds(cx, window, "dialog-0"),
+        bounds(cx, window, "rules-ai-sent"),
+    );
+    let corner = bounds(cx, window, "dialog-grip-bottom-right-rewrite_rules_ai").center();
+    drag(
+        cx,
+        window,
+        corner,
+        Point::new(corner.x + px(80.0), corner.y + px(120.0)),
+    );
+    let (s1, p1) = (
+        bounds(cx, window, "dialog-0"),
+        bounds(cx, window, "rules-ai-sent"),
+    );
+    assert!(
+        (s1.size.height - s0.size.height - px(120.0)).abs() <= px(3.0),
+        "the dialog grew: {s0:?} -> {s1:?}"
+    );
+    assert!(
+        p1.size.height - p0.size.height >= px(117.0) && p1.bottom() <= s1.bottom(),
+        "the pane took it, inside the dialog: {p0:?} -> {p1:?} in {s1:?}"
+    );
+}

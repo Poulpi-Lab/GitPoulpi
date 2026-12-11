@@ -703,11 +703,6 @@ impl Encoded {
     }
 }
 
-/// A bitmap as PNG bytes (the shortcut icons use it too).
-pub(crate) fn png_bytes(bitmap: &Bitmap) -> Option<Vec<u8>> {
-    encode_png(bitmap)
-}
-
 fn encode_png(bitmap: &Bitmap) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     {

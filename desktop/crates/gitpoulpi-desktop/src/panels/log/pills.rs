@@ -13,6 +13,7 @@ use gpui_kit::{
 };
 
 use crate::theme::Skin;
+use crate::util::grab::Grab as _;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PillKind {
@@ -249,7 +250,7 @@ pub fn pill_element(
                     chip_el
                         .id(("log-chip", ix))
                         .debug_selector(move || format!("log-chip-{ix}"))
-                        .cursor_pointer()
+                        .point_hover()
                         // A ref carried over the chip opens the popup, so its rows can take the drop.
                         .on_drag_move::<crate::panels::refs::DraggedRef>(move |ev, window, cx| {
                             over(ev.bounds, ev.event.position, window, cx)

@@ -6001,6 +6001,8 @@ retry = "按 r 重试（或退出并重新启动 GitPoulpi）"
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "全局搜索"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "命令面板"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "新建"
 # context: row of the + menu: a new repository tab

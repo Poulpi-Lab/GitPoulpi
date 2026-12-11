@@ -20,7 +20,7 @@ pub use actions::{
     preview_lane_theme, preview_language, preview_theme, restore_lane_theme, restore_language,
     restore_theme, set_lane_theme, set_language, set_theme,
 };
-pub use chrome::version_label;
+pub use chrome::{palette_tooltip, version_label};
 pub use tabs::{Launch, Shell};
 pub use workspace::agent::DiffWant;
 pub use workspace::group_strip;

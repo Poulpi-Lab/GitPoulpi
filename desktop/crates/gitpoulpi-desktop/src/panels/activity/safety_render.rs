@@ -539,11 +539,15 @@ impl SafetyView {
 }
 
 impl Render for SafetyView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.prepare_panes(cx);
         let skin = cx.global::<Skin>().clone();
         let state = self.journal_state();
         let count = self.line_count();
+        // The undo history is as tall as its rows (the dialog follows its content); the other views take
+        // the dialog's whole height.
+        let history_h =
+            (self.tab == Tab::History).then(|| history_size(count, window.viewport_size()).1);
         let tabs = h_flex()
             .gap_1()
             .child(
@@ -646,7 +650,10 @@ impl Render for SafetyView {
             )
             .debug_selector(|| "safety-panel".to_string())
             .w_full()
-            .h_full()
+            .map(|d| match history_h {
+                Some(h) => d.h(h),
+                None => d.h_full(),
+            })
             .fills_frame()
             // The terminal UI's order: the title in the frame, the views, the count line.
             .child(
@@ -740,6 +747,35 @@ impl Render for SafetyView {
     }
 }
 
+/// The undo history dialog's width at 100% zoom: room for an entry's words, its age and tag, and the key line.
+const HISTORY_W: f32 = 760.0;
+/// Its ceiling at 100% zoom; past it the list scrolls.
+const HISTORY_MAX_H: f32 = 640.0;
+/// Everything but the list, at 100% zoom: the title, the views, the count line, the selected entry's words
+/// (at least three lines), the buttons and the key line.
+const HISTORY_CHROME_H: f32 = 240.0;
+/// The fewest rows the list keeps room for, so an empty or short history is not a sliver.
+const HISTORY_MIN_ROWS: usize = 6;
+/// What the dialog leaves of the window around it.
+const HISTORY_ROOM: f32 = 24.0;
+
+/// The undo history dialog's size for `lines` list lines in a window of `room`: its rows' height plus the
+/// rest, between a few rows and the ceiling, never past the window.
+fn history_size(
+    lines: usize,
+    room: gpui_kit::Size<gpui_kit::Pixels>,
+) -> (gpui_kit::Pixels, gpui_kit::Pixels) {
+    let around = zpx(HISTORY_ROOM) * 2.0;
+    let width = zpx(HISTORY_W).min(room.width - around);
+    let rows = lines.max(HISTORY_MIN_ROWS) as f32;
+    let fit = zpx(HISTORY_CHROME_H) + px(crate::zoom::scale(ROW_H)) * rows;
+    let height = fit
+        .min(zpx(HISTORY_MAX_H))
+        .min(room.height - around)
+        .max(px(0.0));
+    (width.max(px(0.0)), height)
+}
+
 /// Shows the panel on `tab` (the Reflog of `refname`) in a dialog; the open one is reused.
 pub fn open(
     tab: Tab,
@@ -759,20 +795,31 @@ pub fn open(
     cx.set_global(OpenSafety(view.downgrade()));
     window.open_dialog(cx, {
         let view = view.clone();
-        move |dialog, window, _cx| {
-            let view = view.clone();
-            // The whole window, as the terminal UI's panel (a small margin keeps the frame visible): it
-            // follows the window and has no grip or title drag of its own.
+        move |dialog, window, cx| {
             let room = window.viewport_size();
-            let margin = zpx(PANEL_MARGIN);
-            dialog
-                .close_button(true)
-                .overlay_closable(true)
-                .w(room.width - margin * 2.0)
-                .h(room.height - margin * 2.0)
-                .margin_top(margin)
-                .p_0()
-                .content(move |content, _, _| content.child(view.clone()))
+            let dialog = dialog.close_button(true).overlay_closable(true).p_0();
+            let (tab, lines) = {
+                let v = view.read(cx);
+                (v.tab, v.line_count())
+            };
+            let view = view.clone();
+            // The undo history is a dialog of its own size: a readable width, as tall as its rows up to a
+            // ceiling (then its list scrolls), centred. The view sets that height on itself (a height set
+            // on the dialog is not what the toolkit centres with); rebuilt on every frame, so it follows
+            // the rows and the window.
+            let dialog = if tab == Tab::History {
+                let (w, _) = history_size(lines, room);
+                dialog.w(w).centered()
+            } else {
+                // The Reflog and Lost work keep the whole window for their commit and diff panes, as the
+                // terminal UI's panel (a small margin keeps the frame visible).
+                let margin = zpx(PANEL_MARGIN);
+                dialog
+                    .w(room.width - margin * 2.0)
+                    .h(room.height - margin * 2.0)
+                    .margin_top(margin)
+            };
+            dialog.content(move |content, _, _| content.child(view.clone()))
         }
     });
     let focus = view.clone();

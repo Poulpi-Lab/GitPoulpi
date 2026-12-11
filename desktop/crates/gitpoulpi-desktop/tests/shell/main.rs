@@ -72,6 +72,7 @@ mod tabs_gesture_window;
 mod tabs_left_window;
 mod tabs_window;
 mod text_select_commit_window;
+mod title_bar_hover_window;
 mod toolbar_window;
 mod undo_entries_window;
 mod view_all_window;

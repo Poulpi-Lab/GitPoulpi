@@ -5999,6 +5999,8 @@ retry = "r で再試行（または GitPoulpi を終了して再起動）"
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "全体検索"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "パレット"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "新規"
 # context: row of the + menu: a new repository tab

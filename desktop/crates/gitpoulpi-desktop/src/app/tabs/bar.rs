@@ -1,4 +1,4 @@
-//! The tab bar: the house (Home) first, one tab per repository, the `+`, the command palette button and the
+//! The tab bar: the house (Home) first, one tab per repository, the `+` and the
 //! list button. It sits at the top, at the bottom or as a column at the left edge (`ui.tabs_position`), and
 //! works the same in each: click, close cross, middle click, right-click menu, drag to reorder.
 //!
@@ -533,29 +533,8 @@ impl Shell {
             .on_click(cx.listener(|this, _, window, cx| {
                 this.pick_tab(window, cx);
             }));
-        // The command palette, by a click: beside the `...`, as in the terminal UI's tab bar; it opens the
-        // palette exactly as its shortcut does.
-        let palette = div()
-            .id("tab-palette")
-            .debug_selector(|| "tab-palette".into())
-            .flex_none()
-            .h(zpx(24.0))
-            .px(zpx(8.0))
-            .flex()
-            .items_center()
-            .rounded(zpx(3.0))
-            .cursor_pointer()
-            .hover(move |d| d.bg(hover))
-            .child(
-                Icon::new(AssetIcon::Command)
-                    .size(zpx(14.0))
-                    .text_color(muted),
-            )
-            .tooltip(crate::util::tip::text(crate::app::chrome::with_key(
-                msg::tooltip::COMMAND_PALETTE.get(),
-                gitpoulpi_app::keymap::Action::GlobalPalette,
-            )))
-            .on_click(|_, window, cx| crate::commands::run_id_later("global.palette", window, cx));
+        // The command palette's button is in the title bar, left of Global search (`app::chrome`), not here
+        // as in the terminal UI's tab bar: the owner's call for the desktop.
         let arrow = |id: &'static str, glyph: &'static str, on: bool, delta: f32| {
             div()
                 .id(id)
@@ -637,7 +616,6 @@ impl Shell {
                 .child(
                     h_flex()
                         .gap(zpx(2.0))
-                        .child(palette)
                         .when(overflow, |d| d.child(list))
                         .child(plus),
                 )
@@ -666,7 +644,6 @@ impl Shell {
                 .children(new_tab)
                 .child(plus)
                 .child(div().flex_1().min_w_0())
-                .child(palette)
                 .child(list)
                 .into_any_element()
         }

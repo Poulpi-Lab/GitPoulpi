@@ -207,6 +207,22 @@ fn a_click_selects_an_entry_and_enter_checks_it_out(cx: &mut TestAppContext) {
     );
     press_key(cx, &mut win, "enter");
     crate::commit_ops_common::wait_until(cx, "zeta checked out", |_| head(&win) == "zeta");
+    // The Ref column's picked pill stays zeta once the checkout has put it first (the index alone named
+    // another ref after the reorder).
+    crate::commit_ops_common::wait_until(cx, "the pills reordered", |cx| {
+        win.ws.read_with(cx, |ws, cx| {
+            let log = ws.log.read(cx);
+            log.pills_of_selected()
+                .first()
+                .is_some_and(|p| p.full == "zeta")
+        })
+    });
+    let shown = win.ws.read_with(cx, |ws, cx| {
+        let log = ws.log.read(cx);
+        log.pill_cursor()
+            .and_then(|(_, i)| log.pills_of_selected().get(i).map(|p| p.full.clone()))
+    });
+    assert_eq!(shown.as_deref(), Some("zeta"), "the picked pill is zeta");
 }
 
 #[gpui_kit::test]

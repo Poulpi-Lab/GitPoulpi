@@ -181,7 +181,15 @@ impl LogPanel {
     /// The commit and pill the pill cursor is on, for painting.
     pub fn pill_cursor(&self) -> Option<(Oid, usize)> {
         let oid = self.selected_commit()?;
-        self.pill_ix.map(|i| (oid, i))
+        let i = self.pill_ix?;
+        // The picked ref, wherever it now sorts: a checkout reorders the pills (the checked-out one leads),
+        // and the index alone then named another ref.
+        let picked = self
+            .pill
+            .as_ref()
+            .filter(|(c, _)| *c == oid)
+            .and_then(|(_, t)| self.pills_of(oid).iter().position(|p| target_of(p) == *t));
+        Some((oid, picked.unwrap_or(i)))
     }
 
     /// Moves the pill cursor to the next (or previous) ref of the selected commit; it wraps. The menu key
@@ -196,7 +204,10 @@ impl LogPanel {
             return;
         }
         let n = pills.len();
-        let next = match (self.pill_ix.filter(|i| *i < n), forward) {
+        let next = match (
+            self.pill_cursor().map(|(_, i)| i).filter(|i| *i < n),
+            forward,
+        ) {
             (None, true) => 0,
             (None, false) => n - 1,
             (Some(i), true) => (i + 1) % n,

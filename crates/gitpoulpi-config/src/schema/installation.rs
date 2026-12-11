@@ -53,8 +53,19 @@ pub struct InstallationEntry {
     /// because renaming breaks Start tiles and Dock items at each update.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub name_with_version: bool,
+    /// The terminal UI's octopus colour (its About window, title bar and
+    /// launchers). Empty: `ui.logo_color` for the primary, else the kind's
+    /// default (dev wears `sun`).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub logo_color: String,
+    /// The desktop program's octopus colour (its About window, title bar and
+    /// launchers), independent of [`Self::logo_color`]. Empty: it wears the
+    /// terminal colour, so an entry from before the split keeps its look; a
+    /// change of the terminal colour first pins this one to what the desktop
+    /// wears (`crate::installation::pin_desktop_logo_color`), so neither
+    /// frontend's pick ever repaints the other.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub desktop_logo_color: String,
     /// Per-installation colour keys, by their `ui.*` name without the prefix
     /// (`theme`, `graph_color_theme`, see `crate::installation::LOOK_KEYS`).
     /// A key that is absent is not set: the primary then follows `ui.*`,

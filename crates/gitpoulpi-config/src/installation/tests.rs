@@ -1439,4 +1439,5 @@ fn cargo_test_folders_are_never_installations() {
     }
 }
 
+mod desktop_color;
 mod desktop_merge;

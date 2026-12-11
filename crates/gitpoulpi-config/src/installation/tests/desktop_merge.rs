@@ -92,7 +92,14 @@ fn the_old_desktop_entry_folds_into_the_checkouts_dev_entry() {
     );
 
     let merge = desktop_workspace_merge(&config, &dev, true).expect("a merge");
-    assert_eq!(merge.entry.logo_color, "violet", "dist is preferred");
+    assert_eq!(
+        merge.entry.desktop_logo_color, "violet",
+        "dist is preferred, as the desktop colour"
+    );
+    assert_eq!(
+        merge.entry.logo_color, DEV_LOGO_COLOR,
+        "the terminal colour is never the desktop's"
+    );
     assert_eq!(merge.entry.desktop_look["theme"], "nord");
     assert_eq!(
         merge.entry.desktop_look["graph_color_theme"], "neon",
@@ -111,7 +118,8 @@ fn the_old_desktop_entry_folds_into_the_checkouts_dev_entry() {
     assert!(!config.installation.settings.contains_key(&old_dist.id));
     assert!(!config.installation.settings.contains_key(&old_release.id));
     assert!(config.installation.settings.contains_key("other"));
-    assert_eq!(effective(&config, &dev).logo_color, "violet");
+    assert_eq!(effective(&config, &dev).logo_color, DEV_LOGO_COLOR);
+    assert_eq!(effective(&config, &dev).desktop_logo_color, "violet");
     let desk = effective_desktop_look(&config, &crate::DesktopUiConfig::default(), &dev.id);
     assert_eq!(desk["theme"], "nord");
     // Once done, nothing is left to merge.
@@ -147,6 +155,7 @@ fn a_chosen_dev_colour_stays_and_the_primary_role_moves_over() {
         merge.entry.logo_color, "ocean",
         "a colour picked for the dev build stays"
     );
+    assert_eq!(merge.entry.desktop_logo_color, "teal");
     assert!(merge.primary);
     apply_desktop_merge(&mut config.installation, &dev.id, &merge);
     assert_eq!(
@@ -163,10 +172,73 @@ fn a_chosen_dev_colour_stays_and_the_primary_role_moves_over() {
     let merge = desktop_workspace_merge(&config, &dev, false).unwrap();
     assert_eq!(merge.entry.kind, Kind::Dev);
     assert_eq!(merge.entry.path, root);
-    assert_eq!(merge.entry.logo_color, "teal");
+    assert_eq!(merge.entry.logo_color, DEV_LOGO_COLOR);
+    assert_eq!(merge.entry.desktop_logo_color, "teal");
     // Not a checkout: nothing to do.
     let portable = id_of(&FakeFs::new(false), "/opt/gp/gitpoulpi-desktop");
     assert_eq!(desktop_workspace_merge(&config, &portable, false), None);
+}
+
+/// The owner's case: the terminal builds of the checkout wear an explicitly chosen `sun` (the dev default's
+/// slug, so it cannot be told apart from it) and the old desktop entry wore `magenta`. The merge puts
+/// `magenta` into the desktop colour and never into the terminal one; a desktop colour the dev entry
+/// already has stays.
+#[test]
+fn the_merge_never_writes_the_desktop_colour_into_the_terminal_colour() {
+    let mut fs = FakeFs::new(false);
+    fs.checkout("/co");
+    fs.file("/co/desktop/Cargo.toml", "[workspace]");
+    let dev = id_of(&fs, "/co/desktop/target/dist/gitpoulpi-desktop");
+    let old_dir = "/co/desktop/target/dist";
+    let old = hashed(Kind::Portable, old_dir.into(), None, false);
+    let mut config = Config::default();
+    let mut dev_entry = new_entry(&dev, "GitPoulpi (dev)".into());
+    dev_entry.logo_color = "sun".into();
+    config
+        .installation
+        .settings
+        .insert(dev.id.clone(), dev_entry.clone());
+    config.installation.settings.insert(
+        old.id.clone(),
+        old_desktop_entry(old_dir, "magenta", "nord"),
+    );
+    let merge = desktop_workspace_merge(&config, &dev, false).unwrap();
+    assert_eq!(merge.entry.logo_color, "sun");
+    assert_eq!(merge.entry.desktop_logo_color, "magenta");
+    apply_desktop_merge(&mut config.installation, &dev.id, &merge);
+    let eff = effective(&config, &dev);
+    assert_eq!(
+        (eff.logo_color.as_str(), eff.desktop_logo_color.as_str()),
+        ("sun", "magenta")
+    );
+
+    // A desktop colour of its own (a newer old entry: its `desktop_logo_color` wins over its terminal one).
+    let mut config = Config::default();
+    dev_entry.desktop_logo_color = "ocean".into();
+    config
+        .installation
+        .settings
+        .insert(dev.id.clone(), dev_entry.clone());
+    let mut newer = old_desktop_entry(old_dir, "teal", "nord");
+    newer.desktop_logo_color = "violet".into();
+    config
+        .installation
+        .settings
+        .insert(old.id.clone(), newer.clone());
+    let merge = desktop_workspace_merge(&config, &dev, false).unwrap();
+    assert_eq!(
+        merge.entry.desktop_logo_color, "ocean",
+        "the dev entry's own stays"
+    );
+    assert_eq!(merge.entry.logo_color, "sun");
+    dev_entry.desktop_logo_color.clear();
+    config
+        .installation
+        .settings
+        .insert(dev.id.clone(), dev_entry);
+    let merge = desktop_workspace_merge(&config, &dev, false).unwrap();
+    assert_eq!(merge.entry.desktop_logo_color, "violet");
+    assert_eq!(merge.entry.logo_color, "sun");
 }
 
 fn tabs_text(list: &[(&str, bool)]) -> String {

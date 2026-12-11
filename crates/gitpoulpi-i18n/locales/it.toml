@@ -11109,6 +11109,8 @@ about_name = "GitPoulpi Desktop"
 launcher_name = "Nome del lanciatore desktop"
 # context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
 launcher_name_help = "Il nome dei lanciatori desktop di questa installazione (menu applicazioni, menu Start, cartella Desktop). Lascia vuoto per GitPoulpi Desktop, numerato se un'altra installazione ha già quel nome. Con l'opzione versione: GitPoulpi Desktop 1.5. Si applica subito."
+logo_color = "Colore del polpo desktop"
+logo_color_help = "Il colore del polpo del programma desktop: la sua barra del titolo, la sua finestra Informazioni e i suoi lanciatori. L'interfaccia da terminale mantiene il proprio colore; nessuno dei due cambia l'altro. La finestra Informazioni modifica la stessa impostazione."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 o Enter: scegli   Esc: chiudi"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

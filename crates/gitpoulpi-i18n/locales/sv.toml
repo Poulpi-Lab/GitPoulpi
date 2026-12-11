@@ -11116,6 +11116,8 @@ about_name = "GitPoulpi Desktop"
 launcher_name = "Namn på skrivbordsstartaren"
 # context: help of the desktop launcher name row; keep GitPoulpi Desktop as is
 launcher_name_help = "Namnet på den här installationens skrivbordsstartare (programmenyn, Startmenyn, mappen Skrivbord). Lämna tomt för GitPoulpi Desktop, numrerat om en annan installation redan har namnet. Med versionsreglaget: GitPoulpi Desktop 1.5. Gäller direkt."
+logo_color = "Bläckfiskens färg på skrivbordet"
+logo_color_help = "Färgen på skrivbordsprogrammets bläckfisk: i titelraden, i Om-fönstret och på dess startare. Terminalgränssnittet behåller sin egen färg; ingen av dem ändrar den andra. Om-fönstret ändrar samma inställning."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 eller Enter: välj   Esc: stäng"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding

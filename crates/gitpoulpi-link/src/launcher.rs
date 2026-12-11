@@ -119,11 +119,13 @@ impl Env {
     /// desktop build): they start `exe` itself, with no terminal and no launch
     /// helper, under that program's own names and owner tag
     /// ([`InstallCtx::for_window`]), so the terminal shortcuts stay untouched.
+    /// `newest` is kept: in dev mode the desktop's `dist` and `release` builds
+    /// (`desktop/target/<profile>/`) are one launcher, the shortcut names the
+    /// newest and the program hands a start over to the newest build itself.
     pub fn windowed(mut self, exe: PathBuf) -> Env {
         self.ctx = self.ctx.for_window();
         self.exe = exe;
         self.launch_exe = None;
-        self.newest = false;
         self
     }
 }
@@ -639,8 +641,7 @@ pub fn run_job(
     logo: &str,
     op: Option<Op>,
 ) -> (Snapshot, Option<Done>) {
-    env.newest = env.ctx.app == desktop::App::Terminal
-        && gitpoulpi_config::dev_mode::launcher_newest(config, &env.exe);
+    env.newest = gitpoulpi_config::dev_mode::launcher_newest(config, &env.exe);
     let done = op.map(|op| run(&env, setting, logo, op));
     sync_shortcuts(&env, setting, logo);
     (snapshot(&env, setting, logo), done)
@@ -671,6 +672,71 @@ mod tests {
                 pngs: vec![(256, vec![1, 2, 3])],
             },
         }
+    }
+
+    /// `<root>` as a GitPoulpi checkout with its desktop workspace, and the
+    /// desktop program's `dist` and `release` builds (`release` newer).
+    fn desktop_builds(root: &std::path::Path) -> (PathBuf, PathBuf) {
+        std::fs::write(root.join("Cargo.toml"), "[workspace]\n").unwrap();
+        std::fs::create_dir_all(root.join("crates/gitpoulpi-tui")).unwrap();
+        let ws = root.join("desktop");
+        let mut out = Vec::new();
+        for (profile, age) in [("dist", 100), ("release", 10)] {
+            let dir = ws.join("target").join(profile);
+            std::fs::create_dir_all(&dir).unwrap();
+            let exe = dir.join("gitpoulpi-desktop");
+            let file = std::fs::File::create(&exe).unwrap();
+            file.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(age))
+                .unwrap();
+            out.push(exe);
+        }
+        std::fs::write(ws.join("Cargo.toml"), "[workspace]\n").unwrap();
+        (out[0].clone(), out[1].clone())
+    }
+
+    #[test]
+    fn a_windowed_env_keeps_newest_mode() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut env = temp_env(tmp.path(), |_| false);
+        env.newest = true;
+        let env = env.windowed(tmp.path().join("bin/gitpoulpi-desktop"));
+        assert!(env.newest);
+    }
+
+    #[test]
+    fn in_newest_mode_a_desktop_launcher_names_the_newest_build_and_either_build_keeps_it() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (dist, release) = desktop_builds(tmp.path());
+        let mut config = gitpoulpi_config::Config::default();
+        config.ui.launcher_build = gitpoulpi_config::LauncherBuild::Newest;
+        // The `dist` build is the one running Settings.
+        let env = temp_env(tmp.path(), |_| false).windowed(dist.clone());
+        let (snap, done) = run_job(
+            env.clone(),
+            &config,
+            "auto",
+            "violet",
+            Some(Op::Install(Place::Launcher)),
+        );
+        assert_eq!(done, Some(Done::Installed(Place::Launcher)));
+        assert_eq!(snap.rows[0].status.state, desktop::State::Installed);
+        let entry = tmp.path().join("applications/gitpoulpi-desktop.desktop");
+        let text = std::fs::read_to_string(&entry).unwrap();
+        assert!(
+            text.contains(&format!("\nExec={} --launcher\n", release.display())),
+            "{text}"
+        );
+        // Either build starting reads it as up to date: no rewrite.
+        for exe in [&dist, &release] {
+            let env = temp_env(tmp.path(), |_| false).windowed(exe.clone());
+            let (snap, _) = run_job(env, &config, "auto", "violet", None);
+            assert_eq!(snap.rows[0].status.state, desktop::State::Installed);
+            assert_eq!(std::fs::read_to_string(&entry).unwrap(), text);
+        }
+        // Without newest the other build reads it as outdated.
+        let env = temp_env(tmp.path(), |_| false).windowed(dist.clone());
+        let snap = snapshot(&env, "auto", "violet");
+        assert_eq!(snap.rows[0].status.state, desktop::State::Outdated);
     }
 
     #[test]

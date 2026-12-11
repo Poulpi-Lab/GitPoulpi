@@ -17,10 +17,16 @@ Set-Location (Join-Path (Split-Path -Parent $PSScriptRoot) 'desktop')
 $out = if ($env:CARGO_TARGET_DIR) { Join-Path $env:CARGO_TARGET_DIR 'dist' } else { 'target\dist' }
 $exe = Join-Path $out 'gitpoulpi-desktop.exe'
 
-# Same as build-desktop: move a binary that may be running aside before the long LTO link.
+# Same as build-desktop: move a binary that may be running aside before the long LTO link, and copy
+# it straight back so the path shortcuts and pins name is never missing (shell link tracking would
+# re-point them at cargo's hard link under build\<crate>\<hash>\out\; see build-desktop.ps1).
 Get-ChildItem (Join-Path $out 'gitpoulpi-desktop.exe.*.old') -ErrorAction SilentlyContinue |
     Remove-Item -Force -ErrorAction SilentlyContinue
-if (Test-Path $exe) { Move-Item $exe "$exe.$([DateTime]::Now.Ticks).old" }
+if (Test-Path $exe) {
+    $old = "$exe.$([DateTime]::Now.Ticks).old"
+    Move-Item $exe $old
+    Copy-Item $old $exe
+}
 
 # sccache cannot cache LTO'd final links and gains little here: build without it.
 . (Join-Path $PSScriptRoot 'wsl-helper-target.ps1')

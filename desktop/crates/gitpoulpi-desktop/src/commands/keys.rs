@@ -758,11 +758,14 @@ fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
         return;
     }
     // The Log's `+N` popup: the Refs keys that mark a drop source and drop the marked ref act on its
-    // selected row (`m` is the Log's own file-mode key otherwise).
+    // selected row (`m` is the Log's own file-mode key otherwise). Only a pinned popup, whose row is
+    // highlighted: one the pointer opened must not steal `m` (the terminal UI's rule).
     if event
         .context_stack
         .iter()
         .any(|c| c.contains(crate::panels::log::POPUP_CONTEXT))
+        && crate::app::workspace_of(cx)
+            .is_some_and(|ws| ws.read(cx).log.read(cx).popup_from_keyboard())
     {
         if let Some(action @ (Action::RefsMarkDrop | Action::RefsDropMarked)) =
             km.action_exact(Ctx::Refs, chord)

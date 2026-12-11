@@ -77,6 +77,11 @@ pub(super) struct RowsContext {
     pub ghost_ref: bool,
     /// The row a reveal is flashing (drawn in the hover colour, even when selected).
     pub flash: Option<usize>,
+    /// The Log's row under the pointer (`LogPanel::hover_row`): the ghost pill shows on it.
+    pub hovered: Option<usize>,
+    /// Where each multi-ref commit's Ref cell was drawn, with its lane colour: the `+N` popup hangs from
+    /// it (`ref_popup.rs`). The Log's own rows only.
+    pub ref_cells: Option<super::ref_popup::RefCells>,
 }
 
 /// The group the hover of a Log row is known by (the ghost pill shows on it).
@@ -266,15 +271,18 @@ pub(super) fn highlight_stretches(
     out
 }
 
-/// The faded pill naming the ref a commit with no ref of its own belongs to, invisible until its row is
-/// hovered; its tooltip says which ref and what kind (the terminal UI's `log_pills::ghost_pill_spans`:
-/// muted italic text on the lane's pill colour faded towards the background, struck through for a
-/// branch only a merge subject still names).
+/// The faded pill naming the ref a commit with no ref of its own belongs to; its tooltip says which ref
+/// and what kind (the terminal UI's `log_pills::ghost_pill_spans`: muted italic text on the lane's pill
+/// colour faded towards the background, struck through for a branch only a merge subject still names).
+/// The Log draws it only while `ghost_ref::ghost_shows` says so (`by_group`: false); the commit column's
+/// rows, which keep no hover of their own, draw it hidden until their row is hovered. It takes no click
+/// of its own: a press on it is the row's (selects the commit, right click its commit menu).
 fn ghost_pill(
     g: &gitpoulpi_app::graph::ghost_ref::GhostRef,
     ci: usize,
     lane: gpui_kit::Hsla,
     skin: &Skin,
+    by_group: bool,
 ) -> AnyElement {
     let deleted = g.deleted_in.is_some();
     let icon = if g.remote.is_some() {
@@ -282,21 +290,26 @@ fn ghost_pill(
     } else {
         AssetIcon::Laptop
     };
+    let sel = format!("log-ghost-{ci}");
+    let fill = crate::weight::note_color(&sel, skin.ghost_pill_bg(lane));
     let pill = h_flex()
         .id(("log-ghost", ci))
-        .debug_selector(move || format!("log-ghost-{ci}"))
+        .debug_selector(move || sel.clone())
         .min_w_0()
         .h(zpx(18.0))
         .px(zpx(6.0))
         .gap(zpx(5.0))
         .items_center()
         .rounded(zpx(3.0))
-        .bg(skin.pill_bg(lane).opacity(0.35))
+        .bg(fill)
         .text_color(skin.muted)
         .text_xs()
         .italic()
-        .opacity(0.0)
-        .group_hover(ROW_GROUP, |d| d.opacity(1.0))
+        // The terminal UI strikes the whole pill through.
+        .when(deleted, |d| d.line_through())
+        .when(by_group, |d| {
+            d.opacity(0.0).group_hover(ROW_GROUP, |d| d.opacity(1.0))
+        })
         .child(
             div()
                 .min_w_0()
@@ -675,6 +688,7 @@ impl RowsContext {
             }
             None => cells
                 .ref_cell
+                .debug_selector(move || format!("log-ref-cell-{ix}"))
                 .w(px(l.ref_w))
                 .flex_none()
                 .h_full()
@@ -766,9 +780,31 @@ impl RowsContext {
                 parts[slot].take()
             })
             .collect();
+        // The Log's own rows tell it where the pointer is: the ghost pill of the row under it, and the `+N`
+        // popup of a multi-ref Ref cell under it (`LogPanel::pointer_on_row`).
+        let tracked = self.in_column.is_none().then(|| {
+            let commit = match entry {
+                Entry::Commit(ci) => self.data.nodes.get(ci).map(|n| n.id),
+                _ => None,
+            };
+            (self.me.clone(), self.me.clone(), commit)
+        });
         h_flex()
             .id(("row", ix))
             .group(ROW_GROUP)
+            .when_some(tracked, |d, (me_move, me_leave, commit)| {
+                d.on_mouse_move(move |ev: &gpui_kit::MouseMoveEvent, _, cx| {
+                    let (at, held) = (ev.position, ev.pressed_button.is_some());
+                    let _ = me_move.update(cx, |l, cx| l.pointer_on_row(ix, commit, at, held, cx));
+                })
+                .on_hover(move |hovered, window, cx| {
+                    if *hovered {
+                        return;
+                    }
+                    let at = window.mouse_position();
+                    let _ = me_leave.update(cx, |l, cx| l.pointer_left_row(ix, at, cx));
+                })
+            })
             .debug_selector(move || format!("log-row-{ix}"))
             .w_full()
             .when_some(self.content, |d, (w, x)| d.w(px(w)).ml(px(-x)))
@@ -855,12 +891,39 @@ impl RowsContext {
             .filter(|i| *i < pills.len());
         let shown = (!pills.is_empty()).then(|| cursor.unwrap_or(0));
         let connector = self.connector;
-        // `ui.graph_ghost_ref`: the deduced ref, faded, shown while the pointer is on the row (the terminal
-        // UI's hover rule: the selection does not show it).
-        let ghost = (!has_pill && self.ghost_ref)
-            .then(|| self.data.ghost_for(ci))
-            .flatten()
-            .map(|g| ghost_pill(g, ci, lane, skin));
+        // `ui.graph_ghost_ref`: the deduced ref, faded, shown while the pointer is on the row or a reveal
+        // flashes it, never while an inline name box is open (the terminal UI's rule, shared:
+        // `ghost_shows`; the selection does not show it). The commit column's rows keep no hover of their
+        // own: there it stays hidden until the row is hovered.
+        let by_group = self.in_column.is_some();
+        let row_hovered = by_group || self.hovered == Some(ix) || self.flash == Some(ix);
+        let ghost = gitpoulpi_app::graph::ghost_ref::ghost_shows(
+            self.ghost_ref,
+            row_hovered,
+            self.inline.is_some(),
+            has_pill,
+        )
+        .then(|| self.data.ghost_for(ci))
+        .flatten()
+        .map(|g| ghost_pill(g, ci, lane, skin, by_group));
+        // Where a multi-ref commit's Ref cell is drawn: its `+N` popup hangs from it.
+        let cell_probe = self
+            .ref_cells
+            .clone()
+            .filter(|_| pills.len() > 1)
+            .map(|cells| {
+                let commit = node.id;
+                gpui_kit::canvas(
+                    move |bounds, _, _| {
+                        cells.borrow_mut().insert(commit, (bounds, lane));
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full()
+            });
         // The refs a drop on the row's pill can mean (the drop asks which when several can take it).
         let row_targets: Vec<crate::ref_target::RefTarget> =
             pills.iter().map(super::ref_menu::target_of).collect();
@@ -899,13 +962,7 @@ impl RowsContext {
                                             let pressed = window.mouse_position();
                                             let at = pressed + gpui_kit::point(px(0.0), px(14.0));
                                             let _ = me.update(cx, |l, cx| {
-                                                l.toggle_ref_popup(
-                                                    commit,
-                                                    pressed,
-                                                    at,
-                                                    Some(lane),
-                                                    cx,
-                                                )
+                                                l.toggle_ref_popup(commit, pressed, at, lane, cx)
                                             });
                                         },
                                     )
@@ -915,7 +972,7 @@ impl RowsContext {
                                     std::rc::Rc::new(
                                         move |chip, at, _: &mut gpui_kit::Window, cx: &mut App| {
                                             let _ = me.update(cx, |l, cx| {
-                                                l.drag_over_chip(commit, chip, at, Some(lane), cx)
+                                                l.drag_over_chip(commit, chip, at, lane, cx)
                                             });
                                         },
                                     )
@@ -952,7 +1009,8 @@ impl RowsContext {
                     )
                 })
             })
-            .when_some(ghost, |d, g| d.child(g));
+            .when_some(ghost, |d, g| d.child(g))
+            .when_some(cell_probe, |d, probe| d.relative().child(probe));
         // The Message cell in the Log font (regular by default: the terminal UI's bold read heavy in a
         // window), in the dimmed colour and never heavier than regular when the row is left out by a
         // search or the author filter.

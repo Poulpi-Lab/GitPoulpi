@@ -45,12 +45,10 @@ pub(super) fn interactive(
     let picked = target.clone();
     let dragged = target.clone();
     let dropped = target.clone();
-    // A single ref says its name; several (the `+N` chip) say every ref of the commit.
-    let tip = if all.len() > 1 {
-        all.join("\n")
-    } else {
-        pill.full.clone()
-    };
+    // Only a row with a single ref says its name on hover (the terminal UI's rule): a row with more opens
+    // the `+N` popup of the others instead, a real list to pick from, and a row of that popup is already
+    // its ref's name.
+    let tip = (on_row && all.len() == 1).then(|| pill.full.clone());
     let draggable = matches!(
         target,
         RefTarget::Local(_) | RefTarget::Remote(_) | RefTarget::Tag(_)
@@ -115,6 +113,12 @@ pub(super) fn interactive(
                 if let Some(ws) = workspace_of(cx) {
                     let picked = picked.clone();
                     ws.update(cx, |ws, cx| ws.pick_log_pill(commit, picked, cx));
+                    // A row of the `+N` popup: the click selects it (Enter then checks it out).
+                    if !on_row {
+                        let log = ws.read(cx).log.clone();
+                        let row = ix.saturating_sub(super::ref_popup::POPUP_ROW_BASE);
+                        log.update(cx, |l, cx| l.select_ref_popup_row(row, cx));
+                    }
                 }
             } else {
                 let target = double.clone();
@@ -138,7 +142,10 @@ pub(super) fn interactive(
             lit.0,
             lit.1,
         ));
-    super::tips::with_tip(el, tip)
+    match tip {
+        Some(tip) => super::tips::with_tip(el, tip).into_any_element(),
+        None => el.into_any_element(),
+    }
 }
 
 impl LogPanel {

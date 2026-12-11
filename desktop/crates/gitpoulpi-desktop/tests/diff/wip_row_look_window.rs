@@ -155,6 +155,69 @@ fn the_row_band_starts_at_the_node_in_the_graph_column(cx: &mut TestAppContext) 
     );
 }
 
+/// The columns' x ranges in the window, by header (`log-head-{i}`, in the shown order), cut to row `row`'s
+/// height.
+fn column_cells(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    row: usize,
+    heads: std::ops::Range<usize>,
+) -> Vec<gpui_kit::Bounds<gpui_kit::Pixels>> {
+    let r = bounds(cx, window, &format!("log-row-{row}"));
+    heads
+        .map(|i| {
+            let h = bounds(cx, window, &format!("log-head-{i}"));
+            gpui_kit::Bounds::new(
+                gpui_kit::point(h.left(), r.top()),
+                gpui_kit::size(h.size.width, r.size.height),
+            )
+        })
+        .collect()
+}
+
+/// The selection and the hover never paint the Ref column: it keeps the plain background beside the
+/// pills, while the Message, Author, Date and SHA cells are highlighted across their whole width. The
+/// default order is Ref, Graph, Message, Author, Date, SHA (headers 0 to 5).
+#[gpui_kit::test]
+fn the_selection_and_the_hover_leave_the_ref_column_plain(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, ws) = open_dirty(cx, &repo);
+    let skin = window_skin(cx);
+    commit_ops_common::run(cx, window, "palette.focus_log");
+    commit_ops_common::press(cx, window, "down");
+    settle(cx, window);
+    let sel = ws.read_with(cx, |ws, cx| ws.log.read(cx).selected_row());
+    assert_eq!(sel, 1, "a commit row (with the main pill) is selected");
+    let hovered = 0;
+    let p = centre(cx, window, "log-wip-message-cell");
+    hover_at(cx, window, p);
+    settle(cx, window);
+    let painted = fills(cx, window);
+    for (row, colour, what) in [
+        (sel, skin.selection, "selection"),
+        (hovered, skin.hover, "hover"),
+    ] {
+        let cells = column_cells(cx, window, row, 0..6);
+        let over: Vec<_> = painted
+            .iter()
+            .filter(|f| f.color == colour && f.bounds.intersects(&cells[0]))
+            .collect();
+        assert!(
+            over.is_empty(),
+            "the {what} paints the Ref column of row {row}: {over:?}"
+        );
+        for (i, cell) in cells.iter().enumerate().skip(2) {
+            assert!(
+                painted.iter().any(|f| f.color == colour
+                    && f.bounds.left() <= cell.left() + gpui_kit::px(0.5)
+                    && f.bounds.right() >= cell.right() - gpui_kit::px(0.5)
+                    && f.bounds.intersects(cell)),
+                "the {what} covers column {i} of row {row}"
+            );
+        }
+    }
+}
+
 fn type_text(cx: &mut TestAppContext, window: AnyWindowHandle, text: &str) {
     let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
     v.simulate_input(text);

@@ -184,31 +184,86 @@ pub(super) fn band_of(
     })
 }
 
-/// The stretch of a row the selection and hover bands leave out (x from the row's left edge): in the Graph
-/// column, the lanes left of the row's node, so the band starts at the node's centre like a tab running
-/// right from it, as the row tint does (the plain disc under the circle keeps its inside plain) (the terminal UI's raster: "the highlight starts at the circle, the lanes to its left
-/// keep the plain background"). `None` (the whole row is highlighted) on a row without a node, with the
-/// Graph column hidden, when the node is past the column's width, or when the Message column (whose width
-/// follows the window) comes before the Graph column.
-pub(super) fn highlight_gap(
+/// One edge of a stretch of a row's selection and hover band: measured from the row's left edge, or,
+/// past the Message column (whose width follows the window), from its right edge.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum Edge {
+    Left(f32),
+    Right(f32),
+}
+
+/// One stretch of a row's selection and hover band; `at_node` for the one starting at the node's centre
+/// in the Graph column.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct Stretch {
+    pub from: Edge,
+    pub to: Edge,
+    pub at_node: bool,
+}
+
+/// Where a row's selection and hover band goes, column by column in the shown `order`: never over the
+/// Ref column, which keeps the plain background beside its pills, and in the Graph column only from the
+/// row's node centre (`node_x`) rightwards, as the row tint does (the plain disc under the circle keeps
+/// its inside plain; the terminal UI's raster: "the lanes to its left keep the plain background"). The
+/// whole Graph column on a row without a node or with the node past the column. Every other column is
+/// highlighted across its width; neighbouring highlighted columns make one stretch.
+pub(super) fn highlight_stretches(
     order: &[LogColumn],
     l: &ColumnLayout,
     node_x: Option<f32>,
-) -> Option<(f32, f32)> {
-    let node_x = node_x.filter(|x| *x > 0.0 && *x < l.graph_w)?;
-    let mut left = 0.0;
+) -> Vec<Stretch> {
+    // (width, None for the Message column; highlighted; the stretch from the node)
+    let mut segs: Vec<(Option<f32>, bool, bool)> = Vec::new();
     for c in order {
-        left += match c {
-            LogColumn::Graph => return Some((left, left + node_x)),
-            LogColumn::Message => return None,
-            LogColumn::Ref => l.ref_w,
-            LogColumn::Author => l.author_w,
-            LogColumn::Date => l.date_w,
-            LogColumn::Sha => l.sha_w,
-            LogColumn::Changes => crate::zoom::scale(super::columns::CHANGES_W),
-        };
+        match c {
+            LogColumn::Ref => segs.push((Some(l.ref_w), false, false)),
+            LogColumn::Graph => match node_x.filter(|x| *x > 0.0 && *x < l.graph_w) {
+                Some(x) => {
+                    segs.push((Some(x), false, false));
+                    segs.push((Some(l.graph_w - x), true, true));
+                }
+                None => segs.push((Some(l.graph_w), true, false)),
+            },
+            LogColumn::Message => segs.push((None, true, false)),
+            LogColumn::Author => segs.push((Some(l.author_w), true, false)),
+            LogColumn::Date => segs.push((Some(l.date_w), true, false)),
+            LogColumn::Sha => segs.push((Some(l.sha_w), true, false)),
+            LogColumn::Changes => segs.push((
+                Some(crate::zoom::scale(super::columns::CHANGES_W)),
+                true,
+                false,
+            )),
+        }
     }
-    None
+    // The edge before segment `i` (`segs.len()`: the row's right edge).
+    let edge = |i: usize| -> Edge {
+        let before = &segs[..i];
+        if before.iter().all(|s| s.0.is_some()) && i < segs.len() {
+            Edge::Left(before.iter().filter_map(|s| s.0).sum())
+        } else if segs[i..].iter().all(|s| s.0.is_some()) {
+            Edge::Right(segs[i..].iter().filter_map(|s| s.0).sum())
+        } else {
+            Edge::Left(before.iter().filter_map(|s| s.0).sum())
+        }
+    };
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < segs.len() {
+        if !segs[i].1 {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < segs.len() && segs[i].1 {
+            i += 1;
+        }
+        out.push(Stretch {
+            from: edge(start),
+            to: edge(i),
+            at_node: segs[start].2,
+        });
+    }
+    out
 }
 
 /// The faded pill naming the ref a commit with no ref of its own belongs to, invisible until its row is
@@ -337,7 +392,7 @@ impl RowsContext {
                 .filter(|x| *x < l.graph_w)
                 .zip(g.node_outer_r(in_graph))
         });
-        let gap = highlight_gap(&self.order, &l, node.map(|(x, _)| x));
+        let stretches = highlight_stretches(&self.order, &l, node.map(|(x, _)| x));
         let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
         let graph_cell = {
             let el = div()
@@ -720,39 +775,28 @@ impl RowsContext {
             .h(px(ch()))
             .flex_none()
             .items_center()
-            // The selection and hover bands, under the cells, as tall as a compact row and centred on it: the
-            // whole row, or two pieces leaving out the lanes left of the node (`highlight_gap`).
+            // The selection and hover bands, under the cells, as tall as a compact row and centred on it,
+            // leaving out the Ref column and the lanes left of the node (`highlight_stretches`).
             .relative()
-            .map(|d| {
-                let piece = |d: gpui_kit::Div| {
-                    d.absolute()
-                        .top(px(band_top()))
-                        .h(px(band_h()))
-                        .when(selected, |d| d.bg(selection))
-                        .when(!selected, |d| d.group_hover(ROW_GROUP, |d| d.bg(hover)))
+            .children(stretches.into_iter().enumerate().map(|(k, st)| {
+                let piece = div()
+                    .absolute()
+                    .top(px(band_top()))
+                    .h(px(band_h()))
+                    .when(selected, |d| d.bg(selection))
+                    .when(!selected, |d| d.group_hover(ROW_GROUP, |d| d.bg(hover)));
+                let piece = match (st.from, st.to) {
+                    (Edge::Left(a), Edge::Left(b)) => piece.left(px(a)).w(px(b - a)),
+                    (Edge::Left(a), Edge::Right(b)) => piece.left(px(a)).right(px(b)),
+                    (Edge::Right(a), Edge::Right(b)) => piece.right(px(b)).w(px(a - b)),
+                    (Edge::Right(_), Edge::Left(_)) => piece,
                 };
-                match gap {
-                    None => d.child(
-                        piece(div())
-                            .debug_selector(move || format!("log-band-{ix}"))
-                            .left_0()
-                            .right_0(),
-                    ),
-                    Some((from, to)) => d
-                        .child(
-                            piece(div())
-                                .debug_selector(move || format!("log-band-left-{ix}"))
-                                .left_0()
-                                .w(px(from)),
-                        )
-                        .child(
-                            piece(div())
-                                .debug_selector(move || format!("log-band-{ix}"))
-                                .left(px(to))
-                                .right_0(),
-                        ),
+                if st.at_node {
+                    piece.debug_selector(move || format!("log-band-{ix}"))
+                } else {
+                    piece.debug_selector(move || format!("log-band-{ix}-{k}"))
                 }
-            })
+            }))
             // A revealed row flashes in the hover colour even when selected (the terminal UI's rule:
             // revealing the selected HEAD would show nothing otherwise).
             .when(self.flash == Some(ix), |d| {
@@ -1112,10 +1156,10 @@ mod tint_tests {
         }
     }
 
-    /// The selection and hover leave out the lanes left of the node: from the Graph column's left edge (the
-    /// widths of the columns before it) to the node's centre; the whole row when that cannot be said.
+    /// The selection and hover leave out the Ref column and the lanes left of the node; every other column
+    /// is highlighted, edges past the Message column measured from the row's right edge.
     #[test]
-    fn the_highlight_leaves_out_the_lanes_left_of_the_node() {
+    fn the_highlight_leaves_out_the_ref_column_and_the_lanes_left_of_the_node() {
         let l = ColumnLayout {
             ref_w: 100.0,
             graph_w: 80.0,
@@ -1124,26 +1168,46 @@ mod tint_tests {
             sha_w: 30.0,
             message_w: 300.0,
         };
+        use Edge::*;
         use LogColumn::*;
+        let st = |from, to, at_node| Stretch { from, to, at_node };
         assert_eq!(
-            highlight_gap(&[Ref, Graph, Message], &l, Some(11.5)),
-            Some((100.0, 111.5))
+            highlight_stretches(&[Ref, Graph, Message, Author, Date, Sha], &l, Some(11.5)),
+            vec![st(Left(111.5), Right(0.0), true)],
+            "the default order"
         );
         assert_eq!(
-            highlight_gap(&[Author, Date, Graph], &l, Some(20.0)),
-            Some((90.0, 110.0))
-        );
-        assert_eq!(highlight_gap(&[Ref, Graph], &l, None), None, "no node");
-        assert_eq!(highlight_gap(&[Ref, Graph], &l, Some(90.0)), None, "past");
-        assert_eq!(
-            highlight_gap(&[Ref, Message], &l, Some(5.0)),
-            None,
-            "hidden"
+            highlight_stretches(&[Ref, Graph, Message], &l, None),
+            vec![st(Left(100.0), Right(0.0), false)],
+            "no node: the whole Graph column"
         );
         assert_eq!(
-            highlight_gap(&[Message, Graph], &l, Some(5.0)),
-            None,
-            "after the Message"
+            highlight_stretches(&[Ref, Graph], &l, Some(90.0)),
+            vec![st(Left(100.0), Right(0.0), false)],
+            "the node past the column"
+        );
+        assert_eq!(
+            highlight_stretches(&[Author, Date, Graph, Ref, Message], &l, Some(20.0)),
+            vec![
+                st(Left(0.0), Left(90.0), false),
+                st(Left(110.0), Left(170.0), true),
+                st(Left(270.0), Right(0.0), false),
+            ],
+            "the Ref column between others"
+        );
+        assert_eq!(
+            highlight_stretches(&[Message, Graph, Ref, Sha], &l, Some(5.0)),
+            vec![
+                st(Left(0.0), Right(210.0), false),
+                st(Right(205.0), Right(130.0), true),
+                st(Right(30.0), Right(0.0), false),
+            ],
+            "after the Message, from the right edge"
+        );
+        assert_eq!(
+            highlight_stretches(&[Ref], &l, None),
+            vec![],
+            "only the Ref column"
         );
     }
 

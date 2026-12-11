@@ -277,7 +277,7 @@ fn the_row_tint_and_the_selection_start_at_the_node_and_keep_the_compact_height(
             let pic = bounds(&mut win, &format!("log-avatar-graph-{ix}"));
             let node_x = f32::from(pic.center().x);
             let at = format!("{spacing}/{node} row {ix}");
-            for what in ["tint", "tint-bar", "band", "band-left"] {
+            for what in ["tint", "tint-bar", "band"] {
                 let b = bounds(&mut win, &format!("log-{what}-{ix}"));
                 assert!(
                     (f32::from(b.size.height) - band_h).abs() <= 0.01,
@@ -297,19 +297,18 @@ fn the_row_tint_and_the_selection_start_at_the_node_and_keep_the_compact_height(
                 tint.right() <= graph.right(),
                 "{at}: the tint stays in the Graph column"
             );
-            // The selection and hover band starts at the node's centre too, and the piece left of the
-            // Graph column ends where that column starts.
+            // The selection and hover band starts at the node's centre too and runs to the row's end
+            // (nothing left of the Graph column: the Ref column stays plain).
             let band = bounds(&mut win, &format!("log-band-{ix}"));
             let dx = (f32::from(band.left()) - node_x).abs();
             assert!(
                 dx <= 0.5,
                 "{at}: the highlight starts {dx} px off the node's centre"
             );
-            let left = bounds(&mut win, &format!("log-band-left-{ix}"));
             assert_eq!(
-                left.right(),
-                graph.left(),
-                "{at}: the left piece stops at the Graph column"
+                band.right(),
+                row.right(),
+                "{at}: the highlight runs to the row's end"
             );
             // Two rows' bands touch in Compact; with more spacing a gap as tall as the extra height.
             if let Some((prev, bottom, prev_row_bottom)) = last.filter(|(p, _, _)| *p + 1 == ix) {

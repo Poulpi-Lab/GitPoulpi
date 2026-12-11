@@ -201,15 +201,36 @@ fn the_palette_installs_and_removes_the_folder_menu_removes_legacy_launchers_and
     })
     .unwrap();
     cx.run_until_parked();
+    // The two colours differ: the file-manager entry is the terminal UI's, so it is only ever drawn in the
+    // terminal colour, never in the desktop's.
+    let ways: Vec<String> = gitpoulpi_link::logo_colors::ways()
+        .iter()
+        .map(|w| w.slug.clone())
+        .collect();
+    let (terminal_colour, desktop_colour) = (ways[1].clone(), ways[2].clone());
+    on_view(cx, window, |v, _, cx| {
+        v.write_installation("logo_color", &terminal_colour, cx)
+            .unwrap();
+        v.write_installation("desktop_logo_color", &desktop_colour, cx)
+            .unwrap();
+    });
+    let drawn: Arc<Mutex<Vec<String>>> = Arc::default();
     {
         let (env_root, machine_root, folder_root) = (root.clone(), root.clone(), root.clone());
+        let drawn = drawn.clone();
         on_view(cx, window, move |v, _, cx| {
             v.set_host_machine(
                 move || temp_env(&env_root),
                 move || temp_machine(&machine_root),
                 cx,
             );
-            v.set_host_folder(move |_| menu_env(&folder_root.join("folder")), cx);
+            v.set_host_folder(
+                move |logo| {
+                    drawn.lock().unwrap().push(logo.to_string());
+                    menu_env(&folder_root.join("folder"))
+                },
+                cx,
+            );
         });
     }
 
@@ -251,6 +272,14 @@ fn the_palette_installs_and_removes_the_folder_menu_removes_legacy_launchers_and
         })
     });
     assert!(walk(&root.join("folder/data")).is_empty());
+    {
+        let drawn = drawn.lock().unwrap();
+        assert!(!drawn.is_empty(), "the menu was read and written");
+        assert!(
+            drawn.iter().all(|c| *c == terminal_colour),
+            "the file-manager entry wears the terminal colour only: {drawn:?}"
+        );
+    }
 
     // ---- Legacy launchers: found while nobody is the primary, removed after a question. An older build
     // left one under the plain name (the legacy marker, no owner tag); Create here makes the desktop

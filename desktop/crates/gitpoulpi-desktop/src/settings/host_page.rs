@@ -179,7 +179,7 @@ struct Outcome {
 impl Default for HostJobs {
     fn default() -> Self {
         let env: Arc<dyn Fn() -> Env + Send + Sync> = Arc::new(|| Env::real(icon_set));
-        let for_folder = env.clone();
+        let folder = folder_factory(env.clone());
         Self {
             launcher: None,
             tools: None,
@@ -192,7 +192,7 @@ impl Default for HostJobs {
             for_key: None,
             env,
             machine: Arc::new(Machine::real),
-            folder: Arc::new(move |logo| launcher::folder_menu_env(&for_folder(), Some(logo))),
+            folder,
         }
     }
 }
@@ -212,6 +212,22 @@ pub fn window_exe() -> std::path::PathBuf {
 pub fn sync_at_start(cx: &mut gpui_kit::App) {
     super::launcher_follow::install(cx, Arc::new(|| Env::real(icon_set).windowed(window_exe())));
     super::launcher_follow::tick(cx);
+}
+
+fn folder_factory(env: Arc<dyn Fn() -> Env + Send + Sync>) -> MakeFolderEnv {
+    Arc::new(move |logo| folder_env(&env(), logo))
+}
+
+/// The file-manager machine of Settings > Launcher. The "Open in" entry is the terminal UI's (it opens the
+/// terminal UI, under the terminal UI's label and owner tag), so it is drawn as the terminal UI draws it: its
+/// pixel octopus in `terminal_logo`, the terminal colour. Its `gitpoulpi-i<id>-<hash>.ico` is then byte for
+/// byte the one the terminal UI writes, and a desktop colour pick never reaches it.
+pub fn folder_env(env: &Env, terminal_logo: &str) -> folder_menu::Env {
+    let terminal = Env {
+        icons: launcher::terminal_icon_set,
+        ..env.clone()
+    };
+    launcher::folder_menu_env(&terminal, Some(terminal_logo))
 }
 
 /// `env` for the terminal UI's launchers of this installation: drawn with the terminal UI's pixel octopus
@@ -447,10 +463,9 @@ impl HostJobs {
         machine: impl Fn() -> Machine + Send + Sync + 'static,
     ) {
         let env: Arc<dyn Fn() -> Env + Send + Sync> = Arc::new(env);
-        let for_folder = env.clone();
+        self.folder = folder_factory(env.clone());
         self.env = env;
         self.machine = Arc::new(machine);
-        self.folder = Arc::new(move |logo| launcher::folder_menu_env(&for_folder(), Some(logo)));
         self.for_key = None;
     }
 
@@ -477,9 +492,10 @@ fn this_view(store: &PrefsStore) -> installation::Effective {
 fn read_key(store: &PrefsStore) -> String {
     let eff = this_view(store);
     format!(
-        "{}\n{}\n{}\n{}\n{}\n{}\n{}",
+        "{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}",
         store.common().ui.launch_terminal,
         eff.desktop_logo_color,
+        eff.logo_color,
         installation::launcher_name(&eff.name, eff.name_with_version, env!("CARGO_PKG_VERSION")),
         eff.primary,
         eff.folder_menu_submenu,
@@ -759,8 +775,10 @@ impl SettingsView {
         let config = store.common().clone();
         let eff = this_view(store);
         let setting = config.ui.launch_terminal.clone();
-        // The desktop's own launchers and its folder-menu entry wear the desktop colour.
+        // The desktop's own launchers wear the desktop colour; the file-manager entry is the terminal UI's and
+        // wears the terminal colour.
         let logo = eff.desktop_logo_color.clone();
+        let terminal_logo = eff.logo_color.clone();
         let (name, name_add) = (eff.command_alias.clone(), eff.command_alias_add.clone());
         let job = JobMachine {
             file: store.paths().map(|p| p.config_file()),
@@ -787,7 +805,7 @@ impl SettingsView {
                     install_done
                         .extend(request.forget.into_iter().map(|g| job.run(Job::Forget(g))));
                     // The file-manager menu: the entry is the same whatever the terminal is.
-                    let fenv = folder(&logo);
+                    let fenv = folder(&terminal_logo);
                     let folder_done = request.folder.map(|install| {
                         if install {
                             match folder_menu::install(&fenv, &label) {
@@ -1257,4 +1275,60 @@ impl SettingsView {
 
 fn shared_alias_error(e: NameError) -> String {
     gitpoulpi_app::settings::installation_edit::alias_error_text(e).to_string()
+}
+
+#[cfg(test)]
+mod folder_tests {
+    use super::*;
+    use gitpoulpi_config::desktop::{Dirs, InstallCtx};
+    use gitpoulpi_config::open_in::Os;
+    use std::path::PathBuf;
+
+    fn temp_env(root: &std::path::Path) -> Env {
+        let mut ctx = InstallCtx::legacy();
+        ctx.id = "aaaaaaaa11111111".into();
+        ctx.short = "i73700653".into();
+        Env {
+            // The desktop draws its own launchers with the smooth octopus.
+            icons: icon_set,
+            os: Os::Windows,
+            dirs: Dirs {
+                assets: root.join("assets"),
+                ..Dirs::default()
+            },
+            exe: PathBuf::from("C:/gp/gitpoulpi-desktop.exe"),
+            launch_exe: None,
+            newest: false,
+            has: Arc::new(|_| false),
+            which: Arc::new(|_| None),
+            refresh_icon_cache: false,
+            ctx,
+            submenu: String::new(),
+        }
+    }
+
+    /// The file-manager entry is the terminal UI's: Settings > Launcher in the desktop draws it as the
+    /// terminal UI does (its pixel octopus, the colour it is given), so the `gitpoulpi-i<id>-<hash>.ico` it
+    /// leaves is byte for byte the terminal UI's own, never a desktop-drawn icon under the terminal's name.
+    #[test]
+    fn the_folder_menu_icon_is_the_terminal_uis_own() {
+        let tmp = tempfile::tempdir().unwrap();
+        let env = temp_env(tmp.path());
+        let slug = gitpoulpi_link::logo_colors::ways()[1].slug.clone();
+        let fe = folder_env(&env, &slug);
+        let terminal = launcher::terminal_icon_set(&slug);
+        let ico = fe.ico.expect("Windows verbs carry an .ico");
+        assert!(
+            std::fs::read(&ico).unwrap() == terminal.ico(),
+            "the .ico is the terminal UI's pixel octopus"
+        );
+        let name = ico.file_name().unwrap().to_string_lossy().into_owned();
+        assert!(name.starts_with("gitpoulpi-i73700653-"), "{name}");
+        assert!(fe.icon_png.as_deref() == terminal.largest(), "the .png too");
+        let files: Vec<_> = std::fs::read_dir(tmp.path().join("assets"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(files.len(), 1, "nothing else is written: {files:?}");
+    }
 }

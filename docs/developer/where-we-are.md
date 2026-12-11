@@ -749,9 +749,12 @@ without the fix; keep it that way.
   and writes only `desktop_logo_color` and touches only its own launchers; the terminal UI, its Settings
   and `installation set logo_color` write only `logo_color`, pinning an empty desktop colour first
   (`installation::pin_desktop_logo_color`), so the desktop never follows a terminal pick. Empty
-  `desktop_logo_color` wears the terminal colour (older entries keep their look). Tests:
-  `launcher_follow_window.rs`, `about_click_leaves_the_desktop_colour_alone`,
-  `installation_set_keeps_the_terminal_and_desktop_colours_apart`.
+  `desktop_logo_color` wears the terminal colour (older entries keep their look). The file-manager
+  entry is the terminal UI's: the desktop's Settings > Launcher draws it with the terminal octopus in the
+  terminal colour (`host_page::folder_env`), never a desktop-drawn `.ico` under the terminal's name.
+  Tests: `launcher_follow_window.rs`, `about_click_leaves_the_desktop_colour_alone`,
+  `installation_set_keeps_the_terminal_and_desktop_colours_apart`,
+  `the_folder_menu_icon_is_the_terminal_uis_own`, `settings_host_launcher_window.rs`.
 - `GITPOULPI_CONFIG_DIR` keeps the flat layout (no `sessions/env/`); tests needing the
   environment layout set `GITPOULPI_ENV` on the child only. PTY tests pin
   `GITPOULPI_INSTALL_ID` and declare `primary = "p-pty"` when they need the legacy names.

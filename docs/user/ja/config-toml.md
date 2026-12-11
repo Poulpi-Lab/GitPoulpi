@@ -487,7 +487,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | キー | 既定値 | 値と効果 |
 |---|---|---|
 | `installation.primary` | なし | プライマリのインストールの ID。なしの場合、プライマリはありません。 |
-| `installation.settings.<id>` | なし | インストールごとに1つのテーブル：`path`（フォルダー。移動すると更新されます）、`kind`（`dev`、`install`、`cargo`、`portable`、`pinned`）、`channel`（参考情報）、`name`（ランチャー名、`GitPoulpi (<label>)`。初回起動時に固定されます）、`name_with_version`（オフ：名前に `<major>.<minor>` を加えます）、`logo_color`、`command_alias`、`command_alias_add`、`folder_menu_submenu`（空：フォルダーメニューの項目は最上位に置かれます）、`env`（空：自分の ID。名前を共有するインストールは、デーモン、セッション、取り消し履歴を共有します）、`mcp_bind`（空：`mcp.bind`）。空の値は、プライマリでは `ui.*` に、それ以外ではその種類の既定値にフォールバックします（開発用のチェックアウトは `sun` を使います）。 |
+| `installation.settings.<id>` | なし | インストールごとに1つのテーブル：`path`（フォルダー。移動すると更新されます）、`kind`（`dev`、`install`、`cargo`、`portable`、`pinned`）、`channel`（参考情報）、`name`（ランチャー名、`GitPoulpi (<label>)`。初回起動時に固定されます）、`name_with_version`（オフ：名前に `<major>.<minor>` を加えます）、`logo_color`（ターミナル UI のタコの色）、`desktop_logo_color`（デスクトップ版のタコの色。その「バージョン情報」または設定で選びます。空：ターミナルの色が初めて変わるまでは `logo_color` と同じで、その後は自分の色を保ちます。一方のプログラムでの選択がもう一方の色を変えることはありません）、`command_alias`、`command_alias_add`、`folder_menu_submenu`（空：フォルダーメニューの項目は最上位に置かれます）、`env`（空：自分の ID。名前を共有するインストールは、デーモン、セッション、取り消し履歴を共有します）、`mcp_bind`（空：`mcp.bind`）。空の値は、プライマリでは `ui.*` に、それ以外ではその種類の既定値にフォールバックします（開発用のチェックアウトは `sun` を使います）。 |
 
 ## `[[sequences]]`
 

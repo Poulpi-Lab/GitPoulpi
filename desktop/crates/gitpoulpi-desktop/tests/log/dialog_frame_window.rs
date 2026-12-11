@@ -544,3 +544,79 @@ fn only_the_dialog_on_top_has_edge_grips(cx: &mut TestAppContext) {
         "on top again, it has them back"
     );
 }
+
+// -- the four edges, the double click, whole inside the window ---------------------------------------------
+
+/// A resizable dialog also has a top edge and top corners (the reword popup here): each moves only its own
+/// edges and shows its arrow; a double click on the title bar puts the dialog back; a move never leaves any
+/// part of it outside the window.
+#[gpui_kit::test]
+fn the_top_grips_resize_a_double_click_resets_and_the_dialog_stays_inside(cx: &mut TestAppContext) {
+    use gpui_kit::CursorStyle;
+    let repo = linear();
+    let (window, _ws) = open_reword(cx, &repo);
+    let start = surface(cx, window);
+    for (which, arrow, dx, dy) in [
+        ("top", CursorStyle::ResizeRow, 0.0, 40.0),
+        ("top-left", CursorStyle::ResizeUpLeftDownRight, -30.0, -20.0),
+        ("top-right", CursorStyle::ResizeUpRightDownLeft, 30.0, 20.0),
+    ] {
+        let before = surface(cx, window);
+        let at = centre_of(cx, window, &format!("dialog-grip-{which}-reword"));
+        crate::gesture_common::hover_at(cx, window, at);
+        crate::gesture_common::settle(cx, window);
+        let shape = cx
+            .update_window(window, |_, w, cx| {
+                gitpoulpi_desktop::util::grab::under_pointer(w, cx)
+            })
+            .unwrap();
+        assert_eq!(shape, Some(arrow), "{which}: its arrow");
+        drag(cx, window, at, Point::new(at.x + px(dx), at.y + px(dy)));
+        let after = surface(cx, window);
+        let l = if which.contains("left") { dx } else { 0.0 };
+        let r = if which.contains("right") { dx } else { 0.0 };
+        assert!(
+            (after.top() - (before.top() + px(dy))).abs() <= px(2.0)
+                && (after.bottom() - before.bottom()).abs() <= px(2.0)
+                && (after.left() - (before.left() + px(l))).abs() <= px(2.0)
+                && (after.right() - (before.right() + px(r))).abs() <= px(2.0),
+            "{which}: {before:?} -> {after:?}"
+        );
+    }
+    // Pushed past the bottom right corner: the whole dialog stays inside.
+    move_by(cx, window, 3000.0, 3000.0);
+    let s = surface(cx, window);
+    assert!(
+        s.right() <= px(1920.5) && s.bottom() <= px(1200.5),
+        "whole inside: {s:?}"
+    );
+    // A double click on the title bar: its own size and place again.
+    let bar = bounds(cx, window, "dialog-bar-reword");
+    crate::gesture_common::double_click_at(
+        cx,
+        window,
+        Point::new(bar.left() + px(120.0), bar.top() + px(10.0)),
+    );
+    let back = surface(cx, window);
+    assert!(
+        (back.left() - start.left()).abs() <= px(1.0)
+            && (back.top() - start.top()).abs() <= px(1.0)
+            && (back.size.width - start.size.width).abs() <= px(1.0)
+            && (back.size.height - start.size.height).abs() <= px(1.0),
+        "{start:?} / {back:?}"
+    );
+}
+
+/// The AI result reader (`ai_popup`) is a text to read: resizable, its text follows the frame.
+#[gpui_kit::test]
+fn the_ai_reader_is_resizable_and_its_text_follows(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    roomy(cx, window);
+    let text: String = (0..80).map(|i| format!("line {i}\n")).collect();
+    in_window(cx, window, |w, cx| {
+        gitpoulpi_desktop::dialogs::open_reader(w, cx, "Answer".into(), &text, String::new());
+    });
+    assert!(dialog_open(cx, window));
+    shrink_then_grow(cx, window, "ai_popup", "choice-reader", true);
+}

@@ -650,11 +650,12 @@ impl Render for SafetyView {
             )
             .debug_selector(|| "safety-panel".to_string())
             .w_full()
+            // The history's own height is its rows'; once the user sizes the dialog the frame's height
+            // rules (`frame_body`), and the list between the fixed rows takes what is given or taken.
             .map(|d| match history_h {
-                Some(h) => d.h(h),
-                None => d.h_full(),
+                Some(h) => d.frame_body(h),
+                None => d.h_full().fills_frame(),
             })
-            .fills_frame()
             // The terminal UI's order: the title in the frame, the views, the count line.
             .child(
                 div()
@@ -758,6 +759,11 @@ const HISTORY_CHROME_H: f32 = 240.0;
 const HISTORY_MIN_ROWS: usize = 6;
 /// What the dialog leaves of the window around it.
 const HISTORY_ROOM: f32 = 24.0;
+/// The undo history's id in the dialog frame (its kept place and size) and its smallest size, in terminal
+/// cells: room for the tabs, a few rows, the selected entry's words and the buttons.
+const HISTORY_FRAME: &str = "undo_history";
+const HISTORY_MIN_COLS: u16 = 60;
+const HISTORY_MIN_ROWS_CELLS: u16 = 16;
 
 /// The undo history dialog's size for `lines` list lines in a window of `room`: its rows' height plus the
 /// rest, between a few rows and the ceiling, never past the window.
@@ -807,10 +813,25 @@ pub fn open(
             // ceiling (then its list scrolls), centred. The view sets that height on itself (a height set
             // on the dialog is not what the toolkit centres with); rebuilt on every frame, so it follows
             // the rows and the window.
-            let dialog = if tab == Tab::History {
+            if tab == Tab::History {
                 let (w, _) = history_size(lines, room);
-                dialog.w(w).centered()
-            } else {
+                // The shared dialog frame: moved by its title, resized by its edges and corners (never
+                // under `HISTORY_MIN_COLS` x `HISTORY_MIN_ROWS_CELLS`, never past the window), centred
+                // again by the reset.
+                return crate::movable::attach(
+                    dialog.w(w).centered(),
+                    crate::movable::Frame::resizable(
+                        HISTORY_FRAME,
+                        HISTORY_MIN_COLS,
+                        HISTORY_MIN_ROWS_CELLS,
+                    )
+                    .centered(),
+                    view,
+                    window,
+                    cx,
+                );
+            }
+            let dialog = {
                 // The Reflog and Lost work keep the whole window for their commit and diff panes, as the
                 // terminal UI's panel (a small margin keeps the frame visible).
                 let margin = zpx(PANEL_MARGIN);

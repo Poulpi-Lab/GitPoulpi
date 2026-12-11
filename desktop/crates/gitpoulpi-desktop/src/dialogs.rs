@@ -854,7 +854,8 @@ fn open_reader_as(
             .p_0();
         crate::movable::attach(
             dialog,
-            crate::movable::Frame::movable("ai_popup").centered(),
+            // A text to read: resizable (the frame's grips, never under 50 x 12 cells).
+            crate::movable::Frame::resizable("ai_popup", 50, 12).centered(),
             view,
             window,
             cx,

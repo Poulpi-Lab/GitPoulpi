@@ -1,7 +1,10 @@
 //! Movable and resizable dialogs, as the terminal UI's `dialog_kit::frame` (`Win::movable` / `Win::resizable`):
 //!
-//! * **Mouse**: drag the title bar to move; a resizable dialog also resizes by its left, right and bottom
-//!   edges and its two bottom corners. A drag goes on outside the dialog; the close cross keeps its press.
+//! * **Mouse**: drag the title bar to move (the open hand, the closed hand while it moves); a resizable
+//!   dialog also resizes by its four edges and four corners (their resize arrows), never under its minimum
+//!   nor past the window. A double click on the title bar puts the dialog back at its own size and place.
+//!   A drag goes on outside the dialog; the close cross keeps its press. The dialog stays whole inside the
+//!   window, a window made smaller included.
 //! * **Keyboard twin**: `Ctrl+N m` (or the palette row) starts the *arrange* mode on the dialog on top:
 //!   arrows move, Shift+arrows resize (resizable ones), `0` resets, Enter or Esc leave it. The palette has
 //!   a reset row too.
@@ -61,13 +64,53 @@ pub struct Geo {
 }
 
 impl Geo {
-    /// Inside a window of `view`, at least `min`, the title bar on screen.
-    fn clamped(mut self, view: (f32, f32), min: (f32, f32)) -> Self {
-        self.w = self.w.max(min.0.min(view.0)).min(view.0);
-        self.h = self.h.max(min.1.min(view.1)).min(view.1);
-        self.x = self.x.clamp(0.0, (view.0 - self.w).max(0.0));
-        self.y = self.y.clamp(0.0, (view.1 - zpx(BAR_H).as_f32()).max(0.0));
+    /// Whole inside the window (never bigger than the toolkit lets a dialog be), at least `min`.
+    fn clamped(mut self, area: Area, min: (f32, f32)) -> Self {
+        self.w = self.w.max(min.0.min(area.max_w)).min(area.max_w);
+        self.h = self.h.max(min.1.min(area.max_h)).min(area.max_h);
+        self.x = self.x.clamp(0.0, (area.w - self.w).max(0.0));
+        self.y = self.y.clamp(0.0, (area.h - self.h).max(0.0));
         self
+    }
+
+    /// The edges a resize moves stopped at the window's edges, so a resize past them keeps the other edges
+    /// where they are (a move clamp would push the dialog instead).
+    fn edges_in(mut self, view: Area) -> Self {
+        if self.x < 0.0 {
+            self.w += self.x;
+            self.x = 0.0;
+        }
+        if self.y < 0.0 {
+            self.h += self.y;
+            self.y = 0.0;
+        }
+        self.w = self.w.min(view.w - self.x);
+        self.h = self.h.min(view.h - self.y);
+        self
+    }
+}
+
+/// The window a dialog lives in: its size, and the largest a dialog may be in it (the toolkit keeps its edge
+/// margin clear around a dialog: a bigger one would be cut by the toolkit, not by the frame).
+#[derive(Debug, Clone, Copy)]
+struct Area {
+    w: f32,
+    h: f32,
+    max_w: f32,
+    max_h: f32,
+}
+
+impl Area {
+    fn of(window: &Window, cx: &App) -> Self {
+        use gpui_kit::component::ActiveTheme as _;
+        let (w, h) = view_of(window);
+        let margin = cx.theme().spacing_tokens().lg.as_f32() * 2.0;
+        Area {
+            w,
+            h,
+            max_w: (w - margin).max(0.0),
+            max_h: (h - margin).max(0.0),
+        }
     }
 }
 
@@ -77,9 +120,41 @@ enum Grip {
     Title,
     Left,
     Right,
+    Top,
     Bottom,
+    TopLeft,
+    TopRight,
     BottomLeft,
     BottomRight,
+}
+
+impl Grip {
+    /// The grip moves the dialog's left edge, its top edge, its right edge, its bottom edge.
+    fn edges(self) -> (bool, bool, bool, bool) {
+        match self {
+            Grip::Title => (false, false, false, false),
+            Grip::Left => (true, false, false, false),
+            Grip::Right => (false, false, true, false),
+            Grip::Top => (false, true, false, false),
+            Grip::Bottom => (false, false, false, true),
+            Grip::TopLeft => (true, true, false, false),
+            Grip::TopRight => (false, true, true, false),
+            Grip::BottomLeft => (true, false, false, true),
+            Grip::BottomRight => (false, false, true, true),
+        }
+    }
+
+    /// The arrow the grip shows.
+    fn cursor(self) -> gpui_kit::CursorStyle {
+        use gpui_kit::CursorStyle as C;
+        match self {
+            Grip::Title => crate::util::grab::HOVER,
+            Grip::Left | Grip::Right => C::ResizeColumn,
+            Grip::Top | Grip::Bottom => C::ResizeRow,
+            Grip::TopLeft | Grip::BottomRight => C::ResizeUpLeftDownRight,
+            Grip::TopRight | Grip::BottomLeft => C::ResizeUpRightDownLeft,
+        }
+    }
 }
 
 /// How a dialog adopts the frame (the terminal's `Win`).
@@ -158,6 +233,9 @@ struct Store {
     loaded: bool,
     /// The open dialogs, the one on top last.
     live: Vec<Live>,
+    /// Dialogs on their way out (their exit transition still paints them): never the dialog on top again,
+    /// so a palette row that runs as the palette closes arranges the dialog under it.
+    leaving: HashSet<&'static str>,
     drag: Option<Drag>,
     arrange: Option<&'static str>,
     /// The margin offsets the last render gave each dialog, and from them where its top stands with none
@@ -291,7 +369,7 @@ const KNOWN: &[&str] = &[
     "group_run",
     "jobs",
     "activity_log",
-    "safety_panel",
+    "undo_history",
     "workspace_search",
     "workspace_form",
     "updates",
@@ -343,12 +421,30 @@ pub fn reset(cx: &mut App, id: &'static str) {
 fn closed(cx: &mut App, id: &'static str) {
     let s = store(cx);
     s.live.retain(|l| l.id != id);
+    s.leaving.remove(id);
     if s.arrange == Some(id) {
         s.arrange = None;
     }
     if s.ephemeral.remove(id) {
         s.geos.remove(id);
     }
+}
+
+/// The dialog on top is closing: from now on the one under it is the dialog on top (the palette calls it
+/// before it runs a row, as the row may be "arrange" or "reset" of the dialog under it).
+pub fn top_leaves(cx: &mut App) {
+    let s = store(cx);
+    if let Some(l) = s.live.pop() {
+        s.leaving.insert(l.id);
+        if s.arrange == Some(l.id) {
+            s.arrange = None;
+        }
+    }
+}
+
+/// A dialog that left opens again before its exit transition ended: it is a dialog on top again.
+pub fn opens_again(cx: &mut App, id: &'static str) {
+    store(cx).leaving.remove(id);
 }
 
 // -- the arrange mode ------------------------------------------------------------------------------------
@@ -436,7 +532,7 @@ pub fn on_key(ks: &gpui_kit::Keystroke, window: &mut Window, cx: &mut App) -> bo
         _ => return true,
     };
     let (dx, dy) = (zpx(dx).as_f32(), zpx(dy).as_f32());
-    let view = view_of(window);
+    let view = Area::of(window, cx);
     let min = live.min.unwrap_or((1.0, 1.0));
     let mut g = live.rect;
     if shift && live.min.is_some() {
@@ -493,9 +589,17 @@ where
         s.pass.push(id);
     }
     store(cx).applied_top.remove(id);
-    if let Some(g) = geo_of(cx, id) {
+    if let Some(mut g) = geo_of(cx, id) {
         let (vw, vh) = view_of(window);
-        let g = g.clamped((vw, vh), frame.min_px());
+        let area = Area::of(window, cx);
+        // A dialog at its own size is as big as it was last drawn (its content may have grown since the
+        // place was kept): that is the size that must fit in the window.
+        if !g.sized {
+            if let Some(l) = store(cx).live.iter().find(|l| l.id == id) {
+                (g.w, g.h) = (l.rect.w, l.rect.h);
+            }
+        }
+        let g = g.clamped(area, frame.min_px());
         // The toolkit centres a dialog on its width and puts it a tenth of the window down (or centres it
         // on its height): the margins carry the rest.
         let top_default = store(cx)
@@ -597,43 +701,58 @@ pub trait FrameFill: Styled + Sized {
 
 impl<T: Styled> FrameFill for T {}
 
-/// How far each edge grip is moved in, `(left, right, bottom)`: by what the window lacks outside the dialog,
-/// so a dialog flush with the window's edge can still be taken by that edge.
-fn room_outside(cx: &mut App, id: &'static str, window: &Window) -> (f32, f32, f32) {
+/// How far each edge grip is moved in by what the window lacks outside the dialog, so a dialog flush with
+/// the window's edge can still be taken by that edge.
+#[derive(Debug, Clone, Copy, Default)]
+struct Room {
+    left: f32,
+    top: f32,
+    right: f32,
+    bottom: f32,
+}
+
+fn room_outside(cx: &mut App, id: &'static str, window: &Window) -> Room {
     let Some(live) = store(cx).live.iter().find(|l| l.id == id).copied() else {
-        return (0.0, 0.0, 0.0);
+        return Room::default();
     };
     let (vw, vh) = view_of(window);
     let edge = zpx(EDGE).as_f32();
     let r = live.rect;
-    (
-        (edge - r.x).max(0.0),
-        (edge - (vw - r.x - r.w)).max(0.0),
-        (edge - (vh - r.y - r.h)).max(0.0),
-    )
+    Room {
+        left: (edge - r.x).max(0.0),
+        top: (edge - r.y).max(0.0),
+        right: (edge - (vw - r.x - r.w)).max(0.0),
+        bottom: (edge - (vh - r.y - r.h)).max(0.0),
+    }
 }
 
 /// A small extension so the grips read as one step of the chain.
 trait ResizeGrips: Sized {
-    fn when_resizable(self, resizable: bool, id: &'static str, room: (f32, f32, f32)) -> Self;
+    fn when_resizable(self, resizable: bool, id: &'static str, room: Room) -> Self;
 }
 
 impl ResizeGrips for gpui_kit::component::dialog::DialogContent {
-    fn when_resizable(self, resizable: bool, id: &'static str, room: (f32, f32, f32)) -> Self {
+    fn when_resizable(self, resizable: bool, id: &'static str, room: Room) -> Self {
         if !resizable {
             return self;
         }
         // Painted after every dialog: the surface's clip would cut what lies past the border, and the grips
-        // stay out of the content so a scrollbar at the edge keeps its press.
+        // stay out of the content so a scrollbar at the edge keeps its press. The corners last: they win
+        // where they overlap an edge.
         self.child(deferred(
-            div()
-                .absolute()
-                .inset_0()
-                .child(edge_grip(id, Grip::Left, room))
-                .child(edge_grip(id, Grip::Right, room))
-                .child(edge_grip(id, Grip::Bottom, room))
-                .child(edge_grip(id, Grip::BottomLeft, room))
-                .child(edge_grip(id, Grip::BottomRight, room)),
+            div().absolute().inset_0().children(
+                [
+                    Grip::Left,
+                    Grip::Right,
+                    Grip::Top,
+                    Grip::Bottom,
+                    Grip::TopLeft,
+                    Grip::TopRight,
+                    Grip::BottomLeft,
+                    Grip::BottomRight,
+                ]
+                .map(|g| edge_grip(id, g, room)),
+            ),
         ))
     }
 }
@@ -663,6 +782,10 @@ fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>) {
     let s = store(cx);
     // The layout of this render is done: the next render builds its own list.
     s.pass.clear();
+    // A dialog on its way out is painted until its exit transition ends; it is no longer open.
+    if s.leaving.contains(frame.id) {
+        return;
+    }
     let applied = s.applied_top.get(frame.id).copied().unwrap_or(0.0);
     s.top0.insert(frame.id, rect.y - applied);
     match s.live.iter_mut().find(|l| l.id == frame.id) {
@@ -674,41 +797,31 @@ fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>) {
 /// An edge or corner grip, laid against the content: over the border and `EDGE` past it, moved in by what
 /// the window lacks (`room`, from [`room_outside`]). It takes the press from what lies under it (the
 /// backdrop would close the dialog).
-fn edge_grip(id: &'static str, which: Grip, room: (f32, f32, f32)) -> impl IntoElement {
+fn edge_grip(id: &'static str, which: Grip, room: Room) -> impl IntoElement {
     let out = zpx(EDGE).as_f32() + BORDER;
-    let (l, r, b) = room;
     let el = grip_el(id, which).occlude();
+    let corner = px(out);
+    let (l, t, r, b) = (
+        px(room.left - out),
+        px(room.top - out),
+        px(room.right - out),
+        px(room.bottom - out),
+    );
     let el = match which {
         Grip::Title => el,
-        Grip::Left => el
-            .top(zpx(BAR_H))
-            .bottom_0()
-            .left(px(l - out))
-            .w(px(out))
-            .cursor_col_resize(),
-        Grip::Right => el
-            .top(zpx(BAR_H))
-            .bottom_0()
-            .right(px(r - out))
-            .w(px(out))
-            .cursor_col_resize(),
-        Grip::Bottom => el
-            .left_0()
-            .right_0()
-            .bottom(px(b - out))
-            .h(px(out))
-            .cursor_row_resize(),
-        Grip::BottomLeft => el
-            .left(px(l - out))
-            .bottom(px(b - out))
-            .size(px(out))
-            .cursor(gpui_kit::CursorStyle::ResizeUpRightDownLeft),
-        Grip::BottomRight => el
-            .right(px(r - out))
-            .bottom(px(b - out))
-            .size(px(out))
-            .cursor(gpui_kit::CursorStyle::ResizeUpLeftDownRight),
+        Grip::Left => el.top_0().bottom_0().left(l).w(px(out)),
+        Grip::Right => el.top_0().bottom_0().right(r).w(px(out)),
+        Grip::Top => el.left_0().right_0().top(t).h(px(out)),
+        Grip::Bottom => el.left_0().right_0().bottom(b).h(px(out)),
+        Grip::TopLeft => el.left(l).top(t).size(corner),
+        Grip::TopRight => el.right(r).top(t).size(corner),
+        Grip::BottomLeft => el.left(l).bottom(b).size(corner),
+        Grip::BottomRight => el.right(r).bottom(b).size(corner),
     };
+    // The arrow, and its marker for the pointer tests (`grab::under_pointer`).
+    let el = el
+        .cursor(which.cursor())
+        .child(crate::util::grab::shape_probe(which.cursor()));
     with_gesture(el, id, which)
 }
 
@@ -737,7 +850,16 @@ fn with_gesture(
     id: &'static str,
     which: Grip,
 ) -> impl IntoElement {
-    el.on_mouse_down(MouseButton::Left, move |ev, _, cx| {
+    el.on_mouse_down(MouseButton::Left, move |ev, window, cx| {
+        // A double click on the title bar: the dialog's own size and place again.
+        if which == Grip::Title && ev.click_count >= 2 {
+            let s = store(cx);
+            s.arrange = None;
+            s.drag = None;
+            reset(cx, id);
+            window.refresh();
+            return;
+        }
         let s = store(cx);
         s.arrange = None;
         let Some(live) = s.live.iter().find(|l| l.id == id).copied() else {
@@ -778,40 +900,62 @@ fn with_gesture(
             (ev.event.position.x - from.x).as_f32(),
             (ev.event.position.y - from.y).as_f32(),
         );
-        let right = start.x + start.w;
-        let mut g = start;
-        match which {
-            Grip::Title => {
-                g.x += dx;
-                g.y += dy;
+        let view = Area::of(window, cx);
+        let g = if which == Grip::Title {
+            Geo {
+                x: start.x + dx,
+                y: start.y + dy,
+                ..start
             }
-            Grip::Right => g.w += dx,
-            Grip::Left => {
-                g.x += dx;
-                g.w -= dx;
-            }
-            Grip::Bottom => g.h += dy,
-            Grip::BottomRight => {
-                g.w += dx;
-                g.h += dy;
-            }
-            Grip::BottomLeft => {
-                g.x += dx;
-                g.w -= dx;
-                g.h += dy;
-            }
-        }
-        if which != Grip::Title {
-            g.sized = true;
-            g.w = g.w.max(min.0);
-            g.h = g.h.max(min.1);
-            if matches!(which, Grip::Left | Grip::BottomLeft) {
-                g.x = right - g.w;
-            }
-        }
-        set_geo(cx, id, g.clamped(view_of(window), min));
+        } else {
+            resized(start, which, (dx, dy), min, view)
+        };
+        set_geo(cx, id, g.clamped(view, min));
         window.refresh();
     })
+}
+
+/// `start` resized by grip `which` moved by `(dx, dy)`: only the grip's edges move, never under `min`, never
+/// past the window's edges (the other edges stay where they are).
+fn resized(start: Geo, which: Grip, (dx, dy): (f32, f32), min: (f32, f32), view: Area) -> Geo {
+    let (left, top, right, bottom) = which.edges();
+    let (mut x0, mut y0) = (start.x, start.y);
+    let (mut x1, mut y1) = (start.x + start.w, start.y + start.h);
+    if left {
+        x0 = (x0 + dx).max(0.0).min(x1 - min.0.min(x1));
+    }
+    if right {
+        x1 = (x1 + dx).min(view.w).max(x0 + min.0.min(view.w - x0));
+    }
+    if top {
+        y0 = (y0 + dy).max(0.0).min(y1 - min.1.min(y1));
+    }
+    if bottom {
+        y1 = (y1 + dy).min(view.h).max(y0 + min.1.min(view.h - y0));
+    }
+    // Never bigger than a dialog may be: the moved edge gives way.
+    if x1 - x0 > view.max_w {
+        if left {
+            x0 = x1 - view.max_w;
+        } else {
+            x1 = x0 + view.max_w;
+        }
+    }
+    if y1 - y0 > view.max_h {
+        if top {
+            y0 = y1 - view.max_h;
+        } else {
+            y1 = y0 + view.max_h;
+        }
+    }
+    Geo {
+        x: x0,
+        y: y0,
+        w: x1 - x0,
+        h: y1 - y0,
+        sized: true,
+    }
+    .edges_in(view)
 }
 
 /// Where dialog `id` stands now: where it was put, else where it was drawn.
@@ -840,7 +984,10 @@ fn grip_name(g: Grip) -> &'static str {
         Grip::Title => "bar",
         Grip::Left => "grip-left",
         Grip::Right => "grip-right",
+        Grip::Top => "grip-top",
         Grip::Bottom => "grip-bottom",
+        Grip::TopLeft => "grip-top-left",
+        Grip::TopRight => "grip-top-right",
         Grip::BottomLeft => "grip-bottom-left",
         Grip::BottomRight => "grip-bottom-right",
     }

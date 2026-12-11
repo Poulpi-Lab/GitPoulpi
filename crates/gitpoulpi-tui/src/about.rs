@@ -377,9 +377,12 @@ fn persist(idx: usize) {
     }
 }
 
-/// Writes `slug` as the colour of installation `id` into the file at `path`.
-/// `seeded` supplies the entry when the file has none yet (a pinned id keeps
-/// its seeded entry in memory only).
+/// Writes `slug` as the terminal colour of installation `id` into the file at
+/// `path`. `seeded` supplies the entry when the file has none yet (a pinned id
+/// keeps its seeded entry in memory only). The desktop program's colour is its
+/// own: when it still followed the terminal one it is pinned first to what it
+/// wears, so this pick never repaints the desktop (its About, title bar and
+/// launchers).
 fn write_colour(
     path: &std::path::Path,
     id: &str,
@@ -387,9 +390,9 @@ fn write_colour(
     seeded: &gitpoulpi_config::Config,
     slug: &str,
 ) -> gitpoulpi_config::Result<()> {
-    if primary {
-        return gitpoulpi_config::set_in_file(path, "ui.logo_color", slug).map(drop);
-    }
+    let ui_logo = gitpoulpi_config::Config::load(path)
+        .map(|c| c.ui.logo_color)
+        .unwrap_or_else(|_| seeded.ui.logo_color.clone());
     let base = seeded
         .installation
         .settings
@@ -397,8 +400,16 @@ fn write_colour(
         .cloned()
         .unwrap_or_default();
     gitpoulpi_config::set_installation_in_file(path, |i| {
-        i.settings.entry(id.to_string()).or_insert(base).logo_color = slug.to_string();
-    })
+        let entry = i.settings.entry(id.to_string()).or_insert(base);
+        gitpoulpi_config::installation::pin_desktop_logo_color(entry, primary, &ui_logo);
+        if !primary {
+            entry.logo_color = slug.to_string();
+        }
+    })?;
+    if primary {
+        gitpoulpi_config::set_in_file(path, "ui.logo_color", slug)?;
+    }
+    Ok(())
 }
 
 /// Picks colorway `idx` outright and saves it.
@@ -1296,6 +1307,48 @@ mod tests {
         assert_eq!(config.ui.logo_color, "ocean");
         assert_eq!(config.installation.settings["aaaa"].logo_color, "green");
         assert_eq!(config.installation.settings["bbbb"].logo_color, "sun");
+    }
+
+    /// The terminal UI's pick is the terminal colour only: the desktop program of the same installation
+    /// keeps the colour it wore (pinned when it still followed the terminal one), for a primary too.
+    #[test]
+    fn about_click_leaves_the_desktop_colour_alone() {
+        use gitpoulpi_config::{installation, Config};
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("config.toml");
+        // The owner's dev entry after the merge: one colour, meant for the desktop.
+        std::fs::write(
+            &file,
+            "[installation.settings.dddd]\nkind = \"dev\"\nlogo_color = \"magenta\"\n",
+        )
+        .unwrap();
+        let seeded = Config::default();
+        write_colour(&file, "dddd", false, &seeded, "sun").unwrap();
+        let config = Config::load(&file).unwrap();
+        let eff = installation::effective_of(&config, "dddd").unwrap();
+        assert_eq!(
+            (eff.logo_color.as_str(), eff.desktop_logo_color.as_str()),
+            ("sun", "magenta")
+        );
+        // A second pick: the desktop colour is its own now and stays.
+        write_colour(&file, "dddd", false, &seeded, "teal").unwrap();
+        let config = Config::load(&file).unwrap();
+        let eff = installation::effective_of(&config, "dddd").unwrap();
+        assert_eq!(eff.desktop_logo_color, "magenta");
+
+        // The primary writes `ui.logo_color`; its desktop wore that colour and keeps it.
+        std::fs::write(
+            &file,
+            "[ui]\nlogo_color = \"violet\"\n\n[installation]\nprimary = \"pppp\"\n",
+        )
+        .unwrap();
+        write_colour(&file, "pppp", true, &seeded, "ocean").unwrap();
+        let config = Config::load(&file).unwrap();
+        let eff = installation::effective_of(&config, "pppp").unwrap();
+        assert_eq!(
+            (eff.logo_color.as_str(), eff.desktop_logo_color.as_str()),
+            ("ocean", "violet")
+        );
     }
 
     /// The reference is the eyes (half-way across the logo, 6/16 down), not

@@ -531,15 +531,14 @@ impl RightPanel {
             .flex_1()
             .min_h_0()
             .w_full()
-            .border_1()
-            .border_color(if self.files_focused {
-                skin.accent
-            } else {
-                skin.border
-            })
-            .rounded(zpx(3.0))
             .child(
                 div()
+                    .relative()
+                    // The list with the keyboard: the accent bar and tint over its header (no frame).
+                    .when(self.files_focused, |d| {
+                        d.bg(crate::util::focus_mark::tint(skin))
+                            .child(crate::util::focus_mark::bar("wip-all-box", skin))
+                    })
                     .flex_none()
                     .h(zpx(26.0))
                     .px(zpx(8.0))

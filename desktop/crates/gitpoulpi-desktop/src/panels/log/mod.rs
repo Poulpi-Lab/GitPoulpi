@@ -42,7 +42,6 @@ mod search;
 mod stats;
 pub mod tips;
 
-use crate::zoom::zpx;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -718,13 +717,8 @@ impl Render for LogPanel {
             .on_action(cx.listener(|this, _: &ExtendDown, _, cx| this.extend_by(1, cx)))
             .on_action(cx.listener(|this, _: &NextPill, _, cx| this.step_pill(true, cx)))
             .on_action(cx.listener(|this, _: &PrevPill, _, cx| this.step_pill(false, cx)))
-            .border_1()
-            .border_color(if focus_ring {
-                skin.border_focused
-            } else {
-                skin.border
-            })
-            .rounded(zpx(3.0))
+            // No frame: the table takes the centre whole, the pane dividers are its only edges. The
+            // keyboard is shown by the accent bar over the header (`util::focus_mark`), drawn last.
             .relative()
             // While a column edge or a header is held, the pointer is followed window-wide.
             .when(self.columns.dragging(), |d| d.child(self.drag_tracker(cx)))
@@ -736,7 +730,7 @@ impl Render for LogPanel {
                     .min_h_0()
                     // A sideways wheel, or Shift + the wheel, over the header or the rows scrolls the columns.
                     .child(self.wheel_catcher(cx))
-                    .child(self.header(&skin, cx))
+                    .child(self.header(&skin, focus_ring, cx))
                     .child(
                         div()
                             .relative()
@@ -756,6 +750,9 @@ impl Render for LogPanel {
             .children(self.ref_popup_overlay(&skin, cx))
             .children(self.chooser_overlay(&skin, cx))
             .children(self.author_popup_overlay(&skin, cx))
+            .when(focus_ring, |d| {
+                d.child(crate::util::focus_mark::bar("log", &skin))
+            })
     }
 }
 

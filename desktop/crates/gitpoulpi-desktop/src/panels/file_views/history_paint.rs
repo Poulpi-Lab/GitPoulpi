@@ -257,6 +257,13 @@ impl HistoryPanel {
         // working-tree comparison, Show in Log and Restore are the list's menu and the palette.
         h_flex()
             .debug_selector(|| "history-title".to_string())
+            .relative()
+            // The list with the keyboard: the accent bar over its title row and the tint behind it (the
+            // list has no frame to light).
+            .when(focused, |d| {
+                d.bg(crate::util::focus_mark::tint(skin))
+                    .child(crate::util::focus_mark::bar("history-title", skin))
+            })
             .flex_none()
             .min_h(zpx(26.0))
             .px(zpx(8.0))

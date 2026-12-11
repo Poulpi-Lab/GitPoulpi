@@ -29,10 +29,10 @@ use crate::commands::nav_badges::NavTarget;
 use crate::theme::Skin;
 
 const LIST_ROW_H: f32 = 24.0;
-/// A box's header row; a folded box is the header and its two borders.
+/// A box's header row; a folded box is its header alone (the boxes have no frame).
 const BOX_HEAD_H: f32 = 26.0;
-/// The room between the two boxes.
-const BOX_GAP: f32 = 4.0;
+/// The room between the two boxes: the hairline between them, centred in it.
+const BOX_GAP: f32 = crate::util::splitter::GRIP;
 
 /// How tall one box is drawn: a fixed height, or the rest of the band.
 #[derive(Clone, Copy)]
@@ -512,13 +512,19 @@ impl RightPanel {
             .hover(|d| d.bg(skin.hover))
             .child(section.bulk_label())
         };
-        let accent = skin.accent;
         let box_id: &'static str = match section {
             StatusSection::Unstaged => "wip-box-unstaged",
             StatusSection::Staged => "wip-box-staged",
         };
         let head = h_flex()
             .id((box_id, 1usize))
+            .relative()
+            // The list with the keyboard: the accent bar over its header and the tint behind it (the
+            // boxes have no frame to light).
+            .when(active, |d| {
+                d.bg(crate::util::focus_mark::tint(skin))
+                    .child(crate::util::focus_mark::bar(box_id, skin))
+            })
             .flex_none()
             .h(zpx(BOX_HEAD_H))
             .px(zpx(8.0))
@@ -550,11 +556,9 @@ impl RightPanel {
                     });
                 }
             });
+        let drop_tint = crate::util::focus_mark::tint(skin);
         v_flex()
             .w_full()
-            .border_1()
-            .border_color(if active { skin.accent } else { skin.border })
-            .rounded(zpx(3.0))
             .child(head)
             // Its share of the band (`boxes_band`): never below its title, and an open box keeps a row.
             .map(|d| match height {
@@ -572,7 +576,7 @@ impl RightPanel {
                 d.downcast_ref::<Arc<DraggedFiles>>()
                     .is_some_and(|d| d.from != section)
             })
-            .drag_over::<Arc<DraggedFiles>>(move |s, _, _, _| s.border_color(accent))
+            .drag_over::<Arc<DraggedFiles>>(move |s, _, _, _| s.bg(drop_tint))
             .on_drop(cx.listener(move |this, d: &Arc<DraggedFiles>, _, cx| {
                 this.drop_files(section, d, cx)
             }))
@@ -610,8 +614,8 @@ impl RightPanel {
             .debug_selector(|| super::FIRST_TITLE.to_string())
             .flex_none()
             .h(zpx(super::TITLE_ROW_H))
-            // The pane's first title row: it leaves the collapse chevron its room (no box border here).
-            .pl(zpx(super::DIVIDER_W + super::CHEVRON_ROOM - super::PANE_PAD))
+            // The pane's first title row: it leaves the collapse chevron its room.
+            .pl(zpx(super::DIVIDER_W + super::CHEVRON_ROOM))
             .gap(zpx(8.0))
             .items_center()
             .child(
@@ -741,9 +745,9 @@ impl RightPanel {
             .relative()
             .flex_1()
             .min_h(px(2.0 * open_box_min_h() + gap))
-            .gap(px(gap))
             .child(probe)
             .child(self.section_box(StatusSection::Unstaged, upper, &self.scroll, cx, skin))
+            .child(crate::util::splitter::rule("wip-boxes-rule", skin).h(px(gap)))
             .child(self.section_box(StatusSection::Staged, lower, &self.scroll_staged, cx, skin))
     }
 
@@ -767,6 +771,8 @@ impl RightPanel {
             .gap(zpx(4.0))
             .child(self.wip_header(skin, cx))
             .child(self.wip_controls(window, skin, cx))
+            // One hairline between the controls and the lists, one between the lists and the form.
+            .child(crate::util::splitter::rule("wip-lists-rule", skin).h(px(1.0)))
             .children(self.lfs_banner.clone().map(|text| {
                 div()
                     .id("lfs-banner")
@@ -780,16 +786,17 @@ impl RightPanel {
                     .on_click(|_, _, cx| cx.open_url(gitpoulpi_core::domain::LFS_INSTALL_URL))
             }))
             .child(boxes)
+            .child(crate::util::splitter::rule("wip-form-rule", skin).h(px(1.0)))
             .child(self.composer_view(window, skin, cx))
     }
 }
 
-/// A folded box: its header and its two borders.
+/// A folded box: its header.
 fn folded_box_h() -> f32 {
-    crate::zoom::scale(BOX_HEAD_H) + 2.0
+    crate::zoom::scale(BOX_HEAD_H)
 }
 
-/// The least an open box keeps: its header, one row and its borders.
+/// The least an open box keeps: its header and one row.
 fn open_box_min_h() -> f32 {
     folded_box_h() + crate::zoom::scale(LIST_ROW_H)
 }
@@ -865,13 +872,13 @@ fn section_slot(section: StatusSection) -> usize {
 }
 
 /// Whether a box `width` wide holds its bulk button's label beside its `title` (the terminal UI's
-/// `status_bulk_button_layout`, in pixels): the header's paddings and borders, the bold title, the label
+/// `status_bulk_button_layout`, in pixels): the header's paddings, the bold title, the label
 /// and its button padding, and a little air between them.
 fn bulk_fits(width: f32, title: &str, bulk: &str, window: &Window, cx: &gpui_kit::App) -> bool {
     use crate::panels::log::cell_text::shaped;
     let rem = window.rem_size();
     let title_w = shaped(window, cx, title, rem * 0.875, true);
     let bulk_w = shaped(window, cx, bulk, rem * 0.75, false) + 2.0 * rem.as_f32() * 0.25;
-    let frame = 2.0 * crate::zoom::scale(8.0) + 2.0;
+    let frame = 2.0 * crate::zoom::scale(8.0);
     width - frame - title_w - crate::zoom::scale(8.0) >= bulk_w
 }

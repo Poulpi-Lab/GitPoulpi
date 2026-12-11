@@ -2,6 +2,7 @@
 //! pane), the toolbar row and the status line. Chrome lives in `chrome.rs`, the palette in `palette.rs`.
 
 use crate::zoom::zpx;
+use gpui_kit::prelude::FluentBuilder as _;
 use std::time::Duration;
 
 use gitpoulpi_app::keymap::Ctx;
@@ -1412,6 +1413,7 @@ impl Render for Workspace {
         } else {
             (center, None)
         };
+        let unframed_centre = matches!(self.center, Center::Log | Center::FileHistory);
         let (left_range, right_range) = self.side_ranges(&layout, window, cx);
         let mut panes = h_resizable("gp-panes")
             .with_state(&self.panes)
@@ -1440,7 +1442,9 @@ impl Render for Workspace {
                         .debug_selector(|| "pane-centre".into())
                         .relative()
                         .size_full()
-                        .p(zpx(4.0))
+                        // The Log and the file history have no frame: they take the centre whole, up to
+                        // the pane dividers and the toolbar. The other views keep their margin.
+                        .when(!unframed_centre, |d| d.p(zpx(4.0)))
                         .child(center)
                         .children(log_badge.map(|c| crate::commands::nav_badges::chip(c, &skin))),
                 ),

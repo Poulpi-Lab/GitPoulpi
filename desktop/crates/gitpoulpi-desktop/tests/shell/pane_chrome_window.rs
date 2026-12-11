@@ -1,5 +1,5 @@
 //! The panes' chrome with real gestures on the headless window: the Refs pane's title row (one chevron, the
-//! Filter box's title on its border), the pane dividers (a wide grab zone lit under the pointer and while
+//! Filter row's title beside its field), the pane dividers (a wide grab zone lit under the pointer and while
 //! dragged) and the layout of a narrow or short window (the side panes yield before the centre).
 
 use crate::gesture_common::{bounds, fills, settle};
@@ -31,7 +31,7 @@ fn hover(cx: &mut TestAppContext, window: AnyWindowHandle, at: Point<Pixels>) {
 // -- the Refs pane's title row ------------------------------------------------------------------------------
 
 #[gpui_kit::test]
-fn the_refs_title_row_has_one_chevron_and_the_filter_title_sits_on_the_border(
+fn the_refs_title_row_has_one_chevron_and_the_filter_title_sits_beside_its_field(
     cx: &mut TestAppContext,
 ) {
     let w = window_of(cx, 1400.0, 900.0);
@@ -50,22 +50,22 @@ fn the_refs_title_row_has_one_chevron_and_the_filter_title_sits_on_the_border(
         "centred on the title row: {chevron:?} {header:?}"
     );
     assert!(chevron.right() <= header.right() + px(1.0) && chevron.left() > header.left());
-    // The Filter box: its title straddles the top border and never reaches down over the field.
-    let frame = bounds(cx, window, "refs-filter-box");
+    // The Filter row: no frame, its title left of the field on the same line, the hairline under it.
+    let row = bounds(cx, window, "refs-filter-box");
     let title = bounds(cx, window, "refs-filter-title");
     let field = bounds(cx, window, "refs-filter-field");
     assert!(
-        title.top() < frame.top() && title.bottom() > frame.top(),
-        "on the border: {title:?} {frame:?}"
+        title.right() <= field.left()
+            && title.top() < field.bottom()
+            && field.top() < title.bottom(),
+        "the title is beside the field: {title:?} {field:?}"
     );
+    assert!(field.bottom() <= row.bottom() && field.top() >= row.top());
+    let rule = bounds(cx, window, "refs-filter-rule");
     assert!(
-        title.bottom() <= field.top(),
-        "the title leaves the field alone: {title:?} {field:?}"
+        rule.top() >= row.bottom() - px(1.0),
+        "the hairline under the row: {rule:?} {row:?}"
     );
-    assert!(field.bottom() <= frame.bottom());
-    // The title sits in a notch of the top line, as the terminal UI's title replaces the border
-    // characters: no line runs through the text, the line goes on either side of it.
-    crate::gesture_common::assert_title_notched(cx, window, "refs-filter-title");
 }
 
 // -- the splitters ------------------------------------------------------------------------------------------
@@ -172,7 +172,7 @@ fn a_section_splitter_grabs_beside_its_line_and_lights_while_dragged(cx: &mut Te
         "the band is wide enough to aim at: {band:?}"
     );
     let line = bounds(cx, window, "sec-split-0-line");
-    assert!(!lit_in(cx, window, line), "nothing drawn at rest");
+    assert!(!lit_in(cx, window, line), "the hairline at rest, not lit");
     // 3.5 px below the line's centre: the band (8 px, centred) still holds it.
     let at = Point::new(band.center().x, band.center().y + px(3.5));
     hover(cx, window, at);

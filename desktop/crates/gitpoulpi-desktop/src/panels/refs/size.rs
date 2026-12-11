@@ -2,7 +2,6 @@
 //! heights are the terminal UI's own (`sidebar_heights` of the session's layout, in rows of the section's
 //! body plus its two border rows), so both frontends keep the same choice; `0` is "automatic".
 
-use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
 use gpui_kit::Context;
 
@@ -52,25 +51,24 @@ impl RefsPanel {
         si: usize,
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
-        use gpui_kit::{div, InteractiveElement as _, IntoElement as _, MouseButton, Styled as _};
+        use gpui_kit::{div, InteractiveElement as _, IntoElement as _, MouseButton};
         let Some(section) = self.sections.get(si) else {
             return div().into_any_element();
         };
         let kind = section.kind;
         let resizable = !self.closed.contains(&kind) && !section.rows.is_empty();
-        if !resizable {
-            return div()
-                .flex_none()
-                .h(zpx(crate::util::splitter::GRIP))
-                .into_any_element();
-        }
         let skin = cx.global::<crate::theme::Skin>().clone();
+        // The hairline between two sections: the splitter of the section above it, or a plain line
+        // when that one cannot be sized.
+        if !resizable {
+            return crate::util::splitter::rule(format!("sec-rule-{si}"), &skin).into_any_element();
+        }
         let held = self.split.is_some_and(|d| d.kind == kind);
         crate::util::splitter::grip(
             format!("sec-split-{si}"),
             crate::util::splitter::Line::Horizontal,
             held,
-            None,
+            Some(skin.border),
             &skin,
         )
         .on_mouse_down(

@@ -2,6 +2,7 @@
 
 pub mod bar_fit;
 pub mod flat_input;
+pub mod focus_mark;
 pub mod grab;
 pub mod md_alerts;
 pub mod patch;

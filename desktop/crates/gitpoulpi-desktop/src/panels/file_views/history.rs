@@ -682,13 +682,8 @@ impl Render for HistoryPanel {
                             .on_key_down(
                                 cx.listener(|this, ev: &KeyDownEvent, _, cx| this.on_key(ev, cx)),
                             )
-                            // The terminal UI's bordered list: the file in the border, the close cross.
-                            .border_1()
-                            .border_color(if self.focus.contains_focused(window, cx) {
-                                skin.border_focused
-                            } else {
-                                skin.border
-                            })
+                            // The terminal UI's list, without its frame: the file in the title row,
+                            // the close cross; the divider beside it is the only line.
                             .child(self.header(&skin, self.focus.contains_focused(window, cx), cx))
                             .child(div().flex_1().min_h_0().w_full().child(left)),
                     )

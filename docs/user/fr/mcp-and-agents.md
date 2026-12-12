@@ -546,47 +546,47 @@ vous confirmez.
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Commandes non exposées comme outils :
 
-| CLI | Why |
+| CLI | Pourquoi |
 |---|---|
-| `gitpoulpi hosting integrations trust` | accepting a changed address, account or certificate is the user's decision; an agent is told the security check needs the user |
-| `gitpoulpi hosting integrations git-https` | which account's token git uses over HTTPS is the user's decision; an agent could switch repositories to a more privileged token (the `hosting_integrations_list` and `repo_auth_show` tools report it) |
-| `gitpoulpi ai trust` | binding an API key to another address is the user's decision |
-| `gitpoulpi mcp serve` | the MCP server cannot spawn/serve a copy of itself |
-| `gitpoulpi mcp token` | prints, copies and rotates the key that guards this very server: an agent must not read or replace it |
-| `gitpoulpi completions` | shell completion generation, not a GitBackend operation |
-| `gitpoulpi shell-init` | prints a wrapper function for the user's own shell, not a GitBackend operation |
-| `gitpoulpi desktop shortcut status` | launcher shortcuts are the user's desktop, not a repository; they need the TUI's icon renderer |
-| `gitpoulpi desktop shortcut install` | writes files into the user's launcher, Start menu and Desktop |
-| `gitpoulpi desktop shortcut remove` | deletes files from the user's launcher, Start menu and Desktop |
+| `gitpoulpi hosting integrations trust` | accepter une adresse, un compte ou un certificat qui a changé est la décision de l'utilisateur ; un agent apprend que le contrôle de sécurité a besoin de l'utilisateur |
+| `gitpoulpi hosting integrations git-https` | le choix du compte dont git utilise le jeton en HTTPS revient à l'utilisateur ; un agent pourrait faire passer des dépôts sur un jeton aux droits plus étendus (les outils `hosting_integrations_list` et `repo_auth_show` l'indiquent) |
+| `gitpoulpi ai trust` | lier une clé d'API à une autre adresse est la décision de l'utilisateur |
+| `gitpoulpi mcp serve` | le serveur MCP ne peut pas lancer ni servir une copie de lui-même |
+| `gitpoulpi mcp token` | affiche, copie et renouvelle la clé qui protège ce serveur même : un agent ne doit ni la lire ni la remplacer |
+| `gitpoulpi completions` | génère la complétion du shell, ce n'est pas une opération GitBackend |
+| `gitpoulpi shell-init` | affiche une fonction d'enveloppe pour le shell de l'utilisateur, ce n'est pas une opération GitBackend |
+| `gitpoulpi desktop shortcut status` | les raccourcis du lanceur font partie du bureau de l'utilisateur, pas d'un dépôt ; ils demandent le rendu d'icônes de l'interface terminal |
+| `gitpoulpi desktop shortcut install` | écrit des fichiers dans le lanceur, le menu Démarrer et le Bureau de l'utilisateur |
+| `gitpoulpi desktop shortcut remove` | supprime des fichiers du lanceur, du menu Démarrer et du Bureau de l'utilisateur |
 | `gitpoulpi desktop folder-menu status` | le menu du gestionnaire de fichiers fait partie du bureau de l'utilisateur, pas d'un dépôt |
 | `gitpoulpi desktop folder-menu install` | écrit des entrées dans les menus du gestionnaire de fichiers et dans le registre de l'utilisateur |
 | `gitpoulpi desktop folder-menu remove` | supprime des entrées des menus du gestionnaire de fichiers et du registre de l'utilisateur |
-| `gitpoulpi alias create` | writes a command into the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi alias remove` | deletes a command from the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi installation show` | describes this machine's GitPoulpi installations (folders, environments); local, like desktop and alias |
-| `gitpoulpi installation set` | changes this installation's own names, colour, aliases and environment in the user's config |
-| `gitpoulpi path add` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi path remove` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi uninstall` | removes GitPoulpi's own program files, aliases, PATH entries and shortcuts from the machine |
-| `gitpoulpi launch` | starts a terminal window on the user's desktop; the launcher shortcuts' own entry point |
-| `gitpoulpi daemon run` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon start` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon stop` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon restart` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon status` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi rewrite script trust` | trusting an unsandboxed script is a person's decision; an agent can only run scripts a person trusted |
-| `gitpoulpi config set` | an agent must not be able to rewrite its own gating config |
-| `gitpoulpi hosting ssh-key create` | writes a private key and uploads it; too dangerous to let an agent automate |
-| `gitpoulpi hosting login` | takes a secret token on stdin; a token must not pass through an agent's tool-call transcript |
-| `gitpoulpi repo-auth set` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
-| `gitpoulpi repo-auth clear` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
-| `gitpoulpi sequence add` | a sequence is a list of commands that run later (and can be bound to a key): an agent must not write its own macros, or edit the config that gates it |
-| `gitpoulpi sequence remove` | removes a sequence from the user's config; the user's macros are theirs to manage |
-| `gitpoulpi sequence trust` | trusting the sequences a repository commits (they run commands on the user's machine) is a person's decision; an agent can only run sequences a person trusted |
-| `gitpoulpi sequence untrust` | withdrawing the trust of a repository's sequences is a person's decision, like granting it |
-| `gitpoulpi flow trust-hooks` | trusting the shell commands a repository commits is a person's decision; an agent can only run hooks a person trusted |
+| `gitpoulpi alias create` | écrit une commande dans le PATH de l'utilisateur ; un agent ne modifie jamais le shell de l'utilisateur |
+| `gitpoulpi alias remove` | supprime une commande du PATH de l'utilisateur ; un agent ne modifie jamais le shell de l'utilisateur |
+| `gitpoulpi installation show` | décrit les installations de GitPoulpi de cette machine (dossiers, environnements) ; local, comme desktop et alias |
+| `gitpoulpi installation set` | modifie les noms, la couleur, les alias et l'environnement propres à cette installation dans la configuration de l'utilisateur |
+| `gitpoulpi path add` | modifie les fichiers rc du shell de l'utilisateur ou son PATH utilisateur Windows |
+| `gitpoulpi path remove` | modifie les fichiers rc du shell de l'utilisateur ou son PATH utilisateur Windows |
+| `gitpoulpi uninstall` | retire de la machine les fichiers du programme GitPoulpi, ses alias, ses entrées du PATH et ses raccourcis |
+| `gitpoulpi launch` | ouvre une fenêtre de terminal sur le bureau de l'utilisateur ; c'est le point d'entrée des raccourcis du lanceur |
+| `gitpoulpi daemon run` | cycle de vie du processus démon, ce n'est pas une opération GitBackend |
+| `gitpoulpi daemon start` | cycle de vie du processus démon, ce n'est pas une opération GitBackend |
+| `gitpoulpi daemon stop` | cycle de vie du processus démon, ce n'est pas une opération GitBackend |
+| `gitpoulpi daemon restart` | cycle de vie du processus démon, ce n'est pas une opération GitBackend |
+| `gitpoulpi daemon status` | cycle de vie du processus démon, ce n'est pas une opération GitBackend |
+| `gitpoulpi rewrite script trust` | faire confiance à un script hors bac à sable est la décision d'une personne ; un agent ne peut lancer que les scripts qu'une personne a approuvés |
+| `gitpoulpi config set` | un agent ne doit pas pouvoir réécrire la configuration qui le limite |
+| `gitpoulpi hosting ssh-key create` | écrit une clé privée et la téléverse ; trop dangereux pour laisser un agent l'automatiser |
+| `gitpoulpi hosting login` | reçoit un jeton secret sur stdin ; un jeton ne doit pas passer par la transcription des appels d'outils d'un agent |
+| `gitpoulpi repo-auth set` | l'identité avec laquelle un dépôt s'authentifie est la décision de l'utilisateur ; un agent pourrait faire passer un dépôt sur un jeton aux droits plus étendus |
+| `gitpoulpi repo-auth clear` | l'identité avec laquelle un dépôt s'authentifie est la décision de l'utilisateur ; un agent pourrait faire passer un dépôt sur un jeton aux droits plus étendus |
+| `gitpoulpi sequence add` | une séquence est une liste de commandes qui s'exécutent plus tard (et peuvent être liées à une touche) : un agent ne doit pas écrire ses propres macros, ni modifier la configuration qui le limite |
+| `gitpoulpi sequence remove` | retire une séquence de la configuration de l'utilisateur ; c'est à lui de gérer ses macros |
+| `gitpoulpi sequence trust` | faire confiance aux séquences qu'un dépôt commite (elles exécutent des commandes sur la machine de l'utilisateur) est la décision d'une personne ; un agent ne peut lancer que les séquences qu'une personne a approuvées |
+| `gitpoulpi sequence untrust` | retirer la confiance accordée aux séquences d'un dépôt est la décision d'une personne, comme l'accorder |
+| `gitpoulpi flow trust-hooks` | faire confiance aux commandes shell qu'un dépôt commite est la décision d'une personne ; un agent ne peut lancer que les hooks qu'une personne a approuvés |
 <!-- mcp-tools:end -->
 
 ### Les actions de workflow de branches sont en planifier puis exécuter

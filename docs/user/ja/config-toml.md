@@ -37,7 +37,7 @@
 | `general.group_worktree_tabs` | `true` | リポジトリにひも付いた worktree のタブを、そのリポジトリのタブのすぐ後ろに並べます：worktree を開いたとき、worktree のタブをドラッグして離したとき（グループの隣に戻ります。リポジトリのタブがグループの先頭で、worktree がその後に続きます）、この設定をオンにしたとき。オフの場合、タブは置いた場所のままです。 |
 | `general.undo_depth` | `100` | 元に戻す操作でさかのぼれる操作の数です。`0` は無制限です。 |
 | `general.conflict_detection` | `true` | 競合の事前検出：現在のブランチを派生元のブランチへ merge すると競合する場合に、ログにバッジを表示します。バックグラウンドで計算され（メモリ上の merge：ファイル、インデックス、ref は変わりません）、リポジトリごとにオフにできます（`[preferences] conflict_detection`）。比較するベースブランチには専用の一覧があります：[`[conflict_prevention]`](#conflict_preventionベースブランチの一覧)。[merge の競合を解決する](merge-conflicts.md#競合の予防)を参照してください。 |
-| `general.dev_mode` | なし（自動） | ソースから GitPoulpi をビルドする人向けで、設定には表示されません。なしの場合：実行中の exe が `<checkout>/target/<profile>/` にあるとき（`target` の隣に `Cargo.toml` と `crates/gitpoulpi-tui` があるとき）にオンになります。`true` / `false` で強制できます。開発モードで使えるようになるのは `ui.launcher_build` だけです。 チェックアウトのデスクトップ用ワークスペースのビルドも対象です：`<checkout>/desktop/target/<profile>/`。 |
+| `general.dev_mode` | なし（自動） | ソースから GitPoulpi をビルドする人向けで、設定には表示されません。なしの場合：実行中の exe が `<checkout>/target/<profile>/` にあるとき（`target` の隣に `Cargo.toml` と `crates/gitpoulpi-tui` があるとき）にオンになります。`true` / `false` で強制できます。開発モードで使えるようになるのは `ui.launcher_build` だけです。チェックアウトのデスクトップ用ワークスペースのビルドも対象です：`<checkout>/desktop/target/<profile>/`。 |
 | `general.journal_outside` | `true` | シェルや AI エージェントがブランチ、tag、stash、HEAD に対して行った操作を、外部のものとして印を付けて元に戻す履歴の項目に記録し、`Ctrl+Z` で取り消せるようにします。ファイルの編集は記録されません。`undo_enabled` が必要です。[元に戻す・やり直す](undo-redo.md#gitpoulpi-の外で行われた変更)を参照してください。 |
 | `general.undo_enabled` | `true` | `false`：元に戻すための記録を一切行わず（最速）、元に戻す履歴は消去され、元に戻す／やり直すボタンは表示されなくなります。[元に戻す・やり直す](undo-redo.md)を参照してください。 |
 | `general.active_profile` | `""` | commit に使う `[[profiles]]` の ID です。空、または名前かメールアドレスが空のプロファイルの場合は、git の `user.name` / `user.email` を使います。 |
@@ -115,7 +115,7 @@ command = "\"C:\\Program Files\\paint.net\\paintdotnet.exe\" ${file}"
 | `ui.logo_color` | `""` | 「GitPoulpi について」ウィンドウのロゴの配色で、スラッグ（`violet`、`orange`、`teal`、`ocean`、`magenta`、`candy`、`coral`、`green`、`cyan`、`indigo`、`lavender`、`sun`、`mint`、`slate`）で指定します。空または未知の値はビルドの既定（`lavender`）になります。ロゴをクリックするか、「GitPoulpi について」ウィンドウで色を選ぶと書き込まれます。 |
 | `ui.command_alias` | `""` | ターミナルから GitPoulpi を起動するコマンドの名前です（例：`gp`。設定 > ランチャー、`gitpoulpi alias create`）。空：なし。英数字と `-`、`_`、`.` のみ。**作成：コマンドのエイリアス**ボタンが使う名前にすぎず、作成するまで何も存在しません。 |
 | `ui.command_alias_add` | `""` | `gitpoulpi --add` を実行する 2つ目のコマンドの名前です（例：`gpa`）。すでに起動中の GitPoulpi に、現在のフォルダーを新しいタブとして開きます（設定 > ランチャー、`gitpoulpi alias create gpa --add`）。空：なし。名前の規則は同じで、**作成**ボタンで `ui.command_alias` と一緒に作られます。 |
-| `ui.launcher_build` | `"current"` | 開発モードのときだけ有効です（`general.dev_mode` を参照。そのときだけ設定 > ランチャーに表示され、それ以外は無視されます）。`"current"`：ショートカットとコマンドエイリアスは、それらを作成したビルドを起動します。`"newest"`：ソースの `target/dist` と `target/release` のうち最も新しくビルドされたものを、クリックのたびに判定して起動します。どちらのビルドを起動しても、ショートカットは書き換えられません。 デスクトップ版プログラムでは、`"newest"` は `desktop/target/dist` と `desktop/target/release` から選び、ターミナルのビルドは選びません。 |
+| `ui.launcher_build` | `"current"` | 開発モードのときだけ有効です（`general.dev_mode` を参照。そのときだけ設定 > ランチャーに表示され、それ以外は無視されます）。`"current"`：ショートカットとコマンドエイリアスは、それらを作成したビルドを起動します。`"newest"`：ソースの `target/dist` と `target/release` のうち最も新しくビルドされたものを、クリックのたびに判定して起動します。どちらのビルドを起動しても、ショートカットは書き換えられません。デスクトップ版プログラムでは、`"newest"` は `desktop/target/dist` と `desktop/target/release` から選び、ターミナルのビルドは選びません。 |
 
 **アバターの検索**
 
@@ -154,7 +154,7 @@ command = "\"C:\\Program Files\\paint.net\\paintdotnet.exe\" ${file}"
 | `git.default_encoding` | `"utf-8"` | 有効な UTF-8 **ではない**テキスト（ファイルの内容、blame、diff、`encoding` ヘッダーのない commit メッセージ）のエンコーディングです。任意の WHATWG ラベルを指定できます（`windows-1252`、`shift_jis` など）。表示のみで、ステージ時に再エンコードすることはありません。リポジトリごとに上書きできます。 |
 | `git.lfs_enabled` | `true` | Git LFS を表示して操作します。リポジトリごとに上書きできます。[Git LFS](lfs.md)を参照してください。 |
 | `git.lfs_autofix_filters` | `true` | LFS を使うリポジトリの pull または push の前に、LFS フィルター / pre-push フックがなければインストールします（`git lfs install --local`、このリポジトリのみ）。[Git LFS](lfs.md)を参照してください。 |
-| `git.autocrlf`、`git.eol` | `"unset"`、`"native"` | *未使用*：リポジトリの `core.autocrlf` / `core.eol` は git 自身の設定で、設定 > Git とエンコードで編集します（または `gitpoulpi repo-config`）。 `core.fsmonitor` と `core.untrackedCache` も同様です（このページのスイッチは `true` を書き込むか、キーを削除します）。 |
+| `git.autocrlf`、`git.eol` | `"unset"`、`"native"` | *未使用*：リポジトリの `core.autocrlf` / `core.eol` は git 自身の設定で、設定 > Git とエンコードで編集します（または `gitpoulpi repo-config`）。`core.fsmonitor` と `core.untrackedCache` も同様です（このページのスイッチは `true` を書き込むか、キーを削除します）。 |
 | `credentials.https_mode` | `"credential_helper"` | fetch、pull、push、clone の HTTPS 認証：`credential_helper`（git のもの）、`prompt`（ヘルパーを無視し、git がターミナルで尋ねるため、バックグラウンドのデーモンでは失敗します）、`none`（公開リモートのみ）。古い `encrypted_file` は `credential_helper` として読まれます。 |
 | `ssh.key_type` | `"ed25519"` | *鍵ペアを生成*で作る種類：`ed25519`、`rsa`（4096 ビット）、`ecdsa`（NIST P-256）。ファイルは `gitpoulpi_<type>` になります。SSH 自体は常にお使いの ssh-agent と ssh の設定を使います。 |
 | `ssh.private_key_path`、`ssh.public_key_path` | 未設定 | *鍵ペアを生成*が記録します。`ssh.private_key_path` が設定されていると、fetch、pull、push、clone は `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes` を付けて git を実行します。秘密鍵のパスが空の場合は `ssh.public_key_path` が同じ働きをします（ssh が対応するエージェントの鍵を選びます）。環境の `GIT_SSH_COMMAND` / `GIT_SSH`、または git 設定の `core.sshCommand`（リポジトリごとの固定、`gitpoulpi ssh-command set --key`）が優先されます。転送のたびに読み込まれるため、変更は次の転送から反映されます。 |
@@ -487,7 +487,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | キー | 既定値 | 値と効果 |
 |---|---|---|
 | `installation.primary` | なし | プライマリのインストールの ID。なしの場合、プライマリはありません。 |
-| `installation.settings.<id>` | なし | インストールごとに1つのテーブル：`path`（フォルダー。移動すると更新されます）、`kind`（`dev`、`install`、`cargo`、`portable`、`pinned`）、`channel`（参考情報）、`name`（ランチャー名、`GitPoulpi (<label>)`。初回起動時に固定されます）、`name_with_version`（オフ：名前に `<major>.<minor>` を加えます）、`logo_color`（ターミナル UI のタコの色）、`desktop_logo_color`（デスクトップ版のタコの色。その「バージョン情報」または設定で選びます。空：ターミナルの色が初めて変わるまでは `logo_color` と同じで、その後は自分の色を保ちます。一方のプログラムでの選択がもう一方の色を変えることはありません）、`command_alias`、`command_alias_add`、`folder_menu_submenu`（空：フォルダーメニューの項目は最上位に置かれます）、`env`（空：自分の ID。名前を共有するインストールは、デーモン、セッション、取り消し履歴を共有します）、`mcp_bind`（空：`mcp.bind`）。空の値は、プライマリでは `ui.*` に、それ以外ではその種類の既定値にフォールバックします（開発用のチェックアウトは `sun` を使います）。 |
+| `installation.settings.<id>` | なし | インストールごとに1つのテーブル：`path`（フォルダー。移動すると更新されます）、`kind`（`dev`、`install`、`cargo`、`portable`、`pinned`）、`channel`（参考情報）、`name`（ランチャー名、`GitPoulpi (<label>)`。初回起動時に固定されます）、`desktop_name`（デスクトップ版プログラムのランチャー名。空：`GitPoulpi Desktop`。別のインストールが同じ名前を使っている場合は `GitPoulpi Desktop 2` のように番号が付きます。計算されるだけで保存されません）、`name_with_version`（オフ：名前に `<major>.<minor>` を加えます。デスクトップ版では `GitPoulpi Desktop 1.5`）、`logo_color`（ターミナル UI のタコの色）、`desktop_logo_color`（デスクトップ版のタコの色。その「バージョン情報」または設定で選びます。空：ターミナルの色が初めて変わるまでは `logo_color` と同じで、その後は自分の色を保ちます。一方のプログラムでの選択がもう一方の色を変えることはありません）、`command_alias`、`command_alias_add`、`folder_menu_submenu`（空：フォルダーメニューの項目は最上位に置かれます）、`env`（空：自分の ID。名前を共有するインストールは、デーモン、セッション、元に戻す履歴を共有します）、`mcp_bind`（空：`mcp.bind`）。空の値は、プライマリでは `ui.*` に、それ以外ではその種類の既定値にフォールバックします（開発用のチェックアウトは `sun` を使います）。 |
 
 ## `[[sequences]]`
 

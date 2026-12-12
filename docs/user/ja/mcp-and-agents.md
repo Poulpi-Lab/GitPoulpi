@@ -437,47 +437,47 @@ CLI コマンド 1 つにつき 1 つのツールがあり、名前はコマン�
 | `worktree_changes` | `gitpoulpi worktree changes` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+ツールとして公開していないコマンド：
 
-| CLI | Why |
+| CLI | 理由 |
 |---|---|
-| `gitpoulpi hosting integrations trust` | accepting a changed address, account or certificate is the user's decision; an agent is told the security check needs the user |
+| `gitpoulpi hosting integrations trust` | 変更されたアドレス、アカウント、証明書を受け入れるかどうかはユーザーが決めることです。エージェントには、このセキュリティ確認にはユーザーが必要だと伝えられます |
 | `gitpoulpi hosting integrations git-https` | git が HTTPS でどのアカウントのトークンを使うかは、ユーザーが決めることです。エージェントがリポジトリをより強い権限のトークンに切り替えられてしまうためです（`hosting_integrations_list` と `repo_auth_show` ツールが報告します） |
-| `gitpoulpi ai trust` | binding an API key to another address is the user's decision |
-| `gitpoulpi mcp serve` | the MCP server cannot spawn/serve a copy of itself |
-| `gitpoulpi mcp token` | prints, copies and rotates the key that guards this very server: an agent must not read or replace it |
-| `gitpoulpi completions` | shell completion generation, not a GitBackend operation |
-| `gitpoulpi shell-init` | prints a wrapper function for the user's own shell, not a GitBackend operation |
-| `gitpoulpi desktop shortcut status` | launcher shortcuts are the user's desktop, not a repository; they need the TUI's icon renderer |
-| `gitpoulpi desktop shortcut install` | writes files into the user's launcher, Start menu and Desktop |
-| `gitpoulpi desktop shortcut remove` | deletes files from the user's launcher, Start menu and Desktop |
+| `gitpoulpi ai trust` | API キーを別のアドレスに結び付けるかどうかはユーザーが決めることです |
+| `gitpoulpi mcp serve` | MCP サーバーは自分自身のコピーを起動・提供できません |
+| `gitpoulpi mcp token` | このサーバー自体を守るキーを表示、コピー、更新します。エージェントがそれを読んだり置き換えたりしてはいけません |
+| `gitpoulpi completions` | シェル補完の生成であり、GitBackend の操作ではありません |
+| `gitpoulpi shell-init` | ユーザー自身のシェル用のラッパー関数を出力するもので、GitBackend の操作ではありません |
+| `gitpoulpi desktop shortcut status` | ランチャーのショートカットはユーザーのデスクトップのものであり、リポジトリのものではありません。また TUI のアイコン描画が必要です |
+| `gitpoulpi desktop shortcut install` | ユーザーのランチャー、スタートメニュー、デスクトップにファイルを書き込みます |
+| `gitpoulpi desktop shortcut remove` | ユーザーのランチャー、スタートメニュー、デスクトップからファイルを削除します |
 | `gitpoulpi desktop folder-menu status` | ファイルマネージャーのメニューはユーザーのデスクトップのものであり、リポジトリのものではありません |
 | `gitpoulpi desktop folder-menu install` | ユーザーのファイルマネージャーのメニューとレジストリにエントリを書き込みます |
 | `gitpoulpi desktop folder-menu remove` | ユーザーのファイルマネージャーのメニューとレジストリからエントリを削除します |
-| `gitpoulpi alias create` | writes a command into the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi alias remove` | deletes a command from the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi installation show` | describes this machine's GitPoulpi installations (folders, environments); local, like desktop and alias |
-| `gitpoulpi installation set` | changes this installation's own names, colour, aliases and environment in the user's config |
-| `gitpoulpi path add` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi path remove` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi uninstall` | removes GitPoulpi's own program files, aliases, PATH entries and shortcuts from the machine |
-| `gitpoulpi launch` | starts a terminal window on the user's desktop; the launcher shortcuts' own entry point |
-| `gitpoulpi daemon run` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon start` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon stop` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon restart` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon status` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi rewrite script trust` | trusting an unsandboxed script is a person's decision; an agent can only run scripts a person trusted |
-| `gitpoulpi config set` | an agent must not be able to rewrite its own gating config |
-| `gitpoulpi hosting ssh-key create` | writes a private key and uploads it; too dangerous to let an agent automate |
-| `gitpoulpi hosting login` | takes a secret token on stdin; a token must not pass through an agent's tool-call transcript |
-| `gitpoulpi repo-auth set` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
-| `gitpoulpi repo-auth clear` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
-| `gitpoulpi sequence add` | a sequence is a list of commands that run later (and can be bound to a key): an agent must not write its own macros, or edit the config that gates it |
-| `gitpoulpi sequence remove` | removes a sequence from the user's config; the user's macros are theirs to manage |
-| `gitpoulpi sequence trust` | trusting the sequences a repository commits (they run commands on the user's machine) is a person's decision; an agent can only run sequences a person trusted |
-| `gitpoulpi sequence untrust` | withdrawing the trust of a repository's sequences is a person's decision, like granting it |
-| `gitpoulpi flow trust-hooks` | trusting the shell commands a repository commits is a person's decision; an agent can only run hooks a person trusted |
+| `gitpoulpi alias create` | ユーザーの PATH にコマンドを書き込みます。エージェントがユーザーのシェルを変更することはありません |
+| `gitpoulpi alias remove` | ユーザーの PATH からコマンドを削除します。エージェントがユーザーのシェルを変更することはありません |
+| `gitpoulpi installation show` | このマシンの GitPoulpi のインストール（フォルダー、環境）を示します。desktop や alias と同じくローカルなものです |
+| `gitpoulpi installation set` | ユーザーの設定にある、このインストール固有の名前、色、エイリアス、環境を変更します |
+| `gitpoulpi path add` | ユーザーのシェルの rc ファイル、または Windows のユーザー PATH を編集します |
+| `gitpoulpi path remove` | ユーザーのシェルの rc ファイル、または Windows のユーザー PATH を編集します |
+| `gitpoulpi uninstall` | GitPoulpi 自身のプログラムファイル、エイリアス、PATH のエントリ、ショートカットをマシンから削除します |
+| `gitpoulpi launch` | ユーザーのデスクトップでターミナルウィンドウを起動します。ランチャーのショートカット専用の入口です |
+| `gitpoulpi daemon run` | デーモンプロセスのライフサイクルであり、GitBackend の操作ではありません |
+| `gitpoulpi daemon start` | デーモンプロセスのライフサイクルであり、GitBackend の操作ではありません |
+| `gitpoulpi daemon stop` | デーモンプロセスのライフサイクルであり、GitBackend の操作ではありません |
+| `gitpoulpi daemon restart` | デーモンプロセスのライフサイクルであり、GitBackend の操作ではありません |
+| `gitpoulpi daemon status` | デーモンプロセスのライフサイクルであり、GitBackend の操作ではありません |
+| `gitpoulpi rewrite script trust` | サンドボックスのないスクリプトを信頼するかどうかは人が決めることです。エージェントは人が信頼したスクリプトしか実行できません |
+| `gitpoulpi config set` | エージェントが自分を制限する設定を書き換えられてはいけません |
+| `gitpoulpi hosting ssh-key create` | 秘密鍵を書き込んでアップロードします。エージェントに自動化させるには危険すぎます |
+| `gitpoulpi hosting login` | 秘密のトークンを標準入力から受け取ります。トークンがエージェントのツール呼び出しの記録を通ってはいけません |
+| `gitpoulpi repo-auth set` | リポジトリがどの ID で認証するかはユーザーが決めることです。エージェントがリポジトリをより強い権限のトークンに切り替えられてしまうためです |
+| `gitpoulpi repo-auth clear` | リポジトリがどの ID で認証するかはユーザーが決めることです。エージェントがリポジトリをより強い権限のトークンに切り替えられてしまうためです |
+| `gitpoulpi sequence add` | シーケンスは後で実行されるコマンドの一覧です（キーに割り当てることもできます）。エージェントが自分用のマクロを書いたり、自分を制限する設定を編集したりしてはいけません |
+| `gitpoulpi sequence remove` | ユーザーの設定からシーケンスを削除します。ユーザーのマクロはユーザー自身が管理するものです |
+| `gitpoulpi sequence trust` | リポジトリが commit したシーケンス（ユーザーのマシンでコマンドを実行します）を信頼するかどうかは人が決めることです。エージェントは人が信頼したシーケンスしか実行できません |
+| `gitpoulpi sequence untrust` | リポジトリのシーケンスへの信頼を取り消すことも、与えることと同じく人が決めることです |
+| `gitpoulpi flow trust-hooks` | リポジトリが commit したシェルコマンドを信頼するかどうかは人が決めることです。エージェントは人が信頼したフックしか実行できません |
 <!-- mcp-tools:end -->
 
 ### ブランチワークフローのアクションは「プランしてから実行」

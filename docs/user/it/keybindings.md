@@ -499,6 +499,8 @@ Generato dall'app (un test lo tiene aggiornato). I comandi IA compaiono solo
 quando l'IA è attiva; gli altri sono in grigio, con il motivo, quando non si
 applicano. I tasti sono quelli predefiniti.
 
+Le Impostazioni hanno righe proprie che non sono elencate qui: una riga `Impostazioni: Attiva/disattiva <impostazione>` per ogni impostazione attiva/disattiva, `Impostazioni: <impostazione>...` per ogni impostazione che apre un selettore o un campo, e `Impostazioni: <impostazione>: <scelta>` per ogni scelta. Sono generate dalla schermata delle Impostazioni, quindi l'elenco corrisponde sempre; scrivi `impostazioni` nella palette per vederle.
+
 <!-- palette:begin -->
 | Comando | Tasto predefinito |
 |---|---|
@@ -1560,7 +1562,7 @@ clic. Per i campi vedi [Per iniziare](getting-started.md).
 | `Enter` / `Space` | Espandono o comprimono la sezione attiva, o la cartella selezionata |
 | `h` / `l`, `Sinistra` / `Destra` | Cambiano sezione |
 | `/` | Filtra per nome (`Enter` applica, `Esc` annulla) |
-| `y` | Attiva o disattiva la vista gerarchica dei branch: cartelle ricavate dai `/` nei nomi dei branch (LOCALI e REMOTI) |
+| `y` | Attiva o disattiva la vista gerarchica dei branch: cartelle ricavate dai `/` nei nomi dei branch e dei tag (LOCALI, REMOTI e TAG) |
 | `o` | Mette in **Solo** il ref selezionato, o ogni ref sotto la cartella o il remoto selezionato. Metti in solo più ref per vederne l'unione |
 | `Shift+O` | **Termina il solo**: azzera ogni solo |
 | `Shift+H` | **Mostra tutto**: rende di nuovo visibile ogni ref nascosto |

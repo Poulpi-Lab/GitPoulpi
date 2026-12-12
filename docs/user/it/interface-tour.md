@@ -295,7 +295,7 @@ Il pannello non ha titolo: lo dicono le intestazioni delle colonne. I tag sono d
 
 | Colonna | Mostra |
 |---|---|
-| **Ref** | Pillole colorate per i branch e i tag del commit: un'icona di laptop per i locali, un globo per i remoti, un'icona di tag per i tag, `+N` quando altri ref puntano lì. |
+| **Ref** | Pillole colorate per i branch e i tag del commit: un'icona di laptop per i locali, un globo per i remoti, un'icona di tag per i tag, `+N` quando altri ref puntano lì. I tag vengono disegnati dove sono, mai come fantasma. Su un commit senza ref, la riga sotto il puntatore mostra una pillola sbiadita con il nome del branch a cui appartiene; se quel branch è stato eliminato, una pillola barrata mostra il nome letto dal commit di merge che lo ha unito (si disattiva con **Mostra un branch fantasma sul commit evidenziato** in Impostazioni > Log e grafo). |
 | **Grafo** | Le corsie dei branch, i merge e i punti di diramazione. Disegnato come immagini in kitty, Ghostty, WezTerm, Rio e iTerm2 (e anche Windows Terminal, foot e Tabby, tramite sixel), e come caratteri negli altri terminali. I colori delle corsie vengono dal tema o da una tavolozza che scegli (vedi [Temi](themes.md)). Alla sua larghezza minima (un solo punto di commit) la colonna diventa compatta: ogni commit su un'unica corsia, senza linee di branch o di merge. |
 | **Messaggio** | Il riepilogo del commit. |
 | **Autore** | L'autore, con un avatar facoltativo. |

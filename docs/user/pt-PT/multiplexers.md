@@ -121,7 +121,7 @@ medidas.
 - O **psmux** (Rust, ConPTY, linguagem de comandos do tmux; `winget install psmux`) define
   `TMUX`, pelo que o GitPoulpi desenha aí carateres por desenho. Dentro do Windows Terminal
   corre normalmente e copiar funciona pela área de transferência do sistema; o ponteiro não
-  muda (o Windows Terminal não tem `OSC 22`). Os outros terminais anfitriões não foram
+  muda (o Windows Terminal não tem `OSC 22`). Os outros terminais host não foram
   medidos.
 - O **tmux do MSYS2 ou do Cygwin** também define `TMUX` (carateres por desenho), e no teste o
   ecrã ficou baralhado: fotogramas antigos desenhados uns sobre os outros no mintty e no

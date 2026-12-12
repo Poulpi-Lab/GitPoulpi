@@ -386,7 +386,7 @@ Uma chave também pode pertencer a uma conta de alojamento; veja
 
 Liga as suas contas. O grupo **Alojamento** tem GitHub, GitHub Enterprise,
 GitLab, GitLab Self-Managed, Azure DevOps, Azure DevOps Server, Bitbucket, Bitbucket Data Center, Gitea, Forgejo e Gerrit. O grupo **Gestores de issues** tem Jira Cloud, Jira Data Center, Trello, Linear, YouTrack, Redmine e Local Markdown. Cada fornecedor tem **Ligar**, um campo de token, os âmbitos de
-que o token precisa e uma ligação para a página de tokens do anfitrião. Esta página
+que o token precisa e uma ligação para a página de tokens do host. Esta página
 tem o seu próprio guia: [Alojamento e gestores de issues](hosting-integration.md).
 
 Duas opções ficam por cima dos fornecedores. Prima `Up` no primeiro fornecedor
@@ -440,8 +440,8 @@ servidor; veja [MCP e agentes](mcp-and-agents.md).
 | Opção | O que faz |
 |---|---|
 | **Servidor MCP** | Ativado (predefinição): um agente pode iniciar o servidor (`gitpoulpi mcp serve`). Desativado: recusa-se a arrancar. Guardado em [`mcp.enabled`](config-toml.md#mcp-o-que-os-agentes-de-ia-podem-fazer). Uma alteração aplica-se da próxima vez que um agente iniciar o servidor; um servidor já em execução mantém as suas definições. |
-| **Porta do servidor MCP** | A porta em que `--http` escuta quando nenhum endereço é indicado, de 1 a 65535 (predefinição 8808). Guardada na porta de [`mcp.bind`](config-toml.md#mcp-o-que-os-agentes-de-ia-podem-fazer); a parte do anfitrião é mantida (`127.0.0.1` quando vazia). Aplica-se da próxima vez que um agente iniciar o servidor. Uma instalação com o seu próprio endereço MCP edita esse. |
-| **Sugerir uma porta livre** | Procura uma porta livre no mesmo endereço de anfitrião e guarda-a como o endereço MCP desta instalação ([`mcp.bind`](config-toml.md#mcp-o-que-os-agentes-de-ia-podem-fazer) para a instalação principal sem substituição). Há um servidor HTTP MCP por porta: uma segunda instalação numa porta já em uso recusa-se a arrancar, por isso use isto para escolher outra. Também na paleta como *MCP: sugerir uma porta livre*. |
+| **Porta do servidor MCP** | A porta em que `--http` escuta quando nenhum endereço é indicado, de 1 a 65535 (predefinição 8808). Guardada na porta de [`mcp.bind`](config-toml.md#mcp-o-que-os-agentes-de-ia-podem-fazer); a parte do host é mantida (`127.0.0.1` quando vazia). Aplica-se da próxima vez que um agente iniciar o servidor. Uma instalação com o seu próprio endereço MCP edita esse. |
+| **Sugerir uma porta livre** | Procura uma porta livre no mesmo endereço de host e guarda-a como o endereço MCP desta instalação ([`mcp.bind`](config-toml.md#mcp-o-que-os-agentes-de-ia-podem-fazer) para a instalação principal sem substituição). Há um servidor HTTP MCP por porta: uma segunda instalação numa porta já em uso recusa-se a arrancar, por isso use isto para escolher outra. Também na paleta como *MCP: sugerir uma porta livre*. |
 | **Permitir que agentes de IA controlem a vista** | Deixa os agentes mostrar-lhe um commit, um ficheiro ou um aviso nesta janela (`ui show`). Desligado: nenhum agente chega à janela. |
 | **Deixar agentes de IA proporem alterações para eu confirmar** | Deixa os agentes abrir diálogos de Reword, commit, branch ou tag já preenchidos, que o utilizador confirma. Desligado por predefinição. Veja [MCP e agentes](mcp-and-agents.md#permissões). |
 | **Abrir uma janela para agentes**, **Comando de abertura (custom)** *(só na UI de terminal)* | Se um agente pode abrir uma janela do GitPoulpi quando nenhuma está aberta, e com que terminal ou multiplexador. Desligado por predefinição. |

@@ -123,7 +123,7 @@ entrada antes de contar com ela.
 
 As predefinições "executar uma ferramenta num painel" (`lazygit in Herdr tab`,
 `yazi in tmux window`, `Claude Code in Herdr split`...) só são oferecidas quando
-o anfitrião (herdr, tmux, zellij, WezTerm, kitty, `xdg-terminal-exec`, Windows
+o host (herdr, tmux, zellij, WezTerm, kitty, `xdg-terminal-exec`, Windows
 Terminal) e a ferramenta estão instalados. `$EDITOR in ...` executa o editor
 indicado pela sua variável `EDITOR` (recorrendo a `vi` no herdr) no herdr ou no
 tmux.
@@ -157,7 +157,7 @@ todo o lado.
 ### Variável `${web_url}`
 
 A página web do remoto `origin` do repositório, quando é um projeto GitHub ou
-GitLab (github.com, gitlab.com, ou um anfitrião auto-gerido que tenha uma
+GitLab (github.com, gitlab.com, ou um host auto-gerido que tenha uma
 entrada em `[[integrations]]`); vazio caso contrário, e nesse caso uma entrada
 que a use pára com uma mensagem em vez de abrir um endereço vazio. É opcional:
 nenhuma predefinição precisa dela, exceto `Repository page on the web`.

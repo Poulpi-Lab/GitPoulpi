@@ -125,7 +125,7 @@ command = "\"C:\\Program Files\\paint.net\\paintdotnet.exe\" ${file}"
 
 | Chave | Predefinição | Valores e efeito |
 |---|---|---|
-| `ui.avatar_sources` | `"gravatar_hosting"` | Ordem de pesquisa: `hosting_gravatar`, `gravatar_hosting`, `gravatar`, `hosting`. Um anfitrião GitLab só é consultado através de um perfil ligado. |
+| `ui.avatar_sources` | `"gravatar_hosting"` | Ordem de pesquisa: `hosting_gravatar`, `gravatar_hosting`, `gravatar`, `hosting`. Um host GitLab só é consultado através de um perfil ligado. |
 
 **Predefinições do Mermaid** (`log --format mermaid`; o Copiar como Mermaid gitGraph do Log lembra as suas escolhas a partir da janela)
 
@@ -288,7 +288,7 @@ o único segredo. Para `azure_devops` o `url` é
 `user` (a conta ligada) e `ssh` (a escolha de chave do perfil) são escritos por
 si. O token vem de `GITPOULPI_TOKEN_<ID>` (id em maiúsculas, caracteres não
 alfanuméricos como `_`), senão do token guardado, senão do seu credential helper
-para esse anfitrião quando só um perfil o usa (apenas perfis GitHub e GitLab: os
+para esse host quando só um perfil o usa (apenas perfis GitHub e GitLab: os
 outros tipos nunca leem o credential helper). Detalhes: [Integrações de
 alojamento e de gestores de issues](hosting-integration.md). A antiga tabela
 `[[hosting]]` *não é usada*.
@@ -302,7 +302,7 @@ Ver [Issues locais e Obsidian](local-issues.md).
 
 ### `git_https` (usar esta conta para o git sobre HTTPS)
 
-Chave opcional de um perfil de anfitrião de código, `false` (e omitida) por predefinição:
+Chave opcional de um perfil de host de código, `false` (e omitida) por predefinição:
 
 ```toml
 [[integrations]]
@@ -312,7 +312,7 @@ url = "https://gitlab.example.com"
 git_https = true   # fetch, pull e push de remotos https:// em gitlab.example.com autenticam-se com este token
 ```
 
-Ativa, cada repositório com um remoto `https://` no anfitrião do perfil usa o
+Ativa, cada repositório com um remoto `https://` no host do perfil usa o
 token do perfil para o git em vez do assistente de credenciais do sistema
 (sem janela do Git Credential Manager). Precedência, da mais alta para a mais
 baixa: a definição HTTPS `repo-auth` do próprio repositório, depois esta
@@ -320,16 +320,16 @@ predefinição, depois os assistentes do sistema. `gitpoulpi repo-auth show` ind
 a origem efetiva (`https_source`: `repository`, `integration_default` ou
 `system`, e `https_source_text`, por exemplo `integration default: gitlab`).
 Aplicam-se as mesmas recusas de um `repo-auth set --https integration:<id>`
-explícito: o token só é enviado ao anfitrião do próprio perfil, só por `https`,
+explícito: o token só é enviado ao host do próprio perfil, só por `https`,
 e um perfil desativado, não confiável ou sem token recusa a transferência em vez
 de recorrer às credenciais da máquina. Um repositório cujos remotos são ssh, de
-outro anfitrião ou em `http` simples não é afetado. Só um perfil por anfitrião
+outro host ou em `http` simples não é afetado. Só um perfil por host
 pode tê-la ativa: ativá-la num segundo é recusado (um ficheiro editado à mão com
 dois é lido como o primeiro por ordem do ficheiro, e `repo-auth show` avisa).
 Defina-a com `gitpoulpi hosting integrations git-https <id> --enabled on|off` ou
 em Definições > Integrações (a caixa de um perfil ligado). Um repositório que
-tenha também remotos noutro anfitrião deve manter uma definição `repo-auth`
-explícita: com a predefinição, esse outro anfitrião não recebe nenhuma
+tenha também remotos noutro host deve manter uma definição `repo-auth`
+explícita: com a predefinição, esse outro host não recebe nenhuma
 credencial deste perfil nem pedido de credenciais.
 
 ### `[integrations.radar]` (listas de toda a conta)
@@ -385,7 +385,7 @@ reescrito pelo GitPoulpi, não à mão.
 | `mcp.allow_ui_propose` | `false` | Permitir `ui_propose_*` / `gitpoulpi ui propose`: caixas de diálogo pré-preenchidas que o próprio utilizador confirma. |
 | `mcp.allow_history_purge` | `false` | Só no `config.toml` (sem linha nas Definições). `true` lista a ferramenta `rewrite_purge` para os agentes (continua a precisar de `allow_mutations`). Desativado, um agente nem vê a ferramenta: uma purga elimina de vez o histórico antigo de uma reescrita do histórico, o respetivo desfazer e os reflogs. A CLI e o TUI não são limitados por ela. |
 | `mcp.enabled` | `true` | `false`: `gitpoulpi mcp serve` (e o seu alias `gitpoulpi-mcp`) recusam-se a arrancar, com uma mensagem que nomeia esta chave. Definições > Agentes e MCP > *Servidor MCP*. Lida quando um agente inicia o servidor. |
-| `mcp.bind` | `"127.0.0.1:8808"` | O endereço em que `--http` escuta quando não indica nenhum (`--http ADDR` / `--bind` prevalecem). Apenas loopback, a menos que `--allow-remote`. Vazio ou o antigo `"stdio"` significam a predefinição. Definições > Agentes e MCP > *Porta do servidor MCP* edita a porta e mantém o anfitrião. |
+| `mcp.bind` | `"127.0.0.1:8808"` | O endereço em que `--http` escuta quando não indica nenhum (`--http ADDR` / `--bind` prevalecem). Apenas loopback, a menos que `--allow-remote`. Vazio ou o antigo `"stdio"` significam a predefinição. Definições > Agentes e MCP > *Porta do servidor MCP* edita a porta e mantém o host. |
 | `mcp.http_auth` | `true` | `--http` só responde a um pedido com `Authorization: Bearer <token>` (o token de `gitpoulpi mcp token`). `false` remove a verificação; o servidor avisa então no stderr, e `--allow-remote` é recusado. Definições > Agentes e MCP > *Autenticação HTTP*. |
 | `mcp.tls` | `"off"` | `off`, `self_signed` (um certificado gerado uma só vez na pasta de dados privada, com a sua impressão digital SHA-256 mostrada no arranque) ou `files` (`tls_cert` e `tls_key`). Com o TLS ativo, o servidor termina o TLS ele próprio e não existe nenhum recetor simples. Definições > Agentes e MCP > *TLS*. |
 | `mcp.tls_cert` | `""` | Cadeia de certificados PEM usada com `tls = "files"`. |

@@ -175,8 +175,8 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
   predefinição partilhada a `UiConfig::default()` em
   `crates/gitpoulpi-config/src/schema/ui.rs`). Uma predefinição difere da UI de
   terminal: **Avatares dos autores**
-  ([`ui.avatars`](desktop-toml.md#ui-em-desktoptoml)) é **graph** (na UI de
-  terminal está desativado). Um valor explícito no ficheiro prevalece.
+  ([`ui.avatars`](desktop-toml.md#ui-em-desktoptoml)) é **grafo** (na UI de
+  terminal é **desativado**). Um valor explícito no ficheiro prevalece.
 - **As edições feitas noutro sítio aplicam-se em menos de um segundo**: um
   editor de texto, a CLI ou outra janela.
 - **A partir da CLI**, as chaves do ambiente de trabalho são

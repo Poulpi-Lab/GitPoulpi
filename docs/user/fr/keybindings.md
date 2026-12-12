@@ -497,6 +497,8 @@ Générée à partir de l'application (un test la garde à jour). Les commandes 
 n'apparaissent que lorsque l'IA est activée ; les autres sont grisées, avec la raison,
 quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 
+Les Paramètres ont leurs propres lignes, qui ne sont pas listées ici : une ligne `Paramètres : Basculer <paramètre>` par paramètre activable, `Paramètres : <paramètre>...` par paramètre qui ouvre un sélecteur ou un champ, et `Paramètres : <paramètre> : <choix>` par choix. Elles sont générées à partir de l'écran Paramètres, si bien que la liste lui correspond toujours ; tapez `paramètres` (ou `settings`) dans la palette pour les voir.
+
 <!-- palette:begin -->
 | Commande | Touche par défaut |
 |---|---|
@@ -1325,7 +1327,7 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | `Ctrl+N`, puis un badge | Cibler cette partie de la fenêtre, ou actionner ce contrôle de la boîte de dialogue ou de la fenêtre au premier plan (voir [Préfixe de navigation](#préfixe-de-navigation-ctrln)) |
 | `j` / `k`, `Up` / `Down` | Déplacer la sélection, dans chaque volet |
 | `PageUp` / `PageDown`, `Home` / `End` | Avancer d'une page ; aller à la première / dernière ligne |
-| un nombre, puis `j` / `k` / `Up` / `Down` | Préfixe de nombre : `4j` avance de quatre lignes. Avec `PageUp` / `PageDown`, le nombre est un nombre de pages. La ligne d'état montre le nombre en attente (`4...`). `Esc` ou toute autre touche l'efface. |
+| un nombre, puis `j` / `k` / `Up` / `Down` | Préfixe de nombre : `4j` avance de quatre lignes. Avec `PageUp` / `PageDown`, le nombre est un nombre de pages. La ligne d'état montre le nombre en attente (`4...`). `Esc` ou toute autre touche l'efface. Un `0` en tête ne commence jamais un nombre |
 | `h` / `l`, `Left` / `Right` | Volet Refs : changer de section. Log : quitter (`h`) ou entrer dans (`l`) la liste des fichiers modifiés d'un commit |
 | `?` | Ouvrir ou fermer l'aide (voir [Aide dans l'application](#aide-dans-lapplication-)) |
 | `r` | Actualiser |

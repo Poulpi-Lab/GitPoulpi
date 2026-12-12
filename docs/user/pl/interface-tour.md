@@ -268,7 +268,7 @@ Panel nie ma tytułu: mówią o tym nagłówki kolumn. Przy commicie bez refa na
 
 | Kolumna | Pokazuje |
 |---|---|
-| **Ref** | Kolorowe plakietki gałęzi i tagów na commicie: ikona laptopa dla lokalnych, kula ziemska dla zdalnych, ikona tagu dla tagów, `+N`, gdy wskazuje tam więcej refów. |
+| **Ref** | Kolorowe plakietki gałęzi i tagów na commicie: ikona laptopa dla lokalnych, kula ziemska dla zdalnych, ikona tagu dla tagów, `+N`, gdy wskazuje tam więcej refów. Tagi są rysowane tam, gdzie są, nigdy jako widmo. Na commicie bez refa najechany wiersz pokazuje wyblakłą plakietkę z nazwą gałęzi, do której należy; jeśli tę gałąź usunięto, przekreślona plakietka pokazuje nazwę odczytaną z merge commita, który ją scalił (wyłączysz to opcją **Pokaż widmową gałąź dla najechanego commita** w Ustawienia > Log i graf). |
 | **Graf** | Ścieżki gałęzi, merge i miejsca rozgałęzień. Rysowany jako obrazy w kitty, Ghostty, WezTerm, Rio, iTerm2 (oraz Windows Terminal, foot i Tabby przez sixel), a w innych terminalach jako znaki. Kolory ścieżek pochodzą z motywu lub z wybranej palety (zob. [Motywy](themes.md)). Przy najmniejszej szerokości (jedna kropka commita) kolumna jest zwarta: każdy commit na jednym torze, bez linii gałęzi i merge. |
 | **Opis** | Podsumowanie commita. |
 | **Autor** | Autor, z opcjonalnym awatarem. |

@@ -417,7 +417,7 @@ repozytorium, z botem).
 
 ![Rozpocznij Feature: typ, slug, punkt startu i nazwa gałęzi, którą to utworzy](../images/workflow-start.png)
 
-![Ustawienia > Ustawienia repozytorium > Przepływ pracy: szablon, wykrywanie i edytor gałęzi bazowych](../images/workflow-settings.png)
+![Ustawienia > Ustawienia repozytorium > Przepływ pracy, karta Ogólne: szablon, wykrywanie z gałęzi, hooki i przepływ zgłoszeń, obok karta Reguły](../images/workflow-settings.png)
 
 Wszystko poniżej pojawia się tylko w repozytorium, które ma przepływ pracy
 (`.gitpoulpi/workflow.toml` albo twoje nadpisanie). Bez niego nic się nie

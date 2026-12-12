@@ -44,7 +44,7 @@ de voies utilise le même ordre.
 
 ### Importés depuis terminalcolors.com
 
-Importés depuis les palettes de terminal de terminalcolors.com ; chaque schéma appartient à ses auteurs. 90 préréglages sont construits à partir du fond, du premier plan, de la sélection et des 16 couleurs ANSI de la palette (accent = bleu, success = vert, warning = jaune, danger = rouge, AI = magenta, muted = noir vif), par une dérivation partagée par tous ; une couleur qui échoue aux règles de contraste de GitPoulpi est éclaircie ou assombrie jusqu'à les passer. Le tableau est généré par `scripts/gen-terminalcolors.py` dans `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Les slugs sont `<famille>-<variante>` (`default` omis) ; les libellés sont par ordre alphabétique dans la liste comme les autres.
+Importés depuis les palettes de terminal de [terminalcolors.com](https://terminalcolors.com/) (chaque famille ci-dessous renvoie à sa page là-bas) ; chaque schéma appartient à ses auteurs. 90 préréglages sont construits à partir du fond, du premier plan, de la sélection et des 16 couleurs ANSI de la palette (accent = bleu, success = vert, warning = jaune, danger = rouge, AI = magenta, muted = noir vif), par une dérivation partagée par tous ; une couleur qui échoue aux règles de contraste de GitPoulpi est éclaircie ou assombrie jusqu'à les passer. Le tableau est généré par `scripts/gen-terminalcolors.py` dans `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Les slugs sont `<famille>-<variante>` (`default` omis) ; les libellés sont par ordre alphabétique dans la liste comme les autres.
 
 | Famille | Slugs |
 |---|---|

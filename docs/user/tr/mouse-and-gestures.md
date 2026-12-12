@@ -47,7 +47,9 @@ vardır ve kurallar her yerde aynıdır:
   **Düzenlemeye dön** forma geri götürür. Hiçbir şey yazılmamış bir form ve tek
   satırlık bir iletişim kutusu hemen kapanır.
 - Komut paleti, seçiciler (sekme, tema, dil), küçük İnceleme, Pano, birleştirme
-  ve yazma pencereleri ile onay istemi de `✕` taşır. Bağlam menülerinin ve açılır
+  ve yazma pencereleri ile onay istemi de `✕` taşır; Etkinlik Günlüğü'nün temizleme onayı, Geri alma
+  geçmişi / Reflog / Kaybolan çalışma onayları ve istemleri (ikisi de başlıklarından da taşınır) ve blame
+  kartı da öyle (kartın `✕`'i onu `Esc` gibi kapatır). Bağlam menülerinin ve açılır
   listelerin `✕`'i yoktur: `Esc` ile ya da dışarıya tıklayarak kapanırlar.
 
 ## Ayarlar'daki listeler

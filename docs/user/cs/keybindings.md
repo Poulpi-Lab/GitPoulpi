@@ -494,6 +494,8 @@ Generováno z aplikace (test to udržuje aktuální). Příkazy AI se objeví je
 když je AI zapnutá; ostatní jsou zašedlé, s uvedeným důvodem, když se nehodí.
 Klávesy jsou výchozí.
 
+Nastavení má vlastní řádky, které tu nejsou uvedené: jeden řádek `Nastavení: Přepnout <nastavení>` na každé nastavení typu zapnuto/vypnuto, `Nastavení: <nastavení>...` na každé nastavení, které otevírá výběr nebo pole, a `Nastavení: <nastavení>: <volba>` na každou volbu. Generují se z obrazovky Nastavení, takže seznam jí vždy odpovídá; uvidíte je, když do palety napíšete `settings` (nebo `nastavení`).
+
 <!-- palette:begin -->
 | Příkaz | Výchozí klávesa |
 |---|---|

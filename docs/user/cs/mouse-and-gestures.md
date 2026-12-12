@@ -46,7 +46,9 @@ stejná pravidla:
   zeptají **Zahodit změny?**; **Upravovat dál** vás vrátí zpět. Formulář bez
   napsaného textu se zavře hned, stejně jako jednořádkový dialog.
 - Paleta příkazů, výběry (karta, motiv, jazyk), malé dialogy Kontroly, Tabule,
-  merge a editoru zpráv i potvrzovací výzva mají `✕` také. Kontextové nabídky a
+  merge a editoru zpráv i potvrzovací výzva mají `✕` také, stejně jako potvrzení vymazání
+  Protokolu aktivity, potvrzení a výzvy Historie vrácení / Reflogu / Ztracené práce (obojí se
+  také přesouvá za titulek) a karta blame (její `✕` zavře kartu stejně jako `Esc`). Kontextové nabídky a
   rozbalovací seznamy ho nemají: zavírají se klávesou `Esc` nebo kliknutím mimo.
 
 ## Seznamy v Nastavení

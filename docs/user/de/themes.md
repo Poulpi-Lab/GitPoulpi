@@ -44,7 +44,7 @@ Spurpaletten nutzt dieselbe Reihenfolge.
 
 ### Importiert von terminalcolors.com
 
-Importiert aus den Terminal-Paletten von terminalcolors.com; jedes Schema gehört seinen Autoren. 90 Voreinstellungen werden aus Hintergrund, Vordergrund, Auswahl und den 16 ANSI-Farben der Palette gebaut (Akzent = Blau, success = Grün, warning = Gelb, danger = Rot, AI = Magenta, muted = helles Schwarz), durch eine für alle gemeinsame Ableitung; eine Farbe, die die Kontrastregeln von GitPoulpi nicht besteht, wird aufgehellt oder abgedunkelt, bis sie sie besteht. Die Tabelle wird von `scripts/gen-terminalcolors.py` nach `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs` erzeugt. Slugs sind `<Familie>-<Variante>` (`default` entfällt); die Bezeichnungen stehen in der Auswahl wie die anderen alphabetisch.
+Importiert aus den Terminal-Paletten von [terminalcolors.com](https://terminalcolors.com/) (jede Familie unten verlinkt auf ihre Seite dort); jedes Schema gehört seinen Autoren. 90 Voreinstellungen werden aus Hintergrund, Vordergrund, Auswahl und den 16 ANSI-Farben der Palette gebaut (Akzent = Blau, success = Grün, warning = Gelb, danger = Rot, AI = Magenta, muted = helles Schwarz), durch eine für alle gemeinsame Ableitung; eine Farbe, die die Kontrastregeln von GitPoulpi nicht besteht, wird aufgehellt oder abgedunkelt, bis sie sie besteht. Die Tabelle wird von `scripts/gen-terminalcolors.py` nach `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs` erzeugt. Slugs sind `<Familie>-<Variante>` (`default` entfällt); die Bezeichnungen stehen in der Auswahl wie die anderen alphabetisch.
 
 | Familie | Slugs |
 |---|---|

@@ -375,7 +375,7 @@ chose hors ligne (une API façon GitLab au-dessus d'un vrai dépôt bare, avec l
 
 ![Démarrer Feature : le type, le slug, le point de départ et le nom de branche qui sera créé](../images/workflow-start.png)
 
-![Paramètres > Dépôt > Workflow : le modèle, la détection et l'éditeur des branches de base](../images/workflow-settings.png)
+![Paramètres > Dépôt > Workflow, onglet Général : le modèle, la détection à partir des branches, les hooks et le flux des tickets, avec l'onglet Règles à côté](../images/workflow-settings.png)
 
 Tout ce qui suit n'apparaît que pour un dépôt qui a un workflow (un `.gitpoulpi/workflow.toml`, ou une surcharge de
 votre part). Sans workflow, rien ne change : la barre latérale est l'arbre ordinaire et il n'y a pas de bouton

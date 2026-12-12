@@ -79,7 +79,7 @@ Jedes Argument überspringt die Fragen und führt direkt
 | `--list-presets`, `--delete-preset <name>` | Gibt die gespeicherten Auswahlen und ihren Ordner aus / löscht eine per Name. |
 | `--last` | Verwendet `target/custom-build/last-choices.env` erneut; andere Optionen überschreiben es. |
 | `--full` | Gar keine Auswahl (alles an). |
-| `--profile custom\|dist\|
+| `--profile custom\|dist\|release` | Standard `custom` (die Einstellungen von `dist`, eigenes Ausgabeverzeichnis). |
 | `--dry-run` | Gibt den genauen Cargo-Befehl aus und hält an. |
 | `-- <cargo args>` | Wird an Cargo weitergereicht, zum Beispiel `--target x86_64-unknown-linux-musl`. |
 

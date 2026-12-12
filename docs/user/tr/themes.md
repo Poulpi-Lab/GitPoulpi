@@ -44,7 +44,7 @@ terminalinizi izler: açık renkli bir terminal arka planında Light, aksi halde
 
 ### terminalcolors.com'dan içe aktarılanlar
 
-terminalcolors.com terminal paletlerinden içe aktarılmıştır; her şema kendi yazarlarına aittir. 90 hazır ayar, paletin arka planından, ön planından, seçiminden ve 16 ANSI renginden oluşturulur (vurgu = mavi, başarı = yeşil, uyarı = sarı, tehlike = kırmızı, YZ = macenta, soluk = parlak siyah); hepsi için ortak tek bir türetme kullanılır; GitPoulpi'nin karşıtlık kurallarını geçemeyen bir renk, geçene kadar açılır ya da koyulaştırılır. Tablo, `scripts/gen-terminalcolors.py` tarafından `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs` dosyasına üretilir. Slug'lar `<aile>-<varyant>` biçimindedir (`default` düşer); etiketler, diğerleri gibi açılır listede alfabetik sıralıdır.
+[terminalcolors.com](https://terminalcolors.com/) terminal paletlerinden içe aktarılmıştır (aşağıdaki her aile oradaki sayfasına bağlanır); her şema kendi yazarlarına aittir. 90 hazır ayar, paletin arka planından, ön planından, seçiminden ve 16 ANSI renginden oluşturulur (vurgu = mavi, başarı = yeşil, uyarı = sarı, tehlike = kırmızı, YZ = macenta, soluk = parlak siyah); hepsi için ortak tek bir türetme kullanılır; GitPoulpi'nin karşıtlık kurallarını geçemeyen bir renk, geçene kadar açılır ya da koyulaştırılır. Tablo, `scripts/gen-terminalcolors.py` tarafından `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs` dosyasına üretilir. Slug'lar `<aile>-<varyant>` biçimindedir (`default` düşer); etiketler, diğerleri gibi açılır listede alfabetik sıralıdır.
 
 | Aile | Slug'lar |
 |---|---|

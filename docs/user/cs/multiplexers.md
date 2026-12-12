@@ -76,7 +76,7 @@ set -g set-clipboard on                # OSC 52
 set -g allow-passthrough on            # tmux 3.3a nebo novější: tvary ukazatele, vynucené obrázky kitty
 ```
 
-**tmux uvnitř WSL.** Neměřeno.
+**tmux uvnitř WSL.** Neměřeno. Jde o linuxový build, takže očekávejte totéž co výše, s Windows Terminalem jako vnějším terminálem.
 
 ## zellij
 

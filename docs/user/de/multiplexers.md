@@ -79,7 +79,7 @@ set -g set-clipboard on                # OSC 52
 set -g allow-passthrough on            # tmux 3.3a or later: pointer shapes, forced kitty pictures
 ```
 
-**tmux in WSL.** Nicht gemessen.
+**tmux in WSL.** Nicht gemessen. Es ist der Linux-Build, erwarten Sie also dasselbe wie oben, mit Windows Terminal als äußerem Terminal.
 
 ## zellij
 

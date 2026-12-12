@@ -80,7 +80,7 @@ rechts**. In einem schmalen Fenster steht die Liste über den Feldern. Die Liste
 | `Left` | Zurück zur Seitenliste. |
 | `Alt+Left` / `Alt+Right` | Zwischen dem Tab Allgemein und dem Listen-Tab wechseln (überall auf der Seite). |
 
-Jede dieser Seiten hat unter ihrem Titel zwei **Unter-Tabs**, damit eine Einstellung der Seite nie mit einer Eigenschaft des gewählten Eintrags verwechselt wird: **Allgemein**, die Einstellungen der Seite selbst (das aktive Profil, der Standardeintrag, die Anweisungen, die jede KI-Aktion erhält, die Workflow-Vorlage ...), und ein nach den Einträgen benannter Tab (**Profile**, **Profile (Verbindungen)**, **Einträge**, **Editoren**, **Regeln**), der die Liste und die Felder des gewählten Eintrags enthält. Eine Seite öffnet auf **Allgemein**; die Einstellungen merken sich bis zum Beenden den Tab, auf dem Sie jede Seite verlassen haben, ebenso die Scrollposition und die ausgewählte Zeile jeder Seite (und jedes Tabs). Klicken Sie auf einen Tab oder drücken Sie `Alt+Left` / `Alt+Right`. Die Suche, die Einstellungszeilen der Befehlspalette und die Links, die „in den Einstellungen festlegen“ sagen, öffnen den Tab, auf dem die Einstellung liegt.
+Jede dieser Seiten hat unter ihrem Titel zwei **Unter-Tabs**, damit eine Einstellung der Seite nie mit einer Eigenschaft des gewählten Eintrags verwechselt wird: **Allgemein**, die Einstellungen der Seite selbst (das aktive Profil, der Standardeintrag, die Anweisungen, die jede KI-Aktion erhält, die Workflow-Vorlage ...), und ein nach den Einträgen benannter Tab (**Profile**, **Profile (Verbindungen)**, **Einträge**, **Editoren**, **Regeln**), der die Liste und die Felder des gewählten Eintrags enthält. Eine Seite öffnet auf **Allgemein**; die Einstellungen merken sich bis zum Beenden den Tab, auf dem Sie jede Seite verlassen haben, ebenso die Scrollposition und die ausgewählte Zeile jeder Seite (und jedes Tabs). Klicken Sie auf einen Tab oder drücken Sie `Alt+Left` / `Alt+Right`. Die Suche, die `Einstellungen:`-Zeilen (`Settings:`) der Befehlspalette und die Links, die „in den Einstellungen festlegen“ sagen, öffnen den Tab, auf dem die Einstellung liegt.
 [Tastatur & Maus](#tastatur--maus) hat dieselben zwei Tabs (**Allgemein**, **Tastenbelegung**).
 
 Die Tasten lassen sich unter **Tastatur & Maus** neu belegen (Kontext *preferences*,
@@ -225,7 +225,7 @@ Die Palette hat **Starter: Primäre Installation werden**, **Starter: Alte Start
 | **Befehlsalias** | [`ui.command_alias`](config-toml.md#ui-in-configtoml): ein Dropdown mit **Keiner** und `gp`, oder tippen Sie einen beliebigen Namen (Buchstaben, Ziffern, `-`, `_`, `.`; keine Leerzeichen oder Pfadtrennzeichen). Die Schaltfläche **Erstellen** in der Zeile lässt diesen Namen GitPoulpi starten (sie wird zu **Entfernen**, sobald der Alias existiert, und entfernt jeden von GitPoulpi angelegten Alias). Eine Warnung unter der Zeile erscheint, wenn der Name in Ihrem PATH bereits etwas anderes ausführt, und unter Windows, wenn PowerShell einen eingebauten Alias dieses Namens hat (`gp` ist dort `Get-ItemProperty` und hat Vorrang vor jeder Datei). Ein Shell-Alias oder eine Shell-Funktion ist von hier aus nicht zu sehen: oh-my-zsh definiert `gp` selbst, und es hat Vorrang vor unserem. Jede Installation hat ihren eigenen Namen; nur die primäre geht vom gemeinsamen `ui.command_alias` aus, und nie mit einem Namen, den schon eine andere Installation nutzt. |
 | **Alias neuer Tab** | [`ui.command_alias_add`](config-toml.md#ui-in-configtoml): ein zweiter Befehl, zum Beispiel `gpa`, der den aktuellen Ordner als neuen Tab im bereits laufenden GitPoulpi öffnet (`gitpoulpi --add`), statt ein weiteres zu starten; läuft keines, startet er GitPoulpi wie gewohnt, und bei mehreren fragt er, welchem beizutreten ist. Ein Dropdown mit **Keiner**, `gpa` und dem Aliasnamen mit angehängtem `a`, oder tippen Sie einen beliebigen Namen (dieselben Regeln wie oben). Die eine Schaltfläche **Erstellen** legt beide Befehle an, **Entfernen** entfernt jeden von GitPoulpi angelegten Befehl; jeder hat seine eigene Statuszeile. Unter Linux und macOS ist es ein zweizeiliges Skript, unter Windows eine `.cmd`. Siehe die [CLI-Referenz](cli-reference.md#einen-ordner-zum-offenen-fenster-hinzufügen). |
 | **GitPoulpi zum PATH hinzufügen** | Setzt den Ordner, aus dem GitPoulpi läuft, und den Alias-Ordner für neue Terminals in Ihren PATH. Die Schaltfläche der Zeile heißt **Hinzufügen** oder **Entfernen**, und **Entfernen** nimmt genau das wieder heraus, was hinzugefügt wurde. Ordner, die schon im PATH stehen, bleiben unberührt (die Zeile sagt dann **bereits im PATH**). |
-| **Linux: App-Starter** | Schreibt `~/.local/share/applications/gitpoulpi.desktop` (beachtet `XDG_DATA_HOME`) und das Symbol in `~/.local/share/icons/hicolor/256x256/apps`. Unter Omarchy ist der Eintrag derjenige, den `omarchy-tui-install` anlegt (`xdg-terminal-exec --app-id=TUI.tile -e <exe>`); für andere Terminals der passende Befehl (`kitty`, `wezterm start --`, `alacritty -e`, `ghostty -e`, `foot`, ...). |
+| **Linux: App-Starter** | Schreibt `~/.local/share/applications/gitpoulpi.desktop` (beachtet `XDG_DATA_HOME`) und das Symbol in `~/.local/share/icons/hicolor/256x256/apps`. Unter Omarchy ist der Eintrag derjenige, den `omarchy-tui-install` anlegt (`xdg-terminal-exec --app-id=TUI.tile -e <exe>`); für andere Terminals der passende Befehl (`kitty --class gitpoulpi`, `wezterm start --class gitpoulpi --`, `alacritty --class gitpoulpi -e`, `foot --app-id=gitpoulpi`, ...). Jeder Eintrag führt seinen Befehl über `gitpoulpi launch --` aus, das ein bereits geöffnetes GitPoulpi anzeigt (siehe **Geöffnetes Fenster beim Klick anzeigen**). |
 | **Linux: Desktop** | Derselbe Eintrag in Ihrem Desktop-Ordner, falls Sie einen haben. |
 | **Windows: Startmenü** | `GitPoulpi.lnk` in `%APPDATA%\Microsoft\Windows\Start Menu\Programs`. Eine an die Taskleiste angeheftete Kopie folgt Symbol- und Farbänderungen selbst; bleibt ihr Symbol einmal alt, lösen Sie sie und heften Sie sie erneut an (Rechtsklick auf den Startmenü-Eintrag, dann **An Taskleiste anheften**). |
 | **Windows: Desktop** | `GitPoulpi.lnk` auf Ihrem Desktop. |
@@ -238,7 +238,7 @@ wurde nicht von GitPoulpi angelegt: es rührt sie nie an). **Entfernen** löscht
 die GitPoulpi angelegt hat (sie tragen die Markierung `X-GitPoulpi=1`). Das Symbol ist der Oktopus in Ihrer
 Logofarbe (Über GitPoulpi > Farbe); unter Linux hat jede Farbe ihren eigenen Symbolnamen, ein Starter, der Symbole zwischenspeichert, zeigt also die neue Farbe. Ist eine Verknüpfung einmal erstellt, bleibt sie von selbst aktuell: Ändern Sie die Farbe oder zieht das Terminal oder die Exe um, schreibt GitPoulpi die Verknüpfungen neu, die es angelegt hat (nie eine, die es nicht angelegt hat, und es legt nie eine neu an), beim Start und während es läuft. Es gibt keine Schaltfläche Aktualisieren; nur **Erstellen** (für eine Verknüpfung, die es noch nicht gibt) und **Entfernen**.
 
-**Gruppierung in Taskleiste und Dock.** GitPoulpi läuft in einem Terminalfenster, daher zeigt die Taskleiste es normalerweise unter dem Symbol des Terminals, ohne „läuft“-Punkt unter dem angehefteten GitPoulpi-Symbol. Windows: Die Verknüpfungen tragen die AppUserModelID `GitPoulpi.GitPoulpi`, und ein von ihnen gestartetes GitPoulpi gibt seinem Terminalfenster dieselbe ID und sein Symbol (es findet das Fenster, indem es ihm kurz einen eindeutigen Titel gibt, und stellt den Titel danach wieder her), sodass das Fenster unter dem angehefteten GitPoulpi-Symbol erscheint. Ein Terminalfenster mit mehreren Tabs wird als Ganzes behandelt: Alle seine Tabs werden unter dem GitPoulpi-Symbol gruppiert, solange GitPoulpi darin läuft. Früher angelegte Verknüpfungen und Taskleisten-Anheftungen werden von derselben Synchronisierung neu geschrieben; zeigt eine Anheftung noch das Terminal-Symbol, lösen Sie sie und heften Sie sie erneut an. Linux: kitty, foot, Alacritty, WezTerm und Ghostty werden mit der Fensterklasse `gitpoulpi` gestartet, und der `.desktop`-Eintrag nennt sie (`StartupWMClass`), sodass ein Dock das Fenster unter dem Symbol des Starters gruppiert; andere Terminals behalten ihr eigenes Symbol. macOS: Nichts zu tun, das Dock gruppiert nach App.
+**Gruppierung in Taskleiste und Dock.** GitPoulpi läuft in einem Terminalfenster, daher zeigt die Taskleiste es normalerweise unter dem Symbol des Terminals, ohne „läuft“-Punkt unter dem angehefteten GitPoulpi-Symbol. Windows: Die Verknüpfungen tragen die AppUserModelID `GitPoulpi.GitPoulpi`, und ein von ihnen gestartetes GitPoulpi gibt seinem Terminalfenster dieselbe ID und sein Symbol (es findet das Fenster über das Terminalprogramm, in dem es läuft, sonst indem es ihm kurz einen eindeutigen Titel gibt, und behält `GitPoulpi` als Fenstertitel; die Schritte stehen im Aktivitätsprotokoll als `window grouping: ...`), sodass das Fenster unter dem angehefteten GitPoulpi-Symbol erscheint. Halten Sie **Shift** beim Klick auf das angeheftete Symbol, um ein neues Fenster zu öffnen, statt das geöffnete anzuzeigen. Ein Terminalfenster mit mehreren Tabs wird als Ganzes behandelt: Alle seine Tabs werden unter dem GitPoulpi-Symbol gruppiert, solange GitPoulpi darin läuft. Früher angelegte Verknüpfungen und Taskleisten-Anheftungen werden von derselben Synchronisierung neu geschrieben; zeigt eine Anheftung noch das Terminal-Symbol, lösen Sie sie und heften Sie sie erneut an. Der Name der Symboldatei trägt einen Hash des Bildes (`gitpoulpi-<hash>.ico` im GitPoulpi-Ordner der lokalen App-Daten), sodass eine neue Logofarbe auch die angeheftete Schaltfläche erreicht; ältere Dateien werden gelöscht, sobald keine Verknüpfung sie mehr verwendet. Linux: kitty, foot, Alacritty, WezTerm und Ghostty werden mit der Fensterklasse `gitpoulpi` gestartet, und der `.desktop`-Eintrag nennt sie (`StartupWMClass`), sodass ein Dock das Fenster unter dem Symbol des Starters gruppiert; andere Terminals behalten ihr eigenes Symbol. macOS: Nichts zu tun, das Dock gruppiert nach App.
 
 ![Einstellungen > Starter: das Terminal für Verknüpfungen, Starter-Build, Befehls- und Tab-Alias, Alias-Status und die PATH-Prüfung](../images/settings-launcher.png)
 
@@ -643,6 +643,8 @@ Der globale Teil der proaktiven Konflikterkennung (`gitpoulpi ui show settings c
 | **Standard-Basis-Branches** | Unter dem Schalter. Die Liste von Basis-Branch-Mustern, die Repositories verwenden, wenn sie keine eigenen haben: **Integriert (`**`)**, also jeder Branch, oder eine Ihrer benannten Listen ([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-basis-branch-listen)). Sie gilt für die geöffneten Repositories, wenn die Einstellungen geschlossen werden. **Auf integrierten Standard zurücksetzen** kehrt zu `**` zurück. |
 | **Basis-Branch-Listen** | Ebenfalls auf dieser Seite: Ihre benannten Listen von Basis-Branch-Mustern (`[conflict_prevention.lists.<name>]`), je ein Block mit seinem **Namen** (beim Umbenennen bleibt sie der Standard, falls sie es war; ein Repository, das dem alten Namen folgte, verwendet die Standardliste, bis Sie sie erneut wählen), seinen **Mustern** (eines pro Zeile, `Enter` oder ein Klick öffnet den Editor, `Ctrl+S` übernimmt sie), **Zum Standard machen** und **Liste löschen** (fragt zuerst und sagt, dass Repositories, die ihr folgen, stattdessen die Standardliste verwenden). Geben Sie unter **Neue Liste** einen Namen ein und drücken Sie `Enter`, um eine anzulegen; sie beginnt mit `**`. Das Bearbeiten einer Liste ändert jedes Repository, das ihr folgt. |
 
+![Einstellungen > Konfliktvermeidung: der globale Schalter und die Standard-Basis-Branches](../images/settings-conflict-prevention.png)
+
 ### Repository-spezifisch: Git & Codierung
 
 ![Die Seite Git & Codierung für dieses Repository](../images/settings-git.png)
@@ -664,6 +666,63 @@ Der globale Teil der proaktiven Konflikterkennung (`gitpoulpi ui show settings c
 | **LFS-Filter vor Pull und Push installieren** | Führt vor einem Pull oder Push `git lfs install --local` aus, wenn das Repository LFS nutzt und seine Filter fehlen. |
 | **Programm git-lfs** | Das erkannte Programm `git-lfs` (nur lesend). |
 | **LFS für dieses Repository initialisieren** | Führt jetzt `git lfs install --local` aus. |
+
+### Repository-spezifisch: SSH & Zugangsdaten
+
+`gitpoulpi ui show settings ssh-credentials`. Wie sich *dieses Repository* anmeldet, gespeichert im privaten Ordner von
+GitPoulpi: Es wird nichts in das Repository oder in die Konfiguration von git geschrieben, und es ist nicht
+rückgängig zu machen (wie jede Einstellung). Es gilt nur für Fetch, Pull, Push, Submodule und LFS dieses Repositorys. Das
+CLI-Gegenstück ist `gitpoulpi repo-auth` (siehe die [CLI-Referenz](cli-reference.md)). Die Seite erreichen Sie auch über
+die Befehlspalette: **Repository: SSH & Zugangsdaten...**. Gesendet wird nichts, bis Sie **Speichern** drücken; die Seite
+fragt den Daemon, blockiert also nie.
+
+| Zeile | Was sie bewirkt |
+|---|---|
+| **HTTPS: Anmelden mit** | **System** (die eigenen Helper von git, der Standard), **GitPoulpi-Konto** (das Token einer Integration; Konten, deren Host eines der Remotes dieses Repositorys ist, stehen zuerst, und die Zeile darunter sagt, was die letzte Token-Prüfung ergab: fehlende und überzählige Scopes), **Credential-Helper** oder **Token-Befehl**. |
+| **Git-Benutzername** | Wird als Benutzername von HTTPS-Remotes gesendet. Mit **System** lässt er einen Credential-Manager eines von mehreren gespeicherten Konten wählen. |
+| **Von diesem Repository gesetzte Credential-Helper ignorieren** | Nur bei **System**. Die Helper, die das Repository für sich selbst setzt (seine `.git/config`, eingebundene Dateien), stehen darunter mit der Datei, aus der jeder kommt; die System- und globalen Helper funktionieren weiter. |
+| **Helper**, **Befehl**, **Hosts**, **Cache (Minuten)** | Ein Befehl, den das Repository zur Anmeldung ausführt. Ein *Helper* ist ein git-Credential-Helper; ein *Token-Befehl* gibt ein Token aus (die Argumentliste wird an Leerzeichen getrennt, ein Argument mit Leerzeichen kommt in Anführungszeichen, und sie steht unter **Wird ausgeführt als**; es läuft keine Shell, der Befehl läuft im Repository-Ordner). **Hosts** beschränkt ihn auf diese Hosts (leer: der Host des Haupt-Remotes); **Cache** ist, wie lange ein Token wiederverwendet wird (standardmäßig 50 Minuten). **Aktuellen Helper dieses Repositorys verwenden** kopiert den Helper, den das Repository setzt, in das Feld. |
+| **Für die Hosting-API verwenden (Issues, Pull Requests)** | Mit einem Token-Befehl: Derselbe Befehl liefert auch das Token für die Issue- und Pull-Request-Aufrufe dieses Repositorys, anstelle Ihres persönlichen Tokens (ein Installations-Token einer GitHub App, sodass Kommentare als die App erscheinen). Das An- oder Ausschalten fragt nach einer Bestätigung. Siehe „Als GitHub-App-Bot handeln“ in der Anleitung [Hosting-Integrationen](hosting-integration.md). |
+| **Zuweisung** | **Erlaubt** (Standard) oder **Gesperrt**, sofort gespeichert. Gesperrt lässt sich in den Issues und Pull Requests dieses Repositorys nichts zuweisen, weder in der App noch per CLI oder durch einen Agenten; bestehende Zugewiesene bleiben sichtbar. |
+| **Senden als** | Überschreibt für dieses Repository den globalen Namen **Senden als** ([`general.hosting_post_as`](config-toml.md#general)); leer gilt die globale Einstellung. |
+| **SSH: Anmelden mit** | **System** (die eigene Einrichtung von ssh, der Agent und die Standardschlüssel), **Schlüsseldatei** oder **Kontoschlüssel** (der Schlüssel einer Integration). |
+| **Datei mit privatem Schlüssel** | Wählen Sie einen der Schlüssel in `~/.ssh` oder geben Sie einen Pfad ein. Nur dieser Schlüssel wird angeboten, jedem SSH-Remote des Repositorys, Submodule eingeschlossen. Können andere Konten die Schlüsseldatei lesen (ein Rechtebit für Gruppe oder Andere unter Linux und macOS, ein Eintrag für Jeder, Benutzer oder Authentifizierte Benutzer unter Windows), warnt eine Meldung, dass OpenSSH einen solchen Schlüssel ablehnt („bad permissions“), und **Auf mein Konto beschränken** behebt das (`chmod 600`, unter Windows eine DACL nur für Ihr Konto und SYSTEM). |
+| **Known-Hosts-Datei**, **Strenge Prüfung des Hostschlüssels** | Eine optionale Datei mit vertrauenswürdigen Hostschlüsseln, und das Ablehnen eines Hosts, der nicht darin steht. |
+| **ssh-Programm** | Das Programm, das ausgeführt wird (schreibgeschützt). |
+| **In der git-Konfiguration festgelegt** | Nur wenn dieses Repository ein eigenes `core.sshCommand` setzt (die alte Festlegung „SSH-Schlüssel für dieses Repository“, die GitPoulpi früher schrieb). Der Befehl wird schreibgeschützt angezeigt. **In GitPoulpi übernehmen** speichert die entsprechende Wahl **Schlüsseldatei** und entfernt dann die Festlegung aus der Konfiguration von git; es wird angeboten, wenn der Befehl eine einfache Festlegung `ssh -i <key>` ist, und nur solange die Seite keine ungespeicherten Änderungen hat und ihre SSH-Wahl noch **System** ist. Jeder andere Befehl wird stattdessen mit einem Hinweis gezeigt: Bearbeiten Sie ihn mit `git config`. Das Übernehmen ist nicht rückgängig zu machen, wie jede Einstellung hier, und das Entfernen der Festlegung steht auch nicht im Undo-Verlauf (nichts geht verloren: Der Schlüssel liegt im Profil). |
+| **Remotes** | Schreibgeschützt: jedes Remote mit seinem Protokoll und der Identität, die es verwendet. Einstellungen, die das Profil überschreibt (`core.sshCommand`, `credential.helper`), stehen mit ihrer Datei da, und ein Profil, das nicht verwendet werden kann, sagt warum. |
+
+Schaltflächen (jede mit einer Taste: `Tab`/`Left`/`Right` zwischen ihnen, `Enter` drückt):
+
+- **Verbindung testen** prüft jedes Remote mit den gespeicherten Einstellungen, erst Fetch, dann Push (es werden keine Daten
+  bewegt), und öffnet ein Ergebnisfenster: je Remote ok oder fehlgeschlagen, die Identität, die geantwortet hat (der
+  Schlüssel, den der Server akzeptierte, oder das Konto, dessen Token akzeptiert wurde), die Dauer und eine einfache
+  Erklärung eines Fehlers. Es läuft im Hintergrund, nach einem Moment mit einem Spinner. Das Fenster scrollt mit
+  `Up`/`Down`, `PgUp`/`PgDn`, `Home`/`End`, dem Mausrad und seiner Scrollleiste und schließt mit `Esc` oder seinem Kreuz.
+  Das Palettengegenstück ist **Repository: Verbindung testen**.
+- **Speichern** sendet die Wahl. **Zurücksetzen** verwirft die ungespeicherten. Wer die Einstellungen mit ungespeicherten
+  Änderungen schließt, wird zuerst gefragt.
+- **Standard verwenden** fragt nach und vergisst dann das Profil: die Helper von git für HTTPS und die eigene Einrichtung von
+  ssh für SSH. Das Palettengegenstück ist **Repository: Standard-Zugangsdaten verwenden**, das ebenfalls nachfragt.
+
+Beim Speichern eines **Credential-Helpers** oder **Token-Befehls** fragt GitPoulpi zuerst **Diesen Befehl erlauben?**: Der
+Befehl wird Wort für Wort gezeigt (Steuerzeichen werden ausgeschrieben, lange Zeilen umbrochen), mit seinem SHA-256 und zwei
+Antworten, `1` **Speichern und erlauben** und `2` **Abbrechen**. Keine Antwort ist vorgewählt, bis Sie eine Pfeiltaste oder
+eine Ziffer drücken, sodass ein versehentliches `Enter` nichts bewirkt; `Esc`, **Abbrechen** und das Kreuz des Fensters
+brechen alle ab. `PgUp`/`PgDn`/`Home`/`End` und die Scrollleiste scrollen einen langen Befehl. Ist der Befehl schon gespeichert
+und unverändert, fragt das Speichern der anderen Hälfte der Seite nicht erneut.
+
+Ein Profil, das nicht verwendet werden kann (eine fehlende Schlüsseldatei, eine Quelle, die diese Version noch nicht
+ausführt), lässt die Übertragung mit seinem Grund scheitern, statt auf die Identität des Rechners zurückzufallen.
+
+Ist das Profil nicht ganz Standard, endet das **Push**-Menü mit einer Zeile, die sagt, als wer sich der Push anmeldet
+(**Anmeldung als: github-corp (Token)** oder **SSH-Schlüssel: work_ed25519**); sie öffnet diese Seite. Dieselbe Zeile steht
+in den Einträgen des Aktivitätsprotokolls zu Fetch, Pull und Push. Ein Fehler, den die Wahl auf dieser Seite verursacht hat
+(ein Credential-Helper, der nicht lief, ein noch unbekannter SSH-Hostschlüssel, eine abgelehnte Anmeldung, ein fehlgeschlagener
+Token-Befehl, ein Token, das nicht gesendet wurde, weil der Server nicht die Adresse des Kontos ist), zeigt an seinem Eintrag im
+Aktivitätsprotokoll eine Schaltfläche **SSH & Zugangsdaten...** (`r` am Eintrag), neben **Integrationen öffnen**, wenn ein
+Integrationskonto die Quelle sein kann. Die Zeile **SSH & Zugangsdaten...** des Tab-Menüs öffnet die Seite ebenfalls; sie
+ersetzt das alte Menü **SSH-Schlüssel...** und seinen Paletteneintrag.
 
 ### Repository-spezifisch: Sparse Checkout
 
@@ -702,63 +761,6 @@ initialisiert ist oder `.gitattributes` es schon nutzt, und bleibt in einem gew�
 solange das erste Lesen des LFS-Zustands eines Repositorys noch nicht angekommen ist, kann sie also einen Moment nach dem
 Öffnen des Repositorys erscheinen). Das Initialisieren auf dieser Seite lässt sie erscheinen. Die Palettenbefehle
 `LFS:` bleiben überall verfügbar, auch **LFS: Für dieses Repository initialisieren**.
-
-### Repository-spezifisch: SSH & Zugangsdaten
-
-`gitpoulpi ui show settings ssh-credentials`. Wie sich *dieses Repository* anmeldet, gespeichert im privaten Ordner von
-GitPoulpi: Es wird nichts in das Repository oder in die Konfiguration von git geschrieben, und es ist nicht
-rückgängig zu machen (wie jede Einstellung). Es gilt nur für Fetch, Pull, Push, Submodule und LFS dieses Repositorys. Das
-CLI-Gegenstück ist `gitpoulpi repo-auth` (siehe die [CLI-Referenz](cli-reference.md)). Die Seite erreichen Sie auch über
-die Befehlspalette: **Repository: SSH & Zugangsdaten...**. Gesendet wird nichts, bis Sie **Speichern** drücken; die Seite
-fragt den Daemon, blockiert also nie.
-
-| Zeile | Was sie bewirkt |
-|---|---|
-| **HTTPS: Anmelden mit** | **System** (die eigenen Helper von git, der Standard), **GitPoulpi-Konto** (das Token einer Integration; Konten, deren Host eines der Remotes dieses Repositorys ist, stehen zuerst, und die Zeile darunter sagt, was die letzte Token-Prüfung ergab: fehlende und überzählige Scopes), **Credential-Helper** oder **Token-Befehl**. |
-| **Git-Benutzername** | Wird als Benutzername von HTTPS-Remotes gesendet. Mit **System** lässt er einen Credential-Manager eines von mehreren gespeicherten Konten wählen. |
-| **Von diesem Repository gesetzte Credential-Helper ignorieren** | Nur bei **System**. Die Helper, die das Repository für sich selbst setzt (seine `.git/config`, eingebundene Dateien), stehen darunter mit der Datei, aus der jeder kommt; die System- und globalen Helper funktionieren weiter. |
-| **Helper**, **Befehl**, **Hosts**, **Cache (Minuten)** | Ein Befehl, den das Repository zur Anmeldung ausführt. Ein *Helper* ist ein git-Credential-Helper; ein *Token-Befehl* gibt ein Token aus (die Argumentliste wird an Leerzeichen getrennt, ein Argument mit Leerzeichen kommt in Anführungszeichen, und sie steht unter **Wird ausgeführt als**; es läuft keine Shell, der Befehl läuft im Repository-Ordner). **Hosts** beschränkt ihn auf diese Hosts (leer: der Host des Haupt-Remotes); **Cache** ist, wie lange ein Token wiederverwendet wird (standardmäßig 50 Minuten). **Aktuellen Helper dieses Repositorys verwenden** kopiert den Helper, den das Repository setzt, in das Feld. |
-| **SSH: Anmelden mit** | **System** (die eigene Einrichtung von ssh, der Agent und die Standardschlüssel), **Schlüsseldatei** oder **Kontoschlüssel** (der Schlüssel einer Integration). |
-| **Datei mit privatem Schlüssel** | Wählen Sie einen der Schlüssel in `~/.ssh` oder geben Sie einen Pfad ein. Nur dieser Schlüssel wird angeboten, jedem SSH-Remote des Repositorys, Submodule eingeschlossen. Können andere Konten die Schlüsseldatei lesen (ein Rechtebit für Gruppe oder Andere unter Linux und macOS, ein Eintrag für Jeder, Benutzer oder Authentifizierte Benutzer unter Windows), warnt eine Meldung, dass OpenSSH einen solchen Schlüssel ablehnt („bad permissions“), und **Auf mein Konto beschränken** behebt das (`chmod 600`, unter Windows eine DACL nur für Ihr Konto und SYSTEM). |
-| **Known-Hosts-Datei**, **Strenge Prüfung des Hostschlüssels** | Eine optionale Datei mit vertrauenswürdigen Hostschlüsseln, und das Ablehnen eines Hosts, der nicht darin steht. |
-| **ssh-Programm** | Das Programm, das ausgeführt wird (schreibgeschützt). |
-| **In der git-Konfiguration festgelegt** | Nur wenn dieses Repository ein eigenes `core.sshCommand` setzt (die alte Festlegung „SSH-Schlüssel für dieses Repository“, die GitPoulpi früher schrieb). Der Befehl wird schreibgeschützt angezeigt. **In GitPoulpi übernehmen** speichert die entsprechende Wahl **Schlüsseldatei** und entfernt dann die Festlegung aus der Konfiguration von git; es wird angeboten, wenn der Befehl eine einfache Festlegung `ssh -i <key>` ist, und nur solange die Seite keine ungespeicherten Änderungen hat und ihre SSH-Wahl noch **System** ist. Jeder andere Befehl wird stattdessen mit einem Hinweis gezeigt: Bearbeiten Sie ihn mit `git config`. Das Übernehmen ist nicht rückgängig zu machen, wie jede Einstellung hier, und das Entfernen der Festlegung steht auch nicht im Undo-Verlauf (nichts geht verloren: Der Schlüssel liegt im Profil). |
-| **Remotes** | Schreibgeschützt: jedes Remote mit seinem Protokoll und der Identität, die es verwendet. Einstellungen, die das Profil überschreibt (`core.sshCommand`, `credential.helper`), stehen mit ihrer Datei da, und ein Profil, das nicht verwendet werden kann, sagt warum. |
-| **Für die Hosting-API verwenden (Issues, Pull Requests)** | Mit einem Token-Befehl: Derselbe Befehl liefert auch das Token für die Issue- und Pull-Request-Aufrufe dieses Repositorys, anstelle Ihres persönlichen Tokens (ein Installations-Token einer GitHub App, sodass Kommentare als die App erscheinen). Das An- oder Ausschalten fragt nach einer Bestätigung. Siehe „Als GitHub-App-Bot handeln“ in der Anleitung [Hosting-Integrationen](hosting-integration.md). |
-| **Zuweisung** | **Erlaubt** (Standard) oder **Gesperrt**, sofort gespeichert. Gesperrt lässt sich in den Issues und Pull Requests dieses Repositorys nichts zuweisen, weder in der App noch per CLI oder durch einen Agenten; bestehende Zugewiesene bleiben sichtbar. |
-| **Senden als** | Überschreibt für dieses Repository den globalen Namen **Senden als** ([`general.hosting_post_as`](config-toml.md#general)); leer gilt die globale Einstellung. |
-
-Schaltflächen (jede mit einer Taste: `Tab`/`Left`/`Right` zwischen ihnen, `Enter` drückt):
-
-- **Verbindung testen** prüft jedes Remote mit den gespeicherten Einstellungen, erst Fetch, dann Push (es werden keine Daten
-  bewegt), und öffnet ein Ergebnisfenster: je Remote ok oder fehlgeschlagen, die Identität, die geantwortet hat (der
-  Schlüssel, den der Server akzeptierte, oder das Konto, dessen Token akzeptiert wurde), die Dauer und eine einfache
-  Erklärung eines Fehlers. Es läuft im Hintergrund, nach einem Moment mit einem Spinner. Das Fenster scrollt mit
-  `Up`/`Down`, `PgUp`/`PgDn`, `Home`/`End`, dem Mausrad und seiner Scrollleiste und schließt mit `Esc` oder seinem Kreuz.
-  Das Palettengegenstück ist **Repository: Verbindung testen**.
-- **Speichern** sendet die Wahl. **Zurücksetzen** verwirft die ungespeicherten. Wer die Einstellungen mit ungespeicherten
-  Änderungen schließt, wird zuerst gefragt.
-- **Standard verwenden** fragt nach und vergisst dann das Profil: die Helper von git für HTTPS und die eigene Einrichtung von
-  ssh für SSH. Das Palettengegenstück ist **Repository: Standard-Zugangsdaten verwenden**, das ebenfalls nachfragt.
-
-Beim Speichern eines **Credential-Helpers** oder **Token-Befehls** fragt GitPoulpi zuerst **Diesen Befehl erlauben?**: Der
-Befehl wird Wort für Wort gezeigt (Steuerzeichen werden ausgeschrieben, lange Zeilen umbrochen), mit seinem SHA-256 und zwei
-Antworten, `1` **Speichern und erlauben** und `2` **Abbrechen**. Keine Antwort ist vorgewählt, bis Sie eine Pfeiltaste oder
-eine Ziffer drücken, sodass ein versehentliches `Enter` nichts bewirkt; `Esc`, **Abbrechen** und das Kreuz des Fensters
-brechen alle ab. `PgUp`/`PgDn`/`Home`/`End` und die Scrollleiste scrollen einen langen Befehl. Ist der Befehl schon gespeichert
-und unverändert, fragt das Speichern der anderen Hälfte der Seite nicht erneut.
-
-Ein Profil, das nicht verwendet werden kann (eine fehlende Schlüsseldatei, eine Quelle, die diese Version noch nicht
-ausführt), lässt die Übertragung mit seinem Grund scheitern, statt auf die Identität des Rechners zurückzufallen.
-
-Ist das Profil nicht ganz Standard, endet das **Push**-Menü mit einer Zeile, die sagt, als wer sich der Push anmeldet
-(**Anmeldung als: github-corp (Token)** oder **SSH-Schlüssel: work_ed25519**); sie öffnet diese Seite. Dieselbe Zeile steht
-in den Einträgen des Aktivitätsprotokolls zu Fetch, Pull und Push. Ein Fehler, den die Wahl auf dieser Seite verursacht hat
-(ein Credential-Helper, der nicht lief, ein noch unbekannter SSH-Hostschlüssel, eine abgelehnte Anmeldung, ein fehlgeschlagener
-Token-Befehl, ein Token, das nicht gesendet wurde, weil der Server nicht die Adresse des Kontos ist), zeigt an seinem Eintrag im
-Aktivitätsprotokoll eine Schaltfläche **SSH & Zugangsdaten...** (`r` am Eintrag), neben **Integrationen öffnen**, wenn ein
-Integrationskonto die Quelle sein kann. Die Zeile **SSH & Zugangsdaten...** des Tab-Menüs öffnet die Seite ebenfalls; sie
-ersetzt das alte Menü **SSH-Schlüssel...** und seinen Paletteneintrag.
 
 ### Repository-spezifisch: Commit
 

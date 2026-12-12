@@ -46,7 +46,10 @@ gelten dieselben Regeln:
   verliert. `✕` und `Esc` fragen zuerst **Änderungen verwerfen?**; **Weiter bearbeiten**
   geht zurück. Ein Formular ohne Eingabe schließt sofort, ebenso ein einzeiliger Dialog.
 - Die Befehlspalette, die Auswahllisten (Tab, Design, Sprache), die kleinen Dialoge von
-  Review, Board, Merge und Composer sowie die Bestätigungsabfrage haben ebenfalls ein `✕`.
+  Review, Board, Merge und Composer sowie die Bestätigungsabfrage haben ebenfalls ein `✕`,
+  ebenso die Bestätigung zum Leeren des Aktivitätsprotokolls, die Bestätigungen und Abfragen von
+  Rückgängig-Verlauf / Reflog / Verlorene Arbeit (beide lassen sich auch an ihrem Titel verschieben)
+  und die Blame-Karte (ihr `✕` schließt die Karte wie `Esc`).
   Kontextmenüs und Dropdownlisten haben keins: Sie schließen mit `Esc` oder einem Klick
   außerhalb.
 

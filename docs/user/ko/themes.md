@@ -35,7 +35,7 @@
 
 ### terminalcolors.com에서 가져온 테마
 
-terminalcolors.com의 터미널 팔레트에서 가져왔으며, 각 스킴의 저작권은 제작자에게 있습니다. 프리셋 90개는 팔레트의 배경, 전경, 선택 영역과 ANSI 16색으로 만들어집니다(accent = 파랑, success = 초록, warning = 노랑, danger = 빨강, AI = 마젠타, muted = 밝은 검정). 모든 프리셋이 하나의 공통 도출 규칙을 사용하며, GitPoulpi의 대비 규칙을 통과하지 못하는 색은 통과할 때까지 밝게 또는 어둡게 조정됩니다. 표는 `scripts/gen-terminalcolors.py`가 `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`로 생성합니다. Slug는 `<family>-<variant>`이며(`default`는 생략), 레이블은 다른 프리셋과 마찬가지로 콤보에서 알파벳순으로 정렬됩니다.
+[terminalcolors.com](https://terminalcolors.com/)의 터미널 팔레트(아래의 각 계열은 그곳의 해당 페이지로 연결됩니다)에서 가져왔으며, 각 스킴의 저작권은 제작자에게 있습니다. 프리셋 90개는 팔레트의 배경, 전경, 선택 영역과 ANSI 16색으로 만들어집니다(accent = 파랑, success = 초록, warning = 노랑, danger = 빨강, AI = 마젠타, muted = 밝은 검정). 모든 프리셋이 하나의 공통 도출 규칙을 사용하며, GitPoulpi의 대비 규칙을 통과하지 못하는 색은 통과할 때까지 밝게 또는 어둡게 조정됩니다. 표는 `scripts/gen-terminalcolors.py`가 `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`로 생성합니다. Slug는 `<family>-<variant>`이며(`default`는 생략), 레이블은 다른 프리셋과 마찬가지로 콤보에서 알파벳순으로 정렬됩니다.
 
 
 | Family | Slugs |

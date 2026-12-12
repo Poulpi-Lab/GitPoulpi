@@ -75,7 +75,8 @@ set -g set-clipboard on                # OSC 52
 set -g allow-passthrough on            # tmux 3.3a eller senare: pekarformer, påtvingade kitty-bilder
 ```
 
-**tmux inuti WSL.** Inte uppmätt.
+**tmux inuti WSL.** Inte uppmätt. Det är Linux-bygget, så räkna med samma som ovan med
+Windows Terminal som yttre terminal.
 
 ## zellij
 

@@ -335,8 +335,8 @@ Das Absenden des Reviews verbraucht den Entwurf.
 | Die Datei als angesehen markieren | `v` | *Review: Datei als angesehen markieren* |
 | Inline / Split | `V` | *Review: Layout vereint oder nebeneinander* |
 | Ganze Datei / nur die Hunks | `H` | *Review: Ganze Datei oder nur Hunks* |
-| Leerraum-Symbole | `S` | *Review: Leerraum zeigen oder ausblenden* |
-| Reine Leerraum-Änderungen ignorieren | `I` | *Review: Leerraum ignorieren umschalten* |
+| Leerraum-Symbole | `S` | *Review: Leerraum ein- oder ausblenden* |
+| Reine Leerraum-Änderungen ignorieren | `I` | *Review: Ignorieren von Leerraum umschalten* |
 | Zeilenumbruch | `W` | *Review: Zeilenumbruch umschalten* |
 | Nächster / vorheriger Hunk | `J` / `K` | *Review: Nächster Hunk*, *Vorheriger Hunk* |
 | Nächste / vorherige Datei | `]` / `[` | *Review: Nächste Datei*, *Vorherige Datei* |
@@ -372,7 +372,7 @@ Unterschieden:
 - Ihre ausstehenden Kommentare liegen in `remote-reviews.toml` im Konfigurationsordner, abgelegt unter dem Host
   und dem Projekt (`host/project`), statt im eigenen Zustand eines Repositorys. Sie sind noch da, wenn Sie das Review
   schließen und wieder öffnen, und das Absenden des Reviews verbraucht sie.
-- Es gibt keine Kodierungswahl (*Ohne Klon nicht verfügbar*) und kein **Auschecken** (es sagt, zuerst das
+- Es gibt keine Codierungswahl (*Ohne Klon nicht verfügbar*) und kein **Auschecken** (es sagt, zuerst das
   Repository zu klonen).
 - `Esc` oder das `✕` in der Ecke verlässt die Ansicht und gibt das Radar zurück. Die Palette (`Ctrl+P`) erreicht die
   Zeilen der Ansicht wie im Tab eines Repositorys.

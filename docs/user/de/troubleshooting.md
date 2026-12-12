@@ -139,10 +139,10 @@ Sie wollen; jedes Ergebnis zeigt sein Tastenkürzel. `?` listet alles auf.
 Die Zeile sagt, von welcher (zum Beispiel braucht *Stärke der Zeilentönung*, dass *Hintergrund
 der Graph-Spuren* auf *Zeilentönung* steht).
 
-**„Auto-Stash ausstehend“ über dem Log.** GitPoulpi hat Ihre Änderungen gestasht, um eine
-Operation auszuführen, und konnte sie nicht zurückspielen. Nutzen Sie **Stash anwenden**,
+**„Auto-Stash ausstehend“ über dem Log.** GitPoulpi hat Ihre Änderungen gestasht, um einen
+Vorgang auszuführen, und konnte sie nicht zurückspielen. Nutzen Sie **Stash anwenden**,
 **Als Stash behalten** (nicht mehr warten, den Stash für später behalten), **Rückgängig
-und neu anwenden** (die Operation rückgängig machen und Ihre Änderungen zurückholen) oder
+und neu anwenden** (den Vorgang rückgängig machen und Ihre Änderungen zurückholen) oder
 **Stash löschen** des Banners; siehe [Auto-Stash](log-and-history.md#auto-stash).
 
 **Ein Agent meldet `no_viewer` oder `deferred`.** `no_viewer`: Für dieses Repository ist kein
@@ -273,7 +273,7 @@ Eine Datei, die ein Bild, ein Modell oder eine große Binärdatei sein sollte, e
 - Führen Sie bei installiertem `git-lfs` in der Palette **`LFS: Objekte pullen`** aus (oder `gitpoulpi lfs pull`): Es lädt die Objekte herunter und ersetzt die Zeiger. Es installiert zuerst die LFS-Filter für dieses Repository, falls es keine gibt.
 - Schlägt der Download fehl, nennt die Meldung den Grund (Zugangsdaten für das Remote, ein Server, der das Objekt nicht mehr hat). GitPoulpi braucht kein eigenes Konto: LFS nutzt die üblichen Zugangsdaten Ihres Remotes (Credential-Helper oder ssh-agent).
 - Ein Klon eines LFS-Repositorys scheitert nie wegen LFS; konnte der Download-Schritt nicht laufen, ist der Klon mit Zeigern da, und `LFS: Objekte pullen` beendet ihn später. `gitpoulpi clone --no-lfs` überspringt den Download absichtlich.
-- Sie können alles zu LFS unter Einstellungen > Git & Kodierung > Git LFS abschalten (oder `[git] lfs_enabled = false`).
+- Sie können alles zu LFS unter Einstellungen > Git & Codierung > Git LFS abschalten (oder `[git] lfs_enabled = false`).
 
 ## „git-lfs not found“ / „Git LFS is not installed“
 

@@ -232,15 +232,15 @@ gültige Ziele leuchten auf; lassen Sie los, um ein Menü zu erhalten:
 
 - ein lokaler Branch **auf einen anderen lokalen Branch**: Merge, Rebase,
   Interaktiver Rebase, Fast-Forward;
-- ein lokaler Branch **auf einen Remote-Branch**: Push zu diesem Remote und *Pull Request an <Ziel> von <Quelle> starten...*,
+- ein lokaler Branch **auf einen Remote-Branch**: Push zu diesem Remote und *Pull Request von <Quelle> an <Ziel> starten...*,
   wenn der Upstream des Branches auf dem Remote des Ziels liegt (abgedunkelt mit Begründung, solange der Branch noch
   nicht gepusht ist); zuletzt *Push von <Quelle> und Pull Request an <Ziel> starten...*: Es pusht zuerst (setzt den
   Upstream, falls keiner existiert, derselbe Push wie die Zeile Push) und öffnet das Formular, sobald der Push gelungen
   ist; ein fehlgeschlagener Push endet mit seiner Fehlermeldung und öffnet nichts. Die Zeile wird auch angeboten, wenn
   der Branch schon aktuell ist;
 - ein Remote-Branch **auf einen lokalen Branch**: Merge, Rebase, Fast-Forward, Pull;
-- ein Remote-Branch **auf einen anderen Branch desselben Remotes**: *Pull Request an <Ziel> von <Quelle> starten...*
-  (eine Merge Request bei Hosts, die sie so nennen). Die Zeile öffnet dasselbe Formular Erstellen wie *Pull Request
+- ein Remote-Branch **auf einen anderen Branch desselben Remotes**: *Pull Request von <Quelle> an <Ziel> starten...*
+  (ein Merge Request bei Hosts, die ihn so nennen). Die Zeile öffnet dasselbe Formular Erstellen wie *Pull Request
   starten* im Branch-Menü, mit beiden Branches ausgefüllt, und ist mit Begründung abgedunkelt, wenn der Host nicht
   erkannt wird oder der Build keine Hosting-Unterstützung hat. Alles funktioniert im Refs-Bereich und an den
   Ref-Pillen im Log-Graph.
@@ -532,7 +532,7 @@ Blame zeigt die ganze Datei mit Zeilennummern und Syntaxfarben und rechts vom Co
 
 ## Fetch, Pull und Push
 
-- **Pull** (`Ctrl+G p`) pullt so, wie es *Einstellungen > Git & Kodierung >
+- **Pull** (`Ctrl+G p`) pullt so, wie es *Einstellungen > Git & Codierung >
   Pull-Schaltfläche* festlegt (`git.pull_mode`: Merge, nur Fast-Forward, Rebase;
   eine Einstellung pro Repository). Sein `▾` führt *Fetch All*, *Pull (Fast-Forward,
   wenn möglich)*, *Pull (nur Fast-Forward)* oder *Pull (Rebase)* einmal aus, ohne die
@@ -593,7 +593,7 @@ Schaltflächen, je nach Lage:
 | **✦ Mit KI lösen** | Öffnet den Merge-Editor und bittet die KI um den ersten Konflikt; Sie prüfen den Vorschlag (solange Dateien im Konflikt sind, nur mit eingeschalteter KI) |
 | **Änderungen behalten, Stash löschen** | Behält das Arbeitsverzeichnis, wie es ist, und löscht die Stash-Kopie (sobald die Konflikte gelöst sind) |
 | **Stash anwenden** (**Stash erneut anwenden**, wenn die Änderungen verworfen wurden, **Anwenden wiederholen** nach einem Fehlschlag) | Spielt den Stash zurück |
-| **Als Stash behalten** | Hört auf zu warten: nimmt die teilweise Anwendung des Stash aus seinen Dateien (fragt vorher, eine Kopie bleibt unter `refs/gitpoulpi-backup/autostash-keep-<Zeit>`) und lässt den Stash in der Stash-Liste, um ihn später anzuwenden. Nicht rückgängig zu machen, und nichts geht verloren |
+| **Als Stash behalten** | Hört auf zu warten: entfernt die teilweise angewendeten Stash-Änderungen aus seinen Dateien (fragt vorher, eine Kopie bleibt unter `refs/gitpoulpi-backup/autostash-keep-<Zeit>`) und lässt den Stash in der Stash-Liste, um ihn später anzuwenden. Nicht rückgängig zu machen, und nichts geht verloren |
 | **Stash anzeigen** | Zeigt die Änderungen des Stashs |
 | **Rückgängig und neu anwenden** | Siehe unten |
 | **Stash löschen** | Löscht den Stash (fragt vorher) |

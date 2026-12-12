@@ -80,7 +80,7 @@ Schaltfläche der [globalen Suche](search.md) steht in der Titelleiste).
 
 Passen die Repository-Tabs nicht in die Zeile, scrollt sie, statt sie zu verkleinern: Die Tabs sitzen zwischen zwei Pfeiltasten, `‹` links und `›` rechts. Ein Pfeil ist abgedunkelt, wenn auf seiner Seite kein Tab verborgen ist. Klicken Sie auf einen Pfeil, um einen weiteren Tab auf dieser Seite zu zeigen (gedrückt halten scrollt weiter), oder nutzen Sie das Mausrad über der Zeile (nach oben oder links zeigt die früheren Tabs). Immer wenn der aktuelle Tab wechselt (Sie wechseln den Tab per Tastatur, über die Tab-Auswahl oder die Palette, öffnen oder schließen einen Tab oder ändern die Fenstergröße), scrollt die Zeile gerade so weit, dass er ganz zu sehen ist. Die Zeile endet bei jeder Fensterbreite mit zwei Knöpfen: `⌘` öffnet die Befehlspalette (`Ctrl+P`) und `…` die Tab-Auswahl (`t`). Ziehen Sie einen Tab auf einen Pfeil, scrollt die Zeile, solange Sie ihn dort halten, sodass Sie ihn hinter den sichtbaren Tabs ablegen können. `Ctrl+N` setzt ein Abzeichen auf jeden aktiven Pfeil.
 
-**Einstellungen > Darstellung > Position der Tab-Leiste** verschiebt diese Zeile an den unteren Fensterrand (unter die Statuszeile) oder macht daraus eine Spalte am linken Rand: ein Tab pro Zeile, zuerst Start, dann der Arbeitsbereich-Chip, das Radar, der Tab Arbeitsbereiche, die Tabs (ein langer Name endet auf `…`), eine Zeile `…`, die die Tab-Liste öffnet (mit der Zahl der oben, `▲`, und unten, `▼`, verborgenen Tabs, wenn es mehr Tabs als Zeilen gibt) und mit dem Palettenknopf `⌘` endet, und das `+`. Das Mausrad scrollt die Spalte. Neben einer Werkzeugleiste als Spalte bleiben die Tabs außen. Ein Fenster mit weniger als 80 Spalten behält die Tabs oben. Klicks, Schließkreuze, Mittelklick, Kontextmenü, Ziehen zum Umordnen und Tastatur funktionieren in allen Positionen gleich.
+**Einstellungen > Darstellung > Position der Tab-Leiste** verschiebt diese Zeile an den unteren Fensterrand (unter die Statuszeile) oder macht daraus eine Spalte am linken Rand: ein Tab pro Zeile, zuerst Start, dann der Workspace-Chip, das Radar, der Tab Workspaces, die Tabs (ein langer Name endet auf `…`), eine Zeile `…`, die die Tab-Liste öffnet (mit der Zahl der oben, `▲`, und unten, `▼`, verborgenen Tabs, wenn es mehr Tabs als Zeilen gibt) und mit dem Palettenknopf `⌘` endet, und das `+`. Das Mausrad scrollt die Spalte. Neben einer Werkzeugleiste als Spalte bleiben die Tabs außen. Ein Fenster mit weniger als 80 Spalten behält die Tabs oben. Klicks, Schließkreuze, Mittelklick, Kontextmenü, Ziehen zum Umordnen und Tastatur funktionieren in allen Positionen gleich.
 
 - Das **+** direkt hinter dem letzten Tab öffnet ein kleines Menü: **Neuer Tab** (`Alt+T`,
   Palette **Tab: Neuer Tab**) und, solange ihre Tabs geschlossen sind, **Radar** und
@@ -159,7 +159,7 @@ Standardmäßig eine Zeile unter den Bereichen und über der Statuszeile. **Eins
 | Schaltfläche | Was sie tut |
 |---|---|
 | **Rückg.**, **Wiederh.** | Nehmen den letzten Vorgang zurück oder stellen sie wieder her (`Ctrl+Z`, `Ctrl+Y`). Ausgeblendet, wenn Rückgängig ausgeschaltet ist. Siehe [Rückgängig und Wiederholen](undo-redo.md). |
-| **Pull** `▾` | Führt einen Pull so aus, wie es **Einstellungen > Git & Kodierung > Pull-Schaltfläche** festlegt. Die `▾`-Liste enthält **Fetch All**, **Pull (Fast-Forward, wenn möglich)**, **Pull (nur Fast-Forward)** und **Pull (Rebase)**, danach **Pull aller Branches** (`Ctrl+G Ctrl+P`) und dasselbe mit jedem anderen Modus für den ausgecheckten Branch. Ein Listeneintrag läuft einmal und ändert die Schaltfläche nicht. |
+| **Pull** `▾` | Führt einen Pull so aus, wie es **Einstellungen > Git & Codierung > Pull-Schaltfläche** festlegt. Die `▾`-Liste enthält **Fetch All**, **Pull (Fast-Forward, wenn möglich)**, **Pull (nur Fast-Forward)** und **Pull (Rebase)**, danach **Pull aller Branches** (`Ctrl+G Ctrl+P`) und dasselbe mit jedem anderen Modus für den ausgecheckten Branch. Ein Listeneintrag läuft einmal und ändert die Schaltfläche nicht. |
 | **Push** `▾` | Pusht den ausgecheckten Branch. Die `▾`-Liste pusht einmal zu dem Remote, das Sie wählen. |
 | **Branch** | Legt einen Branch am ausgecheckten Commit an. |
 | **Tag** | Legt einen Tag am ausgecheckten Commit an. |
@@ -311,7 +311,7 @@ auf eine Zeile), dann die Liste. Die Ansicht der Änderungen behält ihre Zeile 
 Baummodus endet ein eingeklappter Ordner mit der Zahl der darin liegenden Dateien,
 Unterordner eingeschlossen, als abgedunkeltes `(12)`.
 
-**Links in einer Nachricht.** Eine in die Nachricht geschriebene Webadresse (`https://...` oder das Ziel eines Markdown-Links `[Text](https://...)`) ist unterstrichen, zeigt den Hand-Zeiger und fragt bei einem Klick mit der ganzen Adresse **Diesen Link öffnen?**, bevor irgendetwas geöffnet wird: Der Text einer Nachricht ist nicht vertrauenswürdig. **Öffnen** (`F`) startet den Browser, **Abbrechen** (`B`, `Esc`, das Kreuz) tut nichts. Angeboten werden nur `http`- und `https`-Adressen. Das Tastatur-Gegenstück ist der Palettenbefehl `Commit-Details: Link in Nachricht öffnen...`, der nach der ersten Adresse der Nachricht fragt und mit **Weiter** (`W`) durch die weiteren geht. Manche Terminals zeichnen selbst einen Unterstrich unter eine Adresse unter dem Zeiger und öffnen sie bei einem Klick mit Zusatztaste (oft Umschalt+Klick) von sich aus; das ist eine Funktion des Terminals, nicht von GitPoulpi.
+**Links in einer Nachricht.** Eine in die Nachricht geschriebene Webadresse (`https://...` oder das Ziel eines Markdown-Links `[Text](https://...)`) ist unterstrichen, zeigt den Hand-Zeiger und fragt bei einem Klick mit der ganzen Adresse **Diesen Link öffnen?**, bevor irgendetwas geöffnet wird: Der Text einer Nachricht ist nicht vertrauenswürdig. **Öffnen** (`F`) startet den Browser, **Abbrechen** (`B`, `Esc`, das Kreuz) tut nichts. Angeboten werden nur `http`- und `https`-Adressen. Das Tastatur-Gegenstück ist der Palettenbefehl `Commit-Details: Link in Nachricht öffnen...`, der nach der ersten Adresse der Nachricht fragt und mit **Weiter** (`W`) durch die weiteren geht. Manche Terminals zeichnen selbst einen Unterstrich unter eine Adresse unter dem Zeiger und öffnen sie bei einem Klick mit Zusatztaste (oft `Shift+Klick`) von sich aus; das ist eine Funktion des Terminals, nicht von GitPoulpi.
 
 Jede Dateiliste hat Menüs für Dateien, Ordner und den leeren Teil, und mehrere Dateien lassen sich gleichzeitig auswählen (**Ctrl+Klick**, **Shift+Klick**); siehe [Staging und Committen](staging-and-committing.md).
 
@@ -334,7 +334,7 @@ bringt das Log zurück. Oben läuft eine Schaltflächenleiste:
 | **⋯** | Die Knöpfe, die nicht passen, und **Leerraum ignorieren** (`Shift+S`): Änderungen ausblenden, die sich nur im Leerraum unterscheiden (standardmäßig aus). |
 | **Umbr.** | Lange Zeilen umbrechen. |
 | **Map** | Eine Minimap der ganzen Datei neben der Bildlaufleiste. |
-| **Kodierung** | Die Kodierung, in der die Datei gelesen wird (zuerst **Auto**). |
+| **Codierung** | Die Codierung, in der die Datei gelesen wird (zuerst **Auto**). |
 
 #### Geänderte Wörter in einem Diff
 

@@ -27,13 +27,13 @@ Diese Schlüssel haben dieselben Namen, Werte und Bedeutungen wie in der `tui.to
 | `ui.toolbar_pr_pinned` | `true` | Die Pull-Request-Schaltfläche ist am Ende der Symbolleiste fixiert; `false` lässt sie mit den anderen Schaltflächen fließen. |
 | `ui.statusbar_position` | `"bottom"` | `top` (über den Repository-Tabs) oder `bottom`. |
 | `ui.tabs_position` | `"top"` | `top`, `bottom` oder `left` (eine Spalte am linken Rand). |
-| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: Ein Dialog, den Sie verschoben oder in der Größe geändert haben, behält seinen Platz bis GitPoulpi schließt (Standard), auf der Festplatte für den nächsten Start oder gar nicht. |
+| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: Ein Dialog, den Sie verschoben oder in der Größe geändert haben, behält seinen Platz bis GitPoulpi schließt (Standard), auf dem Datenträger für den nächsten Start oder gar nicht. |
 | `ui.graph_show_stashes` | `true` | Eine Zeile pro Stash im Log. |
 | `ui.ref_connector` | `true` | Eine dünne Linie von einer Ref-Pille zu ihrem Commit. |
 | `ui.ref_tree` | `true` | Branches und Tags an `/` in Ordnern in der Refs-Seitenleiste gruppieren. |
 | `ui.tree_folders_first` | `true` | In der Baumansicht der Dateibereiche listet ein Ordner seine Unterordner vor seinen Dateien auf; `false` behält die einfache Pfadreihenfolge. |
 | `ui.graph_ghost_ref` | `true` | Die Ref-Spalte des Logs zeigt eine blasse Pille mit dem Branch, zu dem ein überfahrener Commit gehört, wenn der Commit keine eigene Ref hat. |
-| `ui.reveal_on_ref_click` | `true` | Ein einfacher Klick auf eine Ref im Refs-Bereich scrollt den Log zu ihrem Commit und lässt die Zeile aufblinken; die Auswahl bleibt unverändert. |
+| `ui.reveal_on_ref_click` | `true` | Ein einfacher Klick auf eine Ref im Refs-Bereich scrollt das Log zu ihrem Commit und lässt die Zeile aufblinken; die Auswahl bleibt unverändert. |
 | `ui.log_wip_counts_in_message` | `true` | WIP-Änderungszähler in der WIP-Nachricht, solange die Spalte Änder. ausgeblendet ist. |
 | `ui.log_columns_layout` | `"fit"` | `fit`: Jede sichtbare Spalte passt in den Bereich, und nur `message` ist flexibel. `scroll`: Die Spalten behalten ihre Breite, und die Tabelle scrollt seitlich, wenn sie breiter als der Bereich ist. |
 | `ui.log_columns_hidden`, `ui.log_columns_order` | leer | Die angezeigten Log-Spalten (`ref`, `graph`, `message`, `author`, `date`, `sha`, `changes`) und ihre Reihenfolge, geschrieben, wenn Sie eine Spalte ausblenden oder ziehen. `message` lässt sich nicht ausblenden. Ihre Breiten stehen in [`ui.column_widths_px`](#log-spalten-und-commit-spalte). |
@@ -129,7 +129,7 @@ Schrift gezeichnet.
 
 | Bereich | Was er umfasst | Standardgröße | Größen |
 |---|---|---|---|
-| `ui` | Die Werkzeugleiste, Menüs, Tabs, Dialoge, Einstellungen und die Statuszeile: der Grundtext des Fensters, nach dem sich kleinere Beschriftungen richten | `16` | 12 bis 22 |
+| `ui` | Die Symbolleiste, Menüs, Tabs, Dialoge, Einstellungen und die Statuszeile: der Grundtext des Fensters, nach dem sich kleinere Beschriftungen richten | `16` | 12 bis 22 |
 | `log` | Die Zeilen des Logs (Nachricht, Autor, Datum, SHA) und seine Spaltenköpfe | `13` | 10 bis 18 |
 | `sidebar` | Der Refs-Bereich und die Listen des rechten Bereichs (ihr Grundtext) | `16` | 12 bis 22 |
 | `details` | Die Details und die Nachricht des ausgewählten Commits (der Text der Nachricht) | `13` | 10 bis 20 |
@@ -148,13 +148,13 @@ nicht lesen lässt, ist der Standard.
 
 | Schlüssel | Standard | Werte und Wirkung |
 |---|---|---|
-| `ui.log_row_spacing` | `"compact"` | Der Raum zwischen zwei Log-Zeilen: `compact` (22-px-Zeilen), `comfortable` (4 px mehr) oder `spacious` (8 px mehr). Text, Bahnen und Kreise des Graphen und die Ref-Verbinder bleiben zentriert. Einstellungen > Verlauf & Graph > **Zeilenabstand**. |
+| `ui.log_row_spacing` | `"compact"` | Der Raum zwischen zwei Log-Zeilen: `compact` (22-px-Zeilen), `comfortable` (4 px mehr) oder `spacious` (8 px mehr). Text, Spuren und Kreise des Graphen und die Ref-Verbinder bleiben zentriert. Einstellungen > Verlauf & Graph > **Zeilenabstand**. |
 | `ui.log_node_size` | `"normal"` | Die Größe der Kreise des Graphen und der Avatare darin: `small`, `normal` oder `large`. Ein Kreis wächst nie über seine Zeile hinaus: Ein großer bekommt seine volle Größe bei einem großzügigeren Abstand. Einstellungen > Verlauf & Graph > **Größe der Graph-Kreise**. |
 | `ui.author_tooltip_avatar` | `false` | Der Tooltip des Autors einer Log-Zeile zeigt den Avatar des Autors neben Name und Adresse. Aus: nur Name und Adresse. Einstellungen > Darstellung > **Avatar im Autoren-Tooltip anzeigen**. |
 
 ### Fenster und Bereiche
 
-Geschrieben, wenn Sie das Fenster verschieben, in der Größe ändern oder maximieren oder einen Trenner ziehen.
+Geschrieben, wenn Sie das Fenster verschieben, in der Größe ändern oder maximieren oder eine Trennlinie ziehen.
 
 | Schlüssel | Standard | Werte und Wirkung |
 |---|---|---|

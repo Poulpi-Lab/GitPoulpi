@@ -25,7 +25,7 @@ Klicken Sie mit rechts auf einen Branch und wählen Sie **Remotes von <Branch>..
 
 Eine Zeile mit „Remote fehlt“ nennt ein Remote, das der Branch noch erwähnt, das das Repository aber nicht mehr hat; **Entfernen** vergisst es. Derselbe Dialog setzt den Upstream (die Liste **Upstream**), und **Upstream entfernen** löscht ihn. **Übernehmen** schreibt alles als eine rückgängig machbare Änderung.
 
-Ein Repository kann außerdem jedem neuen Branch dieselben zusätzlichen Ziele geben: **Einstellungen > Git & Kodierung** (die repositoryspezifische Seite), „Weitere Remotes für den Push neuer Branches“ (ein Kontrollkästchen je Remote). Sie werden in einen Branch kopiert, sobald er zum ersten Mal einen Upstream bekommt; bestehende Branches bleiben unberührt.
+Ein Repository kann außerdem jedem neuen Branch dieselben zusätzlichen Ziele geben: **Einstellungen > Git & Codierung** (die repositoryspezifische Seite), „Weitere Remotes für den Push neuer Branches“ (ein Kontrollkästchen je Remote). Sie werden in einen Branch kopiert, sobald er zum ersten Mal einen Upstream bekommt; bestehende Branches bleiben unberührt.
 
 ## Pushen
 
@@ -75,7 +75,7 @@ Der Streifen überlebt einen Neustart von GitPoulpi, und die CLI sieht denselben
 
 ## Einstellungen
 
-Alle vier stehen unter **Einstellungen > Git & Kodierung**.
+Alle vier stehen unter **Einstellungen > Git & Codierung**.
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|

@@ -133,7 +133,7 @@ Das eigene Skript ist das dieser Seite in seinem Desktop-Modus
 `cargo run -p xtask -- build-custom --desktop`). Es bietet nur an, was der
 Desktop weglassen kann:
 
-- die Sprachen, die Themes, die Logofarben und die Standardfarbe, wie oben;
+- die Sprachen, die Designs, die Logofarben und die Standardfarbe, wie oben;
 - die KI, die Verlaufswerkstatt und ihre Umschreibeskripte (`--[no-]ai`,
   `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
 
@@ -171,7 +171,7 @@ Gespeicherte Auswahlen sind einfache `SCHLÜSSEL=Wert`-Dateien (das Format von `
 
 `GITPOULPI_CONFIG_DIR` verschiebt diesen Ordner zusammen mit der Konfiguration. `--preset` und `--save` akzeptieren auch einen Dateipfad (ein Wert mit `/` oder `\` oder mit der Endung `.env`), um eine Auswahl in einem Dotfiles-Repository aufzubewahren.
 
-Eine von einer anderen GitPoulpi-Version geschriebene Auswahl lässt sich weiterhin laden. Ein unbekannter Schlüssel oder eine Sprache, Integration, ein Theme oder eine Farbe, die es nicht mehr gibt, wird mit einer Warnung ignoriert. Ein Schlüssel, der in der Datei fehlt (eine inzwischen hinzugekommene Funktion), erhält seinen Standardwert, und eine inzwischen hinzugekommene Integration wird aufgenommen; beides wird auf der Standardfehlerausgabe gemeldet.
+Eine von einer anderen GitPoulpi-Version geschriebene Auswahl lässt sich weiterhin laden. Ein unbekannter Schlüssel oder eine Sprache, Integration, ein Design oder eine Farbe, die es nicht mehr gibt, wird mit einer Warnung ignoriert. Ein Schlüssel, der in der Datei fehlt (eine inzwischen hinzugekommene Funktion), erhält seinen Standardwert, und eine inzwischen hinzugekommene Integration wird aufgenommen; beides wird auf der Standardfehlerausgabe gemeldet.
 
 Gibt es eine gespeicherte Auswahl, bietet der interaktive Modus zuerst „Ausgehen von“ an (frühere Auswahl, eine gespeicherte Auswahl oder alles an) und fragt am Ende, ob die aktuelle Auswahl unter einem Namen gespeichert werden soll.
 

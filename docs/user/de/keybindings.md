@@ -240,9 +240,9 @@ einem Präfix werden mit dem Präfix gezeigt (`Ctrl+G s`).
 | `diff` | `toggle_layout` | Layout: Vereint oder nebeneinander | `m` |
 | `diff` | `toggle_hunks_only` | Nur Hunks oder ganze Datei | `Shift+H` |
 | `diff` | `toggle_minimap` | Minimap umschalten | `Shift+M` |
-| `diff` | `choose_encoding` | Kodierung wählen | `Shift+C` |
+| `diff` | `choose_encoding` | Codierung wählen | `Shift+C` |
 | `diff` | `toggle_wrap` | Zeilenumbruch umschalten | `w` |
-| `diff` | `toggle_whitespace` | Leerraum zeigen oder ausblenden | `s` |
+| `diff` | `toggle_whitespace` | Leerraum ein- oder ausblenden | `s` |
 | `diff` | `toggle_ignore_whitespace` | Leerraum-Änderungen ignorieren | `Shift+S` |
 | `diff` | `merge_editor` | Merge-Editor öffnen (Datei im Konflikt) | `Shift+E` |
 | `file_insight` | `close` | Dateiansicht schließen | `q` |
@@ -481,7 +481,7 @@ Eine von Ihnen definierte Sequenz (eine benannte Kette von Palettenbefehlen) bek
 
 Die Hinweiszeile unter der Liste nennt diese Taste (standardmäßig `Alt+K`). Es ist die Aktion `palette.configure_shortcut` und lässt sich wie jede andere neu belegen.
 
-Die Palette und die Auswahllisten (Theme, Sprache, Tab, Workspace-Suche) lassen sich wie ein Dialog verschieben und in der Größe ändern: Ziehen Sie den oberen Rahmen, drücken Sie `Ctrl+N` und dann `m` (wie über jedem Dialog) oder drücken Sie `Alt+G`. `Alt+G` ist die Aktion `palette.arrange` („Dialog: Vordersten Dialog verschieben/Größe ändern“): ein zusätzlicher Weg, über jedem Dialog und Popup gültig, um den Anordnungsmodus für den vordersten zu starten (die Palettenzeilen `Dialog: Verschieben/Größe ändern` und `Dialog: Position und Größe zurücksetzen` wirken auf die Palette selbst, solange sie offen ist). Pfeile verschieben ihn, `Shift`+Pfeile ändern die Größe, `0` stellt ihn zurück, `Enter` oder `Esc` beenden den Modus, und das Popup bleibt offen. `ui.dialog_geometry` legt fest, ob die Position gemerkt wird.
+Die Palette und die Auswahllisten (Design, Sprache, Tab, Workspace-Suche) lassen sich wie ein Dialog verschieben und in der Größe ändern: Ziehen Sie den oberen Rahmen, drücken Sie `Ctrl+N` und dann `m` (wie über jedem Dialog) oder drücken Sie `Alt+G`. `Alt+G` ist die Aktion `palette.arrange` („Dialog: Vordersten Dialog verschieben/Größe ändern“): ein zusätzlicher Weg, über jedem Dialog und Popup gültig, um den Anordnungsmodus für den vordersten zu starten (die Palettenzeilen `Dialog: Verschieben/Größe ändern` und `Dialog: Position und Größe zurücksetzen` wirken auf die Palette selbst, solange sie offen ist). Pfeile verschieben ihn, `Shift`+Pfeile ändern die Größe, `0` stellt ihn zurück, `Enter` oder `Esc` beenden den Modus, und das Popup bleibt offen. `ui.dialog_geometry` legt fest, ob die Position gemerkt wird.
 
 `Ctrl+N` ist auch hier das Navigationspräfix: Es zeigt ein Badge am Filterfeld, an der ersten Zeile der Liste und am Schließkreuz, und die Taste danach drückt dieses Bedienelement, oder `m` ordnet das Popup an. Es bewegt die Hervorhebung nicht mehr nach unten, und `Ctrl+P` bewegt sie nicht nach oben: Nur die Pfeile, `PageUp` / `PageDown` und `Home` / `End` bewegen eine Liste mit Filterfeld.
 
@@ -588,7 +588,7 @@ die Standardtasten.
 | Umschreiben: Nachrichtenzeilen löschen... |  |
 | Umschreiben: Trailer hinzufügen oder entfernen... |  |
 | Umschreiben: Signaturen entfernen... |  |
-| Umschreiben: Kodierung der Nachrichten korrigieren... |  |
+| Umschreiben: Codierung der Nachrichten korrigieren... |  |
 | Umschreiben: In Dateien suchen und ersetzen... |  |
 | Umschreiben: Dateien aus dem Verlauf entfernen... |  |
 | Umschreiben: Große Dateien aus dem Verlauf entfernen... |  |
@@ -597,7 +597,7 @@ die Standardtasten.
 | Umschreiben: Dateien aus LFS zurückholen... |  |
 | Umschreiben: Zeilenenden umwandeln... |  |
 | Umschreiben: Ausführbar-Bit entfernen... |  |
-| Umschreiben: Dateikodierung umwandeln... |  |
+| Umschreiben: Dateicodierung umwandeln... |  |
 | Umschreiben: Skript ausführen... |  |
 | ✦ Umschreiben: Skript mit KI schreiben... |  |
 | ✦ Umschreiben: Regeln mit KI erstellen... |  |
@@ -997,12 +997,12 @@ die Standardtasten.
 | Review: Change aufgeben... | `Q` |
 | Review: Layout vereint oder nebeneinander | `V` |
 | Review: Ganze Datei oder nur Hunks | `H` |
-| Review: Leerraum zeigen oder ausblenden | `S` |
-| Review: Leerraum ignorieren umschalten | `I` |
+| Review: Leerraum ein- oder ausblenden | `S` |
+| Review: Ignorieren von Leerraum umschalten | `I` |
 | Review: Zeilenumbruch umschalten | `W` |
 | Review: Nächster Hunk | `J` |
 | Review: Vorheriger Hunk | `K` |
-| Review: Kodierung wählen... | `E` |
+| Review: Codierung wählen... | `E` |
 | Review: Minimap umschalten | `M` |
 | Review: Diff nach links scrollen | `Left` |
 | Review: Diff nach rechts scrollen | `Right` |
@@ -1143,7 +1143,7 @@ die Standardtasten.
 | Log: Vergleichsenden tauschen | `x` |
 | Log: Zur nächsten verglichenen Zeile | `n` |
 | Diff: Zeilenumbruch umschalten | `w` |
-| Diff: Kodierung wählen... | `C` |
+| Diff: Codierung wählen... | `C` |
 | Ansicht: Minimap umschalten | `M` |
 | Diff: Hervorhebung geänderter Wörter umschalten |  |
 | Ansicht: Commit-Spalte umschalten | `Alt+C` |
@@ -1202,8 +1202,8 @@ die Standardtasten.
 | Dateiverlauf: Listenbreite zurücksetzen | `Alt+0` |
 | Datei: Öffnen mit... | `O` |
 | Datei: In Standardanwendung öffnen | `o` |
-| Diff: Leerraum zeigen oder ausblenden | `s` |
-| Diff: Leerraum ignorieren umschalten | `S` |
+| Diff: Leerraum ein- oder ausblenden | `s` |
+| Diff: Ignorieren von Leerraum umschalten | `S` |
 | ✦ KI: Commit-Nachricht erzeugen | `Ctrl+G i` |
 | ✦ KI: Stash-Nachricht erzeugen |  |
 | ✦ KI: Prompt-Variable einfügen |  |
@@ -1232,9 +1232,9 @@ die Standardtasten.
 | Diff: Dateiverlauf |  |
 | Diff: Dateiansicht |  |
 | Datei: Im Arbeitsverzeichnis bearbeiten | `e` |
-| Editor: Kodierung ändern |  |
-| Editor: Mit Kodierung erneut öffnen |  |
-| Editor: In Kodierung umwandeln |  |
+| Editor: Codierung ändern |  |
+| Editor: Mit Codierung erneut öffnen |  |
+| Editor: In Codierung umwandeln |  |
 | Editor: Zeilenumbrüche umwandeln |  |
 | Editor: Einrückung ändern |  |
 | App: Einstellungen... | `Ctrl+, / Ctrl+N ,` |
@@ -1887,9 +1887,9 @@ auf der Arbeitsverzeichnis-Kopie der Datei. Siehe
 `Tab` rückt im Editor ein, verschiebt also nicht den Fokus. Andere `Ctrl`-Tastenfolgen
 (`Ctrl+P`, `Ctrl+N`) funktionieren weiterhin.
 
-**Kodierung**, **Zeilenenden** und **Einrückung** in der Statuszeile sind Schaltflächen:
+**Codierung**, **Zeilenenden** und **Einrückung** in der Statuszeile sind Schaltflächen:
 Jede öffnet ein Dropdown (Pfeiltasten oder Mausrad, zum Filtern tippen, `Enter` zum
-Wählen, `Esc` zum Schließen). Die Palette (`Ctrl+P`) öffnet dieselben Menüs: *Editor: Kodierung ändern*, *Editor: Mit Kodierung erneut öffnen*, *Editor: In Kodierung umwandeln*, *Editor: Zeilenumbrüche umwandeln*, *Editor: Einrückung ändern*.
+Wählen, `Esc` zum Schließen). Die Palette (`Ctrl+P`) öffnet dieselben Menüs: *Editor: Codierung ändern*, *Editor: Mit Codierung erneut öffnen*, *Editor: In Codierung umwandeln*, *Editor: Zeilenumbrüche umwandeln*, *Editor: Einrückung ändern*.
 Einzelheiten in [Staging und Committen](staging-and-committing.md).
 
 ## Git-Aktionen (`Ctrl+G`)

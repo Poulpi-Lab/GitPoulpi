@@ -44,7 +44,7 @@ Seznam palet drah používá stejné pořadí.
 
 ### Importováno z terminalcolors.com
 
-Importováno z terminálových palet z terminalcolors.com; každé schéma patří svým autorům. 90 předvoleb je sestaveno z pozadí, popředí, výběru a 16 barev ANSI dané palety (accent = modrá, success = zelená, warning = žlutá, danger = červená, AI = purpurová, muted = jasná černá) jedním odvozením společným pro všechny; barva, která neprojde pravidly kontrastu GitPoulpi, se zesvětlí nebo ztmaví, dokud je nesplní. Tabulku generuje `scripts/gen-terminalcolors.py` do `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugy mají tvar `<rodina>-<varianta>` (`default` se vynechá); popisky jsou v rozbalovacím seznamu seřazeny abecedně jako ostatní.
+Importováno z terminálových palet z [terminalcolors.com](https://terminalcolors.com/) (každá rodina níže odkazuje na svou stránku tam); každé schéma patří svým autorům. 90 předvoleb je sestaveno z pozadí, popředí, výběru a 16 barev ANSI dané palety (accent = modrá, success = zelená, warning = žlutá, danger = červená, AI = purpurová, muted = jasná černá) jedním odvozením společným pro všechny; barva, která neprojde pravidly kontrastu GitPoulpi, se zesvětlí nebo ztmaví, dokud je nesplní. Tabulku generuje `scripts/gen-terminalcolors.py` do `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugy mají tvar `<rodina>-<varianta>` (`default` se vynechá); popisky jsou v rozbalovacím seznamu seřazeny abecedně jako ostatní.
 
 | Rodina | Slugy |
 |---|---|

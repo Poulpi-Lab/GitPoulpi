@@ -494,7 +494,7 @@ Další bannery nad Logem:
 
 Blame ukazuje celý soubor s čísly řádků a barvami syntaxe a sloupcem anotací **vpravo** od kódu (`ui.blame_side = "left"` ho přesune doleva). Otevřete ho z lišty souboru (`Blame`), z nabídky souboru, z palety nebo z řádku historie (`b`). Z pracovního stromu se řádky, které ještě nejsou v commitu, ukazují zvlášť (viz Pruhy).
 
-- **Hunky.** Řada po sobě jdoucích řádků, které naposledy změnil jeden commit, je hunk. Jeho první řádek ukazuje avatar autora (obrázek tam, kde terminál kreslí obrázky, jinak odznak s iniciálami, nic při vypnutých *Avatarech autorů*), autora, jak dávno a shrnutí commitu; ostatní řádky ukazují jen barevný pruh autora. Hunky odděluje tenká čára. Začíná-li hunk nad obrazovkou, jeho anotace se zopakuje na prvním viditelném řádku.
+- **Hunky.** Řada po sobě jdoucích řádků, které naposledy změnil jeden commit, je hunk. Jeho první řádek ukazuje avatar autora (obrázek tam, kde terminál kreslí obrázky, jinak odznak s iniciálami, nic při vypnutých *Avatarech autorů*, `ui.avatars`), autora, jak dávno a shrnutí commitu; ostatní řádky ukazují jen barevný pruh autora. Hunky odděluje tenká čára. Začíná-li hunk nad obrazovkou, jeho anotace se zopakuje na prvním viditelném řádku.
 - **Pruhy.** Vedle anotace: barevný pruh autora a **pruh teploty stáří**: teplý pro nové řádky, studený pro staré, vztažený k nejstaršímu a nejnovějšímu řádku samotného souboru (legenda je v titulku). Řádky, které ještě nejsou v commitu, jsou tečkované a říkají „Zatím necommitnuto“.
 - **Karta.** Nechte ukazatel chvíli nad anotací, nebo stiskněte `i`, a uvidíte detailní kartu hunku: úplné ID commitu, autora a e-mail, datum, shrnutí a jeho akce. Vybraný hunk je podbarvený.
 

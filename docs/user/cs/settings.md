@@ -214,7 +214,7 @@ V paletě jsou **Spouštěč: Stát se hlavní instalací**, **Spouštěč: Odeb
 | **Alias příkazu** | [`ui.command_alias`](config-toml.md#ui-v-configtoml): rozbalovací seznam s volbami **Žádný** a `gp`, nebo napište libovolný název (písmena, číslice, `-`, `_`, `.`; bez mezer a oddělovačů cesty). Tlačítko **Vytvořit** na řádku zařídí, že tento název spouští GitPoulpi (jakmile alias existuje, změní se na **Odebrat** a odebere všechny aliasy, které GitPoulpi vytvořil). Pod řádkem se zobrazí upozornění, když název už na vaší PATH něco spouští, a ve Windows i když PowerShell má vestavěný alias téhož jména (`gp` je tam `Get-ItemProperty` a vyhrává nad jakýmkoli souborem). Alias nebo funkci shellu odsud nevidíte: oh-my-zsh definuje `gp` samo a vyhrává nad naším. Každá instalace má svůj vlastní název; jen hlavní instalace vychází ze sdíleného `ui.command_alias`, a nikdy s názvem, který už používá jiná instalace. |
 | **Alias nové karty** | [`ui.command_alias_add`](config-toml.md#ui-v-configtoml): druhý příkaz, například `gpa`, který otevře aktuální složku jako novou kartu již spuštěného GitPoulpi (`gitpoulpi --add`), místo aby spustil další; když žádné neběží, spustí GitPoulpi jako obvykle, a když jich běží několik, zeptá se, ke kterému se připojit. Rozbalovací seznam s volbami **Žádný**, `gpa` a název aliasu s příponou `a`, nebo napište libovolný název (stejná pravidla jako výše). Jedno tlačítko **Vytvořit** vytvoří oba příkazy, **Odebrat** odebere všechny příkazy, které GitPoulpi vytvořil; každý má vlastní řádek stavu. V Linuxu a macOS je to dvouřádkový skript, ve Windows `.cmd`. Viz [Referenční příručka CLI](cli-reference.md#přidání-složky-do-otevřeného-okna). |
 | **Přidat GitPoulpi do PATH** | Přidá na vaši PATH pro nové terminály složku, odkud GitPoulpi běží, a složku s aliasem. Tlačítko řádku se jmenuje **Přidat** nebo **Odebrat** a **Odebrat** odebere přesně to, co bylo přidáno. Složky, které na PATH už jsou, se nechají být (řádek pak říká **už v PATH**). |
-| **Linux: Spouštěč aplikací** | Zapíše `~/.local/share/applications/gitpoulpi.desktop` (respektuje `XDG_DATA_HOME`) a ikonu do `~/.local/share/icons/hicolor/256x256/apps`. V Omarchy je položka stejná jako ta, kterou vytváří `omarchy-tui-install` (`xdg-terminal-exec --app-id=TUI.tile -e <exe>`); pro ostatní terminály odpovídající příkaz (`kitty`, `wezterm start --`, `alacritty -e`, `ghostty -e`, `foot`, ...). |
+| **Linux: Spouštěč aplikací** | Zapíše `~/.local/share/applications/gitpoulpi.desktop` (respektuje `XDG_DATA_HOME`) a ikonu do `~/.local/share/icons/hicolor/256x256/apps`. V Omarchy je položka stejná jako ta, kterou vytváří `omarchy-tui-install` (`xdg-terminal-exec --app-id=TUI.tile -e <exe>`); pro ostatní terminály odpovídající příkaz (`kitty --class gitpoulpi`, `wezterm start --class gitpoulpi --`, `alacritty --class gitpoulpi -e`, `foot --app-id=gitpoulpi`, ...). Každá položka spouští svůj příkaz přes `gitpoulpi launch --`, který ukáže už otevřený GitPoulpi (viz **Při kliknutí zobrazit otevřené okno**). |
 | **Linux: Plocha** | Stejná položka ve složce Plocha, pokud ji máte. |
 | **Windows: Nabídka Start** | `GitPoulpi.lnk` v `%APPDATA%\Microsoft\Windows\Start Menu\Programs`. Kopie připnutá na hlavní panel sama sleduje změny ikony a barvy; pokud její ikona zůstane stará, odepněte ji a připněte znovu (pravé tlačítko na položce v nabídce Start, potom **Připnout na hlavní panel**). |
 | **Windows: Plocha** | `GitPoulpi.lnk` na vaší ploše. |
@@ -227,7 +227,7 @@ ho nikdy nedotkne). **Odebrat** maže jen soubory, které vytvořil GitPoulpi (n
 `X-GitPoulpi=1`). Ikonou je chobotnice v barvě vašeho loga (okno O aplikaci, klávesa `c`); na Linuxu má každá
 barva vlastní název ikony, takže spouštěč, který ikony ukládá do mezipaměti, ukáže novou barvu. Když je zástupce jednou vytvořen, udržuje se sám aktuální: změníte-li barvu, nebo se přesune terminál či exe, GitPoulpi přepíše zástupce, které vytvořil (nikdy takového, který nevytvořil, a nikdy žádného nevytváří), při spuštění i za běhu. Tlačítko Aktualizovat neexistuje; je jen **Vytvořit** (pro zástupce, který ještě neexistuje) a **Odebrat**.
 
-**Seskupování na hlavním panelu a v docku.** GitPoulpi běží v okně terminálu, takže hlavní panel ho obvykle ukazuje pod ikonou terminálu, bez tečky „běží“ pod připnutou ikonou GitPoulpi. Windows: zástupci nesou AppUserModelID `GitPoulpi.GitPoulpi` a GitPoulpi spuštěný z některého z nich dá oknu svého terminálu stejné ID a svou ikonu (okno najde tak, že mu na okamžik nastaví jedinečný titulek a pak ho obnoví), takže okno leží pod připnutou ikonou GitPoulpi. Okno terminálu s více kartami se přesouvá jako celek: všechny jeho karty se seskupí pod ikonou GitPoulpi, dokud v něm GitPoulpi běží. Dříve vytvořené zástupce a připnutí na hlavním panelu přepíše stejná synchronizace; pokud připnutí stále ukazuje ikonu terminálu, odepněte ho a připněte znovu. Linux: kitty, foot, Alacritty, WezTerm a Ghostty se spouštějí s třídou okna `gitpoulpi` a záznam `.desktop` ji uvádí (`StartupWMClass`), takže dock seskupí okno pod ikonu spouštěče; ostatní terminály si nechávají vlastní ikonu. macOS: není co dělat, Dock seskupuje podle aplikace.
+**Seskupování na hlavním panelu a v docku.** GitPoulpi běží v okně terminálu, takže hlavní panel ho obvykle ukazuje pod ikonou terminálu, bez tečky „běží“ pod připnutou ikonou GitPoulpi. Windows: zástupci nesou AppUserModelID `GitPoulpi.GitPoulpi` a GitPoulpi spuštěný z některého z nich dá oknu svého terminálu stejné ID a svou ikonu (okno najde přes terminálový program, ve kterém běží, jinak tak, že mu na okamžik nastaví jedinečný titulek, a jako titulek okna ponechá `GitPoulpi`; kroky jsou v Protokolu aktivity jako `window grouping: ...`), takže okno leží pod připnutou ikonou GitPoulpi. Podržením **Shift** při kliknutí na připnutou ikonu otevřete nové okno místo zobrazení otevřeného. Okno terminálu s více kartami se přesouvá jako celek: všechny jeho karty se seskupí pod ikonou GitPoulpi, dokud v něm GitPoulpi běží. Dříve vytvořené zástupce a připnutí na hlavním panelu přepíše stejná synchronizace; pokud připnutí stále ukazuje ikonu terminálu, odepněte ho a připněte znovu. Název souboru ikony nese hash obrázku (`gitpoulpi-<hash>.ico` ve složce GitPoulpi v lokálních datech aplikací), takže nová barva loga se dostane i na připnuté tlačítko; starší soubory se smažou, jakmile je žádný zástupce nepoužívá. Linux: kitty, foot, Alacritty, WezTerm a Ghostty se spouštějí s třídou okna `gitpoulpi` a záznam `.desktop` ji uvádí (`StartupWMClass`), takže dock seskupí okno pod ikonu spouštěče; ostatní terminály si nechávají vlastní ikonu. macOS: není co dělat, Dock seskupuje podle aplikace.
 
 ![Nastavení > Spouštěč: terminál pro zástupce, build spouštěče, aliasy příkazu a přidání karty, stav aliasu a kontrola PATH](../images/settings-launcher.png)
 
@@ -626,6 +626,8 @@ Globální část proaktivní detekce konfliktů (`gitpoulpi ui show settings co
 | **Výchozí základní větve** | Pod přepínačem. Seznam vzorů základních větví, který repozitáře používají, když nemají vlastní: **Vestavěný (`**`)**, tedy každá větev, nebo jeden z vašich pojmenovaných seznamů ([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-seznamy-základních-větví)). Platí pro otevřené repozitáře po zavření Nastavení. **Obnovit vestavěný výchozí** vrátí `**`. |
 | **Seznamy základních větví** | Také na této stránce: vaše pojmenované seznamy vzorů základních větví (`[conflict_prevention.lists.<name>]`), každý jako blok s **Názvem** (přejmenováním seznam zůstane výchozím, pokud jím byl; repozitář, který sledoval starý název, používá výchozí seznam, dokud znovu nevyberete přejmenovaný seznam), **Vzory** (jeden na řádek, `Enter` nebo kliknutí otevře editor, `Ctrl+S` ho ponechá), **Nastavit jako výchozí** a **Smazat seznam** (nejprve se zeptá a řekne, že repozitáře, které ho sledují, budou místo něj používat výchozí seznam). Zadejte název do **Nový seznam** a stiskněte `Enter`; seznam začíná vzorem `**`. Úprava seznamu změní každý repozitář, který ho sleduje. |
 
+![Nastavení > Prevence konfliktů: globální přepínač a výchozí základní větve](../images/settings-conflict-prevention.png)
+
 ### Nastavení repozitáře: Git a kódování
 
 ![Stránka Git a kódování pro tento repozitář](../images/settings-git.png)
@@ -647,41 +649,6 @@ Globální část proaktivní detekce konfliktů (`gitpoulpi ui show settings co
 | **Instalovat filtry LFS před pull a push** | Před pull nebo push spustí `git lfs install --local`, pokud repozitář používá LFS a jeho filtry chybí. |
 | **Program git-lfs** | Zjištěný program `git-lfs` (pouze ke čtení). |
 | **Inicializovat LFS pro tento repozitář** | Spustí `git lfs install --local` hned. |
-
-### Nastavení repozitáře: Částečný checkout
-
-Stejné ovládací prvky jako dialog Částečný checkout (`Repozitář: Částečný checkout...`), jako stránka nastavení tohoto
-repozitáře (`gitpoulpi ui show settings sparse-checkout`).
-
-| Volba | Co dělá |
-|---|---|
-| **Stav** | Zda je tento pracovní strom částečným checkoutem. |
-| **Adresáře k ponechání** | Jeden adresář na řádek, relativně ke kořeni repozitáře. `Enter` (nebo kliknutí) otevře víceřádkový editor: `Ctrl+S` text ponechá, `Esc` ho zahodí. Dokud je částečný checkout zapnutý, pole ukazuje aktuální adresáře. Režim cone v gitu zná jen adresáře (žádné vzory ani jednotlivé soubory), soubory v kořeni se zapisují vždy a prázdný seznam se odmítne. |
-| **Zahájit částečný checkout** | Ponechá jen uvedené adresáře. Jakmile je částečný checkout zapnutý, totéž tlačítko se jmenuje **Použít seznam adresářů** a použije upravený seznam: adresář, který ze seznamu zmizel, se z pracovního adresáře odstraní. Zašedlé, dokud je seznam prázdný. |
-| **Ukončit částečný checkout** | Zpět k úplnému checkoutu: všechny soubory se vrátí (po potvrzení). Zašedlé, dokud je částečný checkout vypnutý. |
-| **Obnovit částečný checkout** | Znovu použije aktuální seznam (například když skript nebo jiný nástroj zapsal soubory mimo něj). Pošle aktuální adresáře, ne neodeslaný text pole. Zašedlé, dokud je částečný checkout vypnutý. |
-
-Tlačítka běží jako běžné akce na pozadí (stránka při běhu ukazuje „používá se částečný checkout...“). Stejně jako dialog nejsou
-na zásobníku Zpět: nic se neztratí a **Ukončit** vrátí všechny soubory.
-
-### Nastavení repozitáře: LFS
-
-Stav LFS tohoto repozitáře (`gitpoulpi ui show settings lfs`; není v sestavení bez LFS).
-
-- **Neinicializováno:** „Git LFS není v `<repozitář>` zprovozněno“ a tlačítko **Zprovoznit LFS zde**,
-  které spustí `git lfs install --local` (filtry a hooky tohoto repozitáře, nikdy vaše globální konfigurace; vyžaduje
-  `git-lfs`). Když `.gitattributes` repozitáře už vede soubory přes LFS, ale chybí jeho hooky, stránka to řekne.
-- **Inicializováno:** „Git LFS je v `<repozitář>` zprovozněno“ a vzory sledované v `.gitattributes`
-  (`filter=lfs`).
-
-LFS se počítá jako **inicializované**, když má repozitář vlastní hooky LFS (hook `pre-push` nebo `post-checkout`, který
-zapíše `git lfs install --local`). Samotné filtry se nepočítají: `git lfs install` na úrovni uživatele je nastaví pro každý
-repozitář, takže by každý vypadal jako inicializovaný.
-
-Tlačítko **`LFS ▾`** na panelu nástrojů se řídí stejným stavem: zobrazí se jen v repozitáři, kde je LFS inicializované
-nebo kde ho `.gitattributes` už používá, a v běžném repozitáři zůstane skryté (a dokud nedoběhlo první čtení LFS
-repozitáře, takže se může objevit chvíli po jeho otevření). Inicializace z této stránky ho zobrazí. Příkazy palety `LFS:`
-zůstávají dostupné všude, včetně **LFS: Inicializovat pro tento repozitář**.
 
 ### Nastavení repozitáře: SSH a přihlášení
 
@@ -734,6 +701,41 @@ spustit, dosud neznámý hostitelský klíč SSH, odmítnuté přihlášení, p�
 neodeslal, protože server není adresou účtu) ukáže na svém záznamu v Protokolu aktivity tlačítko **SSH a přihlášení...**
 (`r` na záznamu), vedle **Otevřít Integrace**, může-li být zdrojem účet integrace. Řádek **SSH a přihlášení...** v nabídce
 karty stránku otevře také; nahrazuje starou nabídku připnutí **Klíč SSH...** i její položku v paletě.
+
+### Nastavení repozitáře: Částečný checkout
+
+Stejné ovládací prvky jako dialog Částečný checkout (`Repozitář: Částečný checkout...`), jako stránka nastavení tohoto
+repozitáře (`gitpoulpi ui show settings sparse-checkout`).
+
+| Volba | Co dělá |
+|---|---|
+| **Stav** | Zda je tento pracovní strom částečným checkoutem. |
+| **Adresáře k ponechání** | Jeden adresář na řádek, relativně ke kořeni repozitáře. `Enter` (nebo kliknutí) otevře víceřádkový editor: `Ctrl+S` text ponechá, `Esc` ho zahodí. Dokud je částečný checkout zapnutý, pole ukazuje aktuální adresáře. Režim cone v gitu zná jen adresáře (žádné vzory ani jednotlivé soubory), soubory v kořeni se zapisují vždy a prázdný seznam se odmítne. |
+| **Zahájit částečný checkout** | Ponechá jen uvedené adresáře. Jakmile je částečný checkout zapnutý, totéž tlačítko se jmenuje **Použít seznam adresářů** a použije upravený seznam: adresář, který ze seznamu zmizel, se z pracovního adresáře odstraní. Zašedlé, dokud je seznam prázdný. |
+| **Ukončit částečný checkout** | Zpět k úplnému checkoutu: všechny soubory se vrátí (po potvrzení). Zašedlé, dokud je částečný checkout vypnutý. |
+| **Obnovit částečný checkout** | Znovu použije aktuální seznam (například když skript nebo jiný nástroj zapsal soubory mimo něj). Pošle aktuální adresáře, ne neodeslaný text pole. Zašedlé, dokud je částečný checkout vypnutý. |
+
+Tlačítka běží jako běžné akce na pozadí (stránka při běhu ukazuje „používá se částečný checkout...“). Stejně jako dialog nejsou
+na zásobníku Zpět: nic se neztratí a **Ukončit** vrátí všechny soubory.
+
+### Nastavení repozitáře: LFS
+
+Stav LFS tohoto repozitáře (`gitpoulpi ui show settings lfs`; není v sestavení bez LFS).
+
+- **Neinicializováno:** „Git LFS není v `<repozitář>` zprovozněno“ a tlačítko **Zprovoznit LFS zde**,
+  které spustí `git lfs install --local` (filtry a hooky tohoto repozitáře, nikdy vaše globální konfigurace; vyžaduje
+  `git-lfs`). Když `.gitattributes` repozitáře už vede soubory přes LFS, ale chybí jeho hooky, stránka to řekne.
+- **Inicializováno:** „Git LFS je v `<repozitář>` zprovozněno“ a vzory sledované v `.gitattributes`
+  (`filter=lfs`).
+
+LFS se počítá jako **inicializované**, když má repozitář vlastní hooky LFS (hook `pre-push` nebo `post-checkout`, který
+zapíše `git lfs install --local`). Samotné filtry se nepočítají: `git lfs install` na úrovni uživatele je nastaví pro každý
+repozitář, takže by každý vypadal jako inicializovaný.
+
+Tlačítko **`LFS ▾`** na panelu nástrojů se řídí stejným stavem: zobrazí se jen v repozitáři, kde je LFS inicializované
+nebo kde ho `.gitattributes` už používá, a v běžném repozitáři zůstane skryté (a dokud nedoběhlo první čtení LFS
+repozitáře, takže se může objevit chvíli po jeho otevření). Inicializace z této stránky ho zobrazí. Příkazy palety `LFS:`
+zůstávají dostupné všude, včetně **LFS: Inicializovat pro tento repozitář**.
 
 ### Nastavení repozitáře: Commit
 

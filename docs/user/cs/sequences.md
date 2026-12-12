@@ -1,7 +1,5 @@
 [English](../sequences.md) · **Čeština**
 
-# Sekvence
-
 **Sekvence** je pojmenovaný seznam příkazů, které se spouštějí jeden po druhém:
 například *Stage všech změn*, *AI: Vygenerovat zprávu commitu*, *Commit*, *Push*
 jako jedna klávesa **Záloha**. Každý krok je příkaz

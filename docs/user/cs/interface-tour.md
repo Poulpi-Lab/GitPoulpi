@@ -266,7 +266,7 @@ Panel nemá titulek: říkají to záhlaví sloupců. Tagy se kreslí tam, kde j
 
 | Sloupec | Zobrazuje |
 |---|---|
-| **Ref** | Barevné pilulky větví a tagů na commitu: ikona notebooku pro lokální, zeměkoule pro remote, ikona tagu pro tagy, `+N`, když tam míří další refs. |
+| **Ref** | Barevné pilulky větví a tagů na commitu: ikona notebooku pro lokální, zeměkoule pro remote, ikona tagu pro tagy, `+N`, když tam míří další refs. Tagy se kreslí tam, kde jsou, nikdy jako zástupné. Na commitu bez refu ukazuje řádek pod kurzorem vybledlou pilulku s názvem větve, do které commit patří; byla-li ta větev smazána, přeškrtnutá pilulka ukazuje název přečtený z merge commitu, který ji začlenil (vypnete to volbou **Zobrazit zástupnou větev u najetého commitu** v Nastavení > Log a graf). |
 | **Graf** | Dráhy větví, merge a místa odbočení. V kitty, Ghostty, WezTerm, Rio a iTerm2 (a také Windows Terminal, foot a Tabby přes sixel) se kreslí jako obrázky, v ostatních terminálech jako znaky. Barvy drah pocházejí z motivu nebo z palety, kterou zvolíte (viz [Motivy](themes.md)). Při nejmenší šířce (jedna tečka commitu) je sloupec kompaktní: všechny commity na jedné dráze, bez čar větví a merge. |
 | **Zpráva** | Souhrn commitu. |
 | **Autor** | Autor, volitelně s avatarem. |

@@ -404,7 +404,7 @@ offline (API ve stylu GitLabu nad skutečným bare repozitářem, s botem).
 
 ![Zahájit Feature: typ, slug, výchozí bod a název větve, který se vytvoří](../images/workflow-start.png)
 
-![Nastavení > Repozitář > Workflow: šablona, zjišťování a editor základních větví](../images/workflow-settings.png)
+![Nastavení > Repozitář > Workflow, karta Obecné: šablona, zjišťování z větví, hooky a tok issues, vedle karta Pravidla](../images/workflow-settings.png)
 
 Všechno níže se objeví jen u repozitáře, který má workflow (soubor
 `.gitpoulpi/workflow.toml` nebo vaše přepsání). Bez něj se nic nemění:

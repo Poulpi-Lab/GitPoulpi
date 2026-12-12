@@ -316,16 +316,9 @@ fn the_author_popup_hangs_under_the_funnel_and_a_click_toggles_an_author(cx: &mu
         (popup.size.width.as_f32() - 54.0 * 8.0).abs() < 2.0,
         "54 cells wide: {popup:?}"
     );
-    for sel in [
-        "author-popup-hint",
-        "author-popup-close",
-        "author-popup-row-1",
-    ] {
+    for sel in ["author-popup-hint", "author-popup-row-1"] {
         bounds(&mut win, sel);
     }
-    // The field's title sits in a notch of its border line, as the terminal UI's, and the placeholder under
-    // it is the one word the title does not repeat.
-    crate::gesture_common::assert_title_notched(cx, window, "author-popup-title");
     // Opened by the click, it has the keyboard: typing goes to its field, Esc takes the text back.
     win.v.simulate_keystrokes("c h");
     redraw(cx, &mut win);
@@ -362,6 +355,84 @@ fn the_author_popup_hangs_under_the_funnel_and_a_click_toggles_an_author(cx: &mu
     );
     click_at(cx, &mut win, away, NO_MODS);
     assert!(!open(cx), "a click away closes");
+}
+
+/// The popup carries no title on its border and no close cross (the funnel it hangs under says what it
+/// is): the field's top border is one unbroken line, the popup starts at the field, and a click anywhere
+/// else is what closes it (Esc too).
+///
+/// Falsified: with the "Filter by author" title back in a notch of the field's border and the cross back
+/// in the top right, the title and cross selectors are drawn, the top line is cut in two and the popup
+/// starts above the field.
+#[gpui_kit::test]
+fn the_author_popup_has_no_title_and_no_close_cross_and_a_click_away_closes_it(
+    cx: &mut TestAppContext,
+) {
+    use crate::log_audit_common::{bounds, click_at, redraw, Win, NO_MODS};
+    let repo = repo();
+    let prefs = tempfile::tempdir().unwrap();
+    let (window, ws) = open_log_in(cx, &repo, prefs.path());
+    let v = gpui_kit::VisualTestContext::from_window(window, cx);
+    let mut win = Win {
+        window,
+        ws: ws.clone(),
+        v,
+        prefs: prefs.path().to_path_buf(),
+        repo,
+    };
+    redraw(cx, &mut win);
+    let open =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.log.read(cx).author_popup_open());
+    let funnel = bounds(&mut win, "author-funnel");
+    click_at(cx, &mut win, funnel.center(), NO_MODS);
+    assert!(open(cx), "the funnel opens the popup");
+    for gone in [
+        "author-popup-title",
+        "author-popup-close",
+        "author-popup-frame-notch",
+    ] {
+        assert!(
+            win.v.debug_bounds(gone).is_none(),
+            "`{gone}` is drawn: the popup has no title and no close cross"
+        );
+    }
+    let popup = bounds(&mut win, "author-popup");
+    let field = bounds(&mut win, "author-popup-field");
+    assert!(
+        (field.top() - popup.top()).abs() < gpui_kit::px(1.0),
+        "no title band above the field: {popup:?} {field:?}"
+    );
+    // The field's top edge: one line from its left side to its right side, no notch in it.
+    let half = gpui_kit::px(1.5);
+    let top_line = crate::gesture_common::border_lines(cx, window)
+        .into_iter()
+        .any(|p| {
+            (p.bounds.top() - field.top()).abs() < half
+                && p.bounds.size.height < gpui_kit::px(3.0)
+                && p.bounds.left() <= field.left() + half
+                && p.bounds.right() >= field.right() - half
+        });
+    assert!(top_line, "the field's top border is unbroken: {field:?}");
+    // The popup's top right corner, where the cross was, is no button: a click there keeps it open.
+    let corner = gpui_kit::point(
+        popup.right() - gpui_kit::px(16.0),
+        popup.top() + gpui_kit::px(4.0),
+    );
+    click_at(cx, &mut win, corner, NO_MODS);
+    assert!(open(cx), "the top right corner is not a close button");
+    // A click away closes it.
+    let away = gpui_kit::point(
+        popup.right() + gpui_kit::px(40.0),
+        popup.bottom() + gpui_kit::px(40.0),
+    );
+    click_at(cx, &mut win, away, NO_MODS);
+    assert!(!open(cx), "a click away closes");
+    // Esc closes it too.
+    click_at(cx, &mut win, funnel.center(), NO_MODS);
+    assert!(open(cx));
+    win.v.simulate_keystrokes("escape");
+    redraw(cx, &mut win);
+    assert!(!open(cx), "Esc closes");
 }
 
 /// The terminal UI's popup: Commits, Detail and Direction dropdowns, the fence box, a live preview of the

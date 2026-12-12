@@ -648,7 +648,7 @@ duplicate_name = "{name} (copy)"
 
 [settings_open_in]
 worktree = "Can open a worktree"
-worktree_help = "Offer this entry in the Open in menu of a worktree (right-click a row of the WORKTREES section). It runs with the worktree's folder as ${{cwd}}. Every entry is checked by default: untick the ones that make no sense on a folder."
+worktree_help = "Offer this entry in the Open in menu of a worktree (right-click a row of the WORKTREES section). It runs with the worktree's folder as ${{cwd}}. Every entry is checked by default: uncheck the ones that make no sense on a folder."
 list_title = "Entries"
 section_title = "Open in"
 default_entry = "Default entry"
@@ -795,7 +795,7 @@ avatar_sources_help = "Where an author's picture is looked up, in order (a GitHu
 avatar_fallback = "Avatar fallback"
 avatar_fallback_help = "What an author with no picture gets. identicon: a GitHub-style 5x5 mirrored pattern in a color derived from their email, generated locally (no network), as a picture on an image terminal and as block characters elsewhere. initials: a colored badge with their initials."
 author_tooltip_avatar = "Show the avatar in the author tooltip"
-author_tooltip_avatar_help = "Resting the pointer on an author in the Author column (or on their picture in the graph) shows their name and email. On: the tooltip shows their picture too. Off by default. Needs Author avatars on (off looks up no picture). A terminal that cannot draw images shows the avatar fallback instead."
+author_tooltip_avatar_help = "Resting the pointer on an author in the Author column (or on their picture in the graph) shows their name and email. On: the tooltip shows their picture too. Off by default. Needs Author avatars turned on (when they are off, no picture is looked up). A terminal that cannot draw images shows the avatar fallback instead."
 composer_files = "Composer proposals"
 composer_files_help = "How the AI commit composer's review opens. expanded: every proposed commit lists its files. collapsed: only the commit rows; Right/Left (or a click on the arrow) opens one."
 blame_side = "Blame annotations"
@@ -827,7 +827,7 @@ diff_hunks_only = "Hunks only"
 diff_hunks_only_help = "On shows only the changed hunks with a few lines of context; off shows the whole file with the changes highlighted in place. Resumed like the layout."
 # context: Settings toggle: draw spaces, tabs and line ends as visible marks in diffs
 diff_whitespace_glyphs = "Show whitespace"
-diff_whitespace_glyphs_help = "Draws a space as ·, a tab as → and the end of a line as ¬ on the lines of the changes and of the File View. Copying still gives the real text."
+diff_whitespace_glyphs_help = "Draws a space as ·, a tab as → and the end of a line as ¬ in the changes and in the File View. Copying still gives the real text."
 # context: Settings toggle: hide changes that differ only in whitespace
 diff_ignore_whitespace = "Ignore whitespace"
 diff_ignore_whitespace_help = "Hides changes that differ only in whitespace: those lines show as unchanged."
@@ -866,9 +866,9 @@ font_log = "Log font"
 font_log_size = "Log font size"
 font_log_weight = "Log font weight"
 font_log_area = "The Log's rows (Message, Author, Date, SHA) and its column headers."
-font_sidebar = "Side panels font"
-font_sidebar_size = "Side panels font size"
-font_sidebar_weight = "Side panels font weight"
+font_sidebar = "Side panel font"
+font_sidebar_size = "Side panel font size"
+font_sidebar_weight = "Side panel font weight"
 font_sidebar_area = "The Refs pane and the lists of the right pane."
 font_details = "Details pane font"
 font_details_size = "Details pane font size"
@@ -878,14 +878,14 @@ font_code = "Code font"
 font_code_size = "Code font size"
 font_code_weight = "Code font weight"
 font_code_area = "File contents, changes and the editors (monospace)."
-font_family_help = "The list shows the fonts installed on this computer; Default is the font built into the app. A font that is no longer installed is drawn in the built-in one. Applies immediately. Desktop app only."
+font_family_help = "The list shows the fonts installed on this computer; Default is the font built into the app. If the chosen font is no longer installed, the built-in one is used. Applies immediately. Desktop app only."
 font_size_help = "In pixels at 100% zoom, from {min} to {max} (default {default}). Applies immediately. Desktop app only."
 font_weight_help = "Light, Regular, Medium, Semibold or Bold (default Regular). Text that is bold on purpose, such as a heading, stays bold. Applies immediately. Desktop app only."
 # context: first entry of a font family list; {name} is the built-in font's name
 font_default = "Default ({name})"
 # context: label of a desktop-only setting: the vertical room between two rows of the commit list
 log_row_spacing = "Row spacing"
-log_row_spacing_help = "The room between two Log rows. Compact (default) is the dense list; Comfortable and Spacious add space, and the graph, the circles and the text stay centred. Applies immediately. Desktop app only."
+log_row_spacing_help = "The space between two Log rows. Compact (default) is the dense list; Comfortable and Spacious add space, and the graph, the circles and the text stay centered. Applies immediately. Desktop app only."
 log_node_size = "Graph circle size"
 log_node_size_help = "The size of the Log graph's circles and of the avatars drawn in them: Small, Normal (default) or Large. A circle never outgrows its row. Applies immediately. Desktop app only."
 
@@ -918,10 +918,10 @@ lfs_autofix_filters_help = "Before a {$pull} or {$push} in a repository that use
 push_group_preflight = "Check every remote before a {$push}"
 push_group_preflight_help = "Before a {$push} of a branch that has extra {$push} targets, look at every remote first (a quick query, plus a download from that remote only when it differs), so a problem on the third remote shows before the first {$push} starts. Off: {$push} to each remote in turn and report what happened."
 default_push_targets = "Extra {$push} targets for new branches"
-default_push_targets_help = "This repository only. Tick the remotes a new branch also {$push}es to, besides its upstream. They are copied into the branch when it first gets an upstream (a first {$push} that sets it, or a branch created from a remote branch). Branches that already exist are not changed: change them in the Remotes dialog of the branch."
+default_push_targets_help = "This repository only. Check the remotes a new branch also {$push}es to, besides its upstream. They are copied into the branch when it first gets an upstream (a first {$push} that sets it, or a branch created from a remote branch). Branches that already exist are not changed: change them in the Remotes dialog of the branch."
 default_push_targets_none = "(no remote configured)"
 commit_graph_maintenance = "Keep the commit-graph file up to date"
-commit_graph_maintenance_help = "Writes git's commit-graph file (objects/info/commit-graph) of each open repository when it is missing or behind its branches, after a {$fetch_noun} too: in the background, a few seconds after GitPoulpi reads the repository, at a low priority, one repository at a time. The graph, the {$commit} total and the file history of a large repository then read this file instead of every {$commit}. A repository with core.commitGraph = false is left alone. Off: GitPoulpi never writes the file (git's own gc still may)."
+commit_graph_maintenance_help = "Writes git's commit-graph file (objects/info/commit-graph) for each open repository when it is missing or out of date, including after a {$fetch_noun}. It runs in the background a few seconds after GitPoulpi reads the repository, at low priority, one repository at a time. The graph, the {$commit} total and the file history of a large repository then read this file instead of every {$commit}. A repository with core.commitGraph = false is left alone. Off: GitPoulpi never writes the file (git's own gc still may)."
 # context: row label on the Git page; core.fsmonitor is git's own setting name, keep it as is
 fsmonitor = "File system monitor (core.fsmonitor)"
 fsmonitor_help = "Written to this repository's git config: core.fsmonitor = true starts git's built-in file system monitor, a small background process that tells git which files changed, so git status does not scan the whole working tree. Worth it in a large repository. Off removes the key (your global git config applies again). GitPoulpi stops the monitor before it removes a worktree. Undoable. libgit2 does not use it: it only helps where system git reads the status ({page} > {operation})."
@@ -2543,7 +2543,7 @@ act_review = "Review..."
 scope_clone = "Default clone folder"
 # context: scope choice of the Radar: every repository found in the folder set as Settings > Default browse folder
 scope_browse = "Default browse folder"
-# context: greyed scope choice whose folder is not set; picking it opens that Settings row; {name} is the scope's name
+# context: grayed scope choice whose folder is not set; picking it opens that Settings row; {name} is the scope's name
 scope_unset = "{name} (set it in Settings)"
 # context: line of a repository of a folder scope that is not linked to a host; only its work in progress is listed; the row offers Link...
 note_unlinked = "not linked: only its work in progress is shown"
@@ -3311,7 +3311,7 @@ link_commit = "link to the commit"
 push_to_all = "{$Push} to all ({remotes})"
 # context: menu row: push the branch to one remote only; {remote} is that remote
 push_to_only = "{$Push} to {remote} only"
-# context: menu row: opens the dialog where the remotes of this one push are ticked
+# context: menu row: opens the dialog where the remotes of this one push are checked
 push_to_selected = "{$Push} to selected remotes..."
 # context: menu row of the Push dropdown that opens the dialog of the remotes a branch pushes to and pulls from; {branch} is the branch
 remotes_of = "Remotes of {branch}..."
@@ -3356,7 +3356,7 @@ rewrite_name = "Rename the Recipe"
 rewrite_protected_all = "Include All Protected Branches"
 rewrite_protected_none = "Leave Out All Protected Branches"
 rewrite_check_tools = "Check the Tools Again"
-rewrite_analyze = "Analyse the History Sizes"
+rewrite_analyze = "Analyze the History Sizes"
 history_show_in_log = "Show in the Log"
 history_copy_sha = "Copy the {$commit} SHA"
 history_copy_summary = "Copy the Summary"
@@ -5392,7 +5392,7 @@ split_4 = "puts every change back as it was when the editor opened"
 split_5 = "splits the {$commit} with the plan as it is; while the plan is not valid the button is disabled and the status line says why"
 split_6 = "toggles Sign {$commits} (on when the editor opens if the repository's gpgSign setting is true)"
 split_7 = "on the {$commits} pane selects that {$commit}; m or Enter on a change lists the {$commits} to give it to"
-rewrite_9 = "opens the Size tab and analyses the history: the largest files and folders, and files deleted but still stored; ticked rows become removal rules"
+rewrite_9 = "opens the Size tab and analyzes the history: the largest files and folders, and files deleted but still stored; checked rows become removal rules"
 rewrite_host_howto = "explains how to get a rewrite through a branch the host protects: lift the protection, {$push} under a new name, or recreate the repository; nothing is done for you"
 rewrite_ai_rules = "creates the rewrite rules from your description with AI (nothing is previewed or applied)"
 log_columns_2 = "scroll the Log's columns sideways when they keep their widths (the Scroll sideways layout, chosen in the column chooser, in Settings or with s while a column is picked); in the fit layout every column fits the pane"
@@ -5656,9 +5656,9 @@ show_all_tags = "Show all {$tags}"
 # context: reason on a grayed Hide all row
 why_all_hidden = "all are already hidden"
 # context: reason on a grayed Show all row
-why_none_hidden = "none is hidden"
+why_none_hidden = "none are hidden"
 # context: status message: Hide all / Show all on a section that lists no refs
-section_no_refs = "This section has no refs to hide or show"
+section_no_refs = "this section has no refs to hide or show"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Sections (click to toggle, click away to close)"
 # context: row of the left pane's section checklist: drop this repository's own choice, follow the global default
@@ -5854,7 +5854,7 @@ confirm_title = "Confirm"
 # Right panel: commit details.
 [commit_detail]
 # context: status message: Go to Parent on a root commit
-no_parent = "This commit has no parent"
+no_parent = "this commit has no parent"
 title = "Commit details"
 link_lost = "Daemon connection lost"
 loading_title = "Loading..."
@@ -6860,7 +6860,7 @@ error_line = "error: {error}"
 # context: status line: an action was not sent because it names a branch or tag still shown in advance; {name} is the ref, {action} the in-progress label of the action that changes it
 optimistic_wait = "Not sent: {name} is shown in advance while {action} runs. Try again once it is done."
 # context: status line: a branch or tag action shown in advance failed; {action} is its in-progress label, {error} the error
-optimistic_rolled_back = "{action} failed; the change shown in advance was taken back. {error}"
+optimistic_rolled_back = "{action} failed; the change shown in advance was reverted. {error}"
 folder_left_in_place = "Folder {path} left in place: in use by another program"
 unsaved_changes = "unsaved changes in {path} - save or discard them first"
 auto_fetching = "auto-fetching every remote..."
@@ -7847,7 +7847,7 @@ palette_folder_menu_remove = "Launcher: Remove Open in GitPoulpi Menu"
 # context: sub-heading of the Launcher page: the settings of the GitPoulpi installation that is running
 this_heading = "This installation"
 installation = "Installation"
-installation_help = "Which GitPoulpi this is: how it was installed, where it lives and the environment whose windows and history it shares. Another installation on this machine (a dev build, a package) has its own launcher name, colour and aliases."
+installation_help = "Which GitPoulpi this is: how it was installed, where it lives and the environment whose windows and history it shares. Another installation on this machine (a dev build, a package) has its own launcher name, color and aliases."
 # context: value of the Installation row; {kind} is the install kind (dev, portable...), {path} its folder, {env} the environment name
 installation_info = "{kind}, {path}, environment {env}"
 # context: end of the help line of the Installation row, which shows the whole folder when the value is cut; {path} is the install folder
@@ -7860,8 +7860,8 @@ name_taken = "{name} is already the name of another installation"
 name_invalid = "Not a valid launcher name: use 1 to 64 characters, without / \\ : * ? < > | or quotes, and no trailing dot or space"
 name_with_version = "Include version in the launcher name"
 name_with_version_help = "Adds the major and minor version to the name (GitPoulpi 1.2). The shortcuts are renamed at each update, so a Start menu or Dock pin can break."
-color = "Octopus colour"
-color_help = "The colour of this installation's octopus, in the title bar and on its shortcuts. The About window changes the same setting."
+color = "Octopus color"
+color_help = "The color of this installation's octopus, in the title bar and on its shortcuts. The About window changes the same setting."
 primary = "Become the primary"
 primary_help = "The primary installation owns the plain name GitPoulpi, the legacy shortcuts and the settings older builds read. Only one installation is the primary; none is by default."
 # context: confirmation; {name} is the installation that is the primary now
@@ -11253,7 +11253,7 @@ btn_maps = "Open the {$commit} map"
 btn_fetch = "{$Fetch} and review"
 protected_tag = "protected"
 pushing = "Sending the rewritten history..."
-none_ticked = "Tick at least one ref to send."
+none_ticked = "Check at least one ref to send."
 maps_commit = "{$Commit} map"
 maps_ref = "Ref map"
 maps_hint = "Click a path to copy it."
@@ -11286,7 +11286,7 @@ scan_canceled = "Scan canceled."
 finding_files = { one = "{path} (+{n} other file)", other = "{path} (+{n} other files)" }
 detail_span = "First seen in {first}, last seen in {last}"
 detail_counts = { one = "In {n} {$commit}, {blobs} file versions", other = "In {n} {$commits}, {blobs} file versions" }
-none_ticked = "Tick a finding to remove."
+none_ticked = "Check a finding to remove."
 added_rule = { one = "Rule {rule} will remove {n} finding. Preview, then apply.", other = "Rule {rule} will remove {n} findings. Preview, then apply." }
 r_github_token = "GitHub token"
 r_github_pat = "GitHub fine-grained token"
@@ -11315,7 +11315,7 @@ btn_undo = "Undo"
 loading = "Reading the identities..."
 none = "No {$commit} in this scope."
 no_file = "There is no .mailmap yet: \"{button}\" creates it."
-# context: {n} identities ticked of {total} listed
+# context: {n} identities checked of {total} listed
 selected = "{n} of {total} selected"
 # context: how many commits this name and email wrote, and committed
 counts = "{authored} as author, {committed} as committer"
@@ -11326,10 +11326,10 @@ pick_title = "{$Merge} into..."
 pick_prompt = "Which of the {n} selected identities do the others become? Their lines are added to .mailmap; the history is not changed."
 merged = { one = "Added {n} line to {file}. {$Commit} the file to share it.", other = "Added {n} lines to {file}. {$Commit} the file to share it." }
 merged_none = "Already in .mailmap: nothing changed."
-need_two = "Tick at least two identities to {$merge}."
+need_two = "Check at least two identities to {$merge}."
 # context: suggestion under a preview of an author rule on commits that are already pushed
 offer = "A .mailmap fixes the display without rewriting. Use .mailmap instead?"
-# context: button that opens the Identities tab with the matching identities ticked
+# context: button that opens the Identities tab with the matching identities checked
 offer_btn = "Use .mailmap"
 [rewrite_note]
 title = "Note for collaborators"
@@ -11601,13 +11601,13 @@ palette_create = "Sequence: Create with AI..."
 
 [rewrite_size]
 tab = "Size"
-intro = "What takes room in the history: the largest files and folders, and files deleted from HEAD that the history still stores. Tick rows to turn them into a removal rule."
-btn_analyse = "Analyse sizes"
+intro = "What takes room in the history: the largest files and folders, and files deleted from HEAD that the history still stores. Check rows to turn them into a removal rule."
+btn_analyse = "Analyze sizes"
 btn_remove = "Remove from history"
 btn_remove_n = "Remove from history ({n})"
 btn_remove_over = "Remove every file over {size}"
-analysing = "Analysing"
-idle = "Nothing analysed yet. The analysis reads sizes and paths only, never file content, and changes nothing."
+analysing = "Analyzing"
+idle = "Nothing analyzed yet. The analysis reads sizes and paths only, never file content, and changes nothing."
 none_found = "Nothing to list here."
 show_label = "Show:"
 sort_label = "Sort:"
@@ -11632,14 +11632,14 @@ detail_folder = { one = "{size} in {n} file version", other = "{size} in {n} fil
 detail_deleted = { one = "{size} in {n} version", other = "{size} in {n} versions" }
 estimate = { one = "The selected row frees up to about {size}, and only after a purge of the old objects and a gc.", other = "The {n} selected rows free up to about {size}, and only after a purge of the old objects and a gc." }
 estimate_over = { one = "That is {n} listed file, about {size}. The space comes back only after a purge and a gc.", other = "That is {n} listed files, about {size}. The space comes back only after a purge and a gc." }
-none_ticked = "Tick a row to remove first."
+none_ticked = "Check a row to remove first."
 over_needs_files = "Remove by size works from the Files list."
-over_needs_ticked = "Tick the files whose size sets the limit."
+over_needs_ticked = "Check the files whose size sets the limit."
 added_paths = { one = "Rule {rule} will remove {n} path. Preview, then apply.", other = "Rule {rule} will remove {n} paths. Preview, then apply." }
 added_over = "Rule {rule} will remove every file over {size}. Preview, then apply."
 already = "These paths are already in rule {rule}."
-stale_rewrite = "A rewrite ran since this analysis: analyse again before removing anything."
-stale_scope = "The scope changed since this analysis: analyse again."
+stale_rewrite = "A rewrite ran since this analysis: analyze again before removing anything."
+stale_scope = "The scope changed since this analysis: analyze again."
 canceled = "Analysis canceled."
 
 [tag_where]
@@ -11822,7 +11822,7 @@ namespaces = "Namespaces"
 namespaces_hint = "One per line, e.g. acme (empty: my own and every one I belong to)"
 # context: help under the Namespaces field of a code host profile (Settings > Integrations > Radar); one entry per line
 namespaces_help = "One entry per line. A name matches that group or owner and everything below it (orbit matches orbit/products/x, not orbitx/y). Leave empty to match your own and every one you belong to."
-# context: help under the Namespaces field when Regular expressions is ticked; keep the example as is
+# context: help under the Namespaces field when Regular expressions is checked; keep the example as is
 namespaces_regex_help = "Each line is a regular expression matched against the full repository path, as you write it (example: ^orbit/(products|infra)/)."
 # context: checkbox under the Namespaces field: read each line as a regular expression
 regex = "Regular expressions"
@@ -11894,7 +11894,7 @@ agents_label = "Include AGENTS.md"
 agents_help = "Give the model the repository's AGENTS.md, read at the branch the request targets."
 # context: help of the extra file setting in Settings > AI
 extra_help = "One more file for the model: a path in the repository, an absolute path, or a link to a file of a code host. Empty adds none."
-# context: grey text in the empty extra file field of Settings; nothing is attached
+# context: gray text in the empty extra file field of Settings; nothing is attached
 extra_none = "(none)"
 # context: help under the repository's own review settings
 repo_help = "These values replace the global ones for this repository. A row left on the global value follows it."
@@ -12728,11 +12728,11 @@ title_run = "{$Push} {branch}"
 # context: line under the title; {branch} is the local branch, {sha} the short id of its tip
 local_at = "Local {branch} at {sha}"
 # context: help line over the list of remotes to push to
-select_hint = "Pick the remotes this {$push} goes to. Nothing is saved unless you tick Remember."
+select_hint = "Pick the remotes this {$push} goes to. Nothing is saved unless you check Remember."
 # context: checkbox: store the picked remotes as the branch's push targets
 remember = "Remember for this branch"
-# context: shown under the list when no remote is ticked
-select_none = "Tick at least one remote."
+# context: shown under the list when no remote is checked
+select_none = "Check at least one remote."
 # context: shown while the daemon asks the remotes about the branch
 loading = "Asking the remotes..."
 # context: table heading: the remote's name
@@ -12850,7 +12850,7 @@ run_done = "Done."
 # context: line under the progress rows when some remotes failed
 run_problems = "Some remotes failed. Retry them, or close."
 # context: key hints of the selection step
-hint_select = "Up/Down move  Space tick  m remember  Enter next  Esc close"
+hint_select = "Up/Down move  Space check  m remember  Enter next  Esc close"
 # context: key hints of the plan step
 hint_plan = "Up/Down row  Left/Right action  Enter list  s skip  t {$tags}  f again  Ctrl+Enter run  Esc close"
 # context: key hints of the progress step
@@ -13026,7 +13026,7 @@ ai_only_drafts = "The AI only writes a draft, nothing is posted."
 ai_placeholder = "for example: agree, and ask for a failing test"
 # context: checkbox: the AI starts from the text already typed instead of writing a new one. Width budget: 28 cells
 ai_improve = "Improve my draft"
-# context: checkbox, unticked by default: the AI may read the repository for this draft. Width budget: 34 cells
+# context: checkbox, unchecked by default: the AI may read the repository for this draft. Width budget: 34 cells
 ai_repo = "Let the AI read the repository"
 # context: the reason the repository checkbox is disabled when the repository is not cloned here, in parentheses after it. Width budget: 24 cells
 ai_repo_no_clone = "no local clone"
@@ -13087,7 +13087,7 @@ palette_refresh_context = "Markdown Editor: Refresh the AI Context"
 # context: palette: why the Write with AI and Refresh context commands do nothing
 why_no_composer = "no text box with the AI writing help is open"
 # context: palette: why Refresh context does nothing; the quoted text is the checkbox label
-why_no_repo_read = "tick \"Let the AI read the repository\" first"
+why_no_repo_read = "check \"Let the AI read the repository\" first"
 # context: palette: why a command is grayed out while a text box with the AI writing help is open over the window
 why_text_box_open = "close this text box first (only its AI commands work here)"
 
@@ -13098,10 +13098,10 @@ base_prompt_label = "Base prompt"
 base_prompt_help = "The instructions every drafted reply and issue description starts from. Empty uses the built-in prompt. Your global, workspace and repository instructions still follow it, and text written by other people is always marked as untrusted in the request."
 # context: Settings > AI, heading of the rows about letting the AI read the repository when it drafts a reply
 repo_heading = "Repository access"
-# context: Settings > AI, label of a switch: whether the choice "Let the AI read the repository" starts ticked
+# context: Settings > AI, label of a switch: whether the choice "Let the AI read the repository" starts checked
 read_repository_label = "Let the AI read the repository by default"
 # context: help under that switch
-read_repository_help = "Off by default. When on, the choice \"Let the AI read the repository\" starts ticked each time you ask for a draft; you can change it every time."
+read_repository_help = "Off by default. When on, the choice \"Let the AI read the repository\" starts checked each time you ask for a draft; you can change it every time."
 # context: Settings > AI, label of a switch: keep a local agent's session between two drafts
 reuse_session_label = "Keep the agent's session between replies"
 # context: help under that switch
@@ -13753,7 +13753,7 @@ select_file = "select a file in the working changes or in a {$commit}'s files fi
 file_not_on_disk = "the file is not on disk"
 # context: status line after an external program started; {what} is the program's name
 launched = "opened {what}"
-# context: status line when Git LFS is not initialised in the repository
+# context: status line when Git LFS is not initialized in the repository
 lfs_not_initialized = "Git LFS is not initialized in this repository"
 # context: first line of the LFS status dialog
 lfs_files_line = { one = "{n} file stored with LFS", other = "{n} files stored with LFS" }
@@ -13835,16 +13835,16 @@ file_views_open_default = "Open in default app"
 file_views_edit_in = "Edit in..."
 # context: message of the image view's pane when the picture could not be shown
 file_views_not_shown = "No picture to show"
-# context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
-file_views_cannot_draw = "This format is recognised but not drawn."
+# context: card of the image view for a format that is recognized but cannot be drawn (TIFF, AVIF, HEIC)
+file_views_cannot_draw = "This format is recognized but not drawn."
 # context: the About window's one-line description
 about_tagline = "A lightweight, native Git client for the desktop."
 # context: the About window's title line on the desktop: the product name, keep it as is
 about_name = "GitPoulpi Desktop"
 # context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
-launcher_name_help = "The name of this installation's desktop launchers (app menu, Start menu, Desktop folder). Leave it empty for GitPoulpi Desktop, numbered when another installation already has that name. With the version switch it reads GitPoulpi Desktop 1.5. Applies at once."
-# context: help of Settings > Launcher's octopus colour row in the desktop window (its label is the terminal UI's launcher.color)
-logo_color_help = "The colour of the desktop program's octopus: its title bar, its About window and its launchers. The terminal UI keeps its own colour; neither changes the other. The About window changes the same setting."
+launcher_name_help = "The name of this installation's desktop launchers (app menu, Start menu, Desktop folder). Leave it empty for GitPoulpi Desktop, numbered when another installation already has that name. With the version switch on, it reads GitPoulpi Desktop 1.5. Applies at once."
+# context: help of Settings > Launcher's octopus color row in the desktop window (its label is the terminal UI's launcher.color)
+logo_color_help = "The color of the desktop program's octopus: its title bar, its About window and its launchers. The terminal UI keeps its own color; neither changes the other. The About window changes the same setting."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 or Enter: choose   Esc: close"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
@@ -13889,16 +13889,16 @@ row = "Use this account for git over HTTPS on {host}"
 # context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
 help = "Every repository with an https remote on this host signs in with this account's token instead of the system credential helper (for example Git Credential Manager). A repository's own authentication setting, if it has one, takes precedence. Off by default."
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
-refused_address = "This account's address is not an https:// one: its token is not used for git over plain http."
+refused_address = "This account's address does not start with https://, so its token is never used for git over plain HTTP."
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "The account \"{id}\" is already the git over HTTPS account of this host: turn it off first."
+refused_taken = "The account \"{id}\" is already used for git over HTTPS on this host: turn it off there first."
 
 [settings_backend]
 # context: Settings page title: which program does the git work (the libgit2 library inside the app, or the git program installed on the computer)
 section = "Git backend"
 heading_main = "Main backend"
 main = "Main backend"
-main_help = "Does every operation below that is left on Inherit. libgit2 works inside GitPoulpi and starts no process for most reads; system git runs the git program installed on this computer. A change applies to the next operation, without a restart. A repository can choose its own on its Git & encoding page."
+main_help = "Runs every operation below that is left on Inherit. libgit2 works inside GitPoulpi and starts no process for most reads; system git runs the git program installed on this computer. A change applies to the next operation, without a restart. A repository can choose its own on its Git & encoding page."
 # context: button: put the Main backend back to its built-in default
 reset_main = "Reset to default"
 reset_main_help = "Back to the built-in main backend, libgit2 (the older general.default_backend setting is cleared too)."
@@ -13912,7 +13912,7 @@ inherit = "Inherit main"
 reset_all = "Reset all operations"
 reset_all_help = "Puts every operation above back on Inherit."
 heading_locked = "Operations only a git program can do"
-locked_intro = "libgit2 cannot do these, or cannot do them exactly like git, so they always use a git program: system git or git in WSL. Inherit uses the main backend when it is a git program, else system git."
+locked_intro = "libgit2 cannot do these, or cannot do them exactly like git, so they always use a git program: system git or git in WSL. Inherit uses the main backend when it is a git program, otherwise system git."
 repo_backend_help = "This repository only. (inherited): the main backend of Settings > Git backend. A choice here also wins over the operations chosen there; what only a git program can do always uses system git or git in WSL, never libgit2, and what libgit2 would get wrong still uses system git."
 op_repository = "Open and create repositories"
 op_status = "Status"
@@ -13979,7 +13979,7 @@ why_remotes = "One implementation keeps GitPoulpi's copy of the remote {$tags} u
 why_conflict_resolution = "One implementation writes the files and puts the index entries back."
 why_sparse_checkout = "libgit2 has no sparse checkout."
 why_file_edits = "One implementation writes the files and asks git check-attr."
-why_recovery = "Reads git's own state files and finds reachable objects like git does."
+why_recovery = "Reads git's own state files and finds reachable objects the way git does."
 # context: label of a text field: the name of the WSL Linux distribution git in WSL runs in
 wsl_distro = "WSL distribution"
 wsl_distro_help = "The Linux distribution git in WSL runs in, as `wsl --list` names it; empty: WSL's default one. Git in WSL is a choice of the main backend and of each operation (Windows only). It starts one wsl.exe for all its git commands; hooks run in Linux, Git LFS needs git-lfs in the distribution, and SSH uses the distribution's own keys and agent."

@@ -658,7 +658,7 @@ pub enum AutoStashAction {
         #[arg(long)]
         yes: bool,
     },
-    /// Keep as stash: take the stash's partial apply out of the working
+    /// Keep as stash: take the partly applied stash changes out of the working
     /// tree (a copy is kept under `refs/gitpoulpi-backup/`) and stop
     /// tracking the pending auto-stash; the stash entry stays in the list to
     /// apply later. Not undoable (nothing is lost: the stash and the backup
@@ -1083,10 +1083,10 @@ pub enum InstallationAction {
     /// other installations of this machine.
     Show,
     /// Sets one of this installation's own settings: `name`,
-    /// `name_with_version`, `logo_color` (the terminal UI's colour),
-    /// `desktop_logo_color` (the desktop program's colour, empty: the terminal
+    /// `name_with_version`, `logo_color` (the terminal UI's color),
+    /// `desktop_logo_color` (the desktop program's color, empty: the terminal
     /// one), `command_alias`, `command_alias_add`, `folder_menu_submenu`, `env`
-    /// or `mcp_bind`. An empty value clears it. The primary's colour and aliases are also
+    /// or `mcp_bind`. An empty value clears it. The primary's color and aliases are also
     /// written to the shared `ui.*` keys that older builds read.
     Set {
         /// The field to set.
@@ -1140,8 +1140,8 @@ pub enum DaemonAction {
         all: bool,
         /// Stop for an update: every frontend attached to the daemon (the
         /// terminal UI, MCP servers, the desktop window) closes cleanly
-        /// before its files are replaced. For an external updater, such as a
-        /// package manager's scheduled task, combined with `--all`.
+        /// before its files are replaced. Meant for an external updater, such as a
+        /// package manager's scheduled task, together with `--all`.
         #[arg(long)]
         for_update: bool,
     },

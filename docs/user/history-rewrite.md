@@ -65,7 +65,7 @@ behind the chord.
 - **Rules:** a numbered list, applied in order. The box switches a rule on or
   off, the arrows move it, the cross deletes it (*Restore the deleted rule* or
   `Ctrl+Z` brings it back). *Add rule* lists the kinds by group. A rule that
-  needs a program you do not have stays greyed with the reason.
+  needs a program you do not have stays grayed with the reason.
 - **Rule settings:** a click on a text field edits it; a click on a field with
   several values opens its list; boxes flip.
 - **Preview** (`F5`) computes the new history without touching anything and shows
@@ -105,7 +105,7 @@ and in the guide `keybindings.md`.
   emails **without rewriting anything**. It lists every name and email of the
   scope on the scope bar with how many commits each wrote and committed, and
   which ones the repository's `.mailmap` already maps (`mapped to Name <email>`).
-  Tick the identities that are the same person (`Space`, or a click; *Check all*
+  Check the identities that are the same person (`Space`, or a click; *Check all*
   / *Uncheck all*), then **Merge into...** (`m`): a dialog asks which of them
   stays (the one with most commits is first) and **adds one line per other
   identity to `.mailmap`** (`Name <email> Old Name <old@email>`; a line already
@@ -120,7 +120,7 @@ and in the guide `keybindings.md`.
   that are already on a remote, the Summary says *A .mailmap fixes the display
   without rewriting. Use .mailmap instead?* with a **Use .mailmap** button
   (`m` on the Summary). It opens the Identities tab with the identities the
-  rule matches ticked, and the identity the rule would set offered as the one to
+  rule matches checked, and the identity the rule would set offered as the one to
   keep even though no commit carries it yet.
 - **The `.mailmap` rule** (*Rewrite: Apply .mailmap to History...*, or
   `rewrite preview --mailmap`) does rewrite: authors and committers (your
@@ -129,7 +129,7 @@ and in the guide `keybindings.md`.
   canonical names, for example before publishing it; it is a rewrite like any
   other (preview, Apply, force push).
 - **Identity rules and trailers.** An identity rule can also change the people
-  named in trailers: tick **Also map trailers** (`--map-trailers`). Every trailer
+  named in trailers: check **Also map trailers** (`--map-trailers`). Every trailer
   whose value is exactly `Name <email>` and matches the rule's *Email is* /
   *Name is* is set to the new name and email, whatever the rule does to the
   author and committer. It is off by default: a `Signed-off-by` records who
@@ -320,7 +320,7 @@ plain text). Applying is one entry in the undo list like any rewrite.
   under the list: the first and last commit it was seen in and how many commits
   and file versions hold it. The tab says how many binary and oversized files
   were not read, and that the scan is not exhaustive. All findings start
-  ticked; **Remove from history** (`r`) turns the ticked ones into one rule
+  checked; **Remove from history** (`r`) turns the checked ones into one rule
   that names them by id (never by value), which you preview and apply like any
   other. Findings go stale after a rewrite or a scope change: the tab says so,
   scan again. The workbench never holds the value of a secret, so it cannot
@@ -334,22 +334,22 @@ plain text). Applying is one entry in the undo list like any rewrite.
   they are still in HEAD, the biggest folders, the files deleted from HEAD that
   the history still stores, and the totals. It reads sizes and paths only, never
   file content, and changes nothing.
-- **The Size tab** does the same from the workbench (`F7`, or *Analyse the
-  History Sizes* in the palette, opens it and runs): **Analyse sizes** (`s`) is
-  a job (*Analysing*, **Cancel** or `Esc` stops it). **Show** picks the list
+- **The Size tab** does the same from the workbench (`F7`, or *Analyze the
+  History Sizes* in the palette, opens it and runs): **Analyze sizes** (`s`) is
+  a job (*Analyzing*, **Cancel** or `Esc` stops it). **Show** picks the list
   (`v`): *Files* (the largest unique file versions, each marked *in HEAD*, *old
   version* of a file that is still there, or *deleted*), *Folders* (everything
   ever stored below each) or *Deleted* (paths gone from HEAD that the history
-  keeps). **Sort** (`o`) is by size, by path or deleted first. Tick rows
+  keeps). **Sort** (`o`) is by size, by path or deleted first. Check rows
   (`Space`, `Alt+A` / `Alt+U` for all / none): the tab says how much they hold,
   honestly as "up to about", because the space comes back only after the
   rewrite, a purge of the old objects and a `gc`. **Remove from history** (`r`)
-  turns the ticked paths into a path rule (special characters escaped, a path
+  turns the checked paths into a path rule (special characters escaped, a path
   already in a rule is not added twice); **Remove every file over ...** (`b`,
-  Files list) writes a size rule just under the smallest ticked file. Preview and
+  Files list) writes a size rule just under the smallest checked file. Preview and
   apply them like any other rule. The lists show the 200 largest rows; the CLI
   says how many more there are and `--top` lists them. Rows go stale after a
-  rewrite or a scope change: analyse again.
+  rewrite or a scope change: analyze again.
 
 ### Signatures
 
@@ -394,7 +394,7 @@ history; the history list then marks it *purged*.
 
 Two rules in the *LFS* group of the Add menu rewrite the history so large files
 live in [Git LFS](lfs.md) from the start (or leave it). They need the
-`git-lfs` program: without it the rules are greyed with the install hint and a
+`git-lfs` program: without it the rules are grayed with the install hint and a
 preview is refused. They are our own engine, not `git lfs migrate`, so you
 get the preview, the scope, the undo and the push guard of any other rule.
 
@@ -459,9 +459,9 @@ In the workbench, the result panel after an Apply does all of this:
 
 - **Send the rewritten refs to the remote** lists the refs the rewrite moved
   that a remote has, each with a box (`Space`). Protected branches start
-  unticked, with *protected* next to them: tick them one by one, or use *Check
+  unchecked, with *protected* next to them: check them one by one, or use *Check
   all* / *Uncheck all* (`Alt+A` / `Alt+U`). **Push rewritten branches** (`p`)
-  sends the ticked ones; the answer is one row per ref (*pushed*, *already up
+  sends the checked ones; the answer is one row per ref (*pushed*, *already up
   to date*, *rejected: the remote moved since the preview*, *rejected:
   protected by the host*, *skipped: protected branch*, *not pushed*). A
   rejected row has **Fetch and review** (`f`): the workbench closes and the
@@ -594,7 +594,7 @@ Lua script rule and opens its editor over the workbench; `Enter` on the rule's
   *Python* or *Lua (installed)*. Anything but the built-in Lua is an
   [external script](#external-scripts-shell-python-lua): not sandboxed, and a
   language that is off in the settings or whose interpreter is missing is
-  greyed in the list with the reason beside it (picking it says what to do).
+  grayed in the list with the reason beside it (picking it says what to do).
   Changing the language of a script you have not written yet swaps the
   template.
 - **Script** is a text editor with line numbers. What you type is the rule at
@@ -619,7 +619,7 @@ Lua script rule and opens its editor over the workbench; `Enter` on the rule's
 
 Preview refuses a script that does not compile: the Preview pane says
 *a script failed* with the line (or, for a failure on a commit, its short id and
-the reason). In a build without scripts the kind stays in the Add menu, greyed.
+the reason). In a build without scripts the kind stays in the Add menu, grayed.
 
 ## Write a script with AI
 
@@ -630,7 +630,7 @@ workbench on a new Script rule with the dialog open. Nothing is sent before you 
 
 - **What should the script do?** Your own words: *move every commit made at night to the
   next morning*, *replace my old email by the new one, only before 2024*.
-- **Send a sample of N commits** (off): when ticked, the author, date and subject of the
+- **Send a sample of N commits** (off): when checked, the author, date and subject of the
   commits "Test on selection" would use (your Log selection, else the newest 20) are added so
   the model sees what your data looks like. Never file contents or the commit bodies.
   With the box off, no commit data leaves the machine.
@@ -667,14 +667,14 @@ as you type, the exact text that will go out.
 
 - **How should the history be rewritten?** A multi-line field: `Enter` is a new line,
   `Ctrl+Enter` or `Ctrl+S` sends, `Esc` and the cross cancel.
-- **Send the scope, the branch and tag names and the authors of the history** (off): when ticked,
+- **Send the scope, the branch and tag names and the authors of the history** (off): when checked,
   the scope on the scope bar, the branch and tag names and the distinct authors (name and email) of
   the newest commits the Log shows (at most 20 commits) are added, so the model can name your
   email exactly (the command line's `ai rewrite-rules --context` reads the newest 200 commits
   instead). Never file contents or commit messages. With the box off only your description
   and the fixed instructions leave the machine.
 - **Replace the current rules** (only when the workbench already holds rules; off): by default the
-  new rules are added after the ones you have; ticked, they replace them (the scope and settings
+  new rules are added after the ones you have; checked, they replace them (the scope and settings
   the answer states are applied either way).
 - **What is sent** is a read-only pane on a slightly darker background, apart from the fields above
   it, and **collapsed** when the dialog opens (the dialog is then short). Click its header, press
@@ -782,9 +782,9 @@ with the commit and the reason; nothing has moved.
 them: `["shell"]` by default; add `"python"` and `"lua"` yourself in
 `config.toml` (`[rewrite]`, `external_scripts = ["shell", "python"]`; a list
 cannot be set with `gitpoulpi config set`). A
-language that is not listed is greyed out in the workbench and refused by the
+language that is not listed is grayed out in the workbench and refused by the
 CLI and MCP (`scripts_disabled`); a listed one whose interpreter cannot be
-found is greyed with the install hint (`tool_missing`).
+found is grayed with the install hint (`tool_missing`).
 
 **Trust.** Even when a language is on, a script runs only after you trusted
 its exact text. A script you type in the workbench is yours and runs at once;
@@ -877,7 +877,7 @@ A few features use an external program. GitPoulpi checks for it (the program
 is found on your `PATH`, on Windows also through `PATHEXT` and Git for
 Windows' own `usr/bin`, and must answer `--version` within 2 seconds); the
 answer is cached for a minute and "Check again" asks again. A rule that needs
-a missing program stays in the list, greyed, with the reason and how to
+a missing program stays in the list, grayed, with the reason and how to
 install it, and Preview refuses before anything runs.
 
 | Feature | Tool | Notes |

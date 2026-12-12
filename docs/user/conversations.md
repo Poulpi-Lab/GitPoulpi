@@ -132,7 +132,7 @@ host's own grammar adds opens its page after the link confirmation. A commit id 
 is cloned and the id has at least 7 characters, on the host otherwise. Nothing inside a code span, a fenced block, a
 Markdown link, an e-mail address or a URL is a reference, and `C#1`, `UTF-8`, `SHA-256` and `ISO-8601` are not.
 
-| Host | Recognised |
+| Host | Recognized |
 |---|---|
 | GitHub | `#7`, `GH-7`, `owner/repo#7`, `owner/repo@sha`, `@login`, commit ids |
 | GitLab | `#7`, `!7`, `group/project#7`, `group/project!7`, `project#7` (a sibling project), `@user`, `~label` and `%milestone` as chips, commit ids |

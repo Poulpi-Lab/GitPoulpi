@@ -389,7 +389,7 @@ Keys after a prefix are shown with the prefix (`Ctrl+G s`).
 | `rewrite` | `protected_all` | Include All Protected Branches | `Alt+A` |
 | `rewrite` | `protected_none` | Leave Out All Protected Branches | `Alt+U` |
 | `rewrite` | `check_tools` | Check the Tools Again | `F6` |
-| `rewrite` | `analyze` | Analyse the History Sizes | `F7` |
+| `rewrite` | `analyze` | Analyze the History Sizes | `F7` |
 | `rewrite` | `host_howto` | Explain the Host's Branch Protection | `Alt+H` |
 | `rewrite` | `ai_rules` | Create Rewrite Rules with AI | `Alt+I` |
 | `reword` | `apply` | Apply the New Message | `Ctrl+Enter`, `Ctrl+S` |
@@ -1462,7 +1462,7 @@ In the Browse folder picker and the Clone, Init, Create worktree, Workspace, Spa
 
 In the Amend (and Edit commit message) dialog, the badges are the summary, the description, the author's name, email and date, **Modify History Deeper...**, **Cancel**, **Apply** and the close cross; in the history rewrite workbench they are the scope box, its checkboxes and refs button, the recipe name, each rule, its checkbox and buttons, the **+ Add rule** button, the fields of the selected rule, the preview tabs, the filter box, the protected-branch rows and their Check all / Uncheck all, and the Preview, Apply, Cancel, Save, Load and Create Rules with AI buttons (the Secrets, Identities, Size and result pages add their own buttons and rows; the Commits tab's rows, being a list, have none). A badge does what a click does. Nothing is badged while a dropdown, a question, a field being typed into, the folder picker, the purge screen, the script editor, the AI dialogs, the blob diff or the host how-to is open, nor while the Amend dialog asks "discard?"; `Esc` takes the badges away without closing anything.
 
-In Settings, the badges are the search box, the page list (one badge, on the current page), the sub-tabs, the list and its buttons, each field of the page that is on screen and the close cross. A badge does what a click on that control does: a text field opens for editing, a checkbox is ticked, a dropdown opens, a button runs. `Ctrl+N` keeps its own meaning while a field is being typed into or a dropdown, an editor or the search is open.
+In Settings, the badges are the search box, the page list (one badge, on the current page), the sub-tabs, the list and its buttons, each field of the page that is on screen and the close cross. A badge does what a click on that control does: a text field opens for editing, a checkbox is checked, a dropdown opens, a button runs. `Ctrl+N` keeps its own meaning while a field is being typed into or a dropdown, an editor or the search is open.
 
 The palette has the same actions, for example
 `Navigation: Focus Refs > Local` or `Navigation: Focus Status > Staged`.
@@ -1592,7 +1592,7 @@ below is also a palette command (**Board: ...**).
 
 | Key | Action |
 |---|---|
-| Arrows | Select a card (`Up`, `Down`) or the neighbouring column (`Left`, `Right`); `Home`, `End`, `PageUp`, `PageDown` jump in the column |
+| Arrows | Select a card (`Up`, `Down`) or the neighboring column (`Left`, `Right`); `Home`, `End`, `PageUp`, `PageDown` jump in the column |
 | `Shift+Left`, `Shift+Right` | Move the selected card to the previous or next column |
 | `m` | **Move Card To...**: a dropdown of the columns |
 | `Enter` | Open the issue's [conversation](conversations.md) (the host's page where the host has none to read) |

@@ -123,10 +123,10 @@ entry runs `gitpoulpi-desktop --launcher` directly, with no terminal, so
 **Start tab from the launcher** applies to it. Its files have their own names,
 so the terminal UI's shortcuts are never touched. On Linux the entry carries
 the window's class (`gitpoulpi-desktop`), so a dock groups the window under it. Like the terminal UI's, the entry follows a
-moved program or a new octopus colour by itself, at each start. The desktop
-program has its own octopus colour: the **Octopus colour** row of its Settings
+moved program or a new octopus color by itself, at each start. The desktop
+program has its own octopus color: the **Octopus color** row of its Settings
 and its About window set it (`desktop_logo_color`), and neither the terminal
-UI's colour nor the desktop's ever changes the other.
+UI's color nor the desktop's ever changes the other.
 
 The command aliases, the PATH entry and the file manager's **Open in
 GitPoulpi** menu are the installation's own and start the terminal UI, as they
@@ -140,7 +140,7 @@ config folder:
 
 | File | Holds | Written by |
 |---|---|---|
-| `config.toml` | Everything common: repositories, accounts and integrations, git behaviour, AI, MCP, updates, installations, external tools. | Both interfaces, the CLI. |
+| `config.toml` | Everything common: repositories, accounts and integrations, git behavior, AI, MCP, updates, installations, external tools. | Both interfaces, the CLI. |
 | `tui.toml` | The terminal UI's interface settings and its `[keybindings]`. | The terminal UI only. |
 | [`desktop.toml`](desktop-toml.md) | The desktop window's interface settings and its `[keybindings]`. | The desktop window only. |
 
@@ -179,7 +179,7 @@ terminal UI's, and the other way round. The classification of every key is
 - **Fonts** (Settings > Appearance): a family, a size and a weight for each of
   the interface, the Log, the sidebar, the details and the code. Keys:
   [`ui.font_<area>_*`](desktop-toml.md#fonts).
-- **Row spacing** and **Graph circle size** (Settings > Log & graph): the room
+- **Row spacing** and **Graph circle size** (Settings > Log & graph): the space
   between two Log rows and the size of the graph's circles. Keys:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-look).
 

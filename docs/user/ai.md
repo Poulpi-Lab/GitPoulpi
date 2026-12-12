@@ -425,8 +425,8 @@ same key in all of them) at the right end of its mode bar. It opens a panel unde
 - a field, *What I want in this answer*, typed at the moment of use (`Enter` drafts). Its placeholder gives an
   example of the kind ("agree, and ask for a failing test"). A **Recent** list keeps earlier instructions (click
   one, or `Up` / `Down` in the field; kept in `ai-hints.toml`);
-- *Improve my draft*, ticked when the box already holds a text: the AI starts from it instead of writing a new one;
-- *Let the AI read the repository*, **unticked every time** unless you turned its default on (see below);
+- *Improve my draft*, checked when the box already holds a text: the AI starts from it instead of writing a new one;
+- *Let the AI read the repository*, **unchecked every time** unless you turned its default on (see below);
 - **Draft**, **Stop** (also `Esc`) and **Close**, and one line for progress or the error.
 
 The usual "What is sent" dialog (`[ai.sent_preview] hosting_reply`, `issue_body`, `pull_request_description`) shows
@@ -455,13 +455,13 @@ there. `ai prompt --action hosting_reply` prints the layers.
 
 #### Repository access
 
-**Off by default, and ticked per use.** Reading the repository gives much better answers to "does this crash happen
-in our code?" but sends more, so it is a choice you make each time: *Let the AI read the repository* starts unticked
+**Off by default, and checked per use.** Reading the repository gives much better answers to "does this crash happen
+in our code?" but sends more, so it is a choice you make each time: *Let the AI read the repository* starts unchecked
 in every box. `ai.hosting_reply.read_repository` (*Let the AI read the repository by default*, off) only makes the
-box start ticked; `--read-repo` is the CLI's tick. The choice is grayed, with its reason when you activate it, in
+box start checked; `--read-repo` is the CLI's equivalent. The choice is grayed, with its reason when you activate it, in
 three cases: the repository is **not cloned** (the Radar's conversation of another repository: there is nothing to
 read), the chosen local agent has **no read-only mode** GitPoulpi trusts, or the text is **not written from the
-repository** (a pull request description). Nothing but your own tick turns it on.
+repository** (a pull request description). Nothing but checking it yourself turns it on.
 
 What happens then depends on the profile:
 
@@ -491,10 +491,10 @@ let in: the choice stays grayed with *This agent has no read-only mode GitPoulpi
   counters are what *Provider cache: N tokens reused* shows. OpenAI-compatible servers get the same stable order of
   the request, which their automatic prefix caching benefits from; GitPoulpi sends nothing extra.
 - **The agent keeps its session.** With **Keep the agent's session between replies**
-  (`ai.hosting_reply.reuse_agent_session`, on by default) and *Let the AI read the repository* ticked, a local agent
+  (`ai.hosting_reply.reuse_agent_session`, on by default) and *Let the AI read the repository* checked, a local agent
   that supports it (Claude Code today) is started with a session id, then resumed by it, so what it read of the
   repository stays in its own history and the next reply starts faster. Other agents run one-shot. The session is per repository, `HEAD` and
-  action; a new commit or **Refresh context** begins a new one; with the option off, or the box unticked, each reply
+  action; a new commit or **Refresh context** begins a new one; with the option off, or the box unchecked, each reply
   is a one-shot run that keeps nothing. The session lives in the agent's own storage, GitPoulpi keeps only its id
   (in memory in the window, in a user-only file for the CLI).
 
@@ -503,7 +503,7 @@ thanks") is one exchange. A resumed Claude Code session remembers it by itself. 
 profile, Codex, and every other agent) GitPoulpi gives it back: the request carries the conversation message of the
 first request, then each earlier instruction and the draft that answered it as proper chat turns (a transcript in
 the prompt for an agent, which reads one document), and finally only what is new: your instruction and, when *Improve
-my draft* is ticked, the text now in the box with your own edits. So a follow-up never starts from nothing, and
+my draft* is checked, the text now in the box with your own edits. So a follow-up never starts from nothing, and
 nothing is read from the repository again. "What is sent" shows all of it. The exchange is held to
 `ai.limits.hosting_reply_context_bytes` like the conversation: the oldest follow-ups are left out first, the
 conversation message and your newest draft always stay (the CLI answer's `context.history_omitted` counts them). Within an exchange the repository context stays the one of its first request, so it is
@@ -593,7 +593,7 @@ When a local agent runs in the repository, the prompt tells it the checked-out f
 request's head and that the diff is authoritative.
 
 In the review view, `s` opens the **✦ Review options** dialog with these values filled in: the repository's over
-the global ones. Change them for this run only, or tick *Save as this repository's defaults* to keep them (see
+the global ones. Change them for this run only, or check *Save as this repository's defaults* to keep them (see
 [Review options](review.md#review-options)). The defaults can also be edited in *Settings > AI* (the *Code review*
 block, four rows) and per repository in *Repo-specific settings > AI*, where each row can *use the global value*
 and a *Reset to global* button drops the repository's own values; the Settings search finds them (`Include
@@ -679,7 +679,7 @@ same `truncated` field.
   [Input limits](#input-limits).
 - A history rewrite script request sends your instruction and the fixed script contract
   (the API of the script sandbox). Author, date and subject of up to 20 commits go
-  along **only** if you tick *Send a sample* in the dialog (off by default; the CLI needs
+  along **only** if you check *Send a sample* in the dialog (off by default; the CLI needs
   `--sample N`). File contents and secret values are never sent.
 - It goes only to the profile chosen for that action: that API host, or the
   stdin of your local agent command (which then does whatever that agent does).

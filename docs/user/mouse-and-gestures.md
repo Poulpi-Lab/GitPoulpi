@@ -173,7 +173,7 @@ GitPoulpi remembers every size. See
   **Close all tabs** or **Remove all** on a section title.
 
 In the **Browse** folder picker: click a place or a folder to go there,
-double-click a folder to open it, click the path field to type a path. Tick
+double-click a folder to open it, click the path field to type a path. Check
 **Show sibling folders** (`Alt+S`, remembered) and the left tree also lists the
 other folders of every open level: the folders on the open path show `▾`,
 the others `▸`, and a click on one goes there. In
@@ -190,7 +190,7 @@ check box to use it.
   exists: you land on the commit you double-clicked. When the local branch is
   only behind it, it is checked out (same rules and auto-stash dialog as any
   checkout) and fast-forwarded to the remote branch in one step, from the
-  remote-tracking ref you already have (no fetch): `Checked out feature and
+  remote-tracking ref you already have (no fetch): `checked out feature and
   fast-forwarded it to origin/feature (2 commits)`. One `Ctrl+Z` takes both
   back. When you are already on the local branch, it is only fast-forwarded.
   When the two have diverged, the branch is checked out and a menu asks
@@ -291,7 +291,7 @@ checklist below.
   switch, shows the usual layout, and the heights you dragged and the folds you
   chose are never touched). Dragging a section's bottom border or `Ctrl+N +` /
   `Ctrl+N -` (grow / shrink the active section by a row) restores the layout
-  first, then resize as before. Palette: *Refs: Maximize Section* (acts on the
+  first, then resizes as before. Palette: *Refs: Maximize Section* (acts on the
   section that has the keyboard; again, it restores).
 - **Hide all local branches** / **Hide all remote branches** / **Hide all tags**
   take every ref of the section out of the Log graph, the same hidden-ref state
@@ -299,7 +299,7 @@ checklist below.
   `Ctrl+Z`; soloed refs are left alone, as the eye leaves them). **Show all ...**
   is the reverse (and also lifts a whole remote hidden from its remote row). The
   row that has nothing to do is grayed with its reason: *all are already
-  hidden*, *none is hidden*. Palette: *Refs: Hide All in Section* and *Refs:
+  hidden*, *none are hidden*. Palette: *Refs: Hide All in Section* and *Refs:
   Show All in Section*, on the section that has the keyboard.
 
 The **checklist** (from **Show/hide sections...**, or the palette's *Left pane: Show/Hide Sections...*) holds its sections: Local, Remote, Worktrees, Stashes, Tags, Pull

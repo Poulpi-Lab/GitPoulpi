@@ -137,7 +137,7 @@ embutida.
 |---|---|---|
 | `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | Uma família de fontes instalada neste computador; vazio é a fonte embutida (Adwaita Sans, JetBrains Mono para `code`). |
 | `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | veja acima | O tamanho em pixels lógicos com zoom de 100 % (o zoom o escala). |
-| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` ou `bold`. Um texto que está em negrito por um motivo (um título, o branch atual) continua em negrito. |
+| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` ou `bold`. Um texto que está em negrito por um motivo (um título, a branch atual) continua em negrito. |
 
 ### Aparência do Log
 

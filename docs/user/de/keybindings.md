@@ -491,6 +491,8 @@ Aus der App erzeugt (ein Test hält sie aktuell). KI-Befehle erscheinen nur, sol
 an ist; die anderen sind ausgegraut, mit dem Grund, wenn sie nicht passen. Die Tasten sind
 die Standardtasten.
 
+Die Einstellungen haben eigene Zeilen, die hier nicht aufgeführt sind: eine Zeile `Einstellungen: <Einstellung> umschalten` je Ein/Aus-Einstellung, `Einstellungen: <Einstellung>...` je Einstellung, die eine Auswahl oder ein Feld öffnet, und `Einstellungen: <Einstellung>: <Wahl>` je Wahl. Sie werden aus dem Einstellungsbildschirm erzeugt, sodass die Liste immer zu ihm passt; geben Sie `settings` (oder `einstellungen`) in die Palette ein, um sie zu sehen.
+
 <!-- palette:begin -->
 | Befehl | Standardtaste |
 |---|---|
@@ -1319,7 +1321,7 @@ die Standardtasten.
 | `Ctrl+N`, dann ein Badge | Diesen Teil des Fensters fokussieren oder das Bedienelement des vordersten Dialogs oder Popups drücken (siehe [Navigationspräfix](#navigationspräfix-ctrln)) |
 | `j` / `k`, `Up` / `Down` | Die Auswahl bewegen, in jedem Bereich |
 | `PageUp` / `PageDown`, `Home` / `End` | Eine Seite weiter; zur ersten / letzten Zeile |
-| eine Zahl, dann `j` / `k` / `Up` / `Down` | Zählpräfix: `4j` bewegt vier Zeilen. Mit `PageUp` / `PageDown` ist die Zahl eine Seitenzahl. Die Statuszeile zeigt die ausstehende Zahl (`4...`). `Esc` oder jede andere Taste löscht sie. |
+| eine Zahl, dann `j` / `k` / `Up` / `Down` | Zählpräfix: `4j` bewegt vier Zeilen. Mit `PageUp` / `PageDown` ist die Zahl eine Seitenzahl. Die Statuszeile zeigt die ausstehende Zahl (`4...`). `Esc` oder jede andere Taste löscht sie. Eine führende `0` beginnt nie eine Zahl |
 | `h` / `l`, `Left` / `Right` | Refs-Bereich: Abschnitt wechseln. Log: die Liste der geänderten Dateien eines Commits verlassen (`h`) oder betreten (`l`) |
 | `?` | Die Hilfe öffnen oder schließen (siehe [Hilfe in der App](#hilfe-in-der-app-)) |
 | `r` | Aktualisieren |

@@ -2,7 +2,6 @@
 # cognate). See tests/untranslated.rs.
 same_as_english = [
   "activity_log.git_call_libgit2",
-  "activity_log.git_call_process",
   "ai_page.chip_action_verbs_text",
   "ai_page.chip_beginner_text",
   "ai_page.chip_branch_name_text",

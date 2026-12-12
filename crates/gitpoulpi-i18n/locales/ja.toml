@@ -296,7 +296,7 @@ journal_outside_help = { git = "オンの場合、シェルや AI エージェ�
 remember_tabs = "タブを記憶"
 remember_tabs_help = "オンの場合、前回セッションの終了時に開いていたタブを次回起動時に再度開きます。オフの場合、起動時は 1 つのタブ（指定されたリポジトリ）で始まります。起動時に一度だけ読み込まれるため、反映には再起動が必要です。"
 optimistic_display = "参照の変更をすぐに表示"
-optimistic_display_help = "ブランチの削除・名前変更・作成・早送り (fast-forward)、および{$tags}の作成・移動・削除で、完了前に結果を表示し、実際の結果が届くまで保留中 (斜体) として示します。操作が失敗した場合は表示が実際の状態に戻り、ステータス行にその旨が表示されます。その間、保留中の参照に対する操作は理由とともに拒否されます。"
+optimistic_display_help = "ブランチの削除・名前変更・作成・早送り、および{$tags}の作成・移動・削除で、完了前に結果を表示し、実際の結果が届くまで保留中（斜体）として示します。操作が失敗した場合は表示が実際の状態に戻り、ステータス行にその旨が表示されます。その間、保留中の参照に対する操作は理由とともに拒否されます。"
 radar_enabled = "Radar を有効化"
 radar_enabled_help = "オフにすると、Radar タブ、そのコマンドとショートカットが非表示になり、バックグラウンドでのデータ取得も行われません。すぐに反映されます。"
 startup_tab_in_repo = "リポジトリ内で起動したときのタブ"
@@ -347,7 +347,7 @@ log_git_timings_help = "git の呼び出しごとに、実行したバックエ�
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = { git = "{$commits}の総数の数え方", local = "コミットの総数の数え方" }
 # context: help of the setting above
-commit_count_help = { git = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。System git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。プロセスの起動が遅い環境で選んでください。オフにすると、読み込み済みの{$commits}だけを表示します。すぐに反映されます。", local = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。System git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。プロセスの起動が遅い環境で選んでください。オフにすると、読み込み済みのコミットだけを表示します。すぐに反映されます。" }
+commit_count_help = { git = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。システムの git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。プロセスの起動が遅い環境で選んでください。オフにすると、読み込み済みの{$commits}だけを表示します。すぐに反映されます。", local = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。システムの git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。プロセスの起動が遅い環境で選んでください。オフにすると、読み込み済みのコミットだけを表示します。すぐに反映されます。" }
 auto_stash = { git = "checkout・{$pull}・{$merge}・{$rebase}前に自動{$stash}", local = "チェックアウト・{$pull}・{$merge}・{$rebase}前に自動{$stash}" }
 auto_stash_help = { git = "チェックアウト、{$pull}、{$merge}、{$rebase}がローカルの変更で妨げられたときの動作です。ask：{$stash}して操作を実行し、{$stash}を戻すかをダイアログで確認。always：確認せずにそのまま実行。never：git と同様に拒否します。", local = "チェックアウト、プル、マージ、リベースがローカルの変更で妨げられたときの動作です。ask：スタッシュして操作を実行し、スタッシュを戻すかをダイアログで確認。always：確認せずにそのまま実行。never：git と同様に拒否します。" }
 include_untracked_in_autostash = { git = "自動{$stash}に未追跡ファイルを含める", local = "自動スタッシュに未追跡ファイルを含める" }
@@ -518,7 +518,7 @@ line_numbers_help = { git = "内蔵エディターと{$diff}ビューの番号�
 follow_selection = "エディターで選択に追従"
 follow_selection_help = "エディターを開いている間、右ペインで別のファイルを選ぶとそのファイルもエディターで開きます。未保存の変更がある場合は先に保存するかどうかを尋ねます。編集できないファイルは通常のビューで開きます。"
 merge_side_by_side_min_width = { git = "{$merge}エディター：左右表示にする幅（桁）", local = "マージエディター：左右表示にする幅（桁）" }
-merge_side_by_side_min_width_help = { git = "{$merge}競合エディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。", local = "マージ競合エディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。" }
+merge_side_by_side_min_width_help = { git = "{$merge}エディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。", local = "マージエディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。" }
 diff_word_wrap = "折り返し"
 diff_word_wrap_help = { git = "{$diff}ビューで長い行を省略記号で切らずに折り返します。内蔵エディターと Blame ビューは横スクロールで、折り返しません。{$diff}ビュー自身の折り返し切り替えでもあります。", local = "差分ビューで長い行を省略記号で切らずに折り返します。内蔵エディターと Blame ビューは横スクロールで、折り返しません。差分ビュー自身の折り返し切り替えでもあります。" }
 diff_intraline = "変更された単語をハイライト"
@@ -628,13 +628,13 @@ log_columns_layout = "列のレイアウト"
 log_columns_layout_help = "Logの列の並べ方。fit：すべての列がペインに収まり、概要だけが伸縮します。scroll：概要を含め列は幅を保ち、ペインより広いときは表が横にスクロールします。"
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "メニューバー"
-menu_bar_help = "自動（既定）：ウィンドウのメニューバーは Alt か F10 を押すまで隠れています。常に表示：表示したままにします。すぐに反映されます。デスクトップウィンドウのみ。"
-zoom = "ズーム (%)"
-zoom_help = "ウィンドウのズーム率（パーセント、50～300、既定は 100）。Ctrl+プラス、Ctrl+マイナス、Ctrl+0 でも変更できます。すぐに反映されます。デスクトップウィンドウのみ。"
+menu_bar_help = "自動（既定）：メニューバーは Alt か F10 を押すまで隠れています。常に表示：表示したままにします。すぐに反映されます。デスクトップアプリのみ。"
+zoom = "ズーム（%）"
+zoom_help = "ウィンドウのズーム率（パーセント、50～300、既定は 100）。Ctrl+プラス、Ctrl+マイナス、Ctrl+0 でも変更できます。すぐに反映されます。デスクトップアプリのみ。"
 fonts = "フォント"
-font_ui = "インターフェイスのフォント"
-font_ui_size = "インターフェイスのフォントサイズ"
-font_ui_weight = "インターフェイスのフォントの太さ"
+font_ui = "インターフェースのフォント"
+font_ui_size = "インターフェースのフォントサイズ"
+font_ui_weight = "インターフェースのフォントの太さ"
 font_ui_area = "ツールバー、メニュー、タブ、ダイアログ、設定、ステータス行。"
 font_log = "Log のフォント"
 font_log_size = "Log のフォントサイズ"
@@ -654,10 +654,10 @@ font_code_weight = "コードのフォントの太さ"
 font_code_area = "ファイルの内容、変更、エディター（等幅）。"
 font_family_help = "一覧にはこのコンピューターにインストールされているフォントが表示されます。既定はアプリに内蔵されたフォントです。インストールされなくなったフォントは内蔵フォントで表示されます。すぐに反映されます。デスクトップアプリのみ。"
 font_size_help = "ズーム 100% でのピクセル数、{min} から {max} まで（既定 {default}）。すぐに反映されます。デスクトップアプリのみ。"
-font_weight_help = "細字、標準、中字、やや太字、太字（既定は標準）。見出しなど意図して太字にしている文字は太字のままです。すぐに反映されます。デスクトップアプリのみ。"
+font_weight_help = "細字、標準、中太、やや太字、太字（既定は標準）。見出しなど意図して太字にしている文字は太字のままです。すぐに反映されます。デスクトップアプリのみ。"
 font_default = "既定（{name}）"
 log_row_spacing = "行の間隔"
-log_row_spacing_help = "Log の行と行の間隔です。コンパクト（既定）は詰まった一覧で、ゆったりと広めは間隔を広げます。グラフ、円、文字は中央のままです。すぐに反映されます。デスクトップアプリのみ。"
+log_row_spacing_help = "Log の行と行の間隔です。「コンパクト」（既定）は詰まった一覧で、「ゆったり」と「広め」は間隔を広げます。グラフ、円、文字は中央のままです。すぐに反映されます。デスクトップアプリのみ。"
 log_node_size = "グラフの円の大きさ"
 log_node_size_help = "Log のグラフの円と、その中に描くアバターの大きさです：小、標準（既定）、大。円が行からはみ出すことはありません。すぐに反映されます。デスクトップアプリのみ。"
 
@@ -841,7 +841,7 @@ menu_bar_auto = "自動（Alt または F10）"
 menu_bar_always = "常に表示"
 weight_light = "細字"
 weight_regular = "標準"
-weight_medium = "中字"
+weight_medium = "中太"
 weight_semibold = "やや太字"
 weight_bold = "太字"
 spacing_compact = "コンパクト"
@@ -2802,9 +2802,9 @@ diff = "{$Diff}ビュー"
 file_insight = "ファイルビューと Blame"
 editor = "エディター（作業ツリーで編集）"
 editor_prompt = "エディター：未保存の変更の確認"
-merge = { git = "{$merge}競合エディター（すべてのペイン）", local = "マージ競合エディター（すべてのペイン）" }
-merge_sides = { git = "{$merge}競合エディター（A、B、ベースのペイン）", local = "マージ競合エディター（A、B、ベースのペイン）" }
-merge_card = { git = "{$merge}競合エディター：テキストでない競合のカード", local = "マージ競合エディター：テキストでない競合のカード" }
+merge = { git = "{$merge}エディター（すべてのペイン）", local = "マージエディター（すべてのペイン）" }
+merge_sides = { git = "{$merge}エディター（A、B、ベースのペイン）", local = "マージエディター（A、B、ベースのペイン）" }
+merge_card = { git = "{$merge}エディター：テキストでない競合のカード", local = "マージエディター：テキストでない競合のカード" }
 rebase = { git = "インタラクティブ{$rebase}と{$cherry_pick}のビュー", local = "インタラクティブ{$rebase}とチェリーピックのビュー" }
 compose = { git = "AI {$commit}分割ビュー", local = "AI {$commit}分割ビュー" }
 reword = { git = "{$commit}メッセージ編集ポップアップ", local = "{$commit}メッセージ編集ポップアップ" }
@@ -4000,7 +4000,7 @@ context_menus_commit = "コンテキストメニュー（{$commit}、参照、�
 diff_view_replaces = "{$Diff}ビュー（中央のログテーブルと置き換わります）"
 file_view_blame = { git = "ファイルビュー / Blame（{$diff}と同様に中央に表示）", local = "ファイルビュー / Blame（差分と同様に中央に表示）" }
 editor_edit_in = { git = "エディター（作業ツリーで編集。中央の{$diff}/ファイルビューの上に表示）", local = "エディター（作業ツリーで編集。中央の差分/ファイルビューの上に表示）" }
-merge_conflict_editor = { git = "{$merge}競合エディター", local = "マージ競合エディター" }
+merge_conflict_editor = { git = "{$merge}エディター", local = "マージエディター" }
 repositories_and_tabs = "リポジトリとタブ"
 repositories_and_tabs_sub = "管理タブ上："
 repositories_and_tabs_sub_2 = "フォルダー選択（参照、および初期化 / クローンの参照...）："
@@ -4607,7 +4607,7 @@ hide_all_remote = "リモートブランチをすべて非表示"
 show_all_remote = "リモートブランチをすべて表示"
 hide_all_tags = "{$tags}をすべて非表示"
 show_all_tags = "{$tags}をすべて表示"
-why_all_hidden = "すべて非表示になっています"
+why_all_hidden = "すでにすべて非表示です"
 why_none_hidden = "非表示のものはありません"
 section_no_refs = "このセクションには、非表示または表示にする参照がありません"
 # context: caption of the left pane's section checklist
@@ -4844,7 +4844,7 @@ banner_discarded = "自動{$stash}が保留中：{word}の前の変更はもう�
 banner_resolved = "自動{$stash}が保留中：{word}の前の変更は作業ツリーに戻り、競合は解決済みです - stash@{{{id}}} にはまだコピーがあります"
 start_over = "取り消して再適用"
 finish = "変更を保持し{$stash}を削除"
-finish_conflicts_left = "先に競合ファイルを解決してください（残り {n} 件）。そのあと「変更を保持」を押します"
+finish_conflicts_left = "先に競合ファイルを解決してください（残り {n} 件 - 「競合を解決」）。そのあと「変更を保持し{$stash}を削除」を押します"
 finishing = "変更は作業ツリーに戻っています - 不要になったコピー（{$stash}）を削除しています..."
 not_back_yet = "変更はまだ戻っていません - 「{$stash}を適用」で戻せます"
 stray_conflicts = "{$merge}も{$rebase}も進行中でないのに、作業ツリーに競合ファイルが残っています - 右ペインに表示されています"
@@ -5250,7 +5250,7 @@ what_hunk = "ハンク"
 no_text_row = "この行にはテキストがありません"
 no_text_hunk = "このハンクにはテキストがありません"
 notice_no_changes = "（テキストの変更なし - バイナリの内容、またはモード/名前変更のみの変更）"
-notice_whitespace_only = "（ここには空白の変更のみがあります - 空白を無視がオンです）"
+notice_whitespace_only = "（ここには空白の変更のみがあります - 「空白を無視」がオンです）"
 lfs_title = "Git LFS オブジェクト"
 lfs_new = "新規：{size}"
 lfs_removed = "削除：{size}"
@@ -5501,7 +5501,7 @@ upstream_cleared = "{branch} は何も追跡していません"
 fast_forwarded = "{branch} を {target} に早送りしました（{from} -> {to}）"
 already_contains = "{branch} にはすでに {target} が含まれています"
 # context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
-checked_out_fast_forwarded = { one = "{branch} をチェックアウトし、{target} に早送りしました（{n} {$commit}）", other = "{branch} をチェックアウトし、{target} に早送りしました（{n} {$commit}）" }
+checked_out_fast_forwarded = { one = "{branch} をチェックアウトし、{target} に早送りしました（{$commit} {n} 件）", other = "{branch} をチェックアウトし、{target} に早送りしました（{$commit} {n} 件）" }
 # context: status line after a double click on a remote branch whose local branch already contains it
 checked_out_up_to_date = "{branch} をチェックアウトしました（すでに {target} を含んでいます）"
 worktree_added = { git = "worktree {path}（{branch}）を追加しました", local = "ワークツリー {path}（{branch}）を追加しました" }
@@ -5622,7 +5622,7 @@ connecting = "セッションデーモンに接続中..."
 reconnecting = "セッションデーモンに再接続中..."
 link_lost = "エラー：セッションデーモンとの接続が切れました：{reason} - r で再試行してください"
 error_line = "エラー：{error}"
-optimistic_wait = "送信しませんでした: {action} の実行中、{name} は先行表示されています。完了してからもう一度お試しください。"
+optimistic_wait = "送信しませんでした：{action} の実行中、{name} は先行表示されています。完了してからもう一度お試しください。"
 optimistic_rolled_back = "{action} に失敗しました。先行表示した変更は元に戻しました。{error}"
 folder_left_in_place = "フォルダー {path} は他のプログラムが使用中のため、そのまま残しました"
 unsaved_changes = "{path} に未保存の変更があります - 先に保存するか破棄してください"
@@ -6563,15 +6563,15 @@ op_open = "リポジトリを開く"
 op_graph = "{$commit}グラフの読み込み"
 op_refresh = "更新"
 op_refresh_after = "操作後の更新"
-refresh_after_detail = "{action}: 応答から再描画まで（待機 {wait} ms、読み込み {reads} ms、適用と描画 {draw} ms）"
-op_git_calls = "git の呼び出し: {action}"
-git_call_line = "{operation}（バックエンド {backend}）: {ms} ms、{how}"
+refresh_after_detail = "{action}：応答から再描画まで（待機 {wait} ms、読み込み {reads} ms、適用と描画 {draw} ms）"
+op_git_calls = "git の呼び出し：{action}"
+git_call_line = "{operation}（{backend} バックエンド）：{ms} ms、{how}"
 git_call_libgit2 = "libgit2 {ms} ms"
 git_call_in_process = "プロセス内（{backend}）{ms} ms"
-git_call_process = "{kind}: git {args} {ms} ms"
+git_call_process = "{kind}：git {args} {ms} ms"
 git_call_cache = "デーモンのキャッシュ"
 git_call_log_kept = "デーモンが保持している Log（変更なし）"
-git_call_log_prepended = { one = "デーモンが保持している Log（先頭に新しい{$commits} {n} 件）", other = "デーモンが保持している Log（先頭に新しい{$commits} {n} 件）" }
+git_call_log_prepended = { one = "デーモンが保持している Log（先頭に新しい{$commit} {n} 件）", other = "デーモンが保持している Log（先頭に新しい{$commits} {n} 件）" }
 git_call_unknown = "デーモンから報告なし"
 op_fetch = "{$Fetch}"
 op_pull = "{$Pull}"
@@ -11016,7 +11016,7 @@ finished = "{title}：完了"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} 件のジョブを実行中", other = "{n} 件のジョブを実行中" }
 # context: status line when a command that only the terminal app has is run; {what} is the command's name
-terminal_only_what = "{what}：ターミナルアプリのみ"
+terminal_only_what = "{what} はターミナルアプリでのみ利用できます"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "先にリポジトリのタブを開いてください：このコマンドはリポジトリに対して実行します"
 # context: added to the question for closing a tab that has work running
@@ -11202,7 +11202,7 @@ help = "このホスト上の HTTPS リモートを持つすべてのリポジ�
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
 refused_address = "このアカウントのアドレスは https:// ではありません：プレーンな http の git ではトークンは使われません。"
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "アカウント \"{id}\" がすでにこのホストの git over HTTPS アカウントです：先にそれをオフにしてください。"
+refused_taken = "アカウント「{id}」がすでにこのホストの git over HTTPS アカウントです：先にそれをオフにしてください。"
 
 [settings_backend]
 section = "git バックエンド"
@@ -11211,7 +11211,7 @@ main = "メインのバックエンド"
 main_help = "下で「継承」のままの操作をすべて担当します。libgit2 は GitPoulpi の中で動き、ほとんどの読み取りでプロセスを起動しません。システムの git はこのコンピューターにインストールされた git プログラムを実行します。変更は再起動なしで次の操作から有効です。リポジトリは自分の「Git とエンコード」ページで独自に選べます。"
 reset_main = "既定に戻す"
 reset_main_help = "組み込みのメインのバックエンド libgit2 に戻します（古い設定 general.default_backend も消去されます）。"
-commit_count = "{$commit} の総数"
+commit_count = "{$commit}の総数"
 commit_count_value = "{method}（「ログとグラフ」ページ）"
 heading_both = "両方のバックエンドでできる操作"
 both_intro = "「継承」はメインのバックエンドに従います。行の下の注記は、libgit2 が誤った結果になるためにそれでもシステムの git に任せる場合を示します。これはどれを選んでも変わりません。"
@@ -11229,21 +11229,21 @@ op_blame = "Blame"
 op_files = "ファイルの内容とツリー"
 op_refs = "ブランチ・{$tag}・リモートの一覧"
 op_conflicts = "競合の一覧と予測"
-op_stage = "{$Stage} と {$unstage}"
+op_stage = "{$Stage}と{$unstage}"
 op_commit = "{$Commit}"
 op_branches = "ブランチの作成・名前変更・削除"
-op_tags = "{$tags} の作成と削除"
-op_reset = "リセット（reset）"
-op_reword = "メッセージの変更と amend"
+op_tags = "{$tags}の作成と削除"
+op_reset = "リセット"
+op_reword = "メッセージの変更と修正（amend）"
 op_config = "リポジトリの設定とリモートの URL"
 op_snapshots = "元に戻すためのスナップショット"
 note_repository = "リポジトリごとの選択はここでは適用されません。まだリポジトリがありません。"
-note_status = "LFS リポジトリ内、または {$rebase} の途中：システムの git。"
+note_status = "LFS リポジトリ内、または{$rebase}の途中：システムの git。"
 note_log = "ファイルで絞り込むとき：システムの git。"
-note_diff = "LFS リポジトリでの作業ツリーとインデックスの {$diff}：システムの git。"
+note_diff = "LFS リポジトリでの作業ツリーとインデックスの{$diff}：システムの git。"
 note_conflicts = "競合があるときの一覧と、ファイルの 3-way {$merge}：システムの git。"
 note_stage = "ハンクと行、および LFS リポジトリ内のすべて：システムの git。"
-note_commit = "{$commit} フックがあるとき、または {$merge}・{$cherry_pick}・リバートを完了するとき：システムの git。"
+note_commit = "{$commit}フックがあるとき、または {$merge}・{$cherry_pick}・リバートを完了するとき：システムの git。"
 note_branches = "チェックアウト中のブランチの早送り、および LFS リポジトリ内のすべて：システムの git。"
 note_reset = "soft のみ。mixed と hard は常にシステムの git を使います。"
 note_config = "まだ URL のないリモートに URL を設定するとき：システムの git。"
@@ -11252,11 +11252,11 @@ op_network = "ネットワーク：{$fetch}・{$pull}・{$push}・クローン"
 op_checkout = "チェックアウト"
 op_merge = "{$Merge}"
 op_rebase = "{$Rebase}"
-op_cherry_pick_revert = "{$Cherry_pick} とリバート"
+op_cherry_pick_revert = "{$Cherry_pick}とリバート"
 op_stash = "{$Stash}"
 op_worktrees = "ワークツリー"
 op_submodules = "サブモジュール"
-op_rewrite = "履歴の書き換えと {$commit} の分割"
+op_rewrite = "履歴の書き換えと{$commit}の分割"
 op_lfs = "Git LFS"
 op_patches = "パッチと部分的な破棄"
 op_file_history = "ファイルの履歴"
@@ -11268,10 +11268,10 @@ op_file_edits = "無視ファイル・属性・改行コード"
 op_recovery = "中断した操作と復旧"
 why_network = "git 自身のトランスポート、認証情報ヘルパー、フックを使います。"
 why_checkout = "作業ツリーに書き込みます。LFS ファイルや、他のプログラムが開いているフォルダーには git が必要です。"
-why_merge = "libgit2 の {$merge} は git と一致しません（戦略、名前変更の検出、フック）。"
-why_rebase = "libgit2 には対話的な {$rebase} がなく、フックも実行しません。"
+why_merge = "libgit2 の{$merge}は git と一致しません（戦略、名前変更の検出、フック）。"
+why_rebase = "libgit2 には対話的な{$rebase}がなく、フックも実行しません。"
 why_cherry_pick_revert = "シーケンサーの状態（CHERRY_PICK_HEAD、REVERT_HEAD）は git 自身のものです。"
-why_stash = "libgit2 の {$stash} は git と異なります（未追跡ファイル、部分的な {$stash}）。"
+why_stash = "libgit2 の{$stash}は git と異なります（未追跡ファイル、部分的な{$stash}）。"
 why_worktrees = "libgit2 は新しいブランチでワークツリーを作れず、名前の付け方も異なります。"
 why_submodules = "サブモジュールのクローンと更新には git のトランスポートと認証情報が必要です。"
 why_rewrite = "両方のバックエンドで共通の 1 つのエンジンで、git 自身の低レベルコマンドの上に作られています。"
@@ -11279,7 +11279,7 @@ why_lfs = "git-lfs プログラムを実行します。"
 why_patches = "パッチの正確なバイト列は git apply と format-patch が決めます。"
 why_file_history = "libgit2 は名前変更を追跡できません（--follow）。"
 why_patch_ids = "libgit2 には patch-id がありません。"
-why_remotes = "GitPoulpi が保持するリモートの {$tag} のコピーは、1 つの実装だけが更新します。"
+why_remotes = "GitPoulpi が保持するリモートの{$tags}のコピーは、1 つの実装だけが更新します。"
 why_conflict_resolution = "1 つの実装がファイルを書き込み、インデックスのエントリを元に戻します。"
 why_sparse_checkout = "libgit2 にはスパースチェックアウトがありません。"
 why_file_edits = "1 つの実装がファイルを書き込み、git check-attr に問い合わせます。"

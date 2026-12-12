@@ -191,7 +191,7 @@ pulsante o una casella di controllo per usarli.
   aprirlo in una scheda. Il **+** sull'intestazione WORKTREES crea un worktree; clic
   destro su un worktree per Apri in una nuova scheda, Apri in, Merge e Rimuovi
   ([Worktrees](worktrees.md)).
-- **Doppio clic su un branch remoto** (o `Invio` su di esso) il cui branch locale
+- **Doppio clic su un branch remoto** (o `Enter` su di esso) il cui branch locale
   esiste: arrivi sul commit su cui hai fatto doppio clic. Quando il branch locale è
   soltanto indietro rispetto a esso, ne viene fatto il checkout (stesse regole e
   stessa finestra di auto-stash di qualunque checkout) e viene portato in

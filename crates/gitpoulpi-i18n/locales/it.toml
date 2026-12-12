@@ -628,9 +628,9 @@ log_columns_layout = "Disposizione delle colonne"
 log_columns_layout_help = "Come il Log dispone le sue colonne. fit: ogni colonna sta nel pannello e solo Messaggio si adatta. scroll: le colonne mantengono le loro larghezze, anche Messaggio, e la tabella scorre lateralmente quando è più larga del pannello."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Barra dei menu"
-menu_bar_help = "Auto (predefinito): la barra dei menu della finestra resta nascosta finché non premi Alt o F10. Sempre: resta visibile. Si applica subito. Solo finestra desktop."
+menu_bar_help = "Auto (predefinito): la barra dei menu della finestra resta nascosta finché non premi Alt o F10. Sempre: resta visibile. Si applica subito. Solo app desktop."
 zoom = "Zoom (%)"
-zoom_help = "Lo zoom della finestra in percentuale, da 50 a 300 (predefinito 100). Lo cambiano anche Ctrl+Più, Ctrl+Meno e Ctrl+0. Si applica subito. Solo nella finestra desktop."
+zoom_help = "Lo zoom della finestra in percentuale, da 50 a 300 (predefinito 100). Lo cambiano anche Ctrl+Più, Ctrl+Meno e Ctrl+0. Si applica subito. Solo app desktop."
 fonts = "Caratteri"
 font_ui = "Carattere dell'interfaccia"
 font_ui_size = "Dimensione del carattere dell'interfaccia"
@@ -654,7 +654,7 @@ font_code_weight = "Peso del carattere del codice"
 font_code_area = "Il contenuto dei file, le modifiche e gli editor (a spaziatura fissa)."
 font_family_help = "L'elenco mostra i caratteri installati su questo computer; Predefinito è il carattere incluso nell'app. Un carattere non più installato viene mostrato con quello incluso. Si applica subito. Solo app desktop."
 font_size_help = "In pixel con zoom al 100%, da {min} a {max} (predefinito {default}). Si applica subito. Solo app desktop."
-font_weight_help = "Sottile, Normale, Medio, Semigrassetto o Grassetto (predefinito Normale). Il testo in grassetto di proposito, come un titolo, resta in grassetto. Si applica subito. Solo app desktop."
+font_weight_help = "Leggero, Normale, Medio, Semigrassetto o Grassetto (predefinito Normale). Il testo in grassetto di proposito, come un titolo, resta in grassetto. Si applica subito. Solo app desktop."
 font_default = "Predefinito ({name})"
 log_row_spacing = "Spaziatura delle righe"
 log_row_spacing_help = "Lo spazio tra due righe del Log. Compatta (predefinita) è l'elenco fitto; Comoda e Ampia aggiungono spazio, e il grafo, i cerchi e il testo restano centrati. Si applica subito. Solo app desktop."
@@ -694,7 +694,7 @@ default_push_targets_none = "(nessun remoto configurato)"
 commit_graph_maintenance = "Mantieni aggiornato il file commit-graph"
 commit_graph_maintenance_help = "Scrive il file commit-graph di git (objects/info/commit-graph) di ogni repository aperto quando manca o è indietro rispetto ai suoi branch, anche dopo un {$fetch_noun}: in background, pochi secondi dopo che GitPoulpi ha letto il repository, con priorità bassa, un repository alla volta. Il grafo, il totale dei {$commits} e la cronologia di un file di un repository grande leggono allora questo file invece di ogni {$commit}. Un repository con core.commitGraph = false non viene toccato. Disattivato: GitPoulpi non scrive mai il file (il gc di git può ancora farlo)."
 fsmonitor = "Monitor del file system (core.fsmonitor)"
-fsmonitor_help = "Scritto nella configurazione git di questo repository: core.fsmonitor = true avvia il monitor del file system integrato in git, un piccolo processo in background che dice a git quali file sono cambiati, così git status non deve scorrere tutto l'albero di lavoro. Utile in un repository grande. Disattivato: la chiave viene rimossa (torna a valere la tua configurazione git globale). GitPoulpi ferma il monitor prima di rimuovere un worktree. Annullabile. libgit2 non lo usa: aiuta solo dove Git di sistema legge lo stato ({page} > {operation})."
+fsmonitor_help = "Scritto nella configurazione git di questo repository: core.fsmonitor = true avvia il monitor del file system integrato in git, un piccolo processo in background che dice a git quali file sono cambiati, così git status non deve scorrere tutta la directory di lavoro. Utile in un repository grande. Disattivato: la chiave viene rimossa (torna a valere la tua configurazione git globale). GitPoulpi ferma il monitor prima di rimuovere un worktree. Annullabile. libgit2 non lo usa: aiuta solo dove Git di sistema legge lo stato ({page} > {operation})."
 fsmonitor_unavailable = "(non disponibile con questo git)"
 fsmonitor_unavailable_help = "Questo git non ha un monitor del file system integrato: serve git 2.36 o successivo su Windows e macOS, o una build Linux che lo includa (git version --build-options mostra feature: fsmonitor--daemon)."
 untracked_cache = "Cache dei file non tracciati (core.untrackedCache)"
@@ -839,7 +839,7 @@ layout_scroll = "Scorri lateralmente"
 menu_bar_auto = "Auto (Alt o F10)"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Sempre visibile"
-weight_light = "Sottile"
+weight_light = "Leggero"
 weight_regular = "Normale"
 weight_medium = "Medio"
 weight_semibold = "Semigrassetto"
@@ -2640,7 +2640,7 @@ diff_toggle_hunks_only = "Solo hunk o file intero"
 diff_toggle_minimap = "Mostra o nascondi la minimappa"
 diff_toggle_wrap = "Attiva o disattiva l'a capo automatico"
 diff_toggle_whitespace = "Mostra o nascondi gli spazi"
-diff_toggle_ignore_whitespace = "Ignora le modifiche di spazi"
+diff_toggle_ignore_whitespace = "Ignora le modifiche agli spazi"
 diff_merge_editor = { git = "Apri l'editor di merge (file in conflitto)", local = "Apri l'editor di unione (file in conflitto)" }
 file_insight_close = "Chiudi la vista del file"
 file_insight_edit = "Modifica nella directory di lavoro"
@@ -4213,7 +4213,7 @@ diff_view_replaces_9 = "alterna Solo hunk <-> file intero (modifiche sul posto)"
 diff_view_replaces_10 = "attiva/disattiva l'a capo automatico"
 diff_view_replaces_11 = "attiva/disattiva la minimappa (Impostazioni: `ui.minimap`)"
 diff_view_replaces_12 = "mostra o nasconde gli spazi (· → ¬)"
-diff_view_ignore_whitespace = "ignora le modifiche di spazi (anche nel menu ⋯ della barra)"
+diff_view_ignore_whitespace = "ignora le modifiche agli spazi (anche nel menu ⋯ della barra)"
 diff_view_replaces_13 = "stage/unstage dell'hunk sotto il cursore (solo diff della directory di lavoro)"
 diff_view_replaces_14 = "selezione di righe in stile visual: ancora qui (o la lascia), j/k la estendono"
 diff_view_replaces_15 = "stage/unstage delle righe selezionate, o della riga sotto il cursore"
@@ -4494,7 +4494,7 @@ log_5 = "Più {$commits}|Ctrl+clic attiva un {$commit}, Shift+clic (Alt+clic) se
 log_6 = { git = "Trascinare ref|Trascina un branch su un altro per {$merge}, {$rebase} o fast-forward, o su un branch remoto per {$push}; rilascia per scegliere da un menu, Esc annulla. Tastiera: palette, «Refs: Rilascia il ref selezionato...».", local = "Trascinare ref|Trascina un branch su un altro per unire, ribasare o avanzare rapidamente, o su un branch remoto per inviare; rilascia per scegliere da un menu, Esc annulla. Tastiera: palette, «Refs: Rilascia il ref selezionato...»." }
 changes_1 = "Modifiche in corso|Seleziona la prima riga del Log (WIP): i file {$unstaged} e {$staged} appaiono a destra. m alterna percorso / albero, a mostra tutti i file, z comprime le cartelle."
 changes_2 = "{$Stage} e {$unstage}|Ctrl+Space su un file, o il suo pulsante, o Ctrl+G s; Ctrl+G a per tutto, Ctrl+G u per {$unstage}. Clic destro su un file per scartare, vedere cronologia o blame, o aprirlo nel tuo editor."
-changes_3 = "Leggere un {$diff}|Clicca un file o premi d. m alterna inline / split, w manda a capo, s mostra gli spazi, Shift+S ignora le modifiche di spazi, n / p saltano tra gli hunk, Esc o q torna al Log."
+changes_3 = "Leggere un {$diff}|Clicca un file o premi d. m alterna inline / split, w manda a capo, s mostra gli spazi, Shift+S ignora le modifiche agli spazi, n / p saltano tra gli hunk, Esc o q torna al Log."
 changes_4 = "Hunk e righe|In un {$diff}: Space = {$stage} dell'hunk, v poi j / k poi Enter = {$stage} delle righe scelte, x = scarta l'hunk. Gli scarti chiedono prima; Ctrl+Z li ripristina."
 changes_5 = "Scrivere un {$commit}|Scrivi un riepilogo e una descrizione, poi Ctrl+Enter o il pulsante verde. Shift+A corregge l'ultimo {$commit}. Ctrl+G c porta il cursore nel modulo, Esc lo lascia."
 changes_6 = { git = "Conflitti di {$merge}|Un avviso offre «Risolvi conflitti...». Nell'editor di {$merge} scegli A, B o entrambi per ogni conflitto (a / b / c), modifica il Risultato, salva, poi Continua.", local = "Conflitti di unione|Un avviso offre «Risolvi conflitti...». Nell'editor di unione scegli A, B o entrambi per ogni conflitto (a / b / c), modifica il Risultato, salva, poi Continua." }
@@ -4824,28 +4824,28 @@ banner_applied = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} s
 banner_pop_failed = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} sono in stash@{{{id}}} - il ripristino è fallito, nulla è stato ripristinato"
 pop_now = "Applica {$stash}"
 retry_pop = "Riprova ad applicare"
-tip_drop = { git = "Elimina lo stash. Se le tue modifiche non sono nell'albero di lavoro, è la loro unica copia e se ne vanno con esso (Annulla lo riporta). Chiede prima.", local = "Elimina l'accantonamento. Se le tue modifiche non sono nell'albero di lavoro, è la loro unica copia e se ne vanno con esso (Annulla lo riporta). Chiede prima." }
-tip_start_over = { git = "Annulla l'operazione che ha messo da parte le tue modifiche e applica lo stash dove è stato creato. Prima vengono scartate le modifiche dei suoi file nell'albero di lavoro (una copia resta in refs/gitpoulpi-backup/). Chiede prima.", local = "Annulla l'operazione che ha messo da parte le tue modifiche e applica l'accantonamento dove è stato creato. Prima vengono scartate le modifiche dei suoi file nell'albero di lavoro (una copia resta in refs/gitpoulpi-backup/). Chiede prima." }
+tip_drop = { git = "Elimina lo stash. Se le tue modifiche non sono nella directory di lavoro, è la loro unica copia e se ne vanno con esso (Annulla lo riporta). Chiede prima.", local = "Elimina l'accantonamento. Se le tue modifiche non sono nella directory di lavoro, è la loro unica copia e se ne vanno con esso (Annulla lo riporta). Chiede prima." }
+tip_start_over = { git = "Annulla l'operazione che ha messo da parte le tue modifiche e applica lo stash dove è stato creato. Prima vengono scartate le modifiche dei suoi file nella directory di lavoro (una copia resta in refs/gitpoulpi-backup/). Chiede prima.", local = "Annulla l'operazione che ha messo da parte le tue modifiche e applica l'accantonamento dove è stato creato. Prima vengono scartate le modifiche dei suoi file nella directory di lavoro (una copia resta in refs/gitpoulpi-backup/). Chiede prima." }
 tip_show = { git = "Seleziona lo stash nell'elenco degli stash. Non cambia nulla.", local = "Seleziona l'accantonamento nell'elenco degli accantonamenti. Non cambia nulla." }
 tip_keep = { git = "Smette di rimettere le modifiche: i file dello stash tornano come li ha lasciati l'operazione (una copia resta in refs/gitpoulpi-backup/), lo stash resta nell'elenco per dopo, e questo banner si chiude.", local = "Smette di rimettere le modifiche: i file dell'accantonamento tornano come li ha lasciati l'operazione (una copia resta in refs/gitpoulpi-backup/), l'accantonamento resta nell'elenco per dopo, e questo banner si chiude." }
-tip_finish = { git = "Tiene l'albero di lavoro così com'è (le tue modifiche, conflitti risolti) ed elimina lo stash, che ora è solo una copia. Annulla riporta lo stash.", local = "Tiene l'albero di lavoro così com'è (le tue modifiche, conflitti risolti) ed elimina l'accantonamento, che ora è solo una copia. Annulla riporta l'accantonamento." }
-tip_pop = { git = "Applica lo stash all'albero di lavoro. Viene eliminato se si applica senza problemi e tenuto se ci sono conflitti.", local = "Applica l'accantonamento all'albero di lavoro. Viene eliminato se si applica senza problemi e tenuto se ci sono conflitti." }
+tip_finish = { git = "Tiene la directory di lavoro così com'è (le tue modifiche, conflitti risolti) ed elimina lo stash, che ora è solo una copia. Annulla riporta lo stash.", local = "Tiene la directory di lavoro così com'è (le tue modifiche, conflitti risolti) ed elimina l'accantonamento, che ora è solo una copia. Annulla riporta l'accantonamento." }
+tip_pop = { git = "Applica lo stash alla directory di lavoro. Viene eliminato se si applica senza problemi e tenuto se ci sono conflitti.", local = "Applica l'accantonamento alla directory di lavoro. Viene eliminato se si applica senza problemi e tenuto se ci sono conflitti." }
 tip_ai_resolve = { git = "Apre l'editor di merge sul primo file in conflitto e chiede all'IA una risoluzione. Rivedi tu la proposta; nulla viene salvato da solo, e lo stash viene tenuto.", local = "Apre l'editor di merge sul primo file in conflitto e chiede all'IA una risoluzione. Rivedi tu la proposta; nulla viene salvato da solo, e l'accantonamento viene tenuto." }
-tip_resolve = { git = "Apre l'editor di merge sui file in conflitto. Le tue modifiche restano nell'albero di lavoro e lo stash viene tenuto finché non scegli cosa farne.", local = "Apre l'editor di merge sui file in conflitto. Le tue modifiche restano nell'albero di lavoro e l'accantonamento viene tenuto finché non scegli cosa farne." }
+tip_resolve = { git = "Apre l'editor di merge sui file in conflitto. Le tue modifiche restano nella directory di lavoro e lo stash viene tenuto finché non scegli cosa farne.", local = "Apre l'editor di merge sui file in conflitto. Le tue modifiche restano nella directory di lavoro e l'accantonamento viene tenuto finché non scegli cosa farne." }
 ai_no_conflicts = "non resta alcun file in conflitto - niente da risolvere con l'IA"
 keep_confirm = "Tenere come {$stash}? Le modifiche rimesse dall'auto-{$stash} vengono tolte dai suoi file, che tornano come li ha lasciati l'operazione (una copia resta in refs/gitpoulpi-backup/). stash@{{{id}}} resta nell'elenco degli {$stashes}, da applicare più tardi."
 keeping = "l'auto-{$stash} viene tenuto come {$stash} normale..."
-finish_nothing_back = { git = "le tue modifiche non sono più nell'albero di lavoro, quindi lo stash è la loro unica copia - Applica di nuovo stash, oppure Tieni come stash", local = "le tue modifiche non sono più nell'albero di lavoro, quindi l'accantonamento è la loro unica copia - Applica di nuovo accantonamento, oppure Tieni come accantonamento" }
+finish_nothing_back = { git = "le tue modifiche non sono più nella directory di lavoro, quindi lo stash è la loro unica copia - «Applica di nuovo stash» oppure «Tieni come stash»", local = "le tue modifiche non sono più nella directory di lavoro, quindi l'accantonamento è la loro unica copia - «Applica di nuovo accantonamento» oppure «Tieni come accantonamento»" }
 ai_resolve = "Risolvi con l'IA"
 keep = "Tieni come {$stash}"
 pop_again = "Applica di nuovo {$stash}"
-banner_discarded = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} non sono più nell'albero di lavoro - sono solo in stash@{{{id}}}"
-banner_resolved = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} sono di nuovo nell'albero di lavoro, conflitti risolti - stash@{{{id}}} ne conserva ancora una copia"
+banner_discarded = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} non sono più nella directory di lavoro - sono solo in stash@{{{id}}}"
+banner_resolved = "Auto-{$stash} in sospeso: le tue modifiche precedenti {word} sono di nuovo nella directory di lavoro, conflitti risolti - stash@{{{id}}} ne conserva ancora una copia"
 start_over = "Annulla e riapplica"
 finish = "Tieni le modifiche, elimina {$stash}"
-finish_conflicts_left = "risolvi prima i file in conflitto (ne restano {n} - Risolvi i conflitti), poi Tieni le modifiche"
-finishing = "le tue modifiche sono tornate nell'albero di lavoro - elimino la copia ormai inutile ({$stash})..."
-not_back_yet = "le tue modifiche non sono ancora tornate - Applica {$stash} le rimette a posto"
+finish_conflicts_left = "risolvi prima i file in conflitto (ne restano {n} - «Risolvi i conflitti»), poi «Tieni le modifiche»"
+finishing = "le tue modifiche sono tornate nella directory di lavoro - eliminazione della copia ormai inutile ({$stash})..."
+not_back_yet = "le tue modifiche non sono ancora tornate - «Applica {$stash}» le rimette a posto"
 stray_conflicts = "restano file in conflitto nell'albero di lavoro senza {$merge} né {$rebase} in corso - sono elencati nel pannello di destra"
 show_stash = "Mostra {$stash}"
 drop = "Elimina {$stash}"
@@ -4912,9 +4912,9 @@ autostash_selected = "auto-{$stash}: stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}} non è più nell'elenco degli {$stashes}"
 autostash_removed = "l'auto-{$stash} è stato scartato o applicato fuori da GitPoulpi - il banner è stato rimosso"
 drop_autostash = "Eliminare l'auto-{$stash} (stash@{{{id}}})? Le modifiche che contiene andranno perse."
-drop_autostash_conflicted = "Eliminare l'auto-{$stash}? Le tue modifiche sono già tornate nell'albero di lavoro (con i conflitti); ne tiene solo una copia."
+drop_autostash_conflicted = "Eliminare l'auto-{$stash}? Le tue modifiche sono già tornate nella directory di lavoro (con i conflitti); ne tiene solo una copia."
 drop_autostash_pop_failed = "Eliminare l'auto-{$stash}? Nulla è stato ripristinato: le tue modifiche esistono SOLO lì e andranno perse per sempre."
-start_over_autostash = "Annullare e riapplicare? Le modifiche dell'albero di lavoro sui file dell'auto-{$stash} vengono scartate (una copia resta in refs/gitpoulpi-backup/), l'operazione che l'ha messo da parte viene annullata, poi l'auto-{$stash} viene riapplicato dove è stato creato."
+start_over_autostash = "Annullare e riapplicare? Le modifiche della directory di lavoro sui file dell'auto-{$stash} vengono scartate (una copia resta in refs/gitpoulpi-backup/), l'operazione che l'ha messo da parte viene annullata, poi l'auto-{$stash} viene riapplicato dove è stato creato."
 starting_over_autostash = "annullamento e riapplicazione..."
 no_stash_selected = { git = "nessuno stash selezionato da scartare", local = "nessun accantonamento selezionato da scartare" }
 continuing_rebase = { git = "ripresa del {$rebase}...", local = "ripresa del ribasamento..." }
@@ -5249,7 +5249,7 @@ what_hunk = "l'hunk"
 no_text_row = "nessun testo in questa riga"
 no_text_hunk = "nessun testo in questo hunk"
 notice_no_changes = "(nessuna modifica testuale - contenuto binario, o una pura modifica di modalità/rinomina)"
-notice_whitespace_only = "(qui ci sono solo modifiche di spazi - Ignora gli spazi è attivo)"
+notice_whitespace_only = "(qui ci sono solo modifiche agli spazi - Ignora gli spazi è attivo)"
 lfs_title = "Oggetto Git LFS"
 lfs_new = "nuovo: {size}"
 lfs_removed = "rimosso: {size}"
@@ -11199,7 +11199,7 @@ help = "Ogni repository con un remote https su questo host si autentica con il t
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
 refused_address = "L'indirizzo di questo account non è di tipo https://: il suo token non viene usato per git su http semplice."
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "L'account \"{id}\" è già l'account per git via HTTPS di questo host: disattivalo prima."
+refused_taken = "L'account «{id}» è già l'account per git via HTTPS di questo host: disattivalo prima."
 
 [settings_backend]
 section = "Backend di git"
@@ -11237,7 +11237,7 @@ op_snapshots = "Istantanee di annullamento"
 note_repository = "Le scelte per repository non valgono qui: non c'è ancora un repository."
 note_status = "In un repository LFS, o durante un {$rebase_noun}: Git di sistema."
 note_log = "Con un filtro per file: Git di sistema."
-note_diff = "{$Diff} dell'albero di lavoro e dell'indice in un repository LFS: Git di sistema."
+note_diff = "{$Diff} della directory di lavoro e dell'indice in un repository LFS: Git di sistema."
 note_conflicts = { git = "Quando ci sono conflitti, il loro elenco e il merge a 3 vie di un file: Git di sistema.", local = "Quando ci sono conflitti, il loro elenco e l'unione a 3 vie di un file: Git di sistema." }
 note_stage = "Hunk e righe, e tutto in un repository LFS: Git di sistema."
 note_commit = { git = "Con hook di commit, o per concludere un merge, un cherry-pick o un revert: Git di sistema.", local = "Con hook di commit, o per concludere un'unione, un cherry-pick o un revert: Git di sistema." }
@@ -11264,7 +11264,7 @@ op_sparse_checkout = "Checkout parziale"
 op_file_edits = "File ignorati, attributi e fine riga"
 op_recovery = "Operazioni interrotte e recupero"
 why_network = "Usa i trasporti, gli helper delle credenziali e gli hook di git."
-why_checkout = "Scrive l'albero di lavoro: i file LFS, e le cartelle che un altro programma tiene aperte, richiedono git."
+why_checkout = "Scrive nella directory di lavoro: i file LFS, e le cartelle che un altro programma tiene aperte, richiedono git."
 why_merge = { git = "Il merge di libgit2 non corrisponde a quello di git (strategie, rilevamento delle rinomine, hook).", local = "L'unione di libgit2 non corrisponde a quella di git (strategie, rilevamento delle rinomine, hook)." }
 why_rebase = "libgit2 non ha {$rebase_noun} interattivo e non esegue hook."
 why_cherry_pick_revert = "Lo stato del sequencer (CHERRY_PICK_HEAD, REVERT_HEAD) è di git."
@@ -11290,7 +11290,7 @@ wsl_mixed = "Alcune operazioni che leggono l'indice usano Git in WSL e altre un 
 wsl_not_windows = "funziona solo su Windows."
 wsl_not_installed = "WSL non è installato, o richiede un riavvio per completare l'installazione (wsl --install)."
 wsl_no_distribution = "WSL non ha nessuna distribuzione Linux (wsl --install -d Ubuntu)."
-wsl_distribution_missing = "la distribuzione \"{name}\" non esiste (wsl --list mostra quelle installate)."
+wsl_distribution_missing = "la distribuzione «{name}» non esiste (wsl --list mostra quelle installate)."
 wsl_git_missing = "git non è installato in {distro}."
 wsl_git_too_old = "git {version} in {distro} è precedente a {min}."
 wsl_helper_not_built = "questa build non include l'assistente WSL."

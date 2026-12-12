@@ -120,7 +120,7 @@ Cinque parti della finestra hanno un carattere proprio, ciascuna con tre chiavi:
 `ui.font_<area>_family`, `ui.font_<area>_size` e `ui.font_<area>_weight`, dove
 `<area>` è una delle parole qui sotto. Sono in Impostazioni > Aspetto, sotto
 **Caratteri**, e si applicano subito. Una chiave mancante è il valore
-predefinito. Un valore che non si può leggere (uno spessore che non è una delle
+predefinito. Un valore che non si può leggere (un peso che non è una delle
 cinque parole, una dimensione che non è un numero o è fuori dal suo intervallo,
 una famiglia vuota o su più righe) è anch'esso il valore predefinito, senza
 toccare il resto del file; `gitpoulpi config set` invece lo rifiuta. Una famiglia

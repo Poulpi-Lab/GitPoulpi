@@ -23,6 +23,8 @@
 
 分区标题会点明平台：`GITHUB 议题`、`JIRA 议题`，依此类推。Azure DevOps 为 `... 工作项`，Trello 为 `... 卡片`。下拉列表下方是：一个搜索框、状态下拉列表（*打开*、*指派给我*、*已关闭*、*全部*）和各个议题。Jira 的行形如 `ABC-12  title`，当侧栏足够宽时，类型和状态会以暗色显示。
 
+![侧栏中的议题分区，议题 #7 的右键菜单已打开，第一项是“打开对话”](../images/issues-sidebar.png)
+
 ### 对行的操作
 
 - `Enter` 或双击会打开该行：pull request 在[评审](review.md)中打开（GitHub、GitLab、Gitea、Forgejo、Gerrit），议题以及 Azure DevOps 或 Bitbucket 上的请求在窗口中以[对话](conversations.md)打开，其他情况在浏览器中打开。行菜单的**在浏览器中打开**始终打开浏览器。

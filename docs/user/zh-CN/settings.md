@@ -169,11 +169,11 @@
 |---|---|
 | **快捷方式使用的终端** *（仅终端界面）* | [`ui.launch_terminal`](tui-toml.md#tuitoml-中的-ui)：**自动**、**系统默认**，或在本机找到的某个终端（检测方式与 **打开方式** 相同）。自动：Windows 上为 Windows Terminal（否则依次为 WezTerm、Alacritty、普通控制台），Linux 上为 `xdg-terminal-exec`（Omarchy；否则为找到的第一个终端），macOS 上为 Terminal，除非安装了 iTerm2、Ghostty、WezTerm 或 kitty。 |
 | **双击时在该终端中重新打开** *（仅终端界面）* | 仅限 Windows（[`ui.relaunch_in_terminal`](tui-toml.md#tuitoml-中的-ui)）。双击 exe 会打开默认控制台，而它无法正确绘制图片：GitPoulpi 会在所选终端中重新打开，并关闭第一个窗口。从终端启动时不会这样做。 |
-| **点击时显示已打开的窗口** | [`ui.reuse_window`](tui-toml.md#tuitoml-中的-ui)（默认开启）。点击 GitPoulpi 快捷方式（`gitpoulpi launch`）时，显示已打开的 GitPoulpi 的窗口，而不是再启动一个。只有在没有已打开的窗口、此设置关闭，或窗口无法置前时，才会启动新的终端。窗口能置前的环境是 Windows、WezTerm 和 Hyprland；在其他 Linux 桌面上，点击仍会启动新窗口。macOS 不使用此项（Dock 已经这样做）。若要有意再打开一个窗口，请在点击时按住 **Shift**（Windows），或使用启动器的 **New Window** 操作（Linux）；脚本中可用 `gitpoulpi launch --new-window`。 |
+| **点击时显示已打开的窗口** | [`ui.reuse_window`](tui-toml.md#tuitoml-中的-ui)（默认开启）。点击 GitPoulpi 快捷方式（`gitpoulpi launch`）时，显示已打开的 GitPoulpi 的窗口，而不是再启动一个。只有在没有已打开的窗口、此设置关闭，或窗口无法置前时，才会启动新的终端。窗口能置前的环境是 Windows、WezTerm 和 Hyprland；在其他 Linux 桌面上，点击仍会启动新窗口。若要有意再打开一个窗口，请在点击时按住 **Shift**（Windows，固定在任务栏上的图标也可以），或使用 Linux 启动器条目的 **New Window** 操作（右键点击图标）；脚本中可用 `gitpoulpi launch --new-window`。macOS 不使用此项（Dock 已经这样做）。 |
 | **命令别名** | [`ui.command_alias`](config-toml.md#configtoml-中的-ui)：下拉列表提供 **无** 和 `gp`，也可以输入任意名称（字母、数字、`-`、`_`、`.`；不能有空格或路径分隔符）。行内的 **创建** 按钮让该名称启动 GitPoulpi（别名存在后它会变成 **移除**，移除 GitPoulpi 创建的所有别名）。当该名称在你的 PATH 中已经运行着别的程序时，行下方会显示警告；在 Windows 上，如果 PowerShell 有同名的内置别名，也会警告（那里的 `gp` 是 `Get-ItemProperty`，它优先于任何文件）。shell 别名或函数在这里看不到：oh-my-zsh 自己就定义了 `gp`，它优先于我们的。每个安装都有自己的名称；只有主安装从共享的 `ui.command_alias` 起步，并且绝不会使用其他安装已在用的名称。 |
 | **新标签页别名** | [`ui.command_alias_add`](config-toml.md#configtoml-中的-ui)：第二个命令，例如 `gpa`，它会把当前文件夹作为新标签页在已运行的 GitPoulpi 中打开（`gitpoulpi --add`），而不是再启动一个；没有正在运行的则照常启动 GitPoulpi，有多个时会询问加入哪一个。下拉列表提供 **无**、`gpa` 以及命令别名加上 `a` 的名称，也可以输入任意名称（规则同上）。同一个 **创建** 按钮会同时创建两个命令，**移除** 会移除 GitPoulpi 创建的所有命令；两者各有自己的状态行。在 Linux 和 macOS 上它是一个两行的脚本，在 Windows 上是一个 `.cmd`。参见 [CLI 参考](cli-reference.md#将文件夹添加到已打开的窗口)。 |
 | **将 GitPoulpi 添加到 PATH** | 把 GitPoulpi 运行所在的文件夹和别名文件夹加入你的 PATH，供新打开的终端使用。该行的按钮显示为 **添加** 或 **移除**，**移除** 只取走当初添加的内容。PATH 中已有的文件夹不会被改动（此时该行显示 **已在 PATH 中**）。 |
-| **应用启动器**（Linux） | 写入 `~/.local/share/applications/gitpoulpi.desktop`（遵循 `XDG_DATA_HOME`），并把图标写入 `~/.local/share/icons/hicolor/256x256/apps`。在 Omarchy 上，该条目与 `omarchy-tui-install` 创建的相同（`xdg-terminal-exec --app-id=TUI.tile -e <exe>`）；对其他终端则使用相应的命令（`kitty`、`wezterm start --`、`alacritty -e`、`ghostty -e`、`foot` 等）。 |
+| **应用启动器**（Linux） | 写入 `~/.local/share/applications/gitpoulpi.desktop`（遵循 `XDG_DATA_HOME`），并把图标写入 `~/.local/share/icons/hicolor/256x256/apps`。在 Omarchy 上，该条目与 `omarchy-tui-install` 创建的相同（`xdg-terminal-exec --app-id=TUI.tile -e <exe>`）；对其他终端则使用相应的命令（`kitty --class gitpoulpi`、`wezterm start --class gitpoulpi --`、`alacritty --class gitpoulpi -e`、`foot --app-id=gitpoulpi` 等）。每个条目都通过 `gitpoulpi launch --` 运行其命令，它会显示已打开的 GitPoulpi（见 **点击时显示已打开的窗口**）。 |
 | **桌面**（Linux） | 在你的桌面文件夹中放置同一个条目（如果该文件夹存在）。 |
 | **开始菜单**（Windows） | 在 `%APPDATA%\Microsoft\Windows\Start Menu\Programs` 中创建 `GitPoulpi.lnk`。固定到任务栏的副本会自动跟随图标和颜色的更改；如果它的图标仍是旧的，请取消固定后再固定一次（右键点击开始菜单中的该项，然后选择 **固定到任务栏**）。 |
 | **桌面**（Windows） | 在桌面上创建 `GitPoulpi.lnk`。 |
@@ -181,7 +181,7 @@
 
 每一行都会显示其状态：**未创建**、**已创建**、**已过期**（exe 已移动或选择了其他终端；GitPoulpi 会在一秒内自行重写，所以你很少会看到它），或 **此处有一个不是 GitPoulpi 创建的文件**（存在同名文件，但不是 GitPoulpi 创建的，因此绝不会改动它）。**移除** 只删除 GitPoulpi 创建的文件（带有 `X-GitPoulpi=1` 标记）。图标是采用你徽标颜色的章鱼（关于 > 颜色）；在 Linux 上每种颜色都有各自的图标名，所以缓存图标的启动器也会显示新颜色。快捷方式创建后会自行保持最新：当你更改颜色、终端或 exe 移动时，GitPoulpi 会在启动时以及运行期间重写它自己创建的快捷方式（不会碰不是它创建的，也绝不会新建）。没有“更新”按钮，只有 **创建**（针对尚不存在的快捷方式）和 **移除**。
 
-**任务栏与 Dock 分组。** GitPoulpi 运行在终端窗口里，因此任务栏通常把它显示在终端的图标下，固定的 GitPoulpi 图标下没有“正在运行”的圆点。Windows：快捷方式带有 AppUserModelID `GitPoulpi.GitPoulpi`，从快捷方式启动的 GitPoulpi 会给自己的终端窗口设置同样的 ID 和自己的图标（它通过暂时给窗口设置唯一标题来找到窗口，随后恢复标题），于是窗口归入固定的 GitPoulpi 图标之下。有多个标签页的终端窗口会作为一个整体：GitPoulpi 在其中运行时，它的所有标签页都归在 GitPoulpi 的图标下。之前创建的快捷方式和任务栏固定项会由同一套同步重写；如果某个固定项仍显示终端的图标，请取消固定后重新固定。Linux：kitty、foot、Alacritty、WezTerm 和 Ghostty 以窗口类 `gitpoulpi` 启动，`.desktop` 条目写明了它（`StartupWMClass`），所以 Dock 会把窗口归在启动器的图标下；其他终端保留自己的图标。macOS：无需操作，Dock 按应用分组。
+**任务栏与 Dock 分组。** GitPoulpi 运行在终端窗口里，因此任务栏通常把它显示在终端的图标下，固定的 GitPoulpi 图标下没有“正在运行”的圆点。Windows：快捷方式带有 AppUserModelID `GitPoulpi.GitPoulpi`，从快捷方式启动的 GitPoulpi 会给自己的终端窗口设置同样的 ID 和图标（它通过运行它的终端程序找到窗口，找不到时暂时给窗口设置一个唯一标题，并把 `GitPoulpi` 保留为窗口标题；各步骤以 `window grouping: ...` 记在活动日志中），于是窗口归入固定的 GitPoulpi 图标之下。点击固定的图标时按住 **Shift** 会打开新窗口，而不是显示已打开的窗口。有多个标签页的终端窗口会作为一个整体：GitPoulpi 在其中运行时，它的所有标签页都归在 GitPoulpi 的图标下。之前创建的快捷方式和任务栏固定项会由同一套同步重写；如果某个固定项仍显示终端的图标，请取消固定后重新固定。图标文件名带有图片的哈希值（本地应用数据的 GitPoulpi 文件夹中的 `gitpoulpi-<hash>.ico`），因此新的徽标颜色也会到达固定的按钮；不再有快捷方式使用的旧文件会被删除。Linux：kitty、foot、Alacritty、WezTerm 和 Ghostty 以窗口类 `gitpoulpi` 启动，`.desktop` 条目写明了它（`StartupWMClass`），所以 Dock 会把窗口归在启动器的图标下；其他终端保留自己的图标。macOS：无需操作，Dock 按应用分组。
 
 ![设置 > 启动器：快捷方式使用的终端、启动器构建、命令别名和新标签页别名、别名状态以及 PATH 检查](../images/settings-launcher.png)
 
@@ -511,6 +511,8 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 | **启用主动冲突检测** | 默认开启（[`general.conflict_detection`](config-toml.md#general)）。当把当前分支 merge 到它的来源分支会产生冲突时，在你尝试之前就在 Log 上发出警告。仓库可以在自己的 **冲突预防** 页中单独关闭它。参见[解决 merge 冲突](merge-conflicts.md#冲突预防)。关闭设置时生效。 |
 | **默认基础分支** | 在开关下方。仓库自己没有列表时所使用的基础分支模式列表：**内置（`**`）**，即所有分支，或你的某个命名列表（[`conflict_prevention.default_list`](config-toml.md#conflict_prevention基础分支列表)）。关闭设置时应用于已打开的仓库。**恢复内置默认** 会回到 `**`。 |
 | **基础分支列表** | 同在此页：你的基础分支模式命名列表（`[conflict_prevention.lists.<name>]`），每个一块，包括它的 **名称**（重命名时，若它是默认列表则仍保持默认；沿用旧名称的仓库会使用默认列表，直到你重新选择它）、它的 **模式**（每行一个，`Enter` 或点击打开编辑器，`Ctrl+S` 保留）、**设为默认** 和 **删除列表**（会先询问，并说明沿用它的仓库将改用默认列表）。在 **新建列表** 中输入名称并按 `Enter` 即可添加；新列表以 `**` 开头。编辑列表会更改每个沿用它的仓库。 |
+
+![设置 > 冲突预防：全局开关和默认基础分支](../images/settings-conflict-prevention.png)
 
 ### 仓库专属：Git 与编码
 

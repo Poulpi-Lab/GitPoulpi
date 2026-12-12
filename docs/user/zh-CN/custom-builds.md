@@ -25,7 +25,7 @@ build-custom                     # Windows, cmd or PowerShell (scripts/build-cus
 | 头像下载 | 仅显示首字母徽章，不进行网络获取。 |
 | 图像预览 | 图像文件显示普通的二进制提示；**编辑方式**仍可使用。 |
 | Radar | 没有 Radar 标签页、`Alt+R` 或命令面板命令；Radar 永远不会打开。需要一个集成（没有集成时它本来也不起作用）。 |
-| Mermaid | 没有“复制为 Mermaid gitGraph”（Log 菜单、`Shift+Y`、命令面板），CLI/MCP 中也没有 `log --format mermaid`。 另外，[对话](conversations.md)中 `mermaid` 代码块下没有**打开图表**按钮（该块保持为代码），也没有“对话：打开条目的图表”命令面板行。 |
+| Mermaid | 没有“复制为 Mermaid gitGraph”（Log 菜单、`Shift+Y`、命令面板），CLI/MCP 中也没有 `log --format mermaid`。另外，[对话](conversations.md)中 `mermaid` 代码块下没有**打开图表**按钮（该块保持为代码），也没有“对话：打开条目的图表”命令面板行。 |
 | Board | 没有 Kanban 看板视图（议题标题处的按钮、命令面板），也没有 `hosting board` 命令。需要一个集成。 |
 | Conversation | 没有议题或请求的应用内[对话](conversations.md)视图：在议题行、看板卡片或 Radar 行上按 Enter 仍像以前一样打开浏览器，没有“打开对话”行，没有“对话：…”命令面板命令，对话中也没有**AI 写作**（评审、议题表单和 pull request 表单的文本框保留它）。CLI 和 MCP 的对话命令（`hosting issue comments`、`comment`、`comment-edit`、`comment-delete`、`hosting review conversation`）和 `ai hosting-reply` 保留。需要一个集成。 |
 | Review | 评审的“概览”页就是对话视图，所以含 Review 的构建也包含对话视图，不论 *Conversation* 如何。没有应用内的代码评审视图（行菜单、在 pull request 行上按 Enter、命令面板、Radar 的 `Review`），也没有 AI 评审辅助。`hosting review` 的 CLI/MCP 命令保留（Gerrit 和代理会用到它们）。需要一个集成。 |

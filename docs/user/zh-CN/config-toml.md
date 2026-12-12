@@ -20,7 +20,7 @@
 | `general.auto_fetch_interval_minutes` | `5` | 每 N 分钟在后台 Fetch All，范围 0 到 60；`0` = 关闭。**重启。** |
 | `general.auto_fetch_interval_unit` | `"auto"` | 设置中显示该间隔所用的单位：`minutes`、`hours` 或 `auto`。仅影响显示：间隔始终是 `auto_fetch_interval_minutes` 分钟。`auto`（以及没有这个键的配置）会选出能整除分钟数的最大单位（60 显示为“1 小时”，45 显示为“45 分钟”）；不合适的单位会被忽略。设置会同时写入两个键；旧版 GitPoulpi 会忽略单位，仍然读取分钟数。 |
 | `general.fetch_on_tab_open` | `true` | 打开标签页时 Fetch All（如果 GitPoulpi 在不到 60 秒前刚 fetch 过该仓库，则跳过）。 |
-| `general.auto_prune` | `true` | fetch 时也会 prune 已不存在的远程跟踪分支。 |
+| `general.auto_prune` | `true` | fetch 时也会 prune 已不存在的远程跟踪分支。不可撤销：如果该分支重新出现，被 prune 的引用会在下一次 fetch 时回来。设为 `false` 可保留它们。 |
 | `general.auto_prune_tags` | `false` | fetch 时也会删除远程已经删除的本地 tag（只涉及曾存在于远程的 tag；你从未 push 过的 tag 会保留）。需要 Git 2.41+。 |
 | `general.hosting_refresh_minutes` | `5` | pull request / 议题列表和工具栏标签的刷新间隔，范围 0 到 120；`0` = 仅按需刷新以及在事件发生时刷新。 |
 | `general.hosting_refresh_unit` | `"auto"` | 设置中显示该刷新间隔所用的单位：`minutes`、`hours` 或 `auto`，读取方式与 `general.auto_fetch_interval_unit` 相同。仅影响显示。 |
@@ -281,8 +281,6 @@ git_https = true   # gitlab.example.com 上 https:// 远程的 fetch、pull 和 
 
 开启后，在该配置主机上带有 `https://` 远程的每个仓库，都会用该配置的令牌进行 git 操作，而不是系统凭据助手（不会弹出 Git Credential Manager 窗口）。优先级从高到低：仓库自己的 `repo-auth` HTTPS 设置，然后是这个默认值，最后是系统助手。`gitpoulpi repo-auth show` 会指出实际生效的来源（`https_source`：`repository`、`integration_default` 或 `system`，以及 `https_source_text`，例如 `integration default: gitlab`）。与显式的 `repo-auth set --https integration:<id>` 相同的拒绝规则同样适用：令牌只发送给该配置自己的主机，且只通过 `https`；已禁用、未受信任或没有令牌的配置会拒绝该传输，而不是回退到本机的凭据。远程使用 ssh、位于另一个主机或使用纯 `http` 的仓库不受影响。每个主机只能有一个配置开启它：为第二个配置开启会被拒绝（手动编辑的文件里若有两个，则按文件顺序取第一个，`repo-auth show` 会给出警告）。可用 `gitpoulpi hosting integrations git-https <id> --enabled on|off` 设置，或在设置 > 集成中设置（已连接配置的复选框）。如果某个仓库还有位于另一个主机的远程，应为它保留显式的 `repo-auth` 设置：在这个默认值下，那个另一个主机不会从此配置得到任何凭据，也没有提示。
 
-文件：`tui.toml`。
-
 ### `[integrations.radar]`（账户范围的列表）
 
 代码托管平台配置的可选表（GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket Data Center、Gerrit；不含 Bitbucket Cloud）。省略表示所有键都关闭。
@@ -367,7 +365,7 @@ review_mode = "ask"       # ask | clone | api
 | `ai.hosting_reply.read_repository` | `false` | “允许 AI 读取仓库”是否默认处于勾选状态。默认关闭：只有在你为那次使用勾选时才会读取仓库。之后本地代理或 API 配置按 [AI 一章](ai.md#仓库访问) 所述读取。 |
 | `ai.hosting_reply.reuse_agent_session` | `true` | 在其运行框架支持时，于两次回复之间保留本地代理的会话。在 AI 获准读取仓库后生效。 |
 | `ai.hosting_reply.context_ttl_minutes` | `30` | 为回复构建的仓库上下文复用多久。限制在 1 到 1440 之间。在 AI 获准读取仓库后生效。 |
-| `ai.sent_preview.<action>` | `true` | 每个操作一个键（`commit_message`、`explain_changes`、`stash_message`、`pull_request_description`、`commit_composer`、`conflict_resolve`、`code_review`、`split_commit`、`rewrite_script`、`rewrite_rules`、`worktree_name`、`hosting_reply`、`issue_body`、`sequence_draft`）：在请求发出之前显示“发送的内容”。对话框中的“不再为……显示”会写入 `false`；设置 > AI > *发送前显示所发内容…* 会把它们重新打开。`worktree_name` 会被接受，但同样没有效果：它只发送你在“创建 worktree”对话框中输入的内容和本地分支名称。 |
+| `ai.sent_preview.<action>` | `true` | 每个操作一个键（`commit_message`、`explain_changes`、`stash_message`、`pull_request_description`、`commit_composer`、`conflict_resolve`、`code_review`、`split_commit`、`rewrite_script`、`rewrite_rules`、`worktree_name`、`hosting_reply`、`issue_body`、`sequence_draft`）：在请求发出之前显示“发送的内容”。对话框中的“不再为……显示”会写入 `false`；设置 > AI > *发送前显示所发内容…* 会把它们重新打开。`rewrite_script` 和 `rewrite_rules` 会被接受，但没有效果：历史重写对话框总是显示它们自己的窗格。`worktree_name` 会被接受，但同样没有效果：它只发送你在“创建 worktree”对话框中输入的内容和本地分支名称。 |
 
 仓库自己的 `[preferences.ai_review]` 表（在其 `repo-state.toml` 中；未克隆仓库的条目在 `remote-reviews.toml` 中）接受相同的键，全部可选，另加 `no_extra_file = true`：此仓库不使用额外文件，不论 `ai.review.extra_file` 是什么。未设置的键、未设置的 `extra_file` 和缺失的 `no_extra_file` 都继承全局值；把 `extra_file` 设为某个文件会清除该开关，反之亦然。
 
@@ -422,7 +420,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | `log.max_file_unit` | `"auto"` | 设置中显示该大小所用的单位：`mib`、`gib`（1024 MiB）或 `auto`。仅影响显示：大小始终是 `max_file_mb` MiB，范围 1 到 1024。 |
 | `log.timings` | `true` | 活动日志的“Git 操作”标签页显示每个操作花了多长时间（`Push - 123 ms`：打开仓库、刷新、fetch、pull、push、commit、checkout、merge、rebase、stash、clone）。耗时由窗口测量，从发出请求到守护进程应答，因此包含 IPC 往返。关闭后会隐藏耗时以及成功操作的条目。失败始终会列出。 |
 | `log.extended` | `false` | “扩展日志”：“Git 操作”标签页还会列出后台操作（轮询状态的定期刷新、自动 fetch）及其耗时。它们始终以 `debug` 级别写入应用程序日志。 |
-| `log.git_timings` | `false` | “在活动日志中显示 git 耗时”：窗口的每一次 git 调用都会被列出，连同执行它的后端（`git2`：libgit2，libgit2 不做的部分由其背后的系统 git 完成；`system`：系统 git）、每个 git 进程及其参数和耗时、进程内耗时、它所属的操作以及往返时间。每次调用是应用程序日志中的一行（活动日志的“应用程序”标签页）；“Git 操作”标签页为每个操作记一条（它的调用），并为操作后的每次刷新记一条（从操作应答到重绘的时间，拆分为等待、读取和绘制，然后是每次读取）。一个进程的耗时计到下一个进程开始为止，因此包括读取其输出的时间。立即生效。 |
+| `log.git_timings` | `false` | “在活动日志中显示 git 耗时”：窗口的每一次 git 调用都会被列出，连同执行它的后端（`git2`：libgit2，libgit2 不做的部分由其背后的系统 git 完成；`system`：系统 git；`wsl`：WSL 中的 git）、每个 git 进程及运行它的 git（`system git` 或 `wsl`）、其参数和耗时、进程内耗时、它所属的操作以及往返时间。每次调用是应用程序日志中的一行（活动日志的“应用程序”标签页）；“Git 操作”标签页为每个操作记一条（它的调用），并为操作后的每次刷新记一条（从操作应答到重绘的时间，拆分为等待、读取和绘制，然后是每次读取）。一个进程的耗时计到下一个进程开始为止，因此包括读取其输出的时间。立即生效。 |
 | `log.commit_count` | `"system-git"` | 状态栏的 `已加载 / 总数` 如何得出总数。`"system-git"` 运行 `git rev-list --count`（一个进程，在普通机器上最快：git 会读取 commit-graph 文件）。`"libgit2"` 在进程内用 libgit2 的 revwalk 统计，不启动任何进程：在启动进程很慢的地方选它；对 50,000 个 commit，它在后台大约需要 200 毫秒，而不是 12 毫秒，但不会启动进程。`"off"` 从不统计：状态栏只显示已加载的 commit。立即生效。带路径筛选的统计始终使用 system git。 |
 | `log.use_mailmap` | `true` | 在 Log、blame 和文件历史中，按仓库的 `.mailmap`（以及 `mailmap.file`）所指定的名字显示每位作者：守护进程向 git 请求 `%aN`/`%aE`（system 后端），或自行应用同样的文件（libgit2 后端），因此两者结果一致。已存储的 commit 不会改变，也不会重写任何内容。按作者搜索 Log 时匹配的是显示出来的名字。立即生效；Log 会在 2 秒的轮询内重新读取。 |
 
@@ -486,7 +484,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | 键 | 默认值 | 取值和效果 |
 |---|---|---|
 | `installation.primary` | 不存在 | 主安装的 id。不存在表示没有主安装。 |
-| `installation.settings.<id>` | 无 | 每个安装一张表：`path`（它的文件夹，移动后会刷新）、`kind`（`dev`、`install`、`cargo`、`portable`、`pinned`）、`channel`（仅供参考）、`name`（启动器名称，`GitPoulpi (<label>)`，首次运行时固定）、`name_with_version`（关闭：在名称中加入 `<major>.<minor>`）、`logo_color`（终端界面的章鱼颜色）、`desktop_logo_color`（桌面程序的章鱼颜色，在其“关于”窗口或设置中选择；留空：在终端颜色第一次改变之前沿用 `logo_color`，之后保留自己的颜色：一个程序里的选择永远不会重新着色另一个）、`command_alias`、`command_alias_add`、`folder_menu_submenu`（为空：文件夹菜单项位于根菜单）、`env`（为空：使用它自己的 id；名称相同的安装共享守护进程、会话和撤销历史）、`mcp_bind`（为空：使用 `mcp.bind`）。空值对主安装回退到 `ui.*`，否则回退到该类型的默认值（开发版检出使用 `sun`）。 |
+| `installation.settings.<id>` | 无 | 每个安装一张表：`path`（它的文件夹，移动后会刷新）、`kind`（`dev`、`install`、`cargo`、`portable`、`pinned`）、`channel`（仅供参考）、`name`（启动器名称，`GitPoulpi (<label>)`，首次运行时固定）、`desktop_name`（桌面程序的启动器名称；为空：`GitPoulpi Desktop`，另一个安装已使用该名称时编号为 `GitPoulpi Desktop 2`，由计算得出，从不保存）、`name_with_version`（关闭：在名称中加入 `<major>.<minor>`，桌面程序则为 `GitPoulpi Desktop 1.5`）、`logo_color`（终端界面的章鱼颜色）、`desktop_logo_color`（桌面程序的章鱼颜色，在其“关于”窗口或设置中选择；留空：在终端颜色第一次改变之前沿用 `logo_color`，之后保留自己的颜色：一个程序里的选择永远不会重新着色另一个）、`command_alias`、`command_alias_add`、`folder_menu_submenu`（为空：文件夹菜单项位于根菜单）、`env`（为空：使用它自己的 id；名称相同的安装共享守护进程、会话和撤销历史）、`mcp_bind`（为空：使用 `mcp.bind`）。空值对主安装回退到 `ui.*`，否则回退到该类型的默认值（开发版检出使用 `sun`）。 |
 
 ## `[[sequences]]`
 
@@ -524,5 +522,3 @@ open_tab = true
 | 最多 32 个步骤 | 一个序列有 1 到 32 个步骤。 |
 
 序列或步骤上的未知键，在 GitPoulpi 重写文件时会保留。你能看到的序列之间如果有重复的 id，会被报告。用 `[keybindings.sequence] <id> = "<chord>"` 绑定一个序列，例如 `backup = "Ctrl+G b"`。
-
-文件：`tui.toml`。

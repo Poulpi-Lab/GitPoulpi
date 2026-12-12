@@ -40,8 +40,6 @@ its own (window size, zoom, menu bar). It never reads or writes `tui.toml`. See
   stays in its `[installation.settings.<id>]` entry of `config.toml` (see
   [`[installation]`](config-toml.md#installation-one-entry-per-gitpoulpi-on-this-machine)).
 
-The desktop interface has its own [`desktop.toml`](desktop-toml.md).
-
 ## Where it is, and how a value is chosen
 
 | | |

@@ -146,6 +146,7 @@ GitPoulpi remembers every size. See
   [global search](search.md).
 - **Click the gear** in the title bar, just left of the ×, for the Settings.
 - **Click ×** at the right end of the title bar to quit.
+- **Desktop:** in [GitPoulpi Desktop](desktop.md), **click Palette** in the title bar, just left of Global search, for the command palette; the tab row has no `⌘` there.
 - **Click a tab** to switch to it. **Click its `x`** (shown on the active tab
   and on the one under the pointer) to close it. **Drag a tab** sideways to
   reorder it. **Right-click a tab** for the tab menu.

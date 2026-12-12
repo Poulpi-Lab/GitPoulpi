@@ -25,7 +25,7 @@ start at the top, and jump to the reference pages when you need them.
 3. **[Tour of the interface](interface-tour.md)**: the name of every area of the
    window, with pictures.
 
-For those who prefer a desktop environment, **[GitPoulpi Desktop](desktop.md)** is
+**[GitPoulpi Desktop](desktop.md)** is
 the same GitPoulpi in its own native window: what it adds, how to build it, where its
 settings live and the few terminal features it leaves out.
 

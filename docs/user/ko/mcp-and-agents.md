@@ -513,47 +513,47 @@ CLI 명령마다 도구가 하나씩 있으며, 이름은 경로를 `_`로 이�
 | `worktree_changes` | `gitpoulpi worktree changes` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+도구로 제공하지 않는 명령:
 
-| CLI | Why |
+| CLI | 이유 |
 |---|---|
-| `gitpoulpi hosting integrations trust` | accepting a changed address, account or certificate is the user's decision; an agent is told the security check needs the user |
-| `gitpoulpi hosting integrations git-https` | which account's token git uses over HTTPS is the user's decision; an agent could switch repositories to a more privileged token (the `hosting_integrations_list` and `repo_auth_show` tools report it) |
-| `gitpoulpi ai trust` | binding an API key to another address is the user's decision |
-| `gitpoulpi mcp serve` | the MCP server cannot spawn/serve a copy of itself |
-| `gitpoulpi mcp token` | prints, copies and rotates the key that guards this very server: an agent must not read or replace it |
-| `gitpoulpi completions` | shell completion generation, not a GitBackend operation |
-| `gitpoulpi shell-init` | prints a wrapper function for the user's own shell, not a GitBackend operation |
-| `gitpoulpi desktop shortcut status` | launcher shortcuts are the user's desktop, not a repository; they need the TUI's icon renderer |
-| `gitpoulpi desktop shortcut install` | writes files into the user's launcher, Start menu and Desktop |
-| `gitpoulpi desktop shortcut remove` | deletes files from the user's launcher, Start menu and Desktop |
+| `gitpoulpi hosting integrations trust` | 바뀐 주소, 계정 또는 인증서를 받아들이는 것은 사용자가 결정할 일입니다. 에이전트에게는 보안 확인에 사용자가 필요하다고 알립니다 |
+| `gitpoulpi hosting integrations git-https` | git이 HTTPS에서 어느 계정의 토큰을 쓸지는 사용자가 결정할 일입니다. 에이전트가 저장소를 더 높은 권한의 토큰으로 바꿀 수 있기 때문입니다(`hosting_integrations_list`와 `repo_auth_show` 도구가 이를 보고합니다) |
+| `gitpoulpi ai trust` | API 키를 다른 주소에 연결하는 것은 사용자가 결정할 일입니다 |
+| `gitpoulpi mcp serve` | MCP 서버는 자기 자신의 사본을 띄우거나 제공할 수 없습니다 |
+| `gitpoulpi mcp token` | 바로 이 서버를 지키는 키를 출력하고, 복사하고, 교체합니다. 에이전트가 그 키를 읽거나 바꾸어서는 안 됩니다 |
+| `gitpoulpi completions` | 셸 자동 완성을 생성할 뿐이며 GitBackend 작업이 아닙니다 |
+| `gitpoulpi shell-init` | 사용자 셸에 쓸 래퍼 함수를 출력할 뿐이며 GitBackend 작업이 아닙니다 |
+| `gitpoulpi desktop shortcut status` | 런처 바로 가기는 저장소가 아니라 사용자의 데스크톱에 속하며, TUI의 아이콘 렌더러가 필요합니다 |
+| `gitpoulpi desktop shortcut install` | 사용자의 런처, 시작 메뉴, 바탕 화면에 파일을 씁니다 |
+| `gitpoulpi desktop shortcut remove` | 사용자의 런처, 시작 메뉴, 바탕 화면에서 파일을 삭제합니다 |
 | `gitpoulpi desktop folder-menu status` | 파일 관리자 메뉴는 저장소가 아니라 사용자의 데스크톱입니다 |
 | `gitpoulpi desktop folder-menu install` | 사용자의 파일 관리자 메뉴와 레지스트리에 항목을 씁니다 |
 | `gitpoulpi desktop folder-menu remove` | 사용자의 파일 관리자 메뉴와 레지스트리에서 항목을 삭제합니다 |
-| `gitpoulpi alias create` | writes a command into the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi alias remove` | deletes a command from the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi installation show` | describes this machine's GitPoulpi installations (folders, environments); local, like desktop and alias |
-| `gitpoulpi installation set` | changes this installation's own names, colour, aliases and environment in the user's config |
-| `gitpoulpi path add` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi path remove` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi uninstall` | removes GitPoulpi's own program files, aliases, PATH entries and shortcuts from the machine |
-| `gitpoulpi launch` | starts a terminal window on the user's desktop; the launcher shortcuts' own entry point |
-| `gitpoulpi daemon run` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon start` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon stop` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon restart` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon status` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi rewrite script trust` | trusting an unsandboxed script is a person's decision; an agent can only run scripts a person trusted |
-| `gitpoulpi config set` | an agent must not be able to rewrite its own gating config |
-| `gitpoulpi hosting ssh-key create` | writes a private key and uploads it; too dangerous to let an agent automate |
-| `gitpoulpi hosting login` | takes a secret token on stdin; a token must not pass through an agent's tool-call transcript |
-| `gitpoulpi repo-auth set` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
-| `gitpoulpi repo-auth clear` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
-| `gitpoulpi sequence add` | a sequence is a list of commands that run later (and can be bound to a key): an agent must not write its own macros, or edit the config that gates it |
-| `gitpoulpi sequence remove` | removes a sequence from the user's config; the user's macros are theirs to manage |
-| `gitpoulpi sequence trust` | trusting the sequences a repository commits (they run commands on the user's machine) is a person's decision; an agent can only run sequences a person trusted |
-| `gitpoulpi sequence untrust` | withdrawing the trust of a repository's sequences is a person's decision, like granting it |
-| `gitpoulpi flow trust-hooks` | trusting the shell commands a repository commits is a person's decision; an agent can only run hooks a person trusted |
+| `gitpoulpi alias create` | 사용자의 PATH에 명령을 씁니다. 에이전트는 사용자의 셸을 절대 바꾸지 않습니다 |
+| `gitpoulpi alias remove` | 사용자의 PATH에서 명령을 삭제합니다. 에이전트는 사용자의 셸을 절대 바꾸지 않습니다 |
+| `gitpoulpi installation show` | 이 컴퓨터의 GitPoulpi 설치(폴더, 환경)를 설명합니다. desktop, alias와 마찬가지로 로컬 정보입니다 |
+| `gitpoulpi installation set` | 사용자 설정에서 이 설치 고유의 이름, 색상, 별칭, 환경을 바꿉니다 |
+| `gitpoulpi path add` | 사용자 셸의 rc 파일이나 Windows 사용자 PATH를 편집합니다 |
+| `gitpoulpi path remove` | 사용자 셸의 rc 파일이나 Windows 사용자 PATH를 편집합니다 |
+| `gitpoulpi uninstall` | GitPoulpi 자체의 프로그램 파일, 별칭, PATH 항목, 바로 가기를 컴퓨터에서 제거합니다 |
+| `gitpoulpi launch` | 사용자의 데스크톱에 터미널 창을 시작합니다. 런처 바로 가기 자체의 진입점입니다 |
+| `gitpoulpi daemon run` | 데몬 프로세스의 수명 주기이며 GitBackend 작업이 아닙니다 |
+| `gitpoulpi daemon start` | 데몬 프로세스의 수명 주기이며 GitBackend 작업이 아닙니다 |
+| `gitpoulpi daemon stop` | 데몬 프로세스의 수명 주기이며 GitBackend 작업이 아닙니다 |
+| `gitpoulpi daemon restart` | 데몬 프로세스의 수명 주기이며 GitBackend 작업이 아닙니다 |
+| `gitpoulpi daemon status` | 데몬 프로세스의 수명 주기이며 GitBackend 작업이 아닙니다 |
+| `gitpoulpi rewrite script trust` | 샌드박스 없는 스크립트를 신뢰하는 것은 사람이 결정할 일입니다. 에이전트는 사람이 신뢰한 스크립트만 실행할 수 있습니다 |
+| `gitpoulpi config set` | 에이전트가 자신을 제한하는 설정을 고쳐 쓸 수 있어서는 안 됩니다 |
+| `gitpoulpi hosting ssh-key create` | 개인 키를 만들어 업로드합니다. 에이전트에게 자동화를 맡기기에는 너무 위험합니다 |
+| `gitpoulpi hosting login` | 비밀 토큰을 stdin으로 받습니다. 토큰이 에이전트의 도구 호출 기록을 거쳐서는 안 됩니다 |
+| `gitpoulpi repo-auth set` | 저장소가 어떤 신원으로 인증할지는 사용자가 결정할 일입니다. 에이전트가 저장소를 더 높은 권한의 토큰으로 바꿀 수 있기 때문입니다 |
+| `gitpoulpi repo-auth clear` | 저장소가 어떤 신원으로 인증할지는 사용자가 결정할 일입니다. 에이전트가 저장소를 더 높은 권한의 토큰으로 바꿀 수 있기 때문입니다 |
+| `gitpoulpi sequence add` | 시퀀스는 나중에 실행되는(키에 바인딩할 수도 있는) 명령 목록입니다. 에이전트가 자기 매크로를 쓰거나 자신을 제한하는 설정을 편집해서는 안 됩니다 |
+| `gitpoulpi sequence remove` | 사용자 설정에서 시퀀스를 제거합니다. 사용자의 매크로는 사용자가 관리합니다 |
+| `gitpoulpi sequence trust` | 저장소가 commit한 시퀀스(사용자의 컴퓨터에서 명령을 실행함)를 신뢰하는 것은 사람이 결정할 일입니다. 에이전트는 사람이 신뢰한 시퀀스만 실행할 수 있습니다 |
+| `gitpoulpi sequence untrust` | 저장소 시퀀스에 대한 신뢰를 거두는 것도 신뢰를 주는 것과 마찬가지로 사람이 결정할 일입니다 |
+| `gitpoulpi flow trust-hooks` | 저장소가 commit한 셸 명령을 신뢰하는 것은 사람이 결정할 일입니다. 에이전트는 사람이 신뢰한 훅만 실행할 수 있습니다 |
 <!-- mcp-tools:end -->
 
 ### 브랜치 워크플로 동작은 계획 후 실행입니다

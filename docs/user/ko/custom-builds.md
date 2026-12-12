@@ -106,10 +106,10 @@ PowerShell 이름: `-Langs -Integrations -Themes -LogoColors -LogoDefault -IconC
 고를 수 있습니다.
 
 - 언어, 테마, 로고 색상과 기본 색상(위와 같음)
-- AI, 히스토리 작업장과 그 재작성 스크립트(`--[no-]ai`,
+- AI, 기록 워크벤치와 그 다시 쓰기 스크립트(`--[no-]ai`,
   `--[no-]history-rewrite`, `--[no-]rewrite-scripts`)
 
-데스크톱에는 항상 모든 통합과 다른 모든 보기가 들어 있고, 실행 파일 아이콘은
+데스크톱에는 항상 모든 연동과 다른 모든 보기가 들어 있고, 실행 파일 아이콘은
 넣지 않습니다. `--integrations`, `--icon-color`와 다른 `--no-...` 옵션은
 여기서 경고만 출력합니다. 이전 선택은 터미널의 것과 따로 저장되고
 (`target/custom-build/last-choices-desktop.env`, `--last`가 읽음), 저장한

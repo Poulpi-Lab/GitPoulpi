@@ -29,7 +29,7 @@
 | `general.keep_submodules_up_to_date` | `false` | 체크아웃이나 pull 후 서브모듈이 어긋나 있으면 `git submodule update --init --recursive`를 실행합니다. [서브모듈](submodules.md)을 참고하세요. |
 | `general.default_branch_name` | `"main"` | Init으로 만든 저장소의 첫 브랜치. 비워 두면 git이 정합니다. 기존 브랜치의 이름은 바꾸지 않습니다. |
 | `general.delete_orig_files_after_merge` | `false` | merge가 완료된 후 `*.orig` 백업 파일을 삭제합니다. |
-| `general.optimistic_display` | `false` | "ref 변경을 바로 표시": 브랜치 삭제, 이름 변경, 생성, fast-forward와 태그 생성, 이동, 삭제가 실제 ref가 도착할 때까지 예상 결과를 바로 보여 줍니다(필이 사라지거나 옮겨지거나 추가되며, 대기 중으로 기울임꼴). 실패한 작업은 되돌려지고 상태 표시줄이 그렇게 알려 줍니다. 그때까지 대기 중인 ref에 대한 작업은 이유와 함께 거부됩니다. 즉시 적용됩니다. |
+| `general.optimistic_display` | `false` | "ref 변경을 바로 표시": 브랜치 삭제, 이름 변경, 생성, fast-forward와 tag 생성, 이동, 삭제가 실제 ref가 도착할 때까지 예상 결과를 바로 보여 줍니다(ref 필이 사라지거나 옮겨지거나 추가되며, 대기 중으로 기울임꼴). 실패한 작업은 되돌려지고 상태 표시줄이 그렇게 알려 줍니다. 그때까지 대기 중인 ref에 대한 작업은 이유와 함께 거부됩니다. 즉시 적용됩니다. |
 | `general.remember_tabs` | `true` | 지난 세션의 탭을 다시 엽니다. 끄면 시작할 때 해당 저장소만 엽니다(저장소 밖에서는 저장소 탭 없이 홈만). **다시 시작.** |
 | `general.radar_enabled` | `true` | [Radar](radar.md): 탭, 팔레트 명령, `Alt+R`, 백그라운드 가져오기. 끄면 모두 숨겨지고 Radar를 위해 아무것도 가져오지 않습니다. 즉시 적용되며 `radar` 기능이 없는 빌드에는 표시되지 않습니다. |
 | `general.startup_tab_in_repo` | `"current-repo"` | 시작한 폴더가 저장소 안에 있을 때 처음 여는 탭: `"current-repo"` (그 저장소의 탭, 없으면 새로 엽니다), `"last"` (마지막 종료 때 활성이던 탭), `"home"` 또는 `"radar"`. `--repo`로 지정한 저장소는 항상 자기 탭을 엽니다. `"last"`: `remember_tabs`가 꺼져 있거나 기억된 탭이 없으면 홈으로 열립니다. `"radar"`: Radar가 꺼져 있거나 빌드에 없으면 홈으로 열립니다. 시작할 때 한 번 읽으며, 적용하려면 재시작이 필요합니다. |
@@ -187,7 +187,7 @@ status = "libgit2"            # 없음 또는 "inherit": 기본 백엔드
 | `git_backend.operations.files` | `"inherit"` | 파일 내용, 트리 목록, 트리 검색, LFS 포인터 목록. |
 | `git_backend.operations.refs` | `"inherit"` | 브랜치, 태그, 리모트, stash, worktree, 서브모듈 목록. 리비전 조회, merge base, ahead/behind. |
 | `git_backend.operations.conflicts` | `"inherit"` | 충돌 목록과 단계, 충돌 예측. 충돌이 생긴 뒤의 목록 표시와 파일의 3-way merge에는 `git`을 씁니다. |
-| `git_backend.operations.stage` | `"inherit"` | 스테이징, 스테이징 해제, 폐기. hunk와 줄, 그리고 LFS 저장소의 모든 것에는 `git`을 씁니다. |
+| `git_backend.operations.stage` | `"inherit"` | 스테이징, 스테이징 해제, 버리기. hunk와 줄, 그리고 LFS 저장소의 모든 것에는 `git`을 씁니다. |
 | `git_backend.operations.commit` | `"inherit"` | commit. commit 훅이 있거나 merge, cherry-pick, revert를 마무리할 때는 libgit2가 commit을 `git`에 넘깁니다. |
 | `git_backend.operations.branches` | `"inherit"` | 만들기, 이름 변경, 삭제, upstream 설정, fast-forward. 체크아웃된 브랜치의 fast-forward와 LFS 저장소의 모든 것에는 `git`을 씁니다. |
 | `git_backend.operations.tags` | `"inherit"` | 태그 만들기, 삭제, 주석 달기, 이동. |
@@ -212,7 +212,7 @@ git 프로그램만 하는 계열은 `inherit`, `system-git` 또는 `wsl`(Window
 | `git_backend.operations.submodules` | `"inherit"` | 서브모듈. |
 | `git_backend.operations.rewrite` | `"inherit"` | 기록 다시 쓰기, commit 분할, mailmap 편집. |
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
-| `git_backend.operations.patches` | `"inherit"` | 패치 파일, `git am`, hunk 폐기. |
+| `git_backend.operations.patches` | `"inherit"` | 패치 파일, `git am`, hunk 버리기. |
 | `git_backend.operations.file_history` | `"inherit"` | 파일 기록. |
 | `git_backend.operations.patch_ids` | `"inherit"` | patch-id 동등성(`git cherry`). |
 | `git_backend.operations.remotes` | `"inherit"` | 리모트 추가, 이름 변경, 제거. |

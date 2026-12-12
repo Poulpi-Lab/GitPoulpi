@@ -788,7 +788,7 @@ Vale per ogni merge che avvii: il menu del branch, un trascinamento, `Merge` nel
 una normale voce di annullamento, come un fast-forward. Le azioni del Flow scelgono la propria strategia di merge e ignorano questa impostazione.
 
 La tua scelta prevale su quella di git: un merge avviato da GitPoulpi con **never** o **only** passa il flag in modo esplicito, quindi un
-[`merge.ff`](tui-toml.md#merge) nella configurazione git del repository viene sostituito. Solo con **allowed** il `merge.ff` di git resta in vigore, e quando il repository
+[`merge.ff`](config-toml.md#git-credentials-ssh) nella configurazione git del repository viene sostituito. Solo con **allowed** il `merge.ff` di git resta in vigore, e quando il repository
 lo imposta la pagina lo mostra sotto la riga. (Per quella riga si legge solo il `.git/config` del repository, non la tua configurazione git globale.)
 
 **Squash** (disattivato di base). Se attivo, fare il merge di un branch locale (il menu del

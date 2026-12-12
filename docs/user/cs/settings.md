@@ -768,7 +768,7 @@ Platí pro každý merge, který spustíte: nabídka větve, přetažení, `Merg
 běžný záznam Zpět, stejně jako fast-forward. Akce Flow volí vlastní strategii merge a toto nastavení ignorují.
 
 Vaše vlastní volba má přednost před gitem: merge spuštěný GitPoulpi pod **never** nebo **only** předává přepínač
-výslovně, takže [`merge.ff`](tui-toml.md#merge) v git konfiguraci repozitáře se přepíše. Jen pod **allowed** platí `merge.ff` gitu dál, a když
+výslovně, takže [`merge.ff`](config-toml.md#git-credentials-ssh) v git konfiguraci repozitáře se přepíše. Jen pod **allowed** platí `merge.ff` gitu dál, a když
 ho repozitář nastavuje, stránka ho ukáže pod řádkem. (Pro tento řádek se čte jen vlastní `.git/config` repozitáře, ne vaše globální git konfigurace.)
 
 **Squash** (ve výchozím stavu vypnuto). Je-li zapnutý, merge lokální větve (nabídka větve, přetažení,

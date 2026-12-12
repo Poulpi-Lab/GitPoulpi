@@ -172,6 +172,7 @@ same_as_english = [
   "undo_label.reset_hard",
   "undo_label.reset_mixed",
   "undo_label.reset_soft",
+  "undo_label.revert",
   "undo_label.revert_plain",
   "undo_safety.op_reset_hard",
   "undo_safety.reflog_menu_row",

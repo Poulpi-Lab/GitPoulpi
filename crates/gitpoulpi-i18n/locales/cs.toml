@@ -7081,7 +7081,7 @@ rebase_onto = "{$Rebase} na {name}"
 rebase_plain = "{$Rebase}"
 rebase_interactive = { git = "Interaktivní {$rebase}", local = "Interaktivní {$rebase}" }
 cherry_pick = { one = "{$Cherry_pick} {n} {$commit}", few = "{$Cherry_pick} {n} {$commits}", other = "{$Cherry_pick} {n} {$commit}ů" }
-revert = { git = "Revert {id}", local = "Vrátit {id}" }
+revert = { git = "Revert {id}", local = "Revert {id}" }
 revert_plain = { git = "Revert", local = "Revert" }
 # context: a branching workflow action; {rest} is what it did (finish feature/x)
 flow = "Flow {rest}"

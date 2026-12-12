@@ -783,7 +783,7 @@ Den gäller varje merge du startar: grenens meny, dra och släpp, `Merge` i pale
 vanlig Ångra-post, som en fast-forward. Flow-åtgärderna väljer sin egen merge-strategi och ignorerar den här inställningen.
 
 Ditt eget val går före gits: en merge som GitPoulpi startar under **never** eller **only** skickar flaggan uttryckligen, så en
-[`merge.ff`](tui-toml.md#merge) i repositoryts git-konfiguration åsidosätts. Bara under **allowed** gäller gits `merge.ff` fortfarande, och när repositoryt
+[`merge.ff`](config-toml.md#git-credentials-ssh) i repositoryts git-konfiguration åsidosätts. Bara under **allowed** gäller gits `merge.ff` fortfarande, och när repositoryt
 sätter den visar sidan den under raden. (Bara repositoryts egen `.git/config` läses för den raden, inte din globala git-konfiguration.)
 
 **Squash** (av som standard). När det är på läggs ändringarna från en lokal gren (grenens meny, dra och

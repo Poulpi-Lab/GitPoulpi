@@ -659,7 +659,7 @@ LFS가 **초기화됨**으로 간주됩니다. 필터만으로는 그렇지 않�
 
 이 설정은 직접 시작하는 모든 merge에 적용됩니다: 브랜치 메뉴, 드래그 앤 드롭, 팔레트의 `Merge`, `gitpoulpi merge`(그 `--ff`, `--no-ff`, `--ff-only` 플래그는 한 번의 merge에 한해 이 설정을 덮어씁니다). 메뉴는 merge가 무엇을 할지 알려 줍니다: *Merge x → y (merge commit)*, *(fast-forward)* 또는 *(fast-forward만)*이며, 별도의 *y을(를) x(으)로 fast-forward* 항목(과 그 팔레트 명령)은 어느 선택에서도 한 동작으로 쓸 수 있습니다. merge commit은 fast-forward처럼 평범한 실행 취소 항목입니다. Flow 동작은 자체 merge 전략을 고르며 이 설정을 무시합니다.
 
-자신의 선택이 git의 것보다 우선합니다: **never**나 **only**에서 GitPoulpi가 시작한 merge는 플래그를 명시적으로 전달하므로 저장소 git 설정의 [`merge.ff`](tui-toml.md#merge)는 덮어써집니다. **allowed**에서만 git의 `merge.ff`가 계속 적용되며, 저장소가 이를 설정했다면 페이지가 행 아래에 보여 줍니다. (그 줄은 저장소 자체의 `.git/config`만 읽고 전역 git 설정은 읽지 않습니다.)
+자신의 선택이 git의 것보다 우선합니다: **never**나 **only**에서 GitPoulpi가 시작한 merge는 플래그를 명시적으로 전달하므로 저장소 git 설정의 [`merge.ff`](config-toml.md#git-credentials-ssh)는 덮어써집니다. **allowed**에서만 git의 `merge.ff`가 계속 적용되며, 저장소가 이를 설정했다면 페이지가 행 아래에 보여 줍니다. (그 줄은 저장소 자체의 `.git/config`만 읽고 전역 git 설정은 읽지 않습니다.)
 
 **Squash**(기본값 꺼짐). 켜면 로컬 브랜치를 merge할 때(브랜치 메뉴, 드래그 앤 드롭, 팔레트의
 `Merge`) merge commit을 만들지 않고 브랜치의 변경 사항을 스테이징만 합니다(`git merge --squash`). commit은

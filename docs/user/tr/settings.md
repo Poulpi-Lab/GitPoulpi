@@ -776,7 +776,7 @@ komutu) her seçimde tek bir hareket uzaklıkta kalır. Bir merge commit'i, tıp
 girdisidir. Flow eylemleri kendi merge stratejilerini seçer ve bu ayarı yok sayar.
 
 Kendi seçiminiz git'inkini geçersiz kılar: **never** veya **only** altında GitPoulpi'nin başlattığı bir merge bayrağı açıkça
-geçirir, bu yüzden deponun git yapılandırmasındaki bir [`merge.ff`](tui-toml.md#merge) geçersiz kılınır. Git'in `merge.ff` ayarı yalnızca **allowed**
+geçirir, bu yüzden deponun git yapılandırmasındaki bir [`merge.ff`](config-toml.md#git-credentials-ssh) geçersiz kılınır. Git'in `merge.ff` ayarı yalnızca **allowed**
 altında etkindir ve depo bunu ayarladıysa sayfa onu satırın altında gösterir. (Bu satır için yalnızca deponun kendi
 `.git/config` dosyası okunur, genel git yapılandırmanız değil.)
 

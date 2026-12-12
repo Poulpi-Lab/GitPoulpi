@@ -797,7 +797,7 @@ It applies to every merge you start: the branch's menu, a drag and drop, `Merge`
 ordinary undo entry, like a fast-forward. The Flow actions choose their own merge strategy and ignore this setting.
 
 Your own choice wins over git's: a merge GitPoulpi starts under **never** or **only** passes the flag explicitly, so a
-[`merge.ff`](tui-toml.md#merge) in the repository's git config is overridden. Only under **allowed** is git's `merge.ff` still in effect, and when the repository
+[`merge.ff`](config-toml.md#git-credentials-ssh) in the repository's git config is overridden. Only under **allowed** is git's `merge.ff` still in effect, and when the repository
 sets it the page shows it under the row. (Only the repository's own `.git/config` is read for that line, not your global git config.)
 
 **Squash** (off by default). When on, merging a local branch (the branch's menu, a drag and drop, `Merge`

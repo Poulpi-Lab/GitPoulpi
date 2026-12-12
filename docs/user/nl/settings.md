@@ -774,7 +774,7 @@ Het geldt voor elke merge die je start: het menu van de branch, slepen en neerze
 gewoon ongedaanmaak-item, net als een fast-forward. De Flow-acties kiezen hun eigen merge-strategie en negeren deze instelling.
 
 Je eigen keuze wint van die van git: een merge die GitPoulpi start onder **never** of **only** geeft de vlag expliciet mee, dus een
-[`merge.ff`](tui-toml.md#merge) in de git-config van de repository wordt overschreven. Alleen onder **allowed** geldt de `merge.ff` van git nog, en als de repository
+[`merge.ff`](config-toml.md#git-credentials-ssh) in de git-config van de repository wordt overschreven. Alleen onder **allowed** geldt de `merge.ff` van git nog, en als de repository
 hem instelt, toont de pagina hem onder de rij. (Voor die regel wordt alleen de eigen `.git/config` van de repository gelezen, niet je globale git-config.)
 
 **Squash** (standaard uit). Aan: bij het mergen van een lokale branch (het menu van de branch, slepen en neerzetten, `Merge`

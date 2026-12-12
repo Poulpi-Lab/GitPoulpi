@@ -614,7 +614,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 它适用于你发起的每一次 merge：分支菜单、拖放、命令面板的 `Merge`，以及 `gitpoulpi merge`（其 `--ff`、`--no-ff` 和 `--ff-only` 标志可对单次 merge 覆盖它）。菜单会说明这次 merge 将做什么：*将 x merge 到 y（merge commit）*、*（fast-forward）* 或 *（仅 fast-forward）*，而单独的 *将 y fast-forward 到 x* 项（及其命令面板命令）在每种选择下都只需一步。merge commit 和 fast-forward 一样是普通的撤销条目。Flow 操作自己选择 merge 策略，会忽略此设置。
 
-你自己的选择优先于 git 的：在 **never** 或 **only** 下，GitPoulpi 发起的 merge 会显式传递该标志，所以仓库 git 配置中的 [`merge.ff`](tui-toml.md#merge) 会被覆盖。只有在 **allowed** 下，git 的 `merge.ff` 才仍然生效，仓库设置了它时，页面会在该行下方显示。（该行只读取仓库自己的 `.git/config`，不读取你的全局 git 配置。）
+你自己的选择优先于 git 的：在 **never** 或 **only** 下，GitPoulpi 发起的 merge 会显式传递该标志，所以仓库 git 配置中的 [`merge.ff`](config-toml.md#gitcredentialsssh) 会被覆盖。只有在 **allowed** 下，git 的 `merge.ff` 才仍然生效，仓库设置了它时，页面会在该行下方显示。（该行只读取仓库自己的 `.git/config`，不读取你的全局 git 配置。）
 
 **Squash**（默认关闭）。开启后，merge 一个本地分支（分支菜单、拖放、命令面板的 `Merge`）会把该分支的更改暂存起来，但不生成 merge commit（`git merge --squash`）：commit 留给你自己完成。commit 表单会带着 git 的 squash 消息（`SQUASH_MSG`，去掉注释行）打开，每次 squash 一次。之后没有任何进行中的操作（没有 `MERGE_HEAD`），所以 **中止** 不适用：要退回，请丢弃已暂存的更改。遇到冲突而停下的 squash，会像任何有冲突的 merge 一样把冲突留在状态窗格中。已暂存的更改不是撤销条目（没有移动任何 ref，所以没有可恢复的内容）；CLI 的 `gitpoulpi merge <branch> --squash` 无论此设置如何都是同样的效果。squash 优先于 **Fast-forward**。
 

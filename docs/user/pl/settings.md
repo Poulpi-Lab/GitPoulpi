@@ -789,7 +789,7 @@ Dotyczy każdego merge, który uruchamiasz: menu gałęzi, przeciągnięcie, `Me
 zwykłym wpisem cofania, tak jak fast-forward. Akcje Flow wybierają własną strategię merge i ignorują to ustawienie.
 
 Twój własny wybór wygrywa z wyborem gita: merge uruchomiony przez GitPoulpi przy **never** lub **only** przekazuje flagę
-jawnie, więc [`merge.ff`](tui-toml.md#merge) w konfiguracji gita repozytorium jest nadpisane. Tylko przy **allowed** nadal obowiązuje `merge.ff` gita, a gdy
+jawnie, więc [`merge.ff`](config-toml.md#git-credentials-ssh) w konfiguracji gita repozytorium jest nadpisane. Tylko przy **allowed** nadal obowiązuje `merge.ff` gita, a gdy
 repozytorium je ustawia, strona pokazuje to pod wierszem. (Dla tej linii czytany jest tylko własny `.git/config` repozytorium, nie twoja globalna konfiguracja gita.)
 
 **Squash** (domyślnie wyłączony). Gdy włączony, merge lokalnej gałęzi (menu gałęzi, przeciągnięcie, `Merge`

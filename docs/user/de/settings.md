@@ -793,7 +793,7 @@ Sie gilt für jeden Merge, den Sie starten: das Menü des Branches, Drag-and-dro
 gewöhnlicher Rückgängig-Eintrag, wie ein Fast-Forward. Die Flow-Aktionen wählen ihre eigene Merge-Strategie und ignorieren diese Einstellung.
 
 Ihre eigene Wahl gewinnt gegen die von Git: Ein Merge, den GitPoulpi unter **never** oder **only** startet, übergibt das Flag
-ausdrücklich, sodass ein [`merge.ff`](tui-toml.md#merge) in der Git-Konfiguration des Repositorys überschrieben wird. Nur unter **allowed** gilt Gits `merge.ff`
+ausdrücklich, sodass ein [`merge.ff`](config-toml.md#git-credentials-ssh) in der Git-Konfiguration des Repositorys überschrieben wird. Nur unter **allowed** gilt Gits `merge.ff`
 noch, und wenn das Repository es setzt, zeigt die Seite es unter der Zeile. (Dafür wird nur die eigene `.git/config` des Repositorys gelesen, nicht Ihre globale Git-Konfiguration.)
 
 **Squash** (standardmäßig aus). Ist er an, legt der Merge eines lokalen Branches (das Menü des Branches,

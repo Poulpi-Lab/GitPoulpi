@@ -499,6 +499,8 @@ Generada a partir de la aplicación (un test la mantiene al día). Los comandos 
 IA solo aparecen mientras la IA está activada; los demás aparecen en gris, con el
 motivo, cuando no se aplican. Las teclas son las de por defecto.
 
+Ajustes tiene filas propias que no aparecen aquí: una fila `Ajustes: Alternar <ajuste>` por cada ajuste de activar/desactivar, `Ajustes: <ajuste>...` por cada ajuste que abre un selector o un campo y `Ajustes: <ajuste>: <opción>` por cada opción. Se generan a partir de la pantalla de Ajustes, así que la lista siempre coincide con ella; escribe `ajustes` en la paleta para verlas.
+
 <!-- palette:begin -->
 | Comando | Tecla por defecto |
 |---|---|
@@ -1562,7 +1564,7 @@ Consulta [Primeros pasos](getting-started.md) para ver los campos.
 | `Enter` / `Space` | Expandir o contraer la sección activa, o la carpeta seleccionada |
 | `h` / `l`, `Left` / `Right` | Cambiar de sección |
 | `/` | Filtrar por nombre (`Enter` aplica, `Esc` cancela) |
-| `y` | Activar o desactivar la vista de jerarquía de ramas: carpetas a partir de las `/` de los nombres de rama (LOCALES y REMOTAS) |
+| `y` | Activar o desactivar la vista de jerarquía de ramas: carpetas a partir de las `/` de los nombres de rama y de tag (LOCALES, REMOTAS y TAGS) |
 | `o` | Hacer **Solo** de la ref seleccionada, o de todas las refs de la carpeta o del remoto seleccionados. Haz solo de varias refs para ver su unión |
 | `Shift+O` | **Dejar de usar solo**: borra todos los solo |
 | `Shift+H` | **Mostrar todo**: vuelve a mostrar todas las refs ocultas |

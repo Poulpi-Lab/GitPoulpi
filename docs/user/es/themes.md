@@ -45,7 +45,7 @@ en caso contrario (ver «Detección del sistema» más abajo); el antiguo `defau
 
 ### Importados de terminalcolors.com
 
-Importados de las paletas de terminal de terminalcolors.com; cada esquema pertenece a sus autores. 90 presets se construyen a partir del fondo, el primer plano, la selección y los 16 colores ANSI de la paleta (acento = azul, success = verde, warning = amarillo, danger = rojo, IA = magenta, muted = negro brillante), mediante una derivación compartida por todos; un color que no cumple las reglas de contraste de GitPoulpi se aclara u oscurece hasta que las cumple. La tabla la genera `scripts/gen-terminalcolors.py` en `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Los slugs son `<familia>-<variante>` (se omite `default`); las etiquetas van por orden alfabético en el combo, como las demás.
+Importados de las paletas de terminal de [terminalcolors.com](https://terminalcolors.com/) (cada familia de la tabla enlaza a su página allí); cada esquema pertenece a sus autores. 90 presets se construyen a partir del fondo, el primer plano, la selección y los 16 colores ANSI de la paleta (acento = azul, success = verde, warning = amarillo, danger = rojo, IA = magenta, muted = negro brillante), mediante una derivación compartida por todos; un color que no cumple las reglas de contraste de GitPoulpi se aclara u oscurece hasta que las cumple. La tabla la genera `scripts/gen-terminalcolors.py` en `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Los slugs son `<familia>-<variante>` (se omite `default`); las etiquetas van por orden alfabético en el combo, como las demás.
 
 | Familia | Slugs |
 |---|---|

@@ -90,6 +90,8 @@ IA](ai.md#ayuda-para-escribir-en-un-host)). La vista previa se maqueta con el mi
 tiempo, con las mismas referencias. Cuando el host no admite Markdown, el pie nombra el markup en el que se envía el
 texto (*Enviado como Jira wiki markup*, *Enviado como Textile*).
 
+![Una respuesta a un issue escrita en la vista Dividida: el borrador en Markdown a la izquierda, su vista previa a la derecha, y Enviar](../images/issue-reply-composer.png)
+
 - El comentario se añade a la línea de tiempo al instante y ocupa su lugar cuando responde el host. Si el host lo
   rechaza, la entrada desaparece y la caja se abre de nuevo con tu texto y el motivo.
 - Un texto que no has enviado se conserva por elemento (`remote-conversations.toml` en la carpeta de configuración) y

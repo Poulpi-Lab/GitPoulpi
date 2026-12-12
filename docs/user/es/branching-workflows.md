@@ -419,7 +419,7 @@ spinner.
 
 ![Empezar Feature: el tipo, el slug, el punto de partida y el nombre de rama que se creará](../images/workflow-start.png)
 
-![Ajustes > Ajustes del repositorio > Flujo de trabajo: la plantilla, la detección y el editor de ramas base](../images/workflow-settings.png)
+![Ajustes > Ajustes del repositorio > Flujo de trabajo, pestaña General: la plantilla, la detección a partir de las ramas, los hooks y el flujo de issues, con la pestaña Reglas al lado](../images/workflow-settings.png)
 
 Todo lo que sigue aparece solo en un repositorio que tiene un flujo de trabajo (un
 `.gitpoulpi/workflow.toml` o un ajuste tuyo). Sin uno no cambia nada: la barra

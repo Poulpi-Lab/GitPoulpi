@@ -518,7 +518,7 @@ line_numbers_help = { git = "内蔵エディターと{$diff}ビューの番号�
 follow_selection = "エディターで選択に追従"
 follow_selection_help = "エディターを開いている間、右ペインで別のファイルを選ぶとそのファイルもエディターで開きます。未保存の変更がある場合は先に保存するかどうかを尋ねます。編集できないファイルは通常のビューで開きます。"
 merge_side_by_side_min_width = { git = "{$merge}エディター：左右表示にする幅（桁）", local = "マージエディター：左右表示にする幅（桁）" }
-merge_side_by_side_min_width_help = { git = "{$merge}競合エディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。", local = "マージ競合エディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。" }
+merge_side_by_side_min_width_help = { git = "{$merge}エディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。", local = "マージエディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。" }
 diff_word_wrap = "折り返し"
 diff_word_wrap_help = { git = "{$diff}ビューで長い行を省略記号で切らずに折り返します。内蔵エディターと Blame ビューは横スクロールで、折り返しません。{$diff}ビュー自身の折り返し切り替えでもあります。", local = "差分ビューで長い行を省略記号で切らずに折り返します。内蔵エディターと Blame ビューは横スクロールで、折り返しません。差分ビュー自身の折り返し切り替えでもあります。" }
 diff_intraline = "変更された単語をハイライト"
@@ -2802,9 +2802,9 @@ diff = "{$Diff}ビュー"
 file_insight = "ファイルビューと Blame"
 editor = "エディター（作業ツリーで編集）"
 editor_prompt = "エディター：未保存の変更の確認"
-merge = { git = "{$merge}競合エディター（すべてのペイン）", local = "マージ競合エディター（すべてのペイン）" }
-merge_sides = { git = "{$merge}競合エディター（A、B、ベースのペイン）", local = "マージ競合エディター（A、B、ベースのペイン）" }
-merge_card = { git = "{$merge}競合エディター：テキストでない競合のカード", local = "マージ競合エディター：テキストでない競合のカード" }
+merge = { git = "{$merge}エディター（すべてのペイン）", local = "マージエディター（すべてのペイン）" }
+merge_sides = { git = "{$merge}エディター（A、B、ベースのペイン）", local = "マージエディター（A、B、ベースのペイン）" }
+merge_card = { git = "{$merge}エディター：テキストでない競合のカード", local = "マージエディター：テキストでない競合のカード" }
 rebase = { git = "インタラクティブ{$rebase}と{$cherry_pick}のビュー", local = "インタラクティブ{$rebase}とチェリーピックのビュー" }
 compose = { git = "AI {$commit}分割ビュー", local = "AI {$commit}分割ビュー" }
 reword = { git = "{$commit}メッセージ編集ポップアップ", local = "{$commit}メッセージ編集ポップアップ" }
@@ -4000,7 +4000,7 @@ context_menus_commit = "コンテキストメニュー（{$commit}、参照、�
 diff_view_replaces = "{$Diff}ビュー（中央のログテーブルと置き換わります）"
 file_view_blame = { git = "ファイルビュー / Blame（{$diff}と同様に中央に表示）", local = "ファイルビュー / Blame（差分と同様に中央に表示）" }
 editor_edit_in = { git = "エディター（作業ツリーで編集。中央の{$diff}/ファイルビューの上に表示）", local = "エディター（作業ツリーで編集。中央の差分/ファイルビューの上に表示）" }
-merge_conflict_editor = { git = "{$merge}競合エディター", local = "マージ競合エディター" }
+merge_conflict_editor = { git = "{$merge}エディター", local = "マージエディター" }
 repositories_and_tabs = "リポジトリとタブ"
 repositories_and_tabs_sub = "管理タブ上："
 repositories_and_tabs_sub_2 = "フォルダー選択（参照、および初期化 / クローンの参照...）："

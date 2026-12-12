@@ -588,8 +588,8 @@ impl RefsPanel {
         .with_width_from_item(widest)
         .with_horizontal_sizing_behavior(gpui_kit::ListHorizontalSizingBehavior::Unconstrained)
         .track_scroll(&scroll);
-        // The section the keys act on, while the pane has the keyboard: the accent bar and tint over its
-        // header (the sections have no frame to light).
+        // The section the keys act on, while the pane has the keyboard: the focus frame over its edges
+        // (`util::focus_mark`), drawn after its rows; its header looks the same either way.
         let marked = self.mark_sections && self.active_kind() == Some(kind);
         // The terminal UI lifts the header's title span (chevron, icon, name) while the pointer is on the
         // header (`hover_style`): the same here, the header's group lighting its title.
@@ -600,11 +600,6 @@ impl RefsPanel {
             .debug_selector(move || format!("sec-head-{si}"))
             .group(group.clone())
             .relative()
-            .when(marked, |d| {
-                d.bg(crate::util::focus_mark::tint_of(pal.accent)).child(
-                    crate::util::focus_mark::bar_of(format!("sec-head-{si}"), pal.accent),
-                )
-            })
             .flex_none()
             .h(zpx(28.0))
             .px(zpx(4.0))
@@ -748,6 +743,12 @@ impl RefsPanel {
                     .text_color(pal.muted)
                     .child(SharedString::from(format!("  {text}"))),
             );
+        }
+        if marked {
+            boxed = boxed.child(crate::util::focus_mark::frame_of(
+                format!("sec-{si}"),
+                pal.border_focused,
+            ));
         }
         // The flag a pending Ctrl+N hands this section.
         if let Some(c) = crate::commands::nav_badges::char_for(

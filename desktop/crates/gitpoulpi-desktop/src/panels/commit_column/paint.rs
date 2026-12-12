@@ -301,7 +301,7 @@ impl Render for CommitColumn {
             .on_action(cx.listener(|_, _: &OpenMenu, _, cx| cx.emit(ColumnEvent::Menu)))
             .on_action(cx.listener(|_, _: &Leave, _, cx| cx.emit(ColumnEvent::Leave)))
             // No frame: the splitter's hairline on the right edge is the column's only line; the
-            // keyboard is the accent bar over its title row.
+            // keyboard is the focus frame over its edges (`util::focus_mark`).
             .child(self.title_row(&skin, cx))
             .child(
                 // The header and the rows, with the parts' boundaries over both.
@@ -326,7 +326,7 @@ impl Render for CommitColumn {
             .child(gpui_kit::deferred(self.splitter(&skin, cx)))
             .child(self.drag_tracker(cx))
             .when(focused, |d| {
-                d.child(crate::util::focus_mark::bar("commit-column", &skin))
+                d.child(crate::util::focus_mark::frame("commit-column", &skin))
             })
             .children(self.log.read(cx).menu().cloned())
     }

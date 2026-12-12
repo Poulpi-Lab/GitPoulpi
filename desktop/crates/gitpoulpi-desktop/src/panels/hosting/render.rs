@@ -517,13 +517,6 @@ impl HostingSections {
             .debug_selector(move || format!("hosting-head-{}", list as usize))
             .group(group.clone())
             .relative()
-            .when(marked, |d| {
-                d.bg(crate::util::focus_mark::tint(skin))
-                    .child(crate::util::focus_mark::bar(
-                        format!("hosting-head-{}", list as usize),
-                        skin,
-                    ))
-            })
             .flex_none()
             .h(zpx(28.0))
             .px(zpx(4.0))
@@ -618,6 +611,7 @@ impl HostingSections {
                 )
             });
         let mut boxed = v_flex()
+            .relative()
             .w_full()
             .flex_none()
             .overflow_hidden()
@@ -632,7 +626,16 @@ impl HostingSections {
                     .child(Scrollbar::vertical(&scroll)),
             );
         }
-        boxed.into_any_element()
+        // The list the keys act on: the focus frame over the section's edges (`util::focus_mark`), its
+        // header as it always is.
+        boxed
+            .when(marked, |d| {
+                d.child(crate::util::focus_mark::frame(
+                    format!("hosting-sec-{}", list as usize),
+                    skin,
+                ))
+            })
+            .into_any_element()
     }
 }
 

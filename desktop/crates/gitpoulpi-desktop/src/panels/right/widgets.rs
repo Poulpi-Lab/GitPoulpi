@@ -30,9 +30,8 @@ pub(super) fn boxed(
     skin: &Skin,
     title: SharedString,
     right: Option<gpui_kit::AnyElement>,
-    mark: Option<&'static str>,
 ) -> gpui_kit::Div {
-    boxed_lead(skin, title, right, 8.0, false, mark)
+    boxed_lead(skin, title, right, 8.0, false)
 }
 
 /// The pane's first sub-pane (the commit's details, the comparison): its title row starts after the
@@ -44,20 +43,19 @@ pub(super) fn boxed_first(
 ) -> gpui_kit::Div {
     // The row starts at the divider, the line the chevron stands beside.
     let lead = super::DIVIDER_W + super::CHEVRON_ROOM;
-    boxed_lead(skin, title, right, lead, true, None)
+    boxed_lead(skin, title, right, lead, true)
 }
 
 /// A sub-pane of the right pane: its title row and what the caller adds under it, across the pane's
 /// whole width with no frame (one hairline between two sub-panes, drawn by the pane). `lead` px before
-/// the title; `first`: the pane's first title row; `mark`: the sub-pane has the keyboard, the accent bar
-/// named `mark` (`util::focus_mark`) over its title row and the tint behind it.
+/// the title; `first`: the pane's first title row. The title row looks the same whether the sub-pane has
+/// the keyboard or not: the caller adds the focus frame (`util::focus_mark`) last.
 fn boxed_lead(
     skin: &Skin,
     title: SharedString,
     right: Option<gpui_kit::AnyElement>,
     lead: f32,
     first: bool,
-    mark: Option<&'static str>,
 ) -> gpui_kit::Div {
     let head = h_flex()
         .when(first, |d| {
@@ -69,10 +67,6 @@ fn boxed_lead(
         .pl(zpx(lead))
         .pr(zpx(8.0))
         .items_center()
-        .when_some(mark, |d, name| {
-            d.bg(crate::util::focus_mark::tint(skin))
-                .child(crate::util::focus_mark::bar(name, skin))
-        })
         .child(
             div()
                 .text_sm()

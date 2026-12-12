@@ -828,14 +828,9 @@ impl LogPanel {
         self.scroll_columns(-dx, cx)
     }
 
-    /// The column headers; `focused`: the Log has the keyboard, the row wears the focus tint
-    /// (`util::focus_mark`, the bar is the Log's own).
-    pub(super) fn header(
-        &self,
-        skin: &Skin,
-        focused: bool,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
+    /// The column headers. They look the same whether the Log has the keyboard or not: the focus is the
+    /// Log's frame (`util::focus_mark`).
+    pub(super) fn header(&self, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
         let l = self.columns.layout();
         let shown = self.columns.drawn();
         let mut cells = h_flex().h_full().flex_none();
@@ -897,7 +892,6 @@ impl LogPanel {
             .w_full()
             .items_center()
             .overflow_hidden()
-            .when(focused, |d| d.bg(crate::util::focus_mark::tint(skin)))
             .border_b_1()
             .border_color(skin.border)
             .child(self.width_probe(cx))

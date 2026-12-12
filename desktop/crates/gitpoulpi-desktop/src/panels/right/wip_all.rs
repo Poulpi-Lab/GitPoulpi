@@ -528,17 +528,13 @@ impl RightPanel {
         v_flex()
             .id("wip-all-box")
             .debug_selector(|| "wip-all-box".to_string())
+            .relative()
             .flex_1()
             .min_h_0()
             .w_full()
             .child(
                 div()
                     .relative()
-                    // The list with the keyboard: the accent bar and tint over its header (no frame).
-                    .when(self.files_focused, |d| {
-                        d.bg(crate::util::focus_mark::tint(skin))
-                            .child(crate::util::focus_mark::bar("wip-all-box", skin))
-                    })
                     .flex_none()
                     .h(zpx(26.0))
                     .px(zpx(8.0))
@@ -567,5 +563,9 @@ impl RightPanel {
                     })
                     .child(Scrollbar::vertical(&self.scroll_all)),
             )
+            // The list with the keyboard: the focus frame over its edges (`util::focus_mark`).
+            .when(self.files_focused, |d| {
+                d.child(crate::util::focus_mark::frame("wip-all-box", skin))
+            })
     }
 }

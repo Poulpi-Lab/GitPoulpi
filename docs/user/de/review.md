@@ -335,8 +335,8 @@ Das Absenden des Reviews verbraucht den Entwurf.
 | Die Datei als angesehen markieren | `v` | *Review: Datei als angesehen markieren* |
 | Inline / Split | `V` | *Review: Layout vereint oder nebeneinander* |
 | Ganze Datei / nur die Hunks | `H` | *Review: Ganze Datei oder nur Hunks* |
-| Leerraum-Symbole | `S` | *Review: Leerraum zeigen oder ausblenden* |
-| Reine Leerraum-Änderungen ignorieren | `I` | *Review: Leerraum ignorieren umschalten* |
+| Leerraum-Symbole | `S` | *Review: Leerraum ein- oder ausblenden* |
+| Reine Leerraum-Änderungen ignorieren | `I` | *Review: Ignorieren von Leerraum umschalten* |
 | Zeilenumbruch | `W` | *Review: Zeilenumbruch umschalten* |
 | Nächster / vorheriger Hunk | `J` / `K` | *Review: Nächster Hunk*, *Vorheriger Hunk* |
 | Nächste / vorherige Datei | `]` / `[` | *Review: Nächste Datei*, *Vorherige Datei* |

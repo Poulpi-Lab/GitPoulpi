@@ -115,7 +115,7 @@ gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--
   ([`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml)) ist aus.
 - `--session NAME` tritt einer anderen benannten Sitzung bei, wie `--session`
   bei der CLI (siehe die [CLI-Referenz](cli-reference.md)).
-- `--theme`, `--lane-theme` und `--lang` überschreiben das Theme, die
+- `--theme`, `--lane-theme` und `--lang` überschreiben das Design, die
   Farbpalette des Graphen und die Sprache nur für diesen Lauf.
 
 Das Desktop-Fenster braucht kein anderes GitPoulpi-Programm: Es startet den
@@ -138,12 +138,12 @@ Eintrag führt `gitpoulpi-desktop --launcher` direkt aus, ohne Terminal, daher
 gilt **Start-Tab über den Starter** für ihn. Seine Dateien haben eigene Namen,
 die Verknüpfungen der Terminal-UI werden also nie angetastet. Unter Linux trägt
 der Eintrag die Fensterklasse (`gitpoulpi-desktop`), sodass ein Dock das
-Fenster darunter gruppiert. Wie der der Terminal-UI folgt der Eintrag bei jedem
+Fenster darunter gruppiert. Wie der Eintrag der Terminal-UI folgt er bei jedem
 Start von selbst einem verschobenen Programm oder einer neuen Oktopus-Farbe.
 Das Desktop-Programm hat seine eigene Oktopus-Farbe: Die Zeile
 **Oktopus-Farbe** seiner Einstellungen und sein Fenster „Über GitPoulpi“ legen
 sie fest (`desktop_logo_color`), und weder die Farbe der Terminal-UI noch die
-des Desktops ändert je die andere.
+des Desktop-Programms ändert je die andere.
 
 Die Befehlsaliase, der PATH-Eintrag und das Dateimanager-Menü
 **In GitPoulpi öffnen** gehören der Installation und starten die Terminal-UI,
@@ -161,15 +161,15 @@ drei Dateien desselben Konfigurationsordners:
 | `tui.toml` | Die Oberflächeneinstellungen der Terminal-UI und ihre `[keybindings]`. | Nur der Terminal-UI. |
 | [`desktop.toml`](desktop-toml.md) | Die Oberflächeneinstellungen des Desktop-Fensters und seine `[keybindings]`. | Nur dem Desktop-Fenster. |
 
-Eine Oberflächeneinstellung (Sprache, Theme, Graphfarben, Layout, Spalten,
+Eine Oberflächeneinstellung (Sprache, Design, Graphfarben, Layout, Spalten,
 Diff- und Bildanzeige, Datumsangaben, Tastenbelegung...) hat daher **einen Wert
-pro Oberfläche**: Wenn Sie das Theme im Desktop-Fenster ändern, ändert sich das
+pro Oberfläche**: Wenn Sie das Design im Desktop-Fenster ändern, ändert sich das
 der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
 `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
 
 - **Ein erster Start verwendet die eingebauten Standardwerte.** Die
   `desktop.toml` wird nicht aus der `tui.toml` kopiert: Ohne die Datei startet
-  das Fenster mit der Sprache **Auto** und dem Theme **System**
+  das Fenster mit der Sprache **Auto** und dem Design **System**
   (`DesktopUiConfig::default()` in
   `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, das jeden gemeinsamen
   Standardwert aus `UiConfig::default()` in

@@ -13,7 +13,7 @@ Die Einstellungen liegen in zwei Dateien desselben Ordners.
 | Datei | Enthält |
 |---|---|
 | `config.toml` | Alles, was für jede Art, GitPoulpi zu benutzen, gleich ist: Repositories, Konten und Integrationen, Git-Verhalten, KI, MCP, Updates, Installationen, externe Werkzeuge und die wenigen `[ui]`-Schlüssel unter [`[ui]` in `config.toml`](config-toml.md#ui-in-configtoml). |
-| `tui.toml` | Die Oberflächeneinstellungen der Terminal-UI: den größten Teil von `[ui]` (Theme, Layout, Spalten, Anzeige von Diff und Bildern, Sprache, Maus- und Terminaloptionen, ...), die ganze Tabelle `[keybindings]` und `merge.side_by_side_min_width`. Sie stehen unter [`[ui]` in `tui.toml`](tui-toml.md#ui-in-tuitoml), [`[keybindings]`](tui-toml.md#keybindings) und [`[merge]`](tui-toml.md#merge). |
+| `tui.toml` | Die Oberflächeneinstellungen der Terminal-UI: den größten Teil von `[ui]` (Design, Layout, Spalten, Anzeige von Diff und Bildern, Sprache, Maus- und Terminaloptionen, ...), die ganze Tabelle `[keybindings]` und `merge.side_by_side_min_width`. Sie stehen unter [`[ui]` in `tui.toml`](tui-toml.md#ui-in-tuitoml), [`[keybindings]`](tui-toml.md#keybindings) und [`[merge]`](tui-toml.md#merge). |
 
 [GitPoulpi Desktop](desktop.md) hat eine dritte Datei, [`desktop.toml`](desktop-toml.md), im selben Ordner:
 seine eigene Kopie der oberflächeneigenen `[ui]`-Schlüssel und von `[keybindings]`, dazu einige eigene

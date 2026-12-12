@@ -119,7 +119,7 @@ Bildlaufleisten. Klicken Sie auf eine Markierung, um dorthin zu gehen.
 - **Doppelklicken Sie auf den Rand zwischen zwei Log-Kopfzellen**, um die Spalte links davon an ihren Inhalt anzupassen (per Tastatur: `Shift+C`, um eine Spalte zu wählen, dann `=`; `+` passt alle Spalten an). Die letzte Spalte hat einen Griff auf ihrer eigenen letzten Zelle: Ziehen Sie ihn, um diese Spalte in der Größe zu ändern, wobei die Spalte Nachricht den Unterschied aufnimmt.
 - **Das Log seitlich scrollen** (das Spaltenlayout `scroll`; Einstellungen > Verlauf & Graph > Spaltenlayout oder das Kontrollkästchen `Seitlich scrollen` der Auswahl): das horizontale Mausrad oder `Shift`+Rad über der Tabelle, die Leiste am unteren Rand (Griff ziehen, auf die leere Schiene klicken, Endpfeile anklicken) oder `Shift+Links` / `Shift+Rechts`. Im Standardlayout `fit` füllen die Spalten den Bereich, und es gibt nichts zu scrollen.
 - **Einen Listenbereich seitlich scrollen**, wenn eine Zeile breiter ist als der Bereich: ein Abschnitt der Refs (ein langer Branch-, Tag- oder Stash-Name), die Listen Unstaged und Staged, die geänderten Dateien des Commits (oder eines Vergleichs) und die Infozeilen der Commit-Details (ID, Autor, Autorendatum, Zähler). Das horizontale Mausrad oder `Shift`+Mausrad über dem Bereich scrollt ihn; eine Leiste erscheint am unteren Rand des Bereichs nur, solange etwas überläuft (ziehen Sie ihren Griff, drücken Sie auf die freie Bahn, klicken Sie auf ihre Endpfeile), sie nimmt also nie eine Zeile weg. Über die Tastatur scrollen `Alt+Links` / `Alt+Rechts` den Bereich, der den Fokus hat (das Log scrollt die Commit-Details; in den geänderten Dateien die Dateien); die Palette hat `Ansicht: Bereich nach links/rechts scrollen`. Die ganze Zeile scrollt (Einrückung, Statusmarkierung, Pfeil und Name zusammen); der Titel des Bereichs, sein Rand, die Bildlaufleisten und die Schaltfläche Stagen/Unstagen einer überfahrenen Status-Zeile bleiben stehen. Ein Name wird nicht mehr mit einer Ellipse abgeschnitten: Sein Ende ist einen Scroll entfernt (ein Branch mit zusätzlichen Push-Zielen behält stattdessen sein Abzeichen `⇉` im Blick, sodass sein Name weiter nachgibt). Der Versatz gilt pro Bereich, endet an der breitesten sichtbaren Zeile und wird beim Wechsel des Repositorys vergessen. Der Block der Commit-Nachricht bricht seinen Text um, hat also nichts zu scrollen. Solange ein Abschnitt seitlich gescrollt ist, trägt sein unterer Rand die Leiste; ändern Sie die Größe dieses Abschnitts daher mit seinen Tastaturbefehlen oder von einem Abschnitt aus, der passt.
-- **Ziehen Sie einen Remote-Branch auf einen anderen Branch desselben Remotes** (im Refs-Bereich oder von einer Log-Ref-Pille) und lassen Sie los: Das Ablagemenü bietet *Pull Request an <Ziel> von <Quelle> starten...*, was das Formular Erstellen mit beiden Branches ausgefüllt öffnet. Wird ein gepushter lokaler Branch auf einen Remote-Branch seines Remotes gezogen, erscheint die Zeile neben Push. Das Tastatur-Gegenstück ist `m` auf der Quelle, dann `Shift+M` auf dem Ziel (siehe „Refs auf Commits ziehen“ auf der Seite Log und Verlauf).
+- **Ziehen Sie einen Remote-Branch auf einen anderen Branch desselben Remotes** (im Refs-Bereich oder von einer Log-Ref-Pille) und lassen Sie los: Das Ablagemenü bietet *Pull Request von <Quelle> an <Ziel> starten...*, was das Formular Erstellen mit beiden Branches ausgefüllt öffnet. Wird ein gepushter lokaler Branch auf einen Remote-Branch seines Remotes gezogen, erscheint die Zeile neben Push. Das Tastatur-Gegenstück ist `m` auf der Quelle, dann `Shift+M` auf dem Ziel (siehe „Refs auf Commits ziehen“ auf der Seite Log und Verlauf).
 - **Ziehen Sie eine Log-Kopfzelle**, um die Spalte zu verschieben: Ein Schatten ihres Namens folgt dem Zeiger, die verlassene Kopfzelle wird abgedunkelt, und ein Akzentbalken markiert den Platz, an dem sie landen würde. Die Spalten wandern beim Loslassen; `Esc` bricht ab; der Zeiger zeigt über dem Namen einer Kopfzelle die offene Hand und die geschlossene Hand, solange Sie sie tragen (per Tastatur: `Shift+C`, um eine Spalte zu wählen, dann `<` / `>`).
 
 **Desktop:** [GitPoulpi Desktop](desktop.md) scrollt die Listenbereiche nicht
@@ -190,12 +190,12 @@ benutzen.
   lokaler Branch existiert: Sie landen auf dem Commit, auf den Sie doppelgeklickt haben.
   Liegt der lokale Branch nur dahinter, wird er ausgecheckt (dieselben Regeln und derselbe
   Auto-Stash-Dialog wie bei jedem Checkout) und in einem Schritt per Fast-Forward auf den
-  Remote-Branch gesetzt, vom Remote-Tracking-Ref aus, den Sie schon haben (ohne Fetch):
+  Remote-Branch gesetzt, von der Remote-Tracking-Ref aus, die Sie schon haben (ohne Fetch):
   `feature ausgecheckt und per Fast-Forward auf origin/feature gesetzt (2 Commits)`. Ein
   `Ctrl+Z` nimmt beides zurück. Sind Sie schon auf dem lokalen Branch, wird er nur per
   Fast-Forward vorgesetzt. Sind beide auseinandergelaufen, wird der Branch ausgecheckt, und
-  ein Menü fragt *Merge von origin/feature in feature*, *Rebase von feature auf
-  origin/feature* oder Abbrechen; nichts wird stillschweigend zurückgesetzt. Aktuell oder
+  ein Menü fragt *origin/feature in feature mergen*, *feature per Rebase auf
+  origin/feature aufsetzen* oder Abbrechen; nichts wird stillschweigend zurückgesetzt. Aktuell oder
   voraus: ein einfacher Checkout. Ohne lokalen Branch wird Ihnen angeboten, einen zu
   erstellen, der ihm folgt.
 - **Fahren Sie über** eine Zeile, um das Symbol links davon zu zeigen. **Klicken Sie**
@@ -623,7 +623,7 @@ Dieselbe Art von Komponente hat überall in der App denselben Zeiger: Die Schalt
   Er zeigt die offene Hand. Ein Element, das sich ziehen und auch anklicken
   lässt, behält seine zeigende Hand (ein Tab, eine Ref-Pille), und eine Zeile
   behält ihren Pfeil (eine Ref, eine Listenzeile der Einstellungen, ein
-  Rebase-Schritt, eine Datei im Commit-Composer, eine Karte der Tafel).
+  Rebase-Schritt, eine Datei im Commit-Composer, eine Karte des Boards).
   Solange Sie eines tragen, ist der Zeiger die geschlossene Hand, worüber er
   auch fährt, bis Sie es ablegen oder `Esc` drücken. Unter Windows zeigt eine
   WezTerm-Version für beide Hände die einfache Hand (Windows hat keine

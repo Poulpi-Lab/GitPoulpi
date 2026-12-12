@@ -133,7 +133,7 @@ Das eigene Skript ist das dieser Seite in seinem Desktop-Modus
 `cargo run -p xtask -- build-custom --desktop`). Es bietet nur an, was der
 Desktop weglassen kann:
 
-- die Sprachen, die Themes, die Logofarben und die Standardfarbe, wie oben;
+- die Sprachen, die Designs, die Logofarben und die Standardfarbe, wie oben;
 - die KI, die Verlaufswerkstatt und ihre Umschreibeskripte (`--[no-]ai`,
   `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
 

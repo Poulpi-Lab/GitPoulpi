@@ -242,7 +242,7 @@ einem Präfix werden mit dem Präfix gezeigt (`Ctrl+G s`).
 | `diff` | `toggle_minimap` | Minimap umschalten | `Shift+M` |
 | `diff` | `choose_encoding` | Kodierung wählen | `Shift+C` |
 | `diff` | `toggle_wrap` | Zeilenumbruch umschalten | `w` |
-| `diff` | `toggle_whitespace` | Leerraum zeigen oder ausblenden | `s` |
+| `diff` | `toggle_whitespace` | Leerraum ein- oder ausblenden | `s` |
 | `diff` | `toggle_ignore_whitespace` | Leerraum-Änderungen ignorieren | `Shift+S` |
 | `diff` | `merge_editor` | Merge-Editor öffnen (Datei im Konflikt) | `Shift+E` |
 | `file_insight` | `close` | Dateiansicht schließen | `q` |
@@ -997,8 +997,8 @@ die Standardtasten.
 | Review: Change aufgeben... | `Q` |
 | Review: Layout vereint oder nebeneinander | `V` |
 | Review: Ganze Datei oder nur Hunks | `H` |
-| Review: Leerraum zeigen oder ausblenden | `S` |
-| Review: Leerraum ignorieren umschalten | `I` |
+| Review: Leerraum ein- oder ausblenden | `S` |
+| Review: Ignorieren von Leerraum umschalten | `I` |
 | Review: Zeilenumbruch umschalten | `W` |
 | Review: Nächster Hunk | `J` |
 | Review: Vorheriger Hunk | `K` |
@@ -1202,8 +1202,8 @@ die Standardtasten.
 | Dateiverlauf: Listenbreite zurücksetzen | `Alt+0` |
 | Datei: Öffnen mit... | `O` |
 | Datei: In Standardanwendung öffnen | `o` |
-| Diff: Leerraum zeigen oder ausblenden | `s` |
-| Diff: Leerraum ignorieren umschalten | `S` |
+| Diff: Leerraum ein- oder ausblenden | `s` |
+| Diff: Ignorieren von Leerraum umschalten | `S` |
 | ✦ KI: Commit-Nachricht erzeugen | `Ctrl+G i` |
 | ✦ KI: Stash-Nachricht erzeugen |  |
 | ✦ KI: Prompt-Variable einfügen |  |

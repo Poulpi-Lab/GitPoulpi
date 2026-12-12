@@ -191,8 +191,8 @@ GitPoulpi запоминает каждый размер. См.
   локальная ветка: вы попадаете на commit, по которому щёлкнули. Если локальная
   ветка только отстаёт от неё, делается её checkout (те же правила и то же окно
   авто-stash, что и у любого checkout) и fast-forward до удалённой ветки за один
-  шаг, от remote-tracking ссылки, которая у вас уже есть (без fetch): `Checked out
-  feature and fast-forwarded it to origin/feature (2 commits)`. Один `Ctrl+Z`
+  шаг, от remote-tracking ссылки, которая у вас уже есть (без fetch): `checkout feature
+  выполнен, fast-forward до origin/feature (2 commit'а)`. Один `Ctrl+Z`
   возвращает обе операции. Если вы уже на локальной ветке, делается только
   fast-forward. Если ветки разошлись, делается checkout ветки и меню спрашивает
   *Merge origin/feature в feature*, *Rebase feature на origin/feature* или

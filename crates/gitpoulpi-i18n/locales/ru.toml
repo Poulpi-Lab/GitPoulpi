@@ -630,17 +630,17 @@ log_columns_layout = "Раскладка колонок"
 log_columns_layout_help = "Как Log раскладывает колонки. fit: каждая колонка умещается в панель, гибкая только Message. scroll: колонки сохраняют ширину, Message тоже, и таблица прокручивается вбок, если шире панели."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Строка меню"
-menu_bar_help = "Авто (по умолчанию): строка меню окна скрыта, пока вы не нажмёте Alt или F10. Всегда: она остаётся видимой. Применяется сразу. Только для окна рабочего стола."
+menu_bar_help = "Авто (по умолчанию): строка меню окна скрыта, пока вы не нажмёте Alt или F10. Всегда: она остаётся видимой. Применяется сразу. Только в настольном приложении."
 zoom = "Масштаб (%)"
-zoom_help = "Масштаб окна в процентах, от 50 до 300 (по умолчанию 100). Его также меняют Ctrl+Плюс, Ctrl+Минус и Ctrl+0. Применяется сразу. Только в окне приложения."
+zoom_help = "Масштаб окна в процентах, от 50 до 300 (по умолчанию 100). Его также меняют Ctrl+Плюс, Ctrl+Минус и Ctrl+0. Применяется сразу. Только в настольном приложении."
 fonts = "Шрифты"
 font_ui = "Шрифт интерфейса"
 font_ui_size = "Размер шрифта интерфейса"
 font_ui_weight = "Насыщенность шрифта интерфейса"
 font_ui_area = "Панель инструментов, меню, вкладки, диалоги, Настройки и строка состояния."
-font_log = "Шрифт журнала Log"
-font_log_size = "Размер шрифта журнала Log"
-font_log_weight = "Насыщенность шрифта журнала Log"
+font_log = "Шрифт Log"
+font_log_size = "Размер шрифта Log"
+font_log_weight = "Насыщенность шрифта Log"
 font_log_area = "Строки Log (Сообщение, Автор, Дата, SHA) и заголовки его столбцов."
 font_sidebar = "Шрифт боковых панелей"
 font_sidebar_size = "Размер шрифта боковых панелей"
@@ -656,12 +656,12 @@ font_code_weight = "Насыщенность шрифта кода"
 font_code_area = "Содержимое файлов, изменения и редакторы (моноширинный шрифт)."
 font_family_help = "В списке шрифты, установленные на этом компьютере; «По умолчанию» означает шрифт, встроенный в приложение. Шрифт, который больше не установлен, отображается встроенным. Применяется сразу. Только в настольном приложении."
 font_size_help = "В пикселях при масштабе 100%, от {min} до {max} (по умолчанию {default}). Применяется сразу. Только в настольном приложении."
-font_weight_help = "Тонкий, Обычный, Средний, Полужирный или Жирный (по умолчанию Обычный). Текст, жирный намеренно, например заголовок, остаётся жирным. Применяется сразу. Только в настольном приложении."
+font_weight_help = "Тонкий, Обычный, Средний, Полужирный или Жирный (по умолчанию Обычный). Текст, который жирный намеренно (например, заголовок), остаётся жирным. Применяется сразу. Только в настольном приложении."
 font_default = "По умолчанию ({name})"
 log_row_spacing = "Межстрочный интервал"
 log_row_spacing_help = "Расстояние между двумя строками Log. Компактный (по умолчанию) даёт плотный список; Удобный и Просторный добавляют места, а граф, кружки и текст остаются по центру. Применяется сразу. Только в настольном приложении."
 log_node_size = "Размер кружков графа"
-log_node_size_help = "Размер кружков графа в Log и аватаров в них: Маленький, Обычный (по умолчанию) или Большой. Кружок никогда не выходит за свою строку. Применяется сразу. Только в настольном приложении."
+log_node_size_help = "Размер кружков графа в Log и аватаров в них: Маленький, Обычный (по умолчанию) или Большой. Кружок никогда не выходит за пределы своей строки. Применяется сразу. Только в настольном приложении."
 
 
 [settings_git]
@@ -2311,7 +2311,7 @@ tip_pull_all_branches_ff_only = "Как «{$Pull} все ветки», но те
 tip_pull_all_branches_rebase = "Как «{$Pull} все ветки», но текущая ветка переносится на свой upstream через {$rebase}."
 # context: status line while "Pull all branches" runs
 pulling_all_branches = { git = "pull всех веток...", local = "получение изменений всех веток..." }
-menu_title = "удалённый {name}"
+menu_title = "удалённый репозиторий {name}"
 fetch_remote = { git = "Fetch {name}", local = "Загрузить {name}" }
 copy_name = "Копировать имя remote"
 copy_link = "Копировать ссылку на remote"
@@ -9099,7 +9099,7 @@ intro = "Безвозвратно удаляет из этого клона ст
 rotate_first = "Отправленный секрет считается скомпрометированным: сначала перевыпустите его. Очистка не затрагивает ни один remote."
 undo_lost = "Отменить эти операции станет невозможно:"
 objects_lost = { git = "Из этого клона удаляются: старых commit'ов - {old}, старых версий файлов - {blobs}.", local = "Из этого клона удаляются: старых коммитов - {old}, старых версий файлов - {blobs}." }
-reflog_lost = { git = "Удаляются записи reflog: {entries} (в {reflogs} reflog). Список stashes не затрагивается.", local = "Удаляются записи reflog: {entries} (в {reflogs} reflog). Список стэшей не затрагивается." }
+reflog_lost = { git = "Удаляются записи reflog: {entries} (в {reflogs} reflog). Список stash'ей не затрагивается.", local = "Удаляются записи reflog: {entries} (в {reflogs} reflog). Список стэшей не затрагивается." }
 no_stop = "После запуска её нельзя остановить, и она необратима."
 blockers_title = "Старую историю всё ещё удерживают (ничего не изменено):"
 blocker_branch = "Ветка {name}: перепишите и её или удалите"
@@ -9485,7 +9485,7 @@ keys_hint = "Вверх/Вниз: прокрутка  Влево/Вправо: �
 # context: title of the commit column border; the word for commits in the active vocabulary
 title = "{$Commits}"
 # context: last row of the commit column while the next page of commits loads
-loading_more = { git = "Загрузка новых commits...", local = "Загрузка новых коммитов..." }
+loading_more = { git = "Загрузка новых commit'ов...", local = "Загрузка новых коммитов..." }
 # context: commit column with no commit to list
 empty = "Нечего показывать."
 # context: status line when the commit column is wanted but the central pane has no room for it
@@ -10279,7 +10279,7 @@ loading = "Чтение настроек входа..."
 # context: line saying which GitPoulpi account this repository signs in as over HTTPS; {account} is the account id
 identity_token = "Вход как: {account} (токен)"
 # context: line saying which GitPoulpi account this repository signs in as over HTTPS when no repository setting chose it: the account's "use this account for git over HTTPS" setting in Settings > Integrations covers the remote's host; {account} is the account id
-identity_token_default = "Вход как: {account} (токен, учётная запись интеграции по умолчанию)"
+identity_token_default = "Вход как: {account} (токен, по умолчанию для интеграции)"
 # context: line saying which git user name this repository signs in as over HTTPS
 identity_user = "Вход как: {user}"
 # context: line saying HTTPS sign-in uses a credential helper chosen for this repository
@@ -11337,7 +11337,7 @@ help = "Каждый репозиторий с https remote на этом хос
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
 refused_address = "Адрес этого аккаунта не https://: его токен не используется для git по обычному http."
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "Аккаунт \"{id}\" уже является аккаунтом git по HTTPS для этого хоста: сначала отключите его."
+refused_taken = "Аккаунт «{id}» уже является аккаунтом git по HTTPS для этого хоста: сначала отключите его."
 
 [settings_backend]
 section = "Бэкенд git"
@@ -11346,7 +11346,7 @@ main = "Основной бэкенд"
 main_help = "Выполняет все операции ниже, оставленные на «Наследовать». libgit2 работает внутри GitPoulpi и для большинства чтений не запускает процесс; системный git запускает программу git, установленную на этом компьютере. Изменение действует со следующей операции, без перезапуска. Репозиторий может выбрать свой на своей странице «Git и кодировка»."
 reset_main = "Сбросить по умолчанию"
 reset_main_help = "Возврат к встроенному основному бэкенду libgit2 (старая настройка general.default_backend тоже удаляется)."
-commit_count = { git = "Общее число commits", local = "Общее число коммитов" }
+commit_count = { git = "Общее число commit'ов", local = "Общее число коммитов" }
 commit_count_value = "{method} (страница «Журнал и граф»)"
 heading_both = "Операции, которые умеют оба бэкенда"
 both_intro = "«Наследовать» следует основному бэкенду. Заметка под строкой говорит, когда libgit2 всё равно передаёт работу системному git, потому что сделал бы её неправильно; это так при любом вашем выборе."
@@ -11362,12 +11362,12 @@ op_log = "Журнал и граф"
 op_diff = "{$Diff}"
 op_blame = "Blame"
 op_files = "Содержимое файлов и деревья"
-op_refs = { git = "Списки веток, tags и удалённых", local = "Списки веток, тегов и удалённых" }
+op_refs = { git = "Списки веток, tag'ов и удалённых", local = "Списки веток, тегов и удалённых" }
 op_conflicts = "Списки и прогноз конфликтов"
 op_stage = { git = "Stage и unstage", local = "Добавление в индекс и удаление из индекса" }
 op_commit = "{$Commit}"
 op_branches = "Создание, переименование и удаление веток"
-op_tags = { git = "Создание и удаление tags", local = "Создание и удаление тегов" }
+op_tags = { git = "Создание и удаление tag'ов", local = "Создание и удаление тегов" }
 op_reset = "Reset"
 op_reword = "Изменение сообщения и amend"
 op_config = "Настройки репозитория и URL удалённых"
@@ -11378,7 +11378,7 @@ note_log = "С фильтром по файлу: системный git."
 note_diff = "{$Diff} рабочего дерева и индекса в репозитории LFS: системный git."
 note_conflicts = { git = "Когда есть конфликты, их список и трёхсторонний merge файла: системный git.", local = "Когда есть конфликты, их список и трёхстороннее слияние файла: системный git." }
 note_stage = "Hunk'и и строки, а также всё в репозитории LFS: системный git."
-note_commit = { git = "С хуками commit или при завершении merge, cherry-pick или revert: системный git.", local = "С хуками коммита или при завершении слияния, cherry-pick или revert: системный git." }
+note_commit = { git = "С хуками commit'а или при завершении merge, cherry-pick или revert: системный git.", local = "С хуками коммита или при завершении слияния, cherry-pick или revert: системный git." }
 note_branches = "Fast-forward текущей ветки, а также всё в репозитории LFS: системный git."
 note_reset = "Только soft: mixed и hard всегда используют системный git."
 note_config = "Задание URL удалённого, у которого его ещё нет: системный git."
@@ -11391,7 +11391,7 @@ op_cherry_pick_revert = "{$Cherry_pick} и revert"
 op_stash = "{$Stash}"
 op_worktrees = "Worktree"
 op_submodules = "Подмодули"
-op_rewrite = { git = "Переписывание истории и разделение commit", local = "Переписывание истории и разделение коммитов" }
+op_rewrite = { git = "Переписывание истории и разделение commit'ов", local = "Переписывание истории и разделение коммитов" }
 op_lfs = "Git LFS"
 op_patches = "Патчи и частичная отмена"
 op_file_history = "История файла"
@@ -11414,7 +11414,7 @@ why_lfs = "Запускает программу git-lfs."
 why_patches = "git apply и format-patch определяют точные байты патча."
 why_file_history = "libgit2 не умеет следить за переименованиями (--follow)."
 why_patch_ids = "В libgit2 нет patch-id."
-why_remotes = { git = "Одна реализация поддерживает в актуальном виде копию удалённых tags в GitPoulpi.", local = "Одна реализация поддерживает в актуальном виде копию удалённых тегов в GitPoulpi." }
+why_remotes = { git = "Одна реализация поддерживает в актуальном виде копию удалённых tag'ов в GitPoulpi.", local = "Одна реализация поддерживает в актуальном виде копию удалённых тегов в GitPoulpi." }
 why_conflict_resolution = "Одна реализация пишет файлы и возвращает записи индекса."
 why_sparse_checkout = "В libgit2 нет частичного checkout."
 why_file_edits = "Одна реализация пишет файлы и спрашивает git check-attr."

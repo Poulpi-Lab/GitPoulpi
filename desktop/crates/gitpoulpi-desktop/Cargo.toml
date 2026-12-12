@@ -103,6 +103,10 @@ tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "sync", "m
 raw-window-handle = "0.6"
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
+# Linux (glibc): the allocator's arena cap (`memory::cap_arenas`). Already in the lock file through the toolkit.
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+libc = "0.2"
+
 [dev-dependencies]
 # The headless window test needs GPUI's test platform; the feature is only on for test builds.
 gpui-kit = { version = "=0.11.0", features = ["test-support"] }

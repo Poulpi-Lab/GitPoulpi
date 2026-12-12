@@ -262,7 +262,7 @@ Remote en Tags) en **Secties tonen/verbergen...**, dat naar de afvinklijst hiero
   (een herstart of een tabbladwissel toont de gebruikelijke indeling, en de hoogtes die je sleepte en
   de vouwen die je koos worden nooit aangeraakt). De onderrand van een sectie slepen of `Ctrl+N +` /
   `Ctrl+N -` (de actieve sectie een rij groter / kleiner maken) herstelt eerst de indeling en past
-  daarna het formaat aan zoals gewoonlijk. Palet: *Refs: sectie maximaliseren* (werkt op de sectie
+  daarna het formaat aan zoals gewoonlijk. Palet: *Refs: Sectie maximaliseren* (werkt op de sectie
   die het toetsenbord heeft; nogmaals, en ze wordt hersteld).
 - **Alle lokale branches verbergen** / **Alle remote branches verbergen** / **Alle tags verbergen**
   halen elke ref van de sectie uit de Log-grafiek, dezelfde verborgen-refstatus als het oog op een
@@ -270,7 +270,7 @@ Remote en Tags) en **Secties tonen/verbergen...**, dat naar de afvinklijst hiero
   gesoloode refs blijven met rust, zoals het oog ze met rust laat). **Alles tonen ...** is het
   omgekeerde (en heft ook een hele remote op die vanaf zijn remote-rij is verborgen). De rij die niets
   te doen heeft is grijs met haar reden: *alles is al verborgen*, *niets is verborgen*. Palet: *Refs:
-  alles in sectie verbergen* en *Refs: alles in sectie tonen*, op de sectie die het toetsenbord heeft.
+  Alles in sectie verbergen* en *Refs: Alles in sectie tonen*, op de sectie die het toetsenbord heeft.
 
 De **afvinklijst** (via **Secties tonen/verbergen...**, of het palet *Linkerpaneel: Secties tonen of verbergen...*) bevat zijn secties: Lokaal, Remote, Worktrees, Stashes, Tags, Pull requests,
 Issues en Submodules. Een klik vinkt een sectie uit of aan; het menu blijft open. Een
@@ -565,7 +565,7 @@ Hetzelfde soort component geeft overal in de app dezelfde aanwijzer: de knoppen 
 - **In de commitdetails** zijn de inforegels bedieningselementen: klik op `commit: <id>` om de
   korte id te kopiëren (tooltip *Kopiëren*; palet: *Commit: Korte SHA kopiëren*), klik op
   `parent: <id>` om die parent in de Log te selecteren en ernaartoe te scrollen (tooltip
-  *Naar commit in grafiek springen*; palet: *Commit: naar bovenliggende commit gaan*, dat het
+  *Naar commit in de grafiek springen*; palet: *Commit: Naar bovenliggende commit gaan*, dat het
   zegt als de commit een root is), dubbelklik op de auteur- of datumregel om te amenden (de hand
   en een licht merkteken wijzen erop). De statistiekregel informeert alleen en houdt de pijl.
 

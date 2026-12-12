@@ -187,7 +187,7 @@ status = "libgit2"            # absent or "inherit": the main backend
 | `git_backend.operations.blame` | `"inherit"` | Blame. |
 | `git_backend.operations.files` | `"inherit"` | Bestandsinhoud, boomlijsten, zoeken in de boom, LFS-pointerlijsten. |
 | `git_backend.operations.refs` | `"inherit"` | Lijsten van branches, tags, remotes, stashes, worktrees en submodules; revisies opzoeken, merge-bases, voor/achter. |
-| `git_backend.operations.conflicts` | `"inherit"` | Conflictlijsten en -stages, conflictvoorspelling. Zodra er conflicten zijn, gebruiken het opsommen ervan en de 3-wegsmerge van een bestand `git`. |
+| `git_backend.operations.conflicts` | `"inherit"` | Conflictlijsten en -stages, conflictvoorspelling. Zodra er conflicten zijn, gebruiken het opsommen ervan en de 3-weg-merge van een bestand `git`. |
 | `git_backend.operations.stage` | `"inherit"` | Stagen, unstagen, verwerpen. Hunks en regels, en alles in een LFS-repository, gebruiken `git`. |
 | `git_backend.operations.commit` | `"inherit"` | Commit. Met commit-hooks, of bij het afronden van een merge, cherry-pick of revert, geeft libgit2 de commit door aan `git`. |
 | `git_backend.operations.branches` | `"inherit"` | Aanmaken, hernoemen, verwijderen, upstream instellen, fast-forward. Het fast-forwarden van de uitgecheckte branch, en alles in een LFS-repository, gebruiken `git`. |
@@ -199,7 +199,7 @@ status = "libgit2"            # absent or "inherit": the main backend
 
 Elke sleutel `git_backend.operations.*` hierboven accepteert `inherit`, `libgit2`, `system-git` of `wsl` (alleen Windows).
 
-De families die alleen een git-programma doet, accepteren `inherit`, `system-git` of `wsl` (alleen Windows); `libgit2` wordt geaccepteerd maar antwoordt er nooit voor. `inherit` gebruikt het hoofdbackend als dat een git-programma is (`system-git` of `wsl`), anders `system-git`.
+De families die alleen een git-programma doet, accepteren `inherit`, `system-git` of `wsl` (alleen Windows); `libgit2` wordt geaccepteerd maar antwoordt er nooit voor. `inherit` gebruikt de hoofdbackend als dat een git-programma is (`system-git` of `wsl`), anders `system-git`.
 
 | Sleutel | Standaard | Wat het omvat |
 |---|---|---|

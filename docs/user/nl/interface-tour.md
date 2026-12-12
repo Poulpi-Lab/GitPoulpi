@@ -254,7 +254,7 @@ Bijzondere rijen:
 - **Stash-rijen**: een klein vierkantje op een baan, naast de commit waarop de stash is
   gemaakt.
 - Tijdens een zoekopdracht of een auteurfilter wordt de tekst van rijen die niet
-  overeenkomen (bericht, auteur, datum, wijzigingen, SHA) gedimd; hun graaf en
+  overeenkomen (bericht, auteur, datum, wijzigingen, SHA) gedimd; hun grafiek en
   hun ref-pillen houden hun kleuren.
 
 Wijs een cel aan voor een tooltip met de volledige tekst. Klik met rechts op een rij voor het

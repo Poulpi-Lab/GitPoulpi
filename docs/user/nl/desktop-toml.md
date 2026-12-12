@@ -146,8 +146,8 @@ is, is de standaardwaarde.
 
 | Sleutel | Standaard | Waarden en effect |
 |---|---|---|
-| `ui.log_row_spacing` | `"compact"` | De ruimte tussen twee Log-rijen: `compact` (rijen van 22 px), `comfortable` (4 px meer) of `spacious` (8 px meer). De tekst, de banen en cirkels van de graaf en de ref-verbindingen blijven gecentreerd. Instellingen > Log & grafiek > **Regelafstand**. |
-| `ui.log_node_size` | `"normal"` | De grootte van de cirkels van de graaf en van de avatars erin: `small`, `normal` of `large`. Een cirkel groeit nooit buiten zijn rij: een grote krijgt zijn volle grootte bij een ruimere afstand. Instellingen > Log & grafiek > **Grootte van de graafcirkels**. |
+| `ui.log_row_spacing` | `"compact"` | De ruimte tussen twee Log-rijen: `compact` (rijen van 22 px), `comfortable` (4 px meer) of `spacious` (8 px meer). De tekst, de banen en cirkels van de grafiek en de ref-verbindingen blijven gecentreerd. Instellingen > Log & grafiek > **Regelafstand**. |
+| `ui.log_node_size` | `"normal"` | De grootte van de cirkels van de grafiek en van de avatars erin: `small`, `normal` of `large`. Een cirkel groeit nooit buiten zijn rij: een grote krijgt zijn volle grootte bij een ruimere afstand. Instellingen > Log & grafiek > **Grootte van de grafiekcirkels**. |
 | `ui.author_tooltip_avatar` | `false` | De tooltip van de auteur van een Log-rij toont de avatar van de auteur naast naam en adres. Uit: alleen naam en adres. Instellingen > Weergave > **Avatar tonen in de tooltip van de auteur**. |
 
 ### Venster en panelen

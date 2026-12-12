@@ -514,9 +514,9 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Navigatie: Focus op Refs > Stashes | `Ctrl+N <badge>` |
 | Navigatie: Focus op Refs > Tags | `Ctrl+N <badge>` |
 | Linkerpaneel: Secties tonen of verbergen... |  |
-| Refs: sectie maximaliseren |  |
-| Refs: alles in sectie verbergen |  |
-| Refs: alles in sectie tonen |  |
+| Refs: Sectie maximaliseren |  |
+| Refs: Alles in sectie verbergen |  |
+| Refs: Alles in sectie tonen |  |
 | Linkerpaneel: Secties terugzetten naar standaard |  |
 | Linkerpaneel: Deze secties voor alle repositories gebruiken |  |
 | Linkerpaneel: Lokale branches tonen of verbergen |  |
@@ -754,7 +754,7 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Commit: E-mail van auteur kopiëren |  |
 | Commit: Datum kopiëren |  |
 | Commit: Korte SHA kopiëren |  |
-| Commit: naar bovenliggende commit gaan |  |
+| Commit: Naar bovenliggende commit gaan |  |
 | Commit: Volledige SHA kopiëren |  |
 | Git: Geselecteerde commit reverten... | `Ctrl+G v` |
 | Git: Commit-bericht bewerken... | `Ctrl+G e` |
@@ -771,14 +771,14 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | git am: Deze patch overslaan |  |
 | git am: Afbreken |  |
 | Repository: Verouderde index.lock verwijderen |  |
-| Banner: Wachtende auto-stash toepassen |  |
-| Banner: Wijzigingen houden en wachtende auto-stash verwijderen |  |
-| Banner: Wachtende auto-stash bewaren als stash |  |
-| ✦ Banner: Conflicten van wachtende auto-stash oplossen met AI... |  |
-| Banner: Wachtende auto-stash bekijken |  |
+| Banner: Openstaande auto-stash toepassen |  |
+| Banner: Wijzigingen houden en openstaande auto-stash verwijderen |  |
+| Banner: Openstaande auto-stash bewaren als stash |  |
+| ✦ Banner: Conflicten van openstaande auto-stash oplossen met AI... |  |
+| Banner: Openstaande auto-stash bekijken |  |
 | Conflicten: Voorspelde conflicten tonen |  |
-| Banner: Wachtende auto-stash verwijderen... |  |
-| Banner: Wachtende auto-stash ongedaan maken en opnieuw toepassen... |  |
+| Banner: Openstaande auto-stash verwijderen... |  |
+| Banner: Openstaande auto-stash ongedaan maken en opnieuw toepassen... |  |
 | Git: Branch resetten naar geselecteerde commit (soft - index en werkmap behouden) |  |
 | Git: Branch resetten naar geselecteerde commit (mixed - werkmap behouden) | `Ctrl+G R` |
 | Git: Branch resetten naar geselecteerde commit (hard - alles verwerpen)... |  |

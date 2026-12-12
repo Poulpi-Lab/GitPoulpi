@@ -363,7 +363,7 @@ fn a_commits_diff_of_a_conflicted_file_keeps_its_diff_and_the_bar_has_the_merge_
 // -- the File View header ---------------------------------------------------------------------------------
 
 #[gpui_kit::test]
-fn the_blame_header_centres_its_legend_and_drops_it_when_the_title_leaves_no_room(
+fn the_blame_header_puts_its_legend_at_the_right_and_drops_it_when_the_title_leaves_no_room(
     cx: &mut TestAppContext,
 ) {
     let repo = {
@@ -394,10 +394,19 @@ fn the_blame_header_centres_its_legend_and_drops_it_when_the_title_leaves_no_roo
     };
     let (window, _ws, _panel) = crate::gesture_blame_window::open_blame(cx, &repo);
     resize(cx, window, 1920.0, 1200.0);
+    // The title first, then the legend and the Enter hint at the right.
     let bar = bounds(cx, window, "insight-title");
+    let title = bounds(cx, window, "insight-title-text");
     let legend = bounds(cx, window, "insight-legend");
-    let (mid, at) = (bar.center().x, legend.center().x);
-    assert!((mid - at).abs() < px(4.0), "centred: {at:?} vs {mid:?}");
+    let hint = bounds(cx, window, "insight-hint");
+    assert!(
+        title.right() <= legend.left() && legend.right() <= hint.left(),
+        "title {title:?}, legend {legend:?}, hint {hint:?}"
+    );
+    assert!(
+        legend.center().x > bar.center().x,
+        "at the right: {legend:?} in {bar:?}"
+    );
     resize(cx, window, 700.0, 700.0);
     assert!(
         !drawn(cx, window, "insight-legend"),

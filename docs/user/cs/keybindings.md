@@ -24,6 +24,12 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) má stejné akce a stejné výchozí
+klávesy (kromě několika [akcí jen pro terminál](desktop.md#co-zůstává-v-terminálovém-ui)),
+a vlastní kopii této tabulky si drží v `desktop.toml`: klávesa přemapovaná v
+jednom rozhraní zůstane v druhém, jak je. Přidává pevné klávesy `Ctrl+Plus`,
+`Ctrl+Minus` a `Ctrl+0` (přiblížení) a `F10` (panel nabídek).
+
 Syntaxe, pravidla konfliktů a varování jsou v
 [Referenční příručce konfigurace](tui-toml.md#keybindings) u `[keybindings]`. Ve zkratce:
 

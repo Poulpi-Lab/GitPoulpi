@@ -111,6 +111,43 @@ GNU). Якщо його немає, збірка лише виводить по�
 злінкувався б двічі). Збірки для Linux і macOS усе це ігнорують, окрім таблиці
 кольорів.
 
+## Настільне вікно
+
+[Настільне вікно](desktop.md) має власний робочий простір Cargo в `desktop/` і
+власні скрипти, з тими самими трьома варіантами, що й термінальні бінарники:
+
+| Скрипт (Linux / macOS, Windows) | Профіль | Результат |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (щоденна збірка, без LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (thin LTO) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (налаштування `dist`) | `desktop/target/custom/gitpoulpi-desktop` |
+
+Ярлики в корені викликають `scripts/build-desktop*.sh` і
+`scripts/build-desktop*.ps1`; у Windows додається `.exe`, а із заданим
+`CARGO_TARGET_DIR` бінарник потрапляє в цю теку замість `desktop/target/`.
+Кожен скрипт виводить розмір бінарника.
+
+Вибірковий скрипт - це скрипт із цієї сторінки в настільному режимі
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, поверх
+`cargo run -p xtask -- build-custom --desktop`). Він пропонує лише те, без чого
+настільна версія може обійтися:
+
+- мови, теми, кольори логотипа й типовий колір, як вище;
+- ШІ, майстерню історії та її скрипти переписування (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+Настільна версія завжди містить усі інтеграції та всі інші подання й не
+вбудовує іконку виконуваного файлу: `--integrations`, `--icon-color` та інші
+параметри `--no-...` там лише виводять попередження. Її попередні вибори
+зберігаються окремо від термінальних
+(`target/custom-build/last-choices-desktop.env`, читає `--last`); збережені
+набори спільні. `BUILD-FEATURES.txt` записується поруч із бінарником.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Збережені вибори
 
 Щоб зібрати нову версію, не повторюючи весь вибір заново, збережіть його під назвою й пізніше почніть з нього. Параметри, указані разом із `--preset`, як і раніше, перевизначають збережені значення.

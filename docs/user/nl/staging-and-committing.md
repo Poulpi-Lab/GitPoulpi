@@ -129,7 +129,11 @@ De balk erboven wisselt de weergave:
   elkaar (`m` doorloopt de indelingen).
 - **Hunks** (`Shift+H`) toont alleen de gewijzigde hunks met een regel context.
   Zet het uit om het hele bestand te zien.
-- **WS** (`s`) verbergt wijzigingen die alleen in witruimte verschillen.
+- **WS** (`s`) toont witruimte: `·` voor een spatie, `→` voor een tab, `¬` aan
+  het regeleinde (standaard uit; een kopie geeft altijd de echte tekst).
+- **Witruimte negeren** (`Shift+S`, in het menu `⋯` van de balk) verbergt
+  wijzigingen die alleen in witruimte verschillen, herinspringen inbegrepen
+  (standaard uit).
 - **Afbr.** (`w`) breekt lange regels af in plaats van ze af te kappen.
 - **Map** (`Shift+M`) toont een minimap van het hele bestand naast de schuifbalk.
   Klik erop om te springen. Andere voorkomens van een geselecteerd woord zijn getint en gemarkeerd

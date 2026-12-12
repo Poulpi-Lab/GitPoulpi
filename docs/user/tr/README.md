@@ -26,9 +26,9 @@ başvuru sayfalarına atlayın.
 3. **[Arayüz turu](interface-tour.md)**: pencerenin her bölgesinin adı,
    görsellerle.
 
-Masaüstü ortamını tercih edenler için **[GitPoulpi Desktop](desktop.md)**, kendi
-yerel penceresindeki aynı GitPoulpi'dir: ne eklediği, nasıl derleneceği, ayarlarının nerede
-durduğu ve dışarıda bıraktığı birkaç terminal özelliği.
+**[GitPoulpi Desktop](desktop.md)**, kendi yerel penceresindeki aynı GitPoulpi'dir:
+ne eklediği, nasıl derleneceği, ayarlarının nerede durduğu ve dışarıda bıraktığı
+birkaç terminal özelliği.
 
 ## Bir özelliği bulun
 

@@ -15,6 +15,11 @@ Die Einstellungen liegen in zwei Dateien desselben Ordners.
 | `config.toml` | Alles, was für jede Art, GitPoulpi zu benutzen, gleich ist: Repositories, Konten und Integrationen, Git-Verhalten, KI, MCP, Updates, Installationen, externe Werkzeuge und die wenigen `[ui]`-Schlüssel unter [`[ui]` in `config.toml`](config-toml.md#ui-in-configtoml). |
 | `tui.toml` | Die Oberflächeneinstellungen der Terminal-UI: den größten Teil von `[ui]` (Theme, Layout, Spalten, Anzeige von Diff und Bildern, Sprache, Maus- und Terminaloptionen, ...), die ganze Tabelle `[keybindings]` und `merge.side_by_side_min_width`. Sie stehen unter [`[ui]` in `tui.toml`](tui-toml.md#ui-in-tuitoml), [`[keybindings]`](tui-toml.md#keybindings) und [`[merge]`](tui-toml.md#merge). |
 
+[GitPoulpi Desktop](desktop.md) hat eine dritte Datei, [`desktop.toml`](desktop-toml.md), im selben Ordner:
+seine eigene Kopie der oberflächeneigenen `[ui]`-Schlüssel und von `[keybindings]`, dazu einige eigene
+Schlüssel (Fenstergröße, Zoom, Menüleiste). Es liest und schreibt `tui.toml` nie. Siehe
+[Einstellungen: eine gemeinsame Datei, eine Datei pro Oberfläche](desktop.md#einstellungen-eine-gemeinsame-datei-eine-datei-pro-oberfläche).
+
 - **Wie `tui.toml` entsteht.** GitPoulpi legt sie selbst an, als Kopie der
   Oberflächeneinstellungen aus `config.toml`: wenn die Terminal-UI startet und
   `config.toml` existiert, oder bei der ersten Änderung einer Oberflächeneinstellung.
@@ -36,13 +41,11 @@ Die Einstellungen liegen in zwei Dateien desselben Ordners.
   bleibt in ihrem Eintrag `[installation.settings.<id>]` der `config.toml` (siehe
   [`[installation]`](config-toml.md#installation-ein-eintrag-pro-gitpoulpi-auf-diesem-rechner)).
 
-Die Desktop-Oberfläche hat ihre eigene [`desktop.toml`](desktop-toml.md).
-
 ## Wo sie liegt und wie ein Wert gewählt wird
 
 | | |
 |---|---|
-| Datei | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), und daneben `tui.toml`. `gitpoulpi config path` gibt beide aus. |
+| Datei | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), sowie `tui.toml` und `desktop.toml` daneben. `gitpoulpi config path` gibt sie aus. |
 | Ein anderer Ordner | `GITPOULPI_CONFIG_DIR=<dir>` verschiebt den ganzen Konfigurationsordner (die Dateien, `sessions/`, die Port-Dateien des Daemons): eine portable Installation, ein Test oder ein Agent, der von Ihren eigenen Einstellungen ferngehalten wird. |
 | Vorrang | eingebauter Standard, dann `config.toml` (`tui.toml` für die Schlüssel, die sie besitzt), dann die Variable `GITPOULPI_*`, dann eine Kommandozeilenoption. Der höchste gewinnt. Ein falscher Wert (eine falsch geschriebene Auswahl in der Datei, eine fehlerhafte Variable) ist ein Fehler, nie still ignoriert. |
 | Variablen | Schlüssel großschreiben und Punkte in Unterstriche verwandeln: `general.auto_prune` wird zu `GITPOULPI_GENERAL_AUTO_PRUNE`. Nur für Schlüssel, die GitPoulpi tatsächlich liest (nicht die auf den Seiten [`config.toml`](config-toml.md) und [`tui.toml`](tui-toml.md) als *nicht genutzt* markierten, auch keine Listen wie `ui.log_columns_hidden`). |

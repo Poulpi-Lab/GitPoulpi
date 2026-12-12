@@ -127,7 +127,8 @@ görünümünün açıldığı şeydir ve tersi de geçerlidir):
   değişikliklerin dışındaki bir satırdaki yorum dizisi, *Gösterilen satırların dışındaki yorumlar* yerine
   satırının altında yer alır. Dosyanın metni arka planda okunur; o gelene kadar hunk'lar bunu söyleyen bir satırla
   ekranda kalır (Commit'ler sayfasında bir commit'in en çok 40 dosyası bu yolla okunur).
-- **WS**: yalnızca boşlukta farklılaşan değişiklikleri göster ya da yok say.
+- **WS**: boşlukları simgelerle göster (`·` boşluk, `→` sekme, `¬` satır sonu).
+- **⋯** menüsü, **Boşlukları yok say** (`I`): yalnızca boşlukta farklılaşan değişiklikleri gizle.
 - **Kaydır**: uzun satırları alt satıra kaydır.
 - **Yukarı / aşağı oklar**: önceki ve sonraki hunk.
 - **Map** (**`M`**): kaydırma çubuğunun yanındaki minimap, Diff görünümününkiyle tek bir ayar. Kaydırmak için ona
@@ -155,7 +156,7 @@ kopyalar. **Oluktan** (satır numaraları, işaret, `+`) başlayan bir sürükle
 yorum yapmak için, ve oluktaki bir çift tık hâlâ o satıra bir yorum başlatır.
 
 Diff görünümünün `n`, `p`, `m`, `w`, `s` tuşları incelemenin kendisine aittir; bu yüzden incelemede anahtarlar büyük
-harftir: **`V`** yerleşim, **`H`** hunk'lar veya tüm dosya, **`S`** boşluk, **`W`** kaydırma, **`J`** / **`K`** sonraki ve
+harftir: **`V`** yerleşim, **`H`** hunk'lar veya tüm dosya, **`S`** boşluk simgeleri, **`I`** boşlukları yok say, **`W`** kaydırma, **`J`** / **`K`** sonraki ve
 önceki hunk, **`E`** kodlama, **`M`** minimap. Her birinin bir palet satırı vardır (*İnceleme: Satır İçi veya Bölünmüş
 Yerleşim*, ...).
 
@@ -321,7 +322,8 @@ modelin yazmasından sonra değiştiyse kart *İstek, bu taslak yazıldığında
 | Dosyayı görüldü olarak işaretle | `v` | *İnceleme: Dosyayı Görüldü Olarak İşaretle* |
 | Satır içi / Bölünmüş | `V` | *İnceleme: Satır İçi veya Bölünmüş Yerleşim* |
 | Tüm dosya / yalnızca hunk'lar | `H` | *İnceleme: Tüm Dosya veya Yalnızca Hunk'lar* |
-| Yalnızca boşluk değişiklikleri | `S` | *İnceleme: Yalnızca Boşluk Değişikliklerini Göster veya Gizle* |
+| Boşluk simgeleri | `S` | *İnceleme: Boşlukları Göster veya Gizle* |
+| Boşluk değişikliklerini yok say | `I` | *İnceleme: Boşlukları Yok Saymayı Aç/Kapat* |
 | Sözcük kaydırma | `W` | *İnceleme: Sözcük Kaydırmayı Aç/Kapat* |
 | Sonraki / önceki hunk | `J` / `K` | *İnceleme: Sonraki Hunk*, *Önceki Hunk* |
 | Sonraki / önceki dosya | `]` / `[` | *İnceleme: Sonraki Dosya*, *Önceki Dosya* |

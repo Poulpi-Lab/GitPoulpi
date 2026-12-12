@@ -63,7 +63,8 @@ collegato)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` o `split` (`m` in un diff). |
 | `ui.diff_hunks_only` | `true` | `false` mostra l'intero file con le modifiche al loro posto (`H`). |
-| `ui.diff_show_whitespace` | `true` | Mostra le modifiche di soli spazi (`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | WS (`s`): disegna uno spazio come `·`, una tabulazione come `→` e il fine riga come `¬`, in un colore tenue, sulle righe del diff e della vista File. Una copia dà sempre il testo reale. |
+| `ui.diff_ignore_whitespace` | `false` | Ignora gli spazi (il menu `⋯` della barra del diff, `Shift+S`): una riga eliminata e la riga aggiunta in cui si è trasformata, uguali una volta tolti gli spazi, si mostrano come un'unica riga invariata, e un hunk senza altre modifiche scompare. Disattivato: le modifiche di soli spazi si vedono. |
 | `ui.diff_word_wrap` | `false` | Manda a capo le righe lunghe del diff (`w`; Impostazioni > Diff ed editor). |
 | `ui.diff_intraline` | `true` | Colora con uno sfondo più marcato le parole modificate di una riga modificata (palette `Diff: Attiva/disattiva l'evidenziazione delle parole modificate`; Impostazioni > Diff ed editor). |
 | `ui.minimap` | `false` | Una minimappa accanto alla barra di scorrimento del diff e dell'editor (`M`). |
@@ -120,6 +121,11 @@ in inglese qualunque sia la lingua.
 ancora accettate al caricamento), `ui.date_word_format` (rimossa da Impostazioni;
 ancora accettata al caricamento). Il vecchio `ui.diff_view_mode`
 viene letto una volta come `diff_layout` / `diff_hunks_only`.
+Il vecchio `ui.diff_show_whitespace` (che voleva dire «mostra le modifiche di
+soli spazi») si legge come `diff_ignore_whitespace = true` quando vale `false` e
+il file non imposta da sé `diff_ignore_whitespace`; non attiva mai i simboli e
+non viene mai riscritto. La sua variabile d'ambiente
+`GITPOULPI_UI_DIFF_SHOW_WHITESPACE` si legge allo stesso modo.
 
 ## `[merge]`
 

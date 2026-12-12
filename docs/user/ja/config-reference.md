@@ -13,19 +13,19 @@
 | `config.toml` | GitPoulpi のどの使い方にも共通するすべて：リポジトリ、アカウントと連携、git の動作、AI、MCP、更新、インストール、外部ツール、そして [`config.toml` の `[ui]`](config-toml.md#configtoml-の-ui) に挙げた少数の `[ui]` キー。 |
 | `tui.toml` | ターミナル UI のインターフェース設定：`[ui]` の大部分（テーマ、レイアウト、列、diff と画像の表示、言語、マウスとターミナルのオプションなど）、`[keybindings]` テーブル全体、`merge.side_by_side_min_width`。これらは [`tui.toml` の `[ui]`](tui-toml.md#tuitoml-の-ui)、[`[keybindings]`](tui-toml.md#keybindings)、[`[merge]`](tui-toml.md#merge) に挙げています。 |
 
+[GitPoulpi Desktop](desktop.md) には、同じフォルダーに 3 つ目のファイル [`desktop.toml`](desktop-toml.md) があります。インターフェースごとの `[ui]` キーと `[keybindings]` の独自のコピーに、独自のキー（ウィンドウのサイズ、ズーム、メニューバー）がいくつか加わります。`tui.toml` を読み書きすることはありません。[設定：共有ファイル 1 つと、インターフェースごとのファイル](desktop.md#設定共有ファイル-1-つとインターフェースごとのファイル)を参照してください。
+
 - **`tui.toml` が作られるとき。** GitPoulpi が自動的に作成します。`config.toml` にあるインターフェース設定のコピーとして、`config.toml` が存在する状態でターミナル UI が起動したとき、またはインターフェース設定を最初に変更したときに作られます。それによって `config.toml` が変更されることはありません。
 - **作られた後は、そのファイルが唯一の情報源**になります（そのファイルが持つキーについて）。記載のないキーは既定値になり、古い `config.toml` にまだ残っている値は使われません。そのようなキーをリセットするには、`tui.toml` から削除してください。
 - **古い GitPoulpi** が同じマシンにインストールされている場合、そちらは自分の完全な `config.toml` を読み続けます。その後に古いバージョンで変更した設定は新しいバージョンには反映されず、その逆も同様です。
 - **キーがどのファイルにあるか。** `gitpoulpi config get <key>` は（`--json` を付けると）JSON のフィールド `file` にそのファイルを表示し、`gitpoulpi config set <key> <value>` はそのファイルに書き込み、`gitpoulpi config path` は `path`（`config.toml`）と `tui_file`（`tui.toml`）を表示します。`gitpoulpi config get`、`set`、`GITPOULPI_UI_*` 変数は、キーをどちらのファイルが持っていても同じキー名（`ui.theme`）を使います。変数は引き続き両方のファイルより優先されます。
 - **インストール。** プライマリ以外のインストールの見た目は、`config.toml` のその `[installation.settings.<id>]` 項目に残ります（[`[installation]`](config-toml.md#installationこのマシンの-gitpoulpi-ごとに1項目)を参照）。
 
-デスクトップ版のインターフェースには専用の [`desktop.toml`](desktop-toml.md) があります。
-
 ## 保存場所と値の決まり方
 
 | | |
 |---|---|
-| ファイル | `%APPDATA%\GitPoulpi\config.toml`（Windows）、`~/.config/gitpoulpi/config.toml`（Linux）、`~/Library/Application Support/GitPoulpi/config.toml`（macOS）、およびその隣の `tui.toml`。`gitpoulpi config path` で両方を表示できます。 |
+| ファイル | `%APPDATA%\GitPoulpi\config.toml`（Windows）、`~/.config/gitpoulpi/config.toml`（Linux）、`~/Library/Application Support/GitPoulpi/config.toml`（macOS）、およびその隣の `tui.toml` と `desktop.toml`。`gitpoulpi config path` でそれらを表示できます。 |
 | 別のフォルダー | `GITPOULPI_CONFIG_DIR=<dir>` で設定フォルダー全体（各ファイル、`sessions/`、デーモンのポートファイル）を移せます。ポータブルインストール、テスト、自分の設定に触れさせたくないエージェントに使えます。 |
 | 優先順位 | 組み込みの既定値、次に `config.toml`（そのファイルが持つキーは `tui.toml`）、次に `GITPOULPI_*` 変数、最後にコマンドラインフラグの順で、後のものが優先されます。誤った値（ファイル内の選択肢の綴り間違い、不正な変数）はエラーになり、黙って無視されることはありません。 |
 | 変数 | キーを大文字にし、ドットをアンダースコアに替えます。`general.auto_prune` は `GITPOULPI_GENERAL_AUTO_PRUNE` です。GitPoulpi が実際に読むキーだけが対象です（[`config.toml`](config-toml.md) と [`tui.toml`](tui-toml.md) のページで「*未使用*」とされているキーや、`ui.log_columns_hidden` のようなリストは対象外です）。 |

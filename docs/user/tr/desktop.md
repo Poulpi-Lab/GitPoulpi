@@ -2,12 +2,12 @@
 
 # GitPoulpi Desktop
 
-GitPoulpi Desktop, terminal yerine masaüstü ortamını tercih edenler için kendi
-yerel penceresinde çalışan GitPoulpi'dir. Ayrı bir ürün değildir: terminal
-arayüzüyle aynı özelliklere, aynı adlara, aynı komut paletine ve aynı
-kısayollara sahiptir ve oturumun aynı arka plan süreciyle konuşur; bu yüzden
-masaüstü penceresinden, terminal arayüzünden, CLI'dan veya bir yapay zekâ
-ajanından (MCP) yapılan bir değişiklik diğerlerinde hemen görünür.
+GitPoulpi Desktop, kendi yerel penceresinde çalışan GitPoulpi'dir. Ayrı bir
+ürün değildir: terminal arayüzüyle aynı özelliklere, aynı adlara, aynı komut
+paletine ve aynı kısayollara sahiptir ve oturumun aynı arka plan süreciyle
+konuşur; bu yüzden masaüstü penceresinden, terminal arayüzünden, CLI'dan veya
+bir yapay zekâ ajanından (MCP) yapılan bir değişiklik diğerlerinde hemen
+görünür.
 
 Bu belgelerin geri kalanı masaüstü penceresi için de geçerlidir. Bu sayfa
 yalnızca ona özgü olanları listeler: nasıl edinileceği, ayarlarının nerede
@@ -41,15 +41,21 @@ alışkanlıklarını da ekler:
   kutuları arasında, rebase planının ve Ayarlar listelerinin satırlarını, pano
   kartlarını sütunlar arasında.
 - **Taşınabilir ve boyutlandırılabilir iletişim kutuları**: bir iletişim
-  kutusunu başlık çubuğundan sürükleyin, büyük olanları kenarlarından ve alt
-  köşelerinden boyutlandırın. Klavye karşılığı terminal arayüzündekiyle aynıdır
-  (`Ctrl+N`, ardından `m`). Bkz.
+  kutusunu başlık çubuğundan sürükleyin, büyük olanları dört kenarından ve dört
+  köşesinden herhangi biriyle boyutlandırın; başlık çubuğuna çift tıklamak
+  iletişim kutusunu kendi boyutuna ve yerine geri getirir. Klavye karşılığı
+  terminal arayüzündekiyle aynıdır (`Ctrl+N`, ardından `m`). Bkz.
   [Pencereleri taşımak ve boyutlandırmak](mouse-and-gestures.md#pencereleri-taşımak-ve-boyutlandırmak).
 - Diff'te, commit ayrıntılarındaki commit mesajında ve düzenleyicide fareyle
   **metin seçimi**; `Ctrl+C` ile (diff'te `y` ile de) sistem panosuna
   kopyalanır.
+- **Başlık çubuğundaki pencere düğmeleri**: küçült, büyüt ve kapat, ayrıca Genel
+  arama'nın hemen solunda komut paletini açan bir **Palet** düğmesi (`Ctrl+P`);
+  sekme satırı `…` sekme listesini korur ama `⌘` düğmesi yoktur.
 - **Kendi yazı tipleri**: arayüz ve eş aralıklı yazı tipleri programın içine
   gömülüdür, bu yüzden simgeler için Nerd Font veya emoji yazı tipi gerekmez.
+  Pencerenin beş bölümü (arayüz, Log, kenar çubuğu, ayrıntılar, kod) her biri
+  kendi ailesine, boyutuna ve kalınlığına sahip olabilir.
 - **Pencerenin çizdiği görseller**: commit grafiği, yazar avatarları ve görsel
   görünümü hiçbir terminal grafik protokolüne ihtiyaç duymaz.
 
@@ -78,10 +84,14 @@ cargo build --release
 ```
 
 Program `desktop/target/release/gitpoulpi-desktop` dosyasıdır (Windows'ta
-`.exe`). İlk derleme kullanıcı arayüzü araç takımını da derler ve birkaç dakika
-sürer. Masaüstü kodunun `desktop/` içinde kendi Cargo çalışma alanı vardır, bu
-yüzden kök klasörün derlemesine dahil değildir. Kaynak koddan yapılan bir
-derleme kendini güncellemez (bkz. [Güncellemeler](updates.md)).
+`.exe`). Klonun kökünden `./build-desktop.sh` (Windows: `build-desktop`) aynı
+işi yapar ve boyutunu yazdırır; `build-desktop-opti` ve `build-desktop-custom`
+optimize ve özel derlemeleri üretir (bkz.
+[Özel derlemeler](custom-builds.md#masaüstü-penceresi)).
+İlk derleme grafik arayüz araç setini derler ve birkaç dakika sürer. Masaüstü
+kodunun `desktop/` içinde kendi Cargo çalışma alanı vardır, bu yüzden kök
+klasörün derlemesine dahil değildir. Kaynaktan derlenen bir program kendini
+güncellemez (bkz. [Güncellemeler](updates.md)).
 
 ## İlk başlatma
 
@@ -113,15 +123,20 @@ ajanın yaptıkları pencerede görünür.
 [Ayarlar](settings.md#başlatıcı)), tek bir farkla: masaüstü penceresinden
 oluşturulan kısayollar masaüstü penceresini başlatır. **Başlatıcı: Kısayol
 Oluştur** ve **Başlatıcı: Masaüstü Kısayolu Oluştur**, masaüstü programının
-kendi girdisini, kurulumun adına ` Desktop` eklenerek adlandırılmış biçimde
-(örneğin `GitPoulpi Desktop`), uygulama başlatıcısına veya Başlat menüsüne ve
-Masaüstü'ne yazar. Girdi `gitpoulpi-desktop --launcher` komutunu terminal
-olmadan doğrudan çalıştırır, bu yüzden **Başlatıcıdan başlangıç sekmesi** ona
-uygulanır. Dosyalarının kendi adları vardır, bu yüzden terminal arayüzünün
-kısayollarına hiç dokunulmaz. Linux'ta girdi pencerenin sınıfını
-(`gitpoulpi-desktop`) taşır, böylece bir dock pencereyi onun altında gruplar.
-Terminal arayüzününki gibi girdi de her başlatmada taşınan bir programı veya
-ahtapotun yeni rengini kendiliğinden izler.
+`GitPoulpi Desktop` adlı kendi girdisini (kaynak klonundan derlenen bir program
+için `GitPoulpi Desktop (dev)`, başka bir kurulum bu adı zaten taşıyorsa sonuna
+bir numara eklenir; **Ayarlar > Başlatıcı** içindeki **Başlatıcı adı** satırı
+adını değiştirir) uygulama başlatıcısına veya Başlat menüsüne ve Masaüstü'ne
+yazar. Girdi `gitpoulpi-desktop --launcher` komutunu terminal olmadan doğrudan
+çalıştırır, bu yüzden **Başlatıcıdan başlangıç sekmesi** ona uygulanır.
+Dosyalarının kendi adları vardır, bu yüzden terminal arayüzünün kısayollarına
+hiç dokunulmaz. Linux'ta girdi pencerenin sınıfını (`gitpoulpi-desktop`) taşır,
+böylece bir dock pencereyi onun altında gruplar. Terminal arayüzününki gibi
+girdi de her başlatmada taşınan bir programı veya ahtapotun yeni rengini
+kendiliğinden izler. Masaüstü programının kendi ahtapot rengi vardır: onu
+Ayarlar'ındaki **Ahtapot rengi** satırı ve GitPoulpi Hakkında penceresi belirler
+(`desktop_logo_color`); terminal arayüzünün rengi ile masaüstünün rengi birbirini
+asla değiştirmez.
 
 Komut takma adları, PATH girdisi ve dosya yöneticisinin **GitPoulpi'de aç**
 menüsü kurulumun kendisine aittir ve terminal arayüzünün Ayarlar'ından olduğu
@@ -177,6 +192,13 @@ temasını değiştirmez, tersi de geçerlidir. Her anahtarın sınıflandırmas
 - **Yakınlaştırma (%)** (Ayarlar > Görünüm): tüm pencerenin yakınlaştırması, 50
   ile 300 arası. Anahtar:
   [`ui.zoom_percent`](desktop-toml.md#menü-çubuğu-ve-yakınlaştırma).
+- **Yazı tipleri** (Ayarlar > Görünüm): arayüz, Log, kenar çubuğu, ayrıntılar ve
+  kod bölümlerinin her biri için bir aile, bir boyut ve bir kalınlık.
+  Anahtarlar: [`ui.font_<area>_*`](desktop-toml.md#yazı-tipleri).
+- **Satır aralığı** ve **Grafik dairelerinin boyutu** (Ayarlar > Log ve
+  grafik): iki Log satırı arasındaki boşluk ve grafik dairelerinin boyutu.
+  Anahtarlar:
+  [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-görünümü).
 
 ![Masaüstü penceresinde Ayarlar > Görünüm, Menü çubuğu ve Yakınlaştırma (%) satırlarıyla](../images/desktop-settings.png)
 

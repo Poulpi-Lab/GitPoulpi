@@ -6,6 +6,10 @@ Cette page nomme chaque zone de la fenêtre GitPoulpi, de haut en bas. Les autre
 pages utilisent les mêmes noms. Les images utilisent un petit dépôt de
 démonstration avec des auteurs inventés.
 
+**Bureau.** [GitPoulpi Desktop](desktop.md) a les mêmes zones avec les mêmes noms,
+plus une barre de menus au-dessus des onglets (cachée jusqu'à `Alt` ou `F10` par
+défaut).
+
 ![La fenêtre principale avec ses zones : barre d'onglets, barre d'outils, panneau latéral Refs, Log, volet des modifications locales, formulaire de commit et ligne d'état](../images/hero.png)
 
 ## Le cadre
@@ -25,6 +29,11 @@ Le bord supérieur de la fenêtre affiche
 - **⌕ Recherche globale** (une loupe et son libellé), juste à gauche de l'engrenage, ouvre la [recherche globale](search.md) (`Ctrl+Alt+F`). C'est le premier élément à céder la place quand la barre de titre est trop étroite : le libellé disparaît d'abord (la loupe reste), puis le bouton.
 - L'**engrenage** (`⚙`), juste à gauche de la **×**, ouvre les **Paramètres** (`Ctrl+,`).
 - **×** à l'extrémité droite quitte, comme `q`.
+
+**Bureau.** Dans [GitPoulpi Desktop](desktop.md), la barre de titre porte aussi
+les boutons réduire, agrandir et fermer de la fenêtre, et un bouton **Palette**
+juste à gauche de Recherche globale ouvre la palette de commandes (`Ctrl+P`) ;
+la ligne des onglets n'y a pas de bouton `⌘`.
 
 ![La fenêtre À propos par-dessus la fenêtre principale : la pieuvre en pixels, la version, la licence, les fonctions du build, les liens et le nombre de crates](../images/about.png)
 
@@ -86,12 +95,13 @@ faire défiler), ou utilisez la molette sur la ligne (vers le haut ou la gauche 
 les onglets précédents). Chaque fois que l'onglet actif change (vous changez d'onglet
 au clavier, par le sélecteur d'onglets ou la palette, ouvrez ou fermez un onglet,
 ou redimensionnez la fenêtre), la ligne défile juste assez pour le montrer en entier.
-Si la place le permet, un bouton `…` après la flèche droite ouvre le sélecteur
-d'onglets. Faire glisser un onglet sur une flèche fait défiler la ligne tant que vous
+La ligne se termine toujours par deux boutons, quelle que soit la largeur de la
+fenêtre : `⌘` ouvre la palette de commandes (`Ctrl+P`) et `…` ouvre le sélecteur
+d'onglets (`t`). Faire glisser un onglet sur une flèche fait défiler la ligne tant que vous
 y restez, pour le déposer au-delà des onglets visibles. `Ctrl+N` affiche un badge sur
 chaque flèche active.
 
-**Paramètres > Apparence > Position de la barre d'onglets** déplace cette ligne en bas de la fenêtre (sous la ligne d'état) ou en fait une colonne au bord gauche : un onglet par ligne, Accueil d'abord, puis la pastille d'espace de travail, le Radar, l'onglet Espaces de travail, les onglets (un nom long finit par `…`) et le `+`. Quand les onglets dépassent les lignes, une ligne `…` indique combien sont cachés au-dessus (`▲`) et en dessous (`▼`) et ouvre la liste des onglets ; la molette fait défiler la colonne. À côté d'une barre d'outils en colonne, les onglets restent à l'extérieur. Une fenêtre de moins de 80 colonnes garde les onglets en haut. Clics, croix de fermeture, clic du milieu, menu du clic droit, glisser pour réordonner et clavier marchent de la même façon à chaque position.
+**Paramètres > Apparence > Position de la barre d'onglets** déplace cette ligne en bas de la fenêtre (sous la ligne d'état) ou en fait une colonne au bord gauche : un onglet par ligne, Accueil d'abord, puis la pastille d'espace de travail, le Radar, l'onglet Espaces de travail, les onglets (un nom long finit par `…`), une ligne `…` qui ouvre la liste des onglets (avec le nombre d'onglets cachés au-dessus, `▲`, et en dessous, `▼`, quand ils dépassent les lignes) et se termine par le bouton de palette `⌘`, et le `+`. La molette fait défiler la colonne. À côté d'une barre d'outils en colonne, les onglets restent à l'extérieur. Une fenêtre de moins de 80 colonnes garde les onglets en haut. Clics, croix de fermeture, clic du milieu, menu contextuel, glisser pour réordonner et clavier fonctionnent de la même façon dans toutes les positions.
 
 - Le **+** juste après le dernier onglet ouvre un petit menu : **Nouvel onglet**
   (`Alt+T`, palette **Onglet : Nouvel onglet**) et, tant que leurs onglets sont
@@ -275,7 +285,9 @@ Lignes spéciales :
   droite.
 - **Lignes de stash** : un petit carré sur une voie, à côté du commit sur lequel
   le stash a été fait.
-- Pendant une recherche, les lignes qui ne correspondent pas sont estompées.
+- Pendant une recherche ou un filtre d'auteur, le texte des lignes qui ne
+  correspondent pas (message, auteur, date, modifications, SHA) est estompé ;
+  leur graphe et leurs pastilles de ref gardent leurs couleurs.
 
 Survolez une cellule pour une infobulle avec le texte complet. Clic droit sur une
 ligne pour le [menu du commit](log-and-history.md#le-menu-du-commit).
@@ -284,7 +296,9 @@ ligne pour le [menu du commit](log-and-history.md#le-menu-du-commit).
 
 ## Le volet de droite
 
-Le volet de droite suit la sélection dans le Log.
+Le volet de droite suit la sélection dans le Log. Le `›` à l'extrémité gauche de
+son titre le replie (`Ctrl+N Shift+L`), en miroir du `‹` du titre du panneau
+latéral Refs ; une fine bande au bord de la fenêtre le fait revenir.
 
 **Modifications locales** (la ligne WIP est sélectionnée) :
 
@@ -348,7 +362,8 @@ barre de boutons court en haut :
 | `↑` `↓` | Hunk précédent ou suivant. |
 | **En ligne**, **Côte à côte** | Une colonne, ou avant et après. |
 | **Hunks** | Seulement les hunks modifiés, ou le fichier entier. |
-| **Esp.** | Afficher ou masquer les modifications d'espaces seuls. |
+| **Esp.** | Afficher les espaces : `·` pour un espace, `→` pour une tabulation, `¬` en fin de ligne, dans une couleur atténuée (désactivé par défaut ; une copie donne toujours le vrai texte). |
+| **⋯** | Les boutons qui ne tiennent pas, et **Ignorer les espaces** (`Shift+S`) : masquer les modifications qui ne diffèrent que par des espaces (désactivé par défaut). |
 | **Retour** | Replier les longues lignes. |
 | **Carte** | Une minimap de tout le fichier à côté de la barre de défilement. |
 | **Encodage** | L'encodage dans lequel le fichier est lu (**Auto** en premier). |
@@ -431,6 +446,10 @@ colonnes du Log, les volets de l'éditeur de merge, et le séparateur du sélect
 de dossiers. Les tailles sont stockées en proportions de la fenêtre, si bien
 qu'une disposition faite sur un terminal large convient aussi à un terminal
 étroit.
+
+**Bureau.** [GitPoulpi Desktop](desktop.md) retient aussi la taille et la position
+de la fenêtre, et garde les tailles des volets et des colonnes en pixels dans
+`desktop.toml` ; les largeurs des colonnes du Log peuvent être gardées par dépôt.
 
 Pour réinitialiser toutes les tailles, lancez la commande de palette `Navigation : Réinitialiser la disposition`.
 Certaines tailles ont aussi leur propre réinitialisation :

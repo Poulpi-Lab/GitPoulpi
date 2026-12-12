@@ -23,6 +23,10 @@ pode procurar, clonar ou inicializar um repositório (veja o
 Os ícones precisam de uma Nerd Font ou de um tipo de letra com emoji. Se vir
 quadrados, consulte a [Resolução de problemas](troubleshooting.md).
 
+**Ambiente de trabalho.** Para usar o GitPoulpi na sua própria janela em vez de
+num terminal, consulte [GitPoulpi Desktop](desktop.md). O resto desta página
+aplica-se-lhe tal como está.
+
 ![A janela principal: a barra lateral Refs à esquerda, o grafo do Log ao centro e as alterações em curso com o formulário de commit à direita](../images/hero.png)
 
 ## 2. Três teclas para aprender tudo o resto

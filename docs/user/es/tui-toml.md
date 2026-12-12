@@ -61,7 +61,8 @@ correos de los autores a Gravatar, y consulta a tu cuenta conectada de GitHub/Gi
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` o `split` (`m` en un diff). |
 | `ui.diff_hunks_only` | `true` | `false` muestra el archivo entero con los cambios en su sitio (`H`). |
-| `ui.diff_show_whitespace` | `true` | Muestra los cambios que son solo de espacios en blanco (`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | EB (`s`): dibuja un espacio como `·`, un tabulador como `→` y el final de línea como `¬`, en un color tenue, en las líneas del diff y de la vista Archivo. Al copiar se obtiene siempre el texto real. |
+| `ui.diff_ignore_whitespace` | `false` | Ignorar espacios en blanco (el menú `⋯` de la barra del diff, `Shift+S`): una línea eliminada y la línea añadida en que se convirtió, iguales una vez quitados sus espacios en blanco, se muestran como una sola línea sin cambios, y un hunk sin otro cambio desaparece. Desactivado: se muestran los cambios solo de espacios en blanco. |
 | `ui.diff_word_wrap` | `false` | Ajusta las líneas largas del diff (`w`; Ajustes > Diff y editor). |
 | `ui.diff_intraline` | `true` | Pinta con un fondo más intenso las palabras cambiadas de una línea modificada (paleta `Diff: Alternar el resaltado de palabras cambiadas`; Ajustes > Diff y editor). |
 | `ui.minimap` | `false` | Un minimapa junto a la barra de desplazamiento del diff y del editor (`M`). |
@@ -117,6 +118,11 @@ por defecto, o `"english"`) mantiene los nombres en inglés sea cual sea el idio
 se sigue aceptando al cargar), `ui.date_word_format` (eliminada de Ajustes; se sigue
 aceptando al cargar). El antiguo `ui.diff_view_mode`
 se lee una vez como `diff_layout` / `diff_hunks_only`.
+El antiguo `ui.diff_show_whitespace` (que significaba «mostrar los cambios solo
+de espacios en blanco») se lee como `diff_ignore_whitespace = true` cuando vale
+`false` y el archivo no define él mismo `diff_ignore_whitespace`; nunca activa
+los símbolos y nunca se reescribe. Su variable de entorno
+`GITPOULPI_UI_DIFF_SHOW_WHITESPACE` se lee del mismo modo.
 
 ## `[merge]`
 

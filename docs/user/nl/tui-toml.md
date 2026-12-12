@@ -61,7 +61,8 @@ van auteurs naar Gravatar gestuurd en wordt je verbonden GitHub/GitLab-account g
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` of `split` (`m` in een diff). |
 | `ui.diff_hunks_only` | `true` | `false` toont het hele bestand met de wijzigingen op hun plaats (`H`). |
-| `ui.diff_show_whitespace` | `true` | Toon wijzigingen die alleen witruimte betreffen (`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | WS (`s`): tekent een spatie als `·`, een tab als `→` en het regeleinde als `¬`, in een gedempte kleur, op de regels van de diff en de Bestandsweergave. Een kopie geeft altijd de echte tekst. |
+| `ui.diff_ignore_whitespace` | `false` | Witruimte negeren (het menu `⋯` van de diffbalk, `Shift+S`): een verwijderde regel en de toegevoegde regel die hij werd, gelijk zonder hun witruimte, worden als één ongewijzigde regel getoond, en een hunk zonder andere wijziging verdwijnt. Uit: wijzigingen in alleen witruimte worden getoond. |
 | `ui.diff_word_wrap` | `false` | Breek lange diff-regels af (`w`; Instellingen > Diff & editor). |
 | `ui.diff_intraline` | `true` | Kleur de gewijzigde woorden van een gewijzigde regel met een sterkere achtergrond (palet `Diff: Markering van gewijzigde woorden omschakelen`; Instellingen > Diff & editor). |
 | `ui.minimap` | `false` | Een minimap naast de schuifbalk van de diff en de editor (`M`). |
@@ -117,6 +118,11 @@ de standaard, of `"english"`) houdt de namen Engels, welke taal ook.
 bij het laden nog geaccepteerd), `ui.date_word_format` (uit Instellingen verwijderd; bij
 het laden nog geaccepteerd). De oude `ui.diff_view_mode`
 wordt eenmalig gelezen als `diff_layout` / `diff_hunks_only`.
+Het oude `ui.diff_show_whitespace` (dat "wijzigingen in alleen witruimte tonen"
+betekende) wordt gelezen als `diff_ignore_whitespace = true` wanneer het `false`
+is en het bestand `diff_ignore_whitespace` niet zelf instelt; het zet nooit de
+symbolen aan en wordt nooit herschreven. Zijn omgevingsvariabele
+`GITPOULPI_UI_DIFF_SHOW_WHITESPACE` wordt op dezelfde manier gelezen.
 
 ## `[merge]`
 

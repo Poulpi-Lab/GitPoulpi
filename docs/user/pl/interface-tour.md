@@ -6,6 +6,10 @@ Ta strona nazywa każdy obszar okna GitPoulpi, od góry do dołu. Pozostałe
 strony używają tych samych nazw. Zdjęcia pokazują małe repozytorium demo
 ze zmyślonymi autorami.
 
+**Wersja desktopowa.** [GitPoulpi Desktop](desktop.md) ma te same obszary o tych
+samych nazwach, a do tego pasek menu nad kartami (domyślnie ukryty, dopóki nie
+naciśniesz `Alt` lub `F10`).
+
 ![Główne okno z jego obszarami: pasek kart, pasek narzędzi, panel boczny Refs, Log, panel zmian roboczych, formularz commita i pasek stanu](../images/hero.png)
 
 ## Rama okna
@@ -25,6 +29,11 @@ Górna krawędź okna wyświetla
 - **⌕ Szukaj wszędzie** (lupa z etykietą), tuż na lewo od koła zębatego, otwiera [wyszukiwanie globalne](search.md) (`Ctrl+Alt+F`). Jako pierwszy ustępuje miejsca, gdy pasek tytułu jest za wąski: najpierw znika etykieta (lupa zostaje), potem cały przycisk.
 - **Koło zębate** (`⚙`), tuż na lewo od **×**, otwiera **Ustawienia** (`Ctrl+,`).
 - **×** na prawym końcu kończy program, tak jak `q`.
+
+**Wersja desktopowa.** W [GitPoulpi Desktop](desktop.md) pasek tytułu ma też
+przyciski okna minimalizuj, maksymalizuj i zamknij, a przycisk **Paleta** tuż na
+lewo od Szukaj wszędzie otwiera paletę poleceń (`Ctrl+P`); rząd kart nie ma tam
+przycisku `⌘`.
 
 ![Okno O programie nad oknem głównym: pikselowa ośmiornica, wersja, licencja, funkcje kompilacji, linki i liczba crate'ów](../images/about.png)
 
@@ -79,12 +88,13 @@ przewijać dalej), albo użyj kółka nad rzędem (w górę lub w lewo pokazuje
 wcześniejsze karty). Gdy tylko zmieni się bieżąca karta (przełączasz karty z
 klawiatury, przez selektor kart lub paletę, otwierasz albo zamykasz kartę, albo
 zmieniasz rozmiar okna), rząd przewija się akurat tyle, by pokazać ją w całości.
-Gdy jest miejsce, przycisk `…` za prawą strzałką otwiera selektor kart.
+Rząd zawsze kończy się dwoma przyciskami, przy każdej szerokości okna: `⌘`
+otwiera paletę poleceń (`Ctrl+P`), a `…` selektor kart (`t`).
 Przeciągnięcie karty na strzałkę przewija rząd, dopóki ją tam trzymasz, więc
 możesz upuścić kartę za tymi widocznymi na ekranie. `Ctrl+N` pokazuje plakietkę
 przy każdej aktywnej strzałce.
 
-**Ustawienia > Wygląd > Położenie paska kart** przenosi ten wiersz na dół okna (pod pasek stanu) albo zamienia go w kolumnę przy lewej krawędzi: jedna karta w wierszu, najpierw Start, potem znacznik obszaru roboczego, Radar, karta Obszary robocze, karty (długa nazwa kończy się `…`) i `+`. Gdy kart jest więcej niż wierszy, wiersz `…` pokazuje, ile ukrytych jest powyżej (`▲`) i poniżej (`▼`), i otwiera listę kart; kółko przewija kolumnę. Obok paska narzędzi w kolumnie karty zostają na zewnątrz. Okno węższe niż 80 kolumn trzyma karty u góry. Kliknięcia, krzyżyk zamykania, środkowy przycisk, menu prawego przycisku, przeciąganie do zmiany kolejności i klawiatura działają tak samo w każdym położeniu.
+**Ustawienia > Wygląd > Położenie paska kart** przenosi ten wiersz na dół okna (pod pasek stanu) albo zamienia go w kolumnę przy lewej krawędzi: jedna karta w wierszu, najpierw Start, potem znacznik obszaru roboczego, Radar, karta Obszary robocze, karty (długa nazwa kończy się `…`), wiersz `…`, który otwiera listę kart (z liczbą kart ukrytych powyżej, `▲`, i poniżej, `▼`, gdy kart jest więcej niż wierszy) i kończy się przyciskiem palety `⌘`, oraz `+`. Kółko przewija kolumnę. Obok paska narzędzi w kolumnie karty zostają na zewnątrz. Okno węższe niż 80 kolumn zostawia karty na górze. Kliknięcia, krzyżyki zamykania, środkowy przycisk, menu kontekstowe, przeciąganie w celu zmiany kolejności i klawiatura działają tak samo w każdym położeniu.
 
 - **+** tuż za ostatnią kartą otwiera małe menu: **Nowa karta** (`Alt+T`,
   paleta **Karta: Nowa karta**) oraz, gdy ich karty są zamknięte, **Radar**
@@ -275,7 +285,9 @@ Wiersze specjalne:
   plików. Kliknij go, aby zrobić stage i commit w prawym panelu.
 - **Wiersze stashy**: mały kwadrat na ścieżce, obok commita, na którym zrobiono
   stash.
-- Podczas wyszukiwania wiersze, które nie pasują, są przyciemnione.
+- Podczas wyszukiwania lub filtra autora tekst wierszy, które nie pasują
+  (wiadomość, autor, data, zmiany, SHA), jest przyciemniony; ich graf i
+  plakietki refów zachowują kolory.
 
 Najedź na komórkę, aby zobaczyć podpowiedź z pełnym tekstem. Kliknij wiersz
 prawym przyciskiem, aby zobaczyć [menu commita](log-and-history.md#menu-commita).
@@ -284,7 +296,9 @@ prawym przyciskiem, aby zobaczyć [menu commita](log-and-history.md#menu-commita
 
 ## Prawy panel
 
-Prawy panel podąża za zaznaczeniem w Logu.
+Prawy panel podąża za zaznaczeniem w Logu. `›` na lewym końcu jego tytułu
+zwija go (`Ctrl+N Shift+L`), lustrzanie do `‹` w tytule panelu bocznego Refs;
+cienki pasek przy krawędzi okna przywraca go.
 
 **Zmiany robocze** (zaznaczony jest wiersz WIP):
 
@@ -346,7 +360,8 @@ góry biegnie pasek przycisków:
 | `↑` `↓` | Poprzedni lub następny hunk. |
 | **W linii**, **Obok siebie** | Jedna kolumna albo obok siebie. |
 | **Hunki** | Tylko zmienione hunki albo cały plik. |
-| **WS** | Pokaż lub ukryj zmiany samych białych znaków. |
+| **WS** | Pokaż białe znaki: `·` dla spacji, `→` dla tabulatora, `¬` na końcu wiersza, w stonowanym kolorze (domyślnie wyłączone; kopia zawsze daje prawdziwy tekst). |
+| **⋯** | Przyciski, które się nie mieszczą, oraz **Ignoruj białe znaki** (`Shift+S`): ukryj zmiany różniące się tylko białymi znakami (domyślnie wyłączone). |
 | **Zawij** | Zawija długie linie. |
 | **Mapa** | Minimapa całego pliku obok paska przewijania. |
 | **Kodowanie** | Kodowanie, w którym plik jest czytany (najpierw **Auto**). |
@@ -426,6 +441,10 @@ podziałów między panelem bocznym Refs, Logiem i prawym panelem, wysokości
 każdej sekcji Refs, bloku opisu commita, szerokości kolumn Logu, paneli
 edytora merge i podziału selektora folderów. Rozmiary są zapisywane jako części
 okna, więc układ zrobiony na szerokim terminalu pasuje także do wąskiego.
+
+**Wersja desktopowa.** [GitPoulpi Desktop](desktop.md) pamięta też rozmiar i
+położenie okna, a rozmiary paneli i kolumn trzyma w pikselach w `desktop.toml`;
+szerokości kolumn Logu mogą być zapamiętane dla każdego repozytorium.
 
 Aby zresetować wszystkie rozmiary, uruchom polecenie palety
 `Nawigacja: Resetuj układ`. Niektóre rozmiary mają też własny reset:

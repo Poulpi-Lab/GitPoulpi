@@ -57,7 +57,8 @@ Gravatar och frågar ditt anslutna GitHub/GitLab-konto)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` eller `split`. |
 | `ui.diff_hunks_only` | `true` | `false` visar hela filen med ändringarna på plats. |
-| `ui.diff_show_whitespace` | `true` | Visa ändringar som bara gäller blanksteg. |
+| `ui.diff_whitespace_glyphs` | `false` | WS: ritar ett mellanslag som `·`, en tabb som `→` och radslutet som `¬`, i en dämpad färg. En kopia ger alltid den verkliga texten. |
+| `ui.diff_ignore_whitespace` | `false` | Ignorera blanksteg (diff-fältets meny `...`, `Shift+S`): ändringar som bara skiljer sig i blanksteg visas som oförändrade rader. Den gamla `ui.diff_show_whitespace` satt till `false` läses här som `true` så länge den här nyckeln saknas; den gamla nyckeln skrivs aldrig om och slår aldrig på symbolerna. |
 | `ui.diff_word_wrap` | `false` | Radbryt långa diff-rader. |
 | `ui.diff_intraline` | `true` | Färga de ändrade orden på en ändrad rad med en starkare bakgrund. |
 | `ui.minimap` | `false` | En minikarta bredvid rullningslisten i diffen och redigeraren. |
@@ -110,6 +111,43 @@ sitt intervall när det läses; `gitpoulpi config set desktop.ui.<nyckel>` avvis
 | `ui.menu_bar` | `"auto"` | `auto`: menyraden är dold tills du trycker på `Alt` eller `F10`. `always`: alltid synlig. Inställningar > Utseende > **Menyrad**. |
 | `ui.zoom_percent` | `100` | Zoomen för hela fönstret (gränssnittets skala och teckenstorlek), 50 till 300. `Ctrl+Plus`, `Ctrl+Minus` och `Ctrl+0` ändrar den. Inställningar > Utseende > **Zoom (%)**. |
 
+### Typsnitt
+
+Fem delar av fönstret har ett eget typsnitt, var och en med tre nycklar:
+`ui.font_<area>_family`, `ui.font_<area>_size` och `ui.font_<area>_weight`, där
+`<area>` är ett av orden nedan. De finns under Inställningar > Utseende, under
+**Typsnitt**, och gäller direkt. En nyckel som saknas är standardvärdet. Ett
+värde som inte går att läsa (en vikt som inte är ett av de fem orden, en storlek
+som inte är ett tal eller ligger utanför sitt intervall, en familj som är tom
+eller på flera rader) är också standardvärdet, utan att resten av filen
+påverkas; `gitpoulpi config set` avvisar det. En familj som inte är installerad
+på den här datorn ritas med det inbyggda typsnittet.
+
+| Del | Vad den omfattar | Standardstorlek | Storlekar |
+|---|---|---|---|
+| `ui` | Verktygsfältet, menyerna, flikarna, dialogrutorna, Inställningar och statusraden: fönstrets grundtext, som mindre etiketter får sin storlek från | `16` | 12 till 22 |
+| `log` | Log-raderna (Meddelande, Författare, Datum, SHA) och dess kolumnrubriker | `13` | 10 till 18 |
+| `sidebar` | Refs-panelen och den högra panelens listor (deras grundtext) | `16` | 12 till 22 |
+| `details` | Detaljerna och meddelandet för den markerade committen (meddelandets text) | `13` | 10 till 20 |
+| `code` | Diffar, filvyer, redigeraren och sammanslagningsredigeraren (monospace; raderna växer med texten) | `12` | 9 till 24 |
+
+| Nyckel | Standard | Värden och effekt |
+|---|---|---|
+| `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | En typsnittsfamilj som är installerad på den här datorn; tomt är det inbyggda typsnittet (Adwaita Sans, JetBrains Mono för `code`). |
+| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | se ovan | Storleken i logiska pixlar vid 100 % zoom (zoomen skalar den). |
+| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` eller `bold`. Text som är fet av en anledning (en rubrik, den utcheckade grenen) förblir fet. |
+
+### Logens utseende
+
+Under Inställningar > Log & graf; de gäller direkt. Ett värde som inte går att
+läsa är standardvärdet.
+
+| Nyckel | Standard | Värden och effekt |
+|---|---|---|
+| `ui.log_row_spacing` | `"compact"` | Utrymmet mellan två Log-rader: `compact` (rader på 22 px), `comfortable` (4 px mer) eller `spacious` (8 px mer). Texten, grafens banor och cirklar och ref-kopplingarna förblir centrerade. Inställningar > Log & graf > **Radavstånd**. |
+| `ui.log_node_size` | `"normal"` | Storleken på grafens cirklar och avatarerna i dem: `small`, `normal` eller `large`. En cirkel växer aldrig ur sin rad: en stor får sin fulla storlek med ett luftigare avstånd. Inställningar > Log & graf > **Storlek på grafens cirklar**. |
+| `ui.author_tooltip_avatar` | `false` | Tooltipen för en Log-rads författare visar författarens avatar bredvid namn och adress. Av: bara namn och adress. Inställningar > Utseende > **Visa avataren i författarens tooltip**. |
+
 ### Fönster och paneler
 
 Skrivs när du flyttar, ändrar storlek på eller maximerar fönstret, eller drar en avdelare.
@@ -132,12 +170,14 @@ Skrivs när du flyttar, ändrar storlek på eller maximerar fönstret, eller dra
 | `ui.column_widths_px.author_w` | `130` | Kolumnen Författare, 72 till 400. |
 | `ui.column_widths_px.date_w` | `132` | Kolumnen Datum, 124 till 240. |
 | `ui.column_widths_px.sha_w` | `72` | Kolumnen SHA, 72 till 160. |
+| `ui.column_widths_px.message_w` | saknas | Kolumnen Meddelande i Log-layouten `scroll`, 80 till 4000, när den har dragits eller anpassats där; saknas den tar den det som de andra lämnar. Layouten `fit` ignorerar den. |
 | `ui.commit_column` | `"auto"` | Commit-kolumnen bredvid en diff-, fil- eller blame-vy: `auto` (visas när fönstret är tillräckligt brett), `on`, `off`. |
 | `ui.commit_column_mode` | `"file"` | Vilken lista den visar: `file` (den öppna filens commits) eller `all` (alla commits, med grafen). |
 | `ui.commit_column_widths_px` | tom | De dragna bredderna för commit-kolumnens delar, efter namn (`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`), 24 till 800; en utelämnad del är automatisk och ett okänt namn tas bort. |
 
-Kolumnen Meddelande tar det som de andra lämnar. `ui.column_widths_px` innehåller
-bredderna för ett repository som saknar egna (se nedan).
+Kolumnen Meddelande tar det som de andra lämnar, utom i layouten `scroll` när den
+väl har fått en storlek. `ui.column_widths_px` innehåller bredderna för ett
+repository som inte har egna (se nedan).
 
 ## `[repos."<path>"]`
 

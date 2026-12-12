@@ -80,6 +80,9 @@ Eine kurze Dropdownliste ohne Filterfeld wählt die Zeile beim ersten Klick. Ein
 Kontextmenü führt die Zeile beim ersten Klick aus. Die Tasten für diese Listen stehen
 in [Tastenkürzel](keybindings.md#filterbare-popup-listen).
 
+**Desktop:** In den Einstellungen von [GitPoulpi Desktop](desktop.md) wählt
+jede Auswahlliste beim ersten Klick, auch die mit einem Filterfeld.
+
 ## Bildlaufleisten
 
 Jeder Bereich, der scrollen kann, zeigt an seinem Rand eine dünne Bildlaufleiste, wenn
@@ -117,7 +120,11 @@ Bildlaufleisten. Klicken Sie auf eine Markierung, um dorthin zu gehen.
 - **Das Log seitlich scrollen** (das Spaltenlayout `scroll`; Einstellungen > Verlauf & Graph > Spaltenlayout oder das Kontrollkästchen `Seitlich scrollen` der Auswahl): das horizontale Mausrad oder `Shift`+Rad über der Tabelle, die Leiste am unteren Rand (Griff ziehen, auf die leere Schiene klicken, Endpfeile anklicken) oder `Shift+Links` / `Shift+Rechts`. Im Standardlayout `fit` füllen die Spalten den Bereich, und es gibt nichts zu scrollen.
 - **Einen Listenbereich seitlich scrollen**, wenn eine Zeile breiter ist als der Bereich: ein Abschnitt der Refs (ein langer Branch-, Tag- oder Stash-Name), die Listen Unstaged und Staged, die geänderten Dateien des Commits (oder eines Vergleichs) und die Infozeilen der Commit-Details (ID, Autor, Autorendatum, Zähler). Das horizontale Mausrad oder `Shift`+Mausrad über dem Bereich scrollt ihn; eine Leiste erscheint am unteren Rand des Bereichs nur, solange etwas überläuft (ziehen Sie ihren Griff, drücken Sie auf die freie Bahn, klicken Sie auf ihre Endpfeile), sie nimmt also nie eine Zeile weg. Über die Tastatur scrollen `Alt+Links` / `Alt+Rechts` den Bereich, der den Fokus hat (das Log scrollt die Commit-Details; in den geänderten Dateien die Dateien); die Palette hat `Ansicht: Bereich nach links/rechts scrollen`. Die ganze Zeile scrollt (Einrückung, Statusmarkierung, Pfeil und Name zusammen); der Titel des Bereichs, sein Rand, die Bildlaufleisten und die Schaltfläche Stagen/Unstagen einer überfahrenen Status-Zeile bleiben stehen. Ein Name wird nicht mehr mit einer Ellipse abgeschnitten: Sein Ende ist einen Scroll entfernt (ein Branch mit zusätzlichen Push-Zielen behält stattdessen sein Abzeichen `⇉` im Blick, sodass sein Name weiter nachgibt). Der Versatz gilt pro Bereich, endet an der breitesten sichtbaren Zeile und wird beim Wechsel des Repositorys vergessen. Der Block der Commit-Nachricht bricht seinen Text um, hat also nichts zu scrollen. Solange ein Abschnitt seitlich gescrollt ist, trägt sein unterer Rand die Leiste; ändern Sie die Größe dieses Abschnitts daher mit seinen Tastaturbefehlen oder von einem Abschnitt aus, der passt.
 - **Ziehen Sie einen Remote-Branch auf einen anderen Branch desselben Remotes** (im Refs-Bereich oder von einer Log-Ref-Pille) und lassen Sie los: Das Ablagemenü bietet *Pull Request an <Ziel> von <Quelle> starten...*, was das Formular Erstellen mit beiden Branches ausgefüllt öffnet. Wird ein gepushter lokaler Branch auf einen Remote-Branch seines Remotes gezogen, erscheint die Zeile neben Push. Das Tastatur-Gegenstück ist `m` auf der Quelle, dann `Shift+M` auf dem Ziel (siehe „Refs auf Commits ziehen“ auf der Seite Log und Verlauf).
-- **Ziehen Sie eine Log-Kopfzelle**, um die Spalte zu verschieben: Ein Schatten ihres Namens folgt dem Zeiger, die verlassene Kopfzelle wird abgedunkelt, und ein Akzentbalken markiert den Platz, an dem sie landen würde. Die Spalten wandern beim Loslassen; `Esc` bricht ab, und der Zeiger zeigt die offene Hand, solange Sie sie tragen (per Tastatur: `Shift+C`, um eine Spalte zu wählen, dann `<` / `>`).
+- **Ziehen Sie eine Log-Kopfzelle**, um die Spalte zu verschieben: Ein Schatten ihres Namens folgt dem Zeiger, die verlassene Kopfzelle wird abgedunkelt, und ein Akzentbalken markiert den Platz, an dem sie landen würde. Die Spalten wandern beim Loslassen; `Esc` bricht ab; der Zeiger zeigt über dem Namen einer Kopfzelle die offene Hand und die geschlossene Hand, solange Sie sie tragen (per Tastatur: `Shift+C`, um eine Spalte zu wählen, dann `<` / `>`).
+
+**Desktop:** [GitPoulpi Desktop](desktop.md) scrollt die Listenbereiche nicht
+seitlich: Lange Namen enden mit Auslassungspunkten, und Ziehen am Teiler des
+Bereichs zeigt mehr.
 
 GitPoulpi merkt sich jede Größe. Siehe
 [Größen werden gemerkt](interface-tour.md#größen-werden-gemerkt).
@@ -134,12 +141,14 @@ GitPoulpi merkt sich jede Größe. Siehe
   [globale Suche](search.md).
 - **Klicken Sie auf das Zahnrad** in der Titelleiste, links neben dem ×, für die Einstellungen.
 - **Klicken Sie auf ×** am rechten Ende der Titelleiste, um zu beenden.
+- **Desktop:** In [GitPoulpi Desktop](desktop.md) **klicken Sie auf Palette** in der Titelleiste, direkt links von Globale Suche, für die Befehlspalette; die Tab-Zeile hat dort kein `⌘`.
 - **Klicken Sie auf einen Tab**, um zu ihm zu wechseln. **Klicken Sie auf sein `x`** (auf
   dem aktiven Tab und auf dem Tab unter dem Mauszeiger), um ihn zu schließen. **Ziehen Sie
   einen Tab** zur Seite, um seine Reihenfolge zu ändern. **Rechtsklick auf einen Tab** öffnet
   das Tab-Menü.
 - **Mittelklick auf einen Tab** schließt ihn, wie sein `x`.
 - **Klicken Sie auf `‹` oder `›`** an den Enden der Tabs (sichtbar, wenn nicht alle passen), um die Zeile um einen Tab zu scrollen; halten Sie die Taste gedrückt, um weiterzuscrollen, oder nutzen Sie das Mausrad über der Zeile. Auch das Ziehen eines Tabs auf einen Pfeil scrollt die Zeile. Die Zeile scrollt außerdem von selbst, um den aktuellen Tab zu zeigen, sobald er wechselt.
+- **Klicken Sie auf `⌘`** am rechten Ende der Tab-Zeile, um die Befehlspalette zu öffnen (`Ctrl+P`), und **auf `…`** daneben für die Tab-Auswahl (`t`). Beide sind bei jeder Fensterbreite da.
 - **Klicken Sie auf das `+`** hinter dem letzten Tab für ein Menü: Neuer Tab (`Alt+T`) und, solange ihre Tabs geschlossen sind, Radar und Workspaces (`Alt+J`).
 - **Klicken Sie auf das Haus-Symbol** für den Home-Tab.
 - **Klicken Sie auf den Tab Radar oder Workspaces**, um ihn zu öffnen; sein `x`, ein Mittelklick oder `Ctrl+W` schließt ihn. **Klicken Sie auf den Workspace-Chip** (`Alt+W`), um den Workspace zu wechseln.
@@ -556,6 +565,10 @@ xterm) ändert sich der Zeiger nicht; siehe
 [Ein Terminal wählen](terminals.md#form-des-mauszeigers-osc-22). Der Teiler oder die Schaltfläche unter
 dem Zeiger leuchtet in jedem Terminal auf.
 
+**Desktop:** [GitPoulpi Desktop](desktop.md) zeigt diese Zeigerformen immer,
+mit den Zeigern des Systems; keine Terminal-Unterstützung spielt dabei eine
+Rolle.
+
 Dieselbe Art von Komponente hat überall in der App denselben Zeiger: Die Schaltflächen eines über dem Radar gezeigten Reviews (Tabs, das Schließkreuz, Popup-Schaltflächen) und die eigenen Aktionsschaltflächen des Radars zeigen die Hand wie jede andere Schaltfläche.
 
 - **Schaltflächen sind echte Schaltflächen**, in den Einstellungen (Integrationen:
@@ -605,8 +618,18 @@ Dieselbe Art von Komponente hat überall in der App denselben Zeiger: Die Schalt
   Autor oder Datum, um sie zu ändern (die Hand und eine leichte Markierung zeigen es). Die
   Statistikzeile informiert nur und behält den Pfeil.
 
-Die Größenänderungszeiger bleiben auf Teilern und Spaltengrenzen, und die offene Hand
-erscheint nur, solange Sie eine Ref tragen.
+- **Ziehen und Ablegen** hat zwei Hände. Ein Name in der Kopfzeile des Logs
+  oder der Commit-Spalte lässt sich nur ziehen (ein Klick bewirkt dort nichts):
+  Er zeigt die offene Hand. Ein Element, das sich ziehen und auch anklicken
+  lässt, behält seine zeigende Hand (ein Tab, eine Ref-Pille), und eine Zeile
+  behält ihren Pfeil (eine Ref, eine Listenzeile der Einstellungen, ein
+  Rebase-Schritt, eine Datei im Commit-Composer, eine Karte der Tafel).
+  Solange Sie eines tragen, ist der Zeiger die geschlossene Hand, worüber er
+  auch fährt, bis Sie es ablegen oder `Esc` drücken. Unter Windows zeigt eine
+  WezTerm-Version für beide Hände die einfache Hand (Windows hat keine
+  geschlossene Hand), und mintty zeigt für beide seinen Verschiebezeiger.
+
+Die Größenänderungszeiger bleiben auf Teilern und Spaltengrenzen.
 
 ## In die Zwischenablage kopieren
 
@@ -617,3 +640,6 @@ Ihr Terminal es nicht (iTerm2, bis seine Berechtigung für die Zwischenablage an
 Terminal.app, GNU screen), wird nichts kopiert, und die Statuszeile sagt, dass der Text nur
 an das Terminal gesendet wurde. Siehe
 [Ein Terminal wählen](terminals.md#zwischenablage-kopieraktionen).
+
+**Desktop:** [GitPoulpi Desktop](desktop.md) kopiert nur in die
+Zwischenablage des Systems; OSC 52 spielt keine Rolle.

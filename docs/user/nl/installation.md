@@ -6,6 +6,10 @@ GitPoulpi is één programma, `gitpoulpi`. Zonder subcommando opent het de termi
 
 Voor compatibiliteit bevat het archief ook drie kleine relays die alleen `gitpoulpi` starten: `gitpoulpi-tui` (opent de UI; het verdwijnt in een latere release), `gitpoulpi-mcp` (start de MCP-server; het blijft de hele 1.x-lijn bestaan, zodat bestaande agentconfiguraties blijven werken) en `gitpoulpi-launch` (wat snelkoppelingen uitvoeren om een al geopend GitPoulpi-venster te tonen, `gitpoulpi launch`; op Windows heeft het geen consolevenster, dus een klik laat er nooit een oplichten). Alles wordt samen geïnstalleerd, bijgewerkt en verwijderd.
 
+[GitPoulpi Desktop](desktop.md) is dezelfde GitPoulpi in een eigen native
+venster. Het zit nog niet in de archieven, installatieprogramma's en pakketten
+hieronder; die pagina legt uit hoe je het bouwt.
+
 ## Wat je nodig hebt
 
 - Een **`git` op je systeem**, vindbaar via je `PATH`. GitPoulpi gebruikt libgit2
@@ -229,7 +233,7 @@ deze bestanden:
 
 | Wat | Waar |
 |---|---|
-| Instellingen (`config.toml` en `tui.toml`) en sessies | De configuratiemap van je besturingssysteem. `GITPOULPI_CONFIG_DIR` wijzigt dit. |
+| Instellingen (`config.toml`, `tui.toml` en, voor [GitPoulpi Desktop](desktop.md), `desktop.toml`) en sessies | De configuratiemap van je besturingssysteem. `GITPOULPI_CONFIG_DIR` wijzigt die. |
 | Status per repository | Standaard `gitpoulpi/` in de map `.git` van de repository (`session.per_repo_state_dir` kan het verplaatsen naar `.gitpoulpi/` in de werkmap of naar de gebruikersgegevensmap). |
 | Caches (avatars) | De cachemap van je besturingssysteem. |
 | Tokens en API-sleutels | Je credential helper. **Instellingen > SSH & inloggegevens > Alle gebruikersnamen en wachtwoorden vergeten** verwijdert ze. |

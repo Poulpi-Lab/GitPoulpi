@@ -79,6 +79,9 @@ Krátký rozbalovací seznam bez filtrovacího pole zvolí řádek prvním klikn
 Kontextová nabídka spustí řádek prvním kliknutím. Klávesy pro tyto seznamy jsou
 v [Klávesových zkratkách](keybindings.md#filtrovatelné-vyskakovací-seznamy).
 
+**Desktop:** v Nastavení [GitPoulpi Desktop](desktop.md) vybírá každý rozbalovací
+seznam prvním kliknutím, i ty s polem filtru.
+
 ## Posuvníky
 
 Každá oblast, která se může posouvat, ukazuje na svém okraji tenký posuvník,
@@ -115,7 +118,10 @@ tam přejdete.
 - **Posouvání Logu do stran** (rozložení sloupců `scroll`; Nastavení > Log a graf > Rozložení sloupců, nebo zaškrtávátko `Posouvat do stran` ve výběru sloupců): vodorovné kolečko nebo `Shift`+kolečko nad tabulkou, lišta na spodním okraji (tažením jezdce, kliknutím na prázdnou dráhu, kliknutím na koncové šipky), nebo `Shift+Left` / `Shift+Right`. Ve výchozím rozložení `fit` sloupce vyplní panel a není co posouvat.
 - **Posouvejte panel seznamu do stran**, když je řádek širší než panel: sekce Refs (dlouhý název větve, tagu nebo stashe), seznamy Unstaged a Staged, změněné soubory commitu (nebo porovnání) a informační řádky detailů commitu (id, autor, datum vytvoření, počty). Vodorovné kolečko nebo `Shift`+kolečko nad panelem ho posouvá; lišta se na dolním okraji panelu objeví, jen když něco přetéká (táhněte jezdec, klikněte na prázdnou dráhu, klikněte na koncové šipky), takže nikdy nezabere řádek. Z klávesnice `Alt+Left` / `Alt+Right` posouvají panel, který má fokus (Log posouvá detaily commitu; uvnitř změněných souborů soubory); paleta má `Zobrazení: Posunout panel doleva` / `doprava`. Posouvá se celý řádek (odsazení, značka stavu, šipka a název společně); titulek panelu, jeho okraj, posuvníky a tlačítko Stage/Unstage zvýrazněného řádku Stavu zůstávají na místě. Název se už nezkracuje výpustkou: jeho konec je o jedno posunutí dál (větev s dalšími cíli push si místo toho ponechá odznak `⇉` na očích, takže ustoupí její název). Posun je pro každý panel zvlášť, končí u nejširšího viditelného řádku a při přepnutí repozitáře se zapomene. Blok zprávy commitu zalamuje svůj text, takže nemá co posouvat. Dokud je sekce posunutá do stran, nese její dolní okraj lištu, takže velikost té sekce změňte jejími klávesovými příkazy nebo z sekce, která se vejde.
 - **Přetáhněte vzdálenou větev na jinou větev téhož remote** (v panelu Refs nebo z ref pilulky v Logu) a pusťte: nabídka pustění nabídne *Založit pull request do <cíl> z <zdroj>*, který otevře formulář Vytvořit s oběma větvemi už vyplněnými. Přetažení odeslané lokální větve na vzdálenou větev jejího remote ho nabídne vedle Push. Klávesový protějšek je `m` na zdroji a pak `Shift+M` na cíli (viz *Přetahování refs* na stránce Log a historie).
-- **Táhněte záhlaví Logu** pro přesun sloupce: duch jeho názvu sleduje ukazatel, záhlaví, které opustil, je ztlumené a akcentní proužek označuje místo, kam by dopadl. Sloupce se přesunou při pustění; `Esc` to zruší a ukazatel během přenášení ukazuje otevřenou ruku (z klávesnice: `Shift+C` vybere sloupec, pak `<` / `>`).
+- **Táhněte záhlaví Logu** pro přesun sloupce: duch jeho názvu sleduje ukazatel, záhlaví, které opustil, je ztlumené a akcentní proužek označuje místo, kam by dopadl. Sloupce se přesunou při puštění; `Esc` to zruší; nad názvem záhlaví ukazuje ukazatel otevřenou ruku a během přenášení zavřenou (z klávesnice: `Shift+C` vybere sloupec, pak `<` / `>`).
+
+**Desktop:** [GitPoulpi Desktop](desktop.md) neposouvá panely se seznamy do
+stran: dlouhé názvy končí třemi tečkami a přetažení děliče panelu ukáže víc.
 
 GitPoulpi si pamatuje každou velikost. Viz
 [Velikosti se pamatují](interface-tour.md#velikosti-se-pamatují).
@@ -132,11 +138,13 @@ GitPoulpi si pamatuje každou velikost. Viz
   [globální hledání](search.md).
 - **Klikněte na ozubené kolo** v záhlaví okna, vlevo od ×, pro Nastavení.
 - **Klikněte na ×** na pravém konci záhlaví okna pro ukončení.
+- **Desktop:** v [GitPoulpi Desktop](desktop.md) **klikněte na Paleta** v záhlaví, hned vlevo od Globální hledání, pro paletu příkazů; řádek karet tam `⌘` nemá.
 - **Klikněte na kartu** pro přepnutí na ni. **Klikněte na její `x`** (ukazuje se
   na aktivní kartě a na kartě pod ukazatelem) pro zavření. **Přetáhněte kartu**
   do strany a změníte její pořadí. **Pravým tlačítkem na kartu** otevřete nabídku karty.
 - **Prostřední tlačítko na kartě** ji zavře, jako její `x`.
 - **Kliknutí na `‹` nebo `›`** na koncích karet (zobrazí se, když se nevejdou všechny) posune řádek o jednu kartu; podržením tlačítka posouváte dál, nebo použijte kolečko nad řádkem. Přetažení karty na šipku řádek také posouvá. Řádek se také sám posune, aby ukázal aktuální kartu, kdykoli se změní.
+- **Klikněte na `⌘`** na pravém konci řádku karet pro paletu příkazů (`Ctrl+P`) a **klikněte na `…`** vedle pro výběr karet (`t`). Obě tlačítka jsou tam vždy, při jakékoli šířce okna.
 - **Klikněte na `+`** za poslední kartou pro nabídku: Nová karta (`Alt+T`) a, dokud jsou jejich karty zavřené, Radar a Pracovní prostory (`Alt+J`).
 - **Klikněte na ikonu domu** pro kartu Domů.
 - **Klikněte na kartu Radar nebo Pracovní prostory** pro její otevření; zavře ji její `x`, prostřední tlačítko nebo `Ctrl+W`. **Klikněte na čip pracovního prostoru** (`Alt+W`) pro přepnutí pracovního prostoru.
@@ -536,6 +544,9 @@ terminálech (Rio, Alacritty, Tabby, iTerm2, Terminal.app, Windows Terminal, xte
 se ukazatel nemění; viz [Výběr terminálu](terminals.md#tvar-ukazatele-myši-osc-22).
 Dělič nebo tlačítko pod ukazatelem se rozsvítí v každém terminálu.
 
+**Desktop:** [GitPoulpi Desktop](desktop.md) tyto tvary ukazatele zobrazuje vždy,
+systémovými ukazateli; podpora terminálu tu nehraje roli.
+
 Stejný druh komponenty dává všude v aplikaci stejný ukazatel: tlačítka kontroly zobrazené nad Radarem (karty, křížek zavření, tlačítka vyskakovacích oken) i vlastní tlačítka Akce Radaru ukazují ruku jako každé jiné tlačítko.
 
 - **Tlačítka jsou skutečná tlačítka**, v Nastavení (Integrace: Upravit, Odpojit,
@@ -582,8 +593,16 @@ Stejný druh komponenty dává všude v aplikaci stejný ukazatel: tlačítka ko
   nebo data ho upravíte (označí je ruka a lehká značka). Řádek statistik jen informuje a ponechává
   šipku.
 
-Ukazatele změny velikosti zůstávají nad děliči a hranicemi sloupců a otevřená ruka
-se ukáže jen při přenášení refu.
+- **Přetahování** má dvě ruce. Název v záhlaví Logu nebo sloupce commitů lze
+  jen táhnout (kliknutí tam nic nedělá): ukazuje otevřenou ruku. Prvek, který
+  lze táhnout i kliknout, si nechá ukazující ruku (karta, štítek refu) a řádek si
+  nechá šipku (ref, řádek seznamu v Nastavení, krok rebase, soubor v editoru
+  commitu, karta tabule). Dokud ho přenášíte, je ukazatel zavřená ruka, ať je nad
+  čímkoli, dokud ho nepustíte nebo nestisknete `Esc`. Ve Windows ukazuje jedna
+  verze WezTermu pro obě ruce obyčejnou ruku (Windows zavřenou ruku nemá) a
+  mintty pro obě ukazuje svůj ukazatel přesunu.
+
+Ukazatele změny velikosti zůstávají nad děliči a hranicemi sloupců.
 
 ## Kopírování do schránky
 
@@ -593,3 +612,6 @@ terminálu (OSC 52). Přes SSH nebo bez displeje se posílá jen OSC 52: pokud h
 terminál nepodporuje (iTerm2, dokud není zapnuto oprávnění ke schránce,
 Terminal.app, GNU screen), nic se nezkopíruje a stavový řádek řekne, že text byl
 jen odeslán terminálu. Viz [Výběr terminálu](terminals.md#schránka-akce-kopírování).
+
+**Desktop:** [GitPoulpi Desktop](desktop.md) kopíruje jen do systémové schránky;
+OSC 52 tu nehraje roli.

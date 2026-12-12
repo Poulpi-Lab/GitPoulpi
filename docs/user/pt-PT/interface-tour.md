@@ -6,6 +6,10 @@ Esta página nomeia todas as áreas da janela do GitPoulpi, de cima para baixo. 
 outras páginas usam os mesmos nomes. As imagens usam um pequeno repositório de
 demonstração com autores inventados.
 
+**Ambiente de trabalho.** O [GitPoulpi Desktop](desktop.md) tem as mesmas zonas
+com os mesmos nomes, mais uma barra de menus por cima dos separadores (oculta
+até `Alt` ou `F10` por predefinição).
+
 ![A janela principal com as suas áreas: barra de separadores, barra de ferramentas, barra lateral Refs, Log, painel de alterações em curso, formulário de commit e barra de estado](../images/hero.png)
 
 ## A moldura
@@ -36,6 +40,11 @@ A margem superior da janela lê-se
 - **⌕ Pesquisa global** (uma lupa e a sua etiqueta), logo à esquerda da roda dentada, abre a [pesquisa global](search.md) (`Ctrl+Alt+F`). É a primeira coisa a ceder quando a barra de título fica demasiado estreita: primeiro sai a etiqueta (a lupa fica), depois o botão.
 - A **roda dentada** (`⚙`), logo à esquerda do **×**, abre as **Definições** (`Ctrl+,`).
 - **×** na extremidade direita sai, como `q`.
+
+**Ambiente de trabalho.** No [GitPoulpi Desktop](desktop.md), a barra de título
+tem também os botões minimizar, maximizar e fechar da janela, e um botão
+**Paleta** mesmo à esquerda de Pesquisa global abre a paleta de comandos
+(`Ctrl+P`); aí a linha de separadores não tem botão `⌘`.
 
 ![A janela Acerca do GitPoulpi sobre a janela principal: o polvo em píxeis, a versão, a licença, as funcionalidades da compilação, as ligações e o número de crates](../images/about.png)
 
@@ -98,11 +107,12 @@ para mostrar mais um separador desse lado (mantenha-a premida para continuar a d
 linha (para cima ou para a esquerda mostra os separadores anteriores). Sempre que o separador atual muda
 (muda de separador pelo teclado, pelo seletor de separadores ou pela paleta, abre ou fecha um
 separador, ou redimensiona a janela), a linha desloca-se apenas o suficiente para o mostrar inteiro.
-Havendo espaço, um botão `…` depois da seta direita abre o seletor de separadores. Arrastar um
+A linha termina sempre com dois botões, seja qual for a largura da janela: `⌘` abre a paleta de
+comandos (`Ctrl+P`) e `…` abre o seletor de separadores (`t`). Arrastar um
 separador para uma seta desloca a linha enquanto o mantiver ali, para o poder largar
 depois dos separadores visíveis. `Ctrl+N` põe um distintivo em cada seta ativa.
 
-**Definições > Aspeto > Posição da barra de separadores** move esta linha para o fim da janela (abaixo da barra de estado) ou transforma-a numa coluna na margem esquerda: um separador por linha, primeiro Início, depois a etiqueta da área de trabalho, o Radar, o separador Áreas de trabalho, os separadores (um nome longo termina em `…`) e o `+`. Quando há mais separadores do que linhas, uma linha `…` mostra quantos estão ocultos acima (`▲`) e abaixo (`▼`) e abre a lista de separadores; a roda desloca a coluna. Junto a uma barra de ferramentas em coluna, os separadores ficam por fora. Uma janela com menos de 80 colunas mantém os separadores no topo. Cliques, a cruz de fecho, clique do meio, o menu do clique direito, arrastar para reordenar e o teclado funcionam da mesma forma em qualquer posição.
+**Definições > Aspeto > Posição da barra de separadores** move esta linha para o fundo da janela (abaixo da linha de estado) ou transforma-a numa coluna no limite esquerdo: um separador por linha, primeiro Início, depois o chip do espaço de trabalho, o Radar, o separador Espaços de trabalho, os separadores (um nome longo termina em `…`), uma linha `…` que abre a lista de separadores (com quantos separadores estão ocultos acima, `▲`, e abaixo, `▼`, quando há mais separadores do que linhas) e termina com o botão de paleta `⌘`, e o `+`. A roda desloca a coluna. Ao lado de uma barra de ferramentas em coluna, os separadores ficam do lado de fora. Uma janela com menos de 80 colunas mantém os separadores no topo. Cliques, cruzes de fecho, clique do meio, menu de contexto, arrastar para reordenar e teclado funcionam da mesma forma em todas as posições.
 
 - O **+** logo a seguir ao último separador abre um pequeno menu: **Novo separador** (`Alt+T`,
   **Separador: novo separador** na paleta) e, enquanto os respetivos separadores estão fechados,
@@ -292,7 +302,9 @@ Linhas especiais:
   Clique nela para fazer stage e commit no painel direito.
 - **Linhas de stash**: um pequeno quadrado numa faixa, junto ao commit sobre o qual o stash foi
   feito.
-- Durante uma pesquisa, as linhas que não correspondem ficam esbatidas.
+- Durante uma pesquisa ou um filtro de autor, o texto das linhas que não
+  correspondem (mensagem, autor, data, alterações, SHA) fica esbatido; o seu
+  grafo e as suas etiquetas de ref mantêm as cores.
 
 Passe o rato por cima de uma célula para ver uma dica com o texto completo. Clique com o botão direito numa linha para o
 [menu do commit](log-and-history.md#o-menu-do-commit).
@@ -301,7 +313,9 @@ Passe o rato por cima de uma célula para ver uma dica com o texto completo. Cli
 
 ## O painel direito
 
-O painel direito segue a seleção no Log.
+O painel direito segue a seleção no Log. O `›` na ponta esquerda do seu título
+recolhe-o (`Ctrl+N Shift+L`), espelhando o `‹` do título da barra lateral Refs;
+uma faixa fina no limite da janela traz o painel de volta.
 
 **Alterações em curso** (a linha WIP está selecionada):
 
@@ -363,7 +377,8 @@ de volta. Uma barra de botões percorre o topo:
 | `↑` `↓` | Hunk anterior ou seguinte. |
 | **Inline**, **Dividido** | Uma coluna, ou lado a lado. |
 | **Hunks** | Apenas os hunks alterados, ou o ficheiro todo. |
-| **EB** | Mostrar ou ocultar alterações só de espaços em branco. |
+| **EB** | Mostrar os espaços em branco: `·` para um espaço, `→` para uma tabulação, `¬` no fim da linha, numa cor suave (desativado por predefinição; uma cópia dá sempre o texto real). |
+| **⋯** | Os botões que não cabem, e **Ignorar espaços em branco** (`Shift+S`): ocultar as alterações que diferem só em espaços em branco (desativado por predefinição). |
 | **Quebra** | Quebrar linhas longas. |
 | **Mapa** | Um minimapa do ficheiro todo ao lado da barra de deslocação. |
 | **Codificação** | A codificação com que o ficheiro é lido (**Auto** primeiro). |
@@ -440,6 +455,11 @@ barra lateral Refs, o Log e o painel direito, a altura de cada secção Refs,
 o bloco da mensagem de commit, as larguras das colunas do Log, os painéis do editor de merge,
 e o divisor do seletor de pastas. Os tamanhos são guardados como frações da janela, por isso
 uma disposição feita num terminal largo também serve num estreito.
+
+**Ambiente de trabalho.** O [GitPoulpi Desktop](desktop.md) lembra-se também do
+tamanho e da posição da janela, e guarda os tamanhos dos painéis e das colunas
+em píxeis em `desktop.toml`; as larguras das colunas do Log podem ser guardadas
+por repositório.
 
 Para repor todos os tamanhos, execute o comando da paleta `Navegação: repor a disposição`. Alguns
 tamanhos têm também a sua própria reposição: `Navegação: repor os tamanhos das secções Refs`,

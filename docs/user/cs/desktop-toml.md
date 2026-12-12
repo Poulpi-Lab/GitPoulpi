@@ -57,7 +57,8 @@ se vašeho připojeného účtu GitHub/GitLab)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` nebo `split`. |
 | `ui.diff_hunks_only` | `true` | `false` ukáže celý soubor se změnami na místě. |
-| `ui.diff_show_whitespace` | `true` | Zobrazit změny jen v bílých znacích. |
+| `ui.diff_whitespace_glyphs` | `false` | WS: kreslí mezeru jako `·`, tabulátor jako `→` a konec řádku jako `¬`, tlumenou barvou. Kopie vždy dá skutečný text. |
+| `ui.diff_ignore_whitespace` | `false` | Ignorovat bílé znaky (nabídka `...` lišty diffu, `Shift+S`): změny, které se liší jen v bílých znacích, se zobrazí jako nezměněné řádky. Starý `ui.diff_show_whitespace` s hodnotou `false` se tu čte jako `true`, dokud tento klíč chybí; starý klíč se nikdy nepřepisuje a nikdy nezapne symboly. |
 | `ui.diff_word_wrap` | `false` | Zalamovat dlouhé řádky diffu. |
 | `ui.diff_intraline` | `true` | Zvýraznit změněná slova změněného řádku sytějším pozadím. |
 | `ui.minimap` | `false` | Minimapa vedle posuvníku diffu a editoru. |
@@ -110,6 +111,42 @@ rozsahu; `gitpoulpi config set desktop.ui.<klíč>` ji naopak odmítne.
 | `ui.menu_bar` | `"auto"` | `auto`: panel nabídek je skrytý, dokud nestisknete `Alt` nebo `F10`. `always`: vždy viditelný. Nastavení > Vzhled > **Panel nabídek**. |
 | `ui.zoom_percent` | `100` | Přiblížení celého okna (měřítko rozhraní a velikost písma), 50 až 300. Mění ho `Ctrl+Plus`, `Ctrl+Minus` a `Ctrl+0`. Nastavení > Vzhled > **Přiblížení (%)**. |
 
+### Písma
+
+Pět částí okna má vlastní písmo, každá se třemi klíči: `ui.font_<area>_family`,
+`ui.font_<area>_size` a `ui.font_<area>_weight`, kde `<area>` je jedno ze slov
+níže. Jsou v Nastavení > Vzhled, pod **Písma**, a platí hned. Chybějící klíč je
+výchozí hodnota. Hodnota, kterou nelze přečíst (tloušťka mimo pět slov,
+velikost, která není číslo nebo je mimo svůj rozsah, prázdná nebo víceřádková
+rodina), je také výchozí, bez dotčení zbytku souboru; `gitpoulpi config set` ji
+odmítne. Rodina, která na tomto počítači není nainstalovaná, se kreslí
+vestavěným písmem.
+
+| Část | Co pokrývá | Výchozí velikost | Velikosti |
+|---|---|---|---|
+| `ui` | Panel nástrojů, nabídky, karty, dialogy, Nastavení a stavový řádek: základní text okna, od kterého se odvozují menší popisky | `16` | 12 až 22 |
+| `log` | Řádky Logu (zpráva, autor, datum, SHA) a záhlaví jeho sloupců | `13` | 10 až 18 |
+| `sidebar` | Panel Refs a seznamy pravého panelu (jejich základní text) | `16` | 12 až 22 |
+| `details` | Podrobnosti a zpráva vybraného commitu (text zprávy) | `13` | 10 až 20 |
+| `code` | Diffy, zobrazení souborů, editor a editor slučování (neproporcionální; řádky rostou s textem) | `12` | 9 až 24 |
+
+| Klíč | Výchozí | Hodnoty a účinek |
+|---|---|---|
+| `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | Rodina písma nainstalovaná na tomto počítači; prázdná je vestavěné písmo (Adwaita Sans, JetBrains Mono pro `code`). |
+| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | viz výše | Velikost v logických pixelech při přiblížení 100 % (přiblížení ji škáluje). |
+| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` nebo `bold`. Text, který je tučný z nějakého důvodu (nadpis, aktuální větev), zůstane tučný. |
+
+### Vzhled Logu
+
+V Nastavení > Log a graf; platí hned. Hodnota, kterou nelze přečíst, je
+výchozí.
+
+| Klíč | Výchozí | Hodnoty a účinek |
+|---|---|---|
+| `ui.log_row_spacing` | `"compact"` | Mezera mezi dvěma řádky Logu: `compact` (řádky po 22 px), `comfortable` (o 4 px víc) nebo `spacious` (o 8 px víc). Text, dráhy a kroužky grafu a spojnice refů zůstávají uprostřed. Nastavení > Log a graf > **Řádkování**. |
+| `ui.log_node_size` | `"normal"` | Velikost kroužků grafu a avatarů v nich: `small`, `normal` nebo `large`. Kroužek nikdy nepřeroste svůj řádek: velký dostane plnou velikost při volnějším řádkování. Nastavení > Log a graf > **Velikost kroužků grafu**. |
+| `ui.author_tooltip_avatar` | `false` | Popisek autora řádku Logu ukazuje avatar autora vedle jména a adresy. Vypnuto: jen jméno a adresa. Nastavení > Vzhled > **Zobrazit avatar v popisku autora**. |
+
 ### Okno a panely
 
 Zapisují se, když okno přesunete, změníte jeho velikost nebo ho maximalizujete, nebo když přetáhnete oddělovač.
@@ -132,12 +169,14 @@ Zapisují se, když okno přesunete, změníte jeho velikost nebo ho maximalizuj
 | `ui.column_widths_px.author_w` | `130` | Sloupec Autor, 72 až 400. |
 | `ui.column_widths_px.date_w` | `132` | Sloupec Datum, 124 až 240. |
 | `ui.column_widths_px.sha_w` | `72` | Sloupec SHA, 72 až 160. |
+| `ui.column_widths_px.message_w` | chybí | Sloupec Zpráva v rozvržení Logu `scroll`, 80 až 4000, jakmile ho tam přetáhnete nebo přizpůsobíte; chybí-li, bere, co ostatní nechají. Rozvržení `fit` ho přeskočí. |
 | `ui.commit_column` | `"auto"` | Sloupec commitů vedle zobrazení diffu, souboru nebo blame: `auto` (zobrazí se, když je okno dost široké), `on`, `off`. |
 | `ui.commit_column_mode` | `"file"` | Který seznam ukazuje: `file` (commity otevřeného souboru) nebo `all` (všechny commity, s grafem). |
 | `ui.commit_column_widths_px` | prázdné | Přetažené šířky částí sloupce commitů podle názvu (`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`), 24 až 800; vynechaná část je automatická a neznámý název se zahodí. |
 
-Sloupec Zpráva zabere, co ostatní nechají. `ui.column_widths_px` drží šířky repozitáře,
-který nemá vlastní (viz níže).
+Sloupec Zpráva bere, co ostatní nechají, kromě rozvržení `scroll`, jakmile má
+velikost. `ui.column_widths_px` drží šířky pro repozitář, který nemá vlastní
+(viz níže).
 
 ## `[repos."<path>"]`
 

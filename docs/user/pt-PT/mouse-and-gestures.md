@@ -83,6 +83,10 @@ Uma lista pendente curta sem campo de filtro escolhe a linha no primeiro clique.
 Um menu de contexto executa a linha no primeiro clique. As teclas destas listas
 estão em [Atalhos de teclado](keybindings.md#listas-de-popup-filtráveis).
 
+**Ambiente de trabalho:** nas Definições do [GitPoulpi Desktop](desktop.md),
+cada lista pendente escolhe ao primeiro clique, incluindo as que têm um campo de
+filtro.
+
 ## Barras de deslocação
 
 Cada área que pode deslocar-se mostra uma barra de deslocação fina na sua
@@ -128,7 +132,11 @@ conflito nas suas barras de deslocação. Clique numa marca para ir para lá.
 - **Deslocar o Log lateralmente** (a disposição de colunas `scroll`; Definições > Log e grafo > Disposição das colunas, ou a caixa `Deslocamento lateral` do seletor): a roda horizontal ou `Shift`+roda sobre a tabela, a barra na margem inferior (arraste o cursor, prima a pista livre, clique nas setas das pontas) ou `Shift+Esquerda` / `Shift+Direita`. Na disposição `fit` predefinida as colunas preenchem o painel e não há nada para deslocar.
 - **Desloque um painel de lista para o lado** quando uma linha é mais larga do que o painel: uma secção de Refs (um nome longo de branch, tag ou stash), as listas Unstaged e Staged, os ficheiros alterados do commit (ou de uma comparação) e as linhas de informação dos detalhes do commit (id, autor, data de autoria, contagens). A roda horizontal ou `Shift`+roda sobre o painel desloca-o; uma barra aparece na margem inferior do painel só enquanto algo transborda (arraste o cursor, prima a pista livre, clique nas setas das pontas), por isso nunca ocupa uma linha. Pelo teclado, `Alt+Esquerda` / `Alt+Direita` deslocam o painel que o tem (o Log desloca os detalhes do commit; dentro dos ficheiros alterados, os ficheiros); a paleta tem `Ver: deslocar o painel para a esquerda/direita`. A linha inteira desloca-se (indentação, marcador de estado, seta e nome juntos); o título do painel, a sua margem, as barras de deslocação e o botão Stage/Unstage de uma linha Status sob o ponteiro ficam no sítio. Um nome já não é cortado com reticências: a sua cauda está a um deslocamento de distância (uma branch com destinos de push extra mantém o seu emblema `⇉` à vista, e é o nome que cede). O deslocamento é por painel, pára na linha mais larga à vista e é esquecido ao mudar de repositório. O bloco da mensagem do commit quebra o texto, por isso não tem nada para deslocar. Enquanto uma secção está deslocada para o lado, a sua margem inferior leva a barra, por isso redimensione essa secção pelos seus comandos de teclado ou a partir de uma secção que caiba.
 - **Arraste uma branch remota para outra branch do mesmo remoto** (no painel Refs ou a partir de uma pílula de ref do Log) e largue: o menu de largar oferece *Iniciar pull request para <destino> a partir de <origem>*, que abre o formulário Criar com as duas branches preenchidas. Arrastar uma branch local já enviada para uma branch remota do seu remoto oferece-o junto a Push. O equivalente de teclado é `m` na origem e depois `Shift+M` no destino (veja "Arrastar refs para cima de commits" na página Log e histórico).
-- **Arraste um cabeçalho do Log** para mover a coluna: uma sombra do seu nome segue o ponteiro, o cabeçalho que deixou fica esbatido e uma barra de destaque marca o lugar onde ela ficaria. As colunas movem-se ao largar; `Esc` cancela e o ponteiro mostra a mão aberta enquanto a leva (pelo teclado: `Shift+C` para escolher uma coluna, depois `<` / `>`).
+- **Arraste um cabeçalho do Log** para mover a coluna: uma sombra do seu nome segue o ponteiro, o cabeçalho que deixou fica esbatido e uma barra de destaque marca o lugar onde ela ficaria. As colunas movem-se ao largar; `Esc` cancela; o ponteiro mostra a mão aberta sobre o nome de um cabeçalho e a mão fechada enquanto a leva (pelo teclado: `Shift+C` para escolher uma coluna, depois `<` / `>`).
+
+**Ambiente de trabalho:** o [GitPoulpi Desktop](desktop.md) não desloca os
+painéis de lista para os lados: os nomes longos terminam em reticências, e
+arrastar o divisor do painel mostra mais.
 
 O GitPoulpi memoriza todos os tamanhos. Veja
 [Os tamanhos são memorizados](interface-tour.md#os-tamanhos-são-memorizados).
@@ -146,11 +154,13 @@ O GitPoulpi memoriza todos os tamanhos. Veja
   [pesquisa global](search.md).
 - **Clique na roda dentada** na barra de título, logo à esquerda do ×, para as Definições.
 - **Clique em ×** na extremidade direita da barra de título para sair.
+- **Ambiente de trabalho:** no [GitPoulpi Desktop](desktop.md), **clique em Paleta** na barra de título, mesmo à esquerda de Pesquisa global, para a paleta de comandos; aí a linha de separadores não tem `⌘`.
 - **Clique num separador** para mudar para ele. **Clique no seu `x`** (mostrado no separador
   ativo e no que está sob o ponteiro) para o fechar. **Arraste um separador** para o lado para
   o reordenar. **Clique com o botão direito num separador** para ver o menu do separador.
 - **Clique com o botão do meio num separador** para o fechar, como o seu `x`.
 - **Clique em `‹` ou `›`** nas pontas dos separadores (aparecem quando não cabem todos) para deslocar a linha de um separador; mantenha o botão premido para continuar a deslocar, ou use a roda sobre a linha. Arrastar um separador para uma seta também desloca a linha. A linha desloca-se também sozinha para mostrar o separador atual sempre que ele muda.
+- **Clique em `⌘`** na ponta direita da linha de separadores para abrir a paleta de comandos (`Ctrl+P`), e **clique em `…`** ao lado para o seletor de separadores (`t`). Os dois estão sempre lá, seja qual for a largura da janela.
 - **Clique no `+`** a seguir ao último separador para um menu: Novo separador (`Alt+T`) e, enquanto os respetivos separadores estão fechados, Radar e Áreas de trabalho (`Alt+J`).
 - **Clique no ícone da casa** para o separador Início.
 - **Clique no separador Radar ou Áreas de trabalho** para o abrir; o seu `x`, um clique com o botão do meio ou `Ctrl+W` fecham-no. **Clique na etiqueta da área de trabalho** (`Alt+W`) para mudar de área de trabalho.
@@ -570,6 +580,10 @@ herdr. O ponteiro predefinido é reposto quando o GitPoulpi termina. Noutros ter
 Terminal.app, Windows Terminal, xterm), o ponteiro não muda; veja
 [Escolher um terminal](terminals.md#forma-do-ponteiro-do-rato-osc-22). O divisor ou o botão sob o ponteiro acende-se em todos os terminais.
 
+**Ambiente de trabalho:** o [GitPoulpi Desktop](desktop.md) mostra sempre estas
+formas de ponteiro, com os ponteiros do sistema; nenhum suporte do terminal
+entra em jogo.
+
 O mesmo tipo de componente dá o mesmo ponteiro em toda a aplicação: os botões de uma revisão mostrada sobre o Radar (separadores, a cruz de fechar, os botões de popups) e os próprios botões de Ações do Radar mostram a mão como qualquer outro botão.
 
 - **Os botões são botões a sério**, nas Definições (Integrações: Editar, Desligar,
@@ -619,8 +633,19 @@ O mesmo tipo de componente dá o mesmo ponteiro em toda a aplicação: os botõe
   (a mão e uma marca leve assinalam-nas). A linha de estatísticas só informa e mantém a
   seta.
 
-Os ponteiros de redimensionamento ficam sobre os divisores e as fronteiras de coluna, e a mão aberta
-só aparece enquanto leva uma ref.
+- **Arrastar e largar** tem duas mãos. Um nome no cabeçalho do Log ou da
+  coluna de commits só pode ser arrastado (um clique não faz nada aí): mostra a
+  mão aberta. Um elemento que se pode arrastar e também clicar mantém a sua mão
+  que aponta (um separador, uma etiqueta de ref), e uma linha mantém a sua seta
+  (uma ref, uma linha de lista das Definições, um passo de rebase, um ficheiro
+  do compositor de commits, um cartão do quadro). Enquanto leva um, o ponteiro é
+  a mão fechada, passe por onde passar, até o largar ou premir `Esc`. No
+  Windows, uma versão do WezTerm mostra a mão simples para as duas mãos (o
+  Windows não tem mão fechada), e o mintty mostra o seu ponteiro de mover para
+  as duas.
+
+Os ponteiros de redimensionamento ficam sobre os divisores e as fronteiras de
+coluna.
 
 ## Copiar para a área de transferência
 
@@ -630,3 +655,6 @@ ou sem ecrã, só se envia OSC 52: se o seu terminal não o suportar (o iTerm2 a
 de área de transferência estar ligada, o Terminal.app, o GNU screen), nada é copiado e a linha de
 estado diz que o texto só foi enviado ao terminal. Veja
 [Escolher um terminal](terminals.md#área-de-transferência-ações-de-copiar).
+
+**Ambiente de trabalho:** o [GitPoulpi Desktop](desktop.md) copia apenas para a
+área de transferência do sistema; o OSC 52 não entra em jogo.

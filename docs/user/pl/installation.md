@@ -6,6 +6,10 @@ GitPoulpi to jeden program, `gitpoulpi`. Uruchomiony bez podpolecenia otwiera in
 
 Dla zgodności archiwum zawiera też trzy małe przekaźniki, które tylko uruchamiają `gitpoulpi`: `gitpoulpi-tui` (otwiera interfejs; zostanie usunięty w jednym z kolejnych wydań), `gitpoulpi-mcp` (uruchamia serwer MCP; zostaje przez całą linię 1.x, więc istniejące konfiguracje agentów nadal działają) i `gitpoulpi-launch` (to uruchamiają skróty, by pokazać już otwarte okno GitPoulpi, `gitpoulpi launch`; w Windows nie ma okna konsoli, więc kliknięcie nigdy żadnego nie błyska). Wszystko jest instalowane, aktualizowane i usuwane razem.
 
+[GitPoulpi Desktop](desktop.md) to ten sam GitPoulpi we własnym natywnym
+oknie. Nie ma go jeszcze w archiwach, instalatorach i pakietach poniżej; tamta
+strona wyjaśnia, jak go zbudować.
+
 ## Czego potrzeba
 
 - **Systemowego `git`** w `PATH`. GitPoulpi używa libgit2 do większości
@@ -226,7 +230,7 @@ GitPoulpi zostawia też te pliki:
 
 | Co | Gdzie |
 |---|---|
-| Ustawienia (`config.toml` i `tui.toml`) i sesje | Folder konfiguracji systemu. Zmienia go `GITPOULPI_CONFIG_DIR`. |
+| Ustawienia (`config.toml`, `tui.toml` oraz, dla [GitPoulpi Desktop](desktop.md), `desktop.toml`) i sesje | Folder konfiguracji twojego systemu. `GITPOULPI_CONFIG_DIR` go zmienia. |
 | Stan poszczególnych repozytoriów | domyślnie `gitpoulpi/` wewnątrz folderu `.git` repozytorium (`session.per_repo_state_dir` może go przenieść do `.gitpoulpi/` w drzewie roboczym albo do folderu danych użytkownika). |
 | Pamięć podręczna (awatary) | Folder pamięci podręcznej systemu. |
 | Tokeny i klucze API | Menedżer poświadczeń. Usuwa je **Ustawienia > SSH i poświadczenia > Zapomnij wszystkie nazwy użytkowników i hasła**. |

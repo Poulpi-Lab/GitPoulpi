@@ -28,10 +28,9 @@ vous en avez besoin.
 3. **[Visite de l'interface](interface-tour.md)** : le nom de chaque zone de la
    fenêtre, avec des images.
 
-Pour celles et ceux qui préfèrent un environnement de bureau, **[GitPoulpi Desktop](desktop.md)**
-est le même GitPoulpi dans sa propre fenêtre native : ce qu'il ajoute, comment le
-compiler, où vivent ses paramètres et les quelques fonctionnalités du terminal
-qu'il laisse de côté.
+**[GitPoulpi Desktop](desktop.md)** est le même GitPoulpi dans sa propre fenêtre
+native : ce qu'il ajoute, comment le compiler, où vivent ses paramètres et les
+quelques fonctionnalités du terminal qu'il laisse de côté.
 
 ## Trouver une fonctionnalité
 

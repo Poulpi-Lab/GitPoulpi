@@ -6,6 +6,8 @@ GitPoulpi 是一个程序，`gitpoulpi`。不带子命令运行时它会打开�
 
 为了兼容，压缩包里还有三个只负责启动 `gitpoulpi` 的小型中继程序：`gitpoulpi-tui`（打开界面；将在后续版本中移除）、`gitpoulpi-mcp`（启动 MCP 服务器；它在整个 1.x 系列中都会保留，因此现有的代理配置可继续使用）和 `gitpoulpi-launch`（快捷方式用它来显示已打开的 GitPoulpi 窗口，即 `gitpoulpi launch`；在 Windows 上它没有控制台窗口，所以点击时不会闪出窗口）。它们会一起安装、更新和删除。
 
+[GitPoulpi Desktop](desktop.md) 是运行在自己原生窗口中的同一个 GitPoulpi。它还不在下面的压缩包、安装程序和软件包中；该页说明如何构建它。
+
 ## 你需要什么
 
 - `PATH` 中有**系统 `git`**。GitPoulpi 的大多数操作使用 libgit2，其余使用你的 `git`。
@@ -187,7 +189,7 @@ GitPoulpi 还会保留以下文件：
 
 | 内容 | 位置 |
 |---|---|
-| 设置（`config.toml` 和 `tui.toml`）和会话 | 你操作系统的配置文件夹。可用 `GITPOULPI_CONFIG_DIR` 更改。 |
+| 设置（`config.toml`、`tui.toml`，以及 [GitPoulpi Desktop](desktop.md) 的 `desktop.toml`）和会话 | 你操作系统的配置文件夹。可用 `GITPOULPI_CONFIG_DIR` 更改。 |
 | 各仓库的状态 | 默认位于仓库 `.git` 文件夹内的 `gitpoulpi/`（`session.per_repo_state_dir` 可把它改到工作区的 `.gitpoulpi/` 或用户数据文件夹）。 |
 | 缓存（头像） | 你操作系统的缓存文件夹。 |
 | 令牌和 API 密钥 | 你的 credential helper。**设置 > SSH 与凭据 > 忘记所有用户名和密码**可将其删除。 |

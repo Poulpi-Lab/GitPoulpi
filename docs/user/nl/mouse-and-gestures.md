@@ -63,6 +63,9 @@ Een korte keuzelijst zonder filterveld kiest de rij bij de eerste klik. Een cont
 voert de rij uit bij de eerste klik. De toetsen voor deze lijsten staan in
 [Sneltoetsen](keybindings.md#filterbare-popuplijsten).
 
+**Desktop:** in de Instellingen van [GitPoulpi Desktop](desktop.md) kiest elke
+keuzelijst bij de eerste klik, ook die met een filterveld.
+
 ## Schuifbalken
 
 Elk gebied dat kan scrollen toont een dunne schuifbalk op zijn rand als de inhoud niet
@@ -99,7 +102,11 @@ Klik op een markering om erheen te gaan.
 - **Scroll de Log zijwaarts** (de kolomindeling `scroll`; Instellingen > Log & grafiek > Kolomindeling, of het selectievakje `Zijwaarts scrollen` in de keuzelijst): het horizontale wiel of `Shift`+wiel boven de tabel, de balk op de onderrand (sleep de schuif, druk op het kale spoor, klik op de pijlen aan de uiteinden), of `Shift+Links` / `Shift+Rechts`. In de standaardindeling `fit` vullen de kolommen het paneel en valt er niets te scrollen.
 - **Scroll een lijstpaneel zijwaarts** als een rij breder is dan het paneel: een sectie van Refs (een lange branch-, tag- of stashnaam), de lijsten Unstaged en Staged, de gewijzigde bestanden van een commit (of van een vergelijking) en de inforegels van de commitdetails (id, auteur, datum van schrijven, aantallen). Het horizontale wiel of `Shift`+wiel boven het paneel scrolt het; een balk verschijnt op de onderrand van het paneel alleen zolang er iets overloopt (sleep de schuif, druk op het kale spoor, klik op de pijlen aan de uiteinden), dus hij neemt nooit een rij in. Via het toetsenbord scrollen `Alt+Links` / `Alt+Rechts` het paneel dat de focus heeft (het Log scrolt de commitdetails; binnen de gewijzigde bestanden de bestanden); het palet heeft `Weergave: Het paneel naar links/rechts scrollen`. De hele rij scrolt (inspringing, statusmarkering, pijltje en naam samen); de titel van het paneel, zijn rand, de schuifbalken en de knop Stage/Unstage van een Statusrij waar de aanwijzer op staat blijven staan. Een naam wordt niet meer afgekapt met een beletselteken: zijn staart is één scrolbeweging weg (een branch met extra pushdoelen houdt in plaats daarvan zijn `⇉`-badge in beeld, dus zijn naam wijkt nog wel). De verschuiving geldt per paneel, stopt bij de breedste rij in beeld en wordt vergeten als je van repository wisselt. Het commitberichtblok breekt zijn tekst af, dus daar valt niets te scrollen. Zolang een sectie zijwaarts gescrold is draagt haar onderrand de balk, dus pas die sectie aan met haar toetsenbordopdrachten of vanuit een sectie die past.
 - **Sleep een remote branch op een andere branch van dezelfde remote** (in het paneel Refs of vanaf een ref-pil in de Log) en laat los: het dropmenu biedt *Een pull request starten naar <doel> vanaf <bron>...*, dat het formulier Aanmaken opent met beide branches ingevuld. Een gepushte lokale branch op een remote branch van zijn remote slepen biedt die rij naast Push. Het toetsenbordequivalent is `m` op de bron, dan `Shift+M` op het doel (zie "Refs op commits slepen" op de pagina Log en geschiedenis).
-- **Sleep een Log-kop** om de kolom te verplaatsen: een spook van zijn naam volgt de aanwijzer, de kop die hij verliet wordt gedimd en een accentbalk markeert de plek waar hij zou landen. De kolommen verplaatsen als je loslaat; `Esc` annuleert en de aanwijzer toont de open hand zolang je hem draagt (toetsenbord: `Shift+C` om een kolom te kiezen, daarna `<` / `>`).
+- **Sleep een Log-kop** om de kolom te verplaatsen: een spook van zijn naam volgt de aanwijzer, de kop die hij verliet wordt gedimd en een accentbalk markeert de plek waar hij zou landen. De kolommen verplaatsen als je loslaat; `Esc` annuleert; de aanwijzer toont boven de naam van een kop de open hand en de gesloten hand zolang je hem draagt (toetsenbord: `Shift+C` om een kolom te kiezen, daarna `<` / `>`).
+
+**Desktop:** [GitPoulpi Desktop](desktop.md) scrolt de lijstpanelen niet
+zijwaarts: lange namen eindigen op een beletselteken, en de scheidingslijn van
+het paneel slepen toont meer.
 
 GitPoulpi onthoudt elke grootte. Zie
 [Formaten worden onthouden](interface-tour.md#formaten-worden-onthouden).
@@ -116,11 +123,13 @@ GitPoulpi onthoudt elke grootte. Zie
   [globale zoeken](search.md).
 - **Klik op het tandwiel** in de titelbalk, direct links van de ×, voor de Instellingen.
 - **Klik op ×** aan het rechteruiteinde van de titelbalk om af te sluiten.
+- **Desktop:** in [GitPoulpi Desktop](desktop.md) **klik je op Palet** in de titelbalk, direct links van Globaal zoeken, voor het opdrachtenpalet; de tabbladrij heeft daar geen `⌘`.
 - **Klik op een tabblad** om ernaartoe te wisselen. **Klik op zijn `x`** (op het actieve
   tabblad en op het tabblad onder de aanwijzer) om het te sluiten. **Sleep een tabblad** opzij
   om de volgorde te wijzigen. **Klik met rechts op een tabblad** voor het tabbladmenu.
 - **Middenklik op een tabblad** om het te sluiten, zoals zijn `x`.
 - **Klik op `‹` of `›`** aan de uiteinden van de tabbladen (zichtbaar als ze niet allemaal passen) om de rij één tabblad te scrollen; houd de knop ingedrukt om te blijven scrollen, of gebruik het wiel boven de rij. Een tabblad op een pijl slepen scrolt de rij ook. De rij scrolt ook vanzelf om het huidige tabblad te tonen zodra het verandert.
+- **Klik op `⌘`** aan het rechtereinde van de tabbladrij om het opdrachtenpalet te openen (`Ctrl+P`), en **klik op `…`** ernaast voor de tabbladkiezer (`t`). Beide zijn er altijd, bij elke vensterbreedte.
 - **Klik op de `+`** na het laatste tabblad voor een menu: Nieuw tabblad (`Alt+T`) en, zolang hun tabbladen gesloten zijn, Radar en Werkruimtes (`Alt+J`).
 - **Klik op het huispictogram** voor het tabblad Start.
 - **Klik op het tabblad Radar of Werkruimtes** om het te openen; zijn `x`, een middenklik of `Ctrl+W` sluit het. **Klik op de werkruimtechip** (`Alt+W`) om van werkruimte te wisselen.
@@ -511,6 +520,9 @@ Terminal, xterm) verandert de aanwijzer niet; zie
 [Een terminal kiezen](terminals.md#vorm-van-de-muisaanwijzer-osc-22). De scheidingslijn of de knop onder de aanwijzer
 licht in elke terminal op.
 
+**Desktop:** [GitPoulpi Desktop](desktop.md) toont deze aanwijzervormen altijd,
+met de aanwijzers van het systeem; terminalondersteuning speelt geen rol.
+
 Hetzelfde soort component geeft overal in de app dezelfde aanwijzer: de knoppen van een review die over de Radar wordt getoond (tabs, het sluitkruisje, popupknoppen) en de eigen Acties-knoppen van de Radar tonen de hand zoals elke andere knop.
 
 - **Knoppen zijn echte knoppen**, in Instellingen (Integraties: Bewerken, Verbinding verbreken,
@@ -557,8 +569,18 @@ Hetzelfde soort component geeft overal in de app dezelfde aanwijzer: de knoppen 
   zegt als de commit een root is), dubbelklik op de auteur- of datumregel om te amenden (de hand
   en een licht merkteken wijzen erop). De statistiekregel informeert alleen en houdt de pijl.
 
-De formaataanwijzers blijven boven scheidingslijnen en kolomgrenzen, en de open hand verschijnt
-alleen terwijl je een ref draagt.
+- **Slepen en neerzetten** heeft twee handen. Een naam in de kop van de Log of
+  de commitkolom kan alleen worden gesleept (een klik doet daar niets): hij toont
+  de open hand. Een element dat je kunt slepen en ook aanklikken, houdt zijn
+  wijzende hand (een tabblad, een ref-pil), en een rij houdt haar pijl (een ref,
+  een lijstrij van de Instellingen, een rebase-stap, een bestand in de
+  commitcomposer, een kaart van het bord). Zolang je er een draagt, is de
+  aanwijzer de gesloten hand, waar hij ook boven hangt, tot je hem neerzet of
+  `Esc` indrukt. Op Windows toont een versie van WezTerm voor beide handen de
+  gewone hand (Windows heeft geen gesloten hand), en mintty toont voor beide zijn
+  verplaatsaanwijzer.
+
+De formaataanwijzers blijven boven scheidingslijnen en kolomgrenzen.
 
 ## Kopiëren naar het klembord
 
@@ -568,3 +590,6 @@ en sturen haar, waar de terminal bekend staat als iemand die dat honoreert, ook 
 dat niet (iTerm2 tot zijn klembordrechten aan staan, Terminal.app, GNU screen), dan wordt er niets
 gekopieerd en zegt de statusbalk dat de tekst alleen naar de terminal is gestuurd. Zie
 [Een terminal kiezen](terminals.md#klembord-kopieeracties).
+
+**Desktop:** [GitPoulpi Desktop](desktop.md) kopieert alleen naar het klembord
+van het systeem; OSC 52 speelt geen rol.

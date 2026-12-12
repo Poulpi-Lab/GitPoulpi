@@ -62,7 +62,8 @@ GitHub/GitLab)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` nebo `split` (`m` v diffu). |
 | `ui.diff_hunks_only` | `true` | `false` zobrazí celý soubor se změnami na svých místech (`H`). |
-| `ui.diff_show_whitespace` | `true` | Zobrazí změny jen v bílých znacích (`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | WS (`s`): kreslí mezeru jako `·`, tabulátor jako `→` a konec řádku jako `¬`, tlumenou barvou, na řádcích diffu a zobrazení Soubor. Kopie vždy dá skutečný text. |
+| `ui.diff_ignore_whitespace` | `false` | Ignorovat bílé znaky (nabídka `⋯` lišty diffu, `Shift+S`): odebraný řádek a přidaný řádek, kterým se stal, shodné po odebrání bílých znaků, se zobrazí jako jediný nezměněný řádek a hunk bez jiné změny zmizí. Vypnuto: změny jen v bílých znacích se zobrazí. |
 | `ui.diff_word_wrap` | `false` | Zalamuje dlouhé řádky diffu (`w`; Nastavení > Diff a editor). |
 | `ui.diff_intraline` | `true` | Vymaluje změněná slova změněného řádku silnějším pozadím (paleta `Diff: Přepnout zvýraznění změněných slov`; Nastavení > Diff a editor). |
 | `ui.minimap` | `false` | Minimapa vedle posuvníku diffu a editoru (`M`). |
@@ -119,6 +120,11 @@ výchozí, nebo `"english"`) ponechá názvy anglicky bez ohledu na jazyk.
 při načtení se stále přijímá), `ui.date_word_format` (odstraněno z Nastavení;
 při načtení se stále přijímá). Starý `ui.diff_view_mode`
 se jednou přečte jako `diff_layout` / `diff_hunks_only`.
+Starý `ui.diff_show_whitespace` (který znamenal „zobrazit změny jen v bílých
+znacích“) se čte jako `diff_ignore_whitespace = true`, když má hodnotu `false` a
+soubor sám nenastavuje `diff_ignore_whitespace`; nikdy nezapne symboly a nikdy se
+nepřepisuje. Jeho proměnná prostředí `GITPOULPI_UI_DIFF_SHOW_WHITESPACE` se čte
+stejně.
 
 ## `[merge]`
 

@@ -2,8 +2,7 @@
 
 # GitPoulpi Desktop
 
-GitPoulpi Desktop is GitPoulpi in its own native window, for those who prefer a
-desktop environment to a terminal. It is not a separate product: it has the same
+GitPoulpi Desktop is GitPoulpi in its own native window. It is not a separate product: it has the same
 features, the same names, the same command palette and the same shortcuts as the
 terminal UI, and it talks to the same per-session background process, so a
 change made from the desktop window, the terminal UI, the CLI or an AI agent
@@ -38,14 +37,20 @@ desktop application:
   boxes, rows of the rebase plan and of the Settings lists, board cards between
   columns.
 - **Movable and resizable dialogs**: drag a dialog by its title bar, resize the
-  larger ones by their borders and bottom corners. The keyboard twin is the same
-  as in the terminal UI (`Ctrl+N` then `m`). See
+  larger ones by any of their four borders and four corners, and double-click the
+  title bar to put a dialog back at its own size and place. The keyboard twin is
+  the same as in the terminal UI (`Ctrl+N` then `m`). See
   [Moving and resizing dialogs](mouse-and-gestures.md#moving-and-resizing-dialogs).
 - **Text selection** with the mouse in the diff, the commit message of the
   commit details and the editor, copied to the system clipboard with `Ctrl+C`
   (or `y` in the diff).
+- **Window controls in the title bar**: minimize, maximize and close, and a
+  **Palette** button left of Global search that opens the command palette
+  (`Ctrl+P`); the tab row keeps its `…` tab list but has no `⌘` button.
 - **Its own fonts**: the interface and monospace fonts are built into the
-  program, so no Nerd Font or emoji font is needed for the icons.
+  program, so no Nerd Font or emoji font is needed for the icons. Five parts of
+  the window (interface, Log, sidebar, details, code) can each have their own
+  family, size and weight.
 - **Pictures drawn by the window**: the commit graph, the author avatars and the
   image view need no terminal graphics protocol.
 
@@ -113,12 +118,15 @@ from the desktop window start the desktop window. **Launcher: Create Shortcut**
 and **Launcher: Create Desktop Shortcut** write the desktop program's own entry,
 named `GitPoulpi Desktop` (`GitPoulpi Desktop (dev)` for a build from a
 source checkout, a number after it when another installation already has the
-name; **Settings > Installation** can rename it), in the app launcher or Start menu and on the Desktop. The
+name; the **Launcher name** row of **Settings > Launcher** renames it), in the app launcher or Start menu and on the Desktop. The
 entry runs `gitpoulpi-desktop --launcher` directly, with no terminal, so
 **Start tab from the launcher** applies to it. Its files have their own names,
 so the terminal UI's shortcuts are never touched. On Linux the entry carries
 the window's class (`gitpoulpi-desktop`), so a dock groups the window under it. Like the terminal UI's, the entry follows a
-moved program or a new octopus colour by itself, at each start.
+moved program or a new octopus colour by itself, at each start. The desktop
+program has its own octopus colour: the **Octopus colour** row of its Settings
+and its About window set it (`desktop_logo_color`), and neither the terminal
+UI's colour nor the desktop's ever changes the other.
 
 The command aliases, the PATH entry and the file manager's **Open in
 GitPoulpi** menu are the installation's own and start the terminal UI, as they
@@ -168,6 +176,12 @@ terminal UI's, and the other way round. The classification of every key is
   or always visible. Key: [`ui.menu_bar`](desktop-toml.md#menu-bar-and-zoom).
 - **Zoom (%)** (Settings > Appearance): the zoom of the whole window, from 50 to
   300. Key: [`ui.zoom_percent`](desktop-toml.md#menu-bar-and-zoom).
+- **Fonts** (Settings > Appearance): a family, a size and a weight for each of
+  the interface, the Log, the sidebar, the details and the code. Keys:
+  [`ui.font_<area>_*`](desktop-toml.md#fonts).
+- **Row spacing** and **Graph circle size** (Settings > Log & graph): the room
+  between two Log rows and the size of the graph's circles. Keys:
+  [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-look).
 
 ![Settings > Appearance in the desktop window, with the Menu bar and Zoom (%) rows](images/desktop-settings.png)
 

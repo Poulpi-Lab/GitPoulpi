@@ -1734,7 +1734,7 @@ via_apt = "apt"
 # context: after "Installed with:": an MSI package deployed by an administrator
 via_msi = "pakiet MSI"
 # context: after "Installed with:": the Arch User Repository; keep the name
-via_aur = "the AUR"
+via_aur = "AUR"
 # context: after "Installed with:": a Docker image
 via_docker = "obraz Docker"
 # context: after "Installed with:": cargo, the Rust package manager; keep the name
@@ -5788,7 +5788,7 @@ tag_placeholder = "opis"
 # context: the primary button of the dialog that annotates an existing tag
 tag_annotate_button = "Opisz"
 # context: the primary button of the dialog that creates an annotated tag
-tag_create_button = "Create {$tag}"
+tag_create_button = "Utwórz {$tag}"
 # context: hint under the multi-line message field of the tag dialog; {key} is the key that applies
 keys_hint = "Enter: nowy wiersz, {key}: zastosuj, Esc: anuluj"
 # context: title of the dialog that sets the upstream (the remote branch it tracks) of a local branch; {branch} is the local branch

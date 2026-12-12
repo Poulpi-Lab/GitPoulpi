@@ -6,6 +6,10 @@ O GitPoulpi é um único programa, `gitpoulpi`. Executado sem subcomando abre a 
 
 Por compatibilidade, o arquivo contém ainda três pequenos relays que apenas iniciam o `gitpoulpi`: `gitpoulpi-tui` (abre a interface; será removido numa versão futura), `gitpoulpi-mcp` (inicia o servidor MCP; mantém-se durante toda a linha 1.x, pelo que as configurações de agentes existentes continuam a funcionar) e `gitpoulpi-launch` (o que os atalhos executam para mostrar uma janela do GitPoulpi já aberta, `gitpoulpi launch`; no Windows não tem janela de consola, pelo que um clique nunca faz piscar uma). Tudo é instalado, atualizado e removido em conjunto.
 
+O [GitPoulpi Desktop](desktop.md) é o mesmo GitPoulpi na sua própria janela
+nativa. Ainda não está nos arquivos, instaladores e pacotes abaixo; essa página
+explica como o compilar.
+
 ## O que precisa
 
 - Um **`git` do sistema** no seu `PATH`. O GitPoulpi usa a libgit2 para a maior
@@ -227,7 +231,7 @@ O GitPoulpi também guarda estes ficheiros:
 
 | O quê | Onde |
 |---|---|
-| Definições (`config.toml` e `tui.toml`) e sessões | A pasta de configuração do seu SO. `GITPOULPI_CONFIG_DIR` altera-a. |
+| Definições (`config.toml`, `tui.toml` e, para o [GitPoulpi Desktop](desktop.md), `desktop.toml`) e sessões | A pasta de configuração do seu sistema operativo. `GITPOULPI_CONFIG_DIR` altera-a. |
 | Estado por repositório | Por predefinição, `gitpoulpi/` dentro da pasta `.git` do repositório (`session.per_repo_state_dir` pode movê-lo para `.gitpoulpi/` na árvore de trabalho ou para a pasta de dados do utilizador). |
 | Caches (avatares) | A pasta de cache do seu SO. |
 | Tokens e chaves de API | O seu credential helper. **Definições > SSH e credenciais > Esquecer todos os utilizadores e palavras-passe** remove-os. |

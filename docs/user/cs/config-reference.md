@@ -15,6 +15,11 @@ Nastavení jsou ve dvou souborech téže složky.
 | `config.toml` | Vše, co je společné každému způsobu používání GitPoulpi: repozitáře, účty a integrace, chování gitu, AI, MCP, aktualizace, instalace, externí nástroje a těch pár klíčů `[ui]`, které jsou uvedeny v části [`[ui]` v `config.toml`](config-toml.md#ui-v-configtoml). |
 | `tui.toml` | Nastavení rozhraní terminálového UI: většina `[ui]` (motiv, rozvržení, sloupce, zobrazení diffu a obrázků, jazyk, volby myši a terminálu, ...), celá tabulka `[keybindings]` a `merge.side_by_side_min_width`. Jsou uvedeny v částech [`[ui]` v `tui.toml`](tui-toml.md#ui-v-tuitoml), [`[keybindings]`](tui-toml.md#keybindings) a [`[merge]`](tui-toml.md#merge). |
 
+[GitPoulpi Desktop](desktop.md) má třetí soubor, [`desktop.toml`](desktop-toml.md), ve stejné složce:
+vlastní kopii klíčů `[ui]` patřících každému rozhraní a `[keybindings]` a k tomu několik vlastních
+klíčů (velikost okna, přiblížení, panel nabídek). Nikdy nečte ani nezapisuje `tui.toml`. Viz
+[Nastavení: jeden sdílený soubor, jeden soubor pro každé rozhraní](desktop.md#nastavení-jeden-sdílený-soubor-jeden-soubor-pro-každé-rozhraní).
+
 - **Jak `tui.toml` vznikne.** GitPoulpi ho vytvoří samo, jako kopii nastavení
   rozhraní nalezených v `config.toml`: při spuštění terminálového UI, pokud
   `config.toml` existuje, nebo při první změně nastavení rozhraní.
@@ -35,13 +40,11 @@ Nastavení jsou ve dvou souborech téže složky.
   `[installation.settings.<id>]` v `config.toml` (viz
   [`[installation]`](config-toml.md#installation-jeden-záznam-na-každé-gitpoulpi-na-tomto-počítači)).
 
-Desktopové rozhraní má vlastní [`desktop.toml`](desktop-toml.md).
-
 ## Kde je a jak se hodnota vybírá
 
 | | |
 |---|---|
-| Soubor | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS) a vedle něj `tui.toml`. `gitpoulpi config path` vypíše oba. |
+| Soubor | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS) a vedle něj `tui.toml` a `desktop.toml`. `gitpoulpi config path` je vypíše. |
 | Jiná složka | `GITPOULPI_CONFIG_DIR=<dir>` přesune celou konfigurační složku (soubory, `sessions/`, soubory s porty daemona): přenosná instalace, test nebo agent držený stranou od vašeho nastavení. |
 | Přednost | vestavěná výchozí hodnota, pak `config.toml` (`tui.toml` pro klíče, které vlastní), pak proměnná `GITPOULPI_*`, pak přepínač příkazové řádky. Vyhrává nejvyšší. Chybná hodnota (překlep ve volbě v souboru, špatná proměnná) je chyba, nikdy se tiše neignoruje. |
 | Proměnné | Klíč napište velkými písmeny a tečky změňte na podtržítka: `general.auto_prune` je `GITPOULPI_GENERAL_AUTO_PRUNE`. Jen pro klíče, které GitPoulpi skutečně čte (ne ty označené *nepoužívá se* na stránkách [`config.toml`](config-toml.md) a [`tui.toml`](tui-toml.md), ani seznamy jako `ui.log_columns_hidden`). |

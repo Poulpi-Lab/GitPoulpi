@@ -2457,7 +2457,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-ai"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2475,7 +2475,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-app"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "gitpoulpi-config",
  "gitpoulpi-core",
@@ -2491,7 +2491,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-cli-backend"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "async-trait",
  "flate2",
@@ -2512,7 +2512,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-config"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "base64 0.23.1",
  "directories",
@@ -2529,7 +2529,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-core"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "async-trait",
  "encoding_rs",
@@ -2542,7 +2542,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-daemon"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "async-trait",
  "gitpoulpi-cli-backend",
@@ -2563,7 +2563,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-desktop"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -2601,7 +2601,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-git2-backend"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "async-trait",
  "git2",
@@ -2611,7 +2611,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-hosting"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "async-trait",
  "gitpoulpi-config",
@@ -2636,7 +2636,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-i18n"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "sys-locale",
  "toml 1.2.3+spec-1.1.0",
@@ -2644,7 +2644,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-ipc"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "getrandom 0.4.4",
  "gitpoulpi-config",
@@ -2660,7 +2660,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-link"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "async-trait",
  "gitpoulpi-ai",
@@ -2689,7 +2689,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-log"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "chrono",
  "gitpoulpi-config",
@@ -2699,7 +2699,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-logo-build"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "serde_json",
  "winresource",
@@ -2707,7 +2707,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-pty"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "portable-pty",
  "vt100",
@@ -2715,14 +2715,14 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-secrets"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "gitpoulpi-session"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "chrono",
  "gitpoulpi-config",
@@ -2734,7 +2734,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-testkit"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "git2",
  "gitpoulpi-core",
@@ -2749,7 +2749,7 @@ dependencies = [
 
 [[package]]
 name = "gitpoulpi-update"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "flate2",
  "gitpoulpi-config",

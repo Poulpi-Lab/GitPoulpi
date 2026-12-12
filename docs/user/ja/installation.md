@@ -6,6 +6,8 @@ GitPoulpi は 1 つのプログラム `gitpoulpi` です。サブコマンドな
 
 互換性のために、アーカイブには `gitpoulpi` を起動するだけの小さな中継プログラムが 3 つ入っています。`gitpoulpi-tui`（UI を開きます。今後のリリースで削除されます）、`gitpoulpi-mcp`（MCP サーバーを起動します。1.x の間は残るので、既存のエージェント設定はそのまま動きます）、`gitpoulpi-launch`（ショートカットが、すでに開いている GitPoulpi のウィンドウを表示するために実行するもので、`gitpoulpi launch` です。Windows ではコンソールウィンドウを持たないため、クリックしても一瞬表示されることはありません）です。すべてまとめてインストール、更新、削除されます。
 
+[GitPoulpi Desktop](desktop.md) は、専用のネイティブウィンドウで動く同じ GitPoulpi です。下のアーカイブ、インストーラー、パッケージにはまだ含まれていません。ビルド方法はそのページで説明しています。
+
 ## 必要なもの
 
 - `PATH` 上の**システムの `git`**。GitPoulpi はほとんどの操作に libgit2 を使い、
@@ -211,7 +213,7 @@ GitPoulpi は次のファイルも保持しています。
 
 | 内容 | 場所 |
 |---|---|
-| 設定（`config.toml` と `tui.toml`）とセッション | OS の設定フォルダー。`GITPOULPI_CONFIG_DIR` で変更できます。 |
+| 設定（`config.toml`、`tui.toml`、そして [GitPoulpi Desktop](desktop.md) では `desktop.toml`）とセッション | OS の設定フォルダー。`GITPOULPI_CONFIG_DIR` で変更できます。 |
 | リポジトリごとの状態 | 既定では、各リポジトリの `.git` フォルダー内の `gitpoulpi/`（`session.per_repo_state_dir` で、作業ツリーの `.gitpoulpi/` またはユーザーデータフォルダーに移せます）。 |
 | キャッシュ（アバター） | OS のキャッシュフォルダー。 |
 | トークンと API キー | 認証情報ヘルパー。**設定 > SSH と認証情報 > すべてのユーザー名とパスワードを削除**で削除できます。 |

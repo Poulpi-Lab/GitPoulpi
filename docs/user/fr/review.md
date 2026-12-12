@@ -127,7 +127,8 @@ et inversement) :
   fil sur une ligne hors des modifications se place sous sa ligne au lieu d'être dans *Commentaires hors des lignes affichées*.
   Le texte du fichier est lu en arrière-plan ; les hunks restent à l'écran avec une ligne qui l'indique jusqu'à son arrivée (sur
   la page Commits, jusqu'à 40 fichiers d'un commit sont lus ainsi).
-- **Espaces** : afficher ou ignorer les modifications qui ne diffèrent que par des espaces.
+- **Esp.** : afficher les espaces sous forme de symboles (`·` espace, `→` tabulation, `¬` fin de ligne).
+- Menu **⋯**, **Ignorer les espaces** (`I`) : masquer les modifications qui ne diffèrent que par des espaces.
 - **Retour** : retour à la ligne des lignes longues.
 - **Flèches haut / bas** : le hunk précédent et le suivant.
 - **Map** (**`M`**) : la minimap à côté de la barre de défilement, un seul paramètre avec celle de la vue Diff. Cliquez ou glissez dessus pour
@@ -156,8 +157,8 @@ glissement qui commence **dans la gouttière** (les numéros de ligne, le marque
 comme avant, et un double-clic dans la gouttière commence toujours un commentaire sur cette ligne.
 
 Les touches `n`, `p`, `m`, `w`, `s` de la vue Diff sont celles de la revue, donc dans la revue les bascules sont des
-majuscules : **`V`** disposition, **`H`** hunks ou fichier entier, **`S`** espaces, **`W`** retour à la ligne, **`J`** / **`K`** hunk suivant et
-précédent, **`E`** l'encodage, **`M`** la minimap. Chacune a une ligne de palette (*Revue : Disposition unifiée ou côte à côte*,
+majuscules : **`V`** disposition, **`H`** hunks ou fichier entier, **`S`** symboles d'espaces, **`I`** ignorer les espaces, **`W`** retour à la ligne, **`J`** / **`K`** hunk suivant et
+précédent, **`E`** l'encodage, **`M`** la minimap. Chacune a une ligne de palette (*Revue : Disposition unifiée ou côte à côte*,
 ...).
 
 Dans l'**Aperçu**, la conversation et le bloc de brouillon ✦ se sélectionnent de la même façon : glissez sur le texte,
@@ -325,7 +326,8 @@ Envoyer la revue dépense le brouillon.
 | Marquer le fichier comme vu | `v` | *Revue : Marquer le fichier comme vu* |
 | Unifié / Côte à côte | `V` | *Revue : Disposition unifiée ou côte à côte* |
 | Fichier entier / hunks seulement | `H` | *Revue : Hunks seulement ou fichier entier* |
-| Modifications d'espaces seulement | `S` | *Revue : Afficher ou masquer les modifications d'espaces* |
+| Symboles d'espaces | `S` | *Revue : Afficher ou masquer les espaces* |
+| Ignorer les modifications d'espaces | `I` | *Revue : Basculer Ignorer les espaces* |
 | Retour à la ligne | `W` | *Revue : Activer ou désactiver le retour à la ligne* |
 | Hunk suivant / précédent | `J` / `K` | *Revue : Hunk suivant*, *Hunk précédent* |
 | Fichier suivant / précédent | `]` / `[` | *Revue : Fichier suivant*, *Fichier précédent* |

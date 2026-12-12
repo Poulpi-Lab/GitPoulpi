@@ -23,6 +23,10 @@ dove puoi sfogliare, clonare o inizializzare un repository (vedi il
 Le icone richiedono un Nerd Font o un font con le emoji. Se vedi dei riquadri,
 consulta la [Risoluzione dei problemi](troubleshooting.md).
 
+**Desktop.** Per usare GitPoulpi in una finestra tutta sua invece che in un
+terminale, vedi [GitPoulpi Desktop](desktop.md). Il resto di questa pagina vale
+anche lì così com'è.
+
 ![La finestra principale: la barra laterale Refs a sinistra, il grafo del Log al centro e le modifiche in corso con il modulo di commit a destra](../images/hero.png)
 
 ## 2. Tre tasti per imparare tutto il resto

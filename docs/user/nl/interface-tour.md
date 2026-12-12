@@ -6,6 +6,10 @@ Deze pagina noemt elk gebied van het GitPoulpi-venster, van boven naar beneden. 
 pagina's gebruiken dezelfde namen. De afbeeldingen gebruiken een kleine demorepository met
 verzonnen auteurs.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) heeft dezelfde gebieden met
+dezelfde namen, plus een menubalk boven de tabbladen (standaard verborgen tot
+`Alt` of `F10`).
+
 ![Het hoofdvenster met zijn gebieden: tabbalk, werkbalk, zijbalk Refs, Log, paneel met lokale wijzigingen, commit-formulier en statusbalk](../images/hero.png)
 
 ## Het kader
@@ -24,6 +28,11 @@ De bovenrand van het venster toont
 - **⌕ Globaal zoeken** (een vergrootglas met zijn label), direct links van het tandwiel, opent het [globale zoeken](search.md) (`Ctrl+Alt+F`). Het maakt als eerste plaats als de titelbalk te smal is: eerst verdwijnt het label (het vergrootglas blijft), dan de knop.
 - Het **tandwiel** (`⚙`), direct links van de **×**, opent de **Instellingen** (`Ctrl+,`).
 - **×** aan het rechteruiteinde sluit af, zoals `q`.
+
+**Desktop.** In [GitPoulpi Desktop](desktop.md) bevat de titelbalk ook de
+knoppen minimaliseren, maximaliseren en sluiten van het venster, en een knop
+**Palet** direct links van Globaal zoeken opent het opdrachtenpalet (`Ctrl+P`);
+de tabbladrij heeft daar geen knop `⌘`.
 
 ![Het venster Over boven het hoofdvenster: de pixeloctopus, versie, licentie, buildfuncties, links en het aantal crates](../images/about.png)
 
@@ -65,12 +74,13 @@ Een pijl is gedimd als er aan die kant geen tabblad verborgen is. Klik op een pi
 gebruik het wiel boven de rij (omhoog of naar links toont de eerdere tabbladen). Telkens
 als het huidige tabblad verandert (je wisselt van tabblad met het toetsenbord, de
 tabbladkiezer of het palet, opent of sluit een tabblad, of verandert de venstergrootte),
-scrolt de rij precies genoeg om het helemaal te tonen. Is er ruimte voor, dan opent een
-knop `…` na de rechterpijl de tabbladkiezer. Een tabblad op een pijl slepen scrolt de
+scrolt de rij precies genoeg om het helemaal te tonen. De rij eindigt altijd met twee
+knoppen, bij elke vensterbreedte: `⌘` opent het opdrachtenpalet (`Ctrl+P`) en `…` de
+tabbladkiezer (`t`). Een tabblad op een pijl slepen scrolt de
 rij zolang je het daar houdt, zodat je het voorbij de zichtbare tabbladen kunt neerzetten.
 `Ctrl+N` zet een badge op elke actieve pijl.
 
-**Instellingen > Weergave > Positie van de tabbalk** verplaatst deze rij naar de onderkant van het venster (onder de statusbalk) of maakt er een kolom van aan de linkerrand: een tabblad per rij, eerst Start, dan de werkruimtechip, de Radar, het tabblad Werkruimtes, de tabbladen (een lange naam eindigt op `…`) en de `+`. Zijn er meer tabbladen dan rijen, dan toont een `…`-rij hoeveel er boven (`▲`) en onder (`▼`) verborgen zijn en opent de tabbladenlijst; het wiel scrolt de kolom. Naast een werkbalk als kolom blijven de tabbladen aan de buitenkant. Een venster smaller dan 80 kolommen houdt de tabbladen bovenaan. Klikken, het sluitkruisje, middelklik, het rechtermuisknopmenu, slepen om te herordenen en het toetsenbord werken op elke positie hetzelfde.
+**Instellingen > Weergave > Positie van de tabbalk** verplaatst deze rij naar de onderkant van het venster (onder de statusbalk) of maakt er een kolom van aan de linkerrand: een tabblad per rij, eerst Start, dan de werkruimtechip, de Radar, het tabblad Werkruimtes, de tabbladen (een lange naam eindigt op `…`), een `…`-rij die de tabbladlijst opent (met hoeveel tabbladen er boven, `▲`, en onder, `▼`, verborgen zijn als er meer tabbladen dan rijen zijn) en eindigt met de paletknop `⌘`, en de `+`. Het wiel scrolt de kolom. Naast een werkbalk als kolom blijven de tabbladen aan de buitenkant. Een venster smaller dan 80 kolommen houdt de tabbladen bovenaan. Klikken, sluitkruisjes, middelklik, contextmenu, slepen om te herschikken en het toetsenbord werken in elke positie hetzelfde.
 
 - De **+** direct na het laatste tabblad opent een klein menu: **Nieuw tabblad** (`Alt+T`,
   palet **Tabblad: Nieuw tabblad**) en, zolang hun tabbladen gesloten zijn, **Radar** en
@@ -243,7 +253,9 @@ Bijzondere rijen:
   rechterpaneel te stagen en te committen.
 - **Stash-rijen**: een klein vierkantje op een baan, naast de commit waarop de stash is
   gemaakt.
-- Tijdens een zoekopdracht worden rijen die niet overeenkomen gedimd.
+- Tijdens een zoekopdracht of een auteurfilter wordt de tekst van rijen die niet
+  overeenkomen (bericht, auteur, datum, wijzigingen, SHA) gedimd; hun graaf en
+  hun ref-pillen houden hun kleuren.
 
 Wijs een cel aan voor een tooltip met de volledige tekst. Klik met rechts op een rij voor het
 [commit-menu](log-and-history.md#het-commit-menu).
@@ -252,7 +264,9 @@ Wijs een cel aan voor een tooltip met de volledige tekst. Klik met rechts op een
 
 ## Het rechterpaneel
 
-Het rechterpaneel volgt de selectie in de Log.
+Het rechterpaneel volgt de selectie in de Log. De `›` aan het linkereinde van
+zijn titel klapt het in (`Ctrl+N Shift+L`), als spiegelbeeld van de `‹` in de
+titel van de Refs-zijbalk; een smalle strook aan de vensterrand haalt het terug.
 
 **Lokale wijzigingen** (de WIP-rij is geselecteerd):
 
@@ -312,7 +326,8 @@ Bovenaan loopt een balk met knoppen:
 | `↑` `↓` | Vorige of volgende hunk. |
 | **Inline**, **Split** | Eén kolom, of naast elkaar. |
 | **Hunks** | Alleen de gewijzigde hunks, of het hele bestand. |
-| **WS** | Alleen-witruimtewijzigingen tonen of verbergen. |
+| **WS** | Witruimte tonen: `·` voor een spatie, `→` voor een tab, `¬` aan het regeleinde, in een gedempte kleur (standaard uit; een kopie geeft altijd de echte tekst). |
+| **⋯** | De knoppen die niet passen, en **Witruimte negeren** (`Shift+S`): wijzigingen verbergen die alleen in witruimte verschillen (standaard uit). |
 | **Afbr.** | Lange regels afbreken. |
 | **Kaart** | Een minimap van het hele bestand naast de schuifbalk. |
 | **Codering** | De codering waarin het bestand wordt gelezen (**Auto** bovenaan). |
@@ -390,6 +405,11 @@ zijbalk Refs, de Log en het rechterpaneel, de hoogte van elke Refs-sectie, het
 commit-berichtblok, de kolombreedtes van de Log, de panelen van de merge-editor en de
 scheidingslijn van de mapkiezer. Formaten worden opgeslagen als delen van het venster, dus
 een indeling gemaakt op een brede terminal past ook op een smalle.
+
+**Desktop.** [GitPoulpi Desktop](desktop.md) onthoudt ook de grootte en positie
+van het venster en houdt de groottes van panelen en kolommen in pixels bij in
+`desktop.toml`; de breedtes van de Log-kolommen kunnen per repository worden
+bewaard.
 
 Om alle formaten te resetten voer je de opdracht `Navigatie: Lay-out resetten` uit.
 Sommige formaten hebben ook een eigen reset: `Navigatie: Groottes Refs-secties resetten`,

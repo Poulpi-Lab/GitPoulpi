@@ -25,6 +25,13 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) heeft dezelfde acties en dezelfde
+standaardtoetsen (behalve de paar [acties alleen voor de terminal](desktop.md#wat-in-de-terminal-ui-blijft)),
+en houdt een eigen kopie van deze tabel in `desktop.toml`: een toets die in de
+ene interface opnieuw is toegewezen, blijft in de andere zoals hij is. Het voegt
+de vaste toetsen `Ctrl+Plus`, `Ctrl+Minus` en `Ctrl+0` (zoom) en `F10`
+(menubalk) toe.
+
 De syntaxis, de conflictregels en de waarschuwingen staan in de
 [Configuratienaslag](tui-toml.md#keybindings) onder `[keybindings]`. Kort samengevat:
 

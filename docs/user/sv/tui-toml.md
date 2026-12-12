@@ -61,7 +61,8 @@ e-postadresser till Gravatar, och frågar ditt anslutna GitHub-/GitLab-konto)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` eller `split` (`m` i en diff). |
 | `ui.diff_hunks_only` | `true` | `false` visar hela filen med ändringarna på plats (`H`). |
-| `ui.diff_show_whitespace` | `true` | Visa ändringar som bara rör blanksteg (`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | WS (`s`): ritar ett mellanslag som `·`, en tabb som `→` och radslutet som `¬`, i en dämpad färg, på raderna i diffen och filvyn. En kopia ger alltid den verkliga texten. |
+| `ui.diff_ignore_whitespace` | `false` | Ignorera blanksteg (diff-fältets meny `⋯`, `Shift+S`): en borttagen rad och den tillagda rad den blev, lika när blankstegen tagits bort, visas som en enda oförändrad rad, och en hunk utan annan ändring försvinner. Av: ändringar med bara blanksteg visas. |
 | `ui.diff_word_wrap` | `false` | Bryt långa diff-rader (`w`; Inställningar > Diff & redigerare). |
 | `ui.diff_intraline` | `true` | Måla de ändrade orden i en ändrad rad med en starkare bakgrund (paletten `Diff: Växla markering av ändrade ord`; Inställningar > Diff & redigerare). |
 | `ui.minimap` | `false` | En minikarta bredvid rullningslisten i diffen och redigeraren (`M`). |
@@ -117,6 +118,11 @@ namnen engelska oavsett språk.
 accepteras fortfarande vid inläsning), `ui.date_word_format` (borttagen från
 Inställningar; accepteras fortfarande vid inläsning). Den gamla `ui.diff_view_mode`
 läses en gång som `diff_layout` / `diff_hunks_only`.
+Den gamla `ui.diff_show_whitespace` (som betydde "visa ändringar med bara
+blanksteg") läses som `diff_ignore_whitespace = true` när den är `false` och
+filen inte själv sätter `diff_ignore_whitespace`; den slår aldrig på symbolerna
+och skrivs aldrig om. Dess miljövariabel `GITPOULPI_UI_DIFF_SHOW_WHITESPACE`
+läses på samma sätt.
 
 ## `[merge]`
 

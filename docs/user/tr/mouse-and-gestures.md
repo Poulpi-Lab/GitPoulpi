@@ -81,6 +81,9 @@ bağlam menüsü satırı ilk tıklamada çalıştırır. Bu listelerin tuşlar�
 [Klavye kısayolları](keybindings.md#filtrelenebilir-açılır-listeler)
 sayfasındadır.
 
+**Masaüstü:** [GitPoulpi Desktop](desktop.md) Ayarlar'ında her açılır liste ilk
+tıklamada seçer, filtre alanı olanlar da dahil.
+
 ## Kaydırma çubukları
 
 Kaydırılabilen her alan, içeriği sığmadığında kenarlığında ince bir kaydırma
@@ -128,7 +131,11 @@ göründüğü her diğer yer için `▌`. Merge düzenleyicisi her çakışmay�
 - **Log'u yana kaydırın** (`scroll` sütun düzeni; Ayarlar > Log ve grafik > Sütun düzeni ya da seçicinin `Yana kaydır` onay kutusu): tabloda yatay tekerlek veya `Shift`+tekerlek, alt kenarlıktaki çubuk (tutamacını sürükleyin, boş yola basın, uç oklarına tıklayın) ya da `Shift+Left` / `Shift+Right`. Varsayılan `fit` düzeninde sütunlar bölmeyi doldurur ve kaydırılacak bir şey yoktur.
 - Bir satır panelden genişse **bir liste panelini yana kaydırın**: bir Refs bölümü (uzun bir dal, tag veya stash adı), Unstaged ve Staged listeleri, commit'in (veya bir karşılaştırmanın) değişen dosyaları ve commit ayrıntılarının bilgi satırları (id, yazar, yazılma tarihi, sayılar). Panelin üzerinde yatay tekerlek veya `Shift`+tekerlek onu kaydırır; panelin alt kenarlığında bir çubuk yalnızca bir şey taştığında görünür (tutamacını sürükleyin, boş yola basın, uç oklarına tıklayın), bu yüzden asla bir satır kaplamaz. Klavyeden `Alt+Left` / `Alt+Right` onu alan paneli kaydırır (Log commit ayrıntılarını kaydırır; değişen dosyaların içindeyken dosyaları); palette `Görünüm: Paneli Sola/Sağa Kaydır` vardır. Satırın tamamı kayar (girinti, durum işareti, ok ve ad birlikte); panelin başlığı, kenarlığı, kaydırma çubukları ve üzerine gelinen bir Durum satırının Stage/Unstage düğmesi yerinde kalır. Bir ad artık üç nokta ile kesilmez: kuyruğu bir kaydırma uzaklığındadır (ek push hedefleri olan bir dal bunun yerine `⇉` rozetini görünür tutar, böylece adı yine yol verir). Uzaklık panel başınadır, görünümdeki en geniş satırda durur ve depoyu değiştirdiğinizde unutulur. Commit mesajı bloğu metnini kaydırır, bu yüzden kaydırılacak bir şeyi yoktur. Bir bölüm yana kaydırılmışken alt kenarlığı çubuğu taşır, bu yüzden o bölümü klavye komutlarıyla ya da sığan bir bölümden yeniden boyutlandırın.
 - **Bir uzak dalı aynı uzak deponun başka bir dalının üstüne sürükleyin** (Refs panelinde veya bir Log ref hap'ından) ve bırakın: bırakma menüsü *<kaynak> dalından <hedef> dalına pull request başlat* satırını sunar; bu satır Oluştur formunu iki dal da doldurulmuş olarak açar. Push edilmiş bir yerel dalı kendi uzak deposunun bir uzak dalının üstüne sürüklemek, onu Push'un yanında sunar. Klavye karşılığı: kaynakta `m`, sonra hedefte `Shift+M` (Log ve geçmiş sayfasındaki "Ref'leri sürüklemek" bölümüne bakın).
-- Sütunu taşımak için **bir Log başlığını sürükleyin**: adının bir hayaleti imleci izler, ayrıldığı başlık soluklaşır ve bir vurgu çubuğu ineceği yeri işaretler. Sütunlar bıraktığınızda taşınır; `Esc` iptal eder ve onu taşırken imleç açık el olur (klavyede: sütunu seçmek için `Shift+C`, sonra `<` / `>`).
+- Sütunu taşımak için **bir Log başlığını sürükleyin**: adının bir hayaleti imleci izler, ayrıldığı başlık soluklaşır ve bir vurgu çubuğu ineceği yeri işaretler. Sütunlar bıraktığınızda taşınır; `Esc` iptal eder; imleç bir başlık adının üzerinde açık el, onu taşırken kapalı el olur (klavyede: sütunu seçmek için `Shift+C`, sonra `<` / `>`).
+
+**Masaüstü:** [GitPoulpi Desktop](desktop.md) liste panellerini yana kaydırmaz:
+uzun adlar üç noktayla biter ve panelin ayırıcısını sürüklemek daha fazlasını
+gösterir.
 
 GitPoulpi her boyutu hatırlar. Bkz.
 [Boyutlar hatırlanır](interface-tour.md#boyutlar-hatırlanır).
@@ -146,11 +153,13 @@ GitPoulpi her boyutu hatırlar. Bkz.
   **büyütece ve `Genel arama`'ya tıklayın**.
 - Ayarlar için başlık çubuğunda ×'in solundaki **dişliye tıklayın**.
 - Çıkmak için başlık çubuğunun sağ ucundaki **×'e tıklayın**.
+- **Masaüstü:** [GitPoulpi Desktop](desktop.md) içinde komut paleti için başlık çubuğunda, Genel arama'nın hemen solundaki **Palet düğmesine tıklayın**; orada sekme satırında `⌘` yoktur.
 - Bir sekmeye geçmek için **sekmeye tıklayın**. Kapatmak için **`x`'ine
   tıklayın** (etkin sekmede ve imlecin altındaki sekmede görünür). Sırasını
   değiştirmek için bir **sekmeyi yana sürükleyin**. Sekme menüsü için **sekmeye sağ tıklayın**.
 - Bir sekmeyi kapatmak için **orta tıklayın**, `x`'i gibi.
 - Sekmeler sığmadığında uçlarında görünen **`‹` veya `›` düğmesine tıklayın**: satır bir sekme kayar; kaydırmayı sürdürmek için düğmeyi basılı tutun ya da satırın üzerinde tekerleği kullanın. Bir sekmeyi oka sürüklemek de satırı kaydırır. Satır, geçerli sekme her değiştiğinde onu göstermek için kendiliğinden de kayar.
+- Komut paletini açmak için sekme satırının sağ ucundaki **`⌘` simgesine tıklayın** (`Ctrl+P`), sekme seçici için de yanındaki **`…` simgesine tıklayın** (`t`). İkisi de pencere genişliği ne olursa olsun her zaman oradadır.
 - Son sekmenin ardından **`+`'ya tıklayın**: bir menü açılır, Yeni sekme (`Alt+T`) ve sekmeleri kapalıyken Radar ile Çalışma alanları (`Alt+J`).
 - Ana sekme için **ev simgesine tıklayın**.
 - Açmak için **Radar veya Çalışma alanları sekmesine tıklayın**; `x`'i, orta tık ya da `Ctrl+W` onu kapatır. Çalışma alanını değiştirmek için **çalışma alanı rozetine tıklayın** (`Alt+W`).
@@ -539,6 +548,9 @@ Bazı terminaller GitPoulpi'nin fare imlecini değiştirmesine izin verir:
 ayırıcıların üzerinde bir yeniden boyutlandırma imleci, tıklanabilir öğelerin
 üzerinde bir el. Log'un, Radar'ın ve commit sütununun bir sütun sınırının üzerinde de (sürüklerken de) bir yeniden boyutlandırma imleci vardır. Bu kitty, foot, Ghostty, mintty ve upstream PR #8092'li bir WezTerm derlemesinde çalışır (`OSC 22` dizisi). Yalnızca şekil değiştiğinde gönderilir, tmux içinde yalnızca geçiş (passthrough) için sarılarak (`allow-passthrough on`; kitty ve foot gösterir, Ghostty göstermez), screen, zellij veya herdr içinde asla gönderilmez. GitPoulpi'den çıkarken varsayılan imleç geri yüklenir. Diğer terminallerde (Rio, Alacritty, Tabby, iTerm2, Terminal.app, Windows Terminal, xterm) imleç değişmez; bkz. [Terminal seçmek](terminals.md#fare-işaretçisi-şekli-osc-22). İmlecin altındaki ayırıcı veya düğme her terminalde aydınlanır.
 
+**Masaüstü:** [GitPoulpi Desktop](desktop.md) bu imleç biçimlerini sistemin
+imleçleriyle her zaman gösterir; terminal desteği burada rol oynamaz.
+
 Aynı türden bir bileşen uygulamanın her yerinde aynı imleci verir: Radar üzerinde gösterilen bir incelemenin düğmeleri (sekmeler, kapatma çarpısı, açılır pencere düğmeleri) ve Radar'ın kendi Eylemler düğmeleri, her düğme gibi eli gösterir.
 
 - **Düğmeler gerçek düğmelerdir**: Ayarlar'da (Entegrasyonlar: Düzenle, Bağlantıyı kes, Kaldır, Gözat, Sil, yönergeler düzenleyicisinin parça düğmeleri...) ve iletişim kutularında: dolu bir arka plan üzerinde dolgulu etiketler, imleç üzerindeyken parlar, devre dışıyken soluklaşır, asla `[ ]` içinde metin değildir. Kalan tek köşeli parantezler `[x]` / `[ ]` onay kutusu işaretleridir; onlar birer onay kutusudur ve her denetim gibi eli alır.
@@ -547,7 +559,9 @@ Aynı türden bir bileşen uygulamanın her yerinde aynı imleci verir: Radar ü
 - **Metin imleci (I-beam)** giriş kutularındadır, kutunun tamamı üzerinde: arama kutuları (genel arama, Ayarlar, komut paleti, Ana sayfa), filtreler (Refs, dosyalar, Radar, Etkinlik günlüğü, issue panelinin araması), Ayarlar'ın metin, sayı ve alan satırları (düzenlerken de), iletişim kutularının alanları, inceleme yorum kutuları, commit besteleyici, dosya düzenleyicinin metni ve merge düzenleyicinin düzenlenebilir sonucu (salt okunur panelleri oku korur, çünkü orada bir sürükleme hiçbir şey seçmez). Tek bir kural salt okunur metni de kapsar: bir fare sürüklemesinin metin seçebildiği her yerde imleç I-beam'dir. Bunlar bir diff'in kodu (Diff görünümü, Satır İçi ve Bölünmüş, ve incelemenin diff paneli), Dosya Görünümü ve Blame'in kodudur. Satır numaraları, işaretleri ve hunk başlıkları oku korur ve bir satırdaki düğme eli korur. Aynısı bir issue'nun veya isteğin konuşması (ayrıca incelemenin Genel Bakış'ı ve taslak bloğu), commit ayrıntılarının mesajı, Sürüm notları, Etkinlik günlüğü (iki sekme de), yardım açılır penceresi, yorum düzenleyicinin Markdown önizlemesi ve incelemenin diff'i içindeki yorumlar, bekleyen notlar ve öneriler için geçerlidir: bir sürükleme metni seçer (düz bir tıklama anlamını korur: bir bağlantı açılır, bir düğme eylem yapar, bir Etkinlik günlüğü girdisi veya bir konuşma dizisi açılır ya da katlanır), `Ctrl+C` kopyalar, `Esc` ya da bir tık onu bırakır. Bir seçim kaydırdığınızda metnini izler. Commit mesajı ayrıca düzenlenebilirdir (çift tık düzeltir) ve bloğun tamamı hafifçe aydınlanır.
 - **Commit ayrıntılarında** bilgi satırları denetimlerdir: kısa kimliği kopyalamak için `commit: <id>` üzerine tıklayın (ipucu *Kopyala*; palet: *Commit: Kısa SHA'yı Kopyala*), o üst commit'i Log'da seçip oraya kaydırmak için `parent: <id>` üzerine tıklayın (ipucu *Grafikte commit'e git*; palet: *Commit: Üst Commit'e Git*, commit bir kök commit ise bunu söyler), düzeltmek için yazar ya da tarih satırına çift tıklayın (el ve hafif bir işaret onları belirtir). İstatistik satırı yalnızca bilgi verir ve oku korur.
 
-Yeniden boyutlandırma imleçleri ayırıcıların ve sütun sınırlarının üzerinde kalır; açık el yalnızca bir ref taşırken görünür.
+- **Sürükle ve bırak** iki el kullanır. Log veya commit sütununun başlığındaki bir ad yalnızca sürüklenebilir (orada tıklamak bir şey yapmaz): açık eli gösterir. Hem sürüklenebilen hem tıklanabilen bir öğe işaret eden elini korur (bir sekme, bir ref etiketi), bir satır da okunu korur (bir ref, Ayarlar'daki bir liste satırı, bir rebase adımı, commit oluşturucudaki bir dosya, panodaki bir kart). Birini taşırken, neyin üzerinde olursa olsun imleç kapalı eldir; onu bırakana veya `Esc` tuşuna basana kadar böyle kalır. Windows'ta bir WezTerm sürümü iki el için de sıradan eli gösterir (Windows'ta kapalı el yoktur), mintty ise ikisi için de taşıma imlecini gösterir.
+
+Yeniden boyutlandırma imleçleri ayırıcıların ve sütun sınırlarının üzerinde kalır.
 
 ## Panoya kopyalama
 
@@ -555,3 +569,6 @@ Kopyalama eylemleri metni GitPoulpi'nin çalıştığı makinenin sistem panosun
 (OSC 52). SSH üzerinden veya ekran yokken yalnızca OSC 52 gönderilir: terminaliniz
 bunu desteklemiyorsa (iTerm2, pano izni açılana kadar; Terminal.app, GNU screen)
 hiçbir şey kopyalanmaz ve durum çubuğu metnin yalnızca terminale gönderildiğini söyler. Bkz. [Terminal seçmek](terminals.md#pano-kopyalama-eylemleri).
+
+**Masaüstü:** [GitPoulpi Desktop](desktop.md) yalnızca sistem panosuna kopyalar;
+OSC 52 burada rol oynamaz.

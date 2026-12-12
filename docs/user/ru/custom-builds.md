@@ -110,6 +110,43 @@ build-custom                     # Windows, cmd или PowerShell (scripts/build
 наборе инструментов GNU значок несёт только `gitpoulpi` (иначе ресурс был бы скомпонован
 дважды). Сборки для Linux и macOS игнорируют всё это, кроме таблицы цветов.
 
+## Настольное окно
+
+У [настольного окна](desktop.md) свой рабочий каталог Cargo в `desktop/` и свои
+скрипты, с теми же тремя вариантами, что и у терминальных бинарников:
+
+| Скрипт (Linux / macOS, Windows) | Профиль | Результат |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (повседневная сборка, без LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (thin LTO) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (настройки `dist`) | `desktop/target/custom/gitpoulpi-desktop` |
+
+Ярлыки в корне вызывают `scripts/build-desktop*.sh` и
+`scripts/build-desktop*.ps1`; в Windows добавляется `.exe`, а при заданном
+`CARGO_TARGET_DIR` бинарник попадает в эту папку вместо `desktop/target/`.
+Каждый скрипт выводит размер бинарника.
+
+Выборочный скрипт - это скрипт с этой страницы в настольном режиме
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, поверх
+`cargo run -p xtask -- build-custom --desktop`). Он предлагает только то, что
+настольная версия может опустить:
+
+- языки, темы, цвета логотипа и цвет по умолчанию, как выше;
+- ИИ, мастерскую истории и её скрипты переписывания (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+Настольная версия всегда содержит все интеграции и все остальные виды и не
+встраивает значок исполняемого файла: `--integrations`, `--icon-color` и
+остальные параметры `--no-...` там лишь выводят предупреждение. Её прошлые
+выборы хранятся отдельно от терминальных
+(`target/custom-build/last-choices-desktop.env`, читается `--last`);
+сохранённые наборы общие. `BUILD-FEATURES.txt` записывается рядом с бинарником.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Сохранённые наборы
 
 Чтобы собрать новую версию, не повторяя весь выбор заново, сохраните его под именем и позже начните с него. Параметры, указанные вместе с `--preset`, по-прежнему переопределяют сохранённые значения.

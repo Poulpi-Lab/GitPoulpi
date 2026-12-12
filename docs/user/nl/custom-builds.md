@@ -87,6 +87,44 @@ De logokeuzes zijn de omgevingsvariabelen `GITPOULPI_LOGO_COLORS`
 
 Als het doel Windows is, krijgt het uitvoerbare bestand `gitpoulpi` de octopus als pictogram, tijdens de build gegenereerd (geen Python of ImageMagick nodig) in de gekozen pictogramkleur, formaten 16 tot 128 px. Het wordt ingesloten met de crate `winresource` en heeft de resourcecompiler van het platform nodig (`rc.exe` uit de Windows SDK met MSVC, `windres` met GNU). Ontbreekt die, dan toont de build alleen een waarschuwing en houdt het uitvoerbare bestand het standaardpictogram. Met de GNU-toolchain draagt alleen `gitpoulpi` het pictogram (de resource zou anders twee keer worden gelinkt). Builds voor Linux en macOS negeren dit alles behalve de kleurentabel.
 
+## Het desktopvenster
+
+Het [desktopvenster](desktop.md) heeft een eigen Cargo-workspace in `desktop/`
+en eigen scripts, met dezelfde drie varianten als de terminalbinaries:
+
+| Script (Linux / macOS, Windows) | Profiel | Uitvoer |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (dagelijkse build, zonder LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (thin LTO) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (de instellingen van `dist`) | `desktop/target/custom/gitpoulpi-desktop` |
+
+De snelkoppelingen in de root roepen `scripts/build-desktop*.sh` en
+`scripts/build-desktop*.ps1` aan; op Windows komt er `.exe` bij, en met
+`CARGO_TARGET_DIR` ingesteld komt de binary in die map terecht in plaats van in
+`desktop/target/`. Elk script toont de grootte van de binary.
+
+Het eigen script is dat van deze pagina in zijn desktopmodus
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, bovenop
+`cargo run -p xtask -- build-custom --desktop`). Het biedt alleen aan wat de
+desktop kan weglaten:
+
+- de talen, de thema's, de logokleuren en de standaardkleur, zoals hierboven;
+- de AI, de geschiedeniswerkplaats en haar herschrijfscripts (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+De desktop bevat altijd alle integraties en alle andere weergaven en sluit geen
+programmapictogram in: `--integrations`, `--icon-color` en de andere
+`--no-...`-opties geven daar alleen een waarschuwing. Zijn vorige keuzes worden
+apart van die van de terminal bewaard
+(`target/custom-build/last-choices-desktop.env`, gelezen door `--last`);
+opgeslagen selecties worden gedeeld. `BUILD-FEATURES.txt` wordt naast de binary
+geschreven.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Opgeslagen selecties
 
 Om een nieuwe versie te bouwen zonder de hele selectie opnieuw te doen, sla je haar onder een naam op en begin je er later weer mee. Opties die je samen met `--preset` opgeeft, overschrijven de opgeslagen waarden nog steeds.

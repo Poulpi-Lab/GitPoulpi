@@ -13,19 +13,19 @@
 | `config.toml` | 使用 GitPoulpi 的每种方式共有的一切：仓库、账户与集成、git 行为、AI、MCP、更新、安装、外部工具，以及[`config.toml` 中的 `[ui]`](config-toml.md#configtoml-中的-ui)下列出的少数几个 `[ui]` 键。 |
 | `tui.toml` | 终端界面的界面设置：`[ui]` 的大部分（主题、布局、列、diff 与图像显示、语言、鼠标与终端选项等）、整个 `[keybindings]` 表和 `merge.side_by_side_min_width`。它们列在 [`tui.toml` 中的 `[ui]`](tui-toml.md#tuitoml-中的-ui)、[`[keybindings]`](tui-toml.md#keybindings) 和 [`[merge]`](tui-toml.md#merge) 下。 |
 
+[GitPoulpi Desktop](desktop.md) 在同一文件夹中有第三个文件 [`desktop.toml`](desktop-toml.md)：它是每个界面自有的 `[ui]` 键和 `[keybindings]` 的自己的副本，另有几个它独有的键（窗口大小、缩放、菜单栏）。它从不读取或写入 `tui.toml`。参见[设置：一个共享文件，每个界面一个文件](desktop.md#设置一个共享文件每个界面一个文件)。
+
 - **`tui.toml` 如何出现。** GitPoulpi 会自己创建它，内容是 `config.toml` 中已有界面设置的副本：在终端界面启动且 `config.toml` 存在时，或在第一次更改界面设置时。`config.toml` 不会因此被修改。
 - **一旦它存在，它就是它所拥有的键的唯一来源。** 它没有提到的键取默认值，而不是旧的 `config.toml` 可能仍带有的值。要重置这样的键，请把它从 `tui.toml` 中删除。
 - **较旧的 GitPoulpi** 与此版本并存时，会继续读取它自己完整的 `config.toml`。之后在较旧版本中更改的设置不会被较新的版本采用，反过来也一样。
 - **某个键在哪个文件中。** `gitpoulpi config get <key>` 会在 JSON 字段 `file` 中打印该文件（使用 `--json`），`gitpoulpi config set <key> <value>` 会写入它，`gitpoulpi config path` 会打印 `path`（`config.toml`）和 `tui_file`（`tui.toml`）。无论键在哪个文件中，`gitpoulpi config get`、`set` 和 `GITPOULPI_UI_*` 变量都使用相同的键名（`ui.theme`）；变量仍然优先于两个文件。
 - **安装。** 主安装以外的安装，其外观保存在 `config.toml` 中它自己的 `[installation.settings.<id>]` 条目里（见 [`[installation]`](config-toml.md#installation这台电脑上每个-gitpoulpi-一条记录)）。
 
-桌面界面有自己的 [`desktop.toml`](desktop-toml.md)。
-
 ## 文件位置，以及取值如何确定
 
 | | |
 |---|---|
-| 文件 | `%APPDATA%\GitPoulpi\config.toml`（Windows）、`~/.config/gitpoulpi/config.toml`（Linux）、`~/Library/Application Support/GitPoulpi/config.toml`（macOS），以及它旁边的 `tui.toml`。`gitpoulpi config path` 会打印这两个文件。 |
+| 文件 | `%APPDATA%\GitPoulpi\config.toml`（Windows）、`~/.config/gitpoulpi/config.toml`（Linux）、`~/Library/Application Support/GitPoulpi/config.toml`（macOS），以及它旁边的 `tui.toml` 和 `desktop.toml`。`gitpoulpi config path` 会打印它们。 |
 | 另一个文件夹 | `GITPOULPI_CONFIG_DIR=<dir>` 会移动整个配置文件夹（这些文件、`sessions/`、守护进程的端口文件）：用于便携安装、测试，或让代理远离你自己的设置。 |
 | 优先级 | 内置默认值，然后是 `config.toml`（它所拥有的键则是 `tui.toml`），然后是 `GITPOULPI_*` 变量，然后是命令行标志。优先级最高者生效。错误的值（文件中拼错的选项、错误的变量）会报错，绝不会被悄悄忽略。 |
 | 变量 | 将键名转为大写并把点号换成下划线：`general.auto_prune` 对应 `GITPOULPI_GENERAL_AUTO_PRUNE`。仅适用于 GitPoulpi 实际读取的键（不包括 [`config.toml`](config-toml.md) 和 [`tui.toml`](tui-toml.md) 页面上标注为*未使用*的键，也不包括 `ui.log_columns_hidden` 之类的列表）。 |

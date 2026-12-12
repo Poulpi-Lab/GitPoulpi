@@ -59,7 +59,8 @@
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` 或 `split`（在 diff 中按 `m`）。 |
 | `ui.diff_hunks_only` | `true` | `false` 会显示整个文件并在原位显示更改（`H`）。 |
-| `ui.diff_show_whitespace` | `true` | 显示仅空白字符的更改（`s`）。 |
+| `ui.diff_whitespace_glyphs` | `false` | WS（`s`）：在 diff 和文件视图的行上，以较淡的颜色把空格画成 `·`、制表符画成 `→`、行尾画成 `¬`。复制时始终得到真实文本。 |
+| `ui.diff_ignore_whitespace` | `false` | 忽略空白字符（diff 栏的 `⋯` 菜单，`Shift+S`）：一行被删除的行和它变成的新增行，去掉空白字符后相同时，显示为一行未更改的行，没有其他更改的 hunk 会消失。关闭时显示仅空白字符的更改。 |
 | `ui.diff_word_wrap` | `false` | 对过长的 diff 行自动换行（`w`；设置 > Diff 与编辑器）。 |
 | `ui.diff_intraline` | `true` | 用更深的背景色标出变更行中变更的词（命令面板 `Diff：切换变更词高亮`；设置 > Diff 与编辑器）。 |
 | `ui.minimap` | `false` | 在 diff 和编辑器的滚动条旁显示缩略图（`M`）。 |
@@ -101,6 +102,7 @@
 | `ui.image_view_sync` | `true` | 更改前和更改后的窗格共用同一个缩放比例和滚动位置。 |
 
 **尚未使用**（会被接受和保存，但没有任何东西读取它们）：`ui.graph_colorization`（已从设置中移除；加载时仍被接受）、`ui.date_word_format`（已从设置中移除；加载时仍被接受）。旧的 `ui.diff_view_mode` 会被一次性读取为 `diff_layout` / `diff_hunks_only`。
+旧的 `ui.diff_show_whitespace`（意为“显示仅空白字符的更改”）为 `false` 且文件本身未设置 `diff_ignore_whitespace` 时，读作 `diff_ignore_whitespace = true`；它从不开启符号显示，也从不被重写。它的环境变量 `GITPOULPI_UI_DIFF_SHOW_WHITESPACE` 也按同样方式读取。
 
 ## `[merge]`
 

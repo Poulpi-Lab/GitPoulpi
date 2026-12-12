@@ -6,6 +6,10 @@ Den här sidan namnger varje område i GitPoulpis fönster, uppifrån och ned. D
 andra sidorna använder samma namn. Bilderna använder ett litet demo-repository
 med påhittade författare.
 
+**Skrivbord.** [GitPoulpi Desktop](desktop.md) har samma områden med samma
+namn, plus en menyrad ovanför flikarna (dold tills `Alt` eller `F10` som
+standard).
+
 ![Huvudfönstret med sina områden: flikraden, verktygsfältet, Refs-sidofältet, Log, rutan med lokala ändringar, commit-formuläret och statusraden](../images/hero.png)
 
 ## Ramen
@@ -42,6 +46,11 @@ Fönstrets överkant lyder
 - **⌕ Global sökning** (ett förstoringsglas och dess etikett), precis till vänster om kugghjulet, öppnar den [globala sökningen](search.md) (`Ctrl+Alt+F`). Det är det första som får ge vika när titelraden är för smal: först försvinner etiketten (förstoringsglaset blir kvar), sedan knappen.
 - **Kugghjulet** (`⚙`), precis till vänster om **×**, öppnar **Inställningar** (`Ctrl+,`).
 - **×** längst till höger avslutar, som `q`.
+
+**Skrivbord.** I [GitPoulpi Desktop](desktop.md) har namnlisten också fönstrets
+knappar minimera, maximera och stäng, och en knapp **Palett** direkt till vänster
+om Global sökning öppnar kommandopaletten (`Ctrl+P`); flikraden har ingen knapp
+`⌘` där.
 
 ![Om-fönstret ovanpå huvudfönstret: pixelbläckfisken, version, licens, byggfunktioner, länkar och antalet crates](../images/about.png)
 
@@ -95,12 +104,13 @@ en flik till på den sidan (håll nere för att fortsätta rulla), eller använd
 raden (uppåt eller åt vänster visar de tidigare flikarna). Varje gång den aktiva fliken
 byts (du växlar flik från tangentbordet, flikväljaren eller paletten, öppnar eller
 stänger en flik, eller ändrar fönstrets storlek) rullar raden precis så mycket att
-fliken syns helt. När det finns plats öppnar en `…`-knapp efter högerpilen
-flikväljaren. Om du drar en flik till en pil rullar raden så länge du håller den där,
+fliken syns helt. Raden slutar alltid med två knappar, vid varje fönsterbredd: `⌘`
+öppnar kommandopaletten (`Ctrl+P`) och `…` flikväljaren (`t`). Om du drar en flik
+till en pil rullar raden så länge du håller den där,
 så att du kan släppa den bortom flikarna som syns. `Ctrl+N` sätter en bricka på varje
 aktiv pil.
 
-**Inställningar > Utseende > Flikradens position** flyttar den här raden till fönstrets nederkant (under statusraden) eller gör den till en kolumn vid vänsterkanten: en flik per rad, först Hem, sedan arbetsytechipet, Radarn, fliken Arbetsytor, flikarna (ett långt namn slutar med `…`) och `+`. När flikarna är fler än raderna visar en `…`-rad hur många som är dolda ovanför (`▲`) och nedanför (`▼`) och öppnar fliklistan; hjulet rullar kolumnen. Bredvid ett verktygsfält som kolumn ligger flikarna ytterst. Ett fönster smalare än 80 kolumner behåller flikarna överst. Klick, stängningskorset, mittenklick, högerklicksmenyn, dra för att ändra ordning och tangentbordet fungerar likadant på varje position.
+**Inställningar > Utseende > Flikradens position** flyttar den här raden till fönstrets nederkant (under statusraden) eller gör den till en kolumn vid vänsterkanten: en flik per rad, först Hem, sedan arbetsytechipet, Radarn, fliken Arbetsytor, flikarna (ett långt namn slutar med `…`), en `…`-rad som öppnar fliklistan (med hur många flikar som är dolda ovanför, `▲`, och nedanför, `▼`, när flikarna är fler än raderna) och slutar med palettknappen `⌘`, och `+`. Hjulet rullar kolumnen. Bredvid ett verktygsfält som kolumn hamnar flikarna ytterst. Ett fönster smalare än 80 kolumner behåller flikarna överst. Klick, stängningskryss, mittenklick, snabbmeny, dra för att ordna om och tangentbordet fungerar likadant i alla positioner.
 
 - **+** direkt efter den sista fliken öppnar en liten meny: **Ny flik** (`Alt+T`,
   paletten **Flik: Ny flik**) och, medan deras flikar är stängda, **Radar** och
@@ -279,7 +289,9 @@ Särskilda rader:
   filer. Klicka på den för att stagea och commita i högerpanelen.
 - **Stash-rader**: en liten ruta på ett spår, bredvid commiten stashen gjordes
   på.
-- Under en sökning tonas rader som inte matchar ned.
+- Under en sökning eller ett författarfilter tonas texten i rader som inte
+  matchar (meddelande, författare, datum, ändringar, SHA) ned; deras graf och
+  ref-etiketter behåller sina färger.
 
 Håll muspekaren över en cell för ett verktygstips med hela texten. Högerklicka
 på en rad för [commit-menyn](log-and-history.md#commit-menyn).
@@ -288,7 +300,9 @@ på en rad för [commit-menyn](log-and-history.md#commit-menyn).
 
 ## Högerpanelen
 
-Högerpanelen följer markeringen i Log.
+Den högra panelen följer markeringen i Log. `›` längst till vänster i dess rubrik
+fäller ihop den (`Ctrl+N Shift+L`), som en spegelbild av `‹` i Refs-sidofältets
+rubrik; en smal remsa vid fönsterkanten tar tillbaka den.
 
 **Lokala ändringar** (WIP-raden är markerad):
 
@@ -349,7 +363,8 @@ med knappar löper längs överkanten:
 | `↑` `↓` | Föregående eller nästa hunk. |
 | **Inline**, **Split** | En kolumn, eller sida vid sida. |
 | **Hunks** | Bara de ändrade hunks, eller hela filen. |
-| **WS** | Visa eller dölj ändringar som bara rör blanksteg. |
+| **WS** | Visa blanksteg: `·` för ett mellanslag, `→` för en tabb, `¬` vid radslutet, i en dämpad färg (av som standard; en kopia ger alltid den verkliga texten). |
+| **⋯** | Knapparna som inte ryms, och **Ignorera blanksteg** (`Shift+S`): dölj ändringar som bara skiljer sig i blanksteg (av som standard). |
 | **Bryt** | Bryt långa rader. |
 | **Karta** | En minikarta över hela filen bredvid rullningslisten. |
 | **Teckenkodning** | Teckenkodningen som filen läses i (**Auto** först). |
@@ -428,6 +443,10 @@ Refs-sidofältet, Log och högerpanelen, höjden på varje Refs-avsnitt,
 commit-meddelandeblocket, Log-kolumnernas bredd, merge-redigerarens rutor och
 avdelaren i mappväljaren. Storlekarna lagras som delar av fönstret, så en layout
 gjord på en bred terminal passar också en smal.
+
+**Skrivbord.** [GitPoulpi Desktop](desktop.md) minns också fönstrets storlek och
+position och håller panelernas och kolumnernas storlekar i pixlar i
+`desktop.toml`; Log-kolumnernas bredder kan sparas per repository.
 
 Kör palettkommandot `Navigering: Återställ layouten` för att återställa alla
 storlekar. Vissa storlekar har också en egen återställning: `Navigering:

@@ -2,12 +2,11 @@
 
 # GitPoulpi Desktop
 
-GitPoulpi Desktop is GitPoulpi in een eigen native venster, voor wie een
-desktopomgeving verkiest boven een terminal. Het is geen apart product: het
-heeft dezelfde functies, dezelfde namen, hetzelfde opdrachtenpalet en dezelfde
-sneltoetsen als de terminal-UI, en het praat met hetzelfde achtergrondproces per
-sessie. Een wijziging vanuit het desktopvenster, de terminal-UI, de CLI of een
-AI-agent (MCP) verschijnt dus meteen in de andere.
+GitPoulpi Desktop is GitPoulpi in een eigen native venster. Het is geen apart
+product: het heeft dezelfde functies, dezelfde namen, hetzelfde opdrachtenpalet
+en dezelfde sneltoetsen als de terminal-UI, en het praat met hetzelfde
+achtergrondproces per sessie. Een wijziging vanuit het desktopvenster, de
+terminal-UI, de CLI of een AI-agent (MCP) verschijnt dus meteen in de andere.
 
 Al het andere in deze documentatie geldt ook voor het desktopvenster. Deze
 pagina noemt alleen wat er eigen aan is: hoe je het krijgt, waar de
@@ -42,16 +41,22 @@ conventies van een desktoptoepassing toe:
   en Staged, rijen van het rebaseplan en van de lijsten in Instellingen,
   bordkaarten tussen kolommen.
 - **Verplaatsbare en schaalbare dialogen**: sleep een dialoog aan zijn
-  titelbalk en verander de grootte van de grotere aan hun randen en onderste
-  hoeken. Het toetsenbordequivalent is hetzelfde als in de terminal-UI
-  (`Ctrl+N` en dan `m`). Zie
+  titelbalk, verander de grootte van de grotere aan elk van hun vier randen en
+  vier hoeken, en dubbelklik op de titelbalk om een dialoog terug te zetten op
+  zijn eigen grootte en plek. Het toetsenbordequivalent is hetzelfde als in de
+  terminal-UI (`Ctrl+N` en dan `m`). Zie
   [Dialogen verplaatsen en schalen](mouse-and-gestures.md#dialogen-verplaatsen-en-schalen).
 - **Tekstselectie** met de muis in de diff, het commitbericht van de
   commitdetails en de editor, gekopieerd naar het systeemklembord met `Ctrl+C`
   (of `y` in de diff).
+- **Vensterknoppen in de titelbalk**: minimaliseren, maximaliseren en sluiten,
+  en een knop **Palet** direct links van Globaal zoeken die het opdrachtenpalet
+  opent (`Ctrl+P`); de tabbladrij houdt haar tabbladlijst `…`, maar heeft geen
+  knop `⌘`.
 - **Eigen lettertypen**: het interfacelettertype en het monospace-lettertype
   zijn in het programma ingebouwd, dus voor de pictogrammen is geen Nerd Font of
-  emojilettertype nodig.
+  emojilettertype nodig. Vijf delen van het venster (interface, Log, zijbalk,
+  details, code) kunnen elk een eigen familie, grootte en dikte hebben.
 - **Afbeeldingen die het venster zelf tekent**: de commitgrafiek, de avatars
   van auteurs en de afbeeldingsweergave hebben geen grafisch terminalprotocol
   nodig.
@@ -81,10 +86,14 @@ cargo build --release
 ```
 
 Het programma is `desktop/target/release/gitpoulpi-desktop` (`.exe` op
-Windows). De eerste build compileert de UI-toolkit en duurt enkele minuten. De
-desktopcode heeft een eigen Cargo-workspace in `desktop/` en hoort dus niet bij
-de build van de hoofdmap. Een uit de broncode gebouwd programma werkt zichzelf
-niet bij (zie [Updates](updates.md)).
+Windows). Vanuit de root van de kloon doet `./build-desktop.sh` (Windows:
+`build-desktop`) hetzelfde en toont het de grootte; `build-desktop-opti` en
+`build-desktop-custom` maken de geoptimaliseerde en de eigen build (zie
+[Eigen builds](custom-builds.md#het-desktopvenster)).
+De eerste build compileert de toolkit van de grafische interface en duurt enkele
+minuten. De desktopcode heeft een eigen Cargo-workspace in `desktop/`, dus hij
+hoort niet bij de build van de hoofdmap. Een programma dat uit de broncode is
+gebouwd, werkt zichzelf niet bij (zie [Updates](updates.md)).
 
 ## Eerste start
 
@@ -116,8 +125,10 @@ agent doet in het venster verschijnt.
 [Instellingen](settings.md#starter)), met één verschil: de snelkoppelingen die
 vanuit het desktopvenster worden gemaakt, starten het desktopvenster.
 **Starter: Snelkoppeling maken** en **Starter: Bureaublad-snelkoppeling maken**
-schrijven het eigen item van het desktopprogramma, genoemd naar de installatie
-met ` Desktop` erachter (bijvoorbeeld `GitPoulpi Desktop`), in de
+schrijven het eigen item van het desktopprogramma, met de naam
+`GitPoulpi Desktop` (`GitPoulpi Desktop (dev)` voor een build uit een kloon van
+de broncode, met een nummer erachter als een andere installatie die naam al
+heeft; de rij **Starternaam** van **Instellingen > Starter** hernoemt het), in de
 app-starter of het Startmenu en op het Bureaublad. Het item voert
 `gitpoulpi-desktop --launcher` direct uit, zonder terminal, dus
 **Openingstabblad vanuit de starter** is erop van toepassing. De bestanden
@@ -125,7 +136,10 @@ hebben eigen namen, zodat de snelkoppelingen van de terminal-UI nooit worden
 aangeraakt. Op Linux draagt het item de vensterklasse (`gitpoulpi-desktop`),
 zodat een dock het venster eronder groepeert. Net als dat van de terminal-UI
 volgt het item bij elke start vanzelf een verplaatst programma of een nieuwe
-octopuskleur.
+octopuskleur. Het desktopprogramma heeft een eigen octopuskleur: de rij
+**Octopuskleur** van zijn Instellingen en zijn venster Over GitPoulpi stellen die
+in (`desktop_logo_color`), en de kleur van de terminal-UI en die van de desktop
+veranderen elkaar nooit.
 
 De opdrachtaliassen, het PATH-item en het menu **Openen in GitPoulpi** van de
 bestandsbeheerder horen bij de installatie en starten de terminal-UI, net als
@@ -179,6 +193,13 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   [`ui.menu_bar`](desktop-toml.md#menubalk-en-zoom).
 - **Zoom (%)** (Instellingen > Weergave): de zoom van het hele venster, van 50
   tot 300. Sleutel: [`ui.zoom_percent`](desktop-toml.md#menubalk-en-zoom).
+- **Lettertypen** (Instellingen > Weergave): een familie, een grootte en een
+  dikte voor elk van de delen interface, Log, zijbalk, details en code.
+  Sleutels: [`ui.font_<area>_*`](desktop-toml.md#lettertypen).
+- **Regelafstand** en **Grootte van de graafcirkels** (Instellingen > Log &
+  grafiek): de ruimte tussen twee Log-rijen en de grootte van de cirkels van de
+  graaf. Sleutels:
+  [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#uiterlijk-van-de-log).
 
 ![Instellingen > Weergave in het desktopvenster, met de rijen Menubalk en Zoom (%)](../images/desktop-settings.png)
 

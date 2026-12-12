@@ -23,6 +23,10 @@ waar je een repository kunt zoeken, klonen of initialiseren (zie
 De pictogrammen vereisen een Nerd Font of een lettertype met emoji. Zie je
 vierkantjes, kijk dan bij [Probleemoplossing](troubleshooting.md).
 
+**Desktop.** Om GitPoulpi in een eigen venster te gebruiken in plaats van in een
+terminal, zie [GitPoulpi Desktop](desktop.md). De rest van deze pagina geldt er
+ongewijzigd voor.
+
 ![Het hoofdvenster: links de zijbalk Refs, in het midden de Log-grafiek en rechts de lokale wijzigingen met het commit-formulier](../images/hero.png)
 
 ## 2. Drie toetsen om de rest te leren

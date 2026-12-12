@@ -132,7 +132,8 @@ womit die Diff-Ansicht öffnet, und umgekehrt):
   *Kommentare außerhalb der gezeigten Zeilen*. Der Text der Datei wird im Hintergrund gelesen; die Hunks bleiben
   mit einem erklärenden Hinweis auf dem Bildschirm, bis er da ist (auf der Seite Commits werden bis zu 40 Dateien
   eines Commits so gelesen).
-- **WS**: Änderungen, die sich nur im Leerraum unterscheiden, zeigen oder ignorieren.
+- **WS**: Leerraum als Symbole zeigen (`·` Leerzeichen, `→` Tabulator, `¬` Zeilenende).
+- Menü **⋯**, **Leerraum ignorieren** (`I`): Änderungen ausblenden, die sich nur im Leerraum unterscheiden.
 - **Umbr.**: lange Zeilen umbrechen.
 - **Pfeile auf / ab**: der vorherige und der nächste Hunk.
 - **Map** (**`M`**): die Minimap neben der Bildlaufleiste, eine Einstellung mit der der Diff-Ansicht. Anklicken
@@ -163,7 +164,7 @@ das **in der Rinne** beginnt (die Zeilennummern, die Markierung, das `+`), wähl
 kommentieren, und ein Doppelklick in der Rinne beginnt weiterhin einen Kommentar an dieser Zeile.
 
 Die Tasten `n`, `p`, `m`, `w`, `s` der Diff-Ansicht gehören im Review ihm selbst, daher sind die Umschalter dort
-Großbuchstaben: **`V`** Layout, **`H`** Hunks oder ganze Datei, **`S`** Leerraum, **`W`** Umbruch, **`J`** / **`K`** nächster und
+Großbuchstaben: **`V`** Layout, **`H`** Hunks oder ganze Datei, **`S`** Leerraum-Symbole, **`I`** Leerraum ignorieren, **`W`** Umbruch, **`J`** / **`K`** nächster und
 vorheriger Hunk, **`E`** die Codierung, **`M`** die Minimap. Jede hat eine Palettenzeile (*Review: Layout vereint oder nebeneinander*, ...).
 
 In der **Übersicht** werden die Unterhaltung und der ✦-Entwurfsblock genauso ausgewählt: Ziehen Sie über den Text,
@@ -334,7 +335,8 @@ Das Absenden des Reviews verbraucht den Entwurf.
 | Die Datei als angesehen markieren | `v` | *Review: Datei als angesehen markieren* |
 | Inline / Split | `V` | *Review: Layout vereint oder nebeneinander* |
 | Ganze Datei / nur die Hunks | `H` | *Review: Ganze Datei oder nur Hunks* |
-| Reine Leerraum-Änderungen | `S` | *Review: Reine Leerraum-Änderungen zeigen oder ausblenden* |
+| Leerraum-Symbole | `S` | *Review: Leerraum zeigen oder ausblenden* |
+| Reine Leerraum-Änderungen ignorieren | `I` | *Review: Leerraum ignorieren umschalten* |
 | Zeilenumbruch | `W` | *Review: Zeilenumbruch umschalten* |
 | Nächster / vorheriger Hunk | `J` / `K` | *Review: Nächster Hunk*, *Vorheriger Hunk* |
 | Nächste / vorherige Datei | `]` / `[` | *Review: Nächste Datei*, *Vorherige Datei* |

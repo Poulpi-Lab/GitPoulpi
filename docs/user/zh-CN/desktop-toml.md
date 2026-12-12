@@ -55,7 +55,8 @@
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` 或 `split`。 |
 | `ui.diff_hunks_only` | `true` | `false` 显示整个文件，改动留在原处。 |
-| `ui.diff_show_whitespace` | `true` | 显示只涉及空白的改动。 |
+| `ui.diff_whitespace_glyphs` | `false` | WS：以较淡的颜色把空格画成 `·`、制表符画成 `→`、行尾画成 `¬`。复制时始终得到真实文本。 |
+| `ui.diff_ignore_whitespace` | `false` | 忽略空白字符（diff 栏的 `...` 菜单，`Shift+S`）：仅在空白字符上不同的更改显示为未更改的行。只要缺少此键，旧的 `ui.diff_show_whitespace` 为 `false` 时在这里读作 `true`；旧键从不被重写，也从不开启符号显示。 |
 | `ui.diff_word_wrap` | `false` | 对 diff 的长行自动换行。 |
 | `ui.diff_intraline` | `true` | 用更深的背景标出改动行中改动的词。 |
 | `ui.minimap` | `false` | 在 diff 和编辑器的滚动条旁显示缩略图。 |
@@ -100,6 +101,34 @@
 | `ui.menu_bar` | `"auto"` | `auto`：菜单栏隐藏，直到按下 `Alt` 或 `F10`。`always`：始终可见。设置 > 外观 > **菜单栏**。 |
 | `ui.zoom_percent` | `100` | 整个窗口的缩放（界面比例和字号），50 到 300。`Ctrl+Plus`、`Ctrl+Minus` 和 `Ctrl+0` 也可更改。设置 > 外观 > **缩放（%）**。 |
 
+### 字体
+
+窗口的五个部分各有自己的字体，每个部分有三个键：`ui.font_<area>_family`、`ui.font_<area>_size` 和 `ui.font_<area>_weight`，其中 `<area>` 是下面的某个词。它们位于设置 > 外观的 **字体** 下，立即生效。缺少的键取默认值。无法读取的值（不是五个词之一的字重、不是数字或超出范围的字号、空白或跨多行的字体族）也取默认值，不会影响文件的其余部分；`gitpoulpi config set` 则会拒绝它。本机未安装的字体族会用内置字体绘制。
+
+| 部分 | 涵盖范围 | 默认字号 | 字号范围 |
+|---|---|---|---|
+| `ui` | 工具栏、菜单、标签页、对话框、设置和状态栏：窗口的基础文字，较小的标签据此确定大小 | `16` | 12 到 22 |
+| `log` | Log 的各行（消息、作者、日期、SHA）及其列标题 | `13` | 10 到 18 |
+| `sidebar` | 引用窗格和右侧窗格的列表（它们的基础文字） | `16` | 12 到 22 |
+| `details` | 所选 commit 的详情和消息（消息的文字） | `13` | 10 到 20 |
+| `code` | diff、文件视图、编辑器和合并编辑器（等宽；行高随文字增长） | `12` | 9 到 24 |
+
+| 键 | 默认值 | 取值与效果 |
+|---|---|---|
+| `ui.font_ui_family`、`ui.font_log_family`、`ui.font_sidebar_family`、`ui.font_details_family`、`ui.font_code_family` | `""` | 本机已安装的字体族；为空则使用内置字体（Adwaita Sans，`code` 为 JetBrains Mono）。 |
+| `ui.font_ui_size`、`ui.font_log_size`、`ui.font_sidebar_size`、`ui.font_details_size`、`ui.font_code_size` | 见上文 | 100 % 缩放时的逻辑像素大小（缩放会按比例调整它）。 |
+| `ui.font_ui_weight`、`ui.font_log_weight`、`ui.font_sidebar_weight`、`ui.font_details_weight`、`ui.font_code_weight` | `"regular"` | `light`、`regular`、`medium`、`semibold` 或 `bold`。因某种原因加粗的文字（标题、已检出的分支）保持加粗。 |
+
+### Log 外观
+
+位于设置 > 日志与图；立即生效。无法读取的值取默认值。
+
+| 键 | 默认值 | 取值与效果 |
+|---|---|---|
+| `ui.log_row_spacing` | `"compact"` | 两行 Log 之间的空间：`compact`（22 px 的行）、`comfortable`（多 4 px）或 `spacious`（多 8 px）。文字、图的泳道和圆圈以及 ref 连接线保持居中。设置 > 日志与图 > **行间距**。 |
+| `ui.log_node_size` | `"normal"` | 图中圆圈及其中头像的大小：`small`、`normal` 或 `large`。圆圈永远不会超出所在的行：大圆圈在更宽松的行间距下才有完整大小。设置 > 日志与图 > **图形圆圈大小**。 |
+| `ui.author_tooltip_avatar` | `false` | Log 行作者的悬停提示在姓名和地址旁显示作者头像。关闭时只显示姓名和地址。设置 > 外观 > **在作者悬停提示中显示头像**。 |
+
 ### 窗口与窗格
 
 在你移动、调整大小或最大化窗口，或拖动分隔条时写入。
@@ -122,11 +151,12 @@
 | `ui.column_widths_px.author_w` | `130` | 作者列，72 到 400。 |
 | `ui.column_widths_px.date_w` | `132` | 日期列，124 到 240。 |
 | `ui.column_widths_px.sha_w` | `72` | SHA 列，72 到 160。 |
+| `ui.column_widths_px.message_w` | 不存在 | Log `scroll` 布局中的消息列，80 到 4000，在那里拖动或适配后才有；不存在时它占用其他列剩下的空间。`fit` 布局忽略它。 |
 | `ui.commit_column` | `"auto"` | diff、文件或 blame 视图旁的 commit 列：`auto`（窗口足够宽时显示）、`on`、`off`。 |
 | `ui.commit_column_mode` | `"file"` | 显示哪个列表：`file`（当前打开文件的 commit）或 `all`（全部 commit，带图）。 |
 | `ui.commit_column_widths_px` | 空 | 拖动得到的 commit 列各部分宽度，按名称（`ref`、`graph`、`message`、`author`、`date`、`changes`、`sha`），24 到 800；未写出的部分自动决定，未知名称会被丢弃。 |
 
-消息列占用其他列剩下的宽度。`ui.column_widths_px` 保存没有自己宽度的仓库所用的宽度（见下文）。
+消息列占用其他列剩下的空间，但在 `scroll` 布局中设定过宽度后除外。`ui.column_widths_px` 保存没有自己列宽的仓库所用的宽度（见下文）。
 
 ## `[repos."<path>"]`
 

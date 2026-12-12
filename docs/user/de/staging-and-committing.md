@@ -132,7 +132,12 @@ Die Leiste darüber schaltet die Ansicht um:
   nebeneinander (`m` schaltet die Layouts durch).
 - **Hunks** (`Shift+H`) zeigt nur die geänderten Hunks mit einer Zeile Kontext.
   Schalten Sie es ab, um die ganze Datei zu sehen.
-- **WS** (`s`) blendet Änderungen aus, die sich nur im Leerraum unterscheiden.
+- **WS** (`s`) zeigt Leerraum: `·` für ein Leerzeichen, `→` für einen
+  Tabulator, `¬` am Zeilenende (standardmäßig aus; eine Kopie liefert immer den
+  echten Text).
+- **Leerraum ignorieren** (`Shift+S`, im Menü `⋯` der Leiste) blendet
+  Änderungen aus, die sich nur im Leerraum unterscheiden, Neueinrückung
+  eingeschlossen (standardmäßig aus).
 - **Umbr.** (`w`) bricht lange Zeilen um, statt sie abzuschneiden.
 - **Map** (`Shift+M`) zeigt eine Minimap der ganzen Datei neben der Bildlaufleiste.
   Klicken Sie darauf, um zu springen. Andere Vorkommen eines ausgewählten Wortes

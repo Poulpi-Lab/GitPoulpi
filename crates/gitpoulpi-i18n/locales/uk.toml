@@ -2319,7 +2319,7 @@ tip_pull_all_branches_ff_only = { git = "Як {$Pull} усіх гілок, ал�
 tip_pull_all_branches_rebase = "Як {$Pull} усіх гілок, але поточну гілку переносять на її upstream через {$rebase}."
 # context: status line while "Pull all branches" runs
 pulling_all_branches = { git = "pull усіх гілок...", local = "отримання всіх гілок..." }
-menu_title = "remote {name}"
+menu_title = "віддалений {name}"
 fetch_remote = { git = "Fetch {name}", local = "Завантажити {name}" }
 copy_name = "Копіювати назву remote"
 copy_link = "Копіювати посилання на remote"
@@ -4419,8 +4419,8 @@ status_pane_working_8_keys = ". / праве клацання"
 commit_composer_bottom_1_keys = "{{status.compose}} (Log або Status)"
 commit_composer_bottom_2_keys = "Enter (рядок WIP)"
 commit_composer_bottom_7_keys = "*(ввід)*"
-commit_composer_bottom_8_keys = "Enter (Summary)"
-commit_composer_bottom_9_keys = "Enter (Description)"
+commit_composer_bottom_8_keys = "Enter («Заголовок»)"
+commit_composer_bottom_9_keys = "Enter («Опис»)"
 log_pane_commit_3_keys = ". / праве клацання"
 log_pane_commit_4_keys = "Ctrl+клацання / Space"
 log_pane_commit_20_keys = { git = "(триває rebase)", local = "(триває перебазування)" }
@@ -7027,7 +7027,7 @@ detail_sequence = "Зроблено послідовністю «{name}», кр�
 
 # Рядки історії скасувань, що збираються під час показу з виду запису
 [undo_label]
-amend_commit = "Amend {id}"
+amend_commit = "Змінити {id}"
 commit = "{$Commit} {subject}"
 amend = "Amend {subject}"
 compose = { one = { git = "Композер: {n} commit", local = "Композер: {n} коміт" }, few = { git = "Композер: {n} commit'и", local = "Композер: {n} коміти" }, many = { git = "Композер: {n} commit'ів", local = "Композер: {n} комітів" }, other = { git = "Композер: {n} commit'ів", local = "Композер: {n} комітів" } }
@@ -7087,7 +7087,7 @@ rebase_onto = "{$Rebase} на {name}"
 rebase_plain = "{$Rebase}"
 rebase_interactive = { git = "Інтерактивний {$rebase}", local = "Інтерактивне {$rebase}" }
 cherry_pick = { one = { git = "{$Cherry_pick}: {n} commit", local = "{$Cherry_pick}: {n} коміт" }, few = { git = "{$Cherry_pick}: {n} commit'и", local = "{$Cherry_pick}: {n} коміти" }, many = { git = "{$Cherry_pick}: {n} commit'ів", local = "{$Cherry_pick}: {n} комітів" }, other = { git = "{$Cherry_pick}: {n} commit'ів", local = "{$Cherry_pick}: {n} комітів" } }
-revert = { git = "Revert {id}", local = "Revert {id}" }
+revert = { git = "Revert {id}", local = "Відкотити {id}" }
 revert_plain = { git = "Revert", local = "Revert" }
 # context: a branching workflow action; {rest} is what it did (finish feature/x)
 flow = "Flow {rest}"
@@ -8261,7 +8261,7 @@ kind_send = "Надсилання на хостинг"
 # context: short name of a background job that transfers Git LFS files
 kind_lfs = "LFS"
 # context: short name of a background job that talks to a remote (anything not fetch, push, pull or clone)
-kind_remote = "Remote"
+kind_remote = "Віддалений"
 # context: status line when Push is pressed while a push of the same branch is running
 already_pushing = "{$push} уже виконується - приєднано"
 # context: status line when Pull is pressed while a pull is running

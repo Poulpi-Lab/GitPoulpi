@@ -6,6 +6,10 @@ GitPoulpi는 `gitpoulpi` 하나의 프로그램입니다. 하위 명령 없이 �
 
 호환성을 위해 아카이브에는 `gitpoulpi`를 시작하기만 하는 작은 릴레이 세 개도 들어 있습니다. `gitpoulpi-tui`(UI를 엽니다. 이후 릴리스에서 제거됩니다), `gitpoulpi-mcp`(MCP 서버를 시작합니다. 1.x 전체 기간 동안 유지되므로 기존 에이전트 설정이 계속 작동합니다), `gitpoulpi-launch`(바로 가기가 이미 열려 있는 GitPoulpi 창을 보여 주려고 실행하는 것, `gitpoulpi launch`. Windows에서는 콘솔 창이 없어서 클릭해도 창이 깜박이지 않습니다)입니다. 모두 함께 설치, 업데이트, 제거됩니다.
 
+[GitPoulpi Desktop](desktop.md)은 자체 네이티브 창에서 실행되는 같은
+GitPoulpi입니다. 아래의 압축 파일, 설치 프로그램, 패키지에는 아직 들어 있지
+않으며, 그 페이지에서 빌드 방법을 설명합니다.
+
 ## 필요한 것
 
 - `PATH`에 있는 **시스템 `git`**. GitPoulpi는 대부분의 작업에 libgit2를, 나머지에는
@@ -215,7 +219,7 @@ GitPoulpi는 다음 파일도 보관합니다:
 
 | 항목 | 위치 |
 |---|---|
-| 설정(`config.toml`과 `tui.toml`)과 세션 | OS의 구성 폴더. `GITPOULPI_CONFIG_DIR`로 바꿀 수 있습니다. |
+| 설정(`config.toml`, `tui.toml`, 그리고 [GitPoulpi Desktop](desktop.md)의 경우 `desktop.toml`)과 세션 | OS의 설정 폴더. `GITPOULPI_CONFIG_DIR`로 바꿀 수 있습니다. |
 | 저장소별 상태 | 기본적으로 저장소의 `.git` 폴더 안 `gitpoulpi/`(`session.per_repo_state_dir`로 작업 트리의 `.gitpoulpi/`나 사용자 데이터 폴더로 옮길 수 있음). |
 | 캐시(아바타) | OS의 캐시 폴더. |
 | 토큰과 API 키 | credential helper. **설정 > SSH 및 자격 증명 > 모든 사용자 이름과 비밀번호 삭제**로 제거합니다. |

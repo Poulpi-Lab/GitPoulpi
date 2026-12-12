@@ -6,7 +6,7 @@ GitPoulpi is one program, `gitpoulpi`. Run without a subcommand it opens the ter
 
 For compatibility the archive also holds three small relays that only start `gitpoulpi`: `gitpoulpi-tui` (opens the UI; it will be removed in a later release), `gitpoulpi-mcp` (starts the MCP server; it stays for the whole 1.x line, so existing agent configs keep working) and `gitpoulpi-launch` (what shortcuts run to show a GitPoulpi window that is already open, `gitpoulpi launch`; on Windows it has no console window, so a click never flashes one). Everything is installed, updated and removed together.
 
-For those who prefer a desktop environment, [GitPoulpi Desktop](desktop.md) is the same
+[GitPoulpi Desktop](desktop.md) is the same
 GitPoulpi in its own native window. It is not in the archives, installers or packages
 below yet; that page says how to build it.
 

@@ -111,6 +111,45 @@ Standardsymbol. Mit der GNU-Toolchain trägt nur `gitpoulpi` das Symbol (die
 Ressource würde sonst doppelt gelinkt). Builds für Linux und macOS ignorieren
 das alles bis auf die Farbtabelle.
 
+## Das Desktop-Fenster
+
+Das [Desktop-Fenster](desktop.md) hat einen eigenen Cargo-Workspace in
+`desktop/` und eigene Skripte, mit denselben drei Varianten wie die
+Terminal-Binaries:
+
+| Skript (Linux / macOS, Windows) | Profil | Ausgabe |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (Alltags-Build, ohne LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (Thin LTO) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (die Einstellungen von `dist`) | `desktop/target/custom/gitpoulpi-desktop` |
+
+Die Kurzbefehle im Wurzelverzeichnis rufen `scripts/build-desktop*.sh` und
+`scripts/build-desktop*.ps1` auf; unter Windows kommt `.exe` hinzu, und mit
+gesetztem `CARGO_TARGET_DIR` landet das Binary in diesem Ordner statt in
+`desktop/target/`. Jedes Skript zeigt die Größe des Binarys an.
+
+Das eigene Skript ist das dieser Seite in seinem Desktop-Modus
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, über
+`cargo run -p xtask -- build-custom --desktop`). Es bietet nur an, was der
+Desktop weglassen kann:
+
+- die Sprachen, die Themes, die Logofarben und die Standardfarbe, wie oben;
+- die KI, die Verlaufswerkstatt und ihre Umschreibeskripte (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+Der Desktop enthält immer alle Integrationen und alle anderen Ansichten und
+bettet kein Programmsymbol ein: `--integrations`, `--icon-color` und die
+anderen `--no-...`-Optionen geben dort nur eine Warnung aus. Seine letzten
+Entscheidungen werden getrennt von denen des Terminals gespeichert
+(`target/custom-build/last-choices-desktop.env`, gelesen von `--last`);
+gespeicherte Auswahlen sind gemeinsam. `BUILD-FEATURES.txt` wird neben das
+Binary geschrieben.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Gespeicherte Auswahlen
 
 Um eine neue Version zu bauen, ohne die ganze Auswahl zu wiederholen, speichern Sie sie unter einem Namen und gehen später von ihr aus. Zusammen mit `--preset` angegebene Optionen überschreiben die gespeicherten Werte weiterhin.

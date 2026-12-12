@@ -130,7 +130,12 @@ A barra por cima muda a vista:
   lado (`m` percorre os layouts).
 - **Hunks** (`Shift+H`) mostra apenas os hunks alterados com uma linha de
   contexto. Desligue-o para ver o ficheiro todo.
-- **EB** (`s`) oculta as alterações que diferem apenas em espaços em branco.
+- **EB** (`s`) mostra os espaços em branco: `·` para um espaço, `→` para uma
+  tabulação, `¬` no fim da linha (desativado por predefinição; uma cópia dá
+  sempre o texto real).
+- **Ignorar espaços em branco** (`Shift+S`, no menu `⋯` da barra) oculta as
+  alterações que diferem apenas em espaços em branco, incluindo a reindentação
+  (desativado por predefinição).
 - **Quebra** (`w`) quebra as linhas compridas em vez de as truncar.
 - **Mapa** (`Shift+M`) mostra um minimapa do ficheiro todo junto à barra de
   deslocação. Clique nele para saltar. As outras ocorrências de uma palavra

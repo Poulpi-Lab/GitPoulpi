@@ -6011,7 +6011,7 @@ install_hint = "{error} - installeer git-lfs via {url}"
 config_reread = "config kon niet opnieuw worden gelezen: {error}"
 
 [confirm_button]
-force_push = { git = "Force {$push}", local = "Force {$push}" }
+force_push = { git = "Force {$push}", local = "{$Push} forceren" }
 remove = "Verwijderen"
 delete = "Verwijderen"
 discard = "Verwerpen"

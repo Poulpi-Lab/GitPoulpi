@@ -2,8 +2,7 @@
 
 # GitPoulpi Desktop
 
-GitPoulpi Desktop, c'est GitPoulpi dans sa propre fenêtre native, pour celles et
-ceux qui préfèrent un environnement de bureau à un terminal. Ce n'est pas un
+GitPoulpi Desktop, c'est GitPoulpi dans sa propre fenêtre native. Ce n'est pas un
 produit à part : il a les mêmes fonctionnalités, les mêmes noms, la même palette
 de commandes et les mêmes raccourcis que l'interface terminal, et il dialogue
 avec le même processus d'arrière-plan par session. Une modification faite depuis
@@ -44,16 +43,24 @@ commandes, et y ajoute les conventions d'une application de bureau :
   Unstaged et Staged, des lignes du plan de rebase et des listes des Paramètres,
   des cartes du tableau entre les colonnes.
 - **Des boîtes de dialogue déplaçables et redimensionnables** : faites glisser
-  une boîte par sa barre de titre, redimensionnez les plus grandes par leurs
-  bords et leurs coins inférieurs. L'équivalent clavier est le même que dans
-  l'interface terminal (`Ctrl+N` puis `m`). Voir
+  une boîte par sa barre de titre, redimensionnez les plus grandes par l'un de
+  leurs quatre bords et de leurs quatre coins, et double-cliquez sur la barre de
+  titre pour remettre une boîte à sa taille et à sa place d'origine.
+  L'équivalent clavier est le même que dans l'interface terminal (`Ctrl+N` puis
+  `m`). Voir
   [Déplacer et redimensionner les boîtes](mouse-and-gestures.md#déplacer-et-redimensionner-les-boîtes).
 - **La sélection de texte** à la souris dans le diff, le message de commit des
   détails du commit et l'éditeur, copiée dans le presse-papiers du système avec
   `Ctrl+C` (ou `y` dans le diff).
+- **Les boutons de la fenêtre dans la barre de titre** : réduire, agrandir et
+  fermer, et un bouton **Palette** juste à gauche de Recherche globale qui ouvre
+  la palette de commandes (`Ctrl+P`) ; la ligne des onglets garde sa liste
+  d'onglets `…` mais n'a pas de bouton `⌘`.
 - **Ses propres polices** : les polices de l'interface et à chasse fixe sont
   intégrées au programme, donc aucune Nerd Font ni police d'emoji n'est
-  nécessaire pour les icônes.
+  nécessaire pour les icônes. Cinq parties de la fenêtre (interface, Log,
+  panneau latéral, détails, code) peuvent chacune avoir leur propre famille,
+  taille et graisse.
 - **Des images dessinées par la fenêtre** : le graphe des commits, les avatars
   des auteurs et la vue d'image n'ont besoin d'aucun protocole graphique de
   terminal.
@@ -84,7 +91,11 @@ cargo build --release
 ```
 
 Le programme est `desktop/target/release/gitpoulpi-desktop` (`.exe` sous
-Windows). La première compilation construit la boîte à outils d'interface
+Windows). Depuis la racine du clone, `./build-desktop.sh` (Windows :
+`build-desktop`) fait la même chose et affiche sa taille ; `build-desktop-opti`
+et `build-desktop-custom` produisent les builds optimisé et personnalisé (voir
+[Builds personnalisés](custom-builds.md#la-fenêtre-de-bureau)).
+La première compilation construit la boîte à outils d'interface
 graphique et prend plusieurs minutes. Le code du bureau a son propre workspace
 Cargo dans `desktop/`, il ne fait donc pas partie de la compilation du dossier
 racine. Une version compilée depuis les sources ne se met pas à jour d'elle-même (voir
@@ -120,8 +131,10 @@ session, donc ce que fait un agent apparaît dans la fenêtre.
 [Paramètres](settings.md#lanceur)), à une différence près : les raccourcis créés
 depuis la fenêtre de bureau lancent la fenêtre de bureau.
 **Lanceur : Créer le raccourci** et **Lanceur : Créer le raccourci du bureau**
-écrivent l'entrée propre au programme de bureau, nommée d'après l'installation
-avec ` Desktop` ajouté (par exemple `GitPoulpi Desktop`), dans le lanceur
+écrivent l'entrée propre au programme de bureau, nommée `GitPoulpi Desktop`
+(`GitPoulpi Desktop (dev)` pour une version compilée depuis un dépôt cloné, suivi
+d'un numéro quand une autre installation porte déjà ce nom ; la ligne **Nom du
+lanceur** de **Paramètres > Lanceur** la renomme), dans le lanceur
 d'applications ou le menu Démarrer et sur le Bureau. L'entrée exécute
 directement `gitpoulpi-desktop --launcher`, sans terminal, donc
 **Onglet de démarrage depuis le lanceur** s'applique à elle. Ses fichiers ont
@@ -129,7 +142,10 @@ leurs propres noms, donc les raccourcis de l'interface terminal ne sont jamais
 touchés. Sous Linux, l'entrée porte la classe de la fenêtre
 (`gitpoulpi-desktop`), si bien qu'un dock range la fenêtre sous elle. Comme
 celle de l'interface terminal, l'entrée suit d'elle-même un programme déplacé ou
-une nouvelle couleur de pieuvre, à chaque démarrage.
+une nouvelle couleur de pieuvre, à chaque démarrage. Le programme de bureau a sa
+propre couleur de pieuvre : la ligne **Couleur de la pieuvre** de ses Paramètres
+et sa fenêtre À propos la règlent (`desktop_logo_color`), et ni la couleur de
+l'interface terminal ni celle du bureau ne change jamais l'autre.
 
 Les alias de commande, l'entrée du PATH et le menu **Ouvrir dans GitPoulpi** du
 gestionnaire de fichiers appartiennent à l'installation et lancent l'interface
@@ -186,6 +202,13 @@ chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
   [`ui.menu_bar`](desktop-toml.md#barre-de-menus-et-zoom).
 - **Zoom (%)** (Paramètres > Apparence) : le zoom de toute la fenêtre, de 50 à
   300. Clé : [`ui.zoom_percent`](desktop-toml.md#barre-de-menus-et-zoom).
+- **Polices** (Paramètres > Apparence) : une famille, une taille et une graisse
+  pour chacune des parties interface, Log, panneau latéral, détails et code.
+  Clés : [`ui.font_<area>_*`](desktop-toml.md#polices).
+- **Espacement des lignes** et **Taille des cercles du graphe** (Paramètres >
+  Journal et graphe) : l'espace entre deux lignes du Log et la taille des
+  cercles du graphe. Clés :
+  [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aspect-du-log).
 
 ![Paramètres > Apparence dans la fenêtre de bureau, avec les lignes Barre de menus et Zoom (%)](../images/desktop-settings.png)
 

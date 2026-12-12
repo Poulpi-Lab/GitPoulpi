@@ -46,6 +46,11 @@ The top edge of the window reads
 - The **gear** (`⚙`), just left of the **×**, opens the **Settings** (`Ctrl+,`).
 - **×** at the right end quits, like `q`.
 
+**Desktop.** In [GitPoulpi Desktop](desktop.md) the title bar also holds the
+window's minimize, maximize and close buttons, and a **Palette** button just
+left of Global search opens the command palette (`Ctrl+P`); the tab row has no
+`⌘` button there.
+
 ![The About window over the main window: the pixel octopus, version, license, build features, links and the crate count](images/about.png)
 
 ![The About window's list of third-party crates: on every row the name, the version, a link to the crate's page and the license](images/about-crates.png)

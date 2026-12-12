@@ -493,6 +493,8 @@ Generowane z aplikacji (test dba o aktualność). Polecenia AI pojawiają się
 tylko przy włączonym AI; pozostałe są wyszarzone, z powodem, gdy nie mają
 zastosowania. Klawisze są domyślne.
 
+Ustawienia mają własne wiersze, których tu nie wymieniono: jeden wiersz `Ustawienia: przełącz <ustawienie>` na każde ustawienie włącz/wyłącz, `Ustawienia: <ustawienie>...` na każde ustawienie, które otwiera selektor lub pole, i `Ustawienia: <ustawienie>: <wybór>` na każdy wybór. Są generowane z ekranu Ustawień, więc lista zawsze się z nim zgadza; wpisz `settings` (lub `ustawienia`) w palecie, by je zobaczyć.
+
 <!-- palette:begin -->
 | Polecenie | Klawisz domyślny |
 |---|---|

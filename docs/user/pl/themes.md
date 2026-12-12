@@ -44,7 +44,7 @@ Dark (zob. „Wykrywanie systemu” poniżej); dawne `default` to to samo co
 
 ### Zaimportowane z terminalcolors.com
 
-Zaimportowane z palet terminalowych terminalcolors.com; każdy schemat należy do swoich autorów. 90 motywów powstaje z tła, pierwszego planu, zaznaczenia i 16 kolorów ANSI palety (akcent = niebieski, success = zielony, warning = żółty, danger = czerwony, AI = magenta, muted = jasna czerń), jedną wspólną dla wszystkich metodą wyprowadzania; kolor, który nie spełnia reguł kontrastu GitPoulpi, jest rozjaśniany lub przyciemniany, aż je spełni. Tabela jest generowana przez `scripts/gen-terminalcolors.py` do `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugi mają postać `<rodzina>-<wariant>` (`default` pominięte); etykiety są na liście ułożone alfabetycznie jak pozostałe.
+Zaimportowane z palet terminalowych [terminalcolors.com](https://terminalcolors.com/) (każda rodzina poniżej prowadzi do swojej strony tam); każdy schemat należy do swoich autorów. 90 motywów powstaje z tła, pierwszego planu, zaznaczenia i 16 kolorów ANSI palety (akcent = niebieski, success = zielony, warning = żółty, danger = czerwony, AI = magenta, muted = jasna czerń), jedną wspólną dla wszystkich metodą wyprowadzania; kolor, który nie spełnia reguł kontrastu GitPoulpi, jest rozjaśniany lub przyciemniany, aż je spełni. Tabela jest generowana przez `scripts/gen-terminalcolors.py` do `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugi mają postać `<rodzina>-<wariant>` (`default` pominięte); etykiety są na liście ułożone alfabetycznie jak pozostałe.
 
 | Rodzina | Slugi |
 |---|---|

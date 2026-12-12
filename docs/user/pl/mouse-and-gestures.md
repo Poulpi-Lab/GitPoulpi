@@ -46,7 +46,9 @@ obowiązują te same reguły:
   pytają **Odrzucić zmiany?**; **Edytuj dalej** wraca do formularza. Formularz bez
   wpisanego tekstu zamyka się od razu, tak samo jak jednowierszowy dialog.
 - Paleta poleceń, selektory (kart, motywu, języka), małe dialogi Przeglądu, Tablicy,
-  merge i edytora oraz monit o potwierdzenie też mają `✕`. Menu kontekstowe i listy
+  merge i edytora oraz monit o potwierdzenie też mają `✕`, podobnie jak potwierdzenie czyszczenia
+  Dziennika aktywności, potwierdzenia i monity Historii cofania / Reflog / Utraconej pracy (oba
+  przesuwają się też za tytuł) oraz karta blame (jej `✕` zamyka kartę jak `Esc`). Menu kontekstowe i listy
   rozwijane go nie mają: zamykają się `Esc` lub kliknięciem poza.
 
 ## Listy w Ustawieniach

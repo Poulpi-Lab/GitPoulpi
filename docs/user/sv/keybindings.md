@@ -498,6 +498,8 @@ Genereras från appen (ett test håller den aktuell). AI-kommandon visas bara
 när AI är på; de andra är nedtonade, med orsaken, när de inte gäller.
 Tangenterna är standardvärdena.
 
+Inställningar har egna rader som inte listas här: en rad `Inställningar: Växla <inställning>` per på/av-inställning, `Inställningar: <inställning>...` per inställning som öppnar en väljare eller ett fält, och `Inställningar: <inställning>: <val>` per val. De skapas från inställningsskärmen, så listan stämmer alltid med den; skriv `inställningar` i paletten för att se dem.
+
 <!-- palette:begin -->
 | Kommando | Standardtangent |
 |---|---|

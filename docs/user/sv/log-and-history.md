@@ -498,7 +498,7 @@ Andra banners ovanför Log:
 
 Blame visar hela filen med radnummer och syntaxfärger, och en annoteringskolumn till **höger** om koden (`ui.blame_side = "left"` flyttar den till vänster). Öppna den från en fils fält (`Blame`), filmenyn, paletten eller från en historikrad (`b`). Från arbetskatalogen visas rader som ännu inte är committade för sig (se Remsor).
 
-- **Hunks.** En följd av rader som senast ändrades av en och samma commit är en hunk. Dess första rad visar författarens avatar (en bild där terminalen ritar bilder, annars initialmärket, ingenting om *Författaravatarer* är av), författaren, hur länge sedan och commitens sammanfattning; övriga rader visar bara författarens färgstapel. En tunn linje skiljer hunks åt. Börjar en hunk ovanför skärmen upprepas dess annotering på första synliga raden.
+- **Hunks.** En följd av rader som senast ändrades av en och samma commit är en hunk. Dess första rad visar författarens avatar (en bild där terminalen ritar bilder, annars initialmärket, ingenting om *Författaravatarer* (`ui.avatars`) är av), författaren, hur länge sedan och commitens sammanfattning; övriga rader visar bara författarens färgstapel. En tunn linje skiljer hunks åt. Börjar en hunk ovanför skärmen upprepas dess annotering på första synliga raden.
 - **Remsor.** Intill annoteringen: författarens färgstapel och en **åldersvärmeremsa**: varm för nya rader, kall för gamla, relativt filens äldsta och nyaste rad (förklaringen står i rubriken). Rader som inte är committade är prickade och säger ”Inte committad ännu”.
 - **Kort.** Låt pekaren vila en stund på en annotering, eller tryck `i`, för hunkens detaljkort: fullständigt commit-ID, författare och e-post, datum, sammanfattning och dess åtgärder. Den valda hunken är tonad.
 

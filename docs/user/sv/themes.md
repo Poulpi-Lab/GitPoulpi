@@ -46,7 +46,7 @@ ordning.
 
 ### Importerade från terminalcolors.com
 
-Importerade från terminalpaletterna på terminalcolors.com; varje schema tillhör sina upphovspersoner. 90 förinställningar byggs från paletten bakgrund, förgrund, markering och 16 ANSI-färger (accent = blå, success = grön, warning = gul, danger = röd, AI = magenta, muted = ljusare svart), med en och samma härledning för alla; en färg som inte klarar GitPoulpis kontrastregler görs ljusare eller mörkare tills den gör det. Tabellen genereras av `scripts/gen-terminalcolors.py` till `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugs är `<familj>-<variant>` (`default` utelämnas); etiketterna är alfabetiska i kombolistan som de andra.
+Importerade från terminalpaletterna på [terminalcolors.com](https://terminalcolors.com/) (varje familj nedan länkar till sin sida där); varje schema tillhör sina upphovspersoner. 90 förinställningar byggs från paletten bakgrund, förgrund, markering och 16 ANSI-färger (accent = blå, success = grön, warning = gul, danger = röd, AI = magenta, muted = ljusare svart), med en och samma härledning för alla; en färg som inte klarar GitPoulpis kontrastregler görs ljusare eller mörkare tills den gör det. Tabellen genereras av `scripts/gen-terminalcolors.py` till `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugs är `<familj>-<variant>` (`default` utelämnas); etiketterna är alfabetiska i kombolistan som de andra.
 
 | Familj | Slugs |
 |---|---|

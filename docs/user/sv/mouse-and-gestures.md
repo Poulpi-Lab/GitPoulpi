@@ -46,8 +46,10 @@ samma regler gäller överallt:
   tillbaka. Ett formulär utan inskriven text stängs direkt, och det gör också en
   dialogruta med en enda rad.
 - Kommandopaletten, väljarna (flik, tema, språk), de små dialogrutorna för granskning,
-  tavla, sammanslagning och meddelanderedigeraren samt bekräftelsefrågan har också `✕`.
-  Snabbmenyer och rullgardinslistor har inget: de stängs med `Esc` eller ett klick
+  tavla, sammanslagning och meddelanderedigeraren samt bekräftelsefrågan har också `✕`,
+  liksom aktivitetsloggens rensningsbekräftelse, bekräftelserna och frågorna i
+  Ångrahistorik / Reflog / Förlorat arbete (båda flyttas också i sin titel) och
+  blame-kortet (dess `✕` stänger kortet som `Esc`). Snabbmenyer och rullgardinslistor har inget: de stängs med `Esc` eller ett klick
   utanför.
 
 ## Listor i Inställningar

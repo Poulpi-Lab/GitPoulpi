@@ -179,10 +179,10 @@ main = "system-git"           # yoksa: general.default_backend, o da yoksa libgi
 status = "libgit2"            # yoksa ya da "inherit": ana arka uç
 ```
 
-| Anahtar | Varsayılan | Değerler ve etkisi |
+| Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
 | `git_backend.main` | ayarsız (libgit2) | `libgit2` (süreç içinde, okumaların çoğu için süreç yok; tam olarak git gibi yapamadığı işi yine `git` programına devreder), `system-git` (kurulu `git`) veya `wsl` (bir WSL dağıtımının içindeki git, yalnızca Windows, bkz. [WSL'deki git](#wsldeki-git)). Eski `git2` ve `system` sözcükleri kabul edilir. |
-| `git_backend.wsl_distro` | `""` | `wsl`'nin git'i çalıştırdığı WSL dağıtımı, `wsl --list`'in adlandırdığı biçimde; boşsa: WSL'in varsayılan dağıtımı. Bir deponun kendi değeri üstün gelir. |
+| `git_backend.wsl_distro` | `""` | `wsl`'nin git'i çalıştırdığı WSL dağıtımı, `wsl --list`'in adlandırdığı biçimde; boşsa: WSL'nin varsayılan dağıtımı. Bir deponun kendi değeri üstün gelir. |
 | `git_backend.operations.repository` | `"inherit"` | Depo açma ve oluşturma (henüz depo yok, bu yüzden deponun kendi seçimi geçerli değildir). |
 | `git_backend.operations.status` | `"inherit"` | Durum ve rebase durumu. libgit2, bir LFS deposunda ve bir rebase sürerken yine `git` kullanır. |
 | `git_backend.operations.log` | `"inherit"` | Log, commit mesajları ve istatistikleri, reflog, mailmap adları. libgit2 yola göre süzülmüş bir log için yine `git` kullanır. Toplam commit sayısını `log.commit_count` belirler. |

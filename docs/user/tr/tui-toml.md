@@ -15,10 +15,10 @@ Ayarlar kapandığında).
 | Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
 | `ui.graph_renderer` | `"auto"` | `auto` (terminalin çizebildiği yerde bir resim, başka yerde karakterler), `image`, `text`. **Yeniden başlatma.** |
-| `ui.image_protocol` | `"auto"` | Resimlerin (graf, avatarlar) terminale nasıl ulaştığı: `auto`, `kitty`, `iterm2`, `sixel`, `none`. `auto` = kitty, Ghostty, iTerm2 3.7.7 veya daha yenisi ve `kitty_graphics = true` olan bir herdr'de Kitty protokolü; WezTerm ve Rio'da (saydamlık harmanlanır), daha eski iTerm2'de ve mintty'de (opak arka plan) iTerm2 protokolü; Windows Terminal, foot, Tabby, Konsole, mlterm'de, arkasındaki terminal sixel kabul ediyorsa tmux'ta ve başlangıç yanıtları sixel'i bildiren her terminalde (`-ti vt340` ile başlatılan bir xterm, görselleri açık bir VS Code terminali) sixel (graf sütunu ve avatarlar); zellij, screen ve bilinmeyen terminallerde karakterler. tmux'ta kitty resimleri için burada `kitty` ve `allow-passthrough on` gerekir ([Çoklayıcılar](multiplexers.md)). Terminalin sözde konsolunun resimleri düşürdüğü veya yanlış yere koyduğu yerlerde (Windows'ta WezTerm 20240203, Rio ve mintty) `ui.graph_renderer = "text"` kullanın ([Terminal seçmek](terminals.md#windows)). **Yeniden başlatma.** |
+| `ui.image_protocol` | `"auto"` | Resimlerin (grafik, avatarlar) terminale nasıl ulaştığı: `auto`, `kitty`, `iterm2`, `sixel`, `none`. `auto` = kitty, Ghostty, iTerm2 3.7.7 veya daha yenisi ve `kitty_graphics = true` olan bir herdr'de Kitty protokolü; WezTerm ve Rio'da (saydamlık harmanlanır), daha eski iTerm2'de ve mintty'de (opak arka plan) iTerm2 protokolü; Windows Terminal, foot, Tabby, Konsole, mlterm'de, arkasındaki terminal sixel kabul ediyorsa tmux'ta ve başlangıç yanıtları sixel'i bildiren her terminalde (`-ti vt340` ile başlatılan bir xterm, görselleri açık bir VS Code terminali) sixel (grafik sütunu ve avatarlar); zellij, screen ve bilinmeyen terminallerde karakterler. tmux'ta kitty resimleri için burada `kitty` ve `allow-passthrough on` gerekir ([Çoklayıcılar](multiplexers.md)). Terminalin sözde konsolunun resimleri düşürdüğü veya yanlış yere koyduğu yerlerde (Windows'ta WezTerm 20240203, Rio ve mintty) `ui.graph_renderer = "text"` kullanın ([Terminal seçmek](terminals.md#windows)). **Yeniden başlatma.** |
 | `ui.theme` | `"system"` | Renk teması: yerleşik bir slug (`gitpoulpi theme list` hepsini listeler), `<config>/themes/` içindeki bir dosyanın slug'ı ya da `system` (terminalin açık ya da koyu arka planını izler, başlangıçta algılanır; eski `default` değeri aynı anlama gelir). `config set` bilinmeyen adları reddeder. Bkz. [Temalar](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Şerit paleti: `theme` (temayı izle) ya da herhangi bir şerit paleti adı: `gitpoulpi`, `light`, `material`, `serie` ve diğer temaların paletleri. |
-| `ui.graph_lane_background` | `"off"` | `off` ya da `row_tint` (grafın arkasında şerit renginin soluk bir bandı, ayrıca kenarında bir çubuk). **Uygulama: Grafik Satır Tonunu Aç/Kapat** (`Ctrl+N Shift+Y`) bunu çevirir; **Uygulama: Grafik Renk Temasını Değiştir...** (`Ctrl+N Shift+T`) `ui.graph_color_theme` değerini seçer. |
+| `ui.graph_lane_background` | `"off"` | `off` ya da `row_tint` (grafiğin arkasında şerit renginin soluk bir bandı, ayrıca kenarında bir çubuk). **Uygulama: Grafik Satır Tonunu Aç/Kapat** (`Ctrl+N Shift+Y`) bunu çevirir; **Uygulama: Grafik Renk Temasını Değiştir...** (`Ctrl+N Shift+T`) `ui.graph_color_theme` değerini seçer. |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (yalnızca `row_tint` ile). |
 | `ui.toolbar_position` | `"bottom"` | `top`, `bottom`, `left`, `right`. `left` ve `right` bir sütun çizer; 80 sütundan dar bir pencere `bottom`'a döner. |
 | `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: taşıdığınız ya da yeniden boyutlandırdığınız bir pencerenin (başlık çubuğunu veya kenarlarını sürükleyin, ya da `Ctrl+N m`) yerini koruyup korumayacağı. Tüm pencereler için tek ayar (her pencere bunun altında kendi konumunu ve boyutunu korur): GitPoulpi kapanana kadar (varsayılan), sonraki açılış için diskte (her pencere veri klasöründeki tek `dialog_geometry.txt` dosyasında) ya da hiç (her pencere varsayılan yerinde ve boyutunda açılır). |
@@ -52,7 +52,7 @@ Gravatar'a gönderir ve bağlı GitHub/GitLab hesabınıza sorar)
 
 | Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
-| `ui.avatars` | `"off"` | `graph` (resimli grafın commit dairesinde), `author` (Yazar sütununda), `off`. Eski `ui.show_avatars` (`true`), `ui.avatars` yokken hâlâ `author` olarak okunur. |
+| `ui.avatars` | `"off"` | `graph` (resimli grafiğin commit dairesinde), `author` (Yazar sütununda), `off`. Eski `ui.show_avatars` (`true`), `ui.avatars` yokken hâlâ `author` olarak okunur. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (yerelde üretilir) ya da `initials`. Resim protokolü olmayan bir terminalde her zaman baş harf rozeti kullanılır. |
 | `ui.author_tooltip_avatar` | `false` | `true`, yazarın avatarını Log'daki Yazar hücresinin (ve grafikteki resmin) ipucunda, adın ve e-postanın yanında gösterir; terminalin resim çizemediği yerde bunun yerine avatar yedeği gösterilir. `ui.avatars` `off` olduğu sürece etkisi yoktur. |
 
@@ -95,7 +95,7 @@ ne olursa olsun İngilizce tutar.
 
 | Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
-| `ui.allow_agent_view_control` | `true` | Pencere ajanlardan gelen `ui show` / `ui propose` isteklerini hiç kabul eder mi (Ayarlar > Ajanlar ve MCP > *YZ ajanlarının görünümü yönetmesine izin ver*). Kapalıyken hiçbir ajan ona ulaşamaz. Bkz. [MCP ve ajanlar](mcp-and-agents.md#kullanıcıya-bir-şeyler-göstermek). |
+| `ui.allow_agent_view_control` | `true` | Pencerenin ajanlardan gelen `ui show` / `ui propose` isteklerini kabul edip etmediği (Ayarlar > Ajanlar ve MCP > *YZ ajanlarının görünümü yönetmesine izin ver*). Kapalıyken hiçbir ajan ona ulaşamaz. Bkz. [MCP ve ajanlar](mcp-and-agents.md#kullanıcıya-bir-şeyler-göstermek). |
 | `ui.launch` | `"off"` | Hiçbir pencere açık değilken bir ajanın bir GitPoulpi penceresi açıp açamayacağı: `off`, bir hazır ayar (`kitty`, `foot`, `alacritty`, `wezterm`, `wezterm-tab`, `ghostty`, `gnome-terminal`, `xdg-terminal-exec`, `windows-terminal`, `windows-terminal-tab`, `tmux`, `zellij`, `cmux`) ya da `custom`. |
 | `ui.launch_command` | `""` | `custom` şablonu: `{repo}`, `{session}`, `{gitpoulpi}`. Argümanlara bölünür, kabuk yok. |
 | `ui.tab_dir_follow` | `"buttons"` | `buttons` (sekme satırı *Çık ve cd yap* düğmesini sunar) ya da `auto` (her çıkış kabuğun klasörünü değiştirir ve yeni bir sekme varsayılan *Şurada aç* girişini çalıştırır). Bkz. [Etkin sekmenin klasörünü izlemek](following-the-tab-folder.md). |
@@ -115,7 +115,7 @@ ne olursa olsun İngilizce tutar.
 | `ui.image_view_sync` | `true` | Önce ve sonra panelleri tek bir yakınlaştırmayı ve kaydırma konumunu paylaşır. |
 
 **Henüz kullanılmıyor** (kabul edilir, kaydedilir, ancak hiçbir şey onları okumaz):
-`ui.graph_colorization` (de Ayarlar'dan kaldırıldı;
+`ui.graph_colorization` (o da Ayarlar'dan kaldırıldı;
 yüklemede hâlâ kabul edilir), `ui.date_word_format` (Ayarlar'dan kaldırıldı; yüklemede
 hâlâ kabul edilir). Eski `ui.diff_view_mode`
 bir kez `diff_layout` / `diff_hunks_only` olarak okunur.

@@ -272,7 +272,7 @@ veya `diff.del_bg` ayarlayıp eşleşen vurguyu ayarlamayan bir tema dosyası, o
 alır (o tarafın metin rengine doğru yolun %30'u), böylece özel bir arka plan asla temel temanın
 vurgusuyla bitmez. `default` değeri (Terminal hazır ayarı) ya da renk derinliği iki arka planı
 aynı çizecek bir terminal, sözcükleri bunun yerine kalın ve altı çizili işaretler. Bkz.
-[Bir diff'te değişen sözcükler](interface-tour.md#bir-difftte-değişen-sözcükler).
+[Bir diff'te değişen sözcükler](interface-tour.md#bir-diffte-değişen-sözcükler).
 
 Renkler `"#rrggbb"`, `"ansi:N"` (terminal paletinin N. girdisi) ya da `"default"`
 (terminalin kendi rengi) olarak yazılır. Grup ve anahtarlar `gitpoulpi theme export <slug>`

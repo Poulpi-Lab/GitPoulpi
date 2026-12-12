@@ -223,7 +223,7 @@ dosyasını yazdırır, o dosya oradadır) ve onu bir issue'ya ekleyin.
 sütunlar, kısayollar...) dosyalarını yazdırır. `gitpoulpi config get <key>`
 bir anahtarın ikisinden hangisinde olduğunu söyler. Depo başına durum, deponun
 içindeki `.gitpoulpi/repo-state.toml` dosyasındadır. Bkz.
-[İki dosya](config-reference.md#iki-dosya-configtoml-ve-tuitoml).
+[İki dosya](config-reference.md#configtoml-ve-tuitoml-iki-dosya).
 
 **Daha eski bir GitPoulpi'ye döndüm ve arayüz ayarlarım değişti (ya da yeni olan,
 eskisinde ayarladığımı yok sayıyor).** GitPoulpi arayüz ayarlarını `tui.toml`
@@ -304,7 +304,7 @@ GitPoulpi Grafik sütununu ve yazar avatarlarını yalnızca terminalin göstere
 
 **Şeritlerin arkasında daha açık bir dikdörtgen.** Resim, hiçbir şey çizilmeyen her yerde saydamdır (straight-alpha RGBA PNG); bu yüzden terminalin arka planı ve seçim bandı görünür. Kitty protokollü terminaller, **WezTerm** ve **Rio** bu alfayı birleştirir; GitPoulpi o zaman resmin altında sıradan boş hücreler ayırır ve resmi onlardan sonra gönderir. Diğer her iTerm2 protokollü terminalin (eski iTerm2, mintty) PNG alfasını harmanladığı bilinmez; bu yüzden orada resim temanın renginde opak bir arka plan taşır ve bu, arka planı ondan farklı olan bir terminalde dikdörtgen olarak görünebilir; `ui.graph_renderer = "text"` onu kaldırır. `ui.graph_lane_background = "off"` ile saydam yollarda şeritlerin arkasına hiçbir şey boyanmaz.
 
-**Windows: graf sütunu boş, yanlış satırlarda veya ekran yırtılıyor (WezTerm 20240203, Rio, mintty).** O terminallerin arkasındaki sözde konsol resim dizilerini düşürür veya yanlış yere koyar ([Terminal seçmek](terminals.md#windows)). `ui.graph_renderer = "text"` ayarlayın ya da Windows Terminal kullanın.
+**Windows: grafik sütunu boş, yanlış satırlarda veya ekran yırtılıyor (WezTerm 20240203, Rio, mintty).** O terminallerin arkasındaki sözde konsol resim dizilerini düşürür veya yanlış yere koyar ([Terminal seçmek](terminals.md#windows)). `ui.graph_renderer = "text"` ayarlayın ya da Windows Terminal kullanın.
 
 tmux, zellij, screen ve herdr içinde nelerin geçtiği ve eklenecek yapılandırma için [Çoklayıcılar](multiplexers.md) sayfasına bakın.
 

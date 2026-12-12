@@ -9,10 +9,10 @@ Ayarlar'ı `Ctrl+,`, `Ctrl+N` ardından `,`, başlık çubuğunda ×'in solundak
 
 Değişiklikler hemen kaydedilir: arayüz ayarları (tema, yerleşim, sütunlar, diff ve
 resim görünümü, kısayollar...) `tui.toml` dosyasına, geri kalan her şey `config.toml` dosyasına; ikisi de
-yapılandırma klasörünüzdedir ([neden iki dosya](config-reference.md#iki-dosya-configtoml-ve-tuitoml)).
+yapılandırma klasörünüzdedir ([neden iki dosya](config-reference.md#configtoml-ve-tuitoml-iki-dosya)).
 Her anahtarı, varsayılan değerini ve ortam değişkenini kendi dosyasının sayfası açıklar: [`config.toml`](config-toml.md) ya da [`tui.toml`](tui-toml.md). Bu sayfa ise Ayarlar ekranını anlatır.
 
-**Desktop.** [GitPoulpi Desktop](desktop.md) aynı ekranı açar ve arayüz ayarlarını `tui.toml` yerine
+**Masaüstü.** [GitPoulpi Desktop](desktop.md) aynı ekranı açar ve arayüz ayarlarını `tui.toml` yerine
 [`desktop.toml`](desktop-toml.md) dosyasına yazar; böylece her arayüz kendi temasını, dilini, düzenini ve
 tuş atamalarını korur. *(yalnızca terminal arayüzü)* olarak işaretli bir satır orada gösterilmez;
 *(yalnızca masaüstü penceresi)* olarak işaretli bir satır yalnızca orada vardır.
@@ -610,16 +610,16 @@ itibaren geçerlidir: yeniden başlatılacak bir daemon yoktur.
 | Seçenek | Ne yapar |
 |---|---|
 | **Ana arka uç** | **libgit2** (varsayılan) GitPoulpi'nin içinde çalışır ve okumaların çoğu için süreç başlatmaz; tam olarak git gibi yapamadığı işi yine sistem git'ine devreder. **Sistem git'i** bilgisayarınızda kurulu `git` programını çalıştırır. **WSL'deki git** (yalnızca Windows) git'i bir WSL Linux dağıtımının içinde çalıştırır (WSL 1 veya WSL 2), tüm komutları için tek bir `wsl.exe` üzerinden; yalnızca WSL, bir dağıtım ve içinde git 2.34 veya daha yenisi varsa sunulur. **Varsayılana sıfırla** libgit2'ye döner (ve eski [`general.default_backend`](config-toml.md#general) değerini de temizler). |
-| **WSL dağıtımı** | Yalnızca Windows. WSL'deki git'in çalıştığı dağıtım, `wsl --list`'in adlandırdığı biçimde; boşsa: WSL'in varsayılan dağıtımı ([`git_backend.wsl_distro`](config-toml.md#git_backend-git-işini-hangi-uygulama-yapar)). Altında son denetimin bulduğu görünür (dağıtım ve git sürümü ya da WSL'deki git'in neden çalışamadığı: WSL kurulu değil veya yeniden başlatma bekliyor, dağıtım yok, git yok veya çok eski). İndeksi okuyan işlemler WSL'deki git ile bir Windows arka ucu arasında bölündüğünde bir uyarı çıkar: her biri diğerinin tazelediği tüm dosyaları yeniden okur. Yollar, satır sonları, kimlik bilgileri, SSH, hook'lar ve LFS için [WSL'deki git](config-toml.md#wsldeki-git) bölümüne bakın. |
+| **WSL dağıtımı** | Yalnızca Windows. WSL'deki git'in çalıştığı dağıtım, `wsl --list`'in adlandırdığı biçimde; boşsa: WSL'nin varsayılan dağıtımı ([`git_backend.wsl_distro`](config-toml.md#git_backend-git-işini-hangi-uygulama-yapar)). Altında son denetimin bulduğu görünür (dağıtım ve git sürümü ya da WSL'deki git'in neden çalışamadığı: WSL kurulu değil veya yeniden başlatma bekliyor, dağıtım yok, git yok veya çok eski). İndeksi okuyan işlemler WSL'deki git ile bir Windows arka ucu arasında bölündüğünde bir uyarı çıkar: her biri diğerinin tazelediği tüm dosyaları yeniden okur. Yollar, satır sonları, kimlik bilgileri, SSH, hook'lar ve LFS için [WSL'deki git](config-toml.md#wsldeki-git) bölümüne bakın. |
 | **Toplam Commit sayısı** | Salt okunur: durum çubuğunun commit'leri nasıl saydığı; [Log ve grafik](#log-ve-grafik) sayfasında seçilir (**Toplam Commit sayısını şununla hesapla**). |
 | **İki arka ucun da yapabildiği işlemler** | Her aile için bir satır: depo açma ve oluşturma, durum, log ve grafik, diff, blame, dosya içerikleri ve ağaçlar, dal, tag ve uzak depo listeleri, çakışma listeleri ve tahmini, stage ve unstage, commit, dallar, tag'ler, reset, reword ve amend, depo ayarları ve uzak depo URL'leri, geri alma anlık görüntüleri. Her biri **Ana arka ucu devral** (varsayılan), **libgit2** ya da **Sistem git'i** olur; **Ana arka ucu devral** seçmek satırı sıfırlar. Satırın altındaki not, libgit2'nin işi yanlış yapacağı için yine de sistem git'ine devrettiği durumları söyler (LFS deposu, commit hook'ları, bir merge'ü bitirmek, dosya filtresi, hunk stage etmek, mixed ve hard reset...): bu, seçiminiz ne olursa olsun geçerlidir. Windows'ta her biri ayrıca **WSL'deki git** seçeneğini de sunar. **Tüm işlemleri sıfırla** her satırı Ana arka ucu devral'a geri alır. |
-| **Yalnızca bir git programının yapabildiği işlemler** | Her aile için bir satır, her biri bir açılır liste: **Ana arka ucu devral** (varsayılan), **Sistem git'i** veya **WSL'deki git** (yalnızca Windows); libgit2 bunlar için asla yanıt vermez. **Ana arka ucu devral**, ana arka uç bir git programıysa (sistem git'i veya WSL'deki git) onu, değilse sistem git'ini kullanır. Aileler: ağ (fetch, pull, push, clone), checkout, merge, rebase, cherry-pick ve revert, stash, worktree'ler, alt modüller, geçmişi yeniden yazma ve commit bölme, Git LFS, yamalar ve kısmi değişiklik atma, dosya geçmişi, patch-id eşdeğerliği, uzak depo ekleme, yeniden adlandırma ve kaldırma, çakışma çözme, seyrek checkout, yok sayma, öznitelikler ve satır sonları, yarıda kalan işlemler ve kurtarma. |
+| **Yalnızca bir git programının yapabildiği işlemler** | Her aile için bir satır, her biri bir açılır liste: **Ana arka ucu devral** (varsayılan), **Sistem git'i** veya **WSL'deki git** (yalnızca Windows); libgit2 bunlar için asla yanıt vermez. **Ana arka ucu devral**, ana arka uç bir git programıysa (sistem git'i veya WSL'deki git) onu, değilse sistem git'ini kullanır. Aileler: ağ (fetch, pull, push, clone), checkout, merge, rebase, cherry-pick ve revert, stash, worktree'ler, alt modüller, geçmişi yeniden yazma ve commit bölme, Git LFS, yamalar ve kısmi değişiklik atma, dosya geçmişi, patch-id eşdeğerliği, uzak depo ekleme, yeniden adlandırma ve kaldırma, çakışma çözme, kısmi checkout, yok sayma, öznitelikler ve satır sonları, yarıda kalan işlemler ve kurtarma. |
 
 Bir depo kendi ana arka ucunu kendi
 [Git ve Kodlama](#depoya-özel-git-ve-kodlama) sayfasında seçebilir. `gitpoulpi config set
 git_backend.main system-git` ve `gitpoulpi config set
 git_backend.operations.status libgit2` aynısını komut satırından yapar (bir
-agent'tan da, MCP `config_set` aracıyla).
+bir ajandan da, MCP `config_set` aracıyla).
 
 ### Çakışma önleme
 

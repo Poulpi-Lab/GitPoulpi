@@ -6,7 +6,7 @@ Hangi yapılandırma dosyasının neyi tuttuğu, dosyaların nerede olduğu ve b
 düzenlemeniz nadiren gerekir: [Ayarlar ekranı](settings.md) (`Ctrl+,`) siz bir şeyleri
 değiştirdikçe onları yazar, `gitpoulpi config set` de öyle.
 
-## İki dosya: `config.toml` ve `tui.toml`
+## `config.toml` ve `tui.toml`: iki dosya
 
 Ayarlar aynı klasördeki iki dosyada durur.
 
@@ -109,7 +109,7 @@ asla bir değişiklik olarak görünmez. TUI ve CLI tarafından yazılır; nadir
 |---|---|
 | `GITPOULPI_CONFIG_DIR` | Yapılandırma klasörü (yukarıya bakın). |
 | `GITPOULPI_TOKEN_<ID>` | `<ID>` profili için bir barındırma token'ı, saklanan token'ın üzerinde (CI, tek seferlik kullanım). |
-| `GITPOULPI_GIT` | Çalıştırılacak `git` çalıştırılabilir dosyası (varsayılan: `PATH` üzerindeki `git`; Windows'ta Git for Windows'un `cmd\git.exe` kısayolunun ardındaki gerçek `mingw64\bin\git.exe`, bu çağrı başına bir işlem tasarruf ettirir). |
+| `GITPOULPI_GIT` | Çalıştırılacak `git` çalıştırılabilir dosyası (varsayılan: `PATH` üzerindeki `git`; Windows'ta Git for Windows'un `cmd\git.exe` kısayolunun ardındaki gerçek `mingw64\bin\git.exe`; bu, çağrı başına bir süreç kazandırır). |
 | `GITPOULPI_LANG=fr` | Arayüz dili, `ui.language` değerinin üzerinde (herhangi bir `ui.language` değeri; `qps` çevirmenler için sahte bir yerel ayardır). Bilinmeyen ya da boş bir değer yok sayılır. |
 | `GITPOULPI_TERMINAL_IMAGE=off` | Yapılandırma ne derse desin hiç resim yok. |
 | `GITPOULPI_TERMINAL_CELL_PX=9x21`, `GITPOULPI_TERMINAL_SUPERSAMPLE=1..4` | Resim çözünürlüğü ipuçları (piksel cinsinden hücre boyutu; aşırı örnekleme, varsayılan 2, `1` CPU tasarrufu sağlar). |

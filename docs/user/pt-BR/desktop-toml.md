@@ -58,7 +58,8 @@ consulta sua conta conectada do GitHub/GitLab)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` ou `split`. |
 | `ui.diff_hunks_only` | `true` | `false` mostra o arquivo inteiro com as alterações no lugar. |
-| `ui.diff_show_whitespace` | `true` | Mostrar alterações que só envolvem espaços em branco. |
+| `ui.diff_whitespace_glyphs` | `false` | EB: desenha um espaço como `·`, uma tabulação como `→` e o fim de linha como `¬`, numa cor suave. Uma cópia sempre dá o texto real. |
+| `ui.diff_ignore_whitespace` | `false` | Ignorar espaços em branco (o menu `...` da barra do diff, `Shift+S`): as alterações que diferem só em espaços em branco aparecem como linhas sem alteração. O antigo `ui.diff_show_whitespace` com `false` é lido aqui como `true` enquanto esta chave não existir; a chave antiga nunca é regravada e nunca liga os símbolos. |
 | `ui.diff_word_wrap` | `false` | Quebrar as linhas longas do diff. |
 | `ui.diff_intraline` | `true` | Pintar as palavras alteradas de uma linha alterada com um fundo mais forte. |
 | `ui.minimap` | `false` | Um minimapa ao lado da barra de rolagem do diff e do editor. |
@@ -112,6 +113,43 @@ volta ao intervalo na leitura; `gitpoulpi config set desktop.ui.<chave>` o recus
 | `ui.menu_bar` | `"auto"` | `auto`: a barra de menus fica oculta até você pressionar `Alt` ou `F10`. `always`: sempre visível. Configurações > Aparência > **Barra de menus**. |
 | `ui.zoom_percent` | `100` | O zoom da janela inteira (escala da interface e tamanho da fonte), de 50 a 300. `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` o alteram. Configurações > Aparência > **Zoom (%)**. |
 
+### Fontes
+
+Cinco partes da janela têm a própria fonte, cada uma com três chaves:
+`ui.font_<area>_family`, `ui.font_<area>_size` e `ui.font_<area>_weight`, onde
+`<area>` é uma das palavras abaixo. Elas ficam em Configurações > Aparência, em
+**Fontes**, e valem na hora. Uma chave ausente é o padrão. Um valor que não pode
+ser lido (um peso que não é uma das cinco palavras, um tamanho que não é um
+número ou está fora do intervalo, uma família vazia ou em várias linhas) também
+é o padrão, sem mexer no resto do arquivo; `gitpoulpi config set` o recusa. Uma
+família que não está instalada neste computador é desenhada com a fonte
+embutida.
+
+| Área | O que cobre | Tamanho padrão | Tamanhos |
+|---|---|---|---|
+| `ui` | A barra de ferramentas, os menus, as abas, os diálogos, as Configurações e a linha de status: o texto base da janela, do qual os rótulos menores tiram o tamanho | `16` | 12 a 22 |
+| `log` | As linhas do Log (Mensagem, Autor, Data, SHA) e os cabeçalhos de coluna dele | `13` | 10 a 18 |
+| `sidebar` | O painel Refs e as listas do painel da direita (o texto base delas) | `16` | 12 a 22 |
+| `details` | Os detalhes e a mensagem do commit selecionado (o texto da mensagem) | `13` | 10 a 20 |
+| `code` | Diffs, visualizações de arquivo, o editor e o editor de merge (monoespaçada; as linhas crescem com o texto) | `12` | 9 a 24 |
+
+| Chave | Padrão | Valores e efeito |
+|---|---|---|
+| `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | Uma família de fontes instalada neste computador; vazio é a fonte embutida (Adwaita Sans, JetBrains Mono para `code`). |
+| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | veja acima | O tamanho em pixels lógicos com zoom de 100 % (o zoom o escala). |
+| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` ou `bold`. Um texto que está em negrito por um motivo (um título, o branch atual) continua em negrito. |
+
+### Aparência do Log
+
+Em Configurações > Log e grafo; valem na hora. Um valor que não pode ser lido é
+o padrão.
+
+| Chave | Padrão | Valores e efeito |
+|---|---|---|
+| `ui.log_row_spacing` | `"compact"` | O espaço entre duas linhas do Log: `compact` (linhas de 22 px), `comfortable` (4 px a mais) ou `spacious` (8 px a mais). O texto, as faixas e os círculos do grafo e os conectores de ref ficam centralizados. Configurações > Log e grafo > **Espaçamento das linhas**. |
+| `ui.log_node_size` | `"normal"` | O tamanho dos círculos do grafo e dos avatares dentro deles: `small`, `normal` ou `large`. Um círculo nunca fica maior que a linha: um grande recebe o tamanho inteiro com um espaçamento mais folgado. Configurações > Log e grafo > **Tamanho dos círculos do grafo**. |
+| `ui.author_tooltip_avatar` | `false` | A dica do autor de uma linha do Log mostra o avatar do autor ao lado do nome e do endereço. Desativado, só o nome e o endereço. Configurações > Aparência > **Mostrar o avatar na dica do autor**. |
+
 ### Janela e painéis
 
 Gravadas quando você move, redimensiona ou maximiza a janela, ou arrasta um divisor.
@@ -134,12 +172,14 @@ Gravadas quando você move, redimensiona ou maximiza a janela, ou arrasta um div
 | `ui.column_widths_px.author_w` | `130` | A coluna Autor, de 72 a 400. |
 | `ui.column_widths_px.date_w` | `132` | A coluna Data, de 124 a 240. |
 | `ui.column_widths_px.sha_w` | `72` | A coluna SHA, de 72 a 160. |
+| `ui.column_widths_px.message_w` | ausente | A coluna Mensagem no layout `scroll` do Log, de 80 a 4000, depois de arrastada ou ajustada ali; ausente, ela fica com o que as outras deixam. O layout `fit` a ignora. |
 | `ui.commit_column` | `"auto"` | A coluna de commits ao lado de uma visualização de diff, de arquivo ou de blame: `auto` (aparece quando a janela é larga o bastante), `on`, `off`. |
 | `ui.commit_column_mode` | `"file"` | Qual lista ela mostra: `file` (os commits do arquivo aberto) ou `all` (todos os commits, com o grafo). |
 | `ui.commit_column_widths_px` | vazio | As larguras arrastadas das partes da coluna de commits, por nome (`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`), de 24 a 800; uma parte omitida é automática e um nome desconhecido é descartado. |
 
-A coluna Mensagem ocupa o que as outras deixam. `ui.column_widths_px` guarda as larguras
-de um repositório que não tem as suas (veja abaixo).
+A coluna Mensagem fica com o que as outras deixam, exceto no layout `scroll`
+depois de dimensionada. `ui.column_widths_px` guarda as larguras de um
+repositório que não tem as próprias (veja abaixo).
 
 ## `[repos."<path>"]`
 

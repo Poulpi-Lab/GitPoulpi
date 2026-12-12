@@ -58,7 +58,8 @@ GitHub/GitLab hesabınıza sorar)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` ya da `split`. |
 | `ui.diff_hunks_only` | `true` | `false` tüm dosyayı değişiklikler yerindeyken gösterir. |
-| `ui.diff_show_whitespace` | `true` | Yalnızca boşluk içeren değişiklikleri göster. |
+| `ui.diff_whitespace_glyphs` | `false` | WS: bir boşluğu `·`, bir sekme karakterini `→` ve satır sonunu `¬` olarak, soluk bir renkte çizer. Kopyalama her zaman gerçek metni verir. |
+| `ui.diff_ignore_whitespace` | `false` | Boşlukları yok say (diff çubuğunun `...` menüsü, `Shift+S`): yalnızca boşlukta farklılaşan değişiklikler değişmemiş satırlar olarak gösterilir. Eski `ui.diff_show_whitespace`, değeri `false` ise bu anahtar yokken burada `true` olarak okunur; eski anahtar asla yeniden yazılmaz ve simgeleri asla açmaz. |
 | `ui.diff_word_wrap` | `false` | Uzun diff satırlarını kaydır. |
 | `ui.diff_intraline` | `true` | Değişen bir satırın değişen sözcüklerini daha güçlü bir arka planla boya. |
 | `ui.minimap` | `false` | Diff'in ve düzenleyicinin kaydırma çubuğunun yanında bir mini harita. |
@@ -112,6 +113,43 @@ ise onu reddeder.
 | `ui.menu_bar` | `"auto"` | `auto`: menü çubuğu `Alt` ya da `F10` tuşuna basılana kadar gizlidir. `always`: her zaman görünür. Ayarlar > Görünüm > **Menü çubuğu**. |
 | `ui.zoom_percent` | `100` | Tüm pencerenin yakınlaştırması (arayüz ölçeği ve yazı tipi boyutu), 50 ile 300 arası. `Ctrl+Plus`, `Ctrl+Minus` ve `Ctrl+0` değiştirir. Ayarlar > Görünüm > **Yakınlaştırma (%)**. |
 
+### Yazı tipleri
+
+Pencerenin beş bölümünün kendi yazı tipi vardır, her birinin üç anahtarı olur:
+`ui.font_<area>_family`, `ui.font_<area>_size` ve `ui.font_<area>_weight`;
+`<area>` aşağıdaki sözcüklerden biridir. Ayarlar > Görünüm altında, **Yazı
+tipleri** bölümündedirler ve hemen uygulanırlar. Eksik bir anahtar varsayılan
+değerdir. Okunamayan bir değer (beş sözcükten biri olmayan bir kalınlık, sayı
+olmayan veya aralığının dışındaki bir boyut, boş ya da birden çok satıra yayılan
+bir aile) de dosyanın geri kalanına dokunmadan varsayılan değer olur;
+`gitpoulpi config set` ise onu reddeder. Bu bilgisayarda yüklü olmayan bir aile
+yerleşik yazı tipiyle çizilir.
+
+| Bölüm | Neyi kapsar | Varsayılan boyut | Boyutlar |
+|---|---|---|---|
+| `ui` | Araç çubuğu, menüler, sekmeler, iletişim kutuları, Ayarlar ve durum satırı: pencerenin temel metni; daha küçük etiketlerin boyutu buna göre belirlenir | `16` | 12 ile 22 arası |
+| `log` | Log satırları (Mesaj, Yazar, Tarih, SHA) ve sütun başlıkları | `13` | 10 ile 18 arası |
+| `sidebar` | Refs paneli ve sağ panelin listeleri (temel metinleri) | `16` | 12 ile 22 arası |
+| `details` | Seçili commit'in ayrıntıları ve mesajı (mesajın metni) | `13` | 10 ile 20 arası |
+| `code` | Diff'ler, dosya görünümleri, düzenleyici ve birleştirme düzenleyicisi (eş aralıklı; satırlar metinle büyür) | `12` | 9 ile 24 arası |
+
+| Anahtar | Varsayılan | Değerler ve etkisi |
+|---|---|---|
+| `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | Bu bilgisayarda yüklü bir yazı tipi ailesi; boş, yerleşik yazı tipidir (Adwaita Sans, `code` için JetBrains Mono). |
+| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | yukarıya bakın | %100 yakınlaştırmada mantıksal piksel cinsinden boyut (yakınlaştırma onu ölçekler). |
+| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` veya `bold`. Bir nedenle kalın olan metin (bir başlık, etkin dal) kalın kalır. |
+
+### Log görünümü
+
+Ayarlar > Log ve grafik altında; hemen uygulanırlar. Okunamayan bir değer
+varsayılan değerdir.
+
+| Anahtar | Varsayılan | Değerler ve etkisi |
+|---|---|---|
+| `ui.log_row_spacing` | `"compact"` | İki Log satırı arasındaki boşluk: `compact` (22 px satırlar), `comfortable` (4 px fazla) veya `spacious` (8 px fazla). Metin, grafiğin şeritleri ve daireleri ve ref bağlayıcıları ortada kalır. Ayarlar > Log ve grafik > **Satır aralığı**. |
+| `ui.log_node_size` | `"normal"` | Grafik dairelerinin ve içlerindeki avatarların boyutu: `small`, `normal` veya `large`. Bir daire satırını asla aşmaz: büyük bir daire tam boyutuna daha geniş bir aralıkla ulaşır. Ayarlar > Log ve grafik > **Grafik dairelerinin boyutu**. |
+| `ui.author_tooltip_avatar` | `false` | Bir Log satırındaki yazarın ipucu, ad ve adresin yanında yazarın avatarını gösterir. Kapalıyken yalnızca ad ve adres. Ayarlar > Görünüm > **Yazar ipucunda avatarı göster**. |
+
 ### Pencere ve paneller
 
 Pencereyi taşıdığınızda, boyutlandırdığınızda, büyüttüğünüzde ya da bir ayırıcıyı sürüklediğinizde yazılır.
@@ -134,11 +172,13 @@ Pencereyi taşıdığınızda, boyutlandırdığınızda, büyüttüğünüzde y
 | `ui.column_widths_px.author_w` | `130` | Yazar sütunu, 72 ile 400 arası. |
 | `ui.column_widths_px.date_w` | `132` | Tarih sütunu, 124 ile 240 arası. |
 | `ui.column_widths_px.sha_w` | `72` | SHA sütunu, 72 ile 160 arası. |
+| `ui.column_widths_px.message_w` | yok | Log'un `scroll` yerleşimindeki Mesaj sütunu, 80 ile 4000 arası, orada sürüklendikten veya sığdırıldıktan sonra; yoksa diğerlerinin bıraktığı yeri alır. `fit` yerleşimi onu yok sayar. |
 | `ui.commit_column` | `"auto"` | Bir diff, dosya ya da blame görünümünün yanındaki commit sütunu: `auto` (pencere yeterince genişse gösterilir), `on`, `off`. |
 | `ui.commit_column_mode` | `"file"` | Hangi listeyi gösterdiği: `file` (açık dosyanın commit'leri) ya da `all` (tüm commit'ler, grafikle). |
 | `ui.commit_column_widths_px` | boş | Commit sütunu parçalarının sürüklenmiş genişlikleri, ada göre (`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`), 24 ile 800 arası; yazılmayan bir parça otomatiktir, bilinmeyen bir ad atılır. |
 
-Mesaj sütunu diğerlerinin bıraktığı yeri alır. `ui.column_widths_px`, kendi genişlikleri
+Mesaj sütunu diğerlerinin bıraktığı yeri alır; `scroll` yerleşiminde bir boyut
+aldıktan sonra bu geçerli değildir. `ui.column_widths_px`, kendi genişlikleri
 olmayan bir deponun genişliklerini tutar (aşağıya bakın).
 
 ## `[repos."<path>"]`

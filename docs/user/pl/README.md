@@ -26,9 +26,9 @@ przechodź wtedy, gdy będą potrzebne.
 3. **[Przewodnik po interfejsie](interface-tour.md)**: nazwa każdego obszaru
    okna, z obrazkami.
 
-Dla tych, którzy wolą środowisko graficzne, **[GitPoulpi Desktop](desktop.md)** to
-ten sam GitPoulpi we własnym natywnym oknie: co dodaje, jak go zbudować, gdzie są jego
-ustawienia i których nielicznych funkcji terminala nie ma.
+**[GitPoulpi Desktop](desktop.md)** to ten sam GitPoulpi we własnym natywnym
+oknie: co dodaje, jak go zbudować, gdzie są jego ustawienia i których
+nielicznych funkcji terminala nie ma.
 
 ## Znajdź funkcję
 

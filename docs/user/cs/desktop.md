@@ -2,12 +2,11 @@
 
 # GitPoulpi Desktop
 
-GitPoulpi Desktop je GitPoulpi ve vlastním nativním okně, pro ty, kdo dávají
-přednost desktopovému prostředí před terminálem. Není to samostatný produkt: má
-stejné funkce, stejné názvy, stejnou paletu příkazů a stejné klávesové zkratky
-jako terminálové UI a komunikuje se stejným procesem na pozadí pro každou
-relaci. Změna provedená z desktopového okna, z terminálového UI, z CLI nebo AI
-agentem (MCP) se proto okamžitě projeví i v ostatních.
+GitPoulpi Desktop je GitPoulpi ve vlastním nativním okně. Není to samostatný
+produkt: má stejné funkce, stejné názvy, stejnou paletu příkazů a stejné
+klávesové zkratky jako terminálové UI a komunikuje se stejným procesem na pozadí
+pro každou relaci. Změna provedená z desktopového okna, z terminálového UI, z
+CLI nebo AI agentem (MCP) se proto okamžitě projeví i v ostatních.
 
 Vše ostatní v této dokumentaci platí i pro desktopové okno. Tato stránka uvádí
 jen to, co je pro něj specifické: jak ho získat, kde jsou jeho nastavení, jaké
@@ -39,13 +38,19 @@ konvence desktopové aplikace:
 - **Přetahování**: refy na refy, soubory mezi seznamy Unstaged a Staged, řádky
   plánu rebase a seznamů v Nastavení, karty nástěnky mezi sloupci.
 - **Dialogy, které lze přesouvat a měnit jejich velikost**: dialog přetáhnete
-  za jeho záhlaví, velikost větších změníte za okraje a spodní rohy. Klávesová
-  obdoba je stejná jako v terminálovém UI (`Ctrl+N` a pak `m`). Viz
+  za jeho záhlaví, velikost větších změníte za kterýkoli ze čtyř okrajů a čtyř
+  rohů a dvojklik na záhlaví vrátí dialog na jeho vlastní velikost a místo.
+  Klávesová obdoba je stejná jako v terminálovém UI (`Ctrl+N` a pak `m`). Viz
   [Přesun a změna velikosti dialogů](mouse-and-gestures.md#přesun-a-změna-velikosti-dialogů).
 - **Výběr textu** myší v diffu, ve zprávě commitu v detailech commitu a v
   editoru, kopírovaný do systémové schránky pomocí `Ctrl+C` (nebo `y` v diffu).
+- **Tlačítka okna v záhlaví**: minimalizovat, maximalizovat a zavřít a tlačítko
+  **Paleta** hned vlevo od Globální hledání, které otevře paletu příkazů
+  (`Ctrl+P`); řádek karet si nechává seznam karet `…`, ale nemá tlačítko `⌘`.
 - **Vlastní písma**: písmo rozhraní i neproporcionální písmo jsou vestavěná v
-  programu, takže pro ikony není potřeba žádný Nerd Font ani písmo s emoji.
+  programu, takže pro ikony není potřeba žádný Nerd Font ani písmo s emoji. Pět
+  částí okna (rozhraní, Log, postranní panel, podrobnosti, kód) může mít každá
+  vlastní rodinu, velikost a tloušťku.
 - **Obrázky kreslené oknem**: graf commitů, avatary autorů a zobrazení obrázků
   nepotřebují žádný grafický protokol terminálu.
 
@@ -72,10 +77,14 @@ cd desktop
 cargo build --release
 ```
 
-Program je `desktop/target/release/gitpoulpi-desktop` (ve Windows s `.exe`).
-První sestavení kompiluje toolkit uživatelského rozhraní a trvá několik minut.
-Desktopový kód má vlastní workspace Cargo v `desktop/`, takže není součástí
-sestavení kořenové složky. Program sestavený ze zdrojového kódu se sám
+Program je `desktop/target/release/gitpoulpi-desktop` (`.exe` ve Windows). Z
+kořene klonu udělá `./build-desktop.sh` (Windows: `build-desktop`) totéž a vypíše
+jeho velikost; `build-desktop-opti` a `build-desktop-custom` vytvoří
+optimalizované a vlastní sestavení (viz
+[Vlastní sestavení](custom-builds.md#desktopové-okno)).
+První sestavení kompiluje sadu nástrojů grafického rozhraní a trvá několik
+minut. Desktopový kód má vlastní pracovní prostor Cargo v `desktop/`, takže není
+součástí sestavení kořenové složky. Program sestavený ze zdrojů se sám
 neaktualizuje (viz [Aktualizace](updates.md)).
 
 ## První spuštění
@@ -107,14 +116,19 @@ dělá agent, se ukáže v okně.
 [Nastavení](settings.md#spouštěč)), s jedním rozdílem: zástupci vytvoření z
 desktopového okna spouštějí desktopové okno. **Spouštěč: Vytvořit zástupce** a
 **Spouštěč: Vytvořit zástupce na ploše** zapíšou vlastní položku desktopového
-programu, pojmenovanou podle instalace s připojeným ` Desktop` (například
-`GitPoulpi Desktop`), do spouštěče aplikací nebo nabídky Start a na plochu.
-Položka spouští `gitpoulpi-desktop --launcher` přímo, bez terminálu, takže se
-na ni vztahuje **Karta při spuštění ze spouštěče**. Její soubory mají vlastní
-názvy, takže zástupců terminálového UI se nikdy nedotkne. V Linuxu nese
-položka třídu okna (`gitpoulpi-desktop`), takže dok pod ní okno seskupí. Stejně
-jako položka terminálového UI se i tato při každém spuštění sama přizpůsobí
-přesunutému programu nebo nové barvě chobotnice.
+programu s názvem `GitPoulpi Desktop` (`GitPoulpi Desktop (dev)` pro program
+sestavený z klonu zdrojů, s číslem na konci, když už tento název nese jiná
+instalace; řádek **Název spouštěče** v **Nastavení > Spouštěč** ji přejmenuje)
+do spouštěče aplikací nebo nabídky Start a na plochu. Položka spouští
+`gitpoulpi-desktop --launcher` přímo, bez terminálu, takže se na ni vztahuje
+**Karta při spuštění ze spouštěče**. Její soubory mají vlastní názvy, takže
+zástupců terminálového UI se nikdy nedotkne. V Linuxu nese položka třídu okna
+(`gitpoulpi-desktop`), takže dok pod ní okno seskupí. Stejně jako položka
+terminálového UI se i tato při každém spuštění sama přizpůsobí přesunutému
+programu nebo nové barvě chobotnice. Desktopový program má vlastní barvu
+chobotnice: nastavuje ji řádek **Barva chobotnice** v jeho Nastavení a jeho okno
+„O aplikaci GitPoulpi“ (`desktop_logo_color`) a barva terminálového UI ani barva
+desktopu nikdy nezmění tu druhou.
 
 Aliasy příkazů, položka v PATH a nabídka **Otevřít v GitPoulpi** ve správci
 souborů patří k instalaci a spouštějí terminálové UI, stejně jako při
@@ -168,6 +182,12 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
   [`ui.menu_bar`](desktop-toml.md#panel-nabídek-a-přiblížení).
 - **Přiblížení (%)** (Nastavení > Vzhled): přiblížení celého okna, od 50 do
   300. Klíč: [`ui.zoom_percent`](desktop-toml.md#panel-nabídek-a-přiblížení).
+- **Písma** (Nastavení > Vzhled): rodina, velikost a tloušťka pro každou z
+  částí rozhraní, Log, postranní panel, podrobnosti a kód. Klíče:
+  [`ui.font_<area>_*`](desktop-toml.md#písma).
+- **Řádkování** a **Velikost kroužků grafu** (Nastavení > Log a graf): mezera
+  mezi dvěma řádky Logu a velikost kroužků grafu. Klíče:
+  [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#vzhled-logu).
 
 ![Nastavení > Vzhled v desktopovém okně s řádky Panel nabídek a Přiblížení (%)](../images/desktop-settings.png)
 

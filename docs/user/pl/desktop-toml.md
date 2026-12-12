@@ -58,7 +58,8 @@ i odpytuje połączone konto GitHub/GitLab)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` lub `split`. |
 | `ui.diff_hunks_only` | `true` | `false` pokazuje cały plik ze zmianami na miejscu. |
-| `ui.diff_show_whitespace` | `true` | Pokazuje zmiany dotyczące tylko białych znaków. |
+| `ui.diff_whitespace_glyphs` | `false` | WS: rysuje spację jako `·`, tabulator jako `→` i koniec wiersza jako `¬`, w stonowanym kolorze. Kopia zawsze daje prawdziwy tekst. |
+| `ui.diff_ignore_whitespace` | `false` | Ignoruj białe znaki (menu `...` paska diffu, `Shift+S`): zmiany różniące się tylko białymi znakami są pokazywane jako niezmienione wiersze. Stary `ui.diff_show_whitespace` ustawiony na `false` jest tu czytany jako `true`, dopóki tego klucza brak; stary klucz nigdy nie jest przepisywany i nigdy nie włącza symboli. |
 | `ui.diff_word_wrap` | `false` | Zawija długie wiersze diffa. |
 | `ui.diff_intraline` | `true` | Wyróżnia zmienione słowa zmienionego wiersza mocniejszym tłem. |
 | `ui.minimap` | `false` | Minimapa obok paska przewijania diffa i edytora. |
@@ -112,6 +113,42 @@ odczycie sprowadzana do zakresu; `gitpoulpi config set desktop.ui.<klucz>` ją o
 | `ui.menu_bar` | `"auto"` | `auto`: pasek menu jest ukryty do naciśnięcia `Alt` lub `F10`. `always`: zawsze widoczny. Ustawienia > Wygląd > **Pasek menu**. |
 | `ui.zoom_percent` | `100` | Powiększenie całego okna (skala interfejsu i rozmiar czcionki), od 50 do 300. Zmieniają je `Ctrl+Plus`, `Ctrl+Minus` i `Ctrl+0`. Ustawienia > Wygląd > **Powiększenie (%)**. |
 
+### Czcionki
+
+Pięć części okna ma własną czcionkę, każda z trzema kluczami:
+`ui.font_<area>_family`, `ui.font_<area>_size` i `ui.font_<area>_weight`, gdzie
+`<area>` to jedno ze słów poniżej. Są w Ustawienia > Wygląd, w sekcji
+**Czcionki**, i działają od razu. Brakujący klucz to wartość domyślna. Wartość,
+której nie da się odczytać (grubość spoza pięciu słów, rozmiar, który nie jest
+liczbą albo wykracza poza zakres, pusta lub wielowierszowa rodzina), też daje
+wartość domyślną, bez ruszania reszty pliku; `gitpoulpi config set` ją odrzuca.
+Rodzina niezainstalowana na tym komputerze jest rysowana wbudowaną czcionką.
+
+| Część | Co obejmuje | Domyślny rozmiar | Rozmiary |
+|---|---|---|---|
+| `ui` | Pasek narzędzi, menu, karty, okna dialogowe, Ustawienia i pasek stanu: podstawowy tekst okna, od którego liczone są mniejsze etykiety | `16` | od 12 do 22 |
+| `log` | Wiersze Logu (wiadomość, autor, data, SHA) i nagłówki jego kolumn | `13` | od 10 do 18 |
+| `sidebar` | Panel Refs i listy prawego panelu (ich podstawowy tekst) | `16` | od 12 do 22 |
+| `details` | Szczegóły i wiadomość zaznaczonego commita (tekst wiadomości) | `13` | od 10 do 20 |
+| `code` | Diffy, widoki plików, edytor i edytor scalania (o stałej szerokości; wiersze rosną razem z tekstem) | `12` | od 9 do 24 |
+
+| Klucz | Domyślnie | Wartości i działanie |
+|---|---|---|
+| `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | Rodzina czcionek zainstalowana na tym komputerze; puste to wbudowana czcionka (Adwaita Sans, JetBrains Mono dla `code`). |
+| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | zobacz wyżej | Rozmiar w pikselach logicznych przy powiększeniu 100 % (powiększenie go skaluje). |
+| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` lub `bold`. Tekst pogrubiony z jakiegoś powodu (nagłówek, bieżąca gałąź) zostaje pogrubiony. |
+
+### Wygląd Logu
+
+W Ustawienia > Log i graf; działają od razu. Wartość, której nie da się
+odczytać, to wartość domyślna.
+
+| Klucz | Domyślnie | Wartości i działanie |
+|---|---|---|
+| `ui.log_row_spacing` | `"compact"` | Odstęp między dwoma wierszami Logu: `compact` (wiersze po 22 px), `comfortable` (o 4 px więcej) lub `spacious` (o 8 px więcej). Tekst, tory i kółka grafu oraz łączniki refów zostają wyśrodkowane. Ustawienia > Log i graf > **Odstęp między wierszami**. |
+| `ui.log_node_size` | `"normal"` | Rozmiar kółek grafu i awatarów w nich: `small`, `normal` lub `large`. Kółko nigdy nie przerasta swojego wiersza: duże dostaje pełny rozmiar przy luźniejszym odstępie. Ustawienia > Log i graf > **Rozmiar kółek grafu**. |
+| `ui.author_tooltip_avatar` | `false` | Tooltip autora wiersza Logu pokazuje awatar autora obok nazwiska i adresu. Wyłączone: tylko nazwisko i adres. Ustawienia > Wygląd > **Pokazuj awatar w tooltipie autora**. |
+
 ### Okno i panele
 
 Zapisywane przy przesuwaniu, zmianie rozmiaru lub maksymalizacji okna oraz przy przeciąganiu separatora.
@@ -134,12 +171,14 @@ Zapisywane przy przesuwaniu, zmianie rozmiaru lub maksymalizacji okna oraz przy 
 | `ui.column_widths_px.author_w` | `130` | Kolumna Autor, od 72 do 400. |
 | `ui.column_widths_px.date_w` | `132` | Kolumna Data, od 124 do 240. |
 | `ui.column_widths_px.sha_w` | `72` | Kolumna SHA, od 72 do 160. |
+| `ui.column_widths_px.message_w` | brak | Kolumna Wiadomość w układzie Logu `scroll`, od 80 do 4000, po przeciągnięciu lub dopasowaniu jej tam; gdy go brak, bierze to, co zostawiają inne. Układ `fit` go pomija. |
 | `ui.commit_column` | `"auto"` | Kolumna commitów obok widoku diffa, pliku lub blame: `auto` (widoczna, gdy okno jest wystarczająco szerokie), `on`, `off`. |
 | `ui.commit_column_mode` | `"file"` | Którą listę pokazuje: `file` (commity otwartego pliku) lub `all` (wszystkie commity, z grafem). |
 | `ui.commit_column_widths_px` | puste | Przeciągnięte szerokości części kolumny commitów, według nazw (`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`), od 24 do 800; pominięta część jest automatyczna, a nieznana nazwa jest odrzucana. |
 
-Kolumna Wiadomość zajmuje to, co zostawią pozostałe. `ui.column_widths_px` przechowuje
-szerokości repozytorium, które nie ma własnych (zobacz niżej).
+Kolumna Wiadomość bierze to, co zostawiają inne, poza układem `scroll`, gdy
+ma już rozmiar. `ui.column_widths_px` przechowuje szerokości dla repozytorium,
+które nie ma własnych (zobacz niżej).
 
 ## `[repos."<path>"]`
 

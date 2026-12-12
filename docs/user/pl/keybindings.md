@@ -24,6 +24,12 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Wersja desktopowa.** [GitPoulpi Desktop](desktop.md) ma te same akcje i te
+same domyślne klawisze (poza nielicznymi [akcjami tylko dla terminala](desktop.md#co-zostaje-w-terminalowym-ui)),
+i trzyma własną kopię tej tabeli w `desktop.toml`: klawisz przypisany na nowo w
+jednym interfejsie zostaje bez zmian w drugim. Dodaje stałe klawisze
+`Ctrl+Plus`, `Ctrl+Minus` i `Ctrl+0` (powiększenie) oraz `F10` (pasek menu).
+
 Składnię, reguły konfliktów i ostrzeżenia opisuje
 [Opis konfiguracji](tui-toml.md#keybindings) w części `[keybindings]`. W skrócie:
 

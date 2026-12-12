@@ -57,7 +57,8 @@ Gravatar en raadpleegt je gekoppelde GitHub-/GitLab-account)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` of `split`. |
 | `ui.diff_hunks_only` | `true` | `false` toont het hele bestand met de wijzigingen op hun plaats. |
-| `ui.diff_show_whitespace` | `true` | Wijzigingen die alleen witruimte betreffen tonen. |
+| `ui.diff_whitespace_glyphs` | `false` | WS: tekent een spatie als `·`, een tab als `→` en het regeleinde als `¬`, in een gedempte kleur. Een kopie geeft altijd de echte tekst. |
+| `ui.diff_ignore_whitespace` | `false` | Witruimte negeren (het menu `...` van de diffbalk, `Shift+S`): wijzigingen die alleen in witruimte verschillen, worden als ongewijzigde regels getoond. Het oude `ui.diff_show_whitespace` op `false` wordt hier als `true` gelezen zolang deze sleutel ontbreekt; de oude sleutel wordt nooit herschreven en zet nooit de symbolen aan. |
 | `ui.diff_word_wrap` | `false` | Lange diff-regels laten teruglopen. |
 | `ui.diff_intraline` | `true` | De gewijzigde woorden van een gewijzigde regel met een sterkere achtergrond kleuren. |
 | `ui.minimap` | `false` | Een minimap naast de schuifbalk van de diff en de editor. |
@@ -111,6 +112,44 @@ weigert hem.
 | `ui.menu_bar` | `"auto"` | `auto`: de menubalk is verborgen tot je `Alt` of `F10` indrukt. `always`: altijd zichtbaar. Instellingen > Weergave > **Menubalk**. |
 | `ui.zoom_percent` | `100` | De zoom van het hele venster (schaal van de interface en lettergrootte), 50 tot 300. `Ctrl+Plus`, `Ctrl+Minus` en `Ctrl+0` veranderen hem. Instellingen > Weergave > **Zoom (%)**. |
 
+### Lettertypen
+
+Vijf delen van het venster hebben een eigen lettertype, elk met drie sleutels:
+`ui.font_<area>_family`, `ui.font_<area>_size` en `ui.font_<area>_weight`,
+waarbij `<area>` een van de woorden hieronder is. Ze staan in Instellingen >
+Weergave, onder **Lettertypen**, en werken meteen. Een ontbrekende sleutel is de
+standaardwaarde. Een waarde die niet te lezen is (een dikte die niet een van de
+vijf woorden is, een grootte die geen getal is of buiten het bereik valt, een
+lege familie of een familie over meerdere regels) is ook de standaardwaarde,
+zonder de rest van het bestand aan te raken; `gitpoulpi config set` weigert hem.
+Een familie die niet op deze computer is geïnstalleerd, wordt in het ingebouwde
+lettertype getekend.
+
+| Deel | Wat het omvat | Standaardgrootte | Groottes |
+|---|---|---|---|
+| `ui` | De werkbalk, menu's, tabbladen, dialogen, Instellingen en de statusbalk: de basistekst van het venster, waarop kleinere labels zijn afgestemd | `16` | 12 tot 22 |
+| `log` | De rijen van de Log (Bericht, Auteur, Datum, SHA) en zijn kolomkoppen | `13` | 10 tot 18 |
+| `sidebar` | Het Refs-paneel en de lijsten van het rechterpaneel (hun basistekst) | `16` | 12 tot 22 |
+| `details` | De details en het bericht van de geselecteerde commit (de tekst van het bericht) | `13` | 10 tot 20 |
+| `code` | Diffs, bestandsweergaven, de editor en de merge-editor (monospace; de rijen groeien mee met de tekst) | `12` | 9 tot 24 |
+
+| Sleutel | Standaard | Waarden en effect |
+|---|---|---|
+| `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | Een lettertypefamilie die op deze computer is geïnstalleerd; leeg is het ingebouwde lettertype (Adwaita Sans, JetBrains Mono voor `code`). |
+| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | zie hierboven | De grootte in logische pixels bij 100 % zoom (de zoom schaalt hem). |
+| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` of `bold`. Tekst die met een reden vet is (een kop, de uitgecheckte branch), blijft vet. |
+
+### Uiterlijk van de Log
+
+In Instellingen > Log & grafiek; ze werken meteen. Een waarde die niet te lezen
+is, is de standaardwaarde.
+
+| Sleutel | Standaard | Waarden en effect |
+|---|---|---|
+| `ui.log_row_spacing` | `"compact"` | De ruimte tussen twee Log-rijen: `compact` (rijen van 22 px), `comfortable` (4 px meer) of `spacious` (8 px meer). De tekst, de banen en cirkels van de graaf en de ref-verbindingen blijven gecentreerd. Instellingen > Log & grafiek > **Regelafstand**. |
+| `ui.log_node_size` | `"normal"` | De grootte van de cirkels van de graaf en van de avatars erin: `small`, `normal` of `large`. Een cirkel groeit nooit buiten zijn rij: een grote krijgt zijn volle grootte bij een ruimere afstand. Instellingen > Log & grafiek > **Grootte van de graafcirkels**. |
+| `ui.author_tooltip_avatar` | `false` | De tooltip van de auteur van een Log-rij toont de avatar van de auteur naast naam en adres. Uit: alleen naam en adres. Instellingen > Weergave > **Avatar tonen in de tooltip van de auteur**. |
+
 ### Venster en panelen
 
 Geschreven als je het venster verplaatst, van grootte verandert of maximaliseert, of een scheidingslijn versleept.
@@ -133,12 +172,14 @@ Geschreven als je het venster verplaatst, van grootte verandert of maximaliseert
 | `ui.column_widths_px.author_w` | `130` | De kolom Auteur, 72 tot 400. |
 | `ui.column_widths_px.date_w` | `132` | De kolom Datum, 124 tot 240. |
 | `ui.column_widths_px.sha_w` | `72` | De kolom SHA, 72 tot 160. |
+| `ui.column_widths_px.message_w` | afwezig | De kolom Bericht in de Log-lay-out `scroll`, 80 tot 4000, zodra hij daar is gesleept of passend gemaakt; afwezig neemt hij wat de andere overlaten. De lay-out `fit` negeert hem. |
 | `ui.commit_column` | `"auto"` | De commit-kolom naast een diff-, bestands- of blame-weergave: `auto` (getoond als het venster breed genoeg is), `on`, `off`. |
 | `ui.commit_column_mode` | `"file"` | Welke lijst hij toont: `file` (de commits van het geopende bestand) of `all` (alle commits, met de grafiek). |
 | `ui.commit_column_widths_px` | leeg | De versleepte breedtes van de delen van de commit-kolom, op naam (`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`), 24 tot 800; een weggelaten deel is automatisch en een onbekende naam vervalt. |
 
-De kolom Bericht neemt wat de andere overlaten. `ui.column_widths_px` bevat de breedtes
-van een repository zonder eigen breedtes (zie hieronder).
+De kolom Bericht neemt wat de andere overlaten, behalve in de lay-out `scroll`
+zodra hij daar een grootte heeft. `ui.column_widths_px` bevat de breedtes voor
+een repository die geen eigen breedtes heeft (zie hieronder).
 
 ## `[repos."<path>"]`
 

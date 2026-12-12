@@ -25,6 +25,13 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Skrivbord.** [GitPoulpi Desktop](desktop.md) har samma åtgärder och samma
+standardtangenter (utom de få [åtgärderna bara för terminalen](desktop.md#det-som-stannar-i-terminalgränssnittet)),
+och håller en egen kopia av den här tabellen i `desktop.toml`: en tangent som
+mappas om i ett gränssnitt förblir som den är i det andra. Det lägger till de
+fasta tangenterna `Ctrl+Plus`, `Ctrl+Minus` och `Ctrl+0` (zoom) och `F10`
+(menyrad).
+
 Syntaxen, konfliktreglerna och varningarna finns i
 [konfigurationsreferensen](tui-toml.md#keybindings) under `[keybindings]`. I korthet:
 

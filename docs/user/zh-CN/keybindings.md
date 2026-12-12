@@ -17,6 +17,8 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**桌面版。** [GitPoulpi Desktop](desktop.md) 拥有相同的操作和相同的默认按键（少数[仅限终端的操作](desktop.md#留在终端界面中的功能)除外），并在 `desktop.toml` 中保存这张表的自己的副本：在一个界面中重新绑定的按键在另一个界面中保持不变。它还增加了固定按键 `Ctrl+Plus`、`Ctrl+Minus` 和 `Ctrl+0`（缩放）以及 `F10`（菜单栏）。
+
 语法、冲突规则和警告说明见[配置参考](tui-toml.md#keybindings)中的 `[keybindings]` 一节。简而言之：
 
 - 出错时会在状态栏提示，并保留默认按键。

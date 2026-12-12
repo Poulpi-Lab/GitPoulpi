@@ -15,6 +15,11 @@ De instellingen staan in twee bestanden van dezelfde map.
 | `config.toml` | Alles wat voor elke manier van GitPoulpi gebruiken gelijk is: repositories, accounts en integraties, git-gedrag, AI, MCP, updates, installaties, externe hulpmiddelen en de paar `[ui]`-sleutels die staan onder [`[ui]` in `config.toml`](config-toml.md#ui-in-configtoml). |
 | `tui.toml` | De interface-instellingen van de terminal-UI: het grootste deel van `[ui]` (thema, indeling, kolommen, weergave van diffs en afbeeldingen, taal, muis- en terminalopties, ...), de hele tabel `[keybindings]` en `merge.side_by_side_min_width`. Ze staan onder [`[ui]` in `tui.toml`](tui-toml.md#ui-in-tuitoml), [`[keybindings]`](tui-toml.md#keybindings) en [`[merge]`](tui-toml.md#merge). |
 
+[GitPoulpi Desktop](desktop.md) heeft een derde bestand, [`desktop.toml`](desktop-toml.md), in dezelfde map:
+een eigen kopie van de `[ui]`-sleutels die per interface zijn en van `[keybindings]`, plus een paar
+eigen sleutels (venstergrootte, zoom, menubalk). Het leest en schrijft `tui.toml` nooit. Zie
+[Instellingen: één gedeeld bestand, één bestand per interface](desktop.md#instellingen-één-gedeeld-bestand-één-bestand-per-interface).
+
 - **Hoe `tui.toml` ontstaat.** GitPoulpi maakt het zelf aan, als kopie van de
   interface-instellingen in `config.toml`: wanneer de terminal-UI start en
   `config.toml` bestaat, of bij de eerste wijziging van een interface-instelling.
@@ -36,13 +41,11 @@ De instellingen staan in twee bestanden van dezelfde map.
   zijn item `[installation.settings.<id>]` van `config.toml` (zie
   [`[installation]`](config-toml.md#installation-één-item-per-gitpoulpi-op-deze-machine)).
 
-De desktopinterface heeft een eigen [`desktop.toml`](desktop-toml.md).
-
 ## Waar het staat en hoe een waarde wordt gekozen
 
 | | |
 |---|---|
-| Bestand | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), en `tui.toml` ernaast. `gitpoulpi config path` toont beide. |
+| Bestand | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), en `tui.toml` en `desktop.toml` ernaast. `gitpoulpi config path` toont ze. |
 | Andere map | `GITPOULPI_CONFIG_DIR=<dir>` verplaatst de hele configuratiemap (de bestanden, `sessions/`, de poortbestanden van de daemon): een draagbare installatie, een test, of een agent die van je eigen instellingen wordt gescheiden. |
 | Voorrang | ingebouwde standaard, dan `config.toml` (`tui.toml` voor de sleutels die het bezit), dan de `GITPOULPI_*`-variabele, dan een opdrachtregelvlag. De hoogste wint. Een verkeerde waarde (een verkeerd gespelde keuze in het bestand, een ongeldige variabele) is een fout en wordt nooit stilzwijgend genegeerd. |
 | Variabelen | Zet de sleutel in hoofdletters en maak van de punten underscores: `general.auto_prune` is `GITPOULPI_GENERAL_AUTO_PRUNE`. Alleen voor sleutels die GitPoulpi echt leest (niet die op de pagina's van [`config.toml`](config-toml.md) en [`tui.toml`](tui-toml.md) als *niet gebruikt* zijn gemarkeerd, en ook geen lijsten zoals `ui.log_columns_hidden`). |

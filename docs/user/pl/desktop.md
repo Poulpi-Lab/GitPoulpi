@@ -2,12 +2,11 @@
 
 # GitPoulpi Desktop
 
-GitPoulpi Desktop to GitPoulpi we własnym natywnym oknie, dla tych, którzy wolą
-środowisko graficzne od terminala. Nie jest to osobny produkt: ma te same
-funkcje, te same nazwy, tę samą paletę poleceń i te same skróty co terminalowe
-UI, i rozmawia z tym samym procesem w tle danej sesji, więc zmiana wprowadzona
-w oknie desktopowym, w terminalowym UI, w CLI albo przez agenta AI (MCP) od razu
-pojawia się w pozostałych.
+GitPoulpi Desktop to GitPoulpi we własnym natywnym oknie. Nie jest to osobny
+produkt: ma te same funkcje, te same nazwy, tę samą paletę poleceń i te same
+skróty co terminalowe UI, i rozmawia z tym samym procesem w tle danej sesji,
+więc zmiana wprowadzona w oknie desktopowym, w terminalowym UI, w CLI albo przez
+agenta AI (MCP) od razu pojawia się w pozostałych.
 
 Cała reszta tej dokumentacji dotyczy także okna desktopowego. Ta strona opisuje
 tylko to, co jest dla niego specyficzne: jak je zdobyć, gdzie są jego
@@ -39,16 +38,22 @@ desktopowej:
 - **Przeciągnij i upuść**: refy na refy, pliki między listami Unstaged i Staged,
   wiersze planu rebase i list w Ustawieniach, karty tablicy między kolumnami.
 - **Okna dialogowe, które można przesuwać i zmieniać ich rozmiar**: przeciągnij
-  okno dialogowe za pasek tytułu, większe zmieniaj za krawędzie i dolne rogi.
-  Odpowiednik z klawiatury jest taki sam jak w terminalowym UI (`Ctrl+N`, potem
-  `m`). Zobacz
+  okno dialogowe za pasek tytułu, większe zmieniaj za dowolną z czterech
+  krawędzi i czterech rogów, a dwuklik na pasku tytułu przywraca oknu jego
+  własny rozmiar i miejsce. Odpowiednik z klawiatury jest taki sam jak w
+  terminalowym UI (`Ctrl+N`, potem `m`). Zobacz
   [Przesuwanie i zmiana rozmiaru okien dialogowych](mouse-and-gestures.md#przesuwanie-i-zmiana-rozmiaru-okien-dialogowych).
 - **Zaznaczanie tekstu** myszą w diffie, w opisie commita w szczegółach commita
   i w edytorze, z kopiowaniem do schowka systemowego przez `Ctrl+C` (albo `y`
   w diffie).
+- **Przyciski okna na pasku tytułu**: minimalizuj, maksymalizuj i zamknij, a
+  także przycisk **Paleta** tuż na lewo od Szukaj wszędzie, który otwiera paletę
+  poleceń (`Ctrl+P`); rząd kart zachowuje listę kart `…`, ale nie ma przycisku
+  `⌘`.
 - **Własne czcionki**: czcionka interfejsu i czcionka o stałej szerokości są
   wbudowane w program, więc do ikon nie jest potrzebna ani Nerd Font, ani
-  czcionka emoji.
+  czcionka emoji. Pięć części okna (interfejs, Log, panel boczny, szczegóły,
+  kod) może mieć każda własną rodzinę, rozmiar i grubość.
 - **Obrazy rysowane przez okno**: graf commitów, awatary autorów i podgląd
   obrazów nie potrzebują żadnego protokołu grafiki terminala.
 
@@ -76,10 +81,14 @@ cd desktop
 cargo build --release
 ```
 
-Program to `desktop/target/release/gitpoulpi-desktop` (`.exe` w Windows).
-Pierwsza kompilacja buduje zestaw narzędzi interfejsu użytkownika i trwa kilka
-minut. Kod desktopowy ma własny workspace Cargo w `desktop/`, więc nie wchodzi
-w skład kompilacji folderu głównego. Program zbudowany ze źródeł nie aktualizuje
+Program to `desktop/target/release/gitpoulpi-desktop` (`.exe` w Windows). Z
+katalogu głównego klonu `./build-desktop.sh` (Windows: `build-desktop`) robi to
+samo i wypisuje jego rozmiar; `build-desktop-opti` i `build-desktop-custom`
+tworzą kompilację zoptymalizowaną i własną (zobacz
+[Własne kompilacje](custom-builds.md#okno-desktopowe)).
+Pierwsza kompilacja buduje zestaw narzędzi interfejsu graficznego i trwa kilka
+minut. Kod desktopowy ma własny obszar roboczy Cargo w `desktop/`, więc nie jest
+częścią kompilacji folderu głównego. Program zbudowany ze źródeł nie aktualizuje
 się sam (zobacz [Aktualizacje](updates.md)).
 
 ## Pierwsze uruchomienie
@@ -112,14 +121,20 @@ robi agent, widać w oknie.
 [Ustawienia](settings.md#uruchamianie-z-systemu)), z jedną różnicą: skróty
 utworzone z okna desktopowego uruchamiają okno desktopowe. **Uruchamianie:
 Utwórz skrót** i **Uruchamianie: Utwórz skrót na pulpicie** zapisują własny
-wpis programu desktopowego, nazwany jak instalacja z dopiskiem ` Desktop` (na
-przykład `GitPoulpi Desktop`), w menu aplikacji lub menu Start oraz na Pulpicie.
-Wpis uruchamia `gitpoulpi-desktop --launcher` bezpośrednio, bez terminala, więc
-dotyczy go **Karta startowa przy uruchomieniu z systemu**. Jego pliki mają
-własne nazwy, więc skróty terminalowego UI nigdy nie są ruszane. W Linuksie wpis
-niesie klasę okna (`gitpoulpi-desktop`), więc dock grupuje okno pod nim. Tak jak
-wpis terminalowego UI, przy każdym uruchomieniu sam nadąża za przeniesionym
-programem albo nowym kolorem ośmiornicy.
+wpis programu desktopowego o nazwie `GitPoulpi Desktop` (`GitPoulpi Desktop (dev)`
+dla programu zbudowanego z klonu źródeł, z numerem na końcu, gdy inna instalacja
+ma już tę nazwę; wiersz **Nazwa programu uruchamiającego** w **Ustawienia >
+Uruchamianie z systemu** zmienia ją), w menu aplikacji lub menu Start oraz na
+Pulpicie. Wpis uruchamia `gitpoulpi-desktop --launcher` bezpośrednio, bez
+terminala, więc dotyczy go **Karta startowa przy uruchomieniu z systemu**. Jego
+pliki mają własne nazwy, więc skróty terminalowego UI nigdy nie są ruszane. W
+Linuksie wpis niesie klasę okna (`gitpoulpi-desktop`), więc dock grupuje okno
+pod nim. Tak jak wpis terminalowego UI, przy każdym uruchomieniu sam nadąża za
+przeniesionym programem albo nowym kolorem ośmiornicy. Program desktopowy ma
+własny kolor ośmiornicy: ustawiają go wiersz **Kolor ośmiornicy** w jego
+Ustawieniach i jego okno „O programie GitPoulpi” (`desktop_logo_color`), a ani
+kolor terminalowego UI, ani kolor wersji desktopowej nigdy nie zmienia
+drugiego.
 
 Aliasy poleceń, wpis w PATH i pozycja **Otwórz w GitPoulpi** w menu menedżera
 plików należą do samej instalacji i uruchamiają terminalowe UI, tak samo jak
@@ -173,6 +188,12 @@ w `crates/gitpoulpi-config/src/split.rs`.
   [`ui.menu_bar`](desktop-toml.md#pasek-menu-i-powiększenie).
 - **Powiększenie (%)** (Ustawienia > Wygląd): powiększenie całego okna, od 50
   do 300. Klucz: [`ui.zoom_percent`](desktop-toml.md#pasek-menu-i-powiększenie).
+- **Czcionki** (Ustawienia > Wygląd): rodzina, rozmiar i grubość dla każdej z
+  części: interfejs, Log, panel boczny, szczegóły i kod. Klucze:
+  [`ui.font_<area>_*`](desktop-toml.md#czcionki).
+- **Odstęp między wierszami** i **Rozmiar kółek grafu** (Ustawienia > Log i
+  graf): odstęp między dwoma wierszami Logu i rozmiar kółek grafu. Klucze:
+  [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#wygląd-logu).
 
 ![Ustawienia > Wygląd w oknie desktopowym, z wierszami Pasek menu i Powiększenie (%)](../images/desktop-settings.png)
 

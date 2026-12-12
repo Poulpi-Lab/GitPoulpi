@@ -134,7 +134,12 @@ yerini alır. `Esc` veya `q` Log'u geri getirir.
   koyar (`m` yerleşimler arasında dolaşır).
 - **Hunk** (`Shift+H`) yalnızca değişen hunk'ları bir satır bağlamla gösterir.
   Tüm dosyayı görmek için kapatın.
-- **WS** (`s`) yalnızca boşlukta farklılaşan değişiklikleri gizler.
+- **WS** (`s`) boşlukları gösterir: boşluk için `·`, sekme karakteri için `→`,
+  satır sonunda `¬` (varsayılan olarak kapalı; kopyalama her zaman gerçek metni
+  verir).
+- **Boşlukları yok say** (`Shift+S`, çubuğun `⋯` menüsünde) yeniden girintileme
+  dahil, yalnızca boşlukta farklılaşan değişiklikleri gizler (varsayılan olarak
+  kapalı).
 - **Kaydır** (`w`) uzun satırları kesmek yerine alt satıra kaydırır.
 - **Map** (`Shift+M`) kaydırma çubuğunun yanında tüm dosyanın bir minimap'ini
   gösterir. Atlamak için ona tıklayın. Seçili bir sözcüğün diğer geçtiği yerler

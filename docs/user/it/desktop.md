@@ -2,13 +2,12 @@
 
 # GitPoulpi Desktop
 
-GitPoulpi Desktop è GitPoulpi in una finestra nativa tutta sua, per chi
-preferisce un ambiente desktop a un terminale. Non è un prodotto separato: ha le
-stesse funzioni, gli stessi nomi, la stessa palette dei comandi e le stesse
-scorciatoie dell'interfaccia del terminale, e dialoga con lo stesso processo in
-background per sessione, quindi una modifica fatta dalla finestra desktop,
-dall'interfaccia del terminale, dalla CLI o da un agente IA (MCP) compare
-subito negli altri.
+GitPoulpi Desktop è GitPoulpi in una finestra nativa tutta sua. Non è un
+prodotto separato: ha le stesse funzioni, gli stessi nomi, la stessa palette dei
+comandi e le stesse scorciatoie dell'interfaccia del terminale, e dialoga con lo
+stesso processo in background per sessione, quindi una modifica fatta dalla
+finestra desktop, dall'interfaccia del terminale, dalla CLI o da un agente IA
+(MCP) compare subito negli altri.
 
 Tutto il resto di questa documentazione vale anche per la finestra desktop.
 Questa pagina elenca solo ciò che le è proprio: come ottenerla, dove si trovano
@@ -43,16 +42,24 @@ ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
   righe del piano di rebase e degli elenchi delle Impostazioni, schede della
   bacheca tra le colonne.
 - **Finestre di dialogo spostabili e ridimensionabili**: trascina una finestra
-  dalla barra del titolo, ridimensiona quelle più grandi dai bordi e dagli
-  angoli inferiori. L'equivalente da tastiera è lo stesso dell'interfaccia del
-  terminale (`Ctrl+N` e poi `m`). Vedi
+  dalla barra del titolo, ridimensiona quelle più grandi da uno qualsiasi dei
+  quattro bordi e dei quattro angoli, e fai doppio clic sulla barra del titolo
+  per riportare una finestra alla sua dimensione e al suo posto. L'equivalente
+  da tastiera è lo stesso dell'interfaccia del terminale (`Ctrl+N` e poi `m`).
+  Vedi
   [Spostare e ridimensionare le finestre](mouse-and-gestures.md#spostare-e-ridimensionare-le-finestre).
 - **Selezione del testo** con il mouse nel diff, nel messaggio di commit dei
   dettagli del commit e nell'editor, copiata negli appunti di sistema con
   `Ctrl+C` (o `y` nel diff).
+- **I pulsanti della finestra nella barra del titolo**: riduci a icona,
+  ingrandisci e chiudi, e un pulsante **Palette** subito a sinistra di Ricerca
+  globale che apre la palette dei comandi (`Ctrl+P`); la riga delle schede
+  mantiene il suo elenco delle schede `…` ma non ha il pulsante `⌘`.
 - **Font propri**: il font dell'interfaccia e quello a spaziatura fissa sono
   integrati nel programma, quindi per le icone non serve alcun Nerd Font né
-  font emoji.
+  font emoji. Cinque parti della finestra (interfaccia, Log, barra laterale,
+  dettagli, codice) possono avere ciascuna la propria famiglia, dimensione e
+  spessore.
 - **Immagini disegnate dalla finestra**: il grafo dei commit, gli avatar degli
   autori e la vista immagine non hanno bisogno di alcun protocollo grafico del
   terminale.
@@ -82,11 +89,14 @@ cargo build --release
 ```
 
 Il programma è `desktop/target/release/gitpoulpi-desktop` (`.exe` su Windows).
+Dalla radice del clone, `./build-desktop.sh` (Windows: `build-desktop`) fa lo
+stesso e ne mostra la dimensione; `build-desktop-opti` e `build-desktop-custom`
+producono le build ottimizzata e personalizzata (vedi
+[Build personalizzate](custom-builds.md#la-finestra-desktop)).
 La prima compilazione costruisce il toolkit dell'interfaccia grafica e richiede
 diversi minuti. Il codice desktop ha un proprio workspace Cargo in `desktop/`,
-quindi non fa parte della compilazione della cartella principale. Un programma
-compilato dai sorgenti non si aggiorna da solo (vedi
-[Aggiornamenti](updates.md)).
+quindi non fa parte della compilazione della cartella radice. Un programma
+compilato dai sorgenti non si aggiorna da solo (vedi [Aggiornamenti](updates.md)).
 
 ## Primo avvio
 
@@ -119,16 +129,21 @@ finestra.
 [Impostazioni](settings.md#launcher)), con una differenza: i collegamenti creati
 dalla finestra desktop avviano la finestra desktop.
 **Launcher: Crea collegamento** e **Launcher: Crea collegamento sul desktop**
-scrivono la voce propria del programma desktop, con il nome dell'installazione
-seguito da ` Desktop` (per esempio `GitPoulpi Desktop`), nel launcher delle
-applicazioni o nel menu Start e sul Desktop. La voce esegue direttamente
+scrivono la voce propria del programma desktop, chiamata `GitPoulpi Desktop`
+(`GitPoulpi Desktop (dev)` per un programma compilato da un clone dei sorgenti,
+seguito da un numero quando un'altra installazione ha già quel nome; la riga
+**Nome del launcher** di **Impostazioni > Launcher** la rinomina), nel launcher
+delle applicazioni o nel menu Start e sul Desktop. La voce esegue direttamente
 `gitpoulpi-desktop --launcher`, senza terminale, quindi le si applica
 **Scheda di avvio dal launcher**. I suoi file hanno nomi propri, quindi i
 collegamenti dell'interfaccia del terminale non vengono mai toccati. Su Linux la
 voce porta la classe della finestra (`gitpoulpi-desktop`), così un dock
 raggruppa la finestra sotto di essa. Come quella dell'interfaccia del terminale,
 la voce segue da sola un programma spostato o un nuovo colore del polpo, a ogni
-avvio.
+avvio. Il programma desktop ha il proprio colore del polpo: la riga **Colore del
+polpo** delle sue Impostazioni e la sua finestra Informazioni lo impostano
+(`desktop_logo_color`), e né il colore dell'interfaccia del terminale né quello
+del desktop cambiano mai l'altro.
 
 Gli alias dei comandi, la voce del PATH e il menu **Apri in GitPoulpi** del file
 manager appartengono all'installazione e avviano l'interfaccia del terminale,
@@ -182,6 +197,13 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   [`ui.menu_bar`](desktop-toml.md#barra-dei-menu-e-zoom).
 - **Zoom (%)** (Impostazioni > Aspetto): lo zoom dell'intera finestra, da 50 a
   300. Chiave: [`ui.zoom_percent`](desktop-toml.md#barra-dei-menu-e-zoom).
+- **Caratteri** (Impostazioni > Aspetto): una famiglia, una dimensione e uno
+  spessore per ciascuna delle parti interfaccia, Log, barra laterale, dettagli e
+  codice. Chiavi: [`ui.font_<area>_*`](desktop-toml.md#caratteri).
+- **Spaziatura delle righe** e **Dimensione dei cerchi del grafo**
+  (Impostazioni > Log e grafo): lo spazio tra due righe del Log e la dimensione
+  dei cerchi del grafo. Chiavi:
+  [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aspetto-del-log).
 
 ![Impostazioni > Aspetto nella finestra desktop, con le righe Barra dei menu e Zoom (%)](../images/desktop-settings.png)
 

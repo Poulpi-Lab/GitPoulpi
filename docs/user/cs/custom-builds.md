@@ -108,6 +108,42 @@ varování a spustitelný soubor si ponechá výchozí ikonu. Na toolchainu GNU 
 ikonu jen `gitpoulpi` (prostředky by se jinak slinkovaly dvakrát). Buildy pro Linux a
 macOS toto vše ignorují, kromě tabulky barev.
 
+## Desktopové okno
+
+[Desktopové okno](desktop.md) má vlastní pracovní prostor Cargo v `desktop/` a
+vlastní skripty se stejnými třemi variantami jako terminálové binárky:
+
+| Skript (Linux / macOS, Windows) | Profil | Výstup |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (každodenní sestavení, bez LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (thin LTO) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (nastavení `dist`) | `desktop/target/custom/gitpoulpi-desktop` |
+
+Zkratky v kořeni volají `scripts/build-desktop*.sh` a
+`scripts/build-desktop*.ps1`; ve Windows se přidá `.exe` a s nastaveným
+`CARGO_TARGET_DIR` skončí binárka v této složce místo v `desktop/target/`.
+Každý skript vypíše velikost binárky.
+
+Vlastní skript je skript z této stránky v desktopovém režimu
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, nad
+`cargo run -p xtask -- build-custom --desktop`). Nabízí jen to, co může desktop
+vynechat:
+
+- jazyky, motivy, barvy loga a výchozí barvu, jako výše;
+- AI, dílnu historie a její přepisovací skripty (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+Desktop vždy obsahuje všechny integrace a všechna ostatní zobrazení a nevkládá
+ikonu spustitelného souboru: `--integrations`, `--icon-color` a ostatní volby
+`--no-...` tam jen vypíšou varování. Jeho předchozí volby se ukládají zvlášť od
+terminálových (`target/custom-build/last-choices-desktop.env`, čte ho `--last`);
+uložené výběry jsou společné. `BUILD-FEATURES.txt` se zapíše vedle binárky.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Uložené výběry
 
 Chcete-li sestavit novou verzi, aniž byste museli celý výběr dělat znovu, uložte ho pod názvem a později z něj vyjděte. Volby zadané spolu s `--preset` uložené hodnoty nadále přepisují.

@@ -108,6 +108,42 @@ bara ut en varning och den körbara filen behåller standardikonen. På
 GNU-toolchainen bär bara `gitpoulpi` ikonen (resursen skulle annars länkas två
 gånger). Bygget för Linux och macOS ignorerar allt detta utom färgtabellen.
 
+## Skrivbordsfönstret
+
+[Skrivbordsfönstret](desktop.md) har en egen Cargo-arbetsyta i `desktop/` och
+egna skript, med samma tre varianter som terminalens binärer:
+
+| Skript (Linux / macOS, Windows) | Profil | Utdata |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (vardagsbygge, utan LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (thin LTO) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (inställningarna från `dist`) | `desktop/target/custom/gitpoulpi-desktop` |
+
+Genvägarna i roten anropar `scripts/build-desktop*.sh` och
+`scripts/build-desktop*.ps1`; på Windows läggs `.exe` till, och med
+`CARGO_TARGET_DIR` satt hamnar binären i den mappen i stället för i
+`desktop/target/`. Varje skript skriver ut binärens storlek.
+
+Det anpassade skriptet är den här sidans skript i skrivbordsläge
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, ovanpå
+`cargo run -p xtask -- build-custom --desktop`). Det erbjuder bara det som
+skrivbordet kan utelämna:
+
+- språken, teman, logotypfärgerna och standardfärgen, som ovan;
+- AI, historikverkstaden och dess omskrivningsskript (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+Skrivbordet innehåller alltid alla integrationer och alla andra vyer och bäddar
+inte in någon programikon: `--integrations`, `--icon-color` och de andra
+`--no-...`-alternativen skriver bara ut en varning där. Dess tidigare val sparas
+separat från terminalens (`target/custom-build/last-choices-desktop.env`, läses
+av `--last`); sparade urval delas. `BUILD-FEATURES.txt` skrivs bredvid binären.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Sparade val
 
 För att bygga en ny version utan att göra om hela valet sparar du det under ett namn och utgår från det senare. Alternativ som anges tillsammans med `--preset` åsidosätter fortfarande de sparade värdena.

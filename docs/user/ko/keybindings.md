@@ -22,6 +22,12 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**데스크톱.** [GitPoulpi Desktop](desktop.md)에는 같은 동작과 같은 기본 키가
+있고(몇 가지 [터미널 전용 동작](desktop.md#터미널-ui에만-남는-것) 제외), 이
+표의 자체 사본을 `desktop.toml`에 둡니다. 한 인터페이스에서 다시 지정한 키는
+다른 인터페이스에서 그대로 남습니다. 고정 키 `Ctrl+Plus`, `Ctrl+Minus`,
+`Ctrl+0`(확대/축소)과 `F10`(메뉴 막대)이 더해집니다.
+
 문법, 충돌 규칙, 경고는 [설정 참조](tui-toml.md#keybindings)의 `[keybindings]` 항목에 있습니다.
 요약하면 다음과 같습니다.
 

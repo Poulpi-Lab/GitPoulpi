@@ -22,6 +22,10 @@ GitPoulpi는 현재 폴더가 속한
 아이콘에는 Nerd Font 또는 이모지가 있는 글꼴이 필요합니다. 네모 상자가 보이면
 [문제 해결](troubleshooting.md)를 참고하세요.
 
+**데스크톱.** 터미널 대신 자체 창에서 GitPoulpi를 쓰려면
+[GitPoulpi Desktop](desktop.md)을 보세요. 이 페이지의 나머지 내용은 그대로
+적용됩니다.
+
 ![왼쪽의 Refs 사이드바, 가운데의 Log 그래프, 오른쪽의 작업 중인 변경 사항과 commit 양식이 있는 메인 창](../images/hero.png)
 
 ## 2. 나머지를 모두 배우는 세 가지 키

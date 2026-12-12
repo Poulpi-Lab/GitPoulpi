@@ -38,7 +38,7 @@
 | `general.group_worktree_tabs` | `true` | 저장소에 연결된 worktree의 탭을 그 저장소 탭 바로 뒤에 둡니다. worktree를 열 때, worktree 탭을 멀리 끌어 놓았을 때(그룹 옆으로 다시 붙습니다. 저장소 탭이 그룹의 머리이고 worktree가 그 뒤를 따릅니다), 이 설정을 켤 때 적용됩니다. 끄면 탭이 놓은 자리에 그대로 남습니다. |
 | `general.undo_depth` | `100` | 실행 취소가 되돌릴 수 있는 작업 수. `0` = 무제한. |
 | `general.conflict_detection` | `true` | 사전 충돌 감지: 현재 브랜치를 갈라져 나온 브랜치로 merge하면 충돌이 생길 때 Log에 배지를 표시합니다. 백그라운드에서 계산하며(메모리 안의 merge이므로 파일, 인덱스, ref는 바뀌지 않습니다) 저장소마다 끌 수 있습니다(`[preferences] conflict_detection`). 비교하는 기준 브랜치에는 자체 목록이 있습니다: [`[conflict_prevention]`](#conflict_prevention-기준-브랜치-목록). [merge 충돌 해결](merge-conflicts.md#충돌-방지)을 참조하세요. |
-| `general.dev_mode` | 없음(자동) | 체크아웃에서 GitPoulpi를 빌드하는 사람을 위한 것이며 설정에는 표시되지 않습니다. 없으면 실행 중인 exe가 `<checkout>/target/<profile>/`에 있을 때 켜집니다(`target` 옆에 `Cargo.toml`과 `crates/gitpoulpi-tui`가 있음). `true` / `false`로 강제할 수 있습니다. 개발 모드는 `ui.launcher_build`만 사용할 수 있게 합니다. |
+| `general.dev_mode` | 없음(자동) | 체크아웃에서 GitPoulpi를 빌드하는 사람을 위한 것이며 설정에는 표시되지 않습니다. 없으면 실행 중인 exe가 `<checkout>/target/<profile>/`에 있을 때 켜집니다(`target` 옆에 `Cargo.toml`과 `crates/gitpoulpi-tui`가 있음). `true` / `false`로 강제할 수 있습니다. 개발 모드는 `ui.launcher_build`만 사용할 수 있게 합니다. 체크아웃의 데스크톱 워크스페이스 빌드도 해당됩니다: `<checkout>/desktop/target/<profile>/`. |
 | `general.journal_outside` | `true` | 셸이나 AI 에이전트가 브랜치, tag, stash, HEAD에 한 작업을 실행 취소 기록의 항목으로 기록하고 외부 작업으로 표시하여 `Ctrl+Z`로 되돌릴 수 있게 합니다. 파일 편집은 기록하지 않습니다. `undo_enabled`가 필요합니다. [실행 취소와 다시 실행](undo-redo.md#gitpoulpi-밖에서-한-변경)을 참고하세요. |
 | `general.undo_enabled` | `true` | `false`: 실행 취소 기록을 아예 하지 않고(가장 빠름), 실행 취소 기록이 지워지며, 실행 취소/다시 버튼이 사라집니다. [실행 취소와 다시 실행](undo-redo.md)을 참고하세요. |
 | `general.active_profile` | `""` | commit을 만들 때 사용하는 `[[profiles]]` 신원의 ID. 비어 있거나 이름이나 이메일이 빈 프로필이면 git의 `user.name` / `user.email`을 사용합니다. |
@@ -117,7 +117,7 @@ command = "\"C:\\Program Files\\paint.net\\paintdotnet.exe\" ${file}"
 | `ui.logo_color` | `""` | 정보 창의 로고 색 구성, 슬러그(`violet`, `orange`, `teal`, `ocean`, `magenta`, `candy`, `coral`, `green`, `cyan`, `indigo`, `lavender`, `sun`, `mint`, `slate`). 비어 있거나 알 수 없는 값이면 빌드의 기본값(`lavender`). 정보에서 로고를 클릭하거나 색을 고르면 기록됩니다. |
 | `ui.command_alias` | `""` | 터미널에서 GitPoulpi를 시작하는 명령의 이름, 예를 들어 `gp`(설정 > 런처, `gitpoulpi alias create`). 비어 있으면 없음입니다. 영문자, 숫자, `-`, `_`, `.`만 쓸 수 있습니다. **만들기: 명령 별칭** 버튼이 쓰는 이름일 뿐이며 만들기 전에는 아무것도 생기지 않습니다. |
 | `ui.command_alias_add` | `""` | `gitpoulpi --add`를 실행하는 두 번째 명령의 이름, 예를 들어 `gpa`. 현재 폴더를 이미 실행 중인 GitPoulpi의 새 탭으로 엽니다(설정 > 런처, `gitpoulpi alias create gpa --add`). 비어 있으면 없음입니다. 이름 규칙은 같으며, **만들기** 버튼이 `ui.command_alias`와 함께 만듭니다. |
-| `ui.launcher_build` | `"current"` | 개발 모드 전용(`general.dev_mode` 참고. 그때만 설정 > 런처에 표시되며 그 밖에는 무시됨). `"current"`: 바로 가기와 명령 별칭이 자신을 만든 빌드를 시작합니다. `"newest"`: 체크아웃의 `target/dist`와 `target/release` 중 가장 최근에 빌드된 것을 클릭할 때마다 판단해 시작하며, 어느 빌드를 시작해도 바로 가기를 다시 쓰지 않습니다. |
+| `ui.launcher_build` | `"current"` | 개발 모드 전용(`general.dev_mode` 참고. 그때만 설정 > 런처에 표시되며 그 밖에는 무시됨). `"current"`: 바로 가기와 명령 별칭이 자신을 만든 빌드를 시작합니다. `"newest"`: 체크아웃의 `target/dist`와 `target/release` 중 가장 최근에 빌드된 것을 클릭할 때마다 판단해 시작하며, 어느 빌드를 시작해도 바로 가기를 다시 쓰지 않습니다. 데스크톱 프로그램에서는 `"newest"`가 `desktop/target/dist`와 `desktop/target/release` 중에서 고르며, 터미널 빌드는 고르지 않습니다. |
 
 **아바타 조회**
 

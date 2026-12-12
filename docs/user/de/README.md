@@ -26,9 +26,9 @@ springen Sie zu den Referenzseiten, wenn Sie sie brauchen.
 3. **[Rundgang durch die Oberfläche](interface-tour.md)**: der Name jedes
    Bereichs des Fensters, mit Bildern.
 
-Für alle, die eine Desktop-Umgebung bevorzugen, ist **[GitPoulpi Desktop](desktop.md)**
-dasselbe GitPoulpi in einem eigenen nativen Fenster: was es hinzufügt, wie Sie es bauen,
-wo seine Einstellungen liegen und welche wenigen Terminal-Funktionen es weglässt.
+**[GitPoulpi Desktop](desktop.md)** ist dasselbe GitPoulpi in einem eigenen
+nativen Fenster: was es hinzufügt, wie Sie es bauen, wo seine Einstellungen
+liegen und welche wenigen Terminal-Funktionen es auslässt.
 
 ## Eine Funktion finden
 

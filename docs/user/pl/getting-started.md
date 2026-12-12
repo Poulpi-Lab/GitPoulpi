@@ -23,6 +23,10 @@ można przeglądać, klonować lub inicjować repozytorium (zob.
 Ikony wymagają Nerd Fonta albo czcionki z emoji. Jeśli widać prostokąty, zob.
 [Rozwiązywanie problemów](troubleshooting.md).
 
+**Wersja desktopowa.** Aby używać GitPoulpi we własnym oknie zamiast w
+terminalu, zobacz [GitPoulpi Desktop](desktop.md). Reszta tej strony dotyczy jej
+bez zmian.
+
 ![Główne okno: panel boczny Refs po lewej, graf Log pośrodku oraz zmiany robocze z formularzem commita po prawej](../images/hero.png)
 
 ## 2. Trzy klawisze, dzięki którym poznasz resztę

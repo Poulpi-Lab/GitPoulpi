@@ -62,7 +62,8 @@ e-maili autorów i odpytuje podłączone konto GitHub/GitLab)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` lub `split` (`m` w diff). |
 | `ui.diff_hunks_only` | `true` | `false` pokazuje cały plik ze zmianami na miejscu (`H`). |
-| `ui.diff_show_whitespace` | `true` | Pokazuje zmiany tylko w białych znakach (`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | WS (`s`): rysuje spację jako `·`, tabulator jako `→` i koniec wiersza jako `¬`, w stonowanym kolorze, na wierszach diffu i widoku Plik. Kopia zawsze daje prawdziwy tekst. |
+| `ui.diff_ignore_whitespace` | `false` | Ignoruj białe znaki (menu `⋯` paska diffu, `Shift+S`): usunięty wiersz i dodany wiersz, którym się stał, równe po usunięciu białych znaków, są pokazywane jako jeden niezmieniony wiersz, a hunk bez innej zmiany znika. Wyłączone: zmiany samych białych znaków są widoczne. |
 | `ui.diff_word_wrap` | `false` | Zawija długie linie diff (`w`; Ustawienia > Diff i edytor). |
 | `ui.diff_intraline` | `true` | Maluje zmienione słowa zmienionej linii mocniejszym tłem (paleta `Diff: Przełącz podświetlanie zmienionych słów`; Ustawienia > Diff i edytor). |
 | `ui.minimap` | `false` | Minimapa obok paska przewijania diff i edytora (`M`). |
@@ -119,6 +120,11 @@ od języka.
 nadal przyjmowane przy wczytaniu), `ui.date_word_format` (usunięty z Ustawień;
 nadal przyjmowany przy wczytaniu). Dawne `ui.diff_view_mode` jest czytane jednorazowo jako
 `diff_layout` / `diff_hunks_only`.
+Stary `ui.diff_show_whitespace` (oznaczający „pokazuj zmiany samych białych
+znaków”) jest czytany jako `diff_ignore_whitespace = true`, gdy ma wartość
+`false`, a plik sam nie ustawia `diff_ignore_whitespace`; nigdy nie włącza
+symboli i nigdy nie jest przepisywany. Jego zmienna środowiskowa
+`GITPOULPI_UI_DIFF_SHOW_WHITESPACE` jest czytana tak samo.
 
 ## `[merge]`
 

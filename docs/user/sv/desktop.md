@@ -2,12 +2,12 @@
 
 # GitPoulpi Desktop
 
-GitPoulpi Desktop är GitPoulpi i ett eget inbyggt fönster, för den som föredrar
-en skrivbordsmiljö framför en terminal. Det är ingen separat produkt: det har
-samma funktioner, samma namn, samma kommandopalett och samma kortkommandon som
-terminalgränssnittet, och det pratar med samma bakgrundsprocess för sessionen,
-så en ändring som görs i skrivbordsfönstret, i terminalgränssnittet, i CLI:t
-eller av en AI-agent (MCP) syns direkt i de andra.
+GitPoulpi Desktop är GitPoulpi i ett eget inbyggt fönster. Det är ingen separat
+produkt: det har samma funktioner, samma namn, samma kommandopalett och samma
+kortkommandon som terminalgränssnittet, och det pratar med samma
+bakgrundsprocess för sessionen, så en ändring som görs i skrivbordsfönstret, i
+terminalgränssnittet, i CLI:t eller av en AI-agent (MCP) syns direkt i de
+andra.
 
 Allt annat i den här dokumentationen gäller även skrivbordsfönstret. Den här
 sidan tar bara upp det som är specifikt för det: hur du får tag på det, var dess
@@ -40,16 +40,21 @@ till konventionerna för ett skrivbordsprogram:
   rader i rebase-planen och i listorna i Inställningar, kort på tavlan mellan
   kolumner.
 - **Flyttbara dialogrutor med ändringsbar storlek**: dra en dialogruta i
-  namnlisten, ändra storlek på de större i kanterna och de nedre hörnen.
-  Tangentbordsmotsvarigheten är densamma som i terminalgränssnittet (`Ctrl+N`
-  och sedan `m`). Se
+  namnlisten, ändra storlek på de större i vilken som helst av de fyra kanterna
+  och fyra hörnen, och dubbelklicka på namnlisten för att ställa tillbaka en
+  dialogruta till dess egen storlek och plats. Tangentbordsmotsvarigheten är
+  densamma som i terminalgränssnittet (`Ctrl+N` och sedan `m`). Se
   [Flytta och ändra storlek på dialogrutor](mouse-and-gestures.md#flytta-och-ändra-storlek-på-dialogrutor).
 - **Textmarkering** med musen i diffen, i commit-meddelandet i commit-detaljerna
   och i redigeraren, som kopieras till systemets urklipp med `Ctrl+C` (eller `y`
   i diffen).
+- **Fönsterknappar i namnlisten**: minimera, maximera och stäng, och en knapp
+  **Palett** direkt till vänster om Global sökning som öppnar kommandopaletten
+  (`Ctrl+P`); flikraden behåller sin fliklista `…` men har ingen knapp `⌘`.
 - **Egna typsnitt**: gränssnittets typsnitt och det monospacade typsnittet är
   inbyggda i programmet, så varken Nerd Font eller ett emojitypsnitt behövs för
-  ikonerna.
+  ikonerna. Fem delar av fönstret (gränssnitt, Log, sidofält, detaljer, kod) kan
+  var och en ha egen familj, storlek och vikt.
 - **Bilder som ritas av fönstret**: commit-grafen, författaravatarerna och
   bildvyn behöver inget grafikprotokoll för terminalen.
 
@@ -78,10 +83,14 @@ cargo build --release
 ```
 
 Programmet är `desktop/target/release/gitpoulpi-desktop` (`.exe` på Windows).
-Det första bygget kompilerar verktygslådan för användargränssnittet och tar
-flera minuter. Skrivbordskoden har en egen Cargo-workspace i `desktop/`, så den
-ingår inte i bygget av rotmappen. Ett bygge från källkoden uppdaterar inte sig
-självt (se [Uppdateringar](updates.md)).
+Från klonens rot gör `./build-desktop.sh` (Windows: `build-desktop`) samma sak
+och skriver ut dess storlek; `build-desktop-opti` och `build-desktop-custom`
+gör det optimerade och det anpassade bygget (se
+[Anpassade byggen](custom-builds.md#skrivbordsfönstret)).
+Det första bygget kompilerar det grafiska gränssnittets verktygslåda och tar
+flera minuter. Skrivbordskoden har en egen Cargo-arbetsyta i `desktop/`, så den
+ingår inte i bygget av rotmappen. Ett program som byggts från källkod uppdaterar
+sig inte självt (se [Uppdateringar](updates.md)).
 
 ## Första start
 
@@ -113,14 +122,19 @@ som en agent gör syns i fönstret.
 [Inställningar](settings.md#startare)), med en skillnad: genvägarna som skapas
 från skrivbordsfönstret startar skrivbordsfönstret. **Startare: Skapa genväg**
 och **Startare: Skapa skrivbordsgenväg** skriver skrivbordsprogrammets egen
-post, döpt efter installationen med ` Desktop` tillagt (till exempel
-`GitPoulpi Desktop`), i programstartaren eller Start-menyn och på skrivbordet.
-Posten kör `gitpoulpi-desktop --launcher` direkt, utan terminal, så
-**Startflik från startaren** gäller för den. Dess filer har egna namn, så
-terminalgränssnittets genvägar rörs aldrig. På Linux bär posten fönstrets klass
-(`gitpoulpi-desktop`), så en docka grupperar fönstret under den. Precis som
-terminalgränssnittets post följer den av sig själv, vid varje start, ett flyttat
-program eller en ny bläckfiskfärg.
+post, med namnet `GitPoulpi Desktop` (`GitPoulpi Desktop (dev)` för ett bygge
+från en källkodsklon, med ett nummer efter när en annan installation redan har
+namnet; raden **Startarnamn** under **Inställningar > Startare** byter namn på
+den), i programstartaren eller Start-menyn och på skrivbordet. Posten kör
+`gitpoulpi-desktop --launcher` direkt, utan terminal, så **Startflik från
+startaren** gäller för den. Dess filer har egna namn, så terminalgränssnittets
+genvägar rörs aldrig. På Linux bär posten fönstrets klass (`gitpoulpi-desktop`),
+så en docka grupperar fönstret under den. Precis som terminalgränssnittets post
+följer den av sig själv, vid varje start, ett flyttat program eller en ny
+bläckfiskfärg. Skrivbordsprogrammet har en egen bläckfiskfärg: raden
+**Bläckfiskens färg** i dess Inställningar och dess fönster Om GitPoulpi ställer
+in den (`desktop_logo_color`), och varken terminalgränssnittets färg eller
+skrivbordets ändrar någonsin den andra.
 
 Kommandoaliasen, PATH-posten och filhanterarens meny **Öppna i GitPoulpi** hör
 till själva installationen och startar terminalgränssnittet, precis som från
@@ -174,6 +188,12 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
   [`ui.menu_bar`](desktop-toml.md#menyrad-och-zoom).
 - **Zoom (%)** (Inställningar > Utseende): zoomen för hela fönstret, från 50
   till 300. Nyckel: [`ui.zoom_percent`](desktop-toml.md#menyrad-och-zoom).
+- **Typsnitt** (Inställningar > Utseende): en familj, en storlek och en vikt för
+  var och en av delarna gränssnitt, Log, sidofält, detaljer och kod. Nycklar:
+  [`ui.font_<area>_*`](desktop-toml.md#typsnitt).
+- **Radavstånd** och **Storlek på grafens cirklar** (Inställningar > Log &
+  graf): utrymmet mellan två Log-rader och storleken på grafens cirklar.
+  Nycklar: [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#logens-utseende).
 
 ![Inställningar > Utseende i skrivbordsfönstret, med raderna Menyrad och Zoom (%)](../images/desktop-settings.png)
 

@@ -129,7 +129,10 @@ Raden ovanför den byter vy:
   sida (`m` växlar mellan layouterna).
 - **Hunks** (`Shift+H`) visar bara de ändrade hunks med en rad kontext.
   Stäng av det för att se hela filen.
-- **WS** (`s`) döljer ändringar som bara skiljer sig i blanksteg.
+- **WS** (`s`) visar blanksteg: `·` för ett mellanslag, `→` för en tabb, `¬`
+  vid radslutet (av som standard; en kopia ger alltid den verkliga texten).
+- **Ignorera blanksteg** (`Shift+S`, i fältets meny `⋯`) döljer ändringar som
+  bara skiljer sig i blanksteg, omindentering inräknad (av som standard).
 - **Bryt** (`w`) bryter långa rader i stället för att kapa dem.
 - **Karta** (`Shift+M`) visar en minikarta över hela filen bredvid rullningslisten.
   Klicka på den för att hoppa. Andra förekomster av ett markerat ord färgas och

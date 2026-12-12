@@ -24,6 +24,12 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Escritorio.** [GitPoulpi Desktop](desktop.md) tiene las mismas acciones y las
+mismas teclas por defecto (salvo las pocas [acciones solo del terminal](desktop.md#lo-que-se-queda-en-la-interfaz-de-terminal)),
+y guarda su propia copia de esta tabla en `desktop.toml`: una tecla reasignada
+en una interfaz se queda como está en la otra. Añade las teclas fijas
+`Ctrl+Plus`, `Ctrl+Minus` y `Ctrl+0` (zoom) y `F10` (barra de menús).
+
 La sintaxis, las reglas de conflicto y los avisos están en la
 [Referencia de configuración](tui-toml.md#keybindings) bajo `[keybindings]`. En
 resumen:

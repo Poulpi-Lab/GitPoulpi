@@ -79,6 +79,9 @@ Um menu suspenso curto sem campo de filtro escolhe a linha no primeiro clique. U
 menu de contexto executa a linha no primeiro clique. As teclas dessas listas estão
 em [Atalhos de teclado](keybindings.md#listas-de-popup-filtráveis).
 
+**Desktop:** nas Configurações do [GitPoulpi Desktop](desktop.md), toda lista
+suspensa escolhe no primeiro clique, inclusive as que têm um campo de filtro.
+
 ## Barras de rolagem
 
 Toda área que pode rolar mostra uma barra de rolagem fina na sua borda quando o
@@ -123,7 +126,11 @@ barras de rolagem. Clique em uma marca para ir até lá.
 - **Role o Log para os lados** (a disposição de colunas `scroll`; Configurações > Log e grafo > Disposição das colunas, ou a caixa `Rolar para os lados` do seletor): a roda horizontal ou `Shift`+roda sobre a tabela, a barra na borda inferior (arraste o polegar, pressione a trilha vazia, clique nas setas das extremidades), ou `Shift+Left` / `Shift+Right`. Na disposição `fit` padrão, as colunas preenchem o painel e não há o que rolar.
 - **Role um painel de lista para o lado** quando uma linha é mais larga que o painel: uma seção do Refs (um nome longo de branch, tag ou stash), as listas Unstaged e Staged, os arquivos alterados do commit (ou de uma comparação) e as linhas de informação dos detalhes do commit (id, autor, data de autoria, contagens). A roda horizontal ou `Shift`+roda sobre o painel o rola; uma barra aparece na borda inferior do painel só enquanto algo transborda (arraste o polegar, pressione a trilha vazia, clique nas setas das pontas), então ela nunca ocupa uma linha. Pelo teclado, `Alt+Left` / `Alt+Right` rolam o painel que a tem (o Log rola os detalhes do commit; dentro dos arquivos alterados, os arquivos); a paleta tem `Exibir: rolar o painel para a esquerda/direita`. A linha inteira rola (recuo, marcador de status, seta e nome juntos); o título do painel, a borda, as barras de rolagem e o botão Stage/Unstage de uma linha de Status sob o ponteiro ficam parados. Um nome não é mais cortado com reticências: a ponta dele está a uma rolagem de distância (uma branch com destinos de push extras mantém o selo `⇉` à vista, então o nome dela ainda cede). O deslocamento é por painel, para na linha mais larga à vista e é esquecido quando você troca de repositório. O bloco da mensagem do commit quebra o texto, então não tem nada a rolar. Enquanto uma seção está rolada para o lado, a borda inferior dela carrega a barra, então redimensione essa seção pelos comandos de teclado dela ou a partir de uma seção que caiba.
 - **Arraste uma branch remota sobre outra branch do mesmo remoto** (no painel Refs ou de uma pílula de ref do Log) e solte: o menu de soltar oferece *Iniciar um pull request para <destino> a partir de <origem>*, que abre o formulário Criar com as duas branches preenchidas. Arrastar uma branch local já enviada sobre uma branch remota do remoto dela a oferece ao lado de Push. O equivalente no teclado é `m` na origem e depois `Shift+M` no destino (veja "Arrastando refs sobre commits" na página Log e histórico).
-- **Arraste um cabeçalho do Log** para mover a coluna: um fantasma do nome dele segue o ponteiro, o cabeçalho de onde ela saiu fica esmaecido e uma barra de destaque marca o lugar onde ela cairia. As colunas se movem ao soltar; `Esc` cancela, e o ponteiro mostra a mão aberta enquanto você a carrega (pelo teclado: `Shift+C` para escolher uma coluna, depois `<` / `>`).
+- **Arraste um cabeçalho do Log** para mover a coluna: um fantasma do nome dele segue o ponteiro, o cabeçalho de onde ela saiu fica esmaecido e uma barra de destaque marca o lugar onde ela cairia. As colunas se movem ao soltar; `Esc` cancela; o ponteiro mostra a mão aberta sobre o nome de um cabeçalho e a mão fechada enquanto você a carrega (pelo teclado: `Shift+C` para escolher uma coluna, depois `<` / `>`).
+
+**Desktop:** o [GitPoulpi Desktop](desktop.md) não rola os painéis de lista
+para os lados: nomes longos terminam em reticências, e arrastar o divisor do
+painel mostra mais.
 
 O GitPoulpi lembra de todos os tamanhos. Veja
 [Os tamanhos são lembrados](interface-tour.md#os-tamanhos-são-lembrados).
@@ -141,11 +148,13 @@ O GitPoulpi lembra de todos os tamanhos. Veja
 - **Clique na engrenagem** na barra de título, à esquerda do ×, para abrir as
   Configurações.
 - **Clique em ×** na extremidade direita da barra de título para sair.
+- **Desktop:** no [GitPoulpi Desktop](desktop.md), **clique em Paleta** na barra de título, logo à esquerda de Busca global, para a paleta de comandos; lá a linha de abas não tem `⌘`.
 - **Clique em uma aba** para ir a ela. **Clique no `x` dela** (mostrado na aba ativa
   e na aba sob o ponteiro) para fechá-la. **Arraste uma aba** para o lado para
   reordená-la. **Clique com o botão direito em uma aba** para ver o menu da aba.
 - **Clique com o botão do meio em uma aba** para fechá-la, como o `x` dela.
 - **Clique em `‹` ou `›`** nas pontas das abas (mostrados quando elas não cabem todas) para rolar a linha uma aba; mantenha o botão pressionado para continuar rolando, ou use a roda sobre a linha. Arrastar uma aba sobre uma seta também rola a linha. A linha também rola sozinha para mostrar a aba atual sempre que ela muda.
+- **Clique em `⌘`** na ponta direita da linha de abas para abrir a paleta de comandos (`Ctrl+P`), e **clique em `…`** ao lado para o seletor de abas (`t`). Os dois estão sempre lá, em qualquer largura da janela.
 - **Clique no `+`** depois da última aba para abrir um menu: Nova aba (`Alt+T`) e, enquanto as abas deles estão fechadas, Radar e Espaços de trabalho (`Alt+J`).
 - **Clique no ícone da casa** para a aba Início.
 - **Clique na aba Radar ou Espaços de trabalho** para abri-la; o `x` dela, um clique com o botão do meio ou `Ctrl+W` a fecha. **Clique na etiqueta do espaço de trabalho** (`Alt+W`) para trocar de espaço de trabalho.
@@ -555,6 +564,10 @@ Alacritty, Tabby, iTerm2, Terminal.app, Windows Terminal, xterm), o ponteiro nã
 [Escolhendo um terminal](terminals.md#formato-do-ponteiro-do-mouse-osc-22). O divisor ou o botão
 sob o ponteiro se acende em todos os terminais.
 
+**Desktop:** o [GitPoulpi Desktop](desktop.md) sempre mostra essas formas de
+ponteiro, com os ponteiros do sistema; nenhum suporte do terminal entra em
+jogo.
+
 O mesmo tipo de componente dá o mesmo ponteiro em todo o aplicativo: os botões de uma revisão mostrada sobre o Radar (abas, a cruz de fechar, botões de popup) e os botões da coluna Ações do próprio Radar mostram a mão como qualquer outro botão.
 
 - **Os botões são botões de verdade**, nas Configurações (Integrações: Editar,
@@ -604,8 +617,18 @@ O mesmo tipo de componente dá o mesmo ponteiro em todo o aplicativo: os botões
   (a mão e uma marca leve as indicam). A linha de estatísticas só informa e mantém a
   seta.
 
-Os ponteiros de redimensionamento ficam sobre divisores e bordas de coluna, e a mão aberta
-aparece só enquanto você carrega uma ref.
+- **Arrastar e soltar** tem duas mãos. Um nome no cabeçalho do Log ou da
+  coluna de commits só pode ser arrastado (um clique não faz nada ali): ele
+  mostra a mão aberta. Um item que pode ser arrastado e também clicado mantém a
+  mão que aponta (uma aba, uma etiqueta de ref), e uma linha mantém a seta (uma
+  ref, uma linha de lista das Configurações, um passo de rebase, um arquivo do
+  compositor de commits, um cartão do quadro). Enquanto você carrega um, o
+  ponteiro é a mão fechada, sobre o que quer que passe, até você soltá-lo ou
+  apertar `Esc`. No Windows, uma versão do WezTerm mostra a mão simples para as
+  duas mãos (o Windows não tem mão fechada), e o mintty mostra o ponteiro de
+  mover para as duas.
+
+Os ponteiros de redimensionamento ficam sobre divisores e bordas de coluna.
 
 ## Copiando para a área de transferência
 
@@ -615,3 +638,6 @@ GitPoulpi roda e, onde o terminal é conhecido por respeitá-lo, também o envia
 (iTerm2 até a permissão de área de transferência dele ser ativada, Terminal.app, GNU screen),
 nada é copiado e a linha de status diz que o texto só foi enviado ao terminal. Veja
 [Escolhendo um terminal](terminals.md#área-de-transferência-ações-de-copiar).
+
+**Desktop:** o [GitPoulpi Desktop](desktop.md) copia só para a área de
+transferência do sistema; o OSC 52 não entra em jogo.

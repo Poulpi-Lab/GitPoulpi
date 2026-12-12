@@ -2,12 +2,12 @@
 
 # GitPoulpi Desktop
 
-GitPoulpi Desktop ist GitPoulpi in einem eigenen nativen Fenster, für alle, die
-eine Desktop-Umgebung einem Terminal vorziehen. Es ist kein eigenes Produkt: Es
-hat dieselben Funktionen, dieselben Namen, dieselbe Befehlspalette und dieselben
-Tastenkürzel wie die Terminal-UI und spricht mit demselben Hintergrundprozess
-pro Sitzung. Eine Änderung im Desktop-Fenster, in der Terminal-UI, in der CLI
-oder durch einen KI-Agenten (MCP) erscheint daher sofort in den anderen.
+GitPoulpi Desktop ist GitPoulpi in einem eigenen nativen Fenster. Es ist kein
+eigenes Produkt: Es hat dieselben Funktionen, dieselben Namen, dieselbe
+Befehlspalette und dieselben Tastenkürzel wie die Terminal-UI und spricht mit
+demselben Hintergrundprozess pro Sitzung. Eine Änderung im Desktop-Fenster, in
+der Terminal-UI, in der CLI oder durch einen KI-Agenten (MCP) erscheint daher
+sofort in den anderen.
 
 Alles andere in dieser Dokumentation gilt auch für das Desktop-Fenster. Diese
 Seite nennt nur, was ihm eigen ist: wie Sie es bekommen, wo seine Einstellungen
@@ -43,16 +43,24 @@ ergänzt die Konventionen einer Desktop-Anwendung:
   Staged, Zeilen des Rebase-Plans und der Listen in den Einstellungen,
   Board-Karten zwischen Spalten.
 - **Verschiebbare und größenveränderbare Dialoge**: Ziehen Sie einen Dialog an
-  seiner Titelleiste, ändern Sie die Größe der größeren an ihren Rändern und
-  unteren Ecken. Die Tastatur-Entsprechung ist dieselbe wie in der Terminal-UI
-  (`Ctrl+N`, dann `m`). Siehe
+  seiner Titelleiste, ändern Sie die Größe der größeren an jedem ihrer vier
+  Ränder und vier Ecken, und ein Doppelklick auf die Titelleiste bringt einen
+  Dialog auf seine eigene Größe und an seinen eigenen Platz zurück. Die
+  Tastatur-Entsprechung ist dieselbe wie in der Terminal-UI (`Ctrl+N`, dann
+  `m`). Siehe
   [Dialoge verschieben und in der Größe ändern](mouse-and-gestures.md#dialoge-verschieben-und-in-der-größe-ändern).
 - **Textauswahl** mit der Maus im Diff, in der Commit-Nachricht der
   Commit-Details und im Editor, mit `Ctrl+C` (oder `y` im Diff) in die
   System-Zwischenablage kopiert.
+- **Fensterknöpfe in der Titelleiste**: Minimieren, Maximieren und Schließen,
+  und ein Knopf **Palette** direkt links von Globale Suche, der die
+  Befehlspalette öffnet (`Ctrl+P`); die Tab-Zeile behält ihre Tab-Liste `…`,
+  hat aber keinen Knopf `⌘`.
 - **Eigene Schriften**: Die Oberflächen- und die Monospace-Schrift sind in das
   Programm eingebaut, sodass für die Symbole weder eine Nerd Font noch eine
-  Emoji-Schrift nötig ist.
+  Emoji-Schrift nötig ist. Fünf Teile des Fensters (Oberfläche, Log,
+  Seitenleiste, Details, Code) können je eine eigene Familie, Größe und Stärke
+  haben.
 - **Vom Fenster gezeichnete Bilder**: Der Commit-Graph, die Autoren-Avatare
   und die Bildansicht brauchen kein Terminal-Grafikprotokoll.
 
@@ -81,10 +89,15 @@ cargo build --release
 ```
 
 Das Programm ist `desktop/target/release/gitpoulpi-desktop` (`.exe` unter
-Windows). Der erste Build kompiliert das UI-Toolkit und dauert einige Minuten.
-Der Desktop-Code hat einen eigenen Cargo-Workspace in `desktop/` und gehört
-daher nicht zum Build des Stammordners. Ein aus dem Quellcode gebautes Programm
-aktualisiert sich nicht selbst (siehe [Updates](updates.md)).
+Windows). Im Wurzelverzeichnis des Klons macht `./build-desktop.sh` (Windows:
+`build-desktop`) dasselbe und zeigt seine Größe an; `build-desktop-opti` und
+`build-desktop-custom` erstellen den optimierten und den eigenen Build (siehe
+[Eigene Builds](custom-builds.md#das-desktop-fenster)).
+Der erste Build kompiliert das Toolkit der grafischen Oberfläche und dauert
+einige Minuten. Der Desktop-Code hat einen eigenen Cargo-Workspace in
+`desktop/` und gehört daher nicht zum Build des Wurzelordners. Ein aus dem
+Quellcode gebautes Programm aktualisiert sich nicht selbst (siehe
+[Updates](updates.md)).
 
 ## Erster Start
 
@@ -116,16 +129,21 @@ Sitzung bei, sodass das, was ein Agent tut, im Fenster erscheint.
 [Einstellungen](settings.md#starter)), mit einem Unterschied: Die aus dem
 Desktop-Fenster erstellten Verknüpfungen starten das Desktop-Fenster.
 **Starter: Verknüpfung erstellen** und **Starter: Desktop-Verknüpfung
-erstellen** schreiben den eigenen Eintrag des Desktop-Programms, benannt nach
-der Installation mit angehängtem ` Desktop` (zum Beispiel
-`GitPoulpi Desktop`), in den App-Starter oder das Startmenü und auf den
-Desktop. Der Eintrag führt `gitpoulpi-desktop --launcher` direkt aus, ohne
-Terminal, daher gilt **Start-Tab über den Starter** für ihn. Seine Dateien
-haben eigene Namen, die Verknüpfungen der Terminal-UI werden also nie
-angetastet. Unter Linux trägt der Eintrag die Fensterklasse
-(`gitpoulpi-desktop`), sodass ein Dock das Fenster darunter gruppiert. Wie der
-der Terminal-UI folgt der Eintrag bei jedem Start von selbst einem
-verschobenen Programm oder einer neuen Oktopus-Farbe.
+erstellen** schreiben den eigenen Eintrag des Desktop-Programms namens
+`GitPoulpi Desktop` (`GitPoulpi Desktop (dev)` für einen Build aus einem
+Quellcode-Klon, mit einer Nummer dahinter, wenn eine andere Installation den
+Namen schon trägt; die Zeile **Startername** unter **Einstellungen > Starter**
+benennt ihn um) in den App-Starter oder das Startmenü und auf den Desktop. Der
+Eintrag führt `gitpoulpi-desktop --launcher` direkt aus, ohne Terminal, daher
+gilt **Start-Tab über den Starter** für ihn. Seine Dateien haben eigene Namen,
+die Verknüpfungen der Terminal-UI werden also nie angetastet. Unter Linux trägt
+der Eintrag die Fensterklasse (`gitpoulpi-desktop`), sodass ein Dock das
+Fenster darunter gruppiert. Wie der der Terminal-UI folgt der Eintrag bei jedem
+Start von selbst einem verschobenen Programm oder einer neuen Oktopus-Farbe.
+Das Desktop-Programm hat seine eigene Oktopus-Farbe: Die Zeile
+**Oktopus-Farbe** seiner Einstellungen und sein Fenster „Über GitPoulpi“ legen
+sie fest (`desktop_logo_color`), und weder die Farbe der Terminal-UI noch die
+des Desktops ändert je die andere.
 
 Die Befehlsaliase, der PATH-Eintrag und das Dateimanager-Menü
 **In GitPoulpi öffnen** gehören der Installation und starten die Terminal-UI,
@@ -181,6 +199,13 @@ der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
 - **Zoom (%)** (Einstellungen > Darstellung): der Zoom des ganzen Fensters,
   von 50 bis 300. Schlüssel:
   [`ui.zoom_percent`](desktop-toml.md#menüleiste-und-zoom).
+- **Schriften** (Einstellungen > Darstellung): eine Familie, eine Größe und eine
+  Stärke für jeden der Teile Oberfläche, Log, Seitenleiste, Details und Code.
+  Schlüssel: [`ui.font_<area>_*`](desktop-toml.md#schriften).
+- **Zeilenabstand** und **Größe der Graph-Kreise** (Einstellungen > Verlauf &
+  Graph): der Raum zwischen zwei Log-Zeilen und die Größe der Kreise des
+  Graphen. Schlüssel:
+  [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-darstellung).
 
 ![Einstellungen > Darstellung im Desktop-Fenster, mit den Zeilen Menüleiste und Zoom (%)](../images/desktop-settings.png)
 

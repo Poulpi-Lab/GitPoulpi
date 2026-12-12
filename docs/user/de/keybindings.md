@@ -24,6 +24,13 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) hat dieselben Aktionen und
+dieselben Standardtasten (außer den wenigen [Aktionen nur fürs Terminal](desktop.md#was-in-der-terminal-ui-bleibt)),
+und hält eine eigene Kopie dieser Tabelle in `desktop.toml`: Eine in einer
+Oberfläche neu belegte Taste bleibt in der anderen, wie sie ist. Es fügt die
+festen Tasten `Ctrl+Plus`, `Ctrl+Minus` und `Ctrl+0` (Zoom) und `F10`
+(Menüleiste) hinzu.
+
 Die Syntax, die Konfliktregeln und die Warnungen stehen in der
 [Konfigurationsreferenz](tui-toml.md#keybindings) unter `[keybindings]`. Kurz:
 

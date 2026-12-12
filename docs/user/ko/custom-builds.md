@@ -84,6 +84,42 @@ PowerShell 이름: `-Langs -Integrations -Themes -LogoColors -LogoDefault -IconC
 
 대상이 Windows이면 `gitpoulpi` 실행 파일이 문어를 아이콘으로 갖게 되며, 이 아이콘은 빌드할 때 선택한 아이콘 색상으로 16~128 px 크기로 생성됩니다(Python이나 ImageMagick 불필요). `winresource` 크레이트로 내장되며 플랫폼의 리소스 컴파일러(MSVC에서는 Windows SDK의 `rc.exe`, GNU에서는 `windres`)가 필요합니다. 없으면 빌드가 경고만 출력하고 실행 파일은 기본 아이콘을 유지합니다. GNU 툴체인에서는 `gitpoulpi`만 아이콘을 갖습니다(그렇지 않으면 리소스가 두 번 링크됩니다). Linux와 macOS용 빌드는 색상 표를 제외하고 이 모든 것을 무시합니다.
 
+## 데스크톱 창
+
+[데스크톱 창](desktop.md)은 `desktop/`에 자체 Cargo 워크스페이스와 자체
+스크립트가 있으며, 터미널 바이너리와 같은 세 가지 변형이 있습니다.
+
+| 스크립트(Linux / macOS, Windows) | 프로필 | 출력 |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release`(일상 빌드, LTO 없음) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist`(thin LTO) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom`(`dist`의 설정) | `desktop/target/custom/gitpoulpi-desktop` |
+
+루트의 바로 가기 스크립트는 `scripts/build-desktop*.sh`와
+`scripts/build-desktop*.ps1`을 호출합니다. Windows에서는 `.exe`가 붙고,
+`CARGO_TARGET_DIR`을 설정하면 바이너리가 `desktop/target/` 대신 그 폴더에
+놓입니다. 각 스크립트는 바이너리 크기를 출력합니다.
+
+사용자 지정 스크립트는 이 페이지 스크립트의 데스크톱 모드입니다
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, 내부적으로
+`cargo run -p xtask -- build-custom --desktop`). 데스크톱이 뺄 수 있는 것만
+고를 수 있습니다.
+
+- 언어, 테마, 로고 색상과 기본 색상(위와 같음)
+- AI, 히스토리 작업장과 그 재작성 스크립트(`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`)
+
+데스크톱에는 항상 모든 통합과 다른 모든 보기가 들어 있고, 실행 파일 아이콘은
+넣지 않습니다. `--integrations`, `--icon-color`와 다른 `--no-...` 옵션은
+여기서 경고만 출력합니다. 이전 선택은 터미널의 것과 따로 저장되고
+(`target/custom-build/last-choices-desktop.env`, `--last`가 읽음), 저장한
+선택은 공유됩니다. `BUILD-FEATURES.txt`는 바이너리 옆에 쓰입니다.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## 저장된 선택
 
 선택 전체를 다시 하지 않고 새 버전을 빌드하려면 선택을 이름으로 저장해 두었다가 나중에 거기서 시작하세요. `--preset`과 함께 준 옵션은 저장된 값을 여전히 덮어씁니다.

@@ -2,10 +2,9 @@
 
 # GitPoulpi Desktop
 
-O GitPoulpi Desktop é o GitPoulpi na sua própria janela nativa, para quem
-prefere um ambiente de trabalho gráfico a um terminal. Não é um produto à
-parte: tem as mesmas funcionalidades, os mesmos nomes, a mesma paleta de
-comandos e os mesmos atalhos que a UI de terminal, e comunica com o mesmo
+O GitPoulpi Desktop é o GitPoulpi na sua própria janela nativa. Não é um
+produto à parte: tem as mesmas funcionalidades, os mesmos nomes, a mesma paleta
+de comandos e os mesmos atalhos que a UI de terminal, e comunica com o mesmo
 processo em segundo plano da sessão, pelo que uma alteração feita na janela de
 ambiente de trabalho, na UI de terminal, na CLI ou por um agente de IA (MCP)
 aparece de imediato nas outras.
@@ -43,16 +42,23 @@ trabalho:
   Staged, linhas do plano de rebase e das listas das Definições, cartões do
   quadro entre colunas.
 - **Janelas de diálogo que se movem e redimensionam**: arraste uma janela de
-  diálogo pela barra de título e redimensione as maiores pelos limites e cantos
-  inferiores. O equivalente no teclado é o mesmo da UI de terminal (`Ctrl+N` e
-  depois `m`). Consulte
+  diálogo pela barra de título, redimensione as maiores por qualquer um dos
+  quatro limites e dos quatro cantos, e faça duplo clique na barra de título
+  para devolver uma janela ao seu próprio tamanho e lugar. O equivalente no
+  teclado é o mesmo da UI de terminal (`Ctrl+N` e depois `m`). Consulte
   [Mover e redimensionar janelas](mouse-and-gestures.md#mover-e-redimensionar-janelas).
 - **Seleção de texto** com o rato no diff, na mensagem do commit nos detalhes do
   commit e no editor, copiada para a área de transferência do sistema com
   `Ctrl+C` (ou `y` no diff).
+- **Os botões da janela na barra de título**: minimizar, maximizar e fechar, e
+  um botão **Paleta** mesmo à esquerda de Pesquisa global que abre a paleta de
+  comandos (`Ctrl+P`); a linha de separadores mantém a sua lista de separadores
+  `…`, mas não tem botão `⌘`.
 - **Tipos de letra próprios**: os tipos de letra da interface e monoespaçado
   estão incorporados no programa, pelo que não é necessária nenhuma Nerd Font
-  nem tipo de letra de emoji para os ícones.
+  nem tipo de letra de emoji para os ícones. Cinco partes da janela (interface,
+  Log, barra lateral, detalhes, código) podem ter cada uma a sua própria
+  família, tamanho e espessura.
 - **Imagens desenhadas pela janela**: o grafo de commits, os avatares dos
   autores e a vista de imagens não precisam de nenhum protocolo gráfico de
   terminal.
@@ -82,11 +88,15 @@ cd desktop
 cargo build --release
 ```
 
-O programa é `desktop/target/release/gitpoulpi-desktop` (`.exe` no Windows). A
-primeira compilação compila o toolkit de interface e demora vários minutos. O
-código do ambiente de trabalho tem o seu próprio workspace Cargo em `desktop/`,
-pelo que não faz parte da compilação da pasta raiz. Uma compilação feita a
-partir do código-fonte não se atualiza sozinha (consulte
+O programa é `desktop/target/release/gitpoulpi-desktop` (`.exe` no Windows).
+A partir da raiz do clone, `./build-desktop.sh` (Windows: `build-desktop`) faz o
+mesmo e mostra o seu tamanho; `build-desktop-opti` e `build-desktop-custom`
+produzem as compilações otimizada e personalizada (consulte
+[Compilações personalizadas](custom-builds.md#a-janela-de-ambiente-de-trabalho)).
+A primeira compilação constrói o toolkit da interface gráfica e demora vários
+minutos. O código do ambiente de trabalho tem o seu próprio workspace do Cargo
+em `desktop/`, pelo que não faz parte da compilação da pasta raiz. Um programa
+compilado a partir do código-fonte não se atualiza sozinho (consulte
 [Atualizações](updates.md)).
 
 ## Primeiro arranque
@@ -119,15 +129,22 @@ janela.
 [Definições](settings.md#lançador)), com uma diferença: os atalhos criados a
 partir da janela de ambiente de trabalho arrancam a janela de ambiente de
 trabalho. **Lançador: criar atalho** e **Lançador: criar atalho do ambiente de
-trabalho** escrevem a entrada própria do programa de ambiente de trabalho, com
-o nome da instalação seguido de ` Desktop` (por exemplo `GitPoulpi Desktop`), no
-lançador de aplicações ou no menu Iniciar e no ambiente de trabalho. A entrada
-executa `gitpoulpi-desktop --launcher` diretamente, sem terminal, pelo que
-**Separador inicial pelo lançador** se aplica a ela. Os seus ficheiros têm nomes
-próprios, pelo que os atalhos da UI de terminal nunca são alterados. No Linux, a
-entrada indica a classe da janela (`gitpoulpi-desktop`), pelo que um dock
-agrupa a janela sob ela. Tal como a da UI de terminal, a entrada acompanha
-sozinha, em cada arranque, um programa movido ou uma nova cor do polvo.
+trabalho** escrevem a entrada própria do programa de ambiente de trabalho,
+chamada `GitPoulpi Desktop` (`GitPoulpi Desktop (dev)` para um programa
+compilado a partir de um clone do código-fonte, seguido de um número quando
+outra instalação já tem esse nome; a linha **Nome do lançador** de
+**Definições > Lançador** muda-lhe o nome), no lançador de aplicações ou no
+menu Iniciar e no ambiente de trabalho. A entrada executa
+`gitpoulpi-desktop --launcher` diretamente, sem terminal, pelo que **Separador
+inicial pelo lançador** se aplica a ela. Os seus ficheiros têm nomes próprios,
+pelo que os atalhos da UI de terminal nunca são alterados. No Linux, a entrada
+indica a classe da janela (`gitpoulpi-desktop`), pelo que um dock agrupa a
+janela sob ela. Tal como a da UI de terminal, a entrada acompanha sozinha, em
+cada arranque, um programa movido ou uma nova cor do polvo. O programa de
+ambiente de trabalho tem a sua própria cor do polvo: a linha **Cor do polvo**
+das suas Definições e a sua janela Acerca de definem-na (`desktop_logo_color`),
+e nem a cor da UI de terminal nem a do ambiente de trabalho alteram alguma vez
+a outra.
 
 Os aliases de comando, a entrada no PATH e o menu **Abrir no GitPoulpi** do
 gestor de ficheiros pertencem à própria instalação e arrancam a UI de terminal,
@@ -181,6 +198,13 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
   [`ui.menu_bar`](desktop-toml.md#barra-de-menus-e-zoom).
 - **Zoom (%)** (Definições > Aspeto): o zoom de toda a janela, de 50 a 300.
   Chave: [`ui.zoom_percent`](desktop-toml.md#barra-de-menus-e-zoom).
+- **Tipos de letra** (Definições > Aspeto): uma família, um tamanho e uma
+  espessura para cada uma das partes interface, Log, barra lateral, detalhes e
+  código. Chaves: [`ui.font_<area>_*`](desktop-toml.md#tipos-de-letra).
+- **Espaçamento das linhas** e **Tamanho dos círculos do grafo** (Definições >
+  Log e grafo): o espaço entre duas linhas do Log e o tamanho dos círculos do
+  grafo. Chaves:
+  [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aspeto-do-log).
 
 ![Definições > Aspeto na janela de ambiente de trabalho, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)
 

@@ -61,7 +61,8 @@ GitHub/GitLab 계정에도 질의합니다)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` 또는 `split`(diff에서 `m`). |
 | `ui.diff_hunks_only` | `true` | `false`이면 변경 사항이 제자리에 표시된 전체 파일을 보여 줍니다(`H`). |
-| `ui.diff_show_whitespace` | `true` | 공백만 바뀐 변경 사항을 표시합니다(`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | WS(`s`): diff와 파일 보기의 줄에서 공백을 `·`, 탭을 `→`, 줄 끝을 `¬`로 옅은 색으로 그립니다. 복사하면 언제나 실제 텍스트가 됩니다. |
+| `ui.diff_ignore_whitespace` | `false` | 공백 무시(diff 막대의 `⋯` 메뉴, `Shift+S`): 삭제된 줄과 그것이 바뀐 추가된 줄이 공백을 빼면 같을 때 하나의 바뀌지 않은 줄로 보이고, 다른 변경이 없는 hunk는 사라집니다. 꺼져 있으면 공백만 바뀐 변경이 보입니다. |
 | `ui.diff_word_wrap` | `false` | 긴 diff 줄을 줄 바꿈합니다(`w`. 설정 > Diff 및 편집기). |
 | `ui.diff_intraline` | `true` | 변경된 줄에서 바뀐 단어를 더 진한 배경으로 칠합니다(팔레트 `Diff: 변경된 단어 강조 전환`. 설정 > Diff 및 편집기). |
 | `ui.minimap` | `false` | diff와 편집기의 스크롤바 옆에 미니맵을 표시합니다(`M`). |
@@ -113,6 +114,11 @@ commit 상세, 날짜 툴팁, *복사 > 날짜*). 토큰: `YYYY` `YY` `MMMM` `MM
 `ui.graph_colorization`(설정에서 제거됨. 로드할 때는 여전히
 허용됨), `ui.date_word_format`(설정에서 제거됨. 로드할 때는 여전히 허용됨). 예전 `ui.diff_view_mode`는
 `diff_layout` / `diff_hunks_only`로 한 번 읽힙니다.
+예전 `ui.diff_show_whitespace`("공백만 바뀐 변경을 표시"라는 뜻)는 값이
+`false`이고 파일이 `diff_ignore_whitespace`를 직접 정하지 않았을 때
+`diff_ignore_whitespace = true`로 읽힙니다. 기호를 켜지 않으며 다시 쓰이지도
+않습니다. 그 환경 변수 `GITPOULPI_UI_DIFF_SHOW_WHITESPACE`도 같은 방식으로
+읽힙니다.
 
 ## `[merge]`
 

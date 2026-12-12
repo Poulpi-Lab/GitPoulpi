@@ -24,6 +24,12 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Masaüstü.** [GitPoulpi Desktop](desktop.md) aynı eylemlere ve aynı varsayılan
+tuşlara sahiptir (birkaç [yalnızca terminale özgü eylem](desktop.md#terminal-arayüzünde-kalanlar) dışında)
+ve bu tablonun kendi kopyasını `desktop.toml` içinde tutar: bir arayüzde yeniden
+atanan bir tuş diğerinde olduğu gibi kalır. `Ctrl+Plus`, `Ctrl+Minus` ve `Ctrl+0`
+(yakınlaştırma) ile `F10` (menü çubuğu) sabit tuşlarını ekler.
+
 Sözdizimi, çakışma kuralları ve uyarılar
 [Yapılandırma başvurusu](tui-toml.md#keybindings) içinde `[keybindings]` başlığı
 altındadır. Kısaca:

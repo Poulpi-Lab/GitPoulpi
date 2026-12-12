@@ -15,6 +15,11 @@
 | `config.toml` | GitPoulpi를 어떤 방식으로 쓰든 공통인 모든 것: 저장소, 계정과 통합, git 동작, AI, MCP, 업데이트, 설치, 외부 도구, 그리고 [`config.toml`의 `[ui]`](config-toml.md#configtoml의-ui)에 나열된 소수의 `[ui]` 키. |
 | `tui.toml` | 터미널 UI의 인터페이스 설정: `[ui]`의 대부분(테마, 레이아웃, 열, diff와 이미지 표시, 언어, 마우스와 터미널 옵션 등), `[keybindings]` 테이블 전체, 그리고 `merge.side_by_side_min_width`. [`tui.toml`의 `[ui]`](tui-toml.md#tuitoml의-ui), [`[keybindings]`](tui-toml.md#keybindings), [`[merge]`](tui-toml.md#merge)에 나열되어 있습니다. |
 
+[GitPoulpi Desktop](desktop.md)에는 같은 폴더에 세 번째 파일 [`desktop.toml`](desktop-toml.md)이 있습니다.
+인터페이스마다 따로인 `[ui]` 키와 `[keybindings]`의 자체 사본에, 자체 키 몇 개(창 크기, 확대/축소,
+메뉴 막대)가 더해집니다. `tui.toml`은 읽지도 쓰지도 않습니다.
+[설정: 공유 파일 하나, 인터페이스마다 파일 하나](desktop.md#설정-공유-파일-하나-인터페이스마다-파일-하나)를 보세요.
+
 - **`tui.toml`이 생기는 방식.** GitPoulpi가 스스로 만들며, `config.toml`에 있는
   인터페이스 설정의 사본으로 시작합니다. 터미널 UI가 시작될 때 `config.toml`이 있으면
   그때, 아니면 인터페이스 설정을 처음 바꿀 때입니다. 이 과정에서 `config.toml`은
@@ -33,13 +38,11 @@
 - **설치.** 주 설치가 아닌 설치의 모양은 `config.toml`의
   `[installation.settings.<id>]` 항목에 그대로 있습니다([`[installation]`](config-toml.md#installation-이-컴퓨터의-gitpoulpi마다-항목-하나) 참고).
 
-데스크톱 인터페이스에는 자체 [`desktop.toml`](desktop-toml.md)이 있습니다.
-
 ## 위치와 값이 정해지는 방식
 
 | | |
 |---|---|
-| 파일 | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), 그리고 그 옆의 `tui.toml`. `gitpoulpi config path`가 둘 다 출력합니다. |
+| 파일 | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), 그리고 그 옆의 `tui.toml`과 `desktop.toml`. `gitpoulpi config path`가 이들을 출력합니다. |
 | 다른 폴더 | `GITPOULPI_CONFIG_DIR=<dir>`은 설정 폴더 전체(파일들, `sessions/`, 데몬 포트 파일)를 옮깁니다. 포터블 설치, 테스트, 또는 에이전트를 자신의 설정과 분리해 두는 용도입니다. |
 | 우선순위 | 내장 기본값, 그다음 `config.toml`(`tui.toml`이 담당하는 키는 `tui.toml`), 그다음 `GITPOULPI_*` 변수, 그다음 명령줄 플래그입니다. 가장 뒤의 것이 이깁니다. 잘못된 값(파일의 철자가 틀린 선택지, 잘못된 변수)은 조용히 무시되지 않고 항상 오류가 됩니다. |
 | 변수 | 키를 대문자로 바꾸고 점을 밑줄로 바꿉니다. `general.auto_prune`은 `GITPOULPI_GENERAL_AUTO_PRUNE`입니다. GitPoulpi가 실제로 읽는 키에만 해당합니다([`config.toml`](config-toml.md)과 [`tui.toml`](tui-toml.md) 페이지에서 *사용하지 않음*으로 표시된 키나 `ui.log_columns_hidden` 같은 목록은 제외). |

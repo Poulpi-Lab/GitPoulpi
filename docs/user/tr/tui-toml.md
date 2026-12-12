@@ -62,7 +62,8 @@ Gravatar'a gönderir ve bağlı GitHub/GitLab hesabınıza sorar)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` ya da `split` (bir diff içinde `m`). |
 | `ui.diff_hunks_only` | `true` | `false` tüm dosyayı değişiklikler yerinde olarak gösterir (`H`). |
-| `ui.diff_show_whitespace` | `true` | Yalnızca boşluk değişikliklerini gösterir (`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | WS (`s`): diff ve Dosya görünümü satırlarında bir boşluğu `·`, bir sekme karakterini `→` ve satır sonunu `¬` olarak, soluk bir renkte çizer. Kopyalama her zaman gerçek metni verir. |
+| `ui.diff_ignore_whitespace` | `false` | Boşlukları yok say (diff çubuğunun `⋯` menüsü, `Shift+S`): silinen bir satır ile dönüştüğü eklenen satır, boşlukları çıkarıldığında aynıysa tek bir değişmemiş satır olarak gösterilir ve başka değişikliği olmayan bir hunk kaybolur. Kapalıyken yalnızca boşluk değişiklikleri görünür. |
 | `ui.diff_word_wrap` | `false` | Uzun diff satırlarını kaydırır (`w`; Ayarlar > Diff ve düzenleyici). |
 | `ui.diff_intraline` | `true` | Değişen bir satırın değişen sözcüklerini daha güçlü bir arka planla boyar (palet `Fark: Değişen Sözcük Vurgusunu Aç/Kapat`; Ayarlar > Diff ve düzenleyici). |
 | `ui.minimap` | `false` | Diff'in ve düzenleyicinin kaydırma çubuğunun yanında bir minimap (`M`). |
@@ -118,6 +119,11 @@ ne olursa olsun İngilizce tutar.
 yüklemede hâlâ kabul edilir), `ui.date_word_format` (Ayarlar'dan kaldırıldı; yüklemede
 hâlâ kabul edilir). Eski `ui.diff_view_mode`
 bir kez `diff_layout` / `diff_hunks_only` olarak okunur.
+Eski `ui.diff_show_whitespace` ("yalnızca boşluk değişikliklerini göster"
+anlamına geliyordu), değeri `false` olduğunda ve dosya `diff_ignore_whitespace`
+anahtarını kendisi ayarlamadığında `diff_ignore_whitespace = true` olarak okunur;
+simgeleri asla açmaz ve asla yeniden yazılmaz. Ortam değişkeni
+`GITPOULPI_UI_DIFF_SHOW_WHITESPACE` de aynı şekilde okunur.
 
 ## `[merge]`
 

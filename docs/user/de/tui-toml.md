@@ -62,7 +62,8 @@ Autoren-E-Mails an Gravatar und fragt Ihr verbundenes GitHub/GitLab-Konto)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` oder `split` (`m` in einem Diff). |
 | `ui.diff_hunks_only` | `true` | `false` zeigt die ganze Datei mit den Änderungen an Ort und Stelle (`H`). |
-| `ui.diff_show_whitespace` | `true` | Änderungen nur an Leerraum anzeigen (`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | WS (`s`): zeichnet ein Leerzeichen als `·`, einen Tabulator als `→` und das Zeilenende als `¬`, in einer gedämpften Farbe, auf den Zeilen des Diffs und der Dateiansicht. Eine Kopie liefert immer den echten Text. |
+| `ui.diff_ignore_whitespace` | `false` | Leerraum ignorieren (das Menü `⋯` der Diff-Leiste, `Shift+S`): Eine entfernte Zeile und die hinzugefügte Zeile, zu der sie wurde, die ohne ihren Leerraum gleich sind, erscheinen als eine einzige unveränderte Zeile, und ein Hunk ohne andere Änderung verschwindet. Aus: Änderungen nur am Leerraum werden gezeigt. |
 | `ui.diff_word_wrap` | `false` | Lange Diff-Zeilen umbrechen (`w`; Einstellungen > Diff & Editor). |
 | `ui.diff_intraline` | `true` | Die geänderten Wörter einer geänderten Zeile mit einem stärkeren Hintergrund hervorheben (Palette `Diff: Hervorhebung geänderter Wörter umschalten`; Einstellungen > Diff & Editor). |
 | `ui.minimap` | `false` | Eine Minimap neben der Bildlaufleiste von Diff und Editor (`M`). |
@@ -118,6 +119,11 @@ der Standard, oder `"english"`) hält die Namen unabhängig von der Sprache auf 
 Laden weiterhin akzeptiert), `ui.date_word_format` (aus den Einstellungen entfernt; beim
 Laden weiterhin akzeptiert). Das alte
 `ui.diff_view_mode` wird einmal als `diff_layout` / `diff_hunks_only` gelesen.
+Das alte `ui.diff_show_whitespace` (das „Änderungen nur am Leerraum zeigen“
+bedeutete) wird als `diff_ignore_whitespace = true` gelesen, wenn es `false` ist
+und die Datei `diff_ignore_whitespace` nicht selbst setzt; es schaltet nie die
+Symbole ein und wird nie neu geschrieben. Seine Umgebungsvariable
+`GITPOULPI_UI_DIFF_SHOW_WHITESPACE` wird ebenso gelesen.
 
 ## `[merge]`
 

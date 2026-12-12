@@ -2,12 +2,12 @@
 
 # GitPoulpi Desktop
 
-O GitPoulpi Desktop é o GitPoulpi em sua própria janela nativa, para quem
-prefere um ambiente gráfico a um terminal. Não é um produto separado: tem os
-mesmos recursos, os mesmos nomes, a mesma paleta de comandos e os mesmos atalhos
-que a interface de terminal, e conversa com o mesmo processo em segundo plano
-da sessão, então uma alteração feita na janela desktop, na interface de
-terminal, na CLI ou por um agente de IA (MCP) aparece nas outras na hora.
+O GitPoulpi Desktop é o GitPoulpi na própria janela nativa. Não é um produto
+à parte: tem os mesmos recursos, os mesmos nomes, a mesma paleta de comandos e
+os mesmos atalhos da interface de terminal, e conversa com o mesmo processo em
+segundo plano por sessão, então uma alteração feita pela janela de desktop, pela
+interface de terminal, pela CLI ou por um agente de IA (MCP) aparece na hora nas
+outras.
 
 Todo o resto desta documentação vale também para a janela desktop. Esta página
 lista só o que é específico dela: como obtê-la, onde ficam suas configurações,
@@ -41,15 +41,22 @@ comandos, e acrescenta as convenções de um aplicativo desktop:
   Staged, linhas do plano de rebase e das listas das Configurações, cartões do
   quadro entre colunas.
 - **Diálogos móveis e redimensionáveis**: arraste um diálogo pela barra de
-  título e redimensione os maiores pelas bordas e cantos inferiores. O
-  equivalente pelo teclado é o mesmo da interface de terminal (`Ctrl+N` e depois
-  `m`). Veja [Mover e redimensionar diálogos](mouse-and-gestures.md#mover-e-redimensionar-diálogos).
+  título, redimensione os maiores por qualquer uma das quatro bordas e dos
+  quatro cantos, e dê um duplo clique na barra de título para devolver um
+  diálogo ao próprio tamanho e lugar. O equivalente pelo teclado é o mesmo da
+  interface de terminal (`Ctrl+N` e depois `m`). Veja
+  [Mover e redimensionar diálogos](mouse-and-gestures.md#mover-e-redimensionar-diálogos).
 - **Seleção de texto** com o mouse no diff, na mensagem do commit nos detalhes
   do commit e no editor, copiada para a área de transferência do sistema com
   `Ctrl+C` (ou `y` no diff).
+- **Os botões da janela na barra de título**: minimizar, maximizar e fechar, e
+  um botão **Paleta** logo à esquerda de Busca global que abre a paleta de
+  comandos (`Ctrl+P`); a linha de abas mantém a lista de abas `…`, mas não tem
+  botão `⌘`.
 - **Fontes próprias**: as fontes da interface e monoespaçada vêm embutidas no
   programa, então nenhuma Nerd Font nem fonte de emoji é necessária para os
-  ícones.
+  ícones. Cinco partes da janela (interface, Log, barra lateral, detalhes,
+  código) podem ter cada uma a própria família, tamanho e peso.
 - **Imagens desenhadas pela janela**: o grafo de commits, os avatares dos
   autores e a visualização de imagens não precisam de nenhum protocolo gráfico
   de terminal.
@@ -78,11 +85,15 @@ cd desktop
 cargo build --release
 ```
 
-O programa é `desktop/target/release/gitpoulpi-desktop` (`.exe` no Windows). A
-primeira compilação compila o toolkit de interface e leva vários minutos. O
-código do desktop tem seu próprio workspace Cargo em `desktop/`, então não faz
-parte da compilação da pasta raiz. Uma compilação feita a partir do código-fonte
-não se atualiza sozinha (veja [Atualizações](updates.md)).
+O programa é `desktop/target/release/gitpoulpi-desktop` (`.exe` no Windows).
+Na raiz do clone, `./build-desktop.sh` (Windows: `build-desktop`) faz o mesmo e
+mostra o tamanho dele; `build-desktop-opti` e `build-desktop-custom` geram as
+compilações otimizada e personalizada (veja
+[Compilações personalizadas](custom-builds.md#a-janela-de-desktop)).
+A primeira compilação constrói o toolkit da interface gráfica e leva vários
+minutos. O código do desktop tem o próprio workspace do Cargo em `desktop/`,
+então não faz parte da compilação da pasta raiz. Um programa compilado a partir
+do código-fonte não se atualiza sozinho (veja [Atualizações](updates.md)).
 
 ## Primeira execução
 
@@ -111,18 +122,23 @@ sessão, então o que um agente faz aparece na janela.
 ## A entrada do lançador
 
 **Configurações > Lançador** funciona como na interface de terminal (veja
-[Configurações](settings.md#lançador)), com uma diferença: os atalhos criados a
-partir da janela desktop iniciam a janela desktop. **Lançador: criar atalho** e
-**Lançador: criar atalho da área de trabalho** gravam a entrada própria do
-programa desktop, com o nome da instalação seguido de ` Desktop` (por exemplo
-`GitPoulpi Desktop`), no lançador de aplicativos ou no menu Iniciar e na área de
-trabalho. A entrada executa `gitpoulpi-desktop --launcher` diretamente, sem
-terminal, então **Aba inicial pelo lançador** se aplica a ela. Os arquivos dela
-têm nomes próprios, então os atalhos da interface de terminal nunca são
-tocados. No Linux a entrada leva a classe da janela (`gitpoulpi-desktop`), então
-um dock agrupa a janela sob ela. Como a da interface de terminal, a entrada
-acompanha sozinha, a cada inicialização, um programa movido ou uma nova cor do
-polvo.
+[Configurações](settings.md#lançador)), com uma diferença: os atalhos criados
+pela janela de desktop abrem a janela de desktop. **Lançador: Criar atalho** e
+**Lançador: Criar atalho na área de trabalho** gravam a entrada própria do
+programa de desktop, chamada `GitPoulpi Desktop` (`GitPoulpi Desktop (dev)` para
+um programa compilado a partir de um clone do código-fonte, com um número depois
+quando outra instalação já tem esse nome; a linha **Nome do lançador** de
+**Configurações > Lançador** a renomeia), no lançador de aplicativos ou no menu
+Iniciar e na Área de Trabalho. A entrada executa `gitpoulpi-desktop --launcher`
+diretamente, sem terminal, então **Aba inicial pelo lançador** vale para ela.
+Os arquivos dela têm nomes próprios, então os atalhos da interface de terminal
+nunca são tocados. No Linux a entrada leva a classe da janela
+(`gitpoulpi-desktop`), então um dock agrupa a janela sob ela. Como a da
+interface de terminal, a entrada acompanha sozinha um programa movido ou uma
+nova cor do polvo, a cada início. O programa de desktop tem a própria cor do
+polvo: a linha **Cor do polvo** das Configurações dele e a janela Sobre dele a
+definem (`desktop_logo_color`), e nem a cor da interface de terminal nem a do
+desktop muda a outra.
 
 Os aliases de comando, a entrada no PATH e o menu **Abrir no GitPoulpi** do
 gerenciador de arquivos pertencem à própria instalação e iniciam a interface de
@@ -176,6 +192,13 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
   [`ui.menu_bar`](desktop-toml.md#barra-de-menus-e-zoom).
 - **Zoom (%)** (Configurações > Aparência): o zoom da janela inteira, de 50 a
   300. Chave: [`ui.zoom_percent`](desktop-toml.md#barra-de-menus-e-zoom).
+- **Fontes** (Configurações > Aparência): uma família, um tamanho e um peso
+  para cada uma das partes interface, Log, barra lateral, detalhes e código.
+  Chaves: [`ui.font_<area>_*`](desktop-toml.md#fontes).
+- **Espaçamento das linhas** e **Tamanho dos círculos do grafo**
+  (Configurações > Log e grafo): o espaço entre duas linhas do Log e o tamanho
+  dos círculos do grafo. Chaves:
+  [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aparência-do-log).
 
 ![Configurações > Aparência na janela desktop, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)
 

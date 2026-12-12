@@ -6,6 +6,10 @@ Esta página dá nome a cada área da janela do GitPoulpi, de cima para baixo. A
 outras páginas usam os mesmos nomes. As imagens usam um pequeno repositório de
 demonstração com autores inventados.
 
+**Desktop.** O [GitPoulpi Desktop](desktop.md) tem as mesmas áreas com os mesmos
+nomes, mais uma barra de menus acima das abas (oculta até `Alt` ou `F10` por
+padrão).
+
 ![A janela principal com suas áreas: barra de abas, barra de ferramentas, barra lateral Refs, Log, painel de alterações em andamento, formulário de commit e linha de status](../images/hero.png)
 
 ## A moldura
@@ -37,6 +41,11 @@ A borda superior da janela mostra
 - **⌕ Busca global** (uma lupa e seu rótulo), logo à esquerda da engrenagem, abre a [busca global](search.md) (`Ctrl+Alt+F`). É a primeira coisa a ceder quando a barra de título fica estreita demais: primeiro some o rótulo (a lupa fica), depois o botão.
 - A **engrenagem** (`⚙`), logo à esquerda do **×**, abre as **Configurações** (`Ctrl+,`).
 - **×** na extremidade direita sai, como `q`.
+
+**Desktop.** No [GitPoulpi Desktop](desktop.md) a barra de título também tem os
+botões minimizar, maximizar e fechar da janela, e um botão **Paleta** logo à
+esquerda de Busca global abre a paleta de comandos (`Ctrl+P`); lá a linha de
+abas não tem botão `⌘`.
 
 ![A janela Sobre sobre a janela principal: o polvo em pixels, a versão, a licença, os recursos da compilação, os links e o número de crates](../images/about.png)
 
@@ -91,17 +100,20 @@ uma aba por repositório aberto. O `x` que fecha uma aba só aparece na aba ativ
 aba sob o ponteiro. A linha de abas só tem abas (o botão da
 [busca global](search.md) fica na barra de título).
 
-Quando as abas dos repositórios não cabem, a linha rola em vez de encolhê-las: as abas ficam
-entre dois botões de seta, `‹` à esquerda e `›` à direita. Uma seta fica esmaecida quando
-nenhuma aba está oculta daquele lado. Clique em uma seta para mostrar mais uma aba daquele
-lado (mantenha pressionado para continuar rolando), ou use a roda sobre a linha (para cima ou
-para a esquerda mostra as abas anteriores). Sempre que a aba atual muda (você troca de aba pelo
-teclado, pelo seletor de abas ou pela paleta, abre ou fecha uma aba, ou redimensiona a janela),
-a linha rola o suficiente para mostrá-la inteira. Havendo espaço, um botão `…` depois da seta
-direita abre o seletor de abas. Arrastar uma aba sobre uma seta rola a linha enquanto você a
-mantém ali, para soltá-la depois das abas visíveis. `Ctrl+N` coloca um distintivo em cada seta ativa.
+Quando as abas de repositório não cabem, a linha rola em vez de encolhê-las:
+as abas ficam entre dois botões de seta, `‹` à esquerda e `›` à direita. Uma
+seta fica esmaecida quando nenhuma aba está escondida do lado dela. Clique numa
+seta para mostrar mais uma aba daquele lado (segure para continuar rolando), ou
+use a roda sobre a linha (para cima ou para a esquerda mostra as abas
+anteriores). Sempre que a aba atual muda (você troca de aba pelo teclado, pelo
+seletor de abas ou pela paleta, abre ou fecha uma aba, ou redimensiona a
+janela), a linha rola só o suficiente para mostrá-la inteira. A linha sempre
+termina com dois botões, em qualquer largura da janela: `⌘` abre a paleta de
+comandos (`Ctrl+P`) e `…` abre o seletor de abas (`t`). Arrastar uma aba sobre
+uma seta rola a linha enquanto você a segura ali, para soltá-la além das abas
+visíveis. `Ctrl+N` põe um selo em cada seta ativa.
 
-**Configurações > Aparência > Posição da barra de abas** move esta linha para o fim da janela (abaixo da linha de status) ou a transforma em uma coluna na borda esquerda: uma aba por linha, primeiro Início, depois a etiqueta do espaço de trabalho, o Radar, a aba Espaços de trabalho, as abas (um nome longo termina em `…`) e o `+`. Quando há mais abas que linhas, uma linha `…` mostra quantas estão ocultas acima (`▲`) e abaixo (`▼`) e abre a lista de abas; a roda rola a coluna. Ao lado de uma barra de ferramentas em coluna, as abas ficam por fora. Uma janela com menos de 80 colunas mantém as abas no topo. Cliques, a cruz de fechar, clique do meio, o menu do clique direito, arrastar para reordenar e o teclado funcionam igual em qualquer posição.
+**Configurações > Aparência > Posição da barra de abas** move esta linha para a parte de baixo da janela (abaixo da linha de status) ou a transforma numa coluna na borda esquerda: uma aba por linha, primeiro Início, depois o chip do espaço de trabalho, o Radar, a aba Espaços de trabalho, as abas (um nome longo termina em `…`), uma linha `…` que abre a lista de abas (com quantas abas estão escondidas acima, `▲`, e abaixo, `▼`, quando há mais abas que linhas) e termina com o botão de paleta `⌘`, e o `+`. A roda rola a coluna. Ao lado de uma barra de ferramentas em coluna, as abas ficam do lado de fora. Uma janela com menos de 80 colunas mantém as abas no topo. Cliques, botões de fechar, clique do meio, menu de contexto, arrastar para reordenar e teclado funcionam do mesmo jeito em todas as posições.
 
 - O **+** logo depois da última aba abre um pequeno menu: **Nova aba** (`Alt+T`, paleta
   **Aba: Nova aba**) e, enquanto as abas deles estão fechadas, **Radar** e
@@ -288,7 +300,9 @@ Linhas especiais:
   Clique nela para fazer stage e commit no painel da direita.
 - **Linhas de stash**: um quadradinho em uma faixa, ao lado do commit em que o stash
   foi feito.
-- Durante uma busca, as linhas que não correspondem ficam esmaecidas.
+- Durante uma busca ou um filtro de autor, o texto das linhas que não
+  correspondem (mensagem, autor, data, alterações, SHA) fica esmaecido; o grafo
+  e as etiquetas de ref delas mantêm as cores.
 
 Passe o mouse sobre uma célula para ver uma dica com o texto completo. Clique com o botão direito em uma linha para ver o
 [menu de commit](log-and-history.md#o-menu-do-commit).
@@ -297,7 +311,9 @@ Passe o mouse sobre uma célula para ver uma dica com o texto completo. Clique c
 
 ## O painel da direita
 
-O painel da direita acompanha a seleção no Log.
+O painel da direita acompanha a seleção no Log. O `›` na ponta esquerda do
+título dele o recolhe (`Ctrl+N Shift+L`), espelhando o `‹` do título da barra
+lateral Refs; uma faixa fina na borda da janela o traz de volta.
 
 **Alterações em andamento** (a linha WIP está selecionada):
 
@@ -357,7 +373,8 @@ de volta. Uma barra de botões corre pelo topo:
 | `↑` `↓` | Hunk anterior ou seguinte. |
 | **Inline**, **Dividido** | Uma coluna, ou lado a lado. |
 | **Hunks** | Só os hunks alterados, ou o arquivo inteiro. |
-| **EB** | Mostra ou oculta alterações só de espaços em branco. |
+| **EB** | Mostrar os espaços em branco: `·` para um espaço, `→` para uma tabulação, `¬` no fim da linha, numa cor suave (desativado por padrão; uma cópia sempre dá o texto real). |
+| **⋯** | Os botões que não cabem, e **Ignorar espaços em branco** (`Shift+S`): ocultar as alterações que diferem só em espaços em branco (desativado por padrão). |
 | **Quebra** | Quebra linhas longas. |
 | **Mapa** | Um minimapa do arquivo inteiro ao lado da barra de rolagem. |
 | **Codificação** | A codificação em que o arquivo é lido (**Auto** primeiro). |
@@ -437,6 +454,11 @@ barra lateral Refs, o Log e o painel da direita, a altura de cada seção de Ref
 o bloco da mensagem de commit, as larguras das colunas do Log, os painéis do editor de merge e
 o divisor do seletor de pastas. Os tamanhos são guardados como partes da janela, então um
 layout feito em um terminal largo também cabe em um estreito.
+
+**Desktop.** O [GitPoulpi Desktop](desktop.md) também lembra o tamanho e a
+posição da janela, e guarda os tamanhos de painéis e colunas em pixels no
+`desktop.toml`; as larguras das colunas do Log podem ser guardadas por
+repositório.
 
 Para redefinir todos os tamanhos, execute o comando da paleta `Navegação: redefinir o layout`. Alguns
 tamanhos também têm sua própria redefinição: `Navegação: redefinir os tamanhos das seções Refs`,

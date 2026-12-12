@@ -62,7 +62,8 @@ d'auteurs à Gravatar, et interroge votre compte GitHub/GitLab connecté)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` ou `split` (`m` dans un diff). |
 | `ui.diff_hunks_only` | `true` | `false` montre tout le fichier avec les modifications en place (`H`). |
-| `ui.diff_show_whitespace` | `true` | Montrer les modifications d'espaces seuls (`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | Esp. (`s`) : dessine un espace en `·`, une tabulation en `→` et la fin de ligne en `¬`, dans une couleur atténuée, sur les lignes du diff et de la vue Fichier. Une copie donne toujours le vrai texte. |
+| `ui.diff_ignore_whitespace` | `false` | Ignorer les espaces (le menu `⋯` de la barre du diff, `Shift+S`) : une ligne supprimée et la ligne ajoutée qu'elle est devenue, égales une fois leurs blancs retirés, s'affichent comme une seule ligne inchangée, et un hunk sans autre modification disparaît. Désactivé : les modifications d'espaces seuls s'affichent. |
 | `ui.diff_word_wrap` | `false` | Replie les longues lignes du diff (`w` ; Paramètres > Diff et éditeur). |
 | `ui.diff_intraline` | `true` | Peint les mots modifiés d'une ligne modifiée avec un fond plus marqué (palette *Diff : Basculer la mise en évidence des mots modifiés* ; Paramètres > Diff et éditeur). |
 | `ui.minimap` | `false` | Une minimap à côté de la barre de défilement du diff et de l'éditeur (`M`). |
@@ -118,6 +119,11 @@ en anglais quelle que soit la langue.
 accepté au chargement), `ui.date_word_format` (retiré des Paramètres ; encore accepté au
 chargement). L'ancien
 `ui.diff_view_mode` est lu une fois comme `diff_layout` / `diff_hunks_only`.
+L'ancien `ui.diff_show_whitespace` (qui voulait dire « montrer les modifications
+d'espaces seuls ») se lit comme `diff_ignore_whitespace = true` quand il vaut
+`false` et que le fichier ne définit pas lui-même `diff_ignore_whitespace` ; il
+n'active jamais les symboles et n'est jamais réécrit. Sa variable
+d'environnement `GITPOULPI_UI_DIFF_SHOW_WHITESPACE` est lue de la même façon.
 
 ## `[merge]`
 

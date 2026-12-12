@@ -83,6 +83,30 @@ PowerShell 的名称：`-Langs -Integrations -Themes -LogoColors -LogoDefault -I
 
 当目标是 Windows 时，`gitpoulpi` 可执行文件会以章鱼作为图标，在构建时生成（无需 Python 或 ImageMagick），颜色为所选的图标颜色，尺寸从 16 到 128 px。它通过 `winresource` crate 嵌入，并需要平台的资源编译器（MSVC 上是 Windows SDK 的 `rc.exe`，GNU 上是 `windres`）。如果缺失，构建只会打印警告，可执行文件保留默认图标。在 GNU 工具链上，只有 `gitpoulpi` 带有该图标（否则资源会被链接两次）。面向 Linux 和 macOS 的构建会忽略以上所有内容，只保留颜色表。
 
+## 桌面窗口
+
+[桌面窗口](desktop.md)在 `desktop/` 中有自己的 Cargo 工作区和自己的脚本，与终端二进制文件一样有三种变体：
+
+| 脚本（Linux / macOS，Windows） | 配置 | 输出 |
+|---|---|---|
+| `./build-desktop.sh`、`build-desktop` | `release`（日常构建，不使用 LTO） | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`、`build-desktop-opti` | `dist`（thin LTO） | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`、`build-desktop-custom` | `custom`（`dist` 的设置） | `desktop/target/custom/gitpoulpi-desktop` |
+
+根目录的快捷脚本调用 `scripts/build-desktop*.sh` 和 `scripts/build-desktop*.ps1`；在 Windows 上会加上 `.exe`，设置了 `CARGO_TARGET_DIR` 时，二进制文件会放到该文件夹而不是 `desktop/target/`。每个脚本都会打印二进制文件的大小。
+
+自定义脚本就是本页脚本的桌面模式（`scripts/build-custom.sh --desktop`、`build-custom.ps1 -Desktop`，基于 `cargo run -p xtask -- build-custom --desktop`）。它只提供桌面版可以省去的内容：
+
+- 语言、主题、徽标颜色和默认颜色，与上文相同；
+- AI、历史工坊及其重写脚本（`--[no-]ai`、`--[no-]history-rewrite`、`--[no-]rewrite-scripts`）。
+
+桌面版始终包含所有集成和所有其他视图，并且不嵌入可执行文件图标：`--integrations`、`--icon-color` 和其他 `--no-...` 选项在这里只会打印警告。它上次的选择与终端的分开保存（`target/custom-build/last-choices-desktop.env`，由 `--last` 读取）；保存的选择是共享的。`BUILD-FEATURES.txt` 写在二进制文件旁边。
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## 已保存的选择
 
 想在不重做全部选择的情况下重新构建新版本，可以把选择按名称保存，之后从它开始。与 `--preset` 一起给出的选项仍会覆盖已保存的值。

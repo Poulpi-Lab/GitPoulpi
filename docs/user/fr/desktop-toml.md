@@ -58,7 +58,8 @@ interroge votre compte GitHub/GitLab connecté)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` ou `split`. |
 | `ui.diff_hunks_only` | `true` | `false` montre tout le fichier avec les modifications en place. |
-| `ui.diff_show_whitespace` | `true` | Montre les modifications qui ne portent que sur des espaces. |
+| `ui.diff_whitespace_glyphs` | `false` | Esp. : dessine un espace en `·`, une tabulation en `→` et la fin de ligne en `¬`, dans une couleur atténuée. Une copie donne toujours le vrai texte. |
+| `ui.diff_ignore_whitespace` | `false` | Ignorer les espaces (le menu `...` de la barre du diff, `Shift+S`) : les modifications qui ne diffèrent que par des espaces s'affichent comme des lignes inchangées. L'ancien `ui.diff_show_whitespace` à `false` se lit ici comme `true` tant que cette clé est absente ; l'ancienne clé n'est jamais réécrite et n'active jamais les symboles. |
 | `ui.diff_word_wrap` | `false` | Replie les longues lignes du diff. |
 | `ui.diff_intraline` | `true` | Peint les mots modifiés d'une ligne modifiée avec un fond plus marqué. |
 | `ui.minimap` | `false` | Une minimap à côté de la barre de défilement du diff et de l'éditeur. |
@@ -172,12 +173,14 @@ vaut la valeur par défaut.
 | `ui.column_widths_px.author_w` | `130` | La colonne Auteur, de 72 à 400. |
 | `ui.column_widths_px.date_w` | `132` | La colonne Date, de 124 à 240. |
 | `ui.column_widths_px.sha_w` | `72` | La colonne SHA, de 72 à 160. |
+| `ui.column_widths_px.message_w` | absent | La colonne Message dans la disposition `scroll` du Log, de 80 à 4000, une fois glissée ou ajustée là ; absente, elle prend ce que les autres laissent. La disposition `fit` l'ignore. |
 | `ui.commit_column` | `"auto"` | La colonne des commits à côté d'une vue de diff, de fichier ou de blame : `auto` (affichée quand la fenêtre est assez large), `on`, `off`. |
 | `ui.commit_column_mode` | `"file"` | La liste qu'elle montre : `file` (les commits du fichier ouvert) ou `all` (tous les commits, avec le graphe). |
 | `ui.commit_column_widths_px` | vide | Les largeurs glissées des parties de la colonne des commits, par nom (`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`), de 24 à 800 ; une partie omise est automatique et un nom inconnu est ignoré. |
 
-La colonne Message prend ce que les autres laissent. `ui.column_widths_px` contient les
-largeurs d'un dépôt qui n'a pas les siennes (voir ci-dessous).
+La colonne Message prend ce que les autres laissent, sauf dans la disposition
+`scroll` une fois dimensionnée. `ui.column_widths_px` contient les largeurs d'un
+dépôt qui n'a pas les siennes (voir ci-dessous).
 
 ## `[repos."<path>"]`
 

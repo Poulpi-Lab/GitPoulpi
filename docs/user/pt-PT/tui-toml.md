@@ -62,7 +62,8 @@ e-mails dos autores ao Gravatar, e consulta a sua conta GitHub/GitLab ligada)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` ou `split` (`m` num diff). |
 | `ui.diff_hunks_only` | `true` | `false` mostra o ficheiro inteiro com as alterações no sítio (`H`). |
-| `ui.diff_show_whitespace` | `true` | Mostrar alterações só de espaços em branco (`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | EB (`s`): desenha um espaço como `·`, uma tabulação como `→` e o fim de linha como `¬`, numa cor suave, nas linhas do diff e da vista Ficheiro. Uma cópia dá sempre o texto real. |
+| `ui.diff_ignore_whitespace` | `false` | Ignorar espaços em branco (o menu `⋯` da barra do diff, `Shift+S`): uma linha removida e a linha adicionada em que se tornou, iguais depois de retirados os espaços em branco, aparecem como uma única linha inalterada, e um hunk sem outra alteração desaparece. Desativado: as alterações só de espaços em branco aparecem. |
 | `ui.diff_word_wrap` | `false` | Quebrar as linhas longas do diff (`w`; Definições > Diff e editor). |
 | `ui.diff_intraline` | `true` | Pinta as palavras alteradas de uma linha alterada com um fundo mais forte (paleta `Diff: alternar o destaque das palavras alteradas`; Definições > Diff e editor). |
 | `ui.minimap` | `false` | Um minimapa ao lado da barra de deslocação do diff e do editor (`M`). |
@@ -119,6 +120,11 @@ mantém os nomes em inglês seja qual for o idioma.
 ainda aceites ao carregar), `ui.date_word_format` (removida das Definições; ainda
 aceite ao carregar). O antigo
 `ui.diff_view_mode` é lido uma vez como `diff_layout` / `diff_hunks_only`.
+O antigo `ui.diff_show_whitespace` (que significava "mostrar as alterações só de
+espaços em branco") é lido como `diff_ignore_whitespace = true` quando vale
+`false` e o ficheiro não define ele próprio `diff_ignore_whitespace`; nunca ativa
+os símbolos e nunca é reescrito. A sua variável de ambiente
+`GITPOULPI_UI_DIFF_SHOW_WHITESPACE` é lida da mesma forma.
 
 ## `[merge]`
 

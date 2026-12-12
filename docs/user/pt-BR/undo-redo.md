@@ -119,8 +119,55 @@ preenchendo enquanto um indicador de progresso gira; ela nunca trava a interface
 ![Trabalho perdido: os dois commits de uma branch excluída (encontrados pelo reflog) e commits soltos](../images/lost-work.png)
 
 **Criar branch aqui** (`b`) recupera um commit com o nome que você escolher,
-**Cherry-pick** (`c`) o aplica na branch atual, **Mostrar no Log** (`s`) funciona
-para os que ainda são alcançáveis.
+**Criar tag aqui** (`t`) o fixa com uma tag (nome padrão `restored-<id curto>`),
+**Cherry-pick** (`c`) o aplica na branch atual. Um commit perdido não está no
+Log, então esta visualização não tem "Mostrar no Log" (a visualização Reflog o
+mantém para os commits ainda alcançáveis).
+
+**Restaurar alterações** traz de volta o que o commit alterou sem fazer commit:
+**Aplicar à árvore de trabalho** (`a`) reaplica as alterações do commit sobre os
+arquivos, tudo ou nada (o índice e o HEAD ficam como estão; um commit de merge é
+recusado). Quando não dá para aplicar de forma limpa, nada é tocado e o diálogo
+oferece **Salvar como stash** (`s`), que guarda as mesmas alterações como um novo
+stash; essa ação também está sempre disponível sozinha. As duas ficam no diário:
+`Ctrl+Z` devolve os arquivos ou remove o stash de novo. As mesmas ações são
+`gitpoulpi apply-commit <rev>` e `gitpoulpi stash from-commit <rev> [-m M]`, e a
+visualização Reflog também as tem.
+
+### Painéis, hunks e a janela
+
+Reflog e Trabalho perdido mostram a lista de commits à esquerda e, à direita, o
+cabeçalho do commit selecionado, **todos os arquivos que ele alterou** e os hunks
+do arquivo selecionado (só hunks, quebrados na largura do painel). A lista de
+arquivos é a do painel direito da janela principal: `Caminho` ou `Árvore` (`v`,
+ou clique no alternador), uma pasta recolhe com `Enter`, `Left` ou `Right`, um
+clique ou as setas escolhem um arquivo e os hunks dele aparecem abaixo (o daemon
+é consultado fora da thread da interface; os últimos arquivos ficam guardados).
+A lista de commits, a lista de arquivos e os hunks têm cada um uma barra de
+rolagem que você pode pressionar e arrastar.
+
+- `Tab` / `Shift+Tab` percorrem os painéis (lista, arquivos, hunks); as setas,
+  `PageUp`, `PageDown`, `Home` e `End` agem no painel que tem o teclado (a borda
+  dele fica acesa). `Enter` num arquivo passa para os hunks dele.
+- **Divisores**: arraste o que fica entre a lista e o painel da direita, ou o
+  que fica entre os arquivos e os hunks; dê um duplo clique num divisor para
+  restaurá-lo. No teclado: `Alt+Left` / `Alt+Right`, `Alt+Up` / `Alt+Down`,
+  `Alt+0` restaura os dois. A paleta tem `Reflog / Trabalho perdido: restaurar
+  tamanhos dos painéis`, `próximo painel` e `lista de arquivos por caminho ou
+  árvore`.
+- `Ctrl+N` mostra os selos sobre as três abas de visualização e os três
+  painéis, como na janela principal; a tecla de um selo vai direto para lá.
+- **Mover e redimensionar o diálogo**: arraste a barra de título para movê-lo,
+  arraste as bordas esquerda, direita e inferior ou um canto inferior (a alça
+  `◢`) para redimensioná-lo (nunca abaixo de 60 x 16, sempre na tela). O botão de
+  fechar mantém o clique e soltar fora do diálogo nunca o fecha. O equivalente
+  pelo teclado é `Ctrl+N` e depois `m`: as setas movem, `Shift`+setas
+  redimensionam, `0` restaura, `Enter` ou `Esc` saem (a borda avisa enquanto
+  está ativo). A paleta tem `Diálogo: mover ou redimensionar` e `Diálogo:
+  restaurar posição e tamanho`. Se o lugar é mantido depende de
+  `ui.dialog_geometry` (*Configurações > Aparência > Layout > Lembrar posição e
+  tamanho dos diálogos*): `session` (padrão), `saved` (restaurado no próximo
+  início) ou `never`.
 
 ## Pela paleta de comandos
 

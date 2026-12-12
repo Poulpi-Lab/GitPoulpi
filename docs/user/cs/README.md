@@ -26,9 +26,9 @@ budete potřebovat.
 3. **[Prohlídka rozhraní](interface-tour.md)**: název každé oblasti okna, s
    obrázky.
 
-Pro ty, kdo dávají přednost desktopovému prostředí, je **[GitPoulpi Desktop](desktop.md)**
-tentýž GitPoulpi ve vlastním nativním okně: co přidává, jak ho sestavit, kde jsou
-jeho nastavení a těch několik terminálových funkcí, které vynechává.
+**[GitPoulpi Desktop](desktop.md)** je tentýž GitPoulpi ve vlastním nativním
+okně: co přidává, jak ho sestavit, kde jsou jeho nastavení a těch několik
+terminálových funkcí, které vynechává.
 
 ## Najděte funkci
 

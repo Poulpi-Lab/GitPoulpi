@@ -6,6 +6,10 @@ GitPoulpi ist ein einziges Programm, `gitpoulpi`. Ohne Unterbefehl gestartet öf
 
 Aus Kompatibilitätsgründen enthält das Archiv außerdem drei kleine Relays, die nur `gitpoulpi` starten: `gitpoulpi-tui` (öffnet die Oberfläche; es wird in einem späteren Release entfernt), `gitpoulpi-mcp` (startet den MCP-Server; es bleibt für die gesamte 1.x-Linie erhalten, damit bestehende Agent-Konfigurationen weiter funktionieren) und `gitpoulpi-launch` (was die Verknüpfungen ausführen, um ein bereits geöffnetes GitPoulpi-Fenster zu zeigen, `gitpoulpi launch`; unter Windows hat es kein Konsolenfenster, ein Klick lässt also nie eines aufblitzen). Alles wird zusammen installiert, aktualisiert und entfernt.
 
+[GitPoulpi Desktop](desktop.md) ist dasselbe GitPoulpi in einem eigenen
+nativen Fenster. Es ist noch nicht in den Archiven, Installern und Paketen
+unten enthalten; jene Seite erklärt, wie Sie es bauen.
+
 ## Voraussetzungen
 
 - Ein **System-`git`** im `PATH`. GitPoulpi nutzt libgit2 für die meisten
@@ -227,7 +231,7 @@ diese Dateien an:
 
 | Was | Wo |
 |---|---|
-| Einstellungen (`config.toml` und `tui.toml`) und Sitzungen | Der Konfigurationsordner Ihres Betriebssystems. `GITPOULPI_CONFIG_DIR` ändert ihn. |
+| Einstellungen (`config.toml`, `tui.toml` und, für [GitPoulpi Desktop](desktop.md), `desktop.toml`) und Sitzungen | Der Konfigurationsordner Ihres Betriebssystems. `GITPOULPI_CONFIG_DIR` ändert ihn. |
 | Zustand pro Repository | Standardmäßig `gitpoulpi/` im `.git`-Ordner des Repositorys (`session.per_repo_state_dir` kann ihn nach `.gitpoulpi/` im Arbeitsverzeichnis oder in den Benutzerdatenordner verlegen). |
 | Caches (Avatare) | Der Cache-Ordner Ihres Betriebssystems. |
 | Tokens und API-Schlüssel | Ihr Credential-Helper. **Einstellungen > SSH & Zugangsdaten > Alle Benutzernamen und Passwörter vergessen** entfernt sie. |

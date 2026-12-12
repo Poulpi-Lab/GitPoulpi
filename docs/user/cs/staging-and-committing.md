@@ -132,7 +132,11 @@ Lišta nad ním přepíná zobrazení:
   (`m` přepíná rozvržení).
 - **Hunky** (`Shift+H`) ukáže jen změněné hunky s řádkem kontextu. Vypnutím
   uvidíte celý soubor.
-- **WS** (`s`) skryje změny, které se liší jen v bílých znacích.
+- **WS** (`s`) zobrazí bílé znaky: `·` pro mezeru, `→` pro tabulátor, `¬` na
+  konci řádku (ve výchozím stavu vypnuto; kopie vždy dá skutečný text).
+- **Ignorovat bílé znaky** (`Shift+S`, v nabídce `⋯` lišty) skryje změny, které
+  se liší jen v bílých znacích, včetně změny odsazení (ve výchozím stavu
+  vypnuto).
 - **Zalom.** (`w`) zalomí dlouhé řádky místo jejich oříznutí.
 - **Mapa** (`Shift+M`) ukáže minimapu celého souboru vedle posuvníku.
   Kliknutím skočíte. Další výskyty vybraného slova jsou podbarvené a označené

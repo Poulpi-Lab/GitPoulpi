@@ -6,6 +6,10 @@ Questa pagina dà un nome a ogni area della finestra di GitPoulpi, dall'alto ver
 il basso. Le altre pagine usano gli stessi nomi. Le immagini usano un piccolo
 repository dimostrativo con autori inventati.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) ha le stesse aree con gli stessi
+nomi, più una barra dei menu sopra le schede (nascosta finché non premi `Alt` o
+`F10`, per impostazione predefinita).
+
 ![La finestra principale con le sue aree: barra delle schede, barra degli strumenti, barra laterale Refs, Log, pannello delle modifiche in corso, modulo di commit e barra di stato](../images/hero.png)
 
 ## La cornice
@@ -38,6 +42,11 @@ Il bordo superiore della finestra riporta
 - **⌕ Ricerca globale** (una lente e la sua etichetta), subito a sinistra dell'ingranaggio, apre la [ricerca globale](search.md) (`Ctrl+Alt+F`). È il primo elemento a cedere il posto quando la barra del titolo è troppo stretta: prima sparisce l'etichetta (la lente resta), poi il pulsante.
 - L'**ingranaggio** (`⚙`), subito a sinistra della **×**, apre le **Impostazioni** (`Ctrl+,`).
 - **×** all'estremità destra esce, come `q`.
+
+**Desktop.** In [GitPoulpi Desktop](desktop.md) la barra del titolo contiene
+anche i pulsanti riduci a icona, ingrandisci e chiudi della finestra, e un
+pulsante **Palette** subito a sinistra di Ricerca globale apre la palette dei
+comandi (`Ctrl+P`); lì la riga delle schede non ha il pulsante `⌘`.
 
 ![La finestra Informazioni sopra la finestra principale: il polpo in pixel, la versione, la licenza, le funzionalità della build, i link e il numero di crate](../images/about.png)
 
@@ -99,9 +108,21 @@ una scheda per ogni repository aperto. La `x` che chiude una scheda compare solo
 scheda attiva e su quella sotto il puntatore. La barra delle schede contiene solo schede
 (il pulsante della [ricerca globale](search.md) è nella barra del titolo).
 
-Quando le schede dei repository non ci stanno, la riga scorre invece di restringerle: le schede stanno tra due pulsanti a freccia, `‹` a sinistra e `›` a destra. Una freccia è attenuata quando da quel lato non c'è nessuna scheda nascosta. Clicca una freccia per mostrare una scheda in più da quel lato (tienila premuta per continuare a scorrere), oppure usa la rotella sulla riga (su o a sinistra mostra le schede precedenti). Ogni volta che la scheda attiva cambia (cambi scheda dalla tastiera, dal selettore di schede o dalla palette, apri o chiudi una scheda, o ridimensioni la finestra), la riga scorre quanto basta per mostrarla intera. Se c'è spazio, un pulsante `…` dopo la freccia destra apre il selettore di schede. Trascinare una scheda su una freccia fa scorrere la riga finché la tieni lì, così puoi rilasciarla oltre le schede visibili. `Ctrl+N` mette un badge su ogni freccia attiva.
+Quando le schede dei repository non ci stanno, la riga scorre invece di
+restringerle: le schede stanno tra due pulsanti freccia, `‹` a sinistra e `›` a
+destra. Una freccia è attenuata quando nessuna scheda è nascosta dal suo lato.
+Fai clic su una freccia per mostrare una scheda in più da quel lato (tienila
+premuta per continuare a scorrere), oppure usa la rotella sulla riga (verso
+l'alto o a sinistra mostra le schede precedenti). Ogni volta che la scheda
+corrente cambia (cambi scheda da tastiera, dal selettore delle schede o dalla
+palette, apri o chiudi una scheda, o ridimensioni la finestra), la riga scorre
+quanto basta per mostrarla intera. La riga termina sempre con due pulsanti, a
+qualsiasi larghezza della finestra: `⌘` apre la palette dei comandi (`Ctrl+P`) e
+`…` apre il selettore delle schede (`t`). Trascinare una scheda su una freccia
+fa scorrere la riga finché la tieni lì, così puoi rilasciarla oltre le schede
+visibili. `Ctrl+N` mette un badge su ogni freccia attiva.
 
-**Impostazioni > Aspetto > Posizione della barra delle schede** sposta questa riga in fondo alla finestra (sotto la barra di stato) o ne fa una colonna al bordo sinistro: una scheda per riga, prima Home, poi il chip dell'area di lavoro, il Radar, la scheda Aree di lavoro, le schede (un nome lungo finisce con `…`) e il `+`. Quando le schede superano le righe, una riga `…` mostra quante sono nascoste sopra (`▲`) e sotto (`▼`) e apre l'elenco delle schede; la rotella scorre la colonna. Accanto a una barra degli strumenti in colonna, le schede restano all'esterno. Una finestra sotto le 80 colonne tiene le schede in alto. Clic, croce di chiusura, clic centrale, menu del clic destro, trascinamento per riordinare e tastiera funzionano allo stesso modo in ogni posizione.
+**Impostazioni > Aspetto > Posizione della barra delle schede** sposta questa riga in fondo alla finestra (sotto la riga di stato) o la trasforma in una colonna sul bordo sinistro: una scheda per riga, prima Home, poi il chip dello spazio di lavoro, il Radar, la scheda Spazi di lavoro, le schede (un nome lungo finisce con `…`), una riga `…` che apre l'elenco delle schede (con quante schede sono nascoste sopra, `▲`, e sotto, `▼`, quando sono più delle righe) e termina con il pulsante della palette `⌘`, e il `+`. La rotella fa scorrere la colonna. Accanto a una barra degli strumenti in colonna, le schede restano all'esterno. Una finestra con meno di 80 colonne tiene le schede in alto. Clic, crocette di chiusura, clic centrale, menu contestuale, trascinamento per riordinare e tastiera funzionano allo stesso modo in tutte le posizioni.
 
 - Il **+** subito dopo l'ultima scheda apre un piccolo menu: **Nuova scheda** (`Alt+T`,
   palette **Scheda: Nuova scheda**) e, finché le loro schede sono chiuse, **Radar** e
@@ -291,7 +312,9 @@ Righe speciali:
   aggiunti. Cliccala per fare stage e commit nel pannello destro.
 - **Righe di stash**: un piccolo quadrato su una corsia, accanto al commit su cui
   è stato creato lo stash.
-- Durante una ricerca, le righe che non corrispondono sono attenuate.
+- Durante una ricerca o un filtro per autore, il testo delle righe che non
+  corrispondono (messaggio, autore, data, modifiche, SHA) è attenuato; il loro
+  grafo e le loro etichette dei ref mantengono i colori.
 
 Passa il mouse su una cella per un tooltip con il testo completo. Clic destro su una
 riga per il [menu del commit](log-and-history.md#il-menu-del-commit).
@@ -300,7 +323,10 @@ riga per il [menu del commit](log-and-history.md#il-menu-del-commit).
 
 ## Il pannello destro
 
-Il pannello destro segue la selezione nel Log.
+Il pannello destro segue la selezione nel Log. La `›` all'estremità sinistra
+del suo titolo lo comprime (`Ctrl+N Shift+L`), speculare alla `‹` del titolo
+della barra laterale Refs; una sottile striscia sul bordo della finestra lo fa
+riapparire.
 
 **Modifiche in corso** (la riga WIP è selezionata):
 
@@ -354,7 +380,8 @@ In alto corre una barra di pulsanti:
 | `↑` `↓` | Hunk precedente o successivo. |
 | **Inline**, **Affiancato** | Una colonna, oppure affiancate. |
 | **Hunk** | Solo gli hunk modificati, oppure l'intero file. |
-| **WS** | Mostra o nasconde le modifiche di soli spazi. |
+| **WS** | Mostra gli spazi: `·` per uno spazio, `→` per una tabulazione, `¬` a fine riga, in un colore tenue (disattivato per impostazione predefinita; una copia dà sempre il testo reale). |
+| **⋯** | I pulsanti che non ci stanno, e **Ignora gli spazi** (`Shift+S`): nasconde le modifiche che differiscono solo negli spazi (disattivato per impostazione predefinita). |
 | **A capo** | Manda a capo le righe lunghe. |
 | **Mappa** | Una minimappa dell'intero file accanto alla barra di scorrimento. |
 | **Codifica** | La codifica con cui viene letto il file (prima **Auto**). |
@@ -435,6 +462,11 @@ sezione Refs, il blocco del messaggio di commit, le larghezze delle colonne del 
 i pannelli dell'editor di merge e il divisore del selettore di cartelle. Le
 dimensioni sono salvate come frazioni della finestra, quindi un layout creato su un
 terminale largo va bene anche su uno stretto.
+
+**Desktop.** [GitPoulpi Desktop](desktop.md) ricorda anche la dimensione e la
+posizione della finestra, e tiene le dimensioni di pannelli e colonne in pixel
+in `desktop.toml`; le larghezze delle colonne del Log possono essere tenute per
+repository.
 
 Per reimpostare tutte le dimensioni, esegui il comando della palette `Navigazione:
 Reimposta il layout`. Alcune dimensioni hanno anche un proprio ripristino:

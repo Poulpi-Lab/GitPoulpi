@@ -60,7 +60,8 @@
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` または `split`（diff 内の `m`）。 |
 | `ui.diff_hunks_only` | `true` | `false` にすると、ファイル全体を変更箇所付きで表示します（`H`）。 |
-| `ui.diff_show_whitespace` | `true` | 空白のみの変更を表示します（`s`）。 |
+| `ui.diff_whitespace_glyphs` | `false` | WS（`s`）：diff とファイルビューの行で、スペースを `·`、タブを `→`、行末を `¬` として淡い色で描きます。コピーすると常に実際のテキストになります。 |
+| `ui.diff_ignore_whitespace` | `false` | 空白を無視（diff バーの `⋯` メニュー、`Shift+S`）：削除された行と、それが変わった追加行が、空白を除けば同じとき、1 つの変更のない行として表示し、ほかの変更のない hunk は消えます。オフでは空白だけの変更が表示されます。 |
 | `ui.diff_word_wrap` | `false` | 長い diff の行を折り返します（`w`。設定 > diffとエディター）。 |
 | `ui.diff_intraline` | `true` | 変更された行の変更された単語を、より濃い背景色で塗ります（パレットの `Diff: 変更された単語のハイライトを切り替え`。設定 > diffとエディター）。 |
 | `ui.minimap` | `false` | diffとエディターのスクロールバーの横にミニマップを表示します（`M`）。 |
@@ -101,6 +102,7 @@ diff の中で切り替えたトグルはここにすぐ保存され、その後
 | `ui.image_view_sync` | `true` | 変更前と変更後のペインで、ズームとスクロール位置を共有します。 |
 
 **まだ使われていません**（受け付けられ、保存されますが、何も読み取りません）：`ui.graph_colorization`（設定から削除済みで、読み込み時には受け付けます）、`ui.date_word_format`（設定から削除済みで、読み込み時には受け付けます）。古い `ui.diff_view_mode` は一度だけ読まれ、`diff_layout` / `diff_hunks_only` になります。
+古い `ui.diff_show_whitespace`（「空白だけの変更を表示する」という意味でした）は、値が `false` でファイル自体が `diff_ignore_whitespace` を設定していないとき、`diff_ignore_whitespace = true` として読まれます。記号をオンにすることはなく、書き直されることもありません。環境変数 `GITPOULPI_UI_DIFF_SHOW_WHITESPACE` も同じように読まれます。
 
 ## `[merge]`
 

@@ -80,6 +80,9 @@ Un breve menu a tendina senza campo filtro sceglie la riga al primo clic. Un men
 contestuale esegue la riga al primo clic. I tasti per questi elenchi sono in
 [Scorciatoie da tastiera](keybindings.md#elenchi-popup-filtrabili).
 
+**Desktop:** nelle Impostazioni di [GitPoulpi Desktop](desktop.md), ogni elenco
+a discesa sceglie al primo clic, anche quelli con un campo di filtro.
+
 ## Barre di scorrimento
 
 Ogni area che può scorrere mostra una sottile barra di scorrimento sul suo bordo
@@ -124,9 +127,13 @@ sulle sue barre di scorrimento. Clicca un segno per andarci.
 - **Trascina il bordo tra due intestazioni del Log** (per impostazione predefinita lo spazio, dall'intestazione o da qualsiasi punto della tabella; Impostazioni > Log e grafo > Ridimensionamento delle colonne) per ridimensionare una colonna (da tastiera: `Shift+C` per scegliere una colonna, poi `]` / `[`).
 - **Doppio clic sul bordo tra due intestazioni del Log** per adattare la colonna alla sua sinistra al contenuto (da tastiera: `Shift+C` per scegliere una colonna, poi `=`; `+` adatta ogni colonna). L'ultima colonna ha una maniglia sulla sua ultima cella: trascinala per ridimensionare quella colonna, e la colonna Messaggio prende la differenza.
 - **Scorri il Log lateralmente** (la disposizione `scroll` delle colonne; Impostazioni > Log e grafo > Disposizione delle colonne, o la casella `Scorri lateralmente` del selettore): la rotella orizzontale o `Shift`+rotella sopra la tabella, la barra sul bordo inferiore (trascina il cursore, premi la traccia libera, clicca le frecce alle estremità), oppure `Shift+Sinistra` / `Shift+Destra`. Nella disposizione `fit` predefinita le colonne riempiono il pannello e non c'è nulla da scorrere.
-- **Trascina un'intestazione del Log** per spostare la colonna: un fantasma del suo nome segue il puntatore, l'intestazione che ha lasciato è attenuata e una barra d'accento segna lo slot in cui finirebbe. Le colonne si spostano al rilascio; `Esc` annulla e il puntatore mostra la mano aperta mentre la porti (da tastiera: `Shift+C` per scegliere una colonna, poi `<` / `>`).
+- **Trascina un'intestazione del Log** per spostare la colonna: un fantasma del suo nome segue il puntatore, l'intestazione che ha lasciato è attenuata e una barra d'accento segna lo slot in cui finirebbe. Le colonne si spostano al rilascio; `Esc` annulla; il puntatore mostra la mano aperta sul nome di un'intestazione e la mano chiusa mentre la porti (da tastiera: `Shift+C` per scegliere una colonna, poi `<` / `>`).
 - **Scorri lateralmente un pannello a elenco** quando una riga è più larga del pannello: una sezione Refs (il nome lungo di un branch, di un tag o di uno stash), gli elenchi File non in stage e File in stage, i file modificati del commit (o di un confronto) e le righe di informazione dei dettagli del commit (id, autore, data di creazione, conteggi). La rotella orizzontale o `Shift`+rotella sopra il pannello lo fa scorrere; una barra compare sul bordo inferiore del pannello solo finché qualcosa trabocca (trascina il suo cursore, premi la guida vuota, clicca le frecce alle estremità), quindi non occupa mai una riga. Da tastiera, `Alt+Left` / `Alt+Right` fanno scorrere il pannello che ha il focus (il Log fa scorrere i dettagli del commit; dentro i file modificati, i file); la palette ha `Vista: Scorri il pannello a sinistra/destra`. Scorre l'intera riga (rientro, segno di stato, freccia e nome insieme); il titolo del pannello, il suo bordo, le barre di scorrimento e il pulsante Stage/Unstage di una riga di Stato sotto il puntatore restano fermi. Un nome non viene più tagliato con i puntini di sospensione: la sua coda è a uno scorrimento di distanza (un branch con altre destinazioni di push mantiene invece in vista il suo badge `⇉`, quindi è il suo nome a cedere). L'offset è per pannello, si ferma alla riga più larga in vista e viene dimenticato quando cambi repository. Il blocco del messaggio di commit manda a capo il testo, quindi non ha nulla da scorrere. Mentre una sezione è scorsa lateralmente il suo bordo inferiore porta la barra, quindi ridimensiona quella sezione con i suoi comandi da tastiera o da una sezione che ci sta tutta.
 - **Trascina un branch remoto su un altro branch dello stesso remoto** (nel pannello Refs o da un'etichetta di ref del Log) e rilascia: il menu di rilascio propone *Avvia una pull request verso <destinazione> da <origine>...*, che apre il modulo di creazione con entrambi i branch compilati. Trascinare un branch locale già pushato su un branch remoto del suo remoto la propone accanto a Push. L'equivalente da tastiera è `m` sull'origine, poi `Shift+M` sulla destinazione (vedi "Trascinare i ref sui commit" nella pagina Log e cronologia).
+
+**Desktop:** [GitPoulpi Desktop](desktop.md) non fa scorrere lateralmente i
+pannelli a elenco: i nomi lunghi finiscono con i puntini di sospensione, e
+trascinare il divisore del pannello ne mostra di più.
 
 GitPoulpi ricorda ogni dimensione. Vedi
 [Le dimensioni vengono ricordate](interface-tour.md#le-dimensioni-vengono-ricordate).
@@ -145,11 +152,13 @@ GitPoulpi ricorda ogni dimensione. Vedi
 - **Clicca l'ingranaggio** nella barra del titolo, a sinistra della ×, per le
   Impostazioni.
 - **Clicca ×** all'estremità destra della barra del titolo per uscire.
+- **Desktop:** in [GitPoulpi Desktop](desktop.md), **fai clic su Palette** nella barra del titolo, subito a sinistra di Ricerca globale, per la palette dei comandi; lì la riga delle schede non ha la `⌘`.
 - **Clicca una scheda** per passare a essa. **Clicca la sua `x`** (mostrata sulla scheda
   attiva e su quella sotto il puntatore) per chiuderla. **Trascina una scheda** di lato per
   riordinarla. **Clic destro su una scheda** per il menu della scheda.
 - **Clic con il tasto centrale su una scheda** per chiuderla, come la sua `x`.
 - **Clicca `‹` o `›`** alle estremità delle schede (compaiono quando non ci stanno tutte) per far scorrere la riga di una scheda; tieni premuto il pulsante per continuare a scorrere, oppure usa la rotella sulla riga. Anche trascinare una scheda su una freccia fa scorrere la riga. La riga scorre da sola per mostrare la scheda attiva ogni volta che cambia.
+- **Fai clic su `⌘`** all'estremità destra della riga delle schede per aprire la palette dei comandi (`Ctrl+P`), e **fai clic su `…`** accanto per il selettore delle schede (`t`). Ci sono sempre entrambi, a qualsiasi larghezza della finestra.
 - **Clicca il `+`** dopo l'ultima scheda per un menu: Nuova scheda (`Alt+T`) e, finché le loro schede sono chiuse, Radar e Aree di lavoro (`Alt+J`).
 - **Clicca l'icona della casa** per la scheda Home.
 - **Clicca la scheda Radar o Aree di lavoro** per aprirla; la sua `x`, un clic centrale o `Ctrl+W` la chiude. **Clicca il chip dell'area di lavoro** (`Alt+W`) per cambiare area di lavoro.
@@ -556,6 +565,10 @@ Negli altri terminali (Rio, Alacritty, Tabby, iTerm2, Terminal.app, Windows Term
 [Scegliere un terminale](terminals.md#forma-del-puntatore-del-mouse-osc-22). Il divisore o il pulsante
 sotto il puntatore si illumina in ogni terminale.
 
+**Desktop:** [GitPoulpi Desktop](desktop.md) mostra sempre queste forme del
+puntatore, con i puntatori del sistema; non entra in gioco alcun supporto del
+terminale.
+
 Lo stesso tipo di componente dà lo stesso puntatore in tutta l'app: i pulsanti di una revisione mostrata sopra il Radar (schede, la croce di chiusura, i pulsanti dei popup) e i pulsanti Azioni del Radar prendono la mano come ogni altro pulsante.
 
 - **I pulsanti sono veri pulsanti**, in Impostazioni (Integrazioni: Modifica, Disconnetti,
@@ -570,7 +583,9 @@ Lo stesso tipo di componente dà lo stesso puntatore in tutta l'app: i pulsanti 
 - **Il cursore di testo (I-beam)** è sulle caselle di input, su tutta la casella: le caselle di ricerca (ricerca globale, Impostazioni, palette dei comandi, Home), i filtri (Refs, file, Radar, Log delle attività, ricerca del pannello delle issue), le righe di testo, numero e area di Impostazioni (anche mentre le modifichi), i campi delle finestre di dialogo, le caselle dei commenti di revisione, il compositore di commit, il testo dell'editor di file e il risultato modificabile dell'editor di merge (i suoi pannelli di sola lettura mantengono la freccia, perché un trascinamento lì non seleziona nulla). Una regola copre anche il testo di sola lettura: dovunque un trascinamento del mouse possa selezionare del testo, il puntatore è l'I-beam. Sono il codice di un diff (la vista Diff, Inline e Split, e il pannello diff della revisione), la Vista file e il codice del Blame. I loro numeri di riga, segni e intestazioni degli hunk mantengono la freccia, e un pulsante su una riga mantiene la mano. Lo stesso vale per la conversazione di una issue o di una richiesta (anche la Panoramica della revisione e il suo blocco della bozza), il messaggio dei dettagli del commit, le Note di rilascio, il Log delle attività (entrambe le schede), il popup di aiuto, l'anteprima Markdown dell'editor dei commenti e i commenti, le note in sospeso e i suggerimenti dentro il diff della revisione: un trascinamento seleziona il testo (un semplice clic mantiene il suo significato: un link si apre, un pulsante agisce, una voce del Log delle attività o una discussione si apre o si chiude), `Ctrl+C` lo copia, `Esc` o un clic lo scarta. Una selezione segue il suo testo quando scorri. Anche il messaggio del commit è modificabile (il doppio clic lo corregge), e l'intero blocco si illumina leggermente.
 - **Nei dettagli del commit** le righe di informazione sono controlli: clicca `commit: <id>` per copiare l'id breve (tooltip *Copia*; palette: *Commit: Copia lo SHA breve*), clicca `parent: <id>` per selezionare quel genitore nel Log, scorrendo fino a esso (tooltip *Vai al commit nel grafo*; palette: *Commit: Vai al genitore*, che lo dice quando il commit è una radice), doppio clic sulla riga dell'autore o della data per correggerla (la mano e un lieve segno le indicano). La riga delle statistiche informa soltanto e mantiene la freccia.
 
-I puntatori di ridimensionamento restano sui divisori e sui bordi di colonna, e la mano aperta compare solo mentre trasporti un ref.
+- **Il trascinamento** ha due mani. Un nome nell'intestazione del Log o della colonna dei commit si può solo trascinare (un clic lì non fa nulla): mostra la mano aperta. Un elemento che si può trascinare e anche cliccare mantiene la sua mano che indica (una scheda, un'etichetta di ref), e una riga mantiene la sua freccia (un ref, una riga di elenco delle Impostazioni, un passo di rebase, un file del compositore di commit, una scheda della bacheca). Mentre ne porti uno, il puntatore è la mano chiusa, qualunque cosa sorvoli, finché non lo rilasci o premi `Esc`. Su Windows, una versione di WezTerm mostra la mano semplice per entrambe le mani (Windows non ha una mano chiusa), e mintty mostra il suo puntatore di spostamento per entrambe.
+
+I puntatori di ridimensionamento restano sui divisori e sui bordi di colonna.
 
 ## Copiare negli appunti
 
@@ -580,3 +595,6 @@ e, dove il terminale è noto per rispettarlo, lo inviano anche al terminale
 non lo supporta (iTerm2 finché il suo permesso per gli appunti non è attivo, Terminal.app,
 GNU screen), non viene copiato nulla e la riga di stato dice che il testo è stato solo inviato
 al terminale. Vedi [Scegliere un terminale](terminals.md#appunti-azioni-di-copia).
+
+**Desktop:** [GitPoulpi Desktop](desktop.md) copia solo negli appunti del
+sistema; OSC 52 non entra in gioco.

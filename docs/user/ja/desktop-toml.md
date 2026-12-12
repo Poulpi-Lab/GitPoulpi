@@ -55,7 +55,8 @@
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` または `split`。 |
 | `ui.diff_hunks_only` | `true` | `false` にすると、変更をその場に表示したままファイル全体を表示します。 |
-| `ui.diff_show_whitespace` | `true` | 空白だけの変更を表示します。 |
+| `ui.diff_whitespace_glyphs` | `false` | WS：スペースを `·`、タブを `→`、行末を `¬` として淡い色で描きます。コピーすると常に実際のテキストになります。 |
+| `ui.diff_ignore_whitespace` | `false` | 空白を無視（diff バーの `...` メニュー、`Shift+S`）：空白だけが異なる変更を、変更のない行として表示します。このキーがない間は、古い `ui.diff_show_whitespace` が `false` ならここでは `true` として読まれます。古いキーが書き直されることはなく、記号をオンにすることもありません。 |
 | `ui.diff_word_wrap` | `false` | diff の長い行を折り返します。 |
 | `ui.diff_intraline` | `true` | 変更された行のうち、変更された単語を濃い背景で塗ります。 |
 | `ui.minimap` | `false` | diff とエディターのスクロールバーの横にミニマップを表示します。 |
@@ -100,6 +101,34 @@ diff の中で切り替えた diff の設定は、すぐにここに保存され
 | `ui.menu_bar` | `"auto"` | `auto`：`Alt` か `F10` を押すまでメニューバーを隠します。`always`：常に表示します。設定 > 外観 > **メニューバー**。 |
 | `ui.zoom_percent` | `100` | ウィンドウ全体のズーム（インターフェースの拡大率とフォントサイズ）、50 から 300。`Ctrl+Plus`、`Ctrl+Minus`、`Ctrl+0` でも変わります。設定 > 外観 > **ズーム (%)**。 |
 
+### フォント
+
+ウィンドウの 5 つの部分にはそれぞれ独自のフォントがあり、各部分に 3 つのキーがあります：`ui.font_<area>_family`、`ui.font_<area>_size`、`ui.font_<area>_weight`。`<area>` は下の語のどれかです。設定 > 外観の **フォント** にあり、すぐに反映されます。キーがなければ既定値です。読み取れない値（5 つの語のどれでもない太さ、数値でないか範囲外のサイズ、空や複数行のファミリー）も既定値になり、ファイルのほかの部分には影響しません。`gitpoulpi config set` はそのような値を拒否します。このコンピューターにインストールされていないファミリーは、組み込みフォントで描かれます。
+
+| 部分 | 対象 | 既定のサイズ | サイズ |
+|---|---|---|---|
+| `ui` | ツールバー、メニュー、タブ、ダイアログ、設定、ステータス行：ウィンドウの基本の文字で、小さいラベルのサイズはここから決まります | `16` | 12〜22 |
+| `log` | ログの行（メッセージ、作成者、日付、SHA）と列ヘッダー | `13` | 10〜18 |
+| `sidebar` | Refs ペインと右ペインのリスト（その基本の文字） | `16` | 12〜22 |
+| `details` | 選択したコミットの詳細とメッセージ（メッセージの文字） | `13` | 10〜20 |
+| `code` | diff、ファイルビュー、エディター、マージエディター（等幅。行は文字に合わせて高くなります） | `12` | 9〜24 |
+
+| キー | 既定値 | 値と効果 |
+|---|---|---|
+| `ui.font_ui_family`、`ui.font_log_family`、`ui.font_sidebar_family`、`ui.font_details_family`、`ui.font_code_family` | `""` | このコンピューターにインストールされたフォントファミリー。空は組み込みフォントです（Adwaita Sans、`code` は JetBrains Mono）。 |
+| `ui.font_ui_size`、`ui.font_log_size`、`ui.font_sidebar_size`、`ui.font_details_size`、`ui.font_code_size` | 上を参照 | ズーム 100 % での論理ピクセル単位のサイズ（ズームに合わせて拡大縮小されます）。 |
+| `ui.font_ui_weight`、`ui.font_log_weight`、`ui.font_sidebar_weight`、`ui.font_details_weight`、`ui.font_code_weight` | `"regular"` | `light`、`regular`、`medium`、`semibold`、`bold` のいずれか。理由があって太字の文字（見出し、チェックアウト中のブランチ）は太字のままです。 |
+
+### ログの見た目
+
+設定 > ログとグラフにあり、すぐに反映されます。読み取れない値は既定値になります。
+
+| キー | 既定値 | 値と効果 |
+|---|---|---|
+| `ui.log_row_spacing` | `"compact"` | ログの 2 行の間の余白：`compact`（22 px の行）、`comfortable`（4 px 広い）、`spacious`（8 px 広い）。文字、グラフのレーンと円、ref のコネクターは中央に揃ったままです。設定 > ログとグラフ > **行の間隔**。 |
+| `ui.log_node_size` | `"normal"` | グラフの円とその中のアバターの大きさ：`small`、`normal`、`large`。円が行より大きくなることはありません。大きい円は、より広い間隔で本来の大きさになります。設定 > ログとグラフ > **グラフの円の大きさ**。 |
+| `ui.author_tooltip_avatar` | `false` | ログの行の作成者のツールチップで、名前とアドレスの横に作成者のアバターを表示します。オフでは名前とアドレスだけです。設定 > 外観 > **作成者のツールチップにアバターを表示**。 |
+
 ### ウィンドウとペイン
 
 ウィンドウを移動、サイズ変更、最大化したとき、または区切りをドラッグしたときに書き込まれます。
@@ -122,11 +151,12 @@ diff の中で切り替えた diff の設定は、すぐにここに保存され
 | `ui.column_widths_px.author_w` | `130` | 作成者列、72 から 400。 |
 | `ui.column_widths_px.date_w` | `132` | 日付列、124 から 240。 |
 | `ui.column_widths_px.sha_w` | `72` | SHA 列、72 から 160。 |
+| `ui.column_widths_px.message_w` | なし | ログの `scroll` レイアウトでのメッセージ列。80〜4000 で、そこでドラッグするか合わせたときに設定されます。ないときはほかの列が残した幅を使います。`fit` レイアウトでは無視されます。 |
 | `ui.commit_column` | `"auto"` | diff、ファイル、blame の各ビューの横の commit 列：`auto`（ウィンドウが十分に広いときに表示）、`on`、`off`。 |
 | `ui.commit_column_mode` | `"file"` | 表示する一覧：`file`（開いているファイルの commit）または `all`（すべての commit、グラフ付き）。 |
 | `ui.commit_column_widths_px` | 空 | commit 列の各部分をドラッグして決めた幅で、名前（`ref`、`graph`、`message`、`author`、`date`、`changes`、`sha`）ごとに 24 から 800。書かれていない部分は自動で、不明な名前は捨てられます。 |
 
-メッセージ列は他の列が残した幅を使います。`ui.column_widths_px` は、独自の幅を持たないリポジトリの幅を保持します（下記参照）。
+メッセージ列はほかの列が残した幅を使います。ただし `scroll` レイアウトで幅を決めたあとは除きます。`ui.column_widths_px` には、独自の幅を持たないリポジトリの幅が入ります（下を参照）。
 
 ## `[repos."<path>"]`
 

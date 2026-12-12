@@ -6,6 +6,10 @@ GitPoulpi tek bir programdır: `gitpoulpi`. Alt komutsuz çalıştırıldığın
 
 Uyumluluk için arşiv ayrıca yalnızca `gitpoulpi` programını başlatan üç küçük aktarıcı içerir: `gitpoulpi-tui` (arayüzü açar; sonraki bir sürümde kaldırılacaktır), `gitpoulpi-mcp` (MCP sunucusunu başlatır; tüm 1.x serisi boyunca kalır, böylece mevcut ajan yapılandırmaları çalışmaya devam eder) ve `gitpoulpi-launch` (kısayolların zaten açık bir GitPoulpi penceresini göstermek için çalıştırdığı program, `gitpoulpi launch`; Windows'ta konsol penceresi yoktur, bu yüzden tıklama hiç pencere yanıp söndürmez). Hepsi birlikte kurulur, güncellenir ve kaldırılır.
 
+[GitPoulpi Desktop](desktop.md), kendi yerel penceresindeki aynı GitPoulpi'dir.
+Henüz aşağıdaki arşivlerde, yükleyicilerde ve paketlerde yoktur; nasıl
+derleneceğini o sayfa anlatır.
+
 ## Nelere ihtiyacınız var
 
 - `PATH` üzerinde bir **sistem `git`**'i. GitPoulpi işlemlerin çoğu için libgit2,
@@ -227,7 +231,7 @@ Yükleyici kullanmadıysanız çalıştırılabilir dosyaları silin. GitPoulpi 
 
 | Ne | Nerede |
 |---|---|
-| Ayarlar (`config.toml` ve `tui.toml`) ve oturumlar | İşletim sisteminizin yapılandırma klasörü. `GITPOULPI_CONFIG_DIR` bunu değiştirir. |
+| Ayarlar (`config.toml`, `tui.toml` ve [GitPoulpi Desktop](desktop.md) için `desktop.toml`) ve oturumlar | İşletim sisteminizin yapılandırma klasörü. `GITPOULPI_CONFIG_DIR` onu değiştirir. |
 | Depo başına durum | Varsayılan olarak deponun `.git` klasörünün içindeki `gitpoulpi/` (`session.per_repo_state_dir` bunu çalışma ağacındaki `.gitpoulpi/` klasörüne ya da kullanıcı veri klasörüne taşıyabilir). |
 | Önbellekler (avatarlar) | İşletim sisteminizin önbellek klasörü. |
 | Token'lar ve API anahtarları | Kimlik bilgisi yardımcınız. **Ayarlar > SSH ve kimlik bilgileri > Tüm Kullanıcı Adlarını ve Parolaları Unut** bunları kaldırır. |

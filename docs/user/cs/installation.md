@@ -6,6 +6,10 @@ GitPoulpi je jeden program, `gitpoulpi`. Spuštěný bez podpříkazu otevře te
 
 Kvůli kompatibilitě archiv obsahuje také tři malá přesměrování, která jen spouštějí `gitpoulpi`: `gitpoulpi-tui` (otevře rozhraní; v některém z dalších vydání bude odstraněno), `gitpoulpi-mcp` (spustí server MCP; zůstává po celou řadu 1.x, takže stávající konfigurace agentů dál fungují) a `gitpoulpi-launch` (co spouštějí zástupci, aby zobrazili už otevřené okno GitPoulpi, `gitpoulpi launch`; ve Windows nemá okno konzoly, takže kliknutí žádné nezabliká). Vše se instaluje, aktualizuje a odebírá společně.
 
+[GitPoulpi Desktop](desktop.md) je tentýž GitPoulpi ve vlastním nativním okně.
+Zatím není v archivech, instalátorech a balíčcích níže; jak ho sestavit,
+vysvětluje ta stránka.
+
 ## Co potřebujete
 
 - **Systémový `git`** v `PATH`. GitPoulpi používá libgit2 pro většinu operací
@@ -226,7 +230,7 @@ GitPoulpi uchovává také tyto soubory:
 
 | Co | Kde |
 |---|---|
-| Nastavení (`config.toml` a `tui.toml`) a relace | Konfigurační složka vašeho OS. Změní ji `GITPOULPI_CONFIG_DIR`. |
+| Nastavení (`config.toml`, `tui.toml` a pro [GitPoulpi Desktop](desktop.md) `desktop.toml`) a relace | Konfigurační složka vašeho OS. `GITPOULPI_CONFIG_DIR` ji změní. |
 | Stav jednotlivých repozitářů | Ve výchozím stavu `gitpoulpi/` uvnitř složky `.git` repozitáře (`session.per_repo_state_dir` ho může přesunout do `.gitpoulpi/` v pracovním stromu nebo do uživatelské datové složky). |
 | Cache (avatary) | Složka cache vašeho OS. |
 | Tokeny a API klíče | Váš credential helper. **Nastavení > SSH a přihlášení > Zapomenout všechna jména a hesla** je odstraní. |

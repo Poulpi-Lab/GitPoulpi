@@ -57,7 +57,8 @@
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` 또는 `split`. |
 | `ui.diff_hunks_only` | `true` | `false`이면 변경 사항을 제자리에 둔 채 파일 전체를 보여 줍니다. |
-| `ui.diff_show_whitespace` | `true` | 공백만 바뀐 변경을 표시합니다. |
+| `ui.diff_whitespace_glyphs` | `false` | WS: 공백을 `·`, 탭을 `→`, 줄 끝을 `¬`로 옅은 색으로 그립니다. 복사하면 언제나 실제 텍스트가 됩니다. |
+| `ui.diff_ignore_whitespace` | `false` | 공백 무시(diff 막대의 `...` 메뉴, `Shift+S`): 공백만 다른 변경을 바뀌지 않은 줄로 보여 줍니다. 이 키가 없는 동안 예전 `ui.diff_show_whitespace`가 `false`이면 여기서 `true`로 읽힙니다. 예전 키는 다시 쓰이지 않으며 기호를 켜지도 않습니다. |
 | `ui.diff_word_wrap` | `false` | diff의 긴 줄을 줄 바꿈합니다. |
 | `ui.diff_intraline` | `true` | 바뀐 줄에서 바뀐 단어를 더 진한 배경으로 칠합니다. |
 | `ui.minimap` | `false` | diff와 편집기의 스크롤바 옆에 미니맵을 표시합니다. |
@@ -110,6 +111,40 @@ diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
 | `ui.menu_bar` | `"auto"` | `auto`: `Alt`나 `F10`을 누를 때까지 메뉴 막대를 숨깁니다. `always`: 항상 표시합니다. 설정 > 모양 > **메뉴 막대**. |
 | `ui.zoom_percent` | `100` | 창 전체의 확대/축소(인터페이스 배율과 글꼴 크기), 50~300. `Ctrl+Plus`, `Ctrl+Minus`, `Ctrl+0`으로도 바뀝니다. 설정 > 모양 > **확대/축소 (%)**. |
 
+### 글꼴
+
+창의 다섯 부분에는 각자의 글꼴이 있고, 각각 키가 세 개입니다:
+`ui.font_<area>_family`, `ui.font_<area>_size`, `ui.font_<area>_weight`.
+`<area>`는 아래 단어 중 하나입니다. 설정 > 모양의 **글꼴** 아래에 있으며 바로
+적용됩니다. 키가 없으면 기본값입니다. 읽을 수 없는 값(다섯 단어 중 어느 것도
+아닌 굵기, 숫자가 아니거나 범위를 벗어난 크기, 비어 있거나 여러 줄인 패밀리)도
+기본값이 되며 파일의 나머지 부분은 건드리지 않습니다. `gitpoulpi config set`은
+그런 값을 거부합니다. 이 컴퓨터에 설치되지 않은 패밀리는 내장 글꼴로 그립니다.
+
+| 부분 | 대상 | 기본 크기 | 크기 |
+|---|---|---|---|
+| `ui` | 도구 모음, 메뉴, 탭, 대화상자, 설정, 상태 표시줄: 창의 기본 글자로, 더 작은 레이블의 크기가 여기서 정해집니다 | `16` | 12~22 |
+| `log` | Log의 행(메시지, 작성자, 날짜, SHA)과 열 머리글 | `13` | 10~18 |
+| `sidebar` | Refs 패널과 오른쪽 패널의 목록(그 기본 글자) | `16` | 12~22 |
+| `details` | 선택한 커밋의 세부 정보와 메시지(메시지의 글자) | `13` | 10~20 |
+| `code` | diff, 파일 보기, 편집기, 병합 편집기(고정폭, 행은 글자에 맞춰 커짐) | `12` | 9~24 |
+
+| 키 | 기본값 | 값과 효과 |
+|---|---|---|
+| `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | 이 컴퓨터에 설치된 글꼴 패밀리. 비어 있으면 내장 글꼴입니다(Adwaita Sans, `code`는 JetBrains Mono). |
+| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | 위 참고 | 확대/축소 100 %에서의 논리 픽셀 크기(확대/축소에 따라 비례). |
+| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold`, `bold`. 이유가 있어 굵은 글자(제목, 체크아웃된 브랜치)는 굵게 남습니다. |
+
+### Log 모양
+
+설정 > 로그 및 그래프에 있으며 바로 적용됩니다. 읽을 수 없는 값은 기본값입니다.
+
+| 키 | 기본값 | 값과 효과 |
+|---|---|---|
+| `ui.log_row_spacing` | `"compact"` | Log 두 행 사이의 공간: `compact`(22 px 행), `comfortable`(4 px 더), `spacious`(8 px 더). 글자, 그래프의 레인과 원, ref 연결선은 가운데에 머뭅니다. 설정 > 로그 및 그래프 > **행 간격**. |
+| `ui.log_node_size` | `"normal"` | 그래프 원과 그 안의 아바타 크기: `small`, `normal`, `large`. 원은 행보다 커지지 않습니다. 큰 원은 더 넉넉한 간격에서 제 크기가 됩니다. 설정 > 로그 및 그래프 > **그래프 원 크기**. |
+| `ui.author_tooltip_avatar` | `false` | Log 행 작성자의 툴팁이 이름과 주소 옆에 작성자의 아바타를 보여 줍니다. 꺼져 있으면 이름과 주소만 보입니다. 설정 > 모양 > **작성자 툴팁에 아바타 표시**. |
+
 ### 창과 패널
 
 창을 옮기거나 크기를 바꾸거나 최대화할 때, 또는 구분선을 끌 때 기록됩니다.
@@ -132,12 +167,14 @@ diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
 | `ui.column_widths_px.author_w` | `130` | 작성자 열, 72~400. |
 | `ui.column_widths_px.date_w` | `132` | 날짜 열, 124~240. |
 | `ui.column_widths_px.sha_w` | `72` | SHA 열, 72~160. |
+| `ui.column_widths_px.message_w` | 없음 | Log `scroll` 레이아웃의 메시지 열, 80~4000, 거기서 끌거나 맞춘 뒤에 생깁니다. 없으면 다른 열이 남긴 너비를 씁니다. `fit` 레이아웃은 무시합니다. |
 | `ui.commit_column` | `"auto"` | diff, 파일, blame 보기 옆의 commit 열: `auto`(창이 충분히 넓을 때 표시), `on`, `off`. |
 | `ui.commit_column_mode` | `"file"` | 보여 주는 목록: `file`(열린 파일의 commit) 또는 `all`(모든 commit, 그래프 포함). |
 | `ui.commit_column_widths_px` | 비어 있음 | commit 열 각 부분의 드래그한 너비로, 이름(`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`)별로 24~800. 적지 않은 부분은 자동이고, 알 수 없는 이름은 버려집니다. |
 
-메시지 열은 다른 열이 남긴 너비를 차지합니다. `ui.column_widths_px`는 자체 너비가 없는
-저장소의 너비를 담습니다(아래 참고).
+메시지 열은 다른 열이 남긴 너비를 씁니다. 단, `scroll` 레이아웃에서 크기를
+정한 뒤에는 예외입니다. `ui.column_widths_px`에는 자체 너비가 없는 저장소의
+너비가 들어 있습니다(아래 참고).
 
 ## `[repos."<path>"]`
 

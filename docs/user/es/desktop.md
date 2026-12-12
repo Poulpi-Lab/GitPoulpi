@@ -2,11 +2,10 @@
 
 # GitPoulpi Desktop
 
-GitPoulpi Desktop es GitPoulpi en su propia ventana nativa, para quienes
-prefieren un entorno de escritorio a un terminal. No es un producto aparte:
-tiene las mismas funciones, los mismos nombres, la misma paleta de comandos y
-los mismos atajos que la interfaz de terminal, y habla con el mismo proceso en
-segundo plano por sesión, así que un cambio hecho desde la ventana de
+GitPoulpi Desktop es GitPoulpi en su propia ventana nativa. No es un producto
+aparte: tiene las mismas funciones, los mismos nombres, la misma paleta de
+comandos y los mismos atajos que la interfaz de terminal, y habla con el mismo
+proceso en segundo plano por sesión, así que un cambio hecho desde la ventana de
 escritorio, la interfaz de terminal, la CLI o un agente de IA (MCP) aparece al
 instante en los demás.
 
@@ -41,16 +40,23 @@ todos sus comandos, y añade las convenciones de una aplicación de escritorio:
   Staged, filas del plan de rebase y de las listas de Ajustes, tarjetas del
   tablero entre columnas.
 - **Diálogos que se mueven y redimensionan**: arrastra un diálogo por su barra
-  de título y redimensiona los más grandes por sus bordes y esquinas
-  inferiores. El equivalente de teclado es el mismo que en la interfaz de
-  terminal (`Ctrl+N` y luego `m`). Consulta
+  de título, redimensiona los más grandes por cualquiera de sus cuatro bordes y
+  sus cuatro esquinas, y haz doble clic en la barra de título para devolver un
+  diálogo a su propio tamaño y lugar. El equivalente de teclado es el mismo que
+  en la interfaz de terminal (`Ctrl+N` y luego `m`). Consulta
   [Mover y redimensionar diálogos](mouse-and-gestures.md#mover-y-redimensionar-diálogos).
 - **Selección de texto** con el ratón en el diff, en el mensaje de commit de
   los detalles del commit y en el editor, copiada al portapapeles del sistema
   con `Ctrl+C` (o `y` en el diff).
+- **Los botones de la ventana en la barra de título**: minimizar, maximizar y
+  cerrar, y un botón **Paleta** justo a la izquierda de Búsqueda global que abre
+  la paleta de comandos (`Ctrl+P`); la fila de pestañas conserva su lista de
+  pestañas `…` pero no tiene botón `⌘`.
 - **Sus propias fuentes**: las fuentes de la interfaz y monoespaciada vienen
   integradas en el programa, así que no hace falta ninguna Nerd Font ni fuente
-  de emoji para los iconos.
+  de emoji para los iconos. Cinco partes de la ventana (interfaz, Log, barra
+  lateral, detalles, código) pueden tener cada una su propia familia, tamaño y
+  grosor.
 - **Imágenes dibujadas por la ventana**: el grafo de commits, los avatares de
   autor y la vista de imagen no necesitan ningún protocolo gráfico de terminal.
 
@@ -80,6 +86,10 @@ cargo build --release
 ```
 
 El programa es `desktop/target/release/gitpoulpi-desktop` (`.exe` en Windows).
+Desde la raíz del clon, `./build-desktop.sh` (Windows: `build-desktop`) hace lo
+mismo y muestra su tamaño; `build-desktop-opti` y `build-desktop-custom` generan
+las compilaciones optimizada y personalizada (consulta
+[Compilaciones personalizadas](custom-builds.md#la-ventana-de-escritorio)).
 La primera compilación construye el toolkit de la interfaz gráfica y tarda varios
 minutos. El código de escritorio tiene su propio workspace de Cargo en
 `desktop/`, así que no forma parte de la compilación de la carpeta raíz. Un
@@ -116,16 +126,21 @@ une a la misma sesión, así que lo que hace un agente aparece en la ventana.
 [Ajustes](settings.md#lanzador)), con una diferencia: los accesos directos
 creados desde la ventana de escritorio arrancan la ventana de escritorio.
 **Lanzador: Crear acceso directo** y **Lanzador: Crear acceso directo del
-escritorio** escriben la entrada propia del programa de escritorio, con el
-nombre de la instalación más ` Desktop` (por ejemplo `GitPoulpi Desktop`), en
-el lanzador de aplicaciones o el menú Inicio y en el Escritorio. La entrada
-ejecuta `gitpoulpi-desktop --launcher` directamente, sin terminal, así que se le
-aplica **Pestaña de arranque desde el lanzador**. Sus archivos tienen nombres
-propios, de modo que los accesos directos de la interfaz de terminal nunca se
-tocan. En Linux la entrada lleva la clase de la ventana (`gitpoulpi-desktop`),
-así que un dock agrupa la ventana bajo ella. Igual que la de la interfaz de
-terminal, la entrada sigue por sí sola a un programa movido o a un nuevo color
-del pulpo, en cada arranque.
+escritorio** escriben la entrada propia del programa de escritorio, llamada
+`GitPoulpi Desktop` (`GitPoulpi Desktop (dev)` para un programa compilado desde
+un clon del código fuente, con un número detrás cuando otra instalación ya tiene
+ese nombre; la fila **Nombre del lanzador** de **Ajustes > Lanzador** la
+renombra), en el lanzador de aplicaciones o el menú Inicio y en el Escritorio.
+La entrada ejecuta `gitpoulpi-desktop --launcher` directamente, sin terminal,
+así que se le aplica **Pestaña de arranque desde el lanzador**. Sus archivos
+tienen nombres propios, de modo que los accesos directos de la interfaz de
+terminal nunca se tocan. En Linux la entrada lleva la clase de la ventana
+(`gitpoulpi-desktop`), así que un dock agrupa la ventana bajo ella. Igual que la
+de la interfaz de terminal, la entrada sigue por sí sola a un programa movido o
+a un nuevo color del pulpo, en cada arranque. El programa de escritorio tiene su
+propio color del pulpo: la fila **Color del pulpo** de sus Ajustes y su ventana
+Acerca de lo cambian (`desktop_logo_color`), y ni el color de la interfaz de
+terminal ni el del escritorio cambian nunca el otro.
 
 Los alias de comando, la entrada del PATH y el menú **Abrir en GitPoulpi** del
 gestor de archivos son propios de la instalación y arrancan la interfaz de
@@ -180,6 +195,13 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
   [`ui.menu_bar`](desktop-toml.md#barra-de-menús-y-zoom).
 - **Zoom (%)** (Ajustes > Apariencia): el zoom de toda la ventana, de 50 a 300.
   Clave: [`ui.zoom_percent`](desktop-toml.md#barra-de-menús-y-zoom).
+- **Fuentes** (Ajustes > Apariencia): una familia, un tamaño y un grosor para
+  cada una de las partes interfaz, Log, barra lateral, detalles y código.
+  Claves: [`ui.font_<area>_*`](desktop-toml.md#fuentes).
+- **Espaciado de filas** y **Tamaño de los círculos del grafo** (Ajustes > Log y
+  grafo): el espacio entre dos filas del Log y el tamaño de los círculos del
+  grafo. Claves:
+  [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aspecto-del-log).
 
 ![Ajustes > Apariencia en la ventana de escritorio, con las filas Barra de menús y Zoom (%)](../images/desktop-settings.png)
 

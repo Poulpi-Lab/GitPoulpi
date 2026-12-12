@@ -79,6 +79,9 @@ Krótka lista rozwijana bez pola filtra wybiera wiersz pierwszym kliknięciem.
 Menu kontekstowe uruchamia wiersz pierwszym kliknięciem. Klawisze tych list są
 w [Skrótach klawiszowych](keybindings.md#filtrowalne-listy-w-oknach).
 
+**Wersja desktopowa:** w Ustawieniach [GitPoulpi Desktop](desktop.md) każda lista
+rozwijana wybiera przy pierwszym kliknięciu, także te z polem filtra.
+
 ## Paski przewijania
 
 Każdy obszar, który może się przewijać, pokazuje cienki pasek przewijania na swojej ramce, gdy jego
@@ -115,7 +118,11 @@ paskach przewijania. Kliknij znacznik, by tam przejść.
 - **Przewijaj Log w poziomie** (układ kolumn `scroll`; Ustawienia > Log i graf > Układ kolumn albo pole `Przewijaj w poziomie` w oknie wyboru): pozioma rolka lub `Shift`+rolka nad tabelą, pasek na dolnej krawędzi (przeciągnij suwak, naciśnij puste tło paska, kliknij strzałki na jego końcach) albo `Shift+Left` / `Shift+Right`. W domyślnym układzie `fit` kolumny wypełniają panel i nie ma czego przewijać.
 - **Przewijaj panel listy w poziomie**, gdy wiersz jest szerszy niż panel: sekcja Refs (długa nazwa gałęzi, taga lub stasha), listy Unstaged i Staged, zmienione pliki commita (lub porównania) oraz linie informacyjne szczegółów commita (id, autor, data autorstwa, liczniki). Przewija go pozioma rolka lub `Shift`+rolka nad panelem; pasek pojawia się na dolnej krawędzi panelu tylko wtedy, gdy coś się nie mieści (przeciągnij jego suwak, naciśnij gołą ścieżkę, kliknij strzałki na końcach), więc nigdy nie zabiera wiersza. Z klawiatury `Alt+Left` / `Alt+Right` przewijają panel, który go ma (Log przewija szczegóły commita; wewnątrz zmienionych plików, pliki); paleta ma `Widok: Przewiń panel w lewo/w prawo`. Przewija się cały wiersz (wcięcie, znacznik stanu, szewron i nazwa razem); tytuł panelu, jego krawędź, paski przewijania i przycisk Stage/Unstage najechanego wiersza Status zostają na miejscu. Nazwa nie jest już ucinana wielokropkiem: jej koniec jest o jedno przewinięcie dalej (gałąź z dodatkowymi celami push zachowuje za to w widoku swoją plakietkę `⇉`, więc to jej nazwa ustępuje). Przesunięcie jest per panel, kończy się na najszerszym widocznym wierszu i jest zapominane przy zmianie repozytorium. Blok opisu commita zawija tekst, więc nie ma czego przewijać. Gdy sekcja jest przewinięta w bok, jej dolna krawędź niesie pasek, więc zmieniaj jej rozmiar jej poleceniami z klawiatury albo z sekcji, która się mieści.
 - **Przeciągnij gałąź zdalną na inną gałąź tego samego zdalnego repozytorium** (w panelu Refs albo z pigułki refa w Log) i puść: menu upuszczenia oferuje *Rozpocznij pull request do <cel> z <źródło>*, który otwiera formularz Utwórz z oboma gałęziami już wypełnionymi. Przeciągnięcie wypchniętej gałęzi lokalnej na gałąź zdalną jej zdalnego repozytorium oferuje go obok Push. Odpowiednik z klawiatury to `m` na źródle, potem `Shift+M` na celu (zob. „Przeciąganie refów na commity” na stronie Praca z Logiem).
-- **Przeciągnij nagłówek Log**, by przenieść kolumnę: duszek jego nazwy podąża za wskaźnikiem, nagłówek, który opuścił, jest przyciemniony, a pasek akcentu wskazuje miejsce, w którym wyląduje. Kolumny przesuwają się po puszczeniu; `Esc` anuluje, a wskaźnik pokazuje otwartą dłoń, dopóki ją niesiesz (klawiatura: `Shift+C`, by wybrać kolumnę, potem `<` / `>`).
+- **Przeciągnij nagłówek Log**, by przenieść kolumnę: duszek jego nazwy podąża za wskaźnikiem, nagłówek, który opuścił, jest przyciemniony, a pasek akcentu wskazuje miejsce, w którym wyląduje. Kolumny przesuwają się po puszczeniu; `Esc` anuluje; nad nazwą nagłówka wskaźnik pokazuje otwartą dłoń, a zaciśniętą, dopóki ją niesiesz (klawiatura: `Shift+C`, by wybrać kolumnę, potem `<` / `>`).
+
+**Wersja desktopowa:** [GitPoulpi Desktop](desktop.md) nie przewija paneli list
+w bok: długie nazwy kończą się wielokropkiem, a przeciągnięcie separatora panelu
+pokazuje więcej.
 
 GitPoulpi zapamiętuje każdy rozmiar. Zob.
 [Rozmiary są zapamiętywane](interface-tour.md#rozmiary-są-zapamiętywane).
@@ -132,11 +139,13 @@ GitPoulpi zapamiętuje każdy rozmiar. Zob.
   [wyszukiwanie globalne](search.md).
 - **Kliknij koło zębate** na pasku tytułu, na lewo od ×, by otworzyć Ustawienia.
 - **Kliknij ×** na prawym końcu paska tytułu, by zakończyć.
+- **Wersja desktopowa:** w [GitPoulpi Desktop](desktop.md) **kliknij Paleta** na pasku tytułu, tuż na lewo od Szukaj wszędzie, by otworzyć paletę poleceń; rząd kart nie ma tam `⌘`.
 - **Kliknij kartę**, by się na nią przełączyć. **Kliknij jej `x`** (widoczny na aktywnej karcie
   i na karcie pod wskaźnikiem), by ją zamknąć. **Przeciągnij kartę** w bok, aby zmienić jej
   kolejność. **Kliknij kartę prawym przyciskiem**, by zobaczyć menu karty.
 - **Kliknij kartę środkowym przyciskiem**, by ją zamknąć, tak jak jej `x`.
 - **Kliknij `‹` lub `›`** na końcach kart (widoczne, gdy się nie mieszczą), by przewinąć rząd o jedną kartę; przytrzymaj przycisk, by przewijać dalej, albo użyj kółka nad rzędem. Przeciągnięcie karty na strzałkę też przewija rząd. Rząd sam się też przewija, by pokazać bieżącą kartę, gdy tylko się zmieni.
+- **Kliknij `⌘`** na prawym końcu rzędu kart, by otworzyć paletę poleceń (`Ctrl+P`), i **kliknij `…`** obok, by otworzyć selektor kart (`t`). Oba są zawsze widoczne, przy każdej szerokości okna.
 - **Kliknij `+`** za ostatnią kartą, by otworzyć menu: Nowa karta (`Alt+T`) oraz, gdy ich karty są zamknięte, Radar i Obszary robocze (`Alt+J`).
 - **Kliknij ikonę domu**, by przejść do karty Home.
 - **Kliknij kartę Radar lub Obszary robocze**, by ją otworzyć; jej `x`, kliknięcie środkowym przyciskiem albo `Ctrl+W` ją zamyka. **Kliknij plakietkę obszaru roboczego** (`Alt+W`), by przełączyć obszar roboczy.
@@ -542,6 +551,9 @@ Terminal.app, Windows Terminal, xterm) wskaźnik się nie zmienia; zob.
 [Wybór terminala](terminals.md#kształt-wskaźnika-myszy-osc-22). Separator lub przycisk
 pod wskaźnikiem podświetla się w każdym terminalu.
 
+**Wersja desktopowa:** [GitPoulpi Desktop](desktop.md) zawsze pokazuje te kształty
+wskaźnika, wskaźnikami systemu; obsługa terminala nie ma tu znaczenia.
+
 Ten sam rodzaj komponentu daje wszędzie w aplikacji ten sam wskaźnik: przyciski przeglądu pokazanego nad Radarem (karty, krzyżyk zamknięcia, przyciski okienek) i własne przyciski Akcje Radaru pokazują rękę jak każdy inny przycisk.
 
 - **Przyciski są prawdziwymi przyciskami**, w Ustawieniach (Integracje: Edytuj,
@@ -594,8 +606,17 @@ Ten sam rodzaj komponentu daje wszędzie w aplikacji ten sam wskaźnik: przycisk
   je oznaczają). Linia
   statystyk tylko informuje i zachowuje strzałkę.
 
-Wskaźniki zmiany rozmiaru zostają nad separatorami i granicami kolumn, a otwarta
-dłoń pokazuje się tylko wtedy, gdy niesiesz ref.
+- **Przeciąganie i upuszczanie** ma dwie dłonie. Nazwę w nagłówku Logu lub
+  kolumny commitów można tylko przeciągnąć (kliknięcie nic tam nie robi):
+  pokazuje otwartą dłoń. Element, który można przeciągnąć i też kliknąć,
+  zachowuje wskazującą dłoń (karta, plakietka refa), a wiersz zachowuje strzałkę
+  (ref, wiersz listy w Ustawieniach, krok rebase, plik w edytorze commita, karta
+  tablicy). Dopóki go niesiesz, wskaźnik jest zaciśniętą dłonią, nad czymkolwiek
+  się znajdzie, aż go upuścisz albo naciśniesz `Esc`. W Windows jedna z wersji
+  WezTerm pokazuje zwykłą dłoń dla obu dłoni (Windows nie ma zaciśniętej dłoni),
+  a mintty pokazuje dla obu swój wskaźnik przenoszenia.
+
+Wskaźniki zmiany rozmiaru zostają nad separatorami i granicami kolumn.
 
 ## Kopiowanie do schowka
 
@@ -605,3 +626,6 @@ terminala (OSC 52). Przez SSH lub bez ekranu wysyłane jest tylko OSC 52: jeśli
 terminal go nie obsługuje (iTerm2, dopóki nie włączy się jego uprawnienia do schowka,
 Terminal.app, GNU screen), nic nie zostaje skopiowane, a wiersz stanu mówi, że tekst
 został tylko wysłany do terminala. Zob. [Wybór terminala](terminals.md#schowek-akcje-kopiowania).
+
+**Wersja desktopowa:** [GitPoulpi Desktop](desktop.md) kopiuje tylko do schowka
+systemu; OSC 52 nie ma tu znaczenia.

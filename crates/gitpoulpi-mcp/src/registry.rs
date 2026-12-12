@@ -111,7 +111,7 @@ pub const EXCLUDED: &[(&[&str], &str)] = &[
     ),
     (
         &["installation", "set"],
-        "changes this installation's own names, colour, aliases and environment in the user's config",
+        "changes this installation's own names, color, aliases and environment in the user's config",
     ),
     (
         &["path", "add"],

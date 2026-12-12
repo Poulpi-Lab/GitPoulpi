@@ -189,7 +189,7 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
         state_of(cx, window, Place::Launcher) == Some(State::NotInstalled)
     });
     let labels = row_labels(cx, window);
-    for wanted in ["Octopus colour", "Command alias", "Become the primary"] {
+    for wanted in ["Octopus color", "Command alias", "Become the primary"] {
         assert!(
             labels.iter().any(|l| l.contains(wanted)),
             "{wanted} in {labels:?}"
@@ -197,7 +197,7 @@ fn the_launcher_alias_token_colour_and_primary_rows_act_on_a_temp_machine(cx: &m
     }
     // One colour row: the desktop's own (the terminal UI's colour is the terminal UI's to pick).
     assert_eq!(
-        labels.iter().filter(|l| *l == "Octopus colour").count(),
+        labels.iter().filter(|l| *l == "Octopus color").count(),
         1,
         "{labels:?}"
     );

@@ -257,7 +257,7 @@ fn every_font_setting_is_a_settings_row_and_a_palette_row(cx: &mut TestAppContex
         "Settings: Code font weight: Bold",
         "Settings: Interface font...",
         "Settings: Details pane font size...",
-        "Settings: Side panels font weight: Semibold",
+        "Settings: Side panel font weight: Semibold",
     ] {
         assert!(
             rows.iter().any(|r| r == label),

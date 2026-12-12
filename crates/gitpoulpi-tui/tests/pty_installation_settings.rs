@@ -190,15 +190,15 @@ fn name_colour_and_version_from_the_keyboard_write_this_installation_only() {
         desktop_name(&launcher).as_deref() == Some(&format!("Poulpi Test {version}"))
     });
 
-    // Octopus colour: the palette opens the page on the row, a pick writes it.
+    // Octopus color: the palette opens the page on the row, a pick writes it.
     palette(
         &mut s.term,
-        "settings: octopus colour",
-        "Settings: Octopus colour...",
+        "settings: octopus color",
+        "Settings: Octopus color...",
     );
     s.term
         .wait_for("Settings on the colour row", STEP, |t| {
-            t.contains("Octopus colour") && t.contains("Settings - Tab")
+            t.contains("Octopus color") && t.contains("Settings - Tab")
         })
         .unwrap_or_else(|e| panic!("{e}\n{}", s.term.text()));
     let before = s

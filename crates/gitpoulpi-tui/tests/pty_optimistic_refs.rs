@@ -127,7 +127,7 @@ fn a_refused_delete_is_taken_back_with_a_message() {
     )
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.wait_for("the pill back and the message", STEP, |s| {
-        pill_on_row(s) && s.contains("was taken back")
+        pill_on_row(s) && s.contains("was reverted")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     assert!(has_branch(&repo, "to-delete"));

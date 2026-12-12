@@ -500,6 +500,8 @@ Gegenereerd door de app (een test houdt het actueel). AI-opdrachten verschijnen
 alleen als AI aan staat; de andere zijn grijs, met de reden, als ze niet van
 toepassing zijn. Toetsen zijn de standaardwaarden.
 
+Instellingen heeft eigen rijen die hier niet staan: een rij `Instellingen: <instelling> omschakelen` per aan/uit-instelling, `Instellingen: <instelling>...` per instelling die een kiezer of een veld opent, en `Instellingen: <instelling>: <keuze>` per keuze. Ze worden gemaakt vanuit het scherm Instellingen, dus de lijst komt er altijd mee overeen; typ `instellingen` in het palet om ze te zien.
+
 <!-- palette:begin -->
 | Opdracht | Standaardtoets |
 |---|---|
@@ -1559,7 +1561,7 @@ velden.
 | `Enter` / `Space` | De actieve sectie, of de geselecteerde map, uit- of inklappen |
 | `h` / `l`, `Left` / `Right` | Van sectie wisselen |
 | `/` | Op naam filteren (`Enter` past toe, `Esc` annuleert) |
-| `y` | Branchhiërarchieweergave aan of uit: mappen uit de `/` in branchnamen (LOKAAL en REMOTE) |
+| `y` | Branchhiërarchieweergave aan of uit: mappen uit de `/` in branch- en tagnamen (LOKAAL, REMOTE en TAGS) |
 | `o` | De geselecteerde ref **solo** zetten, of elke ref onder de geselecteerde map of remote. Zet er meerdere solo om hun vereniging te zien |
 | `Shift+O` | **Solo stoppen**: elke solo wissen |
 | `Shift+H` | **Alles tonen**: elke verborgen ref weer tonen |

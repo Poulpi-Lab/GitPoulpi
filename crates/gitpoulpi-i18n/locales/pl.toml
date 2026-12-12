@@ -618,7 +618,7 @@ date_format_help = "Kolumna daty Blame / Historii pliku."
 date_time_format = "Format daty/czasu"
 date_time_format_help = "Sama kolumna Date w Log."
 date_verbose_format = "Format daty rozszerzony"
-date_verbose_format_help = { git = "Linia Date w panelu szczegółów commita, podpowiedź kolumny Data po najechaniu i Copy > Date.", local = "Linia Date w panelu szczegółów zatwierdzenia, podpowiedź kolumny Data po najechaniu i Copy > Date." }
+date_verbose_format_help = { git = "Linia „napisano:” w panelu szczegółów commita, podpowiedź kolumny Data po najechaniu i Kopiuj > data.", local = "Linia „napisano:” w panelu szczegółów zatwierdzenia, podpowiedź kolumny Data po najechaniu i Kopiuj > data." }
 preview = "podgląd"
 sidebar_sections_scope = "Sekcje panelu bocznego"
 sidebar_sections_scope_help = "Od czego zależy, które sekcje panelu bocznego są pokazane lub ukryte. repository: każde repozytorium ma własny zestaw (globalny jest jego punktem wyjścia). global: jeden zestaw dla wszystkich repozytoriów. Przełączanie nie traci żadnego z zestawów."
@@ -654,7 +654,7 @@ font_code_weight = "Grubość czcionki kodu"
 font_code_area = "Zawartość plików, zmiany i edytory (czcionka o stałej szerokości)."
 font_family_help = "Lista pokazuje czcionki zainstalowane na tym komputerze; Domyślna to czcionka wbudowana w aplikację. Czcionka, która nie jest już zainstalowana, jest rysowana czcionką wbudowaną. Działa od razu. Tylko w aplikacji desktopowej."
 font_size_help = "W pikselach przy powiększeniu 100%, od {min} do {max} (domyślnie {default}). Działa od razu. Tylko w aplikacji desktopowej."
-font_weight_help = "Cienka, Zwykła, Średnia, Półgruba lub Gruba (domyślnie Zwykła). Tekst pogrubiony celowo, na przykład nagłówek, pozostaje pogrubiony. Działa od razu. Tylko w aplikacji desktopowej."
+font_weight_help = "Lekka, Zwykła, Średnia, Półgruba lub Gruba (domyślnie Zwykła). Tekst pogrubiony celowo, na przykład nagłówek, pozostaje pogrubiony. Działa od razu. Tylko w aplikacji desktopowej."
 font_default = "Domyślna ({name})"
 log_row_spacing = "Odstęp między wierszami"
 log_row_spacing_help = "Odstęp między dwoma wierszami Logu. Zwarty (domyślny) to gęsta lista; Wygodny i Przestronny dodają miejsca, a graf, kółka i tekst pozostają wyśrodkowane. Działa od razu. Tylko w aplikacji desktopowej."
@@ -839,7 +839,7 @@ layout_scroll = "Przewijaj w poziomie"
 menu_bar_auto = "Auto (Alt lub F10)"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Zawsze widoczny"
-weight_light = "Cienka"
+weight_light = "Lekka"
 weight_regular = "Zwykła"
 weight_medium = "Średnia"
 weight_semibold = "Półgruba"
@@ -5504,7 +5504,7 @@ upstream_cleared = "{branch} niczego nie śledzi"
 fast_forwarded = "fast-forward {branch} do {target} ({from} -> {to})"
 already_contains = "{branch} już zawiera {target}"
 # context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
-checked_out_fast_forwarded = { one = "checkout {branch} i fast-forward do {target} ({n} commit)", few = "checkout {branch} i fast-forward do {target} ({n} commity)", many = "checkout {branch} i fast-forward do {target} ({n} commitów)", other = "checkout {branch} i fast-forward do {target} ({n} commitu)" }
+checked_out_fast_forwarded = { one = "checkout {branch} i fast-forward do {target} ({n} {$commit})", few = "checkout {branch} i fast-forward do {target} ({n} {$commits})", many = { git = "checkout {branch} i fast-forward do {target} ({n} commitów)", local = "checkout {branch} i fast-forward do {target} ({n} zatwierdzeń)" }, other = "checkout {branch} i fast-forward do {target} ({n} {$commits})" }
 # context: status line after a double click on a remote branch whose local branch already contains it
 checked_out_up_to_date = "checkout {branch}, która już zawiera {target}"
 worktree_added = "dodano worktree {path} ({branch})"

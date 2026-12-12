@@ -35,7 +35,7 @@
 
 ### 从 terminalcolors.com 导入
 
-从 terminalcolors.com 的终端调色板导入；每个配色方案归其作者所有。共有 90 个预设，由调色板的背景、前景、选中色和 16 种 ANSI 颜色构建而成（accent = 蓝色，success = 绿色，warning = 黄色，danger = 红色，AI = 品红色，muted = 亮黑色），所有预设共用同一套推导规则；未通过 GitPoulpi 对比度规则的颜色会被调亮或调暗，直到通过为止。该表由 `scripts/gen-terminalcolors.py` 生成到 `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`。Slug 的形式为 `<family>-<variant>`（省略 `default`）；标签在下拉列表中与其他预设一样按字母顺序排列。
+从 [terminalcolors.com](https://terminalcolors.com/) 的终端调色板导入（下面每个系列都链接到它在那里的页面）；每个配色方案归其作者所有。共有 90 个预设，由调色板的背景、前景、选中色和 16 种 ANSI 颜色构建而成（accent = 蓝色，success = 绿色，warning = 黄色，danger = 红色，AI = 品红色，muted = 亮黑色），所有预设共用同一套推导规则；未通过 GitPoulpi 对比度规则的颜色会被调亮或调暗，直到通过为止。该表由 `scripts/gen-terminalcolors.py` 生成到 `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`。Slug 的形式为 `<family>-<variant>`（省略 `default`）；标签在下拉列表中与其他预设一样按字母顺序排列。
 
 | 系列 | Slugs |
 |---|---|

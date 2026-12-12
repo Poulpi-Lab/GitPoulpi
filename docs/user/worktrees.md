@@ -12,7 +12,7 @@ pane lists them; the main one is marked `(main)`.
 
 The section is hidden in a repository that has no linked worktree yet. To see
 it anyway (it then reads "No worktree yet: + to create one"), use the palette
-command **Sidebar: Show Worktrees Section**, tick **WORKTREES** in the
+command **Sidebar: Show Worktrees Section**, check **WORKTREES** in the
 sidebar's show/hide list (right-click a section header), or run any of the
 create commands below. GitPoulpi remembers it for that repository (see
 **Left pane sections** in [Settings](settings.md)); another repository
@@ -75,7 +75,7 @@ Right-click a worktree (or select it and press the menu key, `Shift+F10` or
 
 - **Open in a new tab**: like a double click or `Enter`.
 - **Open in**: the [Open in](open-in.md) entries whose **Can open a worktree**
-  box is ticked (Settings > Open in; every entry is ticked by default). They
+  box is checked (Settings > Open in; every entry is checked by default). They
   run with the worktree's folder as `${cwd}`.
 - **Merge <branch> into...**: pick the branch to merge into (the main
   worktree's branch by default). The ordinary merge runs in the worktree where
@@ -99,7 +99,7 @@ In...**, **Refs: Merge Worktree Branch Into...**, **Refs: Remove Worktree...**,
 
 A clean worktree gets a plain confirmation. If its branch is already merged
 (into its upstream, the main worktree's branch or `main` / `master`) the box
-**Also delete branch <b>** is ticked by default; an unmerged branch says it
+**Also delete branch <b>** is checked by default; an unmerged branch says it
 stays. **Merge into... then remove** merges first and removes only once the
 merge landed without conflicts.
 

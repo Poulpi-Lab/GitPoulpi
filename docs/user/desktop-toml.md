@@ -136,7 +136,7 @@ the built-in font.
 | Key | Default | Values and effect |
 |---|---|---|
 | `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | A font family installed on this computer; empty is the built-in font (Adwaita Sans, JetBrains Mono for `code`). |
-| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | see above | The size in logical pixels at 100 % zoom (the zoom scales it). |
+| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | see above | The size in logical pixels at 100% zoom (the zoom scales it). |
 | `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` or `bold`. Text that is bold for a reason (a heading, the checked-out branch) stays bold. |
 
 ### Log look
@@ -146,7 +146,7 @@ default.
 
 | Key | Default | Values and effect |
 |---|---|---|
-| `ui.log_row_spacing` | `"compact"` | The room between two Log rows: `compact` (22 px rows), `comfortable` (4 px more) or `spacious` (8 px more). The text, the graph's lanes and circles and the ref connectors stay centred. Settings > Log & graph > **Row spacing**. |
+| `ui.log_row_spacing` | `"compact"` | The space between two Log rows: `compact` (22 px rows), `comfortable` (4 px more) or `spacious` (8 px more). The text, the graph's lanes and circles and the ref connectors stay centered. Settings > Log & graph > **Row spacing**. |
 | `ui.log_node_size` | `"normal"` | The size of the graph's circles and of the avatars in them: `small`, `normal` or `large`. A circle never outgrows its row: a large one gets its whole size with a roomier spacing. Settings > Log & graph > **Graph circle size**. |
 | `ui.author_tooltip_avatar` | `false` | The tooltip of a Log row's author shows the author's avatar beside the name and address. Off, the name and address only. Settings > Appearance > **Show the avatar in the author tooltip**. |
 

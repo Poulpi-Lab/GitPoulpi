@@ -12,7 +12,7 @@ The settings live in two files of the same folder.
 
 | File | Holds |
 |---|---|
-| `config.toml` | Everything common to every way of using GitPoulpi: repositories, accounts and integrations, git behaviour, AI, MCP, updates, installations, external tools, and the few `[ui]` keys listed under [`[ui]` in `config.toml`](config-toml.md#ui-in-configtoml). |
+| `config.toml` | Everything common to every way of using GitPoulpi: repositories, accounts and integrations, git behavior, AI, MCP, updates, installations, external tools, and the few `[ui]` keys listed under [`[ui]` in `config.toml`](config-toml.md#ui-in-configtoml). |
 | `tui.toml` | The terminal UI's interface settings: most of `[ui]` (theme, layout, columns, diff and image display, language, mouse and terminal options, ...), the whole `[keybindings]` table and `merge.side_by_side_min_width`. They are listed under [`[ui]` in `tui.toml`](tui-toml.md#ui-in-tuitoml), [`[keybindings]`](tui-toml.md#keybindings) and [`[merge]`](tui-toml.md#merge). |
 
 [GitPoulpi Desktop](desktop.md) has a third file, [`desktop.toml`](desktop-toml.md), in the same folder:

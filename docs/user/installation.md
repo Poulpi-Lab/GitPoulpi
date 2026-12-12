@@ -205,7 +205,7 @@ follow [Getting started](getting-started.md).
 
 ## Several installations side by side
 
-A package, a dev checkout, a cargo build and an unpacked archive can all be installed at once. Each is its own installation: its own launcher name (`GitPoulpi (Chocolatey)`, `GitPoulpi (dev)`, ...), octopus colour, command aliases, "Open in" menu entry and daemons, so two versions run in parallel and never take each other's windows over. Settings, repositories and tokens are shared. Nobody owns the plain `GitPoulpi` launcher name until you choose it with **Become the primary** in Settings > Launcher. [Settings](settings.md#launcher) lists the other installations and has a **Forget** button for one that is gone.
+A package, a dev checkout, a cargo build and an unpacked archive can all be installed at once. Each is its own installation: its own launcher name (`GitPoulpi (Chocolatey)`, `GitPoulpi (dev)`, ...), octopus color, command aliases, "Open in" menu entry and daemons, so two versions run in parallel and never take each other's windows over. Settings, repositories and tokens are shared. Nobody owns the plain `GitPoulpi` launcher name until you choose it with **Become the primary** in Settings > Launcher. [Settings](settings.md#launcher) lists the other installations and has a **Forget** button for one that is gone.
 
 ## Uninstall
 

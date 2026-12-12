@@ -301,7 +301,7 @@ lista de verificação abaixo.
   inferior de uma seção ou `Ctrl+N +` / `Ctrl+N -` (aumentar / diminuir a seção ativa em
   uma linha) restaura primeiro o layout e depois redimensiona como antes. Paleta:
   *Refs: Maximizar a seção* (age na seção que tem o teclado; de novo, ela restaura).
-- **Ocultar todos os branches locais** / **Ocultar todos os branches remotos** /
+- **Ocultar todas as branches locais** / **Ocultar todas as branches remotas** /
   **Ocultar todas as tags** tiram todas as refs da seção do grafo do Log, o mesmo estado
   de ref oculta do olho de uma linha de ref (uma configuração de visualização, guardada
   por repositório, nunca desfeita por `Ctrl+Z`; refs em solo são deixadas como estão, como

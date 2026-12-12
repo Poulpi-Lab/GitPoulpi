@@ -1,8 +1,9 @@
 //! The Log's author filter popup as the terminal UI draws it (`author_filter/render.rs`): a box 54 cells
-//! wide hanging under the Author header's funnel, its search field first (titled "Filter by author" on its
-//! border, the placeholder muted), then the rows: `Clear filter` behind a red cross, and one row per author
-//! of the loaded history with the tick of a chosen one, the avatar when avatars are on, the name and the
-//! email muted after it; the hint band closes the box, the cross in its top border closes it.
+//! wide hanging under the Author header's funnel, its search field first (the placeholder muted), then the
+//! rows: `Clear filter` behind a red cross, and one row per author of the loaded history with the tick of a
+//! chosen one, the avatar when avatars are on, the name and the email muted after it; the hint band closes
+//! the box. Unlike the terminal UI's box, no title on its border and no close cross: the funnel it hangs
+//! under already says what it is, and Esc or a click anywhere else closes it (the owner's call).
 //!
 //! The keys are the terminal UI's (`keys_modes.rs`, `InputMode::AuthorFilter`): the list keys move, typing
 //! filters (the fuzzy scorer over `name email`, the highlight on the first author that matches, else on
@@ -296,7 +297,7 @@ impl LogPanel {
         );
         let avatars = super::avatar::placement(crate::prefs::PrefsStore::get(cx).ui())
             != gitpoulpi_config::AvatarPlacement::Off;
-        // The field: its title on the top border, the placeholder muted, the caret after the text.
+        // The field: the placeholder muted, the caret after the text.
         let field_text = if p.draft.is_empty() {
             div().text_color(muted).child(m::PLACEHOLDER.get())
         } else {
@@ -304,33 +305,18 @@ impl LogPanel {
                 .text_color(text)
                 .child(SharedString::from(format!("{}\u{2588}", p.draft)))
         };
-        // The terminal UI's box: the rounded frame is an overlay with the title in a notch of its top line, so
-        // no line runs through the text; the field has no border of its own (one pixel more padding instead).
+        // A plain rounded frame: no title on its top line (the funnel already says what the popup is).
         let field = div()
             .debug_selector(|| "author-popup-field".into())
-            .relative()
             .h(zpx(34.0))
-            .px(zpx(10.0) + gpui_kit::px(1.0))
+            .px(zpx(10.0))
             .flex()
             .items_center()
             .bg(field_bg)
+            .border_1()
+            .border_color(accent)
             .rounded(zpx(6.0))
-            .child(field_text)
-            .child(crate::util::titled_frame::border(
-                "author-popup-frame",
-                div()
-                    .debug_selector(|| "author-popup-title".into())
-                    .h(zpx(14.0))
-                    .line_height(zpx(14.0))
-                    .px(zpx(3.0))
-                    .text_xs()
-                    .text_color(accent)
-                    .child(m::TITLE.get()),
-                zpx(14.0),
-                zpx(8.0),
-                accent,
-                zpx(6.0),
-            ));
+            .child(field_text);
 
         let nothing = rows.len() <= 1 && !p.draft.trim().is_empty();
         let mut list = v_flex().py(zpx(2.0));
@@ -418,24 +404,6 @@ impl LogPanel {
             .py(zpx(4.0))
             .text_color(muted)
             .child(m::HINT.get());
-        let cross = div()
-            .id("author-popup-close")
-            .debug_selector(|| "author-popup-close".into())
-            .absolute()
-            .top(zpx(0.0))
-            .right(zpx(10.0))
-            .line_height(zpx(16.0))
-            .h(zpx(16.0))
-            .px(zpx(4.0))
-            .bg(panel)
-            .text_color(accent)
-            .cursor_pointer()
-            .hover(move |d| d.text_color(danger))
-            .child("\u{2715}")
-            .on_click(cx.listener(|this, _, window, cx| {
-                cx.stop_propagation();
-                this.close_author_popup(window, cx);
-            }));
         let popup = div()
             .id("author-popup")
             .debug_selector(|| "author-popup".into())
@@ -473,8 +441,6 @@ impl LogPanel {
             }))
             .relative()
             .w(zpx(WIDTH_CELLS * CELL_W))
-            // The band the field's title sits in belongs to the popup (the terminal UI's border row).
-            .pt(zpx(8.0))
             .text_sm()
             .occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -496,8 +462,7 @@ impl LogPanel {
                     .px(zpx(4.0))
                     .child(list)
                     .child(hint),
-            )
-            .child(cross);
+            );
         let placed = match self.funnel_at.get() {
             Some(b) => div().child(
                 gpui_kit::anchored()

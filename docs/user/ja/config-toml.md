@@ -20,7 +20,7 @@
 | `general.auto_fetch_interval_minutes` | `5` | N 分ごとにバックグラウンドで Fetch All を実行します（0〜60）。`0` はオフです。**再起動が必要。** |
 | `general.auto_fetch_interval_unit` | `"auto"` | 設定が間隔を表示する単位：`minutes`、`hours`、`auto`。表示専用で、間隔は常に `auto_fetch_interval_minutes` 分です。`auto`（およびこのキーのない設定）は、分数を割り切れる最大の単位を選びます（60 は「1 時間」、45 は「45 分」）。合わない単位は無視されます。設定は両方のキーを書き込みます。古い GitPoulpi は単位を無視し、分数を読みます。 |
 | `general.fetch_on_tab_open` | `true` | タブを開くときに Fetch All を実行します（GitPoulpi がそのリポジトリを 60 秒以内に fetch していた場合はスキップ）。 |
-| `general.auto_prune` | `true` | fetch 時に、すでに存在しないリモート追跡ブランチも prune します。 |
+| `general.auto_prune` | `true` | fetch 時に、すでに存在しないリモート追跡ブランチも prune します。元に戻せません。prune した参照は、ブランチが再び現れれば次の fetch で戻ってきます。残しておくには `false` にします。 |
 | `general.auto_prune_tags` | `false` | fetch 時に、リモートで削除された tag もローカルから削除します（対象はリモートにあった tag だけで、push していない tag は残ります）。Git 2.41 以降。 |
 | `general.hosting_refresh_minutes` | `5` | pull request / Issue の一覧とツールバーのチップの更新間隔です（0〜120）。`0` は要求時とイベント時のみです。 |
 | `general.hosting_refresh_unit` | `"auto"` | 設定が更新間隔を表示する単位：`minutes`、`hours`、`auto`。`general.auto_fetch_interval_unit` と同じように読まれます。表示専用です。 |
@@ -368,7 +368,7 @@ review_mode = "ask"       # ask | clone | api
 | `ai.hosting_reply.read_repository` | `false` | 「AI にリポジトリを読ませる」にチェックが入った状態で始めるかどうかです。既定はオフで、その用途でチェックを入れたときにだけリポジトリを読みます。ローカルエージェントまたは API プロファイルは、[AI の章](ai.md#リポジトリへのアクセス)の説明どおりに読みます。 |
 | `ai.hosting_reply.reuse_agent_session` | `true` | ハーネスが対応していれば、2 回の返信の間ローカルエージェントのセッションを保持します。AI がリポジトリを読める場合に有効です。 |
 | `ai.hosting_reply.context_ttl_minutes` | `30` | 返信のために作ったリポジトリのコンテキストを再利用する時間です。1〜1440 に収められます。AI がリポジトリを読める場合に有効です。 |
-| `ai.sent_preview.<action>` | `true` | アクションごとに 1 つのキー（`commit_message`、`explain_changes`、`stash_message`、`pull_request_description`、`commit_composer`、`conflict_resolve`、`code_review`、`split_commit`、`rewrite_script`、`rewrite_rules`、`worktree_name`、`hosting_reply`、`issue_body`、`sequence_draft`）：リクエストを送る前に「送信する内容」を表示します。ダイアログの「今後表示しない」が `false` を書き込み、設定 > AI > *送信前に内容を表示...* でオンに戻せます。 |
+| `ai.sent_preview.<action>` | `true` | アクションごとに 1 つのキー（`commit_message`、`explain_changes`、`stash_message`、`pull_request_description`、`commit_composer`、`conflict_resolve`、`code_review`、`split_commit`、`rewrite_script`、`rewrite_rules`、`worktree_name`、`hosting_reply`、`issue_body`、`sequence_draft`）：リクエストを送る前に「送信する内容」を表示します。ダイアログの「今後表示しない」が `false` を書き込み、設定 > AI > *送信前に内容を表示...* でオンに戻せます。`rewrite_script` と `rewrite_rules` は受け付けますが効果はありません。履歴の書き換えダイアログは常に独自のペインを表示します。`worktree_name` も受け付けますが効果はありません。送るのは worktree の作成ダイアログに入力した内容とローカルブランチ名だけです。 |
 
 リポジトリ固有の `[preferences.ai_review]` テーブル（`repo-state.toml` 内、またはクローンしていないリポジトリでは `remote-reviews.toml` のエントリ）にも同じキーを指定でき（すべて省略可能）、加えて `no_extra_file = true` があります。これは `ai.review.extra_file` の内容にかかわらず、そのリポジトリでは追加ファイルを使いません。未設定のキー、未設定の `extra_file`、存在しない `no_extra_file` は全体の値を継承します。`extra_file` にファイルを設定するとスイッチが解除され、逆の場合も同様です。
 
@@ -423,7 +423,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | `log.max_file_unit` | `"auto"` | 設定がサイズを表示する単位：`mib`、`gib`（1024 MiB）、`auto`。表示専用で、サイズは常に `max_file_mb` MiB（1〜1024）です。 |
 | `log.timings` | `true` | アクティビティログの「Git 操作」タブに、各操作にかかった時間を表示します（`Push - 123 ms`：リポジトリを開く、更新、fetch、pull、push、commit、checkout、merge、rebase、stash、clone）。時間はウィンドウが計測し、リクエストからデーモンの応答までなので、IPC の往復も含みます。オフにすると、時間と、成功した操作のエントリを非表示にします。失敗は常に一覧に出ます。 |
 | `log.extended` | `false` | 「拡張ログ」：「Git 操作」タブにバックグラウンドの操作（状態をポーリングする定期更新、自動 fetch）も所要時間つきで表示します。これらは常にアプリケーションログへ `debug` レベルで書き込まれます。 |
-| `log.git_timings` | `false` | 「アクティビティログに git の所要時間を表示」：ウィンドウのすべての git 呼び出しを、それを実行したバックエンド（`git2`：libgit2、libgit2 が行わない処理はその背後のシステムの git、`system`：システムの git）、引数と所要時間つきの各 git プロセス、プロセス内の時間、属する操作、往復時間とともに表示します。各呼び出しはアプリケーションログの 1 行です（アクティビティログの「アプリケーション」タブ）。「Git 操作」タブには、操作ごとに 1 件（その呼び出し）と、操作後の更新ごとに 1 件（操作の応答から再描画までの時間を、待ち時間、読み取り、描画に分け、続けて各読み取り）が入ります。プロセスの所要時間は次のプロセスの開始までなので、その出力の読み取りも含みます。すぐに反映されます。 |
+| `log.git_timings` | `false` | 「アクティビティログに git の所要時間を表示」：ウィンドウのすべての git 呼び出しを、それを実行したバックエンド（`git2`：libgit2、libgit2 が行わない処理はその背後のシステムの git、`system`：システムの git、`wsl`：WSL 内の git）、それを実行した git（`system git` または `wsl`）、引数、所要時間つきの各 git プロセス、プロセス内の時間、属する操作、往復時間とともに表示します。各呼び出しはアプリケーションログの 1 行です（アクティビティログの「アプリケーション」タブ）。「Git 操作」タブには、操作ごとに 1 件（その呼び出し）と、操作後の更新ごとに 1 件（操作の応答から再描画までの時間を、待ち時間、読み取り、描画に分け、続けて各読み取り）が入ります。プロセスの所要時間は次のプロセスの開始までなので、その出力の読み取りも含みます。すぐに反映されます。 |
 | `log.commit_count` | `"system-git"` | ステータスバーの `読み込み済み / 総数` の総数を求める方法です。`"system-git"` は `git rev-list --count` を実行します（プロセス 1 つ。通常のマシンでは最速：git が commit-graph ファイルを読みます）。`"libgit2"` は libgit2 の revwalk でプロセス内で数え、何も起動しません：プロセスの起動が遅い環境で選びます。50,000 件の commit で、バックグラウンドで約 200 ms かかります（system-git では 12 ms）が、プロセスは起動しません。`"off"` は数えず、バーには読み込み済みの commit だけを表示します。すぐに反映されます。パスで絞り込んだ件数は、つねにシステムの git を使います。 |
 | `log.use_mailmap` | `true` | Log、blame、ファイル履歴で、各作成者をリポジトリの `.mailmap`（および `mailmap.file`）が指定する名前で表示します。デーモンが git に `%aN`/`%aE` を問い合わせるか（システム git バックエンド）、同じファイルを自分で適用するため（libgit2 バックエンド）、答えは同じです。保存済みの commit は変更されず、何も書き換えられません。Log を作成者で検索すると、表示されている名前に一致します。即時に反映され、Log は 2 秒間隔のポーリングで読み直します。 |
 
@@ -487,7 +487,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | キー | 既定値 | 値と効果 |
 |---|---|---|
 | `installation.primary` | なし | プライマリのインストールの ID。なしの場合、プライマリはありません。 |
-| `installation.settings.<id>` | なし | インストールごとに1つのテーブル：`path`（フォルダー。移動すると更新されます）、`kind`（`dev`、`install`、`cargo`、`portable`、`pinned`）、`channel`（参考情報）、`name`（ランチャー名、`GitPoulpi (<label>)`。初回起動時に固定されます）、`desktop_name`（デスクトップ版プログラムのランチャー名。空：`GitPoulpi Desktop`。別のインストールが同じ名前を使っている場合は `GitPoulpi Desktop 2` のように番号が付きます。計算されるだけで保存されません）、`name_with_version`（オフ：名前に `<major>.<minor>` を加えます。デスクトップ版では `GitPoulpi Desktop 1.5`）、`logo_color`（ターミナル UI のタコの色）、`desktop_logo_color`（デスクトップ版のタコの色。その「バージョン情報」または設定で選びます。空：ターミナルの色が初めて変わるまでは `logo_color` と同じで、その後は自分の色を保ちます。一方のプログラムでの選択がもう一方の色を変えることはありません）、`command_alias`、`command_alias_add`、`folder_menu_submenu`（空：フォルダーメニューの項目は最上位に置かれます）、`env`（空：自分の ID。名前を共有するインストールは、デーモン、セッション、元に戻す履歴を共有します）、`mcp_bind`（空：`mcp.bind`）。空の値は、プライマリでは `ui.*` に、それ以外ではその種類の既定値にフォールバックします（開発用のチェックアウトは `sun` を使います）。 |
+| `installation.settings.<id>` | なし | インストールごとに1つのテーブル：`path`（フォルダー。移動すると更新されます）、`kind`（`dev`、`install`、`cargo`、`portable`、`pinned`）、`channel`（参考情報）、`name`（ランチャー名、`GitPoulpi (<label>)`。初回起動時に固定されます）、`desktop_name`（デスクトップ版プログラムのランチャー名。空：`GitPoulpi Desktop`。別のインストールが同じ名前を使っている場合は `GitPoulpi Desktop 2` のように番号が付きます。計算されるだけで保存されません）、`name_with_version`（既定はオフ。オンにすると名前に `<major>.<minor>` を加えます。デスクトップ版では `GitPoulpi Desktop 1.5`）、`logo_color`（ターミナル UI のタコの色）、`desktop_logo_color`（デスクトップ版のタコの色。その「バージョン情報」または設定で選びます。空：ターミナルの色が初めて変わるまでは `logo_color` と同じで、その後は自分の色を保ちます。一方のプログラムでの選択がもう一方の色を変えることはありません）、`command_alias`、`command_alias_add`、`folder_menu_submenu`（空：フォルダーメニューの項目は最上位に置かれます）、`env`（空：自分の ID。名前を共有するインストールは、デーモン、セッション、元に戻す履歴を共有します）、`mcp_bind`（空：`mcp.bind`）。空の値は、プライマリでは `ui.*` に、それ以外ではその種類の既定値にフォールバックします（開発用のチェックアウトは `sun` を使います）。 |
 
 ## `[[sequences]]`
 

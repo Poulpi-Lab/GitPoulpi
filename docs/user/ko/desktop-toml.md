@@ -26,12 +26,12 @@
 | `ui.toolbar_pr_pinned` | `true` | 풀 리퀘스트 버튼을 도구 모음의 맨 끝에 고정합니다. `false`이면 다른 버튼과 함께 배치됩니다. |
 | `ui.statusbar_position` | `"bottom"` | `top`(저장소 탭 위) 또는 `bottom`. |
 | `ui.tabs_position` | `"top"` | `top`, `bottom` 또는 `left`(왼쪽 가장자리의 세로 열). |
-| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: 옮기거나 크기를 바꾼 대화 상자의 자리를 GitPoulpi를 닫을 때까지 유지할지(기본값), 다음 실행을 위해 디스크에 저장할지, 전혀 유지하지 않을지 정합니다. |
+| `ui.dialog_geometry` | `"session"` | `session`, `saved`, `never`: 옮기거나 크기를 바꾼 대화상자의 자리를 GitPoulpi를 닫을 때까지 유지할지(기본값), 다음 실행을 위해 디스크에 저장할지, 전혀 유지하지 않을지 정합니다. |
 | `ui.graph_show_stashes` | `true` | Log에 stash마다 한 행을 표시합니다. |
-| `ui.ref_connector` | `true` | ref 라벨에서 해당 commit까지 가는 선을 그립니다. |
+| `ui.ref_connector` | `true` | ref 레이블에서 해당 commit까지 가는 선을 그립니다. |
 | `ui.ref_tree` | `true` | Refs 사이드바에서 브랜치와 tag를 `/` 기준으로 폴더로 묶습니다. |
 | `ui.tree_folders_first` | `true` | 파일 창의 트리 보기에서 폴더가 하위 폴더를 파일보다 먼저 나열합니다. `false`이면 경로 순서를 그대로 둡니다. |
-| `ui.graph_ghost_ref` | `true` | 포인터를 올린 commit에 자체 ref가 없으면, Log의 Ref 열에 그 commit이 속한 브랜치를 흐린 라벨로 표시합니다. |
+| `ui.graph_ghost_ref` | `true` | 포인터를 올린 commit에 자체 ref가 없으면, Log의 Ref 열에 그 commit이 속한 브랜치를 흐린 알약 모양으로 표시합니다. |
 | `ui.reveal_on_ref_click` | `true` | Refs 창에서 ref를 한 번 클릭하면 Log가 그 commit까지 스크롤하고 행이 깜박입니다. 선택은 움직이지 않습니다. |
 | `ui.log_wip_counts_in_message` | `true` | 변경 열이 숨겨져 있는 동안 WIP 메시지에 WIP 변경 수를 표시합니다. |
 | `ui.log_columns_layout` | `"fit"` | `fit`: 보이는 모든 열이 창에 맞고 `message`만 늘어나거나 줄어듭니다. `scroll`: 열이 너비를 유지하고, 표가 창보다 넓으면 가로로 스크롤됩니다. |
@@ -67,7 +67,7 @@
 | `ui.composer_files` | `"expanded"` | AI commit 작성기를 열 때 각 제안의 파일을 `expanded` 또는 `collapsed`로 보여 줍니다. |
 | `ui.blame_side` | `"right"` | Blame 보기에서 주석 열이 놓이는 쪽: `right` 또는 `left`. |
 | `ui.pr_terminology` | `"auto"` | `auto`(GitHub에서는 pull request, GitLab에서는 merge request), `pull_request`, `merge_request`. |
-| `ui.hide_finished_pr_chip` | `true` | 체크아웃한 브랜치의 최신 요청이 닫히거나 병합되면 도구 모음의 해당 칩을 숨기고, 대신 흐리게 표시된 "+ PR" 칩을 보여 줍니다. |
+| `ui.hide_finished_pr_chip` | `true` | 체크아웃한 브랜치의 최신 요청이 닫히거나 merge되면 도구 모음의 해당 칩을 숨기고, 대신 흐리게 표시된 "+ PR" 칩을 보여 줍니다. |
 
 diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
 
@@ -104,11 +104,11 @@ diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
 맞춰 크기가 바뀜). 파일에 있는 범위 밖의 값은 읽을 때 범위 안으로 되돌려지고,
 `gitpoulpi config set desktop.ui.<키>`는 그런 값을 거부합니다.
 
-### 메뉴 막대와 확대/축소
+### 메뉴 표시줄과 확대/축소
 
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
-| `ui.menu_bar` | `"auto"` | `auto`: `Alt`나 `F10`을 누를 때까지 메뉴 막대를 숨깁니다. `always`: 항상 표시합니다. 설정 > 모양 > **메뉴 막대**. |
+| `ui.menu_bar` | `"auto"` | `auto`: `Alt`나 `F10`을 누를 때까지 메뉴 표시줄을 숨깁니다. `always`: 항상 표시합니다. 설정 > 모양 > **메뉴 표시줄**. |
 | `ui.zoom_percent` | `100` | 창 전체의 확대/축소(인터페이스 배율과 글꼴 크기), 50~300. `Ctrl+Plus`, `Ctrl+Minus`, `Ctrl+0`으로도 바뀝니다. 설정 > 모양 > **확대/축소 (%)**. |
 
 ### 글꼴
@@ -126,13 +126,13 @@ diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
 | `ui` | 도구 모음, 메뉴, 탭, 대화상자, 설정, 상태 표시줄: 창의 기본 글자로, 더 작은 레이블의 크기가 여기서 정해집니다 | `16` | 12~22 |
 | `log` | Log의 행(메시지, 작성자, 날짜, SHA)과 열 머리글 | `13` | 10~18 |
 | `sidebar` | Refs 패널과 오른쪽 패널의 목록(그 기본 글자) | `16` | 12~22 |
-| `details` | 선택한 커밋의 세부 정보와 메시지(메시지의 글자) | `13` | 10~20 |
-| `code` | diff, 파일 보기, 편집기, 병합 편집기(고정폭, 행은 글자에 맞춰 커짐) | `12` | 9~24 |
+| `details` | 선택한 commit의 세부 정보와 메시지(메시지의 글자) | `13` | 10~20 |
+| `code` | diff, 파일 보기, 편집기, merge 편집기(고정폭, 행은 글자에 맞춰 커짐) | `12` | 9~24 |
 
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
 | `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | 이 컴퓨터에 설치된 글꼴 패밀리. 비어 있으면 내장 글꼴입니다(Adwaita Sans, `code`는 JetBrains Mono). |
-| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | 위 참고 | 확대/축소 100 %에서의 논리 픽셀 크기(확대/축소에 따라 비례). |
+| `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | 위 참고 | 확대/축소 100%에서의 논리 픽셀 크기(확대/축소에 따라 비례). |
 | `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold`, `bold`. 이유가 있어 굵은 글자(제목, 체크아웃된 브랜치)는 굵게 남습니다. |
 
 ### Log 모양
@@ -143,7 +143,7 @@ diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | Log 두 행 사이의 공간: `compact`(22 px 행), `comfortable`(4 px 더), `spacious`(8 px 더). 글자, 그래프의 레인과 원, ref 연결선은 가운데에 머뭅니다. 설정 > 로그 및 그래프 > **행 간격**. |
 | `ui.log_node_size` | `"normal"` | 그래프 원과 그 안의 아바타 크기: `small`, `normal`, `large`. 원은 행보다 커지지 않습니다. 큰 원은 더 넉넉한 간격에서 제 크기가 됩니다. 설정 > 로그 및 그래프 > **그래프 원 크기**. |
-| `ui.author_tooltip_avatar` | `false` | Log 행 작성자의 툴팁이 이름과 주소 옆에 작성자의 아바타를 보여 줍니다. 꺼져 있으면 이름과 주소만 보입니다. 설정 > 모양 > **작성자 툴팁에 아바타 표시**. |
+| `ui.author_tooltip_avatar` | `false` | Log 행 작성자의 툴팁이 이름과 이메일 옆에 작성자의 아바타를 보여 줍니다. 꺼져 있으면 이름과 이메일만 보입니다. 설정 > 모양 > **작성자 툴팁에 아바타 표시**. |
 
 ### 창과 패널
 

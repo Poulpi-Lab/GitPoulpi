@@ -12,12 +12,12 @@
 
 | 파일 | 담고 있는 것 |
 |---|---|
-| `config.toml` | GitPoulpi를 어떤 방식으로 쓰든 공통인 모든 것: 저장소, 계정과 통합, git 동작, AI, MCP, 업데이트, 설치, 외부 도구, 그리고 [`config.toml`의 `[ui]`](config-toml.md#configtoml의-ui)에 나열된 소수의 `[ui]` 키. |
+| `config.toml` | GitPoulpi를 어떤 방식으로 쓰든 공통인 모든 것: 저장소, 계정과 연동, git 동작, AI, MCP, 업데이트, 설치, 외부 도구, 그리고 [`config.toml`의 `[ui]`](config-toml.md#configtoml의-ui)에 나열된 소수의 `[ui]` 키. |
 | `tui.toml` | 터미널 UI의 인터페이스 설정: `[ui]`의 대부분(테마, 레이아웃, 열, diff와 이미지 표시, 언어, 마우스와 터미널 옵션 등), `[keybindings]` 테이블 전체, 그리고 `merge.side_by_side_min_width`. [`tui.toml`의 `[ui]`](tui-toml.md#tuitoml의-ui), [`[keybindings]`](tui-toml.md#keybindings), [`[merge]`](tui-toml.md#merge)에 나열되어 있습니다. |
 
 [GitPoulpi Desktop](desktop.md)에는 같은 폴더에 세 번째 파일 [`desktop.toml`](desktop-toml.md)이 있습니다.
 인터페이스마다 따로인 `[ui]` 키와 `[keybindings]`의 자체 사본에, 자체 키 몇 개(창 크기, 확대/축소,
-메뉴 막대)가 더해집니다. `tui.toml`은 읽지도 쓰지도 않습니다.
+메뉴 표시줄)가 더해집니다. `tui.toml`은 읽지도 쓰지도 않습니다.
 [설정: 공유 파일 하나, 인터페이스마다 파일 하나](desktop.md#설정-공유-파일-하나-인터페이스마다-파일-하나)를 보세요.
 
 - **`tui.toml`이 생기는 방식.** GitPoulpi가 스스로 만들며, `config.toml`에 있는

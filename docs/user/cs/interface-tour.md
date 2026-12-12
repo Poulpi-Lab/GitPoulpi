@@ -31,8 +31,8 @@ Horní okraj okna zobrazuje
 
 **Desktop.** V [GitPoulpi Desktop](desktop.md) má záhlaví také tlačítka okna
 minimalizovat, maximalizovat a zavřít a tlačítko **Paleta** hned vlevo od
-Globální hledání otevře paletu příkazů (`Ctrl+P`); řádek karet tam tlačítko `⌘`
-nemá.
+Globálního hledání, které otevře paletu příkazů (`Ctrl+P`); řádek karet tam
+tlačítko `⌘` nemá.
 
 ![Okno O aplikaci nad hlavním oknem: pixelová chobotnice, verze, licence, funkce sestavení, odkazy a počet crates](../images/about.png)
 
@@ -49,7 +49,7 @@ V úzkém okně se nejméně užitečné klávesy vynechají. Stavový řádek z
 stavové zprávy a průběh operací. Zobrazené klávesy jsou vždy ty, které právě
 platí, včetně těch, které jste změnili (viz
 [Nastavení](settings.md#klávesnice-a-myš)). Způsob zjištění celkového počtu je nastavení
-(**Celkem commitů zjišťovat pomocí**, viz [Nastavení](settings.md#log-a-graf)).
+(**Počet commitů zjišťovat pomocí**, viz [Nastavení](settings.md#log-a-graf)).
 
 Na jeho pravém konci tlačítko **Aktivita** otevře Protokol aktivity: kartu Operace gitu
 (operace s dobou trvání, zprávy a chyby), kartu Aplikace (protokol aplikace s polem úrovně
@@ -224,7 +224,7 @@ jejich velikost.
 - Pole **Filtr** nahoře (`/`): filtruje všechny sekce podle názvu.
 - **LOKÁLNÍ**: vaše větve ve složkách podle `/` (`feature/`, `fix/`). Zatržítko
   označuje přepnutou větev. Složky můžete v Nastavení vypnout.
-- **REMOTE**: každý remote s jeho větvemi pod ním.
+- **VZDÁLENÉ**: každý remote s jeho větvemi pod ním.
 - **WORKTREES**: propojené worktrees, pokud nějaké jsou (nebo pokud jste sekci
   zobrazili). Tlačítko **+** v jejím záhlaví worktree vytvoří; dvojitým kliknutím
   otevřete worktree na vlastní kartě, pravým tlačítkem na něm získáte Otevřít v,

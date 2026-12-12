@@ -194,7 +194,7 @@ status = "libgit2"            # chybí nebo "inherit": hlavní backend
 | `git_backend.operations.tags` | `"inherit"` | Vytvoření, smazání, anotace a přesun tagů. |
 | `git_backend.operations.reset` | `"inherit"` | Reset: libgit2 dělá jen `soft`; `mixed` a `hard` vždy používají `git`. |
 | `git_backend.operations.reword` | `"inherit"` | Reword a amend. |
-| `git_backend.operations.config` | `"inherit"` | Git konfigurace repozitáře, jeho příkaz SSH, URL remote (remote, který ještě nemá URL, používá `git`). |
+| `git_backend.operations.config` | `"inherit"` | Konfigurace gitu repozitáře, jeho příkaz SSH, URL remotů (remote, který ještě nemá URL, používá `git`). |
 | `git_backend.operations.snapshots` | `"inherit"` | Snímky historie pro vracení zpět; samotná historie vracení zkouší nejdřív libgit2, ať je zvoleno cokoli. |
 
 Každý klíč `git_backend.operations.*` výše přijímá `inherit`, `libgit2`, `system-git` nebo `wsl` (jen Windows).
@@ -298,7 +298,7 @@ a `me` (koho znamená „přiřazené mně“). Viz [Lokální issues a Obsidian
 
 ### `git_https` (použít tento účet pro git přes HTTPS)
 
-Volitelný klíč profilu code hostu, ve výchozím stavu `false` (a vynechaný):
+Volitelný klíč profilu hostingu kódu, ve výchozím stavu `false` (a vynechaný):
 
 ```toml
 [[integrations]]

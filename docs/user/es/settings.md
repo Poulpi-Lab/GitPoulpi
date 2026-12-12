@@ -788,8 +788,8 @@ merge es una entrada de deshacer normal, como un fast-forward. Las acciones de F
 y ignoran este ajuste.
 
 Tu propia elección prevalece sobre la de git: un merge que inicia GitPoulpi con **never** u **only** pasa el flag de
-forma explícita, así que un [`merge.ff`](tui-toml.md#merge) en la configuración git del repositorio queda anulado. Solo con **allowed** sigue
-vigente el [`merge.ff`](tui-toml.md#merge) de git, y cuando el repositorio lo define la página lo muestra bajo la fila. (Para esa línea solo
+forma explícita, así que un [`merge.ff`](config-toml.md#git-credentials-ssh) en la configuración git del repositorio queda anulado. Solo con **allowed** sigue
+vigente el [`merge.ff`](config-toml.md#git-credentials-ssh) de git, y cuando el repositorio lo define la página lo muestra bajo la fila. (Para esa línea solo
 se lee el `.git/config` del propio repositorio, no tu configuración global de git.)
 
 **Squash** (desactivado por defecto). Activado, hacer merge de una rama local (el menú de la

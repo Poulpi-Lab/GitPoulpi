@@ -206,7 +206,7 @@ se pole zavřelo.
 
 U commitu bez refu se při najetí na jeho řádek ve sloupci Ref také zobrazí vybledlá pilulka s názvem větve, do které patří (jinak vzdálené větve), odvozeným z historie; tagy se nikdy jako zástupné nezobrazují. Větev smazaná po sloučení se přesto zobrazí přeškrtnutě pod názvem z předmětu slučovacího commitu (`Merge branch 'x'`, `Merge pull request #N from owner/x`...); squash merge, rebase a fast-forward takovou stopu nezanechají. Najetí na pilulku ukáže její druh. Nic nevytváří: použijte výše uvedený příkaz pro vytvoření větve. Volba **Zobrazit zástupnou větev u najetého commitu** v Nastavení > Log a graf ji vypíná; tam, kde je sloupec Ref příliš úzký, se nekreslí.
 
-**Remote.** `+` v záhlaví REMOTE jeden přidá; kliknutím pravým tlačítkem na
+**Remote.** `+` v záhlaví VZDÁLENÉ jeden přidá; kliknutím pravým tlačítkem na
 název remote ho můžete fetchnout, zkopírovat jeho webový odkaz, nastavit jako
 výchozí, skrýt ho v grafu, upravit jeho URL nebo odebrat. **Skrytí remote**
 (⊙ na jeho řádku, položka nabídky *Skrýt remote v grafu*, nebo `Remote: Skrýt

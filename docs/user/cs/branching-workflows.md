@@ -454,7 +454,7 @@ konceptem a nic neuloží, dokud nestisknete tlačítko Uložit.
 
 ### Postranní panel
 
-LOKÁLNÍ a REMOTE se seskupují podle workflow: nejdřív základní větve, každá s
+LOKÁLNÍ a VZDÁLENÉ se seskupují podle workflow: nejdřív základní větve, každá s
 odznakem `[základ]` (`[základ, chráněná]`, když je chráněná), pak jedna složka na typ tématické větve
 pojmenovaná podle jeho popisku s počtem větví (`Feature (3)`), pak
 větve, které žádný typ nepřevzal, pod `Ostatní`. Složky se sbalují jako každá složka; prosté

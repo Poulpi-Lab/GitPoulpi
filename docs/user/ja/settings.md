@@ -624,7 +624,7 @@ git の処理をどの実装が行うか（`gitpoulpi ui show settings git-backe
 
 自分で開始するすべての merge に適用されます：ブランチのメニュー、ドラッグ＆ドロップ、パレットの `Merge`、`gitpoulpi merge`（その `--ff`、`--no-ff`、`--ff-only` フラグは 1 回の merge に限りこれを上書きします）。メニューには merge の結果が表示されます：*x を y に merge（merge commit）*、*（fast-forward）*、*（fast-forward のみ）*。別の項目 *y を x に fast-forward*（とそのパレットコマンド）は、どの選択でも 1 操作で使えます。merge commit は、fast-forward と同じく通常の元に戻す履歴の項目です。Flow のアクションは独自の merge 方式を選び、この設定を無視します。
 
-自分の選択は git の設定に優先します：**never** または **only** で GitPoulpi が開始する merge はフラグを明示的に渡すので、リポジトリの git 設定の [`merge.ff`](tui-toml.md#merge) は上書きされます。**allowed** のときだけ git の `merge.ff` が引き続き有効で、リポジトリがそれを設定している場合は、行の下にページが表示します。（その行で読むのはリポジトリ自身の `.git/config` だけで、グローバルな git 設定は読みません。）
+自分の選択は git の設定に優先します：**never** または **only** で GitPoulpi が開始する merge はフラグを明示的に渡すので、リポジトリの git 設定の [`merge.ff`](config-toml.md#gitcredentialsssh) は上書きされます。**allowed** のときだけ git の `merge.ff` が引き続き有効で、リポジトリがそれを設定している場合は、行の下にページが表示します。（その行で読むのはリポジトリ自身の `.git/config` だけで、グローバルな git 設定は読みません。）
 
 **Squash**（既定ではオフ）。（既定ではオフ）です。オンにすると、ローカルブランチの merge（ブランチのメニュー、ドラッグ＆ドロップ、パレットの `Merge`）は、merge commit を作らずにそのブランチの変更をステージします（`git merge --squash`）：commit は自分で行うことになります。commit フォームは、squash ごとに 1 回、git の squash メッセージ（`SQUASH_MSG`、コメント行は除去）が入った状態で開きます。その後は進行中の操作が何もないため（`MERGE_HEAD` なし）、**中止**は使えません。取りやめるには、ステージした変更を破棄してください。squash が競合で止まった場合は、競合した merge と同じく、競合が Status ペインに残ります。ステージされた変更は元に戻す履歴の項目になりません（動いた ref がなく、復元するものがないため）。CLI の `gitpoulpi merge <branch> --squash` は、この設定にかかわらず同じことを行います。squash は **Fast-forward** に優先します。
 

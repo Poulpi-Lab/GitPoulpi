@@ -795,7 +795,7 @@ Vale para todo merge que você inicia: o menu da branch, um arrastar e soltar, `
 entrada comum do Desfazer, como um fast-forward. As ações do Flow escolhem a própria estratégia de merge e ignoram esta configuração.
 
 A sua escolha vence a do git: um merge que o GitPoulpi inicia sob **never** ou **only** passa a flag explicitamente, então um
-[`merge.ff`](tui-toml.md#merge) na configuração git do repositório é substituído. Só sob **allowed** o `merge.ff` do git continua valendo, e quando o repositório
+[`merge.ff`](config-toml.md#git-credentials-ssh) na configuração git do repositório é substituído. Só sob **allowed** o `merge.ff` do git continua valendo, e quando o repositório
 o define a página o mostra sob a linha. (Só o `.git/config` do próprio repositório é lido para essa linha, não a sua configuração git global.)
 
 **Squash** (desativada por padrão). Quando ativada, fazer merge de uma branch local (o menu da branch, um arrastar e soltar, `Merge`

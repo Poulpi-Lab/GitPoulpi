@@ -1549,17 +1549,17 @@ kolečkem a řádek zvolte pomocí `Enter` nebo kliknutím. Pole viz
 | `Enter` / `Space` | Rozbalit nebo sbalit aktivní sekci, nebo vybranou složku |
 | `h` / `l`, `Left` / `Right` | Přepnout sekci |
 | `/` | Filtrovat podle názvu (`Enter` použije, `Esc` zruší) |
-| `y` | Zapnout nebo vypnout hierarchické zobrazení větví: složky podle `/` v názvech větví (LOKÁLNÍ a REMOTE) |
+| `y` | Zapnout nebo vypnout hierarchické zobrazení větví: složky podle `/` v názvech větví a tagů (LOKÁLNÍ, VZDÁLENÉ a TAGS) |
 | `o` | **Solo** pro vybraný ref, nebo pro každý ref pod vybranou složkou či remote. Solo pro několik refs ukáže jejich sjednocení |
 | `Shift+O` | **Ukončit solo**: zrušit každé solo |
 | `Shift+H` | **Zobrazit všechny skryté refs**: znovu zobrazit každý skrytý ref |
 | `g` | **Ukázat v grafu**: posune Log na commit vybraného refu (nebo stashe) a jeho řádek krátce zvýrazní; výběr se nepohne |
 | `m` | **Označit** vybraný ref jako zdroj přetažení (`Esc`, nebo opakované `m` na něm, značku zruší) |
 | `Shift+M` | **Pustit označený ref** na vybraný ref: otevře nabídku, kterou otevírá tažení (Merge, Rebase, Push, Fast-forward...) |
-| `+` (sekce REMOTE) | Přidat remote |
+| `+` (sekce VZDÁLENÉ) | Přidat remote |
 | `.`, `Menu`, `Shift+F10`, nebo pravé tlačítko | Nabídka řádku: větev, tag, název remote nebo složka |
 | `Enter` na řádku WORKTREES | Otevřít tento worktree na vlastní kartě |
-| `Ctrl+G d` | Smazat vybranou větev nebo tag (nejdřív se zeptá). Na řádku REMOTE: smazat tuto větev remote |
+| `Ctrl+G d` | Smazat vybranou větev nebo tag (nejdřív se zeptá). Na řádku sekce VZDÁLENÉ: smazat tuto vzdálenou větev |
 
 K tomu, co nabídky dělají, viz [Práce s Logem](log-and-history.md).
 
@@ -1641,7 +1641,7 @@ Na řádku pull requestu nebo issue v sekcích postranního panelu `Enter` otev�
 ### Flow (workflow větvení)
 
 Když je pro repozitář nastaven workflow (viz [workflow větvení](branching-workflows.md)), má panel nástrojů tlačítko
-**Flow** a postranní panel seskupuje LOKÁLNÍ a REMOTE podle typu větve. Každý řádek nabídky je příkazem z palety
+**Flow** a postranní panel seskupuje LOKÁLNÍ a VZDÁLENÉ podle typu větve. Každý řádek nabídky je příkazem z palety
 (**Flow: ...**; **Flow: Zahájit Feature...** a **Flow: Nové issue: Feature...** se generují pro každý typ tématické větve
 workflow). Řádky řízené hostitelem (*Nové issue: <typ>*, *Převzít větev vytvořenou hostitelem*) a jejich dialogy, karta čekání a karta
 „objevila se větev“ jsou popsány ve [workflow větvení](branching-workflows.md#toky-řízené-hostitelem-v-aplikaci);

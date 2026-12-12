@@ -93,7 +93,7 @@ nebo **Zpět** vrátí na seznam repozitářů a `⌂` dělá totéž.
 
 Karta se zavírá jako karta repozitáře: tlačítkem **x**, prostředním tlačítkem myši, `Ctrl+W`, když je zobrazena, nebo příkazem palety `Radar: Zavřít kartu`. Domů je jediná karta, kterou nelze zavřít. Zavřená karta zůstane pro danou session zavřená i po restartu, dokud Radar znovu neotevřete (`Alt+R`, `Radar: Otevřít` nebo nabídka `+`); pak se vrátí hned za Domů. Zavření nemění žádné nastavení.
 
-Pokud jej nepoužíváte, vypněte jej v **Nastavení > Obecné > Povolit Radar** (`general.radar_enabled`, viz [referenční přehled konfigurace](config-toml.md#general)). Při vypnutí zmizí karta, její příkazy v paletě a `Alt+R` a GitPoulpi pro něj nic nestahuje. Projeví se hned, bez restartu.
+Pokud jej nepoužíváte, vypněte jej v **Nastavení > Obecné > Povolit Radar** (`general.radar_enabled`, viz [referenční příručka konfigurace](config-toml.md#general)). Při vypnutí zmizí karta, její příkazy v paletě a `Alt+R` a GitPoulpi pro něj nic nestahuje. Projeví se hned, bez restartu.
 
 ## Co pokrývá: rozsah
 

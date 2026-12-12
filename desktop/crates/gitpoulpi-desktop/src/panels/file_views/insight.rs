@@ -966,7 +966,7 @@ impl Render for InsightPanel {
             .on_key_down(
                 cx.listener(|this, ev: &KeyDownEvent, window, cx| this.on_key(ev, window, cx)),
             )
-            .child(self.header(&skin, cw, cx))
+            .child(self.header(&skin, cw, window, cx))
             .children(self.goto.as_ref().map(|g| {
                 h_flex()
                     .flex_none()

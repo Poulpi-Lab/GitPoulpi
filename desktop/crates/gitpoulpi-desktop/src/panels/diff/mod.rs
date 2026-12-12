@@ -279,7 +279,7 @@ pub struct DiffPane {
     /// Notes drawn under their line, and where each one landed: `(row, note)` by row.
     inline: Option<InlineNotes>,
     inline_at: Vec<(usize, usize)>,
-    /// Drawn without its own frame (the host's box has one).
+    /// Drawn inside a host's box (the review, the Lost and found): a margin from that box's frame.
     bare: bool,
     /// The File History step this diff is showing, timed until its rows are painted (`util/step_timer.rs`).
     step: Option<crate::util::step_timer::StepTimer>,
@@ -351,7 +351,7 @@ impl DiffPane {
         }
     }
 
-    /// The pane sits inside a box of its own: no frame of its own.
+    /// The pane sits inside a box of its host: a margin from the box's frame.
     pub fn set_bare(&mut self, bare: bool, cx: &mut Context<Self>) {
         if self.bare != bare {
             self.bare = bare;
@@ -1128,10 +1128,16 @@ impl Render for DiffPane {
             .on_action(cx.listener(|this, _: &CursorDown, _, cx| this.move_cursor(1, false, cx)))
             .on_action(cx.listener(|this, _: &ExtendUp, _, cx| this.move_cursor(-1, true, cx)))
             .on_action(cx.listener(|this, _: &ExtendDown, _, cx| this.move_cursor(1, true, cx)))
-            .when(!self.bare, |d| {
-                d.border_1().border_color(border).rounded(zpx(3.0))
-            })
+            // No frame of its own: the diff takes its area whole, as the Blame and the File View do, the
+            // title's hairline the only line. Inside a host's box it keeps a margin from that box's frame.
+            .debug_selector(|| "diff-pane".to_string())
             .when(!self.embedded || self.history_title, |d| d.child(slim))
-            .child(div().flex_1().min_h_0().p(zpx(4.0)).child(body))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .when(self.bare, |d| d.p(zpx(4.0)))
+                    .child(body),
+            )
     }
 }

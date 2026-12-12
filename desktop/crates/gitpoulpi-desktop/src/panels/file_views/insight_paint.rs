@@ -14,7 +14,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, relative, AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement,
     MouseButton, ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
-    WeakEntity,
+    WeakEntity, Window,
 };
 
 use super::blame::{BlameState, Hunk};
@@ -404,6 +404,9 @@ impl Rows {
     }
 }
 
+/// The characters of the File View / Blame title that always stay on its row (then an ellipsis).
+const TITLE_MIN_CHARS: usize = 18;
+
 /// The annotation switches to its compact one-line form below this many columns (the terminal UI's).
 const FULL_ANN_COLS: f32 = 30.0;
 
@@ -417,27 +420,56 @@ pub(super) fn notice(skin: &Skin, text: String) -> AnyElement {
 }
 
 impl InsightPanel {
-    pub(super) fn header(&self, skin: &Skin, cw: f32, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn header(
+        &self,
+        skin: &Skin,
+        cw: f32,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let blame = self.mode == Mode::Blame;
         // As the terminal UI's border title, in the File History's right half too (`file_panel`'s
-        // `render_file_panel_in` draws it there as well): `File View - path @ rev`, a Blame's age ramp, and
-        // the close cross. The view tabs, the column selector and Edit are on the bar over the view
-        // (`app/workspace/view_bar.rs`); the Blame's other actions are its keys and its menu.
-        // The legend sits in the middle of the title row when the title leaves room for it, as in the
-        // terminal UI (`file_panel`: the body wider than title + legend + 3 + 12 cells).
-        let title = self.header_title();
-        let cells = |t: &str| t.chars().count();
-        let legend_cells = cells(bv::LEGEND_OLD.get()) + cells(bv::LEGEND_NEW.get()) + 4 + 5;
-        let body_cells = self.body_area.get().size.width.as_f32() / cw.max(1.0);
-        let room = body_cells > (cells(&title) + 2 + legend_cells + 3 + 12) as f32;
+        // `render_file_panel_in` draws it there as well): `File View - path @ rev`, a Blame's age ramp and
+        // its Enter hint, and the close cross. The view tabs, the column selector and Edit are on the bar
+        // over the view (`app/workspace/view_bar.rs`); the Blame's other actions are its keys and its menu.
+        // One row where nothing is drawn over anything: the title first (it alone shrinks, cut at the end
+        // with an ellipsis so the path's start stays, as the terminal UI's clipped border title), then the
+        // legend and the hint at the right. The legend is left out when the title does not leave room for
+        // it, as in the terminal UI (`file_panel`: the body wider than title + legend + 3 + 12 cells); it
+        // only explains the heat colours. The hint goes only when even the title's start would not fit
+        // beside it: Enter still goes to the commit, as does Show in Log in the menu and the card. The title
+        // never goes.
+        let title = self.title();
+        let hint = gitpoulpi_i18n::msg::file_panel::GOTO_COMMIT.get().trim();
+        let (title_min, show_hint, show_legend) = {
+            let rem = window.rem_size();
+            let size = window.text_style().font_size.to_pixels(rem);
+            let xs = gpui_kit::rems(0.75).to_pixels(rem);
+            let w = |t: &str, at| crate::panels::log::cell_text::shaped(window, cx, t, at, false);
+            let full = w(&title, size);
+            // `Blame - crates/gi...`: enough of the title to name the view and the path's start.
+            let start: String = title.chars().take(TITLE_MIN_CHARS).collect();
+            let title_min = full.min(w(&format!("{start}\u{2026}"), size));
+            let width = self.body_area.get().size.width.as_f32();
+            // The row's padding, the cross and the gaps between the parts.
+            let chrome = zoom::scale(16.0 + 4.0 * 8.0 + 24.0);
+            let hint_w = w(hint, size);
+            // Before the first layout the width is unknown: the hint is drawn.
+            let show_hint = blame && (width <= 0.0 || width >= title_min + hint_w + chrome);
+            let legend = w(bv::LEGEND_OLD.get(), xs)
+                + w(bv::LEGEND_NEW.get(), xs)
+                + zoom::scale(5.0 * 8.0 + 6.0 * 4.0);
+            let show_legend = show_hint && width > full + hint_w + legend + chrome + 15.0 * cw;
+            (title_min, show_hint, show_legend)
+        };
         h_flex()
             .debug_selector(|| "insight-title".to_string())
-            .relative()
             .flex_none()
             .min_h(zpx(26.0))
             .px(zpx(8.0))
             .gap(zpx(8.0))
             .items_center()
+            .overflow_hidden()
             .border_b_1()
             .border_color(skin.border)
             // The terminal UI's border title: plain, in the focused border's colour.
@@ -447,24 +479,31 @@ impl InsightPanel {
                         "insight-title-text",
                         skin.border_focused,
                     ))
+                    .flex_initial()
                     .truncate()
-                    .min_w_0()
-                    // The terminal UI's title: Blame names its Enter key (`file_panel::goto_commit`).
+                    .min_w(px(title_min))
                     .child(title),
             )
-            .when(blame && room, |d| {
+            .child(div().flex_1())
+            .when(show_legend, |d| {
                 d.child(
                     div()
                         .debug_selector(|| "insight-legend".to_string())
-                        .absolute()
-                        .inset_0()
-                        .flex()
-                        .items_center()
-                        .justify_center()
+                        .flex_none()
                         .child(legend(skin)),
                 )
             })
-            .child(div().flex_1())
+            // The terminal UI's title: Blame names its Enter key (`file_panel::goto_commit`).
+            .when(show_hint, |d| {
+                d.child(
+                    div()
+                        .debug_selector(|| "insight-hint".to_string())
+                        .flex_none()
+                        .whitespace_nowrap()
+                        .text_color(skin.border_focused)
+                        .child(hint),
+                )
+            })
             .child(
                 crate::panels::editor::view::close_cross("insight-close", skin)
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(ViewEvent::Close))),

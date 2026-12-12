@@ -245,6 +245,95 @@ fn the_blame_title_names_the_enter_key_and_the_heat_legend_follows_it(cx: &mut T
     );
 }
 
+/// The title row of a Blame on a long path, at several window widths: the title, the legend (when drawn),
+/// the Enter hint (when drawn) and the close cross never overlap and stay in the row; the title comes first,
+/// is the one cut short and never goes; the hint is there whenever the title's start fits beside it.
+///
+/// Falsified: the legend laid over the row's middle again (`absolute().inset_0()`, centred): red at the
+/// wide widths; the hint kept whatever the width (the title squeezed to nothing): red at the narrow ones.
+#[gpui_kit::test]
+fn the_blame_title_row_never_overlaps_at_any_width(cx: &mut TestAppContext) {
+    let dir = "crates/gitpoulpi-tui/src/rewrite_view/tests";
+    let path = format!("{dir}/size.rs");
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    std::fs::create_dir_all(repo.root().join(dir)).unwrap();
+    for (i, text) in ["one\n", "one\ntwo\n"].iter().enumerate() {
+        std::fs::write(repo.root().join(&path), text).unwrap();
+        repo.git(&["add", "--", &path]);
+        repo.git(&["commit", "-q", "-m", &format!("size {i}")]);
+    }
+    let (window, ws) = open_log(cx, &repo, 2);
+    remember_all(cx, &ws);
+    select(cx, &ws, commit_ops_common::oid_of_head(&repo));
+    commit_ops_common::select_commit_file(cx, &ws, &path);
+    run(cx, window, "palette.blame");
+    wait_until(cx, "the blame", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.insight_view()
+                .is_some_and(|i| i.read(cx).blame_state().is_some())
+        })
+    });
+    let mut legend_seen = false;
+    let mut hint_left_out = false;
+    for w in [2400.0, 1920.0, 1500.0, 1280.0, 1024.0, 800.0, 640.0, 520.0] {
+        let v = gpui_kit::VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(w), gpui_kit::px(800.0)));
+        v.run_until_parked();
+        settle(cx, window);
+        let bar = bounds(cx, window, "insight-title");
+        let mut parts = vec![("title", bounds(cx, window, "insight-title-text"))];
+        if drawn(cx, window, "insight-legend") {
+            legend_seen = true;
+            parts.push(("legend", bounds(cx, window, "insight-legend")));
+        }
+        if drawn(cx, window, "insight-hint") {
+            let hint = bounds(cx, window, "insight-hint");
+            assert!(
+                hint.size.width > gpui_kit::px(60.0),
+                "{w}: the hint is whole: {hint:?}"
+            );
+            parts.push(("hint", hint));
+        } else {
+            assert!(
+                bar.size.width < gpui_kit::px(500.0),
+                "{w}: the hint has room in {bar:?}"
+            );
+            hint_left_out = true;
+        }
+        parts.push(("close", bounds(cx, window, "insight-close")));
+        for (name, b) in &parts {
+            assert!(
+                b.left() >= bar.left() && b.right() <= bar.right() + gpui_kit::px(0.5),
+                "{w}: {name} {b:?} out of the row {bar:?}"
+            );
+        }
+        // Left to right in this order, each one ending before the next one starts.
+        for pair in parts.windows(2) {
+            let ((a, ab), (b, bb)) = (pair[0], pair[1]);
+            assert!(
+                ab.right() <= bb.left(),
+                "{w}: {a} {ab:?} runs into {b} {bb:?}"
+            );
+        }
+        // The title's start is always there.
+        assert!(
+            parts[0].1.size.width > gpui_kit::px(60.0),
+            "{w}: the title is cut, never gone: {:?}",
+            parts[0].1
+        );
+    }
+    assert!(legend_seen, "the legend is drawn when there is room");
+    assert!(
+        hint_left_out,
+        "the narrowest row keeps the title over the hint"
+    );
+}
+
 #[gpui_kit::test]
 fn a_narrow_annotation_column_keeps_its_text_inside_it(cx: &mut TestAppContext) {
     let repo = repo();

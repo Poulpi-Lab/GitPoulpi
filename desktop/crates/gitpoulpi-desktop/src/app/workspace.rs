@@ -96,6 +96,8 @@ use gitpoulpi_core::domain::Direction;
 
 /// How long the window size must stay unchanged before it is written to the preferences.
 const SAVE_WINDOW_AFTER: Duration = Duration::from_millis(600);
+/// How many frames `Workspace::take_drawn_views` remembers.
+const DRAWN_VIEWS_KEPT: usize = 64;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Center {
@@ -238,6 +240,9 @@ pub struct Workspace {
     pub(super) deferred: super::live::Drained,
     /// How many times the tab was drawn (tests: an inactive tab is never drawn).
     renders: std::cell::Cell<u64>,
+    /// What the last frames drew in the centre and beside it (tests: no frame of another view while a
+    /// view changes).
+    drawn_views: std::cell::RefCell<std::collections::VecDeque<(&'static str, ColumnState)>>,
     /// What of the window's width is not the panes (strips, a toolbar at a side), and the window's width,
     /// as last laid out: the panes' width now is the window's minus that (`narrow`).
     pane_chrome: std::cell::Cell<(f32, f32)>,
@@ -633,6 +638,7 @@ impl Workspace {
             active: true,
             deferred: Default::default(),
             renders: std::cell::Cell::new(0),
+            drawn_views: Default::default(),
             jobs_tick: std::cell::RefCell::new(None),
             jobs_drawn: std::cell::RefCell::new(None),
             pane_chrome: std::cell::Cell::new((0.0, 0.0)),
@@ -676,6 +682,12 @@ impl Workspace {
     /// How many times the tab was drawn.
     pub fn renders(&self) -> u64 {
         self.renders.get()
+    }
+
+    /// What each of the last frames drew in the centre (`agent_central`'s names, `log` for a view that
+    /// fell back to the Log) and the commit column's state beside it, oldest first, and forgets them.
+    pub fn take_drawn_views(&self) -> Vec<(&'static str, ColumnState)> {
+        self.drawn_views.borrow_mut().drain(..).collect()
     }
 
     /// What the tab bar marks on the tab: uncommitted changes, an operation stopped, jobs running.
@@ -1336,6 +1348,15 @@ impl Render for Workspace {
         }
         let skin = cx.global::<Skin>().clone();
         let layout = PrefsStore::get(cx).layout();
+        // Opening a commit's file with `File` remembered turns it into the file's History before this frame
+        // chooses what the centre draws: never one frame of the diff beside the Log's commits first.
+        self.apply_remembered_list(window, cx);
+        // A view that is gone falls back to the Log (recorded for `drawn_views`).
+        let fell_back = std::cell::Cell::new(false);
+        let log = || {
+            fell_back.set(true);
+            self.log.clone().into_any_element()
+        };
         let center = match self.center {
             // A link that stopped before the Log's first load: what happened and how to get out of it,
             // in place of the rows (the terminal UI's `pane_notice`). Rows already loaded stay; the
@@ -1347,35 +1368,33 @@ impl Render for Workspace {
             Center::Diff => self.diff.clone().into_any_element(),
             Center::Item => match &self.item {
                 Some((view, _)) => view.clone().into_any_element(),
-                None => self.log.clone().into_any_element(),
+                None => log(),
             },
             Center::Review => match &self.review {
                 Some((view, _)) => view.clone().into_any_element(),
-                None => self.log.clone().into_any_element(),
+                None => log(),
             },
             Center::Board => match &self.board {
                 Some((view, _)) => view.clone().into_any_element(),
-                None => self.log.clone().into_any_element(),
+                None => log(),
             },
             Center::Merge
             | Center::Editor
             | Center::FileHistory
             | Center::Insight
-            | Center::Image => self
-                .view_element()
-                .unwrap_or_else(|| self.log.clone().into_any_element()),
-            Center::Rewrite => self
-                .history_element()
-                .unwrap_or_else(|| self.log.clone().into_any_element()),
-            Center::Compose => self
-                .compose_element()
-                .unwrap_or_else(|| self.log.clone().into_any_element()),
+            | Center::Image => self.view_element().unwrap_or_else(log),
+            Center::Rewrite => self.history_element().unwrap_or_else(log),
+            Center::Compose => self.compose_element().unwrap_or_else(log),
+        };
+        let drawn = if fell_back.get() {
+            "log"
+        } else {
+            self.agent_central()
         };
         // The composer's review lists the selected proposal's files in the right pane.
         let right_pane = self
             .compose_pane(cx)
             .unwrap_or_else(|| self.right.clone().into_any_element());
-        self.apply_remembered_list(window, cx);
         // The Diff of a conflicted file is a card offering the merge editor: the pane is told (the status
         // changes under it).
         if self.center == Center::Diff {
@@ -1395,8 +1414,16 @@ impl Render for Workspace {
         } else {
             center
         };
+        let column_state = self.column_state(window, cx);
+        {
+            let mut seen = self.drawn_views.borrow_mut();
+            if seen.len() == DRAWN_VIEWS_KEPT {
+                seen.pop_front();
+            }
+            seen.push_back((drawn, column_state));
+        }
         // Beside the commit column the view's own flag sits on the view (`with_column`).
-        let log_badge = (self.column_state(window, cx) != ColumnState::Graph)
+        let log_badge = (column_state != ColumnState::Graph)
             .then(|| crate::commands::nav_badges::char_for(NavTarget::Log, cx))
             .flatten();
         // An issue or a request's conversation, and a review, take the whole window, as the terminal UI's

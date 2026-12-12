@@ -112,7 +112,7 @@ impl Workspace {
     /// `All`, so this does not fight the user (the terminal UI's `apply_remembered_list`).
     pub(in crate::app) fn apply_remembered_list(
         &mut self,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         // The mode the file was opened in (File View, Blame) is kept by its History (the terminal UI's
@@ -146,9 +146,9 @@ impl Workspace {
             return;
         }
         self.list_applied_to = Some(key);
-        cx.defer_in(window, move |this, window, cx| {
-            this.open_history_in(path, commit, Some(commit), mode, window, cx)
-        });
+        // At once, before the frame draws the centre: a deferred History left one frame of the diff (or the
+        // File View, the Blame) beside the Log's commits on screen first.
+        self.open_history_in(path, commit, Some(commit), mode, window, cx);
     }
 
     // -- painting ----------------------------------------------------------------------------------

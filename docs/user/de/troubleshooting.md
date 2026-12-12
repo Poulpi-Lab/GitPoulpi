@@ -273,7 +273,7 @@ Eine Datei, die ein Bild, ein Modell oder eine große Binärdatei sein sollte, e
 - Führen Sie bei installiertem `git-lfs` in der Palette **`LFS: Objekte pullen`** aus (oder `gitpoulpi lfs pull`): Es lädt die Objekte herunter und ersetzt die Zeiger. Es installiert zuerst die LFS-Filter für dieses Repository, falls es keine gibt.
 - Schlägt der Download fehl, nennt die Meldung den Grund (Zugangsdaten für das Remote, ein Server, der das Objekt nicht mehr hat). GitPoulpi braucht kein eigenes Konto: LFS nutzt die üblichen Zugangsdaten Ihres Remotes (Credential-Helper oder ssh-agent).
 - Ein Klon eines LFS-Repositorys scheitert nie wegen LFS; konnte der Download-Schritt nicht laufen, ist der Klon mit Zeigern da, und `LFS: Objekte pullen` beendet ihn später. `gitpoulpi clone --no-lfs` überspringt den Download absichtlich.
-- Sie können alles zu LFS unter Einstellungen > Git & Kodierung > Git LFS abschalten (oder `[git] lfs_enabled = false`).
+- Sie können alles zu LFS unter Einstellungen > Git & Codierung > Git LFS abschalten (oder `[git] lfs_enabled = false`).
 
 ## „git-lfs not found“ / „Git LFS is not installed“
 

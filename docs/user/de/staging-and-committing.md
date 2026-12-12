@@ -109,15 +109,15 @@ Klicken Sie mit der rechten Maustaste auf eine gewählte Zeile (oder drücken Si
 
 ![Vier in der Liste Unstaged ausgewählte Dateien, mit dem Menü mit dem Titel 4 Dateien: stagen, verwerfen, ignorieren, als Binär- oder Textdatei behandeln, konvertieren, Pfade kopieren und löschen](../images/file-pane-multiselect.png)
 
-### Kodierung, Zeilenenden und Einrückung konvertieren
+### Codierung, Zeilenenden und Einrückung konvertieren
 
 **Konvertieren** steht im Menü einer Datei, eines Ordners oder einer Auswahl. `gitpoulpi convert` tut dasselbe auf der Kommandozeile.
 
-- **Kodierung**: UTF-8, UTF-8 BOM, UTF-16 LE und BE, Windows-1252, ISO-8859-1, ISO-8859-15, Windows-1250, Windows-1251, KOI8-R, Shift_JIS, EUC-JP, GBK, Big5, EUC-KR.
+- **Codierung**: UTF-8, UTF-8 BOM, UTF-16 LE und BE, Windows-1252, ISO-8859-1, ISO-8859-15, Windows-1250, Windows-1251, KOI8-R, Shift_JIS, EUC-JP, GBK, Big5, EUC-KR.
 - **Zeilenenden**: LF, CRLF oder CR.
 - **Einrückung**: führende Leerzeichen oder Tabs, mit der Breite eines Tabs.
 
-Die Dateien im Arbeitsverzeichnis werden im Hintergrund mit denselben Funktionen wie die Statuszeile des Editors neu geschrieben. Eine Datei, die kein gültiges UTF-8 ist und keine Byte-Order-Mark hat, wird wie im Editor als Windows-1252 gelesen. Binärdateien, fehlende Dateien und Dateien, die die Zielkodierung nicht darstellen kann, werden übersprungen und gemeldet (*12 Dateien konvertiert, 3 übersprungen (3 binär)*), nie beschädigt; eine Datei, die nicht geschrieben werden kann, löst eine Fehlermeldung aus. Der ganze Stapel ist ein Eintrag im Rückgängig-Journal: ein `Ctrl+Z` bringt alle Dateien zurück. Eine im Editor geöffnete Datei blockiert die Konvertierung, bis sie geschlossen ist.
+Die Dateien im Arbeitsverzeichnis werden im Hintergrund mit denselben Funktionen wie die Statuszeile des Editors neu geschrieben. Eine Datei, die kein gültiges UTF-8 ist und keine Byte-Order-Mark hat, wird wie im Editor als Windows-1252 gelesen. Binärdateien, fehlende Dateien und Dateien, die die Zielcodierung nicht darstellen kann, werden übersprungen und gemeldet (*12 Dateien konvertiert, 3 übersprungen (3 binär)*), nie beschädigt; eine Datei, die nicht geschrieben werden kann, löst eine Fehlermeldung aus. Der ganze Stapel ist ein Eintrag im Rückgängig-Journal: ein `Ctrl+Z` bringt alle Dateien zurück. Eine im Editor geöffnete Datei blockiert die Konvertierung, bis sie geschlossen ist.
 
 ## Einen Diff lesen
 
@@ -300,22 +300,22 @@ stehen unter *Einstellungen > Diff & Editor*; siehe
 
 Ist **Auswahl folgen** angehakt (das Kästchen in der Leiste des Editors, auch *Editor: Auswahl folgen umschalten* in der Palette und unter *Einstellungen > Diff & Editor*), öffnet die Auswahl einer anderen Datei im rechten Bereich, solange der Editor offen ist, die Arbeitskopie dieser Datei im Editor statt ihres Diffs oder ihrer Dateiansicht. Bei ungespeicherten Änderungen fragt er zuerst **Speichern**, **Verwerfen** oder **Abbrechen**; Abbrechen lässt Sie bei der aktuellen Datei. Eine Datei, die sich nicht bearbeiten lässt (binär, zu groß, gelöscht), öffnet sich in ihrer gewohnten Ansicht, und die Statuszeile nennt den Grund. Beim Schließen des Editors landen Sie in der Ansicht der ausgewählten Datei. Standardmäßig angehakt. Das gilt für die Änderungen der Arbeitskopie: Wählen Sie im Editor eine Datei eines Commits, verlassen Sie den Editor (nach der Frage, ob gespeichert werden soll) und sehen den Diff dieser Datei in dem Commit; die Commit-Spalte, die der Editor nicht hat, kehrt damit zurück.
 
-Die Statuszeile zeigt rechts die **Kodierung**, die **Zeilenenden** und die
+Die Statuszeile zeigt rechts die **Codierung**, die **Zeilenenden** und die
 **Einrückung** der Datei, dann die Cursorposition und die Syntax. Die ersten drei sind
 Schaltflächen: Jede öffnet ein Dropdown (Pfeiltasten oder Mausrad, zum Filtern
 tippen, `Enter` zum Wählen, `Esc` zum Schließen). Die Palette (`Ctrl+P`) öffnet
-dieselben Menüs: *Editor: Kodierung ändern*, *Editor: Mit Kodierung erneut öffnen*, *Editor: In Kodierung umwandeln*, *Editor: Zeilenumbrüche umwandeln*, *Editor: Einrückung ändern*.
+dieselben Menüs: *Editor: Codierung ändern*, *Editor: Mit Codierung erneut öffnen*, *Editor: In Codierung umwandeln*, *Editor: Zeilenumbrüche umwandeln*, *Editor: Einrückung ändern*.
 
-![Das Kodierungsmenü des Editors, geöffnet unter dem Feld UTF-8 der Leiste: die Datei mit einer anderen Kodierung neu öffnen oder sie umwandeln](../images/editor-encoding-menu.png)
+![Das Codierungsmenü des Editors, geöffnet unter dem Feld UTF-8 der Leiste: die Datei mit einer anderen Codierung neu öffnen oder sie umwandeln](../images/editor-encoding-menu.png)
 
 ![Das Zeilenende-Menü des Editors, geöffnet unter dem Feld LF: die Datei in LF, CRLF oder CR umwandeln](../images/editor-eol-menu.png)
 
-- **Kodierung.** Eine Datei wird in der Kodierung geöffnet, die sie ankündigt (ein
+- **Codierung.** Eine Datei wird in der Codierung geöffnet, die sie ankündigt (ein
   BOM: UTF-8 oder UTF-16), sonst als UTF-8, sonst als Windows-1252; die Leiste sagt,
-  welche es ist. **Mit Kodierung erneut öffnen** liest die Bytes der Datei noch einmal
-  mit einer anderen Kodierung (bei ungespeicherten Änderungen wird vorher gefragt):
-  nützlich, wenn die Erkennung danebenlag. **In Kodierung umwandeln** behält den Text
-  und ändert die Kodierung, in der die Datei gespeichert wird (UTF-8, UTF-8 BOM,
+  welche es ist. **Mit Codierung erneut öffnen** liest die Bytes der Datei noch einmal
+  mit einer anderen Codierung (bei ungespeicherten Änderungen wird vorher gefragt):
+  nützlich, wenn die Erkennung danebenlag. **In Codierung umwandeln** behält den Text
+  und ändert die Codierung, in der die Datei gespeichert wird (UTF-8, UTF-8 BOM,
   UTF-16 LE und BE, Windows-1252, ISO-8859-1 und -15, Windows-1250, Windows-1251,
   KOI8-R, Shift_JIS, EUC-JP, GBK, Big5, EUC-KR). Geschrieben wird erst beim Speichern,
   und Rückgängig nimmt es zurück. Enthält der Text Zeichen, die das Ziel nicht

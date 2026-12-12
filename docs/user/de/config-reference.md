@@ -73,11 +73,11 @@ ihn selten.
 
 | Schlüssel | Was es ist | Gesetzt mit |
 |---|---|---|
-| `[preferences] encoding` | Überschreibt hier `git.default_encoding` | Einstellungen > Git & Kodierung |
-| `[preferences] lfs_enabled` | Überschreibt hier `git.lfs_enabled` | Einstellungen > Git & Kodierung |
-| `[preferences.git_backend]` | `main` und `[preferences.git_backend.operations]`: die eigenen Git-Backend-Wahlen dieses Repositorys, in der Form von [`[git_backend]`](config-toml.md#git_backend-welche-implementierung-die-git-arbeit-erledigt); sie haben Vorrang vor den globalen | Einstellungen > Git & Kodierung (**Git-Backend**, das Haupt-Backend) |
+| `[preferences] encoding` | Überschreibt hier `git.default_encoding` | Einstellungen > Git & Codierung |
+| `[preferences] lfs_enabled` | Überschreibt hier `git.lfs_enabled` | Einstellungen > Git & Codierung |
+| `[preferences.git_backend]` | `main` und `[preferences.git_backend.operations]`: die eigenen Git-Backend-Wahlen dieses Repositorys, in der Form von [`[git_backend]`](config-toml.md#git_backend-welche-implementierung-die-git-arbeit-erledigt); sie haben Vorrang vor den globalen | Einstellungen > Git & Codierung (**Git-Backend**, das Haupt-Backend) |
 | `[preferences] profile` | Die ID aus `[[profiles]]`, die hier Commits signiert; fehlend bedeutet `general.active_profile` | das Profil-Kombinationsfeld der Symbolleiste, **Repository: Profil wechseln...** |
-| `[preferences] autocrlf`, `eol` | *Noch nicht genutzt* | Einstellungen > Git & Kodierung |
+| `[preferences] autocrlf`, `eol` | *Noch nicht genutzt* | Einstellungen > Git & Codierung |
 | `[preferences] push_after_commit` | Den Branch nach jedem Commit an seinen Upstream pushen (aus, wenn nicht vorhanden) | Einstellungen > Repository-spezifische Einstellungen > Commit |
 | `[preferences] skip_hooks_by_default` | „Hooks überspringen“ des Commit-Formulars ist vorab angehakt (aus, wenn nicht vorhanden) | Einstellungen > Repository-spezifische Einstellungen > Commit |
 | `[preferences] squash_merge` | Der Merge eines lokalen Branches macht einen Squash: stagt, kein Merge-Commit (aus, wenn nicht vorhanden) | Einstellungen > Repository-spezifische Einstellungen > Merge-Optionen |
@@ -93,7 +93,7 @@ ihn selten.
 | `hosting_integration` | Das hier festgelegte Profil aus `[[integrations]]` | `gitpoulpi hosting use --id` |
 | `pulls_source`, `issues_source` | Das Anbieter-Projekt, das die PR- / Issue-Listen lesen, als `{ integration, project, filter }`. `filter` ist optional: eine anbietereigene Zusatzklausel (ein Jira-JQL-Fragment, eine Azure-WIQL-Bedingung, Trello-Listennamen), per UND an die Listenabfrage gehängt; GitHub und GitLab ignorieren sie. | Abschnitte der Seitenleiste, `gitpoulpi hosting link` |
 | `[preferences] merge_fast_forward` | Überschreibt hier `git.merge_fast_forward`: `never`, `allowed` oder `only` | Einstellungen > Repository-spezifische Einstellungen > Merge-Optionen |
-| `[preferences] default_push_targets` | Die Remotes, an die ein neuer Branch zusätzlich pusht, in den Branch kopiert, sobald er zum ersten Mal einen Upstream bekommt | Einstellungen > Repository-spezifische Einstellungen > Git & Kodierung; siehe [Mehrere Remotes](multiple-remotes.md) |
+| `[preferences] default_push_targets` | Die Remotes, an die ein neuer Branch zusätzlich pusht, in den Branch kopiert, sobald er zum ersten Mal einen Upstream bekommt | Einstellungen > Repository-spezifische Einstellungen > Git & Codierung; siehe [Mehrere Remotes](multiple-remotes.md) |
 | `[preferences.ai_review]`, `[preferences.ai_hosting_reply]` | Die eigenen Werte dieses Repositorys für die Schlüssel von `[ai.review]` und `[ai.hosting_reply]`; fehlende Schlüssel erben die globalen | Einstellungen > Repository-spezifische Einstellungen > KI |
 | `hosting_post_as`, `hosting_identity` | Der Name, unter dem Nachrichten an den Host hier gesendet werden (überschreibt `general.hosting_post_as`), und der Login, der von der ersten mit einem Bot-Token gesendeten Nachricht gelernt wird, wenn keiner gesetzt ist | Einstellungen > Repository-spezifische Einstellungen > SSH & Zugangsdaten; siehe [Unterhaltungen](conversations.md#senden-als) |
 | `assignment_blocked` | In den Issues und Pull Requests dieses Repositorys lässt sich aus GitPoulpi nichts zuweisen | `gitpoulpi hosting assignment --block \| --allow` |

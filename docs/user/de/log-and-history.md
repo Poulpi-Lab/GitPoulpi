@@ -532,7 +532,7 @@ Blame zeigt die ganze Datei mit Zeilennummern und Syntaxfarben und rechts vom Co
 
 ## Fetch, Pull und Push
 
-- **Pull** (`Ctrl+G p`) pullt so, wie es *Einstellungen > Git & Kodierung >
+- **Pull** (`Ctrl+G p`) pullt so, wie es *Einstellungen > Git & Codierung >
   Pull-Schaltfläche* festlegt (`git.pull_mode`: Merge, nur Fast-Forward, Rebase;
   eine Einstellung pro Repository). Sein `▾` führt *Fetch All*, *Pull (Fast-Forward,
   wenn möglich)*, *Pull (nur Fast-Forward)* oder *Pull (Rebase)* einmal aus, ohne die

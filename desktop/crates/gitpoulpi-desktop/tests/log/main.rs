@@ -42,6 +42,7 @@ mod log_ghost_window;
 mod log_look_window;
 mod log_popup_drop_window;
 mod log_pr_drop_window;
+mod log_ref_expand_window;
 mod log_ref_overflow_window;
 mod log_tui_parity_window;
 mod menu_fits_window;

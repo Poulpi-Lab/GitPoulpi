@@ -21,7 +21,7 @@
 | `general.auto_fetch_interval_minutes` | `5` | N분마다 백그라운드 Fetch All, 0~60. `0` = 끔. **다시 시작.** |
 | `general.auto_fetch_interval_unit` | `"auto"` | 설정이 간격을 표시하는 단위: `minutes`, `hours`, `auto`. 표시 전용이며 간격은 항상 `auto_fetch_interval_minutes`분입니다. `auto`(와 이 키가 없는 설정)는 분을 나누어떨어지게 하는 가장 큰 단위를 고릅니다 (60은 "1시간", 45는 "45분"). 맞지 않는 단위는 무시됩니다. 설정은 두 키를 모두 쓰며, 이전 GitPoulpi는 단위를 무시하고 분만 읽습니다. |
 | `general.fetch_on_tab_open` | `true` | 탭이 열릴 때 Fetch All(GitPoulpi가 60초 이내에 그 저장소를 fetch했다면 건너뜀). |
-| `general.auto_prune` | `true` | fetch가 사라진 remote-tracking 브랜치도 정리(prune)합니다. |
+| `general.auto_prune` | `true` | fetch가 사라진 remote-tracking 브랜치도 정리(prune)합니다. 실행 취소할 수 없습니다: 정리된 ref는 브랜치가 다시 나타나면 다음 fetch 때 돌아옵니다. 남겨 두려면 `false`로 설정하세요. |
 | `general.auto_prune_tags` | `false` | fetch가 리모트에서 삭제된 로컬 tag도 삭제합니다 (리모트에 있었던 tag만 대상이며, push한 적 없는 tag는 유지). Git 2.41 이상. |
 | `general.hosting_refresh_minutes` | `5` | pull request / 이슈 목록과 도구 모음 칩의 새로 고침 주기, 0~120. `0` = 요청 시와 이벤트 때만. |
 | `general.hosting_refresh_unit` | `"auto"` | 설정이 새로 고침 주기를 표시하는 단위: `minutes`, `hours`, `auto`이며 `general.auto_fetch_interval_unit`처럼 읽습니다. 표시 전용입니다. |
@@ -403,7 +403,7 @@ review_mode = "ask"       # ask | clone | api
 | `ai.hosting_reply.context_ttl_minutes` | `30` | 답글을 위해 만든 저장소 컨텍스트를 재사용하는 시간. 1에서 1440 사이로 유지됩니다. AI가 저장소를 읽을 수 있을 때 적용됩니다. |
 | `ai.privacy.redact_secrets` | `true` | 스캐너가 인식하는 모든 비밀 정보(토큰, 개인 키 블록, URL 안의 비밀번호, 값이 무작위로 보이는 `password = ...`)를 요청이 나가기 전에 `[REDACTED:<rule>]`로 대체합니다. 꺼져 있는 동안 설정 > AI에 빨간 경고가 표시됩니다. |
 | `ai.privacy.exclude_sensitive_files` | `true` | `privacy.sensitive_patterns`에 일치하는 모든 파일의 diff를 전송 내용에서 제외합니다. 저장소 폴더에서 작업하는 로컬 에이전트는 여전히 파일을 직접 읽을 수 있습니다: [AI > 개인정보](ai.md#개인정보)를 참고하세요. |
-| `ai.sent_preview.<action>` | `true` | 동작마다 키 하나(`commit_message`, `explain_changes`, `stash_message`, `pull_request_description`, `commit_composer`, `conflict_resolve`, `code_review`, `split_commit`, `rewrite_script`, `rewrite_rules`, `worktree_name`, `hosting_reply`, `issue_body`, `sequence_draft`): 요청이 나가기 전에 "보내는 내용"을 표시합니다. 대화상자의 "다시 표시하지 않기"는 `false`를 기록하고, 설정 > AI > *보내기 전에 전송 내용 표시...*가 다시 켭니다. `worktree_name`도 받아들여지지만 효과가 없습니다: 워크트리 만들기 대화상자에 입력한 내용과 로컬 브랜치 이름만 보내기 때문입니다. |
+| `ai.sent_preview.<action>` | `true` | 동작마다 키 하나(`commit_message`, `explain_changes`, `stash_message`, `pull_request_description`, `commit_composer`, `conflict_resolve`, `code_review`, `split_commit`, `rewrite_script`, `rewrite_rules`, `worktree_name`, `hosting_reply`, `issue_body`, `sequence_draft`): 요청이 나가기 전에 "보내는 내용"을 표시합니다. 대화상자의 "다시 표시하지 않기"는 `false`를 기록하고, 설정 > AI > *보내기 전에 전송 내용 표시...*가 다시 켭니다. `rewrite_script`와 `rewrite_rules`는 받아들여지지만 효과가 없습니다: 기록 다시 쓰기 대화상자는 항상 자체 창을 보여 줍니다. `worktree_name`도 받아들여지지만 효과가 없습니다: 워크트리 만들기 대화상자에 입력한 내용과 로컬 브랜치 이름만 보내기 때문입니다. |
 
 저장소 고유의 `[preferences.ai_review]` 테이블(`repo-state.toml`에 있으며, 클론되지 않은 저장소의 항목은 `remote-reviews.toml`에 있음)은 같은 키를 모두 선택 사항으로 받고, 추가로 `no_extra_file = true`를 받습니다. 이는 `ai.review.extra_file`이 무엇이든 그 저장소에는 추가 파일이 없다는 뜻입니다. 설정하지 않은 키, 설정하지 않은 `extra_file`, 없는 `no_extra_file`은 전역 값을 상속하며, `extra_file`을 파일로 설정하면 스위치가 지워지고 그 반대도 마찬가지입니다.
 
@@ -464,7 +464,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | `log.max_file_unit` | `"auto"` | 설정이 크기를 표시하는 단위: `mib`, `gib`(1024 MiB), `auto`. 표시 전용이며 크기는 항상 `max_file_mb` MiB(1에서 1024)입니다. |
 | `log.timings` | `true` | 활동 로그의 "Git 작업" 탭에 각 작업이 걸린 시간을 표시합니다(`Push - 123 ms`: 저장소 열기, 새로 고침, fetch, pull, push, commit, checkout, merge, rebase, stash, clone). 시간은 창이 측정하며 요청부터 데몬의 응답까지이므로 IPC 왕복을 포함합니다. 끄면 시간과 성공한 작업의 항목을 숨깁니다. 실패는 항상 표시됩니다. |
 | `log.extended` | `false` | "확장 로깅": "Git 작업" 탭에 백그라운드 작업(상태를 폴링하는 주기적 새로 고침, 자동 fetch)도 소요 시간과 함께 표시합니다. 이 작업들은 항상 애플리케이션 로그에 `debug` 수준으로 기록됩니다. |
-| `log.git_timings` | `false` | "활동 로그에 git 소요 시간 표시": 창의 모든 git 호출을, 그것을 실행한 백엔드(`git2`: libgit2, libgit2가 하지 않는 일은 그 뒤의 시스템 git. `system`: 시스템 git), 인수와 소요 시간이 붙은 각 git 프로세스, 프로세스 안에서 쓴 시간, 속한 작업, 왕복 시간과 함께 나열합니다. 각 호출은 애플리케이션 로그의 한 줄입니다(활동 로그의 "애플리케이션" 탭). "Git 작업" 탭에는 작업마다 항목 하나(그 호출들)와 작업 후 새로 고침마다 항목 하나(작업의 응답부터 다시 그리기까지의 시간을 대기, 읽기, 그리기로 나누고, 이어서 각 읽기)가 들어갑니다. 프로세스의 소요 시간은 다음 프로세스가 시작될 때까지이므로 출력을 읽는 시간도 포함합니다. 즉시 적용됩니다. |
+| `log.git_timings` | `false` | "활동 로그에 git 소요 시간 표시": 창의 모든 git 호출을, 그것을 실행한 백엔드(`git2`: libgit2, libgit2가 하지 않는 일은 그 뒤의 시스템 git. `system`: 시스템 git. `wsl`: WSL 안의 git), 그것을 실행한 git(`system git` 또는 `wsl`)과 인수, 소요 시간이 붙은 각 git 프로세스, 프로세스 안에서 쓴 시간, 속한 작업, 왕복 시간과 함께 나열합니다. 각 호출은 애플리케이션 로그의 한 줄입니다(활동 로그의 "애플리케이션" 탭). "Git 작업" 탭에는 작업마다 항목 하나(그 호출들)와 작업 후 새로 고침마다 항목 하나(작업의 응답부터 다시 그리기까지의 시간을 대기, 읽기, 그리기로 나누고, 이어서 각 읽기)가 들어갑니다. 프로세스의 소요 시간은 다음 프로세스가 시작될 때까지이므로 출력을 읽는 시간도 포함합니다. 즉시 적용됩니다. |
 | `log.commit_count` | `"system-git"` | 상태 표시줄의 `불러온 수 / 전체`가 전체 수를 구하는 방법. `"system-git"`은 `git rev-list --count`를 실행합니다(프로세스 하나, 보통의 컴퓨터에서 가장 빠름. git이 commit-graph 파일을 읽습니다). `"libgit2"`는 libgit2 revwalk로 프로세스 안에서 세며 프로세스를 시작하지 않습니다. 프로세스 시작이 느린 곳에서 고르세요. commit 50,000개에서 12 ms 대신 백그라운드에서 약 200 ms가 걸리지만 프로세스는 시작되지 않습니다. `"off"`는 세지 않으며 바에는 불러온 commit만 표시됩니다. 즉시 적용됩니다. 경로로 걸러서 세는 경우는 항상 시스템 git을 씁니다. |
 | `log.use_mailmap` | `true` | Log, blame, 파일 기록에서 각 작성자를 저장소의 `.mailmap`(과 `mailmap.file`)에 적힌 이름으로 표시합니다. 데몬이 git에 `%aN`/`%aE`를 요청하거나(시스템 백엔드) 같은 파일을 직접 적용하므로(libgit2 백엔드) 답은 같습니다. 저장된 commit은 바뀌지 않고 아무것도 다시 쓰이지 않습니다. 작성자로 Log를 검색하면 표시되는 이름에 일치합니다. 즉시 적용되며, Log는 2초 폴링 안에 다시 읽습니다. |
 
@@ -528,7 +528,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
 | `installation.primary` | 없음 | 주 설치의 id. 없으면 주 설치가 없습니다. |
-| `installation.settings.<id>` | 없음 | 설치마다 테이블 하나: `path`(설치 폴더, 이동하면 갱신됨), `kind`(`dev`, `install`, `cargo`, `portable`, `pinned`), `channel`(참고용), `name`(런처 이름, `GitPoulpi (<label>)`, 첫 실행 때 고정됨), `name_with_version`(꺼짐: 이름에 `<major>.<minor>`를 붙임), `logo_color`(터미널 UI의 문어 색), `desktop_logo_color`(데스크톱 프로그램의 문어 색, 그 정보 창이나 설정에서 고름; 비어 있으면 터미널 색이 처음 바뀔 때까지 `logo_color`를 따르고 그 뒤로는 자기 색을 유지함: 한 프로그램에서 고른 색이 다른 프로그램의 색을 바꾸지 않음), `command_alias`, `command_alias_add`, `folder_menu_submenu`(비어 있으면 폴더 메뉴 항목이 최상위에 놓임), `env`(비어 있으면 자기 id. 이름이 같은 설치끼리 데몬, 세션, 실행 취소 기록을 공유함), `mcp_bind`(비어 있으면 `mcp.bind`). 빈 값은 주 설치라면 `ui.*`로, 아니면 종류별 기본값으로 대체됩니다(개발 체크아웃은 `sun`). |
+| `installation.settings.<id>` | 없음 | 설치마다 테이블 하나: `path`(설치 폴더, 이동하면 갱신됨), `kind`(`dev`, `install`, `cargo`, `portable`, `pinned`), `channel`(참고용), `name`(런처 이름, `GitPoulpi (<label>)`, 첫 실행 때 고정됨), `desktop_name`(데스크톱 프로그램의 런처 이름; 비어 있으면 `GitPoulpi Desktop`, 다른 설치가 이미 그 이름을 쓰면 `GitPoulpi Desktop 2`처럼 번호가 붙음, 계산될 뿐 저장되지 않음), `name_with_version`(기본값은 꺼짐; 켜면 이름에 `<major>.<minor>`를 붙임, 데스크톱 프로그램은 `GitPoulpi Desktop 1.5`), `logo_color`(터미널 UI의 문어 색), `desktop_logo_color`(데스크톱 프로그램의 문어 색, 그 정보 창이나 설정에서 고름; 비어 있으면 터미널 색이 처음 바뀔 때까지 `logo_color`를 따르고 그 뒤로는 자기 색을 유지함: 한 프로그램에서 고른 색이 다른 프로그램의 색을 바꾸지 않음), `command_alias`, `command_alias_add`, `folder_menu_submenu`(비어 있으면 폴더 메뉴 항목이 최상위에 놓임), `env`(비어 있으면 자기 id. 이름이 같은 설치끼리 데몬, 세션, 실행 취소 기록을 공유함), `mcp_bind`(비어 있으면 `mcp.bind`). 빈 값은 주 설치라면 `ui.*`로, 아니면 종류별 기본값으로 대체됩니다(개발 체크아웃은 `sun`). |
 
 ## `[[sequences]]`
 

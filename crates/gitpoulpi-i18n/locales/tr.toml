@@ -297,7 +297,7 @@ journal_outside_help = { git = "Açıkken, bir kabuğun veya YZ ajanının dalla
 remember_tabs = "Sekmeleri hatırla"
 remember_tabs_help = "Açıkken, bir oturum son kapandığında açık olan sekmeler sonraki başlatmada yeniden açılır. Kapalıyken başlatma tek sekmeyle açılır - gösterilen depoyla. Başlangıçta bir kez okunur; etkili olması için yeniden başlatma gerekir."
 optimistic_display = "Ref değişikliklerini hemen göster"
-optimistic_display_help = "Bir branch'i silmek, yeniden adlandırmak, oluşturmak veya ileri sarmak (fast-forward) ve {$tags} oluşturmak, taşımak veya silmek, sonucu iş bitmeden gösterir; gerçek sonuç gelene kadar bekliyor olarak (italik) işaretlenir. İşlem başarısız olursa görünüm gerçek duruma döner ve durum satırı bunu bildirir. Bu arada bekleyen bir ref üzerindeki işlem, nedeni belirtilerek reddedilir."
+optimistic_display_help = { git = "Bir dalı silmek, yeniden adlandırmak, oluşturmak veya ileri sarmak (fast-forward) ve tag'leri oluşturmak, taşımak veya silmek, sonucu iş bitmeden gösterir; gerçek sonuç gelene kadar bekliyor olarak (italik) işaretlenir. İşlem başarısız olursa görünüm gerçek duruma döner ve durum satırı bunu bildirir. Bu arada bekleyen bir ref üzerindeki işlem, nedeni belirtilerek reddedilir.", local = "Bir dalı silmek, yeniden adlandırmak, oluşturmak veya ileri sarmak (fast-forward) ve etiketleri oluşturmak, taşımak veya silmek, sonucu iş bitmeden gösterir; gerçek sonuç gelene kadar bekliyor olarak (italik) işaretlenir. İşlem başarısız olursa görünüm gerçek duruma döner ve durum satırı bunu bildirir. Bu arada bekleyen bir ref üzerindeki işlem, nedeni belirtilerek reddedilir." }
 radar_enabled = "Radar'ı etkinleştir"
 radar_enabled_help = { git = "Kapalıyken Radar sekmesi, komutları ve kısayolu gizlenir; arka planda onun için hiçbir şey fetch edilmez. Hemen uygulanır.", local = "Kapalıyken Radar sekmesi, komutları ve kısayolu gizlenir; arka planda onun için hiçbir şey getirilmez. Hemen uygulanır." }
 startup_tab_in_repo = "Depo içinde başlangıç sekmesi"
@@ -389,8 +389,8 @@ mcp_bind_unreadable = "`mcp.bind` değeri \"{bind}\" ve okunabilir bir portu yok
 undo_off_note = "Geri alma kapalı - derinliği ayarlamak için \"Geri alma açık\" seçeneğini açın"
 use_mailmap = "Yazarları .mailmap ile göster"
 use_mailmap_help = "Log'da, blame'de ve dosya geçmişinde her yazarı deponun .mailmap dosyasında adlandırıldığı gibi gösterir. {$Commits} değişmez. Hemen uygulanır."
-auto_prune_tags = "{$Tags} otomatik temizleme"
-auto_prune_tags_help = "Her {$fetch} işleminde, uzak depoda silinmiş yerel {$tags} da silinir. Yalnızca uzak depoda bulunmuş {$tags} etkilenir: hiç göndermediğiniz bir {$tag} korunur. Git'teki gibi varsayılan olarak kapalıdır."
+auto_prune_tags = { git = "Tag'leri otomatik temizle", local = "Etiketleri otomatik temizle" }
+auto_prune_tags_help = "Her {$fetch} işleminde, uzak depoda silinmiş yerel {$tags} de silinir. Yalnızca uzak depoda bulunmuş {$tags} etkilenir: hiç göndermediğiniz bir {$tag} korunur. Git'teki gibi varsayılan olarak kapalıdır."
 
 # context: log retention unit dropdown, beside a number ("2 weeks"). Only the unit word is shown: the number is cut out of the text, so keep it a separate word
 retention_unit_days = { one = "{n} gün", other = "{n} gün" }
@@ -605,7 +605,7 @@ diff_layout_help = { git = "Satır içi (tek sütun) veya Bölünmüş (önce ve
 diff_hunks_only = "Yalnızca hunk'lar"
 diff_hunks_only_help = "Açıkken yalnızca değişen hunk'ları birkaç bağlam satırıyla gösterir; kapalıyken değişiklikleri yerinde vurgulayarak tüm dosyayı gösterir. Yerleşim gibi devam eder."
 diff_whitespace_glyphs = "Boşlukları göster"
-diff_whitespace_glyphs_help = "Farkta ve dosya görünümünde boşluğu ·, sekmeyi → ve satır sonunu ¬ olarak çizer. Kopyalama yine gerçek metni verir."
+diff_whitespace_glyphs_help = "Değişikliklerin ve Dosya Görünümünün satırlarında boşluğu ·, sekmeyi → ve satır sonunu ¬ olarak çizer. Kopyalama yine gerçek metni verir."
 diff_ignore_whitespace = "Boşlukları yok say"
 diff_ignore_whitespace_help = "Yalnızca boşlukta farklı olan değişiklikleri gizler: bu satırlar değişmemiş olarak gösterilir."
 input_color = "Girdi rengi"
@@ -629,9 +629,9 @@ log_columns_layout = "Sütun düzeni"
 log_columns_layout_help = "Log'un sütunlarını nasıl yerleştirdiği. fit: her sütun bölmeye sığar ve yalnızca Mesaj esner. scroll: sütunlar genişliğini korur, Mesaj da, ve tablo bölmeden genişse yana kayar."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Menü çubuğu"
-menu_bar_help = "Otomatik (varsayılan): pencerenin menü çubuğu Alt'a veya F10'a basana kadar gizli kalır. Her zaman: görünür kalır. Hemen uygulanır. Yalnızca masaüstü penceresi."
+menu_bar_help = "Otomatik (varsayılan): pencerenin menü çubuğu Alt'a veya F10'a basana kadar gizli kalır. Her zaman: görünür kalır. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 zoom = "Yakınlaştırma (%)"
-zoom_help = "Pencere yakınlaştırması yüzde olarak, 50 ile 300 arası (varsayılan 100). Ctrl+Artı, Ctrl+Eksi ve Ctrl+0 de bunu değiştirir. Hemen uygulanır. Yalnızca masaüstü penceresinde."
+zoom_help = "Pencere yakınlaştırması yüzde olarak, 50 ile 300 arası (varsayılan 100). Ctrl+Artı, Ctrl+Eksi ve Ctrl+0 de bunu değiştirir. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 fonts = "Yazı tipleri"
 font_ui = "Arayüz yazı tipi"
 font_ui_size = "Arayüz yazı tipi boyutu"
@@ -1077,7 +1077,7 @@ push_to = "{$Push}: {source} → {target}"
 rebase_target_onto = "{$Rebase}: {target} → {source} üstüne"
 pull_into = "{$Pull}: {source} → {target}"
 start_pr = "{source} dalından {target} dalına {$pr} başlat..."
-push_start_pr = "{$Push} {source} ve {target} dalına {$pr} başlat..."
+push_start_pr = "{$Push}: {source}, ardından {target} dalına {$pr} başlat..."
 merging = { git = "{source}, {target} içine merge ediliyor...", local = "{source}, {target} içine birleştiriliyor..." }
 rebasing_source = { git = "{source}, {target} üstüne rebase ediliyor...", local = "{source}, {target} üstüne rebase ediliyor..." }
 rebasing_target = { git = "{target}, {source} üstüne rebase ediliyor...", local = "{target}, {source} üstüne rebase ediliyor..." }
@@ -3160,9 +3160,9 @@ title_hosting_base = "Yanıtlar için temel istem"
 
 [palette]
 commit_go_to_parent = "Commit: Üst Commit'e Git"
-refs_maximize_section = "Ref'ler: Bölümü Büyüt"
-refs_hide_all_in_section = "Ref'ler: Bölümdekilerin Tümünü Gizle"
-refs_show_all_in_section = "Ref'ler: Bölümdekilerin Tümünü Göster"
+refs_maximize_section = "Refs: Bölümü Büyüt"
+refs_hide_all_in_section = "Refs: Bölümdekilerin Tümünü Gizle"
+refs_show_all_in_section = "Refs: Bölümdekilerin Tümünü Göster"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Dizi: İptal"
 # context: palette row: continue the paused sequence
@@ -4071,7 +4071,7 @@ navigation_prefix_then_17 = "Refs paneli ile Log arasındaki ayırıcıyı bir a
 navigation_prefix_then_18 = "Log ile sağ panel arasındaki ayırıcıyı bir adım sola ({{nav_prefix.status_wider}}) veya sağa ({{nav_prefix.status_narrower}}) kaydırır; daralmış panel önce geri gelir, genişlik hatırlanır"
 navigation_prefix_then_7 = "bu yardımı aç/kapat (tek başına ? ile aynı)"
 navigation_prefix_then_8 = "geçilecek bir depo sekmesi seç - filtrelemek için yazın, gezinmek için Yukarı/Aşağı veya PageUp/PageDown, Enter geçer, bir satıra tıklayın, Esc kapatır"
-workspace_search = "çalışma alanındaki tüm depolarda dalları, {$tags}, worktree'leri, {$stashes}, {$commits}, {$prs} ve issue'ları arar - Enter oraya gider, Alt+1-8 türleri açar/kapatır, b: t: c: s: w: r: pr: i: # daraltır, Esc kapatır"
+workspace_search = { git = "çalışma alanındaki tüm depolarda dalları, tag'leri, worktree'leri, {$stashes}, {$commits}, {$prs} ve issue'ları arar - Enter oraya gider, Alt+1-8 türleri açar/kapatır, b: t: c: s: w: r: pr: i: # daraltır, Esc kapatır", local = "çalışma alanındaki tüm depolarda dalları, etiketleri, worktree'leri, {$stashes}, {$commits}, {$prs} ve issue'ları arar - Enter oraya gider, Alt+1-8 türleri açar/kapatır, b: t: c: s: w: r: pr: i: # daraltır, Esc kapatır" }
 navigation_prefix_then_9 = "bir YZ ajanının sunduğu görünümü göster (durum çubuğundaki `Show ...?` çipi), ona tıklamanın ikizi"
 navigation_prefix_then_10 = "o çipi kapat, yoksa ajanın son değişikliğinden önceki görünüme dön (paletteki `Ajan: Geri` de)"
 navigation_prefix_then_11 = "iptal et, normal kipe dön"
@@ -4605,8 +4605,8 @@ hide_all_local = "Tüm yerel dalları gizle"
 show_all_local = "Tüm yerel dalları göster"
 hide_all_remote = "Tüm uzak dalları gizle"
 show_all_remote = "Tüm uzak dalları göster"
-hide_all_tags = "Tüm {$tags} gizle"
-show_all_tags = "Tüm {$tags} göster"
+hide_all_tags = { git = "Tüm tag'leri gizle", local = "Tüm etiketleri gizle" }
+show_all_tags = { git = "Tüm tag'leri göster", local = "Tüm etiketleri göster" }
 why_all_hidden = "hepsi zaten gizli"
 why_none_hidden = "hiçbiri gizli değil"
 section_no_refs = "Bu bölümde gizlenecek veya gösterilecek ref yok"
@@ -4825,14 +4825,14 @@ banner_applied = "Otomatik {$stash} bekliyor: {word} öncesindeki değişiklikle
 banner_pop_failed = "Otomatik {$stash} bekliyor: {word} öncesindeki değişiklikleriniz stash@{{{id}}} içinde - geri koyma başarısız oldu, hiçbir şey geri yüklenmedi"
 pop_now = { git = "Stash'i uygula", local = "Saklamayı uygula" }
 retry_pop = "Uygulamayı yeniden dene"
-tip_drop = "{$Stash} silinir. Değişiklikleriniz çalışma ağacında değilse onların tek kopyasıdır ve onunla birlikte giderler (Geri al onu geri getirir). Önce sorar."
+tip_drop = "{$Stash} silinir. Değişiklikleriniz çalışma ağacında değilse onların tek kopyasıdır ve onunla birlikte giderler (Geri al ile geri gelir). Önce sorar."
 tip_start_over = { git = "Değişikliklerinizi kenara koyan işlemi geri alır ve Stash'i oluşturulduğu yerde uygular. Önce dosyalarının çalışma ağacındaki değişiklikleri atılır (bir kopyası refs/gitpoulpi-backup/ altında tutulur). Önce sorar.", local = "Değişikliklerinizi kenara koyan işlemi geri alır ve Saklamayı oluşturulduğu yerde uygular. Önce dosyalarının çalışma ağacındaki değişiklikleri atılır (bir kopyası refs/gitpoulpi-backup/ altında tutulur). Önce sorar." }
 tip_show = "{$Stash} {$stashes} listesinde seçilir. Hiçbir şey değişmez."
 tip_keep = "Değişiklikleri geri koymayı bırakır: {$stash} içindeki dosyalar işlemin bıraktığı hâline döner (bir kopyası refs/gitpoulpi-backup/ altında tutulur), {$stash} daha sonrası için listede kalır ve bu banner kapanır."
 tip_finish = { git = "Çalışma ağacını olduğu gibi tutar (değişiklikleriniz, çakışmalar çözülmüş) ve artık yalnızca bir kopya olan Stash'i siler. Geri al, Stash'i geri getirir.", local = "Çalışma ağacını olduğu gibi tutar (değişiklikleriniz, çakışmalar çözülmüş) ve artık yalnızca bir kopya olan Saklamayı siler. Geri al, Saklamayı geri getirir." }
 tip_pop = "{$Stash} çalışma ağacına uygulanır. Temiz uygulanırsa silinir, çakışma olursa tutulur."
-tip_ai_resolve = "İlk çakışan dosyada birleştirme düzenleyicisini açar ve yapay zekâdan bir çözüm ister. Öneriyi siz incelersiniz; hiçbir şey kendiliğinden kaydedilmez ve {$stash} tutulur."
-tip_resolve = "Çakışan dosyalarda birleştirme düzenleyicisini açar. Değişiklikleriniz çalışma ağacında kalır ve ne yapacağınıza karar verene kadar {$stash} tutulur."
+tip_ai_resolve = "İlk çakışan dosyada çakışma düzenleyicisini açar ve yapay zekâdan bir çözüm ister. Öneriyi siz incelersiniz; hiçbir şey kendiliğinden kaydedilmez ve {$stash} tutulur."
+tip_resolve = "Çakışan dosyalarda çakışma düzenleyicisini açar. Değişiklikleriniz çalışma ağacında kalır ve ne yapacağınıza karar verene kadar {$stash} tutulur."
 ai_no_conflicts = "çakışan dosya kalmadı - yapay zekâ ile çözülecek bir şey yok"
 keep_confirm = "{$Stash} olarak tutulsun mu? Otomatik {$stash} tarafından geri konan değişiklikler dosyalarından çıkarılır; dosyalar işlemin bıraktığı hâline döner (bir kopyası refs/gitpoulpi-backup/ altında tutulur). stash@{{{id}}} daha sonra uygulamanız için {$stashes} listesinde kalır."
 keeping = "otomatik {$stash} sıradan bir {$stash} olarak tutuluyor..."
@@ -5541,14 +5541,14 @@ embedded_failed = "gömülü daemon başlatılamadı: {error}"
 link_panicked = "daemon bağlantısı beklenmedik biçimde durdu (iş parçacığı panikledi)"
 updating = "GitPoulpi güncelleniyor. Birazdan yeniden deneyin"
 runtime_failed = "daemon bağlantısının çalışma zamanı başlatılamadı: {error}"
-connect_failed = "oturum daemon'ına bağlanılamadı (bağlantı noktası {port}): {error}"
-build_mismatch = "oturum daemon'ı farklı bir derleme çalıştırıyor (daemon @{daemon}, bu pencere @{window}) - eşleşen kodu almak için `gitpoulpi daemon restart` çalıştırın"
-build_mismatch_jobs = "başka bir derlemenin oturum daemon'ında hâlâ görevler çalışıyor (daemon @{daemon}, bu pencere @{window}) - bitince yeniden denemek için r'ye basın veya `gitpoulpi daemon restart` çalıştırın"
-daemon_restarted = "Oturum daemon'ı yeniden başlatıldı: derleme @{daemon} idi, bu pencere @{window}"
+connect_failed = "oturum daemon'una bağlanılamadı (bağlantı noktası {port}): {error}"
+build_mismatch = "oturum daemon'u farklı bir derleme çalıştırıyor (daemon @{daemon}, bu pencere @{window}) - eşleşen kodu almak için `gitpoulpi daemon restart` çalıştırın"
+build_mismatch_jobs = "başka bir derlemenin oturum daemon'unda hâlâ görevler çalışıyor (daemon @{daemon}, bu pencere @{window}) - bitince yeniden denemek için r'ye basın veya `gitpoulpi daemon restart` çalıştırın"
+daemon_restarted = "Oturum daemon'u yeniden başlatıldı: derleme @{daemon} idi, bu pencere @{window}"
 connection_was_lost = "daemon bağlantısı koptu"
-read_failed = "oturum daemon'ından okuma başarısız: {error}"
-daemon_stopping = "oturum daemon'ı duruyor (`daemon stop`/`restart` başka yerde çalıştırıldı) - yenisi çalışınca yeniden bağlanmak için r'ye basın"
-daemon_closed = "oturum daemon'ı bağlantıyı kapattı (durdu veya farklı bir GitPoulpi derlemesinden ve bir isteği anlamadı)"
+read_failed = "oturum daemon'undan okuma başarısız: {error}"
+daemon_stopping = "oturum daemon'u duruyor (`daemon stop`/`restart` başka yerde çalıştırıldı) - yenisi çalışınca yeniden bağlanmak için r'ye basın"
+daemon_closed = "oturum daemon'u bağlantıyı kapattı (durdu veya farklı bir GitPoulpi derlemesinden ve bir isteği anlamadı)"
 not_modified_no_answer = "daemon, tutulan yanıtı olmayan bir okumaya not-modified yanıtı verdi"
 not_reread = "bu yenilemeyle yeniden okunmadı"
 
@@ -5623,9 +5623,9 @@ credential_helper_unreachable = "GitPoulpi'nin kimlik bilgisi yardımcısı arka
 repo_auth_needs_confirmation = "Bir kimlik bilgisi yardımcısı veya token komutu, yalnızca SSH ve kimlik bilgileri sayfasında onayladığınızda saklanır."
 
 [window]
-connecting = "oturum daemon'ına bağlanılıyor..."
-reconnecting = "oturum daemon'ına yeniden bağlanılıyor..."
-link_lost = "hata: oturum daemon'ıyla bağlantı koptu: {reason} - yeniden denemek için r'ye basın"
+connecting = "oturum daemon'una bağlanılıyor..."
+reconnecting = "oturum daemon'una yeniden bağlanılıyor..."
+link_lost = "hata: oturum daemon'uyla bağlantı koptu: {reason} - yeniden denemek için r'ye basın"
 error_line = "hata: {error}"
 optimistic_wait = "Gönderilmedi: {action} sürerken {name} önceden gösteriliyor. Bittiğinde yeniden deneyin."
 optimistic_rolled_back = "{action} başarısız oldu; önceden gösterilen değişiklik geri alındı. {error}"
@@ -5658,7 +5658,7 @@ hint_text = "↑/↓ kaydır │ {key}: kopyala"
 error_prefix = "YZ: {text}"
 daemon_lost = "daemon bağlantısı koptu: {error}"
 daemon_malformed = "{command} için hatalı biçimli daemon yanıtı: {error}"
-daemon_unreachable = "bu oturumun daemon'ına ulaşılamadı: {error}"
+daemon_unreachable = "bu oturumun daemon'una ulaşılamadı: {error}"
 branch_missing = "{source} dalı bu depoda yok"
 no_new_commits = "{source} içinde {target} dalında olmayan commit yok"
 malformed_diff = { git = "hatalı biçimli diff: {error}", local = "hatalı biçimli fark: {error}" }
@@ -6040,7 +6040,7 @@ kind_edit = "düzenleme"
 [pane_notice]
 still_loading = "Hâlâ yükleniyor... (büyük depo mu?)"
 loading = "Depo yükleniyor{dots}"
-link_lost = "Oturum daemon'ıyla bağlantı koptu"
+link_lost = "Oturum daemon'uyla bağlantı koptu"
 retry = "Yeniden denemek için r'ye basın (veya çıkıp GitPoulpi'yi yeniden başlatın)"
 
 [tab_bar]
@@ -6060,7 +6060,7 @@ repo_not_repository = "--repo {path}: bir git deposu değil"
 
 [task_error]
 clone_runtime = "klon çalışma zamanı başlatılamadı: {error}"
-daemon_unreachable = "bu oturumun daemon'ına ulaşılamadı: {error}"
+daemon_unreachable = "bu oturumun daemon'una ulaşılamadı: {error}"
 clone_send = "klon isteği gönderilemedi"
 clone_malformed = "hatalı biçimli klon yanıtı: {error}"
 clone_closed = "daemon klonlama sırasında bağlantıyı kapattı"
@@ -8313,7 +8313,7 @@ not_cancellable = "İptal edilemez: {reason}"
 job_conflict = "Zaten çalışıyor (görev {existing})"
 kind_fetch = "{$Fetch}"
 kind_push = "{$Push}"
-kind_push_tags = "{$Push} {$tags}"
+kind_push_tags = { git = "Tag push'u", local = "Etiket gönderme" }
 kind_pull = "{$Pull}"
 why_purging = "Eski geçmiş siliniyor: güvenle durdurulamaz"
 
@@ -9125,7 +9125,7 @@ host_azure_devops = "Azure DevOps"
 host_bitbucket = "Bitbucket"
 host_other = "diğer sunucu"
 host_rotate_secret = "Önce gizli değeri iptal edip yenisini oluşturun: gönderilmiş bir gizli değer, sonradan ne kaldırırsanız kaldırın sızmış sayılmalıdır."
-host_push_rewritten = { git = "Yeniden yazılan dalları ve {$tags} push edin; böylece uzak ref'ler artık eski {$commits} göstermez.", local = "Yeniden yazılan dalları ve {$tags} gönderin; böylece uzak ref'ler artık eski {$commits} göstermez." }
+host_push_rewritten = { git = "Yeniden yazılan dalları ve tag'leri push edin; böylece uzak ref'ler artık eski {$commits} göstermez.", local = "Yeniden yazılan dalları ve etiketleri gönderin; böylece uzak ref'ler artık eski {$commits} göstermez." }
 host_tell_collaborators = "Notu klonu olan herkese gönderin: onların kopyaları hâlâ eski geçmişi tutuyor ve sıfırlanmalı ya da yeniden klonlanmalı."
 host_github_support = "GitHub, zorla {$push_noun} sonrasında bile eski {$commits} kimlikleriyle, önbellekteki görünümlerde ve inceleme istekleri için tuttuğu gizli ref'lerde erişilebilir tutar. GitHub belgelerindeki \"Removing sensitive data from a repository\" yönergesini izleyin; önbellekteki görünümleri ve inceleme isteklerindeki başvuruları kaldırmak ile çöp toplamayı çalıştırmak için GitHub Support ile iletişime geçin (https://support.github.com/contact)."
 host_github_forks = "Fork'lar eski geçmişi korur: fork sahiplerinden bunları silmelerini ya da kendi geçmişlerini yeniden yazmalarını isteyin, veya fork ağı için GitHub Support'a sorun."
@@ -9377,7 +9377,7 @@ tip_local = "Yalnızca burada: hiçbir uzak depoda bu {$tag} yok. Paylaşmak iç
 tip_remote = "Yalnızca {remotes} üzerinde: bu depoda yok. Yerel bir kopyasını almak için {$fetch_noun} gerekir."
 tip_both = "Burada ve {remotes} üzerinde, aynı {$commit} noktasında."
 tip_differs = "Burada ve {remotes} üzerinde, ama farklı {$commits} noktalarında: {$push_noun} reddedilir."
-tip_fetch_note = "Yalnızca burada silinen bir {$tag}, bir uzak depoda hâlâ varsa {$fetch_noun} ile geri gelir. Uzak depoda silinen bir {$tag} bu depodan ancak \"{$Tags} otomatik temizleme\" ayarıyla (Ayarlar) kalkar."
+tip_fetch_note = { git = "Yalnızca burada silinen bir {$tag}, bir uzak depoda hâlâ varsa {$fetch_noun} ile geri gelir. Uzak depoda silinen bir {$tag} bu depodan ancak \"Tag'leri otomatik temizle\" ayarıyla (Ayarlar) kalkar.", local = "Yalnızca burada silinen bir {$tag}, bir uzak depoda hâlâ varsa {$fetch_noun} ile geri gelir. Uzak depoda silinen bir {$tag} bu depodan ancak \"Etiketleri otomatik temizle\" ayarıyla (Ayarlar) kalkar." }
 fetch_tag = "{$Fetch}: {name} ({remote})"
 tip_differs_actions = "Menüsünden: buradaki yerine uzak deponun sürümünü kullanın veya kendinizinkini zorla {$push} edin (önce sorar)."
 take_remote = "{remote} üzerindeki {name} sürümünü kullan"
@@ -9463,7 +9463,7 @@ step_switch_gitlab = "Sonra Settings > Repository > Branch defaults bölümünde
 step_switch_azure = "Sonra Repos > Branches bölümünde yeni dalın menüsünden Set as default branch seçin ve kimse kullanmaz olunca eskisini silin."
 step_switch_bitbucket = "Sonra deponun settings > Repository details bölümünde yeni dalı ana dal yapın (Data Center'da varsayılan dal) ve kimse kullanmaz olunca eskisini silin."
 step_switch_other = "Sonra barındırıcının depo ayarlarında yeni dalı varsayılan dal yapın ve kimse kullanmaz olunca eskisini silin."
-step_recreate = { git = "Uzak depoyu ayarlarından silin, aynı adla boş bir tane oluşturun, sonra her dalı ve tüm {$tags} yeniden push edin. Herkesin yeniden klonlaması gerekir.", local = "Uzak depoyu ayarlarından silin, aynı adla boş bir tane oluşturun, sonra her dalı ve tüm {$tags} yeniden gönderin. Herkesin yeniden klonlaması gerekir." }
+step_recreate = { git = "Uzak depoyu ayarlarından silin, aynı adla boş bir tane oluşturun, sonra her dalı ve tüm tag'leri yeniden push edin. Herkesin yeniden klonlaması gerekir.", local = "Uzak depoyu ayarlarından silin, aynı adla boş bir tane oluşturun, sonra her dalı ve tüm etiketleri yeniden gönderin. Herkesin yeniden klonlaması gerekir." }
 loses = "Bunlar kaybolur"
 loss_pull_requests = "{$prs} ve inceleme geçmişleri"
 loss_issues = "issue'lar ve tartışmaları"
@@ -10336,7 +10336,7 @@ action_skip = "Atla"
 # context: line under a row whose merge would conflict; {n} is the number of files, {files} their names
 conflicts = { one = "{$merge} {n} dosyada çakışır: {files}", other = "{$merge} {n} dosyada çakışır: {files}" }
 # context: checkbox: also send the tags that no remote has yet
-tags = "Henüz gönderilmemiş {$tags} da {$push} et"
+tags = { git = "Henüz gönderilmemiş tag'leri de push et", local = "Henüz gönderilmemiş etiketleri de gönder" }
 # context: summary line under the table; {steps} is the list of steps
 then_line = "Sonra: {steps}."
 # context: summary line when every row is skipped or already up to date
@@ -11211,7 +11211,7 @@ refused_taken = "\"{id}\" hesabı zaten bu ana makinenin HTTPS üzerinden git he
 section = "Git arka ucu"
 heading_main = "Ana arka uç"
 main = "Ana arka uç"
-main_help = "Aşağıda Devral'da bırakılan tüm işlemleri yürütür. libgit2 GitPoulpi'nin içinde çalışır ve okumaların çoğu için işlem başlatmaz; sistem git'i bu bilgisayarda kurulu git programını çalıştırır. Değişiklik yeniden başlatmadan bir sonraki işlemden itibaren geçerlidir. Bir depo kendi Git ve kodlama sayfasında kendi seçimini yapabilir."
+main_help = "Aşağıda Devral'da bırakılan tüm işlemleri yürütür. libgit2 GitPoulpi'nin içinde çalışır ve okumaların çoğu için süreç başlatmaz; sistem git'i bu bilgisayarda kurulu git programını çalıştırır. Değişiklik yeniden başlatmadan bir sonraki işlemden itibaren geçerlidir. Bir depo kendi Git ve kodlama sayfasında kendi seçimini yapabilir."
 reset_main = "Varsayılana sıfırla"
 reset_main_help = "Yerleşik ana arka uca, libgit2'ye döner (eski general.default_backend ayarı da silinir)."
 commit_count = "Toplam {$commit} sayısı"
@@ -11235,7 +11235,7 @@ op_conflicts = "Çakışma listeleri ve tahmini"
 op_stage = { git = "Stage ve unstage", local = "Hazırlama ve hazırlıktan çıkarma" }
 op_commit = "{$Commit}"
 op_branches = "Dal oluşturma, yeniden adlandırma ve silme"
-op_tags = "{$Tags} oluşturma ve silme"
+op_tags = { git = "Tag oluşturma ve silme", local = "Etiket oluşturma ve silme" }
 op_reset = "Reset"
 op_reword = "Mesajı değiştirme ve amend"
 op_config = "Depo ayarları ve uzak URL'leri"
@@ -11243,10 +11243,10 @@ op_snapshots = "Geri alma anlık görüntüleri"
 note_repository = "Depo başına seçimler burada geçerli değil: henüz depo yok."
 note_status = "Bir LFS deposunda ya da bir {$rebase} sürerken: sistem git'i."
 note_log = "Dosya filtresiyle: sistem git'i."
-note_diff = "Bir LFS deposunda çalışma ağacı ve index {$diff} işlemi: sistem git'i."
+note_diff = "Bir LFS deposunda çalışma ağacı ve indeks {$diff} işlemi: sistem git'i."
 note_conflicts = "Çakışma olduğunda, listeleri ve bir dosyanın 3 yollu {$merge} işlemi: sistem git'i."
 note_stage = "Hunk'lar ve satırlar ile bir LFS deposundaki her şey: sistem git'i."
-note_commit = "{$Commit} kancalarıyla ya da bir {$merge}, {$cherry_pick} veya revert bitirilirken: sistem git'i."
+note_commit = "{$Commit} hook'larıyla ya da bir {$merge}, {$cherry_pick} veya revert bitirilirken: sistem git'i."
 note_branches = "Geçerli dalın fast-forward edilmesi ile bir LFS deposundaki her şey: sistem git'i."
 note_reset = "Yalnızca soft: mixed ve hard her zaman sistem git'ini kullanır."
 note_config = "Henüz URL'si olmayan bir uzağın URL'sini ayarlamak: sistem git'i."
@@ -11269,10 +11269,10 @@ op_conflict_resolution = "Çakışmaları çözme"
 op_sparse_checkout = "Kısmi checkout"
 op_file_edits = "Yok sayılan dosyalar, öznitelikler ve satır sonları"
 op_recovery = "Yarım kalan işlemler ve kurtarma"
-why_network = "git'in kendi taşıma yöntemlerini, kimlik bilgisi yardımcılarını ve kancalarını kullanır."
+why_network = "git'in kendi taşıma yöntemlerini, kimlik bilgisi yardımcılarını ve hook'larını kullanır."
 why_checkout = "Çalışma ağacını yazar: LFS dosyaları ve başka bir programın açık tuttuğu klasörler git gerektirir."
-why_merge = "libgit2'nin {$merge} işlemi git'inkiyle aynı değildir (stratejiler, yeniden adlandırma algılama, kancalar)."
-why_rebase = "libgit2'de etkileşimli {$rebase} yoktur ve kanca çalıştırmaz."
+why_merge = "libgit2'nin {$merge} işlemi git'inkiyle aynı değildir (stratejiler, yeniden adlandırma algılama, hook'lar)."
+why_rebase = "libgit2'de etkileşimli {$rebase} yoktur ve hook çalıştırmaz."
 why_cherry_pick_revert = "Sıralayıcı durumu (CHERRY_PICK_HEAD, REVERT_HEAD) git'in kendisine aittir."
 why_stash = "libgit2'nin {$stash} işlemi git'inkinden farklıdır (izlenmeyen dosyalar, kısmi {$stash})."
 why_worktrees = "libgit2 yeni bir dalda worktree başlatamaz ve onu farklı adlandırır."
@@ -11283,12 +11283,12 @@ why_patches = "Bir yamanın tam baytlarına git apply ve format-patch karar veri
 why_file_history = "libgit2 yeniden adlandırmaları izleyemez (--follow)."
 why_patch_ids = "libgit2'de patch-id yoktur."
 why_remotes = "GitPoulpi'deki uzak {$tag} kopyasını tek bir uygulama güncel tutar."
-why_conflict_resolution = "Dosyaları tek bir uygulama yazar ve index girdilerini geri koyar."
+why_conflict_resolution = "Dosyaları tek bir uygulama yazar ve indeks girdilerini geri koyar."
 why_sparse_checkout = "libgit2'de kısmi checkout yoktur."
 why_file_edits = "Dosyaları tek bir uygulama yazar ve git check-attr'a sorar."
 why_recovery = "git'in kendi durum dosyalarını okur ve erişilebilir nesneleri git gibi belirler."
 wsl_distro = "WSL dağıtımı"
-wsl_distro_help = "WSL'deki git'in çalıştığı Linux dağıtımı, `wsl --list` çıktısındaki adıyla; boş: WSL'nin varsayılan dağıtımı. WSL'deki git ana arka uç olarak ya da her işlem için seçilebilir (yalnızca Windows). Tüm git komutları için tek bir wsl.exe başlatır; kancalar Linux'ta çalışır, Git LFS dağıtımda git-lfs gerektirir ve SSH dağıtımın kendi anahtarlarını ve aracısını kullanır."
+wsl_distro_help = "WSL'deki git'in çalıştığı Linux dağıtımı, `wsl --list` çıktısındaki adıyla; boş: WSL'nin varsayılan dağıtımı. WSL'deki git ana arka uç olarak ya da her işlem için seçilebilir (yalnızca Windows). Tüm git komutları için tek bir wsl.exe başlatır; hook'lar Linux'ta çalışır, Git LFS dağıtımda git-lfs gerektirir ve SSH dağıtımın kendi anahtarlarını ve aracısını kullanır."
 wsl_ready = "WSL'deki git: {distro}, git {version}"
 wsl_checking = "WSL'deki git: denetleniyor..."
 wsl_unavailable = "WSL'deki git kullanılamıyor: {reason}"

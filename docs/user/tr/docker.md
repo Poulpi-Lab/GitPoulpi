@@ -28,7 +28,7 @@ docker run -it --rm \
 | `/data`, `/cache` | XDG değişkenlerini izleyen araçlar için bunlar da birim olarak bildirilmiştir (`XDG_DATA_HOME=/data`, `XDG_CACHE_HOME=/cache`). |
 | `/home/gitpoulpi` | `HOME`. Bir birim değildir: her kapsayıcı için yenidir. |
 
-`/config` için bir birim olmadan her `--rm` çalıştırması varsayılan ayarlarla başlar. Kendi `config.toml` dosyanızla başlamak için onu bağlayın: `-v "$PWD/config.toml":/config/config.toml:ro` (salt okunur, Ayarların kaydedemeyeceği anlamına gelir). Arayüz ayarları ikinci bir dosyadadır, `tui.toml`; aynı şekilde bağlanır (`-v "$PWD/tui.toml":/config/tui.toml:ro`); bkz. [Yapılandırma başvurusu](config-reference.md#iki-dosya-configtoml-ve-tuitoml).
+`/config` için bir birim olmadan her `--rm` çalıştırması varsayılan ayarlarla başlar. Kendi `config.toml` dosyanızla başlamak için onu bağlayın: `-v "$PWD/config.toml":/config/config.toml:ro` (salt okunur, Ayarların kaydedemeyeceği anlamına gelir). Arayüz ayarları ikinci bir dosyadadır, `tui.toml`; aynı şekilde bağlanır (`-v "$PWD/tui.toml":/config/tui.toml:ro`); bkz. [Yapılandırma başvurusu](config-reference.md#configtoml-ve-tuitoml-iki-dosya).
 
 ## Başka bir kullanıcıya ait depolar
 
@@ -84,7 +84,7 @@ docker run --rm --entrypoint gitpoulpi -v "$PWD":/work poulpilab/gitpoulpi statu
 docker run -i --rm --entrypoint gitpoulpi -v "$PWD":/work poulpilab/gitpoulpi mcp serve
 ```
 
-Her `docker run`, kendi GitPoulpi arka plan daemon'ına sahip kendi kapsayıcısıdır; bu yüzden CLI üzerinden yapılan değişiklikler başka bir kapsayıcıda çalışan bir arayüzde canlı görünmez. Bir arayüzü CLI'dan yönetmek için ikisini aynı kapsayıcıda çalıştırın: arayüzü `--name gp` ile başlatın ve `docker exec gp gitpoulpi ...` kullanın. Bir ajan için `docker run -i --rm --entrypoint gitpoulpi ... mcp serve` komutunu MCP sunucu komutu olarak kaydedin, bkz. [MCP ve ajanlar](mcp-and-agents.md); bağlanan `config.toml` içindeki MCP izin anahtarları her zamanki gibi uygulanır.
+Her `docker run`, kendi GitPoulpi arka plan daemon'una sahip kendi kapsayıcısıdır; bu yüzden CLI üzerinden yapılan değişiklikler başka bir kapsayıcıda çalışan bir arayüzde canlı görünmez. Bir arayüzü CLI'dan yönetmek için ikisini aynı kapsayıcıda çalıştırın: arayüzü `--name gp` ile başlatın ve `docker exec gp gitpoulpi ...` kullanın. Bir ajan için `docker run -i --rm --entrypoint gitpoulpi ... mcp serve` komutunu MCP sunucu komutu olarak kaydedin, bkz. [MCP ve ajanlar](mcp-and-agents.md); bağlanan `config.toml` içindeki MCP izin anahtarları her zamanki gibi uygulanır.
 
 ## Etiketler ve güncelleme
 

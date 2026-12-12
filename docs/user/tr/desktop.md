@@ -13,7 +13,7 @@ Bu belgelerin geri kalanı masaüstü penceresi için de geçerlidir. Bu sayfa
 yalnızca ona özgü olanları listeler: nasıl edinileceği, ayarlarının nerede
 durduğu, eklediği masaüstü alışkanlıkları ve dışarıda bıraktığı birkaç terminal
 özelliği. Bir hareketin veya bir ekranın gerçekten farklı olduğu yerlerde,
-diğer sayfalarda buraya bağlantı veren kısa bir **Desktop** notu bulunur.
+diğer sayfalarda buraya bağlantı veren kısa bir **Masaüstü** notu bulunur.
 
 ## Terminal arayüzüne ne ekler
 

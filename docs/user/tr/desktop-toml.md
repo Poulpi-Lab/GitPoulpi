@@ -20,7 +20,7 @@ Bu anahtarların adları, değerleri ve anlamları `tui.toml` dosyasındakilerle
 |---|---|---|
 | `ui.theme` | `"system"` | Renk teması: yerleşik bir slug (`gitpoulpi theme list` hepsini listeler), `<config>/themes/` içindeki bir dosyanın slug'ı ya da `system` (sistemin görünümüne göre GitPoulpi Dark veya Light, anında izlenir). Bkz. [Temalar](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Şerit paleti: `theme` (temayı izle) ya da herhangi bir şerit paleti adı. |
-| `ui.graph_lane_background` | `"off"` | `off` ya da `row_tint` (grafın arkasında şerit renginin soluk bir bandı, ayrıca kenarında bir çubuk). |
+| `ui.graph_lane_background` | `"off"` | `off` ya da `row_tint` (grafiğin arkasında şerit renginin soluk bir bandı, ayrıca kenarında bir çubuk). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (yalnızca `row_tint` ile). |
 | `ui.toolbar_position` | `"bottom"` | `top`, `bottom`, `left`, `right`. `left` ve `right` bir sütun çizer. |
 | `ui.toolbar_align` | `"start"` | `start`, `center`, `end`: düğmelerin araç çubuğu boyunca nerede durduğu. |
@@ -133,7 +133,7 @@ yerleşik yazı tipiyle çizilir.
 | `details` | Seçili commit'in ayrıntıları ve mesajı (mesajın metni) | `13` | 10 ile 20 arası |
 | `code` | Diff'ler, dosya görünümleri, düzenleyici ve birleştirme düzenleyicisi (eş aralıklı; satırlar metinle büyür) | `12` | 9 ile 24 arası |
 
-| Anahtar | Varsayılan | Değerler ve etkisi |
+| Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
 | `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | Bu bilgisayarda yüklü bir yazı tipi ailesi; boş, yerleşik yazı tipidir (Adwaita Sans, `code` için JetBrains Mono). |
 | `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | yukarıya bakın | %100 yakınlaştırmada mantıksal piksel cinsinden boyut (yakınlaştırma onu ölçekler). |
@@ -144,7 +144,7 @@ yerleşik yazı tipiyle çizilir.
 Ayarlar > Log ve grafik altında; hemen uygulanırlar. Okunamayan bir değer
 varsayılan değerdir.
 
-| Anahtar | Varsayılan | Değerler ve etkisi |
+| Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | İki Log satırı arasındaki boşluk: `compact` (22 px satırlar), `comfortable` (4 px fazla) veya `spacious` (8 px fazla). Metin, grafiğin şeritleri ve daireleri ve ref bağlayıcıları ortada kalır. Ayarlar > Log ve grafik > **Satır aralığı**. |
 | `ui.log_node_size` | `"normal"` | Grafik dairelerinin ve içlerindeki avatarların boyutu: `small`, `normal` veya `large`. Bir daire satırını asla aşmaz: büyük bir daire tam boyutuna daha geniş bir aralıkla ulaşır. Ayarlar > Log ve grafik > **Grafik dairelerinin boyutu**. |

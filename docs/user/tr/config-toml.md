@@ -169,7 +169,7 @@ command = "\"C:\\Program Files\\paint.net\\paintdotnet.exe\" ${file}"
 
 Ayarlar > **Git arka ucu**. Hemen uygulanır: daemon bunları her istekte okur,
 böylece bir değişiklik yeniden başlatmadan bir sonraki işlemden itibaren geçerli
-olur (daemon'ın başlatıldığı bir `--backend` bayrağı ana arka uç için yine üstün gelir).
+olur (daemon'un başlatıldığı bir `--backend` bayrağı ana arka uç için yine üstün gelir).
 
 ```toml
 [git_backend]
@@ -179,10 +179,10 @@ main = "system-git"           # yoksa: general.default_backend, o da yoksa libgi
 status = "libgit2"            # yoksa ya da "inherit": ana arka uç
 ```
 
-| Anahtar | Varsayılan | Değerler ve etkisi |
+| Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
 | `git_backend.main` | ayarsız (libgit2) | `libgit2` (süreç içinde, okumaların çoğu için süreç yok; tam olarak git gibi yapamadığı işi yine `git` programına devreder), `system-git` (kurulu `git`) veya `wsl` (bir WSL dağıtımının içindeki git, yalnızca Windows, bkz. [WSL'deki git](#wsldeki-git)). Eski `git2` ve `system` sözcükleri kabul edilir. |
-| `git_backend.wsl_distro` | `""` | `wsl`'nin git'i çalıştırdığı WSL dağıtımı, `wsl --list`'in adlandırdığı biçimde; boşsa: WSL'in varsayılan dağıtımı. Bir deponun kendi değeri üstün gelir. |
+| `git_backend.wsl_distro` | `""` | `wsl`'nin git'i çalıştırdığı WSL dağıtımı, `wsl --list`'in adlandırdığı biçimde; boşsa: WSL'nin varsayılan dağıtımı. Bir deponun kendi değeri üstün gelir. |
 | `git_backend.operations.repository` | `"inherit"` | Depo açma ve oluşturma (henüz depo yok, bu yüzden deponun kendi seçimi geçerli değildir). |
 | `git_backend.operations.status` | `"inherit"` | Durum ve rebase durumu. libgit2, bir LFS deposunda ve bir rebase sürerken yine `git` kullanır. |
 | `git_backend.operations.log` | `"inherit"` | Log, commit mesajları ve istatistikleri, reflog, mailmap adları. libgit2 yola göre süzülmüş bir log için yine `git` kullanır. Toplam commit sayısını `log.commit_count` belirler. |
@@ -483,7 +483,7 @@ Etkinlik Günlüğü'nün "Uygulama" sekmesinin gösterdiği ve "Tanılamayı ko
 | `log.retention_unit` | `"auto"` | Ayarlar'ın `log.retention_days` değerini hangi birimle gösterdiği: `days`, `weeks`, `months`, `years` veya `auto`. Yalnızca görüntüleme içindir, dosyaların ne kadar saklandığını asla değiştirmez. Bir hafta 7 gündür, bir ay 30 gündür (takvim ayı değil, böylece ne zaman uygulanırsa uygulansın aynı gün sayısı olur) ve bir yıl 365 gündür. `auto` ve bu anahtardan önce yazılmış bir yapılandırma, günü tam bölen en büyük birimi seçer (14 gün "2 hafta", 45 gün "45 gün" okunur). Günü bölmeyen bir birim (`weeks` ile `retention_days = 10`) yok sayılır ve günler gösterilir. Ayarlar iki anahtarı da yazar; daha eski bir GitPoulpi birimi yok sayar ve günü yine okur. |
 | `log.max_file_mb` | `5` | Bir günün dosyası bu boyutta tek bir `.old` yedeğine döndürülür, yani bir gün hiçbir zaman bunun iki katından fazla yer kaplamaz. |
 | `log.max_file_unit` | `"auto"` | Ayarlar'ın boyutu hangi birimle gösterdiği: `mib`, `gib` (1024 MiB) veya `auto`. Yalnızca görüntüleme içindir: boyut her zaman `max_file_mb` MiB'dir, 1 ile 1024 arası. |
-| `log.timings` | `true` | Etkinlik Günlüğü'nün Git işlemleri sekmesi her işlemin ne kadar sürdüğünü gösterir (`Push - 123 ms`: bir depoyu açma, yenileme, fetch, pull, push, commit, checkout, merge, rebase, stash, clone). Süreleri pencere ölçer, isteğin gönderilmesinden daemon'ın yanıtına kadar, yani IPC gidiş dönüşünü de içerir. Kapalıyken süreleri ve başarılı işlemlerin girdilerini gizler. Başarısızlıklar her zaman listelenir. |
+| `log.timings` | `true` | Etkinlik Günlüğü'nün Git işlemleri sekmesi her işlemin ne kadar sürdüğünü gösterir (`Push - 123 ms`: bir depoyu açma, yenileme, fetch, pull, push, commit, checkout, merge, rebase, stash, clone). Süreleri pencere ölçer, isteğin gönderilmesinden daemon'un yanıtına kadar, yani IPC gidiş dönüşünü de içerir. Kapalıyken süreleri ve başarılı işlemlerin girdilerini gizler. Başarısızlıklar her zaman listelenir. |
 | `log.extended` | `false` | "Genişletilmiş günlükleme": Git işlemleri sekmesi arka plan işlemlerini de (durumu yoklayan periyodik yenileme, otomatik fetch) süreleriyle listeler. Bunlar her zaman uygulama günlüğüne `debug` düzeyinde yazılır. |
 | `log.git_timings` | `false` | "Git sürelerini etkinlik günlüğünde göster": pencerenin her git çağrısı, onu çalıştıran arka uçla (`git2`: libgit2, libgit2'nin yapmadığı işler için arkasında sistem git'i; `system`: sistem git'i), argümanları ve süresiyle her git süreci, süreç içindeki süre, ait olduğu işlem ve gidiş dönüş süresiyle listelenir. Her çağrı uygulama günlüğünde bir satırdır (Etkinlik Günlüğü'nün Uygulama sekmesi); Git işlemleri sekmesi her eylem için bir giriş (çağrıları) ve bir eylemden sonraki her yenileme için bir giriş alır (eylemin yanıtından yeniden çizime kadar geçen süre, bekleme, okumalar ve çizim olarak bölünmüş, ardından her okuma). Bir sürecin süresi bir sonrakinin başlangıcına kadar sayılır, bu yüzden çıktısını okumayı da kapsar. Hemen uygulanır. |
 | `log.commit_count` | `"system-git"` | Durum çubuğunun `yüklenen / toplam` gösterimindeki toplamı nasıl öğrendiği. `"system-git"`, `git rev-list --count` çalıştırır (tek süreç, normal bir makinede en hızlısı: git commit-graph dosyasını okur). `"libgit2"`, süreç içinde bir libgit2 revwalk ile sayar ve hiçbir şey başlatmaz: süreç başlatmanın yavaş olduğu yerlerde bunu seçin; 50.000 commit için arka planda yaklaşık 12 ms yerine 200 ms sürer ama süreç başlatılmaz. `"off"` hiç saymaz: çubuk yalnızca yüklenen commit'leri gösterir. Hemen uygulanır. Yola göre süzülmüş bir sayım her zaman sistem git'ini kullanır. |

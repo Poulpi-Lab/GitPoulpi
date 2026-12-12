@@ -10989,7 +10989,7 @@ shortcut_repo_untrusted_help = "Una sequenza del repository riceve una scorciato
 # The Log's author filter: the funnel in the Author header and its popup.
 [author_filter]
 title = "Filtra per autore"
-placeholder = "Filtro"
+placeholder = "Filtra"
 clear = "Rimuovi il filtro"
 empty = "Nessun autore corrisponde"
 hint = "Enter attiva/disattiva  Su/Giù sposta  Esc chiudi"

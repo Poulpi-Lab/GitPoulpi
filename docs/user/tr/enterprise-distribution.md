@@ -107,7 +107,7 @@ Formül işareti `channel=homebrew` ile kurar: GitPoulpi `brew upgrade gitpoulpi
 
 İmaj adı `poulpilab/gitpoulpi` şeklindedir. Panel her zaman bu adı gösterir, bu yüzden bir yansının şeffaf olması gerekir.
 
-- **Pull-through önbellek:** bir registry'yi Docker Hub'ın vekili olarak çalıştırın (`registry` imajı, `proxy.remoteurl: https://registry-1.docker.io` ile) ve Docker daemon'ının `daemon.json` dosyasında `"registry-mirrors": ["https://registry.example"]` ayarlayın. `docker pull poulpilab/gitpoulpi` bu durumda önbelleğinizden geçer.
+- **Pull-through önbellek:** bir registry'yi Docker Hub'ın vekili olarak çalıştırın (`registry` imajı, `proxy.remoteurl: https://registry-1.docker.io` ile) ve Docker daemon'unun `daemon.json` dosyasında `"registry-mirrors": ["https://registry.example"]` ayarlayın. `docker pull poulpilab/gitpoulpi` bu durumda önbelleğinizden geçer.
 - **Kopya:** `docker pull poulpilab/gitpoulpi:<v>`, `docker tag poulpilab/gitpoulpi:<v> registry.example/tools/gitpoulpi:<v>`, `docker push registry.example/tools/gitpoulpi:<v>`, sonra o adı çalıştırın. Panel hâlâ herkese açık adı gösterir; bu, sürüme bir işaret olarak yeterlidir.
 
 Nasıl çalıştırılacağı için bkz. [Docker'da çalıştırma](docker.md).

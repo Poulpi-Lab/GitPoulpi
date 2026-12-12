@@ -84,7 +84,7 @@ docker run --rm --entrypoint gitpoulpi -v "$PWD":/work poulpilab/gitpoulpi statu
 docker run -i --rm --entrypoint gitpoulpi -v "$PWD":/work poulpilab/gitpoulpi mcp serve
 ```
 
-Her `docker run`, kendi GitPoulpi arka plan daemon'ına sahip kendi kapsayıcısıdır; bu yüzden CLI üzerinden yapılan değişiklikler başka bir kapsayıcıda çalışan bir arayüzde canlı görünmez. Bir arayüzü CLI'dan yönetmek için ikisini aynı kapsayıcıda çalıştırın: arayüzü `--name gp` ile başlatın ve `docker exec gp gitpoulpi ...` kullanın. Bir ajan için `docker run -i --rm --entrypoint gitpoulpi ... mcp serve` komutunu MCP sunucu komutu olarak kaydedin, bkz. [MCP ve ajanlar](mcp-and-agents.md); bağlanan `config.toml` içindeki MCP izin anahtarları her zamanki gibi uygulanır.
+Her `docker run`, kendi GitPoulpi arka plan daemon'una sahip kendi kapsayıcısıdır; bu yüzden CLI üzerinden yapılan değişiklikler başka bir kapsayıcıda çalışan bir arayüzde canlı görünmez. Bir arayüzü CLI'dan yönetmek için ikisini aynı kapsayıcıda çalıştırın: arayüzü `--name gp` ile başlatın ve `docker exec gp gitpoulpi ...` kullanın. Bir ajan için `docker run -i --rm --entrypoint gitpoulpi ... mcp serve` komutunu MCP sunucu komutu olarak kaydedin, bkz. [MCP ve ajanlar](mcp-and-agents.md); bağlanan `config.toml` içindeki MCP izin anahtarları her zamanki gibi uygulanır.
 
 ## Etiketler ve güncelleme
 

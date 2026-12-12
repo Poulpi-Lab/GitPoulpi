@@ -3,7 +3,7 @@
 # MCP ve ajanlar
 
 Bir YZ ajanı (Claude Code, Cursor, Codex, ...) GitPoulpi'yi **MCP sunucusu** veya
-**CLI**'ı üzerinden yönetebilir. İkisi de pencereyle aynı arka plan daemon'ı
+**CLI**'ı üzerinden yönetebilir. İkisi de pencereyle aynı arka plan daemon'u
 üzerinden geçer; bu yüzden ajanın yaptığı, açık GitPoulpi'nizde canlı görünür ve
 ikisi de her komut için tamamen aynı kodu çalıştırır.
 

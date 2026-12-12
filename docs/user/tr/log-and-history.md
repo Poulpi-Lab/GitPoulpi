@@ -187,7 +187,7 @@ CLI: `gitpoulpi tag delete <name> [--local | --remote <r> | --both [--remote <r>
 izleme davranışı geçerli kalır: yalnızca burada silinen bir tag yeniden fetch edilir. Birinin **uzak depoda
 sildiği** bir tag, herhangi bir fetch sonrasında işaretin uzak taraftan kaybolur, ama git varsayılan olarak
 tag'leri prune etmediği için burada yerel tag'iniz olarak (artık *yalnızca burada*) kalır. **Ayarlar >
-Eşitleme > Tag'ler otomatik temizleme** (varsayılan olarak kapalı; `gitpoulpi fetch --prune-tags`) böyle bir
+Eşitleme > Tag'leri otomatik temizle** (varsayılan olarak kapalı; `gitpoulpi fetch --prune-tags`) böyle bir
 yerel tag'i de siler, ama yalnızca uzak depoda bulunmuş olanı: hiç push etmediğiniz ya da taşıdığınız bir
 tag'e asla dokunulmaz. Neyin temizlendiğini öğrenmek için git 2.41 veya daha yenisi gerekir.
 

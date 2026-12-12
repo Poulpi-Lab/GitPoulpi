@@ -48,7 +48,7 @@ anahtar (pencere boyutu, yakınlaştırma, menü çubuğu). `tui.toml` dosyasın
 | Başka bir klasör | `GITPOULPI_CONFIG_DIR=<dir>` tüm yapılandırma klasörünü (dosyaları, `sessions/` klasörünü, daemon port dosyalarını) taşır: taşınabilir bir kurulum, bir test ya da kendi ayarlarınızdan uzak tutulan bir ajan için. |
 | Öncelik | yerleşik varsayılan, sonra `config.toml` (sahip olduğu anahtarlar için `tui.toml`), sonra `GITPOULPI_*` değişkeni, sonra bir komut satırı bayrağı. En yüksek olan kazanır. Yanlış bir değer (dosyada yanlış yazılmış bir seçenek, hatalı bir değişken) bir hatadır, asla sessizce yok sayılmaz. |
 | Değişkenler | Anahtarı büyük harfe çevirin ve noktaları alt çizgiye dönüştürün: `general.auto_prune` anahtarı `GITPOULPI_GENERAL_AUTO_PRUNE` olur. Yalnızca GitPoulpi'nin gerçekten okuduğu anahtarlar için ([`config.toml`](config-toml.md) ve [`tui.toml`](tui-toml.md) sayfalarında *kullanılmıyor* olarak işaretlenenler ve `ui.log_columns_hidden` gibi listeler için değil). |
-| Bayraklar | `--backend git2\|system`, o komutun başlattığı bir daemon'ın ana git arka ucunu (`git_backend.main`) dosyalar ne derse desin belirler. |
+| Bayraklar | `--backend git2\|system`, o komutun başlattığı bir daemon'un ana git arka ucunu (`git_backend.main`) dosyalar ne derse desin belirler. |
 | Token'lar ve anahtarlar | Asla bu dosyada değil. Barındırma token'ları ve YZ API anahtarları sisteminizin kimlik bilgisi yardımcısına (Git Credential Manager, libsecret / `pass`, Keychain) gider; dosya yalnızca bir başvuru (`token_ref`) tutar. Yardımcı yoksa bir token'ı kaydetmek bir mesajla başarısız olur ve token yalnızca oturum boyunca kalır. |
 
 ```

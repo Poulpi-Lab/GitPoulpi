@@ -2,7 +2,7 @@
 //! Filter row's framed field with its short hint), the pane dividers (a wide grab zone lit under the pointer and while
 //! dragged) and the layout of a narrow or short window (the side panes yield before the centre).
 
-use crate::gesture_common::{border_lines, bounds, fills, settle};
+use crate::gesture_common::{border_lines, bounds, drawn, fills, settle};
 use crate::tabs_common::*;
 use gitpoulpi_i18n::{msg, Lang};
 
@@ -92,15 +92,39 @@ fn accent(cx: &mut TestAppContext) -> gpui_kit::Hsla {
     cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().accent)
 }
 
-/// Whether an accent fill is painted inside `area` (a lit splitter line).
+/// The focus frames drawn over the panes beside the splitters (`util::focus_mark`).
+fn focus_frames(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<gpui_kit::Bounds<Pixels>> {
+    let mut names = vec!["log-focus".to_string(), "commit-column-focus".to_string()];
+    names.extend((0..8).map(|i| format!("sec-{i}-focus")));
+    let mut frames = Vec::new();
+    for n in &names {
+        if drawn(cx, window, n) {
+            frames.push(bounds(cx, window, n));
+        }
+    }
+    frames
+}
+
+/// Whether an accent fill is painted inside `area` (a lit splitter line). The sides of a focus frame
+/// next to it (`ui.border_focused`, which may be the accent) are the keyboard's mark, not a lit line.
 fn lit_in(
     cx: &mut TestAppContext,
     window: AnyWindowHandle,
     area: gpui_kit::Bounds<Pixels>,
 ) -> bool {
     let accent = accent(cx);
+    let frames = focus_frames(cx, window);
+    let near = |a: Pixels, b: Pixels| (a - b).abs() <= px(0.5);
+    let frame_side = |b: &gpui_kit::Bounds<Pixels>| {
+        frames.iter().any(|f| {
+            (b.size.width <= px(1.5) && (near(b.left(), f.left()) || near(b.right(), f.right())))
+                || (b.size.height <= px(1.5)
+                    && (near(b.top(), f.top()) || near(b.bottom(), f.bottom())))
+        })
+    };
     fills(cx, window).iter().any(|p| {
         p.bounds.intersects(&area)
+            && !frame_side(&p.bounds)
             && (p.color.h - accent.h).abs() < 0.01
             && (p.color.s - accent.s).abs() < 0.01
             && (p.color.l - accent.l).abs() < 0.01

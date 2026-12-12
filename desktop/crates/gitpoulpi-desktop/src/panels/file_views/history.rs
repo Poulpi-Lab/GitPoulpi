@@ -19,6 +19,7 @@ use gitpoulpi_link::{
     FileDiffRequest, FileInsightKind, FileInsightOutcome, FileInsightRequest, WorkingDiffOutcome,
 };
 use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     canvas, div, list, px, relative, AnyElement, AppContext as _, Bounds, ClipboardItem, Context,
     Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
@@ -594,6 +595,7 @@ use super::history_paint::{message, row_h, RowEnv};
 impl Render for HistoryPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
+        let list_focused = self.focus.contains_focused(window, cx);
         let env = RowEnv {
             entries: Arc::new(self.model.entries.clone()),
             cursor: self.model.cursor,
@@ -682,10 +684,15 @@ impl Render for HistoryPanel {
                             .on_key_down(
                                 cx.listener(|this, ev: &KeyDownEvent, _, cx| this.on_key(ev, cx)),
                             )
+                            .relative()
                             // The terminal UI's list, without its frame: the file in the title row,
-                            // the close cross; the divider beside it is the only line.
-                            .child(self.header(&skin, self.focus.contains_focused(window, cx), cx))
-                            .child(div().flex_1().min_h_0().w_full().child(left)),
+                            // the close cross; the divider beside it is the only line. With the
+                            // keyboard, the focus frame over its edges (`util::focus_mark`).
+                            .child(self.header(&skin, list_focused, cx))
+                            .child(div().flex_1().min_h_0().w_full().child(left))
+                            .when(list_focused, |d| {
+                                d.child(crate::util::focus_mark::frame("history-list", &skin))
+                            }),
                     )
                     .child(
                         crate::util::splitter::grip(

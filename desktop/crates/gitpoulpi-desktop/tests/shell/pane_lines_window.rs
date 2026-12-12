@@ -1,7 +1,8 @@
 //! The repository page draws few lines: the Log table has no frame and fills the centre, the Refs pane's and
 //! the right pane's sub-panes have no box (one hairline between two of them), that hairline is the splitter
 //! that resizes them (the resize arrows over it, a real drag moves it), and the sub-pane with the keyboard
-//! is marked by an accent bar over its header instead of a frame. Real gestures on the headless window.
+//! is framed in `ui.border_focused` as the terminal UI's, its header looking the same with or without the
+//! keyboard. Real gestures on the headless window.
 
 use crate::commit_ops_common::{oid, open, open_log, run, select, wait_until};
 use crate::gesture_common::*;
@@ -61,15 +62,18 @@ fn on_commit(cx: &mut TestAppContext, repo: &FixtureRepo) -> Opened {
 /// stays, a sub-pane's box does not), painted as a border or, for a square box, as the edge fills GPUI
 /// draws instead. A line on the area's left edge is the divider's (the pane's first column), so only lines
 /// right of it count; the area's right edge is still inside (the next divider is outside it).
+/// The box sides drawn in `area`, the focus frame left out (it is the keyboard's mark, not a box).
 fn box_sides(
     cx: &mut TestAppContext,
     window: AnyWindowHandle,
     area: Bounds<Pixels>,
 ) -> Vec<Painted> {
+    let focused = window_skin(cx).border_focused;
     let mut lines = border_lines(cx, window);
     lines.extend(fills(cx, window));
     lines
         .into_iter()
+        .filter(|p| !same_color(p.color, focused))
         .filter(|p| {
             p.bounds.left() >= area.left() + px(0.5)
                 && p.bounds.right() <= area.right() + px(0.01)
@@ -212,7 +216,7 @@ fn the_working_changes_boxes_have_no_box(cx: &mut TestAppContext) {
         painted_in(cx, window, between, skin.border),
         "a hairline between Unstaged and Staged: {u:?} {s:?}"
     );
-    // The list with the keyboard wears the accent bar over its header, the other not.
+    // The list with the keyboard is framed, the other not.
     run(cx, window, "palette.focus_status");
     settle(cx, window);
     let active = ws.read_with(cx, |ws, cx| ws.right.read(cx).active_section());
@@ -301,31 +305,67 @@ fn the_details_files_separator_is_a_hairline_with_resize_arrows_and_a_drag_resiz
     );
 }
 
-// -- the focus without a frame ------------------------------------------------------------------------------
+// -- the focus is a frame, the headers stay as they are -----------------------------------------------------
+
+/// Fills and border lines: a plain border is painted as fills, one strip per side.
+fn painted(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<Painted> {
+    let mut all = fills(cx, window);
+    all.extend(border_lines(cx, window));
+    all
+}
+
+/// The focus frame named `name` is drawn over `area`'s edges, in `ui.border_focused`, on its four sides.
+fn assert_framed(cx: &mut TestAppContext, window: AnyWindowHandle, name: &str, area: &str) {
+    let sel = format!("{name}-focus");
+    assert!(drawn(cx, window, &sel), "{area} is framed");
+    let frame = bounds(cx, window, &sel);
+    let pane = bounds(cx, window, area);
+    let near = |a: Pixels, b: Pixels| (a - b).abs() <= px(1.0);
+    assert!(
+        near(frame.left(), pane.left())
+            && near(frame.right(), pane.right())
+            && near(frame.top(), pane.top())
+            && near(frame.bottom(), pane.bottom()),
+        "the frame is the edges of {area}: {frame:?} {pane:?}"
+    );
+    let skin = window_skin(cx);
+    let lines: Vec<Painted> = painted(cx, window)
+        .into_iter()
+        .filter(|p| same_color(p.color, skin.border_focused) && p.bounds.intersects(&frame))
+        .collect();
+    let wide = frame.size.width - px(2.0);
+    let tall = frame.size.height - px(2.0);
+    let has = |edge: &dyn Fn(&Bounds<Pixels>) -> bool| lines.iter().any(|p| edge(&p.bounds));
+    assert!(
+        has(&|b| near(b.top(), frame.top()) && b.size.width >= wide)
+            && has(&|b| near(b.bottom(), frame.bottom()) && b.size.width >= wide)
+            && has(&|b| near(b.left(), frame.left()) && b.size.height >= tall)
+            && has(&|b| near(b.right(), frame.right()) && b.size.height >= tall),
+        "four sides in the focused border colour around {area}: {lines:?}"
+    );
+}
 
 #[gpui_kit::test]
-fn the_sub_pane_with_the_keyboard_wears_the_accent_bar(cx: &mut TestAppContext) {
+fn the_sub_pane_with_the_keyboard_is_framed_as_the_terminal_ui_frames_it(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, _ws) = on_commit(cx, &repo);
-    let skin = window_skin(cx);
     run(cx, window, "palette.focus_log");
     settle(cx, window);
-    assert!(drawn(cx, window, "log-focus"), "the Log is marked");
-    let bar = bounds(cx, window, "log-focus");
-    let centre = bounds(cx, window, "pane-centre");
-    assert!(
-        bar.size.width >= centre.size.width - px(2.0),
-        "the bar spans the Log: {bar:?} {centre:?}"
-    );
-    assert!(painted_in(cx, window, bar, skin.accent), "in the accent");
-    assert!(!drawn(cx, window, "sec-head-0-focus"));
+    assert_framed(cx, window, "log", "pane-centre");
+    assert!(!drawn(cx, window, "sec-0-focus"));
     assert!(!drawn(cx, window, "cfiles-focus"));
 
     run(cx, window, "palette.focus_refs");
     settle(cx, window);
     assert!(
-        drawn(cx, window, "sec-head-0-focus"),
-        "the Refs section is marked"
+        drawn(cx, window, "sec-0-focus"),
+        "the Refs section is framed"
+    );
+    let frame = bounds(cx, window, "sec-0-focus");
+    let head = bounds(cx, window, "sec-head-0");
+    assert!(
+        (frame.top() - head.top()).abs() <= px(1.0) && frame.bottom() > head.bottom() + px(10.0),
+        "the frame takes the whole section, its rows with its header: {frame:?} {head:?}"
     );
     assert!(!drawn(cx, window, "log-focus"), "the Log no longer");
 
@@ -333,8 +373,96 @@ fn the_sub_pane_with_the_keyboard_wears_the_accent_bar(cx: &mut TestAppContext) 
     settle(cx, window);
     assert!(
         drawn(cx, window, "cfiles-focus"),
-        "the changed files are marked"
+        "the changed files are framed"
     );
-    assert!(!drawn(cx, window, "sec-head-0-focus"));
+    assert!(!drawn(cx, window, "sec-0-focus"));
     assert!(!drawn(cx, window, "log-focus"));
+}
+
+/// What is painted across `area` (fills and border lines, cut to it), the focus frame's own edges left
+/// out: their place and colour, rounded, in order.
+fn look_of(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    area: Bounds<Pixels>,
+    frame: Option<Bounds<Pixels>>,
+) -> Vec<String> {
+    let focused = window_skin(cx).border_focused;
+    // A side of the frame: a strip one pixel thick, in the focused border colour, along that side.
+    let on_frame = |p: &Painted| {
+        let b = p.bounds;
+        frame.is_some_and(|f| {
+            let near = |a: Pixels, c: Pixels| (a - c).abs() <= px(0.5);
+            let across = b.size.height <= px(1.5)
+                && (near(b.top(), f.top()) || near(b.bottom(), f.bottom()));
+            let down =
+                b.size.width <= px(1.5) && (near(b.left(), f.left()) || near(b.right(), f.right()));
+            same_color(p.color, focused) && (across || down)
+        })
+    };
+    let mut look: Vec<String> = painted(cx, window)
+        .into_iter()
+        .filter(|p| p.bounds.intersects(&area) && !on_frame(p))
+        .map(|p| {
+            let b = p.bounds.intersect(&area);
+            let c = p.color;
+            format!(
+                "{:.1},{:.1} {:.1}x{:.1} hsla({:.2},{:.2},{:.2},{:.2})",
+                b.left().as_f32(),
+                b.top().as_f32(),
+                b.size.width.as_f32(),
+                b.size.height.as_f32(),
+                c.h,
+                c.s,
+                c.l,
+                c.a
+            )
+        })
+        .collect();
+    look.sort();
+    look.dedup();
+    look
+}
+
+/// The Log's column header row and the Refs section's header look the same with the keyboard on their
+/// pane and away from it: no bar, no tint, no line comes with the focus (a line over the Log's header row
+/// and over a Refs section's header read as a highlight of the header). The focus is the frame around the
+/// pane.
+///
+/// Falsified: with the former accent bar and tint over the focused headers (`focus_mark::bar` and
+/// `tint` on the Log's header row and on the section's header), both comparisons fail.
+#[gpui_kit::test]
+fn the_headers_look_the_same_with_and_without_the_keyboard(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws) = on_commit(cx, &repo);
+    let centre = bounds(cx, window, "pane-centre");
+    let cell = bounds(cx, window, "log-head-0");
+    let log_head = Bounds::new(
+        centre.origin,
+        gpui_kit::size(centre.size.width, cell.bottom() - centre.top() - px(0.5)),
+    );
+    let sec_head = bounds(cx, window, "sec-head-0");
+
+    run(cx, window, "palette.focus_log");
+    settle(cx, window);
+    let log_frame = bounds(cx, window, "log-focus");
+    let log_focused = look_of(cx, window, log_head, Some(log_frame));
+    let refs_away = look_of(cx, window, sec_head, None);
+
+    run(cx, window, "palette.focus_refs");
+    settle(cx, window);
+    assert!(drawn(cx, window, "sec-0-focus"));
+    let sec_frame = bounds(cx, window, "sec-0-focus");
+    let log_away = look_of(cx, window, log_head, None);
+    let refs_focused = look_of(cx, window, sec_head, Some(sec_frame));
+
+    assert!(!log_away.is_empty(), "the header row is painted");
+    assert_eq!(
+        log_focused, log_away,
+        "the Log's header row is the same with the keyboard"
+    );
+    assert_eq!(
+        refs_focused, refs_away,
+        "the Refs section's header is the same with the keyboard"
+    );
 }

@@ -808,8 +808,7 @@ impl RightPanel {
                 skin,
             ),
         };
-        let mark = self.files_focused.then_some("cfiles");
-        let files_box = boxed(skin, self.files_title().into(), None, mark)
+        let files_box = boxed(skin, self.files_title().into(), None)
             .flex_1()
             .min_h_0()
             .relative()
@@ -839,7 +838,11 @@ impl RightPanel {
                     .child(self.lfs_probe(cx))
                     .children(self.lfs_only_box(skin)),
             )
-            .child(list);
+            .child(list)
+            // With the keyboard: the focus frame over the sub-pane's edges (`util::focus_mark`).
+            .when(self.files_focused, |d| {
+                d.child(crate::util::focus_mark::frame("cfiles", skin))
+            });
         v_flex()
             .size_full()
             .child(details.flex_none())

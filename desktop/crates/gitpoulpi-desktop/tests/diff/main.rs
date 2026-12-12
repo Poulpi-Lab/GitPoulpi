@@ -36,6 +36,7 @@ mod gesture_status_window;
 mod git_patch_window;
 mod history_keys_window;
 mod history_step_perf_window;
+mod idle_frames_window;
 mod image_window;
 mod merge_keys_window;
 mod merge_layout_window;

@@ -519,12 +519,6 @@ impl RightPanel {
         let head = h_flex()
             .id((box_id, 1usize))
             .relative()
-            // The list with the keyboard: the accent bar over its header and the tint behind it (the
-            // boxes have no frame to light).
-            .when(active, |d| {
-                d.bg(crate::util::focus_mark::tint(skin))
-                    .child(crate::util::focus_mark::bar(box_id, skin))
-            })
             .flex_none()
             .h(zpx(BOX_HEAD_H))
             .px(zpx(8.0))
@@ -582,6 +576,11 @@ impl RightPanel {
             }))
             .when(!folded, |d| {
                 d.child(self.status_list(section, views, cell, scroll, cx, skin))
+            })
+            // The list with the keyboard: the focus frame over the box's edges (`util::focus_mark`), its
+            // header as it always is.
+            .when(active, |d| {
+                d.child(crate::util::focus_mark::frame(box_id, skin))
             })
     }
 

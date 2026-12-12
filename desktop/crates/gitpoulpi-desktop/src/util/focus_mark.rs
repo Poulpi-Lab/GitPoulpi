@@ -1,22 +1,21 @@
-//! Which sub-pane has the keyboard, without a frame around it: the panes draw no box (one hairline
-//! between two sub-panes), so the focused one wears an accent bar along the top of its header and a faint
-//! accent tint behind that header. Every pane marks its focus through [`bar`] and [`tint`], so the look is
-//! the same everywhere and a test finds the bar by its selector (`<name>-focus`).
+//! Which sub-pane has the keyboard, as the terminal UI shows it: the focused pane is framed in
+//! `ui.border_focused`. The panes draw no box of their own (one hairline between two sub-panes), so the
+//! focused one gets that frame drawn over its edges, last, absolute: nothing moves when the focus comes or
+//! goes, and its title row looks the same either way (a bar or a tint over a header read as a highlight
+//! of the header). Every pane marks its focus through [`frame`], so the look is the same everywhere and a
+//! test finds the frame by its selector (`<name>-focus`).
 
 use crate::theme::Skin;
-use gpui_kit::{div, px, Div, Hsla, InteractiveElement as _, SharedString, Styled as _};
+use gpui_kit::{div, Div, Hsla, InteractiveElement as _, SharedString, Styled as _};
 
-/// How thick the bar is, in pixels.
-pub const BAR: f32 = 2.0;
-
-/// The accent bar over the top edge of the focused sub-pane's header: absolute, so the header keeps its
-/// height and nothing moves when the focus comes or goes. Its parent must be `relative`.
-pub fn bar(name: impl Into<SharedString>, skin: &Skin) -> Div {
-    bar_of(name, skin.accent)
+/// The focus frame over the edges of the sub-pane it is a child of, in `ui.border_focused`. Its parent
+/// must be `relative`, and add it last so it is drawn over the pane's content.
+pub fn frame(name: impl Into<SharedString>, skin: &Skin) -> Div {
+    frame_of(name, skin.border_focused)
 }
 
-/// [`bar`] in `accent` (a pane that keeps its own palette).
-pub fn bar_of(name: impl Into<SharedString>, accent: Hsla) -> Div {
+/// [`frame`] in `color` (a pane that keeps its own palette).
+pub fn frame_of(name: impl Into<SharedString>, color: Hsla) -> Div {
     let name: SharedString = name.into();
     div()
         .debug_selector(move || format!("{name}-focus"))
@@ -24,16 +23,12 @@ pub fn bar_of(name: impl Into<SharedString>, accent: Hsla) -> Div {
         .top_0()
         .left_0()
         .right_0()
-        .h(px(BAR))
-        .bg(accent)
+        .bottom_0()
+        .border_1()
+        .border_color(color)
 }
 
-/// The faint accent tint behind a focused sub-pane's header.
+/// The faint accent tint of a place something carried can be dropped on.
 pub fn tint(skin: &Skin) -> Hsla {
-    tint_of(skin.accent)
-}
-
-/// [`tint`] of `accent`.
-pub fn tint_of(accent: Hsla) -> Hsla {
-    accent.opacity(0.10)
+    skin.accent.opacity(0.10)
 }

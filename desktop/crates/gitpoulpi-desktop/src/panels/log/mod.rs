@@ -732,7 +732,7 @@ impl Render for LogPanel {
             .on_action(cx.listener(|this, _: &NextPill, _, cx| this.step_pill(true, cx)))
             .on_action(cx.listener(|this, _: &PrevPill, _, cx| this.step_pill(false, cx)))
             // No frame: the table takes the centre whole, the pane dividers are its only edges. The
-            // keyboard is shown by the accent bar over the header (`util::focus_mark`), drawn last.
+            // keyboard is shown by the focus frame over those edges (`util::focus_mark`).
             .relative()
             // While a column edge or a header is held, the pointer is followed window-wide.
             .when(self.columns.dragging(), |d| d.child(self.drag_tracker(cx)))
@@ -744,7 +744,7 @@ impl Render for LogPanel {
                     .min_h_0()
                     // A sideways wheel, or Shift + the wheel, over the header or the rows scrolls the columns.
                     .child(self.wheel_catcher(cx))
-                    .child(self.header(&skin, focus_ring, cx))
+                    .child(self.header(&skin, cx))
                     .child(
                         div()
                             .relative()
@@ -766,6 +766,10 @@ impl Render for LogPanel {
                     )
                     .children(self.edge_grips(&skin, cx)),
             )
+            // The focus frame over the Log's edges, under the find bar and the popups.
+            .when(focus_ring, |d| {
+                d.child(crate::util::focus_mark::frame("log", &skin))
+            })
             // The find bar, floating over the top of the Log (`search_bar`): drawn after the header and the
             // rows, so it is on top of them.
             .when(self.search.open, |d| d.child(self.search_bar(&skin, cx)))
@@ -773,9 +777,6 @@ impl Render for LogPanel {
             .children(self.ref_popup_overlay(&skin, cx))
             .children(self.chooser_overlay(&skin, cx))
             .children(self.author_popup_overlay(&skin, cx))
-            .when(focus_ring, |d| {
-                d.child(crate::util::focus_mark::bar("log", &skin))
-            })
     }
 }
 

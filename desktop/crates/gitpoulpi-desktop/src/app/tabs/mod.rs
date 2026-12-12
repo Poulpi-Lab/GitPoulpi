@@ -155,9 +155,16 @@ pub struct Shell {
     /// The session file as last seen, and the timer that looks at it (`external.rs`).
     session_stamp: external::Stamp,
     _external_tabs: Option<gpui_kit::Task<()>>,
+    /// How many frames the window drew (every frame draws the shell).
+    renders: std::cell::Cell<u64>,
 }
 
 impl Shell {
+    /// How many frames the window drew.
+    pub fn renders(&self) -> u64 {
+        self.renders.get()
+    }
+
     pub fn new(
         session: String,
         store: SessionStore,
@@ -220,6 +227,7 @@ impl Shell {
             _agent_focus: None,
             session_stamp: None,
             _external_tabs: None,
+            renders: std::cell::Cell::new(0),
         }
     }
 
@@ -860,6 +868,7 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.renders.set(self.renders.get() + 1);
         crate::zoom::sync_window(window, cx);
         // The tabs may have changed: the daemon routes an agent's request by what this window shows.
         self.publish_agent_presence();

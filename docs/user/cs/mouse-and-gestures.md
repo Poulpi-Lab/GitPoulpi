@@ -138,7 +138,7 @@ GitPoulpi si pamatuje každou velikost. Viz
   [globální hledání](search.md).
 - **Klikněte na ozubené kolo** v záhlaví okna, vlevo od ×, pro Nastavení.
 - **Klikněte na ×** na pravém konci záhlaví okna pro ukončení.
-- **Desktop:** v [GitPoulpi Desktop](desktop.md) **klikněte na Paleta** v záhlaví, hned vlevo od Globální hledání, pro paletu příkazů; řádek karet tam `⌘` nemá.
+- **Desktop:** v [GitPoulpi Desktop](desktop.md) **klikněte na Paleta** v záhlaví, hned vlevo od Globálního hledání, pro paletu příkazů; řádek karet tam `⌘` nemá.
 - **Klikněte na kartu** pro přepnutí na ni. **Klikněte na její `x`** (ukazuje se
   na aktivní kartě a na kartě pod ukazatelem) pro zavření. **Přetáhněte kartu**
   do strany a změníte její pořadí. **Pravým tlačítkem na kartu** otevřete nabídku karty.
@@ -179,10 +179,10 @@ tlačítko nebo zaškrtávací políčko je použijete.
   ji přepnete (checkout). **Dvojklikem** na worktree nebo submodul ho otevřete
   na kartě. Tlačítko **+** v záhlaví WORKTREES worktree vytvoří; pravým
   tlačítkem na worktree získáte Otevřít na nové kartě, Otevřít v, Merge a Odebrat ([Worktrees](worktrees.md)).
-- **Dvojklik na remote větev** (nebo `Enter` na ní), k níž existuje lokální větev:
+- **Dvojklik na vzdálenou větev** (nebo `Enter` na ní), k níž existuje lokální větev:
   skočíte na commit, na který jste dvojklikli. Když je lokální větev jen pozadu,
   přepne se (stejná pravidla a dialog auto-stash jako při každém checkoutu) a
-  jedním krokem se posune fast-forwardem na remote větev, z remote-tracking refu,
+  jedním krokem se posune fast-forwardem na vzdálenou větev, z remote-tracking refu,
   který už máte (bez fetch): `Přepnuto na feature a posunuto fast-forwardem na
   origin/feature (2 commity)`. Jedno `Ctrl+Z` vrátí obojí. Když už na lokální
   větvi jste, jen se posune fast-forwardem. Když se obě rozešly, větev se přepne
@@ -200,7 +200,7 @@ tlačítko nebo zaškrtávací políčko je použijete.
   a další. Řádek samotného remote má **Fetch**, **Upravit**, **Odebrat** a další
   akce remote. Stash má **Pop**, **Apply** a **Drop**. Zašedlý řádek říká, proč
   nelze spustit.
-- **Klikněte na `+`** v názvu REMOTE pro přidání remote.
+- **Klikněte na `+`** v názvu VZDÁLENÉ pro přidání remote.
 - **Klikněte na řádek složky** pro její sbalení nebo rozbalení.
 
 ### Pull requesty a issues
@@ -238,7 +238,7 @@ Viz [Hostingové služby a issue trackery](hosting-integration.md).
 - **Najeďte na odznak `+N`** pro další refs na commitu. Přesuňte se do
   vyskakovacího okna a klikněte tam na ref. Dvojklikem na ref ve vyskakovacím
   okně ho přepnete (checkout).
-- **Dvojklikem na pilulku ref** ji přepnete (checkout). Na pilulce remote větve
+- **Dvojklikem na pilulku ref** ji přepnete (checkout). Na pilulce vzdálené větve
   dělá totéž co dvojklik v postranním panelu Refs (přepne a posune fast-forwardem
   lokální větev, která ji sleduje).
 - **Pravým tlačítkem na commit** otevřete nabídku commitu. Má jednu podnabídku
@@ -285,7 +285,7 @@ sekce...**, což vede k seznamu níže.
   sekci o řádek) nejprve rozvržení obnoví, pak mění velikost jako dřív. Paleta:
   *Refs: Maximalizovat sekci* (působí na sekci, která má klávesnici; podruhé ji
   obnoví).
-- **Skrýt všechny lokální větve** / **Skrýt všechny remote větve** / **Skrýt
+- **Skrýt všechny lokální větve** / **Skrýt všechny vzdálené větve** / **Skrýt
   všechny tagy** vyřadí každý ref sekce z grafu Logu, stejný stav skrytého refu
   jako oko na řádku refu (nastavení zobrazení, pamatuje se pro každý repozitář,
   `Ctrl+Z` ho nevrací; refs v solo se nechají být, jako je nechává oko).

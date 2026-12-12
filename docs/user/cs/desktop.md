@@ -45,7 +45,7 @@ konvence desktopové aplikace:
 - **Výběr textu** myší v diffu, ve zprávě commitu v detailech commitu a v
   editoru, kopírovaný do systémové schránky pomocí `Ctrl+C` (nebo `y` v diffu).
 - **Tlačítka okna v záhlaví**: minimalizovat, maximalizovat a zavřít a tlačítko
-  **Paleta** hned vlevo od Globální hledání, které otevře paletu příkazů
+  **Paleta** hned vlevo od Globálního hledání, které otevře paletu příkazů
   (`Ctrl+P`); řádek karet si nechává seznam karet `…`, ale nemá tlačítko `⌘`.
 - **Vlastní písma**: písmo rozhraní i neproporcionální písmo jsou vestavěná v
   programu, takže pro ikony není potřeba žádný Nerd Font ani písmo s emoji. Pět

@@ -79,7 +79,7 @@ claude mcp add --transport http gitpoulpi http://127.0.0.1:8808/mcp
 Безстановий JSON, ті самі інструменти, ті самі обмеження `[mcp]`. Кожен запит
 потребує bearer-токена (`[mcp] http_auth`, типово ввімкнено): виведіть його через
 `gitpoulpi mcp token --show` (або `--copy`, `--rotate`; токен лежить у файлі лише
-для користувача в приватній теці даних) і передайте клієнту як заголовок:
+для користувача в приватній папці даних) і передайте клієнту як заголовок:
 
 ```
 claude mcp add --transport http gitpoulpi http://127.0.0.1:8808/mcp \
@@ -118,7 +118,7 @@ loopback і прокиньте порт через SSH з машини, на я�
   лише завершене рукостискання; клієнт зі звичайним HTTP зазнає невдачі на
   рукостисканні, а звичайного слухача поряд немає. Тож шифрування - це факт, який
   сервер встановлює на кожному з'єднанні, а не припущення. З `self_signed` перший
-  запуск створює пару в приватній теці даних і виводить її відбиток SHA-256 (він
+  запуск створює пару в приватній папці даних і виводить її відбиток SHA-256 (він
   є й у Налаштуваннях); клієнт довіряє серверу, закріплюючи цей відбиток чи
   файл сертифіката. З `files` задайте `tls_cert` і `tls_key` як ваші файли PEM, і
   клієнти перевіряють сертифікат за його ЦС. Клієнти автентифікуються bearer-токеном;
@@ -189,7 +189,7 @@ loopback і прокиньте порт через SSH з машини, на я�
   `rewrite_script_check`, `rewrite_script_test` і `rewrite_discard` - читання
   (перегляд нічого не змінює: він лише зберігає план у демоні та на диску в
   git-каталозі, тож `rewrite_apply` працює й після перезапуску). `rewrite_apply` і
-  `rewrite_run` руйнівні: вони переміщують багато ref на переписані коміти одним
+  `rewrite_run` руйнівні: вони переміщують багато ref на переписані commit'и одним
   записом скасування (`undo` повертає їх) і нічого не надсилають. Рецепт передавайте
   як `recipe_json` (або `recipe` - шлях), а секрети - через `secrets_file`, ніколи не
   вбудовуйте їх у виклик.
@@ -542,47 +542,47 @@ allow_history_purge = false    # true: the agent sees rewrite_purge (deletes old
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Не надаються як інструменти:
 
-| CLI | Why |
+| CLI | Чому |
 |---|---|
-| `gitpoulpi hosting integrations trust` | accepting a changed address, account or certificate is the user's decision; an agent is told the security check needs the user |
-| `gitpoulpi hosting integrations git-https` | which account's token git uses over HTTPS is the user's decision; an agent could switch repositories to a more privileged token (the `hosting_integrations_list` and `repo_auth_show` tools report it) |
-| `gitpoulpi ai trust` | binding an API key to another address is the user's decision |
-| `gitpoulpi mcp serve` | the MCP server cannot spawn/serve a copy of itself |
-| `gitpoulpi mcp token` | prints, copies and rotates the key that guards this very server: an agent must not read or replace it |
-| `gitpoulpi completions` | shell completion generation, not a GitBackend operation |
-| `gitpoulpi shell-init` | prints a wrapper function for the user's own shell, not a GitBackend operation |
-| `gitpoulpi desktop shortcut status` | launcher shortcuts are the user's desktop, not a repository; they need the TUI's icon renderer |
-| `gitpoulpi desktop shortcut install` | writes files into the user's launcher, Start menu and Desktop |
-| `gitpoulpi desktop shortcut remove` | deletes files from the user's launcher, Start menu and Desktop |
+| `gitpoulpi hosting integrations trust` | прийняти змінену адресу, обліковий запис чи сертифікат вирішує користувач; агентові повідомляють, що перевірка безпеки потребує користувача |
+| `gitpoulpi hosting integrations git-https` | чий токен git використовує через HTTPS, вирішує користувач; агент міг би перевести репозиторії на токен із ширшими правами (інструменти `hosting_integrations_list` і `repo_auth_show` повідомляють це налаштування) |
+| `gitpoulpi ai trust` | прив'язати API-ключ до іншої адреси вирішує користувач |
+| `gitpoulpi mcp serve` | сервер MCP не може запускати й обслуговувати власну копію |
+| `gitpoulpi mcp token` | виводить, копіює й замінює ключ, що захищає цей самий сервер: агент не повинен його читати чи замінювати |
+| `gitpoulpi completions` | генерування автодоповнення для оболонки, а не операція GitBackend |
+| `gitpoulpi shell-init` | виводить функцію-обгортку для власної оболонки користувача, а не операція GitBackend |
+| `gitpoulpi desktop shortcut status` | ярлики лаунчера належать робочому столу користувача, а не репозиторію; їм потрібен засіб малювання іконок TUI |
+| `gitpoulpi desktop shortcut install` | записує файли в лаунчер користувача, меню «Пуск» і на робочий стіл |
+| `gitpoulpi desktop shortcut remove` | видаляє файли з лаунчера користувача, меню «Пуск» і з робочого столу |
 | `gitpoulpi desktop folder-menu status` | меню файлового менеджера належить робочому столу користувача, а не репозиторію |
 | `gitpoulpi desktop folder-menu install` | записує пункти в меню файлового менеджера та в реєстр користувача |
 | `gitpoulpi desktop folder-menu remove` | видаляє пункти з меню файлового менеджера та з реєстру користувача |
-| `gitpoulpi alias create` | writes a command into the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi alias remove` | deletes a command from the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi installation show` | describes this machine's GitPoulpi installations (folders, environments); local, like desktop and alias |
-| `gitpoulpi installation set` | changes this installation's own names, colour, aliases and environment in the user's config |
-| `gitpoulpi path add` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi path remove` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi uninstall` | removes GitPoulpi's own program files, aliases, PATH entries and shortcuts from the machine |
-| `gitpoulpi launch` | starts a terminal window on the user's desktop; the launcher shortcuts' own entry point |
-| `gitpoulpi daemon run` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon start` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon stop` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon restart` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon status` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi rewrite script trust` | trusting an unsandboxed script is a person's decision; an agent can only run scripts a person trusted |
-| `gitpoulpi config set` | an agent must not be able to rewrite its own gating config |
-| `gitpoulpi hosting ssh-key create` | writes a private key and uploads it; too dangerous to let an agent automate |
-| `gitpoulpi hosting login` | takes a secret token on stdin; a token must not pass through an agent's tool-call transcript |
-| `gitpoulpi repo-auth set` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
-| `gitpoulpi repo-auth clear` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
-| `gitpoulpi sequence add` | a sequence is a list of commands that run later (and can be bound to a key): an agent must not write its own macros, or edit the config that gates it |
-| `gitpoulpi sequence remove` | removes a sequence from the user's config; the user's macros are theirs to manage |
-| `gitpoulpi sequence trust` | trusting the sequences a repository commits (they run commands on the user's machine) is a person's decision; an agent can only run sequences a person trusted |
-| `gitpoulpi sequence untrust` | withdrawing the trust of a repository's sequences is a person's decision, like granting it |
-| `gitpoulpi flow trust-hooks` | trusting the shell commands a repository commits is a person's decision; an agent can only run hooks a person trusted |
+| `gitpoulpi alias create` | записує команду в PATH користувача; агент ніколи не змінює оболонку користувача |
+| `gitpoulpi alias remove` | видаляє команду з PATH користувача; агент ніколи не змінює оболонку користувача |
+| `gitpoulpi installation show` | описує інсталяції GitPoulpi на цьому комп'ютері (папки, середовища); локальна команда, як desktop і alias |
+| `gitpoulpi installation set` | змінює власні назви, колір, псевдоніми й середовище цієї інсталяції в конфігурації користувача |
+| `gitpoulpi path add` | редагує файли rc оболонки користувача або PATH користувача Windows |
+| `gitpoulpi path remove` | редагує файли rc оболонки користувача або PATH користувача Windows |
+| `gitpoulpi uninstall` | видаляє з комп'ютера власні файли програми GitPoulpi, псевдоніми, записи PATH і ярлики |
+| `gitpoulpi launch` | запускає вікно термінала на робочому столі користувача; власна точка входу ярликів лаунчера |
+| `gitpoulpi daemon run` | життєвий цикл процесу демона, а не операція GitBackend |
+| `gitpoulpi daemon start` | життєвий цикл процесу демона, а не операція GitBackend |
+| `gitpoulpi daemon stop` | життєвий цикл процесу демона, а не операція GitBackend |
+| `gitpoulpi daemon restart` | життєвий цикл процесу демона, а не операція GitBackend |
+| `gitpoulpi daemon status` | життєвий цикл процесу демона, а не операція GitBackend |
+| `gitpoulpi rewrite script trust` | довіряти скрипту без пісочниці вирішує людина; агент може запускати лише скрипти, яким довірилася людина |
+| `gitpoulpi config set` | агент не повинен мати змоги переписати конфігурацію, яка його обмежує |
+| `gitpoulpi hosting ssh-key create` | записує приватний ключ і вивантажує його; надто небезпечно, щоб доручати це агентові |
+| `gitpoulpi hosting login` | отримує секретний токен через stdin; токен не повинен проходити через журнал викликів інструментів агента |
+| `gitpoulpi repo-auth set` | з якою ідентичністю автентифікується репозиторій, вирішує користувач; агент міг би перевести репозиторій на токен із ширшими правами |
+| `gitpoulpi repo-auth clear` | з якою ідентичністю автентифікується репозиторій, вирішує користувач; агент міг би перевести репозиторій на токен із ширшими правами |
+| `gitpoulpi sequence add` | послідовність - це список команд, що виконуються пізніше (і можуть мати клавішу): агент не повинен писати власні макроси чи редагувати конфігурацію, яка його обмежує |
+| `gitpoulpi sequence remove` | видаляє послідовність із конфігурації користувача; своїми макросами керує сам користувач |
+| `gitpoulpi sequence trust` | довіряти послідовностям, які комітить репозиторій (вони виконують команди на комп'ютері користувача), вирішує людина; агент може запускати лише послідовності, яким довірилася людина |
+| `gitpoulpi sequence untrust` | відкликати довіру до послідовностей репозиторію вирішує людина, як і надати її |
+| `gitpoulpi flow trust-hooks` | довіряти командам оболонки, які комітить репозиторій, вирішує людина; агент може запускати лише хуки, яким довірилася людина |
 <!-- mcp-tools:end -->
 
 ### Дії робочого процесу гілок: план, потім виконання

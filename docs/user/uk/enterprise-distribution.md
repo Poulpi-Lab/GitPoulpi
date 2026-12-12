@@ -13,7 +13,7 @@
 
 1. Отримайте пакунок (`choco download gitpoulpi --internalize` з ліцензованими інструментами Chocolatey або завантажте `.nupkg` і розпакуйте його).
 2. У `tools\chocolateyinstall.ps1` вкажіть `url64bit` на власну копію `gitpoulpi-<version>-x86_64-pc-windows-msvc-setup.exe` і тримайте `checksum64` рівним першому полю файлу `.sha256` випуску (або контрольній сумі вашої копії).
-3. `choco pack`, потім надішліть `.nupkg` у свою стрічку (Nexus, Artifactory, ProGet, спільна тека).
+3. `choco pack`, потім надішліть `.nupkg` у свою стрічку (Nexus, Artifactory, ProGet, спільна папка).
 
 Встановіть його з параметрами пакунка:
 
@@ -46,7 +46,7 @@ scoop install corp/gitpoulpi
 
 ## apt, із дзеркалом
 
-Репозиторій - це звичайне дерево тек (`dists/`, `pool/`, `gitpoulpi-archive-keyring.gpg` і `.asc` ключа підпису та зразок `gitpoulpi.sources`), що віддається через HTTPS. Дзеркальте його через `wget --mirror`, `rsync` чи ваш менеджер артефактів, віддавайте внутрішньо й встановіть ключ та джерело на кожному комп'ютері:
+Репозиторій - це звичайне дерево папок (`dists/`, `pool/`, `gitpoulpi-archive-keyring.gpg` і `.asc` ключа підпису та зразок `gitpoulpi.sources`), що віддається через HTTPS. Дзеркальте його через `wget --mirror`, `rsync` чи ваш менеджер артефактів, віддавайте внутрішньо й встановіть ключ та джерело на кожному комп'ютері:
 
 ```
 sudo install -d /etc/apt/keyrings
@@ -80,8 +80,8 @@ msiexec /i gitpoulpi-0.2.0-x86_64-pc-windows-msvc.msi /qn ^
 
 | Властивість | Дія |
 |---|---|
-| `INSTALLFOLDER` | Тека встановлення (типово `Program Files\GitPoulpi`). |
-| `ADDTOPATH` | `1` (типово) додає теку до PATH машини, `0` не додає. |
+| `INSTALLFOLDER` | Папка встановлення (типово `Program Files\GitPoulpi`). |
+| `ADDTOPATH` | `1` (типово) додає папку до PATH машини, `0` не додає. |
 | `UPDATES_MODE` | `mode` політики: `off`, `notify` або `auto`. |
 | `UPDATES_PIN` | `pin` політики, наприклад `0.2` або `0.2.4`. |
 | `UPDATES_CHECK` | `check` політики: `github`, `nuget`, `manifest` або `none`. |
@@ -189,7 +189,7 @@ Set-ItemProperty HKLM:\SOFTWARE\Policies\GitPoulpi\Updates -Name pin -Value 1.4
 
 ### latest.json і download_base: дзеркало випуску
 
-Скопіюйте файли випуску (архіви, setup, файли `.sha256`, `latest.json`, **кожен файл підпису `.minisig`** і `security.json`) в одну теку внутрішнього вебсервера, зберігши імена. `latest.json` додається до кожного випуску:
+Скопіюйте файли випуску (архіви, setup, файли `.sha256`, `latest.json`, **кожен файл підпису `.minisig`** і `security.json`) в одну папку внутрішнього вебсервера, зберігши імена. `latest.json` додається до кожного випуску:
 
 ```json
 {
@@ -220,4 +220,4 @@ download_base = "https://mirror.example/gitpoulpi/"
 
 ## Розгортання типового config.toml
 
-GitPoulpi не має загальномашинного `config.toml`: налаштування лежать у теці кожного користувача (`%APPDATA%\GitPoulpi\config.toml`, `~/.config/gitpoulpi/config.toml`, `~/Library/Application Support/GitPoulpi/config.toml`). Щоб дати новим користувачам ваші типові значення, скопіюйте розріджений `config.toml` (лише потрібні вам ключі, див. [Довідник конфігурації](config-reference.md)) у цю теку, коли користувач його не має (типові значення інтерфейсу, як-от `ui.theme` чи `ui.language`, кладіть у розріджений `tui.toml` поруч, який термінальний UI читає окремо; див. [Два файли](config-reference.md#два-файли-configtoml-і-tuitoml)): скрипт входу чи Intune у Windows, `/etc/skel/.config/gitpoulpi/` у Linux, скрипт першого входу в macOS. Ніщо в пакунках GitPoulpi ніколи не перезаписує конфігурацію, тож нею керуєте ви. Не кладіть туди правила оновлення, коли вони мають діяти обов'язково: використовуйте політику, яку користувач не може перевизначити. Портативну чи окрему для завдання конфігурацію також можна вибрати через `GITPOULPI_CONFIG_DIR`.
+GitPoulpi не має загальномашинного `config.toml`: налаштування лежать у папці кожного користувача (`%APPDATA%\GitPoulpi\config.toml`, `~/.config/gitpoulpi/config.toml`, `~/Library/Application Support/GitPoulpi/config.toml`). Щоб дати новим користувачам ваші типові значення, скопіюйте розріджений `config.toml` (лише потрібні вам ключі, див. [Довідник конфігурації](config-reference.md)) у цю папку, коли користувач його не має (типові значення інтерфейсу, як-от `ui.theme` чи `ui.language`, кладіть у розріджений `tui.toml` поруч, який термінальний UI читає окремо; див. [Два файли](config-reference.md#два-файли-configtoml-і-tuitoml)): скрипт входу чи Intune у Windows, `/etc/skel/.config/gitpoulpi/` у Linux, скрипт першого входу в macOS. Ніщо в пакунках GitPoulpi ніколи не перезаписує конфігурацію, тож нею керуєте ви. Не кладіть туди правила оновлення, коли вони мають діяти обов'язково: використовуйте політику, яку користувач не може перевизначити. Портативну чи окрему для завдання конфігурацію також можна вибрати через `GITPOULPI_CONFIG_DIR`.

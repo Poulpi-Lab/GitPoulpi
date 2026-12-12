@@ -380,6 +380,6 @@ head запиту зрушив після того, як модель її на�
 
 Нічого з цього не потребує клону: `--project owner/name` (з `--id`, коли налаштовано кілька інтеграцій)
 запускає `show`, `threads`, `comment`, `reply`, `resolve`, `submit` і `suggest` для проєкту, про який поточна
-тека нічого не знає. `hosting review diff <n>` друкує diff з його hunk'ами (`--api` читає його з
+папка нічого не знає. `hosting review diff <n>` друкує diff з його hunk'ами (`--api` читає його з
 хостингу навіть усередині клону), а `hosting file <path> --project P [--ref R]` читає файл у певній ревізії, наприклад
 `CLAUDE.md` проєкту. Обидва читають API хостингу: GitHub, GitLab, Gitea, Forgejo і Gerrit.

@@ -59,14 +59,14 @@ ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
   integrati nel programma, quindi per le icone non serve alcun Nerd Font né
   font emoji. Cinque parti della finestra (interfaccia, Log, barra laterale,
   dettagli, codice) possono avere ciascuna la propria famiglia, dimensione e
-  spessore.
+  peso.
 - **Immagini disegnate dalla finestra**: il grafo dei commit, gli avatar degli
   autori e la vista immagine non hanno bisogno di alcun protocollo grafico del
   terminale.
 
 ![La barra dei menu mostrata con F10, con il menu Git aperto: ogni voce con la sua scorciatoia, le voci che ora non si possono eseguire in grigio](../images/desktop-menu-bar.png)
 
-Resta la stessa impostazione incentrata sulla tastiera: `?` elenca ogni tasto,
+Resta lo stesso approccio incentrato sulla tastiera: `?` elenca ogni tasto,
 `Ctrl+P` trova ogni comando, `Ctrl+,` apre le Impostazioni.
 
 ![La palette dei comandi filtrata su «stage»](../images/desktop-palette.png)
@@ -145,8 +145,8 @@ polpo** delle sue Impostazioni e la sua finestra Informazioni lo impostano
 (`desktop_logo_color`), e né il colore dell'interfaccia del terminale né quello
 del desktop cambiano mai l'altro.
 
-Gli alias dei comandi, la voce del PATH e il menu **Apri in GitPoulpi** del file
-manager appartengono all'installazione e avviano l'interfaccia del terminale,
+Gli alias dei comandi, la voce del PATH e il menu **Apri in GitPoulpi** del gestore
+file appartengono all'installazione e avviano l'interfaccia del terminale,
 come quando li si crea dalle Impostazioni dell'interfaccia del terminale.
 
 ## Impostazioni: un file condiviso, un file per interfaccia
@@ -197,8 +197,8 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   [`ui.menu_bar`](desktop-toml.md#barra-dei-menu-e-zoom).
 - **Zoom (%)** (Impostazioni > Aspetto): lo zoom dell'intera finestra, da 50 a
   300. Chiave: [`ui.zoom_percent`](desktop-toml.md#barra-dei-menu-e-zoom).
-- **Caratteri** (Impostazioni > Aspetto): una famiglia, una dimensione e uno
-  spessore per ciascuna delle parti interfaccia, Log, barra laterale, dettagli e
+- **Caratteri** (Impostazioni > Aspetto): una famiglia, una dimensione e un
+  peso per ciascuna delle parti interfaccia, Log, barra laterale, dettagli e
   codice. Chiavi: [`ui.font_<area>_*`](desktop-toml.md#caratteri).
 - **Spaziatura delle righe** e **Dimensione dei cerchi del grafo**
   (Impostazioni > Log e grafo): lo spazio tra due righe del Log e la dimensione

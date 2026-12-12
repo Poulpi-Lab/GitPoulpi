@@ -246,7 +246,7 @@ aggiornata). I tasti dopo un prefisso sono mostrati con il prefisso (`Ctrl+G s`)
 | `diff` | `choose_encoding` | Scegli la codifica | `Shift+C` |
 | `diff` | `toggle_wrap` | Attiva o disattiva l'a capo automatico | `w` |
 | `diff` | `toggle_whitespace` | Mostra o nascondi gli spazi | `s` |
-| `diff` | `toggle_ignore_whitespace` | Ignora le modifiche di spazi | `Shift+S` |
+| `diff` | `toggle_ignore_whitespace` | Ignora le modifiche agli spazi | `Shift+S` |
 | `diff` | `merge_editor` | Apri l'editor di merge (file in conflitto) | `Shift+E` |
 | `file_insight` | `close` | Chiudi la vista del file | `q` |
 | `file_insight` | `edit` | Modifica nella directory di lavoro | `e` |

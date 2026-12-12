@@ -617,7 +617,7 @@ ciascuno annullabile.
 Se lo stash non può essere rimesso a posto (va in conflitto con il risultato, o un
 merge o rebase si è fermato su un suo conflitto), resta nell'elenco degli stash. Un
 **banner sopra il Log** dice *Auto-stash in sospeso: le tue modifiche precedenti al
-checkout sono in stash@{n}*. Segue quello che c'è ora nell'albero di lavoro: dopo
+checkout sono in stash@{n}*. Segue quello che c'è ora nella directory di lavoro: dopo
 un pop in conflitto dice se restano conflitti, se sono risolti o se le modifiche
 rimesse sono state scartate o tolte dallo stage (allora lo stash è l'unica copia, e
 il banner lo dice). I suoi pulsanti, a seconda dei casi:
@@ -626,7 +626,7 @@ il banner lo dice). I suoi pulsanti, a seconda dei casi:
 |---|---|
 | **Risolvi i conflitti...** | Apre l'editor di merge (finché ci sono file in conflitto) |
 | **✦ Risolvi con l'IA** | Apre l'editor di merge e chiede all'IA il primo conflitto; rivedi tu la proposta (finché ci sono file in conflitto, solo con l'IA attiva) |
-| **Tieni le modifiche, elimina stash** | Tiene l'albero di lavoro com'è ed elimina la copia nello stash (quando i conflitti sono risolti) |
+| **Tieni le modifiche, elimina stash** | Tiene la directory di lavoro com'è ed elimina la copia nello stash (quando i conflitti sono risolti) |
 | **Applica stash** (**Applica di nuovo stash** se le modifiche sono state scartate, **Riprova ad applicare** dopo un errore) | Rimette a posto lo stash |
 | **Tieni come stash** | Smette di aspettare: toglie dai suoi file l'applicazione parziale dello stash (chiede prima, una copia resta in `refs/gitpoulpi-backup/autostash-keep-<ora>`) e lascia lo stash nell'elenco degli stash, da applicare più tardi. Non annullabile, e non si perde nulla |
 | **Mostra stash** | Mostra le modifiche dello stash |

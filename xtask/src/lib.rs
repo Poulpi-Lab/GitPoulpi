@@ -10,6 +10,7 @@ pub mod advisory;
 pub mod custom_build;
 pub mod desktop_lock;
 pub mod dist;
+pub mod docs_parity;
 pub mod emit;
 pub mod features;
 pub mod licenses;

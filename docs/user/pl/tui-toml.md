@@ -2,7 +2,7 @@
 
 # Opis `tui.toml`
 
-Każdy klucz pliku `tui.toml`, jego wartość domyślna i działanie: ustawienia interfejsu terminalowego UI. Gdzie jest plik, jak powstaje i jak wybierana jest wartość: [Opis konfiguracji](config-reference.md). Ustawienia wspólne są w [`config.toml`](config-toml.md).
+Każdy klucz pliku `tui.toml`, jego wartość domyślna i działanie: ustawienia interfejsu terminalowego. Gdzie jest plik, jak powstaje i jak wybierana jest wartość: [Opis konfiguracji](config-reference.md). Ustawienia wspólne są w [`config.toml`](config-toml.md).
 
 W tabelach **Restart** oznacza, że wartość jest czytana przy starcie; wszystko
 inne działa od razu (lub przy następnym odświeżeniu, fetch albo zamknięciu
@@ -54,7 +54,7 @@ e-maili autorów i odpytuje podłączone konto GitHub/GitLab)
 |---|---|---|
 | `ui.avatars` | `"off"` | `graph` (w kółku commita grafu obrazkowego), `author` (w kolumnie Autor), `off`. Dawne `ui.show_avatars` (`true`) jest nadal czytane jako `author`, dopóki brak `ui.avatars`. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generowany lokalnie) lub `initials`. W terminalu bez protokołu obrazów zawsze jest używana plakietka z inicjałami. |
-| `ui.author_tooltip_avatar` | `false` | `true` pokazuje awatar autora w tooltipie komórki Autor w Logu (i obrazu w grafie), obok nazwy i e-maila; tam, gdzie terminal nie potrafi rysować obrazów, zamiast tego awatar zapasowy. Bez skutku, dopóki `ui.avatars` ma wartość `off`. |
+| `ui.author_tooltip_avatar` | `false` | `true` pokazuje awatar autora w podpowiedzi komórki Autor w Logu (i obrazu w grafie), obok nazwy i e-maila; tam, gdzie terminal nie potrafi rysować obrazów, zamiast tego awatar zapasowy. Bez skutku, dopóki `ui.avatars` ma wartość `off`. |
 
 **Wyświetlanie diff i edytora**
 

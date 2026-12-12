@@ -4,8 +4,8 @@
 
 GitPoulpi Desktop to GitPoulpi we własnym natywnym oknie. Nie jest to osobny
 produkt: ma te same funkcje, te same nazwy, tę samą paletę poleceń i te same
-skróty co terminalowe UI, i rozmawia z tym samym procesem w tle danej sesji,
-więc zmiana wprowadzona w oknie desktopowym, w terminalowym UI, w CLI albo przez
+skróty co interfejs terminalowy, i rozmawia z tym samym procesem w tle danej sesji,
+więc zmiana wprowadzona w oknie desktopowym, w interfejsie terminalowym, w CLI albo przez
 agenta AI (MCP) od razu pojawia się w pozostałych.
 
 Cała reszta tej dokumentacji dotyczy także okna desktopowego. Ta strona opisuje
@@ -14,11 +14,11 @@ ustawienia, jakie konwencje desktopowe dodaje i których nielicznych funkcji
 terminala nie ma. Tam, gdzie gest albo ekran naprawdę się różni, pozostałe
 strony mają krótką notkę **Desktop** z odnośnikiem tutaj.
 
-## Co dodaje do terminalowego UI
+## Co dodaje do interfejsu terminalowego
 
 ![Okno desktopowe z repozytorium: panel boczny Refs, graf commitów i zmiany robocze z formularzem commita](../images/desktop-main.png)
 
-Okno zachowuje układ terminalowego UI (karty, pasek narzędzi, panel boczny Refs,
+Okno zachowuje układ interfejsu terminalowego (karty, pasek narzędzi, panel boczny Refs,
 Log, prawy panel, pasek stanu) i każde polecenie, a dodaje konwencje aplikacji
 desktopowej:
 
@@ -41,7 +41,7 @@ desktopowej:
   okno dialogowe za pasek tytułu, większe zmieniaj za dowolną z czterech
   krawędzi i czterech rogów, a dwuklik na pasku tytułu przywraca oknu jego
   własny rozmiar i miejsce. Odpowiednik z klawiatury jest taki sam jak w
-  terminalowym UI (`Ctrl+N`, potem `m`). Zobacz
+  interfejsie terminalowym (`Ctrl+N`, potem `m`). Zobacz
   [Przesuwanie i zmiana rozmiaru okien dialogowych](mouse-and-gestures.md#przesuwanie-i-zmiana-rozmiaru-okien-dialogowych).
 - **Zaznaczanie tekstu** myszą w diffie, w opisie commita w szczegółach commita
   i w edytorze, z kopiowaniem do schowka systemowego przez `Ctrl+C` (albo `y`
@@ -68,10 +68,10 @@ Zostaje to samo podejście „najpierw klawiatura”: `?` pokazuje każdy klawis
 
 Nie ma jeszcze pakietu desktopowego, instalatora ani archiwum wydania: archiwa
 wydań, instalatory i menedżery pakietów wymienione w
-[Instalacji](installation.md) instalują tylko terminalowe UI, CLI i serwer MCP.
+[Instalacji](installation.md) instalują tylko interfejs terminalowy, CLI i serwer MCP.
 Okno desktopowe buduje się ze źródeł.
 
-Potrzebujesz tego samego co terminalowe UI (systemowego `git` w wersji 2.34 lub
+Potrzebujesz tego samego co interfejs terminalowy (systemowego `git` w wersji 2.34 lub
 nowszej, zobacz [Czego potrzeba](installation.md#czego-potrzeba)), z wyjątkiem
 terminala i czcionki Nerd Font, oraz aktualnego stabilnego toolchainu Rusta.
 Następnie, w klonie repozytorium:
@@ -98,7 +98,7 @@ gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--
 ```
 
 - `REPO` to repozytorium albo folder w jego wnętrzu; bez niego bieżący folder.
-  To, która karta się otworzy, podlega tym samym regułom co w terminalowym UI
+  To, która karta się otworzy, podlega tym samym regułom co w interfejsie terminalowym
   (ustawienia **Karta startowa** w
   [Ustawienia > Ogólne](settings.md#ogólne)).
 - Drugie uruchomienie z folderem otwiera ten folder jako kartę już otwartego
@@ -117,7 +117,7 @@ robi agent, widać w oknie.
 
 ## Wpis w menu aplikacji
 
-**Ustawienia > Uruchamianie z systemu** działa jak w terminalowym UI (zobacz
+**Ustawienia > Uruchamianie z systemu** działa jak w interfejsie terminalowym (zobacz
 [Ustawienia](settings.md#uruchamianie-z-systemu)), z jedną różnicą: skróty
 utworzone z okna desktopowego uruchamiają okno desktopowe. **Uruchamianie:
 Utwórz skrót** i **Uruchamianie: Utwórz skrót na pulpicie** zapisują własny
@@ -127,29 +127,29 @@ ma już tę nazwę; wiersz **Nazwa programu uruchamiającego** w **Ustawienia >
 Uruchamianie z systemu** zmienia ją), w menu aplikacji lub menu Start oraz na
 Pulpicie. Wpis uruchamia `gitpoulpi-desktop --launcher` bezpośrednio, bez
 terminala, więc dotyczy go **Karta startowa przy uruchomieniu z systemu**. Jego
-pliki mają własne nazwy, więc skróty terminalowego UI nigdy nie są ruszane. W
+pliki mają własne nazwy, więc skróty interfejsu terminalowego nigdy nie są ruszane. W
 Linuksie wpis niesie klasę okna (`gitpoulpi-desktop`), więc dock grupuje okno
-pod nim. Tak jak wpis terminalowego UI, przy każdym uruchomieniu sam nadąża za
+pod nim. Tak jak wpis interfejsu terminalowego, przy każdym uruchomieniu sam nadąża za
 przeniesionym programem albo nowym kolorem ośmiornicy. Program desktopowy ma
 własny kolor ośmiornicy: ustawiają go wiersz **Kolor ośmiornicy** w jego
 Ustawieniach i jego okno „O programie GitPoulpi” (`desktop_logo_color`), a ani
-kolor terminalowego UI, ani kolor wersji desktopowej nigdy nie zmienia
+kolor interfejsu terminalowego, ani kolor wersji desktopowej nigdy nie zmienia
 drugiego.
 
 Aliasy poleceń, wpis w PATH i pozycja **Otwórz w GitPoulpi** w menu menedżera
-plików należą do samej instalacji i uruchamiają terminalowe UI, tak samo jak
-z Ustawień terminalowego UI.
+plików należą do samej instalacji i uruchamiają interfejs terminalowy, tak samo jak
+z Ustawień interfejsu terminalowego.
 
 ## Ustawienia: jeden plik wspólny, jeden plik na interfejs
 
-Okno desktopowe otwiera ten sam ekran Ustawień co terminalowe UI (te same
+Okno desktopowe otwiera ten sam ekran Ustawień co interfejs terminalowy (te same
 strony, nazwy, wyszukiwanie i pozycje palety) i zapisuje trzy pliki w tym samym
 folderze konfiguracji:
 
 | Plik | Zawiera | Zapisywany przez |
 |---|---|---|
 | `config.toml` | Wszystko, co wspólne: repozytoria, konta i integracje, zachowanie gita, AI, MCP, aktualizacje, instalacje, narzędzia zewnętrzne. | Oba interfejsy, CLI. |
-| `tui.toml` | Ustawienia interfejsu terminalowego UI i jego `[keybindings]`. | Tylko terminalowe UI. |
+| `tui.toml` | Ustawienia interfejsu terminalowego i jego `[keybindings]`. | Tylko interfejs terminalowy. |
 | [`desktop.toml`](desktop-toml.md) | Ustawienia interfejsu okna desktopowego i jego `[keybindings]`. | Tylko okno desktopowe. |
 
 Ustawienie interfejsu (język, motyw, kolory grafu, układ, kolumny, wyświetlanie
@@ -164,19 +164,19 @@ w `crates/gitpoulpi-config/src/split.rs`.
   w `crates/gitpoulpi-config/src/schema/desktop_ui.rs`, który bierze każdą
   wspólną wartość domyślną z `UiConfig::default()`
   w `crates/gitpoulpi-config/src/schema/ui.rs`). Jedna wartość domyślna różni
-  się od terminalowego UI: **Awatary autorów**
+  się od interfejsu terminalowego: **Awatary autorów**
   ([`ui.avatars`](desktop-toml.md#ui-w-desktoptoml)) mają wartość **graph**
-  (w terminalowym UI są wyłączone). Jawna wartość w pliku wygrywa.
+  (w interfejsie terminalowym są wyłączone). Jawna wartość w pliku wygrywa.
 - **Zmiany wprowadzone gdzie indziej działają w ciągu sekundy**: w edytorze
   tekstu, przez CLI albo w innym oknie.
 - **W CLI** klucze desktopowe mają postać `desktop.ui.<klucz>`:
   `gitpoulpi config set desktop.ui.theme nord` zapisuje `desktop.toml`,
   a `gitpoulpi config path` pokazuje jego ścieżkę jako `desktop_file`. Zmienna
   `GITPOULPI_DESKTOP_UI_<KLUCZ>` nadpisuje klucz na jedno uruchomienie, tak jak
-  `GITPOULPI_UI_<KLUCZ>` w terminalowym UI.
+  `GITPOULPI_UI_<KLUCZ>` w interfejsie terminalowym.
 - **Skróty klawiszowe**: **Ustawienia > Klawiatura i mysz** edytuje tabelę
   [`[keybindings]`](desktop-toml.md#keybindings) w `desktop.toml`, z tą samą
-  składnią i regułami co w terminalowym UI (zobacz
+  składnią i regułami co w interfejsie terminalowym (zobacz
   [Skróty klawiszowe](keybindings.md#zmiana-przypisań)).
 - `GITPOULPI_CONFIG_DIR` kieruje okno do innego folderu konfiguracji, jak
   w każdym programie GitPoulpi.
@@ -213,7 +213,7 @@ desktopowe je pomijają (`offered_to()`
 w `crates/gitpoulpi-app/src/settings/rows.rs`, na podstawie
 `TERMINAL_ONLY_SETTINGS` w `crates/gitpoulpi-app/src/surface.rs` i kluczy
 `KEY_HOME` należących tylko do `tui.toml`). Strona [Ustawienia](settings.md)
-oznacza każde z nich *(tylko terminalowe UI)*.
+oznacza każde z nich *(tylko interfejs terminalowy)*.
 
 | Strona | Ustawienia |
 |---|---|
@@ -230,7 +230,7 @@ Ponieważ każdy wiersz karty **Ogólne** na stronie **Klawiatura i mysz** jest
 ustawieniem terminala, w oknie desktopowym ta strona otwiera się na karcie
 **Skróty klawiszowe**.
 
-## Co zostaje w terminalowym UI
+## Co zostaje w interfejsie terminalowym
 
 Kilka poleceń ma sens tylko w terminalu i nie ma ich w oknie desktopowym, jego
 menu ani palecie:
@@ -260,11 +260,11 @@ różnicami:
 - **Listy rozwijane w Ustawieniach wybierają jednym kliknięciem**: kliknięcie
   pozycji wybiera ją i zamyka listę, także w listach z polem wyszukiwania.
 - **Wskaźnik zawsze zmienia kształt**: nie jest potrzebna obsługa terminala
-  (kształty wskaźnika w terminalowym UI zależą od terminala, zobacz
+  (kształty wskaźnika w interfejsie terminalowym zależą od terminala, zobacz
   [Kształt wskaźnika myszy](mouse-and-gestures.md#kształt-wskaźnika-myszy)).
 - **Kopiowanie trafia bezpośrednio do schowka systemowego**; sekwencja schowka
   terminala (OSC 52) i jej ograniczenia przez SSH nie mają zastosowania.
-- **Długie nazwy są skracane, a nie przewijane**: tam, gdzie terminalowe UI
+- **Długie nazwy są skracane, a nie przewijane**: tam, gdzie interfejs terminalowy
   przewija panel w bok, przeciągnij separator panelu, żeby zobaczyć więcej.
 - **Wpisywanie przechodzi przez systemowe wprowadzanie tekstu**, więc klawisze
   martwe i kompozycja metod wprowadzania działają w edytorze.

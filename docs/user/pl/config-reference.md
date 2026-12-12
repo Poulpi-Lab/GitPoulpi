@@ -13,7 +13,7 @@ Ustawienia mieszkają w dwóch plikach tego samego folderu.
 | Plik | Co zawiera |
 |---|---|
 | `config.toml` | Wszystko, co jest wspólne dla każdego sposobu używania GitPoulpi: repozytoria, konta i integracje, zachowanie gita, AI, MCP, aktualizacje, instalacje, zewnętrzne narzędzia oraz kilka kluczy `[ui]` wymienionych w [`[ui]` w `config.toml`](config-toml.md#ui-w-configtoml). |
-| `tui.toml` | Ustawienia interfejsu terminalowego UI: większość `[ui]` (motyw, układ, kolumny, wyświetlanie diffów i obrazów, język, opcje myszy i terminala, ...), cała tabela `[keybindings]` oraz `merge.side_by_side_min_width`. Wymieniają je [`[ui]` w `tui.toml`](tui-toml.md#ui-w-tuitoml), [`[keybindings]`](tui-toml.md#keybindings) i [`[merge]`](tui-toml.md#merge). |
+| `tui.toml` | Ustawienia interfejsu terminalowego: większość `[ui]` (motyw, układ, kolumny, wyświetlanie diffów i obrazów, język, opcje myszy i terminala, ...), cała tabela `[keybindings]` oraz `merge.side_by_side_min_width`. Wymieniają je [`[ui]` w `tui.toml`](tui-toml.md#ui-w-tuitoml), [`[keybindings]`](tui-toml.md#keybindings) i [`[merge]`](tui-toml.md#merge). |
 
 [GitPoulpi Desktop](desktop.md) ma trzeci plik, [`desktop.toml`](desktop-toml.md), w tym samym folderze:
 własną kopię kluczy `[ui]` właściwych każdemu interfejsowi i `[keybindings]`, plus kilka własnych
@@ -21,7 +21,7 @@ kluczy (rozmiar okna, powiększenie, pasek menu). Nigdy nie czyta ani nie zapisu
 [Ustawienia: jeden plik wspólny, jeden plik na interfejs](desktop.md#ustawienia-jeden-plik-wspólny-jeden-plik-na-interfejs).
 
 - **Jak pojawia się `tui.toml`.** GitPoulpi tworzy go samo, jako kopię ustawień
-  interfejsu znalezionych w `config.toml`: gdy startuje terminalowe UI i
+  interfejsu znalezionych w `config.toml`: gdy startuje interfejs terminalowy i
   `config.toml` istnieje albo przy pierwszej zmianie ustawienia interfejsu.
   `config.toml` nigdy przez to nie jest zmieniany.
 - **Gdy już istnieje, jest jedynym źródłem** dla kluczy, które posiada. Klucz,

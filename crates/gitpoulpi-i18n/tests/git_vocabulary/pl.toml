@@ -30,7 +30,6 @@ local_mode = [
   "input.drop_stash_final",
   "input.popping_autostash",
   "input.popping_stash",
-  "link.checked_out_fast_forwarded",
   "link.reword_done",
   "link.reword_done_replayed",
   "menu_ref.applying_stash",

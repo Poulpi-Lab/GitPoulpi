@@ -2,7 +2,7 @@
 
 # Opis `desktop.toml`
 
-Każdy klucz pliku `desktop.toml`, jego wartość domyślna i działanie: ustawienia interfejsu [GitPoulpi Desktop](desktop.md). Gdzie jest plik i jak wybierana jest wartość: [Opis konfiguracji](config-reference.md). Ustawienia wspólne są w [`config.toml`](config-toml.md); terminalowe UI trzyma własną kopię ustawień interfejsu w [`tui.toml`](tui-toml.md).
+Każdy klucz pliku `desktop.toml`, jego wartość domyślna i działanie: ustawienia interfejsu [GitPoulpi Desktop](desktop.md). Gdzie jest plik i jak wybierana jest wartość: [Opis konfiguracji](config-reference.md). Ustawienia wspólne są w [`config.toml`](config-toml.md); interfejs terminalowy trzyma własną kopię ustawień interfejsu w [`tui.toml`](tui-toml.md).
 
 Ten plik zapisuje wyłącznie okno desktopowe. Bez niego okno startuje z wbudowanymi wartościami domyślnymi: plik nigdy nie jest kopiowany z `tui.toml`. W CLI klucze mają postać `desktop.ui.<klucz>` (`gitpoulpi config set desktop.ui.theme nord`), `gitpoulpi config path` pokazuje plik jako `desktop_file`, a zmienna `GITPOULPI_DESKTOP_UI_<KLUCZ>` nadpisuje klucz na jedno uruchomienie. Zmiana wprowadzona z zewnątrz (w edytorze tekstu, przez CLI) działa w ciągu sekundy.
 
@@ -42,14 +42,14 @@ Te klucze mają te same nazwy, wartości i znaczenie co w `tui.toml` oraz te sam
 | `ui.sidebar_sections_scope` | `"repository"` | `repository` (każde repozytorium ma własny wybór) lub `global` (każde repozytorium pokazuje `ui.sidebar_sections_hidden`). |
 | `ui.language` | `"auto"` | Język interfejsu: `auto` (język systemu, w przeciwnym razie angielski), `en`, `fr`, `es`, `pt-BR`, `pt-PT`, `it`, `de`, `zh-CN`, `ja`, `ko`, `ru`, `uk`, `pl`, `cs`, `nl`, `sv`, `tr`. **Na żywo.** `GITPOULPI_LANG` i `--lang` mają pierwszeństwo. |
 | `ui.translate_git_terms` | `false` | `true`: słownictwo gita w wybranym języku zamiast słów angielskich. **Na żywo.** |
-| `ui.git_terms_english` | `false` | Tylko ja, ko i zh-CN: angielskie słowa gita zamiast ich transkrypcji. Bez efektu, dopóki `ui.translate_git_terms` ma wartość `true`. **Na żywo.** |
+| `ui.git_terms_english` | `false` | Tylko ja, ko i zh-CN: angielskie słowa gita zamiast ich transkrypcji. Bez efektu, gdy `ui.translate_git_terms` ma wartość `true`. **Na żywo.** |
 
 **Awatary** (ich włączenie wysyła skrót SHA-256 adresów e-mail autorów do Gravatara
 i odpytuje połączone konto GitHub/GitLab)
 
 | Klucz | Domyślnie | Wartości i działanie |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (w kółku commita na grafie), `author` (w kolumnie Autor), `off`. Domyślna wartość w wersji desktopowej to `graph`, w terminalowym UI `off`. Stare `ui.show_avatars` (`true`) jest czytane jako `author`, dopóki brakuje `ui.avatars`. |
+| `ui.avatars` | `"graph"` | `graph` (w kółku commita na grafie), `author` (w kolumnie Autor), `off`. Domyślna wartość w wersji desktopowej to `graph`, w interfejsie terminalowym `off`. Stare `ui.show_avatars` (`true`) jest czytane jako `author`, dopóki brakuje `ui.avatars`. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generowany lokalnie) lub `initials`. |
 
 **Wyświetlanie diffa i edytora**
@@ -147,7 +147,7 @@ odczytać, to wartość domyślna.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | Odstęp między dwoma wierszami Logu: `compact` (wiersze po 22 px), `comfortable` (o 4 px więcej) lub `spacious` (o 8 px więcej). Tekst, tory i kółka grafu oraz łączniki refów zostają wyśrodkowane. Ustawienia > Log i graf > **Odstęp między wierszami**. |
 | `ui.log_node_size` | `"normal"` | Rozmiar kółek grafu i awatarów w nich: `small`, `normal` lub `large`. Kółko nigdy nie przerasta swojego wiersza: duże dostaje pełny rozmiar przy luźniejszym odstępie. Ustawienia > Log i graf > **Rozmiar kółek grafu**. |
-| `ui.author_tooltip_avatar` | `false` | Tooltip autora wiersza Logu pokazuje awatar autora obok nazwiska i adresu. Wyłączone: tylko nazwisko i adres. Ustawienia > Wygląd > **Pokazuj awatar w tooltipie autora**. |
+| `ui.author_tooltip_avatar` | `false` | Podpowiedź autora wiersza Logu pokazuje awatar autora obok nazwiska i adresu. Wyłączone: tylko nazwisko i adres. Ustawienia > Wygląd > **Pokazuj awatar w podpowiedzi autora**. |
 
 ### Okno i panele
 
@@ -171,12 +171,12 @@ Zapisywane przy przesuwaniu, zmianie rozmiaru lub maksymalizacji okna oraz przy 
 | `ui.column_widths_px.author_w` | `130` | Kolumna Autor, od 72 do 400. |
 | `ui.column_widths_px.date_w` | `132` | Kolumna Data, od 124 do 240. |
 | `ui.column_widths_px.sha_w` | `72` | Kolumna SHA, od 72 do 160. |
-| `ui.column_widths_px.message_w` | brak | Kolumna Wiadomość w układzie Logu `scroll`, od 80 do 4000, po przeciągnięciu lub dopasowaniu jej tam; gdy go brak, bierze to, co zostawiają inne. Układ `fit` go pomija. |
+| `ui.column_widths_px.message_w` | brak | Kolumna Opis w układzie Logu `scroll`, od 80 do 4000, po przeciągnięciu lub dopasowaniu jej tam; gdy go brak, bierze to, co zostawiają inne. Układ `fit` go pomija. |
 | `ui.commit_column` | `"auto"` | Kolumna commitów obok widoku diffa, pliku lub blame: `auto` (widoczna, gdy okno jest wystarczająco szerokie), `on`, `off`. |
 | `ui.commit_column_mode` | `"file"` | Którą listę pokazuje: `file` (commity otwartego pliku) lub `all` (wszystkie commity, z grafem). |
 | `ui.commit_column_widths_px` | puste | Przeciągnięte szerokości części kolumny commitów, według nazw (`ref`, `graph`, `message`, `author`, `date`, `changes`, `sha`), od 24 do 800; pominięta część jest automatyczna, a nieznana nazwa jest odrzucana. |
 
-Kolumna Wiadomość bierze to, co zostawiają inne, poza układem `scroll`, gdy
+Kolumna Opis bierze to, co zostawiają inne, poza układem `scroll`, gdy
 ma już rozmiar. `ui.column_widths_px` przechowuje szerokości dla repozytorium,
 które nie ma własnych (zobacz niżej).
 

@@ -2,7 +2,7 @@
 
 # Opis `config.toml`
 
-Każdy klucz pliku `config.toml`, jego wartość domyślna i działanie: ustawienia wspólne dla każdego sposobu używania GitPoulpi. Gdzie jest plik i jak wybierana jest wartość: [Opis konfiguracji](config-reference.md). Ustawienia interfejsu terminalowego UI są w [`tui.toml`](tui-toml.md).
+Każdy klucz pliku `config.toml`, jego wartość domyślna i działanie: ustawienia wspólne dla każdego sposobu używania GitPoulpi. Gdzie jest plik i jak wybierana jest wartość: [Opis konfiguracji](config-reference.md). Ustawienia interfejsu terminalowego są w [`tui.toml`](tui-toml.md).
 
 W tabelach **Restart** oznacza, że wartość jest czytana przy starcie; wszystko
 inne działa od razu (lub przy następnym odświeżeniu, fetch albo zamknięciu
@@ -205,7 +205,7 @@ Rodziny, które wykonuje tylko program git, przyjmują `inherit`, `system-git` l
 | Klucz | Domyślnie | Co obejmuje |
 |---|---|---|
 | `git_backend.operations.network` | `"inherit"` | Fetch, pull, push, clone, sprawdzanie zdalnych repozytoriów i zdalne refy. |
-| `git_backend.operations.checkout` | `"inherit"` | Checkout, wyewidencjonowana gałąź śledząca, `reset --keep`. |
+| `git_backend.operations.checkout` | `"inherit"` | Checkout, checkout gałęzi śledzącej, `reset --keep`. |
 | `git_backend.operations.merge` | `"inherit"` | Merge. |
 | `git_backend.operations.rebase` | `"inherit"` | Rebase. |
 | `git_backend.operations.cherry_pick_revert` | `"inherit"` | Cherry-pick i revert. |
@@ -219,7 +219,7 @@ Rodziny, które wykonuje tylko program git, przyjmują `inherit`, `system-git` l
 | `git_backend.operations.patch_ids` | `"inherit"` | Równoważność patch-id (`git cherry`). |
 | `git_backend.operations.remotes` | `"inherit"` | Dodawanie, zmiana nazwy i usuwanie zdalnych repozytoriów. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | Rozwiązywanie konfliktów. |
-| `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |
+| `git_backend.operations.sparse_checkout` | `"inherit"` | Częściowy checkout (sparse checkout). |
 | `git_backend.operations.file_edits` | `"inherit"` | Zmiany ignore, atrybutów i końców linii, usuwanie plików. |
 | `git_backend.operations.recovery` | `"inherit"` | Przerwane operacje, blokada indeksu, utracone commity. |
 

@@ -2,11 +2,14 @@
 //! Filter row's framed field with its short hint), the pane dividers (a wide grab zone lit under the pointer and while
 //! dragged) and the layout of a narrow or short window (the side panes yield before the centre).
 
-use crate::gesture_common::{border_lines, bounds, drawn, fills, settle};
+use crate::gesture_common::{border_lines, bounds, fills, settle};
 use crate::tabs_common::*;
 use gitpoulpi_i18n::{msg, Lang};
 
-use gpui_kit::{px, AnyWindowHandle, Modifiers, Pixels, Point, TestAppContext, VisualTestContext};
+use gpui_kit::{
+    px, AnyWindowHandle, AppContext as _, Modifiers, Pixels, Point, TestAppContext,
+    VisualTestContext,
+};
 
 fn resize(cx: &mut TestAppContext, window: AnyWindowHandle, w: f32, h: f32) {
     let v = VisualTestContext::from_window(window, cx);
@@ -92,43 +95,27 @@ fn accent(cx: &mut TestAppContext) -> gpui_kit::Hsla {
     cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().accent)
 }
 
-/// The focus frames drawn over the panes beside the splitters (`util::focus_mark`).
-fn focus_frames(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<gpui_kit::Bounds<Pixels>> {
-    let mut names = vec!["log-focus".to_string(), "commit-column-focus".to_string()];
-    names.extend((0..8).map(|i| format!("sec-{i}-focus")));
-    let mut frames = Vec::new();
-    for n in &names {
-        if drawn(cx, window, n) {
-            frames.push(bounds(cx, window, n));
-        }
-    }
-    frames
-}
-
-/// Whether an accent fill is painted inside `area` (a lit splitter line). The sides of a focus frame
-/// next to it (`ui.border_focused`, which may be the accent) are the keyboard's mark, not a lit line.
+/// Whether an accent fill is painted inside `area` (a lit splitter line).
 fn lit_in(
     cx: &mut TestAppContext,
     window: AnyWindowHandle,
     area: gpui_kit::Bounds<Pixels>,
 ) -> bool {
     let accent = accent(cx);
-    let frames = focus_frames(cx, window);
-    let near = |a: Pixels, b: Pixels| (a - b).abs() <= px(0.5);
-    let frame_side = |b: &gpui_kit::Bounds<Pixels>| {
-        frames.iter().any(|f| {
-            (b.size.width <= px(1.5) && (near(b.left(), f.left()) || near(b.right(), f.right())))
-                || (b.size.height <= px(1.5)
-                    && (near(b.top(), f.top()) || near(b.bottom(), f.bottom())))
-        })
-    };
     fills(cx, window).iter().any(|p| {
         p.bounds.intersects(&area)
-            && !frame_side(&p.bounds)
             && (p.color.h - accent.h).abs() < 0.01
             && (p.color.s - accent.s).abs() < 0.01
             && (p.color.l - accent.l).abs() < 0.01
     })
+}
+
+/// No pane has the keyboard: the lines around the focused pane, lit in `ui.border_focused` (which may be
+/// the accent, `util::focus_mark`), would read as a lit splitter.
+fn no_focus(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    cx.update_window(window, |_, w, cx| w.blur(cx)).unwrap();
+    cx.run_until_parked();
+    settle(cx, window);
 }
 
 /// A thin strip of `width` around the vertical line at `x`, `top..bottom`.
@@ -172,6 +159,7 @@ fn a_pane_divider_lights_under_the_pointer_and_while_dragged_from_beside_its_lin
     let w = window_of(cx, 1400.0, 900.0);
     let window = w.window;
     let ws = w.ws(cx, 0);
+    no_focus(cx, window);
     // The Refs / centre divider: the Refs pane's right edge (its collapse button sits 6 px inside it).
     let refs = bounds(cx, window, "refs-collapse");
     let x = refs.right() + px(6.0);
@@ -208,6 +196,7 @@ fn a_section_splitter_grabs_beside_its_line_and_lights_while_dragged(cx: &mut Te
     let w = window_of(cx, 1400.0, 900.0);
     let window = w.window;
     let ws = w.ws(cx, 0);
+    no_focus(cx, window);
     let band = bounds(cx, window, "sec-split-0");
     assert!(
         band.size.height >= px(8.0),

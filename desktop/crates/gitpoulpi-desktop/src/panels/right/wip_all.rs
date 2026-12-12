@@ -563,9 +563,9 @@ impl RightPanel {
                     })
                     .child(Scrollbar::vertical(&self.scroll_all)),
             )
-            // The list with the keyboard: the focus frame over its edges (`util::focus_mark`).
+            // The list with the keyboard: the lines around it lit (`util::focus_mark`).
             .when(self.files_focused, |d| {
-                d.child(crate::util::focus_mark::frame("wip-all-box", skin))
+                d.child(crate::util::focus_mark::area("wip-all-box"))
             })
     }
 }

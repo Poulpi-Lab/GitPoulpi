@@ -49,7 +49,7 @@ pub(super) fn boxed_first(
 /// A sub-pane of the right pane: its title row and what the caller adds under it, across the pane's
 /// whole width with no frame (one hairline between two sub-panes, drawn by the pane). `lead` px before
 /// the title; `first`: the pane's first title row. The title row looks the same whether the sub-pane has
-/// the keyboard or not: the caller adds the focus frame (`util::focus_mark`) last.
+/// the keyboard or not: the caller marks its focus (`util::focus_mark`) last.
 fn boxed_lead(
     skin: &Skin,
     title: SharedString,

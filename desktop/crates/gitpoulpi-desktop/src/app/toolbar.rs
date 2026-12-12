@@ -783,6 +783,14 @@ impl Workspace {
                 .border_color(border)
                 .child(probe)
                 .children(items)
+                .child(crate::util::focus_mark::border_in(
+                    if edge == ToolbarPosition::Left {
+                        crate::util::focus_mark::Side::Right
+                    } else {
+                        crate::util::focus_mark::Side::Left
+                    },
+                    "chrome",
+                ))
                 .into_any_element()
         } else {
             h_flex()
@@ -810,6 +818,15 @@ impl Workspace {
                 .border_color(border)
                 .child(probe)
                 .children(items)
+                // The toolbar clips its content: its line is lit by the workspace's painter.
+                .child(crate::util::focus_mark::border_in(
+                    if edge == ToolbarPosition::Top {
+                        crate::util::focus_mark::Side::Bottom
+                    } else {
+                        crate::util::focus_mark::Side::Top
+                    },
+                    "chrome",
+                ))
                 .into_any_element()
         }
     }

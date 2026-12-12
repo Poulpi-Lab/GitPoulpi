@@ -732,7 +732,7 @@ impl Render for LogPanel {
             .on_action(cx.listener(|this, _: &NextPill, _, cx| this.step_pill(true, cx)))
             .on_action(cx.listener(|this, _: &PrevPill, _, cx| this.step_pill(false, cx)))
             // No frame: the table takes the centre whole, the pane dividers are its only edges. The
-            // keyboard is shown by the focus frame over those edges (`util::focus_mark`).
+            // keyboard lights those edges (`util::focus_mark`).
             .relative()
             // While a column edge or a header is held, the pointer is followed window-wide.
             .when(self.columns.dragging(), |d| d.child(self.drag_tracker(cx)))
@@ -766,9 +766,10 @@ impl Render for LogPanel {
                     )
                     .children(self.edge_grips(&skin, cx)),
             )
-            // The focus frame over the Log's edges, under the find bar and the popups.
+            // With the keyboard, the lines around the Log light up (`util::focus_mark`); nothing is drawn
+            // over the Log itself.
             .when(focus_ring, |d| {
-                d.child(crate::util::focus_mark::frame("log", &skin))
+                d.child(crate::util::focus_mark::area("log"))
             })
             // The find bar, floating over the top of the Log (`search_bar`): drawn after the header and the
             // rows, so it is on top of them.

@@ -626,14 +626,14 @@ impl HostingSections {
                     .child(Scrollbar::vertical(&scroll)),
             );
         }
-        // The list the keys act on: the focus frame over the section's edges (`util::focus_mark`), its
+        // The list the keys act on: the lines around the section lit (`util::focus_mark`), its
         // header as it always is.
         boxed
             .when(marked, |d| {
-                d.child(crate::util::focus_mark::frame(
-                    format!("hosting-sec-{}", list as usize),
-                    skin,
-                ))
+                d.child(crate::util::focus_mark::area(format!(
+                    "hosting-sec-{}",
+                    list as usize
+                )))
             })
             .into_any_element()
     }

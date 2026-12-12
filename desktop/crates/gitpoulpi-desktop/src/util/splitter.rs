@@ -38,19 +38,51 @@ pub fn grip(
     rest: Option<Hsla>,
     skin: &Skin,
 ) -> Stateful<Div> {
+    grip_of(name, line, held, rest, skin, false)
+}
+
+/// [`grip`] whose line is a side of the sub-panes it separates: it lights in `ui.border_focused` along
+/// the sub-pane with the keyboard (`util::focus_mark`), unless the pointer or a drag lights it already.
+pub fn grip_bounding(
+    name: impl Into<SharedString>,
+    line: Line,
+    held: bool,
+    rest: Option<Hsla>,
+    skin: &Skin,
+) -> Stateful<Div> {
+    grip_of(name, line, held, rest, skin, true)
+}
+
+fn grip_of(
+    name: impl Into<SharedString>,
+    line: Line,
+    held: bool,
+    rest: Option<Hsla>,
+    skin: &Skin,
+    bounding: bool,
+) -> Stateful<Div> {
     let name: SharedString = name.into();
     let accent = skin.accent;
     let selector = name.clone();
     let group = name.clone();
     let rest = rest.unwrap_or(gpui_kit::transparent_black());
+    // The band's hitbox, so the focus light knows the pointer is on the band (it is lit then).
+    let hit: std::rc::Rc<std::cell::Cell<Option<HitboxId>>> = Default::default();
     let mark = div()
         .debug_selector({
             let selector = selector.clone();
             move || format!("{selector}-line")
         })
+        .relative()
         .flex_none()
         .when(held, |d| d.bg(accent))
-        .when(!held, |d| d.bg(rest));
+        .when(!held, |d| d.bg(rest))
+        .when(bounding, |d| {
+            let hit = hit.clone();
+            d.child(crate::util::focus_mark::line_unless(move |window| {
+                held || hit.get().is_some_and(|h| h.is_hovered(window))
+            }))
+        });
     let band = div()
         .id(gpui_kit::ElementId::Name(name.clone()))
         .debug_selector(move || selector.to_string())
@@ -60,7 +92,7 @@ pub fn grip(
         .flex()
         .items_center()
         .justify_center()
-        .child(marker(line));
+        .child(marker(line, hit));
     match line {
         // The probe tells the tests the band shows its resize arrow over whatever lies under it (a Log
         // header's open hand).
@@ -102,9 +134,16 @@ thread_local! {
 const KEPT: usize = 1024;
 
 /// A full-size hitbox over a band, remembered once painted.
-fn marker(line: Line) -> impl gpui_kit::IntoElement {
+fn marker(
+    line: Line,
+    hit: std::rc::Rc<std::cell::Cell<Option<HitboxId>>>,
+) -> impl gpui_kit::IntoElement {
     canvas(
-        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+        move |bounds, window, _| {
+            let hitbox = window.insert_hitbox(bounds, HitboxBehavior::Normal);
+            hit.set(Some(hitbox.id));
+            hitbox
+        },
         move |_, hitbox, _, _| {
             PAINTED.with(|p| {
                 let mut p = p.borrow_mut();
@@ -145,7 +184,16 @@ pub fn rule(name: impl Into<SharedString>, skin: &Skin) -> Div {
         .h(zpx(GRIP))
         .flex()
         .items_center()
-        .child(div().flex_none().w_full().h(px(1.0)).bg(border))
+        .child(
+            div()
+                .relative()
+                .flex_none()
+                .w_full()
+                .h(px(1.0))
+                .bg(border)
+                // A side of the sub-panes it separates: lit along the one with the keyboard.
+                .child(crate::util::focus_mark::line(false)),
+        )
 }
 
 /// The look of the panes' dividers (the kit's resize handles, whose band is already about [`GRIP`] wide):
@@ -167,10 +215,14 @@ fn pane_line(handle: &ResizeHandleContext, _: &mut Window, cx: &mut App) -> AnyE
     } else {
         "pane-divider-rest"
     };
+    // At rest the divider is a side of the panes beside it: lit along the sub-pane with the keyboard
+    // (`util::focus_mark`).
     let line = div()
         .debug_selector(move || tag.to_string())
+        .relative()
         .flex_none()
-        .bg(color);
+        .bg(color)
+        .child(crate::util::focus_mark::line(lit));
     match handle.axis() {
         // The handle's content box is the 1 px line: a 2 px one hangs half a pixel on either side.
         Axis::Horizontal => line.h_full().w(px(thick)).ml(px((1.0 - thick) / 2.0)),

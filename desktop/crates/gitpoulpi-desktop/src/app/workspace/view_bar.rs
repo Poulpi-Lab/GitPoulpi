@@ -795,6 +795,11 @@ impl Workspace {
             .children(shown)
             .children(more)
             .children(merge_button.map(|b| div().flex_1().flex().justify_end().child(b)))
+            // The bar clips its content: its line is lit by the painter after it (`with_column`).
+            .child(crate::util::focus_mark::border_in(
+                crate::util::focus_mark::Side::Bottom,
+                "view-bar",
+            ))
             .into_any_element()
     }
 }

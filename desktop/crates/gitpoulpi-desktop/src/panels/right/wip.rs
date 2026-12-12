@@ -577,11 +577,9 @@ impl RightPanel {
             .when(!folded, |d| {
                 d.child(self.status_list(section, views, cell, scroll, cx, skin))
             })
-            // The list with the keyboard: the focus frame over the box's edges (`util::focus_mark`), its
+            // The list with the keyboard: the lines around the box lit (`util::focus_mark`), its
             // header as it always is.
-            .when(active, |d| {
-                d.child(crate::util::focus_mark::frame(box_id, skin))
-            })
+            .when(active, |d| d.child(crate::util::focus_mark::area(box_id)))
     }
 
     /// "N file changes on <branch>" with the conflicts, the header's words.

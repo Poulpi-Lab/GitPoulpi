@@ -843,6 +843,7 @@ use super::insight_paint::{notice, Rows};
 impl Render for InsightPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
+        let focused = self.focus.contains_focused(window, cx);
         let cw = char_width(window);
         let body: AnyElement = match &self.body {
             Body::Loading => notice(&skin, fv::READING.get().to_string()),
@@ -980,6 +981,10 @@ impl Render for InsightPanel {
                     .child(div().w(zpx(120.0)).child(Input::new(g)))
             }))
             .child(body)
+            // With the keyboard, the lines around the File View or the Blame light up
+            // (`util::focus_mark`), under its menu.
+            .relative()
+            .children(focused.then(|| crate::util::focus_mark::area_yielding("insight")))
             .children(self.menu.clone())
     }
 }

@@ -604,11 +604,11 @@ fn ctrl_space_after_clicking_a_working_file_stages_it(cx: &mut TestAppContext) {
 }
 
 /// A plain click on a Status file keeps the Status list the focused pane, as the terminal UI's click
-/// (`Focus::Status`; the freshly opened diff owns the diff keys, `lists_have_keys == false`): the Unstaged box
-/// keeps its focus frame (in `ui.border_focused`, around the box) while the diff it opened has the keys, and
-/// loses it once the keyboard goes elsewhere (the summary box).
+/// (`Focus::Status`; the freshly opened diff owns the diff keys, `lists_have_keys == false`): the line over the
+/// Unstaged box stays lit in `ui.border_focused` (`util::focus_mark`) while the diff it opened has the keys,
+/// and goes back to rest once the keyboard goes elsewhere (the summary box).
 ///
-/// Falsified: with the box marked only while the list itself has the keyboard, the frame is gone after the
+/// Falsified: with the box marked only while the list itself has the keyboard, the line is at rest after the
 /// click.
 #[gpui_kit::test]
 fn a_click_on_a_status_file_keeps_the_status_list_the_focused_pane(cx: &mut TestAppContext) {
@@ -616,24 +616,21 @@ fn a_click_on_a_status_file_keeps_the_status_list_the_focused_pane(cx: &mut Test
     let (window, ws) = open_dirty(cx, &repo, 3, 0);
     let u = StatusSection::Unstaged;
     let skin = window_skin(cx);
+    let px = gpui_kit::px;
     let boxed = |cx: &mut TestAppContext| {
         if !drawn(cx, window, "wip-box-unstaged-focus") {
             return false;
         }
         let title = bounds(cx, window, "wip-box-unstaged-title");
-        let frame = bounds(cx, window, "wip-box-unstaged-focus");
         let around = bounds(cx, window, "wip-box-unstaged");
-        frame == around
-            && fills(cx, window)
-                .into_iter()
-                .chain(border_lines(cx, window))
-                .any(|p| {
-                    p.color == skin.border_focused
-                        && p.bounds.left() <= title.left()
-                        && p.bounds.right() >= title.right()
-                        && p.bounds.bottom() <= title.center().y
-                        && p.bounds.intersects(&frame)
-                })
+        fills(cx, window).into_iter().any(|p| {
+            p.color == skin.border_focused
+                && p.bounds.size.height <= px(1.5)
+                && p.bounds.left() <= title.left()
+                && p.bounds.right() >= title.right()
+                && p.bounds.bottom() <= around.top() + px(1.0)
+                && p.bounds.top() >= around.top() - px(8.0)
+        })
     };
     let b = row(cx, &ws, u, "b.txt");
     let p = centre(cx, window, &b);

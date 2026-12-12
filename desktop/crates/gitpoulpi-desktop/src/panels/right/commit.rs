@@ -233,7 +233,7 @@ impl RightPanel {
         if !matches!(self.mode, Mode::Commit(..)) {
             return crate::util::splitter::rule("detail-rule", skin).into_any_element();
         }
-        crate::util::splitter::grip(
+        crate::util::splitter::grip_bounding(
             "detail-message-split",
             crate::util::splitter::Line::Horizontal,
             self.message_drag,
@@ -839,9 +839,9 @@ impl RightPanel {
                     .children(self.lfs_only_box(skin)),
             )
             .child(list)
-            // With the keyboard: the focus frame over the sub-pane's edges (`util::focus_mark`).
+            // With the keyboard: the lines around the sub-pane lit (`util::focus_mark`).
             .when(self.files_focused, |d| {
-                d.child(crate::util::focus_mark::frame("cfiles", skin))
+                d.child(crate::util::focus_mark::area("cfiles"))
             });
         v_flex()
             .size_full()

@@ -17,7 +17,7 @@ docker run -it --rm \
 - `-it` dá um terminal à interface. Sem ele, o programa não tem onde desenhar.
 - `-v "$PWD":/work` monta a pasta atual como pasta de trabalho (`/work`). Abra um repositório a partir dela, ou monte vários repositórios em `/work`.
 - `-v gitpoulpi-config:/config` é um volume com nome que guarda as suas definições e sessões entre execuções.
-- `--user "$(id -u):$(id -g)"` executa como o utilizador atual, para que os ficheiros que o GitPoulpi cria nos seus repositórios mantenham o dono do anfitrião em vez de `root`. Todas as pastas onde a imagem escreve têm permissão de escrita para todos, pelo que qualquer id de utilizador serve.
+- `--user "$(id -u):$(id -g)"` executa como o utilizador atual, para que os ficheiros que o GitPoulpi cria nos seus repositórios mantenham o dono do host em vez de `root`. Todas as pastas onde a imagem escreve têm permissão de escrita para todos, pelo que qualquer id de utilizador serve.
 
 ## Volumes e caminhos
 
@@ -52,7 +52,7 @@ docker run -it --rm \
   -v "$PWD":/work poulpilab/gitpoulpi
 ```
 
-O Docker Desktop (macOS, Windows) expõe o agente do anfitrião num caminho fixo dentro da sua VM:
+O Docker Desktop (macOS, Windows) expõe o agente do host num caminho fixo dentro da sua VM:
 
 ```
 docker run -it --rm \
@@ -60,7 +60,7 @@ docker run -it --rm \
   -v "$PWD":/work poulpilab/gitpoulpi
 ```
 
-Com `--user`, o socket tem de ser legível pelo seu id de utilizador, o que acontece quando lhe pertence. O contentor não tem `known_hosts`: a primeira ligação a um anfitrião pede-lhe que aceite a sua chave, ou monte o seu próprio ficheiro com `-v ~/.ssh/known_hosts:/home/gitpoulpi/.ssh/known_hosts:ro`.
+Com `--user`, o socket tem de ser legível pelo seu id de utilizador, o que acontece quando lhe pertence. O contentor não tem `known_hosts`: a primeira ligação a um host pede-lhe que aceite a sua chave, ou monte o seu próprio ficheiro com `-v ~/.ssh/known_hosts:/home/gitpoulpi/.ssh/known_hosts:ro`.
 
 ## Identidade do git e credenciais
 

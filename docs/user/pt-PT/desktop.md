@@ -13,7 +13,7 @@ Tudo o resto desta documentação aplica-se também à janela de ambiente de
 trabalho. Esta página indica apenas o que lhe é específico: como obtê-la, onde
 ficam as suas definições, as convenções de ambiente de trabalho que acrescenta e
 as poucas funcionalidades do terminal que deixa de fora. Onde um gesto ou um
-ecrã difere realmente, as outras páginas têm uma nota curta **Desktop** com uma
+ecrã difere realmente, as outras páginas têm uma nota curta **Ambiente de trabalho** com uma
 ligação para aqui.
 
 ## O que acrescenta à UI de terminal
@@ -175,8 +175,8 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
   predefinição partilhada a `UiConfig::default()` em
   `crates/gitpoulpi-config/src/schema/ui.rs`). Uma predefinição difere da UI de
   terminal: **Avatares dos autores**
-  ([`ui.avatars`](desktop-toml.md#ui-em-desktoptoml)) é **graph** (na UI de
-  terminal está desativado). Um valor explícito no ficheiro prevalece.
+  ([`ui.avatars`](desktop-toml.md#ui-em-desktoptoml)) é **grafo** (na UI de
+  terminal é **desativado**). Um valor explícito no ficheiro prevalece.
 - **As edições feitas noutro sítio aplicam-se em menos de um segundo**: um
   editor de texto, a CLI ou outra janela.
 - **A partir da CLI**, as chaves do ambiente de trabalho são

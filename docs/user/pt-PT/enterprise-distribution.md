@@ -146,7 +146,7 @@ message = "As atualizações são implementadas pelos serviços de TI."
 | `check` | `github`, `nuget`, `manifest`, `none` | Onde se pergunta "qual é a última versão". Predefinição por instalação: o GitHub, o feed do Chocolatey para os canais Chocolatey. `none` nunca verifica. |
 | `check_url` | URL | Com `nuget`: o feed. Com `manifest`: o endereço de `latest.json`. Com `github`: a base da API do GitHub, para o GitHub Enterprise Server (acrescente `repo`). |
 | `repo` | `owner/name` | O repositório verificado com `check = "github"`. |
-| `download_base` | URL | Um espelho dos ficheiros da versão (mesmos nomes de ficheiro) para os canais de arquivo e de instalador. As transferências deste anfitrião são permitidas além das do GitHub. |
+| `download_base` | URL | Um espelho dos ficheiros da versão (mesmos nomes de ficheiro) para os canais de arquivo e de instalador. As transferências deste host são permitidas além das do GitHub. |
 | `allow_self_update` | `true`, `false` | `false` transforma cada ação "substituir os ficheiros do GitPoulpi" e "executar o gestor de pacotes" numa nota ou num comando para copiar. Predefinição `true`. |
 | `message` | texto | Mostrada no painel de atualizações ("Do seu administrador: ..."). |
 
@@ -215,7 +215,7 @@ Os canais de arquivo e de instalador verificam o manifesto e transferem de `down
 As assinaturas viajam com os ficheiros, pelo que um espelho não as pode enfraquecer:
 
 - `latest.json` só é aceite quando `latest.json.minisig` está ao seu lado e é validado com a chave do projeto incorporada no GitPoulpi. Um manifesto sem a sua assinatura, ou editado depois de assinado, é recusado (os hashes que contém são aquilo com que as transferências são verificadas).
-- Cada arquivo é transferido juntamente com `<arquivo>.minisig` do mesmo anfitrião e só é instalado quando essa assinatura é validada e indica este ficheiro e esta versão. Um espelho que copiou o arquivo mas não o seu `.minisig` faz a atualização falhar com "sem assinatura", e nada é alterado.
+- Cada arquivo é transferido juntamente com `<arquivo>.minisig` do mesmo host e só é instalado quando essa assinatura é validada e indica este ficheiro e esta versão. Um espelho que copiou o arquivo mas não o seu `.minisig` faz a atualização falhar com "sem assinatura", e nada é alterado.
 - `security.json` (os avisos de segurança, veja [Atualizações](updates.md#avisos-de-segurança)) e `security.json.minisig` são procurados ao lado do manifesto. Um espelho que não os copie simplesmente não mostra avisos.
 
 Copie os ficheiros sem alterações: uma assinatura cobre os bytes exatos. Os avisos de segurança são republicados para a última versão sem uma nova compilação, por isso atualize `latest.json`, `security.json` e os respetivos ficheiros `.minisig` a partir da página da versão sempre que atualizar o espelho.

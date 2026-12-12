@@ -125,7 +125,7 @@ command = "\"C:\\Program Files\\paint.net\\paintdotnet.exe\" ${file}"
 
 | Chave | Predefinição | Valores e efeito |
 |---|---|---|
-| `ui.avatar_sources` | `"gravatar_hosting"` | Ordem de pesquisa: `hosting_gravatar`, `gravatar_hosting`, `gravatar`, `hosting`. Um anfitrião GitLab só é consultado através de um perfil ligado. |
+| `ui.avatar_sources` | `"gravatar_hosting"` | Ordem de pesquisa: `hosting_gravatar`, `gravatar_hosting`, `gravatar`, `hosting`. Um host GitLab só é consultado através de um perfil ligado. |
 
 **Predefinições do Mermaid** (`log --format mermaid`; o Copiar como Mermaid gitGraph do Log lembra as suas escolhas a partir da janela)
 
@@ -205,7 +205,7 @@ As famílias que só um programa git faz aceitam `inherit`, `system-git` ou `wsl
 | Chave | Predefinição | O que cobre |
 |---|---|---|
 | `git_backend.operations.network` | `"inherit"` | Fetch, pull, push, clone, verificações de remotos e refs remotas. |
-| `git_backend.operations.checkout` | `"inherit"` | Checkout, um ramo de seguimento extraído, `reset --keep`. |
+| `git_backend.operations.checkout` | `"inherit"` | Checkout, o checkout de uma branch de acompanhamento, `reset --keep`. |
 | `git_backend.operations.merge` | `"inherit"` | Merge. |
 | `git_backend.operations.rebase` | `"inherit"` | Rebase. |
 | `git_backend.operations.cherry_pick_revert` | `"inherit"` | Cherry-pick e revert. |
@@ -219,7 +219,7 @@ As famílias que só um programa git faz aceitam `inherit`, `system-git` ou `wsl
 | `git_backend.operations.patch_ids` | `"inherit"` | Equivalência por patch-id (`git cherry`). |
 | `git_backend.operations.remotes` | `"inherit"` | Adicionar, mudar o nome e remover remotos. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | Resolução de conflitos. |
-| `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |
+| `git_backend.operations.sparse_checkout` | `"inherit"` | Checkout parcial (sparse checkout). |
 | `git_backend.operations.file_edits` | `"inherit"` | Edições de ignore, atributos e fins de linha, eliminação de ficheiros. |
 | `git_backend.operations.recovery` | `"inherit"` | Operações interrompidas, o bloqueio do índice, commits perdidos. |
 
@@ -236,14 +236,14 @@ repositório, a escolha global para a operação, o `main` global.
 | Assunto | O que acontece |
 |---|---|
 | Caminhos | Os caminhos do Windows passam a caminhos do WSL e vice-versa: `C:\x` é `/mnt/c/x`, `\\wsl.localhost\<distro>\x` (ou `\\wsl$\...`) é `/x` nessa distribuição. Um repositório dentro de outra distribuição, ou numa partilha de rede, não pode ser alcançado. |
-| Fins de linha | O Git para Windows costuma definir `core.autocrlf` na sua própria configuração, que o git no WSL não lê. Para uma árvore de trabalho numa unidade do Windows, o GitPoulpi entrega ao git no WSL os `core.autocrlf` e `core.eol` do Windows como a sua configuração de sistema, para que ambos vejam os mesmos ficheiros; o seu `~/.gitconfig` do WSL e a configuração do próprio repositório continuam a prevalecer. |
-| Modos de ficheiro | Numa unidade do Windows os ficheiros aparecem como executáveis para o Linux; os repositórios criados pelo Git para Windows têm `core.filemode = false`, que o git no WSL respeita. Um repositório criado pelo git no WSL numa unidade do Windows recebe a mesma resposta do próprio git. |
-| Um lado por repositório | O Git para Windows e o git no WSL registam detalhes de ficheiro diferentes no índice, por isso, depois de um o atualizar, o outro volta a ler todos os ficheiros. Mantenha cada repositório de um só lado: as Definições e o log avisam quando as operações de índice de um repositório estão divididas entre os dois. |
+| Fins de linha | O Git for Windows costuma definir `core.autocrlf` na sua própria configuração, que o git no WSL não lê. Para uma árvore de trabalho numa unidade do Windows, o GitPoulpi entrega ao git no WSL os `core.autocrlf` e `core.eol` do Windows como a sua configuração de sistema, para que ambos vejam os mesmos ficheiros; o seu `~/.gitconfig` do WSL e a configuração do próprio repositório continuam a prevalecer. |
+| Modos de ficheiro | Numa unidade do Windows os ficheiros aparecem como executáveis para o Linux; os repositórios criados pelo Git for Windows têm `core.filemode = false`, que o git no WSL respeita. Um repositório criado pelo git no WSL numa unidade do Windows recebe a mesma resposta do próprio git. |
+| Um lado por repositório | O Git for Windows e o git no WSL registam detalhes de ficheiro diferentes no índice, por isso, depois de um o atualizar, o outro volta a ler todos os ficheiros. Mantenha cada repositório de um só lado: as Definições e o log avisam quando as operações de índice de um repositório estão divididas entre os dois. |
 | Remotos e configuração | Os valores escritos na configuração do repositório mantêm a grafia, para que as ferramentas do Windows ainda os possam usar: um remoto adicionado como `C:\x\repo.git` continua assim, e o git no WSL chega lá através de uma reescrita de URL que o GitPoulpi lhe entrega em cada comando de rede (a forma `file:///C:/...` do Git LFS também). Os outros valores de configuração com caminhos do Windows (um credential helper ou comando de hook, uma chave de assinatura, um `lfs.url`) não são traduzidos. |
-| Atualização do índice | Antes dos comandos que confiam nos detalhes de ficheiro do índice sem os verificar (`reset`, `read-tree`, `sparse-checkout`), o GitPoulpi atualiza o índice para o git no WSL, para que os detalhes registados pelo Git para Windows não o façam recusar um ficheiro como modificado. |
+| Atualização do índice | Antes dos comandos que confiam nos detalhes de ficheiro do índice sem os verificar (`reset`, `read-tree`, `sparse-checkout`), o GitPoulpi atualiza o índice para o git no WSL, para que os detalhes registados pelo Git for Windows não o façam recusar um ficheiro como modificado. |
 | Worktrees | Um worktree criado pelo git no WSL regista caminhos do Linux no seu ficheiro `.git`, que as ferramentas do Windows não conseguem seguir (e vice-versa). |
 | Reftable | Um repositório no formato reftable precisa do git 2.45 ou mais recente na distribuição. |
-| Credenciais | O git no WSL usa o credential helper da sua própria configuração. Para partilhar o Gestor de Credenciais do Git para Windows, defina no WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. O início de sessão próprio de um repositório definido no GitPoulpi continua a aplicar-se, com os caminhos dos programas traduzidos. |
+| Credenciais | O git no WSL usa o credential helper da sua própria configuração. Para partilhar o Git Credential Manager do Git for Windows, defina no WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. O início de sessão próprio de um repositório definido no GitPoulpi continua a aplicar-se, com os caminhos dos programas traduzidos. |
 | SSH | O `ssh`, as chaves e o agente da própria distribuição. Um ficheiro de chave numa unidade do Windows costuma ser recusado pelo ssh aí (as permissões parecem demasiado abertas). |
 | Hooks, LFS, assinatura | Os hooks correm no Linux (com ferramentas do Linux); o Git LFS precisa do `git-lfs` instalado na distribuição; a assinatura usa o `gpg` ou o ssh da distribuição. |
 
@@ -288,7 +288,7 @@ o único segredo. Para `azure_devops` o `url` é
 `user` (a conta ligada) e `ssh` (a escolha de chave do perfil) são escritos por
 si. O token vem de `GITPOULPI_TOKEN_<ID>` (id em maiúsculas, caracteres não
 alfanuméricos como `_`), senão do token guardado, senão do seu credential helper
-para esse anfitrião quando só um perfil o usa (apenas perfis GitHub e GitLab: os
+para esse host quando só um perfil o usa (apenas perfis GitHub e GitLab: os
 outros tipos nunca leem o credential helper). Detalhes: [Integrações de
 alojamento e de gestores de issues](hosting-integration.md). A antiga tabela
 `[[hosting]]` *não é usada*.
@@ -302,7 +302,7 @@ Ver [Issues locais e Obsidian](local-issues.md).
 
 ### `git_https` (usar esta conta para o git sobre HTTPS)
 
-Chave opcional de um perfil de anfitrião de código, `false` (e omitida) por predefinição:
+Chave opcional de um perfil de host de código, `false` (e omitida) por predefinição:
 
 ```toml
 [[integrations]]
@@ -312,7 +312,7 @@ url = "https://gitlab.example.com"
 git_https = true   # fetch, pull e push de remotos https:// em gitlab.example.com autenticam-se com este token
 ```
 
-Ativa, cada repositório com um remoto `https://` no anfitrião do perfil usa o
+Ativa, cada repositório com um remoto `https://` no host do perfil usa o
 token do perfil para o git em vez do assistente de credenciais do sistema
 (sem janela do Git Credential Manager). Precedência, da mais alta para a mais
 baixa: a definição HTTPS `repo-auth` do próprio repositório, depois esta
@@ -320,16 +320,16 @@ predefinição, depois os assistentes do sistema. `gitpoulpi repo-auth show` ind
 a origem efetiva (`https_source`: `repository`, `integration_default` ou
 `system`, e `https_source_text`, por exemplo `integration default: gitlab`).
 Aplicam-se as mesmas recusas de um `repo-auth set --https integration:<id>`
-explícito: o token só é enviado ao anfitrião do próprio perfil, só por `https`,
+explícito: o token só é enviado ao host do próprio perfil, só por `https`,
 e um perfil desativado, não confiável ou sem token recusa a transferência em vez
 de recorrer às credenciais da máquina. Um repositório cujos remotos são ssh, de
-outro anfitrião ou em `http` simples não é afetado. Só um perfil por anfitrião
+outro host ou em `http` simples não é afetado. Só um perfil por host
 pode tê-la ativa: ativá-la num segundo é recusado (um ficheiro editado à mão com
 dois é lido como o primeiro por ordem do ficheiro, e `repo-auth show` avisa).
 Defina-a com `gitpoulpi hosting integrations git-https <id> --enabled on|off` ou
 em Definições > Integrações (a caixa de um perfil ligado). Um repositório que
-tenha também remotos noutro anfitrião deve manter uma definição `repo-auth`
-explícita: com a predefinição, esse outro anfitrião não recebe nenhuma
+tenha também remotos noutro host deve manter uma definição `repo-auth`
+explícita: com a predefinição, esse outro host não recebe nenhuma
 credencial deste perfil nem pedido de credenciais.
 
 ### `[integrations.radar]` (listas de toda a conta)
@@ -385,7 +385,7 @@ reescrito pelo GitPoulpi, não à mão.
 | `mcp.allow_ui_propose` | `false` | Permitir `ui_propose_*` / `gitpoulpi ui propose`: caixas de diálogo pré-preenchidas que o próprio utilizador confirma. |
 | `mcp.allow_history_purge` | `false` | Só no `config.toml` (sem linha nas Definições). `true` lista a ferramenta `rewrite_purge` para os agentes (continua a precisar de `allow_mutations`). Desativado, um agente nem vê a ferramenta: uma purga elimina de vez o histórico antigo de uma reescrita do histórico, o respetivo desfazer e os reflogs. A CLI e o TUI não são limitados por ela. |
 | `mcp.enabled` | `true` | `false`: `gitpoulpi mcp serve` (e o seu alias `gitpoulpi-mcp`) recusam-se a arrancar, com uma mensagem que nomeia esta chave. Definições > Agentes e MCP > *Servidor MCP*. Lida quando um agente inicia o servidor. |
-| `mcp.bind` | `"127.0.0.1:8808"` | O endereço em que `--http` escuta quando não indica nenhum (`--http ADDR` / `--bind` prevalecem). Apenas loopback, a menos que `--allow-remote`. Vazio ou o antigo `"stdio"` significam a predefinição. Definições > Agentes e MCP > *Porta do servidor MCP* edita a porta e mantém o anfitrião. |
+| `mcp.bind` | `"127.0.0.1:8808"` | O endereço em que `--http` escuta quando não indica nenhum (`--http ADDR` / `--bind` prevalecem). Apenas loopback, a menos que `--allow-remote`. Vazio ou o antigo `"stdio"` significam a predefinição. Definições > Agentes e MCP > *Porta do servidor MCP* edita a porta e mantém o host. |
 | `mcp.http_auth` | `true` | `--http` só responde a um pedido com `Authorization: Bearer <token>` (o token de `gitpoulpi mcp token`). `false` remove a verificação; o servidor avisa então no stderr, e `--allow-remote` é recusado. Definições > Agentes e MCP > *Autenticação HTTP*. |
 | `mcp.tls` | `"off"` | `off`, `self_signed` (um certificado gerado uma só vez na pasta de dados privada, com a sua impressão digital SHA-256 mostrada no arranque) ou `files` (`tls_cert` e `tls_key`). Com o TLS ativo, o servidor termina o TLS ele próprio e não existe nenhum recetor simples. Definições > Agentes e MCP > *TLS*. |
 | `mcp.tls_cert` | `""` | Cadeia de certificados PEM usada com `tls = "files"`. |

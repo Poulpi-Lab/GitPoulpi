@@ -77,7 +77,7 @@ Há duas formas de usar a IA com o GitPoulpi:
      nunca para o GitPoulpi nem para outros perfis. **Adicionar uma variável de
      ambiente** oferece as variáveis documentadas que importam para esse agente,
      cada uma com o que faz (desligar telemetria e verificações de atualizações,
-     nível de esforço, pasta de configuração, chave de API, URL base ou anfitrião
+     nível de esforço, pasta de configuração, chave de API, URL base ou host
      local, ...); também pode escrever `NAME` ou `NAME=value`. Cada variável tem
      depois a sua própria linha **Env NAME**: o valor aparece como um botão (prima-o
      para escrever outro; guarda ao sair do campo) e um botão **[x]** apaga a
@@ -288,7 +288,7 @@ literal.
 | `${datetime}` | Data e hora locais | `2026-10-03 14:05` |
 | `${user}` / `${email}` | `git config user.name` / `user.email` | `Ada Lovelace` |
 | `${remote}` | O remoto predefinido (`origin`, senão o primeiro) | `origin` |
-| `${host}` | `github`, `gitlab`, `other` (outro anfitrião) ou `none` | `github` |
+| `${host}` | `github`, `gitlab`, `other` (outro host) ou `none` | `github` |
 | `${files}` | Número de ficheiros no diff da ação | `3` |
 | `${action}` | A ação em execução | `commit_message` |
 
@@ -699,7 +699,7 @@ têm o mesmo argumento `send_all` e o mesmo campo `truncated`.
   do script (a API da sandbox de scripts). O autor, a data e o assunto de até 20 commits só
   seguem junto **se** marcar *Enviar uma amostra* no diálogo (desativado por predefinição; a
   CLI precisa de `--sample N`). O conteúdo dos ficheiros e os valores secretos nunca são enviados.
-- Vai apenas para o perfil escolhido para essa ação: esse anfitrião de API, ou o
+- Vai apenas para o perfil escolhido para essa ação: esse host de API, ou o
   stdin do comando do seu agente local (que depois faz o que esse agente fizer).
 - As chaves de API são usadas pelo próprio processo `gitpoulpi` e nunca chegam ao
   daemon, aos outros clientes da janela, nem a um cliente MCP.

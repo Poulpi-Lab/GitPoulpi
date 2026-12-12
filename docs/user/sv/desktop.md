@@ -193,7 +193,7 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
   [`ui.font_<area>_*`](desktop-toml.md#typsnitt).
 - **Radavstånd** och **Storlek på grafens cirklar** (Inställningar > Log &
   graf): utrymmet mellan två Log-rader och storleken på grafens cirklar.
-  Nycklar: [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#logens-utseende).
+  Nycklar: [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#loggens-utseende).
 
 ![Inställningar > Utseende i skrivbordsfönstret, med raderna Menyrad och Zoom (%)](../images/desktop-settings.png)
 

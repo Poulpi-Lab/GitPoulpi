@@ -512,11 +512,11 @@ Tangenterna är standardvärdena.
 | Navigering: Fokusera Refs > Stashes | `Ctrl+N <badge>` |
 | Navigering: Fokusera Refs > Tags | `Ctrl+N <badge>` |
 | Sidopanel: Visa/dölj avsnitt... |  |
-| Refs: Maximera sektionen |  |
-| Refs: Dölj alla i sektionen |  |
-| Refs: Visa alla i sektionen |  |
+| Refs: Maximera avsnittet |  |
+| Refs: Dölj alla i avsnittet |  |
+| Refs: Visa alla i avsnittet |  |
 | Sidopanel: Återställ avsnitten till standard |  |
-| Sidopanelen: Använd dessa avsnitt för alla repositories |  |
+| Sidopanel: Använd dessa avsnitt för alla repositories |  |
 | Sidopanel: Visa/dölj lokala grenar |  |
 | Sidopanel: Visa/dölj remotes |  |
 | Sidopanel: Visa/dölj worktrees |  |

@@ -64,7 +64,7 @@ Gravatar och frågar ditt anslutna GitHub/GitLab-konto)
 | `ui.minimap` | `false` | En minikarta bredvid rullningslisten i diffen och redigeraren. |
 | `ui.input_color` | `"theme"` | Textfältens bakgrund: `theme`, `gray`, `blue`, `slate`, `dark`, `custom`. |
 | `ui.input_color_custom` | `"#2a2a2a"` | Färgen för `custom`, `#rrggbb`. |
-| `ui.composer_files` | `"expanded"` | AI-commitkompositören öppnas med varje förslags filer `expanded` eller `collapsed`. |
+| `ui.composer_files` | `"expanded"` | AI-commit-composern öppnas med varje förslags filer `expanded` eller `collapsed`. |
 | `ui.blame_side` | `"right"` | Vilken sida av Blame-vyn som har annoteringskolumnen: `right` eller `left`. |
 | `ui.pr_terminology` | `"auto"` | `auto` (pull request på GitHub, merge request på GitLab), `pull_request`, `merge_request`. |
 | `ui.hide_finished_pr_chip` | `true` | Döljer verktygsradens chip för den utcheckade grenens senaste begäran när den är stängd eller mergad; den dämpade chipen "+ PR" visas i stället. |
@@ -129,7 +129,7 @@ på den här datorn ritas med det inbyggda typsnittet.
 | `log` | Log-raderna (Meddelande, Författare, Datum, SHA) och dess kolumnrubriker | `13` | 10 till 18 |
 | `sidebar` | Refs-panelen och den högra panelens listor (deras grundtext) | `16` | 12 till 22 |
 | `details` | Detaljerna och meddelandet för den markerade committen (meddelandets text) | `13` | 10 till 20 |
-| `code` | Diffar, filvyer, redigeraren och sammanslagningsredigeraren (monospace; raderna växer med texten) | `12` | 9 till 24 |
+| `code` | Diffar, filvyer, redigeraren och merge-redigeraren (monospace; raderna växer med texten) | `12` | 9 till 24 |
 
 | Nyckel | Standard | Värden och effekt |
 |---|---|---|
@@ -137,14 +137,14 @@ på den här datorn ritas med det inbyggda typsnittet.
 | `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | se ovan | Storleken i logiska pixlar vid 100 % zoom (zoomen skalar den). |
 | `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` eller `bold`. Text som är fet av en anledning (en rubrik, den utcheckade grenen) förblir fet. |
 
-### Logens utseende
+### Loggens utseende
 
 Under Inställningar > Log & graf; de gäller direkt. Ett värde som inte går att
 läsa är standardvärdet.
 
 | Nyckel | Standard | Värden och effekt |
 |---|---|---|
-| `ui.log_row_spacing` | `"compact"` | Utrymmet mellan två Log-rader: `compact` (rader på 22 px), `comfortable` (4 px mer) eller `spacious` (8 px mer). Texten, grafens banor och cirklar och ref-kopplingarna förblir centrerade. Inställningar > Log & graf > **Radavstånd**. |
+| `ui.log_row_spacing` | `"compact"` | Utrymmet mellan två Log-rader: `compact` (rader på 22 px), `comfortable` (4 px mer) eller `spacious` (8 px mer). Texten, grafens spår och cirklar och ref-kopplingarna förblir centrerade. Inställningar > Log & graf > **Radavstånd**. |
 | `ui.log_node_size` | `"normal"` | Storleken på grafens cirklar och avatarerna i dem: `small`, `normal` eller `large`. En cirkel växer aldrig ur sin rad: en stor får sin fulla storlek med ett luftigare avstånd. Inställningar > Log & graf > **Storlek på grafens cirklar**. |
 | `ui.author_tooltip_avatar` | `false` | Tooltipen för en Log-rads författare visar författarens avatar bredvid namn och adress. Av: bara namn och adress. Inställningar > Utseende > **Visa avataren i författarens tooltip**. |
 

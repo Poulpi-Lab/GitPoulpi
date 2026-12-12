@@ -543,47 +543,47 @@ dialog som du bekräftar.
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Inte exponerade som verktyg:
 
-| CLI | Why |
+| CLI | Varför |
 |---|---|
-| `gitpoulpi hosting integrations trust` | accepting a changed address, account or certificate is the user's decision; an agent is told the security check needs the user |
+| `gitpoulpi hosting integrations trust` | att godta en ändrad adress, ett ändrat konto eller certifikat är användarens beslut; en agent får beskedet att säkerhetskontrollen behöver användaren |
 | `gitpoulpi hosting integrations git-https` | vilket kontos token git använder över HTTPS är användarens beslut; en agent skulle kunna byta repositories till en mer privilegierad token (verktygen `hosting_integrations_list` och `repo_auth_show` rapporterar det) |
-| `gitpoulpi ai trust` | binding an API key to another address is the user's decision |
-| `gitpoulpi mcp serve` | the MCP server cannot spawn/serve a copy of itself |
-| `gitpoulpi mcp token` | prints, copies and rotates the key that guards this very server: an agent must not read or replace it |
-| `gitpoulpi completions` | shell completion generation, not a GitBackend operation |
-| `gitpoulpi shell-init` | prints a wrapper function for the user's own shell, not a GitBackend operation |
-| `gitpoulpi desktop shortcut status` | launcher shortcuts are the user's desktop, not a repository; they need the TUI's icon renderer |
-| `gitpoulpi desktop shortcut install` | writes files into the user's launcher, Start menu and Desktop |
-| `gitpoulpi desktop shortcut remove` | deletes files from the user's launcher, Start menu and Desktop |
+| `gitpoulpi ai trust` | att binda en API-nyckel till en annan adress är användarens beslut |
+| `gitpoulpi mcp serve` | MCP-servern kan inte starta eller betjäna en kopia av sig själv |
+| `gitpoulpi mcp token` | skriver ut, kopierar och byter nyckeln som skyddar just den här servern: en agent får inte läsa eller ersätta den |
+| `gitpoulpi completions` | genererar skalkomplettering, ingen GitBackend-åtgärd |
+| `gitpoulpi shell-init` | skriver ut en omslagsfunktion för användarens eget skal, ingen GitBackend-åtgärd |
+| `gitpoulpi desktop shortcut status` | startarens genvägar hör till användarens skrivbord, inte till ett repository; de behöver terminalgränssnittets ikonritare |
+| `gitpoulpi desktop shortcut install` | skriver filer i användarens programstartare, Start-meny och skrivbord |
+| `gitpoulpi desktop shortcut remove` | tar bort filer från användarens programstartare, Start-meny och skrivbord |
 | `gitpoulpi desktop folder-menu status` | filhanterarens meny hör till användarens skrivbord, inte till ett repository |
 | `gitpoulpi desktop folder-menu install` | skriver poster i användarens filhanterarmenyer och register |
 | `gitpoulpi desktop folder-menu remove` | tar bort poster från användarens filhanterarmenyer och register |
-| `gitpoulpi alias create` | writes a command into the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi alias remove` | deletes a command from the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi installation show` | describes this machine's GitPoulpi installations (folders, environments); local, like desktop and alias |
-| `gitpoulpi installation set` | changes this installation's own names, colour, aliases and environment in the user's config |
-| `gitpoulpi path add` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi path remove` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi uninstall` | removes GitPoulpi's own program files, aliases, PATH entries and shortcuts from the machine |
-| `gitpoulpi launch` | starts a terminal window on the user's desktop; the launcher shortcuts' own entry point |
-| `gitpoulpi daemon run` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon start` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon stop` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon restart` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon status` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi rewrite script trust` | trusting an unsandboxed script is a person's decision; an agent can only run scripts a person trusted |
-| `gitpoulpi config set` | an agent must not be able to rewrite its own gating config |
-| `gitpoulpi hosting ssh-key create` | writes a private key and uploads it; too dangerous to let an agent automate |
-| `gitpoulpi hosting login` | takes a secret token on stdin; a token must not pass through an agent's tool-call transcript |
-| `gitpoulpi repo-auth set` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
-| `gitpoulpi repo-auth clear` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
+| `gitpoulpi alias create` | skriver ett kommando i användarens PATH; en agent ändrar aldrig användarens skal |
+| `gitpoulpi alias remove` | tar bort ett kommando från användarens PATH; en agent ändrar aldrig användarens skal |
+| `gitpoulpi installation show` | beskriver GitPoulpi-installationerna på den här datorn (mappar, miljöer); lokalt, som desktop och alias |
+| `gitpoulpi installation set` | ändrar den här installationens egna namn, färg, alias och miljö i användarens konfiguration |
+| `gitpoulpi path add` | redigerar användarens rc-filer för skalet eller användarens PATH i Windows |
+| `gitpoulpi path remove` | redigerar användarens rc-filer för skalet eller användarens PATH i Windows |
+| `gitpoulpi uninstall` | tar bort GitPoulpis egna programfiler, alias, PATH-poster och genvägar från datorn |
+| `gitpoulpi launch` | startar ett terminalfönster på användarens skrivbord; startargenvägarnas egen ingång |
+| `gitpoulpi daemon run` | daemonprocessens livscykel, ingen GitBackend-åtgärd |
+| `gitpoulpi daemon start` | daemonprocessens livscykel, ingen GitBackend-åtgärd |
+| `gitpoulpi daemon stop` | daemonprocessens livscykel, ingen GitBackend-åtgärd |
+| `gitpoulpi daemon restart` | daemonprocessens livscykel, ingen GitBackend-åtgärd |
+| `gitpoulpi daemon status` | daemonprocessens livscykel, ingen GitBackend-åtgärd |
+| `gitpoulpi rewrite script trust` | att lita på ett skript som körs utan sandlåda är en persons beslut; en agent kan bara köra skript som en person litat på |
+| `gitpoulpi config set` | en agent får inte kunna skriva om konfigurationen som begränsar den själv |
+| `gitpoulpi hosting ssh-key create` | skriver en privat nyckel och laddar upp den; för farligt att låta en agent automatisera |
+| `gitpoulpi hosting login` | tar emot en hemlig token på stdin; en token får inte passera genom en agents logg över verktygsanrop |
+| `gitpoulpi repo-auth set` | vilken identitet ett repository autentiserar sig med är användarens beslut; en agent skulle kunna byta ett repository till en mer privilegierad token |
+| `gitpoulpi repo-auth clear` | vilken identitet ett repository autentiserar sig med är användarens beslut; en agent skulle kunna byta ett repository till en mer privilegierad token |
 | `gitpoulpi sequence add` | en sekvens är en lista med kommandon som körs senare (och kan bindas till en tangent): en agent får inte skriva egna makron eller redigera konfigurationen som styr den |
 | `gitpoulpi sequence remove` | tar bort en sekvens ur användarens konfiguration; användarens makron är hens egna att hantera |
 | `gitpoulpi sequence trust` | att lita på sekvenserna ett repository checkar in (de kör kommandon på användarens dator) är en persons beslut; en agent kan bara köra sekvenser som en person litat på |
 | `gitpoulpi sequence untrust` | att dra tillbaka förtroendet för ett repositorys sekvenser är en persons beslut, som att ge det |
-| `gitpoulpi flow trust-hooks` | trusting the shell commands a repository commits is a person's decision; an agent can only run hooks a person trusted |
+| `gitpoulpi flow trust-hooks` | att lita på skalkommandona som ett repository checkar in är en persons beslut; en agent kan bara köra hooks som en person litat på |
 <!-- mcp-tools:end -->
 
 ### Grenarbetsflödets åtgärder är plan-och-kör

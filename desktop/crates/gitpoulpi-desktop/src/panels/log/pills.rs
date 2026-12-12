@@ -169,47 +169,22 @@ pub fn pill_element(
     });
     let bg = skin.pill_bg(lane);
     let fg = skin.contrasting_fg(bg);
-    let icon = |i: AssetIcon| Icon::new(i).size(zpx(12.0)).text_color(fg);
-    let mut main = h_flex()
-        // Shown in advance: italic and dimmed until the real refs confirm it (the terminal UI's style).
-        .when(p.pending, |d| d.italic().opacity(0.6))
-        .min_w_0()
-        .h(zpx(18.0))
-        .px(zpx(6.0))
-        .gap(zpx(5.0))
-        .items_center()
-        .rounded(zpx(3.0))
-        .bg(bg)
-        .text_color(fg)
-        .text_xs();
-    if p.checked_out {
-        main = main.child(
-            div()
-                .flex_none()
-                .font_weight(FontWeight::BOLD)
-                .child("\u{2713}"),
-        );
-    }
-    main = main.child(
-        div()
+    let main = with_label(
+        h_flex()
+            // Shown in advance: italic and dimmed until the real refs confirm it (the terminal UI's style).
+            .when(p.pending, |d| d.italic().opacity(0.6))
             .min_w_0()
-            .truncate()
-            .when(p.checked_out, |d| d.font_weight(FontWeight::BOLD))
-            .child(p.name.clone()),
+            .h(zpx(18.0))
+            .px(zpx(6.0))
+            .gap(zpx(5.0))
+            .items_center()
+            .rounded(zpx(3.0))
+            .bg(bg)
+            .text_color(fg)
+            .text_xs(),
+        p,
+        fg,
     );
-    main = match p.kind {
-        PillKind::Local => main
-            .child(icon(AssetIcon::Laptop))
-            .when(p.combined_remote, |d| d.child(icon(AssetIcon::Globe))),
-        PillKind::Remote => main.child(icon(AssetIcon::Globe)),
-        PillKind::Tag => main
-            .child(icon(AssetIcon::Tag))
-            // The marker of where the tag lives (`tag_where_ui::glyph` in the terminal UI), in the pill's
-            // own colour as there.
-            .when_some(p.tag_where, |d, w| {
-                d.child(div().flex_none().child(crate::panels::refs::tag_glyph(w)))
-            }),
-    };
     h_flex()
         .min_w_0()
         .gap(zpx(4.0))
@@ -263,4 +238,70 @@ pub fn pill_element(
                 None => d.child(chip_el),
             }
         })
+}
+
+/// One row of a commit's expanded refs (the terminal UI's reveal popup rows, `popup_row_label_within`, and
+/// its anchor row padded to the Ref column, `popup_fill_width`): the pill's label on a band that fills the
+/// element it is in, in the pill's colour (`lit`: the selection's, the keyboard's row, bold), with no frame
+/// and no `+N` chip. The row's own Ref cell and every row listed under it are drawn alike, one block.
+pub fn band_element(p: &Pill, lane: Hsla, lit: bool, skin: &Skin) -> gpui_kit::Div {
+    let bg = if lit {
+        skin.selection
+    } else {
+        skin.pill_bg(lane)
+    };
+    let fg = skin.contrasting_fg(bg);
+    with_label(
+        h_flex()
+            .when(p.pending, |d| d.italic().opacity(0.6))
+            .size_full()
+            .min_w_0()
+            .overflow_hidden()
+            // Where the column's pill starts its label (the cell's inset and the pill's own).
+            .pl(zpx(10.0))
+            .pr(zpx(6.0))
+            .gap(zpx(5.0))
+            .items_center()
+            .bg(bg)
+            .text_color(fg)
+            .text_xs()
+            .when(lit, |d| d.font_weight(FontWeight::BOLD)),
+        p,
+        fg,
+    )
+}
+
+/// `main` with what a pill says, in its order: the checkout mark, the name and the type icon(s) (with a
+/// tag's marker of where it lives), in `fg`. The column's pill and a row of the expanded list say it alike.
+fn with_label(mut main: gpui_kit::Div, p: &Pill, fg: Hsla) -> gpui_kit::Div {
+    let icon = |i: AssetIcon| Icon::new(i).size(zpx(12.0)).text_color(fg);
+    if p.checked_out {
+        main = main.child(
+            div()
+                .flex_none()
+                .font_weight(FontWeight::BOLD)
+                .child("\u{2713}"),
+        );
+    }
+    main = main.child(
+        div()
+            .min_w_0()
+            .truncate()
+            .when(p.checked_out, |d| d.font_weight(FontWeight::BOLD))
+            .child(p.name.clone()),
+    );
+    main = match p.kind {
+        PillKind::Local => main
+            .child(icon(AssetIcon::Laptop))
+            .when(p.combined_remote, |d| d.child(icon(AssetIcon::Globe))),
+        PillKind::Remote => main.child(icon(AssetIcon::Globe)),
+        PillKind::Tag => main
+            .child(icon(AssetIcon::Tag))
+            // The marker of where the tag lives (`tag_where_ui::glyph` in the terminal UI), in the pill's
+            // own colour as there.
+            .when_some(p.tag_where, |d, w| {
+                d.child(div().flex_none().child(crate::panels::refs::tag_glyph(w)))
+            }),
+    };
+    main
 }

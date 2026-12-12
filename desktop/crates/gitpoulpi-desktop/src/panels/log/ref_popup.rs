@@ -1,14 +1,17 @@
 //! The "other refs on this commit" popup of the Ref column's `+N` chip (the terminal UI's `RefPopupState`):
-//! a list of the refs the column has no room for, not a tooltip. It hangs under its row from the Ref
-//! cell's left edge, at least as wide as the column, each row a pill like the column's own (right click:
-//! its menu, drag: drop it, click: select it, double click: check it out).
+//! a list of the refs the column has no room for, not a tooltip. It is drawn as the terminal UI draws it:
+//! the row's Ref cell becomes a band in the pill's colour with no `+N` chip (`RowsContext::expanded`), and
+//! the band carries on down the Ref column over the rows below, one ref per Log row, the column's width,
+//! with no frame and no chip around the rows. Each row is its ref's whole target (right click: its menu,
+//! drag: drop it, click: select it, double click: check it out).
 //!
 //! How it opens, as the terminal UI's:
 //! - the pointer on the Ref cell of a commit with more than one ref (`hover_ref_cell`): it stays while the
 //!   pointer is on that row or in the popup, follows the pointer to another such row, and closes once the
 //!   pointer is on neither;
-//! - a click on the `+N` chip pins it (the desktop's twin of the terminal UI's keyboard popup, which
-//!   ignores the pointer): it stays until Escape, a click elsewhere or a second click on the chip;
+//! - a click on the `+N` chip (or, once expanded, on the row's band where the chip was) pins it (the
+//!   desktop's twin of the terminal UI's keyboard popup, which ignores the pointer): it stays until Escape,
+//!   a click elsewhere or a second click on the chip;
 //! - Right on the selected commit: from the keyboard, its first row highlighted.
 //!
 //! Up / Down move, Enter checks the selected one out (a remote one through its local twin), Escape closes.
@@ -33,7 +36,7 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use super::pills::{pill_element, pills_for, Pill};
+use super::pills::{band_element, pills_for, Pill};
 use super::ref_menu::{interactive, target_of};
 use super::LogPanel;
 use crate::app::workspace_of;
@@ -251,7 +254,16 @@ impl LogPanel {
                 && at.x >= list.left().min(cell.left())
                 && at.x < list.right().max(cell.right())
         });
-        if !on_row {
+        // The row's band and the bands under it are one block down the Ref column: no seam between them
+        // (a measured edge a pixel off once closed the list on the way from the chip into it).
+        let in_block = p.cell.is_some_and(|cell| {
+            let bottom = self
+                .ref_popup_bounds
+                .get()
+                .map_or(cell.bottom(), |b| b.bottom().max(cell.bottom()));
+            at.x >= cell.left() && at.x < cell.right() && at.y >= cell.top() && at.y < bottom
+        });
+        if !on_row && !in_block {
             self.close_ref_popup(cx);
         }
     }
@@ -284,6 +296,28 @@ impl LogPanel {
             return;
         }
         self.open_popup(commit, PopupOpened::Click, (fallback, lane), None, cx);
+    }
+
+    /// A click on the band an expanded row's Ref cell has become (where its `+N` chip was): the row is
+    /// selected and its ref picked, as a click on its pill does, and the list stays, pinned as the chip's
+    /// click pinned it (a second click closes it).
+    pub fn click_expanded_cell(
+        &mut self,
+        commit: Oid,
+        target: crate::ref_target::RefTarget,
+        lane: Hsla,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let pressed = window.mouse_position();
+        let popup = self.ref_popup.take();
+        if let Some(ix) = self.row_of(commit) {
+            self.click_row_in(ix, gpui_kit::Modifiers::default(), None, window, cx);
+        }
+        self.ref_popup = popup;
+        self.pick_pill(commit, target);
+        self.toggle_ref_popup(commit, pressed, pressed, lane, cx);
+        cx.notify();
     }
 
     /// Right on the selected commit: the popup of its other refs, or the status line says there are none.
@@ -450,57 +484,54 @@ impl LogPanel {
         let p = self.ref_popup.as_ref()?;
         let lane = p.lane;
         let (commit, selected, lit) = (p.commit, p.selected, p.pinned());
+        let row_h = crate::graph::ch();
         let rows: Vec<AnyElement> = self
             .popup_pills(commit, p.shown)
             .into_iter()
             .enumerate()
             .map(|(i, pill)| {
                 let on = lit && i == selected;
-                interactive(
-                    POPUP_ROW_BASE + i,
-                    commit,
-                    &pill,
-                    vec![pill.full.clone()],
-                    // A popup row names its ref exactly: a drop on it needs no picking.
-                    false,
-                    (
-                        std::slice::from_ref(&super::ref_menu::target_of(&pill)),
-                        skin.accent,
-                    ),
-                    div()
-                        .rounded(px(4.0))
-                        .border_1()
-                        .border_color(if on {
-                            skin.accent
-                        } else {
-                            gpui_kit::transparent_black()
-                        })
-                        .child(pill_element(&pill, 0, lane, skin, None, None)),
-                )
-                .into_any_element()
+                // One band per ref, a Log row tall and the Ref column wide: the whole row is its target.
+                div()
+                    .w_full()
+                    .h(px(row_h))
+                    .flex_none()
+                    .child(interactive(
+                        POPUP_ROW_BASE + i,
+                        commit,
+                        &pill,
+                        vec![pill.full.clone()],
+                        // A popup row names its ref exactly: a drop on it needs no picking.
+                        false,
+                        true,
+                        (
+                            std::slice::from_ref(&super::ref_menu::target_of(&pill)),
+                            skin.accent,
+                        ),
+                        band_element(&pill, lane, on, skin),
+                    ))
+                    .into_any_element()
             })
             .collect();
         let me = cx.entity().downgrade();
         let me_leave = me.clone();
         let where_drawn = self.ref_popup_bounds.clone();
-        let hover_cell = p.cell.filter(|_| p.opened == PopupOpened::Hover);
+        let anchor_cell = p.cell;
         let panel = v_flex()
             .id("log-ref-popup")
             .debug_selector(|| "log-ref-popup".to_string())
             .occlude()
-            .when_some(p.cell, |d, cell| d.min_w(cell.size.width))
-            .gap(px(3.0))
-            .p(px(3.0))
-            .rounded(px(4.0))
-            .border_1()
-            .border_color(skin.border)
-            .bg(skin.side_bg)
-            .shadow_md()
+            // The row's band carried on down the Ref column over the rows below: as wide as the column, no
+            // frame, no gap, no shadow (the terminal UI's popup, `ref_expand_block_width`).
+            .when_some(p.cell, |d, cell| d.w(cell.size.width))
+            .when(p.cell.is_none(), |d| d.min_w(px(160.0)))
+            .bg(skin.pill_bg(lane))
             .on_mouse_down_out(move |e, _, cx| {
                 let down = e.position;
-                // A press on the Ref cell a hover popup hangs from is the chip's click (it pins the popup)
-                // or a press on the row's own pill: the popup stays.
-                if hover_cell.is_some_and(|c| c.contains(&down)) {
+                // A press on the Ref cell the list hangs from is on the row's band, where the chip was: its
+                // click pins the list or, pinned, closes it (`click_expanded_cell`). Closing it here already
+                // would put the chip back under a press that started on the band.
+                if anchor_cell.is_some_and(|c| c.contains(&down)) {
                     return;
                 }
                 let _ = me.update(cx, |this, cx| {

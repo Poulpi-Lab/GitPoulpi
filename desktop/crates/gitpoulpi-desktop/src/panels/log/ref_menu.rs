@@ -30,13 +30,16 @@ pub fn target_of(p: &Pill) -> RefTarget {
 
 /// Wraps a pill so it answers the mouse: right click for the menu, double click to check out. `on_row`: the
 /// pill is the one a Log row shows for all its refs, so a drop on it first asks which ref is meant when
-/// several can take it (a row of the `+N` popup is exact).
+/// several can take it (a row of the `+N` popup is exact). `fill`: the pill is a band of the expanded refs,
+/// as wide and as tall as its place, so the whole row is the ref's target.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn interactive(
     ix: usize,
     commit: Oid,
     pill: &Pill,
     all: Vec<String>,
     on_row: bool,
+    fill: bool,
     lit: (&[RefTarget], gpui_kit::Hsla),
     element: impl IntoElement,
 ) -> impl IntoElement {
@@ -58,6 +61,7 @@ pub(super) fn interactive(
     let combined = pill.combined_remote;
     let el = div()
         .min_w_0()
+        .when(fill, |d| d.size_full())
         .id(("log-pill", ix))
         .debug_selector(move || format!("log-pill-{ix}"))
         // A ref pill is picked up like a Refs sidebar row and dropped on another pill or a sidebar row:

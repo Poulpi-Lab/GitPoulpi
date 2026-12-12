@@ -82,6 +82,10 @@ pub(super) struct RowsContext {
     /// Where each multi-ref commit's Ref cell was drawn, with its lane colour: the `+N` popup hangs from
     /// it (`ref_popup.rs`). The Log's own rows only.
     pub ref_cells: Option<super::ref_popup::RefCells>,
+    /// The commit whose refs are expanded (the `+N` popup is open on it) and the pill its row shows: that
+    /// row's Ref cell is the first band of the expanded list, with no chip (the terminal UI's
+    /// `popup_fill_width`).
+    pub expanded: Option<(gitpoulpi_core::domain::Oid, usize)>,
 }
 
 /// The group the hover of a Log row is known by (the ghost pill shows on it).
@@ -927,10 +931,46 @@ impl RowsContext {
         // The refs a drop on the row's pill can mean (the drop asks which when several can take it).
         let row_targets: Vec<crate::ref_target::RefTarget> =
             pills.iter().map(super::ref_menu::target_of).collect();
+        // The commit's refs are expanded: its Ref cell is the list's first band, the pill the list was
+        // opened on, with no chip and no frame (the terminal UI's `popup_fill_width`).
+        let band = self
+            .expanded
+            .filter(|(c, s)| *c == node.id && *s < pills.len() && pills.len() > 1)
+            .map(|(_, s)| s);
+        let shown = if band.is_some() { None } else { shown };
+        let band = band.map(|s| {
+            let (me, commit) = (self.me.clone(), node.id);
+            let target = super::ref_menu::target_of(&pills[s]);
+            super::ref_menu::interactive(
+                ci,
+                node.id,
+                &pills[s],
+                pills.iter().map(|p| p.full.clone()).collect(),
+                true,
+                true,
+                (&row_targets, skin.accent),
+                super::pills::band_element(&pills[s], lane, false, skin)
+                    .id(("log-band-anchor", ci))
+                    .debug_selector(move || format!("log-band-anchor-{ci}"))
+                    // Where the `+N` chip was: a click selects the row and its ref and pins the list the
+                    // pointer opened, as the chip's did (a double click still checks the ref out).
+                    .on_click(move |ev: &ClickEvent, window, cx| {
+                        if ev.click_count() > 1 {
+                            return;
+                        }
+                        cx.stop_propagation();
+                        let target = target.clone();
+                        let _ = me.update(cx, |l, cx| {
+                            l.click_expanded_cell(commit, target, lane, window, cx)
+                        });
+                    }),
+            )
+        });
         let ref_cell = h_flex()
             .items_center()
-            .pl(zpx(4.0))
+            .when(band.is_none(), |d| d.pl(zpx(4.0)))
             .overflow_hidden()
+            .when_some(band, |d, b| d.child(b))
             .when_some(shown.map(|i| (i, &pills[i])), |d, (i, p)| {
                 let on_cursor = cursor == Some(i);
                 d.child(super::ref_menu::interactive(
@@ -939,6 +979,7 @@ impl RowsContext {
                     p,
                     pills.iter().map(|p| p.full.clone()).collect(),
                     true,
+                    false,
                     (&row_targets, skin.accent),
                     div()
                         .rounded(zpx(4.0))

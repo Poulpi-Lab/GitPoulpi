@@ -658,6 +658,7 @@ impl Render for LogPanel {
         // The Ref cells are noted again as the rows paint: a row scrolled away leaves none behind.
         self.ref_cells.borrow_mut().clear();
         rows.ref_cells = Some(self.ref_cells.clone());
+        rows.expanded = self.ref_popup.as_ref().map(|p| (p.commit, p.shown));
         rows.hovered = self.hovered_row;
         let list = uniform_list("log-rows", total, move |range, _window, cx| {
             rows.render(range, cx)
@@ -853,6 +854,7 @@ impl LogPanel {
             flash: self.flash.filter(|_| in_column.is_none()),
             hovered: None,
             ref_cells: None,
+            expanded: None,
             order,
             in_column,
         }

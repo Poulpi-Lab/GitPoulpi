@@ -107,13 +107,13 @@ fn a_deleted_large_file_is_found_removed_from_history_and_undone() {
                 }
             }
         },
-        |s| s.contains("Analyse sizes") && s.contains("Nothing analysed yet"),
+        |s| s.contains("Analyze sizes") && s.contains("Nothing analyzed yet"),
     );
 
     // Analyse with the button.
     common::click_text_until(
         &mut term,
-        "Analyse sizes",
+        "Analyze sizes",
         "the analysis: the file left HEAD, kept only by the history",
         |s| {
             s.contains("kept only by the history")

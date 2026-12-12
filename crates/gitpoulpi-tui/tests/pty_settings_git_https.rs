@@ -130,7 +130,7 @@ fn a_second_profile_on_the_same_host_is_refused() {
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.click(col + 4, row).unwrap();
     term.wait_for("the refusal", STEP, |s| {
-        s.contains("already the git over HTTPS account of this host")
+        s.contains("already used for git over HTTPS on this host")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     let text = config_text(&config);

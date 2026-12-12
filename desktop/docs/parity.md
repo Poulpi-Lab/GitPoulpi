@@ -355,7 +355,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `rewrite.protected_all` | rewrite | Include All Protected Branches | Alt+A | done |
 | `rewrite.protected_none` | rewrite | Leave Out All Protected Branches | Alt+U | done |
 | `rewrite.check_tools` | rewrite | Check the Tools Again | F6 | done |
-| `rewrite.analyze` | rewrite | Analyse the History Sizes | F7 | done |
+| `rewrite.analyze` | rewrite | Analyze the History Sizes | F7 | done |
 | `rewrite.host_howto` | rewrite | Explain the Host's Branch Protection | Alt+H | done |
 | `rewrite.ai_rules` | rewrite | Create Rewrite Rules with AI | Alt+I | done |
 | `reword.apply` | reword | Apply the New Message | Ctrl+Enter / Ctrl+S | done |

@@ -75,7 +75,7 @@ fn installation_rows_render_name_colour_env_and_path() {
         "Launcher name",
         "GitPoulpi (portable)",
         "Include version in the launcher",
-        "Octopus colour",
+        "Octopus color",
         "Become the primary",
         "Environment",
         "own (default)",
@@ -165,7 +165,7 @@ fn name_colour_and_version_write_this_installations_entry_only() {
     assert_eq!(entry["logo_color"].as_str(), Some("teal"));
     assert_eq!(entry["name_with_version"].as_bool(), Some(true));
     assert!(file.get("ui").is_none(), "ui.* is for the primary: {file}");
-    assert_eq!(row(&st, "Octopus colour").value_text(), "Teal");
+    assert_eq!(row(&st, "Octopus color").value_text(), "Teal");
 }
 
 /// The terminal UI's Launcher page has ONE launcher name row and ONE octopus colour row (the desktop's
@@ -188,7 +188,7 @@ fn one_name_and_one_colour_row_and_they_leave_the_desktop_keys_alone() {
     let screen = draw_at(&mut st, 120);
     let lines = |want: &str| screen.lines().filter(|l| l.contains(want)).count();
     assert_eq!(lines("Launcher name"), 1, "{screen}");
-    assert_eq!(lines("Octopus colour"), 1, "{screen}");
+    assert_eq!(lines("Octopus color"), 1, "{screen}");
     assert!(!screen.contains("Desk Own"), "{screen}");
     let keys: Vec<String> = rows(&st)
         .iter()

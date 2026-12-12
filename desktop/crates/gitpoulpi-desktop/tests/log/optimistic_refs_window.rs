@@ -145,7 +145,7 @@ fn a_refused_delete_is_taken_back_with_a_message(cx: &mut TestAppContext) {
         if back
             && notice
                 .as_deref()
-                .is_some_and(|t| t.contains("was taken back"))
+                .is_some_and(|t| t.contains("was reverted"))
         {
             break;
         }

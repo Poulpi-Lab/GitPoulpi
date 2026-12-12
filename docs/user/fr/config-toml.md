@@ -219,7 +219,7 @@ Les familles que seul un programme git fait acceptent `inherit`, `system-git` ou
 | `git_backend.operations.patch_ids` | `"inherit"` | Équivalence par patch-id (`git cherry`). |
 | `git_backend.operations.remotes` | `"inherit"` | Ajouter, renommer, supprimer des distants. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | Résolution des conflits. |
-| `git_backend.operations.sparse_checkout` | `"inherit"` | Checkout partiel. |
+| `git_backend.operations.sparse_checkout` | `"inherit"` | Extraction partielle. |
 | `git_backend.operations.file_edits` | `"inherit"` | Modifications d'ignore, d'attributs et de fins de ligne, suppression de fichiers. |
 | `git_backend.operations.recovery` | `"inherit"` | Opérations interrompues, verrou de l'index, commits perdus. |
 

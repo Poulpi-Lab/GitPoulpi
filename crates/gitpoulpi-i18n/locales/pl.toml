@@ -573,8 +573,8 @@ avatar_sources = "Źródła awatarów"
 avatar_sources_help = { git = "Gdzie szukany jest obraz autora, w kolejności (adres noreply GitHuba zawsze najpierw wskazuje swoje konto). hosting_gravatar: połączona integracja GitHub, GitLab lub Bitbucket, której host pasuje do zdalnego repozytorium (autor commita GitHub lub wyszukiwanie użytkownika, awatar GitLab po e-mailu lub API users), potem Gravatar; bez pasującej integracji Gravatar jest pierwszy, a zdalny github.com jest nadal pytany na końcu, bez uwierzytelnienia. gravatar_hosting: odwrotnie. gravatar lub hosting: tylko to jedno. Gdy żadne nie ma obrazu, rysowany jest zapasowy awatar poniżej. Dotyczy autorów jeszcze nie sprawdzonych.", local = "Gdzie szukany jest obraz autora, w kolejności (adres noreply GitHuba zawsze najpierw wskazuje swoje konto). hosting_gravatar: połączona integracja GitHub, GitLab lub Bitbucket, której host pasuje do zdalnego repozytorium (autor zatwierdzenia GitHub lub wyszukiwanie użytkownika, awatar GitLab po e-mailu lub API users), potem Gravatar; bez pasującej integracji Gravatar jest pierwszy, a zdalny github.com jest nadal pytany na końcu, bez uwierzytelnienia. gravatar_hosting: odwrotnie. gravatar lub hosting: tylko to jedno. Gdy żadne nie ma obrazu, rysowany jest zapasowy awatar poniżej. Dotyczy autorów jeszcze nie sprawdzonych." }
 avatar_fallback = "Awatar zapasowy"
 avatar_fallback_help = "Co dostaje autor bez obrazu. identicon: wzór 5x5 lustrzany w stylu GitHub w kolorze wyprowadzonym z jego e-maila, generowany lokalnie (bez sieci), jako obraz w terminalu obrazkowym i znaki blokowe gdzie indziej. inicjały: kolorowa plakietka z inicjałami."
-author_tooltip_avatar = "Pokazuj awatar w tooltipie autora"
-author_tooltip_avatar_help = "Zatrzymanie wskaźnika na autorze w kolumnie Autor (lub na jego obrazie w grafie) pokazuje jego nazwę i e-mail. Włączone: tooltip pokazuje też jego obraz. Domyślnie wyłączone. Wymaga włączonych awatarów autorów (gdy są wyłączone, żaden obraz nie jest wyszukiwany). Terminal, który nie potrafi rysować obrazów, pokazuje zamiast tego awatar zapasowy."
+author_tooltip_avatar = "Pokazuj awatar w podpowiedzi autora"
+author_tooltip_avatar_help = "Zatrzymanie wskaźnika na autorze w kolumnie Autor (lub na jego obrazie w grafie) pokazuje jego nazwę i e-mail. Włączone: podpowiedź pokazuje też jego obraz. Domyślnie wyłączone. Wymaga włączonych awatarów autorów (gdy są wyłączone, żaden obraz nie jest wyszukiwany). Terminal, który nie potrafi rysować obrazów, pokazuje zamiast tego awatar zapasowy."
 composer_files = "Propozycje kompozytora"
 composer_files_help = { git = "Jak otwiera się przegląd kompozytora commitów AI. rozwinięte: każdy proponowany commit wylicza swoje pliki. zwinięte: tylko wiersze commitów; Right/Left (lub kliknięcie strzałki) otwiera jeden.", local = "Jak otwiera się przegląd kompozytora zatwierdzeń AI. rozwinięte: każde proponowane zatwierdzenie wylicza swoje pliki. zwinięte: tylko wiersze zatwierdzeń; Right/Left (lub kliknięcie strzałki) otwiera jeden." }
 blame_side = "Adnotacje Blame"
@@ -618,7 +618,7 @@ date_format_help = "Kolumna daty Blame / Historii pliku."
 date_time_format = "Format daty/czasu"
 date_time_format_help = "Sama kolumna Date w Log."
 date_verbose_format = "Format daty rozszerzony"
-date_verbose_format_help = { git = "Linia Date w panelu szczegółów commita, tooltip kolumny Data po najechaniu i Copy > Date.", local = "Linia Date w panelu szczegółów zatwierdzenia, tooltip kolumny Data po najechaniu i Copy > Date." }
+date_verbose_format_help = { git = "Linia Date w panelu szczegółów commita, podpowiedź kolumny Data po najechaniu i Copy > Date.", local = "Linia Date w panelu szczegółów zatwierdzenia, podpowiedź kolumny Data po najechaniu i Copy > Date." }
 preview = "podgląd"
 sidebar_sections_scope = "Sekcje panelu bocznego"
 sidebar_sections_scope_help = "Od czego zależy, które sekcje panelu bocznego są pokazane lub ukryte. repository: każde repozytorium ma własny zestaw (globalny jest jego punktem wyjścia). global: jeden zestaw dla wszystkich repozytoriów. Przełączanie nie traci żadnego z zestawów."
@@ -628,7 +628,7 @@ log_columns_layout = "Układ kolumn"
 log_columns_layout_help = "Jak Log układa swoje kolumny. fit: każda kolumna mieści się w panelu i tylko Opis się rozciąga. scroll: kolumny zachowują swoje szerokości, Opis też, a tabela przewija się w poziomie, gdy jest szersza niż panel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Pasek menu"
-menu_bar_help = "Auto (domyślnie): pasek menu okna jest ukryty, dopóki nie naciśniesz Alt lub F10. Zawsze: pozostaje widoczny. Działa od razu. Tylko okno desktopowe."
+menu_bar_help = "Auto (domyślnie): pasek menu okna jest ukryty, dopóki nie naciśniesz Alt lub F10. Zawsze: pozostaje widoczny. Działa od razu. Tylko w aplikacji desktopowej."
 zoom = "Powiększenie (%)"
 zoom_help = "Powiększenie okna w procentach, od 50 do 300 (domyślnie 100). Zmieniają je też Ctrl+Plus, Ctrl+Minus i Ctrl+0. Działa od razu. Tylko w aplikacji desktopowej."
 fonts = "Czcionki"
@@ -639,7 +639,7 @@ font_ui_area = "Pasek narzędzi, menu, karty, okna dialogowe, Ustawienia i wiers
 font_log = "Czcionka Logu"
 font_log_size = "Rozmiar czcionki Logu"
 font_log_weight = "Grubość czcionki Logu"
-font_log_area = "Wiersze Logu (Wiadomość, Autor, Data, SHA) i nagłówki jego kolumn."
+font_log_area = "Wiersze Logu (Opis, Autor, Data, SHA) i nagłówki jego kolumn."
 font_sidebar = "Czcionka paneli bocznych"
 font_sidebar_size = "Rozmiar czcionki paneli bocznych"
 font_sidebar_weight = "Grubość czcionki paneli bocznych"
@@ -4606,7 +4606,7 @@ show_all_remote = "Pokaż wszystkie gałęzie zdalne"
 hide_all_tags = "Ukryj wszystkie {$tags}"
 show_all_tags = "Pokaż wszystkie {$tags}"
 why_all_hidden = "wszystkie są już ukryte"
-why_none_hidden = "żadna nie jest ukryta"
+why_none_hidden = "nic nie jest ukryte"
 section_no_refs = "Ta sekcja nie ma refów do ukrycia ani pokazania"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Sekcje (kliknij, by przełączyć, kliknij obok, by zamknąć)"
@@ -5989,7 +5989,7 @@ checking_out_fast_forward = "checkout {local} i fast-forward do {name}..."
 # context: title of the choice shown after checking out a branch that has diverged from its remote branch
 diverged_checkout_title = "{local} rozeszła się z {name}"
 # context: status line under the choice: both have commits the other lacks
-diverged_checkout_message = "{local} i {name} mają każda commity, których brakuje drugiej - merge czy rebase?"
+diverged_checkout_message = "Każda z gałęzi {local} i {name} ma commity, których brakuje drugiej - merge czy rebase?"
 # context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
 diverged_checkout_merge = "Merge {name} do {local}"
 # context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one

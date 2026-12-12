@@ -291,7 +291,7 @@ wszystkie ...** / **Pokaż wszystkie ...** (tylko Lokalne, Zdalne i Tagi) oraz
   per repozytorium, nigdy niecofane przez `Ctrl+Z`; refy z solo są pomijane, tak
   jak pomija je oko). **Pokaż wszystkie ...** to odwrotność (i zdejmuje też całe
   zdalne repozytorium ukryte z jego wiersza). Wiersz, który nie ma nic do zrobienia,
-  jest wyszarzony z powodem: *wszystkie są już ukryte*, *żadna nie jest ukryta*.
+  jest wyszarzony z powodem: *wszystkie są już ukryte*, *nic nie jest ukryte*.
   Paleta: *Refs: Ukryj wszystko w sekcji* i *Refs: Pokaż wszystko w sekcji*, na
   sekcji, która ma klawiaturę.
 

@@ -213,7 +213,7 @@ AI](ai.md#rozwiązywanie-problemów).
 katalogu konfiguracji (`gitpoulpi config path` wypisuje plik ustawień, który tam leży), i dołącz go do zgłoszenia.
 
 **Gdzie są ustawienia?** `gitpoulpi config path` wypisuje `config.toml` (ustawienia
-wspólne) i `tui.toml` (ustawienia interfejsu terminalowego UI: motyw, układ,
+wspólne) i `tui.toml` (ustawienia interfejsu terminalowego: motyw, układ,
 kolumny, skróty...), które leżą w tym samym folderze. `gitpoulpi config get <key>`
 mówi, w którym z nich jest klucz. Stan dla repozytorium jest w
 `.gitpoulpi/repo-state.toml` wewnątrz repozytorium. Zob.

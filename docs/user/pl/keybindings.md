@@ -12,7 +12,7 @@ przeniesiesz klawisz, te miejsca pokazują nowy. O myszy przeczytasz w
 
 Otwórz **Ustawienia > Klawiatura i mysz**. Stronę opisują
 [Ustawienia](settings.md#klawiatura-i-mysz). Zmiany działają od razu i są
-zapisywane w tabeli `[keybindings]` pliku `tui.toml` (pliku interfejsu terminalowego UI, obok
+zapisywane w tabeli `[keybindings]` pliku `tui.toml` (pliku interfejsu terminalowego, obok
 `config.toml`). Tę tabelę można też edytować ręcznie:
 
 ```toml
@@ -25,7 +25,7 @@ stage_file = "z"
 ```
 
 **Wersja desktopowa.** [GitPoulpi Desktop](desktop.md) ma te same akcje i te
-same domyślne klawisze (poza nielicznymi [akcjami tylko dla terminala](desktop.md#co-zostaje-w-terminalowym-ui)),
+same domyślne klawisze (poza nielicznymi [akcjami tylko dla terminala](desktop.md#co-zostaje-w-interfejsie-terminalowym)),
 i trzyma własną kopię tej tabeli w `desktop.toml`: klawisz przypisany na nowo w
 jednym interfejsie zostaje bez zmian w drugim. Dodaje stałe klawisze
 `Ctrl+Plus`, `Ctrl+Minus` i `Ctrl+0` (powiększenie) oraz `F10` (pasek menu).

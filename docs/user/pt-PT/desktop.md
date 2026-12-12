@@ -13,7 +13,7 @@ Tudo o resto desta documentação aplica-se também à janela de ambiente de
 trabalho. Esta página indica apenas o que lhe é específico: como obtê-la, onde
 ficam as suas definições, as convenções de ambiente de trabalho que acrescenta e
 as poucas funcionalidades do terminal que deixa de fora. Onde um gesto ou um
-ecrã difere realmente, as outras páginas têm uma nota curta **Desktop** com uma
+ecrã difere realmente, as outras páginas têm uma nota curta **Ambiente de trabalho** com uma
 ligação para aqui.
 
 ## O que acrescenta à UI de terminal

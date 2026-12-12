@@ -618,7 +618,7 @@ stash é a única cópia, e o aviso diz isso). Os seus botões, conforme o caso:
 | Botão | Faz |
 |---|---|
 | **Resolver conflitos...** | Abre o editor de merge (enquanto houver ficheiros em conflito) |
-| **✦ Resolver com IA** | Abre o editor de merge e pede à IA o primeiro conflito; é o utilizador que revê a sugestão (enquanto houver ficheiros em conflito, só com a IA ligada) |
+| **✦ Resolver com IA** | Abre o editor de merge e pede à IA uma resolução do primeiro conflito; a sugestão é revista por si (enquanto houver ficheiros em conflito, só com a IA ligada) |
 | **Manter alterações, eliminar stash** | Mantém a árvore de trabalho como está e elimina a cópia do stash (quando os conflitos estão resolvidos) |
 | **Aplicar stash** (**Aplicar stash outra vez** quando as alterações foram descartadas, **Tentar aplicar outra vez** depois de uma falha) | Repõe o stash |
 | **Manter como stash** | Deixa de esperar: retira dos ficheiros dele a aplicação parcial do stash (pergunta primeiro, fica uma cópia em `refs/gitpoulpi-backup/autostash-keep-<hora>`) e deixa o stash na lista de stashes para o aplicar mais tarde. Não pode ser anulado, e nada se perde |
@@ -627,8 +627,8 @@ stash é a única cópia, e o aviso diz isso). Os seus botões, conforme o caso:
 | **Eliminar stash** | Elimina o stash (pergunta primeiro) |
 
 Numa janela estreita, os botões que não cabem passam para um menu **⋯**. Cada
-botão tem um comando da paleta (*Aviso: Aplicar o auto-stash pendente*, *Aviso:
-Manter o auto-stash pendente como stash*, *Aviso: Anular e reaplicar o auto-stash
+botão tem um comando da paleta (*Aviso: aplicar o auto-stash pendente*, *Aviso:
+manter o auto-stash pendente como stash*, *Aviso: anular e reaplicar o auto-stash
 pendente...*, ...). Nada é repetido nem eliminado por si. Os scripts usam
 `gitpoulpi autostash keep-as-stash [--yes]` (código de saída 3 sem `--yes`).
 

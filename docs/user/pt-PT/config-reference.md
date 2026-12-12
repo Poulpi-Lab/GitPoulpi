@@ -36,7 +36,7 @@ suas (tamanho da janela, zoom, barra de menus). Nunca lê nem escreve `tui.toml`
   <valor>` escreve nele, e `gitpoulpi config path` imprime `path` (`config.toml`)
   e `tui_file` (`tui.toml`). `gitpoulpi config get`, `set` e as variáveis
   `GITPOULPI_UI_*` mantêm os mesmos nomes de chave (`ui.theme`) seja qual for o
-  ficheiro que a contém; uma variável continua a ganhar a ambos os ficheiros.
+  ficheiro que a contém; uma variável continua a prevalecer sobre ambos os ficheiros.
 - **Instalações.** O aspeto de uma instalação que não seja a principal fica na
   sua entrada `[installation.settings.<id>]` de `config.toml` (veja
   [`[installation]`](config-toml.md#installation-uma-entrada-por-gitpoulpi-neste-computador)).

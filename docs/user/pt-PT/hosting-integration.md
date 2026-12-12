@@ -329,8 +329,8 @@ O ficheiro de chave ou a fixação de um repositório prevalece sobre ela.
 
 Por predefinição, um perfil ligado é usado só para a API do anfitrião, e o git
 (fetch, pull, push de um remoto `https://`) pede ao assistente de credenciais do
-sistema (por exemplo o Git Credential Manager). Marque **Usar esta conta para o
-git sobre HTTPS em <anfitrião>** em Definições > Integrações (ou execute
+sistema (por exemplo o Git Credential Manager). Marque **Usar esta conta para
+git sobre HTTPS em <host>** em Definições > Integrações (ou execute
 `gitpoulpi hosting integrations git-https <id> --enabled on`) e todos os
 repositórios com um remoto https nesse anfitrião passam a autenticar-se com o
 token do perfil. A definição `repo-auth` do próprio repositório (Definições >

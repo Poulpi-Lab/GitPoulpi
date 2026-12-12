@@ -205,7 +205,7 @@ As famílias que só um programa git faz aceitam `inherit`, `system-git` ou `wsl
 | Chave | Predefinição | O que cobre |
 |---|---|---|
 | `git_backend.operations.network` | `"inherit"` | Fetch, pull, push, clone, verificações de remotos e refs remotas. |
-| `git_backend.operations.checkout` | `"inherit"` | Checkout, um ramo de seguimento extraído, `reset --keep`. |
+| `git_backend.operations.checkout` | `"inherit"` | Checkout, o checkout de uma branch de acompanhamento, `reset --keep`. |
 | `git_backend.operations.merge` | `"inherit"` | Merge. |
 | `git_backend.operations.rebase` | `"inherit"` | Rebase. |
 | `git_backend.operations.cherry_pick_revert` | `"inherit"` | Cherry-pick e revert. |
@@ -219,7 +219,7 @@ As famílias que só um programa git faz aceitam `inherit`, `system-git` ou `wsl
 | `git_backend.operations.patch_ids` | `"inherit"` | Equivalência por patch-id (`git cherry`). |
 | `git_backend.operations.remotes` | `"inherit"` | Adicionar, mudar o nome e remover remotos. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | Resolução de conflitos. |
-| `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |
+| `git_backend.operations.sparse_checkout` | `"inherit"` | Checkout parcial (sparse checkout). |
 | `git_backend.operations.file_edits` | `"inherit"` | Edições de ignore, atributos e fins de linha, eliminação de ficheiros. |
 | `git_backend.operations.recovery` | `"inherit"` | Operações interrompidas, o bloqueio do índice, commits perdidos. |
 
@@ -236,14 +236,14 @@ repositório, a escolha global para a operação, o `main` global.
 | Assunto | O que acontece |
 |---|---|
 | Caminhos | Os caminhos do Windows passam a caminhos do WSL e vice-versa: `C:\x` é `/mnt/c/x`, `\\wsl.localhost\<distro>\x` (ou `\\wsl$\...`) é `/x` nessa distribuição. Um repositório dentro de outra distribuição, ou numa partilha de rede, não pode ser alcançado. |
-| Fins de linha | O Git para Windows costuma definir `core.autocrlf` na sua própria configuração, que o git no WSL não lê. Para uma árvore de trabalho numa unidade do Windows, o GitPoulpi entrega ao git no WSL os `core.autocrlf` e `core.eol` do Windows como a sua configuração de sistema, para que ambos vejam os mesmos ficheiros; o seu `~/.gitconfig` do WSL e a configuração do próprio repositório continuam a prevalecer. |
-| Modos de ficheiro | Numa unidade do Windows os ficheiros aparecem como executáveis para o Linux; os repositórios criados pelo Git para Windows têm `core.filemode = false`, que o git no WSL respeita. Um repositório criado pelo git no WSL numa unidade do Windows recebe a mesma resposta do próprio git. |
-| Um lado por repositório | O Git para Windows e o git no WSL registam detalhes de ficheiro diferentes no índice, por isso, depois de um o atualizar, o outro volta a ler todos os ficheiros. Mantenha cada repositório de um só lado: as Definições e o log avisam quando as operações de índice de um repositório estão divididas entre os dois. |
+| Fins de linha | O Git for Windows costuma definir `core.autocrlf` na sua própria configuração, que o git no WSL não lê. Para uma árvore de trabalho numa unidade do Windows, o GitPoulpi entrega ao git no WSL os `core.autocrlf` e `core.eol` do Windows como a sua configuração de sistema, para que ambos vejam os mesmos ficheiros; o seu `~/.gitconfig` do WSL e a configuração do próprio repositório continuam a prevalecer. |
+| Modos de ficheiro | Numa unidade do Windows os ficheiros aparecem como executáveis para o Linux; os repositórios criados pelo Git for Windows têm `core.filemode = false`, que o git no WSL respeita. Um repositório criado pelo git no WSL numa unidade do Windows recebe a mesma resposta do próprio git. |
+| Um lado por repositório | O Git for Windows e o git no WSL registam detalhes de ficheiro diferentes no índice, por isso, depois de um o atualizar, o outro volta a ler todos os ficheiros. Mantenha cada repositório de um só lado: as Definições e o log avisam quando as operações de índice de um repositório estão divididas entre os dois. |
 | Remotos e configuração | Os valores escritos na configuração do repositório mantêm a grafia, para que as ferramentas do Windows ainda os possam usar: um remoto adicionado como `C:\x\repo.git` continua assim, e o git no WSL chega lá através de uma reescrita de URL que o GitPoulpi lhe entrega em cada comando de rede (a forma `file:///C:/...` do Git LFS também). Os outros valores de configuração com caminhos do Windows (um credential helper ou comando de hook, uma chave de assinatura, um `lfs.url`) não são traduzidos. |
-| Atualização do índice | Antes dos comandos que confiam nos detalhes de ficheiro do índice sem os verificar (`reset`, `read-tree`, `sparse-checkout`), o GitPoulpi atualiza o índice para o git no WSL, para que os detalhes registados pelo Git para Windows não o façam recusar um ficheiro como modificado. |
+| Atualização do índice | Antes dos comandos que confiam nos detalhes de ficheiro do índice sem os verificar (`reset`, `read-tree`, `sparse-checkout`), o GitPoulpi atualiza o índice para o git no WSL, para que os detalhes registados pelo Git for Windows não o façam recusar um ficheiro como modificado. |
 | Worktrees | Um worktree criado pelo git no WSL regista caminhos do Linux no seu ficheiro `.git`, que as ferramentas do Windows não conseguem seguir (e vice-versa). |
 | Reftable | Um repositório no formato reftable precisa do git 2.45 ou mais recente na distribuição. |
-| Credenciais | O git no WSL usa o credential helper da sua própria configuração. Para partilhar o Gestor de Credenciais do Git para Windows, defina no WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. O início de sessão próprio de um repositório definido no GitPoulpi continua a aplicar-se, com os caminhos dos programas traduzidos. |
+| Credenciais | O git no WSL usa o credential helper da sua própria configuração. Para partilhar o Git Credential Manager do Git for Windows, defina no WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. O início de sessão próprio de um repositório definido no GitPoulpi continua a aplicar-se, com os caminhos dos programas traduzidos. |
 | SSH | O `ssh`, as chaves e o agente da própria distribuição. Um ficheiro de chave numa unidade do Windows costuma ser recusado pelo ssh aí (as permissões parecem demasiado abertas). |
 | Hooks, LFS, assinatura | Os hooks correm no Linux (com ferramentas do Linux); o Git LFS precisa do `git-lfs` instalado na distribuição; a assinatura usa o `gpg` ou o ssh da distribuição. |
 

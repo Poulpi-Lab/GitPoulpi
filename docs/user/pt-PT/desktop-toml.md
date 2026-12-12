@@ -127,7 +127,7 @@ está instalada neste computador é desenhada com o tipo de letra incorporado.
 
 | Área | O que abrange | Tamanho predefinido | Tamanhos |
 |---|---|---|---|
-| `ui` | A barra de ferramentas, os menus, os separadores, as janelas de diálogo, as Definições e a linha de estado: o texto base da janela, a partir do qual se calculam as etiquetas mais pequenas | `16` | 12 a 22 |
+| `ui` | A barra de ferramentas, os menus, os separadores, as janelas de diálogo, as Definições e a barra de estado: o texto base da janela, a partir do qual se calculam as etiquetas mais pequenas | `16` | 12 a 22 |
 | `log` | As linhas do Log (Mensagem, Autor, Data, SHA) e os seus cabeçalhos de coluna | `13` | 10 a 18 |
 | `sidebar` | O painel Refs e as listas do painel direito (o seu texto base) | `16` | 12 a 22 |
 | `details` | Os detalhes e a mensagem do commit selecionado (o texto da mensagem) | `13` | 10 a 20 |
@@ -137,7 +137,7 @@ está instalada neste computador é desenhada com o tipo de letra incorporado.
 |---|---|---|
 | `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | Uma família de tipos de letra instalada neste computador; vazio é o tipo de letra incorporado (Adwaita Sans, JetBrains Mono para `code`). |
 | `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | ver acima | O tamanho em píxeis lógicos com zoom de 100 % (o zoom escala-o). |
-| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` ou `bold`. O texto que está a negrito por um motivo (um título, o branch atual) continua a negrito. |
+| `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` ou `bold`. O texto que está a negrito por um motivo (um título, a branch atual) continua a negrito. |
 
 ### Aspeto do Log
 

@@ -37,7 +37,7 @@ Elk venster met een kader en elke dialoog heeft rechtsboven in de rand een `✕`
 - Een klik **binnen** een paneel sluit het nooit.
 - Een muisklik (links of rechts) terwijl een `Ctrl+G`- of `Ctrl+N`-combinatie op haar tweede toets wacht, annuleert de combinatie zoals `Esc` en werkt daarna als gewoonlijk (een klik selecteert nog steeds, een rechtsklik opent nog steeds zijn menu).
 - Een formulier met tekst die je hebt getypt (een nieuw issue, een pull of merge request) negeert een klik buiten, zodat een verdwaalde klik niets kwijtraakt. `✕` en `Esc` vragen eerst **Wijzigingen verwerpen?**; met **Verder bewerken** ga je terug. Een formulier waarin niets is getypt sluit meteen, en een dialoog met één regel ook.
-- Het opdrachtpalet, de kiezers (tab, thema, taal), de kleine review-, board-, merge- en composerdialogen en de bevestigingsvraag hebben ook een `✕`. Contextmenu's en keuzelijsten hebben er geen: ze sluiten met `Esc` of een klik buiten.
+- Het opdrachtenpalet, de kiezers (tab, thema, taal), de kleine review-, board-, merge- en composerdialogen en de bevestigingsvraag hebben ook een `✕`. Contextmenu's en keuzelijsten hebben er geen: ze sluiten met `Esc` of een klik buiten.
 
 ## Lijsten in de Instellingen
 
@@ -480,17 +480,17 @@ Zie [Afbeeldingen](image-view.md) voor de muis in de afbeeldingsweergave.
 
 Dialogen kunnen worden verplaatst en de grotere vensters geschaald:
 
-- **Sleep de titelbalk** om een dialoog te verplaatsen (het sluitkruis houdt zijn klik). Het opdrachtpalet en de kiezers hebben geen aparte titelbalk: sleep de bovenrand.
+- **Sleep de titelbalk** om een dialoog te verplaatsen (het sluitkruis houdt zijn klik). Het opdrachtenpalet en de kiezers hebben geen aparte titelbalk: sleep de bovenrand.
 - **Sleep de linker-, rechter- of onderrand**, of een onderhoek (het `◢`-handvat), om een venster te schalen. Het dialoog blijft op het scherm en wordt nooit kleiner dan zijn minimum (60 x 16 voor de Geschiedenis van ongedaan maken, kleiner voor de andere). Een geschaald venster gebruikt de ruimte: tekstvelden en lijsten groeien, tekst loopt door op de nieuwe breedte.
 - De sleepbeweging gaat door als de aanwijzer het dialoog verlaat, en loslaten erbuiten sluit het nooit.
 - **Sleep de scheidingen** binnen de weergave Reflog / Verloren werk van de Geschiedenis van ongedaan maken; dubbelklik op een scheiding om hem te herstellen.
-- De toetsenbordtegenstukken zijn `Ctrl+N` en dan `m` (pijlen verplaatsen, `Shift`+pijlen schalen, `0` herstelt, `Enter` of `Esc` verlaat de modus) en `Alt`+pijlen voor de scheidingen; het palet heeft `Dialoog: Verplaatsen of schalen` en `Dialoog: Positie en grootte herstellen`. Ze werken op het bovenste dialoog. `Ctrl+N` werkt op elk vlak hetzelfde: het toont een badge op de bedieningselementen van het venster, dialoog of de popup vooraan (velden, lijsten, tabbladen, knoppen en het sluitkruis), de toets erna drukt dat element in, `m` start de schikmodus en `Esc` annuleert; de statusregel noemt `<badge>`, `m=schikken` en `Esc`. Dat geldt ook voor het opdrachtpalet, de kiezers, de werkruimtezoeker en de help-overlay, waar `Ctrl+N` niet meer omlaag in de lijst gaat. `Alt+G` (`palette.arrange`) is nog een manier, geldig boven elk dialoog en elke popup, om het voorste te schikken zonder het prefix.
+- De toetsenbordtegenstukken zijn `Ctrl+N` en dan `m` (pijlen verplaatsen, `Shift`+pijlen schalen, `0` herstelt, `Enter` of `Esc` verlaat de modus) en `Alt`+pijlen voor de scheidingen; het palet heeft `Dialoog: Verplaatsen of schalen` en `Dialoog: Positie en grootte herstellen`. Ze werken op het bovenste dialoog. `Ctrl+N` werkt op elk vlak hetzelfde: het toont een badge op de bedieningselementen van het venster, dialoog of de popup vooraan (velden, lijsten, tabbladen, knoppen en het sluitkruis), de toets erna drukt dat element in, `m` start de schikmodus en `Esc` annuleert; de statusregel noemt `<badge>`, `m=schikken` en `Esc`. Dat geldt ook voor het opdrachtenpalet, de kiezers, de werkruimtezoeker en de help-overlay, waar `Ctrl+N` niet meer omlaag in de lijst gaat. `Alt+G` (`palette.arrange`) is nog een manier, geldig boven elk dialoog en elke popup, om het voorste te schikken zonder het prefix.
 - **Een instelling** (`ui.dialog_geometry`, Instellingen > Weergave > Indeling) geldt voor elk dialoog: elk onthoudt zijn eigen plaats en grootte voor deze sessie, op schijf voor de volgende start, of nooit.
 
 | Dialoog | Verplaatsen | Schalen |
 |---|---|---|
 | Geschiedenis van ongedaan maken / Reflog / Verloren werk, Activiteitenlog, takenpaneel, mapkiezer | ja | ja |
-| Opdrachtpalet, tab-/thema-/taalkiezers, werkruimtezoeker | ja | ja (de lijst groeit met de hoogte, de rijen met de breedte) |
+| Opdrachtenpalet, tab-/thema-/taalkiezers, werkruimtezoeker | ja | ja (de lijst groeit met de hoogte, de rijen met de breedte) |
 | Clone (de repositorylijst), Pull request en Nieuw issue (de beschrijving), "Wat wordt verzonden" (het paneel), Mermaid (het voorbeeld), review-opties (de velden, alleen breedte) | ja | ja |
 | Lange-tekstbewerkers in Instellingen (sjablonen, hooks, AI-prompts), het AI-vak van het werkruimteformulier | ja | ja (het tekstveld) |
 | Geschiedenis herschrijven: de twee AI-hulpdialogen | ja | ja (de beschrijving, het verzonden paneel) |

@@ -200,7 +200,7 @@ Een gestopt verzoek opent het dialoogvenster **Beveiligingscontrole van integrat
 2. **Het nieuwe adres vertrouwen**, **Het nieuwe account vertrouwen** of **Het nieuwe certificaat vertrouwen** (een niet-versleuteld adres: **Gewone http toestaan (niet versleuteld)**).
 3. **Annuleren** wijzigt niets.
 
-Geen enkel antwoord is gemarkeerd tot je een pijltoets of een cijfer indrukt, dus een verdwaalde Enter accepteert niets. Esc en het sluitkruisje annuleren; een klik buiten het dialoogvenster doet niets. Een lange tekst scrolt met het wiel, Page Up/Page Down of de schuifbalk. Meerdere controles komen in een wachtrij (één per integratie en soort wijziging) en worden na elkaar gevraagd. Een geannuleerde controle verschijnt niet opnieuw zolang hij onveranderd is; **Integraties: Beveiligingscontrole bekijken** in het opdrachtpalet brengt hem terug.
+Geen enkel antwoord is gemarkeerd tot je een pijltoets of een cijfer indrukt, dus een verdwaalde Enter accepteert niets. Esc en het sluitkruisje annuleren; een klik buiten het dialoogvenster doet niets. Een lange tekst scrolt met het wiel, Page Up/Page Down of de schuifbalk. Meerdere controles komen in een wachtrij (één per integratie en soort wijziging) en worden na elkaar gevraagd. Een geannuleerde controle verschijnt niet opnieuw zolang hij onveranderd is; **Integraties: Beveiligingscontrole bekijken** in het opdrachtenpalet brengt hem terug.
 
 Nadat je een nieuw **adres** hebt vertrouwd, opent het formulier van de integratie met het tokenveld gefocust en de hint "Het token opnieuw invoeren wordt aanbevolen": het opgeslagen token is daar nooit naartoe gestuurd. In het formulier wordt een bewust gewijzigd adres geaccepteerd samen met een token dat ervoor is getypt; zonder token vraagt het formulier erom.
 

@@ -50,8 +50,10 @@ um título fino (Hoje, Ontem, depois a data) abre cada dia. O cabeçalho as cont
 As ações que você desfez ficam **acima** da ação mais recente, sob um divisor
 (“desfeitas - Refazer as traz de volta”), esmaecidas, com a que Refazer traz de
 volta primeiro mais perto do divisor. A seleção começa na ação mais recente, não
-nelas. As setas movem (os títulos e o divisor são pulados), `Tab` alterna entre as
-três vistas, `Esc` fecha. Para a linha selecionada:
+nelas. As setas movem (os títulos e o divisor são pulados), `1` / `2` / `3` (ou
+`Ctrl+Tab` / `Ctrl+Shift+Tab`) alternam entre as três vistas, `Esc` fecha.
+`Enter` nunca executa uma ação: cada botão tem a própria letra, mostrada na linha
+de dica sob os botões. Para a linha selecionada:
 
 - **Desfazer até aqui** (`u`): desfaz essa ação e todas as mais recentes, da mais
   recente para a mais antiga, depois de uma única confirmação que lista todas. Um
@@ -101,7 +103,9 @@ qualquer outro.
 
 ![O Reflog de main: todas as posições que ela já teve, da mais recente para a mais antiga, com a selecionada descrita à direita](../images/reflog.png)
 
-**Mostrar no Log** (`s`), **Criar branch aqui** (`b`) e **Restaurar `<branch>` para
+**Mostrar no Log** (`m`), **Criar branch aqui** (`b`), **Criar tag aqui** (`t`),
+**Aplicar à árvore de trabalho** (`a`), **Salvar como stash** (`s`) (as três últimas
+funcionam como em Trabalho perdido, abaixo) e **Restaurar `<branch>` para
 esta posição** (`r`). A restauração pode ser desfeita. Quando a branch está em
 checkout e você tem alterações locais que ela não consegue mover sem sobrescrever,
 uma lista suspensa pergunta o que fazer com elas: manter minhas alterações, soft,
@@ -120,7 +124,7 @@ preenchendo enquanto um indicador de progresso gira; ela nunca trava a interface
 
 **Criar branch aqui** (`b`) recupera um commit com o nome que você escolher,
 **Criar tag aqui** (`t`) o fixa com uma tag (nome padrão `restored-<id curto>`),
-**Cherry-pick** (`c`) o aplica na branch atual. Um commit perdido não está no
+**Cherry-pick** (`p`) o aplica na branch atual. Um commit perdido não está no
 Log, então esta visualização não tem "Mostrar no Log" (a visualização Reflog o
 mantém para os commits ainda alcançáveis).
 
@@ -234,8 +238,8 @@ mais novo, depois o seguinte, cada um com a sua verificação.
 | Branches e tags | criar, excluir, renomear, definir ou remover o upstream, criar uma branch de rastreamento, criar / excluir / anotar uma tag, fast-forward, fazer checkout de um pull request como branch |
 | Navegação | checkout de uma branch ou de um commit (inclusive um HEAD desanexado) |
 | Histórico | merge (fast-forward ou commit de merge), rebase (simples e interativo, depois de concluído), cherry-pick, revert, reset (soft, mixed e hard), a parte local de um pull, **pull de todas as branches** (todas as branches movidas, como um único passo; os arquivos da branch em checkout voltam junto) |
-| Alterações em andamento | stage e unstage (arquivo, pasta, hunk, linhas, tudo), descartar (arquivo, pasta, hunk, linhas, um checkout de arquivo), aplicar um patch, **excluir um arquivo do disco**, **ignorar** (arquivo, extensão ou pasta: a linha do `.gitignore` escolhido), **tratar como binário ou texto** (a linha do `.gitattributes`) |
-| Stashes | push, apply, pop, drop |
+| Alterações em andamento | stage e unstage (arquivo, pasta, hunk, linhas, tudo), descartar (arquivo, pasta, hunk, linhas, um checkout de arquivo), aplicar um patch ou as alterações de um commit (`apply-commit`), **excluir um arquivo do disco**, **ignorar** (arquivo, extensão ou pasta: a linha do `.gitignore` escolhido), **tratar como binário ou texto** (a linha do `.gitattributes`) |
+| Stashes | push, apply, pop, drop, salvar as alterações de um commit como stash (`stash from-commit`) |
 | Remotos e configuração | adicionar, remover, renomear, alterar a URL ou a URL de push de um remoto, track e untrack do Git LFS |
 | Em um servidor | **excluir uma branch ou tag em um remoto** (pelo menu da ref, pela paleta, `branch delete-remote`, `tag delete-remote`, `tag delete --both`, ou um fim de workflow que exclui a branch remota): veja abaixo |
 
@@ -517,6 +521,9 @@ gitpoulpi lost-commits [--skip N] [--limit N] [--no-deep] [--budget-ms MS]
   posições; uma branch em checkout com alterações não commitadas precisa de
   `--mode`. Também é registrado no diário.
 - `lost-commits` lista commits que nenhuma branch, tag, remoto ou stash alcança.
+  Para recuperar o trabalho de um deles sem fazer commit: `apply-commit <rev>`
+  (na árvore de trabalho, tudo ou nada) ou `stash from-commit <rev>` (como um
+  stash); os dois ficam no diário.
 - Quando um movimento feito em um shell bloqueia a entrada mais recente, a recusa
   traz a posição do reflog que guarda o que a entrada espera
   (`reason.RefMoved.restore`), para ser passada a `reflog-restore`.

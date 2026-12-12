@@ -204,7 +204,7 @@ Familjerna som bara ett git-program utför tar `inherit`, `system-git` eller `ws
 | Nyckel | Standard | Vad den täcker |
 |---|---|---|
 | `git_backend.operations.network` | `"inherit"` | Fetch, pull, push, clone, kontroller av remotes och remote-refs. |
-| `git_backend.operations.checkout` | `"inherit"` | Checkout, en utcheckad spårningsbranch, `reset --keep`. |
+| `git_backend.operations.checkout` | `"inherit"` | Checkout, en utcheckad spårningsgren, `reset --keep`. |
 | `git_backend.operations.merge` | `"inherit"` | Merge. |
 | `git_backend.operations.rebase` | `"inherit"` | Rebase. |
 | `git_backend.operations.cherry_pick_revert` | `"inherit"` | Cherry-pick och revert. |

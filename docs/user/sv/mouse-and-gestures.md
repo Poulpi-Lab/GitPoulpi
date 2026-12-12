@@ -287,17 +287,17 @@ kryssruteslistan nedan.
   de höjder du dragit och de veckningar du valt rörs aldrig). Att dra ett avsnitts
   nedre kant eller `Ctrl+N +` / `Ctrl+N -` (öka / minska det aktiva avsnittet med en
   rad) återställer först layouten och ändrar sedan storlek som vanligt. Palett:
-  *Refs: Maximera sektionen* (verkar på avsnittet som har tangentbordet; igen återställer det).
+  *Refs: Maximera avsnittet* (verkar på avsnittet som har tangentbordet; igen återställer det).
 - **Dölj alla lokala grenar** / **Dölj alla remote-grenar** / **Dölj alla taggar** tar
   varje ref i avsnittet bort från Log-grafen, samma dolda-ref-läge som ögat på en
-  ref-rad (en visningsinställning, sparad per arkiv, aldrig ångrad av `Ctrl+Z`;
+  ref-rad (en visningsinställning, sparad per repository, aldrig ångrad av `Ctrl+Z`;
   solade refs lämnas ifred, som ögat lämnar dem). **Visa alla ...** är det omvända
   (och häver också en hel remote som dolts från sin remote-rad). Raden som inte har
   något att göra tonas ned med sin orsak: *alla är redan dolda*, *ingen är dold*.
-  Palett: *Refs: Dölj alla i sektionen* och *Refs: Visa alla i sektionen*, på
+  Palett: *Refs: Dölj alla i avsnittet* och *Refs: Visa alla i avsnittet*, på
   avsnittet som har tangentbordet.
 
-**Kryssruteslistan** (från **Visa/dölj avsnitt...**, eller palettens *Sidopanel: Visa/dölj avsnitt...*) innehåller avsnitten: Lokala, Remote, Worktrees, Stashes, Taggar, Pull requests, Ärenden och Submoduler. Ett klick bockar ur eller i ett avsnitt; menyn förblir öppen. Ett dolt avsnitt ritas inte och tangentbordet hoppar över det. Det sista synliga avsnittet kan inte bockas ur. Valet gäller per arkiv och sparas mellan starter; ett arkiv utan eget val följer standarden (den globala `ui.sidebar_sections_hidden`). *Använd för alla arkiv* gör det aktuella valet till standard, och *Återställ till standard* släpper det här arkivets egna val (palett: *Sidopanel: Använd dessa avsnitt för alla arkiv*). Palett: *Sidopanel: Visa/dölj avsnitt...*, ett *Visa/dölj*-kommando per avsnitt, *Sidopanel: Återställ avsnitten till standard*.
+**Kryssruteslistan** (från **Visa/dölj avsnitt...**, eller palettens *Sidopanel: Visa/dölj avsnitt...*) innehåller avsnitten: Lokala, Remote, Worktrees, Stashes, Taggar, Pull requests, Ärenden och Submoduler. Ett klick bockar ur eller i ett avsnitt; menyn förblir öppen. Ett dolt avsnitt ritas inte och tangentbordet hoppar över det. Det sista synliga avsnittet kan inte bockas ur. Valet gäller per repository och sparas mellan starter; ett repository utan eget val följer standarden (den globala `ui.sidebar_sections_hidden`). *Använd för alla repositories* gör det aktuella valet till standard, och *Återställ till standard* släpper det här repositoryts egna val (palett: *Sidopanel: Använd dessa avsnitt för alla repositories*). Palett: *Sidopanel: Visa/dölj avsnitt...*, ett *Visa/dölj*-kommando per avsnitt, *Sidopanel: Återställ avsnitten till standard*.
 
 ### Dra refs
 
@@ -580,7 +580,7 @@ Samma sorts komponent ger samma pekare överallt i programmet: knapparna i en gr
   sökrutorna (global sökning, Inställningar, kommandopaletten, Home), filtren
   (Refs, filer, Radar, Aktivitetsloggen, ärendepanelens sökning), text-, tal-
   och områdesraderna i Inställningar (också medan du redigerar dem), dialogernas
-  fält, granskningens kommentarsrutor, commit-kompositören, filredigerarens text
+  fält, granskningens kommentarsrutor, commit-composern, filredigerarens text
   och merge-redigerarens redigerbara resultat (dess skrivskyddade paneler behåller
   pilen, eftersom en dragning där inte markerar något). En regel gäller även
   skrivskyddad text: överallt där en musdragning kan markera text är pekaren

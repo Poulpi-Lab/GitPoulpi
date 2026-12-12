@@ -101,6 +101,36 @@ fn hover(cx: &mut TestAppContext, window: AnyWindowHandle, at: gpui_kit::Point<g
     v.run_until_parked();
 }
 
+/// The diff has no frame of its own, as the Blame and the File View: no border line runs along its left,
+/// right or top edge; the title row spans it, its hairline the only line.
+///
+/// Falsified: the frame put back (`border_1().rounded(..)` on the pane): red.
+#[gpui_kit::test]
+fn the_diff_has_no_frame_of_its_own(cx: &mut TestAppContext) {
+    let repo = dirty();
+    let (window, _ws, _pane) = open_diff(cx, &repo);
+    let pane = bounds(cx, window, "diff-pane");
+    let px = gpui_kit::px;
+    let near = |a: gpui_kit::Pixels, b: gpui_kit::Pixels| (a - b).abs() <= px(2.0);
+    let frame: Vec<_> = border_lines(cx, window)
+        .into_iter()
+        .filter(|l| {
+            let b = l.bounds;
+            let vertical = b.size.width <= px(3.0) && b.size.height > pane.size.height / 2.0;
+            let horizontal = b.size.height <= px(3.0) && b.size.width > pane.size.width / 2.0;
+            (vertical && (near(b.left(), pane.left()) || near(b.right(), pane.right())))
+                || (horizontal && near(b.top(), pane.top()))
+        })
+        .collect();
+    assert!(frame.is_empty(), "a frame around {pane:?}: {frame:?}");
+    // The title's hairline spans the pane: the only line, under the title.
+    let title = bounds(cx, window, "diff-title");
+    assert!(
+        near(title.left(), pane.left()) && near(title.right(), pane.right()),
+        "{title:?} in {pane:?}"
+    );
+}
+
 #[gpui_kit::test]
 fn the_bar_has_the_terminal_uis_buttons_and_each_one_works_by_click(cx: &mut TestAppContext) {
     let repo = dirty();

@@ -37,7 +37,7 @@
 | `general.group_worktree_tabs` | `true` | 让仓库的关联 worktree 的标签页紧跟在该仓库的标签页之后：worktree 打开时、worktree 标签页被拖走时（它会自动回到所属分组旁边；仓库标签页是分组的头，它的 worktree 跟在后面）以及开启该设置时。关闭则标签页停留在你放置的位置。 |
 | `general.undo_depth` | `100` | 撤销最多可以回退多少次操作；`0` = 不限制。 |
 | `general.conflict_detection` | `true` | 主动冲突检测：当把当前分支 merge 到它的来源分支会产生冲突时，在 Log 上显示一个徽标，在后台计算（内存中的 merge：你的文件、索引和 ref 都不会改变）。仓库可以为自己关闭它（`[preferences] conflict_detection`）。它所比较的基础分支有自己的列表：[`[conflict_prevention]`](#conflict_prevention基础分支列表)。参见[解决 merge 冲突](merge-conflicts.md#冲突预防)。 |
-| `general.dev_mode` | 不存在（自动） | 供从源码检出构建 GitPoulpi 的人使用；从不在设置中显示。不存在时：正在运行的可执行文件位于 `<checkout>/target/<profile>/` 中（`target` 旁边有 `Cargo.toml` 和 `crates/gitpoulpi-tui`）时开启。`true` / `false` 强制设定。开发模式只解锁 `ui.launcher_build`。 检出目录的桌面工作区中的构建也算：`<checkout>/desktop/target/<profile>/`。 |
+| `general.dev_mode` | 不存在（自动） | 供从源码检出构建 GitPoulpi 的人使用；从不在设置中显示。不存在时：正在运行的可执行文件位于 `<checkout>/target/<profile>/` 中（`target` 旁边有 `Cargo.toml` 和 `crates/gitpoulpi-tui`）时开启。`true` / `false` 强制设定。开发模式只解锁 `ui.launcher_build`。检出目录的桌面工作区中的构建也算：`<checkout>/desktop/target/<profile>/`。 |
 | `general.journal_outside` | `true` | 把 shell 或 AI 代理对分支、tag、stash 和 HEAD 所做的操作记为撤销历史中的条目，并标为外部，这样 `Ctrl+Z` 就能撤回它们。文件的修改绝不会被记录。需要 `undo_enabled`。参见[撤销与重做](undo-redo.md#在-gitpoulpi-之外所做的更改)。 |
 | `general.undo_enabled` | `true` | `false`：完全不记录撤销信息（最快），撤销历史会被清除，撤销 / 重做按钮会消失。参见[撤销与重做](undo-redo.md)。 |
 | `general.active_profile` | `""` | 用于创建 commit 的 `[[profiles]]` 身份的 id。留空，或所选配置的名称或邮箱为空时：使用 git 的 `user.name` / `user.email`。 |
@@ -115,7 +115,7 @@ command = "\"C:\\Program Files\\paint.net\\paintdotnet.exe\" ${file}"
 | `ui.logo_color` | `""` | “关于”窗口中徽标的配色方案，一个 slug（`violet`、`orange`、`teal`、`ocean`、`magenta`、`candy`、`coral`、`green`、`cyan`、`indigo`、`lavender`、`sun`、`mint`、`slate`）；留空或未知表示使用构建的默认值（`lavender`）。在你点击徽标或在“关于”中选择颜色时写入。 |
 | `ui.command_alias` | `""` | 在终端中启动 GitPoulpi 的命令名称，例如 `gp`（设置 > 启动器，`gitpoulpi alias create`）。留空：无。只能使用字母、数字、`-`、`_` 和 `.`。它只是 **创建：命令别名** 按钮所用的名称；在你创建之前什么都不存在。 |
 | `ui.command_alias_add` | `""` | 第二个命令的名称，例如 `gpa`，它运行 `gitpoulpi --add`：把当前文件夹作为新标签页在已运行的 GitPoulpi 中打开（设置 > 启动器，`gitpoulpi alias create gpa --add`）。留空：无。名称规则相同；由 **创建** 按钮与 `ui.command_alias` 一起创建。 |
-| `ui.launcher_build` | `"current"` | 仅限开发模式（见 `general.dev_mode`；只有这时才在设置 > 启动器中显示，否则会被忽略）。`"current"`：快捷方式和命令别名启动创建它们的那个构建。`"newest"`：它们启动检出目录中 `target/dist` 和 `target/release` 里最近构建的那一个，每次点击时决定，并且启动任何一个构建都不会改写它们。 对于桌面程序，`"newest"` 在 `desktop/target/dist` 和 `desktop/target/release` 之间选择，从不选终端构建。 |
+| `ui.launcher_build` | `"current"` | 仅限开发模式（见 `general.dev_mode`；只有这时才在设置 > 启动器中显示，否则会被忽略）。`"current"`：快捷方式和命令别名启动创建它们的那个构建。`"newest"`：它们启动检出目录中 `target/dist` 和 `target/release` 里最近构建的那一个，每次点击时决定，并且启动任何一个构建都不会改写它们。对于桌面程序，`"newest"` 在 `desktop/target/dist` 和 `desktop/target/release` 之间选择，从不选终端构建。 |
 
 **头像查询**
 
@@ -154,7 +154,7 @@ command = "\"C:\\Program Files\\paint.net\\paintdotnet.exe\" ${file}"
 | `git.default_encoding` | `"utf-8"` | **不是**有效 UTF-8 的文本（文件内容、blame、diff、没有 `encoding` 头的 commit 消息）所用的编码：任何 WHATWG 标签（`windows-1252`、`shift_jis` 等）。仅用于显示；stage 时绝不会重新编码。仓库可以覆盖它。 |
 | `git.lfs_enabled` | `true` | 显示并驱动 Git LFS。仓库可以覆盖它。参见 [Git LFS](lfs.md)。 |
 | `git.lfs_autofix_filters` | `true` | 在对使用 LFS 的仓库执行 pull 或 push 之前，如果缺少 LFS 过滤器 / pre-push 钩子，则安装它们（`git lfs install --local`，仅限此仓库）。参见 [Git LFS](lfs.md)。 |
-| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *未使用*：仓库的 `core.autocrlf` / `core.eol` 是 git 自己的设置，在设置 > Git 与编码（或 `gitpoulpi repo-config`）中编辑。 `core.fsmonitor` 和 `core.untrackedCache` 同理（该页面的开关会写入 `true` 或移除该键）。 |
+| `git.autocrlf`, `git.eol` | `"unset"`, `"native"` | *未使用*：仓库的 `core.autocrlf` / `core.eol` 是 git 自己的设置，在设置 > Git 与编码（或 `gitpoulpi repo-config`）中编辑。`core.fsmonitor` 和 `core.untrackedCache` 同理（该页面的开关会写入 `true` 或移除该键）。 |
 | `credentials.https_mode` | `"credential_helper"` | fetch、pull、push、clone 的 HTTPS 认证：`credential_helper`（git 的）、`prompt`（忽略凭据助手；git 在终端中询问，因此在后台守护进程中会失败）、`none`（仅限公开远程）。旧的 `encrypted_file` 值按 `credential_helper` 读取。 |
 | `ssh.key_type` | `"ed25519"` | *生成密钥对*所生成的类型：`ed25519`、`rsa`（4096 位）、`ecdsa`（NIST P-256）；文件名为 `gitpoulpi_<type>`。SSH 本身始终使用你的 ssh-agent 和 ssh 配置。 |
 | `ssh.private_key_path`, `ssh.public_key_path` | 未设置 | 由*生成密钥对*记录。设置了 `ssh.private_key_path` 时，fetch、pull、push 和 clone 会以 `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes` 运行 git；私钥路径为空时，`ssh.public_key_path` 起同样的作用（ssh 会选取匹配的 agent 密钥）。环境中的 `GIT_SSH_COMMAND`/`GIT_SSH`，或 git 配置中的 `core.sshCommand`（按仓库固定，`gitpoulpi ssh-command set --key`）优先。每次传输之前都会读取，所以更改会应用于下一次传输。 |
@@ -231,7 +231,7 @@ status = "libgit2"            # 未设置或 "inherit"：主后端
 | 主题 | 会发生什么 |
 |---|---|
 | 路径 | Windows 路径与 WSL 路径互相转换：`C:\x` 是 `/mnt/c/x`，`\\wsl.localhost\<distro>\x`（或 `\\wsl$\...`）是该发行版中的 `/x`。位于另一个发行版或网络共享上的仓库无法访问。 |
-| 行尾 | Git for Windows 通常在自己的配置中设置 `core.autocrlf`，WSL 中的 git 不会读取它。对于位于 Windows 驱动器上的工作树，GitPoulpi 把 Windows 的 `core.autocrlf` 和 `core.eol` 作为系统配置交给 WSL 中的 git，使两者看到相同的文件；你的 WSL `~/.gitconfig` 和仓库自己的配置仍然优先。 |
+| 行尾 | Git for Windows 通常在自己的配置中设置 `core.autocrlf`，WSL 中的 git 不会读取它。对于位于 Windows 驱动器上的工作区，GitPoulpi 把 Windows 的 `core.autocrlf` 和 `core.eol` 作为系统配置交给 WSL 中的 git，使两者看到相同的文件；你的 WSL `~/.gitconfig` 和仓库自己的配置仍然优先。 |
 | 文件模式 | 在 Windows 驱动器上，文件对 Linux 显示为可执行；Git for Windows 创建的仓库带有 `core.filemode = false`，WSL 中的 git 会遵循。在 Windows 驱动器上由 WSL 中的 git 创建的仓库，会从 git 本身得到相同的答案。 |
 | 每个仓库只用一侧 | Git for Windows 和 WSL 中的 git 在索引中记录的文件细节不同，所以一方刷新索引后，另一方会重新读取每个文件。请让一个仓库只留在一侧：当某个仓库的索引操作分散在两者之间时，设置和日志会发出警告。 |
 | 远程与配置 | 写入仓库配置的值保持原来的写法，因此 Windows 工具仍可使用：以 `C:\x\repo.git` 添加的远程保持原样，WSL 中的 git 通过 GitPoulpi 为每个网络命令交给它的 URL 重写来访问它（Git LFS 的 `file:///C:/...` 形式也一样）。其他包含 Windows 路径的配置值（凭据助手或钩子命令、签名密钥、`lfs.url`）不会被转换。 |

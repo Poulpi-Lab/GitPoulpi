@@ -296,7 +296,7 @@ journal_outside_help = { git = "开启时，shell 或 AI 代理对分支、{$tag
 remember_tabs = "记住标签页"
 remember_tabs_help = "开启时，上次退出会话时打开的标签页会在下次启动时重新打开。关闭时，启动后只有一个标签页 - 即启动时指向的仓库。仅在启动时读取；需重启生效。"
 optimistic_display = "立即显示引用的变化"
-optimistic_display_help = "删除、重命名、创建或快进 (fast-forward) 分支，以及创建、移动或删除{$tags}时，在完成之前就显示结果，并标记为待定 (斜体)，直到真实结果到达。如果操作失败，显示会回到真实状态，状态栏会说明。在此期间，对待定引用的操作会被拒绝并说明原因。"
+optimistic_display_help = { git = "删除、重命名、创建或快进分支，以及创建、移动或删除 {$tags} 时，在操作完成之前就显示结果，并标记为待定（斜体），直到真实结果到达。如果操作失败，显示会回到真实状态，状态栏会说明原因。在此期间，对待定引用的操作会被拒绝并说明原因。", local = "删除、重命名、创建或快进分支，以及创建、移动或删除{$tags}时，在操作完成之前就显示结果，并标记为待定（斜体），直到真实结果到达。如果操作失败，显示会回到真实状态，状态栏会说明原因。在此期间，对待定引用的操作会被拒绝并说明原因。" }
 radar_enabled = "启用 Radar"
 radar_enabled_help = "关闭后，Radar 标签页、相关命令和快捷键都会隐藏，也不再在后台为它获取数据。立即生效。"
 startup_tab_in_repo = "在仓库内启动时的标签页"
@@ -588,7 +588,7 @@ ref_tree_help = "引用侧栏按 `/` 将分支名分组为可折叠的文件夹�
 tree_folders_first = "树视图中文件夹优先"
 tree_folders_first_help = "文件窗格的树视图（更改、详情、比较）会先列出文件夹的子文件夹，再列出其中的文件。关闭后保持按路径的字母顺序。平铺列表不受影响。"
 reveal_on_ref_click = "点击引用时在图中定位"
-reveal_on_ref_click_help = "在 Refs 窗格中点击一个引用，Log 会滚动到它所指的位置并让该行短暂闪烁。Log 中的选择和右侧面板保持不变。关闭后，点击只会选中侧栏中的行。引用菜单中的“在图中定位”、Refs 窗格中的按键和命令面板命令在两种设置下都可用。"
+reveal_on_ref_click_help = "在 引用窗格中点击一个引用，Log 会滚动到它所指的位置并让该行短暂闪烁。Log 中的选择和右侧面板保持不变。关闭后，点击只会选中侧栏中的行。引用菜单中的“在图中定位”、引用窗格中的按键和命令面板命令在两种设置下都可用。"
 graph_ghost_ref = { git = "在悬停的 {$commit} 上显示虚影分支", local = "在悬停的{$commit}上显示虚影分支" }
 graph_ghost_ref_help = { git = "在 Log 的引用列中，没有自身引用的悬停 {$commit} 会显示一个淡色药丸，内含它所属分支（否则为远程分支）的名称，由历史推断得出。悬停在药丸上会显示其类型。点击它不会有特别的效果；创建分支请使用“创建分支”命令。仅在引用列有空间时才绘制。关闭则隐藏。", local = "在 Log 的引用列中，没有自身引用的悬停{$commit}会显示一个淡色药丸，内含它所属分支（否则为远程分支）的名称，由历史推断得出。悬停在药丸上会显示其类型。点击它不会有特别的效果；创建分支请使用“创建分支”命令。仅在引用列有空间时才绘制。关闭则隐藏。" }
 mouse_enabled = "启用鼠标"
@@ -628,9 +628,9 @@ log_columns_layout = "列布局"
 log_columns_layout_help = "Log 各列的布局方式。fit：所有列都适应窗格，只有消息列伸缩。scroll：各列保持宽度（消息列也是），表格比窗格宽时可横向滚动。"
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "菜单栏"
-menu_bar_help = "自动（默认）：窗口的菜单栏在你按下 Alt 或 F10 之前保持隐藏。始终显示：菜单栏一直可见。立即生效。仅限桌面窗口。"
+menu_bar_help = "自动（默认）：菜单栏在你按下 Alt 或 F10 之前保持隐藏。始终显示：菜单栏一直可见。立即生效。仅限桌面应用。"
 zoom = "缩放（%）"
-zoom_help = "窗口缩放比例，范围 50 到 300（默认 100）。也可用 Ctrl+加号、Ctrl+减号和 Ctrl+0 调整。立即生效。仅限桌面窗口。"
+zoom_help = "窗口缩放比例，范围 50 到 300（默认 100）。也可用 Ctrl+加号、Ctrl+减号和 Ctrl+0 调整。立即生效。仅限桌面应用。"
 fonts = "字体"
 font_ui = "界面字体"
 font_ui_size = "界面字号"
@@ -643,7 +643,7 @@ font_log_area = "Log 的行（消息、作者、日期、SHA）及其列标题�
 font_sidebar = "侧边面板字体"
 font_sidebar_size = "侧边面板字号"
 font_sidebar_weight = "侧边面板字重"
-font_sidebar_area = "Refs 窗格和右侧窗格中的列表。"
+font_sidebar_area = "引用窗格和右侧窗格中的列表。"
 font_details = "详情窗格字体"
 font_details_size = "详情窗格字号"
 font_details_weight = "详情窗格字重"
@@ -692,7 +692,7 @@ default_push_targets = { git = "新分支的额外 {$push} 目标", local = "新
 default_push_targets_help = { git = "仅限此仓库。勾选新分支除其 upstream 之外还要 {$push} 到的远程。它们会在分支首次获得 upstream 时复制到该分支（首次设置 upstream 的 {$push}，或从远程分支创建的分支）。已存在的分支不会改变：请在该分支的“远程”对话框中修改。", local = "仅限此仓库。勾选新分支除其上游之外还要{$push}到的远程。它们会在分支首次获得上游时复制到该分支（首次设置上游的{$push}，或从远程分支创建的分支）。已存在的分支不会改变：请在该分支的“远程”对话框中修改。" }
 default_push_targets_none = "（未配置远程）"
 commit_graph_maintenance = "保持 commit-graph 文件最新"
-commit_graph_maintenance_help = "当每个已打开仓库的 git commit-graph 文件（objects/info/commit-graph）缺失或落后于其分支时（包括{$fetch_noun}之后）写入它：在后台进行，在 GitPoulpi 读取仓库几秒后开始，低优先级，一次只处理一个仓库。之后，大型仓库的图、{$commit}总数和文件历史会读取它，而不必逐个读取{$commit}。设置了 core.commitGraph = false 的仓库不受影响。关闭：GitPoulpi 从不写入该文件（git 自身的 gc 仍可能写入）。"
+commit_graph_maintenance_help = { git = "当每个已打开仓库的 git commit-graph 文件（objects/info/commit-graph）缺失或落后于其分支时（{$fetch_noun} 之后也是如此）写入它：在后台进行，在 GitPoulpi 读取仓库几秒后开始，低优先级，一次只处理一个仓库。之后，大型仓库的图、{$commit} 总数和文件历史会读取该文件，而不必逐个读取 {$commit}。设置了 core.commitGraph = false 的仓库不受影响。关闭：GitPoulpi 从不写入该文件（git 自身的 gc 仍可能写入）。", local = "当每个已打开仓库的 git commit-graph 文件（objects/info/commit-graph）缺失或落后于其分支时（{$fetch_noun}之后也是如此）写入它：在后台进行，在 GitPoulpi 读取仓库几秒后开始，低优先级，一次只处理一个仓库。之后，大型仓库的图、{$commit}总数和文件历史会读取该文件，而不必逐个读取{$commit}。设置了 core.commitGraph = false 的仓库不受影响。关闭：GitPoulpi 从不写入该文件（git 自身的 gc 仍可能写入）。" }
 fsmonitor = "文件系统监视器（core.fsmonitor）"
 fsmonitor_help = "写入此仓库的 git 配置：core.fsmonitor = true 会启动 git 内置的文件系统监视器，这是一个小型后台进程，会告诉 git 哪些文件发生了变化，这样 git status 就不必扫描整个工作区。在大型仓库中值得开启。关闭：移除该键（重新使用你的全局 git 配置）。GitPoulpi 在移除工作树前会先停止监视器。可撤销。libgit2 不使用此设置：仅在由系统 git 读取状态时有帮助（{page} > {operation}）。"
 fsmonitor_unavailable = "（此 git 不支持）"
@@ -4829,11 +4829,11 @@ retry_pop = "重试应用"
 tip_drop = { git = "删除 {$stash}。如果你的更改不在工作区，它就是唯一的副本，更改会随之丢失（撤销可找回）。执行前会先询问。", local = "删除{$stash}。如果你的更改不在工作区，它就是唯一的副本，更改会随之丢失（撤销可找回）。执行前会先询问。" }
 tip_start_over = { git = "撤销把你的更改放到一边的操作，并在 {$stash} 创建时的位置应用它。会先丢弃工作区中其文件的更改（副本保存在 refs/gitpoulpi-backup/ 下）。执行前会先询问。", local = "撤销把你的更改放到一边的操作，并在{$stash}创建时的位置应用它。会先丢弃工作区中其文件的更改（副本保存在 refs/gitpoulpi-backup/ 下）。执行前会先询问。" }
 tip_show = { git = "在 {$stash} 列表中选中该 {$stash}。不会改变任何内容。", local = "在{$stash}列表中选中该{$stash}。不会改变任何内容。" }
-tip_keep = { git = "停止放回更改：{$stash} 中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash} 留在列表中供以后使用，此横幅关闭。", local = "停止放回更改：{$stash}中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash}留在列表中供以后使用，此横幅关闭。" }
+tip_keep = { git = "停止放回更改：{$stash} 中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash} 留在列表中供以后应用，此横幅关闭。", local = "停止放回更改：{$stash}中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash}留在列表中供以后应用，此横幅关闭。" }
 tip_finish = { git = "保持工作区现状（你的更改，冲突已解决），并删除现在只是副本的 {$stash}。撤销可找回 {$stash}。", local = "保持工作区现状（你的更改，冲突已解决），并删除现在只是副本的{$stash}。撤销可找回{$stash}。" }
 tip_pop = { git = "将 {$stash} 应用到工作区。若干净应用则删除，若有冲突则保留。", local = "将{$stash}应用到工作区。若干净应用则删除，若有冲突则保留。" }
-tip_ai_resolve = { git = "在合并编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash} 也会保留。", local = "在合并编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash}也会保留。" }
-tip_resolve = { git = "在合并编辑器中打开冲突文件。你的更改留在工作区，{$stash} 会保留到你决定如何处理它。", local = "在合并编辑器中打开冲突文件。你的更改留在工作区，{$stash}会保留到你决定如何处理它。" }
+tip_ai_resolve = { git = "在 {$merge} 编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash} 也会保留。", local = "在合并编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash}也会保留。" }
+tip_resolve = { git = "在 {$merge} 编辑器中打开冲突文件。你的更改留在工作区，{$stash} 会保留到你决定如何处理它。", local = "在合并编辑器中打开冲突文件。你的更改留在工作区，{$stash}会保留到你决定如何处理它。" }
 ai_no_conflicts = "已没有冲突文件 - 无需用 AI 解决"
 keep_confirm = { git = "保留为 {$stash}？自动 {$stash} 放回的更改将从其文件中移除，这些文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下）。stash@{{{id}}} 留在 {$stash} 列表中，供你稍后应用。", local = "保留为{$stash}？自动{$stash}放回的更改将从其文件中移除，这些文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下）。stash@{{{id}}} 留在{$stash}列表中，供你稍后应用。" }
 keeping = { git = "正在将自动 {$stash} 保留为普通 {$stash}…", local = "正在将自动{$stash}保留为普通{$stash}…" }
@@ -6573,7 +6573,7 @@ git_call_in_process = "进程内（{backend}）{ms} ms"
 git_call_process = "{kind}：git {args} {ms} ms"
 git_call_cache = "守护进程缓存"
 git_call_log_kept = "守护进程保存的 Log，无变化"
-git_call_log_prepended = { one = "守护进程保存的 Log，顶部新增 {n} 个{$commits}", other = "守护进程保存的 Log，顶部新增 {n} 个{$commits}" }
+git_call_log_prepended = { one = { git = "守护进程保存的 Log，顶部新增 {n} 个 {$commit}", local = "守护进程保存的 Log，顶部新增 {n} 个{$commit}" }, other = { git = "守护进程保存的 Log，顶部新增 {n} 个 {$commit}", local = "守护进程保存的 Log，顶部新增 {n} 个{$commit}" } }
 git_call_unknown = "守护进程未报告"
 op_fetch = "{$Fetch}"
 op_pull = "{$Pull}"
@@ -11211,10 +11211,10 @@ main = "主后端"
 main_help = "执行下方所有保留为“继承”的操作。libgit2 在 GitPoulpi 内部工作，大多数读取不启动进程；系统 git 运行这台电脑上安装的 git 程序。更改从下一次操作起生效，无需重启。仓库可以在自己的“Git 与编码”页面中选择自己的后端。"
 reset_main = "恢复默认"
 reset_main_help = "恢复为内置的主后端 libgit2（旧设置 general.default_backend 也会被清除）。"
-commit_count = "{$commit} 总数"
+commit_count = { git = "{$commit} 总数", local = "{$commit}总数" }
 commit_count_value = "{method}（日志与图页面）"
 heading_both = "两个后端都能执行的操作"
-both_intro = "“继承”跟随主后端。行下方的说明会指出 libgit2 在哪些情况下仍把工作交给系统 git，因为它会做错；无论如何选择都是如此。"
+both_intro = "“继承”跟随主后端。某行下方的说明会指出：在哪些情况下，因为 libgit2 会处理出错，它仍会把工作交给系统 git；无论你如何选择都是如此。"
 inherit = "继承主后端"
 reset_all = "重置所有操作"
 reset_all_help = "将上方所有操作恢复为“继承”。"
@@ -11227,23 +11227,23 @@ op_log = "日志与图"
 op_diff = "{$Diff}"
 op_blame = "Blame"
 op_files = "文件内容和树"
-op_refs = "分支、{$tag} 和远程列表"
+op_refs = { git = "分支、{$tag} 和远程列表", local = "分支、{$tag}和远程列表" }
 op_conflicts = "冲突列表和预测"
-op_stage = "{$Stage} 和 {$unstage}"
+op_stage = { git = "{$Stage} 和 {$unstage}", local = "{$Stage}和{$unstage}" }
 op_commit = "{$Commit}"
 op_branches = "创建、重命名和删除分支"
-op_tags = "创建和删除 {$tags}"
+op_tags = { git = "创建和删除 {$tags}", local = "创建和删除{$tags}" }
 op_reset = "重置（reset）"
 op_reword = "改写消息和修订"
 op_config = "仓库设置和远程 URL"
 op_snapshots = "撤销快照"
 note_repository = "按仓库的选择在此不适用：还没有仓库。"
-note_status = "在 LFS 仓库中，或 {$rebase} 进行中：系统 git。"
+note_status = { git = "在 LFS 仓库中，或 {$rebase} 进行中：系统 git。", local = "在 LFS 仓库中，或{$rebase}进行中：系统 git。" }
 note_log = "带文件过滤时：系统 git。"
-note_diff = "LFS 仓库中工作区和索引的 {$diff}：系统 git。"
-note_conflicts = "出现冲突后，冲突列表和文件的三方 {$merge}：系统 git。"
+note_diff = { git = "LFS 仓库中工作区和索引的 {$diff}：系统 git。", local = "LFS 仓库中工作区和索引的{$diff}：系统 git。" }
+note_conflicts = { git = "出现冲突后，列出冲突和文件的三方 {$merge}：系统 git。", local = "出现冲突后，列出冲突和文件的三方{$merge}：系统 git。" }
 note_stage = "代码块和行，以及 LFS 仓库中的一切：系统 git。"
-note_commit = "有 {$commit} 钩子时，或完成 {$merge}、{$cherry_pick} 或还原时：系统 git。"
+note_commit = { git = "有 {$commit} 钩子时，或完成 {$merge}、{$cherry_pick} 或 revert 时：系统 git。", local = "有{$commit}钩子时，或完成{$merge}、{$cherry_pick}或还原时：系统 git。" }
 note_branches = "快进当前检出的分支，以及 LFS 仓库中的一切：系统 git。"
 note_reset = "仅 soft：mixed 和 hard 总是使用系统 git。"
 note_config = "为还没有 URL 的远程设置 URL：系统 git。"
@@ -11252,11 +11252,11 @@ op_network = "网络：{$fetch}、{$pull}、{$push}、克隆"
 op_checkout = "检出"
 op_merge = "{$Merge}"
 op_rebase = "{$Rebase}"
-op_cherry_pick_revert = "{$Cherry_pick} 和还原"
+op_cherry_pick_revert = { git = "{$Cherry_pick} 和 revert", local = "{$Cherry_pick}和还原" }
 op_stash = "{$Stash}"
 op_worktrees = "工作树"
 op_submodules = "子模块"
-op_rewrite = "重写历史和拆分 {$commit}"
+op_rewrite = { git = "重写历史和拆分 {$commit}", local = "重写历史和拆分{$commit}" }
 op_lfs = "Git LFS"
 op_patches = "补丁和部分丢弃"
 op_file_history = "文件历史"
@@ -11268,10 +11268,10 @@ op_file_edits = "忽略文件、属性和行尾"
 op_recovery = "中断的操作和恢复"
 why_network = "使用 git 自己的传输方式、凭据助手和钩子。"
 why_checkout = "写入工作区：LFS 文件，以及被其他程序占用的文件夹，都需要 git。"
-why_merge = "libgit2 的 {$merge} 与 git 不一致（策略、重命名检测、钩子）。"
-why_rebase = "libgit2 没有交互式 {$rebase}，也不运行钩子。"
+why_merge = { git = "libgit2 的 {$merge} 与 git 不一致（策略、重命名检测、钩子）。", local = "libgit2 的{$merge}与 git 不一致（策略、重命名检测、钩子）。" }
+why_rebase = { git = "libgit2 没有交互式 {$rebase}，也不运行钩子。", local = "libgit2 没有交互式{$rebase}，也不运行钩子。" }
 why_cherry_pick_revert = "序列器状态（CHERRY_PICK_HEAD、REVERT_HEAD）属于 git 自己。"
-why_stash = "libgit2 的 {$stash} 与 git 不同（未跟踪文件、部分 {$stash}）。"
+why_stash = { git = "libgit2 的 {$stash} 与 git 不同（未跟踪文件、部分 {$stash}）。", local = "libgit2 的{$stash}与 git 不同（未跟踪文件、部分{$stash}）。" }
 why_worktrees = "libgit2 无法在新分支上创建工作树，且命名方式不同。"
 why_submodules = "克隆和更新子模块需要 git 的传输方式和凭据。"
 why_rewrite = "两个后端共用一个引擎，构建在 git 自己的底层命令之上。"
@@ -11279,7 +11279,7 @@ why_lfs = "运行 git-lfs 程序。"
 why_patches = "补丁的确切字节由 git apply 和 format-patch 决定。"
 why_file_history = "libgit2 无法跟踪重命名（--follow）。"
 why_patch_ids = "libgit2 没有 patch-id。"
-why_remotes = "GitPoulpi 保存的远程 {$tag} 副本只由同一个实现更新。"
+why_remotes = { git = "由同一个实现保持 GitPoulpi 所存远程 {$tags} 副本为最新。", local = "由同一个实现保持 GitPoulpi 所存远程{$tags}副本为最新。" }
 why_conflict_resolution = "由同一个实现写入文件并放回索引条目。"
 why_sparse_checkout = "libgit2 不支持稀疏检出。"
 why_file_edits = "由同一个实现写入文件并询问 git check-attr。"
@@ -11287,7 +11287,7 @@ why_recovery = "读取 git 自己的状态文件，并像 git 一样确定可达
 wsl_distro = "WSL 发行版"
 wsl_distro_help = "WSL 中的 git 所运行的 Linux 发行版，按 `wsl --list` 显示的名称填写；留空：WSL 的默认发行版。WSL 中的 git 可选作主后端或单个操作的后端（仅 Windows）。它只启动一个 wsl.exe 来执行所有 git 命令；钩子在 Linux 中运行，Git LFS 需要发行版中有 git-lfs，SSH 使用发行版自己的密钥和代理。"
 wsl_ready = "WSL 中的 git：{distro}，git {version}"
-wsl_checking = "WSL 中的 git：正在检查..."
+wsl_checking = "WSL 中的 git：正在检查…"
 wsl_unavailable = "WSL 中的 git 不可用：{reason}"
 wsl_mixed = "部分读取索引的操作使用 WSL 中的 git，另一部分使用 Windows 后端：每一方都会重新读取另一方刷新过的所有文件，在大型仓库上很慢。请让每个仓库只使用其中一边。"
 wsl_not_windows = "它只能在 Windows 上运行。"

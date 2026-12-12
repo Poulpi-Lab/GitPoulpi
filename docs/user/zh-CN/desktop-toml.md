@@ -17,8 +17,8 @@
 | 键 | 默认值 | 取值与作用 |
 |---|---|---|
 | `ui.theme` | `"system"` | 配色主题：内置的 slug（`gitpoulpi theme list` 列出全部）、`<config>/themes/` 中某个文件的 slug，或 `system`（按系统外观使用 GitPoulpi Dark 或 Light，并实时跟随）。见[主题](themes.md)。 |
-| `ui.graph_color_theme` | `"theme"` | 车道调色板：`theme`（跟随主题）或任意车道调色板名称。 |
-| `ui.graph_lane_background` | `"off"` | `off` 或 `row_tint`（图后方有一条淡淡的车道颜色带，边缘还有一道竖条）。 |
+| `ui.graph_color_theme` | `"theme"` | 泳道调色板：`theme`（跟随主题）或任意泳道调色板名称。 |
+| `ui.graph_lane_background` | `"off"` | `off` 或 `row_tint`（图后方有一条淡淡的泳道颜色带，边缘还有一道竖条）。 |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`、`medium`、`subtle`（仅配合 `row_tint`）。 |
 | `ui.toolbar_position` | `"bottom"` | `top`、`bottom`、`left`、`right`。`left` 和 `right` 画成一列。 |
 | `ui.toolbar_align` | `"start"` | `start`、`center`、`end`：按钮在工具栏上的位置。 |
@@ -35,7 +35,7 @@
 | `ui.log_wip_counts_in_message` | `true` | 在更改列隐藏时，在 WIP 消息中显示 WIP 的更改计数。 |
 | `ui.log_columns_layout` | `"fit"` | `fit`：每个可见列都正好放进窗格，只有 `message` 伸缩。`scroll`：各列保持宽度，表格比窗格宽时可横向滚动。 |
 | `ui.log_columns_hidden`, `ui.log_columns_order` | 空 | 显示哪些 Log 列（`ref`、`graph`、`message`、`author`、`date`、`sha`、`changes`）及其顺序，在你隐藏或拖动某一列时写入。`message` 不能被隐藏。宽度在 [`ui.column_widths_px`](#log-列与-commit-列) 中。 |
-| `ui.commit_column_columns_visible`, `ui.commit_column_columns_order` | 空 | diff 旁边 [commit 列](interface-tour.md#commit-列)的各部分，与 Log 的列分开：按名称列出显示的部分（为空时是车道、消息、作者和日期）及其顺序。`message` 不能被隐藏。宽度在 [`ui.commit_column_widths_px`](#log-列与-commit-列) 中。 |
+| `ui.commit_column_columns_visible`, `ui.commit_column_columns_order` | 空 | diff 旁边 [commit 列](interface-tour.md#commit-列)的各部分，与 Log 的列分开：按名称列出显示的部分（为空时是泳道、消息、作者和日期）及其顺序。`message` 不能被隐藏。宽度在 [`ui.commit_column_widths_px`](#log-列与-commit-列) 中。 |
 | `ui.sidebar_sections_hidden` | 空 | 你在左侧窗格中隐藏的分区（`local`、`remote`、`worktrees`、`stashes`、`tags`、`pull_requests`、`issues`、`submodules`）。没有自己选择的仓库使用此默认值。 |
 | `ui.sidebar_sections_scope` | `"repository"` | `repository`（每个仓库保留自己的选择）或 `global`（所有仓库都显示 `ui.sidebar_sections_hidden`）。 |
 | `ui.language` | `"auto"` | 界面语言：`auto`（系统区域设置，否则英语）、`en`、`fr`、`es`、`pt-BR`、`pt-PT`、`it`、`de`、`zh-CN`、`ja`、`ko`、`ru`、`uk`、`pl`、`cs`、`nl`、`sv`、`tr`。**即时生效。** `GITPOULPI_LANG` 和 `--lang` 优先。 |
@@ -111,7 +111,7 @@
 | `log` | Log 的各行（消息、作者、日期、SHA）及其列标题 | `13` | 10 到 18 |
 | `sidebar` | 引用窗格和右侧窗格的列表（它们的基础文字） | `16` | 12 到 22 |
 | `details` | 所选 commit 的详情和消息（消息的文字） | `13` | 10 到 20 |
-| `code` | diff、文件视图、编辑器和合并编辑器（等宽；行高随文字增长） | `12` | 9 到 24 |
+| `code` | diff、文件视图、编辑器和merge 编辑器（等宽；行高随文字增长） | `12` | 9 到 24 |
 
 | 键 | 默认值 | 取值与效果 |
 |---|---|---|

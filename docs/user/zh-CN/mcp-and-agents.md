@@ -434,50 +434,47 @@ allow_history_purge = false    # true: the agent sees rewrite_purge (deletes old
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+未作为工具提供的命令：
 
-| CLI | Why |
+| CLI | 原因 |
 |---|---|
-| `gitpoulpi hosting integrations trust` | accepting a changed address, account or certificate is the user's decision; an agent is told the security check needs the user |
-| `gitpoulpi hosting integrations git-https` | which account's token git uses over HTTPS is the user's decision; an agent could switch repositories to a more privileged token (the `hosting_integrations_list` and `repo_auth_show` tools report it) |
-| `gitpoulpi ai trust` | binding an API key to another address is the user's decision |
-| `gitpoulpi mcp serve` | the MCP server cannot spawn/serve a copy of itself |
-| `gitpoulpi mcp token` | prints, copies and rotates the key that guards this very server: an agent must not read or replace it |
-| `gitpoulpi completions` | shell completion generation, not a GitBackend operation |
-| `gitpoulpi shell-init` | prints a wrapper function for the user's own shell, not a GitBackend operation |
-| `gitpoulpi desktop shortcut status` | launcher shortcuts are the user's desktop, not a repository; they need the TUI's icon renderer |
-| `gitpoulpi desktop shortcut install` | writes files into the user's launcher, Start menu and Desktop |
-| `gitpoulpi desktop shortcut remove` | deletes files from the user's launcher, Start menu and Desktop |
+| `gitpoulpi hosting integrations trust` | 是否接受已更改的地址、账户或证书由用户决定；代理会被告知这项安全检查需要用户处理 |
+| `gitpoulpi hosting integrations git-https` | git 通过 HTTPS 使用哪个账户的令牌由用户决定；代理可能会把仓库切换到权限更高的令牌（`hosting_integrations_list` 和 `repo_auth_show` 工具会报告当前设置） |
+| `gitpoulpi ai trust` | 把 API 密钥绑定到另一个地址由用户决定 |
+| `gitpoulpi mcp serve` | MCP 服务器无法启动或提供它自身的副本 |
+| `gitpoulpi mcp token` | 输出、复制和轮换保护这个服务器本身的密钥：代理不得读取或替换它 |
+| `gitpoulpi completions` | 生成 shell 补全脚本，不是 GitBackend 操作 |
+| `gitpoulpi shell-init` | 为用户自己的 shell 输出一个包装函数，不是 GitBackend 操作 |
+| `gitpoulpi desktop shortcut status` | 启动器快捷方式属于用户的桌面，而不是仓库；它们需要终端界面的图标渲染器 |
+| `gitpoulpi desktop shortcut install` | 向用户的启动器、开始菜单和桌面写入文件 |
+| `gitpoulpi desktop shortcut remove` | 从用户的启动器、开始菜单和桌面删除文件 |
 | `gitpoulpi desktop folder-menu status` | 文件管理器菜单属于用户的桌面，而不是仓库 |
 | `gitpoulpi desktop folder-menu install` | 向用户的文件管理器菜单和注册表写入条目 |
 | `gitpoulpi desktop folder-menu remove` | 从用户的文件管理器菜单和注册表中删除条目 |
-| `gitpoulpi desktop folder-menu status` | the file manager menu is the user's desktop, not a repository |
-| `gitpoulpi desktop folder-menu install` | writes entries into the user's file manager menus and registry |
-| `gitpoulpi desktop folder-menu remove` | deletes entries from the user's file manager menus and registry |
-| `gitpoulpi alias create` | writes a command into the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi alias remove` | deletes a command from the user's PATH; an agent never changes the user's shell |
-| `gitpoulpi installation show` | describes this machine's GitPoulpi installations (folders, environments); local, like desktop and alias |
-| `gitpoulpi installation set` | changes this installation's own names, colour, aliases and environment in the user's config |
-| `gitpoulpi path add` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi path remove` | edits the user's shell rc files or Windows user PATH |
-| `gitpoulpi uninstall` | removes GitPoulpi's own program files, aliases, PATH entries and shortcuts from the machine |
-| `gitpoulpi launch` | starts a terminal window on the user's desktop; the launcher shortcuts' own entry point |
-| `gitpoulpi daemon run` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon start` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon stop` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon restart` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi daemon status` | daemon process lifecycle, not a GitBackend operation |
-| `gitpoulpi rewrite script trust` | trusting an unsandboxed script is a person's decision; an agent can only run scripts a person trusted |
-| `gitpoulpi config set` | an agent must not be able to rewrite its own gating config |
-| `gitpoulpi hosting ssh-key create` | writes a private key and uploads it; too dangerous to let an agent automate |
-| `gitpoulpi hosting login` | takes a secret token on stdin; a token must not pass through an agent's tool-call transcript |
-| `gitpoulpi repo-auth set` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
-| `gitpoulpi repo-auth clear` | which identity a repository authenticates with is the user's decision; an agent could switch a repository to a more privileged token |
-| `gitpoulpi sequence add` | a sequence is a list of commands that run later (and can be bound to a key): an agent must not write its own macros, or edit the config that gates it |
-| `gitpoulpi sequence remove` | removes a sequence from the user's config; the user's macros are theirs to manage |
-| `gitpoulpi sequence trust` | trusting the sequences a repository commits (they run commands on the user's machine) is a person's decision; an agent can only run sequences a person trusted |
-| `gitpoulpi sequence untrust` | withdrawing the trust of a repository's sequences is a person's decision, like granting it |
-| `gitpoulpi flow trust-hooks` | trusting the shell commands a repository commits is a person's decision; an agent can only run hooks a person trusted |
+| `gitpoulpi alias create` | 向用户的 PATH 写入一个命令；代理绝不更改用户的 shell |
+| `gitpoulpi alias remove` | 从用户的 PATH 删除一个命令；代理绝不更改用户的 shell |
+| `gitpoulpi installation show` | 描述这台机器上的 GitPoulpi 安装（文件夹、环境）；属于本机事务，与 desktop 和 alias 一样 |
+| `gitpoulpi installation set` | 更改用户配置中此安装自己的名称、颜色、别名和环境 |
+| `gitpoulpi path add` | 编辑用户的 shell rc 文件或 Windows 用户 PATH |
+| `gitpoulpi path remove` | 编辑用户的 shell rc 文件或 Windows 用户 PATH |
+| `gitpoulpi uninstall` | 从这台机器上移除 GitPoulpi 自己的程序文件、别名、PATH 条目和快捷方式 |
+| `gitpoulpi launch` | 在用户的桌面上打开一个终端窗口；是启动器快捷方式自己的入口 |
+| `gitpoulpi daemon run` | 守护进程的生命周期管理，不是 GitBackend 操作 |
+| `gitpoulpi daemon start` | 守护进程的生命周期管理，不是 GitBackend 操作 |
+| `gitpoulpi daemon stop` | 守护进程的生命周期管理，不是 GitBackend 操作 |
+| `gitpoulpi daemon restart` | 守护进程的生命周期管理，不是 GitBackend 操作 |
+| `gitpoulpi daemon status` | 守护进程的生命周期管理，不是 GitBackend 操作 |
+| `gitpoulpi rewrite script trust` | 是否信任一个不在沙箱中运行的脚本由人来决定；代理只能运行人已信任的脚本 |
+| `gitpoulpi config set` | 代理不能改写限制它自己的配置 |
+| `gitpoulpi hosting ssh-key create` | 会写入私钥并上传；让代理自动执行太危险 |
+| `gitpoulpi hosting login` | 从 stdin 读取秘密令牌；令牌不得出现在代理的工具调用记录中 |
+| `gitpoulpi repo-auth set` | 仓库用哪个身份认证由用户决定；代理可能会把仓库切换到权限更高的令牌 |
+| `gitpoulpi repo-auth clear` | 仓库用哪个身份认证由用户决定；代理可能会把仓库切换到权限更高的令牌 |
+| `gitpoulpi sequence add` | 序列是一组稍后运行的命令（可以绑定到按键）：代理不得编写自己的宏，也不得编辑限制它的配置 |
+| `gitpoulpi sequence remove` | 从用户配置中移除一个序列；用户的宏由用户自己管理 |
+| `gitpoulpi sequence trust` | 是否信任仓库提交的序列（它们会在用户的机器上运行命令）由人来决定；代理只能运行人已信任的序列 |
+| `gitpoulpi sequence untrust` | 撤回对仓库序列的信任和授予信任一样，由人来决定 |
+| `gitpoulpi flow trust-hooks` | 是否信任仓库提交的 shell 命令由人来决定；代理只能运行人已信任的钩子 |
 <!-- mcp-tools:end -->
 
 ### 分支工作流操作先出计划再执行

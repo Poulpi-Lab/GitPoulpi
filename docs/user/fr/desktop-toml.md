@@ -40,9 +40,9 @@ Ces clés ont les mêmes noms, valeurs et sens que dans `tui.toml`, et les même
 | `ui.commit_column_columns_visible`, `ui.commit_column_columns_order` | vide | Les parties de la [colonne des commits](interface-tour.md#la-colonne-des-commits) à côté d'un diff, distinctes de celles du Log : les parties affichées par nom (vide : les voies, le message, l'auteur et la date) et leur ordre. `message` ne peut pas être masquée. Leurs largeurs sont dans [`ui.commit_column_widths_px`](#colonnes-du-log-et-colonne-des-commits). |
 | `ui.sidebar_sections_hidden` | vide | Les sections du volet gauche que vous avez masquées (`local`, `remote`, `worktrees`, `stashes`, `tags`, `pull_requests`, `issues`, `submodules`). La valeur par défaut d'un dépôt qui n'a pas fait son propre choix. |
 | `ui.sidebar_sections_scope` | `"repository"` | `repository` (chaque dépôt garde son choix) ou `global` (tous les dépôts affichent `ui.sidebar_sections_hidden`). |
-| `ui.language` | `"auto"` | La langue de l'interface : `auto` (la locale du système, sinon l'anglais), `en`, `fr`, `es`, `pt-BR`, `pt-PT`, `it`, `de`, `zh-CN`, `ja`, `ko`, `ru`, `uk`, `pl`, `cs`, `nl`, `sv`, `tr`. **Direct.** `GITPOULPI_LANG` et `--lang` l'emportent. |
-| `ui.translate_git_terms` | `false` | `true` : le vocabulaire git de la langue choisie au lieu des mots anglais. **Direct.** |
-| `ui.git_terms_english` | `false` | Seulement ja, ko et zh-CN : les mots git anglais au lieu de leur transcription. Sans effet tant que `ui.translate_git_terms` vaut `true`. **Direct.** |
+| `ui.language` | `"auto"` | La langue de l'interface : `auto` (la locale du système, sinon l'anglais), `en`, `fr`, `es`, `pt-BR`, `pt-PT`, `it`, `de`, `zh-CN`, `ja`, `ko`, `ru`, `uk`, `pl`, `cs`, `nl`, `sv`, `tr`. **En direct.** `GITPOULPI_LANG` et `--lang` l'emportent. |
+| `ui.translate_git_terms` | `false` | `true` : le vocabulaire git de la langue choisie au lieu des mots anglais. **En direct.** |
+| `ui.git_terms_english` | `false` | Seulement ja, ko et zh-CN : les mots git anglais au lieu de leur transcription. Sans effet tant que `ui.translate_git_terms` vaut `true`. **En direct.** |
 
 **Avatars** (les activer envoie un hash SHA-256 des e-mails d'auteurs à Gravatar, et
 interroge votre compte GitHub/GitLab connecté)

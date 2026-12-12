@@ -13,7 +13,7 @@ Tout le reste de cette documentation s'applique aussi à la fenêtre de bureau.
 Cette page ne liste que ce qui lui est propre : comment l'obtenir, où vivent ses
 paramètres, les conventions de bureau qu'elle ajoute et les quelques
 fonctionnalités du terminal qu'elle laisse de côté. Là où un geste ou un écran
-diffère vraiment, les autres pages portent une courte note **Desktop** qui
+diffère vraiment, les autres pages portent une courte note **Bureau** qui
 renvoie ici.
 
 ## Ce qu'elle ajoute à l'interface terminal

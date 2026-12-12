@@ -261,7 +261,7 @@ pointeur et les cibles valides s'allument ; relâchez pour obtenir un menu :
   pull request vers <cible> depuis <source>...* (une merge request sur les hôtes qui
   l'appellent ainsi). La ligne ouvre le même formulaire de création que *Démarrer
   une pull request* du menu de la branche, avec les deux branches remplies, et est
-  grisée avec la raison quand l'hôte n'est pas reconnu ou que la build n'a pas la
+  grisée avec la raison quand l'hôte n'est pas reconnu ou que le build n'a pas la
   prise en charge des hébergeurs. Tout cela fonctionne depuis le panneau Refs et
   depuis les pastilles de ref du graphe du Log.
 

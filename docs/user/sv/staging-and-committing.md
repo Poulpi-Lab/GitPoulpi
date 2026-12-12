@@ -191,7 +191,7 @@ fältet på raden med lokala ändringar i Log: det du skriver i det ena syns i d
   enskild commit; **Inställningar > Repo-specifika inställningar > Commit** gör att det är
   ikryssat från början. Den har en egen rad strax under **Amend föregående commit**, med sin fulla
   etikett; först i en mycket smal ruta krymper etiketten till **Utan hooks** och sedan till bara
-  rutan (verktygstipset namnger den). Den försvinner aldrig. I ett mycket lågt
+  rutan (tooltipen namnger den). Den försvinner aldrig. I ett mycket lågt
   formulär delar den i stället Amend-raden och krymper på samma sätt.
 - `c` i Status-rutan flyttar markören till formuläret. `Esc` lämnar det.
 - `Ctrl+G c` och `Ctrl+G Enter` (**Git: Commit...** och **Git: Commita stagade
@@ -218,8 +218,8 @@ delar upp ditt arbete i flera commits, se nedan. Texten hamnar i formuläret fö
 att du ska redigera den; inget committas förrän du trycker på commit-knappen.
 
 **Komponera commits med AI** sitter längst till höger på Amend-raden och krymper med högerpanelen i stället för att
-försvinna: hela etiketten, sedan **Komponera med AI**, sedan bara **`✦`**. Den behåller sitt klick, sitt
-verktygstips och sin tangent (`Ctrl+G Shift+C`) i varje bredd.
+försvinna: hela etiketten, sedan **Komponera med AI**, sedan bara **`✦`**. Den behåller sitt klick, sin
+tooltip och sin tangent (`Ctrl+G Shift+C`) i varje bredd.
 
 Knapparna **`✦`** (generera meddelandet) och **`#`** (infoga en ärendereferens) längst till höger på sammanfattningsraden
 krymper på samma sätt: i en smal ruta förlorar de sina marginaler och viks sedan ihop till en enda **`⋯`**-knapp vars

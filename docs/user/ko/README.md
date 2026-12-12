@@ -104,7 +104,7 @@ Trunk-based 프리셋 또는 직접 정의한 베이스, 브랜치 이름 패턴
 (`gitpoulpi flow ...`).
 
 **[기록 다시 쓰기](history-rewrite.md)**: 여러 commit에 걸쳐 작성자, 날짜, 메시지,
-파일 내용을 다시 쓰는 워크벤치(`Ctrl+G Shift+H`). 미리보기, Lua 스크립트, 한 번의
+파일 내용을 다시 쓰는 워크벤치(`Ctrl+G Shift+H`). 미리 보기, Lua 스크립트, 한 번의
 실행 취소를 지원합니다.
 
 ## 키보드와 마우스

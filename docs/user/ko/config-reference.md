@@ -17,7 +17,7 @@
 
 [GitPoulpi Desktop](desktop.md)에는 같은 폴더에 세 번째 파일 [`desktop.toml`](desktop-toml.md)이 있습니다.
 인터페이스마다 따로인 `[ui]` 키와 `[keybindings]`의 자체 사본에, 자체 키 몇 개(창 크기, 확대/축소,
-메뉴 막대)가 더해집니다. `tui.toml`은 읽지도 쓰지도 않습니다.
+메뉴 표시줄)가 더해집니다. `tui.toml`은 읽지도 쓰지도 않습니다.
 [설정: 공유 파일 하나, 인터페이스마다 파일 하나](desktop.md#설정-공유-파일-하나-인터페이스마다-파일-하나)를 보세요.
 
 - **`tui.toml`이 생기는 방식.** GitPoulpi가 스스로 만들며, `config.toml`에 있는

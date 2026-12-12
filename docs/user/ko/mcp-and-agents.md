@@ -167,9 +167,9 @@ claude mcp add --transport http gitpoulpi http://127.0.0.1:8808/mcp \
 - **멈춘 상태**: `conflicts_am_continue`는 쓰기이고, `conflicts_am_skip`,
   `conflicts_am_abort`, `index_lock_remove`는 파괴적이며, `index_lock_show`는 읽기입니다.
 - **기록 다시 쓰기**: `rewrite_tools`, `rewrite_preview`, `rewrite_rows`,
-  `rewrite_analyze`(크기 분석), `rewrite_scan_secrets`(가린 미리보기가 있는 발견 항목, 값은 절대 없음),
+  `rewrite_analyze`(크기 분석), `rewrite_scan_secrets`(가린 미리 보기가 있는 발견 항목, 값은 절대 없음),
   `rewrite_script_check`, `rewrite_script_test`, `rewrite_discard`는 읽기입니다
-  (미리보기는 아무것도 바꾸지 않고 계획만 데몬과 git 디렉터리에 보관하므로
+  (미리 보기는 아무것도 바꾸지 않고 계획만 데몬과 git 디렉터리에 보관하므로
   `rewrite_apply`는 재시작 뒤에도 동작합니다). `rewrite_apply`와 `rewrite_run`은
   파괴적입니다. 많은 ref를 다시 쓴 commit으로 실행 취소 항목 하나로 옮기며
   (`undo`로 되돌림) push는 하지 않습니다. 레시피는 `recipe_json`(또는 경로인
@@ -627,7 +627,7 @@ $ gitpoulpi --json ui back
 | `ui_propose_branch` (name, start point) | 인라인 새 브랜치 상자 | `Enter` |
 | `ui_propose_tag` (name, target, message) | 인라인 새 Tag 상자 (메시지가 있으면 주석 tag) | `Enter` |
 | `ui_propose_split` (rev, plan file) | commit 위에 열리는 분할 편집기. 계획이 미리 채워져 있음 | *분할* (`Ctrl+S`). `Esc`는 거부 |
-| `ui_propose_rewrite` (recipe file) | 레시피의 규칙이 들어 있는 기록 다시 쓰기 워크벤치. 아무것도 미리 보거나 적용되지 않음 | 내가 직접 *미리보기*한 뒤 *적용*(`Ctrl+Enter`). `Esc`는 거부. 스크립트가 있는 레시피는 거부되고 비밀 값은 제거됨 |
+| `ui_propose_rewrite` (recipe file) | 레시피의 규칙이 들어 있는 기록 다시 쓰기 워크벤치. 아무것도 미리 보거나 적용되지 않음 | 내가 직접 *미리 보기*한 뒤 *적용*(`Ctrl+Enter`). `Esc`는 거부. 스크립트가 있는 레시피는 거부되고 비밀 값은 제거됨 |
 | `ui_propose_resolution` (path, pick or content file) | 충돌한 파일의 merge 편집기. 선택(또는 전체 텍스트)이 이미 출력에 들어 있음 | *저장 및 해결됨으로 표시* (`Ctrl+S`). 닫으면 거부 |
 | `ui_sequence_run` (id) | "✦ Proposed by <agent>: run sequence <name>" 배너와 *실행*, *닫기* 버튼. 아직 아무것도 실행되지 않음 | *실행*(클릭, 또는 `Ctrl+N` 다음 `Enter`). *닫기*나 `Esc`는 거부. 이후 실행은 시퀀스가 정한 곳에서 멈춥니다. 시퀀스가 없거나, 올바르지 않거나, 신뢰하지 않은 저장소 시퀀스이면 거부됩니다 |
 

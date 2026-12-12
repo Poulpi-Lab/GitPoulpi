@@ -267,7 +267,7 @@ Le volet n'a pas de titre : les en-têtes de colonnes disent ce qu'il est. Les 
 
 | Colonne | Affiche |
 |---|---|
-| **Ref** | Des pastilles colorées pour les branches et les tags du commit : une icône d'ordinateur portable pour le local, un globe pour le distant, une icône d'étiquette pour les tags, `+N` quand d'autres refs pointent là. |
+| **Ref** | Des pastilles colorées pour les branches et les tags du commit : une icône d'ordinateur portable pour le local, un globe pour le distant, une icône d'étiquette pour les tags, `+N` quand d'autres refs pointent là. Les tags sont dessinés là où ils sont, jamais en fantôme. Sur un commit sans ref, la ligne survolée montre une pastille estompée avec le nom de la branche à laquelle il appartient ; si cette branche a été supprimée, une pastille barrée montre le nom lu dans le commit de fusion qui l'a fusionnée (désactivez-la avec **Afficher une branche fantôme sur le commit survolé** dans Paramètres > Log et graphe). |
 | **Graph** | Les voies des branches, les merges et les points de départ des branches. Dessiné en images dans kitty, Ghostty, WezTerm, Rio et iTerm2 (ainsi que Windows Terminal, foot et Tabby, via sixel), et en caractères dans les autres terminaux. Les couleurs des voies viennent du thème ou d'une palette de votre choix (voir [Thèmes](themes.md)). À sa largeur minimale (un point de commit), la colonne devient compacte : tous les commits sur une seule voie, sans lignes de branche ni de merge. |
 | **Message** | Le résumé du commit. |
 | **Auteur** | L'auteur, avec un avatar facultatif. |

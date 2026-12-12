@@ -514,8 +514,8 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Navegación: Ir a Refs > Tags | `Ctrl+N <badge>` |
 | Panel izquierdo: Mostrar u ocultar secciones... |  |
 | Refs: Maximizar sección |  |
-| Refs: Ocultar todas de la sección |  |
-| Refs: Mostrar todas de la sección |  |
+| Refs: Ocultar todas las de la sección |  |
+| Refs: Mostrar todas las de la sección |  |
 | Panel izquierdo: Restablecer las secciones |  |
 | Panel izquierdo: Usar estas secciones en todos los repositorios |  |
 | Panel izquierdo: Mostrar u ocultar ramas locales |  |

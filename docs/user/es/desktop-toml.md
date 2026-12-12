@@ -122,7 +122,7 @@ defecto. Un valor que no se puede leer (un grosor que no es una de las cinco
 palabras, un tamaño que no es un número o está fuera de su rango, una familia
 vacía o en varias líneas) también es el valor por defecto, sin tocar el resto del
 archivo; `gitpoulpi config set` lo rechaza. Una familia que no está instalada en
-este ordenador se dibuja con la fuente integrada.
+este equipo se dibuja con la fuente integrada.
 
 | Área | Lo que cubre | Tamaño por defecto | Tamaños |
 |---|---|---|---|
@@ -134,7 +134,7 @@ este ordenador se dibuja con la fuente integrada.
 
 | Clave | Por defecto | Valores y efecto |
 |---|---|---|
-| `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | Una familia de fuentes instalada en este ordenador; vacía es la fuente integrada (Adwaita Sans, JetBrains Mono para `code`). |
+| `ui.font_ui_family`, `ui.font_log_family`, `ui.font_sidebar_family`, `ui.font_details_family`, `ui.font_code_family` | `""` | Una familia de fuentes instalada en este equipo; vacía es la fuente integrada (Adwaita Sans, JetBrains Mono para `code`). |
 | `ui.font_ui_size`, `ui.font_log_size`, `ui.font_sidebar_size`, `ui.font_details_size`, `ui.font_code_size` | ver arriba | El tamaño en píxeles lógicos con un zoom del 100 % (el zoom lo escala). |
 | `ui.font_ui_weight`, `ui.font_log_weight`, `ui.font_sidebar_weight`, `ui.font_details_weight`, `ui.font_code_weight` | `"regular"` | `light`, `regular`, `medium`, `semibold` o `bold`. El texto que está en negrita por un motivo (un título, la rama activa) sigue en negrita. |
 

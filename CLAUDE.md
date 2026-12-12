@@ -31,7 +31,7 @@ Then as needed: `docs/architecture/overview.md` (architecture), `docs/architectu
 | `gitpoulpi-mcp` | MCP server: one tool per `Cli` leaf (via `rmcp`), gated by `config.toml`'s `[mcp]` table - an IPC client. A library used by `gitpoulpi mcp serve`; its own bin exists only for tests and `cargo run`. |
 | `gitpoulpi-shim` | Std-only relay (about 0.3 MiB), copied into the archive as `gitpoulpi-tui` and `gitpoulpi-mcp`: it starts the `gitpoulpi` next to it as that program. |
 | `gitpoulpi-testkit` | Fixture-repo builder + backend contract-test suite + spawn budgets. |
-| `xtask` | Dev/release tasks (`cargo run -p xtask -- <task>`): `tui` (PTY driver behind the `pty_*` tests), `perf`, `dist`, `build-custom`, `features`, `merge-fixture`, `desktop-lock`, `emit`. |
+| `xtask` | Dev/release tasks (`cargo run -p xtask -- <task>`): `tui` (PTY driver behind the `pty_*` tests), `perf`, `dist`, `build-custom`, `features`, `merge-fixture`, `docs-parity`, `desktop-lock`, `emit`. |
 
 ## Architecture principles
 

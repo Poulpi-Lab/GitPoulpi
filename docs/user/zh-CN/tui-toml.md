@@ -15,8 +15,8 @@
 | `ui.graph_renderer` | `"auto"` | `auto`（终端能绘制图片时用图片，否则用字符）、`image`、`text`。**重启。** |
 | `ui.image_protocol` | `"auto"` | 图片（图、头像）如何传送到终端：`auto`、`kitty`、`iterm2`、`sixel`、`none`。`auto` = 在 kitty、Ghostty、iTerm2 3.7.7 及更高版本以及设置了 `kitty_graphics = true` 的 herdr 中使用 Kitty 协议；在 WezTerm 和 Rio（透明度混合）、旧版 iTerm2 和 mintty（不透明背景）中使用 iTerm2 协议；在 Windows Terminal、foot、Tabby、Konsole、mlterm、背后的终端支持 sixel 的 tmux，以及启动应答中声明支持 sixel 的任何终端（以 `-ti vt340` 启动的 xterm、开启图像的 VS Code 终端）中使用 sixel（图所在的列和头像）；在 zellij、screen 和未知终端中使用字符。在 tmux 中，kitty 图片需要此处设为 `kitty`，并配合 `allow-passthrough on`（[多路复用器](multiplexers.md)）。当终端的伪控制台丢弃或错放图片时（Windows 上的 WezTerm 20240203、Rio 和 mintty），请使用 `ui.graph_renderer = "text"`（[选择终端](terminals.md#windows)）。**重启。** |
 | `ui.theme` | `"system"` | 配色主题：内置的 slug（`gitpoulpi theme list` 会列出全部）、`<config>/themes/` 中某个文件的 slug，或 `system`（跟随终端的浅色或深色背景，在启动时检测；旧值 `default` 含义相同）。`config set` 会拒绝未知的名称。参见[主题](themes.md)。 |
-| `ui.graph_color_theme` | `"theme"` | 车道调色板：`theme`（跟随主题）或任意车道调色板名称：`gitpoulpi`、`light`、`material`、`serie`，以及其他主题的调色板。 |
-| `ui.graph_lane_background` | `"off"` | `off` 或 `row_tint`（图后方有一条淡淡的车道颜色带，边缘还有一道竖条）。**应用：切换图行着色**（`Ctrl+N Shift+Y`）可切换它；**应用：更改图配色主题…**（`Ctrl+N Shift+T`）可选择 `ui.graph_color_theme`。 |
+| `ui.graph_color_theme` | `"theme"` | 泳道调色板：`theme`（跟随主题）或任意泳道调色板名称：`gitpoulpi`、`light`、`material`、`serie`，以及其他主题的调色板。 |
+| `ui.graph_lane_background` | `"off"` | `off` 或 `row_tint`（图后方有一条淡淡的泳道颜色带，边缘还有一道竖条）。**应用：切换图行着色**（`Ctrl+N Shift+Y`）可切换它；**应用：更改图配色主题…**（`Ctrl+N Shift+T`）可选择 `ui.graph_color_theme`。 |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`、`medium`、`subtle`（仅配合 `row_tint`）。 |
 | `ui.toolbar_position` | `"bottom"` | `top`、`bottom`、`left`、`right`。`left` 和 `right` 绘制为一列；窗口窄于 80 列时回退为 `bottom`。 |
 | `ui.toolbar_align` | `"start"` | `start`、`center`、`end`：按钮在工具栏上的位置（一行的左、中、右；一列的上、中、下）。 |
@@ -36,7 +36,7 @@
 | `ui.log_column_widths_scroll` | 空 | 旧键：Log 的列宽现在按仓库保存，在它的 `repo-state.toml` 中（`[log_columns]`，`fit` 和 `scroll` 两张表，名称 -> 单元格数；`scroll` 可以包含 `message`，`fit` 从不包含）。没有已保存列宽的仓库，若你有旧的 `ui.log_column_widths` / `ui.log_column_widths_scroll` 就使用它们，否则首次打开时按内容调整。 |
 | `ui.log_columns_hidden`, `ui.log_columns_order` | 空 | 显示哪些 Log 列（`ref`、`graph`、`message`、`author`、`date`、`sha`、`changes`）及其顺序，在你隐藏或拖动某一列时写入；所有仓库共用。`message` 不能被隐藏。`ui.log_column_widths` 是旧键（见上）。 |
 | `ui.commit_column_columns_visible`, `ui.commit_column_columns_order`, `ui.commit_column_columns_widths` | 空 | diff 旁 [Commit 列](interface-tour.md#commit-列)自己的各栏，与 Log 的列相互独立：显示的栏按名称列出（`ref`、`graph`、`message`、`author`、`date`、`changes`、`sha`；为空表示泳道、消息、作者和日期），它们从左到右的顺序，用同样的名称表示（为空表示刚才列出的顺序；漏掉的名称按该顺序排在后面），以及拖动得到的各栏宽度（以单元格计，未列出的栏为自动宽度），在你选择、移动或调整各栏时写入。`message` 不能被隐藏。在这些键出现之前写入的会话文件会被读取一次并导入其中。 |
-| `ui.sidebar_sections_hidden` | 空 | 你隐藏的左侧窗格分区（`local`、`remote`、`worktrees`、`stashes`、`tags`、`pull_requests`、`issues`、`submodules`），通过窗格的右键菜单或命令面板写入。至少始终会保留一个存在的分区。 这是默认值：每个仓库可以隐藏自己的分区（保存在该仓库的状态文件中），此键适用于没有自己选择的仓库；*用于所有仓库* 会写入它。 |
+| `ui.sidebar_sections_hidden` | 空 | 你隐藏的左侧窗格分区（`local`、`remote`、`worktrees`、`stashes`、`tags`、`pull_requests`、`issues`、`submodules`），通过窗格的右键菜单或命令面板写入。至少始终会保留一个存在的分区。这是默认值：每个仓库可以隐藏自己的分区（保存在该仓库的状态文件中），此键适用于没有自己选择的仓库；*用于所有仓库* 会写入它。 |
 | `ui.sidebar_sections_scope` | `"repository"` | 左侧窗格分区由谁决定：`repository`（每个仓库各自保存，`ui.sidebar_sections_hidden` 是默认值）或 `global`（所有仓库都显示 `ui.sidebar_sections_hidden`，更改也写入它）。来回切换不会丢失任何一套：开启 `global` 期间，各仓库自己的选择仍保存在它们的状态文件中。设置：*左侧窗格分区*。 |
 | `ui.language` | `"auto"` | 界面语言：`auto`（系统区域设置，否则为英语）、`en`、`fr`、`es`、`pt-BR`、`pt-PT`、`it`、`de`、`zh-CN`、`ja`、`ko`、`ru`、`uk`、`pl`、`cs`、`nl`、`sv`、`tr`。**即时生效。** `GITPOULPI_LANG` 会覆盖它。本构建中没有的语言会显示英语。**应用：更改语言…**（`Ctrl+N l`）也可以设置它，并带有实时预览。CLI 和 MCP 的输出始终是英语。 |
 | `ui.translate_git_terms` | `false` | `false`：commit、push、pull、stash、tag…… 在所有语言中都保持英语。`true`：使用所选语言的 git 词汇（法语的 “remiser”“étiquette”“valider”……）。**即时生效。** |
@@ -88,7 +88,7 @@
 | `ui.tab_dir_follow` | `"buttons"` | `buttons`（标签页行提供*退出并 cd 到此*）或 `auto`（每次退出都会更改 shell 的文件夹，新标签页会运行默认的*打开方式*条目）。参见[跟随标签页文件夹](following-the-tab-folder.md)。 |
 | `ui.launch_terminal` | `"auto"` | 桌面快捷方式（设置 > 启动器）和 Windows 上的重新打开用来启动 GitPoulpi 的终端。`auto` 从已安装的终端中选择（Windows：Windows Terminal，否则依次为 WezTerm、Alacritty、普通控制台；Linux：`xdg-terminal-exec`，否则为找到的第一个终端；macOS：如果安装了 iTerm2、Ghostty、WezTerm 或 kitty 则使用它，否则使用 Terminal），`default` 为系统自身的默认终端，也可以是终端 ID，例如 `windows-terminal`、`wezterm`、`alacritty`、`console`、`kitty`、`foot`、`ghostty`、`gnome-terminal`、`konsole`、`iterm`、`apple-terminal`。 |
 | `ui.relaunch_in_terminal` | `true` | 仅限 Windows：当 exe 通过双击在自己的控制台中启动时，GitPoulpi 会在 `ui.launch_terminal` 中重新打开并退出。直接运行 exe 的终端（`wezterm-gui start -- gitpoulpi.exe`、`wt.exe gitpoulpi.exe`、Rio、Tabby、Alacritty `-e`）同样是自己的控制台，但不是传统的控制台窗口：它们绝不会被重新启动。关闭：留在该控制台中。 |
-| `ui.reuse_window` | `true` | 点击 GitPoulpi 快捷方式（`gitpoulpi launch`）时，显示已打开的 GitPoulpi 的窗口，而不是再启动一个。 关闭：每次点击都会启动新窗口。 |
+| `ui.reuse_window` | `true` | 点击 GitPoulpi 快捷方式（`gitpoulpi launch`）时，显示已打开的 GitPoulpi 的窗口，而不是再启动一个。关闭：每次点击都会启动新窗口。 |
 
 ### 图像
 

@@ -1316,6 +1316,8 @@ impl Workspace {
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::panels::log::pictures::set_device_scale(window.scale_factor());
+        // The focus light starts over (`util::focus_mark`): nothing is laid out yet this frame.
+        crate::util::focus_mark::new_frame(window);
         self.renders.set(self.renders.get() + 1);
         // Git timings: a traced refresh is shown by this frame.
         self.finish_refresh_trace();
@@ -1520,6 +1522,10 @@ impl Render for Workspace {
             .relative()
             .border_b_1()
             .border_color(skin.border)
+            .child(crate::util::focus_mark::border_in(
+                crate::util::focus_mark::Side::Bottom,
+                "chrome",
+            ))
             .child({
                 // The hidden side panes leave their restore strips at the window's edges.
                 let (left, right) = (self.refs_strip(cx), self.status_strip(cx));
@@ -1587,6 +1593,9 @@ impl Render for Workspace {
             .child(middle)
             .children(row_bottom)
             .children(status_last)
+            // The lines of the toolbar, the status line and the panes' bottom edge, lit along the
+            // sub-pane with the keyboard (`util::focus_mark`), under the overlays.
+            .child(crate::util::focus_mark::painter("chrome"))
             .children(self.menu_overlay(cx))
             .children(self.profile_overlay(window, cx))
             .children(self.encoding_overlay())

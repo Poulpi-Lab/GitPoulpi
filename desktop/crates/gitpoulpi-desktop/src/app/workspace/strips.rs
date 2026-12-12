@@ -118,6 +118,7 @@ impl Workspace {
             .flex()
             .items_center()
             .justify_center()
+            .relative()
             .when(right, |d| d.border_l_1())
             .when(!right, |d| d.border_r_1())
             .border_color(skin.border)
@@ -125,6 +126,14 @@ impl Workspace {
             .cursor_pointer()
             .hover(move |d| d.bg(hot))
             .child(glyph)
+            .child(crate::util::focus_mark::border_in(
+                if right {
+                    crate::util::focus_mark::Side::Left
+                } else {
+                    crate::util::focus_mark::Side::Right
+                },
+                "chrome",
+            ))
             .on_click(cx.listener(move |this, _, _, cx| {
                 if right {
                     this.toggle_right(cx)

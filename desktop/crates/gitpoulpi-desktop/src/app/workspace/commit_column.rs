@@ -223,12 +223,17 @@ impl Workspace {
                         .flex()
                         .items_center()
                         .justify_center()
+                        .relative()
                         .border_r_1()
                         .border_color(skin.border)
                         .text_color(skin.muted)
                         .cursor_pointer()
                         .hover(move |d| d.bg(hot))
                         .child("\u{203A}")
+                        .child(crate::util::focus_mark::border_in(
+                            crate::util::focus_mark::Side::Right,
+                            "view-bar",
+                        ))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.run_column(ColumnCmd::Toggle, window, cx)
                         })),
@@ -239,9 +244,12 @@ impl Workspace {
             div().size_full().child(view).into_any_element()
         };
         v_flex()
+            .relative()
             .size_full()
             .children(bar)
             .child(div().flex_1().min_h_0().child(body))
+            // The bar's line, lit along the view or the column with the keyboard (`util::focus_mark`).
+            .child(crate::util::focus_mark::painter("view-bar"))
             .into_any_element()
     }
 

@@ -24,6 +24,16 @@ use gitpoulpi_app::keymap::Action;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// The side of the status line its line is on: under it at the top of the window, over it at the
+/// bottom.
+fn status_side(top: bool) -> crate::util::focus_mark::Side {
+    if top {
+        crate::util::focus_mark::Side::Bottom
+    } else {
+        crate::util::focus_mark::Side::Top
+    }
+}
+
 /// The jobs indicator's redraw cadence while a job runs (the terminal UI's `jobs_ui::SPIN`).
 const JOBS_SPIN: std::time::Duration = std::time::Duration::from_millis(100);
 
@@ -774,6 +784,8 @@ impl Workspace {
         None
     }
 
+    /// The status line, its line lit along the sub-pane with the keyboard beside it (`util::focus_mark`,
+    /// by the workspace's painter: the line clips its content).
     pub(super) fn status_line(
         &self,
         top: bool,
@@ -796,6 +808,10 @@ impl Workspace {
                 .when(top, |d| d.border_b_1())
                 .when(!top, |d| d.border_t_1())
                 .border_color(skin.border)
+                .child(crate::util::focus_mark::border_in(
+                    status_side(top),
+                    "chrome",
+                ))
                 .text_xs()
                 .text_color(skin.text)
                 .children(rows.into_iter().map(|row| div().child(row)))
@@ -815,6 +831,10 @@ impl Workspace {
                 .when(top, |d| d.border_b_1())
                 .when(!top, |d| d.border_t_1())
                 .border_color(skin.border)
+                .child(crate::util::focus_mark::border_in(
+                    status_side(top),
+                    "chrome",
+                ))
                 .text_xs()
                 .text_color(skin.text)
                 .whitespace_nowrap()
@@ -862,6 +882,10 @@ impl Workspace {
             .when(top, |d| d.border_b_1())
             .when(!top, |d| d.border_t_1())
             .border_color(border)
+            .child(crate::util::focus_mark::border_in(
+                status_side(top),
+                "chrome",
+            ))
             .text_xs()
             .text_color(muted)
             .child(

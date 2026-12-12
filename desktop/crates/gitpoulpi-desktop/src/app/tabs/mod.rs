@@ -870,6 +870,7 @@ impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.renders.set(self.renders.get() + 1);
         crate::zoom::sync_window(window, cx);
+        crate::util::focus_mark::new_frame(window);
         // The tabs may have changed: the daemon routes an agent's request by what this window shows.
         self.publish_agent_presence();
         let chip = self.agent_chip(cx);
@@ -1007,11 +1008,18 @@ impl Render for Shell {
             .children(status_above_tabs)
             .children(top.map(|b| {
                 div()
+                    .relative()
                     .flex_none()
                     .border_b_1()
                     .border_color(skin.border)
                     .child(b)
+                    .child(crate::util::focus_mark::border_in(
+                        crate::util::focus_mark::Side::Bottom,
+                        "tabs-top",
+                    ))
             }))
+            // The top tab row's line, lit along the sub-pane with the keyboard under it (`util::focus_mark`).
+            .child(crate::util::focus_mark::painter("tabs-top"))
             .child(match left {
                 // The column and the tab's content take the whole height (a row centres its children).
                 Some(b) => h_flex()
@@ -1024,11 +1032,18 @@ impl Render for Shell {
             })
             .children(bottom.map(|b| {
                 div()
+                    .relative()
                     .flex_none()
                     .border_t_1()
                     .border_color(skin.border)
                     .child(b)
+                    .child(crate::util::focus_mark::border_in(
+                        crate::util::focus_mark::Side::Top,
+                        "tabs-bottom",
+                    ))
             }))
+            // The bottom tab row's line, lit along the sub-pane with the keyboard over it (`util::focus_mark`).
+            .child(crate::util::focus_mark::painter("tabs-bottom"))
             .children(self.menu_overlay(cx))
             .children(
                 self.ws_combo

@@ -875,6 +875,7 @@ impl Focusable for DiffPane {
 impl Render for DiffPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
+        let focused = self.focus.contains_focused(window, cx);
         let (border, text, hover) = (skin.border, skin.text, skin.hover);
         let (title_path, title_pre, title_post) = self.title_parts();
         let btn = |id: &'static str, icon: AssetIcon| {
@@ -1139,5 +1140,10 @@ impl Render for DiffPane {
                     .when(self.bare, |d| d.p(zpx(4.0)))
                     .child(body),
             )
+            // With the keyboard, the lines around the diff light up (`util::focus_mark`).
+            .relative()
+            .when(focused, |d| {
+                d.child(crate::util::focus_mark::area_yielding("diff"))
+            })
     }
 }

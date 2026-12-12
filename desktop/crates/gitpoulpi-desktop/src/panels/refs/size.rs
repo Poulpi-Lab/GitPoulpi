@@ -64,7 +64,7 @@ impl RefsPanel {
             return crate::util::splitter::rule(format!("sec-rule-{si}"), &skin).into_any_element();
         }
         let held = self.split.is_some_and(|d| d.kind == kind);
-        crate::util::splitter::grip(
+        crate::util::splitter::grip_bounding(
             format!("sec-split-{si}"),
             crate::util::splitter::Line::Horizontal,
             held,

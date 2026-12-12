@@ -687,15 +687,15 @@ impl Render for HistoryPanel {
                             .relative()
                             // The terminal UI's list, without its frame: the file in the title row,
                             // the close cross; the divider beside it is the only line. With the
-                            // keyboard, the focus frame over its edges (`util::focus_mark`).
+                            // keyboard, the lines around it lit (`util::focus_mark`).
                             .child(self.header(&skin, list_focused, cx))
                             .child(div().flex_1().min_h_0().w_full().child(left))
                             .when(list_focused, |d| {
-                                d.child(crate::util::focus_mark::frame("history-list", &skin))
+                                d.child(crate::util::focus_mark::area("history-list"))
                             }),
                     )
                     .child(
-                        crate::util::splitter::grip(
+                        crate::util::splitter::grip_bounding(
                             "history-divider",
                             crate::util::splitter::Line::Vertical,
                             self.model.dragging_split,

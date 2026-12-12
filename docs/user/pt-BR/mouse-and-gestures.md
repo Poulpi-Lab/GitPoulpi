@@ -45,7 +45,10 @@ mesmas regras valem em todo lugar:
   `Esc` perguntam antes **Descartar alterações?**; **Voltar a editar** retorna. Um
   formulário sem nada digitado fecha na hora, e um diálogo de uma linha também.
 - A paleta de comandos, os seletores (aba, tema, idioma), os pequenos diálogos de
-  revisão, quadro, merge e compositor e o prompt de confirmação também têm o `✕`.
+  revisão, quadro, merge e compositor e o prompt de confirmação também têm o `✕`,
+  assim como a confirmação de limpar o registro de atividades, as confirmações e
+  perguntas do Histórico de desfazer / Reflog / Trabalho perdido (os dois também se
+  movem pelo título) e o cartão do blame (o `✕` dele dispensa o cartão como `Esc`).
   Menus de contexto e listas suspensas não têm: eles fecham com `Esc` ou com um
   clique fora.
 

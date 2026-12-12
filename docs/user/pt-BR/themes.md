@@ -44,7 +44,7 @@ paletas de faixas usa a mesma ordem.
 
 ### Importados de terminalcolors.com
 
-Importados das paletas de terminal do terminalcolors.com; cada esquema pertence a seus autores. 90 predefinições são construídas a partir do fundo, do primeiro plano, da seleção e das 16 cores ANSI da paleta (accent = azul, success = verde, warning = amarelo, danger = vermelho, AI = magenta, muted = preto brilhante), por uma derivação compartilhada por todas; uma cor que falha nas regras de contraste do GitPoulpi é clareada ou escurecida até passar. A tabela é gerada por `scripts/gen-terminalcolors.py` em `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Os slugs são `<família>-<variante>` (`default` omitido); os rótulos ficam em ordem alfabética na lista suspensa como os demais.
+Importados das paletas de terminal do [terminalcolors.com](https://terminalcolors.com/) (cada família da tabela leva à sua página lá); cada esquema pertence a seus autores. 90 predefinições são construídas a partir do fundo, do primeiro plano, da seleção e das 16 cores ANSI da paleta (accent = azul, success = verde, warning = amarelo, danger = vermelho, AI = magenta, muted = preto brilhante), por uma derivação compartilhada por todas; uma cor que falha nas regras de contraste do GitPoulpi é clareada ou escurecida até passar. A tabela é gerada por `scripts/gen-terminalcolors.py` em `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Os slugs são `<família>-<variante>` (`default` omitido); os rótulos ficam em ordem alfabética na lista suspensa como os demais.
 
 | Família | Slugs |
 |---|---|

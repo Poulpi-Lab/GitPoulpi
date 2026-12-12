@@ -60,7 +60,7 @@ bestanden `.example`, `.sample` en `.template`, `*.pem`, `*.key`, SSH-privésleu
 `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.crt`, `*.cer`, `*.der`, `*.kdbx`), of
 waarvan de tekst een geheim bevat dat de scanner herkent, wordt niet gestaged. De vraag **Gevoelige
 bestanden** somt elk bestand op met zijn reden (een patroon, of de soort geheim
-met een gemaskeerd voorbeeld, nooit de waarde) en biedt **Toch stagen** of **Annuleren, niets stagen**.
+met een gemaskeerd voorbeeld, nooit de waarde) en biedt **1. Toch stagen** of **2. Annuleren, niets stagen**.
 Geen enkel antwoord is gemarkeerd tot je een pijltoets of een cijfer indrukt,
 dus een verdwaalde Enter beantwoordt niets; `Esc`, het sluitkruisje en een klik buiten het venster annuleren.
 Een geheim dat in een bestand is gevonden, noemt zijn regel (`config/app.env:12`). Om te kijken voordat je beslist, klik je

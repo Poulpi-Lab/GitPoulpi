@@ -232,11 +232,11 @@ opnieuw opent, en een repository die voor het eerst wordt geopend, krijgt elke k
 (`Alle kolommen aan inhoud aanpassen` doet dat opnieuw, `Kolombreedtes herstellen` gaat terug naar automatische breedtes,
 die blijven staan).
 
-Het paneel heeft geen titel: de kolomkoppen zeggen wat het is. Tags worden getekend waar ze staan, nooit als spook. Bij een commit zonder ref toont de aangewezen rij een vervaagde pil met de naam van de branch waartoe die behoort; was die branch verwijderd, dan toont een doorgestreepte pil de naam uit de merge-commit die hem samenvoegde (uit te zetten met **Spookbranch tonen bij de aangewezen commit** onder Instellingen > Log & grafiek).
+Het paneel heeft geen titel: de kolomkoppen zeggen wat het is.
 
 | Kolom | Toont |
 |---|---|
-| **Ref** | Gekleurde pillen voor de branches en tags op de commit: een laptoppictogram voor lokaal, een wereldbol voor remote, een tagpictogram voor tags, `+N` als meer refs daarheen wijzen. |
+| **Ref** | Gekleurde pillen voor de branches en tags op de commit: een laptoppictogram voor lokaal, een wereldbol voor remote, een tagpictogram voor tags, `+N` als meer refs daarheen wijzen. Tags worden getekend waar ze staan, nooit als spook. Bij een commit zonder ref toont de aangewezen rij een vervaagde pil met de naam van de branch waartoe die behoort; was die branch verwijderd, dan toont een doorgestreepte pil de naam uit de merge-commit die hem samenvoegde (uit te zetten met **Spookbranch tonen bij de aangewezen commit** onder Instellingen > Log & grafiek). |
 | **Grafiek** | De branchbanen, merges en vertakkingspunten. Getekend als afbeeldingen in kitty, Ghostty, WezTerm, Rio en iTerm2 (en ook Windows Terminal, foot en Tabby, via sixel), en als tekens in andere terminals. De baankleuren komen uit het thema of een palet dat je kiest (zie [Thema's](themes.md)). Op zijn minimale breedte (één commitpunt) is de kolom compact: elke commit op één baan, zonder branch- of mergelijnen. |
 | **Bericht** | De samenvatting van de commit. |
 | **Auteur** | De auteur, met een optionele avatar. |

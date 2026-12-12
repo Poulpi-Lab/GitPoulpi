@@ -169,7 +169,7 @@ vuelve a probarlos en un Mac con GPU antes de fiarte de una celda de macOS.
 | **Alacritty** | **no funciona** (terminal) | **no funciona** (terminal) | **no funciona** (terminal) |
 | **Tabby** | **no funciona** (terminal: xterm.js) | **no funciona** (terminal) | **no funciona** (terminal) |
 | **Warp** | no medido | **no funciona** (terminal) | no medido |
-| **xterm** | no medido | n/a | no medido |
+| **xterm** | **no funciona** (terminal: nombres CSS desconocidos) | n/a | no medido (el puntero estaba fuera de la ventana) |
 | **iTerm2** | n/a | n/a | **no funciona** (terminal) |
 | **Terminal.app** | n/a | n/a | **no funciona** (terminal) |
 | **Windows Terminal** | n/a | **no funciona** (terminal) | n/a |

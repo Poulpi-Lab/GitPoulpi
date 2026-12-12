@@ -49,7 +49,10 @@ borde, y las mismas reglas valen en todas partes:
   diálogo de una sola línea.
 - La paleta de comandos, los selectores (pestaña, tema, idioma), los diálogos
   pequeños de revisión, tablero, fusión y editor de commits y el aviso de
-  confirmación también llevan la `✕`. Los menús contextuales y los desplegables
+  confirmación también llevan la `✕`, igual que la confirmación para vaciar el
+  registro de actividad, las confirmaciones y avisos del historial de deshacer /
+  Reflog / Trabajo perdido (ambos se mueven también por su título) y la tarjeta
+  de blame (su `✕` cierra la tarjeta como `Esc`). Los menús contextuales y los desplegables
   no la tienen: se cierran con `Esc` o con un clic fuera.
 
 ## Listas en Ajustes

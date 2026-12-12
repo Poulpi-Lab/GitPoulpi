@@ -493,6 +493,8 @@ Gerada a partir do app (um teste a mantém atualizada). Os comandos de IA só ap
 enquanto a IA está ligada; os demais ficam acinzentados, com o motivo, quando não se aplicam.
 As teclas são as padrão.
 
+As Configurações têm linhas próprias que não estão listadas aqui: uma linha `Configurações: alternar <configuração>` para cada configuração de ligar/desligar, `Configurações: <configuração>...` para cada configuração que abre um seletor ou um campo, e `Configurações: <configuração>: <opção>` para cada opção. Elas são geradas a partir da tela de Configurações, então a lista sempre corresponde a ela; digite `configurações` na paleta para vê-las.
+
 <!-- palette:begin -->
 | Comando | Tecla padrão |
 |---|---|
@@ -1550,7 +1552,7 @@ roda, e escolha uma linha com `Enter` ou um clique. Veja
 | `Enter` / `Space` | Expande ou recolhe a seção ativa, ou a pasta selecionada |
 | `h` / `l`, `Left` / `Right` | Trocam de seção |
 | `/` | Filtra por nome (`Enter` aplica, `Esc` cancela) |
-| `y` | Liga ou desliga a visão hierárquica de branches: pastas a partir das `/` nos nomes das branches (LOCAL e REMOTO) |
+| `y` | Liga ou desliga a visão hierárquica de branches: pastas a partir das `/` nos nomes das branches e tags (LOCAL, REMOTO e TAGS) |
 | `o` | **Solo** na ref selecionada, ou em todas as refs sob a pasta ou o remoto selecionado. Faça solo de várias refs para ver a união delas |
 | `Shift+O` | **Parar solo**: limpa todos os solos |
 | `Shift+H` | **Mostrar tudo**: mostra de novo toda ref oculta |

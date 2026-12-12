@@ -44,7 +44,7 @@ combo delle palette delle corsie usa lo stesso ordine.
 
 ### Importati da terminalcolors.com
 
-Importati dalle palette di terminale di terminalcolors.com; ogni schema appartiene ai suoi autori. 90 preset sono costruiti a partire da sfondo, primo piano, selezione e 16 colori ANSI della palette (accent = blu, success = verde, warning = giallo, danger = rosso, AI = magenta, muted = nero brillante), con un'unica derivazione condivisa da tutti; un colore che non rispetta le regole di contrasto di GitPoulpi viene schiarito o scurito finché le rispetta. La tabella è generata da `scripts/gen-terminalcolors.py` in `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Gli slug sono `<famiglia>-<variante>` (`default` omesso); le etichette sono in ordine alfabetico nel combo come le altre.
+Importati dalle palette di terminale di [terminalcolors.com](https://terminalcolors.com/) (ogni famiglia della tabella rimanda alla sua pagina lì); ogni schema appartiene ai suoi autori. 90 preset sono costruiti a partire da sfondo, primo piano, selezione e 16 colori ANSI della palette (accent = blu, success = verde, warning = giallo, danger = rosso, AI = magenta, muted = nero brillante), con un'unica derivazione condivisa da tutti; un colore che non rispetta le regole di contrasto di GitPoulpi viene schiarito o scurito finché le rispetta. La tabella è generata da `scripts/gen-terminalcolors.py` in `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Gli slug sono `<famiglia>-<variante>` (`default` omesso); le etichette sono in ordine alfabetico nel combo come le altre.
 
 | Famiglia | Slug |
 |---|---|

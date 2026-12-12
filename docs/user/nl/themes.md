@@ -46,7 +46,7 @@ keuzelijst voor het baanpalet gebruikt dezelfde volgorde.
 
 ### Geïmporteerd van terminalcolors.com
 
-Geïmporteerd uit de terminalpaletten van terminalcolors.com; elk schema is van zijn makers. 90 presets zijn opgebouwd uit de achtergrond, voorgrond, selectie en 16 ANSI-kleuren van het palet (accent = blauw, success = groen, warning = geel, danger = rood, AI = magenta, muted = helder zwart), via één afleiding die alle presets delen; een kleur die de contrastregels van GitPoulpi niet haalt, wordt lichter of donkerder gemaakt tot hij ze haalt. De tabel wordt door `scripts/gen-terminalcolors.py` gegenereerd in `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugs zijn `<familie>-<variant>` (`default` vervalt); labels staan in het keuzelijst alfabetisch, net als de andere.
+Geïmporteerd uit de terminalpaletten van [terminalcolors.com](https://terminalcolors.com/) (elke familie in de tabel linkt naar haar pagina daar); elk schema is van zijn makers. 90 presets zijn opgebouwd uit de achtergrond, voorgrond, selectie en 16 ANSI-kleuren van het palet (accent = blauw, success = groen, warning = geel, danger = rood, AI = magenta, muted = helder zwart), via één afleiding die alle presets delen; een kleur die de contrastregels van GitPoulpi niet haalt, wordt lichter of donkerder gemaakt tot hij ze haalt. De tabel wordt door `scripts/gen-terminalcolors.py` gegenereerd in `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugs zijn `<familie>-<variant>` (`default` vervalt); labels staan in het keuzelijst alfabetisch, net als de andere.
 
 | Familie | Slugs |
 |---|---|

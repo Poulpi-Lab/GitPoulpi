@@ -493,6 +493,8 @@ Gerada a partir da aplicação (um teste mantém-na atualizada). Os comandos de 
 enquanto a IA está ativa; os restantes ficam a cinzento, com o motivo, quando não se aplicam.
 As teclas são as predefinidas.
 
+As Definições têm linhas próprias que não estão listadas aqui: uma linha `Definições: alternar <definição>` por cada definição de ligar/desligar, `Definições: <definição>...` por cada definição que abre um seletor ou um campo, e `Definições: <definição>: <opção>` por cada opção. São geradas a partir do ecrã das Definições, pelo que a lista corresponde sempre a ele; escreva `definições` na paleta para as ver.
+
 <!-- palette:begin -->
 | Comando | Tecla predefinida |
 |---|---|
@@ -1553,7 +1555,7 @@ roda, e escolha uma linha com `Enter` ou um clique. Consulte
 | `Enter` / `Space` | Expandir ou recolher a secção ativa, ou a pasta selecionada |
 | `h` / `l`, `Left` / `Right` | Mudar de secção |
 | `/` | Filtrar por nome (`Enter` aplica, `Esc` cancela) |
-| `y` | Ligar ou desligar a vista de hierarquia de branches: pastas a partir dos `/` nos nomes das branches (LOCAL e REMOTO) |
+| `y` | Ligar ou desligar a vista de hierarquia de branches: pastas a partir dos `/` nos nomes das branches e tags (LOCAL, REMOTO e TAGS) |
 | `o` | **Solo** da ref selecionada, ou de todas as refs sob a pasta ou o remoto selecionado. Faça solo de várias refs para ver a sua união |
 | `Shift+O` | **Parar solo**: limpar todos os solos |
 | `Shift+H` | **Mostrar tudo**: mostrar de novo todas as refs ocultas |

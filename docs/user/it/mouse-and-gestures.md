@@ -45,7 +45,10 @@ valgono le stesse regole:
   chiedono prima **Scartare le modifiche?**; **Modifica ancora** torna indietro. Un modulo
   senza testo digitato si chiude subito, come un dialogo a riga singola.
 - Anche la palette dei comandi, i selettori (schede, tema, lingua), i piccoli dialoghi di
-  revisione, board, merge e compositore e la richiesta di conferma hanno la `✕`. I menu
+  revisione, board, merge e compositore e la richiesta di conferma hanno la `✕`, come la
+  conferma per svuotare il registro attività, le conferme e le richieste della Cronologia
+  annullamenti / Reflog / Lavoro perso (entrambe si spostano anche dal titolo) e la scheda
+  di blame (la sua `✕` chiude la scheda come `Esc`). I menu
   contestuali e gli elenchi a discesa no: si chiudono con `Esc` o con un clic all'esterno.
 
 ## Elenchi nelle Impostazioni

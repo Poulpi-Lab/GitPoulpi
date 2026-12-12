@@ -49,7 +49,10 @@ borda, e as mesmas regras valem em todo o lado:
   Um formulário sem nada escrito fecha logo, tal como um diálogo de uma só linha.
 - A paleta de comandos, os seletores (separador, tema, idioma), os pequenos
   diálogos de revisão, quadro, merge e compositor e o pedido de confirmação
-  também têm o `✕`. Os menus de contexto e os menus pendentes não têm: fecham
+  também têm o `✕`, tal como a confirmação de limpar o registo de atividade, as
+  confirmações e perguntas do Histórico de desfazer / Reflog / Trabalho perdido (os
+  dois também se movem pelo título) e o cartão do blame (o seu `✕` fecha o cartão
+  como `Esc`). Os menus de contexto e os menus pendentes não têm: fecham
   com `Esc` ou com um clique fora.
 
 ## Listas nas Definições

@@ -409,7 +409,7 @@ cosa offline (un'API in forma di GitLab su un vero repository bare, con il bot).
 
 ![Avvia Feature: il tipo, lo slug, il punto di partenza e il nome del branch che verrà creato](../images/workflow-start.png)
 
-![Impostazioni > Impostazioni specifiche del repository > Workflow: il modello, il rilevamento e l'editor dei branch base](../images/workflow-settings.png)
+![Impostazioni > Impostazioni specifiche del repository > Workflow, scheda Generali: il modello, il rilevamento dai branch, gli hook e il flusso delle issue, con accanto la scheda Regole](../images/workflow-settings.png)
 
 Tutto ciò che segue compare solo per un repository che ha un workflow (un
 `.gitpoulpi/workflow.toml`, o una tua personalizzazione). Senza, nulla cambia:

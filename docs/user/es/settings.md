@@ -11,7 +11,7 @@ hiciera perder algo (véase [Cerrar Ajustes](#cerrar-ajustes)).
 Los cambios se guardan al instante: los ajustes de interfaz (tema, disposición, columnas, visualización de diffs e imágenes, atajos...) en `tui.toml`, todo lo demás en `config.toml`, ambos
 en tu carpeta de configuración ([por qué dos archivos](config-reference.md#dos-archivos-configtoml-y-tuitoml)). Cada clave, su valor por defecto y su variable de entorno se describen en la página de su archivo: [`config.toml`](config-toml.md) o [`tui.toml`](tui-toml.md). Esta página describe la pantalla de Ajustes.
 
-**Desktop.** [GitPoulpi Desktop](desktop.md) abre la misma pantalla y guarda sus ajustes de interfaz en [`desktop.toml`](desktop-toml.md) en lugar de `tui.toml`, así que cada interfaz conserva su propio tema, idioma, disposición y atajos de teclado. Una fila marcada *(solo interfaz de terminal)* no aparece allí; una fila marcada *(solo escritorio)* solo existe allí.
+**Escritorio.** [GitPoulpi Desktop](desktop.md) abre la misma pantalla y guarda sus ajustes de interfaz en [`desktop.toml`](desktop-toml.md) en lugar de `tui.toml`, así que cada interfaz conserva su propio tema, idioma, disposición y atajos de teclado. Una fila marcada *(solo interfaz de terminal)* no aparece allí; una fila marcada *(solo escritorio)* solo existe allí.
 
 ![La pantalla de Ajustes: un cuadro de búsqueda y la lista de páginas a la izquierda, la página General a la derecha](../images/settings.png)
 

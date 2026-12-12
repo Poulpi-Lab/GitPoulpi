@@ -13,7 +13,7 @@ Todo lo demás de esta documentación se aplica también a la ventana de
 escritorio. Esta página solo recoge lo que le es propio: cómo obtenerla, dónde
 están sus ajustes, las convenciones de escritorio que añade y las pocas
 funciones del terminal que deja fuera. Donde un gesto o una pantalla difiere de
-verdad, las demás páginas llevan una breve nota **Desktop** que enlaza aquí.
+verdad, las demás páginas llevan una breve nota **Escritorio** que enlaza aquí.
 
 ## Lo que añade a la interfaz de terminal
 

@@ -314,8 +314,8 @@ Tags) y **Mostrar u ocultar secciones...**, que lleva a la lista marcable de má
   fila de ref (un ajuste de vista, guardado por repositorio, que `Ctrl+Z` nunca deshace; las refs en solo se
   dejan como están, igual que hace el ojo). **Mostrar todas ...** es lo contrario (y también levanta un
   remoto entero oculto desde su fila de remoto). La fila que no tiene nada que hacer se atenúa con su
-  motivo: *todas ya están ocultas*, *ninguna está oculta*. Paleta: *Refs: Ocultar todas de la sección* y
-  *Refs: Mostrar todas de la sección*, sobre la sección que tiene el teclado.
+  motivo: *todas están ya ocultas*, *ninguna está oculta*. Paleta: *Refs: Ocultar todas las de la sección* y
+  *Refs: Mostrar todas las de la sección*, sobre la sección que tiene el teclado.
 
 La **lista marcable** (desde **Mostrar u ocultar secciones...**, o *Panel izquierdo: Mostrar u ocultar secciones...* de la paleta) contiene sus secciones: Locales, Remotas, Worktrees, Stashes, Tags, Pull requests, Issues y Submódulos. Un clic
 marca o desmarca una sección; el menú sigue abierto. Una sección oculta no se dibuja y el teclado la salta. La última

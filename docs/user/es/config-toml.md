@@ -178,7 +178,7 @@ status = "libgit2"            # absent or "inherit": the main backend
 
 | Clave | Valor por defecto | Valores y efecto |
 |---|---|---|
-| `git_backend.main` | sin definir (libgit2) | `libgit2` (en el proceso, sin proceso para la mayoría de las lecturas; lo que no sabe hacer exactamente como git se lo sigue pasando al programa `git`), `system-git` (el `git` instalado) o `wsl` (git dentro de una distribución de WSL, solo Windows, véase [Git en WSL](#git-en-wsl)). Se aceptan las palabras antiguas `git2` y `system`. |
+| `git_backend.main` | sin definir (libgit2) | `libgit2` (dentro del proceso, sin proceso para la mayoría de las lecturas; lo que no sabe hacer exactamente como git se lo sigue pasando al programa `git`), `system-git` (el `git` instalado) o `wsl` (git dentro de una distribución de WSL, solo Windows, véase [Git en WSL](#git-en-wsl)). Se aceptan las palabras antiguas `git2` y `system`. |
 | `git_backend.wsl_distro` | `""` | La distribución de WSL en la que `wsl` ejecuta git, tal como la nombra `wsl --list`; vacío: la distribución predeterminada de WSL. Prevalece el valor propio de un repositorio. |
 | `git_backend.operations.repository` | `"inherit"` | Abrir y crear repositorios (aún no hay repositorio, así que la elección propia de un repositorio no se aplica). |
 | `git_backend.operations.status` | `"inherit"` | El estado y el estado del rebase. libgit2 sigue usando `git` en un repositorio LFS y mientras hay un rebase en curso. |
@@ -187,7 +187,7 @@ status = "libgit2"            # absent or "inherit": the main backend
 | `git_backend.operations.blame` | `"inherit"` | Blame. |
 | `git_backend.operations.files` | `"inherit"` | Contenido de archivos, listados de árboles, búsqueda en el árbol, listas de punteros LFS. |
 | `git_backend.operations.refs` | `"inherit"` | Listas de ramas, tags, remotos, stashes, worktrees y submódulos; resolución de revisiones, bases de merge, adelante/detrás. |
-| `git_backend.operations.conflicts` | `"inherit"` | Listas y etapas de conflictos, predicción de conflictos. Una vez hay conflictos, listarlos y el merge a 3 bandas de un archivo usan `git`. |
+| `git_backend.operations.conflicts` | `"inherit"` | Listas y etapas de conflictos, predicción de conflictos. Una vez hay conflictos, listarlos y el merge de 3 vías de un archivo usan `git`. |
 | `git_backend.operations.stage` | `"inherit"` | Stage, unstage, descartar. Los hunks y las líneas, y todo en un repositorio LFS, usan `git`. |
 | `git_backend.operations.commit` | `"inherit"` | Commit. Con hooks de commit, o al terminar un merge, un cherry-pick o un revert, libgit2 pasa el commit a `git`. |
 | `git_backend.operations.branches` | `"inherit"` | Crear, renombrar, borrar, fijar el upstream, fast-forward. El fast-forward de la rama actual, y todo en un repositorio LFS, usan `git`. |
@@ -204,7 +204,7 @@ Las familias que solo hace un programa git admiten `inherit`, `system-git` o `ws
 | Clave | Valor por defecto | Qué cubre |
 |---|---|---|
 | `git_backend.operations.network` | `"inherit"` | Fetch, pull, push, clone, comprobaciones de remotos y refs remotas. |
-| `git_backend.operations.checkout` | `"inherit"` | Checkout, una rama de seguimiento extraída, `reset --keep`. |
+| `git_backend.operations.checkout` | `"inherit"` | Checkout, el checkout de una rama de seguimiento, `reset --keep`. |
 | `git_backend.operations.merge` | `"inherit"` | Merge. |
 | `git_backend.operations.rebase` | `"inherit"` | Rebase. |
 | `git_backend.operations.cherry_pick_revert` | `"inherit"` | Cherry-pick y revert. |
@@ -230,7 +230,7 @@ repositorio, la elección global para la operación, el `main` global.
 
 ### Git en WSL
 
-`wsl` ejecuta git dentro de una distribución Linux del Subsistema de Windows para Linux. Necesita WSL, una distribución y git 2.34 o más reciente en ella; si no, cada operación enviada allí falla con un mensaje que dice qué falta, y Ajustes no ofrece la opción. GitPoulpi inicia un único `wsl.exe` por distribución para todos sus comandos de git (iniciar `wsl.exe` cuesta mucho más que la mayoría de los comandos de git), que ejecuta un pequeño ayudante copiado en `~/.cache/gitpoulpi/` de la distribución la primera vez que se usa. Funcionan tanto las distribuciones WSL 1 como WSL 2: GitPoulpi solo habla con `wsl.exe`. Para un repositorio en una unidad de Windows, WSL 1 suele ser el más rápido con git (lee la unidad directamente, mientras que WSL 2 pasa por una capa de uso compartido de archivos); para un repositorio en el sistema de archivos propio de la distribución, lo es WSL 2.
+`wsl` ejecuta git dentro de una distribución Linux del Subsistema de Windows para Linux. Necesita WSL, una distribución y git 2.34 o más reciente en ella; si no, cada operación enviada allí falla con un mensaje que dice qué falta, y Ajustes no ofrece la opción. GitPoulpi inicia un único `wsl.exe` por distribución para todos sus comandos de git (iniciar `wsl.exe` cuesta mucho más que la mayoría de los comandos de git), que ejecuta un pequeño asistente copiado en `~/.cache/gitpoulpi/` de la distribución la primera vez que se usa. Funcionan tanto las distribuciones WSL 1 como WSL 2: GitPoulpi solo habla con `wsl.exe`. Para un repositorio en una unidad de Windows, WSL 1 suele ser el más rápido con git (lee la unidad directamente, mientras que WSL 2 pasa por una capa de uso compartido de archivos); para un repositorio en el sistema de archivos propio de la distribución, lo es WSL 2.
 
 | Tema | Qué ocurre |
 |---|---|
@@ -242,7 +242,7 @@ repositorio, la elección global para la operación, el `main` global.
 | Actualización del índice | Antes de los comandos que se fían de los detalles de archivo del índice sin comprobarlos (`reset`, `read-tree`, `sparse-checkout`), GitPoulpi actualiza el índice para Git en WSL, de modo que los detalles que registró Git para Windows no le hagan rechazar un archivo como modificado. |
 | Worktrees | Un worktree creado por Git en WSL registra rutas de Linux en su archivo `.git`, que las herramientas de Windows no pueden seguir (y al revés). |
 | Reftable | Un repositorio con el formato reftable necesita git 2.45 o más reciente en la distribución. |
-| Credenciales | Git en WSL usa el asistente de credenciales de su propia configuración. Para compartir el Administrador de credenciales de Git para Windows, ejecuta en WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. El inicio de sesión propio de un repositorio fijado en GitPoulpi sigue aplicándose, con las rutas de programa traducidas. |
+| Credenciales | Git en WSL usa el asistente de credenciales de su propia configuración. Para compartir el Credential Manager de Git para Windows, ejecuta en WSL `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. El inicio de sesión propio de un repositorio fijado en GitPoulpi sigue aplicándose, con las rutas de programa traducidas. |
 | SSH | El `ssh`, las claves y el agente propios de la distribución. Un archivo de clave en una unidad de Windows suele ser rechazado por ssh allí (sus permisos parecen demasiado abiertos). |
 | Hooks, LFS, firma | Los hooks se ejecutan en Linux (con herramientas de Linux); Git LFS necesita `git-lfs` instalado en la distribución; la firma usa el `gpg` o el ssh de la distribución. |
 
@@ -556,7 +556,7 @@ Varias instalaciones pueden compartir un mismo `config.toml` (un paquete, una co
 | Clave | Por defecto | Valores y efecto |
 |---|---|---|
 | `installation.primary` | ausente | El id de la instalación principal. Ausente: ninguna. |
-| `installation.settings.<id>` | ninguna | Una tabla por instalación: `path` (su carpeta, que se actualiza si se mueve), `kind` (`dev`, `install`, `cargo`, `portable`, `pinned`), `channel` (informativo), `name` (el nombre del lanzador, `GitPoulpi (<label>)`, fijado en el primer arranque), `name_with_version` (desactivado: añade `<major>.<minor>` al nombre), `logo_color` (el color del pulpo de la interfaz de terminal), `desktop_logo_color` (el color del pulpo del programa de escritorio, elegido en su ventana Acerca de o en su Configuración; vacío: lleva `logo_color` hasta el primer cambio del color del terminal y luego conserva el suyo: lo que se elige en un programa nunca vuelve a pintar el otro), `command_alias`, `command_alias_add`, `folder_menu_submenu` (vacío: la entrada del menú de carpetas está en la raíz), `env` (vacío: su propio id; las instalaciones que comparten un nombre comparten daemons, sesiones e historial de deshacer), `mcp_bind` (vacío: `mcp.bind`). Un valor vacío recurre a `ui.*` en la principal y, si no, al valor por defecto del tipo (una copia de desarrollo lleva `sun`). |
+| `installation.settings.<id>` | ninguna | Una tabla por instalación: `path` (su carpeta, que se actualiza si se mueve), `kind` (`dev`, `install`, `cargo`, `portable`, `pinned`), `channel` (informativo), `name` (el nombre del lanzador, `GitPoulpi (<label>)`, fijado en el primer arranque), `name_with_version` (desactivado: añade `<major>.<minor>` al nombre), `logo_color` (el color del pulpo de la interfaz de terminal), `desktop_logo_color` (el color del pulpo del programa de escritorio, elegido en su ventana Acerca de o en sus Ajustes; vacío: lleva `logo_color` hasta el primer cambio del color del terminal y luego conserva el suyo: lo que se elige en un programa nunca vuelve a pintar el otro), `command_alias`, `command_alias_add`, `folder_menu_submenu` (vacío: la entrada del menú de carpetas está en la raíz), `env` (vacío: su propio id; las instalaciones que comparten un nombre comparten daemons, sesiones e historial de deshacer), `mcp_bind` (vacío: `mcp.bind`). Un valor vacío recurre a `ui.*` en la principal y, si no, al valor por defecto del tipo (una copia de desarrollo lleva `sun`). |
 
 ## `[[sequences]]`
 

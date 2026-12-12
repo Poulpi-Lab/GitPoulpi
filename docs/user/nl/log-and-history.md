@@ -577,8 +577,8 @@ kopie, en de banner zegt dat). De knoppen, afhankelijk daarvan:
 | **Stash verwijderen** | Verwijdert de stash (vraagt eerst) |
 
 In een smal venster gaan de knoppen die niet passen naar een **⋯**-menu. Elke knop heeft
-een opdracht in het palet (*Banner: Wachtende auto-stash toepassen*, *Banner: Wachtende
-auto-stash bewaren als stash*, *Banner: Wachtende auto-stash ongedaan maken en opnieuw
+een opdracht in het palet (*Banner: Openstaande auto-stash toepassen*, *Banner: Openstaande
+auto-stash bewaren als stash*, *Banner: Openstaande auto-stash ongedaan maken en opnieuw
 toepassen...*, ...). Er wordt niets voor je opnieuw geprobeerd of verwijderd. Scripts
 gebruiken `gitpoulpi autostash keep-as-stash [--yes]` (afsluitcode 3 zonder `--yes`).
 

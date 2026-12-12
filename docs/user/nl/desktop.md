@@ -17,7 +17,7 @@ verwijst.
 
 ## Wat het toevoegt aan de terminal-UI
 
-![Het desktopvenster op een repository: de Refs-zijbalk, de commitgraaf en de werkwijzigingen met het commitformulier](../images/desktop-main.png)
+![Het desktopvenster op een repository: de Refs-zijbalk, de commitgrafiek en de werkwijzigingen met het commitformulier](../images/desktop-main.png)
 
 Het venster houdt de indeling van de terminal-UI (tabbladen, werkbalk,
 Refs-zijbalk, Log, rechterpaneel, statusbalk) en elke opdracht, en voegt de
@@ -66,7 +66,7 @@ conventies van een desktoptoepassing toe:
 Het toetsenbordgerichte ontwerp blijft: `?` toont elke toets, `Ctrl+P` vindt
 elke opdracht, `Ctrl+,` opent de Instellingen.
 
-![Het opdrachtpalet gefilterd op "stage"](../images/desktop-palette.png)
+![Het opdrachtenpalet gefilterd op "stage"](../images/desktop-palette.png)
 
 ## GitPoulpi Desktop verkrijgen
 
@@ -196,9 +196,9 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
 - **Lettertypen** (Instellingen > Weergave): een familie, een grootte en een
   dikte voor elk van de delen interface, Log, zijbalk, details en code.
   Sleutels: [`ui.font_<area>_*`](desktop-toml.md#lettertypen).
-- **Regelafstand** en **Grootte van de graafcirkels** (Instellingen > Log &
+- **Regelafstand** en **Grootte van de grafiekcirkels** (Instellingen > Log &
   grafiek): de ruimte tussen twee Log-rijen en de grootte van de cirkels van de
-  graaf. Sleutels:
+  grafiek. Sleutels:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#uiterlijk-van-de-log).
 
 ![Instellingen > Weergave in het desktopvenster, met de rijen Menubalk en Zoom (%)](../images/desktop-settings.png)

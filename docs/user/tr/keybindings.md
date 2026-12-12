@@ -494,6 +494,8 @@ Uygulamadan üretilir (bir test onu güncel tutar). YZ komutları yalnızca YZ
 açıkken görünür; diğerleri geçerli olmadıklarında nedenleriyle birlikte gri olur.
 Tuşlar varsayılanlardır.
 
+Ayarlar'ın burada listelenmeyen kendi satırları vardır: her açık/kapalı ayar için bir `Ayarlar: <ayar> Aç/Kapat` satırı, seçici ya da alan açan her ayar için `Ayarlar: <ayar>...` ve her seçenek için `Ayarlar: <ayar>: <seçenek>`. Ayarlar ekranından üretildikleri için liste her zaman onunla eşleşir; görmek için palete `settings` (ya da `ayarlar`) yazın.
+
 <!-- palette:begin -->
 | Komut | Varsayılan tuş |
 |---|---|

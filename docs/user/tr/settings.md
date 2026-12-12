@@ -215,7 +215,7 @@ Paletin **Başlatıcı: Birincil Kurulum Ol**, **Başlatıcı: Eski Başlatıcı
 | **Komut takma adı** | [`ui.command_alias`](config-toml.md#configtoml-içinde-ui): **Yok** ve `gp` içeren bir açılır liste; ya da herhangi bir ad yazın (harf, rakam, `-`, `_`, `.`; boşluk ve yol ayracı olmaz). Satır içi **Oluştur** düğmesi o adı GitPoulpi'yi başlatan bir komut yapar (takma ad oluşunca **Kaldır**'a dönüşür ve GitPoulpi'nin oluşturduğu her takma adı kaldırır). Ad, PATH'inizde zaten başka bir şeyi çalıştırıyorsa satırın altında bir uyarı görünür; Windows'ta PowerShell'in aynı adlı yerleşik bir takma adı varsa da (orada `gp`, `Get-ItemProperty` komutudur ve her dosyanın önüne geçer) uyarı çıkar. Bir kabuk takma adı veya işlevi buradan görülemez: oh-my-zsh `gp`'yi kendisi tanımlar ve bizimkinin önüne geçer. Her kurulumun kendi adı vardır; yalnızca birincil kurulum paylaşılan `ui.command_alias` değerinden başlar ve hiçbir zaman başka bir kurulumun zaten kullandığı bir adla başlamaz. |
 | **Yeni sekme takma adı** | [`ui.command_alias_add`](config-toml.md#configtoml-içinde-ui): zaten çalışan GitPoulpi'de geçerli klasörü yeni sekme olarak açan (`gitpoulpi --add`), yenisini başlatmayan ikinci bir komut, örneğin `gpa`; hiçbiri çalışmıyorsa GitPoulpi'yi her zamanki gibi başlatır, birden çoğu varsa hangisine katılacağını sorar. **Yok**, `gpa` ve takma ad adının sonuna `a` eklenmiş hâlini içeren bir açılır liste; ya da herhangi bir ad yazın (kurallar yukarıdakiyle aynı). Tek **Oluştur** düğmesi iki komutu da oluşturur, **Kaldır** GitPoulpi'nin oluşturduğu her komutu kaldırır; her birinin kendi durum çubuğu vardır. Linux ve macOS'ta iki satırlık bir betik, Windows'ta bir `.cmd` dosyasıdır. Bkz. [CLI başvurusu](cli-reference.md#açık-pencereye-klasör-eklemek). |
 | **GitPoulpi'yi PATH'e ekle** | GitPoulpi'nin çalıştığı klasörü ve takma ad klasörünü, yeni terminaller için PATH'inize ekler. Satırın düğmesi **Ekle** ya da **Kaldır** der; **Kaldır**, eklenenin tam olarak kendisini çıkarır. PATH'te zaten bulunan klasörlere dokunulmaz (satır bu durumda **zaten PATH'te** der). |
-| **Linux: Uygulama başlatıcı** | `~/.local/share/applications/gitpoulpi.desktop` dosyasını (`XDG_DATA_HOME`'a uyar) ve simgeyi `~/.local/share/icons/hicolor/256x256/apps` içine yazar. Omarchy'de girdi, `omarchy-tui-install`'ın oluşturduğuyla aynıdır (`xdg-terminal-exec --app-id=TUI.tile -e <exe>`); diğer terminaller için uygun komut (`kitty`, `wezterm start --`, `alacritty -e`, `ghostty -e`, `foot`, ...). |
+| **Linux: Uygulama başlatıcı** | `~/.local/share/applications/gitpoulpi.desktop` dosyasını (`XDG_DATA_HOME`'a uyar) ve simgeyi `~/.local/share/icons/hicolor/256x256/apps` içine yazar. Omarchy'de girdi, `omarchy-tui-install`'ın oluşturduğuyla aynıdır (`xdg-terminal-exec --app-id=TUI.tile -e <exe>`); diğer terminaller için uygun komut (`kitty --class gitpoulpi`, `wezterm start --class gitpoulpi --`, `alacritty --class gitpoulpi -e`, `foot --app-id=gitpoulpi`, ...). Her girdi komutunu `gitpoulpi launch --` üzerinden çalıştırır; bu da zaten açık olan bir GitPoulpi'yi gösterir (bkz. **Tıklamada açık pencereyi göster**). |
 | **Linux: Masaüstü** | Aynı girdi, varsa Masaüstü klasörünüzde. |
 | **Windows: Başlat menüsü** | `%APPDATA%\Microsoft\Windows\Start Menu\Programs` içinde `GitPoulpi.lnk`. Görev çubuğuna sabitlenmiş kopya simge ve renk değişikliklerini kendiliğinden izler; simgesi yine eski kalırsa sabitlemeyi kaldırıp yeniden sabitleyin (Başlat menüsü öğesine sağ tıklayın, sonra **Görev çubuğuna sabitle**). |
 | **Windows: Masaüstü** | Masaüstünüzde `GitPoulpi.lnk`. |
@@ -234,7 +234,7 @@ kısayolları yeniden yazar (oluşturmadığı birini asla, ve hiç yeni kısayo
 başlarken ve çalışırken. Güncelle düğmesi yoktur; yalnızca **Oluştur** (henüz var
 olmayan bir kısayol için) ve **Kaldır** vardır.
 
-**Görev çubuğu ve dock gruplaması.** GitPoulpi bir terminal penceresinde çalışır; bu yüzden görev çubuğu onu normalde terminalin simgesi altında, sabitlenmiş GitPoulpi simgesinin altında “çalışıyor” noktası olmadan gösterir. Windows: kısayollar `GitPoulpi.GitPoulpi` AppUserModelID'sini taşır ve onlardan başlatılan GitPoulpi, terminal penceresine aynı kimliği ve kendi simgesini verir (pencereyi, ona bir an benzersiz bir başlık vererek bulur, sonra başlığı geri yükler); böylece pencere sabitlenmiş GitPoulpi simgesinin altında yer alır. Birden çok sekmeli bir terminal penceresi bir bütün olarak taşınır: GitPoulpi içinde çalıştığı sürece tüm sekmeleri GitPoulpi simgesi altında gruplanır. Daha önce yapılmış kısayollar ve görev çubuğu sabitlemeleri aynı eşitlemeyle yeniden yazılır; bir sabitleme hâlâ terminalin simgesini gösteriyorsa sabitlemeyi kaldırıp yeniden sabitleyin. Linux: kitty, foot, Alacritty, WezTerm ve Ghostty `gitpoulpi` pencere sınıfıyla başlatılır ve `.desktop` girdisi bunu belirtir (`StartupWMClass`); böylece dock pencereyi başlatıcının simgesi altında gruplar; diğer terminaller kendi simgelerini korur. macOS: yapılacak bir şey yok, Dock uygulamaya göre gruplar.
+**Görev çubuğu ve dock gruplaması.** GitPoulpi bir terminal penceresinde çalışır; bu yüzden görev çubuğu onu normalde terminalin simgesi altında, sabitlenmiş GitPoulpi simgesinin altında “çalışıyor” noktası olmadan gösterir. Windows: kısayollar `GitPoulpi.GitPoulpi` AppUserModelID'sini taşır ve onlardan başlatılan GitPoulpi, terminal penceresine aynı kimliği ve kendi simgesini verir (pencereyi onu çalıştıran terminal programı üzerinden, olmazsa ona bir an benzersiz bir başlık vererek bulur ve pencere başlığı olarak `GitPoulpi`'yi korur; adımlar Etkinlik Günlüğü'nde `window grouping: ...` olarak yer alır); böylece pencere sabitlenmiş GitPoulpi simgesinin altında yer alır. Açık olanı göstermek yerine yeni bir pencere açmak için sabitlenmiş simgeye tıklarken **Shift** tuşunu basılı tutun. Birden çok sekmeli bir terminal penceresi bir bütün olarak taşınır: GitPoulpi içinde çalıştığı sürece tüm sekmeleri GitPoulpi simgesi altında gruplanır. Daha önce yapılmış kısayollar ve görev çubuğu sabitlemeleri aynı eşitlemeyle yeniden yazılır; bir sabitleme hâlâ terminalin simgesini gösteriyorsa sabitlemeyi kaldırıp yeniden sabitleyin. Simge dosyasının adı resmin bir özetini taşır (yerel uygulama verilerindeki GitPoulpi klasöründe `gitpoulpi-<hash>.ico`); böylece yeni bir logo rengi sabitlenmiş düğmeye de ulaşır; eski dosyalar artık hiçbir kısayol kullanmadığında silinir. Linux: kitty, foot, Alacritty, WezTerm ve Ghostty `gitpoulpi` pencere sınıfıyla başlatılır ve `.desktop` girdisi bunu belirtir (`StartupWMClass`); böylece dock pencereyi başlatıcının simgesi altında gruplar; diğer terminaller kendi simgelerini korur. macOS: yapılacak bir şey yok, Dock uygulamaya göre gruplar.
 
 ![Ayarlar > Başlatıcı: kısayollar için terminal, başlatıcı girdileri, komut ve yeni sekme takma adları, takma ad durumu ve PATH denetimi](../images/settings-launcher.png)
 
@@ -632,6 +632,8 @@ Proaktif çakışma algılamanın genel kısmı (`gitpoulpi ui show settings con
 | **Varsayılan temel dallar** | Anahtarın altında. Kendi listesi olmayan depoların kullandığı temel dal desenleri listesi: her dal demek olan **Yerleşik (`**`)** ya da adlandırılmış listelerinizden biri ([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-temel-dal-listeleri)). Ayarlar kapanınca açık depolara uygulanır. **Yerleşik varsayılana sıfırla** `**` değerine döner. |
 | **Temel dal listeleri** | Yine bu sayfada: adlandırılmış temel dal desenleri listeleriniz (`[conflict_prevention.lists.<ad>]`); her biri bir blok ve içinde **Ad** (yeniden adlandırmak, varsayılansa varsayılan olarak kalmasını sağlar; eski adı izleyen bir depo, listeyi yeniden seçene kadar varsayılan listeyi kullanır), **Desenler** (satır başına bir tane, `Enter` veya tıklama düzenleyiciyi açar, `Ctrl+S` korur), **Varsayılan yap** ve **Listeyi sil** (önce sorar ve onu izleyen depoların bunun yerine varsayılan listeyi kullanacağını söyler). Eklemek için **Yeni liste** alanına bir ad yazıp `Enter`'a basın; `**` ile başlar. Bir listeyi düzenlemek, onu izleyen her depoyu değiştirir. |
 
+![Ayarlar > Çakışma önleme: genel anahtar ve varsayılan temel dallar](../images/settings-conflict-prevention.png)
+
 ### Depoya Özel: Git ve Kodlama
 
 ![Bu depo için Git ve Kodlama sayfası](../images/settings-git.png)
@@ -653,22 +655,6 @@ Proaktif çakışma algılamanın genel kısmı (`gitpoulpi ui show settings con
 | **Pull ve Push öncesinde LFS filtrelerini kur** | Bir pull ya da push öncesinde, depo LFS kullanıyor ve filtreleri eksikse `git lfs install --local` çalıştırır. |
 | **git-lfs programı** | Algılanan `git-lfs` programı (salt okunur). |
 | **Bu depo için LFS'yi başlat** | `git lfs install --local` komutunu şimdi çalıştırır. |
-
-### Depoya Özel: Kısmi Checkout
-
-Kısmi checkout iletişim kutusuyla (`Depo: Kısmi Checkout...`) aynı denetimler, bu deponun ayarlarından bir sayfa olarak
-(`gitpoulpi ui show settings sparse-checkout`).
-
-| Seçenek | Ne yapar |
-|---|---|
-| **Durum** | Bu çalışma ağacının kısmi checkout olup olmadığı. |
-| **Tutulacak klasörler** | Satır başına bir klasör, deponun köküne göre. `Enter` (veya bir tıklama) çok satırlı bir düzenleyici açar: `Ctrl+S` metni korur, `Esc` atar. Kısmi checkout açıkken alan geçerli klasörleri gösterir. Git'in cone kipi yalnızca klasörleri bilir (desen ve tek tek dosya yok), kökteki dosyalar her zaman checkout edilir ve boş bir liste reddedilir. |
-| **Kısmi checkout'u başlat** | Yalnızca listelenen klasörleri checkout eder. Kısmi checkout açıldıktan sonra aynı düğme **Klasör listesini uygula** olur ve düzenlenen listeyi uygular: listeden çıkan bir klasör çalışma ağacınızdan kaldırılır. Liste boşken soluktur. |
-| **Kısmi checkout'u durdur** | Tam checkout'a döner: tüm dosyalar geri gelir (bir onaydan sonra). Kısmi checkout kapalıyken soluktur. |
-| **Kısmi checkout'u yenile** | Geçerli listeyi yeniden uygular (örneğin bir betik ya da başka bir araç liste dışındaki dosyaları checkout ettikten sonra). Alandaki gönderilmemiş metni değil, geçerli klasörleri gönderir. Kısmi checkout kapalıyken soluktur. |
-
-Düğmeler olağan arka plan eylemleri olarak çalışır (biri çalışırken sayfa "kısmi checkout uygulanıyor..." gösterir). İletişim
-kutusu gibi, bunlar da Geri Al yığınında değildir: hiçbir şey kaybolmaz ve **Durdur** her dosyayı geri getirir.
 
 ### Depoya Özel: SSH ve kimlik bilgileri
 
@@ -723,6 +709,22 @@ başarısız olan bir token komutu, sunucu hesabın adresi olmadığı için gö
 girdisinde bir **SSH ve kimlik bilgileri...** düğmesi gösterir (girdide `r`); kaynak bir entegrasyon hesabı olabiliyorsa
 **Entegrasyonları aç** düğmesinin yanında. Sekme menüsünün **SSH ve kimlik bilgileri...** satırı da sayfayı açar; eski
 **SSH anahtarı...** sabitleme menüsünün ve palet girdisinin yerini alır.
+
+### Depoya Özel: Kısmi Checkout
+
+Kısmi checkout iletişim kutusuyla (`Depo: Kısmi Checkout...`) aynı denetimler, bu deponun ayarlarından bir sayfa olarak
+(`gitpoulpi ui show settings sparse-checkout`).
+
+| Seçenek | Ne yapar |
+|---|---|
+| **Durum** | Bu çalışma ağacının kısmi checkout olup olmadığı. |
+| **Tutulacak klasörler** | Satır başına bir klasör, deponun köküne göre. `Enter` (veya bir tıklama) çok satırlı bir düzenleyici açar: `Ctrl+S` metni korur, `Esc` atar. Kısmi checkout açıkken alan geçerli klasörleri gösterir. Git'in cone kipi yalnızca klasörleri bilir (desen ve tek tek dosya yok), kökteki dosyalar her zaman checkout edilir ve boş bir liste reddedilir. |
+| **Kısmi checkout'u başlat** | Yalnızca listelenen klasörleri checkout eder. Kısmi checkout açıldıktan sonra aynı düğme **Klasör listesini uygula** olur ve düzenlenen listeyi uygular: listeden çıkan bir klasör çalışma ağacınızdan kaldırılır. Liste boşken soluktur. |
+| **Kısmi checkout'u durdur** | Tam checkout'a döner: tüm dosyalar geri gelir (bir onaydan sonra). Kısmi checkout kapalıyken soluktur. |
+| **Kısmi checkout'u yenile** | Geçerli listeyi yeniden uygular (örneğin bir betik ya da başka bir araç liste dışındaki dosyaları checkout ettikten sonra). Alandaki gönderilmemiş metni değil, geçerli klasörleri gönderir. Kısmi checkout kapalıyken soluktur. |
+
+Düğmeler olağan arka plan eylemleri olarak çalışır (biri çalışırken sayfa "kısmi checkout uygulanıyor..." gösterir). İletişim
+kutusu gibi, bunlar da Geri Al yığınında değildir: hiçbir şey kaybolmaz ve **Durdur** her dosyayı geri getirir.
 
 ### Depoya Özel: LFS
 

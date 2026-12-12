@@ -385,7 +385,7 @@ aynı şeyi çevrimdışı sunar (gerçek bir bare depo üzerinde GitLab biçiml
 
 ![Feature Başlat: tür, slug, başlangıç noktası ve oluşturacağı dal adı](../images/workflow-start.png)
 
-![Ayarlar > Depoya Özel Ayarlar > İş akışı: şablon, algılama ve temel dal düzenleyicisi](../images/workflow-settings.png)
+![Ayarlar > Depoya Özel Ayarlar > İş akışı, Genel sekmesi: şablon, dallardan algılama, hook'lar ve issue akışı, yanında Kurallar sekmesi](../images/workflow-settings.png)
 
 Aşağıdakilerin tümü yalnızca bir iş akışı olan bir depoda görünür (bir
 `.gitpoulpi/workflow.toml` veya sizin bir geçersiz kılmanız). Yoksa hiçbir şey değişmez:

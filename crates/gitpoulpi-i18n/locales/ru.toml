@@ -2311,7 +2311,7 @@ tip_pull_all_branches_ff_only = "Как «{$Pull} все ветки», но те
 tip_pull_all_branches_rebase = "Как «{$Pull} все ветки», но текущая ветка переносится на свой upstream через {$rebase}."
 # context: status line while "Pull all branches" runs
 pulling_all_branches = { git = "pull всех веток...", local = "получение изменений всех веток..." }
-menu_title = "remote {name}"
+menu_title = "удалённый {name}"
 fetch_remote = { git = "Fetch {name}", local = "Загрузить {name}" }
 copy_name = "Копировать имя remote"
 copy_link = "Копировать ссылку на remote"
@@ -7090,7 +7090,7 @@ rebase_onto = "{$Rebase} на {name}"
 rebase_plain = "{$Rebase}"
 rebase_interactive = { git = "Интерактивный {$rebase}", local = "Интерактивное {$rebase}" }
 cherry_pick = { one = { git = "{$Cherry_pick}: {n} commit", local = "{$Cherry_pick}: {n} коммит" }, few = { git = "{$Cherry_pick}: {n} commit'а", local = "{$Cherry_pick}: {n} коммита" }, many = { git = "{$Cherry_pick}: {n} commit'ов", local = "{$Cherry_pick}: {n} коммитов" }, other = { git = "{$Cherry_pick}: {n} commit'ов", local = "{$Cherry_pick}: {n} коммитов" } }
-revert = { git = "Revert {id}", local = "Revert {id}" }
+revert = { git = "Revert {id}", local = "Откатить {id}" }
 revert_plain = { git = "Revert", local = "Revert" }
 # context: a branching workflow action; {rest} is what it did (finish feature/x)
 flow = "Flow {rest}"

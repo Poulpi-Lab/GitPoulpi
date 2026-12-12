@@ -4407,7 +4407,7 @@ markdown_editor_4 = "öppna eller stäng Skriv med AI (den skriver bara ett utka
 global_10_keys = "{{*global.context_menu}} eller högerklick"
 mouse_basics_1_keys = "klick"
 mouse_basics_2_keys = "dubbelklick"
-mouse_basics_3_keys = "hover"
+mouse_basics_3_keys = "hovra"
 mouse_basics_4_keys = "dra"
 mouse_basics_5_keys = "klicka ×"
 navigation_prefix_then_5_keys = "{{global.nav_prefix}} <märke>"
@@ -4456,7 +4456,7 @@ repositories_and_tabs_17_keys = "{{global.nav_prefix}} sedan , / ? / 1..n"
 repositories_and_tabs_29_keys = "mus"
 settings_preferences_the_5_keys = "*(skriv)*, Backspace, Enter"
 text_fields_filters_2_keys = "Shift+(valfri rörelse)"
-mouse_gestures_in_1_keys = "Hover & tooltips"
+mouse_gestures_in_1_keys = "Hovring och verktygstips"
 mouse_gestures_in_2_keys = "Dra & släpp"
 mouse_gestures_in_3_keys = "Textmarkering"
 mouse_gestures_in_4_keys = "Hjul"
@@ -5791,7 +5791,7 @@ tag_placeholder = "meddelande"
 # context: the primary button of the dialog that annotates an existing tag
 tag_annotate_button = "Annotera"
 # context: the primary button of the dialog that creates an annotated tag
-tag_create_button = "Create {$tag}"
+tag_create_button = "Skapa {$tag}"
 # context: hint under the multi-line message field of the tag dialog; {key} is the key that applies
 keys_hint = "Enter: ny rad, {key}: tillämpa, Esc: avbryt"
 # context: title of the dialog that sets the upstream (the remote branch it tracks) of a local branch; {branch} is the local branch
@@ -6017,7 +6017,7 @@ install_hint = "{error} - installera git-lfs från {url}"
 config_reread = "konfigurationen kunde inte läsas om: {error}"
 
 [confirm_button]
-force_push = { git = "Force {$push}", local = "Force {$push}" }
+force_push = { git = "Force {$push}", local = "Tvinga {$push}" }
 remove = "Ta bort"
 delete = "Radera"
 discard = "Förkasta"
@@ -8935,9 +8935,9 @@ f_enc_from = "Filerna är i"
 o_enc_detect = "Identifiera den (BOM, UTF-8, annars reserven)"
 f_enc_fallback = "Reserv när det inte är UTF-8"
 o_enc_utf8 = "UTF-8"
-o_enc_utf8_bom = "UTF-8 with BOM"
-o_enc_utf16le = "UTF-16 LE (with BOM)"
-o_enc_utf16be = "UTF-16 BE (with BOM)"
+o_enc_utf8_bom = "UTF-8 med BOM"
+o_enc_utf16le = "UTF-16 LE (med BOM)"
+o_enc_utf16be = "UTF-16 BE (med BOM)"
 o_enc_cp1252 = "Windows-1252"
 o_enc_latin1 = "ISO-8859-1 (Latin-1)"
 e_enc_same = "Källan och målet är desamma."
@@ -10331,7 +10331,7 @@ action_merge = "{$Merge} från {remote}"
 # context: action: replay the local commits on top of the remote's, then send; {remote} is the remote
 action_rebase = "{$Rebase} på {remote}"
 # context: action: overwrite the remote's branch, refused if it moved since the plan
-action_force = "Force {$push} (lease)"
+action_force = "Tvinga {$push} (lease)"
 # context: action: leave this remote out
 action_skip = "Hoppa över"
 # context: line under a row whose merge would conflict; {n} is the number of files, {files} their names

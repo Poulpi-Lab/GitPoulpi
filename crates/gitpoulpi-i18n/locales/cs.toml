@@ -1980,7 +1980,7 @@ view_merged_closed = { git = "Merged / zavřené", local = "Sloučené / zavřen
 view_all = "Všechny"
 view_issue_open = "Otevřené"
 view_issue_all = "Všechny"
-bot_suffix = "App bot"
+bot_suffix = "bot App"
 view_assigned = "Přiřazené mně"
 view_closed = "Zavřené"
 dur_seconds = "{n} s"
@@ -2319,7 +2319,7 @@ tip_pull_all_branches_ff_only = "Jako {$Pull} všechny větve, ale aktuální v�
 tip_pull_all_branches_rebase = "Jako {$Pull} všechny větve, ale aktuální větev se přesune na svůj upstream pomocí {$rebase}."
 # context: status line while "Pull all branches" runs
 pulling_all_branches = "stahování všech větví..."
-menu_title = "remote {name}"
+menu_title = "vzdálený {name}"
 fetch_remote = "{$Fetch} {name}"
 copy_name = "Kopírovat název remote"
 copy_link = "Kopírovat odkaz na remote"
@@ -4622,7 +4622,7 @@ sections_reset_done = "Tento repozitář se opět řídí výchozími sekcemi"
 # context: status message: the last visible left pane section cannot be hidden
 sections_last_one = "Alespoň jedna sekce musí zůstat viditelná"
 section_local = "LOKÁLNÍ"
-section_remote = "REMOTE"
+section_remote = "VZDÁLENÉ"
 section_worktrees = "WORKTREES"
 section_stashes = "{$STASHES}"
 section_tags = "{$TAGS}"
@@ -7081,7 +7081,7 @@ rebase_onto = "{$Rebase} na {name}"
 rebase_plain = "{$Rebase}"
 rebase_interactive = { git = "Interaktivní {$rebase}", local = "Interaktivní {$rebase}" }
 cherry_pick = { one = "{$Cherry_pick} {n} {$commit}", few = "{$Cherry_pick} {n} {$commits}", other = "{$Cherry_pick} {n} {$commit}ů" }
-revert = { git = "Revert {id}", local = "Revert {id}" }
+revert = { git = "Revert {id}", local = "Vrátit {id}" }
 revert_plain = { git = "Revert", local = "Revert" }
 # context: a branching workflow action; {rest} is what it did (finish feature/x)
 flow = "Flow {rest}"
@@ -7493,12 +7493,12 @@ compare_placeholder = "Porovnat s"
 compare_base = "Porovnat: základ"
 compare_item = "Porovnat: patch set {n}"
 loading_compare = "čtení rozdílu od patch setu {n}..."
-submit_button = "Submit"
-abandon_button = "Abandon"
+submit_button = "Začlenit"
+abandon_button = "Zahodit"
 submit_prompt = "Submit {id} na serveru? GitPoulpi to nemůže vrátit."
-submit_yes = "Submit"
+submit_yes = "Začlenit"
 abandon_prompt = "Abandon {id} na serveru? GitPoulpi to nemůže vrátit (změnu obnovte v Gerritu)."
-abandon_yes = "Abandon"
+abandon_yes = "Zahodit"
 change_submitted = "{id}: submit proveden"
 change_abandoned = "{id}: abandon proveden"
 why_cannot_submit = "server neuvádí, že lze tuto změnu nyní submitnout (chybí hlas nebo kontrola, nebo je uzavřená)"
@@ -8589,7 +8589,7 @@ f_script_path = "Soubor skriptu"
 f_script_source = "Skript z"
 f_script_text = "Skript"
 f_secret_values = "Tajné hodnoty"
-f_seed = "Seed"
+f_seed = "Semínko"
 f_set_email = "Nový e-mail"
 f_set_name = "Nové jméno"
 f_shift = "Posunout o"
@@ -8925,9 +8925,9 @@ f_enc_from = "Soubory jsou v kódování"
 o_enc_detect = "Zjistit (BOM, UTF-8, jinak záložní)"
 f_enc_fallback = "Záložní, když to není UTF-8"
 o_enc_utf8 = "UTF-8"
-o_enc_utf8_bom = "UTF-8 with BOM"
-o_enc_utf16le = "UTF-16 LE (with BOM)"
-o_enc_utf16be = "UTF-16 BE (with BOM)"
+o_enc_utf8_bom = "UTF-8 s BOM"
+o_enc_utf16le = "UTF-16 LE (s BOM)"
+o_enc_utf16be = "UTF-16 BE (s BOM)"
 o_enc_cp1252 = "Windows-1252"
 o_enc_latin1 = "ISO-8859-1 (Latin-1)"
 e_enc_same = "Zdrojové a cílové kódování jsou stejné."
@@ -9276,7 +9276,7 @@ res_steps = "Kroky ({n})"
 # context: heading over what the AI proposed but was refused
 res_left_out = "Vynecháno"
 # context: a refused step; {n} its place, {what} its command, {reason} why
-res_left_step = "step {n} `{what}`: {reason}"
+res_left_step = "krok {n} `{what}`: {reason}"
 # context: a refused field; {what} its name, {reason} why
 res_left_item = "{what}: {reason}"
 # context: heading over the AI's remarks
@@ -9693,7 +9693,7 @@ tls_help = "Šifruje HTTP endpoint; server ukončuje TLS sám, takže prosté sp
 # context: TLS choice: no encryption
 tls_off = "Vypnuto"
 # context: TLS choice: the server makes its own certificate
-tls_self_signed = "Self-signed"
+tls_self_signed = "Samopodepsaný"
 # context: TLS choice: the user supplies a certificate and a key file
 tls_files = "Soubory"
 # context: label of a path field in Settings > Agents & MCP: the TLS certificate file

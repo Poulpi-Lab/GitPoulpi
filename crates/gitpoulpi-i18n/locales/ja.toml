@@ -1981,7 +1981,7 @@ view_merged_closed = { git = "{$merge}済み / クローズ", local = "マージ
 view_all = "すべて"
 view_issue_open = "オープン"
 view_issue_all = "すべて"
-bot_suffix = "App bot"
+bot_suffix = "App ボット"
 view_assigned = "自分に割り当て"
 view_closed = "クローズ"
 dur_seconds = "{n}秒"

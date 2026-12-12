@@ -221,7 +221,7 @@ GitPoulpi також зберігає такі файли:
 
 | Що | Де |
 |---|---|
-| Налаштування (`config.toml`, `tui.toml` і, для [GitPoulpi Desktop](desktop.md), `desktop.toml`) та сесії | Тека конфігурації вашої ОС. `GITPOULPI_CONFIG_DIR` змінює її. |
+| Налаштування (`config.toml`, `tui.toml` і, для [GitPoulpi Desktop](desktop.md), `desktop.toml`) і сеанси | Папка конфігурації вашої ОС. `GITPOULPI_CONFIG_DIR` її змінює. |
 | Стан окремих репозиторіїв | Типово `gitpoulpi/` усередині папки `.git` репозиторію (`session.per_repo_state_dir` може перенести його до `.gitpoulpi/` у робочому дереві або до папки даних користувача). |
 | Кеші (аватари) | Папка кешу вашої ОС. |
 | Токени й API-ключі | Ваш credential helper. **Налаштування > SSH і облікові дані > Забути всі імена користувачів і паролі** їх видаляє. |

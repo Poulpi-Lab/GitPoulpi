@@ -637,9 +637,9 @@ font_ui = "Шрифт інтерфейсу"
 font_ui_size = "Розмір шрифту інтерфейсу"
 font_ui_weight = "Насиченість шрифту інтерфейсу"
 font_ui_area = "Панель інструментів, меню, вкладки, діалоги, Налаштування і рядок стану."
-font_log = "Шрифт журналу Log"
-font_log_size = "Розмір шрифту журналу Log"
-font_log_weight = "Насиченість шрифту журналу Log"
+font_log = "Шрифт Log"
+font_log_size = "Розмір шрифту Log"
+font_log_weight = "Насиченість шрифту Log"
 font_log_area = "Рядки Log (Повідомлення, Автор, Дата, SHA) і заголовки його стовпців."
 font_sidebar = "Шрифт бічних панелей"
 font_sidebar_size = "Розмір шрифту бічних панелей"
@@ -655,7 +655,7 @@ font_code_weight = "Насиченість шрифту коду"
 font_code_area = "Вміст файлів, зміни і редактори (моноширинний шрифт)."
 font_family_help = "У списку шрифти, встановлені на цьому комп'ютері; «Типовий» означає шрифт, вбудований у застосунок. Шрифт, якого більше немає в системі, показується вбудованим. Застосовується одразу. Лише в настільному застосунку."
 font_size_help = "У пікселях за масштабу 100%, від {min} до {max} (типово {default}). Застосовується одразу. Лише в настільному застосунку."
-font_weight_help = "Тонкий, Звичайний, Середній, Напівжирний або Жирний (типово Звичайний). Текст, жирний навмисно, наприклад заголовок, лишається жирним. Застосовується одразу. Лише в настільному застосунку."
+font_weight_help = "Світлий, Звичайний, Середній, Напівжирний або Жирний (типово Звичайний). Текст, жирний навмисно, наприклад заголовок, лишається жирним. Застосовується одразу. Лише в настільному застосунку."
 font_default = "Типовий ({name})"
 log_row_spacing = "Міжрядковий інтервал"
 log_row_spacing_help = "Відстань між двома рядками Log. Компактний (типово) дає щільний список; Зручний і Просторий додають місця, а граф, кружечки й текст лишаються по центру. Застосовується одразу. Лише в настільному застосунку."
@@ -840,7 +840,7 @@ layout_scroll = "Прокрутка вбік"
 menu_bar_auto = "Авто (Alt або F10)"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Завжди видимий"
-weight_light = "Тонкий"
+weight_light = "Світлий"
 weight_regular = "Звичайний"
 weight_medium = "Середній"
 weight_semibold = "Напівжирний"
@@ -1663,7 +1663,7 @@ announce_managed = "Це встановлення керується вашим 
 # context: line in the update panel for the Docker image; the commands follow
 announce_container = "Це образ контейнера. Щоб оновити, завантажте новіший образ:"
 # context: line in the update panel: the app cannot write its own folder
-announce_legacy_read_only = "GitPoulpi не може писати у свою теку, тож не може замінити себе. Натомість завантажте нову версію."
+announce_legacy_read_only = "GitPoulpi не може писати у свою папку, тож не може замінити себе. Натомість завантажте нову версію."
 # context: line in the update panel: the apt repository of GitPoulpi is not set up on this computer
 announce_apt = "Репозиторій apt для GitPoulpi не налаштовано на цьому комп'ютері. Натомість завантажте пакунок .deb нової версії."
 # context: line in the update panel: there is no way to go back to the previous version
@@ -1741,7 +1741,7 @@ via_docker = "образ Docker"
 # context: after "Installed with:": cargo, the Rust package manager; keep the name
 via_cargo = "cargo"
 # context: after "Installed with:": a release archive in a folder this user cannot write
-via_legacy_read_only = "архів випуску (тека лише для читання)"
+via_legacy_read_only = "архів випуску (папка лише для читання)"
 # context: after "Installed with:": a development build with no install record
 via_dev = "збірка для розробки (без запису про встановлення)"
 # context: setting row on the Synchronization page, read only: how the app was installed
@@ -5611,8 +5611,8 @@ undo_remote_ref_moved = "{name} на {remote} вказує на {actual}, а н�
 undo_remote_object_missing = "{object} більше немає в цьому репозиторії (його видалив збирач сміття), тож гілку або {$tag} не можна відновити на віддаленому сервері через {$push_noun}"
 repo_auth_unavailable = "Вхід цього репозиторію не можна використати: {reason}"
 repo_auth_command_changed = "{path} змінився після того, як ви підтвердили його як команду облікових даних цього репозиторію. Підтвердьте команду знову."
-worktree_in_use = "теку worktree {path} використовує програма (у ній відкрито файл, або це поточна тека програми): нічого не видалено; закрийте цю програму та видаліть worktree ще раз"
-worktree_folder_left = "worktree {path} видалено, але його теку видалити не вдалося ({reason}); закрийте те, що її використовує, і видаліть worktree ще раз, щоб видалити теку"
+worktree_in_use = "папку worktree {path} використовує програма (у ній відкрито файл, або це поточна папка програми): нічого не видалено; закрийте цю програму та видаліть worktree ще раз"
+worktree_folder_left = "worktree {path} видалено, але його папку видалити не вдалося ({reason}); закрийте те, що її використовує, і видаліть worktree ще раз, щоб видалити папку"
 token_command_failed = "Команда токена цього репозиторію завершилася помилкою."
 token_command_failed_tail = "Команда токена цього репозиторію завершилася помилкою: {tail}"
 token_command_failed_code = "Команда токена цього репозиторію завершилася помилкою (код {code})."
@@ -5628,7 +5628,7 @@ link_lost = "помилка: втрачено з'єднання з демоно�
 error_line = "помилка: {error}"
 optimistic_wait = "Не надіслано: {name} показано заздалегідь, поки триває {action}. Спробуйте ще раз після завершення."
 optimistic_rolled_back = "{action}: не вдалося; зміну, показану заздалегідь, скасовано. {error}"
-folder_left_in_place = "Теку {path} залишено на місці: її використовує інша програма"
+folder_left_in_place = "Папку {path} залишено на місці: її використовує інша програма"
 unsaved_changes = "незбережені зміни в {path} - спершу збережіть або відкиньте їх"
 auto_fetching = "автозавантаження всіх remote..."
 ai_wrote_commit = { git = "ШІ написав повідомлення commit'у - перегляньте, потім commit", local = "ШІ написав повідомлення коміту - перегляньте, потім закомітьте" }
@@ -6313,7 +6313,7 @@ alias_help = "Коротка команда, що запускає GitPoulpi з 
 alias_none = "Немає"
 alias_status = "Стан псевдоніма"
 alias_add = "Псевдонім нової вкладки"
-alias_add_help = "Друга коротка команда, наприклад gpa, яка відкриває поточну теку новою вкладкою вже запущеного GitPoulpi (gitpoulpi --add) замість запуску ще одного. Якщо жоден не запущено, вона запускає GitPoulpi як звичайно. Кнопка «Створити» створює її разом із псевдонімом команди вище. Введіть у списку будь-яке ім'я, щоб використати власне. Правила імені ті самі."
+alias_add_help = "Друга коротка команда, наприклад gpa, яка відкриває поточну папку новою вкладкою вже запущеного GitPoulpi (gitpoulpi --add) замість запуску ще одного. Якщо жоден не запущено, вона запускає GitPoulpi як звичайно. Кнопка «Створити» створює її разом із псевдонімом команди вище. Введіть у списку будь-яке ім'я, щоб використати власне. Правила імені ті самі."
 alias_add_status = "Стан (нова вкладка)"
 alias_set_name = "введіть ім'я вище"
 alias_bad_space = "в імені є пробіл"
@@ -6372,7 +6372,7 @@ installation_help = "Яка це інсталяція GitPoulpi: як її вс�
 # context: value of the Installation row; {kind} is the install kind (dev, portable...), {path} its folder, {env} the environment name
 installation_info = "{kind}, {path}, середовище {env}"
 # context: end of the help line of the Installation row, which shows the whole folder when the value is cut; {path} is the install folder
-installation_folder = "Тека: {path}"
+installation_folder = "Папка: {path}"
 name = "Назва лаунчера"
 name_help = "Назва ярликів цієї інсталяції та її пункту в меню файлового менеджера. Перейменовується лише ця інсталяція."
 name_primary = "основна інсталяція завжди називається GitPoulpi"
@@ -7027,7 +7027,7 @@ detail_sequence = "Зроблено послідовністю «{name}», кр�
 
 # Рядки історії скасувань, що збираються під час показу з виду запису
 [undo_label]
-amend_commit = "Змінити {id}"
+amend_commit = "Amend {id}"
 commit = "{$Commit} {subject}"
 amend = "Amend {subject}"
 compose = { one = { git = "Композер: {n} commit", local = "Композер: {n} коміт" }, few = { git = "Композер: {n} commit'и", local = "Композер: {n} коміти" }, many = { git = "Композер: {n} commit'ів", local = "Композер: {n} комітів" }, other = { git = "Композер: {n} commit'ів", local = "Композер: {n} комітів" } }
@@ -7087,7 +7087,7 @@ rebase_onto = "{$Rebase} на {name}"
 rebase_plain = "{$Rebase}"
 rebase_interactive = { git = "Інтерактивний {$rebase}", local = "Інтерактивне {$rebase}" }
 cherry_pick = { one = { git = "{$Cherry_pick}: {n} commit", local = "{$Cherry_pick}: {n} коміт" }, few = { git = "{$Cherry_pick}: {n} commit'и", local = "{$Cherry_pick}: {n} коміти" }, many = { git = "{$Cherry_pick}: {n} commit'ів", local = "{$Cherry_pick}: {n} комітів" }, other = { git = "{$Cherry_pick}: {n} commit'ів", local = "{$Cherry_pick}: {n} комітів" } }
-revert = { git = "Revert {id}", local = "Відкотити {id}" }
+revert = { git = "Revert {id}", local = "Revert {id}" }
 revert_plain = { git = "Revert", local = "Revert" }
 # context: a branching workflow action; {rest} is what it did (finish feature/x)
 flow = "Flow {rest}"
@@ -10080,13 +10080,13 @@ scope_unknown = "ще не перевірено; виконайте «Перев
 helper_label = "Помічник"
 helper_help = "Помічник облікових даних git: назва програми, шлях або команда, що починається з !."
 command_label = "Команда"
-command_help = "Програма та її аргументи, розділені пробілами. Аргумент із пробілами візьміть у лапки. Оболонка її не запускає, команда виконується в теці репозиторію."
+command_help = "Програма та її аргументи, розділені пробілами. Аргумент із пробілами візьміть у лапки. Оболонка її не запускає, команда виконується в папці репозиторію."
 argv_label = "Запускається як"
 hosts_label = "Хости"
 hosts_help = "Назви хостів через кому. Порожньо означає хост основного remote."
 cache_label = "Кеш (хвилини)"
 cache_help = "Як довго повторно використовується виведений токен. Залиште порожнім для 50."
-command_warning = "Ця команда запускається на вашому комп'ютері щоразу, коли цей репозиторій виконує {$fetch} або {$push}. Використовуйте лише команду, яку ви написали або якій довіряєте. Якщо вона лежить у теці репозиторію, GitPoulpi запитає знову, коли файл зміниться."
+command_warning = "Ця команда запускається на вашому комп'ютері щоразу, коли цей репозиторій виконує {$fetch} або {$push}. Використовуйте лише команду, яку ви написали або якій довіряєте. Якщо вона лежить у папці репозиторію, GitPoulpi запитає знову, коли файл зміниться."
 import_helper = "Використати поточного помічника цього репозиторію"
 import_none = "Цей репозиторій не задає помічника облікових даних для використання."
 import_done = "Помічника скопійовано. Під час збереження буде запит на підтвердження."
@@ -11156,7 +11156,7 @@ about_tagline = "Легкий нативний клієнт Git для робо�
 # context: the About window's title line on the desktop: the product name, keep it as is
 about_name = "GitPoulpi Desktop"
 # context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
-launcher_name_help = "Назва ярликів цього встановлення для робочого стола (меню застосунків, меню Пуск, тека Робочий стіл). Залиште порожнім для GitPoulpi Desktop, з номером, якщо інше встановлення вже має цю назву. З перемикачем версії: GitPoulpi Desktop 1.5. Застосовується одразу."
+launcher_name_help = "Назва ярликів цього встановлення для робочого столу (меню застосунків, меню «Пуск», папка «Робочий стіл»). Залиште порожнім для GitPoulpi Desktop, з номером, якщо інше встановлення вже має цю назву. З перемикачем версії: GitPoulpi Desktop 1.5. Застосовується одразу."
 logo_color_help = "Колір восьминога настільної програми: у заголовку вікна, у вікні «Про програму» та на її ярликах. Термінальний інтерфейс зберігає власний колір; жоден не змінює інший. Вікно «Про програму» змінює те саме налаштування."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 або Enter: вибрати   Esc: закрити"
@@ -11213,7 +11213,7 @@ main = "Основний бекенд"
 main_help = "Виконує всі операції нижче, залишені на «Успадкувати». libgit2 працює всередині GitPoulpi і для більшості читань не запускає процес; системний git запускає програму git, встановлену на цьому комп'ютері. Зміна діє з наступної операції, без перезапуску. Репозиторій може вибрати свій на своїй сторінці «Git і кодування»."
 reset_main = "Скинути до типового"
 reset_main_help = "Повернення до вбудованого основного бекенда libgit2 (старе налаштування general.default_backend теж видаляється)."
-commit_count = { git = "Загальна кількість commits", local = "Загальна кількість комітів" }
+commit_count = { git = "Загальна кількість commit'ів", local = "Загальна кількість комітів" }
 commit_count_value = "{method} (сторінка «Журнал і граф»)"
 heading_both = "Операції, які вміють обидва бекенди"
 both_intro = "«Успадкувати» означає основний бекенд. Примітка під рядком каже, коли libgit2 однаково передає роботу системному git, бо зробив би її неправильно; так є за будь-якого вашого вибору."
@@ -11229,12 +11229,12 @@ op_log = "Журнал і граф"
 op_diff = "{$Diff}"
 op_blame = "Blame"
 op_files = "Вміст файлів і дерева"
-op_refs = { git = "Списки гілок, tags і віддалених", local = "Списки гілок, тегів і віддалених" }
+op_refs = { git = "Списки гілок, tag'ів і віддалених", local = "Списки гілок, тегів і віддалених" }
 op_conflicts = "Списки і прогноз конфліктів"
 op_stage = { git = "Stage і unstage", local = "Додавання в індекс і вилучення з індексу" }
 op_commit = "{$Commit}"
 op_branches = "Створення, перейменування і видалення гілок"
-op_tags = { git = "Створення і видалення tags", local = "Створення і видалення тегів" }
+op_tags = { git = "Створення і видалення tag'ів", local = "Створення і видалення тегів" }
 op_reset = "Reset"
 op_reword = "Зміна повідомлення і amend"
 op_config = "Налаштування репозиторію і URL віддалених"
@@ -11243,7 +11243,7 @@ note_repository = "Вибір для репозиторію тут не діє: 
 note_status = "У репозиторії LFS або під час {$rebase}: системний git."
 note_log = "З фільтром за файлом: системний git."
 note_diff = "{$Diff} робочого дерева та індексу в репозиторії LFS: системний git."
-note_conflicts = { git = "Коли є конфлікти, їх список і тристоронній merge файлу: системний git.", local = "Коли є конфлікти, їх список і тристороннє злиття файлу: системний git." }
+note_conflicts = { git = "Коли є конфлікти, їхній список і тристоронній merge файлу: системний git.", local = "Коли є конфлікти, їхній список і тристороннє злиття файлу: системний git." }
 note_stage = "Hunk'и й рядки, а також усе в репозиторії LFS: системний git."
 note_commit = { git = "З хуками commit або під час завершення merge, cherry-pick чи revert: системний git.", local = "З хуками коміту або під час завершення злиття, cherry-pick чи revert: системний git." }
 note_branches = "Fast-forward поточної гілки, а також усе в репозиторії LFS: системний git."
@@ -11258,7 +11258,7 @@ op_cherry_pick_revert = "{$Cherry_pick} і revert"
 op_stash = "{$Stash}"
 op_worktrees = "Worktree"
 op_submodules = "Підмодулі"
-op_rewrite = { git = "Переписування історії і розділення commit", local = "Переписування історії і розділення комітів" }
+op_rewrite = { git = "Переписування історії і розділення commit'ів", local = "Переписування історії і розділення комітів" }
 op_lfs = "Git LFS"
 op_patches = "Патчі і часткове скасування"
 op_file_history = "Історія файлу"
@@ -11269,7 +11269,7 @@ op_sparse_checkout = "Розріджений checkout"
 op_file_edits = "Ігноровані файли, атрибути і кінці рядків"
 op_recovery = "Перервані операції і відновлення"
 why_network = "Використовує власні транспорти, помічники облікових даних і хуки git."
-why_checkout = "Пише робоче дерево: файлам LFS і текам, відкритим іншою програмою, потрібен git."
+why_checkout = "Пише робоче дерево: файлам LFS і папкам, відкритим іншою програмою, потрібен git."
 why_merge = "{$Merge} у libgit2 не збігається з git (стратегії, пошук перейменувань, хуки)."
 why_rebase = "У libgit2 немає інтерактивного {$rebase}, і він не запускає хуки."
 why_cherry_pick_revert = "Стан секвенсора (CHERRY_PICK_HEAD, REVERT_HEAD) належить git."
@@ -11281,7 +11281,7 @@ why_lfs = "Запускає програму git-lfs."
 why_patches = "git apply і format-patch визначають точні байти патча."
 why_file_history = "libgit2 не вміє стежити за перейменуваннями (--follow)."
 why_patch_ids = "У libgit2 немає patch-id."
-why_remotes = { git = "Одна реалізація підтримує актуальною копію віддалених tags у GitPoulpi.", local = "Одна реалізація підтримує актуальною копію віддалених тегів у GitPoulpi." }
+why_remotes = { git = "Одна реалізація підтримує актуальною копію віддалених tag'ів у GitPoulpi.", local = "Одна реалізація підтримує актуальною копію віддалених тегів у GitPoulpi." }
 why_conflict_resolution = "Одна реалізація пише файли й повертає записи індексу."
 why_sparse_checkout = "У libgit2 немає розрідженого checkout."
 why_file_edits = "Одна реалізація пише файли й питає git check-attr."

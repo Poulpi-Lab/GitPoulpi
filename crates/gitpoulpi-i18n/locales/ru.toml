@@ -7090,7 +7090,7 @@ rebase_onto = "{$Rebase} на {name}"
 rebase_plain = "{$Rebase}"
 rebase_interactive = { git = "Интерактивный {$rebase}", local = "Интерактивное {$rebase}" }
 cherry_pick = { one = { git = "{$Cherry_pick}: {n} commit", local = "{$Cherry_pick}: {n} коммит" }, few = { git = "{$Cherry_pick}: {n} commit'а", local = "{$Cherry_pick}: {n} коммита" }, many = { git = "{$Cherry_pick}: {n} commit'ов", local = "{$Cherry_pick}: {n} коммитов" }, other = { git = "{$Cherry_pick}: {n} commit'ов", local = "{$Cherry_pick}: {n} коммитов" } }
-revert = { git = "Revert {id}", local = "Откатить {id}" }
+revert = { git = "Revert {id}", local = "Revert {id}" }
 revert_plain = { git = "Revert", local = "Revert" }
 # context: a branching workflow action; {rest} is what it did (finish feature/x)
 flow = "Flow {rest}"

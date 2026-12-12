@@ -41,7 +41,7 @@ poucas funcionalidades do terminal que deixa de fora.
 | Consultar, criar e gerir pull requests e issues | [Pull requests e issues](pull-requests-and-issues.md) | As secções **PULL REQUESTS** e **ISSUES** da barra lateral Refs (`n` cria um); paleta **Pull requests: criar pull request...**, **Alojamento: nova issue...**. Ligue primeiro uma conta: [Integrações de alojamento e de gestores de issues](hosting-integration.md) |
 | Ler e responder à discussão de uma issue ou de um pedido | [Conversas](conversations.md) | `Enter` numa linha de issue, num cartão do quadro ou numa linha do Radar; paleta **Alojamento: abrir a conversa de uma issue...** |
 | Ver as minhas issues como um quadro | [O quadro de issues](pull-requests-and-issues.md#o-quadro-de-issues) | O botão **Quadro** do cabeçalho de ISSUES; paleta **Issues: abrir quadro** |
-| Guardar issues como notas Markdown, sem token | [Issues locais e Obsidian](local-issues.md) | A secção ISSUES, fornecedor **Markdown local - <nome>**; paleta **Issues locais: abrir no Obsidian...** |
+| Guardar issues como notas Markdown, sem token | [Issues locais e Obsidian](local-issues.md) | A secção ISSUES, fornecedor `Local Markdown - <name>`; paleta **Issues locais: abrir no Obsidian...** |
 | Reescrever autores, datas, mensagens ou ficheiros em muitos commits | [Reescrita do histórico](history-rewrite.md) | `Ctrl+G Shift+H`; paleta **Reescrever: painel do histórico** |
 | Desfazer (ou refazer) uma operação | [Desfazer e refazer](undo-redo.md) | `Ctrl+Z` / `Ctrl+Y`; `Alt+Z` abre o histórico de desfazer; paleta **Editar: desfazer** |
 | Executar várias ações com uma tecla (stage, mensagem de IA, commit, push...) | [Sequências](sequences.md) | Definições > Sequências; paleta **Sequência: <nome>** |

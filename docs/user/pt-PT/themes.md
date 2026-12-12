@@ -44,7 +44,7 @@ contrário (veja "Deteção do sistema" abaixo); o antigo `default` é o mesmo q
 
 ### Importados de terminalcolors.com
 
-Importados das paletas de terminal de terminalcolors.com; cada esquema pertence
+Importados das paletas de terminal de [terminalcolors.com](https://terminalcolors.com/) (cada família da tabela leva à sua página lá); cada esquema pertence
 aos seus autores. 90 predefinições são construídas a partir do fundo, do primeiro
 plano, da seleção e das 16 cores ANSI da paleta (accent = azul, success = verde,
 warning = amarelo, danger = vermelho, AI = magenta, muted = preto brilhante),

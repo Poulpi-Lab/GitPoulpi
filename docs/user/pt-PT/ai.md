@@ -550,9 +550,9 @@ gitpoulpi ai hosting-reply --issue-title "Crash com configuração vazia" --hint
 gitpoulpi ai hosting-reply --item 7 --read-repo --hint "é um bug nosso?"
 ```
 
-`--conversation` aceita um ficheiro, `-` para o standard input, ou o próprio JSON: o JSON que `hosting issue comments`
-(ou `hosting review conversation`) imprime, ou uma página mais antiga com um `header` e `entries`, a forma em que o
-GitPoulpi guarda uma conversa. Em alternativa, `--item <ref>` obtém a conversa do próprio host (`7` ou `#7` uma issue,
+`--conversation` aceita um ficheiro, `-` para o standard input, ou o próprio JSON: o JSON que `hosting issue comments --json`
+ou `hosting review conversation --json` imprime (uma página mais antiga com um `header` e `entries` também é aceite), pelo que
+`gitpoulpi hosting issue comments 7 --json | gitpoulpi ai hosting-reply --conversation -` funciona; `--item <ref>` obtém a conversa do próprio host (`7` ou `#7` uma issue,
 `!7` um pull request). Com `--read-repo`, `--pr-base REV --pr-head REV` põem o diff de um pull request no contexto; o
 `context` da resposta diz que partes foram lidas, se foram reutilizadas, os tokens de cache do fornecedor e a sessão do
 agente. A ferramenta MCP `ai_hosting_reply` é o mesmo comando e é só de leitura.

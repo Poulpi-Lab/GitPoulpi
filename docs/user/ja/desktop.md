@@ -73,6 +73,7 @@ gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--
 そのため、インターフェース設定（言語、テーマ、グラフの色、レイアウト、列、diff と画像の表示、日付、キー割り当てなど）は**インターフェースごとに 1 つの値**を持ちます。デスクトップのウィンドウでテーマを変えてもターミナル UI のテーマは変わらず、その逆も同じです。各キーの分類は `crates/gitpoulpi-config/src/split.rs` の `KEY_HOME` にあります。
 
 - **初回の起動では組み込みの既定値を使います。** `desktop.toml` は `tui.toml` からコピーされません。ファイルがなければ、ウィンドウは言語 **自動**、テーマ **システム** で起動します（`crates/gitpoulpi-config/src/schema/desktop_ui.rs` の `DesktopUiConfig::default()`。共有の既定値はすべて `crates/gitpoulpi-config/src/schema/ui.rs` の `UiConfig::default()` から取ります）。ターミナル UI と異なる既定値が 1 つあります。**作成者のアバター**（[`ui.avatars`](desktop-toml.md#desktoptoml-の-ui)）は **グラフ** です（ターミナル UI ではオフ）。ファイルに明示した値が優先されます。
+- **Terminal (16 colors) はターミナル UI だけのテーマです。** このテーマ（`terminal`）はターミナル自身の 16 色だけを使い、ウィンドウでは読みにくいため、デスクトップのウィンドウには一覧に出ず、`gitpoulpi config set desktop.ui.theme terminal` も拒否します。まだこれを指定している `desktop.toml` や `--theme` は既定のテーマ **システム** になります。ファイルはそのまま残ります。
 - **ほかの場所で行った編集は 1 秒以内に反映されます**：テキストエディター、CLI、別のウィンドウなど。
 - **CLI では**、デスクトップのキーは `desktop.ui.<キー>` と書きます。`gitpoulpi config set desktop.ui.theme nord` は `desktop.toml` に書き込み、`gitpoulpi config path` はそのパスを `desktop_file` として表示します。変数 `GITPOULPI_DESKTOP_UI_<KEY>` は、ターミナル UI の `GITPOULPI_UI_<KEY>` と同じく、1 回の実行のあいだだけキーを上書きします。
 - **キー割り当て**：**設定 > キーボードとマウス** は `desktop.toml` の [`[keybindings]`](desktop-toml.md#keybindings) テーブルを編集します。構文と規則はターミナル UI のものと同じです（[キーバインド](keybindings.md#再割り当て)を参照）。

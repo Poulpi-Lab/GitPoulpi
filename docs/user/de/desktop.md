@@ -177,6 +177,12 @@ der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
   weicht von dem der Terminal-UI ab: **Autoren-Avatare**
   ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml)) ist **Graph** (in der
   Terminal-UI aus). Ein ausdrücklicher Wert in der Datei hat Vorrang.
+- **Terminal (16 Farben) bleibt in der Terminal-UI.** Dieses Design
+  (`terminal`) nutzt nur die eigenen 16 Farben des Terminals und ist in einem
+  Fenster nicht lesbar: Das Desktop-Fenster listet es nicht auf, und
+  `gitpoulpi config set desktop.ui.theme terminal` lehnt es ab. Eine
+  `desktop.toml` oder ein `--theme`, die es noch nennen, erhalten das
+  Standard-Design **System**; die Datei bleibt, wie sie ist.
 - **Änderungen von anderer Stelle gelten innerhalb einer Sekunde**: aus einem
   Texteditor, der CLI oder einem anderen Fenster.
 - **In der CLI** heißen die Desktop-Schlüssel `desktop.ui.<schlüssel>`:

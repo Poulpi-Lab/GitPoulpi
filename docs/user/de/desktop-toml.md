@@ -18,7 +18,7 @@ Diese Schlüssel haben dieselben Namen, Werte und Bedeutungen wie in der `tui.to
 
 | Schlüssel | Standard | Werte und Wirkung |
 |---|---|---|
-| `ui.theme` | `"system"` | Das Farbdesign: ein eingebauter Slug (`gitpoulpi theme list` listet alle), der Slug einer Datei in `<config>/themes/` oder `system` (GitPoulpi Dark oder Light, je nach Erscheinungsbild des Systems, live nachgeführt). Siehe [Designs](themes.md). |
+| `ui.theme` | `"system"` | Das Farbdesign: ein eingebauter Slug (`gitpoulpi theme list` listet alle), der Slug einer Datei in `<config>/themes/` oder `system` (GitPoulpi Dark oder Light, je nach Erscheinungsbild des Systems, live nachgeführt). Das Design **Terminal (16 Farben)** (`terminal`) der Terminal-UI wird nicht angeboten: Eine Datei, die es nennt, erhält `system`. Siehe [Designs](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Spurpalette: `theme` (dem Design folgen) oder ein beliebiger Name einer Spurpalette. |
 | `ui.graph_lane_background` | `"off"` | `off` oder `row_tint` (ein schwaches Band in der Spurfarbe hinter dem Graphen, plus ein Balken an seinem Rand). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (nur mit `row_tint`). |

@@ -271,16 +271,27 @@ fn the_theme_list_has_system_the_filters_the_chips_and_the_key_line(cx: &mut Tes
     press(cx, window, "enter");
     settle(cx, window);
     let p = cx.update(|cx| picker::current(cx)).expect("the theme list");
-    let (first, title, segment, footer) = cx.read(|cx| {
+    let terminal = gitpoulpi_config::theme::preset("terminal")
+        .expect("the terminal preset")
+        .name;
+    let (first, title, segment, footer, has_terminal) = cx.read(|cx| {
         let p = p.read(cx);
         (
             p.rows().first().map(|r| r.label.to_string()),
             p.title_text(),
             p.segment(),
             p.footer_text().map(|t| t.to_string()),
+            p.rows()
+                .iter()
+                .any(|r| r.label.as_ref() == terminal.as_str()),
         )
     });
-    let n = gitpoulpi_config::theme::presets().len() + 1;
+    // The 16-colour `terminal` preset is not offered by the desktop (the terminal UI keeps it).
+    assert!(
+        !has_terminal,
+        "the palette's theme list leaves out {terminal}"
+    );
+    let n = gitpoulpi_config::theme::desktop_presets().len() + 1;
     assert_eq!(
         first.as_deref(),
         Some(gitpoulpi_i18n::msg::desktop::THEME_SYSTEM.get())

@@ -1063,6 +1063,27 @@ fn all() -> &'static Vec<ThemeSpec> {
     })
 }
 
+/// Presets the desktop never offers: `terminal` paints with the terminal's
+/// own 16 colours, which a desktop window can only guess, and is not readable
+/// there. The terminal UI lists them as any other preset.
+pub const DESKTOP_HIDDEN_PRESETS: &[&str] = &["terminal"];
+
+/// Whether the desktop leaves `slug` out of its theme lists (a retired alias
+/// works too).
+pub fn is_desktop_hidden(slug: &str) -> bool {
+    DESKTOP_HIDDEN_PRESETS.contains(&canonical_slug(slug))
+}
+
+/// The presets the desktop offers: [`presets`] without
+/// [`DESKTOP_HIDDEN_PRESETS`], same order.
+pub fn desktop_presets() -> Vec<ThemeSpec> {
+    all()
+        .iter()
+        .filter(|t| !is_desktop_hidden(&t.slug))
+        .cloned()
+        .collect()
+}
+
 /// Theme and lane palette slugs that were renamed: an old config file or
 /// command line that still says the old one keeps its look. Silent on
 /// purpose (never listed, never warned about). None today.

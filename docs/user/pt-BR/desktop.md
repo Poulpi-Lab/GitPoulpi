@@ -171,6 +171,12 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
   interface de terminal: **Avatares dos autores**
   ([`ui.avatars`](desktop-toml.md#ui-no-desktoptoml)) é **graph** (na interface
   de terminal fica desativado). Um valor explícito no arquivo prevalece.
+- **Terminal (16 colors) fica na interface de terminal.** Esse tema
+  (`terminal`) usa apenas as 16 cores do próprio terminal e não é legível em
+  uma janela: a janela desktop não o lista, e
+  `gitpoulpi config set desktop.ui.theme terminal` o recusa. Um
+  `desktop.toml` ou um `--theme` que ainda o nomeia recebe o tema padrão
+  **Sistema**; o arquivo fica como está.
 - **Edições feitas em outro lugar valem em menos de um segundo**: um editor de
   texto, a CLI ou outra janela.
 - **Pela CLI**, as chaves do desktop são `desktop.ui.<chave>`:

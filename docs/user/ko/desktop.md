@@ -151,6 +151,11 @@ CLI나 MCP 서버는 같은 세션에 참여하므로, 에이전트가 하는 �
   가져옵니다). 터미널 UI와 다른 기본값이 하나 있습니다. **작성자 아바타**
   ([`ui.avatars`](desktop-toml.md#desktoptoml의-ui))는 **그래프**입니다(터미널
   UI에서는 끔). 파일에 명시한 값이 우선합니다.
+- **Terminal (16 colors)는 터미널 UI에만 있습니다.** 이 테마(`terminal`)는
+  터미널 자체의 16색만 써서 창에서는 읽기 어렵기 때문에, 데스크톱 창은 목록에
+  보여 주지 않고 `gitpoulpi config set desktop.ui.theme terminal`도 거부합니다.
+  여전히 이 테마를 지정한 `desktop.toml`이나 `--theme`은 기본 테마
+  **시스템**을 받습니다. 파일은 그대로 둡니다.
 - **다른 곳에서 한 편집은 1초 안에 적용됩니다**: 텍스트 편집기, CLI, 다른 창.
 - **CLI에서는** 데스크톱 키를 `desktop.ui.<키>`로 씁니다.
   `gitpoulpi config set desktop.ui.theme nord`는 `desktop.toml`에 쓰고,

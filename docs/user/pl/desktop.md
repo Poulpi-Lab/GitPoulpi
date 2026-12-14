@@ -167,6 +167,12 @@ w `crates/gitpoulpi-config/src/split.rs`.
   się od interfejsu terminalowego: **Awatary autorów**
   ([`ui.avatars`](desktop-toml.md#ui-w-desktoptoml)) mają wartość **graph**
   (w interfejsie terminalowym są wyłączone). Jawna wartość w pliku wygrywa.
+- **Terminal (16 colors) zostaje w interfejsie terminalowym.** Ten motyw
+  (`terminal`) używa tylko 16 własnych kolorów terminala i w oknie jest
+  nieczytelny: okno desktopowe go nie wyświetla, a
+  `gitpoulpi config set desktop.ui.theme terminal` go odrzuca. Plik
+  `desktop.toml` lub `--theme`, które nadal go wskazują, dostają domyślny motyw
+  **System**; plik pozostaje bez zmian.
 - **Zmiany wprowadzone gdzie indziej działają w ciągu sekundy**: w edytorze
   tekstu, przez CLI albo w innym oknie.
 - **W CLI** klucze desktopowe mają postać `desktop.ui.<klucz>`:

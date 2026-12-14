@@ -17,7 +17,7 @@ These keys have the same names, values and meaning as in `tui.toml`, and the sam
 
 | Key | Default | Values and effect |
 |---|---|---|
-| `ui.theme` | `"system"` | The color theme: a built-in slug (`gitpoulpi theme list` lists them all), the slug of a file in `<config>/themes/`, or `system` (GitPoulpi Dark or Light as the system appearance is, followed live). See [Themes](themes.md). |
+| `ui.theme` | `"system"` | The color theme: a built-in slug (`gitpoulpi theme list` lists them all), the slug of a file in `<config>/themes/`, or `system` (GitPoulpi Dark or Light as the system appearance is, followed live). The terminal UI's **Terminal (16 colors)** theme (`terminal`) is not offered: a file that names it gets `system`. See [Themes](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Lane palette: `theme` (follow the theme) or any lane palette name. |
 | `ui.graph_lane_background` | `"off"` | `off` or `row_tint` (a faint band of the lane color behind the graph, plus a bar at its edge). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (only with `row_tint`). |

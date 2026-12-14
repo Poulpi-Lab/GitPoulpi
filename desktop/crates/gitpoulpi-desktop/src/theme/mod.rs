@@ -269,8 +269,10 @@ pub(crate) fn lift(c: Hsla, amount: f32, dark: bool) -> Hsla {
     c
 }
 
+/// Every preset the desktop offers: the terminal UI's, without `theme::DESKTOP_HIDDEN_PRESETS` (the
+/// 16-colour `terminal` one is not readable in a window).
 pub fn all_presets() -> Vec<ThemeSpec> {
-    theme::presets()
+    theme::desktop_presets()
 }
 
 /// The preset with this slug, else the first preset.

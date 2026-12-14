@@ -37,7 +37,7 @@
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Solarized від Ethan Schoonover ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | оригінальна тема GitPoulpi: індигові сутінки з кораловим і золотим |
-| `terminal` | Terminal (16 colors) | використовує лише власні 16 кольорів вашого терміналу |
+| `terminal` | Terminal (16 colors) | використовує лише власні 16 кольорів вашого терміналу; лише в термінальному UI, настільне вікно її не пропонує |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (передній план Day затемнено, щоб він проходив правила контрасту) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (у палітрі немає синього чи пурпурового: акцент - персиковий) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | типові Dark Modern / Light Modern з VS Code, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, плюс типові кольори VS Code для виділення в списках і акценти ANSI/діаграм; приглушений сірий у Light - `616161`) |

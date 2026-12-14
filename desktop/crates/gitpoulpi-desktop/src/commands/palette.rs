@@ -491,6 +491,15 @@ pub fn open_lane_picker(window: &mut Window, cx: &mut App) {
 mod tests {
     use super::*;
 
+    /// The palette's theme list leaves out the 16-colour `terminal` preset (not readable in a window).
+    #[test]
+    fn the_theme_rows_leave_out_the_terminal_preset() {
+        let slugs: Vec<String> = theme_choices().into_iter().map(|c| c.slug).collect();
+        assert_eq!(slugs[0], gitpoulpi_config::THEME_SYSTEM);
+        assert!(slugs.iter().any(|s| s == "nord"), "{slugs:?}");
+        assert!(!slugs.iter().any(|s| s == "terminal"), "{slugs:?}");
+    }
+
     #[test]
     fn an_empty_query_lists_only_commands_the_desktop_runs() {
         let rows = rows("", WindowState::default().palette_context());

@@ -172,6 +172,12 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   van die van de terminal-UI: **Avatars van auteurs**
   ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml)) is **grafiek** (in de
   terminal-UI uit). Een expliciete waarde in het bestand gaat voor.
+- **Terminal (16 kleuren) blijft in de terminal-UI.** Dat thema (`terminal`)
+  gebruikt alleen de 16 eigen kleuren van de terminal en is in een venster niet
+  leesbaar: het desktopvenster toont het niet, en
+  `gitpoulpi config set desktop.ui.theme terminal` weigert het. Een
+  `desktop.toml` of een `--theme` die het nog noemt, krijgt het
+  standaardthema **Systeem**; het bestand blijft zoals het is.
 - **Wijzigingen van elders gelden binnen een seconde**: vanuit een
   teksteditor, de CLI of een ander venster.
 - **Vanuit de CLI** heten de desktopsleutels `desktop.ui.<sleutel>`:

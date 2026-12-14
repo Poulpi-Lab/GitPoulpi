@@ -163,10 +163,22 @@ impl PrefsStore {
     }
 
     /// The preset a theme slug stands for here: `system` (or nothing) is GitPoulpi Dark or Light, as the
-    /// desktop's appearance is.
+    /// desktop's appearance is. A preset the desktop does not offer (`terminal`, named by a file or the
+    /// command line) is the default `system` too; the file is left as it is, and the fallback is logged
+    /// once.
     pub fn resolve_theme(&self, slug: &str) -> String {
         match gitpoulpi_config::theme::canonical_slug(slug) {
             "" | gitpoulpi_config::THEME_SYSTEM => theme::system_slug(self.system_dark).to_string(),
+            hidden if gitpoulpi_config::theme::is_desktop_hidden(hidden) => {
+                static LOGGED: std::sync::Once = std::sync::Once::new();
+                LOGGED.call_once(|| {
+                    tracing::info!(
+                        target: "desktop",
+                        "theme `{hidden}` is not offered by the desktop; using the default theme (`system`)"
+                    );
+                });
+                theme::system_slug(self.system_dark).to_string()
+            }
             slug => slug.to_string(),
         }
     }
@@ -654,6 +666,31 @@ mod tests {
         );
         assert_eq!(overridden.theme_slug(), "dusk");
         assert_eq!(overridden.language(), Lang::Fr);
+    }
+
+    /// `desktop.toml` naming the 16-colour `terminal` preset (not offered by the desktop) loads the
+    /// default theme, `system`, and the file keeps its value.
+    #[test]
+    fn a_desktop_file_naming_the_terminal_preset_loads_the_default_theme() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = ConfigPaths::for_dir(dir.path());
+        let text = "[ui]\ntheme = \"terminal\"\n";
+        std::fs::write(paths.desktop_file(), text).unwrap();
+        let store = PrefsStore::open(Some(paths.clone()), Overrides::default());
+        assert_eq!(store.theme_slug(), theme::system_slug(store.system_dark));
+        assert_eq!(
+            theme::find_preset(&store.theme_slug()).slug,
+            theme::DEFAULT_THEME
+        );
+        assert_eq!(std::fs::read_to_string(paths.desktop_file()).unwrap(), text);
+        let overridden = PrefsStore::open(
+            None,
+            Overrides {
+                theme: Some("terminal".into()),
+                ..Overrides::default()
+            },
+        );
+        assert_eq!(overridden.theme_slug(), theme::DEFAULT_THEME);
     }
 
     #[test]

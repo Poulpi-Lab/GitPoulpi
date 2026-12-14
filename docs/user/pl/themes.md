@@ -37,7 +37,7 @@ Dark (zob. „Wykrywanie systemu” poniżej); dawne `default` to to samo co
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Solarized Ethana Schoonovera ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | oryginalny motyw GitPoulpi: indygowy zmierzch z koralem i złotem |
-| `terminal` | Terminal (16 colors) | używa tylko 16 własnych kolorów twojego terminala |
+| `terminal` | Terminal (16 colors) | używa tylko 16 własnych kolorów twojego terminala; tylko w interfejsie terminalowym, okno desktopowe go nie oferuje |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (pierwszy plan wariantu Day jest przyciemniony, aby spełniał reguły kontrastu) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (w palecie nie ma niebieskiego ani fioletu: akcent jest brzoskwiniowy) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | domyślne Dark Modern / Light Modern z VS Code, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, plus domyślne kolory VS Code dla zaznaczenia na liście i akcentów ANSI/wykresów; wyciszona szarość wariantu Light to `616161`) |

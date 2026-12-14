@@ -186,7 +186,7 @@ fn get_desktop(paths: &ConfigPaths, key: &str) -> Result<Emitted, String> {
 fn set_desktop(paths: &ConfigPaths, key: &str, value: &str) -> Result<Emitted, String> {
     let short = desktop::strip_prefix(key).unwrap_or(key);
     match short {
-        "ui.theme" => crate::theme_cmd::validate_ui_theme(value)?,
+        "ui.theme" => crate::theme_cmd::validate_desktop_ui_theme(value)?,
         "ui.graph_color_theme" => crate::theme_cmd::validate_graph_color_theme(value)?,
         _ => {}
     }

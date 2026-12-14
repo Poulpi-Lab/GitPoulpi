@@ -18,7 +18,7 @@
 
 | Ключ | Типово | Значення та дія |
 |---|---|---|
-| `ui.theme` | `"system"` | Колірна тема: вбудований slug (`gitpoulpi theme list` показує всі), slug файлу з `<config>/themes/` або `system` (GitPoulpi Dark чи Light залежно від оформлення системи, яке відстежується наживо). Див. [Теми](themes.md). |
+| `ui.theme` | `"system"` | Колірна тема: вбудований slug (`gitpoulpi theme list` показує всі), slug файлу з `<config>/themes/` або `system` (GitPoulpi Dark чи Light залежно від оформлення системи, яке відстежується наживо). Тема **Terminal (16 colors)** (`terminal`) термінального UI не пропонується: файл, де її вказано, отримує `system`. Див. [Теми](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Палітра доріжок: `theme` (брати з теми) або назва будь-якої палітри доріжок. |
 | `ui.graph_lane_background` | `"off"` | `off` або `row_tint` (ледь помітна смуга кольору доріжки за графом плюс планка на її краю). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (лише з `row_tint`). |

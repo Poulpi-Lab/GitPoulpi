@@ -37,7 +37,7 @@ Seznam palet drah používá stejné pořadí.
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Solarized od Ethana Schoonovera ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | původní motiv GitPoulpi: indigový soumrak s korálovou a zlatou |
-| `terminal` | Terminal (16 colors) | používá jen vlastních 16 barev vašeho terminálu |
+| `terminal` | Terminal (16 colors) | používá jen vlastních 16 barev vašeho terminálu; jen v terminálovém UI, desktopové okno ho nenabízí |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (popředí Day je ztmaveno, aby splnilo pravidla kontrastu) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (v paletě není modrá ani fialová: akcent je broskvový) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | výchozí Dark Modern / Light Modern z VS Code, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, plus výchozí barvy VS Code pro výběr v seznamu a akcenty ANSI/grafů; šedá muted u Light je `616161`) |

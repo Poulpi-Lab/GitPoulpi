@@ -553,6 +553,19 @@ mod tests {
         assert!(!keys.iter().any(|k| k.ends_with("mouse_enabled")));
     }
 
+    /// The Settings theme list leaves out the 16-colour `terminal` preset (not readable in a window).
+    #[test]
+    fn the_theme_options_leave_out_the_terminal_preset() {
+        let slugs: Vec<String> = DesktopFacts(&[], false)
+            .theme_options()
+            .into_iter()
+            .map(|(_, slug)| slug)
+            .collect();
+        assert_eq!(slugs[0], gitpoulpi_config::THEME_SYSTEM);
+        assert!(slugs.iter().any(|s| s == "nord"), "{slugs:?}");
+        assert!(!slugs.iter().any(|s| s == "terminal"), "{slugs:?}");
+    }
+
     #[test]
     fn no_page_ends_or_starts_on_a_lone_heading() {
         for p in pages(&store()) {

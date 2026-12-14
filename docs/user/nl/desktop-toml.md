@@ -17,7 +17,7 @@ Deze sleutels hebben dezelfde namen, waarden en betekenis als in `tui.toml`, en 
 
 | Sleutel | Standaard | Waarden en effect |
 |---|---|---|
-| `ui.theme` | `"system"` | Het kleurthema: een ingebouwde slug (`gitpoulpi theme list` toont ze allemaal), de slug van een bestand in `<config>/themes/`, of `system` (GitPoulpi Dark of Light volgens de weergave van het systeem, live gevolgd). Zie [Thema's](themes.md). |
+| `ui.theme` | `"system"` | Het kleurthema: een ingebouwde slug (`gitpoulpi theme list` toont ze allemaal), de slug van een bestand in `<config>/themes/`, of `system` (GitPoulpi Dark of Light volgens de weergave van het systeem, live gevolgd). Het thema **Terminal (16 kleuren)** (`terminal`) van de terminal-UI wordt niet aangeboden: een bestand dat het noemt krijgt `system`. Zie [Thema's](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Baanpalet: `theme` (het thema volgen) of de naam van een willekeurig baanpalet. |
 | `ui.graph_lane_background` | `"off"` | `off` of `row_tint` (een vage band in de baankleur achter de grafiek, plus een balk aan de rand). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (alleen met `row_tint`). |

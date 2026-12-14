@@ -39,7 +39,7 @@ ordning.
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Ethan Schoonovers Solarized ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | originaltema från GitPoulpi: indigoblå skymning med korall och guld |
-| `terminal` | Terminal (16 färger) | använder bara terminalens egna 16 färger |
+| `terminal` | Terminal (16 färger) | använder bara terminalens egna 16 färger; bara i terminalgränssnittet, skrivbordsfönstret erbjuder det inte |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (förgrunden i Day är mörkare gjord för att klara kontrastreglerna) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (inget blått eller lila i paletten: accenten är persika) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | VS Codes standard Dark Modern / Light Modern, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, plus VS Codes färgstandarder för listmarkeringen och ANSI-/diagramaccenterna; Lights dämpade grå är `616161`) |

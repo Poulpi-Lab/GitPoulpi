@@ -95,7 +95,7 @@ sha court). Les hunks et les lignes sont numérotés comme les numérote
 | `job cancel <id>` | Arrêter une tâche. Refusé (code de sortie 1, rien ne change) passé le point où l'arrêt n'est plus sûr. Ctrl+C sur une commande qui a lancé une tâche annule cette tâche. |
 | `job wait <id> [--timeout S]` | Attendre la fin de la tâche et afficher son état final ; code de sortie 0 si `Done`, 1 si elle a échoué, été annulée ou dépassé le délai. |
 | `index-lock show` | L'`index.lock` du dépôt (`null` s'il n'y en a pas) : chemin, âge en secondes, `stale` (plus de 10 s). |
-| `index-lock remove` | Supprimer un `index.lock` périmé. Refusé s'il a moins de 10 s ou s'il n'y en a pas. |
+| `index-lock remove [--if-idle]` | Supprimer un `index.lock` périmé. Refusé s'il a moins de 10 s ou s'il n'y en a pas. `--if-idle` le supprime quel que soit son âge, une fois qu'aucun programme git ne tourne sur le dépôt. |
 | `rebase-plan [<upstream>] [--root]` | Les commits qu'un rebase interactif rejouerait, du plus ancien au plus récent. |
 
 **Stage et commit**
@@ -135,7 +135,7 @@ sha court). Les hunks et les lignes sont numérotés comme les numérote
 
 | Commande | Ce qu'elle fait |
 |---|---|
-| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name>`, `branch rename <old> <new>` | Branches locales. |
+| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name> [--force]`, `branch rename <old> <new>` | Branches locales. `branch delete` refuse une branche qui a des commits ni dans HEAD ni dans sa branche amont (code 2, `guidance`) ; `--force` la supprime quand même. |
 | `branch track <remote/branch> [--name N] [--autostash]` | Créer une branche locale qui suit une branche distante, et l'extraire. |
 | `branch delete-remote <name> [--remote R]` | Supprimer une branche sur un distant, garder la locale. `undo --yes` la repousse telle qu'elle était ([annuler](undo-redo.md#supprimer-une-branche-ou-un-tag-sur-un-distant)). |
 | `branch set-upstream <branch> <remote/branch>`, `branch unset-upstream <branch>` | Amont. |
@@ -150,7 +150,7 @@ sha court). Les hunks et les lignes sont numérotés comme les numérote
 | `rebase <upstream> --interactive --plan <file\|->` | Rebase « interactif » non interactif depuis un plan JSON (`[{"commit", "action", "message"}]`, actions `pick`, `reword`, `squash`, `fixup`, `drop`, `edit`, ou leurs formes d'une lettre `p`, `r`, `s`, `f`, `d`, `e` ; majuscules ou minuscules, comme dans une liste de tâches de rebase) ; `--root`, `--onto-commit`, `--autosquash`. Construisez-le à partir de `rebase-plan`. |
 | `cherry-pick <commits>... [--autostash]` ou `cherry-pick --plan <file\|-> [--autostash]` | Appliquer des commits dans l'ordre (plan : étapes `pick` / `drop`). |
 | `revert <commit> [-m <parent>] [--autostash]` | Revert d'un commit. Un commit de merge demande `--mainline <parent>` (`-m`), le numéro (à partir de 1) du parent qui reste : `1` est la branche sur laquelle le merge a été fait. |
-| `reset <target> --mode soft\|mixed\|hard` | Déplacer la branche. |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | Déplacer la branche. `--stash` met d'abord les modifications locales en stash (avec sa propre entrée d'annulation). |
 | `tag move <name> <target> [--force-non-ff]`, `tag merge-branch <name> <branch> [-m M]` | `tag move` déplace un tag local vers un commit, une branche ou un tag en gardant son type (un tag annoté garde son message et son auteur ; un tag signé est refusé). Sans `--force-non-ff`, la cible doit descendre du commit du tag. Rien n'est poussé : un distant qui a le tag est désormais `differs`. `tag merge-branch` merge une branche dans le commit du tag (HEAD détaché, aucune branche ne bouge, l'arbre de travail est intact) et déplace le tag sur le commit de merge ; un conflit ne change rien. Une étape d'annulation chacun. JSON : `{moved, to, forced}` et `{merged, tag, commit}`. |
 | `tag list [--unpushed]`, `tag create <name> [at] [-m M]`, `tag annotate <name> -m M` | Tags. `tag list` affiche chaque tag avec l'endroit où il se trouve, d'après le dernier fetch ou push de tags (jamais le réseau) : `local` (il existe ici), `remote` (les distants qui l'ont), `differs_on` (les distants qui le gardent sur un autre commit) et `where` : `local`, `remote` (un distant l'a, pas ce dépôt), `both` ou `differs`. |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | Supprimer un tag : en local (par défaut), sur un distant seulement (`git push R --delete` ; visible des autres et non annulable), ou ici et sur le distant qui l'a. La réponse contient `scope` (`local`, `remote`, `both`) et, pour la suppression locale d'un tag qu'un distant a encore, `still_on` (le prochain `fetch` le rapporte). Une suppression combinée retire d'abord le tag du distant ; `undo` ne restaure alors que le tag local et `tag push` le remet. |

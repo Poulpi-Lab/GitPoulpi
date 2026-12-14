@@ -191,6 +191,9 @@ pub fn error_object(message: &str) -> serde_json::Value {
     if let Some(context) = crate::client::error_context_for(message) {
         object["context"] = serde_json::to_value(context).unwrap_or_default();
     }
+    if let Some(guidance) = crate::guided::guidance_for(message) {
+        object["guidance"] = crate::guided::to_json(&guidance);
+    }
     object
 }
 

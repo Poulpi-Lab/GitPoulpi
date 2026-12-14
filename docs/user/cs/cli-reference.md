@@ -93,7 +93,7 @@ Hunky a řádky se číslují tak, jak je číslují `gitpoulpi --json diff`.
 | `job cancel <id>` | Zastaví úlohu. Za bodem, odkud už zastavení není bezpečné, se odmítne (kód 1, nic se nezmění). Ctrl+C u příkazu, který úlohu spustil, tu úlohu zruší. |
 | `job wait <id> [--timeout S]` | Počká na konec úlohy a vypíše její konečný stav; kód 0 při `Done`, 1 při selhání, zrušení nebo vypršení času. |
 | `index-lock show` | `index.lock` repozitáře (`null`, když žádný není): cesta, stáří v sekundách, `stale` (starší než 10 s). |
-| `index-lock remove` | Smaže zastaralý `index.lock`. Odmítnuto, dokud je mladší než 10 s nebo když žádný neexistuje. |
+| `index-lock remove [--if-idle]` | Smaže zastaralý `index.lock`. Odmítnuto, dokud je mladší než 10 s nebo když žádný neexistuje. `--if-idle` ho odstraní bez ohledu na stáří, když v repozitáři neběží žádný program git. |
 | `rebase-plan [<upstream>] [--root]` | Commity, které by interaktivní rebase přehrál, od nejstaršího. |
 
 **Stagování a commitování**
@@ -133,7 +133,7 @@ Hunky a řádky se číslují tak, jak je číslují `gitpoulpi --json diff`.
 
 | Příkaz | Co dělá |
 |---|---|
-| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name>`, `branch rename <old> <new>` | Lokální větve. |
+| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name> [--force]`, `branch rename <old> <new>` | Lokální větve. `branch delete` odmítne větev s commity, které nejsou v HEAD ani v jejím upstream (kód 2, `guidance`); `--force` ji smaže i tak. |
 | `branch track <remote/branch> [--name N] [--autostash]` | Vytvoří lokální větev sledující vzdálenou a přepne na ni. |
 | `branch delete-remote <name> [--remote R]` | Smaže větev na remote, lokální ponechá. `undo --yes` ji pushne zpět tak, jak byla ([undo](undo-redo.md#smazání-větve-nebo-tagu-na-remote)). |
 | `branch set-upstream <branch> <remote/branch>`, `branch unset-upstream <branch>` | Upstream. |
@@ -148,7 +148,7 @@ Hunky a řádky se číslují tak, jak je číslují `gitpoulpi --json diff`.
 | `rebase <upstream> --interactive --plan <file\|->` | Neinteraktivní „interaktivní“ rebase z plánu JSON (`[{"commit", "action", "message"}]`, akce `pick`, `reword`, `squash`, `fixup`, `drop`, `edit` nebo jejich jednopísmenné podoby `p`, `r`, `s`, `f`, `d`, `e`; libovolná velikost písmen, jako v todo seznamu rebase); `--root`, `--onto-commit`, `--autosquash`. Sestavte ho z `rebase-plan`. |
 | `cherry-pick <commits>... [--autostash]` nebo `cherry-pick --plan <file\|-> [--autostash]` | Použije commity v pořadí (plán: kroky `pick` / `drop`). |
 | `revert <commit> [-m <parent>] [--autostash]` | Vrátí commit. Merge commit vyžaduje `--mainline <parent>` (`-m`), číslo (od 1) rodiče, který zůstane: `1` je větev, na které merge vznikl. |
-| `reset <target> --mode soft\|mixed\|hard` | Posune větev. |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | Posune větev. `--stash` nejdřív uloží místní změny do stash (s vlastní položkou pro vrácení). |
 | `tag move <name> <target> [--force-non-ff]`, `tag merge-branch <name> <branch> [-m M]` | `tag move` přesune lokální tag na commit, větev nebo tag a zachová jeho druh (anotovaný tag si ponechá zprávu a autora; podepsaný tag se odmítne). Bez `--force-non-ff` musí cíl vycházet z commitu tagu. Nic se neodesílá: remote, který tag má, se teď `liší`. `tag merge-branch` provede merge větve do commitu tagu (detached, žádná větev se nepohne, pracovní strom zůstane nedotčen) a přesune tag na merge commit; konflikt nic nezmění. Každý je jeden krok zpět. JSON: `{moved, to, forced}` a `{merged, tag, commit}`. |
 | `tag list [--unpushed]`, `tag create <name> [at] [-m M]`, `tag annotate <name> -m M` | Tagy. `tag list` vypíše každý tag s tím, kde existuje, zjištěno z posledního fetch nebo push tagu (nikdy ze sítě): `local` (existuje tady), `remote` (remoty, které ho mají), `differs_on` (remoty, kde je na jiném commitu) a `where`: `local`, `remote` (remote ho má, tento repozitář ne), `both` nebo `differs`. |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | Smaže tag: lokálně (výchozí), jen na remote (`git push R --delete`; dopad navenek a nelze vrátit zpět), nebo tady i na remote, který ho má. Odpověď nese `scope` (`local`, `remote`, `both`) a u čistě lokálního smazání tagu, který remote stále má, `still_on` (příští `fetch` ho vrátí). Kombinované smazání odstraní nejdřív remote; `undo` pak obnoví jen lokální tag a `tag push` ho vrátí. |

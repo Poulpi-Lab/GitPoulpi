@@ -122,7 +122,22 @@ pub(super) async fn pull_all_branches(
         .await?
     {
         Ok(outcome) => {
-            let mut out = emitted(to_value(&outcome)?, human(&outcome));
+            let mut value = to_value(&outcome)?;
+            // Diverged branches were left alone: how to merge or rebase them.
+            let diverged: Vec<String> = outcome
+                .branches
+                .iter()
+                .filter(|b| b.status == BranchSyncStatus::Diverged)
+                .map(|b| b.branch.clone())
+                .collect();
+            if !diverged.is_empty() {
+                value["guidance"] = crate::guided::to_json(
+                    &gitpoulpi_core::domain::guided::Guidance::PullAllDiverged {
+                        branches: diverged,
+                    },
+                );
+            }
+            let mut out = emitted(value, human(&outcome));
             if outcome.has_failures() {
                 out.exit_code = 4;
             }

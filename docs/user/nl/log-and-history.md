@@ -613,3 +613,28 @@ commit, branches, tags, remotes, fetch, push, rebase continue / skip / abort, he
 Wacht de auto-stash op een merge of rebase die op conflicten stopte, dan wordt hij vanzelf
 gepopt zodra die bewerking eindigt (in GitPoulpi, of met gewone git gevolgd door een
 vernieuwing).
+
+## Voorgestelde acties in plaats van weigeringen
+
+Als GitPoulpi niet kan doen wat je vraagt, of als je daarmee werk zou kwijtraken, zegt het niet alleen nee: een klein menu stelt voor wat kan, en biedt altijd *Annuleren*. Er verandert niets tot je een regel kiest. Elke voorgestelde actie is een gewone bewerking met een eigen ongedaan-maken-item.
+
+| Situatie | Voorstel |
+|---|---|
+| Een branch verwijderen met commits die niet in HEAD en niet in de upstream staan | De bevestiging zegt hoeveel commits verloren zouden gaan |
+| De uitgecheckte branch verwijderen | Een andere branch uitchecken (eerst de standaardbranch), dan verwijderen |
+| Pull (alleen fast-forward) of fast-forward bij uiteengelopen geschiedenis | Merge, of rebase |
+| *Pull van alle branches* sloeg een afgeweken branch over | Merge of rebase van die branch |
+| Push of pull met een losgekoppelde HEAD | Hier een branch maken |
+| Checkout, ongedaan maken of interactieve rebase terwijl een merge, rebase, cherry-pick of revert stilstaat | Die afronden (een rebase: voortzetten; de andere: commit), of afbreken, en dan doorgaan |
+| Reset (hard) met lokale wijzigingen | Ze eerst in een stash zetten, of reset en ze weggooien |
+| Nieuwe tag met een naam die al bestaat | De tag verplaatsen |
+| Remote branch waarvan de lokale naam bezet is | Een andere naam kiezen, of de bestaande branch hem laten volgen |
+| Een branch uitchecken die een andere worktree heeft | Die worktree openen |
+| Een submodule openen die niet gekloond is | Initialiseren en bijwerken |
+| Achtergebleven `.git/index.lock` | De vergrendeling verwijderen (alleen als er geen git-programma op de repository draait) |
+| Push of pull zonder remote | Een remote toevoegen |
+| Geforceerde push geweigerd omdat de remote verschoven is | Fetch, dan opnieuw push (met een nieuwe bevestiging) |
+
+Een reset (hard) zonder lokale wijzigingen gaat zonder vraag: hij verplaatst alleen de branch, en Ongedaan maken zet hem terug.
+
+De CLI en MCP krijgen dezelfde keuze in hun JSON: de weigering bevat `guidance` met `case` (bijvoorbeeld `delete_unmerged`, `diverged`, `no_remote`), de gegevens van het geval, een `message` en `suggestions`, de opdrachten voor elke voorgestelde actie. Sommige opties doen het direct: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

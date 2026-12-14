@@ -636,9 +636,14 @@ pub(super) async fn index_lock(
             };
             Ok(emitted(to_value(&lock)?, human))
         }
-        IndexLockAction::Remove => {
+        IndexLockAction::Remove { if_idle } => {
+            let args = if if_idle {
+                json!({ "if_idle": true })
+            } else {
+                json!({})
+            };
             session
-                .call::<()>(OperationKind::IndexLockRemove, json!({}))
+                .call::<()>(OperationKind::IndexLockRemove, args)
                 .await?;
             Ok(emitted(
                 json!({ "removed": true }),

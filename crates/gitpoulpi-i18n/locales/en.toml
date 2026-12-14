@@ -13942,3 +13942,64 @@ wsl_helper_not_built = "this build does not include the WSL helper."
 wsl_path_unreachable = "{path} cannot be reached from the distribution."
 # context: {detail} is a technical message in English
 wsl_broken = "it stopped answering ({detail})."
+
+# A refused operation with the safe actions that would get there: the menu's
+# caption, its rows (each row runs the action; Cancel is the shared dialog word).
+[guided]
+# context: delete confirmation when the branch has commits found in neither HEAD nor its upstream
+delete_unmerged = { one = "Delete branch '{branch}'?\n{n} {$commit} is in neither {$head} nor its upstream: deleting the branch loses it.", other = "Delete branch '{branch}'?\n{n} {$commits} are in neither {$head} nor its upstream: deleting the branch loses them." }
+# context: {branch} and {onto} are branch names
+diverged_pull = "{$Pull} (fast-forward only) refused: {branch} and {onto} have diverged"
+diverged_ff = "Fast-forward refused: {branch} and {onto} have diverged"
+# context: menu row; {onto} is merged into {branch}
+choice_merge = "{$Merge} {onto} into {branch}"
+# context: menu row; {branch} is replayed on top of {onto}
+choice_rebase = "{$Rebase} {branch} onto {onto}"
+# context: after pulling all branches; the menu offers to merge or rebase each skipped branch
+pull_all_diverged = { one = "{n} branch was skipped: it has diverged from its upstream", other = "{n} branches were skipped: they have diverged from their upstream" }
+delete_checked_out = "{branch} is checked out, so it cannot be deleted"
+# context: menu row; check out {other} first, then delete {branch}
+choice_switch_delete = "Check out {other}, then delete {branch}"
+detached_push = "{$Head} is detached: create a branch to {$push} it"
+detached_pull = "{$Head} is detached: create a branch to {$pull} into it"
+# context: menu row; asks for a name, then creates a branch at the current commit and checks it out
+choice_create_branch = "Create a branch here..."
+in_progress_merge = "A {$merge_noun} is in progress: finish it or abort it first"
+in_progress_rebase = "A {$rebase_noun} is in progress: finish it or abort it first"
+in_progress_pick = "A {$cherry_pick} is in progress: finish it or abort it first"
+in_progress_revert = "A revert is in progress: finish it or abort it first"
+in_progress_other = "An operation is in progress: finish it or abort it first"
+# context: menu row; continues the rebase, then runs what was asked
+choice_continue_rebase = "Continue the {$rebase_noun}, then go on"
+# context: menu row; opens the commit message, which concludes the merge, cherry-pick or revert
+choice_commit_finish = "{$Commit} to finish it"
+# context: menu row; aborts the operation in progress, then runs what was asked
+choice_abort_then = "Abort it, then go on"
+reset_dirty = "Reset (hard) throws away your local changes"
+# context: menu row; stashes the local changes, then resets
+choice_stash_reset = "{$Stash} the changes, then reset"
+# context: menu row; resets and loses the local changes
+choice_reset_discard = "Reset and discard the changes"
+tag_exists = "{$Tag} {name} already exists"
+# context: menu row; moves the existing tag to the chosen commit
+choice_move_tag = "Move {$tag} {name} here"
+name_taken = "A local branch {local} exists and does not track {remote_branch}"
+# context: menu row; asks for another name for the new local branch
+choice_other_name = "Choose another name..."
+# context: menu row; sets the existing branch's upstream
+choice_track = "Make {local} track {remote_branch}"
+worktree_elsewhere = "{branch} is checked out in another worktree: {path}"
+# context: menu row; opens the other worktree in a tab
+choice_open_worktree = "Open that worktree"
+submodule_not_initialised = "The submodule {path} is not initialised yet"
+# context: menu row; initialises and clones the submodule
+choice_update_submodule = "Initialise and update it"
+stale_lock = "Another git program left .git/index.lock behind, and none is running now"
+# context: menu row; deletes .git/index.lock
+choice_remove_lock = "Remove the lock"
+no_remote = "This repository has no remote yet"
+# context: menu row; opens the Add remote form
+choice_add_remote = "Add a remote..."
+stale_lease = "Force {$push} refused: {remote}/{branch} moved since the last {$fetch_noun}"
+# context: menu row; fetches, then asks again to confirm the force push
+choice_fetch_push = "{$Fetch} {remote}, then {$push} again..."

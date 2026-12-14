@@ -53,7 +53,9 @@ pub(crate) fn inline_target(
         RefNameOp::NewTagAt(at) | RefNameOp::NewAnnotatedTagAt(at) => {
             Some((InlineRefKind::Tag, *at))
         }
-        RefNameOp::NewBranch => head_oid(refs).map(|h| (InlineRefKind::Branch, h)),
+        RefNameOp::NewBranch | RefNameOp::NewBranchSwitch => {
+            head_oid(refs).map(|h| (InlineRefKind::Branch, h))
+        }
         RefNameOp::NewTag => head_oid(refs).map(|h| (InlineRefKind::Tag, h)),
         RefNameOp::RenameBranch {
             name,
@@ -66,6 +68,7 @@ pub(crate) fn inline_target(
             spot: RenameSpot::Refs,
             ..
         }
+        | RefNameOp::NewTrackingBranch { .. }
         | RefNameOp::CreateFile(_) => None,
     }
 }

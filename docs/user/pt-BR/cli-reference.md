@@ -96,7 +96,7 @@ numera.
 | `job cancel <id>` | Para uma tarefa. Recusado (saída 1, nada muda) depois do ponto em que parar é seguro. Ctrl+C em um comando que iniciou uma tarefa cancela essa tarefa. |
 | `job wait <id> [--timeout S]` | Bloqueia até a tarefa terminar e imprime o estado final; saída 0 quando `Done`, 1 quando falhou, foi cancelada ou esgotou o tempo. |
 | `index-lock show` | O `index.lock` do repositório (`null` quando não há): caminho, idade em segundos, `stale` (mais antigo que 10 s). |
-| `index-lock remove` | Exclui um `index.lock` obsoleto. Recusado enquanto tiver menos de 10 s ou quando não existir. |
+| `index-lock remove [--if-idle]` | Exclui um `index.lock` obsoleto. Recusado enquanto tiver menos de 10 s ou quando não existir. `--if-idle` remove o arquivo seja qual for a idade, quando nenhum programa git roda no repositório. |
 | `rebase-plan [<upstream>] [--root]` | Os commits que um rebase interativo reaplicaria, do mais antigo ao mais novo. |
 
 **Stage e commit**
@@ -136,7 +136,7 @@ numera.
 
 | Comando | O que faz |
 |---|---|
-| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name>`, `branch rename <old> <new>` | Branches locais. |
+| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name> [--force]`, `branch rename <old> <new>` | Branches locais. `branch delete` recusa um branch com commits que não estão em HEAD nem no upstream (código 2, `guidance`); `--force` exclui mesmo assim. |
 | `branch track <remote/branch> [--name N] [--autostash]` | Cria uma branch local que acompanha uma remota e faz checkout dela. |
 | `branch delete-remote <name> [--remote R]` | Exclui uma branch em um remoto, mantendo a local. `undo --yes` a envia de volta como estava ([desfazer](undo-redo.md#excluir-uma-branch-ou-tag-em-um-remoto)). |
 | `branch set-upstream <branch> <remote/branch>`, `branch unset-upstream <branch>` | Upstream. |
@@ -151,7 +151,7 @@ numera.
 | `rebase <upstream> --interactive --plan <file\|->` | Rebase “interativo” não interativo a partir de um plano JSON (`[{"commit", "action", "message"}]`, ações `pick`, `reword`, `squash`, `fixup`, `drop`, `edit`, ou suas formas de uma letra `p`, `r`, `s`, `f`, `d`, `e`; qualquer caixa, como em uma lista de tarefas do rebase); `--root`, `--onto-commit`, `--autosquash`. Monte-o a partir de `rebase-plan`. |
 | `cherry-pick <commits>... [--autostash]` ou `cherry-pick --plan <file\|-> [--autostash]` | Aplica commits em ordem (plano: passos `pick` / `drop`). |
 | `revert <commit> [-m <parent>] [--autostash]` | Faz revert de um commit. Um commit de merge exige `--mainline <parent>` (`-m`), o número (a partir de 1) do pai que permanece: `1` é a branch em que o merge foi feito. |
-| `reset <target> --mode soft\|mixed\|hard` | Move a branch. |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | Move a branch. `--stash` guarda antes as alterações locais em um stash (com sua própria entrada de desfazer). |
 | `tag move <name> <target> [--force-non-ff]`, `tag merge-branch <name> <branch> [-m M]` | `tag move` move uma tag local para um commit, uma branch ou uma tag, mantendo o tipo dela (uma tag anotada mantém a mensagem e o autor da tag; uma tag assinada é recusada). Sem `--force-non-ff`, o destino precisa descender do commit da tag. Nada é enviado: um remoto que tem a tag passa a `differs`. `tag merge-branch` faz merge de uma branch no commit da tag (detached, nenhuma branch se move, a árvore de trabalho não é tocada) e move a tag para o commit de merge; um conflito não altera nada. Um passo de desfazer cada. JSON: `{moved, to, forced}` e `{merged, tag, commit}`. |
 | `tag list [--unpushed]`, `tag create <name> [at] [-m M]`, `tag annotate <name> -m M` | Tags. `tag list` imprime cada tag com o lugar onde ela está, obtido do último fetch ou push de tags (nunca da rede): `local` (existe aqui), `remote` (os remotos que a têm), `differs_on` (remotos que a têm em outro commit) e `where`: `local`, `remote` (um remoto a tem, este repositório não), `both` ou `differs`. |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | Exclui uma tag: localmente (o padrão), só em um remoto (`git push R --delete`; visível a outras pessoas e não pode ser desfeito), ou aqui e no remoto que a tem. A resposta traz `scope` (`local`, `remote`, `both`) e, para uma exclusão só local de uma tag que um remoto ainda tem, `still_on` (o próximo `fetch` a traz de volta). Uma exclusão combinada remove primeiro a do remoto; `undo` restaura então só a tag local e `tag push` a coloca de volta. |

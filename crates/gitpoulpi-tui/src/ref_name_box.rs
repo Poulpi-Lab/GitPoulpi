@@ -91,12 +91,15 @@ fn folder_text(folder: &std::path::Path) -> String {
 /// The box's title.
 pub(crate) fn box_title(op: &RefNameOp) -> String {
     match op {
-        RefNameOp::NewBranch => msg::BOX_NEW_BRANCH.get().to_string(),
+        RefNameOp::NewBranch | RefNameOp::NewBranchSwitch => msg::BOX_NEW_BRANCH.get().to_string(),
         RefNameOp::NewTag => msg::BOX_NEW_TAG.get().to_string(),
         RefNameOp::NewBranchAt(at) => msg::box_new_branch_at(sha(at)),
         RefNameOp::NewTagAt(at) => msg::box_new_tag_at(sha(at)),
         RefNameOp::NewAnnotatedTagAt(at) => msg::box_new_annotated_tag_at(sha(at)),
         RefNameOp::RenameBranch { name, .. } => msg::box_rename(name),
+        RefNameOp::NewTrackingBranch { upstream } => {
+            msg::BOX_NEW_BRANCH.get().to_string() + " (" + upstream + ")"
+        }
         RefNameOp::CreateFile(folder) if folder.as_os_str().is_empty() => {
             msg::BOX_NEW_FILE_ROOT.get().to_string()
         }

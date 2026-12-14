@@ -68,7 +68,7 @@
 | `job cancel <id>` | 停止一个任务。过了可以安全停止的时间点会被拒绝（退出码 1，不改变任何内容）。对启动了任务的命令按 Ctrl+C 会取消那个任务。 |
 | `job wait <id> [--timeout S]` | 阻塞到任务结束并打印其最终状态；`Done` 时退出码为 0，失败、被取消或超时则为 1。 |
 | `index-lock show` | 仓库的 `index.lock`（没有则为 `null`）：路径、存在时长（秒）、`stale`（超过 10 秒）。 |
-| `index-lock remove` | 删除过期的 `index.lock`。不足 10 秒或不存在时拒绝。 |
+| `index-lock remove [--if-idle]` | 删除过期的 `index.lock`。不足 10 秒或不存在时拒绝。 `--if-idle` 在仓库中没有正在运行的 git 程序时删除它，无论其存在多久。 |
 | `rebase-plan [<upstream>] [--root]` | 交互式 rebase 将重放的 commit，最旧的在前。 |
 
 **stage 与 commit**
@@ -108,7 +108,7 @@
 
 | 命令 | 作用 |
 |---|---|
-| `branch list`、`branch create <name> [at] [--checkout [--autostash]]`、`branch delete <name>`、`branch rename <old> <new>` | 本地分支。 |
+| `branch list`、`branch create <name> [at] [--checkout [--autostash]]`、`branch delete <name> [--force]`、`branch rename <old> <new>` | 本地分支。 `branch delete` 会拒绝有既不在 HEAD 中也不在其上游中的提交的分支（退出码 2，`guidance`）；`--force` 仍会删除。 |
 | `branch track <remote/branch> [--name N] [--autostash]` | 创建一个跟踪远程分支的本地分支，并检出它。 |
 | `branch delete-remote <name> [--remote R]` | 删除远程上的分支，保留本地分支。`undo --yes` 会把它原样 push 回去（[撤销](undo-redo.md#删除远程上的分支或标签)）。 |
 | `branch set-upstream <branch> <remote/branch>`、`branch unset-upstream <branch>` | 上游。 |
@@ -123,7 +123,7 @@
 | `rebase <upstream> --interactive --plan <file\|->` | 根据 JSON 计划（`[{"commit", "action", "message"}]`，动作为 `pick`、`reword`、`squash`、`fixup`、`drop`、`edit`，或它们的单字母形式 `p`、`r`、`s`、`f`、`d`、`e`；不分大小写，和 rebase 待办列表一样）执行非交互式的“交互式”rebase；`--root`、`--onto-commit`、`--autosquash`。请根据 `rebase-plan` 构建计划。 |
 | `cherry-pick <commits>... [--autostash]` 或 `cherry-pick --plan <file\|-> [--autostash]` | 按顺序应用 commit（计划：`pick` / `drop` 步骤）。 |
 | `revert <commit> [-m <parent>] [--autostash]` | 回退一个 commit。merge commit 需要 `--mainline <parent>`（`-m`），即保留的那个父 commit 的编号（从 1 起）：`1` 是创建该 merge 时所在的分支。 |
-| `reset <target> --mode soft\|mixed\|hard` | 移动分支。 |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | 移动分支。 `--stash` 先将本地更改存入 stash（有自己的撤销条目）。 |
 | `tag move <name> <target> [--force-non-ff]`、`tag merge-branch <name> <branch> [-m M]` | `tag move` 把本地 tag 移到某个 commit、分支或 tag，保持其类型（附注 tag 保留其消息和打标签者；签名 tag 会被拒绝）。不带 `--force-non-ff` 时，目标必须是该 tag 所指 commit 的后代。不会 push 任何内容：拥有该 tag 的远程现在是 `differs`。`tag merge-branch` 把一个分支 merge 到该 tag 的 commit 中（分离状态，不移动任何分支，工作区不受影响），并把该 tag 移到 merge commit 上；有冲突时不会更改任何内容。各为一个撤销步骤。JSON：`{moved, to, forced}` 和 `{merged, tag, commit}`。 |
 | `tag list [--unpushed]`、`tag create <name> [at] [-m M]`、`tag annotate <name> -m M` | Tag。`tag list` 会输出每个 tag 及其所在位置，信息来自上一次 fetch 或 tag push（从不访问网络）：`local`（本地有）、`remote`（拥有它的远程）、`differs_on`（持有它但指向其他 commit 的远程）以及 `where`：`local`、`remote`（某个远程有它而本仓库没有）、`both` 或 `differs`。 |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | 删除一个 tag：在本地（默认）、只在某个远程上（`git push R --delete`；会影响他人，且无法撤销），或同时在本地和拥有它的远程上。输出带有 `scope`（`local`、`remote`、`both`）；对于某个远程仍有的 tag 只在本地删除的情况，还有 `still_on`（下一次 `fetch` 会把它带回来）。同时删除时先删远程；之后 `undo` 只恢复本地 tag，`tag push` 可以把它放回去。 |

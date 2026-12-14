@@ -50,6 +50,14 @@ pub(crate) fn apply_log_context_action(
             link.submit_action(Action::CherryPick(commit));
             *last_message = Some(msg::cherry_picking(short));
         }
+        // Guarded: local changes make it the guided question.
+        LogContextAction::Reset(gitpoulpi_core::domain::ResetMode::Hard) => {
+            link.submit_action(Action::ResetHardGuarded(commit));
+            *last_message = Some(msg::resetting(
+                format!("{:?}", gitpoulpi_core::domain::ResetMode::Hard),
+                short,
+            ));
+        }
         LogContextAction::Reset(mode) => {
             link.submit_action(Action::Reset {
                 target: commit,

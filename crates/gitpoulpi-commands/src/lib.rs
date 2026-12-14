@@ -41,6 +41,7 @@ pub mod cli;
 pub mod client;
 pub mod commands;
 pub mod config_cmd;
+pub mod guided;
 #[cfg(feature = "hosting")]
 pub mod hosting_cmd;
 pub mod installation_cmd;

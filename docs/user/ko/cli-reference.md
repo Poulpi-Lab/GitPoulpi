@@ -68,7 +68,7 @@
 | `job cancel <id>` | 작업을 중지합니다. 안전하게 멈출 수 있는 시점을 지났으면 거부되며(종료 코드 1, 아무것도 바뀌지 않음) 작업을 시작한 명령에서 Ctrl+C를 누르면 그 작업이 취소됩니다. |
 | `job wait <id> [--timeout S]` | 작업이 끝날 때까지 기다린 뒤 최종 상태를 출력합니다. `Done`이면 종료 코드 0, 실패, 취소 또는 시간 초과면 1입니다. |
 | `index-lock show` | 저장소의 `index.lock`(없으면 `null`): 경로, 경과 초, `stale`(10초보다 오래됨). |
-| `index-lock remove` | 오래된 `index.lock`을 삭제합니다. 10초보다 어리거나 없으면 거부됩니다. |
+| `index-lock remove [--if-idle]` | 오래된 `index.lock`을 삭제합니다. 10초보다 어리거나 없으면 거부됩니다. `--if-idle`은 저장소에서 실행 중인 git 프로그램이 없으면 경과 시간과 관계없이 삭제합니다. |
 | `rebase-plan [<upstream>] [--root]` | 대화형 rebase가 다시 적용할 commit, 오래된 것부터. |
 
 **스테이징과 commit**
@@ -108,7 +108,7 @@
 
 | 명령 | 동작 |
 |---|---|
-| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name>`, `branch rename <old> <new>` | 로컬 브랜치. |
+| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name> [--force]`, `branch rename <old> <new>` | 로컬 브랜치. `branch delete`는 HEAD에도 upstream에도 없는 커밋이 있는 브랜치를 거부합니다(종료 코드 2, `guidance`). `--force`는 그래도 삭제합니다. |
 | `branch track <remote/branch> [--name N] [--autostash]` | 리모트 브랜치를 추적하는 로컬 브랜치를 만들고 체크아웃합니다. |
 | `branch delete-remote <name> [--remote R]` | 리모트의 브랜치를 삭제하고 로컬 브랜치는 유지합니다. `undo --yes`가 원래대로 다시 push합니다([실행 취소](undo-redo.md#리모트의-브랜치나-tag-삭제)). |
 | `branch set-upstream <branch> <remote/branch>`, `branch unset-upstream <branch>` | 업스트림. |
@@ -123,7 +123,7 @@
 | `rebase <upstream> --interactive --plan <file\|->` | JSON 계획(`[{"commit", "action", "message"}]`, 동작은 `pick`, `reword`, `squash`, `fixup`, `drop`, `edit`, 또는 한 글자 형태 `p`, `r`, `s`, `f`, `d`, `e`. rebase todo 목록처럼 대소문자 무관)으로 하는 비대화형 "대화형" rebase. `--root`, `--onto-commit`, `--autosquash`. `rebase-plan`으로 만듭니다. |
 | `cherry-pick <commits>... [--autostash]` 또는 `cherry-pick --plan <file\|-> [--autostash]` | commit을 순서대로 적용합니다(계획: `pick` / `drop` 단계). |
 | `revert <commit> [-m <parent>] [--autostash]` | commit을 revert합니다. merge commit에는 `--mainline <parent>`(`-m`)가 필요합니다. 남길 부모의 번호(1부터)이며, `1`은 merge를 만든 브랜치입니다. |
-| `reset <target> --mode soft\|mixed\|hard` | 브랜치를 옮깁니다. |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | 브랜치를 옮깁니다. `--stash`는 먼저 로컬 변경 사항을 stash합니다(실행 취소 항목이 따로 생깁니다). |
 | `tag move <name> <target> [--force-non-ff]`, `tag merge-branch <name> <branch> [-m M]` | `tag move`는 로컬 tag를 commit, 브랜치 또는 tag로 옮기며 종류는 유지합니다(주석 tag는 메시지와 tagger를 유지하고, 서명된 tag는 거부됨). `--force-non-ff`가 없으면 대상이 tag의 commit의 후손이어야 합니다. 아무것도 push하지 않으므로 그 tag를 가진 리모트는 이제 `differs` 상태가 됩니다. `tag merge-branch`는 브랜치를 tag의 commit에 merge하고(분리된 상태이며 브랜치는 움직이지 않고 작업 트리는 건드리지 않음) tag를 그 merge commit으로 옮깁니다. 충돌이 나면 아무것도 바뀌지 않습니다. 각각 실행 취소 한 단계입니다. JSON: `{moved, to, forced}`와 `{merged, tag, commit}`. |
 | `tag list [--unpushed]`, `tag create <name> [at] [-m M]`, `tag annotate <name> -m M` | Tag. `tag list`는 각 tag를 그 위치와 함께 출력합니다. 마지막 fetch나 tag push에서 알게 된 정보이며 네트워크를 쓰지 않습니다. `local`(여기에 있음), `remote`(그 tag를 가진 리모트), `differs_on`(다른 commit에 그 tag를 가진 리모트), 그리고 `where`: `local`, `remote`(리모트에는 있지만 이 저장소에는 없음), `both`, `differs`. |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | tag를 삭제합니다. 로컬(기본값), 리모트에서만(`git push R --delete`. 외부에 영향을 주며 실행 취소할 수 없음), 또는 여기와 그 tag를 가진 리모트 양쪽에서 삭제합니다. 응답에는 `scope`(`local`, `remote`, `both`)가 들어 있고, 리모트에 아직 있는 tag를 로컬에서만 삭제했을 때는 `still_on`(다음 `fetch`가 되살림)도 들어 있습니다. 양쪽 삭제는 리모트를 먼저 지우며, 이후 `undo`는 로컬 tag만 복원하고 `tag push`가 다시 올립니다. |

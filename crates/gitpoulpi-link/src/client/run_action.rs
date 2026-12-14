@@ -101,6 +101,24 @@ pub(super) async fn run_action(
             );
             false
         }
+        // A refusal with proposed actions: the frontend asks (the question
+        // menu); the error line still says what happened.
+        Err(e) if crate::guided::from_error(&original, &e).is_some() => {
+            let guidance = crate::guided::from_error(&original, &e).expect("checked by the guard");
+            let text = error_text::error_text(&e);
+            // The step ends as failed: a row of the question is a new action.
+            tell(ticket, super::tickets::outcome_of_error(&e, &text));
+            crate::guided::offer(
+                &conn.repo.root,
+                crate::guided::GuidedOffer {
+                    guidance,
+                    action: Some(original),
+                    ticket: None,
+                },
+            );
+            let _ = action_error_tx.send_notify(text);
+            false
+        }
         Err(e) => {
             let context = failed_op.unwrap_or_else(|| original.op_context());
             super::host::report(super::host::Report::Failure {
@@ -437,6 +455,27 @@ async fn dispatch(
                             repo: &conn.repo.root,
                         });
                     }
+                    // Diverged branches were left alone: the guided
+                    // question offers to merge or rebase them.
+                    let diverged: Vec<String> = outcome
+                        .branches
+                        .iter()
+                        .filter(|b| b.status == gitpoulpi_core::domain::BranchSyncStatus::Diverged)
+                        .map(|b| b.branch.clone())
+                        .collect();
+                    if !diverged.is_empty() {
+                        crate::guided::offer(
+                            &conn.repo.root,
+                            crate::guided::GuidedOffer {
+                                guidance:
+                                    gitpoulpi_core::domain::guided::Guidance::PullAllDiverged {
+                                        branches: diverged,
+                                    },
+                                action: None,
+                                ticket: None,
+                            },
+                        );
+                    }
                     super::branch_sync_summary::text(outcome)
                 },
             )
@@ -611,6 +650,23 @@ async fn dispatch(
         // left), and with `general.auto_stash` the daemon stashes the
         // changes, creates, checks out and puts them back (or keeps them as
         // a stash when they conflict on the new branch).
+        Action::BranchCreateAtHead(name) => {
+            match conn
+                .call::<Oid>(OperationKind::Resolve, serde_json::json!({ "rev": "HEAD" }))
+                .await
+            {
+                Ok(at) => {
+                    conn.call::<()>(
+                        OperationKind::BranchCreate,
+                        autostash_args(
+                            serde_json::json!({ "name": name, "at": at, "checkout": true }),
+                        ),
+                    )
+                    .await
+                }
+                Err(e) => Err(e),
+            }
+        }
         Action::BranchCreate { name, at } => {
             conn.call::<()>(
                 OperationKind::BranchCreate,
@@ -940,6 +996,82 @@ async fn dispatch(
                 serde_json::json!({}),
                 |()| {
                     gitpoulpi_i18n::msg::stuck_states::AM_ABORTED
+                        .get()
+                        .to_string()
+                },
+            )
+            .await
+        }
+        // Two requests in a row, each its own undo entry; the second only
+        // once the first succeeded. A failure of either is this action's.
+        Action::Then { first, then } => {
+            Box::pin(dispatch(
+                conn,
+                *first,
+                action_error_tx,
+                action_message_tx,
+                push_rejected_tx,
+                activity,
+            ))
+            .await?;
+            Box::pin(dispatch(
+                conn,
+                *then,
+                action_error_tx,
+                action_message_tx,
+                push_rejected_tx,
+                activity,
+            ))
+            .await
+        }
+        // Deletes nothing: the count goes to the frontend, which confirms
+        // the delete with it (`guided`).
+        Action::BranchDeleteCheck(name) => {
+            #[derive(serde::Deserialize)]
+            struct Check {
+                commits: u32,
+                upstream: Option<String>,
+            }
+            let check = conn
+                .call::<Check>(
+                    OperationKind::BranchDelete,
+                    serde_json::json!({ "name": name, "check": true }),
+                )
+                .await?;
+            crate::guided::offer(
+                &conn.repo.root,
+                crate::guided::GuidedOffer {
+                    guidance: gitpoulpi_core::domain::guided::Guidance::DeleteUnmerged {
+                        branch: name,
+                        commits: check.commits,
+                        upstream: check.upstream,
+                    },
+                    action: None,
+                    ticket: None,
+                },
+            );
+            super::host::wake();
+            Ok(())
+        }
+        Action::ResetHardGuarded(target) => {
+            let mode = ResetMode::Hard;
+            reported::<()>(
+                conn,
+                action_message_tx,
+                OperationKind::Reset,
+                serde_json::json!({ "target": target, "mode": mode, "dirty": "refuse" }),
+                |()| l::reset_done(format!("{mode:?}"), short(target)),
+            )
+            .await
+        }
+        Action::IndexLockRemoveIdle => {
+            reported::<()>(
+                conn,
+                action_message_tx,
+                OperationKind::IndexLockRemove,
+                serde_json::json!({ "if_idle": true }),
+                |()| {
+                    gitpoulpi_i18n::msg::stuck_states::LOCK_REMOVED
                         .get()
                         .to_string()
                 },

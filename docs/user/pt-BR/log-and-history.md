@@ -653,3 +653,28 @@ remotos, fetch, push, continuar / pular / abortar rebase, resolução de conflit
 Quando o auto-stash aguarda um merge ou rebase que parou em conflitos, ele faz pop
 sozinho assim que essa operação termina (no GitPoulpi, ou com o git puro seguido de
 uma atualização).
+
+## Ações propostas em vez de recusas
+
+Quando o GitPoulpi não pode fazer o que você pediu, ou quando isso perderia trabalho, ele não só diz não: um pequeno menu propõe o que pode ser feito e sempre oferece *Cancelar*. Nada muda até você escolher uma linha. Cada ação proposta é uma operação comum, com sua própria entrada de desfazer.
+
+| Situação | Proposta |
+|---|---|
+| Excluir um branch com commits que não estão em HEAD nem no upstream | A confirmação de exclusão diz quantos commits seriam perdidos |
+| Excluir o branch em checkout | Fazer checkout de outro branch (primeiro o branch padrão) e depois excluir |
+| Pull (somente avanço rápido) ou avanço rápido com histórico divergente | Merge, ou rebase |
+| *Pull de todos os branches* ignorou um branch divergente | Merge ou rebase desse branch |
+| Push ou pull com HEAD desanexado | Criar um branch aqui |
+| Checkout, desfazer ou rebase interativo enquanto um merge, rebase, cherry-pick ou revert está parado | Concluí-lo (um rebase: continuar; os outros: commit), ou cancelá-lo, e depois seguir |
+| Reset (hard) com alterações locais | Guardá-las antes em um stash, ou fazer o reset descartando-as |
+| Tag nova com um nome que já existe | Mover a tag |
+| Branch remoto cujo nome local está ocupado | Escolher outro nome, ou fazer o branch existente rastreá-lo |
+| Fazer checkout de um branch que outro worktree tem | Abrir esse worktree |
+| Abrir um submódulo que não foi clonado | Inicializá-lo e atualizá-lo |
+| `.git/index.lock` deixado para trás | Remover o bloqueio (só quando nenhum programa git roda no repositório) |
+| Push ou pull sem remoto | Adicionar um remoto |
+| Push forçado recusado porque o remoto mudou | Fetch e depois push de novo (com uma nova confirmação) |
+
+Um reset (hard) sem alterações locais roda sem pergunta: ele só move o branch, e Desfazer o traz de volta.
+
+A CLI e o MCP recebem a mesma escolha no JSON: a recusa traz `guidance` com `case` (por exemplo `delete_unmerged`, `diverged`, `no_remote`), os dados do caso, uma `message` e `suggestions`, os comandos que fazem cada ação proposta. Algumas opções fazem isso diretamente: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

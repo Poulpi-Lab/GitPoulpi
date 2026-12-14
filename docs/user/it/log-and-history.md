@@ -673,3 +673,28 @@ Anche Annulla è consentito.
 Quando l'auto-stash aspetta un merge o un rebase fermo sui conflitti, viene
 ripristinato da solo non appena quell'operazione finisce (in GitPoulpi, oppure con
 git puro seguito da un aggiornamento).
+
+## Azioni proposte invece di rifiuti
+
+Quando GitPoulpi non può fare ciò che chiedi, o quando così perderesti del lavoro, non si limita a dire no: un piccolo menu propone cosa si può fare e offre sempre *Annulla*. Nulla cambia finché non scegli una riga. Ogni azione proposta è un'operazione normale, con la propria voce di annullamento.
+
+| Situazione | Proposta |
+|---|---|
+| Eliminare un branch con commit che non sono né in HEAD né nel suo upstream | La conferma di eliminazione dice quanti commit andrebbero persi |
+| Eliminare il branch attivo | Passare a un altro branch (prima il branch predefinito), poi eliminare |
+| Pull (solo avanzamento rapido) o avanzamento rapido con cronologie divergenti | Merge, o rebase |
+| *Pull di tutti i branch* ha saltato un branch divergente | Merge o rebase di quel branch |
+| Push o pull con HEAD scollegato | Creare un branch qui |
+| Checkout, annullamento o rebase interattivo mentre un merge, rebase, cherry-pick o revert è fermo | Completarlo (un rebase: continuare; gli altri: commit), o annullarlo, poi proseguire |
+| Reset (hard) con modifiche locali | Metterle prima in uno stash, o fare il reset scartandole |
+| Nuovo tag con un nome che esiste | Spostare il tag |
+| Branch remoto il cui nome locale è occupato | Scegliere un altro nome, o far tracciare il branch remoto al branch esistente |
+| Passare a un branch che ha un altro worktree | Aprire quel worktree |
+| Aprire un sottomodulo non clonato | Inizializzarlo e aggiornarlo |
+| `.git/index.lock` rimasto | Rimuovere il blocco (solo quando nessun programma git è in esecuzione sul repository) |
+| Push o pull senza remoto | Aggiungere un remoto |
+| Push forzato rifiutato perché il remoto è cambiato | Fetch, poi di nuovo push (con una nuova conferma) |
+
+Un reset (hard) senza modifiche locali si fa senza domande: sposta solo il branch, e Annulla lo riporta indietro.
+
+La CLI e MCP ricevono la stessa scelta nel loro JSON: il rifiuto porta `guidance` con `case` (per esempio `delete_unmerged`, `diverged`, `no_remote`), i dati del caso, un `message` e `suggestions`, i comandi che fanno ogni azione proposta. Alcune opzioni lo fanno direttamente: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

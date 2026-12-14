@@ -40,7 +40,9 @@ todos sus comandos, y añade las convenciones de una aplicación de escritorio:
   del soporte de un terminal.
 - **Arrastrar y soltar**: refs sobre refs, archivos entre las listas Unstaged y
   Staged, filas del plan de rebase y de las listas de Ajustes, tarjetas del
-  tablero entre columnas.
+  tablero entre columnas. Lo que arrastras sigue al puntero como una copia
+  atenuada de sí mismo: la misma píldora de ref, fila, pestaña o cabecera de
+  columna.
 - **Una barra lateral Refs que ocupa toda su altura**: las secciones abiertas
   se reparten toda la altura del panel, una sección plegada se reduce a su
   línea de encabezado y las demás ocupan su espacio. Arrastrar la línea entre

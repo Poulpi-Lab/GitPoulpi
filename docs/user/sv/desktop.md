@@ -39,7 +39,8 @@ till konventionerna för ett skrivbordsprogram:
   avdelare och kolumnkanter. Inget beror på terminalens stöd.
 - **Dra och släpp**: refs på refs, filer mellan listorna Unstaged och Staged,
   rader i rebase-planen och i listorna i Inställningar, kort på tavlan mellan
-  kolumner.
+  kolumner. Det du drar följer pekaren som en blek kopia av sig själv: samma
+  ref-pill, rad, flik eller kolumnrubrik.
 - **Ett Refs-sidofält som fyller hela höjden**: de öppna sektionerna delar på
   panelens hela höjd, en hopfälld sektion krymper till sin rubrikrad och de
   andra tar dess plats. Att dra linjen mellan två sektioner gör den ena större

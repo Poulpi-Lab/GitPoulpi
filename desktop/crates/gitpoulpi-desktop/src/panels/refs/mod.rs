@@ -57,8 +57,8 @@ use gpui_kit::{
     WeakEntity, Window,
 };
 use model::{Inputs, Kind, Row, RowKind, Section};
+pub(crate) use ops::DraggedRef;
 pub use ops::{target_of, RowBounds};
-pub(crate) use ops::{DragPreview, DraggedRef};
 pub use section_menu::SectionMenuState;
 
 use crate::daemon::Shared;

@@ -8,6 +8,7 @@
 //! the dispatcher (`commands::history_ops`); the arrows, Space, Enter and Esc are the popup's own.
 
 use crate::check::Checkbox;
+use crate::util::drag_copy::{self, CopyDrag as _, Hand, LiveSelector as _};
 use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gitpoulpi_app::keymap::chord::{Key, KeyChord};
@@ -52,25 +53,6 @@ pub enum RebaseCmd {
 #[derive(Clone)]
 struct DragRow {
     from: usize,
-    label: SharedString,
-}
-
-struct Ghost(SharedString);
-
-impl Render for Ghost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let skin = cx.global::<Skin>().clone();
-        div()
-            .px_2()
-            .py_1()
-            .rounded(zpx(3.0))
-            .bg(skin.selection)
-            .border_1()
-            .border_color(skin.accent)
-            .text_sm()
-            .text_color(skin.text)
-            .child(self.0.clone())
-    }
 }
 
 pub struct RebaseView {
@@ -629,10 +611,13 @@ impl RebaseView {
         row.into_any_element()
     }
 
+    /// One line of the plan. `live` off: the line as it looks, with nothing it answers (the copy that
+    /// follows the pointer while the line is carried).
     fn row(
         &self,
         ix: usize,
         row: &RebaseRow,
+        live: bool,
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
@@ -646,8 +631,7 @@ impl RebaseView {
         };
         let first_line = summary.lines().next().unwrap_or("").to_string();
         let label: SharedString = format!("{} {}", short(row.commit), first_line).into();
-        let ghost = label.clone();
-        let open = self.dropdown.filter(|(r, _)| *r == ix);
+        let open = self.dropdown.filter(|(r, _)| *r == ix).filter(|_| live);
         let (accent, hover, sel, muted, panel) =
             (skin.accent, skin.hover, skin.selection, skin.muted, skin.bg);
         let pad =
@@ -717,47 +701,62 @@ impl RebaseView {
         });
         h_flex()
             .id(("rebase-line", ix))
-            .debug_selector(move || format!("rebase-line-{ix}"))
+            .live_selector(live, move || format!("rebase-line-{ix}"))
             .flex_none()
             .gap(zpx(8.0))
             .items_center()
             .px(zpx(4.0))
             .h(zpx(24.0))
             .when(selected, |d| d.bg(sel))
-            .when(!selected, |d| d.hover(move |d| d.bg(hover)))
-            .on_click(
-                cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
-                    this.select(ix, cx);
-                    this.focus.focus(window, cx);
-                    if ev.click_count() >= 2 {
-                        this.choose(ix, RebaseAction::Reword, window, cx);
-                    }
-                }),
-            )
-            .row_drag(
-                DragRow {
-                    from: ix,
-                    label: ghost.clone(),
-                },
-                move |d, _, _, cx| {
-                    let g = d.label.clone();
-                    cx.new(|_| Ghost(g))
-                },
-            )
-            .drag_over::<DragRow>(move |s, _, _, _| s.border_t_2().border_color(accent))
-            .on_drop(cx.listener(move |this, d: &DragRow, _, cx| this.move_row_to(d.from, ix, cx)))
+            .when(live, |line| {
+                line.when(!selected, |d| d.hover(move |d| d.bg(hover)))
+                    .on_click(
+                        cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
+                            this.select(ix, cx);
+                            this.focus.focus(window, cx);
+                            if ev.click_count() >= 2 {
+                                this.choose(ix, RebaseAction::Reword, window, cx);
+                            }
+                        }),
+                    )
+                    .copy_drag(
+                        Hand::Row,
+                        DragRow { from: ix },
+                        {
+                            let me = cx.entity().downgrade();
+                            drag_copy::look(move |_, cx| {
+                                let skin = cx.global::<Skin>().clone();
+                                me.upgrade()
+                                    .and_then(|v| {
+                                        v.update(cx, |v, cx| {
+                                            let rows = v.rows();
+                                            rows.get(ix).map(|r| v.row(ix, r, false, &skin, cx))
+                                        })
+                                    })
+                                    .unwrap_or_else(|| div().into_any_element())
+                            })
+                        },
+                        |_, _, _| {},
+                    )
+                    .drag_over::<DragRow>(move |s, _, _, _| s.border_t_2().border_color(accent))
+                    .on_drop(
+                        cx.listener(move |this, d: &DragRow, _, cx| {
+                            this.move_row_to(d.from, ix, cx)
+                        }),
+                    )
+            })
             .child(
                 div()
-                    .debug_selector(move || format!("rebase-handle-{ix}"))
+                    .live_selector(live, move || format!("rebase-handle-{ix}"))
                     .flex_none()
                     .text_color(muted)
-                    .grab_hover()
+                    .when(live, |d| d.grab_hover())
                     .child("\u{2261}"),
             )
             .child(
                 div()
                     .id(("rebase-action", ix))
-                    .debug_selector(move || format!("rebase-action-{ix}"))
+                    .live_selector(live, move || format!("rebase-action-{ix}"))
                     .relative()
                     .flex_none()
                     .px(zpx(8.0))
@@ -769,10 +768,12 @@ impl RebaseView {
                     .font_weight(gpui_kit::FontWeight::BOLD)
                     .text_color(color)
                     .bg(dropdown_bg)
-                    .cursor_pointer()
-                    .hover(move |d| d.bg(button_hover).text_color(on_button))
                     .child(button_text)
                     .children(list)
+                    .when(live, |d| {
+                        d.cursor_pointer()
+                            .hover(move |d| d.bg(button_hover).text_color(on_button))
+                    })
                     .on_click(cx.listener(move |this, _, _, cx| {
                         cx.stop_propagation();
                         if this.dropdown.is_some_and(|(r, _)| r == ix) {
@@ -806,7 +807,7 @@ impl RebaseView {
                 d.child(
                     div()
                         .id(("rebase-split", ix))
-                        .debug_selector(move || format!("rebase-split-{ix}"))
+                        .live_selector(live, move || format!("rebase-split-{ix}"))
                         .flex_none()
                         .px(zpx(8.0))
                         .h(zpx(20.0))
@@ -867,7 +868,7 @@ impl Render for RebaseView {
             .children(
                 rows.iter()
                     .enumerate()
-                    .map(|(i, r)| self.row(i, r, &skin, cx)),
+                    .map(|(i, r)| self.row(i, r, true, &skin, cx)),
             );
         let shown = |a| match km.shown(a) {
             k if k.is_empty() => "-".to_string(),

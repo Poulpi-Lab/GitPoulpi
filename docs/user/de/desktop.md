@@ -42,7 +42,8 @@ ergänzt die Konventionen einer Desktop-Anwendung:
   der Unterstützung eines Terminals ab.
 - **Drag & Drop**: Refs auf Refs, Dateien zwischen den Listen Unstaged und
   Staged, Zeilen des Rebase-Plans und der Listen in den Einstellungen,
-  Board-Karten zwischen Spalten.
+  Board-Karten zwischen Spalten. Was Sie ziehen, folgt dem Zeiger als blasse
+  Kopie seiner selbst: dieselbe Ref-Pille, Zeile, derselbe Tab oder Spaltenkopf.
 - **Eine Refs-Seitenleiste, die ihre ganze Höhe füllt**: Die geöffneten
   Abschnitte teilen sich die ganze Höhe des Bereichs, ein eingeklappter
   Abschnitt schrumpft auf seine Kopfzeile, und die anderen nehmen seinen Platz

@@ -42,7 +42,9 @@ commandes, et y ajoute les conventions d'une application de bureau :
   ne dépend de la prise en charge d'un terminal.
 - **Le glisser-déposer** : des refs sur des refs, des fichiers entre les listes
   Unstaged et Staged, des lignes du plan de rebase et des listes des Paramètres,
-  des cartes du tableau entre les colonnes.
+  des cartes du tableau entre les colonnes. Ce que vous portez suit le pointeur
+  sous forme d'une copie estompée de lui-même : la même pastille de ref, ligne,
+  le même onglet ou en-tête de colonne.
 - **Un volet Refs qui occupe toute sa hauteur** : les sections ouvertes se
   partagent toute la hauteur du volet, une section repliée se réduit à sa ligne
   d'en-tête et les autres prennent sa place. Faire glisser la ligne entre deux

@@ -769,17 +769,28 @@ impl LogPanel {
         picked: bool,
         skin: &Skin,
     ) -> gpui_kit::Stateful<gpui_kit::Div> {
-        let accent = skin.accent;
-        let cell = h_flex()
+        Self::header_look(label, width, picked, skin)
             .id(("col-head", id))
             .debug_selector(move || format!("log-head-{id}"))
-            .h_full()
-            .items_center()
-            .px_2()
             .relative()
             // A header is carried to another place: the open hand (the closed one while carried, `carrying`
             // in `header`). The filter inside keeps its pointing hand, the edges their resize arrow.
             .grab_hover()
+    }
+
+    /// A header cell as it looks, with nothing it answers: the cell itself, and the copy that follows the
+    /// pointer while it is carried.
+    fn header_look(
+        label: SharedString,
+        width: Option<f32>,
+        picked: bool,
+        skin: &Skin,
+    ) -> gpui_kit::Div {
+        let accent = skin.accent;
+        let cell = h_flex()
+            .h_full()
+            .items_center()
+            .px_2()
             // Small labels over the rows, in the Log's family: semibold so they read as headers.
             .font_family(crate::fonts::area(gitpoulpi_config::FontArea::Log).family)
             .text_size(cell_text::header_size())
@@ -1082,7 +1093,8 @@ impl LogPanel {
             .child(self.width_probe(cx))
             .child(crate::util::grab::carrying("log-head", carried.is_some()))
             .child(strip)
-            // The accent insertion bar where the carried header would land, and its ghost.
+            // The accent insertion bar where the carried header would land, and the faded copy of the
+            // carried header, where it was moved by as much as the pointer (`util::drag_copy`).
             .children(carried.and_then(|h| h.slot).map(|slot| {
                 div()
                     .debug_selector(|| "log-head-marker".to_string())
@@ -1093,19 +1105,29 @@ impl LogPanel {
                     .left(px(self.columns.slot_x(slot) - self.columns.hscroll() - 1.0))
                     .bg(skin.accent)
             }))
-            .children(carried.map(|h| {
-                let left = h.at_x - self.columns.origin.get() + crate::zoom::scale(10.0);
-                div()
-                    .debug_selector(|| "log-head-ghost".to_string())
-                    .absolute()
-                    .top(zpx(3.0))
-                    .left(px(left))
-                    .px_2()
-                    .rounded(zpx(3.0))
-                    .bg(skin.accent)
-                    .text_color(skin.on_button)
-                    .font_weight(FontWeight::BOLD)
-                    .child(order::title(h.col))
+            .children(carried.and_then(|h| {
+                let (_, at, w) = self
+                    .columns
+                    .spans()
+                    .into_iter()
+                    .find(|(c, ..)| *c == h.col)?;
+                let left = at - self.columns.hscroll() + (h.at_x - h.start_x);
+                let label: SharedString = order::title(h.col).into();
+                let look = Self::header_look(label, None, self.columns.picked == Some(h.col), skin)
+                    .w_full()
+                    .into_any_element();
+                Some(
+                    div()
+                        .debug_selector(|| "log-head-ghost".to_string())
+                        .absolute()
+                        .top_0()
+                        .left(px(left))
+                        .h_full()
+                        .child(crate::util::drag_copy::frame(
+                            Some(gpui_kit::size(px(w), px(crate::zoom::scale(HEADER_H)))),
+                            look,
+                        )),
+                )
             }))
     }
 

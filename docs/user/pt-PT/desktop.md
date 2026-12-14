@@ -42,7 +42,8 @@ trabalho:
   depende do suporte de um terminal.
 - **Arrastar e largar**: refs sobre refs, ficheiros entre as listas Unstaged e
   Staged, linhas do plano de rebase e das listas das Definições, cartões do
-  quadro entre colunas.
+  quadro entre colunas. O que arrasta segue o ponteiro como uma cópia esbatida
+  de si mesmo: a mesma pílula de ref, linha, separador ou cabeçalho de coluna.
 - **Uma barra lateral Refs que ocupa toda a altura**: as secções abertas
   repartem toda a altura do painel, uma secção fechada reduz-se à sua linha de
   cabeçalho e as outras ocupam o seu espaço. Arrastar a linha entre duas

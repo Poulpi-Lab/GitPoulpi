@@ -41,7 +41,9 @@ comandos, e acrescenta as convenções de um aplicativo desktop:
   depende do suporte de um terminal.
 - **Arrastar e soltar**: refs sobre refs, arquivos entre as listas Unstaged e
   Staged, linhas do plano de rebase e das listas das Configurações, cartões do
-  quadro entre colunas.
+  quadro entre colunas. O que você arrasta segue o ponteiro como uma cópia
+  esmaecida de si mesmo: a mesma pílula de ref, linha, aba ou cabeçalho de
+  coluna.
 - **Uma barra lateral Refs que ocupa toda a altura**: as seções abertas dividem
   toda a altura do painel, uma seção recolhida se reduz à sua linha de
   cabeçalho e as outras ocupam o espaço dela. Arrastar a linha entre duas

@@ -8,6 +8,7 @@
 //! dragged onto the other box. A click on a box's title folds the box. The keyboard does all of it too
 //! (see `stage`).
 
+use crate::util::drag_copy::{self, CopyDrag as _, Hand, LiveSelector as _};
 use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use std::sync::Arc;
@@ -17,9 +18,9 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, uniform_list, AppContext as _, Context, FontWeight, Hsla, InteractiveElement as _,
-    IntoElement as _, ParentElement as _, Render, SharedString, StatefulInteractiveElement as _,
-    Styled as _, UniformListScrollHandle, Window,
+    div, px, uniform_list, Context, FontWeight, Hsla, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, StatefulInteractiveElement as _, Styled as _, UniformListScrollHandle,
+    Window,
 };
 
 use super::files::{status_glyph, FileRow};
@@ -45,25 +46,6 @@ const COLLAPSED: &str = "\u{25B8}";
 const EXPANDED: &str = "\u{25BE}";
 /// The discard button's glyph (the ballot cross every delete or discard entry uses).
 const DISCARD_GLYPH: &str = "\u{2717}";
-
-/// What follows the pointer while files are dragged.
-struct DragGhost(SharedString);
-
-impl Render for DragGhost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl gpui_kit::IntoElement {
-        let skin = cx.global::<Skin>().clone();
-        div()
-            .px_2()
-            .py_1()
-            .rounded(zpx(3.0))
-            .bg(skin.selection)
-            .border_1()
-            .border_color(skin.accent)
-            .text_sm()
-            .text_color(skin.text)
-            .child(self.0.clone())
-    }
-}
 
 /// One row as the list paints it.
 #[derive(Clone)]
@@ -259,144 +241,170 @@ impl RightPanel {
                                 section.row_label()
                             };
                             let is_folder = r.folder;
-                            h_flex()
+                            // The row as it looks; `live` off: with nothing it answers, drawn again by the copy
+                            // that follows the pointer while the row is carried (its button shown, as on the
+                            // hovered row it was picked up from).
+                            let look = {
+                                let (v, r) = (v.clone(), r.clone());
+                                move |live: bool| -> gpui_kit::Div {
+                                    let paths = paths.clone();
+                                    let folder_path = folder_path.clone();
+                                    let me_button = me_button.clone();
+                                    h_flex()
+                                        .w_full()
+                                        .h(px(crate::zoom::scale(LIST_ROW_H)))
+                                        .px(zpx(8.0))
+                                        .pl(px(crate::zoom::scale(8.0 + r.depth as f32 * 14.0)))
+                                        .gap(zpx(6.0))
+                                        .items_center()
+                                        .when(v.selected, |d| d.bg(selection))
+                                        .when(v.cursor, |d| {
+                                            d.bg(selection).font_weight(FontWeight::BOLD)
+                                        })
+                                        .child(if r.folder {
+                                            div()
+                                                .flex_none()
+                                                .live_selector(live, move || {
+                                                    format!("wip-fold-{id}-{i}")
+                                                })
+                                                .text_color(muted)
+                                                .child(if r.collapsed {
+                                                    COLLAPSED
+                                                } else {
+                                                    EXPANDED
+                                                })
+                                                .into_any_element()
+                                        } else {
+                                            div()
+                                                .w(zpx(14.0))
+                                                .flex_none()
+                                                .text_color(color)
+                                                .child(glyph)
+                                                .into_any_element()
+                                        })
+                                        .child(if r.folder {
+                                            div()
+                                                .flex_1()
+                                                .min_w_0()
+                                                .truncate()
+                                                .text_sm()
+                                                .font_weight(FontWeight::BOLD)
+                                                .text_color(muted)
+                                                .child(format!("{}/", r.label()))
+                                                .into_any_element()
+                                        } else {
+                                            let (name, suffix) = r.parts();
+                                            div()
+                                                .flex_1()
+                                                .min_w_0()
+                                                .h_full()
+                                                .flex()
+                                                .text_sm()
+                                                .child(crate::util::path_label::path_label(
+                                                    crate::util::path_label::PathLook::row(
+                                                        format!("wip-name-{id}-{i}").into(),
+                                                        name,
+                                                        suffix,
+                                                        r.path.clone(),
+                                                        text,
+                                                        muted,
+                                                    ),
+                                                ))
+                                                .into_any_element()
+                                        })
+                                        // A folded folder says how many files are behind it.
+                                        .when(r.folder && r.hidden > 0, |d| {
+                                            d.child(
+                                                div()
+                                                    .flex_none()
+                                                    .text_sm()
+                                                    .text_color(muted)
+                                                    .child(format!("({})", r.hidden)),
+                                            )
+                                        })
+                                        .when(v.lfs, |d| {
+                                            d.child(
+                                                div()
+                                                    .live_selector(live, move || {
+                                                        format!("wip-lfs-{id}-{i}")
+                                                    })
+                                                    .flex_none()
+                                                    .text_xs()
+                                                    .font_weight(FontWeight::BOLD)
+                                                    .text_color(accent)
+                                                    .child("LFS"),
+                                            )
+                                        })
+                                        .when_some(v.locked_by.clone(), |d, who| {
+                                            d.child(
+                                                div()
+                                                    .flex_none()
+                                                    .text_xs()
+                                                    .text_color(warning)
+                                                    .child(msg::status_list::locked_by(&who)),
+                                            )
+                                        })
+                                        .child(
+                                            div()
+                                                .live_selector(live, move || {
+                                                    format!("wip-row-button-{id}-{i}")
+                                                })
+                                                .id((id, i + 1_000_000))
+                                                .flex_none()
+                                                .when(live, |d| {
+                                                    d.invisible()
+                                                        .group_hover("wip-row", |s| s.visible())
+                                                        .cursor_pointer()
+                                                })
+                                                .px_1()
+                                                .rounded(zpx(2.0))
+                                                .text_xs()
+                                                .text_color(accent)
+                                                .bg(hover)
+                                                .child(button_label)
+                                                .when(live, |d| {
+                                                    d.on_click(move |_, _, cx| {
+                                                        cx.stop_propagation();
+                                                        let paths: Vec<std::path::PathBuf> =
+                                                            paths.iter().map(Into::into).collect();
+                                                        let folder = folder_path.clone();
+                                                        let _ = me_button.update(cx, |this, cx| {
+                                                            if is_folder {
+                                                                this.stage_folder(
+                                                                    &folder,
+                                                                    section
+                                                                        == StatusSection::Unstaged,
+                                                                    cx,
+                                                                )
+                                                            } else {
+                                                                this.stage_paths(
+                                                                    paths,
+                                                                    section
+                                                                        == StatusSection::Unstaged,
+                                                                    cx,
+                                                                )
+                                                            }
+                                                        });
+                                                    })
+                                                }),
+                                        )
+                                }
+                            };
+                            let copy = look.clone();
+                            look(true)
                                 .debug_selector(move || format!("wip-row-{id}-{i}"))
                                 .id((id, i))
                                 .group("wip-row")
-                                .w_full()
-                                .h(px(crate::zoom::scale(LIST_ROW_H)))
-                                .px(zpx(8.0))
-                                .pl(px(crate::zoom::scale(8.0 + r.depth as f32 * 14.0)))
-                                .gap(zpx(6.0))
-                                .items_center()
                                 // The terminal UI's pointer: a file row is a row (the arrow), a folder row
                                 // is clickable chrome (`StatusFolderRow`, the pointing hand).
                                 .when(r.folder, |d| d.point_hover())
-                                .when(v.selected, |d| d.bg(selection))
-                                .when(v.cursor, |d| d.bg(selection).font_weight(FontWeight::BOLD))
                                 .hover(|d| d.bg(hover))
-                                .child(if r.folder {
-                                    div()
-                                        .flex_none()
-                                        .debug_selector(move || format!("wip-fold-{id}-{i}"))
-                                        .text_color(muted)
-                                        .child(if r.collapsed { COLLAPSED } else { EXPANDED })
-                                        .into_any_element()
-                                } else {
-                                    div()
-                                        .w(zpx(14.0))
-                                        .flex_none()
-                                        .text_color(color)
-                                        .child(glyph)
-                                        .into_any_element()
-                                })
-                                .child(if r.folder {
-                                    div()
-                                        .flex_1()
-                                        .min_w_0()
-                                        .truncate()
-                                        .text_sm()
-                                        .font_weight(FontWeight::BOLD)
-                                        .text_color(muted)
-                                        .child(format!("{}/", r.label()))
-                                        .into_any_element()
-                                } else {
-                                    let (name, suffix) = r.parts();
-                                    div()
-                                        .flex_1()
-                                        .min_w_0()
-                                        .h_full()
-                                        .flex()
-                                        .text_sm()
-                                        .child(crate::util::path_label::path_label(
-                                            crate::util::path_label::PathLook::row(
-                                                format!("wip-name-{id}-{i}").into(),
-                                                name,
-                                                suffix,
-                                                r.path.clone(),
-                                                text,
-                                                muted,
-                                            ),
-                                        ))
-                                        .into_any_element()
-                                })
-                                // A folded folder says how many files are behind it.
-                                .when(r.folder && r.hidden > 0, |d| {
-                                    d.child(
-                                        div()
-                                            .flex_none()
-                                            .text_sm()
-                                            .text_color(muted)
-                                            .child(format!("({})", r.hidden)),
-                                    )
-                                })
-                                .when(v.lfs, |d| {
-                                    d.child(
-                                        div()
-                                            .debug_selector(move || format!("wip-lfs-{id}-{i}"))
-                                            .flex_none()
-                                            .text_xs()
-                                            .font_weight(FontWeight::BOLD)
-                                            .text_color(accent)
-                                            .child("LFS"),
-                                    )
-                                })
-                                .when_some(v.locked_by.clone(), |d, who| {
-                                    d.child(
-                                        div()
-                                            .flex_none()
-                                            .text_xs()
-                                            .text_color(warning)
-                                            .child(msg::status_list::locked_by(&who)),
-                                    )
-                                })
-                                .child(
-                                    div()
-                                        .debug_selector(move || format!("wip-row-button-{id}-{i}"))
-                                        .id((id, i + 1_000_000))
-                                        .flex_none()
-                                        .invisible()
-                                        .group_hover("wip-row", |s| s.visible())
-                                        .px_1()
-                                        .rounded(zpx(2.0))
-                                        .text_xs()
-                                        .text_color(accent)
-                                        .bg(hover)
-                                        .cursor_pointer()
-                                        .child(button_label)
-                                        .on_click(move |_, _, cx| {
-                                            cx.stop_propagation();
-                                            let paths: Vec<std::path::PathBuf> =
-                                                paths.iter().map(Into::into).collect();
-                                            let folder = folder_path.clone();
-                                            let _ = me_button.update(cx, |this, cx| {
-                                                if is_folder {
-                                                    this.stage_folder(
-                                                        &folder,
-                                                        section == StatusSection::Unstaged,
-                                                        cx,
-                                                    )
-                                                } else {
-                                                    this.stage_paths(
-                                                        paths,
-                                                        section == StatusSection::Unstaged,
-                                                        cx,
-                                                    )
-                                                }
-                                            });
-                                        }),
+                                .copy_drag(
+                                    Hand::Row,
+                                    v.drag.clone(),
+                                    drag_copy::look(move |_, _| copy(false).into_any_element()),
+                                    |_, _, _| {},
                                 )
-                                .row_drag(v.drag.clone(), {
-                                    let label = if v.drag.paths.len() > 1 {
-                                        format!("{} files", v.drag.paths.len())
-                                    } else {
-                                        r.label()
-                                    };
-                                    move |_, _, _, cx| {
-                                        let label = SharedString::from(label.clone());
-                                        cx.new(|_| DragGhost(label))
-                                    }
-                                })
                                 .on_mouse_down(gpui_kit::MouseButton::Right, {
                                     let folder = r.folder;
                                     move |ev, _, cx| {

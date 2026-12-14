@@ -39,6 +39,8 @@ desktopowej:
   obsługi przez terminal.
 - **Przeciągnij i upuść**: refy na refy, pliki między listami Unstaged i Staged,
   wiersze planu rebase i list w Ustawieniach, karty tablicy między kolumnami.
+  To, co przeciągasz, podąża za wskaźnikiem jako własna przygaszona kopia: ta
+  sama pigułka refa, wiersz, karta lub nagłówek kolumny.
 - **Panel boczny Refs, który wypełnia całą wysokość**: otwarte sekcje dzielą
   między siebie całą wysokość panelu, zwinięta sekcja kurczy się do swojego
   wiersza nagłówka, a pozostałe zajmują jej miejsce. Przeciągnięcie linii

@@ -964,6 +964,12 @@ impl RowsContext {
                             l.click_expanded_cell(commit, target, lane, window, cx)
                         });
                     }),
+                {
+                    let (pill, skin) = (pills[s].clone(), skin.clone());
+                    crate::util::drag_copy::look(move |_, _| {
+                        super::pills::band_element(&pill, lane, false, &skin).into_any_element()
+                    })
+                },
             )
         });
         let ref_cell = h_flex()
@@ -973,6 +979,35 @@ impl RowsContext {
             .when_some(band, |d, b| d.child(b))
             .when_some(shown.map(|i| (i, &pills[i])), |d, (i, p)| {
                 let on_cursor = cursor == Some(i);
+                let badge = super::pills::remotes_badge(
+                    p,
+                    pills.len() - 1,
+                    crate::settings::layout::cells_in(self.layout.ref_w),
+                );
+                // The pill as it looks (its frame, `+N` chip and remotes badge), without its gestures.
+                let look = {
+                    let (pill, overflow, skin, badge) =
+                        (p.clone(), pills.len() - 1, skin.clone(), badge.clone());
+                    crate::util::drag_copy::look(move |_, _| {
+                        div()
+                            .rounded(zpx(4.0))
+                            .border_1()
+                            .border_color(if on_cursor {
+                                skin.accent
+                            } else {
+                                gpui_kit::transparent_black()
+                            })
+                            .child(pill_element(
+                                &pill,
+                                overflow,
+                                lane,
+                                &skin,
+                                None,
+                                badge.clone(),
+                            ))
+                            .into_any_element()
+                    })
+                };
                 d.child(super::ref_menu::interactive(
                     ci,
                     node.id,
@@ -1020,12 +1055,9 @@ impl RowsContext {
                                 },
                             )),
                             // The remotes badge of a branch with extra push targets, when the column has the room.
-                            super::pills::remotes_badge(
-                                p,
-                                pills.len() - 1,
-                                crate::settings::layout::cells_in(self.layout.ref_w),
-                            ),
+                            badge,
                         )),
+                    look,
                 ))
                 .when(connector, |d| {
                     d.child(

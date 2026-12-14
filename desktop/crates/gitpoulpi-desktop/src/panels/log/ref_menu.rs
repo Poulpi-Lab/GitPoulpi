@@ -4,7 +4,6 @@
 use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::AppContext as _;
 use gpui_kit::{
     div, App, ClickEvent, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
     Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window,
@@ -16,8 +15,9 @@ use gitpoulpi_i18n::msg;
 
 use super::LogPanel;
 use crate::app::workspace_of;
-use crate::panels::refs::{DragPreview, DraggedRef};
+use crate::panels::refs::DraggedRef;
 use crate::ref_target::RefTarget;
+use crate::util::drag_copy::{CopyDrag as _, Hand};
 
 /// The target a pill stands for.
 pub fn target_of(p: &Pill) -> RefTarget {
@@ -31,7 +31,8 @@ pub fn target_of(p: &Pill) -> RefTarget {
 /// Wraps a pill so it answers the mouse: right click for the menu, double click to check out. `on_row`: the
 /// pill is the one a Log row shows for all its refs, so a drop on it first asks which ref is meant when
 /// several can take it (a row of the `+N` popup is exact). `fill`: the pill is a band of the expanded refs,
-/// as wide and as tall as its place, so the whole row is the ref's target.
+/// as wide and as tall as its place, so the whole row is the ref's target. `look` draws `element` again
+/// without its gestures: the copy that follows the pointer while the pill is carried.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn interactive(
     ix: usize,
@@ -42,6 +43,7 @@ pub(super) fn interactive(
     fill: bool,
     lit: (&[RefTarget], gpui_kit::Hsla),
     element: impl IntoElement,
+    look: crate::util::drag_copy::Look,
 ) -> impl IntoElement {
     let target = target_of(pill);
     let double = target.clone();
@@ -56,7 +58,6 @@ pub(super) fn interactive(
         target,
         RefTarget::Local(_) | RefTarget::Remote(_) | RefTarget::Tag(_)
     );
-    let preview = pill.full.clone();
     // The pill stands for a branch and its remote-tracking branch at one commit.
     let combined = pill.combined_remote;
     let el = div()
@@ -70,10 +71,12 @@ pub(super) fn interactive(
         // clicked), and the closed hand while carried.
         .when(!draggable, |d| d.point_hover())
         .when(draggable, |d| {
-            d.grab_drag(DraggedRef(dragged, combined), move |v, at, _, cx| {
-                crate::panels::refs::drop_lit::note(&v.0);
-                cx.new(|_| DragPreview(preview.clone(), at))
-            })
+            d.copy_drag(
+                Hand::Open,
+                DraggedRef(dragged, combined),
+                look,
+                |v, _, _| crate::panels::refs::drop_lit::note(&v.0),
+            )
         })
         .on_drop(move |source: &DraggedRef, window, cx| {
             let (from_pill, source) = (source.1, source.0.clone());

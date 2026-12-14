@@ -17,7 +17,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use crate::util::grab::Grab as _;
+use crate::util::drag_copy::{self, CopyDrag as _, Hand, LiveSelector as _};
 use crate::zoom::zpx;
 use gitpoulpi_app::compose_plan::{ComposePlan, ComposeRow, MoveTarget};
 use gitpoulpi_app::keymap::chord::{Key, KeyChord};
@@ -59,25 +59,6 @@ pub enum ComposeEvent {
 #[derive(Clone)]
 struct DragFile {
     from: (usize, usize),
-    label: SharedString,
-}
-
-struct Ghost(SharedString);
-
-impl Render for Ghost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let skin = cx.global::<Skin>().clone();
-        div()
-            .px_2()
-            .py_1()
-            .rounded(zpx(3.0))
-            .bg(skin.selection)
-            .border_1()
-            .border_color(skin.accent)
-            .text_sm()
-            .text_color(skin.text)
-            .child(self.0.clone())
-    }
 }
 
 pub struct ComposeView {
@@ -388,12 +369,26 @@ impl ComposeView {
         cx: &mut Context<Self>,
         run: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> AnyElement {
-        let (hover, on_button, text, muted) =
-            (skin.button_hover, skin.on_button, skin.text, skin.muted);
+        let (hover, on_button) = (skin.button_hover, skin.on_button);
         let selector = id.clone();
-        div()
+        Self::control_look(label, enabled, skin)
             .id(SharedString::from(id))
             .debug_selector(move || selector.clone())
+            // The terminal UI's plain buttons: text only, lit under the pointer.
+            .when(enabled, move |d| {
+                d.cursor_pointer()
+                    .hover(move |d| d.bg(hover).text_color(on_button))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        cx.stop_propagation();
+                        run(this, window, cx)
+                    }))
+            })
+            .into_any_element()
+    }
+
+    /// A control as it looks, with nothing it answers (the copy of a carried row draws it so).
+    fn control_look(label: String, enabled: bool, skin: &Skin) -> gpui_kit::Div {
+        div()
             .flex_none()
             .px(zpx(6.0))
             .h(zpx(18.0))
@@ -401,19 +396,8 @@ impl ComposeView {
             .items_center()
             .text_xs()
             .whitespace_nowrap()
-            // The terminal UI's plain buttons: text only, lit under the pointer.
-            .when(enabled, move |d| {
-                d.text_color(text)
-                    .cursor_pointer()
-                    .hover(move |d| d.bg(hover).text_color(on_button))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        cx.stop_propagation();
-                        run(this, window, cx)
-                    }))
-            })
-            .when(!enabled, move |d| d.text_color(muted))
+            .text_color(if enabled { skin.text } else { skin.muted })
             .child(label)
-            .into_any_element()
     }
 
     fn commit_row(&self, i: usize, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
@@ -543,7 +527,16 @@ impl ComposeView {
         row.into_any_element()
     }
 
-    fn file_row(&self, i: usize, j: usize, skin: &Skin, cx: &mut Context<Self>) -> AnyElement {
+    /// A file row of a proposal. `live` off: the row as it looks, with nothing it answers (the copy that
+    /// follows the pointer while the row is carried).
+    fn file_row(
+        &self,
+        i: usize,
+        j: usize,
+        live: bool,
+        skin: &Skin,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let c = &self.plan.commits[i];
         let selected = self.plan.selected == ComposeRow::File(i, j);
         let file = c.files[j].clone();
@@ -556,10 +549,9 @@ impl ComposeView {
         let color = if c.dropped { skin.muted } else { skin.text };
         let (sel, hover, accent, on_bright) =
             (skin.selection, skin.hover, skin.accent, skin.on_bright);
-        let label: SharedString = file.clone().into();
         let mut row = h_flex()
             .id(SharedString::from(format!("compose-file-{i}-{j}")))
-            .debug_selector(move || format!("compose-file-{i}-{j}"))
+            .live_selector(live, move || format!("compose-file-{i}-{j}"))
             .flex_none()
             .h(zpx(22.0))
             .px(zpx(4.0))
@@ -567,44 +559,60 @@ impl ComposeView {
             .items_center()
             .text_sm()
             .when(selected, move |d| d.bg(sel))
-            .when(!selected, move |d| d.hover(move |d| d.bg(hover)))
-            .drag_over::<DragFile>(move |s, d, _, _| {
-                if d.from.0 == i {
-                    s
-                } else {
-                    s.bg(accent).text_color(on_bright)
-                }
+            .when(live, |row| {
+                row.when(!selected, move |d| d.hover(move |d| d.bg(hover)))
+                    .drag_over::<DragFile>(move |s, d, _, _| {
+                        if d.from.0 == i {
+                            s
+                        } else {
+                            s.bg(accent).text_color(on_bright)
+                        }
+                    })
+                    .on_drop(cx.listener(move |this, d: &DragFile, _, cx| {
+                        this.dragging = None;
+                        this.move_file_to(d.from.0, d.from.1, i, cx);
+                    }))
+                    .on_click(
+                        cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
+                            this.select(ComposeRow::File(i, j), cx);
+                            this.focus.focus(window, cx);
+                            if ev.click_count() >= 2 {
+                                this.start_edit(i, window, cx);
+                            }
+                        }),
+                    )
+                    .copy_drag(
+                        Hand::Row,
+                        DragFile { from: (i, j) },
+                        {
+                            let me = cx.entity().downgrade();
+                            drag_copy::look(move |_, cx| {
+                                let skin = cx.global::<Skin>().clone();
+                                me.upgrade()
+                                    .and_then(|v| {
+                                        v.update(cx, |v, cx| {
+                                            let fits = v
+                                                .plan
+                                                .commits
+                                                .get(i)
+                                                .is_some_and(|c| j < c.files.len());
+                                            fits.then(|| v.file_row(i, j, false, &skin, cx))
+                                        })
+                                    })
+                                    .unwrap_or_else(|| div().into_any_element())
+                            })
+                        },
+                        {
+                            let me = cx.entity().downgrade();
+                            move |d, _, cx| {
+                                let _ = me.update(cx, |v, cx| {
+                                    v.dragging = Some(d.from);
+                                    cx.notify();
+                                });
+                            }
+                        },
+                    )
             })
-            .on_drop(cx.listener(move |this, d: &DragFile, _, cx| {
-                this.dragging = None;
-                this.move_file_to(d.from.0, d.from.1, i, cx);
-            }))
-            .on_click(
-                cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
-                    this.select(ComposeRow::File(i, j), cx);
-                    this.focus.focus(window, cx);
-                    if ev.click_count() >= 2 {
-                        this.start_edit(i, window, cx);
-                    }
-                }),
-            )
-            .row_drag(
-                DragFile {
-                    from: (i, j),
-                    label: label.clone(),
-                },
-                {
-                    let me = cx.entity().downgrade();
-                    move |d, _, _, cx| {
-                        let _ = me.update(cx, |v, cx| {
-                            v.dragging = Some(d.from);
-                            cx.notify();
-                        });
-                        let g = d.label.clone();
-                        cx.new(|_| Ghost(g))
-                    }
-                },
-            )
             .child(
                 div()
                     .flex_none()
@@ -618,11 +626,22 @@ impl ComposeView {
                     .min_w_0()
                     .truncate()
                     .text_color(color)
-                    .when(grabbed, |d| d.opacity(0.5))
+                    .when(grabbed && live, |d| d.opacity(0.5))
                     .child(file),
             )
             .child(div().flex_1());
-        if selected {
+        if selected && !live {
+            let n = self.plan.commits.len();
+            let lone = c.files.len() <= 1;
+            for (label, enabled) in [
+                (format!("\u{2191} {}", msg::CTL_PREVIOUS.get()), i > 0),
+                (msg::CTL_MOVE.get().to_string(), true),
+                (format!("\u{2193} {}", msg::CTL_NEXT.get()), i + 1 < n),
+                (msg::CTL_OWN.get().to_string(), !lone),
+            ] {
+                row = row.child(Self::control_look(label, enabled, skin));
+            }
+        } else if selected {
             let n = self.plan.commits.len();
             let lone = c.files.len() <= 1;
             row = row
@@ -678,33 +697,35 @@ impl ComposeView {
         for (j, file) in c.files.iter().enumerate() {
             let selected = self.plan.selected == ComposeRow::File(i, j);
             let label: SharedString = file.clone().into();
-            list = list.child(
+            let color = if c.dropped { skin.muted } else { skin.text };
+            // The row as it looks, drawn again by the copy that follows the pointer while it is carried.
+            let look = std::rc::Rc::new(move || {
                 div()
-                    .id(SharedString::from(format!("compose-pane-file-{j}")))
-                    .debug_selector(move || format!("compose-pane-file-{j}"))
                     .h(zpx(20.0))
                     .px(zpx(4.0))
                     .flex()
                     .items_center()
                     .text_sm()
                     .truncate()
-                    .text_color(if c.dropped { skin.muted } else { skin.text })
+                    .text_color(color)
                     .when(selected, move |d| d.bg(sel))
+                    .child(label.clone())
+            });
+            let copy = look.clone();
+            list = list.child(
+                look()
+                    .id(SharedString::from(format!("compose-pane-file-{j}")))
+                    .debug_selector(move || format!("compose-pane-file-{j}"))
                     .when(!selected, move |d| d.hover(move |d| d.bg(hover)))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.select_file(i, j, window, cx);
                     }))
-                    .row_drag(
-                        DragFile {
-                            from: (i, j),
-                            label: label.clone(),
-                        },
-                        move |d, _, _, cx| {
-                            let g = d.label.clone();
-                            cx.new(|_| Ghost(g))
-                        },
-                    )
-                    .child(file.clone()),
+                    .copy_drag(
+                        Hand::Row,
+                        DragFile { from: (i, j) },
+                        drag_copy::look(move |_, _| copy().into_any_element()),
+                        |_, _, _| {},
+                    ),
             );
         }
         if c.dropped {
@@ -778,7 +799,7 @@ impl Render for ComposeView {
             .track_scroll(&self.scroll)
             .children(rows.iter().map(|r| match *r {
                 ComposeRow::Commit(i) => self.commit_row(i, &skin, cx),
-                ComposeRow::File(i, j) => self.file_row(i, j, &skin, cx),
+                ComposeRow::File(i, j) => self.file_row(i, j, true, &skin, cx),
             }));
         let n_files = self.plan.file_count();
         let kept = self.plan.plan().len() as u64;

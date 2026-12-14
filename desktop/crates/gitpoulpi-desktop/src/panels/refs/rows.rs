@@ -1,9 +1,11 @@
 //! Drawing the Refs sidebar's rows and section boxes.
 
 use super::*;
+use crate::util::drag_copy::{self, CopyDrag as _, Hand, LiveSelector as _};
 use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gpui_kit::px;
+use std::rc::Rc;
 
 impl RefsPanel {
     /// Records the width of the section body in cells each time it is painted; a change redraws the rows (the
@@ -26,13 +28,16 @@ impl RefsPanel {
         .size_full()
     }
 
+    /// One row of a section. `live` off: the row as it looks, with nothing it answers and no test selector
+    /// (the copy that follows the pointer while the row is carried).
     pub(super) fn row_element(
         me: &WeakEntity<RefsPanel>,
         section: &Arc<Section>,
         ix: usize,
         salt: usize,
-        view: &RowView,
-        pal: &Palette,
+        view: &Rc<RowView>,
+        pal: &Rc<Palette>,
+        live: bool,
     ) -> AnyElement {
         let row = &section.rows[ix];
         let kind = section.kind;
@@ -145,10 +150,14 @@ impl RefsPanel {
         let (sec_idx, row_idx) = (section.clone(), ix);
         let target = ops::target_of(section, row);
         // The rename box over this branch's row: from the label to the row's end (`sidebar.rs`).
-        let renaming = view.rename.as_ref().and_then(|(name, input, error)| {
-            matches!(&target, Some(crate::ref_target::RefTarget::Local(n)) if n == name)
-                .then(|| (input.clone(), error.clone()))
-        });
+        let renaming = view
+            .rename
+            .as_ref()
+            .filter(|_| live)
+            .and_then(|(name, input, error)| {
+                matches!(&target, Some(crate::ref_target::RefTarget::Local(n)) if n == name)
+                    .then(|| (input.clone(), error.clone()))
+            });
         let rename_box = renaming.clone().map(|(input, error)| {
             use gpui_kit::component::input::Input;
             use gpui_kit::component::Sizable as _;
@@ -234,7 +243,7 @@ impl RefsPanel {
             let shown = soloing || hidden;
             let cell = div()
                 .id(("ref-gutter", salt + ix))
-                .debug_selector(move || format!("ref-gutter-{}", salt + ix))
+                .live_selector(live, move || format!("ref-gutter-{}", salt + ix))
                 .w(zpx(14.0))
                 .flex_none()
                 .flex()
@@ -250,7 +259,7 @@ impl RefsPanel {
                 let ring = if soloed { accent } else { muted };
                 cell.child(
                     div()
-                        .debug_selector(move || format!("ref-solo-mark-{}", salt + ix))
+                        .live_selector(live, move || format!("ref-solo-mark-{}", salt + ix))
                         .flex_none()
                         .size(zpx(11.0))
                         .rounded_full()
@@ -288,8 +297,8 @@ impl RefsPanel {
         };
         h_flex()
             .id(("ref-row", salt + ix))
-            .debug_selector(move || format!("ref-row-{}", salt + ix))
-            .group("ref-row")
+            .live_selector(live, move || format!("ref-row-{}", salt + ix))
+            .when(live, |d| d.group("ref-row"))
             .w_full()
             .h(px(super::row_h()))
             .flex_none()
@@ -304,11 +313,11 @@ impl RefsPanel {
                     div()
                         .absolute()
                         .size_0()
-                        .debug_selector(|| "refs-selection-bg".into()),
+                        .live_selector(live, || "refs-selection-bg".into()),
                 )
             })
-            .hover(move |d| d.bg(hover_bg))
-            .when(selected, |d| {
+            .when(live, |d| d.hover(move |d| d.bg(hover_bg)))
+            .when(selected && live, |d| {
                 d.child(
                     canvas(
                         move |b, _, _| {
@@ -364,7 +373,7 @@ impl RefsPanel {
             .when_some(ref_icon, |d, (icon, name)| {
                 d.child(
                     div()
-                        .debug_selector(move || format!("{name}-{}", salt + ix))
+                        .live_selector(live, move || format!("{name}-{}", salt + ix))
                         .flex_none()
                         .flex()
                         .items_center()
@@ -374,7 +383,7 @@ impl RefsPanel {
             .when_some(rename_box, |d, b| d.child(b))
             .when(renaming.is_none(), |d| d.child(
                 div()
-                    .debug_selector(move || format!("ref-label-{}", salt + ix))
+                    .live_selector(live, move || format!("ref-label-{}", salt + ix))
                     // Never cut with "...": the section scrolls sideways to it, as the terminal UI's.
                     .flex_none()
                     .whitespace_nowrap()
@@ -414,7 +423,7 @@ impl RefsPanel {
                 d.child(
                     div()
                         .id(("ref-badge", salt + ix))
-                        .debug_selector(move || format!("ref-badge-{}", salt + ix))
+                        .live_selector(live, move || format!("ref-badge-{}", salt + ix))
                         .flex_none()
                         .text_xs()
                         .text_color(color)
@@ -446,80 +455,90 @@ impl RefsPanel {
             })
             // The marker sits right after the tag's name, as in the terminal UI.
             .when(renaming.is_none(), |d| d.child(div().flex_1()))
-            .when_some(tip, |d, tip| {
+            .when_some(tip.filter(|_| live), |d, tip| {
                 d.tooltip(move |window, cx| {
                     crate::panels::log::tips::note(&tip);
                     crate::util::tip::guard(gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx), window, cx)
                 })
             })
-            .on_mouse_down(MouseButton::Right, {
-                let (me, section) = (me.clone(), section.clone());
-                move |ev, window, cx| {
-                    cx.stop_propagation();
-                    let at = ev.position;
-                    // The terminal UI takes the keyboard to the pane only for a folder's menu (a remote's
-                    // own row included); a ref, stash, submodule or worktree row leaves it where it was.
-                    let folder = matches!(
-                        section.rows.get(ix).map(|r| &r.kind),
-                        Some(RowKind::Folder { .. })
-                    );
-                    let _ = me.update(cx, |this, cx| {
-                        if folder {
-                            window.focus(&this.focus, cx);
-                        }
-                        this.row_menu(section.kind, ix, at, cx)
-                    });
-                }
-            })
-            .when_some(target.clone().filter(|_| draggable), |d, t| {
-                let name = t.name();
-                d.row_drag(DraggedRef(t, false), move |v, at, _, cx| {
-                    super::drop_lit::note(&v.0);
-                    cx.new(|_| DragPreview(name.clone(), at))
-                })
-            })
-            // While a ref is carried: lit when this row can take it.
-            .children(target.as_ref().and_then(|t| {
-                super::drop_lit::overlay(
-                    ("ref-row-lit", salt + ix),
-                    format!("ref-row-{}", salt + ix),
-                    std::slice::from_ref(t),
-                    pal.accent,
-                )
-            }))
-            .on_drop({
-                let (me, section) = (me.clone(), section.clone());
-                move |dragged: &DraggedRef, window, cx| {
-                    let (source, at) = (dragged.0.clone(), window.mouse_position());
-                    let from_pill = dragged.1;
-                    let _ = me.update(cx, |this, cx| {
-                        this.row_dropped(source, from_pill, section.kind, ix, at, cx)
-                    });
-                }
-            })
-            .on_click(move |ev, window, cx| {
-                let section = sec_idx.clone();
-                let double = ev.click_count() >= 2;
-                let _ = me_row.update(cx, |this, cx| {
-                    window.focus(&this.focus, cx);
-                    this.select(section.kind, row_idx, cx);
-                    if double && !matches!(section.rows[row_idx].kind, RowKind::Folder { .. }) {
-                        this.row_double_click(section.kind, row_idx, cx);
-                        return;
+            .when(live, |d| {
+                d.on_mouse_down(MouseButton::Right, {
+                    let (me, section) = (me.clone(), section.clone());
+                    move |ev, window, cx| {
+                        cx.stop_propagation();
+                        let at = ev.position;
+                        // The terminal UI takes the keyboard to the pane only for a folder's menu (a remote's
+                        // own row included); a ref, stash, submodule or worktree row leaves it where it was.
+                        let folder = matches!(
+                            section.rows.get(ix).map(|r| &r.kind),
+                            Some(RowKind::Folder { .. })
+                        );
+                        let _ = me.update(cx, |this, cx| {
+                            if folder {
+                                window.focus(&this.focus, cx);
+                            }
+                            this.row_menu(section.kind, ix, at, cx)
+                        });
                     }
-                    let row = &section.rows[row_idx];
-                    match row.kind {
-                        RowKind::Folder { .. } => {
-                            let row = row.clone();
-                            this.toggle_folder(&section, &row, None, cx);
+                })
+                .when_some(target.clone().filter(|_| draggable), |d, t| {
+                    let copy = {
+                        let (me, section, view, pal) = (me.clone(), section.clone(), view.clone(), pal.clone());
+                        drag_copy::look(move |_, _| {
+                            if ix < section.rows.len() {
+                                Self::row_element(&me, &section, ix, salt, &view, &pal, false)
+                            } else {
+                                div().into_any_element()
+                            }
+                        })
+                    };
+                    d.copy_drag(Hand::Row, DraggedRef(t, false), copy, |v, _, _| {
+                        super::drop_lit::note(&v.0)
+                    })
+                })
+                // While a ref is carried: lit when this row can take it.
+                .children(target.as_ref().and_then(|t| {
+                    super::drop_lit::overlay(
+                        ("ref-row-lit", salt + ix),
+                        format!("ref-row-{}", salt + ix),
+                        std::slice::from_ref(t),
+                        pal.accent,
+                    )
+                }))
+                .on_drop({
+                    let (me, section) = (me.clone(), section.clone());
+                    move |dragged: &DraggedRef, window, cx| {
+                        let (source, at) = (dragged.0.clone(), window.mouse_position());
+                        let from_pill = dragged.1;
+                        let _ = me.update(cx, |this, cx| {
+                            this.row_dropped(source, from_pill, section.kind, ix, at, cx)
+                        });
+                    }
+                })
+                .on_click(move |ev, window, cx| {
+                    let section = sec_idx.clone();
+                    let double = ev.click_count() >= 2;
+                    let _ = me_row.update(cx, |this, cx| {
+                        window.focus(&this.focus, cx);
+                        this.select(section.kind, row_idx, cx);
+                        if double && !matches!(section.rows[row_idx].kind, RowKind::Folder { .. }) {
+                            this.row_double_click(section.kind, row_idx, cx);
+                            return;
                         }
-                        _ => {
-                            if let Some(oid) = row.target() {
-                                cx.emit(RefsEvent::Clicked(oid));
+                        let row = &section.rows[row_idx];
+                        match row.kind {
+                            RowKind::Folder { .. } => {
+                                let row = row.clone();
+                                this.toggle_folder(&section, &row, None, cx);
+                            }
+                            _ => {
+                                if let Some(oid) = row.target() {
+                                    cx.emit(RefsEvent::Clicked(oid));
+                                }
                             }
                         }
-                    }
-                });
+                    });
+                })
             })
             .into_any_element()
     }
@@ -558,7 +577,7 @@ impl RefsPanel {
             format!("{} ({})", kind.title(), section.count)
         };
         let scroll = self.scrolls.entry(kind).or_default().clone();
-        let view = RowView {
+        let view = Rc::new(RowView {
             tags: self.tags.clone(),
             bounds: self.row_bounds.clone(),
             cells: self.body_cells.clone(),
@@ -573,10 +592,10 @@ impl RefsPanel {
                 .map(|(_, key)| key.clone()),
             focused: self.pane_focused,
             rename: self.rename_cell().filter(|_| kind == Kind::Local),
-        };
+        });
         let me = cx.entity().downgrade();
         let salt = (ki + 1) * 1_000_000;
-        let pal_rows = pal.clone();
+        let pal_rows = Rc::new(pal.clone());
         let rows_section = section.clone();
         // The terminal UI scrolls a section sideways rather than cut a long name (`hscroll.rs`): the
         // list is as wide as its widest row (measured on the longest label) and scrolls on the x axis.
@@ -591,7 +610,9 @@ impl RefsPanel {
             rows,
             move |range: Range<usize>, _window, _cx| {
                 range
-                    .map(|ix| Self::row_element(&me, &rows_section, ix, salt, &view, &pal_rows))
+                    .map(|ix| {
+                        Self::row_element(&me, &rows_section, ix, salt, &view, &pal_rows, true)
+                    })
                     .collect::<Vec<_>>()
             },
         )

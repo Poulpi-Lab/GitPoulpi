@@ -37,7 +37,8 @@ desktop application:
   borders. Nothing depends on a terminal's support.
 - **Drag and drop**: refs onto refs, files between the Unstaged and Staged
   boxes, rows of the rebase plan and of the Settings lists, board cards between
-  columns.
+  columns. What you carry follows the pointer as a faded copy of itself: the
+  same ref pill, row, tab or column header.
 - **A Refs sidebar that fills its height**: the open sections share the whole
   height of the pane, a folded section shrinks to its header line and the
   others take its room. Dragging the line between two sections grows one and

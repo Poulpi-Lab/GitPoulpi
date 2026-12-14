@@ -41,7 +41,9 @@ ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
   supporto di un terminale.
 - **Trascina e rilascia**: ref su ref, file tra le liste Unstaged e Staged,
   righe del piano di rebase e degli elenchi delle Impostazioni, schede della
-  bacheca tra le colonne.
+  bacheca tra le colonne. Ciò che trascini segue il puntatore come una copia
+  sbiadita di sé: la stessa pillola di ref, riga, scheda o intestazione di
+  colonna.
 - **Una barra laterale Refs che occupa tutta l'altezza**: le sezioni aperte si
   dividono tutta l'altezza del pannello, una sezione chiusa si riduce alla sua
   riga di intestazione e le altre ne prendono lo spazio. Trascinare la linea

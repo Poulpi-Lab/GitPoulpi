@@ -41,7 +41,9 @@ conventies van een desktoptoepassing toe:
   ondersteuning van een terminal.
 - **Slepen en neerzetten**: refs op refs, bestanden tussen de lijsten Unstaged
   en Staged, rijen van het rebaseplan en van de lijsten in Instellingen,
-  bordkaarten tussen kolommen.
+  bordkaarten tussen kolommen. Wat je sleept volgt de aanwijzer als een
+  vervaagde kopie van zichzelf: dezelfde refpil, rij, hetzelfde tabblad of
+  dezelfde kolomkop.
 - **Een Refs-zijbalk die zijn hele hoogte vult**: de open secties delen de
   hele hoogte van het paneel, een ingeklapte sectie krimpt tot haar kopregel en
   de andere nemen haar ruimte in. De lijn tussen twee secties slepen maakt de

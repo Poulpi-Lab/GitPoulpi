@@ -1,7 +1,7 @@
 //! Drawing the pieces of the list pages: the master list with its buttons (a click selects, a drag
 //! reorders), and the button and chip rows of the detail.
 
-use crate::util::grab::Grab as _;
+use crate::util::drag_copy::{self, CopyDrag as _, Hand};
 use crate::zoom::zpx;
 use gitpoulpi_app::settings::lists::{AddKind, Mark};
 use gitpoulpi_app::settings::Btn;
@@ -9,9 +9,8 @@ use gitpoulpi_i18n::msg::list_editor as t;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, AnyElement, AppContext as _, Context, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
-    WeakEntity, Window,
+    div, AnyElement, InteractiveElement as _, IntoElement, ParentElement as _, SharedString,
+    StatefulInteractiveElement as _, Styled as _, WeakEntity,
 };
 
 use super::edit::Edit;
@@ -25,25 +24,6 @@ use crate::theme::Skin;
 #[derive(Clone)]
 struct DragItem {
     from: usize,
-    label: SharedString,
-}
-
-struct Ghost(SharedString);
-
-impl Render for Ghost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let skin = cx.global::<Skin>().clone();
-        div()
-            .px_2()
-            .py_1()
-            .rounded(zpx(3.0))
-            .bg(skin.selection)
-            .border_1()
-            .border_color(skin.accent)
-            .text_sm()
-            .text_color(skin.text)
-            .child(self.0.clone())
-    }
 }
 
 impl SettingsView {
@@ -96,28 +76,46 @@ impl SettingsView {
                 );
             }
             let label = SharedString::from(format!("{tag}{}", item.label));
-            let ghost = label.clone();
+            // The row as it looks, drawn again by the copy that follows the pointer while it is carried.
+            let look = {
+                let color = if matches!(item.mark, Mark::Problem(_)) {
+                    skin.warning
+                } else {
+                    skin.text
+                };
+                let (selection, muted) = (skin.selection, skin.muted);
+                move || {
+                    h_flex()
+                        .w_full()
+                        .h(zpx(28.0))
+                        .px_2()
+                        .gap_2()
+                        .items_center()
+                        .rounded(zpx(3.0))
+                        .text_sm()
+                        .text_color(color)
+                        .when(on, |d| d.bg(selection))
+                        .child(div().flex_1().truncate().child(label.clone()))
+                        .when_some(sub.clone(), |d, text| {
+                            d.child(
+                                div()
+                                    .flex_none()
+                                    .text_xs()
+                                    .text_color(muted)
+                                    .child(SharedString::from(text)),
+                            )
+                        })
+                }
+            };
+            let look = std::rc::Rc::new(look);
             rows = rows.child(
-                h_flex()
+                look()
                     // The list wears one badge, on its selected row (the terminal UI's `nav_hits`).
                     .when(on, |d| {
                         use crate::commands::dialog_badges::NavSpot as _;
                         d.nav_spot_ranked(crate::commands::dialog_badges::rank::LIST)
                     })
                     .id(("set-list-row", i))
-                    .w_full()
-                    .h(zpx(28.0))
-                    .px_2()
-                    .gap_2()
-                    .items_center()
-                    .rounded(zpx(3.0))
-                    .text_sm()
-                    .text_color(if matches!(item.mark, Mark::Problem(_)) {
-                        skin.warning
-                    } else {
-                        skin.text
-                    })
-                    .when(on, |d| d.bg(skin.selection))
                     .hover(|d| d.bg(skin.hover))
                     .on_click(move |_, _, cx| {
                         let _ = m_click.update(cx, |v, cx| {
@@ -127,15 +125,12 @@ impl SettingsView {
                     })
                     .when(pane.spec.reorder, |d| {
                         let accent = skin.accent;
-                        d.row_drag(
-                            DragItem {
-                                from: i,
-                                label: ghost.clone(),
-                            },
-                            |d, _, _, cx| {
-                                let g = d.label.clone();
-                                cx.new(|_| Ghost(g))
-                            },
+                        let look = look.clone();
+                        d.copy_drag(
+                            Hand::Row,
+                            DragItem { from: i },
+                            drag_copy::look(move |_, _| look().into_any_element()),
+                            |_, _, _| {},
                         )
                         .drag_over::<DragItem>(move |s, _, _, _| {
                             s.border_t_2().border_color(accent)
@@ -146,16 +141,6 @@ impl SettingsView {
                                 v.move_list_item(from, to, window, cx);
                             });
                         })
-                    })
-                    .child(div().flex_1().truncate().child(label))
-                    .when_some(sub, |d, text| {
-                        d.child(
-                            div()
-                                .flex_none()
-                                .text_xs()
-                                .text_color(skin.muted)
-                                .child(SharedString::from(text)),
-                        )
                     }),
             );
         }

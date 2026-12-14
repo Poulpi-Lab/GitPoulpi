@@ -28,7 +28,9 @@ desktop application:
   cannot run now is dimmed, and resting the pointer on it says why. By default
   the bar is hidden until you press `Alt` or `F10`; `Alt` + the underlined
   letter opens a menu directly. **Settings > Appearance > Menu bar** keeps it
-  always visible, or never shows it.
+  always visible, or never shows it. The shortcut column holds key chords only:
+  a command reached in one place only (a key of the management tab, a
+  double-click) shows none, and resting the pointer on it says where.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` (also on the keypad) scale
   the text of the whole window; the View menu and the palette have the same
   rows. **Settings > Appearance > Zoom (%)** sets it from 50 to 300.
@@ -37,7 +39,8 @@ desktop application:
   borders. Nothing depends on a terminal's support.
 - **Drag and drop**: refs onto refs, files between the Unstaged and Staged
   boxes, rows of the rebase plan and of the Settings lists, board cards between
-  columns.
+  columns. What you carry follows the pointer as a faded copy of itself: the
+  same ref pill, row, tab or column header.
 - **A Refs sidebar that fills its height**: the open sections share the whole
   height of the pane, a folded section shrinks to its header line and the
   others take its room. Dragging the line between two sections grows one and

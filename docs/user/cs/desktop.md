@@ -29,6 +29,9 @@ konvence desktopové aplikace:
   ukazatel, řekne důvod. Ve výchozím stavu je panel skrytý, dokud nestisknete
   `Alt` nebo `F10`; `Alt` + podtržené písmeno otevře nabídku přímo. **Nastavení
   > Vzhled > Panel nabídek** ho nechá vždy viditelný, nebo ho nezobrazí nikdy.
+  Sloupec zkratek ukazuje jen kombinace kláves: příkaz dostupný jen na jednom
+  místě (klávesa karty správy, dvojklik) tam nemá nic, a když na něm necháte
+  ukazatel, řekne kde.
 - **Přiblížení**: `Ctrl+Plus`, `Ctrl+Minus` a `Ctrl+0` (také na numerické
   klávesnici) mění velikost textu celého okna; nabídka Zobrazení a paleta mají
   stejné řádky. **Nastavení > Vzhled > Přiblížení (%)** ho nastaví od 50 do
@@ -37,7 +40,9 @@ konvence desktopové aplikace:
   textový kurzor (I) všude, kde tažení vybírá text, tvary pro změnu velikosti
   na oddělovačích a okrajích sloupců. Nic nezávisí na podpoře terminálu.
 - **Přetahování**: refy na refy, soubory mezi seznamy Unstaged a Staged, řádky
-  plánu rebase a seznamů v Nastavení, karty nástěnky mezi sloupci.
+  plánu rebase a seznamů v Nastavení, karty nástěnky mezi sloupci. To, co
+  přenášíte, sleduje ukazatel jako svá vlastní vybledlá kopie: tatáž pilulka
+  refu, řádek, karta nebo záhlaví sloupce.
 - **Postranní panel Refs přes celou výšku**: otevřené sekce si dělí celou
   výšku panelu, sbalená sekce se zmenší na řádek záhlaví a ostatní zaberou její
   místo. Přetažení čáry mezi dvěma sekcemi jednu zvětší a následující zmenší a

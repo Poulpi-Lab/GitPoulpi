@@ -29,7 +29,9 @@ desktopowej:
   wskaźnik, podaje powód. Domyślnie pasek jest ukryty, dopóki nie naciśniesz
   `Alt` lub `F10`; `Alt` + podkreślona litera otwiera menu bezpośrednio.
   **Ustawienia > Wygląd > Pasek menu** pozostawia go zawsze widocznym albo nigdy
-  go nie pokazuje.
+  go nie pokazuje. Kolumna skrótów pokazuje tylko kombinacje klawiszy: polecenie
+  dostępne tylko w jednym miejscu (klawisz karty zarządzania, dwuklik) nie
+  pokazuje tam nic, a gdy zatrzymasz na nim wskaźnik, podaje, gdzie.
 - **Powiększenie**: `Ctrl+Plus`, `Ctrl+Minus` i `Ctrl+0` (także na klawiaturze
   numerycznej) skalują tekst całego okna; menu Widok i paleta mają te same
   pozycje. **Ustawienia > Wygląd > Powiększenie (%)** ustawia je od 50 do 300.
@@ -39,6 +41,8 @@ desktopowej:
   obsługi przez terminal.
 - **Przeciągnij i upuść**: refy na refy, pliki między listami Unstaged i Staged,
   wiersze planu rebase i list w Ustawieniach, karty tablicy między kolumnami.
+  To, co przeciągasz, podąża za wskaźnikiem jako własna przygaszona kopia: ta
+  sama pigułka refa, wiersz, karta lub nagłówek kolumny.
 - **Panel boczny Refs, który wypełnia całą wysokość**: otwarte sekcje dzielą
   między siebie całą wysokość panelu, zwinięta sekcja kurczy się do swojego
   wiersza nagłówka, a pozostałe zajmują jej miejsce. Przeciągnięcie linii

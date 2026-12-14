@@ -6,6 +6,7 @@
 //! on its side, the wheel scrolls too, and the current tab is brought into view whenever it changes); the
 //! list button opens the searchable tab list, so no tab ever disappears. The column scrolls the same way.
 
+use crate::util::drag_copy::{self, CopyDrag as _, Hand};
 use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gitpoulpi_i18n::msg;
@@ -13,9 +14,9 @@ use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::{h_flex, v_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, point, px, AnyElement, AppContext as _, Bounds, Context, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Pixels, Render, ScrollHandle, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window,
+    div, point, px, AnyElement, Bounds, Context, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement as _, Pixels, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window,
 };
 
 use super::model::Which;
@@ -38,29 +39,10 @@ fn tip(
 /// How far an arrow click or a wheel notch moves the row.
 const STEP: f32 = 140.0;
 
-/// A tab being dragged: where it was and what to show under the pointer.
+/// A tab being dragged: where it was.
 #[derive(Clone)]
 pub struct DraggedTab {
     pub from: usize,
-    pub name: SharedString,
-}
-
-struct Ghost(SharedString);
-
-impl Render for Ghost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let skin = cx.global::<Skin>().clone();
-        div()
-            .px_2()
-            .py_1()
-            .rounded(zpx(3.0))
-            .bg(skin.selection)
-            .border_1()
-            .border_color(skin.accent)
-            .text_sm()
-            .text_color(skin.text)
-            .child(self.0.clone())
-    }
 }
 
 /// What the bar keeps between two frames.
@@ -140,10 +122,39 @@ impl Shell {
         let tabs = self.tabs.iter().enumerate().map(|(ix, tab)| {
             let active = self.active == Which::Repo(ix);
             let name = SharedString::from(tab.name.clone());
-            let ghost = name.clone();
             // No status marks on a tab: the terminal UI's tab is its name and a close cross.
             let probe = self.bar.drawn.clone();
-            h_flex()
+            // The tab as it looks (its name and close cross), drawn again by the copy that follows the
+            // pointer while it is carried.
+            let look = std::rc::Rc::new(move || {
+                h_flex()
+                    .flex_none()
+                    .h(zpx(24.0))
+                    .px(zpx(10.0))
+                    .gap(zpx(6.0))
+                    .items_center()
+                    .rounded(zpx(3.0))
+                    .border_l_2()
+                    .border_color(gpui_kit::transparent_black())
+                    .text_sm()
+                    .when(active, |d| d.bg(selection).text_color(text))
+                    .when(!active, |d| d.text_color(muted))
+                    .when(vertical, |d| d.w_full())
+                    .child(
+                        div()
+                            .when(vertical, |d| d.flex_1().min_w_0().truncate())
+                            .child(name.clone()),
+                    )
+            });
+            let close = move || {
+                div()
+                    .text_xs()
+                    .text_color(if active { accent } else { muted })
+                    .opacity(if active { 1.0 } else { 0.0 })
+                    .child("\u{00D7}")
+            };
+            let copy = look.clone();
+            look()
                 .id(("tab", ix))
                 .group(SharedString::from(format!("tab-g{ix}")))
                 .debug_selector(move || format!("tab-{ix}"))
@@ -160,19 +171,7 @@ impl Shell {
                     .left_0()
                     .size_full(),
                 )
-                .flex_none()
-                .h(zpx(24.0))
-                .px(zpx(10.0))
-                .gap(zpx(6.0))
-                .items_center()
-                .rounded(zpx(3.0))
-                .border_l_2()
-                .border_color(gpui_kit::transparent_black())
-                .text_sm()
                 .cursor_pointer()
-                .when(active, |d| d.bg(selection).text_color(text))
-                .when(!active, |d| d.text_color(muted))
-                .when(vertical, |d| d.w_full())
                 .hover(move |d| d.bg(hover))
                 .on_hover(cx.listener(move |this, over: &bool, _, _| {
                     if *over {
@@ -182,20 +181,11 @@ impl Shell {
                     }
                 }))
                 .child(
-                    div()
-                        .when(vertical, |d| d.flex_1().min_w_0().truncate())
-                        .child(name.clone()),
-                )
-                .child(
-                    div()
+                    close()
                         .id(("tab-close", ix))
                         .debug_selector(move || format!("tab-close-{ix}"))
-                        .text_xs()
-                        .text_color(if active { accent } else { muted })
                         .hover(move |d| d.text_color(danger))
-                        .opacity(if active { 1.0 } else { 0.0 })
                         .group_hover(SharedString::from(format!("tab-g{ix}")), |d| d.opacity(1.0))
-                        .child("\u{00D7}")
                         .on_click(cx.listener(move |this, _, window, cx| {
                             cx.stop_propagation();
                             this.request_close(vec![ix], window, cx);
@@ -216,15 +206,14 @@ impl Shell {
                         this.request_close(vec![ix], window, cx)
                     }),
                 )
-                .point_drag(
-                    DraggedTab {
-                        from: ix,
-                        name: name.clone(),
-                    },
-                    move |_, _, _, cx| {
-                        let g = ghost.clone();
-                        cx.new(|_| Ghost(g))
-                    },
+                .copy_drag(
+                    Hand::Point,
+                    DraggedTab { from: ix },
+                    // Picked up under the pointer, it shows its close cross as a hovered tab does.
+                    drag_copy::look(move |_, _| {
+                        copy().child(close().opacity(1.0)).into_any_element()
+                    }),
+                    |_, _, _| {},
                 )
                 .drag_over::<DraggedTab>(move |s, _, _, _| s.border_color(accent))
                 .on_drop(cx.listener(move |this, d: &DraggedTab, window, cx| {

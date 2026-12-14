@@ -29,7 +29,10 @@ till konventionerna för ett skrivbordsprogram:
   som inte kan köras just nu är nedtonad, och låter du pekaren vila på den visas
   orsaken. Som standard är raden dold tills du trycker `Alt` eller `F10`; `Alt`
   + den understrukna bokstaven öppnar en meny direkt. **Inställningar > Utseende
-  > Menyrad** gör den alltid synlig, eller visar den aldrig.
+  > Menyrad** gör den alltid synlig, eller visar den aldrig. Kolumnen för
+  kortkommandon visar bara tangentkombinationer: ett kommando som bara nås på
+  ett ställe (en tangent på hanteringsfliken, ett dubbelklick) visar inget där,
+  och låter du pekaren vila på det visas var.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` och `Ctrl+0` (även på det numeriska
   tangentbordet) skalar texten i hela fönstret; menyn Visa och paletten har
   samma rader. **Inställningar > Utseende > Zoom (%)** ställer in den från 50
@@ -39,7 +42,8 @@ till konventionerna för ett skrivbordsprogram:
   avdelare och kolumnkanter. Inget beror på terminalens stöd.
 - **Dra och släpp**: refs på refs, filer mellan listorna Unstaged och Staged,
   rader i rebase-planen och i listorna i Inställningar, kort på tavlan mellan
-  kolumner.
+  kolumner. Det du drar följer pekaren som en blek kopia av sig själv: samma
+  ref-pill, rad, flik eller kolumnrubrik.
 - **Ett Refs-sidofält som fyller hela höjden**: de öppna sektionerna delar på
   panelens hela höjd, en hopfälld sektion krymper till sin rubrikrad och de
   andra tar dess plats. Att dra linjen mellan två sektioner gör den ena större

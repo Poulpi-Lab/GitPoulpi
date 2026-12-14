@@ -792,6 +792,7 @@ impl MenuBar {
                 &row_label(item),
                 RowEnd::Key(item.shortcut.clone()),
                 item.disabled.clone(),
+                item.hint.clone(),
                 selected,
                 skin,
             )
@@ -832,6 +833,7 @@ impl MenuBar {
                     },
                     &menu.groups[g].title,
                     RowEnd::Chevron,
+                    None,
                     None,
                     o.row == Some(ix),
                     skin,
@@ -950,13 +952,16 @@ enum RowEnd {
     Chevron,
 }
 
-/// A row: the label, then its key right-aligned in a muted colour (or a submenu's chevron); a grayed row is
-/// muted, never lit by the pointer, and says why in a tooltip.
+/// A row: the label, then its key chord right-aligned in a muted colour (or a submenu's chevron); a grayed
+/// row is muted, never lit by the pointer, and says why in a tooltip. `hint`: where a command with no key of
+/// its own is reached (`b (management tab)`), said in the tooltip too, never in the key column.
+#[allow(clippy::too_many_arguments)]
 fn row(
     at: RowAt,
     label: &str,
     end: RowEnd,
     disabled: Option<String>,
+    hint: Option<String>,
     selected: bool,
     skin: &Skin,
 ) -> AnyElement {
@@ -969,7 +974,10 @@ fn row(
     } = at;
     let (moved, left) = (me.clone(), me.clone());
     let live = disabled.is_none();
-    let why = disabled.filter(|w| !w.is_empty());
+    let why = match (disabled.filter(|w| !w.is_empty()), hint) {
+        (Some(why), Some(hint)) => Some(format!("{why}\n{hint}")),
+        (why, hint) => why.or(hint),
+    };
     h_flex()
         .debug_selector(move || match depth {
             0 => format!("gp-bar-row-{ix}"),

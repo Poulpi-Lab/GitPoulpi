@@ -32,7 +32,10 @@ trabalho:
   deixar o ponteiro sobre ele mostra o motivo. Por predefinição, a barra fica
   oculta até premir `Alt` ou `F10`; `Alt` + a letra sublinhada abre um menu
   diretamente. **Definições > Aspeto > Barra de menus** mantém-na sempre
-  visível, ou nunca a mostra.
+  visível, ou nunca a mostra. A coluna de atalhos mostra apenas combinações de
+  teclas: um comando que só se alcança num sítio (uma tecla do separador de
+  gestão, um clique duplo) não mostra nenhuma, e deixar o ponteiro sobre ele
+  mostra onde.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` (também no teclado numérico)
   ajustam o tamanho do texto de toda a janela; o menu Ver e a paleta têm as
   mesmas linhas. **Definições > Aspeto > Zoom (%)** define-o de 50 a 300.
@@ -42,7 +45,8 @@ trabalho:
   depende do suporte de um terminal.
 - **Arrastar e largar**: refs sobre refs, ficheiros entre as listas Unstaged e
   Staged, linhas do plano de rebase e das listas das Definições, cartões do
-  quadro entre colunas.
+  quadro entre colunas. O que arrasta segue o ponteiro como uma cópia esbatida
+  de si mesmo: a mesma pílula de ref, linha, separador ou cabeçalho de coluna.
 - **Uma barra lateral Refs que ocupa toda a altura**: as secções abertas
   repartem toda a altura do painel, uma secção fechada reduz-se à sua linha de
   cabeçalho e as outras ocupam o seu espaço. Arrastar a linha entre duas

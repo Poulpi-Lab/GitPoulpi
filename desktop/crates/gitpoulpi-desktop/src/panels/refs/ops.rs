@@ -2,59 +2,22 @@
 //! refs, where the row is on screen (a menu opened from the keyboard appears there), and the mouse
 //! gestures that end in a command (right click, double click, drag and drop).
 
-use crate::zoom::zpx;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use gitpoulpi_app::refs_tree::RefRowKind;
 use gitpoulpi_core::domain::TagWhere;
-use gpui_kit::{
-    div, Bounds, Context, IntoElement, ParentElement as _, Pixels, Point, Render, SharedString,
-    Styled as _, Window,
-};
+use gpui_kit::{Bounds, Context, Pixels, Point};
 
 use super::model::{Kind, Row, RowKind, Section};
 use super::{RefsEvent, RefsPanel};
 use crate::daemon::refs_ops::Snapshot;
 use crate::ref_target::{RefTarget, SelectionFacts};
-use crate::theme::Skin;
 
 /// A ref picked up with the mouse (the drag payload) and whether it was picked up from a combined Log pill
 /// (a branch and its remote-tracking branch at one commit).
 #[derive(Clone)]
 pub(crate) struct DraggedRef(pub(crate) crate::ref_target::RefTarget, pub(crate) bool);
-
-/// What follows the pointer while a ref is dragged: its name, and where the pointer was in the thing picked
-/// up (the toolkit draws the preview from there).
-pub(crate) struct DragPreview(pub(crate) String, pub(crate) Point<Pixels>);
-
-impl Render for DragPreview {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let skin = cx.global::<Skin>().clone();
-        // Just below-right of the pointer, as the terminal UI's ghost label: never over the ref aimed at,
-        // whose lit drop highlight must stay in view.
-        let lead = crate::zoom::scale(12.0);
-        div()
-            .pl(self.1.x + gpui_kit::px(lead))
-            .pt(self.1.y + gpui_kit::px(lead))
-            .child(self.label(&skin))
-    }
-}
-
-impl DragPreview {
-    fn label(&self, skin: &Skin) -> gpui_kit::Div {
-        div()
-            .px(zpx(8.0))
-            .py(zpx(3.0))
-            .rounded(zpx(3.0))
-            .bg(skin.selection)
-            .border_1()
-            .border_color(skin.accent)
-            .text_sm()
-            .text_color(skin.text)
-            .child(SharedString::from(self.0.clone()))
-    }
-}
 
 /// Where the selected row was last drawn, in window coordinates.
 pub type RowBounds = Rc<RefCell<Option<Bounds<Pixels>>>>;

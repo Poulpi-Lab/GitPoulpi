@@ -30,7 +30,9 @@ conventies van een desktoptoepassing toe:
   laat rusten ziet de reden. Standaard is de balk verborgen tot je op `Alt` of
   `F10` drukt; `Alt` + de onderstreepte letter opent meteen een menu.
   **Instellingen > Weergave > Menubalk** houdt hem altijd zichtbaar, of toont
-  hem nooit.
+  hem nooit. De sneltoetskolom toont alleen toetscombinaties: een opdracht die
+  maar op één plek bereikbaar is (een toets van het beheertabblad, een
+  dubbelklik) toont er niets, en wie de aanwijzer erop laat rusten ziet waar.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` en `Ctrl+0` (ook op het numerieke
   toetsenblok) schalen de tekst van het hele venster; het menu Beeld en het
   palet hebben dezelfde rijen. **Instellingen > Weergave > Zoom (%)** stelt hem
@@ -41,7 +43,9 @@ conventies van een desktoptoepassing toe:
   ondersteuning van een terminal.
 - **Slepen en neerzetten**: refs op refs, bestanden tussen de lijsten Unstaged
   en Staged, rijen van het rebaseplan en van de lijsten in Instellingen,
-  bordkaarten tussen kolommen.
+  bordkaarten tussen kolommen. Wat je sleept volgt de aanwijzer als een
+  vervaagde kopie van zichzelf: dezelfde refpil, rij, hetzelfde tabblad of
+  dezelfde kolomkop.
 - **Een Refs-zijbalk die zijn hele hoogte vult**: de open secties delen de
   hele hoogte van het paneel, een ingeklapte sectie krimpt tot haar kopregel en
   de andere nemen haar ruimte in. De lijn tussen twee secties slepen maakt de

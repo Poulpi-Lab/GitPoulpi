@@ -30,7 +30,10 @@ comandos, e acrescenta as convenções de um aplicativo desktop:
   ponteiro sobre ele mostra o motivo. Por padrão a barra fica oculta até você
   pressionar `Alt` ou `F10`; `Alt` + a letra sublinhada abre um menu
   diretamente. **Configurações > Aparência > Barra de menus** a mantém sempre
-  visível, ou nunca a mostra.
+  visível, ou nunca a mostra. A coluna de atalhos mostra só combinações de
+  teclas: um comando que só se alcança em um lugar (uma tecla da aba de
+  gerenciamento, um clique duplo) não mostra nenhuma, e deixar o ponteiro sobre
+  ele mostra onde.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` (também no teclado numérico)
   ajustam o tamanho do texto da janela inteira; o menu Exibir e a paleta têm as
   mesmas linhas. **Configurações > Aparência > Zoom (%)** define o valor de 50 a
@@ -41,7 +44,9 @@ comandos, e acrescenta as convenções de um aplicativo desktop:
   depende do suporte de um terminal.
 - **Arrastar e soltar**: refs sobre refs, arquivos entre as listas Unstaged e
   Staged, linhas do plano de rebase e das listas das Configurações, cartões do
-  quadro entre colunas.
+  quadro entre colunas. O que você arrasta segue o ponteiro como uma cópia
+  esmaecida de si mesmo: a mesma pílula de ref, linha, aba ou cabeçalho de
+  coluna.
 - **Uma barra lateral Refs que ocupa toda a altura**: as seções abertas dividem
   toda a altura do painel, uma seção recolhida se reduz à sua linha de
   cabeçalho e as outras ocupam o espaço dela. Arrastar a linha entre duas

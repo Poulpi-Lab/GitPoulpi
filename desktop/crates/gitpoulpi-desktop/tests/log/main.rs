@@ -17,6 +17,7 @@ mod commit_menu_gestures_window;
 mod commit_ops_window;
 mod count_prefix_window;
 mod dialog_frame_window;
+mod drag_copy_window;
 mod drop_lit_window;
 mod gesture_column_strip_window;
 mod gesture_column_window;

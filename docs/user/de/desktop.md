@@ -31,7 +31,11 @@ ergänzt die Konventionen einer Desktop-Anwendung:
   ist, ist abgeblendet, und wenn der Zeiger darauf ruht, nennt er den Grund.
   Standardmäßig ist die Leiste ausgeblendet, bis Sie `Alt` oder `F10` drücken;
   `Alt` + der unterstrichene Buchstabe öffnet ein Menü direkt. **Einstellungen >
-  Darstellung > Menüleiste** hält sie immer sichtbar oder zeigt sie nie.
+  Darstellung > Menüleiste** hält sie immer sichtbar oder zeigt sie nie. Die
+  Spalte der Tastenkürzel zeigt nur Tastenkombinationen: Ein Befehl, der nur an
+  einer Stelle erreichbar ist (eine Taste des Verwaltungs-Tabs, ein
+  Doppelklick), zeigt dort keine, und wenn der Zeiger darauf ruht, nennt er die
+  Stelle.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` und `Ctrl+0` (auch auf dem Ziffernblock)
   skalieren den Text des ganzen Fensters; das Menü Ansicht und die Palette
   haben dieselben Zeilen. **Einstellungen > Darstellung > Zoom (%)** stellt ihn
@@ -42,7 +46,8 @@ ergänzt die Konventionen einer Desktop-Anwendung:
   der Unterstützung eines Terminals ab.
 - **Drag & Drop**: Refs auf Refs, Dateien zwischen den Listen Unstaged und
   Staged, Zeilen des Rebase-Plans und der Listen in den Einstellungen,
-  Board-Karten zwischen Spalten.
+  Board-Karten zwischen Spalten. Was Sie ziehen, folgt dem Zeiger als blasse
+  Kopie seiner selbst: dieselbe Ref-Pille, Zeile, derselbe Tab oder Spaltenkopf.
 - **Eine Refs-Seitenleiste, die ihre ganze Höhe füllt**: Die geöffneten
   Abschnitte teilen sich die ganze Höhe des Bereichs, ein eingeklappter
   Abschnitt schrumpft auf seine Kopfzeile, und die anderen nehmen seinen Platz

@@ -29,7 +29,10 @@ alışkanlıklarını da ekler:
   bir öğe soluk görünür; işaretçiyi üzerinde bekletince nedenini söyler.
   Varsayılan olarak çubuk, `Alt` veya `F10` tuşuna basana kadar gizlidir; `Alt`
   + altı çizili harf bir menüyü doğrudan açar. **Ayarlar > Görünüm > Menü
-  çubuğu** onu her zaman görünür tutar ya da hiç göstermez.
+  çubuğu** onu her zaman görünür tutar ya da hiç göstermez. Kısayol sütununda
+  yalnızca tuş birleşimleri gösterilir: yalnızca tek bir yerden ulaşılan bir
+  komut (yönetim sekmesinin bir tuşu, çift tık) orada hiçbir şey göstermez;
+  işaretçiyi üzerinde bekletince nerede olduğunu söyler.
 - **Yakınlaştırma**: `Ctrl+Plus`, `Ctrl+Minus` ve `Ctrl+0` (sayısal tuş
   takımında da) tüm pencerenin metnini ölçekler; Görünüm menüsünde ve palette
   aynı satırlar vardır. **Ayarlar > Görünüm > Yakınlaştırma (%)** değeri 50 ile
@@ -40,7 +43,8 @@ alışkanlıklarını da ekler:
   bağlı değildir.
 - **Sürükle ve bırak**: ref'leri ref'lerin üzerine, dosyaları Unstaged ve Staged
   kutuları arasında, rebase planının ve Ayarlar listelerinin satırlarını, pano
-  kartlarını sütunlar arasında.
+  kartlarını sütunlar arasında. Sürüklediğiniz şey, işaretçiyi kendisinin soluk
+  bir kopyası olarak izler: aynı ref hapı, satır, sekme ya da sütun başlığı.
 - **Tüm yüksekliği dolduran bir Refs kenar çubuğu**: açık bölümler panelin
   tüm yüksekliğini paylaşır, daraltılmış bir bölüm başlık satırına iner ve
   diğerleri onun yerini alır. İki bölüm arasındaki çizgiyi sürüklemek birini

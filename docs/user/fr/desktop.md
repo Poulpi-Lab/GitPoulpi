@@ -31,7 +31,10 @@ commandes, et y ajoute les conventions d'une application de bureau :
   grisé, et laisser le pointeur dessus en donne la raison. Par défaut, la barre
   reste masquée jusqu'à ce que vous appuyiez sur `Alt` ou `F10` ; `Alt` + la
   lettre soulignée ouvre directement un menu. **Paramètres > Apparence > Barre
-  de menus** la garde toujours visible, ou ne l'affiche jamais.
+  de menus** la garde toujours visible, ou ne l'affiche jamais. La colonne des
+  raccourcis ne montre que des combinaisons de touches : une commande accessible
+  à un seul endroit (une touche de l'onglet de gestion, un double-clic) n'y
+  montre rien, et laisser le pointeur dessus dit où.
 - **Le zoom** : `Ctrl+Plus`, `Ctrl+Minus` et `Ctrl+0` (aussi sur le pavé
   numérique) mettent à l'échelle le texte de toute la fenêtre ; le menu
   Affichage et la palette ont les mêmes lignes. **Paramètres > Apparence >
@@ -42,7 +45,9 @@ commandes, et y ajoute les conventions d'une application de bureau :
   ne dépend de la prise en charge d'un terminal.
 - **Le glisser-déposer** : des refs sur des refs, des fichiers entre les listes
   Unstaged et Staged, des lignes du plan de rebase et des listes des Paramètres,
-  des cartes du tableau entre les colonnes.
+  des cartes du tableau entre les colonnes. Ce que vous portez suit le pointeur
+  sous forme d'une copie estompée de lui-même : la même pastille de ref, ligne,
+  le même onglet ou en-tête de colonne.
 - **Un volet Refs qui occupe toute sa hauteur** : les sections ouvertes se
   partagent toute la hauteur du volet, une section repliée se réduit à sa ligne
   d'en-tête et les autres prennent sa place. Faire glisser la ligne entre deux

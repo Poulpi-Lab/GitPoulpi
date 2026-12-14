@@ -537,6 +537,16 @@ impl LogPanel {
                         band_element(&pill, lane, on, skin)
                             .rounded(zpx(PILL_RADIUS))
                             .when(!on && hovered == Some(i), |d| d.bg(hover_fill)),
+                        {
+                            let (pill, skin, lit) =
+                                (pill.clone(), skin.clone(), !on && hovered == Some(i));
+                            crate::util::drag_copy::look(move |_, _| {
+                                band_element(&pill, lane, on, &skin)
+                                    .rounded(zpx(PILL_RADIUS))
+                                    .when(lit, |d| d.bg(hover_fill))
+                                    .into_any_element()
+                            })
+                        },
                     ))
                     .into_any_element()
             })

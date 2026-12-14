@@ -30,7 +30,10 @@ ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
   lasciandoci sopra il puntatore se ne vede il motivo. Per impostazione
   predefinita la barra resta nascosta finché non premi `Alt` o `F10`; `Alt` + la
   lettera sottolineata apre direttamente un menu. **Impostazioni > Aspetto >
-  Barra dei menu** la tiene sempre visibile, o non la mostra mai.
+  Barra dei menu** la tiene sempre visibile, o non la mostra mai. La colonna
+  delle scorciatoie mostra solo combinazioni di tasti: un comando raggiungibile
+  in un solo punto (un tasto della scheda di gestione, un doppio clic) non ne
+  mostra nessuna, e lasciandoci sopra il puntatore si vede dove.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` (anche sul tastierino
   numerico) ridimensionano il testo dell'intera finestra; il menu Vista e la
   palette hanno le stesse righe. **Impostazioni > Aspetto > Zoom (%)** lo
@@ -41,7 +44,9 @@ ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
   supporto di un terminale.
 - **Trascina e rilascia**: ref su ref, file tra le liste Unstaged e Staged,
   righe del piano di rebase e degli elenchi delle Impostazioni, schede della
-  bacheca tra le colonne.
+  bacheca tra le colonne. Ciò che trascini segue il puntatore come una copia
+  sbiadita di sé: la stessa pillola di ref, riga, scheda o intestazione di
+  colonna.
 - **Una barra laterale Refs che occupa tutta l'altezza**: le sezioni aperte si
   dividono tutta l'altezza del pannello, una sezione chiusa si riduce alla sua
   riga di intestazione e le altre ne prendono lo spazio. Trascinare la linea

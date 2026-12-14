@@ -37,6 +37,13 @@ impl LogPanel {
         self._page = None;
         let backend = self.backend.clone();
         let refs = backend.refs();
+        // The `HEAD` reflog's merge entries name the branch of a merge whose subject does not (the ghost
+        // refs of deleted branches): read with the refs, as the terminal UI's refresh reads them.
+        let reflog = backend.reflog_page(
+            "HEAD",
+            0,
+            gitpoulpi_app::graph::ghost_ref::REFLOG_MERGE_LIMIT,
+        );
         let stashes = backend.stashes();
         let status = backend.status();
         let head = backend.head();
@@ -54,6 +61,13 @@ impl LogPanel {
         );
         self._load = Some(cx.spawn(async move |this, cx| {
             let real: Arc<Vec<Ref>> = Arc::new(refs.await.unwrap_or_default());
+            // An unreadable reflog (none yet, an unborn branch) names nothing.
+            let merge_names = Arc::new(
+                reflog
+                    .await
+                    .map(|page| gitpoulpi_app::graph::ghost_ref::reflog_merge_names(&page.entries))
+                    .unwrap_or_default(),
+            );
             // The ref actions shown in advance (`general.optimistic_display`) are drawn as if done.
             let refs: Vec<Ref> = crate::pending_refs::shown(&backend, &real);
             let stashes: Vec<Stash> = stashes.await.unwrap_or_default();
@@ -117,6 +131,7 @@ impl LogPanel {
                     head,
                     layout,
                 );
+                this.data.merge_names = merge_names;
                 this.data
                     .set_visibility(this.hidden.clone(), this.solo.clone());
                 // Everything the old list had in flight (a page, the "end of history" latch) described it.

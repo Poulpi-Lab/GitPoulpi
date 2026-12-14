@@ -1,9 +1,11 @@
 //! The ghost pill (`ui.graph_ghost_ref`) by the terminal UI's rules (`event_loop/draw/log.rs`,
 //! `log_pills::ghost_pill_spans`, shared as `gitpoulpi_app::graph::ghost_ref::{ghost_shows, ghost_fill}`):
-//! a commit with no ref of its own shows the ref it is deduced to belong to only while the pointer is on
-//! its row or a reveal flashes it, never for the selection alone and never while an inline name box is
-//! open; it is filled with the lane's pill colour faded a second time toward the background, opaque; it
-//! takes no click of its own (a click selects the commit, a right click opens the commit's menu).
+//! a commit with no ref of its own shows the ref it is deduced to belong to while the pointer is on its
+//! row, a reveal flashes it or the row is the selected one (the desktop's own addition: the terminal UI
+//! shows it on hover only), never while an inline name box is open; it is filled with the lane's pill
+//! colour faded a second time toward the background, opaque; it takes no click of its own (a click
+//! selects the commit, a right click opens the commit's menu). A merge whose subject names no branch is
+//! named by the `HEAD` reflog (`ghost_ref::deduce_with`, read with the refs as the terminal UI does).
 
 use crate::log_audit_common;
 
@@ -46,16 +48,76 @@ fn the_ghost_shows_only_while_the_pointer_is_on_its_row(cx: &mut TestAppContext)
 }
 
 #[gpui_kit::test]
-fn the_selection_alone_does_not_show_the_ghost(cx: &mut TestAppContext) {
+fn the_selected_commit_shows_its_ghost_with_the_pointer_elsewhere(cx: &mut TestAppContext) {
     let mut win = open_drawn(cx, small_repo(), 3);
+    let away = message_point(&mut win, 0);
+    move_to(cx, &mut win, away);
+    assert!(!on_screen(&mut win, GHOST), "neither hovered nor selected");
     let on_row = message_point(&mut win, 2);
     click_at(cx, &mut win, on_row, NO_MODS);
     assert_eq!(selected(cx, &win), 2);
-    let away = message_point(&mut win, 0);
     move_to(cx, &mut win, away);
     assert!(
-        !on_screen(&mut win, GHOST),
-        "selected, not hovered: no ghost"
+        on_screen(&mut win, GHOST),
+        "selected, the pointer on another row: the ghost shows"
+    );
+    // The selection moves on with the keyboard: the ghost goes with it.
+    press_key(cx, &mut win, "up");
+    assert_eq!(selected(cx, &win), 1);
+    assert!(!on_screen(&mut win, GHOST), "no longer selected: gone");
+}
+
+/// main: initial, "on main", and a merge of `gone` ("gone work") whose subject names no branch; `gone` is
+/// then deleted. Only the `HEAD` reflog (`merge gone: Merge made by ...`) still names it.
+fn merged_and_deleted() -> (gitpoulpi_testkit::FixtureRepo, String, String) {
+    gitpoulpi_testkit::isolate_process_env();
+    let repo = gitpoulpi_testkit::FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .build();
+    repo.git(&["checkout", "-q", "-b", "gone"]);
+    std::fs::write(repo.root().join("gone.txt"), "gone\n").unwrap();
+    repo.git(&["add", "gone.txt"]);
+    repo.git(&["commit", "-q", "-m", "gone work"]);
+    let gone = repo.git(&["rev-parse", "HEAD"]).trim().to_string();
+    repo.git(&["checkout", "-q", "main"]);
+    std::fs::write(repo.root().join("main.txt"), "main\n").unwrap();
+    repo.git(&["add", "main.txt"]);
+    repo.git(&["commit", "-q", "-m", "on main"]);
+    repo.git(&["merge", "-q", "--no-ff", "-m", "merge: summary", "gone"]);
+    repo.git(&["branch", "-q", "-D", "gone"]);
+    let merge = repo.git(&["rev-parse", "HEAD"]).trim().to_string();
+    let reflog = repo.git(&["reflog", "-1", "--format=%gs", "HEAD"]);
+    assert!(
+        reflog.starts_with("merge gone:"),
+        "precondition: the reflog names the merged branch: {reflog}"
+    );
+    (repo, gone, merge)
+}
+
+#[gpui_kit::test]
+fn a_branch_only_the_reflog_names_is_deduced_and_shown_on_the_selected_commit(
+    cx: &mut TestAppContext,
+) {
+    let (repo, gone, merge) = merged_and_deleted();
+    let mut win = open_drawn(cx, repo, 4);
+    // The row of "gone work": the one whose click selects that commit.
+    let row = (0..4)
+        .find(|&ix| oid_of_row(cx, &mut win, ix).to_hex() == gone)
+        .expect("a row for the merged commit");
+    let away = message_point(&mut win, if row == 0 { 1 } else { 0 });
+    move_to(cx, &mut win, away);
+    let ghost = format!("log-ghost-{row}");
+    assert!(
+        on_screen(&mut win, &ghost),
+        "the selected commit of the deleted branch shows its ghost"
+    );
+    let tip = crate::gesture_common::rest_tooltip(cx, win.window, &ghost);
+    assert_eq!(
+        tip.as_deref(),
+        Some(gitpoulpi_i18n::msg::tooltip::ghost_deleted("gone", &merge[..7]).as_str()),
+        "named by the reflog, a deleted branch"
     );
 }
 

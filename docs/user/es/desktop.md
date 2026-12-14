@@ -30,7 +30,10 @@ todos sus comandos, y añade las convenciones de una aplicación de escritorio:
   atenuado, y dejar el puntero sobre él indica el motivo. Por defecto la barra
   está oculta hasta que pulsas `Alt` o `F10`; `Alt` + la letra subrayada abre un
   menú directamente. **Ajustes > Apariencia > Barra de menús** la mantiene
-  siempre visible, o no la muestra nunca.
+  siempre visible, o no la muestra nunca. La columna de atajos solo muestra
+  combinaciones de teclas: un comando al que solo se llega desde un sitio (una
+  tecla de la pestaña de gestión, un doble clic) no muestra ninguna, y dejar el
+  puntero sobre él indica dónde.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` y `Ctrl+0` (también en el teclado
   numérico) escalan el texto de toda la ventana; el menú Ver y la paleta tienen
   las mismas filas. **Ajustes > Apariencia > Zoom (%)** lo fija entre 50 y 300.
@@ -40,7 +43,9 @@ todos sus comandos, y añade las convenciones de una aplicación de escritorio:
   del soporte de un terminal.
 - **Arrastrar y soltar**: refs sobre refs, archivos entre las listas Unstaged y
   Staged, filas del plan de rebase y de las listas de Ajustes, tarjetas del
-  tablero entre columnas.
+  tablero entre columnas. Lo que arrastras sigue al puntero como una copia
+  atenuada de sí mismo: la misma píldora de ref, fila, pestaña o cabecera de
+  columna.
 - **Una barra lateral Refs que ocupa toda su altura**: las secciones abiertas
   se reparten toda la altura del panel, una sección plegada se reduce a su
   línea de encabezado y las demás ocupan su espacio. Arrastrar la línea entre

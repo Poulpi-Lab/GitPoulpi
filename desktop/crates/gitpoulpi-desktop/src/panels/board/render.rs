@@ -1,7 +1,7 @@
 //! Drawing the board: the bar (close, title, new, columns, refresh, clear), the filter row, the columns of
 //! cards and the card menu.
 
-use crate::util::grab::Grab as _;
+use crate::util::drag_copy::{self, CopyDrag as _, Hand};
 use crate::zoom::zpx;
 use gitpoulpi_app::palette::vocab::board::BoardCmd;
 use gitpoulpi_hosting::IssueState;
@@ -9,7 +9,6 @@ use gitpoulpi_hosting::IssueSummary;
 use gitpoulpi_i18n::msg::board as msg;
 use gpui_kit::component::{h_flex, input::Input, v_flex, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::AppContext as _;
 use gpui_kit::{
     anchored, deferred, div, px, Anchor, AnyElement, Context, FontWeight, InteractiveElement as _,
     IntoElement, MouseButton, ParentElement as _, Render, SharedString,
@@ -31,24 +30,6 @@ const COLUMN_W: f32 = 270.0;
 #[derive(Clone)]
 pub struct DraggedCard {
     pub number: u64,
-}
-
-struct Ghost(SharedString);
-
-impl Render for Ghost {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let skin = cx.global::<Skin>().clone();
-        div()
-            .px_2()
-            .py_1()
-            .rounded(zpx(3.0))
-            .bg(skin.selection)
-            .border_1()
-            .border_color(skin.accent)
-            .text_sm()
-            .text_color(skin.text)
-            .child(self.0.clone())
-    }
 }
 
 fn button(
@@ -210,7 +191,6 @@ impl BoardView {
         let selected = self.model.sel_number == Some(number);
         let pending = self.model.pending(number).is_some();
         let caption = SharedString::from(format!("{} {}", issue.iid_label, issue.title));
-        let drag_caption = caption.clone();
         let closed = issue.state == IssueState::Closed;
         let meta = {
             let mut parts: Vec<String> = Vec::new();
@@ -232,42 +212,48 @@ impl BoardView {
             skin.muted,
             skin.accent,
         );
-        v_flex()
+        let border = if selected {
+            skin.border_focused
+        } else {
+            skin.border
+        };
+        // The card as it looks, drawn again by the copy that follows the pointer while it is carried.
+        let look = std::rc::Rc::new(move || {
+            v_flex()
+                .flex_none()
+                .w_full()
+                .gap(zpx(2.0))
+                .p(zpx(6.0))
+                .rounded(zpx(3.0))
+                .border_1()
+                .border_color(border)
+                .when(selected, |d| d.bg(sel))
+                .when(pending, |d| d.opacity(0.6))
+                .child(
+                    div()
+                        .text_sm()
+                        .text_color(if closed { muted } else { text })
+                        .child(SharedString::from(format!(
+                            "{}{}",
+                            if pending { "\u{2026} " } else { "" },
+                            caption
+                        ))),
+                )
+                .when(!meta.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .truncate()
+                            .text_xs()
+                            .text_color(accent)
+                            .child(SharedString::from(meta.clone())),
+                    )
+                })
+        });
+        let copy = look.clone();
+        look()
             .id(("board-card", number as usize))
-            .flex_none()
-            .w_full()
-            .gap(zpx(2.0))
-            .p(zpx(6.0))
-            .rounded(zpx(3.0))
-            .border_1()
-            .border_color(if selected {
-                skin.border_focused
-            } else {
-                skin.border
-            })
-            .when(selected, |d| d.bg(sel))
-            .when(pending, |d| d.opacity(0.6))
             .cursor_pointer()
             .hover(move |d| d.bg(hover))
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(if closed { muted } else { text })
-                    .child(SharedString::from(format!(
-                        "{}{}",
-                        if pending { "\u{2026} " } else { "" },
-                        caption
-                    ))),
-            )
-            .when(!meta.is_empty(), |d| {
-                d.child(
-                    div()
-                        .truncate()
-                        .text_xs()
-                        .text_color(accent)
-                        .child(SharedString::from(meta)),
-                )
-            })
             .on_click(
                 cx.listener(move |this, ev: &gpui_kit::ClickEvent, window, cx| {
                     this.model.select(col, Some(row));
@@ -285,10 +271,12 @@ impl BoardView {
                     this.open_menu(false, Some(ev.position), window, cx);
                 }),
             )
-            .row_drag(DraggedCard { number }, move |_, _, _, cx| {
-                let g = drag_caption.clone();
-                cx.new(|_| Ghost(g))
-            })
+            .copy_drag(
+                Hand::Row,
+                DraggedCard { number },
+                drag_copy::look(move |_, _| copy().into_any_element()),
+                |_, _, _| {},
+            )
             .into_any_element()
     }
 

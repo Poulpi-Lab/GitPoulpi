@@ -215,19 +215,11 @@ pub(crate) fn apply_ref_context_action(
                 value: full_name.clone(),
             };
         }
+        // The daemon counts what the delete would lose first; its answer
+        // opens the confirmation (with the warning when commits would be
+        // lost), or the question for the checked-out branch.
         RefContextAction::DeleteBranch => {
-            let refs = refs_result.as_deref().unwrap_or(&[]);
-            match checked_out_refusal(refs, &full_name) {
-                Some(why) => *last_message = Some(why),
-                None => {
-                    *input_mode = InputMode::Confirm {
-                        prompt: msg::confirm_delete_branch(&full_name),
-                        action: ConfirmAction::Destructive(PendingDestructive::DeleteBranch(
-                            full_name.clone(),
-                        )),
-                    };
-                }
-            }
+            link.submit_action(Action::BranchDeleteCheck(full_name.clone()));
         }
         RefContextAction::DeleteRemoteBranch | RefContextAction::DeleteBranchAndRemote => {
             let refs = refs_result.as_deref().unwrap_or(&[]);

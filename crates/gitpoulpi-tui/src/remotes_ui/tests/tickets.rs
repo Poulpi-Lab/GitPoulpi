@@ -188,8 +188,10 @@ fn a_window_rebuild_with_the_dialog_open_cancels_the_ticket() {
     assert_eq!(take_for(ticket), vec![StepOutcome::Canceled]);
 }
 
-/// A refusal with no dialog (stale lease, protected branch) is the answer:
-/// the ticket fails with the status line's text, it does not hang.
+/// A refusal with no dialog of its own (stale lease, protected branch) is
+/// the answer: the ticket fails with the status line's text, it does not
+/// hang. A stale lease still offers the guided question (fetch, then push
+/// again), as a new action of its own.
 #[test]
 fn a_refusal_without_a_dialog_fails_the_ticket() {
     let tmp = tempfile::tempdir().unwrap();
@@ -204,7 +206,7 @@ fn a_refusal_without_a_dialog_fails_the_ticket() {
         detail: None,
     };
     let line = ui.on_push_rejected(&rejection, Some(ticket), 0, 1);
-    assert!(ui.menu.is_none());
+    assert!(ui.menu.is_some(), "the guided question is open");
     assert_eq!(
         take_for(ticket),
         vec![

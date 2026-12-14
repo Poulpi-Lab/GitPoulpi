@@ -324,15 +324,9 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
                         &mut *cx.input_mode,
                         &mut *cx.last_message,
                     );
-                } else if let Some(why) =
-                    checked_out_refusal(cx.refs_result.as_deref().unwrap_or(&[]), &n)
-                {
-                    *cx.last_message = Some(why);
                 } else {
-                    *cx.input_mode = InputMode::Confirm {
-                        prompt: msg::input::delete_branch(&n),
-                        action: ConfirmAction::Destructive(PendingDestructive::DeleteBranch(n)),
-                    };
+                    // Counted first: the answer opens the confirmation.
+                    cx.link.submit_action(Action::BranchDeleteCheck(n));
                 }
             }
         }

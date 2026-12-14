@@ -253,9 +253,14 @@ fn a_submenu_entry_over_the_status_line_takes_the_click() {
         s.text()
     );
     rig.term.click(act_col + 1, status_row).unwrap();
+    // A clean tree resets at once (Undo takes it back): the reset ran, and
+    // the Activity Log did not open.
+    let repo = rig.repo.clone();
     rig.term
-        .wait_for("the confirmation, no Activity Log", STEP, |s| {
-            s.contains("Confirm") && !s.contains("Activity Log")
+        .wait_for("the reset, no Activity Log", STEP, |s| {
+            !s.contains("Activity Log")
+                && common::git_try(&repo, &["reflog", "-1", "--format=%gs", "main"])
+                    .is_some_and(|r| r.starts_with("reset"))
         })
         .unwrap_or_else(|e| panic!("{e}\n{}", rig.term.text()));
     rig.term.stop().unwrap();

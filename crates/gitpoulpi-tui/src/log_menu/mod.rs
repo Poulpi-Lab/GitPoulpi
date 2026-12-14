@@ -513,17 +513,19 @@ pub(crate) fn copy_row_label(label: &str) -> String {
 /// rows stop at the modal - is a pure function with a test, rather than
 /// something only reachable by driving a live `DaemonLink`.
 ///
-/// Revert and `reset --hard` are the two that confirm, for the same reason
-/// `DiscardFile` does: both rewrite the working tree from a commit, so an
-/// uncommitted edit to a file they touch is gone. Soft and mixed resets
-/// only move the branch pointer (and are in the reflog); a prompt there
-/// would teach the user to press `y` without reading. Copy, branch and
-/// tag create nothing and destroy nothing.
+/// Revert confirms, for the same reason `DiscardFile` does: it rewrites
+/// the working tree from a commit, so an uncommitted edit to a file it
+/// touches is gone. `reset --hard` asks only when it would lose something:
+/// the daemon refuses it while tracked files have changes, and that
+/// refusal is the question (stash them first, or discard them); with a
+/// clean tree it only moves the branch, which Undo puts back. Soft and
+/// mixed resets only move the branch pointer (and are in the reflog); a
+/// prompt there would teach the user to press `y` without reading. Copy,
+/// branch and tag create nothing and destroy nothing.
 pub(crate) fn log_action_confirmation(
     action: LogContextAction,
     commit: Oid,
 ) -> Option<(String, PendingDestructive)> {
-    use gitpoulpi_core::domain::ResetMode;
     let short = &commit.to_hex()[..SHORT_SHA_LEN];
     match action {
         LogContextAction::Revert => Some((
@@ -532,10 +534,6 @@ pub(crate) fn log_action_confirmation(
                 commit,
                 mainline: None,
             },
-        )),
-        LogContextAction::Reset(ResetMode::Hard) => Some((
-            msg::confirm_reset_hard(short),
-            PendingDestructive::ResetHard { target: commit },
         )),
         LogContextAction::CherryPick
         | LogContextAction::Reset(_)

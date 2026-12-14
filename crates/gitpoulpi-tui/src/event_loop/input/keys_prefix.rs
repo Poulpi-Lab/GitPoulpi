@@ -262,18 +262,9 @@ pub(super) fn leader(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
                             RefTreeRow::Folder { .. } => None,
                         });
                 match (kind, selected_leaf) {
+                    // Counted first: the answer opens the confirmation.
                     (RefRowKind::Local, Some(full_name)) => {
-                        match checked_out_refusal(refs, &full_name) {
-                            Some(why) => *cx.last_message = Some(why),
-                            None => {
-                                *cx.input_mode = InputMode::Confirm {
-                                    prompt: msg::input::delete_branch(&full_name),
-                                    action: ConfirmAction::Destructive(
-                                        PendingDestructive::DeleteBranch(full_name),
-                                    ),
-                                };
-                            }
-                        }
+                        cx.link.submit_action(Action::BranchDeleteCheck(full_name));
                     }
                     (RefRowKind::Tag, Some(full_name)) => {
                         *cx.input_mode = InputMode::Confirm {

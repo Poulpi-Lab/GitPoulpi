@@ -78,7 +78,7 @@ fn the_commit_menu_resolves_a_row_to_the_commit_actually_drawn_there() {
 /// modal, and they submit the action the modal promises - a mismatch
 /// here is a prompt that says one thing and does another.
 #[test]
-fn only_revert_and_reset_hard_go_through_the_confirm_modal() {
+fn only_revert_goes_through_the_confirm_modal() {
     use gitpoulpi_core::domain::ResetMode;
     let target = oid(1);
 
@@ -86,6 +86,8 @@ fn only_revert_and_reset_hard_go_through_the_confirm_modal() {
         LogContextAction::CherryPick,
         LogContextAction::Reset(ResetMode::Soft),
         LogContextAction::Reset(ResetMode::Mixed),
+        // Guarded by the daemon instead: local changes make it a question.
+        LogContextAction::Reset(ResetMode::Hard),
     ] {
         assert!(
             log_action_confirmation(action, target).is_none(),
@@ -99,15 +101,6 @@ fn only_revert_and_reset_hard_go_through_the_confirm_modal() {
     assert!(matches!(
         pending.into_action(),
         Action::Revert { commit: o, mainline: None } if o == target
-    ));
-
-    let (prompt, pending) =
-        log_action_confirmation(LogContextAction::Reset(ResetMode::Hard), target)
-            .expect("reset --hard discards the working tree");
-    assert!(prompt.contains("cannot be undone"), "got: {prompt}");
-    assert!(matches!(
-        pending.into_action(),
-        Action::Reset { target: t, mode: ResetMode::Hard } if t == target
     ));
 }
 

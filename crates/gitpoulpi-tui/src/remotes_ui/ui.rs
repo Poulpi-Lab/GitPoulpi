@@ -31,6 +31,12 @@ pub(crate) struct RemoteUi {
     /// changes are in the way (`general.auto_stash = ask`), while its
     /// dialog is open: what "Stash changes and continue" resends.
     pub(super) pending_autostash: Option<Action>,
+    /// The rows of the open guided question (`gitpoulpi_link::guided`), by
+    /// index: what `RemoteUiAction::Guided(i)` carries out.
+    pub(super) pending_guided: Option<Vec<gitpoulpi_link::guided::Step>>,
+    /// A guided row that the window carries out at its next notice pass
+    /// (it needs more than this UI: a tab, the commit field).
+    pub(crate) guided_followup: Option<GuidedFollowUp>,
     /// The ticket of the action a dialog here (diverged push, auto-stash)
     /// waits to continue. Taken by the answer that resubmits; while it is
     /// held and no dialog shows it, it is canceled (`reap_ticket`, `Drop`).
@@ -53,6 +59,8 @@ impl RemoteUi {
             menu: None,
             form: None,
             pending_autostash: None,
+            pending_guided: None,
+            guided_followup: None,
             dialog_ticket: None,
             repo_root: repo_root.to_path_buf(),
             push_anchor: (0, 1),
@@ -253,7 +261,29 @@ impl RemoteUi {
                 ));
                 return msg::diverged_message(&rejection.remote, &rejection.branch);
             }
-            PushRejectReason::StaleLease => msg::stale_lease(&rejection.remote, &rejection.branch),
+            // The guided question: fetch, then the push again (its own
+            // confirmation shows what the fetch brought).
+            PushRejectReason::StaleLease => {
+                let line = msg::stale_lease(&rejection.remote, &rejection.branch);
+                crate::daemon_link::report_ticket(
+                    ticket,
+                    crate::daemon_link::StepOutcome::Failed { text: line.clone() },
+                );
+                self.on_guided(
+                    gitpoulpi_link::guided::GuidedOffer {
+                        guidance: gitpoulpi_core::domain::guided::Guidance::StaleLease {
+                            remote: rejection.remote.clone(),
+                            branch: rejection.branch.clone(),
+                        },
+                        action: None,
+                        ticket: None,
+                    },
+                    &[],
+                    col,
+                    row,
+                );
+                return line;
+            }
             // English until the catalogs get words for it.
             PushRejectReason::ProtectedByHost
             | PushRejectReason::RemoteRefused
@@ -317,6 +347,7 @@ impl RemoteUi {
                     Some(
                         RemoteUiAction::PullThenPush { .. }
                             | RemoteUiAction::AutoStashContinue
+                            | RemoteUiAction::Guided(_)
                             | RemoteUiAction::PushTo(_)
                             | RemoteUiAction::PushOne { .. }
                     )
@@ -429,7 +460,33 @@ impl RemoteUi {
                 let (col, row) = self.push_anchor;
                 self.open_push_menu(refs, col, row)
             }
-            PushPlan::Refuse(why) => Some(why),
+            // Nothing to push from yet: say so.
+            PushPlan::Refuse(why) if refs.is_empty() => Some(why),
+            // A detached HEAD or no remote: the guided question (a branch
+            // here, or a remote to add).
+            PushPlan::Refuse(_) => {
+                use gitpoulpi_core::domain::guided::Guidance;
+                let guidance = if head_branch(refs).is_none() {
+                    Guidance::DetachedHead {
+                        operation: "push".into(),
+                    }
+                } else {
+                    Guidance::NoRemote {
+                        operation: "push".into(),
+                    }
+                };
+                let (col, row) = self.push_anchor;
+                Some(self.on_guided(
+                    gitpoulpi_link::guided::GuidedOffer {
+                        guidance,
+                        action: None,
+                        ticket: None,
+                    },
+                    refs,
+                    col,
+                    row,
+                ))
+            }
         }
     }
 
@@ -493,6 +550,64 @@ impl RemoteUi {
         ));
         gitpoulpi_app::autostash_banner::question_line(&operation)
     }
+}
+
+impl RemoteUi {
+    /// A refusal with proposed actions: the question menu (the rows plus
+    /// Cancel). Returns the status line (the refusal). With nothing to
+    /// propose, only the line.
+    pub(crate) fn on_guided(
+        &mut self,
+        offer: gitpoulpi_link::guided::GuidedOffer,
+        refs: &[Ref],
+        col: u16,
+        row: u16,
+    ) -> String {
+        let Some(question) =
+            gitpoulpi_link::guided::question(&offer.guidance, offer.action.as_ref(), refs)
+        else {
+            return gitpoulpi_link::guided::line(&offer.guidance);
+        };
+        if question.choices.is_empty() {
+            return question.title;
+        }
+        let mut entries: Vec<Entry<RemoteUiAction>> = question
+            .choices
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                if c.danger {
+                    Entry::danger(c.label.clone(), RemoteUiAction::Guided(i))
+                } else {
+                    Entry::action(c.label.clone(), RemoteUiAction::Guided(i))
+                }
+            })
+            .collect();
+        entries.push(Entry::Separator);
+        entries.push(Entry::action(
+            gitpoulpi_i18n::msg::dialog::CANCEL.get(),
+            RemoteUiAction::Cancel,
+        ));
+        self.pending_guided = Some(question.choices.into_iter().map(|c| c.step).collect());
+        // The question names the case on its own; the title is its first line.
+        let caption = question
+            .title
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .to_string();
+        self.menu = Some(ContextMenu::new(caption, entries, col, row));
+        question.title.replace('\n', " ")
+    }
+}
+
+/// What a guided row needs from the window rather than from this UI.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum GuidedFollowUp {
+    /// Open this folder (another worktree) as a tab.
+    OpenRepo(PathBuf),
+    /// Focus the commit message, which concludes the operation in progress.
+    CommitToFinish,
 }
 
 /// The auto-stash dialog's answers. The stash is popped again once the

@@ -125,6 +125,13 @@ impl WindowState {
                 action: ConfirmAction::Retry(Box::new(offer.action)),
             };
         }
+        // A refusal with proposed actions (`gitpoulpi_link::guided`): its
+        // question, the proposed rows plus Cancel. A branch delete's count
+        // is the delete confirmation itself, with the warning when it loses
+        // commits.
+        if let Some(offer) = gitpoulpi_link::guided::take(&self.repo.root) {
+            self.open_guided(offer);
+        }
         // A failure that was reported (a clone, a hosting call, an external
         // program, an AI request, a save, an action of another tab...) and
         // that the link's error channel did not carry: the status line says
@@ -354,6 +361,59 @@ impl WindowState {
         };
         self.remote_ui.reap_ticket(confirming);
         self.say_rolled_back_refs();
+    }
+
+    /// Shows a guided offer: the delete confirmation for a branch delete's
+    /// count, else the question menu.
+    pub(in crate::event_loop) fn open_guided(
+        &mut self,
+        offer: gitpoulpi_link::guided::GuidedOffer,
+    ) {
+        use gitpoulpi_core::domain::guided::Guidance;
+        if let Guidance::DeleteUnmerged {
+            branch, commits, ..
+        } = &offer.guidance
+        {
+            let prompt = if *commits > 0 {
+                gitpoulpi_i18n::msg::guided::delete_unmerged(u64::from(*commits), branch)
+            } else {
+                gitpoulpi_i18n::msg::input::delete_branch(branch)
+            };
+            self.input_mode = InputMode::Confirm {
+                prompt,
+                action: ConfirmAction::Destructive(crate::modes::PendingDestructive::DeleteBranch(
+                    branch.clone(),
+                )),
+            };
+            return;
+        }
+        let (col, row) = self.remote_ui.push_anchor();
+        let refs = self.refs_result.as_deref().unwrap_or(&[]);
+        self.last_message = Some(self.remote_ui.on_guided(offer, refs, col, row));
+    }
+
+    /// A guided row that needs the window: open another worktree as a tab,
+    /// or put the caret in the commit message that ends the operation.
+    pub(in crate::event_loop) fn apply_guided_followup(&mut self) {
+        match self.remote_ui.guided_followup.take() {
+            Some(crate::remotes_ui::GuidedFollowUp::OpenRepo(path)) => {
+                if let Some(said) = self
+                    .tab_ctx()
+                    .switcher_action(repo_switcher::SwitcherAction::Open(path))
+                {
+                    self.last_message = Some(said);
+                }
+            }
+            Some(crate::remotes_ui::GuidedFollowUp::CommitToFinish) => {
+                self.focus = Focus::Log;
+                self.central_view = CentralView::Log;
+                self.diff_view_state = None;
+                self.log_state.select(Some(0));
+                self.log_follow = true;
+                self.composer_focus = Some(ComposerField::WipSummary);
+            }
+            None => {}
+        }
     }
 
     /// A ref action shown in advance failed: the refs are already shown as

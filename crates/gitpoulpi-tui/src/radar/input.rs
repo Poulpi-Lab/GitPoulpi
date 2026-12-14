@@ -299,6 +299,13 @@ impl RadarUi {
         }
         match key.code {
             KeyCode::Esc => Outcome::Close,
+            // Up on the first row goes back to the filter, its text selected
+            // so typing replaces it.
+            KeyCode::Up if self.first_stop() == Some(self.selected) => {
+                self.filter_focused = true;
+                self.edit.caret_mut(()).select_all(&self.query);
+                Outcome::None
+            }
             KeyCode::Up | KeyCode::Char('k') => self.step(-1),
             KeyCode::Down | KeyCode::Char('j') => self.step(1),
             KeyCode::PageUp => self.step(-(self.list_height as isize)),
@@ -356,7 +363,16 @@ impl RadarUi {
         }
         match key.code {
             // Enter keeps the filter and gives the keyboard back to the list.
-            KeyCode::Enter | KeyCode::Down => self.filter_focused = false,
+            KeyCode::Enter => self.filter_focused = false,
+            // Down goes to the list, its first row selected; with nothing
+            // listed the filter keeps the keyboard.
+            KeyCode::Down => {
+                if let Some(first) = self.first_stop() {
+                    self.selected = first;
+                    self.follow = true;
+                    self.filter_focused = false;
+                }
+            }
             KeyCode::Esc => {
                 self.filter_focused = false;
                 if !self.query.is_empty() {
@@ -369,6 +385,14 @@ impl RadarUi {
         }
         self.edit.sync(self.filter_focused.then_some(()));
         Outcome::None
+    }
+
+    /// The first row the list shows that the selection can stop on: not the
+    /// blank spacer, nor the "nothing to show" line of an empty list.
+    fn first_stop(&self) -> Option<usize> {
+        self.rows
+            .iter()
+            .position(|r| !matches!(r, Row::Blank | Row::Empty))
     }
 
     fn step(&mut self, delta: isize) -> Outcome {

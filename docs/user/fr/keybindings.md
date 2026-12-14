@@ -2042,6 +2042,8 @@ les raccourcis du volet.
 | `Ctrl+C` / `Ctrl+X` | Copier / couper la sélection (pas dans un champ de mot de passe) |
 | `Ctrl+V` / `Shift+Insert`, ou le collage propre au terminal | Insérer le presse-papiers au niveau du curseur, en remplaçant la sélection (un champ secret l'accepte aussi, et ne l'affiche jamais ailleurs) |
 
+**Un champ de filtre au-dessus d'une liste** (le filtre du panneau Refs, **Filtrer les fichiers** d'un commit, la recherche de l'onglet Home, le filtre du Radar, le filtre du sélecteur de dossier) : `Down` donne le clavier à la liste et sélectionne sa première ligne (si la liste est vide, le champ garde le clavier). `Up` sur la première ligne de la liste revient dans le champ et sélectionne son texte : ce que vous tapez le remplace.
+
 Dans la description du commit, `Enter` tape une nouvelle ligne et `Ctrl+Enter` commite.
 Les terminaux n'envoient pas tous `Ctrl+Enter` de la même façon, donc `Alt+Enter` et
 `Ctrl+J` commitent aussi.

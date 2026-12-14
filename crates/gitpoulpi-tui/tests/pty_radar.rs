@@ -397,6 +397,33 @@ fn ctrl_n_badge_focuses_the_radar_filter() {
         .unwrap_or_else(|e| panic!("{e}\n{}", s.term.text()));
 }
 
+/// `Down` in the filter goes to the list, `Up` on the list's first row comes
+/// back with the text selected, so typing replaces it. (An empty list keeps
+/// the keyboard in the filter: `radar::tests`, as the GitLab offer row stays
+/// listed here whatever the filter.)
+#[test]
+fn down_and_up_cross_between_the_radar_filter_and_its_list() {
+    let mut s = setup("pty-radar-filter-arrows");
+    open_radar(&mut s.term);
+    s.term.send_text("/").unwrap();
+    s.term.send_text("Docs for").unwrap();
+    s.term
+        .wait_for("only the docs rows", STEP, |s| {
+            s.contains("Docs for the parser") && !s.contains("Add the parser")
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    s.term.send_keys("Down").unwrap();
+    s.term.send_keys("Up").unwrap();
+    s.term.send_text("Add the").unwrap();
+    s.term
+        .wait_for("the filter replaced by the typing", STEP, |s| {
+            s.contains("Add the parser")
+                && !s.contains("Docs for the parser")
+                && !s.contains("Docs forAdd")
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", s.term.text()));
+}
+
 /// A combobox badge opens that combobox (here Scope `2`: its first option is
 /// the open tabs, its last the folder scopes).
 #[test]

@@ -2039,6 +2039,8 @@ rutornas genvägar.
 | `Ctrl+C` / `Ctrl+X` | Kopiera / klipp ut markeringen (inte i ett lösenordsfält) |
 | `Ctrl+V` / `Shift+Insert`, eller terminalens egen inklistring | Infoga urklippet vid markören och ersätt markeringen (ett hemligt fält tar emot det också och visar det aldrig någon annanstans) |
 
+**Ett filterfält ovanför en lista** (Refs-filtret, en commits **Filtrera filer**, sökningen på fliken Home, Radar-filtret, mappväljarens filter): `Down` flyttar tangentbordet till listan och markerar dess första rad (är listan tom behåller fältet tangentbordet). `Up` på listans första rad går tillbaka till fältet och markerar dess text, så att det du skriver ersätter den.
+
 I commit-description skriver `Enter` en ny rad och `Ctrl+Enter` commitar.
 Alla terminaler skickar inte `Ctrl+Enter` på samma sätt, så `Alt+Enter` och
 `Ctrl+J` commitar också.

@@ -458,6 +458,49 @@ fn the_filter_text_narrows_the_rows_and_escape_clears_it() {
 }
 
 #[test]
+fn down_and_up_cross_between_the_filter_and_the_list() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut ui, ..) = radar(dir.path());
+    // The selection starts low in the list: Down must not keep it there.
+    ui.on_key(key(KeyCode::End));
+    let first = ui
+        .rows
+        .iter()
+        .position(|r| !matches!(r, Row::Blank | Row::Empty));
+    assert_ne!(Some(ui.selected), first);
+    press(&mut ui, '/');
+    for c in "zzz".chars() {
+        press(&mut ui, c);
+    }
+    let stops = |ui: &RadarUi| {
+        ui.rows
+            .iter()
+            .filter(|r| !matches!(r, Row::Blank | Row::Empty))
+            .count()
+    };
+    assert_eq!(stops(&ui), 0, "{:?}", ui.rows);
+    // Nothing listed: Down leaves the keyboard in the filter.
+    ui.on_key(key(KeyCode::Down));
+    assert!(ui.typing());
+    ui.on_key(key(KeyCode::Esc));
+    press(&mut ui, '/');
+    for c in "bob".chars() {
+        press(&mut ui, c);
+    }
+    ui.on_key(key(KeyCode::Down));
+    assert!(!ui.typing(), "Down gives the keyboard to the list");
+    let first = ui
+        .rows
+        .iter()
+        .position(|r| !matches!(r, Row::Blank | Row::Empty));
+    assert_eq!(Some(ui.selected), first, "on the first row it shows");
+    ui.on_key(key(KeyCode::Up));
+    assert!(ui.typing(), "Up on the first row is back in the filter");
+    press(&mut ui, 'x');
+    assert_eq!(ui.query, "x", "the text was selected: typing replaced it");
+}
+
+#[test]
 fn the_view_and_filter_comboboxes_pick_by_keyboard() {
     let dir = tempfile::tempdir().unwrap();
     let (mut ui, ..) = radar(dir.path());

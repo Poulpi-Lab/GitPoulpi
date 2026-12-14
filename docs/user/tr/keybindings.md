@@ -2039,6 +2039,8 @@ ve Ayarlar alanları. Bir alan klavyeyi tutarken bu tuşlar panel kısayolların
 | `Ctrl+C` / `Ctrl+X` | Seçimi kopyala / kes (parola alanında değil) |
 | `Ctrl+V` / `Shift+Insert` veya terminalin kendi yapıştırması | Panodakini imlecin olduğu yere ekle, seçimin yerini al (bir gizli alan da kabul eder ve başka yerde asla göstermez) |
 
+**Bir listenin üstündeki filtre alanı** (Refs bölmesinin filtresi, bir commit'in **Dosyaları filtrele** alanı, Home sekmesinin araması, Radar filtresi, klasör seçicinin filtresi): `Down` klavyeyi listeye geçirir ve ilk satırını seçer (liste boşsa klavye alanda kalır). Listenin ilk satırında `Up` alana geri döner ve metnini seçer; yazdığınız metin onun yerini alır.
+
 Commit açıklamasında `Enter` yeni satır yazar ve `Ctrl+Enter` commit'ler.
 Terminallerin hepsi `Ctrl+Enter`'ı aynı biçimde göndermez, bu yüzden `Alt+Enter`
 ve `Ctrl+J` de commit'ler.

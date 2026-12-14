@@ -761,8 +761,14 @@ impl RefsPanel {
                         .child(list)
                         .child(Scrollbar::vertical(&scroll))
                         // The terminal UI's sideways bar on the section's bottom edge, there while a name is
-                        // wider than the section (`hscroll.rs`).
-                        .child(Scrollbar::horizontal(&scroll))
+                        // wider than the section (`hscroll.rs`). Shown only while the list scrolls sideways,
+                        // never by hover: its track lies along the bottom of the whole rows, which the pointer
+                        // crosses on its way to the line between two sections, and a thumb lit there (thick,
+                        // rounded, in the accent) read as that line's highlight, a row or more above it.
+                        .child(
+                            Scrollbar::horizontal(&scroll)
+                                .mode(gpui_kit::component::scroll::ScrollbarMode::Scrolling),
+                        )
                         .child(self.width_probe(cx)),
                 )
                 .child(super::probe(self.bodies.clone(), slot, cx));

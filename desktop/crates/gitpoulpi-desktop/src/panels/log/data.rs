@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use gitpoulpi_app::graph::ghost_ref::GhostRef;
+use gitpoulpi_app::graph::ghost_ref::{GhostRef, MergeNames};
 use gitpoulpi_app::graph::{solo_filter_nodes, solo_target_oid};
 use gitpoulpi_core::domain::{CommitNode, Oid, Ref, RefKind, Stash, StatusEntry};
 
@@ -60,8 +60,11 @@ pub struct LogData {
     /// The commit HEAD points at (also when HEAD is detached and no ref says so).
     pub head: Option<Oid>,
     /// `ui.graph_ghost_ref`: the refs the shown commits are deduced to belong to, and per commit of
-    /// `nodes` the index of its own (`gitpoulpi_app::graph::ghost_ref::deduce`).
+    /// `nodes` the index of its own (`gitpoulpi_app::graph::ghost_ref::deduce_with`).
     pub ghosts: Arc<(Vec<GhostRef>, Vec<Option<u32>>)>,
+    /// The `HEAD` reflog's names for merge commits whose subject names no branch
+    /// (`ghost_ref::reflog_merge_names`): read with the refs, as the terminal UI reads them.
+    pub merge_names: Arc<MergeNames>,
 }
 
 impl LogData {
@@ -100,9 +103,10 @@ impl LogData {
     }
 
     fn deduce_ghosts(&mut self) {
-        self.ghosts = Arc::new(gitpoulpi_app::graph::ghost_ref::deduce(
+        self.ghosts = Arc::new(gitpoulpi_app::graph::ghost_ref::deduce_with(
             &self.nodes,
             &self.drawn_refs(),
+            &self.merge_names,
         ));
     }
 

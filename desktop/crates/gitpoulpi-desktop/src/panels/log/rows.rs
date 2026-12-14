@@ -895,12 +895,14 @@ impl RowsContext {
             .filter(|i| *i < pills.len());
         let shown = (!pills.is_empty()).then(|| cursor.unwrap_or(0));
         let connector = self.connector;
-        // `ui.graph_ghost_ref`: the deduced ref, faded, shown while the pointer is on the row or a reveal
-        // flashes it, never while an inline name box is open (the terminal UI's rule, shared:
-        // `ghost_shows`; the selection does not show it). The commit column's rows keep no hover of their
-        // own: there it stays hidden until the row is hovered.
+        // `ui.graph_ghost_ref`: the deduced ref, faded, shown while the pointer is on the row, a reveal
+        // flashes it or the row is the selected one, never while an inline name box is open (the shared
+        // `ghost_shows`, the selected row counting as hovered: on the desktop the selection shows it too).
+        // The commit column's rows keep no hover of their own: there it stays hidden until the row is
+        // hovered.
         let by_group = self.in_column.is_some();
-        let row_hovered = by_group || self.hovered == Some(ix) || self.flash == Some(ix);
+        let row_hovered =
+            by_group || self.hovered == Some(ix) || self.flash == Some(ix) || ix == self.selected;
         let ghost = gitpoulpi_app::graph::ghost_ref::ghost_shows(
             self.ghost_ref,
             row_hovered,

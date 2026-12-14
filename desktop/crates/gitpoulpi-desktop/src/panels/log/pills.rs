@@ -15,6 +15,9 @@ use gpui_kit::{
 use crate::theme::Skin;
 use crate::util::grab::Grab as _;
 
+/// A pill's corner radius at 100 % (the pill, its `+N` chip and remotes badge, a row of the expanded refs).
+pub const PILL_RADIUS: f32 = 3.0;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PillKind {
     Local,
@@ -178,7 +181,7 @@ pub fn pill_element(
             .px(zpx(6.0))
             .gap(zpx(5.0))
             .items_center()
-            .rounded(zpx(3.0))
+            .rounded(zpx(PILL_RADIUS))
             .bg(bg)
             .text_color(fg)
             .text_xs(),
@@ -198,7 +201,7 @@ pub fn pill_element(
                     .flex_none()
                     .h(zpx(18.0))
                     .px(zpx(6.0))
-                    .rounded(zpx(3.0))
+                    .rounded(zpx(PILL_RADIUS))
                     .bg(tint)
                     .text_color(skin.contrasting_fg(tint))
                     .text_xs()
@@ -212,7 +215,7 @@ pub fn pill_element(
                 .flex_none()
                 .h(zpx(18.0))
                 .px(zpx(6.0))
-                .rounded(zpx(3.0))
+                .rounded(zpx(PILL_RADIUS))
                 .bg(bg)
                 .text_color(fg)
                 .text_xs()

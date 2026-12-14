@@ -36,12 +36,13 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use super::pills::{band_element, pills_for, Pill};
+use super::pills::{band_element, pills_for, Pill, PILL_RADIUS};
 use super::ref_menu::{interactive, target_of};
 use super::LogPanel;
 use crate::app::workspace_of;
 use crate::commands::refs_ops::RefOp;
 use crate::theme::Skin;
+use crate::zoom::zpx;
 
 actions!(
     gp_log_ref_popup,
@@ -99,6 +100,10 @@ pub struct RefPopup {
     /// both the chip and the popup.
     pub drag_anchor: Option<Bounds<Pixels>>,
     pub opened: PopupOpened,
+    /// The row under the pointer: it takes the hover tint. Kept here (set by the row's hover, drawn by the
+    /// next frame) rather than left to a paint-time hover style, which the window did not repaint for when
+    /// the pointer went from one row to the next: the first row entered stayed lit.
+    pub hovered: Option<usize>,
 }
 
 impl RefPopup {
@@ -178,6 +183,7 @@ impl LogPanel {
             shown,
             drag_anchor,
             opened,
+            hovered: None,
         });
         self.ref_popup_bounds.set(None);
         cx.notify();
@@ -483,8 +489,11 @@ impl LogPanel {
     ) -> Option<AnyElement> {
         let p = self.ref_popup.as_ref()?;
         let lane = p.lane;
-        let (commit, selected, lit) = (p.commit, p.selected, p.pinned());
+        let (commit, selected, lit, hovered) = (p.commit, p.selected, p.pinned(), p.hovered);
         let row_h = crate::graph::ch();
+        // Under the pointer a row takes the hover tint the Log's rows take (`ui.hover`), laid half over the
+        // pill's colour so it still reads as that ref's pill, only lit a little.
+        let hover_fill = skin.pill_bg(lane).blend(skin.hover.opacity(0.5));
         let rows: Vec<AnyElement> = self
             .popup_pills(commit, p.shown)
             .into_iter()
@@ -493,8 +502,23 @@ impl LogPanel {
                 let on = lit && i == selected;
                 // One band per ref, a Log row tall and the Ref column wide: the whole row is its target.
                 div()
+                    .id(("log-ref-popup-row", i))
                     .w_full()
                     .h(px(row_h))
+                    .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                        let Some(p) = this.ref_popup.as_mut() else {
+                            return;
+                        };
+                        let now = if *over {
+                            Some(i)
+                        } else {
+                            p.hovered.filter(|h| *h != i)
+                        };
+                        if p.hovered != now {
+                            p.hovered = now;
+                            cx.notify();
+                        }
+                    }))
                     .flex_none()
                     .child(interactive(
                         POPUP_ROW_BASE + i,
@@ -508,7 +532,11 @@ impl LogPanel {
                             std::slice::from_ref(&super::ref_menu::target_of(&pill)),
                             skin.accent,
                         ),
-                        band_element(&pill, lane, on, skin),
+                        // Rounded like the pill it stands for, with no border; the keyboard's row keeps
+                        // the selection's fill under the pointer.
+                        band_element(&pill, lane, on, skin)
+                            .rounded(zpx(PILL_RADIUS))
+                            .when(!on && hovered == Some(i), |d| d.bg(hover_fill)),
                     ))
                     .into_any_element()
             })
@@ -537,7 +565,9 @@ impl LogPanel {
             // frame, no gap, no shadow (the terminal UI's popup, `ref_expand_block_width`).
             .when_some(p.cell, |d, cell| d.w(cell.size.width - inset))
             .when(p.cell.is_none(), |d| d.min_w(px(160.0)))
-            .bg(skin.pill_bg(lane))
+            // The Log's own background behind the rows, so each row's rounded corners show as a pill's do
+            // (over the rows below, never over their pills).
+            .bg(skin.bg)
             .on_mouse_down_out(move |e, _, cx| {
                 let down = e.position;
                 // A press on the Ref cell the list hangs from is on the row's band, where the chip was: its

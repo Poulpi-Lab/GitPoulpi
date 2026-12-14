@@ -17,13 +17,33 @@ impl PreferencesState {
             return false;
         };
         // Git in WSL while it cannot run here: refused, with the reason.
-        let status = gitpoulpi_cli_backend::wsl::status_cached(&self.config.git_backend.wsl_distro);
+        let status = self.wsl.status(&self.config.git_backend.wsl_distro);
         if let Some(why) = shared::refusal(key, value, status.as_ref()) {
             self.message = Some(why);
             return false;
         }
         let shown = format!("{key} = {value}");
-        self.apply_git_backend_plan(&plan, shown)
+        let done = self.apply_git_backend_plan(&plan, shown);
+        let picked_wsl = value == gitpoulpi_config::BackendKind::Wsl.as_str();
+        if done && (key == shared::WSL_DISTRO_KEY || (picked_wsl && status.is_none())) {
+            // Another distribution, or git in WSL picked before any look:
+            // list the distributions (never a command inside one).
+            self.ask_wsl();
+        }
+        done
+    }
+
+    /// Asks the checker to look at the distribution the settings name, once
+    /// per distribution while this screen is open: `wsl.exe --list` only,
+    /// never a command inside the distribution (that starts the WSL virtual
+    /// machine, whose WSLg window takes the keyboard focus). Called by the
+    /// Git backend page when it is on screen, never by the row builders:
+    /// they run for every page, the palette and the search.
+    pub(super) fn ask_wsl(&self) {
+        let key = self.config.git_backend.wsl_distro.trim().to_string();
+        if self.wsl_asked.borrow_mut().insert(key.clone()) {
+            self.wsl.check(&key);
+        }
     }
 
     /// The page's buttons: clear what they reset.

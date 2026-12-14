@@ -13,8 +13,11 @@
 //! naming it, synced from a Windows machine, still shows it, with the
 //! reason); on Windows the WSL distribution row says what the last check
 //! found ([`super::Facts::wsl_status`]: the distribution and its git, or why
-//! not); the choice is offered once that check found it usable, and a pick
-//! of it while it is unavailable is refused with the reason ([`refusal`]).
+//! not); the choice is offered once that check found the distribution, and a
+//! pick of it while it is unavailable is refused with the reason
+//! ([`refusal`]). The check only lists the distributions (`wsl.exe --list`,
+//! which does not start the WSL virtual machine): git in the distribution is
+//! "not checked yet" until the first git command runs there.
 
 use super::{Action, Btn, Control, PoolCtx, Row, Target};
 use gitpoulpi_config::{BackendKind, Config, OperationBackend, OperationFamily};
@@ -151,9 +154,10 @@ pub fn wsl_reason(reason: &WslUnavailableReason) -> String {
 }
 
 /// Whether git in WSL is offered as a choice: on Windows, once a check found
-/// it usable (not while the first check runs: a pick must not race it).
+/// the distribution (not while the first check runs: a pick must not race
+/// it). Its git is checked by the first git command run there.
 fn wsl_offered(status: Option<&WslStatus>) -> bool {
-    BackendKind::Wsl.unsupported_here().is_none() && matches!(status, Some(WslStatus::Ready { .. }))
+    BackendKind::Wsl.unsupported_here().is_none() && status.is_some_and(WslStatus::is_usable)
 }
 
 /// Why picking `value` for one of this page's keys is refused (`None`: it
@@ -231,6 +235,7 @@ fn wsl_row(config: &Config, status: Option<&WslStatus>) -> Option<Row> {
             distro,
             git_version,
         }) => t::wsl_ready(distro, git_version),
+        Some(WslStatus::Found { distro }) => t::wsl_found(distro),
         Some(WslStatus::Unavailable(reason)) => t::wsl_unavailable(wsl_reason(reason)),
         None => t::WSL_CHECKING.get().to_string(),
     };

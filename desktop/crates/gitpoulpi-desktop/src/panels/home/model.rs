@@ -295,11 +295,14 @@ impl HomeModel {
 
     /// Lands on the first repository row, so Enter right after typing opens the best match.
     pub fn select_first_repo(&mut self) {
-        self.selected = self
-            .rows()
+        self.selected = self.first_repo_row().unwrap_or(0);
+    }
+
+    /// The row of the first repository listed, if the search leaves any.
+    pub fn first_repo_row(&self) -> Option<usize> {
+        self.rows()
             .iter()
             .position(|r| matches!(r, Row::Repo { .. }))
-            .unwrap_or(0);
     }
 
     pub fn set_query(&mut self, query: &str) {

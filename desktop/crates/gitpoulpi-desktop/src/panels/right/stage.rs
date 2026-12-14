@@ -659,7 +659,7 @@ impl RightPanel {
     ) {
         if matches!(self.mode, Mode::Commit(..) | Mode::Compare(..)) {
             if !self.filter.read(cx).focus_handle(cx).is_focused(window) {
-                self.commit_key(ev, cx);
+                self.commit_key(ev, window, cx);
             }
             return;
         }

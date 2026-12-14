@@ -430,6 +430,14 @@ impl HomeView {
     pub fn key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let page = 10;
         match key {
+            // Up on the list's first row goes back to the search above it, its text selected so typing
+            // replaces it.
+            "up" if self.model.selected == 0 && !self.search_focused(window, cx) => {
+                self.input.update(cx, |i, cx| {
+                    i.focus_handle(cx).focus(window, cx);
+                    i.select_all(window, cx);
+                });
+            }
             "up" | "k" => self.model.move_selection(-1),
             "down" | "j" => self.model.move_selection(1),
             "pageup" => self.model.move_selection(-page),

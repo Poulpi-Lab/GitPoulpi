@@ -94,6 +94,7 @@ gpui_kit::actions!(
         ZoneNext,
         ZonePrev,
         IntoList,
+        FilterDown,
         FilterUp,
         PickerEscape,
         SplitLeft,
@@ -114,9 +115,10 @@ pub fn init(cx: &mut App) {
         gpui_kit::KeyBinding::new("tab", PathTab, path),
         gpui_kit::KeyBinding::new("shift-tab", ZonePrev, path),
         gpui_kit::KeyBinding::new("escape", PickerEscape, path),
-        // Enter and Down in the filter: into the folder list, on its first match.
+        // Enter and Down in the filter: into the folder list, on its first match (Down only when there is
+        // one: with nothing matching, the filter keeps the keyboard).
         gpui_kit::KeyBinding::new("enter", IntoList, filter),
-        gpui_kit::KeyBinding::new("down", IntoList, filter),
+        gpui_kit::KeyBinding::new("down", FilterDown, filter),
         gpui_kit::KeyBinding::new("up", FilterUp, filter),
         gpui_kit::KeyBinding::new("tab", ZoneNext, filter),
         gpui_kit::KeyBinding::new("shift-tab", ZonePrev, filter),
@@ -982,6 +984,15 @@ impl FolderPicker {
     /// `Enter` / `Down` in the filter: the folder list gets the keyboard, on its first match (never `..`).
     /// When the filter matches nothing the cursor stays where it was; a match the cursor cannot be on (a file
     /// in a folder picker) leaves no row.
+    /// The list's first real match (not the `..` row): where Down from the filter lands.
+    fn first_match(&self, cx: &App) -> Option<usize> {
+        let rows = self.content_rows(cx);
+        let selectable = self.selectable(&rows);
+        rows.iter()
+            .position(|r| !matches!(r, ContentRow::Parent(_)))
+            .filter(|i| *i < selectable)
+    }
+
     fn enter_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.focus_zone(Zone::Content, window, cx);
         let rows = self.content_rows(cx);
@@ -1165,6 +1176,16 @@ impl FolderPicker {
             Some((from + delta).clamp(0, len as i64 - 1) as usize)
         };
         let cur = self.sel;
+        // Up on the list's first row (the `..` row, when it has one) goes back to the filter above it, its
+        // text selected so typing replaces it.
+        if !left && key == "up" && cur == Some(0) {
+            self.filter_in.update(cx, |i, cx| {
+                i.focus_handle(cx).focus(window, cx);
+                i.select_all(window, cx);
+            });
+            cx.notify();
+            return true;
+        }
         let next = match key {
             "down" => step(cur, 1),
             "up" => step(cur, -1),
@@ -1716,6 +1737,11 @@ impl Render for FolderPicker {
                 cx.listener(|this, _: &ZonePrev, window, cx| this.cycle_zone(false, window, cx)),
             )
             .on_action(cx.listener(|this, _: &IntoList, window, cx| this.enter_list(window, cx)))
+            .on_action(cx.listener(|this, _: &FilterDown, window, cx| {
+                if this.first_match(cx).is_some() {
+                    this.enter_list(window, cx)
+                }
+            }))
             .on_action(
                 cx.listener(|this, _: &FilterUp, window, cx| {
                     this.focus_zone(Zone::Path, window, cx)

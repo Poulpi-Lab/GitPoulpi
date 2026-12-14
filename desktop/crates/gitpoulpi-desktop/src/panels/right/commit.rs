@@ -17,6 +17,7 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::text::TextView;
 use gpui_kit::component::{h_flex, input::Input, v_flex, ActiveTheme as _, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::Focusable as _;
 use gpui_kit::{
     div, px, Context, FontWeight, InteractiveElement as _, KeyDownEvent, ParentElement as _,
     SharedString, StatefulInteractiveElement as _, Styled as _,
@@ -252,7 +253,12 @@ impl RightPanel {
 
     /// Up / Down (and `j` / `k`, as the title says) walk the changed files, Enter opens the one under the
     /// cursor.
-    pub(super) fn commit_key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
+    pub(super) fn commit_key(
+        &mut self,
+        ev: &KeyDownEvent,
+        window: &mut gpui_kit::Window,
+        cx: &mut Context<Self>,
+    ) {
         let m = &ev.keystroke.modifiers;
         if m.alt {
             return;
@@ -261,6 +267,16 @@ impl RightPanel {
             ("a", true) => self.select_all_commit_files(cx),
             (_, true) => false,
             ("up", _) if m.shift => self.extend_cursor_row(-1, cx),
+            // Up on the first file goes back to the Filter files field, its text selected so typing
+            // replaces it.
+            ("up", _) if self.selected.is_some() && self.selected == self.first_file() => {
+                self.filter.update(cx, |f, cx| {
+                    f.focus_handle(cx).focus(window, cx);
+                    f.select_all(window, cx);
+                });
+                cx.notify();
+                true
+            }
             ("down", _) if m.shift => self.extend_cursor_row(1, cx),
             ("up", _) | ("k", _) => self.step_file(-1, cx),
             ("down", _) | ("j", _) => self.step_file(1, cx),
@@ -284,6 +300,22 @@ impl RightPanel {
             self.step_file(1, cx);
         }
         true
+    }
+
+    /// The first file row of the list (folder rows are not stops).
+    fn first_file(&self) -> Option<usize> {
+        self.rows.iter().find(|r| !r.folder).map(|r| r.ix)
+    }
+
+    /// Down in the Filter files field: the keyboard goes to the list, on its first file. With nothing
+    /// listed the field keeps the keyboard.
+    pub(super) fn filter_down(&mut self, window: &mut gpui_kit::Window, cx: &mut Context<Self>) {
+        let Some(first) = self.first_file() else {
+            return;
+        };
+        self.selected = Some(first);
+        self.focus.focus(window, cx);
+        cx.notify();
     }
 
     /// Moves the cursor to the next or previous file row (folders are skipped).
@@ -832,7 +864,11 @@ impl RightPanel {
                     .child(
                         div()
                             .debug_selector(|| "detail-filter".to_string())
+                            .key_context(FILTER_CONTEXT)
                             .flex_1()
+                            .on_action(cx.listener(|this, _: &FilterDown, window, cx| {
+                                this.filter_down(window, cx)
+                            }))
                             .child(Input::new(&self.filter).small().cleanable(true)),
                     )
                     .child(self.lfs_probe(cx))
@@ -849,6 +885,20 @@ impl RightPanel {
             .child(self.details_separator(skin, cx))
             .child(files_box)
     }
+}
+
+gpui_kit::actions!(gp_commit_filter, [FilterDown]);
+
+/// Key context around the Filter files field.
+const FILTER_CONTEXT: &str = "GpCommitFilter";
+
+/// Binds the field's Down (inside the Input, so it comes before the input's own).
+pub fn init(cx: &mut gpui_kit::App) {
+    cx.bind_keys([gpui_kit::KeyBinding::new(
+        "down",
+        FilterDown,
+        Some("GpCommitFilter > Input"),
+    )]);
 }
 
 /// The short form of the `LFS only` box, as the terminal UI's.

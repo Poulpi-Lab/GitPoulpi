@@ -172,6 +172,15 @@ impl HomeView {
                                         .update(cx, |i, cx| i.set_value(String::new(), window, cx));
                                 }
                                 cx.stop_propagation();
+                            } else if ev.keystroke.key == "down" && !ev.keystroke.modifiers.shift {
+                                // The list's first repository; with nothing found the search keeps the
+                                // keyboard.
+                                if let Some(first) = this.model.first_repo_row() {
+                                    this.model.selected = first;
+                                    this.focus.focus(window, cx);
+                                    cx.notify();
+                                }
+                                cx.stop_propagation();
                             }
                         }),
                     )

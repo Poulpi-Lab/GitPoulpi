@@ -333,3 +333,50 @@ fn the_filter_applies_on_enter_and_esc_drops_the_typed_text(cx: &mut TestAppCont
     assert_eq!((query.as_str(), typed.as_str()), ("", ""));
     assert_eq!(locals(cx, &ws), all);
 }
+
+/// Down in the Filter box applies the typed text and puts the keyboard on the first row it leaves, across
+/// the sections; Up on that first row goes back to the box with its text selected, so typing replaces it. A
+/// filter that leaves nothing keeps the keyboard in the box and the filter applied before.
+///
+/// Falsified: without the box's Down binding the rows never get the keyboard; without `up_to_filter` Up
+/// stays on the rows; without its `select_all` the typed `zzz` is added to `topic`.
+#[gpui_kit::test]
+fn down_and_up_cross_between_the_filter_box_and_the_rows(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    run(cx, window, "refs.filter");
+    cx.simulate_input(window, "topic");
+    cx.run_until_parked();
+    press(cx, window, "down");
+    let (query, _, in_box, on_rows) = filter_state(cx, window, &ws);
+    assert_eq!(query, "topic");
+    assert!(!in_box && on_rows, "Down leaves the box for the rows");
+    let selected = ws.read_with(cx, |ws, cx| ws.refs.read(cx).selected_label());
+    assert_eq!(
+        selected.as_deref(),
+        Some("topic"),
+        "the first row is selected"
+    );
+
+    press(cx, window, "up");
+    let (_, _, in_box, on_rows) = filter_state(cx, window, &ws);
+    assert!(
+        in_box && !on_rows,
+        "Up on the first row goes back to the box"
+    );
+    cx.simulate_input(window, "zzz");
+    cx.run_until_parked();
+    let (query, typed, _, _) = filter_state(cx, window, &ws);
+    assert_eq!(
+        (query.as_str(), typed.as_str()),
+        ("topic", "zzz"),
+        "the text was replaced"
+    );
+
+    // Nothing left by `zzz`: Down does nothing.
+    press(cx, window, "down");
+    let (query, typed, in_box, _) = filter_state(cx, window, &ws);
+    assert_eq!((query.as_str(), typed.as_str()), ("topic", "zzz"));
+    assert!(in_box, "the box keeps the keyboard");
+    assert_eq!(locals(cx, &ws), vec!["topic".to_string()]);
+}

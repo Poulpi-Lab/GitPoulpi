@@ -68,6 +68,47 @@ impl RefsPanel {
         cx.notify();
     }
 
+    /// Down in the Filter box: the typed text is applied as Enter applies it and the first row it leaves,
+    /// across the open sections, is selected with the keyboard on the rows. When it leaves no row, nothing
+    /// happens: the filter applied before stays and the box keeps the keyboard.
+    pub(super) fn filter_down(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let before = self.query.clone();
+        let typed = self.filter_text(cx);
+        self.apply_query(typed, cx);
+        let Some(&(kind, ix)) = self.visible().first() else {
+            self.apply_query(before, cx);
+            return;
+        };
+        self.select(kind, ix, cx);
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    /// Up on the first row the pane shows: the keyboard goes back to the Filter box, its text selected so
+    /// typing replaces it. `false` (nothing done) anywhere else.
+    pub(super) fn up_to_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let first = self.visible().first().copied();
+        let on_first = match (first, &self.cursor) {
+            (Some((kind, ix)), Some((at, key))) => {
+                kind == *at
+                    && self
+                        .section(kind)
+                        .and_then(|s| s.rows.get(ix))
+                        .is_some_and(|r| &r.key == key)
+            }
+            _ => false,
+        };
+        if !on_first {
+            return false;
+        }
+        self.filter.update(cx, |f, cx| {
+            f.focus_handle(cx).focus(window, cx);
+            f.select_all(window, cx);
+        });
+        cx.notify();
+        true
+    }
+
     /// Esc in the Filter box: what was typed is dropped (the filter applied before stays) and the rows get
     /// the keyboard back.
     pub(super) fn cancel_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {

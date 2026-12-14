@@ -736,8 +736,10 @@ fn enter_in_the_filter_goes_onto_the_first_match_in_the_list(cx: &mut TestAppCon
     });
 }
 
-/// `Down` does what `Enter` does; with an empty filter the first folder is the match; a filter that only a
-/// file matches (a folder picker) or nothing matches lands in the list with no row.
+/// `Down` goes onto the first match as `Enter` does; with an empty filter the first folder is the match. A
+/// filter that only a file matches (a folder picker) leaves nothing to land on: `Down` keeps the keyboard in
+/// the filter, while `Enter` on no match lands in the list with no row. `Up` on the list's first row goes back
+/// to the filter, its text selected so typing replaces it.
 #[gpui_kit::test]
 fn down_in_the_filter_goes_into_the_list_and_no_match_picks_no_row(cx: &mut TestAppContext) {
     let (w, _o) = home(cx);
@@ -750,11 +752,22 @@ fn down_in_the_filter_goes_into_the_list_and_no_match_picks_no_row(cx: &mut Test
     press(cx, w.window, "down");
     assert_eq!(zone(cx, &w, &p), Some("content"));
     assert_eq!(selected(cx, &p), Some(1), "the first folder, `alpha`");
-    // Only a file matches: a folder picker cannot highlight it.
-    press(cx, w.window, "ctrl-f");
+    // Up to `..`, then Up on that first row: back in the filter.
+    press(cx, w.window, "up");
+    assert_eq!(selected(cx, &p), Some(0));
+    press(cx, w.window, "up");
+    assert_eq!(zone(cx, &w, &p), Some("filter"), "Up on the first row");
+    cx.simulate_input(w.window, "pro");
+    press(cx, w.window, "down up up");
+    assert_eq!(zone(cx, &w, &p), Some("filter"));
+    // Only a file matches: a folder picker cannot highlight it. The text was selected: `notes` replaces
+    // `pro`.
     cx.simulate_input(w.window, "notes");
+    assert_eq!(filter_text(cx, &p), "notes");
     assert_eq!(names(cx), ["..", "notes.txt"]);
     press(cx, w.window, "down");
+    assert_eq!(zone(cx, &w, &p), Some("filter"), "nothing to land on");
+    press(cx, w.window, "enter");
     assert_eq!(zone(cx, &w, &p), Some("content"));
     assert_eq!(selected(cx, &p), None);
     // Nothing matches.

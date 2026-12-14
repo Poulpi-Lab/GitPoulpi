@@ -309,6 +309,53 @@ fn the_radar_is_gated_by_the_feature_setting(cx: &mut TestAppContext) {
     assert_eq!(f.w.active(cx), Which::Radar);
 }
 
+/// Down in the filter puts the keyboard on the list's first row; Up on that first row goes back to the
+/// filter with its text selected, so what is typed replaces it (here pasted: a headless window takes no
+/// typed text into this field, so it is fed as the paste test below feeds it). Real keys on the window.
+///
+/// Falsified: with Down handing the keyboard over without moving the selection, it stays on the last row;
+/// without the Up arm Up stays in the list; without its `select_all` the pasted `draft` is added to
+/// `draft change`.
+#[gpui_kit::test]
+fn down_and_up_cross_between_the_filter_and_the_list(cx: &mut TestAppContext) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let view = open_radar(cx, &f);
+    let w = f.w.window;
+    let focused = |cx: &mut TestAppContext| {
+        w.update(cx, |_, win, cx| view.read(cx).filter_focused(win, cx))
+            .unwrap()
+    };
+    let paste = |cx: &mut TestAppContext, text: &str| {
+        cx.update(|cx| cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text.into())));
+        press(cx, w, "ctrl-v");
+        g::settle(cx, w);
+    };
+    let query = |cx: &mut TestAppContext| view.read_with(cx, |v, _| v.model.query.clone());
+    // `/` focuses the filter. A title, as the filter is fuzzy on the (random) folder names too.
+    press(cx, w, "/");
+    g::settle(cx, w);
+    // Nothing listed: Down keeps the keyboard in the filter.
+    paste(cx, "qqqzzzxxx");
+    press(cx, w, "down");
+    assert!(focused(cx), "no row to land on");
+    press(cx, w, "ctrl-a");
+    paste(cx, "draft change");
+    let mut got = items(cx, &view);
+    got.sort();
+    assert_eq!(got, ["alpha !3", "beta !3"]);
+    // The selection far from the top: Down must bring it to the first row.
+    view.update(cx, |v, _| v.model.selected = v.model.rows.len() - 1);
+    press(cx, w, "down");
+    assert!(!focused(cx), "Down leaves the filter");
+    let (selected, first) = view.read_with(cx, |v, _| (v.model.selected, v.model.first_stop()));
+    assert_eq!(Some(selected), first, "on the first row");
+    press(cx, w, "up");
+    assert!(focused(cx), "Up on the first row goes back to the filter");
+    paste(cx, "draft");
+    assert_eq!(query(cx), "draft", "the text was replaced");
+}
+
 #[gpui_kit::test]
 fn the_keys_move_fold_open_and_pin(cx: &mut TestAppContext) {
     features::install_radar_enabled_local(true);

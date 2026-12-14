@@ -36,7 +36,7 @@ pub const FIRST_TITLE: &str = "right-first-title";
 
 mod cfold;
 mod commit;
-pub use commit::{message_style, split_message};
+pub use commit::{init as init_commit_filter, message_style, split_message};
 pub use files::status_glyph;
 mod commit_sel;
 mod compare;

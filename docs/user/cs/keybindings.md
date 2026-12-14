@@ -2043,6 +2043,8 @@ panelů.
 | `Ctrl+C` / `Ctrl+X` | Kopírovat / vyjmout výběr (ne v poli hesla) |
 | `Ctrl+V` / `Shift+Insert` nebo vlastní vložení terminálu | Vloží schránku na kurzor, nahradí výběr (vloží se i do tajného pole a nikde jinde se neukáže) |
 
+**Pole filtru nad seznamem** (filtr panelu Refs, **Filtr souborů** commitu, hledání na kartě Home, filtr Radaru, filtr výběru složky): `Down` přesune klávesnici do seznamu a vybere jeho první řádek (když seznam nic neobsahuje, klávesnice zůstane v poli). `Up` na prvním řádku seznamu se vrátí do pole a vybere jeho text, takže to, co napíšete, jej nahradí.
+
 V popisu commitu `Enter` napíše nový řádek a `Ctrl+Enter` commituje. Ne všechny
 terminály posílají `Ctrl+Enter` stejně, takže commitují i `Alt+Enter` a
 `Ctrl+J`.

@@ -305,6 +305,18 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
         // match, with the composer's: a field with the
         // keyboard wins over every pane shortcut.
         KeyCode::Enter if *cx.commit_filter_focus => *cx.commit_filter_focus = false,
+        // `Down` in the field goes to the list and selects its first visible
+        // file; with nothing listed the field keeps the keyboard.
+        KeyCode::Down if *cx.commit_filter_focus => {
+            if *cx.commit_files_len > 0 {
+                *cx.commit_filter_focus = false;
+                *cx.focus = Focus::Log;
+                *cx.right_panel = RightPanel::CommitDetail;
+                *cx.commit_file_focus = true;
+                cx.commit_file_state.select(Some(0));
+                *cx.commit_files_follow = true;
+            }
+        }
         // `c` focuses the composer, `m` toggles Path/Tree,
         // `A` toggles amend, `z` collapses/expands all.
         _ if *cx.focus == Focus::Status && km.is(Bind::StatusCompose, &key) => {

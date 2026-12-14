@@ -18,10 +18,26 @@
 //! merge base of the two first-parent chains) that are still unclaimed take
 //! that name. Squash merges, rebases and fast-forwards leave no such subject,
 //! so those commits get nothing. Pure over the loaded nodes, O(commits).
+//!
+//! A merge whose subject names no branch (`merge: summary`) can still be
+//! named by the local `HEAD` reflog: `git merge desk-68` records
+//! `merge desk-68: Merge made by the 'ort' strategy.` with the merge commit
+//! as its new value ([`parse_reflog_merge`], [`reflog_merge_names`]). The
+//! frontend reads the reflog with the refs and hands the map in
+//! ([`deduce_with`]); the subject keeps priority. Local only, and git
+//! expires reflog entries (about 90 days by default).
 
 use std::collections::HashMap;
 
-use gitpoulpi_core::domain::{CommitNode, Oid, Ref, RefKind};
+use gitpoulpi_core::domain::{CommitNode, Oid, Ref, RefKind, ReflogEntry};
+
+/// Merge commit -> the branch name its `HEAD` reflog entry records
+/// ([`reflog_merge_names`]).
+pub type MergeNames = HashMap<Oid, String>;
+
+/// How many `HEAD` reflog entries, newest first, are read for
+/// [`MergeNames`]: the reflog itself keeps about 90 days.
+pub const REFLOG_MERGE_LIMIT: usize = 1000;
 
 /// The deduced ref: its name, the remote for a remote branch, and for a
 /// ghost of a deleted branch the merge commit that records it.
@@ -64,6 +80,16 @@ struct Tip {
 /// For each of `nodes` (same order) the index into the returned list of the
 /// ref it belongs to, or `None`.
 pub fn deduce(nodes: &[CommitNode], refs: &[Ref]) -> (Vec<GhostRef>, Vec<Option<u32>>) {
+    deduce_with(nodes, refs, &MergeNames::new())
+}
+
+/// [`deduce`], with the names the `HEAD` reflog gives merge commits whose
+/// subject names no branch.
+pub fn deduce_with(
+    nodes: &[CommitNode],
+    refs: &[Ref],
+    merge_names: &MergeNames,
+) -> (Vec<GhostRef>, Vec<Option<u32>>) {
     let index: HashMap<Oid, usize> = nodes.iter().enumerate().map(|(i, n)| (n.id, i)).collect();
     let mut ghosts: Vec<GhostRef> = Vec::new();
     let mut tips: Vec<Tip> = Vec::new();
@@ -105,8 +131,104 @@ pub fn deduce(nodes: &[CommitNode], refs: &[Ref]) -> (Vec<GhostRef>, Vec<Option<
                 .and_then(|p| index.get(p).copied());
         }
     }
-    infer_deleted(nodes, &index, &mut ghosts, &mut owner);
+    infer_deleted(nodes, &index, merge_names, &mut ghosts, &mut owner);
     (ghosts, owner)
+}
+
+/// The branch a `HEAD` reflog message records for a merge commit git made,
+/// or `None`. Understood: `merge <branch>: Merge made by ...` and `pull
+/// <remote> <branch>: Merge made by ...` (a refspec's source side). A
+/// fast-forward, a merge of several branches, of a commit id or of a
+/// revision expression, a bare `pull` and a pull with options other than a
+/// few known flags name nothing: the name is never guessed.
+pub fn parse_reflog_merge(message: &str) -> Option<String> {
+    // The reflog texts git writes, untranslated; not UI text.
+    const MADE: &str = "Merge made by"; // i18n-english
+    const MERGE: &str = "merge"; // i18n-english
+    const PULL: &str = "pull"; // i18n-english
+                               // Flags that take no value, so the words around them stay countable.
+    const FLAGS: &[&str] = &[
+        "--no-rebase",
+        "--no-ff",
+        "--ff",
+        "--no-edit",
+        "--edit",
+        "--commit",
+        "--no-commit",
+        "--no-verify",
+        "--verify",
+        "--stat",
+        "--no-stat",
+        "--quiet",
+        "-q",
+        "--verbose",
+        "-v",
+        "--signoff",
+        "--no-signoff",
+        "--log",
+        "--no-log",
+        "--autostash",
+        "--no-autostash",
+    ];
+    let (action, rest) = message.trim().split_once(": ")?;
+    if !rest.starts_with(MADE) {
+        return None;
+    }
+    let mut words = action.split_whitespace();
+    let name = match words.next()? {
+        MERGE => {
+            let name = words.next()?;
+            if words.next().is_some() {
+                return None;
+            }
+            name
+        }
+        PULL => {
+            let mut args = Vec::new();
+            for w in words {
+                if w.starts_with('-') {
+                    if !FLAGS.contains(&w) {
+                        return None;
+                    }
+                } else {
+                    args.push(w);
+                }
+            }
+            let [_remote, spec] = args[..] else {
+                return None;
+            };
+            let src = spec.trim_start_matches('+');
+            let src = src.split_once(':').map_or(src, |(s, _)| s);
+            src.strip_prefix("refs/heads/").unwrap_or(src)
+        }
+        _ => return None,
+    };
+    plausible_branch(name).then(|| name.to_string())
+}
+
+/// A name that is a branch, not a commit id or a revision expression.
+fn plausible_branch(name: &str) -> bool {
+    let bad_char = |c: char| c.is_whitespace() || "~^:?*[\\".contains(c);
+    let looks_like_oid = name.len() >= 7 && name.chars().all(|c| c.is_ascii_hexdigit());
+    !name.is_empty()
+        && !name.contains(bad_char)
+        && !name.contains("@{")
+        && !name.starts_with('-')
+        && !name.ends_with("HEAD")
+        && !looks_like_oid
+}
+
+/// The merge names in `entries` (a `HEAD` reflog, newest first): for each
+/// entry [`parse_reflog_merge`] names, its new value. The newest entry for
+/// one commit wins.
+pub fn reflog_merge_names(entries: &[ReflogEntry]) -> MergeNames {
+    let mut names = MergeNames::new();
+    for e in entries {
+        if let Some(name) = parse_reflog_merge(&e.message) {
+            names.entry(e.new).or_insert(name);
+        }
+    }
+    names
 }
 
 /// The branch name a standard merge commit subject records for the branch it
@@ -160,6 +282,7 @@ const MAX_SIDE_WALK: usize = 5000;
 fn infer_deleted(
     nodes: &[CommitNode],
     index: &HashMap<Oid, usize>,
+    merge_names: &MergeNames,
     ghosts: &mut Vec<GhostRef>,
     owner: &mut [Option<u32>],
 ) {
@@ -168,7 +291,9 @@ fn infer_deleted(
         if merge.parents.len() < 2 {
             continue;
         }
-        let Some(name) = parse_merge_branch(&merge.summary) else {
+        let Some(name) =
+            parse_merge_branch(&merge.summary).or_else(|| merge_names.get(&merge.id).cloned())
+        else {
             continue;
         };
         let (Some(&side), Some(&trunk)) =
@@ -309,5 +434,97 @@ mod tests {
             parse_merge_branch("Merge pull request #4 from me/topic").as_deref(),
             Some("topic")
         );
+    }
+
+    #[test]
+    fn reflog_messages_name_a_merged_branch_only_when_git_wrote_one() {
+        let cases = [
+            (
+                "merge desk-68: Merge made by the 'ort' strategy.",
+                Some("desk-68"),
+            ),
+            (
+                "merge feat/x: Merge made by the 'recursive' strategy.",
+                Some("feat/x"),
+            ),
+            (
+                "merge origin/topic: Merge made by the 'ort' strategy.",
+                Some("origin/topic"),
+            ),
+            (
+                "pull origin topic: Merge made by the 'ort' strategy.",
+                Some("topic"),
+            ),
+            (
+                "pull --no-rebase origin topic: Merge made by the 'ort' strategy.",
+                Some("topic"),
+            ),
+            (
+                "pull origin refs/heads/a:b: Merge made by the 'ort' strategy.",
+                Some("a"),
+            ),
+            // Nothing named, or nothing that is surely a branch.
+            ("pull: Merge made by the 'ort' strategy.", None),
+            ("pull origin: Merge made by the 'ort' strategy.", None),
+            (
+                "pull --depth 3 origin: Merge made by the 'ort' strategy.",
+                None,
+            ),
+            (
+                "pull origin a b: Merge made by the 'octopus' strategy.",
+                None,
+            ),
+            ("merge a b: Merge made by the 'octopus' strategy.", None),
+            ("merge desk-68: Fast-forward", None),
+            ("merge 1a2b3c4d: Merge made by the 'ort' strategy.", None),
+            ("merge HEAD~2: Merge made by the 'ort' strategy.", None),
+            ("merge @{-1}: Merge made by the 'ort' strategy.", None),
+            ("merge FETCH_HEAD: Merge made by the 'ort' strategy.", None),
+            ("commit (merge): merge: summary", None),
+            ("checkout: moving from a to b", None),
+        ];
+        for (message, want) in cases {
+            assert_eq!(parse_reflog_merge(message).as_deref(), want, "{message}");
+        }
+    }
+
+    fn entry(new: u8, message: &str) -> ReflogEntry {
+        ReflogEntry {
+            old: oid(0),
+            new: oid(new),
+            committer: String::new(),
+            time: 0,
+            message: message.to_string(),
+        }
+    }
+
+    #[test]
+    fn the_reflog_names_a_merge_whose_subject_names_nothing() {
+        // 1 merges 2 (trunk) and 3 (side, deleted) with a free-form subject.
+        let nodes = vec![
+            commit(1, &[2, 3], "merge: summary"),
+            commit(2, &[4], "b"),
+            commit(3, &[4], "c"),
+            commit(4, &[], "d"),
+        ];
+        let refs = [branch("main", 1)];
+        let names = reflog_merge_names(&[
+            entry(9, "commit: later"),
+            entry(1, "merge desk-68: Merge made by the 'ort' strategy."),
+            entry(1, "merge older: Merge made by the 'ort' strategy."),
+        ]);
+        assert_eq!(names.len(), 1, "the newest entry for one commit wins");
+        let (ghosts, owner) = deduce_with(&nodes, &refs, &names);
+        let side = &ghosts[owner[2].unwrap() as usize];
+        assert_eq!(side.name, "desk-68");
+        assert_eq!(side.deleted_in, Some(oid(1)));
+        // Without the reflog nothing names it.
+        let (_, owner) = deduce(&nodes, &refs);
+        assert_eq!(owner[2], None);
+        // The subject keeps priority over the reflog.
+        let mut nodes = nodes;
+        nodes[0].summary = "Merge branch 'from-subject'".into();
+        let (ghosts, owner) = deduce_with(&nodes, &refs, &names);
+        assert_eq!(ghosts[owner[2].unwrap() as usize].name, "from-subject");
     }
 }

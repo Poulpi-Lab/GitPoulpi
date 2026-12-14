@@ -663,9 +663,9 @@ pub enum CachedReply {
     Dispatched(Box<Dispatched>),
 }
 
-/// [`dispatch`], answering `Log`, `Refs` and `Workflow` from `cache` while the refs are
-/// unchanged (see `cache.rs`), and the idle poll's other reads while nothing they depend on
-/// changed (`cache/idle.rs`). Everything else goes straight through.
+/// [`dispatch`], answering `Log`, `Refs`, `Reflog` and `Workflow` from `cache` while the
+/// refs are unchanged (see `cache.rs`), and the idle poll's other reads while nothing they
+/// depend on changed (`cache/idle.rs`). Everything else goes straight through.
 pub fn dispatch_cached_reply(
     cache: &crate::cache::ReadCache,
     backend: &dyn GitBackend,
@@ -684,6 +684,7 @@ pub fn dispatch_cached_reply(
             OperationKind::Log
                 | OperationKind::CountCommits
                 | OperationKind::Refs
+                | OperationKind::Reflog
                 | OperationKind::Workflow
         ),
     ) else {
@@ -704,6 +705,16 @@ pub fn dispatch_cached_reply(
         OperationKind::Workflow => crate::workflow::files_stamp(std::path::Path::new(&repo.0)),
         // The authors shown depend on `log.use_mailmap` and the `.mailmap`.
         OperationKind::Log => crate::mailmap::stamp(&repo.0),
+        // A reflog grows on every move of its ref (already in the
+        // fingerprint) but also shrinks on `reflog expire`: its own file.
+        OperationKind::Reflog => crate::cache::reflog_stamp(
+            std::path::Path::new(&repo.0),
+            request
+                .args
+                .get("ref")
+                .and_then(|v| v.as_str())
+                .unwrap_or("HEAD"),
+        ),
         _ => String::new(),
     };
     let key = (

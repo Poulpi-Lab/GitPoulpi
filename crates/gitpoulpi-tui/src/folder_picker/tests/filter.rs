@@ -122,3 +122,32 @@ fn a_filter_matching_nothing_says_so() {
     assert!(drawn.contains("no entry matches the filter"), "{drawn}");
     assert!(drawn.contains("0 matches of 3"), "{drawn}");
 }
+
+#[test]
+fn down_and_up_cross_between_the_filter_and_the_list() {
+    let tmp = tree();
+    let mut picker = picker_at(tmp.path());
+    picker.on_key(key(KeyCode::Char('/')));
+    type_text(&mut picker, "zzz");
+    // Nothing matches: Down keeps the keyboard in the field.
+    picker.on_key(key(KeyCode::Down));
+    assert_eq!(picker.zone, Zone::Filter);
+    for _ in 0..3 {
+        picker.on_key(key(KeyCode::Backspace));
+    }
+    type_text(&mut picker, "BET");
+    assert_eq!(names(&picker), ["..", "beta"]);
+    // Down: the first match, past the `..` row.
+    picker.on_key(key(KeyCode::Down));
+    assert_eq!(picker.zone, Zone::Content);
+    assert_eq!(picker.content_sel, Some(1));
+    // Up to `..`, then Up on that first row: back in the field, the text
+    // selected so typing replaces it.
+    picker.on_key(key(KeyCode::Up));
+    assert_eq!(picker.content_sel, Some(0));
+    picker.on_key(key(KeyCode::Up));
+    assert_eq!(picker.zone, Zone::Filter);
+    type_text(&mut picker, "otes");
+    assert_eq!(picker.filter, "otes");
+    assert_eq!(names(&picker), ["..", "notes.txt"]);
+}

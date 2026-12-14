@@ -16,6 +16,12 @@ pub struct RefreshOutcome {
     pub log_filter_gen: u64,
     pub status_result: GitResult<WorkingTree>,
     pub refs_result: GitResult<Vec<Ref>>,
+    /// The merge commits the local `HEAD` reflog names a branch for (the
+    /// Log's ghost refs of deleted branches, `ghost_ref::reflog_merge_names`),
+    /// read with the refs from the last `REFLOG_MERGE_LIMIT` entries. Empty
+    /// when the scope left it out or the reflog could not be read; whether it
+    /// was read is `read_hashes.merge_names`.
+    pub merge_names: gitpoulpi_app::graph::ghost_ref::MergeNames,
     pub stashes_result: GitResult<Vec<Stash>>,
     pub worktrees_result: GitResult<Vec<Worktree>>,
     /// The repository's submodules (the SUBMODULES sidebar section). Read
@@ -96,6 +102,8 @@ pub struct ReadHashes {
     pub log: Option<u64>,
     pub refs: Option<u64>,
     pub stashes: Option<u64>,
+    /// The `HEAD` reflog read for `RefreshOutcome::merge_names`.
+    pub merge_names: Option<u64>,
     /// The LFS snapshot, `None` when this refresh took none. Kept out of
     /// `RefreshOutcome::fingerprint`: the gate takes a snapshot every so
     /// often, and a poll with one must not look different from the poll
@@ -109,6 +117,7 @@ pub struct ReadChanges {
     pub log: bool,
     pub refs: bool,
     pub stashes: bool,
+    pub merge_names: bool,
 }
 
 impl ReadHashes {
@@ -132,6 +141,7 @@ impl ReadHashes {
             log: step(&mut self.log, new.log),
             refs: step(&mut self.refs, new.refs),
             stashes: step(&mut self.stashes, new.stashes),
+            merge_names: step(&mut self.merge_names, new.merge_names),
         }
     }
 

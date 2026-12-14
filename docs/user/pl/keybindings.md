@@ -2049,6 +2049,8 @@ przed skrótami paneli.
 | `Ctrl+C` / `Ctrl+X` | Kopiuje / wycina zaznaczenie (nie w polu hasła) |
 | `Ctrl+V` / `Shift+Insert` albo własne wklejanie terminala | Wstawia schowek w miejscu kursora, zastępując zaznaczenie (pole z sekretem też go przyjmuje i nigdzie indziej go nie pokazuje) |
 
+**Pole filtra nad listą** (filtr panelu Refs, **Filtruj pliki** commita, wyszukiwanie na karcie Home, filtr Radaru, filtr okna wyboru folderu): `Down` przenosi klawiaturę do listy i zaznacza jej pierwszy wiersz (gdy lista jest pusta, klawiatura zostaje w polu). `Up` na pierwszym wierszu listy wraca do pola i zaznacza jego tekst, więc to, co wpiszesz, go zastąpi.
+
 W opisie szczegółowym commita `Enter` wpisuje nową linię, a `Ctrl+Enter` robi
 commit. Nie wszystkie terminale wysyłają `Ctrl+Enter` tak samo, więc commit
 robią też `Alt+Enter` i `Ctrl+J`.

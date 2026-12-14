@@ -493,6 +493,42 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
         // above (`4j` etc.) -- 1 when none was typed.
         // Every one of these motions threads it through
         // as the delta instead of a hard-coded `±1`.
+        //
+        // `Up` on the first row the Refs pane shows goes back to its filter
+        // field, all of its text selected so typing replaces it.
+        KeyCode::Up
+            if *cx.focus == Focus::Refs && {
+                let counts = sidebar_row_counts(cx, cx.refs_filter);
+                on_first_sidebar_row(
+                    *cx.active_ref_section,
+                    cx.sidebar_states,
+                    cx.visible_sidebar,
+                    cx.collapsed_ref_sections,
+                    |s| rows_in(&counts, s),
+                )
+            } =>
+        {
+            let draft = cx.refs_filter.clone();
+            cx.field_editor
+                .caret_mut(MainField::RefsFilter)
+                .select_all(&draft);
+            *cx.input_mode = InputMode::FilteringRefs(draft);
+        }
+        // `Up` on the first file of the commit's changed files goes back to
+        // the "Filter files" field, its text selected.
+        KeyCode::Up
+            if *cx.focus == Focus::Log
+                && *cx.commit_file_focus
+                && !*cx.commit_filter_focus
+                && *cx.right_panel == RightPanel::CommitDetail
+                && cx.commit_file_state.selected() == Some(0) =>
+        {
+            let text = cx.commit_files_filter.clone();
+            cx.field_editor
+                .caret_mut(MainField::CommitFilter)
+                .select_all(&text);
+            *cx.commit_filter_focus = true;
+        }
         KeyCode::Up | KeyCode::Char('k') => match *cx.focus {
             Focus::Refs => {
                 let wt_len = {
@@ -758,4 +794,48 @@ fn step_lit_rows(cx: &mut CommandCtx<'_>, delta: i32, page: bool) -> bool {
         cx.log_state.select(Some(row));
     }
     true
+}
+
+/// Each visible Refs section's row count under `filter` (the applied filter,
+/// or the Refs filter's draft before it is applied), in `visible_sidebar`
+/// order: the counts `j`/`k` walk.
+pub(super) fn sidebar_row_counts(
+    cx: &CommandCtx<'_>,
+    filter: &str,
+) -> Vec<(SidebarSection, usize)> {
+    let wt_len = {
+        let list = cx.worktrees_result.as_deref().unwrap_or(&[]);
+        if linked_worktree_count(list) == 0 {
+            0
+        } else {
+            list.len()
+        }
+    };
+    let st_len = cx.stashes_result.as_deref().unwrap_or(&[]).len();
+    cx.visible_sidebar
+        .iter()
+        .map(|&section| {
+            let n = ref_section_row_count(
+                cx.refs_result,
+                filter,
+                section,
+                *cx.hierarchical_refs,
+                cx.collapsed_ref_folders,
+                cx.remote_names,
+                wt_len,
+                st_len,
+                cx.hosting.row_counts(),
+                cx.submodules_result.len(),
+            );
+            (section, n)
+        })
+        .collect()
+}
+
+/// The row count of `section` in a [`sidebar_row_counts`] table.
+pub(super) fn rows_in(counts: &[(SidebarSection, usize)], section: SidebarSection) -> usize {
+    counts
+        .iter()
+        .find(|(s, _)| *s == section)
+        .map_or(0, |(_, n)| *n)
 }

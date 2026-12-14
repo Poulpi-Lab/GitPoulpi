@@ -206,7 +206,10 @@ column with the name of the branch it belongs to (else its remote branch),
 deduced from the history; tags are never shown as a ghost. A branch deleted after a
 merge still shows, struck through, under the name in the merge commit's subject
 (`Merge branch 'x'`, `Merge pull request #N from owner/x`...); squash merges,
-rebases and fast-forwards leave no such trace. Hovering the pill names its kind. It
+rebases and fast-forwards leave no such trace. When the subject names no branch
+(`merge: summary`), the name comes from the merge's entry in the local `HEAD`
+reflog (`merge x: Merge made by...`): only for merges made in this clone, and
+only while git keeps the entry (about 90 days). Hovering the pill names its kind. It
 creates nothing: use the create-branch command above (palette: `Git: Create Branch
 at Selected Commit...`). **Settings > Log & graph > Show a ghost branch on the
 hovered commit** turns it off; nothing is drawn where the Ref column is too narrow.

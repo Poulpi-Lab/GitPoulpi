@@ -61,6 +61,10 @@ pub(in crate::event_loop) struct WindowState {
     pub(in crate::event_loop) log_layout: graph::LogLayoutCache,
     pub(in crate::event_loop) log_gen: u64,
     pub(in crate::event_loop) refs_gen: u64,
+    /// The `HEAD` reflog's merge names (`RefreshOutcome::merge_names`) for
+    /// the Log's ghost refs, and the counter bumped where they are replaced.
+    pub(in crate::event_loop) merge_names: gitpoulpi_app::graph::ghost_ref::MergeNames,
+    pub(in crate::event_loop) merge_names_gen: u64,
     pub(in crate::event_loop) read_hashes: daemon_link::ReadHashes,
     pub(in crate::event_loop) stashes_gen: u64,
     pub(in crate::event_loop) log_result:

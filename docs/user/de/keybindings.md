@@ -2042,6 +2042,8 @@ Feld die Tastatur hat, gewinnen diese Tasten gegen die Bereichs-Tastenkürzel.
 | `Ctrl+C` / `Ctrl+X` | Die Markierung kopieren / ausschneiden (nicht in einem Passwortfeld) |
 | `Ctrl+V` / `Shift+Insert` oder das eigene Einfügen des Terminals | Die Zwischenablage am Cursor einfügen und die Markierung ersetzen (ein Geheimnisfeld nimmt sie auch an und zeigt sie nirgends sonst) |
 
+**Ein Filterfeld über einer Liste** (der Refs-Filter, **Dateien filtern** eines Commits, die Suche im Home-Tab, der Radar-Filter, der Filter der Ordnerauswahl): `Down` gibt die Tastatur an die Liste und wählt deren erste Zeile aus (ist die Liste leer, behält das Feld die Tastatur). `Up` auf der ersten Zeile der Liste kehrt ins Feld zurück und markiert seinen Text, sodass Ihre Eingabe ihn ersetzt.
+
 In der Commit-Beschreibung tippt `Enter` eine neue Zeile, und `Ctrl+Enter` committet. Nicht alle
 Terminals senden `Ctrl+Enter` gleich, daher committen auch `Alt+Enter` und `Ctrl+J`.
 

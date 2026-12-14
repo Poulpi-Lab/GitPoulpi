@@ -326,12 +326,15 @@ impl RepoManager {
     /// What the view opens on, and where a new search puts the cursor,
     /// so `Enter` right after typing opens the best match.
     fn select_first_repo(&mut self) {
-        self.selected = self
-            .rows()
+        self.selected = self.first_repo_row().unwrap_or(0);
+        self.follow = true;
+    }
+
+    /// The row of the first repository listed, if the search leaves any.
+    pub(crate) fn first_repo_row(&self) -> Option<usize> {
+        self.rows()
             .iter()
             .position(|r| matches!(r, ManagerRow::Repo { .. }))
-            .unwrap_or(0);
-        self.follow = true;
     }
 
     fn move_selection(&mut self, delta: isize) {

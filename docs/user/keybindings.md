@@ -2052,6 +2052,8 @@ shortcuts.
 | `Ctrl+C` / `Ctrl+X` | Copy / cut the selection (not in a password field) |
 | `Ctrl+V` / `Shift+Insert`, or the terminal's own paste | Insert the clipboard at the caret, replacing the selection (a secret field takes it too, and never shows it elsewhere) |
 
+**A filter field above a list** (the Refs filter, a commit's **Filter files**, the Home search, the Radar filter, the folder picker's filter): `Down` moves the keyboard to the list and selects its first row (with nothing listed, the field keeps the keyboard). `Up` on the list's first row goes back to the field and selects its text, so what you type replaces it.
+
 In the commit description, `Enter` types a new line and `Ctrl+Enter` commits.
 Terminals do not all send `Ctrl+Enter` the same way, so `Alt+Enter` and
 `Ctrl+J` commit too.

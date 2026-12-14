@@ -84,6 +84,7 @@ fn layout_cache_with(
     let refs = Ok(Vec::new());
     let stashes = Ok(stashes);
     let none = HashSet::new();
+    let merge_names = Default::default();
     let mut cache = LogLayoutCache::default();
     cache.update(
         &LayoutInputs {
@@ -91,6 +92,8 @@ fn layout_cache_with(
             log_gen: 1,
             refs: &refs,
             refs_gen: 1,
+            merge_names: &merge_names,
+            merge_names_gen: 1,
             stashes: &stashes,
             stashes_gen: 1,
             solo: &none,

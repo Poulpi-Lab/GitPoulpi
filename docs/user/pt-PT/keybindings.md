@@ -2043,6 +2043,8 @@ atalhos dos painéis.
 | `Ctrl+C` / `Ctrl+X` | Copiar / cortar a seleção (não num campo de palavra-passe) |
 | `Ctrl+V` / `Shift+Insert`, ou a colagem do próprio terminal | Inserir a área de transferência no cursor, substituindo a seleção (um campo secreto também a aceita, e nunca a mostra noutro lado) |
 
+**Um campo de filtro acima de uma lista** (o filtro do painel Refs, **Filtrar ficheiros** de um commit, a pesquisa do separador Home, o filtro do Radar, o filtro do seletor de pastas): `Down` passa o teclado para a lista e seleciona a primeira linha (se a lista estiver vazia, o campo mantém o teclado). `Up` na primeira linha da lista volta ao campo e seleciona o texto, pelo que o que escrever o substitui.
+
 Na descrição do commit, `Enter` escreve uma nova linha e `Ctrl+Enter` faz commit.
 Nem todos os terminais enviam `Ctrl+Enter` da mesma forma, por isso `Alt+Enter` e
 `Ctrl+J` também fazem commit.

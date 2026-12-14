@@ -35,6 +35,22 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
                 *cx.input_mode = InputMode::Normal;
             }
             KeyCode::Esc => *cx.input_mode = InputMode::Normal,
+            // `Down` applies the filter like Enter and selects the first row
+            // it leaves, across sections. Nothing left: the field stays.
+            KeyCode::Down => {
+                let draft = draft.clone();
+                let counts = super::keys_normal_nav::sidebar_row_counts(cx, &draft);
+                let first = first_sidebar_row(cx.visible_sidebar, cx.collapsed_ref_sections, |s| {
+                    super::keys_normal_nav::rows_in(&counts, s)
+                });
+                if let Some(section) = first {
+                    *cx.refs_filter = draft;
+                    *cx.input_mode = InputMode::Normal;
+                    *cx.focus = Focus::Refs;
+                    *cx.active_ref_section = section;
+                    cx.sidebar_states.select(section, Some(0));
+                }
+            }
             _ => {}
         },
         // Every key here is swallowed by this arm: while the

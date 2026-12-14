@@ -169,7 +169,16 @@ pub fn handle_event(manager: &mut RepoManager, ev: &KeyEvent) -> ManagerAction {
             // A New tab has nothing behind its search field to fall back
             // to: Esc on the empty field closes the tab.
             Key::Esc if manager.new_tab => return ManagerAction::Leave,
-            Key::Esc | Key::Down | Key::Up => manager.search_focused = false,
+            // Down goes to the list, its first repository selected; with
+            // nothing found the search keeps the keyboard.
+            Key::Down => {
+                if let Some(first) = manager.first_repo_row() {
+                    manager.selected = first;
+                    manager.follow = true;
+                    manager.search_focused = false;
+                }
+            }
+            Key::Esc | Key::Up => manager.search_focused = false,
             // Enter opens the best match -- type three letters, Enter.
             Key::Enter => {
                 manager.search_focused = false;
@@ -209,6 +218,14 @@ pub fn handle_event(manager: &mut RepoManager, ev: &KeyEvent) -> ManagerAction {
     }
     let page = manager.list_height.max(1) as isize;
     match key {
+        // Up on the list's first row goes back to the search above it, its
+        // text selected so typing replaces it.
+        Key::Up if manager.selected == 0 => {
+            manager.search_focused = true;
+            manager.sync_search();
+            let query = manager.query.clone();
+            manager.search_edit.caret_mut(()).select_all(&query);
+        }
         Key::Up | Key::Char('k') => manager.move_selection(-1),
         Key::Down | Key::Char('j') => manager.move_selection(1),
         Key::PageUp => manager.move_selection(-page),

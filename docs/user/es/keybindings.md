@@ -2057,6 +2057,8 @@ campo tiene el teclado, estas teclas prevalecen sobre los atajos de los paneles.
 | `Ctrl+C` / `Ctrl+X` | Copiar / cortar la selección (no en un campo de contraseña) |
 | `Ctrl+V` / `Shift+Insert`, o el pegado propio del terminal | Inserta el portapapeles en el cursor, reemplazando la selección (un campo secreto también lo acepta y nunca lo muestra en otro sitio) |
 
+**Un campo de filtro sobre una lista** (el filtro del panel Refs, **Filtrar archivos** de un commit, la búsqueda de la pestaña Home, el filtro del Radar, el filtro del selector de carpetas): `Down` pasa el teclado a la lista y selecciona su primera fila (si la lista está vacía, el campo conserva el teclado). `Up` en la primera fila de la lista vuelve al campo y selecciona su texto, de modo que lo que escriba lo reemplaza.
+
 En la descripción del commit, `Enter` escribe una línea nueva y `Ctrl+Enter`
 hace el commit. No todas los terminales envían `Ctrl+Enter` de la misma manera,
 así que `Alt+Enter` y `Ctrl+J` también hacen el commit.

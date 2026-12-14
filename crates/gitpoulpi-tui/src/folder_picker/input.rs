@@ -198,15 +198,12 @@ impl FolderPicker {
             return PickerOutcome::Stay;
         }
         match key.code {
+            // Down with no match keeps the keyboard in the filter.
+            KeyCode::Down if self.first_match().is_none() => {}
             KeyCode::Enter | KeyCode::Down => {
                 self.focus(Zone::Content);
-                // The first real match, not the `..` row.
-                let first = self
-                    .content_rows()
-                    .iter()
-                    .position(|r| !matches!(r, ContentRow::Parent(_)));
-                if first.is_some() && self.content_selectable() > 0 {
-                    self.content_sel = first.filter(|i| *i < self.content_selectable());
+                if let Some(first) = self.first_match() {
+                    self.content_sel = Some(first);
                     self.follow = true;
                 }
             }
@@ -214,6 +211,15 @@ impl FolderPicker {
             _ => {}
         }
         PickerOutcome::Stay
+    }
+
+    /// The first real match of the list (not the `..` row): where Down from
+    /// the filter lands.
+    fn first_match(&self) -> Option<usize> {
+        self.content_rows()
+            .iter()
+            .position(|r| !matches!(r, ContentRow::Parent(_)))
+            .filter(|i| *i < self.content_selectable())
     }
 
     fn left_key(&mut self, key: KeyEvent) -> PickerOutcome {
@@ -264,6 +270,15 @@ impl FolderPicker {
             Some((from + delta).clamp(0, (n as isize - 1).max(0)) as usize)
         };
         match key.code {
+            // Up on the list's first row (the `..` row, when it has one) goes
+            // back to the filter above it, its text selected so typing
+            // replaces it.
+            KeyCode::Up if self.content_sel == Some(0) => {
+                self.focus(Zone::Filter);
+                self.edit
+                    .caret_mut(PickerField::Filter)
+                    .select_all(&self.filter);
+            }
             KeyCode::Up => self.content_sel = move_to(self.content_sel, -1),
             KeyCode::Down => self.content_sel = move_to(self.content_sel, 1),
             KeyCode::PageUp => self.content_sel = move_to(self.content_sel, -10),

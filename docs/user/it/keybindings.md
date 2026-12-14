@@ -2057,6 +2057,8 @@ tastiera, questi tasti hanno la precedenza sulle scorciatoie dei pannelli.
 | `Ctrl+C` / `Ctrl+X` | Copiano / tagliano la selezione (non in un campo password) |
 | `Ctrl+V` / `Shift+Insert`, o l'incolla del terminale stesso | Inserisce gli appunti al cursore, sostituendo la selezione (anche un campo segreto lo accetta, e non lo mostra mai altrove) |
 
+**Un campo filtro sopra un elenco** (il filtro del pannello Refs, **Filtra i file** di un commit, la ricerca della scheda Home, il filtro del Radar, il filtro del selettore di cartelle): `Down` passa la tastiera all'elenco e ne seleziona la prima riga (se l'elenco è vuoto, il campo mantiene la tastiera). `Up` sulla prima riga dell'elenco torna al campo e ne seleziona il testo, così ciò che digiti lo sostituisce.
+
 Nella descrizione del commit, `Enter` inserisce un a capo e `Ctrl+Enter` fa il
 commit. Non tutti i terminali inviano `Ctrl+Enter` allo stesso modo, quindi
 anche `Alt+Enter` e `Ctrl+J` fanno il commit.

@@ -104,3 +104,50 @@ fn y_copies_and_o_opens_the_selected_path() {
         .as_deref()
         .is_some_and(|s| s.contains("/work/gamma")));
 }
+
+/// The search box above the list: `Down` goes to the first repository found
+/// (none found: the box keeps the keyboard), `Up` on the list's first row
+/// comes back with the text selected, so typing replaces it. Keys go the
+/// way the window sends them: the box's editing keys first.
+#[test]
+fn down_and_up_cross_between_the_search_and_the_list() {
+    let mut m = manager();
+    let press = |m: &mut RepoManager, code: KeyCode| {
+        let ev = KeyEvent::new(code, KeyModifiers::NONE);
+        if m.edit_search(&ev).is_none() {
+            handle_event(m, &ev);
+        }
+    };
+    let type_text = |m: &mut RepoManager, text: &str| {
+        for c in text.chars() {
+            press(m, KeyCode::Char(c));
+        }
+    };
+    m.focus_search();
+    type_text(&mut m, "zzz");
+    assert_eq!(m.first_repo_row(), None);
+    press(&mut m, KeyCode::Down);
+    assert!(m.search_focused, "nothing found: the search keeps typing");
+    for _ in 0..3 {
+        press(&mut m, KeyCode::Backspace);
+    }
+    type_text(&mut m, "elt");
+    // Moved away from the first repository: Down must land back on it.
+    m.selected = 0;
+    press(&mut m, KeyCode::Down);
+    assert!(!m.search_focused);
+    assert_eq!(Some(m.selected), m.first_repo_row());
+    assert_ne!(m.selected, 0, "the first repository sits under its header");
+    // Up walks the rows above it to the first one, then leaves the list.
+    while m.selected > 0 {
+        press(&mut m, KeyCode::Up);
+        assert!(!m.search_focused);
+    }
+    press(&mut m, KeyCode::Up);
+    assert!(
+        m.search_focused,
+        "Up on the first row is back in the search"
+    );
+    type_text(&mut m, "gam");
+    assert_eq!(m.query, "gam", "the text was selected: typing replaced it");
+}

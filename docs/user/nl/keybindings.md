@@ -2053,6 +2053,8 @@ de paneelsneltoetsen.
 | `Ctrl+C` / `Ctrl+X` | De selectie kopiëren / knippen (niet in een wachtwoordveld) |
 | `Ctrl+V` / `Shift+Insert`, of het eigen plakken van de terminal | Het klembord invoegen bij de cursor, de selectie vervangend (een geheim veld neemt het ook aan en toont het nergens elders) |
 
+**Een filterveld boven een lijst** (het Refs-filter, **Bestanden filteren** van een commit, de zoekbalk van het Home-tabblad, het Radar-filter, het filter van de mapkiezer): `Down` geeft het toetsenbord aan de lijst en selecteert de eerste rij (is de lijst leeg, dan houdt het veld het toetsenbord). `Up` op de eerste rij van de lijst gaat terug naar het veld en selecteert de tekst, zodat wat u typt die vervangt.
+
 In de commit-beschrijving typt `Enter` een nieuwe regel en commit `Ctrl+Enter`.
 Niet alle terminals sturen `Ctrl+Enter` op dezelfde manier, dus `Alt+Enter` en
 `Ctrl+J` committen ook.

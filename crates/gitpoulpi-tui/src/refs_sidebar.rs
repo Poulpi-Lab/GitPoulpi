@@ -126,6 +126,33 @@ pub(crate) fn land_on_open_ref_section(
     // Every visible section is collapsed: leave `active` where it is.
 }
 
+/// The first section, in `visible` order, with a row to land on (expanded and
+/// not empty): where `Down` from the Refs filter puts the selection, on its
+/// row 0. `None` when the filter leaves nothing to select.
+pub(crate) fn first_sidebar_row(
+    visible: &[SidebarSection],
+    collapsed: &std::collections::HashSet<String>,
+    row_count: impl Fn(SidebarSection) -> usize,
+) -> Option<SidebarSection> {
+    visible
+        .iter()
+        .copied()
+        .find(|s| !collapsed.contains(s.title()) && row_count(*s) > 0)
+}
+
+/// Whether the selection is on the first row the Refs pane shows, across
+/// sections: `Up` there goes back to the filter field instead of wrapping.
+pub(crate) fn on_first_sidebar_row(
+    active: SidebarSection,
+    states: &SidebarStates,
+    visible: &[SidebarSection],
+    collapsed: &std::collections::HashSet<String>,
+    row_count: impl Fn(SidebarSection) -> usize,
+) -> bool {
+    first_sidebar_row(visible, collapsed, row_count) == Some(active)
+        && states.state(active).selected() == Some(0)
+}
+
 /// Moves the sidebar selection by one row, crossing into the
 /// neighboring visible section when it runs off either end.
 ///

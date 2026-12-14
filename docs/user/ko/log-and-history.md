@@ -554,3 +554,28 @@ rebase continue / skip / abort, 충돌 해결, `stash push`, `reset`, `stash pop
 
 자동 stash가 충돌로 멈춘 merge나 rebase를 기다리는 경우, 그 작업이 끝나는 즉시(GitPoulpi
 에서, 또는 일반 git으로 끝낸 뒤 새로 고침하면) 저절로 pop됩니다.
+
+## 거부 대신 제안되는 작업
+
+GitPoulpi는 요청한 작업을 할 수 없거나 작업 내용을 잃게 될 때 그냥 거부하지 않습니다. 작은 메뉴가 할 수 있는 일을 제안하고 항상 *취소*도 보여 줍니다. 행을 고르기 전에는 아무것도 바뀌지 않습니다. 제안되는 각 작업은 실행 취소 항목이 따로 있는 일반 작업입니다.
+
+| 상황 | 제안 |
+|---|---|
+| HEAD에도 upstream에도 없는 커밋이 있는 브랜치 삭제 | 삭제 확인에서 잃게 될 커밋 수를 알려 줍니다 |
+| 체크아웃된 브랜치 삭제 | 다른 브랜치(먼저 기본 브랜치)를 체크아웃한 뒤 삭제 |
+| 갈라진 기록에서 pull(fast-forward만) 또는 fast-forward | merge 또는 rebase |
+| *모든 브랜치 pull*이 갈라진 브랜치를 건너뜀 | 그 브랜치를 merge 또는 rebase |
+| 분리된 HEAD에서 push 또는 pull | 여기에 브랜치 만들기 |
+| merge, rebase, cherry-pick, revert가 멈춘 동안 checkout, 실행 취소, 대화형 rebase | 그것을 마치거나(rebase: 계속, 나머지: commit) 중단한 뒤 진행 |
+| 로컬 변경 사항이 있을 때 reset (hard) | 먼저 stash하거나, 변경 사항을 버리고 reset |
+| 이미 있는 이름으로 새 tag | tag 이동 |
+| 로컬 이름이 이미 쓰이는 원격 브랜치 | 다른 이름을 고르거나, 기존 브랜치가 추적하게 하기 |
+| 다른 워크트리에 있는 브랜치 체크아웃 | 그 워크트리 열기 |
+| 클론되지 않은 서브모듈 열기 | 초기화하고 업데이트 |
+| 남겨진 `.git/index.lock` | 잠금 제거(저장소에서 실행 중인 git 프로그램이 없을 때만) |
+| 원격 없이 push 또는 pull | 원격 추가 |
+| 원격이 바뀌어 거부된 강제 push | fetch 후 다시 push(새 확인 포함) |
+
+로컬 변경 사항이 없는 reset (hard)는 묻지 않고 실행됩니다. 브랜치만 옮기며 실행 취소로 되돌릴 수 있습니다.
+
+CLI와 MCP도 JSON으로 같은 선택을 받습니다. 거부에는 `guidance`가 붙으며 `case`(예: `delete_unmerged`, `diverged`, `no_remote`), 상황 정보, `message`, 각 제안을 실행하는 명령인 `suggestions`가 들어 있습니다. 일부 옵션은 바로 처리합니다: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

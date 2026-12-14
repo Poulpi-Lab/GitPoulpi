@@ -631,3 +631,28 @@ dozwolone.
 Gdy auto-stash czeka na merge lub rebase, który zatrzymał się na konfliktach,
 jest przywracany sam, gdy tylko ta operacja się zakończy (w GitPoulpi albo w
 zwykłym gicie, po odświeżeniu).
+
+## Proponowane akcje zamiast odmowy
+
+Gdy GitPoulpi nie może zrobić tego, o co prosisz, albo gdy oznaczałoby to utratę pracy, nie tylko odmawia: małe menu proponuje, co można zrobić, i zawsze oferuje *Anuluj*. Nic się nie zmienia, dopóki nie wybierzesz wiersza. Każda proponowana akcja to zwykła operacja z własnym wpisem cofania.
+
+| Sytuacja | Propozycja |
+|---|---|
+| Usuwanie gałęzi z commitami, których nie ma ani w HEAD, ani w jej upstream | Potwierdzenie usunięcia mówi, ile commitów zostałoby utraconych |
+| Usuwanie wybranej (checkout) gałęzi | Przełączyć na inną gałąź (najpierw domyślną), potem usunąć |
+| Pull (tylko przewinięcie) lub przewinięcie przy rozbieżnej historii | Merge albo rebase |
+| *Pull wszystkich gałęzi* pominął rozbieżną gałąź | Merge lub rebase tej gałęzi |
+| Push lub pull przy odłączonym HEAD | Utworzyć tu gałąź |
+| Checkout, cofnięcie lub interaktywny rebase, gdy zatrzymany jest merge, rebase, cherry-pick lub revert | Dokończyć go (rebase: kontynuować; pozostałe: commit) albo przerwać, potem kontynuować |
+| Reset (hard) z lokalnymi zmianami | Najpierw odłożyć je do stash, albo zrobić reset i je odrzucić |
+| Nowy tag o istniejącej nazwie | Przenieść tag |
+| Zdalna gałąź, której lokalna nazwa jest zajęta | Wybrać inną nazwę albo sprawić, by istniejąca gałąź ją śledziła |
+| Przełączanie na gałąź, którą ma inne drzewo robocze | Otworzyć to drzewo robocze |
+| Otwieranie niesklonowanego podmodułu | Zainicjować i zaktualizować go |
+| Pozostawiony `.git/index.lock` | Usunąć blokadę (tylko gdy w repozytorium nie działa żaden program git) |
+| Push lub pull bez zdalnego repozytorium | Dodać zdalne repozytorium |
+| Wymuszony push odrzucony, bo zdalna gałąź się zmieniła | Fetch, potem znowu push (z nowym potwierdzeniem) |
+
+Reset (hard) bez lokalnych zmian wykonuje się bez pytania: tylko przesuwa gałąź, a Cofnij ją przywraca.
+
+CLI i MCP dostają ten sam wybór w swoim JSON: odmowa zawiera `guidance` z `case` (na przykład `delete_unmerged`, `diverged`, `no_remote`), danymi przypadku, `message` i `suggestions`, czyli poleceniami dla każdej proponowanej akcji. Niektóre opcje robią to od razu: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

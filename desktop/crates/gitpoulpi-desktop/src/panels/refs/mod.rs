@@ -15,6 +15,7 @@
 mod commands;
 pub(crate) mod drop_lit;
 pub(crate) mod fit;
+pub mod folds;
 mod model;
 mod navigation;
 mod ops;
@@ -190,8 +191,11 @@ pub struct RefsPanel {
     collapsed: CollapsedFolders,
     hidden: HashSet<String>,
     solo: HashSet<String>,
-    /// Sections the user folded away (the row list is skipped, the header stays).
+    /// Sections the user folded away (the row list is skipped, the header stays). Remembered per
+    /// repository with the hosting lists' folds (`folds.rs`).
     closed: HashSet<Kind>,
+    /// Writes the folds when they change (`folds.rs`).
+    fold_saver: folds::Saver,
     /// The sections' own heights (`size.rs`).
     heights: Vec<u16>,
     sections: Vec<Arc<Section>>,
@@ -308,9 +312,12 @@ impl RefsPanel {
         let (hidden, solo) = load_ref_visibility(&root);
         let heights = gitpoulpi_link::session_store::layout(backend.session()).sidebar_heights;
         let fitted: fit::Fitted = Default::default();
+        let folded = folds::load(&root);
+        let hosting_folded = super::hosting::folded_keys(&folded);
         let hosting = cx.new(|cx| {
             super::hosting::HostingSections::new(backend.clone(), window, cx)
                 .with_fitted(fitted.clone())
+                .with_closed(hosting_folded)
         });
         let mut this = Self {
             backend,
@@ -328,7 +335,11 @@ impl RefsPanel {
             collapsed: load_collapsed(&root),
             hidden,
             solo,
-            closed: HashSet::new(),
+            closed: Kind::ALL
+                .into_iter()
+                .filter(|k| folded.contains(&k.section()))
+                .collect(),
+            fold_saver: folds::Saver::new(root.clone(), &folded),
             heights,
             sections: Vec::new(),
             scrolls: HashMap::new(),
@@ -568,6 +579,7 @@ impl Render for RefsPanel {
         // The sections are stacked in a column that scrolls when they do not fit, with a splitter under each
         // one (child `2 * i` is section `i`, `2 * i + 1` its splitter: `reveal_section` relies on it).
         self.fit_sections(cx);
+        self.save_folds(cx);
         // The terminal UI bolds the selected row only while the pane has the keyboard.
         self.pane_focused = self.focus.contains_focused(window, cx);
         // The hosting lists sit inside the same keyboard area: while one of them has the keys, the Refs

@@ -489,6 +489,17 @@ impl HostingSections {
         parked
     }
 
+    /// The lists folded to their header, by key (`refs/folds.rs` saves them).
+    pub(crate) fn closed_sections(&self) -> HashSet<u8> {
+        self.closed.clone()
+    }
+
+    /// Starts with the lists folded as the repository keeps them.
+    pub(crate) fn with_closed(mut self, closed: HashSet<u8>) -> Self {
+        self.closed = closed;
+        self
+    }
+
     /// Puts the folds `fold_all_sections` returned back.
     pub fn set_closed_sections(&mut self, closed: HashSet<u8>, cx: &mut Context<Self>) {
         self.closed = closed;
@@ -672,6 +683,31 @@ impl HostingSections {
 }
 
 /// A list as a map key (the shared enum has no `Hash`).
+/// The keys of the lists among the folded `sections` (`refs/folds.rs`).
+pub(crate) fn folded_keys(sections: &HashSet<SidebarSection>) -> HashSet<u8> {
+    [HostingList::Pulls, HostingList::Issues]
+        .into_iter()
+        .filter(|l| sections.contains(&section_of(*l)))
+        .map(key)
+        .collect()
+}
+
+/// The shared section a list stands for.
+pub(crate) fn section_of(list: HostingList) -> SidebarSection {
+    match list {
+        HostingList::Pulls => SidebarSection::PullRequests,
+        HostingList::Issues => SidebarSection::Issues,
+    }
+}
+
+/// The shared sections of the list keys in `keys`.
+pub(crate) fn sections_of(keys: &HashSet<u8>) -> impl Iterator<Item = SidebarSection> + '_ {
+    [HostingList::Pulls, HostingList::Issues]
+        .into_iter()
+        .filter(|l| keys.contains(&key(*l)))
+        .map(section_of)
+}
+
 pub(crate) fn key(list: HostingList) -> u8 {
     match list {
         HostingList::Pulls => 0,

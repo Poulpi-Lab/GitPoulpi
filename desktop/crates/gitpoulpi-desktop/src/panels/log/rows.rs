@@ -1034,7 +1034,10 @@ impl RowsContext {
                             .flex()
                             .flex_1()
                             .min_w(zpx(4.0))
-                            .ml(zpx(2.0))
+                            // Touching the pill: no gap, and over the 1 px frame the pill keeps for the
+                            // pill cursor (transparent off the cursor), whose width the toolkit rounds as
+                            // it rounds this margin, so the line meets the pill's fill at every scale.
+                            .ml(px(-1.0))
                             .self_stretch()
                             .child(
                                 // Stroked by the graph painter, as the Graph column's half: one line,

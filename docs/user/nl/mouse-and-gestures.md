@@ -63,6 +63,13 @@ Een korte keuzelijst zonder filterveld kiest de rij bij de eerste klik. Een cont
 voert de rij uit bij de eerste klik. De toetsen voor deze lijsten staan in
 [Sneltoetsen](keybindings.md#filterbare-popuplijsten).
 
+Een rij die eindigt op `›` opent een submenu naast het menu, en het menu blijft
+open. Laat de aanwijzer even op de rij rusten, klik erop, of druk op `Right` of
+`Enter`. `Left` of `Esc` sluit het submenu. Laat je de aanwijzer op een andere rij
+van het menu rusten, dan sluit het submenu. Je kunt de aanwijzer recht naar het
+submenu bewegen, ook over andere rijen: het blijft open zolang je ernaartoe
+beweegt.
+
 ## Schuifbalken
 
 Elk gebied dat kan scrollen toont een dunne schuifbalk op zijn rand als de inhoud niet

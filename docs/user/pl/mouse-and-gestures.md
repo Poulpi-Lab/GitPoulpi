@@ -79,6 +79,13 @@ Krótka lista rozwijana bez pola filtra wybiera wiersz pierwszym kliknięciem.
 Menu kontekstowe uruchamia wiersz pierwszym kliknięciem. Klawisze tych list są
 w [Skrótach klawiszowych](keybindings.md#filtrowalne-listy-w-oknach).
 
+Wiersz zakończony znakiem `›` otwiera podmenu obok menu, a menu pozostaje
+otwarte. Zatrzymaj wskaźnik na chwilę na wierszu, kliknij go albo naciśnij
+`Right` lub `Enter`. `Left` lub `Esc` zamyka podmenu. Gdy zatrzymasz wskaźnik na
+innym wierszu menu, podmenu się zamknie. Możesz przesunąć wskaźnik prosto do
+podmenu, nawet przez inne wiersze: pozostaje otwarte, dopóki zmierzasz w jego
+stronę.
+
 ## Paski przewijania
 
 Każdy obszar, który może się przewijać, pokazuje cienki pasek przewijania na swojej ramce, gdy jego

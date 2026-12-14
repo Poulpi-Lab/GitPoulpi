@@ -260,7 +260,7 @@ impl MenuContext {
 /// The three resets are a submenu rather than three top-level rows: they
 /// were half the menu, they all read "Reset ... to this commit", and the
 /// rows a user actually reaches for were buried under them. See
-/// `context_menu`'s header for why a submenu here is a drill-in.
+/// `context_menu`'s header for how a submenu opens beside its row.
 ///
 /// Glyphs are plain BMP arrows and geometric shapes with no emoji
 /// presentation and no variation selector, per the convention in

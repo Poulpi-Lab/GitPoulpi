@@ -3,7 +3,7 @@ use crate::clipboard_route::Delivery;
 use gitpoulpi_core::domain::{rule_pattern, RuleKind, RuleScope, Treat};
 use gitpoulpi_i18n::msg::status_list as msg;
 
-/// Builds the drill-in menu for a file row: the entries
+/// Builds the context menu for a file row: the entries
 /// `file_context_entries` lays out, captioned with the path and anchored
 /// where the click (or the row, for the keyboard) was.
 #[allow(clippy::too_many_arguments)]
@@ -325,7 +325,7 @@ pub(crate) fn apply_file_context_action(
     }
 }
 
-/// The drill-in menu for a folder row, captioned with the folder.
+/// The context menu for a folder row, captioned with the folder.
 pub(crate) fn open_folder_menu(
     section: StatusSection,
     folder: &std::path::Path,

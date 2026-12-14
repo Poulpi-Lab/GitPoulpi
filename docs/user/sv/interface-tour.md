@@ -459,7 +459,7 @@ storlek`, och i merge-redigeraren ett dubbelklick på en avdelare eller `Alt+0`.
   ![Hjälpöverlägget: avsnittet Global med Ctrl+P, Ctrl+N, Ctrl+G, ? och förflyttningstangenterna, sedan avsnittet Musgrunder](../images/help.png)
 - **Sökfält** (`f`): uppe till höger i Log. Det visar `n av N` träffar.
 - **Kontextmenyer**: högerklicka, eller tryck `.` på den markerade raden. En rad
-  med `›` öppnar en undermeny.
+  med `›` öppnar en undermeny bredvid menyn, som förblir öppen.
 - **Dialoger**: bekräftelser, ett namn på gren eller tag, Klona, Init, Skapa pull
   request, valen efter en avvisad push, med mera. `Enter` godkänner, `Esc`
   avbryter.

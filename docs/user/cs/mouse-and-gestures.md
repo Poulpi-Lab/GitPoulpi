@@ -79,6 +79,12 @@ Krátký rozbalovací seznam bez filtrovacího pole zvolí řádek prvním klikn
 Kontextová nabídka spustí řádek prvním kliknutím. Klávesy pro tyto seznamy jsou
 v [Klávesových zkratkách](keybindings.md#filtrovatelné-vyskakovací-seznamy).
 
+Řádek, který končí na `›`, otevře podnabídku vedle nabídky a nabídka zůstane
+otevřená. Nechte ukazatel chvíli na řádku, klikněte na něj, nebo stiskněte
+`Right` či `Enter`. `Left` nebo `Esc` podnabídku zavře. Když ukazatel necháte na
+jiném řádku nabídky, podnabídka se zavře. Ukazatel můžete posunout přímo k
+podnabídce, i přes jiné řádky: zůstane otevřená, dokud se k ní pohybujete.
+
 ## Posuvníky
 
 Každá oblast, která se může posouvat, ukazuje na svém okraji tenký posuvník,

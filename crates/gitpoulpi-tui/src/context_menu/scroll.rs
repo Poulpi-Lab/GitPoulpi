@@ -1,10 +1,10 @@
-//! The scroll state of the one context menu on screen.
+//! The scroll state of the one context menu on screen, per open level.
 //!
-//! A menu taller than the screen shows `top..top + visible` rows and draws the
+//! A level taller than the screen shows `top..top + visible` rows and draws the
 //! shared scrollbar in its right border. Exactly one menu is open at a time (a
 //! new one closes the others), and `Menu::render` takes `&self`, so the state
-//! lives here, keyed by the menu's id and open submenu: opening another menu
-//! or entering a submenu starts again at the top.
+//! lives here, keyed by the menu's id and the submenus open above the level:
+//! opening another menu or another submenu starts that level at the top.
 //!
 //! The selection keeps being followed: `top` moves only when the selection
 //! does (a key, a click), so a wheel turn or a thumb drag that scrolled the
@@ -24,6 +24,7 @@ const WHEEL_ROWS: usize = 3;
 #[derive(Default)]
 struct Scroll {
     id: u64,
+    /// The submenus open above this level.
     path: Vec<usize>,
     top: usize,
     /// The selection `top` last followed.
@@ -37,23 +38,27 @@ struct Scroll {
 }
 
 thread_local! {
-    static SCROLL: RefCell<Scroll> = RefCell::new(Scroll::default());
+    /// One per open level, the top-level menu first.
+    static SCROLL: RefCell<Vec<Scroll>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Forgets last frame's popup and bar; called as a frame starts.
+/// Forgets last frame's popups and bars; called as a frame starts.
 pub(crate) fn begin_frame() {
     SCROLL.with(|s| {
-        let mut s = s.borrow_mut();
-        s.popup = None;
-        s.track = None;
+        for s in s.borrow_mut().iter_mut() {
+            s.popup = None;
+            s.track = None;
+        }
     });
 }
 
-/// The first row to draw for menu `id` at submenu `path`, with `rows` rows of
-/// which `visible` fit and `selected` highlighted; records the bar's track for
-/// the popup whose bordered rect is `popup`. Returns the offset and the bar.
+/// The first row to draw for level `depth` of menu `id`, under the submenus
+/// `path`, with `rows` rows of which `visible` fit and `selected`
+/// highlighted; records the bar's track for the popup whose bordered rect is
+/// `popup`. Returns the offset and the bar.
 pub(super) fn frame(
     id: u64,
+    depth: usize,
     path: &[usize],
     rows: usize,
     visible: usize,
@@ -61,7 +66,11 @@ pub(super) fn frame(
     popup: Rect,
 ) -> (usize, Option<Track>) {
     SCROLL.with(|s| {
-        let mut s = s.borrow_mut();
+        let mut levels = s.borrow_mut();
+        if levels.len() <= depth {
+            levels.resize_with(depth + 1, Scroll::default);
+        }
+        let s = &mut levels[depth];
         if s.id != id || s.path != path {
             *s = Scroll {
                 id,
@@ -107,18 +116,23 @@ pub(super) fn follow(top: usize, selected: usize, visible: usize) -> usize {
     }
 }
 
-/// A mouse event for the open menu's scrollbar or wheel: `true` when it took
-/// it (the event goes no further).
+/// A mouse event for the open menu's scrollbars or wheel: `true` when it took
+/// it (the event goes no further). The deepest level drawn under the pointer
+/// takes the wheel.
 pub(crate) fn on_mouse(mouse: MouseEvent) -> bool {
     SCROLL.with(|s| {
-        let mut s = s.borrow_mut();
-        let Some(popup) = s.popup else {
-            return false;
-        };
-        let scrollable = s.rows > s.visible;
+        let mut levels = s.borrow_mut();
+        let at = (mouse.column, mouse.row).into();
         match mouse.kind {
             MouseEventKind::ScrollUp | MouseEventKind::ScrollDown => {
-                if !scrollable || !popup.contains((mouse.column, mouse.row).into()) {
+                let Some(s) = levels
+                    .iter_mut()
+                    .rev()
+                    .find(|s| s.popup.is_some_and(|p| p.contains(at)))
+                else {
+                    return false;
+                };
+                if s.rows <= s.visible {
                     return false;
                 }
                 let max = s.rows - s.visible;
@@ -132,6 +146,17 @@ pub(crate) fn on_mouse(mouse: MouseEvent) -> bool {
             MouseEventKind::Down(MouseButton::Left)
             | MouseEventKind::Drag(MouseButton::Left)
             | MouseEventKind::Up(MouseButton::Left) => {
+                let press = matches!(mouse.kind, MouseEventKind::Down(_));
+                let Some(s) = levels.iter_mut().rev().find(|s| {
+                    s.popup.is_some()
+                        && if press {
+                            s.track.is_some_and(|t| t.rect.contains(at))
+                        } else {
+                            s.drag.held()
+                        }
+                }) else {
+                    return false;
+                };
                 let held = s.drag.held();
                 let (track, rows, top) = (s.track, s.rows, s.top);
                 if let Some(new) = s.drag.on_mouse(track, mouse, rows, top) {
@@ -147,14 +172,14 @@ pub(crate) fn on_mouse(mouse: MouseEvent) -> bool {
     })
 }
 
-/// The first row drawn now (tests).
+/// The first row of the top-level menu drawn now (tests).
 #[cfg(test)]
 pub(crate) fn top() -> usize {
-    SCROLL.with(|s| s.borrow().top)
+    SCROLL.with(|s| s.borrow().first().map_or(0, |s| s.top))
 }
 
-/// The bar as last painted (tests).
+/// The top-level menu's bar as last painted (tests).
 #[cfg(test)]
 pub(crate) fn track() -> Option<Track> {
-    SCROLL.with(|s| s.borrow().track)
+    SCROLL.with(|s| s.borrow().first().and_then(|s| s.track))
 }

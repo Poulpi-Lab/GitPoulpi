@@ -81,6 +81,13 @@ bağlam menüsü satırı ilk tıklamada çalıştırır. Bu listelerin tuşlar�
 [Klavye kısayolları](keybindings.md#filtrelenebilir-açılır-listeler)
 sayfasındadır.
 
+`›` ile biten bir satır, menünün yanında bir alt menü açar ve menü açık kalır.
+İşaretçiyi bir an satırın üzerinde bekletin, satıra tıklayın ya da `Right` veya
+`Enter` tuşuna basın. `Left` veya `Esc` alt menüyü kapatır. İşaretçiyi menünün
+başka bir satırında bekletirseniz alt menü kapanır. İşaretçiyi başka satırların
+üzerinden geçse bile doğrudan alt menüye götürebilirsiniz: ona doğru ilerlediğiniz
+sürece açık kalır.
+
 ## Kaydırma çubukları
 
 Kaydırılabilen her alan, içeriği sığmadığında kenarlığında ince bir kaydırma

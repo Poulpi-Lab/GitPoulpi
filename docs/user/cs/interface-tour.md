@@ -445,7 +445,7 @@ na dělicí čáru nebo `Alt+0`.
   ![Překryvná nápověda: sekce Global se seznamem Ctrl+P, Ctrl+N, Ctrl+G, ? a kláves pohybu, poté sekce Mouse basics](../images/help.png)
 - **Lišta hledání** (`f`): vpravo nahoře v Logu. Zobrazuje `n z N` shod.
 - **Kontextové nabídky**: kliknutí pravým tlačítkem, nebo `.` na vybraném
-  řádku. Řádek s `›` otevře podnabídku.
+  řádku. Řádek s `›` otevře podnabídku vedle nabídky, která zůstane otevřená.
 - **Dialogy**: potvrzení, název větve nebo tagu, Clone, Init, vytvoření pull
   requestu, volby po odmítnutém push a další. `Enter` potvrdí, `Esc` zruší.
 - **Interaktivní rebase** a **commit composer** nahradí Log obrazovkou

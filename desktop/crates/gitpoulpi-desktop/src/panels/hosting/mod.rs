@@ -113,6 +113,10 @@ pub struct HostingSections {
     fields: FieldBounds,
     /// The bodies' heights the Refs pane's height leaves the sections (`refs/fit.rs`).
     pub(crate) fitted: crate::panels::refs::fit::Fitted,
+    /// The lines between the lists, as the Refs pane sees them (`refs/fit.rs`).
+    lines: crate::panels::refs::fit::SharedLines,
+    /// Each list's whole height as last drawn (the Refs pane's drag starts from it).
+    pub(crate) drawn: crate::panels::refs::fit::Drawn,
     /// The open list of a filter or provider field (the terminal UI's combobox).
     combo: Option<crate::combo_popup::Open<(HostingList, Field)>>,
     /// The open repository chooser, refreshed when the project list lands.
@@ -187,6 +191,8 @@ impl HostingSections {
             row_origin: Default::default(),
             fields: Default::default(),
             fitted: Default::default(),
+            lines: Default::default(),
+            drawn: Default::default(),
             combo: None,
             carried: None,
             subject_of: None,
@@ -489,6 +495,17 @@ impl HostingSections {
         parked
     }
 
+    /// The lists folded to their header, by key (`refs/folds.rs` saves them).
+    pub(crate) fn closed_sections(&self) -> HashSet<u8> {
+        self.closed.clone()
+    }
+
+    /// Starts with the lists folded as the repository keeps them.
+    pub(crate) fn with_closed(mut self, closed: HashSet<u8>) -> Self {
+        self.closed = closed;
+        self
+    }
+
     /// Puts the folds `fold_all_sections` returned back.
     pub fn set_closed_sections(&mut self, closed: HashSet<u8>, cx: &mut Context<Self>) {
         self.closed = closed;
@@ -672,6 +689,31 @@ impl HostingSections {
 }
 
 /// A list as a map key (the shared enum has no `Hash`).
+/// The keys of the lists among the folded `sections` (`refs/folds.rs`).
+pub(crate) fn folded_keys(sections: &HashSet<SidebarSection>) -> HashSet<u8> {
+    [HostingList::Pulls, HostingList::Issues]
+        .into_iter()
+        .filter(|l| sections.contains(&section_of(*l)))
+        .map(key)
+        .collect()
+}
+
+/// The shared section a list stands for.
+pub(crate) fn section_of(list: HostingList) -> SidebarSection {
+    match list {
+        HostingList::Pulls => SidebarSection::PullRequests,
+        HostingList::Issues => SidebarSection::Issues,
+    }
+}
+
+/// The shared sections of the list keys in `keys`.
+pub(crate) fn sections_of(keys: &HashSet<u8>) -> impl Iterator<Item = SidebarSection> + '_ {
+    [HostingList::Pulls, HostingList::Issues]
+        .into_iter()
+        .filter(|l| keys.contains(&key(*l)))
+        .map(section_of)
+}
+
 pub(crate) fn key(list: HostingList) -> u8 {
     match list {
         HostingList::Pulls => 0,

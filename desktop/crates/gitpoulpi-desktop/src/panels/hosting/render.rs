@@ -456,13 +456,9 @@ impl HostingSections {
             )
         };
         let n = views.len();
-        let body_h = Self::natural_body(n);
-        // What the Refs pane's height leaves it (`refs/fit.rs`): every section stays in view and scrolls.
-        let body_h = self
-            .fitted
-            .borrow()
-            .get(&crate::panels::refs::fit::Slot::Hosting(super::key(list)))
-            .map_or(body_h, |h| h.min(body_h));
+        // Its part of the Refs pane's height (`refs/fit.rs`): open with rows, it shares the pane.
+        let slot = crate::panels::refs::fit::Slot::Hosting(super::key(list));
+        let share = self.fitted.borrow().get(&slot).copied();
         let scroll = self.scrolls.entry(super::key(list)).or_default().clone();
         let cursor = self.cursor.clone().filter(|c| c.list == list);
         let me = cx.entity().downgrade();
@@ -610,22 +606,27 @@ impl HostingSections {
                         }),
                 )
             });
-        let mut boxed = v_flex()
-            .relative()
-            .w_full()
-            .flex_none()
-            .overflow_hidden()
-            .child(header);
+        let mut boxed = v_flex().relative().w_full().overflow_hidden().child(header);
         if open && n > 0 {
             boxed = boxed.child(
                 div()
                     .debug_selector(move || format!("hosting-body-{}", list as usize))
                     .relative()
-                    .h(px(body_h))
+                    .flex_1()
+                    .min_h_0()
                     .child(list_el)
                     .child(Scrollbar::vertical(&scroll)),
             );
         }
+        boxed = match share {
+            Some(share) => boxed
+                .flex_grow(share.weight)
+                .flex_shrink_0()
+                .flex_basis(px(0.0))
+                .min_h(px(share.min)),
+            None => boxed.flex_none(),
+        };
+        boxed = boxed.child(crate::panels::refs::probe(self.drawn.clone(), slot, cx));
         // The list the keys act on: the lines around the section lit (`util::focus_mark`), its
         // header as it always is.
         boxed
@@ -646,28 +647,90 @@ impl HostingSections {
             .min(crate::zoom::scale(260.0))
     }
 
-    /// Shares the Refs pane's fitted heights (`refs/fit.rs`).
-    pub(crate) fn with_fitted(mut self, fitted: crate::panels::refs::fit::Fitted) -> Self {
+    /// Shares the Refs pane's parts of the height and its lines (`refs/fit.rs`).
+    pub(crate) fn with_fitted(
+        mut self,
+        fitted: crate::panels::refs::fit::Fitted,
+        lines: crate::panels::refs::fit::SharedLines,
+        drawn: crate::panels::refs::fit::Drawn,
+    ) -> Self {
         self.fitted = fitted;
+        self.lines = lines;
+        self.drawn = drawn;
         self
     }
 
-    /// Every open list with rows: its key, the body it asks for and the least it keeps (one row).
-    pub(crate) fn natural_bodies(&self) -> Vec<(u8, f32, f32)> {
+    /// Every list shown, in order: its key, whether it is open with rows, the body it asks for and the
+    /// least it keeps (one row).
+    pub(crate) fn stack_items(&self) -> Vec<(u8, bool, f32, f32)> {
         self.visible_lists()
             .into_iter()
-            .filter(|list| !self.closed.contains(&super::key(*list)))
-            .filter_map(|list| {
+            .map(|list| {
                 let n = self.rows(list).len();
-                (n > 0).then(|| {
-                    (
-                        super::key(list),
-                        Self::natural_body(n),
-                        Self::natural_body(1),
-                    )
-                })
+                let open = !self.closed.contains(&super::key(list)) && n > 0;
+                (
+                    super::key(list),
+                    open,
+                    Self::natural_body(n),
+                    Self::natural_body(1),
+                )
             })
             .collect()
+    }
+
+    /// The line above the list at `i` (over the lists shown): a splitter that moves space between the
+    /// open sections around it when it can, else the plain hairline.
+    fn line_above(&self, i: usize, list: HostingList, skin: &Skin) -> AnyElement {
+        let (item, movable, held, pane) = {
+            let lines = self.lines.borrow();
+            let item = lines.first + i - 1;
+            (
+                item,
+                lines.movable.get(item).copied().unwrap_or(false),
+                lines.held == Some(item),
+                lines.pane.clone(),
+            )
+        };
+        if !movable {
+            return crate::util::splitter::rule(format!("hosting-rule-{}", list as usize), skin)
+                .into_any_element();
+        }
+        crate::util::splitter::grip_bounding(
+            format!("hosting-split-{}", list as usize),
+            crate::util::splitter::Line::Horizontal,
+            held,
+            Some(skin.border),
+            skin,
+        )
+        .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
+            cx.stop_propagation();
+            if let Some(pane) = pane.as_ref() {
+                let y = ev.position.y.as_f32();
+                let _ = pane.update(cx, |p, cx| p.start_split(item, y, cx));
+            }
+        })
+        .into_any_element()
+    }
+
+    /// The root's part of the pane: the sum of its open lists' parts, over the height of the rest.
+    fn root_share(&self) -> Option<(f32, f32, f32)> {
+        let fitted = self.fitted.borrow();
+        let lists = self.visible_lists();
+        let (mut weight, mut min, mut fixed) = (0.0, 0.0, 0.0);
+        for (i, list) in lists.iter().enumerate() {
+            if i > 0 {
+                fixed += crate::zoom::scale(crate::util::splitter::GRIP);
+            }
+            let slot = crate::panels::refs::fit::Slot::Hosting(super::key(*list));
+            match fitted.get(&slot) {
+                Some(share) => {
+                    weight += share.weight;
+                    min += share.min;
+                }
+                None => fixed += crate::zoom::scale(crate::panels::refs::fit::HEAD),
+            }
+        }
+        (weight > 0.0).then_some((weight, fixed, fixed + min))
     }
 }
 
@@ -676,9 +739,19 @@ impl Render for HostingSections {
         self.sync_hints(window, cx);
         let skin = cx.global::<Skin>().clone();
         let focused = self.focus.contains_focused(window, cx);
+        // A part of the Refs pane's stack (`refs/fit.rs`): grows by its open lists' sizes from the height of
+        // its folded lists and lines.
+        let share = self.root_share();
         let mut col = v_flex()
             .id("hosting-sections")
-            .flex_none()
+            .map(|d| match share {
+                Some((weight, fixed, min)) => d
+                    .flex_grow(weight)
+                    .flex_shrink_0()
+                    .flex_basis(px(fixed))
+                    .min_h(px(min)),
+                None => d.flex_none(),
+            })
             .w_full()
             .key_context(CONTEXT)
             .track_focus(&self.focus)
@@ -697,10 +770,7 @@ impl Render for HostingSections {
         // splitter is the line above the first one). The list the keys act on wears the focus mark.
         for (i, list) in self.visible_lists().into_iter().enumerate() {
             if i > 0 {
-                col = col.child(crate::util::splitter::rule(
-                    format!("hosting-rule-{}", list as usize),
-                    &skin,
-                ));
+                col = col.child(self.line_above(i, list, &skin));
             }
             col = col.child(self.section_box(list, focused, &skin, cx));
         }

@@ -1,12 +1,18 @@
-//! The Refs pane's sections share its height as the terminal UI's sidebar does (`sidebar_layout::
-//! section_heights`): every open section asks for its content, and when they do not all fit the tallest
-//! automatic section gives a whole row back first (a later one on a tie), then the ones the user sized, down to
-//! one row each. Every section keeps its own scrollbar, so the hosting sections under LOCAL / REMOTE /
-//! ... stay in view instead of being pushed out of the pane. With room to spare nothing grows past its
-//! content.
+//! The left pane's sections share its whole height, the usual sidebar of a desktop git client:
 //!
-//! In pixels: the bodies are what is fitted; the headers, borders, gaps and splitters around them are a
-//! fixed amount measured from the last frame (`chrome`).
+//! - every open section with rows is a flexible part of the stack: the open ones split the height the folded
+//!   ones (their header), the empty ones (header and a "(none)" line) and the lines between them leave, in
+//!   proportion to their sizes, so nothing is left blank under the last one;
+//! - a section's size is the one the user gave it (a drag on a line between sections, `Ctrl+N +` / `-`),
+//!   else what its rows ask for up to a limit; so a fold or a taller window gives the others room in
+//!   proportion, and a section never goes below its header and one row;
+//! - a drag on the line between two sections grows the open one above and shrinks the open one below, the
+//!   next ones taking their part when one is at its least ([`cascade`]); upwards the other way round. The
+//!   total never changes.
+//!
+//! The layout itself is the toolkit's flex: each flexible section grows by its size from nothing
+//! (`flex_basis` 0) and keeps its least height (`min_h`), so the sizes always add up to the pane. The
+//! PULL REQUESTS and ISSUES lists (`panels::hosting`) take part through the [`Fitted`] map.
 
 use std::collections::HashMap;
 
@@ -17,167 +23,104 @@ pub enum Slot {
     Hosting(u8),
 }
 
-/// The fitted body heights, shared by the Refs pane and its hosting sections.
-pub type Fitted = std::rc::Rc<std::cell::RefCell<HashMap<Slot, f32>>>;
-
-/// One open section: what its body asks for, the least it keeps, whether the user sized it.
+/// A flexible section's part of the pane this frame: its size (the flex weight, the whole section with its
+/// header) and the least it keeps (its header and one row), in pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Want {
-    pub slot: Slot,
-    pub body: f32,
+pub struct Share {
+    pub weight: f32,
     pub min: f32,
-    pub user: bool,
 }
 
-/// The body heights for `budget` pixels of bodies, `step` (one row) at a time.
-pub fn fit(budget: f32, wants: &[Want], step: f32) -> HashMap<Slot, f32> {
-    let mut h: Vec<f32> = wants.iter().map(|w| w.body.max(w.min)).collect();
-    let total = |h: &[f32]| h.iter().sum::<f32>();
-    for user_pass in [false, true] {
-        while total(&h) > budget + 0.5 {
-            let victim = wants
-                .iter()
-                .enumerate()
-                .filter(|(i, w)| w.user == user_pass && h[*i] > w.min + 0.5)
-                .max_by(|(i, _), (j, _)| {
-                    h[*i]
-                        .partial_cmp(&h[*j])
-                        .unwrap_or(std::cmp::Ordering::Equal)
-                        .then(i.cmp(j))
-                })
-                .map(|(i, _)| i);
-            let Some(i) = victim else { break };
-            h[i] = (h[i] - step).max(wants[i].min);
-        }
-    }
-    wants.iter().zip(h).map(|(w, h)| (w.slot, h)).collect()
+/// The flexible sections of this frame, shared by the Refs pane and its hosting lists. A section absent
+/// from it is drawn at its own height (folded, or open with nothing in it).
+pub type Fitted = std::rc::Rc<std::cell::RefCell<HashMap<Slot, Share>>>;
+
+/// Where each section was last drawn, its whole height (a drag starts from what is on screen).
+pub type Drawn = std::rc::Rc<std::cell::RefCell<HashMap<Slot, f32>>>;
+
+/// The lines between the hosting lists, as the Refs pane sees them this frame: the stack item of the first
+/// list, which lines can move space and which one is held. A press on one starts the Refs pane's drag.
+#[derive(Default)]
+pub struct Lines {
+    pub first: usize,
+    pub movable: Vec<bool>,
+    pub held: Option<usize>,
+    pub pane: Option<gpui_kit::WeakEntity<super::RefsPanel>>,
 }
 
-impl super::RefsPanel {
-    /// Shares the pane's height between the open sections for this frame: their bodies as [`fit`] gives
-    /// them, measured against what the last frame drew (the headers, borders and gaps around the bodies are
-    /// the stack's height less the bodies it drew).
-    pub(super) fn fit_sections(&mut self, cx: &mut gpui_kit::Context<Self>) {
-        use super::model::Kind;
-        let view = self.pane_scroll.bounds().size.height.as_f32();
-        // What the stack drew, from its first child's top to its last child's bottom (not the viewport: a
-        // stack shorter than the pane must still read as short, or it would never grow back).
-        let n = self.pane_scroll.children_count();
-        let content = match (
-            self.pane_scroll.bounds_for_item(0),
-            n.checked_sub(1)
-                .and_then(|last| self.pane_scroll.bounds_for_item(last)),
-        ) {
-            (Some(first), Some(last)) => (last.bottom() - first.top()).as_f32(),
-            _ => view + self.pane_scroll.max_offset().y.as_f32().abs(),
-        };
-        let step = super::row_h();
-        let mut wants = Vec::new();
-        if self.maximized_kind().is_none() {
-            for s in &self.sections {
-                let kind = s.kind;
-                let rows = s.rows.len();
-                if self.closed.contains(&kind) || rows == 0 {
-                    continue;
-                }
-                let ki = Kind::ALL.iter().position(|k| *k == kind).unwrap_or(0);
-                let user = self.user_rows(kind);
-                let body = match user {
-                    Some(n) => Self::body_px(usize::from(n)),
-                    None => Self::auto_body_px(rows),
-                };
-                wants.push(Want {
-                    slot: Slot::Refs(ki),
-                    body,
-                    min: Self::body_px(1),
-                    user: user.is_some(),
-                });
-            }
-            for (key, body, min) in self.hosting.read(cx).natural_bodies() {
-                wants.push(Want {
-                    slot: Slot::Hosting(key),
-                    body,
-                    min,
-                    user: false,
-                });
-            }
-        }
-        let prev = self.fitted.borrow().clone();
-        let next = if view <= 0.0 || wants.is_empty() {
-            HashMap::new()
-        } else {
-            // The bodies the last frame drew, whatever the sections ask for now: after a fold (or rows that
-            // came) the stack measured is still the last frame's, and only its own bodies tell its chrome.
-            let drawn: f32 = if self.fit_drawn.is_empty() {
-                wants.iter().map(|w| w.body).sum()
-            } else {
-                self.fit_drawn.values().sum()
-            };
-            let chrome = (content - drawn).max(0.0);
-            fit(view - chrome, &wants, step)
-        };
-        self.fit_drawn = wants
-            .iter()
-            .map(|w| (w.slot, next.get(&w.slot).map_or(w.body, |h| h.min(w.body))))
-            .collect();
-        if next != prev {
-            *self.fitted.borrow_mut() = next;
-            self.hosting.update(cx, |_, cx| cx.notify());
-            cx.notify();
+/// [`Lines`], shared with the hosting lists.
+pub type SharedLines = std::rc::Rc<std::cell::RefCell<Lines>>;
+
+/// The height of every section header, in pixels at 100 %.
+pub const HEAD: f32 = 28.0;
+
+/// The sizes after the line under flexible section `boundary` moved by `delta` pixels (down when positive).
+/// Down: the section above grows by what the sections below give, the nearest first, each down to its
+/// least; up: the section below grows by what the ones above give, the nearest first. What none can give
+/// is not moved, so the total stays the same.
+pub fn cascade(sizes: &[f32], mins: &[f32], boundary: usize, delta: f32) -> Vec<f32> {
+    let n = sizes.len();
+    let mut out = sizes.to_vec();
+    if boundary + 1 >= n || delta == 0.0 {
+        return out;
+    }
+    let (grow, givers): (usize, Vec<usize>) = if delta > 0.0 {
+        (boundary, (boundary + 1..n).collect())
+    } else {
+        (boundary + 1, (0..=boundary).rev().collect())
+    };
+    let mut want = delta.abs();
+    let mut taken = 0.0;
+    for i in givers {
+        let give = (out[i] - mins[i]).max(0.0).min(want);
+        out[i] -= give;
+        want -= give;
+        taken += give;
+        if want <= 0.0 {
+            break;
         }
     }
+    out[grow] += taken;
+    out
+}
+
+/// The body rows a body `height` pixels tall shows whole, its bottom strip kept clear (at least one).
+pub fn whole_rows(height: f32, row: f32, strip: f32) -> usize {
+    (((height - strip) / row) + 1e-3).floor().max(1.0) as usize
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn want(slot: Slot, body: f32, user: bool) -> Want {
-        Want {
-            slot,
-            body,
-            min: 24.0,
-            user,
-        }
+    #[test]
+    fn a_drag_down_grows_the_one_above_and_shrinks_the_next() {
+        let out = cascade(&[100.0, 100.0, 100.0], &[50.0; 3], 0, 30.0);
+        assert_eq!(out, vec![130.0, 70.0, 100.0]);
+        assert_eq!(out.iter().sum::<f32>(), 300.0);
     }
 
     #[test]
-    fn room_enough_keeps_every_body_at_its_content() {
-        let w = [
-            want(Slot::Refs(0), 120.0, false),
-            want(Slot::Hosting(0), 96.0, false),
-        ];
-        let h = fit(400.0, &w, 24.0);
-        assert_eq!(h[&Slot::Refs(0)], 120.0);
-        assert_eq!(h[&Slot::Hosting(0)], 96.0);
+    fn a_neighbour_at_its_least_passes_the_rest_to_the_next() {
+        let out = cascade(&[100.0, 100.0, 100.0], &[50.0; 3], 0, 80.0);
+        assert_eq!(out, vec![180.0, 50.0, 70.0]);
+        // Up from the last line: the middle one gives first, then the first.
+        let out = cascade(&[100.0, 100.0, 100.0], &[50.0; 3], 1, -80.0);
+        assert_eq!(out, vec![70.0, 50.0, 180.0]);
     }
 
     #[test]
-    fn the_tallest_automatic_section_gives_first_and_everything_fits() {
-        let w = [
-            want(Slot::Refs(0), 240.0, false),
-            want(Slot::Refs(1), 96.0, false),
-            want(Slot::Hosting(0), 240.0, false),
-            want(Slot::Hosting(1), 120.0, false),
-        ];
-        let h = fit(480.0, &w, 24.0);
-        let sum: f32 = h.values().sum();
-        assert!(sum <= 480.5, "{h:?}");
-        assert_eq!(h[&Slot::Refs(1)], 96.0, "the short one keeps its content");
-        assert!(h[&Slot::Hosting(1)] > 24.0, "the issues keep rows: {h:?}");
+    fn nothing_left_to_give_stops_the_line_and_the_total_holds() {
+        let out = cascade(&[100.0, 60.0, 55.0], &[50.0; 3], 0, 500.0);
+        assert_eq!(out, vec![115.0, 50.0, 50.0]);
+        assert_eq!(out.iter().sum::<f32>(), 215.0);
+        assert_eq!(cascade(&[100.0], &[50.0], 0, 10.0), vec![100.0]);
     }
 
     #[test]
-    fn a_sized_section_gives_only_after_the_automatic_ones_and_never_below_one_row() {
-        let w = [
-            want(Slot::Refs(0), 200.0, true),
-            want(Slot::Refs(1), 200.0, false),
-        ];
-        let h = fit(250.0, &w, 24.0);
-        assert_eq!(h[&Slot::Refs(0)], 200.0);
-        assert_eq!(h[&Slot::Refs(1)], 32.0, "whole rows: 200 less 7 rows of 24");
-        let h = fit(10.0, &w, 24.0);
-        assert_eq!(h[&Slot::Refs(0)], 24.0);
-        assert_eq!(h[&Slot::Refs(1)], 24.0);
+    fn whole_rows_keep_the_strip_and_never_go_below_one() {
+        assert_eq!(whole_rows(8.0 + 24.0 * 5.0, 24.0, 8.0), 5);
+        assert_eq!(whole_rows(8.0 + 24.0 * 5.0 + 23.0, 24.0, 8.0), 5);
+        assert_eq!(whole_rows(10.0, 24.0, 8.0), 1);
     }
 }

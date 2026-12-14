@@ -38,6 +38,15 @@ konvence desktopové aplikace:
   na oddělovačích a okrajích sloupců. Nic nezávisí na podpoře terminálu.
 - **Přetahování**: refy na refy, soubory mezi seznamy Unstaged a Staged, řádky
   plánu rebase a seznamů v Nastavení, karty nástěnky mezi sloupci.
+- **Postranní panel Refs přes celou výšku**: otevřené sekce si dělí celou
+  výšku panelu, sbalená sekce se zmenší na řádek záhlaví a ostatní zaberou její
+  místo. Přetažení čáry mezi dvěma sekcemi jednu zvětší a následující zmenší a
+  další ustupují, jakmile sekci zbude jen záhlaví a jeden řádek; `Ctrl+N` a
+  pak `+` nebo `-` dělá totéž z klávesnice. Velikosti se pamatují a sbalená
+  sekce zůstane sbalená i po restartu (pro každý repozitář, jako v
+  terminálovém UI).
+  Každý řádek větve začíná malou ikonou větve a každý řádek tagu ikonou tagu, v
+  barvě řádku.
 - **Dialogy, které lze přesouvat a měnit jejich velikost**: dialog přetáhnete
   za jeho záhlaví, velikost větších změníte za kterýkoli ze čtyř okrajů a čtyř
   rohů a dvojklik na záhlaví vrátí dialog na jeho vlastní velikost a místo.

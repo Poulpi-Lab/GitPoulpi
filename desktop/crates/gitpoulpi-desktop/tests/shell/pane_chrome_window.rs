@@ -193,7 +193,11 @@ fn a_pane_divider_lights_under_the_pointer_and_while_dragged_from_beside_its_lin
 
 #[gpui_kit::test]
 fn a_section_splitter_grabs_beside_its_line_and_lights_while_dragged(cx: &mut TestAppContext) {
-    let w = window_of(cx, 1400.0, 900.0);
+    // Two open sections (LOCAL and TAGS): the line between them moves space from one to the other.
+    let repo = repo_with(2);
+    repo.git(&["tag", "v1"]);
+    let w = open_on(cx, repo.root()).keeping(repo);
+    resize(cx, w.window, 1400.0, 900.0);
     let window = w.window;
     let ws = w.ws(cx, 0);
     no_focus(cx, window);

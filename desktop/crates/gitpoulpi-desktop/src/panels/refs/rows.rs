@@ -134,6 +134,13 @@ impl RefsPanel {
         } else {
             color
         };
+        let ref_icon = match (&row.kind, kind) {
+            (RowKind::Ref { .. }, Kind::Local | Kind::Remote) => {
+                Some((AssetIcon::GitBranch, "ref-icon-branch"))
+            }
+            (RowKind::Ref { .. }, Kind::Tags) => Some((AssetIcon::Tag, "ref-icon-tag")),
+            _ => None,
+        };
         let me_row = me.clone();
         let (sec_idx, row_idx) = (section.clone(), ix);
         let target = ops::target_of(section, row);
@@ -352,6 +359,18 @@ impl RefsPanel {
                     .text_color(if remote_root { color } else { pal.folder }),
                 )
             })
+            // A branch or tag row: its small icon before the name, in the row's colour (a folder keeps its
+            // folder, a remote its globe).
+            .when_some(ref_icon, |d, (icon, name)| {
+                d.child(
+                    div()
+                        .debug_selector(move || format!("{name}-{}", salt + ix))
+                        .flex_none()
+                        .flex()
+                        .items_center()
+                        .child(Icon::new(icon).size(zpx(14.0)).text_color(label_color)),
+                )
+            })
             .when_some(rename_box, |d, b| d.child(b))
             .when(renaming.is_none(), |d| d.child(
                 div()
@@ -518,19 +537,15 @@ impl RefsPanel {
         let color = pal.section[ki];
         let open = !self.closed.contains(&kind);
         let rows = section.rows.len();
-        // The rows the user asked for (`Ctrl+N +` / `-`), else the content up to a limit.
-        let user = self.user_rows(kind);
-        let body_h = match user {
-            Some(n) => Self::body_px(usize::from(n)),
-            None => Self::auto_body_px(rows),
-        };
-        // What the pane's height leaves it (`fit.rs`): the sections share the pane as the terminal UI's.
-        let body_h = self
-            .fitted
-            .borrow()
-            .get(&super::fit::Slot::Refs(ki))
-            .copied()
-            .map_or(body_h, |h| h.min(body_h));
+        // Its part of the pane's height (`fit.rs`): open with rows, it shares the pane with the others.
+        let slot = super::fit::Slot::Refs(ki);
+        let share = self.fitted.borrow().get(&slot).copied();
+        // The rows shown whole in what the body was last given, over its bottom strip.
+        let list_h = self.bodies.borrow().get(&slot).map(|h| {
+            super::fit::whole_rows(*h, super::row_h(), crate::zoom::scale(8.0)) as f32
+                * super::row_h()
+                + crate::zoom::scale(8.0)
+        });
         let soloing = !self.solo.is_empty() && kind.ref_kind().is_some();
         let count_text = if soloing {
             let soloed = section
@@ -687,8 +702,8 @@ impl RefsPanel {
         // No box: the section spans the pane, a hairline (its splitter) under it.
         let _ = border;
         let mut boxed = v_flex()
+            .debug_selector(move || format!("sec-box-{si}"))
             .relative()
-            .flex_none()
             .w_full()
             .overflow_hidden()
             .child(header);
@@ -709,19 +724,39 @@ impl RefsPanel {
                         }),
                     )
                 })
-                .child(list)
-                .child(Scrollbar::vertical(&scroll))
-                // The terminal UI's sideways bar on the section's bottom edge, there while a name is wider
-                // than the section (`hscroll.rs`).
-                .child(Scrollbar::horizontal(&scroll))
-                .child(self.width_probe(cx));
-            // A maximized section takes the pane: its body fills what the folded ones leave.
-            boxed = if self.maximized_kind() == Some(kind) {
-                boxed.flex_1().min_h_0().child(body.flex_1().min_h_0())
-            } else {
-                boxed.flex_none().child(body.h(px(body_h)))
-            };
+                .flex_1()
+                .min_h_0()
+                .child(
+                    // The list in whole rows of the body (a section given less than its rows never shows
+                    // the top of the next one); what is left under it stays blank.
+                    div()
+                        .debug_selector(move || format!("sec-list-{si}"))
+                        .relative()
+                        .w_full()
+                        .map(|d| match list_h {
+                            Some(h) => d.h(px(h)),
+                            None => d.h_full(),
+                        })
+                        .child(list)
+                        .child(Scrollbar::vertical(&scroll))
+                        // The terminal UI's sideways bar on the section's bottom edge, there while a name is
+                        // wider than the section (`hscroll.rs`).
+                        .child(Scrollbar::horizontal(&scroll))
+                        .child(self.width_probe(cx)),
+                )
+                .child(super::probe(self.bodies.clone(), slot, cx));
+            boxed = boxed.child(body);
         }
+        // Open with rows: a flexible part of the stack; folded or empty: its own height.
+        boxed = match share {
+            Some(share) => boxed
+                .flex_grow(share.weight)
+                .flex_shrink_0()
+                .flex_basis(px(0.0))
+                .min_h(px(share.min)),
+            None => boxed.flex_none(),
+        };
+        boxed = boxed.child(super::probe(self.drawn.clone(), slot, cx));
         // An open section with nothing in it says so (the terminal UI's "(none)" line; a WORKTREES section shown
         // with no linked worktree says how to create one).
         if open && rows == 0 {

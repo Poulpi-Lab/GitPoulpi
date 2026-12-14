@@ -43,6 +43,16 @@ commandes, et y ajoute les conventions d'une application de bureau :
 - **Le glisser-déposer** : des refs sur des refs, des fichiers entre les listes
   Unstaged et Staged, des lignes du plan de rebase et des listes des Paramètres,
   des cartes du tableau entre les colonnes.
+- **Un volet Refs qui occupe toute sa hauteur** : les sections ouvertes se
+  partagent toute la hauteur du volet, une section repliée se réduit à sa ligne
+  d'en-tête et les autres prennent sa place. Faire glisser la ligne entre deux
+  sections agrandit l'une et réduit la suivante, les suivantes cédant à leur
+  tour quand une section n'a plus que son en-tête et une ligne ; `Ctrl+N` puis
+  `+` ou `-` fait de même au clavier. Les tailles sont conservées, et une
+  section repliée le reste après un redémarrage (par dépôt, comme dans
+  l'interface terminal).
+  Chaque ligne de branche commence par une petite icône de branche, et chaque
+  ligne de tag par une icône de tag, dans la couleur de la ligne.
 - **Des boîtes de dialogue déplaçables et redimensionnables** : faites glisser
   une boîte par sa barre de titre, redimensionnez les plus grandes par l'un de
   leurs quatre bords et de leurs quatre coins, et double-cliquez sur la barre de

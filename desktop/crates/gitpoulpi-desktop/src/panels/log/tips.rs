@@ -2,7 +2,7 @@
 //! the name and the email, Date the full timestamp, SHA the whole hash, Changes the full statistic line,
 //! Ref the ref's name (one ref) or every ref of the commit (the `+N` chip). The Graph column has none.
 
-use std::sync::Mutex;
+use std::cell::{Cell, RefCell};
 
 use gitpoulpi_app::dates::DateSettings;
 use gitpoulpi_core::domain::{CommitNode, CommitStat};
@@ -41,35 +41,39 @@ pub fn changes_line(stat: &CommitStat) -> String {
     )
 }
 
-/// The text of the last tooltip that was asked for (tests read it: a tooltip is built when the pointer
-/// has rested on its cell).
-static LAST: Mutex<Option<String>> = Mutex::new(None);
+thread_local! {
+    /// The text of the last tooltip that was asked for (tests read it: a tooltip is built when the pointer
+    /// has rested on its cell). Per thread, so per window test: tooltips are built on the thread that runs
+    /// the window (the UI thread, or the test's own), and a shared record let a hover test running beside
+    /// another in the same binary read the other's tooltip.
+    static LAST: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// Whether the last author tooltip asked for showed the avatar (tests read it), per thread as [`LAST`].
+    static LAST_AVATAR: Cell<Option<bool>> = const { Cell::new(None) };
+}
 
-/// The last tooltip text shown.
+fn set_last(text: &str) {
+    LAST.with(|l| *l.borrow_mut() = Some(text.to_string()));
+}
+
+/// The last tooltip text shown on this thread.
 pub fn last_shown() -> Option<String> {
-    LAST.lock().ok().and_then(|g| g.clone())
+    LAST.with(|l| l.borrow().clone())
 }
 
 /// Forgets the last tooltip text.
 pub fn forget_last() {
-    if let Ok(mut g) = LAST.lock() {
-        *g = None;
-    }
+    LAST.with(|l| *l.borrow_mut() = None);
 }
 
 /// Records that a tooltip `text` was asked for (what [`last_shown`] reads).
 pub(crate) fn note(text: &str) {
-    if let Ok(mut g) = LAST.lock() {
-        *g = Some(text.to_string());
-    }
+    set_last(text);
 }
 
 /// Gives `el` the tooltip `text`.
 pub(crate) fn with_tip<E: StatefulInteractiveElement>(el: E, text: String) -> E {
     el.tooltip(move |window, cx| {
-        if let Ok(mut g) = LAST.lock() {
-            *g = Some(text.clone());
-        }
+        set_last(&text);
         crate::util::tip::guard(Tooltip::new(text.clone()).build(window, cx), window, cx)
     })
 }
@@ -83,12 +87,9 @@ pub struct AuthorPic {
     pub pictures: std::sync::Arc<super::pictures::Pictures>,
 }
 
-/// Whether the last author tooltip asked for showed the avatar (tests read it).
-static LAST_AVATAR: Mutex<Option<bool>> = Mutex::new(None);
-
 /// Whether the last author tooltip showed the avatar (`None`: none was asked for).
 pub fn last_author_avatar() -> Option<bool> {
-    LAST_AVATAR.lock().ok().and_then(|g| *g)
+    LAST_AVATAR.with(Cell::get)
 }
 
 /// The author's tooltip: the text alone, or with `pic` the avatar beside it.
@@ -102,12 +103,8 @@ pub(crate) fn with_author_tip<E: StatefulInteractiveElement>(
     };
     let pic = std::rc::Rc::new(pic);
     el.tooltip(move |window, cx| {
-        if let Ok(mut g) = LAST.lock() {
-            *g = Some(text.clone());
-        }
-        if let Ok(mut g) = LAST_AVATAR.lock() {
-            *g = Some(true);
-        }
+        set_last(&text);
+        LAST_AVATAR.with(|a| a.set(Some(true)));
         let (text, pic) = (text.clone(), pic.clone());
         let tip = Tooltip::element(move |_, cx| {
             use gpui_kit::{ParentElement as _, Styled as _};
@@ -137,12 +134,8 @@ pub(crate) fn with_author_tip<E: StatefulInteractiveElement>(
 /// [`with_tip`] for the author's text alone, noting that no avatar was shown.
 fn with_author_text_tip<E: StatefulInteractiveElement>(el: E, text: String) -> E {
     el.tooltip(move |window, cx| {
-        if let Ok(mut g) = LAST.lock() {
-            *g = Some(text.clone());
-        }
-        if let Ok(mut g) = LAST_AVATAR.lock() {
-            *g = Some(false);
-        }
+        set_last(&text);
+        LAST_AVATAR.with(|a| a.set(Some(false)));
         crate::util::tip::guard(Tooltip::new(text.clone()).build(window, cx), window, cx)
     })
 }

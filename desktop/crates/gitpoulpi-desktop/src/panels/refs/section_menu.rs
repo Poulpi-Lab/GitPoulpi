@@ -12,6 +12,13 @@ pub(super) struct Maximized {
     parked_hosting: HashSet<u8>,
 }
 
+impl Maximized {
+    /// The folds a maximized section parked: what the repository keeps meanwhile (`folds.rs`).
+    pub(super) fn parked(&self) -> (&HashSet<Kind>, &HashSet<u8>) {
+        (&self.parked, &self.parked_hosting)
+    }
+}
+
 /// What the section menu needs to know about its section (the terminal UI's `SectionMenuState`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SectionMenuState {

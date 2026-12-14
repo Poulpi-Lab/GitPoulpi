@@ -55,6 +55,7 @@ mod paste_lists_window;
 mod path_elide_window;
 mod popup_over_chrome_window;
 mod push_select_window;
+mod refs_accordion_window;
 mod refs_auto_collapse_window;
 mod refs_branches_window;
 mod refs_fold_scope_window;

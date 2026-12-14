@@ -101,7 +101,19 @@ fn the_tint_key_flips_the_setting_and_the_status_line_says_which(cx: &mut TestAp
 #[gpui_kit::test]
 fn the_section_keys_grow_and_shrink_the_active_refs_section_and_keep_it(cx: &mut TestAppContext) {
     let prefs = tempfile::tempdir().unwrap();
-    let ((window, ws), _repo) = open_in(cx, prefs.path());
+    // A second open section (TAGS) for LOCAL to take its row from: the open sections fill the pane.
+    let repo = repo_with_side();
+    repo.git(&["tag", "v1"]);
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    wait_until(cx, "the TAGS section", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs
+                .read(cx)
+                .shown_sections()
+                .contains(&gitpoulpi_desktop::panels::refs::SectionKind::Tags)
+        })
+    });
+    run(cx, window, "palette.focus_log");
     let session = ws.read_with(cx, |ws, _| ws.backend().session().to_string());
     let heights = |session: &str| gitpoulpi_link::session_store::layout(session).sidebar_heights;
     assert!(heights(&session).iter().all(|h| *h == 0));
@@ -114,9 +126,31 @@ fn the_section_keys_grow_and_shrink_the_active_refs_section_and_keep_it(cx: &mut
         "{}",
         notice(cx, &ws)
     );
+    // Drawn at the pane's own height (the prefix's hint shortened it), then one row less.
+    let draw = |cx: &mut TestAppContext| {
+        for _ in 0..3 {
+            cx.update_window(window, |_, w, cx| {
+                w.refresh();
+                w.draw(cx).clear(cx);
+            })
+            .ok();
+            cx.run_until_parked();
+        }
+    };
+    let shown = |cx: &mut TestAppContext| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs
+                .read(cx)
+                .section_rows_shown(gitpoulpi_desktop::panels::refs::SectionKind::Local)
+        })
+    };
+    draw(cx);
+    let before = shown(cx);
     run(cx, window, "nav_prefix.shrink_section");
+    draw(cx);
+    assert_eq!(shown(cx), before - 1);
     let shrunk = *heights(&session).iter().find(|h| **h > 2).unwrap() - 2;
-    assert_eq!(shrunk, rows - 1);
+    assert_eq!(shrunk, before - 1, "and kept");
     // The palette's reset gives every section its automatic height back.
     run(cx, window, "palette.reset_refs_section_sizes");
     assert!(heights(&session).iter().all(|h| *h == 0));

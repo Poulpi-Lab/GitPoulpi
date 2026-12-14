@@ -38,6 +38,15 @@ desktop application:
 - **Drag and drop**: refs onto refs, files between the Unstaged and Staged
   boxes, rows of the rebase plan and of the Settings lists, board cards between
   columns.
+- **A Refs sidebar that fills its height**: the open sections share the whole
+  height of the pane, a folded section shrinks to its header line and the
+  others take its room. Dragging the line between two sections grows one and
+  shrinks the next, the following ones giving way once a section is down to
+  its header and one row; `Ctrl+N` then `+` or `-` does the same from the
+  keyboard. The sizes are kept, and a folded section stays folded after a
+  restart (per repository, as in the terminal UI).
+  Each branch row starts with a small branch icon and each tag row with a tag
+  icon, in the row's colour.
 - **Movable and resizable dialogs**: drag a dialog by its title bar, resize the
   larger ones by any of their four borders and four corners, and double-click the
   title bar to put a dialog back at its own size and place. The keyboard twin is

@@ -1,15 +1,18 @@
 ai = "AI 助手（除非 `ai.enabled = true`，否则关闭）：输出生成的提交消息，或解释某个提交或工作区更改"
 "ai --print_sent" = "打印将发送给模型的内容（密钥被遮蔽、敏感文件被排除之后的 system 和 user 文本），并且不发送任何内容。需要 `ai.enabled = true`，但不需要密钥和网络"
 "ai --send_all" = "完整发送每一项输入，即使超过其 `ai.limits.*` 上限。不带它时，超过上限的输入会被截断（冲突则被拒绝），回答会在 `truncated: [{part, detail?, bytes, limit, setting}]` 中说明截掉了什么"
+"branch delete" = "删除本地分支。若分支有既不在 HEAD 中也不在其上游中的提交则拒绝 (JSON 会给出数量和后续做法);`--force` 仍然删除 (撤销可恢复)"
 "commit --send_all" = "配合 `--ai`：即使 diff 超过 `ai.limits.diff_bytes` 也发送完整的 diff。不带它时，较大的 diff 会被截断，回答会说明（`truncated`）"
 "hosting review suggest --send_all" = "完整发送每一项输入，即使超过其 `ai.limits.*` 上限（diff、单个文件的 diff、描述、已有评论、上下文文件）。不带它时，超过上限的输入会被截断，回答会在 `truncated` 中说明截掉了什么"
+"index-lock remove --if_idle" = "在 GitPoulpi 确认仓库中没有正在运行的 git 进程后删除它,无论其存在多久 (有进程运行时拒绝)"
+"reset --stash" = "先将本地更改存入 stash (有自己的撤销条目),这样 hard reset 不会丢失任何内容"
 "stash push --send_all" = "配合 `--ai`：即使 diff 超过 `ai.limits.diff_bytes` 也发送完整的 diff。不带它时，较大的 diff 会被截断，回答会说明（`truncated`）"
 "ai commit-message" = "输出 AI 为已暂存更改（未暂存任何内容时则为所有更改）提议的提交消息。不会提交任何内容"
 "ai explain" = "解释一个提交（默认 HEAD），或用 --wip 解释工作区更改"
 "ai resolve-conflict" = "输出 AI 为冲突文件中的某一个合并冲突建议的解决方案（`--conflict N`，从 1 起；文件只有一个冲突时可省略）。只输出：不会写入或暂存任何内容，由调用方决定（`conflicts resolve --content-file` 可应用整个文件的结果）。需要 `ai.enabled = true`"
 "ai resolve-conflict --conflict" = "文件的第几个冲突，从 1 起"
 "ai resolve-conflict --path" = "有冲突的文件，相对于仓库根目录"
-autostash = "待处理的 auto-stash：GitPoulpi 为了执行 checkout、merge、rebase 或 pull 暂存了本地更改，但尚未恢复"
+autostash = "待处理的 auto-stash：GitPoulpi 为了执行 checkout、merge、rebase 或 pull 把本地更改 stash 了起来，但尚未恢复"
 "ai review-context" = "显示或设置 ✦ 代码评审草稿除 diff 外还会得到什么（`[ai.review]`）：仓库的 CLAUDE.md 和 AGENTS.md、另一个文件（路径或链接），以及是否在仓库中运行本地代理。`--repo` 和 `--project` 都不给时是全局默认值；`--repo PATH` 是某个已克隆仓库自己的值，`--project HOST/PROJECT` 是未克隆仓库的值。不带设置标志时输出这些值（`effective` 是评审实际得到的）；带设置标志时保存并输出结果。不需要模型，AI 关闭时也能用"
 "ai review-context --agents_md" = "将仓库的 AGENTS.md 提供给模型"
 "ai review-context --claude_md" = "将仓库的 CLAUDE.md 提供给模型"
@@ -32,7 +35,7 @@ blame = "某个版本中文件的逐行归属信息"
 "branch set-upstream" = "让 `<branch>` 跟踪 `<upstream>`（`origin/main`）"
 "branch track" = "创建一个跟踪远程跟踪分支的本地分支并检出它。`<upstream>` 的写法与引用列表一致（`origin/feature/login`）；`--name` 默认取分支部分"
 "branch unset-upstream" = "移除 `<branch>` 的 upstream"
-"checkout --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
+"checkout --autostash" = '把妨碍此操作的本地更改 stash 起来，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
 "cherry-pick --commits" = "要应用的提交，按顺序。给出 `--plan` 时省略"
 "cherry-pick --plan" = "一个 JSON `Vec<RebaseStep>`（形式与 `rebase --plan` 相同；见 `rebase-plan`），来自文件路径，或用 `-` 表示 stdin：各步骤按列表顺序 cherry-pick。此处只有 `Pick` 和 `Drop` 操作有意义（`Drop` 跳过该提交）；其他操作会被拒绝。不能与位置参数中的提交同时使用"
 "clone --branch" = "检出此分支，而不是远程的默认 HEAD"
@@ -267,7 +270,7 @@ lfs = "Git LFS：存放在仓库历史之外的大文件。任何移动或转换
 "mcp token --copy" = "通过终端（OSC 52）把完整令牌复制到剪贴板，不打印出来"
 "mcp token --rotate" = "用新令牌替换当前令牌；持有旧令牌的客户端会立即被拒绝"
 "mcp token --show" = "同时打印完整令牌，供你粘贴到客户端配置中"
-"merge --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
+"merge --autostash" = '把妨碍此操作的本地更改 stash 起来，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
 "merge --ff" = "分支允许时快进，否则生成 merge 提交（git 的默认行为）。仅对本次合并覆盖 `git.merge_fast_forward`"
 "merge --ff_only" = "只快进：分支已分叉时拒绝。仅对本次合并覆盖 `git.merge_fast_forward`"
 "merge --no_ff" = "始终生成 merge 提交，即使可以快进。仅对本次合并覆盖 `git.merge_fast_forward`"
@@ -276,7 +279,7 @@ patch = "写出补丁文件，或将补丁应用到工作区"
 "patch apply" = "将补丁文件应用到工作区"
 "patch create" = "写出补丁文件。`<revs>` 是一个或多个提交（从旧到新），每个生成一个补丁；改用 `--range a..b` 则涵盖区间内所有非合并提交；改用 `--wip` 则为工作区的当前更改（已暂存和未暂存）生成补丁，可用 `<paths>` 加以限制"
 "patch create --revs" = "没有 `--range`/`--wip` 时为提交版本（从旧到新）；使用 `--wip` 时为限制补丁范围的路径（为空表示所有已更改的文件）；使用 `--range` 时被忽略"
-"pull --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
+"pull --autostash" = '把妨碍此操作的本地更改 stash 起来，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
 "pull --mode" = "如何整合：`merge`（可能时快进）、`ff-only` 或 `rebase`。总是显式传给 git"
 "pull --remote" = "从此远程 pull 同名分支，而不是该分支的 upstream"
 "push --branch" = "要 push 的本地分支；省略时为已检出的分支"
@@ -285,7 +288,7 @@ patch = "写出补丁文件，或将补丁应用到工作区"
 "push --set_upstream" = "将 `<remote>/<branch>` 记录为该分支的 upstream"
 "rebase --abort" = "中止正在进行的 rebase，恢复分支和 HEAD"
 "rebase --autosquash" = "先用 `git rebase --autosquash` 的算法对 `--plan` 的步骤重新排序；没有 `--plan` 时，运行单纯的 `git rebase -i --autosquash`"
-"rebase --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
+"rebase --autostash" = '把妨碍此操作的本地更改 stash 起来，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
 "rebase --continue_" = "继续因冲突或 `edit` 步骤而停止的 rebase"
 "rebase --interactive" = "运行 `git rebase -i`。没有 `--plan` 时，只有单独的 `--autosquash` 有意义（这里没有交互式编辑器）；与 `--plan` 配合可给出明确的 todo 列表"
 "rebase --onto" = "要 rebase 到的分支/提交，或（使用 `--plan` 时）计划区间起点之后的 upstream。使用 `--root` 或 `--continue`/`--skip`/`--abort`/`--status` 之一时省略"
@@ -1266,11 +1269,11 @@ repo-auth = "此仓库用哪个身份进行认证（HTTPS 和 SSH）：本机自
 "sequence validate" = "对照步骤词汇表检查序列：未知或被排除的步骤、错误的选项、被强制的暂停。不带 id 或文件时检查所有可见序列。任何序列有问题时退出码为 2"
 "sequence validate --file" = "改为检查此 TOML 文件中的序列（`[[sequences]]`）"
 "sequence validate --id" = "序列 id"
-"branch create --checkout" = "在同一操作中也检出新分支（一次撤销）"
-"branch create --autostash" = "配合 `--checkout`：暂存妨碍检出的本地更改，创建并检出分支，然后在新分支上 pop 该 stash。若更改无法在那里干净地应用，它们会作为普通 stash 留在 stash 列表中（输出中的 `warnings` 会说明是哪一个）"
-"branch track --autostash" = "暂存妨碍检出的本地更改，创建并检出分支，然后在新分支上 pop 该 stash（若无法在那里干净地应用，则保留为普通 stash）"
-"stash pop --autostash" = "本地更改挡路时：先把它们暂存为一个新的、单独的 stash@{0}（所选 stash 移到下一个序号），pop 所选的 stash，再把你的更改放回其上"
-"stash apply --autostash" = "本地更改挡路时：先把它们暂存为一个新的、单独的 stash@{0}（所选 stash 移到下一个序号），应用所选的 stash，再把你的更改放回其上"
-"cherry-pick --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
-"revert --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
-"hosting checkout-pr --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
+"branch create --checkout" = "同时检出新分支，在同一操作中完成（只占一个撤销步骤）"
+"branch create --autostash" = "配合 `--checkout`：把妨碍检出的本地更改 stash 起来，创建并检出分支，然后在新分支上 pop 该 stash。若更改无法在那里干净地应用，它们会作为普通 stash 留在 stash 列表中（输出中的 `warnings` 会说明是哪一个）"
+"branch track --autostash" = "把妨碍检出的本地更改 stash 起来，创建并检出分支，然后在新分支上 pop 该 stash（若无法在那里干净地应用，则保留为普通 stash）"
+"stash pop --autostash" = "本地更改挡路时：先把它们 stash 为一个新的、单独的 stash@{0}（所选 stash 的序号随之加一），pop 所选的 stash，再把你的更改放回其上"
+"stash apply --autostash" = "本地更改挡路时：先把它们 stash 为一个新的、单独的 stash@{0}（所选 stash 的序号随之加一），应用所选的 stash，再把你的更改放回其上"
+"cherry-pick --autostash" = '把妨碍此操作的本地更改 stash 起来，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
+"revert --autostash" = '把妨碍此操作的本地更改 stash 起来，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
+"hosting checkout-pr --autostash" = '把妨碍此操作的本地更改 stash 起来，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'

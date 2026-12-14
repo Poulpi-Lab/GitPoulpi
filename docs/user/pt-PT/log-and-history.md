@@ -606,10 +606,10 @@ depois faz pop do stash. *Definições > Sincronização > Auto-stash das altera
 acompanhados. Uma árvore limpa nunca vê um stash. O stash, a operação e o pop
 são cada um desfazíveis.
 
-Também cobre o checkout que se segue à criação de um branch (*Criar branch aqui...*, um branch remoto ou um pull request obtido como novo branch), um rebase interativo, um cherry-pick, um revert e um pop ou apply de stash. Quando só ficheiros não acompanhados estorvam e a opção acima está desligada, o stash leva os ficheiros não acompanhados que bloqueiam, e só esses.
+Também cobre o checkout que se segue à criação de uma branch (*Criar branch aqui...*, uma branch remota ou o checkout de um pull request como nova branch), um rebase interativo, um cherry-pick, um revert e um pop ou apply de stash. Quando só ficheiros não acompanhados estorvam e a opção acima está desligada, o stash leva os ficheiros não acompanhados que bloqueiam, e só esses.
 
-- **Um novo branch**: as suas alterações vão para um stash, o branch é criado e obtido com checkout, e o stash é aplicado com pop sobre ele. Se não se aplicar de forma limpa, o branch continua obtido, as suas alterações são retiradas dos ficheiros dele (fica uma cópia em `refs/gitpoulpi-backup/autostash-keep-<time>`) e mantidas como um stash comum, e a linha de estado diz qual (*... foram mantidas em stash@{0}*); não há aviso. Anular desfaz o branch e depois o stash.
-- **Um pop ou apply de stash**: as suas alterações passam primeiro a um novo stash@{0} à parte, por isso o stash escolhido desce uma posição; é aplicado e depois as suas alterações voltam por cima com pop. O diálogo indica esta ordem. Se o stash escolhido entrar em conflito, as suas alterações esperam em stash@{0} (o aviso) até os conflitos estarem resolvidos. Enquanto há um auto-stash pendente, um pop ou apply de stash nunca faz stash por cima dele.
+- **Uma nova branch**: as suas alterações vão para um stash, a branch é criada e é feito o checkout dela, e depois é feito pop do stash sobre ela. Se as alterações não se aplicarem de forma limpa aí, o checkout da branch mantém-se, as suas alterações são retiradas dos ficheiros dela (fica uma cópia em `refs/gitpoulpi-backup/autostash-keep-<time>`) e mantidas como um stash normal, e a linha de estado diz qual (*... foram mantidas em stash@{0}*); não há aviso. Desfazer anula a branch e depois o stash.
+- **Um pop ou apply de stash**: as suas alterações passam primeiro a um novo stash@{0}, separado, por isso o stash escolhido desce uma posição; é aplicado e depois as suas alterações voltam por cima com pop. O diálogo indica esta ordem. Se o stash escolhido entrar em conflito, as suas alterações esperam em stash@{0} (o aviso) até os conflitos estarem resolvidos. Enquanto há um auto-stash pendente, um pop ou apply de stash nunca faz stash por cima dele.
 
 Se o stash não puder ser reposto (entra em conflito com o resultado, ou um merge
 ou rebase parou nos seus próprios conflitos), fica na lista de stashes. Um
@@ -665,3 +665,28 @@ rebase, resolução de conflitos, `stash push`, `reset` e `stash pop` / `apply` 
 Quando o auto-stash espera por um merge ou rebase que parou em conflitos, é
 feito pop automaticamente assim que essa operação termina (no GitPoulpi, ou com
 git simples seguido de uma atualização).
+
+## Ações propostas em vez de recusas
+
+Quando o GitPoulpi não pode fazer o que pediu, ou quando isso perderia trabalho, não se limita a dizer que não: um pequeno menu propõe o que pode ser feito e oferece sempre *Cancelar*. Nada muda até escolher uma linha. Cada ação proposta é uma operação normal, com a sua própria entrada de anulação.
+
+| Situação | Proposta |
+|---|---|
+| Eliminar um ramo com commits que não estão em HEAD nem no upstream | A confirmação de eliminação diz quantos commits se perderiam |
+| Eliminar o ramo em checkout | Fazer checkout de outro ramo (primeiro o ramo predefinido) e depois eliminar |
+| Pull (só avanço rápido) ou avanço rápido com histórico divergente | Merge, ou rebase |
+| *Pull de todos os ramos* ignorou um ramo divergente | Merge ou rebase desse ramo |
+| Push ou pull com HEAD desligado | Criar um ramo aqui |
+| Checkout, anular ou rebase interativo enquanto um merge, rebase, cherry-pick ou revert está parado | Terminá-lo (um rebase: continuar; os outros: commit), ou cancelá-lo, e depois prosseguir |
+| Reset (hard) com alterações locais | Guardá-las primeiro num stash, ou fazer o reset descartando-as |
+| Tag nova com um nome que já existe | Mover a tag |
+| Ramo remoto cujo nome local está ocupado | Escolher outro nome, ou fazer o ramo existente segui-lo |
+| Fazer checkout de um ramo que outro worktree tem | Abrir esse worktree |
+| Abrir um submódulo que não está clonado | Inicializá-lo e atualizá-lo |
+| `.git/index.lock` deixado para trás | Remover o bloqueio (só quando nenhum programa git está a correr no repositório) |
+| Push ou pull sem remoto | Adicionar um remoto |
+| Push forçado recusado porque o remoto mudou | Fetch e depois push de novo (com uma nova confirmação) |
+
+Um reset (hard) sem alterações locais corre sem pergunta: só move o ramo, e Anular repõe-no.
+
+A CLI e o MCP recebem a mesma escolha no JSON: a recusa traz `guidance` com `case` (por exemplo `delete_unmerged`, `diverged`, `no_remote`), os dados do caso, uma `message` e `suggestions`, os comandos que fazem cada ação proposta. Algumas opções fazem-no diretamente: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

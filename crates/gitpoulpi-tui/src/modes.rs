@@ -339,7 +339,6 @@ impl ConfirmAction {
                 | PendingDestructive::DiscardHunk { .. }
                 | PendingDestructive::DiscardLines { .. },
             ) => W::Discard,
-            ConfirmAction::Destructive(PendingDestructive::ResetHard { .. }) => W::Reset,
             ConfirmAction::Destructive(PendingDestructive::Revert { .. }) => W::Revert,
             ConfirmAction::Destructive(PendingDestructive::RestoreFiles { .. }) => W::Restore,
             ConfirmAction::Destructive(
@@ -420,6 +419,16 @@ pub(crate) enum RefNameOp {
         name: String,
         spot: RenameSpot,
     },
+    /// The name of a new local branch tracking `upstream` (`origin/x`), when
+    /// the remote branch's own name is taken by another local branch (the
+    /// guided "Choose another name...").
+    NewTrackingBranch {
+        upstream: String,
+    },
+    /// The name of a new branch at HEAD, checked out at once: the guided
+    /// "Create a branch here..." on a detached HEAD, so the refused push or
+    /// pull can run next (`Action::BranchCreateAtHead`).
+    NewBranchSwitch,
     /// Type the name (with its extension) of a new empty file, relative to
     /// this folder (empty = the repository root): `Create File` and a
     /// folder's `Create a file in this folder`. See `gitpoulpi_app::new_file`.
@@ -488,14 +497,6 @@ pub(crate) enum PendingDestructive {
     DiscardLines {
         path: PathBuf,
         selector: LineSelector,
-    },
-    /// `reset --hard`, and only that. Soft and mixed resets go straight
-    /// through: they move the branch pointer but leave every byte of work in
-    /// the index or working tree, and the move is in the reflog. Hard throws
-    /// the working tree away with nothing holding a copy, the same "no undo
-    /// possible" category as `DiscardFile` above, so it takes the same route.
-    ResetHard {
-        target: Oid,
     },
     /// Revert rewrites the working tree from a commit's inverse, so any
     /// uncommitted edit it touches is gone. It is confirmed for that, not
@@ -602,10 +603,6 @@ impl PendingDestructive {
             PendingDestructive::DiscardLines { path, selector } => {
                 Action::DiscardLines { path, selector }
             }
-            PendingDestructive::ResetHard { target } => Action::Reset {
-                target,
-                mode: gitpoulpi_core::domain::ResetMode::Hard,
-            },
             PendingDestructive::Revert { commit, mainline } => Action::Revert { commit, mainline },
             PendingDestructive::AbortRebase => Action::RebaseAbort,
             PendingDestructive::AbortOperation => Action::OperationAbort,

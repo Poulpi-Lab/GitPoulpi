@@ -225,38 +225,54 @@ fn hovering_a_menu_entry_over_the_tab_bar_lights_no_tab() {
     rig.term.stop().unwrap();
 }
 
-/// A submenu of the menu (it replaces the entries in place) is a popup like the
-/// menu: its last entry, drawn over the status line's Activity button, takes the
-/// click.
+/// A submenu of the menu (drawn beside it, the menu staying) is a popup like
+/// the menu: its entry drawn over the status line's Activity button takes the
+/// click. The commit carries `other`, so the menu ends on an `other ›`
+/// submenu: `End` brings it down to the status line and `Right` opens it
+/// there. The menu hangs from a column that puts the submenu, on the menu's
+/// right, over the button; its last row on screen, on the status line, is
+/// `Create worktree from other...`.
 #[test]
 fn a_submenu_entry_over_the_status_line_takes_the_click() {
-    let mut rig = rig_sized("pty-popup-chrome-sub", 66, 9);
+    let mut rig = rig_sized("pty-popup-chrome-sub", 160, 9);
     let before = rig.term.screen();
     let (act_col, status_row) = at(&before, "Activity");
-    let s = open_commit_menu_at(&mut rig.term, Some(28));
-    let (c, r) = at(&s, "Reset main to this commit");
-    rig.term.click(c + 3, r).unwrap();
+    open_commit_menu_at(&mut rig.term, Some(act_col.saturating_sub(90)));
+    rig.term.send_keys("End").unwrap();
+    rig.term.send_keys("Right").unwrap();
+    let entry = "Create worktree from other...";
     let s = rig
         .term
-        .wait_for("the Reset submenu", STEP, |s| s.contains("Hard..."))
+        .wait_for("the other submenu", STEP, |s| {
+            s.contains("Check out other") && s.contains(entry)
+        })
         .unwrap_or_else(|e| panic!("{e}\n{}", rig.term.text()));
-    let (hc, hr) = at(&s, "Hard...");
+    let (ec, er) = at(&s, entry);
     assert_eq!(
-        hr,
+        er,
         status_row,
         "the entry sits on the status line:\n{}",
         s.text()
     );
     assert!(
-        hc <= act_col && act_col < hc + 36,
-        "the Activity button is under the entry ({act_col} vs {hc}):\n{}",
+        ec <= act_col && act_col + 1 < ec + 56,
+        "the Activity button is under the entry ({act_col} vs {ec}):\n{}",
         s.text()
     );
     rig.term.click(act_col + 1, status_row).unwrap();
     rig.term
-        .wait_for("the confirmation, no Activity Log", STEP, |s| {
-            s.contains("Confirm") && !s.contains("Activity Log")
+        .wait_for("the menu closed by its entry", STEP, |s| {
+            !s.contains("Check out other")
         })
         .unwrap_or_else(|e| panic!("{e}\n{}", rig.term.text()));
+    let s = rig
+        .term
+        .wait_for_stable(Duration::from_millis(500), STEP)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        !s.contains("Activity Log"),
+        "the press reached the Activity button under the entry:\n{}",
+        s.text()
+    );
     rig.term.stop().unwrap();
 }

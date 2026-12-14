@@ -86,6 +86,13 @@ in [Tastenkürzel](keybindings.md#filterbare-popup-listen).
 **Desktop:** In den Einstellungen von [GitPoulpi Desktop](desktop.md) wählt
 jede Auswahlliste beim ersten Klick, auch die mit einem Filterfeld.
 
+Eine Zeile, die mit `›` endet, öffnet ein Untermenü neben dem Menü, und das
+Menü bleibt offen. Lassen Sie den Zeiger kurz auf der Zeile ruhen, klicken Sie
+darauf oder drücken Sie `Right` oder `Enter`. `Left` oder `Esc` schließt das
+Untermenü. Ruht der Zeiger auf einer anderen Zeile des Menüs, schließt sich das
+Untermenü. Sie können den Zeiger direkt zum Untermenü bewegen, auch über andere
+Zeilen hinweg: Es bleibt offen, solange Sie sich darauf zubewegen.
+
 ## Bildlaufleisten
 
 Jeder Bereich, der scrollen kann, zeigt an seinem Rand eine dünne Bildlaufleiste, wenn

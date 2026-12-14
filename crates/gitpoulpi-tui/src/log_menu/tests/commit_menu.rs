@@ -78,7 +78,7 @@ fn the_commit_menu_resolves_a_row_to_the_commit_actually_drawn_there() {
 /// modal, and they submit the action the modal promises - a mismatch
 /// here is a prompt that says one thing and does another.
 #[test]
-fn only_revert_and_reset_hard_go_through_the_confirm_modal() {
+fn only_revert_goes_through_the_confirm_modal() {
     use gitpoulpi_core::domain::ResetMode;
     let target = oid(1);
 
@@ -86,6 +86,8 @@ fn only_revert_and_reset_hard_go_through_the_confirm_modal() {
         LogContextAction::CherryPick,
         LogContextAction::Reset(ResetMode::Soft),
         LogContextAction::Reset(ResetMode::Mixed),
+        // Guarded by the daemon instead: local changes make it a question.
+        LogContextAction::Reset(ResetMode::Hard),
     ] {
         assert!(
             log_action_confirmation(action, target).is_none(),
@@ -100,21 +102,12 @@ fn only_revert_and_reset_hard_go_through_the_confirm_modal() {
         pending.into_action(),
         Action::Revert { commit: o, mainline: None } if o == target
     ));
-
-    let (prompt, pending) =
-        log_action_confirmation(LogContextAction::Reset(ResetMode::Hard), target)
-            .expect("reset --hard discards the working tree");
-    assert!(prompt.contains("cannot be undone"), "got: {prompt}");
-    assert!(matches!(
-        pending.into_action(),
-        Action::Reset { target: t, mode: ResetMode::Hard } if t == target
-    ));
 }
 
 /// Drawn through the shipped renderer, not a copy of its geometry:
 /// every row the menu paints must be clickable, and the click must
 /// land on the row whose label is under the pointer. Driven at the
-/// top level *and* inside the Reset submenu, because the drill-in is
+/// top level *and* with the Reset submenu open beside it, because the submenu is
 /// where a second, hand-rolled geometry would have crept in.
 #[test]
 fn every_row_the_commit_menu_paints_is_hit_testable_at_its_own_label() {
@@ -211,8 +204,8 @@ fn every_row_the_commit_menu_paints_is_hit_testable_at_its_own_label() {
         }
 
         // The caption names the commit every row acts on, at every
-        // depth -- the drill-in hides the parent list, not the
-        // subject.
+        // depth -- the top level keeps it while a submenu is open beside
+        // it.
         let title: String = (0..80)
             .map(|x| buf.cell((x, hits[0].0.y - 1)).unwrap().symbol().to_string())
             .collect();
@@ -519,7 +512,7 @@ fn rebase_from_here_uses_the_clicked_commit_as_the_base() {
     assert_eq!(planned, vec![oid(3), oid(4)], "oldest first, base excluded");
 }
 
-/// The advanced rewrite sits in one drill-in submenu: one commit offers "from
+/// The advanced rewrite sits in one submenu: one commit offers "from
 /// this commit to HEAD" and the workbench, a multi-selection "Selected
 /// commits" and the workbench. Each row opens the workbench with its scope.
 #[test]

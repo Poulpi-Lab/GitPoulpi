@@ -322,7 +322,7 @@ Blame 显示整个文件，带行号和语法着色，并在代码**右侧**给�
 
 它也适用于创建分支之后的 checkout（*在此创建分支…*、作为新分支 checkout 的远程分支或 pull request）、交互式 rebase、cherry-pick、revert，以及 stash 的 pop 或 apply。当挡路的只有未跟踪文件且上面的设置关闭时，stash 只带上那些造成阻挡的未跟踪文件。
 
-- **新分支**：先 stash 你的更改，创建并 checkout 分支，再在其上 pop 该 stash。如果无法干净地应用，分支仍保持 checkout，你的更改会从它的文件中撤出（副本保存在 `refs/gitpoulpi-backup/autostash-keep-<time>` 下），并保留为普通 stash，状态栏会说明是哪一个（*... 已保留在 stash@{0} 中*）；不会出现横幅。撤销会先撤回分支，再撤回 stash。
+- **新分支**：先 stash 你的更改，创建并 checkout 分支，再在其上 pop 该 stash。如果无法干净地应用，分支仍保持 checkout，你的更改会从它的文件中移除（副本保存在 `refs/gitpoulpi-backup/autostash-keep-<time>` 下），并保留为普通 stash，状态栏会说明是哪一个（*... 已保留在 stash@{0} 中*）；不会出现横幅。撤销会先撤回分支，再撤回 stash。
 - **stash 的 pop 或 apply**：你的更改先成为一个单独的新 stash@{0}，因此你选的 stash 会下移一位；先应用它，再把你的更改 pop 回到上面。对话框会说明这个顺序。如果所选 stash 发生冲突，你的更改会在 stash@{0} 中等待（横幅），直到冲突解决。有自动 stash 待处理时，stash 的 pop 或 apply 绝不会在它上面再 stash。
 
 如果 stash 无法放回（它与结果冲突，或 merge 或 rebase 因自己的冲突而停下），它会留在 stash 列表中。**Log 上方的横幅**会显示 *自动 stash 待处理：你在 checkout 之前的更改在 stash@{n} 中*。横幅会跟随工作区当前的状态：在有冲突的 pop 之后，它会说明是否还有冲突、冲突是否已解决，或者放回的更改是否已被丢弃或取消暂存（此时 stash 是唯一的副本，横幅也会这样说明）。根据状态，它的按钮：
@@ -352,3 +352,28 @@ Blame 显示整个文件，带行号和语法着色，并在代码**右侧**给�
 **在 auto-stash 待处理期间，会移动历史的操作被拒绝：**检出分支或 commit、merge、rebase（包括交互式）、pull、fast-forward、cherry-pick、revert、reword、AI 撰写 commit 以及重做。窗口会把这些按钮和命令面板项置灰并给出原因。CLI 和 MCP 会得到 `PendingAutoStash` 错误（退出码 1）。其他一切仍然允许：读取、stage、丢弃、commit、分支、tag、远程、fetch、push、rebase 的继续 / 跳过 / 中止、冲突解决、`stash push`、`reset`，以及 `stash pop` / `apply` / `drop`。撤销同样允许。
 
 当 auto-stash 在等待一个因冲突而停下的 merge 或 rebase 时，该操作一结束（在 GitPoulpi 中，或用普通 git 完成后刷新），它就会自动被 pop。
+
+## 用建议的操作代替拒绝
+
+当 GitPoulpi 无法完成你要求的操作，或者这样做会丢失工作时，它不只是拒绝：一个小菜单会提出可以做的事，并且总会提供 *取消*。在你选择一行之前什么都不会改变。每个建议的操作都是普通操作，有自己的撤销条目。
+
+| 情况 | 建议 |
+|---|---|
+| 删除一个有既不在 HEAD 中也不在其上游中的提交的分支 | 删除确认会说明会丢失多少个提交 |
+| 删除已检出的分支 | 检出另一个分支（先是默认分支），然后删除 |
+| 在已分叉的历史上 pull（仅快进）或快进 | merge 或 rebase |
+| *pull 所有分支* 跳过了一个已分叉的分支 | 对该分支 merge 或 rebase |
+| 在分离的 HEAD 上 push 或 pull | 在此创建分支 |
+| 在 merge、rebase、cherry-pick 或 revert 停止时 checkout、撤销或交互式 rebase | 先完成它（rebase：继续；其他：commit）或中止，然后执行 |
+| 有本地更改时 reset (hard) | 先 stash 它们，或 reset 并丢弃它们 |
+| 新 tag 的名称已存在 | 移动该 tag |
+| 远程分支的本地名称已被占用 | 选择其他名称，或让现有分支跟踪它 |
+| 检出另一个工作树中的分支 | 打开那个工作树 |
+| 打开尚未克隆的子模块 | 初始化并更新它 |
+| 遗留的 `.git/index.lock` | 移除锁（仅当仓库中没有正在运行的 git 程序时） |
+| 没有远程仓库时 push 或 pull | 添加远程仓库 |
+| 因远程已变动而被拒绝的强制 push | fetch，然后再次 push（会重新确认） |
+
+没有本地更改的 reset (hard) 不会询问：它只移动分支，撤销可以移回。
+
+CLI 和 MCP 在 JSON 中得到同样的选择：拒绝带有 `guidance`，包含 `case`（例如 `delete_unmerged`、`diverged`、`no_remote`）、该情况的信息、`message` 以及 `suggestions`，即执行每个建议操作的命令。有些选项会直接执行：`branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`。

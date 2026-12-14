@@ -166,6 +166,8 @@ impl FailureKind {
             ".lock': file exists",
             ".lock\": file exists",
             "another git process seems to be running",
+            // libgit2's wording.
+            "the index is locked",
         ]) {
             FailureKind::LockExists
         } else if has(&[
@@ -724,6 +726,7 @@ mod tests {
             ("CONFLICT (content): Merge conflict in a.txt\nAutomatic merge failed; fix conflicts", K::MergeConflict),
             ("error: Your local changes to the following files would be overwritten by merge:\n\ta.txt", K::WouldOverwrite),
             ("fatal: Unable to create '/r/.git/index.lock': File exists.", K::LockExists),
+            ("git2: the index is locked; this might be due to a concurrent or crashed process; class=Index (10); code=Locked (-14)", K::LockExists),
             ("fatal: unable to access 'https://h/r/': Could not resolve host: h", K::NetworkUnreachable),
             ("Host key verification failed.\nfatal: Could not read from remote repository.", K::HostKeyUnverified),
             ("ssh: connect to host h port 22: Network is unreachable", K::NetworkUnreachable),

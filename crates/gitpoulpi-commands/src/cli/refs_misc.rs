@@ -5,7 +5,7 @@ pub enum BranchAction {
     Create {
         name: String,
         at: Option<String>,
-        /// Check the new branch out too, in the same operation (one undo).
+        /// Also check out the new branch, in the same operation (one undo step).
         #[arg(long)]
         checkout: bool,
         /// With `--checkout`: stash local changes that block the checkout,
@@ -28,8 +28,13 @@ pub enum BranchAction {
         #[arg(long)]
         autostash: bool,
     },
+    /// Delete a local branch. Refused when it has commits that are in
+    /// neither HEAD nor its upstream (the JSON names how many, and how to
+    /// go on); `--force` deletes it anyway (Undo brings it back).
     Delete {
         name: String,
+        #[arg(long)]
+        force: bool,
     },
     /// Delete a branch from a remote, keeping any local branch of that
     /// name.
@@ -638,17 +643,17 @@ pub enum StashAction {
     },
     Pop {
         id: Option<String>,
-        /// Local changes in the way: stash them first as a new, separate
-        /// stash@{0} (the chosen stash moves to the next index), pop the
-        /// chosen one, then pop yours back on top.
+        /// When local changes are in the way, first stash them as a new,
+        /// separate stash@{0} (the chosen stash moves down one index), pop
+        /// the chosen one, then pop yours back on top.
         #[arg(long)]
         autostash: bool,
     },
     Apply {
         id: Option<String>,
-        /// Local changes in the way: stash them first as a new, separate
-        /// stash@{0} (the chosen stash moves to the next index), apply the
-        /// chosen one, then pop yours back on top.
+        /// When local changes are in the way, first stash them as a new,
+        /// separate stash@{0} (the chosen stash moves down one index), apply
+        /// the chosen one, then pop yours back on top.
         #[arg(long)]
         autostash: bool,
     },

@@ -85,6 +85,13 @@ em [Atalhos de teclado](keybindings.md#listas-de-popup-filtráveis).
 **Desktop:** nas Configurações do [GitPoulpi Desktop](desktop.md), toda lista
 suspensa escolhe no primeiro clique, inclusive as que têm um campo de filtro.
 
+Uma linha que termina em `›` abre um submenu ao lado do menu, e o menu continua
+aberto. Deixe o ponteiro um instante sobre a linha, clique nela ou pressione
+`Right` ou `Enter`. `Left` ou `Esc` fecha o submenu. Deixe o ponteiro sobre outra
+linha do menu e o submenu se fecha. Você pode levar o ponteiro direto ao submenu,
+mesmo passando por outras linhas: ele continua aberto enquanto você se move em
+direção a ele.
+
 ## Barras de rolagem
 
 Toda área que pode rolar mostra uma barra de rolagem fina na sua borda quando o

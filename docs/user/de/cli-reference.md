@@ -95,7 +95,7 @@ nummeriert.
 | `job cancel <id>` | Einen Job anhalten. Abgelehnt (Exit-Code 1, nichts ändert sich), wenn der Punkt überschritten ist, bis zu dem ein Anhalten sicher ist. Ctrl+C auf einem Befehl, der einen Job gestartet hat, bricht diesen Job ab. |
 | `job wait <id> [--timeout S]` | Warten, bis der Job endet, und seinen Endzustand ausgeben; Exit-Code 0 bei `Done`, 1 bei Fehlschlag, Abbruch oder Zeitüberschreitung. |
 | `index-lock show` | Die `index.lock` des Repositorys (`null`, wenn keine): Pfad, Alter in Sekunden, `stale` (älter als 10 s). |
-| `index-lock remove` | Eine veraltete `index.lock` löschen. Abgelehnt, solange sie jünger als 10 s ist oder keine existiert. |
+| `index-lock remove [--if-idle]` | Eine veraltete `index.lock` löschen. Abgelehnt, solange sie jünger als 10 s ist oder keine existiert. `--if-idle` entfernt sie unabhängig vom Alter, sobald kein git-Programm im Repository läuft. |
 | `rebase-plan [<upstream>] [--root]` | Die Commits, die ein interaktiver Rebase erneut abspielen würde, der älteste zuerst. |
 
 **Stagen und committen**
@@ -135,7 +135,7 @@ nummeriert.
 
 | Befehl | Was er tut |
 |---|---|
-| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name>`, `branch rename <old> <new>` | Lokale Branches. |
+| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name> [--force]`, `branch rename <old> <new>` | Lokale Branches. `branch delete` lehnt einen Branch mit Commits ab, die weder in HEAD noch in seinem Upstream sind (Exit-Code 2, `guidance`); `--force` löscht ihn trotzdem. |
 | `branch track <remote/branch> [--name N] [--autostash]` | Einen lokalen Branch anlegen, der einem Remote-Branch folgt, und ihn auschecken. |
 | `branch delete-remote <name> [--remote R]` | Einen Branch auf einem Remote löschen, den lokalen behalten. `undo --yes` schiebt ihn zurück, wie er war ([Rückgängig](undo-redo.md#einen-branch-oder-tag-auf-einem-remote-löschen)). |
 | `branch set-upstream <branch> <remote/branch>`, `branch unset-upstream <branch>` | Upstream. |
@@ -150,7 +150,7 @@ nummeriert.
 | `rebase <upstream> --interactive --plan <file\|->` | Nicht interaktiver „interaktiver“ Rebase aus einem JSON-Plan (`[{"commit", "action", "message"}]`, Aktionen `pick`, `reword`, `squash`, `fixup`, `drop`, `edit` oder ihre Ein-Buchstaben-Formen `p`, `r`, `s`, `f`, `d`, `e`; Groß-/Kleinschreibung egal, wie in einer Rebase-Todo-Liste); `--root`, `--onto-commit`, `--autosquash`. Bauen Sie ihn aus `rebase-plan`. |
 | `cherry-pick <commits>... [--autostash]` oder `cherry-pick --plan <file\|-> [--autostash]` | Commits der Reihe nach anwenden (Plan: Schritte `pick` / `drop`). |
 | `revert <commit> [-m <parent>] [--autostash]` | Einen Commit rückgängig machen (Revert). Ein Merge-Commit braucht `--mainline <parent>` (`-m`), die Nummer (ab 1) des Elternteils, der bleibt: `1` ist der Branch, auf dem der Merge erstellt wurde. |
-| `reset <target> --mode soft\|mixed\|hard` | Den Branch bewegen. |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | Den Branch bewegen. `--stash` sichert die lokalen Änderungen zuerst per Stash (mit eigenem Rückgängig-Eintrag). |
 | `tag move <name> <target> [--force-non-ff]`, `tag merge-branch <name> <branch> [-m M]` | `tag move` verschiebt einen lokalen Tag auf einen Commit, Branch oder Tag und behält seine Art (ein annotierter Tag behält Nachricht und Tagger; ein signierter Tag wird abgelehnt). Ohne `--force-non-ff` muss das Ziel vom Commit des Tags abstammen. Es wird nichts gepusht: Ein Remote, das den Tag hat, `differs` jetzt. `tag merge-branch` mergt einen Branch in den Commit des Tags (detached, kein Branch bewegt sich, der Arbeitsbaum bleibt unberührt) und verschiebt den Tag auf den Merge-Commit; ein Konflikt ändert nichts. Je ein Rückgängig-Schritt. JSON: `{moved, to, forced}` und `{merged, tag, commit}`. |
 | `tag list [--unpushed]`, `tag create <name> [at] [-m M]`, `tag annotate <name> -m M` | Tags. `tag list` gibt jeden Tag mit seinem Aufenthaltsort aus, gelernt aus dem letzten Fetch oder Tag-Push (nie aus dem Netzwerk): `local` (er existiert hier), `remote` (die Remotes, die ihn haben), `differs_on` (Remotes, die ihn an einem anderen Commit halten) und `where`: `local`, `remote` (ein Remote hat ihn, dieses Repository nicht), `both` oder `differs`. |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | Löscht einen Tag: lokal (Standard), nur auf einem Remote (`git push R --delete`; nach außen wirksam und nicht rückgängig zu machen) oder hier und auf dem Remote, das ihn hat. Die Antwort trägt `scope` (`local`, `remote`, `both`) und, beim nur lokalen Löschen eines Tags, den ein Remote noch hat, `still_on` (der nächste `fetch` bringt ihn zurück). Ein kombiniertes Löschen entfernt zuerst das Remote; `undo` stellt dann nur den lokalen Tag wieder her, und `tag push` legt ihn wieder an. |

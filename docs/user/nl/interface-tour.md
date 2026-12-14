@@ -440,7 +440,7 @@ scheidingslijn of `Alt+0`.
   ![De help-overlay: de sectie Global met Ctrl+P, Ctrl+N, Ctrl+G, ? en de bewegingstoetsen, daarna de sectie Mouse basics](../images/help.png)
 - **Zoekbalk** (`f`): rechtsboven in de Log. Ze toont `n van N` treffers.
 - **Contextmenu's**: klik met rechts, of druk op `.` op de geselecteerde rij. Een rij met
-  `›` opent een submenu.
+  `›` opent een submenu naast het menu, dat open blijft.
 - **Dialoogvensters**: bevestigingen, een naam voor een branch of tag, Klonen, Init, Pull
   request maken, de keuzes na een geweigerde push en andere. `Enter` accepteert, `Esc`
   annuleert.

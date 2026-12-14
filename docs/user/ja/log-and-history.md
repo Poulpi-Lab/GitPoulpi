@@ -355,7 +355,7 @@ diff バーの `ファイル │ すべて` の切り替えの `ファイル` �
 
 ## 自動 stash
 
-未 commit の変更が checkout、pull、merge、rebase の妨げになるとき、GitPoulpi はそれらを一時的に退避できます。stash してから操作を実行し、その後 stash を pop します。*設定 > 同期 > 操作を妨げるローカルの変更を自動stash*（`general.auto_stash`）：
+未 commit の変更が checkout、pull、merge、rebase の妨げになるとき、GitPoulpi はそれらを一時的に退避できます。stash してから操作を実行し、その後 stash を pop します。*設定 > 同期 > 操作を妨げるローカルの変更を自動 stash*（`general.auto_stash`）：
 
 - **確認**（既定）：ダイアログに*変更を stash して続行*、*常に自動で stash する*（同じ動作に加えて `general.auto_stash = "always"` を設定するので、以後は尋ねられません。設定 > 同期で元に戻せます）、*キャンセル*が表示されます。CLI と MCP は、尋ねる代わりに失敗し、`--autostash` を案内します。
 - **常に**: 確認なしで実行します。**しない**: 操作は拒否されます。
@@ -365,7 +365,7 @@ diff バーの `ファイル │ すべて` の切り替えの `ファイル` �
 新しいブランチを作成した後の checkout（*ここにブランチを作成...*、新しいブランチとして checkout するリモートブランチや pull request）、対話的 rebase、cherry-pick、revert、stash の pop や apply も対象です。邪魔になっているのが未追跡ファイルだけで、上の設定がオフのときは、ブロックしている未追跡ファイルだけを stash に含めます。
 
 - **新しいブランチ**: 変更を stash し、ブランチを作成して checkout してから、そのブランチ上で stash を pop します。きれいに適用できない場合、ブランチは checkout されたままで、変更はそのファイルから取り除かれ（コピーは `refs/gitpoulpi-backup/autostash-keep-<time>` に残ります）、通常の stash として残ります。どの stash かはステータス行に表示されます（*... stash@{0} に残しました*）。バナーは出ません。元に戻すと、ブランチ、次に stash の順に戻ります。
-- **stash の pop や apply**: 変更はまず別の新しい stash@{0} になるので、選んだ stash は一つ下にずれます。それを適用してから、変更をその上に pop で戻します。この順序はダイアログに表示されます。選んだ stash が競合した場合、変更は競合が解決されるまで stash@{0}（バナー）で待ちます。自動 stash が保留中のときは、stash の pop や apply がその上にさらに stash を作ることはありません。
+- **stash の pop や apply**: 変更はまず別の新しい stash@{0} になるので、選んだ stash は 1 つ下にずれます。それを適用してから、変更をその上に pop で戻します。この順序はダイアログに表示されます。選んだ stash が競合した場合、変更は競合が解決されるまで stash@{0}（バナー）で待ちます。自動 stash が保留中のときは、stash の pop や apply がその上にさらに stash を作ることはありません。
 
 stash を戻せなかった場合（結果と競合した、または merge や rebase が自身の競合で停止した場合）は、stash 一覧に残ります。**ログの上のバナー**に*自動 stash が保留中：checkout の前の変更は stash@{n} にあります*と表示されます。バナーは作業ツリーの今の状態に合わせて変わります。競合した pop の後は、競合が残っているか、解決済みか、戻した変更が破棄またはステージから外されたか（その場合は stash が唯一のコピーで、バナーがそう伝えます）を示します。状態に応じたボタンは次のとおりです。
 
@@ -394,3 +394,28 @@ stash を戻せなかった場合（結果と競合した、または merge や 
 **自動 stash が保留中のあいだ、履歴を動かす操作は拒否されます。** ブランチまたは commit の checkout、merge、rebase（インタラクティブも）、pull、早送り、cherry-pick、revert、reword、AI による commit の構成、やり直しです。ウィンドウでは、これらのボタンとパレット項目がグレーになり、理由が表示されます。CLI と MCP には `PendingAutoStash` エラーが返ります（終了コード 1）。それ以外はすべて許可されます。読み取り、ステージ、破棄、commit、ブランチ、tag、リモート、fetch、push、rebase の続行/スキップ/中止、競合の解決、`stash push`、`reset`、`stash pop` / `apply` / `drop` です。元に戻すも許可されます。
 
 自動 stash が、競合で停止した merge または rebase を待っている場合は、その操作が終わった時点で自動的に pop されます（GitPoulpi 内で、または素の git で行った後に更新したとき）。
+
+## 拒否の代わりに提案される操作
+
+GitPoulpi は、頼まれた操作ができないときや作業が失われるときに、ただ断るだけではありません。小さなメニューでできることを提案し、必ず *キャンセル* も表示します。行を選ぶまで何も変わりません。提案される操作はそれぞれ通常の操作で、元に戻すの項目が付きます。
+
+| 状況 | 提案 |
+|---|---|
+| HEAD にも upstream にもないコミットがあるブランチの削除 | 削除の確認で、失われるコミットの数を示します |
+| チェックアウト中のブランチの削除 | 別のブランチ (まず既定のブランチ) をチェックアウトしてから削除 |
+| 分岐した履歴での pull (fast-forward のみ) または fast-forward | merge または rebase |
+| *すべてのブランチを pull* が分岐したブランチをスキップした | そのブランチを merge または rebase |
+| 切り離された HEAD での push または pull | ここにブランチを作成 |
+| merge、rebase、cherry-pick、revert が止まっている間の checkout、元に戻す、対話的 rebase | それを完了する (rebase: 続行、ほか: commit) か中止してから実行 |
+| ローカルの変更がある状態での reset (hard) | 先に stash する、または変更を破棄して reset |
+| 既存の名前での新しい tag | tag を移動 |
+| ローカル名が使われているリモートブランチ | 別の名前を選ぶ、または既存のブランチに追跡させる |
+| 別のワークツリーにあるブランチのチェックアウト | そのワークツリーを開く |
+| クローンされていないサブモジュールを開く | 初期化して更新 |
+| 残された `.git/index.lock` | ロックを削除 (リポジトリで git プログラムが動いていない場合のみ) |
+| リモートがない状態での push または pull | リモートを追加 |
+| リモートが動いたため拒否された強制 push | fetch してから再度 push (新しい確認付き) |
+
+ローカルの変更がない reset (hard) は確認なしで実行されます。ブランチを動かすだけで、元に戻すで戻せます。
+
+CLI と MCP も JSON で同じ選択を受け取ります。拒否には `guidance` が付き、`case` (例: `delete_unmerged`、`diverged`、`no_remote`)、その状況の情報、`message`、各提案を実行するコマンドの `suggestions` が入ります。いくつかのオプションは直接それを行います: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`。

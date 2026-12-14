@@ -511,7 +511,7 @@ on a divider or `Alt+0`.
 - **Search bar** (`f`): at the top right of the Log. It shows `n of N`
   matches.
 - **Context menus**: right-click, or press `.` on the selected row. A row
-  with `›` opens a submenu.
+  with `›` opens a submenu beside the menu, which stays open.
 - **Dialogs**: confirmations, a branch or tag name, Clone, Init, Create Pull
   Request, the choices after a rejected push, and others. `Enter` accepts,
   `Esc` cancels.

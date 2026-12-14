@@ -597,9 +597,9 @@ engellediğinde GitPoulpi bunları sizin için kenara alabilir: stash'ler, işle
 Temiz bir ağaç hiçbir zaman stash görmez. Stash, işlem ve pop ayrı ayrı geri
 alınabilir.
 
-Bir dal oluşturmanın ardından gelen checkout'u da (*Burada dal oluştur...*, yeni dal olarak checkout edilen bir uzak dal ya da pull request), etkileşimli bir rebase'i, bir cherry-pick'i, bir revert'ü ve bir stash pop ya da apply'ı da kapsar. Yolda yalnızca izlenmeyen dosyalar varsa ve yukarıdaki ayar kapalıysa, stash engelleyen izlenmeyen dosyaları alır, yalnızca onları.
+Otomatik stash ayrıca bir dal oluşturmanın ardından gelen checkout'u (*Burada dal oluştur...*, yeni dal olarak checkout edilen bir uzak dal ya da pull request), etkileşimli bir rebase'i, bir cherry-pick'i, bir revert'ü ve bir stash pop ya da apply'ı da kapsar. Yolda yalnızca izlenmeyen dosyalar varsa ve yukarıdaki ayar kapalıysa, stash yalnızca engel olan izlenmeyen dosyaları alır.
 
-- **Yeni bir dal**: değişiklikleriniz stash'lenir, dal oluşturulup checkout edilir ve stash onun üzerine pop edilir. Orada temiz uygulanmazsa dal checkout edilmiş kalır, değişiklikleriniz dalın dosyalarından yeniden çıkarılır (bir kopyası `refs/gitpoulpi-backup/autostash-keep-<time>` altında tutulur) ve sıradan bir stash olarak saklanır; durum satırı hangisi olduğunu söyler (*... stash@{0} içinde tutuluyor*); banner çıkmaz. Geri al önce dalı, sonra stash'i geri alır.
+- **Yeni bir dal**: değişiklikleriniz stash'lenir, dal oluşturulup checkout edilir ve stash onun üzerine pop edilir. Orada temiz uygulanmazsa dal checkout edilmiş kalır, değişiklikleriniz dalın dosyalarından çıkarılır (bir kopyası `refs/gitpoulpi-backup/autostash-keep-<time>` altında tutulur) ve sıradan bir stash olarak saklanır; durum satırı hangisi olduğunu söyler (*... stash@{0} içinde tutuluyor*); banner çıkmaz. Geri al önce dalı, sonra stash'i geri alır.
 - **Bir stash pop ya da apply**: değişiklikleriniz önce yeni, ayrı bir stash@{0} olur, bu yüzden seçtiğiniz stash bir sıra aşağı kayar; o uygulanır, ardından değişiklikleriniz üstüne geri pop edilir. İletişim kutusu bu sırayı söyler. Seçilen stash çakışırsa değişiklikleriniz çakışmalar çözülene kadar stash@{0} içinde (banner) bekler. Bir otomatik stash beklerken stash pop ya da apply asla onun üstüne stash yapmaz.
 
 Stash geri konamazsa (sonuçla çakışır veya bir merge ya da rebase kendi
@@ -657,3 +657,28 @@ fetch, push, rebase continue / skip / abort, çakışma çözümü, `stash push`
 Otomatik stash, çakışmalarda durmuş bir merge veya rebase'i beklerken, o
 işlem biter bitmez (GitPoulpi'de ya da düz git ve ardından bir yenilemeyle)
 kendiliğinden pop edilir.
+
+## Ret yerine önerilen eylemler
+
+GitPoulpi istediğinizi yapamadığında ya da bu iş kaybettireceğinde yalnızca hayır demez: küçük bir menü yapılabilecekleri önerir ve her zaman *İptal* sunar. Bir satır seçene kadar hiçbir şey değişmez. Önerilen her eylem, kendi geri alma kaydı olan sıradan bir işlemdir.
+
+| Durum | Öneri |
+|---|---|
+| Ne HEAD içinde ne de upstream dalında bulunan commit'leri olan bir dalı silmek | Silme onayı kaç commit'in kaybolacağını söyler |
+| Etkin dalı silmek | Başka bir dala geç (önce varsayılan dal), sonra sil |
+| Ayrışmış geçmişte pull (yalnızca ileri sarma) ya da ileri sarma | Merge ya da rebase |
+| *Tüm dalları pull et* ayrışmış bir dalı atladı | O dalda merge ya da rebase |
+| Ayrık HEAD ile push ya da pull | Burada bir dal oluştur |
+| Bir merge, rebase, cherry-pick ya da revert durmuşken checkout, geri alma ya da etkileşimli rebase | Onu bitir (rebase: sürdür; diğerleri: commit) ya da iptal et, sonra devam et |
+| Yerel değişikliklerle reset (hard) | Önce stash içine al, ya da reset yapıp onları at |
+| Var olan bir adla yeni tag | Tag'i taşı |
+| Yerel adı alınmış uzak dal | Başka bir ad seç, ya da var olan dal onu izlesin |
+| Başka bir worktree'nin kullandığı dala geçmek | O worktree'yi aç |
+| Klonlanmamış bir alt modülü açmak | Başlat ve güncelle |
+| Geride kalmış `.git/index.lock` | Kilidi kaldır (yalnızca depoda hiçbir git programı çalışmıyorsa) |
+| Uzak depo olmadan push ya da pull | Uzak depo ekle |
+| Uzak depo değiştiği için reddedilen zorlamalı push | Fetch, sonra yeniden push (yeni bir onayla) |
+
+Yerel değişiklik yokken reset (hard) soru sormadan çalışır: yalnızca dalı taşır ve Geri al onu geri taşır.
+
+CLI ve MCP aynı seçimi JSON içinde alır: ret, `case` (örneğin `delete_unmerged`, `diverged`, `no_remote`), durumun bilgileri, bir `message` ve her önerilen eylemi yapan komutlar olan `suggestions` ile `guidance` taşır. Bazı seçenekler bunu doğrudan yapar: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

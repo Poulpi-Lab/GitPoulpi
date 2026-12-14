@@ -1,8 +1,11 @@
 ai = "AI-hjälpmedel (av om inte `ai.enabled = true`): skriver ut ett genererat commit-meddelande, eller förklarar en commit eller ändringarna i arbetskatalogen"
 "ai --print_sent" = "Skriver ut vad som skulle skickas till modellen (system- och användartexten efter att hemligheter maskerats och känsliga filer utelämnats) och skickar ingenting. Kräver `ai.enabled = true`, men ingen nyckel och inget nätverk"
 "ai --send_all" = "Skicka varje indata hel, även över sin gräns `ai.limits.*`. Utan det trunkeras en indata över en gräns (en konflikt avvisas) och svaret anger vad som klipptes av i `truncated: [{part, detail?, bytes, limit, setting}]`"
+"branch delete" = "Tar bort en lokal gren. Nekas när den har commits som varken finns i HEAD eller i dess upstream (JSON anger hur många och hur du går vidare); `--force` tar bort den ändå (Ångra tar tillbaka den)"
 "commit --send_all" = "Med `--ai`: skicka hela diffen även när den överskrider `ai.limits.diff_bytes`. Utan det trunkeras en större diff och svaret anger det (`truncated`)"
 "hosting review suggest --send_all" = "Skicka varje indata hel, även över sin gräns `ai.limits.*` (diffen, en fils diff, beskrivningen, de befintliga kommentarerna, kontextfilerna). Utan det trunkeras en indata över en gräns och svaret anger vad som klipptes av i `truncated`"
+"index-lock remove --if_idle" = "Tar bort det oavsett ålder, när GitPoulpi har kontrollerat att ingen git-process körs i repot (nekas medan en körs)"
+"reset --stash" = "Lägger först de lokala ändringarna i en stash (med en egen ångra-post), så att en hård reset inte förlorar något"
 "stash push --send_all" = "Med `--ai`: skicka hela diffen även när den överskrider `ai.limits.diff_bytes`. Utan det trunkeras en större diff och svaret anger det (`truncated`)"
 "ai commit-message" = "Skriver ut commit-meddelandet som AI:n föreslår för de stagade ändringarna (eller alla ändringar när inget är stagat). Commitar ingenting"
 "ai explain" = "Förklarar en commit (standard HEAD) eller, med --wip, ändringarna i arbetskatalogen"
@@ -1269,11 +1272,11 @@ repo-auth = "Vilken identitet det här repositoryt autentiserar sig med (HTTPS o
 "sequence validate" = "Kontrollera en sekvens mot stegvokabulären: okända eller uteslutna steg, felaktiga alternativ, en tvingad paus. Utan id eller fil, varje synlig sekvens. Slutkod 2 när något har ett problem"
 "sequence validate --file" = "Kontrollera i stället sekvenserna i denna TOML-fil (`[[sequences]]`)"
 "sequence validate --id" = "Sekvensens id"
-"branch create --checkout" = "Checkar även ut den nya grenen, i samma åtgärd (en ångring)"
-"branch create --autostash" = "Med `--checkout`: stashar lokala ändringar som blockerar checkouten, skapar grenen och checkar ut den, och poppar sedan stashen på den nya grenen. Går ändringarna inte att tillämpa rent där ligger de kvar i stashlistan som en vanlig stash (`warnings` i utdata säger vilken)"
+"branch create --checkout" = "Checkar även ut den nya grenen, i samma åtgärd (ett ångrasteg)"
+"branch create --autostash" = "Med `--checkout`: stashar lokala ändringar som blockerar checkouten, skapar grenen och checkar ut den, och poppar sedan stashen på den nya grenen. Går ändringarna inte att tillämpa rent där ligger de kvar i stash-listan som en vanlig stash (`warnings` i utdata säger vilken)"
 "branch track --autostash" = "Stashar lokala ändringar som blockerar checkouten, skapar grenen och checkar ut den, och poppar sedan stashen på den nya grenen (ligger kvar som vanlig stash om den inte går att tillämpa rent där)"
-"stash pop --autostash" = "Lokala ändringar i vägen: de stashas först som en ny, separat stash@{0} (den valda stashen flyttas till nästa index), den valda poppas och sedan kommer dina tillbaka ovanpå"
-"stash apply --autostash" = "Lokala ändringar i vägen: de stashas först som en ny, separat stash@{0} (den valda stashen flyttas till nästa index), den valda tillämpas och sedan kommer dina tillbaka ovanpå"
+"stash pop --autostash" = "Lokala ändringar i vägen: de stashas först som en ny, separat stash@{0} (den valda stashen flyttas till nästa index), den valda poppas och sedan poppas dina tillbaka ovanpå"
+"stash apply --autostash" = "Lokala ändringar i vägen: de stashas först som en ny, separat stash@{0} (den valda stashen flyttas till nästa index), den valda tillämpas och sedan poppas dina tillbaka ovanpå"
 "cherry-pick --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'
 "revert --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'
 "hosting checkout-pr --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'

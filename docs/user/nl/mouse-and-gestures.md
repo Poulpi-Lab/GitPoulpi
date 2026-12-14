@@ -66,6 +66,13 @@ voert de rij uit bij de eerste klik. De toetsen voor deze lijsten staan in
 **Desktop:** in de Instellingen van [GitPoulpi Desktop](desktop.md) kiest elke
 keuzelijst bij de eerste klik, ook die met een filterveld.
 
+Een rij die eindigt op `›` opent een submenu naast het menu, en het menu blijft
+open. Laat de aanwijzer even op de rij rusten, klik erop, of druk op `Right` of
+`Enter`. `Left` of `Esc` sluit het submenu. Laat je de aanwijzer op een andere rij
+van het menu rusten, dan sluit het submenu. Je kunt de aanwijzer recht naar het
+submenu bewegen, ook over andere rijen: het blijft open zolang je ernaartoe
+beweegt.
+
 ## Schuifbalken
 
 Elk gebied dat kan scrollen toont een dunne schuifbalk op zijn rand als de inhoud niet

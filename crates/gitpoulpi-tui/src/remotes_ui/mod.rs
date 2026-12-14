@@ -181,6 +181,8 @@ pub(crate) enum RemoteUiAction {
         local: String,
         upstream: String,
     },
+    /// Row `i` of the guided question (`RemoteUi::on_guided`).
+    Guided(usize),
     /// The auto-stash dialog's yes: resend the refused operation, wrapped
     /// so the daemon stashes what blocks it, runs it and pops the stash.
     AutoStashContinue,

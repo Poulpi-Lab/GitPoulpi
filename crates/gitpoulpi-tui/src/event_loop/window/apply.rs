@@ -38,6 +38,8 @@ impl WindowState {
         for effect in self.repo_dialogs.poll() {
             input::menu_actions::apply_effect(&mut self.command_ctx(), effect);
         }
+        // A guided row that opens another tab or the commit message.
+        self.apply_guided_followup();
         if self.switch_to.is_some() {
             self.should_quit = true;
         }

@@ -86,6 +86,13 @@ contestuale esegue la riga al primo clic. I tasti per questi elenchi sono in
 **Desktop:** nelle Impostazioni di [GitPoulpi Desktop](desktop.md), ogni elenco
 a discesa sceglie al primo clic, anche quelli con un campo di filtro.
 
+Una riga che termina con `›` apre un sottomenu accanto al menu, e il menu
+resta aperto. Lascia il puntatore un attimo sulla riga, fai clic su di essa,
+oppure premi `Right` o `Enter`. `Left` o `Esc` chiude il sottomenu. Se lasci il
+puntatore su un'altra riga del menu, il sottomenu si chiude. Puoi portare il
+puntatore dritto al sottomenu, anche passando sopra altre righe: resta aperto
+finché ti muovi verso di esso.
+
 ## Barre di scorrimento
 
 Ogni area che può scorrere mostra una sottile barra di scorrimento sul suo bordo

@@ -167,6 +167,16 @@ fn every_action() -> Vec<Action> {
             name: s("topic"),
             at: oid(3),
         },
+        Action::BranchCreateAtHead(s("rescue")),
+        Action::BranchDeleteCheck(s("topic")),
+        Action::ResetHardGuarded(oid(5)),
+        Action::IndexLockRemoveIdle,
+        Action::Then {
+            first: Box::new(Action::StashPushWith {
+                message: s("before"),
+            }),
+            then: Box::new(Action::ResetHardGuarded(oid(5))),
+        },
         Action::BranchCreateTracking {
             local_name: s("topic"),
             upstream: s("origin/topic"),
@@ -491,6 +501,7 @@ fn answer(command: OperationKind) -> serde_json::Value {
             "targets": [],
             "message": "pushed to 1 remote",
         }),
+        OperationKind::Resolve => json!(Oid([5; 20])),
         OperationKind::AddToGitignore => json!(true),
         OperationKind::ComposeCommits | OperationKind::LfsTrack | OperationKind::LfsUntrack => {
             json!([])

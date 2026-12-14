@@ -450,7 +450,30 @@ pub(crate) fn apply_remote_ui_action(action: RemoteUiAction, ctx: RemoteUiCtx<'_
             }
             None => None,
         },
+        RemoteUiAction::Guided(i) => {
+            let step = ui
+                .pending_guided
+                .take()
+                .and_then(|mut steps| (i < steps.len()).then(|| steps.swap_remove(i)));
+            match step {
+                Some(step) => run_guided_step(
+                    step,
+                    RemoteUiCtx {
+                        ui,
+                        refs,
+                        link,
+                        clipboard,
+                        input_mode,
+                        last_message,
+                        hidden_from_graph,
+                        solo_refs,
+                    },
+                ),
+                None => None,
+            }
+        }
         RemoteUiAction::Cancel => {
+            ui.pending_guided = None;
             ui.pending_autostash = None;
             ui.drop_dialog_ticket();
             None
@@ -458,6 +481,59 @@ pub(crate) fn apply_remote_ui_action(action: RemoteUiAction, ctx: RemoteUiCtx<'_
     };
     if let Some(message) = message {
         *last_message = Some(message);
+    }
+}
+
+/// Carries out one row of a guided question. Returns the status line.
+fn run_guided_step(step: gitpoulpi_link::guided::Step, ctx: RemoteUiCtx<'_>) -> Option<String> {
+    use gitpoulpi_link::guided::Step;
+    match step {
+        Step::Submit(action) => {
+            let said = action.activity_label();
+            ctx.link.submit_action(action);
+            Some(said)
+        }
+        Step::CreateBranchHere => {
+            *ctx.input_mode = InputMode::InlineName {
+                op: crate::modes::RefNameOp::NewBranchSwitch,
+                value: String::new(),
+            };
+            None
+        }
+        Step::OtherTrackingName { upstream } => {
+            let value = upstream
+                .split_once('/')
+                .map(|(_, b)| b.to_string())
+                .unwrap_or_default();
+            *ctx.input_mode = InputMode::InlineName {
+                op: crate::modes::RefNameOp::NewTrackingBranch { upstream },
+                value,
+            };
+            None
+        }
+        Step::OpenRepo(path) => {
+            ctx.ui.guided_followup = Some(GuidedFollowUp::OpenRepo(path));
+            None
+        }
+        Step::CommitToFinish => {
+            ctx.ui.guided_followup = Some(GuidedFollowUp::CommitToFinish);
+            None
+        }
+        Step::AddRemote => {
+            apply_remote_ui_action(RemoteUiAction::AddRemote, ctx);
+            None
+        }
+        Step::ForcePushAfterFetch { remote, branch } => {
+            apply_remote_ui_action(
+                RemoteUiAction::ForcePush {
+                    remote,
+                    branch,
+                    after_fetch: true,
+                },
+                ctx,
+            );
+            None
+        }
     }
 }
 

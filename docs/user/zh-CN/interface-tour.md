@@ -268,7 +268,7 @@ GitPoulpi 会记住你拖动过的每一个尺寸，跨标签页切换和重启�
 
   ![帮助浮层：列出 Ctrl+P、Ctrl+N、Ctrl+G、? 和移动按键的“全局”分区，然后是“鼠标基础”分区](../images/help.png)
 - **搜索栏**（`f`）：位于 Log 的右上角。它显示匹配项的 `n of N`。
-- **上下文菜单**：右键点击，或在所选行上按 `.`。带 `›` 的行会打开子菜单。
+- **上下文菜单**：右键点击，或在所选行上按 `.`。带 `›` 的行会在菜单旁边打开子菜单，原菜单保持打开。
 - **对话框**：确认、分支或 tag 名称、克隆、初始化、创建 pull request、push 被拒绝后的选择，等等。`Enter` 接受，`Esc` 取消。
 - **交互式 rebase** 和 **commit 撰写器**会用审阅界面取代 Log。参见[使用 Log](log-and-history.md#交互式-rebase)和[stage 与 commit](staging-and-committing.md#commit-撰写器把你的更改拆分成多次-commit)。
 

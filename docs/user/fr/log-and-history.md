@@ -579,10 +579,10 @@ l'opération, puis fait un pop du stash. *Paramètres > Synchronisation > Auto-s
 suivis. Un arbre propre ne voit jamais de stash. Le stash, l'opération et le pop
 sont chacun annulables.
 
-Il couvre aussi le checkout qui suit la création d'une branche (*Créer une branche ici...*, une branche distante ou une pull request extraite comme nouvelle branche), un rebase interactif, un cherry-pick, un revert, et un pop ou un apply de stash. Quand seuls des fichiers non suivis gênent et que le réglage ci-dessus est désactivé, le stash prend les fichiers non suivis qui bloquent, et seulement eux.
+L'auto-stash couvre aussi le checkout qui suit la création d'une branche (*Créer une branche ici...*, une branche distante ou une pull request extraite comme nouvelle branche), un rebase interactif, un cherry-pick, un revert, et un pop ou un apply de stash. Quand seuls des fichiers non suivis gênent et que le réglage ci-dessus est désactivé, le stash prend les fichiers non suivis qui bloquent, et seulement eux.
 
-- **Une nouvelle branche** : vos modifications sont mises en stash, la branche est créée et extraite, puis le stash est dépilé dessus. S'il ne s'applique pas proprement, la branche reste extraite, vos modifications sont retirées de ses fichiers (une copie est gardée sous `refs/gitpoulpi-backup/autostash-keep-<time>`) et conservées comme un stash ordinaire, et la ligne d'état dit lequel (*... conservées dans stash@{0}*) ; il n'y a pas de bandeau. Annuler reprend la branche, puis le stash.
-- **Un pop ou un apply de stash** : vos modifications deviennent d'abord un nouveau stash@{0} séparé, donc le stash choisi descend d'un rang ; il est appliqué, puis vos modifications sont dépilées par-dessus. La boîte de dialogue indique cet ordre. Si le stash choisi entre en conflit, vos modifications attendent dans stash@{0} (le bandeau) jusqu'à ce que les conflits soient résolus. Tant qu'un auto-stash est en attente, un pop ou un apply de stash ne fait jamais de stash par-dessus.
+- **Une nouvelle branche** : vos modifications sont mises en stash, la branche est créée et extraite, puis le stash est dépilé dessus. S'il ne s'applique pas proprement, la branche reste extraite, vos modifications sont retirées de ses fichiers (une copie est gardée sous `refs/gitpoulpi-backup/autostash-keep-<time>`) et conservées comme un stash ordinaire, et la ligne d'état dit lequel (*... conservées dans stash@{0}*) ; il n'y a pas de bandeau. L'annulation défait d'abord la branche, puis le stash.
+- **Un pop ou un apply de stash** : vos modifications deviennent d'abord un nouveau stash@{0} séparé, donc le stash choisi descend d'un rang ; il est appliqué, puis un pop remet vos modifications par-dessus. La boîte de dialogue indique cet ordre. Si le stash choisi entre en conflit, vos modifications attendent dans stash@{0} (le bandeau) jusqu'à ce que les conflits soient résolus. Tant qu'un auto-stash est en attente, un pop ou un apply de stash ne fait jamais de stash par-dessus.
 
 Si le stash ne peut pas être remis (il entre en conflit avec le résultat, ou un
 merge ou un rebase s'est arrêté sur son propre conflit), il reste dans la liste
@@ -641,3 +641,28 @@ permis aussi.
 Quand l'auto-stash attend un merge ou un rebase arrêté sur des conflits, il est
 restauré tout seul dès que cette opération se termine (dans GitPoulpi, ou avec git
 simple suivi d'un rafraîchissement).
+
+## Des actions proposées au lieu d'un refus
+
+Quand GitPoulpi ne peut pas faire ce que vous demandez, ou quand cela perdrait du travail, il ne se contente pas de dire non : un petit menu propose ce qui peut être fait, et offre toujours *Annuler*. Rien ne change avant que vous choisissiez une ligne. Chaque action proposée est une opération ordinaire, avec sa propre entrée d'annulation.
+
+| Situation | Proposé |
+|---|---|
+| Supprimer une branche qui a des commits ni dans HEAD ni dans sa branche amont | La confirmation de suppression dit combien de commits seraient perdus |
+| Supprimer la branche extraite | Extraire une autre branche (d'abord la branche par défaut), puis supprimer |
+| Pull (avance rapide seulement) ou avance rapide sur un historique divergent | Merge, ou rebase |
+| *Pull de toutes les branches* a ignoré une branche divergente | Merge ou rebase de cette branche |
+| Push ou pull avec un HEAD détaché | Créer une branche ici |
+| Checkout, annulation ou rebase interactif pendant qu'un merge, rebase, cherry-pick ou revert est arrêté | Le terminer (un rebase : continuer ; les autres : commit), ou l'annuler, puis poursuivre |
+| Reset (hard) avec des modifications locales | Les mettre d'abord en stash, ou faire le reset en les jetant |
+| Nouveau tag avec un nom qui existe | Déplacer le tag |
+| Branche distante dont le nom local est pris | Choisir un autre nom, ou faire suivre la branche distante à la branche existante |
+| Extraire une branche qu'un autre worktree a | Ouvrir ce worktree |
+| Ouvrir un sous-module qui n'est pas cloné | L'initialiser et le mettre à jour |
+| `.git/index.lock` laissé derrière | Supprimer le verrou (seulement quand aucun programme git ne tourne sur le dépôt) |
+| Push ou pull sans dépôt distant | Ajouter un dépôt distant |
+| Push forcé refusé parce que le dépôt distant a bougé | Fetch, puis push à nouveau (avec une nouvelle confirmation) |
+
+Un reset (hard) sans modifications locales se fait sans question : il ne fait que déplacer la branche, et l'annulation la remet en place.
+
+La CLI et MCP reçoivent le même choix dans leur JSON : le refus porte `guidance` avec `case` (par exemple `delete_unmerged`, `diverged`, `no_remote`), les faits du cas, un `message` et `suggestions`, les commandes qui font chaque action proposée. Certaines options le font directement : `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

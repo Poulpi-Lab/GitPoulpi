@@ -265,6 +265,11 @@ fn every_mouse_affordance_maps_to_a_palette_command() {
             // already reaches (checkout, pull, merge, rebase); its yes is
             // Enter on the dialog, and `general.auto_stash = always` skips it.
             R::AutoStashContinue | R::AutoStashAlways | R::Cancel => return None,
+            // A guided question's rows answer a refusal the palette already
+            // reaches; each row is an operation of its own (merge, rebase,
+            // checkout, stash, reset, tag move, add remote...) with its own
+            // palette command, and the menu is driven by the keyboard.
+            R::Guided(_) => return None,
         })
     }
     let rejection = gitpoulpi_core::domain::PushRejection {

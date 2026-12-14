@@ -89,6 +89,7 @@ pub fn typed_text(typed: &TypedError) -> String {
             msg::typed_error::lfs_locking_unsupported(remote)
         }
         TypedError::NeedsAutoStash { operation } => msg::typed_error::needs_autostash(operation),
+        TypedError::Guided(guidance) => crate::guided::line(guidance),
         TypedError::PendingAutoStash {
             operation, stash, ..
         } => pending_autostash(operation, stash.0),

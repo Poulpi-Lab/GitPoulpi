@@ -5,7 +5,7 @@
 //!   pointed commit's entries in one list, grouped by kind.
 //!   When the commit carries other refs, each one gets a
 //!   submenu holding its own entries, so a ref hidden behind `+N` is one
-//!   drill-in away.
+//!   submenu away.
 //! - **A commit row's menu**: the commit's entries, plus one submenu per
 //!   ref on the commit.
 //!

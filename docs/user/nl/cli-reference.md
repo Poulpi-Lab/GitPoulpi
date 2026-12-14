@@ -93,7 +93,7 @@ Hunks en regels worden genummerd zoals `gitpoulpi --json diff` ze nummert.
 | `job cancel <id>` | Een taak stoppen. Geweigerd (afsluitcode 1, er verandert niets) voorbij het punt waarop stoppen veilig is. Ctrl+C op een opdracht die een taak startte annuleert die taak. |
 | `job wait <id> [--timeout S]` | Wachten tot de taak eindigt en haar eindtoestand afdrukken; afsluitcode 0 bij `Done`, 1 bij mislukt, geannuleerd of time-out. |
 | `index-lock show` | De `index.lock` van de repository (`null` als er geen is): pad, leeftijd in seconden, `stale` (ouder dan 10 s). |
-| `index-lock remove` | Een verouderde `index.lock` verwijderen. Geweigerd zolang hij jonger is dan 10 s of als er geen bestaat. |
+| `index-lock remove [--if-idle]` | Een verouderde `index.lock` verwijderen. Geweigerd zolang hij jonger is dan 10 s of als er geen bestaat. `--if-idle` verwijdert hem ongeacht de leeftijd, als er geen git-programma op de repository draait. |
 | `rebase-plan [<upstream>] [--root]` | De commits die een interactieve rebase zou herhalen, oudste eerst. |
 
 **Stage en commit**
@@ -133,7 +133,7 @@ Hunks en regels worden genummerd zoals `gitpoulpi --json diff` ze nummert.
 
 | Opdracht | Wat het doet |
 |---|---|
-| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name>`, `branch rename <old> <new>` | Lokale branches. |
+| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name> [--force]`, `branch rename <old> <new>` | Lokale branches. `branch delete` weigert een branch met commits die niet in HEAD en niet in de upstream staan (code 2, `guidance`); `--force` verwijdert hem toch. |
 | `branch track <remote/branch> [--name N] [--autostash]` | Een lokale branch maken die een remote volgt, en die uitchecken. |
 | `branch delete-remote <name> [--remote R]` | Een branch op een remote verwijderen, de lokale houden. `undo --yes` pusht hem terug zoals hij was ([ongedaan maken](undo-redo.md#een-branch-of-tag-op-een-remote-verwijderen)). |
 | `branch set-upstream <branch> <remote/branch>`, `branch unset-upstream <branch>` | Upstream. |
@@ -148,7 +148,7 @@ Hunks en regels worden genummerd zoals `gitpoulpi --json diff` ze nummert.
 | `rebase <upstream> --interactive --plan <file\|->` | Niet-interactieve "interactieve" rebase uit een JSON-plan (`[{"commit", "action", "message"}]`, acties `pick`, `reword`, `squash`, `fixup`, `drop`, `edit`, of hun eenletterige vormen `p`, `r`, `s`, `f`, `d`, `e`; in elke hoofdletterstand, zoals in een rebase-todolijst); `--root`, `--onto-commit`, `--autosquash`. Bouw hem op uit `rebase-plan`. |
 | `cherry-pick <commits>... [--autostash]` of `cherry-pick --plan <file\|-> [--autostash]` | Commits in volgorde toepassen (plan: stappen `pick` / `drop`). |
 | `revert <commit> [-m <parent>] [--autostash]` | Een commit reverten. Een merge-commit vereist `--mainline <parent>` (`-m`), het nummer (vanaf 1) van de parent die blijft: `1` is de branch waarop de merge is gemaakt. |
-| `reset <target> --mode soft\|mixed\|hard` | De branch verplaatsen. |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | De branch verplaatsen. `--stash` zet de lokale wijzigingen eerst in een stash (met een eigen ongedaan-maken-item). |
 | `tag move <name> <target> [--force-non-ff]`, `tag merge-branch <name> <branch> [-m M]` | `tag move` verplaatst een lokale tag naar een commit, branch of tag en behoudt zijn soort (een geannoteerde tag behoudt zijn bericht en tagger; een ondertekende tag wordt geweigerd). Zonder `--force-non-ff` moet het doel afstammen van de commit van de tag. Er wordt niets gepusht: een remote die de tag heeft, `differs` nu. `tag merge-branch` merget een branch in de commit van de tag (detached, er verplaatst geen branch, de werkmap blijft onaangeroerd) en verplaatst de tag naar de merge-commit; bij een conflict verandert er niets. Elk één ongedaan-stap. JSON: `{moved, to, forced}` en `{merged, tag, commit}`. |
 | `tag list [--unpushed]`, `tag create <name> [at] [-m M]`, `tag annotate <name> -m M` | Tags. `tag list` toont elke tag met waar hij staat, bekend uit de laatste fetch of tagpush (nooit het netwerk): `local` (hij bestaat hier), `remote` (de remotes die hem hebben), `differs_on` (remotes die hem op een andere commit hebben) en `where`: `local`, `remote` (een remote heeft hem, deze repository niet), `both` of `differs`. |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | Verwijdert een tag: lokaal (de standaard), alleen op een remote (`git push R --delete`; werkt naar buiten en is niet ongedaan te maken), of hier en op de remote die hem heeft. Het antwoord bevat `scope` (`local`, `remote`, `both`) en, bij het alleen lokaal verwijderen van een tag die een remote nog heeft, `still_on` (de volgende `fetch` brengt hem terug). Een gecombineerde verwijdering haalt eerst de remote weg; `undo` herstelt dan alleen de lokale tag en `tag push` zet hem terug. |

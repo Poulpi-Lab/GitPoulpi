@@ -10,21 +10,33 @@ use ratatui::Terminal;
 
 fn assert_fits<A: Clone>(menu: &ContextMenu<A>) -> String {
     let mut terminal = Terminal::new(TestBackend::new(110, 40)).unwrap();
-    terminal.draw(|f| drop(menu.render(f, None))).unwrap();
+    let mut rects = Vec::new();
+    terminal.draw(|f| rects = menu.render(f, None)).unwrap();
     let buf = terminal.backend().buffer().clone();
     let lines: Vec<String> = (0..buf.area.height)
         .map(|y| (0..buf.area.width).map(|x| buf[(x, y)].symbol()).collect())
         .collect();
-    for r in 0..menu.row_count() {
+    // Each row inside its own level's frame (a submenu is drawn beside its
+    // parent, on the same lines), closed by that frame's border.
+    for (r, rect) in rects.iter().enumerate() {
         let label = menu.row_label(r);
         if label.is_empty() {
             continue;
         }
-        let line = lines
-            .iter()
-            .find(|l| l.contains(label.as_str()))
-            .unwrap_or_else(|| panic!("row {label:?} is cut:\n{}", lines.join("\n")));
-        assert!(line.trim_end().ends_with('\u{2502}'), "{line:?}");
+        let inside: String = (rect.x..rect.right())
+            .map(|x| buf[(x, rect.y)].symbol())
+            .collect();
+        assert!(
+            inside.contains(label.as_str()),
+            "row {label:?} is cut: {inside:?}\n{}",
+            lines.join("\n")
+        );
+        assert_eq!(
+            buf[(rect.right(), rect.y)].symbol(),
+            "\u{2502}",
+            "{:?}",
+            lines[rect.y as usize]
+        );
     }
     lines.join("\n")
 }

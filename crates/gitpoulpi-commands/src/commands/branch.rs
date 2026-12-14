@@ -79,10 +79,23 @@ pub(super) async fn branch(session: &mut Session, action: BranchAction) -> Resul
                 format!("created {local_name} tracking {upstream}"),
             ))
         }
-        BranchAction::Delete { name } => {
-            session
-                .call::<()>(OperationKind::BranchDelete, json!({ "name": name }))
-                .await?;
+        BranchAction::Delete { name, force } => {
+            let args = if force {
+                json!({ "name": name })
+            } else {
+                json!({ "name": name, "unmerged": "refuse" })
+            };
+            // Unmerged commits: a refusal (exit 2) naming how many, with the
+            // commands that go on.
+            if let Err(e) = session
+                .call_typed::<()>(OperationKind::BranchDelete, args)
+                .await?
+            {
+                return match e.kind {
+                    Some(gitpoulpi_core::TypedError::Guided(g)) => Ok(crate::guided::refused(&g)),
+                    _ => Err(e.message),
+                };
+            }
             Ok(emitted(
                 json!({ "deleted": name }),
                 format!("deleted {name}"),

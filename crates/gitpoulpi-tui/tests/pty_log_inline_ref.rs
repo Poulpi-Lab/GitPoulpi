@@ -121,7 +121,7 @@ fn an_invalid_name_shows_an_error_inline_and_esc_cancels() {
 /// The keyboard path (command palette, commit selected first) opens the
 /// same inline box, and an existing name is refused inline.
 #[test]
-fn the_palette_entry_uses_the_inline_box_and_refuses_an_existing_name() {
+fn the_palette_entry_uses_the_inline_box_and_offers_to_move_an_existing_tag() {
     let repo = fixture();
     repo.git(&["tag", "v1"]);
     let target = repo.git(&["rev-parse", "HEAD~1"]);
@@ -139,13 +139,28 @@ fn the_palette_entry_uses_the_inline_box_and_refuses_an_existing_name() {
         .unwrap_or_else(|e| panic!("{e}"));
     term.send_text("v1").unwrap();
     term.send_keys("Enter").unwrap();
-    term.wait_for("the duplicate is refused inline", STEP, |s| {
-        s.contains("already exists")
+    // A taken name is not created: the guided question proposes moving the
+    // tag instead, or Cancel.
+    term.wait_for("the duplicate is refused with a question", STEP, |s| {
+        s.contains("already exists") && s.contains("Move tag v1 here")
     })
     .unwrap_or_else(|e| panic!("{e}"));
-    // Fix the name: Backspace, type "2", Enter.
-    term.send_keys("Backspace").unwrap();
-    term.send_text("2").unwrap();
+    term.send_keys("Escape").unwrap();
+    term.wait_for("the question closed", STEP, |s| {
+        !s.contains("Move tag v1 here")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    // Another name: the box again, "v2", Enter.
+    term.send_keys("C-p").unwrap();
+    term.send_text("Create Tag at Selected").unwrap();
+    term.wait_for("the palette narrowed", STEP, |s| {
+        s.contains("Command Palette (1/")
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    term.send_keys("Enter").unwrap();
+    term.wait_for("the tag box", STEP, |s| s.contains("enter tag name"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    term.send_text("v2").unwrap();
     term.send_keys("Enter").unwrap();
     assert_eq!(wait_ref(&repo, &["rev-parse", "v2^{commit}"]), target);
 }

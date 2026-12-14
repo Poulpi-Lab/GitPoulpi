@@ -499,10 +499,10 @@ commit하지 않은 변경 사항이 checkout, pull, merge, rebase를 막으면 
 *자동 stash에 추적되지 않는 파일 포함*은 추적되지 않는 파일도 함께 가져갑니다. 깨끗한
 트리에서는 stash가 만들어지지 않습니다. stash, 작업, pop은 각각 실행 취소할 수 있습니다.
 
-브랜치를 만든 뒤 이어지는 checkout(*여기에 브랜치 만들기...*, 새 브랜치로 checkout하는 원격 브랜치나 pull request), 대화형 rebase, cherry-pick, revert, stash pop이나 apply도 대상입니다. 방해가 되는 것이 추적되지 않는 파일뿐이고 위 설정이 꺼져 있으면, stash는 막고 있는 추적되지 않는 파일만 가져갑니다.
+브랜치를 만든 뒤 이어지는 checkout(*여기에 브랜치 만들기...*, 새 브랜치로 checkout하는 리모트 브랜치나 pull request), 대화형 rebase, cherry-pick, revert, stash pop이나 apply도 대상입니다. 방해가 되는 것이 추적되지 않는 파일뿐이고 위 설정이 꺼져 있으면, stash는 막고 있는 추적되지 않는 파일만 가져갑니다.
 
-- **새 브랜치**: 변경 사항을 stash하고, 브랜치를 만들어 checkout한 뒤, 그 브랜치에서 stash를 pop합니다. 거기서 깔끔하게 적용되지 않으면 브랜치는 checkout된 채로 남고, 변경 사항은 그 파일에서 다시 빠지며(사본은 `refs/gitpoulpi-backup/autostash-keep-<time>` 아래에 남습니다) 일반 stash로 보관되고, 상태 표시줄이 어느 stash인지 알려 줍니다(*... stash@{0}에 보관했습니다*). 배너는 나오지 않습니다. 실행 취소는 브랜치를 되돌린 다음 stash를 되돌립니다.
-- **stash pop이나 apply**: 변경 사항이 먼저 별도의 새 stash@{0}가 되므로, 고른 stash는 한 칸 아래로 밀립니다. 그것을 적용한 뒤 변경 사항을 그 위에 pop으로 되돌립니다. 대화 상자가 이 순서를 알려 줍니다. 고른 stash가 충돌하면 변경 사항은 충돌이 해결될 때까지 stash@{0}(배너)에서 기다립니다. 자동 stash가 대기 중일 때 stash pop이나 apply는 그 위에 stash를 만들지 않습니다.
+- **새 브랜치**: 변경 사항을 stash하고, 브랜치를 만들어 checkout한 뒤, 그 브랜치에서 stash를 pop합니다. 거기서 깔끔하게 적용되지 않으면 브랜치는 checkout된 채로 남고, 변경 사항은 브랜치의 파일에서 제거되며(사본은 `refs/gitpoulpi-backup/autostash-keep-<time>` 아래에 남습니다) 일반 stash로 보관되고, 상태 표시줄이 어느 stash인지 알려 줍니다(*... stash@{0}에 보관했습니다*). 배너는 나오지 않습니다. 실행 취소는 브랜치를 되돌린 다음 stash를 되돌립니다.
+- **stash pop이나 apply**: 변경 사항이 먼저 별도의 새 stash@{0}가 되므로, 고른 stash는 한 칸 아래로 밀립니다. 고른 stash를 적용한 뒤 변경 사항을 그 위에 다시 pop합니다. 대화상자가 이 순서를 알려 줍니다. 고른 stash가 충돌하면 변경 사항은 충돌이 해결될 때까지 stash@{0}(배너)에서 기다립니다. 자동 stash가 대기 중일 때 stash pop이나 apply는 그 위에 stash를 만들지 않습니다.
 
 stash를 되돌릴 수 없으면(결과와 충돌하거나, merge나 rebase가 자체 충돌로 멈춘 경우)
 stash 목록에 남습니다. **Log 위의 배너**에 *자동 stash 대기 중: 체크아웃 이전의 변경
@@ -554,3 +554,28 @@ rebase continue / skip / abort, 충돌 해결, `stash push`, `reset`, `stash pop
 
 자동 stash가 충돌로 멈춘 merge나 rebase를 기다리는 경우, 그 작업이 끝나는 즉시(GitPoulpi
 에서, 또는 일반 git으로 끝낸 뒤 새로 고침하면) 저절로 pop됩니다.
+
+## 거부 대신 제안되는 작업
+
+GitPoulpi는 요청한 작업을 할 수 없거나 작업 내용을 잃게 될 때 그냥 거부하지 않습니다. 작은 메뉴가 할 수 있는 일을 제안하고 항상 *취소*도 보여 줍니다. 행을 고르기 전에는 아무것도 바뀌지 않습니다. 제안되는 각 작업은 실행 취소 항목이 따로 있는 일반 작업입니다.
+
+| 상황 | 제안 |
+|---|---|
+| HEAD에도 upstream에도 없는 커밋이 있는 브랜치 삭제 | 삭제 확인에서 잃게 될 커밋 수를 알려 줍니다 |
+| 체크아웃된 브랜치 삭제 | 다른 브랜치(먼저 기본 브랜치)를 체크아웃한 뒤 삭제 |
+| 갈라진 기록에서 pull(fast-forward만) 또는 fast-forward | merge 또는 rebase |
+| *모든 브랜치 pull*이 갈라진 브랜치를 건너뜀 | 그 브랜치를 merge 또는 rebase |
+| 분리된 HEAD에서 push 또는 pull | 여기에 브랜치 만들기 |
+| merge, rebase, cherry-pick, revert가 멈춘 동안 checkout, 실행 취소, 대화형 rebase | 그것을 마치거나(rebase: 계속, 나머지: commit) 중단한 뒤 진행 |
+| 로컬 변경 사항이 있을 때 reset (hard) | 먼저 stash하거나, 변경 사항을 버리고 reset |
+| 이미 있는 이름으로 새 tag | tag 이동 |
+| 로컬 이름이 이미 쓰이는 원격 브랜치 | 다른 이름을 고르거나, 기존 브랜치가 추적하게 하기 |
+| 다른 워크트리에 있는 브랜치 체크아웃 | 그 워크트리 열기 |
+| 클론되지 않은 서브모듈 열기 | 초기화하고 업데이트 |
+| 남겨진 `.git/index.lock` | 잠금 제거(저장소에서 실행 중인 git 프로그램이 없을 때만) |
+| 원격 없이 push 또는 pull | 원격 추가 |
+| 원격이 바뀌어 거부된 강제 push | fetch 후 다시 push(새 확인 포함) |
+
+로컬 변경 사항이 없는 reset (hard)는 묻지 않고 실행됩니다. 브랜치만 옮기며 실행 취소로 되돌릴 수 있습니다.
+
+CLI와 MCP도 JSON으로 같은 선택을 받습니다. 거부에는 `guidance`가 붙으며 `case`(예: `delete_unmerged`, `diverged`, `no_remote`), 상황 정보, `message`, 각 제안을 실행하는 명령인 `suggestions`가 들어 있습니다. 일부 옵션은 바로 처리합니다: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

@@ -195,6 +195,7 @@ fn stashable(action: &Action) -> bool {
             | Action::CheckoutCommit(_)
             | Action::CheckoutThen { .. }
             | Action::BranchCreate { .. }
+            | Action::BranchCreateAtHead(_)
             | Action::BranchCreateTracking { .. }
             | Action::CheckoutPullRequestHead { .. }
             | Action::Merge(_)

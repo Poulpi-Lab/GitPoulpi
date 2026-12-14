@@ -1,30 +1,24 @@
 //! A right-click popup menu with submenus, driven identically by the
 //! mouse and by the keyboard.
 //!
-//! # Drill-in, not a flyout
+//! # Cascading submenus, as on a desktop
 //!
-//! A submenu can be a *flyout* (a second popup hanging off the parent row)
-//! or a *drill-in*, where choosing `Reset >` replaces the list in place and
-//! a `< Back` row (or `Esc`/`Left`) returns. This is a drill-in, for reasons
-//! specific to a terminal:
+//! A submenu opens beside the row that opened it, and the parent stays on
+//! screen with that row lit: to its right, or to its left when the terminal
+//! has no room there (`ui_kit::flyout_rect`, the "Open with" list's rule). It
+//! opens when the pointer rests on the row (`gitpoulpi_app::menu_cascade`'s
+//! `HOVER_DELAY`, the desktop's), or at once on a click, `Right` or `Enter`;
+//! `Left` or `Esc` closes the deepest one. A pointer resting on another row of
+//! the parent closes it after the same delay, and a pointer travelling inside
+//! the triangle from where it was to the submenu's near edge changes nothing,
+//! so a diagonal move toward the submenu may cross other rows (`cascade`).
 //!
-//! 1. **A flyout has to choose a side, and can be wrong.** It opens right
-//!    unless that runs off the screen, then flips left, which in an
-//!    80-column terminal with a menu anchored wherever the user right-clicked
-//!    is wrong often. A drill-in is one rect in the place the menu already
-//!    was, sized by `anchored_popup` like the flat menu.
-//! 2. **A flyout needs hover tracking to stay honest.** Real flyouts open on
-//!    hover, close when the pointer leaves, and need a "triangle" grace area
-//!    for diagonal moves. A mechanism whose correctness depends on pointer
-//!    *paths* is the wrong thing to add to an app whose mouse affordances
-//!    have repeatedly highlighted without acting (`where-we-are.md`).
-//! 3. **The hit registration stays one flat list.** `find_hit_target`
-//!    returns the first rect containing a point, so two overlapping popups
-//!    would need an ordering rule; one list of rows needs none.
-//!
-//! The price is that the parent list is hidden while a submenu is open. The
-//! `< Back` row and the title (`a1b2c3d > Reset`) pay it, and both are mouse-
-//! *and* keyboard-reachable (principle 5).
+//! The levels are one list for the caller: a row index counts the rows of
+//! every open level in order ("Row indices" on [`Menu`]), so the hit targets
+//! stay one flat list and the mouse and the keyboard still meet in
+//! [`Menu::activate`]. A level drawn over its parent (an 80-column terminal
+//! with room on neither side) takes the cells it covers out of the parent's
+//! row rects, so `find_hit_target`'s first match is always the visible row.
 //!
 //! # The contract with the caller
 //!
@@ -44,20 +38,39 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Paragraph};
 use ratatui::Frame;
 
+mod cascade;
 mod scroll;
-pub(crate) use scroll::{begin_frame, on_mouse};
+pub(crate) use cascade::next_deadline;
+#[cfg(test)]
+pub(crate) use cascade::painted_levels;
+
+/// Forgets last frame's menu (its bars, its levels); called as a frame
+/// starts, the paint records them again.
+pub(crate) fn begin_frame() {
+    scroll::begin_frame();
+    cascade::begin_frame();
+}
+
+/// Offers a mouse event to the open menu before anything else sees it: a
+/// pointer move feeds the submenus' hover (`cascade`; never taken, the hover
+/// highlight still follows it), the wheel and a scrollbar press are taken by
+/// a tall level (`scroll`). `true` when the event was taken.
+pub(crate) fn on_mouse(mouse: crossterm::event::MouseEvent) -> bool {
+    if mouse.kind == crossterm::event::MouseEventKind::Moved {
+        cascade::on_move(mouse.column, mouse.row, std::time::Instant::now());
+    }
+    scroll::on_mouse(mouse)
+}
 
 use crate::{anchored_popup, display_width, ClippedRender};
 
-/// The `>` at the end of a row that opens a submenu, and the `<` on the
-/// row that leaves one.
+/// The `>` at the end of a row that opens a submenu.
 ///
-/// U+203A / U+2039 rather than the geometric triangles (U+25B8 and friends):
+/// U+203A rather than the geometric triangles (U+25B8 and friends):
 /// they are General Punctuation, text presentation by definition, and
 /// present in every monospace font a Windows terminal falls back to (a
 /// character chosen for its shape has sheared the Graph column once).
 const SUBMENU_MARK: &str = "\u{203A}";
-const BACK_MARK: &str = "\u{2039}";
 
 /// A row's text with its leading glyph (the glyph is code, the text a message).
 pub(crate) fn glyph_label(glyph: &str, text: impl std::fmt::Display) -> String {
@@ -122,7 +135,7 @@ impl PartialEq for MenuId {
 
 impl Eq for MenuId {}
 
-/// One row of a menu: something to do, a list to drill into, or a rule
+/// One row of a menu: something to do, a submenu, or a rule
 /// between groups.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Entry<A> {
@@ -238,45 +251,66 @@ pub(crate) enum MenuOutcome<A> {
     NotHandled,
 }
 
-/// Where the last painted menu was and which of its rows was activated, so a
-/// list opened by that row (the "Open with" programs) can hang beside it like a
-/// submenu. The menu closes the moment its action runs; this outlives it.
+/// Where the last painted menu's levels were and which row was activated, so
+/// a list opened by that row (the "Open with" programs) can hang beside it
+/// like a submenu. The menu closes the moment its action runs; this outlives
+/// it.
 static PAINTED: std::sync::Mutex<Option<Painted>> = std::sync::Mutex::new(None);
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 struct Painted {
-    popup: Rect,
-    /// Rows scrolled out of view above the first drawn one.
-    offset: usize,
-    /// The screen row last activated.
-    row: usize,
+    /// Each open level's frame and the rows scrolled out of view above its
+    /// first drawn one.
+    levels: Vec<(Rect, usize)>,
+    /// The row last activated: its level and its index in that level.
+    row: (usize, usize),
 }
 
 /// The menu the last frame painted and the row of it that was activated:
-/// `(the menu's rect, the screen y of that row)`. `None` before any menu was
-/// painted. Read it when the activated row's action runs; it is the parent a
-/// flyout list hangs off ([`crate::ui_kit::flyout_rect`]).
+/// `(the rect of that row's level, the screen y of that row)`. `None` before
+/// any menu was painted. Read it when the activated row's action runs; it is
+/// the parent a flyout list hangs off ([`crate::ui_kit::flyout_rect`]).
 pub(crate) fn activated_row() -> Option<(Rect, u16)> {
-    let p = (*PAINTED.lock().ok()?)?;
-    let y = p.popup.y + 1 + p.row.saturating_sub(p.offset) as u16;
-    Some((p.popup, y.min(p.popup.bottom().saturating_sub(2))))
+    let p = PAINTED.lock().ok()?.clone()?;
+    let (depth, row) = p.row;
+    let &(popup, offset) = p.levels.get(depth).or(p.levels.first())?;
+    let y = popup.y + 1 + row.saturating_sub(offset) as u16;
+    Some((popup, y.min(popup.bottom().saturating_sub(2))))
+}
+
+/// Where the keyboard is: the open submenus and the row it highlights.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Nav {
+    /// Which submenus are open, as a path of row indices from the root (each
+    /// an index in its own level); empty is the top level alone. A path
+    /// rather than an `Option<usize>` means "one level only" is not an
+    /// invariant anyone can break by nesting two deep.
+    path: Vec<usize>,
+    /// The row highlighted for the keyboard in the deepest open level.
+    /// Always in range: every mutation clamps.
+    selected: usize,
 }
 
 /// An open context menu: its rows, where the user is inside them, and
 /// where on screen it was opened.
+///
+/// # Row indices
+///
+/// Every open level is drawn, the top-level menu first and each submenu
+/// beside the row that opened it. A row index (`activate`, `row_label`, the
+/// hit targets `render` returns) counts the rows of every open level in that
+/// order: with `Reset` (row 2 of three) open, rows 3 and 4 are its `soft` and
+/// `hard`. The keyboard works in the deepest level.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Menu<A> {
     /// What the menu is about - a short SHA, a ref name. A menu whose
     /// rows all say "here" has to say where "here" is.
     caption: String,
     entries: Vec<Entry<A>>,
-    /// Which submenu is open, as a path of indices from the root; empty is
-    /// the top level. A path rather than an `Option<usize>` means "one level
-    /// only" is not an invariant anyone can break by nesting two deep.
-    path: Vec<usize>,
-    /// The row highlighted for the keyboard, counting the `Back` row when
-    /// there is one. Always in range: every mutation clamps.
-    selected: usize,
+    /// The open submenus and the keyboard's row. In a cell because a pointer
+    /// resting on a row opens its submenu when the menu paints next
+    /// (`cascade`), and `render` takes `&self`.
+    nav: std::cell::RefCell<Nav>,
     pub(crate) anchor_col: u16,
     pub(crate) anchor_row: u16,
     /// Longer explanations of grayed-out rows, by the start of their label:
@@ -291,7 +325,8 @@ pub(crate) struct Menu<A> {
     /// names was counted on the old rows and would run a neighbour. Cleared
     /// by the next paint; until then [`Menu::activate`] does nothing.
     reshaped: std::cell::Cell<bool>,
-    /// Which menu this is, for the scroll state of a tall one (`scroll`).
+    /// Which menu this is, for the scroll and hover state (`scroll`,
+    /// `cascade`).
     id: MenuId,
 }
 
@@ -302,11 +337,10 @@ impl<A: Clone> Menu<A> {
         anchor_col: u16,
         anchor_row: u16,
     ) -> Self {
-        let mut menu = Self {
+        let menu = Self {
             caption: caption.into(),
             entries: tidy_separators(entries),
-            path: Vec::new(),
-            selected: 0,
+            nav: std::cell::RefCell::new(Nav::default()),
             anchor_col,
             anchor_row,
             notes: Vec::new(),
@@ -315,7 +349,8 @@ impl<A: Clone> Menu<A> {
             reshaped: std::cell::Cell::new(false),
             id: MenuId::next(),
         };
-        menu.selected = menu.edge(false);
+        let first = menu.edge(false);
+        menu.nav.borrow_mut().selected = first;
         menu
     }
 
@@ -337,16 +372,25 @@ impl<A: Clone> Menu<A> {
         self.entries
     }
 
+    fn path(&self) -> Vec<usize> {
+        self.nav.borrow().path.clone()
+    }
+
+    fn selected_local(&self) -> usize {
+        self.nav.borrow().selected
+    }
+
     /// Swaps the rows for `entries` keeping the cursor where it is (clamped):
     /// a checklist redraws its boxes after a click without closing. An open
     /// submenu stays open when the new rows still have it at the same place
     /// under the same label (a row refreshed by a late answer must not shut
     /// the submenu the user just opened).
     pub(crate) fn replace_entries(&mut self, entries: Vec<Entry<A>>) {
+        let path = self.path();
         let open: Vec<String> = {
             let mut here = &self.entries;
             let mut labels = Vec::new();
-            for &i in &self.path {
+            for &i in &path {
                 match here.get(i) {
                     Some(Entry::Submenu { label, items }) => {
                         labels.push(label.clone());
@@ -363,22 +407,20 @@ impl<A: Clone> Menu<A> {
         }
         self.entries = entries;
         let mut here = &self.entries;
-        let still_open = self.path.len() == open.len()
-            && self
-                .path
-                .iter()
-                .zip(&open)
-                .all(|(&i, want)| match here.get(i) {
-                    Some(Entry::Submenu { label, items }) if label == want => {
-                        here = items;
-                        true
-                    }
-                    _ => false,
-                });
+        let still_open = path.len() == open.len()
+            && path.iter().zip(&open).all(|(&i, want)| match here.get(i) {
+                Some(Entry::Submenu { label, items }) if label == want => {
+                    here = items;
+                    true
+                }
+                _ => false,
+            });
         if !still_open {
-            self.path.clear();
+            self.nav.get_mut().path.clear();
         }
-        self.selected = self.selected.min(self.row_count().saturating_sub(1));
+        let last = self.deepest().len().saturating_sub(1);
+        let nav = self.nav.get_mut();
+        nav.selected = nav.selected.min(last);
     }
 
     /// Takes from `fresh` only the rows `slot` names, each into the open
@@ -428,41 +470,58 @@ impl<A: Clone> Menu<A> {
             .map(|(_, note)| note.as_str())
     }
 
-    /// The entry list currently on screen - the root, or whichever
-    /// submenu `path` points into.
-    fn level(&self) -> &[Entry<A>] {
-        let mut here = &self.entries;
-        for &i in &self.path {
-            match here.get(i) {
-                Some(Entry::Submenu { items, .. }) => here = items,
-                // Unreachable by construction: `path` only ever grows via
-                // `activate` on a `Submenu`. Degrading to the level we
-                // reached beats panicking in a draw closure.
+    /// The entry list of every open level: the root, then each submenu the
+    /// path opens.
+    fn levels(&self) -> Vec<&[Entry<A>]> {
+        let mut out: Vec<&[Entry<A>]> = vec![&self.entries];
+        for i in self.path() {
+            match out.last().and_then(|l| l.get(i)) {
+                Some(Entry::Submenu { items, .. }) => out.push(items),
+                // Unreachable by construction: `path` only ever grows on a
+                // `Submenu`. Degrading to the levels reached beats
+                // panicking in a draw closure.
                 _ => break,
             }
         }
-        here
+        out
     }
 
-    /// True while a submenu is open, which is exactly when a `Back` row
-    /// is drawn as row 0.
-    fn has_back(&self) -> bool {
-        !self.path.is_empty()
+    /// The deepest open level: the one the keyboard works in.
+    fn deepest(&self) -> &[Entry<A>] {
+        self.levels().last().copied().unwrap_or(&[])
     }
 
-    /// Rows on screen, `Back` included. Never zero: an empty submenu
-    /// still shows its way out.
-    pub(crate) fn row_count(&self) -> usize {
-        self.level().len() + usize::from(self.has_back())
-    }
-
-    /// The entry a screen row maps to, or `None` for the `Back` row.
-    fn entry_at(&self, row: usize) -> Option<&Entry<A>> {
-        let offset = usize::from(self.has_back());
-        if self.has_back() && row == 0 {
-            return None;
+    /// The level and the index in it of row `row` (see "Row indices").
+    fn locate(&self, row: usize) -> Option<(usize, usize)> {
+        let mut rest = row;
+        for (depth, level) in self.levels().iter().enumerate() {
+            if rest < level.len() {
+                return Some((depth, rest));
+            }
+            rest -= level.len();
         }
-        self.level().get(row - offset)
+        None
+    }
+
+    /// The row index of row `local` of level `depth`.
+    fn flat(&self, depth: usize, local: usize) -> usize {
+        self.levels()
+            .iter()
+            .take(depth)
+            .map(|l| l.len())
+            .sum::<usize>()
+            + local
+    }
+
+    /// Rows on screen, every open level's.
+    pub(crate) fn row_count(&self) -> usize {
+        self.levels().iter().map(|l| l.len()).sum()
+    }
+
+    /// The entry row `row` shows.
+    fn entry_at(&self, row: usize) -> Option<&Entry<A>> {
+        let (depth, local) = self.locate(row)?;
+        self.levels().get(depth)?.get(local)
     }
 
     /// The text of one screen row, submenu marker and all. A separator
@@ -472,8 +531,8 @@ impl<A: Clone> Menu<A> {
         crate::terminology::tr(&self.row_label_raw(row)).into_owned()
     }
 
-    /// The action a screen row runs, `None` for `Back`, separators, grayed
-    /// rows and submenus.
+    /// The action a screen row runs, `None` for separators, grayed rows and
+    /// submenus.
     pub(crate) fn row_action(&self, row: usize) -> Option<&A> {
         match self.entry_at(row) {
             Some(Entry::Action { action, .. }) => Some(action),
@@ -491,49 +550,48 @@ impl<A: Clone> Menu<A> {
 
     fn row_label_raw(&self, row: usize) -> String {
         match self.entry_at(row) {
-            None => format!("{BACK_MARK} {}", gitpoulpi_i18n::msg::menu_ctx::BACK.get()),
             Some(Entry::Action { label, .. } | Entry::Disabled { label }) => label.clone(),
             Some(Entry::Submenu { label, .. }) => format!("{label} {SUBMENU_MARK}"),
-            Some(Entry::Separator) => String::new(),
+            Some(Entry::Separator) | None => String::new(),
         }
     }
 
-    /// Whether the keyboard and the mouse may land on this row. False
-    /// only for separators; the `Back` row is selectable.
+    /// Whether the keyboard and the mouse may land on this row: not on a
+    /// separator or a grayed-out row.
+    #[cfg(test)]
     pub(crate) fn row_is_selectable(&self, row: usize) -> bool {
-        match self.entry_at(row) {
-            None => true,
-            Some(e) => e.is_selectable(),
-        }
+        self.entry_at(row).is_some_and(Entry::is_selectable)
     }
 
-    /// Steps `selected` by `delta`, wrapping, and keeps stepping over
-    /// separators. Gives up after a full lap, so a menu of nothing but
+    /// Steps the keyboard's row by `delta`, wrapping, and keeps stepping
+    /// over separators. Gives up after a full lap, so a menu of nothing but
     /// separators cannot spin forever.
     fn step(&mut self, delta: isize) {
-        let rows = self.row_count();
+        let selectable: Vec<bool> = self.deepest().iter().map(Entry::is_selectable).collect();
+        let rows = selectable.len();
         if rows == 0 {
             return;
         }
+        let nav = self.nav.get_mut();
         for _ in 0..rows {
-            let next = (self.selected as isize + delta).rem_euclid(rows as isize) as usize;
-            self.selected = next;
-            if self.row_is_selectable(next) {
+            let next = (nav.selected as isize + delta).rem_euclid(rows as isize) as usize;
+            nav.selected = next;
+            if selectable[next] {
                 return;
             }
         }
     }
 
-    /// The first/last selectable row, for Home/End and for the initial
-    /// cursor - a menu that opens on its own separator would be a
-    /// highlight sitting on a rule.
+    /// The first/last selectable row of the deepest level, for Home/End and
+    /// for the initial cursor - a menu that opens on its own separator would
+    /// be a highlight sitting on a rule.
     fn edge(&self, from_end: bool) -> usize {
-        let rows = self.row_count();
-        let it = 0..rows;
+        let level = self.deepest();
+        let it = 0..level.len();
         let found = if from_end {
-            it.rev().find(|&r| self.row_is_selectable(r))
+            it.rev().find(|&r| level[r].is_selectable())
         } else {
-            it.clone().find(|&r| self.row_is_selectable(r))
+            it.clone().find(|&r| level[r].is_selectable())
         };
         found.unwrap_or(0)
     }
@@ -556,26 +614,61 @@ impl<A: Clone> Menu<A> {
         )
     }
 
-    /// `a1b2c3d` at the top level, `a1b2c3d > Reset` inside a submenu, so
-    /// the drill-in never loses the thing the menu is about.
+    /// What the menu is about, on the top-level frame.
     pub(crate) fn title(&self) -> String {
-        let mut title = self.caption.clone();
-        let mut here = &self.entries;
-        for &i in &self.path {
-            match here.get(i) {
-                Some(Entry::Submenu { label, items }) => {
-                    title.push_str(&format!(" {SUBMENU_MARK} {label}"));
-                    here = items;
-                }
-                _ => break,
-            }
-        }
-        crate::terminology::tr(&title).into_owned()
+        crate::terminology::tr(&self.caption).into_owned()
     }
 
-    #[cfg(test)]
+    /// The keyboard's row, as a row index (see "Row indices").
     pub(crate) fn selected(&self) -> usize {
-        self.selected
+        let depth = self.levels().len() - 1;
+        self.flat(depth, self.selected_local())
+    }
+
+    /// How many levels are open (1: no submenu).
+    #[cfg(test)]
+    pub(crate) fn levels_open(&self) -> usize {
+        self.levels().len()
+    }
+
+    /// Opens the submenu of row `local` of level `depth`, closing whatever
+    /// was open under `depth`; the keyboard moves to its first row.
+    fn open_submenu(&self, depth: usize, local: usize) {
+        {
+            let mut nav = self.nav.borrow_mut();
+            nav.path.truncate(depth);
+            nav.path.push(local);
+            nav.selected = 0;
+        }
+        // Start on the first real entry: a submenu opening on a separator
+        // would be a highlight sitting on a rule.
+        let first = self.edge(false);
+        self.nav.borrow_mut().selected = first;
+    }
+
+    /// The pointer rested on row `local` of level `depth` (`cascade`):
+    /// every level under it closes, and its own submenu opens when it has
+    /// one. The keyboard follows the pointer.
+    fn rest(&self, depth: usize, local: usize) {
+        let levels = self.levels();
+        let Some(level) = levels.get(depth).copied() else {
+            return;
+        };
+        match level.get(local) {
+            Some(Entry::Submenu { .. }) => self.open_submenu(depth, local),
+            Some(entry) => {
+                let selectable = entry.is_selectable();
+                let mut nav = self.nav.borrow_mut();
+                let opener = nav.path.get(depth).copied();
+                nav.path.truncate(depth);
+                nav.selected = if selectable {
+                    local
+                } else {
+                    opener.unwrap_or(nav.selected.min(level.len().saturating_sub(1)))
+                };
+            }
+            None => {}
+        }
     }
 
     /// Runs the row the *mouse* clicked or the *keyboard* selected. Both
@@ -586,73 +679,71 @@ impl<A: Clone> Menu<A> {
         if self.reshaped.get() {
             return MenuOutcome::Stay;
         }
+        // A click or a key acts now: a pointer resting elsewhere does not.
+        cascade::cancel(self.id.0);
+        let Some((depth, local)) = self.locate(row) else {
+            return MenuOutcome::Stay;
+        };
         if let Ok(mut p) = PAINTED.lock() {
             if let Some(p) = p.as_mut() {
-                p.row = row;
+                p.row = (depth, local);
             }
         }
-        if self.has_back() && row == 0 {
-            self.go_back();
-            return MenuOutcome::Stay;
-        }
-        let offset = usize::from(self.has_back());
-        match self.level().get(row.wrapping_sub(offset)) {
+        match self.levels()[depth].get(local) {
             Some(Entry::Action { action, .. }) => MenuOutcome::Run(action.clone()),
             Some(Entry::Submenu { .. }) => {
-                self.path.push(row - offset);
-                // Row 0 in a submenu is `Back`; landing on it would make
-                // Enter-Enter a no-op round trip. Start on the first real
-                // entry, unless the submenu is empty.
-                self.selected = if self.row_count() > 1 {
-                    let mut probe = self.clone_cursor(1);
-                    while probe < self.row_count() && !self.row_is_selectable(probe) {
-                        probe += 1;
-                    }
-                    probe.min(self.row_count() - 1)
-                } else {
-                    0
-                };
+                self.open_submenu(depth, local);
                 MenuOutcome::Stay
             }
-            // A separator, a grayed-out row, or a row past the end:
-            // consume the click and leave the menu exactly as it was.
+            // A separator or a grayed-out row: consume the click and leave
+            // the menu exactly as it was.
             Some(Entry::Separator | Entry::Disabled { .. }) | None => MenuOutcome::Stay,
         }
     }
 
-    /// `min(n, last row)`, spelled out so `activate`'s probe reads.
-    fn clone_cursor(&self, n: usize) -> usize {
-        n.min(self.row_count().saturating_sub(1))
-    }
-
-    /// Leaves the current submenu, restoring the selection to the row
-    /// that opened it so `Enter`, `Esc` lands where it started.
+    /// Closes the deepest submenu, the keyboard back on the row that opened
+    /// it, so `Enter`, `Esc` lands where it started.
     fn go_back(&mut self) {
-        if let Some(came_from) = self.path.pop() {
-            self.selected = came_from + usize::from(self.has_back());
+        let nav = self.nav.get_mut();
+        if let Some(came_from) = nav.path.pop() {
+            nav.selected = came_from;
         }
     }
 
-    /// Whether the selected row opens a submenu - what `Right` acts on.
+    /// Whether the keyboard's row opens a submenu - what `Right` acts on.
     fn selected_is_submenu(&self) -> bool {
-        matches!(self.entry_at(self.selected), Some(Entry::Submenu { .. }))
+        matches!(
+            self.deepest().get(self.selected_local()),
+            Some(Entry::Submenu { .. })
+        )
     }
 
-    /// The whole keyboard model, in one place.
+    /// The whole keyboard model, in one place. It works in the deepest open
+    /// level: `Right`/`Enter` open a submenu, `Left`/`Esc` close it.
     ///
     /// `j`/`k` join the arrows because every other list in this UI takes
     /// them. `Home`/`End` clamp rather than wrap (the repository
     /// overlay's rule); the arrows wrap, because a six-row popup is
     /// exactly where wrapping saves keystrokes.
     pub(crate) fn on_key(&mut self, code: KeyCode) -> MenuOutcome<A> {
-        let rows = self.row_count();
-        if rows == 0 {
+        cascade::cancel(self.id.0);
+        let in_submenu = !self.path().is_empty();
+        let back = matches!(
+            code,
+            KeyCode::Left | KeyCode::Char('h') | KeyCode::Backspace | KeyCode::Esc
+        );
+        if back {
+            return if in_submenu {
+                self.go_back();
+                MenuOutcome::Stay
+            } else {
+                MenuOutcome::Close
+            };
+        }
+        if self.deepest().is_empty() {
             // Cannot happen for a menu built with entries, but a caller
             // that hands over an empty list must still be able to escape.
-            return match code {
-                KeyCode::Esc => MenuOutcome::Close,
-                _ => MenuOutcome::NotHandled,
-            };
+            return MenuOutcome::NotHandled;
         }
         match code {
             KeyCode::Up | KeyCode::Char('k') => {
@@ -664,48 +755,32 @@ impl<A: Clone> Menu<A> {
                 MenuOutcome::Stay
             }
             KeyCode::Home => {
-                self.selected = self.edge(false);
+                self.nav.get_mut().selected = self.edge(false);
                 MenuOutcome::Stay
             }
             KeyCode::End => {
-                self.selected = self.edge(true);
+                self.nav.get_mut().selected = self.edge(true);
                 MenuOutcome::Stay
             }
             KeyCode::Enter | KeyCode::Char(' ') => {
-                let row = self.selected;
+                let row = self.selected();
                 self.activate(row)
             }
             // Right only ever opens: on an action row it would otherwise
             // fire the action, and a stray arrow key must not commit a
             // reset.
             KeyCode::Right | KeyCode::Char('l') if self.selected_is_submenu() => {
-                let row = self.selected;
+                let row = self.selected();
                 self.activate(row)
-            }
-            KeyCode::Left | KeyCode::Char('h') | KeyCode::Backspace | KeyCode::Esc => {
-                if self.has_back() {
-                    self.go_back();
-                    MenuOutcome::Stay
-                } else {
-                    MenuOutcome::Close
-                }
             }
             _ => MenuOutcome::NotHandled,
         }
     }
 
-    /// Draws the menu and returns one rect per screen row, in order, so the
-    /// caller registers hit targets from the same walk that painted the
-    /// glyphs (the `log_table` rule: a second walk recomputing the geometry
-    /// is how clicks land a cell off).
-    ///
-    /// `hovered` is the row the mouse is over; it gets the subtler `HOVER_BG`
-    /// while the keyboard/click-driven `self.selected` keeps the stronger
-    /// `SELECTION_BG` and wins when both coincide.
-    pub(crate) fn render(&self, frame: &mut Frame, hovered: Option<usize>) -> Vec<Rect> {
-        let title = self.title();
-        let rows = self.row_count();
-        let width = (0..rows)
+    /// The width one level's frame needs for its rows `rows` (and, at the
+    /// top, its title and close cross).
+    fn level_width(&self, depth: usize, rows: std::ops::Range<usize>) -> u16 {
+        let rows_width = rows
             .map(|r| {
                 let hint = self.row_hint(r);
                 let gap = if hint.is_empty() {
@@ -716,21 +791,147 @@ impl<A: Clone> Menu<A> {
                 (display_width(&self.row_label(r)) + gap) as u16
             })
             .max()
-            .unwrap_or(0)
-            .max(display_width(&title) as u16 + if self.closable { 6 } else { 0 })
-            + 2;
-        let height = rows as u16 + 2;
-        let popup = anchored_popup(
-            frame.area(),
-            self.anchor_col,
-            self.anchor_row,
-            width,
-            height,
+            .unwrap_or(0);
+        let title = if depth == 0 {
+            display_width(&self.title()) as u16 + if self.closable { 6 } else { 0 }
+        } else {
+            0
+        };
+        rows_width.max(title) + 2
+    }
+
+    /// Draws the menu and returns one rect per screen row, in order, so the
+    /// caller registers hit targets from the same walk that painted the
+    /// glyphs (the `log_table` rule: a second walk recomputing the geometry
+    /// is how clicks land a cell off).
+    ///
+    /// Every open level is drawn: the top level where the menu was opened,
+    /// each submenu beside the row that opened it (right of the parent, or
+    /// left with no room there, `ui_kit::flyout_rect`), that row lit with
+    /// the selection. A row's rect leaves out what a deeper level covers.
+    ///
+    /// `hovered` is the row the mouse is over; it gets the subtler `HOVER_BG`
+    /// while the keyboard/click-driven selection keeps the stronger
+    /// `SELECTION_BG` and wins when both coincide.
+    pub(crate) fn render(&self, frame: &mut Frame, hovered: Option<usize>) -> Vec<Rect> {
+        // A pointer that rested on a row opens or closes its submenu now.
+        if let Some((depth, local)) = cascade::take_due(self.id.0, std::time::Instant::now()) {
+            self.rest(depth, local);
+        }
+        let nav = self.nav.borrow().clone();
+        let lens: Vec<usize> = self.levels().iter().map(|l| l.len()).collect();
+        let area = frame.area();
+        let mut frames: Vec<(Rect, usize)> = Vec::new();
+        let mut rects: Vec<(usize, usize, Rect)> = Vec::new();
+        let mut base = 0;
+        for (depth, &n) in lens.iter().enumerate() {
+            let deepest = depth + 1 == lens.len();
+            let width = self.level_width(depth, base..base + n);
+            let height = n as u16 + 2;
+            let popup = match frames.last() {
+                None => anchored_popup(area, self.anchor_col, self.anchor_row, width, height),
+                Some(&(parent, offset)) => {
+                    // The submenu's first row level with the row that opened
+                    // it (that row clamped into its frame when scrolled away).
+                    let opener = nav.path[depth - 1];
+                    let inner_bottom = parent.bottom().saturating_sub(2).max(parent.y + 1);
+                    let y = (parent.y + 1 + opener.saturating_sub(offset) as u16).min(inner_bottom);
+                    crate::ui_kit::flyout_rect(parent, y.saturating_sub(1), width, height, area)
+                }
+            };
+            let lit = if deepest {
+                nav.selected
+            } else {
+                nav.path[depth]
+            };
+            let visible = popup.height.saturating_sub(2) as usize;
+            let (offset, bar) =
+                scroll::frame(self.id.0, depth, &nav.path[..depth], n, visible, lit, popup);
+            let level = Level {
+                depth,
+                base,
+                n,
+                popup,
+                offset,
+                lit,
+            };
+            self.paint_level(frame, level, hovered);
+            if let Some(track) = bar {
+                crate::scrollbar::render(frame, track, true, false);
+            }
+            if depth == 0 {
+                self.cross.set(if self.closable {
+                    crate::chrome::close_cross::paint(frame.buffer_mut(), popup, false)
+                } else {
+                    None
+                });
+            }
+            for i in 0..n {
+                let rect = if i < offset || i >= offset + visible {
+                    Rect::new(0, 0, 0, 0)
+                } else {
+                    Rect::new(
+                        popup.x + 1,
+                        popup.y + 1 + (i - offset) as u16,
+                        popup.width.saturating_sub(2),
+                        1,
+                    )
+                };
+                rects.push((depth, i, rect));
+            }
+            frames.push((popup, offset));
+            base += n;
+        }
+        // A level drawn over its parent (no room on either side) hides part
+        // of the parent's rows: those cells are the submenu's.
+        for (depth, _, rect) in rects.iter_mut() {
+            for &(over, _) in frames.iter().skip(*depth + 1) {
+                *rect = uncovered(*rect, over);
+            }
+        }
+        self.reshaped.set(false);
+        if let Ok(mut p) = PAINTED.lock() {
+            *p = Some(Painted {
+                levels: frames.clone(),
+                row: (lens.len() - 1, nav.selected),
+            });
+        }
+        let levels = self.levels();
+        cascade::painted(
+            self.id.0,
+            frames.iter().map(|&(r, _)| r).collect(),
+            rects
+                .iter()
+                .map(|&(depth, row, rect)| cascade::PaintedRow {
+                    depth,
+                    row,
+                    rect,
+                    submenu: matches!(levels[depth].get(row), Some(Entry::Submenu { .. })),
+                })
+                .collect(),
+            nav.path.clone(),
         );
+        // One rect per row, in row order, so callers can `enumerate()`
+        // them into hit targets: a row scrolled out of view gets an empty
+        // rect no pointer can be inside.
+        rects.into_iter().map(|(_, _, r)| r).collect()
+    }
+
+    /// Paints one open level, its row `lit` carrying the selection.
+    fn paint_level(&self, frame: &mut Frame, level: Level, hovered: Option<usize>) {
+        let Level {
+            depth,
+            base,
+            n,
+            popup,
+            offset,
+            lit,
+        } = level;
         frame.render_clipped(Clear, popup);
         let inner_width = popup.width.saturating_sub(2) as usize;
-        let lines: Vec<Line> = (0..rows)
-            .map(|r| {
+        let lines: Vec<Line> = (0..n)
+            .map(|i| {
+                let r = base + i;
                 if self.row_is_separator(r) {
                     // A rule, drawn to the popup's inner width in the
                     // border's own color so it reads as part of the
@@ -766,7 +967,7 @@ impl<A: Clone> Menu<A> {
                 } else {
                     Style::default().fg(th().ui.text)
                 };
-                if r == self.selected {
+                if i == lit {
                     style = style.bg(th().ui.selection);
                 } else if Some(r) == hovered {
                     style = style.bg(th().ui.hover);
@@ -774,56 +975,50 @@ impl<A: Clone> Menu<A> {
                 Line::from(Span::styled(label, style))
             })
             .collect();
-        // A menu taller than the screen (the merged ref+commit menu is ~35
+        // A level taller than the screen (the merged ref+commit menu is ~35
         // rows) shows a window of its rows with a scrollbar in the right
         // border: the selection is followed, the wheel and the bar move it.
         let visible = popup.height.saturating_sub(2) as usize;
-        let (offset, bar) =
-            scroll::frame(self.id.0, &self.path, rows, visible, self.selected, popup);
-        if let Ok(mut p) = PAINTED.lock() {
-            *p = Some(Painted {
-                popup,
-                offset,
-                row: self.selected,
-            });
-        }
         let lines: Vec<Line> = lines.into_iter().skip(offset).take(visible).collect();
-        frame.render_clipped(
-            Paragraph::new(lines).block(
-                Block::default()
-                    .title(title)
-                    .border_type(BorderType::Rounded)
-                    .borders(Borders::ALL)
-                    .border_style(Style::default().fg(th().ui.accent))
-                    .style(Style::default().bg(th().ui.panel)),
-            ),
-            popup,
-        );
-        if let Some(track) = bar {
-            crate::scrollbar::render(frame, track, true, false);
+        let mut block = Block::default()
+            .border_type(BorderType::Rounded)
+            .borders(Borders::ALL)
+            .border_style(Style::default().fg(th().ui.accent))
+            .style(Style::default().bg(th().ui.panel));
+        if depth == 0 {
+            block = block.title(self.title());
         }
-        self.reshaped.set(false);
-        self.cross.set(if self.closable {
-            crate::chrome::close_cross::paint(frame.buffer_mut(), popup, false)
-        } else {
-            None
-        });
-        // One rect per row, in row order, so callers can `enumerate()`
-        // them into hit targets: a row scrolled out of view gets an empty
-        // rect no pointer can be inside.
-        (0..rows)
-            .map(|i| {
-                if i < offset || i >= offset + visible {
-                    return Rect::new(0, 0, 0, 0);
-                }
-                Rect::new(
-                    popup.x + 1,
-                    popup.y + 1 + (i - offset) as u16,
-                    popup.width.saturating_sub(2),
-                    1,
-                )
-            })
-            .collect()
+        frame.render_clipped(Paragraph::new(lines).block(block), popup);
+    }
+}
+
+/// One open level as `render` lays it out: rows `base..base + n` of the
+/// menu, in `popup`, `offset` rows scrolled away, its row `lit` carrying the
+/// selection (the keyboard's row, or the row whose submenu is open).
+#[derive(Clone, Copy)]
+struct Level {
+    depth: usize,
+    base: usize,
+    n: usize,
+    popup: Rect,
+    offset: usize,
+    lit: usize,
+}
+
+/// `rect` (one row) without the cells `over` covers: the larger side left,
+/// or nothing when `over` covers it whole.
+fn uncovered(rect: Rect, over: Rect) -> Rect {
+    if rect.intersection(over).is_empty() {
+        return rect;
+    }
+    let left = over.x.saturating_sub(rect.x);
+    let right = rect.right().saturating_sub(over.right());
+    if left == 0 && right == 0 {
+        Rect::new(0, 0, 0, 0)
+    } else if left >= right {
+        Rect::new(rect.x, rect.y, left, rect.height)
+    } else {
+        Rect::new(over.right(), rect.y, right, rect.height)
     }
 }
 
@@ -864,12 +1059,16 @@ mod tests {
     fn replacing_the_rows_keeps_an_open_submenu_that_still_exists() {
         let mut m = menu();
         assert_eq!(m.activate(2), MenuOutcome::Stay);
-        assert!(m.has_back(), "Reset is open");
+        assert_eq!(m.levels_open(), 2, "Reset is open");
         m.replace_entries(menu().into_entries());
-        assert!(m.has_back(), "same rows: still open");
-        assert_eq!(m.row_label(1), "soft");
+        assert_eq!(m.levels_open(), 2, "same rows: still open");
+        assert_eq!(m.row_label(3), "soft");
         m.replace_entries(vec![Entry::action("One", A::One)]);
-        assert!(!m.has_back(), "the submenu is gone: back to the top level");
+        assert_eq!(
+            m.levels_open(),
+            1,
+            "the submenu is gone: back to the top level"
+        );
     }
 
     /// A late answer that adds a row above the one aimed at shifts every row
@@ -958,23 +1157,35 @@ mod tests {
     }
 
     #[test]
-    fn enter_on_a_submenu_row_drills_in_and_esc_comes_back_to_it() {
+    fn enter_on_a_submenu_row_opens_it_beside_and_esc_comes_back_to_it() {
         let mut m = menu();
         m.on_key(KeyCode::End);
         assert_eq!(m.selected(), 2);
         assert_eq!(m.on_key(KeyCode::Enter), MenuOutcome::Stay);
-        // Back + two entries, and the cursor skipped Back.
-        assert_eq!(m.row_count(), 3);
-        assert_eq!(m.selected(), 1);
-        assert_eq!(m.row_label(0), format!("{BACK_MARK} Back"));
-        assert_eq!(m.title(), format!("a1b2c3d {SUBMENU_MARK} Reset"));
+        // The parent's three rows stay, the submenu's two follow them, and
+        // the cursor is on the submenu's first row.
+        assert_eq!(m.levels_open(), 2);
+        assert_eq!(m.row_count(), 5);
+        assert_eq!(m.selected(), 3);
+        assert_eq!(m.row_label(2), format!("Reset {SUBMENU_MARK}"));
+        assert_eq!(m.row_label(3), "soft");
+        assert_eq!(m.title(), "a1b2c3d", "the caption stays the parent's");
+        // Down moves inside the submenu.
+        m.on_key(KeyCode::Down);
+        assert_eq!(m.selected(), 4);
         assert_eq!(m.on_key(KeyCode::Esc), MenuOutcome::Stay);
+        assert_eq!(m.levels_open(), 1);
         assert_eq!(m.row_count(), 3);
         assert_eq!(
             m.selected(),
             2,
             "Esc must restore the cursor to the row that opened the submenu"
         );
+        // Right opens it again, Left closes it.
+        assert_eq!(m.on_key(KeyCode::Right), MenuOutcome::Stay);
+        assert_eq!(m.levels_open(), 2);
+        assert_eq!(m.on_key(KeyCode::Left), MenuOutcome::Stay);
+        assert_eq!(m.levels_open(), 1);
     }
 
     #[test]
@@ -987,23 +1198,55 @@ mod tests {
         assert_eq!(m.on_key(KeyCode::Esc), MenuOutcome::Close);
     }
 
-    /// The mouse's only job: a click on the `Back` row must leave the
-    /// submenu, not close the menu and not run anything. Without a
-    /// clickable Back row a mouse user who drills in is stuck.
+    /// The parent stays live while a submenu is open: a click on one of its
+    /// action rows runs it, a click on the open row keeps the submenu.
     #[test]
-    fn clicking_the_back_row_leaves_the_submenu() {
+    fn the_parent_rows_stay_clickable_while_a_submenu_is_open() {
         let mut m = menu();
         m.activate(2);
-        assert_eq!(m.activate(0), MenuOutcome::Stay);
-        assert!(!m.has_back());
-        assert_eq!(m.row_count(), 3);
+        assert_eq!(m.activate(2), MenuOutcome::Stay);
+        assert_eq!(m.levels_open(), 2, "the open row keeps its submenu");
+        assert_eq!(m.activate(0), MenuOutcome::Run(A::One));
     }
 
     #[test]
     fn clicking_a_submenu_row_opens_it_rather_than_running_anything() {
         let mut m = menu();
         assert_eq!(m.activate(2), MenuOutcome::Stay);
-        assert_eq!(m.activate(2), MenuOutcome::Run(A::Hard));
+        assert_eq!(m.activate(4), MenuOutcome::Run(A::Hard));
+    }
+
+    /// Two submenus side by side in one level: opening the second closes the
+    /// first, and a nested submenu adds a third level.
+    #[test]
+    fn opening_a_sibling_submenu_closes_the_open_one() {
+        let mut m = Menu::new(
+            "x",
+            vec![
+                Entry::submenu("A", vec![Entry::action("a1", A::One)]),
+                Entry::submenu(
+                    "B",
+                    vec![
+                        Entry::action("b1", A::Two),
+                        Entry::submenu("C", vec![Entry::action("c1", A::Soft)]),
+                    ],
+                ),
+            ],
+            0,
+            0,
+        );
+        m.activate(0);
+        assert_eq!(m.row_label(2), "a1");
+        m.activate(1);
+        assert_eq!(m.levels_open(), 2);
+        assert_eq!(m.row_label(2), "b1");
+        m.activate(3);
+        assert_eq!(m.levels_open(), 3);
+        assert_eq!(m.activate(4), MenuOutcome::Run(A::Soft));
+        // A click on the top level's other submenu closes both.
+        m.activate(0);
+        assert_eq!(m.levels_open(), 2);
+        assert_eq!(m.row_label(2), "a1");
     }
 
     /// `Right` is an "open" key, never a "run" key: pressing it on an
@@ -1014,7 +1257,7 @@ mod tests {
         assert_eq!(m.on_key(KeyCode::Right), MenuOutcome::NotHandled);
         m.on_key(KeyCode::End);
         assert_eq!(m.on_key(KeyCode::Right), MenuOutcome::Stay);
-        assert!(m.has_back());
+        assert_eq!(m.levels_open(), 2);
     }
 
     #[test]
@@ -1089,35 +1332,136 @@ mod tests {
         assert_eq!(m.on_key(KeyCode::Tab), MenuOutcome::NotHandled);
     }
 
-    /// Every row is drawn *and* registered, in the same order, from one
-    /// walk - including the `Back` row, whose rect is what makes the
-    /// drill-in mouse-operable at all.
-    #[test]
-    fn render_returns_one_rect_per_row_in_order() {
+    /// Paints `m` in a `w` x `h` screen: its row rects and the text.
+    fn paint_in(m: &Menu<A>, w: u16, h: u16) -> (Vec<Rect>, Vec<String>) {
         use ratatui::backend::TestBackend;
-        use ratatui::Terminal;
+        let mut terminal = ratatui::Terminal::new(TestBackend::new(w, h)).unwrap();
+        crate::scrollbar::begin_frame();
+        begin_frame();
+        let mut rects = Vec::new();
+        terminal.draw(|f| rects = m.render(f, None)).unwrap();
+        let buf = terminal.backend().buffer().clone();
+        let lines = (0..buf.area.height)
+            .map(|y| (0..buf.area.width).map(|x| buf[(x, y)].symbol()).collect())
+            .collect();
+        (rects, lines)
+    }
+
+    /// Every row is drawn *and* registered, in the same order, from one
+    /// walk: the parent's rows, then the submenu's, drawn beside the row
+    /// that opened it, the parent still on screen.
+    #[test]
+    fn a_submenu_is_drawn_beside_its_row_and_the_parent_stays() {
         let mut m = menu();
         m.activate(2);
-        let mut terminal = Terminal::new(TestBackend::new(60, 20)).unwrap();
-        let mut rects = Vec::new();
-        terminal
-            .draw(|f| {
-                rects = m.render(f, None);
-            })
-            .unwrap();
+        let (rects, lines) = paint_in(&m, 60, 20);
         assert_eq!(rects.len(), m.row_count());
-        for pair in rects.windows(2) {
-            assert_eq!(pair[1].y, pair[0].y + 1);
-            assert_eq!(pair[1].x, pair[0].x);
-        }
-        let buffer = terminal.backend().buffer().clone();
-        let text: String = buffer.content().iter().map(|c| c.symbol()).collect();
-        assert!(text.contains("Back"), "no Back row was drawn");
-        assert!(text.contains("hard"), "the submenu's rows were not drawn");
+        // The parent hangs below the anchor (4, 6): rows at y 8, 9, 10.
+        let parent: Vec<(u16, u16)> = rects[..3].iter().map(|r| (r.x, r.y)).collect();
+        assert_eq!(parent, vec![(5, 8), (5, 9), (5, 10)]);
+        // The submenu starts right of the parent's frame, its first row
+        // level with `Reset`.
+        let parent_right = rects[0].right() + 1;
+        assert_eq!((rects[3].x, rects[3].y), (parent_right + 1, 10));
+        assert_eq!((rects[4].x, rects[4].y), (parent_right + 1, 11));
+        assert!(lines[8].contains("One"), "the parent is still drawn");
         assert!(
-            !text.contains("One"),
-            "the parent level is still drawn: this is a flyout, not a drill-in"
+            lines[10].contains(&format!("Reset {SUBMENU_MARK}")) && lines[10].contains("soft"),
+            "the submenu's first row is beside its parent row: {:?}",
+            lines[10]
         );
+        assert!(lines[11].contains("hard"));
+        // Only the top level carries the caption: the submenu's top edge is
+        // a plain rule.
+        assert_eq!(lines.iter().filter(|l| l.contains("a1b2c3d")).count(), 1);
+        let top: String = lines[9]
+            .chars()
+            .skip(usize::from(rects[3].x))
+            .take(usize::from(rects[3].width))
+            .collect();
+        assert!(top.chars().all(|c| c == '\u{2500}'), "{top:?}");
+    }
+
+    /// With no room on the right, the submenu opens on the parent's left.
+    #[test]
+    fn a_submenu_with_no_room_on_the_right_opens_on_the_left() {
+        let mut m = Menu::new(
+            "a1b2c3d",
+            menu().into_entries(),
+            58, // the parent is pushed against the right edge
+            2,
+        );
+        m.activate(2);
+        let (rects, lines) = paint_in(&m, 60, 20);
+        let parent_x = rects[0].x - 1;
+        assert_eq!(rects[0].right() + 1, 60, "the parent ends at the edge");
+        assert!(rects[3].right() < parent_x, "{rects:?}");
+        assert_eq!(rects[3].y, rects[2].y, "level with its row");
+        assert!(lines[rects[3].y as usize].contains("soft"));
+    }
+
+    /// With room on neither side the submenu covers part of its parent, and
+    /// the parent's row rects give up the covered cells: a press there is
+    /// the submenu's.
+    #[test]
+    fn a_submenu_over_its_parent_takes_the_cells_it_covers() {
+        let mut m = Menu::new(
+            "x",
+            vec![
+                Entry::action("One", A::One),
+                Entry::submenu("Reset", vec![Entry::action("long child", A::Soft)]),
+            ],
+            0,
+            0,
+        );
+        m.activate(1);
+        let (rects, lines) = paint_in(&m, 14, 10);
+        let child = rects[2];
+        // The parent's frame is 9 wide from column 0: the submenu's frame
+        // starts inside it.
+        assert!(
+            child.x - 1 < 8,
+            "the submenu is drawn over the parent: {rects:?}"
+        );
+        let child_frame = Rect::new(child.x - 1, child.y - 1, child.width + 2, 3);
+        for parent in &rects[..2] {
+            assert!(
+                parent.intersection(child_frame).is_empty(),
+                "a parent row still claims a cell under the submenu: {rects:?}"
+            );
+            assert!(parent.width > 0, "the uncovered cells stay clickable");
+        }
+        assert!(lines[child.y as usize].contains("long child"));
+    }
+
+    /// A pointer resting on a submenu row opens it when the menu paints next;
+    /// resting on another row closes it. (The PTY tests drive the same with
+    /// real motion reports, `pty_menu_cascade.rs`.)
+    #[test]
+    fn a_resting_pointer_opens_and_closes_a_submenu() {
+        use gitpoulpi_app::menu_cascade::HOVER_DELAY;
+        use std::time::Instant;
+        let m = menu();
+        let (rects, _) = paint_in(&m, 60, 20);
+        let rested = Instant::now() - HOVER_DELAY * 2;
+        let reset = rects[2];
+        cascade::on_move(reset.x + 2, reset.y, rested);
+        assert_eq!(m.levels_open(), 1, "nothing before the next paint");
+        let (rects, lines) = paint_in(&m, 60, 20);
+        assert_eq!(m.levels_open(), 2, "the rested row opened its submenu");
+        assert!(lines[rects[3].y as usize].contains("soft"));
+        // Moved before the delay: nothing changes.
+        let one = rects[0];
+        cascade::on_move(one.x + 2, one.y, Instant::now());
+        paint_in(&m, 60, 20);
+        assert_eq!(m.levels_open(), 2, "not rested yet");
+        // Out of the menu (that forgets the row), then rested on `One`: the
+        // submenu closes.
+        cascade::on_move(0, 0, rested);
+        cascade::on_move(one.x + 2, one.y, rested);
+        let (_, lines) = paint_in(&m, 60, 20);
+        assert_eq!(m.levels_open(), 1);
+        assert!(!lines.iter().any(|l| l.contains("soft")));
     }
 
     fn hinted() -> Menu<A> {

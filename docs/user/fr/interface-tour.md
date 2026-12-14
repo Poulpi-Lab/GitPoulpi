@@ -485,7 +485,7 @@ double-clic sur un séparateur ou `Alt+0`.
 - **Barre de recherche** (`f`) : en haut à droite du Log. Elle affiche `n of N`
   résultats.
 - **Menus contextuels** : clic droit, ou `.` sur la ligne sélectionnée. Une ligne
-  avec `›` ouvre un sous-menu.
+  avec `›` ouvre un sous-menu à côté du menu, qui reste ouvert.
 - **Boîtes de dialogue** : confirmations, un nom de branche ou de tag, Cloner,
   Init, Créer une pull request, les choix après un push rejeté, et d'autres.
   `Enter` accepte, `Esc` annule.

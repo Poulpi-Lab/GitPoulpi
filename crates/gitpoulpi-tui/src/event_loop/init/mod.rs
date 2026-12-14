@@ -559,6 +559,8 @@ pub(super) fn init(
         log_layout: graph::LogLayoutCache::default(),
         log_gen: 0,
         refs_gen: 0,
+        merge_names: Default::default(),
+        merge_names_gen: 0,
         read_hashes: daemon_link::ReadHashes::default(),
         stashes_gen: 0,
         log_result,

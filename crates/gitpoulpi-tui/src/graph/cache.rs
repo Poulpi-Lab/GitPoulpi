@@ -31,6 +31,11 @@ pub(crate) struct LayoutInputs<'a> {
     pub log_gen: u64,
     pub refs: &'a gitpoulpi_core::Result<Vec<Ref>>,
     pub refs_gen: u64,
+    /// The `HEAD` reflog's names for merge commits (the ghost refs of
+    /// deleted branches whose merge subject names none), and the counter
+    /// bumped where they are replaced.
+    pub merge_names: &'a gitpoulpi_app::graph::ghost_ref::MergeNames,
+    pub merge_names_gen: u64,
     pub stashes: &'a gitpoulpi_core::Result<Vec<Stash>>,
     pub stashes_gen: u64,
     pub solo: &'a HashSet<String>,
@@ -47,6 +52,7 @@ struct Key {
     log_gen: u64,
     log_len: usize,
     refs_gen: u64,
+    merge_names_gen: u64,
     stashes_gen: u64,
     solo: HashSet<String>,
     hidden: HashSet<String>,
@@ -66,6 +72,7 @@ impl Key {
             log_gen: i.log_gen,
             log_len: i.log.as_ref().map_or(0, |g| g.nodes.len()),
             refs_gen: i.refs_gen,
+            merge_names_gen: i.merge_names_gen,
             stashes_gen: i.stashes_gen,
             solo: i.solo.clone(),
             hidden: i.hidden.clone(),
@@ -327,7 +334,7 @@ pub(super) fn build(i: &LayoutInputs<'_>) -> LogLayout {
         .collect();
     let pills_by_oid = pills_by_oid(&refs_for_pills);
     let (ghost_refs, ghost_owner) = match nodes.as_deref() {
-        Some(n) => super::ghost_ref::deduce(n, &refs_for_pills),
+        Some(n) => super::ghost_ref::deduce(n, &refs_for_pills, i.merge_names),
         None => (Vec::new(), Vec::new()),
     };
     LogLayout {

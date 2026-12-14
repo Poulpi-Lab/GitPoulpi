@@ -47,6 +47,8 @@ struct World {
     stashes: gitpoulpi_core::Result<Vec<Stash>>,
     solo: HashSet<String>,
     hidden: HashSet<String>,
+    merge_names: gitpoulpi_app::graph::ghost_ref::MergeNames,
+    merge_names_gen: u64,
     log_gen: u64,
 }
 
@@ -69,6 +71,8 @@ impl World {
             stashes: Ok(Vec::new()),
             solo: HashSet::new(),
             hidden: HashSet::new(),
+            merge_names: Default::default(),
+            merge_names_gen: 0,
             log_gen: 0,
         }
     }
@@ -79,6 +83,8 @@ impl World {
             log_gen: self.log_gen,
             refs: &self.refs,
             refs_gen: 0,
+            merge_names: &self.merge_names,
+            merge_names_gen: self.merge_names_gen,
             stashes: &self.stashes,
             stashes_gen: 0,
             solo: &self.solo,
@@ -404,4 +410,45 @@ fn an_author_filter_makes_the_layout_answer_as_a_search_and_combines_with_a_quer
     // The names of the chosen authors are memoized per layout.
     let names = cache.author_names(&author("a@example.com"));
     assert_eq!(names, ["Alice"]);
+}
+
+/// The reflog's merge names reach the ghost refs: a merge whose subject
+/// names no branch gets its side commit named once the names land, and the
+/// layout is rebuilt for them (their counter is part of the key).
+#[test]
+fn reflog_merge_names_name_a_deleted_branch_and_rebuild_the_layout() {
+    let mut w = World::new(1);
+    let node = |i: usize, parents: &[usize], summary: &str| CommitNode {
+        id: oid(i),
+        parents: parents.iter().map(|&p| oid(p)).collect(),
+        summary: summary.into(),
+        message: summary.into(),
+        author_name: "Alice".into(),
+        author_email: "a@example.com".into(),
+        timestamp: 1_700_000_000 - i as i64,
+        refs: Vec::new(),
+    };
+    // 0 merges 1 (trunk) and 2 (side); both come from 3. `main` is at 0.
+    w.log = Ok(CommitGraph {
+        nodes: vec![
+            node(0, &[1, 2], "merge: summary"),
+            node(1, &[3], "trunk"),
+            node(2, &[3], "side work"),
+            node(3, &[], "base"),
+        ],
+    });
+    let mut cache = LogLayoutCache::default();
+    let s = GraphSettings::default();
+    cache.update(&w.inputs(s), None, &Default::default());
+    assert!(cache.layout().ghost_for_commit(oid(2)).is_none());
+    w.merge_names.insert(oid(0), "desk-68".into());
+    w.merge_names_gen += 1;
+    cache.update(&w.inputs(s), None, &Default::default());
+    assert_eq!(cache.layout_builds, 2);
+    let ghost = cache.layout().ghost_for_commit(oid(2)).expect("named");
+    assert_eq!(ghost.pill.name, "desk-68");
+    assert_eq!(ghost.deleted_in, Some(oid(0)));
+    assert!(ghost
+        .tooltip()
+        .starts_with("Branch desk-68 (deleted), via merge "));
 }

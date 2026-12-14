@@ -237,6 +237,21 @@ pub(super) async fn collect_refresh(
         scope.intersects(ChangeScope::REFS),
         conn.call_cached::<Vec<Ref>>(OperationKind::Refs, serde_json::json!({})),
     );
+    // The `HEAD` reflog's merge entries name the branch of a merge whose
+    // subject does not (the Log's ghost refs). Read with the refs: a merge
+    // moves a ref, and the daemon answers "not modified" while its file is
+    // unchanged, so an idle poll costs a few bytes.
+    let reflog_fut = gated_hashed(
+        scope.intersects(ChangeScope::REFS),
+        conn.call_cached::<gitpoulpi_core::domain::ReflogPage>(
+            OperationKind::Reflog,
+            serde_json::json!({
+                "ref": "HEAD",
+                "skip": 0,
+                "limit": gitpoulpi_app::graph::ghost_ref::REFLOG_MERGE_LIMIT,
+            }),
+        ),
+    );
     let stashes_fut = gated(
         scope.intersects(ChangeScope::STASHES),
         conn.call::<Vec<Stash>>(OperationKind::Stashes, serde_json::json!({})),
@@ -374,6 +389,7 @@ pub(super) async fn collect_refresh(
         status_result,
         (log_result, log_hash),
         (refs_result, refs_hash),
+        (reflog_result, reflog_hash),
         stashes_result,
         worktrees_result,
         submodules_result,
@@ -390,6 +406,7 @@ pub(super) async fn collect_refresh(
         status_fut,
         log_fut,
         refs_fut,
+        reflog_fut,
         stashes_fut,
         worktrees_fut,
         submodules_fut,
@@ -439,6 +456,7 @@ pub(super) async fn collect_refresh(
         log: log_hash,
         refs: refs_hash,
         stashes: stashes_hash,
+        merge_names: reflog_hash,
         lfs: lfs.as_ref().map(|_| debug_hash(&lfs)),
     };
     let status_hash = scope
@@ -468,7 +486,14 @@ pub(super) async fn collect_refresh(
             json_hash(&repo_tuning_result),
         ])),
     };
-    let fingerprint = fingerprint(scope, &parts, [log_hash, refs_hash, stashes_hash]);
+    let fingerprint = fingerprint(
+        scope,
+        &parts,
+        [log_hash, refs_hash, stashes_hash, reflog_hash],
+    );
+    let merge_names = reflog_result
+        .map(|page| gitpoulpi_app::graph::ghost_ref::reflog_merge_names(&page.entries))
+        .unwrap_or_default();
     RefreshOutcome {
         trace: None,
         generation: 0,
@@ -481,6 +506,7 @@ pub(super) async fn collect_refresh(
         log_filter_gen,
         status_result,
         refs_result,
+        merge_names,
         stashes_result,
         worktrees_result,
         submodules_result,
@@ -555,9 +581,9 @@ pub(super) async fn gated<T>(
     }
 }
 
-/// Folds the scope, the per-part hashes and the three read hashes into one
+/// Folds the scope, the per-part hashes and the four read hashes into one
 /// number.
-fn fingerprint(scope: ChangeScope, parts: &PartHashes, reads: [Option<u64>; 3]) -> u64 {
+fn fingerprint(scope: ChangeScope, parts: &PartHashes, reads: [Option<u64>; 4]) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     format!("{scope:?}").hash(&mut hasher);
     parts.hash(&mut hasher);

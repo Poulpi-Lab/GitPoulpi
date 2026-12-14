@@ -465,3 +465,34 @@ fn each_hidden_filter_is_its_own_entry_and_toggling_back_hits() {
         "toggling back answers from the cache"
     );
 }
+
+/// The `HEAD` reflog (the ghost refs' merge names, the Reflog view) is
+/// served from the cache while nothing moved, and read again once its own
+/// file changed, even with every ref left where it was (`reflog expire`).
+#[test]
+fn the_reflog_hits_until_its_file_changes() {
+    let fixture = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit("first")
+        .unwrap()
+        .commit("second")
+        .unwrap()
+        .build();
+    let repo = fixture.repo_ref();
+    let backend = Git2Backend::new();
+    let cache = ReadCache::with_racy_window(Duration::ZERO);
+    tick();
+    let entries = |v: &Value| v["entries"].as_array().unwrap().len();
+
+    let first = read(&cache, &backend, &repo, OperationKind::Reflog);
+    assert!(entries(&first) >= 2, "{first}");
+    assert_eq!(read(&cache, &backend, &repo, OperationKind::Reflog), first);
+    assert_eq!((cache.hits(), cache.misses()), (1, 1));
+
+    // Expiring the reflog moves no ref: only the file says so.
+    fixture.git(&["reflog", "expire", "--expire=all", "--all"]);
+    tick();
+    let after = read(&cache, &backend, &repo, OperationKind::Reflog);
+    assert_eq!(cache.misses(), 2);
+    assert_eq!(entries(&after), 0, "{after}");
+}

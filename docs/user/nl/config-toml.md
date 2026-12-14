@@ -12,7 +12,7 @@ andere geldt meteen (of bij de volgende vernieuwing, fetch of het sluiten van In
 | Sleutel | Standaard | Waarden en effect |
 |---|---|---|
 | `general.default_backend` | `"git2"` | De oudere schrijfwijze van de hoofd-git-backend: `git2` of `system`. Wordt nog gelezen als `git_backend.main` niet is ingesteld (en de variabele ervan of `--backend` gaan nog steeds voor een `git_backend.main` in het bestand). Instellingen schrijft `git_backend.main` en verwijdert deze sleutel. Zie [`[git_backend]`](#git_backend-welke-implementatie-het-git-werk-doet). |
-| `general.auto_stash` | `"ask"` | Als lokale wijzigingen een checkout, pull, merge of rebase blokkeren: `ask` (een dialoog in de TUI; de CLI en MCP mislukken en noemen `--autostash`), `always` (stash, uitvoeren, pop) of `never` (weigeren). Zie [Auto-stash](log-and-history.md#auto-stash). |
+| `general.auto_stash` | `"ask"` | Als lokale wijzigingen een checkout (ook van een nieuwe branch), pull, merge, rebase, cherry-pick, revert of stash pop/apply blokkeren: `ask` (een dialoog in de TUI; de CLI en MCP mislukken en noemen `--autostash`), `always` (stash, uitvoeren, pop) of `never` (weigeren). Zie [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | De auto-stash neemt ook untracked bestanden mee. |
 | `general.initial_commits_in_graph` | `5000` | Commits die de Log eerst laadt (minstens 500). Hoger kost geheugen en tekentijd bij enorme repositories. |
 | `general.lazy_load_commits_in_graph` | `true` | Laad oudere commits als je bijna aan het einde scrolt. Uit: de Log stopt bij het begintal. |

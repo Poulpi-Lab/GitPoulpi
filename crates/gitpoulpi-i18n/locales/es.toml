@@ -2302,6 +2302,7 @@ autostash_continue = { git = "Hacer stash de los cambios y continuar", local = "
 autostash_always = { git = "Hacer stash siempre automáticamente", local = "Guardar aparte siempre automáticamente" }
 autostash_title = { git = "Los cambios locales bloquean el {operation}", local = "Los cambios locales bloquean {operation}" }
 autostash_message = { git = "Tus cambios locales bloquean el {operation} - ¿hacer stash y continuar?", local = "Tus cambios locales bloquean {operation} - ¿guardarlos aparte y continuar?" }
+autostash_stash_order = { git = "Tus cambios locales bloquean el {operation} - ¿hacer stash primero en un nuevo stash@{{0}}, aplicar el stash elegido y volver a poner tus cambios encima?", local = "Tus cambios locales bloquean {operation} - ¿guardarlos aparte primero en un nuevo stash@{{0}}, aplicar el elegido y volver a poner tus cambios encima?" }
 tip_fetch_all = { git = "Descargar {$commits} y ramas nuevos de todos los remotos; no se hace merge de nada", local = "Descargar {$commits} y ramas nuevos de todos los remotos; no se fusiona nada" }
 tip_pull_merge = { git = "Fetch y luego fast-forward de la rama, o merge si ha divergido", local = "Obtener y luego avance rápido de la rama, o fusión si ha divergido" }
 tip_pull_ff_only = { git = "Fetch y luego solo fast-forward; una rama divergente se rechaza", local = "Obtener y luego solo avance rápido; una rama divergente se rechaza" }
@@ -5581,6 +5582,7 @@ error_line = "error: {error}"
 optimistic_wait = "No enviado: {name} se muestra por adelantado mientras se ejecuta {action}. Inténtalo de nuevo cuando termine."
 optimistic_rolled_back = "{action} ha fallado; se ha deshecho el cambio mostrado por adelantado. {error}"
 folder_left_in_place = "La carpeta {path} se dejó en su sitio: está en uso por otro programa"
+autostash_kept = "Tus cambios no se aplicaron limpiamente en la rama nueva: se conservan en stash@{{{id}}}"
 unsaved_changes = "cambios sin guardar en {path} - guárdalos o descártalos primero"
 auto_fetching = "auto-fetch de todos los remotos..."
 ai_wrote_commit = { git = "La IA escribió un mensaje de commit - revísalo y luego confirma", local = "La IA escribió un mensaje de confirmación - revísalo y luego confirma" }

@@ -153,7 +153,9 @@ tokio::task_local! {
 
 /// `args` as the daemon should get them: with `autostash: "always"` when
 /// this action is the answer to the auto-stash dialog. The daemon only
-/// reads the key for checkout, merge, rebase and pull.
+/// reads the key for the operations its auto-stash covers (checkout, a
+/// branch created and checked out, merge, rebase, pull, cherry-pick,
+/// revert, stash pop/apply: `autostash::operation_word`).
 fn autostash_args(mut args: serde_json::Value) -> serde_json::Value {
     if AUTOSTASH.try_with(|on| *on).unwrap_or(false) {
         args["autostash"] = serde_json::json!("always");
@@ -557,12 +559,12 @@ async fn dispatch(
         } => conn
             .call::<gitpoulpi_core::domain::FetchOutcome>(
                 OperationKind::FetchRefAsBranch,
-                serde_json::json!({
+                autostash_args(serde_json::json!({
                     "remote": remote,
                     "remote_ref": remote_ref,
                     "branch": branch,
                     "checkout": true,
-                }),
+                })),
             )
             .await
             .map(|_| ()),
@@ -604,13 +606,15 @@ async fn dispatch(
                 Err(e) => Err(e),
             }
         }
-        // Creates the branch and checks it out. A
-        // checkout refused by the working tree is reported, saying the
-        // branch itself was created.
+        // Creates the branch and checks it out, as one operation: a checkout
+        // the working tree refuses takes the creation back (nothing is
+        // left), and with `general.auto_stash` the daemon stashes the
+        // changes, creates, checks out and puts them back (or keeps them as
+        // a stash when they conflict on the new branch).
         Action::BranchCreate { name, at } => {
             conn.call::<()>(
                 OperationKind::BranchCreate,
-                serde_json::json!({ "name": name, "at": at, "checkout": true }),
+                autostash_args(serde_json::json!({ "name": name, "at": at, "checkout": true })),
             )
             .await
         }

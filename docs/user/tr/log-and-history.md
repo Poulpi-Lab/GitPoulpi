@@ -598,6 +598,11 @@ veya Rebase öncesi otomatik Stash* (`general.auto_stash`):
 Temiz bir ağaç hiçbir zaman stash görmez. Stash, işlem ve pop ayrı ayrı geri
 alınabilir.
 
+Bir dal oluşturmanın ardından gelen checkout'u da (*Burada dal oluştur...*, yeni dal olarak checkout edilen bir uzak dal ya da pull request), etkileşimli bir rebase'i, bir cherry-pick'i, bir revert'ü ve bir stash pop ya da apply'ı da kapsar. Yolda yalnızca izlenmeyen dosyalar varsa ve yukarıdaki ayar kapalıysa, stash engelleyen izlenmeyen dosyaları alır, yalnızca onları.
+
+- **Yeni bir dal**: değişiklikleriniz stash'lenir, dal oluşturulup checkout edilir ve stash onun üzerine pop edilir. Orada temiz uygulanmazsa dal checkout edilmiş kalır, değişiklikleriniz dalın dosyalarından yeniden çıkarılır (bir kopyası `refs/gitpoulpi-backup/autostash-keep-<time>` altında tutulur) ve sıradan bir stash olarak saklanır; durum satırı hangisi olduğunu söyler (*... stash@{0} içinde tutuluyor*); banner çıkmaz. Geri al önce dalı, sonra stash'i geri alır.
+- **Bir stash pop ya da apply**: değişiklikleriniz önce yeni, ayrı bir stash@{0} olur, bu yüzden seçtiğiniz stash bir sıra aşağı kayar; o uygulanır, ardından değişiklikleriniz üstüne geri pop edilir. İletişim kutusu bu sırayı söyler. Seçilen stash çakışırsa değişiklikleriniz çakışmalar çözülene kadar stash@{0} içinde (banner) bekler. Bir otomatik stash beklerken stash pop ya da apply asla onun üstüne stash yapmaz.
+
 Stash geri konamazsa (sonuçla çakışır veya bir merge ya da rebase kendi
 çakışmasında durmuştur), stash listesinde kalır. **Log'un üstündeki bir
 banner** *Otomatik stash bekliyor: checkout öncesindeki değişikliklerin

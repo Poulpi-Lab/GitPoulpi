@@ -2302,6 +2302,7 @@ autostash_continue = { git = "{$Stash} 更改并继续", local = "贮藏更改�
 autostash_always = { git = "总是自动 {$stash}", local = "总是自动{$stash}" }
 autostash_title = "本地更改阻止了 {operation}"
 autostash_message = { git = "你的本地更改阻止了 {operation} - 要 {$stash} 它们并继续吗？", local = "你的本地更改阻止了 {operation} - 要贮藏它们并继续吗？" }
+autostash_stash_order = { git = "你的本地更改阻止了 {operation} - 要先把它们 {$stash} 到新的 stash@{{0}}，应用所选的 {$stash}，再把你的更改放回上面吗？", local = "你的本地更改阻止了 {operation} - 要先把它们贮藏到新的 stash@{{0}}，应用所选的贮藏，再把你的更改放回上面吗？" }
 tip_fetch_all = { git = "从所有远程下载新的 {$commit} 和分支；不做任何 {$merge}", local = "从所有远程下载新的{$commit}和分支；不做任何合并" }
 tip_pull_merge = { git = "先 {$fetch}，然后 fast-forward 该分支，若已分叉则 {$merge}", local = "先获取，然后快进该分支，若已分叉则合并" }
 tip_pull_ff_only = { git = "先 {$fetch}，然后仅 fast-forward；已分叉的分支会被拒绝", local = "先获取，然后仅快进；已分叉的分支会被拒绝" }
@@ -5583,6 +5584,7 @@ error_line = "错误：{error}"
 optimistic_wait = "未发送：{action} 进行期间，{name} 是预先显示的。请在完成后重试。"
 optimistic_rolled_back = "{action} 失败；预先显示的更改已撤回。{error}"
 folder_left_in_place = "文件夹 {path} 已保留：正被其他程序占用"
+autostash_kept = "你的更改无法在新分支上干净地应用：已保留在 stash@{{{id}}} 中"
 unsaved_changes = "{path} 有未保存的更改 - 请先保存或放弃"
 auto_fetching = { git = "正在自动 {$fetch} 所有远程…", local = "正在自动{$fetch}所有远程…" }
 ai_wrote_commit = { git = "AI 已撰写 {$commit} 消息 - 请检查后再 {$commit}", local = "AI 已撰写{$commit}消息 - 请检查后再{$commit}" }

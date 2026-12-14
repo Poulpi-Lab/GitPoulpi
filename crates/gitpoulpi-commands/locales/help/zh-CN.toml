@@ -1266,3 +1266,10 @@ repo-auth = "此仓库用哪个身份进行认证（HTTPS 和 SSH）：本机自
 "sequence validate" = "对照步骤词汇表检查序列：未知或被排除的步骤、错误的选项、被强制的暂停。不带 id 或文件时检查所有可见序列。任何序列有问题时退出码为 2"
 "sequence validate --file" = "改为检查此 TOML 文件中的序列（`[[sequences]]`）"
 "sequence validate --id" = "序列 id"
+"branch create --checkout" = "在同一操作中也检出新分支（一次撤销）"
+"branch create --autostash" = "配合 `--checkout`：暂存妨碍检出的本地更改，创建并检出分支，然后在新分支上 pop 该 stash。若更改无法在那里干净地应用，它们会作为普通 stash 留在 stash 列表中（输出中的 `warnings` 会说明是哪一个）"
+"branch track --autostash" = "暂存妨碍检出的本地更改，创建并检出分支，然后在新分支上 pop 该 stash（若无法在那里干净地应用，则保留为普通 stash）"
+"stash pop --autostash" = "本地更改挡路时：先把它们暂存为一个新的、单独的 stash@{0}（所选 stash 移到下一个序号），pop 所选的 stash，再把你的更改放回其上"
+"stash apply --autostash" = "本地更改挡路时：先把它们暂存为一个新的、单独的 stash@{0}（所选 stash 移到下一个序号），应用所选的 stash，再把你的更改放回其上"
+"cherry-pick --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
+"revert --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'

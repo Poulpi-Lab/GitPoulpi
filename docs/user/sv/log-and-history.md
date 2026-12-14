@@ -574,6 +574,11 @@ merge eller rebase* (`general.auto_stash`):
 arbetskatalog berörs aldrig av en stash. Stashen, operationen och poppen kan var och en
 ångras.
 
+Den gäller också checkouten efter att en gren skapats (*Skapa gren här...*, en fjärrgren eller en pull request som checkas ut som ny gren), en interaktiv rebase, en cherry-pick, en revert samt en stash pop eller apply. När bara ospårade filer står i vägen och inställningen ovan är av tar stashen med de ospårade filer som blockerar, och bara dem.
+
+- **En ny gren**: dina ändringar stashas, grenen skapas och checkas ut, och stashen poppas på den. Går den inte att tillämpa rent där blir grenen kvar utcheckad, dina ändringar tas ut ur dess filer igen (en kopia sparas under `refs/gitpoulpi-backup/autostash-keep-<time>`) och behålls som en vanlig stash, och statusraden säger vilken (*... finns kvar i stash@{0}*); det blir ingen banner. Ångra tar tillbaka grenen, sedan stashen.
+- **En stash pop eller apply**: dina ändringar blir först en ny, separat stash@{0}, så den stash du valde flyttas ett steg ner; den tillämpas, sedan poppas dina ändringar tillbaka ovanpå. Dialogen anger den ordningen. Ger den valda stashen konflikt väntar dina ändringar i stash@{0} (bannern) tills konflikterna är lösta. Medan en auto-stash väntar stashar en stash pop eller apply aldrig ovanpå den.
+
 Om stashen inte kan läggas tillbaka (den ger konflikt med resultatet, eller en
 merge eller rebase stannade på sin egen konflikt) blir den kvar i stash-listan.
 En **banner över Log** säger *Auto-stash väntar: dina ändringar från före

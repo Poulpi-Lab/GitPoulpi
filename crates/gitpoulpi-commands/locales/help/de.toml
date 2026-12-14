@@ -1269,3 +1269,10 @@ repo-auth = "Mit welcher Identität sich dieses Repository authentifiziert (HTTP
 "sequence validate" = "Prüft eine Sequenz gegen das Schrittvokabular: unbekannte oder ausgeschlossene Schritte, falsche Optionen, eine erzwungene Pause. Ohne ID oder Datei jede sichtbare Sequenz. Exit-Code 2, wenn irgendetwas ein Problem hat"
 "sequence validate --file" = "Prüft stattdessen die Sequenzen in dieser TOML-Datei (`[[sequences]]`)"
 "sequence validate --id" = "Die Sequenz-ID"
+"branch create --checkout" = "Checkt den neuen Branch auch aus, in derselben Aktion (ein Rückgängig)"
+"branch create --autostash" = "Mit `--checkout`: stasht lokale Änderungen, die dem Checkout im Weg stehen, erstellt den Branch und checkt ihn aus, dann poppt den Stash auf dem neuen Branch. Lassen sich die Änderungen dort nicht sauber anwenden, bleiben sie als gewöhnlicher Stash in der Stash-Liste (`warnings` in der Ausgabe nennt ihn)"
+"branch track --autostash" = "Stasht lokale Änderungen, die dem Checkout im Weg stehen, erstellt den Branch und checkt ihn aus, dann poppt den Stash auf dem neuen Branch (bleibt als gewöhnlicher Stash, wenn er sich dort nicht sauber anwenden lässt)"
+"stash pop --autostash" = "Lokale Änderungen im Weg: Sie werden zuerst als neuer, eigener stash@{0} gestasht (der gewählte Stash rückt auf den nächsten Index), der gewählte wird gepoppt, dann kommen Ihre Änderungen obendrauf zurück"
+"stash apply --autostash" = "Lokale Änderungen im Weg: Sie werden zuerst als neuer, eigener stash@{0} gestasht (der gewählte Stash rückt auf den nächsten Index), der gewählte wird angewendet, dann kommen Ihre Änderungen obendrauf zurück"
+"cherry-pick --autostash" = 'Stasht lokale Änderungen, die dem im Weg stehen, führt die Aktion aus und poppt dann den Stash (was `general.auto_stash = "always"` bewirkt)'
+"revert --autostash" = 'Stasht lokale Änderungen, die dem im Weg stehen, führt die Aktion aus und poppt dann den Stash (was `general.auto_stash = "always"` bewirkt)'

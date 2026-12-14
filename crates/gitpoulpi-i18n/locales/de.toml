@@ -2303,6 +2303,7 @@ autostash_continue = { git = "Änderungen stashen und fortfahren", local = "Änd
 autostash_always = { git = "Immer automatisch stashen", local = "Immer automatisch beiseitelegen" }
 autostash_title = { git = "Lokale Änderungen blockieren {operation}", local = "Lokale Änderungen blockieren {operation}" }
 autostash_message = { git = "Ihre lokalen Änderungen blockieren {operation} - stashen und fortfahren?", local = "Ihre lokalen Änderungen blockieren {operation} - beiseitelegen und fortfahren?" }
+autostash_stash_order = { git = "Ihre lokalen Änderungen blockieren {operation} - zuerst in einen neuen stash@{{0}} stashen, den gewählten Stash anwenden und Ihre Änderungen dann darüber zurückholen?", local = "Ihre lokalen Änderungen blockieren {operation} - zuerst als neuen stash@{{0}} beiseitelegen, den gewählten anwenden und Ihre Änderungen dann darüber zurückholen?" }
 tip_fetch_all = { git = "Neue {$Commits} und Branches von jedem Remote herunterladen; nichts wird gemergt", local = "Neue {$Commits} und Branches von jedem Remote herunterladen; nichts wird zusammengeführt" }
 tip_pull_merge = { git = "Fetch, dann Fast-Forward des Branches, oder Merge bei Abweichung", local = "Abrufen, dann Vorspulen des Branches, oder Zusammenführen bei Abweichung" }
 tip_pull_ff_only = { git = "Fetch, dann nur Fast-Forward; ein abweichender Branch wird abgelehnt", local = "Abrufen, dann nur Vorspulen; ein abweichender Branch wird abgelehnt" }
@@ -5588,6 +5589,7 @@ error_line = "Fehler: {error}"
 optimistic_wait = "Nicht gesendet: {name} wird vorab angezeigt, solange {action} läuft. Versuchen Sie es danach erneut."
 optimistic_rolled_back = "{action} ist fehlgeschlagen; die vorab angezeigte Änderung wurde zurückgenommen. {error}"
 folder_left_in_place = "Ordner {path} blieb bestehen: wird von einem anderen Programm verwendet"
+autostash_kept = "Ihre Änderungen ließen sich auf dem neuen Branch nicht sauber anwenden: sie bleiben in stash@{{{id}}}"
 unsaved_changes = "ungespeicherte Änderungen in {path} - erst speichern oder verwerfen"
 auto_fetching = "alle Remotes werden automatisch abgerufen..."
 ai_wrote_commit = "die KI hat eine Commit-Nachricht geschrieben - prüfen, dann committen"

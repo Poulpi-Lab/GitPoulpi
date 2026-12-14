@@ -325,6 +325,33 @@ pub fn is_local_changes_message(message: &str) -> bool {
     LOCAL_CHANGES_NEEDLES.iter().any(|n| message.contains(n))
 }
 
+/// The paths git names after "The following untracked working tree files
+/// would be overwritten by <operation>:" (one per indented line), in the
+/// order given. Empty when the message has no such list. The daemon's
+/// auto-stash takes exactly these untracked files along when only they are
+/// in the way.
+pub fn untracked_blockers(message: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut listing = false;
+    for line in message.lines() {
+        if listing {
+            if line.starts_with('\t') || line.starts_with("    ") {
+                let path = line.trim();
+                if !path.is_empty() {
+                    out.push(path.replace('\\', "/"));
+                }
+                continue;
+            }
+            listing = false;
+        }
+        let lower = line.to_lowercase();
+        if lower.contains("untracked working tree files would be") {
+            listing = true;
+        }
+    }
+    out
+}
+
 /// The last `n` lines of `text`, trimmed of surrounding blank lines.
 pub fn tail_lines(text: &str, n: usize) -> String {
     let lines: Vec<&str> = text.trim().lines().collect();
@@ -669,6 +696,16 @@ mod tests {
         assert!(d.stderr.contains("line 99"));
         assert!(!d.stderr.contains("line 10\n"));
         assert!(d.stderr.starts_with("[70 earlier lines omitted]"));
+    }
+
+    #[test]
+    fn untracked_blockers_are_the_listed_paths_only() {
+        let message = "git checkout failed: error: Your local changes to the following files \
+                       would be overwritten by checkout:\n\ta.txt\nerror: The following untracked \
+                       working tree files would be overwritten by checkout:\n\tb.txt\n\tdir/c.txt\n\
+                       Please move or remove them before you switch branches.\nAborting";
+        assert_eq!(untracked_blockers(message), ["b.txt", "dir/c.txt"]);
+        assert!(untracked_blockers("error: Your local changes would be overwritten").is_empty());
     }
 
     #[test]

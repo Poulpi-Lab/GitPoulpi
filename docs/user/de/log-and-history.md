@@ -578,6 +578,11 @@ Merge oder Rebase* (`general.auto_stash`):
 Dateien mit. Bei einem sauberen Arbeitsverzeichnis entsteht nie ein Stash. Der Stash, der Vorgang
 und der Pop lassen sich jeweils rückgängig machen.
 
+Er gilt auch für den Checkout nach dem Anlegen eines Branches (*Branch hier erstellen...*, ein Remote-Branch oder ein Pull Request, der als neuer Branch ausgecheckt wird), für einen interaktiven Rebase, einen Cherry-Pick, einen Revert sowie einen Stash-Pop oder -Apply. Stehen nur unversionierte Dateien im Weg und ist die Einstellung oben aus, nimmt der Stash die blockierenden unversionierten Dateien mit, und nur diese.
+
+- **Ein neuer Branch**: Ihre Änderungen werden gestasht, der Branch wird angelegt und ausgecheckt, dann wird der Stash darauf gepoppt. Lässt er sich dort nicht sauber anwenden, bleibt der Branch ausgecheckt, Ihre Änderungen werden wieder aus seinen Dateien genommen (eine Kopie liegt unter `refs/gitpoulpi-backup/autostash-keep-<time>`) und als gewöhnlicher Stash behalten, und die Statuszeile nennt ihn (*... bleiben in stash@{0}*); es gibt kein Banner. Rückgängig nimmt den Branch zurück, dann den Stash.
+- **Ein Stash-Pop oder -Apply**: Ihre Änderungen werden zuerst ein neuer, eigener stash@{0}, der gewählte Stash rückt also eine Stelle nach unten; er wird angewendet, dann werden Ihre Änderungen darüber zurückgepoppt. Der Dialog nennt diese Reihenfolge. Kollidiert der gewählte Stash, warten Ihre Änderungen in stash@{0} (das Banner), bis die Konflikte gelöst sind. Solange ein Auto-Stash aussteht, stasht ein Stash-Pop oder -Apply nie darüber.
+
 Lässt sich der Stash nicht zurückspielen (er kollidiert mit dem Ergebnis, oder ein
 Merge oder Rebase hielt bei einem eigenen Konflikt an), bleibt er in der Stash-Liste.
 Ein **Banner über dem Log** sagt *Auto-Stash ausstehend: Ihre Änderungen von vor dem

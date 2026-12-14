@@ -1,6 +1,24 @@
-//! `general.auto_stash`: when a checkout, merge, rebase or pull is blocked
-//! by local changes, stash them, run the operation again, and pop the
-//! stash afterwards.
+//! `general.auto_stash`: when a checkout (a plain one, or the one that
+//! follows creating a branch, a tracking branch or a fetched pull request
+//! branch), merge, rebase (interactive too), pull, cherry-pick, revert or
+//! stash pop/apply is blocked by local changes, stash them, run the
+//! operation again, and pop the stash afterwards.
+//!
+//! Special cases:
+//!
+//! * A branch created and checked out (`BranchCreate`/`FetchRefAsBranch`
+//!   with `checkout`, `BranchCreateTracking`): when the changes do not
+//!   apply cleanly on the new branch, the stash is kept as an ordinary
+//!   stash (the partial apply is taken back out, see `autostash_keep`), the
+//!   record is cleared and the answer carries `OpWarning::AutoStashKept`.
+//! * `stash pop`/`apply` onto a dirty tree: the auto-stash is a separate,
+//!   new `stash@{0}`, so the chosen stash moves one place down and the
+//!   second attempt names it there. Order: your changes are stashed, the
+//!   chosen stash is applied, your changes are popped back on top. Never
+//!   armed while another auto-stash is pending (no stash of a stash).
+//! * Only untracked files in the way (`include_untracked_in_autostash` off):
+//!   the stash takes the untracked files the failure names as blocking, and
+//!   only those, along with the tracked changes.
 //!
 //! The operation always runs first; this module only acts on a *failure
 //! that looks like local changes in the way* while the tree really has
@@ -26,7 +44,7 @@
 
 use gitpoulpi_config::AutoStashMode;
 use gitpoulpi_core::domain::{
-    CheckoutTarget, FileStatus, OperationKind, RebaseRefusal, RepoRef, StashId,
+    CheckoutTarget, FileStatus, OperationKind, RebaseRefusal, RepoRef, StageTarget, StashId,
 };
 use gitpoulpi_core::{GitBackend, TypedError};
 use gitpoulpi_ipc::Request;
@@ -323,6 +341,27 @@ pub fn before(backend: &dyn GitBackend, request: &Request) -> Before {
 pub struct Armed {
     id: StashId,
     state_path: std::path::PathBuf,
+    /// The request the second attempt runs, when it differs from the first
+    /// (a stash pop/apply: the chosen stash moved down one place).
+    retry: Option<Request>,
+}
+
+impl Armed {
+    /// The request to run again: `first`, or its rewritten twin.
+    pub fn retry<'a>(&'a self, first: &'a Request) -> &'a Request {
+        self.retry.as_ref().unwrap_or(first)
+    }
+}
+
+/// Whether the operation creates a branch and checks it out: changes that
+/// do not apply cleanly on the new branch are kept as a plain stash instead
+/// of a pending auto-stash (see the module docs).
+fn creates_branch(request: &Request) -> bool {
+    request.command == OperationKind::BranchCreateTracking
+        || (matches!(
+            request.command,
+            OperationKind::BranchCreate | OperationKind::FetchRefAsBranch
+        ) && crate::journal::checks_out(request))
 }
 
 /// The word for the operation in messages, if auto-stash covers it.
@@ -338,11 +377,16 @@ fn operation_word(request: &Request) -> Option<&'static str> {
             ))
             .then_some("checkout")
         }
-        // A branch checked out and then fast-forwarded: the same rules and
-        // the same dialog as any checkout.
+        // A branch checked out and then fast-forwarded, or created and
+        // checked out: the same rules and the same dialog as any checkout.
         OperationKind::FastForward if crate::journal::checks_out(request) => Some("checkout"),
+        _ if creates_branch(request) => Some("checkout"),
         OperationKind::Merge => Some("merge"),
-        OperationKind::Rebase => Some("rebase"),
+        OperationKind::Rebase | OperationKind::RebaseInteractive => Some("rebase"),
+        OperationKind::CherryPick => Some("cherry-pick"),
+        OperationKind::Revert => Some("revert"),
+        OperationKind::StashPop => Some("stash pop"),
+        OperationKind::StashApply => Some("stash apply"),
         OperationKind::Pull => Some("pull"),
         OperationKind::PullAllBranches => Some("pull all branches"),
         OperationKind::FlowRun => Some("workflow action"),
@@ -383,35 +427,86 @@ fn blocked_by_local_changes(dispatched: &Dispatched) -> bool {
     gitpoulpi_core::failure::is_local_changes_message(&error.message)
 }
 
-/// What `git stash` would take (repo-relative, `/`-separated), `None` when
-/// there is nothing or the tree has unmerged paths (which cannot be
-/// stashed at all). The journal's capture of the stash push reuses this
-/// list instead of scanning the tree a second time (`paths_hint`).
+/// What the auto-stash takes.
+struct Stashable {
+    /// Repo-relative, `/`-separated. The journal's capture of the stash
+    /// push reuses this list instead of scanning the tree a second time
+    /// (`paths_hint`).
+    paths: Vec<String>,
+    /// The stash names its paths (`stash push -u -- <paths>`): the
+    /// untracked files that block are taken along with the tracked changes,
+    /// and no other untracked file.
+    by_path: bool,
+}
+
+/// What `git stash` would take, `None` when there is nothing or the tree
+/// has unmerged paths (which cannot be stashed at all). `blocking` are the
+/// untracked files the failure names as in the way: without
+/// `include_untracked` they are the only untracked files taken.
 fn stashable_paths(
     backend: &dyn GitBackend,
     repo: &RepoRef,
     include_untracked: bool,
-) -> Option<Vec<String>> {
+    blocking: &[String],
+) -> Option<Stashable> {
     let tree = backend.status(repo).ok()?;
     if tree.files.iter().any(|f| {
         f.index == Some(FileStatus::Conflicted) || f.worktree == Some(FileStatus::Conflicted)
     }) {
         return None;
     }
+    let mut by_path = false;
     let paths: Vec<String> = tree
         .files
         .iter()
-        .filter(|f| {
-            let untracked = f.worktree == Some(FileStatus::Untracked);
-            if untracked {
-                include_untracked
+        .filter_map(|f| {
+            let path = f.path.to_string_lossy().replace('\\', "/");
+            let take = if f.worktree == Some(FileStatus::Untracked) {
+                let blocks = !include_untracked && blocking.contains(&path);
+                by_path |= blocks;
+                include_untracked || blocks
             } else {
                 f.index.is_some() || f.worktree.is_some()
-            }
+            };
+            take.then_some(path)
         })
-        .map(|f| f.path.to_string_lossy().replace('\\', "/"))
         .collect();
-    (!paths.is_empty()).then_some(paths)
+    (!paths.is_empty()).then_some(Stashable { paths, by_path })
+}
+
+/// The untracked files `dispatched`'s failure names as in the way.
+fn blocking_untracked(dispatched: &Dispatched) -> Vec<String> {
+    let Err(error) = &dispatched.response.result else {
+        return Vec::new();
+    };
+    let mut out = gitpoulpi_core::failure::untracked_blockers(&error.message);
+    if let Some(detail) = &error.detail {
+        for path in gitpoulpi_core::failure::untracked_blockers(&detail.stderr) {
+            if !out.contains(&path) {
+                out.push(path);
+            }
+        }
+    }
+    out
+}
+
+/// The second attempt of a stash pop/apply: the auto-stash is the new
+/// `stash@{0}`, so the chosen stash is one place further down.
+fn shifted_stash_request(request: &Request) -> Option<Request> {
+    if !matches!(
+        request.command,
+        OperationKind::StashPop | OperationKind::StashApply
+    ) {
+        return None;
+    }
+    let id = request.args.get("id").and_then(Value::as_u64)?;
+    let mut retry = request.clone();
+    retry.args["id"] = json!(id + 1);
+    if let Some(args) = retry.args.as_object_mut() {
+        // Resolved already (`before`): the index is what counts now.
+        args.remove("commit");
+    }
+    Some(retry)
 }
 
 /// Called with the result of the operation's first attempt. `None`: leave
@@ -438,7 +533,15 @@ pub fn after_first(
         return None;
     }
     let repo = crate::dispatch::repo_ref(request).ok()?;
-    let paths = stashable_paths(backend, &repo, include_untracked)?;
+    // A stash pop/apply while an auto-stash is pending (the only operations
+    // here that may still run then) would stash on top of it: the plain
+    // refusal stands, the banner resolves the pending one first.
+    if pending_record(&repo).is_some() {
+        return None;
+    }
+    let blocking = blocking_untracked(first);
+    let Stashable { paths, by_path } =
+        stashable_paths(backend, &repo, include_untracked, &blocking)?;
     if mode == AutoStashMode::Ask {
         let error = gitpoulpi_core::Error::NeedsAutoStash {
             operation: operation.to_string(),
@@ -453,7 +556,8 @@ pub fn after_first(
             command: OperationKind::StashPush,
             args: json!({
                 "message": format!("GitPoulpi auto-stash before {operation}"),
-                "include_untracked": include_untracked,
+                "include_untracked": include_untracked || by_path,
+                "paths": by_path.then_some(&paths),
                 "paths_hint": &paths,
             }),
             ..request.clone()
@@ -479,7 +583,11 @@ pub fn after_first(
             paths,
         }),
     );
-    Some(Armed { id, state_path })
+    Some(Armed {
+        id,
+        state_path,
+        retry: shifted_stash_request(request),
+    })
 }
 
 /// After a stash pop, apply or drop (the banner's "Apply stash" / "Delete stash", the
@@ -589,10 +697,44 @@ fn pop(backend: &dyn GitBackend, request: &Request, armed: &Armed) -> Dispatched
         backend,
         &Request {
             command: OperationKind::StashPop,
-            args: json!({ "id": armed.id }),
+            // Never auto-stashed itself: a pop blocked by local changes is
+            // recorded as failed, not stashed on top of the stash it pops.
+            // After a stash pop/apply, the chosen stash's changes are in the
+            // tree: the pop merges onto them (`pop_over_unstaged`).
+            args: json!({
+                "id": armed.id,
+                "autostash": "never",
+                "over_unstaged": armed.retry.is_some(),
+            }),
             ..request.clone()
         },
     )
+}
+
+/// `stash pop` with `over_unstaged`: `git stash pop` refuses files with
+/// unstaged changes, so those are staged first (a stash pop/apply just put
+/// them there, their index is HEAD's), the pop merges onto them, and they
+/// are unstaged again after a clean pop. One request, so one journal entry
+/// whose before and after both have those paths unstaged. A pop that fails
+/// leaves them staged (a conflicted one must keep its unmerged entries).
+pub(crate) fn pop_over_unstaged(
+    backend: &dyn GitBackend,
+    repo: &RepoRef,
+    id: StashId,
+) -> gitpoulpi_core::Result<()> {
+    let tree = backend.status(repo)?;
+    let paths: Vec<std::path::PathBuf> = tree
+        .files
+        .iter()
+        .filter(|f| f.worktree.is_some_and(|w| w != FileStatus::Untracked) && f.index.is_none())
+        .map(|f| f.path.clone())
+        .collect();
+    if paths.is_empty() {
+        return backend.stash_pop(repo, id);
+    }
+    backend.stage(repo, &StageTarget::Files(paths.clone()))?;
+    backend.stash_pop(repo, id)?;
+    backend.unstage(repo, &StageTarget::Files(paths))
 }
 
 /// Called with the result of the second attempt: pops the stash (unless
@@ -623,6 +765,31 @@ pub fn finish(
         }
         return second;
     }
+    let repo = crate::dispatch::repo_ref(request).ok();
+    if second.response.result.is_err() && repo.as_ref().is_some_and(|r| has_unmerged(backend, r)) {
+        // The operation itself stopped on conflicts without a sequencer
+        // state (a stash pop/apply that conflicts): popping onto the
+        // unmerged paths cannot work. The changes wait in the stash, which
+        // the record says; the banner applies it once they are resolved.
+        let mut state = RepoState::load(&armed.state_path).unwrap_or_default();
+        if let Some(pending) = state.pending_auto_stash.as_mut() {
+            pending.state = PendingAutoStashState::PopFailed;
+            pending.error = Some(format!(
+                "the operation stopped on conflicts; resolve them, then apply stash@{{{}}}",
+                armed.id.0
+            ));
+            let _ = state.save(&armed.state_path);
+        }
+        if let Err(e) = &mut second.response.result {
+            e.message = format!(
+                "{}; your local changes were stashed first and wait in stash@{{{}}}: resolve the \
+                 conflicts, then apply it",
+                e.message, armed.id.0
+            );
+        }
+        second.mutated = true;
+        return second;
+    }
     let popped = pop(backend, request, &armed);
     if second.response.result.is_err() {
         // Still refused: the changes are back, nothing else happened.
@@ -634,6 +801,19 @@ pub fn finish(
     match popped.response.result {
         Ok(_) => {
             write_pending(&armed.state_path, None);
+            second.journal = popped.journal.or(second.journal);
+            second.mutated = true;
+            second
+        }
+        Err(_) if creates_branch(request) && keep_as_plain_stash(backend, request, &armed) => {
+            // The new branch is checked out, the changes stay in the stash
+            // list as an ordinary stash: said with the answer.
+            if let Some(repo) = &repo {
+                gitpoulpi_core::warnings::record(
+                    &repo.root,
+                    gitpoulpi_core::warnings::OpWarning::AutoStashKept { stash: armed.id.0 },
+                );
+            }
             second.journal = popped.journal.or(second.journal);
             second.mutated = true;
             second
@@ -664,6 +844,33 @@ pub fn finish(
             failed
         }
     }
+}
+
+/// After a created branch's checkout, the stash did not apply cleanly:
+/// takes the partial apply back out (a backup kept, see `autostash_keep`)
+/// and clears the record, so the stash is an ordinary one. `false` when
+/// that failed: the pending record then says what is true, as for any pop.
+fn keep_as_plain_stash(backend: &dyn GitBackend, request: &Request, armed: &Armed) -> bool {
+    // `failed_pop_state` first, so `keep` knows whether the tree holds a
+    // partial apply.
+    if let Ok(repo) = crate::dispatch::repo_ref(request) {
+        let mut state = RepoState::load(&armed.state_path).unwrap_or_default();
+        if let Some(pending) = state.pending_auto_stash.as_mut() {
+            let (next, error) = failed_pop_state(backend, &repo, "");
+            pending.state = next;
+            pending.error = error;
+            let _ = state.save(&armed.state_path);
+        }
+    }
+    let kept = crate::autostash_keep::keep(
+        backend,
+        &Request {
+            command: OperationKind::AutoStashKeep,
+            args: json!({ "confirmed": true }),
+            ..request.clone()
+        },
+    );
+    kept.response.result.is_ok()
 }
 
 /// After a request that may have ended the merge or rebase an auto-stash
@@ -709,6 +916,7 @@ fn pop_when_ended(backend: &dyn GitBackend, request: &Request) -> Option<Dispatc
     let armed = Armed {
         id: pending.stash_id,
         state_path: state_path(&repo),
+        retry: None,
     };
     Some(pop(backend, request, &armed))
 }

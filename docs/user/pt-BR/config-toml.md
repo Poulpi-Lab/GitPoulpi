@@ -13,7 +13,7 @@ Configurações).
 | Chave | Padrão | Valores e efeito |
 |---|---|---|
 | `general.default_backend` | `"git2"` | A grafia antiga do backend principal do git: `git2` ou `system`. Ainda é lida quando `git_backend.main` não está definido (e a variável dela ou `--backend` ainda prevalecem sobre um `git_backend.main` no arquivo). As Configurações gravam `git_backend.main` e removem esta chave. Veja [`[git_backend]`](#git_backend-qual-implementação-faz-o-trabalho-do-git). |
-| `general.auto_stash` | `"ask"` | Quando alterações locais bloqueiam um checkout, pull, merge ou rebase: `ask` (um diálogo na TUI; a CLI e o MCP falham e citam `--autostash`), `always` (stash, executa, pop) ou `never` (recusa). Veja [Auto-stash](log-and-history.md#auto-stash). |
+| `general.auto_stash` | `"ask"` | Quando alterações locais bloqueiam um checkout (também o de uma nova branch), pull, merge, rebase, cherry-pick, revert ou pop/apply de stash: `ask` (um diálogo na TUI; a CLI e o MCP falham e citam `--autostash`), `always` (stash, executa, pop) ou `never` (recusa). Veja [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | O auto-stash também leva os arquivos untracked. |
 | `general.initial_commits_in_graph` | `5000` | Commits que o Log carrega primeiro (no mínimo 500). Mais custa memória e tempo de desenho em repositórios enormes. |
 | `general.lazy_load_commits_in_graph` | `true` | Carrega commits mais antigos conforme você rola perto do fim. Desativado: o Log para na contagem inicial. |

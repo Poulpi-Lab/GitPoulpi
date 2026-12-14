@@ -580,6 +580,11 @@ avant un checkout, un pull, un merge ou un rebase* (`general.auto_stash`) :
 suivis. Un arbre propre ne voit jamais de stash. Le stash, l'opération et le pop
 sont chacun annulables.
 
+Il couvre aussi le checkout qui suit la création d'une branche (*Créer une branche ici...*, une branche distante ou une pull request extraite comme nouvelle branche), un rebase interactif, un cherry-pick, un revert, et un pop ou un apply de stash. Quand seuls des fichiers non suivis gênent et que le réglage ci-dessus est désactivé, le stash prend les fichiers non suivis qui bloquent, et seulement eux.
+
+- **Une nouvelle branche** : vos modifications sont mises en stash, la branche est créée et extraite, puis le stash est dépilé dessus. S'il ne s'applique pas proprement, la branche reste extraite, vos modifications sont retirées de ses fichiers (une copie est gardée sous `refs/gitpoulpi-backup/autostash-keep-<time>`) et conservées comme un stash ordinaire, et la ligne d'état dit lequel (*... conservées dans stash@{0}*) ; il n'y a pas de bandeau. Annuler reprend la branche, puis le stash.
+- **Un pop ou un apply de stash** : vos modifications deviennent d'abord un nouveau stash@{0} séparé, donc le stash choisi descend d'un rang ; il est appliqué, puis vos modifications sont dépilées par-dessus. La boîte de dialogue indique cet ordre. Si le stash choisi entre en conflit, vos modifications attendent dans stash@{0} (le bandeau) jusqu'à ce que les conflits soient résolus. Tant qu'un auto-stash est en attente, un pop ou un apply de stash ne fait jamais de stash par-dessus.
+
 Si le stash ne peut pas être remis (il entre en conflit avec le résultat, ou un
 merge ou un rebase s'est arrêté sur son propre conflit), il reste dans la liste
 des stashes. Un **bandeau au-dessus du Log** dit *Auto-stash en attente : vos

@@ -3159,6 +3159,8 @@ autostash_always = { git = "Always stash automatically", local = "Always stash a
 # context: title of the auto-stash dialog; {operation} is checkout, merge, rebase or pull
 autostash_title = { git = "Local changes block the {operation}", local = "Local changes block the {operation}" }
 autostash_message = { git = "Your local changes block the {operation} - stash them and continue?", local = "Your local changes block the {operation} - stash them and continue?" }
+# context: status line of the auto-stash dialog for a stash pop or apply; says in which order the stashes are applied
+autostash_stash_order = { git = "Your local changes block the {operation} - stash them first as a new stash@{{0}}, apply the chosen stash, then put your changes back on top?", local = "Your local changes block the {operation} - stash them first as a new stash@{{0}}, apply the chosen stash, then put your changes back on top?" }
 # tooltips of the dropdown rows
 tip_fetch_all = "Download new {$commits} and branches from every remote; nothing is merged"
 tip_pull_merge = { git = "Fetch, then fast-forward the branch, or merge when it has diverged", local = "Fetch, then fast-forward the branch, or merge when it has diverged" }
@@ -6803,6 +6805,8 @@ optimistic_wait = "Not sent: {name} is shown in advance while {action} runs. Try
 # context: status line: a branch or tag action shown in advance failed; {action} is its in-progress label, {error} the error
 optimistic_rolled_back = "{action} failed; the change shown in advance was taken back. {error}"
 folder_left_in_place = "Folder {path} left in place: in use by another program"
+# context: appended to the status line after a branch was created and checked out with an auto-stash whose changes conflicted there; {id} is the stash index
+autostash_kept = "Your changes did not apply cleanly on the new branch: they are kept in stash@{{{id}}}"
 unsaved_changes = "unsaved changes in {path} - save or discard them first"
 auto_fetching = "auto-fetching every remote..."
 ai_wrote_commit = "AI wrote a commit message - review it, then commit"

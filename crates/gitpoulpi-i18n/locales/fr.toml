@@ -2306,6 +2306,7 @@ autostash_continue = { git = "Stash des modifications et continuer", local = "Re
 autostash_always = { git = "Toujours faire le stash automatiquement", local = "Toujours remiser automatiquement" }
 autostash_title = { git = "Des modifications locales bloquent l'opération ({operation})", local = "Des modifications locales bloquent l'opération ({operation})" }
 autostash_message = { git = "vos modifications locales bloquent l'opération ({operation}) - les mettre en stash et continuer ?", local = "vos modifications locales bloquent l'opération ({operation}) - les remiser et continuer ?" }
+autostash_stash_order = { git = "vos modifications locales bloquent l'opération ({operation}) - les mettre d'abord dans un nouveau stash@{{0}}, appliquer le stash choisi, puis remettre vos modifications par-dessus ?", local = "vos modifications locales bloquent l'opération ({operation}) - les remiser d'abord dans stash@{{0}}, appliquer la remise choisie, puis remettre vos modifications par-dessus ?" }
 tip_fetch_all = { git = "Télécharger les nouveaux {$commits} et branches de chaque distant ; rien n'est mergé", local = "Télécharger les nouveaux {$commits} et branches de chaque distant ; rien n'est fusionné" }
 tip_pull_merge = { git = "Fetch, puis fast-forward de la branche, ou merge si elle a divergé", local = "Récupérer, puis avancer rapidement la branche, ou fusionner si elle a divergé" }
 tip_pull_ff_only = { git = "Fetch, puis fast-forward seulement ; une branche divergente est refusée", local = "Récupérer, puis avancer rapidement seulement ; une branche divergente est refusée" }
@@ -5596,6 +5597,7 @@ error_line = "erreur : {error}"
 optimistic_wait = "Non envoyé : {name} est affiché à l'avance pendant que {action} s'exécute. Réessayez une fois l'action terminée."
 optimistic_rolled_back = "{action} a échoué ; le changement affiché à l'avance a été annulé. {error}"
 folder_left_in_place = "Dossier {path} laissé en place : utilisé par un autre programme"
+autostash_kept = "Vos modifications ne s'appliquent pas proprement sur la nouvelle branche : elles sont conservées dans stash@{{{id}}}"
 unsaved_changes = "modifications non enregistrées dans {path} - enregistrez-les ou abandonnez-les d'abord"
 auto_fetching = { git = "fetch automatique de chaque distant...", local = "récupération automatique de chaque distant..." }
 ai_wrote_commit = { git = "L'IA a rédigé un message de commit - relisez-le, puis faites le commit", local = "L'IA a rédigé un message de validation - relisez-le, puis validez" }

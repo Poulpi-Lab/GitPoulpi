@@ -2303,6 +2303,7 @@ autostash_continue = { git = "Wijzigingen stashen en doorgaan", local = "Wijzigi
 autostash_always = { git = "Altijd automatisch stashen", local = "Altijd automatisch in {$stash} zetten" }
 autostash_title = { git = "Lokale wijzigingen blokkeren de {operation}", local = "Lokale wijzigingen blokkeren de {operation}" }
 autostash_message = { git = "Je lokale wijzigingen blokkeren de {operation} - stashen en doorgaan?", local = "Je lokale wijzigingen blokkeren de {operation} - in {$stash} zetten en doorgaan?" }
+autostash_stash_order = { git = "Je lokale wijzigingen blokkeren de {operation} - eerst stashen in een nieuwe stash@{{0}}, de gekozen stash toepassen en daarna je wijzigingen er weer bovenop zetten?", local = "Je lokale wijzigingen blokkeren de {operation} - eerst in een nieuwe {$stash} stash@{{0}} zetten, de gekozen toepassen en daarna je wijzigingen er weer bovenop zetten?" }
 tip_fetch_all = { git = "Fetch nieuwe {$commits} en branches van elke remote; er wordt niets gemerged", local = "Download nieuwe {$commits} en branches van elke remote; er wordt niets samengevoegd" }
 tip_pull_merge = { git = "Fetch, dan fast-forward van de branch, of merge als hij is uiteengelopen", local = "Ophalen, dan fast-forward van de branch, of samenvoegen als hij is uiteengelopen" }
 tip_pull_ff_only = { git = "Fetch, dan alleen fast-forward; een uiteengelopen branch wordt geweigerd", local = "Ophalen, dan alleen fast-forward; een uiteengelopen branch wordt geweigerd" }
@@ -5582,6 +5583,7 @@ error_line = "fout: {error}"
 optimistic_wait = "Niet verstuurd: {name} wordt vooraf getoond terwijl {action} loopt. Probeer het opnieuw als het klaar is."
 optimistic_rolled_back = "{action} is mislukt; de vooraf getoonde wijziging is teruggedraaid. {error}"
 folder_left_in_place = "Map {path} blijft staan: in gebruik door een ander programma"
+autostash_kept = "Je wijzigingen pasten niet zonder conflicten op de nieuwe branch: ze blijven bewaard in stash@{{{id}}}"
 unsaved_changes = "niet-opgeslagen wijzigingen in {path} - sla ze eerst op of verwerp ze"
 auto_fetching = "elke remote automatisch ophalen..."
 ai_wrote_commit = "AI schreef een commitbericht - controleer het en commit dan"

@@ -13,7 +13,7 @@ Ustawień).
 | Klucz | Domyślnie | Wartości i działanie |
 |---|---|---|
 | `general.default_backend` | `"git2"` | Starsza pisownia głównego backendu gita: `git2` lub `system`. Nadal czytana, gdy `git_backend.main` nie jest ustawione (a jej zmienna lub `--backend` nadal wygrywają z `git_backend.main` w pliku). Ustawienia zapisują `git_backend.main` i usuwają ten klucz. Zob. [`[git_backend]`](#git_backend-która-implementacja-wykonuje-pracę-gita). |
-| `general.auto_stash` | `"ask"` | Gdy lokalne zmiany blokują checkout, pull, merge lub rebase: `ask` (okno w TUI; CLI i MCP kończą się błędem i wskazują `--autostash`), `always` (stash, wykonanie, pop) lub `never` (odmowa). Zob. [Auto-stash](log-and-history.md#auto-stash). |
+| `general.auto_stash` | `"ask"` | Gdy lokalne zmiany blokują checkout (także nowej gałęzi), pull, merge, rebase, cherry-pick, revert lub pop/apply stasha: `ask` (okno w TUI; CLI i MCP kończą się błędem i wskazują `--autostash`), `always` (stash, wykonanie, pop) lub `never` (odmowa). Zob. [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | Auto-stash obejmuje też pliki nieśledzone. |
 | `general.initial_commits_in_graph` | `5000` | Commity wczytywane przez Log na początku (minimum 500). Więcej kosztuje pamięć i czas rysowania w ogromnych repozytoriach. |
 | `general.lazy_load_commits_in_graph` | `true` | Wczytuje starsze commity, gdy przewijasz blisko końca. Wyłączone: Log zatrzymuje się na liczbie początkowej. |

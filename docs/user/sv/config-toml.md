@@ -12,7 +12,7 @@ I tabellerna betyder **Omstart** att värdet läses vid start; allt annat gälle
 | Nyckel | Standard | Värden och effekt |
 |---|---|---|
 | `general.default_backend` | `"git2"` | Den äldre stavningen av huvudbackenden för git: `git2` eller `system`. Läses fortfarande när `git_backend.main` inte är satt (och dess variabel eller `--backend` vinner fortfarande över en `git_backend.main` i filen). Inställningar skriver `git_backend.main` och tar bort den här nyckeln. Se [`[git_backend]`](#git_backend-vilken-implementation-som-gör-git-arbetet). |
-| `general.auto_stash` | `"ask"` | När lokala ändringar blockerar en checkout, pull, merge eller rebase: `ask` (en dialog i TUI:t; CLI och MCP misslyckas och namnger `--autostash`), `always` (stash, kör, pop) eller `never` (vägra). Se [Auto-stash](log-and-history.md#auto-stash). |
+| `general.auto_stash` | `"ask"` | När lokala ändringar blockerar en checkout (även en ny grens), pull, merge, rebase, cherry-pick, revert eller stash pop/apply: `ask` (en dialog i TUI:t; CLI och MCP misslyckas och namnger `--autostash`), `always` (stash, kör, pop) eller `never` (vägra). Se [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | Auto-stashen tar också med ospårade filer. |
 | `general.initial_commits_in_graph` | `5000` | Commits som Log laddar först (minst 500). Högre kostar minne och ritningstid på stora repositories. |
 | `general.lazy_load_commits_in_graph` | `true` | Ladda äldre commits när du rullar nära slutet. Av: Log stannar vid det första antalet. |

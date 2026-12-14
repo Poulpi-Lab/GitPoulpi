@@ -572,6 +572,11 @@ merge lub rebase* (`general.auto_stash`):
 Czyste drzewo nigdy nie widzi stasha. Stash, operacja i pop są osobno
 cofalne.
 
+Obejmuje też checkout po utworzeniu gałęzi (*Utwórz gałąź tutaj...*, gałąź zdalna lub pull request pobrany jako nowa gałąź), interaktywny rebase, cherry-pick, revert oraz pop lub apply stasha. Gdy przeszkadzają tylko pliki nieśledzone, a powyższe ustawienie jest wyłączone, stash bierze blokujące pliki nieśledzone, i tylko je.
+
+- **Nowa gałąź**: twoje zmiany trafiają do stasha, gałąź jest tworzona i przełączana, a stash jest na niej przywracany przez pop. Jeśli nie da się go tam czysto zastosować, gałąź zostaje przełączona, twoje zmiany są z powrotem wyjmowane z jej plików (kopia zostaje w `refs/gitpoulpi-backup/autostash-keep-<time>`) i zachowywane jako zwykły stash, a wiersz stanu mówi który (*... pozostają w stash@{0}*); baneru nie ma. Cofnij wycofuje gałąź, a potem stash.
+- **Pop lub apply stasha**: twoje zmiany stają się najpierw nowym, osobnym stash@{0}, więc wybrany stash przesuwa się o jedno miejsce w dół; jest stosowany, a potem twoje zmiany wracają na wierzch przez pop. Okno dialogowe podaje tę kolejność. Jeśli wybrany stash koliduje, twoje zmiany czekają w stash@{0} (baner), aż konflikty zostaną rozwiązane. Gdy auto-stash oczekuje, pop lub apply stasha nigdy nie robi stasha na nim.
+
 Jeśli stasha nie da się przywrócić (koliduje z wynikiem albo merge lub rebase
 zatrzymał się na własnym konflikcie), zostaje na liście stashy. **Baner nad
 Logiem** informuje: *Auto-stash oczekuje: twoje zmiany sprzed checkoutu są w

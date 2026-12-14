@@ -12,7 +12,7 @@
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
 | `general.default_backend` | `"git2"` | 기본 Git 백엔드의 예전 표기: `git2` 또는 `system`. `git_backend.main`이 설정되지 않았을 때는 여전히 읽습니다(그리고 이 키의 환경 변수나 `--backend`는 파일의 `git_backend.main`보다 여전히 우선합니다). 설정은 `git_backend.main`을 쓰고 이 키를 제거합니다. [`[git_backend]`](#git_backend-git-작업을-어떤-구현이-하는가)를 참고하세요. |
-| `general.auto_stash` | `"ask"` | 로컬 변경 사항이 체크아웃, pull, merge, rebase를 막을 때: `ask`(TUI에서는 대화상자. CLI와 MCP는 실패하며 `--autostash`를 안내), `always`(stash하고 실행한 뒤 pop), `never`(거부). [자동 stash](log-and-history.md#자동-stash)를 참고하세요. |
+| `general.auto_stash` | `"ask"` | 로컬 변경 사항이 체크아웃(새 브랜치의 체크아웃 포함), pull, merge, rebase, cherry-pick, revert, stash pop/apply를 막을 때: `ask`(TUI에서는 대화상자. CLI와 MCP는 실패하며 `--autostash`를 안내), `always`(stash하고 실행한 뒤 pop), `never`(거부). [자동 stash](log-and-history.md#자동-stash)를 참고하세요. |
 | `general.include_untracked_in_autostash` | `false` | 자동 stash가 추적되지 않는 파일도 포함합니다. |
 | `general.initial_commits_in_graph` | `5000` | Log가 처음 불러오는 commit 수(최소 500). 값이 클수록 큰 저장소에서 메모리와 그리기 시간이 더 듭니다. |
 | `general.lazy_load_commits_in_graph` | `true` | 끝 근처로 스크롤하면 더 오래된 commit을 불러옵니다. 끄면 Log가 초기 개수에서 멈춥니다. |

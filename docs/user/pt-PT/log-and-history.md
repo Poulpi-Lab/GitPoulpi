@@ -607,6 +607,11 @@ checkout, pull, merge ou rebase* (`general.auto_stash`):
 acompanhados. Uma árvore limpa nunca vê um stash. O stash, a operação e o pop
 são cada um desfazíveis.
 
+Também cobre o checkout que se segue à criação de um branch (*Criar branch aqui...*, um branch remoto ou um pull request obtido como novo branch), um rebase interativo, um cherry-pick, um revert e um pop ou apply de stash. Quando só ficheiros não acompanhados estorvam e a opção acima está desligada, o stash leva os ficheiros não acompanhados que bloqueiam, e só esses.
+
+- **Um novo branch**: as suas alterações vão para um stash, o branch é criado e obtido com checkout, e o stash é aplicado com pop sobre ele. Se não se aplicar de forma limpa, o branch continua obtido, as suas alterações são retiradas dos ficheiros dele (fica uma cópia em `refs/gitpoulpi-backup/autostash-keep-<time>`) e mantidas como um stash comum, e a linha de estado diz qual (*... foram mantidas em stash@{0}*); não há aviso. Anular desfaz o branch e depois o stash.
+- **Um pop ou apply de stash**: as suas alterações passam primeiro a um novo stash@{0} à parte, por isso o stash escolhido desce uma posição; é aplicado e depois as suas alterações voltam por cima com pop. O diálogo indica esta ordem. Se o stash escolhido entrar em conflito, as suas alterações esperam em stash@{0} (o aviso) até os conflitos estarem resolvidos. Enquanto há um auto-stash pendente, um pop ou apply de stash nunca faz stash por cima dele.
+
 Se o stash não puder ser reposto (entra em conflito com o resultado, ou um merge
 ou rebase parou nos seus próprios conflitos), fica na lista de stashes. Um
 **aviso por cima do Log** diz *Auto-stash pendente: as suas alterações de antes

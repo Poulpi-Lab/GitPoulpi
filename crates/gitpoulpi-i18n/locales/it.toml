@@ -2302,6 +2302,7 @@ autostash_continue = { git = "Stash delle modifiche e continua", local = "Accant
 autostash_always = { git = "Fai sempre lo stash automaticamente", local = "Accantona sempre automaticamente" }
 autostash_title = "Modifiche locali bloccano l'operazione ({operation})"
 autostash_message = { git = "Le tue modifiche locali bloccano l'operazione ({operation}) - metterle in stash e continuare?", local = "Le tue modifiche locali bloccano l'operazione ({operation}) - accantonarle e continuare?" }
+autostash_stash_order = { git = "Le tue modifiche locali bloccano l'operazione ({operation}) - metterle prima in un nuovo stash@{{0}}, applicare lo stash scelto e poi rimettere sopra le tue modifiche?", local = "Le tue modifiche locali bloccano l'operazione ({operation}) - accantonarle prima in un nuovo stash@{{0}}, applicare quello scelto e poi rimettere sopra le tue modifiche?" }
 tip_fetch_all = { git = "Fetch dei nuovi {$commits} e branch da ogni remoto; nessun merge viene eseguito", local = "Recupera i nuovi {$commits} e branch da ogni remoto; nulla viene unito" }
 tip_pull_merge = { git = "Fetch, poi fast-forward del branch, oppure merge se è divergente", local = "Recupera, poi avanzamento rapido del branch, oppure unione se è divergente" }
 tip_pull_ff_only = { git = "Fetch, poi solo fast-forward; un branch divergente viene rifiutato", local = "Recupera, poi solo avanzamento rapido; un branch divergente viene rifiutato" }
@@ -5581,6 +5582,7 @@ error_line = "errore: {error}"
 optimistic_wait = "Non inviato: {name} è mostrato in anticipo mentre {action} è in corso. Riprova al termine."
 optimistic_rolled_back = "{action} non è riuscito; la modifica mostrata in anticipo è stata annullata. {error}"
 folder_left_in_place = "Cartella {path} lasciata al suo posto: in uso da un altro programma"
+autostash_kept = "Le tue modifiche non si applicano in modo pulito sul nuovo branch: restano in stash@{{{id}}}"
 unsaved_changes = "modifiche non salvate in {path} - salvale o scartale prima"
 auto_fetching = "auto-fetch di ogni remoto..."
 ai_wrote_commit = "L'IA ha scritto un messaggio di commit - controllalo, poi fai il commit"

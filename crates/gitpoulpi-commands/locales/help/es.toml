@@ -1269,3 +1269,10 @@ repo-auth = "Con qué identidad se autentica este repositorio (HTTPS y SSH): la 
 "sequence validate" = "Comprueba una secuencia con el vocabulario de pasos: pasos desconocidos o excluidos, opciones erróneas, una pausa forzada. Sin id ni archivo, todas las secuencias visibles. Código de salida 2 cuando algo tiene un problema"
 "sequence validate --file" = "Comprueba en su lugar las secuencias de este archivo TOML (`[[sequences]]`)"
 "sequence validate --id" = "El id de la secuencia"
+"branch create --checkout" = "Activa también la nueva rama, en la misma operación (una sola acción de deshacer)"
+"branch create --autostash" = "Con `--checkout`: guarda en stash los cambios locales que impiden el checkout, crea la rama y la activa, y luego recupera el stash en la nueva rama. Si los cambios no se aplican limpiamente ahí, quedan en la lista de stashes como un stash normal (`warnings` en la salida dice cuál)"
+"branch track --autostash" = "Guarda en stash los cambios locales que impiden el checkout, crea la rama y la activa, y luego recupera el stash en la nueva rama (queda como stash normal si no se aplica limpiamente ahí)"
+"stash pop --autostash" = "Hay cambios locales en medio: primero se guardan en un stash nuevo y separado, stash@{0} (el stash elegido pasa al índice siguiente), se hace pop del elegido y luego se recuperan los suyos encima"
+"stash apply --autostash" = "Hay cambios locales en medio: primero se guardan en un stash nuevo y separado, stash@{0} (el stash elegido pasa al índice siguiente), se aplica el elegido y luego se recuperan los suyos encima"
+"cherry-pick --autostash" = 'Guarda en stash los cambios locales que lo impiden, ejecuta la operación y luego recupera el stash (lo que hace `general.auto_stash = "always"`)'
+"revert --autostash" = 'Guarda en stash los cambios locales que lo impiden, ejecuta la operación y luego recupera el stash (lo que hace `general.auto_stash = "always"`)'

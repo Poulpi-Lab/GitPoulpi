@@ -2304,6 +2304,7 @@ autostash_continue = { git = "Fazer stash das alterações e continuar", local =
 autostash_always = { git = "Sempre fazer stash automaticamente", local = "Sempre guardar automaticamente" }
 autostash_title = "Alterações locais bloqueiam o {operation}"
 autostash_message = { git = "Suas alterações locais bloqueiam o {operation} - fazer stash delas e continuar?", local = "Suas alterações locais bloqueiam o {operation} - guardá-las e continuar?" }
+autostash_stash_order = { git = "Suas alterações locais bloqueiam o {operation} - fazer stash delas primeiro em um novo stash@{{0}}, aplicar o stash escolhido e depois recolocar suas alterações por cima?", local = "Suas alterações locais bloqueiam o {operation} - guardá-las primeiro em um novo stash@{{0}}, aplicar o escolhido e depois recolocar suas alterações por cima?" }
 tip_fetch_all = { git = "Baixar novos {$commits} e branches de todos os remotos; nada é merged", local = "Baixar novos {$commits} e branches de todos os remotos; nada é mesclado" }
 tip_pull_merge = { git = "Fetch e depois fast-forward da branch, ou merge se ela divergiu", local = "Busca e depois fast-forward da branch, ou mesclagem se ela divergiu" }
 tip_pull_ff_only = { git = "Fetch e depois só fast-forward; uma branch divergida é recusada", local = "Busca e depois só fast-forward; uma branch divergida é recusada" }
@@ -5604,6 +5605,7 @@ error_line = "erro: {error}"
 optimistic_wait = "Não enviado: {name} aparece antecipadamente enquanto {action} é executado. Tente de novo quando terminar."
 optimistic_rolled_back = "{action} falhou; a mudança mostrada antecipadamente foi desfeita. {error}"
 folder_left_in_place = "Pasta {path} mantida: em uso por outro programa"
+autostash_kept = "Suas alterações não se aplicaram de forma limpa na nova branch: foram mantidas em stash@{{{id}}}"
 unsaved_changes = "alterações não salvas em {path} - salve ou descarte antes"
 auto_fetching = "auto-fetch de todos os remotos..."
 ai_wrote_commit = "A IA escreveu uma mensagem de commit - revise e faça o commit"

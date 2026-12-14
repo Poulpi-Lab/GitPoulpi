@@ -92,7 +92,7 @@
 | `mailmap list [--all-local\|--ref R...] [--mapped\|--unmapped]`、`mailmap check IDENTITY...`、`mailmap add --canonical IDENTITY --from IDENTITY... [--file F]` | `.mailmap`：为用过多个身份提交的人指定唯一的规范姓名和邮箱。`IDENTITY` 形如 `Name <email>`（或 `<email>`）。`list` 输出 `{identities: [{name, email, as_author, as_committer, mapped_to}], commits, has_mailmap}`：范围（当前分支、`--all-local` 或 `--ref`）内的每个姓名和邮箱，以及它作为作者和作为提交者的 commit 数（按 commit 数从多到少），和 `.mailmap` 已把它映射到的身份（`mapped_to`，没有映射时不出现）；`--mapped` / `--unmapped` 用于筛选。`check` 输出 `{identities: [{identity, shown_as, mapped}]}`：每个身份经过 `.mailmap`（以及 `mailmap.file`）后的显示结果，即 `git check-mailmap` 的回答。`add` 为每个 `--from` 向 `.mailmap` 追加一行（`Canonical Name <canonical@email> Old Name <old@email>`；文件不存在时会创建；已有的行不会重复），并输出 `{mailmap: {added, file}}`。它只编辑文件，不提交任何东西：请自行提交。这是一条可撤销的记录（`undo` 会恢复之前的文件）。`log.use_mailmap` 开启时（默认），`log`、`blame` 和 `file-history` 会立即显示规范身份，已存储的 commit 不变，也无需强制 push。若要重写 commit 本身，请用 `rewrite preview --mailmap`（一条 `mailmap` 规则：作者和提交者变成 `git log --use-mailmap` 所显示的样子；`--who` 选择对象；`--mailmap-file F` 应用另一个文件）。 |
 | `reword <commit> -m <msg>` | 为当前分支上的某个 commit 设置新消息；其后代会被重新创建，索引和工作区不受影响。 |
 | `amend <commit> [-m MSG \| --summary S \| --description D] [--author-name N] [--author-email E] [--author-date D] [--committer-name N] [--committer-email E] [--committer-date D]` | 修改 commit 属性中的任意一部分（规则和拒绝情形与 `reword` 相同；后代保留各自的作者）。日期格式为 `YYYY-MM-DD HH:MM:SS +HH:MM`、`YYYY-MM-DDTHH:MM:SS+HH:MM` 或原始的 `1700000000 +0100`。未指定的内容保持不变；除非有 `--committer-*` 选项另行指定，提交者是你，时间是现在。输出 `reword` 的结果 `{reworded, previous_head, new_head, replayed}`；一次 `undo` 即可还原。会被拒绝的情形：commit 不在当前分支上、有操作正在进行、消息为空、姓名或邮箱为空（或包含 `<`、`>` 或换行，或邮箱中有空格）、日期无效。 |
-| `stash push [--message M] [--ai]`、`stash pop [ID]`、`stash apply [ID]`、`stash drop [ID]`、`stash list` | Stash（`ID` 是 `stash@{n}` 中的 `n`，默认为 0）。 |
+| `stash push [--message M] [--ai]`、`stash pop [ID] [--autostash]`、`stash apply [ID] [--autostash]`、`stash drop [ID]`、`stash list` | Stash（`ID` 是 `stash@{n}` 中的 `n`，默认为 0）。 |
 | `stash from-commit <rev> [-m M]` | 把某个 commit（已丢失的也行；根 commit 相对于空，merge 相对于它的第一个父 commit）所做的更改保存为列表最上面的一个新 stash。工作区、索引和 HEAD 都不会被触碰。输出 `{stash, commit, from}`；一次 `undo` 会丢弃它，`redo` 会再次存入。 |
 | `patch create -o <file> <revs>... \| --range A..B \| --wip [paths]` | 根据 commit、范围或工作区更改写出补丁。 |
 | `patch apply <file>` | 把补丁应用到工作区。 |
@@ -108,8 +108,8 @@
 
 | 命令 | 作用 |
 |---|---|
-| `branch list`、`branch create <name> [at]`、`branch delete <name>`、`branch rename <old> <new>` | 本地分支。 |
-| `branch track <remote/branch> [--name N]` | 创建一个跟踪远程分支的本地分支，并检出它。 |
+| `branch list`、`branch create <name> [at] [--checkout [--autostash]]`、`branch delete <name>`、`branch rename <old> <new>` | 本地分支。 |
+| `branch track <remote/branch> [--name N] [--autostash]` | 创建一个跟踪远程分支的本地分支，并检出它。 |
 | `branch delete-remote <name> [--remote R]` | 删除远程上的分支，保留本地分支。`undo --yes` 会把它原样 push 回去（[撤销](undo-redo.md#删除远程上的分支或标签)）。 |
 | `branch set-upstream <branch> <remote/branch>`、`branch unset-upstream <branch>` | 上游。 |
 | `branch upstream list [--branch B]`、`remote-group status [--branch B]` | 一个分支的远程（默认：当前分支）：它的主 upstream、额外的 push 目标和 pull 来源，输出为 `{remotes: {branch, primary, push_to, pull_from, missing}, targets: [{remote, branch, role, pull, tracking, relation, missing}]}`。`relation` 是 `up_to_date`、`{local_ahead: n}`、`{remote_ahead: n}`、`{diverged: {ahead, behind}}`、`absent` 或 `unrelated`，按远程跟踪引用的现状读取（不联网：请先 fetch）。 |
@@ -121,8 +121,8 @@
 | `merge <ref> [--ff \| --no-ff \| --ff-only \| --squash] [--autostash]` | merge 到当前分支。不带标志时由 fast-forward 设置决定（仓库自己的选择，否则 `git.merge_fast_forward`，默认 `never`：即使可以 fast-forward 也生成 merge commit）。`--ff` 可能时 fast-forward（git 的默认行为），`--no-ff` 始终生成 merge commit，`--ff-only` 只做 fast-forward，否则以 *cannot fast-forward* 失败且不改动任何内容；这些标志互斥。JSON 会说明实际发生的情况：`{"FastForwarded": oid}`、`{"Merged": oid}`（一个 merge commit）、`"UpToDate"` 或 `{"Conflicted": [paths]}`。一个 merge commit 或一次 fast-forward 是一条撤销条目。`--squash` 只暂存该分支的更改，不生成 commit（`merge --squash`）；之后需要再 `commit`。不可撤销：没有移动任何 ref。 |
 | `rebase [onto] [--autostash]` | Rebase；进行中可使用 `--continue`、`--skip`、`--abort`、`--status`。 |
 | `rebase <upstream> --interactive --plan <file\|->` | 根据 JSON 计划（`[{"commit", "action", "message"}]`，动作为 `pick`、`reword`、`squash`、`fixup`、`drop`、`edit`，或它们的单字母形式 `p`、`r`、`s`、`f`、`d`、`e`；不分大小写，和 rebase 待办列表一样）执行非交互式的“交互式”rebase；`--root`、`--onto-commit`、`--autosquash`。请根据 `rebase-plan` 构建计划。 |
-| `cherry-pick <commits>...` 或 `cherry-pick --plan <file\|->` | 按顺序应用 commit（计划：`pick` / `drop` 步骤）。 |
-| `revert <commit> [-m <parent>]` | 回退一个 commit。merge commit 需要 `--mainline <parent>`（`-m`），即保留的那个父 commit 的编号（从 1 起）：`1` 是创建该 merge 时所在的分支。 |
+| `cherry-pick <commits>... [--autostash]` 或 `cherry-pick --plan <file\|-> [--autostash]` | 按顺序应用 commit（计划：`pick` / `drop` 步骤）。 |
+| `revert <commit> [-m <parent>] [--autostash]` | 回退一个 commit。merge commit 需要 `--mainline <parent>`（`-m`），即保留的那个父 commit 的编号（从 1 起）：`1` 是创建该 merge 时所在的分支。 |
 | `reset <target> --mode soft\|mixed\|hard` | 移动分支。 |
 | `tag move <name> <target> [--force-non-ff]`、`tag merge-branch <name> <branch> [-m M]` | `tag move` 把本地 tag 移到某个 commit、分支或 tag，保持其类型（附注 tag 保留其消息和打标签者；签名 tag 会被拒绝）。不带 `--force-non-ff` 时，目标必须是该 tag 所指 commit 的后代。不会 push 任何内容：拥有该 tag 的远程现在是 `differs`。`tag merge-branch` 把一个分支 merge 到该 tag 的 commit 中（分离状态，不移动任何分支，工作区不受影响），并把该 tag 移到 merge commit 上；有冲突时不会更改任何内容。各为一个撤销步骤。JSON：`{moved, to, forced}` 和 `{merged, tag, commit}`。 |
 | `tag list [--unpushed]`、`tag create <name> [at] [-m M]`、`tag annotate <name> -m M` | Tag。`tag list` 会输出每个 tag 及其所在位置，信息来自上一次 fetch 或 tag push（从不访问网络）：`local`（本地有）、`remote`（拥有它的远程）、`differs_on`（持有它但指向其他 commit 的远程）以及 `where`：`local`、`remote`（某个远程有它而本仓库没有）、`both` 或 `differs`。 |

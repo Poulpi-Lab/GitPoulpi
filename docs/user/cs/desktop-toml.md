@@ -108,7 +108,7 @@ rozsahu; `gitpoulpi config set desktop.ui.<klíč>` ji naopak odmítne.
 
 | Klíč | Výchozí | Hodnoty a účinek |
 |---|---|---|
-| `ui.menu_bar` | `"auto"` | `auto`: panel nabídek je skrytý, dokud nestisknete `Alt` nebo `F10`. `always`: vždy viditelný. Nastavení > Vzhled > **Panel nabídek**. |
+| `ui.menu_bar` | `"auto"` | `always`: vždy viditelný. `auto`: panel nabídek je skrytý, dokud nestisknete `Alt` nebo `F10` (krátký stisk `Alt` ho zobrazí s klávesnicí na něm). `never`: nikdy se nezobrazí, `Alt` a `F10` nedělají nic, paleta příkazů dál nabízí každý příkaz. Nastavení > Vzhled > **Panel nabídek**. |
 | `ui.zoom_percent` | `100` | Přiblížení celého okna (měřítko rozhraní a velikost písma), 50 až 300. Mění ho `Ctrl+Plus`, `Ctrl+Minus` a `Ctrl+0`. Nastavení > Vzhled > **Přiblížení (%)**. |
 
 ### Písma

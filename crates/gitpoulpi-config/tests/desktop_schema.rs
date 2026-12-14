@@ -512,6 +512,11 @@ fn the_menu_bar_key_round_trips_and_refuses() {
     let c = DesktopConfig::load(&paths).unwrap();
     assert_eq!(c.ui.menu_bar, MenuBarPref::Always);
     assert_eq!(c.get("ui.menu_bar").unwrap(), "always");
+    DesktopConfig::set_in_file(&paths, "ui.menu_bar", "never").unwrap();
+    assert_eq!(
+        DesktopConfig::load(&paths).unwrap().ui.menu_bar,
+        MenuBarPref::Never
+    );
     assert!(DesktopConfig::set_in_file(&paths, "ui.menu_bar", "sometimes").is_err());
     assert!(gitpoulpi_config::desktop_ui_file::key_is_implemented(
         "desktop.ui.menu_bar"

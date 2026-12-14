@@ -141,10 +141,20 @@ fn f10_and_alt_letters_open_the_menus(cx: &mut TestAppContext) {
     assert_eq!(open_menu(cx), None);
     press(cx, window, "f10");
     assert_eq!(open_menu(cx), Some(0), "F10 opens the first menu");
+    // Right on a submenu row first opens it, then moves to the next menu.
+    let on_submenu = ws.read_with(cx, |ws, cx| {
+        let bar = ws.menu_bar().read(cx);
+        matches!(
+            bar.current_rows()[0],
+            gitpoulpi_desktop::menu::model::Row::Submenu(_)
+        )
+    });
     press(cx, window, "right");
-    assert_eq!(open_menu(cx), Some(0), "Right first enters the submenu");
-    press(cx, window, "right");
-    assert_eq!(open_menu(cx), Some(1), "then moves to the next menu");
+    if on_submenu {
+        assert_eq!(open_menu(cx), Some(0), "Right first enters the submenu");
+        press(cx, window, "right");
+    }
+    assert_eq!(open_menu(cx), Some(1), "Right moves to the next menu");
     press(cx, window, "escape");
     assert_eq!(open_menu(cx), None, "Escape closes the menu");
     press(cx, window, "alt-f");
@@ -158,22 +168,29 @@ fn a_disabled_menu_item_answers_with_its_reason_instead_of_running(cx: &mut Test
     let dir = tempfile::tempdir().unwrap();
     let (window, ws) = open(cx, repo.root(), dir.path());
     press(cx, window, "alt-h");
-    let item_state = ws.read_with(cx, |ws, cx| {
-        let bar = ws.menu_bar().read(cx);
-        bar.open_state().map(|_| bar.menus().len())
-    });
-    assert!(item_state.is_some(), "the Help menu opened");
-    // Down into the first submenu's first item, then Enter on an item that cannot run now (the review of
-    // a request: this repository has no host linked, and the reason says so).
-    press(cx, window, "enter down");
+    let bar = ws.read_with(cx, |ws, _| ws.menu_bar().clone());
+    assert!(
+        bar.read_with(cx, |b, _| b.open_state().is_some()),
+        "the menu opened"
+    );
+    // Down to the first row that cannot run now, then Enter: the reason, and the menu stays.
+    let mut reason = None;
+    for _ in 0..40 {
+        reason = bar.read_with(cx, |b, _| {
+            b.selected_item()
+                .and_then(|i| i.disabled.clone())
+                .filter(|w| !w.is_empty())
+        });
+        if reason.is_some() {
+            break;
+        }
+        press(cx, window, "down");
+    }
+    let reason = reason.expect("a grayed row with a reason");
     press(cx, window, "enter");
     let text = status_text(cx).expect("a message");
     assert!(
-        text.to_lowercase().contains(
-            &gitpoulpi_i18n::msg::hosting_ui::WHY_NO_REVIEW
-                .get()
-                .to_lowercase()
-        ),
+        text.to_lowercase().contains(&reason.to_lowercase()),
         "{text}"
     );
     let still_open = ws.read_with(cx, |ws, cx| ws.menu_bar().read(cx).open_state().is_some());

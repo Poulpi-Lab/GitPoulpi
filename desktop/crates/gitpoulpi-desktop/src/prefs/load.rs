@@ -22,18 +22,21 @@ pub struct Loaded {
     pub look: BTreeMap<String, String>,
     /// Recent repositories, newest first.
     pub recent: Vec<String>,
-    /// `desktop.ui.menu_bar = "always"` of `desktop.toml` (or `GITPOULPI_DESKTOP_UI_MENU_BAR=always`): the
-    /// menu bar stays visible. The default, `auto`, hides it until Alt or F10.
-    pub menu_bar_always: bool,
+    /// `desktop.ui.menu_bar` of `desktop.toml` (or `GITPOULPI_DESKTOP_UI_MENU_BAR`): `always`, `auto`
+    /// (the default: hidden until Alt or F10) or `never`.
+    pub menu_bar: MenuBarPref,
 }
 
-/// Whether the menu bar is asked to stay visible: `desktop.ui.menu_bar` of `desktop.toml`, or the
-/// environment (`GITPOULPI_DESKTOP_UI_MENU_BAR=always`, which the shared loader does not apply to this
-/// key) over it.
-fn menu_bar_always(desktop: &DesktopConfig, env: &impl Fn(&str) -> Option<String>) -> bool {
-    match env("GITPOULPI_DESKTOP_UI_MENU_BAR") {
-        Some(word) => word.trim().eq_ignore_ascii_case("always"),
-        None => desktop.ui.menu_bar == MenuBarPref::Always,
+/// When the menu bar shows: `desktop.ui.menu_bar` of `desktop.toml`, or the environment
+/// (`GITPOULPI_DESKTOP_UI_MENU_BAR`, which the shared loader does not apply to this key) over it. A word
+/// the environment gives that is none of the three is ignored.
+fn menu_bar(desktop: &DesktopConfig, env: &impl Fn(&str) -> Option<String>) -> MenuBarPref {
+    let word = env("GITPOULPI_DESKTOP_UI_MENU_BAR").map(|w| w.trim().to_ascii_lowercase());
+    match word.as_deref() {
+        Some("always") => MenuBarPref::Always,
+        Some("auto") => MenuBarPref::Auto,
+        Some("never") => MenuBarPref::Never,
+        _ => desktop.ui.menu_bar,
     }
 }
 
@@ -61,13 +64,13 @@ impl Loaded {
             .iter()
             .map(|r| r.path.to_string_lossy().into_owned())
             .collect();
-        let menu_bar_always = menu_bar_always(&desktop, &env);
+        let menu_bar = menu_bar(&desktop, &env);
         Self {
             desktop,
             common,
             look,
             recent,
-            menu_bar_always,
+            menu_bar,
         }
     }
 
@@ -80,7 +83,7 @@ impl Loaded {
             common: Config::default(),
             look,
             recent: Vec::new(),
-            menu_bar_always: false,
+            menu_bar: MenuBarPref::default(),
         }
     }
 }
@@ -173,12 +176,20 @@ mod tests {
     fn the_menu_bar_preference_is_typed_and_the_environment_outranks_it() {
         let dir = tempfile::tempdir().unwrap();
         let paths = ConfigPaths::for_dir(dir.path());
-        assert!(!Loaded::read_with(&paths, &anonymous(), |_| None).menu_bar_always);
+        let read = |env: &dyn Fn(&str) -> Option<String>| {
+            Loaded::read_with(&paths, &anonymous(), env).menu_bar
+        };
+        assert_eq!(read(&|_| None), MenuBarPref::Auto, "the default");
         std::fs::write(paths.desktop_file(), "[ui]\nmenu_bar = \"always\"\n").unwrap();
-        assert!(Loaded::read_with(&paths, &anonymous(), |_| None).menu_bar_always);
-        let auto =
-            |name: &str| (name == "GITPOULPI_DESKTOP_UI_MENU_BAR").then(|| "auto".to_string());
-        assert!(!Loaded::read_with(&paths, &anonymous(), auto).menu_bar_always);
+        assert_eq!(read(&|_| None), MenuBarPref::Always);
+        std::fs::write(paths.desktop_file(), "[ui]\nmenu_bar = \"never\"\n").unwrap();
+        assert_eq!(read(&|_| None), MenuBarPref::Never);
+        let env = |word: &'static str| {
+            move |name: &str| (name == "GITPOULPI_DESKTOP_UI_MENU_BAR").then(|| word.to_string())
+        };
+        assert_eq!(read(&env("auto")), MenuBarPref::Auto);
+        assert_eq!(read(&env("Always")), MenuBarPref::Always);
+        assert_eq!(read(&env("sometimes")), MenuBarPref::Never, "ignored");
     }
 
     #[test]

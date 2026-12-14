@@ -959,6 +959,13 @@ without the fix; keep it that way.
   they were drawn (`row_probe`, `panel_probe`); a closing level is forgotten (`forget_below`), or its old
   bounds still counted as "on the menu". Headless tests wait out the hover delay with
   `cx.executor().advance_clock`, never a sleep (`cascade_menu_window.rs`, `commit_menu_cascade_window.rs`).
+- The menu bar cascades the same way (`menu::bar`, `menu_bar_window.rs`): a group is a submenu row, the
+  heading's own category and the small groups sit in the dropdown between separators (`Menu::rows`). Its
+  dropdown also ignores a press on the bar's own row (`bar_bounds`), or a click on the open heading closed
+  the menu on the press and opened it again on the click. Alt tapped alone is the toolkit's own keystroke
+  (`alt`, no modifiers, sent when a lone modifier goes down and up with nothing between): the interceptor
+  catches it first (`menu::is_alt_tap`). A tap detector of our own on modifier changes, disarmed by any
+  key, was disarmed by that very keystroke before it saw Alt come up.
 
 ### Desktop text selection never moves the keyboard
 

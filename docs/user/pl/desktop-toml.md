@@ -110,7 +110,7 @@ odczycie sprowadzana do zakresu; `gitpoulpi config set desktop.ui.<klucz>` ją o
 
 | Klucz | Domyślnie | Wartości i działanie |
 |---|---|---|
-| `ui.menu_bar` | `"auto"` | `auto`: pasek menu jest ukryty do naciśnięcia `Alt` lub `F10`. `always`: zawsze widoczny. Ustawienia > Wygląd > **Pasek menu**. |
+| `ui.menu_bar` | `"auto"` | `always`: zawsze widoczny. `auto`: pasek menu jest ukryty do naciśnięcia `Alt` lub `F10` (krótkie naciśnięcie `Alt` pokazuje go z klawiaturą na nim). `never`: nigdy się nie pokazuje, `Alt` i `F10` nic nie robią, paleta poleceń nadal sięga do każdego polecenia. Ustawienia > Wygląd > **Pasek menu**. |
 | `ui.zoom_percent` | `100` | Powiększenie całego okna (skala interfejsu i rozmiar czcionki), od 50 do 300. Zmieniają je `Ctrl+Plus`, `Ctrl+Minus` i `Ctrl+0`. Ustawienia > Wygląd > **Powiększenie (%)**. |
 
 ### Czcionki

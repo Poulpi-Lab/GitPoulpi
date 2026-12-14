@@ -1,22 +1,41 @@
-//! The menu bar view: headings in a row, one open popup under the heading, keyboard and mouse.
+//! The menu bar view: headings in a row, one dropdown under the open heading, submenus cascading beside it.
 //!
-//! Keyboard: F10 or Alt + a heading's mnemonic opens a menu (see [`super::handle_chord`]); Left / Right
-//! change heading, Up / Down move, Enter or Space runs (or enters a submenu), Escape closes. Items are
-//! rows with the command's current key on the right; a disabled item stays listed, with its reason as a
-//! tooltip and in the popup's footer line. When the window is too narrow for every heading, the last
-//! ones fold into one `...` menu that lists their submenus.
+//! It answers as a desktop menu bar does:
+//! - a click on a heading opens its dropdown (a second click closes it); while one is open, hovering
+//!   another heading switches to it. Esc or a click outside closes it.
+//! - F10 or Alt + a heading's mnemonic opens a menu (see [`super::handle_chord`]); tapping Alt alone puts the
+//!   keyboard on the bar, its first heading lit, no dropdown open (Left / Right move, Down, Enter or a
+//!   mnemonic letter opens, Esc leaves).
+//! - in a dropdown, Up / Down move within the deepest level, Right opens the submenu under the selection or
+//!   goes to the next menu, Left closes the submenu or goes to the previous menu, Enter or Space runs.
+//! - a group of commands is a submenu that opens beside its row after the pointer rests on it
+//!   ([`super::cascade`], the context menus' safe triangle and delay); the heading's own category and the
+//!   small groups are listed in the dropdown itself, between separators ([`Menu::rows`]).
+//! - a row is its label, with its key right-aligned in a muted colour (a chevron for a submenu); a grayed row
+//!   keeps its short label and says why in a tooltip, never inline. The frame, rows and hover are the context
+//!   menus' (`ref_menu::view`).
+//!
+//! When the window is too narrow for every heading, the last ones fold into one `...` menu that lists their
+//! groups.
+
+use std::cell::Cell;
+use std::rc::Rc;
 
 use crate::zoom::zpx;
 use gitpoulpi_app::keymap;
-use gpui_kit::component::{h_flex, v_flex};
+use gitpoulpi_config::MenuBarPref;
+use gpui_kit::assets::IconName as AssetIcon;
+use gpui_kit::component::{h_flex, v_flex, Icon};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    deferred, div, px, App, Context, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, ParentElement as _, Render, ScrollHandle,
+    canvas, deferred, div, px, AnyElement, AnyView, App, AppContext as _, Bounds, Context,
+    FocusHandle, Focusable, InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton,
+    MouseDownEvent, MouseMoveEvent, ParentElement as _, Pixels, Render, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use super::model::{self, Action, Group, Item, Menu};
+use super::cascade::{self, Cascade, Cascading};
+use super::model::{self, Action, Group, Item, Menu, Row};
 use crate::commands::{self, context::window_state, status};
 use crate::theme::Skin;
 
@@ -25,18 +44,23 @@ const BAR_HEIGHT: f32 = 28.0;
 const HEADING_PAD: f32 = 20.0;
 const CHAR_WIDTH: f32 = 8.0;
 
+/// The submenu open beside the dropdown.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Level {
-    Groups,
-    Items,
+pub struct Sub {
+    /// The dropdown's row it hangs from.
+    pub from: usize,
+    /// Its row under the keyboard (`None` when the pointer opened it).
+    pub item: Option<usize>,
 }
 
+/// The open menu.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Open {
     pub heading: usize,
-    pub level: Level,
-    pub group: usize,
-    pub item: usize,
+    /// The dropdown's row under the keyboard, or the one an open submenu hangs from (`None` when the pointer
+    /// opened the menu and has picked nothing yet).
+    pub row: Option<usize>,
+    pub sub: Option<Sub>,
 }
 
 pub struct MenuBar {
@@ -49,9 +73,15 @@ pub struct MenuBar {
     width: f32,
     epoch: u64,
     pub(super) open: Option<Open>,
+    /// Alt was tapped: the bar has the keyboard with this heading lit, no dropdown open.
+    focused: Option<usize>,
     focus: FocusHandle,
     previous: Option<gpui_kit::WeakFocusHandle>,
     scroll: ScrollHandle,
+    sub_scroll: ScrollHandle,
+    cascade: Cascade,
+    /// Where the bar's row was drawn: a press there is a heading's, not a click outside the menu.
+    bar_bounds: Rc<Cell<Bounds<Pixels>>>,
 }
 
 impl MenuBar {
@@ -63,9 +93,13 @@ impl MenuBar {
             width: 1600.0,
             epoch: gitpoulpi_i18n::epoch(),
             open: None,
+            focused: None,
             focus: cx.focus_handle(),
             previous: None,
             scroll: ScrollHandle::new(),
+            sub_scroll: ScrollHandle::new(),
+            cascade: Cascade::default(),
+            bar_bounds: Rc::new(Cell::new(Bounds::default())),
         };
         bar.rebuild(None, cx);
         bar
@@ -107,8 +141,12 @@ impl MenuBar {
         if (width - self.width).abs() > 0.5 {
             self.width = width;
             self.relayout();
+            let last = self.effective.len().saturating_sub(1);
             if let Some(o) = self.open.as_mut() {
-                o.heading = o.heading.min(self.effective.len().saturating_sub(1));
+                o.heading = o.heading.min(last);
+            }
+            if let Some(f) = self.focused.as_mut() {
+                *f = (*f).min(last);
             }
         }
     }
@@ -126,13 +164,23 @@ impl MenuBar {
         self.open
     }
 
-    /// Whether the bar is drawn: always when the preference says so, else while Alt is held or a menu is
-    /// open (F10, a mnemonic, a click), and so hidden again after a choice or Esc.
-    pub fn is_shown(&self, alt_held: bool, cx: &App) -> bool {
-        alt_held || self.open.is_some() || crate::prefs::PrefsStore::get(cx).menu_bar_always()
+    /// The heading lit while the bar has the keyboard with no dropdown open (Alt tapped).
+    pub fn focused_heading(&self) -> Option<usize> {
+        self.focused.filter(|_| self.open.is_none())
     }
 
-    /// Opens the menu with this mnemonic (a folded one opens the `...` menu on its submenu).
+    /// Whether the bar is drawn, by `ui.menu_bar`: always; never; or (`auto`, the default) while Alt is
+    /// held, a menu is open (F10, a mnemonic, a click) or Alt was tapped, and so hidden again after a choice,
+    /// Esc or a click elsewhere.
+    pub fn is_shown(&self, alt_held: bool, cx: &App) -> bool {
+        match crate::prefs::PrefsStore::get(cx).menu_bar() {
+            MenuBarPref::Always => true,
+            MenuBarPref::Never => false,
+            MenuBarPref::Auto => alt_held || self.open.is_some() || self.focused.is_some(),
+        }
+    }
+
+    /// Opens the menu with this mnemonic (a folded one opens the `...` menu on its first group).
     pub fn open_mnemonic(&mut self, c: char, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let Some(real) = self
             .menus
@@ -142,45 +190,83 @@ impl MenuBar {
             return false;
         };
         if real < self.visible {
-            self.open_heading(real, window, cx);
+            self.open_heading(real, true, window, cx);
         } else {
-            self.open_heading(self.visible, window, cx);
+            self.open_heading(self.visible, true, window, cx);
             let before: usize = self.menus[self.visible..real]
                 .iter()
                 .map(|m| m.groups.len())
                 .sum();
+            let at = self.current_rows().iter().position(|r| match *r {
+                Row::Item { group, .. } | Row::Submenu(group) => group == before,
+                Row::Separator => false,
+            });
             if let Some(o) = self.open.as_mut() {
-                o.group = before;
+                o.row = at.or(o.row);
             }
         }
         true
     }
 
-    /// Opens heading `ix` (rebuilding the menus first, so what is disabled is current).
-    pub fn open_heading(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
-        if self.open.is_none() {
+    /// Opens heading `ix` (rebuilding the menus first, so what is grayed is current). `keyboard`: its first
+    /// row is selected, as a menu opened by a key; the pointer selects nothing.
+    pub fn open_heading(
+        &mut self,
+        ix: usize,
+        keyboard: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.open.is_none() && self.focused.is_none() {
             self.previous = window.focused(cx).map(|h| h.downgrade());
         }
         self.rebuild(Some(window), cx);
         let ix = ix.min(self.effective.len().saturating_sub(1));
-        let flat = self.effective.get(ix).is_none_or(Menu::is_flat);
+        self.focused = None;
+        self.cascade.forget_below(0);
         self.open = Some(Open {
             heading: ix,
-            level: if flat { Level::Items } else { Level::Groups },
-            group: 0,
-            item: 0,
+            row: None,
+            sub: None,
         });
+        if keyboard {
+            let first = self.step_in(0, None, 1);
+            if let Some(o) = self.open.as_mut() {
+                o.row = first;
+            }
+        }
+        self.scroll.scroll_to_item(0);
         self.focus.focus(window, cx);
         cx.notify();
     }
 
     /// Opens the first heading (F10).
     pub fn open_first(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_heading(0, window, cx);
+        self.open_heading(0, true, window, cx);
     }
 
+    /// Alt tapped alone: the bar takes the keyboard with its first heading lit (no dropdown), or gives it
+    /// back when it had it. Nothing with `ui.menu_bar = "never"`.
+    pub fn alt_tapped(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if crate::prefs::PrefsStore::get(cx).menu_bar() == MenuBarPref::Never {
+            return;
+        }
+        if self.open.is_some() || self.focused.is_some() {
+            self.close(window, cx);
+            return;
+        }
+        self.previous = window.focused(cx).map(|h| h.downgrade());
+        self.rebuild(Some(window), cx);
+        self.focused = Some(0);
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    /// Closes the open menu, or takes the keyboard off the bar, and gives the keyboard back.
     pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.open.take().is_none() {
+        let was = self.open.take().is_some() | self.focused.take().is_some();
+        self.cascade.forget_below(0);
+        if !was {
             return;
         }
         match self.previous.take().and_then(|h| h.upgrade()) {
@@ -194,76 +280,175 @@ impl MenuBar {
         self.open.and_then(|o| self.effective.get(o.heading))
     }
 
-    fn current_group(&self) -> Option<&Group> {
-        let o = self.open?;
-        self.current_menu()?.groups.get(o.group)
+    /// The open dropdown's rows.
+    pub fn current_rows(&self) -> Vec<Row> {
+        self.current_menu().map(Menu::rows).unwrap_or_default()
     }
 
-    /// The item under the selection, when the selection is on an item.
+    /// The group of the open submenu.
+    fn sub_group(&self) -> Option<&Group> {
+        let o = self.open?;
+        let sub = o.sub?;
+        match self.current_rows().get(sub.from)? {
+            Row::Submenu(g) => self.current_menu()?.groups.get(*g),
+            _ => None,
+        }
+    }
+
+    /// The text each drawn row shows, the open dropdown's then its submenu's: the label and, after a tab,
+    /// the key (empty for a separator). What a grayed row says why is not in it.
+    pub fn shown_texts(&self) -> Vec<String> {
+        let Some(menu) = self.current_menu() else {
+            return Vec::new();
+        };
+        let mut out: Vec<String> = menu
+            .rows()
+            .into_iter()
+            .map(|r| match r {
+                Row::Item { .. } => {
+                    let item = menu.item_of(r).expect("an item row");
+                    format!("{}\t{}", row_label(item), item.shortcut)
+                }
+                Row::Submenu(g) => menu.groups[g].title.clone(),
+                Row::Separator => String::new(),
+            })
+            .collect();
+        if let Some(group) = self.sub_group() {
+            out.extend(
+                group
+                    .items
+                    .iter()
+                    .map(|i| format!("{}\t{}", row_label(i), i.shortcut)),
+            );
+        }
+        out
+    }
+
+    /// The item under the keyboard, in the submenu when one has the keyboard.
     pub fn selected_item(&self) -> Option<&Item> {
         let o = self.open?;
-        if o.level == Level::Groups && !self.current_menu()?.is_flat() {
-            return None;
+        if let Some(Sub { item: Some(i), .. }) = o.sub {
+            return self.sub_group()?.items.get(i);
         }
-        self.current_group()?.items.get(o.item)
+        let row = *self.current_rows().get(o.row?)?;
+        self.current_menu()?.item_of(row)
     }
 
-    fn step_heading(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(o) = self.open else { return };
-        let n = self.effective.len() as isize;
-        if n == 0 {
-            return;
+    /// The next row of level `depth` (0: the dropdown, 1: the submenu) from `from`, `delta` rows away,
+    /// wrapping; from nothing, the first (or the last going up).
+    fn step_in(&self, depth: usize, from: Option<usize>, delta: isize) -> Option<usize> {
+        let (count, pickable): (usize, Box<dyn Fn(usize) -> bool>) = if depth == 0 {
+            let rows = self.current_rows();
+            (rows.len(), Box::new(move |i| rows[i].pickable()))
+        } else {
+            (
+                self.sub_group().map_or(0, |g| g.items.len()),
+                Box::new(|_| true),
+            )
+        };
+        match from {
+            Some(at) => super::look::step(count, at, delta, true, pickable),
+            None if delta >= 0 => (0..count).find(|&i| pickable(i)),
+            None => (0..count).rev().find(|&i| pickable(i)),
         }
-        let next = (o.heading as isize + delta).rem_euclid(n) as usize;
-        self.open_heading(next, window, cx);
     }
 
+    /// Up / Down / Home / End in the deepest level.
     fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
         let Some(mut o) = self.open else { return };
-        let Some(menu) = self.effective.get(o.heading) else {
-            return;
-        };
-        let len = if o.level == Level::Groups && !menu.is_flat() {
-            menu.groups.len()
-        } else {
-            menu.groups.get(o.group).map_or(0, |g| g.items.len())
-        };
-        if len == 0 {
-            return;
-        }
-        let ix = if o.level == Level::Groups && !menu.is_flat() {
-            &mut o.group
-        } else {
-            &mut o.item
-        };
-        *ix = (*ix as isize + delta).rem_euclid(len as isize) as usize;
-        if o.level == Level::Groups && !menu.is_flat() {
-            o.item = 0;
+        match o.sub {
+            Some(mut sub) if sub.item.is_some() => {
+                sub.item = self.step_in(1, sub.item, delta);
+                o.sub = Some(sub);
+                if let Some(i) = sub.item {
+                    self.sub_scroll.scroll_to_item(i);
+                }
+            }
+            _ => {
+                // The pointer's submenu closes as the keyboard moves in the dropdown.
+                if o.sub.is_some() {
+                    o.sub = None;
+                    self.cascade.forget_below(0);
+                }
+                o.row = self.step_in(0, o.row, delta);
+                if let Some(r) = o.row {
+                    self.scroll.scroll_to_item(r);
+                }
+            }
         }
         self.open = Some(o);
-        self.scroll.scroll_to_item(o.item);
         cx.notify();
     }
 
-    fn enter_group(&mut self, cx: &mut Context<Self>) {
-        if let Some(o) = self.open.as_mut() {
-            o.level = Level::Items;
-            o.item = 0;
+    /// Home / End: the first or last row of the deepest level.
+    fn jump_to_edge(&mut self, last: bool, cx: &mut Context<Self>) {
+        let Some(mut o) = self.open else { return };
+        let delta = if last { -1 } else { 1 };
+        match o.sub {
+            Some(mut sub) if sub.item.is_some() => {
+                sub.item = self.step_in(1, None, delta);
+                o.sub = Some(sub);
+            }
+            _ => o.row = self.step_in(0, None, delta),
         }
+        self.open = Some(o);
         cx.notify();
     }
 
-    /// Enter / click on the selection: a submenu opens, an item runs (a disabled one says why).
+    /// Opens the submenu of row `ix`; `keyboard`: with its first row selected.
+    fn open_sub(&mut self, ix: usize, keyboard: bool, cx: &mut Context<Self>) {
+        let Some(o) = self.open.as_mut() else { return };
+        o.row = Some(ix);
+        o.sub = Some(Sub {
+            from: ix,
+            item: None,
+        });
+        if keyboard {
+            let first = self.step_in(1, None, 1);
+            if let Some(Sub { item, .. }) = self.open.as_mut().and_then(|o| o.sub.as_mut()) {
+                *item = first;
+            }
+        }
+        self.cascade.forget_below(0);
+        self.sub_scroll.scroll_to_item(0);
+        cx.notify();
+    }
+
+    /// A row of level `depth` clicked: a submenu opens at once, an item runs (a grayed one says why).
+    fn activate_at(
+        &mut self,
+        depth: usize,
+        ix: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if depth == 0 {
+            match self.current_rows().get(ix).copied() {
+                Some(Row::Submenu(_)) => self.open_sub(ix, false, cx),
+                Some(row @ Row::Item { .. }) => {
+                    if let Some(item) = self.current_menu().and_then(|m| m.item_of(row)).cloned() {
+                        self.run_item(item, window, cx);
+                    }
+                }
+                _ => {}
+            }
+        } else if let Some(item) = self.sub_group().and_then(|g| g.items.get(ix)).cloned() {
+            self.run_item(item, window, cx);
+        }
+    }
+
+    /// Enter / Space on the selection: a submenu opens with its first row selected, an item runs.
     pub fn activate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(o) = self.open else { return };
-        if o.level == Level::Groups && !self.current_menu().is_none_or(Menu::is_flat) {
-            self.enter_group(cx);
-            return;
+        if let Some(Sub { item: Some(i), .. }) = o.sub {
+            return self.activate_at(1, i, window, cx);
         }
-        let Some(item) = self.selected_item().cloned() else {
-            return;
-        };
-        self.run_item(item, window, cx);
+        let Some(row) = o.row else { return };
+        match self.current_rows().get(row) {
+            Some(Row::Submenu(_)) => self.open_sub(row, true, cx),
+            Some(_) => self.activate_at(0, row, window, cx),
+            None => {}
+        }
     }
 
     fn run_item(&mut self, item: Item, window: &mut Window, cx: &mut Context<Self>) {
@@ -284,28 +469,96 @@ impl MenuBar {
         });
     }
 
+    fn step_heading(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
+        let n = self.effective.len() as isize;
+        if n == 0 {
+            return;
+        }
+        if let Some(o) = self.open {
+            let next = (o.heading as isize + delta).rem_euclid(n) as usize;
+            self.open_heading(next, true, window, cx);
+        } else if let Some(f) = self.focused {
+            self.focused = Some((f as isize + delta).rem_euclid(n) as usize);
+            cx.notify();
+        }
+    }
+
+    /// A key while the bar has the keyboard with no dropdown (Alt tapped).
+    fn on_focused_key(
+        &mut self,
+        heading: usize,
+        ev: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let ks = &ev.keystroke;
+        match ks.key.as_str() {
+            "escape" | "f10" => self.close(window, cx),
+            "left" => self.step_heading(-1, window, cx),
+            "right" => self.step_heading(1, window, cx),
+            "down" | "up" | "enter" | "space" => self.open_heading(heading, true, window, cx),
+            key => {
+                let plain = !(ks.modifiers.control || ks.modifiers.platform);
+                let letter = key
+                    .chars()
+                    .next()
+                    .filter(|_| plain && key.chars().count() == 1);
+                if !letter.is_some_and(|c| self.open_mnemonic(c, window, cx)) {
+                    return;
+                }
+            }
+        }
+        cx.stop_propagation();
+    }
+
     fn on_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(h) = self.focused_heading() {
+            return self.on_focused_key(h, ev, window, cx);
+        }
         let Some(o) = self.open else { return };
-        let flat = self.current_menu().is_none_or(Menu::is_flat);
+        let row_is_sub = o
+            .row
+            .and_then(|r| self.current_rows().get(r).copied())
+            .is_some_and(|r| matches!(r, Row::Submenu(_)));
         match ev.keystroke.key.as_str() {
+            "escape" if o.sub.is_some() => self.close_sub(cx),
             "escape" | "f10" => self.close(window, cx),
             "down" => self.step(1, cx),
             "up" => self.step(-1, cx),
-            "home" => self.step(-(o.item as isize + o.group as isize), cx),
+            "home" => self.jump_to_edge(false, cx),
+            "end" => self.jump_to_edge(true, cx),
             "enter" | "space" => self.activate(window, cx),
-            "left" if o.level == Level::Items && !flat => {
-                self.open = Some(Open {
-                    level: Level::Groups,
-                    ..o
-                });
-                cx.notify();
-            }
+            "left" if o.sub.is_some() => self.close_sub(cx),
             "left" => self.step_heading(-1, window, cx),
-            "right" if o.level == Level::Groups && !flat => self.enter_group(cx),
+            "right" if o.sub.is_none_or(|s| s.item.is_none()) && row_is_sub => {
+                self.open_sub(o.row.unwrap_or(0), true, cx)
+            }
             "right" => self.step_heading(1, window, cx),
             _ => return,
         }
         cx.stop_propagation();
+    }
+
+    /// Closes the submenu, its row staying selected.
+    fn close_sub(&mut self, cx: &mut Context<Self>) {
+        if let Some(o) = self.open.as_mut() {
+            o.sub = None;
+        }
+        self.cascade.forget_below(0);
+        cx.notify();
+    }
+
+    /// A press anywhere outside the dropdown, its submenu and the bar's row closes the menu.
+    fn pressed_outside(
+        &mut self,
+        ev: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.cascade.contains(ev.position) || self.bar_bounds.get().contains(&ev.position) {
+            return;
+        }
+        self.close(window, cx);
     }
 
     /// How many headings fit in `width` before the rest folds into the `...` menu.
@@ -326,6 +579,46 @@ impl MenuBar {
             count += 1;
         }
         count.max(1)
+    }
+}
+
+impl Cascading for MenuBar {
+    fn cascade(&mut self) -> &mut Cascade {
+        &mut self.cascade
+    }
+
+    fn levels_open(&self) -> usize {
+        match self.open {
+            Some(Open { sub: Some(_), .. }) => 2,
+            _ => 1,
+        }
+    }
+
+    fn opened_from(&self, depth: usize) -> Option<usize> {
+        (depth == 0)
+            .then(|| self.open.and_then(|o| o.sub).map(|s| s.from))
+            .flatten()
+    }
+
+    fn is_submenu(&self, depth: usize, ix: usize) -> bool {
+        depth == 0 && matches!(self.current_rows().get(ix), Some(Row::Submenu(_)))
+    }
+
+    fn open_submenu(&mut self, depth: usize, ix: usize, cx: &mut Context<Self>) {
+        if depth == 0 {
+            self.open_sub(ix, false, cx);
+        }
+    }
+
+    fn close_below(&mut self, depth: usize, cx: &mut Context<Self>) {
+        if depth == 0 {
+            if let Some(o) = self.open.as_mut() {
+                o.sub = None;
+                o.row = None;
+            }
+            self.cascade.forget_below(0);
+            cx.notify();
+        }
     }
 }
 
@@ -360,9 +653,9 @@ impl Render for MenuBar {
         }
         let skin = cx.global::<Skin>().clone();
         self.set_width(window.viewport_size().width.as_f32());
-        let overflow = self.visible < self.menus.len();
-        let last = self.effective.len().saturating_sub(1);
         let open = self.open;
+        let lit = self.focused_heading();
+        let drawn = self.bar_bounds.clone();
 
         let mut bar = h_flex()
             .id("gp-menu-bar")
@@ -370,6 +663,12 @@ impl Render for MenuBar {
             .key_context("GpMenu")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, window, cx| this.on_key(ev, window, cx)))
+            .relative()
+            .child(
+                canvas(move |b, _, _| drawn.set(b), |_, _, _, _| {})
+                    .absolute()
+                    .size_full(),
+            )
             .flex_none()
             .h(px(crate::zoom::scale(BAR_HEIGHT)))
             .px(zpx(6.0))
@@ -377,22 +676,30 @@ impl Render for MenuBar {
             .items_center()
             .border_b_1()
             .border_color(skin.border)
-            .text_sm();
+            .text_sm()
+            // Alt tapped: a click anywhere else gives the keyboard back and hides the bar again.
+            .when(lit.is_some(), |d| {
+                d.on_mouse_down_out(cx.listener(|this, _, window, cx| this.close(window, cx)))
+            });
 
         for (ix, menu) in self.effective.iter().enumerate() {
             let is_open = open.is_some_and(|o| o.heading == ix);
-            bar = if overflow && ix == last {
-                bar.child(self.folded_cell(ix, menu.clone(), is_open, &skin, cx))
-            } else {
-                bar.child(self.heading_cell(ix, menu.clone(), is_open, &skin, cx))
-            };
+            bar = bar.child(self.heading_cell(
+                ix,
+                menu.clone(),
+                is_open,
+                lit == Some(ix),
+                &skin,
+                window,
+                cx,
+            ));
         }
         bar
     }
 }
 
 impl MenuBar {
-    /// The menus past the visible ones, as one menu of submenus.
+    /// The menus past the visible ones, as one menu of their groups.
     fn folded_menu(&self, visible: usize) -> Menu {
         let mut groups = Vec::new();
         for menu in &self.menus[visible..] {
@@ -415,12 +722,15 @@ impl MenuBar {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn heading_cell(
         &self,
         ix: usize,
         menu: Menu,
         is_open: bool,
+        lit: bool,
         skin: &Skin,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let (before, letter, after) = mnemonic_parts(&menu.title, menu.mnemonic);
@@ -433,179 +743,298 @@ impl MenuBar {
             .child(
                 div()
                     .id(("gp-menu-heading", ix))
+                    .debug_selector(move || format!("gp-menu-heading-{ix}"))
                     .h(px(crate::zoom::scale(BAR_HEIGHT - 6.0)))
                     .px(zpx(8.0))
                     .flex()
                     .items_center()
-                    .rounded(zpx(3.0))
+                    .rounded(zpx(4.0))
                     .text_color(skin.text)
-                    .when(is_open, |d| d.bg(skin.selection))
+                    .when(is_open || lit, |d| d.bg(skin.selection))
                     .hover(|d| d.bg(skin.hover))
                     .child(label)
                     .on_click(cx.listener(move |this, _, window, cx| {
                         if this.open.is_some_and(|o| o.heading == ix) {
                             this.close(window, cx);
                         } else {
-                            this.open_heading(ix, window, cx);
+                            this.open_heading(ix, false, window, cx);
                         }
                     }))
                     .on_hover(cx.listener(move |this, hovered: &bool, window, cx| {
                         if *hovered && this.open.is_some_and(|o| o.heading != ix) {
-                            this.open_heading(ix, window, cx);
+                            this.open_heading(ix, false, window, cx);
                         }
                     })),
             )
-            .when(is_open, |d| d.child(self.popup(&menu, skin, cx)))
+            .when(is_open, |d| d.child(self.dropdown(&menu, skin, window, cx)))
     }
 
-    fn folded_cell(
+    /// The rows of level `depth`: the dropdown's (`rows`), or the submenu's items.
+    fn level_rows(
         &self,
-        ix: usize,
-        folded: Menu,
-        is_open: bool,
+        depth: usize,
+        menu: &Menu,
         skin: &Skin,
         cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        div()
-            .relative()
-            .child(
-                div()
-                    .id("gp-menu-overflow")
-                    .h(px(crate::zoom::scale(BAR_HEIGHT - 6.0)))
-                    .px(zpx(8.0))
-                    .flex()
-                    .items_center()
-                    .rounded(zpx(3.0))
-                    .text_color(skin.text)
-                    .when(is_open, |d| d.bg(skin.selection))
-                    .hover(|d| d.bg(skin.hover))
-                    .child("...")
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        if this.open.is_some_and(|o| o.heading == ix) {
-                            this.close(window, cx);
-                        } else {
-                            this.open_heading(ix, window, cx);
-                        }
-                    })),
+    ) -> Vec<AnyElement> {
+        let Some(o) = self.open else {
+            return Vec::new();
+        };
+        let me = cx.entity().downgrade();
+        let row_of = |ix: usize, item: &Item, selected: bool| {
+            row(
+                RowAt {
+                    depth,
+                    ix,
+                    probe: self.cascade.row_probe(depth, ix),
+                    me: me.clone(),
+                },
+                &row_label(item),
+                RowEnd::Key(item.shortcut.clone()),
+                item.disabled.clone(),
+                selected,
+                skin,
             )
-            .when(is_open, |d| d.child(self.popup(&folded, skin, cx)))
+        };
+        if depth == 1 {
+            let selected = o.sub.and_then(|s| s.item);
+            return self
+                .sub_group()
+                .map(|g| {
+                    g.items
+                        .iter()
+                        .enumerate()
+                        .map(|(ix, item)| row_of(ix, item, selected == Some(ix)))
+                        .collect()
+                })
+                .unwrap_or_default();
+        }
+        menu.rows()
+            .into_iter()
+            .enumerate()
+            .map(|(ix, r)| match r {
+                Row::Separator => div()
+                    .debug_selector(move || format!("gp-bar-sep-{ix}"))
+                    .h(zpx(1.0))
+                    .my(zpx(3.0))
+                    .bg(skin.border)
+                    .into_any_element(),
+                Row::Item { .. } => {
+                    let item = menu.item_of(r).expect("an item row");
+                    row_of(ix, item, o.row == Some(ix))
+                }
+                Row::Submenu(g) => row(
+                    RowAt {
+                        depth,
+                        ix,
+                        probe: self.cascade.row_probe(depth, ix),
+                        me: me.clone(),
+                    },
+                    &menu.groups[g].title,
+                    RowEnd::Chevron,
+                    None,
+                    o.row == Some(ix),
+                    skin,
+                ),
+            })
+            .collect()
     }
 
-    /// The popup under a heading: the submenu list (unless flat) and the items of the selected one.
-    fn popup(&self, menu: &Menu, skin: &Skin, cx: &mut Context<Self>) -> impl IntoElement {
+    /// A level's frame: the context menus' (`ref_menu::view`): border, radius, shadow, font size; its rows
+    /// scroll when the window is too short for them.
+    fn frame(
+        &self,
+        depth: usize,
+        rows: Vec<AnyElement>,
+        room: Pixels,
+        skin: &Skin,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::Stateful<gpui_kit::Div> {
+        let scroll = if depth == 0 {
+            &self.scroll
+        } else {
+            &self.sub_scroll
+        };
+        v_flex()
+            .id(("gp-bar-level", depth))
+            .occlude()
+            .relative()
+            .child(self.cascade.panel_probe(depth))
+            .on_mouse_move(cx.listener(move |this, ev: &MouseMoveEvent, _, _| {
+                cascade::panel_moved(this, depth, ev.position)
+            }))
+            .max_w(window.viewport_size().width - px(16.0))
+            .bg(skin.bg)
+            .border_1()
+            .border_color(skin.border)
+            .rounded(zpx(4.0))
+            .shadow_md()
+            .text_sm()
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(
+                div()
+                    .relative()
+                    .child(
+                        v_flex()
+                            .id(("gp-bar-rows", depth))
+                            .debug_selector(move || match depth {
+                                0 => "gp-menu-panels".to_string(),
+                                d => format!("gp-bar-rows-{d}"),
+                            })
+                            .py(zpx(4.0))
+                            .max_h(room)
+                            .overflow_y_scroll()
+                            .track_scroll(scroll)
+                            .children(rows),
+                    )
+                    .child(gpui_kit::component::scroll::Scrollbar::vertical(scroll)),
+            )
+    }
+
+    /// The dropdown under a heading, and the submenu open beside it.
+    fn dropdown(
+        &self,
+        menu: &Menu,
+        skin: &Skin,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let Some(o) = self.open else {
             return div().into_any_element();
         };
-        let flat = menu.is_flat();
-        let group = menu
-            .groups
-            .get(o.group.min(menu.groups.len().saturating_sub(1)));
-        let groups_panel = (!flat).then(|| {
-            v_flex()
-                .min_w(zpx(180.0))
-                .py(zpx(4.0))
-                .border_r_1()
-                .border_color(skin.border)
-                .children(menu.groups.iter().enumerate().map(|(gi, g)| {
-                    let selected = gi == o.group;
-                    h_flex()
-                        .id(("gp-menu-group", gi))
-                        .px(zpx(10.0))
-                        .h(zpx(26.0))
-                        .gap_3()
-                        .items_center()
-                        .justify_between()
-                        .text_color(skin.text)
-                        .when(selected, |d| d.bg(skin.selection))
-                        .hover(|d| d.bg(skin.hover))
-                        .child(div().truncate().child(g.title.clone()))
-                        .child(div().text_color(skin.muted).child(">"))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            if let Some(o) = this.open.as_mut() {
-                                o.group = gi;
-                                o.item = 0;
-                                o.level = Level::Items;
-                            }
-                            cx.notify();
-                        }))
-                }))
+        let room = (window.viewport_size().height - zpx(BAR_HEIGHT + 24.0)).max(zpx(80.0));
+        let rows = self.level_rows(0, menu, skin, cx);
+        let submenu = o.sub.and_then(|sub| {
+            let anchor = self.cascade.anchor_of(0, sub.from)?;
+            let rows = self.level_rows(1, menu, skin, cx);
+            let panel = self
+                .frame(1, rows, room, skin, window, cx)
+                .debug_selector(|| "gp-bar-sub".to_string());
+            Some(cascade::beside(anchor, 11, panel))
         });
-
-        let items_panel =
-            group.map(|g| {
-                v_flex()
-                    .id("gp-menu-items")
-                    .debug_selector(|| "gp-menu-items".to_string())
-                    .track_scroll(&self.scroll)
-                    .overflow_y_scroll()
-                    .max_h(zpx(440.0))
-                    .min_w(zpx(300.0))
-                    .py(zpx(4.0))
-                    .children(g.items.iter().enumerate().map(|(ii, item)| {
-                        let selected = (o.level == Level::Items || flat) && ii == o.item;
-                        let disabled = item.disabled.is_some();
-                        let reason = item.disabled.clone();
-                        let item_for_click = item.clone();
-                        h_flex()
-                            .id(("gp-menu-item", ii))
-                            .px(zpx(10.0))
-                            .h(zpx(26.0))
-                            .gap_4()
-                            .items_center()
-                            .justify_between()
-                            .text_color(if disabled { skin.muted } else { skin.text })
-                            .when(selected, |d| d.bg(skin.selection))
-                            .when(!disabled, |d| d.hover(|d| d.bg(skin.hover)))
-                            .child(div().flex_1().truncate().child(
-                                crate::menu::look::disabled_label(
-                                    &item.label,
-                                    item.disabled.as_deref(),
-                                ),
-                            ))
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .text_xs()
-                                    .text_color(skin.muted)
-                                    .child(item.shortcut.clone()),
-                            )
-                            .when_some(reason, |d, reason| {
-                                d.tooltip(move |window, cx| {
-                                    gpui_kit::component::tooltip::Tooltip::new(reason.clone())
-                                        .build(window, cx)
-                                })
-                            })
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.run_item(item_for_click.clone(), window, cx)
-                            }))
-                    }))
-            });
-
         // No strip under the rows and no close cross: a menu closes by Esc or a click outside, as every menu
         // of the terminal UI (where-we-are, "Closing a surface").
         deferred(
-            v_flex()
+            self.frame(0, rows, room, skin, window, cx)
                 .debug_selector(|| "gp-menu-popup".to_string())
                 .absolute()
                 .top(px(crate::zoom::scale(BAR_HEIGHT - 4.0)))
                 .left_0()
-                .occlude()
-                .bg(skin.bg)
-                .border_1()
-                .border_color(skin.border)
-                .rounded(zpx(4.0))
-                .shadow_md()
-                .on_mouse_down_out(cx.listener(|this, _, window, cx| this.close(window, cx)))
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .child(
-                    h_flex()
-                        .debug_selector(|| "gp-menu-panels".to_string())
-                        .items_start()
-                        .when_some(groups_panel, |d, p| d.child(p))
-                        .when_some(items_panel, |d, p| d.child(p)),
-                ),
+                .on_mouse_down_out(cx.listener(|this, ev: &MouseDownEvent, window, cx| {
+                    this.pressed_outside(ev, window, cx)
+                }))
+                .children(submenu),
         )
         .with_priority(10)
         .into_any_element()
+    }
+}
+
+/// What an item's row says: its label alone, a grayed one included (why it is grayed is its tooltip).
+fn row_label(item: &Item) -> String {
+    item.label.clone()
+}
+
+/// Which row a drawn row is, for its click, its hover and where it was drawn.
+struct RowAt {
+    depth: usize,
+    ix: usize,
+    probe: AnyElement,
+    me: gpui_kit::WeakEntity<MenuBar>,
+}
+
+/// What a row shows on its right: its key, or the chevron of a submenu.
+enum RowEnd {
+    Key(String),
+    Chevron,
+}
+
+/// A row: the label, then its key right-aligned in a muted colour (or a submenu's chevron); a grayed row is
+/// muted, never lit by the pointer, and says why in a tooltip.
+fn row(
+    at: RowAt,
+    label: &str,
+    end: RowEnd,
+    disabled: Option<String>,
+    selected: bool,
+    skin: &Skin,
+) -> AnyElement {
+    let (hover, sel, muted) = (skin.hover, skin.selection, skin.muted);
+    let RowAt {
+        depth,
+        ix,
+        probe,
+        me,
+    } = at;
+    let (moved, left) = (me.clone(), me.clone());
+    let live = disabled.is_none();
+    let why = disabled.filter(|w| !w.is_empty());
+    h_flex()
+        .debug_selector(move || match depth {
+            0 => format!("gp-bar-row-{ix}"),
+            d => format!("gp-bar-row-{d}-{ix}"),
+        })
+        .id(("gp-bar-row", depth * 10_000 + ix))
+        .relative()
+        .child(probe)
+        .h(zpx(26.0))
+        .px_3()
+        .gap(zpx(24.0))
+        .items_center()
+        .text_color(if live { skin.text } else { muted })
+        // A grayed row is never lit by the pointer: a band would say "clickable" (the terminal UI's rule).
+        .when(live, |d| d.hover(move |d| d.bg(hover)))
+        .when(selected, |d| d.bg(sel))
+        .child(
+            div()
+                .flex_1()
+                .truncate()
+                .child(SharedString::from(label.to_string())),
+        )
+        .map(|d| match end {
+            RowEnd::Key(k) if !k.is_empty() => {
+                d.child(div().flex_none().text_xs().text_color(muted).child(k))
+            }
+            RowEnd::Key(_) => d,
+            RowEnd::Chevron => d.child(
+                Icon::new(AssetIcon::ChevronRight)
+                    .size(zpx(12.0))
+                    .text_color(muted)
+                    .flex_none(),
+            ),
+        })
+        .when_some(why, |d, why| {
+            d.tooltip(move |window, cx| {
+                let inner =
+                    gpui_kit::component::tooltip::Tooltip::new(why.clone()).build(window, cx);
+                cx.new(|_| Tip(inner)).into()
+            })
+        })
+        .on_mouse_move(move |ev: &MouseMoveEvent, _, cx| {
+            let _ = moved.update(cx, |this, cx| {
+                cascade::row_moved(this, depth, ix, ev.position, cx)
+            });
+        })
+        .on_hover(move |on: &bool, _, cx| {
+            if !*on {
+                let _ = left.update(cx, |this, _| cascade::row_left(this, depth, ix));
+            }
+        })
+        .on_click(move |_, window, cx| {
+            let _ = me.update(cx, |this, cx| this.activate_at(depth, ix, window, cx));
+        })
+        .into_any_element()
+}
+
+/// A grayed row's tooltip (the toolkit's), marked for the tests. It is not guarded by `util::tip`: the menu
+/// is the popup.
+struct Tip(AnyView);
+
+impl Render for Tip {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .debug_selector(|| "gp-menu-tip".to_string())
+            .child(self.0.clone())
     }
 }

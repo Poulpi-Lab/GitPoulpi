@@ -23,11 +23,13 @@ Log, prawy panel, pasek stanu) i każde polecenie, a dodaje konwencje aplikacji
 desktopowej:
 
 - **Pasek menu**: Plik, Edycja, Widok, Repozytorium, Gałąź, Git, Hosting,
-  Narzędzia i Pomoc. Każda pozycja jest poleceniem palety, z widocznym skrótem,
-  a pozycja, której nie da się teraz uruchomić, jest wyszarzona i podaje powód.
-  Domyślnie pasek jest ukryty, dopóki nie naciśniesz `Alt` lub `F10`; `Alt` +
-  podkreślona litera otwiera menu bezpośrednio. **Ustawienia > Wygląd > Pasek
-  menu** pozostawia go zawsze widocznym.
+  Narzędzia i Pomoc. Każda pozycja jest poleceniem palety, ze skrótem po prawej;
+  polecenia jednej grupy są w podmenu, które otwiera się obok. Pozycja, której
+  nie da się teraz uruchomić, jest wyszarzona, a gdy zatrzymasz na niej
+  wskaźnik, podaje powód. Domyślnie pasek jest ukryty, dopóki nie naciśniesz
+  `Alt` lub `F10`; `Alt` + podkreślona litera otwiera menu bezpośrednio.
+  **Ustawienia > Wygląd > Pasek menu** pozostawia go zawsze widocznym albo nigdy
+  go nie pokazuje.
 - **Powiększenie**: `Ctrl+Plus`, `Ctrl+Minus` i `Ctrl+0` (także na klawiaturze
   numerycznej) skalują tekst całego okna; menu Widok i paleta mają te same
   pozycje. **Ustawienia > Wygląd > Powiększenie (%)** ustawia je od 50 do 300.
@@ -189,8 +191,9 @@ w `crates/gitpoulpi-config/src/split.rs`.
 
 ### Ustawienia, które ma tylko okno desktopowe
 
-- **Pasek menu** (Ustawienia > Wygląd): domyślnie ukryty do naciśnięcia `Alt`
-  lub `F10`, albo zawsze widoczny. Klucz:
+- **Pasek menu** (Ustawienia > Wygląd): Zawsze widoczny, Po naciśnięciu Alt
+  (domyślnie: ukryty do naciśnięcia `Alt` lub `F10`) albo Nigdy (paleta poleceń
+  nadal sięga do każdego polecenia). Klucz:
   [`ui.menu_bar`](desktop-toml.md#pasek-menu-i-powiększenie).
 - **Powiększenie (%)** (Ustawienia > Wygląd): powiększenie całego okna, od 50
   do 300. Klucz: [`ui.zoom_percent`](desktop-toml.md#pasek-menu-i-powiększenie).
@@ -274,8 +277,10 @@ różnicami:
   przewija panel w bok, przeciągnij separator panelu, żeby zobaczyć więcej.
 - **Wpisywanie przechodzi przez systemowe wprowadzanie tekstu**, więc klawisze
   martwe i kompozycja metod wprowadzania działają w edytorze.
-- **`Alt` i `F10`** pokazują pasek menu, gdy jest ukryty; `Esc` zamyka otwarte
-  menu.
+- **`Alt` i `F10`** pokazują pasek menu, gdy jest ukryty. Krótkie naciśnięcie
+  `Alt` przekazuje klawiaturę paskowi: strzałki się po nim poruszają, `Down` lub
+  `Enter` otwiera menu, a `Esc` lub kliknięcie gdzie indziej znów go ukrywa. Gdy
+  pasek menu jest ustawiony na Nigdy, nic nie robią.
 
 ## Dla programistów
 

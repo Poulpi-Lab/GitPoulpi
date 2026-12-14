@@ -109,7 +109,7 @@ weigert hem.
 
 | Sleutel | Standaard | Waarden en effect |
 |---|---|---|
-| `ui.menu_bar` | `"auto"` | `auto`: de menubalk is verborgen tot je `Alt` of `F10` indrukt. `always`: altijd zichtbaar. Instellingen > Weergave > **Menubalk**. |
+| `ui.menu_bar` | `"auto"` | `always`: altijd zichtbaar. `auto`: de menubalk is verborgen tot je `Alt` of `F10` indrukt (een tik op `Alt` toont hem met het toetsenbord erop). `never`: nooit getoond, `Alt` en `F10` doen niets, het commandopalet bereikt nog steeds elk commando. Instellingen > Weergave > **Menubalk**. |
 | `ui.zoom_percent` | `100` | De zoom van het hele venster (schaal van de interface en lettergrootte), 50 tot 300. `Ctrl+Plus`, `Ctrl+Minus` en `Ctrl+0` veranderen hem. Instellingen > Weergave > **Zoom (%)**. |
 
 ### Lettertypen

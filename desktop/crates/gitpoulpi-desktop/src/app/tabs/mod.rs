@@ -928,8 +928,8 @@ impl Render for Shell {
                 ),
             },
         };
-        // The menu bar is hidden until Alt is held or F10 / a mnemonic opens a menu (unless the
-        // preference keeps it): the window's content gets the row.
+        // The menu bar shows by `ui.menu_bar`: by default while Alt is held, a menu is open (F10, a
+        // mnemonic) or Alt was tapped; else the window's content gets the row.
         let menu_bar = menu_bar
             .read(cx)
             .is_shown(window.modifiers().alt, cx)

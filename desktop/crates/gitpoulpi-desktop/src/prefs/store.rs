@@ -124,9 +124,9 @@ impl PrefsStore {
         &self.dates
     }
 
-    /// `ui.menu_bar = "always"`: the menu bar never hides (the default, `auto`, shows it on Alt or F10).
-    pub fn menu_bar_always(&self) -> bool {
-        self.loaded.menu_bar_always
+    /// `ui.menu_bar`: when the menu bar shows (`always`, `auto`, the default, on Alt or F10, or `never`).
+    pub fn menu_bar(&self) -> gitpoulpi_config::MenuBarPref {
+        self.loaded.menu_bar
     }
 
     /// Recent repositories, newest first.

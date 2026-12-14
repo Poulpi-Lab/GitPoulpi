@@ -24,11 +24,13 @@ Refs-zijbalk, Log, rechterpaneel, statusbalk) en elke opdracht, en voegt de
 conventies van een desktoptoepassing toe:
 
 - **Een menubalk**: Bestand, Bewerken, Beeld, Repository, Branch, Git, Hosting,
-  Hulpmiddelen en Help. Elk item is een opdracht uit het palet, met de
-  sneltoets erbij, en een item dat nu niet kan worden uitgevoerd is gedimd en
-  geeft de reden. Standaard is de balk verborgen tot je op `Alt` of `F10`
-  drukt; `Alt` + de onderstreepte letter opent meteen een menu.
-  **Instellingen > Weergave > Menubalk** houdt hem altijd zichtbaar.
+  Hulpmiddelen en Help. Elk item is een opdracht uit het palet, met de sneltoets
+  rechts; de opdrachten van een groep staan in een submenu dat ernaast opengaat.
+  Een item dat nu niet kan worden uitgevoerd is gedimd, en wie de aanwijzer erop
+  laat rusten ziet de reden. Standaard is de balk verborgen tot je op `Alt` of
+  `F10` drukt; `Alt` + de onderstreepte letter opent meteen een menu.
+  **Instellingen > Weergave > Menubalk** houdt hem altijd zichtbaar, of toont
+  hem nooit.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` en `Ctrl+0` (ook op het numerieke
   toetsenblok) schalen de tekst van het hele venster; het menu Beeld en het
   palet hebben dezelfde rijen. **Instellingen > Weergave > Zoom (%)** stelt hem
@@ -194,8 +196,9 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
 
 ### Instellingen die alleen het desktopvenster heeft
 
-- **Menubalk** (Instellingen > Weergave): standaard verborgen tot `Alt` of
-  `F10`, of altijd zichtbaar. Sleutel:
+- **Menubalk** (Instellingen > Weergave): Altijd zichtbaar, Bij indrukken van
+  Alt (standaard: verborgen tot `Alt` of `F10`) of Nooit (het commandopalet
+  bereikt nog steeds elk commando). Sleutel:
   [`ui.menu_bar`](desktop-toml.md#menubalk-en-zoom).
 - **Zoom (%)** (Instellingen > Weergave): de zoom van het hele venster, van 50
   tot 300. Sleutel: [`ui.zoom_percent`](desktop-toml.md#menubalk-en-zoom).
@@ -285,8 +288,10 @@ verschillen:
   zien.
 - **Typen loopt via de tekstinvoer van het systeem**, zodat dode toetsen en
   het samenstellen met invoermethoden in de editor werken.
-- **`Alt` en `F10`** tonen de menubalk zolang die verborgen is; `Esc` sluit
-  een geopend menu.
+- **`Alt` en `F10`** tonen de menubalk zolang die verborgen is. Een tik op `Alt`
+  geeft de balk het toetsenbord: de pijltjes bewegen erover, `Down` of `Enter`
+  opent een menu, en `Esc` of een klik ergens anders verbergt hem weer. Met de
+  menubalk op Nooit doen ze niets.
 
 ## Ontwikkelaars
 

@@ -27,10 +27,12 @@ trabalho:
 
 - **Uma barra de menus**: Ficheiro, Editar, Ver, Repositório, Branch, Git,
   Alojamento, Ferramentas e Ajuda. Cada item é um comando da paleta, com o
-  respetivo atalho visível, e um item que não pode ser executado agora aparece
-  esbatido, com o motivo. Por predefinição, a barra fica oculta até premir `Alt`
-  ou `F10`; `Alt` + a letra sublinhada abre um menu diretamente.
-  **Definições > Aspeto > Barra de menus** mantém-na sempre visível.
+  respetivo atalho à direita; os comandos de um grupo ficam num submenu que se
+  abre ao lado. Um item que não pode ser executado agora aparece esbatido, e
+  deixar o ponteiro sobre ele mostra o motivo. Por predefinição, a barra fica
+  oculta até premir `Alt` ou `F10`; `Alt` + a letra sublinhada abre um menu
+  diretamente. **Definições > Aspeto > Barra de menus** mantém-na sempre
+  visível, ou nunca a mostra.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` (também no teclado numérico)
   ajustam o tamanho do texto de toda a janela; o menu Ver e a paleta têm as
   mesmas linhas. **Definições > Aspeto > Zoom (%)** define-o de 50 a 300.
@@ -199,8 +201,9 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
 
 ### Definições que só a janela de ambiente de trabalho tem
 
-- **Barra de menus** (Definições > Aspeto): oculta até `Alt` ou `F10` por
-  predefinição, ou sempre visível. Chave:
+- **Barra de menus** (Definições > Aspeto): Sempre visível, Ao premir Alt
+  (predefinição: oculta até `Alt` ou `F10`) ou Nunca (a paleta de comandos
+  continua a chegar a todos os comandos). Chave:
   [`ui.menu_bar`](desktop-toml.md#barra-de-menus-e-zoom).
 - **Zoom (%)** (Definições > Aspeto): o zoom de toda a janela, de 50 a 300.
   Chave: [`ui.zoom_percent`](desktop-toml.md#barra-de-menus-e-zoom).
@@ -289,8 +292,10 @@ estas diferenças:
   desloca um painel para os lados, arraste o divisor do painel para ver mais.
 - **A escrita passa pela entrada de texto do sistema**, pelo que as teclas
   mortas e a composição dos métodos de introdução funcionam no editor.
-- **`Alt` e `F10`** mostram a barra de menus enquanto está oculta; `Esc` fecha
-  um menu aberto.
+- **`Alt` e `F10`** mostram a barra de menus enquanto está oculta. Um toque em
+  `Alt` passa o teclado para a barra: as setas deslocam-se nela, `Down` ou
+  `Enter` abre um menu, e `Esc` ou um clique noutro sítio volta a ocultá-la. Com
+  a barra de menus em Nunca, não fazem nada.
 
 ## Programadores
 

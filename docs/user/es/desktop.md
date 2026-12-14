@@ -25,10 +25,12 @@ todos sus comandos, y añade las convenciones de una aplicación de escritorio:
 
 - **Una barra de menús**: Archivo, Editar, Ver, Repositorio, Rama, Git,
   Alojamiento, Herramientas y Ayuda. Cada elemento es un comando de la paleta,
-  con su atajo a la vista, y un elemento que no se puede ejecutar en ese momento
-  aparece atenuado con el motivo. Por defecto la barra está oculta hasta que
-  pulsas `Alt` o `F10`; `Alt` + la letra subrayada abre un menú directamente.
-  **Ajustes > Apariencia > Barra de menús** la mantiene siempre visible.
+  con su atajo a la derecha; los comandos de un grupo están en un submenú que se
+  abre a su lado. Un elemento que no se puede ejecutar en ese momento aparece
+  atenuado, y dejar el puntero sobre él indica el motivo. Por defecto la barra
+  está oculta hasta que pulsas `Alt` o `F10`; `Alt` + la letra subrayada abre un
+  menú directamente. **Ajustes > Apariencia > Barra de menús** la mantiene
+  siempre visible, o no la muestra nunca.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` y `Ctrl+0` (también en el teclado
   numérico) escalan el texto de toda la ventana; el menú Ver y la paleta tienen
   las mismas filas. **Ajustes > Apariencia > Zoom (%)** lo fija entre 50 y 300.
@@ -196,8 +198,9 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
 
 ### Ajustes que solo tiene la ventana de escritorio
 
-- **Barra de menús** (Ajustes > Apariencia): oculta hasta `Alt` o `F10` por
-  defecto, o siempre visible. Clave:
+- **Barra de menús** (Ajustes > Apariencia): Siempre visible, Al pulsar Alt (por
+  defecto: oculta hasta `Alt` o `F10`) o Nunca (la paleta de comandos sigue
+  llegando a todos los comandos). Clave:
   [`ui.menu_bar`](desktop-toml.md#barra-de-menús-y-zoom).
 - **Zoom (%)** (Ajustes > Apariencia): el zoom de toda la ventana, de 50 a 300.
   Clave: [`ui.zoom_percent`](desktop-toml.md#barra-de-menús-y-zoom).
@@ -289,8 +292,10 @@ con estas diferencias:
   ver más.
 - **La escritura pasa por la entrada de texto del sistema**, así que las teclas
   muertas y la composición de los métodos de entrada funcionan en el editor.
-- **`Alt` y `F10`** muestran la barra de menús mientras está oculta; `Esc`
-  cierra un menú abierto.
+- **`Alt` y `F10`** muestran la barra de menús mientras está oculta. Una
+  pulsación breve de `Alt` lleva el teclado a la barra: las flechas se mueven
+  por ella, `Down` o `Enter` abre un menú, y `Esc` o un clic en otro sitio la
+  vuelve a ocultar. Con la barra de menús en Nunca no hacen nada.
 
 ## Desarrolladores
 

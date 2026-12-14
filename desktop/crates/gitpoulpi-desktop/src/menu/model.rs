@@ -225,10 +225,76 @@ pub struct Menu {
     pub groups: Vec<Group>,
 }
 
+/// One row of a menu's dropdown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Row {
+    /// Item `item` of group `group`, a command.
+    Item { group: usize, item: usize },
+    /// Group `group` as a submenu (it cascades beside the dropdown).
+    Submenu(usize),
+    /// The line between two groups.
+    Separator,
+}
+
+impl Row {
+    /// Whether the keyboard can stop on it (every row but a separator: a grayed item is reached, so Enter
+    /// can say why it cannot run).
+    pub fn pickable(self) -> bool {
+        self != Row::Separator
+    }
+}
+
+/// A group of at most this many items is listed in the dropdown itself, between separators, rather than
+/// as a submenu.
+const INLINE_MAX: usize = 2;
+/// The heading's own category is listed in the dropdown itself up to this many items (a longer one is a
+/// submenu too, so the dropdown stays short).
+const OWN_INLINE_MAX: usize = 15;
+
 impl Menu {
     /// A menu with one group is shown flat.
     pub fn is_flat(&self) -> bool {
         self.groups.len() == 1
+    }
+
+    /// Whether group `g` is listed in the dropdown itself (between separators) rather than as a submenu:
+    /// the group a flat menu is, the heading's own category when it is not long (`Repository` in
+    /// Repository, `File`'s Quit), and a group of one or two items.
+    fn inline(&self, g: usize) -> bool {
+        let group = &self.groups[g];
+        let own = group.title.to_lowercase() == self.title.to_lowercase();
+        self.is_flat()
+            || (own && group.items.len() <= OWN_INLINE_MAX)
+            || group.items.len() <= INLINE_MAX
+    }
+
+    /// The dropdown's rows, in the groups' order: an inline group's items between separators, the other
+    /// groups one submenu row each, side by side.
+    pub fn rows(&self) -> Vec<Row> {
+        let mut out: Vec<Row> = Vec::new();
+        let mut last_inline: Option<bool> = None;
+        for (g, group) in self.groups.iter().enumerate() {
+            let inline = self.inline(g);
+            // A line between two inline groups, and between an inline group and a run of submenus.
+            if last_inline.is_some_and(|was| was || inline) {
+                out.push(Row::Separator);
+            }
+            if inline {
+                out.extend((0..group.items.len()).map(|item| Row::Item { group: g, item }));
+            } else {
+                out.push(Row::Submenu(g));
+            }
+            last_inline = Some(inline);
+        }
+        out
+    }
+
+    /// The item a row runs, when it is an item.
+    pub fn item_of(&self, row: Row) -> Option<&Item> {
+        match row {
+            Row::Item { group, item } => self.groups.get(group)?.items.get(item),
+            _ => None,
+        }
     }
 
     /// Every item, in order.
@@ -540,6 +606,43 @@ mod tests {
         );
         let file = &menus[0];
         assert!(matches!(&file.groups[0].items[0].action, Action::Recent(p) if p == "/a/b"));
+    }
+
+    #[test]
+    fn a_dropdown_lists_small_groups_inline_between_separators_and_the_rest_as_submenus() {
+        for menu in menus() {
+            let rows = menu.rows();
+            assert_ne!(rows.first(), Some(&Row::Separator), "{}", menu.title);
+            assert_ne!(rows.last(), Some(&Row::Separator), "{}", menu.title);
+            assert!(
+                !rows
+                    .windows(2)
+                    .any(|w| w == [Row::Separator, Row::Separator]),
+                "{}: no two lines in a row",
+                menu.title
+            );
+            // Every item is reached once: inline, or through its group's submenu.
+            let mut reached = 0;
+            for row in &rows {
+                match row {
+                    Row::Item { .. } => reached += 1,
+                    Row::Submenu(g) => {
+                        assert!(menu.groups[*g].items.len() > INLINE_MAX || menu.is_flat());
+                        reached += menu.groups[*g].items.len();
+                    }
+                    Row::Separator => {}
+                }
+            }
+            assert_eq!(reached, menu.items().count(), "{}", menu.title);
+        }
+        let repo = menus()
+            .into_iter()
+            .find(|m| m.heading == Heading::Repository)
+            .unwrap();
+        assert!(
+            repo.rows().iter().any(|r| matches!(r, Row::Submenu(_))),
+            "Repository has submenus"
+        );
     }
 
     #[test]

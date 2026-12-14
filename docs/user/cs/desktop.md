@@ -23,11 +23,12 @@ panel Refs, Log, pravý panel, stavový řádek) a všechny příkazy a přidáv
 konvence desktopové aplikace:
 
 - **Panel nabídek**: Soubor, Úpravy, Zobrazení, Repozitář, Větev, Git, Hosting,
-  Nástroje a Nápověda. Každá položka je příkazem palety a ukazuje svou
-  klávesovou zkratku; položka, kterou teď nelze spustit, je ztlumená i s
-  důvodem. Ve výchozím stavu je panel skrytý, dokud nestisknete `Alt` nebo
-  `F10`; `Alt` + podtržené písmeno otevře nabídku přímo.
-  **Nastavení > Vzhled > Panel nabídek** ho nechá vždy viditelný.
+  Nástroje a Nápověda. Každá položka je příkazem palety a vpravo ukazuje svou
+  klávesovou zkratku; příkazy jedné skupiny jsou v podnabídce, která se otevře
+  vedle. Položka, kterou teď nelze spustit, je ztlumená, a když na ní necháte
+  ukazatel, řekne důvod. Ve výchozím stavu je panel skrytý, dokud nestisknete
+  `Alt` nebo `F10`; `Alt` + podtržené písmeno otevře nabídku přímo. **Nastavení
+  > Vzhled > Panel nabídek** ho nechá vždy viditelný, nebo ho nezobrazí nikdy.
 - **Přiblížení**: `Ctrl+Plus`, `Ctrl+Minus` a `Ctrl+0` (také na numerické
   klávesnici) mění velikost textu celého okna; nabídka Zobrazení a paleta mají
   stejné řádky. **Nastavení > Vzhled > Přiblížení (%)** ho nastaví od 50 do
@@ -183,8 +184,9 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
 
 ### Nastavení, která má jen desktopové okno
 
-- **Panel nabídek** (Nastavení > Vzhled): ve výchozím stavu skrytý až do `Alt`
-  nebo `F10`, nebo vždy viditelný. Klíč:
+- **Panel nabídek** (Nastavení > Vzhled): Vždy viditelný, Po stisku Alt
+  (výchozí: skrytý až do `Alt` nebo `F10`) nebo Nikdy (paleta příkazů dál nabízí
+  každý příkaz). Klíč:
   [`ui.menu_bar`](desktop-toml.md#panel-nabídek-a-přiblížení).
 - **Přiblížení (%)** (Nastavení > Vzhled): přiblížení celého okna, od 50 do
   300. Klíč: [`ui.zoom_percent`](desktop-toml.md#panel-nabídek-a-přiblížení).
@@ -268,8 +270,10 @@ rozdíly:
   do strany, přetáhněte oddělovač panelu, abyste viděli víc.
 - **Psaní prochází systémovým zadáváním textu**, takže mrtvé klávesy a
   skládání ve vstupních metodách v editoru fungují.
-- **`Alt` a `F10`** zobrazí panel nabídek, dokud je skrytý; `Esc` zavře
-  otevřenou nabídku.
+- **`Alt` a `F10`** zobrazí panel nabídek, dokud je skrytý. Krátký stisk `Alt`
+  předá panelu klávesnici: šipky se po něm pohybují, `Down` nebo `Enter` otevře
+  nabídku a `Esc` nebo kliknutí jinam ho znovu skryje. S panelem nabídek
+  nastaveným na Nikdy nedělají nic.
 
 ## Pro vývojáře
 

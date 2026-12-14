@@ -24,11 +24,12 @@ Log, sağ panel, durum çubuğu) ve her komutu korur, bir masaüstü uygulaması
 alışkanlıklarını da ekler:
 
 - **Bir menü çubuğu**: Dosya, Düzenle, Görünüm, Depo, Dal, Git, Barındırma,
-  Araçlar ve Yardım. Her öğe, kısayolu gösterilen bir palet komutudur; şu anda
-  çalıştırılamayan bir öğe soluk görünür ve nedenini belirtir. Varsayılan olarak
-  çubuk, `Alt` veya `F10` tuşuna basana kadar gizlidir; `Alt` + altı çizili harf
-  bir menüyü doğrudan açar. **Ayarlar > Görünüm > Menü çubuğu** onu her zaman
-  görünür tutar.
+  Araçlar ve Yardım. Her öğe, kısayolu sağda gösterilen bir palet komutudur; bir
+  grubun komutları yanında açılan bir alt menüdedir. Şu anda çalıştırılamayan
+  bir öğe soluk görünür; işaretçiyi üzerinde bekletince nedenini söyler.
+  Varsayılan olarak çubuk, `Alt` veya `F10` tuşuna basana kadar gizlidir; `Alt`
+  + altı çizili harf bir menüyü doğrudan açar. **Ayarlar > Görünüm > Menü
+  çubuğu** onu her zaman görünür tutar ya da hiç göstermez.
 - **Yakınlaştırma**: `Ctrl+Plus`, `Ctrl+Minus` ve `Ctrl+0` (sayısal tuş
   takımında da) tüm pencerenin metnini ölçekler; Görünüm menüsünde ve palette
   aynı satırlar vardır. **Ayarlar > Görünüm > Yakınlaştırma (%)** değeri 50 ile
@@ -192,8 +193,9 @@ temasını değiştirmez, tersi de geçerlidir. Her anahtarın sınıflandırmas
 
 ### Yalnızca masaüstü penceresinde olan ayarlar
 
-- **Menü çubuğu** (Ayarlar > Görünüm): varsayılan olarak `Alt` veya `F10`
-  tuşuna kadar gizli ya da her zaman görünür. Anahtar:
+- **Menü çubuğu** (Ayarlar > Görünüm): Her zaman görünür, Alt'a basınca
+  (varsayılan: `Alt` veya `F10` tuşuna kadar gizli) ya da Asla (komut paleti
+  yine her komuta ulaşır). Anahtar:
   [`ui.menu_bar`](desktop-toml.md#menü-çubuğu-ve-yakınlaştırma).
 - **Yakınlaştırma (%)** (Ayarlar > Görünüm): tüm pencerenin yakınlaştırması, 50
   ile 300 arası. Anahtar:
@@ -280,8 +282,10 @@ farklarla geçerlidir:
   kaydırdığı yerde daha fazlasını görmek için panelin ayırıcısını sürükleyin.
 - **Yazma, sistemin metin girişinden geçer**, bu yüzden ölü tuşlar ve giriş
   yöntemi bileşimi düzenleyicide çalışır.
-- **`Alt` ve `F10`** gizliyken menü çubuğunu gösterir; `Esc` açık bir menüyü
-  kapatır.
+- **`Alt` ve `F10`** gizliyken menü çubuğunu gösterir. `Alt` tuşuna kısa bir
+  basış klavyeyi çubuğa verir: oklar üzerinde gezinir, `Down` veya `Enter` bir
+  menü açar, `Esc` ya da başka bir yere tıklamak onu yeniden gizler. Menü çubuğu
+  Asla olarak ayarlıysa hiçbir şey yapmazlar.
 
 ## Geliştiriciler
 

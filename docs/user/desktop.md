@@ -23,10 +23,12 @@ right pane, status line) and every command, and adds the conventions of a
 desktop application:
 
 - **A menu bar**: File, Edit, View, Repository, Branch, Git, Hosting, Tools and
-  Help. Every item is a command of the palette, with its shortcut shown, and an
-  item that cannot run now is dimmed with the reason. By default the bar is
-  hidden until you press `Alt` or `F10`; `Alt` + the underlined letter opens a
-  menu directly. **Settings > Appearance > Menu bar** keeps it always visible.
+  Help. Every item is a command of the palette, with its shortcut on the right;
+  the commands of a group sit in a submenu that opens beside it. An item that
+  cannot run now is dimmed, and resting the pointer on it says why. By default
+  the bar is hidden until you press `Alt` or `F10`; `Alt` + the underlined
+  letter opens a menu directly. **Settings > Appearance > Menu bar** keeps it
+  always visible, or never shows it.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` (also on the keypad) scale
   the text of the whole window; the View menu and the palette have the same
   rows. **Settings > Appearance > Zoom (%)** sets it from 50 to 300.
@@ -178,8 +180,10 @@ terminal UI's, and the other way round. The classification of every key is
 
 ### Settings only the desktop window has
 
-- **Menu bar** (Settings > Appearance): hidden until `Alt` or `F10` by default,
-  or always visible. Key: [`ui.menu_bar`](desktop-toml.md#menu-bar-and-zoom).
+- **Menu bar** (Settings > Appearance): Always visible, When Alt is pressed (the
+  default: hidden until `Alt` or `F10`), or Never (the command palette still
+  reaches every command). Key:
+  [`ui.menu_bar`](desktop-toml.md#menu-bar-and-zoom).
 - **Zoom (%)** (Settings > Appearance): the zoom of the whole window, from 50 to
   300. Key: [`ui.zoom_percent`](desktop-toml.md#menu-bar-and-zoom).
 - **Fonts** (Settings > Appearance): a family, a size and a weight for each of
@@ -259,8 +263,10 @@ differences:
   pane sideways, drag the pane's divider to see more.
 - **Typing goes through the system's text input**, so dead keys and input
   method composition work in the editor.
-- **`Alt` and `F10`** show the menu bar while it is hidden; `Esc` closes an open
-  menu.
+- **`Alt` and `F10`** show the menu bar while it is hidden. A tap on `Alt` puts
+  the keyboard on the bar: the arrows move, `Down` or `Enter` opens a menu, and
+  `Esc` or a click elsewhere hides it again. With the menu bar set to Never they
+  do nothing.
 
 ## Developers
 

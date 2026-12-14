@@ -42,6 +42,14 @@ comandos, e acrescenta as convenções de um aplicativo desktop:
 - **Arrastar e soltar**: refs sobre refs, arquivos entre as listas Unstaged e
   Staged, linhas do plano de rebase e das listas das Configurações, cartões do
   quadro entre colunas.
+- **Uma barra lateral Refs que ocupa toda a altura**: as seções abertas dividem
+  toda a altura do painel, uma seção recolhida se reduz à sua linha de
+  cabeçalho e as outras ocupam o espaço dela. Arrastar a linha entre duas
+  seções aumenta uma e diminui a seguinte, e as próximas cedem quando uma seção
+  fica só com o cabeçalho e uma linha; `Ctrl+N` e depois `+` ou `-` faz o mesmo
+  pelo teclado. Os tamanhos são mantidos, e uma seção recolhida continua
+  recolhida depois de reiniciar (por repositório, como na interface de
+  terminal).
 - **Diálogos móveis e redimensionáveis**: arraste um diálogo pela barra de
   título, redimensione os maiores por qualquer uma das quatro bordas e dos
   quatro cantos, e dê um duplo clique na barra de título para devolver um

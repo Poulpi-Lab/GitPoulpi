@@ -205,8 +205,9 @@ fn ctrl_n_minus_and_plus_move_a_capped_section_by_one_drawn_row(cx: &mut TestApp
         })
     };
     let rows_drawn = |cx: &mut TestAppContext| {
-        let body = bounds(cx, window, "sec-body-0").expect("the Local body is drawn");
-        (body.size.height.as_f32() / 24.0).round() as u16
+        // The list shows whole rows over its 8 px strip.
+        let list = bounds(cx, window, "sec-list-0").expect("the Local list is drawn");
+        ((list.size.height.as_f32() - 8.0) / 24.0).round() as u16
     };
     let start = shown(cx);
     assert!(start >= 5, "{start}");
@@ -233,7 +234,8 @@ fn a_shortened_section_shows_whole_rows_only(cx: &mut TestAppContext) {
     VisualTestContext::from_window(window, cx).simulate_resize(size(px(960.0), px(700.0)));
     draw(cx, window);
     draw(cx, window);
-    let body = bounds(cx, window, "sec-body-0").expect("LOCAL's body");
+    // The body is whatever the pane leaves it; the list in it is whole rows and its bottom strip.
+    let body = bounds(cx, window, "sec-list-0").expect("LOCAL's list");
     let rows: Vec<Bounds<Pixels>> = (0..12)
         .filter_map(|ix| {
             let id: &'static str =

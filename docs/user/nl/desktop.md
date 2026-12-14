@@ -42,6 +42,14 @@ conventies van een desktoptoepassing toe:
 - **Slepen en neerzetten**: refs op refs, bestanden tussen de lijsten Unstaged
   en Staged, rijen van het rebaseplan en van de lijsten in Instellingen,
   bordkaarten tussen kolommen.
+- **Een Refs-zijbalk die zijn hele hoogte vult**: de open secties delen de
+  hele hoogte van het paneel, een ingeklapte sectie krimpt tot haar kopregel en
+  de andere nemen haar ruimte in. De lijn tussen twee secties slepen maakt de
+  ene groter en de volgende kleiner, en de secties daarna geven mee zodra een
+  sectie alleen nog haar kopregel en één rij heeft; `Ctrl+N` en dan `+` of `-`
+  doet hetzelfde met het toetsenbord. De groottes blijven bewaard, en een
+  ingeklapte sectie blijft ingeklapt na een herstart (per repository, zoals in
+  de terminal-UI).
 - **Verplaatsbare en schaalbare dialogen**: sleep een dialoog aan zijn
   titelbalk, verander de grootte van de grotere aan elk van hun vier randen en
   vier hoeken, en dubbelklik op de titelbalk om een dialoog terug te zetten op

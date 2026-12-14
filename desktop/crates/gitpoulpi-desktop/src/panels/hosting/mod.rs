@@ -113,6 +113,10 @@ pub struct HostingSections {
     fields: FieldBounds,
     /// The bodies' heights the Refs pane's height leaves the sections (`refs/fit.rs`).
     pub(crate) fitted: crate::panels::refs::fit::Fitted,
+    /// The lines between the lists, as the Refs pane sees them (`refs/fit.rs`).
+    lines: crate::panels::refs::fit::SharedLines,
+    /// Each list's whole height as last drawn (the Refs pane's drag starts from it).
+    pub(crate) drawn: crate::panels::refs::fit::Drawn,
     /// The open list of a filter or provider field (the terminal UI's combobox).
     combo: Option<crate::combo_popup::Open<(HostingList, Field)>>,
     /// The open repository chooser, refreshed when the project list lands.
@@ -187,6 +191,8 @@ impl HostingSections {
             row_origin: Default::default(),
             fields: Default::default(),
             fitted: Default::default(),
+            lines: Default::default(),
+            drawn: Default::default(),
             combo: None,
             carried: None,
             subject_of: None,

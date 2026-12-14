@@ -43,6 +43,15 @@ ergänzt die Konventionen einer Desktop-Anwendung:
 - **Drag & Drop**: Refs auf Refs, Dateien zwischen den Listen Unstaged und
   Staged, Zeilen des Rebase-Plans und der Listen in den Einstellungen,
   Board-Karten zwischen Spalten.
+- **Eine Refs-Seitenleiste, die ihre ganze Höhe füllt**: Die geöffneten
+  Abschnitte teilen sich die ganze Höhe des Bereichs, ein eingeklappter
+  Abschnitt schrumpft auf seine Kopfzeile, und die anderen nehmen seinen Platz
+  ein. Das Ziehen der Linie zwischen zwei Abschnitten vergrößert den einen und
+  verkleinert den nächsten; die folgenden geben nach, sobald ein Abschnitt nur
+  noch seine Kopfzeile und eine Zeile hat. `Ctrl+N` und dann `+` oder `-` tut
+  dasselbe über die Tastatur. Die Größen bleiben erhalten, und ein
+  eingeklappter Abschnitt bleibt nach einem Neustart eingeklappt (pro
+  Repository, wie in der Terminal-UI).
 - **Verschiebbare und größenveränderbare Dialoge**: Ziehen Sie einen Dialog an
   seiner Titelleiste, ändern Sie die Größe der größeren an jedem ihrer vier
   Ränder und vier Ecken, und ein Doppelklick auf die Titelleiste bringt einen

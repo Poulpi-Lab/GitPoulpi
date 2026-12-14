@@ -527,18 +527,19 @@ fn the_last_shown_section_is_a_row_that_cannot_be_unchecked(cx: &mut TestAppCont
 }
 
 #[gpui_kit::test]
-fn a_right_click_below_the_sections_opens_the_checklist(cx: &mut TestAppContext) {
+fn a_right_click_outside_the_sections_opens_the_checklist(cx: &mut TestAppContext) {
     use gitpoulpi_i18n::msg::sidebar;
     let repo = repo();
     let (window, ws) = open(cx, &repo);
     frames(cx, window, 3);
-    let stack = VisualTestContext::from_window(window, cx)
-        .debug_bounds("refs-sections")
-        .expect("the section stack was drawn");
+    // The sections fill the pane down to its bottom: outside every section is the pane's title row.
+    let title = VisualTestContext::from_window(window, cx)
+        .debug_bounds("refs-header")
+        .expect("the title row was drawn");
     right_click(
         cx,
         window,
-        Point::new(stack.center().x, stack.bottom() - gpui_kit::px(4.0)),
+        Point::new(title.left() + gpui_kit::px(20.0), title.center().y),
     );
     assert_eq!(
         title_of(cx, &ws).as_deref(),

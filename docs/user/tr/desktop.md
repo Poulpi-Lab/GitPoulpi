@@ -41,6 +41,14 @@ alışkanlıklarını da ekler:
 - **Sürükle ve bırak**: ref'leri ref'lerin üzerine, dosyaları Unstaged ve Staged
   kutuları arasında, rebase planının ve Ayarlar listelerinin satırlarını, pano
   kartlarını sütunlar arasında.
+- **Tüm yüksekliği dolduran bir Refs kenar çubuğu**: açık bölümler panelin
+  tüm yüksekliğini paylaşır, daraltılmış bir bölüm başlık satırına iner ve
+  diğerleri onun yerini alır. İki bölüm arasındaki çizgiyi sürüklemek birini
+  büyütür, sonrakini küçültür; bir bölümde yalnızca başlığı ve bir satır
+  kaldığında sonrakiler de yer açar. `Ctrl+N` ardından `+` veya `-` aynısını
+  klavyeyle yapar. Boyutlar korunur ve daraltılmış bir bölüm yeniden
+  başlatmadan sonra da daraltılmış kalır (depo başına, terminal arayüzündeki
+  gibi).
 - **Taşınabilir ve boyutlandırılabilir iletişim kutuları**: bir iletişim
   kutusunu başlık çubuğundan sürükleyin, büyük olanları dört kenarından ve dört
   köşesinden herhangi biriyle boyutlandırın; başlık çubuğuna çift tıklamak

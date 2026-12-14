@@ -40,6 +40,13 @@ till konventionerna för ett skrivbordsprogram:
 - **Dra och släpp**: refs på refs, filer mellan listorna Unstaged och Staged,
   rader i rebase-planen och i listorna i Inställningar, kort på tavlan mellan
   kolumner.
+- **Ett Refs-sidofält som fyller hela höjden**: de öppna sektionerna delar på
+  panelens hela höjd, en hopfälld sektion krymper till sin rubrikrad och de
+  andra tar dess plats. Att dra linjen mellan två sektioner gör den ena större
+  och nästa mindre, och de följande ger efter när en sektion bara har sin rubrik
+  och en rad kvar; `Ctrl+N` och sedan `+` eller `-` gör detsamma från
+  tangentbordet. Storlekarna sparas, och en hopfälld sektion förblir hopfälld
+  efter en omstart (per repository, som i terminalgränssnittet).
 - **Flyttbara dialogrutor med ändringsbar storlek**: dra en dialogruta i
   namnlisten, ändra storlek på de större i vilken som helst av de fyra kanterna
   och fyra hörnen, och dubbelklicka på namnlisten för att ställa tillbaka en

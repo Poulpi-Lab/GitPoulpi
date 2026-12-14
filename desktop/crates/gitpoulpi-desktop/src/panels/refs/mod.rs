@@ -204,11 +204,17 @@ pub struct RefsPanel {
     pane_scroll: gpui_kit::ScrollHandle,
     /// The maximized section and the folds to put back (`section_menu.rs`).
     maximized: Option<section_menu::Maximized>,
-    /// The bodies' heights the pane's height leaves them, shared with the hosting sections (`fit.rs`).
+    /// The open sections' parts of the pane, shared with the hosting lists (`fit.rs`).
     fitted: fit::Fitted,
-    /// The body heights the last fit gave the sections, as they were drawn (`fit.rs`).
-    fit_drawn: HashMap<fit::Slot, f32>,
-    /// A section's bottom splitter being dragged.
+    /// This session's sizes of the sections the user sized, in pixels at 100 % (`size.rs`).
+    sizes: HashMap<fit::Slot, f32>,
+    /// Each section's whole height as last drawn (a drag starts from it).
+    drawn: fit::Drawn,
+    /// Each open section's body height as last drawn (its list shows whole rows of it).
+    bodies: fit::Drawn,
+    /// The lines between the hosting lists, for the hosting lists to draw (`fit.rs`).
+    lines: fit::SharedLines,
+    /// A line between two sections being dragged.
     split: Option<size::SplitDrag>,
     /// The selected row: its section and `Row::key`, so a rebuild keeps it.
     cursor: Option<(Kind, String)>,
@@ -263,6 +269,33 @@ fn row_h() -> f32 {
     crate::zoom::scale(24.0)
 }
 
+/// Records the height its parent is drawn at in `map` under `slot`; a change draws the pane again (the
+/// hosting lists use it too).
+pub(crate) fn probe<V: 'static>(
+    map: fit::Drawn,
+    slot: fit::Slot,
+    cx: &mut Context<V>,
+) -> impl IntoElement {
+    let me = cx.entity().downgrade();
+    canvas(
+        move |b, window, cx| {
+            let h = b.size.height.as_f32();
+            let old = map.borrow_mut().insert(slot, h);
+            if old.is_none_or(|o| (o - h).abs() > 0.25) {
+                let me = me.clone();
+                window.defer(cx, move |_, cx| {
+                    let _ = me.update(cx, |_, cx| cx.notify());
+                });
+            }
+        },
+        |_, _, _, _| {},
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+}
+
 /// The colours a row is drawn with.
 #[derive(Clone)]
 struct Palette {
@@ -312,11 +345,14 @@ impl RefsPanel {
         let (hidden, solo) = load_ref_visibility(&root);
         let heights = gitpoulpi_link::session_store::layout(backend.session()).sidebar_heights;
         let fitted: fit::Fitted = Default::default();
+        let lines: fit::SharedLines = Default::default();
+        lines.borrow_mut().pane = Some(cx.entity().downgrade());
+        let drawn: fit::Drawn = Default::default();
         let folded = folds::load(&root);
         let hosting_folded = super::hosting::folded_keys(&folded);
         let hosting = cx.new(|cx| {
             super::hosting::HostingSections::new(backend.clone(), window, cx)
-                .with_fitted(fitted.clone())
+                .with_fitted(fitted.clone(), lines.clone(), drawn.clone())
                 .with_closed(hosting_folded)
         });
         let mut this = Self {
@@ -346,7 +382,10 @@ impl RefsPanel {
             pane_scroll: gpui_kit::ScrollHandle::new(),
             maximized: None,
             fitted,
-            fit_drawn: HashMap::new(),
+            sizes: HashMap::new(),
+            drawn,
+            bodies: Default::default(),
+            lines,
             split: None,
             cursor: None,
             pane_focused: false,
@@ -585,6 +624,7 @@ impl Render for RefsPanel {
         // The hosting lists sit inside the same keyboard area: while one of them has the keys, the Refs
         // section is not the one marked.
         self.mark_sections = self.pane_focused && !self.hosting.read(cx).has_focus(window, cx);
+        self.share_lines(cx);
         let mut stack = v_flex()
             .id("refs-sections")
             .debug_selector(|| "refs-sections".into())
@@ -757,8 +797,8 @@ impl Render for RefsPanel {
                     .child(sections),
             )
             .on_mouse_down(MouseButton::Left, |_, _, _| {})
-            // The terminal UI: a right click on the pane outside every section (the filter box, the gap under
-            // the last section) opens the show/hide checklist.
+            // The terminal UI: a right click on the pane outside every section (its title row, the filter box)
+            // opens the show/hide checklist. The open sections fill the pane, so there is no gap under them.
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(|_, ev: &gpui_kit::MouseDownEvent, _, cx| {
@@ -768,21 +808,8 @@ impl Render for RefsPanel {
                     });
                 }),
             )
-            .on_mouse_move(cx.listener(|this, ev: &gpui_kit::MouseMoveEvent, _, cx| {
-                if ev.pressed_button == Some(MouseButton::Left) {
-                    this.drag_split(ev.position.y.as_f32(), cx);
-                } else {
-                    this.end_split(cx);
-                }
-            }))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(|this, _, _, cx| this.end_split(cx)),
-            )
-            .on_mouse_up_out(
-                MouseButton::Left,
-                cx.listener(|this, _, _, cx| this.end_split(cx)),
-            )
+            // A held line follows the pointer anywhere in the window (`size.rs`).
+            .child(self.drag_tracker(cx))
     }
 }
 

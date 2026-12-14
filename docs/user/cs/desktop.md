@@ -29,6 +29,9 @@ konvence desktopové aplikace:
   ukazatel, řekne důvod. Ve výchozím stavu je panel skrytý, dokud nestisknete
   `Alt` nebo `F10`; `Alt` + podtržené písmeno otevře nabídku přímo. **Nastavení
   > Vzhled > Panel nabídek** ho nechá vždy viditelný, nebo ho nezobrazí nikdy.
+  Sloupec zkratek ukazuje jen kombinace kláves: příkaz dostupný jen na jednom
+  místě (klávesa karty správy, dvojklik) tam nemá nic, a když na něm necháte
+  ukazatel, řekne kde.
 - **Přiblížení**: `Ctrl+Plus`, `Ctrl+Minus` a `Ctrl+0` (také na numerické
   klávesnici) mění velikost textu celého okna; nabídka Zobrazení a paleta mají
   stejné řádky. **Nastavení > Vzhled > Přiblížení (%)** ho nastaví od 50 do

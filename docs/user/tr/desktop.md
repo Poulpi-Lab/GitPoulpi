@@ -29,7 +29,10 @@ alışkanlıklarını da ekler:
   bir öğe soluk görünür; işaretçiyi üzerinde bekletince nedenini söyler.
   Varsayılan olarak çubuk, `Alt` veya `F10` tuşuna basana kadar gizlidir; `Alt`
   + altı çizili harf bir menüyü doğrudan açar. **Ayarlar > Görünüm > Menü
-  çubuğu** onu her zaman görünür tutar ya da hiç göstermez.
+  çubuğu** onu her zaman görünür tutar ya da hiç göstermez. Kısayol sütununda
+  yalnızca tuş birleşimleri gösterilir: yalnızca tek bir yerden ulaşılan bir
+  komut (yönetim sekmesinin bir tuşu, çift tık) orada hiçbir şey göstermez;
+  işaretçiyi üzerinde bekletince nerede olduğunu söyler.
 - **Yakınlaştırma**: `Ctrl+Plus`, `Ctrl+Minus` ve `Ctrl+0` (sayısal tuş
   takımında da) tüm pencerenin metnini ölçekler; Görünüm menüsünde ve palette
   aynı satırlar vardır. **Ayarlar > Görünüm > Yakınlaştırma (%)** değeri 50 ile

@@ -32,7 +32,10 @@ trabalho:
   deixar o ponteiro sobre ele mostra o motivo. Por predefinição, a barra fica
   oculta até premir `Alt` ou `F10`; `Alt` + a letra sublinhada abre um menu
   diretamente. **Definições > Aspeto > Barra de menus** mantém-na sempre
-  visível, ou nunca a mostra.
+  visível, ou nunca a mostra. A coluna de atalhos mostra apenas combinações de
+  teclas: um comando que só se alcança num sítio (uma tecla do separador de
+  gestão, um clique duplo) não mostra nenhuma, e deixar o ponteiro sobre ele
+  mostra onde.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` (também no teclado numérico)
   ajustam o tamanho do texto de toda a janela; o menu Ver e a paleta têm as
   mesmas linhas. **Definições > Aspeto > Zoom (%)** define-o de 50 a 300.

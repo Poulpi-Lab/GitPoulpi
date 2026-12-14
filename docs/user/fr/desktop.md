@@ -31,7 +31,10 @@ commandes, et y ajoute les conventions d'une application de bureau :
   grisé, et laisser le pointeur dessus en donne la raison. Par défaut, la barre
   reste masquée jusqu'à ce que vous appuyiez sur `Alt` ou `F10` ; `Alt` + la
   lettre soulignée ouvre directement un menu. **Paramètres > Apparence > Barre
-  de menus** la garde toujours visible, ou ne l'affiche jamais.
+  de menus** la garde toujours visible, ou ne l'affiche jamais. La colonne des
+  raccourcis ne montre que des combinaisons de touches : une commande accessible
+  à un seul endroit (une touche de l'onglet de gestion, un double-clic) n'y
+  montre rien, et laisser le pointeur dessus dit où.
 - **Le zoom** : `Ctrl+Plus`, `Ctrl+Minus` et `Ctrl+0` (aussi sur le pavé
   numérique) mettent à l'échelle le texte de toute la fenêtre ; le menu
   Affichage et la palette ont les mêmes lignes. **Paramètres > Apparence >

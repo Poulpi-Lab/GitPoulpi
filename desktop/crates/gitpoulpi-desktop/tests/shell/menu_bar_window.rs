@@ -583,3 +583,129 @@ fn the_settings_row_shows_and_hides_the_bar_at_once_and_writes_desktop_toml(
     tap_alt(cx, window);
     assert!(bar_shown(cx, window), "and Alt shows it");
 }
+
+/// One key chord or a sequence of them (`Ctrl+G d`), alternatives joined by ` / ` (`/ / Ctrl+F`): modifiers,
+/// then one key (a single character or a named key). Never words, never a context in parentheses.
+fn is_chord_cell(cell: &str) -> bool {
+    const MODS: [&str; 6] = ["Ctrl+", "Alt+", "Shift+", "Cmd+", "Super+", "Meta+"];
+    const NAMED: [&str; 17] = [
+        "Enter",
+        "Esc",
+        "Tab",
+        "BackTab",
+        "Space",
+        "Backspace",
+        "Delete",
+        "Insert",
+        "Home",
+        "End",
+        "PageUp",
+        "PageDown",
+        "Up",
+        "Down",
+        "Left",
+        "Right",
+        "Plus",
+    ];
+    let chord = |c: &str| {
+        let mut rest = c;
+        while let Some(m) = MODS
+            .iter()
+            .find(|m| rest.starts_with(**m) && rest.len() > m.len())
+        {
+            rest = &rest[m.len()..];
+        }
+        let function = rest
+            .strip_prefix('F')
+            .is_some_and(|n| n.parse::<u8>().is_ok_and(|n| (1..=24).contains(&n)));
+        (rest.chars().count() == 1 && !rest.contains(['(', ')']))
+            || NAMED.contains(&rest)
+            || function
+    };
+    cell.is_empty()
+        || cell
+            .split(" / ")
+            .all(|alt| !alt.is_empty() && alt.split(' ').all(chord))
+}
+
+#[gpui_kit::test]
+fn every_menu_shortcut_cell_is_a_key_chord_and_a_context_is_said_in_the_tooltip(
+    cx: &mut TestAppContext,
+) {
+    assert!(is_chord_cell("Ctrl+G d") && is_chord_cell("/ / Ctrl+F") && is_chord_cell("Ctrl++"));
+    assert!(!is_chord_cell("b (management tab)") && !is_chord_cell("double-click"));
+    let (window, ws, _dir, _repo) = open(cx, ALWAYS);
+    let bar = bar(cx, &ws);
+    let heading = bounds(cx, window, "gp-menu-heading-0");
+    click_at(cx, window, heading.center(), Modifiers::default());
+    let count = bar.read_with(cx, |b, _| b.shown_menus().len());
+    let mut cells: Vec<String> = Vec::new();
+    let mut hinted: Option<(usize, Option<usize>, usize)> = None;
+    for h in 0..count {
+        // Every menu, opened by the pointer, and every submenu of it, opened by a click on its row.
+        let cell = bounds(cx, window, &format!("gp-menu-heading-{h}"));
+        hover_at(cx, window, cell.center());
+        assert_eq!(open_heading(cx, &ws), Some(h));
+        let rows = bar.read_with(cx, |b, _| b.current_rows());
+        let menu = bar.read_with(cx, |b, _| b.shown_menus()[h].clone());
+        cells.extend(bar.read_with(cx, |b, _| b.shown_texts()));
+        for (ix, r) in rows.iter().enumerate() {
+            match *r {
+                Row::Submenu(g) => {
+                    let row = bounds(cx, window, &format!("gp-bar-row-{ix}"));
+                    click_at(cx, window, row.center(), Modifiers::default());
+                    assert!(drawn(cx, window, "gp-bar-sub"), "the submenu opened");
+                    cells.extend(bar.read_with(cx, |b, _| b.shown_texts()));
+                    if hinted.is_none() {
+                        hinted = menu.groups[g]
+                            .items
+                            .iter()
+                            .position(|i| i.hint.is_some() && i.disabled.is_none())
+                            .map(|i| (h, Some(ix), i));
+                    }
+                }
+                Row::Item { .. } if hinted.is_none() => {
+                    let item = menu.item_of(*r).expect("an item");
+                    if item.hint.is_some() && item.disabled.is_none() {
+                        hinted = Some((h, None, ix));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let bad: Vec<&String> = cells
+        .iter()
+        .filter_map(|t| t.split_once('\t').map(|(_, key)| (t, key)))
+        .filter(|(_, key)| key.contains('(') || !is_chord_cell(key))
+        .map(|(t, _)| t)
+        .collect();
+    assert!(
+        bad.is_empty(),
+        "shortcut cells that are not a key chord: {bad:?}"
+    );
+    let browse = gitpoulpi_i18n::msg::palette::SHORTCUT_B_MANAGEMENT_TAB.get();
+    assert!(
+        cells.iter().all(|t| !t.contains(browse)),
+        "`{browse}` is no longer in a shortcut cell"
+    );
+    // A command reached in one place only says where in its tooltip, its row live.
+    let (h, via, ix) = hinted.expect("a live command whose key is a context");
+    let cell = bounds(cx, window, &format!("gp-menu-heading-{h}"));
+    hover_at(cx, window, cell.center());
+    let sel = match via {
+        Some(sub) => {
+            let row = bounds(cx, window, &format!("gp-bar-row-{sub}"));
+            click_at(cx, window, row.center(), Modifiers::default());
+            format!("gp-bar-row-1-{ix}")
+        }
+        None => format!("gp-bar-row-{ix}"),
+    };
+    assert!(!drawn(cx, window, "gp-menu-tip"));
+    let row = bounds(cx, window, &sel);
+    hover_at(cx, window, row.center());
+    for _ in 0..2 {
+        wait(cx, window, 900);
+    }
+    assert!(drawn(cx, window, "gp-menu-tip"), "the tooltip says where");
+}

@@ -29,7 +29,9 @@ desktopowej:
   wskaźnik, podaje powód. Domyślnie pasek jest ukryty, dopóki nie naciśniesz
   `Alt` lub `F10`; `Alt` + podkreślona litera otwiera menu bezpośrednio.
   **Ustawienia > Wygląd > Pasek menu** pozostawia go zawsze widocznym albo nigdy
-  go nie pokazuje.
+  go nie pokazuje. Kolumna skrótów pokazuje tylko kombinacje klawiszy: polecenie
+  dostępne tylko w jednym miejscu (klawisz karty zarządzania, dwuklik) nie
+  pokazuje tam nic, a gdy zatrzymasz na nim wskaźnik, podaje, gdzie.
 - **Powiększenie**: `Ctrl+Plus`, `Ctrl+Minus` i `Ctrl+0` (także na klawiaturze
   numerycznej) skalują tekst całego okna; menu Widok i paleta mają te same
   pozycje. **Ustawienia > Wygląd > Powiększenie (%)** ustawia je od 50 do 300.

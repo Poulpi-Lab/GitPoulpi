@@ -28,7 +28,9 @@ desktop application:
   cannot run now is dimmed, and resting the pointer on it says why. By default
   the bar is hidden until you press `Alt` or `F10`; `Alt` + the underlined
   letter opens a menu directly. **Settings > Appearance > Menu bar** keeps it
-  always visible, or never shows it.
+  always visible, or never shows it. The shortcut column holds key chords only:
+  a command reached in one place only (a key of the management tab, a
+  double-click) shows none, and resting the pointer on it says where.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` (also on the keypad) scale
   the text of the whole window; the View menu and the palette have the same
   rows. **Settings > Appearance > Zoom (%)** sets it from 50 to 300.

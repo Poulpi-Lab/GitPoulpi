@@ -204,8 +204,11 @@ pub enum Action {
 pub struct Item {
     pub action: Action,
     pub label: String,
-    /// The key that runs it, as the terminal UI shows it.
+    /// The key that runs it, as the terminal UI shows it: a key chord only, or empty.
     pub shortcut: String,
+    /// Where a command with no key of its own is reached (`b` on the management tab, a double click):
+    /// said in the row's tooltip, never in the key column.
+    pub hint: Option<String>,
     /// Why it cannot be used now; `Some` means the item is disabled.
     pub disabled: Option<String>,
 }
@@ -303,6 +306,20 @@ impl Menu {
     }
 }
 
+/// An entry's key column and tooltip hint. The column shows a key chord only: a command whose shortcut is a
+/// hint of where it is reached (`b (management tab)`, `double-click`, `Enter on a conflicted file`) shows
+/// no key, and the hint goes to the row's tooltip; a key the user bound to it shows as any key.
+fn key_and_hint(
+    km: &Keymap,
+    entry: &gitpoulpi_app::palette::PaletteEntry,
+) -> (String, Option<String>) {
+    let shown = entry_shortcut(km, entry).replace(BADGE_SUFFIX, "");
+    match entry.hint.map(|h| h.get().to_string()) {
+        Some(hint) if hint == shown => (String::new(), Some(hint)),
+        _ => (shown, None),
+    }
+}
+
 /// Builds the menus for a window state, the keymap and the recent repositories.
 pub fn build(ctx: PaletteContext, km: &Keymap, recent: &[String]) -> Vec<Menu> {
     let mut menus: Vec<Menu> = Heading::ALL
@@ -338,10 +355,12 @@ pub fn build(ctx: PaletteContext, km: &Keymap, recent: &[String]) -> Vec<Menu> {
             (category, body)
         };
         let disabled = unavailable_reason(entry.command, ctx).map(str::to_string);
+        let (shortcut, hint) = key_and_hint(km, entry);
         let item = Item {
             action: Action::Command(command),
             label: body,
-            shortcut: entry_shortcut(km, entry).replace(BADGE_SUFFIX, ""),
+            shortcut,
+            hint,
             disabled,
         };
         let menu = &mut menus[Heading::ALL.iter().position(|h| *h == heading).unwrap_or(0)];
@@ -385,6 +404,7 @@ pub fn build(ctx: PaletteContext, km: &Keymap, recent: &[String]) -> Vec<Menu> {
                     action: Action::Zoom(*step),
                     label: step.label(),
                     shortcut: step.shortcut().to_string(),
+                    hint: None,
                     disabled: None,
                 })
                 .collect(),
@@ -404,6 +424,7 @@ pub fn build(ctx: PaletteContext, km: &Keymap, recent: &[String]) -> Vec<Menu> {
                         action: Action::Recent(path.clone()),
                         label: path.clone(),
                         shortcut: String::new(),
+                        hint: None,
                         disabled: None,
                     })
                     .collect(),

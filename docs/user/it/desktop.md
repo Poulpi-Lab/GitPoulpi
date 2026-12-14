@@ -30,7 +30,10 @@ ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
   lasciandoci sopra il puntatore se ne vede il motivo. Per impostazione
   predefinita la barra resta nascosta finché non premi `Alt` o `F10`; `Alt` + la
   lettera sottolineata apre direttamente un menu. **Impostazioni > Aspetto >
-  Barra dei menu** la tiene sempre visibile, o non la mostra mai.
+  Barra dei menu** la tiene sempre visibile, o non la mostra mai. La colonna
+  delle scorciatoie mostra solo combinazioni di tasti: un comando raggiungibile
+  in un solo punto (un tasto della scheda di gestione, un doppio clic) non ne
+  mostra nessuna, e lasciandoci sopra il puntatore si vede dove.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` (anche sul tastierino
   numerico) ridimensionano il testo dell'intera finestra; il menu Vista e la
   palette hanno le stesse righe. **Impostazioni > Aspetto > Zoom (%)** lo

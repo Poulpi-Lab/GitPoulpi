@@ -30,7 +30,9 @@ conventies van een desktoptoepassing toe:
   laat rusten ziet de reden. Standaard is de balk verborgen tot je op `Alt` of
   `F10` drukt; `Alt` + de onderstreepte letter opent meteen een menu.
   **Instellingen > Weergave > Menubalk** houdt hem altijd zichtbaar, of toont
-  hem nooit.
+  hem nooit. De sneltoetskolom toont alleen toetscombinaties: een opdracht die
+  maar op één plek bereikbaar is (een toets van het beheertabblad, een
+  dubbelklik) toont er niets, en wie de aanwijzer erop laat rusten ziet waar.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` en `Ctrl+0` (ook op het numerieke
   toetsenblok) schalen de tekst van het hele venster; het menu Beeld en het
   palet hebben dezelfde rijen. **Instellingen > Weergave > Zoom (%)** stelt hem

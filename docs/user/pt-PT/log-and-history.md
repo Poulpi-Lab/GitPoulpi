@@ -209,7 +209,7 @@ numa caixa em linha na coluna Ref, na linha do commit de destino. `Enter` cria,
 `Esc` cancela, e um nome que o git recusaria é assinalado a vermelho sem fechar
 a caixa.
 
-Num commit sem ref, passar o ponteiro na linha mostra também, na coluna Ref, uma pílula esbatida com o nome da branch a que pertence (senão a branch remota), deduzido do histórico; uma branch eliminada depois de um merge aparece riscada, com o nome lido do assunto do commit de merge; as tags nunca são fantasma; passar o ponteiro na pílula mostra o tipo. Não cria nada: use o comando de criar branch acima. **Mostrar uma branch fantasma no commit sob o rato** em Definições > Log e grafo desativa-a; nada é desenhado onde a coluna Ref é estreita demais.
+Num commit sem ref, passar o ponteiro na linha mostra também, na coluna Ref, uma pílula esbatida com o nome da branch a que pertence (senão a branch remota), deduzido do histórico; uma branch eliminada depois de um merge aparece riscada, com o nome lido do assunto do commit de merge; quando o assunto não indica nenhuma branch (`merge: summary`), o nome vem da entrada do merge no reflog local de `HEAD` (`merge x: Merge made by...`), só para merges feitos neste clone e enquanto o git guardar a entrada (cerca de 90 dias); as tags nunca são fantasma; passar o ponteiro na pílula mostra o tipo. Não cria nada: use o comando de criar branch acima. **Mostrar uma branch fantasma no commit sob o rato** em Definições > Log e grafo desativa-a; nada é desenhado onde a coluna Ref é estreita demais.
 
 **Remotos.** O `+` no título REMOTO adiciona um; clique com o botão direito no
 nome de um remoto para fazer fetch, copiar a sua ligação web, torná-lo o remoto

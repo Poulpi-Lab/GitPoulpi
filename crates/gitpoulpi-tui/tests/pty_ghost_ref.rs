@@ -3,7 +3,8 @@
 //! tooltip; moving away removes it, clicking it does nothing special, and
 //! with the setting off nothing is drawn. A commit whose branch was deleted
 //! after a `--no-ff` merge still gets a ghost of that branch, read from the
-//! merge commit's subject, with a "deleted" tooltip.
+//! merge commit's subject, with a "deleted" tooltip; when the subject names
+//! no branch (`merge: summary`), the local `HEAD` reflog's merge entry does.
 
 mod common;
 
@@ -160,6 +161,50 @@ fn a_commit_of_a_deleted_branch_shows_its_ghost_and_a_deleted_tooltip() {
     term.move_to(gx, row).unwrap();
     term.wait_for("the deleted tooltip", STEP, |s| {
         s.contains("Branch feature (deleted), via merge ")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.stop().unwrap();
+}
+
+/// `desk-68` merged with a free-form subject, then deleted: only the
+/// reflog (`merge desk-68: Merge made by ...`) still names it.
+#[test]
+fn a_merge_with_a_free_form_subject_is_named_from_the_reflog() {
+    let repo = fixture();
+    let trunk = branch_of(&repo);
+    repo.git(&["checkout", "-q", "-b", "desk-68"]);
+    repo.git(&["commit", "-q", "--allow-empty", "-m", "reflog side work"]);
+    repo.git(&["checkout", "-q", &trunk]);
+    repo.git(&["commit", "-q", "--allow-empty", "-m", "trunk moved on"]);
+    repo.git(&["merge", "-q", "--no-ff", "desk-68", "-m", "merge: summary"]);
+    repo.git(&["branch", "-q", "-D", "desk-68"]);
+    assert!(
+        repo.git(&["reflog", "-1", "--format=%gs"])
+            .starts_with("merge desk-68: "),
+        "the fixture's reflog records the merged branch"
+    );
+    let (mut term, _cfg) = common::launch(repo.root())
+        .session("pty-ghost-reflog")
+        .config("")
+        .size(200, 50)
+        .ready_when("the fixture loaded", |s| s.contains("reflog side work"))
+        .mouse_capture()
+        .start();
+    let (col, row) = term.wait_for_text("reflog side work", STEP).unwrap();
+    assert!(
+        !term.screen().line(row).contains("desk-68"),
+        "no ghost before the hover"
+    );
+    term.move_to(col + 1, row).unwrap();
+    let screen = term
+        .wait_for("the reflog-named ghost", STEP, |s| {
+            s.line(row).contains("desk-68")
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    let gx = column_of(&screen.line(row), "desk-68");
+    term.move_to(gx, row).unwrap();
+    term.wait_for("the deleted tooltip", STEP, |s| {
+        s.contains("Branch desk-68 (deleted), via merge ")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.stop().unwrap();

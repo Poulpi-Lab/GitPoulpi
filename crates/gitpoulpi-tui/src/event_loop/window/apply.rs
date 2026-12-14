@@ -486,6 +486,10 @@ impl WindowState {
                     }
                 }
             }
+            if changed.merge_names {
+                self.merge_names = outcome.merge_names;
+                self.merge_names_gen += 1;
+            }
             if changed.stashes {
                 self.stashes_result = outcome.stashes_result;
                 self.stashes_gen += 1;

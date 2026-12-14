@@ -224,6 +224,32 @@ fn git_dirs(root: &Path) -> Option<(PathBuf, PathBuf)> {
     Some((git_dir, common))
 }
 
+/// The `(mtime, len)` of the reflog file of `name` (as the `Reflog` read
+/// takes it: `HEAD`, `refs/...`, or a branch name), part of that read's
+/// cache key. `HEAD`'s is per worktree, the others are shared. Empty when
+/// there is none (reftable keeps reflogs in its tables, which the
+/// fingerprint covers).
+pub(crate) fn reflog_stamp(root: &Path, name: &str) -> String {
+    let Some((git_dir, common)) = git_dirs(root) else {
+        return String::new();
+    };
+    let refname = gitpoulpi_core::domain::reflog_refname(name);
+    let path = if refname == "HEAD" {
+        git_dir.join("logs").join("HEAD")
+    } else {
+        common.join("logs").join(&refname)
+    };
+    match stamp(&path) {
+        Some((time, len)) => {
+            let nanos = time
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos());
+            format!("reflog:{nanos}:{len}")
+        }
+        None => String::new(),
+    }
+}
+
 fn stamp(path: &Path) -> Option<(SystemTime, u64)> {
     let meta = std::fs::metadata(path).ok()?;
     Some((meta.modified().ok()?, meta.len()))

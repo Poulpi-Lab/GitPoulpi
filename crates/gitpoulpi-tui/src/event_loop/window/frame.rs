@@ -433,6 +433,8 @@ impl WindowState {
                         log_gen: self.log_gen,
                         refs: &self.refs_result,
                         refs_gen: self.refs_gen,
+                        merge_names: &self.merge_names,
+                        merge_names_gen: self.merge_names_gen,
                         stashes: &self.stashes_result,
                         stashes_gen: self.stashes_gen,
                         solo: &self.solo_refs,

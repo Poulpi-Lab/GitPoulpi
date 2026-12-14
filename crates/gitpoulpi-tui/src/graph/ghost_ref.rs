@@ -1,9 +1,11 @@
 //! `ui.graph_ghost_ref`: which ref a commit with no ref of its own belongs to.
 //!
-//! The deduction (rules, deleted branches named by merge subjects) is shared
+//! The deduction (rules, deleted branches named by merge subjects or the
+//! `HEAD` reflog) is shared
 //! with the desktop: `gitpoulpi_app::graph::ghost_ref`. This side carries the
 //! deduced ref as the pill the Log draws.
 
+use gitpoulpi_app::graph::ghost_ref::MergeNames;
 use gitpoulpi_core::domain::{CommitNode, Oid, Ref};
 
 use crate::log_pills::RefPill;
@@ -36,9 +38,14 @@ impl GhostRef {
 }
 
 /// For each of `nodes` (same order) the index into the returned list of the
-/// ref it belongs to, or `None`.
-pub(super) fn deduce(nodes: &[CommitNode], refs: &[Ref]) -> (Vec<GhostRef>, Vec<Option<u32>>) {
-    let (ghosts, owner) = gitpoulpi_app::graph::ghost_ref::deduce(nodes, refs);
+/// ref it belongs to, or `None`. `merge_names` are the reflog's names for
+/// merge commits whose subject names no branch.
+pub(super) fn deduce(
+    nodes: &[CommitNode],
+    refs: &[Ref],
+    merge_names: &MergeNames,
+) -> (Vec<GhostRef>, Vec<Option<u32>>) {
+    let (ghosts, owner) = gitpoulpi_app::graph::ghost_ref::deduce_with(nodes, refs, merge_names);
     let ghosts = ghosts
         .into_iter()
         .map(|g| GhostRef {
@@ -71,7 +78,7 @@ mod tests {
     use gitpoulpi_core::domain::RefKind;
 
     fn name_of(nodes: &[CommitNode], refs: &[Ref], id: u8) -> Option<String> {
-        let (ghosts, owner) = deduce(nodes, refs);
+        let (ghosts, owner) = deduce(nodes, refs, &MergeNames::new());
         let i = nodes.iter().position(|n| n.id == oid(id))?;
         owner[i].map(|g| ghosts[g as usize].pill.name.clone())
     }
@@ -141,7 +148,7 @@ mod tests {
         ];
         assert_eq!(name_of(&nodes, &refs, 3).as_deref(), Some("loc"));
         let only_remote = vec![remote_branch_at("origin", "rem", oid(1))];
-        let (ghosts, owner) = deduce(&nodes, &only_remote);
+        let (ghosts, owner) = deduce(&nodes, &only_remote, &MergeNames::new());
         let g = &ghosts[owner[2].unwrap() as usize];
         assert_eq!(g.pill.name, "rem");
         assert_eq!(g.remote.as_deref(), Some("origin"));
@@ -169,7 +176,7 @@ mod tests {
             (local_branch_at("update", oid(1)), "update (Local Branch)"),
         ];
         for (r, text) in cases {
-            let (ghosts, owner) = deduce(&nodes, &[r]);
+            let (ghosts, owner) = deduce(&nodes, &[r], &MergeNames::new());
             assert_eq!(ghosts[owner[1].unwrap() as usize].tooltip(), text);
         }
     }
@@ -223,7 +230,7 @@ mod tests {
     fn a_deleted_branch_is_inferred_from_the_merge_that_recorded_it() {
         let nodes = merged_then_deleted("Merge branch 'feature'");
         let refs = vec![local_branch_at("main", oid(1))];
-        let (ghosts, owner) = deduce(&nodes, &refs);
+        let (ghosts, owner) = deduce(&nodes, &refs, &MergeNames::new());
         // The side commit (4) is feature's, with the merge it was merged in.
         let g = &ghosts[owner[2].unwrap() as usize];
         assert_eq!(g.pill.name, "feature");
@@ -251,7 +258,7 @@ mod tests {
             local_branch_at("main", oid(1)),
             local_branch_at("feature", oid(4)),
         ];
-        let (ghosts, owner) = deduce(&nodes, &refs);
+        let (ghosts, owner) = deduce(&nodes, &refs, &MergeNames::new());
         assert_eq!(ghosts[owner[2].unwrap() as usize].deleted_in, None);
     }
 

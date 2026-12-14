@@ -70,6 +70,9 @@ pub enum ComboEvent {
     Closed,
 }
 
+/// The room above and under a menu's rows (the ref, commit, file and pane menus, the menu bar's menus).
+pub const MENU_PAD_Y: f32 = 4.0;
+
 /// An open list.
 pub struct ComboPopup {
     rows: Vec<ComboRow>,
@@ -89,6 +92,8 @@ pub struct ComboPopup {
     scroll: gpui_kit::ScrollHandle,
     /// The highlight the rows were last scrolled to.
     scrolled_to: std::cell::Cell<Option<usize>>,
+    /// The room under the last row, as a menu has (`with_menu_pad`).
+    menu_pad: bool,
 }
 
 impl EventEmitter<ComboEvent> for ComboPopup {}
@@ -129,7 +134,15 @@ impl ComboPopup {
             loading: false,
             scroll: gpui_kit::ScrollHandle::new(),
             scrolled_to: std::cell::Cell::new(None),
+            menu_pad: false,
         }
+    }
+
+    /// The list is a menu (the "Open in" list): the menus' room under its last row (`MENU_PAD_Y`), so that
+    /// row does not touch the edge.
+    pub fn with_menu_pad(mut self) -> Self {
+        self.menu_pad = true;
+        self
     }
 
     /// The highlight starts on the row whose value is `value` (a list with no `✓` row, such as the "Open in"
@@ -362,7 +375,8 @@ impl Render for ComboPopup {
             .border_1()
             .border_color(skin.accent)
             .text_sm()
-            .text_color(skin.text);
+            .text_color(skin.text)
+            .when(self.menu_pad, |d| d.pb(zpx(MENU_PAD_Y)));
         if self.searchable() {
             let (text, color) = if self.filter.is_empty() {
                 let hint = if self.custom {

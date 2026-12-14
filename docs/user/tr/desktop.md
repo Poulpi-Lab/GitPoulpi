@@ -240,8 +240,9 @@ arayüzü)* olarak işaretler.
 | Klavye ve fare | Kitty klavye protokolü, Fare açık, Tekerlek başına satır |
 
 **Klavye ve fare** sayfasının **Genel** sekmesindeki her satır bir terminal
-ayarı olduğundan, masaüstü penceresinde bu sayfa **Tuş atamaları** sekmesinde
-açılır.
+ayarı olduğundan, masaüstü penceresi bu sekmeyi listelemez: sayfa doğrudan
+**Tuş atamaları** ile açılır. Hiç satırı olmayan her Ayarlar sekmesi için de
+aynısı geçerlidir.
 
 ## Terminal arayüzünde kalanlar
 

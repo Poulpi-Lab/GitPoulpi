@@ -476,7 +476,7 @@ Etiketler bir kategoriyle başlar; örneğin `Gezinme:`, `Refs:`, `Git:`,
 
 ### Her komut için bir tuş
 
-Paletin her satırı bir tuş düğmesiyle (`[k]`) biter ve `Alt+K` vurgulu satırda aynı işi yapar: o komutun kısayoluna göre süzülmüş **Ayarlar > Klavye ve fare** sayfasını açar, yeniden atamaya hazırdır. Kendi kısayolu olmayan bir komut burada bir tane alır: **Palet komutları** altında listelenir, varsayılan olarak atanmamıştır ve ona verdiğiniz tuş, komutu palette seçmekle aynı şekilde çalıştırır (şu an çalıştırılamayan bir komut nedenini söyler). Satır bundan sonra tuşunuzu gösterir.
+Paletin her satırı bir tuş düğmesiyle (`[k]`; masaüstü penceresinde bir klavye simgesi) biter ve `Alt+K` vurgulu satırda aynı işi yapar: o komutun kısayoluna göre süzülmüş **Ayarlar > Klavye ve fare** sayfasını açar, yeniden atamaya hazırdır. Kendi kısayolu olmayan bir komut burada bir tane alır: **Palet komutları** altında listelenir, varsayılan olarak atanmamıştır ve ona verdiğiniz tuş, komutu palette seçmekle aynı şekilde çalıştırır (şu an çalıştırılamayan bir komut nedenini söyler). Satır bundan sonra tuşunuzu gösterir.
 
 `tui.toml` içinde bu, komutun adını taşıyan `[keybindings.palette]` tablosudur (`toggle_minimap = "Ctrl+Alt+M"`). Başka bir eylemle çakışan tuş kırmızı gösterilir ve satırında `c` tuşu, çakıştığı tüm eylemleri listeler.
 

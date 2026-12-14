@@ -26,12 +26,15 @@ pub(super) enum ListKind {
     Commit,
 }
 
+/// A sub-pane whose title may carry the terminal UI's key hint: the title alone, then the hint behind an
+/// info icon (`util::info_hint`, selector `hint_sel`).
 pub(super) fn boxed(
     skin: &Skin,
     title: SharedString,
+    hint: Option<(&'static str, String)>,
     right: Option<gpui_kit::AnyElement>,
 ) -> gpui_kit::Div {
-    boxed_lead(skin, title, right, 8.0, false)
+    boxed_lead(skin, title, hint, right, 8.0, false)
 }
 
 /// The pane's first sub-pane (the commit's details, the comparison): its title row starts after the
@@ -43,7 +46,7 @@ pub(super) fn boxed_first(
 ) -> gpui_kit::Div {
     // The row starts at the divider, the line the chevron stands beside.
     let lead = super::DIVIDER_W + super::CHEVRON_ROOM;
-    boxed_lead(skin, title, right, lead, true)
+    boxed_lead(skin, title, None, right, lead, true)
 }
 
 /// A sub-pane of the right pane: its title row and what the caller adds under it, across the pane's
@@ -53,6 +56,7 @@ pub(super) fn boxed_first(
 fn boxed_lead(
     skin: &Skin,
     title: SharedString,
+    hint: Option<(&'static str, String)>,
     right: Option<gpui_kit::AnyElement>,
     lead: f32,
     first: bool,
@@ -67,6 +71,7 @@ fn boxed_lead(
         .pl(zpx(lead))
         .pr(zpx(8.0))
         .items_center()
+        .gap(zpx(4.0))
         .child(
             div()
                 .text_sm()
@@ -74,6 +79,9 @@ fn boxed_lead(
                 .text_color(skin.text)
                 .child(title),
         )
+        .when_some(hint, |d, (sel, hint)| {
+            d.child(crate::util::info_hint::icon(sel, hint, skin.muted))
+        })
         .child(div().flex_1())
         .when_some(right, |d, r| d.child(r));
     v_flex().w_full().child(head)

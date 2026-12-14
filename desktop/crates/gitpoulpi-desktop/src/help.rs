@@ -312,7 +312,12 @@ impl Render for HelpView {
         let me = cx.entity().downgrade();
         let active = tab();
         let filter = self.input.read(cx).value().to_string();
-        let title = title_for(active, &filter, &self.lines);
+        // The terminal UI's title carries its keys after a dash: the title alone, the keys behind an info
+        // icon after it.
+        let (title, hint) = crate::util::info_hint::split_at_dash(
+            &title_for(active, &filter, &self.lines),
+            !filter.is_empty(),
+        );
         let height = window.viewport_size().height * HEIGHT_PERCENT;
 
         let tabs = h_flex()
@@ -404,9 +409,15 @@ impl Render for HelpView {
                             .debug_selector(|| "help-title".into())
                             .h(zpx(20.0))
                             .px(zpx(4.0))
+                            .flex()
+                            .items_center()
+                            .gap(zpx(4.0))
                             .text_xs()
                             .text_color(skin.accent)
-                            .child(SharedString::from(title)),
+                            .child(SharedString::from(title))
+                            .children(hint.map(|hint| {
+                                crate::util::info_hint::icon("help-title-info", hint, skin.accent)
+                            })),
                         zpx(20.0),
                         zpx(8.0),
                         skin.accent,

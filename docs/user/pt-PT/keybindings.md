@@ -475,7 +475,7 @@ seu grupo.
 
 ### Uma tecla para qualquer comando
 
-Cada linha da paleta termina com um botão de tecla (`[k]`), e `Alt+K` faz o mesmo na linha realçada: abre **Definições > Teclado e rato** filtrado pelo atalho desse comando, pronto a reatribuir. Um comando sem atalho próprio recebe um aqui: aparece em **Comandos da paleta**, sem tecla por predefinição, e a tecla que lhe der executa o comando exatamente como escolhê-lo na paleta (um comando que não pode correr agora diz porquê). A linha passa a mostrar a sua tecla.
+Cada linha da paleta termina com um botão de tecla (`[k]`; um ícone de teclado na janela de ambiente de trabalho), e `Alt+K` faz o mesmo na linha realçada: abre **Definições > Teclado e rato** filtrado pelo atalho desse comando, pronto a reatribuir. Um comando sem atalho próprio recebe um aqui: aparece em **Comandos da paleta**, sem tecla por predefinição, e a tecla que lhe der executa o comando exatamente como escolhê-lo na paleta (um comando que não pode correr agora diz porquê). A linha passa a mostrar a sua tecla.
 
 No `tui.toml` é a tabela `[keybindings.palette]`, com o nome do comando (`toggle_minimap = "Ctrl+Alt+M"`). Uma tecla que colide com outra ação aparece a vermelho, e `c` na linha lista todas as ações com que colide.
 

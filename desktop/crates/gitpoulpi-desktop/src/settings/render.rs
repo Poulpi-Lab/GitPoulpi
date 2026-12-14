@@ -1137,10 +1137,7 @@ impl Render for SettingsView {
         } else {
             screen::page_title_global(self.page().title())
         };
-        let strip = self
-            .page()
-            .has_sub_tabs()
-            .then(|| self.tab_strip(&skin, &me));
+        let strip = self.shows_tabs().then(|| self.tab_strip(&skin, &me));
         let content = match list_pane {
             Some(pane) if narrow => v_flex()
                 .flex_1()

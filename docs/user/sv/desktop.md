@@ -235,8 +235,9 @@ till `tui.toml`). [Inställningar](settings.md) märker var och en av dem med
 | Tangentbord & mus | Kitty-tangentbordsprotokoll, Mus aktiverad, Rader per musskroll |
 
 Eftersom varje rad på fliken **Allmänt** under **Tangentbord & mus** är en
-terminalinställning öppnas den sidan på fliken **Tangentbindningar** i
-skrivbordsfönstret.
+terminalinställning visar skrivbordsfönstret inte den fliken: sidan öppnas
+direkt på **Tangentbindningar**. Detsamma gäller varje flik i Inställningar
+utan rader.
 
 ## Det som stannar i terminalgränssnittet
 

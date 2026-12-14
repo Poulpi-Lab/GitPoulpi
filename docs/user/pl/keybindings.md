@@ -475,7 +475,7 @@ kategorię, by zobaczyć całą jej grupę.
 
 ### Klawisz dla dowolnego polecenia
 
-Każdy wiersz palety kończy się przyciskiem klawisza (`[k]`), a `Alt+K` robi to samo dla zaznaczonego wiersza: otwiera **Ustawienia > Klawiatura i mysz** przefiltrowane po skrócie tego polecenia, gotowe do zmiany przypisania. Polecenie bez własnego skrótu dostaje go tutaj: jest wymienione w **Polecenia palety**, domyślnie bez klawisza, a przypisany klawisz uruchamia polecenie dokładnie tak, jak jego wybranie w palecie (polecenie, którego teraz nie można uruchomić, podaje powód). Wiersz pokazuje wtedy twój klawisz.
+Każdy wiersz palety kończy się przyciskiem klawisza (`[k]`; w oknie desktopowym ikona klawiatury), a `Alt+K` robi to samo dla zaznaczonego wiersza: otwiera **Ustawienia > Klawiatura i mysz** przefiltrowane po skrócie tego polecenia, gotowe do zmiany przypisania. Polecenie bez własnego skrótu dostaje go tutaj: jest wymienione w **Polecenia palety**, domyślnie bez klawisza, a przypisany klawisz uruchamia polecenie dokładnie tak, jak jego wybranie w palecie (polecenie, którego teraz nie można uruchomić, podaje powód). Wiersz pokazuje wtedy twój klawisz.
 
 W `tui.toml` jest to tabela `[keybindings.palette]`, nazwana od polecenia (`toggle_minimap = "Ctrl+Alt+M"`). Klawisz kolidujący z inną akcją jest pokazany na czerwono, a `c` w jego wierszu wypisuje wszystkie akcje, z którymi koliduje.
 

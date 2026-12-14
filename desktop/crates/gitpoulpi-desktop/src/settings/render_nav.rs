@@ -21,9 +21,10 @@ use crate::theme::Skin;
 const POPUP_CELLS: usize = 76;
 
 impl SettingsView {
-    /// The tab labels of the page in front: General, then the list's name.
+    /// The tab labels of the page in front: General, then the list's name (none when the page shows no
+    /// strip: a sub-section with no rows is not listed, and one tab alone is no choice).
     pub(super) fn tab_labels(&self) -> Vec<(SubTab, String)> {
-        if !self.page().has_sub_tabs() {
+        if !self.shows_tabs() {
             return Vec::new();
         }
         vec![

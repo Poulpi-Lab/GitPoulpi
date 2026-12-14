@@ -245,8 +245,9 @@ cada uno de ellos con *(solo interfaz de terminal)*.
 | Teclado y ratón | Protocolo de teclado de Kitty, Ratón activado, Líneas de la rueda del ratón |
 
 Como todas las filas de la pestaña **General** de **Teclado y ratón** son
-ajustes de terminal, esa página se abre en su pestaña **Atajos de teclado** en
-la ventana de escritorio.
+ajustes de terminal, la ventana de escritorio no muestra esa pestaña: la página
+se abre directamente en sus **Atajos de teclado**. Lo mismo vale para cualquier
+pestaña de Ajustes sin filas.
 
 ## Lo que se queda en la interfaz de terminal
 

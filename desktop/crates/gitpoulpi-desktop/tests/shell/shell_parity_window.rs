@@ -189,10 +189,25 @@ fn the_title_carries_the_build_hash_the_path_and_open_in_only_on_a_repository(
     let (w, _o) = home_with(cx, &[a.root()], &[]);
     assert_eq!(w.active(cx), Which::Home);
     draw(cx, w.window);
-    assert!(
-        bounds(cx, w.window, "title-path").is_some(),
-        "the Home shows `(no repository)`"
+    // With no repository tab on screen the title names the section after the `--`, as it names a path
+    // (falsified: with `(no repository)` back the probes below are not drawn).
+    let home = format!(
+        "title-place:{}",
+        gitpoulpi_i18n::msg::settings_value::STARTUP_HOME.get()
     );
+    assert!(
+        bounds(cx, w.window, &home).is_some(),
+        "the Home names itself in the title"
+    );
+    w.activate(cx, Which::Radar);
+    draw(cx, w.window);
+    let radar = format!("title-place:{}", gitpoulpi_i18n::msg::radar::TITLE.get());
+    assert!(
+        bounds(cx, w.window, &radar).is_some(),
+        "the Radar names itself in the title"
+    );
+    w.activate(cx, Which::Home);
+    draw(cx, w.window);
     assert!(
         bounds(cx, w.window, "title-open-in").is_none(),
         "no Open in without a repository"
@@ -535,8 +550,16 @@ fn the_palette_rows_span_the_list_align_their_shortcut_dim_unavailable_rows_and_
         "{footer:?}"
     );
 
-    // The shortcut sits at the right, then the `[k]` button at the very end of the row.
+    // The shortcut sits at the right, then the `[k]` button at the very end of the row, drawn as a small
+    // keyboard icon (falsified: with the `[k]` text back, no icon is drawn).
     let key = must(cx, w.window, "pick-key-0");
+    let icon = must(cx, w.window, "pick-key-icon-0");
+    assert!(
+        icon.size.width > px(0.0)
+            && icon.size.width <= key.size.width
+            && icon.origin.x >= key.origin.x,
+        "the keyboard icon sits in the button: {icon:?} / {key:?}"
+    );
     assert!(
         (r0.origin.x + r0.size.width - (key.origin.x + key.size.width)).abs() < px(16.0),
         "the [k] button ends the row: {key:?} / {r0:?}"

@@ -234,6 +234,14 @@ pub fn path_label(look: PathLook) -> impl IntoElement {
         )
 }
 
+/// A plain text tooltip of an owned `text` (tests read it through `tips::last_shown`).
+pub fn owned_tip(text: String) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    move |window, cx| {
+        crate::panels::log::tips::note(&text);
+        crate::util::tip::guard(Tooltip::new(text.clone()).build(window, cx), window, cx)
+    }
+}
+
 /// A plain text tooltip.
 pub fn text_tip(text: &'static str) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     move |window, cx| {

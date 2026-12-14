@@ -226,15 +226,6 @@ impl SettingsView {
             _subs: subs,
             input_subs: Vec::new(),
         };
-        // The Keyboard & mouse page's General tab holds only terminal rows, none on a desktop window:
-        // the page opens on its Keybindings tab.
-        if this
-            .pages
-            .iter()
-            .any(|p| p.page == Page::Keybindings && p.items.is_empty())
-        {
-            this.remember_tab(Page::Keybindings, SubTab::List);
-        }
         this.ask_daemon(cx);
         this.ask_workflow_branches(cx);
         this.ask_repo_auth(cx);
@@ -312,9 +303,24 @@ impl SettingsView {
         self.pages.iter().position(|p| p.page == page)
     }
 
-    /// The tab of `page` (the list tab for a page without tabs).
+    /// Whether the General tab of `page` has no row on a desktop window (the Keyboard & mouse page's
+    /// holds only terminal rows): such a sub-section is not listed, the page opens on its list.
+    pub fn general_empty(&self, page: Page) -> bool {
+        page.has_sub_tabs()
+            && self.page_ix(page).is_some_and(|p| {
+                let m = &self.pages[p];
+                m.list.as_ref().map_or(m.items.len(), |(_, at)| *at) == 0
+            })
+    }
+
+    /// Whether the page in front shows its tab strip: it has tabs and each of them has rows.
+    pub fn shows_tabs(&self) -> bool {
+        self.page.has_sub_tabs() && !self.general_empty(self.page)
+    }
+
+    /// The tab of `page` (the list tab for a page without tabs, or whose General tab has no row).
     pub fn sub_tab_of(&self, page: Page) -> SubTab {
-        if !page.has_sub_tabs() || self.list_tabs.contains(&page) {
+        if !page.has_sub_tabs() || self.list_tabs.contains(&page) || self.general_empty(page) {
             SubTab::List
         } else {
             SubTab::General
@@ -588,7 +594,7 @@ impl SettingsView {
     /// Brings `tab` of the page to the front: the cursor goes to its first row, the list gets the
     /// keyboard when it is shown and the keyboard was not on the section list.
     pub fn set_sub_tab(&mut self, tab: SubTab, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.page.has_sub_tabs() {
+        if !self.shows_tabs() {
             return;
         }
         self.dropdown_cancel(cx);

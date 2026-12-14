@@ -236,8 +236,9 @@ oznacza każde z nich *(tylko interfejs terminalowy)*.
 | Klawiatura i mysz | Protokół klawiatury Kitty, Mysz włączona, Linie kółka myszy |
 
 Ponieważ każdy wiersz karty **Ogólne** na stronie **Klawiatura i mysz** jest
-ustawieniem terminala, w oknie desktopowym ta strona otwiera się na karcie
-**Skróty klawiszowe**.
+ustawieniem terminala, okno desktopowe nie pokazuje tej karty: strona otwiera
+się od razu na **Skrótach klawiszowych**. Tak samo jest z każdą kartą Ustawień
+bez wierszy.
 
 ## Co zostaje w interfejsie terminalowym
 

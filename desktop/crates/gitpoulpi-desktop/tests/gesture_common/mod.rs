@@ -505,3 +505,19 @@ pub fn hover_at(cx: &mut TestAppContext, window: AnyWindowHandle, at: Point<Pixe
     v.simulate_mouse_move(at, None, Modifiers::default());
     v.run_until_parked();
 }
+
+/// Rests the pointer on the centre of `sel` until its tooltip is asked for, and returns the tooltip's text
+/// (`None`: no tooltip was asked for).
+pub fn rest_tooltip(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) -> Option<String> {
+    use gitpoulpi_desktop::panels::log::tips;
+    let at = bounds(cx, window, sel).center();
+    tips::forget_last();
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, Modifiers::default());
+    for _ in 0..3 {
+        v.executor()
+            .advance_clock(std::time::Duration::from_millis(900));
+        v.run_until_parked();
+    }
+    tips::last_shown()
+}

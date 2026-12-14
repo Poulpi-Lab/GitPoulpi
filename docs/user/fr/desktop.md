@@ -251,8 +251,9 @@ dans `crates/gitpoulpi-app/src/surface.rs` et les clés propres à `tui.toml` de
 | Clavier et souris | Protocole clavier kitty, Souris activée, Lignes par cran de molette |
 
 Comme chaque ligne de l'onglet **Général** de **Clavier et souris** est un
-paramètre de terminal, cette page s'ouvre sur son onglet **Raccourcis clavier**
-dans la fenêtre de bureau.
+paramètre de terminal, la fenêtre de bureau ne liste pas cet onglet : la page
+s'ouvre directement sur ses **Raccourcis clavier**. Il en va de même pour tout
+onglet des Paramètres sans aucune ligne.
 
 ## Ce qui reste dans l'interface terminal
 

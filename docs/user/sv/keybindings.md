@@ -480,7 +480,7 @@ under listan. Etiketterna börjar med en kategori, som `Navigering:`, `Refs:`,
 
 ### En tangent för vilket kommando som helst
 
-Varje rad i paletten slutar med en tangentknapp (`[k]`), och `Alt+K` gör detsamma på den markerade raden: den öppnar **Inställningar > Tangentbord & mus** filtrerat på kommandots genväg, redo att ändras. Ett kommando utan egen genväg får en här: det står under **Palettkommandon**, utan tangent som standard, och en tangent du ger det kör kommandot precis som när du väljer det i paletten (ett kommando som inte kan köras nu anger varför). Raden visar sedan din tangent.
+Varje rad i paletten slutar med en tangentknapp (`[k]`; en tangentbordsikon i skrivbordsfönstret), och `Alt+K` gör detsamma på den markerade raden: den öppnar **Inställningar > Tangentbord & mus** filtrerat på kommandots genväg, redo att ändras. Ett kommando utan egen genväg får en här: det står under **Palettkommandon**, utan tangent som standard, och en tangent du ger det kör kommandot precis som när du väljer det i paletten (ett kommando som inte kan köras nu anger varför). Raden visar sedan din tangent.
 
 I `tui.toml` är det tabellen `[keybindings.palette]`, uppkallad efter kommandot (`toggle_minimap = "Ctrl+Alt+M"`). En tangent som kolliderar med en annan åtgärd visas i rött, och `c` på dess rad listar alla åtgärder den kolliderar med.
 

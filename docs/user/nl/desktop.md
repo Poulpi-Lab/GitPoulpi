@@ -243,8 +243,9 @@ sleutels van `KEY_HOME` die alleen in `tui.toml` staan).
 | Toetsenbord & muis | Kitty-toetsenbordprotocol, Muis ingeschakeld, Regels per muiswielstap |
 
 Omdat elke rij van het tabblad **Algemeen** van **Toetsenbord & muis** een
-terminalinstelling is, opent die pagina in het desktopvenster op het tabblad
-**Sneltoetsen**.
+terminalinstelling is, toont het desktopvenster dat tabblad niet: de pagina
+opent meteen op de **Sneltoetsen**. Dat geldt voor elk tabblad van Instellingen
+zonder rijen.
 
 ## Wat in de terminal-UI blijft
 

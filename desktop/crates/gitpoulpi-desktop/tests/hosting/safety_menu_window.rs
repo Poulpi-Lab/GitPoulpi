@@ -134,3 +134,45 @@ fn the_tabs_are_filled_buttons_and_a_click_switches(cx: &mut TestAppContext) {
     v.run_until_parked();
     assert_eq!(view.read_with(cx, |v, _| v.tab), Tab::Lost);
 }
+
+/// A history entry's label carries a tooltip: its whole text (the label is cut to the list's width) and
+/// the lines the detail area shows for it, as the terminal UI's detail lines. The pointer rests on the
+/// second entry, not the selected one: the tooltip is its own.
+///
+/// Falsified: with the label's tooltip removed nothing is shown on hover.
+#[gpui_kit::test]
+fn a_history_label_shows_its_whole_text_and_details_on_hover(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::panels::log::tips;
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    new_branch(cx, &ws, &repo, "one");
+    new_branch(cx, &ws, &repo, "two");
+    let view = open_safety(cx, window, "global.undo_history", Tab::History);
+    draw_frames(cx, window);
+    let second = view.read_with(cx, |v, _| {
+        (0..v.history.lines.len())
+            .filter(|ix| v.history.row_at(*ix).is_some())
+            .nth(1)
+            .unwrap()
+    });
+    let texts = history_texts(cx, &view);
+    let id: &'static str = Box::leak(format!("safety-label-{second}").into_boxed_str());
+    let at = VisualTestContext::from_window(window, cx)
+        .debug_bounds(id)
+        .expect("the label is drawn")
+        .center();
+    tips::forget_last();
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+    for _ in 0..3 {
+        v.executor()
+            .advance_clock(std::time::Duration::from_millis(900));
+        v.run_until_parked();
+    }
+    let shown = tips::last_shown().expect("the label shows a tooltip");
+    assert_eq!(shown.lines().next(), Some(texts[1].as_str()), "{shown}");
+    assert!(
+        shown.contains(m::DETAIL_UNDOABLE.get()),
+        "the entry's detail lines follow: {shown}"
+    );
+}

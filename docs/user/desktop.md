@@ -223,7 +223,8 @@ Settings leave them out (`offered_to()` in
 | Keyboard & mouse | Kitty keyboard protocol, Mouse enabled, Mouse wheel lines |
 
 Since every row of the **General** tab of **Keyboard & mouse** is a terminal
-setting, that page opens on its **Keybindings** tab in the desktop window.
+setting, the desktop window does not list that tab: the page opens straight on
+its **Keybindings**. The same goes for any Settings tab with no rows.
 
 ## What stays in the terminal UI
 

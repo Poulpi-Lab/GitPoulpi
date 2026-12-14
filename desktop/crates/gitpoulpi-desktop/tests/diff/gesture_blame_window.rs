@@ -89,6 +89,26 @@ pub(crate) fn open_blame(
     (window, ws, panel)
 }
 
+/// The Blame's title is the title alone: its Enter hint (the terminal UI's `  Enter: go to commit`) is the
+/// tooltip of an info icon right after it.
+///
+/// Falsified: with the hint drawn as text at the row's right end, `insight-hint` shows no tooltip.
+#[gpui_kit::test]
+fn the_blame_titles_enter_hint_is_an_info_icons_tooltip(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, _ws, _panel) = open_blame(cx, &repo);
+    let title = bounds(cx, window, "insight-title-text");
+    let icon = bounds(cx, window, "insight-hint");
+    assert!(
+        icon.left() >= title.right() && icon.left() - title.right() < gpui_kit::px(12.0),
+        "right after the title: {icon:?} / {title:?}"
+    );
+    assert_eq!(
+        rest_tooltip(cx, window, "insight-hint").as_deref(),
+        Some(gitpoulpi_i18n::msg::file_panel::GOTO_COMMIT.get().trim())
+    );
+}
+
 #[gpui_kit::test]
 fn the_gutter_shows_each_hunk_once_laid_out_like_the_terminal_ui(cx: &mut TestAppContext) {
     let repo = repo();
@@ -279,31 +299,21 @@ fn the_blame_title_row_never_overlaps_at_any_width(cx: &mut TestAppContext) {
         })
     });
     let mut legend_seen = false;
-    let mut hint_left_out = false;
     for w in [2400.0, 1920.0, 1500.0, 1280.0, 1024.0, 800.0, 640.0, 520.0] {
         let v = gpui_kit::VisualTestContext::from_window(window, cx);
         v.simulate_resize(gpui_kit::size(gpui_kit::px(w), gpui_kit::px(800.0)));
         v.run_until_parked();
         settle(cx, window);
         let bar = bounds(cx, window, "insight-title");
-        let mut parts = vec![("title", bounds(cx, window, "insight-title-text"))];
+        // The title, the Enter hint's info icon right after it (at every width: it is small), the legend
+        // when there is room, the cross.
+        let mut parts = vec![
+            ("title", bounds(cx, window, "insight-title-text")),
+            ("hint", bounds(cx, window, "insight-hint")),
+        ];
         if drawn(cx, window, "insight-legend") {
             legend_seen = true;
             parts.push(("legend", bounds(cx, window, "insight-legend")));
-        }
-        if drawn(cx, window, "insight-hint") {
-            let hint = bounds(cx, window, "insight-hint");
-            assert!(
-                hint.size.width > gpui_kit::px(60.0),
-                "{w}: the hint is whole: {hint:?}"
-            );
-            parts.push(("hint", hint));
-        } else {
-            assert!(
-                bar.size.width < gpui_kit::px(500.0),
-                "{w}: the hint has room in {bar:?}"
-            );
-            hint_left_out = true;
         }
         parts.push(("close", bounds(cx, window, "insight-close")));
         for (name, b) in &parts {
@@ -328,10 +338,6 @@ fn the_blame_title_row_never_overlaps_at_any_width(cx: &mut TestAppContext) {
         );
     }
     assert!(legend_seen, "the legend is drawn when there is room");
-    assert!(
-        hint_left_out,
-        "the narrowest row keeps the title over the hint"
-    );
 }
 
 #[gpui_kit::test]

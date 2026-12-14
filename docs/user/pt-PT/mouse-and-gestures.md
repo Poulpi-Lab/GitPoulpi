@@ -83,6 +83,12 @@ Uma lista pendente curta sem campo de filtro escolhe a linha no primeiro clique.
 Um menu de contexto executa a linha no primeiro clique. As teclas destas listas
 estão em [Atalhos de teclado](keybindings.md#listas-de-popup-filtráveis).
 
+Uma linha que termina em `›` abre um submenu ao lado do menu, e o menu continua
+aberto. Deixe o ponteiro um instante sobre a linha, clique nela ou prima `Right`
+ou `Enter`. `Left` ou `Esc` fecha o submenu. Deixe o ponteiro sobre outra linha
+do menu e o submenu fecha-se. Pode levar o ponteiro diretamente ao submenu, mesmo
+passando por outras linhas: continua aberto enquanto se desloca na direção dele.
+
 ## Barras de deslocação
 
 Cada área que pode deslocar-se mostra uma barra de deslocação fina na sua

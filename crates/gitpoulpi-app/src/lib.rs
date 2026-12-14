@@ -40,6 +40,7 @@ pub mod image_view;
 pub mod init_form;
 pub mod keymap;
 pub mod log_multiselect;
+pub mod menu_cascade;
 pub mod merge_view;
 pub mod message_links;
 pub mod multi_remote;

@@ -455,7 +455,7 @@ kliknięcie podziału lub `Alt+0`.
 - **Pasek wyszukiwania** (`f`): w prawym górnym rogu Logu. Pokazuje `n of N`
   dopasowań.
 - **Menu kontekstowe**: kliknij prawym przyciskiem albo naciśnij `.` na
-  zaznaczonym wierszu. Wiersz z `›` otwiera podmenu.
+  zaznaczonym wierszu. Wiersz z `›` otwiera podmenu obok menu, które pozostaje otwarte.
 - **Okna dialogowe**: potwierdzenia, nazwa gałęzi lub tagu, Klonuj, Init, Utwórz
   pull request, wybory po odrzuconym push i inne. `Enter` akceptuje, `Esc`
   anuluje.

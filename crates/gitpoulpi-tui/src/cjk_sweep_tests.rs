@@ -71,83 +71,107 @@ pub(crate) fn draw_over(bg: &Buffer, f: impl FnOnce(&mut ratatui::Frame)) -> Buf
     terminal.backend().buffer().clone()
 }
 
-/// The box a menu drew: the union of its row rects, grown by its border.
-fn menu_box(rects: &[Rect], area: Rect) -> Rect {
-    let mut r = rects
-        .iter()
-        .copied()
-        .find(|r| r.width > 0)
-        .expect("a menu draws rows");
-    for q in rects.iter().filter(|q| q.width > 0) {
-        r = r.union(*q);
-    }
-    Rect::new(
-        r.x.saturating_sub(1),
-        r.y.saturating_sub(1),
-        r.width + 2,
-        r.height + 2,
-    )
-    .intersection(area)
-}
-
-/// Draws `menu` over the CJK background and asserts every invariant.
+/// Draws `menu` over the CJK background and asserts every invariant, on every
+/// open level (a submenu is drawn beside its parent, which stays).
 fn check_menu<A: Clone + PartialEq + std::fmt::Debug>(what: &str, menu: &Menu<A>, w: u16, h: u16) {
     let bg = cjk_background(w, h);
     let mut rects = Vec::new();
     let buf = draw_over(&bg, |frame| rects = menu.render(frame, None));
-    let popup = menu_box(&rects, bg.area);
+    let levels: Vec<Rect> = crate::context_menu::painted_levels()
+        .into_iter()
+        .map(|l| l.intersection(bg.area))
+        .collect();
+    assert!(!levels.is_empty(), "{what}: no level painted");
+    // A level partly drawn over by a deeper one (room on neither side) keeps
+    // only what shows; the invariants hold on the levels drawn whole.
+    let whole = |d: usize| {
+        levels
+            .iter()
+            .skip(d + 1)
+            .all(|over| over.intersection(levels[d]).is_empty())
+    };
     // (a) and (b): the whole buffer, background glyphs cut by the popup's
     // edges included.
     let mut all = rc::wide_violations(&buf);
-    all.extend(rc::box_violations_of(&buf, popup));
+    for (d, level) in levels.iter().enumerate() {
+        if whole(d) {
+            all.extend(rc::box_violations_of(&buf, *level));
+        }
+    }
     assert!(
         all.is_empty(),
         "{what}: {}\n{}",
         all.join("\n"),
         rc::dump(&buf)
     );
-    // (c): nothing outside the popup changed, except the half-glyph its left
-    // edge had to blank (one cell, on the popup's left).
-    for (x, y) in rc::changed_outside(&bg, &buf, popup) {
-        let cut = x + 1 == popup.x && !bg[(x, y)].symbol().is_ascii();
+    // (c): nothing outside the levels changed, except the half-glyph a left
+    // edge had to blank (one cell, on a level's left).
+    let outside: Vec<std::collections::HashSet<(u16, u16)>> = levels
+        .iter()
+        .map(|l| rc::changed_outside(&bg, &buf, *l).into_iter().collect())
+        .collect();
+    for &(x, y) in &outside[0] {
+        if outside.iter().skip(1).any(|o| !o.contains(&(x, y))) {
+            continue;
+        }
+        let cut = levels
+            .iter()
+            .any(|l| x + 1 == l.x && y >= l.y && y < l.bottom())
+            && !bg[(x, y)].symbol().is_ascii();
         assert!(
             cut,
-            "{what}: ({x},{y}) {:?} -> {:?} was written outside the popup {popup:?}\n{}",
+            "{what}: ({x},{y}) {:?} -> {:?} was written outside the menu {levels:?}\n{}",
             bg[(x, y)].symbol(),
             buf[(x, y)].symbol(),
             rc::dump(&buf)
         );
     }
-    // (d): every shortcut ends flush at the inner edge of the popup.
-    let mut hints: Vec<(u16, String)> = Vec::new();
-    for (r, rect) in rects.iter().enumerate() {
-        let hint = menu.row_hint(r);
-        if !hint.is_empty() && rect.width > 0 {
-            hints.push((rect.y, hint));
+    // The rows of each level drawn whole, by level.
+    let rows_of = |d: usize| {
+        let level = levels[d];
+        rects
+            .iter()
+            .enumerate()
+            .filter(move |(_, rect)| {
+                rect.width > 0 && rect.x == level.x + 1 && level.contains((rect.x, rect.y).into())
+            })
+            .map(|(r, rect)| (r, *rect))
+            .collect::<Vec<_>>()
+    };
+    for d in (0..levels.len()).filter(|&d| whole(d)) {
+        // (d): every shortcut ends flush at the inner edge of its level.
+        let hints: Vec<(u16, String)> = rows_of(d)
+            .into_iter()
+            .map(|(r, rect)| (rect.y, menu.row_hint(r)))
+            .filter(|(_, hint)| !hint.is_empty())
+            .collect();
+        if !hints.is_empty() {
+            let col = rc::right_aligned_at(&buf, &hints)
+                .unwrap_or_else(|e| panic!("{what}: shortcut column: {e}\n{}", rc::dump(&buf)));
+            assert_eq!(
+                col,
+                levels[d].right() - 1,
+                "{what}: shortcuts are not flush"
+            );
         }
-    }
-    if !hints.is_empty() {
-        let col = rc::right_aligned_at(&buf, &hints)
-            .unwrap_or_else(|e| panic!("{what}: shortcut column: {e}\n{}", rc::dump(&buf)));
-        assert_eq!(col, popup.right() - 1, "{what}: shortcuts are not flush");
-    }
-    // Every label is on screen whole, contiguous (no spacing between CJK
-    // characters), on a row closed by the border.
-    for (r, rect) in rects.iter().enumerate() {
-        let label = menu.row_label(r);
-        if label.is_empty() || rect.width == 0 {
-            continue;
+        // Every label is on screen whole, contiguous (no spacing between CJK
+        // characters), on a row closed by the border.
+        for (r, rect) in rows_of(d) {
+            let label = menu.row_label(r);
+            if label.is_empty() {
+                continue;
+            }
+            let text = rc::row_text(&buf, rect.y);
+            assert!(
+                text.contains(&label),
+                "{what}: label {label:?} is not contiguous on its row: {text:?}"
+            );
         }
-        let text = rc::row_text(&buf, rect.y);
-        assert!(
-            text.contains(&label),
-            "{what}: label {label:?} is not contiguous on its row: {text:?}"
-        );
     }
 }
 
 /// `check_menu` on `menu` and on every state a row activation leads to
-/// (submenu rows swap the content of the popup).
+/// (a submenu row opens its submenu beside the parent).
 fn check_with_flyouts<A: Clone + PartialEq + std::fmt::Debug>(
     what: &str,
     menu: &Menu<A>,

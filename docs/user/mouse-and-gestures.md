@@ -81,6 +81,12 @@ A short dropdown without a filter field picks the row on the first click.
 A context menu runs the row on the first click. The keys for these lists are
 in [Keybindings](keybindings.md#filterable-popup-lists).
 
+A row that ends in `›` opens a submenu beside the menu, and the menu stays
+open. Rest the pointer on the row for a moment, click it, or press `Right` or
+`Enter`. `Left` or `Esc` closes the submenu. Rest the pointer on another row of
+the menu and the submenu closes. You can move the pointer straight to the
+submenu, even across other rows: it stays open while you move toward it.
+
 ## Scrollbars
 
 Every area that can scroll shows a thin scrollbar on its border when its

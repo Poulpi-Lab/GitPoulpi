@@ -483,7 +483,7 @@ un doble clic en un divisor o `Alt+0`.
 - **Barra de búsqueda** (`f`): arriba a la derecha del Log. Muestra `n de N`
   coincidencias.
 - **Menús contextuales**: clic derecho, o pulsa `.` sobre la fila seleccionada.
-  Una fila con `›` abre un submenú.
+  Una fila con `›` abre un submenú junto al menú, que sigue abierto.
 - **Diálogos**: confirmaciones, el nombre de una rama o de un tag, Clonar, Init,
   Crear Pull Request, las opciones tras un push rechazado y otros. `Enter` acepta,
   `Esc` cancela.

@@ -465,7 +465,7 @@ em um divisor ou `Alt+0`.
 - **Barra de busca** (`f`): no canto superior direito do Log. Mostra `n de N`
   correspondências.
 - **Menus de contexto**: botão direito, ou pressione `.` na linha selecionada. Uma linha
-  com `›` abre um submenu.
+  com `›` abre um submenu ao lado do menu, que continua aberto.
 - **Diálogos**: confirmações, um nome de branch ou tag, Clonar, Init, Criar pull
   request, as opções depois de um push rejeitado e outros. `Enter` aceita,
   `Esc` cancela.

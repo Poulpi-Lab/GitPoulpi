@@ -76,6 +76,13 @@ Une courte liste déroulante sans champ de filtre choisit la ligne au premier cl
 Un menu contextuel lance la ligne au premier clic. Les touches de ces listes sont
 dans [Raccourcis clavier](keybindings.md#listes-de-popups-filtrables).
 
+Une ligne qui se termine par `›` ouvre un sous-menu à côté du menu, et le menu
+reste ouvert. Laissez le pointeur un instant sur la ligne, cliquez dessus, ou
+appuyez sur `Right` ou `Enter`. `Left` ou `Esc` ferme le sous-menu. Laissez le
+pointeur sur une autre ligne du menu et le sous-menu se ferme. Vous pouvez aller
+droit vers le sous-menu, même en passant sur d'autres lignes : il reste ouvert
+tant que vous vous dirigez vers lui.
+
 ## Barres de défilement
 
 Chaque zone qui peut défiler montre une fine barre de défilement sur sa bordure

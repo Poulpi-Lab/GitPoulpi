@@ -537,7 +537,9 @@ impl Shell {
         };
         let back_to = window.focused(cx);
         let view = cx.new(|cx| {
-            ComboPopup::new(rows, field, OPEN_IN_PREFIX, cx).with_cursor_on(&start.to_string())
+            ComboPopup::new(rows, field, OPEN_IN_PREFIX, cx)
+                .with_cursor_on(&start.to_string())
+                .with_menu_pad()
         });
         let sub = cx.subscribe_in(&view, window, |this, _, ev: &ComboEvent, window, cx| {
             let ev = ev.clone();

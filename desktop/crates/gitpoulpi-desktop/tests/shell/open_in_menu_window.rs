@@ -177,3 +177,27 @@ fn a_short_open_in_list_has_no_search_line(cx: &mut TestAppContext) {
         .expect("the list is open");
     assert!(!list.read_with(cx, |l, _| l.searchable()));
 }
+
+/// The list keeps the menus' room under its last row (`MENU_PAD_Y`, as the ref and commit menus' `py`):
+/// the last row does not touch the list's bottom edge.
+///
+/// Falsified: without `with_menu_pad` the last row ends one border width above the list's edge.
+#[gpui_kit::test]
+fn the_open_in_list_keeps_the_menus_room_under_its_last_row(cx: &mut TestAppContext) {
+    let w = with_config(cx, &entries(3));
+    let at = crate::gesture_common::centre(cx, w.window, "title-open-in");
+    click_at(cx, w.window, at, Modifiers::default());
+    settle(cx, w.window);
+    let last = (0..)
+        .take_while(|n| drawn(cx, w.window, &format!("open-in-row-{n}")))
+        .last()
+        .expect("the list has rows");
+    let row = bounds(cx, w.window, &format!("open-in-row-{last}"));
+    let list = bounds(cx, w.window, "open-in-list");
+    let room = list.bottom() - row.bottom();
+    let want = gpui_kit::px(gitpoulpi_desktop::combo_popup::MENU_PAD_Y);
+    assert!(
+        room >= want,
+        "{room:?} under the last row, the menus keep {want:?}"
+    );
+}

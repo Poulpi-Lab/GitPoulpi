@@ -322,7 +322,7 @@ Blame 显示整个文件，带行号和语法着色，并在代码**右侧**给�
 
 它也适用于创建分支之后的 checkout（*在此创建分支…*、作为新分支 checkout 的远程分支或 pull request）、交互式 rebase、cherry-pick、revert，以及 stash 的 pop 或 apply。当挡路的只有未跟踪文件且上面的设置关闭时，stash 只带上那些造成阻挡的未跟踪文件。
 
-- **新分支**：先 stash 你的更改，创建并 checkout 分支，再在其上 pop 该 stash。如果无法干净地应用，分支仍保持 checkout，你的更改会从它的文件中撤出（副本保存在 `refs/gitpoulpi-backup/autostash-keep-<time>` 下），并保留为普通 stash，状态栏会说明是哪一个（*... 已保留在 stash@{0} 中*）；不会出现横幅。撤销会先撤回分支，再撤回 stash。
+- **新分支**：先 stash 你的更改，创建并 checkout 分支，再在其上 pop 该 stash。如果无法干净地应用，分支仍保持 checkout，你的更改会从它的文件中移除（副本保存在 `refs/gitpoulpi-backup/autostash-keep-<time>` 下），并保留为普通 stash，状态栏会说明是哪一个（*... 已保留在 stash@{0} 中*）；不会出现横幅。撤销会先撤回分支，再撤回 stash。
 - **stash 的 pop 或 apply**：你的更改先成为一个单独的新 stash@{0}，因此你选的 stash 会下移一位；先应用它，再把你的更改 pop 回到上面。对话框会说明这个顺序。如果所选 stash 发生冲突，你的更改会在 stash@{0} 中等待（横幅），直到冲突解决。有自动 stash 待处理时，stash 的 pop 或 apply 绝不会在它上面再 stash。
 
 如果 stash 无法放回（它与结果冲突，或 merge 或 rebase 因自己的冲突而停下），它会留在 stash 列表中。**Log 上方的横幅**会显示 *自动 stash 待处理：你在 checkout 之前的更改在 stash@{n} 中*。横幅会跟随工作区当前的状态：在有冲突的 pop 之后，它会说明是否还有冲突、冲突是否已解决，或者放回的更改是否已被丢弃或取消暂存（此时 stash 是唯一的副本，横幅也会这样说明）。根据状态，它的按钮：

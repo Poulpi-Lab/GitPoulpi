@@ -207,8 +207,35 @@ pub fn priority(button: AutoStashBannerButton) -> u8 {
     }
 }
 
+/// The status line of the auto-stash question (`general.auto_stash = ask`),
+/// the same words in every frontend. A stash pop or apply says in which
+/// order the stashes go: the local changes become a new `stash@{0}` of
+/// their own, the chosen stash is applied, then the local changes come back
+/// on top. `operation` is the daemon's fixed vocabulary
+/// (`autostash::operation_word`).
+pub fn question_line(operation: &str) -> String {
+    use gitpoulpi_i18n::msg::remotes as m;
+    const STASH_OPS: [&str; 2] = ["stash pop", "stash apply"]; // i18n-english
+    if STASH_OPS.contains(&operation) {
+        m::autostash_stash_order(operation)
+    } else {
+        m::autostash_message(operation)
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_question_line_says_the_stash_order_only_for_a_stash_pop_or_apply() {
+        use gitpoulpi_i18n::msg::remotes as m;
+        for op in ["stash pop", "stash apply"] {
+            assert_eq!(super::question_line(op), m::autostash_stash_order(op));
+        }
+        for op in ["revert", "cherry-pick", "checkout"] {
+            assert_eq!(super::question_line(op), m::autostash_message(op));
+        }
+    }
+
     use super::*;
     use gitpoulpi_core::domain::StashId;
 

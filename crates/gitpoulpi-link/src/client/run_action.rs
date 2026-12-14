@@ -990,10 +990,10 @@ async fn dispatch(
                 conn,
                 action_message_tx,
                 OperationKind::CherryPick,
-                serde_json::json!({
+                autostash_args(serde_json::json!({
                     "commits": commits,
                     "opts": CherryPickOptions::default(),
-                }),
+                })),
                 |outcome| match outcome {
                     CherryPickOutcome::Completed(applied) => l::cherry_picked(
                         applied
@@ -1014,7 +1014,7 @@ async fn dispatch(
                 conn,
                 action_message_tx,
                 OperationKind::Revert,
-                serde_json::json!({ "commit": commit, "mainline": mainline }),
+                autostash_args(serde_json::json!({ "commit": commit, "mainline": mainline })),
                 |outcome| match outcome {
                     RevertOutcome::Completed(oid) => l::reverted(short(oid)),
                     RevertOutcome::Conflicted => l::REVERT_CONFLICTED.get().to_string(),

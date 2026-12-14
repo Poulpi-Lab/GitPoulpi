@@ -45,6 +45,18 @@ impl Backend {
     /// daemon's unstaged diff does not carry untracked files; as the terminal UI's link does, each
     /// untracked text file comes as all added and a new picture as a hunk-less add.
     pub fn working_diff(&self, staged: bool) -> Fut<Vec<FileDiff>> {
+        let read = self.working_diff_read(staged);
+        match super::file_history::gate::take_working_hold(|| self.repo_root()) {
+            Some(token) => Box::pin(async move {
+                let files = read.await;
+                super::file_history::gate::Held(token).await;
+                files
+            }),
+            None => read,
+        }
+    }
+
+    fn working_diff_read(&self, staged: bool) -> Fut<Vec<FileDiff>> {
         let target = if staged {
             DiffTarget::IndexVsHead
         } else {

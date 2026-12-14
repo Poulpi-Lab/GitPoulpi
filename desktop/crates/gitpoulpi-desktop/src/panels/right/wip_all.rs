@@ -389,6 +389,7 @@ impl RightPanel {
             let staged = entry.worktree.is_none() && entry.index.is_some();
             self.open_working(row.path, staged, false, cx);
         } else if let Some(at) = self.head {
+            self.newer_open();
             cx.emit(super::RightEvent::ViewFile {
                 path: row.path.into(),
                 at,

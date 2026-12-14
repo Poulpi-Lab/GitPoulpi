@@ -104,6 +104,7 @@ pub mod conversation_worker;
 pub mod conversation_write;
 pub mod diff_recode;
 pub mod external_tools;
+pub mod file_history_cache;
 pub mod flow;
 pub mod folder_listing;
 pub mod friendly;
@@ -280,6 +281,7 @@ pub use client::{
     UserWait,
     WorkingDiffOutcome,
     FIRST_LOAD_LATER,
+    HISTORY_FIRST_PAGE,
     HISTORY_PAGE,
     STATUS_SCOPE,
     SUBMODULES_SCOPE,

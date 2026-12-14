@@ -11,6 +11,7 @@
 pub mod activity;
 pub mod commit_ops;
 pub mod default_remote;
+pub mod file_history;
 mod history;
 pub mod host;
 pub mod local_jobs;

@@ -226,6 +226,21 @@ What a step costs the operating system is guarded too (`tests/history_step_os_wi
 
 Windows VM, release, 2026-12-10, a clone of this repository in a folder with on-access file scanning, real key presses 2 s apart on a 758-line file, the build before and after run back to back, the process's I/O counters minus an idle window of the same length (the background refresh alone reads about 650 operations / 7.5 MB per 12.6 s): neither build starts a `git` process nor writes a file during the steps (a process-start and file watcher saw none; the File History's opening runs `git log` once). A Diff step to a commit not yet shown read about 54 operations / 620 KB before and 35 / 115 KB after; a File step about 24 operations before and 12-14 after, and none of its own when the file was read before (`file reads 0` in the step log). The step times did not move on that machine (Diff 65-95 ms, File 60-100 ms, most of it the 40 ms debounce and the paint): the counts are what a slower file system pays for.
 
+## Desktop File History opening (`tests/diff/history_switch_window.rs`, `gitpoulpi_link::file_history_cache`)
+
+A click on a commit's file opens its File History beside the file's diff (the commit column's `File` list). The diff shows on the next frame; the rows are read in the background, by a task the History owns, and an answer is taken only by the History of the generation that asked (a History closed or replaced drops its reads). A second click on the file goes back to the Log on the next frame, even while its rows are still read: the History stands for the file and commit it was opened on until the cursor row exists (`HistoryPanel::stands_for`). The Status lists drop a working diff read for an older click the same way (`RightPanel::open_generation`), and a second click on the file still read cancels it. The pages are kept in `gitpoulpi_link::file_history_cache`, keyed by (repository, file, starting commit, page), at most 96 pages and about 8 MB, the commit-files cache's pattern; the link's refresher drops a repository's pages when a refresh sees HEAD, the refs or the Log move (and when a link starts). The daemon keeps no File History answer (its `ReadCache` holds the Log, the refs and the idle reads only). The terminal UI's File History reads go through the same cache (`run_file_insight`).
+
+The guards are window tests with the reads held on purpose (`daemon::file_history::gate`): a second click returns to the Log on the next frame while the read is held; A -> B -> C with A's and B's answers landing while C's is still read ends on C with C's rows; reopening A asks no page and has its rows on the first frame; a commit made elsewhere makes the next opening read again (each checked by breaking the code).
+
+Time from the click to the first frame with the History's rows, `history_reopen_timing` (ignored; run it with `--ignored --nocapture`), a fixture of 3,000 commits (`rare.txt` changed twice, at both ends; `s0.txt` every fifth commit), Linux, debug test build, 2026-12-14, the build before and after run back to back, median of 5 reopens:
+
+| | first open | reopen, before | reopen, after |
+|---|---|---|---|
+| `rare.txt` (2 rows, the walk crosses the whole history) | 170-180 ms, frame 2 | 166 ms, frame 2 | 48 ms, frame 1 |
+| `s0.txt` (25 rows on the first page) | 145-180 ms, frame 2 | 170 ms, frame 2 | 69 ms, frame 1 |
+
+What is left after the fix is the debug build's click and paint (the frame that draws the rows); before, every reopen waited for `git log --follow` again.
+
 ## Merge conflict editor budgets (`perf --tui`, `xtask/src/perf_merge.rs`, slice SP)
 
 `perf --tui` also opens the merge editor, in the real release TUI at 200x60, on two generated fixtures (`target/perf/merge-10000-50`, `target/perf/merge-100000-3`; built by `merge_fixture::build_big`, the same generator as `xtask merge-fixture --kind big --lines N --conflicts K`): a 10,000-line Rust file with about 50 conflicts and a 100,000-line one with 3. `--merge-only` runs just these, `--no-merge` skips them. Held keys run at 100 Hz (typing at 50 Hz); the figure is UI-thread CPU per key, so it is the frame cost, whatever the machine's key rate.

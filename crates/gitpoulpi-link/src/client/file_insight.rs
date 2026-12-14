@@ -276,18 +276,33 @@ pub(super) async fn run_file_insight(
             }))
         }
         FileInsightKind::History => Ok(FileInsightPayload::Notice(String::new())),
-        FileInsightKind::HistoryPage(skip) => conn
-            .call::<gitpoulpi_core::domain::FileHistoryPage>(
-                OperationKind::FileHistory,
-                serde_json::json!({
-                    "path": request.path,
-                    "start": request.at,
-                    "skip": skip,
-                    "limit": if skip == 0 { HISTORY_FIRST_PAGE } else { HISTORY_PAGE },
-                }),
-            )
-            .await
-            .map(FileInsightPayload::HistoryPage),
+        FileInsightKind::HistoryPage(skip) => {
+            // A page already read is served again (the same file's History opened once more), with no
+            // walk; the cache drops the repository's pages when its refs move (`file_history_cache`).
+            let key = crate::file_history_cache::Key {
+                repo: conn.repo.root.clone(),
+                path: request.path.clone(),
+                start: request.at,
+                skip,
+            };
+            if let Some(page) = crate::file_history_cache::get(&key) {
+                return Ok(FileInsightPayload::HistoryPage(page));
+            }
+            crate::file_history_cache::count_read();
+            let page = conn
+                .call::<gitpoulpi_core::domain::FileHistoryPage>(
+                    OperationKind::FileHistory,
+                    serde_json::json!({
+                        "path": request.path,
+                        "start": request.at,
+                        "skip": skip,
+                        "limit": if skip == 0 { HISTORY_FIRST_PAGE } else { HISTORY_PAGE },
+                    }),
+                )
+                .await?;
+            crate::file_history_cache::put(key, page.clone());
+            Ok(FileInsightPayload::HistoryPage(page))
+        }
         FileInsightKind::DiffContent(side) => {
             let source = diff_side_source(conn, request, side).await?;
             conn.call::<Blob>(

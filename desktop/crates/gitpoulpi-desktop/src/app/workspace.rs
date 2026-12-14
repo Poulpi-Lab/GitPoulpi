@@ -434,14 +434,17 @@ impl Workspace {
                         // The File History's diff (the column's File list, the default) is that commit's own
                         // diff of the file: its row counts as showing, a click on it closes the view.
                         let (shown, _) = this.right.read(cx).shown_target();
+                        // While its rows are still read it stands for the file and commit it was opened on, so
+                        // the click closes it at once instead of waiting for the read.
                         if *toggle
                             && *source == DiffSource::Commit
                             && this.history_view().is_some_and(|h| {
                                 let h = h.read(cx);
                                 h.mode() == gitpoulpi_link::history_model::ViewMode::Diff
-                                    && h.model().current().is_some_and(|e| {
-                                        Some(e.commit) == shown
-                                            && files.get(*ix).is_some_and(|f| f.path == e.path)
+                                    && shown.is_some_and(|commit| {
+                                        files
+                                            .get(*ix)
+                                            .is_some_and(|f| h.stands_for(commit, &f.path))
                                     })
                             })
                         {

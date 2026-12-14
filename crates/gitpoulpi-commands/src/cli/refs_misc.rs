@@ -5,6 +5,15 @@ pub enum BranchAction {
     Create {
         name: String,
         at: Option<String>,
+        /// Check the new branch out too, in the same operation (one undo).
+        #[arg(long)]
+        checkout: bool,
+        /// With `--checkout`: stash local changes that block the checkout,
+        /// create and check out, then pop the stash on the new branch. When
+        /// the changes do not apply cleanly there, they stay in the stash
+        /// list as an ordinary stash (`warnings` in the output says which).
+        #[arg(long, requires = "checkout")]
+        autostash: bool,
     },
     /// Create a local branch tracking a remote-tracking branch and check
     /// it out. `<upstream>` is spelled as the refs listing spells it
@@ -13,6 +22,11 @@ pub enum BranchAction {
         upstream: String,
         #[arg(long)]
         name: Option<String>,
+        /// Stash local changes that block the checkout, create and check
+        /// out, then pop the stash on the new branch (kept as an ordinary
+        /// stash when it does not apply cleanly there).
+        #[arg(long)]
+        autostash: bool,
     },
     Delete {
         name: String,
@@ -624,9 +638,19 @@ pub enum StashAction {
     },
     Pop {
         id: Option<String>,
+        /// Local changes in the way: stash them first as a new, separate
+        /// stash@{0} (the chosen stash moves to the next index), pop the
+        /// chosen one, then pop yours back on top.
+        #[arg(long)]
+        autostash: bool,
     },
     Apply {
         id: Option<String>,
+        /// Local changes in the way: stash them first as a new, separate
+        /// stash@{0} (the chosen stash moves to the next index), apply the
+        /// chosen one, then pop yours back on top.
+        #[arg(long)]
+        autostash: bool,
     },
     Drop {
         id: Option<String>,

@@ -237,7 +237,7 @@ GitPoulpi 如何让仓库与其远程保持同步，以及在此期间如何处�
 | **自动清理 tag** | Fetch 同时会删除远程已经删除的本地 tag。只处理曾经存在于远程的 tag：你从未 push 过的 tag 会保留。默认关闭，与 git 一致。需要 git 2.41 或更高版本。CLI：`gitpoulpi fetch --prune-tags`；配置键 [`general.auto_prune_tags`](config-toml.md#general)。参见 [分支、tag 和 引用侧栏](log-and-history.md#分支tag-和-引用侧栏)。 |
 | **保持子模块最新** | 在 checkout 或 pull 之后，把子模块更新到仓库所记录的 commit。参见[子模块](submodules.md)。 |
 | **merge 后删除“.orig”文件** | merge 完成后，删除 `*.orig` 备份文件。默认关闭。 |
-| **checkout、pull、merge 或 rebase 前自动 stash** | 本地更改阻碍这些操作之一时的处理方式：**询问**（对话框提议 stash 这些更改、运行操作并恢复 stash）、**总是**（不询问直接执行）或 **从不**（拒绝）。 |
+| **自动 stash 阻碍操作的本地更改** | 本地更改阻碍某个操作（如 checkout、pull、merge 或 rebase）时的处理方式：**询问**（对话框提议 stash 这些更改、运行操作并恢复 stash）、**总是**（不询问直接执行）或 **从不**（拒绝）。 |
 | **自动 stash 包含未跟踪文件** | 自动 stash 也会包含未跟踪文件。 |
 
 此页的 **更新** 组还有：
@@ -491,8 +491,8 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 | 选项 | 作用 |
 |---|---|
-| **主后端** | **libgit2**（默认）在 GitPoulpi 内部工作，大多数读取都不启动进程；它无法做得与 git 完全一致的工作，仍会交给系统 git。**系统 git** 运行你电脑上安装的 `git` 程序。**WSL 中的 git**（仅 Windows）在 WSL 的 Linux 发行版（WSL 1 或 WSL 2）中运行 git，所有命令共用一个 `wsl.exe`；只有 WSL、发行版以及其中 git 2.34 或更高版本都具备时才会提供。**恢复默认** 会回到 libgit2（并清除旧的 [`general.default_backend`](config-toml.md#general)）。 |
-| **WSL 发行版** | 仅 Windows。WSL 中的 git 所在的发行版，按 `wsl --list` 的名称；为空：WSL 的默认发行版（[`git_backend.wsl_distro`](config-toml.md#git_backend由哪种实现完成-git-的工作)）。其下显示上次检查的结果（发行版及其 git 版本，或 WSL 中的 git 无法运行的原因：WSL 未安装或等待重启、没有发行版、缺少 git 或版本过旧）。当读取索引的操作分散在 WSL 中的 git 和 Windows 后端之间时会出现警告：双方都会重新读取对方刷新过的所有文件。路径、行尾、凭据、SSH、钩子和 LFS 请参见 [WSL 中的 git](config-toml.md#wsl-中的-git)。 |
+| **主后端** | **libgit2**（默认）在 GitPoulpi 内部工作，大多数读取都不启动进程；它无法做得与 git 完全一致的工作，仍会交给系统 git。**系统 git** 运行你电脑上安装的 `git` 程序。**WSL 中的 git**（仅 Windows）在 WSL 的 Linux 发行版（WSL 1 或 WSL 2）中运行 git，所有命令共用一个 `wsl.exe`；找到 WSL 和发行版后即会提供；其中的 git 须为 2.34 或更高版本，由在其中运行的第一个 git 命令检查。**恢复默认** 会回到 libgit2（并清除旧的 [`general.default_backend`](config-toml.md#general)）。 |
+| **WSL 发行版** | 仅 Windows。WSL 中的 git 所在的发行版，按 `wsl --list` 的名称；为空：WSL 的默认发行版（[`git_backend.wsl_distro`](config-toml.md#git_backend由哪种实现完成-git-的工作)）。其下显示上次检查的结果（发行版及其 git 版本，或 WSL 中的 git 无法运行的原因：WSL 未安装或等待重启、没有发行版、缺少 git 或版本过旧）。检查在显示此页面时进行，且只列出发行版（`wsl --list`），不会启动 WSL：在发行版中运行任何 git 命令之前，其 git 显示为尚未检查。当读取索引的操作分散在 WSL 中的 git 和 Windows 后端之间时会出现警告：双方都会重新读取对方刷新过的所有文件。路径、行尾、凭据、SSH、钩子和 LFS 请参见 [WSL 中的 git](config-toml.md#wsl-中的-git)。 |
 | **commit 总数** | 只读：状态栏如何统计 commit，在 [日志与图](#日志与图) 页面上选择（**commits 总数的统计方式**）。 |
 | **两个后端都能执行的操作** | 每类一行：打开和创建仓库、状态、日志与图、diff、blame、文件内容和树、分支/标签/远程列表、冲突列表与预测、stage 和 unstage、commit、分支、标签、reset、reword 和 amend、仓库设置和远程 URL、撤销快照。每行可选 **继承主后端**（默认）、**libgit2** 或 **系统 git**；选择 **继承主后端** 即重置该行。行下方的说明会指出 libgit2 因为会做错而仍把工作交给系统 git 的情况（LFS 仓库、commit 钩子、完成 merge、文件筛选、按 hunk stage、mixed 和 hard reset 等）：无论你怎么选，这一点都不变。在 Windows 上，每类还提供 **WSL 中的 git**。**重置所有操作** 会把每一行都改回继承主后端。 |
 | **只有 git 程序能执行的操作** | 每类一行，各为一个下拉列表：**继承主后端**（默认）、**系统 git** 或 **WSL 中的 git**（仅 Windows）；libgit2 从不负责这些操作。**继承主后端** 在主后端是 git 程序（系统 git 或 WSL 中的 git）时使用主后端，否则使用系统 git。这些类别：网络（fetch、pull、push、clone）、checkout、merge、rebase、cherry-pick 和 revert、stash、worktree、子模块、历史改写和 commit 拆分、Git LFS、补丁和部分丢弃、文件历史、patch-id 等价、添加/重命名/移除远程、解决冲突、稀疏检出、忽略/属性/行尾、中断的操作与恢复。 |

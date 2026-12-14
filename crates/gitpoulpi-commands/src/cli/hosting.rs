@@ -94,6 +94,10 @@ pub enum HostingAction {
         /// Only fetch and create/update the branch; stay where you are.
         #[arg(long)]
         no_checkout: bool,
+        /// Stash local changes that block this, run it, then pop the
+        /// stash (what `general.auto_stash = "always"` does).
+        #[arg(long, conflicts_with = "no_checkout")]
+        autostash: bool,
     },
     /// The pull/merge request that best represents a branch (open, then
     /// draft, then merged, then closed; newest first).

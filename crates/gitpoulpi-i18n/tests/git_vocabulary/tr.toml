@@ -27,6 +27,7 @@ local_mode = [
   "menu_ref.applying_stash",
   "menu_ref.confirm_drop_stash",
   "menu_ref.popping_stash",
+  "remotes.autostash_stash_order",
   "remotes.pushing_tag",
   "settings.translate_git_terms_help",
   "settings_general.external_merge_tool_help",
@@ -37,4 +38,5 @@ local_mode = [
   "settings_value.pull_request",
   "typed_error.needs_autostash",
   "typed_error.pending_autostash",
+  "window.autostash_kept",
 ]

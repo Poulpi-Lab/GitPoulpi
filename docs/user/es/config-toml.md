@@ -12,7 +12,7 @@ se aplica al instante (o en la siguiente actualización, fetch o al cerrar Ajust
 | Clave | Por defecto | Valores y efecto |
 |---|---|---|
 | `general.default_backend` | `"git2"` | La grafía antigua del backend de git principal: `git2` o `system`. Se sigue leyendo cuando `git_backend.main` no está definido (y su variable o `--backend` siguen imponiéndose a un `git_backend.main` del archivo). Ajustes escribe `git_backend.main` y elimina esta clave. Consulta [`[git_backend]`](#git_backend-qué-implementación-hace-el-trabajo-de-git). |
-| `general.auto_stash` | `"ask"` | Cuando los cambios locales bloquean un checkout, pull, merge o rebase: `ask` (un diálogo en la TUI; la CLI y MCP fallan y nombran `--autostash`), `always` (stash, ejecutar, pop) o `never` (rechazar). Ver [Auto-stash](log-and-history.md#auto-stash). |
+| `general.auto_stash` | `"ask"` | Cuando los cambios locales bloquean un checkout (también el de una rama nueva), pull, merge, rebase, cherry-pick, revert o pop/apply de stash: `ask` (un diálogo en la TUI; la CLI y MCP fallan y nombran `--autostash`), `always` (stash, ejecutar, pop) o `never` (rechazar). Ver [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | El auto-stash también incluye los archivos sin seguimiento. |
 | `general.initial_commits_in_graph` | `5000` | Commits que el Log carga primero (mínimo 500). Un valor mayor cuesta memoria y tiempo de dibujo en repositorios enormes. |
 | `general.lazy_load_commits_in_graph` | `true` | Carga los commits más antiguos al desplazarte cerca del final. Desactivado: el Log se detiene en el número inicial. |

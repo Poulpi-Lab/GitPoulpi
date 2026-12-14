@@ -2,6 +2,12 @@
 //! the distribution chosen (`git_backend.wsl_distro`, empty for WSL's
 //! default), git in it at [`GIT_MIN_VERSION`] or newer.
 //!
+//! Settings only ever runs `wsl.exe --list` ([`list_check`]): a command
+//! inside a distribution starts the WSL virtual machine, and with WSLg its
+//! window takes the keyboard focus (a probe of `git --version` every minute
+//! did that to users who never chose git in WSL). git's version is checked
+//! by the runner's own connection, the first time a git command runs there.
+//!
 //! The parsers are plain functions, tested on every platform; only the
 //! `wsl.exe` calls are Windows code.
 
@@ -131,6 +137,20 @@ pub fn says_not_installed(text: &str) -> bool {
     text.contains("--install")
 }
 
+/// Runs `wsl.exe <args>` to its end: (success, decoded stdout + stderr).
+/// The seam every check goes through, so the tests count what would run.
+pub type WslRun = dyn Fn(&[&str]) -> Result<(bool, String), WslUnavailableReason> + Send + Sync;
+
+/// A [`WslRun`] borrowed for one check (any closure).
+pub type RunWsl<'a> = dyn Fn(&[&str]) -> Result<(bool, String), WslUnavailableReason> + 'a;
+
+/// Whether `args` run something inside a distribution (and so start the
+/// WSL virtual machine when it is stopped). `--list` never does.
+pub fn runs_in_distro(args: &[&str]) -> bool {
+    args.iter()
+        .any(|a| matches!(*a, "--exec" | "-e" | "--" | "-d" | "--distribution"))
+}
+
 /// A `wsl.exe` command that opens no console window and answers in UTF-8
 /// where it can.
 #[cfg(windows)]
@@ -141,9 +161,9 @@ pub fn wsl_command() -> std::process::Command {
     cmd
 }
 
-/// Runs `wsl.exe <args>` to its end: (success, decoded stdout + stderr).
+/// The real [`WslRun`]: `wsl.exe <args>` to its end.
 #[cfg(windows)]
-fn run_wsl(args: &[&str]) -> Result<(bool, String), WslUnavailableReason> {
+pub fn run_wsl(args: &[&str]) -> Result<(bool, String), WslUnavailableReason> {
     let out = wsl_command()
         .args(args)
         .stdin(std::process::Stdio::null())
@@ -154,16 +174,17 @@ fn run_wsl(args: &[&str]) -> Result<(bool, String), WslUnavailableReason> {
     Ok((out.status.success(), text))
 }
 
-/// The distribution `setting` names (empty: WSL's default).
-#[cfg(windows)]
-pub fn resolve_distro(setting: &str) -> Result<String, WslUnavailableReason> {
-    let (ok, text) = run_wsl(&["--list", "--verbose"])?;
+/// The distribution `setting` names (empty: WSL's default), from
+/// `wsl.exe --list` only: it reads WSL's registration and never starts the
+/// virtual machine.
+pub fn resolve_distro_with(run: &RunWsl, setting: &str) -> Result<String, WslUnavailableReason> {
+    let (ok, text) = run(&["--list", "--verbose"])?;
     if !ok {
         if says_not_installed(&text) {
             return Err(WslUnavailableReason::NotInstalled);
         }
         // No distribution makes `--list` fail too.
-        let (ok_q, quiet) = run_wsl(&["--list", "--quiet"])?;
+        let (ok_q, quiet) = run(&["--list", "--quiet"])?;
         if !ok_q {
             return Err(if says_not_installed(&quiet) {
                 WslUnavailableReason::NotInstalled
@@ -177,38 +198,30 @@ pub fn resolve_distro(setting: &str) -> Result<String, WslUnavailableReason> {
     choose_distro(setting, &names, default.as_deref())
 }
 
-/// What a check finds, without starting the helper: the distribution, then
-/// `git --version` in it (one short `wsl.exe` each).
+/// [`resolve_distro_with`] over the real `wsl.exe`.
 #[cfg(windows)]
-pub fn probe(setting: &str) -> WslStatus {
-    let distro = match resolve_distro(setting) {
+pub fn resolve_distro(setting: &str) -> Result<String, WslUnavailableReason> {
+    resolve_distro_with(&run_wsl, setting)
+}
+
+/// Settings' check of the distribution `setting` names: `wsl.exe --list`
+/// only, never a command inside the distribution (that starts the WSL
+/// virtual machine, and with WSLg a window that takes the keyboard focus).
+/// The git in it is what `known` says the last real connection found
+/// (`super::last_found`), else [`WslStatus::Found`]: not checked yet.
+pub fn list_check(
+    run: &RunWsl,
+    setting: &str,
+    known: &dyn Fn(&str) -> Option<WslStatus>,
+) -> WslStatus {
+    let distro = match resolve_distro_with(run, setting) {
         Ok(d) => d,
         Err(reason) => return WslStatus::Unavailable(reason),
     };
-    let version = run_wsl(&["-d", &distro, "--cd", "~", "--exec", "git", "--version"]);
-    match version {
-        Ok((true, text)) => match check_git_version(&distro, &text) {
-            Ok((git_version, _)) => {
-                if super::helper_bytes().is_none() {
-                    WslStatus::Unavailable(WslUnavailableReason::HelperNotBuilt)
-                } else {
-                    WslStatus::Ready {
-                        distro,
-                        git_version,
-                    }
-                }
-            }
-            Err(reason) => WslStatus::Unavailable(reason),
-        },
-        Ok((false, _)) => WslStatus::Unavailable(WslUnavailableReason::GitMissing { distro }),
-        Err(reason) => WslStatus::Unavailable(reason),
+    if super::helper_bytes().is_none() {
+        return WslStatus::Unavailable(WslUnavailableReason::HelperNotBuilt);
     }
-}
-
-/// Off Windows there is no WSL.
-#[cfg(not(windows))]
-pub fn probe(_setting: &str) -> WslStatus {
-    WslStatus::Unavailable(WslUnavailableReason::NotWindows)
+    known(&distro).unwrap_or(WslStatus::Found { distro })
 }
 
 #[cfg(test)]
@@ -295,5 +308,45 @@ mod tests {
         );
         assert!(says_not_installed("... run wsl.exe --install ..."));
         assert!(!says_not_installed("Ubuntu"));
+    }
+
+    #[test]
+    fn a_list_is_not_a_command_in_a_distribution() {
+        assert!(!runs_in_distro(&["--list", "--verbose"]));
+        assert!(!runs_in_distro(&["--list", "--quiet"]));
+        assert!(runs_in_distro(&[
+            "-d",
+            "Ubuntu",
+            "--cd",
+            "~",
+            "--exec",
+            "git",
+            "--version"
+        ]));
+        assert!(runs_in_distro(&["--exec", "sh"]));
+    }
+
+    #[test]
+    fn the_list_check_runs_only_the_list() {
+        let calls = std::sync::Mutex::new(Vec::<Vec<String>>::new());
+        let run = |args: &[&str]| {
+            calls
+                .lock()
+                .unwrap()
+                .push(args.iter().map(|a| a.to_string()).collect());
+            Ok((
+                true,
+                "  NAME      STATE    VERSION\n* Ubuntu    Stopped  2\n".to_string(),
+            ))
+        };
+        let status = list_check(&run, "", &|_| None);
+        let calls = calls.into_inner().unwrap();
+        assert_eq!(calls, [["--list", "--verbose"]]);
+        // Found, or the helper's absence in a build without it.
+        match status {
+            WslStatus::Found { distro } => assert_eq!(distro, "Ubuntu"),
+            WslStatus::Unavailable(WslUnavailableReason::HelperNotBuilt) => {}
+            other => panic!("{other:?}"),
+        }
     }
 }

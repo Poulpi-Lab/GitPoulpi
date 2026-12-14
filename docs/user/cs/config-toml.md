@@ -12,7 +12,7 @@ projeví okamžitě (nebo při dalším obnovení, fetch či zavření Nastaven�
 | Klíč | Výchozí | Hodnoty a účinek |
 |---|---|---|
 | `general.default_backend` | `"git2"` | Starší zápis hlavního backendu gitu: `git2` nebo `system`. Čte se dál, když `git_backend.main` není nastaveno (a jeho proměnná nebo `--backend` mají stále přednost před `git_backend.main` v souboru). Nastavení zapisuje `git_backend.main` a tento klíč odstraní. Viz [`[git_backend]`](#git_backend-která-implementace-dělá-práci-gitu). |
-| `general.auto_stash` | `"ask"` | Když místní změny blokují checkout, pull, merge nebo rebase: `ask` (dialog v TUI; CLI a MCP selžou a uvedou `--autostash`), `always` (stash, provedení, pop) nebo `never` (odmítnutí). Viz [Auto-stash](log-and-history.md#auto-stash). |
+| `general.auto_stash` | `"ask"` | Když místní změny blokují checkout (i nové větve), pull, merge, rebase, cherry-pick, revert nebo pop/apply stashe: `ask` (dialog v TUI; CLI a MCP selžou a uvedou `--autostash`), `always` (stash, provedení, pop) nebo `never` (odmítnutí). Viz [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | Auto-stash bere i nesledované soubory. |
 | `general.initial_commits_in_graph` | `5000` | Commity, které Log načte jako první (alespoň 500). Vyšší hodnota stojí paměť a čas vykreslování u obřích repozitářů. |
 | `general.lazy_load_commits_in_graph` | `true` | Načítá starší commity při posunu ke konci. Vypnuto: Log končí u počátečního počtu. |

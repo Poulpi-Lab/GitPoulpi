@@ -122,7 +122,14 @@ pub(super) async fn dispatch_network_plain(
                 .unwrap_or(false);
             // One action, one operation: fetch the pull request's head and
             // check the branch out. A checkout the working tree refuses
-            // leaves the fetched branch, which the error says.
+            // takes back a branch the fetch created (the remote-tracking ref
+            // stays), like `BranchCreate`: nothing half-done is left outside
+            // the journal, and the auto-stash's second attempt creates it
+            // again.
+            let existed = checkout
+                && backend
+                    .resolve(&repo, &format!("refs/heads/{branch}"))
+                    .is_ok();
             let fetched = backend
                 .fetch_ref_as_branch(&repo, &remote, &remote_ref, &branch)
                 .await;
@@ -132,6 +139,11 @@ pub(super) async fn dispatch_network_plain(
                         &repo,
                         &gitpoulpi_core::domain::CheckoutTarget::Branch(branch.clone()),
                     )
+                    .inspect_err(|_| {
+                        if !existed {
+                            let _ = backend.branch_delete(&repo, &branch);
+                        }
+                    })
                     .map(|()| outcome),
                 other => other,
             };

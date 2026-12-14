@@ -82,6 +82,14 @@ pub enum WslStatus {
         distro: String,
         git_version: String,
     },
+    /// The distribution is there (`wsl.exe --list`), its git not checked
+    /// yet: running anything in a distribution starts the WSL virtual
+    /// machine (and with WSLg a window that takes the keyboard focus), so
+    /// git's version is checked by the first git command run there, never
+    /// by a check of its own.
+    Found {
+        distro: String,
+    },
     Unavailable(WslUnavailableReason),
 }
 
@@ -90,10 +98,16 @@ impl WslStatus {
         matches!(self, WslStatus::Ready { .. })
     }
 
+    /// Whether it can be chosen: ready, or a distribution found whose git
+    /// is not checked yet.
+    pub fn is_usable(&self) -> bool {
+        !matches!(self, WslStatus::Unavailable(_))
+    }
+
     /// The reason it cannot be used, `None` when it can.
     pub fn reason(&self) -> Option<&WslUnavailableReason> {
         match self {
-            WslStatus::Ready { .. } => None,
+            WslStatus::Ready { .. } | WslStatus::Found { .. } => None,
             WslStatus::Unavailable(reason) => Some(reason),
         }
     }
@@ -149,5 +163,11 @@ mod tests {
         let missing = WslStatus::Unavailable(WslUnavailableReason::NotInstalled);
         assert!(!missing.is_ready());
         assert_eq!(missing.reason(), Some(&WslUnavailableReason::NotInstalled));
+        assert!(!missing.is_usable());
+        let found = WslStatus::Found {
+            distro: "Ubuntu".into(),
+        };
+        assert!(!found.is_ready() && found.is_usable());
+        assert_eq!(found.reason(), None);
     }
 }

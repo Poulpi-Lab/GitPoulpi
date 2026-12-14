@@ -348,8 +348,8 @@ log_git_timings_help = "Elenca ogni chiamata git con il backend che l'ha eseguit
 commit_count = "Conta il totale dei {$commits} con"
 # context: help of the setting above
 commit_count_help = "Come la barra di stato ricava il totale in «caricati / totale». Git di sistema avvia un processo git (di solito la scelta più veloce). libgit2 conta dentro GitPoulpi senza avviare alcun processo: sceglilo dove avviare un processo è lento. Disattivato mostra solo i {$commits} caricati. Si applica subito."
-auto_stash = { git = "Auto-{$stash} prima di checkout, {$pull}, {$merge} o {$rebase}", local = "Accantona in automatico prima di cambio di branch, scaricamento, unione o ribasamento" }
-auto_stash_help = { git = "Cosa fare quando un checkout, pull, merge o rebase è bloccato da modifiche locali. ask: un dialogo propone di metterle in stash, eseguire l'operazione e riprenderle; always: lo fa senza chiedere; never: rifiuta, come fa git.", local = "Cosa fare quando un cambio di branch, uno scaricamento, un'unione o un ribasamento è bloccato da modifiche locali. ask: un dialogo propone di accantonarle, eseguire l'operazione e riprenderle; always: lo fa senza chiedere; never: rifiuta, come fa git." }
+auto_stash = { git = "Auto-{$stash} delle modifiche locali che bloccano un'operazione", local = "Accantona in automatico le modifiche locali che bloccano un'operazione" }
+auto_stash_help = { git = "Cosa fare quando modifiche locali bloccano un'operazione, come un checkout, pull, merge o rebase. ask: un dialogo propone di metterle in stash, eseguire l'operazione e riprenderle; always: lo fa senza chiedere; never: rifiuta, come fa git.", local = "Cosa fare quando modifiche locali bloccano un'operazione, come un cambio di branch, uno scaricamento, un'unione o un ribasamento. ask: un dialogo propone di accantonarle, eseguire l'operazione e riprenderle; always: lo fa senza chiedere; never: rifiuta, come fa git." }
 include_untracked_in_autostash = { git = "Includi i file non tracciati nell'auto-stash", local = "Includi i file non tracciati nell'accantonamento automatico" }
 include_untracked_in_autostash_help = { git = "Se lo stash automatico prende anche i file non tracciati (altrimenti solo le modifiche tracciate vengono messe da parte e ripristinate).", local = "Se l'accantonamento automatico prende anche i file non tracciati (altrimenti solo le modifiche tracciate vengono messe da parte e ripristinate)." }
 hosting_refresh_minutes = "Aggiornamento di {$prs} e issue"
@@ -2345,6 +2345,7 @@ autostash_continue = { git = "Stash delle modifiche e continua", local = "Accant
 autostash_always = { git = "Fai sempre lo stash automaticamente", local = "Accantona sempre automaticamente" }
 autostash_title = "Modifiche locali bloccano l'operazione ({operation})"
 autostash_message = { git = "Le tue modifiche locali bloccano l'operazione ({operation}) - metterle in stash e continuare?", local = "Le tue modifiche locali bloccano l'operazione ({operation}) - accantonarle e continuare?" }
+autostash_stash_order = { git = "Le tue modifiche locali bloccano l'operazione ({operation}) - metterle prima in un nuovo stash@{{0}}, applicare lo stash scelto e poi rimettere sopra le tue modifiche?", local = "Le tue modifiche locali bloccano l'operazione ({operation}) - accantonarle prima in un nuovo stash@{{0}}, applicare quello scelto e poi rimettere sopra le tue modifiche?" }
 tip_fetch_all = { git = "Fetch dei nuovi {$commits} e branch da ogni remoto; nessun merge viene eseguito", local = "Recupera i nuovi {$commits} e branch da ogni remoto; nulla viene unito" }
 tip_pull_merge = { git = "Fetch, poi fast-forward del branch, oppure merge se è divergente", local = "Recupera, poi avanzamento rapido del branch, oppure unione se è divergente" }
 tip_pull_ff_only = { git = "Fetch, poi solo fast-forward; un branch divergente viene rifiutato", local = "Recupera, poi solo avanzamento rapido; un branch divergente viene rifiutato" }
@@ -5625,6 +5626,7 @@ error_line = "errore: {error}"
 optimistic_wait = "Non inviato: {name} è mostrato in anticipo mentre {action} è in corso. Riprova al termine."
 optimistic_rolled_back = "{action} non è riuscito; la modifica mostrata in anticipo è stata annullata. {error}"
 folder_left_in_place = "Cartella {path} lasciata al suo posto: in uso da un altro programma"
+autostash_kept = "Le tue modifiche non si applicano in modo pulito sul nuovo branch: restano in stash@{{{id}}}"
 unsaved_changes = "modifiche non salvate in {path} - salvale o scartale prima"
 auto_fetching = "auto-fetch di ogni remoto..."
 ai_wrote_commit = "L'IA ha scritto un messaggio di commit - controllalo, poi fai il commit"
@@ -11286,6 +11288,7 @@ wsl_distro = "Distribuzione WSL"
 wsl_distro_help = "La distribuzione Linux in cui gira Git in WSL, come la chiama `wsl --list`; vuoto: quella predefinita di WSL. Git in WSL si sceglie come backend principale o per ogni operazione (solo Windows). Avvia un solo wsl.exe per tutti i suoi comandi git; gli hook girano in Linux, Git LFS richiede git-lfs nella distribuzione e SSH usa le chiavi e l'agente della distribuzione stessa."
 wsl_ready = "Git in WSL: {distro}, git {version}"
 wsl_checking = "Git in WSL: verifica in corso..."
+wsl_found = "Git in WSL: {distro}, git non ancora verificato (lo verifica il primo comando git eseguito lì)"
 wsl_unavailable = "Git in WSL non è disponibile: {reason}"
 wsl_mixed = "Alcune operazioni che leggono l'indice usano Git in WSL e altre un backend di Windows: ognuno rilegge tutti i file che l'altro ha aggiornato, cosa lenta su un repository grande. Tieni ogni repository da una parte sola."
 wsl_not_windows = "funziona solo su Windows."

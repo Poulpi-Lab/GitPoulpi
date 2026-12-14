@@ -866,6 +866,7 @@ async fn run_via_daemon_inner(
             remote,
             id,
             no_checkout,
+            autostash,
         } => {
             let target = repo_target(env, ipc, id.as_deref(), Which::Pulls).await?;
             let (remote_ref, branch) = checkout_ref(env, &target, number).await?;
@@ -882,7 +883,10 @@ async fn run_via_daemon_inner(
             if !no_checkout {
                 ipc.call::<()>(
                     OperationKind::Checkout,
-                    json!({ "target": gitpoulpi_core::domain::CheckoutTarget::Branch(branch.clone()) }),
+                    crate::commands::with_autostash(
+                        json!({ "target": gitpoulpi_core::domain::CheckoutTarget::Branch(branch.clone()) }),
+                        autostash,
+                    ),
                 )
                 .await?;
             }
@@ -891,15 +895,17 @@ async fn run_via_daemon_inner(
             } else {
                 format!("switched to {branch} (tracking {remote_ref} from {remote})")
             };
+            let mut out = json!({
+                "number": number,
+                "remote": remote,
+                "ref": remote_ref,
+                "branch": branch,
+                "checked_out": !no_checkout,
+            });
+            crate::commands::with_warnings(ipc, &mut out);
             return Ok(Emitted {
                 exit_code: 0,
-                json: json!({
-                    "number": number,
-                    "remote": remote,
-                    "ref": remote_ref,
-                    "branch": branch,
-                    "checked_out": !no_checkout,
-                }),
+                json: out,
                 human,
             });
         }

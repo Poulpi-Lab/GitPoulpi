@@ -1063,7 +1063,11 @@ async fn dispatch(session: &mut Session, command: Commands) -> Result<Emitted, S
             ))
         }
 
-        Commands::CherryPick { commits, plan } => {
+        Commands::CherryPick {
+            commits,
+            plan,
+            autostash,
+        } => {
             let mut oids = Vec::with_capacity(commits.len());
             if let Some(plan) = plan {
                 if !commits.is_empty() {
@@ -1096,7 +1100,10 @@ async fn dispatch(session: &mut Session, command: Commands) -> Result<Emitted, S
             let outcome: CherryPickOutcome = session
                 .call(
                     OperationKind::CherryPick,
-                    json!({ "commits": oids, "opts": CherryPickOptions::default() }),
+                    with_autostash(
+                        json!({ "commits": oids, "opts": CherryPickOptions::default() }),
+                        autostash,
+                    ),
                 )
                 .await?;
             let human = match &outcome {
@@ -1115,12 +1122,16 @@ async fn dispatch(session: &mut Session, command: Commands) -> Result<Emitted, S
             Ok(emitted(to_value(&outcome)?, human))
         }
 
-        Commands::Revert { commit, mainline } => {
+        Commands::Revert {
+            commit,
+            mainline,
+            autostash,
+        } => {
             let oid = resolve(session, &commit).await?;
             let outcome: RevertOutcome = session
                 .call(
                     OperationKind::Revert,
-                    json!({ "commit": oid, "mainline": mainline }),
+                    with_autostash(json!({ "commit": oid, "mainline": mainline }), autostash),
                 )
                 .await?;
             let human = match &outcome {
@@ -1759,6 +1770,16 @@ pub(super) fn with_autostash(mut args: serde_json::Value, autostash: bool) -> se
         args["autostash"] = json!("always");
     }
     args
+}
+
+/// Adds the last answer's warnings to `out` as `warnings` (each one tagged
+/// by `kind`, as `OpWarning` serializes), when there are any: an auto-stash
+/// kept as an ordinary stash, a folder left in place.
+pub(super) fn with_warnings(session: &mut Session, out: &mut serde_json::Value) {
+    let warnings = session.take_warnings();
+    if !warnings.is_empty() {
+        out["warnings"] = json!(warnings);
+    }
 }
 
 /// `general.auto_prune` from the ambient config (on when it cannot be read):

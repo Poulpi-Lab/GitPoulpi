@@ -348,8 +348,8 @@ log_git_timings_help = "Wyświetla każde wywołanie git z backendem, który je 
 commit_count = "Metoda liczenia: {$commits}"
 # context: help of the setting above
 commit_count_help = "Jak pasek stanu ustala łączną liczbę w „wczytane / łącznie”. System git uruchamia jeden proces git (zwykle najszybciej). libgit2 liczy wewnątrz GitPoulpi i nie uruchamia żadnego procesu: wybierz je tam, gdzie uruchamianie procesu trwa długo. Wyłączone pokazuje tylko wczytane {$commits}. Działa od razu."
-auto_stash = { git = "Auto-stash przed checkout, pull, merge lub rebase", local = "Automatyczny schowek przed checkoutem, ściągnięciem, scaleniem lub rebase" }
-auto_stash_help = { git = "Co zrobić, gdy checkout, pull, merge lub rebase blokują lokalne zmiany. pytaj: okno proponuje zrobić stash, wykonać operację i zrobić pop; zawsze: robi to bez pytania; nigdy: odmawia, tak jak git.", local = "Co zrobić, gdy checkout, ściągnięcie, scalenie lub rebase blokują lokalne zmiany. pytaj: okno proponuje schować zmiany, wykonać operację i przywrócić je; zawsze: robi to bez pytania; nigdy: odmawia, tak jak git." }
+auto_stash = { git = "Auto-stash lokalnych zmian, które blokują operację", local = "Automatyczny schowek dla lokalnych zmian, które blokują operację" }
+auto_stash_help = { git = "Co zrobić, gdy lokalne zmiany blokują operację, np. checkout, pull, merge lub rebase. pytaj: okno proponuje zrobić stash, wykonać operację i zrobić pop; zawsze: robi to bez pytania; nigdy: odmawia, tak jak git.", local = "Co zrobić, gdy lokalne zmiany blokują operację, np. checkout, ściągnięcie, scalenie lub rebase. pytaj: okno proponuje schować zmiany, wykonać operację i przywrócić je; zawsze: robi to bez pytania; nigdy: odmawia, tak jak git." }
 include_untracked_in_autostash = { git = "Uwzględnij nieśledzone pliki w auto-stash", local = "Uwzględnij nieśledzone pliki w automatycznym schowku" }
 include_untracked_in_autostash_help = { git = "Czy automatyczny stash obejmuje też nieśledzone pliki (inaczej chowane i przywracane są tylko śledzone zmiany).", local = "Czy automatyczny schowek obejmuje też nieśledzone pliki (inaczej chowane i przywracane są tylko śledzone zmiany)." }
 hosting_refresh_minutes = "Odświeżanie: {$prs} i zgłoszenia"
@@ -2344,6 +2344,7 @@ autostash_continue = { git = "Zrób stash zmian i kontynuuj", local = "Schowaj z
 autostash_always = { git = "Zawsze rób stash automatycznie", local = "Zawsze automatycznie do schowka" }
 autostash_title = { git = "Lokalne zmiany blokują operację: {operation}", local = "Lokalne zmiany blokują operację: {operation}" }
 autostash_message = { git = "Twoje lokalne zmiany blokują operację: {operation} - zrobić stash i kontynuować?", local = "Twoje lokalne zmiany blokują operację: {operation} - schować je i kontynuować?" }
+autostash_stash_order = { git = "Twoje lokalne zmiany blokują operację: {operation} - najpierw zrobić stash do nowego stash@{{0}}, zastosować wybrany stash, a potem przywrócić zmiany na wierzch?", local = "Twoje lokalne zmiany blokują operację: {operation} - najpierw schować je do nowego stash@{{0}}, zastosować wybrany, a potem przywrócić zmiany na wierzch?" }
 tip_fetch_all = { git = "Pobierz nowe {$commits} i gałęzie z każdego zdalnego; nic nie jest merge'owane", local = "Pobierz nowe {$commits} i gałęzie z każdego zdalnego; nic nie jest scalane" }
 tip_pull_merge = { git = "Fetch, potem fast-forward gałęzi lub merge, gdy się rozeszła", local = "Pobierz, potem fast-forward gałęzi lub scalenie, gdy się rozeszła" }
 tip_pull_ff_only = { git = "Fetch, potem tylko fast-forward; rozbieżna gałąź jest odrzucana", local = "Pobierz, potem tylko fast-forward; rozbieżna gałąź jest odrzucana" }
@@ -5629,6 +5630,7 @@ error_line = "błąd: {error}"
 optimistic_wait = "Nie wysłano: {name} jest pokazywany z wyprzedzeniem, dopóki trwa {action}. Spróbuj ponownie, gdy się zakończy."
 optimistic_rolled_back = "{action} nie powiodło się; zmiana pokazana z wyprzedzeniem została cofnięta. {error}"
 folder_left_in_place = "Folder {path} pozostawiono na miejscu: jest używany przez inny program"
+autostash_kept = "Twoich zmian nie udało się czysto zastosować na nowej gałęzi: pozostają w stash@{{{id}}}"
 unsaved_changes = "niezapisane zmiany w {path} - najpierw je zapisz lub odrzuć"
 auto_fetching = "auto-fetch każdego zdalnego..."
 ai_wrote_commit = { git = "AI napisało opis commita - sprawdź go, potem zatwierdź", local = "AI napisało opis zatwierdzenia - sprawdź go, potem zatwierdź" }
@@ -11276,6 +11278,7 @@ wsl_distro = "Dystrybucja WSL"
 wsl_distro_help = "Dystrybucja Linuksa, w której działa git w WSL, pod nazwą z `wsl --list`; puste: domyślna dystrybucja WSL. Git w WSL można wybrać jako główny backend lub dla każdej operacji (tylko Windows). Uruchamia jeden wsl.exe dla wszystkich swoich poleceń git; hooki działają w Linuksie, Git LFS wymaga git-lfs w dystrybucji, a SSH używa kluczy i agenta samej dystrybucji."
 wsl_ready = "Git w WSL: {distro}, git {version}"
 wsl_checking = "Git w WSL: sprawdzanie..."
+wsl_found = "Git w WSL: {distro}, git jeszcze niesprawdzony (sprawdzi go pierwsze polecenie git uruchomione w dystrybucji)"
 wsl_unavailable = "Git w WSL jest niedostępny: {reason}"
 wsl_mixed = "Część operacji czytających indeks używa gita w WSL, a część backendu Windows: każdy z nich ponownie czyta wszystkie pliki odświeżone przez drugi, co w dużym repozytorium jest wolne. Trzymaj każde repozytorium po jednej stronie."
 wsl_not_windows = "działa tylko w Windows."

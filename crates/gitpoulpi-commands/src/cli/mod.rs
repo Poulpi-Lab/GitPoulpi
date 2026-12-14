@@ -659,6 +659,10 @@ pub enum Commands {
         /// action is refused. Cannot be combined with positional commits.
         #[arg(long)]
         plan: Option<String>,
+        /// Stash local changes that block this, run it, then pop the
+        /// stash (what `general.auto_stash = "always"` does).
+        #[arg(long)]
+        autostash: bool,
     },
     /// Undo a commit with a new commit that applies the inverse change.
     Revert {
@@ -669,6 +673,10 @@ pub enum Commands {
         /// merge was made on. Required to revert a merge commit.
         #[arg(short = 'm', long, value_name = "PARENT")]
         mainline: Option<u32>,
+        /// Stash local changes that block this, run it, then pop the
+        /// stash (what `general.auto_stash = "always"` does).
+        #[arg(long)]
+        autostash: bool,
     },
     /// Apply the changes one commit made (even a lost one) to the working
     /// tree only: the index and HEAD stay. All or nothing: when a file does

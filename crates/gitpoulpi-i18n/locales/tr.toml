@@ -349,8 +349,8 @@ log_git_timings_help = "Her git çağrısını onu çalıştıran arka uçla (li
 commit_count = "Toplam {$commit} sayısını şununla hesapla"
 # context: help of the setting above
 commit_count_help = "Durum çubuğunun yüklenen / toplam gösterimindeki toplamı nasıl öğrendiği. Sistem git'i tek bir git süreci çalıştırır (normalde en hızlısı). libgit2 sayımı GitPoulpi içinde yapar ve süreç başlatmaz: süreç başlatmanın yavaş olduğu yerlerde bunu seçin. Kapalıyken yalnızca yüklenen {$commits} gösterilir. Hemen uygulanır."
-auto_stash = "Checkout, {$pull}, {$merge} veya {$rebase} öncesi otomatik {$stash}"
-auto_stash_help = { git = "Bir checkout, pull, merge veya rebase yerel değişikliklerce engellendiğinde ne yapılacağı. ask: bir iletişim kutusu bunları stash'lemeyi, işlemi çalıştırmayı ve stash'i geri almayı önerir; always: sormadan yapar; never: git gibi reddeder.", local = "Bir checkout, çekme, birleştirme veya rebase yerel değişikliklerce engellendiğinde ne yapılacağı. ask: bir iletişim kutusu bunları saklamayı, işlemi çalıştırmayı ve saklamayı geri yüklemeyi önerir; always: sormadan yapar; never: git gibi reddeder." }
+auto_stash = "İşlemi engelleyen yerel değişiklikler için otomatik {$stash}"
+auto_stash_help = { git = "Yerel değişiklikler bir işlemi, örneğin checkout, pull, merge veya rebase'i engellediğinde ne yapılacağı. ask: bir iletişim kutusu bunları stash'lemeyi, işlemi çalıştırmayı ve stash'i geri almayı önerir; always: sormadan yapar; never: git gibi reddeder.", local = "Yerel değişiklikler bir işlemi, örneğin checkout, çekme, birleştirme veya rebase'i engellediğinde ne yapılacağı. ask: bir iletişim kutusu bunları saklamayı, işlemi çalıştırmayı ve saklamayı geri yüklemeyi önerir; always: sormadan yapar; never: git gibi reddeder." }
 include_untracked_in_autostash = { git = "Otomatik stash'e izlenmeyen dosyaları da kat", local = "Otomatik saklamaya izlenmeyen dosyaları da kat" }
 include_untracked_in_autostash_help = { git = "Otomatik stash'in izlenmeyen dosyaları da alıp almayacağı (aksi halde yalnızca izlenen değişiklikler stash'lenir ve geri konur).", local = "Otomatik saklamanın izlenmeyen dosyaları da alıp almayacağı (aksi halde yalnızca izlenen değişiklikler saklanır ve geri konur)." }
 hosting_refresh_minutes = { git = "{$prs} ve Issue Yenileme", local = "{$^prs} ve Issue Yenileme" }
@@ -2346,6 +2346,7 @@ autostash_continue = { git = "Değişiklikleri stash'le ve devam et", local = "D
 autostash_always = { git = "Her zaman otomatik stash'le", local = "Her zaman otomatik sakla" }
 autostash_title = { git = "Yerel değişiklikler {operation} işlemini engelliyor", local = "Yerel değişiklikler {operation} işlemini engelliyor" }
 autostash_message = { git = "Yerel değişiklikleriniz {operation} işlemini engelliyor - stash'lenip devam edilsin mi?", local = "Yerel değişiklikleriniz {operation} işlemini engelliyor - saklanıp devam edilsin mi?" }
+autostash_stash_order = { git = "Yerel değişiklikleriniz {operation} işlemini engelliyor - önce yeni bir stash@{{0}} olarak stash'lenip seçilen stash uygulansın, ardından değişiklikleriniz üstüne geri konsun mu?", local = "Yerel değişiklikleriniz {operation} işlemini engelliyor - önce yeni bir stash@{{0}} olarak saklanıp seçilen uygulansın, ardından değişiklikleriniz üstüne geri konsun mu?" }
 tip_fetch_all = { git = "Her uzak depodan yeni {$commits} ve dalları fetch'le; hiçbir şey merge edilmez", local = "Her uzak depodan yeni {$commits} ve dalları indir; hiçbir şey birleştirilmez" }
 tip_pull_merge = { git = "Fetch, sonra dalı fast-forward et veya ayrışmışsa merge et", local = "Getir, sonra dalı fast-forward et veya ayrışmışsa birleştir" }
 tip_pull_ff_only = { git = "Fetch, sonra yalnızca fast-forward; ayrışmış dal reddedilir", local = "Getir, sonra yalnızca fast-forward; ayrışmış dal reddedilir" }
@@ -5631,6 +5632,7 @@ error_line = "hata: {error}"
 optimistic_wait = "Gönderilmedi: {action} sürerken {name} önceden gösteriliyor. Bittiğinde yeniden deneyin."
 optimistic_rolled_back = "{action} başarısız oldu; önceden gösterilen değişiklik geri alındı. {error}"
 folder_left_in_place = "{path} klasörü yerinde bırakıldı: başka bir program kullanıyor"
+autostash_kept = "Değişiklikleriniz yeni dala temiz biçimde uygulanamadı: stash@{{{id}}} içinde tutuluyor"
 unsaved_changes = "{path} içinde kaydedilmemiş değişiklikler var - önce kaydedin veya atın"
 auto_fetching = "her uzak depo otomatik fetch ediliyor..."
 ai_wrote_commit = "YZ bir commit mesajı yazdı - gözden geçirin, sonra commit edin"
@@ -11292,6 +11294,7 @@ wsl_distro = "WSL dağıtımı"
 wsl_distro_help = "WSL'deki git'in çalıştığı Linux dağıtımı, `wsl --list` çıktısındaki adıyla; boş: WSL'nin varsayılan dağıtımı. WSL'deki git ana arka uç olarak ya da her işlem için seçilebilir (yalnızca Windows). Tüm git komutları için tek bir wsl.exe başlatır; hook'lar Linux'ta çalışır, Git LFS dağıtımda git-lfs gerektirir ve SSH dağıtımın kendi anahtarlarını ve aracısını kullanır."
 wsl_ready = "WSL'deki git: {distro}, git {version}"
 wsl_checking = "WSL'deki git: denetleniyor..."
+wsl_found = "WSL'deki git: {distro}, git henüz denetlenmedi (orada çalışan ilk git komutu denetler)"
 wsl_unavailable = "WSL'deki git kullanılamıyor: {reason}"
 wsl_mixed = "İndeksi okuyan işlemlerin bazıları WSL'deki git'i, bazıları bir Windows arka ucunu kullanıyor: her biri diğerinin yenilediği tüm dosyaları yeniden okur, bu da büyük bir depoda yavaştır. Her depoyu tek tarafta tutun."
 wsl_not_windows = "yalnızca Windows'ta çalışır."

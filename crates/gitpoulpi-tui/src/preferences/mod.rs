@@ -394,6 +394,13 @@ pub(crate) struct PreferencesState {
     confirm_undo_off: Option<crate::dialog_kit::Confirm<bool>>,
     /// The "close Settings?" question of the close guard, when up.
     close_ask: Option<close_guard::CloseAsk>,
+    /// What the Git backend page knows about git in WSL. Reading it runs
+    /// nothing; the page asks it to look (`wsl.exe --list` only) once per
+    /// distribution while this screen is open (`git_backend_page`). The
+    /// testable constructor's never looks; `open` takes the process's.
+    pub(crate) wsl: std::sync::Arc<gitpoulpi_cli_backend::wsl::check::WslChecker>,
+    /// The distributions this opening of Settings already asked about.
+    wsl_asked: std::cell::RefCell<std::collections::HashSet<String>>,
 }
 
 /// The section the Settings screen was last left on, so reopening it
@@ -520,6 +527,7 @@ impl PreferencesState {
         state.tools_start(None);
         state.folder_menu_start(None);
         state.install_read();
+        state.wsl = gitpoulpi_cli_backend::wsl::check::WslChecker::global();
         state
     }
 
@@ -647,6 +655,8 @@ impl PreferencesState {
             shown_setting: None,
             confirm_undo_off: None,
             close_ask: None,
+            wsl: std::sync::Arc::new(gitpoulpi_cli_backend::wsl::check::WslChecker::inert()),
+            wsl_asked: Default::default(),
         };
         state.rescan_user_themes();
         state.ai_probe_keys();
@@ -915,7 +925,12 @@ impl PreferencesState {
     // ---------------------------------------------------------------
 
     fn fields(&self) -> Vec<Field> {
-        self.fields_of(self.current_section())
+        let section = self.current_section();
+        if section == PrefSection::GitBackend {
+            // The page on screen: the one place that looks at git in WSL.
+            self.ask_wsl();
+        }
+        self.fields_of(section)
     }
 
     /// The rows of `section` as its front tab shows them.

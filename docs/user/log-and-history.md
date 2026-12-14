@@ -623,7 +623,7 @@ All of it is also available as `gitpoulpi fetch`, `pull` and `push` in the
 
 When uncommitted changes block a checkout, pull, merge or rebase, GitPoulpi can
 move them aside for you: it stashes them, runs the operation, then pops the
-stash. *Settings > Synchronization > Auto-stash before checkout, pull, merge or rebase*
+stash. *Settings > Synchronization > Auto-stash local changes when they block an operation*
 (`general.auto_stash`):
 
 - **ask** (default): a dialog offers *Stash changes and continue*, *Always stash automatically* (the same, and it sets `general.auto_stash = "always"` so you are not asked again; Settings > Synchronization turns it back) or *Cancel*.
@@ -632,6 +632,11 @@ stash. *Settings > Synchronization > Auto-stash before checkout, pull, merge or 
 
 *Include untracked files in auto-stash* also takes untracked files. A clean tree
 never sees a stash. The stash, the operation and the pop are each undoable.
+
+It also covers the checkout that follows creating a branch (*Create branch here...*, a remote branch or a pull request checked out as a new branch), an interactive rebase, a cherry-pick, a revert, and a stash pop or apply. When only untracked files are in the way and the setting above is off, the stash takes the untracked files that block, and only those.
+
+- **A new branch**: your changes are stashed, the branch is created and checked out, and the stash is popped on it. If they do not apply cleanly there, the branch stays checked out, your changes are taken back out of its files (a copy is kept under `refs/gitpoulpi-backup/autostash-keep-<time>`) and kept as an ordinary stash, and the status line says which one (*... kept in stash@{0}*); there is no banner. Undo takes back the branch, then the stash.
+- **A stash pop or apply**: your changes first become a new, separate stash@{0}, so the stash you chose moves one place down; it is applied, then your changes are popped back on top. The dialog says this order. If the chosen stash conflicts, your changes wait in stash@{0} (the banner) until the conflicts are resolved. While an auto-stash is pending, a stash pop or apply never stashes on top of it.
 
 If the stash cannot be put back (it conflicts with the result, or a merge or
 rebase stopped on its own conflict), it stays in the stash list. A **banner

@@ -46,6 +46,7 @@ mod tokens;
 mod updates_rows;
 mod view_memory;
 mod workflow;
+mod wsl_check;
 
 /// A configured, unverified profile, the way the page leaves one:
 /// no token yet, so the cache says `Some(false)` without a store call.

@@ -46,20 +46,26 @@ pub(super) async fn stash(session: &mut Session, action: StashAction) -> Result<
             crate::ai_cmd::report_truncated(&mut out, &mut human, &truncated);
             Ok(emitted(out, human))
         }
-        StashAction::Pop { id } => {
+        StashAction::Pop { id, autostash } => {
             let id = stash_id(id)?;
             session
-                .call::<()>(OperationKind::StashPop, json!({ "id": id }))
+                .call::<()>(
+                    OperationKind::StashPop,
+                    super::with_autostash(json!({ "id": id }), autostash),
+                )
                 .await?;
             Ok(emitted(
                 json!({ "popped": id }),
                 format!("popped stash@{{{}}}", id.0),
             ))
         }
-        StashAction::Apply { id } => {
+        StashAction::Apply { id, autostash } => {
             let id = stash_id(id)?;
             session
-                .call::<()>(OperationKind::StashApply, json!({ "id": id }))
+                .call::<()>(
+                    OperationKind::StashApply,
+                    super::with_autostash(json!({ "id": id }), autostash),
+                )
                 .await?;
             Ok(emitted(
                 json!({ "applied": id }),

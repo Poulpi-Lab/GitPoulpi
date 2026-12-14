@@ -348,8 +348,8 @@ log_git_timings_help = "Toont elke git-aanroep met de backend die hem uitvoerde 
 commit_count = "Totaal aantal {$commits} tellen met"
 # context: help of the setting above
 commit_count_help = "Hoe de statusbalk het totaal in geladen / totaal bepaalt. Systeem-git start één git-proces (normaal het snelst). libgit2 telt binnen GitPoulpi en start geen proces: kies dit waar het starten van een proces traag is. Uit toont alleen de geladen {$commits}. Geldt direct."
-auto_stash = "Auto-{$stash} voor checkout, {$pull}, {$merge} of {$rebase}"
-auto_stash_help = { git = "Wat te doen als een checkout, pull, merge of rebase door lokale wijzigingen wordt geblokkeerd. ask: een dialoogvenster biedt aan ze te stashen, de bewerking uit te voeren en de stash weer te poppen; always: dat doen zonder te vragen; never: weigeren, zoals git.", local = "Wat te doen als een checkout, pull, samenvoeging of rebase door lokale wijzigingen wordt geblokkeerd. ask: een dialoogvenster biedt aan ze in berging te zetten, de bewerking uit te voeren en de berging weer terug te zetten; always: dat doen zonder te vragen; never: weigeren, zoals git." }
+auto_stash = "Auto-{$stash} van lokale wijzigingen die een bewerking blokkeren"
+auto_stash_help = { git = "Wat te doen als lokale wijzigingen een bewerking blokkeren, zoals een checkout, pull, merge of rebase. ask: een dialoogvenster biedt aan ze te stashen, de bewerking uit te voeren en de stash weer te poppen; always: dat doen zonder te vragen; never: weigeren, zoals git.", local = "Wat te doen als lokale wijzigingen een bewerking blokkeren, zoals een checkout, pull, samenvoeging of rebase. ask: een dialoogvenster biedt aan ze in berging te zetten, de bewerking uit te voeren en de berging weer terug te zetten; always: dat doen zonder te vragen; never: weigeren, zoals git." }
 include_untracked_in_autostash = { git = "Niet-gevolgde bestanden opnemen in auto-stash", local = "Niet-gevolgde bestanden opnemen in auto-berging" }
 include_untracked_in_autostash_help = { git = "Of de automatische stash ook niet-gevolgde bestanden meeneemt (anders worden alleen gevolgde wijzigingen gestasht en teruggezet).", local = "Of de automatische berging ook niet-gevolgde bestanden meeneemt (anders worden alleen gevolgde wijzigingen in berging gezet en teruggezet)." }
 hosting_refresh_minutes = "Vernieuwing {$prs} & issues"
@@ -2346,6 +2346,7 @@ autostash_continue = { git = "Wijzigingen stashen en doorgaan", local = "Wijzigi
 autostash_always = { git = "Altijd automatisch stashen", local = "Altijd automatisch in {$stash} zetten" }
 autostash_title = { git = "Lokale wijzigingen blokkeren de {operation}", local = "Lokale wijzigingen blokkeren de {operation}" }
 autostash_message = { git = "Je lokale wijzigingen blokkeren de {operation} - stashen en doorgaan?", local = "Je lokale wijzigingen blokkeren de {operation} - in {$stash} zetten en doorgaan?" }
+autostash_stash_order = { git = "Je lokale wijzigingen blokkeren de {operation} - eerst stashen in een nieuwe stash@{{0}}, de gekozen stash toepassen en daarna je wijzigingen er weer bovenop zetten?", local = "Je lokale wijzigingen blokkeren de {operation} - eerst in een nieuwe {$stash} stash@{{0}} zetten, de gekozen toepassen en daarna je wijzigingen er weer bovenop zetten?" }
 tip_fetch_all = { git = "Fetch nieuwe {$commits} en branches van elke remote; er wordt niets gemerged", local = "Download nieuwe {$commits} en branches van elke remote; er wordt niets samengevoegd" }
 tip_pull_merge = { git = "Fetch, dan fast-forward van de branch, of merge als hij is uiteengelopen", local = "Ophalen, dan fast-forward van de branch, of samenvoegen als hij is uiteengelopen" }
 tip_pull_ff_only = { git = "Fetch, dan alleen fast-forward; een uiteengelopen branch wordt geweigerd", local = "Ophalen, dan alleen fast-forward; een uiteengelopen branch wordt geweigerd" }
@@ -5626,6 +5627,7 @@ error_line = "fout: {error}"
 optimistic_wait = "Niet verstuurd: {name} wordt vooraf getoond terwijl {action} loopt. Probeer het opnieuw als het klaar is."
 optimistic_rolled_back = "{action} is mislukt; de vooraf getoonde wijziging is teruggedraaid. {error}"
 folder_left_in_place = "Map {path} blijft staan: in gebruik door een ander programma"
+autostash_kept = "Je wijzigingen pasten niet zonder conflicten op de nieuwe branch: ze blijven bewaard in stash@{{{id}}}"
 unsaved_changes = "niet-opgeslagen wijzigingen in {path} - sla ze eerst op of verwerp ze"
 auto_fetching = "elke remote automatisch ophalen..."
 ai_wrote_commit = "AI schreef een commitbericht - controleer het en commit dan"
@@ -11287,6 +11289,7 @@ wsl_distro = "WSL-distributie"
 wsl_distro_help = "De Linux-distributie waarin Git in WSL draait, zoals `wsl --list` die noemt; leeg: de standaarddistributie van WSL. Git in WSL kies je als hoofdbackend of per bewerking (alleen Windows). Het start één wsl.exe voor al zijn git-opdrachten; hooks draaien in Linux, Git LFS heeft git-lfs in de distributie nodig en SSH gebruikt de sleutels en agent van de distributie zelf."
 wsl_ready = "Git in WSL: {distro}, git {version}"
 wsl_checking = "Git in WSL: controleren..."
+wsl_found = "Git in WSL: {distro}, git nog niet gecontroleerd (het eerste git-commando dat daar draait controleert het)"
 wsl_unavailable = "Git in WSL is niet beschikbaar: {reason}"
 wsl_mixed = "Sommige bewerkingen die de index lezen gebruiken Git in WSL en andere een Windows-backend: elk leest alle bestanden opnieuw die de ander heeft bijgewerkt, wat traag is bij een grote repository. Houd elke repository aan één kant."
 wsl_not_windows = "het werkt alleen op Windows."

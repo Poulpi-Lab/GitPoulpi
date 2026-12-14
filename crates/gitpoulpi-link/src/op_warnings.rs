@@ -36,6 +36,7 @@ pub fn text(warning: &OpWarning) -> String {
         OpWarning::FolderLeftInPlace { path } => {
             gitpoulpi_i18n::msg::window::folder_left_in_place(path)
         }
+        OpWarning::AutoStashKept { stash } => gitpoulpi_i18n::msg::window::autostash_kept(*stash),
     }
 }
 

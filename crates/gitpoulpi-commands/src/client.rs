@@ -93,6 +93,9 @@ pub struct Session {
     /// carry it as `origin`, which the daemon writes into their journal
     /// entries (`gitpoulpi_core::domain::SequenceOrigin`).
     origin: Option<gitpoulpi_core::domain::SequenceOrigin>,
+    /// The warnings of the last answer (`Response::warnings`), for a command
+    /// that reports them in its JSON (`take_warnings`).
+    last_warnings: Vec<gitpoulpi_core::warnings::OpWarning>,
 }
 
 impl Session {
@@ -122,6 +125,7 @@ impl Session {
             cancel_on_disconnect: false,
             may_trust: false,
             origin: None,
+            last_warnings: Vec::new(),
         })
     }
 
@@ -147,6 +151,7 @@ impl Session {
             cancel_on_disconnect: false,
             may_trust: false,
             origin: None,
+            last_warnings: Vec::new(),
         })
     }
 
@@ -259,6 +264,11 @@ impl Session {
         })
     }
 
+    /// The warnings the last answer carried (also printed on stderr), taken.
+    pub fn take_warnings(&mut self) -> Vec<gitpoulpi_core::warnings::OpWarning> {
+        std::mem::take(&mut self.last_warnings)
+    }
+
     /// Marks (or, with `None`, stops marking) the requests that follow as a
     /// sequence step's.
     pub fn set_origin(&mut self, origin: Option<gitpoulpi_core::domain::SequenceOrigin>) {
@@ -314,6 +324,7 @@ impl Session {
         for warning in &response.warnings {
             eprintln!("warning: {warning}");
         }
+        self.last_warnings = response.warnings;
         match response.result {
             Ok(value) => serde_json::from_value(value)
                 .map(Ok)

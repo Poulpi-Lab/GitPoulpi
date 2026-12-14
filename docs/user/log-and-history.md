@@ -111,6 +111,10 @@ terminal: `gitpoulpi mailmap list|check|add`.
   right-click on the lit funnel, the palette's *Log: Clear Author Filter*, or
   `Esc` in the Log (after a selection, which `Esc` drops first; inside the popup
   `Esc` first empties the search field, then closes the popup and keeps the filter).
+  In the desktop app each author row has a checkbox and **Clear filter** comes
+  last: `Down` moves from the search field to the rows, `Up` / `Down` move
+  between them, `Space` or `Enter` ticks or unticks the focused author, and `Up`
+  on the first row goes back to the field with its text selected.
   While it is on, Up/Down (and PageUp/PageDown, Home/End) move the selection only between the lit commits, skipping the dimmed ones; a click still selects any row.
   The authors are those of the commits the Log has loaded (mailmap applied, as
   in the column), and the filter is remembered per repository, across tab

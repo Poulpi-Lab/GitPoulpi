@@ -786,17 +786,6 @@ impl Render for AboutView {
                 .rounded(zpx(4.0))
                 .shadow_md()
                 .when(searchable, |d| {
-                    let (text, color) = if filter.is_empty() {
-                        (
-                            format!(
-                                "\u{2315} {}",
-                                gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
-                            ),
-                            skin.muted,
-                        )
-                    } else {
-                        (format!("\u{2315} {filter}\u{2588}"), skin.text)
-                    };
                     d.child(
                         div()
                             .debug_selector(|| "about-picker-search".into())
@@ -805,8 +794,13 @@ impl Render for AboutView {
                             .px_2()
                             .flex()
                             .items_center()
-                            .text_color(color)
-                            .child(SharedString::from(text)),
+                            .child(crate::util::caret::search_line(
+                                "about-picker-search",
+                                &self.focus,
+                                &filter,
+                                gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get(),
+                                &skin,
+                            )),
                     )
                 })
                 .children(shown.iter().map(|&ix| (ix, &ways[ix])).map(|(ix, w)| {

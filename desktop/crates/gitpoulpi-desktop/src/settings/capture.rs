@@ -193,8 +193,10 @@ impl Render for CaptureView {
         } else {
             msg::press_new(def.display_label(), esc)
         };
-        let shown = match (&self.cap.typing, self.cap.chord) {
-            (Some(text), _) => format!("{text}\u{2588}"),
+        // Typing a key's name: the text and the caret after it (`util::caret`).
+        let typing = self.cap.typing.clone();
+        let shown = match (&typing, self.cap.chord) {
+            (Some(text), _) => text.clone(),
             (None, Some(chord)) => msg::key_value(chord),
             (None, None) => msg::KEY_WAITING.get().to_string(),
         };
@@ -217,7 +219,17 @@ impl Render for CaptureView {
                     .text_base()
                     .font_weight(gpui_kit::FontWeight::BOLD)
                     .text_color(skin.accent)
-                    .child(SharedString::from(shown)),
+                    .flex()
+                    .items_center()
+                    .child(SharedString::from(shown))
+                    .when_some(typing, |d, text| {
+                        d.child(crate::util::caret::caret(
+                            "capture-typing",
+                            &self.focus,
+                            &text,
+                            skin.accent,
+                        ))
+                    }),
             );
         if let Some(why) = self.cap.error.clone().or(self.cap.analysis.refusal.clone()) {
             body = body.child(

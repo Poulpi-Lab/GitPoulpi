@@ -10,6 +10,7 @@
 //! `columns` (widths, header, resize), `rows` (one row's cells), `pills` (ref pills).
 
 mod author_popup;
+pub use author_popup::AuthorPopupFocus;
 mod authors;
 pub mod avatar;
 pub(crate) mod cell_text;
@@ -796,7 +797,7 @@ impl Render for LogPanel {
             .children(self.menu.clone())
             .children(self.ref_popup_overlay(&skin, cx))
             .children(self.chooser_overlay(&skin, cx))
-            .children(self.author_popup_overlay(&skin, cx))
+            .children(self.author_popup_overlay(&skin, window, cx))
     }
 }
 

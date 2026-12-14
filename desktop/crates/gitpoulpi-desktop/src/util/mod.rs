@@ -1,6 +1,7 @@
 //! Small pure helpers shared by the panels.
 
 pub mod bar_fit;
+pub mod caret;
 pub mod drag_copy;
 pub mod flat_input;
 pub mod focus_mark;

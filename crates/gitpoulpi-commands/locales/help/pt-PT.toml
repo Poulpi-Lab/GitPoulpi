@@ -1269,11 +1269,11 @@ repo-auth = "Com que identidade este repositório se autentica (HTTPS e SSH): a 
 "sequence validate" = "Verifica uma sequência contra o vocabulário de passos: passos desconhecidos ou excluídos, opções erradas, uma pausa forçada. Sem id nem ficheiro, todas as sequências visíveis. Código de saída 2 quando algo tem um problema"
 "sequence validate --file" = "Verifica antes as sequências deste ficheiro TOML (`[[sequences]]`)"
 "sequence validate --id" = "O id da sequência"
-"branch create --checkout" = "Faz também checkout da nova branch, na mesma operação (uma só anulação)"
+"branch create --checkout" = "Faz também checkout da nova branch, na mesma operação (um só passo de desfazer)"
 "branch create --autostash" = "Com `--checkout`: guarda em stash as alterações locais que impedem o checkout, cria a branch e faz checkout dela, depois aplica o stash na nova branch. Se as alterações não se aplicarem sem conflitos aí, ficam na lista de stashes como um stash normal (`warnings` na saída indica qual)"
 "branch track --autostash" = "Guarda em stash as alterações locais que impedem o checkout, cria a branch e faz checkout dela, depois aplica o stash na nova branch (fica como stash normal se não se aplicar sem conflitos aí)"
-"stash pop --autostash" = "Há alterações locais no caminho: primeiro vão para um stash novo e separado, stash@{0} (o stash escolhido passa para o índice seguinte), faz pop do escolhido e depois as suas voltam por cima"
-"stash apply --autostash" = "Há alterações locais no caminho: primeiro vão para um stash novo e separado, stash@{0} (o stash escolhido passa para o índice seguinte), aplica o escolhido e depois as suas voltam por cima"
+"stash pop --autostash" = "Quando há alterações locais a estorvar, guarda-as primeiro num stash novo e separado, stash@{0} (o stash escolhido desce um índice), faz pop do escolhido e depois repõe as suas por cima"
+"stash apply --autostash" = "Quando há alterações locais a estorvar, guarda-as primeiro num stash novo e separado, stash@{0} (o stash escolhido desce um índice), aplica o escolhido e depois repõe as suas por cima"
 "cherry-pick --autostash" = 'Guarda em stash as alterações locais que impedem a operação, executa-a e depois aplica o stash (o que `general.auto_stash = "always"` faz)'
 "revert --autostash" = 'Guarda em stash as alterações locais que impedem a operação, executa-a e depois aplica o stash (o que `general.auto_stash = "always"` faz)'
 "hosting checkout-pr --autostash" = 'Guarda em stash as alterações locais que impedem a operação, executa-a e depois aplica o stash (o que `general.auto_stash = "always"` faz)'

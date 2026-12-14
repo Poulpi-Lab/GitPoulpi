@@ -1272,8 +1272,8 @@ repo-auth = "Con qué identidad se autentica este repositorio (HTTPS y SSH): la 
 "branch create --checkout" = "Activa también la nueva rama, en la misma operación (una sola acción de deshacer)"
 "branch create --autostash" = "Con `--checkout`: guarda en stash los cambios locales que impiden el checkout, crea la rama y la activa, y luego recupera el stash en la nueva rama. Si los cambios no se aplican limpiamente ahí, quedan en la lista de stashes como un stash normal (`warnings` en la salida dice cuál)"
 "branch track --autostash" = "Guarda en stash los cambios locales que impiden el checkout, crea la rama y la activa, y luego recupera el stash en la nueva rama (queda como stash normal si no se aplica limpiamente ahí)"
-"stash pop --autostash" = "Hay cambios locales en medio: primero se guardan en un stash nuevo y separado, stash@{0} (el stash elegido pasa al índice siguiente), se hace pop del elegido y luego se recuperan los suyos encima"
-"stash apply --autostash" = "Hay cambios locales en medio: primero se guardan en un stash nuevo y separado, stash@{0} (el stash elegido pasa al índice siguiente), se aplica el elegido y luego se recuperan los suyos encima"
+"stash pop --autostash" = "Si hay cambios locales que estorban, primero se guardan en un stash nuevo y separado, stash@{0} (el stash elegido baja un índice), se hace pop del elegido y luego se recuperan tus cambios encima"
+"stash apply --autostash" = "Si hay cambios locales que estorban, primero se guardan en un stash nuevo y separado, stash@{0} (el stash elegido baja un índice), se aplica el elegido y luego se recuperan tus cambios encima"
 "cherry-pick --autostash" = 'Guarda en stash los cambios locales que lo impiden, ejecuta la operación y luego recupera el stash (lo que hace `general.auto_stash = "always"`)'
 "revert --autostash" = 'Guarda en stash los cambios locales que lo impiden, ejecuta la operación y luego recupera el stash (lo que hace `general.auto_stash = "always"`)'
 "hosting checkout-pr --autostash" = 'Guarda en stash los cambios locales que lo impiden, ejecuta la operación y luego recupera el stash (lo que hace `general.auto_stash = "always"`)'

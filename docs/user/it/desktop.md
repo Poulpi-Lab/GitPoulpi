@@ -244,8 +244,9 @@ ciascuna di esse con *(solo interfaccia del terminale)*.
 | Tastiera e mouse | Protocollo tastiera Kitty, Mouse attivo, Righe della rotella del mouse |
 
 Poiché ogni riga della scheda **Generali** di **Tastiera e mouse** è
-un'impostazione del terminale, nella finestra desktop quella pagina si apre
-sulla sua scheda **Scorciatoie da tastiera**.
+un'impostazione del terminale, la finestra desktop non elenca quella scheda: la
+pagina si apre direttamente sulle sue **Scorciatoie da tastiera**. Lo stesso
+vale per ogni scheda delle Impostazioni senza righe.
 
 ## Cosa resta nell'interfaccia del terminale
 

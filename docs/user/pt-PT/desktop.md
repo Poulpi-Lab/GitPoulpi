@@ -244,8 +244,9 @@ uma delas como *(só na UI de terminal)*.
 | Teclado e rato | Protocolo de teclado do Kitty, Rato ativado, Linhas da roda do rato |
 
 Como todas as linhas do separador **Geral** de **Teclado e rato** são
-definições de terminal, essa página abre no separador **Atalhos de teclado** na
-janela de ambiente de trabalho.
+definições de terminal, a janela de ambiente de trabalho não lista esse
+separador: a página abre diretamente nos **Atalhos de teclado**. O mesmo se
+aplica a qualquer separador das Definições sem linhas.
 
 ## O que fica na UI de terminal
 

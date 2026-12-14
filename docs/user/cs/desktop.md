@@ -226,8 +226,9 @@ Nastavení vynechává (`offered_to()` v
 | Klávesnice a myš | Klávesnicový protokol Kitty, Myš zapnuta, Řádků na kolečko myši |
 
 Protože každý řádek karty **Obecné** na stránce **Klávesnice a myš** je
-terminálové nastavení, otevírá se tato stránka v desktopovém okně na kartě
-**Klávesové zkratky**.
+terminálové nastavení, desktopové okno tuto kartu nezobrazuje: stránka se
+otevírá rovnou na **Klávesových zkratkách**. Totéž platí pro každou kartu
+Nastavení, která nemá žádné řádky.
 
 ## Co zůstává v terminálovém UI
 

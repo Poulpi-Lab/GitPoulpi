@@ -238,7 +238,9 @@ uma delas como *(só na interface de terminal)*.
 | Teclado e mouse | Protocolo de teclado do Kitty, Mouse ativado, Linhas da roda do mouse |
 
 Como todas as linhas da aba **Geral** de **Teclado e mouse** são configurações
-de terminal, essa página abre na aba **Atalhos de teclado** na janela desktop.
+de terminal, a janela desktop não lista essa aba: a página abre direto nos
+**Atalhos de teclado**. O mesmo vale para qualquer aba das Configurações sem
+linhas.
 
 ## O que fica na interface de terminal
 

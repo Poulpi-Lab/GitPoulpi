@@ -125,6 +125,46 @@ fn the_strip_switches_tabs_by_click_and_by_alt_arrows_and_the_list_sits_beside_t
     assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), SubTab::List);
 }
 
+/// A sub-section with no rows is not listed: the Keyboard & mouse page's General tab holds only terminal
+/// rows, so a click on the page in the section list opens its Keybindings directly, with no tab strip,
+/// and `Alt+Left` cannot bring the empty General back. Every tabbed page follows the same rule.
+///
+/// Falsified: with the strip drawn for every tabbed page, `settings-tabs` shows on Keyboard & mouse.
+#[gpui_kit::test]
+fn a_settings_sub_section_with_no_rows_is_not_listed(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir, _repo) = open(cx);
+    // Something else in front first, with General picked on Profiles (a page whose General has rows).
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Profiles, w, cx));
+    assert!(drawn(cx, window, "settings-tabs"));
+    let n = on_view(cx, window, |v, _, _| {
+        v.pages().iter().position(|p| *p == Page::Keybindings)
+    })
+    .expect("Keyboard & mouse is listed");
+    click(cx, window, &format!("settings-page-{n}"));
+    assert_eq!(on_view(cx, window, |v, _, _| v.page()), Page::Keybindings);
+    assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), SubTab::List);
+    assert!(
+        !drawn(cx, window, "settings-tabs"),
+        "no strip: the empty General is not listed"
+    );
+    assert!(
+        drawn(cx, window, "keys-search"),
+        "the Keybindings are on screen"
+    );
+    press(cx, window, "alt-left");
+    assert_eq!(on_view(cx, window, |v, _, _| v.sub_tab()), SubTab::List);
+    // The rule for every page: a tabbed page shows its strip only when its General has rows.
+    for page in on_view(cx, window, |v, _, _| v.pages()) {
+        if !page.has_sub_tabs() {
+            continue;
+        }
+        on_view(cx, window, |v, w, cx| v.set_page(page, w, cx));
+        let empty = on_view(cx, window, |v, _, _| v.general_empty(page));
+        assert_eq!(drawn(cx, window, "settings-tabs"), !empty, "{page:?}");
+    }
+}
+
 #[gpui_kit::test]
 fn tab_walks_sections_list_and_rows_on_a_list_tab_and_two_stops_elsewhere(cx: &mut TestAppContext) {
     gitpoulpi_desktop::process_lock::exclusive();

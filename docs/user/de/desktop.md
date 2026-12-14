@@ -246,8 +246,9 @@ ihnen mit *(nur Terminal-UI)*.
 | Tastatur & Maus | Kitty-Tastaturprotokoll, Maus aktiviert, Zeilen pro Mausrad-Raste |
 
 Da jede Zeile des Tabs **Allgemein** von **Tastatur & Maus** eine
-Terminal-Einstellung ist, öffnet sich diese Seite im Desktop-Fenster auf ihrem
-Tab **Tastenbelegung**.
+Terminal-Einstellung ist, zeigt das Desktop-Fenster diesen Tab nicht an: Die
+Seite öffnet sich direkt auf ihrer **Tastenbelegung**. Das gilt für jeden Tab
+der Einstellungen ohne Zeilen.
 
 ## Was in der Terminal-UI bleibt
 

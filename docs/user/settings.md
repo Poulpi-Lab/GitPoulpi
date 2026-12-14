@@ -296,7 +296,7 @@ your local changes meanwhile.
 | **Auto-prune tags** | Fetches also delete local tags that the remote has deleted. Only tags that had been on the remote are touched: a tag you never pushed is kept. Off by default, like git. Needs git 2.41 or newer. CLI: `gitpoulpi fetch --prune-tags`; config key [`general.auto_prune_tags`](config-toml.md#general). See [Branches, tags and the Refs sidebar](log-and-history.md#branches-tags-and-the-refs-sidebar). |
 | **Keep submodules up to date** | After a checkout or a pull, updates the submodules to the commits the repository records. See [Submodules](submodules.md). |
 | **Delete ".orig" files after merging** | After a merge completes, deletes the `*.orig` backup files. Off by default. |
-| **Auto-stash before checkout, pull, merge or rebase** | What to do when local changes block one of these operations: **ask** (a dialog offers to stash the changes, run the operation and restore the stash), **always** (do it without asking) or **never** (refuse). |
+| **Auto-stash local changes when they block an operation** | What to do when local changes block an operation, such as a checkout, pull, merge or rebase: **ask** (a dialog offers to stash the changes, run the operation and restore the stash), **always** (do it without asking) or **never** (refuse). |
 | **Include untracked files in auto-stash** | The automatic stash also takes untracked files. |
 
 Also on this page, under **Updates**:

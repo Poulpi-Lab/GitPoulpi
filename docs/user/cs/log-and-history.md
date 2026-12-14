@@ -558,7 +558,7 @@ Vše je také dostupné jako `gitpoulpi fetch`, `pull` a `push` v
 
 Když necommitnuté změny blokují checkout, pull, merge nebo rebase, GitPoulpi je
 umí odložit stranou za vás: odloží je do stashe, provede operaci a pak stash
-vrátí (pop). *Nastavení > Synchronizace > Auto-stash před checkoutem, pull, merge nebo rebase*
+vrátí (pop). *Nastavení > Synchronizace > Auto-stash místních změn, které blokují operaci*
 (`general.auto_stash`):
 
 - **zeptat se** (výchozí): dialog nabídne *Stashnout změny a pokračovat*, *Vždy
@@ -569,6 +569,11 @@ vrátí (pop). *Nastavení > Synchronizace > Auto-stash před checkoutem, pull, 
 
 *Zahrnout nesledované soubory do auto-stash* zahrne i nesledované soubory.
 Čistý strom stash nikdy neuvidí. Stash, operaci i pop lze každé vrátit zpět.
+
+Týká se i checkoutu po vytvoření větve (*Vytvořit větev zde...*, vzdálená větev nebo pull request vybraný jako nová větev), interaktivního rebase, cherry-picku, revertu a popu nebo apply stashe. Když překážejí jen nesledované soubory a nastavení výše je vypnuté, stash vezme blokující nesledované soubory, a jen ty.
+
+- **Nová větev**: vaše změny jdou do stashe, větev se vytvoří a přepne se na ni, pak se na ní stash vrátí popem. Pokud se tam nepoužije čistě, větev zůstane vybraná, vaše změny se z jejích souborů zase vyjmou (kopie zůstane v `refs/gitpoulpi-backup/autostash-keep-<time>`) a ponechají se jako běžný stash a stavový řádek řekne který (*... zůstávají ve stash@{0}*); banner není. Zpět vrátí větev a pak stash.
+- **Pop nebo apply stashe**: vaše změny se nejdřív stanou novým, samostatným stash@{0}, takže vybraný stash se posune o jedno místo dolů; ten se použije a pak se vaše změny vrátí navrch popem. Dialog toto pořadí uvádí. Pokud vybraný stash koliduje, vaše změny čekají ve stash@{0} (banner), dokud se konflikty nevyřeší. Dokud auto-stash čeká, pop ani apply stashe nikdy nedělá stash nad ním.
 
 Pokud stash nelze vrátit (koliduje s výsledkem, nebo se merge či rebase
 zastavil na vlastním konfliktu), zůstane v seznamu stashů. **Banner nad

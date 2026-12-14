@@ -481,7 +481,7 @@ impl RemoteUi {
             if let Some(ticket) = needed.ticket {
                 crate::daemon_link::cancel_ticket(ticket);
             }
-            return msg::autostash_message(&operation);
+            return autostash_status(&operation);
         }
         self.hold_ticket(needed.ticket);
         self.pending_autostash = Some(needed.action);
@@ -491,7 +491,20 @@ impl RemoteUi {
             col,
             row,
         ));
-        msg::autostash_message(&operation)
+        autostash_status(&operation)
+    }
+}
+
+/// The dialog's status line. A stash pop or apply says in which order the
+/// stashes go: the local changes become a new `stash@{0}` of their own, the
+/// chosen stash is applied, then the local changes come back on top. The
+/// words are the daemon's fixed vocabulary (`autostash::operation_word`).
+pub(crate) fn autostash_status(operation: &str) -> String {
+    const STASH_OPS: [&str; 2] = ["stash pop", "stash apply"]; // i18n-english
+    if STASH_OPS.contains(&operation) {
+        msg::autostash_stash_order(operation)
+    } else {
+        msg::autostash_message(operation)
     }
 }
 

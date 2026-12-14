@@ -291,7 +291,7 @@ robi z lokalnymi zmianami.
 | **Auto-prune tagów** | Fetch usuwa też lokalne tagi, które zniknęły ze zdalnego repozytorium. Dotyczy tylko tagów, które tam były: tag, którego nigdy nie wypchnięto (push), zostaje. Domyślnie wyłączone, tak jak w samym git. Wymaga git 2.41 lub nowszego. CLI: `gitpoulpi fetch --prune-tags`; klucz konfiguracji [`general.auto_prune_tags`](config-toml.md#general). Zobacz [Gałęzie, tagi i panel Refs](log-and-history.md#gałęzie-tagi-i-panel-refs). |
 | **Aktualizuj submoduły** | Po checkout lub pull aktualizuje submoduły do commitów zapisanych w repozytorium. Zob. [Submoduły](submodules.md). |
 | **Usuń pliki „.orig” po merge** | Po zakończeniu merge usuwa pliki kopii zapasowych `*.orig`. Domyślnie wyłączone. |
-| **Auto-stash przed checkout, pull, merge lub rebase** | Co robić, gdy lokalne zmiany blokują jedną z tych operacji: **pytaj** (okno proponuje zrobienie stasha zmian, wykonanie operacji i przywrócenie stasha), **zawsze** (robi to bez pytania) lub **nigdy** (odmawia). |
+| **Auto-stash lokalnych zmian, które blokują operację** | Co robić, gdy lokalne zmiany blokują operację, np. checkout, pull, merge lub rebase: **pytaj** (okno proponuje zrobienie stasha zmian, wykonanie operacji i przywrócenie stasha), **zawsze** (robi to bez pytania) lub **nigdy** (odmawia). |
 | **Uwzględnij nieśledzone pliki w auto-stash** | Automatyczny stash obejmuje też pliki nieśledzone. |
 
 Na tej stronie, w grupie **Aktualizacje**:

@@ -348,8 +348,8 @@ log_git_timings_help = "列出每次 git 调用及执行它的后端（libgit2 �
 commit_count = { git = "{$commits} 总数的统计方式", local = "{$commits}总数的统计方式" }
 # context: help of the setting above
 commit_count_help = { git = "状态栏中“已加载 / 总数”的总数是如何得出的。System git：启动一个 git 进程（通常最快）。libgit2：在 GitPoulpi 内部统计，不启动进程；在启动进程较慢的环境中请选它。关闭：只显示已加载的 {$commits}。立即生效。", local = "状态栏中“已加载 / 总数”的总数是如何得出的。System git：启动一个 git 进程（通常最快）。libgit2：在 GitPoulpi 内部统计，不启动进程；在启动进程较慢的环境中请选它。关闭：只显示已加载的{$commits}。立即生效。" }
-auto_stash = { git = "checkout、{$pull}、{$merge} 或 {$rebase} 前自动 {$stash}", local = "检出、{$pull}、{$merge}或{$rebase}前自动{$stash}" }
-auto_stash_help = { git = "当 checkout、{$pull}、{$merge} 或 {$rebase} 被本地更改阻止时的处理方式。ask：弹出对话框，提供 {$stash} 更改、执行操作、再 pop {$stash}；always：不询问直接这样做；never：像 git 一样直接拒绝。", local = "当检出、{$pull}、{$merge}或{$rebase}被本地更改阻止时的处理方式。ask：弹出对话框，提供{$stash}更改、执行操作、再弹出{$stash}；always：不询问直接这样做；never：像 git 一样直接拒绝。" }
+auto_stash = { git = "自动 {$stash} 阻碍操作的本地更改", local = "自动{$stash}阻碍操作的本地更改" }
+auto_stash_help = { git = "本地更改阻止某个操作（如 checkout、{$pull}、{$merge} 或 {$rebase}）时的处理方式。ask：弹出对话框，提供 {$stash} 更改、执行操作、再 pop {$stash}；always：不询问直接这样做；never：像 git 一样直接拒绝。", local = "本地更改阻止某个操作（如检出、{$pull}、{$merge}或{$rebase}）时的处理方式。ask：弹出对话框，提供{$stash}更改、执行操作、再弹出{$stash}；always：不询问直接这样做；never：像 git 一样直接拒绝。" }
 include_untracked_in_autostash = { git = "自动 {$stash} 包含未跟踪文件", local = "自动{$stash}包含未跟踪文件" }
 include_untracked_in_autostash_help = { git = "自动 {$stash} 是否也包含未跟踪的文件（否则只 {$stash} 并恢复已跟踪的更改）。", local = "自动{$stash}是否也包含未跟踪的文件（否则只{$stash}并恢复已跟踪的更改）。" }
 hosting_refresh_minutes = { git = "{$prs} 和议题刷新间隔", local = "{$PRS}和议题刷新间隔" }
@@ -2302,6 +2302,7 @@ autostash_continue = { git = "{$Stash} 更改并继续", local = "贮藏更改�
 autostash_always = { git = "总是自动 {$stash}", local = "总是自动{$stash}" }
 autostash_title = "本地更改阻止了 {operation}"
 autostash_message = { git = "你的本地更改阻止了 {operation} - 要 {$stash} 它们并继续吗？", local = "你的本地更改阻止了 {operation} - 要贮藏它们并继续吗？" }
+autostash_stash_order = { git = "你的本地更改阻止了 {operation} - 要先把它们 {$stash} 到新的 stash@{{0}}，应用所选的 {$stash}，再把你的更改放回上面吗？", local = "你的本地更改阻止了 {operation} - 要先把它们贮藏到新的 stash@{{0}}，应用所选的贮藏，再把你的更改放回上面吗？" }
 tip_fetch_all = { git = "从所有远程下载新的 {$commit} 和分支；不做任何 {$merge}", local = "从所有远程下载新的{$commit}和分支；不做任何合并" }
 tip_pull_merge = { git = "先 {$fetch}，然后 fast-forward 该分支，若已分叉则 {$merge}", local = "先获取，然后快进该分支，若已分叉则合并" }
 tip_pull_ff_only = { git = "先 {$fetch}，然后仅 fast-forward；已分叉的分支会被拒绝", local = "先获取，然后仅快进；已分叉的分支会被拒绝" }
@@ -5583,6 +5584,7 @@ error_line = "错误：{error}"
 optimistic_wait = "未发送：{action} 进行期间，{name} 是预先显示的。请在完成后重试。"
 optimistic_rolled_back = "{action} 失败；预先显示的更改已撤回。{error}"
 folder_left_in_place = "文件夹 {path} 已保留：正被其他程序占用"
+autostash_kept = "你的更改无法在新分支上干净地应用：已保留在 stash@{{{id}}} 中"
 unsaved_changes = "{path} 有未保存的更改 - 请先保存或放弃"
 auto_fetching = { git = "正在自动 {$fetch} 所有远程…", local = "正在自动{$fetch}所有远程…" }
 ai_wrote_commit = { git = "AI 已撰写 {$commit} 消息 - 请检查后再 {$commit}", local = "AI 已撰写{$commit}消息 - 请检查后再{$commit}" }

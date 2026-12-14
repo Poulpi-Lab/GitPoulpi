@@ -121,9 +121,14 @@ impl Situation {
 fn reason_word(reason: OperationKind) -> &'static str {
     use gitpoulpi_i18n::msg::autostash as m;
     match reason {
-        OperationKind::Checkout => m::REASON_CHECKOUT,
+        // A branch created (or fetched) and checked out is a checkout too.
+        OperationKind::Checkout
+        | OperationKind::BranchCreate
+        | OperationKind::BranchCreateTracking
+        | OperationKind::FetchRefAsBranch
+        | OperationKind::FastForward => m::REASON_CHECKOUT,
         OperationKind::Merge => m::REASON_MERGE,
-        OperationKind::Rebase => m::REASON_REBASE,
+        OperationKind::Rebase | OperationKind::RebaseInteractive => m::REASON_REBASE,
         OperationKind::Pull => m::REASON_PULL,
         _ => m::REASON_OPERATION,
     }

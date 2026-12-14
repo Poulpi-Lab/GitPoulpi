@@ -355,12 +355,17 @@ diff バーの `ファイル │ すべて` の切り替えの `ファイル` �
 
 ## 自動 stash
 
-未 commit の変更が checkout、pull、merge、rebase の妨げになるとき、GitPoulpi はそれらを一時的に退避できます。stash してから操作を実行し、その後 stash を pop します。*設定 > 同期 > checkout・Pull・Merge・Rebase 前に自動 stash*（`general.auto_stash`）：
+未 commit の変更が checkout、pull、merge、rebase の妨げになるとき、GitPoulpi はそれらを一時的に退避できます。stash してから操作を実行し、その後 stash を pop します。*設定 > 同期 > 操作を妨げるローカルの変更を自動stash*（`general.auto_stash`）：
 
 - **確認**（既定）：ダイアログに*変更を stash して続行*、*常に自動で stash する*（同じ動作に加えて `general.auto_stash = "always"` を設定するので、以後は尋ねられません。設定 > 同期で元に戻せます）、*キャンセル*が表示されます。CLI と MCP は、尋ねる代わりに失敗し、`--autostash` を案内します。
 - **常に**: 確認なしで実行します。**しない**: 操作は拒否されます。
 
 *自動 stash に未追跡ファイルを含める*は、未追跡ファイルも対象にします。クリーンなツリーでは stash は作られません。stash、操作、pop は、それぞれ元に戻せます。
+
+新しいブランチを作成した後の checkout（*ここにブランチを作成...*、新しいブランチとして checkout するリモートブランチや pull request）、対話的 rebase、cherry-pick、revert、stash の pop や apply も対象です。邪魔になっているのが未追跡ファイルだけで、上の設定がオフのときは、ブロックしている未追跡ファイルだけを stash に含めます。
+
+- **新しいブランチ**: 変更を stash し、ブランチを作成して checkout してから、そのブランチ上で stash を pop します。きれいに適用できない場合、ブランチは checkout されたままで、変更はそのファイルから取り除かれ（コピーは `refs/gitpoulpi-backup/autostash-keep-<time>` に残ります）、通常の stash として残ります。どの stash かはステータス行に表示されます（*... stash@{0} に残しました*）。バナーは出ません。元に戻すと、ブランチ、次に stash の順に戻ります。
+- **stash の pop や apply**: 変更はまず別の新しい stash@{0} になるので、選んだ stash は一つ下にずれます。それを適用してから、変更をその上に pop で戻します。この順序はダイアログに表示されます。選んだ stash が競合した場合、変更は競合が解決されるまで stash@{0}（バナー）で待ちます。自動 stash が保留中のときは、stash の pop や apply がその上にさらに stash を作ることはありません。
 
 stash を戻せなかった場合（結果と競合した、または merge や rebase が自身の競合で停止した場合）は、stash 一覧に残ります。**ログの上のバナー**に*自動 stash が保留中：checkout の前の変更は stash@{n} にあります*と表示されます。バナーは作業ツリーの今の状態に合わせて変わります。競合した pop の後は、競合が残っているか、解決済みか、戻した変更が破棄またはステージから外されたか（その場合は stash が唯一のコピーで、バナーがそう伝えます）を示します。状態に応じたボタンは次のとおりです。
 

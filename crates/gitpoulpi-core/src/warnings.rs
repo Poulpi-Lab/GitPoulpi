@@ -24,6 +24,11 @@ pub enum OpWarning {
     /// operation went on and the folder is left in place, empty. `path` is
     /// relative to the repository root, with `/` separators.
     FolderLeftInPlace { path: String },
+    /// A branch was created and checked out after an auto-stash, but the
+    /// stashed changes did not apply cleanly on it: they were taken back out
+    /// of the working tree and stay in the stash list as `stash@{stash}`, an
+    /// ordinary stash to apply when wanted.
+    AutoStashKept { stash: u32 },
 }
 
 impl std::fmt::Display for OpWarning {
@@ -34,6 +39,11 @@ impl std::fmt::Display for OpWarning {
             OpWarning::FolderLeftInPlace { path } => {
                 write!(f, "Folder {path} left in place: in use by another program")
             }
+            OpWarning::AutoStashKept { stash } => write!(
+                f,
+                "Your stashed changes did not apply cleanly on the new branch: they are kept \
+                 as stash@{{{stash}}}"
+            ),
         }
     }
 }

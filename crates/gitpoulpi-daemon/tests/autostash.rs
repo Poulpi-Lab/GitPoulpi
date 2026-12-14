@@ -1,6 +1,7 @@
 //! `general.auto_stash` through the daemon: a checkout, merge, rebase or
 //! pull blocked by local changes is refused (`never`), answered with the
 //! typed `NeedsAutoStash` (`ask`), or stashed, run and popped (`always`).
+//! The other covered operations are in `autostash/ops.rs`.
 //! The env var is process-global, so everything runs in one test.
 
 use std::sync::Arc;
@@ -1357,3 +1358,6 @@ async fn keep_as_stash_after_a_discard_only_clears_the_record() {
     }
     std::env::remove_var(ENV);
 }
+
+#[path = "autostash/ops.rs"]
+mod ops;

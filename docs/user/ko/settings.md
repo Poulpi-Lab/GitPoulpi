@@ -239,7 +239,7 @@ GitPoulpi가 저장소를 리모트와 맞춰 유지하는 방법과, 그동안 
 | **tag 자동 정리** | fetch가 리모트에서 삭제된 로컬 tag도 함께 삭제합니다. 리모트에 있었던 tag만 대상이므로 push한 적 없는 tag는 그대로 남습니다. git과 같이 기본값은 꺼짐. git 2.41 이상이 필요합니다. CLI: `gitpoulpi fetch --prune-tags`, 설정 키는 [`general.auto_prune_tags`](config-toml.md#general). 자세한 내용은 [브랜치, tag, Refs 사이드바](log-and-history.md#브랜치-tag-refs-사이드바)를 참고하세요. |
 | **서브모듈 최신 상태 유지** | checkout이나 pull 뒤에 서브모듈을 저장소가 기록한 commit으로 업데이트합니다. [서브모듈](submodules.md)을 참고하세요. |
 | **merge 후 ".orig" 파일 삭제** | merge가 끝난 뒤 `*.orig` 백업 파일을 삭제합니다. 기본값은 꺼짐. |
-| **checkout, pull, merge, rebase 전 자동 stash** | 로컬 변경 사항이 이 작업 중 하나를 막을 때의 동작: **묻기**(대화상자가 변경 사항을 stash하고 작업을 실행한 뒤 stash를 복원하도록 제안), **항상**(묻지 않고 수행) 또는 **안 함**(거부). |
+| **작업을 막는 로컬 변경 사항 자동 stash** | 로컬 변경 사항이 작업(checkout, pull, merge, rebase 등)을 막을 때의 동작: **묻기**(대화상자가 변경 사항을 stash하고 작업을 실행한 뒤 stash를 복원하도록 제안), **항상**(묻지 않고 수행) 또는 **안 함**(거부). |
 | **자동 stash에 추적되지 않는 파일 포함** | 자동 stash가 추적되지 않는 파일도 가져갑니다. |
 
 같은 페이지의 **업데이트** 아래에는 다음이 있습니다:

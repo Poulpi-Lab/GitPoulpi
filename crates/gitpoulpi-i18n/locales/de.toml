@@ -349,8 +349,8 @@ log_git_timings_help = "Listet jeden Git-Aufruf mit dem Backend, das ihn ausgef�
 commit_count = "Gesamtzahl der {$Commits} zählen mit"
 # context: help of the setting above
 commit_count_help = "Wie die Statuszeile die Gesamtzahl für „geladen / gesamt“ ermittelt. System-Git startet einen Git-Prozess (normalerweise am schnellsten). libgit2 zählt in GitPoulpi selbst und startet keinen Prozess: Wählen Sie es, wenn das Starten eines Prozesses langsam ist. Aus zeigt nur die geladenen {$Commits}. Wirkt sofort."
-auto_stash = "Auto-{$stash} vor Checkout, {$pull}, {$merge} oder {$rebase}"
-auto_stash_help = { git = "Was geschieht, wenn ein Checkout, Pull, Merge oder Rebase durch lokale Änderungen blockiert wird. ask: Ein Dialog bietet an, sie zu stashen, den Vorgang auszuführen und den Stash wieder zu poppen; always: das ohne Nachfrage tun; never: ablehnen, wie git es tut.", local = "Was geschieht, wenn ein Checkout, Holen, Zusammenführen oder Rebase durch lokale Änderungen blockiert wird. ask: Ein Dialog bietet an, sie beiseitezulegen, den Vorgang auszuführen und den Zwischenspeicher danach wiederherzustellen; always: das ohne Nachfrage tun; never: ablehnen, wie Git es tut." }
+auto_stash = "Auto-{$stash} lokaler Änderungen, die einen Vorgang blockieren"
+auto_stash_help = { git = "Was geschieht, wenn lokale Änderungen einen Vorgang blockieren, etwa einen Checkout, Pull, Merge oder Rebase. ask: Ein Dialog bietet an, sie zu stashen, den Vorgang auszuführen und den Stash wieder zu poppen; always: das ohne Nachfrage tun; never: ablehnen, wie git es tut.", local = "Was geschieht, wenn lokale Änderungen einen Vorgang blockieren, etwa einen Checkout, ein Holen, Zusammenführen oder Rebase. ask: Ein Dialog bietet an, sie beiseitezulegen, den Vorgang auszuführen und den Zwischenspeicher danach wiederherzustellen; always: das ohne Nachfrage tun; never: ablehnen, wie Git es tut." }
 include_untracked_in_autostash = { git = "Unversionierte Dateien in den Auto-Stash aufnehmen", local = "Unversionierte Dateien in den Auto-Zwischenspeicher aufnehmen" }
 include_untracked_in_autostash_help = { git = "Ob der automatische Stash auch unversionierte Dateien erfasst (sonst werden nur versionierte Änderungen gestasht und zurückgelegt).", local = "Ob der automatische Zwischenspeicher auch unversionierte Dateien erfasst (sonst werden nur versionierte Änderungen beiseitegelegt und zurückgelegt)." }
 hosting_refresh_minutes = { git = "Aktualisierung von {$prs} und Issues", local = "Aktualisierung von {$Prs} und Issues" }
@@ -2303,6 +2303,7 @@ autostash_continue = { git = "Änderungen stashen und fortfahren", local = "Änd
 autostash_always = { git = "Immer automatisch stashen", local = "Immer automatisch beiseitelegen" }
 autostash_title = { git = "Lokale Änderungen blockieren {operation}", local = "Lokale Änderungen blockieren {operation}" }
 autostash_message = { git = "Ihre lokalen Änderungen blockieren {operation} - stashen und fortfahren?", local = "Ihre lokalen Änderungen blockieren {operation} - beiseitelegen und fortfahren?" }
+autostash_stash_order = { git = "Ihre lokalen Änderungen blockieren {operation} - zuerst in einen neuen stash@{{0}} stashen, den gewählten Stash anwenden und Ihre Änderungen dann darüber zurückholen?", local = "Ihre lokalen Änderungen blockieren {operation} - zuerst als neuen stash@{{0}} beiseitelegen, den gewählten anwenden und Ihre Änderungen dann darüber zurückholen?" }
 tip_fetch_all = { git = "Neue {$Commits} und Branches von jedem Remote herunterladen; nichts wird gemergt", local = "Neue {$Commits} und Branches von jedem Remote herunterladen; nichts wird zusammengeführt" }
 tip_pull_merge = { git = "Fetch, dann Fast-Forward des Branches, oder Merge bei Abweichung", local = "Abrufen, dann Vorspulen des Branches, oder Zusammenführen bei Abweichung" }
 tip_pull_ff_only = { git = "Fetch, dann nur Fast-Forward; ein abweichender Branch wird abgelehnt", local = "Abrufen, dann nur Vorspulen; ein abweichender Branch wird abgelehnt" }
@@ -5588,6 +5589,7 @@ error_line = "Fehler: {error}"
 optimistic_wait = "Nicht gesendet: {name} wird vorab angezeigt, solange {action} läuft. Versuchen Sie es danach erneut."
 optimistic_rolled_back = "{action} ist fehlgeschlagen; die vorab angezeigte Änderung wurde zurückgenommen. {error}"
 folder_left_in_place = "Ordner {path} blieb bestehen: wird von einem anderen Programm verwendet"
+autostash_kept = "Ihre Änderungen ließen sich auf dem neuen Branch nicht sauber anwenden: sie bleiben in stash@{{{id}}}"
 unsaved_changes = "ungespeicherte Änderungen in {path} - erst speichern oder verwerfen"
 auto_fetching = "alle Remotes werden automatisch abgerufen..."
 ai_wrote_commit = "die KI hat eine Commit-Nachricht geschrieben - prüfen, dann committen"

@@ -12,20 +12,36 @@ use super::*;
 
 pub(super) async fn branch(session: &mut Session, action: BranchAction) -> Result<Emitted, String> {
     match action {
-        BranchAction::Create { name, at } => {
+        BranchAction::Create {
+            name,
+            at,
+            checkout,
+            autostash,
+        } => {
             let at = resolve(session, at.as_deref().unwrap_or("HEAD")).await?;
             session
                 .call::<()>(
                     OperationKind::BranchCreate,
-                    json!({ "name": name, "at": at }),
+                    super::with_autostash(
+                        json!({ "name": name, "at": at, "checkout": checkout }),
+                        autostash,
+                    ),
                 )
                 .await?;
-            Ok(emitted(
-                json!({ "branch": name, "at": at }),
-                format!("created {name} at {}", short(at)),
-            ))
+            let mut out = json!({ "branch": name, "at": at, "checked_out": checkout });
+            let human = if checkout {
+                format!("created and checked out {name} at {}", short(at))
+            } else {
+                format!("created {name} at {}", short(at))
+            };
+            with_warnings(session, &mut out);
+            Ok(emitted(out, human))
         }
-        BranchAction::Track { upstream, name } => {
+        BranchAction::Track {
+            upstream,
+            name,
+            autostash,
+        } => {
             // The default local name is the *branch* part of the upstream,
             // so the configured remote is stripped (not whatever sits
             // before the first `/`: a remote may be named `grp/sub`), which
@@ -50,11 +66,16 @@ pub(super) async fn branch(session: &mut Session, action: BranchAction) -> Resul
             session
                 .call::<()>(
                     OperationKind::BranchCreateTracking,
-                    json!({ "local_name": local_name, "upstream": upstream }),
+                    super::with_autostash(
+                        json!({ "local_name": local_name, "upstream": upstream }),
+                        autostash,
+                    ),
                 )
                 .await?;
+            let mut out = json!({ "branch": local_name, "upstream": upstream });
+            with_warnings(session, &mut out);
             Ok(emitted(
-                json!({ "branch": local_name, "upstream": upstream }),
+                out,
                 format!("created {local_name} tracking {upstream}"),
             ))
         }

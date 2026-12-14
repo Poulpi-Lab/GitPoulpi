@@ -292,7 +292,7 @@ cambios locales mientras tanto.
 | **Auto-prune de tags** | Los fetch también eliminan los tags locales que el remoto ha eliminado. Solo se tocan los tags que estaban en el remoto: un tag que nunca enviaste (push) se conserva. Desactivado por defecto, como en git. Requiere git 2.41 o posterior. CLI: `gitpoulpi fetch --prune-tags`; clave de configuración [`general.auto_prune_tags`](config-toml.md#general). Consulta [Ramas, tags y la barra lateral Refs](log-and-history.md#ramas-tags-y-la-barra-lateral-refs). |
 | **Mantener los submódulos al día** | Tras un checkout o un pull, actualiza los submódulos a los commits que registra el repositorio. Consulta [Submódulos](submodules.md). |
 | **Eliminar archivos ".orig" tras hacer merge** | Cuando termina un merge, elimina los archivos de copia de seguridad `*.orig`. Desactivado por defecto. |
-| **Auto-stash antes de checkout, pull, merge o rebase** | Qué hacer cuando cambios locales bloquean una de estas operaciones: **preguntar** (un diálogo ofrece hacer stash de los cambios, ejecutar la operación y restaurar el stash), **siempre** (hacerlo sin preguntar) o **nunca** (rechazar). |
+| **Auto-stash de los cambios locales que bloquean una operación** | Qué hacer cuando cambios locales bloquean una operación, como un checkout, pull, merge o rebase: **preguntar** (un diálogo ofrece hacer stash de los cambios, ejecutar la operación y restaurar el stash), **siempre** (hacerlo sin preguntar) o **nunca** (rechazar). |
 | **Incluir archivos sin seguimiento en el auto-stash** | El stash automático también incluye los archivos sin seguimiento. |
 
 También en esta página, bajo **Actualizaciones**:

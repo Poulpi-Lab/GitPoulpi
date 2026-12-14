@@ -290,7 +290,7 @@ değişikliklerinizle ne yaptığı.
 | **Tag'ler otomatik temizleme** | Fetch'ler ayrıca uzak depoda silinmiş yerel tag'leri de siler. Yalnızca uzak depoda bulunmuş tag'ler etkilenir: hiç göndermediğiniz (push) bir tag korunur. Git'teki gibi varsayılan olarak kapalıdır. Git 2.41 veya daha yenisi gerekir. CLI: `gitpoulpi fetch --prune-tags`; yapılandırma anahtarı [`general.auto_prune_tags`](config-toml.md#general). Bkz. [Dallar, tag'ler ve Refs kenar çubuğu](log-and-history.md#dallar-tagler-ve-refs-kenar-çubuğu). |
 | **Alt modülleri güncel tut** | Bir checkout ya da pull sonrasında alt modülleri deponun kaydettiği commit'lere günceller. Bkz. [Alt modüller](submodules.md). |
 | **Merge sonrası ".orig" dosyalarını sil** | Bir merge tamamlandıktan sonra `*.orig` yedek dosyalarını siler. Varsayılan olarak kapalıdır. |
-| **Checkout, Pull, Merge veya Rebase öncesi otomatik Stash** | Yerel değişiklikler bu işlemlerden birini engellediğinde ne yapılacağı: **sor** (bir iletişim kutusu değişiklikleri stash'lemeyi, işlemi çalıştırmayı ve stash'i geri almayı önerir), **her zaman** (sormadan yapar) ya da **asla** (reddeder). |
+| **İşlemi engelleyen yerel değişiklikler için otomatik Stash** | Yerel değişiklikler bir işlemi, örneğin checkout, pull, merge veya rebase'i engellediğinde ne yapılacağı: **sor** (bir iletişim kutusu değişiklikleri stash'lemeyi, işlemi çalıştırmayı ve stash'i geri almayı önerir), **her zaman** (sormadan yapar) ya da **asla** (reddeder). |
 | **Otomatik stash'e izlenmeyen dosyaları da kat** | Otomatik stash izlenmeyen dosyaları da alır. |
 
 Bu sayfada ayrıca **Güncellemeler** altında şunlar vardır:

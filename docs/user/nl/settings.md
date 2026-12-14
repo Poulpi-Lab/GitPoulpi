@@ -284,7 +284,7 @@ lokale wijzigingen doet.
 | **Tags automatisch opschonen** | Fetches verwijderen ook lokale tags die op de remote zijn verwijderd. Alleen tags die op de remote stonden worden aangeraakt: een tag die je nooit hebt gepusht blijft staan. Standaard uit, net als in git. Vereist git 2.41 of nieuwer. CLI: `gitpoulpi fetch --prune-tags`; configuratiesleutel [`general.auto_prune_tags`](config-toml.md#general). Zie [Branches, tags en de zijbalk Refs](log-and-history.md#branches-tags-en-de-zijbalk-refs). |
 | **Submodules up-to-date houden** | Werkt na een checkout of een pull de submodules bij naar de commits die de repository vastlegt. Zie [Submodules](submodules.md). |
 | **".orig"-bestanden na het mergen verwijderen** | Verwijdert nadat een merge is voltooid de back-upbestanden `*.orig`. Standaard uit. |
-| **Auto-stash voor checkout, pull, merge of rebase** | Wat te doen als lokale wijzigingen een van deze bewerkingen blokkeren: **ask** (een dialoogvenster biedt aan de wijzigingen te stashen, de bewerking uit te voeren en de stash te herstellen), **always** (zonder vragen doen) of **never** (weigeren). |
+| **Auto-stash van lokale wijzigingen die een bewerking blokkeren** | Wat te doen als lokale wijzigingen een bewerking blokkeren, zoals een checkout, pull, merge of rebase: **ask** (een dialoogvenster biedt aan de wijzigingen te stashen, de bewerking uit te voeren en de stash te herstellen), **always** (zonder vragen doen) of **never** (weigeren). |
 | **Niet-gevolgde bestanden opnemen in auto-stash** | De automatische stash neemt ook niet-gevolgde bestanden mee. |
 
 Ook op deze pagina, onder **Updates**:

@@ -546,7 +546,7 @@ Dit alles is ook beschikbaar als `gitpoulpi fetch`, `pull` en `push` in de
 
 Blokkeren niet-gecommitte wijzigingen een checkout, pull, merge of rebase, dan kan GitPoulpi
 ze voor je opzij zetten: het zet ze in een stash, voert de bewerking uit en doet daarna een pop van de stash.
-*Instellingen > Synchronisatie > Auto-stash voor checkout, pull, merge of rebase*
+*Instellingen > Synchronisatie > Auto-stash van lokale wijzigingen die een bewerking blokkeren*
 (`general.auto_stash`):
 
 - **ask** (standaard): een dialoogvenster biedt *Wijzigingen stashen en doorgaan*, *Altijd automatisch stashen* (hetzelfde, en het zet `general.auto_stash = "always"` zodat je het niet meer gevraagd wordt; Instellingen > Synchronisatie zet het terug) of *Annuleren*.
@@ -556,6 +556,11 @@ ze voor je opzij zetten: het zet ze in een stash, voert de bewerking uit en doet
 *Niet-gevolgde bestanden opnemen in auto-stash* neemt ook niet-gevolgde bestanden mee. Een
 schone werkmap krijgt nooit een stash. De stash, de bewerking en de pop zijn elk ongedaan te
 maken.
+
+Hij geldt ook voor de checkout na het maken van een branch (*Branch hier maken...*, een remote branch of een pull request die als nieuwe branch wordt uitgecheckt), een interactieve rebase, een cherry-pick, een revert en een stash pop of apply. Staan alleen niet-gevolgde bestanden in de weg en staat de instelling hierboven uit, dan neemt de stash de blokkerende niet-gevolgde bestanden mee, en alleen die.
+
+- **Een nieuwe branch**: je wijzigingen gaan in een stash, de branch wordt gemaakt en uitgecheckt, en de stash wordt erop gepopt. Past hij daar niet zonder conflicten, dan blijft de branch uitgecheckt, worden je wijzigingen weer uit zijn bestanden gehaald (een kopie staat onder `refs/gitpoulpi-backup/autostash-keep-<time>`) en als gewone stash bewaard, en de statusregel zegt welke (*... blijven bewaard in stash@{0}*); er is geen banner. Ongedaan maken neemt de branch terug, daarna de stash.
+- **Een stash pop of apply**: je wijzigingen worden eerst een nieuwe, aparte stash@{0}, dus de gekozen stash schuift één plaats op; die wordt toegepast, daarna worden je wijzigingen er weer bovenop gepopt. De dialoog noemt deze volgorde. Conflicteert de gekozen stash, dan wachten je wijzigingen in stash@{0} (de banner) tot de conflicten opgelost zijn. Zolang een auto-stash openstaat, maakt een stash pop of apply nooit een stash daarbovenop.
 
 Kan de stash niet worden teruggezet (hij conflicteert met het resultaat, of een merge of
 rebase stopte op een eigen conflict), dan blijft hij in de stash-lijst staan. Een **banner

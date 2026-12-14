@@ -297,7 +297,7 @@ mit Ihren lokalen Änderungen tut.
 | **Auto-Prune Tags** | Fetches löschen auch lokale Tags, die auf dem Remote gelöscht wurden. Betroffen sind nur Tags, die auf dem Remote lagen: Ein Tag, den Sie nie gepusht haben, bleibt erhalten. Standardmäßig aus, wie bei Git. Benötigt Git 2.41 oder neuer. CLI: `gitpoulpi fetch --prune-tags`; Konfigurationsschlüssel [`general.auto_prune_tags`](config-toml.md#general). Siehe [Branches, Tags und die Refs-Seitenleiste](log-and-history.md#branches-tags-und-die-refs-seitenleiste). |
 | **Submodule aktuell halten** | Aktualisiert nach einem Checkout oder Pull die Submodule auf die Commits, die das Repository festhält. Siehe [Submodule](submodules.md). |
 | **„.orig“-Dateien nach dem Merge löschen** | Löscht nach einem abgeschlossenen Merge die Sicherungsdateien `*.orig`. Standardmäßig aus. |
-| **Auto-Stash vor Checkout, Pull, Merge oder Rebase** | Was zu tun ist, wenn lokale Änderungen einer dieser Vorgänge blockiert: **fragen** (ein Dialog bietet an, die Änderungen zu stashen, den Vorgang auszuführen und den Stash zurückzuspielen), **immer** (ohne Nachfrage) oder **nie** (ablehnen). |
+| **Auto-Stash lokaler Änderungen, die einen Vorgang blockieren** | Was zu tun ist, wenn lokale Änderungen einen Vorgang blockieren, etwa einen Checkout, Pull, Merge oder Rebase: **fragen** (ein Dialog bietet an, die Änderungen zu stashen, den Vorgang auszuführen und den Stash zurückzuspielen), **immer** (ohne Nachfrage) oder **nie** (ablehnen). |
 | **Unversionierte Dateien in den Auto-Stash aufnehmen** | Der automatische Stash nimmt auch unversionierte Dateien mit. |
 
 Ebenfalls auf dieser Seite, unter **Updates**:

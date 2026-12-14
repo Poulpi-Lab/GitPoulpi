@@ -348,8 +348,8 @@ log_git_timings_help = "Vypíše každé volání gitu s backendem, který ho pr
 commit_count = "Celkem {$commits} zjišťovat pomocí"
 # context: help of the setting above
 commit_count_help = "Jak stavový řádek zjistí celkový počet v údaji načteno / celkem. Systémový git spustí jeden proces git (obvykle nejrychlejší). libgit2 počítá uvnitř GitPoulpi a žádný proces nespouští: zvolte ho tam, kde je spouštění procesu pomalé. Vypnuto: zobrazí se jen načtené {$commits}. Platí okamžitě."
-auto_stash = { git = "Auto-stash před checkoutem, pull, merge nebo rebase", local = "Automaticky odložit před checkoutem, stažením, sloučením nebo rebase" }
-auto_stash_help = { git = "Co dělat, když checkout, pull, merge nebo rebase blokují místní změny. zeptat se: dialog nabídne stash, provedení operace a opětovný pop; vždy: provede se bez ptaní; nikdy: odmítne se, jako v gitu.", local = "Co dělat, když checkout, stažení, sloučení nebo rebase blokují místní změny. zeptat se: dialog nabídne odložení změn, provedení operace a jejich opětovné obnovení; vždy: provede se bez ptaní; nikdy: odmítne se, jako v gitu." }
+auto_stash = { git = "Auto-stash místních změn, které blokují operaci", local = "Automaticky odložit místní změny, které blokují operaci" }
+auto_stash_help = { git = "Co dělat, když místní změny blokují operaci, třeba checkout, pull, merge nebo rebase. zeptat se: dialog nabídne stash, provedení operace a opětovný pop; vždy: provede se bez ptaní; nikdy: odmítne se, jako v gitu.", local = "Co dělat, když místní změny blokují operaci, třeba checkout, stažení, sloučení nebo rebase. zeptat se: dialog nabídne odložení změn, provedení operace a jejich opětovné obnovení; vždy: provede se bez ptaní; nikdy: odmítne se, jako v gitu." }
 include_untracked_in_autostash = { git = "Zahrnout nesledované soubory do auto-stash", local = "Zahrnout nesledované soubory do automatického odložení" }
 include_untracked_in_autostash_help = { git = "Zda automatický stash bere i nesledované soubory (jinak se uloží a vrátí jen sledované změny).", local = "Zda automatické odložení bere i nesledované soubory (jinak se uloží a vrátí jen sledované změny)." }
 hosting_refresh_minutes = { git = "Obnovení: {$prs} a issues", local = "Obnovení žádostí o sloučení a issues" }
@@ -2302,6 +2302,7 @@ autostash_continue = { git = "Stashnout změny a pokračovat", local = "Odložit
 autostash_always = { git = "Vždy stashnout automaticky", local = "Vždy automaticky odložit" }
 autostash_title = { git = "Místní změny blokují operaci {operation}", local = "Místní změny blokují operaci {operation}" }
 autostash_message = { git = "vaše místní změny blokují operaci {operation} - stashnout je a pokračovat?", local = "vaše místní změny blokují operaci {operation} - odložit je a pokračovat?" }
+autostash_stash_order = { git = "vaše místní změny blokují operaci {operation} - nejdřív je stashnout do nového stash@{{0}}, použít vybraný stash a pak vrátit vaše změny navrch?", local = "vaše místní změny blokují operaci {operation} - nejdřív je odložit do nového stash@{{0}}, použít vybraný a pak vrátit vaše změny navrch?" }
 tip_fetch_all = { git = "Stáhnout nové commity a větve ze všech remote; žádný merge se neprovádí", local = "Stáhnout nové commity a větve ze všech remote; nic se neslučuje" }
 tip_pull_merge = { git = "Fetch, poté fast-forward větve, nebo merge, pokud se rozešla", local = "Načíst, poté fast-forward větve, nebo sloučení, pokud se rozešla" }
 tip_pull_ff_only = { git = "Fetch, poté jen fast-forward; rozešlá větev se odmítne", local = "Načíst, poté jen fast-forward; rozešlá větev se odmítne" }
@@ -5581,6 +5582,7 @@ error_line = "chyba: {error}"
 optimistic_wait = "Neodesláno: {name} se zobrazuje předem, dokud běží {action}. Zkuste to znovu, až skončí."
 optimistic_rolled_back = "{action} selhalo; změna zobrazená předem byla vrácena. {error}"
 folder_left_in_place = "Složka {path} byla ponechána: používá ji jiný program"
+autostash_kept = "Vaše změny se na novou větev nepodařilo čistě použít: zůstávají ve stash@{{{id}}}"
 unsaved_changes = "neuložené změny v {path} - nejdřív je uložte nebo zahoďte"
 auto_fetching = "auto-fetch všech remote..."
 ai_wrote_commit = "AI napsala zprávu commitu - zkontrolujte ji a commitněte"

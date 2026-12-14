@@ -348,8 +348,8 @@ log_git_timings_help = "Lista cada chamada git com o backend que a executou (lib
 commit_count = "Contar o total de {$commits} com"
 # context: help of the setting above
 commit_count_help = "Como a barra de estado obtém o total em carregados / total. O git do sistema executa um processo git (normalmente o mais rápido). O libgit2 conta dentro do GitPoulpi e não inicia nenhum processo: escolha-o onde iniciar um processo é lento. Desativado, mostra só os {$commits} carregados. Aplica-se de imediato."
-auto_stash = { git = "Auto-{$stash} antes de checkout, {$pull}, {$merge} ou {$rebase}", local = "Auto-{$stash} antes de checkout, puxada, integração ou {$rebase}" }
-auto_stash_help = { git = "O que fazer quando um checkout, {$pull}, {$merge} ou {$rebase} é bloqueado por alterações locais. perguntar: uma caixa de diálogo oferece fazer stash delas, executar a operação e restaurá-las; sempre: faz isso sem perguntar; nunca: recusa, como o git faz.", local = "O que fazer quando um checkout, puxada, integração ou {$rebase} é bloqueado por alterações locais. perguntar: uma caixa de diálogo oferece guardá-las, executar a operação e restaurá-las; sempre: faz isso sem perguntar; nunca: recusa, como o git faz." }
+auto_stash = "Auto-{$stash} das alterações locais que bloqueiam uma operação"
+auto_stash_help = { git = "O que fazer quando alterações locais bloqueiam uma operação, como um checkout, {$pull}, {$merge} ou {$rebase}. perguntar: uma caixa de diálogo oferece fazer stash delas, executar a operação e restaurá-las; sempre: faz isso sem perguntar; nunca: recusa, como o git faz.", local = "O que fazer quando alterações locais bloqueiam uma operação, como um checkout, puxada, integração ou {$rebase}. perguntar: uma caixa de diálogo oferece guardá-las, executar a operação e restaurá-las; sempre: faz isso sem perguntar; nunca: recusa, como o git faz." }
 include_untracked_in_autostash = "Incluir ficheiros não acompanhados no auto-stash"
 include_untracked_in_autostash_help = "Se o stash automático também leva ficheiros não acompanhados (caso contrário, só as alterações acompanhadas são guardadas e restauradas)."
 hosting_refresh_minutes = { git = "Atualização de {$prs} e issues", local = "Atualização de {$Prs} e issues" }
@@ -2301,6 +2301,7 @@ autostash_continue = { git = "Fazer stash das alterações e continuar", local =
 autostash_always = { git = "Fazer sempre stash automaticamente", local = "Guardar sempre automaticamente" }
 autostash_title = "Alterações locais bloqueiam o {operation}"
 autostash_message = { git = "As suas alterações locais bloqueiam o {operation} - fazer stash delas e continuar?", local = "As suas alterações locais bloqueiam o {operation} - guardá-las e continuar?" }
+autostash_stash_order = { git = "As suas alterações locais bloqueiam o {operation} - fazer stash delas primeiro num novo stash@{{0}}, aplicar o stash escolhido e depois repor as suas alterações por cima?", local = "As suas alterações locais bloqueiam o {operation} - guardá-las primeiro num novo stash@{{0}}, aplicar o escolhido e depois repor as suas alterações por cima?" }
 tip_fetch_all = { git = "Transferir novos {$commits} e branches de todos os remotos; nada é merged", local = "Transferir novos {$commits} e branches de todos os remotos; nada é integrado" }
 tip_pull_merge = { git = "Fetch e depois fast-forward da branch, ou merge se ela divergiu", local = "Obter e depois fast-forward da branch, ou integração se ela divergiu" }
 tip_pull_ff_only = { git = "Fetch e depois só fast-forward; uma branch divergida é recusada", local = "Obter e depois só fast-forward; uma branch divergida é recusada" }
@@ -5580,6 +5581,7 @@ error_line = "erro: {error}"
 optimistic_wait = "Não enviado: {name} é mostrado antecipadamente enquanto {action} decorre. Tente novamente quando terminar."
 optimistic_rolled_back = "{action} falhou; a alteração mostrada antecipadamente foi anulada. {error}"
 folder_left_in_place = "Pasta {path} deixada no lugar: em uso por outro programa"
+autostash_kept = "As suas alterações não se aplicaram de forma limpa na nova branch: foram mantidas em stash@{{{id}}}"
 unsaved_changes = "alterações não guardadas em {path} - guarde ou descarte antes"
 auto_fetching = "auto-fetch de todos os remotos..."
 ai_wrote_commit = "A IA escreveu uma mensagem de commit - revise e faça o commit"

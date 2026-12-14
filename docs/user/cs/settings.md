@@ -284,7 +284,7 @@ počne s vašimi místními změnami.
 | **Automaticky mazat tagy** | Fetch také smaže lokální tagy, které na remote smazali. Týká se jen tagů, které na remote byly: tag, který jste nikdy neodeslali (push), zůstane. Ve výchozím stavu vypnuto, stejně jako v gitu. Vyžaduje git 2.41 nebo novější. CLI: `gitpoulpi fetch --prune-tags`; konfigurační klíč [`general.auto_prune_tags`](config-toml.md#general). Viz [Větve, tagy a postranní panel Refs](log-and-history.md#větve-tagy-a-postranní-panel-refs). |
 | **Udržovat submoduly aktuální** | Po checkoutu nebo pull aktualizuje submoduly na commity, které repozitář eviduje. Viz [Submoduly](submodules.md). |
 | **Po merge mazat soubory „.orig“** | Po dokončení merge smaže záložní soubory `*.orig`. Ve výchozím stavu vypnuto. |
-| **Auto-stash před checkoutem, pull, merge nebo rebase** | Co dělat, když místní změny blokují některou z těchto operací: **zeptat se** (dialog nabídne uložit změny do stash, provést operaci a stash obnovit), **vždy** (provede se bez ptaní) nebo **nikdy** (odmítne se). |
+| **Auto-stash místních změn, které blokují operaci** | Co dělat, když místní změny blokují operaci, třeba checkout, pull, merge nebo rebase: **zeptat se** (dialog nabídne uložit změny do stash, provést operaci a stash obnovit), **vždy** (provede se bez ptaní) nebo **nikdy** (odmítne se). |
 | **Zahrnout nesledované soubory do auto-stash** | Automatický stash bere i nesledované soubory. |
 
 Též na této stránce, ve skupině **Aktualizace**:

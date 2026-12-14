@@ -978,10 +978,16 @@ fn dispatch_inner(backend: &dyn GitBackend, request: &Request) -> Dispatched {
     }
     let mut dispatched = dispatch_journaled(backend, request);
     // Blocked by local changes? `general.auto_stash` decides (see `autostash`).
+    // The second attempt may name another stash index (a stash pop/apply:
+    // the auto-stash pushed it down): what follows reads that request.
+    let mut retried = None;
     if let Some(armed) = crate::autostash::after_first(backend, request, &mut dispatched) {
-        let second = dispatch_journaled(backend, request);
-        dispatched = crate::autostash::finish(backend, request, armed, second);
+        let retry = armed.retry(request).clone();
+        let second = dispatch_journaled(backend, &retry);
+        dispatched = crate::autostash::finish(backend, &retry, armed, second);
+        retried = Some(retry);
     }
+    let request = retried.as_ref().unwrap_or(request);
     // `general.keep_submodules_up_to_date`.
     crate::submodules::keep_up_to_date(backend, request, &mut dispatched);
     settle_pending(backend, request, &mut dispatched);

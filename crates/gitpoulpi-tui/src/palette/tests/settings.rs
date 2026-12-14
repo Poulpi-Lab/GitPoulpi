@@ -42,10 +42,13 @@ fn a_choices_values_show_only_once_the_setting_is_opened() {
         )),
         "the choices of every setting would bury the palette"
     );
-    let sub = palette_matches("settings: auto-stash before", PaletteContext::default())
-        .into_iter()
-        .find(|m| matches!(m.entry.command, PaletteCommand::Setting(SettingOp::Sub(_))))
-        .expect("the choice row");
+    let sub = palette_matches(
+        "settings: auto-stash local changes",
+        PaletteContext::default(),
+    )
+    .into_iter()
+    .find(|m| matches!(m.entry.command, PaletteCommand::Setting(SettingOp::Sub(_))))
+    .expect("the choice row");
     let PaletteCommand::Setting(op) = sub.entry.command else {
         unreachable!()
     };
@@ -55,7 +58,7 @@ fn a_choices_values_show_only_once_the_setting_is_opened() {
     assert_eq!(names.len(), 3, "{names:?}");
     assert!(names
         .iter()
-        .all(|n| n.starts_with("Settings: Auto-stash before")));
+        .all(|n| n.starts_with("Settings: Auto-stash local changes")));
     assert!(narrowed.iter().all(|m| matches!(
         m.entry.command,
         PaletteCommand::Setting(SettingOp::Choose(..))

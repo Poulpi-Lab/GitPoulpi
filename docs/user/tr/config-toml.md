@@ -13,7 +13,7 @@ Ayarlar kapandığında).
 | Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
 | `general.default_backend` | `"git2"` | Ana git arka ucunun eski yazımı: `git2` ya da `system`. `git_backend.main` ayarlı değilken hâlâ okunur (ve değişkeni ya da `--backend`, dosyadaki bir `git_backend.main` değerine yine üstün gelir). Ayarlar `git_backend.main` yazar ve bu anahtarı kaldırır. Bkz. [`[git_backend]`](#git_backend-git-işini-hangi-uygulama-yapar). |
-| `general.auto_stash` | `"ask"` | Yerel değişiklikler bir checkout, pull, merge ya da rebase işlemini engellediğinde: `ask` (TUI'de bir iletişim kutusu; CLI ve MCP başarısız olur ve `--autostash` seçeneğini belirtir), `always` (stash, çalıştır, pop) ya da `never` (reddet). Bkz. [Otomatik stash](log-and-history.md#otomatik-stash). |
+| `general.auto_stash` | `"ask"` | Yerel değişiklikler bir checkout (yeni bir dalınki de), pull, merge, rebase, cherry-pick, revert ya da stash pop/apply işlemini engellediğinde: `ask` (TUI'de bir iletişim kutusu; CLI ve MCP başarısız olur ve `--autostash` seçeneğini belirtir), `always` (stash, çalıştır, pop) ya da `never` (reddet). Bkz. [Otomatik stash](log-and-history.md#otomatik-stash). |
 | `general.include_untracked_in_autostash` | `false` | Otomatik stash izlenmeyen dosyaları da alır. |
 | `general.initial_commits_in_graph` | `5000` | Log'un ilk yüklediği commit sayısı (en az 500). Daha yüksek değer, büyük depolarda bellek ve çizim süresi maliyeti getirir. |
 | `general.lazy_load_commits_in_graph` | `true` | Sona yaklaşırken kaydırdıkça daha eski commit'leri yükler. Kapalı: Log ilk sayıda durur. |

@@ -12,7 +12,7 @@ applies at once (or at the next refresh, fetch or Settings close).
 | Key | Default | Values and effect |
 |---|---|---|
 | `general.default_backend` | `"git2"` | The older spelling of the main Git backend: `git2` or `system`. Still read when `git_backend.main` is not set (and its variable or `--backend` still win over a `git_backend.main` in the file). Settings writes `git_backend.main` and removes this key. See [`[git_backend]`](#git_backend-which-implementation-does-the-git-work). |
-| `general.auto_stash` | `"ask"` | When local changes block a checkout, pull, merge or rebase: `ask` (a dialog in the TUI; the CLI and MCP fail and name `--autostash`), `always` (stash, run, pop) or `never` (refuse). See [Auto-stash](log-and-history.md#auto-stash). |
+| `general.auto_stash` | `"ask"` | When local changes block a checkout (a new branch's too), pull, merge, rebase, cherry-pick, revert or stash pop/apply: `ask` (a dialog in the TUI; the CLI and MCP fail and name `--autostash`), `always` (stash, run, pop) or `never` (refuse). See [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | The auto-stash also takes untracked files. |
 | `general.initial_commits_in_graph` | `5000` | Commits the Log loads first (at least 500). Higher costs memory and drawing time on huge repositories. |
 | `general.lazy_load_commits_in_graph` | `true` | Load older commits as you scroll near the end. Off: the Log stops at the initial count. |

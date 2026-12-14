@@ -1,5 +1,6 @@
-//! `--autostash` on checkout/merge/rebase/pull, and the `ask` default's
-//! refusal, through the real binary and daemon.
+//! `--autostash` on checkout/merge/rebase/pull, branch create --checkout,
+//! branch track, cherry-pick, revert and stash pop/apply, and the `ask`
+//! default's refusal, through the real binary and daemon.
 
 use std::path::Path;
 
@@ -414,3 +415,210 @@ fn autostash_keep_as_stash_takes_the_partial_apply_out_and_keeps_the_stash() {
 
 // No test reads or writes the real config, data dir or credentials of whoever runs it.
 gitpoulpi_testkit::isolate_binary!();
+
+/// The failure's JSON on stdout (`--json`), and what the repository looks
+/// like: a refusal changes nothing.
+fn assert_refused(out: &std::process::Output, repo: &FixtureRepo) {
+    assert_eq!(out.status.code(), Some(1));
+    let json: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(json["error"].is_string(), "{json}");
+    assert!(repo.git(&["stash", "list"]).is_empty());
+}
+
+fn ok_json(out: &std::process::Output) -> Value {
+    assert!(
+        out.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+fn head(repo: &FixtureRepo) -> String {
+    repo.git(&["rev-parse", "--abbrev-ref", "HEAD"])
+        .trim()
+        .to_string()
+}
+
+fn file(repo: &FixtureRepo) -> String {
+    std::fs::read_to_string(repo.root().join("a.txt")).unwrap()
+}
+
+/// `main`: base, then line 1 edited; the working tree edits `line`.
+fn create_repo(dirty: &str) -> FixtureRepo {
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit_file("a.txt", "1\n2\n3\n4\n5\n", "base")
+        .unwrap()
+        .commit_file("a.txt", "1 head\n2\n3\n4\n5\n", "head edit")
+        .unwrap()
+        .build();
+    std::fs::write(repo.root().join("a.txt"), dirty).unwrap();
+    repo
+}
+
+#[test]
+fn branch_create_with_checkout_takes_the_flag() {
+    let repo = create_repo("1 head\n2\n3\n4\n5 local\n");
+    let session = "cli-test-autostash-create";
+    let refused = run(
+        repo.root(),
+        session,
+        &["branch", "create", "topic", "HEAD~1", "--checkout"],
+    );
+    assert_refused(&refused, &repo);
+    assert_eq!(head(&repo), "main");
+    assert!(repo.git(&["branch", "--list", "topic"]).trim().is_empty());
+
+    let done = run(
+        repo.root(),
+        session,
+        &[
+            "branch",
+            "create",
+            "topic",
+            "HEAD~1",
+            "--checkout",
+            "--autostash",
+        ],
+    );
+    let json = ok_json(&done);
+    assert_eq!(json["branch"], "topic", "{json}");
+    assert_eq!(json["checked_out"], true, "{json}");
+    assert!(json.get("warnings").is_none(), "{json}");
+    assert_eq!(head(&repo), "topic");
+    assert_eq!(file(&repo), "1\n2\n3\n4\n5 local\n");
+    assert!(repo.git(&["stash", "list"]).is_empty());
+}
+
+#[test]
+fn branch_create_whose_changes_conflict_keeps_them_as_a_stash_and_says_so() {
+    let repo = create_repo("1 local\n2\n3\n4\n5\n");
+    let done = run(
+        repo.root(),
+        "cli-test-autostash-create-kept",
+        &[
+            "branch",
+            "create",
+            "topic",
+            "HEAD~1",
+            "--checkout",
+            "--autostash",
+        ],
+    );
+    let json = ok_json(&done);
+    let warnings: Vec<gitpoulpi_core::warnings::OpWarning> =
+        serde_json::from_value(json["warnings"].clone()).unwrap();
+    assert_eq!(
+        warnings,
+        [gitpoulpi_core::warnings::OpWarning::AutoStashKept { stash: 0 }]
+    );
+    assert_eq!(head(&repo), "topic");
+    assert_eq!(file(&repo), "1\n2\n3\n4\n5\n");
+    assert_eq!(repo.git(&["stash", "list"]).lines().count(), 1);
+}
+
+#[test]
+fn branch_track_takes_the_flag() {
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit_file("a.txt", "1\n2\n3\n4\n5\n", "base")
+        .unwrap()
+        .with_origin()
+        .unwrap()
+        .push("main")
+        .unwrap()
+        .branch("feature")
+        .unwrap()
+        .checkout("feature")
+        .unwrap()
+        .commit_file("a.txt", "1 feature\n2\n3\n4\n5\n", "feature edit")
+        .unwrap()
+        .push("feature")
+        .unwrap()
+        .checkout("main")
+        .unwrap()
+        .build();
+    repo.git(&["branch", "-q", "-D", "feature"]);
+    std::fs::write(repo.root().join("a.txt"), "1\n2\n3\n4\n5 local\n").unwrap();
+    let session = "cli-test-autostash-track";
+    let refused = run(repo.root(), session, &["branch", "track", "origin/feature"]);
+    assert_refused(&refused, &repo);
+    let json = ok_json(&run(
+        repo.root(),
+        session,
+        &["branch", "track", "origin/feature", "--autostash"],
+    ));
+    assert_eq!(json["branch"], "feature", "{json}");
+    assert_eq!(head(&repo), "feature");
+    assert_eq!(file(&repo), "1 feature\n2\n3\n4\n5 local\n");
+    assert!(repo.git(&["stash", "list"]).is_empty());
+}
+
+#[test]
+fn cherry_pick_and_revert_take_the_flag() {
+    use gitpoulpi_core::domain::{CherryPickOutcome, RevertOutcome};
+    let repo = blocked_repo();
+    let session = "cli-test-autostash-pick";
+    let refused = run(repo.root(), session, &["cherry-pick", "other"]);
+    assert_refused(&refused, &repo);
+    let json = ok_json(&run(
+        repo.root(),
+        session,
+        &["cherry-pick", "other", "--autostash"],
+    ));
+    let outcome: CherryPickOutcome = serde_json::from_value(json).unwrap();
+    assert!(matches!(outcome, CherryPickOutcome::Completed(ref c) if c.len() == 1));
+    assert_eq!(file(&repo), "1 other\n2\n3\n4\n5 local\n");
+    assert!(repo.git(&["stash", "list"]).is_empty());
+
+    let refused = run(repo.root(), session, &["revert", "HEAD"]);
+    assert_refused(&refused, &repo);
+    let json = ok_json(&run(
+        repo.root(),
+        session,
+        &["revert", "HEAD", "--autostash"],
+    ));
+    let outcome: RevertOutcome = serde_json::from_value(json).unwrap();
+    assert!(matches!(outcome, RevertOutcome::Completed(_)));
+    assert_eq!(file(&repo), "1\n2\n3\n4\n5 local\n");
+    assert!(repo.git(&["stash", "list"]).is_empty());
+}
+
+#[test]
+fn stash_pop_and_apply_take_the_flag() {
+    for (verb, key) in [("pop", "popped"), ("apply", "applied")] {
+        let repo = FixtureRepoBuilder::new()
+            .unwrap()
+            .commit_file("a.txt", "1\n2\n3\n4\n5\n", "base")
+            .unwrap()
+            .build();
+        std::fs::write(repo.root().join("a.txt"), "1 stashed\n2\n3\n4\n5\n").unwrap();
+        repo.git(&["stash", "push", "-q", "-m", "mine"]);
+        std::fs::write(repo.root().join("a.txt"), "1\n2\n3\n4\n5 local\n").unwrap();
+        let session = format!("cli-test-autostash-stash-{verb}");
+
+        let refused = run(repo.root(), &session, &["stash", verb, "0"]);
+        assert_eq!(refused.status.code(), Some(1), "{verb}");
+        assert_eq!(repo.git(&["stash", "list"]).lines().count(), 1, "{verb}");
+
+        let json = ok_json(&run(
+            repo.root(),
+            &session,
+            &["stash", verb, "0", "--autostash"],
+        ));
+        // The chosen stash is the one reported, by the index it had.
+        let id: gitpoulpi_core::domain::StashId =
+            serde_json::from_value(json[key].clone()).unwrap();
+        assert_eq!(id.0, 0, "{verb}: {json}");
+        assert_eq!(file(&repo), "1 stashed\n2\n3\n4\n5 local\n", "{verb}");
+        let left = repo.git(&["stash", "list"]);
+        assert_eq!(
+            left.lines().count(),
+            usize::from(verb == "apply"),
+            "{verb}: {left}"
+        );
+        assert!(!left.contains("auto-stash"), "{verb}: {left}");
+    }
+}

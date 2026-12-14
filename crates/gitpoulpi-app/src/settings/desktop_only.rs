@@ -23,6 +23,22 @@ pub struct DesktopOnlyRow {
 
 /// The id of the menu bar row.
 pub const MENU_BAR_ID: &str = "menu_bar";
+/// The menu bar row's choices, in the order Settings lists them: the word `desktop.toml` stores and the
+/// preference (Always / When Alt is pressed / Never).
+pub const MENU_BAR_CHOICES: [(&str, MenuBarPref); 3] = [
+    ("always", MenuBarPref::Always),
+    ("auto", MenuBarPref::Auto),
+    ("never", MenuBarPref::Never),
+];
+
+/// The menu bar row alone, holding `menu_bar` (Settings > Appearance, and its palette rows).
+pub fn menu_bar_row(menu_bar: MenuBarPref) -> DesktopOnlyRow {
+    desktop_only_rows(menu_bar, 100)
+        .into_iter()
+        .find(|r| r.id == MENU_BAR_ID)
+        .expect("the menu bar row")
+}
+
 /// The id of the zoom row.
 pub const ZOOM_ID: &str = "zoom_percent";
 
@@ -81,11 +97,14 @@ pub fn desktop_key_of(key: &str) -> Option<&'static str> {
 
 /// Every desktop-only row, in page order, holding the current values.
 pub fn desktop_only_rows(menu_bar: MenuBarPref, zoom_percent: u32) -> Vec<DesktopOnlyRow> {
-    let options: Vec<String> = ["auto", "always"].map(String::from).to_vec();
-    let index = match menu_bar {
-        MenuBarPref::Auto => 0,
-        MenuBarPref::Always => 1,
-    };
+    let index = MENU_BAR_CHOICES
+        .iter()
+        .position(|(_, p)| *p == menu_bar)
+        .unwrap_or(0);
+    let options: Vec<String> = MENU_BAR_CHOICES
+        .iter()
+        .map(|(w, _)| w.to_string())
+        .collect();
     let mut row = Row::global(
         m::MENU_BAR.get(),
         "ui.menu_bar",

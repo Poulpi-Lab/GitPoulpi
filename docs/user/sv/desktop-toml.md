@@ -108,7 +108,7 @@ sitt intervall när det läses; `gitpoulpi config set desktop.ui.<nyckel>` avvis
 
 | Nyckel | Standard | Värden och effekt |
 |---|---|---|
-| `ui.menu_bar` | `"auto"` | `auto`: menyraden är dold tills du trycker på `Alt` eller `F10`. `always`: alltid synlig. Inställningar > Utseende > **Menyrad**. |
+| `ui.menu_bar` | `"auto"` | `always`: alltid synlig. `auto`: menyraden är dold tills du trycker på `Alt` eller `F10` (ett kort tryck på `Alt` visar den med tangentbordet på den). `never`: visas aldrig, `Alt` och `F10` gör ingenting, kommandopaletten når fortfarande alla kommandon. Inställningar > Utseende > **Menyrad**. |
 | `ui.zoom_percent` | `100` | Zoomen för hela fönstret (gränssnittets skala och teckenstorlek), 50 till 300. `Ctrl+Plus`, `Ctrl+Minus` och `Ctrl+0` ändrar den. Inställningar > Utseende > **Zoom (%)**. |
 
 ### Typsnitt

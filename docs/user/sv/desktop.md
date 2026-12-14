@@ -24,11 +24,12 @@ Refs-sidofältet, Log, högerpanelen, statusraden) och alla kommandon, och lägg
 till konventionerna för ett skrivbordsprogram:
 
 - **En menyrad**: Arkiv, Redigera, Visa, Repository, Gren, Git, Hosting, Verktyg
-  och Hjälp. Varje post är ett kommando i paletten, med sitt kortkommando
-  utskrivet, och en post som inte kan köras just nu är nedtonad med orsaken.
-  Som standard är raden dold tills du trycker `Alt` eller `F10`; `Alt` + den
-  understrukna bokstaven öppnar en meny direkt. **Inställningar > Utseende >
-  Menyrad** gör den alltid synlig.
+  och Hjälp. Varje post är ett kommando i paletten, med sitt kortkommando till
+  höger; kommandona i en grupp ligger i en undermeny som öppnas bredvid. En post
+  som inte kan köras just nu är nedtonad, och låter du pekaren vila på den visas
+  orsaken. Som standard är raden dold tills du trycker `Alt` eller `F10`; `Alt`
+  + den understrukna bokstaven öppnar en meny direkt. **Inställningar > Utseende
+  > Menyrad** gör den alltid synlig, eller visar den aldrig.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` och `Ctrl+0` (även på det numeriska
   tangentbordet) skalar texten i hela fönstret; menyn Visa och paletten har
   samma rader. **Inställningar > Utseende > Zoom (%)** ställer in den från 50
@@ -189,8 +190,9 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
 
 ### Inställningar som bara skrivbordsfönstret har
 
-- **Menyrad** (Inställningar > Utseende): dold tills `Alt` eller `F10` som
-  standard, eller alltid synlig. Nyckel:
+- **Menyrad** (Inställningar > Utseende): Alltid synlig, När Alt trycks ned
+  (standard: dold tills `Alt` eller `F10`) eller Aldrig (kommandopaletten når
+  fortfarande alla kommandon). Nyckel:
   [`ui.menu_bar`](desktop-toml.md#menyrad-och-zoom).
 - **Zoom (%)** (Inställningar > Utseende): zoomen för hela fönstret, från 50
   till 300. Nyckel: [`ui.zoom_percent`](desktop-toml.md#menyrad-och-zoom).
@@ -274,8 +276,10 @@ skillnader:
   panel i sidled drar du panelens avdelare för att se mer.
 - **Inmatning går via systemets textinmatning**, så döda tangenter och
   inmatningsmetodens teckensammansättning fungerar i redigeraren.
-- **`Alt` och `F10`** visar menyraden medan den är dold; `Esc` stänger en öppen
-  meny.
+- **`Alt` och `F10`** visar menyraden medan den är dold. Ett kort tryck på `Alt`
+  ger raden tangentbordet: pilarna flyttar, `Down` eller `Enter` öppnar en meny,
+  och `Esc` eller ett klick någon annanstans döljer den igen. Med menyraden
+  inställd på Aldrig gör de ingenting.
 
 ## Utvecklare
 

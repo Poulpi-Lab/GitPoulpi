@@ -25,12 +25,13 @@ d'outils, volet Refs, Log, volet de droite, ligne d'état) et toutes ses
 commandes, et y ajoute les conventions d'une application de bureau :
 
 - **Une barre de menus** : Fichier, Édition, Affichage, Dépôt, Branche, Git,
-  Hébergeur, Outils et Aide. Chaque élément est une commande de la palette,
-  avec son raccourci affiché, et un élément qui ne peut pas s'exécuter pour
-  l'instant est grisé avec la raison. Par défaut, la barre reste masquée jusqu'à
-  ce que vous appuyiez sur `Alt` ou `F10` ; `Alt` + la lettre soulignée ouvre
-  directement un menu. **Paramètres > Apparence > Barre de menus** la garde
-  toujours visible.
+  Hébergeur, Outils et Aide. Chaque élément est une commande de la palette, avec
+  son raccourci à droite ; les commandes d'un groupe sont dans un sous-menu qui
+  s'ouvre à côté. Un élément qui ne peut pas s'exécuter pour l'instant est
+  grisé, et laisser le pointeur dessus en donne la raison. Par défaut, la barre
+  reste masquée jusqu'à ce que vous appuyiez sur `Alt` ou `F10` ; `Alt` + la
+  lettre soulignée ouvre directement un menu. **Paramètres > Apparence > Barre
+  de menus** la garde toujours visible, ou ne l'affiche jamais.
 - **Le zoom** : `Ctrl+Plus`, `Ctrl+Minus` et `Ctrl+0` (aussi sur le pavé
   numérique) mettent à l'échelle le texte de toute la fenêtre ; le menu
   Affichage et la palette ont les mêmes lignes. **Paramètres > Apparence >
@@ -203,8 +204,9 @@ chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
 
 ### Paramètres propres à la fenêtre de bureau
 
-- **Barre de menus** (Paramètres > Apparence) : masquée jusqu'à `Alt` ou `F10`
-  par défaut, ou toujours visible. Clé :
+- **Barre de menus** (Paramètres > Apparence) : Toujours visible, À l'appui sur
+  Alt (par défaut : masquée jusqu'à `Alt` ou `F10`) ou Jamais (la palette de
+  commandes atteint toujours chaque commande). Clé :
   [`ui.menu_bar`](desktop-toml.md#barre-de-menus-et-zoom).
 - **Zoom (%)** (Paramètres > Apparence) : le zoom de toute la fenêtre, de 50 à
   300. Clé : [`ui.zoom_percent`](desktop-toml.md#barre-de-menus-et-zoom).
@@ -296,8 +298,10 @@ s'appliquent, avec ces différences :
   en voir davantage.
 - **La saisie passe par l'entrée de texte du système**, donc les touches mortes
   et la composition des méthodes de saisie fonctionnent dans l'éditeur.
-- **`Alt` et `F10`** affichent la barre de menus tant qu'elle est masquée ;
-  `Esc` ferme un menu ouvert.
+- **`Alt` et `F10`** affichent la barre de menus tant qu'elle est masquée. Un
+  appui bref sur `Alt` donne le clavier à la barre : les flèches s'y déplacent,
+  `Down` ou `Enter` ouvre un menu, et `Esc` ou un clic ailleurs la masque de
+  nouveau. Avec la barre de menus réglée sur Jamais, ils ne font rien.
 
 ## Développeurs
 

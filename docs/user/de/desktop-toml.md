@@ -111,7 +111,7 @@ lehnt ihn dagegen ab.
 
 | Schlüssel | Standard | Werte und Wirkung |
 |---|---|---|
-| `ui.menu_bar` | `"auto"` | `auto`: Die Menüleiste ist ausgeblendet, bis `Alt` oder `F10` gedrückt wird. `always`: immer sichtbar. Einstellungen > Darstellung > **Menüleiste**. |
+| `ui.menu_bar` | `"auto"` | `always`: immer sichtbar. `auto`: ausgeblendet, bis `Alt` oder `F10` gedrückt wird (ein kurzer Druck auf `Alt` zeigt sie mit der Tastatur darauf). `never`: nie angezeigt, `Alt` und `F10` bewirken nichts, die Befehlspalette erreicht weiterhin jeden Befehl. Einstellungen > Darstellung > **Menüleiste**. |
 | `ui.zoom_percent` | `100` | Der Zoom des ganzen Fensters (Skalierung der Oberfläche und Schriftgröße), 50 bis 300. `Ctrl+Plus`, `Ctrl+Minus` und `Ctrl+0` ändern ihn. Einstellungen > Darstellung > **Zoom (%)**. |
 
 ### Schriften

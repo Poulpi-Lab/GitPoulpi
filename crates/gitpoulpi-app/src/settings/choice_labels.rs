@@ -72,6 +72,7 @@ fn keyed(key: &str, raw: &str) -> Option<M> {
         ("mcp.tls", "files") => gitpoulpi_i18n::msg::mcp_security::TLS_FILES,
         ("ui.menu_bar", "auto") => v::MENU_BAR_AUTO,
         ("ui.menu_bar", "always") => v::MENU_BAR_ALWAYS,
+        ("ui.menu_bar", "never") => v::MENU_BAR_NEVER,
         ("ui.log_row_spacing", "compact") => v::SPACING_COMPACT,
         ("ui.log_row_spacing", "comfortable") => v::SPACING_COMFORTABLE,
         ("ui.log_row_spacing", "spacious") => v::SPACING_SPACIOUS,

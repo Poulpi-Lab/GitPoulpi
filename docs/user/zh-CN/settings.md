@@ -371,7 +371,7 @@ AI 代理在此窗口中可以做什么、MCP 服务器是否可以运行，以�
 | **将 pull request 按钮固定在末端** | [`ui.toolbar_pr_pinned`](tui-toml.md#tuitoml-中的-ui)：开启（默认）时，无论对齐方式如何，pull request 按钮都位于工具栏的最末端（右侧，竖排时在底部）。关闭时，它与其他按钮一起排列并随之对齐。立即生效。 |
 | **状态栏位置** | [`ui.statusbar_position`](tui-toml.md#tuitoml-中的-ui)：状态栏（分支、计数、消息、按键提示）的位置：顶部（位于仓库标签页上方）或底部（默认）。主页标签页在底部保留自己的状态栏。立即生效。 |
 | **标签栏位置** | [`ui.tabs_position`](tui-toml.md#tuitoml-中的-ui)：仓库标签页的位置：顶部（默认）、底部或左侧，左侧是窗口左边缘的列表，每行一个标签页。窗口窄于 80 列时改为画在顶部。与竖排工具栏并用时，标签页位于最外侧。立即生效。 |
-| **菜单栏** *（仅桌面窗口）* | `desktop.toml` 中的 [`ui.menu_bar`](desktop-toml.md#菜单栏与缩放)：**自动（Alt 或 F10）**（默认：按下 `Alt` 或 `F10` 之前保持隐藏）或 **始终显示**。立即生效。参见 [GitPoulpi Desktop](desktop.md)。 |
+| **菜单栏** *（仅桌面窗口）* | `desktop.toml` 中的 [`ui.menu_bar`](desktop-toml.md#菜单栏与缩放)：**始终显示**、**按下 Alt 时**（默认：按下 `Alt` 或 `F10` 之前保持隐藏）或 **从不**（从不显示：命令面板仍可使用所有命令）。立即生效。参见 [GitPoulpi Desktop](desktop.md)。 |
 | **缩放（%）** *（仅桌面窗口）* | `desktop.toml` 中的 [`ui.zoom_percent`](desktop-toml.md#菜单栏与缩放)：整个窗口的缩放比例，50 到 300（默认 100）。`Ctrl+Plus`、`Ctrl+Minus` 和 `Ctrl+0` 也可以调整它。立即生效。 |
 | **日期/时间区域** | **系统**（默认）：月份和星期名称使用界面语言。**english**：始终使用英文名称。 |
 | **日期格式**、**日期/时间格式**、**日期详细格式** | 文件历史和 Blame 日期列、Log 的日期列，以及 commit 详情的日期模式。每个都显示实时预览。各记号参见[配置参考](tui-toml.md#tuitoml-中的-ui)。 |

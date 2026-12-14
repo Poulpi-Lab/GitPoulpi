@@ -111,7 +111,7 @@ rifiuta.
 
 | Chiave | Predefinito | Valori ed effetto |
 |---|---|---|
-| `ui.menu_bar` | `"auto"` | `auto`: la barra dei menu è nascosta finché non premi `Alt` o `F10`. `always`: sempre visibile. Impostazioni > Aspetto > **Barra dei menu**. |
+| `ui.menu_bar` | `"auto"` | `always`: sempre visibile. `auto`: nascosta finché non premi `Alt` o `F10` (un tocco su `Alt` la mostra con la tastiera sopra). `never`: mai mostrata, `Alt` e `F10` non fanno nulla, la palette dei comandi raggiunge comunque ogni comando. Impostazioni > Aspetto > **Barra dei menu**. |
 | `ui.zoom_percent` | `100` | Lo zoom dell'intera finestra (scala dell'interfaccia e dimensione del carattere), da 50 a 300. `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` lo cambiano. Impostazioni > Aspetto > **Zoom (%)**. |
 
 ### Caratteri

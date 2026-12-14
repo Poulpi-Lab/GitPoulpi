@@ -2,7 +2,8 @@
 //! tab, pane and WIP menus, the toolbar dropdowns and the menu bar cannot drift apart:
 //!
 //! - a grayed row says why inline, `Label (reason)` (`Entry::disabled`), and is never selected: the arrows
-//!   step over it;
+//!   step over it. The menu bar is the exception (the owner's call for a desktop menu bar): its grayed row
+//!   keeps its short label, says why in a tooltip, and the arrows reach it so Enter can say why;
 //! - the caption is the menu's frame title (a short SHA, a branch, "Pull"), with no close cross: a menu
 //!   closes by Esc or by a click outside (where-we-are, "Closing a surface");
 //! - a submenu opens beside its parent (`cascade`), so only the first level has a caption.

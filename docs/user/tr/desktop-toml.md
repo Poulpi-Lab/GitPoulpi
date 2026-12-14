@@ -110,7 +110,7 @@ ise onu reddeder.
 
 | Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
-| `ui.menu_bar` | `"auto"` | `auto`: menü çubuğu `Alt` ya da `F10` tuşuna basılana kadar gizlidir. `always`: her zaman görünür. Ayarlar > Görünüm > **Menü çubuğu**. |
+| `ui.menu_bar` | `"auto"` | `always`: her zaman görünür. `auto`: menü çubuğu `Alt` ya da `F10` tuşuna basılana kadar gizlidir (`Alt` tuşuna kısa bir basış onu klavye üzerindeyken gösterir). `never`: hiç gösterilmez, `Alt` ve `F10` hiçbir şey yapmaz, komut paleti yine her komuta ulaşır. Ayarlar > Görünüm > **Menü çubuğu**. |
 | `ui.zoom_percent` | `100` | Tüm pencerenin yakınlaştırması (arayüz ölçeği ve yazı tipi boyutu), 50 ile 300 arası. `Ctrl+Plus`, `Ctrl+Minus` ve `Ctrl+0` değiştirir. Ayarlar > Görünüm > **Yakınlaştırma (%)**. |
 
 ### Yazı tipleri

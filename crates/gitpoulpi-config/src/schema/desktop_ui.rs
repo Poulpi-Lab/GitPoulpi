@@ -323,16 +323,19 @@ pub enum CommitColumnPref {
     Off,
 }
 
-/// Whether the desktop window's menu bar is always drawn, or hidden until
-/// `Alt` / `F10` reveals it.
+/// When the desktop window shows its menu bar: always, when `Alt` is
+/// pressed (or `F10`), or never.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum MenuBarPref {
-    /// Hidden until `Alt` or `F10` (default).
+    /// Hidden until `Alt` or `F10` shows it (default).
     #[default]
     Auto,
     /// Always visible.
     Always,
+    /// Never shown: `Alt` and `F10` do nothing, the command palette reaches
+    /// every command.
+    Never,
 }
 
 /// Which list the commit column shows when it is shown: the `File | All`
@@ -669,8 +672,8 @@ pub struct DesktopUiConfig {
     /// `commit_column_columns_visible` / `commit_column_columns_order`.
     #[serde(deserialize_with = "lenient_u32_map")]
     pub commit_column_widths_px: BTreeMap<String, u32>,
-    /// The window's menu bar: `auto` (hidden until `Alt` / `F10`, default) or
-    /// `always` (always visible).
+    /// The window's menu bar: `auto` (hidden until `Alt` / `F10`, default),
+    /// `always` (always visible) or `never`.
     pub menu_bar: MenuBarPref,
     /// The whole window's zoom (UI scale and font size) in percent, 50..300 (default 100):
     /// Ctrl+Plus / Ctrl+Minus / Ctrl+0.

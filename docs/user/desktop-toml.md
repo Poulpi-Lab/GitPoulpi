@@ -110,7 +110,7 @@ refuses it instead.
 
 | Key | Default | Values and effect |
 |---|---|---|
-| `ui.menu_bar` | `"auto"` | `auto`: the menu bar is hidden until `Alt` or `F10`. `always`: always visible. Settings > Appearance > **Menu bar**. |
+| `ui.menu_bar` | `"auto"` | `always`: always visible. `auto`: hidden until `Alt` or `F10` (a tap on `Alt` shows it with the keyboard on it). `never`: never shown, `Alt` and `F10` do nothing, the command palette still reaches every command. Settings > Appearance > **Menu bar**. |
 | `ui.zoom_percent` | `100` | The zoom of the whole window (interface scale and font size), 50 to 300. `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` change it. Settings > Appearance > **Zoom (%)**. |
 
 ### Fonts

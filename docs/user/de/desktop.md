@@ -26,11 +26,12 @@ ergänzt die Konventionen einer Desktop-Anwendung:
 
 - **Eine Menüleiste**: Datei, Bearbeiten, Ansicht, Repository, Branch, Git,
   Hosting, Werkzeuge und Hilfe. Jeder Eintrag ist ein Befehl der Palette, mit
-  angezeigtem Tastenkürzel, und ein Eintrag, der gerade nicht ausführbar ist,
-  ist abgeblendet und nennt den Grund. Standardmäßig ist die Leiste
-  ausgeblendet, bis Sie `Alt` oder `F10` drücken; `Alt` + der unterstrichene
-  Buchstabe öffnet ein Menü direkt. **Einstellungen > Darstellung >
-  Menüleiste** hält sie immer sichtbar.
+  seinem Tastenkürzel rechts; die Befehle einer Gruppe liegen in einem
+  Untermenü, das sich daneben öffnet. Ein Eintrag, der gerade nicht ausführbar
+  ist, ist abgeblendet, und wenn der Zeiger darauf ruht, nennt er den Grund.
+  Standardmäßig ist die Leiste ausgeblendet, bis Sie `Alt` oder `F10` drücken;
+  `Alt` + der unterstrichene Buchstabe öffnet ein Menü direkt. **Einstellungen >
+  Darstellung > Menüleiste** hält sie immer sichtbar oder zeigt sie nie.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` und `Ctrl+0` (auch auf dem Ziffernblock)
   skalieren den Text des ganzen Fensters; das Menü Ansicht und die Palette
   haben dieselben Zeilen. **Einstellungen > Darstellung > Zoom (%)** stellt ihn
@@ -199,8 +200,9 @@ der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
 
 ### Einstellungen, die nur das Desktop-Fenster hat
 
-- **Menüleiste** (Einstellungen > Darstellung): standardmäßig ausgeblendet bis
-  `Alt` oder `F10`, oder immer sichtbar. Schlüssel:
+- **Menüleiste** (Einstellungen > Darstellung): Immer sichtbar, Beim Drücken von
+  Alt (Standard: ausgeblendet bis `Alt` oder `F10`) oder Nie (die Befehlspalette
+  erreicht weiterhin jeden Befehl). Schlüssel:
   [`ui.menu_bar`](desktop-toml.md#menüleiste-und-zoom).
 - **Zoom (%)** (Einstellungen > Darstellung): der Zoom des ganzen Fensters,
   von 50 bis 300. Schlüssel:
@@ -292,8 +294,11 @@ Unterschieden:
   sehen.
 - **Tippen läuft über die Texteingabe des Systems**, sodass Tottasten und die
   Komposition von Eingabemethoden im Editor funktionieren.
-- **`Alt` und `F10`** zeigen die Menüleiste, solange sie ausgeblendet ist;
-  `Esc` schließt ein offenes Menü.
+- **`Alt` und `F10`** zeigen die Menüleiste, solange sie ausgeblendet ist. Ein
+  kurzer Druck auf `Alt` gibt der Leiste die Tastatur: Die Pfeiltasten bewegen
+  sich darin, `Down` oder `Enter` öffnet ein Menü, und `Esc` oder ein Klick
+  woanders blendet sie wieder aus. Steht die Menüleiste auf Nie, bewirken sie
+  nichts.
 
 ## Entwickler
 

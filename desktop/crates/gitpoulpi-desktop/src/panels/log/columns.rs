@@ -79,10 +79,13 @@ pub(super) struct Drag {
     /// column changes and the row grows or shrinks.
     partner: Option<(Col, f32)>,
     /// How far the held edge may go into Message while Message absorbs the change (screen pixels): what
-    /// Message has past its share of the pane (`prefs::message_reservation`). Past it the held column,
-    /// having a width of its own, would be served before the others and squeeze them (`resolve_fit`): the
-    /// Graph|Message edge dragged right shrank Ref and stood still. Unbounded otherwise.
+    /// Message has past its share of the pane (`prefs::message_reservation`). Unbounded otherwise.
     room: f32,
+    /// Past `room` (Message down to its share), the terminal UI's rule (`for_area_width` serving the
+    /// dragged column first): the held column keeps growing and the sized column on its other side is
+    /// squeezed, down to its least width (the Graph|Message edge dragged on squeezes Ref). That column, its
+    /// drawn width at the press (screen pixels) and its preference then; `None` when there is none.
+    squeeze: Option<(Col, f32, f32)>,
 }
 
 /// A header held down: past a few pixels it is carried, and released over a slot it is dropped there.
@@ -393,6 +396,7 @@ impl ColumnState {
             other_side,
             partner: None,
             room: f32::INFINITY,
+            squeeze: None,
         };
         if self.scrolling || edge == Edge::Message {
             return Some(drag);
@@ -413,6 +417,14 @@ impl ColumnState {
                 .find(|(c, ..)| *c == LogColumn::Message)
                 .map_or(0.0, |(_, _, w)| *w);
             drag.room = (message - crate::prefs::message_reservation(pane) * f).max(0.0);
+            let beyond = if left_edge {
+                Some(i + 1)
+            } else {
+                i.checked_sub(1)
+            };
+            drag.squeeze = beyond
+                .and_then(|j| raw.get(j))
+                .and_then(|(c, _, w)| order::sized(*c).map(|s| (s, *w, self.widths.get(s))));
         }
         Some(drag)
     }
@@ -454,16 +466,32 @@ impl ColumnState {
             least = least.max(a);
             most = most.min(b);
         }
-        if drag.left_edge {
-            least = least.max(drag.start_edge - drag.room);
+        // How far the pointer went past Message's share (screen pixels), for the squeeze.
+        let over = if drag.left_edge {
+            let share = drag.start_edge - drag.room;
+            least = least.max(share);
+            (share - target).max(0.0)
         } else {
-            most = most.min(drag.start_edge + drag.room);
-        }
+            let share = drag.start_edge + drag.room;
+            most = most.min(share);
+            (target - share).max(0.0)
+        };
         let edge = target.clamp(least, most.max(least));
-        self.widths.set(col, held(edge) / f);
+        let mut width = held(edge);
         if let Some((other, far)) = drag.partner {
             self.widths.set(other, across(edge, far) / f);
+        } else if let Some((other, start_w, _)) = drag.squeeze.filter(|_| over > 0.0) {
+            // Message is at its share: the held column grows on its other side, out of its neighbour there.
+            let taken = over
+                .min((start_w - other.min() * f).max(0.0))
+                .min((col.max() * f - width).max(0.0));
+            self.widths.set(other, (start_w - taken) / f);
+            width += taken;
+        } else if let Some((other, _, pref)) = drag.squeeze {
+            // Back inside Message's room within the same drag: the neighbour gets its preference back.
+            self.widths.set(other, pref);
         }
+        self.widths.set(col, width / f);
     }
 
     /// The pointer moved to window `x` while a column edge or a header is held.
@@ -1228,15 +1256,29 @@ mod tests {
     }
 
     #[test]
-    fn an_edge_into_message_stops_at_its_share_and_squeezes_nothing() {
+    fn an_edge_into_message_shrinks_it_to_its_share_then_squeezes_ref() {
         let mut s = state();
         let before = s.layout();
         let drag = held(&s, Col::Graph, false, 0.0);
-        s.drag_to(drag, 5000.0);
+        let room = before.message_w - crate::prefs::message_reservation(1200.0);
+        // Up to Message's share: Message gives the width, Ref keeps its own.
+        s.drag_to(drag, room);
+        let mid = s.layout();
+        assert_eq!(mid.ref_w, before.ref_w, "Ref untouched while Message gives");
+        assert_eq!(mid.message_w, crate::prefs::message_reservation(1200.0));
+        // On past it: Message stays at its share and Ref is squeezed, Graph growing on its left.
+        s.drag_to(drag, room + 30.0);
         let after = s.layout();
-        assert_eq!(after.ref_w, before.ref_w, "Ref is not squeezed");
-        assert_eq!(after.message_w, crate::prefs::message_reservation(1200.0));
+        assert_eq!(after.ref_w, before.ref_w - 30.0, "Ref is squeezed");
+        assert_eq!(after.graph_w, mid.graph_w + 30.0);
+        assert_eq!(after.message_w, mid.message_w);
         assert_eq!(after.author_w, before.author_w);
+        // Down to Ref's least width, no further.
+        s.drag_to(drag, 5000.0);
+        assert_eq!(s.layout().ref_w, Col::Ref.min());
+        // Back inside Message's room in the same drag: Ref gets its width back.
+        s.drag_to(drag, room - 10.0);
+        assert_eq!(s.layout().ref_w, before.ref_w);
     }
 
     #[test]

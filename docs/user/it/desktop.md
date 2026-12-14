@@ -25,11 +25,12 @@ ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
 
 - **Una barra dei menu**: File, Modifica, Vista, Repository, Branch, Git,
   Hosting, Strumenti e Aiuto. Ogni voce è un comando della palette, con la sua
-  scorciatoia in vista, e una voce che al momento non si può eseguire appare
-  attenuata con il motivo. Per impostazione predefinita la barra resta nascosta
-  finché non premi `Alt` o `F10`; `Alt` + la lettera sottolineata apre
-  direttamente un menu. **Impostazioni > Aspetto > Barra dei menu** la tiene
-  sempre visibile.
+  scorciatoia a destra; i comandi di un gruppo stanno in un sottomenu che si
+  apre accanto. Una voce che al momento non si può eseguire appare attenuata, e
+  lasciandoci sopra il puntatore se ne vede il motivo. Per impostazione
+  predefinita la barra resta nascosta finché non premi `Alt` o `F10`; `Alt` + la
+  lettera sottolineata apre direttamente un menu. **Impostazioni > Aspetto >
+  Barra dei menu** la tiene sempre visibile, o non la mostra mai.
 - **Zoom**: `Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` (anche sul tastierino
   numerico) ridimensionano il testo dell'intera finestra; il menu Vista e la
   palette hanno le stesse righe. **Impostazioni > Aspetto > Zoom (%)** lo
@@ -198,8 +199,9 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
 
 ### Impostazioni che ha solo la finestra desktop
 
-- **Barra dei menu** (Impostazioni > Aspetto): nascosta fino ad `Alt` o `F10`
-  per impostazione predefinita, oppure sempre visibile. Chiave:
+- **Barra dei menu** (Impostazioni > Aspetto): Sempre visibile, Alla pressione
+  di Alt (predefinito: nascosta fino ad `Alt` o `F10`) oppure Mai (la palette
+  dei comandi raggiunge comunque ogni comando). Chiave:
   [`ui.menu_bar`](desktop-toml.md#barra-dei-menu-e-zoom).
 - **Zoom (%)** (Impostazioni > Aspetto): lo zoom dell'intera finestra, da 50 a
   300. Chiave: [`ui.zoom_percent`](desktop-toml.md#barra-dei-menu-e-zoom).
@@ -291,8 +293,10 @@ queste differenze:
   pannello per vedere di più.
 - **La digitazione passa per l'input di testo del sistema**, quindi i tasti
   morti e la composizione dei metodi di input funzionano nell'editor.
-- **`Alt` e `F10`** mostrano la barra dei menu mentre è nascosta; `Esc` chiude
-  un menu aperto.
+- **`Alt` e `F10`** mostrano la barra dei menu mentre è nascosta. Un tocco su
+  `Alt` porta la tastiera sulla barra: le frecce si spostano, `Down` o `Enter`
+  apre un menu, e `Esc` o un clic altrove la nasconde di nuovo. Con la barra dei
+  menu impostata su Mai non fanno nulla.
 
 ## Sviluppatori
 

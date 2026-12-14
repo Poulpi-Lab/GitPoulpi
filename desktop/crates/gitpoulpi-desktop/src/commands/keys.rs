@@ -359,6 +359,11 @@ fn settings_badges(event: &KeystrokeEvent, cx: &mut App) -> bool {
 }
 
 fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) {
+    // Alt tapped alone: the menu bar takes the keyboard (`ui.menu_bar`).
+    if crate::menu::is_alt_tap(&event.keystroke) && crate::menu::alt_tapped(window, cx) {
+        cx.stop_propagation();
+        return;
+    }
     // Ctrl+V and Shift+Insert paste into the text input that has the keyboard, with that field's rules (a
     // Settings dropdown has its own search line: it takes the key itself).
     if crate::paste::is_paste_key(&event.keystroke)

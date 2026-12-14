@@ -109,7 +109,7 @@ a su rango al leerlo; `gitpoulpi config set desktop.ui.<clave>` lo rechaza.
 
 | Clave | Por defecto | Valores y efecto |
 |---|---|---|
-| `ui.menu_bar` | `"auto"` | `auto`: la barra de menús está oculta hasta pulsar `Alt` o `F10`. `always`: siempre visible. Ajustes > Apariencia > **Barra de menús**. |
+| `ui.menu_bar` | `"auto"` | `always`: siempre visible. `auto`: oculta hasta pulsar `Alt` o `F10` (una pulsación breve de `Alt` la muestra con el teclado en ella). `never`: nunca se muestra, `Alt` y `F10` no hacen nada, la paleta de comandos sigue llegando a todos los comandos. Ajustes > Apariencia > **Barra de menús**. |
 | `ui.zoom_percent` | `100` | El zoom de toda la ventana (escala de la interfaz y tamaño de letra), de 50 a 300. `Ctrl+Plus`, `Ctrl+Minus` y `Ctrl+0` lo cambian. Ajustes > Apariencia > **Zoom (%)**. |
 
 ### Fuentes

@@ -2,7 +2,8 @@
 //! generated from the shared registry: `model` lays the palette catalogue out in menus, `bar` draws it.
 //!
 //! Reachable by keyboard: F10 opens the first menu, Alt + a heading's mnemonic opens that one (when no
-//! action holds the chord).
+//! action holds the chord), and Alt tapped alone puts the keyboard on the bar ([`alt_tapped`]).
+//! With `ui.menu_bar = "never"` none of them does anything: the command palette reaches every command.
 
 pub mod bar;
 pub mod cascade;
@@ -12,7 +13,9 @@ pub mod model;
 pub use bar::MenuBar;
 
 use gitpoulpi_app::keymap::chord::{Key, KeyChord};
-use gpui_kit::{App, Entity, Global, Window};
+use gitpoulpi_config::MenuBarPref;
+use gpui_kit::component::WindowExt as _;
+use gpui_kit::{App, Entity, Global, Modifiers, Window};
 
 /// The main window's menu bar, for the keystroke interceptor.
 struct MenuHandle(gpui_kit::WeakEntity<MenuBar>);
@@ -33,6 +36,9 @@ pub fn handle_chord(chord: KeyChord, window: &mut Window, cx: &mut App) -> bool 
     let Some(bar) = bar_of(cx) else {
         return false;
     };
+    if crate::prefs::PrefsStore::get(cx).menu_bar() == MenuBarPref::Never {
+        return false;
+    }
     let m = chord.mods;
     match chord.key {
         Key::F(10) if !m.ctrl && !m.alt && !m.shift => {
@@ -44,4 +50,26 @@ pub fn handle_chord(chord: KeyChord, window: &mut Window, cx: &mut App) -> bool 
         }
         _ => false,
     }
+}
+
+/// Whether `ks` is Alt tapped alone: the toolkit sends a lone modifier pressed and released with nothing in
+/// between as a keystroke of its own (`alt`, no modifiers).
+pub fn is_alt_tap(ks: &gpui_kit::Keystroke) -> bool {
+    ks.key == "alt" && ks.modifiers == Modifiers::default()
+}
+
+/// Alt tapped alone: the menu bar takes the keyboard (or gives it back, [`bar::MenuBar::alt_tapped`]),
+/// unless a dialog or Settings covers it. `true` when the bar took the tap.
+pub fn alt_tapped(window: &mut Window, cx: &mut App) -> bool {
+    let Some(bar) = bar_of(cx) else {
+        return false;
+    };
+    if crate::prefs::PrefsStore::get(cx).menu_bar() == MenuBarPref::Never
+        || window.has_active_dialog(cx)
+        || crate::settings::current(cx).is_some()
+    {
+        return false;
+    }
+    bar.update(cx, |b, cx| b.alt_tapped(window, cx));
+    true
 }

@@ -156,7 +156,7 @@ impl Facts for DesktopFacts<'_> {
 }
 
 /// The desktop-only rows the palette lists itself (the shared catalogue has no row for them): the fonts
-/// of the window's parts and the Log's look, labels in the current language, values as built in.
+/// of the window's parts, the Log's look and the menu bar, labels in the current language, values as built in.
 pub fn desktop_only_rows_for_palette() -> Vec<gitpoulpi_app::settings::Row> {
     gitpoulpi_app::settings::desktop_only::font_rows(
         &gitpoulpi_config::DesktopUiConfig::default(),
@@ -173,6 +173,11 @@ pub fn desktop_only_rows_for_palette() -> Vec<gitpoulpi_app::settings::Row> {
         .into_iter()
         .map(|(row, _)| row),
     )
+    // The menu bar's Always / When Alt is pressed / Never: with the bar never shown, the palette is the one
+    // way back to it.
+    .chain(std::iter::once(
+        gitpoulpi_app::settings::desktop_only::menu_bar_row(Default::default()).row,
+    ))
     .collect()
 }
 

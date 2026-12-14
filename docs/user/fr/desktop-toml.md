@@ -111,7 +111,7 @@ refuse.
 
 | Clé | Défaut | Valeurs et effet |
 |---|---|---|
-| `ui.menu_bar` | `"auto"` | `auto` : la barre de menus est masquée jusqu'à `Alt` ou `F10`. `always` : toujours visible. Paramètres > Apparence > **Barre de menus**. |
+| `ui.menu_bar` | `"auto"` | `always` : toujours visible. `auto` : masquée jusqu'à `Alt` ou `F10` (un appui bref sur `Alt` l'affiche avec le clavier dessus). `never` : jamais affichée, `Alt` et `F10` ne font rien, la palette de commandes atteint toujours chaque commande. Paramètres > Apparence > **Barre de menus**. |
 | `ui.zoom_percent` | `100` | Le zoom de toute la fenêtre (échelle de l'interface et taille de police), de 50 à 300. `Ctrl+Plus`, `Ctrl+Minus` et `Ctrl+0` le changent. Paramètres > Apparence > **Zoom (%)**. |
 
 ### Polices

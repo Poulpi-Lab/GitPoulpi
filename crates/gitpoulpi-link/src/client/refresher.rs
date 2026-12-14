@@ -118,6 +118,12 @@ impl Refresher {
         if started_at == self.activity.generation() && !self.activity.blocking() {
             outcome.generation = started_at;
             outcome.summary = self.summary.observe(&outcome);
+            // The File History pages kept for this repository are read again once HEAD, a ref or the
+            // Log moved (`file_history_cache`).
+            let moved = &outcome.summary;
+            if moved.head || moved.refs || moved.log {
+                crate::file_history_cache::forget_repo(&self.conn.repo.root);
+            }
             // Nothing new since the last one (and no mutation in between): the
             // loop takes it whenever it next runs, no frame is due for it.
             let delivered = Some((outcome.fingerprint, started_at));

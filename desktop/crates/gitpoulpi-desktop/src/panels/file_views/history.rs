@@ -16,7 +16,8 @@ use gitpoulpi_core::domain::{short, FileDiff, Oid};
 use gitpoulpi_i18n::msg::history_view as hv;
 use gitpoulpi_link::history_model::{DiffSync, HistoryModel, Pane, ViewMode, DEBOUNCE, SPLIT_STEP};
 use gitpoulpi_link::{
-    FileDiffRequest, FileInsightKind, FileInsightOutcome, FileInsightRequest, WorkingDiffOutcome,
+    FileDiffRequest, FileInsightKind, FileInsightOutcome, FileInsightPayload, FileInsightRequest,
+    WorkingDiffOutcome,
 };
 use gpui_kit::component::{h_flex, scroll::Scrollbar, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -59,7 +60,41 @@ pub struct HistoryPanel {
     /// When the selection last moved (a key, a click), until the right side shows that row: the step is
     /// timed to its first paint (`util/step_timer.rs`).
     pub(super) stepped_at: Option<Instant>,
+    /// This History's request generation: a page answer carries the generation it was asked under and
+    /// is taken only by the History of that generation, so a late answer never lands in a newer view.
+    pub(super) generation: u64,
+    /// The page reads in flight, owned here: a History closed or replaced drops them, and their answers
+    /// with them.
+    pub(super) _pages: Vec<Task<()>>,
 }
+
+/// The list's width as the session saved it, read from the session file once per process and kept
+/// beside it after: opening a History (every file switch) never reads a file on the render thread.
+mod split {
+    use std::sync::Mutex;
+
+    static HELD: Mutex<Vec<(String, u16)>> = Mutex::new(Vec::new());
+
+    pub(super) fn get(session: &str) -> u16 {
+        let mut held = HELD.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((_, pct)) = held.iter().find(|(s, _)| s == session) {
+            return *pct;
+        }
+        let pct = gitpoulpi_link::session_store::layout(session).history_split_pct;
+        held.push((session.to_string(), pct));
+        pct
+    }
+
+    pub(super) fn save(session: &str, pct: u16) {
+        gitpoulpi_link::session_store::save_history_split(session, pct);
+        let mut held = HELD.lock().unwrap_or_else(|e| e.into_inner());
+        held.retain(|(s, _)| s != session);
+        held.push((session.to_string(), pct));
+    }
+}
+
+/// The next History's generation (process-wide, so two Histories never share one).
+static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
 impl EventEmitter<ViewEvent> for HistoryPanel {}
 
@@ -81,14 +116,16 @@ impl HistoryPanel {
             worktree: false,
             staged: false,
         };
-        let pct = gitpoulpi_link::session_store::layout(backend.session()).history_split_pct;
+        let pct = split::get(backend.session());
         let mut model = HistoryModel::promote(&request, pct);
         model.want = want;
         diff.update(cx, |d, cx| {
             d.set_embedded(true, cx);
             d.set_history_title(true, cx);
         });
-        let mut this = Self {
+        // The pages are asked by `start` once the History is built (its mode set): a page the cache holds
+        // is shown at once, and the right side follows it in the mode the History opens in.
+        Self {
             backend,
             model,
             list: ListState::new(0, ListAlignment::Top, px(row_h())),
@@ -105,9 +142,25 @@ impl HistoryPanel {
             log,
             title_dimmed: Cell::new(false),
             stepped_at: None,
-        };
-        this.pump(cx);
-        this
+            generation: GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            _pages: Vec::new(),
+        }
+    }
+
+    /// Asks for the first page: from the cache in the same frame when it holds it, else from the daemon
+    /// in the background. Called once the History is built (`starting_in`, `adopting`).
+    pub fn start(&mut self, cx: &mut Context<Self>) {
+        self.pump(cx);
+    }
+
+    /// Whether the History stands for `path` as changed by `commit`: the row under the cursor, or while
+    /// the rows are still read (or the wanted row not reached yet), the commit and file it was opened on.
+    pub fn stands_for(&self, commit: Oid, path: &std::path::Path) -> bool {
+        match (self.model.want, self.model.current()) {
+            (Some(want), _) => want == commit && self.model.path == path,
+            (None, Some(e)) => e.commit == commit && e.path == path,
+            (None, None) => self.model.start == commit && self.model.path == path,
+        }
     }
 
     /// Starts on `mode` (the File View or Blame a file was opened in) instead of the diff.
@@ -170,38 +223,74 @@ impl HistoryPanel {
         ((self.list.viewport_bounds().size.height.as_f32() / row_h()) as usize).max(1)
     }
 
-    /// Asks for the pages the model wants (the first one, then one near the end).
+    /// Asks for the pages the model wants (the first one, then one near the end): a page the shared cache
+    /// holds is taken at once, any other is read on a task this History owns, never on the render thread.
     pub(super) fn pump(&mut self, cx: &mut Context<Self>) {
         let viewport = self.viewport();
         while let Some(request) = self.model.next_request(viewport) {
-            self.backend.with_link(|l| l.request_file_insight(request));
+            let FileInsightKind::HistoryPage(skip) = request.kind else {
+                continue;
+            };
+            let key = self
+                .backend
+                .history_page_key(&request.path, request.at, skip);
+            if let Some(page) = gitpoulpi_link::file_history_cache::get(&key) {
+                self.take_page(
+                    FileInsightOutcome {
+                        request,
+                        result: Ok(FileInsightPayload::HistoryPage(page)),
+                    },
+                    cx,
+                );
+                continue;
+            }
+            let read = self.backend.file_history_page(key);
+            let generation = self.generation;
+            self._pages.push(cx.spawn(async move |this, cx| {
+                let page = read.await;
+                let _ = this.update(cx, |this, cx| {
+                    // Asked by another History (this one was replaced meanwhile): dropped.
+                    if this.generation != generation {
+                        return;
+                    }
+                    let result = page
+                        .map(FileInsightPayload::HistoryPage)
+                        .map_err(gitpoulpi_core::Error::Backend);
+                    this.take_page(FileInsightOutcome { request, result }, cx);
+                    this.pump(cx);
+                });
+            }));
         }
         cx.notify();
     }
 
-    /// Takes the answer to one of this view's reads; hands anything else back.
-    pub fn offer(
-        &mut self,
-        outcome: FileInsightOutcome,
-        cx: &mut Context<Self>,
-    ) -> Option<FileInsightOutcome> {
+    /// One page of the rows came in: the list grows and the right side follows the cursor.
+    fn take_page(&mut self, outcome: FileInsightOutcome, cx: &mut Context<Self>) {
         let before = self.model.entries.len();
-        // One of the pages this view asked for is consumed by the model; anything else is the File /
-        // Blame side's or somebody else's.
-        let rest = match self.model.offer(outcome) {
-            None => None,
-            Some(rest) => match self.insight.clone() {
-                Some(panel) => panel.update(cx, |p, cx| p.offer(rest, cx)),
-                None => Some(rest),
-            },
-        };
+        let _ = self.model.offer(outcome);
         if self.model.entries.len() != before {
             self.list.reset(self.model.rows());
             self.model.clamp(self.viewport());
             self.sync(cx);
         }
-        self.pump(cx);
-        rest
+        cx.notify();
+    }
+
+    /// Takes the answer to one of the File / Blame side's reads; hands anything else back. The History's
+    /// own pages never come this way: its tasks take them (`pump`), so a page the link answers for someone
+    /// else is never taken for this History's.
+    pub fn offer(
+        &mut self,
+        outcome: FileInsightOutcome,
+        cx: &mut Context<Self>,
+    ) -> Option<FileInsightOutcome> {
+        if matches!(outcome.request.kind, FileInsightKind::HistoryPage(_)) {
+            return Some(outcome);
+        }
+        match self.insight.clone() {
+            Some(panel) => panel.update(cx, |p, cx| p.offer(outcome, cx)),
+            None => Some(outcome),
+        }
     }
 
     /// Points the right side at the selection (after the debounce).
@@ -380,7 +469,7 @@ impl HistoryPanel {
             A::WidenList | A::NarrowList => return self.resize(action == A::WidenList, cx),
             A::ResetSplit => {
                 self.model.set_split(0);
-                gitpoulpi_link::session_store::save_history_split(self.backend.session(), 0);
+                split::save(self.backend.session(), 0);
                 let pct = u64::from(self.model.split_pct);
                 return say(cx, hv::split_width(pct));
             }
@@ -459,10 +548,7 @@ impl HistoryPanel {
 
     pub(super) fn set_split(&mut self, pct: u16, cx: &mut Context<Self>) {
         self.model.set_split(pct);
-        gitpoulpi_link::session_store::save_history_split(
-            self.backend.session(),
-            self.model.split_pct,
-        );
+        split::save(self.backend.session(), self.model.split_pct);
         cx.emit(ViewEvent::Say(hv::split_width(u64::from(
             self.model.split_pct,
         ))));
@@ -666,10 +752,7 @@ impl Render for HistoryPanel {
                         let _ = up.update(cx, |p, cx| {
                             if p.model.dragging_split {
                                 p.model.dragging_split = false;
-                                gitpoulpi_link::session_store::save_history_split(
-                                    p.backend.session(),
-                                    p.model.split_pct,
-                                );
+                                split::save(p.backend.session(), p.model.split_pct);
                                 cx.notify();
                             }
                         });

@@ -142,6 +142,8 @@ impl Workspace {
                 (mode, Some(origin)) => panel.starting_in(mode).adopting(origin, cx),
             }
         });
+        // Built: the rows come from the cache in this very frame when it holds them, else in the background.
+        panel.update(cx, |p, cx| p.start(cx));
         self.views.subs.clear();
         self.views.subs.push(cx.subscribe_in(
             &panel,

@@ -283,6 +283,11 @@ pub struct RightPanel {
     status_held: bool,
     /// The new-file name box over the Unstaged list (`new_file.rs`).
     new_file: Option<new_file::NewFile>,
+    /// The generation of the last file opened from the lists: a working-tree diff read for an older click
+    /// is dropped when it answers, so a late answer never replaces the file clicked after it.
+    open_generation: u64,
+    /// The working-tree file whose diff is being read for the last click (path, staged), until it answers.
+    opening: Option<(String, bool)>,
     _task: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
@@ -344,6 +349,8 @@ impl RightPanel {
         // Path / Tree, the sort and View all files as this repository last had them.
         let views = file_views::load(&backend.repo_root());
         Self {
+            open_generation: 0,
+            opening: None,
             backend,
             mode: Mode::Empty,
             files: Arc::default(),
@@ -671,7 +678,15 @@ impl RightPanel {
         cx.notify();
     }
 
+    /// A newer click: a working-tree diff still read for an older one is dropped when it answers.
+    fn newer_open(&mut self) -> u64 {
+        self.open_generation += 1;
+        self.opening = None;
+        self.open_generation
+    }
+
     fn open_commit_file(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.newer_open();
         self.selected = Some(ix);
         // A file the commit did not change (View all files): there is no diff, its content at the revision.
         if ix >= self.files.len() {
@@ -699,6 +714,7 @@ impl RightPanel {
     /// A click on a changed file's row: opens its diff, or closes it when it is the one showing.
     pub(super) fn click_commit_file(&mut self, ix: usize, cx: &mut Context<Self>) {
         if ix < self.files.len() {
+            self.newer_open();
             self.selected = Some(ix);
             cx.emit(RightEvent::Open {
                 files: self.files.clone(),
@@ -716,9 +732,18 @@ impl RightPanel {
     fn open_working(&mut self, path: String, staged: bool, toggle: bool, cx: &mut Context<Self>) {
         // A conflicted file opens in the merge view, not in a diff.
         if self.is_conflicted(&path) {
+            self.newer_open();
             cx.emit(RightEvent::MergeFile(path.into()));
             return;
         }
+        // A second click on the file whose diff is still read: that read is dropped and nothing opens, at
+        // once (the toggle does not wait for the read it cancels).
+        let again = toggle && self.opening.as_ref() == Some(&(path.clone(), staged));
+        let generation = self.newer_open();
+        if again {
+            return;
+        }
+        self.opening = Some((path.clone(), staged));
         let fut = self.backend.working_diff(staged);
         let source = if staged {
             DiffSource::Staged
@@ -742,7 +767,12 @@ impl RightPanel {
                     files.len() - 1
                 }
             };
-            let _ = this.update(cx, |_, cx| {
+            let _ = this.update(cx, |this, cx| {
+                // Read for an older click: a newer file was opened since.
+                if this.open_generation != generation {
+                    return;
+                }
+                this.opening = None;
                 cx.emit(RightEvent::Open {
                     files: Arc::new(files),
                     ix,

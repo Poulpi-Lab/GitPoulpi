@@ -158,8 +158,9 @@ pub fn wip_counts_at(order: &[LogColumn], in_message_setting: bool) -> WipCounts
 }
 
 /// The marker bar at the Graph column's right edge of a tinted row, at 100 % zoom (the terminal UI's
-/// raster `ROW_BAR_PX`); thin in pixels like the lanes.
-const ROW_BAR_PX: f32 = 2.0;
+/// raster `ROW_BAR_PX`); thin in pixels like the lanes. A column edge's lit line is as wide and covers it
+/// (`util::splitter::edge_lit_width`).
+const ROW_BAR_PX: f32 = crate::util::splitter::EDGE_LIT_PX;
 /// The bar's alpha (the raster's `ROW_BAR_ALPHA`): the strength never fades it.
 const ROW_BAR_ALPHA: f32 = 0.9;
 

@@ -47,11 +47,23 @@ pub fn edge_half() -> f32 {
     crate::zoom::snap(crate::zoom::scale(GRIP) / 2.0)
 }
 
+/// How wide a column edge's lit line is (under the pointer, held), in logical pixels as the toolkit lays
+/// it out: the width of the row tint's edge bar (`panels::log::rows`, `ROW_BAR_PX` at the zoom), so the
+/// lit line, which ends on the edge, covers exactly the tint's edge pixels.
+pub fn edge_lit_width() -> f32 {
+    crate::zoom::as_laid_out(crate::zoom::scale(EDGE_LIT_PX).round().max(1.0))
+}
+
+/// [`edge_lit_width`] at 100 % zoom, before it is laid out.
+pub const EDGE_LIT_PX: f32 = 2.0;
+
 /// [`grip`] for a table's column edge (the Log's, the Radar's): the band is `2 * edge_half()` wide, to be
-/// placed `edge_half()` left of the snapped edge, and its line starts exactly on the edge (at rest and lit,
-/// the lit line only wider, rightwards), never centred: centring a 1 px line in an even band put it half a
-/// pixel off, which the toolkit rounds to one side or the other depending on the scale, so the line
-/// stood over the cell before the edge (the row tint's edge) at one scale and past it at another.
+/// placed `edge_half()` left of the snapped edge. At rest its 1 px line starts exactly on the edge; lit
+/// (under the pointer, held) the line ends on the edge instead, [`edge_lit_width`] wide, over the last
+/// pixels of the cell left of it: the row tint's edge bar on every row, which the band, drawn after the
+/// rows (deferred), covers. Lit beside the tint, the owner saw the tint's bar and the accent line side by
+/// side. Never centred: centring a line in an even band put it half a pixel off, which the toolkit rounds
+/// to one side or the other depending on the scale.
 pub fn edge_grip(
     name: impl Into<SharedString>,
     held: bool,
@@ -119,13 +131,14 @@ fn grip_of(
         // header's open hand).
         Line::Vertical if on_edge => {
             let half = edge_half();
+            let lit = edge_lit_width();
             band.w(px(2.0 * half)).h_full().cursor_col_resize().child(
                 mark.absolute()
                     .top_0()
                     .bottom_0()
-                    .left(px(half))
-                    .w(px(if held { 2.0 } else { 1.0 }))
-                    .group_hover(group, move |s| s.bg(accent).w(px(2.0))),
+                    .when(held, |d| d.left(px(half - lit)).w(px(lit)))
+                    .when(!held, |d| d.left(px(half)).w(px(1.0)))
+                    .group_hover(group, move |s| s.bg(accent).left(px(half - lit)).w(px(lit))),
             )
         }
         .child(crate::util::grab::shape_probe(

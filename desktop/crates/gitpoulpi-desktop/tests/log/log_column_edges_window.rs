@@ -3,11 +3,12 @@
 //! (`boundary_drag_widths`): the two columns on either side of the edge trade width, the one on the left
 //! grows or shrinks and the one on the right gives up or takes back as much (Message, when it is that
 //! neighbour, being the elastic column), so the columns further on keep their place and their width.
+//! Past Message's share, an edge into Message squeezes the column on the held one's other side.
 
 use crate::log_audit_common::*;
 
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
-use gpui_kit::{point, px, Pixels, TestAppContext};
+use gpui_kit::{point, px, TestAppContext};
 
 const SCALES: [f32; 2] = [1.0, 1.25];
 
@@ -123,41 +124,84 @@ fn each_column_edge_drag_moves_that_edge_only(cx: &mut TestAppContext) {
     }
 }
 
-/// The case seen on Windows: the Graph|Message edge dragged right further than Message has room for. The
-/// edge moves right and stops where Message keeps its share of the pane; the Ref column is never squeezed
-/// for it and no other edge moves.
+/// The terminal UI's rule for the Graph|Message edge dragged right further than Message has room for: the
+/// edge moves right until Message is down to its share of the pane, then Message stays there and the Ref
+/// column is squeezed (Graph keeps growing, on its left), down to Ref's least width. No other edge moves.
 ///
-/// Falsified: with the old drag the Graph column, having a width of its own, was served before Ref
-/// (`resolve_fit`'s pinned first), so past Message's room Ref shrank, Graph grew and the Graph|Message edge
-/// stood still.
+/// Falsified: with the drag stopped at Message's share (the earlier rule), Ref kept its width and the
+/// Ref|Graph edge never moved.
 #[gpui_kit::test]
-fn dragging_graph_past_messages_room_never_squeezes_ref(cx: &mut TestAppContext) {
+fn dragging_graph_past_messages_room_squeezes_ref(cx: &mut TestAppContext) {
     let mut win = open_drawn(cx, repo(), 3);
     win.v.simulate_resize(gpui_kit::size(px(1550.0), px(900.0)));
     redraw(cx, &mut win);
+    let original = win
+        .ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).column_prefs());
     for s in SCALES {
         at_scale(cx, &mut win, s);
         let what = format!("{s}");
         let k = held_edge(&mut win, "log-handle-1");
+        assert!(k >= 2, "{what}: Ref is drawn left of Graph");
         let before = edges(&mut win);
-        let message: Pixels = bounds(&mut win, &format!("log-head-{}", k)).size.width;
-        drag_edge(cx, &mut win, "log-handle-1", f32::from(message) + 60.0);
-        let after = edges(&mut win);
+        // Right by steps: only the held edge moves, Message giving the width, until Message is down to its
+        // share; the step that reaches it squeezes Ref by the rest.
+        let mut last = before.clone();
+        let mut at_share = None;
+        for _ in 0..60 {
+            drag_edge(cx, &mut win, "log-handle-1", 40.0);
+            let now = edges(&mut win);
+            if now[k] - last[k] < 39.0 {
+                at_share = Some(now);
+                break;
+            }
+            for i in (0..before.len()).filter(|i| *i != k) {
+                assert!(
+                    (now[i] - before[i]).abs() < 0.01,
+                    "{what}: edge {i} stays while Message gives: {before:?} -> {now:?}"
+                );
+            }
+            last = now;
+        }
+        let after = at_share.expect("the held edge stops at Message's share");
         assert!(
             after[k] > before[k] + 20.0,
             "{what}: the held edge moved right:\n before {before:?}\n after  {after:?}"
         );
-        for i in (0..before.len()).filter(|i| *i != k) {
+        // Message is at its share: further right, the held edge stays and Ref is squeezed.
+        drag_edge(cx, &mut win, "log-handle-1", 20.0);
+        let more = edges(&mut win);
+        assert!(
+            (more[k] - after[k]).abs() < 0.01,
+            "{what}: the held edge stays at Message's share: {after:?} -> {more:?}"
+        );
+        assert!(
+            more[k - 1] < after[k - 1] - 15.0,
+            "{what}: the Ref|Graph edge moved left, Ref squeezed: {after:?} -> {more:?}"
+        );
+        for i in (0..before.len()).filter(|i| *i != k && *i != k - 1) {
             assert!(
-                (after[i] - before[i]).abs() < 0.01,
-                "{what}: edge {i} stays: {before:?} -> {after:?}"
+                (more[i] - before[i]).abs() < 0.01,
+                "{what}: edge {i} stays: {before:?} -> {more:?}"
             );
         }
-        // Message is down to its share: further right, nothing moves at all.
+        // Down to Ref's least width, then nothing moves.
+        drag_edge(cx, &mut win, "log-handle-1", 2000.0);
+        let floor = edges(&mut win);
+        assert_eq!(floor[k], more[k], "{what}: the held edge still stays");
         drag_edge(cx, &mut win, "log-handle-1", 60.0);
-        let stopped = edges(&mut win);
-        assert_eq!(stopped, after, "{what}: the edge stays at Message's share");
-        // Back to where it was, for the next scale.
-        drag_edge(cx, &mut win, "log-handle-1", before[k] - after[k]);
+        assert_eq!(
+            edges(&mut win),
+            floor,
+            "{what}: Ref stops at its least width"
+        );
+        assert!(
+            floor[k - 1] - floor[k - 2] < before[k - 1] - before[k - 2] - 60.0,
+            "{what}: Ref is narrower: {before:?} -> {floor:?}"
+        );
+        // The widths back as they were, for the next scale.
+        let log = win.ws.read_with(cx, |ws, _| ws.log.clone());
+        cx.update(|cx| log.update(cx, |log, cx| log.set_column_prefs(original, cx)));
+        redraw(cx, &mut win);
     }
 }

@@ -499,10 +499,10 @@ commit하지 않은 변경 사항이 checkout, pull, merge, rebase를 막으면 
 *자동 stash에 추적되지 않는 파일 포함*은 추적되지 않는 파일도 함께 가져갑니다. 깨끗한
 트리에서는 stash가 만들어지지 않습니다. stash, 작업, pop은 각각 실행 취소할 수 있습니다.
 
-브랜치를 만든 뒤 이어지는 checkout(*여기에 브랜치 만들기...*, 새 브랜치로 checkout하는 원격 브랜치나 pull request), 대화형 rebase, cherry-pick, revert, stash pop이나 apply도 대상입니다. 방해가 되는 것이 추적되지 않는 파일뿐이고 위 설정이 꺼져 있으면, stash는 막고 있는 추적되지 않는 파일만 가져갑니다.
+브랜치를 만든 뒤 이어지는 checkout(*여기에 브랜치 만들기...*, 새 브랜치로 checkout하는 리모트 브랜치나 pull request), 대화형 rebase, cherry-pick, revert, stash pop이나 apply도 대상입니다. 방해가 되는 것이 추적되지 않는 파일뿐이고 위 설정이 꺼져 있으면, stash는 막고 있는 추적되지 않는 파일만 가져갑니다.
 
-- **새 브랜치**: 변경 사항을 stash하고, 브랜치를 만들어 checkout한 뒤, 그 브랜치에서 stash를 pop합니다. 거기서 깔끔하게 적용되지 않으면 브랜치는 checkout된 채로 남고, 변경 사항은 그 파일에서 다시 빠지며(사본은 `refs/gitpoulpi-backup/autostash-keep-<time>` 아래에 남습니다) 일반 stash로 보관되고, 상태 표시줄이 어느 stash인지 알려 줍니다(*... stash@{0}에 보관했습니다*). 배너는 나오지 않습니다. 실행 취소는 브랜치를 되돌린 다음 stash를 되돌립니다.
-- **stash pop이나 apply**: 변경 사항이 먼저 별도의 새 stash@{0}가 되므로, 고른 stash는 한 칸 아래로 밀립니다. 그것을 적용한 뒤 변경 사항을 그 위에 pop으로 되돌립니다. 대화 상자가 이 순서를 알려 줍니다. 고른 stash가 충돌하면 변경 사항은 충돌이 해결될 때까지 stash@{0}(배너)에서 기다립니다. 자동 stash가 대기 중일 때 stash pop이나 apply는 그 위에 stash를 만들지 않습니다.
+- **새 브랜치**: 변경 사항을 stash하고, 브랜치를 만들어 checkout한 뒤, 그 브랜치에서 stash를 pop합니다. 거기서 깔끔하게 적용되지 않으면 브랜치는 checkout된 채로 남고, 변경 사항은 브랜치의 파일에서 제거되며(사본은 `refs/gitpoulpi-backup/autostash-keep-<time>` 아래에 남습니다) 일반 stash로 보관되고, 상태 표시줄이 어느 stash인지 알려 줍니다(*... stash@{0}에 보관했습니다*). 배너는 나오지 않습니다. 실행 취소는 브랜치를 되돌린 다음 stash를 되돌립니다.
+- **stash pop이나 apply**: 변경 사항이 먼저 별도의 새 stash@{0}가 되므로, 고른 stash는 한 칸 아래로 밀립니다. 고른 stash를 적용한 뒤 변경 사항을 그 위에 다시 pop합니다. 대화상자가 이 순서를 알려 줍니다. 고른 stash가 충돌하면 변경 사항은 충돌이 해결될 때까지 stash@{0}(배너)에서 기다립니다. 자동 stash가 대기 중일 때 stash pop이나 apply는 그 위에 stash를 만들지 않습니다.
 
 stash를 되돌릴 수 없으면(결과와 충돌하거나, merge나 rebase가 자체 충돌로 멈춘 경우)
 stash 목록에 남습니다. **Log 위의 배너**에 *자동 stash 대기 중: 체크아웃 이전의 변경

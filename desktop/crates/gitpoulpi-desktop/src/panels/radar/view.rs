@@ -610,7 +610,8 @@ impl RadarView {
         for (col, x) in column_edges(m) {
             let sizing = self.edge_lit(col);
             let name = format!("radar-divider-{}", col as usize);
-            // Its line starts on the snapped edge, as the lit line down the list does (`edge_line`).
+            // Its line is on the snapped edge: at rest it starts there, lit it ends there, as the lit line
+            // down the list does (`edge_line`).
             let grip = crate::util::splitter::edge_grip(
                 name,
                 sizing,
@@ -667,8 +668,10 @@ impl RadarView {
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .left(px(edge(x)))
-                .w(gpui_kit::px(2.0))
+                // Ends on the edge, over the last pixels of the cell left of it (and any row band there),
+                // drawn after the list: the titles' lit line does the same (`splitter::edge_grip`).
+                .left(px(edge(x) - crate::util::splitter::edge_lit_width()))
+                .w(px(crate::util::splitter::edge_lit_width()))
                 .bg(skin.accent)
                 .into_any_element(),
         )

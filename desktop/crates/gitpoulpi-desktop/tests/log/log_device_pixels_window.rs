@@ -1,7 +1,7 @@
 //! The Log at fractional display scales (125 %, 150 %, 175 %, and 100 %), with column widths that end
 //! between two device pixels: the toolkit rounds every length and box edge to device pixels on its own,
 //! so anything placed by its own arithmetic can land a pixel away from its neighbour. Checked through the
-//! real window, with the widths set by dragging the column edges by fractional amounts:
+//! real window, with fractional preferred widths (a drag lands its edge on a device pixel):
 //! - the line from a ref pill to its commit touches the pill;
 //! - the `+N` refs, expanded down the Ref column, stay inside it: the Log's left border shows down the
 //!   list and the list ends on the column's edge;
@@ -90,31 +90,22 @@ fn rest_point(win: &mut Win, ix: usize) -> gpui_kit::Point<Pixels> {
     point(b.right() - px(40.0), b.center().y)
 }
 
-/// Drags the edge band `sel` sideways by `dx` logical pixels with the mouse.
-fn drag_edge(cx: &mut TestAppContext, win: &mut Win, sel: &str, dx: f32) {
-    let from = bounds(win, sel).center();
-    g::drag(cx, win.window, from, point(from.x + px(dx), from.y));
-    let away = rest_point(win, 0);
-    win.v.simulate_mouse_move(away, None, NO_MODS);
-    redraw(cx, win);
-}
-
-/// The Ref and Graph columns given widths that end between device pixels at the scale `s`, set by
-/// dragging their right edges: each ends 0.4 device pixel past a whole one, so the toolkit rounds each
-/// width down while their sum (where the Graph column ends) rounds up. Laid side by side the cells end a
-/// device pixel left of an edge placed by one offset: anything not derived from one snapped edge shows it.
+/// The Ref and Graph columns given widths that end between device pixels at the scale `s`: each ends 0.4
+/// device pixel past a whole one, so the toolkit rounds each width down while their sum (where the Graph
+/// column ends) rounds up. Laid side by side the cells end a device pixel left of an edge placed by one
+/// offset: anything not derived from one snapped edge shows it. Set as preferences (a width a fit to the
+/// content or the zoom can give): a drag puts the edge it holds on a device pixel.
 fn fractional_widths(cx: &mut TestAppContext, win: &mut Win, s: f32) {
-    for (sel, dev_w, pick) in [
-        ("log-handle-0", 180.4f32, 0usize),
-        ("log-handle-1", 100.4, 1),
-    ] {
-        let target = dev_w / s;
-        let drawn = win.ws.read_with(cx, |ws, cx| {
-            let l = ws.log.read(cx).column_layout();
-            [l.ref_w, l.graph_w][pick]
-        });
-        drag_edge(cx, win, sel, target - drawn);
-    }
+    let log = win.ws.read_with(cx, |ws, _| ws.log.clone());
+    cx.update(|cx| {
+        log.update(cx, |log, cx| {
+            let mut w = log.column_prefs();
+            w.ref_w = 180.4 / s;
+            w.graph_w = 100.4 / s;
+            log.set_column_prefs(w, cx);
+        })
+    });
+    redraw(cx, win);
     let l = win
         .ws
         .read_with(cx, |ws, cx| ws.log.read(cx).column_prefs());
@@ -151,13 +142,15 @@ fn message_head(cx: &mut TestAppContext, win: &mut Win) -> Bounds<Pixels> {
     bounds(win, &format!("log-head-{i}"))
 }
 
-/// The tint ends where the Graph column ends, and the column's edge line, lit under the pointer and at
-/// rest, starts on that same device pixel: never over the tint's last pixels, never a pixel past them,
-/// on every row and at every scale. The header's cells and the rows' cells meet it too.
+/// The tint ends where the Graph column ends, on one device pixel with the header's and the rows' cells.
+/// At rest the column's edge tick starts on that pixel. Lit under the pointer, the edge's line ends on it
+/// and covers the tint's edge bar exactly: on every tinted row and at every scale, every device pixel of
+/// the bar shows the accent line, drawn over the tint, never the tint beside the line (the owner's rule).
 ///
-/// Falsified twice: with the column edges unsnapped (each width rounded on its own in the cells, the edge
-/// line placed by one rounded offset), the tick starts a device pixel right of the cells' edge; with the
-/// line centred in its grab band as before, it starts a device pixel left of it, over the tint's bar.
+/// Falsified: with the column edges unsnapped (each width rounded on its own in the cells, the edge line
+/// placed by one rounded offset), the tick starts a device pixel right of the cells' edge; with the lit
+/// line starting on the edge (f5641d0b8's geometry, beside the tint), it does not end on the edge and the
+/// bar's pixels show the tint.
 #[gpui_kit::test]
 fn the_tint_the_edge_line_and_the_cells_share_one_device_pixel_at_every_scale(
     cx: &mut TestAppContext,
@@ -200,21 +193,51 @@ fn the_tint_the_edge_line_and_the_cells_share_one_device_pixel_at_every_scale(
             edge,
             "{s}: the resting tick starts on the edge"
         );
-        // Lit under the pointer: the line down the whole table starts on the edge too.
+        // Lit under the pointer: the line down the whole table ends on the edge, over the tint's bar.
         let band = bounds(&mut win, "log-handle-1").center();
         win.v.simulate_mouse_move(band, None, NO_MODS);
         redraw(cx, &mut win);
         let line = bounds(&mut win, "log-handle-1-line");
         assert_eq!(
-            dev(line.left(), s, "the lit line"),
+            dev(line.right(), s, "the lit line's end"),
             edge,
-            "{s}: the lit line starts on the edge, past the tint"
+            "{s}: the lit line ends on the edge"
         );
         let first = bounds(&mut win, &format!("log-row-{}", rows[0]));
         assert!(
             line.top() <= first.top() && line.size.width > px(0.0),
             "{s}: the lit line runs down the rows: {line:?}"
         );
+        let accent = cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().accent);
+        let fills = g::fills(cx, win.window);
+        let mut covered = 0;
+        for &ix in &rows {
+            if !on_screen(&mut win, &format!("log-tint-bar-{ix}")) {
+                continue;
+            }
+            let at = format!("{s}: row {ix}");
+            let bar = bounds(&mut win, &format!("log-tint-bar-{ix}"));
+            let (from, to) = (dev(bar.left(), s, &at), dev(bar.right(), s, &at));
+            assert_eq!(
+                dev(line.left(), s, "the lit line"),
+                from,
+                "{at}: the lit line starts where the tint's bar does"
+            );
+            assert!(
+                line.top() <= bar.top() && line.bottom() >= bar.bottom(),
+                "{at}: the lit line runs over the bar: {line:?} {bar:?}"
+            );
+            for d in from..to {
+                let p = point(px((d as f32 + 0.5) / s), bar.center().y);
+                assert_eq!(
+                    top_fill(&fills, p),
+                    Some(accent),
+                    "{at}: device pixel {d} of the tint's bar shows the lit line, drawn over the tint"
+                );
+            }
+            covered += 1;
+        }
+        assert!(covered >= 5, "{s}: tinted rows checked: {covered}");
         // The Ref / Graph edge: its tick starts where the rows' Graph cells start.
         let away = rest_point(&mut win, rows[0]);
         win.v.simulate_mouse_move(away, None, NO_MODS);

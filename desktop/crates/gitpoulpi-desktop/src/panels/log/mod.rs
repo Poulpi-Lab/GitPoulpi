@@ -521,6 +521,13 @@ impl LogPanel {
         self.columns.widths
     }
 
+    /// Sets the preferred widths for this frame only, not stored (tests: widths that end between device
+    /// pixels, which no drag gives since a dragged edge lands on a device pixel).
+    pub fn set_column_prefs(&mut self, widths: crate::prefs::ColumnWidths, cx: &mut Context<Self>) {
+        self.columns.widths = widths;
+        cx.notify();
+    }
+
     /// Whether a pane divider bounds the Log on its left (`divider_left`); the workspace says it each frame.
     pub fn set_divider_left(&self, on: bool) {
         self.divider_left.set(on);

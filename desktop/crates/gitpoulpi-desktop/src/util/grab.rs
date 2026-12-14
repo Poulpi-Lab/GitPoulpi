@@ -13,9 +13,9 @@
 //!   cursor of their own keep theirs) and the closed hand as the drag's cursor from the moment it starts.
 //! - A drag tracked by hand (mouse down / move / up) puts [`Grab::grab_hover`] on the element and
 //!   [`carrying`] in its tree while the thing is carried.
-//! - A thing a click also acts on (a tab, a row of the Log's `+N` refs popup, a folder of the changes) uses
-//!   [`Grab::point_drag`]: the pointing hand at rest, the closed hand only while the drag is under way. A
-//!   pill of the Log's Ref column and a Log column header show the open hand all the same (the owner's call:
+//! - A thing a click also acts on (a tab, a folder of the changes) uses [`Grab::point_drag`]: the pointing
+//!   hand at rest, the closed hand only while the drag is under way. A pill of the Log's Ref column, a row
+//!   of its expanded `+N` refs and a Log column header show the open hand all the same (the owner's call:
 //!   they are carried more than clicked); a control inside them keeps its pointing hand.
 //! - A row of a list (a changed file, a Refs row, a rebase line, a card) uses [`Grab::row_drag`]: the plain
 //!   arrow at rest, as every row of the terminal UI (`chrome::hit::desired_cursor_shape`), the closed hand

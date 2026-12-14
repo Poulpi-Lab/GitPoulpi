@@ -55,15 +55,34 @@ impl Edge {
     }
 }
 
-/// A column edge held down: its width follows the pointer.
-#[derive(Clone, Copy)]
+/// A column edge held down: the edge follows the pointer, and only that edge moves (the terminal UI's
+/// `boundary_drag_widths`): the two columns on either side of it trade width, so every other edge stays.
+///
+/// Positions are in screen pixels from the row's start. The held edge goes to its drawn place plus the
+/// pointer's travel, snapped to a device pixel; the held column's other side and the partner's far side keep
+/// their unsnapped places (`ColumnState::raw_spans`), so no other edge moves, not even by the fraction of a
+/// device pixel a width of its own can carry.
+#[derive(Clone, Copy, Debug)]
 pub(super) struct Drag {
     edge: Edge,
     start_x: f32,
-    start_w: f32,
-    /// The handle sits on the column's left edge (the column is right of Message, which absorbs the
-    /// change), so the width grows against the pointer.
+    /// The handle sits on the column's left edge (the column is right of Message), so the width grows
+    /// against the pointer.
     left_edge: bool,
+    /// Where the held edge was drawn at the press (a snapped edge).
+    start_edge: f32,
+    /// The held column's other side, unsnapped: its left for a right-edge handle, else its right.
+    other_side: f32,
+    /// The `fit` layout's sized column across the edge and its far side, unsnapped: it gives up what the
+    /// held column takes and takes back what it frees. `None` when Message is across the edge (or the fixed
+    /// Changes column, Message then absorbing the change), and in the `scroll` layout, where only the held
+    /// column changes and the row grows or shrinks.
+    partner: Option<(Col, f32)>,
+    /// How far the held edge may go into Message while Message absorbs the change (screen pixels): what
+    /// Message has past its share of the pane (`prefs::message_reservation`). Past it the held column,
+    /// having a width of its own, would be served before the others and squeeze them (`resolve_fit`): the
+    /// Graph|Message edge dragged right shrank Ref and stood still. Unbounded otherwise.
+    room: f32,
 }
 
 /// A header held down: past a few pixels it is carried, and released over a slot it is dropped there.
@@ -328,14 +347,122 @@ impl ColumnState {
         }
     }
 
+    /// [`spans`](Self::spans) before the edges are snapped: the widths the preferences give, laid side by
+    /// side (screen pixels). A drag keeps these for every edge it does not hold.
+    fn raw_spans(&self) -> Vec<(LogColumn, f32, f32)> {
+        let f = live_factor();
+        let (base, changes_base) = self.resolved_base();
+        let l = base.scaled(f);
+        let mut x = 0.0;
+        self.drawn_of(&base, changes_base)
+            .into_iter()
+            .map(|c| {
+                let w = match (order::sized(c), c) {
+                    (Some(s), _) => l.get(s),
+                    (None, LogColumn::Changes) => changes_base * f,
+                    (None, _) => l.message_w,
+                };
+                let at = x;
+                x += w;
+                (c, at, w)
+            })
+            .collect()
+    }
+
+    /// The hold of `edge` pressed at window `x` (`left_edge`: the handle on the column's left edge), from
+    /// the columns drawn now. `None` when the column is not drawn.
+    pub(super) fn begin_drag(&self, edge: Edge, left_edge: bool, x: f32) -> Option<Drag> {
+        let spans = self.spans();
+        let raw = self.raw_spans();
+        let i = spans.iter().position(|(c, ..)| match edge {
+            Edge::Col(col) => order::sized(*c) == Some(col),
+            Edge::Message => *c == LogColumn::Message,
+        })?;
+        let (_, at, w) = spans[i];
+        let (_, raw_at, raw_w) = raw[i];
+        let (start_edge, other_side) = if left_edge {
+            (at, raw_at + raw_w)
+        } else {
+            (at + w, raw_at)
+        };
+        let mut drag = Drag {
+            edge,
+            start_x: x,
+            left_edge,
+            start_edge,
+            other_side,
+            partner: None,
+            room: f32::INFINITY,
+        };
+        if self.scrolling || edge == Edge::Message {
+            return Some(drag);
+        }
+        let across = if left_edge {
+            i.checked_sub(1)
+        } else {
+            Some(i + 1)
+        };
+        drag.partner = across.and_then(|j| raw.get(j)).and_then(|(c, at, w)| {
+            order::sized(*c).map(|s| (s, if left_edge { *at } else { at + w }))
+        });
+        if drag.partner.is_none() {
+            let f = live_factor();
+            let pane = (self.avail.get() / f).max(0.0);
+            let message = raw
+                .iter()
+                .find(|(c, ..)| *c == LogColumn::Message)
+                .map_or(0.0, |(_, _, w)| *w);
+            drag.room = (message - crate::prefs::message_reservation(pane) * f).max(0.0);
+        }
+        Some(drag)
+    }
+
     pub fn drag_to(&mut self, drag: Drag, x: f32) {
-        let dx = x - drag.start_x;
-        // Right-edge handles grow with the pointer, left-edge handles against it.
-        let signed = if drag.left_edge { -dx } else { dx };
-        let width = (drag.start_w + signed) / live_factor();
-        match drag.edge {
-            Edge::Col(col) => self.widths.set(col, width),
-            Edge::Message => self.widths.set_message(width.max(1.0)),
+        let f = live_factor();
+        let target = crate::zoom::snap(drag.start_edge + x - drag.start_x);
+        // The width the held column has with its edge at `e`, and the partner's with its far side at `far`.
+        let held = |e: f32| {
+            if drag.left_edge {
+                drag.other_side - e
+            } else {
+                e - drag.other_side
+            }
+        };
+        let across = |e: f32, far: f32| if drag.left_edge { e - far } else { far - e };
+        let col = match drag.edge {
+            Edge::Col(col) => col,
+            Edge::Message => return self.widths.set_message((held(target) / f).max(1.0)),
+        };
+        // Where the edge can go: each side inside its own limits, and never past Message's share.
+        let (mut least, mut most) = if drag.left_edge {
+            (
+                drag.other_side - col.max() * f,
+                drag.other_side - col.min() * f,
+            )
+        } else {
+            (
+                drag.other_side + col.min() * f,
+                drag.other_side + col.max() * f,
+            )
+        };
+        if let Some((other, far)) = drag.partner {
+            let (a, b) = if drag.left_edge {
+                (far + other.min() * f, far + other.max() * f)
+            } else {
+                (far - other.max() * f, far - other.min() * f)
+            };
+            least = least.max(a);
+            most = most.min(b);
+        }
+        if drag.left_edge {
+            least = least.max(drag.start_edge - drag.room);
+        } else {
+            most = most.min(drag.start_edge + drag.room);
+        }
+        let edge = target.clamp(least, most.max(least));
+        self.widths.set(col, held(edge) / f);
+        if let Some((other, far)) = drag.partner {
+            self.widths.set(other, across(edge, far) / f);
         }
     }
 
@@ -651,8 +778,9 @@ impl LogPanel {
     /// through the gap (`column_resize::paint_tick`), the accent line runs down the whole table only while
     /// the edge is hovered or dragged (`column_resize::paint_grab`).
     ///
-    /// In the `fit` layout the columns after Message hold their edge on their left (Message absorbs the
-    /// change, so the edge follows the pointer); in the `scroll` layout the row is anchored on its left and
+    /// In the `fit` layout the columns after Message hold their edge on their left; either way a drag moves
+    /// the held edge only, the columns on its two sides trading width (`ColumnState::begin_drag`, the
+    /// terminal UI's `boundary_drag_widths`), Message when it is one of them; in the `scroll` layout the row is anchored on its left and
     /// every column holds its right edge, Message included, as the terminal UI's grips: a double click on an
     /// edge fits the column left of it. An edge outside the Log (the row scrolled sideways, or wider than the
     /// pane) is neither drawn nor grabbed, as the terminal UI registers no grip scrolled out of view: the
@@ -692,7 +820,7 @@ impl LogPanel {
     }
 
     /// A drag handle on a column edge, `x` pixels into the Log: in the `fit` layout the right edge for columns
-    /// left of Message, the left edge for those right of it (so the Message column absorbs the change); in
+    /// left of Message, the left edge for those right of it; in
     /// the `scroll` layout every column's right edge (`edge_grips`).
     /// `pin_message`: the `scroll` layout's column right of Message, whose drag first pins Message's width (as
     /// the terminal UI pins every scroll width), so the row stays anchored on its left and the edge follows
@@ -760,22 +888,13 @@ impl LogPanel {
                     this.fit_edge(edge, window, cx);
                     this.persist_columns(cx);
                 } else {
-                    let layout = this.columns.layout();
                     if pin_message && this.columns.widths.message_w <= 0.0 {
-                        this.columns
-                            .widths
-                            .set_message(layout.message_w / live_factor());
+                        let message_w = this.columns.layout().message_w;
+                        this.columns.widths.set_message(message_w / live_factor());
                     }
-                    let start_w = match edge {
-                        Edge::Col(col) => layout.get(col),
-                        Edge::Message => layout.message_w,
-                    };
-                    this.columns.drag = Some(Drag {
-                        edge,
-                        start_x: ev.position.x.as_f32(),
-                        start_w,
-                        left_edge,
-                    });
+                    this.columns.drag =
+                        this.columns
+                            .begin_drag(edge, left_edge, ev.position.x.as_f32());
                 }
                 // Drawn at once: the edge lit as held, and the window-wide tracker that ends the hold wherever
                 // the button comes up.
@@ -1056,45 +1175,68 @@ mod tests {
         }
     }
 
-    #[test]
-    fn dragging_a_right_edge_handle_follows_the_pointer() {
-        let mut s = state();
-        let drag = Drag {
-            edge: Edge::Col(Col::Ref),
-            start_x: 100.0,
-            start_w: 190.0,
-            left_edge: false,
-        };
-        s.drag_to(drag, 140.0);
-        assert_eq!(s.widths.ref_w, 230.0);
+    fn held(s: &ColumnState, col: Col, left_edge: bool, x: f32) -> Drag {
+        s.begin_drag(Edge::Col(col), left_edge, x).expect("drawn")
     }
 
     #[test]
-    fn dragging_a_left_edge_handle_goes_against_the_pointer() {
+    fn a_right_edge_follows_the_pointer_and_its_neighbour_gives_the_width() {
         let mut s = state();
-        let drag = Drag {
-            edge: Edge::Col(Col::Author),
-            start_x: 500.0,
-            start_w: 130.0,
-            left_edge: true,
-        };
+        let before = s.layout();
+        let drag = held(&s, Col::Ref, false, 100.0);
+        s.drag_to(drag, 140.0);
+        let after = s.layout();
+        assert_eq!(after.ref_w, before.ref_w + 40.0);
+        assert_eq!(
+            after.graph_w,
+            before.graph_w - 40.0,
+            "the pair keeps its width"
+        );
+        assert_eq!(after.message_w, before.message_w);
+    }
+
+    #[test]
+    fn a_left_edge_handle_goes_against_the_pointer() {
+        let mut s = state();
+        let before = s.layout();
+        // Author's left edge has Message on its left: Message gives the width.
+        let drag = held(&s, Col::Author, true, 500.0);
         s.drag_to(drag, 470.0);
-        assert_eq!(s.widths.author_w, 160.0);
+        let after = s.layout();
+        assert_eq!(after.author_w, before.author_w + 30.0);
+        assert_eq!(after.message_w, before.message_w - 30.0);
+        // Date's left edge has Author on its left: they trade.
+        let drag = held(&s, Col::Date, true, 500.0);
+        s.drag_to(drag, 480.0);
+        let last = s.layout();
+        assert_eq!(last.date_w, after.date_w + 20.0);
+        assert_eq!(last.author_w, after.author_w - 20.0);
+        assert_eq!(last.message_w, after.message_w);
     }
 
     #[test]
     fn drag_is_clamped_to_the_column_limits() {
         let mut s = state();
-        s.drag_to(
-            Drag {
-                edge: Edge::Col(Col::Ref),
-                start_x: 0.0,
-                start_w: 190.0,
-                left_edge: false,
-            },
-            -5000.0,
-        );
+        let before = s.layout();
+        let drag = held(&s, Col::Ref, false, 0.0);
+        s.drag_to(drag, -5000.0);
         assert_eq!(s.widths.ref_w, Col::Ref.min());
+        assert_eq!(
+            s.widths.graph_w,
+            before.ref_w + before.graph_w - Col::Ref.min()
+        );
+    }
+
+    #[test]
+    fn an_edge_into_message_stops_at_its_share_and_squeezes_nothing() {
+        let mut s = state();
+        let before = s.layout();
+        let drag = held(&s, Col::Graph, false, 0.0);
+        s.drag_to(drag, 5000.0);
+        let after = s.layout();
+        assert_eq!(after.ref_w, before.ref_w, "Ref is not squeezed");
+        assert_eq!(after.message_w, crate::prefs::message_reservation(1200.0));
+        assert_eq!(after.author_w, before.author_w);
     }
 
     #[test]

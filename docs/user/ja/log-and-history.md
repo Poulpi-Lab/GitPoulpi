@@ -355,7 +355,7 @@ diff バーの `ファイル │ すべて` の切り替えの `ファイル` �
 
 ## 自動 stash
 
-未 commit の変更が checkout、pull、merge、rebase の妨げになるとき、GitPoulpi はそれらを一時的に退避できます。stash してから操作を実行し、その後 stash を pop します。*設定 > 同期 > checkout・Pull・Merge・Rebase 前に自動 stash*（`general.auto_stash`）：
+未 commit の変更が checkout、pull、merge、rebase の妨げになるとき、GitPoulpi はそれらを一時的に退避できます。stash してから操作を実行し、その後 stash を pop します。*設定 > 同期 > 操作を妨げるローカルの変更を自動stash*（`general.auto_stash`）：
 
 - **確認**（既定）：ダイアログに*変更を stash して続行*、*常に自動で stash する*（同じ動作に加えて `general.auto_stash = "always"` を設定するので、以後は尋ねられません。設定 > 同期で元に戻せます）、*キャンセル*が表示されます。CLI と MCP は、尋ねる代わりに失敗し、`--autostash` を案内します。
 - **常に**: 確認なしで実行します。**しない**: 操作は拒否されます。

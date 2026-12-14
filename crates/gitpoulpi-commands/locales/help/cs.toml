@@ -1270,3 +1270,4 @@ repo-auth = "Jakou identitou se tento repozitář ověřuje (HTTPS i SSH): vlast
 "stash apply --autostash" = "Místní změny překážejí: nejdřív se uloží jako nový, samostatný stash@{0} (zvolený stash se posune na další index), zvolený se použije a pak se ty vaše vrátí navrch"
 "cherry-pick --autostash" = "Stashne místní změny, které tomu brání, provede operaci a pak stash pop (to dělá `general.auto_stash = \"always\"`)"
 "revert --autostash" = "Stashne místní změny, které tomu brání, provede operaci a pak stash pop (to dělá `general.auto_stash = \"always\"`)"
+"hosting checkout-pr --autostash" = "Stashne místní změny, které tomu brání, provede operaci a pak stash pop (to dělá `general.auto_stash = \"always\"`)"

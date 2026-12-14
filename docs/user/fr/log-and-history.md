@@ -569,8 +569,7 @@ dans la [CLI](cli-reference.md).
 
 Quand des modifications non commitées bloquent un checkout, un pull, un merge ou un
 rebase, GitPoulpi peut les mettre de côté pour vous : il les stashe, lance
-l'opération, puis fait un pop du stash. *Paramètres > Synchronisation > Auto-stash
-avant un checkout, un pull, un merge ou un rebase* (`general.auto_stash`) :
+l'opération, puis fait un pop du stash. *Paramètres > Synchronisation > Auto-stash des modifications locales qui bloquent une opération* (`general.auto_stash`) :
 
 - **demander** (par défaut) : une boîte de dialogue propose *Stash des modifications et continuer*, *Toujours faire le stash automatiquement* (pareil, et cela règle `general.auto_stash = "always"` pour ne plus vous le demander ; Paramètres > Synchronisation le remet) ou *Annuler*.
   La CLI et MCP échouent à la place et nomment `--autostash`.

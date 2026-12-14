@@ -488,7 +488,7 @@ diff 막대의 `파일 │ 전체` 선택기 중 `파일` 부분, 파일 메뉴 
 
 commit하지 않은 변경 사항이 checkout, pull, merge, rebase를 막으면 GitPoulpi가 대신
 치워 둘 수 있습니다. 변경 사항을 stash하고, 작업을 실행한 다음, stash를 pop합니다.
-*설정 > 동기화 > checkout, pull, merge, rebase 전 자동 stash*(`general.auto_stash`):
+*설정 > 동기화 > 작업을 막는 로컬 변경 사항 자동 stash*(`general.auto_stash`):
 
 - **묻기**(기본값): 대화상자가 *변경 사항 stash 후 계속*, *항상 자동으로 stash*(같은
   동작을 하면서 `general.auto_stash = "always"`로 설정해 다시 묻지 않음. 설정 > 동기화에서

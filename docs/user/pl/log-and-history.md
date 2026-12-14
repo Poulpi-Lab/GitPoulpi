@@ -561,8 +561,7 @@ Wszystko to jest dostępne także jako `gitpoulpi fetch`, `pull` i `push` w
 
 Gdy niezatwierdzone zmiany blokują checkout, pull, merge lub rebase,
 GitPoulpi może je dla ciebie odłożyć: robi stash, wykonuje operację, a potem
-robi pop. *Ustawienia > Synchronizacja > Auto-stash przed checkout, pull,
-merge lub rebase* (`general.auto_stash`):
+robi pop. *Ustawienia > Synchronizacja > Auto-stash lokalnych zmian, które blokują operację* (`general.auto_stash`):
 
 - **pytaj** (domyślnie): okno oferuje *Zrób stash zmian i kontynuuj*, *Zawsze rób stash automatycznie* (to samo, a dodatkowo ustawia `general.auto_stash = "always"`, żeby nie pytać ponownie; Ustawienia > Synchronizacja przywracają to ustawienie) albo *Anuluj*.
   CLI i MCP zamiast tego kończą się błędem i wskazują `--autostash`.

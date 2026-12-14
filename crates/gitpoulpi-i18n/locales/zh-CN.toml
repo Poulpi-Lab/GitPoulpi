@@ -348,8 +348,8 @@ log_git_timings_help = "列出每次 git 调用及执行它的后端（libgit2 �
 commit_count = { git = "{$commits} 总数的统计方式", local = "{$commits}总数的统计方式" }
 # context: help of the setting above
 commit_count_help = { git = "状态栏中“已加载 / 总数”的总数是如何得出的。System git：启动一个 git 进程（通常最快）。libgit2：在 GitPoulpi 内部统计，不启动进程；在启动进程较慢的环境中请选它。关闭：只显示已加载的 {$commits}。立即生效。", local = "状态栏中“已加载 / 总数”的总数是如何得出的。System git：启动一个 git 进程（通常最快）。libgit2：在 GitPoulpi 内部统计，不启动进程；在启动进程较慢的环境中请选它。关闭：只显示已加载的{$commits}。立即生效。" }
-auto_stash = { git = "checkout、{$pull}、{$merge} 或 {$rebase} 前自动 {$stash}", local = "检出、{$pull}、{$merge}或{$rebase}前自动{$stash}" }
-auto_stash_help = { git = "当 checkout、{$pull}、{$merge} 或 {$rebase} 被本地更改阻止时的处理方式。ask：弹出对话框，提供 {$stash} 更改、执行操作、再 pop {$stash}；always：不询问直接这样做；never：像 git 一样直接拒绝。", local = "当检出、{$pull}、{$merge}或{$rebase}被本地更改阻止时的处理方式。ask：弹出对话框，提供{$stash}更改、执行操作、再弹出{$stash}；always：不询问直接这样做；never：像 git 一样直接拒绝。" }
+auto_stash = { git = "自动 {$stash} 阻碍操作的本地更改", local = "自动{$stash}阻碍操作的本地更改" }
+auto_stash_help = { git = "本地更改阻止某个操作（如 checkout、{$pull}、{$merge} 或 {$rebase}）时的处理方式。ask：弹出对话框，提供 {$stash} 更改、执行操作、再 pop {$stash}；always：不询问直接这样做；never：像 git 一样直接拒绝。", local = "本地更改阻止某个操作（如检出、{$pull}、{$merge}或{$rebase}）时的处理方式。ask：弹出对话框，提供{$stash}更改、执行操作、再弹出{$stash}；always：不询问直接这样做；never：像 git 一样直接拒绝。" }
 include_untracked_in_autostash = { git = "自动 {$stash} 包含未跟踪文件", local = "自动{$stash}包含未跟踪文件" }
 include_untracked_in_autostash_help = { git = "自动 {$stash} 是否也包含未跟踪的文件（否则只 {$stash} 并恢复已跟踪的更改）。", local = "自动{$stash}是否也包含未跟踪的文件（否则只{$stash}并恢复已跟踪的更改）。" }
 hosting_refresh_minutes = { git = "{$prs} 和议题刷新间隔", local = "{$PRS}和议题刷新间隔" }

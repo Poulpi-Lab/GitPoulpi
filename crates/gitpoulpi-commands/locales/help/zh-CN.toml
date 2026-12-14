@@ -1273,3 +1273,4 @@ repo-auth = "此仓库用哪个身份进行认证（HTTPS 和 SSH）：本机自
 "stash apply --autostash" = "本地更改挡路时：先把它们暂存为一个新的、单独的 stash@{0}（所选 stash 移到下一个序号），应用所选的 stash，再把你的更改放回其上"
 "cherry-pick --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
 "revert --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
+"hosting checkout-pr --autostash" = '暂存妨碍此操作的本地更改，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'

@@ -593,8 +593,7 @@ Todo ello está también disponible como `gitpoulpi fetch`, `pull` y `push` en l
 
 Cuando unos cambios sin commit bloquean un checkout, pull, merge o rebase,
 GitPoulpi puede apartarlos por ti: hace stash, ejecuta la operación y luego hace
-pop del stash. *Ajustes > Sincronización > Auto-stash antes de checkout, pull,
-merge o rebase* (`general.auto_stash`):
+pop del stash. *Ajustes > Sincronización > Auto-stash de los cambios locales que bloquean una operación* (`general.auto_stash`):
 
 - **preguntar** (por defecto): un diálogo ofrece *Hacer stash de los cambios y continuar*, *Hacer stash siempre automáticamente* (lo mismo, y establece `general.auto_stash = "always"` para que no vuelva a preguntarte; Ajustes > Sincronización lo revierte) o *Cancelar*.
   La CLI y el MCP fallan en su lugar y nombran `--autostash`.

@@ -292,7 +292,7 @@ modifications locales entre-temps.
 | **Élagage automatique des tags** | Les fetchs suppriment aussi les tags locaux que le distant a supprimés. Seuls les tags qui étaient sur le distant sont concernés : un tag jamais envoyé (push) est conservé. Désactivé par défaut, comme git. Demande git 2.41 ou plus récent. CLI : `gitpoulpi fetch --prune-tags` ; clé de configuration [`general.auto_prune_tags`](config-toml.md#general). Voir [Branches, tags et le panneau Refs](log-and-history.md#branches-tags-et-le-panneau-refs). |
 | **Garder les sous-modules à jour** | Après un checkout ou un pull, met à jour les sous-modules aux commits que le dépôt enregistre. Voir [Sous-modules](submodules.md). |
 | **Supprimer les fichiers « .orig » après un merge** | Une fois un merge terminé, supprime les fichiers de sauvegarde `*.orig`. Désactivé par défaut. |
-| **Auto-stash avant un checkout, un pull, un merge ou un rebase** | Que faire quand des modifications locales bloquent l'une de ces opérations : **demander** (une boîte propose de stasher les modifications, lancer l'opération et restaurer le stash), **toujours** (le faire sans demander) ou **jamais** (refuser). |
+| **Auto-stash des modifications locales qui bloquent une opération** | Que faire quand des modifications locales bloquent une opération, comme un checkout, un pull, un merge ou un rebase : **demander** (une boîte propose de stasher les modifications, lancer l'opération et restaurer le stash), **toujours** (le faire sans demander) ou **jamais** (refuser). |
 | **Inclure les fichiers non suivis dans l'auto-stash** | Le stash automatique prend aussi les fichiers non suivis. |
 
 Aussi sur cette page, sous **Mises à jour** :

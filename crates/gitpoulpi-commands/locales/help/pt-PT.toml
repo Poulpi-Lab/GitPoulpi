@@ -1276,3 +1276,4 @@ repo-auth = "Com que identidade este repositório se autentica (HTTPS e SSH): a 
 "stash apply --autostash" = "Há alterações locais no caminho: primeiro vão para um stash novo e separado, stash@{0} (o stash escolhido passa para o índice seguinte), aplica o escolhido e depois as suas voltam por cima"
 "cherry-pick --autostash" = 'Guarda em stash as alterações locais que impedem a operação, executa-a e depois aplica o stash (o que `general.auto_stash = "always"` faz)'
 "revert --autostash" = 'Guarda em stash as alterações locais que impedem a operação, executa-a e depois aplica o stash (o que `general.auto_stash = "always"` faz)'
+"hosting checkout-pr --autostash" = 'Guarda em stash as alterações locais que impedem a operação, executa-a e depois aplica o stash (o que `general.auto_stash = "always"` faz)'

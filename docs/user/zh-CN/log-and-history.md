@@ -313,7 +313,7 @@ Blame 显示整个文件，带行号和语法着色，并在代码**右侧**给�
 
 ## 自动 stash
 
-当未 commit 的更改阻止了 checkout、pull、merge 或 rebase 时，GitPoulpi 可以替你把它们移到一边：它 stash 这些更改，运行操作，然后 pop 该 stash。*设置 > 同步 > checkout、pull、merge 或 rebase 前自动 stash*（`general.auto_stash`）：
+当未 commit 的更改阻止了 checkout、pull、merge 或 rebase 时，GitPoulpi 可以替你把它们移到一边：它 stash 这些更改，运行操作，然后 pop 该 stash。*设置 > 同步 > 自动 stash 阻碍操作的本地更改*（`general.auto_stash`）：
 
 - **ask**（默认）：对话框提供*Stash 更改并继续*、*始终自动 stash*（同上，并设置 `general.auto_stash = "always"`，这样就不会再询问；设置 > 同步可改回）或*取消*。CLI 和 MCP 则会失败，并指出 `--autostash`。
 - **always**：不询问直接完成。**never**：拒绝该操作。

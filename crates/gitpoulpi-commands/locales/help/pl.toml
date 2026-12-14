@@ -1276,3 +1276,4 @@ repo-auth = "Którą tożsamością to repozytorium się uwierzytelnia (HTTPS i 
 "stash apply --autostash" = "Lokalne zmiany przeszkadzają: najpierw trafiają do nowego, osobnego stash@{0} (wybrany stash przesuwa się na następny indeks), wybrany jest stosowany, a potem twoje wracają na wierzch"
 "cherry-pick --autostash" = 'Robi stash lokalnych zmian, które to blokują, wykonuje operację, a potem robi pop stasha (to, co robi `general.auto_stash = "always"`)'
 "revert --autostash" = 'Robi stash lokalnych zmian, które to blokują, wykonuje operację, a potem robi pop stasha (to, co robi `general.auto_stash = "always"`)'
+"hosting checkout-pr --autostash" = 'Robi stash lokalnych zmian, które to blokują, wykonuje operację, a potem robi pop stasha (to, co robi `general.auto_stash = "always"`)'

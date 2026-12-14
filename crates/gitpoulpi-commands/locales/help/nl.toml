@@ -1276,3 +1276,4 @@ repo-auth = "Met welke identiteit deze repository zich authenticeert (HTTPS en S
 "stash apply --autostash" = "Lokale wijzigingen in de weg: die worden eerst gestasht als een nieuwe, aparte stash@{0} (de gekozen stash schuift naar de volgende index), de gekozen wordt toegepast, daarna komen de jouwe er weer bovenop"
 "cherry-pick --autostash" = 'Stasht lokale wijzigingen die dit blokkeren, voert het uit en popt dan de stash (wat `general.auto_stash = "always"` doet)'
 "revert --autostash" = 'Stasht lokale wijzigingen die dit blokkeren, voert het uit en popt dan de stash (wat `general.auto_stash = "always"` doet)'
+"hosting checkout-pr --autostash" = 'Stasht lokale wijzigingen die dit blokkeren, voert het uit en popt dan de stash (wat `general.auto_stash = "always"` doet)'

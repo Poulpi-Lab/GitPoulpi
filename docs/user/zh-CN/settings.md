@@ -235,7 +235,7 @@ GitPoulpi 如何让仓库与其远程保持同步，以及在此期间如何处�
 | **自动清理 tag** | Fetch 同时会删除远程已经删除的本地 tag。只处理曾经存在于远程的 tag：你从未 push 过的 tag 会保留。默认关闭，与 git 一致。需要 git 2.41 或更高版本。CLI：`gitpoulpi fetch --prune-tags`；配置键 [`general.auto_prune_tags`](config-toml.md#general)。参见 [分支、tag 和 引用侧栏](log-and-history.md#分支tag-和-引用侧栏)。 |
 | **保持子模块最新** | 在 checkout 或 pull 之后，把子模块更新到仓库所记录的 commit。参见[子模块](submodules.md)。 |
 | **merge 后删除“.orig”文件** | merge 完成后，删除 `*.orig` 备份文件。默认关闭。 |
-| **checkout、pull、merge 或 rebase 前自动 stash** | 本地更改阻碍这些操作之一时的处理方式：**询问**（对话框提议 stash 这些更改、运行操作并恢复 stash）、**总是**（不询问直接执行）或 **从不**（拒绝）。 |
+| **自动 stash 阻碍操作的本地更改** | 本地更改阻碍某个操作（如 checkout、pull、merge 或 rebase）时的处理方式：**询问**（对话框提议 stash 这些更改、运行操作并恢复 stash）、**总是**（不询问直接执行）或 **从不**（拒绝）。 |
 | **自动 stash 包含未跟踪文件** | 自动 stash 也会包含未跟踪文件。 |
 
 此页的 **更新** 组还有：

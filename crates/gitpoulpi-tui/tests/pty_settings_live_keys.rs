@@ -53,12 +53,12 @@ fn the_auto_stash_rows_are_live_and_a_pick_reaches_the_config() {
 
     let screen = term
         .wait_for("the Auto-stash rows", STEP, |s| {
-            s.contains("Auto-stash before checkout,") && s.contains("Include untracked files in")
+            s.contains("Auto-stash local changes when") && s.contains("Include untracked files in")
         })
         .unwrap_or_else(|e| panic!("{e}"));
     for label in [
         // The label column wraps: the first line carries the row.
-        "Auto-stash before checkout,",
+        "Auto-stash local changes when",
         "Include untracked files in",
     ] {
         let (_, row) = screen.find(label).unwrap();
@@ -70,7 +70,7 @@ fn the_auto_stash_rows_are_live_and_a_pick_reaches_the_config() {
     }
 
     let (col, row) = common::choice_at(&screen, "ask").expect("the choice shows `ask`");
-    let (_, label_row) = screen.find("Auto-stash before checkout,").unwrap();
+    let (_, label_row) = screen.find("Auto-stash local changes when").unwrap();
     assert_eq!(row, label_row, "the choice is on the label's first line");
     term.click(col + 1, row).expect("click the choice");
     let screen = term

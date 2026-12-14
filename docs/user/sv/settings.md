@@ -288,7 +288,7 @@ dina lokala ändringar under tiden.
 | **Auto-prune tags** | Fetch tar också bort lokala tags som remoten har tagit bort. Bara tags som fanns på remoten berörs: en tag du aldrig har publicerat (push) behålls. Av som standard, precis som i git. Kräver git 2.41 eller senare. CLI: `gitpoulpi fetch --prune-tags`; konfigurationsnyckel [`general.auto_prune_tags`](config-toml.md#general). Se [Grenar, tags och Refs-sidofältet](log-and-history.md#grenar-tags-och-refs-sidofältet). |
 | **Håll submoduler uppdaterade** | Efter en checkout eller en pull uppdateras submodulerna till de commits repositoryt registrerar. Se [Submoduler](submodules.md). |
 | **Ta bort ”.orig”-filer efter merge** | När en merge är klar tas säkerhetskopiorna `*.orig` bort. Av som standard. |
-| **Auto-stash före checkout, pull, merge eller rebase** | Vad som görs när lokala ändringar blockerar någon av de här operationerna: **fråga** (en dialog erbjuder att stasha ändringarna, köra operationen och återställa stashen), **alltid** (gör det utan att fråga) eller **aldrig** (vägra). |
+| **Auto-stash av lokala ändringar som blockerar en åtgärd** | Vad som görs när lokala ändringar blockerar en operation, till exempel en checkout, pull, merge eller rebase: **fråga** (en dialog erbjuder att stasha ändringarna, köra operationen och återställa stashen), **alltid** (gör det utan att fråga) eller **aldrig** (vägra). |
 | **Ta med ospårade filer i auto-stash** | Den automatiska stashen tar också ospårade filer. |
 
 På samma sida, under **Uppdateringar**:

@@ -1276,3 +1276,4 @@ repo-auth = "Vilken identitet det här repositoryt autentiserar sig med (HTTPS o
 "stash apply --autostash" = "Lokala ändringar i vägen: de stashas först som en ny, separat stash@{0} (den valda stashen flyttas till nästa index), den valda tillämpas och sedan kommer dina tillbaka ovanpå"
 "cherry-pick --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'
 "revert --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'
+"hosting checkout-pr --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'

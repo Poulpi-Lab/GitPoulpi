@@ -600,8 +600,7 @@ Tutto questo è disponibile anche come `gitpoulpi fetch`, `pull` e `push` nella
 
 Quando modifiche non committate bloccano un checkout, pull, merge o rebase,
 GitPoulpi può metterle da parte per te: le mette in stash, esegue l'operazione e
-poi fa il pop dello stash. *Impostazioni > Sincronizzazione > Auto-stash prima di
-checkout, pull, merge o rebase* (`general.auto_stash`):
+poi fa il pop dello stash. *Impostazioni > Sincronizzazione > Auto-stash delle modifiche locali che bloccano un'operazione* (`general.auto_stash`):
 
 - **chiedi** (predefinito): un dialogo offre *Stash delle modifiche e continua*,
   *Fai sempre lo stash automaticamente* (lo stesso, e imposta

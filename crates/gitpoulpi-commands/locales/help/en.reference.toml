@@ -1276,3 +1276,4 @@ repo-auth = "Which identity this repository authenticates with (HTTPS and SSH): 
 "stash apply --autostash" = "Local changes in the way: stash them first as a new, separate stash@{0} (the chosen stash moves to the next index), apply the chosen one, then pop yours back on top"
 "cherry-pick --autostash" = 'Stash local changes that block this, run it, then pop the stash (what `general.auto_stash = "always"` does)'
 "revert --autostash" = 'Stash local changes that block this, run it, then pop the stash (what `general.auto_stash = "always"` does)'
+"hosting checkout-pr --autostash" = 'Stash local changes that block this, run it, then pop the stash (what `general.auto_stash = "always"` does)'

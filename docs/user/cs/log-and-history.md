@@ -558,7 +558,7 @@ Vše je také dostupné jako `gitpoulpi fetch`, `pull` a `push` v
 
 Když necommitnuté změny blokují checkout, pull, merge nebo rebase, GitPoulpi je
 umí odložit stranou za vás: odloží je do stashe, provede operaci a pak stash
-vrátí (pop). *Nastavení > Synchronizace > Auto-stash před checkoutem, pull, merge nebo rebase*
+vrátí (pop). *Nastavení > Synchronizace > Auto-stash místních změn, které blokují operaci*
 (`general.auto_stash`):
 
 - **zeptat se** (výchozí): dialog nabídne *Stashnout změny a pokračovat*, *Vždy

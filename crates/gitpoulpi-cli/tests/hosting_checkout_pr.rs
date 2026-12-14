@@ -103,5 +103,66 @@ fn a_gitlab_merge_request_is_checked_out_as_mr_n() {
     );
 }
 
+/// Local changes to a file the pull request also changes block the
+/// checkout; `--autostash` stashes them, checks the request out and pops
+/// them back on top (they touch another line, so they apply cleanly).
+#[test]
+fn checkout_pr_takes_the_autostash_flag() {
+    let config = tempfile::tempdir().unwrap();
+    std::fs::write(
+        config.path().join("config.toml"),
+        "[[integrations]]\nid = \"h\"\nkind = \"github\"\nurl = \"http://127.0.0.1:9\"\ntoken_ref = \"integration:h\"\nname = \"h\"\n",
+    )
+    .unwrap();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit_file("a.txt", "1\n2\n3\n4\n5\n", "start")
+        .unwrap()
+        .with_origin()
+        .unwrap()
+        .push("main")
+        .unwrap()
+        .branch("fork-work")
+        .unwrap()
+        .checkout("fork-work")
+        .unwrap()
+        .commit_file("a.txt", "1 fork\n2\n3\n4\n5\n", "from a fork")
+        .unwrap()
+        .checkout("main")
+        .unwrap()
+        .build();
+    let tip = repo.git(&["rev-parse", "fork-work"]);
+    repo.git(&["push", "-q", "origin", "fork-work:refs/pull/7/head"]);
+    repo.git(&["branch", "-D", "fork-work"]);
+    std::fs::write(repo.root().join("a.txt"), "1\n2\n3\n4\n5 local\n").unwrap();
+
+    let session = "checkout-pr-autostash";
+    run(
+        config.path(),
+        session,
+        repo.root(),
+        &["hosting", "link", "pulls", "--id", "h", "--project", "g/p"],
+    );
+    let out = run(
+        config.path(),
+        session,
+        repo.root(),
+        &["hosting", "checkout-pr", "7", "--autostash"],
+    );
+    assert_eq!(out["branch"], "pr/7");
+    assert_eq!(out["checked_out"], Value::Bool(true));
+    assert!(out.get("warnings").is_none(), "no warning: {out}");
+    assert_eq!(repo.git(&["rev-parse", "HEAD"]), tip);
+    assert_eq!(
+        std::fs::read_to_string(repo.root().join("a.txt")).unwrap(),
+        "1 fork\n2\n3\n4\n5 local\n"
+    );
+    assert_eq!(
+        repo.git(&["stash", "list"]),
+        "",
+        "the auto-stash was popped"
+    );
+}
+
 // No test reads or writes the real config, data dir or credentials of whoever runs it.
 gitpoulpi_testkit::isolate_binary!();

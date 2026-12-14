@@ -1276,3 +1276,4 @@ repo-auth = "このリポジトリが認証に使う ID（HTTPS と SSH）：マ
 "stash apply --autostash" = "ローカルの変更が邪魔な場合：まず新しい別のスタッシュ stash@{0} としてスタッシュし（選んだスタッシュは次の番号に移ります）、選んだスタッシュを適用してから、あなたの変更をその上に戻します"
 "cherry-pick --autostash" = 'この操作を妨げるローカルの変更をスタッシュし、操作を実行してから、スタッシュを pop します（`general.auto_stash = "always"` と同じ動作）'
 "revert --autostash" = 'この操作を妨げるローカルの変更をスタッシュし、操作を実行してから、スタッシュを pop します（`general.auto_stash = "always"` と同じ動作）'
+"hosting checkout-pr --autostash" = 'この操作を妨げるローカルの変更をスタッシュし、操作を実行してから、スタッシュを pop します（`general.auto_stash = "always"` と同じ動作）'

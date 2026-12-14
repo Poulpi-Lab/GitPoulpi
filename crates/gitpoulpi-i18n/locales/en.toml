@@ -561,8 +561,8 @@ log_git_timings_help = "Lists every git call with the backend that ran it (libgi
 commit_count = "Count the total {$commits} with"
 # context: help of the setting above
 commit_count_help = "How the status line learns the total in loaded / total. System git runs one git process (fastest normally). libgit2 counts inside GitPoulpi and starts no process: choose it where starting a process is slow. Off shows only the loaded {$commits}. Applies at once."
-auto_stash = "Auto-stash before checkout, pull, merge or rebase"
-auto_stash_help = "What to do when a checkout, pull, merge or rebase is blocked by local changes. ask: a dialog offers to stash them, run the operation and pop the stash again; always: do that without asking; never: refuse, as git does."
+auto_stash = "Auto-stash local changes when they block an operation"
+auto_stash_help = "What to do when local changes block an operation, such as a checkout, pull, merge or rebase. ask: a dialog offers to stash them, run the operation and pop the stash again; always: do that without asking; never: refuse, as git does."
 include_untracked_in_autostash = "Include untracked files in auto-stash"
 include_untracked_in_autostash_help = "Whether the automatic stash also takes untracked files (otherwise only tracked changes are stashed and put back)."
 hosting_refresh_minutes = "{$^prs} and issues refresh"

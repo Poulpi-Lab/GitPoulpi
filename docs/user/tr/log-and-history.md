@@ -587,8 +587,7 @@ vardır.
 
 Commit edilmemiş değişiklikler bir checkout, pull, merge veya rebase'i
 engellediğinde GitPoulpi bunları sizin için kenara alabilir: stash'ler, işlemi
-çalıştırır, sonra stash'i pop eder. *Ayarlar > Eşitleme > Checkout, Pull, Merge
-veya Rebase öncesi otomatik Stash* (`general.auto_stash`):
+çalıştırır, sonra stash'i pop eder. *Ayarlar > Eşitleme > İşlemi engelleyen yerel değişiklikler için otomatik Stash* (`general.auto_stash`):
 
 - **sor** (varsayılan): bir iletişim kutusu *Değişiklikleri stash'le ve devam et*, *Her zaman otomatik stash'le* (aynısı; ayrıca `general.auto_stash = "always"` ayarlar, böylece bir daha sorulmazsınız; Ayarlar > Eşitleme bunu geri açar) veya *İptal* sunar.
   CLI ve MCP bunun yerine başarısız olur ve `--autostash` adını verir.

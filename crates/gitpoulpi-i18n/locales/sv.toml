@@ -350,8 +350,8 @@ log_git_timings_help = "Listar varje git-anrop med den backend som körde det (l
 commit_count = "Räkna det totala antalet {$commits} med"
 # context: help of the setting above
 commit_count_help = "Hur statusraden får fram totalen i inlästa / totalt. System git kör en git-process (normalt snabbast). libgit2 räknar inuti GitPoulpi och startar ingen process: välj det där det går långsamt att starta en process. Av visar bara de inlästa {$commits}. Gäller direkt."
-auto_stash = "Auto-{$stash} före checkout, {$pull}, {$merge} eller {$rebase}"
-auto_stash_help = { git = "Vad som görs när en checkout, pull, merge eller rebase blockeras av lokala ändringar. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör.", local = "Vad som görs när en checkout, pull, sammanslagning eller rebase blockeras av lokala ändringar. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör." }
+auto_stash = "Auto-{$stash} av lokala ändringar som blockerar en åtgärd"
+auto_stash_help = { git = "Vad som görs när lokala ändringar blockerar en operation, till exempel en checkout, pull, merge eller rebase. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör.", local = "Vad som görs när lokala ändringar blockerar en operation, till exempel en checkout, pull, sammanslagning eller rebase. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör." }
 include_untracked_in_autostash = "Ta med ospårade filer i auto-stash"
 include_untracked_in_autostash_help = "Om den automatiska stashen också tar ospårade filer (annars stashas och återställs bara spårade ändringar)."
 hosting_refresh_minutes = "Uppdatering av {$prs} och ärenden"

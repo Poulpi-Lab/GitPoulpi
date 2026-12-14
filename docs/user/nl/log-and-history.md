@@ -546,7 +546,7 @@ Dit alles is ook beschikbaar als `gitpoulpi fetch`, `pull` en `push` in de
 
 Blokkeren niet-gecommitte wijzigingen een checkout, pull, merge of rebase, dan kan GitPoulpi
 ze voor je opzij zetten: het zet ze in een stash, voert de bewerking uit en doet daarna een pop van de stash.
-*Instellingen > Synchronisatie > Auto-stash voor checkout, pull, merge of rebase*
+*Instellingen > Synchronisatie > Auto-stash van lokale wijzigingen die een bewerking blokkeren*
 (`general.auto_stash`):
 
 - **ask** (standaard): een dialoogvenster biedt *Wijzigingen stashen en doorgaan*, *Altijd automatisch stashen* (hetzelfde, en het zet `general.auto_stash = "always"` zodat je het niet meer gevraagd wordt; Instellingen > Synchronisatie zet het terug) of *Annuleren*.

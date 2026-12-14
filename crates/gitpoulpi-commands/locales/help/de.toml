@@ -1276,3 +1276,4 @@ repo-auth = "Mit welcher Identität sich dieses Repository authentifiziert (HTTP
 "stash apply --autostash" = "Lokale Änderungen im Weg: Sie werden zuerst als neuer, eigener stash@{0} gestasht (der gewählte Stash rückt auf den nächsten Index), der gewählte wird angewendet, dann kommen Ihre Änderungen obendrauf zurück"
 "cherry-pick --autostash" = 'Stasht lokale Änderungen, die dem im Weg stehen, führt die Aktion aus und poppt dann den Stash (was `general.auto_stash = "always"` bewirkt)'
 "revert --autostash" = 'Stasht lokale Änderungen, die dem im Weg stehen, führt die Aktion aus und poppt dann den Stash (was `general.auto_stash = "always"` bewirkt)'
+"hosting checkout-pr --autostash" = 'Stasht lokale Änderungen, die dem im Weg stehen, führt die Aktion aus und poppt dann den Stash (was `general.auto_stash = "always"` bewirkt)'

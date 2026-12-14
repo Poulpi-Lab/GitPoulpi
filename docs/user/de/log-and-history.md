@@ -567,8 +567,7 @@ All das gibt es auch als `gitpoulpi fetch`, `pull` und `push` in der
 
 Blockieren nicht committete Änderungen einen Checkout, Pull, Merge oder Rebase, kann
 GitPoulpi sie für Sie beiseitelegen: Es stasht sie, führt den Vorgang aus und poppt
-dann den Stash. *Einstellungen > Synchronisierung > Auto-Stash vor Checkout, Pull,
-Merge oder Rebase* (`general.auto_stash`):
+dann den Stash. *Einstellungen > Synchronisierung > Auto-Stash lokaler Änderungen, die einen Vorgang blockieren* (`general.auto_stash`):
 
 - **fragen** (Standard): Ein Dialog bietet *Änderungen stashen und fortfahren*, *Immer automatisch stashen* (dasselbe, und es setzt `general.auto_stash = "always"`, damit Sie nicht mehr gefragt werden; Einstellungen > Synchronisierung schaltet es zurück) oder *Abbrechen* an.
   Die CLI und MCP scheitern stattdessen und nennen `--autostash`.

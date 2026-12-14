@@ -623,7 +623,7 @@ All of it is also available as `gitpoulpi fetch`, `pull` and `push` in the
 
 When uncommitted changes block a checkout, pull, merge or rebase, GitPoulpi can
 move them aside for you: it stashes them, runs the operation, then pops the
-stash. *Settings > Synchronization > Auto-stash before checkout, pull, merge or rebase*
+stash. *Settings > Synchronization > Auto-stash local changes when they block an operation*
 (`general.auto_stash`):
 
 - **ask** (default): a dialog offers *Stash changes and continue*, *Always stash automatically* (the same, and it sets `general.auto_stash = "always"` so you are not asked again; Settings > Synchronization turns it back) or *Cancel*.

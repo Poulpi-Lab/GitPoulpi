@@ -1276,3 +1276,4 @@ repo-auth = "Avec quelle identité ce dépôt s'authentifie (HTTPS et SSH) : cel
 "stash apply --autostash" = "Des modifications locales gênent : elles sont d'abord mises de côté dans un nouveau stash distinct, stash@{0} (le stash choisi passe à l'indice suivant), le stash choisi est appliqué, puis les vôtres sont restaurées par-dessus"
 "cherry-pick --autostash" = "Met de côté les modifications locales qui bloquent l'opération, l'exécute, puis restaure la mise de côté (ce que fait `general.auto_stash = \"always\"`)"
 "revert --autostash" = "Met de côté les modifications locales qui bloquent l'opération, l'exécute, puis restaure la mise de côté (ce que fait `general.auto_stash = \"always\"`)"
+"hosting checkout-pr --autostash" = "Met de côté les modifications locales qui bloquent l'opération, l'exécute, puis restaure la mise de côté (ce que fait `general.auto_stash = \"always\"`)"

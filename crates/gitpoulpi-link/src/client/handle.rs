@@ -161,10 +161,36 @@ impl DaemonLink {
     pub fn start_undo_redo(&self, direction: gitpoulpi_core::domain::Direction) -> String {
         let _in_link = self.context.enter();
         let state = self.journal_state();
+        let expect = crate::undo_ui::top_id(&state, direction);
         if let Some(why) = crate::undo_ui::reason(&state, direction, self.undo_busy()) {
+            // A merge, rebase, cherry-pick or revert is stopped: the guided
+            // question (finish or abort it first, then the undo). The undo
+            // keeps its `expect`, so it never takes back another entry.
+            if let (_, Some(gitpoulpi_core::domain::UndoRefusal::InProgress { op })) =
+                crate::undo_ui::side(&state, direction)
+            {
+                let confirmed = false;
+                let action = match direction {
+                    gitpoulpi_core::domain::Direction::Undo => Action::Undo { expect, confirmed },
+                    gitpoulpi_core::domain::Direction::Redo => Action::Redo { expect, confirmed },
+                };
+                crate::guided::offer(
+                    self.context.root(),
+                    crate::guided::GuidedOffer {
+                        guidance: gitpoulpi_core::domain::guided::Guidance::OperationInProgress {
+                            in_progress: op.clone(),
+                            operation: match direction {
+                                gitpoulpi_core::domain::Direction::Undo => "undo".into(),
+                                gitpoulpi_core::domain::Direction::Redo => "redo".into(),
+                            },
+                        },
+                        action: Some(action),
+                        ticket: None,
+                    },
+                );
+            }
             return why;
         }
-        let expect = crate::undo_ui::top_id(&state, direction);
         self.send_undo_redo(direction, expect, false);
         match direction {
             gitpoulpi_core::domain::Direction::Undo => "undoing...".into(),

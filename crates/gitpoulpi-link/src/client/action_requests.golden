@@ -136,6 +136,29 @@
 == BranchCreate { name: "topic", at: Oid([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]) }
   BranchCreate {"at":"0303030303030303030303030303030303030303","checkout":true,"name":"topic"}
   ok: true
+== BranchCreateAtHead("rescue")
+  Resolve {"rev":"HEAD"}
+  BranchCreate {"at":"0505050505050505050505050505050505050505","checkout":true,"name":"rescue"}
+  ok: true
+== BranchDeleteCheck("topic")
+  BranchDelete {"check":true,"name":"topic"}
+  error: backend error: malformed daemon response: invalid type: null, expected struct Check
+  ok: false
+== ResetHardGuarded(Oid([5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]))
+  Reset {"dirty":"refuse","mode":"Hard","target":"0505050505050505050505050505050505050505"}
+  message: reset Hard to 0505050
+  message: reset done - Ctrl+Z to undo
+  ok: true
+== IndexLockRemoveIdle
+  IndexLockRemove {"if_idle":true}
+  message: index.lock removed
+  ok: true
+== Then { first: StashPushWith { message: "before" }, then: ResetHardGuarded(Oid([5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5])) }
+  StashPush {"include_untracked":true,"message":"before"}
+  Reset {"dirty":"refuse","mode":"Hard","target":"0505050505050505050505050505050505050505"}
+  message: reset Hard to 0505050
+  message: reset done - Ctrl+Z to undo
+  ok: true
 == BranchCreateTracking { local_name: "topic", upstream: "origin/topic" }
   BranchCreateTracking {"local_name":"topic","upstream":"origin/topic"}
   ok: true

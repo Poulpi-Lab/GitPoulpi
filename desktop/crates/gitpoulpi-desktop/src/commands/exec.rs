@@ -209,8 +209,9 @@ pub fn execute(op: Op, window: &mut Window, cx: &mut App) {
             ws.refs.update(cx, |r, cx| r.show_all_hidden(cx))
         }),
         Op::RefsFold(fold) => with_workspace(window, cx, move |ws, window, cx| match fold {
-            TreeFold::ExpandAll => ws.refs.update(cx, |r, cx| r.expand_all(cx)),
-            TreeFold::CollapseAll => ws.refs.update(cx, |r, cx| r.collapse_all(cx)),
+            // The selection's section, as the terminal UI's active section.
+            TreeFold::ExpandAll => ws.refs.update(cx, |r, cx| r.expand_all_in(None, cx)),
+            TreeFold::CollapseAll => ws.refs.update(cx, |r, cx| r.collapse_all_in(None, cx)),
             TreeFold::ExpandBelow | TreeFold::CollapseBelow => ws.run_refs_pane_op(
                 super::refs_pane_ops::RefsPaneOp::FoldBelow {
                     expand: fold == TreeFold::ExpandBelow,

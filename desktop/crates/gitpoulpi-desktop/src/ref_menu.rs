@@ -3,7 +3,8 @@
 //!
 //! Every row runs; a row that cannot run now is dimmed with its reason (a fast-forward that is not one).
 //! Keyboard: Up / Down move,
-//! Enter or Right runs (or opens the Copy submenu), Left goes back, Escape closes; a click outside closes.
+//! Enter or Right runs (or opens the Copy submenu beside the menu, as the pointer resting on its row does:
+//! `menu::cascade`), Left or Escape closes the submenu, Escape on the menu closes it; a click outside closes.
 
 use gitpoulpi_app::keymap::Action;
 use gitpoulpi_app::palette::vocab::ref_menu::RefField;
@@ -177,14 +178,20 @@ pub fn section_items(
         out.push(
             Item::act(
                 t::EXPAND_ALL.get().to_string(),
-                RefOp::FoldAll { expand: true },
+                RefOp::FoldAll {
+                    expand: true,
+                    section: Some(section),
+                },
             )
             .keyed(Action::RefsExpandAll),
         );
         out.push(
             Item::act(
                 t::COLLAPSE_ALL.get().to_string(),
-                RefOp::FoldAll { expand: false },
+                RefOp::FoldAll {
+                    expand: false,
+                    section: Some(section),
+                },
             )
             .keyed(Action::RefsCollapseAll),
         );

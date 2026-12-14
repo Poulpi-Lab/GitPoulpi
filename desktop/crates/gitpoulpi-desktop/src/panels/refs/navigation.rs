@@ -126,18 +126,37 @@ impl RefsPanel {
         self.rebuild(cx);
     }
 
-    /// `=`: unfolds every folder.
-    pub fn expand_all(&mut self, cx: &mut Context<Self>) {
-        self.collapsed.clear();
+    /// `=`, the palette's "Expand All Folders" and a section menu's "Expand all": unfolds every folder of
+    /// one section, `section` or else the one the selection is in (the terminal UI's `fold_refs` on its
+    /// active section). The other sections keep their folds.
+    pub fn expand_all_in(&mut self, section: Option<Kind>, cx: &mut Context<Self>) {
+        let Some(kind) = self.fold_section(section).ref_kind() else {
+            return;
+        };
+        self.collapsed.retain(|(k, _)| *k != kind);
         save_collapsed(&self.backend.repo_root(), &self.collapsed);
         self.rebuild(cx);
     }
 
-    /// `-`: folds every folder.
-    pub fn collapse_all(&mut self, cx: &mut Context<Self>) {
-        self.collapsed = model::all_folders(&self.refs, self.hierarchical);
+    /// `-`, the palette's "Collapse All Folders" and a section menu's "Collapse all": folds every folder of
+    /// one section, as [`Self::expand_all_in`] picks it.
+    pub fn collapse_all_in(&mut self, section: Option<Kind>, cx: &mut Context<Self>) {
+        let Some(kind) = self.fold_section(section).ref_kind() else {
+            return;
+        };
+        let folders = model::all_folders(&self.refs, self.hierarchical);
+        self.collapsed
+            .extend(folders.into_iter().filter(|(k, _)| *k == kind));
         save_collapsed(&self.backend.repo_root(), &self.collapsed);
         self.rebuild(cx);
+    }
+
+    /// The section a fold of every folder acts on: the one named, else the selection's, else LOCAL (the
+    /// terminal UI's first active section).
+    fn fold_section(&self, section: Option<Kind>) -> Kind {
+        section
+            .or_else(|| self.cursor.as_ref().map(|(k, _)| *k))
+            .unwrap_or(Kind::Local)
     }
 
     /// Folds or unfolds the section the selection is in.

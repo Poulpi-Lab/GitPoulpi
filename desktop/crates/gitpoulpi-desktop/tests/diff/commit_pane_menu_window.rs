@@ -123,7 +123,12 @@ fn click_menu_row(
         .iter()
         .position(|l| l == label)
         .unwrap_or_else(|| panic!("no `{label}` row in {all:?}"));
-    let p = centre(cx, window, &format!("ref-menu-row-{ix}"));
+    // The deepest level's row: a submenu opens beside its parent.
+    let sel = ws
+        .read_with(cx, |ws, _| ws.ref_menu().cloned())
+        .expect("a menu is open")
+        .read_with(cx, |m, _| m.row_selector(ix));
+    let p = centre(cx, window, &sel);
     click_at(cx, window, p, NONE);
 }
 

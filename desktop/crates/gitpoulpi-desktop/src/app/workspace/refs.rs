@@ -280,11 +280,13 @@ impl Workspace {
             RefOp::FoldBelow { expand } => {
                 self.run_refs_pane_op(RefsPaneOp::FoldBelow { expand }, window, cx)
             }
-            RefOp::FoldAll { expand } => {
+            // The section the menu was opened on, never every section.
+            RefOp::FoldAll { expand, section } => {
+                let kind = section.and_then(crate::panels::refs::SectionKind::of_section);
                 if expand {
-                    self.refs.update(cx, |r, cx| r.expand_all(cx));
+                    self.refs.update(cx, |r, cx| r.expand_all_in(kind, cx));
                 } else {
-                    self.refs.update(cx, |r, cx| r.collapse_all(cx));
+                    self.refs.update(cx, |r, cx| r.collapse_all_in(kind, cx));
                 }
             }
             RefOp::SectionsMenu => self.run_refs_pane_op(RefsPaneOp::SectionsMenu, window, cx),

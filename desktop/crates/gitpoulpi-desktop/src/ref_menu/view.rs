@@ -1,6 +1,7 @@
 //! The menu as a view: rows, keyboard and mouse.
 
 use super::*;
+use crate::menu::cascade::{self, Cascade, Cascading};
 use crate::zoom::zpx;
 
 // -- the view ---------------------------------------------------------------------------------------
@@ -38,7 +39,8 @@ impl EventEmitter<RefMenuEvent> for RefMenu {}
 
 pub struct RefMenu {
     title: Option<String>,
-    /// The rows of each open level; the last is shown.
+    /// The rows of each open level: the first, then each submenu opened beside the one before
+    /// (`menu::cascade`). The keyboard acts on the last.
     levels: Vec<Vec<Item>>,
     selected: Vec<usize>,
     /// For a drop menu: the op of each row, in order of the actionable rows.
@@ -64,9 +66,11 @@ pub struct RefMenu {
     hovered: Option<usize>,
     drawn:
         std::rc::Rc<std::cell::RefCell<std::collections::HashMap<usize, gpui_kit::Bounds<Pixels>>>>,
-    /// The rows scroll when the window is too short for them all: the arrows keep the cursor in view and a
-    /// scrollbar shows there is more.
-    scroll: gpui_kit::ScrollHandle,
+    /// The rows of each level scroll when the window is too short for them all: the arrows keep the cursor
+    /// in view and a scrollbar shows there is more.
+    scrolls: Vec<gpui_kit::ScrollHandle>,
+    /// Where the levels and rows were drawn, and what the pointer resting on a row will do.
+    cascade: Cascade,
 }
 
 impl RefMenu {
@@ -86,7 +90,8 @@ impl RefMenu {
             selectors: None,
             hovered: None,
             drawn: Default::default(),
-            scroll: gpui_kit::ScrollHandle::new(),
+            scrolls: vec![gpui_kit::ScrollHandle::new()],
+            cascade: Cascade::default(),
         }
     }
 
@@ -135,6 +140,8 @@ impl RefMenu {
         }
         self.levels = levels;
         self.selected.truncate(self.levels.len());
+        self.scrolls.truncate(self.levels.len());
+        self.cascade.forget_below(self.levels.len() - 1);
         cx.notify();
     }
 
@@ -191,9 +198,33 @@ impl RefMenu {
         self.title.as_deref()
     }
 
-    /// The rows shown now.
+    /// The rows of the deepest level open (the one the keyboard acts on).
     pub fn items(&self) -> &[Item] {
         self.levels.last().map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// How many levels are open: 1, and one more per submenu open beside it.
+    pub fn depth(&self) -> usize {
+        self.levels.len()
+    }
+
+    /// The `debug_selector` of row `ix` of the deepest level (`ref-menu-row-{ix}` on the menu itself,
+    /// `ref-menu-row-{depth}-{ix}` on a submenu).
+    pub fn row_selector(&self, ix: usize) -> String {
+        match self.levels.len() - 1 {
+            0 => format!("ref-menu-row-{ix}"),
+            d => format!("ref-menu-row-{d}-{ix}"),
+        }
+    }
+
+    /// The rows of level `depth` (0: the menu itself).
+    pub fn items_at(&self, depth: usize) -> &[Item] {
+        self.levels.get(depth).map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// The lit row of level `depth`: the cursor on the deepest level, the row whose submenu is open above.
+    pub fn selected_at(&self, depth: usize) -> Option<usize> {
+        self.selected.get(depth).copied()
     }
 
     pub fn selected(&self) -> usize {
@@ -241,25 +272,16 @@ impl RefMenu {
         if let Some(s) = self.selected.last_mut() {
             *s = at;
         }
-        self.scroll.scroll_to_item(at);
+        if let Some(scroll) = self.scrolls.last() {
+            scroll.scroll_to_item(at);
+        }
         cx.notify();
     }
 
-    /// The caption: the title, then the submenus opened (`main › Copy`).
+    /// The caption over the first level: the title (a submenu opens beside its parent, so the path into it
+    /// is on screen).
     pub fn caption(&self) -> Option<String> {
-        let path: Vec<&str> = (1..self.levels.len())
-            .filter_map(|d| {
-                let ix = self.selected.get(d - 1).copied()?;
-                self.levels[d - 1].get(ix).map(Item::label)
-            })
-            .collect();
-        if self.title.is_none() && path.is_empty() {
-            return None;
-        }
-        Some(crate::menu::look::caption_path(
-            self.title.as_deref().unwrap_or(""),
-            path,
-        ))
+        self.title.clone()
     }
 
     pub fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
@@ -269,32 +291,29 @@ impl RefMenu {
         cx.notify();
     }
 
-    /// Enter, Right or a click on the `ix`th row.
+    /// Enter, Right or a click on the `ix`th row of the deepest level.
     pub fn activate(&mut self, ix: usize, cx: &mut Context<Self>) {
+        self.activate_at(self.levels.len() - 1, ix, cx);
+    }
+
+    /// A click on the `ix`th row of level `depth` (Enter and Right on the deepest one): a submenu opens
+    /// beside it at once, a row runs.
+    pub fn activate_at(&mut self, depth: usize, ix: usize, cx: &mut Context<Self>) {
         // Rows moved since the frame the pointer (or the cursor) was aimed at: wait for the repaint rather
         // than run the row now at that index.
         if self.reshaped {
             return;
         }
-        let Some(item) = self.items().get(ix).cloned() else {
+        let Some(item) = self.items_at(depth).get(ix).cloned() else {
             return;
         };
-        self.select(ix, cx);
+        if let Some(s) = self.selected.get_mut(depth) {
+            *s = ix;
+        }
+        cx.notify();
         match item {
             Item::Separator => {}
-            Item::Submenu { items, .. } => {
-                let first = items.iter().position(Item::selectable).unwrap_or(0);
-                if let Some(acts) = self.hosting.last() {
-                    let sub = match acts.get(ix) {
-                        Some(Some(crate::hosting::HostingAct::Sub(acts))) => acts.clone(),
-                        _ => Vec::new(),
-                    };
-                    self.hosting.push(sub);
-                }
-                self.levels.push(items);
-                self.selected.push(first);
-                cx.notify();
-            }
+            Item::Submenu { .. } => self.open_at(depth, ix, cx),
             // A placeholder row (git has not answered yet) has no reason to give.
             Item::Action {
                 disabled: Some(why),
@@ -305,7 +324,7 @@ impl RefMenu {
                 ..
             } => cx.emit(RefMenuEvent::Refused(why)),
             Item::Action { op: None, .. } if !self.hosting.is_empty() => {
-                if let Some(Some(act)) = self.hosting.last().and_then(|acts| acts.get(ix)) {
+                if let Some(Some(act)) = self.hosting.get(depth).and_then(|acts| acts.get(ix)) {
                     cx.emit(RefMenuEvent::Hosting(act.clone()));
                 }
             }
@@ -325,18 +344,51 @@ impl RefMenu {
         }
     }
 
+    /// Opens the submenu of row `ix` of level `depth` beside it (whatever was open under `depth` closes);
+    /// the cursor goes to its first row.
+    fn open_at(&mut self, depth: usize, ix: usize, cx: &mut Context<Self>) {
+        let Some(Item::Submenu { items, .. }) = self.items_at(depth).get(ix).cloned() else {
+            return;
+        };
+        self.truncate_to(depth);
+        if let Some(s) = self.selected.get_mut(depth) {
+            *s = ix;
+        }
+        let first = items.iter().position(Item::selectable).unwrap_or(0);
+        if !self.hosting.is_empty() {
+            let sub = match self.hosting.get(depth).and_then(|acts| acts.get(ix)) {
+                Some(Some(crate::hosting::HostingAct::Sub(acts))) => acts.clone(),
+                _ => Vec::new(),
+            };
+            self.hosting.push(sub);
+        }
+        self.levels.push(items);
+        self.selected.push(first);
+        self.scrolls.push(gpui_kit::ScrollHandle::new());
+        cx.notify();
+    }
+
+    /// Keeps the levels up to `depth`.
+    fn truncate_to(&mut self, depth: usize) {
+        let keep = depth + 1;
+        self.levels.truncate(keep);
+        self.selected.truncate(keep);
+        self.scrolls.truncate(keep);
+        if !self.hosting.is_empty() {
+            self.hosting.truncate(keep);
+        }
+        self.cascade.forget_below(depth);
+    }
+
     pub fn activate_selected(&mut self, cx: &mut Context<Self>) {
         self.activate(self.selected(), cx);
     }
 
-    /// Left: back to the parent level; Escape on the first level closes.
+    /// Left or Escape: the deepest submenu closes, the cursor back on its row in the parent; `false` on the
+    /// first level (Escape there closes the menu).
     pub fn back(&mut self, cx: &mut Context<Self>) -> bool {
         if self.levels.len() > 1 {
-            self.levels.pop();
-            self.selected.pop();
-            if self.hosting.len() > 1 {
-                self.hosting.pop();
-            }
+            self.truncate_to(self.levels.len() - 2);
             cx.notify();
             true
         } else {
@@ -368,9 +420,227 @@ impl RefMenu {
     }
 }
 
+impl Cascading for RefMenu {
+    fn cascade(&mut self) -> &mut Cascade {
+        &mut self.cascade
+    }
+
+    fn levels_open(&self) -> usize {
+        self.levels.len()
+    }
+
+    fn opened_from(&self, depth: usize) -> Option<usize> {
+        (self.levels.len() > depth + 1)
+            .then(|| self.selected_at(depth))
+            .flatten()
+    }
+
+    fn is_submenu(&self, depth: usize, ix: usize) -> bool {
+        matches!(self.items_at(depth).get(ix), Some(Item::Submenu { .. }))
+    }
+
+    fn open_submenu(&mut self, depth: usize, ix: usize, cx: &mut Context<Self>) {
+        self.open_at(depth, ix, cx);
+    }
+
+    fn close_below(&mut self, depth: usize, cx: &mut Context<Self>) {
+        self.truncate_to(depth);
+        cx.notify();
+    }
+}
+
 impl Focusable for RefMenu {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
+    }
+}
+
+impl RefMenu {
+    /// The rows of level `depth`, drawn.
+    fn level_rows(
+        &self,
+        depth: usize,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<gpui_kit::AnyElement> {
+        let skin = cx.global::<Skin>().clone();
+        let me = cx.entity().downgrade();
+        let selected = self.selected_at(depth);
+        // A toolbar dropdown's own row names and side tips are its first level's.
+        let named = self.selectors.filter(|_| depth == 0);
+        self.items_at(depth)
+            .iter()
+            .enumerate()
+            .map(|(ix, item)| {
+                let at = RowAt {
+                    depth,
+                    ix,
+                    probe: self.cascade.row_probe(depth, ix),
+                    me: me.clone(),
+                };
+                let row = match item {
+                    Item::Separator => div()
+                        .h(zpx(1.0))
+                        .my(zpx(3.0))
+                        .bg(skin.border)
+                        .into_any_element(),
+                    Item::Action {
+                        label,
+                        disabled,
+                        danger,
+                        key,
+                        ..
+                    } => {
+                        let color = if disabled.is_some() {
+                            skin.muted
+                        } else if *danger {
+                            skin.danger
+                        } else {
+                            skin.text
+                        };
+                        let text = crate::menu::look::disabled_label(label, disabled.as_deref());
+                        row(
+                            at,
+                            &text,
+                            key.as_deref(),
+                            false,
+                            color,
+                            selected == Some(ix) && disabled.is_none(),
+                            disabled.is_none(),
+                            &skin,
+                            // A toolbar dropdown's tip goes beside the menu (below), not under the pointer.
+                            named
+                                .is_none()
+                                .then(|| self.tips.get(label.as_str()).cloned())
+                                .flatten(),
+                        )
+                    }
+                    Item::Submenu { label, .. } => row(
+                        at,
+                        label,
+                        None,
+                        true,
+                        skin.text,
+                        selected == Some(ix),
+                        true,
+                        &skin,
+                        None,
+                    ),
+                };
+                match named {
+                    Some(prefix) => {
+                        let text = item.label().to_string();
+                        let tip = self.tips.get(item.label()).cloned();
+                        let beside = tip.filter(|_| self.hovered == Some(ix)).and_then(|t| {
+                            let at = self.drawn.borrow().get(&ix).copied()?;
+                            Some(side_tip(&t, at, window, &skin, prefix, ix))
+                        });
+                        let probe = self.drawn.clone();
+                        div()
+                            .id(("ref-menu-named", ix))
+                            .debug_selector(move || format!("{prefix}-row-{ix}"))
+                            .relative()
+                            .child(
+                                gpui_kit::canvas(
+                                    move |b, _, _| {
+                                        probe.borrow_mut().insert(ix, b);
+                                    },
+                                    |_, _, _, _| {},
+                                )
+                                .absolute()
+                                .size_full(),
+                            )
+                            .on_hover(cx.listener(move |this, on: &bool, _, cx| {
+                                let now = if *on {
+                                    Some(ix)
+                                } else if this.hovered == Some(ix) {
+                                    None
+                                } else {
+                                    this.hovered
+                                };
+                                if now != this.hovered {
+                                    this.hovered = now;
+                                    cx.notify();
+                                }
+                            }))
+                            .child(
+                                div()
+                                    .debug_selector(move || format!("{prefix}-text-{text}"))
+                                    .child(row),
+                            )
+                            .children(beside)
+                            .into_any_element()
+                    }
+                    None => row,
+                }
+            })
+            .collect()
+    }
+
+    /// The scrolling list of level `depth`'s rows, at most `room` tall.
+    fn level_list(
+        &self,
+        depth: usize,
+        room: Pixels,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let rows = self.level_rows(depth, window, cx);
+        let scroll = self.scrolls.get(depth).cloned().unwrap_or_default();
+        div()
+            .relative()
+            .child(
+                v_flex()
+                    .id(("ref-menu-rows", depth))
+                    .debug_selector(move || match depth {
+                        0 => "ref-menu-rows".to_string(),
+                        d => format!("ref-menu-rows-{d}"),
+                    })
+                    .max_h(room)
+                    .overflow_y_scroll()
+                    .track_scroll(&scroll)
+                    .children(rows),
+            )
+            .child(gpui_kit::component::scroll::Scrollbar::vertical(&scroll))
+            .into_any_element()
+    }
+
+    /// The submenus open, each beside the row it came from.
+    fn submenus(
+        &self,
+        room: Pixels,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<gpui_kit::AnyElement> {
+        let skin = cx.global::<Skin>().clone();
+        (1..self.levels.len())
+            .filter_map(|depth| {
+                let from = self.selected_at(depth - 1)?;
+                let anchor = self.cascade.anchor_of(depth - 1, from)?;
+                let panel = v_flex()
+                    .id(("ref-menu-sub", depth))
+                    .debug_selector(move || format!("ref-menu-sub-{depth}"))
+                    .occlude()
+                    .relative()
+                    .child(self.cascade.panel_probe(depth))
+                    .on_mouse_move(
+                        cx.listener(move |this, ev: &gpui_kit::MouseMoveEvent, _, _| {
+                            cascade::panel_moved(this, depth, ev.position)
+                        }),
+                    )
+                    .min_w(zpx(200.0))
+                    .max_w(window.viewport_size().width - gpui_kit::px(16.0))
+                    .py(zpx(4.0))
+                    .bg(skin.bg)
+                    .border_1()
+                    .border_color(skin.border)
+                    .rounded(zpx(4.0))
+                    .shadow_md()
+                    .text_sm()
+                    .child(self.level_list(depth, room, window, cx));
+                Some(cascade::beside(anchor, 8 + depth, panel))
+            })
+            .collect()
     }
 }
 
@@ -381,116 +651,25 @@ impl Render for RefMenu {
         // Every row fits when the window has room (the terminal UI's menus take the screen's height); a
         // shorter window scrolls them: the window less the margins and the caption.
         let room = (window.viewport_size().height - zpx(16.0) - zpx(40.0)).max(zpx(80.0));
-        let me = cx.entity().downgrade();
-        let selected = self.selected();
-        let named = self.selectors;
-        let rows = self.items().iter().enumerate().map(|(ix, item)| {
-            let me = me.clone();
-            let row = match item {
-                Item::Separator => div()
-                    .h(zpx(1.0))
-                    .my(zpx(3.0))
-                    .bg(skin.border)
-                    .into_any_element(),
-                Item::Action {
-                    label,
-                    disabled,
-                    danger,
-                    key,
-                    ..
-                } => {
-                    let color = if disabled.is_some() {
-                        skin.muted
-                    } else if *danger {
-                        skin.danger
-                    } else {
-                        skin.text
-                    };
-                    let text = crate::menu::look::disabled_label(label, disabled.as_deref());
-                    row(
-                        ix,
-                        &text,
-                        key.as_deref(),
-                        false,
-                        color,
-                        ix == selected && disabled.is_none(),
-                        disabled.is_none(),
-                        &skin,
-                        me,
-                        // A toolbar dropdown's tip goes beside the menu (below), not under the pointer.
-                        named
-                            .is_none()
-                            .then(|| self.tips.get(label.as_str()).cloned())
-                            .flatten(),
-                    )
-                }
-                Item::Submenu { label, .. } => row(
-                    ix,
-                    label,
-                    None,
-                    true,
-                    skin.text,
-                    ix == selected,
-                    true,
-                    &skin,
-                    me,
-                    None,
-                ),
-            };
-            match named {
-                Some(prefix) => {
-                    let text = item.label().to_string();
-                    let tip = self.tips.get(item.label()).cloned();
-                    let beside = tip.filter(|_| self.hovered == Some(ix)).and_then(|t| {
-                        let at = self.drawn.borrow().get(&ix).copied()?;
-                        Some(side_tip(&t, at, window, &skin, prefix, ix))
-                    });
-                    let probe = self.drawn.clone();
-                    div()
-                        .id(("ref-menu-named", ix))
-                        .debug_selector(move || format!("{prefix}-row-{ix}"))
-                        .relative()
-                        .child(
-                            gpui_kit::canvas(
-                                move |b, _, _| {
-                                    probe.borrow_mut().insert(ix, b);
-                                },
-                                |_, _, _, _| {},
-                            )
-                            .absolute()
-                            .size_full(),
-                        )
-                        .on_hover(cx.listener(move |this, on: &bool, _, cx| {
-                            let now = if *on {
-                                Some(ix)
-                            } else if this.hovered == Some(ix) {
-                                None
-                            } else {
-                                this.hovered
-                            };
-                            if now != this.hovered {
-                                this.hovered = now;
-                                cx.notify();
-                            }
-                        }))
-                        .child(
-                            div()
-                                .debug_selector(move || format!("{prefix}-text-{text}"))
-                                .child(row),
-                        )
-                        .children(beside)
-                        .into_any_element()
-                }
-                None => row,
-            }
-        });
+        let list = self.level_list(0, room, window, cx);
+        let submenus = self.submenus(room, window, cx);
         v_flex()
             .id("ref-menu")
             .debug_selector(|| "ref-menu".to_string())
             .key_context("GpMenu")
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|this, ev, _, cx| this.key(ev, cx)))
-            .on_mouse_down_out(cx.listener(|this, _, _, cx| this.close(cx)))
+            // A press on a submenu is not a click outside.
+            .on_mouse_down_out(cx.listener(|this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                if !this.cascade.contains(ev.position) {
+                    this.close(cx)
+                }
+            }))
+            .on_mouse_move(cx.listener(|this, ev: &gpui_kit::MouseMoveEvent, _, _| {
+                cascade::panel_moved(this, 0, ev.position)
+            }))
+            .relative()
+            .child(self.cascade.panel_probe(0))
             .min_w(zpx(260.0))
             // As wide as its longest row, as the terminal UI's menu (`context_menu.rs`), up to the window.
             .max_w(window.viewport_size().width - gpui_kit::px(16.0))
@@ -507,28 +686,22 @@ impl Render for RefMenu {
                         .debug_selector(|| "ref-menu-caption".to_string()),
                 )
             })
-            .child(
-                div()
-                    .relative()
-                    .child(
-                        v_flex()
-                            .id("ref-menu-rows")
-                            .debug_selector(|| "ref-menu-rows".to_string())
-                            .max_h(room)
-                            .overflow_y_scroll()
-                            .track_scroll(&self.scroll)
-                            .children(rows),
-                    )
-                    .child(gpui_kit::component::scroll::Scrollbar::vertical(
-                        &self.scroll,
-                    )),
-            )
+            .child(list)
+            .children(submenus)
     }
+}
+
+/// Which row a drawn row is, for its click, its hover and where it was drawn.
+struct RowAt {
+    depth: usize,
+    ix: usize,
+    probe: gpui_kit::AnyElement,
+    me: gpui_kit::WeakEntity<RefMenu>,
 }
 
 #[allow(clippy::too_many_arguments)]
 fn row(
-    ix: usize,
+    at: RowAt,
     label: &str,
     key: Option<&str>,
     submenu: bool,
@@ -536,13 +709,24 @@ fn row(
     selected: bool,
     live: bool,
     skin: &Skin,
-    me: gpui_kit::WeakEntity<RefMenu>,
     tip: Option<String>,
 ) -> gpui_kit::AnyElement {
     let (hover, sel, muted) = (skin.hover, skin.selection, skin.muted);
+    let RowAt {
+        depth,
+        ix,
+        probe,
+        me,
+    } = at;
+    let (moved, left) = (me.clone(), me.clone());
     gpui_kit::component::h_flex()
-        .debug_selector(move || format!("ref-menu-row-{ix}"))
-        .id(("ref-menu-row", ix))
+        .debug_selector(move || match depth {
+            0 => format!("ref-menu-row-{ix}"),
+            d => format!("ref-menu-row-{d}-{ix}"),
+        })
+        .id(("ref-menu-row", depth * 10_000 + ix))
+        .relative()
+        .child(probe)
         .h(zpx(26.0))
         .px_3()
         .gap_3()
@@ -573,8 +757,18 @@ fn row(
                 gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
             })
         })
+        .on_mouse_move(move |ev: &gpui_kit::MouseMoveEvent, _, cx| {
+            let _ = moved.update(cx, |this, cx| {
+                cascade::row_moved(this, depth, ix, ev.position, cx)
+            });
+        })
+        .on_hover(move |on: &bool, _, cx| {
+            if !*on {
+                let _ = left.update(cx, |this, _| cascade::row_left(this, depth, ix));
+            }
+        })
         .on_click(move |_, _, cx| {
-            let _ = me.update(cx, |this, cx| this.activate(ix, cx));
+            let _ = me.update(cx, |this, cx| this.activate_at(depth, ix, cx));
         })
         .into_any_element()
 }

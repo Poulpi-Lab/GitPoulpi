@@ -12,6 +12,7 @@ mod locale_common;
 mod log_audit_common;
 
 mod commit_column_window;
+mod commit_menu_cascade_window;
 mod commit_menu_gestures_window;
 mod commit_ops_window;
 mod count_prefix_window;

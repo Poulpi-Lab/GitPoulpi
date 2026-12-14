@@ -5,13 +5,13 @@
 //!   step over it;
 //! - the caption is the menu's frame title (a short SHA, a branch, "Pull"), with no close cross: a menu
 //!   closes by Esc or by a click outside (where-we-are, "Closing a surface");
-//! - a submenu's caption is the path into it, `a1b2c3d › Reset`.
+//! - a submenu opens beside its parent (`cascade`), so only the first level has a caption.
 
 use crate::theme::Skin;
 use crate::zoom::zpx;
 use gpui_kit::{div, Div, ParentElement as _, SharedString, Styled as _};
 
-/// The terminal UI's submenu mark (`SUBMENU_MARK`), between a caption and the submenu it drilled into.
+/// The terminal UI's submenu mark (`SUBMENU_MARK`), at the end of a row that opens a submenu.
 pub const SUBMENU_MARK: &str = "\u{203A}";
 
 /// A grayed row's text: its label and, when there is one, its reason in brackets (the terminal UI's
@@ -21,20 +21,6 @@ pub fn disabled_label(label: &str, why: Option<&str>) -> String {
         Some(why) => format!("{label} ({why})"),
         None => label.to_string(),
     }
-}
-
-/// The caption of a menu drilled into `path` (the labels of the submenus opened, outermost first): the
-/// terminal UI's `Menu::title`.
-pub fn caption_path<'a>(caption: &str, path: impl IntoIterator<Item = &'a str>) -> String {
-    let mut out = caption.to_string();
-    for label in path {
-        if out.is_empty() {
-            out = label.to_string();
-        } else {
-            out.push_str(&format!(" {SUBMENU_MARK} {label}"));
-        }
-    }
-    out
 }
 
 /// The caption row over a menu's rows: muted, small, never a control.
@@ -100,13 +86,6 @@ mod tests {
         );
         assert_eq!(disabled_label("Waiting", Some("")), "Waiting");
         assert_eq!(disabled_label("Live", None), "Live");
-    }
-
-    #[test]
-    fn a_submenu_caption_is_the_path_into_it() {
-        assert_eq!(caption_path("a1b2c3d", ["Reset"]), "a1b2c3d \u{203A} Reset");
-        assert_eq!(caption_path("", ["Copy"]), "Copy");
-        assert_eq!(caption_path("main", []), "main");
     }
 
     #[test]

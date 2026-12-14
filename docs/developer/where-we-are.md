@@ -947,6 +947,19 @@ without the fix; keep it that way.
   `replace_items` keeps its one-press guard. Its "Open with" list opens at once while the OS lookup runs (one
   "looking up apps..." row, filled in by `open_with::when_found`), like the terminal UI's popup.
 
+### Desktop submenus cascade (the terminal UI drills in)
+
+- The owner's call for the desktop only: a submenu of the ref menu (and so the pane, file, hosting and toolbar
+  menus), the commit menu and the tab menu opens beside its parent after the pointer rests on its row
+  (`menu::cascade::HOVER_DELAY`), on a click, Right or Enter; the parent stays with its row lit. A move toward
+  the open submenu inside the safe triangle (`cascade::aiming`) changes nothing; leaving every level closes
+  nothing. The keyboard acts on the deepest level, Left / Esc close it first.
+- Each level is its own deferred panel, outside the parent's hitbox: the parent's `on_mouse_down_out` asks
+  `Cascade::contains` first, or a press on the submenu closed the whole menu. Rows and levels record where
+  they were drawn (`row_probe`, `panel_probe`); a closing level is forgotten (`forget_below`), or its old
+  bounds still counted as "on the menu". Headless tests wait out the hover delay with
+  `cx.executor().advance_clock`, never a sleep (`cascade_menu_window.rs`, `commit_menu_cascade_window.rs`).
+
 ### Desktop text selection never moves the keyboard
 
 - The desktop's read-only text (help, Activity Log, commit message, conversations, review notes, release

@@ -8,6 +8,7 @@ mod content;
 mod diff;
 mod file_history;
 mod grep;
+pub mod guided;
 mod image_info;
 mod lfs;
 mod merge_doc;

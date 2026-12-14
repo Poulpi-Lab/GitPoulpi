@@ -459,10 +459,16 @@ async fn dispatch_network_authed(
             | OperationKind::FlowRun
             | OperationKind::RemoteGroupRun
     ) {
-        return dispatch_network_plain(backend, request, events).await;
+        let mut dispatched = dispatch_network_plain(backend, request, events).await;
+        // A push from a detached HEAD or with no remote: the guided case.
+        if request.command == OperationKind::Push {
+            crate::guided::after(backend, request, &mut dispatched);
+        }
+        return dispatched;
     }
     let mut recording = AbandonedRecording::begin(backend, request);
     let mut dispatched = dispatch_network_plain(backend, request, events).await;
+    crate::guided::after(backend, request, &mut dispatched);
     if let Some(recording) = recording.finished() {
         crate::journal::finish_record(backend, request, recording, &mut dispatched);
     }
@@ -941,7 +947,16 @@ pub fn dispatch(backend: &dyn GitBackend, request: &Request) -> Dispatched {
 
 fn dispatch_inner(backend: &dyn GitBackend, request: &Request) -> Dispatched {
     crate::test_hook::maybe_panic(request.command);
-    if let Some(refused) = crate::test_hook::ref_op_gate(request.command) {
+    // A delete's `check` only counts commits: not a mutation, not gated.
+    let check = request
+        .args
+        .get("check")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false);
+    if let Some(refused) = (!check)
+        .then(|| crate::test_hook::ref_op_gate(request.command))
+        .flatten()
+    {
         return err(request.id, refused, false);
     }
     if let Some(refused) = refuse_unbuilt(request) {
@@ -976,7 +991,13 @@ fn dispatch_inner(backend: &dyn GitBackend, request: &Request) -> Dispatched {
         before.apply(&mut refused);
         return refused;
     }
+    // Refused with proposed actions (or a check that changes nothing).
+    if let Some(mut answered) = crate::guided::before(backend, request) {
+        before.apply(&mut answered);
+        return answered;
+    }
     let mut dispatched = dispatch_journaled(backend, request);
+    crate::guided::after(backend, request, &mut dispatched);
     // Blocked by local changes? `general.auto_stash` decides (see `autostash`).
     // The second attempt may name another stash index (a stash pop/apply:
     // the auto-stash pushed it down): what follows reads that request.

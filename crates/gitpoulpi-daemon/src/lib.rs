@@ -14,6 +14,7 @@ mod dispatch;
 mod encoding;
 mod flow;
 mod grants;
+mod guided;
 #[cfg(feature = "hosting")]
 pub mod hosting_scope;
 mod jobs;

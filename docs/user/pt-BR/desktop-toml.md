@@ -18,7 +18,7 @@ Estas chaves têm os mesmos nomes, valores e significado que no `tui.toml`, e os
 
 | Chave | Padrão | Valores e efeito |
 |---|---|---|
-| `ui.theme` | `"system"` | O tema de cores: um slug embutido (`gitpoulpi theme list` lista todos), o slug de um arquivo em `<config>/themes/`, ou `system` (GitPoulpi Dark ou Light conforme a aparência do sistema, acompanhada ao vivo). Veja [Temas](themes.md). |
+| `ui.theme` | `"system"` | O tema de cores: um slug embutido (`gitpoulpi theme list` lista todos), o slug de um arquivo em `<config>/themes/`, ou `system` (GitPoulpi Dark ou Light conforme a aparência do sistema, acompanhada ao vivo). O tema **Terminal (16 colors)** (`terminal`) da interface de terminal não é oferecido: um arquivo que o nomeia recebe `system`. Veja [Temas](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Paleta das faixas: `theme` (seguir o tema) ou o nome de qualquer paleta de faixas. |
 | `ui.graph_lane_background` | `"off"` | `off` ou `row_tint` (uma faixa tênue da cor da faixa atrás do grafo, mais uma barra na borda). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (só com `row_tint`). |

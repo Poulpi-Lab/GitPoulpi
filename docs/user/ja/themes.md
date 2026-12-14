@@ -28,7 +28,7 @@
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Ethan Schoonover の Solarized ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | GitPoulpi オリジナルのテーマ：コーラルと金色の藍色の夕暮れ |
-| `terminal` | Terminal (16 colors) | ターミナル自身の 16 色だけを使用 |
+| `terminal` | Terminal (16 colors) | ターミナル自身の 16 色だけを使用。ターミナル UI 専用で、デスクトップのウィンドウには表示されません |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim)（Day の前景色は、コントラスト規則を満たすよう暗くしています） |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper)（パレットに青や紫はなく、アクセントはピーチです） |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | VS Code 既定の Dark Modern / Light Modern, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes)（`dark_modern.json`、`light_modern.json`、およびリスト選択と ANSI/チャートのアクセントに対する VS Code の色の既定値。Light のミュートのグレーは `616161`） |

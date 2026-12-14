@@ -634,3 +634,16 @@ fn a_theme_file_that_sets_a_diff_background_gets_a_matching_emphasis() {
         ThemeColor::Default
     );
 }
+
+/// The desktop leaves the 16-colour `terminal` preset out (unreadable in a
+/// window); the terminal UI's list keeps it, and the rest is the same order.
+#[test]
+fn the_desktop_list_leaves_out_the_terminal_preset_the_tui_list_keeps_it() {
+    let tui: Vec<String> = presets().into_iter().map(|t| t.slug).collect();
+    let desktop: Vec<String> = desktop_presets().into_iter().map(|t| t.slug).collect();
+    assert!(tui.iter().any(|s| s == "terminal"));
+    assert!(!desktop.iter().any(|s| s == "terminal"));
+    let expected: Vec<String> = tui.into_iter().filter(|s| s != "terminal").collect();
+    assert_eq!(desktop, expected);
+    assert!(is_desktop_hidden("terminal") && !is_desktop_hidden("dark"));
+}

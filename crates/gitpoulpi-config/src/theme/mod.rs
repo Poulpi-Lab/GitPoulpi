@@ -18,8 +18,9 @@ pub use contrast::{
 pub use family::{family_of, in_family, parse_selection, ALWAYS as ALWAYS_THEMES};
 pub use file::{load_user_themes, parse_user_themes, ThemeSet, MAX_BASE_DEPTH};
 pub use presets::{
-    canonical_slug, is_imported, lane_palette, lane_palettes, lane_palettes_with, preset,
-    preset_slugs, presets, theme_set, with_theme_line, LanePalette, DEFAULT_SLUG,
+    canonical_slug, desktop_presets, is_desktop_hidden, is_imported, lane_palette, lane_palettes,
+    lane_palettes_with, preset, preset_slugs, presets, theme_set, with_theme_line, LanePalette,
+    DEFAULT_SLUG, DESKTOP_HIDDEN_PRESETS,
 };
 pub use spec::{
     ChromeColors, DiffColors, EditorColors, GraphColors, HostingColors, MergeColors, MinimapColors,

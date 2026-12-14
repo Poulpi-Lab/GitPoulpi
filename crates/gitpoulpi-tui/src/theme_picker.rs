@@ -282,6 +282,12 @@ mod tests {
         assert!(list[0].chips.is_empty() && list[1].chips.len() == 4);
     }
 
+    /// The desktop leaves the 16-colour `terminal` preset out; the terminal UI's list keeps it.
+    #[test]
+    fn the_list_keeps_the_terminal_preset_the_desktop_leaves_out() {
+        assert!(choices(&[]).iter().any(|c| c.slug == "terminal"));
+    }
+
     fn tone(name: &str) -> Tone {
         let spec = theme::presets()
             .into_iter()

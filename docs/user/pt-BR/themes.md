@@ -37,7 +37,7 @@ paletas de faixas usa a mesma ordem.
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Solarized, de Ethan Schoonover ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | tema original do GitPoulpi: crepúsculo índigo com coral e dourado |
-| `terminal` | Terminal (16 colors) | usa apenas as 16 cores do próprio terminal |
+| `terminal` | Terminal (16 colors) | usa apenas as 16 cores do próprio terminal; só na interface de terminal, a janela desktop não o oferece |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (o primeiro plano do Day é escurecido para passar nas regras de contraste) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (sem azul nem roxo na paleta: o destaque é pêssego) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | Dark Modern / Light Modern padrão do VS Code, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, mais os padrões de cor do VS Code para a seleção de listas e os destaques ANSI/de gráficos; o cinza atenuado do Light é `616161`) |

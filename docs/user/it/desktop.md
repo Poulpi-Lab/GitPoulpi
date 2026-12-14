@@ -176,6 +176,12 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   da quello dell'interfaccia del terminale: **Avatar degli autori**
   ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml)) vale **grafo** (nell'interfaccia
   del terminale è disattivato). Un valore esplicito nel file ha la precedenza.
+- **Terminal (16 colors) resta nell'interfaccia del terminale.** Quel tema
+  (`terminal`) usa solo i 16 colori del terminale e in una finestra non è
+  leggibile: la finestra desktop non lo elenca, e
+  `gitpoulpi config set desktop.ui.theme terminal` lo rifiuta. Un
+  `desktop.toml` o un `--theme` che lo nomina ancora riceve il tema
+  predefinito **Sistema**; il file resta com'è.
 - **Le modifiche fatte altrove si applicano entro un secondo**: da un editor di
   testo, dalla CLI o da un'altra finestra.
 - **Dalla CLI**, le chiavi desktop si scrivono `desktop.ui.<chiave>`:

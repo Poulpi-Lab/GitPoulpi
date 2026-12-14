@@ -17,7 +17,7 @@
 
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
-| `ui.theme` | `"system"` | 색상 테마: 내장 슬러그(`gitpoulpi theme list`가 모두 나열), `<config>/themes/`에 있는 파일의 슬러그, 또는 `system`(시스템 모양에 따라 GitPoulpi Dark 또는 Light, 변화를 실시간으로 따름). [테마](themes.md)를 보세요. |
+| `ui.theme` | `"system"` | 색상 테마: 내장 슬러그(`gitpoulpi theme list`가 모두 나열), `<config>/themes/`에 있는 파일의 슬러그, 또는 `system`(시스템 모양에 따라 GitPoulpi Dark 또는 Light, 변화를 실시간으로 따름). 터미널 UI의 **Terminal (16 colors)** 테마(`terminal`)는 제공하지 않습니다. 이 테마를 지정한 파일은 `system`이 됩니다. [테마](themes.md)를 보세요. |
 | `ui.graph_color_theme` | `"theme"` | 레인 팔레트: `theme`(테마를 따름) 또는 임의의 레인 팔레트 이름. |
 | `ui.graph_lane_background` | `"off"` | `off` 또는 `row_tint`(그래프 뒤의 옅은 레인 색 띠와 그 가장자리의 막대). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle`(`row_tint`일 때만). |

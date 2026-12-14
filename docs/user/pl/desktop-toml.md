@@ -18,7 +18,7 @@ Te klucze mają te same nazwy, wartości i znaczenie co w `tui.toml` oraz te sam
 
 | Klucz | Domyślnie | Wartości i działanie |
 |---|---|---|
-| `ui.theme` | `"system"` | Motyw kolorów: wbudowany slug (`gitpoulpi theme list` wypisuje wszystkie), slug pliku w `<config>/themes/` albo `system` (GitPoulpi Dark lub Light zależnie od wyglądu systemu, śledzonego na żywo). Zobacz [Motywy](themes.md). |
+| `ui.theme` | `"system"` | Motyw kolorów: wbudowany slug (`gitpoulpi theme list` wypisuje wszystkie), slug pliku w `<config>/themes/` albo `system` (GitPoulpi Dark lub Light zależnie od wyglądu systemu, śledzonego na żywo). Motyw **Terminal (16 colors)** (`terminal`) interfejsu terminalowego nie jest oferowany: plik, który go wskazuje, dostaje `system`. Zobacz [Motywy](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Paleta ścieżek: `theme` (idzie za motywem) lub dowolna nazwa palety ścieżek. |
 | `ui.graph_lane_background` | `"off"` | `off` lub `row_tint` (delikatny pas koloru ścieżki za grafem oraz pasek na jego brzegu). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (tylko z `row_tint`). |

@@ -39,7 +39,7 @@ keuzelijst voor het baanpalet gebruikt dezelfde volgorde.
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Solarized van Ethan Schoonover ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | origineel GitPoulpi-thema: indigoblauwe schemering met koraal en goud |
-| `terminal` | Terminal (16 kleuren) | gebruikt alleen de 16 eigen kleuren van je terminal |
+| `terminal` | Terminal (16 kleuren) | gebruikt alleen de 16 eigen kleuren van je terminal; alleen in de terminal-UI, het desktopvenster biedt het niet aan |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (de voorgrond van Day is donkerder gemaakt om de contrastregels te halen) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (geen blauw of paars in het palet: het accent is perzik) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | de standaard Dark Modern / Light Modern van VS Code, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, plus de kleurstandaarden van VS Code voor de lijstselectie en de ANSI-/grafiekaccenten; het gedempte grijs van Light is `616161`) |

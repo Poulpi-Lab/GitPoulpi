@@ -37,7 +37,7 @@ terminalinizi izler: açık renkli bir terminal arka planında Light, aksi halde
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Ethan Schoonover'ın Solarized'ı ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | özgün GitPoulpi teması: mercan ve altınla çivit mavisi alacakaranlık |
-| `terminal` | Terminal (16 colors) | yalnızca terminalinizin kendi 16 rengini kullanır |
+| `terminal` | Terminal (16 colors) | yalnızca terminalinizin kendi 16 rengini kullanır; yalnızca terminal arayüzünde, masaüstü penceresi sunmaz |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (Day'in ön plan rengi, karşıtlık kurallarını geçmesi için koyulaştırılmıştır) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (paletinde mavi ya da mor yok: vurgu rengi şeftalidir) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | VS Code'un varsayılan Dark Modern / Light Modern temaları, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, ayrıca liste seçimi ile ANSI/grafik vurguları için VS Code'un varsayılan renkleri; Light'ın soluk grisi `616161`) |

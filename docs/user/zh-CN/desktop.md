@@ -73,6 +73,7 @@ gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--
 因此，界面设置（语言、主题、图的颜色、布局、列、diff 和图像的显示、日期、键位绑定……）**每个界面各有一个值**：在桌面窗口中更改主题不会改变终端界面的主题，反之亦然。每个键的归属由 `crates/gitpoulpi-config/src/split.rs` 中的 `KEY_HOME` 决定。
 
 - **首次启动使用内置默认值。** `desktop.toml` 不会从 `tui.toml` 复制：没有这个文件时，窗口以**自动**语言和**系统**主题启动（`crates/gitpoulpi-config/src/schema/desktop_ui.rs` 中的 `DesktopUiConfig::default()`，它的每个共有默认值都取自 `crates/gitpoulpi-config/src/schema/ui.rs` 中的 `UiConfig::default()`）。有一个默认值与终端界面不同：**作者头像**（[`ui.avatars`](desktop-toml.md#desktoptoml-中的-ui)）为 **graph**（终端界面中为关闭）。文件中的显式值优先。
+- **Terminal (16 colors) 只留在终端界面。** 这个主题（`terminal`）只使用终端自身的 16 种颜色，在窗口中无法看清，因此桌面窗口不列出它，`gitpoulpi config set desktop.ui.theme terminal` 也会拒绝它。仍然指定它的 `desktop.toml` 或 `--theme` 会得到默认的**系统**主题；文件保持原样。
 - **在别处做的修改会在一秒内生效**：文本编辑器、CLI 或另一个窗口。
 - **在 CLI 中**，桌面键写作 `desktop.ui.<键>`：`gitpoulpi config set desktop.ui.theme nord` 写入 `desktop.toml`，`gitpoulpi config path` 以 `desktop_file` 显示其路径。变量 `GITPOULPI_DESKTOP_UI_<KEY>` 可在一次运行中覆盖某个键，与终端界面的 `GITPOULPI_UI_<KEY>` 相同。
 - **键位绑定**：**设置 > 键盘与鼠标** 编辑 `desktop.toml` 的 [`[keybindings]`](desktop-toml.md#keybindings) 表，语法和规则与终端界面相同（见[键盘快捷键](keybindings.md#重新绑定)）。

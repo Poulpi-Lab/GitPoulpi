@@ -161,6 +161,12 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
   terminálového UI liší: **Avatary autorů**
   ([`ui.avatars`](desktop-toml.md#ui-v-desktoptoml)) mají hodnotu **graf** (v
   terminálovém UI jsou vypnuté). Explicitní hodnota v souboru má přednost.
+- **Terminal (16 colors) zůstává v terminálovém UI.** Tento motiv (`terminal`)
+  používá jen vlastních 16 barev terminálu a v okně není čitelný, proto ho
+  desktopové okno nenabízí a
+  `gitpoulpi config set desktop.ui.theme terminal` ho odmítne. Soubor
+  `desktop.toml` nebo `--theme`, které ho stále uvádějí, dostanou výchozí motiv
+  **Systém**; soubor zůstane beze změny.
 - **Úpravy provedené jinde se projeví do sekundy**: v textovém editoru, v CLI
   nebo v jiném okně.
 - **V CLI** mají desktopové klíče tvar `desktop.ui.<klíč>`:

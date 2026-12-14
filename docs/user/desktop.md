@@ -157,6 +157,12 @@ terminal UI's, and the other way round. The classification of every key is
   default from `UiConfig::default()` in `crates/gitpoulpi-config/src/schema/ui.rs`).
   One default differs from the terminal UI's: **Author avatars**
   ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml)) is **graph** (the terminal UI's is off). An explicit value in the file wins.
+- **Terminal (16 colors) stays in the terminal UI.** That theme (`terminal`)
+  uses only the terminal's own 16 colors and is not readable in a window, so
+  the desktop window does not list it, and
+  `gitpoulpi config set desktop.ui.theme terminal` refuses it. A `desktop.toml`
+  or a `--theme` that still names it gets the default theme **System**; the
+  file is left as it is.
 - **Edits made elsewhere apply within a second**: a text editor, the CLI or
   another window.
 - **From the CLI**, the desktop keys are `desktop.ui.<key>`:

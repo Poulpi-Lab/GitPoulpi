@@ -28,7 +28,7 @@
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Ethan Schoonover의 Solarized ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | GitPoulpi 오리지널 테마: 산호색과 금색이 어우러진 남색 황혼 |
-| `terminal` | Terminal (16 colors) | 터미널 자체의 16색만 사용 |
+| `terminal` | Terminal (16 colors) | 터미널 자체의 16색만 사용, 터미널 UI 전용이며 데스크톱 창에서는 제공하지 않음 |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (Day의 전경색은 대비 규칙을 통과하도록 어둡게 했습니다) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (팔레트에 파랑과 보라가 없으므로 강조색은 복숭아색) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | VS Code 기본 Dark Modern / Light Modern, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, 그리고 목록 선택과 ANSI/차트 강조색에 쓰는 VS Code의 기본 색상. Light의 흐린 회색은 `616161`) |

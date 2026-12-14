@@ -17,7 +17,7 @@ De här nycklarna har samma namn, värden och betydelse som i `tui.toml`, och sa
 
 | Nyckel | Standard | Värden och effekt |
 |---|---|---|
-| `ui.theme` | `"system"` | Färgtemat: en inbyggd slug (`gitpoulpi theme list` listar alla), sluggen för en fil i `<config>/themes/`, eller `system` (GitPoulpi Dark eller Light efter systemets utseende, som följs direkt). Se [Teman](themes.md). |
+| `ui.theme` | `"system"` | Färgtemat: en inbyggd slug (`gitpoulpi theme list` listar alla), sluggen för en fil i `<config>/themes/`, eller `system` (GitPoulpi Dark eller Light efter systemets utseende, som följs direkt). Terminalgränssnittets tema **Terminal (16 färger)** (`terminal`) erbjuds inte: en fil som anger det får `system`. Se [Teman](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Spårpalett: `theme` (följ temat) eller namnet på valfri spårpalett. |
 | `ui.graph_lane_background` | `"off"` | `off` eller `row_tint` (ett svagt band i spårets färg bakom grafen, plus en stapel vid kanten). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (bara med `row_tint`). |

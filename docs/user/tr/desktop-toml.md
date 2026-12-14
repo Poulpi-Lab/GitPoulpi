@@ -18,7 +18,7 @@ Bu anahtarların adları, değerleri ve anlamları `tui.toml` dosyasındakilerle
 
 | Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
-| `ui.theme` | `"system"` | Renk teması: yerleşik bir slug (`gitpoulpi theme list` hepsini listeler), `<config>/themes/` içindeki bir dosyanın slug'ı ya da `system` (sistemin görünümüne göre GitPoulpi Dark veya Light, anında izlenir). Bkz. [Temalar](themes.md). |
+| `ui.theme` | `"system"` | Renk teması: yerleşik bir slug (`gitpoulpi theme list` hepsini listeler), `<config>/themes/` içindeki bir dosyanın slug'ı ya da `system` (sistemin görünümüne göre GitPoulpi Dark veya Light, anında izlenir). Terminal arayüzünün **Terminal (16 colors)** teması (`terminal`) sunulmaz: onu belirten bir dosya `system` alır. Bkz. [Temalar](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Şerit paleti: `theme` (temayı izle) ya da herhangi bir şerit paleti adı. |
 | `ui.graph_lane_background` | `"off"` | `off` ya da `row_tint` (grafiğin arkasında şerit renginin soluk bir bandı, ayrıca kenarında bir çubuk). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (yalnızca `row_tint` ile). |

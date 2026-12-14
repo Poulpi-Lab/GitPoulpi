@@ -37,7 +37,7 @@
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Solarized Итана Шунховера (Ethan Schoonover) ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | оригинальная тема GitPoulpi: индиговые сумерки с кораллом и золотом |
-| `terminal` | Terminal (16 цветов) | использует только собственные 16 цветов вашего терминала |
+| `terminal` | Terminal (16 цветов) | использует только собственные 16 цветов вашего терминала; только в терминальном UI, настольное окно её не предлагает |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (передний план Day затемнён, чтобы пройти правила контраста) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (в палитре нет синего и фиолетового: акцент персиковый) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | Dark Modern / Light Modern из VS Code по умолчанию, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, плюс значения цветов VS Code по умолчанию для выделения в списках и акцентов ANSI/диаграмм; приглушённый серый Light - `616161`) |

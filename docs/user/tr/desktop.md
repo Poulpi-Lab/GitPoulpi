@@ -169,6 +169,12 @@ temasını değiştirmez, tersi de geçerlidir. Her anahtarın sınıflandırmas
   avatarları** ([`ui.avatars`](desktop-toml.md#desktoptoml-içinde-ui)) **graph**
   değerindedir (terminal arayüzünde kapalıdır). Dosyadaki açık bir değer her
   zaman kazanır.
+- **Terminal (16 colors) terminal arayüzünde kalır.** Bu tema (`terminal`)
+  yalnızca terminalin kendi 16 rengini kullanır ve bir pencerede okunmaz: bu
+  yüzden masaüstü penceresi onu listelemez ve
+  `gitpoulpi config set desktop.ui.theme terminal` onu reddeder. Onu hâlâ
+  belirten bir `desktop.toml` ya da `--theme` varsayılan **Sistem** temasını
+  alır; dosya olduğu gibi bırakılır.
 - **Başka yerde yapılan düzenlemeler bir saniye içinde uygulanır**: bir metin
   düzenleyici, CLI veya başka bir pencere.
 - **CLI'dan** masaüstü anahtarları `desktop.ui.<anahtar>` biçimindedir:

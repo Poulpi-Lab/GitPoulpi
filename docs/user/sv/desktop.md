@@ -167,6 +167,12 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
   terminalgränssnittets: **Författaravatarer**
   ([`ui.avatars`](desktop-toml.md#ui-i-desktoptoml)) är **graph**
   (terminalgränssnittets är avstängt). Ett uttryckligt värde i filen vinner.
+- **Terminal (16 färger) stannar i terminalgränssnittet.** Det temat
+  (`terminal`) använder bara terminalens egna 16 färger och går inte att läsa i
+  ett fönster: skrivbordsfönstret listar det inte, och
+  `gitpoulpi config set desktop.ui.theme terminal` vägrar det. En
+  `desktop.toml` eller ett `--theme` som fortfarande anger det får
+  standardtemat **System**; filen lämnas som den är.
 - **Ändringar som görs någon annanstans gäller inom en sekund**: i en
   textredigerare, via CLI:t eller i ett annat fönster.
 - **Från CLI:t** heter skrivbordsnycklarna `desktop.ui.<nyckel>`:

@@ -16,7 +16,7 @@
 
 | 键 | 默认值 | 取值与作用 |
 |---|---|---|
-| `ui.theme` | `"system"` | 配色主题：内置的 slug（`gitpoulpi theme list` 列出全部）、`<config>/themes/` 中某个文件的 slug，或 `system`（按系统外观使用 GitPoulpi Dark 或 Light，并实时跟随）。见[主题](themes.md)。 |
+| `ui.theme` | `"system"` | 配色主题：内置的 slug（`gitpoulpi theme list` 列出全部）、`<config>/themes/` 中某个文件的 slug，或 `system`（按系统外观使用 GitPoulpi Dark 或 Light，并实时跟随）。终端界面的 **Terminal (16 colors)** 主题（`terminal`）不提供：指定它的文件会得到 `system`。见[主题](themes.md)。 |
 | `ui.graph_color_theme` | `"theme"` | 泳道调色板：`theme`（跟随主题）或任意泳道调色板名称。 |
 | `ui.graph_lane_background` | `"off"` | `off` 或 `row_tint`（图后方有一条淡淡的泳道颜色带，边缘还有一道竖条）。 |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`、`medium`、`subtle`（仅配合 `row_tint`）。 |

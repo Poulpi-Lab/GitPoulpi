@@ -113,6 +113,26 @@ pub fn validate_ui_theme(value: &str) -> Result<(), String> {
     ))
 }
 
+/// Checks a `desktop.ui.theme` value: as [`validate_ui_theme`], without the
+/// presets the desktop does not offer (`theme::DESKTOP_HIDDEN_PRESETS`).
+pub fn validate_desktop_ui_theme(value: &str) -> Result<(), String> {
+    if matches!(value, "system" | "default") {
+        return Ok(());
+    }
+    let themes: Vec<(ThemeSpec, bool)> = all(&user_set())
+        .into_iter()
+        .filter(|(t, user)| *user || !theme::is_desktop_hidden(&t.slug))
+        .collect();
+    if !theme::is_desktop_hidden(value) && themes.iter().any(|(t, _)| t.slug == value) {
+        return Ok(());
+    }
+    let names: Vec<&str> = themes.iter().map(|(t, _)| t.slug.as_str()).collect();
+    Err(format!(
+        "unknown theme `{value}` for desktop.ui.theme; valid names: system, {}",
+        names.join(", ")
+    ))
+}
+
 /// Checks a `ui.graph_color_theme` value: `theme` (follow the theme) or
 /// the name of any lane palette (built-in, per theme, or a user theme's
 /// `graph_palette`).

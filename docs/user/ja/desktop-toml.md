@@ -16,7 +16,7 @@
 
 | キー | 既定値 | 値と効果 |
 |---|---|---|
-| `ui.theme` | `"system"` | カラーテーマ：組み込みのスラッグ（`gitpoulpi theme list` ですべて表示）、`<config>/themes/` にあるファイルのスラッグ、または `system`（システムの外観に合わせて GitPoulpi Dark か Light を使い、変化にすぐ追従します）。[テーマ](themes.md)を参照してください。 |
+| `ui.theme` | `"system"` | カラーテーマ：組み込みのスラッグ（`gitpoulpi theme list` ですべて表示）、`<config>/themes/` にあるファイルのスラッグ、または `system`（システムの外観に合わせて GitPoulpi Dark か Light を使い、変化にすぐ追従します）。ターミナル UI のテーマ **Terminal (16 colors)**（`terminal`）は選べません。これを指定したファイルは `system` になります。[テーマ](themes.md)を参照してください。 |
 | `ui.graph_color_theme` | `"theme"` | レーンのパレット：`theme`（テーマに従う）または任意のレーンパレット名。 |
 | `ui.graph_lane_background` | `"off"` | `off` または `row_tint`（グラフの背後にレーン色の淡い帯と、その端のバーを描きます）。 |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`、`medium`、`subtle`（`row_tint` のときのみ）。 |

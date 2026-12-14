@@ -17,7 +17,7 @@ Tyto klíče mají stejné názvy, hodnoty a význam jako v `tui.toml` a stejné
 
 | Klíč | Výchozí | Hodnoty a účinek |
 |---|---|---|
-| `ui.theme` | `"system"` | Barevný motiv: vestavěný slug (`gitpoulpi theme list` je vypíše všechny), slug souboru v `<config>/themes/` nebo `system` (GitPoulpi Dark nebo Light podle vzhledu systému, sledovaného živě). Viz [Motivy](themes.md). |
+| `ui.theme` | `"system"` | Barevný motiv: vestavěný slug (`gitpoulpi theme list` je vypíše všechny), slug souboru v `<config>/themes/` nebo `system` (GitPoulpi Dark nebo Light podle vzhledu systému, sledovaného živě). Motiv **Terminal (16 colors)** (`terminal`) terminálového UI se nenabízí: soubor, který ho uvádí, dostane `system`. Viz [Motivy](themes.md). |
 | `ui.graph_color_theme` | `"theme"` | Paleta drah: `theme` (podle motivu) nebo libovolný název palety drah. |
 | `ui.graph_lane_background` | `"off"` | `off` nebo `row_tint` (slabý pruh barvy dráhy za grafem a lišta na jeho okraji). |
 | `ui.graph_row_tint_strength` | `"medium"` | `strong`, `medium`, `subtle` (jen s `row_tint`). |

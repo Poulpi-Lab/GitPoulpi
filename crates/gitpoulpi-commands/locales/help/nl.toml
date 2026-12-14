@@ -1269,11 +1269,11 @@ repo-auth = "Met welke identiteit deze repository zich authenticeert (HTTPS en S
 "sequence validate" = "Controleer een reeks tegen het stapvocabulaire: onbekende of uitgesloten stappen, foute opties, een afgedwongen pauze. Zonder id of bestand elke zichtbare reeks. Exitcode 2 als er iets een probleem heeft"
 "sequence validate --file" = "Controleer in plaats daarvan de reeksen in dit TOML-bestand (`[[sequences]]`)"
 "sequence validate --id" = "Het id van de reeks"
-"branch create --checkout" = "Checkt de nieuwe branch ook uit, in dezelfde actie (één keer ongedaan maken)"
-"branch create --autostash" = "Met `--checkout`: stasht lokale wijzigingen die de checkout blokkeren, maakt de branch en checkt hem uit, en popt dan de stash op de nieuwe branch. Passen de wijzigingen daar niet zuiver toe, dan blijven ze als gewone stash in de stashlijst (`warnings` in de uitvoer zegt welke)"
-"branch track --autostash" = "Stasht lokale wijzigingen die de checkout blokkeren, maakt de branch en checkt hem uit, en popt dan de stash op de nieuwe branch (blijft een gewone stash als hij daar niet zuiver toepast)"
-"stash pop --autostash" = "Lokale wijzigingen in de weg: die worden eerst gestasht als een nieuwe, aparte stash@{0} (de gekozen stash schuift naar de volgende index), de gekozen wordt gepopt, daarna komen de jouwe er weer bovenop"
-"stash apply --autostash" = "Lokale wijzigingen in de weg: die worden eerst gestasht als een nieuwe, aparte stash@{0} (de gekozen stash schuift naar de volgende index), de gekozen wordt toegepast, daarna komen de jouwe er weer bovenop"
+"branch create --checkout" = "Checkt de nieuwe branch ook uit, in dezelfde bewerking (één ongedaanmaak-item)"
+"branch create --autostash" = "Met `--checkout`: stasht lokale wijzigingen die de checkout blokkeren, maakt de branch en checkt hem uit, en popt dan de stash op de nieuwe branch. Zijn de wijzigingen daar niet zonder conflicten toe te passen, dan blijven ze als gewone stash in de stashlijst staan (`warnings` in de uitvoer zegt welke)"
+"branch track --autostash" = "Stasht lokale wijzigingen die de checkout blokkeren, maakt de branch en checkt hem uit, en popt dan de stash op de nieuwe branch (blijft een gewone stash als hij daar niet zonder conflicten toe te passen is)"
+"stash pop --autostash" = "Staan lokale wijzigingen in de weg, dan worden ze eerst gestasht als een nieuwe, aparte stash@{0} (de gekozen stash schuift één index op), wordt de gekozen gepopt en worden de jouwe er daarna weer bovenop gepopt"
+"stash apply --autostash" = "Staan lokale wijzigingen in de weg, dan worden ze eerst gestasht als een nieuwe, aparte stash@{0} (de gekozen stash schuift één index op), wordt de gekozen toegepast en worden de jouwe er daarna weer bovenop gepopt"
 "cherry-pick --autostash" = 'Stasht lokale wijzigingen die dit blokkeren, voert het uit en popt dan de stash (wat `general.auto_stash = "always"` doet)'
 "revert --autostash" = 'Stasht lokale wijzigingen die dit blokkeren, voert het uit en popt dan de stash (wat `general.auto_stash = "always"` doet)'
 "hosting checkout-pr --autostash" = 'Stasht lokale wijzigingen die dit blokkeren, voert het uit en popt dan de stash (wat `general.auto_stash = "always"` doet)'

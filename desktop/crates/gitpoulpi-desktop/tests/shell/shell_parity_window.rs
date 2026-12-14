@@ -189,10 +189,25 @@ fn the_title_carries_the_build_hash_the_path_and_open_in_only_on_a_repository(
     let (w, _o) = home_with(cx, &[a.root()], &[]);
     assert_eq!(w.active(cx), Which::Home);
     draw(cx, w.window);
-    assert!(
-        bounds(cx, w.window, "title-path").is_some(),
-        "the Home shows `(no repository)`"
+    // With no repository tab on screen the title names the section after the `--`, as it names a path
+    // (falsified: with `(no repository)` back the probes below are not drawn).
+    let home = format!(
+        "title-place:{}",
+        gitpoulpi_i18n::msg::settings_value::STARTUP_HOME.get()
     );
+    assert!(
+        bounds(cx, w.window, &home).is_some(),
+        "the Home names itself in the title"
+    );
+    w.activate(cx, Which::Radar);
+    draw(cx, w.window);
+    let radar = format!("title-place:{}", gitpoulpi_i18n::msg::radar::TITLE.get());
+    assert!(
+        bounds(cx, w.window, &radar).is_some(),
+        "the Radar names itself in the title"
+    );
+    w.activate(cx, Which::Home);
+    draw(cx, w.window);
     assert!(
         bounds(cx, w.window, "title-open-in").is_none(),
         "no Open in without a repository"

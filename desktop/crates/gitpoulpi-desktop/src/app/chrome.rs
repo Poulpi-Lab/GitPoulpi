@@ -95,13 +95,15 @@ fn about_flag(cx: &gpui_kit::App) -> Option<gpui_kit::Div> {
 }
 
 /// The title bar: the logo, the app's name and version, the open tab's repository path with its "Open in"
-/// menu, the global search button and the settings menu. `path` is empty on the Home tab.
+/// menu, the global search button and the settings menu. `path` is empty on a tab with no repository (Home,
+/// Radar, Workspaces, Release notes): the bar names that `section` in its place, after the same `--`.
 pub(super) fn title_bar(
     path: String,
+    section: &str,
     window: &gpui_kit::Window,
     cx: &gpui_kit::App,
 ) -> impl IntoElement {
-    let labels = labels_fit(&path, window, cx);
+    let labels = labels_fit(&path, section, window, cx);
     let skin = cx.global::<Skin>();
     // The smooth octopus in the installation's colorway (the one About saves), as the shortcut icons wear it,
     // rasterised at exactly the pixels it covers (a picture the toolkit scales down comes out jagged).
@@ -134,11 +136,16 @@ pub(super) fn title_bar(
                 .min_w_0()
                 .flex_shrink(1.0)
                 .text_color(text)
-                .child(div().min_w_0().truncate().child(if on_home {
-                    gitpoulpi_link::no_repository::NO_REPOSITORY.to_string()
-                } else {
-                    path
-                })),
+                .child({
+                    // The place names itself for tests: `title-place:` and what it says.
+                    let place = if on_home { section.to_string() } else { path };
+                    let probe = format!("title-place:{place}");
+                    div()
+                        .debug_selector(move || probe.clone())
+                        .min_w_0()
+                        .truncate()
+                        .child(place)
+                }),
         )
         .when(!on_home, |d| {
             d.child(
@@ -326,14 +333,10 @@ fn text_width(window: &gpui_kit::Window, text: &str) -> f32 {
 /// Whether "Palette" and "Global search" keep their words: the terminal UI's search button gives way first,
 /// to the icon alone, once the title (logo, name, version, the path and "- Open in") leaves no room for its
 /// words before the gear (`render_search_button`); the Palette button gives way with it.
-fn labels_fit(path: &str, window: &gpui_kit::Window, cx: &gpui_kit::App) -> bool {
+fn labels_fit(path: &str, section: &str, window: &gpui_kit::Window, cx: &gpui_kit::App) -> bool {
     let gap = zpx(8.0).as_f32();
     let on_home = path.is_empty();
-    let path = if on_home {
-        gitpoulpi_link::no_repository::NO_REPOSITORY
-    } else {
-        path
-    };
+    let path = if on_home { section } else { path };
     let open_in = if on_home {
         0.0
     } else {

@@ -866,6 +866,21 @@ impl Shell {
     }
 }
 
+impl Shell {
+    /// The name of the section on screen when it is no repository (the title bar shows it in place of a
+    /// path): the tab bar's own words for it.
+    fn section_name(&self) -> &'static str {
+        match self.active {
+            Which::Home if self.new_tab => msg::tab_bar::NEW_TAB.get(),
+            Which::Home => msg::settings_value::STARTUP_HOME.get(),
+            Which::Radar => msg::radar::TITLE.get(),
+            Which::Workspaces => msg::workspaces::PAGE_WORKSPACES.get(),
+            Which::Notes => msg::updates::TAB_TITLE.get(),
+            Which::Repo(_) => gitpoulpi_link::no_repository::NO_REPOSITORY,
+        }
+    }
+}
+
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.renders.set(self.renders.get() + 1);
@@ -934,7 +949,7 @@ impl Render for Shell {
             .read(cx)
             .is_shown(window.modifiers().alt, cx)
             .then_some(menu_bar);
-        let title = super::chrome::title_bar(path, window, cx);
+        let title = super::chrome::title_bar(path, self.section_name(), window, cx);
         let vertical = position == TabsPosition::Left;
         let mut bar = Some(self.tab_bar(vertical, cx));
         let top = if position == TabsPosition::Top {

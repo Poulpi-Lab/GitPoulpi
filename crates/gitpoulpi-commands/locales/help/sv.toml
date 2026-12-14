@@ -1269,11 +1269,11 @@ repo-auth = "Vilken identitet det här repositoryt autentiserar sig med (HTTPS o
 "sequence validate" = "Kontrollera en sekvens mot stegvokabulären: okända eller uteslutna steg, felaktiga alternativ, en tvingad paus. Utan id eller fil, varje synlig sekvens. Slutkod 2 när något har ett problem"
 "sequence validate --file" = "Kontrollera i stället sekvenserna i denna TOML-fil (`[[sequences]]`)"
 "sequence validate --id" = "Sekvensens id"
-"branch create --checkout" = "Checkar även ut den nya grenen, i samma åtgärd (en ångring)"
-"branch create --autostash" = "Med `--checkout`: stashar lokala ändringar som blockerar checkouten, skapar grenen och checkar ut den, och poppar sedan stashen på den nya grenen. Går ändringarna inte att tillämpa rent där ligger de kvar i stashlistan som en vanlig stash (`warnings` i utdata säger vilken)"
+"branch create --checkout" = "Checkar även ut den nya grenen, i samma åtgärd (ett ångrasteg)"
+"branch create --autostash" = "Med `--checkout`: stashar lokala ändringar som blockerar checkouten, skapar grenen och checkar ut den, och poppar sedan stashen på den nya grenen. Går ändringarna inte att tillämpa rent där ligger de kvar i stash-listan som en vanlig stash (`warnings` i utdata säger vilken)"
 "branch track --autostash" = "Stashar lokala ändringar som blockerar checkouten, skapar grenen och checkar ut den, och poppar sedan stashen på den nya grenen (ligger kvar som vanlig stash om den inte går att tillämpa rent där)"
-"stash pop --autostash" = "Lokala ändringar i vägen: de stashas först som en ny, separat stash@{0} (den valda stashen flyttas till nästa index), den valda poppas och sedan kommer dina tillbaka ovanpå"
-"stash apply --autostash" = "Lokala ändringar i vägen: de stashas först som en ny, separat stash@{0} (den valda stashen flyttas till nästa index), den valda tillämpas och sedan kommer dina tillbaka ovanpå"
+"stash pop --autostash" = "Lokala ändringar i vägen: de stashas först som en ny, separat stash@{0} (den valda stashen flyttas till nästa index), den valda poppas och sedan poppas dina tillbaka ovanpå"
+"stash apply --autostash" = "Lokala ändringar i vägen: de stashas först som en ny, separat stash@{0} (den valda stashen flyttas till nästa index), den valda tillämpas och sedan poppas dina tillbaka ovanpå"
 "cherry-pick --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'
 "revert --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'
 "hosting checkout-pr --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'

@@ -177,14 +177,20 @@ pub fn section_items(
         out.push(
             Item::act(
                 t::EXPAND_ALL.get().to_string(),
-                RefOp::FoldAll { expand: true },
+                RefOp::FoldAll {
+                    expand: true,
+                    section: Some(section),
+                },
             )
             .keyed(Action::RefsExpandAll),
         );
         out.push(
             Item::act(
                 t::COLLAPSE_ALL.get().to_string(),
-                RefOp::FoldAll { expand: false },
+                RefOp::FoldAll {
+                    expand: false,
+                    section: Some(section),
+                },
             )
             .keyed(Action::RefsCollapseAll),
         );

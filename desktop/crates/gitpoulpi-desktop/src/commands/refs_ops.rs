@@ -88,8 +88,11 @@ pub enum RefOp {
     FoldBelow {
         expand: bool,
     },
+    /// Every folder of one section: the section a section menu was opened on, `None` for the selection's
+    /// (the keys and the palette, as the terminal UI's active section).
     FoldAll {
         expand: bool,
+        section: Option<gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection>,
     },
     SectionsMenu,
     /// The keyboard twin of dragging the selected ref onto the checked-out branch.

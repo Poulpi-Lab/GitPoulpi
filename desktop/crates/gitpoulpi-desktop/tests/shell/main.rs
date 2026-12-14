@@ -56,6 +56,7 @@ mod popup_over_chrome_window;
 mod push_select_window;
 mod refs_auto_collapse_window;
 mod refs_branches_window;
+mod refs_fold_scope_window;
 mod refs_layout_window;
 mod refs_menu_tui_parity_window;
 mod refs_menu_window;

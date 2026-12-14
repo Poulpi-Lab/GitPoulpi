@@ -290,6 +290,11 @@ impl ColumnState {
         }
     }
 
+    /// The Log's left edge in the window, as last measured (the header row's).
+    pub fn origin_x(&self) -> f32 {
+        self.origin.get()
+    }
+
     /// The pane width the layout was last resolved for.
     pub fn measured(&self) -> f32 {
         self.avail.get()

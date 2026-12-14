@@ -3,6 +3,8 @@
 //! so anything placed by its own arithmetic can land a pixel away from its neighbour. Checked through the
 //! real window, with the widths set by dragging the column edges by fractional amounts:
 //! - the line from a ref pill to its commit touches the pill;
+//! - the `+N` refs, expanded down the Ref column, stay inside it: the Log's left border shows down the
+//!   list and the list ends on the column's edge;
 //! - the row tint's right edge, the column's edge line (at rest and lit under the pointer) and the cells on
 //!   both sides of the edge share one device pixel, on every row.
 
@@ -286,5 +288,95 @@ fn the_ref_connector_touches_its_pill_at_every_scale(cx: &mut TestAppContext) {
             seen += 1;
         }
         assert!(seen >= 3, "{s}: connectors on screen: {seen}");
+    }
+}
+
+/// The topmost solid fill painted over the logical point `at` in the last frame.
+fn top_fill(fills: &[g::Painted], at: gpui_kit::Point<Pixels>) -> Option<gpui_kit::Hsla> {
+    fills
+        .iter()
+        .filter(|f| f.bounds.contains(&at))
+        .max_by_key(|f| (f.order, f.index))
+        .map(|f| f.color)
+}
+
+/// The `+N` refs expanded down the Ref column stay inside it at every scale: the list starts past the
+/// pane divider's hairline on the Log's left edge (which stays visible down the list, as it is beside
+/// the rows below it) and ends on the column's right edge; with the left pane hidden (no divider) it
+/// fills the column.
+///
+/// Falsified: with the list hung from the Ref cell's left edge as before, the topmost fill on the Log's
+/// first pixel column is the list's at every scale (the border is hidden down the list).
+#[gpui_kit::test]
+fn the_expanded_refs_stay_inside_the_ref_column_and_leave_its_border_visible_at_every_scale(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx, lanes_repo(), 8);
+    for s in SCALES {
+        at_scale(cx, &mut win, s);
+        fractional_widths(cx, &mut win, s);
+        let column = bounds(&mut win, "log-head-0");
+        let chip = bounds(&mut win, "log-chip-0").center();
+        win.v.simulate_mouse_move(chip, None, NO_MODS);
+        redraw(cx, &mut win);
+        assert!(
+            on_screen(&mut win, "log-ref-popup"),
+            "{s}: the pointer on the chip expands the refs"
+        );
+        let list = bounds(&mut win, "log-ref-popup");
+        let (left, right) = (
+            dev(column.left(), s, "the Ref column's left"),
+            dev(column.right(), s, "the Ref column's right"),
+        );
+        let (l, r) = (
+            dev(list.left(), s, "the list's left"),
+            dev(list.right(), s, "the list's right"),
+        );
+        assert!(
+            l > left && r == right,
+            "{s}: the list [{l}, {r}) is inside the Ref column [{left}, {right}) past its border"
+        );
+        // The border's pixel column: down the list it shows what it shows beside the rows below it.
+        let fills = g::fills(cx, win.window);
+        let x = column.left() + px(0.5 / s);
+        let in_list = point(x, list.bottom() - px(2.0));
+        let below = point(x, list.bottom() + px(6.0));
+        let (over, beside) = (top_fill(&fills, in_list), top_fill(&fills, below));
+        assert!(beside.is_some(), "{s}: the Log's left border is painted");
+        assert_eq!(
+            over, beside,
+            "{s}: the border shows down the list as beside the rows below it"
+        );
+        let list_bg = top_fill(&fills, list.center());
+        assert_ne!(over, list_bg, "{s}: the list does not cover the border");
+        // Away: closed, for the next scale.
+        let away = rest_point(&mut win, 7);
+        win.v.simulate_mouse_move(away, None, NO_MODS);
+        redraw(cx, &mut win);
+    }
+    // With the left pane hidden no divider bounds the Log: the list fills the column from its left edge.
+    let collapse = bounds(&mut win, "refs-collapse").center();
+    click_at(cx, &mut win, collapse, NO_MODS);
+    for s in [1.25f32, 1.5] {
+        at_scale(cx, &mut win, s);
+        let column = bounds(&mut win, "log-head-0");
+        let chip = bounds(&mut win, "log-chip-0").center();
+        win.v.simulate_mouse_move(chip, None, NO_MODS);
+        redraw(cx, &mut win);
+        let list = bounds(&mut win, "log-ref-popup");
+        assert_eq!(
+            (
+                dev(list.left(), s, "the list's left"),
+                dev(list.right(), s, "the list's right")
+            ),
+            (
+                dev(column.left(), s, "the column's left"),
+                dev(column.right(), s, "the column's right")
+            ),
+            "{s}: with no pane on the left the list is the column's width"
+        );
+        let away = rest_point(&mut win, 7);
+        win.v.simulate_mouse_move(away, None, NO_MODS);
+        redraw(cx, &mut win);
     }
 }

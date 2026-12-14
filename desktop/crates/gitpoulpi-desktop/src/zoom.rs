@@ -149,6 +149,15 @@ pub fn snap(x: f32) -> f32 {
     snap_at(x, device_scale())
 }
 
+/// A length the toolkit lays out as `x` logical pixels, in the device pixels it rounds it to: it rounds
+/// lengths half toward zero (a 1 px line is 1 device pixel at 150 %), so a box placed beside such a line
+/// uses this to meet it exactly.
+pub fn as_laid_out(x: f32) -> f32 {
+    let s = device_scale();
+    let d = x * s;
+    (d.abs() - 0.5).ceil().max(0.0).copysign(d) / s
+}
+
 /// [`snap`] at the scale `s`.
 pub fn snap_at(x: f32, s: f32) -> f32 {
     (x * s).round() / s

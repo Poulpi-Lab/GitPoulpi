@@ -517,13 +517,25 @@ impl LogPanel {
         let me_leave = me.clone();
         let where_drawn = self.ref_popup_bounds.clone();
         let anchor_cell = p.cell;
+        // A Ref cell on the Log's left edge, beside the left pane, has the pane divider's hairline over its
+        // first pixel (the kit's handle is painted after the Log's rows, so it shows over the row's own
+        // band). The list is drawn over everything (deferred), so it starts past that hairline and the
+        // Log's left border stays visible down the list; the cell's right edge is the column's, which the
+        // list keeps.
+        let inset = p
+            .cell
+            .filter(|c| {
+                self.divider_left.get()
+                    && (f32::from(c.left()) - self.columns.origin_x()).abs() < 0.5
+            })
+            .map_or(px(0.0), |_| px(crate::zoom::as_laid_out(PANE_HAIRLINE)));
         let panel = v_flex()
             .id("log-ref-popup")
             .debug_selector(|| "log-ref-popup".to_string())
             .occlude()
             // The row's band carried on down the Ref column over the rows below: as wide as the column, no
             // frame, no gap, no shadow (the terminal UI's popup, `ref_expand_block_width`).
-            .when_some(p.cell, |d, cell| d.w(cell.size.width))
+            .when_some(p.cell, |d, cell| d.w(cell.size.width - inset))
             .when(p.cell.is_none(), |d| d.min_w(px(160.0)))
             .bg(skin.pill_bg(lane))
             .on_mouse_down_out(move |e, _, cx| {
@@ -562,9 +574,16 @@ impl LogPanel {
         Some(
             deferred(
                 anchored()
-                    .position(p.at)
+                    .position(p.at + gpui_kit::point(inset, px(0.0)))
                     .anchor(Anchor::TopLeft)
-                    .snap_to_window_with_margin(px(8.0))
+                    // Kept in the window up and down only: pushed sideways, it would leave the Ref column
+                    // and cover the column's border (a Log at the window's left edge, left pane hidden).
+                    .snap_to_window_with_margin(gpui_kit::Edges {
+                        top: px(8.0),
+                        bottom: px(8.0),
+                        left: px(0.0),
+                        right: px(0.0),
+                    })
                     .child(panel),
             )
             .with_priority(3)
@@ -572,6 +591,9 @@ impl LogPanel {
         )
     }
 }
+
+/// The pane divider's hairline, in logical pixels (the kit's resize handle line, `HANDLE_SIZE`).
+const PANE_HAIRLINE: f32 = 1.0;
 
 /// The popup's rows are numbered after the Log's own pills (their element ids and test selectors).
 pub const POPUP_ROW_BASE: usize = 10_000;

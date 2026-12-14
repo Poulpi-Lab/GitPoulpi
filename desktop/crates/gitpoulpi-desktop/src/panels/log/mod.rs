@@ -189,6 +189,9 @@ pub struct LogPanel {
     ref_popup_bounds: std::rc::Rc<std::cell::Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
     /// Where each multi-ref commit's Ref cell was last drawn: the `+N` popup hangs from it.
     ref_cells: ref_popup::RefCells,
+    /// A pane divider bounds the Log on its left (the left pane is shown): its hairline is the Log's first
+    /// pixel column, which the `+N` popup leaves visible. Set by the workspace as it draws the panes.
+    divider_left: std::cell::Cell<bool>,
     /// Where the rows' list was last drawn: a hover popup stays while the pointer is on its row there.
     list_bounds: std::rc::Rc<std::cell::Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
     /// The row under the pointer (the ghost pill shows on it).
@@ -321,6 +324,7 @@ impl LogPanel {
             ref_popup_closed: None,
             ref_popup_bounds: Default::default(),
             ref_cells: Default::default(),
+            divider_left: Default::default(),
             list_bounds: Default::default(),
             hovered_row: None,
             menu: None,
@@ -515,6 +519,11 @@ impl LogPanel {
     /// The preferred widths (before the pane squeezes them), at 100 % zoom.
     pub fn column_prefs(&self) -> crate::prefs::ColumnWidths {
         self.columns.widths
+    }
+
+    /// Whether a pane divider bounds the Log on its left (`divider_left`); the workspace says it each frame.
+    pub fn set_divider_left(&self, on: bool) {
+        self.divider_left.set(on);
     }
 
     pub fn column_layout(&self) -> crate::prefs::ColumnLayout {

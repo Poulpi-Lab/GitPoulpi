@@ -52,6 +52,8 @@ ergänzt die Konventionen einer Desktop-Anwendung:
   dasselbe über die Tastatur. Die Größen bleiben erhalten, und ein
   eingeklappter Abschnitt bleibt nach einem Neustart eingeklappt (pro
   Repository, wie in der Terminal-UI).
+  Jede Branch-Zeile beginnt mit einem kleinen Branch-Symbol und jede Tag-Zeile
+  mit einem Tag-Symbol, in der Farbe der Zeile.
 - **Verschiebbare und größenveränderbare Dialoge**: Ziehen Sie einen Dialog an
   seiner Titelleiste, ändern Sie die Größe der größeren an jedem ihrer vier
   Ränder und vier Ecken, und ein Doppelklick auf die Titelleiste bringt einen

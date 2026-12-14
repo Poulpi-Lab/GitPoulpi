@@ -47,6 +47,8 @@ desktopowej:
   `+` lub `-` robi to samo z klawiatury. Rozmiary są zachowywane, a zwinięta
   sekcja pozostaje zwinięta po ponownym uruchomieniu (dla każdego repozytorium,
   jak w interfejsie terminalowym).
+  Każdy wiersz gałęzi zaczyna się małą ikoną gałęzi, a każdy wiersz tagu ikoną
+  tagu, w kolorze wiersza.
 - **Okna dialogowe, które można przesuwać i zmieniać ich rozmiar**: przeciągnij
   okno dialogowe za pasek tytułu, większe zmieniaj za dowolną z czterech
   krawędzi i czterech rogów, a dwuklik na pasku tytułu przywraca oknu jego

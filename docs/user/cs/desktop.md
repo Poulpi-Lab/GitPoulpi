@@ -45,6 +45,8 @@ konvence desktopové aplikace:
   pak `+` nebo `-` dělá totéž z klávesnice. Velikosti se pamatují a sbalená
   sekce zůstane sbalená i po restartu (pro každý repozitář, jako v
   terminálovém UI).
+  Každý řádek větve začíná malou ikonou větve a každý řádek tagu ikonou tagu, v
+  barvě řádku.
 - **Dialogy, které lze přesouvat a měnit jejich velikost**: dialog přetáhnete
   za jeho záhlaví, velikost větších změníte za kterýkoli ze čtyř okrajů a čtyř
   rohů a dvojklik na záhlaví vrátí dialog na jeho vlastní velikost a místo.

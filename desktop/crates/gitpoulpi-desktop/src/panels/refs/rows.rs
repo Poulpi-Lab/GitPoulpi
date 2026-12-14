@@ -134,6 +134,13 @@ impl RefsPanel {
         } else {
             color
         };
+        let ref_icon = match (&row.kind, kind) {
+            (RowKind::Ref { .. }, Kind::Local | Kind::Remote) => {
+                Some((AssetIcon::GitBranch, "ref-icon-branch"))
+            }
+            (RowKind::Ref { .. }, Kind::Tags) => Some((AssetIcon::Tag, "ref-icon-tag")),
+            _ => None,
+        };
         let me_row = me.clone();
         let (sec_idx, row_idx) = (section.clone(), ix);
         let target = ops::target_of(section, row);
@@ -350,6 +357,18 @@ impl RefsPanel {
                     })
                     .size(zpx(14.0))
                     .text_color(if remote_root { color } else { pal.folder }),
+                )
+            })
+            // A branch or tag row: its small icon before the name, in the row's colour (a folder keeps its
+            // folder, a remote its globe).
+            .when_some(ref_icon, |d, (icon, name)| {
+                d.child(
+                    div()
+                        .debug_selector(move || format!("{name}-{}", salt + ix))
+                        .flex_none()
+                        .flex()
+                        .items_center()
+                        .child(Icon::new(icon).size(zpx(14.0)).text_color(label_color)),
                 )
             })
             .when_some(rename_box, |d, b| d.child(b))

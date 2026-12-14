@@ -49,6 +49,8 @@ alışkanlıklarını da ekler:
   klavyeyle yapar. Boyutlar korunur ve daraltılmış bir bölüm yeniden
   başlatmadan sonra da daraltılmış kalır (depo başına, terminal arayüzündeki
   gibi).
+  Her dal satırı küçük bir dal simgesiyle, her tag satırı da bir tag simgesiyle
+  başlar; simge satırın renginde olur.
 - **Taşınabilir ve boyutlandırılabilir iletişim kutuları**: bir iletişim
   kutusunu başlık çubuğundan sürükleyin, büyük olanları dört kenarından ve dört
   köşesinden herhangi biriyle boyutlandırın; başlık çubuğuna çift tıklamak

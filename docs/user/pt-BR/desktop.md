@@ -50,6 +50,8 @@ comandos, e acrescenta as convenções de um aplicativo desktop:
   pelo teclado. Os tamanhos são mantidos, e uma seção recolhida continua
   recolhida depois de reiniciar (por repositório, como na interface de
   terminal).
+  Cada linha de branch começa com um pequeno ícone de branch e cada linha de tag
+  com um ícone de tag, na cor da linha.
 - **Diálogos móveis e redimensionáveis**: arraste um diálogo pela barra de
   título, redimensione os maiores por qualquer uma das quatro bordas e dos
   quatro cantos, e dê um duplo clique na barra de título para devolver um

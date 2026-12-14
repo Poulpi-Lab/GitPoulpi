@@ -313,6 +313,81 @@ fn ctrl_n_plus_takes_a_row_from_the_next_section(cx: &mut TestAppContext) {
     );
 }
 
+/// Every branch row of LOCAL and REMOTE starts with the branch icon and every tag row with the tag icon,
+/// right before its name; a folder row (`feature`, the remote's own `origin`) has none, only its folder.
+///
+/// Falsified: no icon on ref rows (`ref_icon` always `None`) (red at "a branch icon"); the icon on every row
+/// (red at "no icon on a folder").
+#[gpui_kit::test]
+fn branch_and_tag_rows_carry_their_icon_and_folders_do_not(cx: &mut TestAppContext) {
+    let repo = repo();
+    repo.git(&["branch", "feature/one"]);
+    repo.git(&["branch", "feature/two"]);
+    let (window, ws) = open_in(cx, &repo, &settings());
+    VisualTestContext::from_window(window, cx).simulate_resize(size(px(1200.0), px(1000.0)));
+    wait_until(cx, "the folder", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs
+                .read(cx)
+                .row_labels(SectionKind::Local)
+                .iter()
+                .any(|l| l.starts_with("feature"))
+        })
+    });
+    draw(cx, window);
+    let folders = ["feature", "feature/", "origin", "origin/"];
+    let mut seen = (0, 0, 0);
+    for (kind, icon) in [
+        (SectionKind::Local, "ref-icon-branch"),
+        (SectionKind::Remote, "ref-icon-branch"),
+        (SectionKind::Tags, "ref-icon-tag"),
+    ] {
+        let ki = [
+            SectionKind::Local,
+            SectionKind::Remote,
+            SectionKind::Worktrees,
+            SectionKind::Stashes,
+            SectionKind::Tags,
+        ]
+        .iter()
+        .position(|k| *k == kind)
+        .unwrap();
+        let salt = (ki + 1) * 1_000_000;
+        let labels = ws.read_with(cx, |ws, cx| ws.refs.read(cx).row_labels(kind));
+        assert!(!labels.is_empty(), "{kind:?} lists rows");
+        for (ix, label) in labels.iter().enumerate() {
+            let id = salt + ix;
+            let name = bounds(cx, window, &format!("ref-label-{id}"))
+                .unwrap_or_else(|| panic!("{kind:?} row {label} is drawn"));
+            let drawn = bounds(cx, window, &format!("{icon}-{id}"));
+            let other = bounds(cx, window, &format!("ref-icon-branch-{id}"))
+                .or_else(|| bounds(cx, window, &format!("ref-icon-tag-{id}")));
+            if folders.contains(&label.as_str()) {
+                assert!(other.is_none(), "no icon on a folder: {kind:?} {label}");
+                seen.0 += 1;
+            } else {
+                let icon_at =
+                    drawn.unwrap_or_else(|| panic!("a branch icon / tag icon on {kind:?} {label}"));
+                assert!(
+                    icon_at.right() <= name.left() + px(0.5)
+                        && name.left() - icon_at.right() < px(10.0),
+                    "the icon sits right before the name: {icon_at:?} {name:?}"
+                );
+                assert!(icon_at.size.width >= px(12.0) && icon_at.size.width <= px(16.0));
+                if kind == SectionKind::Tags {
+                    seen.2 += 1;
+                } else {
+                    seen.1 += 1;
+                }
+            }
+        }
+    }
+    assert!(
+        seen.0 >= 2 && seen.1 >= 4 && seen.2 >= 1,
+        "folders, branches, tags: {seen:?}"
+    );
+}
+
 #[allow(dead_code)]
 fn unused(_: Point<Pixels>) -> Point<Pixels> {
     point(px(0.0), px(0.0))

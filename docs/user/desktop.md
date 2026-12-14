@@ -45,6 +45,8 @@ desktop application:
   its header and one row; `Ctrl+N` then `+` or `-` does the same from the
   keyboard. The sizes are kept, and a folded section stays folded after a
   restart (per repository, as in the terminal UI).
+  Each branch row starts with a small branch icon and each tag row with a tag
+  icon, in the row's colour.
 - **Movable and resizable dialogs**: drag a dialog by its title bar, resize the
   larger ones by any of their four borders and four corners, and double-click the
   title bar to put a dialog back at its own size and place. The keyboard twin is

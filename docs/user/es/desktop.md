@@ -49,6 +49,8 @@ todos sus comandos, y añade las convenciones de una aplicación de escritorio:
   luego `+` o `-` hace lo mismo con el teclado. Los tamaños se conservan, y una
   sección plegada sigue plegada tras reiniciar (por repositorio, como en la
   interfaz de terminal).
+  Cada fila de rama empieza con un pequeño icono de rama y cada fila de tag con
+  un icono de tag, del color de la fila.
 - **Diálogos que se mueven y redimensionan**: arrastra un diálogo por su barra
   de título, redimensiona los más grandes por cualquiera de sus cuatro bordes y
   sus cuatro esquinas, y haz doble clic en la barra de título para devolver un

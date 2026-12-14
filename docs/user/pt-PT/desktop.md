@@ -51,6 +51,8 @@ trabalho:
   o mesmo pelo teclado. Os tamanhos são guardados, e uma secção fechada
   continua fechada depois de reiniciar (por repositório, como na UI de
   terminal).
+  Cada linha de branch começa com um pequeno ícone de branch e cada linha de tag
+  com um ícone de tag, na cor da linha.
 - **Janelas de diálogo que se movem e redimensionam**: arraste uma janela de
   diálogo pela barra de título, redimensione as maiores por qualquer um dos
   quatro limites e dos quatro cantos, e faça duplo clique na barra de título

@@ -50,6 +50,8 @@ ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
   riga; `Ctrl+N` e poi `+` o `-` fa lo stesso da tastiera. Le dimensioni
   restano, e una sezione chiusa resta chiusa dopo un riavvio (per repository,
   come nell'interfaccia del terminale).
+  Ogni riga di branch inizia con una piccola icona di branch e ogni riga di tag
+  con un'icona di tag, nel colore della riga.
 - **Finestre di dialogo spostabili e ridimensionabili**: trascina una finestra
   dalla barra del titolo, ridimensiona quelle più grandi da uno qualsiasi dei
   quattro bordi e dei quattro angoli, e fai doppio clic sulla barra del titolo

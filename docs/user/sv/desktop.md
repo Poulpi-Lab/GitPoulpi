@@ -47,6 +47,8 @@ till konventionerna för ett skrivbordsprogram:
   och en rad kvar; `Ctrl+N` och sedan `+` eller `-` gör detsamma från
   tangentbordet. Storlekarna sparas, och en hopfälld sektion förblir hopfälld
   efter en omstart (per repository, som i terminalgränssnittet).
+  Varje grenrad börjar med en liten grenikon och varje tagrad med en tag-ikon, i
+  radens färg.
 - **Flyttbara dialogrutor med ändringsbar storlek**: dra en dialogruta i
   namnlisten, ändra storlek på de större i vilken som helst av de fyra kanterna
   och fyra hörnen, och dubbelklicka på namnlisten för att ställa tillbaka en

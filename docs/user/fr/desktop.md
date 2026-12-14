@@ -51,6 +51,8 @@ commandes, et y ajoute les conventions d'une application de bureau :
   `+` ou `-` fait de même au clavier. Les tailles sont conservées, et une
   section repliée le reste après un redémarrage (par dépôt, comme dans
   l'interface terminal).
+  Chaque ligne de branche commence par une petite icône de branche, et chaque
+  ligne de tag par une icône de tag, dans la couleur de la ligne.
 - **Des boîtes de dialogue déplaçables et redimensionnables** : faites glisser
   une boîte par sa barre de titre, redimensionnez les plus grandes par l'un de
   leurs quatre bords et de leurs quatre coins, et double-cliquez sur la barre de

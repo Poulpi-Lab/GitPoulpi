@@ -858,6 +858,7 @@ fn muted(text: String, skin: &Skin) -> AnyElement {
 impl Render for SettingsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.refresh_if_stale(window, cx);
+        self.ask_wsl(cx);
         use gpui_kit::Focusable as _;
         self.blank_inputs = self
             .inputs

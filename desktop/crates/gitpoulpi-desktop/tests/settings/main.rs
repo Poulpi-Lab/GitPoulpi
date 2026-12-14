@@ -68,4 +68,5 @@ mod settings_shortcut_window;
 mod settings_wheel_window;
 mod settings_window;
 mod settings_workflow_window;
+mod settings_wsl_no_probe_window;
 mod updates_window;

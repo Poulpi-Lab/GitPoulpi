@@ -481,7 +481,17 @@ impl SafetyView {
                         .child(glyph),
                 )
             })
-            .child(div().flex_1().truncate().child(SharedString::from(left)))
+            .child(
+                div()
+                    .id(("safety-label", ix))
+                    .debug_selector(move || format!("safety-label-{ix}"))
+                    .flex_1()
+                    .truncate()
+                    .tooltip(crate::util::path_label::owned_tip(
+                        self.row_tip(ix, &left, state),
+                    ))
+                    .child(SharedString::from(left)),
+            )
             .child(
                 div()
                     .flex_none()
@@ -518,6 +528,19 @@ impl SafetyView {
                 }),
             )
             .into_any_element()
+    }
+
+    /// The tooltip of a row's label: its whole text (the label is cut to the list's width) and, on a
+    /// history entry, the lines the detail area shows for it once selected (the terminal UI's).
+    fn row_tip(&self, ix: usize, left: &str, state: &JournalState) -> String {
+        let mut lines = vec![left.to_string()];
+        if self.tab == Tab::History {
+            if let Some(Line::Row(row)) = self.history.lines.get(ix) {
+                let r = &self.history.rows[*row];
+                lines.extend(history_detail(r, &row_state(r, *row, state)));
+            }
+        }
+        lines.join("\n")
     }
 
     /// The lines under the list: what the selected row is and what its actions bring back.

@@ -189,6 +189,9 @@ pub struct LogPanel {
     ref_popup_bounds: std::rc::Rc<std::cell::Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
     /// Where each multi-ref commit's Ref cell was last drawn: the `+N` popup hangs from it.
     ref_cells: ref_popup::RefCells,
+    /// A pane divider bounds the Log on its left (the left pane is shown): its hairline is the Log's first
+    /// pixel column, which the `+N` popup leaves visible. Set by the workspace as it draws the panes.
+    divider_left: std::cell::Cell<bool>,
     /// Where the rows' list was last drawn: a hover popup stays while the pointer is on its row there.
     list_bounds: std::rc::Rc<std::cell::Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
     /// The row under the pointer (the ghost pill shows on it).
@@ -321,6 +324,7 @@ impl LogPanel {
             ref_popup_closed: None,
             ref_popup_bounds: Default::default(),
             ref_cells: Default::default(),
+            divider_left: Default::default(),
             list_bounds: Default::default(),
             hovered_row: None,
             menu: None,
@@ -517,6 +521,11 @@ impl LogPanel {
         self.columns.widths
     }
 
+    /// Whether a pane divider bounds the Log on its left (`divider_left`); the workspace says it each frame.
+    pub fn set_divider_left(&self, on: bool) {
+        self.divider_left.set(on);
+    }
+
     pub fn column_layout(&self) -> crate::prefs::ColumnLayout {
         self.columns.layout()
     }
@@ -638,6 +647,8 @@ impl Focusable for LogPanel {
 
 impl Render for LogPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The column edges are snapped to this window's device pixels (`ColumnState::layout`).
+        crate::zoom::sync_device(window);
         self.fit_defaults(window, cx);
         let skin = cx.global::<Skin>().clone();
         let total = self.data.entry_count();
@@ -660,6 +671,7 @@ impl Render for LogPanel {
         rows.ref_cells = Some(self.ref_cells.clone());
         rows.expanded = self.ref_popup.as_ref().map(|p| (p.commit, p.shown));
         rows.hovered = self.hovered_row;
+        rows.changes_w = self.columns.changes_width();
         let list = uniform_list("log-rows", total, move |range, _window, cx| {
             rows.render(range, cx)
         })
@@ -857,6 +869,7 @@ impl LogPanel {
             hovered: None,
             ref_cells: None,
             expanded: None,
+            changes_w: crate::zoom::scale(CHANGES_W),
             order,
             in_column,
         }

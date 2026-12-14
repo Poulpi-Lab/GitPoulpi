@@ -38,7 +38,27 @@ pub fn grip(
     rest: Option<Hsla>,
     skin: &Skin,
 ) -> Stateful<Div> {
-    grip_of(name, line, held, rest, skin, false)
+    grip_of(name, line, held, rest, skin, false, false)
+}
+
+/// Half the grab band of a column edge ([`edge_grip`]): half of [`GRIP`] at the zoom, snapped to a device
+/// pixel (`zoom::snap`), so a band placed `edge_half()` left of a snapped edge starts on a device pixel.
+pub fn edge_half() -> f32 {
+    crate::zoom::snap(crate::zoom::scale(GRIP) / 2.0)
+}
+
+/// [`grip`] for a table's column edge (the Log's, the Radar's): the band is `2 * edge_half()` wide, to be
+/// placed `edge_half()` left of the snapped edge, and its line starts exactly on the edge (at rest and lit,
+/// the lit line only wider, rightwards), never centred: centring a 1 px line in an even band put it half a
+/// pixel off, which the toolkit rounds to one side or the other depending on the scale, so the line
+/// stood over the cell before the edge (the row tint's edge) at one scale and past it at another.
+pub fn edge_grip(
+    name: impl Into<SharedString>,
+    held: bool,
+    rest: Option<Hsla>,
+    skin: &Skin,
+) -> Stateful<Div> {
+    grip_of(name, Line::Vertical, held, rest, skin, false, true)
 }
 
 /// [`grip`] whose line is a side of the sub-panes it separates: it lights in `ui.border_focused` along
@@ -50,7 +70,7 @@ pub fn grip_bounding(
     rest: Option<Hsla>,
     skin: &Skin,
 ) -> Stateful<Div> {
-    grip_of(name, line, held, rest, skin, true)
+    grip_of(name, line, held, rest, skin, true, false)
 }
 
 fn grip_of(
@@ -60,6 +80,7 @@ fn grip_of(
     rest: Option<Hsla>,
     skin: &Skin,
     bounding: bool,
+    on_edge: bool,
 ) -> Stateful<Div> {
     let name: SharedString = name.into();
     let accent = skin.accent;
@@ -96,6 +117,20 @@ fn grip_of(
     match line {
         // The probe tells the tests the band shows its resize arrow over whatever lies under it (a Log
         // header's open hand).
+        Line::Vertical if on_edge => {
+            let half = edge_half();
+            band.w(px(2.0 * half)).h_full().cursor_col_resize().child(
+                mark.absolute()
+                    .top_0()
+                    .bottom_0()
+                    .left(px(half))
+                    .w(px(if held { 2.0 } else { 1.0 }))
+                    .group_hover(group, move |s| s.bg(accent).w(px(2.0))),
+            )
+        }
+        .child(crate::util::grab::shape_probe(
+            gpui_kit::CursorStyle::ResizeColumn,
+        )),
         Line::Vertical => band
             .w(zpx(GRIP))
             .h_full()

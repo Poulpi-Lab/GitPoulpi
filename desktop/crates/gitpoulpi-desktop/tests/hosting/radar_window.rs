@@ -1519,3 +1519,58 @@ fn no_tooltip_stays_over_the_review_question(cx: &mut TestAppContext) {
         "tooltips come back once it closed"
     );
 }
+
+/// At 100 %, 125 %, 150 % and 175 % every column boundary's line starts on one device pixel: the titles'
+/// line at rest, the same line lit under the pointer, and the lit line down the list. The boundaries sit
+/// half a cell into a column's gap (7.5 px cells), so at a fractional scale they fall between device
+/// pixels, and each line used to be rounded on its own.
+///
+/// Falsified: with the titles' line centred in its grab band and the list's line drawn 1 px left of the
+/// boundary (the old geometry), the two lit lines start on different device pixels.
+#[gpui_kit::test]
+fn the_column_boundary_lines_share_one_device_pixel_at_every_scale(cx: &mut TestAppContext) {
+    features::install_radar_enabled_local(true);
+    let f = fixture(cx);
+    let _view = open_radar(cx, &f);
+    let w = f.w.window;
+    resize(cx, &f, 1920.0, 1200.0);
+    for s in [1.0f32, 1.25, 1.5, 1.75] {
+        cx.simulate_window_scale_factor_change(w, s);
+        g::settle(cx, w);
+        let dev = |x: gpui_kit::Pixels, what: &str| -> i32 {
+            let d = f32::from(x) * s;
+            assert!(
+                (d - d.round()).abs() < 0.02,
+                "{s}: {what} at {d} is not on a device pixel"
+            );
+            d.round() as i32
+        };
+        for n in 0..5 {
+            let rest = dev(
+                g::bounds(cx, w, &format!("radar-divider-{n}-line")).left(),
+                "the resting line",
+            );
+            let at = g::centre(cx, w, &format!("radar-divider-{n}"));
+            let mut v = gpui_kit::VisualTestContext::from_window(w, cx);
+            v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+            g::settle(cx, w);
+            let lit = dev(
+                g::bounds(cx, w, &format!("radar-divider-{n}-line")).left(),
+                "the lit line",
+            );
+            let down = dev(
+                g::bounds(cx, w, &format!("radar-divider-line-{n}")).left(),
+                "the line down the list",
+            );
+            assert_eq!(
+                (rest, lit),
+                (down, down),
+                "{s}: boundary {n}: the titles' line at rest and lit, and the list's line"
+            );
+            let away = gpui_kit::point(at.x, at.y + px(300.0));
+            let mut v = gpui_kit::VisualTestContext::from_window(w, cx);
+            v.simulate_mouse_move(away, None, gpui_kit::Modifiers::default());
+            g::settle(cx, w);
+        }
+    }
+}

@@ -86,6 +86,8 @@ pub(super) struct RowsContext {
     /// row's Ref cell is the first band of the expanded list, with no chip (the terminal UI's
     /// `popup_fill_width`).
     pub expanded: Option<(gitpoulpi_core::domain::Oid, usize)>,
+    /// The Changes column's width as drawn (the Log's snapped one, `ColumnState::changes_width`).
+    pub changes_w: f32,
 }
 
 /// The group the hover of a Log row is known by (the ghost pill shows on it).
@@ -219,6 +221,7 @@ pub(super) struct Stretch {
 pub(super) fn highlight_stretches(
     order: &[LogColumn],
     l: &ColumnLayout,
+    changes_w: f32,
     node_x: Option<f32>,
 ) -> Vec<Stretch> {
     // (width, None for the Message column; highlighted; the stretch from the node)
@@ -237,11 +240,7 @@ pub(super) fn highlight_stretches(
             LogColumn::Author => segs.push((Some(l.author_w), true, false)),
             LogColumn::Date => segs.push((Some(l.date_w), true, false)),
             LogColumn::Sha => segs.push((Some(l.sha_w), true, false)),
-            LogColumn::Changes => segs.push((
-                Some(crate::zoom::scale(super::columns::CHANGES_W)),
-                true,
-                false,
-            )),
+            LogColumn::Changes => segs.push((Some(changes_w), true, false)),
         }
     }
     // The edge before segment `i` (`segs.len()`: the row's right edge).
@@ -409,7 +408,7 @@ impl RowsContext {
                 .filter(|x| *x < l.graph_w)
                 .zip(g.node_outer_r(in_graph))
         });
-        let stretches = highlight_stretches(&self.order, &l, node.map(|(x, _)| x));
+        let stretches = highlight_stretches(&self.order, &l, self.changes_w, node.map(|(x, _)| x));
         let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
         let graph_cell = {
             let el = div()
@@ -546,18 +545,18 @@ impl RowsContext {
         let changes_cell = match (cells.commit, cells.changes) {
             (Some(oid), _) => super::stats::cell(
                 self.stats.get(&oid),
-                crate::zoom::scale(super::columns::CHANGES_W),
+                self.changes_w,
                 skin,
                 dim.then(|| noted(|| format!("log-changes-text-{ix}"), text_fg)),
             ),
             (None, Some(counts)) => div()
-                .w(zpx(super::columns::CHANGES_W))
+                .w(px(self.changes_w))
                 .flex_none()
                 .px_2()
                 .flex()
                 .items_center()
                 .child(counts.debug_selector(|| "log-wip-counts-changes".into())),
-            (None, None) => div().w(zpx(super::columns::CHANGES_W)).flex_none(),
+            (None, None) => div().w(px(self.changes_w)).flex_none(),
         };
         let changes_cell = {
             let cell = changes_cell.id(("log-changes-tip", ix));
@@ -603,7 +602,7 @@ impl RowsContext {
                     LogColumn::Author => l.author_w,
                     LogColumn::Date => l.date_w,
                     LogColumn::Sha => l.sha_w,
-                    LogColumn::Changes => crate::zoom::scale(super::columns::CHANGES_W),
+                    LogColumn::Changes => self.changes_w,
                     LogColumn::Message => 0.0,
                 })
                 .sum();
@@ -1034,7 +1033,10 @@ impl RowsContext {
                             .flex()
                             .flex_1()
                             .min_w(zpx(4.0))
-                            .ml(zpx(2.0))
+                            // Touching the pill: no gap, and over the 1 px frame the pill keeps for the
+                            // pill cursor (transparent off the cursor), whose width the toolkit rounds as
+                            // it rounds this margin, so the line meets the pill's fill at every scale.
+                            .ml(px(-1.0))
                             .self_stretch()
                             .child(
                                 // Stroked by the graph painter, as the Graph column's half: one line,
@@ -1271,22 +1273,27 @@ mod tint_tests {
         use LogColumn::*;
         let st = |from, to, at_node| Stretch { from, to, at_node };
         assert_eq!(
-            highlight_stretches(&[Ref, Graph, Message, Author, Date, Sha], &l, Some(11.5)),
+            highlight_stretches(
+                &[Ref, Graph, Message, Author, Date, Sha],
+                &l,
+                150.0,
+                Some(11.5)
+            ),
             vec![st(Left(111.5), Right(0.0), true)],
             "the default order"
         );
         assert_eq!(
-            highlight_stretches(&[Ref, Graph, Message], &l, None),
+            highlight_stretches(&[Ref, Graph, Message], &l, 150.0, None),
             vec![st(Left(100.0), Right(0.0), false)],
             "no node: the whole Graph column"
         );
         assert_eq!(
-            highlight_stretches(&[Ref, Graph], &l, Some(90.0)),
+            highlight_stretches(&[Ref, Graph], &l, 150.0, Some(90.0)),
             vec![st(Left(100.0), Right(0.0), false)],
             "the node past the column"
         );
         assert_eq!(
-            highlight_stretches(&[Author, Date, Graph, Ref, Message], &l, Some(20.0)),
+            highlight_stretches(&[Author, Date, Graph, Ref, Message], &l, 150.0, Some(20.0)),
             vec![
                 st(Left(0.0), Left(90.0), false),
                 st(Left(110.0), Left(170.0), true),
@@ -1295,7 +1302,7 @@ mod tint_tests {
             "the Ref column between others"
         );
         assert_eq!(
-            highlight_stretches(&[Message, Graph, Ref, Sha], &l, Some(5.0)),
+            highlight_stretches(&[Message, Graph, Ref, Sha], &l, 150.0, Some(5.0)),
             vec![
                 st(Left(0.0), Right(210.0), false),
                 st(Right(205.0), Right(130.0), true),
@@ -1304,7 +1311,7 @@ mod tint_tests {
             "after the Message, from the right edge"
         );
         assert_eq!(
-            highlight_stretches(&[Ref], &l, None),
+            highlight_stretches(&[Ref], &l, 150.0, None),
             vec![],
             "only the Ref column"
         );

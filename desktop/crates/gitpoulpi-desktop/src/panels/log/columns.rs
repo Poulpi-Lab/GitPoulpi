@@ -158,7 +158,7 @@ impl ColumnState {
     /// pixels: the width follows the window's zoom, as every width the row draws and every hit test
     /// reads).
     pub fn changes_width(&self) -> f32 {
-        self.resolved_base().1 * live_factor()
+        self.snapped().1
     }
 
     /// The widths at 100 % zoom for the measured pane (what the preferences hold and the keys step).
@@ -189,8 +189,12 @@ impl ColumnState {
     /// The shown columns the pane draws: a column given up for room (zero wide) is left out, as the
     /// terminal UI draws it at zero width. Message is always drawn.
     pub fn drawn(&self) -> Vec<LogColumn> {
-        let l = self.layout();
-        let changes = self.changes_width();
+        let (l, changes) = self.resolved_base();
+        self.drawn_of(&l, changes)
+    }
+
+    /// [`drawn`](Self::drawn) for the widths `l` and the Changes width `changes` (any unit).
+    fn drawn_of(&self, l: &ColumnLayout, changes: f32) -> Vec<LogColumn> {
         self.order
             .shown()
             .into_iter()
@@ -205,18 +209,45 @@ impl ColumnState {
     /// The widths to draw for the measured pane, in screen pixels (Changes, when shown, is taken off
     /// the pane first). The preferences are at 100 %: the pane is resolved in those units and the
     /// result scaled, so painting, hit tests and the drag all read the same geometry.
+    ///
+    /// Every column edge is snapped to a device pixel once (`zoom::snap_run`, in the drawn order), and each
+    /// width is the difference of two snapped edges: the header's and the rows' cells (laid side by side),
+    /// the row tint, the selection band, the edge's grab band and its line (each placed by one offset) then
+    /// all meet the same device pixel at a fractional display scale, where the toolkit rounds a sum of
+    /// widths and a single offset differently.
     pub fn layout(&self) -> ColumnLayout {
-        self.layout_base().scaled(live_factor())
+        self.snapped().0
+    }
+
+    /// [`layout`](Self::layout) and the Changes column's width, snapped together.
+    fn snapped(&self) -> (ColumnLayout, f32) {
+        let f = live_factor();
+        let (base, changes_base) = self.resolved_base();
+        let mut l = base.scaled(f);
+        let mut changes = changes_base * f;
+        let cols = self.drawn_of(&base, changes_base);
+        let width = |l: &ColumnLayout, changes: f32, c: LogColumn| match (order::sized(c), c) {
+            (Some(s), _) => l.get(s),
+            (None, LogColumn::Changes) => changes,
+            (None, _) => l.message_w,
+        };
+        let raw: Vec<f32> = cols.iter().map(|c| width(&l, changes, *c)).collect();
+        let snapped = crate::zoom::snap_run(&raw, crate::zoom::device_scale());
+        for (c, w) in cols.into_iter().zip(snapped) {
+            match (order::sized(c), c) {
+                (Some(s), _) => l.set(s, w),
+                (None, LogColumn::Changes) => changes = w,
+                (None, _) => l.message_w = w,
+            }
+        }
+        (l, changes)
     }
 
     /// The whole row's width in the `scroll` layout (`None` while the columns fit the pane).
+    /// The sum of the snapped widths (`layout`), so the row ends on the last snapped edge.
     pub fn content_width(&self) -> Option<f32> {
-        let f = live_factor();
-        let room = ((self.avail.get() - self.changes_width() - end_room()) / f).max(0.0);
-        self.scrolling.then(|| {
-            scroll_layout(&self.widths, room, &self.order.shown_sized()).1 * f
-                + self.changes_width()
-        })
+        self.scrolling
+            .then(|| self.spans().last().map_or(0.0, |(_, at, w)| at + w))
     }
 
     /// Where each shown column starts in the row and how wide it is.
@@ -259,6 +290,11 @@ impl ColumnState {
         }
     }
 
+    /// The Log's left edge in the window, as last measured (the header row's).
+    pub fn origin_x(&self) -> f32 {
+        self.origin.get()
+    }
+
     /// The pane width the layout was last resolved for.
     pub fn measured(&self) -> f32 {
         self.avail.get()
@@ -271,8 +307,10 @@ impl ColumnState {
     }
 
     /// How far the row is scrolled sideways, in screen pixels.
+    /// Snapped to a device pixel, so the header, the rows and the edges, all moved by it, stay on the
+    /// snapped column edges (`layout`).
     pub fn hscroll(&self) -> f32 {
-        self.hscroll.get()
+        crate::zoom::snap(self.hscroll.get())
     }
 
     /// Scrolls the row sideways to `x`, never past either end.
@@ -628,7 +666,7 @@ impl LogPanel {
         let message_at = spans.iter().position(|(c, ..)| *c == LogColumn::Message);
         let scrolling = self.columns.scrolling;
         let view = self.columns.measured();
-        let half = crate::zoom::scale(crate::util::splitter::GRIP) / 2.0;
+        let half = crate::util::splitter::edge_half();
         let hscroll = self.columns.hscroll();
         spans
             .iter()
@@ -674,14 +712,16 @@ impl LogPanel {
             || self.columns.hovered_edge == Some(edge);
         let name = edge.selector();
         let tick_selector = format!("{name}-tick");
-        let handle = crate::util::splitter::grip(
-            name,
-            crate::util::splitter::Line::Vertical,
-            lit,
-            None,
+        // `x` is a snapped column edge (`ColumnState::layout`) and the band's half is snapped too: the band,
+        // its lit line and the resting tick start on the same device pixel as the cell right of the edge,
+        // just past the row tint and the cell left of it.
+        let half = crate::util::splitter::edge_half();
+        let handle = crate::util::splitter::edge_grip(
+            name, lit,
+            None, // no line at rest down the rows: the header's tick below stands for it
             skin,
         )
-        // The resting tick: the header row only, the line's 1 px centred in the band.
+        // The resting tick: the header row only, the line's 1 px on the edge.
         .when(!lit, |band| {
             band.child(
                 div()
@@ -690,9 +730,7 @@ impl LogPanel {
                     .top_0()
                     .h(zpx(HEADER_H))
                     .w(px(1.0))
-                    .left(px(
-                        (crate::zoom::scale(crate::util::splitter::GRIP) - 1.0) / 2.0
-                    ))
+                    .left(px(half))
                     .bg(skin.muted), // the terminal UI's resting tick is muted
             )
         })
@@ -700,7 +738,7 @@ impl LogPanel {
         .top_0()
         .bottom_0()
         .h_auto()
-        .left(px(x - crate::zoom::scale(crate::util::splitter::GRIP) / 2.0))
+        .left(px(x - half))
         .on_hover(cx.listener(move |this, over: &bool, _, cx| {
             let now = if *over {
                 Some(edge)

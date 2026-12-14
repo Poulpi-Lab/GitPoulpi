@@ -13926,7 +13926,7 @@ wsl_distro_help = "The Linux distribution git in WSL runs in, as `wsl --list` na
 wsl_ready = "Git in WSL: {distro}, git {version}"
 wsl_checking = "Git in WSL: checking..."
 # context: {distro} is a WSL distribution name; its git is checked by the first git command run in it, never by a check of its own (that would start the WSL virtual machine)
-wsl_found = "Git in WSL: {distro}, git not checked yet (the first git command run there checks it)"
+wsl_found = "Git in WSL: {distro}, git not checked yet (checked by the first git command run there)"
 # context: {reason} is one of the wsl_* reasons below, a sentence fragment starting in lower case
 wsl_unavailable = "Git in WSL is not available: {reason}"
 wsl_mixed = "Some operations that read the index use git in WSL and others a Windows backend: each one re-reads every file the other refreshed, which is slow on a large repository. Keep a repository on one side."

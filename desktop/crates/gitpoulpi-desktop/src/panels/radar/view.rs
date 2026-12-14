@@ -15,7 +15,7 @@ use gitpoulpi_link::radar::model::{iso_to_unix, Heading, Item, ItemKind, Row};
 use gpui_kit::component::{input::Input, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    anchored, deferred, div, Anchor, AnyElement, App, Context, Div, Focusable as _,
+    anchored, deferred, div, px, Anchor, AnyElement, App, Context, Div, Focusable as _,
     InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels,
     Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
 };
@@ -42,6 +42,13 @@ const WIP_ICON: &str = "\u{270E}";
 /// `n` cells in pixels.
 fn cell(n: f32) -> Pixels {
     zpx(CELL_PX * n)
+}
+
+/// Where cell `x` starts, snapped to a device pixel (`zoom::snap`): every column edge, the cells' sides,
+/// the titles' separators and the lit line down the list, derive from it, so at a fractional display
+/// scale they meet the same device pixel instead of each being rounded on its own.
+fn edge(x: f32) -> f32 {
+    crate::zoom::snap(f32::from(cell(x)))
 }
 
 /// A line of the Radar: `ROW_H` high, its children placed by cell.
@@ -78,8 +85,8 @@ fn at(x: f32, w: f32) -> Div {
         .absolute()
         .top_0()
         .h(zpx(ROW_H))
-        .left(cell(x))
-        .w(cell(w))
+        .left(px(edge(x)))
+        .w(px(edge(x + w) - edge(x)))
         .flex()
         .items_center()
 }
@@ -598,9 +605,9 @@ impl RadarView {
         for (col, x) in column_edges(m) {
             let sizing = self.edge_lit(col);
             let name = format!("radar-divider-{}", col as usize);
-            let grip = crate::util::splitter::grip(
+            // Its line starts on the snapped edge, as the lit line down the list does (`edge_line`).
+            let grip = crate::util::splitter::edge_grip(
                 name,
-                crate::util::splitter::Line::Vertical,
                 sizing,
                 // Drawn at rest, as the terminal UI's `│` between the titles.
                 Some(skin.border),
@@ -609,7 +616,7 @@ impl RadarView {
             .absolute()
             .top_0()
             .h(zpx(ROW_H))
-            .left(cell(x) - zpx(crate::util::splitter::GRIP / 2.0));
+            .left(px(edge(x) - crate::util::splitter::edge_half()));
             row = row.child(
                 grip.on_hover(cx.listener(move |this, over: &bool, _, cx| {
                     let now = if *over {
@@ -655,7 +662,7 @@ impl RadarView {
                 .absolute()
                 .top_0()
                 .bottom_0()
-                .left(cell(x) - gpui_kit::px(1.0))
+                .left(px(edge(x)))
                 .w(gpui_kit::px(2.0))
                 .bg(skin.accent)
                 .into_any_element(),
@@ -1482,6 +1489,8 @@ fn command_of(typed: &str) -> Option<Keyed> {
 
 impl Render for RadarView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // The column edges are snapped to this window's device pixels (`edge`).
+        crate::zoom::sync_device(window);
         if let Some(view) = self.review() {
             return view.clone().into_any_element();
         }

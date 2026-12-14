@@ -3,12 +3,14 @@
 //! so anything placed by its own arithmetic can land a pixel away from its neighbour. Checked through the
 //! real window, with the widths set by dragging the column edges by fractional amounts:
 //! - the line from a ref pill to its commit touches the pill;
+//! - the row tint's right edge, the column's edge line (at rest and lit under the pointer) and the cells on
+//!   both sides of the edge share one device pixel, on every row.
 
 use crate::gesture_common as g;
 use crate::log_audit_common;
 
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
-use gpui_kit::{point, px, AppContext as _, Pixels, TestAppContext};
+use gpui_kit::{point, px, AppContext as _, Bounds, Pixels, TestAppContext};
 use log_audit_common::*;
 
 /// The scales the owner sees on Windows, and 100 %.
@@ -119,6 +121,115 @@ fn fractional_widths(cx: &mut TestAppContext, win: &mut Win, s: f32) {
         assert!(
             (frac - 0.4).abs() < 0.05,
             "{what} at {s}: the preference ({w}) ends 0.4 device pixel past a whole one ({frac})"
+        );
+    }
+}
+
+/// The rows on screen that have a node (a commit or the work in progress).
+fn node_rows(cx: &mut TestAppContext, win: &Win) -> Vec<usize> {
+    let n = win.ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count());
+    (0..n)
+        .filter(|ix| {
+            win.ws
+                .read_with(cx, |ws, cx| ws.log.read(cx).row_graphic(*ix))
+                .is_some_and(|g| g.node_x().is_some())
+        })
+        .collect()
+}
+
+/// The header cell of the Message column (its left edge is the Graph column's right edge).
+fn message_head(cx: &mut TestAppContext, win: &mut Win) -> Bounds<Pixels> {
+    let i = win.ws.read_with(cx, |ws, cx| {
+        let log = ws.log.read(cx);
+        log.shown_columns()
+            .iter()
+            .position(|c| *c == gitpoulpi_app::palette::vocab::log_table::LogColumn::Message)
+            .expect("Message is drawn")
+    });
+    bounds(win, &format!("log-head-{i}"))
+}
+
+/// The tint ends where the Graph column ends, and the column's edge line, lit under the pointer and at
+/// rest, starts on that same device pixel: never over the tint's last pixels, never a pixel past them,
+/// on every row and at every scale. The header's cells and the rows' cells meet it too.
+///
+/// Falsified twice: with the column edges unsnapped (each width rounded on its own in the cells, the edge
+/// line placed by one rounded offset), the tick starts a device pixel right of the cells' edge; with the
+/// line centred in its grab band as before, it starts a device pixel left of it, over the tint's bar.
+#[gpui_kit::test]
+fn the_tint_the_edge_line_and_the_cells_share_one_device_pixel_at_every_scale(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx, lanes_repo(), 8);
+    set(cx, &mut win, "desktop.ui.graph_lane_background", "row_tint");
+    for s in SCALES {
+        at_scale(cx, &mut win, s);
+        fractional_widths(cx, &mut win, s);
+        let head = message_head(cx, &mut win);
+        let edge = dev(head.left(), s, "the Message header's left");
+        let rows = node_rows(cx, &win);
+        let mut tinted = 0;
+        for &ix in &rows {
+            let at = format!("{s}: row {ix}");
+            let graph = bounds(&mut win, &format!("log-graph-{ix}"));
+            assert_eq!(
+                dev(graph.right(), s, &at),
+                edge,
+                "{at}: the row's Graph cell ends on the header's edge"
+            );
+            if !on_screen(&mut win, &format!("log-tint-{ix}")) {
+                continue;
+            }
+            tinted += 1;
+            for what in ["tint", "tint-bar"] {
+                let b = bounds(&mut win, &format!("log-{what}-{ix}"));
+                assert_eq!(
+                    dev(b.right(), s, &at),
+                    edge,
+                    "{at}: the {what} ends on the column's edge"
+                );
+            }
+        }
+        assert!(tinted >= 5, "{s}: tinted rows on screen: {tinted}");
+        // At rest: the header's tick starts on the edge.
+        let tick = bounds(&mut win, "log-handle-1-tick");
+        assert_eq!(
+            dev(tick.left(), s, "the resting tick"),
+            edge,
+            "{s}: the resting tick starts on the edge"
+        );
+        // Lit under the pointer: the line down the whole table starts on the edge too.
+        let band = bounds(&mut win, "log-handle-1").center();
+        win.v.simulate_mouse_move(band, None, NO_MODS);
+        redraw(cx, &mut win);
+        let line = bounds(&mut win, "log-handle-1-line");
+        assert_eq!(
+            dev(line.left(), s, "the lit line"),
+            edge,
+            "{s}: the lit line starts on the edge, past the tint"
+        );
+        let first = bounds(&mut win, &format!("log-row-{}", rows[0]));
+        assert!(
+            line.top() <= first.top() && line.size.width > px(0.0),
+            "{s}: the lit line runs down the rows: {line:?}"
+        );
+        // The Ref / Graph edge: its tick starts where the rows' Graph cells start.
+        let away = rest_point(&mut win, rows[0]);
+        win.v.simulate_mouse_move(away, None, NO_MODS);
+        redraw(cx, &mut win);
+        let ref_edge = dev(
+            bounds(&mut win, &format!("log-graph-{}", rows[0])).left(),
+            s,
+            "the Graph cell's left",
+        );
+        assert_eq!(
+            dev(
+                bounds(&mut win, "log-handle-0-tick").left(),
+                s,
+                "the Ref tick"
+            ),
+            ref_edge,
+            "{s}: the Ref column's tick starts on its edge"
         );
     }
 }

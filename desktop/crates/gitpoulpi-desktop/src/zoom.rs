@@ -119,6 +119,57 @@ pub fn live_factor() -> f32 {
     FACTOR.with(|f| f.get())
 }
 
+thread_local! {
+    /// The window's scale factor (device pixels per logical pixel) as its last render saw it: what
+    /// [`snap`] rounds to. Set by every view that lays out column edges ([`sync_device`]).
+    static DEVICE: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
+}
+
+/// Notes the window's scale factor for [`snap`]. Called at the top of the renders that place column
+/// edges (the shell, the Log, the Radar), so a window moved to another display snaps to its pixels.
+pub fn sync_device(window: &Window) {
+    let s = window.scale_factor();
+    if s.is_finite() && s > 0.0 {
+        DEVICE.with(|d| d.set(s));
+    }
+}
+
+/// The device pixels per logical pixel [`snap`] rounds to.
+pub fn device_scale() -> f32 {
+    DEVICE.with(|d| d.get())
+}
+
+/// `x` logical pixels moved to the nearest device pixel boundary. At a fractional display scale (125 %,
+/// 150 %, 175 %) the toolkit rounds every length and every box edge to device pixels on its own, each
+/// differently: a column edge reached as a sum of rounded widths (the header's and the rows' cells), one
+/// reached as one rounded offset (an `absolute` line or band) and a centred child land a pixel or two
+/// apart. So every column edge is snapped once, here, and every width and offset drawn derives from the
+/// snapped edges: their sums and differences are whole device pixels, which the toolkit keeps as they are.
+pub fn snap(x: f32) -> f32 {
+    snap_at(x, device_scale())
+}
+
+/// [`snap`] at the scale `s`.
+pub fn snap_at(x: f32, s: f32) -> f32 {
+    (x * s).round() / s
+}
+
+/// The widths `ws` laid side by side from 0, each edge (the running sum) snapped once ([`snap_at`]): the
+/// snapped widths are the differences of the snapped edges, so any run of them sums to a snapped edge.
+pub fn snap_run(ws: &[f32], s: f32) -> Vec<f32> {
+    let mut sum = 0.0f32;
+    let mut at = 0.0f32;
+    ws.iter()
+        .map(|w| {
+            sum += w;
+            let next = snap_at(sum, s);
+            let width = (next - at).max(0.0);
+            at = next;
+            width
+        })
+        .collect()
+}
+
 fn set_factor(f: f32) {
     FACTOR.with(|c| c.set(f));
 }
@@ -152,6 +203,7 @@ pub fn sync_theme(cx: &mut App) {
 /// Gives the window the rem the text sizes are relative to. Called by the shell's every render.
 pub fn sync_window(window: &mut Window, cx: &App) {
     set_factor(factor(cx));
+    sync_device(window);
     // The Interface font's size is the window's rem (16 px built in): every relative text size follows.
     let ui = crate::fonts::area(gitpoulpi_config::FontArea::Ui).size;
     let rem = px(BASE_REM * factor(cx) * ui / BASE_REM);

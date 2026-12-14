@@ -256,6 +256,17 @@ impl ColumnLayout {
         }
     }
 
+    /// Sets one sized column's width (as drawn: no clamping, unlike the preferences).
+    pub fn set(&mut self, col: Col, width: f32) {
+        match col {
+            Col::Ref => self.ref_w = width,
+            Col::Graph => self.graph_w = width,
+            Col::Author => self.author_w = width,
+            Col::Date => self.date_w = width,
+            Col::Sha => self.sha_w = width,
+        }
+    }
+
     /// Every width times `f` (the window's zoom): the preferences are widths at 100 %.
     pub fn scaled(self, f: f32) -> Self {
         Self {

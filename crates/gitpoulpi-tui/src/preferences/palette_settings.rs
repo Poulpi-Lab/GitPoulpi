@@ -54,14 +54,21 @@ impl PreferencesState {
             .flatten()
             .unwrap_or_default();
         config.integrations.clear();
-        Self::with_parts(
+        let mut state = Self::with_parts(
             config,
             config_path,
             Path::new("."),
             RepoState::default(),
             PathBuf::new(),
             std::sync::Arc::new(InMemoryTokens::default()),
-        )
+        );
+        // What Settings already found refuses git in WSL where it cannot
+        // run (a read: the palette's values never start a look). Unit tests
+        // keep the inert checker, whatever the machine has.
+        if !cfg!(test) {
+            state.wsl = gitpoulpi_cli_backend::wsl::check::WslChecker::global();
+        }
+        state
     }
 
     #[cfg(test)]

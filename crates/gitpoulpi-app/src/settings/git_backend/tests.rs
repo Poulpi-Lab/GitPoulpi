@@ -230,6 +230,31 @@ fn git_in_wsl_is_offered_only_where_it_can_run() {
 }
 
 #[test]
+fn a_distribution_found_by_the_list_is_offered_with_its_git_not_checked_yet() {
+    let mut config = Config::default();
+    // Named, so the row shows off Windows too.
+    config.git_backend.wsl_distro = "Ubuntu".into();
+    let found = WslStatus::Found {
+        distro: "Ubuntu".into(),
+    };
+    let rows = page_with(&config, Some(found.clone()));
+    assert_eq!(
+        options_of(&rows, MAIN_KEY).contains(&"wsl".to_string()),
+        cfg!(windows)
+    );
+    let distro = rows
+        .iter()
+        .find(|r| r.key() == Some(WSL_DISTRO_KEY))
+        .unwrap();
+    let help = distro.help.clone().unwrap();
+    assert!(help.starts_with(&t::wsl_found("Ubuntu")), "{help}");
+    assert_eq!(distro.warning, None);
+    if cfg!(windows) {
+        assert_eq!(refusal(MAIN_KEY, "wsl", Some(&found)), None);
+    }
+}
+
+#[test]
 fn a_wsl_choice_synced_from_windows_still_shows_with_the_reason() {
     let mut config = Config::default();
     config.git_backend.main = Some(BackendKind::Wsl);

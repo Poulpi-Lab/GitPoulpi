@@ -777,6 +777,12 @@ without the fix; keep it that way.
 - Never `TcpStream::connect` to a port taken from a discovery file without a bound: use `gitpoulpi_ipc::discovery` (`connect`, `live_port`, `remove_if_stale`), and probe many files concurrently. Linux refuses instantly, so only the Windows VM shows it; `xtask perf --tui` has startup rows for it (`session-and-state.md`, "Discovery files have an owner").
 - `tui-stall input` entries of about one frame while something animates were the drain's first `poll` waiting for input (spinner pacing), not a stalled UI thread; the trace now logs `input` only when an event was handled.
 
+### Nothing but a real git operation runs inside a WSL distribution
+
+- A command inside a distribution (`wsl.exe -d <distro> --exec ...`) starts the WSL virtual machine when it is stopped, and with WSLg `msrdc.exe` (window class `TscShellContainerClass`) then takes the keyboard focus. Settings used to probe `git --version` there from the row builders, re-run when older than a minute: the rows are rebuilt for every page, the search, the palette's values and every settings re-read, so users who never chose git in WSL lost the focus several times an hour.
+- Settings now reads `wsl::check::WslChecker` (a read never runs anything) and asks it to look only from the Git backend page on screen, once per distribution per opening, with `wsl.exe --list` alone; git's version comes from the runner's own connection (`wsl::remember_found`), "not checked yet" until then. Tests count the `wsl.exe` calls through `WslChecker::with_runner`.
+- The runner's `start_wsl` watches the foreground for a few seconds (`wsl::focus`) and gives it back when it went only to WSLg's window.
+
 ### Every IPC connect goes through the token handshake
 
 - Never `TcpStream::connect` or build a port by hand to talk to a daemon: read the endpoint with `gitpoulpi_ipc::discovery::endpoint` (or `live_endpoint`, which also probes) and connect with `Client::connect(&Endpoint)` or `discovery::connect(&Endpoint)`. Both send the `Hello` with the token from `sessions/<name>.token`; a raw socket is refused. A test that spawns a daemon uses `DaemonHandle::endpoint()`; a test double of a daemon only has to answer the first `Hello` (any non-`auth_required` answer counts as accepted).

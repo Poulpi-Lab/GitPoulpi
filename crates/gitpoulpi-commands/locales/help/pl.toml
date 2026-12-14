@@ -1269,11 +1269,11 @@ repo-auth = "Którą tożsamością to repozytorium się uwierzytelnia (HTTPS i 
 "sequence validate" = "Sprawdza sekwencję względem słownika kroków: kroki nieznane lub wykluczone, złe opcje, wymuszona pauza. Bez id i pliku: każda widoczna sekwencja. Kod wyjścia 2, gdy cokolwiek ma problem"
 "sequence validate --file" = "Sprawdza zamiast tego sekwencje z tego pliku TOML (`[[sequences]]`)"
 "sequence validate --id" = "Id sekwencji"
-"branch create --checkout" = "Robi też checkout nowej gałęzi, w tej samej operacji (jedno cofnięcie)"
-"branch create --autostash" = "Z `--checkout`: robi stash lokalnych zmian, które blokują checkout, tworzy gałąź i robi na nią checkout, a potem robi pop stasha na nowej gałęzi. Jeśli zmiany nie dają się tam czysto zastosować, zostają na liście stashy jako zwykły stash (`warnings` w wyniku mówi, który)"
+"branch create --checkout" = "Robi też checkout nowej gałęzi, w tej samej operacji (jeden krok cofania)"
+"branch create --autostash" = "Z `--checkout`: robi stash lokalnych zmian, które blokują checkout, tworzy gałąź i robi na nią checkout, a potem robi pop stasha na nowej gałęzi. Jeśli zmiany nie dają się tam czysto zastosować, zostają na liście stashy jako zwykły stash (`warnings` w wyniku podaje, który)"
 "branch track --autostash" = "Robi stash lokalnych zmian, które blokują checkout, tworzy gałąź i robi na nią checkout, a potem robi pop stasha na nowej gałęzi (zostaje jako zwykły stash, jeśli nie da się go tam czysto zastosować)"
-"stash pop --autostash" = "Lokalne zmiany przeszkadzają: najpierw trafiają do nowego, osobnego stash@{0} (wybrany stash przesuwa się na następny indeks), na wybranym jest robiony pop, a potem twoje wracają na wierzch"
-"stash apply --autostash" = "Lokalne zmiany przeszkadzają: najpierw trafiają do nowego, osobnego stash@{0} (wybrany stash przesuwa się na następny indeks), wybrany jest stosowany, a potem twoje wracają na wierzch"
+"stash pop --autostash" = "Gdy lokalne zmiany przeszkadzają, najpierw robi z nich nowy, osobny stash@{0} (wybrany stash przesuwa się o jeden indeks w dół), robi pop wybranego, a potem pop twoich z powrotem na wierzch"
+"stash apply --autostash" = "Gdy lokalne zmiany przeszkadzają, najpierw robi z nich nowy, osobny stash@{0} (wybrany stash przesuwa się o jeden indeks w dół), stosuje wybrany, a potem robi pop twoich z powrotem na wierzch"
 "cherry-pick --autostash" = 'Robi stash lokalnych zmian, które to blokują, wykonuje operację, a potem robi pop stasha (to, co robi `general.auto_stash = "always"`)'
 "revert --autostash" = 'Robi stash lokalnych zmian, które to blokują, wykonuje operację, a potem robi pop stasha (to, co robi `general.auto_stash = "always"`)'
 "hosting checkout-pr --autostash" = 'Robi stash lokalnych zmian, które to blokują, wykonuje operację, a potem robi pop stasha (to, co robi `general.auto_stash = "always"`)'

@@ -852,45 +852,51 @@ impl RightPanel {
                 skin,
             ),
         };
-        let files_box = boxed(skin, self.files_title().into(), None)
-            .flex_1()
-            .min_h_0()
-            .relative()
-            .children(self.badge_of(NavTarget::CommitFiles, skin, cx))
-            .child(self.controls(skin, cx))
-            .child(
-                h_flex()
-                    .relative()
-                    .children(self.badge_of(NavTarget::CommitFilter, skin, cx))
-                    .flex_none()
-                    .px(zpx(8.0))
-                    .pb(zpx(4.0))
-                    .gap(zpx(6.0))
-                    .items_center()
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(skin.muted)
-                            .child(msg::commit_detail::FILTER_FILES.get()),
-                    )
-                    .child(
-                        div()
-                            .debug_selector(|| "detail-filter".to_string())
-                            .key_context(FILTER_CONTEXT)
-                            .flex_1()
-                            .on_action(cx.listener(|this, _: &FilterDown, window, cx| {
-                                this.filter_down(window, cx)
-                            }))
-                            .child(Input::new(&self.filter).small().cleanable(true)),
-                    )
-                    .child(self.lfs_probe(cx))
-                    .children(self.lfs_only_box(skin)),
-            )
-            .child(list)
-            // With the keyboard: the lines around the sub-pane lit (`util::focus_mark`).
-            .when(self.files_focused, |d| {
-                d.child(crate::util::focus_mark::area("cfiles"))
-            });
+        let (files_title, files_hint) = crate::util::info_hint::split_at_gap(&self.files_title());
+        let files_box = boxed(
+            skin,
+            files_title.into(),
+            files_hint.map(|h| ("cfiles-title-info", h)),
+            None,
+        )
+        .flex_1()
+        .min_h_0()
+        .relative()
+        .children(self.badge_of(NavTarget::CommitFiles, skin, cx))
+        .child(self.controls(skin, cx))
+        .child(
+            h_flex()
+                .relative()
+                .children(self.badge_of(NavTarget::CommitFilter, skin, cx))
+                .flex_none()
+                .px(zpx(8.0))
+                .pb(zpx(4.0))
+                .gap(zpx(6.0))
+                .items_center()
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(skin.muted)
+                        .child(msg::commit_detail::FILTER_FILES.get()),
+                )
+                .child(
+                    div()
+                        .debug_selector(|| "detail-filter".to_string())
+                        .key_context(FILTER_CONTEXT)
+                        .flex_1()
+                        .on_action(cx.listener(|this, _: &FilterDown, window, cx| {
+                            this.filter_down(window, cx)
+                        }))
+                        .child(Input::new(&self.filter).small().cleanable(true)),
+                )
+                .child(self.lfs_probe(cx))
+                .children(self.lfs_only_box(skin)),
+        )
+        .child(list)
+        // With the keyboard: the lines around the sub-pane lit (`util::focus_mark`).
+        .when(self.files_focused, |d| {
+            d.child(crate::util::focus_mark::area("cfiles"))
+        });
         v_flex()
             .size_full()
             .child(details.flex_none())

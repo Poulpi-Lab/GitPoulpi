@@ -4,6 +4,7 @@ pub mod bar_fit;
 pub mod flat_input;
 pub mod focus_mark;
 pub mod grab;
+pub mod info_hint;
 pub mod md_alerts;
 pub mod patch;
 pub mod path_label;

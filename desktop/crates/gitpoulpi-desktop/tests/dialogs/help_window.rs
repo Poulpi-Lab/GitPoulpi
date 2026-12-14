@@ -176,6 +176,34 @@ fn tabs_switch_by_click_tab_arrows_and_alt_digits(cx: &mut TestAppContext) {
     assert_eq!(tab(cx), 0, "the tabs wrap round");
 }
 
+/// The help's title is the title alone: the keys the terminal UI writes after its dash are the tooltip of
+/// an info icon right after it, the filtered title's keys too.
+///
+/// Falsified: with the whole terminal title drawn and no icon, `help-title-info` is not drawn.
+#[gpui_kit::test]
+fn the_help_titles_keys_are_an_info_icons_tooltip(cx: &mut TestAppContext) {
+    use gitpoulpi_i18n::msg::help_page as m;
+    let (window, _dir, _repo) = setup(cx);
+    press(cx, window, "?");
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(600));
+    draw(cx, window);
+    let keys = m::TITLE.get().split_once(" - ").unwrap().1;
+    assert_eq!(
+        crate::gesture_common::rest_tooltip(cx, window, "help-title-info").as_deref(),
+        Some(keys)
+    );
+    cx.simulate_input(window, "palette");
+    cx.run_until_parked();
+    draw(cx, window);
+    let filtered = help::title_for(0, "palette", &lines(cx));
+    let keys = filtered.rsplit_once("- ").unwrap().1;
+    assert_eq!(
+        crate::gesture_common::rest_tooltip(cx, window, "help-title-info").as_deref(),
+        Some(keys)
+    );
+}
+
 #[gpui_kit::test]
 fn the_filter_narrows_the_body_and_escape_clears_then_closes(cx: &mut TestAppContext) {
     let (window, _dir, _repo) = setup(cx);

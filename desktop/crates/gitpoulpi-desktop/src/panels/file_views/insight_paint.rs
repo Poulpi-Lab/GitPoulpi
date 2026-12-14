@@ -433,15 +433,14 @@ impl InsightPanel {
         // its Enter hint, and the close cross. The view tabs, the column selector and Edit are on the bar
         // over the view (`app/workspace/view_bar.rs`); the Blame's other actions are its keys and its menu.
         // One row where nothing is drawn over anything: the title first (it alone shrinks, cut at the end
-        // with an ellipsis so the path's start stays, as the terminal UI's clipped border title), then the
-        // legend and the hint at the right. The legend is left out when the title does not leave room for
-        // it, as in the terminal UI (`file_panel`: the body wider than title + legend + 3 + 12 cells); it
-        // only explains the heat colours. The hint goes only when even the title's start would not fit
-        // beside it: Enter still goes to the commit, as does Show in Log in the menu and the card. The title
-        // never goes.
+        // with an ellipsis so the path's start stays, as the terminal UI's clipped border title), the Blame's
+        // Enter hint behind an info icon right after it (`util::info_hint`), then the legend at the right.
+        // The legend is left out when the title does not leave room for it, as in the terminal UI
+        // (`file_panel`: the body wider than title + legend + 3 + 12 cells); it only explains the heat
+        // colours. The title never goes.
         let title = self.title();
         let hint = gitpoulpi_i18n::msg::file_panel::GOTO_COMMIT.get().trim();
-        let (title_min, show_hint, show_legend) = {
+        let (title_min, show_legend) = {
             let rem = window.rem_size();
             let size = window.text_style().font_size.to_pixels(rem);
             let xs = gpui_kit::rems(0.75).to_pixels(rem);
@@ -451,16 +450,13 @@ impl InsightPanel {
             let start: String = title.chars().take(TITLE_MIN_CHARS).collect();
             let title_min = full.min(w(&format!("{start}\u{2026}"), size));
             let width = self.body_area.get().size.width.as_f32();
-            // The row's padding, the cross and the gaps between the parts.
-            let chrome = zoom::scale(16.0 + 4.0 * 8.0 + 24.0);
-            let hint_w = w(hint, size);
-            // Before the first layout the width is unknown: the hint is drawn.
-            let show_hint = blame && (width <= 0.0 || width >= title_min + hint_w + chrome);
+            // The row's padding, the info icon, the cross and the gaps between the parts.
+            let chrome = zoom::scale(16.0 + 12.0 + 4.0 * 8.0 + 24.0);
             let legend = w(bv::LEGEND_OLD.get(), xs)
                 + w(bv::LEGEND_NEW.get(), xs)
                 + zoom::scale(5.0 * 8.0 + 6.0 * 4.0);
-            let show_legend = show_hint && width > full + hint_w + legend + chrome + 15.0 * cw;
-            (title_min, show_hint, show_legend)
+            let show_legend = blame && width > full + legend + chrome + 15.0 * cw;
+            (title_min, show_legend)
         };
         h_flex()
             .debug_selector(|| "insight-title".to_string())
@@ -484,6 +480,15 @@ impl InsightPanel {
                     .min_w(px(title_min))
                     .child(title),
             )
+            // The terminal UI's title: Blame names its Enter key (`file_panel::goto_commit`), here behind
+            // the info icon.
+            .when(blame, |d| {
+                d.child(crate::util::info_hint::icon(
+                    "insight-hint",
+                    hint.to_string(),
+                    skin.border_focused,
+                ))
+            })
             .child(div().flex_1())
             .when(show_legend, |d| {
                 d.child(
@@ -491,17 +496,6 @@ impl InsightPanel {
                         .debug_selector(|| "insight-legend".to_string())
                         .flex_none()
                         .child(legend(skin)),
-                )
-            })
-            // The terminal UI's title: Blame names its Enter key (`file_panel::goto_commit`).
-            .when(show_hint, |d| {
-                d.child(
-                    div()
-                        .debug_selector(|| "insight-hint".to_string())
-                        .flex_none()
-                        .whitespace_nowrap()
-                        .text_color(skin.border_focused)
-                        .child(hint),
                 )
             })
             .child(

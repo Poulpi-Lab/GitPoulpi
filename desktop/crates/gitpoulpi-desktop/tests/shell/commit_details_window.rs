@@ -87,6 +87,34 @@ fn the_header_lines_are_the_panes_ordinary_text_size(cx: &mut TestAppContext) {
     }
 }
 
+/// The changed files' title is the title alone: its key hint (the terminal UI writes it after two blanks)
+/// is the tooltip of an info icon right after the title, the short one and, while the list has the
+/// keyboard, the long one.
+///
+/// Falsified: with the whole terminal title drawn and no icon, `cfiles-title-info` is not drawn.
+#[gpui_kit::test]
+fn the_files_title_keeps_its_hint_in_an_info_icons_tooltip(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = on(cx, &repo, "HEAD~1");
+    let hint = |title: String| title.split_once("  ").unwrap().1.trim().to_string();
+    let title = ws.read_with(cx, |ws, cx| ws.right.read(cx).files_title());
+    assert!(drawn(cx, window, "cfiles-title-info"));
+    assert_eq!(
+        rest_tooltip(cx, window, "cfiles-title-info").as_deref(),
+        Some(hint(title).as_str())
+    );
+    // Enter in the Log takes the keyboard into the list: the long hint.
+    run(cx, window, "palette.focus_log");
+    press(cx, window, "enter");
+    settle(cx, window);
+    let title = ws.read_with(cx, |ws, cx| ws.right.read(cx).files_title());
+    assert!(title.contains("j/k"), "{title}");
+    assert_eq!(
+        rest_tooltip(cx, window, "cfiles-title-info").as_deref(),
+        Some(hint(title).as_str())
+    );
+}
+
 #[gpui_kit::test]
 fn the_counts_row_names_each_kind_and_the_toolbar_carries_the_keys(cx: &mut TestAppContext) {
     let repo = repo();

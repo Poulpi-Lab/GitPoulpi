@@ -303,6 +303,12 @@ fn run_repo_command(cli: cli::Cli, session: String, backend: DefaultBackend) {
                     eprintln!("  {line}");
                 }
             }
+            // A refusal with proposed actions: the commands that do them.
+            if let Some(guidance) = gitpoulpi_commands::guided::guidance_for(&err.to_string()) {
+                for s in guidance.suggestions() {
+                    eprintln!("  {}: {}", s.label, s.command);
+                }
+            }
         }
         std::process::exit(1);
     }

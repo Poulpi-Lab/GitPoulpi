@@ -28,8 +28,13 @@ pub enum BranchAction {
         #[arg(long)]
         autostash: bool,
     },
+    /// Delete a local branch. Refused when it has commits that are in
+    /// neither HEAD nor its upstream (the JSON names how many, and how to
+    /// go on); `--force` deletes it anyway (Undo brings it back).
     Delete {
         name: String,
+        #[arg(long)]
+        force: bool,
     },
     /// Delete a branch from a remote, keeping any local branch of that
     /// name.

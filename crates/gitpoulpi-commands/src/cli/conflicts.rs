@@ -125,7 +125,12 @@ pub enum IndexLockAction {
     /// Delete a stale `index.lock` (left by a git command that died).
     /// Refused while it is younger than 10 s or when there is none. Only
     /// the lock file is removed; check that no git command is running.
-    Remove,
+    Remove {
+        /// Remove it whatever its age, once GitPoulpi has checked that no
+        /// git process runs on the repository (refused while one does).
+        #[arg(long)]
+        if_idle: bool,
+    },
 }
 
 #[derive(Debug, Clone, Copy, clap::ValueEnum)]

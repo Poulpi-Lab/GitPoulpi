@@ -227,6 +227,29 @@ pub(super) async fn ssh_command(
     }
 }
 
+/// [`default_remote`] for `operation` (`push`, `fetch`): with no remote at
+/// all, the refusal carries the guided case (`no_remote`: add one).
+pub(super) async fn default_remote_for(
+    session: &mut Session,
+    explicit: Option<String>,
+    operation: &str,
+) -> Result<String, String> {
+    default_remote(session, explicit).await.map_err(|e| {
+        if e == NO_REMOTE {
+            let guidance = gitpoulpi_core::domain::guided::Guidance::NoRemote {
+                operation: operation.to_string(),
+            };
+            let message = guidance.message();
+            crate::guided::remember(&message, guidance);
+            message
+        } else {
+            e
+        }
+    })
+}
+
+const NO_REMOTE: &str = "this repository has no remote";
+
 /// The remote a command without `--remote` targets: the one the user
 /// chose for this repository (TUI "Set as default remote", or `remote
 /// default <name>`), else the checked-out branch's upstream remote, else
@@ -264,7 +287,7 @@ pub(super) async fn default_remote(
     )
     .ok_or_else(|| {
         if remotes.is_empty() {
-            "this repository has no remote".to_string()
+            NO_REMOTE.to_string()
         } else {
             format!(
                 "several remotes ({}) and no default - pass --remote, or set one with \

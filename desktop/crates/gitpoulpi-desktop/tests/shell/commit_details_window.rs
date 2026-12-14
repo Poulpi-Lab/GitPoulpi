@@ -63,6 +63,30 @@ fn the_id_line_copies_the_short_id_when_clicked(cx: &mut TestAppContext) {
     );
 }
 
+/// The header lines (the id, the author, the parent, the authored date) are the pane's ordinary text
+/// (`text_sm`: 14 px at the built-in sizes, as the box titles and the file rows), not the area's 16 px
+/// rem; the sha and the parent link are the same size as the words around them.
+///
+/// Falsified: without the header's `text_sm` every probe reads 16 px.
+#[gpui_kit::test]
+fn the_header_lines_are_the_panes_ordinary_text_size(cx: &mut TestAppContext) {
+    use gitpoulpi_desktop::weight::drawn_text;
+    let repo = repo();
+    let (window, _ws) = on(cx, &repo, "HEAD~1");
+    settle(cx, window);
+    for sel in [
+        "detail-sha-text",
+        "detail-author-text",
+        "detail-parent-text",
+        "detail-date-text",
+    ] {
+        let size = drawn_text(sel)
+            .unwrap_or_else(|| panic!("{sel} is drawn"))
+            .size;
+        assert!((size - 14.0).abs() < 0.01, "{sel}: {size} px");
+    }
+}
+
 #[gpui_kit::test]
 fn the_counts_row_names_each_kind_and_the_toolbar_carries_the_keys(cx: &mut TestAppContext) {
     let repo = repo();

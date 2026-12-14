@@ -575,6 +575,7 @@ impl RightPanel {
                 .tooltip(crate::util::path_label::text_tip(
                     msg::tooltip::JUMP_TO_COMMIT_IN_GRAPH.get(),
                 ))
+                .children(crate::weight::text_probe("detail-parent-text"))
                 .child(short(p))
                 .on_click(cx.listener(move |this, _, _, cx| this.jump_to_parent(0, cx)))
         });
@@ -609,6 +610,10 @@ impl RightPanel {
                         .px(zpx(8.0))
                         .pb(zpx(8.0))
                         .gap(zpx(3.0))
+                        // The header lines (id, author, parent, date) are the pane's ordinary text, as its
+                        // titles and file rows (the area's rem at its built-in size is the window's 16 px):
+                        // the message and the counts set their own sizes.
+                        .text_sm()
                         .child(
                             // The id line: a click copies the short id (the terminal UI's `CommitIdLine`).
                             h_flex()
@@ -639,6 +644,7 @@ impl RightPanel {
                                     div()
                                         .text_color(skin.accent)
                                         .font_family(mono.clone())
+                                        .children(crate::weight::text_probe("detail-sha-text"))
                                         .child(head),
                                 ),
                         )
@@ -672,6 +678,7 @@ impl RightPanel {
                                         .id("detail-author-name")
                                         .debug_selector(|| "detail-author-name".to_string())
                                         .cursor_text()
+                                        .children(crate::weight::text_probe("detail-author-text"))
                                         .child(name)
                                         .when(!email.is_empty(), |d| {
                                             d.tooltip(move |window, cx| {
@@ -710,7 +717,12 @@ impl RightPanel {
                                         .child(msg::commit_detail::AUTHORED.get()),
                                 )
                                 // Name and date are plain text, as in the terminal UI (only the summary is bold).
-                                .child(div().cursor_text().child(date)),
+                                .child(
+                                    div()
+                                        .cursor_text()
+                                        .children(crate::weight::text_probe("detail-date-text"))
+                                        .child(date),
+                                ),
                         )
                         .child(self.counts_row(modified, added, deleted, renamed, skin))
                         .child(v_flex().mt(zpx(6.0)).child(self.message_block(

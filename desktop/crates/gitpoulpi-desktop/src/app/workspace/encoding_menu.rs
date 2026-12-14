@@ -183,14 +183,6 @@ impl Render for EncodingMenu {
         let cursor = self.combo.cursor;
         let me = cx.entity().downgrade();
         let search = self.combo.searchable().then(|| {
-            let (text, color) = if self.combo.filter.is_empty() {
-                (
-                    format!("\u{2315} {}", msg::combo::TYPE_TO_SEARCH.get()),
-                    skin.muted,
-                )
-            } else {
-                (format!("\u{2315} {}\u{2588}", self.combo.filter), skin.text)
-            };
             div()
                 .debug_selector(|| "encoding-search".into())
                 .h(zpx(24.0))
@@ -199,8 +191,13 @@ impl Render for EncodingMenu {
                 .flex()
                 .items_center()
                 .bg(skin.hover)
-                .text_color(color)
-                .child(SharedString::from(text))
+                .child(crate::util::caret::search_line(
+                    "encoding-search",
+                    &self.focus,
+                    &self.combo.filter,
+                    msg::combo::TYPE_TO_SEARCH.get(),
+                    &skin,
+                ))
         });
         let rows = shown.iter().enumerate().map(|(n, &i)| {
             let row = &self.combo.rows[i];

@@ -68,6 +68,8 @@ pub(super) fn apply_kit_colors(spec: &ThemeSpec, fallback: Hsla, cx: &mut App) {
         t.colors.button_foreground = on_button;
         t.colors.ring = c(spec.ui.border_focused);
         t.colors.caret = text;
+        // Every field's caret blinks at the platform's rate, ours (`util::caret`) as the toolkit's.
+        t.cursor_blink = crate::util::caret::blink();
         t.colors.selection = c(spec.ui.text_selection_bg);
         t.colors.link = accent;
         t.colors.link_hover = lift(accent, 0.08, dark);

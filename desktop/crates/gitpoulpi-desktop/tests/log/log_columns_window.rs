@@ -229,8 +229,9 @@ fn shift_a_filters_the_log_by_author_dims_the_rest_and_keeps_the_choice(cx: &mut
     );
     let labels = rows(cx);
     assert_eq!(
-        labels[0],
-        format!("\u{2715} {}", msg::author_filter::CLEAR.get())
+        labels[labels.len() - 1],
+        format!("\u{2715} {}", msg::author_filter::CLEAR.get()),
+        "Clear comes last"
     );
     assert!(
         labels
@@ -238,20 +239,20 @@ fn shift_a_filters_the_log_by_author_dims_the_rest_and_keeps_the_choice(cx: &mut
             .any(|l| l.contains("Zed") && l.ends_with("zed@example.org")),
         "{labels:?}"
     );
-    assert_eq!(selected(cx), Some(1), "the first author is highlighted");
+    assert_eq!(selected(cx), Some(0), "the first author is highlighted");
     // Letters are text in the field, not the Log's keys.
     press(cx, window, "z e d");
     assert_eq!(query(cx), "zed");
     let labels = rows(cx);
-    assert_eq!(labels.len(), 2, "Clear and Zed: {labels:?}");
-    assert_eq!(selected(cx), Some(1));
+    assert_eq!(labels.len(), 2, "Zed and Clear: {labels:?}");
+    assert_eq!(selected(cx), Some(0));
     press(cx, window, "enter");
     assert!(on(cx));
     assert_eq!(hits(cx), 1, "Zed made one commit");
     assert_eq!(notice(cx, &ws), msg::author_filter::status_on(1));
     assert!(open(cx), "Enter on an author keeps the popup");
     assert!(
-        rows(cx)[1].starts_with('\u{2713}'),
+        rows(cx)[0].starts_with("[x]"),
         "a tick on the chosen author: {:?}",
         rows(cx)
     );
@@ -266,13 +267,13 @@ fn shift_a_filters_the_log_by_author_dims_the_rest_and_keeps_the_choice(cx: &mut
         open(cx) && query(cx).is_empty(),
         "the first Esc clears the text"
     );
-    assert_eq!(selected(cx), Some(1));
+    assert_eq!(selected(cx), Some(0));
     press(cx, window, "escape");
     assert!(!open(cx), "the second closes");
     assert!(on(cx), "the filter stays");
-    // Enter on Clear drops the filter and closes.
+    // Enter on Clear (the last row) drops the filter and closes.
     press(cx, window, "shift-a");
-    press(cx, window, "home enter");
+    press(cx, window, "down end enter");
     assert!(!on(cx));
     assert!(!open(cx), "Clear closes the popup");
     assert_eq!(hits(cx), 0);
@@ -328,9 +329,9 @@ fn the_author_popup_hangs_under_the_funnel_and_a_click_toggles_an_author(cx: &mu
     redraw(cx, &mut win);
     assert!(open(cx));
     let field = bounds(&mut win, "author-popup-field");
-    let clear = bounds(&mut win, "author-popup-row-0");
+    let first = bounds(&mut win, "author-popup-row-0");
     assert!(
-        field.bottom() <= clear.top(),
+        field.bottom() <= first.top(),
         "the field first, then the rows"
     );
     // A click on an author toggles it; the popup stays.
@@ -343,7 +344,7 @@ fn the_author_popup_hangs_under_the_funnel_and_a_click_toggles_an_author(cx: &mu
     let at = bounds(&mut win, "author-popup-row-1").center();
     click_at(cx, &mut win, at, NO_MODS);
     // A click on Clear drops it and closes.
-    let at = bounds(&mut win, "author-popup-row-0").center();
+    let at = bounds(&mut win, "author-popup-clear").center();
     click_at(cx, &mut win, at, NO_MODS);
     assert!(!on(cx) && !open(cx), "Clear: no filter, closed");
     // A click away closes.
@@ -358,7 +359,7 @@ fn the_author_popup_hangs_under_the_funnel_and_a_click_toggles_an_author(cx: &mu
 }
 
 /// The popup carries no title on its border and no close cross (the funnel it hangs under says what it
-/// is): the field's top border is one unbroken line, the popup starts at the field, and a click anywhere
+/// is): the panel's top edge is one unbroken line, the popup starts at the field, and a click anywhere
 /// else is what closes it (Esc too).
 ///
 /// Falsified: with the "Filter by author" title back in a notch of the field's border and the cross back
@@ -399,20 +400,20 @@ fn the_author_popup_has_no_title_and_no_close_cross_and_a_click_away_closes_it(
     let popup = bounds(&mut win, "author-popup");
     let field = bounds(&mut win, "author-popup-field");
     assert!(
-        (field.top() - popup.top()).abs() < gpui_kit::px(1.0),
-        "no title band above the field: {popup:?} {field:?}"
+        (field.top() - popup.top()).abs() <= gpui_kit::px(1.5),
+        "no title band above the field (only the panel's edge): {popup:?} {field:?}"
     );
-    // The field's top edge: one line from its left side to its right side, no notch in it.
+    // The panel's top edge: one line from its left side to its right side, no notch in it.
     let half = gpui_kit::px(1.5);
     let top_line = crate::gesture_common::border_lines(cx, window)
         .into_iter()
         .any(|p| {
-            (p.bounds.top() - field.top()).abs() < half
+            (p.bounds.top() - popup.top()).abs() < half
                 && p.bounds.size.height < gpui_kit::px(3.0)
-                && p.bounds.left() <= field.left() + half
-                && p.bounds.right() >= field.right() - half
+                && p.bounds.left() <= popup.left() + gpui_kit::px(6.0)
+                && p.bounds.right() >= popup.right() - gpui_kit::px(6.0)
         });
-    assert!(top_line, "the field's top border is unbroken: {field:?}");
+    assert!(top_line, "the popup's top edge is unbroken: {popup:?}");
     // The popup's top right corner, where the cross was, is no button: a click there keeps it open.
     let corner = gpui_kit::point(
         popup.right() - gpui_kit::px(16.0),

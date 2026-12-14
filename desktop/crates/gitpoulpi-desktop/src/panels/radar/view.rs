@@ -260,14 +260,6 @@ impl RadarView {
                 let _ = m_out.update(cx, |v, cx| v.close_combo(cx));
             });
         if combo.searchable() {
-            let (text, color) = if combo.filter.is_empty() {
-                (
-                    format!("\u{2315} {}", msg::combo::TYPE_TO_SEARCH.get()),
-                    skin.muted,
-                )
-            } else {
-                (format!("\u{2315} {}\u{2588}", combo.filter), skin.text)
-            };
             list = list.child(
                 div()
                     .debug_selector(|| "radar-combo-search".into())
@@ -277,8 +269,13 @@ impl RadarView {
                     .flex()
                     .items_center()
                     .bg(skin.input_bg)
-                    .text_color(color)
-                    .child(SharedString::from(text)),
+                    .child(crate::util::caret::search_line(
+                        "radar-combo-search",
+                        &self.focus,
+                        &combo.filter,
+                        msg::combo::TYPE_TO_SEARCH.get(),
+                        skin,
+                    )),
             );
         }
         let shown = combo.shown();

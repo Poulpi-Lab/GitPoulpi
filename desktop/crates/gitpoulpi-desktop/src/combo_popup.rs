@@ -364,26 +364,28 @@ impl Render for ComboPopup {
             .text_sm()
             .text_color(skin.text);
         if self.searchable() {
-            let (text, color) = if self.filter.is_empty() {
-                let hint = if self.custom {
-                    gitpoulpi_i18n::msg::combo::TYPE_TO_USE_OWN.get()
-                } else {
-                    gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
-                };
-                (format!("\u{2315} {hint}"), skin.muted)
+            let hint = if self.custom {
+                gitpoulpi_i18n::msg::combo::TYPE_TO_USE_OWN.get()
             } else {
-                (format!("\u{2315} {}\u{2588}", self.filter), skin.text)
+                gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
             };
+            let search = crate::util::caret::search_line(
+                SharedString::from(format!("{prefix}-search")),
+                &self.focus,
+                &self.filter,
+                hint,
+                &skin,
+            );
             list = list.child(
                 div()
+                    .debug_selector(move || format!("{prefix}-search"))
                     .h(row_h)
                     .flex_none()
                     .px(zpx(6.0))
                     .flex()
                     .items_center()
                     .bg(skin.input_bg)
-                    .text_color(color)
-                    .child(SharedString::from(text)),
+                    .child(search),
             );
         }
         let custom = self.custom_row();

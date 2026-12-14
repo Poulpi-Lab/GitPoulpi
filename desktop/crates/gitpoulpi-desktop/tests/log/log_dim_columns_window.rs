@@ -123,10 +123,10 @@ fn the_author_filter_dims_every_text_column_of_the_other_rows(cx: &mut TestAppCo
     let out = row(cx, &win, "HEAD~2");
     let before = text_columns(cx, &mut win, out);
     let before_paint = graph_and_pill(cx, &mut win, out);
-    // Alice (the first author row, under Clear) through the funnel's popup, then Esc keeps the filter.
+    // Alice (the first author row) through the funnel's popup, then Esc keeps the filter.
     let funnel = bounds(&mut win, "author-funnel");
     click_at(cx, &mut win, funnel.center(), NO_MODS);
-    let alice = bounds(&mut win, "author-popup-row-1");
+    let alice = bounds(&mut win, "author-popup-row-0");
     click_at(cx, &mut win, alice.center(), NO_MODS);
     press_key(cx, &mut win, "escape");
     let (on, open) = win.ws.read_with(cx, |ws, cx| {

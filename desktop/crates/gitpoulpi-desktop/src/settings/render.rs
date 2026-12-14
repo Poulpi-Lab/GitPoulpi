@@ -216,15 +216,10 @@ impl SettingsView {
                 .track_scroll(&self.dropdown_scroll);
             // A long (or editable) list opens with its search line: what is typed narrows the rows.
             if d.searchable() {
-                let line = if d.filter.is_empty() {
-                    let hint = if d.custom {
-                        gitpoulpi_i18n::msg::combo::TYPE_TO_USE_OWN.get()
-                    } else {
-                        gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
-                    };
-                    (format!("\u{2315} {hint}"), skin.muted)
+                let hint = if d.custom {
+                    gitpoulpi_i18n::msg::combo::TYPE_TO_USE_OWN.get()
                 } else {
-                    (format!("\u{2315} {}\u{2588}", d.filter), skin.text)
+                    gitpoulpi_i18n::msg::combo::TYPE_TO_SEARCH.get()
                 };
                 list = list.child(
                     div()
@@ -236,8 +231,13 @@ impl SettingsView {
                         .items_center()
                         .text_sm()
                         .bg(skin.input_bg)
-                        .text_color(line.1)
-                        .child(SharedString::from(line.0)),
+                        .child(crate::util::caret::search_line(
+                            "set-dd-search",
+                            &self.focus,
+                            &d.filter,
+                            hint,
+                            skin,
+                        )),
                 );
             }
             let mut rows: Vec<usize> = d.shown();

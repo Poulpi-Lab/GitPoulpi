@@ -343,6 +343,95 @@ fn a_long_dropdown_has_a_search_line_that_narrows_it_and_enter_picks_the_first_m
     assert_eq!(name, want, "Enter picked the first match");
 }
 
+/// The search line of a long dropdown carries the desktop's caret (`util::caret`, as every list that types
+/// its own filter): a line 1 to 2 px wide after the typed text, blinking while the list has the keyboard;
+/// with the window inactive, or once the list is closed, nothing blinks and the still window draws no
+/// frame.
+///
+/// Falsified: with the caret never painted (the old `filter\u{2588}` block) no thin fill is in the line;
+/// with the blink loop going on without the keyboard, the inactive window keeps drawing.
+#[gpui_kit::test]
+fn a_dropdown_search_line_has_a_thin_blinking_caret_that_stops_when_closed(
+    cx: &mut TestAppContext,
+) {
+    use std::time::Duration;
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _dir, _repo) = open(cx);
+    cx.update_window(window, |_, w, _| w.activate_window())
+        .unwrap();
+    on_view(cx, window, |v, w, cx| v.set_page(Page::Appearance, w, cx));
+    click(cx, window, "set-pick-0");
+    press(cx, window, "d r");
+    let carets = |cx: &mut TestAppContext| {
+        let line = bounds(cx, window, "set-dd-search");
+        crate::gesture_common::fills(cx, window)
+            .into_iter()
+            .filter(|f| {
+                line.contains(&f.bounds.center())
+                    && f.bounds.size.width <= gpui_kit::px(2.0)
+                    && f.bounds.size.height >= gpui_kit::px(10.0)
+            })
+            .map(|f| f.bounds.size.width)
+            .collect::<Vec<_>>()
+    };
+    let lit = carets(cx);
+    assert_eq!(lit.len(), 1, "one thin caret: {lit:?}");
+    assert!(lit[0] >= gpui_kit::px(1.0), "{lit:?}");
+    let every = cx.update(|cx| {
+        gpui_kit::component::Theme::global(cx)
+            .cursor_blink
+            .interval()
+            .expect("a blinking caret")
+    });
+    let run = |cx: &mut TestAppContext, d: Duration| {
+        let step = Duration::from_millis(50);
+        let mut gone = Duration::ZERO;
+        while gone < d {
+            cx.executor().advance_clock(step);
+            cx.run_until_parked();
+            gone += step;
+        }
+    };
+    let mut seen = Vec::new();
+    for _ in 0..4 {
+        run(cx, every);
+        seen.push(!carets(cx).is_empty());
+    }
+    assert!(
+        seen.contains(&false) && seen.contains(&true),
+        "it blinks: {seen:?}"
+    );
+    let frames = |cx: &mut TestAppContext| {
+        cx.update(|cx| {
+            gitpoulpi_desktop::app::tabs::shell_of(cx)
+                .expect("the shell")
+                .read(cx)
+                .renders()
+        })
+    };
+    // Another window takes the keyboard: the list stays open, its caret goes out and stops blinking.
+    gpui_kit::VisualTestContext::from_window(window, cx).deactivate_window();
+    run(cx, every * 4);
+    assert!(carets(cx).is_empty(), "no caret in an inactive window");
+    let before = frames(cx);
+    run(cx, every * 8);
+    assert_eq!(
+        frames(cx) - before,
+        0,
+        "nothing blinks without the keyboard"
+    );
+    cx.update_window(window, |_, w, _| w.activate_window())
+        .unwrap();
+    run(cx, every / 2);
+    assert_eq!(carets(cx).len(), 1, "the caret is back with the keyboard");
+    press(cx, window, "escape");
+    assert!(on_view(cx, window, |v, _, _| v.dropdown().is_none()));
+    run(cx, every * 4);
+    let before = frames(cx);
+    run(cx, every * 8);
+    assert_eq!(frames(cx) - before, 0, "nothing blinks once closed");
+}
+
 /// Ctrl+V and Shift+Insert into the search line of a long dropdown (the terminal UI's `Combo::paste`: one
 /// line, control characters dropped), and into the Settings search field.
 #[gpui_kit::test]

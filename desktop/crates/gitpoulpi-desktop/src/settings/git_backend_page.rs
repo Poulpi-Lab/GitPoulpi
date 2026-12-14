@@ -22,11 +22,20 @@ pub fn owns(key: &str) -> bool {
     key.starts_with("git_backend.")
 }
 
-/// What the last check of git in WSL found for the distribution `distro` names. Never waits: the first
-/// call starts a background check and answers `None` ("checking"); the rows show the result once it is
-/// there.
-pub fn wsl_status(distro: &str) -> Option<WslStatus> {
-    gitpoulpi_cli_backend::wsl::status_cached(distro)
+/// What the last look at git in WSL found for the distribution `distro` names (`None`: not looked at
+/// yet, or the look runs). Only a read: it never runs `wsl.exe`.
+pub fn wsl_status(store: &PrefsStore, distro: &str) -> Option<WslStatus> {
+    store.wsl().status(distro)
+}
+
+/// Looks at the distribution the settings name: `wsl.exe --list` on a background thread, never a command
+/// inside the distribution (that starts the WSL virtual machine, whose WSLg window takes the keyboard
+/// focus). Called when the Git backend page is on screen (once per distribution per opening of Settings,
+/// `SettingsView::ask_wsl`) and when git in WSL or another distribution is picked; never by the row
+/// builders, which run for every page, the palette's values and every settings re-read.
+pub fn ask(cx: &App) {
+    let store = PrefsStore::get(cx);
+    store.wsl().check(&store.common().git_backend.wsl_distro);
 }
 
 /// The page's items: the picked choice rows with the page's own rows placed among them.
@@ -47,11 +56,18 @@ pub fn write(key: &str, value: &str, cx: &mut App) -> Result<(), String> {
     let Some(plan) = shared::write_plan(key, value) else {
         return Err(gitpoulpi_i18n::msg::settings_screen::NONE.get().to_string());
     };
-    let distro = PrefsStore::get(cx).common().git_backend.wsl_distro.clone();
-    if let Some(why) = shared::refusal(key, value, wsl_status(&distro).as_ref()) {
+    let store = PrefsStore::get(cx);
+    let status = wsl_status(store, &store.common().git_backend.wsl_distro);
+    if let Some(why) = shared::refusal(key, value, status.as_ref()) {
         return Err(why);
     }
-    apply_plan(&plan, cx)
+    apply_plan(&plan, cx)?;
+    let picked_wsl = value == gitpoulpi_config::BackendKind::Wsl.as_str();
+    if key == shared::WSL_DISTRO_KEY || (picked_wsl && status.is_none()) {
+        // Another distribution, or git in WSL picked before any look: list the distributions.
+        ask(cx);
+    }
+    Ok(())
 }
 
 /// A button of the page: clears what it resets. `Ok` is the line the page says.

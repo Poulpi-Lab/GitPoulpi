@@ -34,15 +34,16 @@
 //! [`GitRunner`]: crate::runner::GitRunner
 
 pub mod channel;
+pub mod check;
 pub mod detect;
+pub mod focus;
 pub mod frame;
 #[cfg(unix)]
 mod helper;
 pub mod paths;
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use gitpoulpi_core::domain::{WslStatus, WslUnavailableReason};
@@ -354,9 +355,13 @@ fn ask(channel: &Arc<Channel>, program: &str, args: &[&str]) -> std::io::Result<
     }
 }
 
+/// Starts `wsl.exe` running `script` in `distro`. This may start the WSL
+/// virtual machine, whose WSLg window then takes the foreground: the
+/// window that had it gets it back (`focus`).
 #[cfg(windows)]
 fn start_wsl(distro: &str, script: &str, stdin: bool) -> std::io::Result<std::process::Child> {
     use std::process::Stdio;
+    focus::watch_start();
     detect::wsl_command()
         .args(["-d", distro, "--cd", "~", "--exec", "sh", "-c", script])
         .stdin(if stdin { Stdio::piped() } else { Stdio::null() })
@@ -406,9 +411,28 @@ fn connect_wsl(setting: &str) -> std::result::Result<Connected, WslUnavailableRe
     };
     let version_text = match ask(&channel, "git", &["--version"]) {
         Ok(text) => text,
-        Err(_) => return Err(WslUnavailableReason::GitMissing { distro }),
+        Err(_) => {
+            let reason = WslUnavailableReason::GitMissing {
+                distro: distro.clone(),
+            };
+            remember_found(&distro, &WslStatus::Unavailable(reason.clone()));
+            return Err(reason);
+        }
     };
-    let (_, version) = detect::check_git_version(&distro, &version_text)?;
+    let (git_version, version) = match detect::check_git_version(&distro, &version_text) {
+        Ok(found) => found,
+        Err(reason) => {
+            remember_found(&distro, &WslStatus::Unavailable(reason.clone()));
+            return Err(reason);
+        }
+    };
+    remember_found(
+        &distro,
+        &WslStatus::Ready {
+            distro: distro.clone(),
+            git_version,
+        },
+    );
     let mount_root = ask(&channel, "wslpath", &["-u", "C:\\"])
         .ok()
         .and_then(|out| paths::mount_root_from_wslpath(&out))
@@ -457,11 +481,7 @@ fn write_carried_config(distro: &str) -> Option<PathBuf> {
         read("core.autocrlf").as_deref(),
         read("core.eol").as_deref(),
     )?;
-    let safe: String = distro
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
-        .collect();
-    let path = std::env::temp_dir().join(format!("gitpoulpi-wsl-{safe}.gitconfig"));
+    let path = std::env::temp_dir().join(format!("gitpoulpi-wsl-{}.gitconfig", safe_name(distro)));
     std::fs::write(&path, text).ok()?;
     Some(path)
 }
@@ -549,38 +569,35 @@ impl GitRunner for WslRunner {
     }
 }
 
-/// Settings' view: the last check of the distribution `setting` names, and a
-/// new check started in the background when there is none or it is older
-/// than a minute. Never blocks (`None`: the first check is running).
-pub fn status_cached(setting: &str) -> Option<WslStatus> {
-    if !cfg!(windows) {
-        return Some(WslStatus::Unavailable(WslUnavailableReason::NotWindows));
+/// A distribution's name as a file name part.
+fn safe_name(distro: &str) -> String {
+    distro
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect()
+}
+
+/// Where the last connection to `distro` wrote what it found.
+fn found_file(distro: &str) -> PathBuf {
+    std::env::temp_dir().join(format!("gitpoulpi-wsl-{}.found.json", safe_name(distro)))
+}
+
+/// Records what a connection to `distro` found about its git (ready with
+/// its version, or missing, or too old), for Settings to show: the runner
+/// runs in the daemon, Settings in a frontend, and no check of its own may
+/// start the WSL virtual machine for it (`check`). Next to the carried
+/// config, in the temporary folder.
+pub fn remember_found(distro: &str, status: &WslStatus) {
+    if let Ok(text) = serde_json::to_string(status) {
+        let _ = std::fs::write(found_file(distro), text);
     }
-    type Cache = Mutex<HashMap<String, (Instant, Option<WslStatus>)>>;
-    static CACHE: OnceLock<Cache> = OnceLock::new();
-    let cache = CACHE.get_or_init(Default::default);
-    let key = setting.trim().to_string();
-    let mut map = cache.lock().unwrap_or_else(|e| e.into_inner());
-    let (stale, value) = match map.get(&key) {
-        Some((at, value)) => (
-            at.elapsed() > Duration::from_secs(60) && value.is_some(),
-            value.clone(),
-        ),
-        None => (true, None),
-    };
-    if stale {
-        map.insert(key.clone(), (Instant::now(), value.clone()));
-        drop(map);
-        std::thread::spawn(move || {
-            let found = detect::probe(&key);
-            let cache = CACHE.get_or_init(Default::default);
-            cache
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .insert(key, (Instant::now(), Some(found)));
-        });
-    }
-    value
+}
+
+/// What the last connection to `distro` found ([`remember_found`]), `None`
+/// when no git command has run there yet.
+pub fn last_found(distro: &str) -> Option<WslStatus> {
+    let text = std::fs::read_to_string(found_file(distro)).ok()?;
+    serde_json::from_str(&text).ok()
 }
 
 #[cfg(test)]
@@ -624,7 +641,7 @@ mod tests {
     fn off_windows_the_status_says_so() {
         if !cfg!(windows) {
             assert_eq!(
-                status_cached(""),
+                check::WslChecker::global().status(""),
                 Some(WslStatus::Unavailable(WslUnavailableReason::NotWindows))
             );
             assert!(matches!(
@@ -634,6 +651,24 @@ mod tests {
                 })
             ));
         }
+    }
+
+    #[test]
+    fn what_a_connection_found_is_read_back() {
+        let distro = format!("Test Distro {}", std::process::id());
+        assert_eq!(last_found(&distro), None);
+        let ready = WslStatus::Ready {
+            distro: distro.clone(),
+            git_version: "2.43.0".into(),
+        };
+        remember_found(&distro, &ready);
+        assert_eq!(last_found(&distro), Some(ready));
+        let missing = WslStatus::Unavailable(WslUnavailableReason::GitMissing {
+            distro: distro.clone(),
+        });
+        remember_found(&distro, &missing);
+        assert_eq!(last_found(&distro), Some(missing));
+        let _ = std::fs::remove_file(found_file(&distro));
     }
 
     #[cfg(unix)]

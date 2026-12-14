@@ -108,17 +108,13 @@ impl Facts for TuiFacts<'_> {
         self.0.mcp_bind_in_force()
     }
 
-    /// Never waits: the first call starts a background check and answers
-    /// `None` ("checking"); the rows show the result once it is there.
-    /// Unit tests never probe `wsl.exe`: the rows they build stay at
-    /// "checking", whatever the machine has and whichever test ran first
-    /// (on Windows a finished probe added "Git in WSL" to the choices).
+    /// Only reads what the checker knows: these rows are built for every
+    /// page, the search and on every frame, so they never start a check
+    /// (the Git backend page does, `ask_wsl`). Unit tests' screens have an
+    /// inert checker: their rows stay at "checking", whatever the machine
+    /// has.
     fn wsl_status(&self, distro: &str) -> Option<gitpoulpi_core::domain::WslStatus> {
-        if cfg!(test) {
-            let _ = distro;
-            return None;
-        }
-        gitpoulpi_cli_backend::wsl::status_cached(distro)
+        self.0.wsl.status(distro)
     }
 }
 

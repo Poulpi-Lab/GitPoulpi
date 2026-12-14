@@ -11,7 +11,7 @@
 | 键 | 默认值 | 取值与作用 |
 |---|---|---|
 | `general.default_backend` | `"git2"` | 主 Git 后端的旧写法：`git2` 或 `system`。未设置 `git_backend.main` 时仍会读取（并且它的环境变量或 `--backend` 仍优先于文件中的 `git_backend.main`）。设置会写入 `git_backend.main` 并移除此键。见 [`[git_backend]`](#git_backend由哪种实现完成-git-的工作)。 |
-| `general.auto_stash` | `"ask"` | 当本地更改妨碍 checkout、pull、merge 或 rebase 时：`ask`（TUI 中弹出对话框；CLI 和 MCP 会失败并提示 `--autostash`）、`always`（stash、执行、pop）或 `never`（拒绝）。参见[自动 stash](log-and-history.md#自动-stash)。 |
+| `general.auto_stash` | `"ask"` | 当本地更改妨碍 checkout（包括新分支的 checkout）、pull、merge、rebase、cherry-pick、revert 或 stash 的 pop/apply 时：`ask`（TUI 中弹出对话框；CLI 和 MCP 会失败并提示 `--autostash`）、`always`（stash、执行、pop）或 `never`（拒绝）。参见[自动 stash](log-and-history.md#自动-stash)。 |
 | `general.include_untracked_in_autostash` | `false` | 自动 stash 也会包含未跟踪的文件。 |
 | `general.initial_commits_in_graph` | `5000` | Log 首先加载的 commit 数（至少 500）。设得更高会在超大仓库上消耗更多内存和绘制时间。 |
 | `general.lazy_load_commits_in_graph` | `true` | 滚动到接近末尾时加载更早的 commit。关闭后：Log 停在初始数量。 |

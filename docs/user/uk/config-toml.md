@@ -13,7 +13,7 @@
 | Ключ | Типово | Значення та дія |
 |---|---|---|
 | `general.default_backend` | `"git2"` | Старіше написання основного бекенду git: `git2` або `system`. Його й далі читають, коли `git_backend.main` не задано (а його змінна чи `--backend` і далі переважають `git_backend.main` у файлі). Налаштування записують `git_backend.main` і видаляють цей ключ. Див. [`[git_backend]`](#git_backend-яка-реалізація-виконує-роботу-git). |
-| `general.auto_stash` | `"ask"` | Коли локальні зміни блокують checkout, pull, merge або rebase: `ask` (діалог у TUI; CLI і MCP завершуються помилкою й називають `--autostash`), `always` (stash, виконати, pop) або `never` (відмовити). Див. [Auto-stash](log-and-history.md#auto-stash). |
+| `general.auto_stash` | `"ask"` | Коли локальні зміни блокують checkout (зокрема нової гілки), pull, merge, rebase, cherry-pick, revert або pop/apply stash: `ask` (діалог у TUI; CLI і MCP завершуються помилкою й називають `--autostash`), `always` (stash, виконати, pop) або `never` (відмовити). Див. [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | Auto-stash забирає також невідстежувані файли. |
 | `general.initial_commits_in_graph` | `5000` | Скільки commit'ів Log завантажує спочатку (щонайменше 500). Більше значення коштує пам'яті й часу малювання на величезних репозиторіях. |
 | `general.lazy_load_commits_in_graph` | `true` | Підвантажувати старіші commit'и, коли ви прокручуєте близько до кінця. Вимкнено: Log зупиняється на початковій кількості. |

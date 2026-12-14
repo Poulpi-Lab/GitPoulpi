@@ -585,8 +585,7 @@ Tudo isso também está disponível como `gitpoulpi fetch`, `pull` e `push` na
 
 Quando alterações não commitadas bloqueiam um checkout, pull, merge ou rebase, o
 GitPoulpi pode colocá-las de lado para você: ele faz stash delas, executa a
-operação e depois faz pop do stash. *Configurações > Sincronização > Auto-stash
-antes de checkout, pull, merge ou rebase* (`general.auto_stash`):
+operação e depois faz pop do stash. *Configurações > Sincronização > Auto-stash das alterações locais que bloqueiam uma operação* (`general.auto_stash`):
 
 - **perguntar** (padrão): um diálogo oferece *Fazer stash das alterações e continuar*, *Sempre fazer stash automaticamente* (o mesmo, e define `general.auto_stash = "always"` para você não ser perguntado de novo; Configurações > Sincronização reverte) ou *Cancelar*.
   A CLI e o MCP falham em vez disso e citam `--autostash`.
@@ -595,6 +594,11 @@ antes de checkout, pull, merge ou rebase* (`general.auto_stash`):
 *Incluir arquivos não rastreados no auto-stash* também leva os arquivos não
 rastreados. Uma árvore limpa nunca vê um stash. O stash, a operação e o pop podem
 ser desfeitos cada um.
+
+Ele também cobre o checkout que segue a criação de uma branch (*Criar branch aqui...*, uma branch remota ou um pull request feito checkout como nova branch), um rebase interativo, um cherry-pick, um revert e um pop ou apply de stash. Quando só arquivos não rastreados atrapalham e a opção acima está desligada, o stash leva os arquivos não rastreados que bloqueiam, e só eles.
+
+- **Uma nova branch**: suas alterações vão para um stash, a branch é criada e recebe checkout, e o stash é aplicado com pop sobre ela. Se não se aplicar de forma limpa ali, a branch continua com checkout, suas alterações são retiradas dos arquivos dela (uma cópia fica em `refs/gitpoulpi-backup/autostash-keep-<time>`) e mantidas como um stash comum, e a linha de status diz qual (*... foram mantidas em stash@{0}*); não há aviso. Desfazer desfaz a branch e depois o stash.
+- **Um pop ou apply de stash**: suas alterações viram primeiro um novo stash@{0} separado, então o stash escolhido desce uma posição; ele é aplicado e depois suas alterações voltam por cima com pop. O diálogo informa essa ordem. Se o stash escolhido entrar em conflito, suas alterações esperam em stash@{0} (o aviso) até os conflitos serem resolvidos. Enquanto há um auto-stash pendente, um pop ou apply de stash nunca faz stash por cima dele.
 
 Se o stash não puder ser recolocado (entra em conflito com o resultado, ou um merge
 ou rebase parou em seu próprio conflito), ele permanece na lista de stashes. Um

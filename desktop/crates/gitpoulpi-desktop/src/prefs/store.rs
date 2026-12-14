@@ -49,6 +49,9 @@ pub struct PrefsStore {
     watch: Watch,
     /// Counts the reads that were applied: a view that shows settings knows when to read them again.
     epoch: u64,
+    /// What Settings knows about git in WSL. Reading it runs nothing; only the Git backend page asks it
+    /// to look (`settings::git_backend_page::ask`), never the row builders.
+    wsl: std::sync::Arc<gitpoulpi_cli_backend::wsl::check::WslChecker>,
 }
 
 impl Global for PrefsStore {}
@@ -83,7 +86,21 @@ impl PrefsStore {
             dates,
             watch,
             epoch: 0,
+            wsl: gitpoulpi_cli_backend::wsl::check::WslChecker::global(),
         }
+    }
+
+    /// What Settings knows about git in WSL (see the field).
+    pub fn wsl(&self) -> &std::sync::Arc<gitpoulpi_cli_backend::wsl::check::WslChecker> {
+        &self.wsl
+    }
+
+    /// Replaces the WSL checker: the tests count what it would run.
+    pub fn set_wsl_checker(
+        cx: &mut App,
+        checker: std::sync::Arc<gitpoulpi_cli_backend::wsl::check::WslChecker>,
+    ) {
+        cx.global_mut::<PrefsStore>().wsl = checker;
     }
 
     pub fn get(cx: &App) -> &PrefsStore {

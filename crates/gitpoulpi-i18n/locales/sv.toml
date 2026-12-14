@@ -350,8 +350,8 @@ log_git_timings_help = "Listar varje git-anrop med den backend som körde det (l
 commit_count = "Räkna det totala antalet {$commits} med"
 # context: help of the setting above
 commit_count_help = "Hur statusraden får fram totalen i inlästa / totalt. Systemets git kör en git-process (normalt snabbast). libgit2 räknar inuti GitPoulpi och startar ingen process: välj det där det går långsamt att starta en process. Av visar bara de inlästa {$commits}. Gäller direkt."
-auto_stash = "Auto-{$stash} före checkout, {$pull}, {$merge} eller {$rebase}"
-auto_stash_help = { git = "Vad som görs när en checkout, pull, merge eller rebase blockeras av lokala ändringar. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör.", local = "Vad som görs när en checkout, pull, sammanslagning eller rebase blockeras av lokala ändringar. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör." }
+auto_stash = "Auto-{$stash} av lokala ändringar som blockerar en åtgärd"
+auto_stash_help = { git = "Vad som görs när lokala ändringar blockerar en operation, till exempel en checkout, pull, merge eller rebase. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör.", local = "Vad som görs när lokala ändringar blockerar en operation, till exempel en checkout, pull, sammanslagning eller rebase. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör." }
 include_untracked_in_autostash = "Ta med ospårade filer i auto-stash"
 include_untracked_in_autostash_help = "Om den automatiska stashen också tar ospårade filer (annars stashas och återställs bara spårade ändringar)."
 hosting_refresh_minutes = "Uppdatering av {$prs} och ärenden"
@@ -2347,6 +2347,7 @@ autostash_continue = { git = "Stasha ändringar och fortsätt", local = "Stasha 
 autostash_always = "Stasha alltid automatiskt"
 autostash_title = { git = "Lokala ändringar blockerar {operation}", local = "Lokala ändringar blockerar {operation}" }
 autostash_message = { git = "Dina lokala ändringar blockerar {operation} - stasha dem och fortsätta?", local = "Dina lokala ändringar blockerar {operation} - stasha dem och fortsätta?" }
+autostash_stash_order = { git = "Dina lokala ändringar blockerar {operation} - stasha dem först i en ny stash@{{0}}, tillämpa den valda stashen och sedan lägga tillbaka dina ändringar ovanpå?", local = "Dina lokala ändringar blockerar {operation} - stasha dem först i en ny stash@{{0}}, tillämpa den valda stashen och sedan lägga tillbaka dina ändringar ovanpå?" }
 tip_fetch_all = { git = "Ladda ned nya {$commits} och grenar från alla remotes; inget mergas", local = "Ladda ned nya {$commits} och grenar från alla remotes; inget slås ihop" }
 tip_pull_merge = { git = "Fetch, sedan fast-forward av grenen, eller merge om den har divergerat", local = "Hämta, sedan fast-forward av grenen, eller sammanslagning om den har divergerat" }
 tip_pull_ff_only = { git = "Fetch, sedan bara fast-forward; en divergerad gren avvisas", local = "Hämta, sedan bara fast-forward; en divergerad gren avvisas" }
@@ -5632,6 +5633,7 @@ error_line = "fel: {error}"
 optimistic_wait = "Inte skickat: {name} visas i förväg medan {action} pågår. Försök igen efteråt."
 optimistic_rolled_back = "{action} misslyckades; ändringen som visades i förväg togs tillbaka. {error}"
 folder_left_in_place = "Mappen {path} lämnades kvar: den används av ett annat program"
+autostash_kept = "Dina ändringar gick inte att tillämpa rent på den nya grenen: de finns kvar i stash@{{{id}}}"
 unsaved_changes = "osparade ändringar i {path} - spara eller förkasta dem först"
 auto_fetching = { git = "automatisk fetch av alla remotes...", local = "automatisk hämtning av alla remotes..." }
 ai_wrote_commit = { git = "AI skrev ett commitmeddelande - granska det och gör sedan commit", local = "AI skrev ett incheckningsmeddelande - granska det och gör sedan incheckning" }
@@ -11293,6 +11295,7 @@ wsl_distro = "WSL-distribution"
 wsl_distro_help = "Linux-distributionen som Git i WSL körs i, med namnet från `wsl --list`; tomt: WSL:s standarddistribution. Git i WSL väljs som huvudbackend eller för varje åtgärd (bara Windows). Det startar en enda wsl.exe för alla sina git-kommandon; hooks körs i Linux, Git LFS behöver git-lfs i distributionen och SSH använder distributionens egna nycklar och agent."
 wsl_ready = "Git i WSL: {distro}, git {version}"
 wsl_checking = "Git i WSL: kontrollerar..."
+wsl_found = "Git i WSL: {distro}, git inte kontrollerat än (det första git-kommandot som körs där kontrollerar det)"
 wsl_unavailable = "Git i WSL är inte tillgängligt: {reason}"
 wsl_mixed = "Vissa åtgärder som läser indexet använder Git i WSL och andra en Windows-backend: var och en läser om alla filer som den andra har uppdaterat, vilket är långsamt i ett stort repository. Håll varje repository på en sida."
 wsl_not_windows = "det fungerar bara på Windows."

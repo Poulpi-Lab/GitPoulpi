@@ -185,7 +185,7 @@ pub fn wording(kind: FailureKind, text: &str) -> Option<(String, String)> {
 }
 
 /// Whether the daemon's auto-stash applies to `action` (it only reads the
-/// flag for these).
+/// flag for these: `autostash::operation_word` in the daemon).
 fn stashable(action: &Action) -> bool {
     matches!(
         action,
@@ -194,8 +194,17 @@ fn stashable(action: &Action) -> bool {
             | Action::CheckoutBranch(_)
             | Action::CheckoutCommit(_)
             | Action::CheckoutThen { .. }
+            | Action::BranchCreate { .. }
+            | Action::BranchCreateTracking { .. }
+            | Action::CheckoutPullRequestHead { .. }
             | Action::Merge(_)
             | Action::Rebase(_)
+            | Action::RebaseInteractive(_)
+            | Action::CherryPick(_)
+            | Action::CherryPickMany(_)
+            | Action::Revert { .. }
+            | Action::StashPop(_)
+            | Action::StashApply(_)
     )
 }
 

@@ -329,7 +329,16 @@ pub(super) fn dispatch_plain(backend: &dyn GitBackend, request: &Request) -> Dis
         }
         OperationKind::StashPop => {
             let id: StashId = arg_or_err!(args, "id", request.id);
-            to_json!(backend.stash_pop(&repo, id))
+            // The auto-stash's own pop after a stash pop/apply (`autostash`).
+            if args
+                .get("over_unstaged")
+                .and_then(serde_json::Value::as_bool)
+                == Some(true)
+            {
+                to_json!(crate::autostash::pop_over_unstaged(backend, &repo, id))
+            } else {
+                to_json!(backend.stash_pop(&repo, id))
+            }
         }
         OperationKind::StashApply => {
             let id: StashId = arg_or_err!(args, "id", request.id);

@@ -481,7 +481,7 @@ impl RemoteUi {
             if let Some(ticket) = needed.ticket {
                 crate::daemon_link::cancel_ticket(ticket);
             }
-            return msg::autostash_message(&operation);
+            return gitpoulpi_app::autostash_banner::question_line(&operation);
         }
         self.hold_ticket(needed.ticket);
         self.pending_autostash = Some(needed.action);
@@ -491,7 +491,7 @@ impl RemoteUi {
             col,
             row,
         ));
-        msg::autostash_message(&operation)
+        gitpoulpi_app::autostash_banner::question_line(&operation)
     }
 }
 

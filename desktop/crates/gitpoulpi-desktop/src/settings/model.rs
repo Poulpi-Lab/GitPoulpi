@@ -93,7 +93,11 @@ pub fn own_item(row: Row) -> Item {
 }
 
 /// What the shared builders ask the desktop: the Colors row's chips and whether `--lang` chose the language.
-struct DesktopFacts<'a>(&'a [shared::Swatch], bool);
+struct DesktopFacts<'a>(
+    &'a [shared::Swatch],
+    bool,
+    &'a gitpoulpi_cli_backend::wsl::check::WslChecker,
+);
 
 impl Facts for DesktopFacts<'_> {
     fn theme_swatches(&self) -> Vec<shared::Swatch> {
@@ -139,8 +143,10 @@ impl Facts for DesktopFacts<'_> {
         gitpoulpi_app::dates::format_date(pattern, now, false)
     }
 
+    /// Only a read: these rows are built for every page, the palette's values and every settings
+    /// re-read, so they never start a look at WSL (the Git backend page does, `git_backend_page::ask`).
     fn wsl_status(&self, distro: &str) -> Option<gitpoulpi_core::domain::WslStatus> {
-        super::git_backend_page::wsl_status(distro)
+        self.2.status(distro)
     }
 
     /// The machine policy's locks and the install record, as the terminal UI reads them: a row the
@@ -192,7 +198,11 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
     let cx = PoolCtx {
         config: common,
         own: common,
-        facts: &DesktopFacts(&extras.swatches, store.language_from_command_line()),
+        facts: &DesktopFacts(
+            &extras.swatches,
+            store.language_from_command_line(),
+            store.wsl(),
+        ),
     };
     let pool = shared::pool(&cx);
     let tables = pages::tables();
@@ -561,11 +571,15 @@ mod tests {
     /// The Settings theme list leaves out the 16-colour `terminal` preset (not readable in a window).
     #[test]
     fn the_theme_options_leave_out_the_terminal_preset() {
-        let slugs: Vec<String> = DesktopFacts(&[], false)
-            .theme_options()
-            .into_iter()
-            .map(|(_, slug)| slug)
-            .collect();
+        let slugs: Vec<String> = DesktopFacts(
+            &[],
+            false,
+            &gitpoulpi_cli_backend::wsl::check::WslChecker::inert(),
+        )
+        .theme_options()
+        .into_iter()
+        .map(|(_, slug)| slug)
+        .collect();
         assert_eq!(slugs[0], gitpoulpi_config::THEME_SYSTEM);
         assert!(slugs.iter().any(|s| s == "nord"), "{slugs:?}");
         assert!(!slugs.iter().any(|s| s == "terminal"), "{slugs:?}");

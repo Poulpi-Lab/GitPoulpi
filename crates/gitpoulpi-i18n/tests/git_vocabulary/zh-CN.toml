@@ -33,6 +33,7 @@ local_mode = [
   "merge_view.desc_cherry_pick",
   "merge_view.desc_revert",
   "merge_view.side_current_onto",
+  "remotes.autostash_stash_order",
   "remotes.pushing_tag",
   "settings.translate_git_terms_help",
   "settings_general.external_diff_tool_help",
@@ -46,4 +47,5 @@ local_mode = [
   "typed_error.needs_autostash",
   "typed_error.pending_autostash",
   "typed_error.undo_stash_changed",
+  "window.autostash_kept",
 ]

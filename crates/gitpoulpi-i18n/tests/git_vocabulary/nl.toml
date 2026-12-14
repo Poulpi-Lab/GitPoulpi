@@ -9,10 +9,12 @@ local_mode = [
   "help_text.merge_conflict_editor_1",
   "input.annotating_tag",
   "input.creating_annotated_tag_at",
+  "remotes.autostash_stash_order",
   "remotes.pushing_tag",
   "settings.translate_git_terms_help",
   "settings_general.external_diff_tool_help",
   "settings_general.external_merge_tool_help",
   "settings_general.external_merge_tool_placeholder",
   "typed_error.needs_autostash",
+  "window.autostash_kept",
 ]

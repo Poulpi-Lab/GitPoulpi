@@ -77,15 +77,18 @@ pub(super) async fn rebase_command(
         let outcome: RebaseOutcome = session
             .call(
                 OperationKind::RebaseInteractive,
-                json!({
-                    "request": InteractiveRebase {
-                        upstream,
-                        onto: onto_commit,
-                        steps,
-                        autosquash,
-                        cherry_pick: false,
-                    },
-                }),
+                with_autostash(
+                    json!({
+                        "request": InteractiveRebase {
+                            upstream,
+                            onto: onto_commit,
+                            steps,
+                            autosquash,
+                            cherry_pick: false,
+                        },
+                    }),
+                    autostash,
+                ),
             )
             .await?;
         let human = rebase_outcome_human(&outcome);

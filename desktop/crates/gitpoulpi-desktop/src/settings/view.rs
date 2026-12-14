@@ -131,6 +131,8 @@ pub struct SettingsView {
     pub(super) inputs_stale: bool,
     _subs: Vec<Subscription>,
     input_subs: Vec<Subscription>,
+    /// The WSL distributions this opening of Settings already looked at (`ask_wsl`).
+    wsl_asked: std::collections::HashSet<String>,
 }
 
 impl SettingsView {
@@ -225,6 +227,7 @@ impl SettingsView {
             blank_inputs: Default::default(),
             _subs: subs,
             input_subs: Vec::new(),
+            wsl_asked: Default::default(),
         };
         this.ask_daemon(cx);
         this.ask_workflow_branches(cx);
@@ -800,6 +803,35 @@ impl SettingsView {
     }
 
     /// Called by the renderer: re-reads when the settings changed (an edit from outside, a write).
+    /// With the Git backend page on screen, looks at the WSL distribution the settings name, once per
+    /// distribution per opening of Settings (`wsl.exe --list` only, `git_backend_page::ask`), and shows
+    /// the answer when the look ends. The one place a look starts on its own: never from the row
+    /// builders, a focus change, a settings re-read or a timer.
+    pub(super) fn ask_wsl(&mut self, cx: &mut Context<Self>) {
+        if self.page != Page::GitBackend {
+            return;
+        }
+        let store = PrefsStore::get(cx);
+        let key = store.common().git_backend.wsl_distro.trim().to_string();
+        if !self.wsl_asked.insert(key) {
+            return;
+        }
+        let checker = std::sync::Arc::clone(store.wsl());
+        super::git_backend_page::ask(cx);
+        cx.spawn(async move |this, cx| {
+            while checker.busy() {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_millis(100))
+                    .await;
+            }
+            let _ = this.update(cx, |this, cx| {
+                this.build_pages(cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     pub(super) fn refresh_if_stale(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if PrefsStore::get(cx).epoch() != self.seen_epoch {
             self.reload(window, cx);

@@ -52,9 +52,11 @@ pub trait Facts {
     }
 
     /// What the last check of git in WSL found for the distribution
-    /// `distro` names (empty: WSL's default). `None`: not known yet (the
-    /// check runs in the background; a frontend never waits for it). Off
-    /// Windows: unavailable, not Windows.
+    /// `distro` names (empty: WSL's default). `None`: not known yet. Only a
+    /// read: rows are built on every frame, focus change and settings
+    /// re-read, so this never starts a check (the frontend starts one when
+    /// the Git backend page is shown, `gitpoulpi_cli_backend::wsl::check`).
+    /// Off Windows: unavailable, not Windows.
     fn wsl_status(&self, _distro: &str) -> Option<gitpoulpi_core::domain::WslStatus> {
         (!cfg!(windows)).then_some(gitpoulpi_core::domain::WslStatus::Unavailable(
             gitpoulpi_core::domain::WslUnavailableReason::NotWindows,

@@ -593,8 +593,7 @@ Todo ello está también disponible como `gitpoulpi fetch`, `pull` y `push` en l
 
 Cuando unos cambios sin commit bloquean un checkout, pull, merge o rebase,
 GitPoulpi puede apartarlos por ti: hace stash, ejecuta la operación y luego hace
-pop del stash. *Ajustes > Sincronización > Auto-stash antes de checkout, pull,
-merge o rebase* (`general.auto_stash`):
+pop del stash. *Ajustes > Sincronización > Auto-stash de los cambios locales que bloquean una operación* (`general.auto_stash`):
 
 - **preguntar** (por defecto): un diálogo ofrece *Hacer stash de los cambios y continuar*, *Hacer stash siempre automáticamente* (lo mismo, y establece `general.auto_stash = "always"` para que no vuelva a preguntarte; Ajustes > Sincronización lo revierte) o *Cancelar*.
   La CLI y el MCP fallan en su lugar y nombran `--autostash`.
@@ -603,6 +602,11 @@ merge o rebase* (`general.auto_stash`):
 *Incluir archivos sin seguimiento en el auto-stash* también incluye los archivos
 sin seguimiento. Un árbol limpio nunca ve un stash. El stash, la operación y el
 pop se pueden deshacer cada uno por separado.
+
+También cubre el checkout que sigue a crear una rama (*Crear rama aquí...*, una rama remota o una pull request que se extrae como rama nueva), un rebase interactivo, un cherry-pick, un revert y un pop o apply de stash. Cuando solo estorban archivos sin seguimiento y el ajuste de arriba está desactivado, el stash toma los archivos sin seguimiento que bloquean, y solo esos.
+
+- **Una rama nueva**: tus cambios van a un stash, la rama se crea y se extrae, y el stash se aplica sobre ella con pop. Si no se aplica limpiamente, la rama queda extraída, tus cambios se retiran de sus archivos (se guarda una copia en `refs/gitpoulpi-backup/autostash-keep-<time>`) y se conservan como un stash normal, y la línea de estado dice cuál (*... se conservan en stash@{0}*); no hay aviso. Deshacer revierte la rama y luego el stash.
+- **Un pop o apply de stash**: tus cambios pasan primero a un stash@{0} nuevo y aparte, así que el stash elegido baja un puesto; se aplica, y luego tus cambios vuelven encima con pop. El diálogo indica este orden. Si el stash elegido entra en conflicto, tus cambios esperan en stash@{0} (el aviso) hasta que se resuelvan los conflictos. Mientras hay un auto-stash pendiente, un pop o apply de stash nunca hace stash encima de él.
 
 Si el stash no se puede restaurar (entra en conflicto con el resultado, o un merge
 o rebase se detuvo por su propio conflicto), se queda en la lista de stashes. Un

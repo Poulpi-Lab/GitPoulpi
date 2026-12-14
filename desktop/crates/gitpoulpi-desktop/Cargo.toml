@@ -71,7 +71,7 @@ gitpoulpi-core = { path = "../../../crates/gitpoulpi-core" }
 # lets the daemon list them and the shared section rule show those Refs sections.
 gitpoulpi-app = { path = "../../../crates/gitpoulpi-app", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "azure-devops", "bitbucket", "jira", "trello", "gitea", "linear", "youtrack", "redmine", "gerrit", "local-issues", "mcp", "conversation", "review", "board", "mermaid", "image-view", "workspaces", "global-search"] }
 gitpoulpi-config = { path = "../../../crates/gitpoulpi-config" }
-# Settings > Git backend: what the last check of git in WSL found (`wsl::status_cached`).
+# Settings > Git backend: what the last look at git in WSL found (`wsl::check`).
 gitpoulpi-cli-backend = { path = "../../../crates/gitpoulpi-cli-backend", default-features = false }
 # `join::run_add`: a second start with a folder opens a tab of the window that is already open.
 gitpoulpi-daemon = { path = "../../../crates/gitpoulpi-daemon", default-features = false }

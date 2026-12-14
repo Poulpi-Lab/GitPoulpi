@@ -11,7 +11,7 @@
 | キー | 既定値 | 値と効果 |
 |---|---|---|
 | `general.default_backend` | `"git2"` | メインの git バックエンドの古い書き方：`git2` または `system`。`git_backend.main` が設定されていないときは今も読まれます（その環境変数や `--backend` は、ファイル内の `git_backend.main` よりも引き続き優先されます）。設定は `git_backend.main` を書き込み、このキーを削除します。[`[git_backend]`](#git_backendgit-の処理をどの実装が行うか) を参照してください。 |
-| `general.auto_stash` | `"ask"` | ローカルの変更が checkout、pull、merge、rebase を妨げるとき：`ask`（TUI ではダイアログ。CLI と MCP は失敗して `--autostash` を案内）、`always`（stash、実行、pop）、`never`（拒否）。[自動 stash](log-and-history.md)を参照してください。 |
+| `general.auto_stash` | `"ask"` | ローカルの変更が checkout（新しいブランチの checkout も含む）、pull、merge、rebase、cherry-pick、revert、stash の pop/apply を妨げるとき：`ask`（TUI ではダイアログ。CLI と MCP は失敗して `--autostash` を案内）、`always`（stash、実行、pop）、`never`（拒否）。[自動 stash](log-and-history.md)を参照してください。 |
 | `general.include_untracked_in_autostash` | `false` | 自動 stash で未追跡ファイルも対象にします。 |
 | `general.initial_commits_in_graph` | `5000` | ログが最初に読み込む commit 数（最小 500）。大きくすると、巨大なリポジトリでメモリと描画時間が増えます。 |
 | `general.lazy_load_commits_in_graph` | `true` | 末尾付近までスクロールすると、古い commit を読み込みます。オフの場合、ログは最初の件数で止まります。 |

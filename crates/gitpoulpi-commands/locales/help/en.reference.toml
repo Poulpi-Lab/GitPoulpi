@@ -1269,3 +1269,11 @@ repo-auth = "Which identity this repository authenticates with (HTTPS and SSH): 
 "sequence validate" = "Check a sequence against the step vocabulary: unknown or excluded steps, bad options, a forced pause. Without an id or a file, every visible sequence. Exit code 2 when anything has a problem"
 "sequence validate --file" = "Check the sequences in this TOML file (`[[sequences]]`) instead"
 "sequence validate --id" = "The sequence id"
+"branch create --checkout" = "Check the new branch out too, in the same operation (one undo)"
+"branch create --autostash" = "With `--checkout`: stash local changes that block the checkout, create and check out, then pop the stash on the new branch. When the changes do not apply cleanly there, they stay in the stash list as an ordinary stash (`warnings` in the output says which)"
+"branch track --autostash" = "Stash local changes that block the checkout, create and check out, then pop the stash on the new branch (kept as an ordinary stash when it does not apply cleanly there)"
+"stash pop --autostash" = "Local changes in the way: stash them first as a new, separate stash@{0} (the chosen stash moves to the next index), pop the chosen one, then pop yours back on top"
+"stash apply --autostash" = "Local changes in the way: stash them first as a new, separate stash@{0} (the chosen stash moves to the next index), apply the chosen one, then pop yours back on top"
+"cherry-pick --autostash" = 'Stash local changes that block this, run it, then pop the stash (what `general.auto_stash = "always"` does)'
+"revert --autostash" = 'Stash local changes that block this, run it, then pop the stash (what `general.auto_stash = "always"` does)'
+"hosting checkout-pr --autostash" = 'Stash local changes that block this, run it, then pop the stash (what `general.auto_stash = "always"` does)'

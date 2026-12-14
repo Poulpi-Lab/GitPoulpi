@@ -2,9 +2,11 @@
 //! the Push button (`remotes_ui::push_anchor`), its caption naming what happened, a row per answer, Esc or
 //! a click away to cancel.
 //!
-//! - an operation refused because local changes are in the way (a ref's checkout, merge or rebase, a
-//!   commit's detached checkout or cherry-pick, a pull): "Stash changes and continue", "Always stash
-//!   automatically", Cancel (`remotes_ui::autostash_entries`);
+//! - an operation refused because local changes are in the way (every operation the daemon's auto-stash
+//!   covers: a checkout, a branch created and checked out, merge, rebase, pull, cherry-pick, revert,
+//!   stash pop/apply): "Stash changes and continue", "Always stash automatically", Cancel
+//!   (`remotes_ui::autostash_entries`), the status line saying what will happen
+//!   (`autostash_banner::question_line`);
 //! - a push the remote refused because it moved on: "Pull (merge), then push", "Force push (with
 //!   lease)...", Cancel (`remotes_ui::diverged_entries`); the force push has its own confirmation.
 //!
@@ -60,7 +62,10 @@ impl Workspace {
             if let Some(ticket) = ticket {
                 gitpoulpi_link::cancel_ticket(ticket);
             }
-            return self.say(m::autostash_message(&operation), cx);
+            return self.say(
+                gitpoulpi_app::autostash_banner::question_line(&operation),
+                cx,
+            );
         }
         let rows = vec![
             Some((
@@ -78,7 +83,10 @@ impl Workspace {
         ];
         self.open_question_menu(m::autostash_title(&operation), rows, ticket, window, cx);
         self.pending_autostash = Some(action);
-        self.say(m::autostash_message(&operation), cx);
+        self.say(
+            gitpoulpi_app::autostash_banner::question_line(&operation),
+            cx,
+        );
     }
 
     /// A push the remote refused: a diverged branch is asked about (a menu at the Push button); any other

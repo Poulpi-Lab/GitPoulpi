@@ -1,7 +1,7 @@
 //! The Log at fractional display scales (125 %, 150 %, 175 %, and 100 %), with column widths that end
 //! between two device pixels: the toolkit rounds every length and box edge to device pixels on its own,
 //! so anything placed by its own arithmetic can land a pixel away from its neighbour. Checked through the
-//! real window, with the widths set by dragging the column edges by fractional amounts:
+//! real window, with fractional preferred widths (a drag lands its edge on a device pixel):
 //! - the line from a ref pill to its commit touches the pill;
 //! - the `+N` refs, expanded down the Ref column, stay inside it: the Log's left border shows down the
 //!   list and the list ends on the column's edge;
@@ -90,31 +90,22 @@ fn rest_point(win: &mut Win, ix: usize) -> gpui_kit::Point<Pixels> {
     point(b.right() - px(40.0), b.center().y)
 }
 
-/// Drags the edge band `sel` sideways by `dx` logical pixels with the mouse.
-fn drag_edge(cx: &mut TestAppContext, win: &mut Win, sel: &str, dx: f32) {
-    let from = bounds(win, sel).center();
-    g::drag(cx, win.window, from, point(from.x + px(dx), from.y));
-    let away = rest_point(win, 0);
-    win.v.simulate_mouse_move(away, None, NO_MODS);
-    redraw(cx, win);
-}
-
-/// The Ref and Graph columns given widths that end between device pixels at the scale `s`, set by
-/// dragging their right edges: each ends 0.4 device pixel past a whole one, so the toolkit rounds each
-/// width down while their sum (where the Graph column ends) rounds up. Laid side by side the cells end a
-/// device pixel left of an edge placed by one offset: anything not derived from one snapped edge shows it.
+/// The Ref and Graph columns given widths that end between device pixels at the scale `s`: each ends 0.4
+/// device pixel past a whole one, so the toolkit rounds each width down while their sum (where the Graph
+/// column ends) rounds up. Laid side by side the cells end a device pixel left of an edge placed by one
+/// offset: anything not derived from one snapped edge shows it. Set as preferences (a width a fit to the
+/// content or the zoom can give): a drag puts the edge it holds on a device pixel.
 fn fractional_widths(cx: &mut TestAppContext, win: &mut Win, s: f32) {
-    for (sel, dev_w, pick) in [
-        ("log-handle-0", 180.4f32, 0usize),
-        ("log-handle-1", 100.4, 1),
-    ] {
-        let target = dev_w / s;
-        let drawn = win.ws.read_with(cx, |ws, cx| {
-            let l = ws.log.read(cx).column_layout();
-            [l.ref_w, l.graph_w][pick]
-        });
-        drag_edge(cx, win, sel, target - drawn);
-    }
+    let log = win.ws.read_with(cx, |ws, _| ws.log.clone());
+    cx.update(|cx| {
+        log.update(cx, |log, cx| {
+            let mut w = log.column_prefs();
+            w.ref_w = 180.4 / s;
+            w.graph_w = 100.4 / s;
+            log.set_column_prefs(w, cx);
+        })
+    });
+    redraw(cx, win);
     let l = win
         .ws
         .read_with(cx, |ws, cx| ws.log.read(cx).column_prefs());

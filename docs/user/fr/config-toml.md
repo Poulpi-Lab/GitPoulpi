@@ -13,7 +13,7 @@ fermeture des Paramètres).
 | Clé | Défaut | Valeurs et effet |
 |---|---|---|
 | `general.default_backend` | `"git2"` | L'ancienne orthographe du moteur Git principal : `git2` ou `system`. Toujours lue quand `git_backend.main` n'est pas défini (et sa variable ou `--backend` l'emportent toujours sur un `git_backend.main` du fichier). Les Paramètres écrivent `git_backend.main` et retirent cette clé. Voir [`[git_backend]`](#git_backend-quelle-implémentation-fait-le-travail-de-git). |
-| `general.auto_stash` | `"ask"` | Quand des modifications locales bloquent un checkout (aussi celui d'une nouvelle branche), un pull, un merge, un rebase, un cherry-pick, un revert ou un pop/apply de stash : `ask` (une boîte de dialogue dans la TUI ; la CLI et MCP échouent et nomment `--autostash`), `always` (stash, exécution, pop) ou `never` (refuser). Voir [Auto-stash](log-and-history.md#auto-stash). |
+| `general.auto_stash` | `"ask"` | Quand des modifications locales bloquent un checkout (y compris celui d'une nouvelle branche), un pull, un merge, un rebase, un cherry-pick, un revert ou un pop/apply de stash : `ask` (une boîte de dialogue dans la TUI ; la CLI et MCP échouent et nomment `--autostash`), `always` (stash, exécution, pop) ou `never` (refuser). Voir [Auto-stash](log-and-history.md#auto-stash). |
 | `general.include_untracked_in_autostash` | `false` | L'auto-stash prend aussi les fichiers non suivis. |
 | `general.initial_commits_in_graph` | `5000` | Commits que le Log charge d'abord (au moins 500). Plus élevé coûte de la mémoire et du temps de dessin sur les énormes dépôts. |
 | `general.lazy_load_commits_in_graph` | `true` | Charge les commits plus anciens quand vous défilez près de la fin. Désactivé : le Log s'arrête au nombre initial. |

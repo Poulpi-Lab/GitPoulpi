@@ -2302,7 +2302,7 @@ autostash_continue = { git = "Stashnout změny a pokračovat", local = "Odložit
 autostash_always = { git = "Vždy stashnout automaticky", local = "Vždy automaticky odložit" }
 autostash_title = { git = "Místní změny blokují operaci {operation}", local = "Místní změny blokují operaci {operation}" }
 autostash_message = { git = "vaše místní změny blokují operaci {operation} - stashnout je a pokračovat?", local = "vaše místní změny blokují operaci {operation} - odložit je a pokračovat?" }
-autostash_stash_order = { git = "vaše místní změny blokují operaci {operation} - nejdřív je stashnout do nového stash@{{0}}, použít vybraný stash a pak vrátit vaše změny navrch?", local = "vaše místní změny blokují operaci {operation} - nejdřív je odložit do nového stash@{{0}}, použít vybraný a pak vrátit vaše změny navrch?" }
+autostash_stash_order = { git = "vaše místní změny blokují operaci {operation} - nejdřív je stashnout do nového stash@{{0}}, použít vybraný stash a pak vrátit vaše změny navrch?", local = "vaše místní změny blokují operaci {operation} - nejdřív je odložit do nového stash@{{0}}, použít vybrané odložené změny a pak vrátit vaše změny navrch?" }
 tip_fetch_all = { git = "Stáhnout nové commity a větve ze všech remote; žádný merge se neprovádí", local = "Stáhnout nové commity a větve ze všech remote; nic se neslučuje" }
 tip_pull_merge = { git = "Fetch, poté fast-forward větve, nebo merge, pokud se rozešla", local = "Načíst, poté fast-forward větve, nebo sloučení, pokud se rozešla" }
 tip_pull_ff_only = { git = "Fetch, poté jen fast-forward; rozešlá větev se odmítne", local = "Načíst, poté jen fast-forward; rozešlá větev se odmítne" }

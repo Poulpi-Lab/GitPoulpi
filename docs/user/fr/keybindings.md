@@ -479,7 +479,7 @@ groupe.
 
 ### Une touche pour chaque commande
 
-Chaque ligne de la palette se termine par un bouton touche (`[k]`), et `Alt+K` fait la même chose sur la ligne en surbrillance : il ouvre **Paramètres > Clavier et souris** filtré sur le raccourci de cette commande, prêt à être réaffecté. Une commande sans raccourci propre en reçoit un ici : elle figure sous **Commandes de la palette**, sans touche par défaut, et la touche que vous lui donnez lance la commande exactement comme le fait son choix dans la palette (une commande qui ne peut pas s'exécuter maintenant dit pourquoi). La ligne affiche alors votre touche.
+Chaque ligne de la palette se termine par un bouton touche (`[k]` ; une icône de clavier dans la fenêtre de bureau), et `Alt+K` fait la même chose sur la ligne en surbrillance : il ouvre **Paramètres > Clavier et souris** filtré sur le raccourci de cette commande, prêt à être réaffecté. Une commande sans raccourci propre en reçoit un ici : elle figure sous **Commandes de la palette**, sans touche par défaut, et la touche que vous lui donnez lance la commande exactement comme le fait son choix dans la palette (une commande qui ne peut pas s'exécuter maintenant dit pourquoi). La ligne affiche alors votre touche.
 
 Dans `tui.toml`, c'est la table `[keybindings.palette]`, nommée d'après la commande (`toggle_minimap = "Ctrl+Alt+M"`). Une touche en conflit avec une autre action s'affiche en rouge, et `c` sur sa ligne liste toutes les actions avec lesquelles elle est en conflit.
 

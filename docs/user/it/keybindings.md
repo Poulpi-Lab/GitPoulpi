@@ -481,7 +481,7 @@ per vederne l'intero gruppo.
 
 ### Un tasto per qualsiasi comando
 
-Ogni riga della palette termina con un pulsante tasto (`[k]`), e `Alt+K` fa lo stesso sulla riga evidenziata: apre **Impostazioni > Tastiera e mouse** filtrato sulla scorciatoia di quel comando, pronto per essere riassegnato. Un comando senza scorciatoia propria ne riceve una qui: compare in **Comandi della palette**, senza tasto di default, e il tasto che gli assegni esegue il comando esattamente come sceglierlo nella palette (un comando che ora non può partire ne dice il motivo). La riga mostra poi il tuo tasto.
+Ogni riga della palette termina con un pulsante tasto (`[k]`; un'icona della tastiera nella finestra desktop), e `Alt+K` fa lo stesso sulla riga evidenziata: apre **Impostazioni > Tastiera e mouse** filtrato sulla scorciatoia di quel comando, pronto per essere riassegnato. Un comando senza scorciatoia propria ne riceve una qui: compare in **Comandi della palette**, senza tasto di default, e il tasto che gli assegni esegue il comando esattamente come sceglierlo nella palette (un comando che ora non può partire ne dice il motivo). La riga mostra poi il tuo tasto.
 
 In `tui.toml` è la tabella `[keybindings.palette]`, con il nome del comando (`toggle_minimap = "Ctrl+Alt+M"`). Un tasto in conflitto con un'altra azione è mostrato in rosso, e `c` sulla sua riga elenca tutte le azioni con cui è in conflitto.
 

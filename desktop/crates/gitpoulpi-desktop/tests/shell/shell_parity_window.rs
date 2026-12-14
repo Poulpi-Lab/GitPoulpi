@@ -550,8 +550,16 @@ fn the_palette_rows_span_the_list_align_their_shortcut_dim_unavailable_rows_and_
         "{footer:?}"
     );
 
-    // The shortcut sits at the right, then the `[k]` button at the very end of the row.
+    // The shortcut sits at the right, then the `[k]` button at the very end of the row, drawn as a small
+    // keyboard icon (falsified: with the `[k]` text back, no icon is drawn).
     let key = must(cx, w.window, "pick-key-0");
+    let icon = must(cx, w.window, "pick-key-icon-0");
+    assert!(
+        icon.size.width > px(0.0)
+            && icon.size.width <= key.size.width
+            && icon.origin.x >= key.origin.x,
+        "the keyboard icon sits in the button: {icon:?} / {key:?}"
+    );
     assert!(
         (r0.origin.x + r0.size.width - (key.origin.x + key.size.width)).abs() < px(16.0),
         "the [k] button ends the row: {key:?} / {r0:?}"

@@ -473,7 +473,7 @@ Bezeichnungen beginnen mit einer Kategorie, etwa `Navigation:`, `Refs:`, `Git:`,
 
 ### Eine Taste für jeden Befehl
 
-Jede Zeile der Palette endet mit einer Tasten-Schaltfläche (`[k]`), und `Alt+K` tut dasselbe für die markierte Zeile: Es öffnet **Einstellungen > Tastatur & Maus**, gefiltert auf das Kürzel dieses Befehls, bereit zum Neubelegen. Ein Befehl ohne eigenes Kürzel bekommt hier eines: Er steht unter **Palette-Befehle**, standardmäßig ohne Taste, und eine Taste, die Sie ihm geben, führt den Befehl genauso aus wie seine Auswahl in der Palette (ein Befehl, der jetzt nicht laufen kann, nennt den Grund). Die Zeile zeigt dann Ihre Taste.
+Jede Zeile der Palette endet mit einer Tasten-Schaltfläche (`[k]`; im Desktop-Fenster ein Tastatursymbol), und `Alt+K` tut dasselbe für die markierte Zeile: Es öffnet **Einstellungen > Tastatur & Maus**, gefiltert auf das Kürzel dieses Befehls, bereit zum Neubelegen. Ein Befehl ohne eigenes Kürzel bekommt hier eines: Er steht unter **Palette-Befehle**, standardmäßig ohne Taste, und eine Taste, die Sie ihm geben, führt den Befehl genauso aus wie seine Auswahl in der Palette (ein Befehl, der jetzt nicht laufen kann, nennt den Grund). Die Zeile zeigt dann Ihre Taste.
 
 In der `tui.toml` ist das die Tabelle `[keybindings.palette]`, benannt nach dem Befehl (`toggle_minimap = "Ctrl+Alt+M"`). Eine Taste, die mit einer anderen Aktion kollidiert, erscheint rot, und `c` in ihrer Zeile listet alle Aktionen auf, mit denen sie kollidiert.
 

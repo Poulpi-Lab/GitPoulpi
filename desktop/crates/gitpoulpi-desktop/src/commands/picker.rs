@@ -598,7 +598,20 @@ impl Render for Picker {
                                         .bg(skin.hover)
                                         .text_color(skin.text)
                                         .cursor_pointer()
-                                        .child("[k]")
+                                        // The terminal UI's `[k]` (set this command's shortcut), drawn as
+                                        // a small keyboard.
+                                        .child(
+                                            div()
+                                                .debug_selector(move || {
+                                                    format!("pick-key-icon-{ix}")
+                                                })
+                                                .child(
+                                                    gpui_kit::component::Icon::new(
+                                                        gpui_kit::assets::IconName::Keyboard,
+                                                    )
+                                                    .size(zpx(14.0)),
+                                                ),
+                                        )
                                         .on_click(move |_, window, cx| {
                                             cx.stop_propagation();
                                             let _ = me_key.update(cx, |this, cx| {

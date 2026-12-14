@@ -482,7 +482,7 @@ om de hele groep te zien.
 
 ### Een toets voor elke opdracht
 
-Elke rij van het palet eindigt met een toetsknop (`[k]`), en `Alt+K` doet hetzelfde op de gemarkeerde rij: het opent **Instellingen > Toetsenbord & muis** gefilterd op de sneltoets van die opdracht, klaar om opnieuw toe te wijzen. Een opdracht zonder eigen sneltoets krijgt er hier een: ze staat onder **Palet-opdrachten**, standaard zonder toets, en een toets die je eraan geeft voert de opdracht precies uit zoals het kiezen in het palet (een opdracht die nu niet kan, zegt waarom). De rij toont dan jouw toets.
+Elke rij van het palet eindigt met een toetsknop (`[k]`; in het desktopvenster een toetsenbordpictogram), en `Alt+K` doet hetzelfde op de gemarkeerde rij: het opent **Instellingen > Toetsenbord & muis** gefilterd op de sneltoets van die opdracht, klaar om opnieuw toe te wijzen. Een opdracht zonder eigen sneltoets krijgt er hier een: ze staat onder **Palet-opdrachten**, standaard zonder toets, en een toets die je eraan geeft voert de opdracht precies uit zoals het kiezen in het palet (een opdracht die nu niet kan, zegt waarom). De rij toont dan jouw toets.
 
 In `tui.toml` is dit de tabel `[keybindings.palette]`, genoemd naar de opdracht (`toggle_minimap = "Ctrl+Alt+M"`). Een toets die botst met een andere actie wordt rood getoond, en `c` op de rij toont alle acties waarmee hij botst.
 

@@ -476,7 +476,7 @@ skupinu.
 
 ### Klávesa pro libovolný příkaz
 
-Každý řádek palety končí tlačítkem klávesy (`[k]`) a `Alt+K` dělá totéž na zvýrazněném řádku: otevře **Nastavení > Klávesnice a myš** filtrované podle zkratky daného příkazu, připravené k přeřazení. Příkaz bez vlastní zkratky ji tu dostane: je uveden v **Příkazy palety**, ve výchozím stavu bez klávesy, a klávesa, kterou mu přiřadíte, spustí příkaz přesně jako jeho výběr v paletě (příkaz, který teď nelze spustit, uvede důvod). Řádek pak ukazuje vaši klávesu.
+Každý řádek palety končí tlačítkem klávesy (`[k]`; v desktopovém okně ikona klávesnice) a `Alt+K` dělá totéž na zvýrazněném řádku: otevře **Nastavení > Klávesnice a myš** filtrované podle zkratky daného příkazu, připravené k přeřazení. Příkaz bez vlastní zkratky ji tu dostane: je uveden v **Příkazy palety**, ve výchozím stavu bez klávesy, a klávesa, kterou mu přiřadíte, spustí příkaz přesně jako jeho výběr v paletě (příkaz, který teď nelze spustit, uvede důvod). Řádek pak ukazuje vaši klávesu.
 
 V `tui.toml` jde o tabulku `[keybindings.palette]` pojmenovanou podle příkazu (`toggle_minimap = "Ctrl+Alt+M"`). Klávesa, která koliduje s jinou akcí, je zobrazena červeně a `c` na jejím řádku vypíše všechny akce, se kterými koliduje.
 

@@ -481,7 +481,12 @@ impl RadarView {
                             this.focus_list(window, cx);
                             cx.stop_propagation();
                         } else if key == "down" {
-                            this.focus_list(window, cx);
+                            // The list's first row; with nothing listed the filter keeps the keyboard.
+                            if let Some(first) = this.model.first_stop() {
+                                this.model.selected = first;
+                                this.focus_list(window, cx);
+                                cx.notify();
+                            }
                             cx.stop_propagation();
                         }
                     }))
@@ -1365,6 +1370,13 @@ impl RadarView {
         let page = self.list_rows as isize;
         match key {
             "escape" => return self.escape(cx),
+            // Up on the first row goes back to the filter, its text selected so typing replaces it.
+            "up" if self.model.first_stop() == Some(self.model.selected) => {
+                self.focus_filter(window, cx);
+                self.input.update(cx, |i, cx| i.select_all(window, cx));
+                cx.notify();
+                return true;
+            }
             "up" => self.model.step(-1),
             "down" => self.model.step(1),
             "pageup" => self.model.step(-page),

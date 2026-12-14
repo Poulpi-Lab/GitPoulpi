@@ -240,3 +240,59 @@ fn init_makes_a_repository_with_the_chosen_branch_and_opens_it(cx: &mut TestAppC
     assert!(head.contains("trunk"), "{head}");
     assert_eq!(w.names(cx), ["fresh".to_string()]);
 }
+
+/// Down in the search puts the keyboard on the list's first repository; with nothing found the search keeps
+/// it. Up on the list's first row goes back to the search with its text selected, so what comes next
+/// replaces it (pasted: the headless window feeds this field as the paste test does). Real keys.
+///
+/// Falsified: without the search's Down arm the keyboard stays in the search; with Down not moving the
+/// selection it stays on the last row; without the Up arm Up stays in the list; without `select_all` the
+/// paste is added to `a`.
+#[gpui_kit::test]
+fn down_and_up_cross_between_the_search_and_the_list(cx: &mut TestAppContext) {
+    let work = tempfile::tempdir().unwrap();
+    let (a, b) = (
+        fake_repo(work.path(), "alpha"),
+        fake_repo(work.path(), "beta"),
+    );
+    let (w, _o) = home_with(cx, &[&a, &b], &[]);
+    frames(cx, &w);
+    let home = w.shell.read_with(cx, |s, _| s.home().clone());
+    let searching = |cx: &mut TestAppContext| {
+        cx.update_window(w.window, |_, win, cx| home.read(cx).search_focused(win, cx))
+            .unwrap()
+    };
+    let paste = |cx: &mut TestAppContext, text: &str| {
+        cx.update(|cx| cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(text.into())));
+        press(cx, w.window, "ctrl-v");
+        cx.run_until_parked();
+    };
+    let query = |cx: &mut TestAppContext| home.read_with(cx, |h, _| h.model.query.clone());
+    cx.update_window(w.window, |_, win, cx| {
+        home.update(cx, |h, cx| h.focus_search(win, cx))
+    })
+    .unwrap();
+    cx.run_until_parked();
+    // Nothing found: Down keeps the keyboard in the search.
+    paste(cx, "zzz");
+    press(cx, w.window, "down");
+    assert!(searching(cx), "no repository to land on");
+    press(cx, w.window, "ctrl-a");
+    paste(cx, "a");
+    assert_eq!(query(cx), "a");
+    // The selection elsewhere: Down must bring it to the first repository.
+    home.update(cx, |h, _| h.model.selected = h.model.rows().len() - 1);
+    press(cx, w.window, "down");
+    assert!(!searching(cx), "Down leaves the search");
+    let (selected, first) = home.read_with(cx, |h, _| (h.model.selected, h.model.first_repo_row()));
+    assert_eq!(Some(selected), first, "on the first repository");
+    // Up to the first row, then Up there: back in the search.
+    while home.read_with(cx, |h, _| h.model.selected) > 0 {
+        press(cx, w.window, "up");
+        assert!(!searching(cx));
+    }
+    press(cx, w.window, "up");
+    assert!(searching(cx), "Up on the first row goes back to the search");
+    paste(cx, "beta");
+    assert_eq!(query(cx), "beta", "the text was replaced");
+}

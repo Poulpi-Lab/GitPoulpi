@@ -305,3 +305,73 @@ fn every_changed_files_key_does_what_the_terminal_ui_does(cx: &mut TestAppContex
         assert_eq!(got, want, "step {i}: `{k}`");
     }
 }
+
+fn commit_filter(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    ws: &Entity<Workspace>,
+) -> (String, bool) {
+    use gpui_kit::AppContext as _;
+    cx.update_window(window, |_, w, cx| {
+        let r = ws.read(cx).right.read(cx);
+        (r.commit_filter_text(cx), r.commit_filter_focused(w, cx))
+    })
+    .unwrap()
+}
+
+/// Down in the Filter files field puts the keyboard on the list's first file (with nothing listed the field
+/// keeps it); Up on that first file goes back to the field with its text selected, so typing replaces it.
+///
+/// Falsified: without the field's Down binding the field keeps the keyboard; without the Up arm of
+/// `commit_key` the cursor stays on the list; without its `select_all` the typed `a.t` is added to `c`.
+#[gpui_kit::test]
+fn down_and_up_cross_between_the_files_filter_and_the_list(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = on(cx, &repo, "HEAD~1");
+    let paths =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_row_paths());
+    let cursor =
+        |cx: &mut TestAppContext| ws.read_with(cx, |ws, cx| ws.right.read(cx).commit_cursor_path());
+    let p = centre(cx, window, "detail-filter");
+    click_at(cx, window, p, NONE);
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_input("zzz");
+    v.run_until_parked();
+    assert!(paths(cx).is_empty());
+    press(cx, window, "down");
+    assert_eq!(
+        commit_filter(cx, window, &ws),
+        ("zzz".to_string(), true),
+        "nothing listed: the field keeps the keyboard"
+    );
+    press(cx, window, "backspace backspace backspace");
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_input("c");
+    v.run_until_parked();
+    assert_eq!(paths(cx), vec!["c.txt", "src/a.txt"]);
+
+    press(cx, window, "down");
+    assert!(!commit_filter(cx, window, &ws).1, "Down leaves the field");
+    assert_eq!(
+        cursor(cx).as_deref(),
+        Some("c.txt"),
+        "on the first file listed"
+    );
+    // The list has the keyboard: `j` walks it.
+    press(cx, window, "j");
+    assert_eq!(cursor(cx).as_deref(), Some("src/a.txt"));
+    press(cx, window, "k up");
+    assert!(
+        commit_filter(cx, window, &ws).1,
+        "Up on the first file goes back to the field"
+    );
+    let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_input("a.t");
+    v.run_until_parked();
+    assert_eq!(
+        commit_filter(cx, window, &ws).0,
+        "a.t",
+        "the text was replaced"
+    );
+    assert_eq!(paths(cx), vec!["src/a.txt"]);
+}

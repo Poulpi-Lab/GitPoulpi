@@ -2,7 +2,7 @@
 //! context). "Below" means the folder of the file under the cursor and the folders inside it.
 
 use gitpoulpi_app::palette::vocab::tree_fold::TreeFold;
-use gpui_kit::{Context, Window};
+use gpui_kit::{App, Context, Window};
 
 use super::{Mode, RightPanel};
 
@@ -90,6 +90,17 @@ impl RightPanel {
     pub fn focus_commit_filter(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         use gpui_kit::Focusable as _;
         self.filter.read(cx).focus_handle(cx).focus(window, cx);
+    }
+
+    /// What the Filter files field holds.
+    pub fn commit_filter_text(&self, cx: &App) -> String {
+        self.filter.read(cx).value().to_string()
+    }
+
+    /// Whether the Filter files field has the keyboard.
+    pub fn commit_filter_focused(&self, window: &Window, cx: &App) -> bool {
+        use gpui_kit::Focusable as _;
+        self.filter.read(cx).focus_handle(cx).is_focused(window)
     }
 
     /// How many folders of the commit are folded.

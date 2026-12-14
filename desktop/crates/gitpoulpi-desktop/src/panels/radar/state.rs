@@ -522,6 +522,14 @@ impl RadarModel {
 
     // ---- selection -----------------------------------------------------------------------------------
 
+    /// The first row the selection can stop on: not the spacer, nor the "nothing to show" line of an empty
+    /// list. Down from the filter lands there; Up there goes back to the filter.
+    pub fn first_stop(&self) -> Option<usize> {
+        self.rows
+            .iter()
+            .position(|r| !matches!(r, Row::Blank | Row::Empty))
+    }
+
     /// Moves the selection by `delta` rows, skipping the spacer.
     pub fn step(&mut self, delta: isize) {
         let last = self.rows.len().saturating_sub(1) as isize;

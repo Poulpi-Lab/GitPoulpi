@@ -73,7 +73,8 @@ actions!(
         Activate,
         ToggleSection,
         FilterApply,
-        FilterCancel
+        FilterCancel,
+        FilterDown
     ]
 );
 
@@ -104,6 +105,9 @@ pub fn init(cx: &mut App) {
         // keyboard back to the rows.
         KeyBinding::new("enter", FilterApply, Some(FILTER_CONTEXT)),
         KeyBinding::new("escape", FilterCancel, Some(FILTER_CONTEXT)),
+        // Down applies it too and selects the first row it leaves (nothing left: the box keeps the
+        // keyboard); Up on that first row comes back (`move_selection`).
+        KeyBinding::new("down", FilterDown, Some(FILTER_CONTEXT)),
     ]);
 }
 
@@ -695,6 +699,9 @@ impl Render for RefsPanel {
                             .on_action(cx.listener(|this, _: &FilterCancel, window, cx| {
                                 this.cancel_filter(window, cx)
                             }))
+                            .on_action(cx.listener(|this, _: &FilterDown, window, cx| {
+                                this.filter_down(window, cx)
+                            }))
                             // No clear button: Esc in the pane clears the filter, as in the terminal UI.
                             .child(Input::new(&self.filter).small()),
                     )
@@ -717,9 +724,11 @@ impl Render for RefsPanel {
                     // (`j`, `k`, `h`, `l`, Space) stay typing.
                     .when(self.rename.is_none(), |d| d.key_context(CONTEXT))
                     .track_focus(&self.focus)
-                    .on_action(cx.listener(|this, _: &RowUp, _, cx| {
+                    .on_action(cx.listener(|this, _: &RowUp, window, cx| {
                         let n = crate::commands::count::take(cx);
-                        this.move_selection(-n, cx)
+                        if !this.up_to_filter(window, cx) {
+                            this.move_selection(-n, cx)
+                        }
                     }))
                     .on_action(cx.listener(|this, _: &RowDown, _, cx| {
                         let n = crate::commands::count::take(cx);

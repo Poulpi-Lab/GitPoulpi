@@ -180,7 +180,14 @@ pub fn menu_ix(rows: &[String], label: &str) -> usize {
 }
 
 pub fn click_menu_row(cx: &mut TestAppContext, win: &mut Win, ix: usize) {
-    let at = bounds(win, &format!("log-menu-row-{ix}")).center();
+    // The deepest level's row: a submenu opens beside its parent.
+    let sel = win
+        .ws
+        .read_with(cx, |ws, cx| {
+            ws.log.read(cx).menu().map(|m| m.read(cx).row_selector(ix))
+        })
+        .unwrap_or_else(|| format!("log-menu-row-{ix}"));
+    let at = bounds(win, &sel).center();
     click_at(cx, win, at, NO_MODS);
 }
 

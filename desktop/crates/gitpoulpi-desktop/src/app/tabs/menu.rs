@@ -3,8 +3,9 @@
 //! ([`RepoMenuAction`]) for both, and the small view that shows them.
 //!
 //! Rows the desktop cannot run yet (SSH and credentials, sparse checkout) stay listed, dimmed with the
-//! reason. Keyboard: Up / Down move, Enter or Right runs (or opens a submenu), Left goes back, Escape
-//! closes; a click outside closes.
+//! reason. Keyboard: Up / Down move, Enter or Right runs (or opens a submenu beside the menu, as the pointer
+//! resting on its row does: `menu::cascade`), Left or Escape closes the submenu, Escape on the menu closes
+//! it; a click outside closes.
 
 use crate::zoom::zpx;
 use gitpoulpi_app::keymap::Action;
@@ -18,6 +19,7 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
+use crate::menu::cascade::{self, Cascade, Cascading};
 use crate::theme::Skin;
 
 /// One row of the menu.
@@ -212,8 +214,12 @@ impl EventEmitter<PopEvent> for PopMenu {}
 
 pub struct PopMenu {
     pub path: std::path::PathBuf,
+    /// The rows of each open level: the menu, then each submenu opened beside the one before. The keyboard
+    /// acts on the last.
     levels: Vec<Vec<MenuRow>>,
     selected: Vec<usize>,
+    /// Where the levels and rows were drawn, and what the pointer resting on a row will do.
+    cascade: Cascade,
     pub position: Point<Pixels>,
     focus: FocusHandle,
     /// The line over the rows: the repository's name (the terminal UI's menu frame title).
@@ -232,6 +238,7 @@ impl PopMenu {
             path,
             levels: vec![rows],
             selected: vec![first],
+            cascade: Cascade::default(),
             position,
             focus: cx.focus_handle(),
             title: None,
@@ -247,8 +254,24 @@ impl PopMenu {
         self.title.as_deref()
     }
 
+    /// The rows of the deepest level open (the one the keyboard acts on).
     pub fn rows(&self) -> &[MenuRow] {
         self.levels.last().map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// The rows of level `depth` (0: the menu itself).
+    pub fn rows_at(&self, depth: usize) -> &[MenuRow] {
+        self.levels.get(depth).map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// How many levels are open: 1, and one more per submenu open beside it.
+    pub fn depth(&self) -> usize {
+        self.levels.len()
+    }
+
+    /// The lit row of level `depth`: the cursor on the deepest level, the row whose submenu is open above.
+    pub fn selected_at(&self, depth: usize) -> Option<usize> {
+        self.selected.get(depth).copied()
     }
 
     pub fn labels(&self) -> Vec<String> {
@@ -272,40 +295,31 @@ impl PopMenu {
         cx.notify();
     }
 
-    /// The caption: the title, then the submenus opened (`orbit › Open in`).
+    /// The caption over the menu: the repository's name (a submenu opens beside its parent, so the path
+    /// into it is on screen).
     pub fn caption(&self) -> Option<String> {
-        let path: Vec<&str> = (1..self.levels.len())
-            .filter_map(|d| {
-                let ix = self.selected.get(d - 1).copied()?;
-                self.levels[d - 1].get(ix).map(|r| r.label.as_str())
-            })
-            .collect();
-        if self.title.is_none() && path.is_empty() {
-            return None;
-        }
-        Some(crate::menu::look::caption_path(
-            self.title.as_deref().unwrap_or(""),
-            path,
-        ))
+        self.title.clone()
     }
 
-    /// Enter, Right or a click on the `ix`th row.
+    /// Enter, Right or a click on the `ix`th row of the deepest level.
     pub fn activate(&mut self, ix: usize, cx: &mut Context<Self>) {
-        let Some(row) = self.rows().get(ix).cloned() else {
+        self.activate_at(self.levels.len() - 1, ix, cx);
+    }
+
+    /// A click on the `ix`th row of level `depth`: a submenu opens beside it at once, a row runs.
+    pub fn activate_at(&mut self, depth: usize, ix: usize, cx: &mut Context<Self>) {
+        let Some(row) = self.rows_at(depth).get(ix).cloned() else {
             return;
         };
-        if let Some(s) = self.selected.last_mut() {
+        if let Some(s) = self.selected.get_mut(depth) {
             *s = ix;
         }
+        cx.notify();
         if row.separator {
             return;
         }
         if !row.sub.is_empty() {
-            let first = row.sub.iter().position(MenuRow::selectable).unwrap_or(0);
-            self.levels.push(row.sub);
-            self.selected.push(first);
-            cx.notify();
-            return;
+            return self.open_at(depth, ix, cx);
         }
         match (row.disabled, row.act) {
             (Some(why), _) => cx.emit(PopEvent::Refused(format!(
@@ -318,11 +332,38 @@ impl PopMenu {
         }
     }
 
-    /// Left: back to the parent level; `false` on the first level.
+    /// Opens the submenu of row `ix` of level `depth` beside it (whatever was open under `depth` closes);
+    /// the cursor goes to its first row.
+    fn open_at(&mut self, depth: usize, ix: usize, cx: &mut Context<Self>) {
+        let Some(sub) = self
+            .rows_at(depth)
+            .get(ix)
+            .map(|r| r.sub.clone())
+            .filter(|s| !s.is_empty())
+        else {
+            return;
+        };
+        self.truncate_to(depth);
+        if let Some(s) = self.selected.get_mut(depth) {
+            *s = ix;
+        }
+        let first = sub.iter().position(MenuRow::selectable).unwrap_or(0);
+        self.levels.push(sub);
+        self.selected.push(first);
+        cx.notify();
+    }
+
+    /// Keeps the levels up to `depth`.
+    fn truncate_to(&mut self, depth: usize) {
+        self.levels.truncate(depth + 1);
+        self.selected.truncate(depth + 1);
+        self.cascade.forget_below(depth);
+    }
+
+    /// Left or Escape: the deepest submenu closes; `false` on the first level.
     pub fn back(&mut self, cx: &mut Context<Self>) -> bool {
         if self.levels.len() > 1 {
-            self.levels.pop();
-            self.selected.pop();
+            self.truncate_to(self.levels.len() - 2);
             cx.notify();
             true
         } else {
@@ -353,70 +394,115 @@ impl PopMenu {
     }
 }
 
+impl Cascading for PopMenu {
+    fn cascade(&mut self) -> &mut Cascade {
+        &mut self.cascade
+    }
+
+    fn levels_open(&self) -> usize {
+        self.levels.len()
+    }
+
+    fn opened_from(&self, depth: usize) -> Option<usize> {
+        (self.levels.len() > depth + 1)
+            .then(|| self.selected_at(depth))
+            .flatten()
+    }
+
+    fn is_submenu(&self, depth: usize, ix: usize) -> bool {
+        self.rows_at(depth)
+            .get(ix)
+            .is_some_and(|r| !r.sub.is_empty())
+    }
+
+    fn open_submenu(&mut self, depth: usize, ix: usize, cx: &mut Context<Self>) {
+        self.open_at(depth, ix, cx);
+    }
+
+    fn close_below(&mut self, depth: usize, cx: &mut Context<Self>) {
+        self.truncate_to(depth);
+        cx.notify();
+    }
+}
+
 impl Focusable for PopMenu {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
     }
 }
 
-impl Render for PopMenu {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+impl PopMenu {
+    /// The rows of level `depth`, drawn.
+    fn level_rows(&self, depth: usize, cx: &mut Context<Self>) -> Vec<gpui_kit::AnyElement> {
         let skin = cx.global::<Skin>().clone();
-        let me = cx.entity().downgrade();
-        let selected = self.selected();
-        let rows = self.rows().iter().enumerate().map(|(ix, r)| {
-            if r.separator {
-                return div()
-                    .h(zpx(1.0))
-                    .my(zpx(3.0))
-                    .bg(skin.border)
-                    .into_any_element();
-            }
-            let color = if r.disabled.is_some() {
-                skin.muted
-            } else {
-                skin.text
-            };
-            let (hover, sel, muted) = (skin.hover, skin.selection, skin.muted);
-            let me = me.clone();
-            let live = r.disabled.is_none();
-            h_flex()
-                .id(("pop-menu-row", ix))
-                .debug_selector(move || format!("pop-menu-row-{ix}"))
-                .h(zpx(26.0))
-                .px_3()
-                .gap_3()
-                .items_center()
-                .text_color(color)
-                // A grayed row is never lit (the terminal UI's rule).
-                .when(live, |d| d.hover(move |d| d.bg(hover)))
-                .when(ix == selected && live, |d| d.bg(sel))
-                .child(div().flex_1().truncate().child(SharedString::from(
-                    crate::menu::look::disabled_label(&r.label, r.disabled.as_deref()),
-                )))
-                .when_some(r.key.clone(), |d, k| {
-                    d.child(div().flex_none().text_xs().text_color(muted).child(k))
-                })
-                .when(!r.sub.is_empty(), |d| {
-                    d.child(
-                        div()
-                            .flex_none()
-                            .text_color(muted)
-                            .child(crate::menu::look::SUBMENU_MARK),
-                    )
-                })
-                .on_click(move |_, _, cx| {
-                    let _ = me.update(cx, |this, cx| this.activate(ix, cx));
-                })
-                .into_any_element()
-        });
+        let selected = self.selected_at(depth);
+        self.rows_at(depth)
+            .iter()
+            .enumerate()
+            .map(|(ix, r)| {
+                if r.separator {
+                    return div()
+                        .h(zpx(1.0))
+                        .my(zpx(3.0))
+                        .bg(skin.border)
+                        .into_any_element();
+                }
+                let color = if r.disabled.is_some() {
+                    skin.muted
+                } else {
+                    skin.text
+                };
+                let (hover, sel, muted) = (skin.hover, skin.selection, skin.muted);
+                let live = r.disabled.is_none();
+                h_flex()
+                    .id(("pop-menu-row", depth * 10_000 + ix))
+                    .debug_selector(move || match depth {
+                        0 => format!("pop-menu-row-{ix}"),
+                        d => format!("pop-menu-row-{d}-{ix}"),
+                    })
+                    .relative()
+                    .child(self.cascade.row_probe(depth, ix))
+                    .h(zpx(26.0))
+                    .px_3()
+                    .gap_3()
+                    .items_center()
+                    .text_color(color)
+                    // A grayed row is never lit (the terminal UI's rule).
+                    .when(live, |d| d.hover(move |d| d.bg(hover)))
+                    .when(selected == Some(ix) && live, |d| d.bg(sel))
+                    .child(div().flex_1().truncate().child(SharedString::from(
+                        crate::menu::look::disabled_label(&r.label, r.disabled.as_deref()),
+                    )))
+                    .when_some(r.key.clone(), |d, k| {
+                        d.child(div().flex_none().text_xs().text_color(muted).child(k))
+                    })
+                    .when(!r.sub.is_empty(), |d| {
+                        d.child(
+                            div()
+                                .flex_none()
+                                .text_color(muted)
+                                .child(crate::menu::look::SUBMENU_MARK),
+                        )
+                    })
+                    .on_mouse_move(cx.listener(
+                        move |this, ev: &gpui_kit::MouseMoveEvent, _, cx| {
+                            cascade::row_moved(this, depth, ix, ev.position, cx)
+                        },
+                    ))
+                    .on_hover(cx.listener(move |this, on: &bool, _, _| {
+                        if !*on {
+                            cascade::row_left(this, depth, ix)
+                        }
+                    }))
+                    .on_click(cx.listener(move |this, _, _, cx| this.activate_at(depth, ix, cx)))
+                    .into_any_element()
+            })
+            .collect()
+    }
+
+    /// The frame of a level: border, fill, shadow.
+    fn frame(skin: &Skin) -> gpui_kit::Div {
         v_flex()
-            .id("pop-menu")
-            .debug_selector(|| "pop-menu".to_string())
-            .key_context("GpMenu")
-            .track_focus(&self.focus)
-            .on_key_down(cx.listener(|this, ev, _, cx| this.key(ev, cx)))
-            .on_mouse_down_out(cx.listener(|this, _, _, cx| this.close(cx)))
             .min_w(zpx(240.0))
             .max_w(zpx(420.0))
             .py(zpx(4.0))
@@ -426,6 +512,55 @@ impl Render for PopMenu {
             .rounded(zpx(4.0))
             .shadow_md()
             .text_sm()
+    }
+
+    /// The submenus open, each beside the row it came from.
+    fn submenus(&self, cx: &mut Context<Self>) -> Vec<gpui_kit::AnyElement> {
+        let skin = cx.global::<Skin>().clone();
+        (1..self.levels.len())
+            .filter_map(|depth| {
+                let from = self.selected_at(depth - 1)?;
+                let anchor = self.cascade.anchor_of(depth - 1, from)?;
+                let panel = Self::frame(&skin)
+                    .id(("pop-menu-sub", depth))
+                    .debug_selector(move || format!("pop-menu-sub-{depth}"))
+                    .occlude()
+                    .relative()
+                    .child(self.cascade.panel_probe(depth))
+                    .on_mouse_move(
+                        cx.listener(move |this, ev: &gpui_kit::MouseMoveEvent, _, _| {
+                            cascade::panel_moved(this, depth, ev.position)
+                        }),
+                    )
+                    .children(self.level_rows(depth, cx));
+                Some(cascade::beside(anchor, 8 + depth, panel))
+            })
+            .collect()
+    }
+}
+
+impl Render for PopMenu {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let skin = cx.global::<Skin>().clone();
+        let rows = self.level_rows(0, cx);
+        let submenus = self.submenus(cx);
+        Self::frame(&skin)
+            .id("pop-menu")
+            .debug_selector(|| "pop-menu".to_string())
+            .key_context("GpMenu")
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(|this, ev, _, cx| this.key(ev, cx)))
+            // A press on a submenu is not a click outside.
+            .on_mouse_down_out(cx.listener(|this, ev: &gpui_kit::MouseDownEvent, _, cx| {
+                if !this.cascade.contains(ev.position) {
+                    this.close(cx)
+                }
+            }))
+            .on_mouse_move(cx.listener(|this, ev: &gpui_kit::MouseMoveEvent, _, _| {
+                cascade::panel_moved(this, 0, ev.position)
+            }))
+            .relative()
+            .child(self.cascade.panel_probe(0))
             .when_some(self.caption(), |d, title| {
                 d.child(
                     crate::menu::look::caption(title, &skin)
@@ -434,6 +569,7 @@ impl Render for PopMenu {
                 )
             })
             .children(rows)
+            .children(submenus)
     }
 }
 

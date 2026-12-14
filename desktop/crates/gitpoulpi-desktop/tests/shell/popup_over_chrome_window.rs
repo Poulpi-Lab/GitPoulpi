@@ -146,7 +146,16 @@ fn activity_is_under_the_menu(cx: &mut TestAppContext, r: &Rig) -> Point<Pixels>
             ws.log.read(cx).menu().map(|m| m.read(cx).items().len())
         })
         .unwrap_or(0);
-    let ix = row_over(cx, window, "log-menu-row-", n, act);
+    // The deepest level's rows: a submenu opens beside its parent.
+    let prefix =
+        r.ws.read_with(cx, |ws, cx| {
+            ws.log.read(cx).menu().map(|m| match m.read(cx).depth() {
+                0 => "log-menu-row-".to_string(),
+                d => format!("log-menu-row-{d}-"),
+            })
+        })
+        .unwrap_or_default();
+    let ix = row_over(cx, window, &prefix, n, act);
     assert!(
         ix.is_some(),
         "the Activity button {act:?} is under a menu row"
@@ -170,10 +179,18 @@ fn a_context_menu_over_the_status_line_takes_the_click(cx: &mut TestAppContext) 
 
 #[gpui_kit::test]
 fn a_submenu_over_the_status_line_takes_the_click(cx: &mut TestAppContext) {
-    let r = rig(cx, 520.0, 300.0);
+    let r = rig(cx, 820.0, 300.0);
     let window = r.w.window;
-    open_commit_menu(cx, &r);
-    // Open the biggest submenu whose row is on screen: its rows replace the entries in place.
+    // Opened near the Log's left end: the submenu opens on the menu's right, over the Activity button.
+    let row = bounds(cx, window, "log-row-0");
+    right_click_at(
+        cx,
+        window,
+        Point::new(row.left() + px(10.0), row.center().y),
+    );
+    assert!(menu_labels(cx, &r.ws).is_some(), "the commit menu opens");
+    settle(cx, window);
+    // Open the biggest submenu whose row is on screen: it opens beside the menu.
     let rows: Vec<(usize, usize)> =
         r.ws.read_with(cx, |ws, cx| {
             ws.log.read(cx).menu().map(|m| {
@@ -218,8 +235,8 @@ fn a_submenu_over_the_status_line_takes_the_click(cx: &mut TestAppContext) {
         })
         .unwrap()
             - 1;
-    let end = bounds(cx, window, &format!("log-menu-row-{last}")).bottom();
-    resize(cx, window, 520.0, end.as_f32() + 5.0);
+    let end = bounds(cx, window, &format!("log-menu-row-1-{last}")).bottom();
+    resize(cx, window, 820.0, end.as_f32() + 5.0);
     let act = activity_is_under_the_menu(cx, &r);
     click_at(cx, window, act, Modifiers::default());
     settle(cx, window);

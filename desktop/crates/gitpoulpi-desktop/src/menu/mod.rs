@@ -5,6 +5,7 @@
 //! action holds the chord).
 
 pub mod bar;
+pub mod cascade;
 pub mod look;
 pub mod model;
 

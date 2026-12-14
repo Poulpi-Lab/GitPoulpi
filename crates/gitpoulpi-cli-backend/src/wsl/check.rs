@@ -61,29 +61,26 @@ impl WslChecker {
         Arc::clone(GLOBAL.get_or_init(|| Arc::new(Self::real())))
     }
 
-    #[cfg(windows)]
     fn real() -> Self {
-        Self::with(
-            Mode::Live,
-            Arc::new(detect::run_wsl),
-            Arc::new(super::last_found),
-        )
+        let mode = if cfg!(windows) {
+            Mode::Live
+        } else {
+            Mode::NotHere
+        };
+        Self::with(mode, Self::real_run(), Arc::new(super::last_found))
+    }
+
+    #[cfg(windows)]
+    fn real_run() -> Arc<WslRun> {
+        Arc::new(detect::run_wsl)
     }
 
     #[cfg(not(windows))]
-    fn real() -> Self {
-        Self::with(
-            Mode::NotHere,
-            Arc::new(|_: &[&str]| Err(WslUnavailableReason::NotWindows)),
-            Arc::new(|_: &str| None),
-        )
+    fn real_run() -> Arc<WslRun> {
+        Arc::new(|_: &[&str]| Err(WslUnavailableReason::NotWindows))
     }
 
-    fn with(
-        mode: Mode,
-        run: Arc<WslRun>,
-        known: Arc<Known>,
-    ) -> Self {
+    fn with(mode: Mode, run: Arc<WslRun>, known: Arc<Known>) -> Self {
         Self {
             mode,
             run,

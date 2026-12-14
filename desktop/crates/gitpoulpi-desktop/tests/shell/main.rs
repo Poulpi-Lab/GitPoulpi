@@ -65,6 +65,7 @@ mod refs_menu_window;
 mod refs_pane_leftovers_window;
 mod refs_pane_window;
 mod refs_remote_checkout_window;
+mod refs_section_line_window;
 mod refs_section_menu_window;
 mod refs_tags_stashes_window;
 mod shell_parity_window;

@@ -148,11 +148,7 @@ fn grip_of(
             .w(zpx(GRIP))
             .h_full()
             .cursor_col_resize()
-            .child(
-                mark.h_full()
-                    .w(px(if held { 2.0 } else { 1.0 }))
-                    .group_hover(group, move |s| s.bg(accent).w(px(2.0))),
-            )
+            .children(across(mark, line, held, group, accent))
             .child(crate::util::grab::shape_probe(
                 gpui_kit::CursorStyle::ResizeColumn,
             )),
@@ -160,14 +156,57 @@ fn grip_of(
             .h(zpx(GRIP))
             .w_full()
             .cursor_row_resize()
-            .child(
-                mark.w_full()
-                    .h(px(if held { 2.0 } else { 1.0 }))
-                    .group_hover(group, move |s| s.bg(accent).h(px(2.0))),
-            )
+            .children(across(mark, line, held, group, accent))
             .child(crate::util::grab::shape_probe(
                 gpui_kit::CursorStyle::ResizeRow,
             )),
+    }
+}
+
+/// How thick a splitter's line is lit (under the pointer, held), in logical pixels: the panes' divider's
+/// ([`pane_handle`]), so every lit line of the desktop is one width.
+pub const LIT_PX: f32 = 2.0;
+
+/// The hairline `rest` (1 px) and its lit line ([`LIT_PX`]) across a band [`GRIP`] thick, each placed at
+/// its own fixed offset from the band's start, snapped to a device pixel (`zoom::snap`) so the toolkit
+/// keeps it as it is: the lit line covers the hairline at every zoom and display scale. Both are laid out
+/// once at their own size: only their colours follow the pointer. (The line used to be one box centred in
+/// the band whose thickness grew from 1 to 2 px in its hover style: the toolkit lays a box out before it
+/// knows the hover, so the lit line kept the hairline's 1 px, and the centring's half pixel was rounded
+/// to one side or the other depending on the scale.)
+fn across(rest: Div, line: Line, held: bool, group: SharedString, accent: Hsla) -> [Div; 2] {
+    let band = crate::zoom::scale(GRIP);
+    let rest_at = crate::zoom::snap(band / 2.0 - 0.5);
+    // The lit line over the hairline, as centred on it as whole device pixels allow (each is as thick as
+    // the toolkit lays it out).
+    let s = crate::zoom::device_scale().max(f32::EPSILON);
+    let (rest_d, lit_d) = (
+        (crate::zoom::as_laid_out(1.0) * s).round(),
+        (crate::zoom::as_laid_out(LIT_PX) * s).round(),
+    );
+    let lit_at = rest_at - ((lit_d - rest_d).max(0.0) / 2.0).floor() / s;
+    let lit = div()
+        .absolute()
+        .flex_none()
+        .when(held, |d| d.bg(accent))
+        .group_hover(group, move |s| s.bg(accent));
+    match line {
+        Line::Vertical => [
+            rest.absolute()
+                .top_0()
+                .bottom_0()
+                .left(px(rest_at))
+                .w(px(1.0)),
+            lit.top_0().bottom_0().left(px(lit_at)).w(px(LIT_PX)),
+        ],
+        Line::Horizontal => [
+            rest.absolute()
+                .left_0()
+                .right_0()
+                .top(px(rest_at))
+                .h(px(1.0)),
+            lit.left_0().right_0().top(px(lit_at)).h(px(LIT_PX)),
+        ],
     }
 }
 
@@ -254,7 +293,7 @@ fn pane_line(handle: &ResizeHandleContext, _: &mut Window, cx: &mut App) -> AnyE
     let skin = cx.global::<Skin>();
     let lit = handle.state() != ResizeHandleState::Idle;
     let (color, thick) = if lit {
-        (skin.accent, 2.0)
+        (skin.accent, LIT_PX)
     } else {
         (skin.border, 1.0)
     };

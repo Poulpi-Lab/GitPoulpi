@@ -263,8 +263,11 @@ fn provider_semantics(title: &str, key: &str, session: &str) {
         state.contains("integration = \"corp\"") && state.contains("project = \"g/p\""),
         "{state}"
     );
+    // The sections share the pane by their rows: once linked, the section
+    // has other rows and may have moved, so its rows are read again.
     term.wait_for("the section linked", STEP, |s| {
-        s.contains("GitLab \u{00B7} corp") && s.line(provider_row + 1).contains("g/p")
+        s.find("GitLab \u{00B7} corp")
+            .is_some_and(|(_, r)| s.line(r + 1).contains("g/p"))
     })
     .unwrap_or_else(|e| panic!("{e}"));
     let deadline = std::time::Instant::now() + STEP;

@@ -384,25 +384,7 @@ pub(crate) fn read_repo_info(path: &Path) -> RepoInfo {
 /// `https://host/owner/repo` for a GitHub or GitLab (well-known or configured
 /// as an integration) remote URL; `None` for any other host.
 fn web_url_of(remote_url: &str) -> Option<String> {
-    let (base, project) = gitpoulpi_hosting::remote_web_base(remote_url)?;
-    #[cfg(feature = "hosting")]
-    let configured = gitpoulpi_hosting::resolve_for_repo(
-        &[gitpoulpi_hosting::ResolveRemote::new(
-            "origin".to_string(),
-            remote_url.to_string(),
-        )],
-        &crate::pull_request::load_integrations(),
-        None,
-    )
-    .is_some();
-    #[cfg(not(feature = "hosting"))]
-    let configured = crate::pull_request::integration_for_url(
-        remote_url,
-        &crate::pull_request::load_integrations(),
-    )
-    .is_some();
-    let known = gitpoulpi_hosting::well_known_kind(&base).is_some() || configured;
-    known.then(|| format!("{base}/{project}"))
+    gitpoulpi_link::open_in::web_url_of(remote_url, &crate::pull_request::load_integrations())
 }
 
 /// The cached facts for the tab at `path`, read now when not cached yet.

@@ -50,6 +50,7 @@ Pohled přes celé okno: záhlaví (stav, kdo ji otevřel a kdy, štítky, poče
 | `l`, `Enter` | Odkazy záznamu: `Enter` následuje jediný, nebo otevře jejich nabídku |
 | `y`, `o` | Zkopírovat adresu záznamu, otevřít ji v prohlížeči |
 | `n` | Další nepřečtený záznam |
+| `Space`, `T` | Zaškrtnout nebo odškrtnout políčko úkolu, na kterém stojí klávesnice, přejít na další políčko záznamu (viz [Položky úkolů](#položky-úkolů)) |
 | `v`, `m`, `F5` | Zobrazit nebo skrýt události, Načíst starší, Obnovit |
 | `Alt+Left`, `Backspace` | Zpět podle zásobníku Zpět |
 | `q`, `Esc` | Zavřít (nejdřív se zeptá, když pole obsahuje text) |
@@ -67,6 +68,39 @@ Pohled přes celé okno: záhlaví (stav, kdo ji otevřel a kdy, štítky, poče
 - Odeslání je akce navenek: nic se nezapisuje do žurnálu a **z GitPoulpi nelze nic vrátit zpět**. Bez připojení pole zůstane, **Odeslat** je zašedlé s důvodem a záhlaví říká, že se ukazuje uložená kopie.
 
 **Kdo smí upravovat nebo mazat.** **Upravit** a **Smazat** mají jen vaše vlastní komentáře. Nejdřív rozhoduje vlastní slovo hostitele, když ho dává (`viewerCanUpdate` a `viewerCanDelete` GitHubu, jinde `can_edit`), pak váš login proti autorovi komentáře, porovnaný bez ohledu na velikost písmen; komentáře bota App musí navíc pocházet z účtu bota. Dokud login bota GitHub App není znám, počítají se jen komentáře, které odeslala tato instalace (repozitář si uchovává jejich id): nic se neodhaduje podle jména. Ve vlákně **Upravit** a **Smazat** působí na poslední komentář vlákna, který je váš. Hostitel, který neumí upravovat ani mazat (viz [tabulka](#co-který-hostitel-neumí)), ukazuje tlačítka zašedlá s důvodem.
+
+### Položky úkolů
+
+Zaškrtávací políčka úkolů pull/merge requestu (řádky `- [ ]` a `- [x]`, také s odrážkami `*` nebo `+`, vnořené nebo v citaci)
+lze zaškrtávat přímo v zobrazení, v jeho popisu i v komentářích. Kliknutí na políčko ho zaškrtne nebo odškrtne; na
+vybraném záznamu totéž udělá `Space` pro políčko, na kterém stojí klávesnice (zobrazené inverzně, začíná se na prvním
+políčku záznamu), a `T` přejde na jeho další políčko. Paleta má *Konverzace: Zaškrtnout nebo odškrtnout položku úkolu* a
+*Konverzace: Další položka úkolu*. Řádek `- [ ]` uvnitř bloku kódu je prostý text, ne políčko.
+
+- Zaškrtnutí upraví text u hostitele: popis (nebo komentář) se pošle zpět, změněné je jen to jedno políčko, takže
+  počet úkolů, který ukazuje sám hostitel, zůstane v souladu. Před zápisem GitPoulpi text znovu načte a najde položku
+  podle její pozice a jejího textu: když ji mezitím někdo změnil nebo odstranil, **nic se nezapíše**, zpráva to řekne
+  a zobrazení položku znovu načte. Ostatní okna se stejným repozitářem se po zaškrtnutí obnoví.
+- Políčko se změní hned a vrátí se, pokud hostitel odmítne, s důvodem od hostitele.
+- Políčko, které zaškrtnout nelze, zůstane ztlumené; kliknutí na něj nebo `Space` řekne proč: issue (zaškrtávat lze jen
+  políčka žádostí), hostitel, který tento text upravit neumí (viz níže), komentář, který podle hostitele upravit
+  nemůžete, text, který není v Markdownu, shrnutí kontroly, nebo chybějící připojení.
+- Zaškrtnutí je akce navenek jako komentář: **není v žurnálu pro vrácení**. Opětovné přepnutí téhož políčka ho vrátí
+  a obnoví přesně původní text; Zpět to řekne, když nemá nic jiného k nabídnutí.
+
+| Hostitel | Popis | Komentáře |
+|---|---|---|
+| GitHub, GitHub Enterprise | ano | ano |
+| GitLab (včetně self-managed) | ano | ano |
+| Gitea, Forgejo | ano | ano |
+| Azure DevOps | ano (do 4 000 znaků, limit hostitele) | ano |
+| Bitbucket (Cloud, Data Center) | ano | ano |
+| Gerrit | ne (popis je zpráva commitu: nový text je nový patch set) | ne (komentáře nelze upravovat) |
+| Issue trackery | ne (jen issues, žádné žádosti) | ne |
+
+Na příkazové řádce `gitpoulpi hosting review tasks <n>` vypíše položky s jejich indexem a s tím, zda lze každý text
+upravit, a `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]`
+jednu zaškrtne nebo odškrtne (viz [referenční příručka CLI](cli-reference.md)).
 
 ### Odesílání jako
 
@@ -140,4 +174,4 @@ Každé `ne` níže je skutečný limit: ovládací prvek je skrytý nebo zašed
 
 Také: žádný hostitel nedovolí z konverzace založit nové vlákno na řádku (udělejte to v kontrole) a reakce se ukazují jen na GitHubu. Text delší, než hostitel přijme, se odmítne (GitHub 65 536 znaků, GitLab 1 000 000, Azure DevOps 150 000, Jira 32 767, Trello 16 384): CLI to zkontroluje předem, v aplikaci se ukáže vlastní zpráva hostitele a váš text se uchová. Lokální poznámka drží své komentáře v závěrečné sekci `## Comments` samotného souboru poznámky, každý jako záznam `### autor - čas`, takže je vidí i Obsidian a shell.
 
-Na příkazové řádce jsou tytéž konverzace `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit` a `comment-delete` a `hosting review conversation` (viz [referenční příručka CLI](cli-reference.md)); agenti mají nástroje MCP stejných jmen (viz [MCP a agenti](mcp-and-agents.md)).
+Na příkazové řádce jsou tytéž konverzace `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit` a `comment-delete`, `hosting review conversation` a `hosting review tasks` / `task-toggle` (viz [referenční příručka CLI](cli-reference.md)); agenti mají nástroje MCP stejných jmen (viz [MCP a agenti](mcp-and-agents.md)).

@@ -705,14 +705,14 @@ When GitPoulpi cannot do what you asked, or when it would lose work, it does not
 | Push or pull on a detached HEAD | Create a branch here |
 | Checkout, undo or interactive rebase while a merge, rebase, cherry-pick or revert is stopped | Finish it (a rebase: continue; the others: commit), or abort it, then go on |
 | Reset (hard) with local changes | Stash them first, or reset and discard them |
-| New tag with a name that exists | Move the tag |
+| New tag with a name that already exists | Move the tag |
 | Remote branch whose local name is taken | Choose another name, or make the existing branch track it |
-| Checking out a branch that another worktree has | Open that worktree |
-| Opening a submodule that is not cloned | Initialise and update it |
-| `.git/index.lock` left behind | Remove the lock (only when no git program runs on the repository) |
+| Checking out a branch that is checked out in another worktree | Open that worktree |
+| Opening a submodule that is not cloned | Initialize and update it |
+| `.git/index.lock` left behind | Remove the lock (only when no git program is running in the repository) |
 | Push or pull with no remote | Add a remote |
 | Force push refused because the remote moved | Fetch, then push again (with a new confirmation) |
 
 A reset (hard) with no local changes runs without a question: it only moves the branch, and Undo moves it back.
 
-The CLI and MCP get the same choice in their JSON: the refusal carries `guidance` with `case` (for example `delete_unmerged`, `diverged`, `no_remote`), the facts of the case, a `message` and `suggestions`, the commands that do each proposed action. Some flags do it directly: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.
+The CLI and MCP get the same choice in their JSON: the refusal carries `guidance` with `case` (for example `delete_unmerged`, `diverged`, `no_remote`), the facts of the case, a `message` and `suggestions`, the commands that do each proposed action. Some flags take the proposed action directly: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

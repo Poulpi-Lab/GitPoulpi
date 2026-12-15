@@ -290,6 +290,13 @@ Alles andere, vom Stagen einzelner Zeilen über die Werkbank zum Umschreiben
 des Verlaufs, den Merge-Editor, Reviews und das Radar bis zur KI-Hilfe, gibt
 es in beiden.
 
+Eine Ablehnung, die stattdessen Aktionen vorschlägt (siehe [Vorgeschlagene
+Aktionen statt
+Ablehnungen](log-and-history.md#vorgeschlagene-aktionen-statt-ablehnungen)),
+öffnet ihr Menü an der Schaltfläche **Push**, wie in der Terminal-UI. *Hier
+einen Branch erstellen...* und *Anderen Namen wählen...* fragen den Namen in
+einem kleinen Dialog ab.
+
 ![Der Diff einer nicht gestagten Datei, mit den Schaltflächen Hunk stagen und Hunk verwerfen](../images/desktop-diff.png)
 
 ## Abweichende Gesten

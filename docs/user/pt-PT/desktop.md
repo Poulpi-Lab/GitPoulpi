@@ -287,6 +287,11 @@ Tudo o resto, do stage de linhas individuais ao painel de reescrita do
 histórico, o editor de merge, as revisões, o Radar e a ajuda da IA, existe nas
 duas.
 
+Uma recusa que propõe ações em vez disso (ver [Ações propostas em vez de
+recusas](log-and-history.md#ações-propostas-em-vez-de-recusas)) abre o seu menu
+no botão **Push**, como na UI de terminal. *Criar um ramo aqui...* e *Escolher
+outro nome...* pedem o nome numa pequena caixa de diálogo.
+
 ![O diff de um ficheiro fora do stage, com os botões Stage hunk e Descartar hunk](../images/desktop-diff.png)
 
 ## Gestos que diferem

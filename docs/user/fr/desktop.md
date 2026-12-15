@@ -292,6 +292,12 @@ Tout le reste, du stage de lignes isolées à l'atelier de réécriture de
 l'historique, en passant par l'éditeur de merge, les relectures, le Radar et
 l'aide IA, est présent dans les deux.
 
+Un refus qui propose des actions à la place (voir [Des actions proposées au lieu
+d'un refus](log-and-history.md#des-actions-proposées-au-lieu-dun-refus)) ouvre
+son menu au bouton **Push**, comme dans l'interface terminal. *Créer une branche
+ici...* et *Choisir un autre nom...* demandent le nom dans une petite boîte de
+dialogue.
+
 ![Le diff d'un fichier non indexé, avec les boutons Stage du hunk et Abandonner le hunk](../images/desktop-diff.png)
 
 ## Gestes qui diffèrent

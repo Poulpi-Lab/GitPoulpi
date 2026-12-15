@@ -279,6 +279,11 @@ Tek tek satırları stage'lemekten geçmişi yeniden yazma ekranına, merge
 düzenleyiciye, incelemelere, Radar'a ve YZ yardımına kadar geri kalan her şey
 ikisinde de vardır.
 
+Bunun yerine eylem öneren bir ret ([Ret yerine önerilen
+eylemler](log-and-history.md#ret-yerine-önerilen-eylemler) bölümüne bakın),
+menüsünü terminal arayüzünde olduğu gibi **Push** düğmesinde açar. *Burada bir
+dal oluştur...* ve *Başka bir ad seç...* adı küçük bir iletişim kutusunda sorar.
+
 ![Stage edilmemiş bir dosyanın diff'i, Hunk'ı Stage'le ve Hunk'ı At düğmeleriyle](../images/desktop-diff.png)
 
 ## Farklı olan hareketler

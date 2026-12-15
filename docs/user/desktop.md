@@ -258,6 +258,11 @@ window, its menus and its palette:
 Everything else, from staging single lines to the history rewrite workbench,
 the merge editor, reviews, the Radar and AI help, is in both.
 
+A refusal that proposes actions instead (see [Proposed actions instead of
+refusals](log-and-history.md#proposed-actions-instead-of-refusals)) opens its
+menu at the **Push** button, as in the terminal UI. *Create a branch here...*
+and *Choose another name...* ask for the name in a small dialog.
+
 ![The diff of an unstaged file, with the Stage hunk and Discard hunk buttons](images/desktop-diff.png)
 
 ## Gestures that differ

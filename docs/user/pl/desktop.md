@@ -274,6 +274,11 @@ menu ani palecie:
 Cała reszta, od stage'owania pojedynczych linii po warsztat przepisywania
 historii, edytor merge, recenzje, Radar i pomoc AI, jest w obu.
 
+Odmowa, która zamiast tego proponuje akcje (zob. [Proponowane akcje zamiast
+odmowy](log-and-history.md#proponowane-akcje-zamiast-odmowy)), otwiera swoje
+menu przy przycisku **Push**, tak jak w interfejsie terminalowym. *Utwórz tu
+gałąź...* i *Wybierz inną nazwę...* pytają o nazwę w małym oknie dialogowym.
+
 ![Diff pliku spoza indeksu z przyciskami Stage hunk i Odrzuć hunk](../images/desktop-diff.png)
 
 ## Gesty, które się różnią

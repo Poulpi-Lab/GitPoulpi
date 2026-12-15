@@ -65,30 +65,15 @@ pub(crate) fn start(
             };
             let (project, key) = (&source.project, &source.key);
             if let WriteOp::Task(toggle) = &op {
-                let done = gitpoulpi_hosting::conversation::tasks::toggle(
+                let done = gitpoulpi_link::conversation_tasks::send(
                     client.as_ref(),
+                    &source.integration.id,
                     project,
                     key,
                     toggle,
                 )
                 .await;
-                match done {
-                    Ok(done) => {
-                        if done.changed {
-                            crate::hosting_notify::notify_item(
-                                &source.integration.id,
-                                project,
-                                key,
-                                op.change(),
-                            );
-                        }
-                        let _ = tx.send_notify(WMsg::Done(Box::new(Ok(done.comment))));
-                    }
-                    Err(e) => {
-                        let why = super::tasks::error_text(&e);
-                        let _ = tx.send_notify(WMsg::Done(Box::new(Err(why))));
-                    }
-                }
+                let _ = tx.send_notify(WMsg::Done(Box::new(done)));
                 return;
             }
             let result: gitpoulpi_hosting::Result<Option<Comment>> = match &op {

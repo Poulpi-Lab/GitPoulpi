@@ -12,26 +12,43 @@ use gitpoulpi_i18n::msg;
 /// Why the Undo button and the palette entry are idle: there is nothing in
 /// the journal, and a push or any other operation on a server never is.
 pub fn nothing_to_undo() -> &'static str {
-    if outward_comment() {
+    if outward_task() {
+        msg::undo_ui::NOTHING_TO_UNDO_TASK.get()
+    } else if outward_comment() {
         msg::undo_ui::NOTHING_TO_UNDO_COMMENT.get()
     } else {
         msg::undo_ui::NOTHING_TO_UNDO.get()
     }
 }
 
+/// The last outward write of this window, for the reason Undo gives.
+const OUTWARD_NONE: u8 = 0;
+const OUTWARD_COMMENT_WRITE: u8 = 1;
+const OUTWARD_TASK_WRITE: u8 = 2;
+
 thread_local! {
-    static OUTWARD_COMMENT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static OUTWARD: std::cell::Cell<u8> = const { std::cell::Cell::new(OUTWARD_NONE) };
 }
 
 /// A comment was posted, edited or deleted on a host from this window: that
 /// is outward and has no journal entry, so when Undo has nothing to offer it
 /// says why (the comment itself is changed or deleted from its own view).
 pub fn note_outward_comment() {
-    OUTWARD_COMMENT.with(|c| c.set(true));
+    OUTWARD.with(|c| c.set(OUTWARD_COMMENT_WRITE));
+}
+
+/// A task item was ticked or unticked on a host from this window: outward
+/// too, and its way back is the same toggle again, which Undo then says.
+pub fn note_outward_task() {
+    OUTWARD.with(|c| c.set(OUTWARD_TASK_WRITE));
 }
 
 pub fn outward_comment() -> bool {
-    OUTWARD_COMMENT.with(std::cell::Cell::get)
+    OUTWARD.with(std::cell::Cell::get) == OUTWARD_COMMENT_WRITE
+}
+
+pub fn outward_task() -> bool {
+    OUTWARD.with(std::cell::Cell::get) == OUTWARD_TASK_WRITE
 }
 
 /// An undo or redo the daemon would only do after the user agreed

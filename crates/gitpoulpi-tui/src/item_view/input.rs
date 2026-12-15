@@ -348,6 +348,19 @@ impl ItemView {
             }
             Act::Close => self.request_close(DismissKind::Esc),
             Act::Link(link) => self.activate_link(&link),
+            Act::ToggleTask { item, text, index } => {
+                match self.conv.toggle_task(item, text, index) {
+                    Ok(()) => ItemEffect::None,
+                    Err(why) => ItemEffect::Message(why.to_string()),
+                }
+            }
+            Act::NextTask => {
+                if self.conv.next_task() {
+                    ItemEffect::None
+                } else {
+                    ItemEffect::Message(m::WHY_NO_TASK.get().to_string())
+                }
+            }
         }
     }
 
@@ -674,6 +687,15 @@ impl ItemView {
                 ItemEffect::None
             }
             ItemCmd::Send => self.send(),
+            ItemCmd::ToggleTask => match self.conv.focused_task() {
+                Some(t) => self.act(Act::ToggleTask {
+                    item: self.conv.sel,
+                    text: t.text,
+                    index: t.index,
+                }),
+                None => ItemEffect::Message(m::WHY_NO_TASK.get().to_string()),
+            },
+            ItemCmd::NextTask => self.act(Act::NextTask),
             ItemCmd::Close => self.request_close(DismissKind::Esc),
         }
     }

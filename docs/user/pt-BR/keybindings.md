@@ -1033,6 +1033,8 @@ As teclas são as padrão.
 | Conversa: abrir o código da thread | `G` |
 | Conversa: copiar o link da entrada | `y` |
 | Conversa: copiar texto | `Ctrl+C` |
+| Conversa: marcar ou desmarcar item de tarefa | `Space` |
+| Conversa: próximo item de tarefa | `T` |
 | Conversa: abrir no navegador | `o` |
 | Conversa: editar comentário | `e` |
 | Conversa: excluir comentário | `d` |

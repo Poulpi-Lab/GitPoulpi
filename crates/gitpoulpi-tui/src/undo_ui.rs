@@ -45,6 +45,9 @@ pub(crate) fn tooltip(state: &JournalState, d: Direction, busy: bool) -> String 
         .to_string();
     }
     match side(state, d) {
+        (None, _) if d == Direction::Undo && outward_task() => {
+            msg::undo_ui::TIP_NOTHING_TO_UNDO_TASK.get().to_string()
+        }
         (None, _) if d == Direction::Undo && outward_comment() => {
             msg::undo_ui::TIP_NOTHING_TO_UNDO_COMMENT.get().to_string()
         }
@@ -153,6 +156,22 @@ mod tests {
         // An undoable entry still shows as the thing Undo would do.
         let ready = tooltip(&state(), Direction::Undo, false);
         assert!(ready.starts_with("Undo Commit"), "{ready}");
+    }
+
+    /// A task tick is outward like a comment, and Undo names its way back:
+    /// the same toggle again.
+    #[test]
+    fn a_task_ticked_on_a_host_is_not_undoable_and_undo_names_the_way_back() {
+        let s = JournalState::default();
+        note_outward_task();
+        let tip = tooltip(&s, Direction::Undo, false);
+        assert!(tip.contains("task item ticked on a host"), "{tip}");
+        assert!(tip.contains("tick it again"), "{tip}");
+        let why = reason(&s, Direction::Undo, false).unwrap();
+        assert_eq!(nothing_to_undo(), why);
+        // The newest outward write is the one Undo speaks of.
+        note_outward_comment();
+        assert!(nothing_to_undo().contains("comment posted to a host"));
     }
 
     #[test]

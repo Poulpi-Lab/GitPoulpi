@@ -5046,6 +5046,8 @@ redo_label_key = "Refazer {label} · {key}"
 nothing_to_undo_comment = "nada a desfazer (um comentário publicado em um host não pode ser desfeito aqui: edite-o ou exclua-o)"
 # context: tooltip of Undo after a comment was posted to a host
 tip_nothing_to_undo_comment = "Nada a desfazer (um comentário publicado em um host não pode ser desfeito aqui: edite-o ou exclua-o)"
+nothing_to_undo_task = "nada a desfazer (um item de tarefa marcado em um host não pode ser desfeito aqui: alterne-o de novo)"
+tip_nothing_to_undo_task = "Nada a desfazer (um item de tarefa marcado em um host não pode ser desfeito aqui: alterne-o de novo)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "as ações mais recentes não são uma execução de sequência"
 # context: status line while a sequence run is being undone
@@ -10980,6 +10982,17 @@ noun_text = "texto"
 why_no_text = "não há texto para copiar aqui"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Conversa: copiar texto"
+palette_toggle_task = "Conversa: marcar ou desmarcar item de tarefa"
+palette_next_task = "Conversa: próximo item de tarefa"
+why_no_task = "a entrada selecionada não tem itens de tarefa"
+why_task_not_request = "itens de tarefa só são marcados em pull/merge requests"
+why_task_description = "este host não permite editar a descrição"
+why_task_comments = "este host não permite editar este texto"
+why_task_permission = "você não pode editar este texto"
+why_task_markup = "este texto não está em Markdown"
+task_gone = "esse item de tarefa não está mais no texto: nada foi gravado"
+task_changed = "esse item de tarefa mudou no host: nada foi gravado"
+task_failed = "não marcado: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

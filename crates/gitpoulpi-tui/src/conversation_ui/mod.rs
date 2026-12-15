@@ -19,6 +19,9 @@ mod input;
 mod paint;
 pub(crate) mod rows;
 #[cfg(test)]
+mod task_tests;
+pub(crate) mod tasks;
+#[cfg(test)]
 pub(crate) mod tests;
 mod unread;
 pub(crate) use gitpoulpi_link::conversation_worker as worker;
@@ -69,6 +72,12 @@ pub(crate) enum Hit {
     /// The `path:line` of the code thread of item `n`.
     Code(usize),
     LoadOlder,
+    /// The box of task item `index` of `text` in item `item`.
+    Task {
+        item: usize,
+        text: rows::Text,
+        index: usize,
+    },
 }
 
 /// Where the first read stands.
@@ -125,6 +134,9 @@ pub(crate) struct Conversation {
     pub(crate) top: usize,
     pub(crate) sel: usize,
     sel_key: String,
+    /// The task box the keyboard ticks: its place among the selected
+    /// item's boxes, kept while that item (by key) stays selected.
+    task_at: (String, usize),
     /// The selection the last paint scrolled into view.
     followed: Option<String>,
     follow: bool,
@@ -162,6 +174,8 @@ pub(crate) struct Conversation {
 struct Writing {
     op: WriteOp,
     backup: Vec<TimelineEntry>,
+    /// The description before a task tick showed on it.
+    header_backup: Option<ItemHeader>,
 }
 
 impl Conversation {
@@ -203,6 +217,7 @@ impl Conversation {
             top: 0,
             sel: 0,
             sel_key: "body".to_string(),
+            task_at: (String::new(), 0),
             followed: None,
             follow: true,
             view_rows: 0,

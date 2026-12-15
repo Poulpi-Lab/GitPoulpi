@@ -5025,6 +5025,8 @@ undo_label_key = "撤销 {label} · {key}"
 redo_label_key = "重做 {label} · {key}"
 nothing_to_undo_comment = "没有可撤销的操作（发布到托管平台的评论无法在此撤销：请改为编辑或删除它）"
 tip_nothing_to_undo_comment = "没有可撤销的操作（发布到托管平台的评论无法在此撤销：请改为编辑或删除它）"
+nothing_to_undo_task = "没有可撤销的操作（在托管平台上勾选的任务项无法在此撤销：请改为再次切换它）"
+tip_nothing_to_undo_task = "没有可撤销的操作（在托管平台上勾选的任务项无法在此撤销：请改为再次切换它）"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "最新的操作不属于同一次序列运行"
 # context: status line while a sequence run is being undone
@@ -10720,6 +10722,17 @@ noun_text = "文本"
 why_no_text = "此处没有可复制的文本"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "对话：复制文本"
+palette_toggle_task = "对话：切换任务项勾选"
+palette_next_task = "对话：下一个任务项"
+why_no_task = "所选条目没有任务项"
+why_task_not_request = "只能在 pull/merge request 中勾选任务项"
+why_task_description = "此托管平台不允许编辑描述"
+why_task_comments = "此托管平台不允许编辑此文本"
+why_task_permission = "你无法编辑此文本"
+why_task_markup = "此文本不是 Markdown"
+task_gone = "该任务项已不在文本中：未写入任何内容"
+task_changed = "该任务项已在托管平台上被更改：未写入任何内容"
+task_failed = "未勾选：{why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

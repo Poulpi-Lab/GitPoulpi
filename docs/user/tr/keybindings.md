@@ -1034,6 +1034,8 @@ Tuşlar varsayılanlardır.
 | Konuşma: Dizinin Kodunu Aç | `G` |
 | Konuşma: Kaydın Bağlantısını Kopyala | `y` |
 | Konuşma: Metni Kopyala | `Ctrl+C` |
+| Konuşma: Görev Maddesini İşaretle veya Kaldır | `Space` |
+| Konuşma: Sonraki Görev Maddesi | `T` |
 | Konuşma: Tarayıcıda Aç | `o` |
 | Konuşma: Yorumu Düzenle | `e` |
 | Konuşma: Yorumu Sil | `d` |

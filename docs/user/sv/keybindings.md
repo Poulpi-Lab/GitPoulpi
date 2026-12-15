@@ -1037,6 +1037,8 @@ Tangenterna är standardvärdena.
 | Konversation: Öppna trådens kod | `G` |
 | Konversation: Kopiera postens länk | `y` |
 | Konversation: Kopiera text | `Ctrl+C` |
+| Konversation: Bocka i eller ur uppgiftspunkt | `Space` |
+| Konversation: Nästa uppgiftspunkt | `T` |
 | Konversation: Öppna i webbläsare | `o` |
 | Konversation: Redigera kommentar | `e` |
 | Konversation: Ta bort kommentar | `d` |

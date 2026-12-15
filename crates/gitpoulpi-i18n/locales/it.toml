@@ -5023,6 +5023,8 @@ undo_label_key = "Annulla {label} · {key}"
 redo_label_key = "Ripeti {label} · {key}"
 nothing_to_undo_comment = "niente da annullare (un commento pubblicato su un host non si può annullare da qui: modificalo o eliminalo)"
 tip_nothing_to_undo_comment = "Niente da annullare (un commento pubblicato su un host non si può annullare da qui: modificalo o eliminalo)"
+nothing_to_undo_task = "niente da annullare (un elemento di attività spuntato su un host non si può annullare da qui: commutalo di nuovo)"
+tip_nothing_to_undo_task = "Niente da annullare (un elemento di attività spuntato su un host non si può annullare da qui: commutalo di nuovo)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "le azioni più recenti non sono l'esecuzione di una sequenza"
 # context: status line while a sequence run is being undone
@@ -10717,6 +10719,17 @@ noun_text = "testo"
 why_no_text = "qui non c'è testo da copiare"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Conversazione: Copia il testo"
+palette_toggle_task = "Conversazione: Spunta o togli la spunta all'elemento di attività"
+palette_next_task = "Conversazione: Elemento di attività successivo"
+why_no_task = "la voce selezionata non ha elementi di attività"
+why_task_not_request = "gli elementi di attività si spuntano solo nelle pull/merge request"
+why_task_description = "questo host non permette di modificare la descrizione"
+why_task_comments = "questo host non permette di modificare questo testo"
+why_task_permission = "non puoi modificare questo testo"
+why_task_markup = "questo testo non è Markdown"
+task_gone = "quell'elemento di attività non è più nel testo: non è stato scritto nulla"
+task_changed = "quell'elemento di attività è cambiato sull'host: non è stato scritto nulla"
+task_failed = "spunta non salvata: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

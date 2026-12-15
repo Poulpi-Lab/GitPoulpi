@@ -5022,6 +5022,8 @@ undo_label_key = "실행 취소: {label} · {key}"
 redo_label_key = "다시 실행: {label} · {key}"
 nothing_to_undo_comment = "되돌릴 것이 없습니다 (호스트에 게시한 댓글은 여기서 되돌릴 수 없습니다. 대신 편집하거나 삭제하세요)"
 tip_nothing_to_undo_comment = "되돌릴 것이 없습니다 (호스트에 게시한 댓글은 여기서 되돌릴 수 없습니다. 대신 편집하거나 삭제하세요)"
+nothing_to_undo_task = "되돌릴 것이 없습니다 (호스트에서 체크한 작업 항목은 여기서 되돌릴 수 없습니다. 대신 다시 전환하세요)"
+tip_nothing_to_undo_task = "되돌릴 것이 없습니다 (호스트에서 체크한 작업 항목은 여기서 되돌릴 수 없습니다. 대신 다시 전환하세요)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "가장 최근 동작이 하나의 시퀀스 실행이 아닙니다"
 # context: status line while a sequence run is being undone
@@ -10844,6 +10846,17 @@ noun_text = "텍스트"
 why_no_text = "여기에는 복사할 텍스트가 없습니다"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "대화: 텍스트 복사"
+palette_toggle_task = "대화: 작업 항목 체크 전환"
+palette_next_task = "대화: 다음 작업 항목"
+why_no_task = "선택한 항목에 작업 항목이 없습니다"
+why_task_not_request = "작업 항목은 pull/merge request에서만 체크합니다"
+why_task_description = "이 호스트에서는 설명을 편집할 수 없습니다"
+why_task_comments = "이 호스트에서는 이 텍스트를 편집할 수 없습니다"
+why_task_permission = "이 텍스트를 편집할 수 없습니다"
+why_task_markup = "이 텍스트는 Markdown이 아닙니다"
+task_gone = "그 작업 항목이 더 이상 텍스트에 없습니다. 아무것도 쓰지 않았습니다"
+task_changed = "그 작업 항목이 호스트에서 바뀌었습니다. 아무것도 쓰지 않았습니다"
+task_failed = "체크하지 못했습니다: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

@@ -1039,6 +1039,8 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Conversación: Abrir el código del hilo | `G` |
 | Conversación: Copiar el enlace de la entrada | `y` |
 | Conversación: Copiar texto | `Ctrl+C` |
+| Conversación: Marcar o desmarcar elemento de tarea | `Space` |
+| Conversación: Siguiente elemento de tarea | `T` |
 | Conversación: Abrir en el navegador | `o` |
 | Conversación: Editar comentario | `e` |
 | Conversación: Eliminar comentario | `d` |

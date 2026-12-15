@@ -166,8 +166,22 @@ fn task_marks_are_dim_and_never_links() {
     let d = doc("- [x] done\n- [ ] open\n", 40);
     let t: Vec<String> = d.lines.iter().map(MdLine::text).collect();
     assert_eq!(t, ["\u{2022} [x] done", "\u{2022} [ ] open"]);
-    let mark = d.lines[0].spans.iter().find(|s| s.text == "[x] ").unwrap();
-    assert_eq!(mark.look, Look::Dim);
+    let mark = d.lines[0].spans.iter().find(|s| s.text == "[x]").unwrap();
+    assert_eq!(
+        mark.look,
+        Look::Task {
+            index: 0,
+            done: true
+        }
+    );
+    let open = d.lines[1].spans.iter().find(|s| s.text == "[ ]").unwrap();
+    assert_eq!(
+        open.look,
+        Look::Task {
+            index: 1,
+            done: false
+        }
+    );
     assert!(d
         .lines
         .iter()
@@ -612,4 +626,25 @@ fn other_blocks_and_callers_that_cannot_open_a_diagram_get_no_button() {
     // Not a mermaid block.
     let d = render("```rust\nlet a = 1;\n```", 60, &diagram_context());
     assert!(d.links.is_empty());
+}
+
+/// Box N of the render is item N of `gitpoulpi_core::task_list` (what the
+/// host edit changes), code blocks and nesting included, and `task_boxes`
+/// finds each box's three cells where `paint` put them.
+#[test]
+fn task_boxes_are_numbered_like_the_text_items_and_found_where_painted() {
+    let text =
+        "intro\n\n```\n- [ ] not one\n```\n\n* [x] first\n  + [ ] nested\n\n> - [ ] quoted\n";
+    let d = doc(text, 40);
+    let items = gitpoulpi_core::task_list::items(text);
+    let mut boxes = Vec::new();
+    for (y, line) in d.lines.iter().enumerate() {
+        for (rect, index, done) in task_boxes(0, y as u16, 40, line) {
+            assert_eq!(rect.width, 3);
+            boxes.push((index, done));
+        }
+    }
+    let want: Vec<(usize, bool)> = items.iter().map(|i| (i.index, i.checked)).collect();
+    assert_eq!(boxes, want);
+    assert_eq!(boxes.len(), 3);
 }

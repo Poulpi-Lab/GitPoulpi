@@ -1036,6 +1036,8 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | Conversation : Ouvrir le code du fil de discussion | `G` |
 | Conversation : Copier le lien de l'entrée | `y` |
 | Conversation : Copier le texte | `Ctrl+C` |
+| Conversation : Cocher ou décocher l'élément de tâche | `Space` |
+| Conversation : Élément de tâche suivant | `T` |
 | Conversation : Ouvrir dans le navigateur | `o` |
 | Conversation : Modifier le commentaire | `e` |
 | Conversation : Supprimer le commentaire | `d` |

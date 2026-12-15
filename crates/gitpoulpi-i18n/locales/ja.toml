@@ -5024,6 +5024,8 @@ undo_label_key = "{label} を元に戻す · {key}"
 redo_label_key = "{label} をやり直す · {key}"
 nothing_to_undo_comment = "元に戻すものがありません（ホストに投稿したコメントはここでは取り消せません。編集または削除してください）"
 tip_nothing_to_undo_comment = "元に戻すものがありません（ホストに投稿したコメントはここでは取り消せません。編集または削除してください）"
+nothing_to_undo_task = "元に戻すものがありません（ホストでチェックしたタスク項目はここでは取り消せません。もう一度切り替えてください）"
+tip_nothing_to_undo_task = "元に戻すものがありません（ホストでチェックしたタスク項目はここでは取り消せません。もう一度切り替えてください）"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "直近の操作は 1 つのシーケンス実行ではありません"
 # context: status line while a sequence run is being undone
@@ -10720,6 +10722,17 @@ noun_text = "テキスト"
 why_no_text = "ここにはコピーできるテキストがありません"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "会話: テキストをコピー"
+palette_toggle_task = "会話: タスク項目のチェックを切り替え"
+palette_next_task = "会話: 次のタスク項目"
+why_no_task = "選択中の項目にタスク項目はありません"
+why_task_not_request = "タスク項目にチェックを付けられるのは pull/merge request だけです"
+why_task_description = "このホストでは説明を編集できません"
+why_task_comments = "このホストではこのテキストを編集できません"
+why_task_permission = "このテキストは編集できません"
+why_task_markup = "このテキストは Markdown ではありません"
+task_gone = "そのタスク項目はもうテキストにありません。何も書き込んでいません"
+task_changed = "そのタスク項目はホスト上で変更されました。何も書き込んでいません"
+task_failed = "チェックできませんでした: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

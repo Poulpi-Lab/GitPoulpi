@@ -5028,6 +5028,8 @@ undo_label_key = "Geri al: {label} · {key}"
 redo_label_key = "Yinele: {label} · {key}"
 nothing_to_undo_comment = "geri alınacak bir şey yok (sunucuya gönderilmiş bir yorum buradan geri alınamaz: bunun yerine düzenleyin veya silin)"
 tip_nothing_to_undo_comment = "Geri alınacak bir şey yok (sunucuya gönderilmiş bir yorum buradan geri alınamaz: bunun yerine düzenleyin veya silin)"
+nothing_to_undo_task = "geri alınacak bir şey yok (sunucuda işaretlenen bir görev maddesi buradan geri alınamaz: bunun yerine yeniden değiştirin)"
+tip_nothing_to_undo_task = "Geri alınacak bir şey yok (sunucuda işaretlenen bir görev maddesi buradan geri alınamaz: bunun yerine yeniden değiştirin)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "en yeni eylemler tek bir dizi çalıştırması değil"
 # context: status line while a sequence run is being undone
@@ -10723,6 +10725,17 @@ noun_text = "metin"
 why_no_text = "burada kopyalanacak metin yok"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Konuşma: Metni Kopyala"
+palette_toggle_task = "Konuşma: Görev Maddesini İşaretle veya Kaldır"
+palette_next_task = "Konuşma: Sonraki Görev Maddesi"
+why_no_task = "seçili girdide görev maddesi yok"
+why_task_not_request = "görev maddeleri yalnızca pull/merge request'lerde işaretlenir"
+why_task_description = "bu sunucu açıklamayı düzenlemenize izin vermiyor"
+why_task_comments = "bu sunucu bu metni düzenlemenize izin vermiyor"
+why_task_permission = "bu metni düzenleyemezsiniz"
+why_task_markup = "bu metin Markdown değil"
+task_gone = "bu görev maddesi artık metinde yok: hiçbir şey yazılmadı"
+task_changed = "bu görev maddesi sunucuda değişti: hiçbir şey yazılmadı"
+task_failed = "işaretlenmedi: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

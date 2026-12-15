@@ -1,5 +1,6 @@
 //! What a frontend writes to a conversation and how it shows it before the
-//! host has answered: the write operations (post, reply, edit, delete), the
+//! host has answered: the write operations (post, reply, edit, delete, tick a
+//! task item), the
 //! optimistic entry an unanswered post appears as, and the settle step that
 //! replaces it by the host's answer or takes it back. The worker thread that
 //! sends the write and the comment box stay in the frontend.
@@ -7,9 +8,10 @@
 //! Posting to a host is an outward action: nothing here is journaled and
 //! nothing can be undone.
 
+use gitpoulpi_hosting::conversation::tasks::{TaskTarget, TaskToggle};
 use gitpoulpi_hosting::conversation::{
-    Actor, ActorKind, CodeThread, Comment, IdentityKind, Markup, MarkupFlavor, PostingIdentity,
-    TimelineEntry,
+    Actor, ActorKind, CodeThread, Comment, IdentityKind, ItemHeader, Markup, MarkupFlavor,
+    PostingIdentity, TimelineEntry,
 };
 
 /// What to write.
@@ -33,6 +35,10 @@ pub enum WriteOp {
     Delete {
         id: String,
     },
+    /// Tick or untick one task item of the description or of a comment
+    /// (`gitpoulpi_hosting::conversation::tasks::toggle`: the text is read
+    /// again first, nothing is written when the item changed).
+    Task(TaskToggle),
 }
 
 impl WriteOp {
@@ -41,7 +47,60 @@ impl WriteOp {
             Self::Post { body, .. } | Self::Reply { body, .. } | Self::Edit { body, .. } => {
                 Some(body)
             }
-            Self::Delete { .. } => None,
+            Self::Delete { .. } | Self::Task(_) => None,
+        }
+    }
+
+    /// What other windows are told once the host has it.
+    pub fn change(&self) -> gitpoulpi_ipc::HostingChange {
+        use gitpoulpi_ipc::HostingChange as C;
+        match self {
+            Self::Post { .. } | Self::Reply { .. } => C::Posted,
+            Self::Edit { .. } => C::Edited,
+            Self::Delete { .. } => C::Deleted,
+            Self::Task(t) => match t.target {
+                TaskTarget::Description => C::Updated,
+                TaskTarget::Comment { .. } => C::Edited,
+            },
+        }
+    }
+}
+
+/// The text of a task toggle shown at once: the description's (in `header`)
+/// or the comment's, with the box flipped. `false`: the item is not where
+/// the toggle says (nothing changed).
+pub fn apply_task(
+    header: Option<&mut ItemHeader>,
+    entries: &mut [TimelineEntry],
+    toggle: &TaskToggle,
+) -> bool {
+    let flip = |markup: &mut Markup| -> bool {
+        let Some(item) = gitpoulpi_core::task_list::items(&markup.text)
+            .into_iter()
+            .nth(toggle.index)
+        else {
+            return false;
+        };
+        let to = toggle.to.unwrap_or(!item.checked);
+        match gitpoulpi_core::task_list::set(&markup.text, toggle.index, to) {
+            Some(text) => {
+                markup.text = text;
+                true
+            }
+            None => false,
+        }
+    };
+    match &toggle.target {
+        TaskTarget::Description => header.is_some_and(|h| flip(&mut h.body)),
+        TaskTarget::Comment { id } => {
+            for e in entries.iter_mut() {
+                for c in comments_mut(e) {
+                    if c.id == *id {
+                        return flip(&mut c.body);
+                    }
+                }
+            }
+            false
         }
     }
 }
@@ -163,6 +222,8 @@ pub fn apply(entries: &mut Vec<TimelineEntry>, op: &WriteOp, pending: Option<Com
                 }
             }
         }
+        // The header is the caller's: `apply_task`.
+        WriteOp::Task(_) => {}
         WriteOp::Delete { id } => {
             entries.retain_mut(|e| match e {
                 TimelineEntry::Comment(c) => c.id != *id,
@@ -182,6 +243,10 @@ pub fn settle(entries: &mut [TimelineEntry], op: &WriteOp, answer: Option<Commen
     let target = match op {
         WriteOp::Post { .. } | WriteOp::Reply { .. } => None,
         WriteOp::Edit { id, .. } => Some(id.as_str()),
+        WriteOp::Task(t) => match &t.target {
+            TaskTarget::Comment { id } => Some(id.as_str()),
+            TaskTarget::Description => return,
+        },
         WriteOp::Delete { .. } => return,
     };
     for e in entries.iter_mut() {
@@ -226,6 +291,66 @@ pub enum ReplyTo {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn header(body: &str) -> ItemHeader {
+        ItemHeader {
+            key: gitpoulpi_hosting::conversation::ItemKey::pull_request(9),
+            reference: "#9".into(),
+            title: "t".into(),
+            state_label: "open".into(),
+            open: true,
+            author: Actor::unknown(),
+            body: Markup::new(body, MarkupFlavor::Gfm),
+            created_at: String::new(),
+            web_url: String::new(),
+            labels: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_task_toggle_shows_at_once_on_the_description_or_the_comment() {
+        let mut h = header("- [ ] one\n- [x] two");
+        let mut entries = vec![TimelineEntry::Comment(pending_comment(
+            1,
+            Actor::unknown(),
+            "* [ ] in a comment",
+            false,
+            0,
+            None,
+        ))];
+        let toggle = |target, index| TaskToggle {
+            target,
+            index,
+            expect: None,
+            to: None,
+        };
+        let t = toggle(TaskTarget::Description, 1);
+        assert!(apply_task(Some(&mut h), &mut entries, &t));
+        assert_eq!(h.body.text, "- [ ] one\n- [ ] two");
+        assert_eq!(
+            WriteOp::Task(t).change(),
+            gitpoulpi_ipc::HostingChange::Updated
+        );
+        let id = format!("{PENDING}1");
+        let t = toggle(TaskTarget::Comment { id: id.clone() }, 0);
+        assert!(apply_task(None, &mut entries, &t));
+        let TimelineEntry::Comment(c) = &entries[0] else {
+            unreachable!()
+        };
+        assert_eq!(c.body.text, "* [x] in a comment");
+        assert_eq!(
+            WriteOp::Task(t).change(),
+            gitpoulpi_ipc::HostingChange::Edited
+        );
+        // No such item: nothing changes.
+        let t = toggle(TaskTarget::Comment { id }, 4);
+        assert!(!apply_task(None, &mut entries, &t));
+        assert!(!apply_task(
+            None,
+            &mut entries,
+            &toggle(TaskTarget::Description, 0)
+        ));
+    }
 
     #[test]
     fn iso_utc_formats_known_instants() {

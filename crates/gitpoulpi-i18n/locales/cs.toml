@@ -5023,6 +5023,8 @@ undo_label_key = "Zpět: {label} · {key}"
 redo_label_key = "Znovu: {label} · {key}"
 nothing_to_undo_comment = "není co vracet (komentář odeslaný hostiteli odsud vrátit nelze: upravte nebo smažte ho)"
 tip_nothing_to_undo_comment = "Není co vracet (komentář odeslaný hostiteli odsud vrátit nelze: upravte nebo smažte ho)"
+nothing_to_undo_task = "není co vracet (položku úkolu zaškrtnutou u hostitele odsud vrátit nelze: přepněte ji znovu)"
+tip_nothing_to_undo_task = "Není co vracet (položku úkolu zaškrtnutou u hostitele odsud vrátit nelze: přepněte ji znovu)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "nejnovější akce nejsou jedna sekvence"
 # context: status line while a sequence run is being undone
@@ -10844,6 +10846,17 @@ noun_text = "text"
 why_no_text = "tady není žádný text ke zkopírování"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Konverzace: Kopírovat text"
+palette_toggle_task = "Konverzace: Zaškrtnout nebo odškrtnout položku úkolu"
+palette_next_task = "Konverzace: Další položka úkolu"
+why_no_task = "vybraný záznam nemá položky úkolů"
+why_task_not_request = "položky úkolů se zaškrtávají jen v pull/merge requestech"
+why_task_description = "tento hostitel nedovoluje upravit popis"
+why_task_comments = "tento hostitel nedovoluje upravit tento text"
+why_task_permission = "tento text nemůžete upravit"
+why_task_markup = "tento text není v Markdownu"
+task_gone = "tato položka úkolu už v textu není: nic se nezapsalo"
+task_changed = "tato položka úkolu se u hostitele změnila: nic se nezapsalo"
+task_failed = "nezaškrtnuto: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

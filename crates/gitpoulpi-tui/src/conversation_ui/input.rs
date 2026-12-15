@@ -38,6 +38,14 @@ pub(crate) enum Act {
     Close,
     /// A link was activated.
     Link(LinkTarget),
+    /// Tick or untick task item `index` of `text` in item `item`.
+    ToggleTask {
+        item: usize,
+        text: super::rows::Text,
+        index: usize,
+    },
+    /// Move the keyboard to the next task box of the selected entry.
+    NextTask,
 }
 
 /// The wheel moves this many rows per notch.
@@ -63,6 +71,9 @@ impl Conversation {
             KeyCode::F(5) | KeyCode::Esc => true,
             KeyCode::Char('c') if ctrl => true,
             KeyCode::Left => key.modifiers == KeyModifiers::ALT,
+            // The task boxes' keys, only on an entry that has some: elsewhere
+            // Space and `T` stay the surface's.
+            KeyCode::Char(' ' | 'T') => plain(key) && self.focused_task().is_some(),
             KeyCode::Char(c) => {
                 plain(key)
                     && matches!(
@@ -109,6 +120,15 @@ impl Conversation {
             KeyCode::Left if key.modifiers == KeyModifiers::ALT => return Some(Act::Back),
             KeyCode::Backspace if plain(&key) => return Some(Act::Back),
             KeyCode::Esc => return Some(Act::Close),
+            KeyCode::Char(' ') if plain(&key) => {
+                let t = self.focused_task()?;
+                return Some(Act::ToggleTask {
+                    item: self.sel,
+                    text: t.text,
+                    index: t.index,
+                });
+            }
+            KeyCode::Char('T') if plain(&key) => return Some(Act::NextTask),
             KeyCode::Char(c) if plain(&key) => {
                 return match c {
                     'q' => Some(Act::Close),
@@ -178,7 +198,13 @@ impl Conversation {
                 // it may grow into a selection with the first drag.
                 if matches!(
                     hit,
-                    Some(Hit::Btn(..) | Hit::Link(_) | Hit::Code(_) | Hit::LoadOlder)
+                    Some(
+                        Hit::Btn(..)
+                            | Hit::Link(_)
+                            | Hit::Code(_)
+                            | Hit::LoadOlder
+                            | Hit::Task { .. }
+                    )
                 ) {
                     self.text.clear();
                 } else if self.area.contains((mouse.column, mouse.row).into()) {
@@ -221,6 +247,11 @@ impl Conversation {
                     Some(Act::OpenCode)
                 }
                 Hit::LoadOlder => Some(Act::LoadOlder),
+                Hit::Task { item, text, index } => {
+                    self.select(item);
+                    self.focus_task(text, index);
+                    Some(Act::ToggleTask { item, text, index })
+                }
             },
             _ => None,
         }

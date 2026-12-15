@@ -304,7 +304,8 @@ impl RefsPanel {
             .flex_none()
             .items_center()
             .gap(zpx(5.0))
-            .pl(px(crate::zoom::scale(8.0 + row.depth as f32 * 14.0)))
+            // The check mark keeps one column at the row's left whatever the depth: the indent comes after it.
+            .pl(zpx(8.0))
             .pr(zpx(4.0))
             // Only the focused pane paints its selection (`sidebar.rs`: three highlights at once read
             // as three selected rows).
@@ -331,6 +332,7 @@ impl RefsPanel {
             })
             .child(
                 div()
+                    .live_selector(live, move || format!("ref-check-{}", salt + ix))
                     .w(zpx(12.0))
                     .flex_none()
                     .text_xs()
@@ -345,6 +347,15 @@ impl RefsPanel {
                         ""
                     }),
             )
+            // The indent of a row inside folders, between the check mark's column and the rest (one gap of the
+            // row is already there).
+            .when(row.depth > 0, |d| {
+                d.child(
+                    div()
+                        .flex_none()
+                        .w(px(crate::zoom::scale(row.depth as f32 * 14.0 - 5.0))),
+                )
+            })
             .child(gutter)
             .when(folder, |d| {
                 d.child(
@@ -631,6 +642,19 @@ impl RefsPanel {
         // header (`hover_style`): the same here, the header's group lighting its title.
         let group: SharedString = format!("sec-head-{si}").into();
         let title_hover = pal.hover;
+        // What follows the pointer while the header is carried to another place (`order.rs`): the header's
+        // title as it looks, faded, as a carried ref row is.
+        let head_copy = {
+            let (pal, count_text) = (pal.clone(), count_text.clone());
+            drag_copy::look(move |_, _| {
+                h_flex()
+                    .h(zpx(28.0))
+                    .px(zpx(4.0))
+                    .items_center()
+                    .child(section_title(kind, open, color, &count_text, &pal))
+                    .into_any_element()
+            })
+        };
         let header = h_flex()
             .id(("sec-head", si))
             .debug_selector(move || format!("sec-head-{si}"))
@@ -656,40 +680,19 @@ impl RefsPanel {
                 }),
             )
             .child(
-                h_flex()
+                section_title(kind, open, color, &count_text, pal)
                     .debug_selector(move || format!("sec-title-{si}"))
-                    .min_w_0()
-                    .h(zpx(22.0))
-                    .px(zpx(4.0))
-                    .gap(zpx(6.0))
-                    .items_center()
-                    .rounded(zpx(3.0))
-                    .group_hover(group, move |s| s.bg(title_hover))
-                    .child(
-                        Icon::new(if open {
-                            AssetIcon::ChevronDown
-                        } else {
-                            AssetIcon::ChevronRight
-                        })
-                        .size(zpx(12.0))
-                        .text_color(pal.muted),
-                    )
-                    .child(
-                        Icon::new(section_icon(kind))
-                            .size(zpx(15.0))
-                            .text_color(color),
-                    )
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_xs()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(pal.text)
-                            .child(count_text),
-                    ),
+                    .group_hover(group, move |s| s.bg(title_hover)),
             )
             .child(div().flex_1())
+            // A drag of the header carries the section to another place: the line between two sections
+            // shows where it lands (`section_drop`), the drop moves it there.
+            .copy_drag(
+                Hand::Row,
+                super::order::DraggedSection(kind),
+                head_copy,
+                |_, _, _| {},
+            )
             .when_some(ops::plus_command(kind), |d, command| {
                 let hover = pal.hover;
                 d.child(
@@ -727,6 +730,18 @@ impl RefsPanel {
             .relative()
             .w_full()
             .overflow_hidden()
+            // A carried header over this section: the upper half means the gap above it, the lower half the
+            // gap under it.
+            .on_drag_move::<super::order::DraggedSection>(cx.listener(
+                move |this, ev: &gpui_kit::DragMoveEvent<super::order::DraggedSection>, _, cx| {
+                    let (b, p) = (ev.bounds, ev.event.position);
+                    if !b.contains(&p) {
+                        return;
+                    }
+                    let gap = if p.y < b.center().y { si } else { si + 1 };
+                    this.note_section_drop(ev.drag(cx).0, gap, cx);
+                },
+            ))
             .child(header);
         if open && rows > 0 {
             let body = div()
@@ -817,8 +832,63 @@ impl RefsPanel {
             let skin = cx.global::<crate::theme::Skin>().clone();
             boxed = boxed.child(crate::commands::nav_badges::chip(c, &skin));
         }
+        // The drop line: the gap a carried header would land in, drawn on the top edge of the section under
+        // it (on the bottom edge of the last one for the gap under it).
+        let line = match self.section_drop {
+            Some((_, gap)) if gap == si => Some(true),
+            Some((_, gap)) if gap == si + 1 && si + 1 == self.sections.len() => Some(false),
+            _ => None,
+        };
+        if let Some(top) = line {
+            boxed = boxed.child(
+                div()
+                    .debug_selector(|| "sec-drop-line".into())
+                    .absolute()
+                    .left_0()
+                    .right_0()
+                    .when(top, |d| d.top_0())
+                    .when(!top, |d| d.bottom_0())
+                    .h(px(2.0))
+                    .bg(pal.accent),
+            );
+        }
         boxed
     }
+}
+
+/// A section header's title: the fold chevron, the section's icon, its name and count. The header draws it,
+/// and so does the copy that follows the pointer while the header is carried.
+fn section_title(kind: Kind, open: bool, color: Hsla, text: &str, pal: &Palette) -> gpui_kit::Div {
+    h_flex()
+        .min_w_0()
+        .h(zpx(22.0))
+        .px(zpx(4.0))
+        .gap(zpx(6.0))
+        .items_center()
+        .rounded(zpx(3.0))
+        .child(
+            Icon::new(if open {
+                AssetIcon::ChevronDown
+            } else {
+                AssetIcon::ChevronRight
+            })
+            .size(zpx(12.0))
+            .text_color(pal.muted),
+        )
+        .child(
+            Icon::new(section_icon(kind))
+                .size(zpx(15.0))
+                .text_color(color),
+        )
+        .child(
+            div()
+                .min_w_0()
+                .truncate()
+                .text_xs()
+                .font_weight(FontWeight::BOLD)
+                .text_color(pal.text)
+                .child(SharedString::from(text.to_string())),
+        )
 }
 
 /// The hover label of a section header's `+`: Add Remote on REMOTE, Create worktree on WORKTREES.

@@ -19,6 +19,7 @@ pub mod folds;
 mod model;
 mod navigation;
 mod ops;
+pub mod order;
 mod rename;
 mod rows;
 mod section_menu;
@@ -75,7 +76,9 @@ actions!(
         ToggleSection,
         FilterApply,
         FilterCancel,
-        FilterDown
+        FilterDown,
+        MoveSectionUp,
+        MoveSectionDown
     ]
 );
 
@@ -102,6 +105,10 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("l", RowRight, Some(CONTEXT)),
         KeyBinding::new("enter", Activate, Some(CONTEXT)),
         KeyBinding::new("space", ToggleSection, Some(CONTEXT)),
+        // The keyboard twin of a section header's drag and its menu's Move up / Move down: the section with
+        // the selection swaps places with its neighbour (`order.rs`).
+        KeyBinding::new("alt-up", MoveSectionUp, Some(CONTEXT)),
+        KeyBinding::new("alt-down", MoveSectionDown, Some(CONTEXT)),
         // The terminal UI's `FilteringRefs`: Enter applies the typed filter, Esc drops it; both hand the
         // keyboard back to the rows.
         KeyBinding::new("enter", FilterApply, Some(FILTER_CONTEXT)),
@@ -198,6 +205,11 @@ pub struct RefsPanel {
     fold_saver: folds::Saver,
     /// The sections' own heights (`size.rs`).
     heights: Vec<u16>,
+    /// The user's order of the sections, every one the desktop draws (`order.rs`).
+    order: Vec<Kind>,
+    /// While a section header is carried: the gap between two shown sections it would land in, where the
+    /// drop line is drawn (`rows.rs`).
+    section_drop: Option<(Kind, usize)>,
     sections: Vec<Arc<Section>>,
     scrolls: HashMap<Kind, UniformListScrollHandle>,
     /// The whole stack of sections scrolls when they do not fit (every section stays reachable).
@@ -377,6 +389,8 @@ impl RefsPanel {
                 .collect(),
             fold_saver: folds::Saver::new(root.clone(), &folded),
             heights,
+            order: order::load(&root),
+            section_drop: None,
             sections: Vec::new(),
             scrolls: HashMap::new(),
             pane_scroll: gpui_kit::ScrollHandle::new(),
@@ -471,6 +485,7 @@ impl RefsPanel {
         .into_iter()
         .map(Arc::new)
         .collect();
+        self.apply_order();
         if let Some((kind, key)) = &self.cursor {
             let kept = self
                 .section(*kind)
@@ -625,12 +640,29 @@ impl Render for RefsPanel {
         // section is not the one marked.
         self.mark_sections = self.pane_focused && !self.hosting.read(cx).has_focus(window, cx);
         self.share_lines(cx);
+        // A header carried and let go elsewhere (or the drag cancelled) leaves no drop line behind.
+        if !cx.has_active_drag() {
+            self.section_drop = None;
+        }
         let mut stack = v_flex()
             .id("refs-sections")
             .debug_selector(|| "refs-sections".into())
             .size_full()
             .overflow_y_scroll()
-            .track_scroll(&self.pane_scroll);
+            .track_scroll(&self.pane_scroll)
+            // A carried section header (`order.rs`): out of the stack, no drop line; let go over it, the
+            // section lands where the line is.
+            .on_drag_move::<order::DraggedSection>(cx.listener(
+                |this, ev: &gpui_kit::DragMoveEvent<order::DraggedSection>, _, cx| {
+                    if !ev.bounds.contains(&ev.event.position) && this.section_drop.is_some() {
+                        this.section_drop = None;
+                        cx.notify();
+                    }
+                },
+            ))
+            .on_drop(
+                cx.listener(|this, _: &order::DraggedSection, _, cx| this.end_section_drop(cx)),
+            );
         for si in 0..self.sections.len() {
             stack = stack.child(self.section_box(si, &pal, skin.border, cx));
             stack = stack.child(self.section_splitter(si, cx));
@@ -792,6 +824,26 @@ impl Render for RefsPanel {
                     .on_action(cx.listener(|this, _: &ToggleSection, _, cx| {
                         this.toggle_selected_section(cx)
                     }))
+                    .on_action(|_: &MoveSectionUp, window: &mut Window, cx: &mut App| {
+                        crate::commands::refs_pane_ops::run(
+                            crate::commands::refs_pane_ops::RefsPaneOp::MoveSection {
+                                section: None,
+                                delta: -1,
+                            },
+                            window,
+                            cx,
+                        )
+                    })
+                    .on_action(|_: &MoveSectionDown, window: &mut Window, cx: &mut App| {
+                        crate::commands::refs_pane_ops::run(
+                            crate::commands::refs_pane_ops::RefsPaneOp::MoveSection {
+                                section: None,
+                                delta: 1,
+                            },
+                            window,
+                            cx,
+                        )
+                    })
                     // No frame when the pane has the keyboard: the active section's header wears the
                     // accent bar (`section_box`).
                     .child(sections),

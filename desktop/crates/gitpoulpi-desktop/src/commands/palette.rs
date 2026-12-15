@@ -56,6 +56,7 @@ pub fn rows(query: &str, ctx: PaletteContext) -> Vec<PickRow> {
         })
         .collect();
     rows.extend(zoom_rows(query));
+    rows.extend(section_order_rows(query));
     rows.extend(desktop_setting_rows(query));
     rows
 }
@@ -183,6 +184,49 @@ fn zoom_rows(query: &str) -> Vec<PickRow> {
             })
         })
         .collect()
+}
+
+/// The desktop's own Refs rows for the order of the left pane's sections (`panels::refs::order`): move the
+/// section with the keyboard up or down (its keys in the pane are Alt+Up and Alt+Down), and back to the
+/// built-in order. Listed for a query they match.
+fn section_order_rows(query: &str) -> Vec<PickRow> {
+    use super::refs_pane_ops::{run, RefsPaneOp};
+    use msg::sidebar as sb;
+    let q = query.trim().to_lowercase();
+    [
+        (
+            sb::PALETTE_MOVE_SECTION_UP.get(),
+            "Alt+Up",
+            RefsPaneOp::MoveSection {
+                section: None,
+                delta: -1,
+            },
+        ),
+        (
+            sb::PALETTE_MOVE_SECTION_DOWN.get(),
+            "Alt+Down",
+            RefsPaneOp::MoveSection {
+                section: None,
+                delta: 1,
+            },
+        ),
+        (
+            sb::PALETTE_RESET_SECTION_ORDER.get(),
+            "",
+            RefsPaneOp::ResetSectionOrder,
+        ),
+    ]
+    .into_iter()
+    .filter(|(label, _, _)| q.is_empty() || score(label, &q, Anchor::Whole).is_some())
+    .map(|(label, key, op)| PickRow {
+        label: label.to_string().into(),
+        shortcut: key.into(),
+        dim: false,
+        rule_above: false,
+        reason: None,
+        run: Rc::new(move |window, cx| run(op, window, cx)),
+    })
+    .collect()
 }
 
 fn palette_texts() -> Texts {

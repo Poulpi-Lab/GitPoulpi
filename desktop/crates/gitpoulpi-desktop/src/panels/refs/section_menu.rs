@@ -29,6 +29,10 @@ pub struct SectionMenuState {
     /// For a LOCAL / REMOTE / TAGS section: `(every ref hidden, some ref hidden)`; `None` for a section with
     /// no refs to hide.
     pub hidden: Option<(bool, bool)>,
+    /// The section can go one place up / down among the shown ones (the rows are grayed at the ends).
+    pub can_move: (bool, bool),
+    /// The user changed the sections' order: "Reset section order" is offered.
+    pub custom_order: bool,
 }
 
 impl RefsPanel {
@@ -54,6 +58,8 @@ impl RefsPanel {
                 has_folders,
                 maximized: self.maximized.is_some(),
                 hidden,
+                can_move: super::order::can_move(&self.shown_sections(), kind),
+                custom_order: self.has_custom_order(),
             },
         }
     }

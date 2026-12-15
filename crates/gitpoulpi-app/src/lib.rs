@@ -64,6 +64,8 @@ pub mod rewrite_purge;
 pub mod rewrite_rules;
 pub mod rewrite_scope;
 pub mod rule_files;
+pub mod sections_fit;
+pub mod sections_order;
 pub mod sections_scope;
 pub mod sequence_diff;
 pub mod sequences;

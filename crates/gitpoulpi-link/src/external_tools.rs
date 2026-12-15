@@ -180,14 +180,40 @@ pub fn editor_name(template: &str) -> String {
     }
 }
 
-/// The process for `launch`: arguments (verbatim on Windows), working
+/// Where `program` is: the `PATH` search (with `PATHEXT` on Windows, so
+/// `code` finds `code.cmd`) the open-in launcher does too, relative names
+/// against `cwd`; the bare name when nothing is found (the spawn then says
+/// so).
+pub fn resolve(program: &str, cwd: Option<&Path>) -> PathBuf {
+    let here = std::env::current_dir().unwrap_or_default();
+    crate::open_in::resolve_program(
+        program,
+        std::env::var_os("PATH").as_deref(),
+        std::env::var("PATHEXT").ok().as_deref(),
+        cfg!(windows),
+        cwd.unwrap_or(&here),
+    )
+    .unwrap_or_else(|| PathBuf::from(program))
+}
+
+/// Whether `program` is a Windows batch file, which runs through `cmd.exe`.
+pub fn is_batch(program: &Path) -> bool {
+    program
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("cmd") || e.eq_ignore_ascii_case("bat"))
+}
+
+/// The process for `launch`: the program found on `PATH` ([`resolve`]),
+/// arguments (verbatim on Windows, except for a `.cmd` / `.bat`, whose
+/// arguments the standard library escapes for `cmd.exe`), working
 /// directory, no console window.
 pub fn build_command(launch: &Launch) -> Command {
-    let mut command = Command::new(&launch.program);
+    let program = resolve(&launch.program, launch.cwd.as_deref());
+    let mut command = Command::new(&program);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        if launch.raw_args.is_empty() {
+        if launch.raw_args.is_empty() || is_batch(&program) {
             command.args(&launch.args);
         } else {
             command.raw_arg(&launch.raw_args);
@@ -201,6 +227,21 @@ pub fn build_command(launch: &Launch) -> Command {
         command.current_dir(cwd);
     }
     command
+}
+
+/// [`spawn`] for a ready argv (program first) and an optional folder.
+pub fn spawn_argv(argv: &[String], cwd: Option<&Path>) -> Result<(), String> {
+    let (program, args) = argv.split_first().ok_or_else(|| {
+        gitpoulpi_i18n::msg::repo_auth::INVALID_COMMAND
+            .get()
+            .to_string()
+    })?;
+    spawn(&Launch {
+        program: program.clone(),
+        args: args.to_vec(),
+        raw_args: String::new(),
+        cwd: cwd.map(Path::to_path_buf),
+    })
 }
 
 /// The merge tool's command: `{base}`, `{local}` (A), `{remote}` (B) and
@@ -405,6 +446,34 @@ pub fn open_external_merge_blocking(
 mod tests {
 
     use super::*;
+
+    /// A `.cmd` shim named without its extension (VS Code's `code`) is found through `PATHEXT` and run by
+    /// `cmd.exe` with each argument intact, spaces and `&` included.
+    #[cfg(windows)]
+    #[test]
+    fn a_cmd_shim_runs_with_its_arguments_intact() {
+        use std::time::{Duration, Instant};
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("out.txt");
+        std::fs::write(
+            dir.path().join("shim.cmd"),
+            format!("@echo off\r\n>\"{}\" echo [%1] [%2]\r\n", out.display()),
+        )
+        .unwrap();
+        assert!(is_batch(&resolve(".\\shim", Some(dir.path()))));
+        spawn_argv(
+            &[".\\shim".into(), "a b".into(), "x&y".into()],
+            Some(dir.path()),
+        )
+        .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !out.is_file() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        std::thread::sleep(Duration::from_millis(200));
+        let text = std::fs::read_to_string(&out).unwrap();
+        assert_eq!(text.trim(), "[\"a b\"] [\"x&y\"]");
+    }
 
     #[test]
     fn expands_placeholders_after_splitting_so_spaces_stay_one_argument() {

@@ -1,7 +1,8 @@
 //! The order of the Refs pane's sections, chosen by the user, with real gestures: Move up / Move down in a
 //! section header's menu (grayed at the ends), a drag of a header onto the line between two sections (the
 //! faded copy and the drop line while it is carried), Alt+Up / Alt+Down in the pane and the palette's rows,
-//! "Reset section order", and the order kept across a restart.
+//! "Reset section order", and the order kept across a restart. Also the check mark of the checked-out branch,
+//! which keeps one column whatever the depth of its row.
 
 use crate::refs_ops_common as common;
 
@@ -304,4 +305,60 @@ fn alt_arrows_and_the_palette_move_the_selected_section(cx: &mut TestAppContext)
     assert_eq!(shown(cx, &ws), vec![Local, Tags, Remote]);
     palette(cx, sb::PALETTE_RESET_SECTION_ORDER.get());
     assert_eq!(shown(cx, &ws), vec![Local, Remote, Tags]);
+}
+
+/// The x of the check-mark column of the LOCAL row labelled `label`, and of its label.
+fn check_and_label_x(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    ws: &Entity<Workspace>,
+    label: &str,
+) -> (Pixels, Pixels) {
+    draw(cx, window);
+    let labels = ws.read_with(cx, |ws, cx| ws.refs.read(cx).row_labels(Local));
+    let ix = labels
+        .iter()
+        .position(|l| l == label)
+        .unwrap_or_else(|| panic!("no row {label:?} in {labels:?}"));
+    let id = 1_000_000 + ix;
+    let check = bounds(cx, window, &format!("ref-check-{id}")).expect("the check column");
+    let name = bounds(cx, window, &format!("ref-label-{id}")).expect("the label");
+    (check.left(), name.left())
+}
+
+/// The check mark of the checked-out branch sits in one column at the row's left: a branch two folders deep
+/// (`feature/deep/x`) has it at the same x as a top-level one (`main`), checked out or not, while its name
+/// is still indented.
+///
+/// Falsified: the depth back in the row's left padding puts the nested row's check mark to the right (red).
+#[gpui_kit::test]
+fn the_check_mark_keeps_its_column_at_any_depth(cx: &mut TestAppContext) {
+    let repo = repo();
+    repo.git(&["checkout", "-b", "feature/deep/x"]);
+    let (window, ws) = open_waiting(cx, &repo, "x");
+    VisualTestContext::from_window(window, cx).simulate_resize(size(px(1100.0), px(900.0)));
+    wait_until(cx, "the nested branch checked out", |cx| {
+        shown_head(cx, &ws).as_deref() == Some("feature/deep/x")
+    });
+    let (nested_check, nested_name) = check_and_label_x(cx, window, &ws, "x");
+    let (top_check, top_name) = check_and_label_x(cx, window, &ws, "main");
+    assert_eq!(nested_check, top_check, "one column for the check mark");
+    assert!(
+        nested_name > top_name + px(20.0),
+        "the name is still indented"
+    );
+
+    // The other way round: the top-level branch checked out.
+    repo.git(&["checkout", "main"]);
+    cx.update_window(window, |_, _, cx| {
+        ws.update(cx, |ws, cx| ws.refs.update(cx, |r, cx| r.reload(cx)))
+    })
+    .unwrap();
+    wait_until(cx, "main checked out", |cx| {
+        shown_head(cx, &ws).as_deref() == Some("main")
+    });
+    let (main_check, _) = check_and_label_x(cx, window, &ws, "main");
+    let (x_check, _) = check_and_label_x(cx, window, &ws, "x");
+    assert_eq!(main_check, top_check);
+    assert_eq!(x_check, top_check);
 }

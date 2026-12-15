@@ -304,7 +304,8 @@ impl RefsPanel {
             .flex_none()
             .items_center()
             .gap(zpx(5.0))
-            .pl(px(crate::zoom::scale(8.0 + row.depth as f32 * 14.0)))
+            // The check mark keeps one column at the row's left whatever the depth: the indent comes after it.
+            .pl(zpx(8.0))
             .pr(zpx(4.0))
             // Only the focused pane paints its selection (`sidebar.rs`: three highlights at once read
             // as three selected rows).
@@ -331,6 +332,7 @@ impl RefsPanel {
             })
             .child(
                 div()
+                    .live_selector(live, move || format!("ref-check-{}", salt + ix))
                     .w(zpx(12.0))
                     .flex_none()
                     .text_xs()
@@ -345,6 +347,15 @@ impl RefsPanel {
                         ""
                     }),
             )
+            // The indent of a row inside folders, between the check mark's column and the rest (one gap of the
+            // row is already there).
+            .when(row.depth > 0, |d| {
+                d.child(
+                    div()
+                        .flex_none()
+                        .w(px(crate::zoom::scale(row.depth as f32 * 14.0 - 5.0))),
+                )
+            })
             .child(gutter)
             .when(folder, |d| {
                 d.child(

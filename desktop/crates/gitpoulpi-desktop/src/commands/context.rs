@@ -102,6 +102,9 @@ pub struct WindowState {
     pub commit_text_selection: bool,
     /// The repository has a pending auto-stash (its banner is up).
     pub auto_stash_pending: bool,
+    /// The Refs section with the keyboard can move up, down; the order is not the built-in one
+    /// (`panels::refs::order`, the terminal UI's `sections_order`).
+    pub refs_order: (bool, bool, bool),
 }
 
 impl Default for WindowState {
@@ -154,6 +157,7 @@ impl Default for WindowState {
             text_selection: false,
             commit_text_selection: false,
             auto_stash_pending: false,
+            refs_order: (false, false, false),
         }
     }
 }
@@ -233,6 +237,9 @@ impl WindowState {
             lfs_enabled: self.lfs.0,
             lfs_has_files: self.lfs.1,
             lfs_program_ok: self.lfs.2,
+            refs_section_can_move_up: self.refs_order.0,
+            refs_section_can_move_down: self.refs_order.1,
+            refs_order_custom: self.refs_order.2,
             ..PaletteContext::from_summary(PaletteSummary {
                 settings_open: self.settings_open,
                 in_refs_pane: self.pane == Ctx::Refs,

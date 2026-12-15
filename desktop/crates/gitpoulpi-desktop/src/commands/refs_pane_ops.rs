@@ -56,6 +56,14 @@ pub fn for_action(action: Action) -> Option<RefsPaneOp> {
         Action::RefsToggleHierarchy => RefsPaneOp::ToggleHierarchy,
         Action::RefsMarkDrop => RefsPaneOp::MarkDrop,
         Action::RefsDropMarked => RefsPaneOp::DropMarked,
+        Action::NavMoveSectionUp => RefsPaneOp::MoveSection {
+            section: None,
+            delta: -1,
+        },
+        Action::NavMoveSectionDown => RefsPaneOp::MoveSection {
+            section: None,
+            delta: 1,
+        },
         // A palette command bound to a key of its own.
         Action::Palette(_) => return palette_entry(action).and_then(|e| for_palette(e.command)),
         _ => return None,
@@ -81,6 +89,11 @@ pub fn for_palette(command: PaletteCommand) -> Option<RefsPaneOp> {
         C::ResetSidebarSections => RefsPaneOp::ResetSections,
         C::UseSidebarSectionsForAll => RefsPaneOp::UseSectionsForAll,
         C::RefsMaximizeSection => RefsPaneOp::MaximizeSection(None),
+        C::RefsMoveSection(up) => RefsPaneOp::MoveSection {
+            section: None,
+            delta: if up { -1 } else { 1 },
+        },
+        C::RefsResetSectionOrder => RefsPaneOp::ResetSectionOrder,
         C::RefsHideAllInSection => RefsPaneOp::HideAllInSection {
             section: None,
             hide: true,

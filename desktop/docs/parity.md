@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**983 rows: 966 done, 17 terminal only, 0 to do.**
+**988 rows: 969 done, 17 terminal only, 2 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
-| action | 376 | 370 | 6 | 0 |
-| palette command | 592 | 591 | 1 | 0 |
+| action | 378 | 372 | 6 | 0 |
+| palette command | 595 | 592 | 1 | 2 |
 | family | 15 | 5 | 10 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -26,7 +26,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `global.new_tab` | global | New Tab | Alt+T | done |
 | `global.workspace_switch` | global | Switch Workspace | Alt+W | done |
 | `global.radar` | global | Open Radar | Alt+R | done |
-| `global.workspaces` | global | Open Workspaces | Alt+J | done |
+| `global.workspaces` | global | Open Workspaces | Alt+Shift+W | done |
 | `global.tab_menu` | global | Tab Menu | Ctrl+T | done |
 | `global.tab_open_in_popup` | global | Open In (list) | Alt+O | done |
 | `global.tab_open_in_default` | global | Open in Default | Ctrl+Alt+O | done |
@@ -98,6 +98,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `nav_prefix.toggle_graph_row_tints` | nav_prefix | Toggle Graph Row Tints | Shift+Y | done |
 | `nav_prefix.grow_section` | nav_prefix | Grow Refs Section | + / = / Ctrl+N + | done |
 | `nav_prefix.shrink_section` | nav_prefix | Shrink Refs Section | - / Ctrl+N - | done |
+| `nav_prefix.move_section_up` | nav_prefix | Move Refs Section Up | Shift+Up / Ctrl+N Shift+Up | done |
+| `nav_prefix.move_section_down` | nav_prefix | Move Refs Section Down | Shift+Down / Ctrl+N Shift+Down | done |
 | `nav_prefix.grow_message` | nav_prefix | Grow Commit Message Block | ] / Ctrl+N ] | done |
 | `nav_prefix.shrink_message` | nav_prefix | Shrink Commit Message Block | [ / Ctrl+N [ | done |
 | `nav_prefix.refs_wider` | nav_prefix | Widen Refs Pane | Right / Ctrl+N Right | done |
@@ -405,6 +407,7 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.focus_refs_section_tags` | palette | Navigation: Focus Refs > Tags | Ctrl+N <badge> | done |
 | `palette.sidebar_sections_menu` | palette | Left pane: Show/Hide Sections... |  | done |
 | `palette.refs_maximize_section` | palette | Refs: Maximize Section |  | done |
+| `palette.refs_reset_section_order` | palette | Refs: Reset Section Order |  | done |
 | `palette.refs_hide_all_in_section` | palette | Refs: Hide All in Section |  | done |
 | `palette.refs_show_all_in_section` | palette | Refs: Show All in Section |  | done |
 | `palette.reset_sidebar_sections` | palette | Left pane: Reset Sections to Default |  | done |
@@ -802,6 +805,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.item_open_code` | palette | Conversation: Open Code of Thread | G | done |
 | `palette.item_copy_link` | palette | Conversation: Copy Link of Entry | y | done |
 | `palette.item_copy_text` | palette | Conversation: Copy Text | Ctrl+C | done |
+| `palette.item_toggle_task` | palette | Conversation: Toggle Task Item | Space | to do |
+| `palette.item_next_task` | palette | Conversation: Next Task Item | T | to do |
 | `palette.item_open_browser` | palette | Conversation: Open in Browser | o | done |
 | `palette.item_edit` | palette | Conversation: Edit Comment | e | done |
 | `palette.item_delete` | palette | Conversation: Delete Comment | d | done |

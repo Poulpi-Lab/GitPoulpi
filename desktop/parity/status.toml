@@ -1133,6 +1133,14 @@ id = "nav_prefix.jobs"
 status = "done"
 
 [[action]]
+id = "nav_prefix.move_section_down"
+status = "done"
+
+[[action]]
+id = "nav_prefix.move_section_up"
+status = "done"
+
+[[action]]
 id = "nav_prefix.refs_narrower"
 status = "done"
 
@@ -2713,6 +2721,10 @@ status = "done"
 
 [[action]]
 id = "palette.refs_maximize_section"
+status = "done"
+
+[[action]]
+id = "palette.refs_reset_section_order"
 status = "done"
 
 [[action]]

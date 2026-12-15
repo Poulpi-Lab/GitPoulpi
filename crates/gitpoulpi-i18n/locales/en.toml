@@ -5672,12 +5672,6 @@ why_last_section = "already the last section"
 section_order_reset = "Reset section order"
 # context: status message after resetting the section order
 section_order_reset_done = "The sections are back in their default order"
-# context: desktop palette row: the section with the keyboard swaps places with the one above
-palette_move_section_up = "Refs: Move Section Up"
-# context: desktop palette row: the section with the keyboard swaps places with the one below
-palette_move_section_down = "Refs: Move Section Down"
-# context: desktop palette row: the sections go back to their built-in order
-palette_reset_section_order = "Refs: Reset Section Order"
 # context: row of the LOCAL section's menu: hide them all from the graph
 hide_all_local = "Hide all local branches"
 # context: row of the LOCAL section's menu: show them all in the graph

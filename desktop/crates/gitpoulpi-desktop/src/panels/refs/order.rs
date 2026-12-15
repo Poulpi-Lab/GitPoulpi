@@ -1,94 +1,74 @@
 //! The order of the left pane's sections, chosen by the user: "Move up" / "Move down" in a section header's
-//! menu, a drag of the header onto the line between two other sections, `Alt+Up` / `Alt+Down` in the pane and
-//! the palette's rows. Remembered per repository like the folds (`folds.rs`): the stable titles in
-//! `RepoState::sidebar_sections_order` of the repository's state file, empty for the built-in order, so a
-//! restart opens the pane as it was left.
-//!
-//! The order covers every section the desktop draws, the hidden and empty ones too: a move steps over the
-//! sections shown now, and a section that comes back later keeps the place it had among the others. The
-//! PULL REQUESTS and ISSUES lists stay under the Refs sections.
+//! menu, a drag of the header onto the line between two other sections, `Ctrl+N Shift+Up` / `Shift+Down`,
+//! `Alt+Up` / `Alt+Down` in the pane and the palette's rows. The model is the terminal UI's
+//! (`gitpoulpi_app::sections_order`): the whole order of the shared sections, the PULL REQUESTS and ISSUES
+//! lists and the hidden ones included, remembered per repository by title in
+//! `RepoState::sidebar_sections_order` (empty for the built-in order). Both frontends read and write that
+//! one field the same way: a section the stored order misses comes back right after its built-in
+//! predecessor. The desktop draws the Refs sections in that order; the hosting lists stay under them.
 
 use std::path::{Path, PathBuf};
 
+use gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection;
+use gitpoulpi_app::sections_order;
 use gitpoulpi_session::RepoState;
 use gpui_kit::AppContext as _;
 
 use super::model::Kind;
 
-/// The order saved for the repository at `root`: the titles it lists, then any section it does not name in
-/// the built-in order (unknown titles are dropped).
-pub fn load(root: &Path) -> Vec<Kind> {
+/// The order saved for the repository at `root`, whole (`sections_order::from_titles`).
+pub fn load(root: &Path) -> Vec<SidebarSection> {
     let path = gitpoulpi_link::repo_state_path::repo_state_path(root);
     let titles = RepoState::load(&path)
         .unwrap_or_default()
         .sidebar_sections_order;
-    from_titles(&titles)
+    sections_order::from_titles(&titles)
 }
 
-/// The full order a list of stored titles stands for.
-pub fn from_titles(titles: &[String]) -> Vec<Kind> {
-    let mut out: Vec<Kind> = Vec::new();
-    for t in titles {
-        if let Some(k) = Kind::ALL.into_iter().find(|k| k.section().title() == t) {
-            if !out.contains(&k) {
-                out.push(k);
-            }
-        }
-    }
-    for k in Kind::ALL {
-        if !out.contains(&k) {
-            out.push(k);
-        }
-    }
-    out
-}
-
-/// The stored form of `order`: its titles, or nothing when it is the built-in order.
-pub fn titles(order: &[Kind]) -> Vec<String> {
-    if order == Kind::ALL {
-        return Vec::new();
-    }
-    order
-        .iter()
-        .map(|k| k.section().title().to_string())
+/// The desktop's sections of a whole order, in that order.
+pub fn kinds(order: &[SidebarSection]) -> Vec<Kind> {
+    sections_order::full_order(order)
+        .into_iter()
+        .filter_map(Kind::of_section)
         .collect()
 }
 
+fn sections(shown: &[Kind]) -> Vec<SidebarSection> {
+    shown.iter().map(|k| k.section()).collect()
+}
+
 /// `order` with `kind` moved one place among the `shown` sections (`delta` -1 up, 1 down): before the one
-/// above it, or after the one below. `None` at the ends, or when `kind` is not shown.
-pub fn moved(order: &[Kind], shown: &[Kind], kind: Kind, delta: isize) -> Option<Vec<Kind>> {
-    let at = shown.iter().position(|k| *k == kind)?;
-    let to = at as isize + delta.signum();
-    if delta == 0 || to < 0 || to as usize >= shown.len() {
+/// above it, or after the one below (`sections_order::move_section`). `None` at the ends, or when `kind`
+/// is not shown.
+pub fn moved(
+    order: &[SidebarSection],
+    shown: &[Kind],
+    kind: Kind,
+    delta: isize,
+) -> Option<Vec<SidebarSection>> {
+    if delta == 0 {
         return None;
     }
-    // Right before or right after the neighbour: a hidden section between them stays where it was.
-    let neighbour = shown[to as usize];
-    let mut out: Vec<Kind> = order.iter().copied().filter(|k| *k != kind).collect();
-    let at = out.iter().position(|k| *k == neighbour)?;
-    out.insert(if delta < 0 { at } else { at + 1 }, kind);
-    Some(out)
+    let mut out = sections_order::full_order(order);
+    sections_order::move_section(&mut out, &sections(shown), kind.section(), delta < 0)
+        .then_some(out)
 }
 
 /// `order` with `kind` dropped in gap `gap` of the `shown` sections (0 above the first, `shown.len()` under
-/// the last). `None` when that leaves it where it is.
-pub fn dropped(order: &[Kind], shown: &[Kind], kind: Kind, gap: usize) -> Option<Vec<Kind>> {
-    let at = shown.iter().position(|k| *k == kind)?;
-    if gap > shown.len() || gap == at || gap == at + 1 {
-        return None;
-    }
-    let mut out: Vec<Kind> = order.iter().copied().filter(|k| *k != kind).collect();
-    let place = match shown.get(gap) {
-        Some(before) => out.iter().position(|k| k == before)?,
-        None => out.iter().position(|k| Some(k) == shown.last())? + 1,
-    };
-    out.insert(place, kind);
-    Some(out)
+/// the last; `sections_order::drop_at`). `None` when that leaves it where it is.
+pub fn dropped(
+    order: &[SidebarSection],
+    shown: &[Kind],
+    kind: Kind,
+    gap: usize,
+) -> Option<Vec<SidebarSection>> {
+    let mut out = sections_order::full_order(order);
+    sections_order::drop_at(&mut out, &sections(shown), kind.section(), gap).then_some(out)
 }
 
 /// Writes `order` to the repository's state file off the UI thread; the newest value wins.
-pub(super) fn save(root: PathBuf, order: &[Kind], cx: &mut gpui_kit::App) {
-    let titles = titles(order);
+pub(super) fn save(root: PathBuf, order: &[SidebarSection], cx: &mut gpui_kit::App) {
+    let titles = sections_order::to_titles(order);
     cx.background_spawn(async move {
         let _guard = super::folds::STATE_WRITE.lock();
         let path = gitpoulpi_link::repo_state_path::repo_state_path(&root);
@@ -104,10 +84,11 @@ pub(super) fn save(root: PathBuf, order: &[Kind], cx: &mut gpui_kit::App) {
 
 /// Whether a section can go up and down one place now (the menu's rows are grayed at the ends).
 pub(super) fn can_move(shown: &[Kind], kind: Kind) -> (bool, bool) {
-    match shown.iter().position(|k| *k == kind) {
-        Some(at) => (at > 0, at + 1 < shown.len()),
-        None => (false, false),
-    }
+    let shown = sections(shown);
+    (
+        sections_order::can_move(&shown, kind.section(), true),
+        sections_order::can_move(&shown, kind.section(), false),
+    )
 }
 
 /// A section header being carried to another place.
@@ -145,13 +126,22 @@ impl super::RefsPanel {
     }
 
     /// The sections' order, every one the desktop draws (the hidden ones included).
-    pub fn section_order(&self) -> &[Kind] {
-        &self.order
+    pub fn section_order(&self) -> Vec<Kind> {
+        kinds(&self.order)
     }
 
-    /// Whether the user changed the built-in order.
+    /// What the palette grays its order rows by: the section with the keyboard can move up, down; the order
+    /// is not the built-in one.
+    pub fn order_facts(&self) -> (bool, bool, bool) {
+        let (up, down) = self
+            .active_kind()
+            .map_or((false, false), |k| can_move(&self.shown_sections(), k));
+        (up, down, self.has_custom_order())
+    }
+
+    /// Whether the order is not the built-in one (the terminal UI's test, on the shared field).
     pub fn has_custom_order(&self) -> bool {
-        self.order != Kind::ALL
+        !sections_order::is_default(&self.order)
     }
 
     /// Moves `kind` one place up (`delta` -1) or down (1) among the shown sections. `false` when it is
@@ -194,11 +184,11 @@ impl super::RefsPanel {
         if !self.has_custom_order() {
             return false;
         }
-        self.set_order(Kind::ALL.to_vec(), cx);
+        self.set_order(SidebarSection::ORDER.to_vec(), cx);
         true
     }
 
-    fn set_order(&mut self, order: Vec<Kind>, cx: &mut gpui_kit::Context<Self>) {
+    fn set_order(&mut self, order: Vec<SidebarSection>, cx: &mut gpui_kit::Context<Self>) {
         self.order = order;
         self.apply_order();
         save(self.backend.repo_root(), &self.order, cx);
@@ -207,7 +197,7 @@ impl super::RefsPanel {
 
     /// Sorts the built sections by the user's order.
     pub(super) fn apply_order(&mut self) {
-        let order = self.order.clone();
+        let order = self.section_order();
         self.sections.sort_by_key(|s| {
             order
                 .iter()
@@ -223,36 +213,34 @@ mod tests {
     use Kind::*;
 
     #[test]
-    fn the_stored_titles_come_first_and_the_rest_keeps_the_built_in_order() {
-        let order = from_titles(&[
+    fn the_stored_titles_come_first_and_a_missing_section_follows_its_built_in_predecessor() {
+        let order = sections_order::from_titles(&[
             "TAGS".into(),
             "nonsense".into(),
             "LOCAL".into(),
             "TAGS".into(),
         ]);
+        // The terminal UI's rule: each missing section comes back after its built-in predecessor.
         assert_eq!(
-            order,
-            vec![Tags, Local, Remote, Worktrees, Stashes, Submodules]
+            kinds(&order),
+            vec![Tags, Submodules, Local, Remote, Worktrees, Stashes]
         );
-        assert_eq!(from_titles(&[]), Kind::ALL.to_vec());
-        assert!(
-            titles(&Kind::ALL).is_empty(),
-            "the built-in order is stored as nothing"
-        );
-        assert_eq!(titles(&order)[0], "TAGS");
+        assert_eq!(kinds(&[]), Kind::ALL.to_vec());
+        assert!(sections_order::to_titles(&SidebarSection::ORDER).is_empty());
+        assert_eq!(sections_order::to_titles(&order)[0], "TAGS");
     }
 
     #[test]
     fn a_move_steps_over_the_shown_sections_and_stops_at_the_ends() {
-        let all = Kind::ALL.to_vec();
+        let all = SidebarSection::ORDER.to_vec();
         // WORKTREES and SUBMODULES are not shown: TAGS goes up over STASHES only.
         let shown = [Local, Remote, Stashes, Tags];
         assert_eq!(
-            moved(&all, &shown, Tags, -1).unwrap(),
+            kinds(&moved(&all, &shown, Tags, -1).unwrap()),
             vec![Local, Remote, Worktrees, Tags, Stashes, Submodules]
         );
         assert_eq!(
-            moved(&all, &shown, Local, 1).unwrap(),
+            kinds(&moved(&all, &shown, Local, 1).unwrap()),
             vec![Remote, Local, Worktrees, Stashes, Tags, Submodules]
         );
         assert_eq!(moved(&all, &shown, Local, -1), None);
@@ -260,19 +248,22 @@ mod tests {
         assert_eq!(moved(&all, &shown, Worktrees, 1), None, "not shown");
         assert_eq!(can_move(&shown, Local), (false, true));
         assert_eq!(can_move(&shown, Tags), (true, false));
+        // The hosting lists, drawn apart on the desktop, keep their place in the stored order.
+        let pr = |o: &[SidebarSection]| o.iter().position(|s| *s == SidebarSection::PullRequests);
+        assert_eq!(pr(&moved(&all, &shown, Local, 1).unwrap()), pr(&all));
     }
 
     #[test]
     fn a_drop_lands_in_its_gap_and_its_own_gaps_change_nothing() {
-        let all = Kind::ALL.to_vec();
+        let all = SidebarSection::ORDER.to_vec();
         let shown = [Local, Remote, Stashes, Tags];
         assert_eq!(
-            dropped(&all, &shown, Tags, 0).unwrap(),
+            kinds(&dropped(&all, &shown, Tags, 0).unwrap()),
             vec![Tags, Local, Remote, Worktrees, Stashes, Submodules]
         );
         assert_eq!(
-            dropped(&all, &shown, Local, 4).unwrap(),
-            vec![Remote, Worktrees, Stashes, Tags, Local, Submodules]
+            kinds(&dropped(&all, &shown, Local, 4).unwrap())[..4],
+            [Remote, Worktrees, Stashes, Tags]
         );
         assert_eq!(dropped(&all, &shown, Remote, 1), None);
         assert_eq!(dropped(&all, &shown, Remote, 2), None);

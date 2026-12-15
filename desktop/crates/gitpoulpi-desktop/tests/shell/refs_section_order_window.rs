@@ -295,15 +295,24 @@ fn alt_arrows_and_the_palette_move_the_selected_section(cx: &mut TestAppContext)
         .unwrap();
         cx.run_until_parked();
     };
-    palette(cx, sb::PALETTE_MOVE_SECTION_UP.get());
+    palette(cx, gitpoulpi_i18n::msg::palette::REFS_MOVE_SECTION_UP.get());
     assert_eq!(shown(cx, &ws), vec![Local, Remote, Tags]);
-    palette(cx, sb::PALETTE_MOVE_SECTION_UP.get());
+    palette(cx, gitpoulpi_i18n::msg::palette::REFS_MOVE_SECTION_UP.get());
     assert_eq!(shown(cx, &ws), vec![Remote, Local, Tags]);
-    palette(cx, sb::PALETTE_MOVE_SECTION_DOWN.get());
+    palette(
+        cx,
+        gitpoulpi_i18n::msg::palette::REFS_MOVE_SECTION_DOWN.get(),
+    );
     assert_eq!(shown(cx, &ws), vec![Local, Remote, Tags]);
-    palette(cx, sb::PALETTE_MOVE_SECTION_DOWN.get());
+    palette(
+        cx,
+        gitpoulpi_i18n::msg::palette::REFS_MOVE_SECTION_DOWN.get(),
+    );
     assert_eq!(shown(cx, &ws), vec![Local, Tags, Remote]);
-    palette(cx, sb::PALETTE_RESET_SECTION_ORDER.get());
+    palette(
+        cx,
+        gitpoulpi_i18n::msg::palette::REFS_RESET_SECTION_ORDER.get(),
+    );
     assert_eq!(shown(cx, &ws), vec![Local, Remote, Tags]);
 }
 
@@ -361,4 +370,79 @@ fn the_check_mark_keeps_its_column_at_any_depth(cx: &mut TestAppContext) {
     let (x_check, _) = check_and_label_x(cx, window, &ws, "x");
     assert_eq!(main_check, top_check);
     assert_eq!(x_check, top_check);
+}
+
+/// An order written by the terminal UI, read the shared way: a stored list that misses sections puts each
+/// back right after its built-in predecessor (`gitpoulpi_app::sections_order`), and a move writes the whole
+/// order back, the hosting lists the desktop draws apart included.
+///
+/// Falsified: `order::load` appending the missing sections at the end (the desktop's former rule) shows
+/// LOCAL, TAGS, REMOTE (red).
+#[gpui_kit::test]
+fn an_order_stored_by_the_terminal_ui_reads_with_the_shared_rule(cx: &mut TestAppContext) {
+    let repo = repo();
+    let path = gitpoulpi_link::repo_state_path::repo_state_path(repo.root());
+    let mut state = gitpoulpi_session::RepoState::load(&path).unwrap_or_default();
+    state.sidebar_sections_order = vec!["LOCAL".into(), "TAGS".into()];
+    state.save(&path).unwrap();
+    let (window, ws) = open(cx, &repo);
+    // REMOTE comes back after LOCAL, its built-in predecessor: before TAGS.
+    assert_eq!(shown(cx, &ws), vec![Local, Remote, Tags]);
+    menu_row(cx, window, &ws, 2, sb::SECTION_MOVE_UP.get());
+    assert_eq!(shown(cx, &ws), vec![Local, Tags, Remote]);
+    let whole = gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection::ORDER.len();
+    wait_until(cx, "the whole order saved", |_| {
+        saved_order(&repo).len() == whole
+    });
+    let saved = saved_order(&repo);
+    let at = |t: &str| saved.iter().position(|s| s == t).unwrap();
+    assert!(
+        at("LOCAL") < at("TAGS") && at("TAGS") < at("REMOTE"),
+        "{saved:?}"
+    );
+    assert!(saved.iter().any(|s| s == "PULL REQUESTS"), "{saved:?}");
+}
+
+/// `Ctrl+N Shift+Up` / `Shift+Down` (the registry's `nav_prefix.move_section_up` / `_down`, the terminal
+/// UI's keys) move the section with the keyboard; the palette's rows show those keys and gray at the ends.
+///
+/// Falsified: dropping `NavMoveSectionUp` from `refs_pane_ops::for_action` leaves REMOTE second (red).
+#[gpui_kit::test]
+fn the_nav_prefix_keys_move_the_selected_section(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    select(
+        cx,
+        &ws,
+        gitpoulpi_desktop::ref_target::RefTarget::Remote("origin/topic".into()),
+    );
+    cx.update_window(window, |_, w, cx| {
+        let focus = ws.read(cx).refs.read(cx).focus_handle(cx);
+        focus.focus(w, cx);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    press(cx, window, "ctrl-n shift-up");
+    assert_eq!(shown(cx, &ws), vec![Remote, Local, Tags]);
+    let row = |cx: &mut TestAppContext, label: &'static str| {
+        cx.update_window(window, |_, w, cx| {
+            let ctx = gitpoulpi_desktop::commands::context::window_state(w, cx).palette_context();
+            gitpoulpi_desktop::commands::palette::rows(label, ctx)
+                .into_iter()
+                .find(|r| r.label.as_ref() == label)
+                .map(|r| (r.shortcut.to_string(), r.reason.clone()))
+                .unwrap_or_else(|| panic!("no palette row {label:?}"))
+        })
+        .unwrap()
+    };
+    let (keys, why) = row(cx, gitpoulpi_i18n::msg::palette::REFS_MOVE_SECTION_UP.get());
+    assert_eq!(keys, "Ctrl+N Shift+Up");
+    assert!(why.is_some(), "REMOTE is first: Move Section Up is grayed");
+    let (_, why) = row(
+        cx,
+        gitpoulpi_i18n::msg::palette::REFS_RESET_SECTION_ORDER.get(),
+    );
+    assert!(why.is_none(), "the order is not the built-in one");
+    press(cx, window, "ctrl-n shift-down");
+    assert_eq!(shown(cx, &ws), vec![Local, Remote, Tags]);
 }

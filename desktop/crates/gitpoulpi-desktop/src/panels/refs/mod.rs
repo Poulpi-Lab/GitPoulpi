@@ -205,8 +205,9 @@ pub struct RefsPanel {
     fold_saver: folds::Saver,
     /// The sections' own heights (`size.rs`).
     heights: Vec<u16>,
-    /// The user's order of the sections, every one the desktop draws (`order.rs`).
-    order: Vec<Kind>,
+    /// The user's order of the sections, whole: the shared sections the desktop draws apart (the hosting
+    /// lists) and the hidden ones included (`order.rs`).
+    order: Vec<gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection>,
     /// While a section header is carried: the gap between two shown sections it would land in, where the
     /// drop line is drawn (`rows.rs`).
     section_drop: Option<(Kind, usize)>,

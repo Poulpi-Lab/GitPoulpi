@@ -507,11 +507,11 @@ pub struct TaskToggleArgs {
     /// the description.
     #[arg(long)]
     pub comment: Option<String>,
-    /// The item's words as you read them: when the item at the index says
-    /// something else now, nothing is written.
+    /// The item's text as you last read it: when the item at that index now
+    /// says something else, nothing is written.
     #[arg(long)]
     pub expect: Option<String>,
-    /// Tick it (nothing is sent when it is ticked already).
+    /// Tick it (nothing is sent when it is already ticked).
     #[arg(long, conflicts_with = "uncheck")]
     pub check: bool,
     /// Untick it (nothing is sent when it is not ticked).
@@ -602,7 +602,7 @@ pub enum ReviewAction {
     /// (or of a comment with `--comment`) through the host's API. The text is
     /// read again first and nothing is written when the item changed
     /// meanwhile. Outward action, not in the undo journal: toggling the same
-    /// item again is the way back.
+    /// item again reverts it.
     TaskToggle(TaskToggleArgs),
     /// Reads one pull/merge request for review: description, head and base
     /// commits, merge state, checks, what the host lets a review do

@@ -177,8 +177,8 @@ What this means in practice:
   bot token posts as the bot), so `allow_mutations` and `mutation_allowlist`
   decide whether an agent may. Ticking a task item (`hosting_review_task_toggle`,
   after `hosting_review_tasks` lists them) is a plain mutation too: the text is
-  read again and nothing is written when the item changed, and the same toggle
-  again is the way back. Deleting a comment (`hosting_*_comment_delete`) is
+  read again and nothing is written when the item changed, and toggling the
+  same item again reverts it. Deleting a comment (`hosting_*_comment_delete`) is
   destructive. After a post, edit or delete the daemon is told, and an open
   window of the repository refreshes that item. `ui_show_pr` / `ui_show_issue`
   take `--view conversation` to open the conversation instead of the row.

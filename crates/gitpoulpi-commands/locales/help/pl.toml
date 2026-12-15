@@ -1,8 +1,11 @@
 ai = "Pomocnik AI (działa tylko przy `ai.enabled = true`): wypisuje wygenerowany opis commita albo wyjaśnia commit lub zmiany robocze"
 "ai --print_sent" = "Wypisuje, co zostałoby wysłane do modelu (tekst systemowy i użytkownika po zastąpieniu sekretów i pominięciu wrażliwych plików), i niczego nie wysyła. Wymaga `ai.enabled = true`, ale nie klucza ani sieci"
 "ai --send_all" = "Wysyła każde wejście w całości, nawet powyżej jego limitu `ai.limits.*`. Bez tego wejście powyżej limitu jest obcinane (konflikt jest odrzucany), a odpowiedź podaje, co obcięto, w `truncated: [{part, detail?, bytes, limit, setting}]`"
+"branch delete" = "Usuwa lokalną gałąź. Odrzucane, gdy ma commity, których nie ma ani w HEAD, ani w jej upstream (JSON podaje, ile ich jest i co dalej); `--force` usuwa ją mimo to (Cofnij ją przywraca)"
 "commit --send_all" = "Z `--ai`: wysyła cały diff, nawet gdy przekracza `ai.limits.diff_bytes`. Bez tego większy diff jest obcinany, a odpowiedź to zaznacza (`truncated`)"
 "hosting review suggest --send_all" = "Wysyła każde wejście w całości, nawet powyżej jego limitu `ai.limits.*` (diff, diff pliku, opis, istniejące komentarze, pliki kontekstu). Bez tego wejście powyżej limitu jest obcinane, a odpowiedź podaje, co obcięto, w `truncated`"
+"index-lock remove --if_idle" = "Usuwa go niezależnie od wieku, gdy GitPoulpi sprawdzi, że w repozytorium nie działa żaden proces git (odrzucane, dopóki jakiś działa)"
+"reset --stash" = "Najpierw odkłada lokalne zmiany do stash (z własnym wpisem cofania), aby twardy reset niczego nie stracił"
 "stash push --send_all" = "Z `--ai`: wysyła cały diff, nawet gdy przekracza `ai.limits.diff_bytes`. Bez tego większy diff jest obcinany, a odpowiedź to zaznacza (`truncated`)"
 "ai commit-message" = "Wypisuje opis commita zaproponowany przez AI dla zmian w poczekalni (lub wszystkich zmian, gdy nic nie ma w poczekalni). Niczego nie zatwierdza"
 "ai explain" = "Wyjaśnia commit (domyślnie HEAD) lub, z --wip, zmiany robocze"
@@ -1269,11 +1272,11 @@ repo-auth = "Którą tożsamością to repozytorium się uwierzytelnia (HTTPS i 
 "sequence validate" = "Sprawdza sekwencję względem słownika kroków: kroki nieznane lub wykluczone, złe opcje, wymuszona pauza. Bez id i pliku: każda widoczna sekwencja. Kod wyjścia 2, gdy cokolwiek ma problem"
 "sequence validate --file" = "Sprawdza zamiast tego sekwencje z tego pliku TOML (`[[sequences]]`)"
 "sequence validate --id" = "Id sekwencji"
-"branch create --checkout" = "Robi też checkout nowej gałęzi, w tej samej operacji (jedno cofnięcie)"
-"branch create --autostash" = "Z `--checkout`: robi stash lokalnych zmian, które blokują checkout, tworzy gałąź i robi na nią checkout, a potem robi pop stasha na nowej gałęzi. Jeśli zmiany nie dają się tam czysto zastosować, zostają na liście stashy jako zwykły stash (`warnings` w wyniku mówi, który)"
+"branch create --checkout" = "Robi też checkout nowej gałęzi, w tej samej operacji (jeden krok cofania)"
+"branch create --autostash" = "Z `--checkout`: robi stash lokalnych zmian, które blokują checkout, tworzy gałąź i robi na nią checkout, a potem robi pop stasha na nowej gałęzi. Jeśli zmiany nie dają się tam czysto zastosować, zostają na liście stashy jako zwykły stash (`warnings` w wyniku podaje, który)"
 "branch track --autostash" = "Robi stash lokalnych zmian, które blokują checkout, tworzy gałąź i robi na nią checkout, a potem robi pop stasha na nowej gałęzi (zostaje jako zwykły stash, jeśli nie da się go tam czysto zastosować)"
-"stash pop --autostash" = "Lokalne zmiany przeszkadzają: najpierw trafiają do nowego, osobnego stash@{0} (wybrany stash przesuwa się na następny indeks), na wybranym jest robiony pop, a potem twoje wracają na wierzch"
-"stash apply --autostash" = "Lokalne zmiany przeszkadzają: najpierw trafiają do nowego, osobnego stash@{0} (wybrany stash przesuwa się na następny indeks), wybrany jest stosowany, a potem twoje wracają na wierzch"
+"stash pop --autostash" = "Gdy lokalne zmiany przeszkadzają, najpierw robi z nich nowy, osobny stash@{0} (wybrany stash przesuwa się o jeden indeks w dół), robi pop wybranego, a potem pop twoich z powrotem na wierzch"
+"stash apply --autostash" = "Gdy lokalne zmiany przeszkadzają, najpierw robi z nich nowy, osobny stash@{0} (wybrany stash przesuwa się o jeden indeks w dół), stosuje wybrany, a potem robi pop twoich z powrotem na wierzch"
 "cherry-pick --autostash" = 'Robi stash lokalnych zmian, które to blokują, wykonuje operację, a potem robi pop stasha (to, co robi `general.auto_stash = "always"`)'
 "revert --autostash" = 'Robi stash lokalnych zmian, które to blokują, wykonuje operację, a potem robi pop stasha (to, co robi `general.auto_stash = "always"`)'
 "hosting checkout-pr --autostash" = 'Robi stash lokalnych zmian, które to blokują, wykonuje operację, a potem robi pop stasha (to, co robi `general.auto_stash = "always"`)'

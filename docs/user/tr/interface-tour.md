@@ -492,7 +492,7 @@ düzenleyicisinde bir ayırıcıya çift tıklama veya `Alt+0`.
   ![Yardım katmanı: Ctrl+P, Ctrl+N, Ctrl+G, ? ve hareket tuşlarını listeleyen Genel bölümü, ardından Fare temelleri bölümü](../images/help.png)
 - **Arama çubuğu** (`f`): Log'un sağ üstünde. `n / N` eşleşmeyi gösterir.
 - **Bağlam menüleri**: sağ tıklayın veya seçili satırda `.` tuşuna basın.
-  `›` olan bir satır alt menü açar.
+  `›` olan bir satır, menünün yanında bir alt menü açar; menü açık kalır.
 - **İletişim kutuları**: onaylar, bir dal veya tag adı, Klonla, Init, Pull
   Request Oluştur, reddedilen bir push'tan sonraki seçenekler ve diğerleri.
   `Enter` kabul eder, `Esc` iptal eder.

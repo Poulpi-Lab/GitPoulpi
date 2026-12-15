@@ -94,7 +94,7 @@ numaralandırdığı gibi numaralandırılır.
 | `job cancel <id>` | Bir işi durdurur. Durdurmanın güvenli olduğu noktadan sonra reddedilir (çıkış kodu 1, hiçbir şey değişmez). Bir iş başlatan komutta Ctrl+C o işi iptal eder. |
 | `job wait <id> [--timeout S]` | İş bitene kadar bekler ve son durumunu yazdırır; `Done` ise çıkış kodu 0, başarısız, iptal edilmiş ya da zaman aşımına uğramışsa 1. |
 | `index-lock show` | Deponun `index.lock` dosyası (yoksa `null`): yol, saniye cinsinden yaş, `stale` (10 sn'den eski). |
-| `index-lock remove` | Bayat bir `index.lock` dosyasını sil. 10 sn'den gençse veya hiç yoksa reddedilir. |
+| `index-lock remove [--if-idle]` | Bayat bir `index.lock` dosyasını sil. 10 sn'den gençse veya hiç yoksa reddedilir. `--if-idle`, depoda hiçbir git programı çalışmıyorsa yaşı ne olursa olsun kaldırır. |
 | `rebase-plan [<upstream>] [--root]` | Etkileşimli bir rebase'in yeniden uygulayacağı commit'ler, en eskiden başlayarak. |
 
 **Stage'leme ve commit**
@@ -134,7 +134,7 @@ numaralandırdığı gibi numaralandırılır.
 
 | Komut | Ne yapar |
 |---|---|
-| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name>`, `branch rename <old> <new>` | Yerel dallar. |
+| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name> [--force]`, `branch rename <old> <new>` | Yerel dallar. `branch delete`, ne HEAD içinde ne de upstream dalında bulunan commit'leri olan bir dalı reddeder (kod 2, `guidance`); `--force` yine de siler. |
 | `branch track <remote/branch> [--name N] [--autostash]` | Bir uzak dalı izleyen yerel bir dal oluştur ve checkout et. |
 | `branch delete-remote <name> [--remote R]` | Bir uzak depodaki dalı sil, yerel olanı koru. `undo --yes` onu olduğu gibi geri gönderir ([geri alma](undo-redo.md#bir-uzak-sunucudaki-dalı-veya-tagi-silme)). |
 | `branch set-upstream <branch> <remote/branch>`, `branch unset-upstream <branch>` | Upstream. |
@@ -149,7 +149,7 @@ numaralandırdığı gibi numaralandırılır.
 | `rebase <upstream> --interactive --plan <file\|->` | JSON bir plandan etkileşimsiz "etkileşimli" rebase (`[{"commit", "action", "message"}]`, eylemler `pick`, `reword`, `squash`, `fixup`, `drop`, `edit`, ya da tek harfli biçimleri `p`, `r`, `s`, `f`, `d`, `e`; büyük/küçük harf fark etmez, bir rebase todo listesindeki gibi); `--root`, `--onto-commit`, `--autosquash`. `rebase-plan` çıktısından oluşturun. |
 | `cherry-pick <commits>... [--autostash]` veya `cherry-pick --plan <file\|-> [--autostash]` | Commit'leri sırayla uygula (plan: `pick` / `drop` adımları). |
 | `revert <commit> [-m <parent>] [--autostash]` | Bir commit'i revert et. Bir merge commit'i `--mainline <parent>` (`-m`) ister: kalacak ebeveynin (1'den başlayan) numarası; `1`, merge'ün yapıldığı daldır. |
-| `reset <target> --mode soft\|mixed\|hard` | Dalı taşı. |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | Dalı taşı. `--stash` önce yerel değişiklikleri stash içine alır (kendi geri alma kaydıyla). |
 | `tag move <name> <target> [--force-non-ff]`, `tag merge-branch <name> <branch> [-m M]` | `tag move` yerel bir tag'i bir commit'e, dala veya tag'e taşır ve türünü korur (açıklamalı bir tag mesajını ve tag'i oluşturanı korur; imzalı bir tag reddedilir). `--force-non-ff` olmadan hedef, tag'in commit'inin soyundan olmalıdır. Hiçbir şey push edilmez: tag'i tutan bir uzak depo artık `differs` olur. `tag merge-branch` bir dalı tag'in commit'ine merge eder (detached, hiçbir dal oynamaz, çalışma ağacına dokunulmaz) ve tag'i merge commit'ine taşır; çakışma hiçbir şeyi değiştirmez. Her biri tek bir geri alma adımıdır. JSON: `{moved, to, forced}` ve `{merged, tag, commit}`. |
 | `tag list [--unpushed]`, `tag create <name> [at] [-m M]`, `tag annotate <name> -m M` | Tag'ler. `tag list` her tag'i nerede durduğuyla birlikte yazdırır; bu bilgi son fetch veya tag push işleminden öğrenilir (asla ağdan değil): `local` (burada var), `remote` (onu tutan uzak depolar), `differs_on` (onu başka bir commit'te tutan uzak depolar) ve `where`: `local`, `remote` (bir uzak depoda var, bu depoda yok), `both` veya `differs`. |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | Bir tag'i siler: yerelde (varsayılan), yalnızca bir uzak depoda (`git push R --delete`; başkalarını etkiler ve geri alınamaz) veya burada ve onu tutan uzak depoda. Yanıt `scope` (`local`, `remote`, `both`) taşır ve bir uzak depoda hâlâ olan bir tag'in yalnızca yerelde silinmesi için `still_on` taşır (sonraki `fetch` onu geri getirir). Birleşik silme önce uzak depoyu siler; `undo` sonra yalnızca yerel tag'i geri yükler ve `tag push` onu yeniden koyar. |

@@ -556,9 +556,9 @@ ze voor je opzij zetten: het zet ze in een stash, voert de bewerking uit en doet
 schone werkmap krijgt nooit een stash. De stash, de bewerking en de pop zijn elk ongedaan te
 maken.
 
-Hij geldt ook voor de checkout na het maken van een branch (*Branch hier maken...*, een remote branch of een pull request die als nieuwe branch wordt uitgecheckt), een interactieve rebase, een cherry-pick, een revert en een stash pop of apply. Staan alleen niet-gevolgde bestanden in de weg en staat de instelling hierboven uit, dan neemt de stash de blokkerende niet-gevolgde bestanden mee, en alleen die.
+Auto-stash geldt ook voor de checkout na het maken van een branch (*Branch hier maken...*, een remote branch of een pull request die als nieuwe branch wordt uitgecheckt), een interactieve rebase, een cherry-pick, een revert en een stash pop of apply. Staan alleen niet-gevolgde bestanden in de weg en staat de instelling hierboven uit, dan neemt de stash de blokkerende niet-gevolgde bestanden mee, en alleen die.
 
-- **Een nieuwe branch**: je wijzigingen gaan in een stash, de branch wordt gemaakt en uitgecheckt, en de stash wordt erop gepopt. Past hij daar niet zonder conflicten, dan blijft de branch uitgecheckt, worden je wijzigingen weer uit zijn bestanden gehaald (een kopie staat onder `refs/gitpoulpi-backup/autostash-keep-<time>`) en als gewone stash bewaard, en de statusregel zegt welke (*... blijven bewaard in stash@{0}*); er is geen banner. Ongedaan maken neemt de branch terug, daarna de stash.
+- **Een nieuwe branch**: je wijzigingen gaan in een stash, de branch wordt gemaakt en uitgecheckt, en de stash wordt erop gepopt. Zijn je wijzigingen daar niet zonder conflicten toe te passen, dan blijft de branch uitgecheckt, worden ze weer uit zijn bestanden gehaald (een kopie staat onder `refs/gitpoulpi-backup/autostash-keep-<time>`) en als gewone stash bewaard, en zegt de statusregel welke (*... blijven bewaard in stash@{0}*); er is geen banner. Ongedaan maken neemt de branch terug, daarna de stash.
 - **Een stash pop of apply**: je wijzigingen worden eerst een nieuwe, aparte stash@{0}, dus de gekozen stash schuift één plaats op; die wordt toegepast, daarna worden je wijzigingen er weer bovenop gepopt. De dialoog noemt deze volgorde. Conflicteert de gekozen stash, dan wachten je wijzigingen in stash@{0} (de banner) tot de conflicten opgelost zijn. Zolang een auto-stash openstaat, maakt een stash pop of apply nooit een stash daarbovenop.
 
 Kan de stash niet worden teruggezet (hij conflicteert met het resultaat, of een merge of
@@ -612,3 +612,28 @@ commit, branches, tags, remotes, fetch, push, rebase continue / skip / abort, he
 Wacht de auto-stash op een merge of rebase die op conflicten stopte, dan wordt hij vanzelf
 gepopt zodra die bewerking eindigt (in GitPoulpi, of met gewone git gevolgd door een
 vernieuwing).
+
+## Voorgestelde acties in plaats van weigeringen
+
+Als GitPoulpi niet kan doen wat je vraagt, of als je daarmee werk zou kwijtraken, zegt het niet alleen nee: een klein menu stelt voor wat kan, en biedt altijd *Annuleren*. Er verandert niets tot je een regel kiest. Elke voorgestelde actie is een gewone bewerking met een eigen ongedaan-maken-item.
+
+| Situatie | Voorstel |
+|---|---|
+| Een branch verwijderen met commits die niet in HEAD en niet in de upstream staan | De bevestiging zegt hoeveel commits verloren zouden gaan |
+| De uitgecheckte branch verwijderen | Een andere branch uitchecken (eerst de standaardbranch), dan verwijderen |
+| Pull (alleen fast-forward) of fast-forward bij uiteengelopen geschiedenis | Merge, of rebase |
+| *Pull van alle branches* sloeg een afgeweken branch over | Merge of rebase van die branch |
+| Push of pull met een losgekoppelde HEAD | Hier een branch maken |
+| Checkout, ongedaan maken of interactieve rebase terwijl een merge, rebase, cherry-pick of revert stilstaat | Die afronden (een rebase: voortzetten; de andere: commit), of afbreken, en dan doorgaan |
+| Reset (hard) met lokale wijzigingen | Ze eerst in een stash zetten, of reset en ze weggooien |
+| Nieuwe tag met een naam die al bestaat | De tag verplaatsen |
+| Remote branch waarvan de lokale naam bezet is | Een andere naam kiezen, of de bestaande branch hem laten volgen |
+| Een branch uitchecken die een andere worktree heeft | Die worktree openen |
+| Een submodule openen die niet gekloond is | Initialiseren en bijwerken |
+| Achtergebleven `.git/index.lock` | De vergrendeling verwijderen (alleen als er geen git-programma op de repository draait) |
+| Push of pull zonder remote | Een remote toevoegen |
+| Geforceerde push geweigerd omdat de remote verschoven is | Fetch, dan opnieuw push (met een nieuwe bevestiging) |
+
+Een reset (hard) zonder lokale wijzigingen gaat zonder vraag: hij verplaatst alleen de branch, en Ongedaan maken zet hem terug.
+
+De CLI en MCP krijgen dezelfde keuze in hun JSON: de weigering bevat `guidance` met `case` (bijvoorbeeld `delete_unmerged`, `diverged`, `no_remote`), de gegevens van het geval, een `message` en `suggestions`, de opdrachten voor elke voorgestelde actie. Sommige opties doen het direct: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

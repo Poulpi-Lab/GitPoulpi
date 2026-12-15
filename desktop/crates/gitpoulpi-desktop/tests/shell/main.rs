@@ -36,6 +36,7 @@ mod file_views_persist_window;
 mod folder_picker_window;
 mod gap_b_window;
 mod gesture_layout_window;
+mod guided_window;
 mod home_window;
 mod init_folder_window;
 mod keyboard_coverage_window;

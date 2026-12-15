@@ -8,7 +8,9 @@
 //!   (`remotes_ui::autostash_entries`), the status line saying what will happen
 //!   (`autostash_banner::question_line`);
 //! - a push the remote refused because it moved on: "Pull (merge), then push", "Force push (with
-//!   lease)...", Cancel (`remotes_ui::diverged_entries`); the force push has its own confirmation.
+//!   lease)...", Cancel (`remotes_ui::diverged_entries`); the force push has its own confirmation;
+//! - a refusal with proposed actions (`gitpoulpi_link::guided`, a stale lease among them): the rows the link
+//!   builds, then Cancel (`guided.rs`).
 //!
 //! A ticket held for the operation (a sequence waits on it) goes on with the answer, and ends as cancelled
 //! when the menu is closed without one.
@@ -23,7 +25,7 @@ use super::Workspace;
 use crate::dialogs::{self, Choice, Spec};
 
 /// One row of a question menu: its label, what it does, whether it is the dangerous one.
-type QuestionRow = Option<(String, Act, bool)>;
+pub(super) type QuestionRow = Option<(String, Act, bool)>;
 
 impl Workspace {
     /// Asks the auto-stash question for each operation the daemon refused because local changes are in the
@@ -128,6 +130,24 @@ impl Workspace {
             self.say(line, cx);
             return false;
         }
+        // A stale lease: the guided question, fetch then the push again (its own confirmation shows
+        // what the fetch brought), as the terminal UI's `on_push_rejected`.
+        if rejection.reason == PushRejectReason::StaleLease {
+            refused(crate::daemon::host::rejection_line(&rejection));
+            self.open_guided(
+                gitpoulpi_link::guided::GuidedOffer {
+                    guidance: gitpoulpi_core::domain::guided::Guidance::StaleLease {
+                        remote,
+                        branch,
+                    },
+                    action: None,
+                    ticket: None,
+                },
+                window,
+                cx,
+            );
+            return true;
+        }
         if rejection.reason != PushRejectReason::NonFastForward {
             refused(crate::daemon::host::rejection_line(&rejection));
             return false;
@@ -165,7 +185,7 @@ impl Workspace {
 
     /// Opens a question menu at the Push button (above it when the toolbar is at the bottom), holding
     /// `ticket` until an answer or the menu's close.
-    fn open_question_menu(
+    pub(super) fn open_question_menu(
         &mut self,
         title: String,
         rows: Vec<QuestionRow>,
@@ -230,6 +250,7 @@ impl Workspace {
     /// The question menu closed without an answer: the held ticket ends as cancelled.
     pub(in crate::app) fn drop_question_ticket(&mut self) {
         self.pending_autostash = None;
+        self.pending_guided.clear();
         if let Some(ticket) = self.question_ticket.take() {
             gitpoulpi_link::cancel_ticket(ticket);
         }
@@ -289,8 +310,15 @@ impl Workspace {
             Act::ForcePushAfterFetch { remote, branch } => {
                 self.confirm_force_after_fetch(remote, branch, ticket, window, cx)
             }
+            Act::Guided(i) => {
+                let steps = std::mem::take(&mut self.pending_guided);
+                if let Some(step) = steps.into_iter().nth(i) {
+                    self.run_guided_step(step, window, cx);
+                }
+            }
             Act::Cancel => {
                 self.pending_autostash = None;
+                self.pending_guided.clear();
                 if let Some(ticket) = ticket {
                     gitpoulpi_link::cancel_ticket(ticket);
                 }
@@ -301,7 +329,7 @@ impl Workspace {
 
     /// The force push's own confirmation (the terminal UI's `Confirm` of `PendingDestructive::ForcePush`
     /// after a fetch): it replaces the remote's branch for everyone who uses it.
-    fn confirm_force_after_fetch(
+    pub(super) fn confirm_force_after_fetch(
         &mut self,
         remote: String,
         branch: String,

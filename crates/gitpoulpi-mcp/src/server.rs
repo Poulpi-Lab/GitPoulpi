@@ -309,8 +309,16 @@ fn refusal(message: String) -> CallToolResult {
             text.push_str(&line);
         }
     }
+    // A refusal with proposed actions: the commands that do them.
+    let guidance = gitpoulpi_commands::guided::guidance_for(&message);
+    for s in guidance.iter().flat_map(|g| g.suggestions()) {
+        text.push_str(&format!("\n  suggestion: {} ({})", s.command, s.label));
+    }
     let mut result = CallToolResult::error(vec![ContentBlock::text(text)]);
     let mut structured = json!({ "error": message });
+    if let Some(guidance) = &guidance {
+        structured["guidance"] = gitpoulpi_commands::guided::to_json(guidance);
+    }
     if let Some(detail) = detail {
         structured["detail"] = serde_json::to_value(detail).unwrap_or_default();
     }

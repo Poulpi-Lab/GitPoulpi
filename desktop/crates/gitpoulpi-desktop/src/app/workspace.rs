@@ -36,6 +36,7 @@ mod commit_column;
 mod compose;
 mod diff_menu;
 pub mod encoding_menu;
+mod guided;
 mod narrow;
 mod strips;
 pub(in crate::app) mod transfer_menu;
@@ -188,6 +189,8 @@ pub struct Workspace {
     /// auto-stash answers send again.
     pub(super) question_ticket: Option<gitpoulpi_link::Ticket>,
     pub(super) pending_autostash: Option<gitpoulpi_link::Action>,
+    /// The steps of the open guided question's rows (`guided.rs`), in row order.
+    pub(super) pending_guided: Vec<gitpoulpi_link::guided::Step>,
     /// Where the toolbar's Push button was drawn: the question menus open at it.
     pub(super) push_bounds: std::rc::Rc<std::cell::Cell<gpui_kit::Bounds<gpui_kit::Pixels>>>,
     /// Where the toolbar itself, its profile field and its dropdown buttons (`tb-lfs`, `tb-flow`, `tb-more`)
@@ -613,6 +616,7 @@ impl Workspace {
             pending_transfer: Vec::new(),
             question_ticket: None,
             pending_autostash: None,
+            pending_guided: Vec::new(),
             push_bounds: Default::default(),
             toolbar_bounds: Default::default(),
             profile_bounds: Default::default(),

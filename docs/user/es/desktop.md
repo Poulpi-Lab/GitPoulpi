@@ -287,6 +287,11 @@ Todo lo demás, desde hacer stage de líneas sueltas hasta el editor de
 reescritura del historial, el editor de merge, las revisiones, el Radar y la
 ayuda de IA, está en ambas.
 
+Un rechazo que propone acciones en su lugar (consulta [Acciones propuestas en
+lugar de rechazos](log-and-history.md#acciones-propuestas-en-lugar-de-rechazos))
+abre su menú en el botón **Push**, como en la interfaz de terminal. *Crear una
+rama aquí...* y *Elegir otro nombre...* piden el nombre en un pequeño diálogo.
+
 ![El diff de un archivo sin preparar, con los botones Stage hunk y Descartar hunk](../images/desktop-diff.png)
 
 ## Gestos que difieren

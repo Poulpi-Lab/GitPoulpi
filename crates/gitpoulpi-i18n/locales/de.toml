@@ -2346,7 +2346,7 @@ autostash_continue = { git = "Änderungen stashen und fortfahren", local = "Änd
 autostash_always = { git = "Immer automatisch stashen", local = "Immer automatisch beiseitelegen" }
 autostash_title = { git = "Lokale Änderungen blockieren {operation}", local = "Lokale Änderungen blockieren {operation}" }
 autostash_message = { git = "Ihre lokalen Änderungen blockieren {operation} - stashen und fortfahren?", local = "Ihre lokalen Änderungen blockieren {operation} - beiseitelegen und fortfahren?" }
-autostash_stash_order = { git = "Ihre lokalen Änderungen blockieren {operation} - zuerst in einen neuen stash@{{0}} stashen, den gewählten Stash anwenden und Ihre Änderungen dann darüber zurückholen?", local = "Ihre lokalen Änderungen blockieren {operation} - zuerst als neuen stash@{{0}} beiseitelegen, den gewählten anwenden und Ihre Änderungen dann darüber zurückholen?" }
+autostash_stash_order = { git = "Ihre lokalen Änderungen blockieren {operation} - zuerst als neuen stash@{{0}} stashen, den gewählten Stash anwenden und Ihre Änderungen dann darüber zurückholen?", local = "Ihre lokalen Änderungen blockieren {operation} - zuerst als neuen stash@{{0}} beiseitelegen, den gewählten Zwischenspeicher anwenden und Ihre Änderungen dann darüber zurückholen?" }
 tip_fetch_all = { git = "Neue {$Commits} und Branches von jedem Remote herunterladen; nichts wird gemergt", local = "Neue {$Commits} und Branches von jedem Remote herunterladen; nichts wird zusammengeführt" }
 tip_pull_merge = { git = "Fetch, dann Fast-Forward des Branches, oder Merge bei Abweichung", local = "Abrufen, dann Vorspulen des Branches, oder Zusammenführen bei Abweichung" }
 tip_pull_ff_only = { git = "Fetch, dann nur Fast-Forward; ein abweichender Branch wird abgelehnt", local = "Abrufen, dann nur Vorspulen; ein abweichender Branch wird abgelehnt" }
@@ -11435,3 +11435,42 @@ wsl_git_too_old = "git {version} in {distro} ist älter als {min}."
 wsl_helper_not_built = "dieser Build enthält den WSL-Helfer nicht."
 wsl_path_unreachable = "{path} ist von der Distribution aus nicht erreichbar."
 wsl_broken = "es antwortet nicht mehr ({detail})."
+
+[guided]
+delete_unmerged = { one = "Branch '{branch}' löschen?\n{n} {$commit} ist weder in {$head} noch in seinen Upstream gemergt: Wird der Branch gelöscht, geht er verloren.", other = "Branch '{branch}' löschen?\n{n} {$commits} sind weder in {$head} noch in seinen Upstream gemergt: Wird der Branch gelöscht, gehen sie verloren." }
+diverged_pull = "{$Pull} (nur Fast-Forward) abgelehnt: {branch} und {onto} sind auseinandergelaufen"
+diverged_ff = "Fast-Forward abgelehnt: {branch} und {onto} sind auseinandergelaufen"
+choice_merge = "{onto} in {branch} {$merge}"
+choice_rebase = "{$Rebase} von {branch} auf {onto}"
+pull_all_diverged = { one = "{n} Branch übersprungen: Er ist von seinem Upstream abgewichen", other = "{n} Branches übersprungen: Sie sind von ihrem Upstream abgewichen" }
+delete_checked_out = "{branch} ist ausgecheckt und kann daher nicht gelöscht werden"
+choice_switch_delete = "{other} auschecken, dann {branch} löschen"
+detached_push = "{$Head} ist losgelöst: Erstellen Sie einen Branch für den {$push_noun}"
+detached_pull = "{$Head} ist losgelöst: Erstellen Sie einen Branch für den {$pull_noun}"
+choice_create_branch = "Hier einen Branch erstellen..."
+in_progress_merge = "Ein {$merge_noun} läuft: Schließen Sie ihn ab oder brechen Sie ihn zuerst ab"
+in_progress_rebase = "Ein {$rebase_noun} läuft: Schließen Sie ihn ab oder brechen Sie ihn zuerst ab"
+in_progress_pick = "Ein {$cherry_pick} läuft: Schließen Sie ihn ab oder brechen Sie ihn zuerst ab"
+in_progress_revert = "Ein Revert läuft: Schließen Sie ihn ab oder brechen Sie ihn zuerst ab"
+in_progress_other = "Eine Operation läuft: Schließen Sie sie ab oder brechen Sie sie zuerst ab"
+choice_continue_rebase = "{$Rebase_noun} fortsetzen, dann weitermachen"
+choice_commit_finish = "{$Commit} zum Abschließen"
+choice_abort_then = "Abbrechen, dann weitermachen"
+reset_dirty = "Reset (hard) verwirft Ihre lokalen Änderungen"
+choice_stash_reset = "Änderungen per {$stash} sichern, dann Reset"
+choice_reset_discard = "Reset und Änderungen verwerfen"
+tag_exists = "{$Tag} {name} existiert bereits"
+choice_move_tag = "{$Tag} {name} hierher verschieben"
+name_taken = "Ein lokaler Branch {local} existiert und folgt nicht {remote_branch}"
+choice_other_name = "Anderen Namen wählen..."
+choice_track = "{local} soll {remote_branch} folgen"
+worktree_elsewhere = "{branch} ist in einem anderen Worktree ausgecheckt: {path}"
+choice_open_worktree = "Diesen Worktree öffnen"
+submodule_not_initialised = "Das Submodul {path} ist noch nicht initialisiert"
+choice_update_submodule = "Initialisieren und aktualisieren"
+stale_lock = "Ein anderes git-Programm hat .git/index.lock hinterlassen, und jetzt läuft keines"
+choice_remove_lock = "Sperre entfernen"
+no_remote = "Dieses Repository hat noch kein Remote"
+choice_add_remote = "Remote hinzufügen..."
+stale_lease = "Erzwungener {$push_noun} abgelehnt: {remote}/{branch} hat sich seit dem letzten {$fetch_noun} bewegt"
+choice_fetch_push = "{$Fetch} von {remote}, dann erneut {$push}..."

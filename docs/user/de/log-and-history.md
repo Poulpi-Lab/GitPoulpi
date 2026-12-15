@@ -577,10 +577,10 @@ dann den Stash. *Einstellungen > Synchronisierung > Auto-Stash lokaler Änderung
 Dateien mit. Bei einem sauberen Arbeitsverzeichnis entsteht nie ein Stash. Der Stash, der Vorgang
 und der Pop lassen sich jeweils rückgängig machen.
 
-Er gilt auch für den Checkout nach dem Anlegen eines Branches (*Branch hier erstellen...*, ein Remote-Branch oder ein Pull Request, der als neuer Branch ausgecheckt wird), für einen interaktiven Rebase, einen Cherry-Pick, einen Revert sowie einen Stash-Pop oder -Apply. Stehen nur unversionierte Dateien im Weg und ist die Einstellung oben aus, nimmt der Stash die blockierenden unversionierten Dateien mit, und nur diese.
+Der Auto-Stash gilt auch für den Checkout nach dem Anlegen eines Branches (*Branch hier erstellen...*, ein Remote-Branch oder ein Pull Request, der als neuer Branch ausgecheckt wird), für einen interaktiven Rebase, einen Cherry-Pick, einen Revert sowie einen Stash-Pop oder -Apply. Stehen nur unversionierte Dateien im Weg und ist die Einstellung oben aus, nimmt der Stash die blockierenden unversionierten Dateien mit, und nur diese.
 
 - **Ein neuer Branch**: Ihre Änderungen werden gestasht, der Branch wird angelegt und ausgecheckt, dann wird der Stash darauf gepoppt. Lässt er sich dort nicht sauber anwenden, bleibt der Branch ausgecheckt, Ihre Änderungen werden wieder aus seinen Dateien genommen (eine Kopie liegt unter `refs/gitpoulpi-backup/autostash-keep-<time>`) und als gewöhnlicher Stash behalten, und die Statuszeile nennt ihn (*... bleiben in stash@{0}*); es gibt kein Banner. Rückgängig nimmt den Branch zurück, dann den Stash.
-- **Ein Stash-Pop oder -Apply**: Ihre Änderungen werden zuerst ein neuer, eigener stash@{0}, der gewählte Stash rückt also eine Stelle nach unten; er wird angewendet, dann werden Ihre Änderungen darüber zurückgepoppt. Der Dialog nennt diese Reihenfolge. Kollidiert der gewählte Stash, warten Ihre Änderungen in stash@{0} (das Banner), bis die Konflikte gelöst sind. Solange ein Auto-Stash aussteht, stasht ein Stash-Pop oder -Apply nie darüber.
+- **Ein Stash-Pop oder -Apply**: Ihre Änderungen werden zuerst zu einem neuen, eigenen stash@{0}, der gewählte Stash rückt also eine Stelle nach unten; er wird angewendet, dann werden Ihre Änderungen darüber zurückgepoppt. Der Dialog nennt diese Reihenfolge. Kollidiert der gewählte Stash, warten Ihre Änderungen in stash@{0} (das Banner), bis die Konflikte gelöst sind. Solange ein Auto-Stash aussteht, stasht ein Stash-Pop oder -Apply nie darüber.
 
 Lässt sich der Stash nicht zurückspielen (er kollidiert mit dem Ergebnis, oder ein
 Merge oder Rebase hielt bei einem eigenen Konflikt an), bleibt er in der Stash-Liste.
@@ -638,3 +638,28 @@ erlaubt.
 Wartet der Auto-Stash auf einen Merge oder Rebase, der bei Konflikten angehalten hat,
 wird er von selbst gepoppt, sobald dieser Vorgang endet (in GitPoulpi oder mit reinem
 git gefolgt von einer Aktualisierung).
+
+## Vorgeschlagene Aktionen statt Ablehnungen
+
+Wenn GitPoulpi nicht tun kann, worum Sie bitten, oder wenn dabei Arbeit verloren ginge, sagt es nicht nur Nein: Ein kleines Menü schlägt vor, was möglich ist, und bietet immer *Abbrechen*. Nichts ändert sich, bevor Sie eine Zeile wählen. Jede vorgeschlagene Aktion ist eine normale Operation mit eigenem Rückgängig-Eintrag.
+
+| Situation | Vorschlag |
+|---|---|
+| Einen Branch löschen, dessen Commits weder in HEAD noch in seinem Upstream sind | Die Löschbestätigung nennt, wie viele Commits verloren gingen |
+| Den ausgecheckten Branch löschen | Einen anderen Branch auschecken (zuerst den Standard-Branch), dann löschen |
+| Pull (nur Fast-Forward) oder Fast-Forward bei auseinandergelaufener Historie | Merge oder Rebase |
+| *Pull aller Branches* hat einen abgewichenen Branch übersprungen | Merge oder Rebase dieses Branches |
+| Push oder Pull mit losgelöstem HEAD | Hier einen Branch erstellen |
+| Checkout, Rückgängig oder interaktiver Rebase, während ein Merge, Rebase, Cherry-Pick oder Revert angehalten ist | Ihn abschließen (ein Rebase: fortsetzen; die anderen: Commit) oder abbrechen, dann weitermachen |
+| Reset (hard) mit lokalen Änderungen | Sie zuerst per Stash sichern, oder Reset und sie verwerfen |
+| Neuer Tag mit einem vorhandenen Namen | Den Tag verschieben |
+| Remote-Branch, dessen lokaler Name vergeben ist | Einen anderen Namen wählen, oder den vorhandenen Branch ihm folgen lassen |
+| Einen Branch auschecken, den ein anderer Worktree hat | Diesen Worktree öffnen |
+| Ein nicht geklontes Submodul öffnen | Es initialisieren und aktualisieren |
+| Zurückgelassenes `.git/index.lock` | Die Sperre entfernen (nur wenn kein git-Programm im Repository läuft) |
+| Push oder Pull ohne Remote | Ein Remote hinzufügen |
+| Erzwungener Push abgelehnt, weil sich das Remote bewegt hat | Fetch, dann erneut Push (mit neuer Bestätigung) |
+
+Ein Reset (hard) ohne lokale Änderungen läuft ohne Frage: Er verschiebt nur den Branch, und Rückgängig verschiebt ihn zurück.
+
+CLI und MCP bekommen dieselbe Wahl in ihrem JSON: Die Ablehnung trägt `guidance` mit `case` (zum Beispiel `delete_unmerged`, `diverged`, `no_remote`), den Fakten des Falls, einer `message` und `suggestions`, den Befehlen für jede vorgeschlagene Aktion. Einige Optionen erledigen das direkt: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

@@ -283,6 +283,13 @@ Al het andere, van het stagen van losse regels tot de werkbank voor het
 herschrijven van de geschiedenis, de merge-editor, reviews, de Radar en
 AI-hulp, zit in allebei.
 
+Een weigering die in plaats daarvan acties voorstelt (zie [Voorgestelde acties
+in plaats van
+weigeringen](log-and-history.md#voorgestelde-acties-in-plaats-van-weigeringen))
+opent haar menu bij de knop **Push**, net als in de terminal-UI. *Hier een
+branch maken...* en *Andere naam kiezen...* vragen de naam in een klein
+dialoogvenster.
+
 ![De diff van een niet-gestaged bestand, met de knoppen Hunk stagen en Hunk verwerpen](../images/desktop-diff.png)
 
 ## Gebaren die verschillen

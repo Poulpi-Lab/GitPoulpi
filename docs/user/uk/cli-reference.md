@@ -93,7 +93,7 @@ Hunk'и та рядки нумеруються так, як їх нумерує 
 | `job cancel <id>` | Зупинити завдання. Відхиляється (код виходу 1, нічого не змінюється), коли безпечно зупинити вже не можна. Ctrl+C у команді, що запустила завдання, скасовує це завдання. |
 | `job wait <id> [--timeout S]` | Чекати завершення завдання й вивести його підсумковий стан; код виходу 0 для `Done`, 1 для помилки, скасування чи перевищення часу. |
 | `index-lock show` | `index.lock` репозиторію (`null`, якщо немає): шлях, вік у секундах, `stale` (старший за 10 с). |
-| `index-lock remove` | Видалити застарілий `index.lock`. Відхиляється, поки він молодший за 10 с або коли його немає. |
+| `index-lock remove [--if-idle]` | Видалити застарілий `index.lock`. Відхиляється, поки він молодший за 10 с або коли його немає. `--if-idle` видаляє його незалежно від віку, коли в репозиторії не працює жодна програма git. |
 | `rebase-plan [<upstream>] [--root]` | Commit'и, які відтворив би інтерактивний rebase, від найстарішого. |
 
 **Staging і commit**
@@ -133,7 +133,7 @@ Hunk'и та рядки нумеруються так, як їх нумерує 
 
 | Команда | Що робить |
 |---|---|
-| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name>`, `branch rename <old> <new>` | Локальні гілки. |
+| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name> [--force]`, `branch rename <old> <new>` | Локальні гілки. `branch delete` відхиляє гілку з комітами, яких немає ні в HEAD, ні в її upstream (код 2, `guidance`); `--force` усе одно видаляє її. |
 | `branch track <remote/branch> [--name N] [--autostash]` | Створити локальну гілку, що відстежує віддалену, і перейти на неї. |
 | `branch delete-remote <name> [--remote R]` | Видалити гілку у віддаленому репозиторії, залишивши локальну. `undo --yes` надсилає її назад як була ([undo](undo-redo.md#видалення-гілки-чи-tagа-у-remoteі)). |
 | `branch set-upstream <branch> <remote/branch>`, `branch unset-upstream <branch>` | Upstream. |
@@ -148,7 +148,7 @@ Hunk'и та рядки нумеруються так, як їх нумерує 
 | `rebase <upstream> --interactive --plan <file\|->` | Неінтерактивний «інтерактивний» rebase за JSON-планом (`[{"commit", "action", "message"}]`, дії `pick`, `reword`, `squash`, `fixup`, `drop`, `edit` або їхні однолітерні форми `p`, `r`, `s`, `f`, `d`, `e`; будь-який регістр, як у списку rebase todo); `--root`, `--onto-commit`, `--autosquash`. Побудуйте його з `rebase-plan`. |
 | `cherry-pick <commits>... [--autostash]` або `cherry-pick --plan <file\|-> [--autostash]` | Застосувати commit'и по порядку (план: кроки `pick` / `drop`). |
 | `revert <commit> [-m <parent>] [--autostash]` | Скасувати commit через revert. Для commit'у злиття потрібен `--mainline <parent>` (`-m`) - номер (з 1) батьківського commit'у, що лишається: `1` - гілка, на якій зроблено злиття. |
-| `reset <target> --mode soft\|mixed\|hard` | Пересунути гілку. |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | Пересунути гілку. `--stash` спершу ховає локальні зміни в stash (окремий запис скасування). |
 | `tag move <name> <target> [--force-non-ff]`, `tag merge-branch <name> <branch> [-m M]` | `tag move` переносить локальний tag на commit, гілку чи tag, зберігаючи його вид (анотований tag зберігає повідомлення й автора; підписаний tag відхиляється). Без `--force-non-ff` ціль має походити від commit'у tag'а. Нічого не надсилається: remote, що має tag, тепер `differs`. `tag merge-branch` зливає гілку в commit tag'а (detached, жодна гілка не рухається, робоче дерево не зачіпається) і переносить tag на commit злиття; конфлікт нічого не змінює. По одному кроку скасування на кожну. JSON: `{moved, to, forced}` і `{merged, tag, commit}`. |
 | `tag list [--unpushed]`, `tag create <name> [at] [-m M]`, `tag annotate <name> -m M` | Tag'и. `tag list` виводить кожен tag із місцем, де він є, за відомостями з останнього fetch чи надсилання tag'ів (ніколи з мережі): `local` (існує тут), `remote` (remote, що його мають), `differs_on` (remote, що тримають його на іншому commit'і) і `where`: `local`, `remote` (його має remote, а цей репозиторій - ні), `both` або `differs`. |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | Видаляє tag: локально (типово), лише на remote (`git push R --delete`; дія назовні, не скасовується) або тут і на remote, що його має. Відповідь містить `scope` (`local`, `remote`, `both`) і, для суто локального видалення tag'а, який remote ще має, `still_on` (наступний `fetch` поверне його). Спільне видалення спершу прибирає tag на remote; `undo` потім відновлює лише локальний tag, а `tag push` повертає його на remote. |

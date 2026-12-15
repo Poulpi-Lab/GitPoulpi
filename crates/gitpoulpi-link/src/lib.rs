@@ -109,6 +109,7 @@ pub mod flow;
 pub mod folder_listing;
 pub mod friendly;
 pub mod git_version;
+pub mod guided;
 pub mod history_model;
 #[cfg(feature = "hosting")]
 pub mod hosting_menu;

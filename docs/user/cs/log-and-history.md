@@ -629,3 +629,28 @@ a `stash pop` / `apply` / `drop`. Povoleno je i Zpět.
 Když auto-stash čeká na merge nebo rebase, který se zastavil na konfliktech,
 vrátí se sám, jakmile ta operace skončí (v GitPoulpi, nebo s čistým gitem
 a následným obnovením).
+
+## Navržené akce místo odmítnutí
+
+Když GitPoulpi nemůže udělat, o co žádáte, nebo když by se tím ztratila práce, neřekne jen ne: malá nabídka navrhne, co lze udělat, a vždy nabízí *Zrušit*. Nic se nezmění, dokud nevyberete řádek. Každá navržená akce je běžná operace s vlastní položkou pro vrácení.
+
+| Situace | Návrh |
+|---|---|
+| Smazání větve s commity, které nejsou v HEAD ani v jejím upstream | Potvrzení smazání uvádí, kolik commitů by se ztratilo |
+| Smazání aktivní větve | Přepnout na jinou větev (nejdřív výchozí větev), pak smazat |
+| Pull (jen přetočení) nebo přetočení při rozešlé historii | Merge, nebo rebase |
+| *Pull všech větví* přeskočil rozešlou větev | Merge nebo rebase té větve |
+| Push nebo pull s odpojeným HEAD | Vytvořit zde větev |
+| Checkout, vrácení nebo interaktivní rebase, když stojí merge, rebase, cherry-pick nebo revert | Dokončit ho (rebase: pokračovat; ostatní: commit), nebo přerušit, a pak pokračovat |
+| Reset (hard) s místními změnami | Nejdřív je uložit do stash, nebo provést reset a zahodit je |
+| Nový tag s existujícím názvem | Přesunout tag |
+| Vzdálená větev, jejíž místní název je obsazený | Zvolit jiný název, nebo nechat existující větev ji sledovat |
+| Přepnutí na větev, kterou má jiný pracovní strom | Otevřít ten pracovní strom |
+| Otevření neklonovaného submodulu | Inicializovat a aktualizovat ho |
+| Zanechaný `.git/index.lock` | Odstranit zámek (jen když v repozitáři neběží žádný program git) |
+| Push nebo pull bez vzdáleného repozitáře | Přidat vzdálený repozitář |
+| Vynucený push odmítnut, protože se vzdálená větev posunula | Fetch, pak znovu push (s novým potvrzením) |
+
+Reset (hard) bez místních změn proběhne bez dotazu: jen posune větev a Zpět ji vrátí.
+
+CLI a MCP dostanou stejnou volbu ve svém JSON: odmítnutí nese `guidance` s `case` (například `delete_unmerged`, `diverged`, `no_remote`), údaji o případu, `message` a `suggestions`, tedy příkazy pro každou navrženou akci. Některé přepínače to udělají přímo: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

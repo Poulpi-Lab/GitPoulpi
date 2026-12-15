@@ -346,25 +346,31 @@ fn with_local_folded_the_palette_rename_takes_the_pill_then_the_name_box(cx: &mu
 }
 
 #[gpui_kit::test]
-fn deleting_a_branch_asks_first_refuses_the_checked_out_one_and_undo_brings_it_back(
+fn deleting_a_branch_asks_first_offers_a_way_for_the_checked_out_one_and_undo_brings_it_back(
     cx: &mut TestAppContext,
 ) {
+    use gitpoulpi_i18n::msg::guided as g;
     let repo = repo();
     let (window, ws) = open(cx, &repo);
-    // The checked-out branch is refused with a message, not a dialog.
+    // The checked-out branch: the guided question (check out another branch, then delete), no dialog.
     select(cx, &ws, local("main"));
     run(cx, window, "git_prefix.delete_ref");
+    wait_until(cx, "the question", |cx| question_menu(cx, &ws).is_some());
     assert!(!dialog_open(cx, window));
+    let (title, rows) = question_menu(cx, &ws).unwrap();
+    assert_eq!(title, g::delete_checked_out("main"));
     assert!(
-        notice(cx, &ws).contains("checked out"),
-        "{}",
-        notice(cx, &ws)
+        rows.iter()
+            .any(|r| *r == g::choice_switch_delete("topic", "main")),
+        "{rows:?}"
     );
+    press(cx, window, "escape");
     assert!(has_branch(&repo, "main"));
+    assert_eq!(head(&repo), "main");
 
     select(cx, &ws, local("topic"));
     run(cx, window, "git_prefix.delete_ref");
-    assert!(dialog_open(cx, window), "deleting asks");
+    wait_until(cx, "the confirmation", |cx| dialog_open(cx, window));
     assert!(question_title(cx).contains("topic"));
     // The terminal UI's confirmation box: Delete is focused (y / Enter confirm, as `InputMode::Confirm`),
     // and Cancel keeps the branch.
@@ -376,6 +382,7 @@ fn deleting_a_branch_asks_first_refuses_the_checked_out_one_and_undo_brings_it_b
     answer(cx, window, 1);
     assert!(has_branch(&repo, "topic"));
     run(cx, window, "git_prefix.delete_ref");
+    wait_until(cx, "the confirmation again", |cx| dialog_open(cx, window));
     answer(cx, window, 0);
     wait_until(cx, "topic deleted", |_| !has_branch(&repo, "topic"));
     undo(cx, window, &ws);

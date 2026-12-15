@@ -1,7 +1,7 @@
-//! A failed operation in the status line, as the terminal UI's footer shows it: one line in the error
-//! style, "error: <operation> failed: <reason>", in place of the key hints; never git's own lines drawn
-//! over the toolbar. Driven by the real gestures: a right click on a commit, a click on "Revert commit...",
-//! Enter on the confirmation.
+//! A refused operation in the status line, as the terminal UI's footer shows it: one line in place of the
+//! key hints, never git's own lines drawn over the toolbar, and the guided question when something can be
+//! proposed (a lock left behind: remove it). Driven by the real gestures: a right click on a commit, a
+//! click on "Revert commit...", Enter on the confirmation.
 //!
 //! Local changes in the way are no failure any more: `general.auto_stash` (ask by default) turns them
 //! into the shared auto-stash question, checked here too.
@@ -32,27 +32,29 @@ fn question(cx: &mut TestAppContext, win: &Win) -> Option<(String, Vec<String>)>
 }
 
 #[gpui_kit::test]
-fn a_failed_revert_says_why_on_one_line_of_the_status_line(cx: &mut TestAppContext) {
+fn a_revert_blocked_by_a_left_lock_says_why_on_one_line_and_offers_to_remove_it(
+    cx: &mut TestAppContext,
+) {
+    use msg::guided as g;
     let repo = small_repo();
     let mut win = open_drawn(cx, repo, 3);
-    // A clean tree, but another git program holds the index: the revert cannot write it.
+    // A clean tree, but a git program left the index locked (none runs now): the revert cannot write it.
     let lock = win.repo.root().join(".git").join("index.lock");
     std::fs::write(&lock, "").unwrap();
     revert_second_commit(cx, &mut win);
-    let want = "error: Revert failed: Another git process is using this repository.";
-    let ws = win.ws.clone();
-    crate::commit_ops_common::wait_until(cx, "the failure", |cx| {
-        ws.read_with(cx, |ws, cx| ws.notice(cx).is_some_and(|n| n.error))
-    });
+    crate::commit_ops_common::wait_until(cx, "the question", |cx| question(cx, &win).is_some());
+    let (title, rows) = question(cx, &win).unwrap();
+    assert_eq!(title, g::STALE_LOCK.get());
+    assert!(
+        rows.iter().any(|r| r == g::CHOICE_REMOVE_LOCK.get()),
+        "{rows:?}"
+    );
     redraw(cx, &mut win);
+    let ws = win.ws.clone();
     let text = ws.read_with(cx, |ws, cx| {
         ws.notice(cx).map(|n| n.text).unwrap_or_default()
     });
-    assert_eq!(text, want);
-    assert!(
-        question(cx, &win).is_none(),
-        "a lock is no question to answer"
-    );
+    assert_eq!(text, g::STALE_LOCK.get(), "the status line says why");
     // One line, inside the status line: nothing climbs over the toolbar.
     let line = bounds(&mut win, "status-message");
     let toolbar_push = bounds(&mut win, "tb-push");
@@ -61,7 +63,13 @@ fn a_failed_revert_says_why_on_one_line_of_the_status_line(cx: &mut TestAppConte
         "the message stays under the toolbar: {line:?} {toolbar_push:?}"
     );
     assert!(line.size.height < px_(24.0), "one line: {line:?}");
-    std::fs::remove_file(&lock).unwrap();
+    let ix = rows
+        .iter()
+        .position(|r| r == g::CHOICE_REMOVE_LOCK.get())
+        .unwrap();
+    let at = bounds(&mut win, &format!("question-row-{ix}")).center();
+    click_at(cx, &mut win, at, NO_MODS);
+    crate::commit_ops_common::wait_until(cx, "the lock removed", |_| !lock.exists());
 }
 
 /// A revert blocked by local changes asks the auto-stash question (the default `ask`), as a checkout

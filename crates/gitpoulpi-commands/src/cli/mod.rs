@@ -911,6 +911,10 @@ pub enum Commands {
         target: String,
         #[arg(long, value_enum)]
         mode: ResetModeArg,
+        /// Stash the local changes first (its own Undo entry), so a hard
+        /// reset loses nothing.
+        #[arg(long)]
+        stash: bool,
     },
     Stash {
         #[command(subcommand)]

@@ -296,6 +296,11 @@ pub enum Action {
         name: String,
         at: Oid,
     },
+    /// Create `name` at whatever HEAD is now and check it out: the guided
+    /// "Create a branch here..." on a detached HEAD, where no local branch
+    /// says which commit HEAD is. One operation, journaled like
+    /// [`Action::BranchCreate`] (Undo takes the branch back).
+    BranchCreateAtHead(String),
     /// Create `local_name` tracking the remote-tracking branch
     /// `upstream` and check it out, in one operation - what
     /// double-clicking a remote branch that has no local counterpart
@@ -402,6 +407,26 @@ pub enum Action {
         branch: String,
         then: Box<Action>,
     },
+    /// `first`, then `then` once `first` succeeded: two requests, so two
+    /// undo entries (a guided "abort it, then go on", "stash, then reset").
+    Then {
+        first: Box<Action>,
+        then: Box<Action>,
+    },
+    /// Asks the daemon how many commits deleting `name` would lose, and
+    /// hands the answer to the frontend as a guided offer
+    /// (`Guidance::DeleteUnmerged`), which confirms with that count. Deletes
+    /// nothing; the confirmation sends [`Action::BranchDelete`].
+    BranchDeleteCheck(String),
+    /// Removes `.git/index.lock` whatever its age, once the daemon has
+    /// checked that no git process runs on the repository. Not undoable
+    /// (a lock file holds nothing).
+    IndexLockRemoveIdle,
+    /// `reset --hard` to `target`, refused while tracked files have local
+    /// changes (`Guidance::ResetHardDirty`: its question offers to stash
+    /// them first, or to discard them). With a clean tree it resets at once:
+    /// the reset moves only the branch, which Undo puts back.
+    ResetHardGuarded(Oid),
     Merge(Ref),
     /// Replay HEAD's commits onto `onto`, non-interactively.
     Rebase(Ref),
@@ -932,7 +957,9 @@ impl Action {
             Action::Reset {
                 mode: ResetMode::Hard,
                 ..
-            } => s::OP_RESET_HARD.get().to_string(),
+            }
+            | Action::ResetHardGuarded(_) => s::OP_RESET_HARD.get().to_string(),
+            Action::Then { then, .. } => return then.undoable_done_text(),
             Action::StashDrop(_) => s::OP_STASH_DROP.get().to_string(),
             Action::RemoteRemove(_) => s::OP_REMOVE_REMOTE.get().to_string(),
             _ => return None,
@@ -1019,13 +1046,16 @@ impl Action {
                 plain(gitpoulpi_i18n::msg::stuck_states::ACT_APPLYING_PATCHES)
             }
             Action::AmAbort => plain(gitpoulpi_i18n::msg::stuck_states::AM_ABORTING),
-            Action::IndexLockRemove => plain(gitpoulpi_i18n::msg::stuck_states::LOCK_REMOVING),
+            Action::IndexLockRemove | Action::IndexLockRemoveIdle => {
+                plain(gitpoulpi_i18n::msg::stuck_states::LOCK_REMOVING)
+            }
+            Action::Then { first, .. } => first.activity_label(),
             Action::SparseSet { .. } => plain(gitpoulpi_i18n::msg::sparse::APPLYING),
             Action::SparseDisable => plain(gitpoulpi_i18n::msg::sparse::DISABLING),
             Action::OperationSkip => plain(l::ACT_SKIPPING_OPERATION),
             Action::CherryPick(_) | Action::CherryPickMany(_) => plain(l::ACT_CHERRY_PICKING),
             Action::Revert { .. } => plain(l::ACT_REVERTING),
-            Action::Reset { .. } => plain(l::ACT_RESETTING),
+            Action::Reset { .. } | Action::ResetHardGuarded(_) => plain(l::ACT_RESETTING),
             Action::AutoStashStartOver { .. } => plain(l::ACT_STARTING_OVER),
             Action::AutoStashKeep { .. } => plain(gitpoulpi_i18n::msg::autostash::KEEPING),
             Action::UndoForget { .. } => plain(gitpoulpi_i18n::msg::undo_journal::FORGETTING),

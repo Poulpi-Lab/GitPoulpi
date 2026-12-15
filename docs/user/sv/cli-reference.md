@@ -93,7 +93,7 @@ Hunks och rader numreras så som `gitpoulpi --json diff` numrerar dem.
 | `job cancel <id>` | Stoppa ett jobb. Vägras (utgångskod 1, inget ändras) efter den punkt där det är säkert att stoppa. Ctrl+C på ett kommando som startade ett jobb avbryter det jobbet. |
 | `job wait <id> [--timeout S]` | Blockera tills jobbet slutar och skriv ut dess slutliga tillstånd; utgångskod 0 när `Done`, 1 när det misslyckats, avbrutits eller tidsgränsen löpt ut. |
 | `index-lock show` | Repositoryts `index.lock` (`null` när ingen): sökväg, ålder i sekunder, `stale` (äldre än 10 s). |
-| `index-lock remove` | Ta bort en inaktuell `index.lock`. Avvisas medan den är yngre än 10 s eller när ingen finns. |
+| `index-lock remove [--if-idle]` | Ta bort en inaktuell `index.lock`. Avvisas medan den är yngre än 10 s eller när ingen finns. `--if-idle` tar bort det oavsett ålder, när inget git-program körs i repot. |
 | `rebase-plan [<upstream>] [--root]` | De commits en interaktiv rebase skulle spela upp igen, äldst först. |
 
 **Stage och commit**
@@ -133,7 +133,7 @@ Hunks och rader numreras så som `gitpoulpi --json diff` numrerar dem.
 
 | Kommando | Vad det gör |
 |---|---|
-| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name>`, `branch rename <old> <new>` | Lokala grenar. |
+| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name> [--force]`, `branch rename <old> <new>` | Lokala grenar. `branch delete` nekar en gren med commits som varken finns i HEAD eller i dess upstream (kod 2, `guidance`); `--force` tar bort den ändå. |
 | `branch track <remote/branch> [--name N] [--autostash]` | Skapa en lokal gren som spårar en remote-gren och checka ut den. |
 | `branch delete-remote <name> [--remote R]` | Ta bort en gren på en remote, behåll den lokala. `undo --yes` pushar tillbaka den som den var ([ångra](undo-redo.md#ta-bort-en-gren-eller-tag-på-en-remote)). |
 | `branch set-upstream <branch> <remote/branch>`, `branch unset-upstream <branch>` | Upstream. |
@@ -148,7 +148,7 @@ Hunks och rader numreras så som `gitpoulpi --json diff` numrerar dem.
 | `rebase <upstream> --interactive --plan <file\|->` | Icke-interaktiv ”interaktiv” rebase från en JSON-plan (`[{"commit", "action", "message"}]`, åtgärderna `pick`, `reword`, `squash`, `fixup`, `drop`, `edit`, eller deras enbokstavsformer `p`, `r`, `s`, `f`, `d`, `e`; valfritt skiftläge, som i en rebase-todolista); `--root`, `--onto-commit`, `--autosquash`. Bygg den från `rebase-plan`. |
 | `cherry-pick <commits>... [--autostash]` eller `cherry-pick --plan <file\|-> [--autostash]` | Tillämpa commits i ordning (plan: stegen `pick` / `drop`). |
 | `revert <commit> [-m <parent>] [--autostash]` | Gör revert på en commit. En merge-commit kräver `--mainline <parent>` (`-m`), numret (från 1) på föräldern som förblir huvudlinje: `1` är grenen som mergen gjordes på. |
-| `reset <target> --mode soft\|mixed\|hard` | Flytta grenen. |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | Flytta grenen. `--stash` lägger först de lokala ändringarna i en stash (med en egen ångra-post). |
 | `tag move <name> <target> [--force-non-ff]`, `tag merge-branch <name> <branch> [-m M]` | `tag move` flyttar en lokal tag till en commit, gren eller tag och behåller dess typ (en annoterad tag behåller sitt meddelande och sin taggare; en signerad tag avvisas). Utan `--force-non-ff` måste målet härstamma från taggens commit. Inget pushas: en remote som har taggen `differs` nu. `tag merge-branch` mergar en gren i taggens commit (frånkopplad, ingen gren flyttas, arbetskatalogen berörs inte) och flyttar taggen till merge-commiten; en konflikt ändrar ingenting. Ett ångrasteg vardera. JSON: `{moved, to, forced}` och `{merged, tag, commit}`. |
 | `tag list [--unpushed]`, `tag create <name> [at] [-m M]`, `tag annotate <name> -m M` | Tags. `tag list` skriver ut varje tag med var den finns, känt från senaste fetch eller tag-push (aldrig från nätverket): `local` (den finns här), `remote` (remotes som har den), `differs_on` (remotes som har den på en annan commit) och `where`: `local`, `remote` (en remote har den, det här repositoryt har den inte), `both` eller `differs`. |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | Ta bort en tag: lokalt (standard), bara på en remote (`git push R --delete`; påverkar andra och går inte att ångra), eller här och på remoten som har den. Svaret bär `scope` (`local`, `remote`, `both`) och, för en borttagning enbart lokalt av en tag som en remote fortfarande har, `still_on` (nästa `fetch` tar tillbaka den). En kombinerad borttagning tar bort remote-taggen först; `undo` återställer sedan bara den lokala taggen och `tag push` lägger tillbaka den. |

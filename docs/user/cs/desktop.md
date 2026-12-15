@@ -266,6 +266,11 @@ nabídkách ani paletě nejsou:
 Všechno ostatní, od stagování jednotlivých řádků přes nástroj pro přepis
 historie, editor merge, kontroly, Radar až po pomoc AI, je v obou.
 
+Odmítnutí, které místo toho navrhuje akce (viz [Navržené akce místo
+odmítnutí](log-and-history.md#navržené-akce-místo-odmítnutí)), otevře svou
+nabídku u tlačítka **Push**, stejně jako terminálové UI. *Vytvořit zde větev...*
+a *Zvolit jiný název...* se na název zeptají v malém dialogu.
+
 ![Diff souboru mimo index s tlačítky Stage hunk a Zahodit hunk](../images/desktop-diff.png)
 
 ## Gesta, která se liší

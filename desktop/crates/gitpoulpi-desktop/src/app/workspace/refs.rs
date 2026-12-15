@@ -365,7 +365,9 @@ impl Workspace {
             }
             Plan::Submit { action, said } => {
                 self.backend.submit(action);
-                self.say(said, cx);
+                if !said.is_empty() {
+                    self.say(said, cx);
+                }
             }
             Plan::CompareRemote {
                 local,

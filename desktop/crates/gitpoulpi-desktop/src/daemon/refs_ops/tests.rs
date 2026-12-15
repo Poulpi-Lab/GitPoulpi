@@ -131,19 +131,17 @@ fn a_remote_branch_checks_out_through_a_tracking_branch() {
 }
 
 #[test]
-fn deleting_the_checked_out_branch_is_refused_and_others_ask() {
+fn deleting_a_branch_asks_the_daemon_what_it_would_lose_first() {
     let s = snap();
-    assert!(matches!(delete_branch_plan(&s, "main"), Plan::Say(_)));
-    match delete_branch_plan(&s, "feature/x") {
-        Plan::Confirm {
-            danger,
-            action: Action::BranchDelete(n),
-            ..
-        } => {
-            assert!(danger);
-            assert_eq!(n, "feature/x");
+    // The checked-out one too: the daemon's answer is the question (check out another, then delete).
+    for name in ["main", "feature/x"] {
+        match delete_branch_plan(&s, name) {
+            Plan::Submit {
+                action: Action::BranchDeleteCheck(n),
+                ..
+            } => assert_eq!(n, name),
+            other => panic!("{other:?}"),
         }
-        other => panic!("{other:?}"),
     }
     // main has a remote twin: both deletes are offered, but the local half is the checked-out one.
     assert!(matches!(

@@ -288,6 +288,12 @@ Tutto il resto, dallo stage di singole righe al pannello di riscrittura della
 cronologia, all'editor di merge, alle revisioni, al Radar e all'aiuto IA, c'è in
 entrambe.
 
+Un rifiuto che propone invece delle azioni (vedi [Azioni proposte invece di
+rifiuti](log-and-history.md#azioni-proposte-invece-di-rifiuti)) apre il suo menu
+sul pulsante **Push**, come nell'interfaccia del terminale. *Crea un branch
+qui...* e *Scegli un altro nome...* chiedono il nome in una piccola finestra di
+dialogo.
+
 ![Il diff di un file non in stage, con i pulsanti Stage dell'hunk e Scarta l'hunk](../images/desktop-diff.png)
 
 ## Gesti diversi

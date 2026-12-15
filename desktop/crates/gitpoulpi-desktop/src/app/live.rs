@@ -394,6 +394,9 @@ impl Workspace {
         if let Some(offer) = gitpoulpi_link::worktree_retry::take(&root) {
             self.ask_worktree_retry(offer, cx);
         }
+        // A refusal with proposed actions (`gitpoulpi_link::guided`): its question, or a branch delete's
+        // confirmation with what the delete would lose.
+        self.take_guided(cx);
         self.tick_conflict_badge(cx);
         self.tick_group_strip(cx);
         cx.notify();
@@ -616,7 +619,11 @@ impl Workspace {
         if let Some(started) = backend.start_transfer_now(what) {
             match started {
                 Ok(text) => status::set(cx, text),
-                Err(why) => status::set_error(cx, why),
+                Err(why) => {
+                    status::set_error(cx, why);
+                    // An undo blocked by a stopped merge or rebase: finish or abort it first.
+                    self.take_guided(cx);
+                }
             }
             cx.notify();
             return;
@@ -627,7 +634,11 @@ impl Workspace {
                 match started {
                     Ok(text) if !this.live.settled => status::set(cx, text),
                     Ok(_) => {}
-                    Err(why) => status::set_error(cx, why),
+                    Err(why) => {
+                        status::set_error(cx, why);
+                        // A push on a detached HEAD or with no remote: create a branch, add a remote.
+                        this.take_guided(cx);
+                    }
                 }
                 cx.notify();
             });

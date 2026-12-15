@@ -4,7 +4,7 @@
 //! menu bar ends with its rows (no strip, no cross), and a confirmation is the terminal UI's centred
 //! "Confirm" box with the action's own verb, answered by `y` / `n`.
 
-use crate::commit_ops_common::{oid, oid_of_head, press, wait_until};
+use crate::commit_ops_common::{oid_of_head, press, wait_until};
 use crate::gesture_common::{bounds, centre, click_at, drawn, right_click_at, settle};
 use crate::tabs_common::*;
 
@@ -153,36 +153,33 @@ fn a_menu_bar_menu_ends_with_its_rows(cx: &mut TestAppContext) {
 // -- F32: the confirmation box -----------------------------------------------------------------------------
 
 #[gpui_kit::test]
-fn a_hard_reset_from_the_menu_asks_in_the_terminal_uis_confirm_box(cx: &mut TestAppContext) {
+fn a_revert_from_the_menu_asks_in_the_terminal_uis_confirm_box(cx: &mut TestAppContext) {
     let repo = repo_with(3);
     let w = open_on(cx, repo.root());
     let ws = w.ws(cx, 0);
     wait_commits(cx, &ws, 3);
     let window = w.window;
     let tip = oid_of_head(&repo);
-    let target = oid(&repo, "HEAD~1");
-    let open_reset_hard = |cx: &mut TestAppContext| {
-        let ix = ws.read_with(cx, |ws, cx| ws.log.read(cx).row_of(target).unwrap());
+    let open_revert = |cx: &mut TestAppContext| {
+        let ix = ws.read_with(cx, |ws, cx| ws.log.read(cx).row_of(tip).unwrap());
         let at = centre(cx, window, &format!("log-row-{ix}"));
         right_click_at(cx, window, at);
         settle(cx, window);
-        // Reset ... > Hard, by its rows.
+        // "Revert commit...", by its row.
         let labels = ws.read_with(cx, |ws, cx| {
             ws.log.read(cx).menu().unwrap().read(cx).labels()
         });
-        let head = repo.git(&["branch", "--show-current"]).trim().to_string();
-        let reset = gitpoulpi_i18n::msg::menu_log::reset_to(&head);
-        let steps = labels.iter().position(|l| *l == reset).unwrap();
+        let revert = gitpoulpi_i18n::msg::menu_log::REVERT.get();
+        let steps = labels.iter().position(|l| l == revert).unwrap();
         for _ in 0..steps {
             press(cx, window, "down");
         }
-        press(cx, window, "right");
-        press(cx, window, "end enter");
+        press(cx, window, "enter");
     };
-    open_reset_hard(cx);
+    open_revert(cx);
     let view = cx
         .update(|cx| gitpoulpi_desktop::dialogs::current(cx))
-        .expect("the reset asks first");
+        .expect("the revert asks first");
     let (title, choices) = view.read_with(cx, |v, _| {
         (
             v.spec().title.clone(),
@@ -197,7 +194,7 @@ fn a_hard_reset_from_the_menu_asks_in_the_terminal_uis_confirm_box(cx: &mut Test
     assert_eq!(
         choices,
         [
-            gitpoulpi_app::confirm_word::ConfirmWord::Reset
+            gitpoulpi_app::confirm_word::ConfirmWord::Revert
                 .get()
                 .to_string(),
             gitpoulpi_i18n::msg::dialog::CANCEL.get().to_string()
@@ -228,9 +225,12 @@ fn a_hard_reset_from_the_menu_asks_in_the_terminal_uis_confirm_box(cx: &mut Test
             .unwrap()
     };
     assert!(!open(cx), "n closed the box");
-    assert_eq!(oid_of_head(&repo), tip, "n moved nothing");
-    open_reset_hard(cx);
+    assert_eq!(oid_of_head(&repo), tip, "n changed nothing");
+    open_revert(cx);
     press(cx, window, "y");
-    wait_until(cx, "the hard reset", |_| oid_of_head(&repo) == target);
+    wait_until(cx, "the revert", |_| {
+        repo.git(&["log", "-1", "--format=%s"])
+            .starts_with("Revert")
+    });
     assert!(!drawn(cx, window, "choice-view"));
 }

@@ -94,7 +94,7 @@ Los hunks y las líneas se numeran como los numera `gitpoulpi --json diff`.
 | `job cancel <id>` | Detiene un trabajo. Se rechaza (código de salida 1, no cambia nada) pasado el punto en que detenerlo es seguro. Ctrl+C en un comando que inició un trabajo cancela ese trabajo. |
 | `job wait <id> [--timeout S]` | Espera a que el trabajo termine e imprime su estado final; código de salida 0 si es `Done`, 1 si falló, se canceló o se agotó el tiempo. |
 | `index-lock show` | El `index.lock` del repositorio (`null` si no hay): ruta, antigüedad en segundos, `stale` (más de 10 s). |
-| `index-lock remove` | Elimina un `index.lock` obsoleto. Se rechaza si tiene menos de 10 s o si no existe. |
+| `index-lock remove [--if-idle]` | Elimina un `index.lock` obsoleto. Se rechaza si tiene menos de 10 s o si no existe. `--if-idle` lo elimina sea cual sea su antigüedad, cuando no hay ningún programa git en el repositorio. |
 | `rebase-plan [<upstream>] [--root]` | Los commits que reproduciría un rebase interactivo, del más antiguo al más reciente. |
 
 **Stage y commit**
@@ -134,7 +134,7 @@ Los hunks y las líneas se numeran como los numera `gitpoulpi --json diff`.
 
 | Comando | Qué hace |
 |---|---|
-| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name>`, `branch rename <old> <new>` | Ramas locales. |
+| `branch list`, `branch create <name> [at] [--checkout [--autostash]]`, `branch delete <name> [--force]`, `branch rename <old> <new>` | Ramas locales. `branch delete` rechaza una rama con commits que no están ni en HEAD ni en su upstream (código 2, `guidance`); `--force` la elimina de todos modos. |
 | `branch track <remote/branch> [--name N] [--autostash]` | Crea una rama local que sigue a una remota y hace checkout de ella. |
 | `branch delete-remote <name> [--remote R]` | Elimina una rama en un remoto, conserva la local. `undo --yes` la vuelve a enviar tal como estaba ([deshacer](undo-redo.md#eliminar-una-rama-o-un-tag-en-un-remoto)). |
 | `branch set-upstream <branch> <remote/branch>`, `branch unset-upstream <branch>` | Upstream. |
@@ -149,7 +149,7 @@ Los hunks y las líneas se numeran como los numera `gitpoulpi --json diff`.
 | `rebase <upstream> --interactive --plan <file\|->` | Rebase «interactivo» no interactivo a partir de un plan JSON (`[{"commit", "action", "message"}]`, acciones `pick`, `reword`, `squash`, `fixup`, `drop`, `edit`, o sus formas de una letra `p`, `r`, `s`, `f`, `d`, `e`; con cualquier capitalización, como en una lista de tareas de rebase); `--root`, `--onto-commit`, `--autosquash`. Constrúyelo a partir de `rebase-plan`. |
 | `cherry-pick <commits>... [--autostash]` o `cherry-pick --plan <file\|-> [--autostash]` | Aplica commits en orden (plan: pasos `pick` / `drop`). |
 | `revert <commit> [-m <parent>] [--autostash]` | Revierte un commit. Un commit de merge necesita `--mainline <parent>` (`-m`), el número (desde 1) del padre que se conserva: `1` es la rama sobre la que se hizo el merge. |
-| `reset <target> --mode soft\|mixed\|hard` | Mueve la rama. |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | Mueve la rama. `--stash` guarda antes los cambios locales en un stash (con su propia entrada de deshacer). |
 | `tag move <name> <target> [--force-non-ff]`, `tag merge-branch <name> <branch> [-m M]` | `tag move` mueve un tag local a un commit, una rama o un tag, conservando su tipo (un tag anotado conserva su mensaje y su autor; un tag firmado se rechaza). Sin `--force-non-ff` el destino debe descender del commit del tag. No se envía nada: un remoto que tiene el tag pasa a `differs`. `tag merge-branch` hace merge de una rama en el commit del tag (detached, ninguna rama se mueve, el árbol de trabajo no se toca) y mueve el tag al commit de merge; un conflicto no cambia nada. Un paso de deshacer cada uno. JSON: `{moved, to, forced}` y `{merged, tag, commit}`. |
 | `tag list [--unpushed]`, `tag create <name> [at] [-m M]`, `tag annotate <name> -m M` | Tags. `tag list` imprime cada tag con dónde está, según el último fetch o push de tags (nunca la red): `local` (existe aquí), `remote` (los remotos que lo tienen), `differs_on` (remotos que lo tienen en otro commit) y `where`: `local`, `remote` (un remoto lo tiene y este repositorio no), `both` o `differs`. |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | Elimina un tag: en local (por defecto), solo en un remoto (`git push R --delete`; afecta a otras personas y no se puede deshacer) o aquí y en el remoto que lo tiene. La respuesta incluye `scope` (`local`, `remote`, `both`) y, para una eliminación solo local de un tag que un remoto aún tiene, `still_on` (el próximo `fetch` lo recupera). Una eliminación combinada quita primero el del remoto; `undo` restaura entonces solo el tag local y `tag push` lo devuelve al remoto. |

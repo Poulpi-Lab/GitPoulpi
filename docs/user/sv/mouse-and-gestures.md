@@ -85,6 +85,12 @@ kontextmeny kör raden vid första klicket. Tangenterna för de här listorna st
 **Skrivbord:** i Inställningar i [GitPoulpi Desktop](desktop.md) väljer varje
 rullgardinslista vid första klicket, även de som har ett filterfält.
 
+En rad som slutar med `›` öppnar en undermeny bredvid menyn, och menyn förblir
+öppen. Låt pekaren vila en stund på raden, klicka på den eller tryck på `Right`
+eller `Enter`. `Left` eller `Esc` stänger undermenyn. Låter du pekaren vila på en
+annan rad i menyn stängs undermenyn. Du kan flytta pekaren rakt till undermenyn,
+även över andra rader: den förblir öppen medan du rör dig mot den.
+
 ## Rullningslister
 
 Varje område som kan rulla visar en tunn rullningslist på sin kant när

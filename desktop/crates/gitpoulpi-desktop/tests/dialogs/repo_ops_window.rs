@@ -658,9 +658,21 @@ fn a_submodule_updates_initializes_and_opens(cx: &mut TestAppContext) {
     let open_row = labels.iter().position(|l| l.contains("Open")).unwrap();
     assert!(menu.read_with(cx, |m, _| m.refusal(open_row)).is_none());
     press(cx, window, "escape");
-    // Open of an uncloned submodule says so and changes nothing.
+    // Open of an uncloned submodule changes nothing and proposes to update it (the guided question).
     run_repo(cx, window, &ws, RepoOp::SubmoduleOpen, Some(sub.clone()));
-    assert!(notice(cx, &ws).contains("not cloned"));
+    wait_until(cx, "the question", |cx| question_menu(cx, &ws).is_some());
+    let (title, rows) = question_menu(cx, &ws).unwrap();
+    assert_eq!(
+        title,
+        gitpoulpi_i18n::msg::guided::submodule_not_initialised("vendor/lib")
+    );
+    assert!(
+        rows.iter()
+            .any(|r| r == gitpoulpi_i18n::msg::guided::CHOICE_UPDATE_SUBMODULE.get()),
+        "{rows:?}"
+    );
+    press(cx, window, "escape");
+    assert_eq!(tab_count(cx), 1, "nothing opened");
     run_repo(cx, window, &ws, RepoOp::SubmoduleUpdate, Some(sub.clone()));
     wait_until(cx, "the submodule cloned", |_| {
         repo.root().join("vendor/lib/lib.txt").exists()

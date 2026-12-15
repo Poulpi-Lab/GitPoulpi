@@ -499,7 +499,7 @@ divisore o `Alt+0`.
   ![La sovrapposizione dell'aiuto: la sezione Globali con Ctrl+P, Ctrl+N, Ctrl+G, ? e i tasti di movimento, poi la sezione Basi del mouse](../images/help.png)
 - **Barra di ricerca** (`f`): in alto a destra del Log. Mostra `n di N` risultati.
 - **Menu contestuali**: clic destro, oppure `.` sulla riga selezionata. Una riga con
-  `›` apre un sottomenu.
+  `›` apre un sottomenu accanto al menu, che resta aperto.
 - **Dialoghi**: conferme, il nome di un branch o di un tag, Clona, Init, Crea
   Pull Request, le scelte dopo un push rifiutato e altri. `Enter` accetta, `Esc`
   annulla.

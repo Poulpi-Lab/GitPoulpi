@@ -57,6 +57,8 @@ pub(in crate::app) enum Act {
         remote: String,
         branch: String,
     },
+    /// A row of a guided question (`guided.rs`): the step at this index of `pending_guided`.
+    Guided(usize),
     Cancel,
 }
 
@@ -444,6 +446,7 @@ impl Workspace {
             | Act::AutoStashAlways
             | Act::PullThenPush { .. }
             | Act::ForcePushAfterFetch { .. }
+            | Act::Guided(_)
             | Act::Cancel => self.run_question(act, window, cx),
             Act::RemotesOf(name) => self.run_ref_op(
                 crate::commands::refs_ops::RefOp::SetUpstream,

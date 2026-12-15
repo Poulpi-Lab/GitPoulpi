@@ -271,6 +271,8 @@ skrivbordsfönstret, dess menyer och dess palett:
 
 Allt annat, från att stage:a enskilda rader till omskrivningsvyn, merge-redigeraren, granskningar, Radar och AI-hjälpen, finns i båda.
 
+Ett nej som i stället föreslår åtgärder (se [Föreslagna åtgärder i stället för nej](log-and-history.md#föreslagna-åtgärder-i-stället-för-nej)) öppnar sin meny vid knappen **Push**, som i terminalgränssnittet. *Skapa en gren här...* och *Välj ett annat namn...* frågar efter namnet i en liten dialogruta.
+
 ![Diffen för en fil som inte är stagad, med knapparna Stage hunk och Förkasta hunk](../images/desktop-diff.png)
 
 ## Gester som skiljer sig

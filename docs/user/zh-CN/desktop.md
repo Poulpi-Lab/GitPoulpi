@@ -118,6 +118,8 @@ gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--
 
 其余一切，从 stage 单独的行到历史重写工作台、merge 编辑器、评审、Radar 和 AI 帮助，两者都有。
 
+改为建议操作的拒绝（见 [用建议的操作代替拒绝](log-and-history.md#用建议的操作代替拒绝)）会像终端界面一样，在 **Push** 按钮处打开菜单。*在此创建分支...* 和 *选择其他名称...* 会在一个小对话框中询问名称。
+
 ![一个未 stage 文件的 diff，带有“stage Hunk”和“丢弃 Hunk”按钮](../images/desktop-diff.png)
 
 ## 不同的手势

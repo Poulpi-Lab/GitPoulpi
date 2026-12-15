@@ -449,7 +449,7 @@ auf einen Teiler oder `Alt+0`.
   ![Die Hilfe-Überlagerung: der Abschnitt Global mit Ctrl+P, Ctrl+N, Ctrl+G, ? und den Bewegungstasten, dann der Abschnitt Mausgrundlagen](../images/help.png)
 - **Suchleiste** (`f`): oben rechts im Log. Sie zeigt `n von N` Treffer.
 - **Kontextmenüs**: Rechtsklick oder `.` auf der ausgewählten Zeile. Eine Zeile mit
-  `›` öffnet ein Untermenü.
+  `›` öffnet ein Untermenü neben dem Menü, das offen bleibt.
 - **Dialoge**: Bestätigungen, ein Branch- oder Tag-Name, Klonen, Init, Pull Request
   erstellen, die Auswahl nach einem abgelehnten Push und andere. `Enter` bestätigt,
   `Esc` bricht ab.

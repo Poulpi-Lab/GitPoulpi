@@ -146,6 +146,24 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
                 // then message) to keep the prompt open on the
                 // next step instead of closing it.
                 let mut next_ref_name_mode: Option<InputMode> = None;
+                // A lightweight tag whose name is taken: the guided question
+                // (move the tag here, or cancel) instead of a refusal.
+                if let Some(target) = taken_tag(op, &name, cx.refs_result.as_deref().unwrap_or(&[]))
+                {
+                    gitpoulpi_link::guided::offer(
+                        cx.repo_root,
+                        gitpoulpi_link::guided::GuidedOffer {
+                            guidance: gitpoulpi_core::domain::guided::Guidance::TagExists {
+                                name,
+                                target,
+                            },
+                            action: None,
+                            ticket: None,
+                        },
+                    );
+                    *cx.input_mode = InputMode::Normal;
+                    return Ok(Flow::Handled);
+                }
                 // Inline branch/tag naming: a refused name keeps
                 // the box open with the reason on its row.
                 let refused = {
@@ -215,6 +233,11 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
                                 }
                             }
                         }
+                        RefNameOp::NewBranchSwitch => {
+                            cx.link
+                                .submit_action(Action::BranchCreateAtHead(name.clone()));
+                            *cx.last_message = Some(msg::input::creating_branch(&name));
+                        }
                         RefNameOp::NewTag => {
                             match cx.refs_result.as_ref().ok().and_then(|refs| head_oid(refs)) {
                                 Some(at) => {
@@ -273,6 +296,13 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
                                     *at, &name, &message,
                                 ),
                             )));
+                        }
+                        RefNameOp::NewTrackingBranch { upstream } => {
+                            cx.link.submit_action(Action::BranchCreateTracking {
+                                local_name: name.clone(),
+                                upstream: upstream.clone(),
+                            });
+                            *cx.last_message = Some(msg::input::creating_branch(&name));
                         }
                         // The same name closes the box and changes nothing.
                         RefNameOp::RenameBranch { name: old_name, .. } if name == *old_name => {}
@@ -983,4 +1013,18 @@ pub(super) fn badge_cell(cx: &CommandCtx<'_>, key: KeyEvent) -> Option<(u16, u16
             FocusTarget::Dialog(col, row) if *badge == c => Some((*col, *row)),
             _ => None,
         })
+}
+
+/// The commit a new lightweight tag named `name` would go on, when a tag of
+/// that name already exists (the guided "move the tag" case).
+fn taken_tag(op: &RefNameOp, name: &str, refs: &[gitpoulpi_core::domain::Ref]) -> Option<Oid> {
+    if !matches!(op, RefNameOp::NewTag | RefNameOp::NewTagAt(_)) {
+        return None;
+    }
+    let taken = refs
+        .iter()
+        .any(|r| matches!(&r.kind, gitpoulpi_core::domain::RefKind::Tag { name: n } if n == name));
+    taken
+        .then(|| inline_target(op, refs).map(|(_, at)| at))
+        .flatten()
 }

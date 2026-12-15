@@ -1097,12 +1097,36 @@ without the fix; keep it that way.
 
 Mouse affordances here have repeatedly lit up without doing anything (the
 resize highlight a cell off the grab, the redraw bug below, menus whose rows
-lit but whose click went through). Hence: context menus are one flat list of
-rows sharing `context_menu::Menu` (a drill-in, never a hover flyout); a modal
+lit but whose click went through). Hence: context menus share
+`context_menu::Menu`, whose rows are one flat list for the caller even with
+submenus open (see below); a modal
 owns every click (a click outside closes it, never reaches the pane below); a
 palette or picker click is translated into that popup's own `Enter`; an
 overflow-menu choice is a synthetic click on the `⋯` with `forced_hit` naming
 the hidden button. No second copy of any action.
+
+### Context-menu submenus cascade (hover, delay, triangle)
+
+- A submenu opens beside its row with the parent still drawn, as on a desktop (the owner's order, 2026-12; it
+  replaced the drill-in and its `‹ Back` row). Hover opens it after `gitpoulpi_app::menu_cascade::HOVER_DELAY`
+  (250 ms, the desktop's), a click / `Right` / `Enter` at once; `Left` / `Esc` close the deepest level. Resting on
+  another row closes it after the same delay; a move inside the triangle toward the open submenu restarts that
+  wait, so a diagonal move across sibling rows never switches. The rules are pure, in `gitpoulpi-app`, shared with
+  the desktop's `menu/cascade.rs`.
+- **A row index counts every open level** (`Menu`'s "Row indices"): with `Reset` (row 2 of 3) open, its rows are
+  3 and 4. Hit targets stay `XxxMenuItem(i)`, `activate(i)` decodes the level. A level drawn over its parent (no
+  room on either side) takes its cells out of the parent's row rects, so the first-match lookup never hits a
+  hidden row.
+- **The pointer's rest acts at the next paint.** `context_menu::on_mouse` feeds every `Moved` to
+  `context_menu/cascade.rs` (never consuming it), the pending row's deadline is in `idle::next_deadline`, and
+  `Menu::render` takes it (`take_due`) before it lays the levels out: nothing waits, and a click or key cancels
+  it. The registry's levels are only *fresh* for the frame that painted them (`begin_frame` marks them stale), so a
+  closed menu leaves no deadline behind.
+- Motion is the any-event tracking (`?1003h`) `EnableMouseCapture` has always set for the hover effects: menus
+  add no terminal mode and no event flood of their own.
+- Pinned by `pty_menu_cascade.rs` (real motion reports: hover opens, rest closes after the delay, the triangle
+  keeps it across a sibling submenu row, keys and click) and the `context_menu` buffer tests (beside, left with no
+  room, cells taken over).
 
 ### Pointer and hover rules (one widget, one shape)
 

@@ -66,7 +66,9 @@ use self::flow::flow;
 use self::lfs::lfs;
 use self::rebase::{read_plan_steps, rebase_command};
 use self::refs::{all_refs, find_ref, ref_name, refs};
-use self::remote::{default_remote, remote, repo_config, sparse_checkout, ssh_command};
+use self::remote::{
+    default_remote, default_remote_for, remote, repo_config, sparse_checkout, ssh_command,
+};
 use self::stash::stash;
 use self::tag::tag;
 use self::undo::{journal_listing, undo_or_redo};
@@ -1320,18 +1322,46 @@ async fn dispatch(session: &mut Session, command: Commands) -> Result<Emitted, S
             budget_ms,
         } => undo::lost_commits(session, skip, limit, !no_deep, budget_ms).await,
 
-        Commands::Reset { target, mode } => {
+        Commands::Reset {
+            target,
+            mode,
+            stash,
+        } => {
             let oid = resolve(session, &target).await?;
             let mode = match mode {
                 ResetModeArg::Soft => ResetMode::Soft,
                 ResetModeArg::Mixed => ResetMode::Mixed,
                 ResetModeArg::Hard => ResetMode::Hard,
             };
+            // Stashed first (only when there is something to stash): two
+            // requests, two Undo entries.
+            let mut stashed = false;
+            if stash {
+                let tree: gitpoulpi_core::domain::WorkingTree =
+                    session.call(OperationKind::Status, json!({})).await?;
+                // Untracked files are not touched by a reset: not stashed.
+                let tracked = |s: &Option<gitpoulpi_core::domain::FileStatus>| {
+                    s.is_some_and(|s| s != gitpoulpi_core::domain::FileStatus::Untracked)
+                };
+                if tree
+                    .files
+                    .iter()
+                    .any(|f| tracked(&f.index) || tracked(&f.worktree))
+                {
+                    session
+                        .call::<serde_json::Value>(
+                            OperationKind::StashPush,
+                            json!({ "message": format!("before reset to {}", short(oid)), "include_untracked": false }),
+                        )
+                        .await?;
+                    stashed = true;
+                }
+            }
             session
                 .call::<()>(OperationKind::Reset, json!({ "target": oid, "mode": mode }))
                 .await?;
             Ok(emitted(
-                json!({ "reset_to": oid, "mode": mode }),
+                json!({ "reset_to": oid, "mode": mode, "stashed": stashed }),
                 format!("reset {:?} to {}", mode, short(oid)),
             ))
         }
@@ -1354,7 +1384,7 @@ async fn dispatch(session: &mut Session, command: Commands) -> Result<Emitted, S
                     .await?;
                 (outcome, "every remote".to_string())
             } else {
-                let remote = default_remote(session, remote).await?;
+                let remote = default_remote_for(session, remote, "fetch").await?;
                 let outcome = session
                     .call(
                         OperationKind::Fetch,
@@ -1489,7 +1519,7 @@ async fn dispatch(session: &mut Session, command: Commands) -> Result<Emitted, S
             force_with_lease,
             ..
         } => {
-            let remote = default_remote(session, remote).await?;
+            let remote = default_remote_for(session, remote, "push").await?;
             let opts = PushOptions {
                 force_with_lease,
                 set_upstream,

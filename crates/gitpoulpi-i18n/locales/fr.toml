@@ -2349,7 +2349,7 @@ autostash_continue = { git = "Stash des modifications et continuer", local = "Re
 autostash_always = { git = "Toujours faire le stash automatiquement", local = "Toujours remiser automatiquement" }
 autostash_title = { git = "Des modifications locales bloquent l'opération ({operation})", local = "Des modifications locales bloquent l'opération ({operation})" }
 autostash_message = { git = "vos modifications locales bloquent l'opération ({operation}) - les mettre en stash et continuer ?", local = "vos modifications locales bloquent l'opération ({operation}) - les remiser et continuer ?" }
-autostash_stash_order = { git = "vos modifications locales bloquent l'opération ({operation}) - les mettre d'abord dans un nouveau stash@{{0}}, appliquer le stash choisi, puis remettre vos modifications par-dessus ?", local = "vos modifications locales bloquent l'opération ({operation}) - les remiser d'abord dans stash@{{0}}, appliquer la remise choisie, puis remettre vos modifications par-dessus ?" }
+autostash_stash_order = { git = "vos modifications locales bloquent l'opération ({operation}) - les mettre d'abord dans un nouveau stash@{{0}}, appliquer le stash choisi, puis remettre vos modifications par-dessus ?", local = "vos modifications locales bloquent l'opération ({operation}) - les mettre d'abord de côté dans une nouvelle remise, stash@{{0}}, appliquer la remise choisie, puis remettre vos modifications par-dessus ?" }
 tip_fetch_all = { git = "Télécharger les nouveaux {$commits} et branches de chaque distant ; rien n'est mergé", local = "Télécharger les nouveaux {$commits} et branches de chaque distant ; rien n'est fusionné" }
 tip_pull_merge = { git = "Fetch, puis fast-forward de la branche, ou merge si elle a divergé", local = "Récupérer, puis avancer rapidement la branche, ou fusionner si elle a divergé" }
 tip_pull_ff_only = { git = "Fetch, puis fast-forward seulement ; une branche divergente est refusée", local = "Récupérer, puis avancer rapidement seulement ; une branche divergente est refusée" }
@@ -5641,7 +5641,7 @@ error_line = "erreur : {error}"
 optimistic_wait = "Non envoyé : {name} est affiché à l'avance pendant que {action} s'exécute. Réessayez une fois l'action terminée."
 optimistic_rolled_back = "{action} a échoué ; le changement affiché à l'avance a été annulé. {error}"
 folder_left_in_place = "Dossier {path} laissé en place : utilisé par un autre programme"
-autostash_kept = "Vos modifications ne s'appliquent pas proprement sur la nouvelle branche : elles sont conservées dans stash@{{{id}}}"
+autostash_kept = "Vos modifications ne se sont pas appliquées proprement sur la nouvelle branche : elles sont conservées dans stash@{{{id}}}"
 unsaved_changes = "modifications non enregistrées dans {path} - enregistrez-les ou abandonnez-les d'abord"
 auto_fetching = { git = "fetch automatique de chaque distant...", local = "récupération automatique de chaque distant..." }
 ai_wrote_commit = { git = "L'IA a rédigé un message de commit - relisez-le, puis faites le commit", local = "L'IA a rédigé un message de validation - relisez-le, puis validez" }
@@ -11319,3 +11319,42 @@ wsl_git_too_old = "git {version} dans {distro} est antérieur à {min}."
 wsl_helper_not_built = "cette version ne contient pas l'assistant WSL."
 wsl_path_unreachable = "{path} n'est pas accessible depuis la distribution."
 wsl_broken = "il ne répond plus ({detail})."
+
+[guided]
+delete_unmerged = { one = "Supprimer la branche '{branch}' ?\n{n} {$commit} n'est ni dans {$head} ni dans sa branche amont : supprimer la branche le perd.", other = "Supprimer la branche '{branch}' ?\n{n} {$commits} ne sont ni dans {$head} ni dans sa branche amont : supprimer la branche les perd." }
+diverged_pull = "{$Pull} (avance rapide seulement) refusé : {branch} et {onto} ont divergé"
+diverged_ff = "Avance rapide refusée : {branch} et {onto} ont divergé"
+choice_merge = "{$Merge} {onto} dans {branch}"
+choice_rebase = "{$Rebase} {branch} sur {onto}"
+pull_all_diverged = { one = "{n} branche ignorée : elle a divergé de sa branche amont", other = "{n} branches ignorées : elles ont divergé de leur branche amont" }
+delete_checked_out = "{branch} est extraite, elle ne peut donc pas être supprimée"
+choice_switch_delete = "Extraire {other}, puis supprimer {branch}"
+detached_push = "{$Head} est détaché : créez une branche pour faire un {$push_noun}"
+detached_pull = "{$Head} est détaché : créez une branche pour faire un {$pull_noun}"
+choice_create_branch = "Créer une branche ici..."
+in_progress_merge = "Un {$merge_noun} est en cours : terminez-le ou annulez-le d'abord"
+in_progress_rebase = "Un {$rebase_noun} est en cours : terminez-le ou annulez-le d'abord"
+in_progress_pick = "Un {$cherry_pick} est en cours : terminez-le ou annulez-le d'abord"
+in_progress_revert = "Un revert est en cours : terminez-le ou annulez-le d'abord"
+in_progress_other = "Une opération est en cours : terminez-la ou annulez-la d'abord"
+choice_continue_rebase = "Continuer le {$rebase_noun}, puis poursuivre"
+choice_commit_finish = "{$Commit} pour le terminer"
+choice_abort_then = "L'annuler, puis poursuivre"
+reset_dirty = "Reset (hard) jette vos modifications locales"
+choice_stash_reset = "Mettre les modifications en {$stash}, puis reset"
+choice_reset_discard = "Reset en jetant les modifications"
+tag_exists = "{$Tag} {name} existe déjà"
+choice_move_tag = "Déplacer {$tag} {name} ici"
+name_taken = "Une branche locale {local} existe et ne suit pas {remote_branch}"
+choice_other_name = "Choisir un autre nom..."
+choice_track = "Faire suivre {remote_branch} à {local}"
+worktree_elsewhere = "{branch} est extraite dans un autre worktree : {path}"
+choice_open_worktree = "Ouvrir ce worktree"
+submodule_not_initialised = "Le sous-module {path} n'est pas encore initialisé"
+choice_update_submodule = "L'initialiser et le mettre à jour"
+stale_lock = "Un autre programme git a laissé .git/index.lock, et aucun ne tourne maintenant"
+choice_remove_lock = "Supprimer le verrou"
+no_remote = "Ce dépôt n'a pas encore de dépôt distant"
+choice_add_remote = "Ajouter un dépôt distant..."
+stale_lease = "{$Push} forcé refusé : {remote}/{branch} a bougé depuis le dernier {$fetch_noun}"
+choice_fetch_push = "{$Fetch} {remote}, puis {$push} à nouveau..."

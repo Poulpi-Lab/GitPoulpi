@@ -573,7 +573,7 @@ sedan stashen. *Inställningar > Synkronisering > Auto-stash av lokala ändringa
 arbetskatalog berörs aldrig av en stash. Stashen, operationen och poppen kan var och en
 ångras.
 
-Den gäller också checkouten efter att en gren skapats (*Skapa gren här...*, en fjärrgren eller en pull request som checkas ut som ny gren), en interaktiv rebase, en cherry-pick, en revert samt en stash pop eller apply. När bara ospårade filer står i vägen och inställningen ovan är av tar stashen med de ospårade filer som blockerar, och bara dem.
+Den gäller också checkouten efter att en gren skapats (*Skapa gren här...*, en fjärrgren eller en pull request som checkas ut som ny gren), en interaktiv rebase, en cherry-pick, en revert samt en stash pop eller apply. När bara ospårade filer står i vägen och inställningen ovan är avstängd, tar stashen med de ospårade filer som blockerar, och bara dem.
 
 - **En ny gren**: dina ändringar stashas, grenen skapas och checkas ut, och stashen poppas på den. Går den inte att tillämpa rent där blir grenen kvar utcheckad, dina ändringar tas ut ur dess filer igen (en kopia sparas under `refs/gitpoulpi-backup/autostash-keep-<time>`) och behålls som en vanlig stash, och statusraden säger vilken (*... finns kvar i stash@{0}*); det blir ingen banner. Ångra tar tillbaka grenen, sedan stashen.
 - **En stash pop eller apply**: dina ändringar blir först en ny, separat stash@{0}, så den stash du valde flyttas ett steg ner; den tillämpas, sedan poppas dina ändringar tillbaka ovanpå. Dialogen anger den ordningen. Ger den valda stashen konflikt väntar dina ändringar i stash@{0} (bannern) tills konflikterna är lösta. Medan en auto-stash väntar stashar en stash pop eller apply aldrig ovanpå den.
@@ -630,3 +630,28 @@ rebase continue / skip / abort, konfliktlösning, `stash push`, `reset` och
 När auto-stashen väntar på en merge eller rebase som stannade på konflikter
 poppas den av sig själv så snart den operationen tar slut (i GitPoulpi, eller med
 vanlig git följt av en uppdatering).
+
+## Föreslagna åtgärder i stället för nej
+
+När GitPoulpi inte kan göra det du ber om, eller när det skulle förlora arbete, säger det inte bara nej: en liten meny föreslår vad som går att göra och erbjuder alltid *Avbryt*. Inget ändras förrän du väljer en rad. Varje föreslagen åtgärd är en vanlig operation med en egen ångra-post.
+
+| Situation | Förslag |
+|---|---|
+| Ta bort en gren med commits som varken finns i HEAD eller i dess upstream | Bekräftelsen säger hur många commits som skulle gå förlorade |
+| Ta bort den utcheckade grenen | Checka ut en annan gren (först standardgrenen), ta sedan bort |
+| Pull (endast snabbspolning) eller snabbspolning på divergerad historik | Merge, eller rebase |
+| *Pull av alla grenar* hoppade över en divergerad gren | Merge eller rebase av den grenen |
+| Push eller pull med frånkopplad HEAD | Skapa en gren här |
+| Checkout, ångra eller interaktiv rebase medan en merge, rebase, cherry-pick eller revert har stannat | Slutför den (en rebase: fortsätt; de andra: commit), eller avbryt den, och gå sedan vidare |
+| Reset (hard) med lokala ändringar | Lägg dem först i en stash, eller gör reset och släng dem |
+| Ny tagg med ett namn som finns | Flytta taggen |
+| Fjärrgren vars lokala namn är upptaget | Välj ett annat namn, eller låt den befintliga grenen följa den |
+| Checka ut en gren som ett annat arbetsträd har | Öppna det arbetsträdet |
+| Öppna en undermodul som inte är klonad | Initiera och uppdatera den |
+| Kvarlämnad `.git/index.lock` | Ta bort låset (bara när inget git-program körs i repot) |
+| Push eller pull utan fjärr | Lägg till en fjärr |
+| Tvingad push nekad eftersom fjärren har flyttats | Fetch, sedan push igen (med en ny bekräftelse) |
+
+En reset (hard) utan lokala ändringar körs utan fråga: den flyttar bara grenen, och Ångra flyttar tillbaka den.
+
+CLI och MCP får samma val i sin JSON: nekandet har `guidance` med `case` (till exempel `delete_unmerged`, `diverged`, `no_remote`), fakta om fallet, ett `message` och `suggestions`, kommandona för varje föreslagen åtgärd. Vissa flaggor gör det direkt: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

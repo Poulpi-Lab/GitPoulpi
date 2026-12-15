@@ -71,9 +71,25 @@ pub(crate) fn open_submodule_in_tab(
         return Some(msg::SELECT_FIRST.get().into());
     };
     if sub.state == SubmoduleState::Uninitialized {
+        offer_update(root, &sub.path);
         return Some(msg::not_cloned(&sub.path));
     }
     ctx.switcher_action(repo_switcher::SwitcherAction::Open(root.join(&sub.path)))
+}
+
+/// A submodule that is not cloned yet: the guided question (update it, or
+/// cancel), opened by the window's next notice pass.
+fn offer_update(root: &Path, path: &str) {
+    gitpoulpi_link::guided::offer(
+        root,
+        gitpoulpi_link::guided::GuidedOffer {
+            guidance: gitpoulpi_core::domain::guided::Guidance::SubmoduleNotInitialised {
+                path: path.to_string(),
+            },
+            action: None,
+            ticket: None,
+        },
+    );
 }
 
 /// [`open_submodule_in_tab`] by path, for the context menu (which carries
@@ -81,7 +97,10 @@ pub(crate) fn open_submodule_in_tab(
 pub(crate) fn open_target(list: &[Submodule], root: &Path, path: &str) -> Result<PathBuf, String> {
     match list.iter().find(|s| s.path == path) {
         None => Err(msg::no_longer(path)),
-        Some(s) if s.state == SubmoduleState::Uninitialized => Err(msg::not_cloned(path)),
+        Some(s) if s.state == SubmoduleState::Uninitialized => {
+            offer_update(root, path);
+            Err(msg::not_cloned(path))
+        }
         Some(_) => Ok(root.join(path)),
     }
 }

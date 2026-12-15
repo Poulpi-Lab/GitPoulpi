@@ -88,9 +88,10 @@ fn deleting_a_branch_from_the_graph_confirms_and_deletes() {
     wait_branch_gone(&repo, "to-delete");
 }
 
-/// The checked-out branch is refused with a message, not deleted.
+/// The checked-out branch is not deleted: the guided question proposes
+/// checking out another branch first, or Cancel.
 #[test]
-fn deleting_the_checked_out_branch_is_refused_with_a_message() {
+fn deleting_the_checked_out_branch_proposes_another_checkout_first() {
     let repo = fixture(false);
     let current = repo.git(&["branch", "--show-current"]);
     let (mut term, _c) = launch(&repo, "pty-pill-refuse");
@@ -102,10 +103,14 @@ fn deleting_the_checked_out_branch_is_refused_with_a_message() {
         .unwrap_or_else(|e| panic!("{e}"));
     let (c, r) = menu.find(&format!("Delete {current}")).unwrap();
     term.click(c + 1, r).unwrap();
-    term.wait_for("the refusal", STEP, |s| {
-        s.contains("it is checked out") && !s.contains("Delete branch '")
+    term.wait_for("the question", STEP, |s| {
+        s.contains("is checked out, so it cannot be deleted")
+            && s.contains(&format!("then delete {current}"))
+            && s.contains("Cancel")
+            && !s.contains("Delete branch '")
     })
     .unwrap_or_else(|e| panic!("{e}"));
+    term.send_keys("Escape").unwrap();
     assert!(branches(&repo).contains(&current));
 }
 

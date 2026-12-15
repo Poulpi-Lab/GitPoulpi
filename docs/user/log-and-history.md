@@ -639,7 +639,7 @@ never sees a stash. The stash, the operation and the pop are each undoable.
 
 It also covers the checkout that follows creating a branch (*Create branch here...*, a remote branch or a pull request checked out as a new branch), an interactive rebase, a cherry-pick, a revert, and a stash pop or apply. When only untracked files are in the way and the setting above is off, the stash takes the untracked files that block, and only those.
 
-- **A new branch**: your changes are stashed, the branch is created and checked out, and the stash is popped on it. If they do not apply cleanly there, the branch stays checked out, your changes are taken back out of its files (a copy is kept under `refs/gitpoulpi-backup/autostash-keep-<time>`) and kept as an ordinary stash, and the status line says which one (*... kept in stash@{0}*); there is no banner. Undo takes back the branch, then the stash.
+- **A new branch**: your changes are stashed, the branch is created and checked out, and the stash is popped on it. If they do not apply cleanly there, the branch stays checked out, your changes are removed from its files (a copy is kept under `refs/gitpoulpi-backup/autostash-keep-<time>`) and kept as an ordinary stash, and the status line says which one (*... kept in stash@{0}*); there is no banner. Undo takes back the branch, then the stash.
 - **A stash pop or apply**: your changes first become a new, separate stash@{0}, so the stash you chose moves one place down; it is applied, then your changes are popped back on top. The dialog says this order. If the chosen stash conflicts, your changes wait in stash@{0} (the banner) until the conflicts are resolved. While an auto-stash is pending, a stash pop or apply never stashes on top of it.
 
 If the stash cannot be put back (it conflicts with the result, or a merge or
@@ -695,3 +695,28 @@ and `stash pop` / `apply` / `drop`. Undo is allowed too.
 When the auto-stash waits for a merge or rebase that stopped on conflicts, it
 is popped by itself as soon as that operation ends (in GitPoulpi, or with plain
 git followed by a refresh).
+
+## Proposed actions instead of refusals
+
+When GitPoulpi cannot do what you asked, or when it would lose work, it does not only say no: a small menu proposes what can be done, and always offers *Cancel*. Nothing changes until you pick a row. Each proposed action is an ordinary operation with its own Undo entry.
+
+| Situation | Proposed |
+|---|---|
+| Deleting a branch with commits that are in neither HEAD nor its upstream | The delete confirmation says how many commits would be lost |
+| Deleting the checked-out branch | Check out another branch (the default branch first), then delete |
+| Pull (fast-forward only) or fast-forward on diverged history | Merge, or rebase |
+| *Pull all branches* skipped a diverged branch | Merge or rebase that branch |
+| Push or pull on a detached HEAD | Create a branch here |
+| Checkout, undo or interactive rebase while a merge, rebase, cherry-pick or revert is stopped | Finish it (a rebase: continue; the others: commit), or abort it, then go on |
+| Reset (hard) with local changes | Stash them first, or reset and discard them |
+| New tag with a name that exists | Move the tag |
+| Remote branch whose local name is taken | Choose another name, or make the existing branch track it |
+| Checking out a branch that another worktree has | Open that worktree |
+| Opening a submodule that is not cloned | Initialise and update it |
+| `.git/index.lock` left behind | Remove the lock (only when no git program runs on the repository) |
+| Push or pull with no remote | Add a remote |
+| Force push refused because the remote moved | Fetch, then push again (with a new confirmation) |
+
+A reset (hard) with no local changes runs without a question: it only moves the branch, and Undo moves it back.
+
+The CLI and MCP get the same choice in their JSON: the refusal carries `guidance` with `case` (for example `delete_unmerged`, `diverged`, `no_remote`), the facts of the case, a `message` and `suggestions`, the commands that do each proposed action. Some flags do it directly: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

@@ -2344,7 +2344,7 @@ autostash_continue = { git = "Zrób stash zmian i kontynuuj", local = "Schowaj z
 autostash_always = { git = "Zawsze rób stash automatycznie", local = "Zawsze automatycznie do schowka" }
 autostash_title = { git = "Lokalne zmiany blokują operację: {operation}", local = "Lokalne zmiany blokują operację: {operation}" }
 autostash_message = { git = "Twoje lokalne zmiany blokują operację: {operation} - zrobić stash i kontynuować?", local = "Twoje lokalne zmiany blokują operację: {operation} - schować je i kontynuować?" }
-autostash_stash_order = { git = "Twoje lokalne zmiany blokują operację: {operation} - najpierw zrobić stash do nowego stash@{{0}}, zastosować wybrany stash, a potem przywrócić zmiany na wierzch?", local = "Twoje lokalne zmiany blokują operację: {operation} - najpierw schować je do nowego stash@{{0}}, zastosować wybrany, a potem przywrócić zmiany na wierzch?" }
+autostash_stash_order = { git = "Twoje lokalne zmiany blokują operację: {operation} - najpierw zrobić z nich nowy stash@{{0}}, zastosować wybrany stash, a potem przywrócić zmiany na wierzch?", local = "Twoje lokalne zmiany blokują operację: {operation} - najpierw schować je jako nowy stash@{{0}}, zastosować wybrany schowek, a potem przywrócić zmiany na wierzch?" }
 tip_fetch_all = { git = "Pobierz nowe {$commits} i gałęzie z każdego zdalnego; nic nie jest merge'owane", local = "Pobierz nowe {$commits} i gałęzie z każdego zdalnego; nic nie jest scalane" }
 tip_pull_merge = { git = "Fetch, potem fast-forward gałęzi lub merge, gdy się rozeszła", local = "Pobierz, potem fast-forward gałęzi lub scalenie, gdy się rozeszła" }
 tip_pull_ff_only = { git = "Fetch, potem tylko fast-forward; rozbieżna gałąź jest odrzucana", local = "Pobierz, potem tylko fast-forward; rozbieżna gałąź jest odrzucana" }
@@ -11290,3 +11290,42 @@ wsl_git_too_old = "git {version} w {distro} jest starszy niż {min}."
 wsl_helper_not_built = "ta kompilacja nie zawiera pomocnika WSL."
 wsl_path_unreachable = "Ścieżka {path} jest nieosiągalna z dystrybucji."
 wsl_broken = "przestał odpowiadać ({detail})."
+
+[guided]
+delete_unmerged = { one = "Usunąć gałąź '{branch}'?\n{n} {$commit} nie jest scalony ani z {$head}, ani z gałęzią upstream: usunięcie gałęzi go straci.", few = "Usunąć gałąź '{branch}'?\n{n} {$commits} nie są scalone ani z {$head}, ani z gałęzią upstream: usunięcie gałęzi je straci.", many = "Usunąć gałąź '{branch}'?\n{n} {$commits} nie jest scalonych ani z {$head}, ani z gałęzią upstream: usunięcie gałęzi je straci.", other = "Usunąć gałąź '{branch}'?\n{n} {$commits} nie jest scalonych ani z {$head}, ani z gałęzią upstream: usunięcie gałęzi je straci." }
+diverged_pull = "{$Pull} (tylko przewinięcie) odrzucony: {branch} i {onto} się rozeszły"
+diverged_ff = "Przewinięcie odrzucone: {branch} i {onto} się rozeszły"
+choice_merge = "{$Merge}: {onto} do {branch}"
+choice_rebase = "{$Rebase}: {branch} na {onto}"
+pull_all_diverged = { one = "Pominięto {n} gałąź: rozeszła się ze swoją gałęzią upstream", few = "Pominięto {n} gałęzie: rozeszły się ze swoimi gałęziami upstream", many = "Pominięto {n} gałęzi: rozeszły się ze swoimi gałęziami upstream", other = "Pominięto {n} gałęzi: rozeszły się ze swoimi gałęziami upstream" }
+delete_checked_out = "{branch} jest wybrana (checkout), więc nie można jej usunąć"
+choice_switch_delete = "Przełącz na {other}, potem usuń {branch}"
+detached_push = "{$Head} jest odłączony: utwórz gałąź, aby wykonać {$push_noun}"
+detached_pull = "{$Head} jest odłączony: utwórz gałąź, aby wykonać {$pull_noun}"
+choice_create_branch = "Utwórz tu gałąź..."
+in_progress_merge = "Trwa {$merge_noun}: najpierw go dokończ albo przerwij"
+in_progress_rebase = "Trwa {$rebase_noun}: najpierw go dokończ albo przerwij"
+in_progress_pick = "Trwa {$cherry_pick}: najpierw go dokończ albo przerwij"
+in_progress_revert = "Trwa revert: najpierw go dokończ albo przerwij"
+in_progress_other = "Trwa operacja: najpierw ją dokończ albo przerwij"
+choice_continue_rebase = "Kontynuuj {$rebase_noun}, potem wykonaj akcję"
+choice_commit_finish = "{$Commit}, aby zakończyć"
+choice_abort_then = "Przerwij, potem wykonaj akcję"
+reset_dirty = "Reset (hard) wyrzuci twoje lokalne zmiany"
+choice_stash_reset = "Odłóż zmiany do {$stash}, potem reset"
+choice_reset_discard = "Reset z odrzuceniem zmian"
+tag_exists = "{$Tag} {name} już istnieje"
+choice_move_tag = "Przenieś {$tag} {name} tutaj"
+name_taken = "Lokalna gałąź {local} istnieje i nie śledzi {remote_branch}"
+choice_other_name = "Wybierz inną nazwę..."
+choice_track = "Niech {local} śledzi {remote_branch}"
+worktree_elsewhere = "{branch} jest wybrana w innym drzewie roboczym: {path}"
+choice_open_worktree = "Otwórz to drzewo robocze"
+submodule_not_initialised = "Podmoduł {path} nie jest jeszcze zainicjowany"
+choice_update_submodule = "Zainicjuj i zaktualizuj"
+stale_lock = "Inny program git zostawił .git/index.lock, a teraz żaden nie działa"
+choice_remove_lock = "Usuń blokadę"
+no_remote = "To repozytorium nie ma jeszcze zdalnego repozytorium"
+choice_add_remote = "Dodaj zdalne repozytorium..."
+stale_lease = "Wymuszony {$push_noun} odrzucony: {remote}/{branch} zmieniła się od ostatniego {$fetch_noun}"
+choice_fetch_push = "{$Fetch} z {remote}, potem znowu {$push}..."

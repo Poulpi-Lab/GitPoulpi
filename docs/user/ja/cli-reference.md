@@ -68,7 +68,7 @@
 | `job cancel <id>` | ジョブを止めます。安全に止められない段階を過ぎていると拒否されます（終了コード 1、何も変わりません）。ジョブを開始したコマンドで Ctrl+C を押すと、そのジョブがキャンセルされます。 |
 | `job wait <id> [--timeout S]` | ジョブが終わるまで待ち、最終状態を出力します。`Done` なら終了コード 0、失敗、キャンセル、タイムアウトなら 1 です。 |
 | `index-lock show` | リポジトリの `index.lock`（なければ `null`）：パス、経過秒数、`stale`（10 秒より古い）。 |
-| `index-lock remove` | 古い `index.lock` を削除します。10 秒未満のもの、または存在しない場合は拒否されます。 |
+| `index-lock remove [--if-idle]` | 古い `index.lock` を削除します。10 秒未満のもの、または存在しない場合は拒否されます。 `--if-idle` はリポジトリで git プログラムが動いていなければ、経過時間に関係なく削除します。 |
 | `rebase-plan [<upstream>] [--root]` | インタラクティブ rebase が再適用する commit を、古い順に表示します。 |
 
 **ステージと commit**
@@ -108,7 +108,7 @@
 
 | コマンド | 内容 |
 |---|---|
-| `branch list`、`branch create <name> [at] [--checkout [--autostash]]`、`branch delete <name>`、`branch rename <old> <new>` | ローカルブランチ。 |
+| `branch list`、`branch create <name> [at] [--checkout [--autostash]]`、`branch delete <name> [--force]`、`branch rename <old> <new>` | ローカルブランチ。 `branch delete` は HEAD にも upstream にもないコミットがあるブランチを拒否します (終了コード 2、`guidance`)。`--force` ならそれでも削除します。 |
 | `branch track <remote/branch> [--name N] [--autostash]` | リモートブランチを追跡するローカルブランチを作成し、チェックアウトします。 |
 | `branch delete-remote <name> [--remote R]` | リモート上のブランチを削除し、ローカルのものは残します。`undo --yes` で元の状態のまま push し直します（[元に戻す](undo-redo.md#リモートのブランチや-tag-の削除)）。 |
 | `branch set-upstream <branch> <remote/branch>`、`branch unset-upstream <branch>` | アップストリーム。 |
@@ -123,7 +123,7 @@
 | `rebase <upstream> --interactive --plan <file\|->` | JSON のプラン（`[{"commit", "action", "message"}]`、アクションは `pick`、`reword`、`squash`、`fixup`、`drop`、`edit`、またはその 1 文字形式 `p`、`r`、`s`、`f`、`d`、`e`。rebase の todo リストと同様に大文字小文字は区別しません）から行う、非対話の「インタラクティブ」rebase。`--root`、`--onto-commit`、`--autosquash` も使えます。`rebase-plan` から作成します。 |
 | `cherry-pick <commits>... [--autostash]` または `cherry-pick --plan <file\|-> [--autostash]` | commit を順に適用します（プラン：`pick` / `drop` のステップ）。 |
 | `revert <commit> [-m <parent>] [--autostash]` | commit を revert します。マージ commit には `--mainline <parent>`（`-m`）が必要で、残す親の番号（1 始まり）を指定します。`1` はマージが作られたブランチです。 |
-| `reset <target> --mode soft\|mixed\|hard` | ブランチを移動します。 |
+| `reset <target> --mode soft\|mixed\|hard [--stash]` | ブランチを移動します。 `--stash` は先にローカルの変更を stash します (元に戻すの項目が別に付きます)。 |
 | `tag move <name> <target> [--force-non-ff]`、`tag merge-branch <name> <branch> [-m M]` | `tag move` はローカルの tag を commit、ブランチ、または tag へ、種類を保ったまま移動します（注釈付き tag はメッセージとタグ付け者を保ち、署名付き tag は拒否されます）。`--force-non-ff` がなければ、移動先は tag の commit の子孫でなければなりません。何も push されません：その tag を持つリモートは `differs` になります。`tag merge-branch` は tag の commit にブランチを merge し（切り離された状態で、ブランチは動かず、作業ツリーにも触れません）、そのマージ commit へ tag を移動します。競合したときは何も変更しません。どちらも取り消しは 1 ステップです。JSON：`{moved, to, forced}` と `{merged, tag, commit}`。 |
 | `tag list [--unpushed]`、`tag create <name> [at] [-m M]`、`tag annotate <name> -m M` | tag。`tag list` は、各 tag をその所在とともに表示します。所在は直近の fetch または tag の push で得た情報で、ネットワークには問い合わせません。`local`（ここにある）、`remote`（持っているリモート）、`differs_on`（別の commit を指しているリモート）、`where`：`local`、`remote`（リモートにあり、このリポジトリにはない）、`both`、`differs`。 |
 | `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | tag を削除します。ローカル（既定）、リモートだけ（`git push R --delete`。外部に影響し、元に戻せません）、またはここと、その tag を持つリモートの両方。答えには `scope`（`local`、`remote`、`both`）が入り、リモートにまだある tag をローカルだけで削除した場合は `still_on` も入ります（次の `fetch` で戻ってきます）。両方の削除は、リモートを先に削除します。`undo` で復元されるのはローカルの tag だけで、`tag push` で戻せます。 |

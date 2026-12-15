@@ -117,6 +117,13 @@ pub enum Error {
     )]
     NeedsAutoStash { operation: String },
 
+    /// The operation was refused, and there are safe actions that would get
+    /// there (see [`crate::domain::guided`]). Nothing was changed. A UI asks
+    /// with the proposed actions plus Cancel; a CLI/MCP caller reads the
+    /// suggested commands.
+    #[error("{}", .0.message())]
+    Guided(crate::domain::guided::Guidance),
+
     /// The repository has a pending auto-stash (`stash` is its index in
     /// the stash list) and `operation` would bury or tangle it. Nothing
     /// was changed. `hint` says how to resolve it. Typed so each frontend
@@ -471,6 +478,7 @@ pub enum TypedError {
     NeedsAutoStash {
         operation: String,
     },
+    Guided(crate::domain::guided::Guidance),
     PendingAutoStash {
         operation: String,
         stash: crate::domain::StashId,
@@ -546,6 +554,7 @@ impl Error {
             Error::NeedsAutoStash { operation } => Some(TypedError::NeedsAutoStash {
                 operation: operation.clone(),
             }),
+            Error::Guided(g) => Some(TypedError::Guided(g.clone())),
             Error::PendingAutoStash {
                 operation,
                 stash,
@@ -655,6 +664,7 @@ impl Error {
             TypedError::WslUnavailable(reason) => Error::WslUnavailable { reason },
             TypedError::LfsLockingUnsupported { remote } => Error::LfsLockingUnsupported { remote },
             TypedError::NeedsAutoStash { operation } => Error::NeedsAutoStash { operation },
+            TypedError::Guided(g) => Error::Guided(g),
             TypedError::PendingAutoStash {
                 operation,
                 stash,

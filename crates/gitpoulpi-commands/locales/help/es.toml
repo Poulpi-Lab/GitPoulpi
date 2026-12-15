@@ -1,8 +1,11 @@
 ai = "Ayudantes de IA (desactivados salvo `ai.enabled = true`): imprimen un mensaje de commit generado, o explican un commit o los cambios de trabajo"
 "ai --print_sent" = "Imprime lo que se enviaría al modelo (el texto de sistema y de usuario una vez ocultados los secretos y dejados fuera los archivos sensibles) y no envía nada. Requiere `ai.enabled = true`, pero ni clave ni red"
 "ai --send_all" = "Envía cada entrada completa, aunque supere su tope `ai.limits.*`. Sin esto, una entrada por encima de un tope se trunca (un conflicto se rechaza) y la respuesta indica qué se cortó en `truncated: [{part, detail?, bytes, limit, setting}]`"
+"branch delete" = "Elimina una rama local. Se rechaza si tiene commits que no están ni en HEAD ni en su upstream (el JSON dice cuántos y cómo seguir); `--force` la elimina de todos modos (Deshacer la recupera)"
 "commit --send_all" = "Con `--ai`: envía el diff completo aunque supere `ai.limits.diff_bytes`. Sin esto, un diff mayor se trunca y la respuesta lo indica (`truncated`)"
 "hosting review suggest --send_all" = "Envía cada entrada completa, aunque supere su tope `ai.limits.*` (el diff, el diff de un archivo, la descripción, los comentarios existentes, los archivos de contexto). Sin esto, una entrada por encima de un tope se trunca y la respuesta indica qué se cortó en `truncated`"
+"index-lock remove --if_idle" = "Lo elimina sea cual sea su antigüedad, una vez que GitPoulpi ha comprobado que no hay ningún proceso git en el repositorio (se rechaza mientras haya uno)"
+"reset --stash" = "Guarda primero los cambios locales en un stash (con su propia entrada de deshacer), para que un reset hard no pierda nada"
 "stash push --send_all" = "Con `--ai`: envía el diff completo aunque supere `ai.limits.diff_bytes`. Sin esto, un diff mayor se trunca y la respuesta lo indica (`truncated`)"
 "ai commit-message" = "Imprime el mensaje de commit que propone la IA para los cambios en stage (o para todos los cambios si no hay nada en stage). No hace commit de nada"
 "ai explain" = "Explica un commit (por defecto HEAD) o, con --wip, los cambios de trabajo"
@@ -1272,8 +1275,8 @@ repo-auth = "Con qué identidad se autentica este repositorio (HTTPS y SSH): la 
 "branch create --checkout" = "Activa también la nueva rama, en la misma operación (una sola acción de deshacer)"
 "branch create --autostash" = "Con `--checkout`: guarda en stash los cambios locales que impiden el checkout, crea la rama y la activa, y luego recupera el stash en la nueva rama. Si los cambios no se aplican limpiamente ahí, quedan en la lista de stashes como un stash normal (`warnings` en la salida dice cuál)"
 "branch track --autostash" = "Guarda en stash los cambios locales que impiden el checkout, crea la rama y la activa, y luego recupera el stash en la nueva rama (queda como stash normal si no se aplica limpiamente ahí)"
-"stash pop --autostash" = "Hay cambios locales en medio: primero se guardan en un stash nuevo y separado, stash@{0} (el stash elegido pasa al índice siguiente), se hace pop del elegido y luego se recuperan los suyos encima"
-"stash apply --autostash" = "Hay cambios locales en medio: primero se guardan en un stash nuevo y separado, stash@{0} (el stash elegido pasa al índice siguiente), se aplica el elegido y luego se recuperan los suyos encima"
+"stash pop --autostash" = "Si hay cambios locales que estorban, primero se guardan en un stash nuevo y separado, stash@{0} (el stash elegido baja un índice), se hace pop del elegido y luego se recuperan tus cambios encima"
+"stash apply --autostash" = "Si hay cambios locales que estorban, primero se guardan en un stash nuevo y separado, stash@{0} (el stash elegido baja un índice), se aplica el elegido y luego se recuperan tus cambios encima"
 "cherry-pick --autostash" = 'Guarda en stash los cambios locales que lo impiden, ejecuta la operación y luego recupera el stash (lo que hace `general.auto_stash = "always"`)'
 "revert --autostash" = 'Guarda en stash los cambios locales que lo impiden, ejecuta la operación y luego recupera el stash (lo que hace `general.auto_stash = "always"`)'
 "hosting checkout-pr --autostash" = 'Guarda en stash los cambios locales que lo impiden, ejecuta la operación y luego recupera el stash (lo que hace `general.auto_stash = "always"`)'

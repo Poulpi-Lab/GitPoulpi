@@ -571,10 +571,10 @@ robi pop. *Ustawienia > Synchronizacja > Auto-stash lokalnych zmian, które blok
 Czyste drzewo nigdy nie widzi stasha. Stash, operacja i pop są osobno
 cofalne.
 
-Obejmuje też checkout po utworzeniu gałęzi (*Utwórz gałąź tutaj...*, gałąź zdalna lub pull request pobrany jako nowa gałąź), interaktywny rebase, cherry-pick, revert oraz pop lub apply stasha. Gdy przeszkadzają tylko pliki nieśledzone, a powyższe ustawienie jest wyłączone, stash bierze blokujące pliki nieśledzone, i tylko je.
+Auto-stash obejmuje też checkout po utworzeniu gałęzi (*Utwórz gałąź tutaj...*, gałąź zdalna albo pull request, na które robisz checkout jako nową gałąź), interaktywny rebase, cherry-pick, revert oraz pop lub apply stasha. Gdy przeszkadzają tylko pliki nieśledzone, a powyższe ustawienie jest wyłączone, do stasha trafiają tylko blokujące pliki nieśledzone.
 
-- **Nowa gałąź**: twoje zmiany trafiają do stasha, gałąź jest tworzona i przełączana, a stash jest na niej przywracany przez pop. Jeśli nie da się go tam czysto zastosować, gałąź zostaje przełączona, twoje zmiany są z powrotem wyjmowane z jej plików (kopia zostaje w `refs/gitpoulpi-backup/autostash-keep-<time>`) i zachowywane jako zwykły stash, a wiersz stanu mówi który (*... pozostają w stash@{0}*); baneru nie ma. Cofnij wycofuje gałąź, a potem stash.
-- **Pop lub apply stasha**: twoje zmiany stają się najpierw nowym, osobnym stash@{0}, więc wybrany stash przesuwa się o jedno miejsce w dół; jest stosowany, a potem twoje zmiany wracają na wierzch przez pop. Okno dialogowe podaje tę kolejność. Jeśli wybrany stash koliduje, twoje zmiany czekają w stash@{0} (baner), aż konflikty zostaną rozwiązane. Gdy auto-stash oczekuje, pop lub apply stasha nigdy nie robi stasha na nim.
+- **Nowa gałąź**: twoje zmiany trafiają do stasha, gałąź jest tworzona, robiony jest na nią checkout, a potem pop stasha. Jeśli zmian nie da się tam czysto zastosować, gałąź pozostaje bieżąca, twoje zmiany są usuwane z jej plików (kopia zostaje w `refs/gitpoulpi-backup/autostash-keep-<time>`) i zachowywane jako zwykły stash, a wiersz stanu podaje, który (*... pozostają w stash@{0}*); baneru nie ma. **Cofnij** cofa najpierw gałąź, a potem stash.
+- **Pop lub apply stasha**: twoje zmiany stają się najpierw nowym, osobnym stash@{0}, więc wybrany stash przesuwa się o jedno miejsce w dół; jest stosowany, a potem twoje zmiany wracają na wierzch przez pop. Okno dialogowe podaje tę kolejność. Jeśli wybrany stash koliduje, twoje zmiany czekają w stash@{0} (baner), aż konflikty zostaną rozwiązane. Gdy auto-stash oczekuje, pop lub apply stasha nigdy nie robi nad nim kolejnego stasha.
 
 Jeśli stasha nie da się przywrócić (koliduje z wynikiem albo merge lub rebase
 zatrzymał się na własnym konflikcie), zostaje na liście stashy. **Baner nad
@@ -631,3 +631,28 @@ dozwolone.
 Gdy auto-stash czeka na merge lub rebase, który zatrzymał się na konfliktach,
 jest przywracany sam, gdy tylko ta operacja się zakończy (w GitPoulpi albo w
 zwykłym gicie, po odświeżeniu).
+
+## Proponowane akcje zamiast odmowy
+
+Gdy GitPoulpi nie może zrobić tego, o co prosisz, albo gdy oznaczałoby to utratę pracy, nie tylko odmawia: małe menu proponuje, co można zrobić, i zawsze oferuje *Anuluj*. Nic się nie zmienia, dopóki nie wybierzesz wiersza. Każda proponowana akcja to zwykła operacja z własnym wpisem cofania.
+
+| Sytuacja | Propozycja |
+|---|---|
+| Usuwanie gałęzi z commitami, których nie ma ani w HEAD, ani w jej upstream | Potwierdzenie usunięcia mówi, ile commitów zostałoby utraconych |
+| Usuwanie wybranej (checkout) gałęzi | Przełączyć na inną gałąź (najpierw domyślną), potem usunąć |
+| Pull (tylko przewinięcie) lub przewinięcie przy rozbieżnej historii | Merge albo rebase |
+| *Pull wszystkich gałęzi* pominął rozbieżną gałąź | Merge lub rebase tej gałęzi |
+| Push lub pull przy odłączonym HEAD | Utworzyć tu gałąź |
+| Checkout, cofnięcie lub interaktywny rebase, gdy zatrzymany jest merge, rebase, cherry-pick lub revert | Dokończyć go (rebase: kontynuować; pozostałe: commit) albo przerwać, potem kontynuować |
+| Reset (hard) z lokalnymi zmianami | Najpierw odłożyć je do stash, albo zrobić reset i je odrzucić |
+| Nowy tag o istniejącej nazwie | Przenieść tag |
+| Zdalna gałąź, której lokalna nazwa jest zajęta | Wybrać inną nazwę albo sprawić, by istniejąca gałąź ją śledziła |
+| Przełączanie na gałąź, którą ma inne drzewo robocze | Otworzyć to drzewo robocze |
+| Otwieranie niesklonowanego podmodułu | Zainicjować i zaktualizować go |
+| Pozostawiony `.git/index.lock` | Usunąć blokadę (tylko gdy w repozytorium nie działa żaden program git) |
+| Push lub pull bez zdalnego repozytorium | Dodać zdalne repozytorium |
+| Wymuszony push odrzucony, bo zdalna gałąź się zmieniła | Fetch, potem znowu push (z nowym potwierdzeniem) |
+
+Reset (hard) bez lokalnych zmian wykonuje się bez pytania: tylko przesuwa gałąź, a Cofnij ją przywraca.
+
+CLI i MCP dostają ten sam wybór w swoim JSON: odmowa zawiera `guidance` z `case` (na przykład `delete_unmerged`, `diverged`, `no_remote`), danymi przypadku, `message` i `suggestions`, czyli poleceniami dla każdej proponowanej akcji. Niektóre opcje robią to od razu: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

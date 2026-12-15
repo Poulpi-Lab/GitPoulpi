@@ -212,6 +212,12 @@ impl Workspace {
             NameKind::Branch | NameKind::Rename => NewRef::Branch,
             NameKind::Tag | NameKind::AnnotatedTag => NewRef::Tag,
         };
+        // A lightweight tag whose name is taken: the guided question (move the tag here, or cancel)
+        // instead of a refusal, as the terminal UI's name box.
+        if kind == NameKind::Tag && tag_taken(name, &refs) {
+            self.log.update(cx, |l, cx| l.end_inline_name(window, cx));
+            return self.offer_tag_move(name, at, cx);
+        }
         if let Err(why) = rules::validate_new_ref(what, name, &refs) {
             self.log.update(cx, |l, cx| l.refuse_inline_name(why, cx));
             return;
@@ -405,13 +411,24 @@ impl Workspace {
             cancel: msg::dialog::CANCEL.get().to_string(),
         };
         let message = typed.1.to_string();
+        let taken = refs.clone();
         form_dialog::open(
             window,
             cx,
             spec,
-            move |v| rules::validate_new_ref(NewRef::Tag, v.text(0), &refs).map(|_| ()),
+            // A taken name for a lightweight tag is the guided question once the box closes.
+            move |v| {
+                if !annotated && tag_taken(v.text(0), &refs) {
+                    return Ok(());
+                }
+                rules::validate_new_ref(NewRef::Tag, v.text(0), &refs).map(|_| ())
+            },
             move |v, _, cx| {
                 let name = v.text(0).trim().to_string();
+                if !annotated && tag_taken(&name, &taken) {
+                    with_workspace(cx, move |ws, _, cx| ws.offer_tag_move(&name, at, cx));
+                    return;
+                }
                 let (mark, message) = (mark.clone(), message.clone());
                 if annotated {
                     // The message dialog, once this box has closed (`with_workspace` defers).
@@ -610,6 +627,26 @@ impl Workspace {
                 let old = old.clone();
                 with_workspace(cx, move |ws, _, cx| ws.rename_branch(old, new_name, cx));
             },
+        );
+    }
+}
+
+/// A tag named `name` (trimmed) exists already.
+fn tag_taken(name: &str, refs: &[gitpoulpi_core::domain::Ref]) -> bool {
+    let name = name.trim();
+    refs.iter()
+        .any(|r| matches!(&r.kind, gitpoulpi_core::domain::RefKind::Tag { name: n } if n == name))
+}
+
+impl Workspace {
+    /// The guided "tag exists" question: move the tag `name` to `at`, or cancel.
+    fn offer_tag_move(&mut self, name: &str, at: Oid, cx: &mut Context<Self>) {
+        self.offer_guided(
+            gitpoulpi_core::domain::guided::Guidance::TagExists {
+                name: name.trim().to_string(),
+                target: at,
+            },
+            cx,
         );
     }
 }

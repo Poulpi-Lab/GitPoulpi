@@ -90,6 +90,12 @@ contextual ejecuta la fila con el primer clic. Las teclas de estas listas están
 desplegable elige con el primer clic, también las que tienen un campo de
 filtro.
 
+Una fila que termina en `›` abre un submenú junto al menú, y el menú sigue
+abierto. Deja el puntero un momento sobre la fila, haz clic en ella o pulsa
+`Right` o `Enter`. `Left` o `Esc` cierra el submenú. Si dejas el puntero sobre
+otra fila del menú, el submenú se cierra. Puedes llevar el puntero directo al
+submenú, aunque pase por otras filas: sigue abierto mientras te mueves hacia él.
+
 ## Barras de desplazamiento
 
 Toda zona que se puede desplazar muestra una barra de desplazamiento fina en su

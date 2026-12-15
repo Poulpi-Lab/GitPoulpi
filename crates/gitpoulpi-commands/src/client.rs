@@ -325,6 +325,15 @@ impl Session {
             eprintln!("warning: {warning}");
         }
         self.last_warnings = response.warnings;
+        if let Err(e) = &response.result {
+            if let Some(guidance) = e
+                .kind
+                .as_ref()
+                .and_then(|kind| crate::guided::from_refusal(command, &request.args, kind))
+            {
+                crate::guided::remember(&e.message, guidance);
+            }
+        }
         match response.result {
             Ok(value) => serde_json::from_value(value)
                 .map(Ok)

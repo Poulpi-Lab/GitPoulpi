@@ -599,7 +599,18 @@ impl Workspace {
             }
             _ => match rules::submodule_folder(&self.backend.repo_root(), &sub) {
                 Ok(folder) => self.open_repo(&folder, cx),
-                Err(why) => self.say(why, cx),
+                Err(why) => {
+                    self.say(why, cx);
+                    // Not cloned yet: the guided question (initialise and update it, or cancel).
+                    if sub.state == gitpoulpi_core::domain::SubmoduleState::Uninitialized {
+                        self.offer_guided(
+                            gitpoulpi_core::domain::guided::Guidance::SubmoduleNotInitialised {
+                                path: sub.path.clone(),
+                            },
+                            cx,
+                        );
+                    }
+                }
             },
         }
     }
@@ -673,7 +684,7 @@ impl Workspace {
 
     /// The Add remote form; `named` fills the name in (a leftover namespace: the address is what is left to
     /// type, so the keyboard starts there).
-    fn start_remote_add(
+    pub(super) fn start_remote_add(
         &mut self,
         named: Option<String>,
         window: &mut Window,

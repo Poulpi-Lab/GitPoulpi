@@ -13370,7 +13370,7 @@ palette_next_task = "Conversation: Next Task Item"
 # context: why ticking a task item does nothing. Width budget: 50 cells
 why_no_task = "the selected entry has no task items"
 # context: why a task item cannot be ticked: only the text of a pull/merge request is edited. Width budget: 60 cells
-why_task_not_request = "task items are ticked on pull/merge requests only"
+why_task_not_request = "task items are ticked on {$prs} only"
 # context: why a task item of the description cannot be ticked. Width budget: 60 cells
 why_task_description = "this host does not let you edit the description"
 # context: why a task item of a comment or review cannot be ticked. Width budget: 60 cells

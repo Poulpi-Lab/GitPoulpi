@@ -58,6 +58,7 @@ local_mode = [
   "input.fetching_pr",
   "integrations.connect_hint",
   "integrations.hosting_blurb",
+  "item_view.why_task_not_request",
   "keymap_action.dialog_submit",
   "keymap_action.git_prefix_open_linked_pr",
   "keymap_action.global_refresh_all",

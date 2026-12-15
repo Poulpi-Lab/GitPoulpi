@@ -1280,3 +1280,16 @@ repo-auth = "このリポジトリが認証に使う ID（HTTPS と SSH）：マ
 "cherry-pick --autostash" = 'この操作を妨げるローカルの変更をスタッシュし、操作を実行してから、スタッシュを pop します（`general.auto_stash = "always"` と同じ動作）'
 "revert --autostash" = 'この操作を妨げるローカルの変更をスタッシュし、操作を実行してから、スタッシュを pop します（`general.auto_stash = "always"` と同じ動作）'
 "hosting checkout-pr --autostash" = 'この操作を妨げるローカルの変更をスタッシュし、操作を実行してから、スタッシュを pop します（`general.auto_stash = "always"` と同じ動作）'
+"hosting review task-toggle" = "pull/merge request の説明 (`--comment` 指定時はコメント) にあるタスク項目のチェックを、ホストの API 経由で付けたり外したりします。先にテキストを読み直し、その間に項目が変わっていれば何も書き込みません。外部への操作で、取り消し履歴には入りません。同じ項目をもう一度切り替えれば元に戻ります"
+"hosting review task-toggle --check" = "チェックを付ける (すでに付いていれば何も送信しない)"
+"hosting review task-toggle --comment" = "項目は説明ではなくこのコメントにある (`tasks` が表示する ID)"
+"hosting review task-toggle --expect" = "読んだときの項目の文言: そのインデックスの項目が今は別の内容なら何も書き込まない"
+"hosting review task-toggle --id" = "どの連携か（`hosting prs` を参照）"
+"hosting review task-toggle --index" = "テキスト内での項目のインデックス (0 から、`tasks` の表示どおり)"
+"hosting review task-toggle --project" = "現在のリポジトリではない場合のプロジェクト"
+"hosting review task-toggle --reference" = "pull/merge request (`conversation` を参照)"
+"hosting review task-toggle --uncheck" = "チェックを外す (付いていなければ何も送信しない)"
+"hosting review tasks" = "pull/merge request の説明とコメントにあるタスク項目 (`- [ ]` / `- [x]`) を、`task-toggle` が受け取るインデックスと、各テキストをここで編集できるかどうかとともに表示します。読み取り専用"
+"hosting review tasks --id" = "どの連携か（`hosting prs` を参照）"
+"hosting review tasks --project" = "現在のリポジトリではない場合のプロジェクト"
+"hosting review tasks --reference" = "pull/merge request (`conversation` を参照)"

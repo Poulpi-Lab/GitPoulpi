@@ -1277,3 +1277,16 @@ repo-auth = "Яку ідентичність використовує цей р�
 "cherry-pick --autostash" = 'Ховає локальні зміни, що блокують це, виконує дію, потім робить pop схованки (те саме, що `general.auto_stash = "always"`)'
 "revert --autostash" = 'Ховає локальні зміни, що блокують це, виконує дію, потім робить pop схованки (те саме, що `general.auto_stash = "always"`)'
 "hosting checkout-pr --autostash" = 'Ховає локальні зміни, що блокують це, виконує дію, потім робить pop схованки (те саме, що `general.auto_stash = "always"`)'
+"hosting review task-toggle" = "Позначає або знімає позначку з пункту завдання в описі pull/merge request (або в коментарі з `--comment`) через API хостингу. Спершу текст перечитується, і нічого не записується, якщо пункт тим часом змінився. Зовнішня дія, не потрапляє до журналу скасування: повторне перемикання того самого пункту повертає все назад"
+"hosting review task-toggle --check" = "Позначити (нічого не надсилається, якщо пункт уже позначено)"
+"hosting review task-toggle --comment" = "Пункт міститься в цьому коментарі (його id, як його виводить `tasks`), а не в описі"
+"hosting review task-toggle --expect" = "Текст пункту, як ви його прочитали: якщо пункт із цим індексом тепер каже інше, нічого не записується"
+"hosting review task-toggle --id" = "Яка інтеграція (див. `hosting prs`)"
+"hosting review task-toggle --index" = "Індекс пункту в його тексті, від 0, як його виводить `tasks`"
+"hosting review task-toggle --project" = "Проєкт, якщо він не є поточним репозиторієм"
+"hosting review task-toggle --reference" = "Pull/merge request (див. `conversation`)"
+"hosting review task-toggle --uncheck" = "Зняти позначку (нічого не надсилається, якщо пункт не позначено)"
+"hosting review tasks" = "Пункти завдань (`- [ ]` / `- [x]`) опису та коментарів pull/merge request, з індексом для `task-toggle` і тим, чи можна редагувати кожен текст тут. Лише читання"
+"hosting review tasks --id" = "Яка інтеграція (див. `hosting prs`)"
+"hosting review tasks --project" = "Проєкт, якщо він не є поточним репозиторієм"
+"hosting review tasks --reference" = "Pull/merge request (див. `conversation`)"

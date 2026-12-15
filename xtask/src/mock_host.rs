@@ -58,6 +58,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::json;
 
 pub mod review;
+mod tasks;
 
 const USAGE: &str = "\
 Usage: cargo run -p xtask -- mock-host [--port N] [--bare-root DIR]
@@ -254,7 +255,15 @@ pub fn start(options: Options) -> std::io::Result<MockHost> {
                 handler_gate.wait_if_held();
             }
         }
-        let (status, body) = route(request, port, &options, &meta);
+        let path = request.target.split('?').next().unwrap_or_default();
+        // Task list ticks: a new text is kept and shown by later reads.
+        let (status, body) = match tasks::write(request, path, port) {
+            Some(answer) => answer,
+            None => {
+                let (status, body) = route(request, port, &options, &meta);
+                (status, tasks::overlay(request, path, port, body))
+            }
+        };
         (status, review::extra_headers(request), body)
     });
     Ok(MockHost { port, seen, gate })

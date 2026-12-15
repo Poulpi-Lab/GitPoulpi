@@ -1280,3 +1280,16 @@ repo-auth = "Mit welcher Identität sich dieses Repository authentifiziert (HTTP
 "cherry-pick --autostash" = 'Stasht lokale Änderungen, die dem im Weg stehen, führt die Aktion aus und poppt dann den Stash (was `general.auto_stash = "always"` bewirkt)'
 "revert --autostash" = 'Stasht lokale Änderungen, die dem im Weg stehen, führt die Aktion aus und poppt dann den Stash (was `general.auto_stash = "always"` bewirkt)'
 "hosting checkout-pr --autostash" = 'Stasht lokale Änderungen, die dem im Weg stehen, führt die Aktion aus und poppt dann den Stash (was `general.auto_stash = "always"` bewirkt)'
+"hosting review task-toggle" = "Hakt einen Aufgabenpunkt in der Beschreibung eines Pull/Merge Requests (oder mit `--comment` in einem Kommentar) über die API des Hosts ab oder entfernt den Haken. Der Text wird vorher neu gelesen, und es wird nichts geschrieben, wenn sich der Punkt inzwischen geändert hat. Nach außen gerichtete Aktion, nicht im Rückgängig-Journal: Denselben Punkt erneut umzuschalten ist der Weg zurück"
+"hosting review task-toggle --check" = "Abhaken (nichts wird gesendet, wenn er schon abgehakt ist)"
+"hosting review task-toggle --comment" = "Der Punkt steht in diesem Kommentar (seine ID, wie `tasks` sie ausgibt) statt in der Beschreibung"
+"hosting review task-toggle --expect" = "Der Text des Punkts, wie Sie ihn gelesen haben: Steht am Index jetzt etwas anderes, wird nichts geschrieben"
+"hosting review task-toggle --id" = "Welche Integration (siehe `hosting prs`)"
+"hosting review task-toggle --index" = "Der Index des Punkts in seinem Text, ab 0, wie `tasks` ihn ausgibt"
+"hosting review task-toggle --project" = "Das Projekt, wenn es nicht das aktuelle Repository ist"
+"hosting review task-toggle --reference" = "Der Pull/Merge Request (siehe `conversation`)"
+"hosting review task-toggle --uncheck" = "Haken entfernen (nichts wird gesendet, wenn er nicht abgehakt ist)"
+"hosting review tasks" = "Die Aufgabenpunkte (`- [ ]` / `- [x]`) der Beschreibung und der Kommentare eines Pull/Merge Requests, mit dem Index, den `task-toggle` erwartet, und ob jeder Text hier bearbeitet werden kann. Nur lesend"
+"hosting review tasks --id" = "Welche Integration (siehe `hosting prs`)"
+"hosting review tasks --project" = "Das Projekt, wenn es nicht das aktuelle Repository ist"
+"hosting review tasks --reference" = "Der Pull/Merge Request (siehe `conversation`)"

@@ -595,3 +595,144 @@ fn markdown_cleans_the_text_finds_references_and_wraps() {
     }
     assert!(rig.mock.requests().iter().all(|r| r.method != "POST"));
 }
+
+/// The ticks of the description's and a comment's task items, through the
+/// host: what is listed, what is sent, the refusal of a stale expectation
+/// (nothing written), the undo story (not journaled; the same toggle again
+/// gives the text back) and the daemon being told.
+#[test]
+fn task_items_are_listed_and_ticked_through_the_host_and_a_stale_tick_writes_nothing() {
+    let rig = rig(
+        "github_enterprise",
+        "owner/repo",
+        "conv-gh-tasks",
+        "test-token",
+        "",
+    );
+    let listed = rig.json(&["hosting", "review", "tasks", "9"]);
+    assert_eq!(listed["description"]["editable"], true);
+    let tasks = &listed["description"]["tasks"];
+    assert_eq!(tasks[0]["text"], "sorted by planet");
+    assert_eq!(tasks[0]["checked"], false);
+    assert_eq!(tasks[1]["text"], "tested");
+    assert_eq!(tasks[1]["checked"], true);
+    assert!(rig.sent("PATCH").is_empty(), "listing writes nothing");
+
+    let ticked = rig.json(&[
+        "hosting",
+        "review",
+        "task-toggle",
+        "9",
+        "0",
+        "--expect",
+        "sorted by planet",
+    ]);
+    assert_eq!(ticked["changed"], true);
+    assert_eq!(ticked["in"]["in"], "description");
+    assert_eq!(ticked["task"]["index"], 0);
+    assert_eq!(ticked["task"]["checked"], true);
+    assert_eq!(ticked["undo"]["journaled"], false);
+    assert_eq!(ticked["notified"], true, "the daemon was told");
+    let patched = rig.sent("PATCH");
+    assert_eq!(patched.len(), 1);
+    assert_eq!(patched[0].0, "/api/v3/repos/owner/repo/pulls/9");
+    let sent: Value = serde_json::from_str(&patched[0].1).unwrap();
+    assert_eq!(
+        sent["body"],
+        "Adds the **moons** column, see #7.\n\n- [x] sorted by planet\n- [x] tested"
+    );
+    // The host keeps it: a new read shows it ticked.
+    let again = rig.json(&["hosting", "review", "tasks", "9"]);
+    assert_eq!(again["description"]["tasks"][0]["checked"], true);
+
+    // What the caller read is not there any more: refused, nothing sent.
+    let error = rig.error(&[
+        "hosting",
+        "review",
+        "task-toggle",
+        "9",
+        "1",
+        "--expect",
+        "sorted by planet",
+    ]);
+    assert!(error.contains("changed on the host"), "{error}");
+    assert!(error.contains("nothing was written"), "{error}");
+    // Asking for the state it has sends nothing either.
+    let same = rig.json(&["hosting", "review", "task-toggle", "9", "1", "--check"]);
+    assert_eq!(same["changed"], false);
+    assert_eq!(rig.sent("PATCH").len(), 1);
+
+    // The way back: the same toggle again gives the text back.
+    let back = rig.json(&["hosting", "review", "task-toggle", "9", "0"]);
+    assert_eq!(back["task"]["checked"], false);
+    assert_eq!(
+        back["body"],
+        "Adds the **moons** column, see #7.\n\n- [ ] sorted by planet\n- [x] tested"
+    );
+
+    // A comment's items: listed with the comment's id, ticked through the
+    // comment edit.
+    rig.json(&[
+        "hosting",
+        "review",
+        "comment-edit",
+        "9",
+        "2003",
+        "--body",
+        "Thanks, fixing it.\n\n* [ ] add a test\n  + [ ] nested",
+    ]);
+    let listed = rig.json(&["hosting", "review", "tasks", "9"]);
+    let comment = listed["comments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == "2003")
+        .expect("the comment with items");
+    assert_eq!(comment["tasks"][1]["text"], "nested");
+    let ticked = rig.json(&[
+        "hosting",
+        "review",
+        "task-toggle",
+        "9",
+        "1",
+        "--comment",
+        "2003",
+        "--expect",
+        "nested",
+    ]);
+    assert_eq!(ticked["in"]["in"], "comment");
+    assert_eq!(ticked["in"]["id"], "2003");
+    let (target, body) = rig.sent("PATCH").last().unwrap().clone();
+    assert_eq!(target, "/api/v3/repos/owner/repo/issues/comments/2003");
+    assert_eq!(
+        serde_json::from_str::<Value>(&body).unwrap()["body"],
+        "Thanks, fixing it.\n\n* [ ] add a test\n  + [x] nested"
+    );
+}
+
+#[test]
+fn a_gitlab_merge_request_description_is_ticked_and_a_missing_item_writes_nothing() {
+    let rig = rig(
+        "gitlab_self_managed",
+        "orbit-co/orbit",
+        "conv-gl-tasks",
+        "test-token",
+        "",
+    );
+    let out = rig.json(&["hosting", "review", "task-toggle", "58", "1", "--uncheck"]);
+    assert_eq!(out["task"]["text"], "tested");
+    assert_eq!(out["task"]["checked"], false);
+    let (target, body) = rig.sent("PUT").last().unwrap().clone();
+    assert_eq!(
+        target,
+        "/api/v4/projects/orbit-co%2Forbit/merge_requests/58"
+    );
+    assert_eq!(
+        serde_json::from_str::<Value>(&body).unwrap()["description"],
+        "Adds the **moons** column and the data behind it.\n\n- [ ] sorted by planet\n- [ ] tested"
+    );
+    let puts = rig.sent("PUT").len();
+    let error = rig.error(&["hosting", "review", "task-toggle", "58", "5"]);
+    assert!(error.contains("no task item 5"), "{error}");
+    assert_eq!(rig.sent("PUT").len(), puts);
+}

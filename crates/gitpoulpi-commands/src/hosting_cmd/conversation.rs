@@ -15,6 +15,8 @@
 
 use gitpoulpi_config::ApiFamily;
 use gitpoulpi_core::domain::OperationKind;
+use gitpoulpi_core::task_list;
+use gitpoulpi_hosting::conversation::tasks::{self, Blocked, TaskTarget, TaskToggle};
 use gitpoulpi_hosting::conversation::{
     Actor, Comment, ConversationCaps, Event, ItemHeader, ItemKey, ItemKind, Markup, MarkupFlavor,
     PageCursor, PostingIdentity, TimelineEntry, TimelineOpts,
@@ -177,6 +179,7 @@ fn caps_json(caps: &ConversationCaps) -> Value {
         "read_flavor": caps.read_flavor,
         "write_flavor": caps.write_flavor,
         "max_body": caps.max_body,
+        "edit_description": caps.edit_description,
     })
 }
 
@@ -610,6 +613,154 @@ pub(super) async fn run(
             })
         }
     }
+}
+
+// -- task items -------------------------------------------------------------------
+
+fn task_json(item: &task_list::TaskItem) -> Value {
+    json!({
+        "index": item.index,
+        "checked": item.checked,
+        "text": markup::sanitize(&item.text),
+        "line": item.line,
+    })
+}
+
+/// The items of one text, and whether (and why not) they can be ticked here.
+fn text_tasks_json(blocked: Option<Blocked>, text: &str) -> Value {
+    json!({
+        "editable": blocked.is_none(),
+        "why_not": blocked.map(Blocked::english),
+        "tasks": task_list::items(text).iter().map(task_json).collect::<Vec<_>>(),
+    })
+}
+
+/// `hosting review tasks`: the task items of the description and of every
+/// comment of the newest window that has some.
+pub(super) async fn tasks(
+    env: &HostingEnv,
+    target: &RepoTarget,
+    key: ItemKey,
+) -> Result<Emitted, String> {
+    let client = env.client(&target.integration, &target.integrations)?;
+    let caps = client.conversation_caps(key.kind);
+    if !caps.read {
+        return Err(refuse(target, key.kind, "reading the conversation"));
+    }
+    let page = client
+        .item_timeline(&target.project, &key, None, &TimelineOpts { events: false })
+        .await
+        .map_err(|e| e.to_string())?;
+    let body = &page.header.body;
+    let mut out = base_json(target, &key);
+    out["description"] = text_tasks_json(
+        tasks::blocked(key.kind, &caps, &TaskTarget::Description, body.flavor, None),
+        &body.text,
+    );
+    let mut human = Vec::new();
+    for item in task_list::items(&body.text) {
+        human.push(format!(
+            "description #{} [{}] {}",
+            item.index,
+            if item.checked { "x" } else { " " },
+            markup::sanitize(&item.text)
+        ));
+    }
+    let mut comments = Vec::new();
+    let mut each = |c: &Comment| {
+        if task_list::items(&c.body.text).is_empty() {
+            return;
+        }
+        let target = TaskTarget::Comment { id: c.id.clone() };
+        let blocked = tasks::blocked(key.kind, &caps, &target, c.body.flavor, c.can_edit);
+        let mut row = text_tasks_json(blocked, &c.body.text);
+        row["id"] = json!(c.id);
+        row["author"] = actor_json(&c.author);
+        for item in task_list::items(&c.body.text) {
+            human.push(format!(
+                "comment {} #{} [{}] {}",
+                c.id,
+                item.index,
+                if item.checked { "x" } else { " " },
+                markup::sanitize(&item.text)
+            ));
+        }
+        comments.push(row);
+    };
+    for entry in &page.entries {
+        match entry {
+            TimelineEntry::Comment(c) => each(c),
+            TimelineEntry::Thread(t) => t.comments.iter().for_each(&mut each),
+            _ => {}
+        }
+    }
+    out["comments"] = Value::Array(comments);
+    out["older"] = json!(page.older.as_ref().map(|c| c.0.clone()));
+    if human.is_empty() {
+        human.push("no task items".to_string());
+    }
+    Ok(Emitted {
+        exit_code: 0,
+        json: out,
+        human: human.join("\n"),
+    })
+}
+
+/// `hosting review task-toggle`: one tick through the shared flow.
+pub(super) async fn task_toggle(
+    env: &HostingEnv,
+    ipc: Option<&mut Session>,
+    target: &RepoTarget,
+    key: ItemKey,
+    request: TaskToggle,
+) -> Result<Emitted, String> {
+    let client = env.client(&target.integration, &target.integrations)?;
+    let done = tasks::toggle(client.as_ref(), &target.project, &key, &request)
+        .await
+        .map_err(|e| e.to_string())?;
+    let notified = if done.changed {
+        let change = match request.target {
+            TaskTarget::Description => HostingChange::Updated,
+            TaskTarget::Comment { .. } => HostingChange::Edited,
+        };
+        notify(ipc, target, &key, change).await
+    } else {
+        false
+    };
+    let mut out = base_json(target, &key);
+    out["in"] = serde_json::to_value(&request.target).map_err(|e| e.to_string())?;
+    out["task"] = task_json(&done.item);
+    out["changed"] = json!(done.changed);
+    out["body"] = json!(markup::sanitize(&done.body));
+    out["notified"] = json!(notified);
+    // Outward: not in the undo journal; the same toggle again is the way back.
+    out["undo"] = json!({
+        "journaled": false,
+        "how": "run task-toggle again on the same item",
+    });
+    let state = if done.item.checked {
+        "ticked"
+    } else {
+        "unticked"
+    };
+    Ok(Emitted {
+        exit_code: 0,
+        json: out,
+        human: if done.changed {
+            format!(
+                "{state} task item {} on {}: {}",
+                done.item.index,
+                target_label(target, &key),
+                markup::sanitize(&done.item.text)
+            )
+        } else {
+            format!(
+                "task item {} on {} is already {state}: nothing sent",
+                done.item.index,
+                target_label(target, &key)
+            )
+        },
+    })
 }
 
 fn check_len(caps: &ConversationCaps, body: &str) -> Result<(), String> {

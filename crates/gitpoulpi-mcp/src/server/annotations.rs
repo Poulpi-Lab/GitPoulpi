@@ -110,6 +110,8 @@ const TOOLS: &[(&str, &str, bool)] = &[
     ("hosting_review_conversation", "read", true),
     ("hosting_review_comment_edit", "write", true),
     ("hosting_review_comment_delete", "destructive", true),
+    ("hosting_review_tasks", "read", true),
+    ("hosting_review_task_toggle", "write", true),
     ("hosting_issue_comments", "read", true),
     ("hosting_issue_comment", "write", true),
     ("hosting_issue_comment_edit", "write", true),

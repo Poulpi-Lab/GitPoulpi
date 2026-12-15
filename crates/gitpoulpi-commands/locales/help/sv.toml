@@ -1280,3 +1280,16 @@ repo-auth = "Vilken identitet det här repositoryt autentiserar sig med (HTTPS o
 "cherry-pick --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'
 "revert --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'
 "hosting checkout-pr --autostash" = 'Stashar lokala ändringar som blockerar detta, kör åtgärden och poppar sedan stashen (vad `general.auto_stash = "always"` gör)'
+"hosting review task-toggle" = "Bockar i eller ur en uppgiftspunkt i beskrivningen av en pull/merge request (eller i en kommentar med `--comment`) via värdens API. Texten läses om först och inget skrivs om punkten har ändrats under tiden. Utåtriktad åtgärd, inte i ångra-journalen: att växla samma punkt igen är vägen tillbaka"
+"hosting review task-toggle --check" = "Bocka i den (inget skickas om den redan är ibockad)"
+"hosting review task-toggle --comment" = "Punkten finns i den här kommentaren (dess id, som `tasks` visar det) i stället för i beskrivningen"
+"hosting review task-toggle --expect" = "Punktens text som du läste den: om punkten på det indexet säger något annat nu skrivs inget"
+"hosting review task-toggle --id" = "Vilken integration (se `hosting prs`)"
+"hosting review task-toggle --index" = "Punktens index i sin text, från 0, som `tasks` visar det"
+"hosting review task-toggle --project" = "Projektet, när det inte är det aktuella repositoryt"
+"hosting review task-toggle --reference" = "Pull/merge requesten (se `conversation`)"
+"hosting review task-toggle --uncheck" = "Bocka ur den (inget skickas om den inte är ibockad)"
+"hosting review tasks" = "Uppgiftspunkterna (`- [ ]` / `- [x]`) i beskrivningen och kommentarerna till en pull/merge request, med det index som `task-toggle` tar och om varje text kan redigeras här. Endast läsning"
+"hosting review tasks --id" = "Vilken integration (se `hosting prs`)"
+"hosting review tasks --project" = "Projektet, när det inte är det aktuella repositoryt"
+"hosting review tasks --reference" = "Pull/merge requesten (se `conversation`)"

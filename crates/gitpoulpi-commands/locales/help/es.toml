@@ -1280,3 +1280,16 @@ repo-auth = "Con qué identidad se autentica este repositorio (HTTPS y SSH): la 
 "cherry-pick --autostash" = 'Guarda en stash los cambios locales que lo impiden, ejecuta la operación y luego recupera el stash (lo que hace `general.auto_stash = "always"`)'
 "revert --autostash" = 'Guarda en stash los cambios locales que lo impiden, ejecuta la operación y luego recupera el stash (lo que hace `general.auto_stash = "always"`)'
 "hosting checkout-pr --autostash" = 'Guarda en stash los cambios locales que lo impiden, ejecuta la operación y luego recupera el stash (lo que hace `general.auto_stash = "always"`)'
+"hosting review task-toggle" = "Marca o desmarca un elemento de tarea de la descripción de una pull/merge request (o de un comentario con `--comment`) mediante la API del servidor. El texto se vuelve a leer primero y no se escribe nada si el elemento cambió entretanto. Acción externa, fuera del registro de deshacer: volver a alternar el mismo elemento es la forma de revertirlo"
+"hosting review task-toggle --check" = "Marcarlo (no se envía nada si ya está marcado)"
+"hosting review task-toggle --comment" = "El elemento está en este comentario (su id, tal como lo muestra `tasks`) en lugar de la descripción"
+"hosting review task-toggle --expect" = "El texto del elemento tal como lo leíste: si el elemento en ese índice dice otra cosa ahora, no se escribe nada"
+"hosting review task-toggle --id" = "Qué integración (ver `hosting prs`)"
+"hosting review task-toggle --index" = "El índice del elemento en su texto, desde 0, tal como lo muestra `tasks`"
+"hosting review task-toggle --project" = "El proyecto, cuando no es el repositorio actual"
+"hosting review task-toggle --reference" = "La pull/merge request (ver `conversation`)"
+"hosting review task-toggle --uncheck" = "Desmarcarlo (no se envía nada si no está marcado)"
+"hosting review tasks" = "Los elementos de tarea (`- [ ]` / `- [x]`) de la descripción y los comentarios de una pull/merge request, con el índice que usa `task-toggle` y si cada texto se puede editar aquí. Solo lectura"
+"hosting review tasks --id" = "Qué integración (ver `hosting prs`)"
+"hosting review tasks --project" = "El proyecto, cuando no es el repositorio actual"
+"hosting review tasks --reference" = "La pull/merge request (ver `conversation`)"

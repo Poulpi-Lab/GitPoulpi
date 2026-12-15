@@ -5041,8 +5041,8 @@ undo_label_key = "撤销 {label} · {key}"
 redo_label_key = "重做 {label} · {key}"
 nothing_to_undo_comment = "没有可撤销的操作（发布到托管平台的评论无法在此撤销：请改为编辑或删除它）"
 tip_nothing_to_undo_comment = "没有可撤销的操作（发布到托管平台的评论无法在此撤销：请改为编辑或删除它）"
-nothing_to_undo_task = "没有可撤销的操作（在托管平台上勾选的任务项无法在此撤销：请改为再次切换它）"
-tip_nothing_to_undo_task = "没有可撤销的操作（在托管平台上勾选的任务项无法在此撤销：请改为再次切换它）"
+nothing_to_undo_task = "没有可撤销的操作（在托管平台上切换的待办项无法在此撤销：请再次切换它）"
+tip_nothing_to_undo_task = "没有可撤销的操作（在托管平台上切换的待办项无法在此撤销：请再次切换它）"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "最新的操作不属于同一次序列运行"
 # context: status line while a sequence run is being undone
@@ -10738,17 +10738,17 @@ noun_text = "文本"
 why_no_text = "此处没有可复制的文本"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "对话：复制文本"
-palette_toggle_task = "对话：切换任务项勾选"
-palette_next_task = "对话：下一个任务项"
-why_no_task = "所选条目没有任务项"
-why_task_not_request = "只能在{$pr}中勾选任务项"
+palette_toggle_task = "对话：切换待办项"
+palette_next_task = "对话：下一个待办项"
+why_no_task = "所选条目没有待办项"
+why_task_not_request = { git = "只能在 {$prs} 中勾选待办项", local = "只能在{$prs}中勾选待办项" }
 why_task_description = "此托管平台不允许编辑描述"
 why_task_comments = "此托管平台不允许编辑此文本"
 why_task_permission = "你无法编辑此文本"
 why_task_markup = "此文本不是 Markdown"
-task_gone = "该任务项已不在文本中：未写入任何内容"
-task_changed = "该任务项已在托管平台上被更改：未写入任何内容"
-task_failed = "未勾选：{why}"
+task_gone = "该待办项已不在文本中：未写入任何内容"
+task_changed = "该待办项已在托管平台上被更改：未写入任何内容"
+task_failed = "待办项未更新：{why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch
@@ -11285,40 +11285,40 @@ wsl_path_unreachable = "无法从该发行版访问 {path}。"
 wsl_broken = "它停止了响应（{detail}）。"
 
 [guided]
-delete_unmerged = { one = "删除分支 '{branch}'?\n有 {n} 个 {$commit} 既不在 {$head} 中也不在上游中:删除分支会丢失它。", other = "删除分支 '{branch}'?\n有 {n} 个 {$commit} 既不在 {$head} 中也不在上游中:删除分支会丢失它们。" }
-diverged_pull = "{$Pull}(仅快进)被拒绝:{branch} 与 {onto} 已分叉"
-diverged_ff = "快进被拒绝:{branch} 与 {onto} 已分叉"
-choice_merge = "将 {onto} {$merge} 到 {branch}"
-choice_rebase = "将 {branch} {$rebase} 到 {onto}"
-pull_all_diverged = { one = "已跳过 {n} 个分支:它与上游已分叉", other = "已跳过 {n} 个分支:它们与上游已分叉" }
-delete_checked_out = "{branch} 已检出,无法删除"
-choice_switch_delete = "检出 {other},然后删除 {branch}"
-detached_push = "{$Head} 处于分离状态:请先创建分支再 {$push}"
-detached_pull = "{$Head} 处于分离状态:请先创建分支再 {$pull}"
-choice_create_branch = "在此创建分支..."
-in_progress_merge = "{$merge_noun} 正在进行:请先完成或中止"
-in_progress_rebase = "{$rebase_noun} 正在进行:请先完成或中止"
-in_progress_pick = "{$cherry_pick} 正在进行:请先完成或中止"
-in_progress_revert = "revert 正在进行:请先完成或中止"
-in_progress_other = "有操作正在进行:请先完成或中止"
-choice_continue_rebase = "继续 {$rebase_noun},然后执行"
-choice_commit_finish = "{$Commit} 以完成"
-choice_abort_then = "中止,然后执行"
-reset_dirty = "reset (hard) 会丢弃你的本地更改"
-choice_stash_reset = "先 {$stash} 更改,然后 reset"
-choice_reset_discard = "reset 并丢弃更改"
+delete_unmerged = { one = { git = "删除分支“{branch}”？\n有 {n} 个 {$commit} 既不在 {$head} 中，也不在其上游中：删除该分支会丢失它。", local = "删除分支“{branch}”？\n有 {n} 个{$commit}既不在 {$head} 中，也不在其上游中：删除该分支会丢失它。" }, other = { git = "删除分支“{branch}”？\n有 {n} 个 {$commits} 既不在 {$head} 中，也不在其上游中：删除该分支会丢失它们。", local = "删除分支“{branch}”？\n有 {n} 个{$commits}既不在 {$head} 中，也不在其上游中：删除该分支会丢失它们。" } }
+diverged_pull = "{$Pull}（仅快进）被拒绝：{branch} 与 {onto} 已分叉"
+diverged_ff = "快进被拒绝：{branch} 与 {onto} 已分叉"
+choice_merge = { git = "将 {onto} {$merge} 到 {branch}", local = "将 {onto} {$merge}到 {branch}" }
+choice_rebase = { git = "将 {branch} {$rebase} 到 {onto} 上", local = "将 {branch} {$rebase}到 {onto} 上" }
+pull_all_diverged = { one = "已跳过 {n} 个分支：它与上游已分叉", other = "已跳过 {n} 个分支：它们与各自的上游已分叉" }
+delete_checked_out = "{branch} 已检出，因此无法删除"
+choice_switch_delete = "检出 {other}，然后删除 {branch}"
+detached_push = { git = "{$Head} 处于分离状态：请先创建分支，再 {$push}", local = "{$Head} 处于分离状态：请先创建分支，再{$push}" }
+detached_pull = { git = "{$Head} 处于分离状态：请先创建分支，再 {$pull}", local = "{$Head} 处于分离状态：请先创建分支，再{$pull}" }
+choice_create_branch = "在此创建分支…"
+in_progress_merge = { git = "{$merge_noun} 正在进行：请先完成或中止它", local = "{$merge_noun}正在进行：请先完成或中止它" }
+in_progress_rebase = { git = "{$rebase_noun} 正在进行：请先完成或中止它", local = "{$rebase_noun}正在进行：请先完成或中止它" }
+in_progress_pick = { git = "{$cherry_pick} 正在进行：请先完成或中止它", local = "{$cherry_pick}正在进行：请先完成或中止它" }
+in_progress_revert = { git = "revert 正在进行：请先完成或中止它", local = "还原正在进行：请先完成或中止它" }
+in_progress_other = "有操作正在进行：请先完成或中止它"
+choice_continue_rebase = { git = "继续 {$rebase_noun}，然后接着执行", local = "继续{$rebase_noun}，然后接着执行" }
+choice_commit_finish = { git = "{$Commit} 以完成它", local = "{$Commit}以完成它" }
+choice_abort_then = "中止它，然后接着执行"
+reset_dirty = { git = "reset (hard) 会丢弃你的本地更改", local = "硬重置会丢弃你的本地更改" }
+choice_stash_reset = { git = "先 {$stash} 更改，然后 reset", local = "先{$stash}更改，然后重置" }
+choice_reset_discard = { git = "reset 并丢弃更改", local = "重置并丢弃更改" }
 tag_exists = "{$Tag} {name} 已存在"
-choice_move_tag = "将 {$tag} {name} 移到这里"
-name_taken = "本地分支 {local} 已存在,且未跟踪 {remote_branch}"
-choice_other_name = "选择其他名称..."
+choice_move_tag = { git = "将 {$tag} {name} 移到这里", local = "将{$tag} {name} 移到这里" }
+name_taken = "本地分支 {local} 已存在，且未跟踪 {remote_branch}"
+choice_other_name = "选择其他名称…"
 choice_track = "让 {local} 跟踪 {remote_branch}"
-worktree_elsewhere = "{branch} 已在另一个工作树中检出:{path}"
-choice_open_worktree = "打开那个工作树"
+worktree_elsewhere = { git = "{branch} 已在另一个 worktree 中检出：{path}", local = "{branch} 已在另一个工作树中检出：{path}" }
+choice_open_worktree = { git = "打开那个 worktree", local = "打开那个工作树" }
 submodule_not_initialised = "子模块 {path} 尚未初始化"
-choice_update_submodule = "初始化并更新"
-stale_lock = "另一个 git 程序留下了 .git/index.lock,而现在没有正在运行的"
+choice_update_submodule = "初始化并更新它"
+stale_lock = "另一个 git 程序遗留了 .git/index.lock，而现在没有 git 程序在运行"
 choice_remove_lock = "移除锁"
 no_remote = "此仓库还没有远程仓库"
-choice_add_remote = "添加远程仓库..."
-stale_lease = "强制 {$push} 被拒绝:自上次 {$fetch_noun} 以来 {remote}/{branch} 已变动"
-choice_fetch_push = "{$Fetch} {remote},然后再次 {$push}..."
+choice_add_remote = "添加远程仓库…"
+stale_lease = { git = "强制 {$push} 被拒绝：自上次 {$fetch_noun} 以来 {remote}/{branch} 已变动", local = "强制{$push}被拒绝：自上次{$fetch_noun}以来 {remote}/{branch} 已变动" }
+choice_fetch_push = { git = "{$Fetch} {remote}，然后再次 {$push}…", local = "{$Fetch} {remote}，然后再次{$push}…" }

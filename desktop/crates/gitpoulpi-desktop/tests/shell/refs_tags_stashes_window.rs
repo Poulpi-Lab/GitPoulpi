@@ -16,13 +16,24 @@ fn tags_are_created_lightweight_or_annotated_and_undo_removes_them(cx: &mut Test
     let repo = repo();
     let (window, ws) = open(cx, &repo);
     // Named inline in the Log, as the terminal UI does: a lightweight tag at HEAD.
+    // An existing lightweight tag's name is no refusal: the guided question offers to move the tag here.
+    let v1 = repo.git(&["rev-parse", "refs/tags/v1"]);
     run(cx, window, "git_prefix.new_tag");
     name_inline(cx, window, "v1");
-    assert!(
-        inline_error(cx, &ws).is_some(),
-        "an existing tag name is refused"
+    wait_until(cx, "the move-the-tag question", |cx| {
+        question_menu(cx, &ws).is_some()
+    });
+    assert!(!inline_open(cx, &ws), "the box closed");
+    assert_eq!(
+        question_menu(cx, &ws).unwrap().0,
+        gitpoulpi_i18n::msg::guided::tag_exists("v1")
     );
     press(cx, window, "escape");
+    assert_eq!(
+        repo.git(&["rev-parse", "refs/tags/v1"]),
+        v1,
+        "Esc moved nothing"
+    );
     run(cx, window, "git_prefix.new_tag");
     name_inline(cx, window, "v2");
     wait_until(cx, "the tag", |_| {

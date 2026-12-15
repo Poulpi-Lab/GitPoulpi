@@ -33,9 +33,14 @@ pub fn revert_action(commit: Oid, mainline: Option<u32>) -> Action {
     Action::Revert { commit, mainline }
 }
 
-/// The current branch moved to `target`.
+/// The current branch moved to `target`. `reset --hard` is guarded: the daemon refuses it while tracked
+/// files have changes, and that refusal is the guided question (stash them first, or discard them); with a
+/// clean tree it only moves the branch, which Undo puts back (the terminal UI's `ResetHardGuarded`).
 pub fn reset_action(target: Oid, mode: ResetMode) -> Action {
-    Action::Reset { target, mode }
+    match mode {
+        ResetMode::Hard => Action::ResetHardGuarded(target),
+        mode => Action::Reset { target, mode },
+    }
 }
 
 /// HEAD detached onto `commit`.
@@ -59,11 +64,6 @@ pub fn revert_prompt(commit: Oid, mainline: Option<u32>) -> String {
         Some(n) => msg::confirm_revert_merge(short(commit), n),
         None => msg::confirm_revert(short(commit)),
     }
-}
-
-/// The question before `reset --hard`; soft and mixed only move the branch pointer and never ask.
-pub fn reset_prompt(target: Oid, mode: ResetMode) -> Option<String> {
-    (mode == ResetMode::Hard).then(|| msg::confirm_reset_hard(short(target)))
 }
 
 /// The status-line word of a reset mode while it runs.
@@ -133,12 +133,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_a_hard_reset_asks() {
+    fn only_a_hard_reset_is_guarded() {
         let t = Oid([1; 20]);
-        assert!(reset_prompt(t, ResetMode::Soft).is_none());
-        assert!(reset_prompt(t, ResetMode::Mixed).is_none());
-        let hard = reset_prompt(t, ResetMode::Hard).unwrap();
-        assert!(hard.contains("0101010"), "{hard}");
+        assert_eq!(
+            reset_action(t, ResetMode::Soft),
+            Action::Reset {
+                target: t,
+                mode: ResetMode::Soft
+            }
+        );
+        assert_eq!(
+            reset_action(t, ResetMode::Hard),
+            Action::ResetHardGuarded(t)
+        );
     }
 
     #[test]

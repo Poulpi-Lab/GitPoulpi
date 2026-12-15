@@ -67,7 +67,13 @@ impl Backend {
                     )
                     .await?;
                 let chosen = super::default_remote::load(&self.repo_root());
-                Ok(self.submit_labelled(push_action_with(chosen.as_deref(), &refs, &remotes)?))
+                match push_action_with(chosen.as_deref(), &refs, &remotes) {
+                    Ok(action) => Ok(self.submit_labelled(action)),
+                    Err(why) => {
+                        self.offer_push_guidance(&refs, &remotes);
+                        Err(why)
+                    }
+                }
             }
             _ => unreachable!("start_transfer_now starts every other transfer"),
         }
@@ -95,13 +101,42 @@ impl Backend {
         label
     }
 
+    /// A push the plan refused on a repository with refs: the guided question (the terminal UI's
+    /// `run_push_button`), a branch to create on a detached HEAD, else a remote to add. The window asks it
+    /// (`Workspace::take_guided`).
+    fn offer_push_guidance(&self, refs: &[Ref], remotes: &[Remote]) {
+        use gitpoulpi_core::domain::guided::Guidance;
+        let guidance = if refs.is_empty() {
+            return;
+        } else if head_branch(refs).is_none() {
+            Guidance::DetachedHead {
+                operation: "push".into(),
+            }
+        } else if remotes.is_empty() {
+            Guidance::NoRemote {
+                operation: "push".into(),
+            }
+        } else {
+            return;
+        };
+        gitpoulpi_link::guided::offer(
+            &self.repo_root(),
+            gitpoulpi_link::guided::GuidedOffer {
+                guidance,
+                action: None,
+                ticket: None,
+            },
+        );
+    }
+
     /// The link's own check first: a refusal (nothing to undo, busy, blocked) is an `Err` with its
-    /// sentence and sends nothing.
+    /// sentence and sends nothing. A merge, rebase, cherry-pick or revert stopped leaves the guided
+    /// question too (finish or abort it, then the undo): the link's `start_undo_redo` offers it.
     fn start_undo_redo(&self, direction: Direction) -> Result<String, String> {
         self.with_link(|link| {
             let state = link.journal_state();
             match gitpoulpi_link::undo_ui::reason(&state, direction, link.undo_busy()) {
-                Some(why) => Err(why),
+                Some(_) => Err(link.start_undo_redo(direction)),
                 None => Ok(link.start_undo_redo(direction)),
             }
         })

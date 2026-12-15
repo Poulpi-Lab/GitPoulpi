@@ -343,12 +343,19 @@ impl Workspace {
             RefMenuEvent::Run(op) => {
                 let target = self.ref_menu.as_ref().map(|m| m.target.clone());
                 // A question's answer takes its held ticket on; only a close without one cancels it.
-                let held = matches!(op, crate::commands::refs_ops::RefOp::TransferRow(_))
-                    .then(|| (self.question_ticket.take(), self.pending_autostash.take()));
+                let held =
+                    matches!(op, crate::commands::refs_ops::RefOp::TransferRow(_)).then(|| {
+                        (
+                            self.question_ticket.take(),
+                            self.pending_autostash.take(),
+                            std::mem::take(&mut self.pending_guided),
+                        )
+                    });
                 self.close_ref_menu(window, cx);
-                if let Some((ticket, autostash)) = held {
+                if let Some((ticket, autostash, guided)) = held {
                     self.question_ticket = ticket;
                     self.pending_autostash = autostash;
+                    self.pending_guided = guided;
                 }
                 self.run_ref_op(*op, target, window, cx);
             }

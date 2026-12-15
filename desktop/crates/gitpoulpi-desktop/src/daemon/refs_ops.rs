@@ -376,17 +376,12 @@ fn delete_label() -> gitpoulpi_app::confirm_word::ConfirmWord {
     gitpoulpi_app::confirm_word::ConfirmWord::Delete
 }
 
-/// Delete a local branch: refused on the checked-out one (said, not hidden), asked about otherwise.
-pub fn delete_branch_plan(snap: &Snapshot, name: &str) -> Plan {
-    if let Some(why) = checked_out_refusal(snap, name) {
-        return Plan::Say(why);
-    }
-    confirm(
-        msg::menu_ref::confirm_delete_branch(name),
-        delete_label(),
-        Action::BranchDelete(name.to_string()),
-        msg::input::delete_branch(name),
-    )
+/// Delete a local branch: the daemon counts what the delete would lose first (`BranchDeleteCheck`, nothing
+/// deleted); its answer opens the confirmation, with the warning when commits would be lost, or the
+/// question for the checked-out branch (check out another one, then delete). The terminal UI's
+/// `RefContextAction::DeleteBranch`.
+pub fn delete_branch_plan(_snap: &Snapshot, name: &str) -> Plan {
+    Plan::submit(Action::BranchDeleteCheck(name.to_string()), String::new())
 }
 
 /// Delete the remote twin of a branch, and with `both` the local branch as well.

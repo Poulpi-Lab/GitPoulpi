@@ -217,34 +217,16 @@ impl LogPanel {
 
     // ---- reset and checkout --------------------------------------------------------------------------
 
-    /// Moves the current branch to the selected commit; a hard reset asks first.
-    pub fn reset(&mut self, mode: ResetMode, window: &mut Window, cx: &mut Context<Self>) {
+    /// Moves the current branch to the selected commit. A hard reset asks only when it would lose local
+    /// changes: the daemon refuses it then, and the refusal is the guided question (stash them first, or
+    /// discard them); with a clean tree Undo takes it back (the terminal UI's `ResetHardGuarded`).
+    pub fn reset(&mut self, mode: ResetMode, _window: &mut Window, cx: &mut Context<Self>) {
         let Some(target) = self.single(cx) else {
             return;
         };
         let started = msg::menu_log::resetting(ops::mode_word(mode), short(target));
-        match ops::reset_prompt(target, mode) {
-            None => {
-                self.backend.submit(ops::reset_action(target, mode));
-                self.say(started, cx);
-            }
-            Some(prompt) => {
-                let backend = self.backend.clone();
-                let me = cx.entity().downgrade();
-                // The terminal UI's `PendingDestructive::ResetHard` confirmation.
-                dialogs::confirm(
-                    window,
-                    cx,
-                    prompt,
-                    gitpoulpi_app::confirm_word::ConfirmWord::Reset,
-                    true,
-                    move |cx| {
-                        backend.submit(ops::reset_action(target, mode));
-                        let _ = me.update(cx, |this, cx| this.say(started, cx));
-                    },
-                );
-            }
-        }
+        self.backend.submit(ops::reset_action(target, mode));
+        self.say(started, cx);
     }
 
     /// Detaches HEAD onto the selected commit (nothing is lost, so it never asks).

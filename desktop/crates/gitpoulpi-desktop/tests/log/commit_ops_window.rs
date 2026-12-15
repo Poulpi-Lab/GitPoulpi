@@ -286,23 +286,16 @@ fn soft_and_mixed_resets_move_the_branch_without_asking_and_undo(cx: &mut TestAp
 }
 
 #[gpui_kit::test]
-fn a_hard_reset_asks_first_and_cancel_changes_nothing(cx: &mut TestAppContext) {
+fn a_hard_reset_on_a_clean_tree_runs_at_once_and_undo_puts_it_back(cx: &mut TestAppContext) {
     let repo = repo_with_side();
     let (window, ws) = open_log(cx, &repo, 4);
     let tip = oid_of_head(&repo);
     let target = oid(&repo, "HEAD~1");
     select(cx, &ws, target);
+    // Nothing would be lost: no question (the terminal UI's `ResetHardGuarded`); with local changes the
+    // daemon refuses it and the guided question asks (`guided_window.rs`).
     run(cx, window, "palette.reset_to_selected_commit_hard");
-    assert!(dialog_open(cx, window), "reset --hard asks first");
-    let title = cx
-        .update(|cx| dialogs::current(cx).map(|d| d.read(cx).spec().lines.join(" ")))
-        .unwrap();
-    assert!(title.contains("--hard"), "{title}");
-    answer(cx, window, 1);
-    assert_eq!(oid_of_head(&repo), tip, "Cancel moved nothing");
-
-    run(cx, window, "palette.reset_to_selected_commit_hard");
-    answer(cx, window, 0);
+    assert!(!dialog_open(cx, window), "a clean tree is not asked about");
     wait_until(cx, "the branch and the files moved", |_| {
         oid_of_head(&repo) == target && !repo.root().join("b.txt").exists()
     });

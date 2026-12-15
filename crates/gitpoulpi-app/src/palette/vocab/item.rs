@@ -57,6 +57,10 @@ pub struct ItemAvail {
     pub split_fits: bool,
     /// The composer is there (the host takes comments).
     pub composer: bool,
+    /// Why the keyboard's task box cannot be ticked (`None`: it can).
+    pub task: Option<&'static str>,
+    /// The selected entry has task boxes.
+    pub has_tasks: bool,
 }
 
 /// What the view can be asked to do. The palette lists one entry per value.
@@ -87,6 +91,10 @@ pub enum ItemCmd {
     ToggleSplit,
     Send,
     ToggleInternal,
+    /// Tick or untick the selected entry's task box the keyboard is on.
+    ToggleTask,
+    /// Move the keyboard to the selected entry's next task box.
+    NextTask,
     Close,
 }
 
@@ -131,6 +139,8 @@ impl ItemCmd {
             Self::Delete => a.delete,
             Self::ToggleEvents => (!a.has_events).then_some(msg::WHY_NO_EVENTS.get()),
             Self::Send => a.send,
+            Self::ToggleTask => a.task,
+            Self::NextTask => (!a.has_tasks).then_some(msg::WHY_NO_TASK.get()),
         }
     }
 }

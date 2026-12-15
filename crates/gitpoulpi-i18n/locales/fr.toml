@@ -5052,6 +5052,8 @@ undo_label_key = "Annuler {label} · {key}"
 redo_label_key = "Rétablir {label} · {key}"
 nothing_to_undo_comment = "rien à annuler (un commentaire publié sur un hébergeur ne s'annule pas ici : modifiez-le ou supprimez-le)"
 tip_nothing_to_undo_comment = "Rien à annuler (un commentaire publié sur un hébergeur ne s'annule pas ici : modifiez-le ou supprimez-le)"
+nothing_to_undo_task = "rien à annuler (un élément de tâche coché sur un hébergeur ne s'annule pas ici : cochez-le à nouveau)"
+tip_nothing_to_undo_task = "Rien à annuler (un élément de tâche coché sur un hébergeur ne s'annule pas ici : cochez-le à nouveau)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "les actions les plus récentes ne sont pas celles d'une même séquence"
 # context: status line while a sequence run is being undone
@@ -10752,6 +10754,17 @@ noun_text = "texte"
 why_no_text = "il n'y a pas de texte à copier ici"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Conversation : Copier le texte"
+palette_toggle_task = "Conversation : Cocher ou décocher l'élément de tâche"
+palette_next_task = "Conversation : Élément de tâche suivant"
+why_no_task = "l'entrée sélectionnée n'a pas d'éléments de tâche"
+why_task_not_request = "seules les {$prs} ont des éléments de tâche à cocher ici"
+why_task_description = "cet hébergeur ne permet pas de modifier la description"
+why_task_comments = "cet hébergeur ne permet pas de modifier ce texte"
+why_task_permission = "vous ne pouvez pas modifier ce texte"
+why_task_markup = "ce texte n'est pas en Markdown"
+task_gone = "cet élément de tâche n'est plus dans le texte : rien n'a été écrit"
+task_changed = "cet élément de tâche a changé sur l'hébergeur : rien n'a été écrit"
+task_failed = "non coché : {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

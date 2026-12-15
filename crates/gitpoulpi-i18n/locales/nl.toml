@@ -5040,6 +5040,8 @@ undo_label_key = "{label} ongedaan maken · {key}"
 redo_label_key = "{label} opnieuw doen · {key}"
 nothing_to_undo_comment = "niets om ongedaan te maken (een opmerking op een host kan hier niet ongedaan worden gemaakt: bewerk of verwijder hem)"
 tip_nothing_to_undo_comment = "Niets om ongedaan te maken (een opmerking op een host kan hier niet ongedaan worden gemaakt: bewerk of verwijder hem)"
+nothing_to_undo_task = "niets om ongedaan te maken (een taakitem dat op een host is aangevinkt kan hier niet ongedaan worden gemaakt: vink het opnieuw om)"
+tip_nothing_to_undo_task = "Niets om ongedaan te maken (een taakitem dat op een host is aangevinkt kan hier niet ongedaan worden gemaakt: vink het opnieuw om)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "de nieuwste acties zijn niet één reeksuitvoering"
 # context: status line while a sequence run is being undone
@@ -10734,6 +10736,17 @@ noun_text = "tekst"
 why_no_text = "er is hier geen tekst om te kopiëren"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Gesprek: Tekst kopiëren"
+palette_toggle_task = "Gesprek: Taakitem aan- of uitvinken"
+palette_next_task = "Gesprek: Volgend taakitem"
+why_no_task = "het geselecteerde item heeft geen taakitems"
+why_task_not_request = "taakitems worden alleen in {$prs} aangevinkt"
+why_task_description = "deze host laat je de beschrijving niet bewerken"
+why_task_comments = "deze host laat je deze tekst niet bewerken"
+why_task_permission = "je kunt deze tekst niet bewerken"
+why_task_markup = "deze tekst is geen Markdown"
+task_gone = "dat taakitem staat niet meer in de tekst: er is niets geschreven"
+task_changed = "dat taakitem is op de host gewijzigd: er is niets geschreven"
+task_failed = "niet aangevinkt: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

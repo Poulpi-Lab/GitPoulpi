@@ -17,6 +17,8 @@ async-trait.workspace = true
 # Decodes non-UTF-8 content for `git.default_encoding` (pure Rust, no I/O).
 encoding_rs.workspace = true
 imara-diff.workspace = true
+# Finds the task items of a Markdown text (`task_list`; pure Rust, no I/O).
+pulldown-cmark.workspace = true
 serde.workspace = true
 regex.workspace = true
 # The content hash a script is trusted by (pure Rust, no I/O).

@@ -1044,6 +1044,8 @@ applicano. I tasti sono quelli predefiniti.
 | Conversazione: Apri il codice della discussione | `G` |
 | Conversazione: Copia il link della voce | `y` |
 | Conversazione: Copia il testo | `Ctrl+C` |
+| Conversazione: Spunta o togli la spunta all'elemento di attività | `Space` |
+| Conversazione: Elemento di attività successivo | `T` |
 | Conversazione: Apri nel browser | `o` |
 | Conversazione: Modifica il commento | `e` |
 | Conversazione: Elimina il commento | `d` |

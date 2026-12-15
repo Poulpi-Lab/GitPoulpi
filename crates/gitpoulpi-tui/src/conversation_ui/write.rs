@@ -1,4 +1,5 @@
-//! Writing to the host: post, reply, edit and delete a comment.
+//! Writing to the host: post, reply, edit and delete a comment, and tick a
+//! task item of the description or a comment (`tasks`).
 //!
 //! Like the reads, a write is a plain thread over a channel drained by the
 //! render loop. The widget shows the effect at once (an optimistic entry, an
@@ -63,6 +64,33 @@ pub(crate) fn start(
                 }
             };
             let (project, key) = (&source.project, &source.key);
+            if let WriteOp::Task(toggle) = &op {
+                let done = gitpoulpi_hosting::conversation::tasks::toggle(
+                    client.as_ref(),
+                    project,
+                    key,
+                    toggle,
+                )
+                .await;
+                match done {
+                    Ok(done) => {
+                        if done.changed {
+                            crate::hosting_notify::notify_item(
+                                &source.integration.id,
+                                project,
+                                key,
+                                op.change(),
+                            );
+                        }
+                        let _ = tx.send_notify(WMsg::Done(Box::new(Ok(done.comment))));
+                    }
+                    Err(e) => {
+                        let why = super::tasks::error_text(&e);
+                        let _ = tx.send_notify(WMsg::Done(Box::new(Err(why))));
+                    }
+                }
+                return;
+            }
             let result: gitpoulpi_hosting::Result<Option<Comment>> = match &op {
                 WriteOp::Post { body, internal } => client
                     .post_item_comment(project, key, body, *internal)
@@ -83,6 +111,7 @@ pub(crate) fn start(
                     .delete_item_comment(project, key, id)
                     .await
                     .map(|()| None),
+                WriteOp::Task(_) => return,
             };
             match result {
                 Ok(comment) => {
@@ -92,13 +121,7 @@ pub(crate) fn start(
                         &source.integration.id,
                         project,
                         key,
-                        match &op {
-                            WriteOp::Post { .. } | WriteOp::Reply { .. } => {
-                                gitpoulpi_ipc::HostingChange::Posted
-                            }
-                            WriteOp::Edit { .. } => gitpoulpi_ipc::HostingChange::Edited,
-                            WriteOp::Delete { .. } => gitpoulpi_ipc::HostingChange::Deleted,
-                        },
+                        op.change(),
                     );
                     let _ = tx.send_notify(WMsg::Done(Box::new(Ok(comment))));
                     // A first post can teach an App bot's login.
@@ -226,6 +249,10 @@ impl Conversation {
             _ => None,
         };
         let backup = self.entries.clone();
+        let header_backup = self.header.clone();
+        if let WriteOp::Task(toggle) = &op {
+            apply_task(self.header.as_mut(), &mut self.entries, toggle);
+        }
         if pending.is_some() {
             self.select_when_laid_out = Some(format!("c{PENDING}{}", self.write_seq));
         }
@@ -238,7 +265,11 @@ impl Conversation {
             conversation,
             op.clone(),
         ));
-        self.writing = Some(Writing { op, backup });
+        self.writing = Some(Writing {
+            op,
+            backup,
+            header_backup,
+        });
         true
     }
 
@@ -285,6 +316,13 @@ impl Conversation {
                                 }
                             }
                             settle(&mut self.entries, &w.op, answer);
+                            // The host's whole description may differ from
+                            // the one shown beyond the box: read it again.
+                            if let WriteOp::Task(t) = &w.op {
+                                if t.target == gitpoulpi_hosting::conversation::tasks::TaskTarget::Description {
+                                    self.stale = true;
+                                }
+                            }
                             self.write_done = Some(WriteDone {
                                 op: w.op,
                                 result: Ok(()),
@@ -292,7 +330,12 @@ impl Conversation {
                         }
                         Err(why) => {
                             self.entries = w.backup;
+                            self.header = w.header_backup;
                             self.select_when_laid_out = None;
+                            // A refused tick: the text may have moved on.
+                            if matches!(w.op, WriteOp::Task(_)) {
+                                self.stale = true;
+                            }
                             self.write_done = Some(WriteDone {
                                 op: w.op,
                                 result: Err(why),
@@ -318,6 +361,7 @@ impl Conversation {
                     self.write_rx = None;
                     if let Some(w) = self.writing.take() {
                         self.entries = w.backup;
+                        self.header = w.header_backup;
                         self.write_done = Some(WriteDone {
                             op: w.op,
                             result: Err(gitpoulpi_i18n::msg::item_view::LOAD_STOPPED

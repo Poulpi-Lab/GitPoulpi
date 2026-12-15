@@ -1035,6 +1035,8 @@ die Standardtasten.
 | Unterhaltung: Code des Threads öffnen | `G` |
 | Unterhaltung: Link des Eintrags kopieren | `y` |
 | Unterhaltung: Text kopieren | `Ctrl+C` |
+| Unterhaltung: Aufgabenpunkt umschalten | `Space` |
+| Unterhaltung: Nächster Aufgabenpunkt | `T` |
 | Unterhaltung: Im Browser öffnen | `o` |
 | Unterhaltung: Kommentar bearbeiten | `e` |
 | Unterhaltung: Kommentar löschen | `d` |

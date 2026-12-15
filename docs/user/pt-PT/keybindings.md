@@ -1038,6 +1038,8 @@ As teclas são as predefinidas.
 | Conversa: abrir o código da discussão | `G` |
 | Conversa: copiar a ligação da entrada | `y` |
 | Conversa: copiar o texto | `Ctrl+C` |
+| Conversa: marcar ou desmarcar o item de tarefa | `Space` |
+| Conversa: item de tarefa seguinte | `T` |
 | Conversa: abrir no navegador | `o` |
 | Conversa: editar comentário | `e` |
 | Conversa: eliminar comentário | `d` |

@@ -1038,6 +1038,8 @@ zastosowania. Klawisze są domyślne.
 | Rozmowa: Otwórz kod wątku | `G` |
 | Rozmowa: Kopiuj link wpisu | `y` |
 | Rozmowa: Kopiuj tekst | `Ctrl+C` |
+| Rozmowa: Zaznacz lub odznacz punkt zadania | `Space` |
+| Rozmowa: Następny punkt zadania | `T` |
 | Rozmowa: Otwórz w przeglądarce | `o` |
 | Rozmowa: Edytuj komentarz | `e` |
 | Rozmowa: Usuń komentarz | `d` |

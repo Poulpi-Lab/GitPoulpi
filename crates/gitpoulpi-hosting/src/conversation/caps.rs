@@ -21,6 +21,10 @@ pub struct ConversationCaps {
     pub read_flavor: MarkupFlavor,
     pub write_flavor: MarkupFlavor,
     pub max_body: Option<usize>,
+    /// The description of a pull / merge request can be replaced (what a
+    /// task list tick in it writes). Issues never: only requests are ticked.
+    #[serde(default)]
+    pub edit_description: bool,
 }
 
 impl ConversationCaps {
@@ -39,6 +43,7 @@ impl ConversationCaps {
         read_flavor: MarkupFlavor::PlainText,
         write_flavor: MarkupFlavor::PlainText,
         max_body: None,
+        edit_description: false,
     };
 
     /// GitHub: issues have a flat comment list, pull requests also threads.
@@ -57,6 +62,7 @@ impl ConversationCaps {
             read_flavor: MarkupFlavor::Gfm,
             write_flavor: MarkupFlavor::Gfm,
             max_body: Some(65_536),
+            edit_description: kind == ItemKind::PullRequest,
         }
     }
 
@@ -78,6 +84,7 @@ impl ConversationCaps {
             read_flavor: MarkupFlavor::GiteaMd,
             write_flavor: MarkupFlavor::GiteaMd,
             max_body: None,
+            edit_description: pr,
         }
     }
 
@@ -107,6 +114,7 @@ impl ConversationCaps {
                 MarkupFlavor::Html
             },
             max_body: Some(150_000),
+            edit_description: pr,
         }
     }
 
@@ -131,6 +139,7 @@ impl ConversationCaps {
             read_flavor: MarkupFlavor::BitbucketMd,
             write_flavor: MarkupFlavor::BitbucketMd,
             max_body: None,
+            edit_description: true,
         }
     }
 
@@ -155,6 +164,9 @@ impl ConversationCaps {
             read_flavor: MarkupFlavor::PlainText,
             write_flavor: MarkupFlavor::PlainText,
             max_body: None,
+            // The description is the commit message: a new text is a new
+            // patch set, not an edit.
+            edit_description: false,
         }
     }
 
@@ -174,6 +186,7 @@ impl ConversationCaps {
             read_flavor: MarkupFlavor::GitlabMd,
             write_flavor: MarkupFlavor::GitlabMd,
             max_body: Some(1_000_000),
+            edit_description: kind == ItemKind::PullRequest,
         }
     }
 

@@ -1039,6 +1039,8 @@ Klávesy jsou výchozí.
 | Konverzace: Otevřít kód vlákna | `G` |
 | Konverzace: Kopírovat odkaz záznamu | `y` |
 | Konverzace: Kopírovat text | `Ctrl+C` |
+| Konverzace: Zaškrtnout nebo odškrtnout položku úkolu | `Space` |
+| Konverzace: Další položka úkolu | `T` |
 | Konverzace: Otevřít v prohlížeči | `o` |
 | Konverzace: Upravit komentář | `e` |
 | Konverzace: Smazat komentář | `d` |

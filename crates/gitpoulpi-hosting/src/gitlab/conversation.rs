@@ -452,6 +452,21 @@ impl GitLabClient {
         ))
     }
 
+    /// `PUT /merge_requests/{iid}` with the new `description`.
+    pub(super) async fn conv_edit_description(
+        &self,
+        project: &str,
+        number: u64,
+        body: &str,
+    ) -> Result<()> {
+        let url = self.item_url(project, &ItemKey::pull_request(number), "");
+        let response = self
+            .transport
+            .send(self.put(url, &json!({ "description": body })))
+            .await?;
+        response.error_for_status("editing a GitLab merge request description")
+    }
+
     pub(super) async fn conv_edit(
         &self,
         project: &str,

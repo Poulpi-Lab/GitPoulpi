@@ -1277,3 +1277,16 @@ repo-auth = "此仓库用哪个身份进行认证（HTTPS 和 SSH）：本机自
 "cherry-pick --autostash" = '把妨碍此操作的本地更改 stash 起来，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
 "revert --autostash" = '把妨碍此操作的本地更改 stash 起来，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
 "hosting checkout-pr --autostash" = '把妨碍此操作的本地更改 stash 起来，执行操作后再 pop 该 stash（即 `general.auto_stash = "always"` 的行为）'
+"hosting review task-toggle" = "通过托管平台的 API 勾选或取消勾选 pull/merge request 描述中(或用 `--comment` 指定的评论中)的一个任务项。会先重新读取文本,如果该项在此期间已被更改,则不写入任何内容。这是对外操作,不记入撤销日志:再次切换同一项即可恢复"
+"hosting review task-toggle --check" = "勾选(已勾选时不发送任何内容)"
+"hosting review task-toggle --comment" = "该项位于此评论中(其 ID 与 `tasks` 输出一致),而不是描述中"
+"hosting review task-toggle --expect" = "你读到的该项文字:如果该索引处的项现在内容不同,则不写入任何内容"
+"hosting review task-toggle --id" = "哪个集成（见 `hosting prs`）"
+"hosting review task-toggle --index" = "该项在其文本中的索引,从 0 开始,与 `tasks` 输出一致"
+"hosting review task-toggle --project" = "项目，当它不是当前仓库时"
+"hosting review task-toggle --reference" = "pull/merge request(见 `conversation`)"
+"hosting review task-toggle --uncheck" = "取消勾选(未勾选时不发送任何内容)"
+"hosting review tasks" = "列出 pull/merge request 描述和评论中的任务项(`- [ ]` / `- [x]`),附带 `task-toggle` 使用的索引,以及每段文本能否在此编辑。只读"
+"hosting review tasks --id" = "哪个集成（见 `hosting prs`）"
+"hosting review tasks --project" = "项目，当它不是当前仓库时"
+"hosting review tasks --reference" = "pull/merge request(见 `conversation`)"

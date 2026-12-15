@@ -57,6 +57,13 @@ pub(crate) enum Look {
     Dim,
     /// A real button of the text (the "Open diagram" under a mermaid block).
     Button,
+    /// The box of task item `index` of the text (`[x]` when `done`): dim
+    /// like the other marks; a surface that can tick it styles and hits it
+    /// itself ([`task_boxes`]).
+    Task {
+        index: usize,
+        done: bool,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -165,7 +172,7 @@ pub(crate) fn look_style(look: Look, base: Style) -> Style {
         Look::Heading => base.fg(t.ui.accent).add_modifier(Modifier::BOLD),
         Look::Quote => base.fg(t.ui.muted).add_modifier(Modifier::ITALIC),
         Look::Marker => base.fg(t.ui.accent),
-        Look::Dim => base.fg(t.ui.muted),
+        Look::Dim | Look::Task { .. } => base.fg(t.ui.muted),
         Look::Button => base
             .fg(t.ui.on_accent)
             .bg(t.ui.accent)
@@ -210,7 +217,7 @@ pub(crate) fn paint(
             break;
         }
         let mut style = look_style(span.look, base);
-        if code && span.look != Look::Dim && span.look != Look::Marker {
+        if code && !matches!(span.look, Look::Dim | Look::Marker | Look::Task { .. }) {
             style = base.bg(th().ui.side_bg);
         }
         if let Some(hl) = span.hl {
@@ -229,4 +236,22 @@ pub(crate) fn paint(
         cx = nx;
     }
     hits
+}
+
+/// Where [`paint`] put the task boxes of `line` drawn at (`x`, `y`), at most
+/// `max` cells wide: each box's rect (its three cells), index and state.
+pub(crate) fn task_boxes(x: u16, y: u16, max: u16, line: &MdLine) -> Vec<(Rect, usize, bool)> {
+    let mut out = Vec::new();
+    let end = u32::from(x) + u32::from(max);
+    let mut cx = u32::from(x);
+    for span in &line.spans {
+        let w = crate::cell_text::cells(&span.text) as u32;
+        if let Look::Task { index, done } = span.look {
+            if cx + w <= end {
+                out.push((Rect::new(cx as u16, y, w as u16, 1), index, done));
+            }
+        }
+        cx += w;
+    }
+    out
 }

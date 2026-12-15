@@ -1280,3 +1280,16 @@ repo-auth = "Met welke identiteit deze repository zich authenticeert (HTTPS en S
 "cherry-pick --autostash" = 'Stasht lokale wijzigingen die dit blokkeren, voert het uit en popt dan de stash (wat `general.auto_stash = "always"` doet)'
 "revert --autostash" = 'Stasht lokale wijzigingen die dit blokkeren, voert het uit en popt dan de stash (wat `general.auto_stash = "always"` doet)'
 "hosting checkout-pr --autostash" = 'Stasht lokale wijzigingen die dit blokkeren, voert het uit en popt dan de stash (wat `general.auto_stash = "always"` doet)'
+"hosting review task-toggle" = "Vinkt een taakitem in de beschrijving van een pull/merge request (of met `--comment` in een opmerking) aan of uit via de API van de host. De tekst wordt eerst opnieuw gelezen en er wordt niets geschreven als het item intussen is gewijzigd. Uitgaande actie, niet in het ongedaan-maken-journaal: hetzelfde item opnieuw omzetten is de weg terug"
+"hosting review task-toggle --check" = "Aanvinken (er wordt niets verstuurd als het al aangevinkt is)"
+"hosting review task-toggle --comment" = "Het item staat in deze opmerking (de id, zoals `tasks` die toont) in plaats van in de beschrijving"
+"hosting review task-toggle --expect" = "De tekst van het item zoals u die las: als het item op die index nu iets anders zegt, wordt er niets geschreven"
+"hosting review task-toggle --id" = "Welke integratie (zie `hosting prs`)"
+"hosting review task-toggle --index" = "De index van het item in de tekst, vanaf 0, zoals `tasks` die toont"
+"hosting review task-toggle --project" = "Het project, als het niet de huidige repository is"
+"hosting review task-toggle --reference" = "De pull/merge request (zie `conversation`)"
+"hosting review task-toggle --uncheck" = "Uitvinken (er wordt niets verstuurd als het niet aangevinkt is)"
+"hosting review tasks" = "De taakitems (`- [ ]` / `- [x]`) van de beschrijving en opmerkingen van een pull/merge request, met de index die `task-toggle` gebruikt en of elke tekst hier bewerkt kan worden. Alleen lezen"
+"hosting review tasks --id" = "Welke integratie (zie `hosting prs`)"
+"hosting review tasks --project" = "Het project, als het niet de huidige repository is"
+"hosting review tasks --reference" = "De pull/merge request (zie `conversation`)"

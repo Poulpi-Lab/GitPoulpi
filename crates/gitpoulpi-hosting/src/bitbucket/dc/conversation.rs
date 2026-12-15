@@ -366,6 +366,39 @@ impl BitbucketDcClient {
         self.conv_get(url, "reading a Bitbucket comment").await
     }
 
+    /// `PUT /pull-requests/{id}` with the new `description`. The host wants
+    /// the request's `version` (a stale one is refused, never overwritten),
+    /// and its title and reviewers are sent back as read, so they stay.
+    pub(crate) async fn conv_edit_description(
+        &self,
+        project: &str,
+        number: u64,
+        body: &str,
+    ) -> Result<()> {
+        let url = self.conv_pr_url(project, &ItemKey::pull_request(number), "")?;
+        let current = self
+            .conv_get(url.clone(), "reading a Bitbucket pull request")
+            .await?;
+        let mut update = json!({
+            "version": current["version"].as_u64().unwrap_or_default(),
+            "title": current["title"].as_str().unwrap_or_default(),
+            "description": body,
+        });
+        if let Some(reviewers) = current["reviewers"].as_array() {
+            update["reviewers"] = Value::Array(
+                reviewers
+                    .iter()
+                    .map(|r| json!({ "user": { "name": r["user"]["name"] } }))
+                    .collect(),
+            );
+        }
+        let response = self
+            .transport
+            .send(self.authed(HttpRequest::put_json(url, &update)))
+            .await?;
+        response.error_for_status("editing a Bitbucket pull request description")
+    }
+
     pub(crate) async fn conv_edit(
         &self,
         project: &str,

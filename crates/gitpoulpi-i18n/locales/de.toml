@@ -5045,6 +5045,8 @@ undo_label_key = "{label} rückgängig · {key}"
 redo_label_key = "{label} wiederholen · {key}"
 nothing_to_undo_comment = "nichts rückgängig zu machen (ein an einen Host gesendeter Kommentar lässt sich hier nicht rückgängig machen: bearbeiten oder löschen Sie ihn stattdessen)"
 tip_nothing_to_undo_comment = "Nichts rückgängig zu machen (ein an einen Host gesendeter Kommentar lässt sich hier nicht rückgängig machen: bearbeiten oder löschen Sie ihn stattdessen)"
+nothing_to_undo_task = "nichts rückgängig zu machen (ein auf einem Host abgehakter Aufgabenpunkt lässt sich hier nicht rückgängig machen: schalten Sie ihn erneut um)"
+tip_nothing_to_undo_task = "Nichts rückgängig zu machen (ein auf einem Host abgehakter Aufgabenpunkt lässt sich hier nicht rückgängig machen: schalten Sie ihn erneut um)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "die neuesten Aktionen gehören nicht zu einer einzelnen Sequenz"
 # context: status line while a sequence run is being undone
@@ -10868,6 +10870,17 @@ noun_text = "Text"
 why_no_text = "hier gibt es keinen Text zum Kopieren"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Unterhaltung: Text kopieren"
+palette_toggle_task = "Unterhaltung: Aufgabenpunkt umschalten"
+palette_next_task = "Unterhaltung: Nächster Aufgabenpunkt"
+why_no_task = "der gewählte Eintrag hat keine Aufgabenpunkte"
+why_task_not_request = "Aufgabenpunkte werden nur in {$prs} abgehakt"
+why_task_description = "dieser Host erlaubt kein Bearbeiten der Beschreibung"
+why_task_comments = "dieser Host erlaubt kein Bearbeiten dieses Texts"
+why_task_permission = "Sie können diesen Text nicht bearbeiten"
+why_task_markup = "dieser Text ist kein Markdown"
+task_gone = "dieser Aufgabenpunkt steht nicht mehr im Text: nichts wurde geschrieben"
+task_changed = "dieser Aufgabenpunkt wurde auf dem Host geändert: nichts wurde geschrieben"
+task_failed = "nicht abgehakt: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

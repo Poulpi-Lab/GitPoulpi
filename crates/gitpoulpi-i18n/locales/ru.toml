@@ -5034,6 +5034,8 @@ undo_label_key = "Отменить {label} · {key}"
 redo_label_key = "Повторить {label} · {key}"
 nothing_to_undo_comment = "отменять нечего (опубликованный на хостинге комментарий отсюда не отменить: измените или удалите его)"
 tip_nothing_to_undo_comment = "Отменять нечего (опубликованный на хостинге комментарий отсюда не отменить: измените или удалите его)"
+nothing_to_undo_task = "отменять нечего (отметку пункта задачи на хостинге отсюда не отменить: переключите его ещё раз)"
+tip_nothing_to_undo_task = "Отменять нечего (отметку пункта задачи на хостинге отсюда не отменить: переключите его ещё раз)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "последние действия не относятся к одному запуску последовательности"
 # context: status line while a sequence run is being undone
@@ -10871,6 +10873,17 @@ noun_text = "текст"
 why_no_text = "здесь нет текста для копирования"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Обсуждение: копировать текст"
+palette_toggle_task = "Обсуждение: отметить или снять отметку с пункта задачи"
+palette_next_task = "Обсуждение: следующий пункт задачи"
+why_no_task = "в выбранной записи нет пунктов задач"
+why_task_not_request = "пункты задач здесь отмечаются только для типа «{$pr}»"
+why_task_description = "этот хостинг не позволяет изменять описание"
+why_task_comments = "этот хостинг не позволяет изменять этот текст"
+why_task_permission = "вы не можете изменить этот текст"
+why_task_markup = "этот текст не в формате Markdown"
+task_gone = "этого пункта задачи больше нет в тексте: ничего не записано"
+task_changed = "этот пункт задачи изменился на хостинге: ничего не записано"
+task_failed = "отметка не сохранена: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

@@ -1040,6 +1040,8 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Conversation: Open Code of Thread | `G` |
 | Conversation: Copy Link of Entry | `y` |
 | Conversation: Copy Text | `Ctrl+C` |
+| Conversation: Toggle Task Item | `Space` |
+| Conversation: Next Task Item | `T` |
 | Conversation: Open in Browser | `o` |
 | Conversation: Edit Comment | `e` |
 | Conversation: Delete Comment | `d` |

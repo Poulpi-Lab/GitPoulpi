@@ -5042,6 +5042,8 @@ undo_label_key = "Cofnij: {label} · {key}"
 redo_label_key = "Ponów: {label} · {key}"
 nothing_to_undo_comment = "nic do cofnięcia (komentarza opublikowanego na hoście nie da się tu cofnąć: edytuj go lub usuń)"
 tip_nothing_to_undo_comment = "Nic do cofnięcia (komentarza opublikowanego na hoście nie da się tu cofnąć: edytuj go lub usuń)"
+nothing_to_undo_task = "nic do cofnięcia (punktu zadania zaznaczonego na hoście nie da się tu cofnąć: przełącz go ponownie)"
+tip_nothing_to_undo_task = "Nic do cofnięcia (punktu zadania zaznaczonego na hoście nie da się tu cofnąć: przełącz go ponownie)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "najnowsze akcje nie są jednym uruchomieniem sekwencji"
 # context: status line while a sequence run is being undone
@@ -10723,6 +10725,17 @@ noun_text = "tekst"
 why_no_text = "nie ma tu tekstu do skopiowania"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Rozmowa: Kopiuj tekst"
+palette_toggle_task = "Rozmowa: Zaznacz lub odznacz punkt zadania"
+palette_next_task = "Rozmowa: Następny punkt zadania"
+why_no_task = "wybrany wpis nie ma punktów zadań"
+why_task_not_request = "tylko {$prs} mają tu punkty zadań do zaznaczenia"
+why_task_description = "ten host nie pozwala edytować opisu"
+why_task_comments = "ten host nie pozwala edytować tego tekstu"
+why_task_permission = "nie możesz edytować tego tekstu"
+why_task_markup = "ten tekst nie jest w Markdown"
+task_gone = "tego punktu zadania nie ma już w tekście: nic nie zapisano"
+task_changed = "ten punkt zadania zmienił się na hoście: nic nie zapisano"
+task_failed = "nie zaznaczono: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

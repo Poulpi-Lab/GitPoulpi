@@ -84,6 +84,8 @@ fn is_open_world(name: &str) -> bool {
             | "hosting_review_conversation"
             | "hosting_review_comment_edit"
             | "hosting_review_comment_delete"
+            | "hosting_review_tasks"
+            | "hosting_review_task_toggle"
             | "hosting_issue_comments"
             | "hosting_issue_comment"
             | "hosting_issue_comment_edit"

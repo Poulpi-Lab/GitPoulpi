@@ -2939,6 +2939,18 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
     )
     .requires(crate::features::Feature::Conversation),
     entry(
+        gitpoulpi_i18n::msg::item_view::PALETTE_TOGGLE_TASK,
+        "Space",
+        PaletteCommand::Item(crate::palette::vocab::item::ItemCmd::ToggleTask),
+    )
+    .requires(crate::features::Feature::Conversation),
+    entry(
+        gitpoulpi_i18n::msg::item_view::PALETTE_NEXT_TASK,
+        "T",
+        PaletteCommand::Item(crate::palette::vocab::item::ItemCmd::NextTask),
+    )
+    .requires(crate::features::Feature::Conversation),
+    entry(
         gitpoulpi_i18n::msg::item_view::PALETTE_OPEN_BROWSER,
         "o",
         PaletteCommand::Item(crate::palette::vocab::item::ItemCmd::OpenBrowser),

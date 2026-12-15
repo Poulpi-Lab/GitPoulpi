@@ -5045,6 +5045,8 @@ undo_label_key = "Ångra {label} · {key}"
 redo_label_key = "Gör om {label} · {key}"
 nothing_to_undo_comment = "inget att ångra (en kommentar som publicerats på en värd kan inte ångras här: redigera eller ta bort den i stället)"
 tip_nothing_to_undo_comment = "Inget att ångra (en kommentar som publicerats på en värd kan inte ångras här: redigera eller ta bort den i stället)"
+nothing_to_undo_task = "inget att ångra (en uppgiftspunkt som bockats i på en värd kan inte ångras här: växla den igen i stället)"
+tip_nothing_to_undo_task = "Inget att ångra (en uppgiftspunkt som bockats i på en värd kan inte ångras här: växla den igen i stället)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "de senaste åtgärderna är inte en sekvenskörning"
 # context: status line while a sequence run is being undone
@@ -10740,6 +10742,17 @@ noun_text = "text"
 why_no_text = "det finns ingen text att kopiera här"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Konversation: Kopiera text"
+palette_toggle_task = "Konversation: Bocka i eller ur uppgiftspunkt"
+palette_next_task = "Konversation: Nästa uppgiftspunkt"
+why_no_task = "den valda posten har inga uppgiftspunkter"
+why_task_not_request = "uppgiftspunkter bockas bara i på {$prs}"
+why_task_description = "den här värden låter dig inte redigera beskrivningen"
+why_task_comments = "den här värden låter dig inte redigera den här texten"
+why_task_permission = "du kan inte redigera den här texten"
+why_task_markup = "den här texten är inte Markdown"
+task_gone = "den uppgiftspunkten finns inte längre i texten: inget skrevs"
+task_changed = "den uppgiftspunkten har ändrats på värden: inget skrevs"
+task_failed = "inte ibockad: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

@@ -32,6 +32,19 @@ pub(crate) enum What {
     Entry(usize),
 }
 
+/// Whose text a Markdown line is: what ticking one of its task boxes edits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Text {
+    /// The description of the request.
+    Description,
+    /// The comment the item is.
+    Comment,
+    /// Comment `n` of the code thread the item is.
+    ThreadComment(usize),
+    /// A review's summary (no host edits it from here).
+    Review,
+}
+
 /// One selectable item: the description, a comment, a review, a code thread
 /// or an event.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,8 +72,8 @@ pub(crate) enum Row {
     /// A comment of a thread: its author and time. `usize` after the item is
     /// the index into the thread's comments.
     Sub(usize, usize),
-    /// One line of Markdown, `indent` cells in.
-    Body(usize, Arc<Doc>, usize, u16),
+    /// One line of Markdown, `indent` cells in, of the text `Text` names.
+    Body(usize, Arc<Doc>, usize, u16, Text),
     /// "No description" under a description that is empty.
     Empty(usize),
     /// The reactions of a comment, already worded (`+1 3  heart 1`).
@@ -172,7 +185,7 @@ pub(crate) fn build(input: &Input, content_width: usize, key: LayoutKey) -> Layo
         if h.body.text.trim().is_empty() {
             out.rows.push(Row::Empty(item));
         } else {
-            push_doc(&mut out, item, doc, BODY_INDENT);
+            push_doc(&mut out, item, doc, BODY_INDENT, Text::Description);
         }
         out.rows.push(Row::Blank);
         close(&mut out, item);
@@ -195,14 +208,15 @@ pub(crate) fn build(input: &Input, content_width: usize, key: LayoutKey) -> Layo
         match entry {
             TimelineEntry::Comment(c) => {
                 out.rows.push(Row::Head(item));
-                comment_body(&mut out, item, c, content_width, BODY_INDENT, &input.ctx);
+                let at = (BODY_INDENT, Text::Comment);
+                comment_body(&mut out, item, c, content_width, at, &input.ctx);
                 out.rows.push(Row::Blank);
             }
             TimelineEntry::Review(r) => {
                 out.rows.push(Row::Head(item));
                 if !r.body.text.trim().is_empty() {
                     let doc = body_doc(&r.body, content_width, BODY_INDENT, &input.ctx);
-                    push_doc(&mut out, item, doc, BODY_INDENT);
+                    push_doc(&mut out, item, doc, BODY_INDENT, Text::Review);
                 }
                 out.rows.push(Row::Blank);
             }
@@ -217,7 +231,8 @@ pub(crate) fn build(input: &Input, content_width: usize, key: LayoutKey) -> Layo
                 }
                 for (ci, c) in t.comments.iter().enumerate() {
                     out.rows.push(Row::Sub(item, ci));
-                    comment_body(&mut out, item, c, content_width, THREAD_INDENT, &input.ctx);
+                    let at = (THREAD_INDENT, Text::ThreadComment(ci));
+                    comment_body(&mut out, item, c, content_width, at, &input.ctx);
                 }
                 out.rows.push(Row::Blank);
             }
@@ -249,12 +264,12 @@ fn comment_body(
     item: usize,
     c: &Comment,
     width: usize,
-    indent: u16,
+    (indent, text): (u16, Text),
     ctx: &md_render::Context,
 ) {
     if !c.body.text.trim().is_empty() {
         let doc = body_doc(&c.body, width, indent, ctx);
-        push_doc(out, item, doc, indent);
+        push_doc(out, item, doc, indent, text);
     }
     if !c.reactions.is_empty() {
         let text = c
@@ -272,7 +287,7 @@ fn body_doc(markup: &Markup, width: usize, indent: u16, ctx: &md_render::Context
     Arc::new(md_render::render(&markdown_of(markup), room, ctx))
 }
 
-fn push_doc(out: &mut Layout, item: usize, doc: Arc<Doc>, indent: u16) {
+fn push_doc(out: &mut Layout, item: usize, doc: Arc<Doc>, indent: u16, text: Text) {
     // Trailing blank lines of a document are the gap's job.
     let mut n = doc.lines.len();
     while n > 0
@@ -285,7 +300,7 @@ fn push_doc(out: &mut Layout, item: usize, doc: Arc<Doc>, indent: u16) {
     }
     for line in 0..n {
         out.rows
-            .push(Row::Body(item, Arc::clone(&doc), line, indent));
+            .push(Row::Body(item, Arc::clone(&doc), line, indent, text));
     }
 }
 

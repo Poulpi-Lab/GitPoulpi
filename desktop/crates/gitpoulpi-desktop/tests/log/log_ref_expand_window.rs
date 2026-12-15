@@ -1,11 +1,12 @@
-//! The Ref column's `+N` overflow, expanded as the terminal UI expands it: the row's Ref cell becomes one
-//! band in the pill's colour (no chip), and the band carries on down the column over the rows below, one
-//! ref per Log row, the column's width, with no frame around the list and none around its rows. Every row
-//! is its ref's whole target, and the pointer can walk from the chip into the list without it closing.
+//! The Ref column's `+N` overflow, expanded: the row's own pill heads the list where it rests (no chip),
+//! and the other refs follow under it, every row a pill tall, with no frame around the list and none
+//! around its rows. Every row is its ref's whole target, and the pointer can walk from the chip into the
+//! list without it closing.
 
+use crate::gesture_common as g;
 use crate::log_audit_common;
 
-use gitpoulpi_desktop::panels::log::{PopupOpened, POPUP_ROW_BASE};
+use gitpoulpi_desktop::panels::log::{PopupOpened, POPUP_ANCHOR, POPUP_ROW_BASE};
 use gitpoulpi_i18n::msg::menu_ref;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{point, Bounds, Pixels, Point, TestAppContext};
@@ -81,6 +82,17 @@ fn near(a: Pixels, b: Pixels) -> bool {
     (f32::from(a) - f32::from(b)).abs() <= 1.0
 }
 
+/// The chip is not painted (the Ref cell keeps it in place, unseen, under the list).
+fn assert_chip_unseen(cx: &mut TestAppContext, win: &mut Win, chip: Bounds<Pixels>, what: &str) {
+    let seen = g::fills(cx, win.window).into_iter().any(|f| {
+        near(f.bounds.left(), chip.left())
+            && near(f.bounds.right(), chip.right())
+            && near(f.bounds.top(), chip.top())
+            && near(f.bounds.bottom(), chip.bottom())
+    });
+    assert!(!seen, "{what}");
+}
+
 fn assert_same(a: Bounds<Pixels>, b: Bounds<Pixels>, what: &str) {
     assert!(
         near(a.left(), b.left())
@@ -92,41 +104,49 @@ fn assert_same(a: Bounds<Pixels>, b: Bounds<Pixels>, what: &str) {
 }
 
 #[gpui_kit::test]
-fn hovering_the_chip_expands_every_ref_as_a_band_of_the_ref_column_with_no_frame(
+fn hovering_the_chip_expands_every_ref_as_a_pill_row_from_the_pill_with_no_frame(
     cx: &mut TestAppContext,
 ) {
     let mut win = open_drawn(cx, two_ref_repo(), 2);
-    let cell = bounds(&mut win, "log-ref-cell-0");
-    let row_h = bounds(&mut win, "log-row-0").size.height;
-    let chip = bounds(&mut win, "log-chip-0").center();
+    let body = bounds(&mut win, "log-pill-body-0");
+    let chip_at = bounds(&mut win, "log-chip-0");
+    let chip = chip_at.center();
     move_to(cx, &mut win, chip);
     assert_eq!(opened(cx, &win), Some(PopupOpened::Hover));
     assert_eq!(names(cx, &win), ["desktop"]);
-    // The row's own cell is the first band: the whole cell, and the chip is gone.
-    assert!(
-        !on_screen(&mut win, "log-chip-0"),
-        "no +1 chip while expanded"
-    );
+    // The row's own pill is the first row, where it rests, and the chip is not drawn.
+    assert_chip_unseen(cx, &mut win, chip_at, "no +1 chip while expanded");
+    let own = bounds(&mut win, &format!("log-pill-{POPUP_ANCHOR}"));
     assert_same(
         bounds(&mut win, "log-band-anchor-0"),
-        cell,
-        "the row's band",
+        own,
+        "the row's band is its pill's row",
     );
-    // The list carries the band on down: the column's width, a Log row per ref, right under the row, and
-    // nothing around its rows (no frame, no padding, no gap).
+    assert!(
+        near(own.left(), body.left())
+            && near(own.top(), body.top())
+            && near(own.size.height, body.size.height),
+        "the row's own pill where it rests: {own:?} vs {body:?}"
+    );
+    // The list carries on down: a pill tall per ref, under the row's own pill, and nothing around its
+    // rows (no frame, no padding).
     let list = bounds(&mut win, "log-ref-popup");
     let first = entry_bounds(&mut win, 0);
-    assert!(near(first.size.height, row_h), "a Log row tall: {first:?}");
-    assert_same(
-        first,
-        Bounds::new(cell.bottom_left(), gpui_kit::size(cell.size.width, row_h)),
-        "the second ref's band",
+    assert!(
+        near(first.size.height, body.size.height),
+        "a pill tall: {first:?}"
     );
-    assert_same(list, first, "the list is its rows, nothing around them");
+    assert!(
+        near(first.left(), own.left()) && first.top() >= own.bottom(),
+        "the second ref under the first: {first:?} vs {own:?}"
+    );
+    assert_same(
+        list,
+        Bounds::from_corners(own.origin, first.bottom_right()),
+        "the list is its rows, nothing around them",
+    );
     // The row's own band selects its ref and keeps the list, pinned (where the chip was, its click did).
-    let own = bounds(&mut win, "log-band-anchor-0");
-    // (Clear of the column boundary's resize grip at the cell's right edge.)
-    let own_at = point(own.right() - gpui_kit::px(16.0), own.center().y);
+    let own_at = own.center();
     click_at(cx, &mut win, own_at, NO_MODS);
     assert_eq!(picked(cx, &win).as_deref(), Some("test"));
     assert_eq!(
@@ -158,29 +178,30 @@ fn hovering_the_chip_expands_every_ref_as_a_band_of_the_ref_column_with_no_frame
 #[gpui_kit::test]
 fn the_keyboard_expands_the_refs_the_same_way(cx: &mut TestAppContext) {
     let mut win = open_drawn(cx, four_ref_repo(), 3);
-    let cell = bounds(&mut win, "log-ref-cell-0");
+    let body = bounds(&mut win, "log-pill-body-0");
+    let chip = bounds(&mut win, "log-chip-0");
     let at = message_point(&mut win, 0);
     click_at(cx, &mut win, at, NO_MODS);
     let away = message_point(&mut win, 2);
     move_to(cx, &mut win, away);
     press_key(cx, &mut win, "right");
     assert_eq!(opened(cx, &win), Some(PopupOpened::Keyboard));
+    assert_chip_unseen(cx, &mut win, chip, "no +3 chip while expanded");
+    let own = bounds(&mut win, "log-band-anchor-0");
     assert!(
-        !on_screen(&mut win, "log-chip-0"),
-        "no +3 chip while expanded"
+        near(own.left(), body.left()) && near(own.top(), body.top()),
+        "the row's own pill where it rests: {own:?} vs {body:?}"
     );
-    assert_same(
-        bounds(&mut win, "log-band-anchor-0"),
-        cell,
-        "the row's band",
-    );
-    let row_h = bounds(&mut win, "log-row-0").size.height;
+    let mut above = own;
     for i in 0..3 {
         let b = entry_bounds(&mut win, i);
         assert!(
-            near(b.top(), cell.bottom() + row_h * i as f32) && near(b.size.height, row_h),
-            "ref {i} on its own Log row: {b:?}"
+            b.top() >= above.bottom()
+                && near(b.left(), body.left())
+                && near(b.size.height, body.size.height),
+            "ref {i} a pill tall under the one before: {b:?} after {above:?}"
         );
+        above = b;
     }
     press_key(cx, &mut win, "down");
     press_key(cx, &mut win, "down");

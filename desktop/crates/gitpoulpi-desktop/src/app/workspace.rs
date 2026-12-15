@@ -1450,10 +1450,6 @@ impl Render for Workspace {
             (center, None)
         };
         let unframed_centre = matches!(self.center, Center::Log | Center::FileHistory);
-        // The left pane's divider is the Log's first pixel column (the `+N` refs leave it visible).
-        self.log
-            .read(cx)
-            .set_divider_left(self.show_left && !full_window);
         let (left_range, right_range) = self.side_ranges(&layout, window, cx);
         let mut panes = h_resizable("gp-panes")
             .with_state(&self.panes)

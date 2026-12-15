@@ -323,15 +323,14 @@ fn top_fill(fills: &[g::Painted], at: gpui_kit::Point<Pixels>) -> Option<gpui_ki
         .map(|f| f.color)
 }
 
-/// The `+N` refs expanded down the Ref column stay inside it at every scale: the list starts past the
-/// pane divider's hairline on the Log's left edge (which stays visible down the list, as it is beside
-/// the rows below it) and ends on the column's right edge; with the left pane hidden (no divider) it
-/// fills the column.
+/// The `+N` refs expanded from the row's pill start on the pill's own device pixel at every scale, past
+/// the pane divider's hairline on the Log's left edge (which stays visible down the list, as it is beside
+/// the rows below it); with the left pane hidden (no divider) too.
 ///
-/// Falsified: with the list hung from the Ref cell's left edge as before, the topmost fill on the Log's
-/// first pixel column is the list's at every scale (the border is hidden down the list).
+/// Falsified: with the list hung from the Ref cell's left edge, it does not start on the pill's pixel and
+/// the topmost fill on the Log's first pixel column is the list's at every scale (the border is hidden).
 #[gpui_kit::test]
-fn the_expanded_refs_stay_inside_the_ref_column_and_leave_its_border_visible_at_every_scale(
+fn the_expanded_refs_start_on_the_pills_pixel_and_leave_the_columns_border_visible_at_every_scale(
     cx: &mut TestAppContext,
 ) {
     let mut win = open_drawn(cx, lanes_repo(), 8);
@@ -339,6 +338,7 @@ fn the_expanded_refs_stay_inside_the_ref_column_and_leave_its_border_visible_at_
         at_scale(cx, &mut win, s);
         fractional_widths(cx, &mut win, s);
         let column = bounds(&mut win, "log-head-0");
+        let pill = bounds(&mut win, "log-pill-body-0");
         let chip = bounds(&mut win, "log-chip-0").center();
         win.v.simulate_mouse_move(chip, None, NO_MODS);
         redraw(cx, &mut win);
@@ -347,17 +347,14 @@ fn the_expanded_refs_stay_inside_the_ref_column_and_leave_its_border_visible_at_
             "{s}: the pointer on the chip expands the refs"
         );
         let list = bounds(&mut win, "log-ref-popup");
-        let (left, right) = (
-            dev(column.left(), s, "the Ref column's left"),
-            dev(column.right(), s, "the Ref column's right"),
-        );
-        let (l, r) = (
+        let left = dev(column.left(), s, "the Ref column's left");
+        let (l, p) = (
             dev(list.left(), s, "the list's left"),
-            dev(list.right(), s, "the list's right"),
+            dev(pill.left(), s, "the pill's left"),
         );
         assert!(
-            l > left && r == right,
-            "{s}: the list [{l}, {r}) is inside the Ref column [{left}, {right}) past its border"
+            l == p && l > left,
+            "{s}: the list starts at {l}, on the pill's {p}, past the column's border {left}"
         );
         // The border's pixel column: down the list it shows what it shows beside the rows below it.
         let fills = g::fills(cx, win.window);
@@ -377,26 +374,20 @@ fn the_expanded_refs_stay_inside_the_ref_column_and_leave_its_border_visible_at_
         win.v.simulate_mouse_move(away, None, NO_MODS);
         redraw(cx, &mut win);
     }
-    // With the left pane hidden no divider bounds the Log: the list fills the column from its left edge.
+    // With the left pane hidden no divider bounds the Log: the list still starts on the pill's pixel.
     let collapse = bounds(&mut win, "refs-collapse").center();
     click_at(cx, &mut win, collapse, NO_MODS);
     for s in [1.25f32, 1.5] {
         at_scale(cx, &mut win, s);
-        let column = bounds(&mut win, "log-head-0");
+        let pill = bounds(&mut win, "log-pill-body-0");
         let chip = bounds(&mut win, "log-chip-0").center();
         win.v.simulate_mouse_move(chip, None, NO_MODS);
         redraw(cx, &mut win);
         let list = bounds(&mut win, "log-ref-popup");
         assert_eq!(
-            (
-                dev(list.left(), s, "the list's left"),
-                dev(list.right(), s, "the list's right")
-            ),
-            (
-                dev(column.left(), s, "the column's left"),
-                dev(column.right(), s, "the column's right")
-            ),
-            "{s}: with no pane on the left the list is the column's width"
+            dev(list.left(), s, "the list's left"),
+            dev(pill.left(), s, "the pill's left"),
+            "{s}: with no pane on the left the list starts on the pill"
         );
         let away = rest_point(&mut win, 7);
         win.v.simulate_mouse_move(away, None, NO_MODS);

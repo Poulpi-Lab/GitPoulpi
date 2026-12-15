@@ -79,12 +79,11 @@ pub(super) struct RowsContext {
     pub flash: Option<usize>,
     /// The Log's row under the pointer (`LogPanel::hover_row`): the ghost pill shows on it.
     pub hovered: Option<usize>,
-    /// Where each multi-ref commit's Ref cell was drawn, with its lane colour: the `+N` popup hangs from
-    /// it (`ref_popup.rs`). The Log's own rows only.
+    /// Where each multi-ref commit's Ref cell and pill were drawn, with its lane colour: the `+N` popup
+    /// starts there (`ref_popup.rs`). The Log's own rows only.
     pub ref_cells: Option<super::ref_popup::RefCells>,
-    /// The commit whose refs are expanded (the `+N` popup is open on it) and the pill its row shows: that
-    /// row's Ref cell is the first band of the expanded list, with no chip (the terminal UI's
-    /// `popup_fill_width`).
+    /// The commit whose refs are expanded (the `+N` popup is open on it) and the pill its row shows: the
+    /// popup draws that pill as its first row over the cell, which shows neither the pill nor its chip.
     pub expanded: Option<(gitpoulpi_core::domain::Oid, usize)>,
     /// The Changes column's width as drawn (the Log's snapped one, `ColumnState::changes_width`).
     pub changes_w: f32,
@@ -912,73 +911,52 @@ impl RowsContext {
         .then(|| self.data.ghost_for(ci))
         .flatten()
         .map(|g| ghost_pill(g, ci, lane, skin, by_group));
-        // Where a multi-ref commit's Ref cell is drawn: its `+N` popup hangs from it.
-        let cell_probe = self
-            .ref_cells
-            .clone()
-            .filter(|_| pills.len() > 1)
-            .map(|cells| {
-                let commit = node.id;
-                gpui_kit::canvas(
-                    move |bounds, _, _| {
-                        cells.borrow_mut().insert(commit, (bounds, lane));
-                    },
-                    |_, _, _, _| {},
-                )
-                .absolute()
-                .top_0()
-                .left_0()
-                .size_full()
-            });
+        // Where a multi-ref commit's Ref cell (`pill`: its pill, inside the cursor frame) is drawn: its
+        // `+N` popup starts there.
+        let probe = |pill: bool| {
+            self.ref_cells
+                .clone()
+                .filter(|_| pills.len() > 1)
+                .map(|cells| {
+                    let commit = node.id;
+                    gpui_kit::canvas(
+                        move |bounds, _, _| {
+                            let mut cells = cells.borrow_mut();
+                            let at = cells.entry(commit).or_insert(super::ref_popup::RefCellAt {
+                                cell: bounds,
+                                pill: None,
+                                lane,
+                                ci,
+                            });
+                            if pill {
+                                at.pill = Some(bounds.origin);
+                            } else {
+                                at.cell = bounds;
+                            }
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full()
+                })
+        };
+        let cell_probe = probe(false);
         // The refs a drop on the row's pill can mean (the drop asks which when several can take it).
         let row_targets: Vec<crate::ref_target::RefTarget> =
             pills.iter().map(super::ref_menu::target_of).collect();
-        // The commit's refs are expanded: its Ref cell is the list's first band, the pill the list was
-        // opened on, with no chip and no frame (the terminal UI's `popup_fill_width`).
-        let band = self
+        // The commit's refs are expanded: the list (`ref_popup.rs`) draws the row's own pill as its first
+        // row, over the place the pill had. The cell keeps the pill in place but paints none of it (nor its
+        // chip, nor the connector): where the chip was, a click still pins the list or closes it, as the
+        // chip's does, when the list is narrower than the pill and its chip.
+        let expanded = self
             .expanded
-            .filter(|(c, s)| *c == node.id && *s < pills.len() && pills.len() > 1)
-            .map(|(_, s)| s);
-        let shown = if band.is_some() { None } else { shown };
-        let band = band.map(|s| {
-            let (me, commit) = (self.me.clone(), node.id);
-            let target = super::ref_menu::target_of(&pills[s]);
-            super::ref_menu::interactive(
-                ci,
-                node.id,
-                &pills[s],
-                pills.iter().map(|p| p.full.clone()).collect(),
-                true,
-                true,
-                (&row_targets, skin.accent),
-                super::pills::band_element(&pills[s], lane, false, skin)
-                    .id(("log-band-anchor", ci))
-                    .debug_selector(move || format!("log-band-anchor-{ci}"))
-                    // Where the `+N` chip was: a click selects the row and its ref and pins the list the
-                    // pointer opened, as the chip's did (a double click still checks the ref out).
-                    .on_click(move |ev: &ClickEvent, window, cx| {
-                        if ev.click_count() > 1 {
-                            return;
-                        }
-                        cx.stop_propagation();
-                        let target = target.clone();
-                        let _ = me.update(cx, |l, cx| {
-                            l.click_expanded_cell(commit, target, lane, window, cx)
-                        });
-                    }),
-                {
-                    let (pill, skin) = (pills[s].clone(), skin.clone());
-                    crate::util::drag_copy::look(move |_, _| {
-                        super::pills::band_element(&pill, lane, false, &skin).into_any_element()
-                    })
-                },
-            )
-        });
+            .is_some_and(|(c, s)| c == node.id && s < pills.len() && pills.len() > 1);
         let ref_cell = h_flex()
             .items_center()
-            .when(band.is_none(), |d| d.pl(zpx(4.0)))
+            .pl(zpx(4.0))
             .overflow_hidden()
-            .when_some(band, |d, b| d.child(b))
             .when_some(shown.map(|i| (i, &pills[i])), |d, (i, p)| {
                 let on_cursor = cursor == Some(i);
                 let badge = super::pills::remotes_badge(
@@ -1026,6 +1004,8 @@ impl RowsContext {
                         } else {
                             gpui_kit::transparent_black()
                         })
+                        .when(expanded, |d| d.opacity(0.0))
+                        .when_some(probe(true), |d, probe| d.relative().child(probe))
                         .child(pill_element(
                             p,
                             pills.len() - 1,
@@ -1061,7 +1041,7 @@ impl RowsContext {
                         )),
                     look,
                 ))
-                .when(connector, |d| {
+                .when(connector && !expanded, |d| {
                     d.child(
                         div()
                             .debug_selector(move || format!("log-ref-link-{ci}"))

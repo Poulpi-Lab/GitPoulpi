@@ -88,7 +88,7 @@ actions!(
 );
 
 mod ref_popup;
-pub use ref_popup::{PopupOpened, RefPopup, POPUP_CONTEXT, POPUP_ROW_BASE};
+pub use ref_popup::{PopupOpened, RefPopup, POPUP_ANCHOR, POPUP_CONTEXT, POPUP_ROW_BASE};
 
 /// Key context of the Log; shortcuts below only apply while it has focus.
 const CONTEXT: &str = "GpLog";
@@ -188,11 +188,8 @@ pub struct LogPanel {
     ref_popup_closed: Option<(Oid, gpui_kit::Point<gpui_kit::Pixels>)>,
     /// Where the popup was last drawn (`None` until it is): a ref carried inside it keeps it open.
     ref_popup_bounds: std::rc::Rc<std::cell::Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
-    /// Where each multi-ref commit's Ref cell was last drawn: the `+N` popup hangs from it.
+    /// Where each multi-ref commit's Ref cell and pill were last drawn: the `+N` popup starts there.
     ref_cells: ref_popup::RefCells,
-    /// A pane divider bounds the Log on its left (the left pane is shown): its hairline is the Log's first
-    /// pixel column, which the `+N` popup leaves visible. Set by the workspace as it draws the panes.
-    divider_left: std::cell::Cell<bool>,
     /// Where the rows' list was last drawn: a hover popup stays while the pointer is on its row there.
     list_bounds: std::rc::Rc<std::cell::Cell<Option<gpui_kit::Bounds<gpui_kit::Pixels>>>>,
     /// The row under the pointer (the ghost pill shows on it).
@@ -325,7 +322,6 @@ impl LogPanel {
             ref_popup_closed: None,
             ref_popup_bounds: Default::default(),
             ref_cells: Default::default(),
-            divider_left: Default::default(),
             list_bounds: Default::default(),
             hovered_row: None,
             menu: None,
@@ -527,11 +523,6 @@ impl LogPanel {
     pub fn set_column_prefs(&mut self, widths: crate::prefs::ColumnWidths, cx: &mut Context<Self>) {
         self.columns.widths = widths;
         cx.notify();
-    }
-
-    /// Whether a pane divider bounds the Log on its left (`divider_left`); the workspace says it each frame.
-    pub fn set_divider_left(&self, on: bool) {
-        self.divider_left.set(on);
     }
 
     pub fn column_layout(&self) -> crate::prefs::ColumnLayout {

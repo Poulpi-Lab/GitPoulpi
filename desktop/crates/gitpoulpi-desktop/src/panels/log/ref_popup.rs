@@ -1,9 +1,10 @@
 //! The "other refs on this commit" popup of the Ref column's `+N` chip (the terminal UI's `RefPopupState`):
-//! a list of the refs the column has no room for, not a tooltip. It is drawn as the terminal UI draws it:
-//! the row's Ref cell becomes a band in the pill's colour with no `+N` chip (`RowsContext::expanded`), and
-//! the band carries on down the Ref column over the rows below, one ref per Log row, the column's width,
-//! with no frame and no chip around the rows. Each row is its ref's whole target (right click: its menu,
-//! drag: drop it, click: select it, double click: check it out).
+//! a list of the refs the column has no room for, not a tooltip. Every ref of the commit is a pill-tall
+//! row: the row's own pill first, drawn over the place it had at rest (same x, same y, same height, with no
+//! `+N` chip, `RowsContext::expanded`), then the others under it. Every row is as wide as the widest ref
+//! (past the Ref column, over the Graph and Message columns, when a name needs it), rounded like a pill,
+//! and takes the hover tint under the pointer, the row's own pill as the others. Each row is its ref's
+//! whole target (right click: its menu, drag: drop it, click: select it, double click: check it out).
 //!
 //! How it opens, as the terminal UI's:
 //! - the pointer on the Ref cell of a commit with more than one ref (`hover_ref_cell`): it stays while the
@@ -31,12 +32,12 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::v_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    actions, anchored, canvas, deferred, div, px, Anchor, AnyElement, Bounds, Context, Hsla,
-    InteractiveElement as _, IntoElement, KeyBinding, ParentElement as _, Pixels, Point,
+    actions, anchored, canvas, deferred, div, px, Anchor, AnyElement, Bounds, ClickEvent, Context,
+    Hsla, InteractiveElement as _, IntoElement, KeyBinding, ParentElement as _, Pixels, Point,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
 
-use super::pills::{band_element, pills_for, Pill, PILL_RADIUS};
+use super::pills::{band_element, pills_for, Pill, PILL_HEIGHT, PILL_RADIUS};
 use super::ref_menu::{interactive, target_of};
 use super::LogPanel;
 use crate::app::workspace_of;
@@ -52,9 +53,22 @@ actions!(
 /// The key context the Log adds while the popup is open: its keys win over the Log's own.
 pub const POPUP_CONTEXT: &str = "GpLogRefPopup";
 
-/// Where each multi-ref commit's Ref cell was last drawn, with its lane colour (written while the rows
-/// paint, read when a popup opens).
-pub type RefCells = Rc<RefCell<HashMap<Oid, (Bounds<Pixels>, Hsla)>>>;
+/// Where a multi-ref commit's Ref cell and its pill were last drawn (written while the rows paint, read
+/// when a popup opens).
+#[derive(Clone, Copy, Debug)]
+pub struct RefCellAt {
+    /// The Ref cell.
+    pub cell: Bounds<Pixels>,
+    /// The top left corner of the pill the cell shows at rest (inside its cursor frame).
+    pub pill: Option<Point<Pixels>>,
+    /// The commit's lane colour.
+    pub lane: Hsla,
+    /// The commit's index (its pill's element id).
+    pub ci: usize,
+}
+
+/// Where each multi-ref commit's Ref cell was last drawn.
+pub type RefCells = Rc<RefCell<HashMap<Oid, RefCellAt>>>;
 
 /// The Log's key bindings for the popup. Bound after the Log's own, so while the popup is open they win.
 pub(super) fn init(cx: &mut gpui_kit::App) {
@@ -86,10 +100,12 @@ pub enum PopupOpened {
 #[derive(Clone, Debug)]
 pub struct RefPopup {
     pub commit: Oid,
-    /// Where it hangs from: the Ref cell's bottom left corner when the cell is drawn.
+    /// Where its first row starts: the top left corner of the row's pill at rest, when it is drawn.
     pub at: Point<Pixels>,
-    /// The Ref cell it hangs from (its row), when drawn: the popup is at least as wide.
+    /// The Ref cell of its row, when drawn.
     pub cell: Option<Bounds<Pixels>>,
+    /// The commit's index, when its row is drawn: the row's own pill is then the popup's first row.
+    pub ci: Option<usize>,
     /// The lane colour of the commit: the pills take their tint from it.
     pub lane: Hsla,
     /// The row the keyboard is on.
@@ -100,9 +116,10 @@ pub struct RefPopup {
     /// both the chip and the popup.
     pub drag_anchor: Option<Bounds<Pixels>>,
     pub opened: PopupOpened,
-    /// The row under the pointer: it takes the hover tint. Kept here (set by the row's hover, drawn by the
-    /// next frame) rather than left to a paint-time hover style, which the window did not repaint for when
-    /// the pointer went from one row to the next: the first row entered stayed lit.
+    /// The row under the pointer (`ANCHOR_ROW`: the row's own pill): it takes the hover tint. Kept here
+    /// (set by the row's hover, drawn by the next frame) rather than left to a paint-time hover style,
+    /// which the window did not repaint for when the pointer went from one row to the next: the first row
+    /// entered stayed lit.
     pub hovered: Option<usize>,
 }
 
@@ -114,15 +131,19 @@ impl RefPopup {
 }
 
 impl LogPanel {
-    /// The refs the popup lists for `commit`: every pill but the one the column shows.
-    fn popup_pills(&self, commit: Oid, shown: usize) -> Vec<Pill> {
-        let pills = self
-            .data
+    /// Every pill of `commit`, as the Ref column orders them.
+    fn commit_pills(&self, commit: Oid) -> Vec<Pill> {
+        self.data
             .refs_by_commit
             .get(&commit)
             .map(|idxs| pills_for(&self.data.refs, idxs))
-            .unwrap_or_default();
-        pills
+            .unwrap_or_default()
+    }
+
+    /// The refs the popup lists under the row's own pill for `commit`: every pill but the one the column
+    /// shows.
+    fn popup_pills(&self, commit: Oid, shown: usize) -> Vec<Pill> {
+        self.commit_pills(commit)
             .into_iter()
             .enumerate()
             .filter(|(i, _)| *i != shown)
@@ -171,13 +192,14 @@ impl LogPanel {
         }
         let cell = self.ref_cells.borrow().get(&commit).copied();
         let (at, lane) = match cell {
-            Some((b, lane)) => (b.bottom_left(), lane),
+            Some(c) => (c.pill.unwrap_or(c.cell.origin), c.lane),
             None => fallback,
         };
         self.ref_popup = Some(RefPopup {
             commit,
             at,
-            cell: cell.map(|(b, _)| b),
+            cell: cell.map(|c| c.cell),
+            ci: cell.map(|c| c.ci),
             lane,
             selected: 0,
             shown,
@@ -222,8 +244,8 @@ impl LogPanel {
         // A held button is a press or a drag on its way (a carried ref opens the list from the chip).
         let on_cell = commit.filter(|_| !held).and_then(|c| {
             let cells = self.ref_cells.borrow();
-            let (b, lane) = cells.get(&c)?;
-            b.contains(&at).then_some((c, *lane))
+            let c_at = cells.get(&c)?;
+            c_at.cell.contains(&at).then_some((c, c_at.lane))
         });
         if let Some((commit, lane)) = on_cell {
             self.hover_ref_cell(commit, lane, cx);
@@ -362,18 +384,13 @@ impl LogPanel {
                 return;
             }
         }
-        if self.open_popup(
+        self.open_popup(
             commit,
             PopupOpened::Drag,
             (chip.bottom_left(), lane),
             Some(chip),
             cx,
-        ) {
-            // Under the chip, as the drag found it.
-            if let Some(p) = self.ref_popup.as_mut() {
-                p.at = chip.bottom_left();
-            }
-        }
+        );
     }
 
     /// Any move of a carried ref: a popup a drag opened closes once the pointer has left both its chip and
@@ -481,7 +498,7 @@ impl LogPanel {
         });
     }
 
-    /// The popup drawn over the Log, hanging from its row's Ref cell.
+    /// The popup drawn over the Log, its first row over its row's pill.
     pub(super) fn ref_popup_overlay(
         &self,
         skin: &Skin,
@@ -490,36 +507,88 @@ impl LogPanel {
         let p = self.ref_popup.as_ref()?;
         let lane = p.lane;
         let (commit, selected, lit, hovered) = (p.commit, p.selected, p.pinned(), p.hovered);
-        let row_h = crate::graph::ch();
-        // Under the pointer a row takes the hover tint the Log's rows take (`ui.hover`), laid half over the
-        // pill's colour so it still reads as that ref's pill, only lit a little.
-        let hover_fill = skin.pill_bg(lane).blend(skin.hover.opacity(0.5));
+        // Each row is a pill tall, as the pill the Ref column shows at rest.
+        let row_h = zpx(PILL_HEIGHT);
+        // Under the pointer a row is the pill's colour lit a little: white laid over it, so the hover is
+        // lighter than the pill at rest (the owner's call), on a light theme as on a dark one, and it still
+        // reads as that ref's pill.
+        let hover_fill = skin
+            .pill_bg(lane)
+            .blend(gpui_kit::white().opacity(HOVER_LIGHTEN));
+        // A row of the list: a pill tall, as wide as the list (the widest ref's), noting the pointer.
+        let row = |key: usize, id: (&'static str, usize), cx: &mut Context<Self>| {
+            div().id(id).h(row_h).flex_none().on_hover(cx.listener(
+                move |this, over: &bool, _, cx| {
+                    let Some(p) = this.ref_popup.as_mut() else {
+                        return;
+                    };
+                    let now = if *over {
+                        Some(key)
+                    } else {
+                        p.hovered.filter(|h| *h != key)
+                    };
+                    if p.hovered != now {
+                        p.hovered = now;
+                        cx.notify();
+                    }
+                },
+            ))
+        };
+        // A row's band: rounded like the pill it stands for, with no border, the hover tint under the
+        // pointer (the keyboard's row keeps the selection's fill there).
+        let band = move |pill: &Pill, on: bool, lit: bool, skin: &Skin| {
+            band_element(pill, lane, on, skin)
+                .rounded(zpx(PILL_RADIUS))
+                .when(lit, |d| d.bg(hover_fill))
+        };
+        let look = |pill: &Pill, on: bool, lit: bool| {
+            let (pill, skin) = (pill.clone(), skin.clone());
+            crate::util::drag_copy::look(move |_, _| band(&pill, on, lit, &skin).into_any_element())
+        };
+        // The row's own pill, over the place it has at rest: what the row's band was (its click selects the
+        // row and its ref and pins the list, as the chip's did; a drop on it asks which of the row's refs
+        // is meant).
+        let all = self.commit_pills(commit);
+        let anchor = p.ci.zip(all.get(p.shown).cloned()).map(|(ci, pill)| {
+            let me = cx.entity().downgrade();
+            let target = target_of(&pill);
+            let targets: Vec<_> = all.iter().map(target_of).collect();
+            let lit_now = hovered == Some(ANCHOR_ROW);
+            row(ANCHOR_ROW, ("log-ref-popup-anchor", ci), cx)
+                .child(interactive(
+                    POPUP_ANCHOR,
+                    commit,
+                    &pill,
+                    all.iter().map(|p| p.full.clone()).collect(),
+                    true,
+                    true,
+                    (&targets, skin.accent),
+                    band(&pill, false, lit_now, skin)
+                        .id(("log-band-anchor", ci))
+                        .debug_selector(move || format!("log-band-anchor-{ci}"))
+                        .on_click(move |ev: &ClickEvent, window, cx| {
+                            // A double click goes on to the pill's: it checks the ref out.
+                            if ev.click_count() > 1 {
+                                return;
+                            }
+                            cx.stop_propagation();
+                            let target = target.clone();
+                            let _ = me.update(cx, |l, cx| {
+                                l.click_expanded_cell(commit, target, lane, window, cx)
+                            });
+                        }),
+                    look(&pill, false, lit_now),
+                ))
+                .into_any_element()
+        });
         let rows: Vec<AnyElement> = self
             .popup_pills(commit, p.shown)
             .into_iter()
             .enumerate()
             .map(|(i, pill)| {
                 let on = lit && i == selected;
-                // One band per ref, a Log row tall and the Ref column wide: the whole row is its target.
-                div()
-                    .id(("log-ref-popup-row", i))
-                    .w_full()
-                    .h(px(row_h))
-                    .on_hover(cx.listener(move |this, over: &bool, _, cx| {
-                        let Some(p) = this.ref_popup.as_mut() else {
-                            return;
-                        };
-                        let now = if *over {
-                            Some(i)
-                        } else {
-                            p.hovered.filter(|h| *h != i)
-                        };
-                        if p.hovered != now {
-                            p.hovered = now;
-                            cx.notify();
-                        }
-                    }))
-                    .flex_none()
+                let lit_now = !on && hovered == Some(i);
+                row(i, ("log-ref-popup-row", i), cx)
                     .child(interactive(
                         POPUP_ROW_BASE + i,
                         commit,
@@ -532,21 +601,8 @@ impl LogPanel {
                             std::slice::from_ref(&super::ref_menu::target_of(&pill)),
                             skin.accent,
                         ),
-                        // Rounded like the pill it stands for, with no border; the keyboard's row keeps
-                        // the selection's fill under the pointer.
-                        band_element(&pill, lane, on, skin)
-                            .rounded(zpx(PILL_RADIUS))
-                            .when(!on && hovered == Some(i), |d| d.bg(hover_fill)),
-                        {
-                            let (pill, skin, lit) =
-                                (pill.clone(), skin.clone(), !on && hovered == Some(i));
-                            crate::util::drag_copy::look(move |_, _| {
-                                band_element(&pill, lane, on, &skin)
-                                    .rounded(zpx(PILL_RADIUS))
-                                    .when(lit, |d| d.bg(hover_fill))
-                                    .into_any_element()
-                            })
-                        },
+                        band(&pill, on, lit_now, skin),
+                        look(&pill, on, lit_now),
                     ))
                     .into_any_element()
             })
@@ -555,34 +611,21 @@ impl LogPanel {
         let me_leave = me.clone();
         let where_drawn = self.ref_popup_bounds.clone();
         let anchor_cell = p.cell;
-        // A Ref cell on the Log's left edge, beside the left pane, has the pane divider's hairline over its
-        // first pixel (the kit's handle is painted after the Log's rows, so it shows over the row's own
-        // band). The list is drawn over everything (deferred), so it starts past that hairline and the
-        // Log's left border stays visible down the list; the cell's right edge is the column's, which the
-        // list keeps.
-        let inset = p
-            .cell
-            .filter(|c| {
-                self.divider_left.get()
-                    && (f32::from(c.left()) - self.columns.origin_x()).abs() < 0.5
-            })
-            .map_or(px(0.0), |_| px(crate::zoom::as_laid_out(PANE_HAIRLINE)));
         let panel = v_flex()
             .id("log-ref-popup")
             .debug_selector(|| "log-ref-popup".to_string())
             .occlude()
-            // The row's band carried on down the Ref column over the rows below: as wide as the column, no
-            // frame, no gap, no shadow (the terminal UI's popup, `ref_expand_block_width`).
-            .when_some(p.cell, |d, cell| d.w(cell.size.width - inset))
-            .when(p.cell.is_none(), |d| d.min_w(px(160.0)))
-            // The Log's own background behind the rows, so each row's rounded corners show as a pill's do
-            // (over the rows below, never over their pills).
+            // No width of its own: every row stretches to the widest ref's (a flex column's children
+            // stretch across it), past the Ref column when a name needs it.
+            .gap(zpx(ROW_GAP))
+            // The Log's own background behind and between the rows, so each row's rounded corners show as a
+            // pill's do (over the rows below, never over their pills).
             .bg(skin.bg)
             .on_mouse_down_out(move |e, _, cx| {
                 let down = e.position;
-                // A press on the Ref cell the list hangs from is on the row's band, where the chip was: its
-                // click pins the list or, pinned, closes it (`click_expanded_cell`). Closing it here already
-                // would put the chip back under a press that started on the band.
+                // A press on the Ref cell the list starts from, past the list, is on the unseen chip's
+                // place: its click pins the list or, pinned, closes it (`toggle_ref_popup`). Closing it
+                // here already would make that click open it again.
                 if anchor_cell.is_some_and(|c| c.contains(&down)) {
                     return;
                 }
@@ -599,6 +642,7 @@ impl LogPanel {
                 let at = window.mouse_position();
                 let _ = me_leave.update(cx, |this, cx| this.close_hover_popup_if_left(at, cx));
             })
+            .children(anchor)
             .children(rows)
             // Where the popup was drawn: a carried ref or the pointer inside it keeps it open.
             .child(
@@ -614,10 +658,10 @@ impl LogPanel {
         Some(
             deferred(
                 anchored()
-                    .position(p.at + gpui_kit::point(inset, px(0.0)))
+                    .position(p.at)
                     .anchor(Anchor::TopLeft)
-                    // Kept in the window up and down only: pushed sideways, it would leave the Ref column
-                    // and cover the column's border (a Log at the window's left edge, left pane hidden).
+                    // Kept in the window up and down only: pushed sideways, its first row would leave the
+                    // pill it stands for.
                     .snap_to_window_with_margin(gpui_kit::Edges {
                         top: px(8.0),
                         bottom: px(8.0),
@@ -632,8 +676,18 @@ impl LogPanel {
     }
 }
 
-/// The pane divider's hairline, in logical pixels (the kit's resize handle line, `HANDLE_SIZE`).
-const PANE_HAIRLINE: f32 = 1.0;
+/// The key of the row's own pill (the popup's first row) in `RefPopup::hovered`.
+pub const ANCHOR_ROW: usize = usize::MAX;
+
+/// How much white a row under the pointer takes over its pill's colour.
+const HOVER_LIGHTEN: f32 = 0.25;
+
+/// The space between two rows of the list, in logical pixels at 100 %.
+const ROW_GAP: f32 = 2.0;
 
 /// The popup's rows are numbered after the Log's own pills (their element ids and test selectors).
 pub const POPUP_ROW_BASE: usize = 10_000;
+
+/// The element number of the popup's first row, the row's own pill (its id and test selector, apart from
+/// the pill the Ref cell keeps unpainted under it).
+pub const POPUP_ANCHOR: usize = POPUP_ROW_BASE - 1;

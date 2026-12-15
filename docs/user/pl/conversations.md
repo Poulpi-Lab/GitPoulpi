@@ -48,7 +48,7 @@ Widok na całe okno: nagłówek (stan, kto i kiedy to otworzył, etykiety, liczb
 - Zdarzenia to po jednej przygaszonej linii (*carol dodał(a) etykietę lfs*). **Pokaż zdarzenia** (`v`) je ukrywa;
   wybór jest pamiętany dla repozytorium. Hosty bez historii zdarzeń (YouTrack, elementy pracy Azure DevOps,
   notatki lokalne) nie mają takiego pola wyboru.
-- Tekst jest renderowanym Markdownem: nagłówki, listy zagnieżdżone i z zadaniami, cytaty, alerty w stylu GitHub,
+- Tekst jest renderowanym Markdownem: nagłówki, listy zagnieżdżone i kontrolne, cytaty, alerty w stylu GitHub,
   podświetlony kod, tabele, linki, obrazy jako `[image: alt]`. Tekst, który przyszedł we własnych znacznikach hosta,
   jest najpierw konwertowany (zob. [Konwersja znaczników](#konwersja-znaczników)). Blok kodu `mermaid` dostaje
   przycisk **Otwórz diagram**, który pokazuje źródło diagramu w przewijanym podglądzie (`Enter` je kopiuje); paleta
@@ -71,6 +71,7 @@ Widok na całe okno: nagłówek (stan, kto i kiedy to otworzył, etykiety, liczb
 | `l`, `Enter` | Linki wpisu: `Enter` idzie za jedynym albo otwiera ich menu |
 | `y`, `o` | Kopiuje adres wpisu, otwiera go w przeglądarce |
 | `n` | Następny nieprzeczytany wpis |
+| `Space`, `T` | Zaznacza lub odznacza pole, na którym jest klawiatura, przechodzi do następnego pola wpisu (zob. [Punkty list kontrolnych](#punkty-list-kontrolnych)) |
 | `v`, `m`, `F5` | Pokaż lub ukryj zdarzenia, Wczytaj starsze, Odśwież |
 | `Alt+Left`, `Backspace` | Wstecz po stosie Wstecz |
 | `q`, `Esc` | Zamyka (pyta najpierw, gdy pole zawiera tekst) |
@@ -107,6 +108,39 @@ bota. Dopóki login bota GitHub App nie jest znany, liczą się tylko komentarze
 (repozytorium zachowuje ich id): nic nie jest zgadywane z nazwy. W wątku **Edytuj** i **Usuń** działają na ostatnim
 komentarzu wątku, który jest twój. Host, który nie umie edytować ani usuwać (zob. [tabelę](#czego-nie-potrafi-każdy-host)),
 pokazuje przyciski wyszarzone z powodem.
+
+### Punkty list kontrolnych
+
+Pola list kontrolnych pull/merge requesta (wiersze `- [ ]` i `- [x]`, także z punktorami `*` lub `+`, zagnieżdżone
+lub w cytacie) można zaznaczać w widoku, w opisie i w komentarzach. Kliknięcie pola zaznacza je lub odznacza; na
+wybranym wpisie `Space` robi to samo z polem, na którym jest klawiatura (pokazanym w negatywie, zaczynając od
+pierwszego pola wpisu), a `T` przechodzi do jego następnego pola. Paleta ma *Rozmowa: Przełącz punkt listy
+kontrolnej* i *Rozmowa: Następny punkt listy kontrolnej*. Wiersz `- [ ]` wewnątrz bloku kodu to zwykły tekst, nie pole.
+
+- Zaznaczenie edytuje tekst na hoście: opis (lub komentarz) jest odsyłany ze zmienionym tylko tym jednym polem, więc
+  licznik punktów hosta pozostaje zgodny. Przed zapisem GitPoulpi czyta tekst ponownie i odnajduje punkt po jego
+  pozycji i treści: gdy ktoś w międzyczasie go zmienił lub usunął, **nic nie jest zapisywane**, komunikat o tym
+  informuje, a widok wczytuje element ponownie. Inne okna tego samego repozytorium odświeżają się po zaznaczeniu.
+- Pole zmienia się od razu i wraca do poprzedniego stanu, jeśli host odmówi, z powodem podanym przez hosta.
+- Pole, którego nie da się zaznaczyć, jest przygaszone; kliknięcie go lub `Space` mówi dlaczego: zgłoszenie (zaznaczać
+  można tylko pola żądań), host, który nie pozwala edytować tego tekstu (zob. niżej), komentarz, którego według hosta
+  nie możesz edytować, tekst, który nie jest w Markdown, podsumowanie przeglądu lub brak połączenia.
+- Zaznaczenie to akcja na zewnątrz, jak komentarz: **nie trafia do dziennika cofania**. Ponowne przełączenie tego samego
+  pola odwraca je i przywraca dokładnie pierwotny tekst; Cofnij to podpowiada, gdy nie ma nic innego do zaproponowania.
+
+| Host | Opis | Komentarze |
+|---|---|---|
+| GitHub, GitHub Enterprise | tak | tak |
+| GitLab (także self-managed) | tak | tak |
+| Gitea, Forgejo | tak | tak |
+| Azure DevOps | tak (do 4000 znaków, limit hosta) | tak |
+| Bitbucket (Cloud, Data Center) | tak | tak |
+| Gerrit | nie (opisem jest opis commita: nowy tekst to nowy patch set) | nie (komentarzy nie da się edytować) |
+| Systemy zgłoszeń | nie (tylko zgłoszenia, bez żądań) | nie |
+
+W wierszu poleceń `gitpoulpi hosting review tasks <n>` wypisuje punkty z ich indeksem i informacją, czy dany tekst
+można edytować, a `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]`
+zaznacza lub odznacza jeden z nich (zob. [opis CLI](cli-reference.md)).
 
 ### Publikowanie jako
 
@@ -208,5 +242,5 @@ komunikat hosta, a twój tekst zostaje. Notatka lokalna trzyma swoje komentarze 
 pliku notatki, po jednym wpisie `### autor - czas`, więc widzą je także Obsidian i powłoka.
 
 W wierszu poleceń te same rozmowy to `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit`
-i `comment-delete` oraz `hosting review conversation` (zob. [opis CLI](cli-reference.md)); dla agentów są to
+i `comment-delete`, `hosting review conversation` oraz `hosting review tasks` / `task-toggle` (zob. [opis CLI](cli-reference.md)); dla agentów są to
 narzędzia MCP o tych samych nazwach (zob. [MCP i agenci](mcp-and-agents.md)).

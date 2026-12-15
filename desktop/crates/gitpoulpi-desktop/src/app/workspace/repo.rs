@@ -99,15 +99,21 @@ impl Workspace {
                     let entry = file_ops::open_in_entries(&file_ops::External::current(cx))
                         .into_iter()
                         .nth(i as usize);
-                    let branch = w.branch.clone().unwrap_or_default();
-                    let said = match entry {
-                        Some(e) => file_ops::run_open_in(&e, &w.path, &branch)
-                            .map(|label| msg::open_in_run::opening(&label)),
-                        None => Err(msg::open_in_run::no_entry(i as usize + 1)),
-                    };
-                    match said {
-                        Ok(text) => self.say(text, cx),
-                        Err(why) => crate::commands::status::set_error(cx, why),
+                    let config = crate::prefs::PrefsStore::get(cx).common().clone();
+                    match entry {
+                        Some(e) => match file_ops::run_open_in(&config, &e, &w.path) {
+                            Ok(label) => self.say(msg::open_in_run::opening(&label), cx),
+                            Err(why) => crate::problem::report(
+                                cx,
+                                crate::problem::Source::Tool,
+                                &why,
+                                Some(&w.path),
+                            ),
+                        },
+                        None => crate::commands::status::set_error(
+                            cx,
+                            msg::open_in_run::no_entry(i as usize + 1),
+                        ),
                     }
                 }
                 None => self.no_worktree(cx),

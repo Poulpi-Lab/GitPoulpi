@@ -2,7 +2,7 @@
 //! launch code (`gitpoulpi_link::terminal_launch`, `open_in` and, with AI, `agent_launch`). The choices
 //! come from the live settings (the user's `ui.terminal_launch` template included); the shared code
 //! builds the command and starts it. A launcher that fails after it started reports through a queue the
-//! status line drains ([`drain_late`]).
+//! periodic follow drains into the Activity Log ([`drain_late`]).
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -13,7 +13,7 @@ use gitpoulpi_link::open_in::{read_repo_info, RepoInfo};
 use gitpoulpi_link::terminal_launch::{open_terminal, TerminalSettings};
 use gpui_kit::App;
 
-use crate::commands::{file_ops, status};
+use crate::commands::file_ops;
 use crate::prefs::PrefsStore;
 
 /// A second start with a folder: when `ui.reuse_window` is on and a GitPoulpi window is already open
@@ -50,11 +50,12 @@ pub fn report_late(text: String) {
     }
 }
 
-/// Shows the failures of launchers on the status line. Cheap; called by the periodic follow.
+/// Reports the failures of launchers as External tool failures (the Activity Log and the status line).
+/// Cheap; called by the periodic follow.
 pub fn drain_late(cx: &mut App) {
     let taken: Vec<String> = std::mem::take(&mut *LATE.lock().unwrap_or_else(|e| e.into_inner()));
-    if let Some(last) = taken.into_iter().last() {
-        status::set_error(cx, last);
+    for text in taken {
+        crate::problem::report(cx, crate::problem::Source::Tool, &text, None);
     }
 }
 
@@ -63,9 +64,18 @@ pub fn terminal_settings(config: &Config) -> TerminalSettings {
     TerminalSettings::from_ui(&config.ui)
 }
 
-/// The facts `${repo}` and `${branch}` stand for in a template, read fresh for `folder`.
+/// The facts `${repo}` and `${branch}` stand for in a template, read fresh for `folder` (no web page: the
+/// agent launcher has no use for it).
 pub fn repo_info(folder: &Path) -> RepoInfo {
     read_repo_info(folder, &|_| None)
+}
+
+/// [`repo_info`] with `${web_url}`: the origin's page when it is on a well-known host or one of the
+/// configured integrations (the terminal UI's rule, `gitpoulpi_link::open_in::web_url_of`).
+pub fn repo_info_for(config: &Config, folder: &Path) -> RepoInfo {
+    read_repo_info(folder, &|url| {
+        gitpoulpi_link::open_in::web_url_of(url, &config.integrations)
+    })
 }
 
 /// Opens the user's terminal on `folder`: their `ui.terminal_launch` template, else the platform's own.
@@ -74,7 +84,7 @@ pub fn terminal_here(config: &Config, folder: &Path) -> Result<String, String> {
     open_terminal(
         &terminal_settings(config),
         folder,
-        &repo_info(folder),
+        &repo_info_for(config, folder),
         report_late,
     )
 }
@@ -93,7 +103,7 @@ pub fn open_in_label(config: &Config, label: &str, folder: &Path) -> Result<Stri
         .iter()
         .find(|e| e.label.trim() == wanted)
         .ok_or_else(|| msg::open_in_run::no_label(wanted))?;
-    gitpoulpi_link::open_in::run_entry(entry, folder, repo_info(folder), report_late)
+    gitpoulpi_link::open_in::run_entry(entry, folder, repo_info_for(config, folder), report_late)
 }
 
 /// The AI agent of profile `id` (empty: the default) in a terminal on `folder`.

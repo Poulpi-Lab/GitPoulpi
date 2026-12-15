@@ -318,7 +318,7 @@ fn instant(id: &str, run: &Run, cx: &mut App) -> ExecResult {
             Some(entry) => gitpoulpi_link::open_in::run_entry(
                 entry,
                 folder,
-                crate::launch::repo_info(folder),
+                crate::launch::repo_info_for(&config, folder),
                 crate::launch::report_late,
             ),
             None => Err(gitpoulpi_i18n::msg::open_in_run::no_entry(1)),

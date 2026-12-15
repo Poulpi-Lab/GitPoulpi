@@ -467,7 +467,11 @@ impl SettingsView {
             self.say(Notice::error(screen::NONE.get()), cx);
             return;
         };
-        let notice = match crate::commands::file_ops::run_open_in(&entry, &folder, "") {
+        let notice = match crate::commands::file_ops::run_open_in(
+            crate::prefs::PrefsStore::get(cx).common(),
+            &entry,
+            &folder,
+        ) {
             Ok(_) => Notice::info(open_t::tested(&entry.label)),
             Err(why) => Notice::error(open_t::test_failed(&entry.label, why)),
         };

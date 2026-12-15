@@ -135,9 +135,15 @@ pub fn run(op: TabOp, window: &mut Window, cx: &mut App) {
             Some(path) => s.open_in_default_entry(&path, cx),
             None => s.say_no_tab(cx),
         },
-        TabOp::CloseTab => match s.active_tab().index() {
-            Some(i) => s.close_kind(CloseKind::This, i, window, cx),
-            None => s.say_no_tab(cx),
+        // A repository tab asks first; the tabs that are no repository close as their cross does, with no
+        // question (the terminal UI's `Ctrl+W` on them). The fixed Home tab says it stays.
+        TabOp::CloseTab => match s.active_tab() {
+            Which::Repo(i) => s.close_kind(CloseKind::This, i, window, cx),
+            Which::Radar => s.close_radar(window, cx),
+            Which::Workspaces => s.close_workspaces(window, cx),
+            Which::Notes => s.close_notes(window, cx),
+            Which::Home if s.new_tab_open() => s.close_new_tab(window, cx),
+            Which::Home => s.say_no_tab(cx),
         },
         TabOp::Cycle(forward) => s.cycle(forward, window, cx),
         TabOp::Move(forward) => s.move_current(forward, window, cx),
